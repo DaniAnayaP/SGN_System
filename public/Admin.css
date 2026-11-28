@@ -11357,7 +11357,11 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .reg-fm-sw button{ width: 1.2rem; height: 1.2rem; padding: 0; border-radius: 50%; border: 2px solid var(--color-surface, #fff); box-shadow: 0 0 0 1px var(--color-border, #cdbfd2); cursor: pointer; }
 .reg-fm-sw button[aria-pressed="true"]{ box-shadow: 0 0 0 2px var(--color-text-primary, #1d1a24); }
 .reg-fm-sw .reg-fm-none{ background: repeating-linear-gradient(45deg, var(--color-surface, #fff) 0 3px, var(--color-border, #cdbfd2) 3px 5px); }
-.reg-fm-sw input[type="color"]{ width: 1.4rem; height: 1.4rem; padding: 0; border: 0; background: none; cursor: pointer; }
+/* «Otro color»: círculo arcoíris del mismo tamaño que los de la paleta, con el selector del navegador escondido adentro; elegido, se pinta de ese color (FlexFormat.js: swatches) */
+.reg-fm-custom{ position: relative; display: inline-block; flex: none; width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 2px solid var(--color-surface, #fff); box-shadow: 0 0 0 1px var(--color-border, #cdbfd2); background: conic-gradient(#3f78ad, #b23fb8, #b57a05, #2b8456, #3f78ad); overflow: hidden; cursor: pointer; }
+.reg-fm-custom.is-on{ box-shadow: 0 0 0 2px var(--color-text-primary, #1d1a24); }
+.reg-fm-custom:focus-within{ outline: 2px solid var(--color-accent, #b23fb8); outline-offset: 2px; }
+.reg-fm-custom input{ position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .reg-fm-foot{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; padding-top: 0.5rem; border-top: 1px dashed var(--color-border, #e3d4e6); }
 .reg-fm-clear{ border: 0; background: transparent; color: var(--color-accent, #b23fb8); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.78rem; padding: 0; }
 .reg-fm-note{ font-size: 0.72rem; opacity: 0.7; }
