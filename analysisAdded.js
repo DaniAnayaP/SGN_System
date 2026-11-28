@@ -9,6 +9,7 @@
 // Pieza «Varias columnas (bloque)» (Daniel, 2026-11-27, «Sí a las recomendadas»): { id, kind: 'block', name, cls, color, decimals, fn, blocks: [{ from, to }] } — una función sobre un grupo de columnas del archivo, como un rango de Excel
 // (F2:AM2): fn = blank (cuántas están vacías), filled (cuántas tienen dato), zero (cuántas valen cero), sum, avg, min, max. El bloque se guarda por sus DOS PUNTAS (from, to): lo que quede entre ellas, en el orden del archivo, entra solo.
 // Las columnas de referencia y las de comentarios no cuentan. Varios bloques se suman como en Excel (F2:H2; AK2).
+// «Fórmulas por filas» (2026-11-28): una columna de bloque también puede ser una LISTA de piezas { pieces: [{ type: 'fn' | 'col' | 'num', … }], ops: ['add' | 'sub' | 'mul' | 'div', …] }, hechas de arriba hacia abajo (ver piecesOf).
 // «Criterio» suma una REGLA DE BLOQUE: { scan: { from, to, dir: 'asc' | 'desc', cond: { op, value, value2 } }, result } que recorre las columnas del bloque (de izquierda a derecha o al revés) y se queda con la primera donde se cumple
 // la condición; su resultado puede ser { name: true } (el nombre de esa columna), { found: true } (su valor), un texto, un número, el valor de otra columna o vacío. Y la condición nueva blankZero («vacío o 0»).
 //
@@ -179,6 +180,39 @@ function normalizeBlockCond(raw) {
     if (String(raw.value == null ? '' : raw.value).trim() === '' || !Number.isFinite(value)) return null;
     return { op: raw.op, value };
 }
+// ---- «Fórmulas por filas» (Daniel, 2026-11-28, «Sí a las recomendadas»): una columna de bloque puede ser VARIAS piezas unidas con + − × ÷, de arriba hacia abajo (como «Operación paso a paso», sin la prioridad de Excel).
+// Una pieza es { type: 'fn', fn, blocks, cond? } (un cálculo sobre columnas), { type: 'col', col } (otra columna) o { type: 'num', value } (un número). Se guarda { pieces, ops } con ops.length = pieces.length - 1.
+// Una columna de UN solo cálculo (la de siempre) se sigue guardando como { fn, blocks, cond? }: nada de lo guardado cambia. piecesOf() las lee de las dos formas.
+const MAX_PIECES = 10;
+const PIECE_OPS = new Set(['add', 'sub', 'mul', 'div']);
+function normalizeFnPiece(raw) {
+    const blocks = normalizeBlocks(raw.blocks);
+    if (!blocks || !BLOCK_FNS.has(raw.fn)) return null;
+    let cond = null;
+    if (raw.cond !== undefined && raw.cond !== null) { cond = BLOCK_COND_FNS.has(raw.fn) ? normalizeBlockCond(raw.cond) : null; if (!cond) return null; }
+    if (raw.fn === 'meet' && !cond) return null;
+    return cond ? { type: 'fn', fn: raw.fn, blocks, cond } : { type: 'fn', fn: raw.fn, blocks };
+}
+function normalizePieces(rawPieces, rawOps) {
+    if (!Array.isArray(rawPieces) || !rawPieces.length || rawPieces.length > MAX_PIECES) return null;
+    if (!Array.isArray(rawOps) || rawOps.length !== rawPieces.length - 1 || rawOps.some((o) => !PIECE_OPS.has(o))) return null;
+    const pieces = [];
+    for (const p of rawPieces) {
+        if (!p || typeof p !== 'object') return null;
+        if (p.type === 'col') { if (typeof p.col !== 'string' || !COLUMN_KEY.test(p.col)) return null; pieces.push({ type: 'col', col: p.col }); continue; }
+        if (p.type === 'num') { if (typeof p.value !== 'number' || !Number.isFinite(p.value) || Math.abs(p.value) > 1e12) return null; pieces.push({ type: 'num', value: p.value }); continue; }
+        if (p.type !== 'fn') return null;
+        const fp = normalizeFnPiece(p);
+        if (!fp) return null;
+        pieces.push(fp);
+    }
+    return { pieces, ops: rawOps.slice() };
+}
+// { pieces, ops } de cualquier columna de bloque: la de un cálculo (fn + blocks + cond) es una sola pieza
+function piecesOf(def) {
+    if (Array.isArray(def.pieces)) return { pieces: def.pieces, ops: def.ops || [] };
+    return { pieces: [{ type: 'fn', fn: def.fn, blocks: def.blocks, ...(def.cond ? { cond: def.cond } : {}) }], ops: [] };
+}
 // Devuelve { added } o { error }. Los ids no se repiten; el color es el de la paleta de clasificaciones (0 a 5) o vacío.
 // Las opciones de una columna de «Selección»: de 1 a 12, cada una con su texto (sin repetirse), su color y un id corto que no cambia aunque se le cambie el nombre.
 const SELECT_COLORS = ['gris', 'azul', 'verde', 'ambar', 'rojo', 'morado'];
@@ -224,12 +258,17 @@ function normalizeAdded(raw) {
                 body = { steps };
             }
         } else if (c.kind === 'block') {
-            const blocks = normalizeBlocks(c.blocks);
-            if (!blocks || !BLOCK_FNS.has(c.fn)) return { error: 'ADDED_BLOCK' };
-            let cond = null;
-            if (c.cond !== undefined && c.cond !== null) { cond = BLOCK_COND_FNS.has(c.fn) ? normalizeBlockCond(c.cond) : null; if (!cond) return { error: 'ADDED_BLOCK' }; }
-            if (c.fn === 'meet' && !cond) return { error: 'ADDED_BLOCK' };
-            body = cond ? { fn: c.fn, blocks, cond } : { fn: c.fn, blocks };
+            if (c.pieces !== undefined && c.pieces !== null) {
+                const multi = normalizePieces(c.pieces, c.ops);
+                if (!multi) return { error: 'ADDED_BLOCK' };
+                // una sola pieza de cálculo se guarda como siempre (fn + blocks + cond): lo guardado de antes y lo nuevo se leen igual
+                if (multi.pieces.length === 1 && multi.pieces[0].type === 'fn') { const { type, ...one } = multi.pieces[0]; body = one; } else body = multi;
+            } else {
+                const one = normalizeFnPiece(c);
+                if (!one) return { error: 'ADDED_BLOCK' };
+                const { type, ...rest } = one;
+                body = rest;
+            }
         } else {
             const rules = normalizeRules(c.rules);
             if (!rules) return { error: 'ADDED_RULES' };
@@ -410,7 +449,28 @@ const BLOCK_FORMULA = { blank: 'CONTAR.BLANCO', filled: 'CONTARA', zero: 'CONTAR
 const CRIT_SYMBOL = { eq: '', neq: '<>', lt: '<', lte: '<=', gt: '>', gte: '>=' };
 // el criterio como lo escribe Excel: el número solo si es «igual a»; si no, entre comillas con su signo
 const critText = (cond) => (cond.op === 'eq' ? numText(cond.value) : `"${CRIT_SYMBOL[cond.op]}${numText(cond.value)}"`);
-function formulaOfBlock(def, ctx, limit) {
+// «Fórmulas por filas»: cada pieza como texto de Excel y se van uniendo de arriba hacia abajo. Va entre paréntesis lo que lo necesita para que Excel haga LO MISMO que las filas: lo ya acumulado si trae una suma o resta
+// y sigue × o ÷, y una pieza que trae su propia cuenta (varios bloques, un promedio con condición) cuando va a la derecha de un operador.
+function formulaOfBlock(def, ctx, limit, letterOf) {
+    if (!Array.isArray(def.pieces)) return formulaOfFnPiece(def, ctx, limit);
+    const SIGN = { add: '+', sub: '-', mul: '*', div: '/' };
+    const textOf = (p) => {
+        if (p.type === 'num') return numText(p.value);
+        if (p.type === 'col') { const l = letterOf ? letterOf(p.col) : ''; return l ? `${l}2` : '#REF!'; }
+        return formulaOfFnPiece(p, ctx, limit).slice(1);
+    };
+    const hasOperator = (expr) => { let depth = 0; for (let i = 0; i < expr.length; i += 1) { const ch = expr[i]; if (ch === '(') depth += 1; else if (ch === ')') depth -= 1; else if (depth === 0 && i > 0 && '+-*/'.includes(ch)) return true; } return false; };
+    let expr = textOf(def.pieces[0]);
+    for (let i = 1; i < def.pieces.length; i += 1) {
+        const op = def.ops[i - 1];
+        let right = textOf(def.pieces[i]);
+        if (hasOperator(right) || (def.pieces[i].type === 'num' && def.pieces[i].value < 0)) right = `(${right})`;
+        const left = (op === 'mul' || op === 'div') ? wrap(expr) : expr;
+        expr = `${left}${SIGN[op]}${right}`;
+    }
+    return `=${expr}`;
+}
+function formulaOfFnPiece(def, ctx, limit) {
     const parts = def.blocks.map((b) => { const rg = rangeFormulaOf(ctx, limit, b.from, b.to); return rg ? rg.row : '#REF!'; });
     // CONTAR.BLANCO y CONTAR.SI reciben un solo rango: varios bloques se suman
     if (def.fn === 'blank') return `=${parts.map((p) => `CONTAR.BLANCO(${p})`).join('+')}`;
@@ -558,7 +618,7 @@ function runCriterion(def, get, ctx, limit) {
     return def.otherwise ? resultOf(def.otherwise, get) : null;
 }
 // La columna de bloque: junta las celdas de todos sus bloques (como en Excel) y aplica la función. Vacías/con dato/ceros cuentan celdas; suma, promedio, menor y mayor usan solo las que son número (y quedan vacías si no hay ninguna).
-function runBlock(def, get, ctx, limit) {
+function runFnPiece(def, get, ctx, limit) {
     const cells = [];
     for (const b of def.blocks) {
         const r = ctx ? ctx.rangeOf(b.from, b.to, limit) : null;
@@ -584,6 +644,30 @@ function runBlock(def, get, ctx, limit) {
     if (def.fn === 'avg') return round6(nums.reduce((a, b) => a + b, 0) / nums.length);
     return def.fn === 'min' ? Math.min(...nums) : Math.max(...nums);
 }
+// El valor de una pieza: un cálculo sobre columnas, el número de otra columna o un número escrito (vacío si la columna no trae número)
+function runPiece(p, get, ctx, limit) {
+    if (p.type === 'num') return p.value;
+    if (p.type === 'col') return toNumber(get(p.col));
+    return runFnPiece(p, get, ctx, limit);
+}
+// Las piezas se hacen de arriba hacia abajo (sin la prioridad de Excel): vacío si alguna pieza no tiene valor o si se divide entre cero. Un solo cálculo (lo de siempre) devuelve lo suyo sin cambios.
+function runBlock(def, get, ctx, limit) {
+    if (!Array.isArray(def.pieces)) return runFnPiece(def, get, ctx, limit);
+    let acc = runPiece(def.pieces[0], get, ctx, limit);
+    for (let i = 1; i < def.pieces.length; i += 1) {
+        if (acc === null) return null;
+        const v = runPiece(def.pieces[i], get, ctx, limit);
+        if (v === null) return null;
+        switch (def.ops[i - 1]) {
+            case 'add': acc += v; break;
+            case 'sub': acc -= v; break;
+            case 'mul': acc *= v; break;
+            default: if (v === 0) return null; acc /= v;
+        }
+        if (!Number.isFinite(acc)) return null;
+    }
+    return acc === null ? null : (def.pieces.length === 1 ? acc : round6(acc));
+}
 const runColumn = (c, get, ctx, limit) => {
     if (c.kind === 'comment' || c.kind === 'select') return null; // una columna de comentarios o de selección la llena el servidor con lo que se escribió o se eligió
     if (c.kind === 'criterion') return runCriterion(c, get, ctx, limit);
@@ -593,7 +677,7 @@ const runColumn = (c, get, ctx, limit) => {
 const formulaOfColumn = (c, letterOf, ctx, limit) => {
     if (c.kind === 'comment' || c.kind === 'select') return '';
     if (c.kind === 'criterion') return formulaOfCriterion(c, letterOf, ctx, limit);
-    if (c.kind === 'block') return formulaOfBlock(c, ctx, limit);
+    if (c.kind === 'block') return formulaOfBlock(c, ctx, limit, letterOf);
     return c.expr ? formulaOfExpr(c.expr, letterOf) : formulaOfSteps(c.steps, letterOf);
 };
 
@@ -626,4 +710,4 @@ function applyAdded(added, baseColumns, rows) {
     });
 }
 
-module.exports = { SELECT_COLORS, MAX_OPTIONS, normalizeOptions, normalizeExpr, runExpr, formulaOfExpr, MAX_ADDED, MAX_STEPS, MAX_RULES, MAX_BLOCKS, BLOCK_FNS, normalizeClassColor, normalizeAdded, columnLetter, formulaOfSteps, formulaOfCriterion, formulaOfBlock, runSteps, runCriterion, runBlock, makeContext, addedColumnDefs, applyAdded, addedKey };
+module.exports = { SELECT_COLORS, MAX_OPTIONS, normalizeOptions, normalizeExpr, runExpr, formulaOfExpr, MAX_ADDED, MAX_STEPS, MAX_RULES, MAX_BLOCKS, MAX_PIECES, BLOCK_FNS, normalizePieces, piecesOf, normalizeClassColor, normalizeAdded, columnLetter, formulaOfSteps, formulaOfCriterion, formulaOfBlock, runSteps, runCriterion, runBlock, makeContext, addedColumnDefs, applyAdded, addedKey };

@@ -97,9 +97,9 @@ const liveExtraction = () => ({ id: 0, version: 0, live: true, status: 'vigente'
 function renderHead() {
     const head = document.getElementById('an-head');
     if (!head || !st.analysis) return;
-    const regs = (st.analysis.design.registries || []).map((k) => `<span class="an-chip">${esc(regName(registryByKey(k)) || k)}</span>`).join('');
+    // (Daniel, 2026-11-28) la cabecera ya no lista los nombres de los registros consultados: se ven abajo, en el panel «Relación de Consultas de Archivos»
     const viewOpts = [`<option value="0"${!st.extraction || st.extraction.live ? ' selected' : ''}>${esc(t('main.an2Live'))}</option>`, ...st.extractions.filter((e) => e.status === 'vigente').map((e) => `<option value="${e.id}"${st.extraction && st.extraction.id === e.id ? ' selected' : ''}>v${e.version}</option>`)].join('');
-    head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span><span class="an-chips">${regs}</span>
+    head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>
         <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}<span class="an-file-info" id="an-file-info"></span>`;
     const sel = head.querySelector('#an-view');
     if (sel) sel.addEventListener('change', () => { location.href = `CmAnalisis.html?id=${st.id}&v=${sel.value}&tab=file`; });
@@ -1387,17 +1387,40 @@ function markOnTable({ cols, from, to, overlay, onDone }) {
     const firstTh = ths.find((th) => dataKeyOf(th.dataset.col) === a);
     if (firstTh) firstTh.scrollIntoView({ block: 'nearest', inline: 'center' });
 }
+// ---- «Fórmulas por filas» (Daniel, 2026-11-28, «Sí a las recomendadas»): la columna se arma con una LISTA DE FILAS; cada fila es de un tipo (un cálculo sobre columnas, otra columna o un número) y se unen con + − × ÷, de arriba hacia abajo.
+// Siempre se ve «Dicho en palabras», la fórmula de Excel (que también se puede ESCRIBIR: las filas y la fórmula se mantienen iguales en los dos sentidos; el analizador está en BlockFormula.js) y la vista previa de tres renglones.
+// Las columnas se ven por su NOMBRE (la letra va aparte) y se pueden elegir con «Marcar en la tabla» o con «Buscar columna». Lo que ya estaba guardado no cambia: un solo cálculo es una sola fila.
+const BK_OPS = ['add', 'sub', 'mul', 'div'];
+const BK_SIGN = { add: '+', sub: '−', mul: '×', div: '÷' };
+const BK_MAX_PIECES = 10;
+const BK_FORMULA_FNS = [['SUMA', 'sum'], ['PROMEDIO', 'avg'], ['MIN', 'min'], ['MAX', 'max'], ['MEDIANA', 'median'], ['CONTARA', 'filled'], ['CONTAR.BLANCO', 'blank'], ['CONTAR.SI', 'cs'], ['SUMAR.SI', 'sumsi'], ['PROMEDIO.SI', 'avgsi']];
+const bkFold = (s) => String(s === null || s === undefined ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const bkPieceFromDef = (p) => {
+    if (p.type === 'col') return { type: 'col', col: p.col };
+    if (p.type === 'num') return { type: 'num', num: String(p.value) };
+    return { type: 'fn', fn: p.fn, ranges: p.blocks.map((b) => ({ from: b.from, to: b.to })), withCond: !!p.cond, cop: p.cond ? p.cond.op : 'gt', cv: p.cond ? String(p.cond.value) : '0' };
+};
+// las filas de una columna guardada: la de piezas, o la de siempre (un solo cálculo = una sola fila)
+const bkDraftOf = (def) => (Array.isArray(def.pieces)
+    ? { pieces: def.pieces.map(bkPieceFromDef), ops: def.ops.slice() }
+    : { pieces: [bkPieceFromDef({ type: 'fn', fn: def.fn, blocks: def.blocks, cond: def.cond })], ops: [] });
 function openBlockDialog(editId) {
     const allCols = (st.data && st.data.columns) || [];
     const added = (st.design.added || []);
     const editing = editId ? added.find((a) => a.id === editId) : null;
-    // las columnas que cuentan en un bloque: las consultadas y las agregadas ANTES de esta (cada una con su letra de Excel); sin las de referencia ni las de comentarios
+    // las columnas que se pueden usar: las anteriores a esta (cada una con su letra de Excel); sin las de referencia ni las de comentarios y selección
     const editAt = editing && allCols.some((c) => c.key === `a_${editing.id}`) ? allCols.findIndex((c) => c.key === `a_${editing.id}`) : allCols.length;
-    const cols = allCols.map((c, i) => ({ key: c.key, title: columnTitle(c), letter: columnLetter(i), group: c.group, kind: c.kind })).filter((c, i) => c.group !== 'reference' && c.kind !== 'comment' && c.kind !== 'select' && i < editAt);
-    const newLetter = columnLetter(editing ? editAt : allCols.length);
-    const draft = editing
-        ? { name: editing.name, cls: editing.cls || '', decimals: editing.decimals, fn: editing.fn, cond: editing.cond ? { op: editing.cond.op, value: String(editing.cond.value) } : { op: 'neq', value: '' }, blocks: editing.blocks.map((b) => ({ from: b.from, to: b.to })) }
-        : { name: t('main.anBlockName_blank'), cls: '', decimals: null, fn: 'blank', cond: { op: 'neq', value: '' }, blocks: [defaultBlockEnds(cols)] };
+    const before = allCols.slice(0, editAt).map((c, i) => ({ key: c.key, title: columnTitle(c), letter: columnLetter(i), group: c.group, kind: c.kind }));
+    const usableCol = (c) => c.group !== 'reference' && c.kind !== 'comment' && c.kind !== 'select';
+    const cols = before.filter(usableCol);
+    const parseCols = before.map((c) => ({ key: c.key, letter: c.letter, usable: usableCol(c) }));
+    const byKey = new Map(cols.map((c) => [c.key, c]));
+    const newLetter = columnLetter(editAt);
+    const ends = defaultBlockEnds(cols);
+    const newFn = () => ({ type: 'fn', fn: 'sum', ranges: [{ from: ends.from, to: ends.to }], withCond: false, cop: 'gt', cv: '0' });
+    const S = editing ? bkDraftOf(editing) : { pieces: [newFn()], ops: [] };
+    Object.assign(S, { open: -1, xlBad: false, xlPos: null, last: '', sr: null });
+    const draft = { name: editing ? editing.name : t('main.anBlockName_sum'), cls: editing ? editing.cls || '' : '', decimals: editing ? editing.decimals : null };
     let touchedName = !!editing;
     const html = `<h3>${esc(t(editing ? 'main.anBlockEditTitle' : 'main.anBlockTitle'))}</h3>
         <div class="an-f2">
@@ -1405,94 +1428,256 @@ function openBlockDialog(editId) {
             <div><label for="an-bk-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-bk-cls" maxlength="40" autocomplete="off" list="an-bk-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-bk-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
             <div><label for="an-bk-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-bk-dec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
         </div>
-        <p class="reg-field-label">${esc(t('main.anBlockWhat'))}</p>
-        <div class="an-fn-groups" id="an-bk-fns"></div>
-        <div class="an-cond an-bk-cond" id="an-bk-cond" hidden>
-            <span class="an-lead" id="an-bk-condlead"></span>
-            <select id="an-bk-condop" aria-label="${esc(t('main.anBlockCondLead'))}">${groupedOptions(COND_GROUPS.map(([g, list]) => [g, list.filter((o) => BLOCK_CONDS.includes(o))]).filter(([, list]) => list.length), 'anCondGroup', 'anCond', '')}</select>
-            <input type="text" id="an-bk-condval" inputmode="decimal" autocomplete="off" placeholder="${esc(t('main.anBlockCondValue'))}" aria-label="${esc(t('main.anBlockCondValue'))}">
-        </div>
-        <p class="reg-field-label">${esc(t('main.anBlockCols'))}</p>
-        <div class="an-blocks" id="an-bk-blocks"></div>
-        <p><button type="button" class="btn btn-secondary an-sm" data-an-addblock><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anBlockAdd'))}</button></p>
-        <p class="reg-field-label">${esc(t('main.anFormulaExcel'))}</p>
-        <div class="an-formula" id="an-bk-formula">—</div>
+        <p class="reg-field-label">${esc(t('main.anBkPiecesTitle'))}</p>
+        <div class="an-pcs" id="an-bk-pieces"></div>
+        <p><button type="button" class="btn btn-secondary an-sm" data-bk="add"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anBkAddPiece'))}</button> <span class="an-bk-note">${esc(t('main.anBkOrderNote'))}</span></p>
+        <p class="reg-field-label">${esc(t('main.anBkWordsTitle'))}</p>
+        <div class="an-words" id="an-bk-words"></div>
+        <label class="reg-field-label" for="an-bk-xl">${esc(t('main.anFormulaExcel'))} · <u>${esc(t('main.anBkXlWrite'))}</u></label>
+        <input type="text" id="an-bk-xl" class="an-xl" spellcheck="false" autocomplete="off" placeholder="=SUMA(${esc(cols.length ? `${cols[0].letter}2:${cols[cols.length - 1].letter}2` : 'C2:H2')})" aria-describedby="an-bk-xlmsg">
+        <div class="an-fnrow" id="an-bk-fnrow"></div>
+        <div class="an-tools an-bk-xltools"><button type="button" class="btn btn-secondary an-sm" data-bk="srchopen"><i class="bx bx-search" aria-hidden="true"></i> ${esc(t('main.anBkSearchCol'))}</button><button type="button" class="btn btn-secondary an-sm" data-bk="markxl">⌖ ${esc(t('main.anBlockMark'))}</button><span class="an-bk-note">${esc(t('main.anBkInsertNote'))}</span></div>
+        <div class="an-sr" id="an-bk-sr" hidden></div>
+        <div class="an-legend" id="an-bk-leg"></div>
+        <div class="an-xlmsg" id="an-bk-xlmsg" role="status"></div>
         <div id="an-bk-preview"></div>
         <p class="admin-error" id="an-bk-error" role="alert" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" data-an-go>${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
         const $ = (sel) => overlay.querySelector(sel);
         $('#an-bk-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
-        const drawFns = () => {
-            const button = (f) => `<button type="button" class="btn btn-secondary an-sm${draft.fn === f ? ' an-on' : ''}" data-an-fn="${f}" aria-pressed="${draft.fn === f ? 'true' : 'false'}">${esc(t(`main.anBlockFn_${f}`))}</button>`;
-            $('#an-bk-fns').innerHTML = BLOCK_FN_GROUPS.map(([g, list]) => `<div class="an-fn-group"><span class="an-fn-title">${esc(t(`main.anBlockGroup_${g}`))}</span><div class="an-seg">${list.map(button).join('')}</div></div>`).join('');
-            // la condición: obligatoria en «Cuántas cumplen…», opcional (vacía = sin condición) en la suma, el promedio, el menor y el mayor; las demás no la llevan
-            const row = $('#an-bk-cond'); row.hidden = !BLOCK_COND_FNS.has(draft.fn);
-            $('#an-bk-condlead').textContent = t(draft.fn === 'meet' ? 'main.anBlockCondLeadMeet' : 'main.anBlockCondLead');
-            $('#an-bk-condop').value = draft.cond.op; $('#an-bk-condval').value = draft.cond.value;
+        const nameOf = (key) => (byKey.has(key) ? byKey.get(key).title : key);
+        const countOf = (p) => p.ranges.reduce((s, r) => s + blockCount(cols, r.from, r.to), 0);
+        const rangeLabel = (r) => (r.from === r.to ? nameOf(r.from) : `${nameOf(r.from)} → ${nameOf(r.to)}`);
+        const rangeLetters = (r) => { const a = byKey.get(r.from); const b = byKey.get(r.to); return !a || !b ? '' : (a === b ? a.letter : `${a.letter} → ${b.letter}`); };
+        // ---- las filas ----
+        const typeSelect = (p, i) => {
+            const cur = p.type === 'fn' ? p.fn : p.type;
+            const group = (g, list) => `<optgroup label="${esc(t(`main.anBlockGroup_${g}`))}">${list.map((k) => `<option value="${k}"${cur === k ? ' selected' : ''}>${esc(t(k === 'col' || k === 'num' ? `main.anBkType_${k}` : `main.anBlockFn_${k}`))}</option>`).join('')}</optgroup>`;
+            return `<select data-bk="type" data-pi="${i}" aria-label="${esc(t('main.anBkTypeLabel', { n: i + 1 }))}">${BLOCK_FN_GROUPS.map(([g, list]) => group(g, list)).join('')}${group('other', ['col', 'num'])}</select>`;
         };
-        const drawBlocks = () => {
-            $('#an-bk-blocks').innerHTML = draft.blocks.map((b, i) => `<div class="an-range"><span class="an-lead">${esc(t('main.anBlockFrom'))}</span>${blockSelect(cols, `data-bi="${i}" data-f="from"`, b.from)}<span>${esc(t('main.anBlockTo'))}</span>${blockSelect(cols, `data-bi="${i}" data-f="to"`, b.to)}<button type="button" class="btn btn-secondary an-sm" data-an-markblock data-bi="${i}">⌖ ${esc(t('main.anBlockMark'))}</button><span class="an-cnt">${esc(blockCountText(blockCount(cols, b.from, b.to)))}</span>${draft.blocks.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delblock="${i}" aria-label="${esc(t('main.anBlockRemove'))}" title="${esc(t('main.anBlockRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`).join('');
+        const condRow = (p, i) => `<span class="an-bk-cond2"><select data-bk="cop" data-pi="${i}" aria-label="${esc(t('main.anBlockCondLead'))}">${BLOCK_CONDS.map((o) => `<option value="${o}"${p.cop === o ? ' selected' : ''}>${esc(t(`main.anCond_${o}`))}</option>`).join('')}</select><input type="text" inputmode="decimal" autocomplete="off" data-bk="cv" data-pi="${i}" value="${esc(p.cv)}" aria-label="${esc(t('main.anBlockCondValue'))}" placeholder="${esc(t('main.anBlockCondValue'))}"></span>`;
+        const rangeEditor = (p, i) => `<div class="an-pc-ed">${p.ranges.map((r, j) => `<div class="an-range"><span class="an-lead">${esc(t('main.anBlockFrom'))}</span>${blockSelect(cols, `data-bk="rfrom" data-pi="${i}" data-ri="${j}"`, r.from)}<span>${esc(t('main.anBlockTo'))}</span>${blockSelect(cols, `data-bk="rto" data-pi="${i}" data-ri="${j}"`, r.to)}<button type="button" class="btn btn-secondary an-sm" data-bk="markrange" data-pi="${i}" data-ri="${j}">⌖ ${esc(t('main.anBlockMark'))}</button>${p.ranges.length > 1 ? `<button type="button" class="admin-icon-btn" data-bk="rdel" data-pi="${i}" data-ri="${j}" aria-label="${esc(t('main.anBlockRemove'))}" title="${esc(t('main.anBlockRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`).join('')}<div class="an-pc-actions"><button type="button" class="an-link" data-bk="radd" data-pi="${i}">＋ ${esc(t('main.anBkAnotherBlock'))}</button><button type="button" class="an-link" data-bk="rall" data-pi="${i}">${esc(t('main.anBkAllCols'))}</button><button type="button" class="an-link" data-bk="rclose">${esc(t('main.anMarkDone'))}</button></div></div>`;
+        const drawPieces = () => {
+            $('#an-bk-pieces').innerHTML = S.pieces.map((p, i) => {
+                const opRow = i > 0 ? `<div class="an-opsrow"><span class="an-ops" role="group" aria-label="${esc(t('main.anBkOpLabel'))}">${BK_OPS.map((o) => `<button type="button" class="an-op${S.ops[i - 1] === o ? ' is-on' : ''}" data-bk="op" data-pi="${i - 1}" data-v="${o}" aria-pressed="${S.ops[i - 1] === o ? 'true' : 'false'}" aria-label="${esc(t(`main.anBkOp_${o}`))}" title="${esc(t(`main.anBkOp_${o}`))}">${BK_SIGN[o]}</button>`).join('')}</span></div>` : '';
+                let head = `<span class="an-pn" aria-hidden="true">${i + 1}</span>${typeSelect(p, i)}`;
+                if (p.type === 'num') head += `<input type="text" inputmode="decimal" autocomplete="off" class="an-pc-num" data-bk="num" data-pi="${i}" value="${esc(p.num)}" aria-label="${esc(t('main.anBkNumber'))}">`;
+                else if (p.type === 'col') head += `${blockSelect(cols, `data-bk="pcol" data-pi="${i}" aria-label="${esc(t('main.anBkColumn'))}"`, p.col)}<button type="button" class="btn btn-secondary an-sm" data-bk="markcol" data-pi="${i}">⌖ ${esc(t('main.anBlockMark'))}</button>`;
+                else {
+                    head += `<span>${esc(t('main.anBkOf'))}</span><button type="button" class="an-pc-range" data-bk="ropen" data-pi="${i}" aria-expanded="${S.open === i ? 'true' : 'false'}" title="${esc(p.ranges.map(rangeLetters).join(' + '))}">${esc(p.ranges.map(rangeLabel).join(' + '))}<small>${esc(blockCountText(countOf(p)))}</small></button>`;
+                    if (p.fn === 'meet') head += condRow(p, i);
+                    else if (BLOCK_COND_FNS.has(p.fn)) head += p.withCond ? `<span>${esc(t('main.anBkOnlyThose'))}</span>${condRow(p, i)}<button type="button" class="admin-icon-btn" data-bk="nocond" data-pi="${i}" aria-label="${esc(t('main.anBkNoCond'))}" title="${esc(t('main.anBkNoCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : `<button type="button" class="an-link" data-bk="cond" data-pi="${i}">＋ ${esc(t('main.anBkOnlyThoseAdd'))}</button>`;
+                }
+                if (S.pieces.length > 1) head += `<button type="button" class="admin-icon-btn an-pc-del" data-bk="del" data-pi="${i}" aria-label="${esc(t('main.anBkDelPiece', { n: i + 1 }))}" title="${esc(t('main.anBkDelPiece', { n: i + 1 }))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
+                return `${opRow}<div class="an-pc"><div class="an-pc-h">${head}</div>${S.open === i && p.type === 'fn' ? rangeEditor(p, i) : ''}</div>`;
+            }).join('');
+        };
+        // ---- «Dicho en palabras» y la leyenda de letras ----
+        const em = (s) => `<em>${esc(s)}</em>`;
+        const colsWords = (p) => `<em>${esc(p.ranges.map((r) => (r.from === r.to ? `«${nameOf(r.from)}»` : `«${nameOf(r.from)}» ${t('main.anBkWTo')} «${nameOf(r.to)}»`)).join(` ${t('main.anBkAnd')} `))}</em>`;
+        const condWords = (p) => em(t(`main.anBkCW_${p.cop}`, { v: p.cv }));
+        const pieceWords = (p) => {
+            if (p.type === 'num') return em(p.num);
+            if (p.type === 'col') return t('main.anBkWCol', { col: em(`«${nameOf(p.col)}»`) });
+            return t(`main.anBkW_${p.fn}`, { cols: colsWords(p), cond: condWords(p) }) + (p.withCond && BLOCK_COND_FNS.has(p.fn) && p.fn !== 'meet' ? t('main.anBkWCondSuffix', { cond: condWords(p) }) : '');
+        };
+        const drawWords = () => {
+            const text = S.pieces.map((p, i) => `${i > 0 ? ` <b>${esc(BK_SIGN[S.ops[i - 1]])}</b> ` : ''}${pieceWords(p)}`).join('');
+            $('#an-bk-words').innerHTML = text.charAt(0) === '<' ? text : text.charAt(0).toUpperCase() + text.slice(1);
+        };
+        const drawLegend = () => {
+            const used = new Set();
+            S.pieces.forEach((p) => { if (p.type === 'col') used.add(p.col); else if (p.type === 'fn') p.ranges.forEach((r) => { used.add(r.from); used.add(r.to); }); });
+            const list = cols.filter((c) => used.has(c.key)).map((c) => `${c.letter} = ${c.title}`);
+            $('#an-bk-leg').textContent = list.length ? t('main.anBkLegend', { list: list.join(' · ') }) : '';
         };
         const colorFor = (cls) => colorOfClass(cls, editing);
         const toDef = () => {
-            if (!draft.blocks.length || draft.blocks.some((b) => !cols.some((c) => c.key === b.from) || !cols.some((c) => c.key === b.to))) return null;
-            let cond = null;
-            if (BLOCK_COND_FNS.has(draft.fn)) {
-                const raw = String(draft.cond.value).trim();
-                if (raw !== '') { const n = Number(raw.replace(',', '.')); if (!Number.isFinite(n)) return null; cond = { op: draft.cond.op, value: n }; } else if (draft.fn === 'meet') return null; // sin número no hay condición: en «cuántas cumplen» es obligatoria, en los demás se calcula con todas
+            if (!S.pieces.length || S.pieces.length > BK_MAX_PIECES) return null;
+            const pieces = [];
+            for (const p of S.pieces) {
+                if (p.type === 'col') { if (!byKey.has(p.col)) return null; pieces.push({ type: 'col', col: p.col }); continue; }
+                if (p.type === 'num') { const n = numOf(p.num); if (n === null) return null; pieces.push({ type: 'num', value: n }); continue; }
+                if (!p.ranges.length || p.ranges.length > 10 || p.ranges.some((r) => !byKey.has(r.from) || !byKey.has(r.to))) return null;
+                let cond = null;
+                if (p.fn === 'meet' || (p.withCond && BLOCK_COND_FNS.has(p.fn))) { const n = numOf(p.cv); if (n === null) return null; cond = { op: p.cop, value: n }; } // sin número no hay condición: en «cuántas cumplen» es obligatoria
+                pieces.push({ type: 'fn', fn: p.fn, blocks: p.ranges.map((r) => ({ from: r.from, to: r.to })), ...(cond ? { cond } : {}) });
             }
-            return { id: editing ? editing.id : undefined, kind: 'block', name: draft.name.trim(), cls: draft.cls.trim(), color: colorFor(draft.cls.trim()), decimals: draft.decimals, fn: draft.fn, ...(cond ? { cond } : {}), blocks: draft.blocks.map((b) => ({ from: b.from, to: b.to })) };
+            return { id: editing ? editing.id : undefined, kind: 'block', name: draft.name.trim(), cls: draft.cls.trim(), color: colorFor(draft.cls.trim()), decimals: draft.decimals, pieces, ops: S.ops.slice() };
         };
+        // ---- vista previa y fórmula de Excel (la que escribe el servidor es la buena; la caja se rellena con ella cuando nadie la está escribiendo) ----
         let timer = null; let seq = 0;
+        const xl = () => $('#an-bk-xl');
         const preview = () => {
             clearTimeout(timer);
-            const def = toDef();
-            const box = $('#an-bk-preview'); const fx = $('#an-bk-formula');
-            if (!def) { fx.textContent = '—'; box.innerHTML = ''; return; }
+            const def = toDef(); const box = $('#an-bk-preview');
+            if (!def) { S.last = ''; if (document.activeElement !== xl() && !S.xlBad) xl().value = ''; box.innerHTML = ''; return; }
             timer = setTimeout(async () => {
                 const mine = ++seq;
                 try {
                     const res = await fetch(`${API}/${st.id}/extractions/${st.extraction.id}/added-preview`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ def: { ...def, name: def.name || 'x' } }) });
                     const out = await res.json().catch(() => ({}));
                     if (mine !== seq) return;
-                    if (!res.ok) { fx.textContent = '—'; box.innerHTML = ''; return; }
-                    fx.textContent = out.formula;
+                    if (!res.ok) { S.last = ''; box.innerHTML = ''; return; }
+                    S.last = out.formula;
+                    if (document.activeElement !== xl() && !S.xlBad) xl().value = out.formula;
                     box.innerHTML = `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regDim_codigo'))}</th><th class="col-num">${esc(newLetter)} · ${esc(def.name || t('main.anBlockTitle'))}</th></tr></thead><tbody>${(out.rows || []).map((r) => `<tr><td>${esc(r.label)}</td><td class="col-num">${r.value === null ? '—' : esc(fmtCell(r.value, def.decimals))}</td></tr>`).join('')}</tbody></table></div>`;
                 } catch { /* sin vista previa */ }
             }, 250);
         };
-        drawFns(); drawBlocks(); preview();
-        overlay.addEventListener('input', (event) => {
-            const el = event.target;
-            if (el.id === 'an-bk-name') { draft.name = el.value; touchedName = true; return; }
-            if (el.id === 'an-bk-cls') draft.cls = el.value;
-            if (el.id === 'an-bk-condval') { draft.cond.value = el.value; preview(); }
+        const redraw = () => { drawPieces(); drawWords(); drawLegend(); preview(); };
+        // ---- escribir la fórmula: se lee y las filas se acomodan (y al revés) ----
+        const msg = (kind, text) => { const el = $('#an-bk-xlmsg'); el.className = `an-xlmsg${kind ? ` is-${kind}` : ''}`; el.textContent = text || ''; };
+        const errText = (e) => t(`main.anBkErr_${e[0]}`, { a: e[1] === undefined || e[1] === null ? '' : e[1], b: e[2] === undefined || e[2] === null ? '' : e[2] });
+        const suggestName = () => { if (!touchedName && S.pieces.length === 1 && S.pieces[0].type === 'fn') { draft.name = t(`main.anBlockName_${S.pieces[0].fn}`); $('#an-bk-name').value = draft.name; } }; // el nombre sugerido cambia con lo que se calcula mientras nadie lo escriba
+        const onType = () => {
+            const src = xl().value;
+            if (!src.trim() || src.trim() === '=') { S.xlBad = true; msg('', t('main.anBkXlHint')); return; }
+            const out = BlockFormula.parse(src, parseCols);
+            if (out.err) { S.xlBad = true; msg('bad', errText(out.err)); return; }
+            if (out.pieces.some((p) => p.blocks && p.blocks.length > 10)) { S.xlBad = true; msg('bad', t('main.anBkErr_BLOCKS')); return; }
+            S.pieces = out.pieces.map(bkPieceFromDef); S.ops = out.ops.slice(); S.open = -1; S.xlBad = false;
+            suggestName(); redraw(); msg('ok', t('main.anBkXlOk'));
+        };
+        const prefixAt = () => { const el = xl(); const pos = el.selectionStart === null || el.selectionStart === undefined ? el.value.length : el.selectionStart; const m = /[A-Za-z.]*$/.exec(el.value.slice(0, pos)); return { pre: m ? m[0].toUpperCase() : '', pos }; };
+        const drawFnChips = () => {
+            const { pre } = prefixAt();
+            const names = BK_FORMULA_FNS.filter(([n]) => !pre || n.startsWith(pre));
+            const letters = /^[A-Z]{1,2}\d*$/.test(pre) ? pre.replace(/\d+$/, '') : '';
+            const near = letters ? cols.filter((c) => c.letter.startsWith(letters)).slice(0, 6) : [];
+            $('#an-bk-fnrow').innerHTML = `<span class="an-bk-note">${esc(pre ? t('main.anBkFnStarts', { pre }) : t('main.anBkFnAll'))}</span>${names.map(([n, id]) => `<button type="button" class="an-chipbtn" data-bk="fnins" data-v="${n}" title="${esc(t(`main.anBkTip_${id}`))}">${n}</button>`).join('')}${names.length ? '' : `<span class="an-bk-note">${esc(t('main.anBkFnNone'))}</span>`}${near.length ? `<span class="an-bk-note an-fnrow-full">${esc(t('main.anBkColsStarts', { pre: letters }))}</span>${near.map((c) => `<button type="button" class="an-chipbtn" data-bk="refins" data-v="${esc(c.key)}" title="${esc(c.title)}">${esc(c.letter)} · ${esc(c.title)}</button>`).join('')}` : ''}`;
+        };
+        const insertFn = (name) => {
+            const el = xl(); const { pre, pos } = prefixAt();
+            let head = el.value.slice(0, pos - pre.length); const tail = el.value.slice(pos);
+            if (!head.trim()) head = '=';
+            el.value = `${head}${name}(${tail}`;
+            const np = `${head}${name}(`.length;
+            el.focus(); el.setSelectionRange(np, np); S.xlPos = np;
+            onType(); drawFnChips();
+        };
+        // inserta una columna (o un bloque) en la fórmula escrita, en el cursor: una letra a medias se reemplaza, un bloque suelto se mete en SUMA( ) y dentro de una función abierta se cierra el paréntesis
+        const insertCols = (lo, hi) => {
+            const el = xl(); const a = byKey.get(lo); const b = byKey.get(hi);
+            if (!a || !b) return;
+            let text = a === b ? `${a.letter}2` : `${a.letter}2:${b.letter}2`;
+            let pos = S.xlPos === null ? el.value.length : Math.min(S.xlPos, el.value.length);
+            if (!el.value.trim()) el.value = '=';
+            if (pos < 1 && el.value[0] === '=') pos = 1;
+            let head = el.value.slice(0, pos); const tail = el.value.slice(pos);
+            const partial = /[A-Za-z]+\d*$/.exec(head);
+            if (partial) head = head.slice(0, head.length - partial[0].length); // una letra o función a medias se reemplaza
+            const depth = head.split('').reduce((d, ch) => (ch === '(' ? d + 1 : (ch === ')' ? d - 1 : d)), 0);
+            let wrapped = false;
+            if (a !== b && depth <= 0) { text = `SUMA(${text})`; wrapped = true; }
+            const closer = depth > 0 && tail.trim()[0] !== ')' ? ')' : '';
+            el.value = head + text + closer + tail;
+            S.xlPos = (head + text).length;
+            closeSearch(); el.focus(); el.setSelectionRange(S.xlPos, S.xlPos);
+            onType(); drawFnChips();
+            if (wrapped && !S.xlBad) msg('ok', t('main.anBkWrapped'));
+            else if (!wrapped) msg(S.xlBad ? '' : 'ok', t('main.anBkInserted', { cell: `${a === b ? a.letter : `${a.letter}…${b.letter}`}2`, name: a === b ? a.title : `${a.title} → ${b.title}` }) + (S.xlBad ? ` · ${t('main.anBkIncomplete')}` : ''));
+        };
+        // ---- «Buscar columna» ----
+        const searchList = () => { const q = bkFold(($('#an-bk-srq') && $('#an-bk-srq').value || '').trim()); return cols.filter((c) => !q || bkFold(c.title).includes(q) || c.letter.toLowerCase().startsWith(q)); };
+        const drawSearch = (first) => {
+            const el = $('#an-bk-sr'); if (!S.sr) return;
+            if (first || !$('#an-bk-srq')) el.innerHTML = `<div class="an-pkh"><b>${esc(t('main.anBkSearchCol'))}</b><button type="button" class="an-link" data-bk="srclose">${esc(t('main.anBkClose'))}</button></div><input type="text" id="an-bk-srq" autocomplete="off" placeholder="${esc(t('main.anBkSearchPlaceholder'))}" aria-label="${esc(t('main.anBkSearchCol'))}"><div class="an-srl" id="an-bk-srl" role="listbox"></div><span class="an-bk-note">${esc(t('main.anBkSearchNote'))}</span>`;
+            const list = searchList().slice(0, 80);
+            if (S.sr.act >= list.length) S.sr.act = Math.max(0, list.length - 1);
+            const q = bkFold(($('#an-bk-srq').value || '').trim());
+            $('#an-bk-srl').innerHTML = list.length ? list.map((c, k) => {
+                const at = q ? bkFold(c.title).indexOf(q) : -1;
+                const nm = at >= 0 ? `${esc(c.title.slice(0, at))}<mark>${esc(c.title.slice(at, at + q.length))}</mark>${esc(c.title.slice(at + q.length))}` : esc(c.title);
+                return `<button type="button" class="an-sri${k === S.sr.act ? ' act' : ''}" role="option" data-bk="srpick" data-v="${esc(c.key)}"><b>${esc(c.letter)}</b><span>${nm}</span></button>`;
+            }).join('') : `<div class="an-bk-note an-srnone">${esc(t('main.anBkSearchNone'))}</div>`;
+            if (first) setTimeout(() => { const i = $('#an-bk-srq'); if (i) i.focus(); }, 0);
+        };
+        const openSearch = () => { S.sr = { act: 0 }; $('#an-bk-sr').hidden = false; drawSearch(true); };
+        function closeSearch() { S.sr = null; const el = $('#an-bk-sr'); el.hidden = true; el.innerHTML = ''; }
+        const setType = (i, v) => {
+            const old = S.pieces[i];
+            if (v === 'col') S.pieces[i] = { type: 'col', col: old.type === 'col' ? old.col : (cols[0] ? cols[0].key : '') };
+            else if (v === 'num') S.pieces[i] = { type: 'num', num: old.type === 'num' ? old.num : '100' };
+            else { const keep = old.type === 'fn' ? old : null; S.pieces[i] = { type: 'fn', fn: v, ranges: keep ? keep.ranges : [{ from: ends.from, to: ends.to }], withCond: !!keep && keep.withCond && BLOCK_COND_FNS.has(v) && v !== 'meet', cop: keep ? keep.cop : 'gt', cv: keep ? keep.cv : '0' }; }
+            if (S.pieces[i].type !== 'fn') S.open = -1;
+            suggestName();
+        };
+        drawPieces(); drawWords(); drawLegend(); drawFnChips();
+        msg('', t('main.anBkXlHint'));
+        preview();
+        overlay.addEventListener('click', (event) => {
+            const b = event.target.closest('[data-bk]');
+            if (b && b.tagName !== 'SELECT' && b.tagName !== 'INPUT') {
+                const k = b.dataset.bk; const i = Number(b.dataset.pi); const j = Number(b.dataset.ri);
+                if (k === 'fnins') { insertFn(b.dataset.v); return; }
+                if (k === 'refins' || k === 'srpick') { insertCols(b.dataset.v, b.dataset.v); return; }
+                if (k === 'srchopen') { openSearch(); return; }
+                if (k === 'srclose') { closeSearch(); return; }
+                if (k === 'markxl') { const first = cols[0] ? cols[0].key : ''; markOnTable({ cols, from: first, to: first, overlay, onDone: (r) => insertCols(r.from, r.to) }); return; }
+                if (k === 'markrange') { const r = S.pieces[i] && S.pieces[i].ranges[j]; if (r) markOnTable({ cols, from: r.from, to: r.to, overlay, onDone: (m) => { r.from = m.from; r.to = m.to; S.xlBad = false; redraw(); } }); return; }
+                if (k === 'markcol') { const p = S.pieces[i]; if (p) markOnTable({ cols, from: p.col, to: p.col, overlay, onDone: (m) => { p.col = m.from; S.xlBad = false; redraw(); } }); return; }
+                // cualquier otro cambio en las filas: la fórmula se reescribe desde ellas (lo escrito a medias se deja)
+                S.xlBad = false; if (document.activeElement === xl()) xl().blur(); msg('', t('main.anBkXlHint'));
+                if (k === 'add') { if (S.pieces.length < BK_MAX_PIECES) { S.pieces.push(newFn()); S.ops.push('add'); S.open = S.pieces.length - 1; } }
+                else if (k === 'del') { S.pieces.splice(i, 1); if (i === 0) S.ops.shift(); else S.ops.splice(i - 1, 1); S.open = -1; suggestName(); }
+                else if (k === 'op') S.ops[i] = b.dataset.v;
+                else if (k === 'ropen') S.open = S.open === i ? -1 : i;
+                else if (k === 'rclose') S.open = -1;
+                else if (k === 'radd') { if (S.pieces[i].ranges.length < 10) S.pieces[i].ranges.push({ from: ends.from, to: ends.to }); }
+                else if (k === 'rdel') S.pieces[i].ranges.splice(j, 1);
+                else if (k === 'rall') S.pieces[i].ranges = [{ from: ends.from, to: ends.to }];
+                else if (k === 'cond') S.pieces[i].withCond = true;
+                else if (k === 'nocond') S.pieces[i].withCond = false;
+                else return;
+                redraw();
+                return;
+            }
+            if (event.target === xl()) { S.xlPos = xl().selectionStart; drawFnChips(); }
         });
         overlay.addEventListener('change', (event) => {
             const el = event.target;
             if (el.id === 'an-bk-dec') { draft.decimals = el.value === '' ? null : Number(el.value); preview(); return; }
             if (el.id === 'an-bk-cls') { draft.cls = el.value; return; }
-            if (el.id === 'an-bk-condop') { draft.cond.op = el.value; preview(); return; }
-            if (el.dataset && el.dataset.bi !== undefined && el.tagName === 'SELECT') { draft.blocks[Number(el.dataset.bi)][el.dataset.f] = el.value; drawBlocks(); preview(); }
+            const k = el.dataset && el.dataset.bk;
+            if (!k || el.tagName !== 'SELECT') return;
+            const i = Number(el.dataset.pi); const j = Number(el.dataset.ri);
+            S.xlBad = false;
+            if (k === 'type') setType(i, el.value);
+            else if (k === 'cop') S.pieces[i].cop = el.value;
+            else if (k === 'rfrom') S.pieces[i].ranges[j].from = el.value;
+            else if (k === 'rto') S.pieces[i].ranges[j].to = el.value;
+            else if (k === 'pcol') S.pieces[i].col = el.value;
+            else return;
+            redraw();
         });
-        overlay.addEventListener('click', (event) => {
-            const fnBtn = event.target.closest('[data-an-fn]'); const mark = event.target.closest('[data-an-markblock]'); const del = event.target.closest('[data-an-delblock]');
-            if (fnBtn) {
-                draft.fn = fnBtn.dataset.anFn;
-                if (!touchedName) { draft.name = t(`main.anBlockName_${draft.fn}`); $('#an-bk-name').value = draft.name; } // el nombre sugerido cambia con lo que se calcula mientras nadie lo escriba
-                drawFns(); preview();
-            } else if (mark) {
-                const b = draft.blocks[Number(mark.dataset.bi)];
-                if (b) markOnTable({ cols, from: b.from, to: b.to, overlay, onDone: (r) => { b.from = r.from; b.to = r.to; drawBlocks(); preview(); } });
-            } else if (event.target.closest('[data-an-addblock]')) {
-                if (draft.blocks.length < 10 && cols.length) { draft.blocks.push({ from: cols[0].key, to: cols[0].key }); drawBlocks(); preview(); }
-            } else if (del) { draft.blocks.splice(Number(del.dataset.anDelblock), 1); drawBlocks(); preview(); }
+        overlay.addEventListener('input', (event) => {
+            const el = event.target;
+            if (el.id === 'an-bk-name') { draft.name = el.value; touchedName = true; return; }
+            if (el.id === 'an-bk-cls') { draft.cls = el.value; return; }
+            if (el.id === 'an-bk-xl') { S.xlPos = el.selectionStart; onType(); drawFnChips(); return; }
+            if (el.id === 'an-bk-srq') { if (S.sr) { S.sr.act = 0; drawSearch(false); } return; }
+            const k = el.dataset && el.dataset.bk;
+            if (k === 'cv') { S.pieces[Number(el.dataset.pi)].cv = el.value; S.xlBad = false; drawWords(); preview(); }
+            else if (k === 'num') { S.pieces[Number(el.dataset.pi)].num = el.value; S.xlBad = false; drawWords(); preview(); }
         });
+        overlay.addEventListener('keydown', (event) => {
+            if (event.target.id === 'an-bk-srq' && S.sr) {
+                const n = searchList().slice(0, 80).length;
+                if (event.key === 'ArrowDown') { event.preventDefault(); S.sr.act = Math.min(S.sr.act + 1, n - 1); drawSearch(false); }
+                else if (event.key === 'ArrowUp') { event.preventDefault(); S.sr.act = Math.max(S.sr.act - 1, 0); drawSearch(false); }
+                else if (event.key === 'Enter') { event.preventDefault(); const pick = searchList()[S.sr.act]; if (pick) insertCols(pick.key, pick.key); }
+                else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); closeSearch(); xl().focus(); }
+            }
+        }, true);
+        overlay.addEventListener('keyup', (event) => { if (event.target === xl()) { S.xlPos = xl().selectionStart; drawFnChips(); } });
+        overlay.addEventListener('focusout', (event) => { if (event.target === xl() && !S.xlBad && S.last) xl().value = S.last; }); // al salir de la caja, la fórmula queda como la escribe el servidor
         $('[data-an-go]').addEventListener('click', async () => {
             const err = (text) => { const el = $('#an-bk-error'); el.textContent = text; el.hidden = !text; };
             const def = toDef();
             if (!draft.name.trim()) return err(t('main.anErr_ADDED_NAME'));
+            if (S.xlBad && xl().value.trim() && xl().value.trim() !== '=') return err(t('main.anBkXlPending'));
             if (!def) return err(t('main.anErr_ADDED_BLOCK'));
             if (!editing && added.length >= 40) return err(t('main.anErr_ADDED_TOO_MANY'));
             const next = editing ? added.map((a) => (a.id === editing.id ? def : a)) : [...added, { ...def, id: `a${Date.now().toString(36)}` }];
