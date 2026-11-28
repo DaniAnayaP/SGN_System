@@ -11374,6 +11374,29 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .reg-cm-row{ border-top: 1px solid var(--color-border, #e3d4e6); }
 .reg-cm-head + .reg-cm-row{ border-top: 0; }
 .reg-cm-head > *, .reg-cm-row > *{ min-width: 0; }
+/* «Llave o dato» (Daniel, 2026-11-28): el papel es un botón que abre la revisión del cambio, justo debajo de la columna */
+.reg-cm-role{ font: inherit; font-weight: 600; font-size: 0.74rem; border-radius: 999px; padding: 0.05rem 0.75rem; border: 1px solid transparent; cursor: pointer; white-space: nowrap; color: inherit; }
+.reg-cm-role-key{ background: var(--color-accent, #d96ecf); color: var(--color-accent-text, #fff); }
+.reg-cm-role-data{ background: color-mix(in srgb, #2f4a63 14%, var(--color-surface, #fff)); }
+.reg-cm-role:hover, .reg-cm-role:focus-visible{ border-color: var(--color-text-primary, #1d1a24); outline: none; }
+.reg-cm-role[aria-expanded="true"]{ box-shadow: 0 0 0 2px var(--color-accent, #d96ecf); }
+.reg-cm-rev{ display: flex; flex-direction: column; gap: 0.5rem; margin: 0.2rem 0.6rem 0.6rem; padding: 0.65rem 0.8rem; border: 1px solid var(--color-accent, #d96ecf); border-radius: 0.9rem; background: color-mix(in srgb, var(--color-accent, #d96ecf) 8%, var(--color-surface, #fff)); }
+.reg-cm-rev h4{ margin: 0; font-size: 0.88rem; }
+.reg-cm-res{ display: flex; flex-direction: column; gap: 0.2rem; padding: 0.5rem 0.7rem; border-radius: 0.7rem; font-size: 0.82rem; background: var(--color-surface, #fff); border: 1px solid var(--color-border, #e3d4e6); }
+.reg-cm-res.is-ok{ background: color-mix(in srgb, #2a7a48 16%, var(--color-surface, #fff)); border-color: color-mix(in srgb, #2a7a48 35%, transparent); }
+.reg-cm-res.is-warn{ background: color-mix(in srgb, #b57a05 18%, var(--color-surface, #fff)); border-color: color-mix(in srgb, #b57a05 40%, transparent); }
+.reg-cm-res.is-bad{ background: color-mix(in srgb, #c4473a 16%, var(--color-surface, #fff)); border-color: color-mix(in srgb, #c4473a 40%, transparent); }
+.reg-cm-res ul{ margin: 0.2rem 0 0.1rem 1.1rem; padding: 0; } .reg-cm-res li{ margin: 0.1rem 0; }
+.reg-cm-ex{ width: 100%; border-collapse: collapse; font-size: 0.76rem; background: var(--color-surface, #fff); border-radius: 0.6rem; overflow: hidden; }
+.reg-cm-ex th, .reg-cm-ex td{ padding: 0.25rem 0.55rem; text-align: left; border-bottom: 1px solid var(--color-border, #e3d4e6); overflow-wrap: anywhere; }
+.reg-cm-ex th{ font-size: 0.64rem; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; background: var(--color-accent-soft, #f7d9f5); }
+.reg-cm-mono{ font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+.reg-cm-rev-act{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; align-items: center; }
+.reg-cm-note{ font-size: 0.76rem; opacity: 0.75; margin: 0; }
+.reg-cm-prog{ height: 0.5rem; border-radius: 999px; overflow: hidden; background: var(--color-border, #e3d4e6); }
+.reg-cm-prog i{ display: block; height: 100%; width: 40%; background: var(--color-accent, #d96ecf); border-radius: 999px; animation: reg-cm-slide 1.1s ease-in-out infinite alternate; }
+@keyframes reg-cm-slide{ from{ margin-left: 0; } to{ margin-left: 60%; } }
+@media (prefers-reduced-motion: reduce){ .reg-cm-prog i{ animation: none; width: 100%; } }
 .reg-cm-dirty{ background: #fff8ec; }
 .reg-cm-in{ width: 100%; max-width: 100%; padding: 0.3rem 0.65rem; border: 1px dashed color-mix(in srgb, var(--color-accent, #d05bcd) 55%, transparent); border-radius: 0.5rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 9%, var(--color-surface, #fff)); color: var(--color-text-primary, inherit); font: inherit; font-size: 0.85rem; }
 .reg-cm-in:hover{ border-color: var(--color-accent, #d05bcd); }

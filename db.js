@@ -5556,6 +5556,89 @@ function updateFlexConfigs(clientId, forTestAccount, registryKey, updates) {
     const upd = db.prepare("UPDATE manual_registry_loads SET config_json = ? WHERE id = ? AND client_id = ? AND is_test_data = ? AND registry_key = ? AND config_json <> ''");
     return db.transaction((items) => items.reduce((n, u) => { const changed = upd.run(JSON.stringify(u.config), u.id, clientId, forTestAccount ? 1 : 0, registryKey).changes; flexSlotCache.delete(u.id); return n + changed; }, 0))(updates);
 }
+// «Llave o dato» (Daniel, 2026-11-28): revisa (apply = false) o aplica el cambio de papel de una columna sobre los RENGLONES de un registro de tabla libre. plan = lo que devolvió flexRegistries.planRoleChange.
+// Vuelve a armar la llave (key_text) de TODOS los renglones, no solo de los de cargas vigentes: la llave es única entre todos. Dato → llave suma el valor que el renglón tiene en esa columna (lo guardado o, si estaba vacío, lo que completó
+// la carga vigente más vieja); llave → dato quita ese par. Si dos renglones quedarían con la misma llave NO se escribe nada (clash > 0): ni se juntan ni se pierden. Todo en UNA transacción (los renglones y la elección de cada carga).
+// Devuelve { rows, changing, empty, clash, noKey, examples: [{ key, values }], applied? }.
+function flexRoleRows(clientId, forTestAccount, registryKey, plan, { apply = false, collect = false } = {}) {
+    const lane = forTestAccount ? 1 : 0;
+    const logic = flexLogic();
+    const { fold, name, to } = plan;
+    const fills = new Map();
+    const fillSql = "SELECT f.row_id, f.value FROM manual_flex_fills f JOIN manual_registry_loads l ON l.id = f.load_id WHERE l.client_id = ? AND l.is_test_data = ? AND l.registry_key = ? AND l.status = 'vigente' AND f.col = ? ORDER BY f.load_id DESC";
+    db.prepare(fillSql).all(clientId, lane, registryKey, fold).forEach((r) => fills.set(r.row_id, r.value)); // la carga más vieja es la última que se escribe: manda
+    const valueOf = (id, cells) => { const v = cells[fold]; return v === undefined || v === null || v === '' ? (fills.has(id) ? String(fills.get(id)) : '') : String(v); };
+    const out = { rows: 0, changing: 0, empty: 0, clash: 0, noKey: 0, examples: [] };
+    const seen = new Map(); // llave nueva → primer renglón que la lleva
+    const groups = new Map(); // llave nueva → renglones que chocan (solo los primeros 3 grupos, para dar ejemplos)
+    const changes = [];
+    for (const r of db.prepare('SELECT id, key_text, cells FROM manual_flex_rows WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').iterate(clientId, lane, registryKey)) {
+        out.rows += 1;
+        let pairs = null;
+        try { pairs = JSON.parse(r.key_text); } catch { pairs = null; }
+        let next = r.key_text;
+        if (Array.isArray(pairs)) {
+            const has = pairs.some((p) => Array.isArray(p) && logic.foldName(p[0]) === fold);
+            if (to === 'key' && !has) {
+                const v = valueOf(r.id, parseJsonObject(r.cells));
+                if (v === '') out.empty += 1;
+                next = logic.keyTextOf([...pairs, [name, v]]);
+            } else if (to === 'data' && has) {
+                const rest = pairs.filter((p) => !(Array.isArray(p) && logic.foldName(p[0]) === fold));
+                if (rest.length) next = logic.keyTextOf(rest); else out.noKey += 1; // un renglón no puede quedar sin llave
+            }
+        }
+        if (next !== r.key_text) { out.changing += 1; if (apply) changes.push([r.id, next]); }
+        const first = seen.get(next);
+        if (first === undefined) { seen.set(next, r.id); continue; }
+        out.clash += 1;
+        if (groups.has(next)) groups.get(next).push(r.id); else if (collect || groups.size < 3) groups.set(next, [first, r.id]);
+    }
+    // collect: TODOS los renglones que chocarían (hasta 50,000), con sus celdas, para bajarlos en un Excel y corregirlos en el archivo
+    if (collect && groups.size) {
+        const rows = [];
+        let n = 0;
+        for (const [key, list] of groups) {
+            if (rows.length >= 50000) break;
+            n += 1;
+            let shown = key;
+            try { shown = JSON.parse(key).map((p) => `${p[0]}: ${p[1]}`).join(' · '); } catch { /* se deja el texto tal cual */ }
+            list.forEach((id) => rows.push({ id, group: n, key: shown, cells: null }));
+        }
+        for (let at = 0; at < rows.length; at += 500) {
+            const part = rows.slice(at, at + 500);
+            const ids = part.map((x) => x.id);
+            const byId = new Map(db.prepare(`SELECT id, cells FROM manual_flex_rows WHERE id IN (${flexIn(ids)})`).all(...ids).map((r2) => [r2.id, parseJsonObject(r2.cells)]));
+            part.forEach((x) => { x.cells = byId.get(x.id) || {}; });
+        }
+        out.clashRows = rows;
+        out.clashGroups = groups.size;
+    }
+    // ejemplos de lo que se juntaría: la llave que quedaría y el valor que cada renglón tiene en la columna que cambia
+    if (groups.size) {
+        const shownGroups = [...groups].slice(0, 3).map(([key, list]) => [key, list.slice(0, 6)]); // con collect hay TODOS los grupos: los ejemplos son solo los primeros 3
+        const ids = shownGroups.flatMap(([, list]) => list);
+        const cellsById = new Map(db.prepare(`SELECT id, cells FROM manual_flex_rows WHERE id IN (${flexIn(ids)})`).all(...ids).map((r) => [r.id, parseJsonObject(r.cells)]));
+        shownGroups.forEach(([key, list]) => {
+            let shown = key;
+            try { shown = JSON.parse(key).map((p) => `${p[0]}: ${p[1]}`).join(' · '); } catch { /* se deja el texto tal cual */ }
+            out.examples.push({ key: shown, values: list.slice(0, 6).map((id) => valueOf(id, cellsById.get(id) || {})) });
+        });
+    }
+    if (!apply) return out;
+    if (out.clash || out.noKey) return { ...out, applied: false };
+    try {
+        db.transaction(() => {
+            const upd = db.prepare('UPDATE manual_flex_rows SET key_text = ? WHERE id = ?');
+            changes.forEach(([id, key]) => upd.run(key, id));
+            updateFlexConfigs(clientId, forTestAccount, registryKey, plan.updates);
+        })();
+    } catch (e) {
+        if (/UNIQUE/i.test(String(e && e.message))) return { ...out, clash: Math.max(out.clash, 1), applied: false }; // algo chocó al escribir: la transacción se deshizo y no cambió nada
+        throw e;
+    }
+    return { ...out, applied: true };
+}
 // Un bloque «tal cual»: { columns: [nombres], rows: [[celdas…]] }
 function flexBlock(loadId) {
     const row = db.prepare('SELECT data FROM manual_flex_blocks WHERE load_id = ?').get(loadId);
@@ -23669,7 +23752,7 @@ module.exports = {
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     analysisOrdersBySite,
     AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
-    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, listAnalysisDesigns, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
+    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
     posSaleLocalTime,

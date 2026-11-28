@@ -16,6 +16,8 @@ const DISTINCT_LIMIT = 5000; // más valores distintos que esto: el filtro no of
 const MESSAGES = {
     FLEX_CONFIG: 'La elección de columnas no es válida.', FLEX_DUP_NAME: 'Dos columnas se llaman igual: cambia el nombre de una.', FLEX_NO_KEY: 'Elige al menos una columna como llave (va hacia abajo).',
     IMPORT_TOO_MANY_COLUMNS: 'El archivo trae demasiadas columnas.', IMPORT_STAMP: 'El día y la hora no son válidos.', BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.', FLEX_NO_NAME: 'La columna necesita un nombre.', FLEX_NAME_LOCKED: 'El nombre de una llave o de un dato no se puede cambiar.',
+    FLEX_ROLE_LOCKED: 'El papel de una columna de valor se define al cargar.', FLEX_ROLE_SAME: 'La columna ya tiene ese papel.', FLEX_LAST_KEY: 'Debe quedar al menos una columna llave en cada carga.',
+    FLEX_KEY_CLASH: 'Hay renglones que se juntarían: no se cambió nada.', FLEX_ROLE_EMPTY: 'Hay renglones sin valor en esa columna: confirma para seguir.',
 };
 const compareText = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
 const stampToDb = (iso) => {
@@ -385,6 +387,64 @@ module.exports = function createFlexApi(deps) {
         }
         return res.json({ changed: plan.entries.length, loadsTouched: plan.updates.length, ...view(listing()) });
     }
+    // ---- «Llave o dato» (Daniel, 2026-11-28): POST { id, to: 'key' | 'data', apply?, acceptEmpty? } cambia el papel de una columna que ya existe. Sin apply solo REVISA (cuántos renglones se vuelven a identificar, si alguno se juntaría, cuántos no
+    // traen valor en esa columna y qué análisis la usan) y no escribe nada. Con apply el servidor revisa otra vez (nunca se fía de lo que vio la pantalla) y reescribe la llave de TODOS los renglones y la elección de cada carga en una sola transacción;
+    // si algún renglón se juntaría con otro, no cambia nada (409 FLEX_KEY_CLASH); si hay renglones sin valor pide confirmar (409 FLEX_ROLE_EMPTY hasta que mande acceptEmpty). Lo puede hacer quien puede cargar un Excel.
+    function roleRoute(req, res, registry) {
+        const { clientId, isTestAccount } = req.user;
+        const abilities = regAbilities(req);
+        const lang = req.query && req.query.lang === 'en' ? 'en' : 'es';
+        res.set('Cache-Control', 'no-store');
+        if (!abilities.canExcel) return regForbidden(res);
+        const lockKey = `${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`;
+        if (regLoading.has(lockKey)) return res.status(409).json({ code: 'REG_BUSY', message: 'Ya hay una carga de este registro en curso. Espera a que termine.' });
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const loads = db.flexVigenteLoads(clientId, isTestAccount, registry.key);
+        const listing = flex.registryColumns(loads, { tz: 0, lang });
+        const plan = flex.planRoleChange(db.flexConfigLoads(clientId, isTestAccount, registry.key), listing, { id: body.id, to: body.to });
+        if (plan.error) return res.status(plan.error === 'BAD_COLUMN' ? 404 : (plan.error === 'FLEX_CONFIG' ? 400 : 409)).json({ code: plan.error, message: MESSAGES[plan.error], detail: plan.detail });
+        regLoading.add(lockKey); // mientras se revisa y se reescribe nadie más carga en este registro
+        try {
+            const apply = body.apply === true;
+            const check = db.flexRoleRows(clientId, isTestAccount, registry.key, plan, { apply: false });
+            const column = { id: body.id, name: plan.name, from: plan.from, to: plan.to };
+            const analyses = db.listAnalyses(clientId, isTestAccount).filter((a) => { const d = a.design || {}; return d.baseRegistry === registry.key || (Array.isArray(d.registries) && d.registries.includes(registry.key)) || (Array.isArray(d.columns) && d.columns.some((c) => c && c.registry === registry.key)); }).map((a) => a.name);
+            const summary = { rows: check.rows, changing: check.changing, empty: check.empty, clash: check.clash, noKey: check.noKey, examples: check.examples, analyses };
+            if (!apply) return res.json({ column, ...summary });
+            if (check.clash || check.noKey) return res.status(409).json({ code: check.noKey && !check.clash ? 'FLEX_LAST_KEY' : 'FLEX_KEY_CLASH', message: MESSAGES[check.noKey && !check.clash ? 'FLEX_LAST_KEY' : 'FLEX_KEY_CLASH'], column, ...summary });
+            if (check.empty && body.acceptEmpty !== true) return res.status(409).json({ code: 'FLEX_ROLE_EMPTY', message: MESSAGES.FLEX_ROLE_EMPTY, column, ...summary });
+            const done = db.flexRoleRows(clientId, isTestAccount, registry.key, plan, { apply: true });
+            if (!done.applied) return res.status(409).json({ code: 'FLEX_KEY_CLASH', message: MESSAGES.FLEX_KEY_CLASH, column, ...summary, clash: Math.max(done.clash, 1) });
+            logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${plan.name}`, action: 'update', fieldKey: 'main.regColumnaPapel', oldValue: plan.from === 'key' ? 'llave' : 'dato', newValue: plan.to === 'key' ? 'llave' : 'dato', changedBy: changedByLabel(req) });
+            const after = flex.registryColumns(db.flexVigenteLoads(clientId, isTestAccount, registry.key), { tz: 0, lang });
+            return res.json({ ok: true, column, ...summary, columns: after.columns, classes: after.classes });
+        } finally { regLoading.delete(lockKey); }
+    }
+    // La lista de los renglones que se juntarían si la columna cambiara de papel (Excel): un grupo por cada llave repetida, con todas las celdas de cada renglón, para corregirlos en el archivo. No escribe nada.
+    async function roleClashesRoute(req, res, registry) {
+        const { clientId, isTestAccount } = req.user;
+        const abilities = regAbilities(req);
+        const lang = req.query && req.query.lang === 'en' ? 'en' : 'es';
+        res.set('Cache-Control', 'no-store');
+        if (!abilities.canExcel) return regForbidden(res);
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const listing = flex.registryColumns(db.flexVigenteLoads(clientId, isTestAccount, registry.key), { tz: 0, lang });
+        const plan = flex.planRoleChange(db.flexConfigLoads(clientId, isTestAccount, registry.key), listing, { id: body.id, to: body.to });
+        if (plan.error) return res.status(plan.error === 'BAD_COLUMN' ? 404 : (plan.error === 'FLEX_CONFIG' ? 400 : 409)).json({ code: plan.error, message: MESSAGES[plan.error], detail: plan.detail });
+        const check = db.flexRoleRows(clientId, isTestAccount, registry.key, plan, { apply: false, collect: true });
+        if (!check.clashRows || !check.clashRows.length) return res.status(404).json({ code: 'FLEX_NO_CLASH', message: 'No hay renglones que se junten.' });
+        const cellCols = listing.columns.filter((c) => c.id.startsWith('c:'));
+        const wb = new ExcelJS.Workbook();
+        const ws = wb.addWorksheet(lang === 'en' ? 'Rows that would merge' : 'Renglones que se juntarían');
+        ws.addRow([lang === 'en' ? 'Group' : 'Grupo', lang === 'en' ? 'Key it would have' : 'Llave que quedaría', ...cellCols.map((c) => c.name)]);
+        ws.getRow(1).font = { bold: true };
+        check.clashRows.forEach((x) => ws.addRow([x.group, x.key, ...cellCols.map((c) => { const v = x.cells[c.id.slice(2)]; return v === undefined || v === null ? '' : v; })]));
+        ws.views = [{ state: 'frozen', ySplit: 1 }];
+        const buf = Buffer.from(await wb.xlsx.writeBuffer());
+        res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        res.setHeader('Content-Disposition', buildContentDisposition(`${lang === 'en' ? 'merge-list' : 'choques'}-${plan.name}.xlsx`.replace(/[\\/:*?"<>|]+/g, ' ')));
+        return res.send(buf);
+    }
     // ---- Cargas: «Sí considerar» y «Eliminar los datos» de una carga (Daniel, 2026-11-26) ---------------------------------------------------------------------------
     // «No considerar» es la ruta de siempre /annul (la carga queda en el historial y sus datos dejan de contar). Aquí: volver a considerarla, o eliminar sus datos (solo si ya no se considera; el registro y la línea del historial se quedan).
     async function loadActionRoute(req, res, registry, action) {
@@ -420,5 +480,5 @@ module.exports = function createFlexApi(deps) {
             regLoading.delete(lockKey);
         }
     }
-    return { dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, columnsRoute, loadActionRoute };
+    return { dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, columnsRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

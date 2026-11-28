@@ -594,6 +594,26 @@ function planColumnChanges(loads, changes, listing) {
     return { updates: configs.filter((l) => l.touched).map((l) => ({ id: l.id, config: l.config })), entries: [...wanted.values()] };
 }
 
+// ---- «Llave o dato» (Daniel, 2026-11-28, «Sí a las recomendadas»): cambiar el papel de una columna que YA existe (llave ↔ dato) ----
+// La llave de cada renglón (key_text) lleva los nombres y valores de sus columnas llave; cambiar el papel de una columna obliga a volver a armar la llave de TODOS los renglones: dato → llave la hace más específica (nunca junta renglones);
+// llave → dato la hace menos específica (dos renglones que solo se distinguían por esa columna se juntarían: eso se BLOQUEA, no se junta). Aquí solo se revisa y se arma la elección nueva de cada carga; los renglones los reescribe db.flexRoleRows.
+// loads = TODAS las cargas con elección guardada (flexConfigLoads); listing = lo que devolvió registryColumns; { id, to: 'key' | 'data' }. Devuelve { error, detail } o { fold, name, from, to, updates: [{ id, config }] }.
+function planRoleChange(loads, listing, { id, to }) {
+    if (to !== 'key' && to !== 'data') return { error: 'FLEX_CONFIG' };
+    const now = listing.columns.find((c) => c.id === String(id || ''));
+    if (!now) return { error: 'BAD_COLUMN' };
+    if (!now.id.startsWith('c:') || (now.role !== 'key' && now.role !== 'data')) return { error: 'FLEX_ROLE_LOCKED', detail: now.name }; // las columnas de valor definen su papel al cargar
+    if (now.role === to) return { error: 'FLEX_ROLE_SAME', detail: now.name };
+    const fold = now.id.slice(2);
+    const configs = loads.filter((l) => l.config && l.config.mode === 'roles' && Array.isArray(l.config.columns)).map((l) => ({ id: l.id, config: JSON.parse(JSON.stringify(l.config)), touched: false }));
+    configs.forEach((l) => l.config.columns.forEach((c) => {
+        if ((c.role === 'key' || c.role === 'data') && foldText(c.name) === fold && c.role !== to) { c.role = to; l.touched = true; }
+    }));
+    // cada carga con papeles necesita al menos una llave (sin llave no hay renglón)
+    if (configs.some((l) => !l.config.columns.some((c) => c.role === 'key'))) return { error: 'FLEX_LAST_KEY', detail: now.name };
+    return { fold, name: now.name, from: now.role, to, updates: configs.filter((l) => l.touched).map((l) => ({ id: l.id, config: l.config })) };
+}
+
 // ---- el filtro por columna de la pantalla (cf = { f: { columna: [valores] }, r: { columna: regla } }), aplicado a TODOS los renglones: la misma regla de la pantalla (SearchSyntax) sobre lo que se ve ----
 const SearchSyntax = require('./public/SearchSyntax.js');
 const MAX_FILTER_VALUES = 400;
@@ -673,4 +693,4 @@ function parseFilter(raw, columns) {
 }
 
 const foldName = (name) => foldText(name);
-module.exports = { nameHasDate, suggestLinks, nameScore, packValues, unpackValues, unpackSlot, valueSlotKeys, prefillHeaders, MAX_CLASS, CLASS_COLORS, inspect, parseConfig, run, readRows, displayCell, textOf, periodNameKey, keyTextOf, foldName, stampLabel, buildColumns, stableColumnId, registryColumns, planColumnChanges, stripNameDate, parseFilter, shownOf, searchValues, SEARCH_VALUES_CAP, MAX_COLUMNS, MAX_NAME, MAX_ISSUES };
+module.exports = { nameHasDate, suggestLinks, nameScore, packValues, unpackValues, unpackSlot, valueSlotKeys, prefillHeaders, MAX_CLASS, CLASS_COLORS, inspect, parseConfig, run, readRows, displayCell, textOf, periodNameKey, keyTextOf, foldName, stampLabel, buildColumns, stableColumnId, registryColumns, planColumnChanges, planRoleChange, stripNameDate, parseFilter, shownOf, searchValues, SEARCH_VALUES_CAP, MAX_COLUMNS, MAX_NAME, MAX_ISSUES };
