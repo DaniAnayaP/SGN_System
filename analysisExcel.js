@@ -51,7 +51,7 @@ const MAX_SHEET_ROWS = 1048575;
 // Escribe el libro en `stream` (la respuesta). columns: [{ label, ff?, fmt?, style?, decimals? }]; rows: [[valor]] (números como números, textos, null). sheetRows: renglones de datos por hoja (solo para probar).
 // preset (opcional): lo que dice la personalización de descarga de quien baja el Excel ({ header: { fill, ink, bold, filter }, numbers: { dec, miles, neg }, freezeHeader }, ver downloadPresets.analysisOptionsFor)
 // brand (opcional): el logo y el nombre de la compañía arriba de cada hoja (la marca de server.js: exportBrandFor), cuando la personalización lo pide
-async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHEET_ROWS, dec = null, preset = null, brand = null }) {
+async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHEET_ROWS, dec = null, preset = null, brand = null, classBd = null }) {
     const wb = new ExcelJS.stream.xlsx.WorkbookWriter({ stream, useStyles: true, useSharedStrings: false });
     wb.creator = 'SGN';
     const logo = xlsxBrand.prepareLogo(wb, brand);
@@ -96,7 +96,17 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         // las líneas (bordes) de la personalización de esta hoja: renglón 0 = encabezado; las columnas se buscan por el nombre que se ve
         const gridFrom = p * sheetRows;
         const gridTo = Math.min(rows.length, gridFrom + sheetRows);
-        const grid = preset && preset.lines && preset.lines.length ? DL.createGrid(preset.lines, { rows: gridTo - gridFrom, cols: columns.length, colIndex: (name) => columns.findIndex((c) => DL.fold(c.label) === DL.fold(name)) }) : null;
+        // los bordes de cada columna y de cada clasificación (un recuadro por tramo de columnas seguidas) y, encima, las líneas de la personalización
+        const bdLayers = [];
+        columns.forEach((c, i) => { const spec = DL.bdOf(fmts[i].bd); if (spec) bdLayers.push(DL.layerOfBd(spec, i, i)); });
+        if (classBd) {
+            const names = [...new Set(columns.map((c) => c.cls).filter((n) => n && classBd[n]))];
+            const classLayers = [];
+            names.forEach((n) => DL.runsOf(columns.map((c, i) => (c.cls === n ? i : -1)).filter((i) => i >= 0)).forEach((rn) => { const first = columns.find((c) => c.cls === n); classLayers.push(DL.layerOfBd(classBd[n], rn.c1, rn.c2, first && first.ccolor)); }));
+            bdLayers.unshift(...classLayers); // lo más específico manda: primero la clasificación y después cada columna
+        }
+        const allLines = bdLayers.concat(preset && preset.lines && preset.lines.length ? preset.lines : []);
+        const grid = allLines.length ? DL.createGrid(allLines, { rows: gridTo - gridFrom, cols: columns.length, colIndex: (name) => columns.findIndex((c) => DL.fold(c.label) === DL.fold(name)) }) : null;
         const sheet = wb.addWorksheet(`${name.slice(0, 31 - suffix.length)}${suffix}`, { views: [{ state: 'frozen', ySplit: preset && preset.freezeHeader === false ? 0 : 1 + titleRows }] });
         sheet.columns = sheetColumns.map((c) => ({ ...c }));
         logo.attach(sheet);
@@ -134,9 +144,19 @@ const MAX_TEXT = 2000;
 // Las opciones de una columna de «Selección» (texto y color) para pintar la celda de cada renglón en el Excel
 const cleanOpts = (raw) => (Array.isArray(raw) ? raw.slice(0, 12).map((o) => ({ t: String(o && o.t || '').slice(0, 30), c: ['gris', 'azul', 'verde', 'ambar', 'rojo', 'morado'].includes(o && o.c) ? o.c : 'gris' })).filter((o) => o.t) : null);
 const SELECT_HEX = { gris: '#6b7280', azul: '#2f6fb0', verde: '#2b8456', ambar: '#b57a05', rojo: '#c4473a', morado: '#9a3cc2' };
+const classKey = (v) => String(v == null ? '' : v).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').slice(0, 80);
+// el color de una clasificación: un número de la paleta (0 a 5) o un #rrggbb
+const classHex = (v) => (Number.isInteger(v) && v >= 0 && v < PALETTE.length ? PALETTE[v] : (typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : null));
+// Los bordes por clasificación: { nombre sin mayúsculas ni acentos → { t, b, l, r, i, st, co } | { clear } } (el color 'cls' es el de la clasificación)
+const cleanClassBd = (raw) => {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.keys(raw).slice(0, 200).forEach((k) => { const name = classKey(k); const bd = DL.bdOf(raw[k], { cls: true }); if (name && bd) out[name] = bd; });
+    return out;
+};
 const cleanColumn = (c) => {
     const x = c && typeof c === 'object' ? c : {};
-    return { label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options) };
+    return { cls: classKey(x.cls), ccolor: x.cls ? (classHex(x.color) || classHex(x.ccolor)) : null, label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options) };
 };
 // Lo que manda la pantalla, revisado: { columns, rows, title } o { error }.
 function cleanPayload(body) {
@@ -146,7 +166,7 @@ function cleanPayload(body) {
     const columns = b.columns.map(cleanColumn);
     const clean = (v) => (typeof v === 'number' ? (Number.isFinite(v) ? v : null) : (typeof v === 'string' ? v.slice(0, MAX_TEXT) : (typeof v === 'boolean' ? v : null)));
     const rows = b.rows.map((r) => (Array.isArray(r) ? columns.map((_, i) => clean(r[i])) : columns.map(() => null)));
-    return { columns, rows, title: String(b.title || '').slice(0, 100) };
+    return { columns, rows, title: String(b.title || '').slice(0, 100), classBd: cleanClassBd(b.classBd) };
 }
 
 module.exports = { writeWorkbook, cleanPayload, cleanColumn, formatOf, legacyFormat, MAX_SHEET_ROWS, MAX_COLUMNS };

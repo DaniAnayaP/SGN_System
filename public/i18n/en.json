@@ -6267,6 +6267,26 @@
     "fmtItalic": "Italic",
     "fmtUnderline": "Underline",
     "fmtBorders": "Borders",
+    "fmtBdBox": "Whole box",
+    "fmtBdGrid": "All borders",
+    "fmtBdNone": "No border",
+    "fmtBdTop": "Top",
+    "fmtBdBottom": "Bottom",
+    "fmtBdLeft": "Left",
+    "fmtBdRight": "Right",
+    "fmtBdMore": "More borders…",
+    "fmtBdStyle": "Style",
+    "fmtBdColor": "Line color",
+    "fmtBdSt_fina": "Thin",
+    "fmtBdSt_media": "Medium",
+    "fmtBdSt_gruesa": "Thick",
+    "fmtBdSt_punteada": "Dotted",
+    "fmtBdSt_doble": "Double",
+    "fmtBdClsColor": "Classification color",
+    "fmtBdClsTitle": "Borders of the classification “{name}”",
+    "fmtBdClsNote": "Applies to its {n} columns: the border belongs to the whole block.",
+    "fmtBdClear": "Remove borders",
+    "fmtOpenClass": "Borders of the classification “{name}”",
     "fmtAlLeft": "Left",
     "fmtAlCenter": "Center",
     "fmtAlRight": "Right",
@@ -10822,6 +10842,10 @@
     "regFormatoColumna": {
       "what": "Tap the ⋮ in a column header to format it: number (decimals, currency, thousands, percentage, dates…), font (bold, italic, underline, color), alignment (top, middle, bottom, left, center, right) and Wrap text for the cells and for that column's header, cell shading and header color. What you set on a column wins over Headers and cells for the whole table. It shows right away, is saved for everyone and applies to every load of that column; the downloaded Excel comes out with the same format.",
       "example": "COST → Currency with 2 decimals and yellow shading"
+    },
+    "regFormatoClase": {
+      "what": "The borders of a whole classification: what you set applies to all its columns and the border belongs to the whole block (a frame around the classification; “Left” and “Right” work as separators; “All borders” also marks the inner lines). If its columns are not together, each stretch gets its own frame. Pick the style and color (also the classification color). What a column has set with its own ▦ wins over this, and “No border” on the column removes what it inherits. It is saved with the analysis, applies to everyone and goes into the Excel.",
+      "example": "Band “Total de Hospital” › ⋮ › Whole box › More borders… › Classification color"
     },
     "regFlexWhen": {
       "what": "The day and time this load belongs to (the file doesn't carry them). Every load is its own column, even with the same day and time.",

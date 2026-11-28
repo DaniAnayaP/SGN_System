@@ -83,7 +83,6 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
         if (f.i) p['font-style'] = 'italic';
         if (f.u) p['text-decoration'] = 'underline';
         if (f.al) p['text-align'] = f.al;
-        if (f.bd) p.border = '1px solid #000';
         if (f.fam) p['font-family'] = `'${f.fam}', sans-serif`;
         if (f.size) p['font-size'] = `${Math.round((f.size / 11) * 100) / 100}em`;
         if (f.va) p['vertical-align'] = f.va;
@@ -145,6 +144,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const th = table.querySelector(`thead th[data-col="${col.key}"]`);
         if (th) applyHeader(th, f);
         refreshLook(table); // «Ajustar texto» de una columna cambia lo que se abrevia
+        if (table.__fmBd) table.__fmBd.refresh(); // y sus bordes (que ya no van celda por celda)
     }
     // La alineación propia del encabezado se marca (data-fm-hal) para que «Como los datos» de toda la tabla no la pise; «Ajustar texto» (data-fm-hwrap) lo lee «Ajustar columnas al encabezado».
     function applyHeader(th, f) {
@@ -155,6 +155,56 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         else if (th.dataset.fmHal) { th.style.removeProperty('text-align'); delete th.dataset.fmHal; }
         if (f && f.hwrap) th.dataset.fmHwrap = '1'; else delete th.dataset.fmHwrap;
         if (had || th.dataset.fmHal || th.dataset.fmHwrap) refreshLook(th.closest('table'));
+    }
+    // ---- los BORDES de una columna o de una clasificación (Daniel, 2026-11-28): un RANGO como en Excel (arriba del encabezado, abajo del último renglón, izquierda, derecha e interior), con estilo y color ----
+    // La cuenta es la misma del servidor (DownloadLines.js): aquí solo se dibuja sobre la tabla. cfg = { cols: [{ key, bd }], classes: [{ keys, bd, color }] }; bd = lo guardado (true = todos los bordes finos negros).
+    const BD_CSS = { fina: '1px solid', media: '2px solid', gruesa: '3px solid', punteada: '1px dotted', doble: '3px double' };
+    const BD_SIDES = [['top', 'border-top'], ['right', 'border-right'], ['bottom', 'border-bottom'], ['left', 'border-left']];
+    function applyBorders(table, cfg) {
+        const L = window.DownloadLines;
+        if (!table || !table.tHead || !L) return;
+        table.querySelectorAll('[data-fm-bd]').forEach((el) => { BD_SIDES.forEach(([, prop]) => el.style.removeProperty(prop)); el.removeAttribute('data-fm-bd'); });
+        const c = cfg || {};
+        if (!(c.cols && c.cols.length) && !(c.classes && c.classes.length)) return;
+        const headRow = table.tHead.querySelector('tr.data-table-header-row') || table.tHead.rows[table.tHead.rows.length - 1];
+        if (!headRow) return;
+        const heads = [];
+        Array.from(headRow.children).forEach((th, at) => { if (th.dataset && th.dataset.col && th.offsetParent !== null) heads.push({ key: th.dataset.col, th, at }); });
+        const body = table.tBodies[0];
+        const rows = body ? Array.from(body.rows).filter((tr) => tr.offsetParent !== null) : [];
+        const pos = new Map(heads.map((h, i) => [h.key, i]));
+        const layers = [];
+        (c.classes || []).forEach((k) => {
+            const spec = L.bdOf(k.bd, { cls: true });
+            const idx = (k.keys || []).map((key) => pos.get(key)).filter((i) => i !== undefined).sort((a, b) => a - b);
+            L.runsOf(idx).forEach((run) => { const layer = L.layerOfBd(spec, run.c1, run.c2, k.color); if (layer) layers.push(layer); });
+        });
+        (c.cols || []).forEach((k) => { const i = pos.get(k.key); if (i === undefined) return; const layer = L.layerOfBd(L.bdOf(k.bd), i, i); if (layer) layers.push(layer); });
+        if (!layers.length) return;
+        const grid = L.createGrid(layers, { rows: rows.length, cols: heads.length });
+        const touched = new Set();
+        layers.forEach((l) => { for (let i = l.where.c1; i <= Math.min(l.where.c2, heads.length - 1); i += 1) touched.add(i); });
+        const put = (el, edges) => {
+            let any = false;
+            BD_SIDES.forEach(([side, prop]) => { const e = edges[side]; if (e) { el.style.setProperty(prop, `${BD_CSS[e.st] || BD_CSS.fina} ${e.co}`); any = true; } });
+            if (any) el.setAttribute('data-fm-bd', '1');
+        };
+        touched.forEach((i) => {
+            const h = heads[i];
+            put(h.th, grid.cell(0, i));
+            for (let r = 0; r < rows.length; r += 1) { const td = rows[r].children[h.at]; if (td) put(td, grid.cell(r + 1, i)); }
+        });
+    }
+    // Vuelve a dibujar los bordes cada vez que la tabla cambia (ordenar, filtrar, «Mostrar más», mover o ocultar columnas): getCfg() devuelve lo vigente.
+    function watchBorders(table, getCfg) {
+        if (!table) return null;
+        if (table.__fmBd) { table.__fmBd.getCfg = getCfg; table.__fmBd.refresh(); return table.__fmBd; }
+        let queued = false;
+        const w = { getCfg, refresh() { if (queued) return; queued = true; setTimeout(() => { queued = false; try { applyBorders(table, w.getCfg()); } catch (err) { /* un borde mal puesto no rompe la tabla */ } }, 30); } };
+        table.__fmBd = w;
+        new MutationObserver(() => w.refresh()).observe(table, { childList: true, subtree: true });
+        w.refresh();
+        return w;
     }
     function refreshLook(table) { if (table && window.Dashboard && window.Dashboard.refreshTableLook) window.Dashboard.refreshTableLook(table); }
 
@@ -182,6 +232,50 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         };
         const swatches = (act, list, cur, label) => `<span class="reg-fm-sw"><span class="reg-fm-lab">${esc(label)}</span><button type="button" class="reg-fm-none" data-fm="${act}" data-v="" aria-pressed="${!cur}" title="${esc(T('main.fmtNone'))}" aria-label="${esc(T('main.fmtNone'))}"></button>${list.map((c) => `<button type="button" data-fm="${act}" data-v="${c}" style="background:${c}" aria-pressed="${cur === c}" aria-label="${c}"></button>`).join('')}<input type="color" data-fm="${act}-c" value="${cur || '#d96ecf'}" aria-label="${esc(T('main.fmtMoreColors'))}" title="${esc(T('main.fmtMoreColors'))}"></span>`;
         const toggle = (act, on, label, inner) => `<button type="button" class="reg-fm-ic" data-fm="${act}" aria-pressed="${on}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</button>`;
+        // ---- el menú de bordes (el ▦ de «Celdas», o el de una clasificación): lados, todo el cuadro, interior y, en «Más bordes…», estilo y color ----
+        const isCls = opts.mode === 'borders';
+        const BD_COLORS = ['#111111', '#6b7280', '#2f6fb0', '#c00000', '#2b8456', '#9a3cc2'];
+        const BD_STYLES = ['fina', 'media', 'gruesa', 'punteada', 'doble'];
+        state.bdOpen = false; state.bdMore = !!isCls; state.pref = { st: 'fina', co: '#111111' };
+        const bdLib = () => window.DownloadLines;
+        const bdCur = () => {
+            const L = bdLib(); const sp = L ? L.bdOf(state.f.bd, { cls: isCls }) : null;
+            const has = sp && !sp.clear;
+            return { t: has && sp.t, b: has && sp.b, l: has && sp.l, r: has && sp.r, i: has && sp.i, st: has ? sp.st : state.pref.st, co: has ? sp.co : state.pref.co };
+        };
+        const bdSet = (n) => { const any = n.t || n.b || n.l || n.r || n.i; change({ bd: any ? { t: !!n.t, b: !!n.b, l: !!n.l, r: !!n.r, i: !!n.i, st: n.st, co: n.co } : null }); };
+        const bdGlyph = (kind) => {
+            const on = 'currentColor'; const off = '#c9bccf';
+            const ln = (x1, y1, x2, y2, k) => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${k ? on : off}" stroke-width="${k ? 2.2 : 1}"${k ? '' : ' stroke-dasharray="1.5 1.5"'}/>`;
+            if (kind === 'none') return `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" fill="none" stroke="${off}" stroke-dasharray="1.5 1.5"/><path d="M3 13L13 3" stroke="#c4473a" stroke-width="1.4"/></svg>`;
+            const side = (s) => ({ t: [2, 2, 14, 2], b: [2, 14, 14, 14], l: [2, 2, 2, 14], r: [14, 2, 14, 14] }[s]);
+            if (kind === 'box' || kind === 'grid') return `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${['t', 'b', 'l', 'r'].map((s) => ln(...side(s), true)).join('')}${kind === 'grid' ? ln(8, 2, 8, 14, true) + ln(2, 8, 14, 8, true) : ''}</svg>`;
+            return `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${['t', 'b', 'l', 'r'].map((s) => ln(...side(s), s === kind)).join('')}</svg>`;
+        };
+        const bdChip = (act, label, on, icon) => `<button type="button" class="reg-fm-ch" data-fm="${act}" aria-pressed="${!!on}">${icon || ''}${esc(label)}</button>`;
+        const bdPanel = () => {
+            const n = bdCur(); const box4 = n.t && n.b && n.l && n.r; const none = !(n.t || n.b || n.l || n.r || n.i);
+            const hex = n.co === 'cls' ? (opts.clsColor || '#111111') : n.co;
+            const line = `${({ fina: '1px solid', media: '2px solid', gruesa: '3px solid', punteada: '1px dotted', doble: '3px double' })[n.st]} ${hex}`;
+            const pv = `<span class="reg-fm-pv" aria-hidden="true">${n.t ? `<i style="left:0;right:0;top:-1px;border-top:${line}"></i>` : ''}${n.b ? `<i style="left:0;right:0;bottom:-1px;border-top:${line}"></i>` : ''}${n.l ? `<i style="top:0;bottom:0;left:-1px;border-left:${line}"></i>` : ''}${n.r ? `<i style="top:0;bottom:0;right:-1px;border-left:${line}"></i>` : ''}${n.i ? `<i style="left:0;right:0;top:50%;border-top:${line}"></i><i style="top:0;bottom:0;left:50%;border-left:${line}"></i>` : ''}</span>`;
+            const sw = BD_COLORS.map((c) => `<button type="button" class="reg-fm-cdot" data-fm="bd-co-${c}" aria-pressed="${n.co === c}" aria-label="${esc(c)}" title="${esc(c)}" style="background:${c}"></button>`).join('');
+            const clsSw = isCls ? `<button type="button" class="reg-fm-ch" data-fm="bd-co-cls" aria-pressed="${n.co === 'cls'}"><span class="reg-fm-cdot" style="background:${esc(opts.clsColor || '#8a3590')};display:inline-block;margin-right:.3rem"></span>${esc(T('main.fmtBdClsColor'))}</button>` : '';
+            return `<div class="reg-fm-bd" role="group" aria-label="${esc(T('main.fmtBorders'))}">
+                <div class="reg-fm-r">${bdChip('bd-q-box', T('main.fmtBdBox'), box4 && !n.i, bdGlyph('box'))}${bdChip('bd-q-grid', T('main.fmtBdGrid'), box4 && n.i, bdGlyph('grid'))}${bdChip('bd-q-none', T('main.fmtBdNone'), none && !!(state.f.bd && state.f.bd.clear), bdGlyph('none'))}</div>
+                <div class="reg-fm-bdrow"><div class="reg-fm-r">${bdChip('bd-s-t', T('main.fmtBdTop'), n.t, bdGlyph('t'))}${bdChip('bd-s-b', T('main.fmtBdBottom'), n.b, bdGlyph('b'))}${bdChip('bd-s-l', T('main.fmtBdLeft'), n.l, bdGlyph('l'))}${bdChip('bd-s-r', T('main.fmtBdRight'), n.r, bdGlyph('r'))}</div>${pv}</div>
+                ${isCls ? '' : `<button type="button" class="reg-fm-more" data-fm="bd-more" aria-expanded="${state.bdMore}">${esc(T('main.fmtBdMore'))} ${state.bdMore ? '▴' : '▾'}</button>`}
+                ${state.bdMore ? `<div class="reg-fm-r"><span class="reg-fm-lab">${esc(T('main.fmtBdStyle'))}</span>${BD_STYLES.map((s) => bdChip(`bd-st-${s}`, T(`main.fmtBdSt_${s}`), n.st === s)).join('')}</div>
+                <div class="reg-fm-r"><span class="reg-fm-lab">${esc(T('main.fmtBdColor'))}</span>${sw}${clsSw}</div>` : ''}</div>`;
+        };
+        const bdAct = (act) => {
+            const n = bdCur();
+            if (act === 'bd-q-box') { n.t = n.b = n.l = n.r = true; n.i = false; bdSet(n); }
+            else if (act === 'bd-q-grid') { n.t = n.b = n.l = n.r = n.i = true; bdSet(n); }
+            else if (act === 'bd-q-none') change({ bd: isCls ? null : { clear: true } }); // en una columna, «Sin borde» también quita lo que le venga de su clasificación
+            else if (/^bd-s-[tblr]$/.test(act)) { const k = act.slice(-1); n[k] = !n[k]; bdSet(n); }
+            else if (act.startsWith('bd-st-')) { n.st = act.slice(6); state.pref.st = n.st; bdSet(n); draw(); }
+            else if (act.startsWith('bd-co-')) { n.co = act.slice(6); state.pref.co = n.co; bdSet(n); draw(); }
+        };
         // alineación vertical (arriba / en medio / abajo), «Ajustar texto» y horizontal (izquierda / centro / derecha), con los iconos de Excel; p = '' para las celdas y 'h' para el encabezado
         const aligns = (p, f) => ['top', 'middle', 'bottom'].map((v) => toggle(`${p}va-${v}`, f[`${p}va`] === v, T(`main.look${cap(v)}`), ICONS.va[v])).join('')
             + `<span class="reg-fm-sep"></span>${toggle(`${p}wrap`, !!f[`${p}wrap`], T('main.lookWrap'), ICONS.wrap)}<span class="reg-fm-sep"></span>`
@@ -189,10 +283,16 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const extraNode = opts.extra ? opts.extra({ close: closeMenu }) : null; // secciones propias de la pantalla (se arman una vez y se vuelven a poner en cada dibujo)
         const draw = () => {
             const f = state.f;
+            if (isCls) { // el de una CLASIFICACIÓN: solo sus bordes (del bloque completo)
+                box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${bdPanel()}
+                <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear">${esc(T('main.fmtBdClear'))}</button><span class="reg-fm-note">${esc(opts.note || '')}</span></div>`;
+                return;
+            }
             box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ? '<div data-fm-extra></div>' : ''}
             <div class="reg-fm-g"><small>${esc(T('main.fmtNumber'))}</small><div class="reg-fm-r"><select data-fm="nf" aria-label="${esc(T('main.fmtNumber'))}">${NUMBER_FORMATS.map((n) => `<option value="${n}"${(f.nf || 'general') === n ? ' selected' : ''}>${esc(T(`main.fmtNf_${n}`))}</option>`).join('')}</select>
                 ${toggle('dec-', false, T('main.fmtDecLess'), '−.0')}${toggle('dec+', false, T('main.fmtDecMore'), '+.0')}${toggle('miles', !!f.miles, T('main.fmtThousands'), '000')}</div></div>
-            <div class="reg-fm-g"><small>${esc(T('main.fmtCells'))}</small><div class="reg-fm-r">${toggle('b', !!f.b, T('main.fmtBold'), '<b>N</b>')}${toggle('i', !!f.i, T('main.fmtItalic'), '<i>K</i>')}${toggle('u', !!f.u, T('main.fmtUnderline'), '<u>S</u>')}${toggle('bd', !!f.bd, T('main.fmtBorders'), '▦')}</div>
+            <div class="reg-fm-g"><small>${esc(T('main.fmtCells'))}</small><div class="reg-fm-r">${toggle('b', !!f.b, T('main.fmtBold'), '<b>N</b>')}${toggle('i', !!f.i, T('main.fmtItalic'), '<i>K</i>')}${toggle('u', !!f.u, T('main.fmtUnderline'), '<u>S</u>')}<button type="button" class="reg-fm-ic" data-fm="bd-open" aria-pressed="${!!(f.bd && !(f.bd.clear))}" aria-expanded="${state.bdOpen}" aria-haspopup="true" title="${esc(T('main.fmtBorders'))}" aria-label="${esc(T('main.fmtBorders'))}">▦ <span class="reg-fm-cv">▾</span></button></div>
+                ${state.bdOpen ? bdPanel() : ''}
                 <div class="reg-fm-r">${aligns('', f)}</div>
                 ${swatches('fill', SHADES, f.fill, T('main.fmtShade'))}${swatches('ink', INKS, f.ink, T('main.fmtInk'))}</div>
             <div class="reg-fm-g"><small>${esc(T('main.fmtHeader'))}</small><div class="reg-fm-r">${toggle('hb', !!f.hb, T('main.fmtBold'), '<b>N</b>')}<span class="reg-fm-sep"></span>${aligns('h', f)}</div>
@@ -210,6 +310,9 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
             const b = event.target.closest('[data-fm]');
             if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
             const act = b.dataset.fm; const f = state.f;
+            if (act === 'bd-open') { state.bdOpen = !state.bdOpen; draw(); return; }
+            if (act === 'bd-more') { state.bdMore = !state.bdMore; draw(); return; }
+            if (act.startsWith('bd-')) { bdAct(act); return; }
             if (act === 'close') { closeMenu(); return; }
             if (act === 'clear') { state.f = {}; opts.onChange({}); draw(); return; }
             if (act === 'collapse') { closeMenu(); if (opts.onCollapse) opts.onCollapse(); return; }
@@ -230,5 +333,5 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         setTimeout(() => { document.addEventListener('mousedown', onOutside, true); document.addEventListener('keydown', onKey, true); }, 0);
         return { close: closeMenu };
     }
-    window.FlexFormat = { NUMBER_FORMATS, formatValue, cellCss, cellHtml, restyleColumn, applyHeader, openMenu, closeMenu, hasFormat };
+    window.FlexFormat = { NUMBER_FORMATS, formatValue, cellCss, cellHtml, restyleColumn, applyHeader, openMenu, closeMenu, hasFormat, applyBorders, watchBorders };
 }());

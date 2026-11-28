@@ -383,6 +383,7 @@ function setupFlexFormat(table, body) {
     const FF = window.FlexFormat;
     if (!FF || !table || !table.tHead) return;
     body.columns.forEach((c) => { const th = table.querySelector(`thead th[data-col="${c.key}"]`); if (th) FF.applyHeader(th, c.fmt); });
+    FF.watchBorders(table, () => ({ cols: ((st.data && st.data.columns) || body.columns).filter((c) => c.fmt && c.fmt.bd).map((c) => ({ key: c.key, bd: c.fmt.bd })) })); // los bordes de cada columna (el ▦ de su ⋮), como un rango
     if (!st.canCreateRegistry) return;
     body.columns.forEach((c) => {
         if (c.kind === 'carga') return;

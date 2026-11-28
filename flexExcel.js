@@ -47,7 +47,9 @@ function cleanColumnFormat(raw) {
     if (FONTS.includes(raw.fam)) f.fam = raw.fam;
     const size = Number(raw.size);
     if (Number.isFinite(size) && size >= 6 && size <= 36) f.size = Math.round(size * 2) / 2;
-    ['b', 'i', 'u', 'bd', 'miles'].forEach((k) => { if (raw[k] === true) f[k] = true; });
+    ['b', 'i', 'u', 'miles'].forEach((k) => { if (raw[k] === true) f[k] = true; });
+    // los bordes (Daniel, 2026-11-28): { t, b, l, r, i, st, co } o { clear: true }; `true` (el ▦ de antes) = todos los bordes finos negros
+    { const bd = DL.bdOf(raw.bd); if (bd) f.bd = bd.clear ? { clear: true } : { t: bd.t, b: bd.b, l: bd.l, r: bd.r, i: bd.i, st: bd.st, co: bd.co }; }
     if (pickColor(raw.fill)) f.fill = pickColor(raw.fill);
     if (pickColor(raw.ink)) f.ink = pickColor(raw.ink);
     // el encabezado de ESTA columna (Daniel, 2026-11-26): relleno, letra y negritas; sin esto toma el encabezado de todo el registro
@@ -179,7 +181,8 @@ function styleOf(f, extra = {}) {
         if (al) style.alignment.horizontal = al;
         if (f.wrap) style.alignment.wrapText = true;
     }
-    if (f.bd || extra.bd) { const side = { style: 'thin', color: { argb: 'FF000000' } }; style.border = { top: side, left: side, bottom: side, right: side }; }
+    // los bordes de la columna ya no van aquí: son un RANGO (arriba del encabezado, abajo del último renglón…) y los dibuja la cuadrícula de líneas (writeWorkbook, igual que las líneas de «Mi personalización de Descarga»)
+    if (extra.bd) { const side = { style: 'thin', color: { argb: 'FF000000' } }; style.border = { top: side, left: side, bottom: side, right: side }; }
     const nf = numFmtOf(f);
     if (nf) style.numFmt = nf;
     return style;
@@ -284,7 +287,10 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     let frozenCols = fmt.freeze.cols;
     if (frozenCols === 'auto') { frozenCols = 0; while (frozenCols < columns.length && columns[frozenCols].group === 'key') frozenCols += 1; }
     // las líneas (bordes) de la personalización: la descarga es una cuadrícula (renglón 0 = encabezado); las columnas se buscan por el nombre que se ve o por el de la columna
-    const grid = fmt.lines && fmt.lines.length ? DL.createGrid(fmt.lines, { rows: rowCount, cols: columns.length, colIndex: (name) => { const f = fold(name); return columns.findIndex((c) => fold(c.label) === f || fold(c.name) === f); } }) : null;
+    // los bordes que la persona le puso a cada columna van primero y las líneas de la personalización encima
+    const bdLayers = columns.map((c, i) => DL.layerOfBd(DL.bdOf(eff[i].f.bd), i, i)).filter(Boolean);
+    const allLines = bdLayers.concat(fmt.lines && fmt.lines.length ? fmt.lines : []);
+    const grid = allLines.length ? DL.createGrid(allLines, { rows: rowCount, cols: columns.length, colIndex: (name) => { const f = fold(name); return columns.findIndex((c) => fold(c.label) === f || fold(c.name) === f); } }) : null;
     const sheet = wb.addWorksheet(dataName, { views: [{ state: 'frozen', xSplit: Math.min(frozenCols, columns.length), ySplit: fmt.freeze.header ? headerRow : 0 }] });
     // anchos: lo más largo del título y de los primeros renglones
     const approxLen = (c, e, v) => {

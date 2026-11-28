@@ -28,6 +28,19 @@ const COL_KEY_RE = /^[A-Za-z0-9_]{1,40}$/;
 const flexExcel = require('./flexExcel');
 const LOOK_KEY_RE = /^(ref_[A-Za-z0-9_]{1,60}|c_[A-Za-z0-9_]{1,40}|a_[A-Za-z0-9_]{1,40})$/; // la clave de una columna del análisis: de referencia (ref_…), de un archivo (c_…) o agregada (a_…)
 const MAX_LOOKS = 200;
+const DL = require('./public/DownloadLines.js');
+// El nombre de una clasificación sin mayúsculas ni acentos ni espacios de más: así se empareja con las columnas (que pueden escribirla de otro modo)
+const classFold = (v) => String(v == null ? '' : v).trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').slice(0, 80);
+// Los bordes de cada CLASIFICACIÓN (Daniel, 2026-11-28): { nombre → { t, b, l, r, i, st, co } | { clear: true } }; el borde es del bloque completo de sus columnas y co puede ser 'cls' (el color de la clasificación).
+function cleanClassBorders(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.keys(raw).slice(0, 100).forEach((k) => {
+        const name = classFold(k); const bd = DL.bdOf(raw[k], { cls: true });
+        if (name && bd) out[name] = bd.clear ? { clear: true } : { t: bd.t, b: bd.b, l: bd.l, r: bd.r, i: bd.i, st: bd.st, co: bd.co };
+    });
+    return out;
+}
 // El formato que la persona le dio a cada columna (número, estilo de celdas, encabezado: el mismo de Registros Información), revisado.
 function cleanLooks(raw) {
     const out = {};
@@ -170,7 +183,7 @@ function normalizeV2(src, registryKeys) {
     const addedChecked = analysisAdded.normalizeAdded(src.added);
     if (addedChecked.error) return { error: addedChecked.error, field: 'added' };
     const registries = [...new Set([baseRegistry, ...columns.map((c) => c.registry)])];
-    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), layout: cleanLayout(src.layout), filters: { unidades: [], categorias: [], codigos: [] } } };
+    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), filters: { unidades: [], categorias: [], codigos: [] } } };
 }
 // El diseño que manda la pantalla, revisado y limpio. registryKeys = los registros que se pueden usar. Devuelve { design } o { error, field }.
 function normalizeDesign(raw, registryKeys) {
@@ -179,7 +192,7 @@ function normalizeDesign(raw, registryKeys) {
     if (src.baseRegistry && src.legacy !== true) return normalizeV2(src, registryKeys);
     const legacy = normalizeLegacy(src, registryKeys);
     if (legacy.error) return legacy;
-    return { design: { ...legacy.design, ...legacyAsV2(legacy.design), looks: cleanLooks(src.looks), layout: cleanLayout(src.layout), legacy: true } };
+    return { design: { ...legacy.design, ...legacyAsV2(legacy.design), looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), legacy: true } };
 }
 const isV2 = (design) => !!(design && design.baseRegistry && design.legacy !== true);
 
@@ -222,4 +235,4 @@ function buildExtraction(design, sources, { maxRows = MAX_ROWS } = {}) {
     ]);
     return { columns, rows, truncated };
 }
-module.exports = { cleanLayout, FORMATS, CLASS_COLOR_COUNT, REFERENCE_DIMS, KEY_DIMS, AGGS, AGGS2, MAX_ROWS, MAX_CONSULTED, MAX_COLUMNS, normalizeDesign, normalizeStyle, isV2, periodsNeeded, buildExtraction, aggregate, keyOf, cleanText, periodColKey, cleanLooks, LOOK_KEY_RE };
+module.exports = { cleanClassBorders, classFold, cleanLayout, FORMATS, CLASS_COLOR_COUNT, REFERENCE_DIMS, KEY_DIMS, AGGS, AGGS2, MAX_ROWS, MAX_CONSULTED, MAX_COLUMNS, normalizeDesign, normalizeStyle, isV2, periodsNeeded, buildExtraction, aggregate, keyOf, cleanText, periodColKey, cleanLooks, LOOK_KEY_RE };

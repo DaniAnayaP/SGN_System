@@ -20,6 +20,32 @@
     const EXCEL_STYLE = { fina: 'thin', media: 'medium', gruesa: 'thick', punteada: 'dotted', doble: 'double' };
     const fold = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
+    // Los bordes de una COLUMNA o de una CLASIFICACIÓN en pantalla (Daniel, 2026-11-28): { t, b, l, r, i, st, co } = lados (arriba, abajo, izquierda, derecha), interior, estilo y color (#rrggbb; 'cls' = el color de la clasificación,
+    // solo en una clasificación) o { clear: true } (sin borde: quita lo que venga de la clasificación). `true` es el ▦ de antes: todos los bordes finos negros. Siempre es un RANGO como en Excel: el borde de arriba es el de arriba del
+    // encabezado, el de abajo el del último renglón; «interior» marca las líneas de dentro. Aquí se revisa y se vuelve una capa de createGrid.
+    const BD_STYLES = ['fina', 'media', 'gruesa', 'punteada', 'doble'];
+    const HEX6 = /^#[0-9a-fA-F]{6}$/;
+    function bdOf(raw, opts) {
+        if (raw === true) return { t: true, b: true, l: true, r: true, i: true, st: 'fina', co: '#000000' };
+        if (!raw || typeof raw !== 'object') return null;
+        if (raw.clear === true) return { clear: true };
+        const o = { t: raw.t === true, b: raw.b === true, l: raw.l === true, r: raw.r === true, i: raw.i === true, st: BD_STYLES.includes(raw.st) ? raw.st : 'fina', co: raw.co === 'cls' && opts && opts.cls ? 'cls' : (HEX6.test(String(raw.co)) ? String(raw.co).toLowerCase() : '#000000') };
+        return o.t || o.b || o.l || o.r || o.i ? o : null;
+    }
+    // la capa para las columnas c1..c2 (posiciones en la descarga); clsColor resuelve el color 'cls'
+    function layerOfBd(spec, c1, c2, clsColor) {
+        if (!spec) return null;
+        const where = { scope: 'cells', r1: 0, r2: null, c1, c2 };
+        if (spec.clear) return { where, pat: 'sin' };
+        return { where, pat: 'custom', mt: { t: spec.t, b: spec.b, l: spec.l, r: spec.r, ih: spec.i, iv: spec.i }, st: spec.st, co: spec.co === 'cls' ? (clsColor || '#000000') : spec.co };
+    }
+    // grupos de posiciones seguidas: [3, 4, 5, 8] → [{ c1: 3, c2: 5 }, { c1: 8, c2: 8 }]
+    function runsOf(list) {
+        const out = []; let cur = null;
+        list.forEach((i) => { if (cur && i === cur.c2 + 1) cur.c2 = i; else { cur = { c1: i, c2: i }; out.push(cur); } });
+        return out;
+    }
+
     // layers: las capas ya revisadas (downloadPresets.cleanLine). opts: { rows (renglones de datos), cols (columnas), colIndex(nombre) → posición o -1 }
     // Devuelve { any, h(r, c), v(r, c), cell(r, c) } con cell → { top, bottom, left, right } (cada lado: undefined = sin línea, o { st, co }).
     function createGrid(layers, opts) {
@@ -85,5 +111,5 @@
         });
         return any ? out : undefined;
     }
-    return { PATTERNS, EXCEL_STYLE, createGrid, excelBorder, fold };
+    return { PATTERNS, EXCEL_STYLE, createGrid, excelBorder, fold, BD_STYLES, bdOf, layerOfBd, runsOf };
 }));

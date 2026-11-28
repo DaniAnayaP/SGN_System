@@ -8013,6 +8013,7 @@ app.patch('/api/business/manual-analyses/:id', requireAuth, (req, res) => {
         const sent = body.design && typeof body.design === 'object' ? { ...body.design } : body.design;
         if (sent && typeof sent === 'object' && sent.added === undefined) sent.added = (analysis.design && analysis.design.added) || [];
         if (sent && typeof sent === 'object' && sent.looks === undefined) sent.looks = (analysis.design && analysis.design.looks) || {};
+        if (sent && typeof sent === 'object' && sent.classBorders === undefined) sent.classBorders = (analysis.design && analysis.design.classBorders) || {};
         if (sent && typeof sent === 'object' && sent.layout === undefined && analysis.design && analysis.design.layout) sent.layout = analysis.design.layout; // el acomodo original no se pierde al guardar las columnas
         const checked = manualAnalyses.normalizeDesign(sent, anRegistryKeys(req));
         if (checked.error) return anFail(res, checked.error);
@@ -8355,7 +8356,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         const at = new Map(shown.columns.map((c, i) => [c.key, i]));
         const idx = (keys.length ? keys.map((k) => at.get(k)) : shown.columns.map((c, i) => i)).filter((i) => i !== undefined);
         if (!idx.length) return res.status(400).json({ message: 'columns are required.' });
-        payload = { columns: idx.map((i) => analysisExcel.cleanColumn({ ...shown.columns[i], label: shown.columns[i].label || shown.columns[i].dim || shown.columns[i].key })), rows: shown.rows.map((r, ri) => idx.map((i) => { const cmAt = shown.cm && shown.cm[shown.columns[i].key]; if (cmAt) return cmAt.all[ri]; return r[i] === undefined ? null : r[i]; })), title: String(body.title || '').slice(0, 100) };
+        payload = { classBd: (analysis.design && analysis.design.classBorders) || {}, columns: idx.map((i) => analysisExcel.cleanColumn({ ...shown.columns[i], label: shown.columns[i].label || shown.columns[i].dim || shown.columns[i].key })), rows: shown.rows.map((r, ri) => idx.map((i) => { const cmAt = shown.cm && shown.cm[shown.columns[i].key]; if (cmAt) return cmAt.all[ri]; return r[i] === undefined ? null : r[i]; })), title: String(body.title || '').slice(0, 100) };
     } else {
         payload = analysisExcel.cleanPayload(body);
         if (payload.error) return res.status(400).json({ message: payload.error });
@@ -8410,6 +8411,28 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anFormatoColumna', oldValue: had ? 'con formato' : 'sin formato', newValue: looks[key] ? 'con formato' : 'sin formato', changedBy: changedByLabel(req) });
         res.set('Cache-Control', 'no-store');
         return res.json({ key, ff: looks[key] || null });
+    });
+});
+// Los bordes de una CLASIFICACIÓN (Daniel, 2026-11-28, «editar los bordes por clasificación»): PUT { name, bd } los pone (bd = { t, b, l, r, i, st, co } o { clear: true }) y DELETE { name } los quita. Valen para todas las columnas de esa
+// clasificación (el borde es del bloque completo) y se bajan al Excel. Se guardan con el diseño y valen para todos y para todas las versiones.
+['put', 'delete'].forEach((method) => {
+    app[method]('/api/business/manual-analyses/:id/format/class', requireAuth, (req, res) => {
+        const analysis = anLoad(req, res);
+        if (!analysis) return;
+        if (!anAbilities(req).canCreate) return anForbidden(res);
+        const { clientId, isTestAccount } = req.user;
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const name = manualAnalyses.classFold(body.name);
+        if (!name) return anFail(res, 'COL_NOT_FOUND', 400);
+        const current = manualAnalyses.cleanClassBorders(analysis.design && analysis.design.classBorders);
+        const next = { ...current };
+        const had = !!next[name];
+        if (method === 'DELETE') delete next[name];
+        else { const one = manualAnalyses.cleanClassBorders({ [name]: body.bd }); if (one[name]) next[name] = one[name]; else delete next[name]; }
+        const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: { ...analysis.design, classBorders: next } });
+        logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anBordesClasificacion', oldValue: had ? 'con bordes' : 'sin bordes', newValue: next[name] ? 'con bordes' : 'sin bordes', changedBy: changedByLabel(req) });
+        res.set('Cache-Control', 'no-store');
+        return res.json({ name, bd: next[name] || null, classBorders: next });
     });
 });
 // ---- Comentarios (Daniel, 2026-11-27): leer los de un renglón y agregar uno ----

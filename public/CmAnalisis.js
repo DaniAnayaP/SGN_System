@@ -1700,6 +1700,66 @@ function setupFileFormat(table, cols) {
         th.appendChild(btn);
     });
 }
+// ---- los BORDES de la tabla (Daniel, 2026-11-28): los de cada columna (el ▦ de su ⋮) y los de cada CLASIFICACIÓN (el ⋮ de su franja): un rango como en Excel, del bloque completo. Ver FlexFormat.js y DownloadLines.js ----
+const classBorders = () => { const d = st.analysis && st.analysis.design; if (d && !d.classBorders) d.classBorders = {}; return (d && d.classBorders) || {}; };
+function bordersCfg() {
+    const cols = (st.data && st.data.columns) || [];
+    const out = { cols: [], classes: [] };
+    cols.forEach((c) => { if (c.ff && c.ff.bd) out.cols.push({ key: colKeyOf(c.key), bd: c.ff.bd }); });
+    const cb = classBorders();
+    Object.keys(cb).forEach((name) => {
+        const members = cols.filter((c) => c.cls && foldCls(c.cls) === name);
+        if (members.length) out.classes.push({ keys: members.map((c) => colKeyOf(c.key)), bd: cb[name], color: window.AnalysisKit.classColor(members[0].color) });
+    });
+    return out;
+}
+const cbTimers = new Map();
+function saveClassBorders(name, bd) {
+    const key = foldCls(name);
+    clearTimeout(cbTimers.get(key));
+    cbTimers.set(key, setTimeout(async () => {
+        try {
+            const res = await fetch(`${API}/${st.id}/format/class`, { method: bd ? 'PUT' : 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, bd }) });
+            if (!res.ok) throw new Error('save failed');
+        } catch (err) { Dashboard.showToast(t('main.fmtSaveError'), 'error'); }
+    }, 350));
+}
+function openClassBorders(anchor, name) {
+    const FF = window.FlexFormat; const key = foldCls(name);
+    const members = ((st.data && st.data.columns) || []).filter((c) => c.cls && foldCls(c.cls) === key);
+    FF.openMenu({
+        mode: 'borders', anchor, title: t('main.fmtBdClsTitle', { name }), note: t('main.fmtBdClsNote', { n: members.length }),
+        f: classBorders()[key] ? { bd: classBorders()[key] } : {}, clsColor: members.length ? window.AnalysisKit.classColor(members[0].color) : '#8a3590',
+        onChange: (f) => {
+            const cb = classBorders();
+            if (f && f.bd) cb[key] = f.bd; else delete cb[key];
+            const tb = tableOf(FILE_TABLE); if (tb && tb.__fmBd) tb.__fmBd.refresh();
+            saveClassBorders(name, f && f.bd ? f.bd : null);
+        },
+    });
+}
+// el ⋮ de cada franja de clasificación (las de las personas: «ancls:…») y el dibujo de los bordes sobre la tabla
+function setupFileBorders(table) {
+    const FF = window.FlexFormat;
+    if (!FF || !table || !table.tHead) return;
+    FF.watchBorders(table, bordersCfg);
+    if (!st.canCreate) return;
+    const ensure = () => {
+        table.tHead.querySelectorAll('th[data-group-key^="ancls:"]').forEach((th) => {
+            const name = st.classGroups && st.classGroups.get(th.dataset.groupKey);
+            if (!name || th.querySelector('.reg-fm-band')) return;
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'reg-fm-btn reg-fm-band'; btn.textContent = '⋮';
+            btn.dataset.helpKey = 'regFormatoClase';
+            btn.title = t('main.fmtOpenClass', { name }); btn.setAttribute('aria-label', t('main.fmtOpenClass', { name }));
+            ['mousedown', 'mouseup', 'pointerdown', 'pointerup'].forEach((ev) => btn.addEventListener(ev, (event) => event.stopPropagation()));
+            btn.addEventListener('click', (event) => { event.stopPropagation(); openClassBorders(btn, name); });
+            th.appendChild(btn);
+        });
+    };
+    if (!table.tHead.__anCm) { table.tHead.__anCm = new MutationObserver(ensure); table.tHead.__anCm.observe(table.tHead, { childList: true, subtree: true }); }
+    ensure();
+}
 // La descarga en Excel con el MISMO formato de la pantalla (Daniel, 2026-11-26): la tabla manda lo que se ve (columnas visibles en su orden y renglones que pasan los filtros y el orden) con el valor de cada celda
 // (el número tal cual, no el texto con formato) y el formato de cada columna; el servidor escribe el Excel (analysisExcel.js).
 // ¿Se baja TODO desde el servidor? Sí cuando trae más renglones de los que se ven aquí (En vivo manda 5,000, una versión 2,000): el servidor aplica también el filtro por columna y el orden de la pantalla.
@@ -1725,7 +1785,7 @@ function buildAnalysisXlsx({ columns, trs }) {
     idx.forEach((i, pos) => { if (defs[i].kind === 'comment') commentCols.push({ at: pos, col: defs[i].id }); });
     const commentExtra = commentCols.length ? { commentCols, rowKeys: trs.map((tr) => (st.data.keys || [])[Number(tr.dataset.r)] || ''), v: st.extraction && !st.extraction.live ? st.extraction.id : 0, tz: new Date().getTimezoneOffset() } : {};
     const labelOf = (c) => c.label || (c.dim ? t(`main.regDim_${c.dim}`) : c.key);
-    return { url: `${API}/${st.id}/export-xlsx`, body: { ...lookDecBody(), columns: idx.map((i) => ({ label: labelOf(defs[i]), ff: defs[i].ff || null, fmt: defs[i].fmt || '', style: defs[i].style || null, decimals: Number.isInteger(defs[i].decimals) ? defs[i].decimals : null, opts: defs[i].options || null })), rows, ...commentExtra } };
+    return { url: `${API}/${st.id}/export-xlsx`, body: { ...lookDecBody(), columns: idx.map((i) => ({ label: labelOf(defs[i]), ff: defs[i].ff || null, fmt: defs[i].fmt || '', style: defs[i].style || null, decimals: Number.isInteger(defs[i].decimals) ? defs[i].decimals : null, opts: defs[i].options || null, cls: defs[i].cls || '', color: defs[i].color })), classBd: classBorders(), rows, ...commentExtra } };
 }
 function ensureEmpty(tableId, span, key) {
     const tbody = tableOf(tableId).tBodies[0];
@@ -2148,18 +2208,19 @@ async function loadFile() {
         if (!res.ok) throw new Error('load failed');
         st.data = await res.json();
         const cols = st.data.columns;
+        st.classGroups = new Map(); // la franja de cada clasificación (su llave) → su nombre, para el ⋮ de los bordes
         const columns = [
             ...cols.map((c) => {
                 if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: 'main.anBandBase', label: c.label, cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: 'main.anBandBase', labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
                 if (c.group === 'added') {
                     let groupTable;
-                    if (c.cls) { groupTable = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, window.AnalysisKit.classColor(c.color)); }
+                    if (c.cls) { groupTable = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, window.AnalysisKit.classColor(c.color)); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }
                     // el tipo de la columna ya no va como una letra pegada al nombre: sube a la franja de arriba con su palabra (Daniel, 2026-11-27, «la A»)
                     return { col: colKeyOf(c.key), group: 'main.anGroupAdded', groupTable, label: c.label, typeBand: `main.anBand${c.kind === 'criterion' ? 'Criterion' : (c.kind === 'comment' ? 'Comment' : (c.kind === 'select' ? 'Select' : (c.kind === 'block' ? 'Block' : 'Fx')))}`, cls: c.kind === 'criterion' ? 'an-added' : 'an-added col-num' };
                 }
                 // una columna consultada con clasificación va bajo su propia banda (nombre y color de la persona); sin clasificación, bajo «Consultadas» como siempre
                 let consBand;
-                if (c.cls) { consBand = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(consBand, c.cls, window.AnalysisKit.classColor(c.color)); }
+                if (c.cls) { consBand = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(consBand, c.cls, window.AnalysisKit.classColor(c.color)); if (!st.classGroups.has(consBand)) st.classGroups.set(consBand, c.cls); }
                 return { col: colKeyOf(c.key), group: 'main.anGroupCons', groupTable: consBand, typeBand: 'main.anBandCons', label: c.label, cls: 'an-cons col-num', title: c.liveTitle ? t('main.an2LiveToday', { label: c.liveTitle }) : '' };
             }),
         ];
@@ -2187,6 +2248,7 @@ async function loadFile() {
         // el aspecto de cada columna (negrita, colores, bordes…) se pone después de armar la tabla
         cols.forEach((c) => { if (c.group === 'consulted' && c.style) window.AnalysisKit.applyLook(tableOf(FILE_TABLE), colKeyOf(c.key), c.style); });
         setupFileFormat(tableOf(FILE_TABLE), cols); // el formato de cada encabezado y su menú ⋮ (va después del aspecto de la columna: el ⋮ manda)
+        setupFileBorders(tableOf(FILE_TABLE)); // los bordes de las columnas y de las clasificaciones (y el ⋮ de cada franja)
         if (Dashboard.reapplyColumnFilters) Dashboard.reapplyColumnFilters(FILE_TABLE);
         if (Dashboard.refreshTotalsRow) Dashboard.refreshTotalsRow(FILE_TABLE);
         wrapper.setAttribute('data-help-key', 'anFile');

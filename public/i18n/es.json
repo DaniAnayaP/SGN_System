@@ -6266,6 +6266,26 @@
     "fmtItalic": "Cursiva",
     "fmtUnderline": "Subrayado",
     "fmtBorders": "Bordes",
+    "fmtBdBox": "Todo el cuadro",
+    "fmtBdGrid": "Todos los bordes",
+    "fmtBdNone": "Sin borde",
+    "fmtBdTop": "Arriba",
+    "fmtBdBottom": "Abajo",
+    "fmtBdLeft": "Izquierda",
+    "fmtBdRight": "Derecha",
+    "fmtBdMore": "Más bordes…",
+    "fmtBdStyle": "Estilo",
+    "fmtBdColor": "Color de línea",
+    "fmtBdSt_fina": "Fina",
+    "fmtBdSt_media": "Media",
+    "fmtBdSt_gruesa": "Gruesa",
+    "fmtBdSt_punteada": "Punteada",
+    "fmtBdSt_doble": "Doble",
+    "fmtBdClsColor": "Color de la clasificación",
+    "fmtBdClsTitle": "Bordes de la clasificación «{name}»",
+    "fmtBdClsNote": "Vale para sus {n} columnas: el borde es del bloque completo.",
+    "fmtBdClear": "Quitar bordes",
+    "fmtOpenClass": "Bordes de la clasificación «{name}»",
     "fmtAlLeft": "Izquierda",
     "fmtAlCenter": "Centro",
     "fmtAlRight": "Derecha",
@@ -10821,6 +10841,10 @@
     "regFormatoColumna": {
       "what": "Toca el ⋮ del encabezado de una columna para darle formato: número (decimales, moneda, miles, porcentaje, fechas…), letra (negritas, cursiva, subrayado, color), alineación (arriba, en medio, abajo, izquierda, centro, derecha) y «Ajustar texto» para las celdas y para el encabezado de esa columna, sombreado de las celdas y color del encabezado. Lo que le pongas a una columna manda sobre «Encabezados y celdas» de toda la tabla. Se ve al momento, se guarda para todos y vale para todas las cargas de esa columna; el Excel que se descarga sale con el mismo formato.",
       "example": "COSTO → Moneda con 2 decimales y sombreado amarillo"
+    },
+    "regFormatoClase": {
+      "what": "Los bordes de toda una clasificación: lo que pongas vale para todas sus columnas y el borde es del bloque completo (un recuadro alrededor de la clasificación; «Izquierda» y «Derecha» sirven de separadores; «Todos los bordes» marca también las líneas de dentro). Si sus columnas no están juntas, cada tramo lleva su recuadro. Elige el estilo y el color (también el color de la clasificación). Lo que una columna tenga puesto con su propio ▦ manda sobre esto, y «Sin borde» en la columna quita lo heredado. Se guarda con el análisis, vale para todos y se baja al Excel.",
+      "example": "Franja «Total de Hospital» › ⋮ › Todo el cuadro › Más bordes… › Color de la clasificación"
     },
     "regFlexWhen": {
       "what": "El día y la hora a los que corresponde esta carga (el archivo no los trae). Cada carga es su propia columna, aunque tenga el mismo día y hora.",
