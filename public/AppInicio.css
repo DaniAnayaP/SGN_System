@@ -2704,6 +2704,27 @@ button.pm-app-pill-btn i{ font-size: 0.9rem; }
 .rg-app-pick{ width: 1.15rem; height: 1.15rem; margin-top: 0.1rem; accent-color: var(--home-accent); flex: none; }
 .rg-app-cdchoice{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; }
 .rg-app-cdlink{ display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.78rem; color: var(--home-text-secondary); }
+/* «Llave o dato» en la App (Daniel, 2026-11-28): el papel es un botón que abre la hoja con la revisión del cambio */
+.rg-app-role.rg-app-role-btn{ border: 1px solid transparent; font-family: inherit; cursor: pointer; padding: 0.15rem 0.7rem; min-height: 1.7rem; }
+.rg-app-role.rg-app-role-key{ background: var(--home-accent-strong-2); color: var(--home-on-accent); }
+.rg-app-role.rg-app-role-btn:active{ transform: scale(0.97); }
+.rg-app-role.rg-app-role-btn:focus-visible{ outline: 2px solid var(--home-accent); outline-offset: 2px; }
+.rg-app-rbox{ display: flex; flex-direction: column; gap: 0.2rem; padding: 0.55rem 0.75rem; border-radius: 0.8rem; font-size: 0.8rem; background: var(--home-surface-2); color: var(--home-text-secondary); }
+.rg-app-rbox b{ font-weight: 600; }
+.rg-app-rbox ul{ margin: 0.2rem 0 0.1rem 1.1rem; padding: 0; } .rg-app-rbox li{ margin: 0.1rem 0; }
+.rg-app-rbox-ok{ background: #dcefde; color: #2a7a48; }
+.rg-app-rbox-warn{ background: #fdecc8; color: #7a4d00; }
+.rg-app-rbox-bad{ background: #f8dcd8; color: #a0362b; }
+.rg-app-rex{ display: flex; flex-direction: column; border: 1px solid var(--home-border); border-radius: 0.8rem; overflow: hidden; font-size: 0.76rem; }
+.rg-app-rex > div{ display: flex; flex-direction: column; padding: 0.4rem 0.65rem; border-top: 1px solid var(--home-border); overflow-wrap: anywhere; }
+.rg-app-rex > div:first-child{ border-top: 0; }
+.rg-app-rex small{ font-size: 0.64rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--home-text-tertiary); font-weight: 600; margin-top: 0.15rem; }
+.rg-app-rex small:first-child{ margin-top: 0; }
+.rg-app-rprog{ height: 0.5rem; border-radius: 999px; overflow: hidden; background: var(--home-neutral-soft); }
+.rg-app-rprog i{ display: block; height: 100%; width: 40%; border-radius: 999px; background: linear-gradient(135deg, var(--home-accent-strong-1), var(--home-accent-strong-2)); animation: rg-app-rslide 1.1s ease-in-out infinite alternate; }
+@keyframes rg-app-rslide{ from{ margin-left: 0; } to{ margin-left: 60%; } }
+@media (prefers-reduced-motion: reduce){ .rg-app-rprog i{ animation: none; width: 100%; } }
+.rg-app-center{ text-align: center; }
 .rg-app-role{ font-size: 0.66rem; font-weight: 600; padding: 0.03rem 0.55rem; border-radius: 999px; background: color-mix(in srgb, var(--home-accent) 16%, var(--home-surface)); color: var(--home-text-primary); white-space: nowrap; }
 .rg-app-cdchoice .rg-app-segfull{ flex: 1 1 100%; }
 .rg-app-cdlink .pm-app-input{ width: auto; flex: 1 1 8rem; min-width: 0; }

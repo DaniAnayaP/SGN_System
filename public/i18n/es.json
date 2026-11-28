@@ -6307,6 +6307,7 @@
     "regRoleClashVals": "Valores de «{name}» que se juntarían",
     "regRoleClashNote": "Se muestran {shown} de {n}. Corrígelos en el archivo (o quita los repetidos) y vuelve a intentar.",
     "regRoleDownload": "Descargar la lista en Excel",
+    "regRoleShare": "Compartir la lista en Excel",
     "regRoleXlFile": "Renglones que se juntarían",
     "regRoleDone": "Listo: {n} renglones se volvieron a identificar. «{name}» ahora es {role}.",
     "regRoleRowsKey1": "Se vuelve a identificar 1 renglón: su llave suma «{name}».",

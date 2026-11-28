@@ -1084,7 +1084,16 @@ function renderColumns() {
         }
         card.appendChild(nameRow);
         const info = el('div', 'rg-app-cdchoice');
-        info.appendChild(el('span', 'rg-app-role', `${t(`main.flexRoleS_${c.role}`)}${c.role === 'value' && c.agg ? ` · ${t(`main.flexAgg_${c.agg}`)}` : ''}`));
+        const roleText = `${t(`main.flexRoleS_${c.role}`)}${c.role === 'value' && c.agg ? ` · ${t(`main.flexAgg_${c.agg}`)}` : ''}`;
+        // «Llave o dato» (Daniel, 2026-11-28): el papel de una llave o un dato es un botón que abre la hoja con la REVISIÓN del cambio (no cambia nada hasta confirmar); el de una columna de valor se define al cargar
+        if (canEdit && c.id.startsWith('c:') && (c.role === 'key' || c.role === 'data')) {
+            const roleBtn = el('button', `rg-app-role rg-app-role-btn rg-app-role-${c.role}`, `${roleText} ▾`);
+            roleBtn.type = 'button';
+            roleBtn.setAttribute('aria-label', `${roleText}: ${t('main.regRoleBtnTitle')}`);
+            roleBtn.setAttribute('data-help-key', 'regColumnasPapel');
+            roleBtn.addEventListener('click', () => openRoleSheet(c));
+            info.appendChild(roleBtn);
+        } else info.appendChild(el('span', 'rg-app-role', roleText));
         info.appendChild(el('small', 'rg-app-sub', c.loads === 1 ? t('main.regColLoad1') : t('main.regColLoads', { n: num(c.loads) })));
         const state = el('span', 'rg-app-pill rg-app-pill-warn');
         state.hidden = true;
@@ -1147,6 +1156,100 @@ function renderColumns() {
     bar.appendChild(wizBtn('rg-app-btn-tx', t('main.regColsClose'), leaveColumns));
     bodyEl.append(body, bar);
     refresh();
+}
+// --- «Llave o dato» en la App (Daniel, 2026-11-28, «Sí a las recomendadas»): cambiar el papel de una columna que ya existe, con la misma revisión y las mismas reglas de la Web (el servidor decide) ---------------------
+// Tocar el papel abre una hoja desde abajo que REVISA (cuántos renglones se vuelven a identificar, si alguno se juntaría, cuántos no traen valor, qué análisis la usan) y no escribe nada hasta tocar el botón grande.
+// Dato → llave nunca junta renglones; llave → dato se bloquea si algún renglón se juntaría (se muestran ejemplos y se puede compartir la lista completa en Excel). Siempre debe quedar al menos una llave.
+function openRoleSheet(c) {
+    const s = colsState;
+    if (!s || s.busy) return;
+    const to = c.role === 'key' ? 'data' : 'key';
+    const roleName = (r) => t(r === 'key' ? 'main.regRoleKey' : 'main.regRoleData');
+    const pl = (key, n, params) => t(n === 1 ? `${key}1` : key, params);
+    const url = apiUrl(`${API}/${encodeURIComponent(regKey)}/columns/role`);
+    const post = async (body, path = '', asBlob = false) => {
+        let res;
+        try { res = await fetch(`${url}${path}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); } catch { throw Object.assign(new Error('offline'), { offline: true }); }
+        if (res.status === 401) { window.location.replace('Login.html'); throw new Error('session'); }
+        if (!res.ok) throw Object.assign(new Error('failed'), { body: await res.json().catch(() => ({})) });
+        return asBlob ? res.blob() : res.json();
+    };
+    const errText = (e) => {
+        if (e && e.offline) return t('home.regNeedSignal');
+        const code = e && e.body && e.body.code;
+        return ['FLEX_LAST_KEY', 'FLEX_ROLE_LOCKED', 'FLEX_ROLE_SAME', 'FLEX_KEY_CLASH', 'REG_BUSY', 'BAD_COLUMN'].includes(code) ? t(`main.regRoleErr_${code}`) : t('admin.saveError');
+    };
+    const st = { step: 'check', chk: null, err: '' };
+    const backdrop = el('div', 'rg-app-sheet');
+    const panel = el('div', 'rg-app-sheet-panel');
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('data-help-key', 'regColumnasPapel');
+    backdrop.appendChild(panel);
+    const onKey = (event) => { if (event.key === 'Escape' && st.step !== 'work') close(); };
+    const close = () => { backdrop.remove(); document.removeEventListener('keydown', onKey); };
+    document.addEventListener('keydown', onKey);
+    backdrop.addEventListener('click', (event) => { if (event.target === backdrop && st.step !== 'work') close(); });
+    const box = (kind, title, text) => { const b = el('div', `rg-app-rbox${kind ? ` rg-app-rbox-${kind}` : ''}`); b.appendChild(el('b', '', title)); if (text) b.appendChild(el('span', '', text)); return b; };
+    const progress = () => { const bar = el('div', 'rg-app-rprog'); bar.setAttribute('aria-hidden', 'true'); bar.appendChild(el('i')); return bar; };
+    const cancelBtn = (label) => wizBtn('rg-app-btn-tx', label || t('main.regCancel'), close);
+    const apply = async (acceptEmpty) => {
+        st.step = 'work'; s.busy = true; paint();
+        try {
+            const res = await post({ id: c.id, to, apply: true, acceptEmpty: !!acceptEmpty });
+            s.changed = true; s.busy = false;
+            s.saved = pl('main.regRoleDone', res.changing, { n: num(res.changing), name: res.column.name, role: roleName(res.column.to) });
+            try { const fresh = await fetch(apiUrl(`${API}/${encodeURIComponent(regKey)}/columns?lang=${currentLang()}`), { credentials: 'include' }); if (fresh.ok) s.data = await fresh.json(); } catch { /* sin señal: la lista se actualiza al volver a entrar */ }
+            close();
+            if (colsState === s && view === 'columns') render();
+            return;
+        } catch (e) {
+            if (e.body && e.body.rows !== undefined) { st.chk = e.body; st.step = 'result'; } // la revisión de ahora ya no dice lo mismo (algo cambió): se muestra otra vez
+            else { st.step = 'error'; st.err = errText(e); }
+        }
+        s.busy = false; paint();
+    };
+    const shareClashes = async (btn) => {
+        btn.disabled = true;
+        try {
+            const blob = await post({ id: c.id, to }, `/clashes?lang=${currentLang()}`, true);
+            await shareFile(new File([blob], `${t('main.regRoleXlFile')}-${c.name}.xlsx`.replace(/[\\/:*?"<>|]+/g, ' '), { type: XLSX_MIME }));
+        } catch (e) { showToast(errText(e)); }
+        btn.disabled = false;
+    };
+    function paint() {
+        panel.replaceChildren(el('h3', '', t('main.regRoleTitle', { name: c.name, from: roleName(c.role), to: roleName(to) })));
+        if (st.step === 'check') { panel.append(box('', t('main.regRoleChecking'), t('main.regRoleCheckingNote')), progress()); return; }
+        if (st.step === 'work') { panel.append(box('', t('main.regRoleWorking'), t('main.regRoleWorkingNote')), progress()); return; }
+        if (st.step === 'error') { panel.append(box('bad', st.err, ''), cancelBtn(t('main.regRoleUnderstood'))); return; }
+        const k = st.chk;
+        if (k.clash > 0) {
+            panel.append(box('bad', pl('main.regRoleClashTitle', k.clash, { n: num(k.clash) }), t('main.regRoleClashText', { name: c.name })));
+            const ex = el('div', 'rg-app-rex');
+            (k.examples || []).forEach((x) => { const row = el('div'); row.append(el('small', '', t('main.regRoleClashKey')), el('span', '', x.key), el('small', '', t('main.regRoleClashVals', { name: c.name })), el('span', '', x.values.map((v) => (v === '' ? '—' : v)).join(' · '))); ex.appendChild(row); });
+            panel.append(ex, el('p', 'rg-app-note', t('main.regRoleClashNote', { shown: num((k.examples || []).length), n: num(k.clash) })));
+            const share = wizBtn('rg-app-btn-out', t('main.regRoleShare'), () => shareClashes(share), false, 'bx-share-alt');
+            panel.append(share, cancelBtn());
+            return;
+        }
+        if (k.noKey > 0) { panel.append(box('bad', t('main.regRoleErr_FLEX_LAST_KEY'), ''), cancelBtn(t('main.regRoleUnderstood'))); return; }
+        const lines = el('ul');
+        lines.appendChild(el('li', '', pl(to === 'key' ? 'main.regRoleRowsKey' : 'main.regRoleRowsData', k.changing, { n: num(k.changing), name: c.name })));
+        lines.appendChild(el('li', '', t('main.regRoleNoMerge')));
+        if (k.analyses && k.analyses.length) lines.appendChild(el('li', '', t(k.analyses.length === 1 ? 'main.regRoleAnalyses1' : 'main.regRoleAnalyses', { n: num(k.analyses.length), names: k.analyses.slice(0, 4).join(', ') })));
+        if (k.empty > 0) {
+            const b = box('warn', pl('main.regRoleEmptyTitle', k.empty, { n: num(k.empty), name: c.name }), t('main.regRoleEmptyText'));
+            b.appendChild(lines);
+            panel.append(b, wizBtn('rg-app-btn-pri', t('main.regRoleGoAnyway'), () => apply(true)), cancelBtn());
+            return;
+        }
+        const b = box('ok', t('main.regRoleOkTitle'), '');
+        b.appendChild(lines);
+        panel.append(b, wizBtn('rg-app-btn-pri', t(to === 'key' ? 'main.regRoleGoKey' : 'main.regRoleGoData'), () => apply(false)), cancelBtn(), el('p', 'rg-app-note rg-app-center', t('main.regRoleTakes')));
+    }
+    paint();
+    document.body.appendChild(backdrop);
+    post({ id: c.id, to }).then((chk) => { st.chk = chk; st.step = 'result'; }, (e) => { st.step = 'error'; st.err = errText(e); }).then(() => { if (backdrop.isConnected) paint(); });
 }
 async function startLoad() {
     const reg = currentReg();

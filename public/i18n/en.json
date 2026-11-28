@@ -6308,6 +6308,7 @@
     "regRoleClashVals": "Values of “{name}” that would merge",
     "regRoleClashNote": "Showing {shown} of {n}. Fix them in the file (or remove the repeated ones) and try again.",
     "regRoleDownload": "Download the list in Excel",
+    "regRoleShare": "Share the list in Excel",
     "regRoleXlFile": "Rows that would merge",
     "regRoleDone": "Done: {n} rows were identified again. “{name}” is now {role}.",
     "regRoleRowsKey1": "1 row is identified again: its key adds “{name}”.",
