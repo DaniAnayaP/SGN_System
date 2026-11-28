@@ -1,6 +1,7 @@
 // Las LÍNEAS (bordes) de una descarga (Daniel, 2026-11-28, «Mi personalización de Descarga», pieza 3): la misma cuenta la hacen el servidor (Excel y PDF) y el cuadro de descarga («Así queda»), por eso vive aquí, sin dependencias.
 // Una personalización trae capas de líneas EN ORDEN (las de después mandan sobre las de antes). Cada capa dice dónde aplica (toda la descarga, una columna por su nombre o un grupo de celdas), el patrón del menú de Bordes de
 // Excel (inferior, superior, izq, der, sin, todos, externos, exterior grueso, doble inferior, inferior grueso, superior e inferior, …grueso, …doble, o «Más bordes…» con sus lados), el estilo y el color.
+// Un grupo de celdas con last: true es «la última fila»: el último renglón de datos, sean los que sean (sin renglones de datos no hay última fila).
 // La descarga se ve como una cuadrícula: el renglón 0 es el encabezado y los renglones 1 a N son los datos; las columnas, en el orden en que se bajan. Los bordes se calculan por ARISTA (la línea entre dos celdas): h(r, c) es la
 // que queda arriba del renglón r en la columna c, v(r, c) la que queda a la izquierda de la columna c en el renglón r; así dos celdas vecinas nunca se contradicen.
 (function (root, factory) {
@@ -31,7 +32,11 @@
             let r1; let r2; let c1; let c2;
             if (l.where.scope === 'all') { r1 = 0; r2 = R; c1 = 0; c2 = C - 1; }
             else if (l.where.scope === 'col') { const i = colIndex(l.where.col); if (!(i >= 0 && i < C)) return; r1 = 0; r2 = R; c1 = i; c2 = i; }
-            else if (l.where.scope === 'cells') {
+            else if (l.where.scope === 'cells' && l.where.last === true) {
+                if (R < 1) return;
+                r1 = R; r2 = R; c1 = l.where.c1; c2 = Math.min(l.where.c2, C - 1);
+                if (c1 > C - 1 || c2 < c1) return;
+            } else if (l.where.scope === 'cells') {
                 r1 = l.where.r1; r2 = l.where.r2 === null || l.where.r2 === undefined ? R : Math.min(l.where.r2, R); c1 = l.where.c1; c2 = Math.min(l.where.c2, C - 1);
                 if (r1 > R || c1 > C - 1 || r2 < r1 || c2 < c1) return;
             } else return;

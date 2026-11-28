@@ -2366,6 +2366,7 @@
     "dlLnHeader": "Header",
     "dlLnData": "Data",
     "dlLnFirstCol": "First column",
+    "dlLnLastRow": "Last row",
     "dlLnPatterns": "Borders",
     "dlLnStyle": "Line style",
     "dlLnColor": "Line color",
@@ -10991,7 +10992,7 @@
       "example": "=REDONDEAR(H*I;0) → cost × stock, no decimals."
     },
     "downloadLines": {
-      "what": "Lines are the borders of the download, the same ones as Excel’s Borders menu (bottom, top, left, right, no border, all, outside, thick outside, doubles…), with style and color. You choose where they apply (the whole download, one or more columns, or a group of cells you mark in “How it looks”), the border, and “Apply lines” adds a layer; layers apply in order and can be removed one by one. They work in Excel and in PDF.",
+      "what": "Lines are the borders of the download, the same ones as Excel’s Borders menu (bottom, top, left, right, no border, all, outside, thick outside, doubles…), with style and color. You choose where they apply (the whole download, one or more columns, or a group of cells you mark in “How it looks”, with shortcuts: Header, Data, Last row —the last row of the download, however many there are— and First column), the border, and “Apply lines” adds a layer; layers apply in order and can be removed one by one. They work in Excel and in PDF.",
       "example": "Whole download › Outside borders › Medium, black › Apply; Column Cost › Double bottom border"
     },
     "downloadPreset": {

@@ -139,7 +139,7 @@
         const lib = window.DownloadLines;
         const grid = lib && (format === 'xlsx' || format === 'pdf') && P.lines && P.lines.length ? lib.createGrid(P.lines.map((l) => Object.assign({}, l, { co: LCOL[l.co] || l.co })), { rows: rows.length, cols: snap.columns.length, colIndex: (name) => snap.columns.findIndex((c) => fold(c.label) === fold(name)) }) : null;
         const edgeCss = (r, k) => { if (!grid) return ''; const e = grid.cell(r, idx[k]); let o = ''; ['top', 'right', 'bottom', 'left'].forEach((s) => { if (e[s]) o += `border-${s}:${CSS_LINE[e[s].st]} ${e[s].co};`; }); return o; };
-        const selCls = (r, k) => (ui.sel && ui.sel(r, idx[k]) ? 'dl-sel' : '');
+        const selCls = (r, k) => (ui.sel && ui.sel(r, idx[k], rows.length) ? 'dl-sel' : '');
         const head = cols.map((c, i) => `<th data-r="0" data-c="${idx[i]}" class="${selCls(0, i)}" style="${P.fill ? `background:${P.fill};` : ''}color:${P.ink};font-weight:${P.bold ? 700 : 400};${edgeCss(0, i)}">${esc(c.label)}${format === 'xlsx' && P.filter ? '<b>▾</b>' : ''}</th>`).join('');
         const body = rows.map((r, ri) => `<tr>${cols.map((c, i) => { const v = cols[i].num ? numberView(r[i], P) : { text: String(r[i] == null ? '' : r[i]), neg: false }; const cls = [format === 'xlsx' && kind === 'flex' && P.keyFill && i === 0 ? 'dl-key' : '', selCls(ri + 1, i)].filter(Boolean).join(' '); return `<td data-r="${ri + 1}" data-c="${idx[i]}"${cls ? ` class="${cls}"` : ''} style="${v.neg ? 'color:#c00000;' : ''}${edgeCss(ri + 1, i)}">${esc(v.text)}</td>`; }).join('')}</tr>`).join('');
         const titleRow = title ? `<tr><td class="dl-ttl" colspan="${cols.length || 1}">${esc(title)}</td></tr>` : '';
@@ -221,14 +221,14 @@
         let openSec = 'h';
         // Líneas: lo que la persona va armando (dónde, patrón, estilo y color); las capas ya aplicadas viven en P.lines
         const L = { scope: 'all', cols: {}, rect: null, anchor: null, pat: 'todos', st: 'fina', co: 'negro', more: false, mt: { t: true, b: true, l: true, r: true, ih: false, iv: false } };
-        const inSel = (r, c) => {
+        const inSel = (r, c, lastRow) => {
             if (L.scope === 'col') return !!L.cols[c];
-            if (L.scope === 'cell' && L.rect) { const x = L.rect; return r >= x.r1 && (x.r2 === null || r <= x.r2) && c >= x.c1 && c <= x.c2; }
+            if (L.scope === 'cell' && L.rect) { const x = L.rect; if (x.last) return lastRow > 0 && r === lastRow && c >= x.c1 && c <= x.c2; return r >= x.r1 && (x.r2 === null || r <= x.r2) && c >= x.c1 && c <= x.c2; }
             return false;
         };
         const layerName = (l) => {
             const w = l.where || {};
-            const where = w.scope === 'all' ? T('dlLnAll') : w.scope === 'col' ? T('dlLnLayerCol', { name: w.col }) : T('dlLnLayerCells', { rows: w.r1 === w.r2 ? (w.r1 === 0 ? T('dlLnHeader') : w.r1) : `${w.r1 === 0 ? T('dlLnHeader') : w.r1}–${w.r2 === null ? '…' : w.r2}`, cols: w.c1 === w.c2 ? w.c1 + 1 : `${w.c1 + 1}–${w.c2 >= BIG ? '…' : w.c2 + 1}` });
+            const where = w.scope === 'all' ? T('dlLnAll') : w.scope === 'col' ? T('dlLnLayerCol', { name: w.col }) : T('dlLnLayerCells', { rows: w.last ? T('dlLnLastRow') : w.r1 === w.r2 ? (w.r1 === 0 ? T('dlLnHeader') : w.r1) : `${w.r1 === 0 ? T('dlLnHeader') : w.r1}–${w.r2 === null ? '…' : w.r2}`, cols: w.c1 === w.c2 ? w.c1 + 1 : `${w.c1 + 1}–${w.c2 >= BIG ? '…' : w.c2 + 1}` });
             const pat = l.pat === 'custom' ? T('dlLnMore') : T(`dlPat_${l.pat}`);
             return `${where} · ${pat}${l.pat === 'sin' ? '' : ` · ${T(`dlSt_${FORCED[l.pat] || l.st}`).toLowerCase()} ${T(`dlCo_${typeof l.co === 'string' && LCOL[l.co] ? l.co : Object.keys(LCOL).find((k) => LCOL[k] === l.co) || 'negro'}`).toLowerCase()}`}`;
         };
@@ -238,7 +238,7 @@
             const row = (label, inner) => `<div class="dl-row"><span class="dl-l">${esc(label)}</span><div class="dl-c">${inner}</div></div>`;
             let h = row(T('dlLnWhere'), ['all', 'col', 'cell'].map((s) => chip('scope', T(`dlLn_${s}`), L.scope === s, s)).join(''));
             if (L.scope === 'col') h += row(T('dlLnCols'), snap.columns.slice(0, 40).map((c, i) => chip('col', c.label, !!L.cols[i], String(i))).join(''));
-            if (L.scope === 'cell') h += row(T('dlLnMark'), [['dlLnHeader', 0, 0, 0, BIG], ['dlLnData', 1, null, 0, BIG], ['dlLnFirstCol', 0, null, 0, 0]].map(([k, r1, r2, c1, c2]) => chip('quick', T(k), false, JSON.stringify({ r1, r2, c1, c2 }))).join(''));
+            if (L.scope === 'cell') h += row(T('dlLnMark'), [['dlLnHeader', 0, 0, 0, BIG], ['dlLnData', 1, null, 0, BIG], ['dlLnLastRow', 0, 0, 0, BIG, true], ['dlLnFirstCol', 0, null, 0, 0]].map(([k, r1, r2, c1, c2, last]) => chip('quick', T(k), false, JSON.stringify({ r1, r2, c1, c2, ...(last ? { last: true } : {}) }))).join(''));
             h += `<div class="dl-bgrid" role="group" aria-label="${esc(T('dlLnPatterns'))}">${PATS.map((p) => `<button type="button" class="dl-bpat" data-ln="pat" data-v="${p}" aria-pressed="${!L.more && L.pat === p}">${patIcon(p)}<span>${esc(T(`dlPat_${p}`))}</span></button>`).join('')}</div>`;
             const forced = !L.more && FORCED[L.pat];
             h += row(T('dlLnStyle'), STYLES.map((s) => chip('st', T(`dlSt_${s}`), (forced || L.st) === s, s)).join(''));
@@ -266,7 +266,7 @@
                 const wheres = [];
                 if (L.scope === 'all') wheres.push({ scope: 'all' });
                 else if (L.scope === 'col') Object.keys(L.cols).filter((i) => L.cols[i]).forEach((i) => { if (snap.columns[i]) wheres.push({ scope: 'col', col: snap.columns[i].label }); });
-                else if (L.rect) wheres.push({ scope: 'cells', r1: L.rect.r1, c1: L.rect.c1, r2: L.rect.r2, c2: L.rect.c2 });
+                else if (L.rect) wheres.push({ scope: 'cells', r1: L.rect.r1, c1: L.rect.c1, r2: L.rect.r2, c2: L.rect.c2, ...(L.rect.last ? { last: true } : {}) });
                 if (!wheres.length) { say(T(L.scope === 'col' ? 'dlLnPickCols' : 'dlLnPickCells'), true); return; }
                 wheres.forEach((w) => P.lines.push({ where: w, pat: L.more ? 'custom' : L.pat, mt: L.more ? clone(L.mt) : null, st: L.st, co: L.co, label: '' }));
                 L.rect = null; L.anchor = null; L.cols = {}; say('');

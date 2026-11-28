@@ -2365,6 +2365,7 @@
     "dlLnHeader": "Encabezado",
     "dlLnData": "Datos",
     "dlLnFirstCol": "Primera columna",
+    "dlLnLastRow": "Última fila",
     "dlLnPatterns": "Bordes",
     "dlLnStyle": "Estilo de línea",
     "dlLnColor": "Color de línea",
@@ -10990,7 +10991,7 @@
       "example": "=REDONDEAR(H*I;0) → costo × existencia, sin decimales."
     },
     "downloadLines": {
-      "what": "Las líneas son los bordes de la descarga, los mismos del menú de Bordes de Excel (inferior, superior, izquierdo, derecho, sin borde, todos, externos, exterior grueso, dobles…), con estilo y color. Eliges dónde aplican (toda la descarga, una o varias columnas, o un grupo de celdas que marcas en «Así queda»), el borde, y «Aplicar líneas» agrega una capa; las capas se aplican en orden y se pueden quitar una por una. Valen en Excel y en PDF.",
+      "what": "Las líneas son los bordes de la descarga, los mismos del menú de Bordes de Excel (inferior, superior, izquierdo, derecho, sin borde, todos, externos, exterior grueso, dobles…), con estilo y color. Eliges dónde aplican (toda la descarga, una o varias columnas, o un grupo de celdas que marcas en «Así queda», con atajos: Encabezado, Datos, Última fila —el último renglón de la descarga, sean los que sean— y Primera columna), el borde, y «Aplicar líneas» agrega una capa; las capas se aplican en orden y se pueden quitar una por una. Valen en Excel y en PDF.",
       "example": "Toda la descarga › Bordes externos › Media, negro › Aplicar; Columna Costo › Borde doble inferior"
     },
     "downloadPreset": {

@@ -65,6 +65,7 @@ function cleanLine(raw) {
         if (r1 !== null && c1 !== null && c2 !== null && (r2 === null || r2 !== null)) where = { scope: 'cells', r1, c1, r2, c2 };
         if (where && where.r2 !== null && where.r2 < where.r1) where = { ...where, r1: where.r2, r2: where.r1 };
         if (where && where.c2 < where.c1) where = { ...where, c1: where.c2, c2: where.c1 };
+        if (where && w.last === true) where = { ...where, last: true, r1: 0, r2: 0 }; // «Última fila»: el último renglón de datos
     }
     if (!where) return null;
     const pat = oneOf(raw.pat, PATTERNS, null);
