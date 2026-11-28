@@ -31,7 +31,7 @@ const params = new URLSearchParams(location.search);
 const st = { id: Number(params.get('id')) || 0, analysis: null, registries: [], extractions: [], canCreate: false, canExtract: false, canAnnul: false, design: null, picked: new Set(), dirty: false, sources: [], tab: params.get('tab') || '', extraction: null, data: null, text: '', selMode: false, sel: new Set(), bulkOpen: false, lastPick: -1, entries: [], leaving: false, refreshing: false, view: null, sortSpec: null, cf: null, canComment: false, canTotals: false, numCols: new Set() };
 const wrapperOf = (id) => document.querySelector(`[data-table-id="${id}"]`);
 // El panel «Relación de Consultas de Archivos» (con la pestaña fija «Agregados de Análisis») se abre y se cierra con una flecha DENTRO de la pastilla «Análisis», junto al «＋ Agregar relación» (Daniel, 2026-11-28: «ya solo trabajo
-// en la tabla y me ocupa espacio»; «en el botón de Análisis coloca el icono de agregar relación… se abre el icono de abrir relación»). Cerrado deja UNA línea con el resumen. Se recuerda por persona; «Seleccionar» lo abre mientras dura.
+// en la tabla y me ocupa espacio»; «en el botón de Análisis coloca el icono de agregar relación… se abre el icono de abrir relación»). Cerrado se esconde TODO (también el resumen: «Tambien debe de ocultar esto»). Se recuerda por persona; «Seleccionar» lo abre mientras dura.
 const PANEL_KEY = 'anColsPanelHidden';
 const readPanelHidden = () => { try { return localStorage.getItem(PANEL_KEY) === '1'; } catch { return false; } };
 const savePanelHidden = (on) => { try { if (on) localStorage.setItem(PANEL_KEY, '1'); else localStorage.removeItem(PANEL_KEY); } catch { /* sin almacenamiento */ } };
@@ -808,7 +808,7 @@ function catBadges(list) {
 const colsText = (n) => (n === 1 ? t('main.anCatCount1') : t('main.anCatCountN', { n }));
 // «Relación de Consultas de Archivos» (Daniel, 2026-11-28): una sola pieza con las pestañas en la misma línea del título; la PRIMERA es fija, «Agregados de Análisis» (las columnas que armas en el análisis), y luego una por archivo
 // (forma C de la maqueta). Dentro de cada pestaña, sus categorías en una fila y, debajo, las fichas de las categorías abiertas (cada grupo con el punto de su color). Con pocas columnas las categorías van abiertas y sin interruptor;
-// si lo único que hay es «Sin clasificación», las fichas van sueltas. Cerrada con la flecha de la pastilla «Análisis», queda una línea con el resumen.
+// si lo único que hay es «Sin clasificación», las fichas van sueltas. Cerrada con la flecha de la pastilla «Análisis», no se ve nada de ella.
 function renderCatBody(cats, nested, chip, pick) {
     if (!cats.length) return '<div class="an-ftab-body"></div>';
     if (!nested && cats.length === 1 && cats[0].none) return `<div class="an-ftab-body"><div class="an-catchips">${cats[0].list.map(chip).join('')}</div></div>`;
@@ -828,9 +828,7 @@ function renderRelationPanel(consulted, added, chip, pick) {
     if (!consulted.length && !added.length) return '';
     const files = groupFiles(consulted);
     const countText = `${colsText(consulted.length)} · ${esc(files.length === 1 ? t('main.anPanelFile1') : t('main.anPanelFilesN', { n: files.length }))}`;
-    if (panelShut() && !pick) { // cerrado: una línea con lo que hay
-        return `<section class="an-panel an-panel-shut" data-help-key="anColumnas"><span class="an-panel-h-inline"><b>${esc(t('main.anPanelConsulted'))}</b><small>${countText}</small></span><span class="an-sep" aria-hidden="true"></span><span class="an-panel-h-inline"><b>${esc(t('main.anPanelAdded'))}</b><small>${esc(colsText(added.length))}</small></span></section>`;
-    }
+    if (panelShut() && !pick) return ''; // cerrado: se esconde todo, también el resumen; solo queda la flecha de la pastilla «Análisis» para volver a abrirlo
     const wanted = fileTabKey();
     const addOn = wanted === ADD_TAB || !files.length; // de fábrica abre el primer archivo; después, la pestaña que la persona usó por última vez
     const active = addOn ? null : (files.find((f) => f.key === wanted) || files[0]);

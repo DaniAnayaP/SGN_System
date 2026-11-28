@@ -11017,8 +11017,8 @@
       "example": "Priority: Pending · In progress · Done → each row picks one"
     },
     "anPanelToggle": {
-      "what": "The arrow on the “Analysis” pill opens or closes the “Relation of File Queries” panel above the table: the fixed “Analysis Additions” tab (the columns you build here, grouped by their classification) and one tab per queried file. Closed, it leaves a single summary line, to gain space when you only work on the table. It is remembered per person. When you tap “Select” the panel opens while you choose and then goes back to how you left it.",
-      "example": "Close the panel → the table moves up and one line is left: “42 columns · 2 files | Analysis Additions · 3 columns”"
+      "what": "The arrow on the “Analysis” pill opens or closes the “Relation of File Queries” panel above the table: the fixed “Analysis Additions” tab (the columns you build here, grouped by their classification) and one tab per queried file. Closed, it hides completely (not even the summary is left), to gain space when you only work on the table; the arrow on the pill stays to open it again. It is remembered per person. When you tap “Select” the panel opens while you choose and then goes back to how you left it.",
+      "example": "Close the panel → the table moves up and takes that space; the arrow on the “Analysis” pill opens it again"
     },
     "anAddRelation": {
       "what": "The “+” on the “Analysis” pill adds a relation: you pick a file (record set) and the columns you want to query from it, and it joins the “Relation of File Queries”. It is always there; with relations, next to the open/close arrow.",

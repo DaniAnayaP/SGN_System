@@ -8,6 +8,7 @@
 const ExcelJS = require('exceljs');
 const flexExcel = require('./flexExcel');
 const DL = require('./public/DownloadLines.js');
+const xlsxBrand = require('./xlsxStreamBrand');
 
 const PALETTE = ['#3f78ad', '#b23fb8', '#2b8456', '#b57a05', '#4f58c2', '#c4473a']; // la misma de AnalysisKit.js
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -49,9 +50,11 @@ const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
 const MAX_SHEET_ROWS = 1048575;
 // Escribe el libro en `stream` (la respuesta). columns: [{ label, ff?, fmt?, style?, decimals? }]; rows: [[valor]] (números como números, textos, null). sheetRows: renglones de datos por hoja (solo para probar).
 // preset (opcional): lo que dice la personalización de descarga de quien baja el Excel ({ header: { fill, ink, bold, filter }, numbers: { dec, miles, neg }, freezeHeader }, ver downloadPresets.analysisOptionsFor)
-async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHEET_ROWS, dec = null, preset = null }) {
+// brand (opcional): el logo y el nombre de la compañía arriba de cada hoja (la marca de server.js: exportBrandFor), cuando la personalización lo pide
+async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHEET_ROWS, dec = null, preset = null, brand = null }) {
     const wb = new ExcelJS.stream.xlsx.WorkbookWriter({ stream, useStyles: true, useSharedStrings: false });
     wb.creator = 'SGN';
+    const logo = xlsxBrand.prepareLogo(wb, brand);
     const name = String(title || 'Análisis').replace(/[\\/*?:[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 31) || 'Análisis';
     const fmts = columns.map(formatOf);
     // dec (0 a 6): los decimales que la persona ve en pantalla («Encabezados y celdas»): valen para toda columna con números, también las que traen su formato; la descarga baja lo que se ve (Daniel, 2026-11-28)
@@ -78,7 +81,7 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         });
     }
     const head0 = preset && preset.header ? preset.header : null; // el encabezado de la personalización (sin ella, el de siempre)
-    const titleRows = preset && preset.title ? 1 : 0;
+    const titleRows = brand ? xlsxBrand.rowsAbove(brand) : (preset && preset.title ? 1 : 0); // renglones arriba del encabezado: la marca de la compañía (con su título) o solo el título de la personalización
     const dateAt = fmts.map(isDateFormat);
     // «Selección»: la celda de cada renglón lleva el color de la opción elegida (relleno suave y letra del color)
     const selCols = columns.map((c, i) => (c.opts && c.opts.length ? { i, byText: new Map(c.opts.map((o) => [o.t, SELECT_HEX[o.c]])) } : null)).filter(Boolean);
@@ -96,7 +99,9 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         const grid = preset && preset.lines && preset.lines.length ? DL.createGrid(preset.lines, { rows: gridTo - gridFrom, cols: columns.length, colIndex: (name) => columns.findIndex((c) => DL.fold(c.label) === DL.fold(name)) }) : null;
         const sheet = wb.addWorksheet(`${name.slice(0, 31 - suffix.length)}${suffix}`, { views: [{ state: 'frozen', ySplit: preset && preset.freezeHeader === false ? 0 : 1 + titleRows }] });
         sheet.columns = sheetColumns.map((c) => ({ ...c }));
-        if (titleRows) { const tr = sheet.addRow([preset.title]); tr.getCell(1).font = { bold: true, size: 14 }; tr.commit(); } // el título de la personalización, arriba del encabezado
+        logo.attach(sheet);
+        if (brand) xlsxBrand.writeBrandRows(sheet, brand, columns.length, sheetColumns.map((c) => c.width)); // el logo y el nombre de la compañía arriba, con el título
+        else if (titleRows) { const tr = sheet.addRow([preset.title]); tr.getCell(1).font = { bold: true, size: 14 }; tr.commit(); } // el título de la personalización, arriba del encabezado
         // el encabezado de cada columna: el de siempre del sistema y, encima, el que la persona le puso a esa columna
         const head = sheet.addRow(columns.map((c) => String(c.label)));
         columns.forEach((c, i) => {

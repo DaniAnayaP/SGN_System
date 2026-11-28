@@ -11016,8 +11016,8 @@
       "example": "Prioridad: Pendiente · En proceso · Listo → cada renglón elige una"
     },
     "anPanelToggle": {
-      "what": "La flecha de la pastilla «Análisis» abre o cierra el panel «Relación de Consultas de Archivos» de arriba de la tabla: la pestaña fija «Agregados de Análisis» (las columnas que armas aquí, agrupadas por su clasificación) y una pestaña por cada archivo consultado. Cerrado queda una sola línea con el resumen, para ganar espacio cuando solo trabajas en la tabla. Se recuerda por persona. Al tocar «Seleccionar» el panel se abre mientras eliges y luego vuelve a como lo dejaste.",
-      "example": "Cerrar el panel → la tabla sube y queda una línea: «42 columnas · 2 archivos | Agregados de Análisis · 3 columnas»"
+      "what": "La flecha de la pastilla «Análisis» abre o cierra el panel «Relación de Consultas de Archivos» de arriba de la tabla: la pestaña fija «Agregados de Análisis» (las columnas que armas aquí, agrupadas por su clasificación) y una pestaña por cada archivo consultado. Cerrado se esconde por completo (no queda ni el resumen), para ganar espacio cuando solo trabajas en la tabla; la flecha de la pastilla queda de lado para volver a abrirlo. Se recuerda por persona. Al tocar «Seleccionar» el panel se abre mientras eliges y luego vuelve a como lo dejaste.",
+      "example": "Cerrar el panel → la tabla sube y ocupa ese espacio; la flecha de la pastilla «Análisis» lo vuelve a abrir"
     },
     "anAddRelation": {
       "what": "El «+» de la pastilla «Análisis» agrega una relación: eliges un archivo (registro) y las columnas que quieres consultar de él, y se suma a la «Relación de Consultas de Archivos». Siempre está ahí; con relaciones, junto a la flecha de abrir y cerrar.",

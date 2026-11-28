@@ -12,6 +12,7 @@
 const ExcelJS = require('exceljs');
 const manual = require('./manualRegistries.js');
 const DL = require('./public/DownloadLines.js');
+const xlsxBrand = require('./xlsxStreamBrand');
 
 const FONTS = ['Aptos Narrow', 'Calibri', 'Arial', 'Cambria', 'Times New Roman', 'Verdana', 'Courier New', 'Consolas'];
 const NUMBER_FORMATS = ['general', 'numero', 'moneda', 'contabilidad', 'fcorta', 'flarga', 'hora', 'porcentaje', 'fraccion', 'cientifica'];
@@ -274,7 +275,9 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     let supportKind = fmt.support.kind;
     if (supportKind === 'auto') supportKind = monthOf.some(Boolean) ? 'days' : 'none';
     const hasSupport = supportKind !== 'none';
-    const headerRow = hasSupport ? 2 : 1;
+    const brand = meta.brand || null; // el logo y el nombre de la compañía arriba de la hoja «Datos» (cuando la personalización lo pide)
+    const headerRow = (hasSupport ? 2 : 1) + (brand ? xlsxBrand.rowsAbove(brand) : 0);
+    const logo = xlsxBrand.prepareLogo(wb, brand);
 
     // ---- hoja «Datos»
     const dataName = tt.data;
@@ -297,6 +300,8 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
         // los números y las fechas ya van a la derecha en Excel: sin pedir alineación no se le pone estilo a las celdas (3 millones de celdas con estilo hacían la descarga el doble de lenta)
         return { key: `c${i}`, width: Math.min(60, Math.max(8, Math.round(max * 1.1 + 2))), style };
     });
+    logo.attach(sheet);
+    if (brand) xlsxBrand.writeBrandRows(sheet, brand, columns.length, sheet.columns.map((c) => c.width));
     if (hasSupport) {
         const row = sheet.addRow(columns.map(() => null));
         const firstMonth = monthOf.findIndex(Boolean);

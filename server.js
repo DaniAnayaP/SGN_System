@@ -7280,7 +7280,7 @@ function regForbidden(res) { res.status(403).json({ code: 'REG_FORBIDDEN', messa
 const dlApi = require('./downloadPresetsApi')({ regAbilities, regForbidden, regRegistry, changedByLabel, logTableChange, REG_TABLE });
 const downloadPresets = require('./downloadPresets');
 const DownloadLines = require('./public/DownloadLines.js');
-const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve });
+const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor });
 app.get('/api/business/manual-registries', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
@@ -7588,7 +7588,12 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
             res.end();
         } else {
             const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: decOverride !== null || !!picked, useSharedStrings: false });
-            const sheet = workbook.addWorksheet(String(registry.name || 'Datos').replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Datos', { views: [{ state: 'frozen', ySplit: picked && !picked.frozenHeader ? 0 : (picked && picked.title ? 2 : 1) }] });
+            // con «Logo de la compañía»: el logo y el nombre de la compañía (con el título) arriba; si no, solo el título de la personalización
+            const registryBrand = picked && picked.brand ? exportBrandFor(clientId, { kind: lang === 'en' ? 'Record set' : 'Registro', docTitle: picked.title || registry.name || registry.key }) : null;
+            const topRows = registryBrand ? xlsxStreamBrand.rowsAbove(registryBrand) : (picked && picked.title ? 1 : 0);
+            const logo = xlsxStreamBrand.prepareLogo(workbook, registryBrand);
+            const sheet = workbook.addWorksheet(String(registry.name || 'Datos').replace(/[\\/?*[\]:]/g, ' ').slice(0, 31) || 'Datos', { views: [{ state: 'frozen', ySplit: picked && !picked.frozenHeader ? 0 : 1 + topRows }] });
+            logo.attach(sheet);
             // con decimales elegidos, las columnas de periodos llevan su formato de número (0, 0.0, 0.00…): se ven igual que en pantalla y el dato sigue completo
             // (con una personalización: su coma de miles y sus negativos; sin ella, con coma como siempre)
             if (decOverride !== null) {
@@ -7596,14 +7601,15 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
                 const numFmt = pickedNumbers && pickedNumbers.neg === 'rojo' ? `${base};[Red]-${base}` : pickedNumbers && pickedNumbers.neg === 'par' ? `${base}_);(${base})` : base;
                 sheet.columns = headers.map((h, i) => ({ key: `c${i}`, ...(i >= 6 ? { style: { numFmt } } : {}) }));
             }
-            if (picked && picked.title) { const titleRow = sheet.addRow([picked.title]); titleRow.getCell(1).font = { bold: true, size: 14 }; titleRow.commit(); } // el título de la personalización, arriba del encabezado
+            if (registryBrand) xlsxStreamBrand.writeBrandRows(sheet, registryBrand, headers.length, decOverride !== null ? sheet.columns.map((c) => c.width) : null);
+            else if (picked && picked.title) { const titleRow = sheet.addRow([picked.title]); titleRow.getCell(1).font = { bold: true, size: 14 }; titleRow.commit(); } // el título de la personalización, arriba del encabezado
             const headRow = sheet.addRow(headers);
             if (picked) {
                 headRow.eachCell((cell) => {
                     cell.font = { bold: picked.bold, color: { argb: `FF${picked.ink.slice(1).toUpperCase()}` } };
                     if (picked.fill) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${picked.fill.slice(1).toUpperCase()}` } };
                 });
-                if (picked.filter) sheet.autoFilter = { from: { row: picked.title ? 2 : 1, column: 1 }, to: { row: picked.title ? 2 : 1, column: headers.length } };
+                if (picked.filter) sheet.autoFilter = { from: { row: 1 + topRows, column: 1 }, to: { row: 1 + topRows, column: headers.length } };
             }
             // las líneas (bordes) de la personalización: hace falta saber cuántos renglones son (una pasada de cuenta antes de escribir)
             let lineGrid = null;
@@ -7841,6 +7847,7 @@ const analysisSources = require('./analysisSources');
 const analysisBuild = require('./analysisBuild');
 const flexExcelFormat = require('./flexExcel');
 const analysisExcel = require('./analysisExcel');
+const xlsxStreamBrand = require('./xlsxStreamBrand');
 // Las claves de columna de las tablas libres ya no son su posición (c0, c1…): se convierten, una vez, los análisis que todavía las traen.
 try { analysisSources.upgradeStoredKeys(); } catch (err) { console.error('[análisis] No se pudieron convertir las claves de columna:', err && err.message); }
 // Las tablas que usan los análisis se leen solas poco después de arrancar y se mantienen al día (así abrir un análisis casi siempre es instantáneo).
@@ -8376,7 +8383,9 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         // Mi personalización de Descarga: la que se manda para esta descarga o la que la persona tiene elegida (sin ninguna, sale como siempre); si fija los decimales manda sobre lo que se ve
         const chosen = dlApi.resolve(req).preset;
         const chosenOpts = downloadPresets.analysisOptionsFor(chosen);
-        await analysisExcel.writeWorkbook(res, { ...payload, title, dec: chosenOpts && chosenOpts.numbers.dec !== null ? chosenOpts.numbers.dec : body.dec, preset: chosenOpts });
+        // con «Logo de la compañía» en la personalización, el logo y el nombre de la compañía van arriba de cada hoja (en vez del título suelto)
+        const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: body.lang === 'en' ? 'Analysis' : 'Análisis', docTitle: chosen.title || title }) : null;
+        await analysisExcel.writeWorkbook(res, { ...payload, title, dec: chosenOpts && chosenOpts.numbers.dec !== null ? chosenOpts.numbers.dec : body.dec, preset: chosenOpts, brand: logoBrand });
         if (!res.writableEnded) res.end();
     } catch (err) {
         console.error('Análisis: la descarga en Excel falló:', err);

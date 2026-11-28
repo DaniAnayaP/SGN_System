@@ -66,7 +66,7 @@
         const numeric = kind === 'flex' || kind === 'fixed' || kind === 'analysis';
         switch (field) {
             case 'title': return true;
-            case 'brand': return (format === 'xlsx' && kind === 'generic') || format === 'pdf'; // el logo de la compañía: solo donde el Excel no va en flujo
+            case 'brand': return format === 'xlsx' || format === 'pdf'; // el logo de la compañía: en todo Excel (también el que se escribe por tramos: Análisis y Registros) y en el PDF
             case 'lines': return format === 'xlsx' || format === 'pdf';
             case 'date': case 'general': case 'kpis': case 'keyFill': case 'freeze': return format === 'xlsx' && kind === 'flex';
             case 'fill': case 'ink': case 'bold': return format === 'xlsx' || format === 'pdf';
