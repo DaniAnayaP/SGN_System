@@ -5713,6 +5713,9 @@
     "anCatNone": "No classification",
     "anPanelConsulted": "Relation of File Queries",
     "anPanelAdded": "Analysis Additions",
+    "anPanelAddedShort": "Additions",
+    "anTabsPrev": "Previous files",
+    "anTabsNext": "Next files",
     "anPanelFile1": "1 file",
     "anPanelFilesN": "{n} files",
     "anFileKind": "File",
@@ -11000,7 +11003,7 @@
       "example": "⟳ Stock → today it brings Stock 27/nov 06:00"
     },
     "anColumnas": {
-      "what": "The columns you bring from your files (record sets) are ordered by File → Category → Column: one tab per file; inside, its categories (the classification) in a row and, when you open one, the chips of its columns. The tabs of the other files warn you if they have new, removed or changed columns that are not applied yet. The ones you create in the analysis (operation, criterion, block, comments, selection) do not come from a file and go on the first tab, which is fixed: \"Analysis Additions\", also grouped by classification. With few columns they show loose. The arrow on the “Analysis” pill opens or closes the whole panel and the “+” adds a relation (a file to query). A click on a category opens or closes it and what you open is remembered in your browser; \"Collapse all\" and \"Expand all\" do it at once. The buttons on top (add, select, refresh, extract) sit in a single row.",
+      "what": "The columns you bring from your files (record sets) are ordered by File → Category → Column: one tab per file; inside, its categories (the classification) in a row and, when you open one, the chips of its columns. The tabs of the other files warn you if they have new, removed or changed columns that are not applied yet. With many files, the tabs share the width of a single line and abbreviate the name (\"Cons. Hosp. Norte 2025\"; hover to see it in full, and the tab you are viewing shows it whole); if they do not fit even abbreviated, they scroll sideways with the mouse wheel, by dragging, with your finger or with the ‹ › arrows at the ends. The ones you create in the analysis (operation, criterion, block, comments, selection) do not come from a file and go on the first tab, which is fixed: \"Analysis Additions\", also grouped by classification. With few columns they show loose. The arrow on the “Analysis” pill opens or closes the whole panel and the “+” adds a relation (a file to query). A click on a category opens or closes it and what you open is remembered in your browser; \"Collapse all\" and \"Expand all\" do it at once. The buttons on top (add, select, refresh, extract) sit in a single row.",
       "example": "File \"Existencias Globales\" → category \"Existencias\" → Exist Total Hospital, FAR."
     },
     "anCategorias": {

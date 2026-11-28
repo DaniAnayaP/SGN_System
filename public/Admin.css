@@ -11423,9 +11423,24 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .an-panel-h-inline b{ font-size: 0.88rem; font-weight: 700; }
 .an-panel-h-inline small{ font-size: 0.72rem; color: var(--color-text-secondary); }
 /* una pestaña por archivo */
-.an-ftabs{ display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.4rem; margin-left: 0.3rem; }
+/* la tira de pestañas ocupa una línea: la fija a la izquierda y las de archivo en una tira que se reparte el ancho, abrevia el nombre y, si no cabe, se desliza (TabStrip.js + layoutFileTabs en CmAnalisis.js) */
+.an-ftabs{ display: flex; align-items: flex-end; gap: 0.4rem; margin-left: 0.3rem; flex: 1 1 18rem; min-width: 0; }
+.an-panel.an-own .an-ftabs{ flex-basis: 100%; margin-left: 0; }
 .an-ftab.is-fixed{ border-style: dashed; }
-.an-ftabs-sep{ width: 1px; height: 1.1rem; align-self: center; margin: 0 0.1rem 0.2rem; background: var(--color-border); }
+.an-ftabs-sep{ width: 1px; height: 1.1rem; align-self: center; margin: 0 0.1rem 0.2rem; background: var(--color-border); flex: none; }
+.an-fstrip{ position: relative; flex: 1 1 auto; min-width: 0; display: flex; align-items: flex-end; }
+.an-fscroll{ position: relative; display: flex; align-items: flex-end; gap: 0.4rem; flex: 1 1 auto; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; padding: 2px 0 1px; margin-bottom: -1px; }
+.an-fscroll::-webkit-scrollbar{ display: none; }
+.an-fscroll.is-drag{ cursor: grabbing; user-select: none; }
+.an-fstrip.can-l .an-fscroll{ -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 1.6rem); mask-image: linear-gradient(90deg, transparent 0, #000 1.6rem); }
+.an-fstrip.can-r .an-fscroll{ -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 1.6rem), transparent 100%); mask-image: linear-gradient(90deg, #000 calc(100% - 1.6rem), transparent 100%); }
+.an-fstrip.can-l.can-r .an-fscroll{ -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 1.6rem, #000 calc(100% - 1.6rem), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 1.6rem, #000 calc(100% - 1.6rem), transparent 100%); }
+.an-farrow{ flex: none; display: none; align-items: center; justify-content: center; width: 1.5rem; height: 1.5rem; margin: 0 0.15rem 0.15rem; padding: 0; border-radius: 50%; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-accent); cursor: pointer; font-size: 1.1rem; line-height: 1; }
+.an-farrow:hover, .an-farrow:focus-visible{ border-color: var(--color-accent); outline: none; background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); }
+.an-fstrip.can-l .an-fl, .an-fstrip.can-r .an-fr{ display: inline-flex; }
+@media (hover: none) and (pointer: coarse){ .an-farrow{ display: none !important; } } /* en pantalla táctil el dedo desliza; las flechas solo le quitan lugar a las pestañas */
+.an-fnm{ white-space: nowrap; }
+.an-ftab:focus-visible{ outline: 2px solid var(--color-accent); outline-offset: -2px; }
 /* la pastilla «Análisis» lleva dentro «＋ Agregar relación» y la flecha de abrir o cerrar el panel */
 .an-tabsplit{ position: relative; display: inline-flex; align-items: center; }
 .an-tabsplit.an-tools-1 .reg-tab{ padding-right: 2.6rem; }
@@ -11440,7 +11455,7 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .an-tabtool i{ transition: rotate 0.15s; }
 .an-tabtool.is-shut i{ rotate: -90deg; }
 @media (prefers-reduced-motion: reduce){ .an-tabtool i{ transition: none; } }
-.an-ftab{ display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: -1px; padding: 0.22rem 0.8rem; border: 1px solid var(--color-border); border-bottom-color: var(--color-border); border-radius: 0.6rem 0.6rem 0 0; background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.an-ftab{ flex: none; white-space: nowrap; overflow: hidden; display: inline-flex; align-items: center; gap: 0.35rem; margin-bottom: -1px; padding: 0.22rem 0.8rem; border: 1px solid var(--color-border); border-bottom-color: var(--color-border); border-radius: 0.6rem 0.6rem 0 0; background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .an-ftab small{ font-size: 0.68rem; font-weight: 400; }
 .an-ftab:hover{ color: var(--color-text-primary); }
 .an-ftab.is-on{ background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); border-color: color-mix(in srgb, var(--color-accent) 45%, var(--color-border)); border-bottom-color: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-accent); }

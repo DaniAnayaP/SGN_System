@@ -370,6 +370,8 @@ document.addEventListener('click', (event) => {
     if (event.target.closest('[data-an-refresh]')) { refreshAnalysis(); return; }
     if (event.target.closest('[data-an-addrel]')) { window.AnalysisPage.openFileColumn(null); return; } // «＋ Agregar relación» de la pastilla «Análisis»
     if (event.target.closest('[data-an-paneltoggle]')) { st.panelHidden = !panelShut(); savePanelHidden(st.panelHidden); renderAddedBar(); return; } // la flecha de la pastilla abre o cierra el panel
+    const farrow = event.target.closest('[data-an-farrow]'); // las flechas ‹ › de la tira de pestañas de archivo
+    if (farrow) { const sc = document.querySelector('#an-added-bar .an-fscroll'); if (sc) sc.scrollBy({ left: Number(farrow.dataset.anFarrow) * sc.clientWidth * 0.8, behavior: 'smooth' }); return; }
     const cmCell = event.target.closest('td.an-cm');
     if (cmCell && cmCell.closest(`[data-table-id="${FILE_TABLE}"]`)) { openCommentsPanel(cmCell); return; } // un clic en una celda de comentarios abre su lista
     const selCell = event.target.closest('td.an-sel');
@@ -761,7 +763,7 @@ function saveFlags(key, flags) {
 }
 const catOpenFlags = () => { if (!st.catOpen) st.catOpen = loadFlags(catsStorageKey()); return st.catOpen; }; // categorías abiertas
 const fileTabKey = () => { if (st.fileTab === undefined) { try { st.fileTab = localStorage.getItem(filesStorageKey()) || ''; } catch { st.fileTab = ''; } } return st.fileTab; }; // el archivo que se ve (su pestaña); de fábrica, el primero
-function setFileTab(k) { st.fileTab = k; try { localStorage.setItem(filesStorageKey(), k); } catch { /* sin memoria del navegador */ } renderAddedBar(); }
+function setFileTab(k) { st.fileTab = k; st.fileCenter = true; try { localStorage.setItem(filesStorageKey(), k); } catch { /* sin memoria del navegador */ } renderAddedBar(); } // fileCenter: la tira de pestañas centra la que se eligió
 // una columna entra en su categoría (la clasificación): la llave lleva el archivo, o ADD_TAB en las agregadas (la misma clasificación puede estar en dos lugares)
 function pushCat(cats, catMap, prefix, e) {
     const ck = catKeyOf(e);
@@ -839,12 +841,112 @@ function renderRelationPanel(consulted, added, chip, pick) {
     const wanted = fileTabKey();
     const addOn = wanted === ADD_TAB || !files.length; // de fábrica abre el primer archivo; después, la pestaña que la persona usó por última vez
     const active = addOn ? null : (files.find((f) => f.key === wanted) || files[0]);
-    const tab = (cls, attr, on, label, n, list) => `<button type="button" class="an-ftab${cls}${on ? ' is-on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" ${attr}>${label}<small>${n}</small>${on ? '' : catBadges(list)}</button>`;
-    const tabs = `<div class="an-ftabs" role="tablist">${tab(' is-fixed', `data-an-filetab="${ADD_TAB}"`, addOn, esc(t('main.anPanelAdded')), added.length, added)}${files.length ? '<span class="an-ftabs-sep" aria-hidden="true"></span>' : ''}${files.map((f) => tab('', `data-an-filetab="${esc(f.key)}"`, f === active, esc(f.name), f.list.length, f.list)).join('')}</div>`;
+    // El nombre va en su propio <span> (data-full = completo, data-short = versión corta de la fija): layoutFileTabs() lo abrevia si no cabe y el title lo muestra completo.
+    const tab = (cls, attr, on, label, n, list, extra = '') => `<button type="button" class="an-ftab${cls}${on ? ' is-on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" title="${label}" ${attr}><span class="an-fnm" data-full="${label}"${extra}>${label}</span><small>${n}</small>${on ? '' : catBadges(list)}</button>`;
+    // «Pestañas de archivos cuando son muchas» (Daniel, 2026-11-28): la pestaña fija queda a la izquierda y las de archivo van en una tira que se reparte el ancho, abrevia y, si no cabe, se desliza (con flechas ‹ ›)
+    const fileTabs = files.map((f) => tab('', `data-an-filetab="${esc(f.key)}"`, f === active, esc(f.name), f.list.length, f.list)).join('');
+    const strip = files.length ? `<span class="an-ftabs-sep" aria-hidden="true"></span><div class="an-fstrip"><button type="button" class="an-farrow an-fl" data-an-farrow="-1" tabindex="-1" aria-label="${esc(t('main.anTabsPrev'))}" title="${esc(t('main.anTabsPrev'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button><div class="an-fscroll">${fileTabs}</div><button type="button" class="an-farrow an-fr" data-an-farrow="1" tabindex="-1" aria-label="${esc(t('main.anTabsNext'))}" title="${esc(t('main.anTabsNext'))}"><i class="bx bx-chevron-right" aria-hidden="true"></i></button></div>` : '';
+    const tabs = `<div class="an-ftabs" role="tablist">${tab(' is-fixed', `data-an-filetab="${ADD_TAB}"`, addOn, esc(t('main.anPanelAdded')), added.length, added, ` data-short="${esc(t('main.anPanelAddedShort'))}"`)}${strip}</div>`;
     const head = `<header class="an-panel-h" data-help-key="anColumnas"><b>${esc(t('main.anPanelConsulted'))}</b><small>${countText}</small>${tabs}</header>`;
     const body = addOn ? renderCatBody(groupAdded(added), added.length >= CAT_MIN_CHIPS, chip, pick) : renderCatBody(active.cats, consulted.length >= CAT_MIN_CHIPS, chip, pick);
     return `<section class="an-panel">${head}${body}</section>`;
 }
+// ---- Pestañas de archivos cuando son muchas (Daniel, 2026-11-28, «Sí a las recomendadas») ----------------------------------------------------------------------------------------------
+// La tira de pestañas de archivo ocupa UNA línea: si caben junto al título se ven como siempre; si no, bajan a su propia línea; si aún no caben se reparten el ancho y abrevian el nombre por palabras («Cons. Hosp. Norte 2025»);
+// y si ni abreviadas caben (11 rem cada una) se deslizan de lado a lado (rueda, arrastre, dedo o las flechas ‹ ›). La pestaña activa muestra su nombre completo (hasta 15.5 rem); «Agregados de Análisis» no se desliza y en un ancho
+// corto se abrevia a «Agregados». El cálculo está en TabStrip.js (se prueba sin navegador); aquí solo se mide y se pone.
+let tabsCanvas = null; let tabsRO = null; let tabsW = 0; let tabsTimer = null;
+function fileTabsEdges(panel) {
+    const sc = panel.querySelector('.an-fscroll'); const strip = panel.querySelector('.an-fstrip');
+    if (!sc || !strip) return;
+    strip.classList.toggle('can-l', sc.scrollLeft > 2);
+    strip.classList.toggle('can-r', sc.scrollLeft < sc.scrollWidth - sc.clientWidth - 2);
+}
+function centerFileTab(sc, tab, smooth) { sc.scrollTo({ left: Math.max(0, tab.offsetLeft - (sc.clientWidth - tab.offsetWidth) / 2), behavior: smooth ? 'smooth' : 'auto' }); }
+function layoutFileTabs() {
+    const bar = document.getElementById('an-added-bar'); const panel = bar && !bar.hidden ? bar.querySelector('.an-panel') : null;
+    if (!panel || !panel.offsetWidth || typeof TabStrip === 'undefined') return;
+    const line = panel.querySelector('.an-ftabs'); const fixedNm = panel.querySelector('.an-ftab.is-fixed .an-fnm');
+    if (!line || !fixedNm) return;
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    // en un ancho corto (celular) la pestaña fija se abrevia a «Agregados» para dejarle lugar a las demás
+    panel.classList.add('an-own'); const lineW = line.clientWidth; panel.classList.remove('an-own');
+    fixedNm.textContent = lineW < 27.5 * rem && fixedNm.dataset.short ? fixedNm.dataset.short : fixedNm.dataset.full;
+    const sc = panel.querySelector('.an-fscroll'); const strip = panel.querySelector('.an-fstrip');
+    if (!sc || !strip) return;
+    const tabs = [...sc.querySelectorAll('.an-ftab')];
+    const nameOf = (tab) => tab.querySelector('.an-fnm');
+    tabs.forEach((tab) => { tab.style.width = ''; nameOf(tab).textContent = nameOf(tab).dataset.full; }); // medir con el nombre completo
+    const naturals = tabs.map((tab) => tab.offsetWidth);
+    const chromes = tabs.map((tab) => tab.offsetWidth - nameOf(tab).offsetWidth); // lo que gasta cada una sin su nombre (relleno, borde, cuenta y avisos)
+    const gap = 0.4 * rem;
+    const availOf = () => { sc.style.flexBasis = '0'; strip.style.flexBasis = '0'; const w = Math.floor(strip.clientWidth); sc.style.flexBasis = ''; strip.style.flexBasis = ''; return w; };
+    const total = naturals.reduce((s, w) => s + w, 0) + gap * Math.max(0, tabs.length - 1);
+    panel.classList.remove('an-own');
+    let avail = availOf();
+    if (total > avail) { panel.classList.add('an-own'); avail = availOf(); } // no cabe junto al título: la tira baja a su propia línea y usa todo el ancho
+    const plan = TabStrip.plan({ naturals, avail, gap, minW: 11 * rem, active: tabs.findIndex((tab) => tab.classList.contains('is-on')), activeMax: 15.5 * rem });
+    if (plan.widths) {
+        if (!tabsCanvas) tabsCanvas = document.createElement('canvas').getContext('2d');
+        tabsCanvas.font = getComputedStyle(nameOf(tabs[0])).font;
+        const textW = (s) => tabsCanvas.measureText(s).width;
+        tabs.forEach((tab, i) => {
+            const w = Math.floor(plan.widths[i]); tab.style.width = `${w}px`;
+            const nm = nameOf(tab);
+            nm.textContent = w >= naturals[i] - 0.5 ? nm.dataset.full : TabStrip.shorten(nm.dataset.full, w - chromes[i] - 1, textW, 'words');
+        });
+    }
+    panel.dataset.tabsMode = plan.mode;
+    const on = sc.querySelector('.an-ftab.is-on');
+    if (st.fileCenter || st.fileScroll === undefined) { // al elegir una pestaña (o la primera vez) se centra la activa
+        const smooth = st.fileCenter && typeof st.fileScroll === 'number';
+        if (smooth) sc.scrollLeft = st.fileScroll;
+        if (on) centerFileTab(sc, on, smooth);
+        st.fileCenter = false;
+    } else sc.scrollLeft = st.fileScroll;
+    if (!sc.dataset.wired) { sc.dataset.wired = '1'; sc.addEventListener('scroll', () => { st.fileScroll = sc.scrollLeft; fileTabsEdges(panel); }, { passive: true }); }
+    st.fileScroll = sc.scrollLeft;
+    fileTabsEdges(panel);
+}
+function watchFileTabs() {
+    const panel = document.querySelector('#an-added-bar .an-panel');
+    if (!panel || typeof ResizeObserver === 'undefined') return;
+    if (!tabsRO) tabsRO = new ResizeObserver(() => { const p = document.querySelector('#an-added-bar .an-panel'); if (p && p.offsetWidth !== tabsW) { tabsW = p.offsetWidth; layoutFileTabs(); } });
+    tabsRO.disconnect(); tabsW = panel.offsetWidth; tabsRO.observe(panel);
+}
+window.addEventListener('resize', () => { clearTimeout(tabsTimer); tabsTimer = setTimeout(layoutFileTabs, 80); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => layoutFileTabs()); // con la letra ya cargada las medidas son las buenas
+// deslizar con el ratón: arrastrar (un arrastre no cuenta como clic en una pestaña) y la rueda; las flechas ‹ › están en el clic de abajo
+let tabDrag = null;
+document.addEventListener('pointerdown', (event) => {
+    st.fileDragged = false;
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const sc = event.target.closest && event.target.closest('.an-fscroll');
+    if (sc && sc.scrollWidth > sc.clientWidth + 1) tabDrag = { sc, x: event.clientX, left: sc.scrollLeft, moved: false };
+});
+window.addEventListener('pointermove', (event) => {
+    if (!tabDrag) return;
+    const d = event.clientX - tabDrag.x;
+    if (!tabDrag.moved && Math.abs(d) > 4) { tabDrag.moved = true; tabDrag.sc.classList.add('is-drag'); }
+    if (tabDrag.moved) tabDrag.sc.scrollLeft = tabDrag.left - d;
+});
+window.addEventListener('pointerup', () => { if (!tabDrag) return; tabDrag.sc.classList.remove('is-drag'); st.fileDragged = tabDrag.moved; tabDrag = null; });
+document.addEventListener('click', (event) => { if (st.fileDragged) { st.fileDragged = false; if (event.target.closest('.an-fscroll')) { event.preventDefault(); event.stopPropagation(); } } }, true);
+document.addEventListener('wheel', (event) => {
+    const sc = event.target.closest && event.target.closest('.an-fscroll');
+    if (!sc || sc.scrollWidth <= sc.clientWidth + 1 || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    if ((event.deltaY < 0 && sc.scrollLeft <= 0) || (event.deltaY > 0 && sc.scrollLeft >= sc.scrollWidth - sc.clientWidth - 1)) return; // en el borde la página sigue su camino
+    event.preventDefault(); sc.scrollLeft += event.deltaY;
+}, { passive: false });
+document.addEventListener('keydown', (event) => { // flechas del teclado: de una pestaña a otra
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const tab = event.target.closest && event.target.closest('.an-ftab'); const list = tab && tab.closest('.an-ftabs');
+    if (!list) return;
+    const all = [...list.querySelectorAll('.an-ftab')]; const next = all[all.indexOf(tab) + (event.key === 'ArrowRight' ? 1 : -1)];
+    if (!next) return;
+    event.preventDefault(); next.focus();
+    const sc = next.closest('.an-fscroll'); if (sc) centerFileTab(sc, next, true);
+});
 // la franja de arriba del Archivo: «＋ Agregar columna», «Seleccionar» y las columnas ya agregadas (un clic las edita; ✕ las quita; los cambios esperan al «Actualizar»)
 function renderAddedBar() {
     const bar = document.getElementById('an-added-bar'); const tools = document.getElementById('an-tools');
@@ -889,6 +991,7 @@ function renderAddedBar() {
     bar.innerHTML = renderRelationPanel(entries.filter((e) => e.kind === 'f'), entries.filter((e) => e.kind === 'a'), chip, pick);
     tools.hidden = false;
     bar.hidden = false;
+    layoutFileTabs(); watchFileTabs(); // las pestañas de archivo se reparten el ancho (y se vuelven a acomodar si la ventana cambia)
     syncTabTools(true, editable, entries.length > 0);
     renderSelBar();
     renderPendingBar();

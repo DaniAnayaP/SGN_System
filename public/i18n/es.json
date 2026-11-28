@@ -5712,6 +5712,9 @@
     "anCatNone": "Sin clasificación",
     "anPanelConsulted": "Relación de Consultas de Archivos",
     "anPanelAdded": "Agregados de Análisis",
+    "anPanelAddedShort": "Agregados",
+    "anTabsPrev": "Archivos anteriores",
+    "anTabsNext": "Archivos siguientes",
     "anPanelFile1": "1 archivo",
     "anPanelFilesN": "{n} archivos",
     "anFileKind": "Archivo",
@@ -10999,7 +11002,7 @@
       "example": "⟳ Exist → hoy trae Exist 27/nov 06:00"
     },
     "anColumnas": {
-      "what": "Las columnas que traes de tus archivos (registros) se ordenan por Archivo → Categoría → Columna: una pestaña por archivo; dentro, sus categorías (la clasificación) en una fila y, al abrir una, las fichas de sus columnas. Las pestañas de los otros archivos avisan si tienen columnas nuevas, quitadas o con cambios sin aplicar. Las que tú creas en el análisis (operación, criterio, bloque, comentarios, selección) no vienen de un archivo y van en la primera pestaña, que es fija: «Agregados de Análisis», y también se junta por clasificación. Con pocas columnas se ven sueltas. La flecha de la pastilla «Análisis» abre o cierra todo el panel y el «+» agrega una relación (un archivo para consultar). Un clic en una categoría la abre o la cierra y lo que abres se recuerda en tu navegador; «Contraer todo» y «Expandir todo» lo hacen de golpe. Los botones de arriba (agregar, seleccionar, actualizar, extraer) van en una sola fila.",
+      "what": "Las columnas que traes de tus archivos (registros) se ordenan por Archivo → Categoría → Columna: una pestaña por archivo; dentro, sus categorías (la clasificación) en una fila y, al abrir una, las fichas de sus columnas. Las pestañas de los otros archivos avisan si tienen columnas nuevas, quitadas o con cambios sin aplicar. Si hay muchos archivos, las pestañas se reparten el ancho de una sola línea y abrevian el nombre («Cons. Hosp. Norte 2025»; al pasar el cursor sale completo, y la pestaña que estás viendo lo muestra entero); si ni abreviadas caben, se deslizan de lado a lado con la rueda del ratón, arrastrando, con el dedo o con las flechas ‹ › de los extremos. Las que tú creas en el análisis (operación, criterio, bloque, comentarios, selección) no vienen de un archivo y van en la primera pestaña, que es fija: «Agregados de Análisis», y también se junta por clasificación. Con pocas columnas se ven sueltas. La flecha de la pastilla «Análisis» abre o cierra todo el panel y el «+» agrega una relación (un archivo para consultar). Un clic en una categoría la abre o la cierra y lo que abres se recuerda en tu navegador; «Contraer todo» y «Expandir todo» lo hacen de golpe. Los botones de arriba (agregar, seleccionar, actualizar, extraer) van en una sola fila.",
       "example": "Archivo «Existencias Globales» → categoría «Existencias» → Exist Total Hospital, FAR."
     },
     "anCategorias": {
