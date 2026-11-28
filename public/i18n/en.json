@@ -5720,6 +5720,8 @@
     "anCatPicked": "{n} marked",
     "anCatMark": "Mark all",
     "anCatUnmark": "Clear marks",
+    "anMarkAll": "Mark everything",
+    "anMarkCount": "{n} of {total} marked",
     "anCatCollapseAll": "Collapse all",
     "anCatExpandAll": "Expand all",
     "anCatNew1": "1 new",
@@ -11028,8 +11030,12 @@
       "what": "Hides or shows the bands above the header (fill type, origin and classification), one by one. It is remembered per person and table. Hiding a band does not change the order, filters, totals or the download.",
       "example": "Show bands › clear “Origin” → only fill type and classification stay"
     },
+    "anMarkAll": {
+      "what": "It shows up when you tap “Select”, next to that button, with the count of marked columns (“N of M marked”). It checks every column of the analysis at once (the added ones and those of each file, across all tabs; columns removed but not yet applied are not checked). With all checked it says “Clear marks” and releases them. Then you can edit or remove them together from the bar below.",
+      "example": "Select → Mark everything → Edit → classification “2024”"
+    },
     "anSelect": {
-      "what": "Check several columns to remove or edit them together: classification and format (number, cells, header) apply right away; how to combine values and removing wait for “Refresh”. Shift + click checks a range at once.",
+      "what": "Check several columns to remove or edit them together: classification and format (number, cells, header) apply right away; how to combine values and removing wait for “Refresh”. Shift + click checks a range at once. “Mark everything” (next to “Select”) checks every column of the analysis at once, across all tabs, and the count tells you how many you have; tap it again (it says “Clear marks”) to release them. The “Mark all” of each category checks only its own.",
       "example": "I check the 12 columns of 2024 → Edit → classification “2024”."
     },
     "anPending": {

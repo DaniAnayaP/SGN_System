@@ -5719,6 +5719,8 @@
     "anCatPicked": "{n} marcadas",
     "anCatMark": "Marcar todas",
     "anCatUnmark": "Quitar marcas",
+    "anMarkAll": "Marcar todo",
+    "anMarkCount": "{n} marcadas de {total}",
     "anCatCollapseAll": "Contraer todo",
     "anCatExpandAll": "Expandir todo",
     "anCatNew1": "1 nueva",
@@ -11027,8 +11029,12 @@
       "what": "Oculta o muestra las franjas de arriba del encabezado (tipo de llenado, origen y clasificación), una por una. Se recuerda por persona y tabla. Ocultar una franja no cambia el orden, los filtros, los totales ni la descarga.",
       "example": "Mostrar franjas › quitar «Origen» → solo quedan el tipo de llenado y la clasificación"
     },
+    "anMarkAll": {
+      "what": "Aparece al tocar «Seleccionar», junto a ese botón, con la cuenta de columnas marcadas («N marcadas de M»). Marca de una vez todas las columnas del análisis (las agregadas y las de cada archivo, de todas las pestañas; las quitadas sin aplicar no se marcan). Con todas marcadas dice «Quitar marcas» y las suelta. Después puedes editarlas o quitarlas juntas desde la barra de abajo.",
+      "example": "Seleccionar → Marcar todo → Editar → clasificación «2024»"
+    },
     "anSelect": {
-      "what": "Marca varias columnas para quitarlas o editarlas juntas: la clasificación y el formato (número, celdas, encabezado) se aplican al momento; cómo juntar los valores y quitar esperan al «Actualizar». Con Mayús + clic marcas un rango de golpe.",
+      "what": "Marca varias columnas para quitarlas o editarlas juntas: la clasificación y el formato (número, celdas, encabezado) se aplican al momento; cómo juntar los valores y quitar esperan al «Actualizar». Con Mayús + clic marcas un rango de golpe. «Marcar todo» (junto a «Seleccionar») marca de una vez todas las columnas del análisis, de todas las pestañas, y la cuenta dice cuántas llevas; vuelve a tocarlo (dice «Quitar marcas») para soltarlas. El «Marcar todas» de cada categoría marca solo las de ella.",
       "example": "Marco las 12 columnas de 2024 → Editar → clasificación «2024»."
     },
     "anPending": {

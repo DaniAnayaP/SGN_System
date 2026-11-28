@@ -375,7 +375,7 @@ document.addEventListener('click', (event) => {
     const selCell = event.target.closest('td.an-sel');
     if (selCell && selCell.closest(`[data-table-id="${FILE_TABLE}"]`)) { openSelectMenu(selCell); return; } // un clic en una celda de selección abre sus opciones
     const q = (sel) => event.target.closest(sel);
-    if (q('[data-an-selmode],[data-an-pick],[data-an-selall],[data-an-selnone],[data-an-seldone],[data-an-bulkedit],[data-an-bulkclose],[data-an-bulkfmt],[data-an-bulkapply],[data-an-bulkremove],[data-an-undo],[data-an-discard],[data-an-cat],[data-an-filetab],[data-an-catmark],[data-an-catcollapse],[data-an-catexpand]')) {
+    if (q('[data-an-selmode],[data-an-pick],[data-an-selall],[data-an-selnone],[data-an-seldone],[data-an-bulkedit],[data-an-bulkclose],[data-an-bulkfmt],[data-an-bulkapply],[data-an-bulkremove],[data-an-undo],[data-an-discard],[data-an-cat],[data-an-filetab],[data-an-catmark],[data-an-markall],[data-an-catcollapse],[data-an-catexpand]')) {
         const m = document.querySelector('.an-addmenu'); if (m) m.hidden = true;
         if (q('[data-an-selmode]')) { if (st.selMode) endSelection(); else { st.selMode = true; renderAddedBar(); } }
         else if (q('[data-an-pick]')) toggleSel(q('[data-an-pick]').dataset.anPick, event.shiftKey);
@@ -392,6 +392,7 @@ document.addEventListener('click', (event) => {
         else if (q('[data-an-cat]')) toggleCat(q('[data-an-cat]').dataset.anCat);
         else if (q('[data-an-filetab]')) setFileTab(q('[data-an-filetab]').dataset.anFiletab);
         else if (q('[data-an-catmark]')) markCat(q('[data-an-catmark]').dataset.anCatmark);
+        else if (q('[data-an-markall]')) markAll();
         else if (q('[data-an-catcollapse]')) setAllCats(false);
         else if (q('[data-an-catexpand]')) setAllCats(true);
         return;
@@ -799,6 +800,12 @@ function markCat(k) { // «Marcar todas» de una categoría (o «Quitar marcas»
     list.forEach((e) => { if (every) st.sel.delete(e.key); else st.sel.add(e.key); });
     renderAddedBar();
 }
+function markAll() { // «Marcar todo» (o «Quitar marcas» si ya están todas): todas las columnas del análisis, de todas las pestañas; las quitadas sin aplicar no se marcan
+    const list = (st.entries || []).filter((e) => e.status !== 'removed');
+    const every = list.length && list.every((e) => st.sel.has(e.key));
+    list.forEach((e) => { if (every) st.sel.delete(e.key); else st.sel.add(e.key); });
+    renderAddedBar();
+}
 // lo que cambió dentro de algo contraído (nuevas, quitadas, con cambios sin aplicar) se ve en su encabezado
 function catBadges(list) {
     const count = (x) => list.filter((e) => e.status === x).length;
@@ -869,12 +876,16 @@ function renderAddedBar() {
     const addMenu = st.canCreate ? `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-addcol aria-haspopup="true" data-help-key="anAddedBar"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddColumnFile'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu" hidden>${live ? `<button type="button" data-an-addkind="file">${esc(t('main.an2KindFile'))}</button>` : ''}<button type="button" data-an-addkind="op">${esc(t('main.anAddKindOp'))}</button><button type="button" data-an-addkind="criterion">${esc(t('main.anAddKindCriterion'))}</button><button type="button" data-an-addkind="block" data-help-key="anBloque">${esc(t('main.anAddKindBlock'))}</button><button type="button" data-an-addkind="comment" data-help-key="anComentarios">${esc(t('main.anAddKindComment'))}</button><button type="button" data-an-addkind="select" data-help-key="anSeleccion">${esc(t('main.anAddKindSelect'))}</button></span></span>` : '';
     const selBtn = editable && entries.filter((e) => e.status !== 'removed').length > 1 ? `<button type="button" class="btn btn-secondary an-sm${st.selMode ? ' an-on' : ''}" data-an-selmode aria-pressed="${st.selMode ? 'true' : 'false'}" data-help-key="anSelect"><i class="bx bx-select-multiple" aria-hidden="true"></i> ${esc(t('main.anSelectBtn'))}</button>` : '';
     // los botones en una sola fila chica (Daniel, 2026-11-27): agregar y seleccionar a la izquierda; actualizar y extraer a la derecha
+    // «Marcar todo» (Daniel, 2026-11-28): desde el primer toque de «Seleccionar», junto al botón, con su cuenta; marca todas las columnas del análisis (de todas las pestañas) y pasa a «Quitar marcas»
+    const markable = entries.filter((e) => e.status !== 'removed');
+    const markedN = markable.filter((e) => st.sel.has(e.key)).length;
+    const markAll = pick && markable.length ? `<button type="button" class="btn an-sm an-markall" data-an-markall data-help-key="anMarkAll">${esc(t(markedN === markable.length ? 'main.anCatUnmark' : 'main.anMarkAll'))}</button><span class="an-markcount" aria-live="polite">${t('main.anMarkCount', { n: `<b>${markedN}</b>`, total: markable.length })}</span>` : '';
     const nested = isNested();
     const ghost = nested ? `<button type="button" class="btn btn-secondary an-sm an-ghost" data-an-catcollapse>${esc(t('main.anCatCollapseAll'))}</button><button type="button" class="btn btn-secondary an-sm an-ghost" data-an-catexpand>${esc(t('main.anCatExpandAll'))}</button>` : '';
     // «Actualizar» (Daniel, 2026-11-26): vuelve a cargar el análisis En vivo con lo que hay hoy (datos de los registros, fórmulas, columnas agregadas y, desde 2026-11-27, los cambios sin aplicar)
     const refreshBtn = live ? `<button type="button" class="btn btn-secondary an-sm" data-an-refresh data-help-key="anRefresh"><i class="bx bx-refresh" aria-hidden="true"></i> <span data-an-refresh-label>${esc(t('main.anRefresh'))}</span>${pend && pend.total ? ` <span class="an-badge">${pend.total}</span>` : ''}</button>` : '';
     const extractBtn = st.canExtract && st.analysis.status === 'active' ? `<button type="button" class="btn an-sm" data-an-extract data-help-key="anExtract"><i class="bx bx-export" aria-hidden="true"></i> ${esc(t('main.anExtract'))}</button>` : '';
-    tools.innerHTML = `${addMenu}${selBtn}${ghost}<span class="an-tools-sp"></span>${refreshBtn}${extractBtn}`;
+    tools.innerHTML = `${addMenu}${selBtn}${markAll}${ghost}<span class="an-tools-sp"></span>${refreshBtn}${extractBtn}`;
     bar.innerHTML = renderRelationPanel(entries.filter((e) => e.kind === 'f'), entries.filter((e) => e.kind === 'a'), chip, pick);
     tools.hidden = false;
     bar.hidden = false;
