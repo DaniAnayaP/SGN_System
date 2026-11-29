@@ -18251,6 +18251,7 @@ window.Dashboard = {
     get selectedArea() { return selectedArea; },
     getPanelCategories,
     watchLabelFit,
+    autoAbbrLadder, // la escalera de abreviaturas de un nombre (la usan los botones que se achican, p. ej. los de Registros Información)
     // "Centro Costos" (Control Interno system column) at record-creation
     // time — only meaningful when exactly one cost center is active in the
     // top-bar picker; 'all' or several selected is ambiguous for "which one

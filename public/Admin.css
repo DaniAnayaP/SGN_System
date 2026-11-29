@@ -5330,8 +5330,23 @@ th.data-table-group-band-draggable:active{ cursor: grabbing; }
 .data-table-search-filter-body .data-table-col-filter-search-row{
     flex-wrap: wrap;
 }
-.data-table-search-range{
-    display: contents;
+/* El bloque Desde–Hasta de un filtro (embudo de una columna, búsquedas guardadas y filtro avanzado: sirve a TODAS las tablas). Antes era display: contents, que ganaba al atributo
+   hidden: los campos Desde y Hasta salían SIEMPRE, hasta en el modo «Contiene», y aplastaban la caja del buscador (Daniel, 2026-11-29). Ahora se esconde cuando no es ese modo y, cuando sí, va en
+   su propio renglón debajo de los botones: «Desde» y «Hasta» uno sobre otro, cada uno con su campo. */
+.data-table-search-range[hidden]{
+    display: none;
+}
+.data-table-search-range:not([hidden]){
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.35rem 0.5rem;
+    align-items: center;
+    flex: 1 0 100%;
+}
+.data-table-search-range:not([hidden]) .data-table-col-filter-date,
+.data-table-search-range:not([hidden]) .data-table-search-week{
+    width: 100%;
+    min-width: 0;
 }
 .data-table-search-week{
     display: flex;
@@ -11158,6 +11173,15 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
 .reg-manage{ display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0 0 0.8rem; }
 .reg-manage-btn{ display: inline-flex; gap: 0.35rem; align-items: center; padding-block: 0.3rem; font-size: 0.8rem; }
 .reg-manage .an-title{ margin-right: 0.3rem; overflow-wrap: anywhere; } /* el nombre del registro al inicio de la fila */
+/* «Última actualización» justo debajo del nombre del registro, en todos los anchos (Daniel, 2026-11-29): el nombre y la fecha forman una caja; los botones de manejo quedan a su lado (o debajo, si no caben). */
+.reg-titlebox{ display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; margin-right: 0.3rem; }
+.reg-titlebox .an-title{ margin: 0; }
+.reg-titlebox .reg-updated{ flex: none; margin: 0; text-align: left; white-space: normal; }
+/* Los botones de manejo en UN solo renglón (Daniel, 2026-11-29): al achicarse la página sus etiquetas se abrevian solas (Dashboard.watchLabelFit) y al final queda solo el icono. */
+.reg-manage-btns{ display: flex; flex-wrap: nowrap; gap: 0.5rem; align-items: center; flex: 1 1 14rem; min-width: 0; } /* junto al nombre mientras queden 14 rem (alcanzan los iconos y abreviaturas); si no, baja a su renglón y ahí se ajusta al ancho */
+.reg-manage-btns .reg-manage-btn{ flex: 0 0 auto; white-space: nowrap; }
+.reg-manage-btns .reg-manage-lbl[hidden]{ display: none; }
+.reg-manage-btns .reg-manage-btn.reg-icon-only{ padding-inline: 0.65rem; gap: 0; }
 /* Cargar registro › Pegar desde Excel: el cuadro donde se pegan las celdas copiadas (igual que el de Alta de artículos por plantilla) */
 .reg-paste{ display: grid; gap: 0.5rem; margin: 0.5rem 0; justify-items: start; }
 #reg-i-paste{ font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; width: 100%; min-height: 8rem; resize: vertical; padding: 0.5rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-surface); color: var(--color-text-primary); white-space: pre; }
@@ -11188,13 +11212,7 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
     body[data-active-page="cat-cargas-manuales-registros"] .page-content > .reg-manage{ order: 1; } /* la fila del título (nombre y botones de manejo) siempre ocupa su renglón: las pestañas y los botones de carga van debajo */
     body[data-active-page="cat-cargas-manuales-registros"] .page-content > .reg-row{ display: contents; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-row > .reg-tabs{ order: 2; flex: 0 0 auto; margin: 0 0 0.7rem; }
-    /* «Última actualización» va en la fila del título del registro, hasta el lado derecho (Daniel, 2026-11-27); si no cabe junto al título y sus botones, baja a su renglón pegada a la derecha */
-    body[data-active-page="cat-cargas-manuales-registros"] .reg-row > .reg-updated{ order: 1; flex: 0 0 auto; margin: 0 0 0.8rem auto; white-space: nowrap; }
-    /* en pantalla ancha cabe en la misma fila del título, pegada al lado derecho; en una más angosta baja a su renglón (arriba) para no encimarse con los botones de manejo */
-    @media (min-width: 1400px){
-        body[data-active-page="cat-cargas-manuales-registros"] .page-content{ position: relative; }
-        body[data-active-page="cat-cargas-manuales-registros"] .reg-row > .reg-updated{ position: absolute; top: 0.8rem; right: 1.5rem; margin: 0; } /* 1.5rem = el relleno de la página: queda alineada con el borde de la tabla */
-    }
+    /* «Última actualización» ya no va a la derecha (Daniel, 2026-11-27): desde 2026-11-29 va debajo del nombre del registro (ver .reg-titlebox). */
     body[data-active-page="cat-cargas-manuales-registros"] .reg-row > .reg-actions{ order: 3; flex: 0 0 auto; margin: 0 0 0.7rem auto; }
     body[data-active-page="cat-cargas-manuales-registros"] .page-content > .data-table-zoom{ order: 4; flex: 0 0 auto; border-bottom: 0; padding-bottom: 0; margin: 0 0 0.7rem; }
     body[data-active-page="cat-cargas-manuales-registros"] .page-content > .filter-bar{ order: 5; }
@@ -11206,8 +11224,10 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
     body[data-active-page="cat-cargas-manuales-registros"] > main{ padding-left: 0.75rem; padding-right: 0.75rem; }
     body[data-active-page="cat-cargas-manuales-registros"] .page-content{ padding-left: 0; padding-right: 0; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-row{ flex-direction: column; align-items: stretch; gap: 0.35rem; }
-    body[data-active-page="cat-cargas-manuales-registros"] .reg-updated{ text-align: center; flex: 0 0 auto; }
-    body[data-active-page="cat-cargas-manuales-registros"] .reg-manage .an-title{ flex: 1 1 100%; margin-right: 0; }
+    body[data-active-page="cat-cargas-manuales-registros"] .reg-manage .reg-manage-btns{ flex: 1 1 100%; }
+    body[data-active-page="cat-cargas-manuales-registros"] .reg-manage .reg-titlebox{ flex: 1 1 100%; margin-right: 0; } /* el nombre y, debajo, la última actualización; los botones de manejo en renglones debajo */
+    /* «Contraer todo» / «Expandir todo»: ocupaba una sola columna de la cuadrícula y su texto se salía por la izquierda (se leía «ontraer todo», Daniel, 2026-11-29): ahora un renglón propio, a todo lo ancho */
+    body[data-active-page="cat-cargas-manuales-registros"] .data-table-zoom > .data-table-collapse-chip{ grid-column: 1 / -1; justify-self: stretch; text-align: center; justify-content: center; min-height: 2.2rem; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-actions{ width: 100%; flex-wrap: nowrap; justify-content: stretch; gap: 0.5rem; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-actions .data-table-new-record-btn{ flex: 1 1 0; min-width: 0; justify-content: center; min-height: 2.6rem; line-height: 1.2; text-align: center; padding-inline: 0.5rem; white-space: normal; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-tabs{ gap: 0; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); flex-wrap: nowrap; }

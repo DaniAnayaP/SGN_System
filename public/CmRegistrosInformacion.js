@@ -81,6 +81,10 @@ async function loadRegistries() {
 // Cambiar nombre y desactivar/activar: solo para los registros que agregó el cliente (los dos de siempre no se tocan) y para quien tiene el botón «Crear registro».
 function renderManage() {
     let bar = document.getElementById('reg-manage');
+    // «Última actualización» va justo debajo del nombre del registro (Daniel, 2026-11-29): se mete en la caja del título; antes de reconstruir la barra (o de quitarla) vuelve a su sitio de siempre, la fila de las pestañas, para no perderla.
+    const upd = document.getElementById('reg-updated');
+    const regRow = document.querySelector('.reg-row');
+    if (upd && regRow && !regRow.contains(upd)) regRow.appendChild(upd);
     const reg = currentRegistry();
     if (!reg) { if (bar) bar.remove(); return; }
     const canManage = !!st.canCreateRegistry; // cambiar nombre, convertir y desactivar (solo los agregados), de «Agregar nuevo registro»; «Pasar a obsoletos» (todos), de su propio botón del árbol
@@ -94,24 +98,68 @@ function renderManage() {
     }
     bar.textContent = '';
     // el nombre del registro al inicio de la fila, antes de «Cambiar nombre» (Daniel, 2026-11-27), como el título de un análisis; lo ve todo el que abre el registro
-    const title = document.createElement('h2'); title.className = 'an-title'; title.textContent = regName(reg); bar.appendChild(title);
+    const titleBox = document.createElement('div'); titleBox.className = 'reg-titlebox';
+    const title = document.createElement('h2'); title.className = 'an-title'; title.textContent = regName(reg); titleBox.appendChild(title);
+    if (upd) titleBox.appendChild(upd); // la fecha de la última actualización, bajo el nombre
+    bar.appendChild(titleBox);
     if (reg.status !== 'active') { const off = document.createElement('span'); off.className = 'reg-pill reg-pill-off'; off.textContent = t('main.regStatus_inactive'); bar.appendChild(off); }
     if (reg.obsolete) { const ob = document.createElement('span'); ob.className = 'reg-pill reg-pill-off'; ob.textContent = t('main.regStatus_obsolete'); bar.appendChild(ob); }
-    const make = (icon, key, onClick, helpKey) => {
+    // Los botones de manejo van juntos en UN renglón (Daniel, 2026-11-29): al achicarse la página se abrevian solos («Cambiar nombre» → «Renombrar» → «Renom.») y al final queda solo el icono (el nombre completo sigue en title y aria-label).
+    const btns = document.createElement('div'); btns.className = 'reg-manage-btns';
+    const make = (icon, key, onClick, helpKey, shortKey) => {
         const btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'btn btn-secondary reg-manage-btn';
         if (helpKey) btn.dataset.helpKey = helpKey;
-        btn.innerHTML = `<i class="bx ${icon}" aria-hidden="true"></i> <span>${esc(t(key))}</span>`;
+        const full = t(key);
+        btn.title = full; btn.setAttribute('aria-label', full);
+        const ic = document.createElement('i'); ic.className = `bx ${icon}`; ic.setAttribute('aria-hidden', 'true');
+        const lbl = document.createElement('span'); lbl.className = 'reg-manage-lbl'; lbl.textContent = full;
+        const steps = [full]; // la escalera de este botón: el nombre completo → su abreviatura (si tiene) → las abreviaturas automáticas (Desactivar → Desac.) → solo el icono
+        if (shortKey) { const short = t(shortKey); if (short && short !== shortKey && short.length < full.length) steps.push(short); }
+        if (Dashboard.autoAbbrLadder) {
+            const last = steps[steps.length - 1];
+            Dashboard.autoAbbrLadder(last).slice(1).forEach((text) => { if (text.length < steps[steps.length - 1].length && text.replace(/[\s.·]/g, '').length >= 3) steps.push(text); });
+        }
+        lbl.dataset.steps = JSON.stringify(steps);
+        btn.append(ic, lbl);
         btn.addEventListener('click', onClick);
-        bar.appendChild(btn);
+        btns.appendChild(btn);
         return btn;
     };
     if (!canManage && !st.canObsolete) return; // sin ningún permiso de administrar registros solo se ve el nombre
-    if (canManage && reg.custom) make('bx-edit', 'main.regRename', () => openRenameRegistry(reg), 'regInfo_btnRename');
-    if (canManage && reg.custom && reg.kind !== 'tabla' && !reg.lastLoad && !reg.obsolete) make('bx-table', 'main.regToTabla', () => openConvertRegistry(reg), 'regInfo_btnToTabla'); // solo mientras no tenga cargas
-    if (canManage && reg.kind !== 'tabla' && !reg.obsolete && reg.periods && reg.periods.length) make('bx-transfer', 'main.regMigrate', () => openMigrateRegistry(reg)).dataset.helpKey = 'regMigrateBtn'; // pasar a tabla única (Daniel, 2026-11-27)
-    if (st.canObsolete) make(reg.obsolete ? 'bx-archive-out' : 'bx-archive-in', reg.obsolete ? 'main.regRestoreObsolete' : 'main.regMakeObsolete', () => toggleObsolete(reg), reg.obsolete ? 'regInfo_btnRestoreObsolete' : 'regInfo_btnMakeObsolete');
+    if (canManage && reg.custom) make('bx-edit', 'main.regRename', () => openRenameRegistry(reg), 'regInfo_btnRename', 'main.regRenameShort');
+    if (canManage && reg.custom && reg.kind !== 'tabla' && !reg.lastLoad && !reg.obsolete) make('bx-table', 'main.regToTabla', () => openConvertRegistry(reg), 'regInfo_btnToTabla', 'main.regToTablaShort'); // solo mientras no tenga cargas
+    if (canManage && reg.kind !== 'tabla' && !reg.obsolete && reg.periods && reg.periods.length) make('bx-transfer', 'main.regMigrate', () => openMigrateRegistry(reg), 'regMigrateBtn', 'main.regMigrateShort'); // pasar a tabla única (Daniel, 2026-11-27)
+    if (st.canObsolete) make(reg.obsolete ? 'bx-archive-out' : 'bx-archive-in', reg.obsolete ? 'main.regRestoreObsolete' : 'main.regMakeObsolete', () => toggleObsolete(reg), reg.obsolete ? 'regInfo_btnRestoreObsolete' : 'regInfo_btnMakeObsolete', reg.obsolete ? 'main.regRestoreObsoleteShort' : 'main.regMakeObsoleteShort');
     if (canManage && reg.custom) make(reg.status === 'active' ? 'bx-hide' : 'bx-show', reg.status === 'active' ? 'main.regDeactivate' : 'main.regActivate', () => toggleRegistry(reg), reg.status === 'active' ? 'regInfo_btnDeactivate' : 'regInfo_btnActivate');
+    if (btns.children.length) { bar.appendChild(btns); watchManageButtons(bar, btns); }
+}
+// Los botones de manejo caben en UN renglón: si no caben, el más ancho pasa a su abreviatura, luego el siguiente más ancho, y al final quedan solo los iconos (el nombre completo sigue en title y aria-label).
+// Se parte siempre del nombre completo y se avanza de uno en uno, así que con más ancho vuelve todo a como era. La medida es el contenedor de los botones (nowrap, sin encogerlos): si su contenido pasa de su ancho, no caben.
+function fitManageButtons(btns) {
+    const items = [...btns.querySelectorAll('.reg-manage-btn')].map((b) => { const l = b.querySelector('.reg-manage-lbl'); return { b, l, steps: JSON.parse(l.dataset.steps || '[]'), at: 0 }; });
+    const apply = (it) => {
+        const icon = it.at >= it.steps.length;
+        it.l.hidden = icon;
+        if (!icon) it.l.textContent = it.steps[it.at];
+        it.b.classList.toggle('reg-icon-only', icon);
+    };
+    items.forEach(apply);
+    const overflow = () => btns.scrollWidth > btns.clientWidth + 1;
+    while (overflow()) {
+        const next = items.filter((it) => it.at < it.steps.length).sort((a, c) => c.l.offsetWidth - a.l.offsetWidth)[0]; // el de la etiqueta más ancha que todavía puede achicarse
+        if (!next) break;
+        next.at += 1;
+        apply(next);
+    }
+}
+let manageObserver = null;
+function watchManageButtons(bar, btns) {
+    if (manageObserver) manageObserver.disconnect();
+    const run = () => { if (btns.isConnected) fitManageButtons(btns); };
+    run();
+    if (typeof ResizeObserver === 'function') { manageObserver = new ResizeObserver(() => run()); manageObserver.observe(bar); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(run);
 }
 // La opción «＋ Agregar nuevo registro» del menú lateral abre esta pantalla con ?nuevo=1: se muestra la ventana de alta (solo con el botón «Crear registro») y se limpia la dirección.
 function openNewFromMenu() {
