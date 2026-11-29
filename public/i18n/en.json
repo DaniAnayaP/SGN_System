@@ -1733,6 +1733,34 @@
     "saasCliFmtUseCompany": "Use the company name",
     "saasCliFmtUseAuto": "Use the automatic greeting (Good morning, afternoon or evening)",
     "saasCliFmtUseDefault": "Use the usual text",
+    "saasCliAddBtn": "＋ Add",
+    "saasCliAddRemove": "Remove",
+    "saasCliAddDesc": "Description",
+    "saasCliAddDescHint": "A small text under the element",
+    "saasCliAddLink": "Extra link",
+    "saasCliAddLinkHint": "Text + email, phone, WhatsApp or web page",
+    "saasCliAddNotice": "Highlighted notice",
+    "saasCliAddNoticeHint": "A colored box with your message",
+    "saasCliAddImg": "Icon or image",
+    "saasCliAddImgHint": "A small image under the element",
+    "saasCliAddNoticeText": "Message",
+    "saasCliAddLinkText": "Link text",
+    "saasCliAddLinkTo": "Goes to",
+    "saasCliAddLinkDest": "Destination",
+    "saasCliAddKindMail": "Email",
+    "saasCliAddKindPhone": "Phone",
+    "saasCliAddKindWhatsapp": "WhatsApp",
+    "saasCliAddKindPage": "Web page",
+    "saasCliAddToMail": "name@company.com",
+    "saasCliAddToPhone": "+52 81 1234 5678",
+    "saasCliAddToWhatsapp": "5218112345678 (with country code)",
+    "saasCliAddToPage": "https://www.company.com",
+    "saasCliAddImgPick": "Choose image",
+    "saasCliAddImgChange": "Change image",
+    "saasCliAddImgClear": "Remove image",
+    "saasCliAddWebOnly": "This element only exists on the computer page; it is not shown in the phone app.",
+    "saasCliContrastLow": "That color is hard to read over the background. Try “Automatic” or another color.",
+    "saasCliErr_LINK": "The link destination is not valid. Check the email, phone, WhatsApp number or page address.",
     "saasCliBgImageChoose": "Choose image",
     "saasCliBgImageRemove": "Remove image",
     "saasCliBgDiagonal": "Diagonal light band",
@@ -10515,6 +10543,54 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "tiMiApp_addMenu": {
+      "what": "Use it to add something to this sign-in element: a description, an extra link, a highlighted notice or a small image. What you add shows right under the element, on the computer page and in the phone app (wherever the element exists).",
+      "example": "To “Forgot your password?” you add the link “Recover my access” that opens your support email."
+    },
+    "tiMiApp_addDesc": {
+      "what": "A small text shown under the element. If you leave it empty nothing is shown.",
+      "example": "Under “Forgot your password?”: “If you cannot get in, write to us and we will help you”."
+    },
+    "tiMiApp_addLink": {
+      "what": "A link with the text you write. You choose where it goes: an email, a phone number, WhatsApp or a web page. If the destination is not valid, the system tells you when saving.",
+      "example": "Text “Recover my access” that goes to support@company.com."
+    },
+    "tiMiApp_addNotice": {
+      "what": "A colored box with your message, so the important thing does not go unnoticed.",
+      "example": "A notice saying “This Saturday the system will be under maintenance from 10 to 12”."
+    },
+    "tiMiApp_addImg": {
+      "what": "A small image or icon (up to 120 KB) shown under the element. Useful, for example, for a seal or certification.",
+      "example": "You upload your certification seal under the form title."
+    },
+    "tiMiApp_addContrast": {
+      "what": "It shows when you pick a fixed text color (white, dark or brand) that is hard to read over the background it sits on. “Automatic” never warns because it already picks the best one to read.",
+      "example": "Dark text over a dark green background: the system warns you and you try white."
+    },
+    "saasAppsCli_addMenu": {
+      "what": "Use it to add something to this sign-in element: a description, an extra link, a highlighted notice or a small image. What you add shows right under the element, on the computer page and in the phone app (wherever the element exists).",
+      "example": "To “Forgot your password?” you add the link “Recover my access” that opens your support email."
+    },
+    "saasAppsCli_addDesc": {
+      "what": "A small text shown under the element. If you leave it empty nothing is shown.",
+      "example": "Under “Forgot your password?”: “If you cannot get in, write to us and we will help you”."
+    },
+    "saasAppsCli_addLink": {
+      "what": "A link with the text you write. You choose where it goes: an email, a phone number, WhatsApp or a web page. If the destination is not valid, the system tells you when saving.",
+      "example": "Text “Recover my access” that goes to support@company.com."
+    },
+    "saasAppsCli_addNotice": {
+      "what": "A colored box with your message, so the important thing does not go unnoticed.",
+      "example": "A notice saying “This Saturday the system will be under maintenance from 10 to 12”."
+    },
+    "saasAppsCli_addImg": {
+      "what": "A small image or icon (up to 120 KB) shown under the element. Useful, for example, for a seal or certification.",
+      "example": "You upload your certification seal under the form title."
+    },
+    "saasAppsCli_addContrast": {
+      "what": "It shows when you pick a fixed text color (white, dark or brand) that is hard to read over the background it sits on. “Automatic” never warns because it already picks the best one to read.",
+      "example": "Dark text over a dark green background: the system warns you and you try white."
+    },
     "tiMiApp_fmtElementos": {
       "what": "Here you change how each piece of the sign-in looks: the logo, the name, the greeting, the phrase, the title and “Forgot your password?”. Choose one with the buttons or tap it in the preview and change its text, size, bold, italic, underline, capitals, alignment and color.",
       "example": "You tap the name in the preview and make it bigger and underlined."

@@ -1732,6 +1732,34 @@
     "saasCliFmtUseCompany": "Usar el nombre de la compañía",
     "saasCliFmtUseAuto": "Usar el saludo automático (Buenos días, tardes o noches)",
     "saasCliFmtUseDefault": "Usar el texto de siempre",
+    "saasCliAddBtn": "＋ Agregar",
+    "saasCliAddRemove": "Quitar",
+    "saasCliAddDesc": "Descripción",
+    "saasCliAddDescHint": "Un texto pequeño debajo del elemento",
+    "saasCliAddLink": "Enlace extra",
+    "saasCliAddLinkHint": "Texto + correo, teléfono, WhatsApp o página",
+    "saasCliAddNotice": "Aviso destacado",
+    "saasCliAddNoticeHint": "Un cuadro de color con tu mensaje",
+    "saasCliAddImg": "Ícono o imagen",
+    "saasCliAddImgHint": "Una imagen chica debajo del elemento",
+    "saasCliAddNoticeText": "Mensaje",
+    "saasCliAddLinkText": "Texto del enlace",
+    "saasCliAddLinkTo": "Lleva a",
+    "saasCliAddLinkDest": "Destino",
+    "saasCliAddKindMail": "Correo",
+    "saasCliAddKindPhone": "Teléfono",
+    "saasCliAddKindWhatsapp": "WhatsApp",
+    "saasCliAddKindPage": "Página",
+    "saasCliAddToMail": "correo@empresa.com",
+    "saasCliAddToPhone": "+52 81 1234 5678",
+    "saasCliAddToWhatsapp": "5218112345678 (con lada del país)",
+    "saasCliAddToPage": "https://www.empresa.com",
+    "saasCliAddImgPick": "Elegir imagen",
+    "saasCliAddImgChange": "Cambiar imagen",
+    "saasCliAddImgClear": "Quitar imagen",
+    "saasCliAddWebOnly": "Este elemento solo existe en la página de computadora; en la app del celular no se ve.",
+    "saasCliContrastLow": "Ese color se lee con dificultad sobre el fondo. Prueba con «Automático» u otro color.",
+    "saasCliErr_LINK": "El destino del enlace no es válido. Revisa el correo, el teléfono, el WhatsApp o la dirección de la página.",
     "saasCliBgImageChoose": "Elegir imagen",
     "saasCliBgImageRemove": "Quitar imagen",
     "saasCliBgDiagonal": "Franja diagonal de luz",
@@ -10515,6 +10543,54 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "tiMiApp_addMenu": {
+      "what": "Sirve para sumarle algo a este elemento del inicio: una descripción, un enlace extra, un aviso destacado o una imagen chica. Lo que agregues aparece justo debajo del elemento, en la página de computadora y en la app del celular (donde el elemento exista).",
+      "example": "A «¿Olvidaste tu contraseña?» le agregas el enlace «Recupérame si no tienes acceso» que abre tu correo de soporte."
+    },
+    "tiMiApp_addDesc": {
+      "what": "Un texto pequeño que se ve debajo del elemento. Si lo dejas vacío no se muestra nada.",
+      "example": "Debajo de «¿Olvidaste tu contraseña?»: «Si no tienes acceso, escríbenos y te ayudamos»."
+    },
+    "tiMiApp_addLink": {
+      "what": "Un enlace con el texto que tú escribas. Eliges a dónde lleva: un correo, un teléfono, un WhatsApp o una página de internet. Si el destino no es válido, al guardar el sistema te avisa.",
+      "example": "Texto «Recupérame si no tienes acceso» que lleva al correo soporte@empresa.com."
+    },
+    "tiMiApp_addNotice": {
+      "what": "Un cuadro de color con tu mensaje, para que lo importante no pase desapercibido.",
+      "example": "Un aviso con «Este sábado el sistema estará en mantenimiento de 10 a 12»."
+    },
+    "tiMiApp_addImg": {
+      "what": "Una imagen o ícono chico (hasta 120 KB) que se ve debajo del elemento. Sirve, por ejemplo, para un sello o una certificación.",
+      "example": "Subes el sello de tu certificación debajo del título del formulario."
+    },
+    "tiMiApp_addContrast": {
+      "what": "Aparece cuando eliges un color de texto fijo (blanco, oscuro o de la marca) que se lee con dificultad sobre el fondo donde va. «Automático» nunca avisa porque ya escoge el que mejor se lee.",
+      "example": "Texto oscuro sobre un fondo verde oscuro: el sistema te avisa y tú pruebas con blanco."
+    },
+    "saasAppsCli_addMenu": {
+      "what": "Sirve para sumarle algo a este elemento del inicio: una descripción, un enlace extra, un aviso destacado o una imagen chica. Lo que agregues aparece justo debajo del elemento, en la página de computadora y en la app del celular (donde el elemento exista).",
+      "example": "A «¿Olvidaste tu contraseña?» le agregas el enlace «Recupérame si no tienes acceso» que abre tu correo de soporte."
+    },
+    "saasAppsCli_addDesc": {
+      "what": "Un texto pequeño que se ve debajo del elemento. Si lo dejas vacío no se muestra nada.",
+      "example": "Debajo de «¿Olvidaste tu contraseña?»: «Si no tienes acceso, escríbenos y te ayudamos»."
+    },
+    "saasAppsCli_addLink": {
+      "what": "Un enlace con el texto que tú escribas. Eliges a dónde lleva: un correo, un teléfono, un WhatsApp o una página de internet. Si el destino no es válido, al guardar el sistema te avisa.",
+      "example": "Texto «Recupérame si no tienes acceso» que lleva al correo soporte@empresa.com."
+    },
+    "saasAppsCli_addNotice": {
+      "what": "Un cuadro de color con tu mensaje, para que lo importante no pase desapercibido.",
+      "example": "Un aviso con «Este sábado el sistema estará en mantenimiento de 10 a 12»."
+    },
+    "saasAppsCli_addImg": {
+      "what": "Una imagen o ícono chico (hasta 120 KB) que se ve debajo del elemento. Sirve, por ejemplo, para un sello o una certificación.",
+      "example": "Subes el sello de tu certificación debajo del título del formulario."
+    },
+    "saasAppsCli_addContrast": {
+      "what": "Aparece cuando eliges un color de texto fijo (blanco, oscuro o de la marca) que se lee con dificultad sobre el fondo donde va. «Automático» nunca avisa porque ya escoge el que mejor se lee.",
+      "example": "Texto oscuro sobre un fondo verde oscuro: el sistema te avisa y tú pruebas con blanco."
+    },
     "tiMiApp_fmtElementos": {
       "what": "Aquí se cambia cómo se ve cada pieza del inicio: el logo, el nombre, el saludo, la frase, el título y «¿Olvidaste tu contraseña?». Elige una con los botones o tócala en la vista previa y cámbiale el texto, el tamaño, la negrita, la cursiva, el subrayado, las mayúsculas, la alineación y el color.",
       "example": "Tocas el nombre en la vista previa y lo haces más grande y subrayado."

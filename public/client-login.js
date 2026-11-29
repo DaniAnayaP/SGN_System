@@ -32,22 +32,48 @@
         mark.className = 'cl-mark';
         brand.appendChild(mark);
     }
+    // Agregados de cada elemento (Mi App › Elementos del inicio › ＋ Agregar): imagen, descripción, enlace extra y aviso destacado, justo debajo del elemento. Todo se pone como texto o con propiedades (nunca como HTML) y un enlace solo vale con http(s), correo o teléfono.
+    const SAFE_HREF = /^(https?:\/\/|mailto:|tel:)/i;
+    const SAFE_IMG = /^\/c\/[a-z0-9-]+\/img\/add-[a-z]+(\?v=[a-f0-9]+)?$/;
+    function buildAdds(key) {
+        const a = cfg.adds && cfg.adds[key];
+        if (!a) return null;
+        const box = document.createElement('div');
+        box.className = 'cl-adds';
+        box.setAttribute('data-for', key);
+        if (a.img && SAFE_IMG.test(a.img)) { const img = new Image(); img.className = 'cl-add-img'; img.alt = ''; img.src = a.img; box.appendChild(img); }
+        if (a.desc) { const desc = document.createElement('div'); desc.className = 'cl-add-desc'; desc.textContent = a.desc; box.appendChild(desc); }
+        if (a.link && a.link.text && SAFE_HREF.test(a.link.href || '')) {
+            const link = document.createElement('a');
+            link.className = 'cl-add-link';
+            link.href = a.link.href;
+            link.textContent = a.link.text;
+            if (/^https?:/i.test(a.link.href)) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+            box.appendChild(link);
+        }
+        if (a.notice) { const notice = document.createElement('div'); notice.className = 'cl-add-notice'; notice.setAttribute('role', 'note'); notice.textContent = a.notice; box.appendChild(notice); }
+        return box.childNodes.length ? box : null;
+    }
+    const addsAfter = (parent, key) => { const box = buildAdds(key); if (box) parent.appendChild(box); };
     const name = document.createElement('div');
     name.className = 'cl-name';
     // el nombre es el de la compañía o el que el cliente escribió; va en mayúsculas salvo que lo haya quitado (Mi App › Elementos del inicio)
     name.textContent = cfg.nameUpper === false ? String(cfg.name || '') : String(cfg.name || '').toUpperCase();
     brand.appendChild(name);
+    addsAfter(brand, 'name');
     let greet = null;
     if (cfg.texts && cfg.texts.greeting) {
         greet = document.createElement('div');
         greet.className = 'cl-greet';
         brand.appendChild(greet);
+        addsAfter(brand, 'greet');
     }
     if (cfg.texts && cfg.texts.welcome) {
         const sub = document.createElement('div');
         sub.className = 'cl-sub';
         sub.textContent = cfg.texts.welcome;
         brand.appendChild(sub);
+        addsAfter(brand, 'sub');
     }
     container.insertBefore(brand, container.firstChild);
 
@@ -71,8 +97,12 @@
         [heading, button].forEach((el) => { if (el) { el.removeAttribute('data-i18n'); el.textContent = title; } });
     }
 
-    // «¿Olvidaste tu contraseña?» con el texto del cliente (si lo dejó vacío, el de siempre)
+    // el título lleva sus agregados debajo (el del formulario de entrar, no el de registrarse)
+    { const heading = one('h1', loginBox); const box = heading && buildAdds('title'); if (box) heading.insertAdjacentElement('afterend', box); }
+
+    // «¿Olvidaste tu contraseña?» con el texto del cliente (si lo dejó vacío, el de siempre); sus agregados van dentro de su renglón, así se apagan con él
     if (cfg.forgotText) { const forgot = one('.forgot-link a', loginBox); if (forgot) { forgot.removeAttribute('data-i18n'); forgot.textContent = cfg.forgotText; } }
+    { const row = one('.forgot-link', loginBox); const box = row && buildAdds('forgot'); if (box) row.appendChild(box); }
 
     // --- qué se muestra ---
     const show = cfg.show || {};

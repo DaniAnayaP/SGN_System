@@ -919,6 +919,15 @@ margin: -15px 0 15px;
     text-transform: var(--cl-sub-case, none);
     max-width: 20rem;
 }
+/* agregados de cada elemento (Mi App, pieza 3 tanda B): imagen, descripción, enlace extra y aviso destacado, debajo del nombre, del saludo y de la frase. Siguen la alineación de su elemento (la de siempre: al centro). Van con .access-screen.cl-app para no tocar la página de computadora, que usa estos mismos nombres. */
+.access-screen.cl-app .cl-adds{ display: flex; flex-direction: column; gap: .5rem; width: 100%; max-width: 20rem; margin-top: .6rem; }
+.access-screen.cl-app .cl-adds[data-for="name"]{ align-items: var(--cl-name-self, center); text-align: var(--cl-name-align, center); }
+.access-screen.cl-app .cl-adds[data-for="greet"]{ align-items: var(--cl-greet-self, center); text-align: var(--cl-greet-align, center); }
+.access-screen.cl-app .cl-adds[data-for="sub"]{ align-items: var(--cl-sub-self, center); text-align: var(--cl-sub-align, center); }
+.access-screen.cl-app .cl-add-img{ display: block; max-width: 100%; max-height: 3.5rem; object-fit: contain; }
+.access-screen.cl-app .cl-add-desc{ font-size: .85rem; line-height: 1.4; color: var(--cl-text-soft, rgba(255, 255, 255, .92)); }
+.access-screen.cl-app .cl-add-link{ font-size: .88rem; font-weight: 600; text-decoration: underline; color: var(--cl-text, #fff); }
+.access-screen.cl-app .cl-add-notice{ font-size: .85rem; line-height: 1.4; text-align: start; color: #1d1724; background: rgba(255, 255, 255, .94); border: 1px solid rgba(255, 255, 255, .6); border-radius: .7rem; padding: .55rem .75rem; }
 .cl-enter{
     margin-top: auto;
     width: 100%;

@@ -96,6 +96,20 @@ body.cl-mode:not(.cl-ready){
 .cl-brand .cl-greet{ font-size: calc(30px * var(--cl-greet-scale, 1)); font-weight: var(--cl-greet-weight, 700); line-height: 1.2; font-style: var(--cl-greet-style, normal); text-decoration: var(--cl-greet-deco, none); text-transform: var(--cl-greet-case, none); text-align: var(--cl-greet-align, inherit); align-self: var(--cl-greet-self, auto); color: var(--cl-greet-color, inherit); }
 .cl-brand .cl-sub{ font-size: calc(16px * var(--cl-sub-scale, 1)); font-weight: var(--cl-sub-weight, inherit); opacity: .92; line-height: 1.4; font-style: var(--cl-sub-style, normal); text-decoration: var(--cl-sub-deco, none); text-transform: var(--cl-sub-case, none); text-align: var(--cl-sub-align, inherit); align-self: var(--cl-sub-self, auto); color: var(--cl-sub-color, inherit); }
 
+/* agregados de cada elemento (Mi App, pieza 3 tanda B): imagen, descripción, enlace extra y aviso destacado, debajo de su elemento. Siguen la alineación de su elemento (la de siempre: a la izquierda en el panel de marca y al centro en el formulario). */
+.cl-adds{ display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
+.cl-adds[data-for="name"]{ align-items: var(--cl-name-self, flex-start); text-align: var(--cl-name-align, left); }
+.cl-adds[data-for="greet"]{ align-items: var(--cl-greet-self, flex-start); text-align: var(--cl-greet-align, left); }
+.cl-adds[data-for="sub"]{ align-items: var(--cl-sub-self, flex-start); text-align: var(--cl-sub-align, left); }
+.cl-adds[data-for="title"]{ align-items: var(--cl-title-self, center); text-align: var(--cl-title-align, center); }
+.cl-adds[data-for="forgot"]{ align-items: var(--cl-forgot-self, center); text-align: var(--cl-forgot-align, center); margin-top: 6px; }
+.cl-add-img{ display: block; max-width: 100%; max-height: 56px; object-fit: contain; }
+.cl-add-desc{ font-size: 13px; line-height: 1.4; opacity: .9; }
+.cl-add-link{ font-size: 13.5px; font-weight: 600; text-decoration: underline; color: inherit; }
+.cl-mode .form-box .cl-add-link{ color: var(--cl-primary); }
+.cl-add-notice{ font-size: 13px; line-height: 1.4; text-align: start; color: #1d1724; background: rgba(255, 255, 255, .94); border: 1px solid rgba(255, 255, 255, .6); border-radius: 10px; padding: 9px 12px; }
+.cl-mode .form-box .cl-add-notice{ background: rgba(0, 0, 0, .04); border-color: rgba(0, 0, 0, .12); background: color-mix(in srgb, var(--cl-primary) 10%, #fff); border-color: color-mix(in srgb, var(--cl-primary) 35%, #fff); }
+
 /* diseño del inicio (Mi App, pieza 2b): letra, esquinas, contornos y tarjeta de cristal. Cada variable --cl-* solo existe si el cliente cambió algo; sin ella todo queda como antes (el valor de respaldo es el de siempre). */
 body.cl-mode, .cl-mode input, .cl-mode button{ font-family: var(--cl-font, 'poppins', sans-serif); }
 .cl-mode .input-box input{ border-radius: var(--cl-r-field, 8px); border: var(--cl-field-border, none); }

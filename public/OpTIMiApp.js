@@ -136,13 +136,13 @@ function webPreview(ed) {
     const social = w.show.social ? '<div class="cli-social"><i></i><i></i><i></i></div>' : '';
     const glass = !!(w.style && w.style.glass);
     return `<div class="cli-browser${w.channels.web ? '' : ' cli-off'}" style="${esc(previewStyle(ed, p))}"><div class="cli-bar"><i></i><i></i><i></i><span class="cli-url">…/c/${esc(ed.config.slug)}</span></div>
-        <div class="cli-web${glass ? ' cli-glass' : ''}"${glass ? ` style="background: ${backgroundCss(ed, p)}"` : ''}><div class="cli-brandside${w.background.diagonal ? ' cli-band' : ''}"${glass ? '' : ` style="background: ${backgroundCss(ed, p)}"`}>${markHtml(ed, 'lg')}<div class="cli-cname" data-el="name">${esc(fmtName(ed))}</div>${w.texts.greeting ? `<div class="cli-greet" data-el="greet">${esc(fmtGreet(ed))}</div>` : ''}<div class="cli-greet-sub" data-el="sub">${esc(w.texts.welcome)}</div></div>
-        <div class="cli-formside"><h5 data-el="title">${esc(w.texts.formTitle)}</h5><div class="cli-inp">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-inp">${esc(t('admin.saasCliPrevPassword'))}</div>${w.show.forgot ? `<div class="cli-lnk cli-forgot" data-el="forgot" style="color:${p.primary}">${esc(ed.work.texts.forgotText || t('admin.saasCliPrevForgot'))}</div>` : ''}<div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${social}${w.show.register ? '<div class="cli-lnk cli-muted">+</div>' : ''}${w.show.language ? `<div class="cli-lnk cli-muted">${esc(t('admin.saasCliPrevLangs'))}</div>` : ''}${w.show.appLink ? '<div class="cli-lnk cli-muted">⬇ App</div>' : ''}</div></div></div>`;
+        <div class="cli-web${glass ? ' cli-glass' : ''}"${glass ? ` style="background: ${backgroundCss(ed, p)}"` : ''}><div class="cli-brandside${w.background.diagonal ? ' cli-band' : ''}"${glass ? '' : ` style="background: ${backgroundCss(ed, p)}"`}>${markHtml(ed, 'lg')}<div class="cli-cname" data-el="name">${esc(fmtName(ed))}</div>${addsHtml(ed, 'name', p)}${w.texts.greeting ? `<div class="cli-greet" data-el="greet">${esc(fmtGreet(ed))}</div>${addsHtml(ed, 'greet', p)}` : ''}<div class="cli-greet-sub" data-el="sub">${esc(w.texts.welcome)}</div>${addsHtml(ed, 'sub', p)}</div>
+        <div class="cli-formside"><h5 data-el="title">${esc(w.texts.formTitle)}</h5>${addsHtml(ed, 'title', p)}<div class="cli-inp">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-inp">${esc(t('admin.saasCliPrevPassword'))}</div>${w.show.forgot ? `<div class="cli-lnk cli-forgot" data-el="forgot" style="color:${p.primary}">${esc(ed.work.texts.forgotText || t('admin.saasCliPrevForgot'))}</div>${addsHtml(ed, 'forgot', p)}` : ''}<div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${social}${w.show.register ? '<div class="cli-lnk cli-muted">+</div>' : ''}${w.show.language ? `<div class="cli-lnk cli-muted">${esc(t('admin.saasCliPrevLangs'))}</div>` : ''}${w.show.appLink ? '<div class="cli-lnk cli-muted">⬇ App</div>' : ''}</div></div></div>`;
 }
 function phoneWelcome(ed) {
     const w = ed.work; const p = palette(ed);
     return `<div class="cli-phone" style="${esc(previewStyle(ed, p))}"><div class="cli-scrn${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-burger"><i></i><i></i><i></i></div></div>
-        <div class="cli-mid">${markHtml(ed, 'lg')}<div class="cli-cname" data-el="name">${esc(fmtName(ed))}</div></div><div class="cli-low">${w.texts.greeting ? `<div class="cli-greet" data-el="greet">${esc(fmtGreet(ed))}</div>` : ''}<div class="cli-greet-sub" data-el="sub">${esc(w.texts.welcome)}</div><div class="cli-btn" style="background:${p.button}">${esc(w.texts.appButton)}</div></div></div><div class="cli-cap">${esc(t('admin.saasCliPrevWelcome'))}</div></div>`;
+        <div class="cli-mid">${markHtml(ed, 'lg')}<div class="cli-cname" data-el="name">${esc(fmtName(ed))}</div>${addsHtml(ed, 'name', p)}</div><div class="cli-low">${w.texts.greeting ? `<div class="cli-greet" data-el="greet">${esc(fmtGreet(ed))}</div>${addsHtml(ed, 'greet', p)}` : ''}<div class="cli-greet-sub" data-el="sub">${esc(w.texts.welcome)}</div>${addsHtml(ed, 'sub', p)}<div class="cli-btn" style="background:${p.button}">${esc(w.texts.appButton)}</div></div></div><div class="cli-cap">${esc(t('admin.saasCliPrevWelcome'))}</div></div>`;
 }
 function phoneLogin(ed) {
     const w = ed.work; const p = palette(ed);
@@ -307,7 +307,66 @@ function buildFormatPanel() {
         h += `<div class="cli-row"><span>${esc(t('admin.saasCliFmtAlign'))}</span>${fmtSeg(`${key}.align`, aligns, t('admin.saasCliFmtAlign'), 'tiMiApp_fmtAlineacion')}</div>`;
         h += `<div class="cli-row"><span>${esc(t('admin.saasCliFmtColor'))}</span><span class="cli-swatches" role="group" aria-label="${esc(t('admin.saasCliFmtColor'))}" data-help-key="tiMiApp_fmtColor">${[['auto', 'admin.saasCliFmtColorAuto'], ['white', 'admin.saasCliFmtColorWhite'], ['dark', 'admin.saasCliFmtColorDark'], ['brand', 'admin.saasCliFmtColorBrand']].map(([v, label]) => `<button type="button" class="cli-sw cli-sw-${v}" data-fmt-set="${key}.color" data-v="${v}" aria-pressed="false" title="${esc(t(label))}" aria-label="${esc(t(label))}"></button>`).join('')}</span></div>`;
     }
+    if (key !== 'logo') h += `<p class="cli-warn" data-contrast-warn role="status" data-help-key="tiMiApp_addContrast" hidden>${esc(t('admin.saasCliContrastLow'))}</p>${addsSection(key)}`;
     box.innerHTML = h;
+    if (!state.canEdit) box.querySelectorAll('input, button').forEach((el) => { el.disabled = true; }); // solo lectura: se ve pero no se toca
+}
+
+// ---- «＋ Agregar» (Mi App, pieza 3 tanda B): descripción, enlace extra, aviso destacado e ícono o imagen debajo de cada elemento del inicio. Igual en OpTIMiApp.js y Admin-AppsClientes.js: si cambia uno, revisar el otro. ----
+const ADD_TYPES = ['desc', 'link', 'notice', 'img'];
+const ADD_LABELS = { desc: 'admin.saasCliAddDesc', link: 'admin.saasCliAddLink', notice: 'admin.saasCliAddNotice', img: 'admin.saasCliAddImg' };
+const ADD_HINTS = { desc: 'admin.saasCliAddDescHint', link: 'admin.saasCliAddLinkHint', notice: 'admin.saasCliAddNoticeHint', img: 'admin.saasCliAddImgHint' };
+const ADD_KINDS = [['mail', 'admin.saasCliAddKindMail'], ['phone', 'admin.saasCliAddKindPhone'], ['whatsapp', 'admin.saasCliAddKindWhatsapp'], ['page', 'admin.saasCliAddKindPage']];
+const ADD_TO_PLACEHOLDER = { mail: 'admin.saasCliAddToMail', phone: 'admin.saasCliAddToPhone', whatsapp: 'admin.saasCliAddToWhatsapp', page: 'admin.saasCliAddToPage' };
+const ADD_WEB_ONLY = ['title', 'forgot']; // el título y «¿Olvidaste…?» solo existen en la página de computadora
+const MAX_ADD_IMAGE_BYTES = 120 * 1024;
+const addDefault = () => ({ desc: { on: false, text: '' }, link: { on: false, text: '', kind: 'mail', to: '' }, notice: { on: false, text: '' }, img: { on: false, data: '' } });
+function addsOf(ed, key) { const w = ed.work; if (!w.adds) w.adds = {}; if (!w.adds[key]) w.adds[key] = addDefault(); return w.adds[key]; }
+// lo que se ve en la vista previa (solo lo que ya tiene contenido)
+function addsHtml(ed, key, p) {
+    const a = (ed.work.adds || {})[key]; if (!a) return '';
+    let h = '';
+    if (a.img && a.img.on && a.img.data) h += `<img class="cli-add-img" src="${esc(a.img.data)}" alt="">`;
+    if (a.desc && a.desc.on && a.desc.text) h += `<div class="cli-add-desc">${esc(a.desc.text)}</div>`;
+    if (a.link && a.link.on && a.link.text && a.link.to) h += `<span class="cli-add-link">${esc(a.link.text)}</span>`;
+    if (a.notice && a.notice.on && a.notice.text) h += `<div class="cli-add-notice">${esc(a.notice.text)}</div>`;
+    return h ? `<div class="cli-adds" data-for="${key}" style="--pv-add-c:${esc(p.primary)}">${h}</div>` : '';
+}
+// la parte del panel: lo ya agregado (con su ×), el botón «＋ Agregar» con su menú y el formulario de cada agregado
+function addsSection(key) {
+    const a = addsOf(state, key);
+    const on = ADD_TYPES.filter((k) => a[k].on); const off = ADD_TYPES.filter((k) => !a[k].on);
+    const field = (path, label, max, kind) => `<label class="cli-row"><span>${esc(label)}</span><input type="text" class="cli-fld" data-p="adds.${key}.${path}" maxlength="${max}"${kind ? ` data-add-to="${key}"` : ''}></label>`;
+    const forms = on.map((k) => {
+        let body = '';
+        if (k === 'desc') body = field('desc.text', t(ADD_LABELS.desc), 160);
+        else if (k === 'notice') body = field('notice.text', t('admin.saasCliAddNoticeText'), 200);
+        else if (k === 'link') body = `${field('link.text', t('admin.saasCliAddLinkText'), 60)}<div class="cli-row"><span>${esc(t('admin.saasCliAddLinkTo'))}</span><span class="cli-seg" role="group" aria-label="${esc(t('admin.saasCliAddLinkTo'))}">${ADD_KINDS.map(([v, label]) => `<button type="button" data-add-set="${key}.link.kind" data-v="${v}" aria-pressed="false">${esc(t(label))}</button>`).join('')}</span></div>${field('link.to', t('admin.saasCliAddLinkDest'), 160, true)}`;
+        else body = `<div class="cli-row"><span>${esc(t(ADD_LABELS.img))}</span><span class="cli-inline"><img class="cli-add-thumb" data-add-thumb="${key}" alt="" hidden><button type="button" class="cli-link" data-add-pick="${key}">${esc(t('admin.saasCliAddImgPick'))}</button><button type="button" class="cli-link" data-add-img-clear="${key}">${esc(t('admin.saasCliAddImgClear'))}</button><input type="file" hidden data-add-file="${key}" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"></span></div>`;
+        return `<div class="cli-addform" data-help-key="tiMiApp_add${k[0].toUpperCase()}${k.slice(1)}"><div class="cli-addform-h"><b>${esc(t(ADD_LABELS[k]))}</b><button type="button" class="cli-link" data-add-off="${key}.${k}" aria-label="${esc(t('admin.saasCliAddRemove'))}: ${esc(t(ADD_LABELS[k]))}">${esc(t('admin.saasCliAddRemove'))}</button></div>${body}</div>`;
+    }).join('');
+    const menu = off.length ? `<div class="cli-addwrap"><button type="button" class="cli-addbtn" data-add-menu aria-haspopup="true" aria-expanded="false" data-help-key="tiMiApp_addMenu">${esc(t('admin.saasCliAddBtn'))}</button><div class="cli-addmenu" role="menu" hidden>${off.map((k) => `<button type="button" role="menuitem" data-add-on="${key}.${k}"><span>${esc(t(ADD_LABELS[k]))}</span><small>${esc(t(ADD_HINTS[k]))}</small></button>`).join('')}</div></div>` : '';
+    const note = ADD_WEB_ONLY.includes(key) ? `<p class="cli-hint">${esc(t('admin.saasCliAddWebOnly'))}</p>` : '';
+    return `<div class="cli-adds-ed"><div class="cli-adds-bar">${on.map((k) => `<span class="cli-addchip">${esc(t(ADD_LABELS[k]))}</span>`).join('')}${menu}</div>${note}${forms}</div>`;
+}
+function rebuildAdds() { buildFormatPanel(); syncControls(); renderPreviews(); }
+function toggleAddMenu(btn) { const menu = btn.parentElement.querySelector('.cli-addmenu'); if (!menu) return; menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); }
+function addOn(path) { const [k, type] = path.split('.'); addsOf(state, k)[type].on = true; rebuildAdds(); }
+function addOff(path) { const [k, type] = path.split('.'); const a = addsOf(state, k); a[type] = addDefault()[type]; rebuildAdds(); } // quitar un agregado borra también lo que tenía escrito
+function addSet(path, value) { setPath(state.work, `adds.${path}`, value); syncControls(); renderPreviews(); }
+function addPick(key) { const input = document.querySelector(`[data-add-file="${key}"]`); if (input) input.click(); }
+function addImgClear(key) { addsOf(state, key).img.data = ''; syncControls(); renderPreviews(); }
+// Aviso de contraste bajo: un color fijo de texto (blanco, oscuro o de la marca) que se lee con dificultad (menos de 3 a 1) sobre el fondo donde va. «Automático» nunca avisa: ya escoge el que mejor se lee.
+const relLum = (hex) => { const c = hexToRgb(hex).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrastRatio = (a, b) => { const x = relLum(a); const y = relLum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+function lowContrast(ed, key) {
+    if (key === 'logo') return false;
+    const col = FMT_COLORS[fmtOf(ed, key).color]; if (!col) return false;
+    const w = ed.work; const p = palette(ed);
+    let bgs;
+    if (key === 'title' || key === 'forgot') { if (w.style && w.style.glass) return false; bgs = ['#ffffff']; } // el formulario va sobre la tarjeta blanca
+    else { if (w.background.type === 'image') return false; bgs = w.background.type === 'solid' ? [p.color1] : [p.color1, p.color2]; } // sobre una imagen no se puede saber
+    return Math.min(...bgs.map((b) => contrastRatio(col, b))) < 3;
 }
 
 function selectFormatEl(key) {
@@ -470,6 +529,11 @@ function syncControls() {
     document.querySelectorAll('#ma-root [data-fmt-toggle]').forEach((b) => { const [k, prop] = b.dataset.fmtToggle.split('.'); b.setAttribute('aria-pressed', String(!!fmtOf(state, k)[prop])); });
     document.querySelectorAll('#ma-root [data-fmt-set]').forEach((b) => { const [k, prop] = b.dataset.fmtSet.split('.'); b.setAttribute('aria-pressed', String(fmtOf(state, k)[prop] === b.dataset.v)); });
     document.querySelectorAll('#ma-root [data-fmt-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fmtPick === state.fmt)));
+    // «＋ Agregar»: destino del enlace según a dónde lleva, miniatura de la imagen y aviso de contraste bajo
+    document.querySelectorAll('#ma-root [data-add-set]').forEach((b) => { b.setAttribute('aria-pressed', String(getPath(state.work, `adds.${b.dataset.addSet}`) === b.dataset.v)); });
+    document.querySelectorAll('#ma-root [data-add-to]').forEach((el) => { const a = (state.work.adds || {})[el.dataset.addTo]; el.placeholder = a ? t(ADD_TO_PLACEHOLDER[a.link.kind] || ADD_TO_PLACEHOLDER.mail) : ''; });
+    document.querySelectorAll('#ma-root [data-add-thumb]').forEach((img) => { const a = (state.work.adds || {})[img.dataset.addThumb]; const data = a && a.img ? a.img.data : ''; if (data) img.src = data; else img.removeAttribute('src'); img.hidden = !data; const clear = img.parentElement.querySelector('[data-add-img-clear]'); if (clear) clear.hidden = !data; const pick = img.parentElement.querySelector('[data-add-pick]'); if (pick) pick.textContent = t(data ? 'admin.saasCliAddImgChange' : 'admin.saasCliAddImgPick'); });
+    const contrastWarn = document.querySelector('#ma-root [data-contrast-warn]'); if (contrastWarn) contrastWarn.hidden = !lowContrast(state, state.fmt);
     ['web', 'app'].forEach((k) => { const tab = $(`ma-tab-${k}`); if (!tab) return; const on = !!w.channels[k]; tab.dataset.on = on ? '1' : '0'; const badgeEl = tab.querySelector('.cli-tab-state'); if (badgeEl) badgeEl.textContent = t(on ? 'main.maTabOn' : 'main.maTabOff'); });
     // Los logos que la compañía ya tiene cargados (Claro, Oscuro e Institucional): se elige cuál usa la app, o se sube otro con «Cambiar».
     const co = state.company; const cur = w.brand.logo || '';
@@ -537,6 +601,7 @@ function bindEditor() {
         if (el.dataset.p && el.type === 'checkbox') setPath(state.work, el.dataset.p, el.checked);
         else if (el.dataset.bgtype !== undefined) state.work.background.type = el.value;
         else if (el.dataset.pv) setPath(state.work, el.dataset.pv, el.dataset.num ? Number(el.value) : el.value);
+        else if (el.dataset.addFile) { const addKey = el.dataset.addFile; readImage(el.files[0], MAX_ADD_IMAGE_BYTES, (data) => { const a = addsOf(state, addKey); a.img.data = data; a.img.on = true; touch(); }); el.value = ''; return; }
         else if (el.id === 'ma-logo-file') { readImage(el.files[0], MAX_LOGO_BYTES, (data) => { state.work.brand.logo = data; touch(); }); el.value = ''; return; }
         else if (el.id === 'ma-bg-file') { readImage(el.files[0], MAX_IMAGE_BYTES, (data) => { state.work.background.image = data; state.work.background.type = 'image'; touch(); }); el.value = ''; return; }
         else return;
@@ -551,6 +616,12 @@ function bindEditor() {
         else if (btn.dataset.fmtPick) selectFormatEl(btn.dataset.fmtPick);
         else if (btn.dataset.fmtToggle) toggleFormat(btn.dataset.fmtToggle);
         else if (btn.dataset.fmtSet) setFormat(btn.dataset.fmtSet, btn.dataset.v);
+        else if (btn.dataset.addMenu !== undefined) toggleAddMenu(btn);
+        else if (btn.dataset.addOn) addOn(btn.dataset.addOn);
+        else if (btn.dataset.addOff) addOff(btn.dataset.addOff);
+        else if (btn.dataset.addSet) addSet(btn.dataset.addSet, btn.dataset.v);
+        else if (btn.dataset.addPick) addPick(btn.dataset.addPick);
+        else if (btn.dataset.addImgClear) addImgClear(btn.dataset.addImgClear);
         else if (btn.dataset.fmtReset) resetFormat(btn.dataset.fmtReset);
         else if (btn.dataset.fmtClear) { setPath(state.work, btn.dataset.fmtClear, ''); touch(); }
         else if (btn.dataset.clear) { setPath(state.work, btn.dataset.clear, ''); touch(); }

@@ -20857,6 +20857,14 @@ const LOGIN_FORMAT_ALIGNS = ['auto', 'left', 'center', 'right'];
 const LOGIN_FORMAT_COLORS = ['auto', 'white', 'dark', 'brand'];
 const LOGIN_FORMAT_PLATES = ['white', 'clear', 'round'];
 const LOGIN_FORMAT_BOLD_DEFAULT = { name: true, greet: true, sub: false, title: true, forgot: false };
+// Agregados de cada elemento (Mi App, pieza 3 tanda B): descripción, enlace extra, aviso destacado e ícono o imagen debajo de un elemento del inicio.
+const LOGIN_ADD_KEYS = ['name', 'greet', 'sub', 'title', 'forgot'];
+const LOGIN_ADD_LINK_KINDS = ['mail', 'phone', 'whatsapp', 'page'];
+const LOGIN_ADD_DESC_MAX = 160;
+const LOGIN_ADD_NOTICE_MAX = 200;
+const LOGIN_ADD_LINK_TEXT_MAX = 60;
+const LOGIN_ADD_LINK_TO_MAX = 160;
+const LOGIN_MAX_ADD_IMAGE_CHARS = 160 * 1024; // ≈120 KB ya decodificada: es un ícono chico, no una foto
 const LOGIN_MAX_LOGO_CHARS = 500 * 1024;
 const LOGIN_MAX_IMAGE_CHARS = 1000 * 1024;
 const LOGIN_IMAGE_RE = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
@@ -20918,7 +20926,24 @@ function defaultLoginDraft() {
         // Contornos y formas, tarjeta y letra (pieza 2b). Los valores de aquí son los de SIEMPRE: radius soft = esquinas de siempre; ancho 0 = sin contorno propio (queda el de siempre); glass false = tarjeta sólida; font poppins; textColor light = texto blanco sobre el fondo.
         style: { radius: 'soft', cardBorderWidth: 0, cardBorderColor: '', fieldBorderWidth: 0, fieldBorderColor: '', glass: false, glassOpacity: 60, font: 'poppins', textColor: 'light' },
         format: defaultLoginFormat(),
+        // Agregados (pieza 3 tanda B): on = lo agregó; nada agregado = el inicio de siempre
+        adds: defaultLoginAdds(),
     };
+}
+function defaultLoginAdds() {
+    const adds = {};
+    LOGIN_ADD_KEYS.forEach((key) => { adds[key] = { desc: { on: false, text: '' }, link: { on: false, text: '', kind: 'mail', to: '' }, notice: { on: false, text: '' }, img: { on: false, data: '' } }; });
+    return adds;
+}
+// El destino de un enlace extra según a dónde lleva: correo, teléfono, WhatsApp (solo números con lada) o página (http/https). Devuelve el destino ya limpio ('' si no hay) o null si no es válido.
+function normalizeLoginLinkTo(kind, raw) {
+    const value = String(raw == null ? '' : raw).trim().slice(0, LOGIN_ADD_LINK_TO_MAX);
+    if (!value) return '';
+    if (kind === 'mail') return /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(value) ? value.toLowerCase() : null;
+    if (kind === 'phone') { const digits = value.replace(/[\s().-]/g, ''); return /^\+?\d{6,15}$/.test(digits) ? digits : null; }
+    if (kind === 'whatsapp') { const digits = value.replace(/\D/g, ''); return digits.length >= 8 && digits.length <= 15 ? digits : null; }
+    const url = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : `https://${value}`;
+    try { const u = new URL(url); return (u.protocol === 'https:' || u.protocol === 'http:') && u.hostname.includes('.') ? u.toString().slice(0, LOGIN_ADD_LINK_TO_MAX) : null; } catch { return null; }
 }
 function defaultLoginFormat() {
     const format = { logo: { size: 100, align: 'auto', plate: 'white' } };
@@ -20955,6 +20980,24 @@ function normalizeLoginDraft(raw) {
                 fieldBorderWidth: int(st.fieldBorderWidth, def.style.fieldBorderWidth, 0, 3), fieldBorderColor: color(st.fieldBorderColor, 'style.fieldBorderColor'),
                 glass: bool(st.glass, def.style.glass), glassOpacity: int(st.glassOpacity, def.style.glassOpacity, 20, 95), font: pick(st.font, LOGIN_FONTS, def.style.font), textColor: pick(st.textColor, LOGIN_TEXT_COLORS, def.style.textColor),
             },
+            adds: (() => {
+                const out = defaultLoginAdds(); const addsSrc = src.adds && typeof src.adds === 'object' ? src.adds : {};
+                LOGIN_ADD_KEYS.forEach((key) => {
+                    const a = addsSrc[key] && typeof addsSrc[key] === 'object' ? addsSrc[key] : {};
+                    const part = (name) => (a[name] && typeof a[name] === 'object' ? a[name] : {});
+                    const d = part('desc'); const l = part('link'); const n = part('notice'); const im = part('img');
+                    const kind = pick(l.kind, LOGIN_ADD_LINK_KINDS, 'mail');
+                    const to = normalizeLoginLinkTo(kind, l.to);
+                    if (to === null) throw Object.assign(new Error('link'), { code: 'LINK', field: `adds.${key}.link.to` });
+                    out[key] = {
+                        desc: { on: bool(d.on, false), text: text(d.text, '', LOGIN_ADD_DESC_MAX) },
+                        link: { on: bool(l.on, false), text: text(l.text, '', LOGIN_ADD_LINK_TEXT_MAX), kind, to },
+                        notice: { on: bool(n.on, false), text: text(n.text, '', LOGIN_ADD_NOTICE_MAX) },
+                        img: { on: bool(im.on, false), data: image(im.data, LOGIN_MAX_ADD_IMAGE_CHARS, `adds.${key}.img.data`) },
+                    };
+                });
+                return out;
+            })(),
             format: (() => {
                 const out = defaultLoginFormat(); const sub = (key) => (formatSrc[key] && typeof formatSrc[key] === 'object' ? formatSrc[key] : {});
                 const lg = sub('logo');

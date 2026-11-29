@@ -111,6 +111,26 @@
             mark.classList.add('cl-ring');
         }
     }
+    const SAFE_HREF = /^(https?:\/\/|mailto:|tel:)/i;
+    const SAFE_IMG = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+    function buildAdds(a, key) {
+        if (!a || typeof a !== 'object') return null;
+        const box = document.createElement('div');
+        box.className = 'cl-adds';
+        box.setAttribute('data-for', key);
+        if (typeof a.img === 'string' && SAFE_IMG.test(a.img)) { const img = new Image(); img.className = 'cl-add-img'; img.alt = ''; img.src = a.img; box.appendChild(img); }
+        if (a.desc) { const desc = document.createElement('div'); desc.className = 'cl-add-desc'; desc.textContent = String(a.desc); box.appendChild(desc); }
+        if (a.link && a.link.text && SAFE_HREF.test(String(a.link.href || ''))) {
+            const link = document.createElement('a');
+            link.className = 'cl-add-link';
+            link.href = a.link.href;
+            link.textContent = String(a.link.text);
+            if (/^https?:/i.test(a.link.href)) { link.target = '_blank'; link.rel = 'noopener noreferrer'; }
+            box.appendChild(link);
+        }
+        if (a.notice) { const notice = document.createElement('div'); notice.className = 'cl-add-notice'; notice.setAttribute('role', 'note'); notice.textContent = String(a.notice); box.appendChild(notice); }
+        return box.childNodes.length ? box : null;
+    }
     // Pinta lo guardado (síncrono, sin esperar a la red). Devuelve la marca o null si no hay empresa guardada.
     function applySaved(screen) {
         if (!saved || !screen) return null;
@@ -149,6 +169,12 @@
                 welcome.textContent = c.texts.welcome;
                 (greetEl || name).insertAdjacentElement('afterend', welcome);
             }
+        }
+        // agregados de cada elemento (Mi App, pieza 3 tanda B): imagen, descripción, enlace extra y aviso destacado, justo debajo del nombre, del saludo y de la frase de bienvenida (el título y «¿Olvidaste…?» no existen en la app).
+        // Todo se pone como texto o con propiedades (nunca como HTML) y un enlace solo vale con http(s), correo o teléfono.
+        if (c.adds && typeof c.adds === 'object') {
+            const anchors = { name, greet: greetEl, sub: screen.querySelector('.cl-welcome') };
+            Object.keys(anchors).forEach((key) => { const box = buildAdds(c.adds[key], key); if (box && anchors[key]) anchors[key].insertAdjacentElement('afterend', box); });
         }
         const bio = document.getElementById('access-biometric-btn');
         if (bio && !c.show.faceId) bio.classList.add('cl-off');

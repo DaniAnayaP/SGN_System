@@ -2724,7 +2724,7 @@ const CL_ERRORS = {
     NOT_FOUND: [404, 'Ese cliente todavía no tiene inicio personalizado.'], EXISTS: [409, 'Ese cliente ya tiene inicio personalizado.'], NO_CHANNEL: [409, 'Enciende computadora o celular antes de publicar.'],
     FORMAT: [400, 'La clave usa de 3 a 40 letras minúsculas sin acentos, números y guiones.'], RESERVED: [400, 'Esa clave está reservada por el sistema.'], TAKEN: [409, 'Esa clave ya la tiene otro cliente.'],
     COLOR: [400, 'Un color no es válido.'], IMAGE: [400, 'La imagen debe ser PNG, JPG, WEBP, GIF o SVG.'], IMAGE_SIZE: [400, 'La imagen es demasiado grande.'], BACKGROUND_TYPE: [400, 'Ese tipo de fondo no existe.'],
-    SHORT_NAME: [400, 'El nombre abreviado lleva hasta 12 letras, números, espacios y . & \' + -'],
+    SHORT_NAME: [400, 'El nombre abreviado lleva hasta 12 letras, números, espacios y . & \' + -'], LINK: [400, 'El destino del enlace no es válido.'],
     STATUS: [400, 'Ese estado no existe.'], URL: [400, 'Los enlaces deben empezar con https://.'], VERSION: [400, 'La versión lleva hasta 20 letras, números, puntos y guiones.'], NEEDS_LINK: [400, 'Para marcarla como lista pon al menos un enlace (APK, Google Play o App Store).'],
     ICON: [400, 'La imagen del ícono no es válida.'], CLIENT_CHANGED: [409, 'El cliente cambió esta personalización después de lo inicial. Si publicas, se sobrescriben sus cambios.'], NO_INITIAL: [409, 'SGN todavía no ha publicado lo inicial de este cliente: no hay a dónde volver.'],
 };
@@ -3109,6 +3109,34 @@ function clFormatTokens(format) {
     }
     return vars;
 }
+// Agregados de cada elemento del inicio (Mi App, pieza 3 tanda B): descripción, enlace extra, aviso destacado e ícono o imagen. Solo sale lo que tiene contenido. El destino del enlace se convierte aquí en una dirección segura
+// (mailto:, tel:, https://wa.me/ o http(s)://) y NUNCA se manda tal cual. La página de computadora recibe las imágenes como dirección (…/img/add-<elemento>); la app, adentro (así se ven sin señal) y solo de los elementos que existen en su pantalla de bienvenida.
+const CL_ADD_KEYS = ['name', 'greet', 'sub', 'title', 'forgot'];
+const CL_ADD_APP_KEYS = ['name', 'greet', 'sub'];
+function clAddHref(kind, to) {
+    if (!to) return '';
+    if (kind === 'mail') return `mailto:${to}`;
+    if (kind === 'phone') return `tel:${to}`;
+    if (kind === 'whatsapp') return `https://wa.me/${to}`;
+    return /^https?:\/\//i.test(to) ? to : '';
+}
+function clAddsView(adds, slug) {
+    const web = {}; const app = {}; const imgData = {};
+    CL_ADD_KEYS.forEach((key) => {
+        const a = adds && adds[key]; if (!a) return;
+        const out = {};
+        if (a.desc && a.desc.on && a.desc.text) out.desc = a.desc.text;
+        const href = a.link && a.link.on && a.link.text ? clAddHref(a.link.kind, a.link.to) : '';
+        if (href) out.link = { text: a.link.text, href };
+        if (a.notice && a.notice.on && a.notice.text) out.notice = a.notice.text;
+        const img = a.img && a.img.on && a.img.data ? a.img.data : '';
+        if (!out.desc && !out.link && !out.notice && !img) return;
+        if (img) imgData[key] = img;
+        web[key] = { ...out, img: img ? `/c/${slug}/img/add-${key}?v=${crypto.createHash('md5').update(img).digest('hex').slice(0, 10)}` : '' };
+        if (CL_ADD_APP_KEYS.includes(key)) app[key] = { ...out, img };
+    });
+    return { web, app, imgData };
+}
 // channel: 'web' (la dirección …/c/<clave>) o 'app' (el celular): cada canal se publica por separado.
 function clPublicView(slug, channel = 'web') {
     if (!/^[a-z0-9-]{3,40}$/.test(String(slug || ''))) return null;
@@ -3138,6 +3166,7 @@ function clPublicView(slug, channel = 'web') {
     return {
         slug: config.slug, name: company.name, shortName: live.identity.shortName || company.suggestedShortName || '', iconColor: live.identity.iconColor || primary, iconVersion: config.iconVersion || '', logoData, imageData, logoUrl: logoData ? `/c/${config.slug}/img/logo?v=${version}` : '',
         colors: { primary, button, page: clLighten(primary, 0.9), color1, color2 }, background, bgOpts, tokens, backgroundType: type, diagonal: !!live.background.diagonal,
+        adds: clAddsView(live.adds, config.slug),
         displayName: live.texts.name || company.name, nameUpper: !live.format || !live.format.name || !!live.format.name.upper, greetText: live.texts.greetText || '', forgotText: live.texts.forgotText || '',
         texts: { greeting: !!live.texts.greeting, welcome: live.texts.welcome, formTitle: live.texts.formTitle, appButton: live.texts.appButton },
         show: { forgot: !!live.show.forgot, register: !!live.show.register, social: !!live.show.social, language: !!live.show.language, appLink: !!live.show.appLink, welcomeScreen: !!live.show.welcomeScreen, faceId: !!live.show.faceId },
@@ -3147,7 +3176,7 @@ function clPublicView(slug, channel = 'web') {
 // Sin sesión y sin datos del cliente. `version` cambia cuando cambia cualquier cosa: la app la manda de vuelta y, si sigue igual, se le contesta «sin cambios» en lugar de todo otra vez.
 function clAppPayload(view) {
     const payload = {
-        slug: view.slug, name: view.name, displayName: view.displayName, nameUpper: view.nameUpper, greetText: view.greetText, logo: view.logoData, bgImage: view.imageData,
+        slug: view.slug, name: view.name, displayName: view.displayName, nameUpper: view.nameUpper, greetText: view.greetText, adds: view.adds.app, logo: view.logoData, bgImage: view.imageData,
         colors: { primary: view.colors.primary, button: view.colors.button },
         bgCss: clBackgroundCss(view.backgroundType, view.colors.color1, view.colors.color2, view.imageData ? 'var(--cl-bg-image)' : '', view.bgOpts),
         bgCssPlain: clBackgroundCss(view.backgroundType === 'image' ? 'gradient' : view.backgroundType, view.colors.color1, view.colors.color2, '', view.bgOpts),
@@ -3173,7 +3202,7 @@ const clEscHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&
 function clPageHtml(view) {
     if (!clPageTemplate) clPageTemplate = fs.readFileSync(path.join(PUBLIC_DIR, 'Login.html'), 'utf8').replace(/(\s(?:src|href))="(?!\/|#|[a-z][a-z0-9+.-]*:)([^"]*)"/gi, '$1="/$2"');
     const data = {
-        slug: view.slug, name: view.displayName, nameUpper: view.nameUpper, greetText: view.greetText, forgotText: view.forgotText, logoUrl: view.logoUrl, diagonal: view.diagonal,
+        slug: view.slug, name: view.displayName, nameUpper: view.nameUpper, greetText: view.greetText, forgotText: view.forgotText, adds: view.adds.web, logoUrl: view.logoUrl, diagonal: view.diagonal,
         texts: { greeting: view.texts.greeting, welcome: view.texts.welcome, formTitle: view.texts.formTitle },
         show: { forgot: view.show.forgot, register: view.show.register, social: view.show.social, language: view.show.language, appLink: view.show.appLink },
     };
@@ -3229,7 +3258,8 @@ app.get('/c/:slug', publicClientLoginLimiter, (req, res) => {
 // El logo y la imagen de fondo de la marca publicada, como imagen (no van metidos en la página: así el navegador los guarda 5 minutos; la dirección lleva una versión y cambia sola al cambiar la imagen).
 app.get('/c/:slug/img/:kind', publicClientLoginLimiter, (req, res) => {
     const view = clPublicView(req.params.slug);
-    const data = !view ? '' : (req.params.kind === 'logo' ? view.logoData : (req.params.kind === 'background' ? view.imageData : ''));
+    const kind = String(req.params.kind || '');
+    const data = !view ? '' : (kind === 'logo' ? view.logoData : (kind === 'background' ? view.imageData : (/^add-[a-z]+$/.test(kind) ? (view.adds.imgData[kind.slice(4)] || '') : '')));
     const match = String(data).match(/^data:(image\/(?:png|jpe?g|webp|gif|svg\+xml))((?:;[A-Za-z0-9=._-]+)*),(.+)$/);
     if (!match) return res.status(404).end();
     let body;
