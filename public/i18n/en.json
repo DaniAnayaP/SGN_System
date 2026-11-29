@@ -1700,6 +1700,39 @@
     "saasCliTextLight": "Light",
     "saasCliTextDark": "Dark",
     "saasCliTextAuto": "Automatic",
+    "saasCliGrpElements": "Sign-in elements",
+    "saasCliFmtHint": "Tap something in the preview, or choose here what to change.",
+    "saasCliFmtLogo": "Logo",
+    "saasCliFmtName": "Name",
+    "saasCliFmtGreet": "Greeting",
+    "saasCliFmtSub": "Phrase",
+    "saasCliFmtTitle": "Title",
+    "saasCliFmtForgot": "“Forgot…?”",
+    "saasCliFmtText": "Text",
+    "saasCliFmtSize": "Size",
+    "saasCliFmtStyle": "Style",
+    "saasCliFmtBold": "Bold",
+    "saasCliFmtItalic": "Italic",
+    "saasCliFmtUnderline": "Underline",
+    "saasCliFmtUpper": "All caps",
+    "saasCliFmtAlign": "Alignment",
+    "saasCliFmtAuto": "Auto",
+    "saasCliFmtLeft": "Left",
+    "saasCliFmtCenter": "Center",
+    "saasCliFmtRight": "Right",
+    "saasCliFmtColor": "Color",
+    "saasCliFmtColorAuto": "Automatic",
+    "saasCliFmtColorWhite": "White",
+    "saasCliFmtColorDark": "Dark",
+    "saasCliFmtColorBrand": "Brand color (light)",
+    "saasCliFmtPlate": "Plate",
+    "saasCliFmtPlateWhite": "White",
+    "saasCliFmtPlateClear": "No plate",
+    "saasCliFmtPlateRound": "Round",
+    "saasCliFmtReset": "Back to the usual",
+    "saasCliFmtUseCompany": "Use the company name",
+    "saasCliFmtUseAuto": "Use the automatic greeting (Good morning, afternoon or evening)",
+    "saasCliFmtUseDefault": "Use the usual text",
     "saasCliBgImageChoose": "Choose image",
     "saasCliBgImageRemove": "Remove image",
     "saasCliBgDiagonal": "Diagonal light band",
@@ -10482,6 +10515,70 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "tiMiApp_fmtElementos": {
+      "what": "Here you change how each piece of the sign-in looks: the logo, the name, the greeting, the phrase, the title and “Forgot your password?”. Choose one with the buttons or tap it in the preview and change its text, size, bold, italic, underline, capitals, alignment and color.",
+      "example": "You tap the name in the preview and make it bigger and underlined."
+    },
+    "tiMiApp_fmtReset": {
+      "what": "Leaves that element as it comes from the factory: no size, style, alignment or color of its own and, for the name, greeting and “Forgot…?”, its usual text.",
+      "example": "You overdid the greeting and want it back: you tap “Back to the usual”."
+    },
+    "tiMiApp_fmtTamano": {
+      "what": "How big the element looks compared with its usual size (100%). Texts go from 60 to 220%; the logo, from 50 to 260%.",
+      "example": "You raise the logo to 150% so it stands out."
+    },
+    "tiMiApp_fmtAlineacion": {
+      "what": "Which side the element goes on: left, center or right. “Auto” is how each screen places it (left on computer and centered on the phone).",
+      "example": "You center the logo."
+    },
+    "tiMiApp_fmtPlaca": {
+      "what": "The backing of the logo: “White” is the usual white box, “No plate” leaves the logo loose over the background (use it with a light logo) and “Round” puts it in a white circle.",
+      "example": "With a white logo you choose “No plate”."
+    },
+    "tiMiApp_fmtTexto": {
+      "what": "The text of the element. For the name, if left empty the company name shows; for the greeting, empty is the automatic one (Good morning, afternoon or evening); for “Forgot…?”, empty is the usual text.",
+      "example": "You type “Hospital Christus” as the name instead of the legal name."
+    },
+    "tiMiApp_fmtEstilo": {
+      "what": "Bold (B), italic (I), underline (U) and all capitals (AA). They can be combined.",
+      "example": "You set the greeting in italic and underlined."
+    },
+    "tiMiApp_fmtColor": {
+      "what": "The text color. “Automatic” keeps the one that reads best over the background; “White”, “Dark” and “Brand color (light)” fix it.",
+      "example": "With a light background you choose “Dark” for the name."
+    },
+    "saasAppsCli_fmtElements": {
+      "what": "Here you change how each piece of the sign-in looks: the logo, the name, the greeting, the phrase, the title and “Forgot your password?”. Choose one with the buttons or tap it in the preview and change its text, size, bold, italic, underline, capitals, alignment and color.",
+      "example": "You tap the name in the preview and make it bigger and underlined."
+    },
+    "saasAppsCli_fmtReset": {
+      "what": "Leaves that element as it comes from the factory: no size, style, alignment or color of its own and, for the name, greeting and “Forgot…?”, its usual text.",
+      "example": "You overdid the greeting and want it back: you tap “Back to the usual”."
+    },
+    "saasAppsCli_fmtSize": {
+      "what": "How big the element looks compared with its usual size (100%). Texts go from 60 to 220%; the logo, from 50 to 260%.",
+      "example": "You raise the logo to 150% so it stands out."
+    },
+    "saasAppsCli_fmtAlign": {
+      "what": "Which side the element goes on: left, center or right. “Auto” is how each screen places it (left on computer and centered on the phone).",
+      "example": "You center the logo."
+    },
+    "saasAppsCli_fmtPlate": {
+      "what": "The backing of the logo: “White” is the usual white box, “No plate” leaves the logo loose over the background (use it with a light logo) and “Round” puts it in a white circle.",
+      "example": "With a white logo you choose “No plate”."
+    },
+    "saasAppsCli_fmtText": {
+      "what": "The text of the element. For the name, if left empty the company name shows; for the greeting, empty is the automatic one (Good morning, afternoon or evening); for “Forgot…?”, empty is the usual text.",
+      "example": "You type “Hospital Christus” as the name instead of the legal name."
+    },
+    "saasAppsCli_fmtStyle": {
+      "what": "Bold (B), italic (I), underline (U) and all capitals (AA). They can be combined.",
+      "example": "You set the greeting in italic and underlined."
+    },
+    "saasAppsCli_fmtColor": {
+      "what": "The text color. “Automatic” keeps the one that reads best over the background; “White”, “Dark” and “Brand color (light)” fix it.",
+      "example": "With a light background you choose “Dark” for the name."
+    },
     "layoutNoCi": {
       "what": "A layout that already comes in EVERY table with Internal Control columns: it hides them in one click and leaves only the data. There is nothing to create or save and it cannot be edited or deleted. The columns are not removed: they stay in the table and you can see them again with the ✕ on the pill, with “Original layout” or in “Customize columns”.",
       "example": "You open the Layout menu and choose “Without Internal Control”: the table loses those columns."

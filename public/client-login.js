@@ -34,7 +34,8 @@
     }
     const name = document.createElement('div');
     name.className = 'cl-name';
-    name.textContent = String(cfg.name || '').toUpperCase();
+    // el nombre es el de la compañía o el que el cliente escribió; va en mayúsculas salvo que lo haya quitado (Mi App › Elementos del inicio)
+    name.textContent = cfg.nameUpper === false ? String(cfg.name || '') : String(cfg.name || '').toUpperCase();
     brand.appendChild(name);
     let greet = null;
     if (cfg.texts && cfg.texts.greeting) {
@@ -54,6 +55,7 @@
     const GREETINGS = { es: ['Buenos días', 'Buenas tardes', 'Buenas noches'], en: ['Good morning', 'Good afternoon', 'Good evening'] };
     function paintGreeting() {
         if (!greet) return;
+        if (cfg.greetText) { greet.textContent = cfg.greetText; return; } // un saludo propio no cambia con la hora
         const hour = new Date().getHours();
         const words = GREETINGS[document.documentElement.lang] || GREETINGS.es;
         greet.textContent = words[hour < 12 ? 0 : (hour < 19 ? 1 : 2)];
@@ -68,6 +70,9 @@
         const button = one('#login-submit span');
         [heading, button].forEach((el) => { if (el) { el.removeAttribute('data-i18n'); el.textContent = title; } });
     }
+
+    // «¿Olvidaste tu contraseña?» con el texto del cliente (si lo dejó vacío, el de siempre)
+    if (cfg.forgotText) { const forgot = one('.forgot-link a', loginBox); if (forgot) { forgot.removeAttribute('data-i18n'); forgot.textContent = cfg.forgotText; } }
 
     // --- qué se muestra ---
     const show = cfg.show || {};

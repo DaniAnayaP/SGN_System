@@ -20851,6 +20851,12 @@ const LOGIN_BACKGROUND_TYPES = ['solid', 'gradient', 'image', 'pattern'];
 const LOGIN_RADII = ['soft', 'square', 'round'];
 const LOGIN_FONTS = ['poppins', 'system', 'serif', 'humanist'];
 const LOGIN_TEXT_COLORS = ['light', 'dark', 'auto'];
+// Formato de cada elemento del panel de marca y del formulario (Mi App, pieza 3 tanda A). Los valores de aquí son los de SIEMPRE: tamaño 100 %, negrita y mayúsculas como las traía cada elemento, alineación 'auto' (la de cada pantalla), color 'auto'.
+const LOGIN_FORMAT_TEXT_KEYS = ['name', 'greet', 'sub', 'title', 'forgot'];
+const LOGIN_FORMAT_ALIGNS = ['auto', 'left', 'center', 'right'];
+const LOGIN_FORMAT_COLORS = ['auto', 'white', 'dark', 'brand'];
+const LOGIN_FORMAT_PLATES = ['white', 'clear', 'round'];
+const LOGIN_FORMAT_BOLD_DEFAULT = { name: true, greet: true, sub: false, title: true, forgot: false };
 const LOGIN_MAX_LOGO_CHARS = 500 * 1024;
 const LOGIN_MAX_IMAGE_CHARS = 1000 * 1024;
 const LOGIN_IMAGE_RE = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
@@ -20904,13 +20910,20 @@ function defaultLoginDraft() {
         brand: { logo: '', primary: '', button: '' },
         // Diseño del fondo (Mi App, pieza 2a): angle = ángulo del degradado (0–359; 160 = el de siempre), fade = desvanecido hacia abajo (0–100; 0 = sin), overlay = capa de color sobre la imagen (0–80 %; 28 = la de siempre) y overlayColor (vacío = negro)
         background: { type: 'gradient', color1: '', color2: '', image: '', diagonal: true, angle: 160, fade: 0, overlay: 28, overlayColor: '' },
-        texts: { greeting: true, welcome: 'Te damos la bienvenida', formTitle: 'Iniciar sesión', appButton: 'Entrar' },
+        // name / greetText / forgotText vacíos = el nombre de la compañía / el saludo automático / el texto de siempre
+        texts: { greeting: true, welcome: 'Te damos la bienvenida', formTitle: 'Iniciar sesión', appButton: 'Entrar', name: '', greetText: '', forgotText: '' },
         show: { welcomeScreen: true, faceId: true, appLink: true, language: true, forgot: true, register: false, social: false },
         // vacío = el que se propone (shortName) / el color principal de la marca (iconColor)
         identity: { shortName: '', iconColor: '' },
         // Contornos y formas, tarjeta y letra (pieza 2b). Los valores de aquí son los de SIEMPRE: radius soft = esquinas de siempre; ancho 0 = sin contorno propio (queda el de siempre); glass false = tarjeta sólida; font poppins; textColor light = texto blanco sobre el fondo.
         style: { radius: 'soft', cardBorderWidth: 0, cardBorderColor: '', fieldBorderWidth: 0, fieldBorderColor: '', glass: false, glassOpacity: 60, font: 'poppins', textColor: 'light' },
+        format: defaultLoginFormat(),
     };
+}
+function defaultLoginFormat() {
+    const format = { logo: { size: 100, align: 'auto', plate: 'white' } };
+    LOGIN_FORMAT_TEXT_KEYS.forEach((key) => { format[key] = { size: 100, bold: !!LOGIN_FORMAT_BOLD_DEFAULT[key], italic: false, underline: false, upper: key === 'name', align: 'auto', color: 'auto' }; });
+    return format;
 }
 // Valida lo que llega del navegador y lo deja con la forma exacta del borrador (se descartan claves desconocidas). { draft } o { error, code, field }.
 function normalizeLoginDraft(raw) {
@@ -20922,6 +20935,7 @@ function normalizeLoginDraft(raw) {
     const color = (value, field) => { if (value === undefined || value === null || value === '') return ''; if (typeof value !== 'string' || !LOGIN_HEX_RE.test(value)) throw Object.assign(new Error('color'), { code: 'COLOR', field }); return value.toLowerCase(); };
     const int = (value, fallback, min, max) => { if (value === undefined || value === null || value === '') return fallback; const n = Number(value); return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback; };
     const image = (value, max, field) => { if (value === undefined || value === null || value === '') return ''; if (typeof value !== 'string' || !LOGIN_IMAGE_RE.test(value)) throw Object.assign(new Error('image'), { code: 'IMAGE', field }); if (value.length > max) throw Object.assign(new Error('size'), { code: 'IMAGE_SIZE', field }); return value; };
+    const formatSrc = src.format && typeof src.format === 'object' ? src.format : {};
     try {
         const channels = obj('channels'); const brand = obj('brand'); const bg = obj('background'); const texts = obj('texts'); const show = obj('show'); const identity = obj('identity'); const st = obj('style');
         const pick = (value, list, fallback) => (list.includes(value) ? value : fallback);
@@ -20933,7 +20947,7 @@ function normalizeLoginDraft(raw) {
             channels: { web: bool(channels.web, def.channels.web), app: bool(channels.app, def.channels.app) },
             brand: { logo: image(brand.logo, LOGIN_MAX_LOGO_CHARS, 'brand.logo'), primary: color(brand.primary, 'brand.primary'), button: color(brand.button, 'brand.button') },
             background: { type, color1: color(bg.color1, 'background.color1'), color2: color(bg.color2, 'background.color2'), image: image(bg.image, LOGIN_MAX_IMAGE_CHARS, 'background.image'), diagonal: bool(bg.diagonal, def.background.diagonal), angle: int(bg.angle, def.background.angle, 0, 359), fade: int(bg.fade, def.background.fade, 0, 100), overlay: int(bg.overlay, def.background.overlay, 0, 80), overlayColor: color(bg.overlayColor, 'background.overlayColor') },
-            texts: { greeting: bool(texts.greeting, def.texts.greeting), welcome: text(texts.welcome, def.texts.welcome, 80), formTitle: text(texts.formTitle, def.texts.formTitle, 40), appButton: text(texts.appButton, def.texts.appButton, 30) },
+            texts: { greeting: bool(texts.greeting, def.texts.greeting), welcome: text(texts.welcome, def.texts.welcome, 80), formTitle: text(texts.formTitle, def.texts.formTitle, 40), appButton: text(texts.appButton, def.texts.appButton, 30), name: text(texts.name, def.texts.name, 80), greetText: text(texts.greetText, def.texts.greetText, 40), forgotText: text(texts.forgotText, def.texts.forgotText, 60) },
             show: Object.fromEntries(Object.keys(def.show).map((k) => [k, bool(show[k], def.show[k])])),
             identity: { shortName, iconColor: color(identity.iconColor, 'identity.iconColor') },
             style: {
@@ -20941,6 +20955,16 @@ function normalizeLoginDraft(raw) {
                 fieldBorderWidth: int(st.fieldBorderWidth, def.style.fieldBorderWidth, 0, 3), fieldBorderColor: color(st.fieldBorderColor, 'style.fieldBorderColor'),
                 glass: bool(st.glass, def.style.glass), glassOpacity: int(st.glassOpacity, def.style.glassOpacity, 20, 95), font: pick(st.font, LOGIN_FONTS, def.style.font), textColor: pick(st.textColor, LOGIN_TEXT_COLORS, def.style.textColor),
             },
+            format: (() => {
+                const out = defaultLoginFormat(); const sub = (key) => (formatSrc[key] && typeof formatSrc[key] === 'object' ? formatSrc[key] : {});
+                const lg = sub('logo');
+                out.logo = { size: int(lg.size, 100, 50, 260), align: pick(lg.align, LOGIN_FORMAT_ALIGNS, 'auto'), plate: pick(lg.plate, LOGIN_FORMAT_PLATES, 'white') };
+                LOGIN_FORMAT_TEXT_KEYS.forEach((key) => {
+                    const f = sub(key); const d = out[key];
+                    out[key] = { size: int(f.size, d.size, 60, 220), bold: bool(f.bold, d.bold), italic: bool(f.italic, d.italic), underline: bool(f.underline, d.underline), upper: bool(f.upper, d.upper), align: pick(f.align, LOGIN_FORMAT_ALIGNS, 'auto'), color: pick(f.color, LOGIN_FORMAT_COLORS, 'auto') };
+                });
+                return out;
+            })(),
         };
         return { draft };
     } catch (err) {

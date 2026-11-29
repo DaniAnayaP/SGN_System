@@ -849,18 +849,19 @@ margin: -15px 0 15px;
     width: auto;
     height: auto;
     min-width: 88px;
-    max-width: 210px;
-    padding: 10px 14px;
-    border-radius: 16px;
-    background: rgba(255, 255, 255, .92);
+    max-width: calc(210px * var(--cl-logo-scale, 1));
+    padding: var(--cl-logo-pad, 10px 14px);
+    border-radius: var(--cl-logo-radius, 16px);
+    background: var(--cl-logo-bg, rgba(255, 255, 255, .92));
+    align-self: var(--cl-logo-self, auto);
     display: flex;
     align-items: center;
     justify-content: center;
 }
 .access-screen.cl-app .access-mark.cl-mark img{
     display: block;
-    max-width: 180px;
-    max-height: 84px;
+    max-width: calc(180px * var(--cl-logo-scale, 1));
+    max-height: calc(84px * var(--cl-logo-scale, 1));
     object-fit: contain;
 }
 .access-screen.cl-app .access-mark.cl-ring{
@@ -879,13 +880,16 @@ margin: -15px 0 15px;
 .access-screen.cl-app .access-pw-title,
 .cl-greet, .cl-welcome, .cl-enter, .access-screen.cl-app .access-btn,
 .access-screen.cl-app .access-pw-field input{ font-family: var(--cl-font, 'Poppins', sans-serif); }
-.access-screen.cl-app .access-name,
-.access-screen.cl-app .access-pw-title{ color: var(--cl-text, #fff); }
+.access-screen.cl-app .access-name{ color: var(--cl-name-color, var(--cl-text, #fff)); }
+.access-screen.cl-app .access-pw-title{ color: var(--cl-name-color, var(--cl-text, #fff)); }
 .access-screen.cl-app .access-name{
-    font-size: 1.05rem;
-    font-weight: 700;
+    font-size: calc(1.05rem * var(--cl-name-scale, 1));
+    font-weight: var(--cl-name-weight, 700);
+    font-style: var(--cl-name-style, normal);
+    text-decoration: var(--cl-name-deco, none);
     letter-spacing: .04em;
-    text-align: center;
+    text-align: var(--cl-name-align, center);
+    align-self: var(--cl-name-self, auto);
 }
 .access-screen.cl-app .access-tag{ display: none; }
 .access-screen.cl-app .access-spinner{ border-top-color: #fff; }
@@ -893,17 +897,26 @@ margin: -15px 0 15px;
     margin-top: 1.7rem;
     font-family: 'Poppins', sans-serif;
     font-weight: 700;
-    font-size: 1.6rem;
+    font-size: calc(1.6rem * var(--cl-greet-scale, 1));
     line-height: 1.2;
-    color: var(--cl-text, #fff);
-    text-align: center;
+    color: var(--cl-greet-color, var(--cl-text, #fff));
+    text-align: var(--cl-greet-align, center);
+    align-self: var(--cl-greet-self, auto);
+    font-style: var(--cl-greet-style, normal);
+    text-decoration: var(--cl-greet-deco, none);
+    text-transform: var(--cl-greet-case, none);
 }
 .cl-welcome{
     margin-top: .35rem;
-    font-size: .92rem;
+    font-size: calc(.92rem * var(--cl-sub-scale, 1));
+    font-weight: var(--cl-sub-weight, inherit);
     line-height: 1.4;
-    color: var(--cl-text-soft, rgba(255, 255, 255, .92));
-    text-align: center;
+    color: var(--cl-sub-color, var(--cl-text-soft, rgba(255, 255, 255, .92)));
+    text-align: var(--cl-sub-align, center);
+    align-self: var(--cl-sub-self, auto);
+    font-style: var(--cl-sub-style, normal);
+    text-decoration: var(--cl-sub-deco, none);
+    text-transform: var(--cl-sub-case, none);
     max-width: 20rem;
 }
 .cl-enter{

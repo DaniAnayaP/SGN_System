@@ -1699,6 +1699,39 @@
     "saasCliTextLight": "Claro",
     "saasCliTextDark": "Oscuro",
     "saasCliTextAuto": "Automático",
+    "saasCliGrpElements": "Elementos del inicio",
+    "saasCliFmtHint": "Toca algo en la vista previa, o elige aquí qué cambiar.",
+    "saasCliFmtLogo": "Logo",
+    "saasCliFmtName": "Nombre",
+    "saasCliFmtGreet": "Saludo",
+    "saasCliFmtSub": "Frase",
+    "saasCliFmtTitle": "Título",
+    "saasCliFmtForgot": "«¿Olvidaste…?»",
+    "saasCliFmtText": "Texto",
+    "saasCliFmtSize": "Tamaño",
+    "saasCliFmtStyle": "Estilo",
+    "saasCliFmtBold": "Negrita",
+    "saasCliFmtItalic": "Cursiva",
+    "saasCliFmtUnderline": "Subrayado",
+    "saasCliFmtUpper": "Todo en mayúsculas",
+    "saasCliFmtAlign": "Alineación",
+    "saasCliFmtAuto": "Auto",
+    "saasCliFmtLeft": "Izq.",
+    "saasCliFmtCenter": "Centro",
+    "saasCliFmtRight": "Der.",
+    "saasCliFmtColor": "Color",
+    "saasCliFmtColorAuto": "Automático",
+    "saasCliFmtColorWhite": "Blanco",
+    "saasCliFmtColorDark": "Oscuro",
+    "saasCliFmtColorBrand": "Color de la marca (claro)",
+    "saasCliFmtPlate": "Placa",
+    "saasCliFmtPlateWhite": "Blanca",
+    "saasCliFmtPlateClear": "Sin placa",
+    "saasCliFmtPlateRound": "Redonda",
+    "saasCliFmtReset": "Volver a lo de siempre",
+    "saasCliFmtUseCompany": "Usar el nombre de la compañía",
+    "saasCliFmtUseAuto": "Usar el saludo automático (Buenos días, tardes o noches)",
+    "saasCliFmtUseDefault": "Usar el texto de siempre",
     "saasCliBgImageChoose": "Elegir imagen",
     "saasCliBgImageRemove": "Quitar imagen",
     "saasCliBgDiagonal": "Franja diagonal de luz",
@@ -10482,6 +10515,70 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "tiMiApp_fmtElementos": {
+      "what": "Aquí se cambia cómo se ve cada pieza del inicio: el logo, el nombre, el saludo, la frase, el título y «¿Olvidaste tu contraseña?». Elige una con los botones o tócala en la vista previa y cámbiale el texto, el tamaño, la negrita, la cursiva, el subrayado, las mayúsculas, la alineación y el color.",
+      "example": "Tocas el nombre en la vista previa y lo haces más grande y subrayado."
+    },
+    "tiMiApp_fmtReset": {
+      "what": "Deja ese elemento como viene de fábrica: sin tamaño, estilo, alineación ni color propios y, en el nombre, el saludo y «¿Olvidaste…?», con su texto de siempre.",
+      "example": "Cambiaste el saludo de más y quieres regresarlo: tocas «Volver a lo de siempre»."
+    },
+    "tiMiApp_fmtTamano": {
+      "what": "Qué tan grande se ve el elemento comparado con su tamaño de siempre (100 %). En los textos va de 60 a 220 %; en el logo, de 50 a 260 %.",
+      "example": "Subes el logo a 150 % para que se vea más."
+    },
+    "tiMiApp_fmtAlineacion": {
+      "what": "De qué lado va el elemento: izquierda, centro o derecha. «Auto» es como lo acomoda cada pantalla (a la izquierda en computadora y al centro en el celular).",
+      "example": "Pones el logo al centro."
+    },
+    "tiMiApp_fmtPlaca": {
+      "what": "El fondo del logo: «Blanca» es el recuadro blanco de siempre, «Sin placa» deja el logo suelto sobre el fondo (úsalo con un logo claro) y «Redonda» lo pone en un círculo blanco.",
+      "example": "Con un logo blanco eliges «Sin placa»."
+    },
+    "tiMiApp_fmtTexto": {
+      "what": "El texto del elemento. En el nombre, si lo dejas vacío sale el de la compañía; en el saludo, vacío es el automático (Buenos días, tardes o noches); en «¿Olvidaste…?», vacío es el texto de siempre.",
+      "example": "Escribes «Hospital Christus» en el nombre en vez del nombre legal."
+    },
+    "tiMiApp_fmtEstilo": {
+      "what": "Negrita (B), cursiva (I), subrayado (U) y todo en mayúsculas (AA). Se pueden combinar.",
+      "example": "Pones el saludo en cursiva y subrayado."
+    },
+    "tiMiApp_fmtColor": {
+      "what": "El color del texto. «Automático» deja el que mejor se lee según el fondo; «Blanco», «Oscuro» y «Color de la marca (claro)» lo fijan.",
+      "example": "Con un fondo claro eliges «Oscuro» para el nombre."
+    },
+    "saasAppsCli_fmtElements": {
+      "what": "Aquí se cambia cómo se ve cada pieza del inicio: el logo, el nombre, el saludo, la frase, el título y «¿Olvidaste tu contraseña?». Elige una con los botones o tócala en la vista previa y cámbiale el texto, el tamaño, la negrita, la cursiva, el subrayado, las mayúsculas, la alineación y el color.",
+      "example": "Tocas el nombre en la vista previa y lo haces más grande y subrayado."
+    },
+    "saasAppsCli_fmtReset": {
+      "what": "Deja ese elemento como viene de fábrica: sin tamaño, estilo, alineación ni color propios y, en el nombre, el saludo y «¿Olvidaste…?», con su texto de siempre.",
+      "example": "Cambiaste el saludo de más y quieres regresarlo: tocas «Volver a lo de siempre»."
+    },
+    "saasAppsCli_fmtSize": {
+      "what": "Qué tan grande se ve el elemento comparado con su tamaño de siempre (100 %). En los textos va de 60 a 220 %; en el logo, de 50 a 260 %.",
+      "example": "Subes el logo a 150 % para que se vea más."
+    },
+    "saasAppsCli_fmtAlign": {
+      "what": "De qué lado va el elemento: izquierda, centro o derecha. «Auto» es como lo acomoda cada pantalla (a la izquierda en computadora y al centro en el celular).",
+      "example": "Pones el logo al centro."
+    },
+    "saasAppsCli_fmtPlate": {
+      "what": "El fondo del logo: «Blanca» es el recuadro blanco de siempre, «Sin placa» deja el logo suelto sobre el fondo (úsalo con un logo claro) y «Redonda» lo pone en un círculo blanco.",
+      "example": "Con un logo blanco eliges «Sin placa»."
+    },
+    "saasAppsCli_fmtText": {
+      "what": "El texto del elemento. En el nombre, si lo dejas vacío sale el de la compañía; en el saludo, vacío es el automático (Buenos días, tardes o noches); en «¿Olvidaste…?», vacío es el texto de siempre.",
+      "example": "Escribes «Hospital Christus» en el nombre en vez del nombre legal."
+    },
+    "saasAppsCli_fmtStyle": {
+      "what": "Negrita (B), cursiva (I), subrayado (U) y todo en mayúsculas (AA). Se pueden combinar.",
+      "example": "Pones el saludo en cursiva y subrayado."
+    },
+    "saasAppsCli_fmtColor": {
+      "what": "El color del texto. «Automático» deja el que mejor se lee según el fondo; «Blanco», «Oscuro» y «Color de la marca (claro)» lo fijan.",
+      "example": "Con un fondo claro eliges «Oscuro» para el nombre."
+    },
     "layoutNoCi": {
       "what": "Un acomodo que ya viene en TODAS las tablas con columnas de Control Interno: las esconde de un clic y deja solo los datos. No hay que crearlo ni guardarlo y no se puede editar ni borrar. Las columnas no se quitan: siguen en la tabla y se pueden volver a ver con la ✕ de la píldora, con «Acomodo original» o en «Personalizar columnas».",
       "example": "Entras al menú de Acomodo y eliges «Sin Control Interno»: la tabla queda sin esas columnas."

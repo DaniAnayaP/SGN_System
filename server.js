@@ -3083,6 +3083,32 @@ function clStyleTokens(style, ctx) {
     if (glass) vars['--cl-glass-alpha'] = (Math.max(20, Math.min(95, Math.round(Number(st.glassOpacity) || 60))) / 100).toFixed(2);
     return { vars, glass, dark };
 }
+// Formato de cada elemento (Mi App, pieza 3 tanda A): tamaño, negrita, cursiva, subrayado, mayúsculas, alineación y color de nombre / saludo / frase / título / «¿Olvidaste…?», y tamaño, alineación y placa del logo. Igual que clStyleTokens:
+// solo salen las variables --cl-<elemento>-* de lo que cambió (los valores de siempre no emiten nada). La vista previa de los editores (fmtStyle / previewStyle) arma lo mismo con nombres --pv-*.
+const CL_FORMAT_BOLD_DEFAULT = { name: true, greet: true, sub: false, title: true, forgot: false };
+const CL_FORMAT_COLORS = { white: '#ffffff', dark: '#1d1724', brand: '#f3c6ee' };
+const CL_FORMAT_SELF = { left: 'flex-start', center: 'center', right: 'flex-end' };
+function clFormatTokens(format) {
+    const vars = {}; const f = format || {};
+    Object.keys(CL_FORMAT_BOLD_DEFAULT).forEach((key) => {
+        const e = f[key]; if (!e) return;
+        const pre = `--cl-${key}-`;
+        if (Number(e.size) !== 100) vars[`${pre}scale`] = (Math.max(60, Math.min(220, Number(e.size) || 100)) / 100).toFixed(2);
+        if (!!e.bold !== CL_FORMAT_BOLD_DEFAULT[key]) vars[`${pre}weight`] = e.bold ? '700' : '400';
+        if (e.italic) vars[`${pre}style`] = 'italic';
+        if (e.underline) vars[`${pre}deco`] = 'underline';
+        if (key !== 'name' && e.upper) vars[`${pre}case`] = 'uppercase'; // el nombre de la compañía se pone en mayúsculas al escribirlo (nameUpper), no con CSS
+        if (CL_FORMAT_SELF[e.align]) { vars[`${pre}align`] = e.align; vars[`${pre}self`] = CL_FORMAT_SELF[e.align]; }
+        if (CL_FORMAT_COLORS[e.color]) vars[`${pre}color`] = CL_FORMAT_COLORS[e.color];
+    });
+    const lg = f.logo;
+    if (lg) {
+        if (Number(lg.size) !== 100) vars['--cl-logo-scale'] = (Math.max(50, Math.min(260, Number(lg.size) || 100)) / 100).toFixed(2);
+        if (CL_FORMAT_SELF[lg.align]) vars['--cl-logo-self'] = CL_FORMAT_SELF[lg.align];
+        if (lg.plate === 'clear') { vars['--cl-logo-bg'] = 'transparent'; vars['--cl-logo-pad'] = '0px'; } else if (lg.plate === 'round') vars['--cl-logo-radius'] = '999px';
+    }
+    return vars;
+}
 // channel: 'web' (la dirección …/c/<clave>) o 'app' (el celular): cada canal se publica por separado.
 function clPublicView(slug, channel = 'web') {
     if (!/^[a-z0-9-]{3,40}$/.test(String(slug || ''))) return null;
@@ -3108,9 +3134,11 @@ function clPublicView(slug, channel = 'web') {
     const bgOpts = { angle: live.background.angle, fade: live.background.fade, overlay: live.background.overlay, overlayColor: live.background.overlayColor };
     const background = clBackgroundCss(type, color1, color2, imageUrl ? `url("${imageUrl}")` : '', bgOpts);
     const tokens = clStyleTokens(live.style, { type, color1, color2, overlay: bgOpts.overlay, overlayColor: bgOpts.overlayColor, primary });
+    Object.assign(tokens.vars, clFormatTokens(live.format));
     return {
         slug: config.slug, name: company.name, shortName: live.identity.shortName || company.suggestedShortName || '', iconColor: live.identity.iconColor || primary, iconVersion: config.iconVersion || '', logoData, imageData, logoUrl: logoData ? `/c/${config.slug}/img/logo?v=${version}` : '',
         colors: { primary, button, page: clLighten(primary, 0.9), color1, color2 }, background, bgOpts, tokens, backgroundType: type, diagonal: !!live.background.diagonal,
+        displayName: live.texts.name || company.name, nameUpper: !live.format || !live.format.name || !!live.format.name.upper, greetText: live.texts.greetText || '', forgotText: live.texts.forgotText || '',
         texts: { greeting: !!live.texts.greeting, welcome: live.texts.welcome, formTitle: live.texts.formTitle, appButton: live.texts.appButton },
         show: { forgot: !!live.show.forgot, register: !!live.show.register, social: !!live.show.social, language: !!live.show.language, appLink: !!live.show.appLink, welcomeScreen: !!live.show.welcomeScreen, faceId: !!live.show.faceId },
     };
@@ -3119,7 +3147,7 @@ function clPublicView(slug, channel = 'web') {
 // Sin sesión y sin datos del cliente. `version` cambia cuando cambia cualquier cosa: la app la manda de vuelta y, si sigue igual, se le contesta «sin cambios» en lugar de todo otra vez.
 function clAppPayload(view) {
     const payload = {
-        slug: view.slug, name: view.name, logo: view.logoData, bgImage: view.imageData,
+        slug: view.slug, name: view.name, displayName: view.displayName, nameUpper: view.nameUpper, greetText: view.greetText, logo: view.logoData, bgImage: view.imageData,
         colors: { primary: view.colors.primary, button: view.colors.button },
         bgCss: clBackgroundCss(view.backgroundType, view.colors.color1, view.colors.color2, view.imageData ? 'var(--cl-bg-image)' : '', view.bgOpts),
         bgCssPlain: clBackgroundCss(view.backgroundType === 'image' ? 'gradient' : view.backgroundType, view.colors.color1, view.colors.color2, '', view.bgOpts),
@@ -3145,7 +3173,7 @@ const clEscHtml = (text) => String(text).replace(/&/g, '&amp;').replace(/</g, '&
 function clPageHtml(view) {
     if (!clPageTemplate) clPageTemplate = fs.readFileSync(path.join(PUBLIC_DIR, 'Login.html'), 'utf8').replace(/(\s(?:src|href))="(?!\/|#|[a-z][a-z0-9+.-]*:)([^"]*)"/gi, '$1="/$2"');
     const data = {
-        slug: view.slug, name: view.name, logoUrl: view.logoUrl, diagonal: view.diagonal,
+        slug: view.slug, name: view.displayName, nameUpper: view.nameUpper, greetText: view.greetText, forgotText: view.forgotText, logoUrl: view.logoUrl, diagonal: view.diagonal,
         texts: { greeting: view.texts.greeting, welcome: view.texts.welcome, formTitle: view.texts.formTitle },
         show: { forgot: view.show.forgot, register: view.show.register, social: view.show.social, language: view.show.language, appLink: view.show.appLink },
     };

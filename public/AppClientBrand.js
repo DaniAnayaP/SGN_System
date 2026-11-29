@@ -92,6 +92,7 @@
     let greetEl = null;
     function paintGreeting() {
         if (!greetEl) return;
+        if (saved && saved.config && saved.config.greetText) { greetEl.textContent = saved.config.greetText; return; } // un saludo propio no cambia con la hora
         const hour = new Date().getHours();
         const words = GREETINGS[document.documentElement.lang] || GREETINGS.en;
         greetEl.textContent = words[hour < 12 ? 0 : (hour < 19 ? 1 : 2)];
@@ -124,10 +125,13 @@
         if (c.tokens && typeof c.tokens === 'object') Object.entries(c.tokens).forEach(([name, value]) => { if (/^--cl-[a-z-]+$/.test(name) && typeof value === 'string') screen.style.setProperty(name, value); });
         fillMark(document.getElementById('access-mark'), c);
         fillMark(document.getElementById('access-pw-mark'), c);
+        // el nombre que se ve es el de la compañía o el que el cliente escribió (displayName); en mayúsculas salvo que lo haya quitado
+        const shownName = String(c.displayName || c.name || '');
+        const nameText = c.nameUpper === false ? shownName : shownName.toUpperCase();
         const name = document.getElementById('access-name');
-        if (name) name.textContent = String(c.name || '').toUpperCase();
+        if (name) name.textContent = nameText;
         const pwTitle = document.getElementById('access-pw-title');
-        if (pwTitle) { pwTitle.removeAttribute('data-i18n'); pwTitle.textContent = String(c.name || '').toUpperCase(); }
+        if (pwTitle) { pwTitle.removeAttribute('data-i18n'); pwTitle.textContent = nameText; }
         const submit = document.getElementById('access-pw-submit-text');
         if (submit && c.texts.formTitle) { submit.removeAttribute('data-i18n'); submit.textContent = c.texts.formTitle; }
         // saludo y frase de bienvenida, justo debajo del nombre (la frase fija «Sistema de Gestión de Negocios» se va)

@@ -171,9 +171,45 @@ function backgroundCss(ed, p) {
     return `${fadeLayer}linear-gradient(${angle}deg, ${p.color2}, ${p.color1} 55%, ${p.color2})`;
 }
 function greeting() { const h = new Date().getHours(); return t(h < 12 ? 'admin.saasCliGreetMorning' : (h < 19 ? 'admin.saasCliGreetAfternoon' : 'admin.saasCliGreetEvening')); }
+// Formato de cada elemento del inicio (Mi App, pieza 3 tanda A): tamaño, negrita, cursiva, subrayado, mayúsculas, alineación y color; del logo, tamaño, alineación y placa. Los valores de aquí son los de SIEMPRE (iguales a db.js defaultLoginFormat).
+const FMT_ELEMS = ['logo', 'name', 'greet', 'sub', 'title', 'forgot'];
+const FMT_LABELS = { logo: 'admin.saasCliFmtLogo', name: 'admin.saasCliFmtName', greet: 'admin.saasCliFmtGreet', sub: 'admin.saasCliFmtSub', title: 'admin.saasCliFmtTitle', forgot: 'admin.saasCliFmtForgot' };
+const FMT_TEXT_PATH = { name: 'texts.name', greet: 'texts.greetText', sub: 'texts.welcome', title: 'texts.formTitle', forgot: 'texts.forgotText' };
+const FMT_DEFAULT = {
+    logo: { size: 100, align: 'auto', plate: 'white' },
+    name: { size: 100, bold: true, italic: false, underline: false, upper: true, align: 'auto', color: 'auto' },
+    greet: { size: 100, bold: true, italic: false, underline: false, upper: false, align: 'auto', color: 'auto' },
+    sub: { size: 100, bold: false, italic: false, underline: false, upper: false, align: 'auto', color: 'auto' },
+    title: { size: 100, bold: true, italic: false, underline: false, upper: false, align: 'auto', color: 'auto' },
+    forgot: { size: 100, bold: false, italic: false, underline: false, upper: false, align: 'auto', color: 'auto' },
+};
+const FMT_COLORS = { white: '#ffffff', dark: '#1d1724', brand: '#f3c6ee' };
+const FMT_SELF = { left: 'flex-start', center: 'center', right: 'flex-end' };
+const fmtOf = (ed, key) => ({ ...FMT_DEFAULT[key], ...((ed.work.format || {})[key] || {}) });
+// el nombre que se ve: el de la compañía o el que el cliente escribió (en mayúsculas salvo que lo haya quitado) y el saludo propio o el automático
+function fmtName(ed) { const raw = (ed.work.texts && ed.work.texts.name) || ed.company.name || ''; return fmtOf(ed, 'name').upper ? raw.toUpperCase() : raw; }
+function fmtGreet(ed) { return (ed.work.texts && ed.work.texts.greetText) || greeting(); }
+function fmtVars(ed) {
+    const v = [];
+    FMT_ELEMS.filter((k) => k !== 'logo').forEach((k) => {
+        const f = fmtOf(ed, k); const d = FMT_DEFAULT[k]; const pre = `--pv-${k}-`;
+        if (Number(f.size) !== 100) v.push(`${pre}scale:${(Number(f.size) / 100).toFixed(2)}`);
+        if (!!f.bold !== d.bold) v.push(`${pre}weight:${f.bold ? 700 : 400}`);
+        if (f.italic) v.push(`${pre}style:italic`);
+        if (f.underline) v.push(`${pre}deco:underline`);
+        if (k !== 'name' && f.upper) v.push(`${pre}case:uppercase`);
+        if (FMT_SELF[f.align]) v.push(`${pre}align:${f.align}`, `${pre}self:${FMT_SELF[f.align]}`);
+        if (FMT_COLORS[f.color]) v.push(`${pre}color:${FMT_COLORS[f.color]}`);
+    });
+    const lg = fmtOf(ed, 'logo');
+    if (Number(lg.size) !== 100) v.push(`--pv-logo-scale:${(Number(lg.size) / 100).toFixed(2)}`);
+    if (FMT_SELF[lg.align]) v.push(`--pv-logo-self:${FMT_SELF[lg.align]}`);
+    if (lg.plate === 'clear') v.push('--pv-logo-bg:transparent', '--pv-logo-pad:0px'); else if (lg.plate === 'round') v.push('--pv-logo-radius:999px');
+    return v.join(';');
+}
 const markHtml = (ed, size) => {
     const logo = ed.work.brand.logo || ed.company.logo;
-    return logo ? `<img class="cli-logo cli-logo-${size}" src="${esc(logo)}" alt="">` : `<span class="cli-mark cli-mark-${size}"></span>`;
+    return logo ? `<img class="cli-logo cli-logo-${size}" data-el="logo" src="${esc(logo)}" alt="">` : `<span class="cli-mark cli-mark-${size}" data-el="logo"></span>`;
 };
 // Diseño del inicio (pieza 2b): la vista previa arma lo mismo que el servidor (server.js: clStyleTokens) con nombres --pv-*: si cambia uno, cambian los tres.
 const FONT_STACKS = { system: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", serif: "Georgia, 'Times New Roman', serif", humanist: "'Trebuchet MS', 'Segoe UI', Verdana, sans-serif" };
@@ -195,6 +231,7 @@ function previewStyle(ed, p) {
     if (FONT_STACKS[st.font]) v.push(`--pv-font:${FONT_STACKS[st.font]}`);
     if (textIsDark(ed, p)) v.push('--pv-text:#1d1724', '--pv-text-soft:rgba(29,23,36,.85)', '--pv-field-bg:rgba(0,0,0,.06)', '--pv-field-line:rgba(0,0,0,.25)');
     if (st.glass) v.push(`--pv-glass:${(Math.max(20, Math.min(95, Number(st.glassOpacity) || 60)) / 100).toFixed(2)}`);
+    const fmt = fmtVars(ed); if (fmt) v.push(fmt);
     return v.join(';');
 }
 function webPreview(ed) {
@@ -202,23 +239,24 @@ function webPreview(ed) {
     const social = w.show.social ? '<div class="cli-social"><i></i><i></i><i></i></div>' : '';
     const glass = !!(w.style && w.style.glass);
     return `<div class="cli-browser${w.channels.web ? '' : ' cli-off'}" style="${esc(previewStyle(ed, p))}"><div class="cli-bar"><i></i><i></i><i></i><span class="cli-url">…/c/${esc(ed.config.slug)}</span></div>
-        <div class="cli-web${glass ? ' cli-glass' : ''}"${glass ? ` style="background: ${backgroundCss(ed, p)}"` : ''}><div class="cli-brandside${w.background.diagonal ? ' cli-band' : ''}"${glass ? '' : ` style="background: ${backgroundCss(ed, p)}"`}>${markHtml(ed, 'lg')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div>${w.texts.greeting ? `<div class="cli-greet">${esc(greeting())}</div>` : ''}<div class="cli-greet-sub">${esc(w.texts.welcome)}</div></div>
-        <div class="cli-formside"><h5>${esc(w.texts.formTitle)}</h5><div class="cli-inp">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-inp">${esc(t('admin.saasCliPrevPassword'))}</div>${w.show.forgot ? `<div class="cli-lnk" style="color:${p.primary}">${esc(t('admin.saasCliPrevForgot'))}</div>` : ''}<div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${social}${w.show.register ? '<div class="cli-lnk cli-muted">+</div>' : ''}${w.show.language ? `<div class="cli-lnk cli-muted">${esc(t('admin.saasCliPrevLangs'))}</div>` : ''}${w.show.appLink ? '<div class="cli-lnk cli-muted">⬇ App</div>' : ''}</div></div></div>`;
+        <div class="cli-web${glass ? ' cli-glass' : ''}"${glass ? ` style="background: ${backgroundCss(ed, p)}"` : ''}><div class="cli-brandside${w.background.diagonal ? ' cli-band' : ''}"${glass ? '' : ` style="background: ${backgroundCss(ed, p)}"`}>${markHtml(ed, 'lg')}<div class="cli-cname" data-el="name">${esc(fmtName(ed))}</div>${w.texts.greeting ? `<div class="cli-greet" data-el="greet">${esc(fmtGreet(ed))}</div>` : ''}<div class="cli-greet-sub" data-el="sub">${esc(w.texts.welcome)}</div></div>
+        <div class="cli-formside"><h5 data-el="title">${esc(w.texts.formTitle)}</h5><div class="cli-inp">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-inp">${esc(t('admin.saasCliPrevPassword'))}</div>${w.show.forgot ? `<div class="cli-lnk cli-forgot" data-el="forgot" style="color:${p.primary}">${esc(ed.work.texts.forgotText || t('admin.saasCliPrevForgot'))}</div>` : ''}<div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${social}${w.show.register ? '<div class="cli-lnk cli-muted">+</div>' : ''}${w.show.language ? `<div class="cli-lnk cli-muted">${esc(t('admin.saasCliPrevLangs'))}</div>` : ''}${w.show.appLink ? '<div class="cli-lnk cli-muted">⬇ App</div>' : ''}</div></div></div>`;
 }
 function phoneWelcome(ed) {
     const w = ed.work; const p = palette(ed);
     return `<div class="cli-phone" style="${esc(previewStyle(ed, p))}"><div class="cli-scrn${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-burger"><i></i><i></i><i></i></div></div>
-        <div class="cli-mid">${markHtml(ed, 'lg')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div></div><div class="cli-low">${w.texts.greeting ? `<div class="cli-greet">${esc(greeting())}</div>` : ''}<div class="cli-greet-sub">${esc(w.texts.welcome)}</div><div class="cli-btn" style="background:${p.button}">${esc(w.texts.appButton)}</div></div></div><div class="cli-cap">${esc(t('admin.saasCliPrevWelcome'))}</div></div>`;
+        <div class="cli-mid">${markHtml(ed, 'lg')}<div class="cli-cname" data-el="name">${esc(fmtName(ed))}</div></div><div class="cli-low">${w.texts.greeting ? `<div class="cli-greet" data-el="greet">${esc(fmtGreet(ed))}</div>` : ''}<div class="cli-greet-sub" data-el="sub">${esc(w.texts.welcome)}</div><div class="cli-btn" style="background:${p.button}">${esc(w.texts.appButton)}</div></div></div><div class="cli-cap">${esc(t('admin.saasCliPrevWelcome'))}</div></div>`;
 }
 function phoneLogin(ed) {
     const w = ed.work; const p = palette(ed);
-    return `<div class="cli-phone" style="${esc(previewStyle(ed, p))}"><div class="cli-scrn cli-scrn-form${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-mid">${markHtml(ed, 'sm')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div></div>
-        <div class="cli-field">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-field">${esc(t('admin.saasCliPrevPassword'))}</div><div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${w.show.forgot ? `<div class="cli-lnk" style="color:#fff;text-align:center;opacity:.85">${esc(t('admin.saasCliPrevForgot'))}</div>` : ''}${w.show.faceId ? `<div class="cli-face"><i></i>${esc(t('admin.saasCliPrevFaceId'))}</div>` : ''}</div><div class="cli-cap">${esc(t('admin.saasCliPrevLogin'))}</div></div>`;
+    return `<div class="cli-phone" style="${esc(previewStyle(ed, p))}"><div class="cli-scrn cli-scrn-form${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-mid">${markHtml(ed, 'sm')}<div class="cli-cname" data-el="name">${esc(fmtName(ed))}</div></div>
+        <div class="cli-field">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-field">${esc(t('admin.saasCliPrevPassword'))}</div><div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${w.show.forgot ? `<div class="cli-lnk cli-forgot" data-el="forgot" style="color:#fff;text-align:center;opacity:.85">${esc(ed.work.texts.forgotText || t('admin.saasCliPrevForgot'))}</div>` : ''}${w.show.faceId ? `<div class="cli-face"><i></i>${esc(t('admin.saasCliPrevFaceId'))}</div>` : ''}</div><div class="cli-cap">${esc(t('admin.saasCliPrevLogin'))}</div></div>`;
 }
 function renderPreviews() {
     const ed = state.editor;
     const phones = `${ed.work.show.welcomeScreen ? phoneWelcome(ed) : ''}${phoneLogin(ed)}`;
     $('#cli-previews').innerHTML = `<div class="cli-pv-web"><span class="cli-prev-cap">${esc(t('admin.saasCliPrevWeb'))}</span>${webPreview(ed)}</div><div class="cli-pv-phones"><span class="cli-prev-cap">${esc(t('admin.saasCliPrevApp'))}</span><div class="cli-phones${ed.work.channels.app ? '' : ' cli-off'}">${phones}</div></div>`;
+    $('#cli-previews').querySelectorAll('[data-el]').forEach((e) => e.classList.toggle('cli-el-sel', e.dataset.el === state.fmt)); // lo que se está editando queda con contorno
     const iconBox = $('#cli-icon-prev'); // el ícono se ve dentro de «Identidad de la app», en la pestaña Celular
     if (iconBox) iconBox.innerHTML = `<span class="cli-prev-cap">${esc(t('admin.saasCliPrevIcon'))}</span>${iconPreview(ed)}`;
     renderStatus();
@@ -303,6 +341,47 @@ function colorRow(path, label, helpKey) {
     return `<div class="cli-row"${helpKey ? ` data-help-key="${helpKey}"` : ''}><span>${esc(label)}</span><span class="cli-inline"><input type="color" data-color="${path}" aria-label="${esc(label)}"${COLOR_HELP[path] ? ` data-help-key="${COLOR_HELP[path]}"` : ''}><button type="button" class="cli-link" data-clear="${path}" data-help-key="saasAppsCli_colorReset" aria-label="${esc(`${label}: ${t('admin.saasCliColorReset')}`)}">${esc(t('admin.saasCliColorReset'))}</button></span></div>`;
 }
 function chipRow(path, label, options, helpKey, numeric) { return `<div class="cli-row cli-chiprow"><span>${esc(label)}</span><span class="cli-bgopt" role="radiogroup" aria-label="${esc(label)}" data-help-key="${helpKey}">${options.map(([v, text]) => `<label><input type="radio" name="st-${path}" value="${v}" data-pv="${path}"${numeric ? ' data-num="1"' : ''}><span>${esc(text)}</span></label>`).join('')}</span></div>`; }
+
+// Panel «Elementos del inicio»: se elige un elemento (con los chips o tocándolo en la vista previa) y se le cambia texto y formato. La estructura se arma al elegir; los estados (pulsado, valores) los pone syncControls.
+const fmtSeg = (path, options, label, helpKey) => `<span class="cli-seg" role="group" aria-label="${esc(label)}" data-help-key="${helpKey}">${options.map(([v, text]) => `<button type="button" data-fmt-set="${path}" data-v="${v}" aria-pressed="false">${esc(text)}</button>`).join('')}</span>`;
+function buildFormatPanel() {
+    const key = state.fmt;
+    const box = document.getElementById('cli-fmt-ctrls'); if (!box) return;
+    const aligns = [['auto', t('admin.saasCliFmtAuto')], ['left', t('admin.saasCliFmtLeft')], ['center', t('admin.saasCliFmtCenter')], ['right', t('admin.saasCliFmtRight')]];
+    let h = `<div class="cli-fmt-head"><b>${esc(t(FMT_LABELS[key]))}</b><button type="button" class="cli-link" data-fmt-reset="${key}" data-help-key="saasAppsCli_fmtReset">${esc(t('admin.saasCliFmtReset'))}</button></div>`;
+    if (key === 'logo') {
+        h += `<div class="cli-row"><span>${esc(t('admin.saasCliFmtSize'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="50" max="260" step="5" data-p="format.logo.size" data-unit="%" aria-label="${esc(t('admin.saasCliFmtSize'))}" data-help-key="saasAppsCli_fmtSize"><span class="cli-rangeval"></span></span></div>`;
+        h += `<div class="cli-row"><span>${esc(t('admin.saasCliFmtAlign'))}</span>${fmtSeg('logo.align', aligns, t('admin.saasCliFmtAlign'), 'saasAppsCli_fmtAlign')}</div>`;
+        h += `<div class="cli-row"><span>${esc(t('admin.saasCliFmtPlate'))}</span>${fmtSeg('logo.plate', [['white', t('admin.saasCliFmtPlateWhite')], ['clear', t('admin.saasCliFmtPlateClear')], ['round', t('admin.saasCliFmtPlateRound')]], t('admin.saasCliFmtPlate'), 'saasAppsCli_fmtPlate')}</div>`;
+    } else {
+        const path = FMT_TEXT_PATH[key];
+        const clear = { name: 'admin.saasCliFmtUseCompany', greet: 'admin.saasCliFmtUseAuto', forgot: 'admin.saasCliFmtUseDefault' }[key];
+        h += `<label class="cli-row"><span>${esc(t('admin.saasCliFmtText'))}</span><input type="text" class="cli-fld" data-p="${path}" maxlength="80" data-fmt-text="${key}" data-help-key="saasAppsCli_fmtText"></label>`;
+        if (clear) h += `<button type="button" class="cli-link" data-fmt-clear="${path}" data-help-key="saasAppsCli_fmtText">${esc(t(clear))}</button>`;
+        h += `<div class="cli-row"><span>${esc(t('admin.saasCliFmtSize'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="60" max="220" step="5" data-p="format.${key}.size" data-unit="%" aria-label="${esc(t('admin.saasCliFmtSize'))}" data-help-key="saasAppsCli_fmtSize"><span class="cli-rangeval"></span></span></div>`;
+        h += `<div class="cli-row"><span>${esc(t('admin.saasCliFmtStyle'))}</span><span class="cli-tgs" role="group" data-help-key="saasAppsCli_fmtStyle"><button type="button" class="cli-tg" data-fmt-toggle="${key}.bold" aria-pressed="false" title="${esc(t('admin.saasCliFmtBold'))}" aria-label="${esc(t('admin.saasCliFmtBold'))}"><b>B</b></button><button type="button" class="cli-tg" data-fmt-toggle="${key}.italic" aria-pressed="false" title="${esc(t('admin.saasCliFmtItalic'))}" aria-label="${esc(t('admin.saasCliFmtItalic'))}"><i>I</i></button><button type="button" class="cli-tg" data-fmt-toggle="${key}.underline" aria-pressed="false" title="${esc(t('admin.saasCliFmtUnderline'))}" aria-label="${esc(t('admin.saasCliFmtUnderline'))}"><u>U</u></button><button type="button" class="cli-tg" data-fmt-toggle="${key}.upper" aria-pressed="false" title="${esc(t('admin.saasCliFmtUpper'))}" aria-label="${esc(t('admin.saasCliFmtUpper'))}">AA</button></span></div>`;
+        h += `<div class="cli-row"><span>${esc(t('admin.saasCliFmtAlign'))}</span>${fmtSeg(`${key}.align`, aligns, t('admin.saasCliFmtAlign'), 'saasAppsCli_fmtAlign')}</div>`;
+        h += `<div class="cli-row"><span>${esc(t('admin.saasCliFmtColor'))}</span><span class="cli-swatches" role="group" aria-label="${esc(t('admin.saasCliFmtColor'))}" data-help-key="saasAppsCli_fmtColor">${[['auto', 'admin.saasCliFmtColorAuto'], ['white', 'admin.saasCliFmtColorWhite'], ['dark', 'admin.saasCliFmtColorDark'], ['brand', 'admin.saasCliFmtColorBrand']].map(([v, label]) => `<button type="button" class="cli-sw cli-sw-${v}" data-fmt-set="${key}.color" data-v="${v}" aria-pressed="false" title="${esc(t(label))}" aria-label="${esc(t(label))}"></button>`).join('')}</span></div>`;
+    }
+    box.innerHTML = h;
+}
+
+function selectFormatEl(key) {
+    if (!FMT_ELEMS.includes(key)) return;
+    state.fmt = key;
+    
+    buildFormatPanel();
+    syncControls();
+    renderPreviews();
+}
+function toggleFormat(path) { const [k, prop] = path.split('.'); const w = state.editor.work; if (!w.format) w.format = JSON.parse(JSON.stringify(FMT_DEFAULT)); w.format[k][prop] = !w.format[k][prop]; syncControls(); renderPreviews(); }
+function setFormat(path, value) { const [k, prop] = path.split('.'); const w = state.editor.work; if (!w.format) w.format = JSON.parse(JSON.stringify(FMT_DEFAULT)); w.format[k][prop] = value; syncControls(); renderPreviews(); }
+function resetFormat(key) {
+    const w = state.editor.work; if (!w.format) w.format = JSON.parse(JSON.stringify(FMT_DEFAULT));
+    w.format[key] = JSON.parse(JSON.stringify(FMT_DEFAULT[key]));
+    const path = FMT_TEXT_PATH[key]; if (path && ['name', 'greet', 'forgot'].includes(key)) setPath(w, path, '');
+    syncControls(); renderPreviews();
+}
 const TABS = [['both', 'bx-devices', 'main.maTabBoth', 'tiMiApp_tabLosDos'], ['web', 'bx-desktop', 'main.maTabWeb', 'tiMiApp_tabComputadora'], ['app', 'bx-mobile', 'main.maTabApp', 'tiMiApp_tabCelular']];
 const TAB_VIEW = { both: 'all', web: 'pc', app: 'app' }; // qué muestra la vista previa al cambiar de pestaña
 function buildEditor() {
@@ -338,6 +417,10 @@ function buildEditor() {
             <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpType'))}</h4>
                 ${chipRow('style.font', t('admin.saasCliFont'), [['poppins', t('admin.saasCliFontPoppins')], ['system', t('admin.saasCliFontSystem')], ['serif', t('admin.saasCliFontSerif')], ['humanist', t('admin.saasCliFontHumanist')]], 'saasAppsCli_stFont')}
                 ${chipRow('style.textColor', t('admin.saasCliTextColor'), [['light', t('admin.saasCliTextLight')], ['dark', t('admin.saasCliTextDark')], ['auto', t('admin.saasCliTextAuto')]], 'saasAppsCli_stTextColor')}</div>
+            <div class="cli-grp cli-grp-full" data-help-key="saasAppsCli_fmtElements"><h4>${esc(t('admin.saasCliGrpElements'))}</h4>
+                <p class="cli-sub" style="margin:0">${esc(t('admin.saasCliFmtHint'))}</p>
+                <div class="cli-chiprow2" id="cli-fmt-chips" role="group" aria-label="${esc(t('admin.saasCliGrpElements'))}">${FMT_ELEMS.map((k) => `<button type="button" class="cli-chip" data-fmt-pick="${k}" aria-pressed="false">${esc(t(FMT_LABELS[k]))}</button>`).join('')}</div>
+                <div id="cli-fmt-ctrls" class="cli-fmt-ctrls"></div></div>
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpTexts'))}</h4>${toggleRow('texts.greeting', t('admin.saasCliGreeting'))}
             <label class="cli-row"><span>${esc(t('admin.saasCliWelcome'))}</span><input type="text" class="cli-fld" data-p="texts.welcome" maxlength="80" data-help-key="saasAppsCli_welcome"></label>
             <label class="cli-row"><span>${esc(t('admin.saasCliFormTitle'))}</span><input type="text" class="cli-fld" data-p="texts.formTitle" maxlength="40" data-help-key="saasAppsCli_formTitle"></label></div>
@@ -373,6 +456,8 @@ function buildEditor() {
 
         </div><div class="cli-prev" id="cli-prev-wrap" data-view="all" data-help-key="tiMiApp_vistaPrevia"><h4 class="cli-prev-title">${esc(t('main.maPvLabel'))}</h4><button type="button" class="cli-pvtoggle" id="cli-pv-toggle" aria-expanded="true" aria-controls="cli-previews"><span>${esc(t('main.maPvLabel'))}</span><i class="bx bx-chevron-down" aria-hidden="true"></i></button><div class="cli-pvsw" role="group" aria-label="${esc(t('main.maPvLabel'))}">${views}</div><div class="cli-pvbody" id="cli-previews"></div><p class="cli-sub">${esc(t('main.maPvNote'))}</p></div></div>`;
     // se pone lo del borrador en los controles
+    syncControls();
+    buildFormatPanel();
     syncControls();
     setTab(state.tab || 'both');
     // con el editor angosto la vista previa va arriba y empieza cerrada para no empujar los controles; se abre con su botón
@@ -472,6 +557,9 @@ function syncControls() {
     $('#cli-address').textContent = `${location.origin}/c/${ed.config.slug}`;
     $('#cli-code').textContent = ed.config.slug;
     $('#cli-slug-warn').hidden = !ed.config.published;
+    document.querySelectorAll('#cli-body [data-fmt-toggle]').forEach((b) => { const [k, prop] = b.dataset.fmtToggle.split('.'); b.setAttribute('aria-pressed', String(!!fmtOf(ed, k)[prop])); });
+    document.querySelectorAll('#cli-body [data-fmt-set]').forEach((b) => { const [k, prop] = b.dataset.fmtSet.split('.'); b.setAttribute('aria-pressed', String(fmtOf(ed, k)[prop] === b.dataset.v)); });
+    document.querySelectorAll('#cli-body [data-fmt-pick]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.fmtPick === state.fmt)));
     ['web', 'app'].forEach((k) => { const tab = document.getElementById(`cli-tab-${k}`); if (!tab) return; const on = !!w.channels[k]; tab.dataset.on = on ? '1' : '0'; const badgeEl = tab.querySelector('.cli-tab-state'); if (badgeEl) badgeEl.textContent = t(on ? 'main.maTabOn' : 'main.maTabOff'); });
 }
 function readImage(file, maxBytes, onDone) {
@@ -510,6 +598,11 @@ function bindEditor() {
         if (btn.id === 'cli-pv-toggle') setPreviewCollapsed(document.getElementById('cli-prev-wrap').dataset.collapsed !== '1');
         else if (btn.dataset.tab) setTab(btn.dataset.tab);
         else if (btn.dataset.view) setView(btn.dataset.view);
+        else if (btn.dataset.fmtPick) selectFormatEl(btn.dataset.fmtPick);
+        else if (btn.dataset.fmtToggle) toggleFormat(btn.dataset.fmtToggle);
+        else if (btn.dataset.fmtSet) setFormat(btn.dataset.fmtSet, btn.dataset.v);
+        else if (btn.dataset.fmtReset) resetFormat(btn.dataset.fmtReset);
+        else if (btn.dataset.fmtClear) { setPath(ed.work, btn.dataset.fmtClear, ''); touch(); }
         else if (btn.dataset.clear) { setPath(ed.work, btn.dataset.clear, ''); touch(); }
         else if (btn.id === 'cli-logo-pick') $('#cli-logo-file').click();
         else if (btn.id === 'cli-logo-reset') { ed.work.brand.logo = ''; touch(); }
@@ -524,6 +617,7 @@ function bindEditor() {
         else if (btn.id === 'cli-link-open' && ed.link) window.open(ed.link.url, '_blank', 'noopener');
         else if (btn.id === 'cli-link-qr' && ed.link) downloadQr(ed.link.qrRows, ed.link.slug);
     });
+    body.addEventListener('click', (event) => { const el = event.target.closest && event.target.closest('#cli-previews [data-el]'); if (el) { setTab('both'); selectFormatEl(el.dataset.el); const box = document.getElementById('cli-fmt-ctrls'); if (box && box.scrollIntoView) box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }); // tocar algo en la vista previa lo elige para editarlo
     body.addEventListener('keydown', (event) => { // flechas entre las pestañas
         const tab = event.target.closest && event.target.closest('[role="tab"]');
         if (!tab || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;
@@ -659,7 +753,7 @@ async function openEditor(clientId) {
         state.editor = { clientId, company: detail.company, config: detail.config, reserved: detail.reserved, store: detail.store, storeContracted: detail.storeContracted, work: clone(detail.config.draft), savedJson: JSON.stringify(detail.config.draft) };
         state.can = { ...state.can, ...detail.can };
     } catch (err) { listError.textContent = explain(err); listError.hidden = false; return; }
-    state.tab = 'both';
+    state.tab = 'both'; state.fmt = 'name';
     const ed = state.editor;
     const root = document.getElementById('cli-editor');
     root.innerHTML = `<div class="cli-frame" id="cli-frame"><div class="cli-head cli-topbar"><div><button type="button" class="cli-link" id="cli-back" data-help-key="saasAppsCli_back">‹${esc(t('admin.saasCliBack'))}</button><h3>${esc(t('admin.saasCliTitle', { client: ed.company.name }))}</h3><div id="cli-status" class="cli-statusline"></div></div>

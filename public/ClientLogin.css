@@ -75,23 +75,26 @@ body.cl-mode:not(.cl-ready){
 .cl-logo{
     display: block;
     object-fit: contain;
-    max-width: 220px;
-    max-height: 110px;
-    background: rgba(255, 255, 255, .9);
-    border-radius: 12px;
-    padding: 6px;
+    max-width: calc(220px * var(--cl-logo-scale, 1));
+    max-height: calc(110px * var(--cl-logo-scale, 1));
+    background: var(--cl-logo-bg, rgba(255, 255, 255, .9));
+    border-radius: var(--cl-logo-radius, 12px);
+    padding: var(--cl-logo-pad, 6px);
+    align-self: var(--cl-logo-self, auto);
 }
 .cl-mark{
     display: block;
-    width: 84px;
-    height: 84px;
+    width: calc(84px * var(--cl-logo-scale, 1));
+    height: calc(84px * var(--cl-logo-scale, 1));
+    align-self: var(--cl-logo-self, auto);
     border-radius: 50%;
     border: 9px solid var(--cl-text, #fff);
     box-sizing: border-box;
 }
-.cl-name{ font-weight: 700; letter-spacing: .02em; font-size: 15px; margin-top: 4px; }
-.cl-brand .cl-greet{ font-size: 30px; font-weight: 700; line-height: 1.2; }
-.cl-brand .cl-sub{ font-size: 16px; opacity: .92; line-height: 1.4; }
+/* formato de cada elemento (Mi App, pieza 3 tanda A): cada variable --cl-<elemento>-* solo existe si el cliente cambió algo; el valor de respaldo es el de siempre */
+.cl-name{ font-weight: var(--cl-name-weight, 700); letter-spacing: .02em; font-size: calc(15px * var(--cl-name-scale, 1)); margin-top: 4px; font-style: var(--cl-name-style, normal); text-decoration: var(--cl-name-deco, none); text-align: var(--cl-name-align, inherit); align-self: var(--cl-name-self, auto); color: var(--cl-name-color, inherit); }
+.cl-brand .cl-greet{ font-size: calc(30px * var(--cl-greet-scale, 1)); font-weight: var(--cl-greet-weight, 700); line-height: 1.2; font-style: var(--cl-greet-style, normal); text-decoration: var(--cl-greet-deco, none); text-transform: var(--cl-greet-case, none); text-align: var(--cl-greet-align, inherit); align-self: var(--cl-greet-self, auto); color: var(--cl-greet-color, inherit); }
+.cl-brand .cl-sub{ font-size: calc(16px * var(--cl-sub-scale, 1)); font-weight: var(--cl-sub-weight, inherit); opacity: .92; line-height: 1.4; font-style: var(--cl-sub-style, normal); text-decoration: var(--cl-sub-deco, none); text-transform: var(--cl-sub-case, none); text-align: var(--cl-sub-align, inherit); align-self: var(--cl-sub-self, auto); color: var(--cl-sub-color, inherit); }
 
 /* diseño del inicio (Mi App, pieza 2b): letra, esquinas, contornos y tarjeta de cristal. Cada variable --cl-* solo existe si el cliente cambió algo; sin ella todo queda como antes (el valor de respaldo es el de siempre). */
 body.cl-mode, .cl-mode input, .cl-mode button{ font-family: var(--cl-font, 'poppins', sans-serif); }
@@ -106,12 +109,13 @@ body.cl-mode, .cl-mode input, .cl-mode button{ font-family: var(--cl-font, 'popp
     backdrop-filter: blur(10px);
 }
 /* el formulario, con los colores del cliente */
-.cl-mode .form-box h1{ font-size: 32px; margin: 0 0 6px; }
+.cl-mode .form-box h1{ font-size: calc(32px * var(--cl-title-scale, 1)); margin: 0 0 6px; font-weight: var(--cl-title-weight, bold); font-style: var(--cl-title-style, normal); text-decoration: var(--cl-title-deco, none); text-transform: var(--cl-title-case, none); text-align: var(--cl-title-align, inherit); color: var(--cl-title-color, inherit); }
 .cl-mode .input-box input:focus{
     outline-color: var(--cl-primary);
     box-shadow: 0 0 5px color-mix(in srgb, var(--cl-primary) 40%, transparent);
 }
-.cl-mode .forgot-link a{ color: var(--cl-primary); }
+.cl-mode .forgot-link a{ color: var(--cl-forgot-color, var(--cl-primary)); font-size: calc(14.5px * var(--cl-forgot-scale, 1)); font-weight: var(--cl-forgot-weight, inherit); font-style: var(--cl-forgot-style, normal); text-decoration: var(--cl-forgot-deco, none); text-transform: var(--cl-forgot-case, none); }
+.cl-mode .forgot-link{ text-align: var(--cl-forgot-align, inherit); }
 .cl-mode #login-submit,
 .cl-mode #register-submit{ background: var(--cl-button); }
 .cl-mode .form-box p{ color: #6a6e86; }
@@ -141,7 +145,7 @@ body.cl-mode, .cl-mode input, .cl-mode button{ font-family: var(--cl-font, 'popp
     .cl-brand{ grid-column: 1; grid-row: 1; align-items: center; text-align: center; padding: 30px 24px; }
     .cl-mode .form-box,
     .cl-mode .container.active .form-box{ grid-column: 1; grid-row: 2; padding: 28px 24px 34px; }
-    .cl-brand .cl-greet{ font-size: 24px; }
-    .cl-logo{ max-width: 180px; max-height: 84px; }
-    .cl-mark{ width: 64px; height: 64px; border-width: 7px; }
+    .cl-brand .cl-greet{ font-size: calc(24px * var(--cl-greet-scale, 1)); }
+    .cl-logo{ max-width: calc(180px * var(--cl-logo-scale, 1)); max-height: calc(84px * var(--cl-logo-scale, 1)); }
+    .cl-mark{ width: calc(64px * var(--cl-logo-scale, 1)); height: calc(64px * var(--cl-logo-scale, 1)); border-width: 7px; }
 }
