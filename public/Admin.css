@@ -11151,9 +11151,11 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
 /* Registros Información en el celular (Daniel, 2026-11-25, «Si!» a la maqueta «Registros en celular»): solo esta pantalla.
    1 márgenes de los lados de 56 a 12 px · 2 tarjeta y franja de «última carga» como un solo bloque · 3 «Cargar registro» y «Descargar plantilla» a mitad de ancho en su renglón
    4 iconos de la barra grandes para el dedo y en renglones. La «copia» de la barra que se veía abajo de la tabla era la barra oculta de la pestaña Cargas (el display ganaba al hidden): ya no se ve, en ningún ancho. */
-body[data-active-page="cat-cargas-manuales-registros"] .data-table-zoom[hidden]{ display: none; }
 /* Análisis: la barra de iconos de la pestaña Extracciones (oculta) se veía abajo de la tabla del Archivo porque el display ganaba al hidden (Daniel, 2026-11-27, «¿esta parte de acá abajo qué es?») */
-body[data-active-page="cat-analisis-manuales-lista"] .data-table-zoom[hidden]{ display: none; }
+/* REGLA GENERAL (Daniel, 2026-11-28, «Aplica la regla general de las barras ocultas», tras «¿Por qué me aparecen 2 líneas con lo mismo?»): una barra de iconos marcada hidden NUNCA se dibuja, en ninguna pantalla ni ancho.
+   El `.data-table-zoom{ display: flex }` de Inicio-en.css (y el display: grid de esta pantalla en celular) ganan al hidden del navegador: cada pantalla con pestañas que ocultan una barra (Registros, Análisis…) tenía que arreglarlo por separado.
+   Con !important también gana a cualquier regla de pantalla con display propio; sustituye a las dos reglas por pantalla que había aquí (cargas-manuales-registros y analisis-manuales-lista). */
+.data-table-zoom[hidden]{ display: none !important; }
 /* La barra de iconos de toda tabla en tres grupos (Diseño | Búsqueda | Generales), separados por una línea fina (Daniel, 2026-11-27; ver Dashboard.js: groupDataTableToolbar) y los mismos grupos en la Simbología */
 .data-table-zoom-word{ position: relative; flex: none; display: inline-flex; align-items: center; gap: 0.3rem; height: 1.7rem; padding: 0 0.6rem 0 0.75rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-secondary); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
 .data-table-zoom-word:hover, .data-table-zoom-word:focus-visible{ background: var(--color-bg); color: var(--color-text-primary); }
