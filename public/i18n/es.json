@@ -8104,6 +8104,30 @@
     "maLoadError": "No se pudo cargar tu app.",
     "maNoConfig": "SGN todavía no te ha creado un inicio personalizado.",
     "maHistory": "Registro de cambios",
+    "maTabsLabel": "Dispositivo",
+    "maTabBoth": "Los dos",
+    "maTabWeb": "Computadora",
+    "maTabApp": "Celular",
+    "maTabOn": "Activa",
+    "maTabOff": "Apagada",
+    "maBothNote": "Lo que cambias aquí se ve igual en computadora y en celular.",
+    "maGrpShowBoth": "Qué se muestra en los dos",
+    "maGrpShowWeb": "Qué se muestra en computadora",
+    "maGrpEntry": "Pantalla de entrada",
+    "maWebOnly": "Solo computadora",
+    "maAppOnly": "Solo celular",
+    "maBarLabel": "Acciones de Mi App",
+    "maPvLabel": "Vista previa",
+    "maPvAll": "Los dos",
+    "maPvNote": "La vista previa cambia con cada ajuste, aunque todavía no lo guardes.",
+    "maInstallTitle": "Instalar la app en el celular",
+    "maInstallAndroid": "Android",
+    "maInstallAndroidDesc": "Baja la app general de SGN; entra con el código de empresa.",
+    "maInstallApk": "Descargar APK",
+    "maInstallIphone": "iPhone",
+    "maInstallIphoneDesc": "Se instala desde el navegador: abre la dirección, toca Compartir y luego «Agregar a pantalla de inicio».",
+    "maInstallStores": "Google Play · App Store",
+    "maInstallStoresDesc": "La app propia, con su nombre e ícono y de pago, se pide en «Mi App en tiendas».",
     "maIdentityLocked": "El color del ícono lo cambia SGN",
     "maShortReset": "Usar el sugerido",
     "maKeyLocked": "La clave la cambia SGN",
@@ -10428,6 +10452,34 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "tiMiApp_tabLosDos": {
+      "what": "Lo que se ve igual en computadora y en celular: la marca (logo y colores), el fondo, los textos y lo que se muestra en los dos.",
+      "example": "Cambias el logo aquí y cambia en la dirección de computadora y en la app."
+    },
+    "tiMiApp_tabComputadora": {
+      "what": "Lo que solo existe en computadora: encender o apagar el inicio personalizado de computadora, el enlace para descargar la app y el enlace con su QR.",
+      "example": "Copias el enlace y lo mandas por correo a tus usuarios."
+    },
+    "tiMiApp_tabCelular": {
+      "what": "Lo que solo existe en el celular: encender o apagar la app, su identidad (nombre abreviado e ícono), la pantalla de entrada y cómo se instala.",
+      "example": "Activas Face ID para que la app entre con la huella."
+    },
+    "tiMiApp_vistaPrevia": {
+      "what": "Cómo se ve tu inicio mientras lo editas. Elige ver los dos, solo la computadora o cada pantalla del celular. Se actualiza con cada cambio, aunque todavía no lo guardes.",
+      "example": "Cambias el color del botón y lo ves de inmediato en la vista previa."
+    },
+    "tiMiApp_barra": {
+      "what": "Los botones para guardar el borrador, publicar, volver a lo inicial y ver el historial. Se quedan arriba mientras bajas y valen para computadora y celular juntos.",
+      "example": "Cambias un color, bajas a revisar los textos y publicas sin volver a subir."
+    },
+    "tiMiApp_instalar": {
+      "what": "Cómo instalan la app tus usuarios: en Android se baja el APK y se entra con el código de empresa; en iPhone se instala desde el navegador; la app propia de tienda se pide aparte en «Mi App en tiendas».",
+      "example": "Le mandas a una persona con Android el botón «Descargar APK»."
+    },
+    "tiMiApp_apk": {
+      "what": "Baja la app de SGN para Android (archivo APK). Al abrirla, la persona escribe el código de empresa de tu compañía para entrar con tu inicio personalizado.",
+      "example": "Tocas «Descargar APK» desde el celular y lo instalas."
+    },
     "apoyo_eliminar": {
       "what": "Borra este archivo de la lista de material de apoyo. Antes de borrarlo te pide confirmar.",
       "example": "subiste el manual equivocado: tocas el bote de basura, confirmas y el archivo sale de la lista."

@@ -8104,6 +8104,30 @@
     "maLoadError": "Your app could not be loaded.",
     "maNoConfig": "SGN has not created a custom sign-in for you yet.",
     "maHistory": "Change history",
+    "maTabsLabel": "Device",
+    "maTabBoth": "Both",
+    "maTabWeb": "Computer",
+    "maTabApp": "Phone",
+    "maTabOn": "On",
+    "maTabOff": "Off",
+    "maBothNote": "What you change here looks the same on computer and on phone.",
+    "maGrpShowBoth": "What shows on both",
+    "maGrpShowWeb": "What shows on computer",
+    "maGrpEntry": "Entry screen",
+    "maWebOnly": "Computer only",
+    "maAppOnly": "Phone only",
+    "maBarLabel": "My App actions",
+    "maPvLabel": "Preview",
+    "maPvAll": "Both",
+    "maPvNote": "The preview updates with every change, even before you save it.",
+    "maInstallTitle": "Install the app on the phone",
+    "maInstallAndroid": "Android",
+    "maInstallAndroidDesc": "Downloads SGN's general app; sign in with the company code.",
+    "maInstallApk": "Download APK",
+    "maInstallIphone": "iPhone",
+    "maInstallIphoneDesc": "It installs from the browser: open the address, tap Share, then “Add to Home Screen”.",
+    "maInstallStores": "Google Play · App Store",
+    "maInstallStoresDesc": "Your own app, with its name and icon (paid), is requested in “My App in stores”.",
     "maIdentityLocked": "SGN changes the icon color",
     "maShortReset": "Use the suggested one",
     "maKeyLocked": "SGN changes the key",
@@ -10428,6 +10452,34 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "tiMiApp_tabLosDos": {
+      "what": "What looks the same on computer and phone: the brand (logo and colors), the background, the texts and what shows on both.",
+      "example": "You change the logo here and it changes on the computer address and in the app."
+    },
+    "tiMiApp_tabComputadora": {
+      "what": "What only exists on computer: turning the personalized computer sign-in on or off, the link to download the app and the link with its QR.",
+      "example": "You copy the link and email it to your users."
+    },
+    "tiMiApp_tabCelular": {
+      "what": "What only exists on the phone: turning the app on or off, its identity (short name and icon), the entry screen and how it is installed.",
+      "example": "You turn on Face ID so the app signs in with the fingerprint."
+    },
+    "tiMiApp_vistaPrevia": {
+      "what": "How your sign-in looks while you edit it. Choose to see both, only the computer or each phone screen. It updates with every change, even before you save.",
+      "example": "You change the button color and see it right away in the preview."
+    },
+    "tiMiApp_barra": {
+      "what": "The buttons to save the draft, publish, go back to the initial setup and see the history. They stay at the top while you scroll and apply to computer and phone together.",
+      "example": "You change a color, scroll down to review the texts and publish without scrolling back up."
+    },
+    "tiMiApp_instalar": {
+      "what": "How your users install the app: on Android they download the APK and sign in with the company code; on iPhone it installs from the browser; your own store app is requested separately in “My App in stores”.",
+      "example": "You send an Android user the “Download APK” button."
+    },
+    "tiMiApp_apk": {
+      "what": "Downloads SGN's app for Android (APK file). When opened, the person types your company code to sign in with your personalized sign-in.",
+      "example": "You tap “Download APK” on the phone and install it."
+    },
     "apoyo_eliminar": {
       "what": "Removes this file from the support material list. It asks you to confirm before deleting.",
       "example": "you uploaded the wrong manual: you tap the trash can, confirm, and the file leaves the list."

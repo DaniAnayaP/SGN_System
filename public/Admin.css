@@ -10071,6 +10071,75 @@ input[type="color"].cli-company{ opacity: 0.55; }
 .cli-face i{ width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.7); display: block; position: relative; }
 .cli-face i::after{ content: ""; position: absolute; inset: 0.4rem; border: 1.5px solid rgba(255,255,255,.7); border-radius: 0.35rem; }
 .cli-cap{ background: #15171f; color: #d6d8e4; font-size: 0.6rem; text-align: center; padding: 0.3rem 0 0.4rem; }
+/* Mi App por dispositivo (Daniel, 2026-11-29, «sí a lo recomendado, hazlo por piezas»): pestañas Los dos · Computadora · Celular, barra de botones fija arriba y vista previa grande. El acomodo sigue el ANCHO DEL PROPIO EDITOR (container queries), no el de la ventana. */
+.cli-frame{ container-type: inline-size; container-name: cli; display: grid; gap: 0.9rem; min-width: 0; }
+.cli-topbar{ position: sticky; top: 0; z-index: 6; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; padding: 0.5rem 0.1rem 0.6rem; background: var(--color-bg); border-bottom: 1px dashed var(--color-border); }
+.cli-topinfo{ display: flex; align-items: center; gap: 0.5rem 0.8rem; flex-wrap: wrap; min-width: 0; flex: 1 1 18rem; }
+.cli-tabs{ display: flex; gap: 0.3rem; align-items: flex-end; border-bottom: 1px solid var(--color-border); }
+.cli-tab{ display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.95rem; border: 1px solid transparent; border-bottom: 0; border-radius: 0.8rem 0.8rem 0 0; font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--color-text-secondary); background: none; cursor: pointer; min-width: 0; }
+.cli-tab:hover{ color: var(--color-accent); }
+.cli-tab[aria-selected="true"]{ background: var(--color-surface); border-color: var(--color-border); color: var(--color-accent); margin-bottom: -1px; }
+.cli-tab:focus-visible, .cli-pvb:focus-visible{ outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.cli-tab i{ font-size: 1.05rem; flex: none; }
+.cli-tab-nm{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cli-tab-state{ flex: none; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; padding: 0 0.45rem; background: rgba(40, 170, 90, 0.16); color: #1f8a49; }
+.cli-tab[data-on="0"] .cli-tab-state{ background: var(--color-bg); color: var(--color-text-secondary); box-shadow: inset 0 0 0 1px var(--color-border); }
+.cli-ed2{ display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 26rem); gap: 1rem; align-items: start; }
+.cli-pane[hidden]{ display: none; }
+.cli-panenote{ margin: 0 0 0.6rem; }
+.cli-cards{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.5rem), 1fr)); gap: 0.7rem; min-width: 0; align-items: start; }
+.cli-grp{ min-width: 0; }
+.cli-grp-full{ grid-column: 1 / -1; }
+.cli-switch{ background: color-mix(in srgb, var(--color-accent) 7%, var(--color-surface)); }
+.cli-linkwrap{ display: flex; gap: 0.9rem; flex-wrap: wrap; align-items: flex-start; }
+.cli-linkwrap .cli-qr{ flex: none; }
+.cli-linkinfo{ flex: 1 1 14rem; min-width: 0; display: grid; gap: 0.5rem; }
+.cli-install{ display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; }
+.cli-install > div{ display: grid; gap: 0.3rem; align-content: start; border: 1px solid var(--color-border); border-radius: 0.6rem; padding: 0.5rem 0.65rem; font-size: 0.78rem; }
+.cli-install .btn{ justify-self: start; text-decoration: none; }
+.cli-prev{ position: sticky; top: 4.6rem; align-self: start; display: grid; gap: 0.6rem; }
+.cli-prev-title{ margin: 0; font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
+.cli-pvtoggle{ display: none; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; border: 1px solid var(--color-border); border-radius: 0.7rem; background: var(--color-surface); color: inherit; padding: 0.4rem 0.8rem; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.cli-pvtoggle i{ font-size: 1.2rem; transition: transform 0.15s; }
+.cli-pvtoggle[aria-expanded="true"] i{ transform: rotate(180deg); }
+.cli-pvtoggle:focus-visible{ outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.cli-pvsw{ display: flex; gap: 0.25rem; flex-wrap: wrap; }
+.cli-pvb{ border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; padding: 0.1rem 0.7rem; font: inherit; font-size: 0.7rem; font-weight: 600; cursor: pointer; }
+.cli-pvb[aria-pressed="true"]{ background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-text); }
+.cli-pvbody{ display: grid; gap: 0.9rem; min-width: 0; padding: 0.7rem; border: 1px solid var(--color-border); border-radius: 0.9rem; background: color-mix(in srgb, var(--color-accent) 5%, var(--color-bg)); justify-items: stretch; }
+.cli-prev[data-view="pc"] .cli-pv-phones, .cli-prev[data-view="app"] .cli-pv-web{ display: none; }
+.cli-frame .cli-phones{ justify-content: center; gap: 0.7rem; }
+.cli-frame .cli-phone{ width: 10rem; }
+.cli-frame .cli-scrn{ height: 20rem; }
+.cli-frame .cli-web{ min-height: 12rem; }
+@container cli (max-width: 62rem){
+  .cli-ed2{ grid-template-columns: minmax(0, 1fr); }
+  .cli-prev{ position: static; order: -1; }
+  .cli-prev-title{ display: none; }
+  .cli-pvtoggle{ display: inline-flex; }
+  .cli-prev[data-collapsed="1"] .cli-pvsw, .cli-prev[data-collapsed="1"] .cli-pvbody, .cli-prev[data-collapsed="1"] > .cli-sub{ display: none; }
+  .cli-pvbody{ grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); align-items: start; }
+}
+@container cli (max-width: 44rem){
+  .cli-topinfo .cli-sub{ display: none; }
+  #cli-editor .cli-topbar{ position: static; } /* el encabezado de SGN (nombre del cliente + botones) es alto: en angosto no se queda fijo */
+}
+@container cli (max-width: 34rem){
+  .cli-tabs{ flex-wrap: nowrap; }
+  .cli-tab{ flex: 1 1 0; justify-content: center; padding: 0.45rem 0.25rem; font-size: 0.74rem; gap: 0.25rem; }
+  .cli-tab-state{ font-size: 0; width: 0.55rem; height: 0.55rem; padding: 0; border-radius: 50%; background: #28aa5a; }
+  .cli-tab[data-on="0"] .cli-tab-state{ background: var(--color-border); box-shadow: none; }
+  .cli-actions{ width: 100%; }
+  #ma-root .cli-actions{ display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; align-items: center; }
+  .cli-actions .btn{ justify-content: center; padding: 0.3rem 0.6rem; font-size: 0.74rem; min-height: 2.3rem; line-height: 1.15; text-align: center; }
+  .cli-actions .cli-btn-lbl{ display: none; }
+  .cli-actions .cli-btn-ico{ margin: 0; }
+  .cli-web .cli-brandside{ min-height: 7rem; }
+}
+@container cli (max-width: 26rem){
+  .cli-tab i{ display: none; }
+  .cli-grp{ padding: 0.6rem 0.65rem; }
+}
 /* Planes de trabajo: pestañas de planes abiertos, lista de tarjetas y el cronograma de un plan con sus niveles (reusa las clases impl-* del Cronograma de Implementación para el dibujo de semanas y barras) */
 .wp-tabs{ display: flex; gap: 0.35rem; align-items: stretch; padding: 0.4rem; margin-bottom: 1rem; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-surface); overflow-x: auto; }
 .wp-tab{ display: flex; align-items: center; gap: 0.45rem; flex: 0 1 auto; min-width: 0; max-width: 15rem; padding: 0.5rem 0.7rem; border: 0; border-radius: 0.5rem; font-family: inherit; font-size: 0.78rem; font-weight: 600; color: var(--color-text-secondary); background: transparent; cursor: pointer; white-space: nowrap; }
