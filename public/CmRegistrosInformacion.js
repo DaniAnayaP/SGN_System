@@ -938,7 +938,7 @@ function openFlexColumnsModal() {
     const s = { data: null, draft: new Map(), clsColor: {}, busy: false, error: "", saved: "", changed: false, role: null, strip: null };
     const foldCls = (v) => String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
     const url = `${API}/${encodeURIComponent(reg.key)}/columns`;
-    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); if (s.changed) location.reload(); }; // con algo guardado, la tabla se arma de nuevo con los nombres y colores nuevos
+    const close = () => { if (window.AnClassPicker) window.AnClassPicker.clearContext(pickerCtx); overlay.remove(); document.removeEventListener('keydown', onKey); if (s.changed) location.reload(); }; // con algo guardado, la tabla se arma de nuevo con los nombres y colores nuevos
     const onKey = (event) => { if (event.key === 'Escape' && !s.busy) close(); };
     document.addEventListener('keydown', onKey);
     overlay.addEventListener('mousedown', (event) => { if (event.target === overlay && !s.busy) close(); });
@@ -967,6 +967,22 @@ function openFlexColumnsModal() {
         const color = colorOfClass(cls);
         return CLASS_COLORS.map((hex, i) => `<button type="button" class="reg-fx-dot" data-cm="color" data-id="${esc(c.id)}" data-k="${i}" style="background:${hex}" aria-pressed="${color === i ? 'true' : 'false'}" aria-label="${esc(t(`main.flexColor_${i}`))}"></button>`).join('');
     };
+    // El selector de clasificación (AnClassPicker.js, Daniel, 2026-11-28, «Sí, pásalo a Registros Información»): de dónde saca esta ventana las clasificaciones (las del registro, con lo que se escribió sin guardar),
+    // el primer color libre y el color que se elige al CREAR una nueva (s.clsColor, que colorOfClass ya respeta).
+    const pickerCtx = {
+        t, esc, CLASS_COLORS,
+        classStats: () => {
+            const m = new Map();
+            const add = (name) => { const f = foldCls(name); if (!f) return null; if (!m.has(f)) m.set(f, { name: String(name).trim(), n: 0, color: null }); return m.get(f); };
+            ((s.data && s.data.classes) || []).forEach((x) => add(x.name));
+            ((s.data && s.data.columns) || []).forEach((c) => { const g = add(eff(c).cls); if (g) g.n += 1; });
+            m.forEach((g) => { g.color = CLASS_COLORS[colorOfClass(g.name)] || null; });
+            return [...m.values()];
+        },
+        nextClassColor: () => { const used = new Set([...((s.data && s.data.classes) || []).map((x) => x.color), ...Object.values(s.clsColor)]); for (let i = 0; i < CLASS_COLORS.length; i += 1) if (!used.has(i)) return i; return 0; },
+        reserveClassColor: (name, idx) => { if (Number.isInteger(idx)) s.clsColor[foldCls(name)] = idx; },
+    };
+    if (window.AnClassPicker) window.AnClassPicker.setContext(pickerCtx, overlay);
     const roleName = (r) => t(r === 'key' ? 'main.regRoleKey' : 'main.regRoleData');
     const pl = (key, n, params) => t(n === 1 ? `${key}1` : key, params); // singular («1 renglón») o plural
     // el panel de revisión del cambio de papel, justo debajo de la columna (Daniel, 2026-11-28, «Sí a las recomendadas»)
@@ -1233,13 +1249,29 @@ function openFlexLoadModal() {
     // las clasificaciones que ya tiene el registro (con su color): al escribir una igual se toma el mismo color
     const foldCls = (v) => String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
     ((st.data && st.data.classes) || []).forEach((x) => { s.classColors[foldCls(x.name)] = x.color; });
-    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); if (s.result) location.reload(); }; // con una carga guardada, la tabla se arma de nuevo (un registro libre puede traer columnas nuevas y uno vacío no tenía ninguna)
+    const close = () => { if (window.AnClassPicker) window.AnClassPicker.clearContext(pickerCtx); overlay.remove(); document.removeEventListener('keydown', onKey); if (s.result) location.reload(); }; // con una carga guardada, la tabla se arma de nuevo (un registro libre puede traer columnas nuevas y uno vacío no tenía ninguna)
     const onKey = (event) => { if (event.key === 'Escape' && !s.busy) close(); };
     document.addEventListener('keydown', onKey);
     overlay.addEventListener('mousedown', (event) => { if (event.target === overlay && !s.busy) close(); });
     const errBox = () => `<p class="admin-error" id="reg-i-error" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>`;
     const nextClassColor = () => { const used = new Set(Object.values(s.classColors)); for (let i = 0; i < CLASS_COLORS.length; i += 1) if (!used.has(i)) return i; return Object.keys(s.classColors).length % CLASS_COLORS.length; };
     const ensureClassColor = (c) => { const f = foldCls(c.cls); if (f && s.classColors[f] === undefined) s.classColors[f] = nextClassColor(); };
+    // El selector de clasificación (AnClassPicker.js): las del registro (con su color) más las que traen las columnas de esta carga; cuántas columnas la usan; el color que se elige al CREAR una nueva se reserva en s.classColors.
+    const pickerCtx = {
+        t, esc, CLASS_COLORS,
+        classStats: () => {
+            // cuántas columnas la usan = nombres de columna distintos (la tabla trae una por carga: «Exist» en tres cargas es UNA columna del registro)
+            const m = new Map();
+            const add = (cls, colName) => { const f = foldCls(cls); if (!f) return; if (!m.has(f)) m.set(f, { name: String(cls).trim(), names: new Set(), color: null }); if (colName !== undefined) m.get(f).names.add(foldCls(colName)); };
+            ((st.data && st.data.classes) || []).forEach((x) => add(x.name));
+            ((st.data && st.data.columns) || []).forEach((c) => add(c.cls, c.name || c.label || c.key));
+            (s.cols || []).forEach((c) => { if (s.mode === 'asis' || c.st === 'new') add(c.cls, c.name || String(c.i)); });
+            return [...m.entries()].map(([f, g]) => ({ name: g.name, n: g.names.size, color: CLASS_COLORS[s.classColors[f]] || null }));
+        },
+        nextClassColor,
+        reserveClassColor: (name, idx) => { if (Number.isInteger(idx)) s.classColors[foldCls(name)] = idx; },
+    };
+    if (window.AnClassPicker) window.AnClassPicker.setContext(pickerCtx, overlay);
     const classList = () => {
         const names = new Map();
         ((st.data && st.data.classes) || []).forEach((x) => names.set(foldCls(x.name), x.name));
