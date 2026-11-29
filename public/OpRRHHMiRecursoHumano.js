@@ -234,13 +234,9 @@ function jobPositionCostCenterIds(jp) {
     }
 }
 
-// --- Departamento(s) Asignado(s) — always a live reflection of whichever
-// Puesto is picked (see getJobPositionDepartments in db.js); "Nuevo
-// Registro" just previews it as plain text as soon as a Puesto is chosen,
-// nothing to check by hand anymore.
-function renderDepartmentPreview(container, jobPosition) {
-    container.textContent = formatDepartments(jobPosition?.departments);
-}
+// --- Departamento(s) Asignado(s) — siempre un reflejo del Puesto de la persona
+// (ver getJobPositionDepartments en db.js); en «Nuevo Registro» ya no se
+// muestra (no se elige ahí y no hacía nada): se asigna después.
 function formatDepartments(departments) {
     if (!departments || !departments.length) return '—';
     return departments.map((d) => Dashboard.t(DEPARTMENT_LABEL_KEYS[d] || d)).join(', ');
@@ -705,9 +701,8 @@ const emailInput = document.getElementById('new-record-email');
 const personalEmailInput = document.getElementById('new-record-personal-email');
 const positionInput = document.getElementById('new-record-position');
 const startDateInput = document.getElementById('new-record-start-date');
-const siteSelect = document.getElementById('new-record-site');
+const siteList = document.getElementById('new-record-sites');
 const costCenterSelect = document.getElementById('new-record-cost-center');
-const departmentsPreview = document.getElementById('new-record-departments');
 const newRecordError = document.getElementById('new-record-error');
 const newRecordSaveBtn = document.getElementById('new-record-save');
 const newRecordCancelBtn = document.getElementById('new-record-cancel');
@@ -723,30 +718,64 @@ function closeNewRecordModal() {
 // openNewRecordModal, which re-runs every time the modal opens) so the
 // listener never stacks duplicates.
 positionInput.addEventListener('change', () => {
-    const jp = jobPositions.find((p) => String(p.id) === positionInput.value);
     refreshNewRecordCenters();
-    renderDepartmentPreview(departmentsPreview, jp);
 });
-siteSelect.addEventListener('change', refreshNewRecordCenters);
 
-// El sitio es lo que se pide primero; el centro de costos es secundario y sale de ese sitio (y, si el Puesto lo limita, solo los centros de ese Puesto). Sin sitio elegido solo sale «Ninguno».
-function populateSiteSelect(select) {
-    select.innerHTML = '';
-    const placeholder = document.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = Dashboard.t('main.fuelSelectReason');
-    select.appendChild(placeholder);
-    (assignmentOptions.sites || []).forEach((site) => {
-        const opt = document.createElement('option');
-        opt.value = site.code;
-        opt.textContent = assignOptionLabel('sites', site.code);
-        select.appendChild(opt);
+// Los sitios donde va a trabajar se eligen uno, varios o todos (la misma lista de casillas de «Asignación a laborar»). Es lo que se pide primero; el centro de costos es secundario y sale de esos sitios
+// (y, si el Puesto lo limita, solo los centros de ese Puesto). Sin sitio elegido solo sale «Ninguno».
+let siteBoxes = [];
+let siteAllBox = null;
+function populateSiteList() {
+    siteList.innerHTML = '';
+    siteBoxes = [];
+    siteAllBox = null;
+    const sites = assignmentOptions.sites || [];
+    const addRow = (label, onChange) => {
+        const li = document.createElement('li');
+        const row = document.createElement('label');
+        row.className = 'logout-mode-option';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.addEventListener('change', onChange);
+        const span = document.createElement('span');
+        span.textContent = label;
+        row.append(box, span);
+        li.appendChild(row);
+        siteList.appendChild(li);
+        return box;
+    };
+    if (!sites.length) {
+        const empty = document.createElement('li');
+        empty.className = 'layout-muted';
+        empty.textContent = Dashboard.t('main.hrAssignNoOptions');
+        siteList.appendChild(empty);
+        return;
+    }
+    // «Todos» solo cuando hay más de un sitio; con uno solo basta su casilla.
+    if (sites.length > 1) {
+        siteAllBox = addRow(Dashboard.t('main.hrAssignAll'), () => {
+            siteBoxes.forEach((b) => { b.checked = siteAllBox.checked; });
+            refreshNewRecordCenters();
+        });
+    }
+    sites.forEach((site) => {
+        const box = addRow(assignOptionLabel('sites', site.code), () => {
+            if (siteAllBox) siteAllBox.checked = siteBoxes.every((b) => b.checked);
+            refreshNewRecordCenters();
+        });
+        box.dataset.value = site.code;
+        siteBoxes.push(box);
     });
+}
+// Los códigos de sitio marcados, en el orden de la lista.
+function pickedSites() {
+    return siteBoxes.filter((b) => b.checked).map((b) => b.dataset.value);
 }
 function refreshNewRecordCenters() {
     const jp = jobPositions.find((p) => String(p.id) === positionInput.value);
     const byPosition = jobPositionCostCenterIds(jp);
-    const bySite = siteSelect.value ? (assignmentOptions.costCenters || []).filter((cc) => cc.siteCode === siteSelect.value).map((cc) => cc.id) : [];
+    const sitesPicked = pickedSites();
+    const bySite = sitesPicked.length ? (assignmentOptions.costCenters || []).filter((cc) => sitesPicked.includes(cc.siteCode)).map((cc) => cc.id) : [];
     const allowed = byPosition ? bySite.filter((id) => byPosition.includes(id)) : bySite;
     const currentValue = costCenterSelect.value ? Number(costCenterSelect.value) : null;
     populateCostCenterSelect(costCenterSelect, currentValue && allowed.includes(currentValue) ? currentValue : null, allowed);
@@ -759,9 +788,8 @@ function openNewRecordModal() {
     personalEmailInput.value = '';
     populateJobPositionSelect(positionInput);
     startDateInput.value = '';
-    populateSiteSelect(siteSelect);
+    populateSiteList();
     refreshNewRecordCenters();
-    renderDepartmentPreview(departmentsPreview, null);
     newRecordError.hidden = true;
     newRecordModal.hidden = false;
     givenNamesInput.focus();
@@ -769,8 +797,9 @@ function openNewRecordModal() {
 
 async function saveNewRecord() {
     // Lo único obligatorio: nombre, apellido y sitio; el mensaje dice cuáles faltan.
-    const missing = [['main.hrGivenNames', givenNamesInput], ['main.hrSurnames', surnamesInput], ['main.hrNewRecordSite', siteSelect]]
-        .filter(([, el]) => !el.value.trim()).map(([key]) => Dashboard.t(key));
+    const sitesPicked = pickedSites();
+    const missing = [['main.hrGivenNames', givenNamesInput.value], ['main.hrSurnames', surnamesInput.value], ['main.hrNewRecordSite', sitesPicked.length ? 'ok' : '']]
+        .filter(([, value]) => !value.trim()).map(([key]) => Dashboard.t(key));
     if (missing.length) {
         newRecordError.textContent = Dashboard.t('main.hrNewRecordMissing', { fields: missing.join(', ') });
         newRecordError.hidden = false;
@@ -788,7 +817,8 @@ async function saveNewRecord() {
             body: JSON.stringify({
                 givenNames: givenNamesInput.value.trim(),
                 surnames: surnamesInput.value.trim(),
-                siteCode: siteSelect.value,
+                // todos los sitios marcados = «todos» (como en la lista de Asignación a laborar: los que se contraten después también entran)
+                siteCodes: sitesPicked.length > 1 && sitesPicked.length === (assignmentOptions.sites || []).length ? 'all' : sitesPicked,
                 email: emailInput.value.trim(),
                 personalEmail: personalEmailInput.value.trim(),
                 position: selectedJobPosition?.name || '',

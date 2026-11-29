@@ -25,7 +25,7 @@
             pickAssets: 'Elegir qué activos ver', apTitle: 'Activos visibles', apCount: '{n} de {t} activos visibles', apAll: 'Todos', apNone: 'Ninguno', apSearch: 'Buscar por código, tipo o zona', apNoResults: 'Ningún activo coincide.', apClose: 'Cerrar',
             search: 'Buscar', searchAll: 'Buscar en todo el Layout', searchIn: 'Buscar en {z}', searchClear: 'Borrar', searchTypes: 'Buscar en', searchFieldsAll: 'Todos', searchSelected: '{n} elegidos', searchField: { zone: 'Zona', furniture: 'Mobiliario', place: 'Ubicación', sku: 'SKU', desc: 'Descripción', cat: 'Categoría' },
             searchClose: 'Cerrar', groupMap: 'Croquis', namesBtn: 'Nombres de las zonas', spaceType: { rack: 'Anaquel', rackpal: 'Rack', cabinet: 'Gabeta', pallet: 'Tarima en piso', cold: 'Frío', cart: 'Rack móvil' },
-            searchMode: 'Tipo de Filtro', searchModes: { startsWith: 'Inicia con', contains: 'Contiene', equals: 'Igual que' },
+            searchMode: 'Tipo de Filtro', searchModes: { startsWith: 'Inicia con', endsWith: 'Termina con', contains: 'Contiene', equals: 'Igual que' },
             searchSigns: 'Signos de búsqueda', searchSign: { before: 'Antes', after: 'Después', comma: 'Otra búsqueda' }, searchSignOff: 'No aplica con este tipo de filtro',
             searchSignHelp: { before: 'Otra palabra ANTES · rack$cajón', after: 'Otra palabra DESPUÉS · rack@cajón', comma: 'Sirve cualquiera de las dos · rack, estante' },
             searchScopeLabel: 'Buscando en:', searchScopeZone: '{z} (tocar para ampliar)', searchScopeAll: 'Todo el Layout (tocar para limitar a {z})', searchHint: 'Escribe una zona, un mobiliario, una ubicación, un SKU o una descripción. Con comas se busca cualquiera de las palabras.', searchHintNoCodes: 'Escribe una zona, un mobiliario o una ubicación. Con comas se busca cualquiera de las palabras.',
@@ -56,7 +56,7 @@
             pickAssets: 'Choose which assets to show', apTitle: 'Visible assets', apCount: '{n} of {t} assets visible', apAll: 'All', apNone: 'None', apSearch: 'Search by code, type or zone', apNoResults: 'No asset matches.', apClose: 'Close',
             search: 'Search', searchAll: 'Search the whole Layout', searchIn: 'Search in {z}', searchClear: 'Clear', searchTypes: 'Search in', searchFieldsAll: 'All', searchSelected: '{n} selected', searchField: { zone: 'Zone', furniture: 'Furniture', place: 'Location', sku: 'SKU', desc: 'Description', cat: 'Category' },
             searchClose: 'Close', groupMap: 'Sketch', namesBtn: 'Zone names', spaceType: { rack: 'Rack (shelf)', rackpal: 'Pallet rack', cabinet: 'Cabinet', pallet: 'Floor pallet', cold: 'Cold', cart: 'Mobile rack' },
-            searchMode: 'Filter type', searchModes: { startsWith: 'Starts with', contains: 'Contains', equals: 'Equal to' },
+            searchMode: 'Filter type', searchModes: { startsWith: 'Starts with', endsWith: 'Ends with', contains: 'Contains', equals: 'Equal to' },
             searchSigns: 'Search signs', searchSign: { before: 'Before', after: 'After', comma: 'Another search' }, searchSignOff: 'Not available with this filter type',
             searchSignHelp: { before: 'Another word BEFORE · rack$drawer', after: 'Another word AFTER · rack@drawer', comma: 'Either one matches · rack, shelf' },
             searchScopeLabel: 'Searching in:', searchScopeZone: '{z} (tap to widen)', searchScopeAll: 'Whole Layout (tap to limit to {z})', searchHint: 'Type a zone, a furniture item, a location, a SKU or a description. With commas, any of the words matches.', searchHintNoCodes: 'Type a zone, a furniture item or a location. With commas, any of the words matches.',
@@ -490,7 +490,7 @@
     const searchFieldKeys = () => SEARCH_FIELDS.filter((k) => !(locked('codes') && (k === 'sku' || k === 'desc')));
     const SEARCH_RED = '#C0392B';
     // mode = el "Tipo de Filtro" de las tablas: Inicia con, Contiene (el de siempre) o Igual que.
-    const SEARCH_MODES = ['startsWith', 'contains', 'equals'];
+    const SEARCH_MODES = ['startsWith', 'endsWith', 'contains', 'equals'];
     const searchState = { open: false, q: '', fields: [], mode: 'contains', scope: false, timer: null, ctl: null, seq: 0, busy: false, error: false, results: null };
     const foldText = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     const fill = (text, vars) => Object.keys(vars).reduce((acc, k) => acc.split(`{${k}}`).join(vars[k]), text);
@@ -514,7 +514,7 @@
     // Los signos de la búsqueda (SearchSyntax.js) para quien no los tiene a la mano en el teclado: $ = otra palabra antes, @ = otra palabra después, coma = otra búsqueda. Con Inicia con no hay nada «antes» del
     // arranque y con Igual que solo cuenta la coma, así que esos signos se apagan.
     const SIGN_KEYS = { '$': 'before', '@': 'after', ',': 'comma' };
-    const signOff = (sign, mode) => (sign === '$' && mode !== 'contains') || (sign === '@' && mode === 'equals');
+    const signOff = (sign, mode) => (sign === '$' && (mode === 'startsWith' || mode === 'equals')) || (sign === '@' && (mode === 'endsWith' || mode === 'equals'));
     // Escribe el signo donde está el cursor de la caja (la coma lleva su espacio) y deja el cursor justo después, con el teclado abierto.
     function insertSign(inputId, sign, onChange) {
         const input = document.getElementById(inputId);

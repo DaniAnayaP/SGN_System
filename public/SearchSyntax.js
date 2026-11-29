@@ -6,8 +6,8 @@
 //   rack$número@cajón                                        → «número» antes y «cajón» después; varias palabras con el mismo signo piden todas: rack@cajón@tapa
 //   rack$cajón, estante                                      → lo uno, o bien «estante»
 // «Antes» y «después» valen en cualquier parte del texto (no hace falta que estén pegadas). Mayúsculas, acentos y espacios junto a la coma o al signo no cuentan.
-// Con el tipo de filtro: Contiene = la palabra puede estar en cualquier parte; Inicia con = debe abrir el texto (así que solo sirve @); Igual que = el texto es exactamente esa palabra y los signos
-// no se usan (ahí «$» y «@» son letras normales). El signo # todavía no tiene significado: se busca como una letra más.
+// Con el tipo de filtro: Contiene = la palabra puede estar en cualquier parte; Inicia con = debe abrir el texto (así que solo sirve @); Termina con = debe cerrar el texto (así que solo sirve $; los espacios
+// del final no cuentan); Igual que = el texto es exactamente esa palabra y los signos no se usan (ahí «$» y «@» son letras normales). El signo # todavía no tiene significado: se busca como una letra más.
 (function (root, factory) {
     if (typeof module === 'object' && module.exports) module.exports = factory();
     else root.SearchSyntax = factory();
@@ -64,6 +64,13 @@
         };
         if (mode === 'startsWith') {
             if (v.startsWith(m) && ok(0)) out.push(0);
+            return out;
+        }
+        if (mode === 'endsWith') {
+            // debe cerrar el texto: los espacios del final no cuentan («ABC » termina con ABC); sin palabra buscada (@cajón, $número) el punto es el final del texto
+            const end = v.replace(/\s+$/, '').length;
+            const pos = end - m.length;
+            if (pos >= 0 && v.slice(pos, end) === m && ok(pos)) out.push(pos);
             return out;
         }
         if (m === '') {

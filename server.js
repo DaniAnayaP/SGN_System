@@ -16496,7 +16496,7 @@ app.put('/api/business/layout/qr-locks', requireAuth, (req, res) => {
 // Buscador de la página pública (la lupa): zonas, categorías de las zonas y códigos, mientras se escribe. Sin sesión, con el mismo código aleatorio del QR y un tope por IP (más alto que el de
 // las demás rutas públicas porque se pide al ir escribiendo). Los códigos son solo los que ya tienen ficha pública (los completos), con su ficha y el lugar donde están según Relación Código;
 // nunca costos ni datos internos. fields = en qué se busca, separados por coma: zone, furniture (mobiliario: clasificación y tipo del activo de cada Huella-Espacio), place (ubicación: el código del espacio),
-// sku, desc, cat; sin fields (o vacío) se busca en todos; z = limitar a una zona; mode = startsWith | contains | equals (los mismos tres del "Tipo de Filtro" de las tablas). type (all | zone | cat | code) sigue
+// sku, desc, cat; sin fields (o vacío) se busca en todos; z = limitar a una zona; mode = startsWith | endsWith | contains | equals (los mismos cuatro del "Tipo de Filtro" de las tablas). type (all | zone | cat | code) sigue
 // funcionando para las páginas que todavía lo mandan.
 const publicSearchLimiter = rateLimit({ windowMs: 60 * 1000, max: 240, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many requests.' } });
 const foldText = (s) => String(s == null ? '' : s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -16527,7 +16527,7 @@ const PUBLIC_SEARCH_FIELDS = ['zone', 'furniture', 'place', 'sku', 'desc', 'cat'
 const PUBLIC_SEARCH_LEGACY_TYPES = { zone: ['zone'], cat: ['cat'], code: ['sku', 'desc', 'cat'] };
 // Igual que el "Tipo de Filtro" de las tablas: Inicia con, Contiene o Igual que, con la misma sintaxis (coma = cualquiera de las búsquedas, $ = otra palabra antes, @ = otra palabra después). El motor es
 // uno solo para todo el sistema (public/SearchSyntax.js): la pantalla y el servidor leen igual lo escrito. Mayúsculas, acentos y espacios junto a la coma o al signo no cuentan.
-const PUBLIC_SEARCH_MODES = ['startsWith', 'contains', 'equals'];
+const PUBLIC_SEARCH_MODES = ['startsWith', 'endsWith', 'contains', 'equals'];
 // Lo escrito en la URL: hasta 80 letras y 6 búsquedas separadas por coma.
 const publicSearchQuery = (raw) => String(raw || '').slice(0, 80).split(',').slice(0, 6).join(',');
 const publicSearchMatcher = (mode, query) => {
@@ -22165,10 +22165,15 @@ app.post('/api/business/hr-workers', requireAuth, async (req, res) => {
     if (!req.user.isClientAdmin && !canCreateColumn(getUserEffectiveGrants(req.user.sub), 'mi-recurso-humano', 'colHrWorkerCreateAuth')) {
         return res.status(403).json({ message: 'No tienes permiso para crear registros aquí.' });
     }
-    const { givenNames, surnames, siteCode, position, jobPositionId, startDate, costCenterId, email, personalEmail } = req.body || {};
+    const { givenNames, surnames, siteCode, siteCodes, position, jobPositionId, startDate, costCenterId, email, personalEmail } = req.body || {};
     // Lo mínimo para dar de alta (Daniel, 2026-11-26): nombre, apellido y el SITIO donde va a trabajar (de él sale la cadena de acceso). El correo, el puesto, la fecha de ingreso y el centro de costos son opcionales y se llenan después; el departamento se asigna después.
-    if (!givenNames?.trim() || !surnames?.trim() || typeof siteCode !== 'string' || !siteCode.trim()) {
-        return res.status(400).json({ message: 'givenNames, surnames, and siteCode are required.' });
+    // Desde 2026-11-29 los sitios pueden ser uno o varios: `siteCodes` = un arreglo de códigos o 'all' (todos los contratados); `siteCode` (uno solo) se sigue aceptando.
+    let chosenSites = [];
+    if (siteCodes === 'all') chosenSites = 'all';
+    else if (Array.isArray(siteCodes)) chosenSites = [...new Set(siteCodes.filter((s) => typeof s === 'string' && s.trim()).map((s) => s.trim()))];
+    else if (typeof siteCode === 'string' && siteCode.trim()) chosenSites = [siteCode.trim()];
+    if (!givenNames?.trim() || !surnames?.trim() || (chosenSites !== 'all' && !chosenSites.length)) {
+        return res.status(400).json({ message: 'givenNames, surnames, and siteCode (or siteCodes) are required.' });
     }
     const cleanEmail = typeof email === 'string' ? email.trim() : '';
     if (cleanEmail && !/^\S+@\S+\.\S+$/.test(cleanEmail)) {
@@ -22185,7 +22190,7 @@ app.post('/api/business/hr-workers', requireAuth, async (req, res) => {
         return res.status(400).json({ message: 'startDate must be a valid date (YYYY-MM-DD).' });
     }
     const options = hrAssignmentOptions(req.user.clientId, req.user.isTestAccount);
-    if (!options.sites.includes(siteCode.trim())) {
+    if (chosenSites === 'all' ? !options.sites.length : chosenSites.some((code) => !options.sites.includes(code))) {
         return res.status(400).json({ message: 'siteCode does not belong to this client.' });
     }
     const jobPosition = jobPositionId ? getJobPositionById(jobPositionId, req.user.clientId, req.user.isTestAccount) : null;
@@ -22196,7 +22201,7 @@ app.post('/api/business/hr-workers', requireAuth, async (req, res) => {
     if (costCenterId && !center) {
         return res.status(400).json({ message: 'costCenterId does not belong to this client.' });
     }
-    if (center && center.site_code !== siteCode.trim()) {
+    if (center && chosenSites !== 'all' && !chosenSites.includes(center.site_code)) {
         return res.status(400).json({ message: 'costCenterId does not belong to the chosen site.' });
     }
     // Arranque de «Asignación a laborar»: el sitio elegido y, si se eligió, su centro de costos; los departamentos son los de su Puesto que el cliente tiene contratados (si hay Puesto y centro pero el Puesto no trae departamentos, todos los contratados, como antes);
@@ -22204,7 +22209,7 @@ app.post('/api/business/hr-workers', requireAuth, async (req, res) => {
     const positionDepartments = jobPosition ? getJobPositionDepartments(jobPosition.id).filter((key) => options.departments.includes(key)) : [];
     const resolved = resolveHrAssignment({
         clientId: req.user.clientId, forTestAccount: req.user.isTestAccount, current: { departments: null, sites: null, costCenters: null },
-        patch: { departments: positionDepartments.length ? positionDepartments : (jobPosition && center ? 'all' : null), sites: [siteCode.trim()], costCenters: center ? [center.id] : 'all' },
+        patch: { departments: positionDepartments.length ? positionDepartments : (jobPosition && center ? 'all' : null), sites: chosenSites, costCenters: center ? [center.id] : 'all' },
     });
     if (!resolved.ok) return res.status(400).json({ message: resolved.message });
     const assignment = resolved.value;

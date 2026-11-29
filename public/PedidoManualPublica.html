@@ -396,7 +396,7 @@ const TEXT = {
     es: {
         title: 'Pedido Manual', loading: 'Cargando…', notFound: 'Este QR ya no corresponde a ningún centro de costos.', searchTitle: 'Buscar artículo', searchPlaceholder: 'Código, descripción, UdM o categoría',
         search: 'Buscar', searchClear: 'Borrar', searchTypes: 'Buscar en', searchFieldsAll: 'Todos', searchSelected: '{n} elegidos', searchField: { code: 'Código', desc: 'Descripción', uom: 'UdM', cat: 'Categoría' },
-        searchMode: 'Tipo de Filtro', searchModes: { startsWith: 'Inicia con', contains: 'Contiene', equals: 'Igual que' },
+        searchMode: 'Tipo de Filtro', searchModes: { startsWith: 'Inicia con', endsWith: 'Termina con', contains: 'Contiene', equals: 'Igual que' },
         searchSigns: 'Signos de búsqueda', searchSign: { before: 'Antes', after: 'Después', comma: 'Otra búsqueda' }, searchSignOff: 'No aplica con este tipo de filtro',
         searchSignHelp: { before: 'Otra palabra ANTES · rack$cajón', after: 'Otra palabra DESPUÉS · rack@cajón', comma: 'Sirve cualquiera de las dos · rack, estante' },
         typeMore: 'Escribe al menos 2 letras o números.', typeOne: 'Escribe al menos 1 letra o número.', none: 'No se encontró nada con eso.', noRelated: 'Este centro de costos todavía no tiene códigos relacionados (Relación Código): no hay nada que pedir.', pickPlace: 'Elige primero el lugar que solicita: así ves los códigos que se le pueden enviar.', fillFirst: 'Primero escribe quién pide y elige el lugar que solicita: así se habilita la lista de códigos.', fillFirstNoPlace: 'Primero escribe quién pide: así se habilita la lista de códigos.', noRelatedPlace: 'Este lugar todavía no tiene códigos habilitados para envío (Relación Código Envío): no hay nada que pedir.', changePlace: 'Cada lugar tiene sus propios códigos: al cambiar de lugar se borra lo que ya escribiste en el pedido. ¿Cambiar de lugar?', errRelated: 'Un artículo ya no está habilitado para ese lugar (o centro de costos): quítalo del pedido.', more: 'Hay más resultados: escribe más para acotar.',
@@ -417,7 +417,7 @@ const TEXT = {
     en: {
         title: 'Manual Order', loading: 'Loading…', notFound: 'This QR no longer matches any cost center.', searchTitle: 'Find an item', searchPlaceholder: 'Code, description, UoM or category',
         search: 'Search', searchClear: 'Clear', searchTypes: 'Search in', searchFieldsAll: 'All', searchSelected: '{n} selected', searchField: { code: 'Code', desc: 'Description', uom: 'UoM', cat: 'Category' },
-        searchMode: 'Filter type', searchModes: { startsWith: 'Starts with', contains: 'Contains', equals: 'Equal to' },
+        searchMode: 'Filter type', searchModes: { startsWith: 'Starts with', endsWith: 'Ends with', contains: 'Contains', equals: 'Equal to' },
         searchSigns: 'Search signs', searchSign: { before: 'Before', after: 'After', comma: 'Another search' }, searchSignOff: 'Not available with this filter type',
         searchSignHelp: { before: 'Another word BEFORE · rack$drawer', after: 'Another word AFTER · rack@drawer', comma: 'Either one matches · rack, shelf' },
         typeMore: 'Type at least 2 letters or numbers.', typeOne: 'Type at least 1 letter or number.', none: 'Nothing was found.', noRelated: 'This cost center has no related codes yet (Code Relation): there is nothing to order.', pickPlace: 'Choose the requesting place first: that way you see the codes that can be shipped to it.', fillFirst: 'First type who is ordering and choose the requesting place: that enables the list of codes.', fillFirstNoPlace: 'First type who is ordering: that enables the list of codes.', noRelatedPlace: 'This place has no codes enabled for shipping yet (Shipping Code Relation): there is nothing to order.', changePlace: 'Each place has its own codes: changing the place clears what you already typed in the order. Change the place?', errRelated: 'An item is no longer enabled for that place (or cost center): remove it from the order.', more: 'There are more results: type more to narrow them.',
@@ -484,12 +484,12 @@ let sentInfo = null;
 let timer = null;
 let seq = 0;
 const FIELD_KEYS = ['code', 'desc', 'uom', 'cat'];
-const SEARCH_MODES = ['startsWith', 'contains', 'equals'];
+const SEARCH_MODES = ['startsWith', 'endsWith', 'contains', 'equals'];
 // Lo escrito se lee con el mismo motor que las tablas y el servidor (SearchSyntax.js): varias búsquedas separadas por coma (sirve CUALQUIERA); $ = otra palabra ANTES y @ = otra palabra DESPUÉS. Hasta 80 letras y 6 búsquedas.
 const searchTerms = (raw) => String(raw == null ? '' : raw).slice(0, 80).split(',').slice(0, 6).join(',');
 const ready = () => window.SearchSyntax.ready(mode, searchTerms(query));
 const SIGN_KEYS = { '$': 'before', '@': 'after', ',': 'comma' };
-const signOff = (sign) => (sign === '$' && mode !== 'contains') || (sign === '@' && mode === 'equals');
+const signOff = (sign) => (sign === '$' && (mode === 'startsWith' || mode === 'equals')) || (sign === '@' && (mode === 'endsWith' || mode === 'equals'));
 // Marca lo que cumple, como en las tablas: la palabra buscada resaltada y las de $ y @ más claro; con Igual que no se marca.
 function highlight(text) {
     const t = String(text == null ? '' : text);

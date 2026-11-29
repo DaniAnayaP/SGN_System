@@ -2105,6 +2105,7 @@
     "filterColumn": "Filter by this column",
     "filterModeLabel": "Filter type",
     "filterModeStartsWith": "Starts with",
+    "filterModeEndsWith": "Ends with",
     "filterModeContains": "Contains",
     "filterModeEquals": "Equal to",
     "filterSignsLabel": "Search signs",
@@ -2499,7 +2500,14 @@
     "legendTypingRow4": "contain VALE: a comma with nothing after it is ignored",
     "legendTypingRow5": "start with VALE **or** start with ABI",
     "legendTypingRow6": "are exactly GEA or TRAMET (this already worked)",
-    "legendTypingNote": "It is \"or\": it adds results together. The comma can't ask for \"VALE and ABI at once\".",
+    "legendTypingRow7": "end with VALE **or** end with ABI",
+    "legendTypingRow8": "contain rack and have cajón **before** rack",
+    "legendTypingRow9": "contain rack and have cajón **after** rack",
+    "legendTypingRow10": "contain rack, with número **before** and cajón **after**",
+    "legendTypingRow11": "contain rack with cajón before **or** contain estante",
+    "legendTypingRow12": "start with rack and have cajón after",
+    "legendTypingRow13": "end with rack and have cajón before",
+    "legendTypingNote": "It is \"or\": it adds results together. The comma can't ask for \"VALE and ABI at once\". The signs $ (before) and @ (after) go stuck to the searched word and ask for everything you type (an \"and\"). With Starts with only @ works, with Ends with only $ works, and with Equal to neither is used.",
     "columnLegendColorsHeading": "Colors",
     "columnLegendIconsHeading": "Icons on this table",
     "toolbarGroup_design": "Layout",
@@ -5766,6 +5774,7 @@
     "totalsLabel_startsWith": "Start with «{text}»",
     "totalsLabel_contains": "Contain «{text}»",
     "totalsLabel_equals": "Equal to «{text}»",
+    "totalsLabel_endsWith": "End with «{text}»",
     "totalsLabel_range": "From {from} to {to}",
     "totalsLabel_from": "From {from}",
     "totalsLabel_to": "Up to {to}",
@@ -9499,8 +9508,8 @@
     "filterCatSearchHint": "Code, name, description...",
     "filterFleetSearchHint": "Eco unit, plates, brand/model...",
     "newHireRecord": "New Record",
-    "hrNewRecordHint": "Only first name, surname and site are asked for. The rest (email, position, start date, cost center, phone and status) is filled in later, directly from the table row.",
-    "hrNewRecordSite": "Site where they will work",
+    "hrNewRecordHint": "Only first name, surname and at least one site are asked for. The rest (email, position, start date, cost center, phone and status) is filled in later, directly from the table row.",
+    "hrNewRecordSite": "Site(s) where they will work",
     "hrNewRecordMissing": "Missing: {fields}.",
     "hrGivenNames": "Given name(s)",
     "hrSurnames": "Surname(s)",
@@ -9833,6 +9842,7 @@
     "pmNSelected": "{n} selected",
     "pmFilterType": "Filter type",
     "pmModeStarts": "Starts with",
+    "pmModeEnds": "Ends with",
     "pmModeContains": "Contains",
     "pmModeEquals": "Equal to",
     "pmSigns": "Search signs",
@@ -11490,8 +11500,8 @@
       "example": "you tick the Chihuahua site and not the Puebla one."
     },
     "hrNewRecordSite": {
-      "what": "The site where the person will work. Together with first name and surname it is the minimum to register them: their chain of access starts with it (their cost centers come from this site). The cost center, email, position and start date are filled in later, and the department is assigned once the reason for the vacancy is known.",
-      "example": "CDCHI (Chihuahua Distribution Center)."
+      "what": "The site or sites where the person will work: tick one, several or «All». Together with first name and surname it is the minimum to register them: their chain of access starts with them (their cost centers come from the ticked sites). The cost center, email, position and start date are filled in later, and the department is assigned once the reason for the vacancy is known.",
+      "example": "CDCHI (Chihuahua Distribution Center) and CDPUE (Puebla Distribution Center)."
     },
     "hrAssignCenters": {
       "what": "You choose which cost centers this person will operate in: one, several or all. Only the centers of the sites you already chose appear. It is what enables them: they cannot use a center that is not here, even if their Position grants it.",
@@ -13680,7 +13690,7 @@
       "example": "you build the order, tap Close order…, download the PDF to review it and then tap Send order."
     },
     "pmBuscador": {
-      "what": "The list of the codes you can order (the ones enabled for the selected cost center and place): it comes out complete as soon as you enter, so you can recognize the one you need without typing it. Tapping one opens its sheet to choose the day and the quantity. What you type above narrows the list (Contains, Starts with or Equals, with $ before, @ after and the comma for several searches) and «Search in» chooses which fields. They show 50 at a time: «Show more» adds the next ones. The list is enabled once the cost center, the place and who is ordering are filled in.",
+      "what": "The list of the codes you can order (the ones enabled for the selected cost center and place): it comes out complete as soon as you enter, so you can recognize the one you need without typing it. Tapping one opens its sheet to choose the day and the quantity. What you type above narrows the list (Starts with, Ends with, Contains or Equals, with $ before, @ after and the comma for several searches) and «Search in» chooses which fields. They show 50 at a time: «Show more» adds the next ones. The list is enabled once the cost center, the place and who is ordering are filled in.",
       "example": "you type «milk»: the list keeps only the codes that mention it; you clear it and the full list comes back."
     },
     "pmLugar": {
@@ -13708,7 +13718,7 @@
       "example": "you tick wall M003, hydrant I002 and floor P001: only those three things are shown, or everything with those three highlighted."
     },
     "layoutFiltroBuscar": {
-      "what": "This dropdown's search, the same as in the tables: the filter type button (Starts with, Contains, Equals), the signs button ($ before, @ after, comma for several searches at once) and the box. It removes from the list what does not match; what you already ticked stays ticked.",
+      "what": "This dropdown's search, the same as in the tables: the filter type button (Starts with, Ends with, Contains, Equals), the signs button ($ before, @ after, comma for several searches at once) and the box. It removes from the list what does not match; what you already ticked stays ticked.",
       "example": "you type «dry, cold» and the zones with either word show up; with rack@drawer you get «rack» having «drawer» after it."
     },
     "layoutFiltroLoDemas": {
@@ -14211,7 +14221,7 @@
       "example": "after searching for one client, you tap Clear to see everyone again."
     },
     "filterSigns": {
-      "what": "Types the search signs with one tap: $ asks for another word BEFORE the searched one, @ another word AFTER it, and the comma separates searches (either one matches). You can also type them. With Starts with only @ works, and with Equal to only the comma.",
+      "what": "Types the search signs with one tap: $ asks for another word BEFORE the searched one, @ another word AFTER it, and the comma separates searches (either one matches). You can also type them. With Starts with only @ works, with Ends with only $ works, and with Equal to only the comma.",
       "example": "you type \"rack\", tap $ and type \"drawer\": \"rack$drawer\" finds the texts where \"drawer\" comes before \"rack\"."
     },
     "clearSearch": {

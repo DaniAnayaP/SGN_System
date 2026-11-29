@@ -2225,7 +2225,7 @@ function openCalcPicker(col) {
         [[from, 'main.totalsFrom', rule && rule.kind === 'range' ? rule.from : null], [to, 'main.totalsTo', rule && rule.kind === 'range' ? rule.to : null]].forEach(([i, k, v]) => { i.type = 'text'; i.inputMode = 'decimal'; i.placeholder = t(k); i.setAttribute('aria-label', t(k)); i.value = v === null || v === undefined ? '' : String(v); cond.appendChild(i); });
     } else {
         mode = el('select', 'pm-app-input');
-        [['startsWith', 'main.filterModeStartsWith'], ['contains', 'main.filterModeContains'], ['equals', 'main.filterModeEquals']].forEach(([v, k]) => { const o = el('option', '', t(k)); o.value = v; mode.appendChild(o); });
+        [['startsWith', 'main.filterModeStartsWith'], ['endsWith', 'main.filterModeEndsWith'], ['contains', 'main.filterModeContains'], ['equals', 'main.filterModeEquals']].forEach(([v, k]) => { const o = el('option', '', t(k)); o.value = v; mode.appendChild(o); });
         mode.value = rule && rule.kind === 'text' ? rule.mode : 'startsWith';
         text = el('input', 'pm-app-input'); text.type = 'text'; text.maxLength = 200; text.placeholder = t('main.totalsTextPlaceholder'); text.setAttribute('aria-label', t('main.totalsTextPlaceholder')); text.value = rule && rule.kind === 'text' ? rule.text : '';
         cond.append(mode, text);

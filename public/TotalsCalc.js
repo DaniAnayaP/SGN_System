@@ -4,7 +4,7 @@
  * Un cálculo (spec) es { fn } o { fn: 'where', rule }:
  *   count     contar con dato          empty   contar vacíos
  *   distinct  contar sin repetir       once    contar los que salen una sola vez
- *   where     contar solo los que cumplen una condición (rule: { kind: 'text', mode: 'contains' | 'startsWith' | 'equals', text } o { kind: 'range', from, to })
+ *   where     contar solo los que cumplen una condición (rule: { kind: 'text', mode: 'contains' | 'startsWith' | 'endsWith' | 'equals', text } o { kind: 'range', from, to })
  *   sum / avg / min / max   solo con números
  * La condición de texto usa la misma escritura de los filtros (SearchSyntax: $ antes, @ después, coma = varias búsquedas). */
 (function (root, factory) {
@@ -13,7 +13,7 @@
 }(typeof self !== 'undefined' ? self : this, function (SearchSyntax) {
     const FNS = ['count', 'empty', 'distinct', 'once', 'where', 'sum', 'avg', 'min', 'max'];
     const NUMERIC_FNS = ['sum', 'avg', 'min', 'max'];
-    const MODES = ['contains', 'startsWith', 'equals'];
+    const MODES = ['contains', 'startsWith', 'endsWith', 'equals'];
     const MAX_TEXT = 200;
     const MAX_COLUMNS = 80;
     const MAX_JSON = 20000;

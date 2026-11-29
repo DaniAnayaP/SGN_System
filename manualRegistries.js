@@ -522,7 +522,7 @@ function parseColumnFilter(raw, lang = 'es') {
         if (rule && typeof rule === 'object') {
             if (rule.kind === 'text') {
                 const text = String(rule.text || '').slice(0, MAX_FILTER_TEXT);
-                if (SearchSyntax.split(text).length) cond.test = SearchSyntax.compile(['startsWith', 'equals'].includes(rule.mode) ? rule.mode : 'contains', text);
+                if (SearchSyntax.split(text).length) cond.test = SearchSyntax.compile(['startsWith', 'endsWith', 'equals'].includes(rule.mode) ? rule.mode : 'contains', text);
             } else if (rule.kind === 'range' && info.period) {
                 const lo = ruleNumber(rule.from);
                 const hi = ruleNumber(rule.to);

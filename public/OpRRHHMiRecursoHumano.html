@@ -526,11 +526,9 @@
                     <label for="new-record-surnames" data-i18n="main.hrSurnames">Surname(s)</label>
                     <input type="text" id="new-record-surnames" required>
                 </div>
-                <div class="admin-field" data-help-key="hrNewRecordSite">
-                    <label for="new-record-site" data-i18n="main.hrNewRecordSite">Site where they will work</label>
-                    <select id="new-record-site" required>
-                        <option value="" data-i18n="main.fuelSelectReason">Select...</option>
-                    </select>
+                <div class="admin-field" data-help-key="hrNewRecordSite" role="group" aria-labelledby="new-record-site-label">
+                    <label id="new-record-site-label" data-i18n="main.hrNewRecordSite">Site(s) where they will work</label>
+                    <ul class="logout-mode-list hr-new-sites" id="new-record-sites"></ul>
                 </div>
                 <div class="admin-field">
                     <label for="new-record-email" data-i18n="main.colHrEmail">Email</label>
@@ -557,10 +555,6 @@
                         <option value="" data-i18n="main.hrNoCostCenter">None</option>
                     </select>
                 </div>
-            </div>
-            <div class="admin-field" style="margin-top: 1rem;">
-                <label data-i18n="main.colHrDepartment">Assigned Department</label>
-                <div class="hr-department-preview" id="new-record-departments">—</div>
             </div>
             <div id="new-record-error" class="admin-error" role="alert" hidden></div>
             <div class="admin-form-actions" style="margin-top: 1.25rem;">

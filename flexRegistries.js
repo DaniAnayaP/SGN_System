@@ -627,7 +627,7 @@ const SEARCH_VALUES_CAP = 300;
 function searchValues(shownValues, mode, text, lang = 'es', cap = SEARCH_VALUES_CAP) {
     const typed = String(text || '').slice(0, MAX_FILTER_TEXT);
     if (!SearchSyntax.split(typed).length) return { values: [], more: false, total: 0 };
-    const test = SearchSyntax.compile(['startsWith', 'equals'].includes(mode) ? mode : 'contains', typed);
+    const test = SearchSyntax.compile(['startsWith', 'endsWith', 'equals'].includes(mode) ? mode : 'contains', typed);
     const found = [];
     for (const v of shownValues) if (test(v)) found.push(v);
     const collator = new Intl.Collator(lang === 'en' ? 'en' : 'es', { sensitivity: 'base', numeric: true });
@@ -665,7 +665,7 @@ function parseFilter(raw, columns) {
         if (rule && typeof rule === 'object') {
             if (rule.kind === 'text') {
                 const text = String(rule.text || '').slice(0, MAX_FILTER_TEXT);
-                if (SearchSyntax.split(text).length) cond.test = SearchSyntax.compile(['startsWith', 'equals'].includes(rule.mode) ? rule.mode : 'contains', text);
+                if (SearchSyntax.split(text).length) cond.test = SearchSyntax.compile(['startsWith', 'endsWith', 'equals'].includes(rule.mode) ? rule.mode : 'contains', text);
             } else if (rule.kind === 'range') {
                 const lo = ruleNumber(rule.from);
                 const hi = ruleNumber(rule.to);

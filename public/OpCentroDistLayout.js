@@ -3495,9 +3495,9 @@ let ddRendered = ''; // qué desplegable estaba abierto en el último dibujo: si
 function ddMatch(key, text) { const s = vSearch[key]; return !s.q.trim() || SearchSyntax.matches(s.mode, s.q, text); }
 function searchRowHtml(key) {
     const s = vSearch[key];
-    const modes = [['startsWith', 'main.filterModeStartsWith'], ['contains', 'main.filterModeContains'], ['equals', 'main.filterModeEquals']];
+    const modes = [['startsWith', 'main.filterModeStartsWith'], ['endsWith', 'main.filterModeEndsWith'], ['contains', 'main.filterModeContains'], ['equals', 'main.filterModeEquals']];
     const signs = [['$', 'Before'], ['@', 'After'], [',', 'Comma']];
-    const off = (sign) => (sign === '$' && s.mode !== 'contains') || (sign === '@' && s.mode === 'equals');
+    const off = (sign) => (sign === '$' && (s.mode === 'startsWith' || s.mode === 'equals')) || (sign === '@' && (s.mode === 'endsWith' || s.mode === 'equals'));
     return `<div class="layout-dd-searchrow" data-dd-search="${key}">`
         + `<button type="button" class="layout-dd-sbtn" data-dds="mode" data-help-key="layoutFiltroBuscar" title="${esc(t('main.filterModeLabel'))}" aria-label="${esc(t('main.filterModeLabel'))}"><i class="bx bx-slider-alt" aria-hidden="true"></i></button>`
         + `<button type="button" class="layout-dd-sbtn" data-dds="signs" data-help-key="layoutFiltroBuscar" title="${esc(t('main.filterSignsLabel'))}" aria-label="${esc(t('main.filterSignsLabel'))}"><b>$@</b></button>`

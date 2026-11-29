@@ -4768,17 +4768,23 @@ body.dark-mode .status-card-hab .mini-self-match{ color: #7fd99a; }
     font-size: 0.75em;
 }
 
-/* Mi Recurso Humano: Departamento(s) Asignado(s) preview in "+ Nuevo
-   Registro" — plain read-only text, always a live reflection of whichever
-   Puesto is picked (see OpRRHHMiRecursoHumano.js's renderDepartmentPreview)
-   rather than something picked by hand. */
-.hr-department-preview{
+/* Mi Recurso Humano › «+ Nuevo Registro»: los sitios donde va a trabajar se eligen uno, varios o todos
+   (la misma lista de casillas de «Asignación a laborar»), en una caja que se desplaza si son muchos. */
+.hr-new-sites{
     margin-top: 0.4rem;
-    padding: 0.5rem 0.7rem;
-    border: 1px solid var(--color-border);
-    border-radius: 0.4rem;
-    font-size: 0.82rem;
-    color: var(--color-text-secondary);
+    max-height: 11rem;
+    overflow-y: auto;
+    padding: 0.4rem;
+    gap: 0.25rem;
+    border: 1px dashed var(--color-border);
+    border-radius: 0.6rem;
+}
+.hr-new-sites .logout-mode-option{
+    padding: 0.4rem 0.7rem;
+    border-color: transparent;
+}
+.hr-new-sites .logout-mode-option:hover{
+    border-color: var(--color-border);
 }
 
 /* Toggle switch */

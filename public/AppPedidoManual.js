@@ -477,7 +477,7 @@ let draft = null;
 const NAME_KEY = 'sgn_pm_name';
 const PLACE_KEY = 'sgn_pm_app_place'; // el último «Lugar que solicita» elegido en este celular (si todavía existe en el catálogo)
 const FIELD_KEYS = [['code', 'home.pmFCode'], ['description', 'home.pmFDesc'], ['uom', 'home.pmFUom'], ['categories', 'home.pmFCat']];
-const SEARCH_MODES = [['startsWith', 'home.pmModeStarts'], ['contains', 'home.pmModeContains'], ['equals', 'home.pmModeEquals']];
+const SEARCH_MODES = [['startsWith', 'home.pmModeStarts'], ['endsWith', 'home.pmModeEnds'], ['contains', 'home.pmModeContains'], ['equals', 'home.pmModeEquals']];
 const SIGNS = [['$', 'Before'], ['@', 'After'], [',', 'Comma']];
 const ICON_SEARCH = '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>';
 const ICON_SLIDERS = '<path d="M4 7h9M18 7h2M4 17h3M12 17h8"/><circle cx="15.5" cy="7" r="2.2"/><circle cx="9.5" cy="17" r="2.2"/>';
@@ -507,7 +507,7 @@ function startNewOrder() {
 // Lo escrito se lee con el mismo motor que las tablas y el servidor (SearchSyntax.js): comas = búsquedas independientes, $ = otra palabra ANTES, @ = otra palabra DESPUÉS. Hasta 80 letras y 6 búsquedas.
 const searchTerms = (raw) => String(raw == null ? '' : raw).slice(0, 80).split(',').slice(0, 6).join(',');
 const searchReady = () => window.SearchSyntax.ready(draft.mode, searchTerms(draft.query));
-const signOff = (sign) => (sign === '$' && draft.mode !== 'contains') || (sign === '@' && draft.mode === 'equals');
+const signOff = (sign) => (sign === '$' && (draft.mode === 'startsWith' || draft.mode === 'equals')) || (sign === '@' && (draft.mode === 'endsWith' || draft.mode === 'equals'));
 // los valores de un campo: las categorías se prueban una por una (Igual que compara cada una)
 const valuesOf = (item, key) => (key === 'categories' ? String(item.categories || '').split(' · ').filter(Boolean) : (key === 'description' ? [item.unique, item.description] : [item[key]]));
 // Solo se pueden pedir los códigos RELACIONADOS (Relación Código) con el centro de costos del pedido; un catálogo guardado de antes (sin esa lista) se ve completo hasta que se vuelva a bajar con señal.
