@@ -118,6 +118,9 @@ function buildUnitTypeCell(record) {
     td.dataset.col = 'colCotTipoUnidad';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'cotizaciones_tipoUnidad');
+    select.setAttribute('data-i18n-aria', 'main.colCotTipoUnidad');
+    select.setAttribute('aria-label', Dashboard.t('main.colCotTipoUnidad'));
     const current = record.unitTypeName || '';
     const names = current && !unitTypeOptions.includes(current) ? [current, ...unitTypeOptions] : unitTypeOptions;
     const blankOption = document.createElement('option');
@@ -143,6 +146,9 @@ function buildStatusCell(record) {
     td.dataset.col = 'colCotEstatus';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'cotizaciones_estatus');
+    select.setAttribute('data-i18n-aria', 'main.colCotEstatus');
+    select.setAttribute('aria-label', Dashboard.t('main.colCotEstatus'));
     select.innerHTML = `
         <option value="active" data-i18n="admin.statusActivo">${Dashboard.t('admin.statusActivo')}</option>
         <option value="inactive" data-i18n="admin.statusInactivo">${Dashboard.t('admin.statusInactivo')}</option>

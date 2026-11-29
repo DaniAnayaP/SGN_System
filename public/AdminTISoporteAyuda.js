@@ -29,15 +29,15 @@ function render() {
     const rows = state.articles.map((a) => `<tr><td><b>${esc(a.title)}</b></td><td>${esc(a.errorText || '—')}</td><td>${esc((a.what || a.need).slice(0, 120))}${(a.what || a.need).length > 120 ? '…' : ''}</td>
         <td>${a.manualUrl ? `<a href="${esc(a.manualUrl)}"${/^https?:/i.test(a.manualUrl) ? ' target="_blank" rel="noopener"' : ''}>${esc(a.manualTitle || a.manualUrl)}</a>` : '—'}</td>
         <td><span class="sp-tag ${a.status === 'active' ? 'per-confirmed' : 'per-expired'}">${esc(t(`main.ayStatus_${a.status}`))}</span></td>
-        <td>${state.canEdit ? `<button type="button" class="admin-icon-btn" data-ay-edit="${a.id}" aria-label="${esc(t('main.ayEdit'))}" title="${esc(t('main.ayEdit'))}"><i class="bx bx-edit" aria-hidden="true"></i></button>` : ''}</td></tr>`).join('');
+        <td>${state.canEdit ? `<button type="button" class="admin-icon-btn" data-help-key="saasAyuda_edit" data-ay-edit="${a.id}" aria-label="${esc(t('main.ayEdit'))}" title="${esc(t('main.ayEdit'))}"><i class="bx bx-edit" aria-hidden="true"></i></button>` : ''}</td></tr>`).join('');
     $('ay-root').innerHTML = `<div class="ms-bar">${state.canEdit ? `<button type="button" class="btn" id="ay-new" data-help-key="ayAgregar"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.ayNew'))}</button>` : ''}${state.canHistory ? `<button type="button" class="ms-history-btn" id="ay-history" data-help-key="ayHistorial"><i class="bx bx-history" aria-hidden="true"></i> ${esc(t('main.changeHistory'))}</button>` : ''}</div>
         <section class="sc-card" data-help-key="ayLista"><div class="sc-sg-table"><table class="ms-table"><thead><tr><th>${esc(t('main.ayTitle'))}</th><th>${esc(t('main.ayError'))}</th><th>${esc(t('main.ayWhatShort'))}</th><th>${esc(t('main.ayManual'))}</th><th>${esc(t('main.ayStatus'))}</th><th></th></tr></thead><tbody>${rows || `<tr><td colspan="6" class="sp-muted">${esc(t('main.ayEmpty'))}</td></tr>`}</tbody></table></div></section>`;
 }
 function formHtml() {
     const f = state.form;
-    const field = (key, label, hint, rows) => `<label class="sp-field"><span>${esc(label)}${key === 'title' ? ' *' : ''}${hint ? ` <small class="sp-muted">${esc(hint)}</small>` : ''}</span>${rows ? `<textarea data-ay-f="${key}" rows="${rows}">${esc(f[key])}</textarea>` : `<input type="text" data-ay-f="${key}" value="${esc(f[key])}">`}</label>`;
+    const field = (key, label, hint, rows) => `<label class="sp-field"><span>${esc(label)}${key === 'title' ? ' *' : ''}${hint ? ` <small class="sp-muted">${esc(hint)}</small>` : ''}</span>${rows ? `<textarea data-ay-f="${key}" data-help-key="saasAyuda_${key}" rows="${rows}">${esc(f[key])}</textarea>` : `<input type="text" data-ay-f="${key}" data-help-key="saasAyuda_${key}" value="${esc(f[key])}">`}</label>`;
     return `${field('title', t('main.ayTitle'), t('main.ayTitleHint'))}${field('errorText', t('main.ayError'), t('main.ayErrorHint'))}${field('what', t('main.ayWhat'), '', 4)}${field('need', t('main.ayNeed'), '', 4)}${field('manualTitle', t('main.ayManualTitle'), '')}${field('manualUrl', t('main.ayManualUrl'), t('main.ayManualUrlHint'))}
-        <label class="sp-field"><span>${esc(t('main.ayStatus'))}</span><select data-ay-f="status"><option value="active"${f.status === 'active' ? ' selected' : ''}>${esc(t('main.ayStatus_active'))}</option><option value="inactive"${f.status === 'inactive' ? ' selected' : ''}>${esc(t('main.ayStatus_inactive'))}</option></select></label>`;
+        <label class="sp-field"><span>${esc(t('main.ayStatus'))}</span><select data-ay-f="status" data-help-key="saasAyuda_status"><option value="active"${f.status === 'active' ? ' selected' : ''}>${esc(t('main.ayStatus_active'))}</option><option value="inactive"${f.status === 'inactive' ? ' selected' : ''}>${esc(t('main.ayStatus_inactive'))}</option></select></label>`;
 }
 let formEl = null;
 function openForm(article) {
@@ -45,7 +45,7 @@ function openForm(article) {
         formEl = document.createElement('div');
         formEl.className = 'modal-overlay';
         formEl.hidden = true;
-        formEl.innerHTML = '<div class="modal-panel sp-form" role="dialog" aria-modal="true" aria-labelledby="ay-form-title"><h3 id="ay-form-title"></h3><div id="ay-form-body"></div><div class="admin-form-actions"><button type="button" class="btn" id="ay-form-save"></button><button type="button" class="btn btn-secondary" id="ay-form-cancel"></button></div></div>';
+        formEl.innerHTML = '<div class="modal-panel sp-form" role="dialog" aria-modal="true" aria-labelledby="ay-form-title"><h3 id="ay-form-title"></h3><div id="ay-form-body"></div><div class="admin-form-actions"><button type="button" class="btn" id="ay-form-save" data-help-key="saasAyuda_save"></button><button type="button" class="btn btn-secondary" id="ay-form-cancel"></button></div></div>';
         document.body.appendChild(formEl);
         formEl.addEventListener('click', (event) => {
             if (event.target === formEl || event.target.closest('#ay-form-cancel')) { if (!state.form.sending) closeForm(); return; }

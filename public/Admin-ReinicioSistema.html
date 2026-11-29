@@ -373,12 +373,12 @@
             <div class="system-reset-step" data-help-key="systemResetBackup">
                 <h3><span class="system-reset-step-n">1</span><span data-i18n="admin.systemResetStep1">Backup</span></h3>
                 <div class="system-reset-row">
-                    <button type="button" class="btn" id="system-reset-backup-btn">
+                    <button type="button" class="btn" id="system-reset-backup-btn" data-help-key="saasReinicio_backupBtn">
                         <i class="bx bx-save" aria-hidden="true"></i>
                         <span data-i18n="admin.systemResetBackupNow">Create backup now</span>
                     </button>
                     <span id="system-reset-backup-status" class="system-reset-chip" aria-live="polite"></span>
-                    <button type="button" class="btn btn-secondary" id="system-reset-download-btn" hidden>
+                    <button type="button" class="btn btn-secondary" id="system-reset-download-btn" data-help-key="saasReinicio_download" hidden>
                         <i class="bx bx-download" aria-hidden="true"></i>
                         <span data-i18n="admin.systemResetBackupDownload">Download backup</span>
                     </button>
@@ -400,7 +400,7 @@
                     </div>
                 </div>
                 <details class="system-reset-details">
-                    <summary data-i18n="admin.systemResetDetail">See the detail by table</summary>
+                    <summary data-help-key="saasReinicio_detail" data-i18n="admin.systemResetDetail">See the detail by table</summary>
                     <div class="admin-table-wrap">
                         <table class="admin-table system-reset-table">
                             <thead>
@@ -421,15 +421,15 @@
                 <h3><span class="system-reset-step-n">3</span><span data-i18n="admin.systemResetStep3">Delete</span></h3>
                 <label for="system-reset-phrase" id="system-reset-phrase-label" class="system-reset-label"></label>
                 <div class="system-reset-row">
-                    <input type="text" id="system-reset-phrase" class="system-reset-phrase" autocomplete="off" spellcheck="false">
-                    <button type="button" class="btn btn-danger" id="system-reset-run-btn" disabled>
+                    <input type="text" id="system-reset-phrase" class="system-reset-phrase" autocomplete="off" spellcheck="false" data-help-key="saasReinicio_phrase">
+                    <button type="button" class="btn btn-danger" id="system-reset-run-btn" data-help-key="saasReinicio_run" disabled>
                         <i class="bx bx-trash" aria-hidden="true"></i>
                         <span data-i18n="admin.systemResetRun">Delete all records</span>
                     </button>
                 </div>
                 <p id="system-reset-missing" class="system-reset-detail" role="status" hidden></p>
                 <p id="system-reset-result" class="system-reset-result" role="status" hidden></p>
-                <button type="button" class="btn" id="system-reset-login-btn" hidden data-i18n="admin.systemResetGoLogin">Go to sign in</button>
+                <button type="button" class="btn" id="system-reset-login-btn" data-help-key="saasReinicio_goLogin" hidden data-i18n="admin.systemResetGoLogin">Go to sign in</button>
             </div>
 
             <div id="system-reset-error" class="admin-error" role="alert" hidden></div>

@@ -194,6 +194,8 @@ function renderPermSummary(sector) {
     const wrap = document.createElement('button');
     wrap.type = 'button';
     wrap.className = 'perm-dot-summary';
+    wrap.setAttribute('aria-label', Dashboard.t('admin.businessSectorPermsAssigned'));
+    wrap.setAttribute('data-help-key', 'saasSectores_perms');
     const s = sector.permSummary || {};
     const parts = [];
     if (s.habilitado) parts.push(`<span class="perm-dot perm-dot-good"></span>${s.habilitado}`);
@@ -682,6 +684,7 @@ function openSectorPermsModal(sector) {
     goToTree.type = 'button';
     goToTree.className = 'btn btn-secondary';
     goToTree.style.marginTop = '1rem';
+    goToTree.setAttribute('data-help-key', 'saasSectores_goTree');
     goToTree.textContent = Dashboard.t('admin.businessSectorGoToTree');
     goToTree.addEventListener('click', () => {
         sectorPermsModal.hidden = true;

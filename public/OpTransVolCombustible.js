@@ -205,6 +205,9 @@ function buildReasonCells(record) {
     tdReason.dataset.col = 'colFuelReason';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'combustible_motivoCarga');
+    select.setAttribute('data-i18n-aria', 'main.colFuelReason');
+    select.setAttribute('aria-label', Dashboard.t('main.colFuelReason'));
     const options = [
         ['', 'main.fuelSelectReason'],
         ['traslado', 'main.colFuelTransferService'],
@@ -397,6 +400,9 @@ function buildFuelTypeCell(record) {
     td.dataset.col = 'colFuelType';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'combustible_tipoCombustible');
+    select.setAttribute('data-i18n-aria', 'main.colFuelType');
+    select.setAttribute('aria-label', Dashboard.t('main.colFuelType'));
     const options = [
         ['', 'main.fuelTypeSelect'],
         ['diesel', 'main.fuelTypeDiesel'],

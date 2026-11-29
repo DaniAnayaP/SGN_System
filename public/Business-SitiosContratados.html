@@ -435,21 +435,21 @@
 
             <div class="admin-form-grid cc-cascade-grid">
                 <div class="admin-field">
-                    <label for="sit-country" data-i18n="business.ccCountry">Country</label>
+                    <label for="sit-country" data-help-key="sitios_pais" data-i18n="business.ccCountry">Country</label>
                     <div class="cc-select-row">
-                        <select id="sit-country"></select>
-                        <button type="button" class="cc-add-new-btn" id="sit-country-add-toggle" title="Add new country">+</button>
+                        <select id="sit-country" data-help-key="sitios_pais"></select>
+                        <button type="button" class="cc-add-new-btn" id="sit-country-add-toggle" data-help-key="sitios_nuevoNivel" title="Add new country">+</button>
                     </div>
                     <div class="cc-add-new-row" id="sit-country-add-row" hidden>
-                        <input type="text" id="sit-country-add-input" data-i18n-placeholder="business.ccAddNewCountry" placeholder="New country">
+                        <input type="text" id="sit-country-add-input" data-help-key="sitios_nuevoNombre" data-i18n-placeholder="business.ccAddNewCountry" placeholder="New country">
                         <button type="button" class="btn btn-secondary" id="sit-country-add-confirm" data-i18n="admin.add">Add</button>
                     </div>
                 </div>
                 <div class="admin-field">
-                    <label for="sit-state" data-i18n="business.ccState">State</label>
+                    <label for="sit-state" data-help-key="sitios_estado" data-i18n="business.ccState">State</label>
                     <div class="cc-select-row">
-                        <select id="sit-state" disabled></select>
-                        <button type="button" class="cc-add-new-btn" id="sit-state-add-toggle" title="Add new state" disabled>+</button>
+                        <select id="sit-state" disabled data-help-key="sitios_estado"></select>
+                        <button type="button" class="cc-add-new-btn" id="sit-state-add-toggle" data-help-key="sitios_nuevoNivel" title="Add new state" disabled>+</button>
                     </div>
                     <div class="cc-code-row" id="sit-state-code-row" hidden>
                         <input type="text" id="sit-state-name" class="cc-name-input" maxlength="80" autocomplete="off" data-help-key="ccGeoCode" data-i18n-placeholder="business.ccEntryName" placeholder="Name">
@@ -457,27 +457,27 @@
                         <button type="button" class="btn btn-secondary" id="sit-state-code-save" data-i18n="business.ccSaveCode">Save code</button>
                     </div>
                     <div class="cc-add-new-row" id="sit-state-add-row" hidden>
-                        <input type="text" id="sit-state-add-input" data-i18n-placeholder="business.ccAddNewState" placeholder="New state">
+                        <input type="text" id="sit-state-add-input" data-help-key="sitios_nuevoNombre" data-i18n-placeholder="business.ccAddNewState" placeholder="New state">
                         <input type="text" id="sit-state-add-code" class="cc-code-input" maxlength="4" autocomplete="off" data-help-key="ccGeoCode" data-i18n-placeholder="business.ccShortCode4" placeholder="Code · 4 letters">
                         <button type="button" class="btn btn-secondary" id="sit-state-add-confirm" data-i18n="admin.add">Add</button>
                     </div>
                 </div>
                 <div class="admin-field">
-                    <label for="sit-municipality" data-i18n="business.ccMunicipality">Municipality</label>
+                    <label for="sit-municipality" data-help-key="sitios_municipio" data-i18n="business.ccMunicipality">Municipality</label>
                     <div class="cc-select-row">
-                        <select id="sit-municipality" disabled></select>
-                        <button type="button" class="cc-add-new-btn" id="sit-municipality-add-toggle" title="Add new municipality" disabled>+</button>
+                        <select id="sit-municipality" disabled data-help-key="sitios_municipio"></select>
+                        <button type="button" class="cc-add-new-btn" id="sit-municipality-add-toggle" data-help-key="sitios_nuevoNivel" title="Add new municipality" disabled>+</button>
                     </div>
                     <div class="cc-add-new-row" id="sit-municipality-add-row" hidden>
-                        <input type="text" id="sit-municipality-add-input" data-i18n-placeholder="business.ccAddNewMunicipality" placeholder="New municipality">
+                        <input type="text" id="sit-municipality-add-input" data-help-key="sitios_nuevoNombre" data-i18n-placeholder="business.ccAddNewMunicipality" placeholder="New municipality">
                         <button type="button" class="btn btn-secondary" id="sit-municipality-add-confirm" data-i18n="admin.add">Add</button>
                     </div>
                 </div>
                 <div class="admin-field">
-                    <label for="sit-locality" data-i18n="business.ccLocality">Locality</label>
+                    <label for="sit-locality" data-help-key="sitios_localidad" data-i18n="business.ccLocality">Locality</label>
                     <div class="cc-select-row">
-                        <select id="sit-locality" disabled></select>
-                        <button type="button" class="cc-add-new-btn" id="sit-locality-add-toggle" title="Add new locality" disabled>+</button>
+                        <select id="sit-locality" disabled data-help-key="sitios_localidad"></select>
+                        <button type="button" class="cc-add-new-btn" id="sit-locality-add-toggle" data-help-key="sitios_nuevoNivel" title="Add new locality" disabled>+</button>
                     </div>
                     <div class="cc-code-row" id="sit-locality-code-row" hidden>
                         <input type="text" id="sit-locality-name" class="cc-name-input" maxlength="80" autocomplete="off" data-help-key="ccGeoCode" data-i18n-placeholder="business.ccEntryName" placeholder="Name">
@@ -485,19 +485,19 @@
                         <button type="button" class="btn btn-secondary" id="sit-locality-code-save" data-i18n="business.ccSaveCode">Save code</button>
                     </div>
                     <div class="cc-add-new-row" id="sit-locality-add-row" hidden>
-                        <input type="text" id="sit-locality-add-input" data-i18n-placeholder="business.ccAddNewLocality" placeholder="New locality">
+                        <input type="text" id="sit-locality-add-input" data-help-key="sitios_nuevoNombre" data-i18n-placeholder="business.ccAddNewLocality" placeholder="New locality">
                         <input type="text" id="sit-locality-add-code" class="cc-code-input" maxlength="3" autocomplete="off" data-help-key="ccGeoCode" data-i18n-placeholder="business.ccShortCode3" placeholder="Code · 3 letters">
                         <button type="button" class="btn btn-secondary" id="sit-locality-add-confirm" data-i18n="admin.add">Add</button>
                     </div>
                 </div>
                 <div class="admin-field">
-                    <label for="sit-street" data-i18n="business.ccStreet">Street</label>
+                    <label for="sit-street" data-help-key="sitios_calle" data-i18n="business.ccStreet">Street</label>
                     <div class="cc-select-row">
-                        <select id="sit-street" disabled></select>
-                        <button type="button" class="cc-add-new-btn" id="sit-street-add-toggle" title="Add new street" disabled>+</button>
+                        <select id="sit-street" disabled data-help-key="sitios_calle"></select>
+                        <button type="button" class="cc-add-new-btn" id="sit-street-add-toggle" data-help-key="sitios_nuevoNivel" title="Add new street" disabled>+</button>
                     </div>
                     <div class="cc-add-new-row" id="sit-street-add-row" hidden>
-                        <input type="text" id="sit-street-add-input" data-i18n-placeholder="business.ccAddNewStreet" placeholder="New street">
+                        <input type="text" id="sit-street-add-input" data-help-key="sitios_nuevoNombre" data-i18n-placeholder="business.ccAddNewStreet" placeholder="New street">
                         <button type="button" class="btn btn-secondary" id="sit-street-add-confirm" data-i18n="admin.add">Add</button>
                     </div>
                 </div>
@@ -506,7 +506,7 @@
             <div class="admin-form-grid">
                 <div class="admin-field">
                     <label for="sit-sucursal" data-i18n="business.ccBranch">Branch</label>
-                    <input id="sit-sucursal" type="text" required>
+                    <input id="sit-sucursal" type="text" required data-help-key="sitios_sucursal">
                 </div>
                 <div class="admin-field">
                     <label for="sit-site-code" data-i18n="business.ccSiteCode">Site code</label>

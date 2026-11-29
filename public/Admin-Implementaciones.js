@@ -105,6 +105,7 @@ function actionsCell(r) {
         btn.className = 'btn btn-secondary sc-mini';
         btn.dataset.implAct = kind;
         btn.dataset.implClient = String(r.clientId);
+        btn.dataset.helpKey = kind === 'start' ? 'saasImplStart' : 'saasImpl_open';
         btn.textContent = label;
         td.appendChild(btn);
     };
@@ -199,9 +200,9 @@ const implementerOptions = (selectedId) => `<option value="">${esc(t('admin.saas
 // «Iniciar implementación»: se crean los 10 niveles en orden y se elige quién implementa.
 function openStart(row) {
     const modal = makeModal(`<h3>${esc(t('admin.saasImplStartTitle', { client: row.client }))}</h3>
-        <div class="admin-field" data-help-key="saasImplStart"><label for="impl-implementer">${esc(t('admin.saasImplField'))}</label><select id="impl-implementer">${implementerOptions(null)}</select></div>
+        <div class="admin-field" data-help-key="saasImplStart"><label for="impl-implementer">${esc(t('admin.saasImplField'))}</label><select id="impl-implementer" data-help-key="saasImpl_implementer">${implementerOptions(null)}</select></div>
         <p class="admin-error" id="impl-error" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" id="impl-ok">${esc(t('admin.saasImplConfirmStart'))}</button><button type="button" class="btn btn-secondary" id="impl-x">${esc(t('admin.saasImplClose'))}</button></div>`);
+        <div class="admin-form-actions"><button type="button" class="btn" id="impl-ok" data-help-key="saasImpl_confirmStart">${esc(t('admin.saasImplConfirmStart'))}</button><button type="button" class="btn btn-secondary" id="impl-x">${esc(t('admin.saasImplClose'))}</button></div>`);
     modal.$('#impl-x').addEventListener('click', modal.close);
     modal.$('#impl-ok').addEventListener('click', async () => {
         const errorEl = modal.$('#impl-error');
@@ -223,9 +224,9 @@ function openStart(row) {
 // El motivo de un rechazo de la finalización (obligatorio): se pide en una ventana aparte y se manda con onSend(nota).
 function openFinishReject(row, onSend) {
     const modal = makeModal(`<h3>${esc(t('admin.saasImplFinishReject'))} · ${esc(row.client)}</h3>
-        <div class="admin-field"><label for="impl-reject-note">${esc(t('main.implFinishRejectReason'))}</label><textarea id="impl-reject-note" rows="3" maxlength="600"></textarea></div>
+        <div class="admin-field"><label for="impl-reject-note">${esc(t('main.implFinishRejectReason'))}</label><textarea id="impl-reject-note" rows="3" maxlength="600" data-help-key="saasImpl_rejectNote"></textarea></div>
         <p class="admin-error" id="impl-reject-error" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" id="impl-reject-ok">${esc(t('main.implFinishSend'))}</button><button type="button" class="btn btn-secondary" id="impl-reject-x">${esc(t('admin.saasImplClose'))}</button></div>`);
+        <div class="admin-form-actions"><button type="button" class="btn" id="impl-reject-ok" data-help-key="saasImpl_rejectSend">${esc(t('main.implFinishSend'))}</button><button type="button" class="btn btn-secondary" id="impl-reject-x">${esc(t('admin.saasImplClose'))}</button></div>`);
     modal.$('#impl-reject-x').addEventListener('click', modal.close);
     modal.$('#impl-reject-ok').addEventListener('click', async () => {
         const note = modal.$('#impl-reject-note').value.trim();
@@ -262,9 +263,9 @@ async function openDetail(row) {
         const taskName = (l, task) => { if (task.labelKey) return t(task.labelKey); const name = t(`main.implTask_${l.key}_${task.key}`); return name.startsWith('main.') ? task.key : name; };
         const taskRows = (l) => `<tr class="impl-task-row"><td colspan="5">${l.tasks.length ? `<div class="impl-subtasks" data-help-key="saasImplTasks">${l.tasks.map((task) => {
             const acts = [
-                task.actions.done ? `<button type="button" class="btn btn-secondary sc-mini" data-lv="${l.key}" data-task="${task.key}" data-do="done">${esc(t(l.key === 'training' ? 'admin.saasImplTrainDone' : 'admin.saasImplTaskDone'))}</button>` : '',
-                task.actions.na ? `<button type="button" class="btn btn-secondary sc-mini" data-lv="${l.key}" data-task="${task.key}" data-do="na">${esc(t('admin.saasImplTaskNa'))}</button>` : '',
-                task.actions.reopen ? `<button type="button" class="btn btn-secondary sc-mini" data-lv="${l.key}" data-task="${task.key}" data-do="reopen">${esc(t('admin.saasImplTaskReopen'))}</button>` : '',
+                task.actions.done ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplTasks" data-lv="${l.key}" data-task="${task.key}" data-do="done">${esc(t(l.key === 'training' ? 'admin.saasImplTrainDone' : 'admin.saasImplTaskDone'))}</button>` : '',
+                task.actions.na ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplTasks" data-lv="${l.key}" data-task="${task.key}" data-do="na">${esc(t('admin.saasImplTaskNa'))}</button>` : '',
+                task.actions.reopen ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplTasks" data-lv="${l.key}" data-task="${task.key}" data-do="reopen">${esc(t('admin.saasImplTaskReopen'))}</button>` : '',
             ].join('');
             // Capacitación: el módulo está «En curso» si ya tiene sesiones realizadas; se muestra cómo va (personas, sesiones y capacitadas)
             const training = l.key === 'training';
@@ -290,8 +291,8 @@ async function openDetail(row) {
         else finishStatus = t(f.missing[0] === 'client' ? 'main.implFinishAwaitingClient' : 'main.implFinishAwaitingSaas');
         const finishTone = { closed: 'approved', blocked: 'cancelled', ready: 'negotiating', awaiting: 'negotiating' }[f.status] || 'cancelled';
         const finishButtons = [
-            f.canFinalize && detail.can.finish && !f.saasConfirmedAt ? `<button type="button" class="btn btn-secondary sc-mini" data-fin="confirm">${esc(t('admin.saasImplFinishConfirm'))}</button>` : '',
-            f.canFinalize && detail.can.rejectFinish ? `<button type="button" class="btn btn-secondary sc-mini" data-fin="reject">${esc(t('admin.saasImplFinishReject'))}</button>` : '',
+            f.canFinalize && detail.can.finish && !f.saasConfirmedAt ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplFinish" data-fin="confirm">${esc(t('admin.saasImplFinishConfirm'))}</button>` : '',
+            f.canFinalize && detail.can.rejectFinish ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplFinish" data-fin="reject">${esc(t('admin.saasImplFinishReject'))}</button>` : '',
         ].join('');
         const finishRejection = f.rejection && f.status !== 'closed' ? `<span class="impl-sub impl-rejected">${esc(t('main.implFinishRejected', { who: sideName(f.rejection.side), date: stampDay(f.rejection.at), note: f.rejection.note }))}</span>` : '';
         const finishHtml = `<div class="impl-card impl-finish" data-help-key="saasImplFinish"><div class="impl-finish-head"><h4>${esc(t('admin.saasImplFinishTitle'))}</h4><span class="exp-chip exp-chip-${finishTone}">${esc(finishStatus)}</span></div>
@@ -299,27 +300,27 @@ async function openDetail(row) {
         const rows = impl.levels.map((l) => {
             const d = draft[l.key] || { start: l.startDate, end: l.endDate };
             const actions = [
-                l.actions.done ? `<button type="button" class="btn btn-secondary sc-mini" data-lv="${l.key}" data-do="done">${esc(t('admin.saasImplMarkDone'))}</button>` : '',
-                l.actions.na ? `<button type="button" class="btn btn-secondary sc-mini" data-lv="${l.key}" data-do="na">${esc(t('admin.saasImplMarkNa'))}</button>` : '',
-                l.actions.reopen ? `<button type="button" class="btn btn-secondary sc-mini" data-lv="${l.key}" data-do="reopen">${esc(t('admin.saasImplReopen'))}</button>` : '',
+                l.actions.done ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplMark" data-lv="${l.key}" data-do="done">${esc(t('admin.saasImplMarkDone'))}</button>` : '',
+                l.actions.na ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplMark" data-lv="${l.key}" data-do="na">${esc(t('admin.saasImplMarkNa'))}</button>` : '',
+                l.actions.reopen ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplMark" data-lv="${l.key}" data-do="reopen">${esc(t('admin.saasImplReopen'))}</button>` : '',
             ].join('');
             const stateChip = `<span class="exp-chip exp-chip-${{ done: 'approved', current: 'negotiating', locked: 'cancelled', na: 'cancelled' }[l.state]}">${esc(t(`main.implState_${l.state}`))}</span>${l.late ? ` <span class="exp-chip exp-chip-pending">${esc(t('main.implState_late'))}</span>` : ''}`;
             // los renglones del sistema y las actividades agregadas se abren con el mismo botón (si el nivel tiene algo que mostrar o se le puede agregar)
             const hasDetail = l.tasks.length > 0 || l.activities.length > 0 || (l.notes || []).length > 0 || (l.commentsTotal || 0) > 0 || !!(l.can && (l.can.add || l.can.comment));
             const toggleText = [l.tasks.length ? `${t('admin.saasImplTasks')} (${l.tasksDone}/${l.tasksTotal})` : '', `${t('main.implActLabel')} (${l.activitiesTotal})`, `${t('main.implNoteLabel')} (${l.notesTotal || 0})`, `${t('main.implCommentsLabel')} (${l.commentsTotal || 0})`].filter(Boolean).join(' · ');
-            const toggle = hasDetail ? `<button type="button" class="impl-toggle" data-toggle="${l.key}" aria-expanded="${expanded.has(l.key)}">${expanded.has(l.key) ? '▾' : '▸'} ${esc(toggleText)}</button>` : '';
+            const toggle = hasDetail ? `<button type="button" class="impl-toggle" data-help-key="saasImpl_toggle" data-toggle="${l.key}" aria-expanded="${expanded.has(l.key)}">${expanded.has(l.key) ? '▾' : '▸'} ${esc(toggleText)}</button>` : '';
             return `<tr><td><b>${l.position}</b> · ${esc(levelName(l.key))}${ImplActivities.counters(l)}${toggle}</td>
-                <td><input type="date" data-date="start" data-lv="${l.key}" value="${esc(d.start)}" aria-label="${esc(t('admin.saasImplStartDate'))}"${canDates ? '' : ' disabled'}></td>
-                <td><input type="date" data-date="end" data-lv="${l.key}" value="${esc(d.end)}" aria-label="${esc(t('admin.saasImplEndDate'))}"${canDates ? '' : ' disabled'}></td>
+                <td><input type="date" data-date="start" data-help-key="saasImplDates" data-lv="${l.key}" value="${esc(d.start)}" aria-label="${esc(t('admin.saasImplStartDate'))}"${canDates ? '' : ' disabled'}></td>
+                <td><input type="date" data-date="end" data-help-key="saasImplDates" data-lv="${l.key}" value="${esc(d.end)}" aria-label="${esc(t('admin.saasImplEndDate'))}"${canDates ? '' : ' disabled'}></td>
                 <td>${stateChip}</td><td class="impl-acts">${actions}</td></tr>${hasDetail && expanded.has(l.key) ? taskRows(l) : ''}`;
         }).join('');
         body().innerHTML = `<div class="admin-field impl-implementer" data-help-key="saasImplStart"><label for="impl-implementer">${esc(t('admin.saasImplField'))}</label>
-            <div class="impl-inline"><select id="impl-implementer"${open && detail.can.edit ? '' : ' disabled'}>${implementerOptions(impl.implementerUserId)}</select>
-            ${open && detail.can.edit ? `<button type="button" class="btn btn-secondary sc-mini" id="impl-save-implementer">${esc(t('admin.saasImplSaveImplementer'))}</button>` : ''}</div></div>
+            <div class="impl-inline"><select id="impl-implementer" data-help-key="saasImpl_implementer"${open && detail.can.edit ? '' : ' disabled'}>${implementerOptions(impl.implementerUserId)}</select>
+            ${open && detail.can.edit ? `<button type="button" class="btn btn-secondary sc-mini" id="impl-save-implementer" data-help-key="saasImpl_saveImplementer">${esc(t('admin.saasImplSaveImplementer'))}</button>` : ''}</div></div>
             ${finishHtml}
             <div class="impl-table-wrap" data-help-key="saasImplDates"><table class="impl-table"><thead><tr><th>${esc(t('admin.saasImplLevel'))}</th><th>${esc(t('admin.saasImplStartDate'))}</th><th>${esc(t('admin.saasImplEndDate'))}</th><th data-help-key="saasImplMark">${esc(t('admin.saasImplState'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
             <p class="admin-error" id="impl-error" hidden></p>
-            <div class="admin-form-actions">${canDates ? `<button type="button" class="btn" id="impl-save-dates">${esc(t('admin.saasImplSaveDates'))}</button>` : ''}<button type="button" class="btn btn-secondary" id="impl-x">${esc(t('admin.saasImplClose'))}</button></div>`;
+            <div class="admin-form-actions">${canDates ? `<button type="button" class="btn" id="impl-save-dates" data-help-key="saasImpl_saveDates">${esc(t('admin.saasImplSaveDates'))}</button>` : ''}<button type="button" class="btn btn-secondary" id="impl-x">${esc(t('admin.saasImplClose'))}</button></div>`;
         modal.$('#impl-x').addEventListener('click', modal.close);
         ImplActivities.afterRender(modal.overlay);
     };

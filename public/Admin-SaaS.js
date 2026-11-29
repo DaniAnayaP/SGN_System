@@ -385,12 +385,12 @@ function renderClients() {
         const tdContract = document.createElement('td');
         tdContract.appendChild(iconButton('bx-file-blank', Dashboard.t('admin.viewContract'), () => {
             window.open(client.contract_file_data_url, '_blank');
-        }, { disabled: !client.contract_file_data_url, title: client.contract_file_data_url ? '' : Dashboard.t('admin.noContractFile') }));
+        }, { disabled: !client.contract_file_data_url, title: client.contract_file_data_url ? '' : Dashboard.t('admin.noContractFile'), helpKey: 'saasClientes_contractPdf' }));
 
         const tdContractWord = document.createElement('td');
         tdContractWord.appendChild(iconButton('bx-file-blank', Dashboard.t('admin.contractWordFile'), () => {
             window.open(client.contract_word_data_url, '_blank');
-        }, { disabled: !client.contract_word_data_url, title: client.contract_word_data_url ? '' : Dashboard.t('admin.noContractFile') }));
+        }, { disabled: !client.contract_word_data_url, title: client.contract_word_data_url ? '' : Dashboard.t('admin.noContractFile'), helpKey: 'saasClientes_contractWord' }));
 
         const tdLogo = document.createElement('td');
         if (client.logo_data_url) {
@@ -413,12 +413,13 @@ function renderClients() {
         colorSwatch.className = client.seed_color ? 'admin-color-swatch' : 'admin-color-swatch admin-color-swatch-empty';
         if (client.seed_color) colorSwatch.style.backgroundColor = client.seed_color;
         colorSwatch.setAttribute('aria-label', Dashboard.t('admin.editColor'));
+        colorSwatch.setAttribute('data-help-key', 'saasClientes_colorSwatch');
         colorSwatch.title = client.seed_color || Dashboard.t('admin.noColorSet');
         colorSwatch.addEventListener('click', () => openColorModal(client));
         tdColor.appendChild(colorSwatch);
 
         const tdAnexoChanges = document.createElement('td');
-        tdAnexoChanges.appendChild(iconButton('bx-history', Dashboard.t('admin.anexoChanges'), () => openAnexoChangesModal(client)));
+        tdAnexoChanges.appendChild(iconButton('bx-history', Dashboard.t('admin.anexoChanges'), () => openAnexoChangesModal(client), { helpKey: 'saasClientes_anexoChanges' }));
 
         // «Sitios Contratados»: los del plan + los sitios extra del cliente (el contrato lleva también un límite aparte de centros de costos, que se edita en el plan y en «Centros de costo extra»)
         const planLimit = client.planSitesLimit ?? 0;
@@ -431,7 +432,7 @@ function renderClients() {
         const tdContractTerm = textCell(months != null ? Dashboard.t('admin.contractTermMonths', { n: months }) : '');
 
         const tdPermisosContratados = document.createElement('td');
-        tdPermisosContratados.appendChild(iconButton('bx-sitemap', Dashboard.t('admin.permisosContratadosTitle'), () => openPermisosContratadosModal(client)));
+        tdPermisosContratados.appendChild(iconButton('bx-sitemap', Dashboard.t('admin.permisosContratadosTitle'), () => openPermisosContratadosModal(client), { helpKey: 'saasClientes_permisosContratados' }));
 
         const tdPagoPorAdicionales = textCell(
             `(${formatMoney(client.additionalCostCentersPayment || 0)} ${Dashboard.t('admin.additionalsCostCentersLabel')} + ${formatMoney(client.additionalPermissionsPayment || 0)} ${Dashboard.t('admin.additionalsPermissionsLabel')})`,

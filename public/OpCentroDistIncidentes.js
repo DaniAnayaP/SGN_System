@@ -157,6 +157,7 @@ function photosCell(r) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'lim-photo';
+        btn.setAttribute('data-help-key', 'incEvidencias');
         btn.setAttribute('aria-label', t('main.incFotoVer'));
         const img = document.createElement('img');
         img.loading = 'lazy';
@@ -170,6 +171,7 @@ function photosCell(r) {
         const more = document.createElement('button');
         more.type = 'button';
         more.className = 'inc-photo-more';
+        more.setAttribute('data-help-key', 'incEvidencias');
         more.setAttribute('aria-label', t('main.incFotoVer'));
         more.textContent = t('main.incFotoMas', { n: ids.length - THUMBS_SHOWN });
         more.addEventListener('click', () => openViewer(r, THUMBS_SHOWN));
@@ -206,7 +208,7 @@ function openViewer(record, index) {
         viewerEl.className = 'modal-overlay';
         viewerEl.hidden = true;
         viewerEl.innerHTML = `<div class="modal-panel lim-viewer" role="dialog" aria-modal="true" aria-labelledby="inc-viewer-title"><h3 id="inc-viewer-title"></h3><img id="inc-viewer-img" alt="">
-            <div class="inc-viewer-nav"><button type="button" class="btn btn-secondary" id="inc-viewer-prev"></button><span id="inc-viewer-count" class="tpl-muted"></span><button type="button" class="btn btn-secondary" id="inc-viewer-next"></button></div>
+            <div class="inc-viewer-nav"><button type="button" class="btn btn-secondary" id="inc-viewer-prev" data-help-key="incidentes_fotoAnterior"></button><span id="inc-viewer-count" class="tpl-muted"></span><button type="button" class="btn btn-secondary" id="inc-viewer-next" data-help-key="incidentes_fotoSiguiente"></button></div>
             <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="inc-viewer-close"></button></div></div>`;
         document.body.appendChild(viewerEl);
         viewerEl.addEventListener('click', (event) => {
@@ -475,9 +477,9 @@ async function downloadQrCard(pdf) {
 function renderQrBody() {
     const { costCenter, url, locks } = qrState;
     const body = qrOverlay.querySelector('#inc-qr-body');
-    body.innerHTML = `<div class="pm-qr-card" aria-label="${esc(`${costCenter.code ? `${costCenter.code} · ` : ''}${costCenter.name}`)}">${qrCardSvg()}</div><small class="pm-qr-url">${esc(url)}</small>
-        <div class="pm-qr-actions"><button type="button" class="btn" id="inc-qr-download">${esc(t('main.incQrDescargar'))}</button><button type="button" class="btn btn-secondary" id="inc-qr-pdf">${esc(t('main.layoutDescargarPdf'))}</button><button type="button" class="btn btn-secondary" id="inc-qr-copy">${esc(t('main.incQrCopiar'))}</button><button type="button" class="btn btn-secondary" id="inc-qr-close">${esc(t('main.incQrCerrar'))}</button></div>
-        ${qrState.canLock ? `<div><h4>${esc(t('main.incCandadoTitulo'))}</h4><label class="pm-qr-lock"><input type="checkbox" id="inc-lock-register"${locks.register ? ' checked' : ''}> ${esc(t('main.incCandadoRegistrar'))}</label><label class="pm-qr-lock"><input type="checkbox" id="inc-lock-signin"${locks.signin ? ' checked' : ''}> ${esc(t('main.incCandadoSesion'))}</label></div>` : ''}`;
+    body.innerHTML = `<div class="pm-qr-card" data-help-key="incidentes_qrTarjeta" aria-label="${esc(`${costCenter.code ? `${costCenter.code} · ` : ''}${costCenter.name}`)}">${qrCardSvg()}</div><small class="pm-qr-url">${esc(url)}</small>
+        <div class="pm-qr-actions"><button type="button" class="btn" id="inc-qr-download" data-help-key="incidentes_qrDescargar">${esc(t('main.incQrDescargar'))}</button><button type="button" class="btn btn-secondary" id="inc-qr-pdf" data-help-key="incidentes_qrPdf">${esc(t('main.layoutDescargarPdf'))}</button><button type="button" class="btn btn-secondary" id="inc-qr-copy" data-help-key="incidentes_qrCopiar">${esc(t('main.incQrCopiar'))}</button><button type="button" class="btn btn-secondary" id="inc-qr-close">${esc(t('main.incQrCerrar'))}</button></div>
+        ${qrState.canLock ? `<div><h4>${esc(t('main.incCandadoTitulo'))}</h4><label class="pm-qr-lock" data-help-key="incidentes_candadoRegistrar"><input type="checkbox" id="inc-lock-register"${locks.register ? ' checked' : ''}> ${esc(t('main.incCandadoRegistrar'))}</label><label class="pm-qr-lock" data-help-key="incidentes_candadoSesion"><input type="checkbox" id="inc-lock-signin"${locks.signin ? ' checked' : ''}> ${esc(t('main.incCandadoSesion'))}</label></div>` : ''}`;
     body.querySelector('#inc-qr-download').addEventListener('click', () => downloadQrCard(false));
     body.querySelector('#inc-qr-pdf').addEventListener('click', () => downloadQrCard(true));
     body.querySelector('#inc-qr-close').addEventListener('click', () => { qrOverlay.hidden = true; });

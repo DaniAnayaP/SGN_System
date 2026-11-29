@@ -49,9 +49,9 @@
         shell.innerHTML = `
             <div class="sector-icon-picker-search">
                 <i class="bx bx-search" aria-hidden="true"></i>
-                <input type="text" class="sector-icon-picker-search-input" placeholder="${t('admin.sectorIconSearchPlaceholder')}">
+                <input type="text" class="sector-icon-picker-search-input" placeholder="${t('admin.sectorIconSearchPlaceholder')}" data-help-key="saasSectores_iconSearch">
             </div>
-            <select class="sector-icon-picker-cat-select"></select>
+            <select class="sector-icon-picker-cat-select" aria-label="${t('admin.sectorTypeCategory')}" data-help-key="saasSectores_iconCategory"></select>
             <div class="sector-icon-picker-chips"></div>
             <div class="sector-icon-picker-count"></div>
             <div class="sector-icon-picker-grid"></div>
@@ -88,6 +88,7 @@
             const allChip = document.createElement('button');
             allChip.type = 'button';
             allChip.className = 'sector-icon-picker-chip' + (activeCategory ? '' : ' active');
+            allChip.setAttribute('data-help-key', 'saasSectores_iconChip');
             allChip.textContent = t('admin.sectorIconAllCategories');
             allChip.addEventListener('click', () => { activeCategory = null; render(); });
             chipsEl.appendChild(allChip);
@@ -96,6 +97,7 @@
                 const chip = document.createElement('button');
                 chip.type = 'button';
                 chip.className = 'sector-icon-picker-chip' + (activeCategory === catId ? ' active' : '');
+                chip.setAttribute('data-help-key', 'saasSectores_iconChip');
                 chip.textContent = categoryLabel(catId, t);
                 chip.addEventListener('click', () => {
                     activeCategory = activeCategory === catId ? null : catId;
@@ -142,6 +144,7 @@
                     btn.type = 'button';
                     btn.className = 'icon-picker-option' + (name === currentValue ? ' active' : '');
                     btn.setAttribute('role', 'radio');
+                    btn.setAttribute('data-help-key', 'saasSectores_iconOption');
                     btn.setAttribute('aria-checked', String(name === currentValue));
                     btn.title = label;
                     btn.innerHTML = `<i class="bx ${name}" aria-hidden="true"></i><span>${label}</span>`;

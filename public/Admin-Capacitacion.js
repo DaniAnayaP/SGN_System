@@ -109,6 +109,9 @@ function actionsCell(s) {
         btn.type = 'button';
         btn.className = 'btn btn-secondary sc-mini';
         btn.dataset.capAct = kind;
+        if (kind === 'view') btn.dataset.helpKey = 'saasCap_view';
+        else if (kind === 'attend') btn.dataset.helpKey = 'saasCapAttend';
+        else if (kind === 'cancel') btn.dataset.helpKey = 'saasCap_cancel';
         btn.dataset.capId = String(s.id);
         btn.textContent = label;
         td.appendChild(btn);
@@ -232,14 +235,14 @@ function openForm(s) {
     const editing = !!s;
     const clientOptions = state.clients.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
     const modal = makeModal(`<h3>${esc(t(editing ? 'admin.saasCapEdit' : 'admin.saasCapNew'))}${editing ? ` · ${esc(s.label)}` : ''}</h3>
-        ${editing ? `<p class="sub">${esc(s.client)}</p>` : `<div class="admin-field"><label for="cap-client">${esc(t('admin.saasCapFieldClient'))}</label><select id="cap-client"><option value="">${esc(t('admin.saasCapPickClient'))}</option>${clientOptions}</select></div>`}
-        <div class="admin-field"><label for="cap-module">${esc(t('admin.saasCapFieldModule'))}</label><select id="cap-module"></select></div>
-        <div class="admin-field"><label for="cap-topic">${esc(t('admin.saasCapFieldTopic'))}</label><input id="cap-topic" type="text" maxlength="160" value="${editing ? esc(s.topic) : ''}"></div>
-        <div class="admin-field" data-help-key="capWhen"><label for="cap-when">${esc(t('admin.saasCapFieldWhen'))}</label><input id="cap-when" type="datetime-local" value="${editing ? esc(toLocalInput(s.startsAt)) : ''}"></div>
-        <div class="admin-field"><label for="cap-duration">${esc(t('admin.saasCapFieldDuration'))}</label><input id="cap-duration" type="number" min="15" max="480" step="5" value="${editing ? esc(s.durationMin) : '60'}"></div>
-        <div class="admin-field"><label for="cap-modality">${esc(t('admin.saasCapFieldModality'))}</label><select id="cap-modality"><option value="virtual">${esc(t('main.capModality_virtual'))}</option><option value="presencial">${esc(t('main.capModality_presencial'))}</option></select></div>
-        <div class="admin-field"><label for="cap-trainer">${esc(t('admin.saasCapFieldTrainer'))}</label><input id="cap-trainer" type="text" maxlength="120" value="${editing ? esc(s.trainer) : ''}"></div>
-        <div class="admin-field"><label for="cap-notes">${esc(t('admin.saasCapFieldNotes'))}</label><textarea id="cap-notes" rows="3" maxlength="600">${editing ? esc(s.notes) : ''}</textarea></div>
+        ${editing ? `<p class="sub">${esc(s.client)}</p>` : `<div class="admin-field"><label for="cap-client">${esc(t('admin.saasCapFieldClient'))}</label><select id="cap-client" data-help-key="saasCap_client"><option value="">${esc(t('admin.saasCapPickClient'))}</option>${clientOptions}</select></div>`}
+        <div class="admin-field"><label for="cap-module">${esc(t('admin.saasCapFieldModule'))}</label><select id="cap-module" data-help-key="saasCap_module"></select></div>
+        <div class="admin-field"><label for="cap-topic">${esc(t('admin.saasCapFieldTopic'))}</label><input id="cap-topic" type="text" maxlength="160" data-help-key="saasCap_topic" value="${editing ? esc(s.topic) : ''}"></div>
+        <div class="admin-field" data-help-key="capWhen"><label for="cap-when">${esc(t('admin.saasCapFieldWhen'))}</label><input id="cap-when" type="datetime-local" data-help-key="capWhen" value="${editing ? esc(toLocalInput(s.startsAt)) : ''}"></div>
+        <div class="admin-field"><label for="cap-duration">${esc(t('admin.saasCapFieldDuration'))}</label><input id="cap-duration" type="number" min="15" max="480" step="5" data-help-key="saasCap_duration" value="${editing ? esc(s.durationMin) : '60'}"></div>
+        <div class="admin-field"><label for="cap-modality">${esc(t('admin.saasCapFieldModality'))}</label><select id="cap-modality" data-help-key="saasCap_modality"><option value="virtual">${esc(t('main.capModality_virtual'))}</option><option value="presencial">${esc(t('main.capModality_presencial'))}</option></select></div>
+        <div class="admin-field"><label for="cap-trainer">${esc(t('admin.saasCapFieldTrainer'))}</label><input id="cap-trainer" type="text" maxlength="120" data-help-key="saasCap_trainer" value="${editing ? esc(s.trainer) : ''}"></div>
+        <div class="admin-field"><label for="cap-notes">${esc(t('admin.saasCapFieldNotes'))}</label><textarea id="cap-notes" rows="3" maxlength="600" data-help-key="saasCap_notes">${editing ? esc(s.notes) : ''}</textarea></div>
         <p class="admin-error" id="cap-error" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" id="cap-ok">${esc(t('admin.saasCapSave'))}</button><button type="button" class="btn btn-secondary" id="cap-x">${esc(t('admin.saasCapClose'))}</button></div>`);
     const errorEl = modal.$('#cap-error');
@@ -294,8 +297,8 @@ async function openAttendance(s) {
     if (!data.users.length) { box.innerHTML = `<p class="sub">${esc(t('admin.saasCapAttendNoUsers'))}</p>`; return; }
     const marked = new Set(data.attendees);
     box.innerHTML = `<p class="sub">${esc(t('admin.saasCapAttendPick'))}</p>
-        <div class="admin-form-actions"><button type="button" class="btn btn-secondary sc-mini" id="cap-all">${esc(t('admin.saasCapAttendAll'))}</button><button type="button" class="btn btn-secondary sc-mini" id="cap-none">${esc(t('admin.saasCapAttendNone'))}</button></div>
-        <div class="exp-checks">${data.users.map((u) => `<label><input type="checkbox" data-user="${u.id}"${marked.has(u.id) ? ' checked' : ''}><span>${esc(u.name || u.username)}</span></label>`).join('')}</div>`;
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary sc-mini" id="cap-all" data-help-key="saasCap_markAll">${esc(t('admin.saasCapAttendAll'))}</button><button type="button" class="btn btn-secondary sc-mini" id="cap-none" data-help-key="saasCap_markNone">${esc(t('admin.saasCapAttendNone'))}</button></div>
+        <div class="exp-checks">${data.users.map((u) => `<label><input type="checkbox" data-user="${u.id}" data-help-key="saasCap_attendUser"${marked.has(u.id) ? ' checked' : ''}><span>${esc(u.name || u.username)}</span></label>`).join('')}</div>`;
     const boxes = () => [...box.querySelectorAll('[data-user]')];
     const refresh = () => { modal.$('#cap-count').textContent = t('admin.saasCapAttendCount', { n: boxes().filter((b) => b.checked).length }); };
     const future = new Date(s.startsAt).getTime() > Date.now();
@@ -323,7 +326,7 @@ async function openAttendance(s) {
 function openCancel(s) {
     const modal = makeModal(`<h3>${esc(t('admin.saasCapCancel'))} · ${esc(s.label)}</h3>
         <p class="sub">${esc(s.client)} · ${esc(s.topic)} · ${esc(whenText(s.startsAt))}</p>
-        <div class="admin-field"><label for="cap-note">${esc(t('admin.saasCapCancelReason'))}</label><textarea id="cap-note" rows="3" maxlength="600"></textarea></div>
+        <div class="admin-field"><label for="cap-note">${esc(t('admin.saasCapCancelReason'))}</label><textarea id="cap-note" rows="3" maxlength="600" data-help-key="saasCap_cancelNote"></textarea></div>
         <p class="admin-error" id="cap-error" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" id="cap-ok">${esc(t('admin.saasCapConfirm'))}</button><button type="button" class="btn btn-secondary" id="cap-x">${esc(t('admin.saasCapClose'))}</button></div>`);
     modal.$('#cap-x').addEventListener('click', modal.close);

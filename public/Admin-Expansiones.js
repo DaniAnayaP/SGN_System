@@ -116,6 +116,7 @@ function actionsCell(r) {
         btn.dataset.expAct = kind;
         btn.dataset.expId = String(r.id);
         if (extra) btn.dataset.expTo = extra;
+        btn.dataset.helpKey = kind === 'move' ? `saasExp_${extra}` : `saasExp_${kind}`;
         btn.textContent = label;
         td.appendChild(btn);
     };
@@ -226,7 +227,7 @@ function openMove(r, to) {
         <p class="sub">${esc(r.client)} · ${esc(r.items.map(itemText).join(' · '))}</p>
         ${to === 'approved' ? `<div class="exp-est-total exp-final"><span>${esc(t('main.colExpFinal'))}</span><b>${esc(r.finalCost == null ? '—' : money(r.finalCost, r.currency))}</b></div>` : ''}
         ${to === 'applied' ? `<p class="exp-note">${esc(t('admin.saasExpApplyHint'))} <a href="Admin-SaaS.html">${esc(t('admin.saasExpOpenClients'))}</a></p>` : ''}
-        <div class="admin-field"><label for="exp-move-note">${esc(t(reject ? 'admin.saasExpRejectReason' : 'admin.saasExpNote'))}</label><textarea id="exp-move-note" rows="3" maxlength="600"></textarea></div>
+        <div class="admin-field"><label for="exp-move-note">${esc(t(reject ? 'admin.saasExpRejectReason' : 'admin.saasExpNote'))}</label><textarea id="exp-move-note" rows="3" maxlength="600" data-help-key="${reject ? 'saasExp_rejectReason' : 'saasExp_note'}"></textarea></div>
         <p class="admin-error" id="exp-move-error" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" id="exp-ok">${esc(t('admin.saasExpConfirm'))}</button><button type="button" class="btn btn-secondary" id="exp-x">${esc(t('admin.saasExpClose'))}</button></div>`);
     modal.$('#exp-x').addEventListener('click', modal.close);
@@ -252,8 +253,8 @@ function openMove(r, to) {
 function openCost(r) {
     const modal = makeModal(`<h3>${esc(t('admin.saasExpCost'))} · ${esc(r.label)}</h3>
         <p class="sub">${esc(r.client)} · ${esc(t('admin.saasExpEstimated'))}: ${esc(estimateText(r))}</p>
-        <div class="admin-field" data-help-key="saasExpCost"><label for="exp-cost">${esc(t('admin.saasExpFinalCost'))} (${esc(r.currency || 'MXN')})</label><input id="exp-cost" type="number" min="0" step="0.01" value="${r.finalCost == null ? '' : esc(r.finalCost)}"></div>
-        <div class="admin-field"><label for="exp-cost-note">${esc(t('admin.saasExpNote'))}</label><textarea id="exp-cost-note" rows="3" maxlength="600"></textarea></div>
+        <div class="admin-field" data-help-key="saasExpCost"><label for="exp-cost">${esc(t('admin.saasExpFinalCost'))} (${esc(r.currency || 'MXN')})</label><input id="exp-cost" type="number" min="0" step="0.01" data-help-key="saasExpCost" value="${r.finalCost == null ? '' : esc(r.finalCost)}"></div>
+        <div class="admin-field"><label for="exp-cost-note">${esc(t('admin.saasExpNote'))}</label><textarea id="exp-cost-note" rows="3" maxlength="600" data-help-key="saasExp_note"></textarea></div>
         <p class="admin-error" id="exp-cost-error" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" id="exp-ok">${esc(t('admin.saasExpConfirm'))}</button><button type="button" class="btn btn-secondary" id="exp-x">${esc(t('admin.saasExpClose'))}</button></div>`);
     modal.$('#exp-x').addEventListener('click', modal.close);

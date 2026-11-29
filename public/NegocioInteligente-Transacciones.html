@@ -372,7 +372,7 @@
 
         <div class="page-content">
             <div class="admin-form-actions" style="margin-bottom: 1rem;">
-                <button type="button" class="btn" id="report-new-btn">
+                <button type="button" class="btn" id="report-new-btn" data-help-key="reportes_nuevo">
                     <i class="bx bx-plus" aria-hidden="true"></i>
                     <span data-i18n="main.reportNewBtn">Create New</span>
                 </button>
@@ -419,27 +419,27 @@
             <div id="report-step-main">
                 <div class="admin-field">
                     <label for="report-name-input" data-i18n="main.reportNameLabel">Report name</label>
-                    <input type="text" id="report-name-input" data-i18n-placeholder="main.reportNamePlaceholder" placeholder="Report name">
+                    <input type="text" id="report-name-input" data-help-key="reportes_nombre" data-i18n-placeholder="main.reportNamePlaceholder" placeholder="Report name">
                 </div>
                 <div class="admin-field" style="margin-top: 1rem;">
                     <label data-i18n="main.reportColumnsLabel">Report columns</label>
-                    <ul class="report-column-list" id="report-column-list">
+                    <ul class="report-column-list" id="report-column-list" data-help-key="reportes_columnas" data-i18n-aria="main.reportColumnsLabel" aria-label="Report columns">
                         <!-- rendered at runtime -->
                     </ul>
                 </div>
                 <div class="report-add-buttons">
-                    <button type="button" class="report-add-btn" id="report-add-base-btn">
+                    <button type="button" class="report-add-btn" id="report-add-base-btn" data-help-key="reportes_agregarBase">
                         <i class="bx bx-list-check" aria-hidden="true"></i>
                         <span data-i18n="main.reportAddBaseColumn">Base Registry Column</span>
                     </button>
-                    <button type="button" class="report-add-btn" id="report-add-calc-btn">
+                    <button type="button" class="report-add-btn" id="report-add-calc-btn" data-help-key="reportes_agregarCalculada">
                         <i class="bx bx-math" aria-hidden="true"></i>
                         <span data-i18n="main.reportAddCalculatedColumn">Calculated Column</span>
                     </button>
                 </div>
                 <div id="report-modal-error" class="admin-error" role="alert" hidden></div>
                 <div class="admin-form-actions">
-                    <button type="button" class="btn" id="report-save-btn" data-i18n="main.reportSave">Save Report</button>
+                    <button type="button" class="btn" id="report-save-btn" data-help-key="reportes_guardar" data-i18n="main.reportSave">Save Report</button>
                     <button type="button" class="btn btn-secondary" id="report-cancel-btn" data-i18n="admin.cancel">Cancel</button>
                 </div>
             </div>
@@ -450,8 +450,8 @@
                     <!-- rendered at runtime -->
                 </div>
                 <div class="admin-form-actions">
-                    <button type="button" class="btn" id="report-base-add-btn" data-i18n="main.reportAddSelected">Add selected</button>
-                    <button type="button" class="btn btn-secondary" id="report-base-back-btn" data-i18n="admin.cancel">Cancel</button>
+                    <button type="button" class="btn" id="report-base-add-btn" data-help-key="reportes_agregarSeleccionadas" data-i18n="main.reportAddSelected">Add selected</button>
+                    <button type="button" class="btn btn-secondary" id="report-base-back-btn" data-help-key="reportes_volverPaso" data-i18n="admin.cancel">Cancel</button>
                 </div>
             </div>
 
@@ -460,15 +460,15 @@
                 <div class="report-formula-operands" id="report-formula-operands">
                     <!-- rendered at runtime -->
                 </div>
-                <button type="button" class="report-add-operand-btn" id="report-add-operand-btn" data-i18n="main.reportAddOperand">+ Add operand</button>
+                <button type="button" class="report-add-operand-btn" id="report-add-operand-btn" data-help-key="reportes_agregarOperando" data-i18n="main.reportAddOperand">+ Add operand</button>
                 <div class="admin-field" style="margin-top: 1rem;">
                     <label for="report-calc-name-input" data-i18n="main.reportCalcNameLabel">Calculated column name</label>
-                    <input type="text" id="report-calc-name-input" data-i18n-placeholder="main.reportCalcNamePlaceholder" placeholder="Calculated column name">
+                    <input type="text" id="report-calc-name-input" data-help-key="reportes_calcNombre" data-i18n-placeholder="main.reportCalcNamePlaceholder" placeholder="Calculated column name">
                 </div>
                 <div id="report-calc-error" class="admin-error" role="alert" hidden></div>
                 <div class="admin-form-actions">
-                    <button type="button" class="btn" id="report-calc-add-btn" data-i18n="main.reportAddToReport">Add to report</button>
-                    <button type="button" class="btn btn-secondary" id="report-calc-back-btn" data-i18n="admin.cancel">Cancel</button>
+                    <button type="button" class="btn" id="report-calc-add-btn" data-help-key="reportes_calcAgregar" data-i18n="main.reportAddToReport">Add to report</button>
+                    <button type="button" class="btn btn-secondary" id="report-calc-back-btn" data-help-key="reportes_volverPaso" data-i18n="admin.cancel">Cancel</button>
                 </div>
             </div>
         </div>

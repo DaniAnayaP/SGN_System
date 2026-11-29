@@ -160,7 +160,9 @@ function openCreateModal() {
     panel.appendChild(h3);
     const form = document.createElement('div');
     form.className = 'asset-limit-form';
-    const field = (labelKey, control) => {
+    const field = (labelKey, control, helpKey) => {
+        control.setAttribute('data-help-key', helpKey); // la ayuda de cada campo (se nombra como su etiqueta: la etiqueta envuelve a la lista y repetiría sus opciones)
+        control.setAttribute('aria-label', tx(labelKey));
         const wrap = document.createElement('label');
         wrap.className = 'asset-limit-field';
         const span = document.createElement('span');
@@ -180,13 +182,13 @@ function openCreateModal() {
     note.maxLength = 300;
     const when = document.createElement('input');
     when.type = 'datetime-local';
-    field('main.colLecActivo', assetSel);
-    field('main.colLecQue', whatSel);
-    const valueWrap = field('main.colLecValor', value);
+    field('main.colLecActivo', assetSel, 'readingAsset');
+    field('main.colLecQue', whatSel, 'readingWhat');
+    const valueWrap = field('main.colLecValor', value, 'readingValue');
     const unitEl = document.createElement('small');
     valueWrap.appendChild(unitEl);
-    const noteWrap = field('main.colLecNota', note);
-    field('main.colLecFecha', when);
+    const noteWrap = field('main.colLecNota', note, 'readingNote');
+    field('main.colLecFecha', when, 'readingWhen');
     panel.appendChild(form);
     const hint = document.createElement('p');
     hint.className = 'asset-crit-hint';
@@ -221,6 +223,7 @@ function openCreateModal() {
     const save = document.createElement('button');
     save.type = 'button';
     save.className = 'btn';
+    save.setAttribute('data-help-key', 'lecturas_guardar');
     save.textContent = tx('main.readingSave');
     actions.append(cancel, save);
     panel.appendChild(actions);

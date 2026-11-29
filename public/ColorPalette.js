@@ -185,6 +185,7 @@
                 swatch.className = small ? 'perm-tree-color-swatch perm-tree-color-swatch-sm' : 'perm-tree-color-swatch';
                 swatch.style.backgroundColor = hex;
                 swatch.setAttribute('aria-label', hex);
+                swatch.setAttribute('data-help-key', 'negConfig_popSwatch');
                 if (sameHex(current, hex)) {
                     swatch.classList.add('perm-tree-color-swatch-selected');
                     swatch.innerHTML = '<i class="bx bx-check" aria-hidden="true"></i>';
@@ -230,6 +231,7 @@
             moreBtn.type = 'button';
             moreBtn.className = 'perm-tree-color-more-btn';
             moreBtn.textContent = t('admin.masterTreeMoreColors');
+            moreBtn.setAttribute('data-help-key', 'negConfig_popMore');
             moreBtn.addEventListener('click', (event) => {
                 event.stopPropagation();
                 const startHex = getCurrent();
@@ -246,6 +248,7 @@
             resetBtn.appendChild(document.createTextNode(t('admin.masterTreeColorReset')));
             resetBtn.title = t('admin.paletteResetRole');
             resetBtn.setAttribute('aria-label', resetBtn.title);
+            resetBtn.setAttribute('data-help-key', 'negConfig_popReset');
             resetBtn.disabled = sameHex(current, resetTo());
             resetBtn.addEventListener('click', (event) => {
                 event.stopPropagation();
@@ -325,6 +328,8 @@
         seedInput.className = 'palette-color-input';
         seedInput.tabIndex = -1;
         seedInput.setAttribute('aria-hidden', 'true');
+        seedInput.setAttribute('aria-label', t('admin.paletteSeedLabel'));
+        seedInput.setAttribute('data-help-key', 'paletteSeed');
         seedInput.value = seedValue;
         const seedValueRow = document.createElement('div');
         seedValueRow.className = 'palette-seed-value';
@@ -419,7 +424,7 @@
                     <td><span class="pvx-status" data-r="fixed">${t('admin.palettePvStatusActive')}</span></td>
                 </tr>`).join('');
             return `
-            <div class="pvx-screen" data-tab="home">
+            <div class="pvx-screen" data-tab="home" data-help-key="negConfig_previewScreen">
                 <aside class="pvx-sb" data-r="surface">
                     <div class="pvx-brand" data-r="accent accentText"><i></i><span>Distribuidora Ejemplo</span></div>
                     <div class="pvx-hr" data-r="border"></div>
@@ -517,7 +522,10 @@
             previewTab = tab;
             preview.querySelectorAll('.pvx-hl').forEach((el) => el.classList.remove('pvx-hl'));
             const screen = preview.querySelector('.pvx-screen');
-            if (screen) screen.dataset.tab = tab;
+            if (screen) {
+                screen.dataset.tab = tab;
+                screen.setAttribute('aria-label', t(tab === 'table' ? 'admin.palettePvTitleTable' : 'admin.palettePvTitleHome'));
+            }
             preview.querySelectorAll('[data-pvx-tab]').forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.pvxTab === tab)));
             const title = preview.querySelector('.pvx-title');
             if (title) title.textContent = t(tab === 'table' ? 'admin.palettePvTitleTable' : 'admin.palettePvTitleHome');
@@ -538,7 +546,7 @@
                         ${previewScreenMarkup()}
                         <p class="pvx-hint"></p>
                     </div>
-                    <div class="pvx-legend" data-help-key="palettePreviewLegend">
+                    <div class="pvx-legend" role="group" aria-label="${t('admin.palettePvLegend')}" data-help-key="palettePreviewLegend">
                         <div class="pvx-label">${t('admin.palettePvLegend')}</div>
                         <ul class="pvx-roles"></ul>
                     </div>
@@ -567,9 +575,10 @@
             table.className = 'palette-table';
             const thead = document.createElement('thead');
             const headRow = document.createElement('tr');
-            [t('admin.paletteColorColumn'), t('admin.paletteValueColumn'), t('admin.edit')].forEach((text) => {
+            [[t('admin.paletteColorColumn'), 'negConfig_thColor'], [t('admin.paletteValueColumn'), 'negConfig_thValue'], [t('admin.edit'), 'negConfig_thEdit']].forEach(([text, helpKey]) => {
                 const th = document.createElement('th');
                 th.textContent = text;
+                th.setAttribute('data-help-key', helpKey);
                 headRow.appendChild(th);
             });
             thead.appendChild(headRow);
@@ -581,6 +590,7 @@
 
                 const tdRole = document.createElement('td');
                 tdRole.textContent = t(labelKey);
+                tdRole.setAttribute('data-help-key', `negConfig_role_${key}`);
 
                 // Native color input kept (hidden) only as this row's value
                 // holder -- it normalizes the hex and the rest of the widget
@@ -589,6 +599,8 @@
                 const input = document.createElement('input');
                 input.type = 'color';
                 input.className = 'palette-color-input';
+                input.setAttribute('aria-label', t(labelKey));
+                input.setAttribute('data-help-key', `negConfig_role_${key}`);
                 input.value = palette[key] || '#000000';
 
                 const tdValue = document.createElement('td');
@@ -672,6 +684,7 @@
             refreshLabels() {
                 seedLabel.textContent = t('admin.paletteSeedLabel');
                 seedSwatch.setAttribute('aria-label', t('admin.paletteSeedLabel'));
+                seedInput.setAttribute('aria-label', t('admin.paletteSeedLabel'));
                 seedEditBtn.setAttribute('aria-label', t('admin.edit'));
                 suggestBtn.textContent = t('admin.paletteSuggest');
                 hint.textContent = t('admin.paletteHint');

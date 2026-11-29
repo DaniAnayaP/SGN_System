@@ -367,7 +367,7 @@
         <section class="admin-panel">
             <p class="admin-subtitle" data-i18n="main.fieldRulesSubtitle">Manage the fill-order rules for every screen.</p>
             <div class="admin-form-actions">
-                <button type="button" class="btn" id="fr-new-btn" data-i18n="main.fieldRuleNewBtn">+ New Rule</button>
+                <button type="button" class="btn" id="fr-new-btn" data-help-key="reglasOrden_nueva" data-i18n="main.fieldRuleNewBtn">+ New Rule</button>
             </div>
 
             <div class="data-table-wrapper" data-table-id="reglas-orden-llenado">
@@ -413,19 +413,19 @@
             <div class="admin-form-grid">
                 <div class="admin-field">
                     <label for="fr-table" data-i18n="main.fieldRuleTableLabel">Screen</label>
-                    <select id="fr-table"></select>
+                    <select id="fr-table" data-help-key="reglasOrden_pantalla"></select>
                 </div>
             </div>
 
             <div class="fr-field-row">
                 <div class="admin-field">
-                    <label for="fr-gate" data-i18n="main.fieldRuleGateLabel">Gate field</label>
-                    <select id="fr-gate" disabled></select>
+                    <label for="fr-gate" data-help-key="reglasOrden_requisito" data-i18n="main.fieldRuleGateLabel">Gate field</label>
+                    <select id="fr-gate" disabled data-help-key="reglasOrden_requisito"></select>
                 </div>
                 <span class="field-rules-arrow">→</span>
                 <div class="admin-field">
-                    <label for="fr-dependent" data-i18n="main.fieldRuleDependentLabel">Dependent field</label>
-                    <select id="fr-dependent" disabled></select>
+                    <label for="fr-dependent" data-help-key="reglasOrden_dependiente" data-i18n="main.fieldRuleDependentLabel">Dependent field</label>
+                    <select id="fr-dependent" disabled data-help-key="reglasOrden_dependiente"></select>
                 </div>
             </div>
 

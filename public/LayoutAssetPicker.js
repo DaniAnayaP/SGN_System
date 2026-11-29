@@ -51,10 +51,10 @@
         host.hidden = true;
         host.innerHTML = `<div class="lap" role="dialog" aria-label="${esc(texts.title)}">
             <div class="lap-head"><span class="lap-count" data-lap-count aria-live="polite"></span>
-                <button type="button" class="lap-btn" data-lap-all>${esc(texts.all)}</button>
-                <button type="button" class="lap-btn" data-lap-none>${esc(texts.none)}</button>
-                <button type="button" class="lap-btn" data-lap-close>${esc(texts.close)}</button></div>
-            <div class="lap-search"><input type="search" data-lap-search placeholder="${esc(texts.search)}" aria-label="${esc(texts.search)}" autocomplete="off"></div>
+                <button type="button" class="lap-btn" data-lap-all data-help-key="layout_pickerTodos">${esc(texts.all)}</button>
+                <button type="button" class="lap-btn" data-lap-none data-help-key="layout_pickerNinguno">${esc(texts.none)}</button>
+                <button type="button" class="lap-btn" data-lap-close data-help-key="layout_pickerCerrar">${esc(texts.close)}</button></div>
+            <div class="lap-search"><input type="search" data-lap-search data-help-key="layout_pickerBuscar" placeholder="${esc(texts.search)}" aria-label="${esc(texts.search)}" autocomplete="off"></div>
             <div class="lap-list" data-lap-list></div></div>`;
         const countEl = host.querySelector('[data-lap-count]');
         const listEl = host.querySelector('[data-lap-list]');
@@ -79,8 +79,8 @@
             if (byZone.has('')) groups.push(['', texts.noZone, byZone.get('')]);
             listEl.innerHTML = groups.map(([zid, name, items]) => {
                 const on = items.filter((s) => !hidden.has(s.id)).length;
-                const rows = items.map((s) => `<div class="lap-item${focusIds && focusIds.has(s.id) ? ' lap-focus' : ''}"><label><input type="checkbox" data-lap-id="${esc(s.id)}"${hidden.has(s.id) ? '' : ' checked'}><b>${esc(s.code)}</b><small>${esc(typeLabel(s.type))}${s.name ? ` · ${esc(s.name)}` : ''}</small></label></div>`).join('');
-                return `<div class="lap-zone"><label><input type="checkbox" data-lap-zone="${esc(zid)}" data-lap-state="${on === items.length ? 'all' : on ? 'some' : 'none'}"${on === items.length ? ' checked' : ''}><span>${esc(name)}</span><small>${on} / ${items.length}</small></label></div><div class="lap-items">${rows}</div>`;
+                const rows = items.map((s) => `<div class="lap-item${focusIds && focusIds.has(s.id) ? ' lap-focus' : ''}"><label data-help-key="layout_pickerActivo"><input type="checkbox" data-lap-id="${esc(s.id)}"${hidden.has(s.id) ? '' : ' checked'}><b>${esc(s.code)}</b><small>${esc(typeLabel(s.type))}${s.name ? ` · ${esc(s.name)}` : ''}</small></label></div>`).join('');
+                return `<div class="lap-zone"><label data-help-key="layout_pickerZona"><input type="checkbox" data-lap-zone="${esc(zid)}" data-lap-state="${on === items.length ? 'all' : on ? 'some' : 'none'}"${on === items.length ? ' checked' : ''}><span>${esc(name)}</span><small>${on} / ${items.length}</small></label></div><div class="lap-items">${rows}</div>`;
             }).join('');
             listEl.querySelectorAll('[data-lap-state="some"]').forEach((box) => { box.indeterminate = true; });
         }

@@ -185,6 +185,8 @@ function buildStatusCell(plan) {
     }
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('aria-label', Dashboard.t('admin.planStatus'));
+    select.setAttribute('data-help-key', 'saasPlanes_status');
     [['active', 'admin.planStatusActive'], ['inactive', 'admin.planStatusInactive']].forEach(([val, key]) => {
         const opt = document.createElement('option');
         opt.value = val;

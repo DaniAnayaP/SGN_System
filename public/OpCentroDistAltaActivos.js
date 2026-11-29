@@ -391,9 +391,11 @@ function openAssetEditDialog(record) {
         entries.forEach(({ key, colId, allowed, reason, text: optText }) => {
             const label = document.createElement('label');
             label.className = 'sku-edit-opt';
+            label.setAttribute('data-help-key', 'assetEditarDatos'); // el renglón entero (casilla y texto) explica lo mismo; también cuando la casilla está apagada
             const box = document.createElement('input');
             box.type = 'checkbox';
             box.id = `asset-edit-${key}`;
+            box.setAttribute('data-help-key', 'assetEditarDatos');
             box.value = key;
             box.disabled = !allowed;
             if (!allowed) label.title = reason || Dashboard.t('main.fieldLocked');
@@ -585,6 +587,8 @@ function statusPendingCell(record) {
     td.classList.add('sku-cell-marked', 'sku-cell-pending');
     const select = document.createElement('select');
     select.className = 'editable-cell-select asset-select';
+    select.setAttribute('data-help-key', 'activos_estatusElegir');
+    select.setAttribute('aria-label', Dashboard.t('main.colActEstatus'));
     select.innerHTML = `<option value="">${Dashboard.t('main.assetElegir')}</option><option value="active">${Dashboard.t('main.skuStatusActive')}</option><option value="inactive">${Dashboard.t('main.skuStatusInactive')}</option>`;
     select.value = '';
     select.disabled = !Dashboard.hasColumnDeleteGrant(TABLE_KEY, 'colActDeleteAuth');
@@ -956,6 +960,8 @@ function buildEvidencePickerFields() {
         `;
         const btn = field.querySelector('.new-sku-evidence-btn');
         const input = field.querySelector('input[type="file"]');
+        btn.setAttribute('data-help-key', 'activos_fotoForm');
+        btn.title = Dashboard.t(`main.${colId}`); // el nombre de la cara (Foto frente, Foto atrás…): el texto del botón es el mismo en las seis
         btn.addEventListener('click', () => input.click());
         input.addEventListener('change', () => {
             const file = input.files?.[0];

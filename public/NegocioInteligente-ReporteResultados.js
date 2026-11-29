@@ -78,7 +78,7 @@ function ensureDownloadButton() {
     btn.className = 'data-table-zoom-btn';
     btn.setAttribute('aria-label', Dashboard.t('main.downloadReport'));
     btn.title = Dashboard.t('main.downloadReport');
-    btn.setAttribute('data-help-key', 'download');
+    btn.setAttribute('data-help-key', 'reportes_descargar');
     btn.style.position = 'relative';
     btn.innerHTML = '<i class="bx bx-download" aria-hidden="true"></i>';
 
@@ -86,13 +86,14 @@ function ensureDownloadButton() {
     menu.className = 'data-table-col-filter-mode-menu';
     menu.hidden = true;
     [
-        ['csv', 'main.downloadAsCsv', 'main.downloadAsCsvHint'],
-        ['xlsx', 'main.downloadAsExcel', 'main.downloadAsExcelHint'],
-        ['pdf', 'main.downloadAsPdf', 'main.downloadAsPdfHint'],
-    ].forEach(([format, labelKey, hintKey]) => {
+        ['csv', 'main.downloadAsCsv', 'main.downloadAsCsvHint', 'reportes_bajarCsv'],
+        ['xlsx', 'main.downloadAsExcel', 'main.downloadAsExcelHint', 'reportes_bajarExcel'],
+        ['pdf', 'main.downloadAsPdf', 'main.downloadAsPdfHint', 'reportes_bajarPdf'],
+    ].forEach(([format, labelKey, hintKey, helpKey]) => {
         const option = document.createElement('button');
         option.type = 'button';
         option.className = 'data-table-col-filter-mode-option';
+        option.setAttribute('data-help-key', helpKey);
         option.textContent = `${Dashboard.t(labelKey)} — ${Dashboard.t(hintKey)}`;
         option.addEventListener('click', (event) => {
             event.stopPropagation();

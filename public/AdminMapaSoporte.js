@@ -65,17 +65,17 @@ function switchEl(group, key, label, { help } = {}) {
     const on = !!state.map[key];
     const can = canEdit(group, key);
     const lock = isPending(key) ? t('main.changePending') : (can ? '' : t('main.fieldLocked'));
-    return `<div class="ms-switch-row"${help ? ` data-help-key="${help}"` : ''}><span>${esc(label)}</span><button type="button" class="ms-switch" role="switch" aria-checked="${on}" data-key="${key}" data-group="${group}" ${can ? '' : 'disabled'} title="${esc(lock)}"><span class="ms-knob"></span><b>${on ? t('main.assetYes') : t('main.assetNo')}</b></button></div>`;
+    return `<div class="ms-switch-row"${help ? ` data-help-key="${help}"` : ''}><span>${esc(label)}</span><button type="button" class="ms-switch" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-help-key="saasMapa_switch" data-key="${key}" data-group="${group}" ${can ? '' : 'disabled'} title="${esc(lock)}"><span class="ms-knob"></span><b>${on ? t('main.assetYes') : t('main.assetNo')}</b></button></div>`;
 }
-function numberEl(group, key, { unit } = {}) {
+function numberEl(group, key, { unit, label = '' } = {}) {
     const can = canEdit(group, key);
     const lock = isPending(key) ? t('main.changePending') : (can ? '' : t('main.fieldLocked'));
-    return `<label class="ms-num"><input type="number" min="0" step="1" inputmode="numeric" value="${state.map[key]}" data-key="${key}" data-group="${group}" ${can ? '' : 'disabled'} title="${esc(lock)}"><span class="ms-num-hint" data-hint-for="${key}">${esc(unit === 'h' ? `${state.map[key]} h` : friendlyMinutes(state.map[key]))}</span></label>`;
+    return `<label class="ms-num"><input type="number" min="0" step="1" inputmode="numeric" value="${state.map[key]}" aria-label="${esc(label)}" data-help-key="${unit === 'h' ? 'saasMapa_hours' : 'saasMapa_minutes'}" data-key="${key}" data-group="${group}" ${can ? '' : 'disabled'} title="${esc(lock)}"><span class="ms-num-hint" data-hint-for="${key}">${esc(unit === 'h' ? `${state.map[key]} h` : friendlyMinutes(state.map[key]))}</span></label>`;
 }
 
 function renderPriorities() {
     const heads = [t('main.msColPrioridad'), t('main.msColPrimera'), t('main.msColResolver'), t('main.msColEspera')];
-    const rows = PRIORITIES.map((p, i) => `<tr><td><span class="ms-pill ${PRI_PILL[p]}">${esc(t(`main.msPri_${i + 1}`))}</span></td><td>${numberEl('prioridades', `${p}FirstMin`)}</td><td>${numberEl('prioridades', `${p}ResolveMin`)}</td><td>${numberEl('prioridades', `${p}WaitMin`)}</td></tr>`).join('');
+    const rows = PRIORITIES.map((p, i) => `<tr><td><span class="ms-pill ${PRI_PILL[p]}">${esc(t(`main.msPri_${i + 1}`))}</span></td><td>${numberEl('prioridades', `${p}FirstMin`, { label: `${t(`main.msPri_${i + 1}`)} · ${heads[1]}` })}</td><td>${numberEl('prioridades', `${p}ResolveMin`, { label: `${t(`main.msPri_${i + 1}`)} · ${heads[2]}` })}</td><td>${numberEl('prioridades', `${p}WaitMin`, { label: `${t(`main.msPri_${i + 1}`)} · ${heads[3]}` })}</td></tr>`).join('');
     return `<section class="ms-card ms-wide" data-help-key="msPrioridades"><h3>${esc(t('main.msSecPrioridades'))}</h3>
         <div class="ms-scroll"><table class="ms-table"><thead><tr>${heads.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
         ${switchEl('prioridades', 'allowPause', t('main.msAllowPause'))}
@@ -85,9 +85,9 @@ function renderPriorities() {
 function renderImpacts() {
     const can = canEdit('impactos', 'impacts');
     const lock = isPending('impacts') ? t('main.changePending') : (can ? '' : t('main.fieldLocked'));
-    const rows = state.map.impacts.map((im, i) => `<div class="ms-impact"><input type="text" maxlength="40" value="${esc(im.name)}" data-impact="${i}" data-field="name" aria-label="${esc(t('main.msImpactName'))}" ${can ? '' : 'disabled'} title="${esc(lock)}">
-        <input type="text" maxlength="160" value="${esc(im.question)}" data-impact="${i}" data-field="question" aria-label="${esc(t('main.msImpactQuestion'))}" ${can ? '' : 'disabled'} title="${esc(lock)}">
-        <button type="button" class="ms-icon-btn" data-remove-impact="${i}" aria-label="${esc(t('main.msRemoveImpact'))}" title="${esc(t('main.msRemoveImpact'))}" ${can && state.map.impacts.length > 1 ? '' : 'disabled'}><i class="bx bx-trash" aria-hidden="true"></i></button></div>`).join('');
+    const rows = state.map.impacts.map((im, i) => `<div class="ms-impact"><input type="text" maxlength="40" value="${esc(im.name)}" data-impact="${i}" data-help-key="saasMapa_impactName" data-field="name" aria-label="${esc(t('main.msImpactName'))}" ${can ? '' : 'disabled'} title="${esc(lock)}">
+        <input type="text" maxlength="160" value="${esc(im.question)}" data-impact="${i}" data-help-key="saasMapa_impactQuestion" data-field="question" aria-label="${esc(t('main.msImpactQuestion'))}" ${can ? '' : 'disabled'} title="${esc(lock)}">
+        <button type="button" class="ms-icon-btn" data-help-key="saasMapa_impactRemove" data-remove-impact="${i}" aria-label="${esc(t('main.msRemoveImpact'))}" title="${esc(t('main.msRemoveImpact'))}" ${can && state.map.impacts.length > 1 ? '' : 'disabled'}><i class="bx bx-trash" aria-hidden="true"></i></button></div>`).join('');
     const mx = [['p1', 'p2'], ['p1', 'p2'], ['p3', 'p4'], ['p3', 'p4']];
     const rowLabels = ['msMxNow', 'msMxToday', 'msMxWeek', 'msMxNoDate'];
     const matrix = `<div class="ms-matrix"><div></div><div class="h">${esc(t('main.msMxImportant'))}</div><div class="h">${esc(t('main.msMxNotImportant'))}</div>${mx.map((r, i) => `<div class="h">${esc(t(`main.${rowLabels[i]}`))}</div>${r.map((p) => `<div class="c ${PRI_PILL[p]}">${esc(t(`main.msPri_${PRIORITIES.indexOf(p) + 1}`))}</div>`).join('')}`).join('')}</div>`;
@@ -95,7 +95,7 @@ function renderImpacts() {
         <div data-help-key="msMatriz">${matrix}</div>
         <h4>${esc(t('main.msImpactsTitle'))}</h4>
         <div class="ms-impacts" id="ms-impacts">${rows}</div>
-        <button type="button" class="btn btn-secondary ms-add" id="ms-add-impact" ${can && state.map.impacts.length < 12 ? '' : 'disabled'} title="${esc(lock)}"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.msAddImpact'))}</button></section>`;
+        <button type="button" class="btn btn-secondary ms-add" id="ms-add-impact" data-help-key="saasMapa_impactAdd" ${can && state.map.impacts.length < 12 ? '' : 'disabled'} title="${esc(lock)}"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.msAddImpact'))}</button></section>`;
 }
 
 function peopleSummary(key) {
@@ -112,7 +112,7 @@ function levelRow(n) {
     const lock = isPending(usersKey) ? t('main.changePending') : (can ? '' : t('main.fieldLocked'));
     const sw = optional ? switchEl('niveles', enabledKey, t('main.msUse')) : `<div class="ms-switch-row"><span>${esc(t('main.msUse'))}</span><span class="ms-fixed">${esc(t('main.msFixed'))}</span></div>`;
     return `<div class="ms-level${enabled ? '' : ' off'}"><div class="ms-level-head"><span class="ms-lv l${n}">N${n}</span><b>${esc(name)}</b></div>${sw}
-        <div class="ms-people"><span class="ms-people-names">${esc(peopleSummary(usersKey))}</span><button type="button" class="btn btn-secondary" data-pick-people="${usersKey}" data-level="${n}" ${can && enabled ? '' : 'disabled'} title="${esc(lock)}">${esc(t('main.msChoosePeople'))}</button></div></div>`;
+        <div class="ms-people"><span class="ms-people-names">${esc(peopleSummary(usersKey))}</span><button type="button" class="btn btn-secondary" data-help-key="saasMapa_pickPeople" data-pick-people="${usersKey}" data-level="${n}" ${can && enabled ? '' : 'disabled'} title="${esc(lock)}">${esc(t('main.msChoosePeople'))}</button></div></div>`;
 }
 function renderLevels() {
     const fixed = (n, nameKey, whereKey) => `<div class="ms-level"><div class="ms-level-head"><span class="ms-lv l${n}">N${n}</span><b>${esc(t(nameKey))}</b></div><div class="ms-switch-row"><span>${esc(t(whereKey))}</span><span class="ms-fixed">${esc(t('main.msFixed'))}</span></div></div>`;
@@ -133,8 +133,8 @@ function renderRules() {
         ${switchEl('reglas', 'allowInviteChat', t('main.msAllowInviteChat'))}
         ${switchEl('reglas', 'askUserRating', t('main.msAskUserRating'))}
         ${switchEl('reglas', 'shareWithProvider', t('main.msShareWithProvider'))}
-        <div class="ms-switch-row"><span>${esc(t('main.msRatingReminder'))}</span>${numberEl('reglas', 'ratingReminderHours', { unit: 'h' })}</div>
-        <div class="ms-switch-row"><span>${esc(t('main.msConfirmWindow'))}</span>${numberEl('reglas', 'confirmWindowHours', { unit: 'h' })}</div></div></section>`;
+        <div class="ms-switch-row"><span>${esc(t('main.msRatingReminder'))}</span>${numberEl('reglas', 'ratingReminderHours', { unit: 'h', label: t('main.msRatingReminder') })}</div>
+        <div class="ms-switch-row"><span>${esc(t('main.msConfirmWindow'))}</span>${numberEl('reglas', 'confirmWindowHours', { unit: 'h', label: t('main.msConfirmWindow') })}</div></div></section>`;
 }
 
 function render() {
@@ -213,7 +213,7 @@ function openPeople(key, level) {
         const label = document.createElement('label');
         label.className = 'wh-zone-all';
         const cb = document.createElement('input');
-        cb.type = 'checkbox'; cb.value = String(u.id); cb.checked = dialogState.picked.has(u.id);
+        cb.type = 'checkbox'; cb.setAttribute('data-help-key', 'saasMapa_person'); cb.value = String(u.id); cb.checked = dialogState.picked.has(u.id);
         const name = document.createElement('b'); name.textContent = u.name;
         label.append(cb, name);
         list.appendChild(label);

@@ -95,7 +95,7 @@
     function accessItemHtml(key) {
         const n = byKey.get(key);
         const rel = saved.get(key);
-        return `<li><button type="button" class="ra-item${key === current ? ' active' : ''}" data-key="${esc(key)}">
+        return `<li><button type="button" class="ra-item${key === current ? ' active' : ''}" data-help-key="saasRelAcc_item" data-key="${esc(key)}">
             <span class="ra-item-name">${esc(labelOf(key))}</span><span class="ra-type">${esc(typeLabel(n))}</span>
             <span class="ra-item-path">${esc(pathOf(key, 0).split(' › ').slice(0, -1).join(' › '))}</span>
             <span class="ra-item-state${rel ? ' set' : ''}">${esc(chipsText(rel))}</span></button></li>`;
@@ -170,7 +170,7 @@
         const checked = state.own || covered;
         const disabled = !canEdit || state.self || covered;
         const title = covered ? t('admin.relAccIncludedBy', { name: labelOf(covered) }) : (state.self ? t('admin.relAccSelf') : label);
-        return `<td class="ra-col-mark"><input type="checkbox" class="ra-chk" data-kind="${kind}" data-key="${esc(key)}"${checked ? ' checked' : ''}${disabled ? ' disabled' : ''} title="${esc(title)}" aria-label="${esc(`${label}: ${labelOf(key)}`)}"></td>`;
+        return `<td class="ra-col-mark"><input type="checkbox" class="ra-chk" data-help-key="${kind === 'minimum' ? 'relAccMinimo' : 'relAccToca'}" data-kind="${kind}" data-key="${esc(key)}"${checked ? ' checked' : ''}${disabled ? ' disabled' : ''} title="${esc(title)}" aria-label="${esc(`${label}: ${labelOf(key)}`)}"></td>`;
     }
     function renderTree() {
         const body = $('ra-tree-body');
@@ -184,7 +184,7 @@
             const min = { own: draft.minimum.has(key), covered: coveredBy(key, 'minimum'), self };
             const tou = { own: draft.touches.has(key), covered: coveredBy(key, 'touches'), self };
             const cls = ['ra-row', self ? 'ra-self' : '', min.own || min.covered ? 'ra-row-min' : '', tou.own || tou.covered ? 'ra-row-touch' : '', kids ? 'ra-branch' : ''].filter(Boolean).join(' ');
-            const caret = kids ? `<button type="button" class="ra-caret" data-key="${esc(key)}" aria-expanded="${open.has(key) || searching ? 'true' : 'false'}"><i class="bx ${open.has(key) || searching ? 'bx-chevron-down' : 'bx-chevron-right'}" aria-hidden="true"></i></button>` : '<span class="ra-caret-gap"></span>';
+            const caret = kids ? `<button type="button" class="ra-caret" data-help-key="saasRelAcc_caret" aria-label="${esc(labelOf(key))}" data-key="${esc(key)}" aria-expanded="${open.has(key) || searching ? 'true' : 'false'}"><i class="bx ${open.has(key) || searching ? 'bx-chevron-down' : 'bx-chevron-right'}" aria-hidden="true"></i></button>` : '<span class="ra-caret-gap"></span>';
             return `<tr class="${cls}" data-key="${esc(key)}"><td class="ra-name" style="padding-left:${0.5 + depth * 1.1}rem">${caret}<span class="ra-label-text">${esc(labelOf(key))}</span><span class="ra-type">${esc(typeLabel(n))}</span></td>${checkboxHtml(key, 'minimum', min)}${checkboxHtml(key, 'touches', tou)}</tr>`;
         }).join('');
     }

@@ -221,10 +221,18 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         box.className = 'reg-fm-pop';
         box.setAttribute('role', 'dialog');
         box.setAttribute('aria-label', opts.title);
-        box.setAttribute('data-help-key', 'regFormatoColumna');
+        box.setAttribute('data-help-key', opts.mode === 'borders' ? 'regFormatoClase' : 'regFormatoColumna');
         document.body.appendChild(box);
         current = box;
         const esc = escDefault;
+        // Modo ayuda: cada botón del cuadro se explica solo (si no, todos dirían lo mismo que el cuadro entero); la clave sale de la acción del botón
+        const HELP_BY_ACT = [[/^(b|i|u|hb)$/, 'fontStyle'], [/^dec[+-]$/, 'decimals'], [/^miles$/, 'thousands'], [/^h?va-/, 'alignV'], [/^h?wrap$/, 'wrap'], [/^h?al-/, 'alignH'], [/^bd-open$/, 'borders'], [/^bd-q-/, 'bdQuick'], [/^bd-s-/, 'bdSide'],
+            [/^bd-st-/, 'bdStyle'], [/^bd-co-/, 'bdColor'], [/^bd-more$/, 'bdMore'], [/^(fill|ink|hfill|hink)(-c)?$/, null], [/^close$/, 'close'], [/^clear$/, 'clear'], [/^collapse$/, 'collapse'], [/^nf$/, 'numberFormat']];
+        const hk = (act) => {
+            const hit = HELP_BY_ACT.find(([re]) => re.test(act));
+            if (!hit) return '';
+            return ` data-help-key="flexFormato_${hit[1] || act.replace(/-c$/, '')}"`;
+        };
         const change = (patch) => {
             Object.entries(patch).forEach(([k, v]) => { if (v === null || v === undefined) delete state.f[k]; else state.f[k] = v; });
             opts.onChange({ ...state.f });
@@ -232,8 +240,8 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         };
         // «Otro color» (Daniel, 2026-11-28): un círculo arcoíris como los demás (el selector del navegador va escondido adentro); si el color elegido no es de la paleta, el círculo se pinta de ese color y queda marcado
         const isCustomColor = (list, cur) => !!cur && !list.some((c) => String(c).toLowerCase() === String(cur).toLowerCase());
-        const swatches = (act, list, cur, label) => `<span class="reg-fm-sw"><span class="reg-fm-lab">${esc(label)}</span><button type="button" class="reg-fm-none" data-fm="${act}" data-v="" aria-pressed="${!cur}" title="${esc(T('main.fmtNone'))}" aria-label="${esc(T('main.fmtNone'))}"></button>${list.map((c) => `<button type="button" data-fm="${act}" data-v="${c}" style="background:${c}" aria-pressed="${cur === c}" aria-label="${c}"></button>`).join('')}<label class="reg-fm-custom${isCustomColor(list, cur) ? ' is-on' : ''}"${isCustomColor(list, cur) ? ` style="background:${esc(cur)}"` : ''} title="${esc(T('main.fmtMoreColors'))}"><input type="color" data-fm="${act}-c" value="${cur || '#d96ecf'}" aria-label="${esc(T('main.fmtMoreColors'))}"></label></span>`;
-        const toggle = (act, on, label, inner) => `<button type="button" class="reg-fm-ic" data-fm="${act}" aria-pressed="${on}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</button>`;
+        const swatches = (act, list, cur, label) => `<span class="reg-fm-sw"><span class="reg-fm-lab">${esc(label)}</span><button type="button" class="reg-fm-none" data-fm="${act}" data-v=""${hk(act)} aria-pressed="${!cur}" title="${esc(T('main.fmtNone'))}" aria-label="${esc(label)}: ${esc(T('main.fmtNone'))}"></button>${list.map((c) => `<button type="button" data-fm="${act}" data-v="${c}"${hk(act)} style="background:${c}" aria-pressed="${cur === c}" aria-label="${esc(label)}: ${c}"></button>`).join('')}<label class="reg-fm-custom${isCustomColor(list, cur) ? ' is-on' : ''}"${hk(act)}${isCustomColor(list, cur) ? ` style="background:${esc(cur)}"` : ''} title="${esc(label)}: ${esc(T('main.fmtMoreColors'))}"><input type="color" data-fm="${act}-c"${hk(act)} value="${cur || '#d96ecf'}" aria-label="${esc(label)}: ${esc(T('main.fmtMoreColors'))}"></label></span>`;
+        const toggle = (act, on, label, inner) => `<button type="button" class="reg-fm-ic" data-fm="${act}"${hk(act)} aria-pressed="${on}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</button>`;
         // ---- el menú de bordes (el ▦ de «Celdas», o el de una clasificación): lados, todo el cuadro, interior y, en «Más bordes…», estilo y color ----
         const isCls = opts.mode === 'borders';
         const BD_COLORS = ['#111111', '#6b7280', '#2f6fb0', '#c00000', '#2b8456', '#9a3cc2'];
@@ -254,18 +262,18 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
             if (kind === 'box' || kind === 'grid') return `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${['t', 'b', 'l', 'r'].map((s) => ln(...side(s), true)).join('')}${kind === 'grid' ? ln(8, 2, 8, 14, true) + ln(2, 8, 14, 8, true) : ''}</svg>`;
             return `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">${['t', 'b', 'l', 'r'].map((s) => ln(...side(s), s === kind)).join('')}</svg>`;
         };
-        const bdChip = (act, label, on, icon) => `<button type="button" class="reg-fm-ch" data-fm="${act}" aria-pressed="${!!on}">${icon || ''}${esc(label)}</button>`;
+        const bdChip = (act, label, on, icon) => `<button type="button" class="reg-fm-ch" data-fm="${act}"${hk(act)} aria-pressed="${!!on}">${icon || ''}${esc(label)}</button>`;
         const bdPanel = () => {
             const n = bdCur(); const box4 = n.t && n.b && n.l && n.r; const none = !(n.t || n.b || n.l || n.r || n.i);
             const hex = n.co === 'cls' ? (opts.clsColor || '#111111') : n.co;
             const line = `${({ fina: '1px solid', media: '2px solid', gruesa: '3px solid', punteada: '1px dotted', doble: '3px double' })[n.st]} ${hex}`;
             const pv = `<span class="reg-fm-pv" aria-hidden="true">${n.t ? `<i style="left:0;right:0;top:-1px;border-top:${line}"></i>` : ''}${n.b ? `<i style="left:0;right:0;bottom:-1px;border-top:${line}"></i>` : ''}${n.l ? `<i style="top:0;bottom:0;left:-1px;border-left:${line}"></i>` : ''}${n.r ? `<i style="top:0;bottom:0;right:-1px;border-left:${line}"></i>` : ''}${n.i ? `<i style="left:0;right:0;top:50%;border-top:${line}"></i><i style="top:0;bottom:0;left:50%;border-left:${line}"></i>` : ''}</span>`;
-            const sw = BD_COLORS.map((c) => `<button type="button" class="reg-fm-cdot" data-fm="bd-co-${c}" aria-pressed="${n.co === c}" aria-label="${esc(c)}" title="${esc(c)}" style="background:${c}"></button>`).join('');
-            const clsSw = isCls ? `<button type="button" class="reg-fm-ch" data-fm="bd-co-cls" aria-pressed="${n.co === 'cls'}"><span class="reg-fm-cdot" style="background:${esc(opts.clsColor || '#8a3590')};display:inline-block;margin-right:.3rem"></span>${esc(T('main.fmtBdClsColor'))}</button>` : '';
+            const sw = BD_COLORS.map((c) => `<button type="button" class="reg-fm-cdot" data-fm="bd-co-${c}" data-help-key="flexFormato_bdColor" aria-pressed="${n.co === c}" aria-label="${esc(c)}" title="${esc(c)}" style="background:${c}"></button>`).join('');
+            const clsSw = isCls ? `<button type="button" class="reg-fm-ch" data-fm="bd-co-cls" data-help-key="flexFormato_bdColor" aria-pressed="${n.co === 'cls'}"><span class="reg-fm-cdot" style="background:${esc(opts.clsColor || '#8a3590')};display:inline-block;margin-right:.3rem"></span>${esc(T('main.fmtBdClsColor'))}</button>` : '';
             return `<div class="reg-fm-bd" role="group" aria-label="${esc(T('main.fmtBorders'))}">
                 <div class="reg-fm-r">${bdChip('bd-q-box', T('main.fmtBdBox'), box4 && !n.i, bdGlyph('box'))}${bdChip('bd-q-grid', T('main.fmtBdGrid'), box4 && n.i, bdGlyph('grid'))}${bdChip('bd-q-none', T('main.fmtBdNone'), none && !!(state.f.bd && state.f.bd.clear), bdGlyph('none'))}</div>
                 <div class="reg-fm-bdrow"><div class="reg-fm-r">${bdChip('bd-s-t', T('main.fmtBdTop'), n.t, bdGlyph('t'))}${bdChip('bd-s-b', T('main.fmtBdBottom'), n.b, bdGlyph('b'))}${bdChip('bd-s-l', T('main.fmtBdLeft'), n.l, bdGlyph('l'))}${bdChip('bd-s-r', T('main.fmtBdRight'), n.r, bdGlyph('r'))}</div>${pv}</div>
-                ${isCls ? '' : `<button type="button" class="reg-fm-more" data-fm="bd-more" aria-expanded="${state.bdMore}">${esc(T('main.fmtBdMore'))} ${state.bdMore ? '▴' : '▾'}</button>`}
+                ${isCls ? '' : `<button type="button" class="reg-fm-more" data-fm="bd-more" data-help-key="flexFormato_bdMore" aria-expanded="${state.bdMore}">${esc(T('main.fmtBdMore'))} ${state.bdMore ? '▴' : '▾'}</button>`}
                 ${state.bdMore ? `<div class="reg-fm-r"><span class="reg-fm-lab">${esc(T('main.fmtBdStyle'))}</span>${BD_STYLES.map((s) => bdChip(`bd-st-${s}`, T(`main.fmtBdSt_${s}`), n.st === s)).join('')}</div>
                 <div class="reg-fm-r"><span class="reg-fm-lab">${esc(T('main.fmtBdColor'))}</span>${sw}${clsSw}</div>` : ''}</div>`;
         };
@@ -286,20 +294,20 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const draw = () => {
             const f = state.f;
             if (isCls) { // el de una CLASIFICACIÓN: solo sus bordes (del bloque completo)
-                box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${bdPanel()}
-                <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear">${esc(T('main.fmtBdClear'))}</button><span class="reg-fm-note">${esc(opts.note || '')}</span></div>`;
+                box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${bdPanel()}
+                <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear" data-help-key="flexFormato_bdClear">${esc(T('main.fmtBdClear'))}</button><span class="reg-fm-note">${esc(opts.note || '')}</span></div>`;
                 return;
             }
-            box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ? '<div data-fm-extra></div>' : ''}
-            <div class="reg-fm-g"><small>${esc(T('main.fmtNumber'))}</small><div class="reg-fm-r"><select data-fm="nf" aria-label="${esc(T('main.fmtNumber'))}">${NUMBER_FORMATS.map((n) => `<option value="${n}"${(f.nf || 'general') === n ? ' selected' : ''}>${esc(T(`main.fmtNf_${n}`))}</option>`).join('')}</select>
+            box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ?'<div data-fm-extra></div>' : ''}
+            <div class="reg-fm-g"><small>${esc(T('main.fmtNumber'))}</small><div class="reg-fm-r"><select data-fm="nf" data-help-key="flexFormato_numberFormat" aria-label="${esc(T('main.fmtNumber'))}">${NUMBER_FORMATS.map((n) => `<option value="${n}"${(f.nf || 'general') === n ? ' selected' : ''}>${esc(T(`main.fmtNf_${n}`))}</option>`).join('')}</select>
                 ${toggle('dec-', false, T('main.fmtDecLess'), '−.0')}${toggle('dec+', false, T('main.fmtDecMore'), '+.0')}${toggle('miles', !!f.miles, T('main.fmtThousands'), '000')}</div></div>
-            <div class="reg-fm-g"><small>${esc(T('main.fmtCells'))}</small><div class="reg-fm-r">${toggle('b', !!f.b, T('main.fmtBold'), '<b>N</b>')}${toggle('i', !!f.i, T('main.fmtItalic'), '<i>K</i>')}${toggle('u', !!f.u, T('main.fmtUnderline'), '<u>S</u>')}<button type="button" class="reg-fm-ic" data-fm="bd-open" aria-pressed="${!!(f.bd && !(f.bd.clear))}" aria-expanded="${state.bdOpen}" aria-haspopup="true" title="${esc(T('main.fmtBorders'))}" aria-label="${esc(T('main.fmtBorders'))}">▦ <span class="reg-fm-cv">▾</span></button></div>
+            <div class="reg-fm-g"><small>${esc(T('main.fmtCells'))}</small><div class="reg-fm-r">${toggle('b', !!f.b, T('main.fmtBold'), '<b>N</b>')}${toggle('i', !!f.i, T('main.fmtItalic'), '<i>K</i>')}${toggle('u', !!f.u, T('main.fmtUnderline'), '<u>S</u>')}<button type="button" class="reg-fm-ic" data-fm="bd-open" data-help-key="flexFormato_borders" aria-pressed="${!!(f.bd && !(f.bd.clear))}" aria-expanded="${state.bdOpen}" aria-haspopup="true" title="${esc(T('main.fmtBorders'))}" aria-label="${esc(T('main.fmtBorders'))}">▦ <span class="reg-fm-cv">▾</span></button></div>
                 ${state.bdOpen ? bdPanel() : ''}
                 <div class="reg-fm-r">${aligns('', f)}</div>
                 ${swatches('fill', SHADES, f.fill, T('main.fmtShade'))}${swatches('ink', INKS, f.ink, T('main.fmtInk'))}</div>
             <div class="reg-fm-g"><small>${esc(T('main.fmtHeader'))}</small><div class="reg-fm-r">${toggle('hb', !!f.hb, T('main.fmtBold'), '<b>N</b>')}<span class="reg-fm-sep"></span>${aligns('h', f)}</div>
                 ${swatches('hfill', HFILLS, f.hfill, T('main.fmtHFill'))}${swatches('hink', HINKS, f.hink, T('main.fmtInk'))}</div>
-            <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear">${esc(T('main.fmtClear'))}</button>${opts.onCollapse ? `<button type="button" class="reg-fm-clear" data-fm="collapse">${esc(T('main.colCollapse'))}</button>` : ''}<span class="reg-fm-note">${esc(opts.note || T('main.fmtSaveNote'))}</span></div>`;
+            <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear" data-help-key="flexFormato_clear">${esc(T('main.fmtClear'))}</button>${opts.onCollapse ? `<button type="button" class="reg-fm-clear" data-fm="collapse" data-help-key="flexFormato_collapse">${esc(T('main.colCollapse'))}</button>` : ''}<span class="reg-fm-note">${esc(opts.note || T('main.fmtSaveNote'))}</span></div>`;
             if (extraNode) { const slot = box.querySelector('[data-fm-extra]'); if (slot) slot.appendChild(extraNode); }
         };
         draw();

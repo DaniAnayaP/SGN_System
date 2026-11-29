@@ -124,8 +124,8 @@
                 <section class="tpl-blk">
                     <h4><span class="tpl-n">2</span>${esc(t('main.tplStep2'))}</h4>
                     <div class="tpl-seg" role="group"><button type="button" id="tpl-mode-file" aria-pressed="true" data-help-key="tplUpload">${esc(t('main.tplModeFile'))}</button><button type="button" id="tpl-mode-paste" aria-pressed="false" data-help-key="tplPaste">${esc(t('main.tplModePaste'))}</button></div>
-                    <div id="tpl-file-box" class="tpl-drop"><span id="tpl-file-name" class="tpl-muted"></span><button type="button" class="btn btn-secondary" id="tpl-pick">${esc(t('main.tplChooseFile'))}</button><input type="file" id="tpl-file" accept=".xlsx,.csv,.tsv,.txt" hidden></div>
-                    <div id="tpl-paste-box" hidden><textarea id="tpl-paste" spellcheck="false" placeholder="${esc(t('main.tplPastePlaceholder'))}"></textarea><div><button type="button" class="btn btn-secondary" id="tpl-paste-go">${esc(t('main.tplPasteGo'))}</button></div></div>
+                    <div id="tpl-file-box" class="tpl-drop"><span id="tpl-file-name" class="tpl-muted"></span><button type="button" class="btn btn-secondary" id="tpl-pick" data-help-key="articulos_tplElegir">${esc(t('main.tplChooseFile'))}</button><input type="file" id="tpl-file" accept=".xlsx,.csv,.tsv,.txt" hidden></div>
+                    <div id="tpl-paste-box" hidden><textarea id="tpl-paste" spellcheck="false" data-help-key="articulos_tplTexto" placeholder="${esc(t('main.tplPastePlaceholder'))}"></textarea><div><button type="button" class="btn btn-secondary" id="tpl-paste-go" data-help-key="articulos_tplPegarListo">${esc(t('main.tplPasteGo'))}</button></div></div>
                     <div id="tpl-info" class="tpl-muted" aria-live="polite"></div>
                 </section>
                 <section class="tpl-blk" id="tpl-cols" hidden data-help-key="tplColumns">
@@ -142,10 +142,10 @@
                     <div class="tpl-bar">
                         <div class="tpl-counts" aria-live="polite"><span class="tpl-cnt" id="tpl-c-total"></span><span class="tpl-cnt tpl-cnt-ok" id="tpl-c-new" hidden></span><span class="tpl-cnt tpl-cnt-info" id="tpl-c-upd" hidden></span><span class="tpl-cnt tpl-cnt-gone" id="tpl-c-same" hidden></span><span class="tpl-cnt tpl-cnt-warn" id="tpl-c-done" hidden></span><span class="tpl-cnt tpl-cnt-bad" id="tpl-c-bad"></span><span class="tpl-cnt tpl-cnt-gone" id="tpl-c-gone" hidden></span></div>
                         <div class="tpl-bar-right"><button type="button" class="btn btn-secondary tpl-small" id="tpl-next" data-help-key="tplNext"><i class="bx bx-down-arrow-alt" aria-hidden="true"></i> ${esc(t('main.tplNextError'))}</button>
-                        <div class="tpl-seg" role="group"><button type="button" id="tpl-f-all" aria-pressed="true">${esc(t('main.tplAll'))}</button><button type="button" id="tpl-f-bad" aria-pressed="false">${esc(t('main.tplOnlyErrors'))}</button></div></div>
+                        <div class="tpl-seg" role="group"><button type="button" id="tpl-f-all" aria-pressed="true" data-help-key="articulos_tplTodas">${esc(t('main.tplAll'))}</button><button type="button" id="tpl-f-bad" aria-pressed="false" data-help-key="articulos_tplSoloErrores">${esc(t('main.tplOnlyErrors'))}</button></div></div>
                     </div>
                     <div class="tpl-scroll" data-help-key="tplReview"><table class="tpl-table"><thead><tr><th>${esc(t('main.tplColRow'))}</th><th>${esc(t('main.tplColState'))}</th>${head}<th>${esc(t('main.tplColWhat'))}</th><th></th></tr></thead><tbody id="tpl-body"></tbody></table></div>
-                    <div class="tpl-more" id="tpl-more" hidden><span class="tpl-muted" id="tpl-more-text"></span><button type="button" class="btn btn-secondary tpl-small" id="tpl-more-btn"></button></div>
+                    <div class="tpl-more" id="tpl-more" hidden><span class="tpl-muted" id="tpl-more-text"></span><button type="button" class="btn btn-secondary tpl-small" id="tpl-more-btn" data-help-key="articulos_tplMas"></button></div>
                     <datalist id="tpl-dl-udm"></datalist><datalist id="tpl-dl-class"></datalist><datalist id="tpl-dl-type"><option value="Artículo Terminado"></option><option value="Materia Prima"></option></datalist><datalist id="tpl-dl-storage">${Object.values(window.SkuTemplate.STORAGE_LABELS).map((l) => `<option value="${l}"></option>`).join('')}</datalist>
                     ${CAT_COLS.map((c) => `<datalist id="tpl-dl-${c.type}"></datalist>`).join('')}
                 </section>
@@ -301,8 +301,8 @@
     // ---- columnas que se cargan ----------------------------------------------------------------------------------------------------------
     function buildPicker() {
         $('tpl-cols-file').innerHTML = COLS.filter((c) => usedKeys.has(c.key)).map((c) => (LOCKED.includes(c.key)
-            ? `<span class="tpl-pc tpl-pc-key"><input type="checkbox" checked disabled aria-label="${esc(header(c))}"><span>${esc(header(c))}</span><small>${esc(t('main.tplKeyTag'))}</small></span>`
-            : `<label class="tpl-pc"><input type="checkbox" data-pick="${c.key}"${selected.has(c.key) ? ' checked' : ''}><span>${esc(header(c))}</span></label>`)).join('');
+            ? `<span class="tpl-pc tpl-pc-key" data-help-key="articulos_tplColumna"><input type="checkbox" checked disabled aria-label="${esc(header(c))}"><span>${esc(header(c))}</span><small>${esc(t('main.tplKeyTag'))}</small></span>`
+            : `<label class="tpl-pc" data-help-key="articulos_tplColumna"><input type="checkbox" data-pick="${c.key}"${selected.has(c.key) ? ' checked' : ''}><span>${esc(header(c))}</span></label>`)).join('');
         $('tpl-cols-missing').innerHTML = COLS.filter((c) => !usedKeys.has(c.key)).map((c) => `<span class="tpl-pc tpl-pc-na"><span>${esc(header(c))}</span></span>`).join('');
     }
     const colShown = (key) => usedKeys.has(key) && (KEY_KEYS.includes(key) || selected.has(key));
@@ -314,11 +314,11 @@
     // ---- tabla de revisión -------------------------------------------------------------------------------------------------------------
     function cellInput(c, r, i) {
         const list = c.kind === 'udm' ? ' list="tpl-dl-udm"' : (c.kind === 'type' ? ' list="tpl-dl-type"' : (c.kind === 'storagetype' ? ' list="tpl-dl-storage"' : (c.kind === 'category' ? ` list="tpl-dl-${c.type}"` : (c.kind === 'classification' ? ' list="tpl-dl-class"' : ''))));
-        return `<td class="tpl-c-${c.kind || 'plain'}${c.kind === 'category' ? ' tpl-cat' : ''}" data-k="${c.key}"><input type="text" data-i="${i}" data-k="${c.key}" value="${esc(r.v[c.key])}" aria-label="${esc(header(c))} ${r.n}"${list}></td>`;
+        return `<td class="tpl-c-${c.kind || 'plain'}${c.kind === 'category' ? ' tpl-cat' : ''}" data-k="${c.key}"><input type="text" data-i="${i}" data-k="${c.key}" data-help-key="articulos_tplCelda" value="${esc(r.v[c.key])}" aria-label="${esc(header(c))} ${r.n}"${list}></td>`;
     }
     function buildTable() {
         const draw = rows.map((r, i) => ({ r, i })).filter(({ r, i }) => i < shown || r.err);
-        $('tpl-body').innerHTML = draw.map(({ r, i }) => `<tr data-i="${i}"><td>${r.n}</td><td><span class="tpl-tag"></span></td>${COLS.map((c) => cellInput(c, r, i)).join('')}<td class="tpl-what"></td><td><button type="button" class="btn btn-secondary tpl-small" data-rm="${i}"></button></td></tr>`).join('');
+        $('tpl-body').innerHTML = draw.map(({ r, i }) => `<tr data-i="${i}"><td>${r.n}</td><td><span class="tpl-tag"></span></td>${COLS.map((c) => cellInput(c, r, i)).join('')}<td class="tpl-what"></td><td><button type="button" class="btn btn-secondary tpl-small" data-rm="${i}" data-help-key="articulos_tplQuitarFila"></button></td></tr>`).join('');
         rows.forEach((r) => { r.tr = null; });
         draw.forEach(({ r }, k) => { r.tr = $('tpl-body').children[k]; });
         applyColumns();
@@ -523,7 +523,7 @@
         const pending = updated.reduce((acc, u) => acc + (u.pending || 0), 0);
         const tail = (pending ? t('main.tplResultPending', { n: pending }) : '') + (skipped ? t(skipped === 1 ? 'main.tplResultSkippedOne' : 'main.tplResultSkipped', { n: skipped }) : t('main.tplResultAll'));
         box.innerHTML = `<div class="tpl-result-main"><span class="tpl-ok-badge"><i class="bx bx-check" aria-hidden="true"></i></span><div><b>${esc(title)}</b><span>${esc(bits.join(' · '))}${esc(tail)}</span></div></div>
-            <div class="tpl-result-actions">${skipped ? `<button type="button" class="btn btn-secondary" id="tpl-dl-errors"><i class="bx bx-download" aria-hidden="true"></i> ${esc(t(skipped === 1 ? 'main.tplDownloadErrorsOne' : 'main.tplDownloadErrors', { n: skipped }))}</button>` : ''}<button type="button" class="btn btn-secondary" id="tpl-again">${esc(t('main.tplLoadAnother'))}</button></div>`;
+            <div class="tpl-result-actions">${skipped ? `<button type="button" class="btn btn-secondary" id="tpl-dl-errors" data-help-key="articulos_tplErrores"><i class="bx bx-download" aria-hidden="true"></i> ${esc(t(skipped === 1 ? 'main.tplDownloadErrorsOne' : 'main.tplDownloadErrors', { n: skipped }))}</button>` : ''}<button type="button" class="btn btn-secondary" id="tpl-again" data-help-key="articulos_tplOtra">${esc(t('main.tplLoadAnother'))}</button></div>`;
         box.hidden = false;
         $('tpl-cancel').textContent = t('main.whClose');
         updateCounts();

@@ -200,7 +200,7 @@ function ensureOverlay() {
     overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     overlay.hidden = true;
-    overlay.innerHTML = '<div class="modal-panel cap-modal" role="dialog" aria-modal="true" aria-labelledby="cap-modal-title"><h3 id="cap-modal-title"></h3><input type="search" id="cap-q" class="cap-q" autocomplete="off" spellcheck="false"><div id="cap-results" class="cap-results" role="listbox"></div><div class="cap-actions"><button type="button" class="btn btn-secondary" id="cap-remove" hidden></button><button type="button" class="btn btn-secondary" id="cap-close"></button></div></div>';
+    overlay.innerHTML = '<div class="modal-panel cap-modal" role="dialog" aria-modal="true" aria-labelledby="cap-modal-title"><h3 id="cap-modal-title"></h3><input type="search" id="cap-q" class="cap-q" autocomplete="off" spellcheck="false" data-help-key="capacidad_buscar"><div id="cap-results" class="cap-results" role="listbox"></div><div class="cap-actions"><button type="button" class="btn btn-secondary" id="cap-remove" data-help-key="capacidad_quitar" hidden></button><button type="button" class="btn btn-secondary" id="cap-close"></button></div></div>';
     document.body.appendChild(overlay);
     overlay.addEventListener('click', (event) => { if (event.target === overlay) closePicker(); });
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && overlay && !overlay.hidden) closePicker(); });
@@ -239,7 +239,7 @@ async function runSearch() {
         if (!res.ok) { box.innerHTML = `<p class="cap-hint">${esc(Dashboard.t('admin.loadError'))}</p>`; return; }
         const { skus } = await res.json();
         if (!skus.length) { box.innerHTML = `<p class="cap-hint">${esc(t('main.capSinResultados'))}</p>`; return; }
-        box.innerHTML = skus.map((s) => `<button type="button" class="cap-result" data-id="${s.id}"><b>${esc(s.sku)}</b><span>${esc(s.description)}</span><small>${esc([s.upc, s.uom].filter(Boolean).join(' · '))}</small></button>`).join('');
+        box.innerHTML = skus.map((s) => `<button type="button" class="cap-result" data-id="${s.id}" data-help-key="capacidad_resultado"><b>${esc(s.sku)}</b><span>${esc(s.description)}</span><small>${esc([s.upc, s.uom].filter(Boolean).join(' · '))}</small></button>`).join('');
         box.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => assign(Number(b.dataset.id))));
     } catch (err) {
         console.error('Capacidad Almacenamiento: failed to search codes', err);

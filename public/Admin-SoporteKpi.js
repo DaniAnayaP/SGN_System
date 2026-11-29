@@ -47,10 +47,10 @@ async function load() {
     } finally { state.loading = false; }
 }
 function controlsHtml(d) {
-    const periods = ['month', 'prev', 'quarter', 'all'].map((p) => `<button type="button" class="sp-chip${state.period === p ? ' on' : ''}" data-sk-period="${p}">${esc(t(`main.kpPeriod_${p}`))}</button>`).join('');
-    const types = [['all', t('main.kpTypeAll')], ['c', t('main.spType_c')], ['p', t('main.spType_p')]].map(([k, label]) => `<button type="button" class="sp-chip${state.type === k ? ' on' : ''}" data-sk-type="${k}">${esc(label)}</button>`).join('');
+    const periods = ['month', 'prev', 'quarter', 'all'].map((p) => `<button type="button" class="sp-chip${state.period === p ? ' on' : ''}" data-help-key="saasKpi_period" data-sk-period="${p}">${esc(t(`main.kpPeriod_${p}`))}</button>`).join('');
+    const types = [['all', t('main.kpTypeAll')], ['c', t('main.spType_c')], ['p', t('main.spType_p')]].map(([k, label]) => `<button type="button" class="sp-chip${state.type === k ? ' on' : ''}" data-help-key="saasKpi_type" data-sk-type="${k}">${esc(label)}</button>`).join('');
     const options = [`<option value="">${esc(t('admin.saasKpiClientAll'))}</option>`, ...(d.clientsList || []).map((c) => `<option value="${esc(c.id)}"${String(state.clientId) === String(c.id) ? ' selected' : ''}>${esc(c.name)}</option>`)].join('');
-    return `<div class="kp-controls"><div class="sp-chips" role="group" aria-label="${esc(t('main.kpPeriodLabel'))}">${periods}</div><div class="sp-chips" role="group" aria-label="${esc(t('main.kpTypeLabel'))}">${types}</div><label class="sp-chips"><span class="sp-muted">${esc(t('admin.saasKpiClientLabel'))}</span> <select id="ss-kpi-client">${options}</select></label></div>`;
+    return `<div class="kp-controls"><div class="sp-chips" role="group" aria-label="${esc(t('main.kpPeriodLabel'))}">${periods}</div><div class="sp-chips" role="group" aria-label="${esc(t('main.kpTypeLabel'))}">${types}</div><label class="sp-chips"><span class="sp-muted">${esc(t('admin.saasKpiClientLabel'))}</span> <select id="ss-kpi-client" data-help-key="saasKpi_client">${options}</select></label></div>`;
 }
 function tilesHtml(i) {
     const tile = (label, value, detail) => `<div class="kp-tile"><span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(detail || '')}</small></div>`;

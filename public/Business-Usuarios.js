@@ -166,7 +166,7 @@ async function openGrantAccessModal(user) {
         const assignable = Array.isArray(data.assignableStatuses) && data.assignableStatuses.length ? data.assignableStatuses : ['habilitado'];
         const currentStatuses = (data.visibleStatuses && data.visibleStatuses.length ? data.visibleStatuses : ['habilitado']).filter((s) => assignable.includes(s));
         pendingVisibleStatuses = currentStatuses.length ? currentStatuses : ['habilitado'];
-        window.VisibleStatusesChips.render(grantAccessVisibleStatuses, pendingVisibleStatuses, (next) => { pendingVisibleStatuses = next; }, { allowed: assignable });
+        window.VisibleStatusesChips.render(grantAccessVisibleStatuses, pendingVisibleStatuses, (next) => { pendingVisibleStatuses = next; }, { allowed: assignable, helpKey: 'visibleStatuses' });
     } catch {
         grantAccessError.textContent = Dashboard.t('admin.loadError');
         grantAccessError.hidden = false;

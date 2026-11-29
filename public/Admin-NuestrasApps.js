@@ -222,7 +222,7 @@ function renderDetail() {
         const row = document.createElement('div');
         row.className = 'saas-app-screen-row';
         row.innerHTML = `
-            <button type="button" class="perm-tree-toggle" aria-expanded="${expanded}" aria-label="${Dashboard.t('menu.appScreenFieldsToggle')}">
+            <button type="button" class="perm-tree-toggle" data-help-key="saasApps_screenToggle" aria-expanded="${expanded}" aria-label="${Dashboard.t('menu.appScreenFieldsToggle')}">
                 <i class="bx bx-chevron-down" aria-hidden="true"></i>
             </button>
             <div class="saas-app-screen-num">${i + 1}</div>
@@ -231,7 +231,7 @@ function renderDetail() {
                 <span class="saas-app-screen-link">${Dashboard.t('menu.appScreenWebLink')}: ${webScreenLabel(screen.webScreenKey)}</span>
             </div>
             <div class="saas-app-screen-tag">${Dashboard.t(screen.screenType === 'readonly' ? 'menu.appScreenTypeReadonly' : 'menu.appScreenTypeGuided')}</div>
-            <button type="button" class="admin-icon-btn admin-icon-btn-danger" aria-label="${Dashboard.t('admin.delete')}" data-help-key="delete" data-screen-id="${screen.id}">
+            <button type="button" class="admin-icon-btn admin-icon-btn-danger" aria-label="${Dashboard.t('admin.delete')}" data-help-key="saasApps_screenDelete" data-screen-id="${screen.id}">
                 <i class="bx bx-trash" aria-hidden="true"></i>
             </button>
         `;
@@ -319,6 +319,7 @@ async function renderScreenFieldsPanel(panel, screen) {
     const saveBtn = document.createElement('button');
     saveBtn.type = 'button';
     saveBtn.className = 'btn';
+    saveBtn.setAttribute('data-help-key', 'saasApps_fieldsSave');
     saveBtn.textContent = Dashboard.t('admin.save');
     saveBtn.addEventListener('click', () => {
         const fieldKeys = Array.from(panel.querySelectorAll('input[type="checkbox"]:checked')).map((cb) => cb.dataset.fieldKey);
@@ -334,6 +335,7 @@ function buildFieldCheckboxRow(fieldKey, labelKey, selected) {
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.dataset.fieldKey = fieldKey;
+    checkbox.setAttribute('data-help-key', 'saasApps_field');
     checkbox.checked = selected.has(fieldKey);
     const span = document.createElement('span');
     span.textContent = Dashboard.t(labelKey);

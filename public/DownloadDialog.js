@@ -171,14 +171,14 @@
         overlay.className = 'modal-overlay';
         overlay.innerHTML = `<div class="modal-panel dl-dialog" role="dialog" aria-modal="true" aria-labelledby="dl-title" style="max-width: 62rem;">
             <div class="dl-head"><h3 id="dl-title">${esc(T('dlDialogTitle'))}</h3><div class="dl-fmts" role="tablist" aria-label="${esc(T('dlDialogTitle'))}">
-                ${['xlsx', 'csv', 'pdf'].map((f) => `<button type="button" role="tab" data-f="${f}" aria-selected="false">${esc(T(`dlFmt_${f}`))}</button>`).join('')}</div>
-                <button type="button" class="dl-x" data-act="close" aria-label="${esc(T('dlClose'))}">×</button></div>
-            <div class="dl-body"><div class="dl-left"><div class="dl-mine"><label for="dl-pre">${esc(T('dlMine'))}</label><select id="dl-pre" class="dl-field"></select><span class="dl-mod" id="dl-mod" hidden>${esc(T('dlChanged'))}</span></div><div id="dl-secs"></div></div>
-            <div class="dl-right"><span class="dl-tag">${esc(T('dlPreview'))}</span><div id="dl-prev"></div></div></div>
-            <div class="dl-foot-bar"><button type="button" class="btn dl-go" data-act="go">${esc(T('dlGo'))}</button>
-                <button type="button" class="btn btn-secondary dl-btn" data-act="save">${esc(T('dlSaveAs'))}</button>
-                <span class="dl-saverow" id="dl-saverow" hidden><input class="dl-field" id="dl-name" type="text" maxlength="60" placeholder="${esc(T('dlSaveName'))}" aria-label="${esc(T('dlSaveName'))}"><button type="button" class="btn" id="dl-saveok" data-act="saveok">${esc(T('dlSave'))}</button></span>
-                ${reg && reg.canEdit ? `<button type="button" class="btn btn-secondary dl-btn" data-act="regsave">${esc(T('dlSaveRegistry'))}</button>` : ''}
+                ${['xlsx', 'csv', 'pdf'].map((f) => `<button type="button" role="tab" data-f="${f}" data-help-key="tabla_dl_fmtTab" aria-selected="false">${esc(T(`dlFmt_${f}`))}</button>`).join('')}</div>
+                <button type="button" class="dl-x" data-act="close" data-help-key="tabla_dl_close" aria-label="${esc(T('dlClose'))}">×</button></div>
+            <div class="dl-body"><div class="dl-left"><div class="dl-mine"><label for="dl-pre">${esc(T('dlMine'))}</label><select id="dl-pre" class="dl-field" data-help-key="tabla_dl_pre"></select><span class="dl-mod" id="dl-mod" data-help-key="tabla_dl_mod" hidden>${esc(T('dlChanged'))}</span></div><div id="dl-secs"></div></div>
+            <div class="dl-right"><span class="dl-tag">${esc(T('dlPreview'))}</span><div id="dl-prev" data-help-key="tabla_dl_prev" aria-label="${esc(T('dlPreview'))}"></div></div></div>
+            <div class="dl-foot-bar"><button type="button" class="btn dl-go" data-act="go" data-help-key="tabla_dl_go">${esc(T('dlGo'))}</button>
+                <button type="button" class="btn btn-secondary dl-btn" data-act="save" data-help-key="tabla_dl_save">${esc(T('dlSaveAs'))}</button>
+                <span class="dl-saverow" id="dl-saverow" hidden><input class="dl-field" id="dl-name" data-help-key="tabla_dl_name" type="text" maxlength="60" placeholder="${esc(T('dlSaveName'))}" aria-label="${esc(T('dlSaveName'))}"><button type="button" class="btn" id="dl-saveok" data-act="saveok" data-help-key="tabla_dl_saveok">${esc(T('dlSave'))}</button></span>
+                ${reg && reg.canEdit ? `<button type="button" class="btn btn-secondary dl-btn" data-act="regsave" data-help-key="tabla_dl_regsave">${esc(T('dlSaveRegistry'))}</button>` : ''}
                 <span class="dl-msg" id="dl-msg" role="status"></span></div></div>`;
         document.body.appendChild(overlay);
         const $ = (sel2) => overlay.querySelector(sel2);
@@ -198,10 +198,10 @@
             sel2.value = sel === 'default' ? (reg && reg.preset ? 'registry' : 'factory') : sel;
         };
         const field = (id, label, inner) => `<div class="dl-row" data-f="${id}"><span class="dl-l">${esc(label)}</span><div class="dl-c">${inner}</div></div>`;
-        const seg = (key, opts2) => `<span class="dl-seg" role="group">${opts2.map(([v, label, extra]) => `<button type="button" data-k="${key}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${JSON.stringify(P[key]) === JSON.stringify(v)}"${extra ? ` style="${extra}"` : ''}>${esc(label)}</button>`).join('')}</span>`;
-        const chk = (key, label) => `<label class="dl-chk"><input type="checkbox" data-k="${key}" ${P[key] ? 'checked' : ''}><span>${esc(label)}</span></label>`;
+        const seg = (key, opts2) => `<span class="dl-seg" role="group">${opts2.map(([v, label, extra]) => `<button type="button" data-k="${key}" data-help-key="tabla_dl_${key}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${JSON.stringify(P[key]) === JSON.stringify(v)}"${extra ? ` style="${extra}"` : ''}>${esc(label)}</button>`).join('')}</span>`;
+        const chk = (key, label) => `<label class="dl-chk" data-help-key="tabla_dl_chk_${key}"><input type="checkbox" data-k="${key}" ${P[key] ? 'checked' : ''}><span>${esc(label)}</span></label>`;
         const FIELD_HTML = {
-            title: () => field('title', T('dlTitle'), `<input class="dl-field dl-wide" data-k="title" type="text" maxlength="120" value="${esc(P.title)}" placeholder="${esc(T('dlTitlePh'))}" aria-label="${esc(T('dlTitle'))}">`),
+            title: () => field('title', T('dlTitle'), `<input class="dl-field dl-wide" data-k="title" data-help-key="tabla_dl_title" type="text" maxlength="120" value="${esc(P.title)}" placeholder="${esc(T('dlTitlePh'))}" aria-label="${esc(T('dlTitle'))}">`),
             date: () => '', general: () => '', kpis: () => '',
             fill: () => field('fill', T('dlFill'), seg('fill', FILLS.map(([hex, key]) => [hex, T(key), hex ? `--sw:${hex}` : '']))),
             ink: () => field('ink', T('dlInk'), seg('ink', [['#ffffff', T('dlInkWhite')], ['#111111', T('dlInkBlack')]])),
@@ -233,20 +233,20 @@
             return `${where} · ${pat}${l.pat === 'sin' ? '' : ` · ${T(`dlSt_${FORCED[l.pat] || l.st}`).toLowerCase()} ${T(`dlCo_${typeof l.co === 'string' && LCOL[l.co] ? l.co : Object.keys(LCOL).find((k) => LCOL[k] === l.co) || 'negro'}`).toLowerCase()}`}`;
         };
         const buildLines = (box) => {
-            const chip = (ln, label, on, extra) => `<button type="button" class="dl-ch" data-ln="${ln}" aria-pressed="${!!on}"${extra ? ` data-v="${esc(extra)}"` : ''}>${esc(label)}</button>`;
-            const dot = (ln, label, on, hex, extra) => `<button type="button" class="dl-ch" data-ln="${ln}" aria-pressed="${!!on}" data-v="${esc(extra)}"><i class="dl-dot" style="background:${hex}"></i>${esc(label)}</button>`;
+            const chip = (ln, label, on, extra) => `<button type="button" class="dl-ch" data-ln="${ln}" data-help-key="tabla_dl_ln_${ln}" aria-pressed="${!!on}"${extra ? ` data-v="${esc(extra)}"` : ''}>${esc(label)}</button>`;
+            const dot = (ln, label, on, hex, extra) => `<button type="button" class="dl-ch" data-ln="${ln}" data-help-key="tabla_dl_ln_${ln}" aria-pressed="${!!on}" data-v="${esc(extra)}"><i class="dl-dot" style="background:${hex}"></i>${esc(label)}</button>`;
             const row = (label, inner) => `<div class="dl-row"><span class="dl-l">${esc(label)}</span><div class="dl-c">${inner}</div></div>`;
             let h = row(T('dlLnWhere'), ['all', 'col', 'cell'].map((s) => chip('scope', T(`dlLn_${s}`), L.scope === s, s)).join(''));
             if (L.scope === 'col') h += row(T('dlLnCols'), snap.columns.slice(0, 40).map((c, i) => chip('col', c.label, !!L.cols[i], String(i))).join(''));
             if (L.scope === 'cell') h += row(T('dlLnMark'), [['dlLnHeader', 0, 0, 0, BIG], ['dlLnData', 1, null, 0, BIG], ['dlLnLastRow', 0, 0, 0, BIG, true], ['dlLnFirstCol', 0, null, 0, 0]].map(([k, r1, r2, c1, c2, last]) => chip('quick', T(k), false, JSON.stringify({ r1, r2, c1, c2, ...(last ? { last: true } : {}) }))).join(''));
-            h += `<div class="dl-bgrid" role="group" aria-label="${esc(T('dlLnPatterns'))}">${PATS.map((p) => `<button type="button" class="dl-bpat" data-ln="pat" data-v="${p}" aria-pressed="${!L.more && L.pat === p}">${patIcon(p)}<span>${esc(T(`dlPat_${p}`))}</span></button>`).join('')}</div>`;
+            h += `<div class="dl-bgrid" role="group" aria-label="${esc(T('dlLnPatterns'))}">${PATS.map((p) => `<button type="button" class="dl-bpat" data-ln="pat" data-help-key="tabla_dl_ln_pat" data-v="${p}" aria-pressed="${!L.more && L.pat === p}">${patIcon(p)}<span>${esc(T(`dlPat_${p}`))}</span></button>`).join('')}</div>`;
             const forced = !L.more && FORCED[L.pat];
             h += row(T('dlLnStyle'), STYLES.map((s) => chip('st', T(`dlSt_${s}`), (forced || L.st) === s, s)).join(''));
             h += row(T('dlLnColor'), Object.keys(LCOL).map((k) => dot('co', T(`dlCo_${k}`), L.co === k, LCOL[k], k)).join(''));
             h += row('', chip('more', T('dlLnMore'), L.more, ''));
             if (L.more) h += `<div class="dl-more">${[['t', 'dlLnTop'], ['b', 'dlLnBottom'], ['l', 'dlLnLeft'], ['r', 'dlLnRight'], ['ih', 'dlLnInnerH'], ['iv', 'dlLnInnerV']].map(([k, label]) => chip('mt', T(label), L.mt[k], k)).join('')}</div>`;
-            h += row('', `<button type="button" class="btn dl-apply" data-ln="apply">${esc(T('dlLnApply'))}</button>${P.lines.length ? `<button type="button" class="btn btn-secondary" data-ln="clear">${esc(T('dlLnClear'))}</button>` : ''}`);
-            h += P.lines.map((l, i) => `<div class="dl-layer"><span>${esc(layerName(l))}</span><button type="button" data-ln="del" data-v="${i}" aria-label="${esc(T('dlLnRemove'))}">✕</button></div>`).join('');
+            h += row('', `<button type="button" class="btn dl-apply" data-ln="apply" data-help-key="tabla_dl_ln_apply">${esc(T('dlLnApply'))}</button>${P.lines.length ? `<button type="button" class="btn btn-secondary" data-ln="clear" data-help-key="tabla_dl_ln_clear">${esc(T('dlLnClear'))}</button>` : ''}`);
+            h += P.lines.map((l, i) => `<div class="dl-layer"><span>${esc(layerName(l))}</span><button type="button" data-ln="del" data-help-key="tabla_dl_ln_del" data-v="${i}" aria-label="${esc(T('dlLnRemove'))}">✕</button></div>`).join('');
             box.innerHTML = h;
         };
         const redrawLines = () => { const box = overlay.querySelector('.dl-lines'); if (box) buildLines(box); drawPreview(); };
@@ -291,7 +291,7 @@
                 }
                 const rowsHtml = fields.map((f) => FIELD_HTML[f]()).join('');
                 const checks = (CHECKS[s.id] || []).filter(([f]) => allowed(f, format, kind));
-                d.innerHTML = `<summary><b>${esc(T(s.name))}</b></summary><div class="dl-fields">${rowsHtml}${checks.length ? field(`${s.id}-chk`, T('dlOptions'), `<span class="dl-checks">${checks.map(([f, label]) => chk(f, T(label))).join('')}</span>`) : ''}</div>`;
+                d.innerHTML = `<summary data-help-key="tabla_dl_section"><b>${esc(T(s.name))}</b></summary><div class="dl-fields">${rowsHtml}${checks.length ? field(`${s.id}-chk`, T('dlOptions'), `<span class="dl-checks">${checks.map(([f, label]) => chk(f, T(label))).join('')}</span>`) : ''}</div>`;
                 d.addEventListener('toggle', () => { if (d.open) { openSec = s.id; drawPreview(); } });
                 box.appendChild(d);
             });
@@ -391,9 +391,9 @@
         let reg = await loadRegistry(opts.registryKey, true);
         const overlay = document.createElement('div');
         overlay.className = 'modal-overlay';
-        overlay.innerHTML = `<div class="modal-panel dl-manage" role="dialog" aria-modal="true" aria-labelledby="dlm-title" style="max-width: 40rem;"><div class="dl-head"><h3 id="dlm-title">${esc(T('dlManageTitle'))}</h3><button type="button" class="dl-x" data-act="close" aria-label="${esc(T('dlClose'))}">×</button></div>
+        overlay.innerHTML = `<div class="modal-panel dl-manage" role="dialog" aria-modal="true" aria-labelledby="dlm-title" style="max-width: 40rem;"><div class="dl-head"><h3 id="dlm-title">${esc(T('dlManageTitle'))}</h3><button type="button" class="dl-x" data-act="close" data-help-key="tabla_dl_close" aria-label="${esc(T('dlClose'))}">×</button></div>
             <div class="dl-list" id="dlm-list"></div>
-            <div class="dl-foot-bar"><button type="button" class="btn btn-secondary dl-btn" data-act="new">${esc(T('dlNewFromLast'))}</button><span class="dl-saverow" id="dlm-newrow" hidden><input class="dl-field" id="dlm-name" type="text" maxlength="60" placeholder="${esc(T('dlSaveName'))}" aria-label="${esc(T('dlSaveName'))}"><button type="button" class="btn" data-act="newok">${esc(T('dlSave'))}</button></span><span class="dl-msg" id="dlm-msg" role="status"></span></div></div>`;
+            <div class="dl-foot-bar"><button type="button" class="btn btn-secondary dl-btn" data-act="new" data-help-key="tabla_dlm_new">${esc(T('dlNewFromLast'))}</button><span class="dl-saverow" id="dlm-newrow" hidden><input class="dl-field" id="dlm-name" data-help-key="tabla_dlm_newName" type="text" maxlength="60" placeholder="${esc(T('dlSaveName'))}" aria-label="${esc(T('dlSaveName'))}"><button type="button" class="btn" data-act="newok" data-help-key="tabla_dlm_newok">${esc(T('dlSave'))}</button></span><span class="dl-msg" id="dlm-msg" role="status"></span></div></div>`;
         document.body.appendChild(overlay);
         const $ = (s) => overlay.querySelector(s);
         const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey, true); };
@@ -405,16 +405,16 @@
         const chosen = () => chosenOf(state, reg);
         const draw = () => {
             const c = chosen();
-            const row = (key, name, badge, inUse, extra) => `<div class="dl-item" data-key="${esc(key)}"><span class="dl-nm">${esc(name)}</span>${badge ? `<span class="dl-badge">${esc(badge)}</span>` : ''}${inUse ? `<span class="dl-badge on">${esc(T('dlInUse'))}</span>` : `<button type="button" class="dl-mini" data-act="use" data-key="${esc(key)}">${esc(T('dlUse'))}</button>`}${extra || ''}</div>`;
+            const row = (key, name, badge, inUse, extra) => `<div class="dl-item" data-help-key="tabla_dlm_item" data-key="${esc(key)}"><span class="dl-nm">${esc(name)}</span>${badge ? `<span class="dl-badge" data-help-key="tabla_dlm_badge">${esc(badge)}</span>` : ''}${inUse ? `<span class="dl-badge on" data-help-key="tabla_dlm_inuse">${esc(T('dlInUse'))}</span>` : `<button type="button" class="dl-mini" data-act="use" data-help-key="tabla_dlm_use" data-key="${esc(key)}">${esc(T('dlUse'))}</button>`}${extra || ''}</div>`;
             const parts = [];
             parts.push(row('factory', T('dlFactory'), T('dlFactoryBadge'), c.kind === 'factory' || c.kind === 'default'));
-            if (reg && reg.preset) parts.push(row('registry', T('dlFromRegistry'), T('dlRegistryBadge'), c.kind === 'registry', reg.canEdit ? `<button type="button" class="dl-mini" data-act="regdel">${esc(T('dlRegistryRemove'))}</button>` : ''));
+            if (reg && reg.preset) parts.push(row('registry', T('dlFromRegistry'), T('dlRegistryBadge'), c.kind === 'registry', reg.canEdit ? `<button type="button" class="dl-mini" data-act="regdel" data-help-key="tabla_dlm_regdel">${esc(T('dlRegistryRemove'))}</button>` : ''));
             state.presets.forEach((p) => {
                 const key = `own:${p.id}`;
-                if (renaming === p.id) { parts.push(`<div class="dl-item" data-key="${esc(key)}"><input class="dl-field dl-wide" id="dlm-ren" type="text" maxlength="60" value="${esc(p.name)}" aria-label="${esc(T('dlRename'))}"><button type="button" class="btn" data-act="renok" data-id="${p.id}">${esc(T('dlSave'))}</button><button type="button" class="dl-mini" data-act="rencancel">${esc(T('dlNo'))}</button></div>`); return; }
+                if (renaming === p.id) { parts.push(`<div class="dl-item" data-key="${esc(key)}"><input class="dl-field dl-wide" id="dlm-ren" data-help-key="tabla_dlm_renInput" type="text" maxlength="60" value="${esc(p.name)}" aria-label="${esc(T('dlRename'))}"><button type="button" class="btn" data-act="renok" data-help-key="tabla_dlm_renok" data-id="${p.id}">${esc(T('dlSave'))}</button><button type="button" class="dl-mini" data-act="rencancel" data-help-key="tabla_dlm_rencancel">${esc(T('dlNo'))}</button></div>`); return; }
                 const tools = deleting === p.id
-                    ? `<span class="dl-sure">${esc(T('dlDeleteSure'))}</span><button type="button" class="dl-mini bad" data-act="delok" data-id="${p.id}">${esc(T('dlYes'))}</button><button type="button" class="dl-mini" data-act="delcancel">${esc(T('dlNo'))}</button>`
-                    : `<button type="button" class="dl-mini" data-act="ren" data-id="${p.id}">${esc(T('dlRename'))}</button><button type="button" class="dl-mini" data-act="del" data-id="${p.id}">${esc(T('dlDelete'))}</button>`;
+                    ? `<span class="dl-sure">${esc(T('dlDeleteSure'))}</span><button type="button" class="dl-mini bad" data-act="delok" data-help-key="tabla_dlm_delok" data-id="${p.id}">${esc(T('dlYes'))}</button><button type="button" class="dl-mini" data-act="delcancel" data-help-key="tabla_dlm_delcancel">${esc(T('dlNo'))}</button>`
+                    : `<button type="button" class="dl-mini" data-act="ren" data-help-key="tabla_dlm_ren" data-id="${p.id}">${esc(T('dlRename'))}</button><button type="button" class="dl-mini" data-act="del" data-help-key="tabla_dlm_del" data-id="${p.id}">${esc(T('dlDelete'))}</button>`;
                 parts.push(row(key, p.name, '', c.kind === 'own' && c.id === p.id, tools));
             });
             $('#dlm-list').innerHTML = parts.join('');

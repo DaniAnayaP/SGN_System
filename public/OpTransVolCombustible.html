@@ -375,15 +375,15 @@
                         </div>
                         <div class="filter-field">
                             <label for="filter-date-from" data-i18n="main.filterDateFrom">From date</label>
-                            <input type="date" id="filter-date-from">
+                            <input type="date" id="filter-date-from" data-help-key="combustible_filtroDesde">
                         </div>
                         <div class="filter-field">
                             <label for="filter-date-to" data-i18n="main.filterDateTo">To date</label>
-                            <input type="date" id="filter-date-to">
+                            <input type="date" id="filter-date-to" data-help-key="combustible_filtroHasta">
                         </div>
                         <div class="filter-field">
                             <label for="filter-reason" data-i18n="main.colFuelReason">Load Reason</label>
-                            <select id="filter-reason">
+                            <select id="filter-reason" data-help-key="combustible_filtroMotivo">
                                 <option value="" data-i18n="main.filterAll">All</option>
                                 <option value="traslado" data-i18n="main.colFuelTransferService">Transfer Service</option>
                                 <option value="interno" data-i18n="main.colFuelInternalMovement">Internal Movement</option>
@@ -525,23 +525,23 @@
             <div class="admin-form-grid">
                 <div class="admin-field">
                     <label for="new-record-date" data-i18n="main.colFuelDate">Date</label>
-                    <input type="date" id="new-record-date" required>
+                    <input type="date" id="new-record-date" required data-help-key="combustible_nuevoFecha">
                 </div>
                 <div class="admin-field">
                     <label for="new-record-eco-unit" data-i18n="main.colFuelEcoUnit">Fleet Unit #</label>
-                    <input type="text" id="new-record-eco-unit" required>
+                    <input type="text" id="new-record-eco-unit" required data-help-key="combustible_nuevoEconomico">
                 </div>
                 <div class="admin-field">
                     <label for="new-record-driver" data-i18n="main.colFuelDriver">Driver</label>
-                    <input type="text" id="new-record-driver" required>
+                    <input type="text" id="new-record-driver" required data-help-key="combustible_nuevoConductor">
                 </div>
                 <div class="admin-field">
                     <label for="new-record-coordinator" data-i18n="main.colFuelCoordinator">Coordinator</label>
-                    <input type="text" id="new-record-coordinator" required>
+                    <input type="text" id="new-record-coordinator" required data-help-key="combustible_nuevoCoordinador">
                 </div>
                 <div class="admin-field">
                     <label for="new-record-cost-center" data-i18n="main.colSysCentroCostos">Cost Center</label>
-                    <select id="new-record-cost-center" required>
+                    <select id="new-record-cost-center" required data-help-key="combustible_nuevoCentroCostos">
                         <option value="" data-i18n="main.newRecordCostCenterPlaceholder">Select a Cost Center...</option>
                     </select>
                 </div>

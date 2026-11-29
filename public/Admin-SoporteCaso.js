@@ -145,13 +145,13 @@ function renderRate() {
     box.hidden = false;
     const f = state.rate; const p = d.pending;
     const tg = d.ratingTags;
-    const stars = [1, 2, 3, 4, 5].map((n) => `<button type="button" class="sc-star${f.stars >= n ? ' on' : ''}" data-rt-star data-n="${n}" aria-label="${n}" aria-pressed="${f.stars === n}">★</button>`).join('');
-    const chips = [...tg.good, ...tg.bad].map((k) => `<button type="button" class="sp-chip${f.tags.has(k) ? ' on' : ''}" data-rt-tag="${esc(k)}">${esc(t(`main.rtTag_receive_${k}`))}</button>`).join('');
+    const stars = [1, 2, 3, 4, 5].map((n) => `<button type="button" class="sc-star${f.stars >= n ? ' on' : ''}" data-rt-star data-n="${n}" data-help-key="saasCaso_star" aria-label="${esc(t('main.rtStarsLabel'))}: ${n}" aria-pressed="${f.stars === n}">★</button>`).join('');
+    const chips = [...tg.good, ...tg.bad].map((k) => `<button type="button" class="sp-chip${f.tags.has(k) ? ' on' : ''}" data-help-key="saasCaso_rateTag" data-rt-tag="${esc(k)}">${esc(t(`main.rtTag_receive_${k}`))}</button>`).join('');
     box.innerHTML = `<div class="sc-card-head"><h3>${esc(t('main.rtTitle'))}</h3></div><div class="sc-rate-block sc-rate-pending"><h4>${esc(t('main.rtPendingTitle'))}</h4>
         <p class="sp-muted">${esc(t('main.rtPendingWho', { by: p.by || '—', from: t(`main.sopLevel_${p.from}`), to: t(`main.sopLevel_${p.to}`), when: fmtTime(p.at) }))}</p>
         <div class="sc-rate"><div class="sc-stars" role="group" aria-label="${esc(t('main.rtStarsLabel'))}">${stars}</div><div class="sp-chips">${chips}</div>
-        <label class="sp-field"><textarea id="rt-comment" rows="2" maxlength="${d.maxComment}" placeholder="${esc(t('main.rtComment'))}">${esc(f.comment)}</textarea></label>
-        <div class="admin-form-actions"><button type="button" class="btn" id="rt-send"${f.sending ? ' disabled' : ''}>${esc(f.sending ? t('main.spFSending') : t('main.rtSend'))}</button></div></div></div>`;
+        <label class="sp-field"><textarea id="rt-comment" data-help-key="saasCaso_rateComment" rows="2" maxlength="${d.maxComment}" placeholder="${esc(t('main.rtComment'))}">${esc(f.comment)}</textarea></label>
+        <div class="admin-form-actions"><button type="button" class="btn" id="rt-send" data-help-key="saasCaso_rateSend"${f.sending ? ' disabled' : ''}>${esc(f.sending ? t('main.spFSending') : t('main.rtSend'))}</button></div></div></div>`;
 }
 async function submitRating() {
     const f = state.rate; const p = state.d.pending;
@@ -184,7 +184,7 @@ function renderLane() {
 }
 function renderTabs() {
     const tabs = [['all', t('main.scTabAll')], ['files', t('main.scTabFiles')], ...(state.d.chat.canSeeNotes ? [['notes', t('main.scTabNotes')]] : [])];
-    $('sc-tabs').innerHTML = tabs.map(([k, label]) => `<button type="button" class="sp-chip${state.tab === k ? ' on' : ''}" data-tab="${k}">${esc(label)}</button>`).join('');
+    $('sc-tabs').innerHTML = tabs.map(([k, label]) => `<button type="button" class="sp-chip${state.tab === k ? ' on' : ''}" data-help-key="saasCaso_tab" data-tab="${k}">${esc(label)}</button>`).join('');
 }
 function renderThread(scrollToEnd) {
     const box = $('sc-thread');
@@ -196,7 +196,7 @@ function renderThread(scrollToEnd) {
 }
 function renderFlow() {
     const steps = state.messages.filter((m) => m.kind === 'event');
-    $('sc-flow').innerHTML = steps.length ? `<div class="sc-tl">${steps.map((m) => `<button type="button" class="sc-step ${esc(m.level)}" data-goto="${m.id}"><time>${esc(fmtTime(m.createdAt))}</time><span class="dotc"></span><div><b>${lvBadge(m.level)} ${esc(eventText(m))}</b></div></button>`).join('')}</div>` : `<p class="sp-muted">${esc(t('main.scNoMessages'))}</p>`;
+    $('sc-flow').innerHTML = steps.length ? `<div class="sc-tl">${steps.map((m) => `<button type="button" class="sc-step ${esc(m.level)}" data-help-key="spFlow" data-goto="${m.id}"><time>${esc(fmtTime(m.createdAt))}</time><span class="dotc"></span><div><b>${lvBadge(m.level)} ${esc(eventText(m))}</b></div></button>`).join('')}</div>` : `<p class="sp-muted">${esc(t('main.scNoMessages'))}</p>`;
 }
 function renderFiles() {
     const d = state.d;
@@ -214,10 +214,10 @@ function renderComposer() {
     const text = $('sc-text') ? $('sc-text').value : '';
     const canUpload = state.d.can.upload;
     box.innerHTML = `${ch.canWriteNotes ? `<label class="sc-notebox" data-help-key="spNotas"><input type="checkbox" id="sc-note"${note ? ' checked' : ''}${ch.canSend ? '' : ' checked disabled'}> ${esc(t('main.scNoteToggle'))}</label>` : ''}
-        <textarea id="sc-text" rows="2" maxlength="${ch.max}" placeholder="${esc(t(note ? 'main.scWriteNote' : 'main.scWrite'))}">${esc(text)}</textarea>
-        <div class="sc-actions">${canUpload ? `<label class="btn btn-secondary"><i class="bx bx-paperclip" aria-hidden="true"></i> ${esc(t('main.scAttach'))}<input type="file" id="sc-file" hidden></label>` : ''}
-            ${state.pending ? `<span class="sp-ok"><i class="bx bx-check" aria-hidden="true"></i> ${esc(state.pending.name)} <button type="button" class="ms-icon-btn" id="sc-unattach" aria-label="${esc(t('main.scRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button></span>` : ''}
-            <button type="button" class="btn" id="sc-send"${state.sending ? ' disabled' : ''}>${esc(t(state.sending ? 'main.scSending' : 'main.scSend'))}</button></div>`;
+        <textarea id="sc-text" data-help-key="saasCaso_text" rows="2" maxlength="${ch.max}" placeholder="${esc(t(note ? 'main.scWriteNote' : 'main.scWrite'))}">${esc(text)}</textarea>
+        <div class="sc-actions">${canUpload ? `<label class="btn btn-secondary" data-help-key="saasCaso_attach"><i class="bx bx-paperclip" aria-hidden="true"></i> ${esc(t('main.scAttach'))}<input type="file" id="sc-file" hidden></label>` : ''}
+            ${state.pending ? `<span class="sp-ok"><i class="bx bx-check" aria-hidden="true"></i> ${esc(state.pending.name)} <button type="button" class="ms-icon-btn" id="sc-unattach" data-help-key="saasCaso_unattach" aria-label="${esc(t('main.scRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button></span>` : ''}
+            <button type="button" class="btn" id="sc-send" data-help-key="saasCaso_send"${state.sending ? ' disabled' : ''}>${esc(t(state.sending ? 'main.scSending' : 'main.scSend'))}</button></div>`;
 }
 // Cierre con el usuario de una empresa SIN TI contratado: el Nivel 4 es también su Mesa de ayuda. Conforme (causa, qué se hizo y evidencia de después de que quedó por confirmar), no conforme (se reabre en el Nivel 4) o sin respuesta tras 3 intentos.
 const closeAttempt = { channel: 'chat', note: '', sending: false };
@@ -231,11 +231,11 @@ function renderCloseCard() {
     if (!c.canClose) { box.innerHTML = `${head}${who}<p class="sp-muted">${esc(t('admin.saasSpCloseNoButton'))}</p>`; return; }
     const attempts = c.attempts.map((a, i) => `<div class="sc-attempt ok"><b>${i + 1}</b> ${esc(t(`main.clCh_${a.channel}`))} · ${esc(fmtTime(a.createdAt))} · ${esc(a.by || '')} — ${esc(a.note)}</div>`).join('');
     const missing = Math.max(0, c.needAttempts - c.attempts.length);
-    const add = c.attempts.length < c.maxAttempts ? `<div class="sc-attempt-form"><select id="cl-ach">${c.channels.map((ch) => `<option value="${ch}"${ch === closeAttempt.channel ? ' selected' : ''}>${esc(t(`main.clCh_${ch}`))}</option>`).join('')}</select><input type="text" id="cl-anote" maxlength="500" placeholder="${esc(t('main.clAttemptNote'))}" value="${esc(closeAttempt.note)}"><button type="button" class="btn btn-secondary" id="cl-aadd"${closeAttempt.sending ? ' disabled' : ''}>${esc(t('main.clAttemptAdd'))}</button></div>` : '';
+    const add = c.attempts.length < c.maxAttempts ? `<div class="sc-attempt-form"><select id="cl-ach" data-help-key="saasCaso_attemptChannel" aria-label="${esc(t('main.clNoReplyTitle'))}">${c.channels.map((ch) => `<option value="${ch}"${ch === closeAttempt.channel ? ' selected' : ''}>${esc(t(`main.clCh_${ch}`))}</option>`).join('')}</select><input type="text" id="cl-anote" data-help-key="saasCaso_attemptNote" maxlength="500" placeholder="${esc(t('main.clAttemptNote'))}" value="${esc(closeAttempt.note)}"><button type="button" class="btn btn-secondary" id="cl-aadd" data-help-key="saasCaso_attemptAdd"${closeAttempt.sending ? ' disabled' : ''}>${esc(t('main.clAttemptAdd'))}</button></div>` : '';
     box.innerHTML = `${head}${who}<div class="sc-warn">${esc(t('main.clConfirmHint'))}</div>
-        <div class="sc-actions"><button type="button" class="btn" data-ss-close="ok">${esc(t('main.clConformYes'))}</button><button type="button" class="btn btn-secondary" data-ss-close="none">${esc(t('main.clConformNo'))}</button></div>
+        <div class="sc-actions"><button type="button" class="btn" data-help-key="saasCaso_closeOk" data-ss-close="ok">${esc(t('main.clConformYes'))}</button><button type="button" class="btn btn-secondary" data-help-key="saasCaso_closeNone" data-ss-close="none">${esc(t('main.clConformNo'))}</button></div>
         <div class="sc-sg"><h4>${esc(t('main.clNoReplyTitle'))}</h4>${attempts || `<p class="sp-muted">${esc(t('main.clNoAttempts'))}</p>`}${missing ? `<div class="sc-attempt miss"><b>!</b> ${esc(t('main.clAttemptsMissing', { n: missing }))}</div>` : ''}${add}
-        <p class="sp-muted">${esc(t('main.clNoReplyHint'))}</p><div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="cl-noresp"${missing || closeAttempt.sending ? ' disabled' : ''}>${esc(t('main.clCloseNoReply'))}</button></div></div>`;
+        <p class="sp-muted">${esc(t('main.clNoReplyHint'))}</p><div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="cl-noresp" data-help-key="saasCaso_closeNoReply"${missing || closeAttempt.sending ? ' disabled' : ''}>${esc(t('main.clCloseNoReply'))}</button></div></div>`;
 }
 function renderAll(first) {
     renderHeader(); renderReporter(); renderRate(); renderCloseCard(); renderLane(); renderTabs(); renderThread(first); renderFlow(); renderFiles(); renderComposer();
@@ -330,28 +330,28 @@ async function simpleAction(path, body, okKey) {
 // mode 'resolve': qué hice + evidencia. mode 'down': a qué nivel, motivo, qué hice, notas para el siguiente nivel + evidencia. La evidencia se sube al enviar y viaja en el traspaso.
 let formEl = null;
 function evidenceHtml(f) {
-    const files = f.files.map((x, i) => `<div class="sp-slot-row"><span class="sp-ok"><i class="bx bx-check" aria-hidden="true"></i> ${esc(x.name)} <small class="sp-muted">${esc(fmtSize(x.blob.size))}</small></span><button type="button" class="ms-icon-btn" data-fm-unfile="${i}" aria-label="${esc(t('main.scRemove'))}"><i class="bx bx-trash" aria-hidden="true"></i></button></div>`).join('');
+    const files = f.files.map((x, i) => `<div class="sp-slot-row"><span class="sp-ok"><i class="bx bx-check" aria-hidden="true"></i> ${esc(x.name)} <small class="sp-muted">${esc(fmtSize(x.blob.size))}</small></span><button type="button" class="ms-icon-btn" data-help-key="saasCaso_fmUnfile" data-fm-unfile="${i}" aria-label="${esc(t('main.scRemove'))}"><i class="bx bx-trash" aria-hidden="true"></i></button></div>`).join('');
     const canRec = window.SupportRecorder && SupportRecorder.canRecord();
-    const rec = f.rec ? `<span class="sp-recbar"><span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(f.rec.seconds))}</b><button type="button" class="btn" data-fm-recstop>${esc(t('main.spFRecStop'))}</button></span>` : (canRec ? `<button type="button" class="btn btn-secondary" data-fm-rec><i class="bx bx-radio-circle-marked" aria-hidden="true"></i> ${esc(t('main.spFRecord'))}</button>` : '');
-    return `${files}<div class="sp-slot-row"><label class="btn btn-secondary"><i class="bx bx-paperclip" aria-hidden="true"></i> ${esc(t('main.scAttach'))}<input type="file" id="fm-file" multiple hidden></label>${rec}</div>`;
+    const rec = f.rec ? `<span class="sp-recbar"><span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(f.rec.seconds))}</b><button type="button" class="btn" data-help-key="saasCaso_fmRecStop" data-fm-recstop>${esc(t('main.spFRecStop'))}</button></span>` : (canRec ? `<button type="button" class="btn btn-secondary" data-help-key="saasCaso_fmRec" data-fm-rec><i class="bx bx-radio-circle-marked" aria-hidden="true"></i> ${esc(t('main.spFRecord'))}</button>` : '');
+    return `${files}<div class="sp-slot-row"><label class="btn btn-secondary" data-help-key="saasCaso_fmAttach"><i class="bx bx-paperclip" aria-hidden="true"></i> ${esc(t('main.scAttach'))}<input type="file" id="fm-file" multiple hidden></label>${rec}</div>`;
 }
 function renderForm() {
     const d = state.d; const f = state.form;
     const mode = f.mode; const down = mode === 'down'; const closeOk = mode === 'close-ok'; const closeNone = mode === 'close-none';
-    const reasons = down ? d.reasons.map((r) => `<button type="button" class="sp-chip${f.reason === r ? ' on' : ''}" role="radio" aria-checked="${f.reason === r}" data-fm-reason="${r}">${esc(t(`main.mvReason_${r}`))}</button>`).join('') : '';
+    const reasons = down ? d.reasons.map((r) => `<button type="button" class="sp-chip${f.reason === r ? ' on' : ''}" role="radio" aria-checked="${f.reason === r}" data-help-key="saasCaso_fmReason" data-fm-reason="${r}">${esc(t(`main.mvReason_${r}`))}</button>`).join('') : '';
     let body;
     if (closeNone) {
-        body = `<label class="sp-field"><span>${esc(t('main.clSaid'))} *</span><textarea id="fm-said" rows="3" maxlength="${d.closing.maxText}">${esc(f.said)}</textarea></label><div class="sc-warn">${esc(t('main.clReopenHint'))}</div>`;
+        body = `<label class="sp-field"><span>${esc(t('main.clSaid'))} *</span><textarea id="fm-said" data-help-key="saasCaso_fmSaid" rows="3" maxlength="${d.closing.maxText}">${esc(f.said)}</textarea></label><div class="sc-warn">${esc(t('main.clReopenHint'))}</div>`;
     } else if (closeOk) {
-        const picks = d.closing.files.map((x) => `<label class="sc-sim"><input type="checkbox" data-fm-pick="${x.id}"${f.picked.has(x.id) ? ' checked' : ''}> <span>${lvBadge(x.level || 'n0')} <b>${esc(x.name)}</b> <small class="sp-muted">${esc(fmtSize(x.size))} · ${esc(x.by || '')} · ${esc(fmtTime(x.createdAt))}</small></span></label>`).join('');
-        body = `<label class="sp-field"><span>${esc(t('main.clCause'))} *</span><select id="fm-cause"><option value="">—</option>${d.closing.causes.map((c) => `<option value="${c.id}"${String(c.id) === f.cause ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
-            <label class="sp-field"><span>${esc(t('main.clDid'))} * <small class="sp-muted">${esc(t('main.clDidHint'))}</small></span><textarea id="fm-did" rows="3" maxlength="${d.closing.maxText}">${esc(f.did)}</textarea></label>
+        const picks = d.closing.files.map((x) => `<label class="sc-sim"><input type="checkbox" data-fm-pick="${x.id}" data-help-key="saasCaso_fmPick"${f.picked.has(x.id) ? ' checked' : ''}> <span>${lvBadge(x.level || 'n0')} <b>${esc(x.name)}</b> <small class="sp-muted">${esc(fmtSize(x.size))} · ${esc(x.by || '')} · ${esc(fmtTime(x.createdAt))}</small></span></label>`).join('');
+        body = `<label class="sp-field"><span>${esc(t('main.clCause'))} *</span><select id="fm-cause" data-help-key="saasCaso_fmCause"><option value="">—</option>${d.closing.causes.map((c) => `<option value="${c.id}"${String(c.id) === f.cause ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+            <label class="sp-field"><span>${esc(t('main.clDid'))} * <small class="sp-muted">${esc(t('main.clDidHint'))}</small></span><textarea id="fm-did" data-help-key="saasCaso_fmDidClose" rows="3" maxlength="${d.closing.maxText}">${esc(f.did)}</textarea></label>
             <div class="sp-field"><span>${esc(t('main.clEvidence'))} * <small class="sp-muted">${esc(t('main.clEvidenceHint'))}</small></span><div class="sc-sim">${picks}</div>${evidenceHtml(f)}</div>`;
     } else {
-        body = `${down ? `<label class="sp-field"><span>${esc(t('main.mvTo'))} *</span><select id="fm-to">${d.downTo.map((l) => `<option value="${l}"${l === f.to ? ' selected' : ''}>${esc(t(`main.sopLevel_${l}`))}</option>`).join('')}</select></label>
+        body = `${down ? `<label class="sp-field"><span>${esc(t('main.mvTo'))} *</span><select id="fm-to" data-help-key="saasCaso_fmTo">${d.downTo.map((l) => `<option value="${l}"${l === f.to ? ' selected' : ''}>${esc(t(`main.sopLevel_${l}`))}</option>`).join('')}</select></label>
             <div class="sp-field"><span>${esc(t('main.mvReason'))} *</span><div class="sp-chips" role="radiogroup">${reasons}</div></div>` : ''}
-            <label class="sp-field"><span>${esc(t(down ? 'main.mvDid' : 'main.rsDid'))} * <small class="sp-muted">${esc(t('main.mvDidHint'))}</small></span><textarea id="fm-did" rows="3" maxlength="${d.maxText}">${esc(f.did)}</textarea></label>
-            ${down ? `<label class="sp-field"><span>${esc(t('main.mvNotes'))} * <small class="sp-muted">${esc(t('main.mvNotesHint'))}</small></span><textarea id="fm-notes" rows="3" maxlength="${d.maxText}">${esc(f.notes)}</textarea></label>` : ''}
+            <label class="sp-field"><span>${esc(t(down ? 'main.mvDid' : 'main.rsDid'))} * <small class="sp-muted">${esc(t('main.mvDidHint'))}</small></span><textarea id="fm-did" data-help-key="saasCaso_fmDid" rows="3" maxlength="${d.maxText}">${esc(f.did)}</textarea></label>
+            ${down ? `<label class="sp-field"><span>${esc(t('main.mvNotes'))} * <small class="sp-muted">${esc(t('main.mvNotesHint'))}</small></span><textarea id="fm-notes" data-help-key="saasCaso_fmNotes" rows="3" maxlength="${d.maxText}">${esc(f.notes)}</textarea></label>` : ''}
             <div class="sp-field"><span>${esc(t('main.mvFiles'))} * <small class="sp-muted">${esc(t('main.mvFilesHint'))}</small></span>${evidenceHtml(f)}</div>`;
     }
     formEl.querySelector('#fm-body').innerHTML = body;
@@ -366,7 +366,7 @@ function openForm(mode) {
         formEl = document.createElement('div');
         formEl.className = 'modal-overlay';
         formEl.hidden = true;
-        formEl.innerHTML = '<div class="modal-panel sp-form sc-move" role="dialog" aria-modal="true" aria-labelledby="fm-title"><h3 id="fm-title"></h3><div id="fm-body"></div><p class="sp-muted" id="fm-note"></p><div class="admin-form-actions"><button type="button" class="btn" id="fm-send"></button><button type="button" class="btn btn-secondary" id="fm-cancel"></button></div></div>';
+        formEl.innerHTML = '<div class="modal-panel sp-form sc-move" role="dialog" aria-modal="true" aria-labelledby="fm-title"><h3 id="fm-title"></h3><div id="fm-body"></div><p class="sp-muted" id="fm-note"></p><div class="admin-form-actions"><button type="button" class="btn" id="fm-send" data-help-key="saasCaso_fmSend"></button><button type="button" class="btn btn-secondary" id="fm-cancel"></button></div></div>';
         document.body.appendChild(formEl);
         formEl.addEventListener('click', onFormClick);
         formEl.addEventListener('input', (event) => { const f = state.form; if (!f) return; if (event.target.id === 'fm-did') f.did = event.target.value; else if (event.target.id === 'fm-notes') f.notes = event.target.value; else if (event.target.id === 'fm-said') f.said = event.target.value; });

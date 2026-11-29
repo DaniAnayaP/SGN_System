@@ -71,6 +71,7 @@ function photoCell(col, r, kind, has) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'lim-photo';
+    btn.setAttribute('data-help-key', 'limpieza_foto');
     btn.setAttribute('aria-label', t(kind === 'before' ? 'main.limFotoAntesVer' : 'main.limFotoDespuesVer'));
     const img = document.createElement('img');
     img.loading = 'lazy';
@@ -294,6 +295,7 @@ function openViewer(r, kind) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'layout-seg-btn';
+        b.setAttribute('data-help-key', 'limpieza_fotoPestana');
         b.dataset.k = which;
         b.textContent = t(key);
         b.addEventListener('click', () => show(which));

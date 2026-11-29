@@ -106,6 +106,8 @@ function renderTable() {
         tdReportsTo.dataset.col = 'ocReportsTo';
         const select = document.createElement('select');
         select.className = 'data-table-select';
+        select.setAttribute('aria-label', `${Dashboard.t('business.orgChartReportsTo')}: ${position.name}`);
+        select.setAttribute('data-help-key', 'orgChart_reportsTo');
         const noneOpt = document.createElement('option');
         noneOpt.value = '';
         noneOpt.textContent = Dashboard.t('business.orgChartNoSupervisor');
@@ -181,6 +183,7 @@ function buildAltSupervisorsChecklist(container, position) {
         .filter((p) => p.id !== position.id)
         .forEach((p) => {
             const label = document.createElement('label');
+            label.setAttribute('data-help-key', 'orgChart_altUno');
             const input = document.createElement('input');
             input.type = 'checkbox';
             input.value = p.id;

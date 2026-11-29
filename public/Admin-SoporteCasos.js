@@ -151,6 +151,7 @@ function chatCell(c) {
     td.dataset.col = 'chat';
     const a = document.createElement('a');
     a.className = 'ss-open';
+    a.setAttribute('data-help-key', 'saasCasos_open');
     a.href = `Admin-SoporteCaso.html?id=${c.id}`;
     a.textContent = `${t('admin.saasSpOpen')} · ${t(c.moves === 1 ? 'admin.saasSpMove1' : 'admin.saasSpMoves', { n: c.moves })}`;
     td.appendChild(a);

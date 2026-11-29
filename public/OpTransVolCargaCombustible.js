@@ -293,6 +293,9 @@ function buildFuelTypeCell(record) {
     td.dataset.col = 'colFuelType';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'combustible_cargaTipoCombustible');
+    select.setAttribute('data-i18n-aria', 'main.colFuelType');
+    select.setAttribute('aria-label', Dashboard.t('main.colFuelType'));
     select.innerHTML = `
         <option value="" data-i18n="main.fuelTypeSelect">${Dashboard.t('main.fuelTypeSelect')}</option>
         <optgroup label="${Dashboard.t('main.fuelTypeGasolineGroup')}">
@@ -320,6 +323,9 @@ function buildCentroCostosCell(record) {
     td.classList.add('col-system');
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'combustible_cargaCentroCostos');
+    select.setAttribute('data-i18n-aria', 'main.colSysCentroCostos');
+    select.setAttribute('aria-label', Dashboard.t('main.colSysCentroCostos'));
     const placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.textContent = Dashboard.t('main.newRecordCostCenterPlaceholder');

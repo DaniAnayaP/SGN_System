@@ -54,13 +54,19 @@ async function loadHistory() {
 }
 
 // ---- piezas -------------------------------------------------------------------------------------------------------------------------------------------------
+// La clave de Modo ayuda de cada interruptor y de cada número de las reglas.
+const RG_HELP = {
+    n4DeadlinesOn: 'saasReglas_plazosOn', scheduleOn: 'saasReglas_scheduleOn', urgent24h: 'saasReglas_urgent24h', urgentAlertOn: 'saasReglas_alertOn',
+    urgentAlertMin: 'saasReglas_alertAfter', urgentRepeatMin: 'saasReglas_repeat', reopenDays: 'saasReglas_reopenDays', needAttempts: 'saasReglas_needAttempts', maxAttempts: 'saasReglas_maxAttempts',
+};
+const rgHelp = (key) => (RG_HELP[key] ? `data-help-key="${RG_HELP[key]}"` : (/FirstMin$/.test(key) ? 'data-help-key="saasReglas_first"' : (/ResolveMin$/.test(key) ? 'data-help-key="saasReglas_resolve"' : '')));
 function sw(key, label, group, attrs = '') {
     const v = state.draft[key];
-    return `<label class="rg-sw"><input type="checkbox" data-rg="${key}" ${v ? 'checked' : ''} ${acc(group).edit ? '' : 'disabled'} ${attrs}><i aria-hidden="true"></i><span>${esc(label)}</span></label>`;
+    return `<label class="rg-sw"><input type="checkbox" ${rgHelp(key)} data-rg="${key}" ${v ? 'checked' : ''} ${acc(group).edit ? '' : 'disabled'} ${attrs}><i aria-hidden="true"></i><span>${esc(label)}</span></label>`;
 }
 function num(key, group, label) {
     const l = limits(key);
-    return `<input type="number" class="rg-num" data-rg="${key}" min="${l.min}" max="${l.max}" step="1" value="${esc(state.draft[key])}" ${acc(group).edit ? '' : 'disabled'} aria-label="${esc(label)}">`;
+    return `<input type="number" class="rg-num" ${rgHelp(key)} data-rg="${key}" min="${l.min}" max="${l.max}" step="1" value="${esc(state.draft[key])}" ${acc(group).edit ? '' : 'disabled'} aria-label="${esc(label)}">`;
 }
 function head(group, title, switchKey, switchLabel) {
     return `<h3 class="rg-head"><span>${esc(title)}</span><span class="rg-head-r">${acc(group).edit ? '' : `<span class="rg-tag">${esc(t('admin.saasRulesReadOnly'))}</span>`}${switchKey ? sw(switchKey, switchLabel, group) : ''}</span></h3>`;
@@ -77,22 +83,22 @@ function dayRow(d) {
     const off = !d.on;
     return `<div class="rg-day${off ? ' off' : ''}" data-rg-day="${d.day}">
         <span class="rg-day-name">${esc(t(`admin.saasRulesDay_${d.day}`))}</span>
-        <label class="rg-sw rg-sw-solo"><input type="checkbox" data-rg-day-on="${d.day}" ${d.on ? 'checked' : ''} ${edit ? '' : 'disabled'} aria-label="${esc(t(`admin.saasRulesDay_${d.day}`))}"><i aria-hidden="true"></i></label>
-        <span class="rg-day-range"><input type="time" data-rg-day-from="${d.day}" value="${esc(d.from)}" ${edit && !off ? '' : 'disabled'} aria-label="${esc(t('admin.saasRulesFrom'))}"> <span>${esc(t('admin.saasRulesTo'))}</span> <input type="time" data-rg-day-to="${d.day}" value="${esc(d.to === '24:00' ? '23:59' : d.to)}" ${edit && !off ? '' : 'disabled'} aria-label="${esc(t('admin.saasRulesTo'))}"></span>
+        <label class="rg-sw rg-sw-solo"><input type="checkbox" data-help-key="saasReglas_dayOn" data-rg-day-on="${d.day}" ${d.on ? 'checked' : ''} ${edit ? '' : 'disabled'} aria-label="${esc(t(`admin.saasRulesDay_${d.day}`))}"><i aria-hidden="true"></i></label>
+        <span class="rg-day-range"><input type="time" data-help-key="saasReglas_dayTime" data-rg-day-from="${d.day}" value="${esc(d.from)}" ${edit && !off ? '' : 'disabled'} aria-label="${esc(t('admin.saasRulesFrom'))}"> <span>${esc(t('admin.saasRulesTo'))}</span> <input type="time" data-help-key="saasReglas_dayTime" data-rg-day-to="${d.day}" value="${esc(d.to === '24:00' ? '23:59' : d.to)}" ${edit && !off ? '' : 'disabled'} aria-label="${esc(t('admin.saasRulesTo'))}"></span>
         <span class="rg-day-off sp-muted">${esc(t('admin.saasRulesNoService'))}</span></div>`;
 }
 function horarioHtml() {
     const tzs = state.data.timezones.includes(state.draft.timezone) ? state.data.timezones : [state.draft.timezone, ...state.data.timezones];
     return `<div class="rg-group" data-help-key="saasRulesHorario" data-rg-group="horario">${head('horario', t('admin.saasRulesGroupHorario'))}
         <div class="rg-days">${state.draft.schedule.map(dayRow).join('')}</div>
-        <label class="rg-line"><span>${esc(t('admin.saasRulesTimezone'))}</span><select data-rg="timezone" ${acc('horario').edit ? '' : 'disabled'}>${tzs.map((z) => `<option value="${esc(z)}"${z === state.draft.timezone ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select></label>
-        <div class="rg-line"><span>${esc(t('admin.saasRulesScheduleOn'))}</span>${sw('scheduleOn', '', 'horario')}</div>
-        <div class="rg-line"><span>${esc(t('admin.saasRulesUrgent24h'))}</span>${sw('urgent24h', '', 'horario')}</div></div>`;
+        <label class="rg-line"><span>${esc(t('admin.saasRulesTimezone'))}</span><select data-help-key="saasReglas_timezone" data-rg="timezone" ${acc('horario').edit ? '' : 'disabled'}>${tzs.map((z) => `<option value="${esc(z)}"${z === state.draft.timezone ? ' selected' : ''}>${esc(z)}</option>`).join('')}</select></label>
+        <div class="rg-line"><span>${esc(t('admin.saasRulesScheduleOn'))}</span>${sw('scheduleOn', '', 'horario', `aria-label="${esc(t('admin.saasRulesScheduleOn'))}"`)}</div>
+        <div class="rg-line"><span>${esc(t('admin.saasRulesUrgent24h'))}</span>${sw('urgent24h', '', 'horario', `aria-label="${esc(t('admin.saasRulesUrgent24h'))}"`)}</div></div>`;
 }
 function urgenteHtml() {
     const edit = acc('urgente').edit;
-    const chips = [`<button type="button" class="sp-chip${state.draft.urgentToScope ? ' on' : ''}" data-rg-scope="1" ${edit ? '' : 'disabled'}>${esc(t('admin.saasRulesToScope'))}</button>`]
-        .concat(state.data.people.map((p) => `<button type="button" class="sp-chip${state.draft.urgentToUsers.includes(p.id) ? ' on' : ''}" data-rg-person="${p.id}" ${edit ? '' : 'disabled'}>${esc(p.name)}</button>`)).join('');
+    const chips = [`<button type="button" class="sp-chip${state.draft.urgentToScope ? ' on' : ''}" data-help-key="saasReglas_scope" data-rg-scope="1" ${edit ? '' : 'disabled'}>${esc(t('admin.saasRulesToScope'))}</button>`]
+        .concat(state.data.people.map((p) => `<button type="button" class="sp-chip${state.draft.urgentToUsers.includes(p.id) ? ' on' : ''}" data-help-key="saasReglas_person" data-rg-person="${p.id}" ${edit ? '' : 'disabled'}>${esc(p.name)}</button>`)).join('');
     return `<div class="rg-group" data-help-key="saasRulesUrgente" data-rg-group="urgente">${head('urgente', t('admin.saasRulesGroupUrgente'), 'urgentAlertOn', t('admin.saasRulesUseAlert'))}
         <div class="rg-line"><span>${esc(t('admin.saasRulesAlertAfter'))}</span><span class="rg-cell">${num('urgentAlertMin', 'urgente', t('admin.saasRulesAlertAfter'))}<span class="rg-unit">min</span></span></div>
         <div class="rg-line"><span>${esc(t('admin.saasRulesRepeat'))}</span><span class="rg-cell">${num('urgentRepeatMin', 'urgente', t('admin.saasRulesRepeat'))}<span class="rg-unit">min</span></span></div>
@@ -109,7 +115,7 @@ function saveBarHtml() {
     const canEdit = Object.values(state.data.access).some((a) => a.edit);
     return `<div class="rg-save"><span class="sp-muted">${esc(last)}</span>
         <span class="rg-msg${state.err ? ' err' : ''}" role="status" id="rg-msg">${esc(state.err || state.msg)}</span>
-        ${canEdit ? `<span class="rg-btns"><button type="button" class="btn btn-secondary" id="rg-discard" disabled>${esc(t('admin.saasRulesDiscard'))}</button><button type="button" class="btn" id="rg-save" disabled>${esc(t('admin.saasRulesSave'))}</button></span>` : ''}</div>`;
+        ${canEdit ? `<span class="rg-btns"><button type="button" class="btn btn-secondary" id="rg-discard" data-help-key="saasReglas_discard" disabled>${esc(t('admin.saasRulesDiscard'))}</button><button type="button" class="btn" id="rg-save" data-help-key="saasReglas_save" disabled>${esc(t('admin.saasRulesSave'))}</button></span>` : ''}</div>`;
 }
 function render() {
     const root = $('ss-rules');
@@ -120,7 +126,7 @@ function render() {
     root.innerHTML = `<div class="rg">${a.plazos.view ? plazosHtml() : ''}
         <div class="rg-cols">${a.horario.view ? horarioHtml() : ''}${right ? `<div class="rg-stack">${right}</div>` : ''}</div>
         ${saveBarHtml()}
-        <details class="rg-history" id="rg-history"><summary>${esc(t('admin.saasRulesHistory'))}</summary><div id="rg-history-body"></div></details></div>`;
+        <details class="rg-history" id="rg-history"><summary data-help-key="saasReglas_history">${esc(t('admin.saasRulesHistory'))}</summary><div id="rg-history-body"></div></details></div>`;
     renderHistory();
     syncDirty();
 }

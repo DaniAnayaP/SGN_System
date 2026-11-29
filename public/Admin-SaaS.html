@@ -386,11 +386,11 @@
                     <div class="admin-generated-row">
                         <span data-i18n="business.password">Password</span>:
                         <strong id="generated-admin-password"></strong>
-                        <button type="button" class="admin-generated-reveal-btn" id="generated-admin-reveal" hidden data-i18n="admin.showPassword">Show</button>
+                        <button type="button" class="admin-generated-reveal-btn" id="generated-admin-reveal" data-help-key="saasClientes_adminReveal" hidden data-i18n="admin.showPassword">Show</button>
                     </div>
                     <div class="admin-generated-actions">
-                        <button type="button" class="btn btn-secondary" id="generated-admin-resend" data-i18n="admin.resendEmail">Resend email</button>
-                        <button type="button" class="btn btn-secondary" id="generated-admin-dismiss" data-i18n="admin.dismiss">Dismiss</button>
+                        <button type="button" class="btn btn-secondary" id="generated-admin-resend" data-help-key="saasClientes_adminResend" data-i18n="admin.resendEmail">Resend email</button>
+                        <button type="button" class="btn btn-secondary" id="generated-admin-dismiss" data-help-key="saasClientes_adminDismiss" data-i18n="admin.dismiss">Dismiss</button>
                     </div>
                 </div>
 
@@ -403,7 +403,7 @@
                     <div class="admin-generated-row">
                         <span data-i18n="business.password">Password</span>: <strong id="generated-training-password"></strong>
                     </div>
-                    <button type="button" class="btn btn-secondary" id="generated-training-dismiss" data-i18n="admin.dismiss">Dismiss</button>
+                    <button type="button" class="btn btn-secondary" id="generated-training-dismiss" data-help-key="saasClientes_trainingDismiss" data-i18n="admin.dismiss">Dismiss</button>
                 </div>
 
                 <div class="filter-bar" id="filter-bar">
@@ -498,39 +498,39 @@
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="client-company" data-i18n="admin.companyName">Company name</label>
-                        <input id="client-company" name="companyName" type="text" required>
+                        <input id="client-company" name="companyName" type="text" required data-help-key="saasClientes_company">
                     </div>
                     <div class="admin-field">
                         <label for="client-razon-social" data-i18n="admin.razonSocial">Razón Social</label>
-                        <input id="client-razon-social" name="razonSocial" type="text">
+                        <input id="client-razon-social" name="razonSocial" type="text" data-help-key="saasClientes_razonSocial">
                     </div>
                     <div class="admin-field">
                         <label for="client-contact" data-i18n="admin.contactName">Contact name</label>
-                        <input id="client-contact" name="contactName" type="text" required>
+                        <input id="client-contact" name="contactName" type="text" required data-help-key="saasClientes_contact">
                     </div>
                     <div class="admin-field">
                         <label for="client-email" data-i18n="admin.email">Email</label>
-                        <input id="client-email" name="email" type="email" required>
+                        <input id="client-email" name="email" type="email" required data-help-key="saasClientes_email">
                     </div>
                     <div class="admin-field">
                         <label for="client-phone" data-i18n="admin.phone">Phone</label>
-                        <input id="client-phone" name="phone" type="text">
+                        <input id="client-phone" name="phone" type="text" data-help-key="saasClientes_phone">
                     </div>
                     <div class="admin-field">
                         <label for="client-plan" data-i18n="admin.plan">Plan / package</label>
-                        <select id="client-plan" name="plan">
+                        <select id="client-plan" name="plan" data-help-key="saasClientes_plan">
                             <option value="" data-i18n="admin.selectPlanPlaceholder">Choose a plan...</option>
                         </select>
                     </div>
                     <div class="admin-field">
                         <label for="client-sector" data-i18n="menu.appSector">Business sector</label>
-                        <select id="client-sector" name="sectorNegocio">
+                        <select id="client-sector" name="sectorNegocio" data-help-key="saasClientes_sector">
                             <option value="" data-i18n="menu.appSectorNoneAvailable">No active sector available</option>
                         </select>
                     </div>
                     <div class="admin-field">
                         <label for="client-time-zone" data-i18n="admin.timeZone">Time zone</label>
-                        <select id="client-time-zone" name="timeZone">
+                        <select id="client-time-zone" name="timeZone" data-help-key="saasClientes_timeZone">
                             <option value="America/Mexico_City" data-i18n="admin.timeZoneMexicoCentro">Mexico (Central)</option>
                             <option value="America/Tijuana" data-i18n="admin.timeZoneMexicoNoroeste">Mexico (Northwest, Tijuana)</option>
                             <option value="America/Mazatlan" data-i18n="admin.timeZoneMexicoPacifico">Mexico (Pacific)</option>
@@ -548,7 +548,7 @@
                     </div>
                     <div class="admin-field">
                         <label for="client-status" data-i18n="admin.status">Status</label>
-                        <select id="client-status" name="status">
+                        <select id="client-status" name="status" data-help-key="saasClientes_status">
                             <option value="prospecto" data-i18n="admin.statusProspecto">Prospect</option>
                             <option value="activo" data-i18n="admin.statusActivo">Active</option>
                             <option value="inactivo" data-i18n="admin.statusInactivo">Inactive</option>
@@ -556,11 +556,11 @@
                     </div>
                     <div class="admin-field" style="grid-column: 1 / -1;">
                         <label for="client-equipment-recommendations" data-i18n="admin.equipmentRecommendations">Equipment recommendations</label>
-                        <textarea id="client-equipment-recommendations" name="equipmentRecommendations" rows="3" data-i18n-placeholder="admin.equipmentRecommendationsHint" placeholder="e.g. Android 10+, 4GB RAM, stable connection for offline sync..."></textarea>
+                        <textarea id="client-equipment-recommendations" name="equipmentRecommendations" rows="3" data-help-key="saasClientes_equipment" data-i18n-placeholder="admin.equipmentRecommendationsHint" placeholder="e.g. Android 10+, 4GB RAM, stable connection for offline sync..."></textarea>
                     </div>
                     <div class="admin-field admin-checkbox-field">
                         <label for="client-is-test">
-                            <input type="checkbox" id="client-is-test" name="isTest">
+                            <input type="checkbox" id="client-is-test" name="isTest" data-help-key="saasClientes_isTest">
                             <span data-i18n="admin.clientIsTestLabel">Test client (internal GEIPSA use)</span>
                         </label>
                     </div>
@@ -569,35 +569,35 @@
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="client-rfc" data-i18n="admin.rfc">Company RFC</label>
-                        <input id="client-rfc" name="rfc" type="text" maxlength="13">
+                        <input id="client-rfc" name="rfc" type="text" maxlength="13" data-help-key="saasClientes_rfc">
                     </div>
                     <div class="admin-field">
                         <label for="client-nickname" data-i18n="admin.companyNickname">Company nickname</label>
-                        <input id="client-nickname" name="companyNickname" type="text">
+                        <input id="client-nickname" name="companyNickname" type="text" data-help-key="saasClientes_nickname">
                     </div>
                     <div class="admin-field">
                         <label for="client-abbreviation" data-i18n="admin.companyAbbreviation">Company abbreviation</label>
-                        <input id="client-abbreviation" name="companyAbbreviation" type="text" maxlength="6">
+                        <input id="client-abbreviation" name="companyAbbreviation" type="text" maxlength="6" data-help-key="saasClientes_abbreviation">
                     </div>
                     <div class="admin-field">
                         <label for="client-owner" data-i18n="admin.ownerName">Owner</label>
-                        <input id="client-owner" name="ownerName" type="text">
+                        <input id="client-owner" name="ownerName" type="text" data-help-key="saasClientes_owner">
                     </div>
                     <div class="admin-field">
                         <label for="client-billing-email" data-i18n="admin.billingEmail">Billing contact email</label>
-                        <input id="client-billing-email" name="billingEmail" type="email">
+                        <input id="client-billing-email" name="billingEmail" type="email" data-help-key="saasClientes_billingEmail">
                     </div>
                     <div class="admin-field">
                         <label for="client-contract-start" data-i18n="admin.contractStartDate">Contract start date</label>
-                        <input id="client-contract-start" name="contractStartDate" type="date">
+                        <input id="client-contract-start" name="contractStartDate" type="date" data-help-key="saasClientes_contractStart">
                     </div>
                     <div class="admin-field">
                         <label for="client-contract-registered" data-i18n="admin.contractRegisteredDate">Contract registration date</label>
-                        <input id="client-contract-registered" name="contractRegisteredDate" type="date">
+                        <input id="client-contract-registered" name="contractRegisteredDate" type="date" data-help-key="saasClientes_contractRegistered">
                     </div>
                     <div class="admin-field">
                         <label for="client-contract-end" data-i18n="admin.contractEndDate">Contract end date</label>
-                        <input id="client-contract-end" name="contractEndDate" type="date">
+                        <input id="client-contract-end" name="contractEndDate" type="date" data-help-key="saasClientes_contractEnd">
                     </div>
                     <div class="admin-field">
                         <label data-i18n="admin.contractedCost">Contracted cost $</label>
@@ -605,11 +605,11 @@
                     </div>
                     <div class="admin-field">
                         <label for="client-initial-payment" data-i18n="admin.initialPayment">Initial payment</label>
-                        <input id="client-initial-payment" name="initialPayment" type="number" min="0" step="0.01">
+                        <input id="client-initial-payment" name="initialPayment" type="number" min="0" step="0.01" data-help-key="saasClientes_initialPayment">
                     </div>
                     <div class="admin-field">
                         <label for="client-monthly-payment" data-i18n="admin.monthlyPayment">Monthly payment</label>
-                        <input id="client-monthly-payment" name="monthlyPayment" type="number" min="0" step="0.01">
+                        <input id="client-monthly-payment" name="monthlyPayment" type="number" min="0" step="0.01" data-help-key="saasClientes_monthlyPayment">
                     </div>
                     <div class="admin-field">
                         <label for="client-extra-sites" data-i18n="admin.extraSites">Extra sites</label>
@@ -617,26 +617,26 @@
                     </div>
                     <div class="admin-field">
                         <label for="client-extra-cost-centers" data-i18n="admin.extraCostCenters">Extra cost centers</label>
-                        <input id="client-extra-cost-centers" name="extraCostCenters" type="number" min="0" step="1" value="0">
+                        <input id="client-extra-cost-centers" name="extraCostCenters" type="number" min="0" step="1" value="0" data-help-key="saasClientes_extraCostCenters">
                     </div>
                 </div>
 
                 <div class="admin-client-profile-fields">
                     <div class="admin-field">
                         <label for="client-mission" data-i18n="admin.mission">Mission</label>
-                        <textarea id="client-mission" name="mission" rows="2"></textarea>
+                        <textarea id="client-mission" name="mission" rows="2" data-help-key="saasClientes_mission"></textarea>
                     </div>
                     <div class="admin-field">
                         <label for="client-vision" data-i18n="admin.vision">Vision</label>
-                        <textarea id="client-vision" name="vision" rows="2"></textarea>
+                        <textarea id="client-vision" name="vision" rows="2" data-help-key="saasClientes_vision"></textarea>
                     </div>
                     <div class="admin-field">
                         <label for="client-values" data-i18n="admin.coreValues">Values</label>
-                        <textarea id="client-values" name="coreValues" rows="2"></textarea>
+                        <textarea id="client-values" name="coreValues" rows="2" data-help-key="saasClientes_values"></textarea>
                     </div>
                     <div class="admin-field">
                         <label for="client-history" data-i18n="admin.history">History</label>
-                        <textarea id="client-history" name="history" rows="3"></textarea>
+                        <textarea id="client-history" name="history" rows="3" data-help-key="saasClientes_history"></textarea>
                     </div>
                 </div>
 
@@ -646,8 +646,8 @@
                         <label for="client-contract" data-i18n="admin.contractFile">Contract (PDF, signed)</label>
                         <div class="admin-logo-row">
                             <span id="client-contract-name" class="admin-contract-filename" hidden></span>
-                            <input id="client-contract" name="contract" type="file" accept="application/pdf">
-                            <button type="button" class="btn btn-secondary admin-logo-clear" id="client-contract-clear" data-i18n="admin.removeContract" hidden>Remove</button>
+                            <input id="client-contract" name="contract" type="file" accept="application/pdf" data-help-key="saasClientes_contractPdfFile">
+                            <button type="button" class="btn btn-secondary admin-logo-clear" id="client-contract-clear" data-help-key="saasClientes_contractClear" data-i18n="admin.removeContract" hidden>Remove</button>
                         </div>
                         <input type="hidden" id="client-contract-data" name="contractFileDataUrl" value="">
                         <input type="hidden" id="client-contract-filename" name="contractFileName" value="">
@@ -656,8 +656,8 @@
                         <label for="client-contract-word" data-i18n="admin.contractWordFile">Contract (Word, editable)</label>
                         <div class="admin-logo-row">
                             <span id="client-contract-word-name" class="admin-contract-filename" hidden></span>
-                            <input id="client-contract-word" name="contractWord" type="file" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
-                            <button type="button" class="btn btn-secondary admin-logo-clear" id="client-contract-word-clear" data-i18n="admin.removeContract" hidden>Remove</button>
+                            <input id="client-contract-word" name="contractWord" type="file" data-help-key="saasClientes_contractWordFile" accept=".doc,.docx,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+                            <button type="button" class="btn btn-secondary admin-logo-clear" id="client-contract-word-clear" data-help-key="saasClientes_contractWordClear" data-i18n="admin.removeContract" hidden>Remove</button>
                         </div>
                         <input type="hidden" id="client-contract-word-data" name="contractWordDataUrl" value="">
                         <input type="hidden" id="client-contract-word-filename" name="contractWordFileName" value="">
@@ -701,7 +701,7 @@
             <div class="admin-form-actions">
                 <button type="button" class="btn" id="permisos-adicionales-save" data-i18n="admin.save">Save</button>
                 <button type="button" class="btn btn-secondary" id="permisos-adicionales-close" data-i18n="admin.cancel">Close</button>
-                <button type="button" class="btn btn-secondary" id="permisos-adicionales-fill-missing-app" data-i18n="main.appFillMissingAll" style="margin-left: auto;">Add missing APP visibility</button>
+                <button type="button" class="btn btn-secondary" id="permisos-adicionales-fill-missing-app" data-help-key="saasClientes_fillMissingApp" data-i18n="main.appFillMissingAll" style="margin-left: auto;">Add missing APP visibility</button>
             </div>
             <div id="permisos-adicionales-error" class="admin-error" role="alert" hidden></div>
             <p id="permisos-adicionales-total" class="admin-save-status"></p>
@@ -789,11 +789,11 @@
             <p id="reset-client-warning" class="admin-error" style="display: block;"></p>
             <div class="admin-field">
                 <label for="reset-client-confirm-input" id="reset-client-confirm-label" data-i18n="admin.clientResetConfirmLabel">Type the company's exact name to confirm:</label>
-                <input type="text" id="reset-client-confirm-input" autocomplete="off">
+                <input type="text" id="reset-client-confirm-input" autocomplete="off" data-help-key="saasClientes_resetInput">
             </div>
             <div id="reset-client-error" class="admin-error" role="alert" hidden></div>
             <div class="admin-form-actions" style="margin-top: 1.25rem;">
-                <button type="button" class="btn btn-danger" id="reset-client-confirm-btn" disabled data-i18n="admin.clientResetConfirmBtn">Delete everything</button>
+                <button type="button" class="btn btn-danger" id="reset-client-confirm-btn" data-help-key="saasClientes_resetConfirm" disabled data-i18n="admin.clientResetConfirmBtn">Delete everything</button>
                 <button type="button" class="btn btn-secondary" id="reset-client-cancel" data-i18n="admin.cancel">Cancel</button>
             </div>
         </div>

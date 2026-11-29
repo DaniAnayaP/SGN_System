@@ -325,6 +325,7 @@ function buildResumenNode(node, depth) {
     const hasChildren = node.children.length > 0;
     if (hasChildren) {
         row.classList.add('has-children');
+        row.dataset.helpKey = 'saasArbol_resumenRow';
         const toggle = document.createElement('span');
         toggle.className = 'mini-toggle';
         toggle.textContent = '▶';
@@ -393,6 +394,7 @@ function renderResumen() {
         const head = document.createElement('button');
         head.type = 'button';
         head.className = 'status-card-head';
+        head.dataset.helpKey = 'saasArbol_resumenCard';
         const dot = document.createElement('span');
         dot.className = 'status-dot';
         const name = document.createElement('span');

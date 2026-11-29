@@ -122,6 +122,9 @@ function buildUnitTypeCell(record) {
     td.dataset.col = 'colFleetUnitType';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'unidades_tipoUnidad');
+    select.setAttribute('data-i18n-aria', 'main.colFleetUnitType');
+    select.setAttribute('aria-label', Dashboard.t('main.colFleetUnitType'));
     const placeholder = document.createElement('option');
     placeholder.value = '';
     placeholder.textContent = Dashboard.t('main.fleetUnitTypeSelect');
@@ -145,6 +148,9 @@ function buildStatusCell(record) {
     td.dataset.col = 'colFleetStatus';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'unidades_estatus');
+    select.setAttribute('data-i18n-aria', 'main.colFleetStatus');
+    select.setAttribute('aria-label', Dashboard.t('main.colFleetStatus'));
     select.innerHTML = `
         <option value="" data-i18n="main.fuelTypeSelect">${Dashboard.t('main.fuelTypeSelect')}</option>
         <option value="active" data-i18n="admin.statusActivo">${Dashboard.t('admin.statusActivo')}</option>

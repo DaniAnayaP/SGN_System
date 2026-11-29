@@ -105,6 +105,7 @@ function assetCell(record) {
         const link = document.createElement('button');
         link.type = 'button';
         link.className = 'cal-assets-link';
+        link.setAttribute('data-help-key', 'calibraciones_verCertificados');
         link.textContent = fillText('main.calCertificatesOf', { n: record.certificates });
         link.addEventListener('click', () => { assetFilterId = record.assetId; updateFilterNote(); drawRows(); });
         td.append(document.createElement('br'), link);
@@ -124,10 +125,11 @@ function fileCell(record) {
     td.dataset.col = 'colCalArchivo';
     td.setAttribute('data-help-key', 'calFile');
     td.dataset.dtEmpty = record.hasFile ? '' : '1';
-    const mk = (icon, label, onClick, extraClass = '') => {
+    const mk = (icon, label, onClick, extraClass = '', helpKey = 'calFile') => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `admin-icon-btn ${extraClass}`.trim();
+        btn.setAttribute('data-help-key', helpKey);
         btn.setAttribute('aria-label', label);
         btn.title = label;
         btn.innerHTML = `<i class="bx ${icon}" aria-hidden="true"></i>`;
@@ -145,10 +147,10 @@ function fileCell(record) {
         if (await uploadFile(record, file)) await refreshTable();
     });
     if (record.hasFile) {
-        td.appendChild(mk(record.fileMime === 'application/pdf' ? 'bxs-file-pdf' : 'bx-image', record.fileName || Dashboard.t('main.calViewFile'), () => window.open(`/api/business/calibrations/${record.id}/file`, '_blank', 'noopener'), 'evidence-done'));
-        if (canReplaceFile) td.appendChild(mk('bx-refresh', Dashboard.t('main.calReplaceFile'), () => input.click()));
+        td.appendChild(mk(record.fileMime === 'application/pdf' ? 'bxs-file-pdf' : 'bx-image', record.fileName || Dashboard.t('main.calViewFile'), () => window.open(`/api/business/calibrations/${record.id}/file`, '_blank', 'noopener'), 'evidence-done', 'calibraciones_verArchivo'));
+        if (canReplaceFile) td.appendChild(mk('bx-refresh', Dashboard.t('main.calReplaceFile'), () => input.click(), '', 'calibraciones_cambiarArchivo'));
     } else if (canCreate) {
-        td.appendChild(mk('bx-upload', Dashboard.t('main.calUploadFile'), () => input.click(), 'evidence-empty'));
+        td.appendChild(mk('bx-upload', Dashboard.t('main.calUploadFile'), () => input.click(), 'evidence-empty', 'calibraciones_subirArchivo'));
     } else td.textContent = '—';
     td.appendChild(input);
     return td;
@@ -261,6 +263,7 @@ function updateFilterNote() {
     const clear = document.createElement('button');
     clear.type = 'button';
     clear.className = 'cal-assets-link';
+    clear.setAttribute('data-help-key', 'calibraciones_quitarFiltro');
     clear.textContent = Dashboard.t('main.calFilteringClear');
     clear.addEventListener('click', () => { assetFilterId = 0; updateFilterNote(); drawRows(); });
     note.appendChild(clear);

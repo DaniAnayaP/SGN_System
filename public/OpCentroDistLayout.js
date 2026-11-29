@@ -127,7 +127,7 @@ function drawOutList() {
     let last = '';
     outItems.slice(0, OUT_MAX).forEach((it, i) => {
         if (it.level !== last) { html += `${last ? '</ul>' : ''}<h4 class="layout-out-grp">${esc(t(`main.layoutSaleGrp_${it.level}`))}</h4><ul>`; last = it.level; }
-        html += `<li><span>${esc(t(`main.layoutSale_${it.level}_${it.kind}`, it.vars))}</span><button type="button" class="layout-out-go" data-out-go="${i}">${esc(t('main.layoutSaleIr'))}</button></li>`;
+        html += `<li><span>${esc(t(`main.layoutSale_${it.level}_${it.kind}`, it.vars))}</span><button type="button" class="layout-out-go" data-out-go="${i}" data-help-key="layout_saleIr">${esc(t('main.layoutSaleIr'))}</button></li>`;
     });
     html += `</ul>${outItems.length > OUT_MAX ? `<p class="layout-muted">${esc(t('main.layoutSaleMas', { n: outItems.length - OUT_MAX }))}</p>` : ''}`;
     $('layout-out-list').innerHTML = html;
@@ -221,6 +221,42 @@ function bindLayoutFilters(root = document.getElementById('layout-panel')) {
         };
         refresh();
         new MutationObserver(refresh).observe(tbl, { attributes: true, attributeFilter: ['class'], subtree: true });
+    });
+}
+// Modo ayuda de las tablas del panel: los campos que dibujan las plantillas genéricas (cellNum, cellText, cellSelect…) no traen su ayuda propia. Aquí se les asigna por el TIPO de dato (nombre, posición, medida, distancia,
+// tipo…) y se nombran como el encabezado de su columna. Los que ya traen su data-help-key (o están dentro de una celda que lo trae) no se tocan; cada vez que el panel se dibuja de nuevo se vuelve a pasar.
+const PANEL_FIELD_HELP = {
+    name: 'layout_campoNombre', x: 'layout_campoPosicion', y: 'layout_campoPosicion', ox: 'layout_campoPosicion', oy: 'layout_campoPosicion',
+    l: 'layout_campoMedida', w: 'layout_campoMedida', h: 'layout_campoMedida', d: 'layout_campoMedida', h2: 'layout_campoMedida', width: 'layout_campoMedida',
+    dist: 'layout_campoDistancia', wallId: 'layout_campoPared', material: 'layout_campoMaterial', equipId: 'layout_campoEquipo', angle: 'layout_campoGiro', levels: 'layout_campoNiveles',
+    x2: 'layout_campoPuntoFinal', y2: 'layout_campoPuntoFinal', elev: 'layout_campoAlturaPiso', expires: 'layout_segCaduca', every: 'layout_segCada', next: 'layout_segProxima',
+};
+// lo que cambia según la lista (la misma letra, otra cosa): puerta, conexión de luz, sensor, nivel y los tipos de cada paso
+const PANEL_LIST_FIELD_HELP = {
+    'doors.height': 'layout_campoMedida', 'power.height': 'layout_campoAlturaPiso', 'sensors.height': 'layout_campoAlturaPiso', 'lvl.h': 'layout_nivAlto',
+    'zones.type': 'layout_tipoZona', 'doors.type': 'layout_tipoPuerta', 'power.type': 'layout_tipoConexion', 'sensors.type': 'layout_tipoSensor', 'transit.type': 'layout_tipoPasillo',
+    'safety.type': 'layout_tipoSeguridad', 'ceiling.type': 'layout_tipoColgado',
+};
+function applyPanelHelp(root = $('layout-panel')) {
+    if (!root) return;
+    root.querySelectorAll('.layout-table input, .layout-table select').forEach((el) => {
+        if (el.hasAttribute('data-help-key') || ['checkbox', 'radio', 'file'].includes(el.type)) return;
+        const td = el.closest('td');
+        if (!td) return;
+        for (let p = el.parentElement; p; p = p.parentElement) {
+            if (p.hasAttribute('data-help-key')) return; // la celda (o lo que envuelve al campo) ya trae su ayuda
+            if (p === td) break;
+        }
+        let key = PANEL_LIST_FIELD_HELP[`${el.dataset.l || ''}.${el.dataset.k || ''}`] || PANEL_FIELD_HELP[el.dataset.k || ''];
+        if (el.hasAttribute('data-pk')) key = ['x', 'y'].includes(el.dataset.pk) ? 'layout_posLugar' : 'layout_posMedida'; // paso Posiciones
+        else if ((el.getAttribute('data-cs') || '').startsWith('h:')) key = 'layout_ladoAltura'; // altura de la esquina de cada lado del contorno
+        if (!key) key = el.tagName === 'SELECT' ? 'layout_campoLista' : (el.type === 'number' ? 'layout_campoDato' : 'layout_campoTexto');
+        el.setAttribute('data-help-key', key);
+        if (!el.getAttribute('aria-label') && !el.getAttribute('title')) {
+            const th = td.closest('table')?.tHead?.rows[0]?.cells[td.cellIndex];
+            const label = th ? (Array.from(th.childNodes).filter((nd) => nd.nodeType === 3).map((nd) => nd.textContent).join('').trim() || th.textContent.trim()) : '';
+            if (label) el.setAttribute('aria-label', label);
+        }
     });
 }
 // Una fila nueva siempre se ve: al agregarla se quitan los filtros de la tabla.
@@ -480,8 +516,8 @@ function catGlyph(icon, stroke = '#FFFFFF') {
     return `<svg viewBox="0 0 24 24" aria-hidden="true">${window.LayoutMapSvg.categoryGlyph(icon, stroke, 2)}</svg>`;
 }
 function catEditorHtml(c, dis) {
-    const icons = LC.CATEGORY_ICONS.map((k) => `<button type="button" class="layout-cat-ig" data-cat-icon="${esc(c.id)}:${k}" aria-pressed="${c.icon === k}" aria-label="${esc(t(`main.layoutCatIcon_${k}`))}" title="${esc(t(`main.layoutCatIcon_${k}`))}"${dis ? ' disabled' : ''}>${catGlyph(k, 'currentColor')}</button>`).join('');
-    const colors = CAT_COLORS.map((k) => `<button type="button" class="layout-cat-cg" data-cat-color="${esc(c.id)}:${k}" aria-pressed="${c.color.toLowerCase() === k}" style="background:${k}" aria-label="${esc(k)}"${dis ? ' disabled' : ''}></button>`).join('');
+    const icons = LC.CATEGORY_ICONS.map((k) => `<button type="button" class="layout-cat-ig" data-cat-icon="${esc(c.id)}:${k}" data-help-key="layout_catIcono" aria-pressed="${c.icon === k}" aria-label="${esc(t(`main.layoutCatIcon_${k}`))}" title="${esc(t(`main.layoutCatIcon_${k}`))}"${dis ? ' disabled' : ''}>${catGlyph(k, 'currentColor')}</button>`).join('');
+    const colors = CAT_COLORS.map((k) => `<button type="button" class="layout-cat-cg" data-cat-color="${esc(c.id)}:${k}" data-help-key="layout_catColor" aria-pressed="${c.color.toLowerCase() === k}" style="background:${k}" aria-label="${esc(k)}"${dis ? ' disabled' : ''}></button>`).join('');
     return `<div class="layout-cat-editor"><h4>${esc(t('main.layoutCatIcono'))}</h4><div class="layout-cat-igrid">${icons}</div><h4>${esc(t('main.layoutCatColor'))}</h4><div class="layout-cat-cgrid">${colors}<button type="button" class="btn btn-secondary layout-toggle" data-cat-more="${esc(c.id)}" data-help-key="layoutFmtColor"${dis ? ' disabled' : ''}>${esc(t('main.layoutElegirColor'))}</button></div></div>`;
 }
 function zoneCatsPanelHtml(dis) {
@@ -635,7 +671,7 @@ function openWhoPop(i, anchor) {
     pop.className = 'layout-who-pop';
     pop.setAttribute('role', 'group');
     pop.innerHTML = choices.length
-        ? choices.map((c) => `<label class="layout-who-item"><input type="checkbox" data-who-pick="${i}:${c.id}"${picked.has(c.id) ? ' checked' : ''}><span>${esc(c.name)}</span><small>${esc(dims(c))}</small></label>`).join('')
+        ? choices.map((c) => `<label class="layout-who-item" data-help-key="layout_quienCasilla"><input type="checkbox" data-who-pick="${i}:${c.id}"${picked.has(c.id) ? ' checked' : ''}><span>${esc(c.name)}</span><small>${esc(dims(c))}</small></label>`).join('')
         : `<p class="layout-muted">${esc(t('main.layoutQuienSinCatalogo'))}</p>`;
     document.body.appendChild(pop);
     const r = anchor.getBoundingClientRect();
@@ -713,7 +749,7 @@ function dropOrphanInsideSensors() {
 }
 function sensorZonesCell(x, i, d, dis) {
     const zoneOf = (id) => (d.zones || []).find((z) => z.id === id);
-    const chips = (x.zones || []).filter((id) => zoneOf(id)).map((id) => `<span class="layout-chip" data-help-key="layoutSensorZonas">${esc(zoneOf(id).name || id)}${dis ? '' : `<button type="button" class="layout-chip-x" data-sz-del="${i}:${esc(id)}" aria-label="${esc(t('main.layoutQuitar'))}">×</button>`}</span>`).join('');
+    const chips = (x.zones || []).filter((id) => zoneOf(id)).map((id) => `<span class="layout-chip" data-help-key="layoutSensorZonas">${esc(zoneOf(id).name || id)}${dis ? '' : `<button type="button" class="layout-chip-x" data-sz-del="${i}:${esc(id)}" data-help-key="layout_chipQuitar" aria-label="${esc(t('main.layoutQuitar'))}">×</button>`}</span>`).join('');
     const own = chips ? '' : `<span class="layout-muted" data-help-key="layoutSensorZonas">${esc(t('main.layoutSensorMideSuZona'))}</span>`;
     const add = dis ? '' : `<button type="button" class="layout-chip-add" data-sz-open="${i}" data-help-key="layoutSensorZonas" aria-label="${esc(t('main.layoutSensorZonasAgregar'))}" title="${esc(t('main.layoutSensorZonasAgregar'))}">＋</button>`;
     return `<td><div class="layout-chips">${chips}${own}${add}</div></td>`;
@@ -760,7 +796,7 @@ function openSensorZonesPop(i, anchor) {
     pop.className = 'layout-who-pop';
     pop.setAttribute('role', 'group');
     pop.innerHTML = zones.length
-        ? zones.map((z) => `<label class="layout-who-item"><input type="checkbox" data-sz-pick="${i}:${esc(z.id)}"${picked.has(z.id) ? ' checked' : ''}><span>${esc(z.name || z.id)}</span><small>${esc(z.code || '')}</small></label>`).join('')
+        ? zones.map((z) => `<label class="layout-who-item" data-help-key="layout_zonaCasilla"><input type="checkbox" data-sz-pick="${i}:${esc(z.id)}"${picked.has(z.id) ? ' checked' : ''}><span>${esc(z.name || z.id)}</span><small>${esc(z.code || '')}</small></label>`).join('')
         : `<p class="layout-muted">${esc(t('main.heatSinZonas'))}</p>`;
     document.body.appendChild(pop);
     const r = anchor.getBoundingClientRect();
@@ -908,7 +944,7 @@ function roofSectionHtml(d, dis) {
     const coverCell = (r, i) => {
         if (r.cover === 'zones') {
             const chosen = r.zoneIds || [];
-            const chips = chosen.map((zid) => { const z = (d.zones || []).find((x) => x.id === zid); return `<span class="layout-chip" data-help-key="layoutRoofZonas">${esc(z ? z.name : '—')}${dis ? '' : `<button type="button" class="layout-chip-x" data-roof-zdel="${i}:${esc(zid)}" aria-label="${esc(t('main.layoutQuitar'))}">×</button>`}</span>`; }).join('');
+            const chips = chosen.map((zid) => { const z = (d.zones || []).find((x) => x.id === zid); return `<span class="layout-chip" data-help-key="layoutRoofZonas">${esc(z ? z.name : '—')}${dis ? '' : `<button type="button" class="layout-chip-x" data-roof-zdel="${i}:${esc(zid)}" data-help-key="layout_chipQuitar" aria-label="${esc(t('main.layoutQuitar'))}">×</button>`}</span>`; }).join('');
             const left = (d.zones || []).filter((z) => z.active !== false && !chosen.includes(z.id));
             const add = dis || !left.length ? '' : `<select class="layout-roof-zadd" data-roof-zadd="${i}" data-help-key="layoutRoofZonas" aria-label="${esc(t('main.layoutRoofZonaAgregar'))}"><option value="">＋</option>${left.map((z) => `<option value="${esc(z.id)}">${esc(z.name)}</option>`).join('')}</select>`;
             return `<td><div class="layout-chips">${chips}${add}</div></td>`;
@@ -1748,7 +1784,7 @@ function stepHtml(step) {
         // Lo que transita por él tiene que caber (ancho, largo y alto, con las medidas de la tabla de abajo). El código (T001…) lo pone el sistema.
         const zoneName = (id) => (d.zones.find((z) => z.id === id) || {}).name || '—';
         const rows = (d.transit || []).map((p, i) => {
-            const chips = (p.who || []).map((k) => `<span class="layout-chip" data-tr-who="${i}:${k}" data-help-key="layoutTransitoQuien">${esc(whoLabel(d, k))}${dis ? '' : `<button type="button" class="layout-chip-x" data-who-del="${i}:${k}" aria-label="${esc(t('main.layoutQuitar'))}">×</button>`}</span>`).join('') + (dis ? '' : `<button type="button" class="layout-chip-add" data-who-open="${i}" data-help-key="layoutTransitoQuien" aria-label="${esc(t('main.layoutQuienAgregar'))}" title="${esc(t('main.layoutQuienAgregar'))}">＋</button>`);
+            const chips = (p.who || []).map((k) => `<span class="layout-chip" data-tr-who="${i}:${k}" data-help-key="layoutTransitoQuien">${esc(whoLabel(d, k))}${dis ? '' : `<button type="button" class="layout-chip-x" data-who-del="${i}:${k}" data-help-key="layout_chipQuitar" aria-label="${esc(t('main.layoutQuitar'))}">×</button>`}</span>`).join('') + (dis ? '' : `<button type="button" class="layout-chip-add" data-who-open="${i}" data-help-key="layoutTransitoQuien" aria-label="${esc(t('main.layoutQuienAgregar'))}" title="${esc(t('main.layoutQuienAgregar'))}">＋</button>`);
             const other = (p.who || []).includes('other') ? `<input type="text" class="layout-who-other" maxlength="${LC.LIMITS.text}" data-l="transit" data-i="${i}" data-k="otherName" data-help-key="layoutTransitoQuien" value="${esc(p.otherName || '')}" placeholder="${esc(t('main.layoutQuienOtroCual'))}"${dis ? ' disabled' : ''}>` : '';
             const alto = `<td><input type="number" step="0.1" min="0" data-l="transit" data-i="${i}" data-k="h" data-help-key="layoutTransitoAltoLibre" value="${p.h > 0 ? p.h : ''}" placeholder="—"${dis ? ' disabled' : ''}></td>`;
             return `<tr><td class="layout-calc"><b data-tr-code="${i}">${esc(p.code || '')}</b></td>${cellText('transit', i, 'name', p.name, dis)}${cellSelect('transit', i, 'type', optionsHtml('transit', LC.TRANSIT_TYPES, p.type), dis)}<td><div class="layout-chips">${chips}${other}</div></td><td class="layout-calc" data-tr-zone="${i}">${esc(zoneName(p.zoneId))}</td>${cellNum('transit', i, 'x', p.x, dis)}${cellNum('transit', i, 'y', p.y, dis)}${cellNum('transit', i, 'l', p.l, dis)}${cellNum('transit', i, 'w', p.w, dis)}${alto}<td class="layout-calc"><span data-tr-area="${i}">${fmt((Number(p.l) || 0) * (Number(p.w) || 0))} m²</span></td>${removeCell('transit', i, dis, transitFmtButton(p, i, dis))}</tr>`;
@@ -2003,8 +2039,8 @@ function positionsStepHtml(dis) {
             rows.push(`<tr data-posid="${esc(p.id)}"><td class="layout-calc"><b>${esc(LC.positionCode(x.s, p))}</b></td><td class="layout-calc">${esc(x.s.code)}${nameOf ? ` · ${esc(nameOf)}` : ''}</td><td class="layout-calc">N${ubicPad(x.n)}</td><td class="layout-calc">E${ubicPad(x.c)}</td>`
                 + `${num(p, 'x', b.out)}${num(p, 'y', b.out)}${num(p, 'l', b.out || b.overlap)}${num(p, 'w', b.out || b.overlap)}${num(p, 'h', b.tall)}`
                 + `<td class="layout-calc" data-pos-m2>${fmt(p.l * p.w)}</td><td class="layout-calc" data-pos-m3>${fmt(p.l * p.w * p.h)}</td>${facesCellHtml('pos', x.i, p.n, p.c, LC.facesOfPosition(x.s, p), upFaces, p.faces !== undefined, dis, p.id)}`
-                + `<td><button type="button" class="layout-x" data-pos-add="${esc(p.id)}" aria-label="${esc(t('main.layoutUbicMas'))}" title="${esc(t('main.layoutUbicMas'))}"${dis ? ' disabled' : ''}>+</button></td>`
-                + `<td><button type="button" class="layout-x" data-pos-del="${esc(p.id)}" aria-label="${esc(t('main.layoutUbicQuitar'))}"${items.length <= 1 ? ` title="${esc(t('main.layoutUbicUltima'))}"` : ''}${dis || items.length <= 1 ? ' disabled' : ''}>✕</button></td></tr>`);
+                + `<td><button type="button" class="layout-x" data-pos-add="${esc(p.id)}" data-help-key="layout_posAgregar" aria-label="${esc(t('main.layoutUbicMas'))}" title="${esc(t('main.layoutUbicMas'))}"${dis ? ' disabled' : ''}>+</button></td>`
+                + `<td><button type="button" class="layout-x" data-pos-del="${esc(p.id)}" data-help-key="layout_posQuitar" aria-label="${esc(t('main.layoutUbicQuitar'))}"${items.length <= 1 ? ` title="${esc(t('main.layoutUbicUltima'))}"` : ''}${dis || items.length <= 1 ? ' disabled' : ''}>✕</button></td></tr>`);
         });
     });
     const heads = ['main.layoutUbicCodigo', 'main.layoutNivActivo', 'main.layoutPosNivel', 'main.layoutPosColumna', 'main.layoutUbicX', 'main.layoutUbicY', 'main.layoutLargo', 'main.layoutFondo', 'main.layoutAlto', 'main.layoutPosM2', 'main.layoutPosM3', 'main.layoutCarasConsumo', '', ''];
@@ -2127,7 +2163,7 @@ function facesCellHtml(kind, i, n, c, now, up, stored, dis, pid = '') {
         const on = now.includes(f);
         const allowed = !up || up.includes(f);
         const bad = on && !allowed;
-        return `<button type="button" class="layout-face${on ? ' on' : ''}${bad ? ' bad' : ''}" data-face="${f}" data-fk="${kind}" data-i="${i}" data-n="${n || 0}" data-c="${c || 0}" data-pid="${esc(pid)}" aria-pressed="${on}" title="${esc(t(`main.layoutCara_${f}`))}"${dis || (!allowed && !on) ? ' disabled' : ''}>${esc(t(`main.layoutCaraCorta_${f}`))}</button>`;
+        return `<button type="button" class="layout-face${on ? ' on' : ''}${bad ? ' bad' : ''}" data-face="${f}" data-fk="${kind}" data-i="${i}" data-n="${n || 0}" data-c="${c || 0}" data-pid="${esc(pid)}" data-help-key="layoutCarasConsumo" aria-pressed="${on}" title="${esc(t(`main.layoutCara_${f}`))}"${dis || (!allowed && !on) ? ' disabled' : ''}>${esc(t(`main.layoutCaraCorta_${f}`))}</button>`;
     }).join('');
     return `<td><span class="layout-faces${stored ? ' layout-edited' : ''}" role="group" data-help-key="layoutCarasConsumo">${buttons}</span></td>`;
 }
@@ -2258,7 +2294,7 @@ function renderPanel() {
     if (state.draft) { syncWallItems(); syncHuellas(); state.draft.spaces = LC.deriveSpaces(state.draft).spaces; syncPositions(); computeFootprintIssues(); computeSpaceIssues(); computeTransitIssues(); }
     const keepTops = panelScrollStep === state.focus ? panelScrollers().map((el) => [el.scrollTop, el.scrollLeft]) : []; // lo que se había bajado y lo que se había corrido a la derecha
     ensureVisibleSteps();
-    const tabs = SECTION_ORDER.filter(stepVisible).map((s) => `<button type="button" role="button" aria-pressed="${stepOn(s)}" aria-current="${s === state.focus}" class="layout-step${stepOn(s) ? ' active' : ''}${s === state.focus ? ' focus' : ''}" data-step="${s}">${esc(t(SECTION_LABEL_KEYS[s]))}</button>`).join('');
+    const tabs = SECTION_ORDER.filter(stepVisible).map((s) => `<button type="button" role="button" aria-pressed="${stepOn(s)}" aria-current="${s === state.focus}" class="layout-step${stepOn(s) ? ' active' : ''}${s === state.focus ? ' focus' : ''}" data-step="${s}" data-help-key="layoutSec_${s}">${esc(t(SECTION_LABEL_KEYS[s]))}</button>`).join('');
     const s = state.focus;
     const isLocators = INFO_STEPS.includes(s); // estos pasos no editan nada: no llevan candado
     const level = isLocators ? '' : sectionLevel(s);
@@ -2291,6 +2327,7 @@ function renderPanel() {
     panelScrollStep = state.focus;
     if (state.mode === 'edit') renderViewStrip(); // Qué ver (la franja) sigue a los pasos encendidos
     bindLayoutFilters();
+    applyPanelHelp();
     markSelectedRow();
     if (state.draft) { applyFootprintMarks(); applyActivoMarks(); applyTransitMarks(); applySafetyMarks(); applyCeilingMarks(); applyRoofMarks(); applyWallItemMarks(); }
     applyFindToTables();
@@ -3291,7 +3328,7 @@ function renderFindList() {
     $('layout-find-input').placeholder = t('main.layoutBuscarPlaceholder');
     const head = ''; // «Buscar en» y «Qué ver» ya están arriba (Zona y Qué ver); aquí solo la lista
     list.innerHTML = head + (findItems.length
-        ? findItems.map((i, n) => `<button type="button" class="layout-find-item" role="option" id="layout-find-opt-${n}" data-find-pick="${n}" aria-selected="${n === findActive}"><b>${esc(i.title)}</b><span>${esc(i.sub)}</span></button>`).join('')
+        ? findItems.map((i, n) => `<button type="button" class="layout-find-item" role="option" id="layout-find-opt-${n}" data-find-pick="${n}" data-help-key="layout_buscarResultado" aria-selected="${n === findActive}"><b>${esc(i.title)}</b><span>${esc(i.sub)}</span></button>`).join('')
         : `<div class="layout-find-empty">${esc(t('main.layoutFindSin'))}</div>`);
     list.hidden = false;
     $('layout-find-input').setAttribute('aria-expanded', 'true');
@@ -3487,7 +3524,7 @@ function ddHtml(key, helpKey, label, value, open, disabled, menu) {
     return `<div class="layout-dd${open ? ' open' : ''}"><button type="button" class="layout-dd-btn" data-dd="${key}" data-help-key="${helpKey}" aria-haspopup="true" aria-expanded="${open}"${disabled ? ' disabled' : ''}><span class="layout-dd-k">${esc(label)}</span><b>${esc(value)}</b><span class="bx bx-chevron-down" aria-hidden="true"></span></button>${open ? `<div class="layout-dd-menu" role="menu">${menu}</div>` : ''}</div>`;
 }
 // on: true (marcada), false (vacía) o 'mix' (a medias: unas sí y otras no)
-const ddItem = (attr, on, html) => `<button type="button" class="layout-dd-item" role="menuitemcheckbox" aria-checked="${on === 'mix' ? 'mixed' : !!on}" ${attr}><span class="layout-dd-cb${on === 'mix' ? ' mix' : (on ? ' on' : '')}"></span><span>${html}</span></button>`;
+const ddItem = (attr, on, html) => `<button type="button" class="layout-dd-item" role="menuitemcheckbox" data-help-key="layout_ddItem" aria-checked="${on === 'mix' ? 'mixed' : !!on}" ${attr}><span class="layout-dd-cb${on === 'mix' ? ' mix' : (on ? ' on' : '')}"></span><span>${html}</span></button>`;
 // El buscador de los desplegables (Zona, Qué ver y Elegir): el MISMO del resto del sistema (SearchSyntax): el tipo de filtro (Inicia con, Contiene, Igual que), los signos ($ antes, @ después, coma = otra búsqueda) y la caja.
 const vSearch = { zone: { mode: 'contains', q: '', open: '' }, layers: { mode: 'contains', q: '', open: '' }, choose: { mode: 'contains', q: '', open: '' }, loc: { mode: 'contains', q: '', open: '' } };
 let ddFocus = false; // el cursor se queda en la caja mientras se escribe
@@ -3502,8 +3539,8 @@ function searchRowHtml(key) {
         + `<button type="button" class="layout-dd-sbtn" data-dds="mode" data-help-key="layoutFiltroBuscar" title="${esc(t('main.filterModeLabel'))}" aria-label="${esc(t('main.filterModeLabel'))}"><i class="bx bx-slider-alt" aria-hidden="true"></i></button>`
         + `<button type="button" class="layout-dd-sbtn" data-dds="signs" data-help-key="layoutFiltroBuscar" title="${esc(t('main.filterSignsLabel'))}" aria-label="${esc(t('main.filterSignsLabel'))}"><b>$@</b></button>`
         + `<input type="search" class="layout-dd-sinput" id="layout-dd-input-${key}" data-dds="input" data-help-key="layoutFiltroBuscar" autocomplete="off" placeholder="${esc(t('main.filterSearchPlaceholder'))}" value="${esc(s.q)}">`
-        + `<div class="layout-dd-smenu" data-dds-menu="mode"${s.open === 'mode' ? '' : ' hidden'}>${modes.map(([id, k]) => `<button type="button" class="layout-dd-smopt${s.mode === id ? ' on' : ''}" data-dds-mode="${id}">${esc(t(k))}</button>`).join('')}</div>`
-        + `<div class="layout-dd-smenu" data-dds-menu="signs"${s.open === 'signs' ? '' : ' hidden'}>${signs.map(([sg, k]) => `<button type="button" class="layout-dd-smopt" data-dds-sign="${sg}"${off(sg) ? ' disabled' : ''} title="${esc(off(sg) ? t('main.filterSignOff') : t(`main.filterSign${k}Help`))}"><b>${sg}</b> <span>${esc(t(`main.filterSign${k}`))}</span></button>`).join('')}</div>`
+        + `<div class="layout-dd-smenu" data-dds-menu="mode"${s.open === 'mode' ? '' : ' hidden'}>${modes.map(([id, k]) => `<button type="button" class="layout-dd-smopt${s.mode === id ? ' on' : ''}" data-dds-mode="${id}" data-help-key="layoutFiltroBuscar">${esc(t(k))}</button>`).join('')}</div>`
+        + `<div class="layout-dd-smenu" data-dds-menu="signs"${s.open === 'signs' ? '' : ' hidden'}>${signs.map(([sg, k]) => `<button type="button" class="layout-dd-smopt" data-dds-sign="${sg}" data-help-key="layoutFiltroBuscar"${off(sg) ? ' disabled' : ''} title="${esc(off(sg) ? t('main.filterSignOff') : t(`main.filterSign${k}Help`))}"><b>${sg}</b> <span>${esc(t(`main.filterSign${k}`))}</span></button>`).join('')}</div>`
         + '</div>';
 }
 function zoneItemsHtml() {
@@ -3550,7 +3587,7 @@ function renderViewStrip() {
         + `<div class="layout-dd-list" id="layout-dd-list-layers">${layerItemsHtml()}</div>`;
     const layersDd = ddHtml('layers', 'layoutFiltroQueVer', t('main.layoutFiltroQueVer'), layersValue, vDropdown === 'layers', !visible.length, layersMenu);
     // Lo demás: lo que no se eligió se ve tenue u oculto
-    const rest = `<div class="layout-dd-seg" role="group" data-help-key="layoutFiltroLoDemas"><span class="layout-dd-k">${esc(t('main.layoutFiltroLoDemas'))}</span><button type="button" data-dd-rest="tenue" aria-pressed="${state.findMode === 'tenue'}">${esc(t('main.layoutFiltroTenue'))}</button><button type="button" data-dd-rest="oculto" aria-pressed="${state.findMode === 'oculto'}">${esc(t('main.layoutFiltroOculto'))}</button><button type="button" data-dd-rest="enfoque" aria-pressed="${state.findMode === 'enfoque'}">${esc(t('main.layoutFiltroEnfoque'))}</button></div>`;
+    const rest = `<div class="layout-dd-seg" role="group" data-help-key="layoutFiltroLoDemas"><span class="layout-dd-k">${esc(t('main.layoutFiltroLoDemas'))}</span><button type="button" data-dd-rest="tenue" data-help-key="layoutFiltroLoDemas" aria-pressed="${state.findMode === 'tenue'}">${esc(t('main.layoutFiltroTenue'))}</button><button type="button" data-dd-rest="oculto" data-help-key="layoutFiltroLoDemas" aria-pressed="${state.findMode === 'oculto'}">${esc(t('main.layoutFiltroOculto'))}</button><button type="button" data-dd-rest="enfoque" data-help-key="layoutFiltroLoDemas" aria-pressed="${state.findMode === 'enfoque'}">${esc(t('main.layoutFiltroEnfoque'))}</button></div>`;
     // Elegir: cualquier cosa en específico (pared, hidrante, piso, zona, activo, puerta, sensor, objeto…), una o varias; lo elegido se enfoca (Oculto: solo eso; Tenue: todo, resaltado)
     const nChosen = chosenList().length;
     const chooseDd = ddHtml('choose', 'layoutFiltroElegir', t('main.layoutFiltroElegir'), nChosen ? t('main.layoutFiltroNElegidos', { n: nChosen }) : t('main.layoutFiltroNinguno'), vDropdown === 'choose', !canFind(), chooseMenuHtml());
@@ -3622,7 +3659,7 @@ function chooseBodyHtml() {
     // las clasificaciones, horizontales debajo del buscador: cada número es lo que coincide con lo escrito
     const countBy = {};
     matched.forEach((i) => { countBy[i.type] = (countBy[i.type] || 0) + 1; });
-    const chip = (id, label, n, on) => `<button type="button" class="layout-find-type" data-ch-type="${id}" aria-pressed="${on}">${esc(label)} <span class="layout-find-n">${n}</span></button>`;
+    const chip = (id, label, n, on) => `<button type="button" class="layout-find-type" data-ch-type="${id}" data-help-key="layoutFiltroElegirTipos" aria-pressed="${on}">${esc(label)} <span class="layout-find-n">${n}</span></button>`;
     const chips = types.length > 1 ? `<div class="layout-find-types" role="group" data-help-key="layoutFiltroElegirTipos">${chip('all', t('main.layoutFindTipoTodo'), matched.length, !vChooseTypes.size)}${types.map((ty) => chip(ty, t(`main.layoutFindTipo_${ty}`), countBy[ty] || 0, vChooseTypes.has(ty))).join('')}</div>` : '';
     return { list, count: t('main.layoutFiltroNElegidos', { n: chosen.length }), chips };
 }
@@ -3823,7 +3860,7 @@ function locBodyHtml() {
     const crumbs = `<div class="layout-find-types" role="group" data-help-key="layoutFiltroLocalizadorRuta">${LOC_STEPS.map((k) => {
         const val = locPart(k);
         const cur = k === stepKey;
-        return `<button type="button" class="layout-find-type" data-loc-crumb="${k}" aria-pressed="${cur}"${val || cur ? '' : ' disabled'}>${esc(t(LOC_LABEL[k]))}${val ? ` <span class="layout-find-n">${esc(val)}</span>` : ''}</button>`;
+        return `<button type="button" class="layout-find-type" data-loc-crumb="${k}" data-help-key="layoutFiltroLocalizadorRuta" aria-pressed="${cur}"${val || cur ? '' : ' disabled'}>${esc(t(LOC_LABEL[k]))}${val ? ` <span class="layout-find-n">${esc(val)}</span>` : ''}</button>`;
     }).join('')}</div>`;
     const needLayer = { fp: 'espacios', sp: 'activos', n: 'niveles', c: 'posiciones', pos: 'posiciones', cell: 'posiciones' }[stepKey];
     const off = state.mode !== 'edit' && !stepOn(needLayer); // Qué ver: con la capa apagada no hay nada que bajar
@@ -4957,7 +4994,7 @@ async function relSearchCodes() {
         const { skus } = await res.json();
         skus.forEach((s) => relSkuCache.set(s.id, s));
         box.innerHTML = skus.length
-            ? skus.map((s) => `<button type="button" class="rel-result" data-lrel-sku="${s.id}"><b>${esc(s.sku)}</b> ${esc(s.description)} <span class="rel-muted">${esc(s.upc)}</span></button>`).join('')
+            ? skus.map((s) => `<button type="button" class="rel-result" data-lrel-sku="${s.id}" data-help-key="layout_relResultado"><b>${esc(s.sku)}</b> ${esc(s.description)} <span class="rel-muted">${esc(s.upc)}</span></button>`).join('')
             : `<span class="rel-muted">${esc(t('main.relNoMatches'))}</span>`;
         box.hidden = false;
     } catch (err) { console.error('Layout: la búsqueda de códigos falló', err); }
@@ -5002,7 +5039,7 @@ function renderRelate() {
         const sel = rd.packUnit === lv.id;
         const unit = t(lv.level === 0 ? 'main.relPackUnitMain' : 'main.relPackUnitPack');
         const top = f.count ? `<svg viewBox="-1 -1 ${rd.box.l + 2} ${rd.box.w + 2}" class="rel-pack-svg" role="img" aria-label="${esc(t('main.relPackTop'))}"><rect x="0" y="0" width="${rd.box.l}" height="${rd.box.w}" class="pk-pos"/>${f.cells.map((c) => (c.r ? `<circle cx="${c.cx.toFixed(2)}" cy="${c.cy.toFixed(2)}" r="${(c.r - 0.15).toFixed(2)}" class="pk-c lv${Math.min(lv.level, 2)}"/>` : `<rect x="${(c.x + 0.2).toFixed(2)}" y="${(c.y + 0.2).toFixed(2)}" width="${Math.max(c.l - 0.4, 0.1).toFixed(2)}" height="${Math.max(c.w - 0.4, 0.1).toFixed(2)}" class="pk-b lv${Math.min(lv.level, 2)}"/>`)).join('')}</svg>` : '';
-        return `<button type="button" class="rel-pack-card${sel ? ' sel' : ''}" data-lrel-pack="${lv.id}"${f.count ? '' : ' disabled'}>
+        return `<button type="button" class="rel-pack-card${sel ? ' sel' : ''}" data-lrel-pack="${lv.id}" data-help-key="layout_relEmpaque"${f.count ? '' : ' disabled'}>
             <span class="rel-pack-h"><b>${esc(relPackName(lv))}</b>${best && best.lv.id === lv.id ? `<span class="rel-tag rel-tag-ok">${esc(t('main.relPackSuggested'))}</span>` : ''}</span>
             <span class="rel-pack-m">${esc(t(lv.shape === 'cilindrica' ? 'main.pkCyl' : 'main.pkRect'))} · ${esc(lv.shape === 'cilindrica' ? `Ø ${lv.l}` : `${lv.l} × ${lv.w}`)} × ${esc(lv.h)} cm</span>
             ${top}
@@ -5114,7 +5151,7 @@ function openPlaceAssets(opts = {}) {
     list.forEach((a) => { const id = a.typeId || 0; if (!types.has(id)) types.set(id, a.typeName || '—'); });
     const typeOptions = `<option value="">${esc(t('main.layoutColocarElegirTipo'))}</option>${[...types].sort((x, y) => String(x[1]).localeCompare(String(y[1]))).map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('')}`;
     const modelLabel = (a) => (a.modelId ? [a.purchaseName || a.name, a.model].filter(Boolean).join(' · ') : t('main.layoutColocarSinModelo'));
-    const rows = list.map((a) => `<label class="layout-place-row${dimsOk(a) ? '' : ' is-off'}" hidden data-place-type="${a.typeId || 0}" data-place-model="${a.modelId || 0}" data-place-text="${esc(`${a.code} ${a.name} ${a.model || ''} ${a.serialNumber || ''}`.toLowerCase())}"><input type="checkbox" data-place-asset="${a.id}"${dimsOk(a) ? '' : ' disabled'}> <span class="layout-place-name"><b>${esc(a.code)}</b>${a.serialNumber ? ` · S/N ${esc(a.serialNumber)}` : ''}</span> <small>${esc([sensors ? '' : `${a.length} × ${a.depth} × ${a.height} cm`, dimsOk(a) ? '' : (a.awaitingAuth ? t('main.layoutColocarEsperaAutorizacion') : (a.complete ? t('main.layoutColocarSinMedidas') : t('main.layoutColocarFalta', { falta: faltaText(a) })))].filter(Boolean).join(' '))}</small></label>`).join('');
+    const rows = list.map((a) => `<label class="layout-place-row${dimsOk(a) ? '' : ' is-off'}" data-help-key="layout_colocarCasilla" hidden data-place-type="${a.typeId || 0}" data-place-model="${a.modelId || 0}" data-place-text="${esc(`${a.code} ${a.name} ${a.model || ''} ${a.serialNumber || ''}`.toLowerCase())}"><input type="checkbox" data-place-asset="${a.id}"${dimsOk(a) ? '' : ' disabled'}> <span class="layout-place-name"><b>${esc(a.code)}</b>${a.serialNumber ? ` · S/N ${esc(a.serialNumber)}` : ''}</span> <small>${esc([sensors ? '' : `${a.length} × ${a.depth} × ${a.height} cm`, dimsOk(a) ? '' : (a.awaitingAuth ? t('main.layoutColocarEsperaAutorizacion') : (a.complete ? t('main.layoutColocarSinMedidas') : t('main.layoutColocarFalta', { falta: faltaText(a) })))].filter(Boolean).join(' '))}</small></label>`).join('');
     placeModalEl.innerHTML = `<div class="modal-panel" style="max-width: 40rem;" role="dialog" aria-modal="true" aria-labelledby="layout-place-title">
         <h3 id="layout-place-title" data-help-key="${sensors ? 'layoutColocarSensor' : 'layoutColocarActivo'}">${esc(t(sensors ? 'main.layoutColocarTituloSensor' : 'main.layoutColocarTitulo'))}</h3>
         ${list.length ? `<div class="admin-form-grid">
@@ -5122,13 +5159,13 @@ function openPlaceAssets(opts = {}) {
             <div class="admin-field"><label for="layout-place-model">${esc(t('main.layoutColocarModeloCol'))}</label><select id="layout-place-model" data-help-key="layoutColocarModelo" disabled><option value="">${esc(t('main.layoutColocarElegirModelo'))}</option></select></div>
         </div>` : ''}
         ${sensors ? '' : `<div class="admin-form-grid">
-            <div class="admin-field"><label for="layout-place-zone">${esc(t('main.layoutZona'))}</label><select id="layout-place-zone">${zoneOptions}</select></div>
-            <div class="admin-field"><label for="layout-place-fp">${esc(t('main.layoutHuellaCol'))}</label><select id="layout-place-fp"><option value="">${esc(t('main.layoutActivoElegirHuella'))}</option></select></div>
+            <div class="admin-field"><label for="layout-place-zone">${esc(t('main.layoutZona'))}</label><select id="layout-place-zone" data-help-key="layout_colocarZona">${zoneOptions}</select></div>
+            <div class="admin-field"><label for="layout-place-fp">${esc(t('main.layoutHuellaCol'))}</label><select id="layout-place-fp" data-help-key="layout_colocarHuella"><option value="">${esc(t('main.layoutActivoElegirHuella'))}</option></select></div>
         </div>`}
-        ${list.length ? `<p class="layout-muted" id="layout-place-hint">${esc(t('main.layoutColocarPistaTipo'))}</p><input type="search" id="layout-place-search" class="layout-place-search" hidden placeholder="${esc(t('main.layoutColocarBuscar'))}"><div class="layout-place-list" hidden>${rows}</div>` : `<p class="layout-muted">${esc(t(sensors ? 'main.layoutColocarVacioSensor' : 'main.layoutColocarVacio'))}</p>`}
+        ${list.length ? `<p class="layout-muted" id="layout-place-hint">${esc(t('main.layoutColocarPistaTipo'))}</p><input type="search" id="layout-place-search" class="layout-place-search" data-help-key="layout_colocarBuscar" hidden placeholder="${esc(t('main.layoutColocarBuscar'))}"><div class="layout-place-list" hidden>${rows}</div>` : `<p class="layout-muted">${esc(t(sensors ? 'main.layoutColocarVacioSensor' : 'main.layoutColocarVacio'))}</p>`}
         <div id="layout-place-error" class="admin-error" role="alert" hidden></div>
         <div class="admin-form-actions">
-            <button type="button" class="btn" id="layout-place-ok"${pickable ? '' : ' disabled'}>${esc(t('main.layoutColocarBtn'))}</button>
+            <button type="button" class="btn" id="layout-place-ok" data-help-key="layout_colocarBtn"${pickable ? '' : ' disabled'}>${esc(t('main.layoutColocarBtn'))}</button>
             <button type="button" class="btn btn-secondary" data-place-cancel>${esc(t('admin.cancel'))}</button>
         </div>
     </div>`;
@@ -5172,7 +5209,7 @@ function openPlaceAssets(opts = {}) {
     if (sensors) {
         placeModalEl.querySelector('#layout-place-error').insertAdjacentHTML('beforebegin', `<div id="layout-place-where" class="admin-form-grid" hidden>
             <div class="admin-field" id="layout-place-inside-wrap" hidden><label for="layout-place-inside">${esc(t('main.layoutColocarDentroDe'))}</label><select id="layout-place-inside" data-help-key="layoutSensorDentroDe">${coldBoxOptions('')}</select></div>
-            <div class="admin-field" id="layout-place-ambient-wrap" hidden><label>${esc(t('main.layoutColocarDondeVa'))}</label><div class="layout-place-radios" data-help-key="layoutSensorDondeVa"><label><input type="radio" name="layout-place-ambient" value="wall" checked> ${esc(t('main.layoutColocarSobrePared'))}</label><label><input type="radio" name="layout-place-ambient" value="free"> ${esc(t('main.layoutSensorEnNave'))}</label></div></div>
+            <div class="admin-field" id="layout-place-ambient-wrap" hidden><label>${esc(t('main.layoutColocarDondeVa'))}</label><div class="layout-place-radios" data-help-key="layoutSensorDondeVa"><label><input type="radio" name="layout-place-ambient" value="wall" data-help-key="layoutSensorDondeVa" checked> ${esc(t('main.layoutColocarSobrePared'))}</label><label><input type="radio" name="layout-place-ambient" value="free" data-help-key="layoutSensorDondeVa"> ${esc(t('main.layoutSensorEnNave'))}</label></div></div>
         </div>`);
         const whereEl = placeModalEl.querySelector('#layout-place-where');
         const refreshWhere = () => {
@@ -6204,11 +6241,11 @@ function renderFmtBody() {
         const plain = none || d.pattern === 'solid';
         left = `<div><h4>${esc(t('main.layoutColorFondo'))}</h4><div class="layout-fmt-row">${fmtColorButton('fill', d.fill, none)}</div>
             <h4>${esc(t('main.layoutRayasPatrones'))}</h4>
-            <div class="layout-fmt-patterns" data-help-key="layoutFmtPattern">${FMT_PATTERNS.map((p) => `<button type="button" class="layout-fmt-pat" data-fpat="${p}" aria-pressed="${d.pattern === p}">${fmtThumb(p, d)}<span>${esc(t(`main.layoutPat_${p}`))}</span></button>`).join('')}</div>
+            <div class="layout-fmt-patterns" data-help-key="layoutFmtPattern">${FMT_PATTERNS.map((p) => `<button type="button" class="layout-fmt-pat" data-fpat="${p}" data-help-key="layoutFmtPattern" aria-pressed="${d.pattern === p}">${fmtThumb(p, d)}<span>${esc(t(`main.layoutPat_${p}`))}</span></button>`).join('')}</div>
             <h4>${esc(t('main.layoutColorRayas'))}</h4><div class="layout-fmt-row">${fmtColorButton('pcolor', d.pcolor, plain)}${plain ? `<span class="layout-muted">${esc(t('main.layoutElegirPatron'))}</span>` : ''}</div></div>`;
     } else {
         left = `<div><h4>${esc(t('main.layoutEstiloLinea'))}</h4>
-            <div class="layout-fmt-lines" data-help-key="layoutFmtLine">${FMT_LINES.map((l) => `<button type="button" class="layout-fmt-line" data-fline="${l}" aria-pressed="${d.line === l}">${fmtLineSample(l)}<span>${esc(t(`main.layoutLine_${l}`))}</span></button>`).join('')}</div>
+            <div class="layout-fmt-lines" data-help-key="layoutFmtLine">${FMT_LINES.map((l) => `<button type="button" class="layout-fmt-line" data-fline="${l}" data-help-key="layoutFmtLine" aria-pressed="${d.line === l}">${fmtLineSample(l)}<span>${esc(t(`main.layoutLine_${l}`))}</span></button>`).join('')}</div>
             <h4>${esc(t('main.layoutColorBorde'))}</h4><div class="layout-fmt-row">${fmtColorButton('bcolor', d.bcolor, d.line === 'none')}</div></div>`;
     }
     const paint = window.LayoutMapSvg.zonePaint('fpv', d);
@@ -6231,8 +6268,8 @@ function ensureFmtModal() {
     fmtModalEl.hidden = true;
     fmtModalEl.innerHTML = `<div class="modal-panel layout-fmt-dialog" role="dialog" aria-modal="true" aria-labelledby="layout-fmt-title">
         <h3 id="layout-fmt-title">${esc(t('main.layoutFormatoZona'))}</h3>
-        <div class="layout-fl" id="layout-fmt-namefield"><label>${esc(t('main.layoutNombre'))}<input type="text" id="layout-fmt-name" maxlength="${LC.LIMITS.text}"></label></div>
-        <div class="layout-fmt-tabs" role="tablist"><button type="button" role="tab" data-ftab="fill" aria-selected="true">${esc(t('main.layoutFormatoRelleno'))}</button><button type="button" role="tab" data-ftab="border" aria-selected="false">${esc(t('main.layoutFormatoBorde'))}</button></div>
+        <div class="layout-fl" id="layout-fmt-namefield"><label>${esc(t('main.layoutNombre'))}<input type="text" id="layout-fmt-name" maxlength="${LC.LIMITS.text}" data-help-key="layout_fmtNombre"></label></div>
+        <div class="layout-fmt-tabs" role="tablist"><button type="button" role="tab" data-ftab="fill" data-help-key="layout_fmtPestana" aria-selected="true">${esc(t('main.layoutFormatoRelleno'))}</button><button type="button" role="tab" data-ftab="border" data-help-key="layout_fmtPestana" aria-selected="false">${esc(t('main.layoutFormatoBorde'))}</button></div>
         <div class="layout-fmt-body" id="layout-fmt-body"></div>
         <fieldset class="layout-fmt-scope" id="layout-fmt-scope" hidden></fieldset>
         <p class="layout-fmt-error" id="layout-fmt-error" role="alert" hidden></p>
@@ -6494,11 +6531,11 @@ function ensureCardModal() {
     cardModalEl.className = 'modal-overlay';
     cardModalEl.id = 'layout-card-modal';
     cardModalEl.hidden = true;
-    const presets = window.LayoutSheet.PRESETS.map(([id]) => `<button type="button" class="layout-pre" data-cpre="${id}" aria-pressed="false">${esc(t(`main.layoutHojaPre_${id}`))}</button>`).join('');
+    const presets = window.LayoutSheet.PRESETS.map(([id]) => `<button type="button" class="layout-pre" data-cpre="${id}" data-help-key="layout_hojaPreset" aria-pressed="false">${esc(t(`main.layoutHojaPre_${id}`))}</button>`).join('');
     cardModalEl.innerHTML = `<div class="modal-panel layout-card-dialog" role="dialog" aria-modal="true" aria-labelledby="layout-card-title">
         <h3 id="layout-card-title"></h3>
         <div class="layout-sizebar layout-card-bar" data-help-key="layoutSheetSize"><div class="layout-sizebar-row"><span class="layout-sizebar-title">${esc(t('main.layoutHojaTamano'))}</span><div class="layout-presets" role="group">${presets}</div></div>
-            <div class="layout-sizebar-row"><label>${esc(t('main.layoutHojaAncho'))}<input type="number" id="layout-card-w" min="6" max="120" step="0.1" value="${cardSize.w}"></label><label>${esc(t('main.layoutHojaLargo'))}<input type="number" id="layout-card-h" min="6" max="120" step="0.1" value="${cardSize.h}"></label><button type="button" class="btn btn-secondary" id="layout-card-swap">${esc(t('main.layoutHojaGirar'))}</button><label class="layout-check"><input type="checkbox" id="layout-card-cut"${cardSize.cut ? ' checked' : ''}> ${esc(t('main.layoutHojaLinea'))}</label></div>
+            <div class="layout-sizebar-row"><label>${esc(t('main.layoutHojaAncho'))}<input type="number" id="layout-card-w" min="6" max="120" step="0.1" data-help-key="layoutSheetSize" value="${cardSize.w}"></label><label>${esc(t('main.layoutHojaLargo'))}<input type="number" id="layout-card-h" min="6" max="120" step="0.1" data-help-key="layoutSheetSize" value="${cardSize.h}"></label><button type="button" class="btn btn-secondary" id="layout-card-swap" data-help-key="layout_hojaGirar">${esc(t('main.layoutHojaGirar'))}</button><label class="layout-check"><input type="checkbox" id="layout-card-cut" data-help-key="layout_hojaLinea"${cardSize.cut ? ' checked' : ''}> ${esc(t('main.layoutHojaLinea'))}</label></div>
             <div class="layout-sizebar-info" id="layout-card-info"></div></div>
         <div class="layout-sheet-preview layout-card-preview" id="layout-card-preview"></div>
         <div class="layout-fmt-footer"><button type="button" class="btn" id="layout-card-pdf" data-help-key="layoutQrPdf">${esc(t('main.layoutDescargarPdf'))}</button><button type="button" class="btn btn-secondary" id="layout-card-png" data-help-key="layoutQrPng">${esc(t('main.layoutDescargarPng'))}</button><span class="layout-fmt-spacer"></span><button type="button" class="btn btn-secondary" id="layout-card-close">${esc(t('main.layoutFormatoCerrar'))}</button></div>
@@ -7101,7 +7138,7 @@ function onWalkPick(sel) {
     const info = walkCardInfo(sel);
     if (!info) { box.hidden = true; return; }
     const lines = info.lines.filter(Boolean);
-    box.innerHTML = `<button type="button" class="wk-x" aria-label="${esc(t('main.layoutWalkCerrarFicha'))}">×</button><b>${esc(info.title || '')}</b>${info.code ? `<span class="wk-code">${esc(info.code)}</span>` : ''}${lines.length ? `<p>${esc(lines.join(' · '))}</p>` : ''}`;
+    box.innerHTML = `<button type="button" class="wk-x" data-help-key="layout_walkCerrarFicha" aria-label="${esc(t('main.layoutWalkCerrarFicha'))}">×</button><b>${esc(info.title || '')}</b>${info.code ? `<span class="wk-code">${esc(info.code)}</span>` : ''}${lines.length ? `<p>${esc(lines.join(' · '))}</p>` : ''}`;
     box.hidden = false;
     box.querySelector('.wk-x').addEventListener('click', () => { box.hidden = true; });
 }
@@ -7897,12 +7934,12 @@ function ensureAssetQrModal() {
     assetQrModalEl.className = 'modal-overlay';
     assetQrModalEl.id = 'layout-aq-modal';
     assetQrModalEl.hidden = true;
-    const presets = window.LayoutSheet.PRESETS.map(([id]) => `<button type="button" class="layout-pre" data-cpre="${id}" aria-pressed="false">${esc(t(`main.layoutHojaPre_${id}`))}</button>`).join('');
+    const presets = window.LayoutSheet.PRESETS.map(([id]) => `<button type="button" class="layout-pre" data-cpre="${id}" data-help-key="layout_hojaPreset" aria-pressed="false">${esc(t(`main.layoutHojaPre_${id}`))}</button>`).join('');
     assetQrModalEl.innerHTML = `<div class="modal-panel layout-card-dialog" role="dialog" aria-modal="true" aria-labelledby="layout-aq-title">
         <h3 id="layout-aq-title"></h3>
         <div class="layout-sizebar layout-card-bar" data-help-key="layoutSheetSize"><div class="layout-sizebar-row"><span class="layout-sizebar-title">${esc(t('main.layoutHojaTamano'))}</span><div class="layout-presets" role="group">${presets}</div></div>
-            <div class="layout-sizebar-row"><label>${esc(t('main.layoutHojaAncho'))}<input type="number" id="layout-aq-w" min="6" max="120" step="0.1" value="${cardSize.w}"></label><label>${esc(t('main.layoutHojaLargo'))}<input type="number" id="layout-aq-h" min="6" max="120" step="0.1" value="${cardSize.h}"></label><button type="button" class="btn btn-secondary" id="layout-aq-swap">${esc(t('main.layoutHojaGirar'))}</button><label class="layout-check"><input type="checkbox" id="layout-aq-cut"${cardSize.cut ? ' checked' : ''}> ${esc(t('main.layoutHojaLinea'))}</label></div>
-            <div class="layout-sizebar-row"><label>${esc(t('main.layoutQrAssetActivo'))}<select id="layout-aq-asset"></select></label></div>
+            <div class="layout-sizebar-row"><label>${esc(t('main.layoutHojaAncho'))}<input type="number" id="layout-aq-w" min="6" max="120" step="0.1" data-help-key="layoutSheetSize" value="${cardSize.w}"></label><label>${esc(t('main.layoutHojaLargo'))}<input type="number" id="layout-aq-h" min="6" max="120" step="0.1" data-help-key="layoutSheetSize" value="${cardSize.h}"></label><button type="button" class="btn btn-secondary" id="layout-aq-swap" data-help-key="layout_hojaGirar">${esc(t('main.layoutHojaGirar'))}</button><label class="layout-check"><input type="checkbox" id="layout-aq-cut" data-help-key="layout_hojaLinea"${cardSize.cut ? ' checked' : ''}> ${esc(t('main.layoutHojaLinea'))}</label></div>
+            <div class="layout-sizebar-row"><label>${esc(t('main.layoutQrAssetActivo'))}<select id="layout-aq-asset" data-help-key="layout_hojaActivo" aria-label="${esc(t('main.layoutQrAssetActivo'))}"></select></label></div>
             <div class="layout-sizebar-info" id="layout-aq-info"></div></div>
         <div class="layout-sheet-preview layout-card-preview" id="layout-aq-preview"></div>
         <div class="layout-fmt-footer"><button type="button" class="btn" id="layout-aq-pdf" data-help-key="layoutQrPdf">${esc(t('main.layoutDescargarPdf'))}</button><button type="button" class="btn btn-secondary" id="layout-aq-png" data-help-key="layoutQrPng">${esc(t('main.layoutDescargarPng'))}</button><span class="layout-fmt-spacer"></span><button type="button" class="btn btn-secondary" id="layout-aq-close">${esc(t('main.layoutFormatoCerrar'))}</button></div>
@@ -8131,19 +8168,19 @@ function ensureSheetModal() {
     sheetModalEl.className = 'modal-overlay';
     sheetModalEl.id = 'layout-sheet-modal';
     sheetModalEl.hidden = true;
-    const presets = window.LayoutSheet.PRESETS.map(([id]) => `<button type="button" class="layout-pre" data-pre="${id}" aria-pressed="false">${esc(t(`main.layoutHojaPre_${id}`))}</button>`).join('');
+    const presets = window.LayoutSheet.PRESETS.map(([id]) => `<button type="button" class="layout-pre" data-pre="${id}" data-help-key="layout_hojaPreset" aria-pressed="false">${esc(t(`main.layoutHojaPre_${id}`))}</button>`).join('');
     sheetModalEl.innerHTML = `<div class="modal-panel layout-card-dialog" role="dialog" aria-modal="true" aria-labelledby="layout-sheet-title">
         <h3 id="layout-sheet-title">${esc(t('main.layoutDescargarTitulo'))}</h3>
         <div class="layout-sizebar layout-card-bar" data-help-key="layoutSheetSize"><div class="layout-sizebar-row"><span class="layout-sizebar-title">${esc(t('main.layoutHojaTamano'))}</span><div class="layout-presets" role="group" aria-label="${esc(t('main.layoutHojaTamano'))}">${presets}</div></div>
-            <div class="layout-sizebar-row"><label>${esc(t('main.layoutHojaAncho'))}<input type="number" id="layout-size-w" min="6" max="120" step="0.1"></label><label>${esc(t('main.layoutHojaLargo'))}<input type="number" id="layout-size-h" min="6" max="120" step="0.1"></label><button type="button" class="btn btn-secondary" id="layout-size-swap">${esc(t('main.layoutHojaGirar'))}</button><label class="layout-check"><input type="checkbox" id="layout-size-cut"> ${esc(t('main.layoutHojaLinea'))}</label></div>
+            <div class="layout-sizebar-row"><label>${esc(t('main.layoutHojaAncho'))}<input type="number" id="layout-size-w" min="6" max="120" step="0.1" data-help-key="layoutSheetSize"></label><label>${esc(t('main.layoutHojaLargo'))}<input type="number" id="layout-size-h" min="6" max="120" step="0.1" data-help-key="layoutSheetSize"></label><button type="button" class="btn btn-secondary" id="layout-size-swap" data-help-key="layout_hojaGirar">${esc(t('main.layoutHojaGirar'))}</button><label class="layout-check"><input type="checkbox" id="layout-size-cut" data-help-key="layout_hojaLinea"> ${esc(t('main.layoutHojaLinea'))}</label></div>
             <div class="layout-sizebar-row layout-sheet-content" data-help-key="layoutSheetContent"><span class="layout-sizebar-title">${esc(t('main.layoutHojaContenido'))}</span>
-                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-measures" data-sheet-tgl="measures" aria-pressed="true"><i class="bx bx-ruler" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConMedidas'))}</span></button>
-                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-area" data-sheet-tgl="area" aria-pressed="true"><i class="bx bx-area" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConM2'))}</span></button>
-                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-names" data-sheet-tgl="names" aria-pressed="true"><i class="bx bx-rename" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConNombres'))}</span></button>
-                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-openings" data-sheet-tgl="openings" aria-pressed="true"><i class="bx bx-door-open" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConPuertas'))}</span></button>
-                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-totals" data-sheet-tgl="totals" aria-pressed="true"><i class="bx bx-bar-chart-alt-2" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConTotales'))}</span></button>
-                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-legend" data-sheet-tgl="legend" aria-pressed="true"><i class="bx bx-list-ul" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConSimbologia'))}</span></button>
-                <button type="button" class="layout-sheet-tgl layout-sheet-rot" id="layout-sheet-rot" data-sheet-rot="1" aria-pressed="false"><i class="bx bx-rotate-right" aria-hidden="true"></i><span>${esc(t('main.layoutGirarBtn'))}</span></button></div>
+                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-measures" data-sheet-tgl="measures" data-help-key="layoutSheetContent" aria-pressed="true"><i class="bx bx-ruler" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConMedidas'))}</span></button>
+                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-area" data-sheet-tgl="area" data-help-key="layoutSheetContent" aria-pressed="true"><i class="bx bx-area" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConM2'))}</span></button>
+                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-names" data-sheet-tgl="names" data-help-key="layoutSheetContent" aria-pressed="true"><i class="bx bx-rename" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConNombres'))}</span></button>
+                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-openings" data-sheet-tgl="openings" data-help-key="layoutSheetContent" aria-pressed="true"><i class="bx bx-door-open" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConPuertas'))}</span></button>
+                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-totals" data-sheet-tgl="totals" data-help-key="layoutSheetContent" aria-pressed="true"><i class="bx bx-bar-chart-alt-2" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConTotales'))}</span></button>
+                <button type="button" class="layout-sheet-tgl" id="layout-sheet-tgl-legend" data-sheet-tgl="legend" data-help-key="layoutSheetContent" aria-pressed="true"><i class="bx bx-list-ul" aria-hidden="true"></i><span>${esc(t('main.layoutHojaConSimbologia'))}</span></button>
+                <button type="button" class="layout-sheet-tgl layout-sheet-rot" id="layout-sheet-rot" data-sheet-rot="1" data-help-key="layout_hojaRotar" aria-pressed="false"><i class="bx bx-rotate-right" aria-hidden="true"></i><span>${esc(t('main.layoutGirarBtn'))}</span></button></div>
             <div class="layout-sizebar-info" id="layout-size-info"></div></div>
         <div class="layout-sheet-preview layout-card-preview" id="layout-sheet-preview"></div>
         <div class="layout-fmt-footer"><button type="button" class="btn" id="layout-sheet-pdf" data-help-key="layoutQrPdf">${esc(t('main.layoutDescargarPdf'))}</button><button type="button" class="btn btn-secondary" id="layout-sheet-png" data-help-key="layoutQrPng">${esc(t('main.layoutDescargarPng'))}</button><span class="layout-fmt-spacer"></span><button type="button" class="btn btn-secondary" id="layout-sheet-close">${esc(t('main.layoutFormatoCerrar'))}</button></div>

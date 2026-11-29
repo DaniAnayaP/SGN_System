@@ -165,8 +165,10 @@ function openBasePicker() {
         group.columns.forEach((col) => {
             const label = document.createElement('label');
             label.className = 'picker-row';
+            label.dataset.helpKey = 'reportes_columnaBase';
             const checkbox = document.createElement('input');
             checkbox.type = 'checkbox';
+            checkbox.dataset.helpKey = 'reportes_columnaBase';
             checkbox.dataset.tableKey = group.tableKey;
             checkbox.dataset.colKey = col.colKey;
             checkbox.checked = draftColumns.some((c) => c.type === 'base' && c.sourceTableKey === group.tableKey && c.colKey === col.colKey);
@@ -203,6 +205,9 @@ function renderFormulaOperands() {
         if (index > 0) {
             const opSelect = document.createElement('select');
             opSelect.className = 'formula-select';
+            opSelect.setAttribute('data-help-key', 'reportes_operador');
+            opSelect.setAttribute('data-i18n-aria', 'main.anTypeOp');
+            opSelect.setAttribute('aria-label', Dashboard.t('main.anTypeOp'));
             OPERATORS.forEach((op) => {
                 const option = document.createElement('option');
                 option.value = op.id;
@@ -219,6 +224,8 @@ function renderFormulaOperands() {
 
         const kindSelect = document.createElement('select');
         kindSelect.className = 'formula-select';
+        kindSelect.setAttribute('data-help-key', 'reportes_operandoTipo');
+        kindSelect.setAttribute('aria-label', `${Dashboard.t('main.reportOperandColumn')} / ${Dashboard.t('main.reportOperandConstant')}`);
         [['column', 'main.reportOperandColumn'], ['constant', 'main.reportOperandConstant']].forEach(([kind, key]) => {
             const option = document.createElement('option');
             option.value = kind;
@@ -237,6 +244,9 @@ function renderFormulaOperands() {
         if (operand.kind === 'column') {
             const colSelect = document.createElement('select');
             colSelect.className = 'formula-select';
+            colSelect.setAttribute('data-help-key', 'reportes_operandoColumna');
+            colSelect.setAttribute('data-i18n-aria', 'main.reportOperandColumn');
+            colSelect.setAttribute('aria-label', Dashboard.t('main.reportOperandColumn'));
             const placeholder = document.createElement('option');
             placeholder.value = '';
             placeholder.textContent = Dashboard.t('main.reportOperandPlaceholder');
@@ -256,6 +266,9 @@ function renderFormulaOperands() {
             const numberInput = document.createElement('input');
             numberInput.type = 'number';
             numberInput.className = 'formula-input';
+            numberInput.setAttribute('data-help-key', 'reportes_operandoNumero');
+            numberInput.setAttribute('data-i18n-aria', 'main.reportOperandConstant');
+            numberInput.setAttribute('aria-label', Dashboard.t('main.reportOperandConstant'));
             numberInput.step = 'any';
             numberInput.placeholder = Dashboard.t('main.reportConstantPlaceholder');
             numberInput.value = operand.value != null ? operand.value : '';

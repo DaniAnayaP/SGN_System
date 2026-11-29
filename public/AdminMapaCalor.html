@@ -376,13 +376,13 @@
             <div class="heat-screen" id="heat-screen" hidden>
                 <div class="heat-bar">
                     <div class="heat-row">
-                        <label class="heat-field" data-help-key="heatDay"><span data-i18n="main.heatDia">Day</span><input type="date" id="heat-day"></label>
+                        <label class="heat-field" data-help-key="heatDay"><span data-i18n="main.heatDia">Day</span><input type="date" id="heat-day" data-help-key="heatDay"></label>
                         <div class="heat-seg" id="heat-metric" role="group" data-help-key="heatMetric">
-                            <button type="button" id="heat-metric-temp" aria-pressed="true" data-i18n="main.heatTemperatura">Temperature °C</button>
-                            <button type="button" id="heat-metric-hum" aria-pressed="false" data-i18n="main.heatHumedad">Humidity %</button>
+                            <button type="button" id="heat-metric-temp" data-help-key="heatMetric" aria-pressed="true" data-i18n="main.heatTemperatura">Temperature °C</button>
+                            <button type="button" id="heat-metric-hum" data-help-key="heatMetric" aria-pressed="false" data-i18n="main.heatHumedad">Humidity %</button>
                         </div>
                         <label class="heat-field heat-pick" id="heat-pick" data-help-key="heatModes"><span data-i18n="main.heatComoCalcular">How to calculate</span>
-                            <select id="heat-mode" aria-label="How to calculate">
+                            <select id="heat-mode" aria-label="How to calculate" data-help-key="heatModes">
                                 <option value="day" data-i18n="main.heatModo_day">Whole day</option>
                                 <option value="range" data-i18n="main.heatModo_range">From one hour to another</option>
                                 <option value="hour" data-i18n="main.heatModo_hour">Specific hour</option>
@@ -392,16 +392,16 @@
                             <button type="button" class="heat-play" id="heat-play" data-help-key="heatPlay" aria-label="Play the day" title="Play the day"><i class="bx bx-play" aria-hidden="true"></i></button>
                             <div class="heat-hours" data-help-key="heatHour">
                                 <span class="heat-hour-label" id="heat-hour-label">12:00</span>
-                                <input type="range" id="heat-hour" min="0" max="23" step="1" value="12" aria-label="Hour">
+                                <input type="range" id="heat-hour" min="0" max="23" step="1" value="12" aria-label="Hour" data-help-key="heatHour">
                                 <div class="heat-ticks" id="heat-ticks" aria-hidden="true"></div>
                             </div>
                         </div>
                         <div class="heat-ctl heat-ctl-fit" id="heat-ctl-range" hidden>
-                            <label class="heat-field"><span data-i18n="main.heatDe">From</span><input type="time" id="heat-from" value="08:00"></label>
-                            <label class="heat-field"><span data-i18n="main.heatA">to</span><input type="time" id="heat-to" value="14:00"></label>
+                            <label class="heat-field"><span data-i18n="main.heatDe">From</span><input type="time" id="heat-from" value="08:00" data-help-key="saasMapa_from"></label>
+                            <label class="heat-field"><span data-i18n="main.heatA">to</span><input type="time" id="heat-to" value="14:00" data-help-key="saasMapa_to"></label>
                         </div>
                         <label class="heat-field" id="heat-val" data-help-key="heatValue"><span data-i18n="main.heatSePintaCon">Painted with the</span>
-                            <select id="heat-val-select" aria-label="Painted with the">
+                            <select id="heat-val-select" aria-label="Painted with the" data-help-key="heatValue">
                                 <option value="avg" data-i18n="main.heatVal_avg">average</option>
                                 <option value="min" data-i18n="main.heatVal_min">minimum</option>
                                 <option value="max" data-i18n="main.heatVal_max">maximum</option>

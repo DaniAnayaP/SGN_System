@@ -411,17 +411,17 @@
                     <h2 id="app-detail-name">—</h2>
                     <p class="admin-subtitle" id="app-detail-clients"></p>
                 </div>
-                <button type="button" class="admin-icon-btn" id="app-detail-edit-btn" aria-label="Edit">
+                <button type="button" class="admin-icon-btn" id="app-detail-edit-btn" data-i18n-aria="admin.edit" aria-label="Edit" data-help-key="saasApps_detailEdit">
                     <i class="bx bx-edit" aria-hidden="true"></i>
                 </button>
-                <button type="button" class="admin-icon-btn admin-icon-btn-danger" id="app-detail-delete-btn" aria-label="Delete">
+                <button type="button" class="admin-icon-btn admin-icon-btn-danger" id="app-detail-delete-btn" data-i18n-aria="admin.delete" aria-label="Delete" data-help-key="saasApps_detailDelete">
                     <i class="bx bx-trash" aria-hidden="true"></i>
                 </button>
             </div>
             <div id="app-screen-list" class="saas-app-screen-list">
                 <!-- rendered at runtime -->
             </div>
-            <button type="button" class="admin-add-row-btn" id="app-add-screen-btn">
+            <button type="button" class="admin-add-row-btn" id="app-add-screen-btn" data-help-key="saasApps_addScreen">
                 <i class="bx bx-plus-circle" aria-hidden="true"></i>
                 <span data-i18n="menu.appAddScreen">Add another operational screen</span>
             </button>
@@ -436,17 +436,17 @@
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="app-name" data-i18n="admin.appName">Name</label>
-                        <input id="app-name" name="name" type="text" required>
+                        <input id="app-name" name="name" type="text" required data-help-key="saasApps_name">
                     </div>
                     <div class="admin-field">
                         <label for="app-sector" data-i18n="menu.appSector">Business sector</label>
-                        <select id="app-sector" name="sector" required>
+                        <select id="app-sector" name="sector" required data-help-key="saasApps_sector">
                             <!-- populated at runtime from /api/admin/business-sectors -->
                         </select>
                     </div>
                     <div class="admin-field">
                         <label for="app-status" data-i18n="admin.planStatus">Status</label>
-                        <select id="app-status" name="status">
+                        <select id="app-status" name="status" data-help-key="saasApps_status">
                             <option value="active" data-i18n="admin.planStatusActive">Active</option>
                             <option value="inactive" data-i18n="admin.planStatusInactive">Inactive</option>
                             <option value="development" data-i18n="menu.appStatusDevelopment">Development</option>
@@ -454,7 +454,7 @@
                     </div>
                     <div class="admin-field">
                         <label for="app-icon" data-i18n="admin.appIcon">Icon</label>
-                        <select id="app-icon" name="icon">
+                        <select id="app-icon" name="icon" data-help-key="saasApps_icon">
                             <option value="bx-truck">🚚 Transporte / 3PL</option>
                             <option value="bx-restaurant">🍽️ Restaurante</option>
                             <option value="bx-door-open">🚪 Control de Acceso</option>
@@ -464,11 +464,11 @@
                     </div>
                     <div class="admin-field">
                         <label for="app-color-from" data-i18n="admin.appColorFrom">Color (inicio)</label>
-                        <input id="app-color-from" name="colorFrom" type="color" value="#6C7CF0">
+                        <input id="app-color-from" name="colorFrom" type="color" value="#6C7CF0" data-help-key="saasApps_colorFrom">
                     </div>
                     <div class="admin-field">
                         <label for="app-color-to" data-i18n="admin.appColorTo">Color (fin)</label>
-                        <input id="app-color-to" name="colorTo" type="color" value="#3A4BC9">
+                        <input id="app-color-to" name="colorTo" type="color" value="#3A4BC9" data-help-key="saasApps_colorTo">
                     </div>
                 </div>
                 <div id="app-form-error" class="admin-error" role="alert" hidden></div>
@@ -487,17 +487,17 @@
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="app-screen-name" data-i18n="menu.appScreenName">Screen name</label>
-                        <input id="app-screen-name" name="name" type="text" required>
+                        <input id="app-screen-name" name="name" type="text" required data-help-key="saasApps_screenName">
                     </div>
                     <div class="admin-field">
                         <label for="app-screen-web-key" data-i18n="menu.appScreenWebLink">Fills which Web screen</label>
-                        <select id="app-screen-web-key" name="webScreenKey" required>
+                        <select id="app-screen-web-key" name="webScreenKey" required data-help-key="saasApps_screenWebKey">
                             <!-- populated at runtime from /api/admin/web-screens-catalog -->
                         </select>
                     </div>
                     <div class="admin-field">
                         <label for="app-screen-type" data-i18n="menu.appScreenType">Screen type</label>
-                        <select id="app-screen-type" name="screenType">
+                        <select id="app-screen-type" name="screenType" data-help-key="saasApps_screenType">
                             <option value="guided" data-i18n="menu.appScreenTypeGuided">Guided form</option>
                             <option value="readonly" data-i18n="menu.appScreenTypeReadonly">Read-only</option>
                         </select>

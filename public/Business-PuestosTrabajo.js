@@ -58,6 +58,7 @@ function buildCostCenterScopeChecklist(container, scope) {
     const selectedIds = new Set(Array.isArray(scope) ? scope : []);
 
     const allLabel = document.createElement('label');
+    allLabel.setAttribute('data-help-key', 'puestos_ccTodos');
     const allInput = document.createElement('input');
     allInput.type = 'checkbox';
     allInput.className = 'jp-cc-all-checkbox';
@@ -70,6 +71,7 @@ function buildCostCenterScopeChecklist(container, scope) {
     const individualInputs = [];
     costCenters.forEach((cc) => {
         const label = document.createElement('label');
+        label.setAttribute('data-help-key', 'puestos_ccUno');
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.value = cc.id;
@@ -144,6 +146,7 @@ function renderJobPositions() {
         tdCostCenter.dataset.col = 'jpCostCenter';
         tdCostCenter.textContent = costCenterScopeLabel(jp.cost_center_scope);
         tdCostCenter.classList.add('editable-cell');
+        tdCostCenter.setAttribute('data-help-key', 'puestos_ccCelda');
         tdCostCenter.title = Dashboard.t('main.fuelClickToEdit');
         tdCostCenter.onclick = () => openCostCenterModal(jp);
 

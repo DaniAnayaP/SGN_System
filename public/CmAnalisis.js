@@ -669,7 +669,7 @@ function renderSelBar() {
     const srcCols = keys.filter((k) => k[0] === 'f').map((k) => ((st.design && st.design.columns) || []).find((c) => c.id === k.slice(2))).filter(Boolean);
     const canSrc = !!window.AnOrigen && srcCols.some((c) => { const r = (st.sources || []).find((x) => x.key === c.registry); return !!r && r.kind === 'tabla' && window.AnOrigen.families(r).length > 0; });
     const sourceBtn = canSrc ? `<button type="button" class="btn btn-secondary" data-an-bulksource data-help-key="anOrigen"><i class="bx bx-transfer" aria-hidden="true"></i> ${esc(t('main.anSrcBtnSel', { n: keys.length }))}</button>` : '';
-    if (!bar.hidden) bar.innerHTML = `<span><b>${esc(t('main.anSelCount', { n: keys.length }))}</b></span><button type="button" class="btn btn-secondary" data-an-selall>${esc(t('main.anSelAll'))}</button><button type="button" class="btn btn-secondary" data-an-selnone>${esc(t('main.anSelNone'))}</button><span class="an-selbar-sp"></span><button type="button" class="btn btn-secondary" data-an-bulkedit><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.anBulkEdit', { n: keys.length }))}</button>${sourceBtn}<button type="button" class="btn btn-secondary an-danger" data-an-bulkremove><i class="bx bx-trash" aria-hidden="true"></i> ${esc(t('main.anBulkRemove', { n: keys.length }))}</button><button type="button" class="btn btn-secondary" data-an-seldone>${esc(t('main.anSelDone'))}</button>`;
+    if (!bar.hidden) bar.innerHTML = `<span><b>${esc(t('main.anSelCount', { n: keys.length }))}</b></span><button type="button" class="btn btn-secondary" data-an-selall data-help-key="analisis_selAll">${esc(t('main.anSelAll'))}</button><button type="button" class="btn btn-secondary" data-an-selnone data-help-key="analisis_selNone">${esc(t('main.anSelNone'))}</button><span class="an-selbar-sp"></span><button type="button" class="btn btn-secondary" data-an-bulkedit data-help-key="analisis_bulkEdit"><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.anBulkEdit', { n: keys.length }))}</button>${sourceBtn}<button type="button" class="btn btn-secondary an-danger" data-an-bulkremove data-help-key="analisis_bulkRemove"><i class="bx bx-trash" aria-hidden="true"></i> ${esc(t('main.anBulkRemove', { n: keys.length }))}</button><button type="button" class="btn btn-secondary" data-an-seldone data-help-key="analisis_selDone">${esc(t('main.anSelDone'))}</button>`;
     panel.hidden = !(on && st.bulkOpen && keys.length);
     if (panel.hidden) { panel.innerHTML = ''; delete panel.dataset.keys; return; }
     if (panel.dataset.keys === keys.join('|')) return; // el panel se arma una vez por selección: no se borra lo que se está escribiendo
@@ -678,11 +678,11 @@ function renderSelBar() {
     const aggs = ['sum', 'avg', 'min', 'max', 'count', 'first'];
     panel.innerHTML = `<h4>${esc(t('main.anBulkTitle', { n: keys.length }))}</h4>
         <div class="an-f2">
-            <div><label for="an-bk-mode">${esc(t('main.anBulkCls'))}</label><div class="an-bk-row"><select id="an-bk-mode"><option value="keep">${esc(t('main.anBulkKeep'))}</option><option value="set">${esc(t('main.anBulkClsSet'))}</option><option value="none">${esc(t('main.anBulkClsNone'))}</option></select><input type="text" id="an-bk-cls" maxlength="40" autocomplete="off" list="an-bk-cls-list" placeholder="${esc(t('main.anBulkClsPh'))}" disabled><datalist id="an-bk-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div><small class="an-bk-note">${esc(t('main.anBulkNowNote'))}</small></div>
-            <div><label>${esc(t('main.anBulkFormat'))}</label><div><button type="button" class="btn btn-secondary" data-an-bulkfmt><i class="bx bx-slider-alt" aria-hidden="true"></i> ${esc(t('main.anBulkFormatBtn'))}</button></div><small class="an-bk-note">${esc(t('main.anBulkFmtNote'))}</small></div>
-            ${hasFile ? `<div><label for="an-bk-agg">${esc(t('main.anBulkAgg'))}</label><select id="an-bk-agg"><option value="">${esc(t('main.anBulkKeep'))}</option>${aggs.map((a) => `<option value="${a}">${esc(t(`main.an2Agg_${a}`))}</option>`).join('')}</select><small class="an-bk-note">${esc(t('main.anBulkWaitNote'))}</small></div>` : ''}
+            <div><label for="an-bk-mode">${esc(t('main.anBulkCls'))}</label><div class="an-bk-row"><select id="an-bk-mode" data-help-key="analisis_bulkMode"><option value="keep">${esc(t('main.anBulkKeep'))}</option><option value="set">${esc(t('main.anBulkClsSet'))}</option><option value="none">${esc(t('main.anBulkClsNone'))}</option></select><input type="text" id="an-bk-cls" data-help-key="analisis_bulkCls" maxlength="40" autocomplete="off" list="an-bk-cls-list" placeholder="${esc(t('main.anBulkClsPh'))}" disabled><datalist id="an-bk-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div><small class="an-bk-note">${esc(t('main.anBulkNowNote'))}</small></div>
+            <div><label>${esc(t('main.anBulkFormat'))}</label><div><button type="button" class="btn btn-secondary" data-an-bulkfmt data-help-key="analisis_bulkFmt"><i class="bx bx-slider-alt" aria-hidden="true"></i> ${esc(t('main.anBulkFormatBtn'))}</button></div><small class="an-bk-note">${esc(t('main.anBulkFmtNote'))}</small></div>
+            ${hasFile ? `<div><label for="an-bk-agg">${esc(t('main.anBulkAgg'))}</label><select id="an-bk-agg" data-help-key="analisis_bulkAgg"><option value="">${esc(t('main.anBulkKeep'))}</option>${aggs.map((a) => `<option value="${a}">${esc(t(`main.an2Agg_${a}`))}</option>`).join('')}</select><small class="an-bk-note">${esc(t('main.anBulkWaitNote'))}</small></div>` : ''}
         </div>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-bulkapply>${esc(t('main.anBulkApply'))}</button><button type="button" class="btn btn-secondary" data-an-bulkclose>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-bulkapply data-help-key="analisis_bulkApply">${esc(t('main.anBulkApply'))}</button><button type="button" class="btn btn-secondary" data-an-bulkclose>${esc(t('main.regCancel'))}</button></div>`;
 }
 // El formato (número, celdas, encabezado) de varias columnas a la vez: el mismo cuadro del ⋮; cada cambio se aplica a todas las marcadas (solo lo que se toca, no borra el resto de cada una).
 function openBulkFormat(anchor) {
@@ -744,17 +744,17 @@ function buildMetaExtra(col, menu) {
     let src = '';
     if (isFile) {
         const live = (item.live || []).length ? `⟳ ${t('main.anMetaSourceLive')}` : '';
-        src = `<div class="reg-fm-g"><small>${esc(t('main.anMetaSource'))}</small><span class="an-meta-src">${esc(regName(registryByKey(item.registry)) || item.registry)}${live ? ` · ${esc(live)}` : ''}</span><button type="button" class="reg-fm-clear" data-meta="source">${esc(t('main.anMetaSourceBtn'))}</button></div>`;
+        src = `<div class="reg-fm-g"><small>${esc(t('main.anMetaSource'))}</small><span class="an-meta-src">${esc(regName(registryByKey(item.registry)) || item.registry)}${live ? ` · ${esc(live)}` : ''}</span><button type="button" class="reg-fm-clear" data-meta="source" data-help-key="analisis_metaSource">${esc(t('main.anMetaSourceBtn'))}</button></div>`;
     }
     // La fórmula de una columna agregada (Daniel, 2026-11-28, «Esta columna formulada, ¿cómo veo la fórmula?»): la misma «fórmula de Excel» que ya se ve dentro de su cuadro, ahora también en el ⋮ (el servidor la manda en cada columna agregada).
     // Con un cambio sin aplicar en la columna se ve la de la última vez que se armó el análisis, y se avisa. Comentarios y Selección no se calculan: no tienen fórmula.
     let fx = '';
     if (!isFile && col.formula) {
         const stale = pendingInfo().edited.has(`a:${id}`);
-        fx = `<div class="reg-fm-g an-meta-fx" data-help-key="anMetaFormula"><small>${esc(t('main.anMetaFormula'))}</small><code class="an-meta-fx-code" tabindex="0">${esc(col.formula)}</code>${stale ? `<p class="reg-fm-note">${esc(t('main.anMetaFormulaStale'))}</p>` : ''}<button type="button" class="reg-fm-clear" data-meta="editcol">${esc(t('main.anMetaFormulaEdit'))}</button></div>`;
+        fx = `<div class="reg-fm-g an-meta-fx" data-help-key="anMetaFormula"><small>${esc(t('main.anMetaFormula'))}</small><code class="an-meta-fx-code" tabindex="0">${esc(col.formula)}</code>${stale ? `<p class="reg-fm-note">${esc(t('main.anMetaFormulaStale'))}</p>` : ''}<button type="button" class="reg-fm-clear" data-meta="editcol" data-help-key="analisis_metaEditCol">${esc(t('main.anMetaFormulaEdit'))}</button></div>`;
     }
-    wrap.innerHTML = `<div class="reg-fm-g"><small>${esc(t('main.anMetaName'))}</small><input type="text" maxlength="80" autocomplete="off" data-meta="label" value="${esc(label)}"></div>
-        <div class="reg-fm-g"><small>${esc(t('main.anMetaCls'))}</small><input type="text" maxlength="40" autocomplete="off" data-meta="cls" list="an-meta-cls-list" placeholder="${esc(t('main.anBulkClsNone'))}" value="${esc(item.cls || '')}"><datalist id="an-meta-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
+    wrap.innerHTML = `<div class="reg-fm-g"><small>${esc(t('main.anMetaName'))}</small><input type="text" maxlength="80" autocomplete="off" data-meta="label" data-help-key="analisis_metaLabel" aria-label="${esc(t('main.anMetaName'))}" value="${esc(label)}"></div>
+        <div class="reg-fm-g"><small>${esc(t('main.anMetaCls'))}</small><input type="text" maxlength="40" autocomplete="off" data-meta="cls" data-help-key="analisis_metaCls" aria-label="${esc(t('main.anMetaCls'))}" list="an-meta-cls-list" placeholder="${esc(t('main.anBulkClsNone'))}" value="${esc(item.cls || '')}"><datalist id="an-meta-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
         <p class="reg-fm-note">${esc(t('main.anMetaNote'))}</p>${src}${fx}`;
     let busy = false;
     const commit = async () => {
@@ -859,7 +859,7 @@ function renderCatBody(cats, nested, chip, pick) {
         const name = g.none ? t('main.anCatNone') : g.name;
         const label = `<i class="an-dot" style="background:${esc(g.color)}" aria-hidden="true"></i>${esc(name)}<small>${g.list.length}${pick && picked ? ` · ${esc(t('main.anCatPicked', { n: picked }))}` : ''}</small>${isOpen ? '' : catBadges(g.list)}`;
         const pill = nested ? `<button type="button" class="an-cpill${isOpen ? ' is-on' : ''}" data-an-cat="${esc(g.k)}" aria-expanded="${isOpen ? 'true' : 'false'}" data-help-key="anCategorias">${label}</button>` : `<span class="an-cpill is-on" data-help-key="anCategorias">${label}</span>`;
-        const mark = pick && selectable.length ? `<button type="button" class="btn btn-secondary an-sm" data-an-catmark="${esc(g.k)}">${esc(t(picked === selectable.length ? 'main.anCatUnmark' : 'main.anCatMark'))}</button>` : '';
+        const mark = pick && selectable.length ? `<button type="button" class="btn btn-secondary an-sm" data-an-catmark="${esc(g.k)}" data-help-key="analisis_catMark">${esc(t(picked === selectable.length ? 'main.anCatUnmark' : 'main.anCatMark'))}</button>` : '';
         return `<span class="an-cpillwrap">${pill}${mark}</span>`;
     }).join('');
     const blocks = cats.filter((g) => !nested || open[g.k]).map((g) => `<div class="an-copen"><i class="an-dot" style="background:${esc(g.color)}" aria-hidden="true"></i><span class="an-catchips">${g.list.map(chip).join('')}</span></div>`).join('');
@@ -874,10 +874,10 @@ function renderRelationPanel(consulted, added, chip, pick, editable) {
     const addOn = wanted === ADD_TAB || !files.length; // de fábrica abre el primer archivo; después, la pestaña que la persona usó por última vez
     const active = addOn ? null : (files.find((f) => f.key === wanted) || files[0]);
     // El nombre va en su propio <span> (data-full = completo, data-short = versión corta de la fija): layoutFileTabs() lo abrevia si no cabe y el title lo muestra completo.
-    const tab = (cls, attr, on, label, n, list, extra = '') => `<button type="button" class="an-ftab${cls}${on ? ' is-on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" title="${label}" ${attr}><span class="an-fnm" data-full="${label}"${extra}>${label}</span><small>${n}</small>${on ? '' : catBadges(list)}</button>`;
+    const tab = (cls, attr, on, label, n, list, extra = '') => `<button type="button" class="an-ftab${cls}${on ? ' is-on' : ''}" role="tab" aria-selected="${on ? 'true' : 'false'}" title="${label}" data-help-key="${cls.includes('is-fixed') ? 'analisis_addedTab' : 'analisis_fileTab'}" ${attr}><span class="an-fnm" data-full="${label}"${extra}>${label}</span><small>${n}</small>${on ? '' : catBadges(list)}</button>`;
     // «Pestañas de archivos cuando son muchas» (Daniel, 2026-11-28): la pestaña fija queda a la izquierda y las de archivo van en una tira que se reparte el ancho, abrevia y, si no cabe, se desliza (con flechas ‹ ›)
     const fileTabs = files.map((f) => tab('', `data-an-filetab="${esc(f.key)}"`, f === active, esc(f.name), f.list.length, f.list)).join('');
-    const strip = files.length ? `<span class="an-ftabs-sep" aria-hidden="true"></span><div class="an-fstrip"><button type="button" class="an-farrow an-fl" data-an-farrow="-1" tabindex="-1" aria-label="${esc(t('main.anTabsPrev'))}" title="${esc(t('main.anTabsPrev'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button><div class="an-fscroll">${fileTabs}</div><button type="button" class="an-farrow an-fr" data-an-farrow="1" tabindex="-1" aria-label="${esc(t('main.anTabsNext'))}" title="${esc(t('main.anTabsNext'))}"><i class="bx bx-chevron-right" aria-hidden="true"></i></button></div>` : '';
+    const strip = files.length ? `<span class="an-ftabs-sep" aria-hidden="true"></span><div class="an-fstrip"><button type="button" class="an-farrow an-fl" data-an-farrow="-1" tabindex="-1" data-help-key="analisis_tabsArrow" aria-label="${esc(t('main.anTabsPrev'))}" title="${esc(t('main.anTabsPrev'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button><div class="an-fscroll">${fileTabs}</div><button type="button" class="an-farrow an-fr" data-an-farrow="1" tabindex="-1" data-help-key="analisis_tabsArrow" aria-label="${esc(t('main.anTabsNext'))}" title="${esc(t('main.anTabsNext'))}"><i class="bx bx-chevron-right" aria-hidden="true"></i></button></div>` : '';
     const tabs = `<div class="an-ftabs" role="tablist">${tab(' is-fixed', `data-an-filetab="${ADD_TAB}"`, addOn, esc(t('main.anPanelAdded')), added.length, added, ` data-short="${esc(t('main.anPanelAddedShort'))}"`)}${strip}</div>`;
     const head = `<header class="an-panel-h" data-help-key="anColumnas"><b>${esc(t('main.anPanelConsulted'))}</b><small>${countText}</small>${tabs}</header>`;
     // «Cambiar de dónde salen…» (Daniel, 2026-11-28): dentro de la pestaña abierta de un archivo de tabla libre, arriba de sus columnas (no en «Agregados de Análisis»); trae todas las columnas de ese archivo
@@ -1005,13 +1005,13 @@ function renderAddedBar() {
         const attr = pick ? `data-an-pick="${esc(e.key)}"` : (isFile ? `data-an-editfile="${esc(e.id)}"` : `data-an-editcol="${esc(e.id)}"`);
         const title = pick ? t('main.anPickTitle') : t(isFile ? 'main.an2EditFileCol' : 'main.anAddedEditTitle');
         const tag = e.status === 'new' ? `<span class="an-chip-tag">${esc(t('main.anChipNew'))}</span>` : (e.status === 'edited' ? `<span class="an-chip-tag">${esc(t('main.anChipEdited'))}</span>` : '');
-        const head = `<button type="button" ${attr} title="${esc(title)}"${editable && e.status !== 'removed' ? '' : ' disabled'}>${pick ? `<span class="an-chip-box" aria-hidden="true">${picked ? '☑' : '☐'}</span>` : ''}${icon} ${esc(entryLabel(e))} <small>${esc(letter)}</small></button>${tag}`;
+        const head = `<button type="button" ${attr} data-help-key="${pick ? 'analisis_chipPick' : (isFile ? 'analisis_chipEditFile' : 'analisis_chipEditCol')}" title="${esc(title)}"${editable && e.status !== 'removed' ? '' : ' disabled'}>${pick ? `<span class="an-chip-box" aria-hidden="true">${picked ? '☑' : '☐'}</span>` : ''}${icon} ${esc(entryLabel(e))} <small>${esc(letter)}</small></button>${tag}`;
         let tail = '';
-        if (e.status === 'removed') tail = `<button type="button" class="an-chip-undo" data-an-undo="${esc(e.key)}">${esc(t('main.anChipUndo'))}</button>`;
-        else if (editable && !pick) tail = `<button type="button" ${isFile ? 'data-an-delfile' : 'data-an-delcol'}="${esc(e.id)}" aria-label="${esc(t(isFile ? 'main.an2RemoveFileCol' : 'main.anAddedRemove'))}" title="${esc(t(isFile ? 'main.an2RemoveFileCol' : 'main.anAddedRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
+        if (e.status === 'removed') tail = `<button type="button" class="an-chip-undo" data-an-undo="${esc(e.key)}" data-help-key="analisis_chipUndo">${esc(t('main.anChipUndo'))}</button>`;
+        else if (editable && !pick) tail = `<button type="button" ${isFile ? 'data-an-delfile' : 'data-an-delcol'}="${esc(e.id)}" data-help-key="analisis_chipDel" aria-label="${esc(t(isFile ? 'main.an2RemoveFileCol' : 'main.anAddedRemove'))}" title="${esc(t(isFile ? 'main.an2RemoveFileCol' : 'main.anAddedRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
         return `<span class="${cls}">${head}${tail}</span>`;
     };
-    const addMenu = st.canCreate ? `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-addcol aria-haspopup="true" data-help-key="anAddedBar"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddColumnFile'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu" hidden>${live ? `<button type="button" data-an-addkind="file">${esc(t('main.an2KindFile'))}</button>` : ''}<button type="button" data-an-addkind="op">${esc(t('main.anAddKindOp'))}</button><button type="button" data-an-addkind="criterion">${esc(t('main.anAddKindCriterion'))}</button><button type="button" data-an-addkind="block" data-help-key="anBloque">${esc(t('main.anAddKindBlock'))}</button><button type="button" data-an-addkind="comment" data-help-key="anComentarios">${esc(t('main.anAddKindComment'))}</button><button type="button" data-an-addkind="select" data-help-key="anSeleccion">${esc(t('main.anAddKindSelect'))}</button></span></span>` : '';
+    const addMenu = st.canCreate ? `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-addcol aria-haspopup="true" data-help-key="anAddedBar"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddColumnFile'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu" hidden>${live ? `<button type="button" data-an-addkind="file" data-help-key="analisis_kindFile">${esc(t('main.an2KindFile'))}</button>` : ''}<button type="button" data-an-addkind="op" data-help-key="analisis_kindOp">${esc(t('main.anAddKindOp'))}</button><button type="button" data-an-addkind="criterion" data-help-key="analisis_kindCriterion">${esc(t('main.anAddKindCriterion'))}</button><button type="button" data-an-addkind="block" data-help-key="anBloque">${esc(t('main.anAddKindBlock'))}</button><button type="button" data-an-addkind="comment" data-help-key="anComentarios">${esc(t('main.anAddKindComment'))}</button><button type="button" data-an-addkind="select" data-help-key="anSeleccion">${esc(t('main.anAddKindSelect'))}</button></span></span>` : '';
     const selBtn = editable && entries.filter((e) => e.status !== 'removed').length > 1 ? `<button type="button" class="btn btn-secondary an-sm${st.selMode ? ' an-on' : ''}" data-an-selmode aria-pressed="${st.selMode ? 'true' : 'false'}" data-help-key="anSelect"><i class="bx bx-select-multiple" aria-hidden="true"></i> ${esc(t('main.anSelectBtn'))}</button>` : '';
     // los botones en una sola fila chica (Daniel, 2026-11-27): agregar y seleccionar a la izquierda; actualizar y extraer a la derecha
     // «Marcar todo» (Daniel, 2026-11-28): desde el primer toque de «Seleccionar», junto al botón, con su cuenta; marca todas las columnas del análisis (de todas las pestañas) y pasa a «Quitar marcas»
@@ -1019,7 +1019,7 @@ function renderAddedBar() {
     const markedN = markable.filter((e) => st.sel.has(e.key)).length;
     const markAll = pick && markable.length ? `<button type="button" class="btn an-sm an-markall" data-an-markall data-help-key="anMarkAll">${esc(t(markedN === markable.length ? 'main.anCatUnmark' : 'main.anMarkAll'))}</button><span class="an-markcount" aria-live="polite">${t('main.anMarkCount', { n: `<b>${markedN}</b>`, total: markable.length })}</span>` : '';
     const nested = isNested();
-    const ghost = nested ? `<button type="button" class="btn btn-secondary an-sm an-ghost" data-an-catcollapse>${esc(t('main.anCatCollapseAll'))}</button><button type="button" class="btn btn-secondary an-sm an-ghost" data-an-catexpand>${esc(t('main.anCatExpandAll'))}</button>` : '';
+    const ghost = nested ? `<button type="button" class="btn btn-secondary an-sm an-ghost" data-an-catcollapse data-help-key="analisis_catCollapseAll">${esc(t('main.anCatCollapseAll'))}</button><button type="button" class="btn btn-secondary an-sm an-ghost" data-an-catexpand data-help-key="analisis_catExpandAll">${esc(t('main.anCatExpandAll'))}</button>` : '';
     // «Actualizar» (Daniel, 2026-11-26): vuelve a cargar el análisis En vivo con lo que hay hoy (datos de los registros, fórmulas, columnas agregadas y, desde 2026-11-27, los cambios sin aplicar)
     const refreshBtn = live ? `<button type="button" class="btn btn-secondary an-sm" data-an-refresh data-help-key="anRefresh"><i class="bx bx-refresh" aria-hidden="true"></i> <span data-an-refresh-label>${esc(t('main.anRefresh'))}</span>${pend && pend.total ? ` <span class="an-badge">${pend.total}</span>` : ''}</button>` : '';
     const extractBtn = st.canExtract && st.analysis.status === 'active' ? `<button type="button" class="btn an-sm" data-an-extract data-help-key="anExtract"><i class="bx bx-export" aria-hidden="true"></i> ${esc(t('main.anExtract'))}</button>` : '';
@@ -1046,8 +1046,8 @@ function renderPendingBar() {
     if (p.baseChanged) bits.push(t('main.anPendBase'));
     // los cambios de «de dónde sale» (Daniel, 2026-11-28): cada grupo «Exist → Existencia Total · 3 columnas» con su «deshacer»
     st.srcGroups = window.AnOrigen ? window.AnOrigen.diffGroups(((st.analysis && st.analysis.design) || {}).columns || [], (st.design && st.design.columns) || [], (k) => { const r = (st.sources || []).find((x) => x.key === k); return r && r.kind === 'tabla' ? window.AnOrigen.families(r) : []; }) : [];
-    const srcList = st.srcGroups.length ? `<ul class="an-pending-src">${st.srcGroups.map((g, i) => `<li><span>${esc(t('main.anSrcPend', { from: g.from, to: g.to }))} · ${esc(t(g.ids.length === 1 ? 'main.anSrcPendN1' : 'main.anSrcPendN', { n: g.ids.length }))}</span><button type="button" class="an-pending-undo" data-an-srcundo="${i}">${esc(t('main.anSrcUndo'))}</button></li>`).join('')}</ul>` : '';
-    el.innerHTML = `<span><b>${esc(t('main.anPendTitle', { n: p.total }))}</b> ${esc(bits.join(' · '))}. ${esc(t('main.anPendNote'))}</span><span class="an-pending-sp"></span><button type="button" class="btn btn-secondary" data-an-discard>${esc(t('main.anPendDiscard'))}</button><button type="button" class="btn" data-an-refresh data-help-key="anPending"><i class="bx bx-refresh" aria-hidden="true"></i> <span data-an-refresh-label>${esc(t('main.anPendGo'))}</span></button>${srcList}`;
+    const srcList = st.srcGroups.length ? `<ul class="an-pending-src">${st.srcGroups.map((g, i) => `<li><span>${esc(t('main.anSrcPend', { from: g.from, to: g.to }))} · ${esc(t(g.ids.length === 1 ? 'main.anSrcPendN1' : 'main.anSrcPendN', { n: g.ids.length }))}</span><button type="button" class="an-pending-undo" data-an-srcundo="${i}" data-help-key="analisis_srcUndo">${esc(t('main.anSrcUndo'))}</button></li>`).join('')}</ul>` : '';
+    el.innerHTML = `<span><b>${esc(t('main.anPendTitle', { n: p.total }))}</b> ${esc(bits.join(' · '))}. ${esc(t('main.anPendNote'))}</span><span class="an-pending-sp"></span><button type="button" class="btn btn-secondary" data-an-discard data-help-key="analisis_pendDiscard">${esc(t('main.anPendDiscard'))}</button><button type="button" class="btn" data-an-refresh data-help-key="anPending"><i class="bx bx-refresh" aria-hidden="true"></i> <span data-an-refresh-label>${esc(t('main.anPendGo'))}</span></button>${srcList}`;
 }
 function undoSourceGroup(i) {
     const g = (st.srcGroups || [])[i];
@@ -1191,32 +1191,32 @@ function openAddedDialog(editId) {
     let touchedName = !!editing;
     const html = `<h3>${esc(t(editing ? 'main.anAddedEditTitle' : 'main.anAddedTitle'))}</h3>
         <div class="an-f2">
-            <div><label for="an-ad-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-ad-name" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
-            <div><label for="an-ad-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-ad-cls" maxlength="40" autocomplete="off" list="an-ad-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-ad-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
-            <div><label for="an-ad-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-ad-dec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
+            <div><label for="an-ad-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-ad-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
+            <div><label for="an-ad-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-ad-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-ad-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-ad-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
+            <div><label for="an-ad-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-ad-dec" data-help-key="analisis_addDec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
         </div>
         <div class="reg-tabs an-ad-tabs" role="tablist" aria-label="${esc(t('main.anAdModeLabel'))}" data-help-key="anFormulaTab">
-            <button type="button" class="reg-tab reg-tab-on" role="tab" id="an-ad-tab-steps" data-an-adtab="steps" aria-selected="true" aria-controls="an-ad-pane-steps">${esc(t('main.anAdTabSteps'))}</button>
-            <button type="button" class="reg-tab" role="tab" id="an-ad-tab-fx" data-an-adtab="fx" aria-selected="false" aria-controls="an-ad-pane-fx">${esc(t('main.anAdTabFx'))}</button>
+            <button type="button" class="reg-tab reg-tab-on" role="tab" id="an-ad-tab-steps" data-an-adtab="steps" data-help-key="anFormulaTab" aria-selected="true" aria-controls="an-ad-pane-steps">${esc(t('main.anAdTabSteps'))}</button>
+            <button type="button" class="reg-tab" role="tab" id="an-ad-tab-fx" data-an-adtab="fx" data-help-key="anFormulaTab" aria-selected="false" aria-controls="an-ad-pane-fx">${esc(t('main.anAdTabFx'))}</button>
         </div>
         <div id="an-ad-pane-steps" role="tabpanel" aria-labelledby="an-ad-tab-steps">
             <p class="reg-field-label">${esc(t('main.anAddedSteps'))}</p>
             <div class="an-steps" id="an-ad-steps"></div>
-            <p><button type="button" class="btn btn-secondary" data-an-addstep><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddStep'))}</button></p>
+            <p><button type="button" class="btn btn-secondary" data-an-addstep data-help-key="analisis_opAddStep"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddStep'))}</button></p>
         </div>
         <div id="an-ad-pane-fx" role="tabpanel" aria-labelledby="an-ad-tab-fx" hidden>
-            <input type="text" id="an-ad-fx" class="an-fx" spellcheck="false" autocomplete="off" placeholder="=H*I" aria-label="${esc(t('main.anAdTabFx'))}" aria-describedby="an-ad-fx-err">
+            <input type="text" id="an-ad-fx" data-help-key="analisis_opFx" class="an-fx" spellcheck="false" autocomplete="off" placeholder="=H*I" aria-label="${esc(t('main.anAdTabFx'))}" aria-describedby="an-ad-fx-err">
             <p class="an-fx-err" id="an-ad-fx-err" role="status"></p>
             <div class="an-fx-ins">
-                <select id="an-ad-fx-col" aria-label="${esc(t('main.anFxInsertCol'))}"><option value="">${esc(t('main.anFxInsertCol'))}</option>${pickable.map((c) => `<option value="${esc(c.letter)}">${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}</select>
-                <select id="an-ad-fx-fn" aria-label="${esc(t('main.anFxInsertFn'))}"><option value="">${esc(t('main.anFxInsertFn'))}</option>${OP_GROUPS.map(([g, list]) => { const fns = list.filter((o) => FX_NAME_OF[o]); return fns.length ? `<optgroup label="${esc(t(`main.anOpGroup_${g}`))}">${fns.map((o) => `<option value="${FX_NAME_OF[o]}">${FX_NAME_OF[o]} · ${esc(t(`main.anOp_${o}`))}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
+                <select id="an-ad-fx-col" data-help-key="analisis_opFxCol" aria-label="${esc(t('main.anFxInsertCol'))}"><option value="">${esc(t('main.anFxInsertCol'))}</option>${pickable.map((c) => `<option value="${esc(c.letter)}">${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}</select>
+                <select id="an-ad-fx-fn" data-help-key="analisis_opFxFn" aria-label="${esc(t('main.anFxInsertFn'))}"><option value="">${esc(t('main.anFxInsertFn'))}</option>${OP_GROUPS.map(([g, list]) => { const fns = list.filter((o) => FX_NAME_OF[o]); return fns.length ? `<optgroup label="${esc(t(`main.anOpGroup_${g}`))}">${fns.map((o) => `<option value="${FX_NAME_OF[o]}">${FX_NAME_OF[o]} · ${esc(t(`main.anOp_${o}`))}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
             </div>
         </div>
         <p class="reg-field-label">${esc(t('main.anFormulaExcel'))}</p>
         <div class="an-formula" id="an-ad-formula">—</div>
         <div id="an-ad-preview"></div>
         <p class="admin-error" id="an-ad-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go>${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
         const $ = (sel) => overlay.querySelector(sel);
         $('#an-ad-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
@@ -1273,21 +1273,21 @@ function openAddedDialog(editId) {
             preview();
             if (mode === 'fx') $('#an-ad-fx').focus();
         };
-        const colSelect = (value, field, stepIndex, withValue) => `<select data-st="${stepIndex}" data-f="${field}">${pickable.map((c) => `<option value="${esc(c.key)}"${value === c.key ? ' selected' : ''}>${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}${withValue ? `<option value="__value"${value === '__value' ? ' selected' : ''}>${esc(t('main.anArgValue'))}</option>` : ''}</select>`;
+        const colSelect = (value, field, stepIndex, withValue) => `<select data-st="${stepIndex}" data-f="${field}" data-help-key="analisis_opStepPick" aria-label="${esc(t('main.anBkColumn'))}">${pickable.map((c) => `<option value="${esc(c.key)}"${value === c.key ? ' selected' : ''}>${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}${withValue ? `<option value="__value"${value === '__value' ? ' selected' : ''}>${esc(t('main.anArgValue'))}</option>` : ''}</select>`;
         const drawSteps = () => {
             $('[data-an-addstep]').parentElement.hidden = !!draft.expr;
             if (draft.expr) { $('#an-ad-steps').innerHTML = `<p class="an-fx-note">${esc(t('main.anFxNoStepsView'))}</p>`; return; }
             $('#an-ad-steps').innerHTML = draft.steps.map((s, i) => {
                 if (i === 0) {
-                    return `<div class="an-step"><b>1</b><span>${esc(t('main.anStepStart'))}</span>${colSelect(s.kind === 'col' ? s.col : '__value', 'pick', 0, true)}${s.kind === 'value' ? `<input type="text" inputmode="decimal" data-st="0" data-f="value" value="${esc(s.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">` : ''}</div>`;
+                    return `<div class="an-step"><b>1</b><span>${esc(t('main.anStepStart'))}</span>${colSelect(s.kind === 'col' ? s.col : '__value', 'pick', 0, true)}${s.kind === 'value' ? `<input type="text" inputmode="decimal" data-st="0" data-f="value" data-help-key="analisis_opStepValue" value="${esc(s.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">` : ''}</div>`;
                 }
-                const opSel = `<select data-st="${i}" data-f="op">${groupedOptions(OP_GROUPS, 'anOpGroup', 'anOp', s.op)}</select>`;
+                const opSel = `<select data-st="${i}" data-f="op" data-help-key="analisis_opStepOp" aria-label="${esc(t('main.anAddKindOp'))}">${groupedOptions(OP_GROUPS, 'anOpGroup', 'anOp', s.op)}</select>`;
                 let arg = '';
                 if (!OPS_NO_ARG.has(s.op)) {
                     const valueOnly = OPS_VALUE_ONLY.has(s.op);
-                    arg = `${valueOnly ? '' : colSelect(s.kind === 'col' ? s.col : '__value', 'pick', i, true)}${valueOnly || s.kind === 'value' ? `<input type="text" inputmode="decimal" data-st="${i}" data-f="value" value="${esc(s.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">` : ''}`;
+                    arg = `${valueOnly ? '' : colSelect(s.kind === 'col' ? s.col : '__value', 'pick', i, true)}${valueOnly || s.kind === 'value' ? `<input type="text" inputmode="decimal" data-st="${i}" data-f="value" data-help-key="analisis_opStepValue" value="${esc(s.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">` : ''}`;
                 }
-                return `<div class="an-step"><b>${i + 1}</b>${opSel}${arg}<button type="button" class="admin-icon-btn" data-an-delstep="${i}" aria-label="${esc(t('main.anRemoveStep'))}" title="${esc(t('main.anRemoveStep'))}"><i class="bx bx-x" aria-hidden="true"></i></button></div>`;
+                return `<div class="an-step"><b>${i + 1}</b>${opSel}${arg}<button type="button" class="admin-icon-btn" data-an-delstep="${i}" data-help-key="analisis_opDelStep" aria-label="${esc(t('main.anRemoveStep'))}" title="${esc(t('main.anRemoveStep'))}"><i class="bx bx-x" aria-hidden="true"></i></button></div>`;
             }).join('');
         };
         const colorFor = (cls) => colorOfClass(cls, editing); // el mismo nombre de clasificación lleva el mismo color en las columnas consultadas y en las agregadas
@@ -1396,7 +1396,7 @@ function markOnTable({ cols, from, to, overlay, onDone }) {
     let a = order.includes(from) ? from : order[0]; let b = order.includes(to) ? to : a; let waiting = false;
     const bar = document.createElement('div');
     bar.className = 'an-markbar'; bar.setAttribute('role', 'status');
-    bar.innerHTML = `<span>${esc(t('main.anMarkHelp'))}</span><b class="an-mark-info"></b><span class="an-tools-sp"></span><button type="button" class="btn an-sm" data-mk="ok">${esc(t('main.anMarkDone'))}</button><button type="button" class="btn btn-secondary an-sm" data-mk="cancel">${esc(t('main.regCancel'))}</button>`;
+    bar.innerHTML = `<span>${esc(t('main.anMarkHelp'))}</span><b class="an-mark-info"></b><span class="an-tools-sp"></span><button type="button" class="btn an-sm" data-mk="ok" data-help-key="analisis_markOk">${esc(t('main.anMarkDone'))}</button><button type="button" class="btn btn-secondary an-sm" data-mk="cancel">${esc(t('main.regCancel'))}</button>`;
     host.appendChild(bar);
     overlay.style.display = 'none';
     table.classList.add('an-marking');
@@ -1469,25 +1469,25 @@ function openBlockDialog(editId) {
     let touchedName = !!editing;
     const html = `<h3>${esc(t(editing ? 'main.anBlockEditTitle' : 'main.anBlockTitle'))}</h3>
         <div class="an-f2">
-            <div><label for="an-bk-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-bk-name" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
-            <div><label for="an-bk-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-bk-cls" maxlength="40" autocomplete="off" list="an-bk-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-bk-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
-            <div><label for="an-bk-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-bk-dec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
+            <div><label for="an-bk-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-bk-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
+            <div><label for="an-bk-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-bk-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-bk-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-bk-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
+            <div><label for="an-bk-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-bk-dec" data-help-key="analisis_addDec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
         </div>
         <p class="reg-field-label">${esc(t('main.anBkPiecesTitle'))}</p>
         <div class="an-pcs" id="an-bk-pieces"></div>
-        <p><button type="button" class="btn btn-secondary an-sm" data-bk="add"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anBkAddPiece'))}</button> <span class="an-bk-note">${esc(t('main.anBkOrderNote'))}</span></p>
+        <p><button type="button" class="btn btn-secondary an-sm" data-bk="add" data-help-key="analisis_bkAddPiece"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anBkAddPiece'))}</button> <span class="an-bk-note">${esc(t('main.anBkOrderNote'))}</span></p>
         <p class="reg-field-label">${esc(t('main.anBkWordsTitle'))}</p>
         <div class="an-words" id="an-bk-words"></div>
         <label class="reg-field-label" for="an-bk-xl">${esc(t('main.anFormulaExcel'))} · <u>${esc(t('main.anBkXlWrite'))}</u></label>
-        <input type="text" id="an-bk-xl" class="an-xl" spellcheck="false" autocomplete="off" placeholder="=SUMA(${esc(cols.length ? `${cols[0].letter}2:${cols[cols.length - 1].letter}2` : 'C2:H2')})" aria-describedby="an-bk-xlmsg">
+        <input type="text" id="an-bk-xl" data-help-key="analisis_bkXl" class="an-xl" spellcheck="false" autocomplete="off" placeholder="=SUMA(${esc(cols.length ? `${cols[0].letter}2:${cols[cols.length - 1].letter}2` : 'C2:H2')})" aria-describedby="an-bk-xlmsg">
         <div class="an-fnrow" id="an-bk-fnrow"></div>
-        <div class="an-tools an-bk-xltools"><button type="button" class="btn btn-secondary an-sm" data-bk="srchopen"><i class="bx bx-search" aria-hidden="true"></i> ${esc(t('main.anBkSearchCol'))}</button><button type="button" class="btn btn-secondary an-sm" data-bk="markxl">⌖ ${esc(t('main.anBlockMark'))}</button><span class="an-bk-note">${esc(t('main.anBkInsertNote'))}</span></div>
+        <div class="an-tools an-bk-xltools"><button type="button" class="btn btn-secondary an-sm" data-bk="srchopen" data-help-key="analisis_bkSearch"><i class="bx bx-search" aria-hidden="true"></i> ${esc(t('main.anBkSearchCol'))}</button><button type="button" class="btn btn-secondary an-sm" data-bk="markxl" data-help-key="analisis_bkMark">⌖ ${esc(t('main.anBlockMark'))}</button><span class="an-bk-note">${esc(t('main.anBkInsertNote'))}</span></div>
         <div class="an-sr" id="an-bk-sr" hidden></div>
         <div class="an-legend" id="an-bk-leg"></div>
         <div class="an-xlmsg" id="an-bk-xlmsg" role="status"></div>
         <div id="an-bk-preview"></div>
         <p class="admin-error" id="an-bk-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go>${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
         const $ = (sel) => overlay.querySelector(sel);
         $('#an-bk-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
@@ -1499,22 +1499,22 @@ function openBlockDialog(editId) {
         const typeSelect = (p, i) => {
             const cur = p.type === 'fn' ? p.fn : p.type;
             const group = (g, list) => `<optgroup label="${esc(t(`main.anBlockGroup_${g}`))}">${list.map((k) => `<option value="${k}"${cur === k ? ' selected' : ''}>${esc(t(k === 'col' || k === 'num' ? `main.anBkType_${k}` : `main.anBlockFn_${k}`))}</option>`).join('')}</optgroup>`;
-            return `<select data-bk="type" data-pi="${i}" aria-label="${esc(t('main.anBkTypeLabel', { n: i + 1 }))}">${BLOCK_FN_GROUPS.map(([g, list]) => group(g, list)).join('')}${group('other', ['col', 'num'])}</select>`;
+            return `<select data-bk="type" data-pi="${i}" data-help-key="analisis_bkType" aria-label="${esc(t('main.anBkTypeLabel', { n: i + 1 }))}">${BLOCK_FN_GROUPS.map(([g, list]) => group(g, list)).join('')}${group('other', ['col', 'num'])}</select>`;
         };
-        const condRow = (p, i) => `<span class="an-bk-cond2"><select data-bk="cop" data-pi="${i}" aria-label="${esc(t('main.anBlockCondLead'))}">${BLOCK_CONDS.map((o) => `<option value="${o}"${p.cop === o ? ' selected' : ''}>${esc(t(`main.anCond_${o}`))}</option>`).join('')}</select><input type="text" inputmode="decimal" autocomplete="off" data-bk="cv" data-pi="${i}" value="${esc(p.cv)}" aria-label="${esc(t('main.anBlockCondValue'))}" placeholder="${esc(t('main.anBlockCondValue'))}"></span>`;
-        const rangeEditor = (p, i) => `<div class="an-pc-ed">${p.ranges.map((r, j) => `<div class="an-range"><span class="an-lead">${esc(t('main.anBlockFrom'))}</span>${blockSelect(cols, `data-bk="rfrom" data-pi="${i}" data-ri="${j}"`, r.from)}<span>${esc(t('main.anBlockTo'))}</span>${blockSelect(cols, `data-bk="rto" data-pi="${i}" data-ri="${j}"`, r.to)}<button type="button" class="btn btn-secondary an-sm" data-bk="markrange" data-pi="${i}" data-ri="${j}">⌖ ${esc(t('main.anBlockMark'))}</button>${p.ranges.length > 1 ? `<button type="button" class="admin-icon-btn" data-bk="rdel" data-pi="${i}" data-ri="${j}" aria-label="${esc(t('main.anBlockRemove'))}" title="${esc(t('main.anBlockRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`).join('')}<div class="an-pc-actions"><button type="button" class="an-link" data-bk="radd" data-pi="${i}">＋ ${esc(t('main.anBkAnotherBlock'))}</button><button type="button" class="an-link" data-bk="rall" data-pi="${i}">${esc(t('main.anBkAllCols'))}</button><button type="button" class="an-link" data-bk="rclose">${esc(t('main.anMarkDone'))}</button></div></div>`;
+        const condRow = (p, i) => `<span class="an-bk-cond2"><select data-bk="cop" data-pi="${i}" data-help-key="analisis_bkCondOp" aria-label="${esc(t('main.anBlockCondLead'))}">${BLOCK_CONDS.map((o) => `<option value="${o}"${p.cop === o ? ' selected' : ''}>${esc(t(`main.anCond_${o}`))}</option>`).join('')}</select><input type="text" inputmode="decimal" autocomplete="off" data-bk="cv" data-pi="${i}" data-help-key="analisis_bkCondValue" value="${esc(p.cv)}" aria-label="${esc(t('main.anBlockCondValue'))}" placeholder="${esc(t('main.anBlockCondValue'))}"></span>`;
+        const rangeEditor = (p, i) => `<div class="an-pc-ed">${p.ranges.map((r, j) => `<div class="an-range"><span class="an-lead">${esc(t('main.anBlockFrom'))}</span>${blockSelect(cols, `data-bk="rfrom" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkRangeFrom" aria-label="${esc(t('main.anBlockFrom'))}"`, r.from)}<span>${esc(t('main.anBlockTo'))}</span>${blockSelect(cols, `data-bk="rto" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkRangeTo" aria-label="${esc(t('main.anBlockTo'))}"`, r.to)}<button type="button" class="btn btn-secondary an-sm" data-bk="markrange" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkMark">⌖ ${esc(t('main.anBlockMark'))}</button>${p.ranges.length > 1 ? `<button type="button" class="admin-icon-btn" data-bk="rdel" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkRangeDel" aria-label="${esc(t('main.anBlockRemove'))}" title="${esc(t('main.anBlockRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`).join('')}<div class="an-pc-actions"><button type="button" class="an-link" data-bk="radd" data-pi="${i}" data-help-key="analisis_bkRangeAdd">＋ ${esc(t('main.anBkAnotherBlock'))}</button><button type="button" class="an-link" data-bk="rall" data-pi="${i}" data-help-key="analisis_bkRangeAll">${esc(t('main.anBkAllCols'))}</button><button type="button" class="an-link" data-bk="rclose" data-help-key="analisis_bkRangeClose">${esc(t('main.anMarkDone'))}</button></div></div>`;
         const drawPieces = () => {
             $('#an-bk-pieces').innerHTML = S.pieces.map((p, i) => {
-                const opRow = i > 0 ? `<div class="an-opsrow"><span class="an-ops" role="group" aria-label="${esc(t('main.anBkOpLabel'))}">${BK_OPS.map((o) => `<button type="button" class="an-op${S.ops[i - 1] === o ? ' is-on' : ''}" data-bk="op" data-pi="${i - 1}" data-v="${o}" aria-pressed="${S.ops[i - 1] === o ? 'true' : 'false'}" aria-label="${esc(t(`main.anBkOp_${o}`))}" title="${esc(t(`main.anBkOp_${o}`))}">${BK_SIGN[o]}</button>`).join('')}</span></div>` : '';
+                const opRow = i > 0 ? `<div class="an-opsrow"><span class="an-ops" role="group" aria-label="${esc(t('main.anBkOpLabel'))}">${BK_OPS.map((o) => `<button type="button" class="an-op${S.ops[i - 1] === o ? ' is-on' : ''}" data-bk="op" data-pi="${i - 1}" data-v="${o}" data-help-key="analisis_bkOp" aria-pressed="${S.ops[i - 1] === o ? 'true' : 'false'}" aria-label="${esc(t(`main.anBkOp_${o}`))}" title="${esc(t(`main.anBkOp_${o}`))}">${BK_SIGN[o]}</button>`).join('')}</span></div>` : '';
                 let head = `<span class="an-pn" aria-hidden="true">${i + 1}</span>${typeSelect(p, i)}`;
-                if (p.type === 'num') head += `<input type="text" inputmode="decimal" autocomplete="off" class="an-pc-num" data-bk="num" data-pi="${i}" value="${esc(p.num)}" aria-label="${esc(t('main.anBkNumber'))}">`;
-                else if (p.type === 'col') head += `${blockSelect(cols, `data-bk="pcol" data-pi="${i}" aria-label="${esc(t('main.anBkColumn'))}"`, p.col)}<button type="button" class="btn btn-secondary an-sm" data-bk="markcol" data-pi="${i}">⌖ ${esc(t('main.anBlockMark'))}</button>`;
+                if (p.type === 'num') head += `<input type="text" inputmode="decimal" autocomplete="off" class="an-pc-num" data-bk="num" data-pi="${i}" data-help-key="analisis_bkNum" value="${esc(p.num)}" aria-label="${esc(t('main.anBkNumber'))}">`;
+                else if (p.type === 'col') head += `${blockSelect(cols, `data-bk="pcol" data-pi="${i}" data-help-key="analisis_bkPcol" aria-label="${esc(t('main.anBkColumn'))}"`, p.col)}<button type="button" class="btn btn-secondary an-sm" data-bk="markcol" data-pi="${i}" data-help-key="analisis_bkMark">⌖ ${esc(t('main.anBlockMark'))}</button>`;
                 else {
-                    head += `<span>${esc(t('main.anBkOf'))}</span><button type="button" class="an-pc-range" data-bk="ropen" data-pi="${i}" aria-expanded="${S.open === i ? 'true' : 'false'}" title="${esc(p.ranges.map(rangeLetters).join(' + '))}">${esc(p.ranges.map(rangeLabel).join(' + '))}<small>${esc(blockCountText(countOf(p)))}</small></button>`;
+                    head += `<span>${esc(t('main.anBkOf'))}</span><button type="button" class="an-pc-range" data-bk="ropen" data-pi="${i}" data-help-key="analisis_bkRangeOpen" aria-expanded="${S.open === i ? 'true' : 'false'}" title="${esc(p.ranges.map(rangeLetters).join(' + '))}">${esc(p.ranges.map(rangeLabel).join(' + '))}<small>${esc(blockCountText(countOf(p)))}</small></button>`;
                     if (p.fn === 'meet') head += condRow(p, i);
-                    else if (BLOCK_COND_FNS.has(p.fn)) head += p.withCond ? `<span>${esc(t('main.anBkOnlyThose'))}</span>${condRow(p, i)}<button type="button" class="admin-icon-btn" data-bk="nocond" data-pi="${i}" aria-label="${esc(t('main.anBkNoCond'))}" title="${esc(t('main.anBkNoCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : `<button type="button" class="an-link" data-bk="cond" data-pi="${i}">＋ ${esc(t('main.anBkOnlyThoseAdd'))}</button>`;
+                    else if (BLOCK_COND_FNS.has(p.fn)) head += p.withCond ? `<span>${esc(t('main.anBkOnlyThose'))}</span>${condRow(p, i)}<button type="button" class="admin-icon-btn" data-bk="nocond" data-pi="${i}" data-help-key="analisis_bkNoCond" aria-label="${esc(t('main.anBkNoCond'))}" title="${esc(t('main.anBkNoCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : `<button type="button" class="an-link" data-bk="cond" data-pi="${i}" data-help-key="analisis_bkCond">＋ ${esc(t('main.anBkOnlyThoseAdd'))}</button>`;
                 }
-                if (S.pieces.length > 1) head += `<button type="button" class="admin-icon-btn an-pc-del" data-bk="del" data-pi="${i}" aria-label="${esc(t('main.anBkDelPiece', { n: i + 1 }))}" title="${esc(t('main.anBkDelPiece', { n: i + 1 }))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
+                if (S.pieces.length > 1) head += `<button type="button" class="admin-icon-btn an-pc-del" data-bk="del" data-pi="${i}" data-help-key="analisis_bkDelPiece" aria-label="${esc(t('main.anBkDelPiece', { n: i + 1 }))}" title="${esc(t('main.anBkDelPiece', { n: i + 1 }))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
                 return `${opRow}<div class="an-pc"><div class="an-pc-h">${head}</div>${S.open === i && p.type === 'fn' ? rangeEditor(p, i) : ''}</div>`;
             }).join('');
         };
@@ -1591,7 +1591,7 @@ function openBlockDialog(editId) {
             const names = BK_FORMULA_FNS.filter(([n]) => !pre || n.startsWith(pre));
             const letters = /^[A-Z]{1,2}\d*$/.test(pre) ? pre.replace(/\d+$/, '') : '';
             const near = letters ? cols.filter((c) => c.letter.startsWith(letters)).slice(0, 6) : [];
-            $('#an-bk-fnrow').innerHTML = `<span class="an-bk-note">${esc(pre ? t('main.anBkFnStarts', { pre }) : t('main.anBkFnAll'))}</span>${names.map(([n, id]) => `<button type="button" class="an-chipbtn" data-bk="fnins" data-v="${n}" title="${esc(t(`main.anBkTip_${id}`))}">${n}</button>`).join('')}${names.length ? '' : `<span class="an-bk-note">${esc(t('main.anBkFnNone'))}</span>`}${near.length ? `<span class="an-bk-note an-fnrow-full">${esc(t('main.anBkColsStarts', { pre: letters }))}</span>${near.map((c) => `<button type="button" class="an-chipbtn" data-bk="refins" data-v="${esc(c.key)}" title="${esc(c.title)}">${esc(c.letter)} · ${esc(c.title)}</button>`).join('')}` : ''}`;
+            $('#an-bk-fnrow').innerHTML = `<span class="an-bk-note">${esc(pre ? t('main.anBkFnStarts', { pre }) : t('main.anBkFnAll'))}</span>${names.map(([n, id]) => `<button type="button" class="an-chipbtn" data-bk="fnins" data-v="${n}" data-help-key="analisis_bkFnIns" title="${esc(t(`main.anBkTip_${id}`))}">${n}</button>`).join('')}${names.length ? '' : `<span class="an-bk-note">${esc(t('main.anBkFnNone'))}</span>`}${near.length ? `<span class="an-bk-note an-fnrow-full">${esc(t('main.anBkColsStarts', { pre: letters }))}</span>${near.map((c) => `<button type="button" class="an-chipbtn" data-bk="refins" data-v="${esc(c.key)}" data-help-key="analisis_bkRefIns" title="${esc(c.title)}">${esc(c.letter)} · ${esc(c.title)}</button>`).join('')}` : ''}`;
         };
         const insertFn = (name) => {
             const el = xl(); const { pre, pos } = prefixAt();
@@ -1628,14 +1628,14 @@ function openBlockDialog(editId) {
         const searchList = () => { const q = bkFold(($('#an-bk-srq') && $('#an-bk-srq').value || '').trim()); return cols.filter((c) => !q || bkFold(c.title).includes(q) || c.letter.toLowerCase().startsWith(q)); };
         const drawSearch = (first) => {
             const el = $('#an-bk-sr'); if (!S.sr) return;
-            if (first || !$('#an-bk-srq')) el.innerHTML = `<div class="an-pkh"><b>${esc(t('main.anBkSearchCol'))}</b><button type="button" class="an-link" data-bk="srclose">${esc(t('main.anBkClose'))}</button></div><input type="text" id="an-bk-srq" autocomplete="off" placeholder="${esc(t('main.anBkSearchPlaceholder'))}" aria-label="${esc(t('main.anBkSearchCol'))}"><div class="an-srl" id="an-bk-srl" role="listbox"></div><span class="an-bk-note">${esc(t('main.anBkSearchNote'))}</span>`;
+            if (first || !$('#an-bk-srq')) el.innerHTML = `<div class="an-pkh"><b>${esc(t('main.anBkSearchCol'))}</b><button type="button" class="an-link" data-bk="srclose" data-help-key="analisis_bkSearchClose">${esc(t('main.anBkClose'))}</button></div><input type="text" id="an-bk-srq" data-help-key="analisis_bkSearchBox" autocomplete="off" placeholder="${esc(t('main.anBkSearchPlaceholder'))}" aria-label="${esc(t('main.anBkSearchCol'))}"><div class="an-srl" id="an-bk-srl" role="listbox"></div><span class="an-bk-note">${esc(t('main.anBkSearchNote'))}</span>`;
             const list = searchList().slice(0, 80);
             if (S.sr.act >= list.length) S.sr.act = Math.max(0, list.length - 1);
             const q = bkFold(($('#an-bk-srq').value || '').trim());
             $('#an-bk-srl').innerHTML = list.length ? list.map((c, k) => {
                 const at = q ? bkFold(c.title).indexOf(q) : -1;
                 const nm = at >= 0 ? `${esc(c.title.slice(0, at))}<mark>${esc(c.title.slice(at, at + q.length))}</mark>${esc(c.title.slice(at + q.length))}` : esc(c.title);
-                return `<button type="button" class="an-sri${k === S.sr.act ? ' act' : ''}" role="option" data-bk="srpick" data-v="${esc(c.key)}"><b>${esc(c.letter)}</b><span>${nm}</span></button>`;
+                return `<button type="button" class="an-sri${k === S.sr.act ? ' act' : ''}" role="option" data-help-key="analisis_bkSearchPick" data-bk="srpick" data-v="${esc(c.key)}"><b>${esc(c.letter)}</b><span>${nm}</span></button>`;
             }).join('') : `<div class="an-bk-note an-srnone">${esc(t('main.anBkSearchNone'))}</div>`;
             if (first) setTimeout(() => { const i = $('#an-bk-srq'); if (i) i.focus(); }, 0);
         };
@@ -1767,28 +1767,28 @@ function openCriterionDialog(editId) {
         : { name: '', cls: '', decimals: null, rules: [{ conds: [blankCond()], join: 'and', res: blankRes('text') }], otherwise: blankRes('empty') };
     const html = `<h3>${esc(t(editing ? 'main.anCriterionEditTitle' : 'main.anCriterionTitle'))}</h3>
         <div class="an-f2">
-            <div><label for="an-cr-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-cr-name" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
-            <div><label for="an-cr-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-cr-cls" maxlength="40" autocomplete="off" list="an-cr-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-cr-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
-            <div><label for="an-cr-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-cr-dec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
+            <div><label for="an-cr-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-cr-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
+            <div><label for="an-cr-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-cr-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-cr-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-cr-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
+            <div><label for="an-cr-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-cr-dec" data-help-key="analisis_addDec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
         </div>
         <p class="reg-field-label">${esc(t('main.anRules'))}</p>
         <div class="an-rules" id="an-cr-rules"></div>
-        <p><button type="button" class="btn btn-secondary" data-an-addrule><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddRule'))}</button> <button type="button" class="btn btn-secondary" data-an-addscan data-help-key="anReglaBloque"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddScanRule'))}</button></p>
+        <p><button type="button" class="btn btn-secondary" data-an-addrule data-help-key="analisis_crAddRule"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddRule'))}</button> <button type="button" class="btn btn-secondary" data-an-addscan data-help-key="anReglaBloque"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddScanRule'))}</button></p>
         <div class="an-step" id="an-cr-other"></div>
         <p class="reg-field-label">${esc(t('main.anFormulaExcel'))}</p>
         <div class="an-formula" id="an-cr-formula">—</div>
         <div id="an-cr-preview"></div>
         <p class="admin-error" id="an-cr-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go>${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
         const $ = (sel) => overlay.querySelector(sel);
         $('#an-cr-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
         const colSel = (value, attrs) => `<select ${attrs}>${pickable.map((c) => `<option value="${esc(c.key)}"${value === c.key ? ' selected' : ''}>${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}</select>`;
         const resultEditor = (res, scope, types = RESULT_TYPES) => {
-            const typeSel = `<select data-cr="${scope}" data-f="rtype">${types.map((r) => `<option value="${r}"${res.type === r ? ' selected' : ''}>${esc(t(`main.anRes_${r}`))}</option>`).join('')}</select>`;
-            if (res.type === 'text') return `${typeSel}<input type="text" maxlength="80" data-cr="${scope}" data-f="rtext" value="${esc(res.text)}" placeholder="${esc(t('main.anResTextPh'))}" aria-label="${esc(t('main.anRes_text'))}">`;
-            if (res.type === 'value') return `${typeSel}<input type="text" inputmode="decimal" data-cr="${scope}" data-f="rvalue" value="${esc(res.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anRes_value'))}">`;
-            if (res.type === 'col') return `${typeSel}${colSel(res.col, `data-cr="${scope}" data-f="rcol"`)}`;
+            const typeSel = `<select data-cr="${scope}" data-f="rtype" data-help-key="analisis_crResType" aria-label="${esc(t('main.anThen'))}">${types.map((r) => `<option value="${r}"${res.type === r ? ' selected' : ''}>${esc(t(`main.anRes_${r}`))}</option>`).join('')}</select>`;
+            if (res.type === 'text') return `${typeSel}<input type="text" maxlength="80" data-cr="${scope}" data-f="rtext" data-help-key="analisis_crResText" value="${esc(res.text)}" placeholder="${esc(t('main.anResTextPh'))}" aria-label="${esc(t('main.anRes_text'))}">`;
+            if (res.type === 'value') return `${typeSel}<input type="text" inputmode="decimal" data-cr="${scope}" data-f="rvalue" data-help-key="analisis_crResValue" value="${esc(res.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anRes_value'))}">`;
+            if (res.type === 'col') return `${typeSel}${colSel(res.col, `data-cr="${scope}" data-f="rcol" data-help-key="analisis_crResCol" aria-label="${esc(t('main.anBkColumn'))}"`)}`;
             return typeSel;
         };
         // la regla de bloque: recorre las columnas del bloque (de izquierda a derecha o al revés) y se queda con la primera donde se cumple la condición
@@ -1796,14 +1796,14 @@ function openCriterionDialog(editId) {
             const attrs = (f) => `data-cr="r${i}" data-f="${f}"`;
             const c = rule.cond; let vals = '';
             if (!NO_VALUE_COND_OPS.has(c.op)) {
-                vals = `<input type="text" ${NUMERIC_COND_OPS.has(c.op) ? 'inputmode="decimal"' : ''} ${attrs('sval')} value="${esc(c.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
-                if (c.op === 'between') vals += `<span>${esc(t('main.anBetweenAnd'))}</span><input type="text" inputmode="decimal" ${attrs('sval2')} value="${esc(c.value2)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
+                vals = `<input type="text" ${NUMERIC_COND_OPS.has(c.op) ? 'inputmode="decimal"' : ''} ${attrs('sval')} data-help-key="analisis_crValue" value="${esc(c.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
+                if (c.op === 'between') vals += `<span>${esc(t('main.anBetweenAnd'))}</span><input type="text" inputmode="decimal" ${attrs('sval2')} data-help-key="analisis_crValue" value="${esc(c.value2)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
             }
-            const delBtn = draft.rules.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delrule="${i}" aria-label="${esc(t('main.anRemoveRule'))}" title="${esc(t('main.anRemoveRule'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : '';
+            const delBtn = draft.rules.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delrule="${i}" data-help-key="analisis_crDelRule" aria-label="${esc(t('main.anRemoveRule'))}" title="${esc(t('main.anRemoveRule'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : '';
             return `<div class="an-rule an-rule-scan"><div class="an-rulehead"><b>${esc(t('main.anScanTitle', { n: i + 1 }))}</b>${delBtn}</div>
-                <div class="an-cond"><span class="an-lead">${esc(t('main.anScanReview'))}</span><span>${esc(t('main.anBlockFrom'))}</span>${blockSelect(blockCols, attrs('sfrom'), rule.from)}<span>${esc(t('main.anBlockTo'))}</span>${blockSelect(blockCols, attrs('sto'), rule.to)}<button type="button" class="btn btn-secondary an-sm" data-an-markblock data-cr-scan="${i}">⌖ ${esc(t('main.anBlockMark'))}</button><span class="an-cnt">${esc(blockCountText(blockCount(blockCols, rule.from, rule.to)))}</span></div>
-                <div class="an-cond"><span class="an-lead">${esc(t('main.anScanDir'))}</span><select ${attrs('sdir')}><option value="asc"${rule.dir === 'asc' ? ' selected' : ''}>${esc(t('main.anScanDir_asc'))}</option><option value="desc"${rule.dir === 'desc' ? ' selected' : ''}>${esc(t('main.anScanDir_desc'))}</option></select></div>
-                <div class="an-cond"><span class="an-lead">${esc(t('main.anScanWhere'))}</span><select ${attrs('sop')}>${groupedOptions(COND_GROUPS, 'anCondGroup', 'anCond', c.op)}</select>${vals}</div>
+                <div class="an-cond"><span class="an-lead">${esc(t('main.anScanReview'))}</span><span>${esc(t('main.anBlockFrom'))}</span>${blockSelect(blockCols, `${attrs('sfrom')} data-help-key="analisis_crScanFrom" aria-label="${esc(t('main.anBlockFrom'))}"`, rule.from)}<span>${esc(t('main.anBlockTo'))}</span>${blockSelect(blockCols, `${attrs('sto')} data-help-key="analisis_crScanTo" aria-label="${esc(t('main.anBlockTo'))}"`, rule.to)}<button type="button" class="btn btn-secondary an-sm" data-an-markblock data-cr-scan="${i}" data-help-key="analisis_bkMark">⌖ ${esc(t('main.anBlockMark'))}</button><span class="an-cnt">${esc(blockCountText(blockCount(blockCols, rule.from, rule.to)))}</span></div>
+                <div class="an-cond"><span class="an-lead">${esc(t('main.anScanDir'))}</span><select ${attrs('sdir')} data-help-key="analisis_crScanDir" aria-label="${esc(t('main.anScanReview'))} ${esc(t('main.anScanDir'))}"><option value="asc"${rule.dir === 'asc' ? ' selected' : ''}>${esc(t('main.anScanDir_asc'))}</option><option value="desc"${rule.dir === 'desc' ? ' selected' : ''}>${esc(t('main.anScanDir_desc'))}</option></select></div>
+                <div class="an-cond"><span class="an-lead">${esc(t('main.anScanWhere'))}</span><select ${attrs('sop')} data-help-key="analisis_crOp" aria-label="${esc(t('main.anScanWhere'))}">${groupedOptions(COND_GROUPS, 'anCondGroup', 'anCond', c.op)}</select>${vals}</div>
                 <div class="an-cond"><span class="an-lead">${esc(t('main.anThen'))}</span>${resultEditor(rule.res, `r${i}`, SCAN_RESULT_TYPES)}</div></div>`;
         };
         const draw = () => {
@@ -1814,13 +1814,13 @@ function openCriterionDialog(editId) {
                     const attrs = (f) => `data-cr="r${i}" data-c="${j}" data-f="${f}"`;
                     let vals = '';
                     if (!NO_VALUE_COND_OPS.has(c.op)) {
-                        vals = `<input type="text" ${NUMERIC_COND_OPS.has(c.op) ? 'inputmode="decimal"' : ''} ${attrs('value')} value="${esc(c.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
-                        if (c.op === 'between') vals += `<span>${esc(t('main.anBetweenAnd'))}</span><input type="text" inputmode="decimal" ${attrs('value2')} value="${esc(c.value2)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
+                        vals = `<input type="text" ${NUMERIC_COND_OPS.has(c.op) ? 'inputmode="decimal"' : ''} ${attrs('value')} data-help-key="analisis_crValue" value="${esc(c.value)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
+                        if (c.op === 'between') vals += `<span>${esc(t('main.anBetweenAnd'))}</span><input type="text" inputmode="decimal" ${attrs('value2')} data-help-key="analisis_crValue" value="${esc(c.value2)}" placeholder="${esc(t('main.anArgValuePh'))}" aria-label="${esc(t('main.anArgValuePh'))}">`;
                     }
-                    return `<div class="an-cond"><span class="an-lead">${esc(lead)}</span>${colSel(c.col, attrs('col'))}<select ${attrs('op')}>${groupedOptions(COND_GROUPS, 'anCondGroup', 'anCond', c.op)}</select>${vals}${rule.conds.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delcond="${i}:${j}" aria-label="${esc(t('main.anRemoveCond'))}" title="${esc(t('main.anRemoveCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`;
+                    return `<div class="an-cond"><span class="an-lead">${esc(lead)}</span>${colSel(c.col, `${attrs('col')} data-help-key="analisis_crCol" aria-label="${esc(t('main.anIf'))}"`)}<select ${attrs('op')} data-help-key="analisis_crOp" aria-label="${esc(t('main.anTypeCriterion'))}">${groupedOptions(COND_GROUPS, 'anCondGroup', 'anCond', c.op)}</select>${vals}${rule.conds.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delcond="${i}:${j}" data-help-key="analisis_crDelCond" aria-label="${esc(t('main.anRemoveCond'))}" title="${esc(t('main.anRemoveCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`;
                 }).join('');
-                const join = rule.conds.length > 1 ? `<div class="an-cond"><span class="an-lead">${esc(t('main.anJoinLabel'))}</span><select data-cr="r${i}" data-f="join"><option value="and"${rule.join === 'and' ? ' selected' : ''}>${esc(t('main.anJoinAnd'))}</option><option value="or"${rule.join === 'or' ? ' selected' : ''}>${esc(t('main.anJoinOr'))}</option></select></div>` : '';
-                return `<div class="an-rule"><div class="an-rulehead"><b>${esc(t('main.anRuleN', { n: i + 1 }))}</b>${draft.rules.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delrule="${i}" aria-label="${esc(t('main.anRemoveRule'))}" title="${esc(t('main.anRemoveRule'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>${conds}${rule.conds.length < 5 ? `<div><button type="button" class="btn btn-secondary" data-an-addcond="${i}"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddCond'))}</button></div>` : ''}${join}<div class="an-cond"><span class="an-lead">${esc(t('main.anThen'))}</span>${resultEditor(rule.res, `r${i}`)}</div></div>`;
+                const join = rule.conds.length > 1 ? `<div class="an-cond"><span class="an-lead">${esc(t('main.anJoinLabel'))}</span><select data-cr="r${i}" data-f="join" data-help-key="analisis_crJoin" aria-label="${esc(t('main.anJoinLabel'))}"><option value="and"${rule.join === 'and' ? ' selected' : ''}>${esc(t('main.anJoinAnd'))}</option><option value="or"${rule.join === 'or' ? ' selected' : ''}>${esc(t('main.anJoinOr'))}</option></select></div>` : '';
+                return `<div class="an-rule"><div class="an-rulehead"><b>${esc(t('main.anRuleN', { n: i + 1 }))}</b>${draft.rules.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delrule="${i}" data-help-key="analisis_crDelRule" aria-label="${esc(t('main.anRemoveRule'))}" title="${esc(t('main.anRemoveRule'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>${conds}${rule.conds.length < 5 ? `<div><button type="button" class="btn btn-secondary" data-an-addcond="${i}" data-help-key="analisis_crAddCond"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddCond'))}</button></div>` : ''}${join}<div class="an-cond"><span class="an-lead">${esc(t('main.anThen'))}</span>${resultEditor(rule.res, `r${i}`)}</div></div>`;
             }).join('');
             $('#an-cr-other').innerHTML = `<b>·</b><span>${esc(t('main.anNoneMatch'))}</span>${resultEditor(draft.otherwise, 'o')}`;
         };
@@ -2007,6 +2007,7 @@ function setupFileFormat(table, cols) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'reg-fm-btn';
+        btn.dataset.helpKey = 'regFormatoColumna';
         btn.textContent = '⋮';
         btn.title = t('main.fmtOpen', { name: c.label });
         btn.setAttribute('aria-label', t('main.fmtOpen', { name: c.label }));
@@ -2309,7 +2310,7 @@ function openSelectMenu(td) {
     const el = document.createElement('div');
     el.className = 'an-selmenu';
     el.setAttribute('role', 'listbox');
-    el.innerHTML = (colDef.options || []).map((o) => `<button type="button" role="option" aria-selected="${o.t === current}" data-opt="${esc(o.id)}"><span class="an-pill" style="--pc:${SELECT_HEX[o.c] || SELECT_HEX.gris}">${esc(o.t)}</span></button>`).join('') + `<div class="an-selsep"></div><button type="button" data-opt="">${esc(t('main.anSelClear'))}</button>`;
+    el.innerHTML = (colDef.options || []).map((o) => `<button type="button" role="option" aria-selected="${o.t === current}" data-opt="${esc(o.id)}" data-help-key="analisis_selOpt"><span class="an-pill" style="--pc:${SELECT_HEX[o.c] || SELECT_HEX.gris}">${esc(o.t)}</span></button>`).join('') + `<div class="an-selsep"></div><button type="button" data-opt="" data-help-key="analisis_selClear">${esc(t('main.anSelClear'))}</button>`;
     document.body.appendChild(el);
     const rect = td.getBoundingClientRect();
     el.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - el.offsetWidth - 8))}px`;
@@ -2340,18 +2341,18 @@ function openSelectColumnDialog(editId) {
     const draft = { name: editing ? editing.name : '', cls: editing ? (editing.cls || '') : '', options: (editing ? editing.options : []).map((o) => ({ ...o })) };
     const html = `<h3>${esc(t(editing ? 'main.anSelEditTitle' : 'main.anSelTitle'))}</h3>
         <div class="an-f2">
-            <div><label for="an-sl-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-sl-name" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
-            <div><label for="an-sl-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-sl-cls" maxlength="40" autocomplete="off" list="an-sl-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-sl-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
+            <div><label for="an-sl-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-sl-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
+            <div><label for="an-sl-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-sl-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-sl-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-sl-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
         </div>
         <div class="an-sl-opts-box"><label>${esc(t('main.anSelOptions'))}</label><div class="an-sl-opts" id="an-sl-opts"></div>
-            <div class="an-sl-add"><input type="text" id="an-sl-new" maxlength="30" autocomplete="off" placeholder="${esc(t('main.anSelOptionPh'))}" aria-label="${esc(t('main.anSelOptionPh'))}"><button type="button" class="btn btn-secondary an-sm" id="an-sl-addb">${esc(t('main.anSelAdd'))}</button></div></div>
+            <div class="an-sl-add"><input type="text" id="an-sl-new" data-help-key="analisis_slNew" maxlength="30" autocomplete="off" placeholder="${esc(t('main.anSelOptionPh'))}" aria-label="${esc(t('main.anSelOptionPh'))}"><button type="button" class="btn btn-secondary an-sm" id="an-sl-addb" data-help-key="analisis_slAdd">${esc(t('main.anSelAdd'))}</button></div></div>
         <p class="admin-error" id="an-sl-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go>${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
         const $ = (sel) => overlay.querySelector(sel);
         const err = (text) => { const el = $('#an-sl-error'); el.textContent = text; el.hidden = !text; };
         const draw = () => {
-            $('#an-sl-opts').innerHTML = draft.options.map((o, i) => `<div class="an-sl-opt"><button type="button" class="an-sl-dot" data-sl-color="${i}" style="background:${SELECT_HEX[o.c] || SELECT_HEX.gris}" title="${esc(t('main.anSelColor'))}" aria-label="${esc(t('main.anSelColor'))}"></button><input type="text" data-sl-text="${i}" maxlength="30" value="${esc(o.t)}" aria-label="${esc(t('main.anSelOptionN', { n: i + 1 }))}"><button type="button" class="an-sl-x" data-sl-del="${i}" aria-label="${esc(t('main.anSelRemove'))}" title="${esc(t('main.anSelRemove'))}">×</button></div>`).join('');
+            $('#an-sl-opts').innerHTML = draft.options.map((o, i) => `<div class="an-sl-opt"><button type="button" class="an-sl-dot" data-sl-color="${i}" data-help-key="analisis_slColor" style="background:${SELECT_HEX[o.c] || SELECT_HEX.gris}" title="${esc(t('main.anSelColor'))}" aria-label="${esc(t('main.anSelColor'))}"></button><input type="text" data-sl-text="${i}" data-help-key="analisis_slText" maxlength="30" value="${esc(o.t)}" aria-label="${esc(t('main.anSelOptionN', { n: i + 1 }))}"><button type="button" class="an-sl-x" data-sl-del="${i}" data-help-key="analisis_slDel" aria-label="${esc(t('main.anSelRemove'))}" title="${esc(t('main.anSelRemove'))}">×</button></div>`).join('');
         };
         const addOption = () => {
             const input = $('#an-sl-new'); const text = input.value.trim();
@@ -2407,10 +2408,10 @@ function openCommentsPanel(td) {
     const colDef = st.data.columns[colAt];
     const html = `<h3>${esc(colDef ? colDef.label : '')} · ${esc(rowTitleAt(r))}</h3>
         <div class="an-cm-list" id="an-cm-list" aria-live="polite"><p class="admin-hint">${esc(t('main.anCmLoading'))}</p></div>
-        ${canWrite ? `<textarea id="an-cm-text" class="an-cm-text" maxlength="1000" rows="3" placeholder="${esc(t('main.anCmPlaceholder'))}" aria-label="${esc(t('main.anCmPlaceholder'))}"></textarea><p class="admin-hint">${esc(t('main.anCmNote'))}</p>`
+        ${canWrite ? `<textarea id="an-cm-text" data-help-key="analisis_cmText" class="an-cm-text" maxlength="1000" rows="3" placeholder="${esc(t('main.anCmPlaceholder'))}" aria-label="${esc(t('main.anCmPlaceholder'))}"></textarea><p class="admin-hint">${esc(t('main.anCmNote'))}</p>`
             : `<p class="admin-hint">${esc(!live ? t('main.anCmVersionNote') : (!st.canComment ? t('main.anCmNoPermission') : t('main.anCmInactiveNote')))}</p>`}
         <p class="admin-error" id="an-cm-error" role="alert" hidden></p>
-        <div class="admin-form-actions">${canWrite ? `<button type="button" class="btn" data-an-cmadd>${esc(t('main.anCmAddBtn'))}</button>` : ''}<button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.anCmClose'))}</button></div>`;
+        <div class="admin-form-actions">${canWrite ? `<button type="button" class="btn" data-an-cmadd data-help-key="analisis_cmAdd">${esc(t('main.anCmAddBtn'))}</button>` : ''}<button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.anCmClose'))}</button></div>`;
     modal(html, async (overlay) => {
         const list = overlay.querySelector('#an-cm-list');
         const drawList = (comments) => {
@@ -2464,11 +2465,11 @@ function openCommentColumnDialog(editId) {
     const html = `<h3>${esc(t(editing ? 'main.anCmEditTitle' : 'main.anCmTitle'))}</h3>
         <p class="admin-hint">${esc(t('main.anCmHint'))}</p>${dup ? `<p class="admin-hint an-cm-warn">${esc(t('main.anCmDupWarn'))}</p>` : ''}
         <div class="an-f2">
-            <div><label for="an-cm-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-cm-name" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
-            <div><label for="an-cm-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-cm-cls" maxlength="40" autocomplete="off" list="an-cm-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-cm-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
+            <div><label for="an-cm-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-cm-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
+            <div><label for="an-cm-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-cm-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-cm-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-cm-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
         </div>
         <p class="admin-error" id="an-cm-cerror" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go>${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
         const $ = (sel) => overlay.querySelector(sel);
         setTimeout(() => $('#an-cm-name').focus(), 0);
@@ -2510,6 +2511,7 @@ function updateFileNote() {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn btn-secondary reg-more-btn';
+            btn.setAttribute('data-help-key', 'regShowMore');
             btn.textContent = t(key);
             btn.addEventListener('click', action);
             note.appendChild(btn);
@@ -2630,8 +2632,8 @@ function drawVersions() {
     window.dispatchEvent(new Event('resize'));
 }
 function openAnnul(e) {
-    modal(`<h3>${esc(t('main.anAnnulTitle', { v: e.version }))}</h3><p class="admin-hint">${esc(t('main.anAnnulHint'))}</p><label for="an-n-note">${esc(t('main.regAnnulNote'))}</label><textarea id="an-n-note" rows="3" maxlength="300"></textarea>
-        <p class="admin-error" id="an-n-error" role="alert" hidden></p><div class="admin-form-actions"><button type="button" class="btn" data-an-go>${esc(t('main.anAnnul'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`, (overlay) => {
+    modal(`<h3>${esc(t('main.anAnnulTitle', { v: e.version }))}</h3><p class="admin-hint">${esc(t('main.anAnnulHint'))}</p><label for="an-n-note">${esc(t('main.regAnnulNote'))}</label><textarea id="an-n-note" rows="3" maxlength="300" data-help-key="analisis_annulNote"></textarea>
+        <p class="admin-error" id="an-n-error" role="alert" hidden></p><div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="anAnnul">${esc(t('main.anAnnul'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`, (overlay) => {
         overlay.querySelector('[data-an-go]').addEventListener('click', async (event) => {
             const btn = event.currentTarget; btn.disabled = true;
             try {

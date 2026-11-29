@@ -747,6 +747,7 @@ function toggleBtn(key, expanded) {
     btn.type = 'button';
     btn.className = 'perm-tree-toggle';
     btn.setAttribute('aria-expanded', String(expanded));
+    btn.setAttribute('data-help-key', 'saasArbol_toggle');
     btn.innerHTML = '<i class="bx bx-chevron-down" aria-hidden="true"></i>';
     btn.addEventListener('click', () => {
         if (expandedRows.has(key)) expandedRows.delete(key); else expandedRows.add(key);
@@ -975,6 +976,8 @@ function appendColorKindRow(panel, colorId, kind, onChange, view) {
             btn.style.backgroundColor = colorBrightness(hex) > 170 ? '#3a3f52' : '#f3f4f8';
         }
         btn.innerHTML = glyphHtml;
+        btn.setAttribute('aria-label', Dashboard.t(labelKey));
+        btn.setAttribute('data-help-key', 'saasArbol_colorKind');
         btn.addEventListener('click', (event) => { event.stopPropagation(); onChange(kindValue); });
         const cap = document.createElement('span');
         cap.className = 'perm-tree-color-kind-cap';
@@ -1061,6 +1064,7 @@ function appendColorTargetTabs(panel, target, onChange) {
         btn.type = 'button';
         btn.className = `perm-tree-color-target-tab${target === value ? ' perm-tree-color-target-tab-active' : ''}`;
         btn.textContent = Dashboard.t(labelKey);
+        btn.setAttribute('data-help-key', 'saasArbol_colorTarget');
         btn.addEventListener('click', (event) => { event.stopPropagation(); onChange(value); });
         row.appendChild(btn);
     };
@@ -1092,6 +1096,7 @@ function appendColorPalette(panel, colorId, kind, onPick) {
         swatch.className = small ? 'perm-tree-color-swatch perm-tree-color-swatch-sm' : 'perm-tree-color-swatch';
         swatch.style.backgroundColor = hex;
         swatch.setAttribute('aria-label', hex);
+        swatch.setAttribute('data-help-key', 'saasArbol_colorSwatch');
         if (currentHex === hex) {
             swatch.classList.add('perm-tree-color-swatch-selected');
             swatch.innerHTML = '<i class="bx bx-check" aria-hidden="true"></i>';
@@ -1125,6 +1130,7 @@ function appendColorPalette(panel, colorId, kind, onPick) {
     moreBtn.type = 'button';
     moreBtn.className = 'perm-tree-color-more-btn';
     moreBtn.textContent = Dashboard.t('admin.masterTreeMoreColors');
+    moreBtn.setAttribute('data-help-key', 'saasArbol_colorMore');
     moreBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         closeColorPanel();
@@ -1289,8 +1295,8 @@ function ensureColorDialog() {
         <div class="modal-panel perm-tree-color-dialog" role="dialog" aria-modal="true" aria-labelledby="perm-tree-color-dialog-title">
             <h3 id="perm-tree-color-dialog-title">${Dashboard.t('admin.masterTreeChooseColor')}</h3>
             <div class="perm-tree-color-tabs">
-                <button type="button" class="perm-tree-color-tab perm-tree-color-tab-active" data-tab="std">${Dashboard.t('admin.masterTreeColorTabStandard')}</button>
-                <button type="button" class="perm-tree-color-tab" data-tab="custom">${Dashboard.t('admin.masterTreeColorTabCustom')}</button>
+                <button type="button" class="perm-tree-color-tab perm-tree-color-tab-active" data-tab="std" data-help-key="saasArbol_colorDlgTab">${Dashboard.t('admin.masterTreeColorTabStandard')}</button>
+                <button type="button" class="perm-tree-color-tab" data-tab="custom" data-help-key="saasArbol_colorDlgTab">${Dashboard.t('admin.masterTreeColorTabCustom')}</button>
             </div>
             <div class="perm-tree-color-tab-panel" data-panel="std">
                 <div class="perm-tree-color-mosaic" data-role="mosaic"></div>
@@ -1299,11 +1305,11 @@ function ensureColorDialog() {
             <div class="perm-tree-color-tab-panel" data-panel="custom" hidden>
                 <div class="perm-tree-color-sv-row">
                     <div class="perm-tree-color-sv-wrap">
-                        <canvas data-role="sv-canvas" width="220" height="150" class="perm-tree-color-sv-canvas"></canvas>
+                        <canvas data-role="sv-canvas" width="220" height="150" class="perm-tree-color-sv-canvas" aria-label="${Dashboard.t('admin.masterTreeColorTabCustom')}" data-help-key="saasArbol_colorSquare"></canvas>
                         <div class="perm-tree-color-sv-marker" data-role="sv-marker"></div>
                     </div>
                     <div class="perm-tree-color-hue-wrap">
-                        <div class="perm-tree-color-hue-strip" data-role="hue-strip"></div>
+                        <div class="perm-tree-color-hue-strip" data-role="hue-strip" aria-label="${Dashboard.t('admin.masterTreeColorTabCustom')}" data-help-key="saasArbol_colorHue"></div>
                         <div class="perm-tree-color-hue-arrow" data-role="hue-arrow"></div>
                     </div>
                 </div>
@@ -1313,13 +1319,13 @@ function ensureColorDialog() {
                 </div>
                 <div class="perm-tree-color-rgb-grid">
                     <label>${Dashboard.t('admin.masterTreeColorRed')}</label>
-                    <input type="number" min="0" max="255" data-role="rgb-r" class="perm-tree-color-rgb-input">
+                    <input type="number" min="0" max="255" data-role="rgb-r" class="perm-tree-color-rgb-input" aria-label="${Dashboard.t('admin.masterTreeColorRed')}" data-help-key="saasArbol_colorRgb">
                     <label>${Dashboard.t('admin.masterTreeColorGreen')}</label>
-                    <input type="number" min="0" max="255" data-role="rgb-g" class="perm-tree-color-rgb-input">
+                    <input type="number" min="0" max="255" data-role="rgb-g" class="perm-tree-color-rgb-input" aria-label="${Dashboard.t('admin.masterTreeColorGreen')}" data-help-key="saasArbol_colorRgb">
                     <label>${Dashboard.t('admin.masterTreeColorBlue')}</label>
-                    <input type="number" min="0" max="255" data-role="rgb-b" class="perm-tree-color-rgb-input">
+                    <input type="number" min="0" max="255" data-role="rgb-b" class="perm-tree-color-rgb-input" aria-label="${Dashboard.t('admin.masterTreeColorBlue')}" data-help-key="saasArbol_colorRgb">
                     <label>${Dashboard.t('admin.masterTreeColorHex')}</label>
-                    <input type="text" data-role="hex-input" class="perm-tree-color-hex-input">
+                    <input type="text" data-role="hex-input" class="perm-tree-color-hex-input" aria-label="${Dashboard.t('admin.masterTreeColorHex')}" data-help-key="saasArbol_colorHex">
                 </div>
             </div>
             <div class="perm-tree-color-dialog-footer">
@@ -1385,6 +1391,8 @@ function ensureColorDialog() {
             cell.className = 'perm-tree-color-hex-cell';
             cell.style.backgroundColor = hex;
             cell.style.clipPath = hexClip;
+            cell.setAttribute('aria-label', hex);
+            cell.setAttribute('data-help-key', 'saasArbol_colorCell');
             cell.addEventListener('click', () => setPicked(hex));
             row.appendChild(cell);
         }
@@ -1399,6 +1407,8 @@ function ensureColorDialog() {
         cell.className = 'perm-tree-color-hex-cell perm-tree-color-hex-cell-sm';
         cell.style.backgroundColor = hex;
         cell.style.clipPath = hexClip;
+        cell.setAttribute('aria-label', hex);
+        cell.setAttribute('data-help-key', 'saasArbol_colorCell');
         cell.addEventListener('click', () => setPicked(hex));
         grayRow.appendChild(cell);
     }
@@ -1692,17 +1702,20 @@ function renderClassificationCreateUI(cell, ctx) {
     input.type = 'text';
     input.className = 'perm-tree-mstatus-class-create-input';
     input.placeholder = Dashboard.t('admin.masterTreeClassificationCreatePlaceholder');
+    input.setAttribute('data-help-key', 'saasArbol_classCreateName');
     const confirmBtn = document.createElement('button');
     confirmBtn.type = 'button';
     confirmBtn.className = 'perm-tree-mstatus-class-create-btn';
     confirmBtn.title = Dashboard.t('admin.masterTreeClassificationCreateConfirm');
     confirmBtn.setAttribute('aria-label', confirmBtn.title);
+    confirmBtn.setAttribute('data-help-key', 'saasArbol_classCreateOk');
     confirmBtn.innerHTML = '<i class="bx bx-check" aria-hidden="true"></i>';
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'perm-tree-mstatus-class-create-btn perm-tree-mstatus-class-create-btn-cancel';
     cancelBtn.title = Dashboard.t('admin.cancel');
     cancelBtn.setAttribute('aria-label', cancelBtn.title);
+    cancelBtn.setAttribute('data-help-key', 'saasArbol_classCreateCancel');
     cancelBtn.innerHTML = '<i class="bx bx-x" aria-hidden="true"></i>';
     wrap.append(input, confirmBtn, cancelBtn);
     cell.appendChild(wrap);
@@ -2148,6 +2161,7 @@ function leafToggleBtn(key, expanded) {
     btn.type = 'button';
     btn.className = 'perm-tree-toggle';
     btn.setAttribute('aria-expanded', String(expanded));
+    btn.setAttribute('data-help-key', 'saasArbol_toggle');
     btn.innerHTML = '<i class="bx bx-chevron-down" aria-hidden="true"></i>';
     btn.addEventListener('click', () => {
         if (expandedLeaves.has(key)) expandedLeaves.delete(key); else expandedLeaves.add(key);
@@ -2529,6 +2543,14 @@ function buildHeader() {
     return header;
 }
 
+// El chevron de cada renglón no trae texto (es un ícono): se nombra con la etiqueta de su propio renglón, para Modo ayuda y para lectores de pantalla.
+function labelTreeToggles() {
+    listEl.querySelectorAll('.perm-tree-row').forEach((row) => {
+        const toggle = row.querySelector(':scope > .perm-tree-toggle');
+        const label = row.querySelector('.perm-tree-mstatus-label');
+        if (toggle && label && !toggle.hasAttribute('aria-label')) toggle.setAttribute('aria-label', label.textContent.trim());
+    });
+}
 function renderList() {
     listEl.innerHTML = '';
     listEl.appendChild(buildHeader());
@@ -2785,6 +2807,7 @@ function renderList() {
         });
     });
 
+    labelTreeToggles();
     alignLabelColumnWidth();
     applyStatusFit();
 

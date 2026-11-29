@@ -165,9 +165,11 @@ function makeMultiSelect(labelKey, helpKey) {
         const box = el('input', 'cp-search');
         box.type = 'search';
         box.placeholder = tx('main.cpBuscar');
+        box.setAttribute('data-help-key', 'aaFiltroBuscarOpcion');
         box.value = search;
         box.addEventListener('input', () => { search = box.value; renderList(); });
         const all = el('label', 'cp-opt cp-opt-all');
+        all.setAttribute('data-help-key', 'aaFiltroTodos');
         const allBox = el('input');
         allBox.type = 'checkbox';
         allBox.checked = selected === null;
@@ -179,6 +181,7 @@ function makeMultiSelect(labelKey, helpKey) {
             const text = search.trim().toLowerCase();
             options.filter((o) => !text || o.label.toLowerCase().includes(text)).forEach((o) => {
                 const row = el('label', 'cp-opt');
+                row.setAttribute('data-help-key', 'aaFiltroOpcion');
                 const cb = el('input');
                 cb.type = 'checkbox';
                 cb.checked = selected !== null && selected.has(o.value);
@@ -277,6 +280,7 @@ function buildPage() {
     VIEWS.forEach((v) => {
         const b = el('button', 'aa-seg-btn', tx(v === 'assets' ? 'main.aaVistaActivos' : 'main.aaVistaFechas'));
         b.type = 'button';
+        b.setAttribute('data-help-key', v === 'assets' ? 'aaVistaActivos' : 'aaVistaFechas');
         b.addEventListener('click', () => { if (view === v) return; view = v; store.set('aa_view', v); refreshViewButtons(); render({ scrollToToday: true }); });
         viewButtons[v] = b;
         seg.appendChild(b);
@@ -314,9 +318,11 @@ function buildPage() {
     sub.append(toggle, summaryEl);
     tableHost = el('div', 'aa-scroll');
     tableHost.setAttribute('data-help-key', 'aaCuadro');
+    tableHost.setAttribute('aria-label', tx('menu.catCentroDistActividadesActivos'));
     tableHost.addEventListener('scroll', onScroll, { passive: true });
     moreBtn = el('button', 'btn btn-secondary aa-more', tx('main.aaCargarMas', { n: PAGE_DAYS }));
     moreBtn.type = 'button';
+    moreBtn.setAttribute('data-help-key', 'aaCargarMas');
     moreBtn.hidden = true;
     moreBtn.addEventListener('click', () => loadOlder());
     root.append(bar, sub, tableHost, moreBtn);
@@ -408,6 +414,7 @@ function compute() {
 function markButton(it, asset) {
     const b = el('button', `aa-m aa-m-${it.result}`, timeText(it.at));
     b.type = 'button';
+    b.setAttribute('data-help-key', 'aaMarca');
     const parts = [asset.code, resultText(it.result)];
     if (it.temperature !== null && it.temperature !== undefined) parts.push(`${numText(it.temperature)} °C`);
     if (it.humidity !== null && it.humidity !== undefined) parts.push(`${numText(it.humidity)} %`);
@@ -433,6 +440,7 @@ function cellContent(list, asset, day, model) {
     if (list.length > MAX_STACK) {
         const more = el('button', 'aa-m aa-m-more', tx('main.aaMasN', { n: list.length - MAX_STACK }));
         more.type = 'button';
+        more.setAttribute('data-help-key', 'aaMasMarcas');
         more.addEventListener('click', () => openDayList(asset, day, list));
         box.appendChild(more);
     }
@@ -451,6 +459,7 @@ function gapHeader(info) {
     th.dataset.col = 'colAaFecha';
     const b = el('button', 'aa-gap-btn');
     b.type = 'button';
+    b.setAttribute('data-help-key', 'aaFechaOculta');
     b.title = tx('main.aaMostrarFecha');
     b.appendChild(el('span', 'aa-gap-label', tx('main.aaSinActividadDia', { date: dayShort(info.key) })));
     b.addEventListener('click', () => { revealed.add(info.key); render(); });
@@ -460,6 +469,7 @@ function gapHeader(info) {
 function assetCell(a, className) {
     const td = el('td', `aa-stick2 ${className || ''}`.trim());
     td.dataset.col = 'colAaActivo';
+    td.setAttribute('data-help-key', 'aaColActivo');
     td.appendChild(el('b', '', a.code));
     td.appendChild(el('small', 'aa-sub', [a.typeName, a.name && a.name !== a.typeName ? a.name : ''].filter(Boolean).join(' · ')));
     td.title = [a.code, a.name, a.typeName, a.costCenterName].filter(Boolean).join(' · ');
@@ -471,13 +481,15 @@ function renderAssetsView(model) {
     const head = el('tr');
     const thC = el('th', 'aa-stick', tx('main.colAaClasificacion'));
     thC.dataset.col = 'colAaClasificacion';
+    thC.setAttribute('data-help-key', 'aaColClasificacion');
     const thA = el('th', 'aa-stick2', tx('main.colAaActivo'));
     thA.dataset.col = 'colAaActivo';
+    thA.setAttribute('data-help-key', 'aaColActivo');
     head.append(thC, thA);
     model.days.forEach((d) => {
         if (d.hidden) { head.appendChild(gapHeader(d)); return; }
         const th = el('th', d.today ? 'aa-today' : '');
-        th.dataset.col = 'colAaFecha';
+        th.setAttribute('data-help-key', 'aaColFecha'); // sin data-col: con él, Modo ayuda nombraría a todos los días como el primero
         th.appendChild(dayHeaderContent(d));
         head.appendChild(th);
     });
@@ -492,6 +504,7 @@ function renderAssetsView(model) {
             if (index === 0) {
                 const td = el('td', 'aa-stick aa-cls-cell');
                 td.dataset.col = 'colAaClasificacion';
+                td.setAttribute('data-help-key', 'aaColClasificacion');
                 td.rowSpan = g.list.length;
                 td.appendChild(el('b', '', g.name || tx('main.aaSinClasificacion')));
                 td.appendChild(el('small', 'aa-sub', tx(g.list.length === 1 ? 'main.aaUnActivo' : 'main.aaNActivos', { n: g.list.length })));
@@ -517,17 +530,19 @@ function renderDatesView(model) {
     const classRow = el('tr', 'aa-cls');
     const corner = el('th', 'aa-stick', tx('main.colAaClasificacion'));
     corner.dataset.col = 'colAaClasificacion';
+    corner.setAttribute('data-help-key', 'aaColClasificacion');
     classRow.appendChild(corner);
     const groups = [];
     model.assets.forEach((a) => { const name = a.className || ''; const last = groups[groups.length - 1]; if (last && last.name === name) last.list.push(a); else groups.push({ name, list: [a] }); });
-    groups.forEach((g) => { const th = el('th', 'aa-cls-head', g.name || tx('main.aaSinClasificacion')); th.colSpan = g.list.length; th.dataset.col = 'colAaClasificacion'; classRow.appendChild(th); });
+    groups.forEach((g) => { const th = el('th', 'aa-cls-head', g.name || tx('main.aaSinClasificacion')); th.colSpan = g.list.length; th.dataset.col = 'colAaClasificacion'; th.setAttribute('data-help-key', 'aaColClasificacion'); classRow.appendChild(th); });
     const assetRow = el('tr');
     const dateHead = el('th', 'aa-stick', tx('main.aaFechaActivo'));
     dateHead.dataset.col = 'colAaFecha';
+    dateHead.setAttribute('data-help-key', 'aaColFecha');
     assetRow.appendChild(dateHead);
     model.assets.forEach((a) => {
         const th = el('th', 'aa-asset-head');
-        th.dataset.col = 'colAaActivo';
+        th.setAttribute('data-help-key', 'aaColActivo'); // sin data-col: con él, Modo ayuda nombraría a todos los activos como el primero
         th.appendChild(el('b', '', a.code));
         th.appendChild(el('small', 'aa-sub', a.typeName || a.name || ''));
         th.title = [a.code, a.name, a.typeName, a.costCenterName].filter(Boolean).join(' · ');
@@ -543,6 +558,7 @@ function renderDatesView(model) {
             td.colSpan = span;
             const b = el('button', 'aa-gap-btn aa-gap-row');
             b.type = 'button';
+            b.setAttribute('data-help-key', 'aaFechaOculta');
             b.title = tx('main.aaMostrarFecha');
             b.appendChild(el('span', 'aa-gap-label', tx('main.aaSinActividadDiaOculta', { date: dayShort(d.key) })));
             b.addEventListener('click', () => { revealed.add(d.key); render(); });
@@ -553,7 +569,7 @@ function renderDatesView(model) {
         }
         const tr = el('tr', d.today ? 'aa-today' : '');
         const dateCell = el('td', 'aa-stick');
-        dateCell.dataset.col = 'colAaFecha';
+        dateCell.setAttribute('data-help-key', 'aaColFecha'); // sin data-col: con él, Modo ayuda nombraría a todos los días como el encabezado
         dateCell.appendChild(dayHeaderContent(d));
         tr.appendChild(dateCell);
         model.assets.forEach((a) => {
@@ -604,9 +620,10 @@ function openDialog(title, subtitle) {
     overlay.addEventListener('click', (event) => { if (event.target === overlay) close(); });
     return { panel, close };
 }
-function dlgButton(label, { primary = false, onClick } = {}) {
+function dlgButton(label, { primary = false, onClick, help } = {}) {
     const b = el('button', primary ? 'btn' : 'btn btn-secondary', label);
     b.type = 'button';
+    if (help) b.setAttribute('data-help-key', help);
     if (onClick) b.addEventListener('click', onClick);
     return b;
 }
@@ -619,7 +636,7 @@ function openDayList(asset, day, list) {
         main.appendChild(el('span', `aa-m aa-m-${it.result}`, timeText(it.at)));
         main.appendChild(el('small', '', [it.person, resultText(it.result)].filter(Boolean).join(' · ')));
         row.appendChild(main);
-        row.appendChild(dlgButton(tx('main.aaVerDetalle'), { onClick: () => { dlg.close(); openDetail(it.id); } }));
+        row.appendChild(dlgButton(tx('main.aaVerDetalle'), { help: 'aaVerDetalle', onClick: () => { dlg.close(); openDetail(it.id); } }));
         body.appendChild(row);
     });
     dlg.panel.appendChild(body);
@@ -672,6 +689,7 @@ async function openDetail(id) {
         evid.appendChild(el('p', 'aa-evid-title', tx('main.colAaEvidencias')));
         if (d.hasPhoto) {
             const link = el('a', 'aa-photo');
+            link.setAttribute('data-help-key', 'aaFoto');
             link.href = `/api/business/temperatures/${d.id}/photo`;
             link.target = '_blank';
             link.rel = 'noopener';
@@ -684,12 +702,14 @@ async function openDetail(id) {
         } else evid.appendChild(el('p', 'asset-crit-empty', tx('main.aaSinFoto')));
         dlg.panel.appendChild(evid);
         const control = el('details', 'aa-control');
-        control.appendChild(el('summary', '', tx('menu.classControlInterno')));
+        const controlTitle = el('summary', '', tx('menu.classControlInterno'));
+        controlTitle.setAttribute('data-help-key', 'aaControlInterno');
+        control.appendChild(controlTitle);
         const list = el('div', 'aa-kv');
         SYSTEM_KEYS.forEach((key) => list.appendChild(kvRow(`main.${key}`, d[key] === undefined || d[key] === '' ? '—' : String(d[key]))));
         control.appendChild(list);
         dlg.panel.appendChild(control);
-        actions.insertBefore(dlgButton(tx('main.aaVerActivo'), { onClick: () => { window.location.href = 'GesCentroDistActivos.html'; } }), actions.firstChild);
+        actions.insertBefore(dlgButton(tx('main.aaVerActivo'), { help: 'aaVerActivo', onClick: () => { window.location.href = 'GesCentroDistActivos.html'; } }), actions.firstChild);
     } catch (err) {
         dlg.panel.querySelector('h3').textContent = tx('main.aaDetalleTitulo', { code: '', name: '' }).trim();
         dlg.panel.appendChild(el('p', 'asset-crit-empty', tx('admin.loadError')));

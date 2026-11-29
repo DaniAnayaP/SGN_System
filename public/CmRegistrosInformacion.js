@@ -97,20 +97,21 @@ function renderManage() {
     const title = document.createElement('h2'); title.className = 'an-title'; title.textContent = regName(reg); bar.appendChild(title);
     if (reg.status !== 'active') { const off = document.createElement('span'); off.className = 'reg-pill reg-pill-off'; off.textContent = t('main.regStatus_inactive'); bar.appendChild(off); }
     if (reg.obsolete) { const ob = document.createElement('span'); ob.className = 'reg-pill reg-pill-off'; ob.textContent = t('main.regStatus_obsolete'); bar.appendChild(ob); }
-    const make = (icon, key, onClick) => {
+    const make = (icon, key, onClick, helpKey) => {
         const btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'btn btn-secondary reg-manage-btn';
+        if (helpKey) btn.dataset.helpKey = helpKey;
         btn.innerHTML = `<i class="bx ${icon}" aria-hidden="true"></i> <span>${esc(t(key))}</span>`;
         btn.addEventListener('click', onClick);
         bar.appendChild(btn);
         return btn;
     };
     if (!canManage && !st.canObsolete) return; // sin ningún permiso de administrar registros solo se ve el nombre
-    if (canManage && reg.custom) make('bx-edit', 'main.regRename', () => openRenameRegistry(reg));
-    if (canManage && reg.custom && reg.kind !== 'tabla' && !reg.lastLoad && !reg.obsolete) make('bx-table', 'main.regToTabla', () => openConvertRegistry(reg)); // solo mientras no tenga cargas
+    if (canManage && reg.custom) make('bx-edit', 'main.regRename', () => openRenameRegistry(reg), 'regInfo_btnRename');
+    if (canManage && reg.custom && reg.kind !== 'tabla' && !reg.lastLoad && !reg.obsolete) make('bx-table', 'main.regToTabla', () => openConvertRegistry(reg), 'regInfo_btnToTabla'); // solo mientras no tenga cargas
     if (canManage && reg.kind !== 'tabla' && !reg.obsolete && reg.periods && reg.periods.length) make('bx-transfer', 'main.regMigrate', () => openMigrateRegistry(reg)).dataset.helpKey = 'regMigrateBtn'; // pasar a tabla única (Daniel, 2026-11-27)
-    if (st.canObsolete) make(reg.obsolete ? 'bx-archive-out' : 'bx-archive-in', reg.obsolete ? 'main.regRestoreObsolete' : 'main.regMakeObsolete', () => toggleObsolete(reg));
-    if (canManage && reg.custom) make(reg.status === 'active' ? 'bx-hide' : 'bx-show', reg.status === 'active' ? 'main.regDeactivate' : 'main.regActivate', () => toggleRegistry(reg));
+    if (st.canObsolete) make(reg.obsolete ? 'bx-archive-out' : 'bx-archive-in', reg.obsolete ? 'main.regRestoreObsolete' : 'main.regMakeObsolete', () => toggleObsolete(reg), reg.obsolete ? 'regInfo_btnRestoreObsolete' : 'regInfo_btnMakeObsolete');
+    if (canManage && reg.custom) make(reg.status === 'active' ? 'bx-hide' : 'bx-show', reg.status === 'active' ? 'main.regDeactivate' : 'main.regActivate', () => toggleRegistry(reg), reg.status === 'active' ? 'regInfo_btnDeactivate' : 'regInfo_btnActivate');
 }
 // La opción «＋ Agregar nuevo registro» del menú lateral abre esta pantalla con ?nuevo=1: se muestra la ventana de alta (solo con el botón «Crear registro») y se limpia la dirección.
 function openNewFromMenu() {
@@ -145,9 +146,9 @@ async function sendRegistry(method, url, body) {
 // Registro nuevo: nombre, cada cuánto se carga y qué mide. Siempre lleva las mismas columnas de referencia (Unidad, Descripción Unidad, Código, Descripción, Categoría y UDM); al crearlo se abre su pantalla.
 function openCreateRegistry(afterClose) {
     openModal(`<h3>${esc(t('main.regNewTitle'))}</h3>
-        <label for="reg-n-name">${esc(t('main.regNewName'))}</label><input type="text" id="reg-n-name" maxlength="80" autocomplete="off">
+        <label for="reg-n-name">${esc(t('main.regNewName'))}</label><input type="text" id="reg-n-name" maxlength="80" autocomplete="off" data-help-key="regInfo_regName">
         <p class="admin-error" id="reg-n-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-reg-go>${esc(t('main.regNewCreate'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regNewDialog', (overlay) => {
+        <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regInfo_createGo">${esc(t('main.regNewCreate'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regNewDialog', (overlay) => {
         overlay.querySelector('#reg-n-name').focus();
         overlay.querySelector('#reg-n-name').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); overlay.querySelector('[data-reg-go]').click(); } });
         overlay.querySelector('[data-reg-go]').addEventListener('click', async (event) => {
@@ -163,9 +164,9 @@ function openCreateRegistry(afterClose) {
     }, afterClose);
 }
 function openRenameRegistry(reg) {
-    openModal(`<h3>${esc(t('main.regRename'))}</h3><label for="reg-r-name">${esc(t('main.regNewName'))}</label><input type="text" id="reg-r-name" maxlength="80" value="${esc(reg.name)}" autocomplete="off">
+    openModal(`<h3>${esc(t('main.regRename'))}</h3><label for="reg-r-name">${esc(t('main.regNewName'))}</label><input type="text" id="reg-r-name" maxlength="80" value="${esc(reg.name)}" autocomplete="off" data-help-key="regInfo_regName">
         <p class="admin-error" id="reg-r-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-reg-go>${esc(t('main.regRename'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regRenameDialog', (overlay) => {
+        <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regInfo_renameGo">${esc(t('main.regRename'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regRenameDialog', (overlay) => {
         overlay.querySelector('#reg-r-name').focus();
         overlay.querySelector('[data-reg-go]').addEventListener('click', async (event) => {
             const btn = event.currentTarget; btn.disabled = true;
@@ -194,7 +195,8 @@ function openMigrateRegistry(reg) {
         };
         const showError = (e) => { const el = body.querySelector('#reg-mg-error'); if (!el) return; el.textContent = regErrorText(e && e.body); el.hidden = false; };
         const buttons = (...list) => `<div class="admin-form-actions">${list.join('')}</div>`;
-        const btn = (id, key, cls = '') => `<button type="button" class="btn ${cls}" data-mg="${id}">${esc(t(key))}</button>`;
+        const MG_HELP = { go: 'regInfo_migGo', confirm: 'regInfo_migConfirm', discard: 'regInfo_migDiscard', open: 'regInfo_migOpen' }; // «Cancelar» y «Cerrar» ya se explican solos
+        const btn = (id, key, cls = '') => `<button type="button" class="btn ${cls}" data-mg="${id}"${MG_HELP[id] ? ` data-help-key="${MG_HELP[id]}"` : ''}>${esc(t(key))}</button>`;
         const stopTimer = () => { clearInterval(timer); timer = null; };
         const startTimer = () => { if (!timer) timer = setInterval(refresh, 1500); };
         const bind = (id, fn) => { const b = body.querySelector(`[data-mg="${id}"]`); if (b) b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { b.disabled = false; showError(e); } }); };
@@ -218,7 +220,7 @@ function openMigrateRegistry(reg) {
             stopTimer();
             if (status === 'none') {
                 body.innerHTML = `<p>${esc(t('main.regMigrateIntro', { name: regName(reg) }))}</p>
-                    <label for="reg-mg-name">${esc(t('main.regMigrateName'))}</label><input type="text" id="reg-mg-name" maxlength="80" autocomplete="off" value="${esc(`${regName(reg)} (tabla)`)}">
+                    <label for="reg-mg-name">${esc(t('main.regMigrateName'))}</label><input type="text" id="reg-mg-name" maxlength="80" autocomplete="off" value="${esc(`${regName(reg)} (tabla)`)}" data-help-key="regInfo_migName">
                     <p class="admin-error" id="reg-mg-error" role="alert" hidden></p>
                     ${buttons(btn('go', 'main.regMigrateGo'), btn('cancel', 'main.regCancel', 'btn-secondary'))}`;
                 bind('go', async () => { await send('/migrate?lang=' + lang(), { name: body.querySelector('#reg-mg-name').value }); await refresh(); });
@@ -267,7 +269,7 @@ function openMigrateRegistry(reg) {
 function openConvertRegistry(reg) {
     openModal(`<h3>${esc(t('main.regToTablaTitle'))}</h3><p>${esc(t('main.regToTablaText', { name: regName(reg) }))}</p>
         <p class="admin-error" id="reg-c-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-reg-go>${esc(t('main.regToTablaGo'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regToTablaDialog', (overlay) => {
+        <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regInfo_convertGo">${esc(t('main.regToTablaGo'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regToTablaDialog', (overlay) => {
         overlay.querySelector('[data-reg-go]').addEventListener('click', async (event) => {
             const btn = event.currentTarget; btn.disabled = true;
             try {
@@ -392,6 +394,7 @@ function setupFlexFormat(table, body) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'reg-fm-btn';
+        btn.dataset.helpKey = 'regFormatoColumna';
         btn.textContent = '⋮';
         btn.title = t('main.fmtOpen', { name: c.label });
         btn.setAttribute('aria-label', t('main.fmtOpen', { name: c.label }));
@@ -594,9 +597,9 @@ function openLoadActionModal({ loads, kind }) {
         <h3 id="reg-lam-title">${esc(title)}</h3>
         ${files}
         <p class="admin-hint">${esc(t(del ? 'main.regDeleteHint' : 'main.regNoConsiderHint'))}</p>
-        ${del ? `<p class="reg-lam-sum">${esc(t('main.regDeleteSummary', { rows: num(rowsTotal), values: num(valuesTotal) }))}</p>` : `<label for="reg-lam-note">${esc(t('main.regAnnulNote'))}</label><textarea id="reg-lam-note" rows="3" maxlength="300"></textarea>`}
+        ${del ? `<p class="reg-lam-sum">${esc(t('main.regDeleteSummary', { rows: num(rowsTotal), values: num(valuesTotal) }))}</p>` : `<label for="reg-lam-note">${esc(t('main.regAnnulNote'))}</label><textarea id="reg-lam-note" rows="3" maxlength="300" data-help-key="regInfo_noteBox"></textarea>`}
         <p class="admin-error" id="reg-lam-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn${del ? ' reg-btn-danger' : ''}" data-reg-lam="ok">${esc(t(del ? 'main.regDeleteConfirm' : 'main.regNoConsider'))}</button><button type="button" class="btn btn-secondary" data-reg-lam="cancel">${esc(t('main.regCancel'))}</button></div></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn${del ? ' reg-btn-danger' : ''}" data-reg-lam="ok" data-help-key="${del ? 'regDeleteData' : 'regNoConsider'}">${esc(t(del ? 'main.regDeleteConfirm' : 'main.regNoConsider'))}</button><button type="button" class="btn btn-secondary" data-reg-lam="cancel">${esc(t('main.regCancel'))}</button></div></div>`;
     document.body.appendChild(overlay);
     let busy = false;
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
@@ -660,8 +663,9 @@ function renderLoadsBulk() {
         });
     }
     bar.hidden = st.tab !== 'loads';
-    const btn = (v, label, n, danger) => `<button type="button" data-bulk="${v}"${n ? '' : ' disabled'}${danger ? ' class="reg-bulk-danger"' : ''}>${esc(label)}${n ? ` (${num(n)})` : ''}</button>`;
-    bar.innerHTML = `<span class="reg-loads-bulk-n">${esc(t('main.regLoadsBulkCount', { n: num(chosen.length) }))}</span><button type="button" class="reg-cd-link-btn" data-bulk="all">${esc(t('main.regLoadsBulkAll'))}</button><button type="button" class="reg-cd-link-btn" data-bulk="none">${esc(t('main.regLoadsBulkNone'))}</button>${chosen.length ? `<span class="reg-seg" role="group">${btn('no', t('main.regNoConsider'), on.length)}${btn('yes', t('main.regConsider'), off.length)}${btn('delete', t('main.regDeleteData'), off.length, true)}</span>` : ''}`;
+    const BULK_HELP = { no: 'regNoConsider', yes: 'regConsider', delete: 'regDeleteData' };
+    const btn = (v, label, n, danger) => `<button type="button" data-bulk="${v}" data-help-key="${BULK_HELP[v]}"${n ? '' : ' disabled'}${danger ? ' class="reg-bulk-danger"' : ''}>${esc(label)}${n ? ` (${num(n)})` : ''}</button>`;
+    bar.innerHTML = `<span class="reg-loads-bulk-n">${esc(t('main.regLoadsBulkCount', { n: num(chosen.length) }))}</span><button type="button" class="reg-cd-link-btn" data-bulk="all" data-help-key="regInfo_bulkAll">${esc(t('main.regLoadsBulkAll'))}</button><button type="button" class="reg-cd-link-btn" data-bulk="none" data-help-key="regInfo_bulkNone">${esc(t('main.regLoadsBulkNone'))}</button>${chosen.length ? `<span class="reg-seg" role="group">${btn('no', t('main.regNoConsider'), on.length)}${btn('yes', t('main.regConsider'), off.length)}${btn('delete', t('main.regDeleteData'), off.length, true)}</span>` : ''}`;
 }
 function drawLoads() {
     const body = st.loads;
@@ -888,9 +892,9 @@ function openAnnulModal(load) {
     overlay.innerHTML = `<div class="modal-panel exp-panel" role="dialog" aria-modal="true" aria-labelledby="reg-a-title" data-help-key="regAnnul">
         <h3 id="reg-a-title">${esc(t('main.regAnnulTitle', { file: load.fileName || '' }))}</h3>
         <p class="admin-hint">${esc(t('main.regAnnulHint'))}</p>
-        <label for="reg-a-note">${esc(t('main.regAnnulNote'))}</label><textarea id="reg-a-note" rows="3" maxlength="300"></textarea>
+        <label for="reg-a-note">${esc(t('main.regAnnulNote'))}</label><textarea id="reg-a-note" rows="3" maxlength="300" data-help-key="regInfo_noteBox"></textarea>
         <p class="admin-error" id="reg-a-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-reg-a="ok">${esc(t('main.regAnnul'))}</button><button type="button" class="btn btn-secondary" data-reg-a="cancel">${esc(t('main.regCancel'))}</button></div></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn" data-reg-a="ok" data-help-key="regAnnul">${esc(t('main.regAnnul'))}</button><button type="button" class="btn btn-secondary" data-reg-a="cancel">${esc(t('main.regCancel'))}</button></div></div>`;
     document.body.appendChild(overlay);
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
     const onKey = (event) => { if (event.key === 'Escape') close(); };
@@ -965,7 +969,7 @@ function openFlexColumnsModal() {
         const cls = eff(c).cls.trim();
         if (!cls) return '';
         const color = colorOfClass(cls);
-        return CLASS_COLORS.map((hex, i) => `<button type="button" class="reg-fx-dot" data-cm="color" data-id="${esc(c.id)}" data-k="${i}" style="background:${hex}" aria-pressed="${color === i ? 'true' : 'false'}" aria-label="${esc(t(`main.flexColor_${i}`))}"></button>`).join('');
+        return CLASS_COLORS.map((hex, i) => `<button type="button" class="reg-fx-dot" data-cm="color" data-id="${esc(c.id)}" data-k="${i}" data-help-key="regInfo_colorDot" style="background:${hex}" aria-pressed="${color === i ? 'true' : 'false'}" aria-label="${esc(t(`main.flexColor_${i}`))}"></button>`).join('');
     };
     // El selector de clasificación (AnClassPicker.js, Daniel, 2026-11-28, «Sí, pásalo a Registros Información»): de dónde saca esta ventana las clasificaciones (las del registro, con lo que se escribió sin guardar),
     // el primer color libre y el color que se elige al CREAR una nueva (s.clsColor, que colorOfClass ya respeta).
@@ -996,7 +1000,7 @@ function openFlexColumnsModal() {
         let inner;
         if (r.step === 'check') inner = box('', t('main.regRoleChecking'), t('main.regRoleCheckingNote'));
         else if (r.step === 'work') inner = `${box('', t('main.regRoleWorking'), t('main.regRoleWorkingNote'))}<div class="reg-cm-prog" aria-hidden="true"><i></i></div>`;
-        else if (r.step === 'error') inner = `${box('bad', r.err, '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel">${esc(t('main.regRoleUnderstood'))}</button></div>`;
+        else if (r.step === 'error') inner = `${box('bad', r.err, '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel" data-help-key="regInfo_understood">${esc(t('main.regRoleUnderstood'))}</button></div>`;
         else {
             const k = r.chk;
             const lines = `<ul><li>${esc(pl(toKey ? 'main.regRoleRowsKey' : 'main.regRoleRowsData', k.changing, { n: num(k.changing), name: c.name }))}</li><li>${esc(t('main.regRoleNoMerge'))}</li>${k.analyses && k.analyses.length ? `<li>${esc(t(k.analyses.length === 1 ? 'main.regRoleAnalyses1' : 'main.regRoleAnalyses', { n: num(k.analyses.length), names: k.analyses.slice(0, 4).join(', ') }))}</li>` : ''}</ul>`;
@@ -1005,10 +1009,10 @@ function openFlexColumnsModal() {
                 inner = `<div class="reg-cm-res is-bad"><b>${esc(pl('main.regRoleClashTitle', k.clash, { n: num(k.clash) }))}</b><span>${esc(t('main.regRoleClashText', { name: c.name }))}</span></div>`
                     + `<table class="reg-cm-ex"><thead><tr><th>${esc(t('main.regRoleClashKey'))}</th><th>${esc(t('main.regRoleClashVals', { name: c.name }))}</th></tr></thead><tbody>${exRows}</tbody></table>`
                     + `<p class="reg-cm-note">${esc(t('main.regRoleClashNote', { shown: num((k.examples || []).length), n: num(k.clash) }))}</p>`
-                    + `<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-xl">${esc(t('main.regRoleDownload'))}</button>${cancel}</div>`;
-            } else if (k.noKey > 0) inner = `${box('bad', t('main.regRoleErr_FLEX_LAST_KEY'), '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel">${esc(t('main.regRoleUnderstood'))}</button></div>`;
-            else if (k.empty > 0) inner = `<div class="reg-cm-res is-warn"><b>${esc(pl('main.regRoleEmptyTitle', k.empty, { n: num(k.empty), name: c.name }))}</b><span>${esc(t('main.regRoleEmptyText'))}</span>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go-anyway">${esc(t('main.regRoleGoAnyway'))}</button>${cancel}</div>`;
-            else inner = `<div class="reg-cm-res is-ok"><b>${esc(t('main.regRoleOkTitle'))}</b>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go">${esc(t(toKey ? 'main.regRoleGoKey' : 'main.regRoleGoData'))}</button>${cancel}<span class="reg-cm-note">${esc(t('main.regRoleTakes'))}</span></div>`;
+                    + `<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-xl" data-help-key="regInfo_roleXl">${esc(t('main.regRoleDownload'))}</button>${cancel}</div>`;
+            } else if (k.noKey > 0) inner = `${box('bad', t('main.regRoleErr_FLEX_LAST_KEY'), '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel" data-help-key="regInfo_understood">${esc(t('main.regRoleUnderstood'))}</button></div>`;
+            else if (k.empty > 0) inner = `<div class="reg-cm-res is-warn"><b>${esc(pl('main.regRoleEmptyTitle', k.empty, { n: num(k.empty), name: c.name }))}</b><span>${esc(t('main.regRoleEmptyText'))}</span>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go-anyway" data-help-key="regInfo_roleGoAnyway">${esc(t('main.regRoleGoAnyway'))}</button>${cancel}</div>`;
+            else inner = `<div class="reg-cm-res is-ok"><b>${esc(t('main.regRoleOkTitle'))}</b>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go" data-help-key="regInfo_roleGo">${esc(t(toKey ? 'main.regRoleGoKey' : 'main.regRoleGoData'))}</button>${cancel}<span class="reg-cm-note">${esc(t('main.regRoleTakes'))}</span></div>`;
         }
         return `<div class="reg-cm-rev" id="reg-cm-rev" role="region" aria-label="${esc(t('main.regRoleRegion'))}">${head}${inner}</div>`;
     };
@@ -1020,14 +1024,14 @@ function openFlexColumnsModal() {
         if (!r) {
             const n = datedCols().length;
             if (!n) return '';
-            return `<div class="reg-cm-banner" data-help-key="regColumnasFecha"><span>⚠ ${esc(pl('main.regStripBanner', n, { n: num(n) }))}</span><button type="button" class="btn" data-cm="strip-open">${esc(t('main.regStripBtn'))}</button></div>`;
+            return `<div class="reg-cm-banner" data-help-key="regColumnasFecha"><span>⚠ ${esc(pl('main.regStripBanner', n, { n: num(n) }))}</span><button type="button" class="btn" data-cm="strip-open" data-help-key="regColumnasFecha">${esc(t('main.regStripBtn'))}</button></div>`;
         }
         const box = (kind, title, text) => `<div class="reg-cm-res${kind ? ` is-${kind}` : ''}"><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
         const cancel = `<button type="button" class="btn btn-secondary" data-cm="strip-cancel">${esc(t('main.regCancel'))}</button>`;
         let inner;
         if (r.step === 'check') inner = `${box('', t('main.regStripChecking'), t('main.regStripCheckingNote'))}<div class="reg-cm-prog" aria-hidden="true"><i></i></div>`;
         else if (r.step === 'work') inner = `${box('', t('main.regStripWorking'), t('main.regStripWorkingNote'))}<div class="reg-cm-prog" aria-hidden="true"><i></i></div>`;
-        else if (r.step === 'error') inner = `${box('bad', r.err, '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="strip-cancel">${esc(t('main.regStripUnderstood'))}</button></div>`;
+        else if (r.step === 'error') inner = `${box('bad', r.err, '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="strip-cancel" data-help-key="regInfo_understood">${esc(t('main.regStripUnderstood'))}</button></div>`;
         else {
             const k = r.chk;
             const opts = k.optionsBefore !== k.optionsAfter ? `<li>${esc(t(k.optionsAfter === 1 ? 'main.regStripOptions1' : 'main.regStripOptions', { a: num(k.optionsBefore), b: num(k.optionsAfter) }))}</li>` : '';
@@ -1038,7 +1042,7 @@ function openFlexColumnsModal() {
                 + `<table class="reg-cm-ex"><thead><tr><th>${esc(t('main.regStripColBefore'))}</th><th></th><th>${esc(t('main.regStripColAfter'))}</th></tr></thead><tbody>${rows}</tbody></table>`
                 + ((k.analyses || []).length ? `<div class="reg-cm-res is-warn"><b>${esc(pl('main.regStripAnalyses', k.analyses.length, { n: num(k.analyses.length), names: anNames }))}</b><span>${esc(t('main.regStripAnalysesNote'))}</span></div>` : '')
                 + ((k.skipped || []).length ? `<div class="reg-cm-res is-bad"><b>${esc(pl('main.regStripSkipped', k.skipped.length, { n: num(k.skipped.length) }))}</b><span>${esc(t('main.regStripSkippedNote'))}</span></div>` : '')
-                + `<div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="strip-go">${esc(pl('main.regStripGo', k.count, { n: num(k.count) }))}</button>${cancel}<span class="reg-cm-note">${esc(t('main.regStripTakes'))}</span></div>`;
+                + `<div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="strip-go" data-help-key="regInfo_stripGo">${esc(pl('main.regStripGo', k.count, { n: num(k.count) }))}</button>${cancel}<span class="reg-cm-note">${esc(t('main.regStripTakes'))}</span></div>`;
         }
         return `<div class="reg-cm-rev" id="reg-cm-strip" role="region" aria-label="${esc(t('main.regStripRegion'))}" data-help-key="regColumnasFecha"><h4>${esc(t('main.regStripTitle'))}</h4>${inner}</div>`;
     };
@@ -1047,7 +1051,7 @@ function openFlexColumnsModal() {
         const e = eff(c);
         const canEdit = !!s.data.canEdit;
         const nameCell = c.editName && canEdit
-            ? `<div class="reg-cm-nm"><input type="text" class="reg-cm-in" data-cm="name" data-id="${esc(c.id)}" maxlength="60" value="${esc(e.name)}" aria-label="${esc(t('main.regColName'))}">${c.nameNoDate && e.name.trim() !== c.nameNoDate ? `<button type="button" class="reg-cm-chip" data-cm="strip" data-id="${esc(c.id)}">${esc(t('main.regColStrip'))}</button>` : ''}</div>`
+            ? `<div class="reg-cm-nm"><input type="text" class="reg-cm-in" data-cm="name" data-id="${esc(c.id)}" data-help-key="regColumnasNombre" maxlength="60" value="${esc(e.name)}" aria-label="${esc(t('main.regColName'))}">${c.nameNoDate && e.name.trim() !== c.nameNoDate ? `<button type="button" class="reg-cm-chip" data-cm="strip" data-id="${esc(c.id)}" data-help-key="regInfo_colStrip">${esc(t('main.regColStrip'))}</button>` : ''}</div>`
             : `<div class="reg-cm-nmf"><span class="reg-tb-ro"><span>${esc(c.name)}</span></span>${c.editName ? '' : `<span class="reg-cm-lock" data-help-key="regColumnasFijo"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.regColFixed'))}</span>`}</div>`;
         const roleLabel = `${esc(t(`main.flexRoleS_${c.role}`))}${c.role === 'value' && c.agg ? ` · ${esc(t(`main.flexAgg_${c.agg}`))}` : ''}`;
         // «Llave o dato» (Daniel, 2026-11-28): el papel de una llave o un dato ya es un botón que abre la REVISIÓN del cambio (no cambia nada hasta confirmar); el de una columna de valor se define al cargar
@@ -1055,7 +1059,7 @@ function openFlexColumnsModal() {
             ? `<button type="button" class="reg-cm-role reg-cm-role-${c.role}" data-cm="role" data-id="${esc(c.id)}" aria-expanded="${s.role && s.role.id === c.id ? 'true' : 'false'}" title="${esc(t('main.regRoleBtnTitle'))}" data-help-key="regColumnasPapel">${roleLabel} ▾</button>`
             : `<span class="reg-tb-role">${roleLabel}</span>`;
         const inn = esc(c.loads === 1 ? t('main.regColLoad1') : t('main.regColLoads', { n: num(c.loads) }));
-        const clsCell = `<div class="reg-cm-cl"><input type="text" class="reg-cm-in" data-cm="cls" data-id="${esc(c.id)}" list="cm-cls-list" maxlength="40" value="${esc(e.cls)}" placeholder="${esc(t('main.flexClsNone'))}" aria-label="${esc(t('main.regColClass'))}"${canEdit ? '' : ' disabled'}><div class="reg-fx-dots" data-dots="${esc(c.id)}">${dotsHtml(c)}</div></div>`;
+        const clsCell = `<div class="reg-cm-cl"><input type="text" class="reg-cm-in" data-cm="cls" data-id="${esc(c.id)}" data-help-key="regColumnasClasificacion" list="cm-cls-list" maxlength="40" value="${esc(e.cls)}" placeholder="${esc(t('main.flexClsNone'))}" aria-label="${esc(t('main.regColClass'))}"${canEdit ? '' : ' disabled'}><div class="reg-fx-dots" data-dots="${esc(c.id)}">${dotsHtml(c)}</div></div>`;
         return `<div class="reg-cm-row${isDirty(c) ? ' reg-cm-dirty' : ''}" data-row="${esc(c.id)}"><div class="reg-cm-c-nm">${nameCell}</div><div>${how}</div><div class="reg-cm-in-n">${inn}</div><div>${clsCell}</div><div class="reg-cm-state" data-state="${esc(c.id)}">${isDirty(c) ? esc(t('main.regColChanged')) : ''}</div></div>`;
     };
     const classList = () => {
@@ -1092,7 +1096,7 @@ function openFlexColumnsModal() {
             : (!s.data.columns.length
                 ? `<p>${esc(t('main.regColsEmpty'))}</p>`
                 : `${stripTop()}<div class="reg-cm-wrap" data-help-key="regColumnasVentana"><div class="reg-cm-head"><div data-help-key="regColumnasNombre">${esc(t('main.regColName'))}</div><div>${esc(t('main.regColHow'))}</div><div>${esc(t('main.regColIn'))}</div><div data-help-key="regColumnasClasificacion">${esc(t('main.regColClass'))}</div><div></div></div>${s.data.columns.map(rowHtml).join('')}</div>${classList()}`);
-        overlay.innerHTML = `<div class="modal-panel exp-panel wp-modal wp-imp wp-imp-wide reg-cm" role="dialog" aria-modal="true" aria-labelledby="reg-cm-title" data-help-key="regColumnasVentana"><h3 id="reg-cm-title">${esc(t('main.regColsTitle', { name: regName(reg) }))}${s.data ? ` <small>${esc(meta())}</small>` : ''}</h3>${s.saved ? `<p class="reg-cm-flash" role="status">${esc(s.saved)}</p>` : ''}<p class="admin-error" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>${body}<div class="admin-form-actions">${s.data && s.data.canEdit && s.data.columns.length ? `<button type="button" class="btn" data-cm="save">${esc(saveLabel())}</button><button type="button" class="btn btn-secondary" data-cm="discard">${esc(t('main.regColsDiscard'))}</button>` : ''}<button type="button" class="btn btn-secondary" data-cm="close">${esc(t('main.regColsClose'))}</button></div></div>`;
+        overlay.innerHTML = `<div class="modal-panel exp-panel wp-modal wp-imp wp-imp-wide reg-cm" role="dialog" aria-modal="true" aria-labelledby="reg-cm-title" data-help-key="regColumnasVentana"><h3 id="reg-cm-title">${esc(t('main.regColsTitle', { name: regName(reg) }))}${s.data ? ` <small>${esc(meta())}</small>` : ''}</h3>${s.saved ? `<p class="reg-cm-flash" role="status">${esc(s.saved)}</p>` : ''}<p class="admin-error" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>${body}<div class="admin-form-actions">${s.data && s.data.canEdit && s.data.columns.length ? `<button type="button" class="btn" data-cm="save" data-help-key="regInfo_colsSave">${esc(saveLabel())}</button><button type="button" class="btn btn-secondary" data-cm="discard" data-help-key="regInfo_colsDiscard">${esc(t('main.regColsDiscard'))}</button>` : ''}<button type="button" class="btn btn-secondary" data-cm="close">${esc(t('main.regColsClose'))}</button></div></div>`;
         const nextPanel = overlay.querySelector('.reg-cm'); const nextWrap = overlay.querySelector('.reg-cm-wrap');
         if (nextPanel) nextPanel.scrollTop = keepPanel;
         if (nextWrap) nextWrap.scrollTop = keepWrap;
@@ -1280,8 +1284,8 @@ function openFlexLoadModal() {
     };
     const startHtml = () => `<h3 id="reg-i-title">${esc(t('main.flexImpTitle', { name: regName(reg) }))}</h3> ${st.canExcel && st.data && (st.data.columns || []).some((c) => c.kind !== 'carga') ? `<p class="reg-cm-link"><button type="button" class="reg-cd-link-btn" data-reg-i="open-columns" data-help-key="regColumnas">${esc(t('main.regColsLink'))}</button></p>` : ''}
         <div class="tpl-seg" role="group"><button type="button" data-reg-i="mode-file" aria-pressed="${s.inputMode === 'file'}" data-help-key="tplUpload"${s.busy ? ' disabled' : ''}>${esc(t('main.tplModeFile'))}</button><button type="button" data-reg-i="mode-paste" aria-pressed="${s.inputMode === 'paste'}" data-help-key="tplPaste"${s.busy ? ' disabled' : ''}>${esc(t('main.tplModePaste'))}</button></div>
-        ${s.inputMode === 'paste' ? `<div class="reg-paste"><textarea id="reg-i-paste" spellcheck="false" placeholder="${esc(t('main.tplPastePlaceholder'))}"${s.busy ? ' disabled' : ''}>${esc(s.pasteText)}</textarea><button type="button" class="btn btn-secondary" data-reg-i="paste-go"${s.busy ? ' disabled' : ''}>${esc(s.busy ? t('main.regReading') : t('main.tplPasteGo'))}</button></div>` : `<label class="wp-imp-drop" id="reg-i-drop" for="reg-i-file" data-help-key="regDrop"><b>${esc(s.busy ? t('main.regReading') : t('main.regDrop'))}</b><span>${esc(t('main.regDropOr'))}</span></label>
-        <input type="file" id="reg-i-file" class="wp-imp-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"${s.busy ? ' disabled' : ''}>`}
+        ${s.inputMode === 'paste' ? `<div class="reg-paste"><textarea id="reg-i-paste" data-help-key="regInfo_pasteBox" spellcheck="false" placeholder="${esc(t('main.tplPastePlaceholder'))}"${s.busy ? ' disabled' : ''}>${esc(s.pasteText)}</textarea><button type="button" class="btn btn-secondary" data-reg-i="paste-go" data-help-key="regInfo_pasteGo"${s.busy ? ' disabled' : ''}>${esc(s.busy ? t('main.regReading') : t('main.tplPasteGo'))}</button></div>` : `<label class="wp-imp-drop" id="reg-i-drop" for="reg-i-file" data-help-key="regDrop"><b>${esc(s.busy ? t('main.regReading') : t('main.regDrop'))}</b><span>${esc(t('main.regDropOr'))}</span></label>
+        <input type="file" id="reg-i-file" class="wp-imp-file" data-help-key="regDrop" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"${s.busy ? ' disabled' : ''}>`}
         ${errBox()}<div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
     // ---- la ventana de columnas (desde 2026-11-26): una fila por columna del Excel con UNA decisión (ya existe / nueva adicional / no se carga); ver la tabla más abajo (tableHtml) ----
     const foldName = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
@@ -1303,22 +1307,22 @@ function openFlexLoadModal() {
     };
     const classBox = (c) => {
         const color = c.cls ? s.classColors[foldCls(c.cls)] : undefined;
-        const dots = c.cls ? CLASS_COLORS.map((hex, i) => `<button type="button" class="reg-fx-dot" data-fx-color="${i}" data-fx-for="${c.i}" style="background:${hex}" aria-pressed="${color === i ? 'true' : 'false'}" aria-label="${esc(t(`main.flexColor_${i}`))}"></button>`).join('') : '';
-        return `<div class="reg-fx-clsbox"><input type="text" class="reg-fx-cls" list="fx-cls-list" data-fx-cls="${c.i}" maxlength="40" value="${esc(c.cls || '')}" placeholder="${esc(t('main.flexClsNone'))}" aria-label="${esc(t('main.flexColClass'))}">${c.cls ? `<button type="button" class="reg-fx-down" data-fx-down="${c.i}" title="${esc(t('main.flexClsDown'))}" aria-label="${esc(t('main.flexClsDown'))}"><i class="bx bx-down-arrow-alt" aria-hidden="true"></i></button>` : ''}</div><div class="reg-fx-dots">${dots}</div>`;
+        const dots = c.cls ? CLASS_COLORS.map((hex, i) => `<button type="button" class="reg-fx-dot" data-fx-color="${i}" data-fx-for="${c.i}" data-help-key="regInfo_fxDot" style="background:${hex}" aria-pressed="${color === i ? 'true' : 'false'}" aria-label="${esc(t(`main.flexColor_${i}`))}"></button>`).join('') : '';
+        return `<div class="reg-fx-clsbox"><input type="text" class="reg-fx-cls" list="fx-cls-list" data-fx-cls="${c.i}" data-help-key="regInfo_fxCls" maxlength="40" value="${esc(c.cls || '')}" placeholder="${esc(t('main.flexClsNone'))}" aria-label="${esc(t('main.flexColClass'))}">${c.cls ? `<button type="button" class="reg-fx-down" data-fx-down="${c.i}" data-help-key="regInfo_fxDown" title="${esc(t('main.flexClsDown'))}" aria-label="${esc(t('main.flexClsDown'))}"><i class="bx bx-down-arrow-alt" aria-hidden="true"></i></button>` : ''}</div><div class="reg-fx-dots">${dots}</div>`;
     };
     // ---- la tabla de columnas (Daniel, 2026-11-26, «La opción A, hazlo!»): UNA TABLA con una fila por columna del Excel, en el orden del archivo y todo a la vista (antes eran tarjetas en grupos cerrados que había que abrir uno por uno) ----
     // Cada fila lleva UNA decisión (ya existe / nueva adicional / no se carga) y, a su lado, el resultado: a cuál columna se une, o los campos de una columna nueva (cómo se carga, cómo se junta, nombre y clasificación). En «tal cual» no hay decisión: solo nombre y clasificación.
     const rowHtml = (c) => {
         const roles = s.mode === 'roles';
         const ex = exMap();
-        const segBtn = (st, key) => `<button type="button" data-fx-st="${st}" data-fx-for="${c.i}" aria-pressed="${c.st === st ? 'true' : 'false'}">${esc(t(key))}</button>`;
+        const segBtn = (st, key) => `<button type="button" data-fx-st="${st}" data-fx-for="${c.i}" data-help-key="regInfo_fxSt_${st}" aria-pressed="${c.st === st ? 'true' : 'false'}">${esc(t(key))}</button>`;
         const pending = roles && c.st === 'new' && c.sugState === 'pending';
         const isNewCol = roles && c.isNew && c.st === 'new';
-        const nameInput = `<input type="text" class="reg-fx-name" data-fx-name="${c.i}" maxlength="60" value="${esc(c.name)}" placeholder="${esc(t('main.flexNamePh'))}" aria-label="${esc(t('main.flexColName'))}">`;
+        const nameInput = `<input type="text" class="reg-fx-name" data-fx-name="${c.i}" data-help-key="regInfo_fxName" maxlength="60" value="${esc(c.name)}" placeholder="${esc(t('main.flexNamePh'))}" aria-label="${esc(t('main.flexColName'))}">`;
         const classEdit = `<span class="reg-tb-clsw">${classBox(c)}</span>`;
         const lost = roles && keyLost(c);
         const cls = ['reg-tb-row', roles ? `reg-tb-${c.st}` : 'reg-tb-asis', isNewCol ? 'reg-tb-newcol' : '', pending ? 'reg-tb-pending' : '', lost ? 'reg-tb-keylost' : ''].filter(Boolean).join(' ');
-        const pick = `<div class="reg-tb-pick"><label class="reg-cd-pick"><input type="checkbox" data-fx-pick="${c.i}"${c.sel ? ' checked' : ''} aria-label="${esc(t('main.flexPick', { name: c.text }))}"></label></div>`;
+        const pick = `<div class="reg-tb-pick"><label class="reg-cd-pick"><input type="checkbox" data-fx-pick="${c.i}" data-help-key="regInfo_fxPick"${c.sel ? ' checked' : ''} aria-label="${esc(t('main.flexPick', { name: c.text }))}"></label></div>`;
         const colCell = `<div class="reg-tb-col"><b>${esc(c.text)}</b>${isNewCol ? `<span class="reg-fx-new">${esc(t('main.flexNewCol'))}</span>` : ''}<small>${c.example === undefined || c.example === null || c.example === '' ? '' : esc(c.example)}</small></div>`;
         if (!roles) return `<div class="${cls}">${pick}${colCell}<div class="reg-tb-name">${nameInput}</div><div class="reg-tb-cls">${classEdit}</div></div>`;
         const choice = `<div class="reg-tb-st"><span class="reg-seg reg-tb-seg" role="group" aria-label="${esc(c.text)}">${hasExisting() ? segBtn('exist', 'main.flexStExist') : ''}${segBtn('new', 'main.flexStNew')}${segBtn('skip', 'main.flexStSkip')}</span></div>`;
@@ -1329,17 +1333,17 @@ function openFlexLoadModal() {
             const opts = [...ex.values()].map((e) => `<option value="${esc(e.name)}"${e.name === c.link ? ' selected' : ''}>${esc(e.name)}</option>`).join('');
             const cur = ex.get(c.link);
             how = cur ? `<span class="reg-tb-role" title="${esc(t(`main.flexRole_${cur.role}`))}">${esc(t(`main.flexRoleS_${cur.role}`))}${cur.role === 'value' && cur.agg ? ` · ${esc(t(`main.flexAgg_${cur.agg}`))}` : ''}</span>` : '<span class="reg-fx-dash">—</span>';
-            nm = `<select data-fx-link="${c.i}" aria-label="${esc(t('main.flexLinkTo'))}">${c.link ? '' : `<option value="" selected>${esc(t('main.flexLinkPick'))}</option>`}${opts}<option value="__new">${esc(t('main.flexWriteName'))}</option></select>`;
+            nm = `<select data-fx-link="${c.i}" data-help-key="regInfo_fxLink" aria-label="${esc(t('main.flexLinkTo'))}">${c.link ? '' : `<option value="" selected>${esc(t('main.flexLinkPick'))}</option>`}${opts}<option value="__new">${esc(t('main.flexWriteName'))}</option></select>`;
             const dot = cur && Number.isInteger(cur.color) ? CLASS_COLORS[cur.color] : '';
             cl = cur && cur.cls ? `<span class="reg-tb-ro">${dot ? `<i class="reg-tb-dot" style="background:${dot}"></i>` : ''}<span>${esc(cur.cls)}</span></span>` : `<span class="reg-tb-ro reg-tb-ro-none">${esc(t('main.flexClsNone'))}</span>`;
         } else if (c.st === 'new') {
-            const roleSeg = `<span class="reg-seg" role="group">${['key', 'data', 'value'].map((r) => `<button type="button" data-fx-rolebtn="${r}" data-fx-for="${c.i}" title="${esc(t(`main.flexRole_${r}`))}" aria-pressed="${c.role === r ? 'true' : 'false'}">${esc(t(`main.flexRoleS_${r}`))}</button>`).join('')}</span>`;
-            const aggSeg = `<span class="reg-seg" role="group" title="${esc(t('main.flexColJoin'))}">${['sum', 'one'].map((a) => `<button type="button" data-fx-aggbtn="${a}" data-fx-for="${c.i}" aria-pressed="${c.agg === a ? 'true' : 'false'}">${esc(t(`main.flexAgg_${a}`))}</button>`).join('')}</span><label class="reg-fx-stamp"><input type="checkbox" data-fx-stamp="${c.i}"${c.stampName ? ' checked' : ''}> <span>${esc(t('main.flexStampName'))}</span></label>`;
+            const roleSeg = `<span class="reg-seg" role="group">${['key', 'data', 'value'].map((r) => `<button type="button" data-fx-rolebtn="${r}" data-fx-for="${c.i}" data-help-key="regInfo_fxRole_${r}" title="${esc(t(`main.flexRole_${r}`))}" aria-pressed="${c.role === r ? 'true' : 'false'}">${esc(t(`main.flexRoleS_${r}`))}</button>`).join('')}</span>`;
+            const aggSeg = `<span class="reg-seg" role="group" title="${esc(t('main.flexColJoin'))}">${['sum', 'one'].map((a) => `<button type="button" data-fx-aggbtn="${a}" data-fx-for="${c.i}" data-help-key="regInfo_fxAgg_${a}" aria-pressed="${c.agg === a ? 'true' : 'false'}">${esc(t(`main.flexAgg_${a}`))}</button>`).join('')}</span><label class="reg-fx-stamp"><input type="checkbox" data-fx-stamp="${c.i}" data-help-key="regInfo_fxStamp"${c.stampName ? ' checked' : ''}> <span>${esc(t('main.flexStampName'))}</span></label>`;
             how = `<div class="reg-tb-stack">${roleSeg}${c.role === 'value' ? aggSeg : ''}</div>`;
             nm = nameInput;
             cl = classEdit;
         } else how = nm = cl = '<span class="reg-fx-dash">—</span>';
-        const sug = pending ? `<div class="reg-cd-sug"><span>${esc(t('main.flexSugAsk', { name: c.sug }))}</span><button type="button" class="btn btn-secondary" data-fx-sug="yes" data-fx-for="${c.i}">${esc(t('main.flexSugYes'))}</button><button type="button" class="btn btn-secondary" data-fx-sug="no" data-fx-for="${c.i}">${esc(t('main.flexSugNo'))}</button></div>` : '';
+        const sug = pending ? `<div class="reg-cd-sug"><span>${esc(t('main.flexSugAsk', { name: c.sug }))}</span><button type="button" class="btn btn-secondary" data-fx-sug="yes" data-help-key="regInfo_fxSugYes" data-fx-for="${c.i}">${esc(t('main.flexSugYes'))}</button><button type="button" class="btn btn-secondary" data-fx-sug="no" data-help-key="regInfo_fxSugNo" data-fx-for="${c.i}">${esc(t('main.flexSugNo'))}</button></div>` : '';
         const keyWarn = lost ? `<div class="reg-fx-keywarn" role="note">${esc(t('main.flexKeyLostRow'))}</div>` : '';
         return `<div class="${cls}">${pick}${colCell}${choice}<div class="reg-tb-how">${how}</div><div class="reg-tb-nm">${nm}</div><div class="reg-tb-cl">${cl}</div>${sug}${keyWarn}</div>`;
     };
@@ -1356,20 +1360,20 @@ function openFlexLoadModal() {
         const count = (st) => s.cols.filter((c) => c.st === st).length;
         const pend = s.cols.filter((c) => c.st === 'new' && c.sugState === 'pending').length;
         const pills = roles ? `<div class="reg-cd-sum" aria-live="polite">${hasExisting() ? `<span class="wp-imp-pv wp-imp-pv-ok">${esc(t('main.flexSumExist', { n: num(count('exist')) }))}</span>` : ''}<span class="wp-imp-pv wp-imp-pv-warn">${esc(t('main.flexSumNew', { n: num(count('new') - pend) }))}</span>${pend ? `<span class="wp-imp-pv wp-imp-pv-error">${esc(t('main.flexSumPending', { n: num(pend) }))}</span>` : ''}<span class="wp-imp-pv wp-imp-pv-keep">${esc(t('main.flexSumSkip', { n: num(count('skip')) }))}</span></div>` : '';
-        const views = roles && hasExisting() ? `<div class="reg-cd-views" role="group">${[['all', 'main.flexViewAll'], ['new', 'main.flexViewNew'], ['skip', 'main.flexViewSkip']].map(([v, k]) => `<button type="button" data-fx-view="${v}" aria-pressed="${s.view === v ? 'true' : 'false'}">${esc(t(k))}</button>`).join('')}</div>` : '';
+        const views = roles && hasExisting() ? `<div class="reg-cd-views" role="group">${[['all', 'main.flexViewAll'], ['new', 'main.flexViewNew'], ['skip', 'main.flexViewSkip']].map(([v, k]) => `<button type="button" data-fx-view="${v}" data-help-key="regInfo_fxView" aria-pressed="${s.view === v ? 'true' : 'false'}">${esc(t(k))}</button>`).join('')}</div>` : '';
         const nSel = s.cols.filter((c) => c.sel).length;
-        const bulkBtn = (v, label) => `<button type="button" data-fx-bulk="${v}">${esc(label)}</button>`;
-        const bulk = `<div class="reg-cd-bulk"><span class="reg-cd-bulk-n">${esc(t('main.flexBulkCount', { n: num(nSel) }))}</span><button type="button" class="reg-cd-link-btn" data-fx-bulk="all">${esc(t('main.flexBulkAll'))}</button><button type="button" class="reg-cd-link-btn" data-fx-bulk="none">${esc(t('main.flexBulkNone'))}</button>${nSel ? `<span class="reg-seg" role="group" aria-label="${esc(t('main.flexBulkTitle'))}">${roles ? `${bulkBtn('new', t('main.flexStNew'))}${bulkBtn('skip', t('main.flexStSkip'))}${['key', 'data', 'value'].map((r) => bulkBtn(`role:${r}`, t(`main.flexRole_${r}`))).join('')}` : ''}</span><span class="reg-cd-bulk-cls"><input type="text" id="fx-bulk-cls" list="fx-cls-list" maxlength="40" placeholder="${esc(t('main.flexClsNone'))}" aria-label="${esc(t('main.flexColClass'))}">${bulkBtn('cls', t('main.flexBulkApply'))}</span>` : ''}</div>`;
+        const bulkBtn = (v, label) => `<button type="button" data-fx-bulk="${v}" data-help-key="${v === 'cls' ? 'regInfo_fxBulkApply' : 'regInfo_fxBulkSet'}">${esc(label)}</button>`;
+        const bulk = `<div class="reg-cd-bulk"><span class="reg-cd-bulk-n">${esc(t('main.flexBulkCount', { n: num(nSel) }))}</span><button type="button" class="reg-cd-link-btn" data-fx-bulk="all" data-help-key="regInfo_fxBulkAll">${esc(t('main.flexBulkAll'))}</button><button type="button" class="reg-cd-link-btn" data-fx-bulk="none" data-help-key="regInfo_fxBulkNone">${esc(t('main.flexBulkNone'))}</button>${nSel ? `<span class="reg-seg" role="group" aria-label="${esc(t('main.flexBulkTitle'))}">${roles ? `${bulkBtn('new', t('main.flexStNew'))}${bulkBtn('skip', t('main.flexStSkip'))}${['key', 'data', 'value'].map((r) => bulkBtn(`role:${r}`, t(`main.flexRole_${r}`))).join('')}` : ''}</span><span class="reg-cd-bulk-cls"><input type="text" id="fx-bulk-cls" data-help-key="regInfo_fxBulkCls" list="fx-cls-list" maxlength="40" placeholder="${esc(t('main.flexClsNone'))}" aria-label="${esc(t('main.flexColClass'))}">${bulkBtn('cls', t('main.flexBulkApply'))}</span>` : ''}</div>`;
         const lostKeys = roles ? s.cols.filter(keyLost) : [];
         const keyBanner = lostKeys.length ? `<p class="reg-fx-keybanner" role="note"><b>${esc(t('main.flexKeyLostTitle'))}</b> ${esc(t('main.flexKeyLostText', { list: lostKeys.map((c) => `«${c.text}»`).join(', ') }))}</p>` : '';
         return `<h3 id="reg-i-title">${esc(t('main.flexImpTitle', { name: regName(reg) }))}</h3>
-            <div class="reg-fx-modes" role="radiogroup" data-help-key="regFlexMode"><label class="reg-fx-mode${roles ? '' : ' reg-fx-mode-on'}"><input type="radio" name="fx-mode" value="asis"${roles ? '' : ' checked'}> <span>${esc(t('main.flexModeAsis'))}</span></label><label class="reg-fx-mode${roles ? ' reg-fx-mode-on' : ''}"><input type="radio" name="fx-mode" value="roles"${roles ? ' checked' : ''}> <span>${esc(t('main.flexModeRoles'))}</span></label></div>
+            <div class="reg-fx-modes" role="radiogroup" data-help-key="regFlexMode"><label class="reg-fx-mode${roles ? '' : ' reg-fx-mode-on'}" data-help-key="regFlexMode"><input type="radio" name="fx-mode" value="asis"${roles ? '' : ' checked'}> <span>${esc(t('main.flexModeAsis'))}</span></label><label class="reg-fx-mode${roles ? ' reg-fx-mode-on' : ''}" data-help-key="regFlexMode"><input type="radio" name="fx-mode" value="roles"${roles ? ' checked' : ''}> <span>${esc(t('main.flexModeRoles'))}</span></label></div>
             <p class="admin-hint">${esc(t('main.flexRead', { cols: info.headers.length, rows: num(info.rowsDeclared) }))}</p>
-            ${info.sheets.length > 1 ? `<div class="reg-sheet"><label for="reg-i-sheet">${esc(t('main.regSheet'))}</label><select id="reg-i-sheet">${info.sheets.map((sh) => `<option value="${esc(sh.name)}"${sh.name === s.sheet ? ' selected' : ''}>${esc(sh.name)}</option>`).join('')}</select></div>` : ''}
+            ${info.sheets.length > 1 ? `<div class="reg-sheet"><label for="reg-i-sheet">${esc(t('main.regSheet'))}</label><select id="reg-i-sheet" data-help-key="regInfo_sheet">${info.sheets.map((sh) => `<option value="${esc(sh.name)}"${sh.name === s.sheet ? ' selected' : ''}>${esc(sh.name)}</option>`).join('')}</select></div>` : ''}
             ${pills}${views}${bulk}${keyBanner}
             <div class="wp-imp-table-wrap reg-cd-wrap" data-help-key="regFlexMap">${tableHtml()}</div>${classList()}
             <div class="reg-day" data-help-key="regFlexWhen"><label for="fx-day">${esc(t('main.flexWhen'))}</label><input type="date" id="fx-day" value="${esc(s.day)}" max="${esc(todayText)}"><input type="time" id="fx-time" value="${esc(s.time)}" aria-label="${esc(t('main.flexWhenTime'))}"></div>
-            ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="review"${s.busy ? ' disabled' : ''}>${esc(t('main.regReview'))}</button><button type="button" class="btn btn-secondary" data-reg-i="again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
+            ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="review" data-help-key="regInfo_review"${s.busy ? ' disabled' : ''}>${esc(t('main.regReview'))}</button><button type="button" class="btn btn-secondary" data-reg-i="again" data-help-key="regInfo_again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
     };
     const pill = (cls, text) => `<span class="wp-imp-pv wp-imp-pv-${cls}">${esc(text)}</span>`;
     const previewHtml = () => {
@@ -1397,8 +1401,8 @@ function openFlexLoadModal() {
             <div class="wp-imp-sum" data-help-key="regPreview">${pills}</div>${mergedWarn}
             ${shown.length ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regIssueRow'))}</th><th>${esc(t('main.flexIssueCol'))}</th><th>${esc(t('main.regIssueFile'))}</th><th>${esc(t('main.regIssueSaved'))}</th><th>${esc(t('main.regIssueWhat'))}</th></tr></thead><tbody>${issueRows}</tbody></table></div>
             ${sum.issuesTotal > shown.length ? `<p class="admin-hint">${esc(t('main.regIssuesMore', { shown: shown.length, total: num(sum.issuesTotal) }))}</p>` : ''}` : ''}
-            ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="load"${nothing || s.busy ? ' disabled' : ''}><i class="bx bx-upload" aria-hidden="true"></i> ${esc(nothing ? t('main.regLoadNothing') : t('main.regLoadGo'))}</button>
-            <button type="button" class="btn btn-secondary" data-reg-i="back"${s.busy ? ' disabled' : ''}>${esc(t('main.flexBack'))}</button><button type="button" class="btn btn-secondary" data-reg-i="again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
+            ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="load" data-help-key="regInfo_load"${nothing || s.busy ? ' disabled' : ''}><i class="bx bx-upload" aria-hidden="true"></i> ${esc(nothing ? t('main.regLoadNothing') : t('main.regLoadGo'))}</button>
+            <button type="button" class="btn btn-secondary" data-reg-i="back" data-help-key="regInfo_back"${s.busy ? ' disabled' : ''}>${esc(t('main.flexBack'))}</button><button type="button" class="btn btn-secondary" data-reg-i="again" data-help-key="regInfo_again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
     };
     const doneHtml = () => {
         const sum = s.result.summary;
@@ -1652,16 +1656,16 @@ function openLoadModal() {
     document.addEventListener('keydown', onKey);
     overlay.addEventListener('mousedown', (event) => { if (event.target === overlay && !s.busy) close(); });
     const errBox = () => `<p class="admin-error" id="reg-i-error" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>`;
-    const dayField = () => `<div class="reg-day"><label for="reg-i-day">${esc(t('main.regDayLabel'))}</label><input type="date" id="reg-i-day" value="${esc(s.day)}" max="${esc(todayText)}"></div>`;
-    const wayCard = (id, titleKey, steps, on, enabled) => `<label class="reg-way${on ? ' reg-way-on' : ''}${enabled ? '' : ' reg-way-off'}"><input type="radio" name="reg-way" value="${id}"${on ? ' checked' : ''}${enabled ? '' : ' disabled'}><b>${esc(t(titleKey))}</b><ol>${steps.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ol></label>`;
+    const dayField = () => `<div class="reg-day" data-help-key="regInfo_dayField"><label for="reg-i-day">${esc(t('main.regDayLabel'))}</label><input type="date" id="reg-i-day" value="${esc(s.day)}" max="${esc(todayText)}"></div>`;
+    const wayCard = (id, titleKey, steps, on, enabled) => `<label class="reg-way${on ? ' reg-way-on' : ''}${enabled ? '' : ' reg-way-off'}" data-help-key="regInfo_way_${id}"><input type="radio" name="reg-way" value="${id}"${on ? ' checked' : ''}${enabled ? '' : ' disabled'}><b>${esc(t(titleKey))}</b><ol>${steps.map((k) => `<li>${esc(t(k))}</li>`).join('')}</ol></label>`;
     const startHtml = () => `<h3 id="reg-i-title">${esc(t('main.regImpTitle', { name: regName(reg) }))}</h3>
         <p class="admin-hint">${esc(t('main.regImpHint'))}</p>
         <div class="reg-ways" data-help-key="regWays">${wayCard('plantilla', 'main.regWayTemplate', ['main.regWayTemplate1', reg.kind === 'month' ? 'main.regWayTemplate2' : 'main.regWayTemplate2Day', 'main.regWayTemplate3'], s.source === 'plantilla', st.canTemplate)}${wayCard('excel', 'main.regWayExcel', ['main.regWayExcel1', 'main.regWayExcel2', 'main.regWayExcel3'], s.source === 'excel', st.canExcel)}</div>
-        ${s.source === 'plantilla' ? `<p><button type="button" class="btn btn-secondary" data-reg-i="template"${s.busy ? ' disabled' : ''}><i class="bx bx-download" aria-hidden="true"></i> ${esc(t('main.regTemplate'))}</button></p>` : ''}
+        ${s.source === 'plantilla' ? `<p><button type="button" class="btn btn-secondary" data-reg-i="template" data-help-key="regTemplate"${s.busy ? ' disabled' : ''}><i class="bx bx-download" aria-hidden="true"></i> ${esc(t('main.regTemplate'))}</button></p>` : ''}
         ${reg.kind === 'day' && s.source === 'plantilla' ? dayField() : ''}
         <div class="tpl-seg" role="group"><button type="button" data-reg-i="mode-file" aria-pressed="${s.mode === 'file'}" data-help-key="tplUpload"${s.busy ? ' disabled' : ''}>${esc(t('main.tplModeFile'))}</button><button type="button" data-reg-i="mode-paste" aria-pressed="${s.mode === 'paste'}" data-help-key="tplPaste"${s.busy ? ' disabled' : ''}>${esc(t('main.tplModePaste'))}</button></div>
-        ${s.mode === 'paste' ? `<div class="reg-paste"><textarea id="reg-i-paste" spellcheck="false" placeholder="${esc(t('main.tplPastePlaceholder'))}"${s.busy ? ' disabled' : ''}>${esc(s.pasteText)}</textarea><button type="button" class="btn btn-secondary" data-reg-i="paste-go"${s.busy ? ' disabled' : ''}>${esc(s.busy ? t('main.regReading') : t('main.tplPasteGo'))}</button></div>` : `<label class="wp-imp-drop" id="reg-i-drop" for="reg-i-file" data-help-key="regDrop"><b>${esc(s.busy ? t('main.regReading') : t('main.regDrop'))}</b><span>${esc(t('main.regDropOr'))}</span></label>
-        <input type="file" id="reg-i-file" class="wp-imp-file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"${s.busy ? ' disabled' : ''}>`}
+        ${s.mode === 'paste' ? `<div class="reg-paste"><textarea id="reg-i-paste" data-help-key="regInfo_pasteBox" spellcheck="false" placeholder="${esc(t('main.tplPastePlaceholder'))}"${s.busy ? ' disabled' : ''}>${esc(s.pasteText)}</textarea><button type="button" class="btn btn-secondary" data-reg-i="paste-go" data-help-key="regInfo_pasteGo"${s.busy ? ' disabled' : ''}>${esc(s.busy ? t('main.regReading') : t('main.tplPasteGo'))}</button></div>` : `<label class="wp-imp-drop" id="reg-i-drop" for="reg-i-file" data-help-key="regDrop"><b>${esc(s.busy ? t('main.regReading') : t('main.regDrop'))}</b><span>${esc(t('main.regDropOr'))}</span></label>
+        <input type="file" id="reg-i-file" class="wp-imp-file" data-help-key="regDrop" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"${s.busy ? ' disabled' : ''}>`}
         ${errBox()}<div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
     const dimOptions = (selected, includeValue) => `<option value=""${selected === '' ? ' selected' : ''}>${esc(t('main.regNotLoaded'))}</option>${['unidad', 'unidadNombre', 'codigo', 'descripcion', 'categoria', 'udm'].map((d) => `<option value="${d}"${selected === d ? ' selected' : ''}>${esc(t(`main.regDim_${d}`))}</option>`).join('')}${includeValue ? `<option value="value"${selected === 'value' ? ' selected' : ''}>${esc(t('main.regValueColumn'))}</option>` : ''}`;
     const mapHtml = () => {
@@ -1670,17 +1674,17 @@ function openLoadModal() {
         const rows = info.headers.map((h) => {
             if (reg.kind === 'month' && monthCols.has(h.index)) {
                 const period = monthCols.get(h.index);
-                return `<tr><td>${esc(h.text)}</td><td class="reg-map-ex">${esc(info.sample[0] ? info.sample[0].values[info.headers.indexOf(h)] : '')}</td><td><label class="reg-map-month"><input type="checkbox" data-reg-month="${h.index}"${s.include.has(h.index) ? ' checked' : ''}> ${esc(t('main.regAsMonth', { period: periodLabel(period) }))}</label></td></tr>`;
+                return `<tr><td>${esc(h.text)}</td><td class="reg-map-ex">${esc(info.sample[0] ? info.sample[0].values[info.headers.indexOf(h)] : '')}</td><td><label class="reg-map-month"><input type="checkbox" data-reg-month="${h.index}" data-help-key="regInfo_monthPick"${s.include.has(h.index) ? ' checked' : ''}> ${esc(t('main.regAsMonth', { period: periodLabel(period) }))}</label></td></tr>`;
             }
-            return `<tr><td>${esc(h.text)}</td><td class="reg-map-ex">${esc(info.sample[0] ? info.sample[0].values[info.headers.indexOf(h)] : '')}</td><td><select data-reg-pick="${h.index}">${dimOptions(s.picks[h.index] || '', reg.kind === 'day')}</select></td></tr>`;
+            return `<tr><td>${esc(h.text)}</td><td class="reg-map-ex">${esc(info.sample[0] ? info.sample[0].values[info.headers.indexOf(h)] : '')}</td><td><select data-reg-pick="${h.index}" data-help-key="regInfo_colPick" aria-label="${esc(`${t('main.regMapLoadAs')}: ${h.text}`)}">${dimOptions(s.picks[h.index] || '', reg.kind === 'day')}</select></td></tr>`;
         }).join('');
         const nMonths = monthCols.size;
         return `<h3 id="reg-i-title">${esc(t('main.regMapTitle'))}</h3>
             <p class="admin-hint">${esc(t(reg.kind === 'month' ? 'main.regMapRead' : 'main.regMapReadDay', { cols: info.headers.length, months: nMonths, rows: num(info.rowsDeclared) }))}</p>
-            ${info.sheets.length > 1 ? `<div class="reg-sheet"><label for="reg-i-sheet">${esc(t('main.regSheet'))}</label><select id="reg-i-sheet">${info.sheets.map((sh) => `<option value="${esc(sh.name)}"${sh.name === s.sheet ? ' selected' : ''}>${esc(sh.name)}</option>`).join('')}</select></div>` : ''}
+            ${info.sheets.length > 1 ? `<div class="reg-sheet"><label for="reg-i-sheet">${esc(t('main.regSheet'))}</label><select id="reg-i-sheet" data-help-key="regInfo_sheet">${info.sheets.map((sh) => `<option value="${esc(sh.name)}"${sh.name === s.sheet ? ' selected' : ''}>${esc(sh.name)}</option>`).join('')}</select></div>` : ''}
             <div class="wp-imp-table-wrap"><table class="wp-imp-table reg-map-table"><thead><tr><th>${esc(t('main.regMapYourCol'))}</th><th>${esc(t('main.regMapExample'))}</th><th>${esc(t('main.regMapLoadAs'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
             ${reg.kind === 'day' ? dayField() : ''}
-            ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="review"${s.busy ? ' disabled' : ''}>${esc(t('main.regReview'))}</button><button type="button" class="btn btn-secondary" data-reg-i="again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
+            ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="review" data-help-key="regInfo_review"${s.busy ? ' disabled' : ''}>${esc(t('main.regReview'))}</button><button type="button" class="btn btn-secondary" data-reg-i="again" data-help-key="regInfo_again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
     };
     const pill = (cls, text) => `<span class="wp-imp-pv wp-imp-pv-${cls}">${esc(text)}</span>`;
     const previewHtml = () => {
@@ -1706,9 +1710,9 @@ function openLoadModal() {
             ${shown.length ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regIssueRow'))}</th><th>${esc(t('main.regDim_unidad'))}</th><th>${esc(t('main.regDim_codigo'))}</th><th>${esc(t('main.regIssuePeriod'))}</th><th>${esc(t('main.regIssueFile'))}</th><th>${esc(t('main.regIssueSaved'))}</th><th>${esc(t('main.regIssueWhat'))}</th></tr></thead><tbody>${issueRows}</tbody></table></div>
             ${sum.issuesTotal > shown.length ? `<p class="admin-hint">${esc(t('main.regIssuesMore', { shown: shown.length, total: num(sum.issuesTotal) }))}</p>` : ''}` : ''}
             <p class="admin-hint">${esc(t('main.regOnlyAdds'))}</p>
-            ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="load"${nothing || s.busy ? ' disabled' : ''}><i class="bx bx-upload" aria-hidden="true"></i> ${esc(nothing ? t('main.regLoadNothing') : t('main.regLoadGo'))}</button>
-            ${issues.length ? `<button type="button" class="btn btn-secondary" data-reg-i="issues"${s.busy ? ' disabled' : ''}><i class="bx bx-download" aria-hidden="true"></i> ${esc(t('main.regIssuesDownload'))}</button>` : ''}
-            <button type="button" class="btn btn-secondary" data-reg-i="again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
+            ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="load" data-help-key="regInfo_load"${nothing || s.busy ? ' disabled' : ''}><i class="bx bx-upload" aria-hidden="true"></i> ${esc(nothing ? t('main.regLoadNothing') : t('main.regLoadGo'))}</button>
+            ${issues.length ? `<button type="button" class="btn btn-secondary" data-reg-i="issues" data-help-key="regInfo_issues"${s.busy ? ' disabled' : ''}><i class="bx bx-download" aria-hidden="true"></i> ${esc(t('main.regIssuesDownload'))}</button>` : ''}
+            <button type="button" class="btn btn-secondary" data-reg-i="again" data-help-key="regInfo_again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
     };
     const doneHtml = () => {
         const sum = s.result.summary;

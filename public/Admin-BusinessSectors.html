@@ -413,23 +413,23 @@
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="sector-name" data-i18n="admin.businessSectorName">Sector name</label>
-                        <input id="sector-name" name="name" type="text" required>
+                        <input id="sector-name" name="name" type="text" required data-help-key="saasSectores_name">
                     </div>
                     <div class="admin-field">
                         <label for="sector-type" data-i18n="admin.businessSectorType">Sector type</label>
-                        <select id="sector-type"></select>
+                        <select id="sector-type" data-help-key="saasSectores_type"></select>
                         <div class="admin-link-row">
-                            <button type="button" class="admin-link-btn" id="sector-type-new" data-i18n="admin.businessSectorNewType">+ Add new sector type</button>
-                            <button type="button" class="admin-link-btn" id="sector-type-edit" data-i18n="admin.businessSectorEditType" hidden>Edit sector type</button>
+                            <button type="button" class="admin-link-btn" id="sector-type-new" data-help-key="saasSectores_typeNew" data-i18n="admin.businessSectorNewType">+ Add new sector type</button>
+                            <button type="button" class="admin-link-btn" id="sector-type-edit" data-help-key="saasSectores_typeEdit" data-i18n="admin.businessSectorEditType" hidden>Edit sector type</button>
                         </div>
                     </div>
                     <div class="admin-field admin-field-full">
                         <label data-i18n="admin.businessSectorIcon">Icon</label>
-                        <div id="sector-icon-picker" role="radiogroup"></div>
+                        <div id="sector-icon-picker" role="radiogroup" data-i18n-aria="admin.businessSectorIcon" aria-label="Icon" data-help-key="saasSectores_icon"></div>
                     </div>
                     <div class="admin-field admin-field-full">
                         <label for="sector-description" data-i18n="admin.businessSectorDescription">Description</label>
-                        <textarea id="sector-description" rows="3"></textarea>
+                        <textarea id="sector-description" rows="3" data-help-key="saasSectores_description"></textarea>
                     </div>
                 </div>
                 <div id="sector-form-error" class="admin-error" role="alert" hidden></div>
@@ -448,11 +448,11 @@
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="sector-type-name" data-i18n="admin.businessSectorTypeName">Type name</label>
-                        <input id="sector-type-name" name="name" type="text" required>
+                        <input id="sector-type-name" name="name" type="text" required data-help-key="saasSectores_typeName">
                     </div>
                     <div class="admin-field">
                         <label for="sector-type-category" data-i18n="admin.sectorTypeCategory">Icon category</label>
-                        <select id="sector-type-category"></select>
+                        <select id="sector-type-category" data-help-key="saasSectores_typeCategory"></select>
                     </div>
                 </div>
                 <div id="sector-type-form-error" class="admin-error" role="alert" hidden></div>
@@ -514,12 +514,12 @@
             <h3 id="sector-cost-modal-title" data-i18n="admin.sectorCostAdjustTitle">Cost</h3>
             <div class="perm-tree-cost-adjust-default">
                 <label data-i18n="admin.costAdjustDefaultLabel">Default adjustment for this entire tree</label>
-                <select id="sector-cost-default-type">
+                <select id="sector-cost-default-type" data-i18n-aria="admin.costAdjustDefaultLabel" aria-label="Default adjustment" data-help-key="saasSectores_costDefaultType">
                     <option value="percent" data-i18n="admin.costAdjustPercent">Percent</option>
                     <option value="flat" data-i18n="admin.costAdjustFlat">Flat amount</option>
                 </select>
-                <input type="number" step="0.01" id="sector-cost-default-web" aria-label="Web">
-                <input type="number" step="0.01" id="sector-cost-default-app" aria-label="App">
+                <input type="number" step="0.01" id="sector-cost-default-web" aria-label="Web" data-help-key="saasSectores_costDefaultWeb">
+                <input type="number" step="0.01" id="sector-cost-default-app" aria-label="App" data-help-key="saasSectores_costDefaultApp">
             </div>
             <div id="sector-cost-container" class="perm-tree-scroll-x"></div>
             <div id="sector-cost-error" class="admin-error" role="alert" hidden></div>

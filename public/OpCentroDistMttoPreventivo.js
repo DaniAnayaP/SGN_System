@@ -116,7 +116,7 @@ function timesCell(record) {
     td.setAttribute('data-help-key', 'mtRuns');
     if (!record.runs) { td.textContent = '0'; return td; }
     const btn = document.createElement('button');
-    btn.type = 'button'; btn.className = 'cal-assets-link'; btn.textContent = String(record.runs); btn.title = t('main.mtRunsOpen');
+    btn.type = 'button'; btn.className = 'cal-assets-link'; btn.setAttribute('data-help-key', 'mtRuns'); btn.textContent = String(record.runs); btn.title = t('main.mtRunsOpen');
     btn.addEventListener('click', () => openRunsDialog(record));
     td.appendChild(btn);
     return td;
@@ -273,14 +273,14 @@ async function openNewProgramDialog() {
     const selected = Dashboard.getSelectedCostCenterIds();
     const pick = assets.filter((a) => !selected || selected.includes(a.costCenterId));
     MT.dialog({
-        title: t('main.mtNewProgram'), subtitle: t('main.mtNewProgramHint'), saveLabel: t('main.mtSaveProgram'),
+        title: t('main.mtNewProgram'), subtitle: t('main.mtNewProgramHint'), saveLabel: t('main.mtSaveProgram'), saveHelp: 'mtto_guardarPrograma',
         fields: [
-            { name: 'assetId', label: t('main.colMpActivo'), type: 'select', full: true, options: [{ value: '', label: t(pick.length ? 'main.mtPickAsset' : 'main.mtNoAssets') }, ...pick.map((a) => ({ value: a.id, label: [a.code, a.name || a.typeName, a.serialNumber ? `S/N ${a.serialNumber}` : ''].filter(Boolean).join(' · ') }))] },
-            { name: 'task', label: t('main.colMpTarea'), type: 'text', full: true, maxLength: 160 },
-            { name: 'everyValue', label: t('main.colMpCada'), type: 'number', min: 1, max: 999, value: 3 },
-            { name: 'everyUnit', label: t('main.mtUnitLabel'), type: 'select', options: [{ value: 'days', label: t('main.mtUnit_days') }, { value: 'months', label: t('main.mtUnit_months') }], value: 'months' },
-            { name: 'firstOn', label: t('main.mtFirstOn'), type: 'date', value: MT.today(), hint: t('main.mtFirstOnHint') },
-            { name: 'responsibleUserId', label: t('main.colMpResponsable'), type: 'select', options: [{ value: EXTERNAL, label: t('main.mtExternal') }, ...people.map((p) => ({ value: p.id, label: p.name }))], value: EXTERNAL, hint: t('main.mtResponsibleHint') },
+            { name: 'assetId', help: 'mtto_formActivo', label: t('main.colMpActivo'), type: 'select', full: true, options: [{ value: '', label: t(pick.length ? 'main.mtPickAsset' : 'main.mtNoAssets') }, ...pick.map((a) => ({ value: a.id, label: [a.code, a.name || a.typeName, a.serialNumber ? `S/N ${a.serialNumber}` : ''].filter(Boolean).join(' · ') }))] },
+            { name: 'task', help: 'mtto_formTarea', label: t('main.colMpTarea'), type: 'text', full: true, maxLength: 160 },
+            { name: 'everyValue', help: 'mtto_formCada', label: t('main.colMpCada'), type: 'number', min: 1, max: 999, value: 3 },
+            { name: 'everyUnit', help: 'mtto_formUnidad', label: t('main.mtUnitLabel'), type: 'select', options: [{ value: 'days', label: t('main.mtUnit_days') }, { value: 'months', label: t('main.mtUnit_months') }], value: 'months' },
+            { name: 'firstOn', help: 'mtto_primeraVez', label: t('main.mtFirstOn'), type: 'date', value: MT.today(), hint: t('main.mtFirstOnHint') },
+            { name: 'responsibleUserId', help: 'mtResponsible', label: t('main.colMpResponsable'), type: 'select', options: [{ value: EXTERNAL, label: t('main.mtExternal') }, ...people.map((p) => ({ value: p.id, label: p.name }))], value: EXTERNAL, hint: t('main.mtResponsibleHint') },
         ],
         onSubmit: async (v) => {
             if (!v.assetId) throw new Error(t('main.mtPickAsset'));
@@ -299,14 +299,14 @@ function openRegisterDialog(program) {
     let nextTouched = false;
     const names = [t('main.mtExternal'), ...people.map((p) => p.name)];
     MT.dialog({
-        title: t('main.mtRegisterTitle'), subtitle: `${program.assetCode} · ${program.task}`, saveLabel: t('main.mtSaveRun'),
+        title: t('main.mtRegisterTitle'), subtitle: `${program.assetCode} · ${program.task}`, saveLabel: t('main.mtSaveRun'), saveHelp: 'mtRegister',
         fields: [
-            { name: 'doneOn', label: t('main.mtDoneOn'), type: 'date', value: MT.today() },
-            { name: 'doneBy', label: t('main.mtDoneBy'), type: 'text', value: program.responsibleLabel || '', list: names, maxLength: 120, hint: t('main.mtDoneByHint') },
-            { name: 'nextOn', label: t('main.mtNextOn'), type: 'date', value: addEvery(MT.today(), program.everyValue, program.everyUnit), hint: t('main.mtNextOnHint', { n: program.everyValue, unit: unitText(program.everyUnit, program.everyValue) }) },
-            { name: 'cost', label: t('main.mtCostOpt'), type: 'number', step: '0.01', min: 0 },
-            { name: 'notes', label: t('main.mtNotes'), type: 'text', full: true, maxLength: 500, hint: t('main.mtNotesHint') },
-            { name: 'photos', label: t('main.mtPhotosOpt'), type: 'photos', full: true, max: maxPhotos },
+            { name: 'doneOn', help: 'mtto_hechoEl', label: t('main.mtDoneOn'), type: 'date', value: MT.today() },
+            { name: 'doneBy', help: 'mtto_hechoPor', label: t('main.mtDoneBy'), type: 'text', value: program.responsibleLabel || '', list: names, maxLength: 120, hint: t('main.mtDoneByHint') },
+            { name: 'nextOn', help: 'mtNext', label: t('main.mtNextOn'), type: 'date', value: addEvery(MT.today(), program.everyValue, program.everyUnit), hint: t('main.mtNextOnHint', { n: program.everyValue, unit: unitText(program.everyUnit, program.everyValue) }) },
+            { name: 'cost', help: 'mtto_costo', label: t('main.mtCostOpt'), type: 'number', step: '0.01', min: 0 },
+            { name: 'notes', help: 'mtto_notas', label: t('main.mtNotes'), type: 'text', full: true, maxLength: 500, hint: t('main.mtNotesHint') },
+            { name: 'photos', help: 'mtto_formFotos', label: t('main.mtPhotosOpt'), type: 'photos', full: true, max: maxPhotos },
         ],
         onInput: (name, api) => {
             if (name === 'nextOn') { nextTouched = true; return; }
@@ -346,7 +346,7 @@ async function openRunsDialog(program) {
         cells.forEach((text) => { const td = document.createElement('td'); td.textContent = text; tr.appendChild(td); });
         const ph = document.createElement('td');
         (r.photos || []).forEach((n, i) => {
-            const b = document.createElement('button'); b.type = 'button'; b.className = 'mt-thumb';
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'mt-thumb'; b.setAttribute('data-help-key', 'mtto_fotoCorrida'); b.setAttribute('aria-label', t('main.mtPhotosOpen', { n: 1 }));
             const img = document.createElement('img'); img.src = MT.photoUrl('run', r.id, n); img.alt = '';
             b.appendChild(img);
             b.addEventListener('click', () => MT.openPhotoViewer(r.photos.map((m) => MT.photoUrl('run', r.id, m)), i));

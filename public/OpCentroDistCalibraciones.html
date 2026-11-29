@@ -432,43 +432,43 @@
                 <div class="admin-form-grid">
                     <div class="admin-field admin-field-full">
                         <label for="new-cal-asset" data-i18n="main.colCalActivo">Asset</label>
-                        <select id="new-cal-asset" name="assetId" required></select>
+                        <select id="new-cal-asset" name="assetId" required data-help-key="calibraciones_formActivo"></select>
                     </div>
                     <div class="admin-field">
                         <label for="new-cal-cert" data-i18n="main.colCalCertificado">Certificate</label>
-                        <input id="new-cal-cert" name="certificateNumber" type="text" maxlength="80" autocomplete="off" required>
+                        <input id="new-cal-cert" name="certificateNumber" type="text" maxlength="80" autocomplete="off" required data-help-key="calCertificate">
                     </div>
                     <div class="admin-field">
                         <label for="new-cal-lab" data-i18n="main.colCalLaboratorio">Laboratory</label>
-                        <input id="new-cal-lab" name="laboratory" type="text" maxlength="120" list="new-cal-labs" autocomplete="off">
+                        <input id="new-cal-lab" name="laboratory" type="text" maxlength="120" list="new-cal-labs" autocomplete="off" data-help-key="calLaboratory">
                         <datalist id="new-cal-labs"></datalist>
                     </div>
                     <div class="admin-field">
                         <label for="new-cal-on" data-i18n="main.colCalCalibrado">Calibrated on</label>
-                        <input id="new-cal-on" name="calibratedOn" type="date" required>
+                        <input id="new-cal-on" name="calibratedOn" type="date" required data-help-key="calCalibratedOn">
                     </div>
                     <div class="admin-field">
                         <label for="new-cal-due" data-i18n="main.colCalVence">Due</label>
-                        <input id="new-cal-due" name="dueOn" type="date" required>
+                        <input id="new-cal-due" name="dueOn" type="date" required data-help-key="calDue">
                         <small class="admin-hint" id="new-cal-due-hint"></small>
                     </div>
                     <div class="admin-field">
                         <label for="new-cal-result" data-i18n="main.colCalResultado">Result</label>
-                        <select id="new-cal-result" name="result"></select>
+                        <select id="new-cal-result" name="result" data-help-key="calResult"></select>
                     </div>
                     <div class="admin-field">
                         <label for="new-cal-notes" data-i18n="main.colCalObservaciones">Notes</label>
-                        <input id="new-cal-notes" name="notes" type="text" maxlength="500" autocomplete="off">
+                        <input id="new-cal-notes" name="notes" type="text" maxlength="500" autocomplete="off" data-help-key="calNotes">
                     </div>
                     <div class="admin-field admin-field-full">
                         <label for="new-cal-file" data-i18n="main.calFileLabel">Certificate (photo or PDF)</label>
-                        <input id="new-cal-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png">
+                        <input id="new-cal-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" data-help-key="calibraciones_formArchivo">
                         <div class="cal-file-preview" id="new-cal-file-preview" hidden></div>
                     </div>
                 </div>
                 <div id="new-cal-form-error" class="admin-error" role="alert" hidden></div>
                 <div class="admin-form-actions">
-                    <button type="submit" class="btn" id="new-cal-save" data-i18n="main.calSaveBtn">Save calibration</button>
+                    <button type="submit" class="btn" id="new-cal-save" data-i18n="main.calSaveBtn" data-help-key="calibraciones_guardar">Save calibration</button>
                     <button type="button" class="btn btn-secondary" id="new-cal-cancel" data-i18n="admin.cancel">Cancel</button>
                 </div>
             </form>

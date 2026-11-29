@@ -371,15 +371,15 @@
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="jp-name" data-i18n="business.jobPositionName">Position Name</label>
-                        <input id="jp-name" name="name" type="text" required>
+                        <input id="jp-name" name="name" type="text" required data-help-key="puestos_nombre">
                     </div>
                     <div class="admin-field">
                         <label for="jp-abbreviation" data-i18n="business.jobPositionAbbreviation">Position Abbreviation</label>
-                        <input id="jp-abbreviation" name="abbreviation" type="text">
+                        <input id="jp-abbreviation" name="abbreviation" type="text" data-help-key="puestos_abreviatura">
                     </div>
                     <div class="admin-field">
                         <label for="jp-status" data-i18n="business.jobPositionStatus">Status</label>
-                        <select id="jp-status">
+                        <select id="jp-status" data-help-key="puestos_estatus">
                             <option value="active" data-i18n="main.filterActive">Active</option>
                             <option value="inactive" data-i18n="main.filterInactive">Inactive</option>
                         </select>
@@ -387,7 +387,7 @@
                 </div>
                 <div id="jp-form-error" class="admin-error" role="alert" hidden></div>
                 <div class="admin-form-actions">
-                    <button type="submit" class="btn" id="jp-form-submit" data-i18n="business.addJobPosition">Add job position</button>
+                    <button type="submit" class="btn" id="jp-form-submit" data-help-key="puestos_agregar" data-i18n="business.addJobPosition">Add job position</button>
                 </div>
             </form>
 
@@ -441,15 +441,15 @@
             <div class="admin-form-grid">
                 <div class="admin-field">
                     <label for="jp-edit-name" data-i18n="business.jobPositionName">Position Name</label>
-                    <input id="jp-edit-name" type="text" required>
+                    <input id="jp-edit-name" type="text" required data-help-key="puestos_nombre">
                 </div>
                 <div class="admin-field">
                     <label for="jp-edit-abbreviation" data-i18n="business.jobPositionAbbreviation">Position Abbreviation</label>
-                    <input id="jp-edit-abbreviation" type="text">
+                    <input id="jp-edit-abbreviation" type="text" data-help-key="puestos_abreviatura">
                 </div>
                 <div class="admin-field">
                     <label for="jp-edit-status" data-i18n="business.jobPositionStatus">Status</label>
-                    <select id="jp-edit-status">
+                    <select id="jp-edit-status" data-help-key="puestos_estatus">
                         <option value="active" data-i18n="main.filterActive">Active</option>
                         <option value="inactive" data-i18n="main.filterInactive">Inactive</option>
                     </select>

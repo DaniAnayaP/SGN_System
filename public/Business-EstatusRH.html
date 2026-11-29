@@ -371,11 +371,11 @@
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="hs-name" data-i18n="business.hrStatusName">Name</label>
-                        <input id="hs-name" name="name" type="text" required>
+                        <input id="hs-name" name="name" type="text" required data-help-key="estatusRh_name">
                     </div>
                     <div class="admin-field">
                         <label for="hs-effect" data-i18n="business.hrStatusEffect">Effect on Estatus Operativo</label>
-                        <select id="hs-effect">
+                        <select id="hs-effect" data-help-key="estatusRh_effect">
                             <option value="active" data-i18n="business.hrStatusEffectActive">Activo</option>
                             <option value="suspended" selected data-i18n="business.hrStatusEffectSuspended">Suspendido</option>
                             <option value="inactive" data-i18n="business.hrStatusEffectInactive">Inactivo</option>
@@ -383,7 +383,7 @@
                     </div>
                     <div class="admin-field">
                         <label for="hs-status" data-i18n="business.jobPositionStatus">Status</label>
-                        <select id="hs-status">
+                        <select id="hs-status" data-help-key="estatusRh_status">
                             <option value="active" data-i18n="main.filterActive">Active</option>
                             <option value="inactive" data-i18n="main.filterInactive">Inactive</option>
                         </select>
@@ -391,7 +391,7 @@
                 </div>
                 <div id="hs-form-error" class="admin-error" role="alert" hidden></div>
                 <div class="admin-form-actions">
-                    <button type="submit" class="btn" id="hs-form-submit" data-i18n="business.addHrStatus">Add HR status</button>
+                    <button type="submit" class="btn" id="hs-form-submit" data-help-key="estatusRh_add" data-i18n="business.addHrStatus">Add HR status</button>
                 </div>
             </form>
 
@@ -421,11 +421,11 @@
             <div class="admin-form-grid">
                 <div class="admin-field">
                     <label for="hs-edit-name" data-i18n="business.hrStatusName">Name</label>
-                    <input id="hs-edit-name" type="text" required>
+                    <input id="hs-edit-name" type="text" required data-help-key="estatusRh_name">
                 </div>
                 <div class="admin-field">
                     <label for="hs-edit-effect" data-i18n="business.hrStatusEffect">Effect on Estatus Operativo</label>
-                    <select id="hs-edit-effect">
+                    <select id="hs-edit-effect" data-help-key="estatusRh_effect">
                         <option value="active" data-i18n="business.hrStatusEffectActive">Activo</option>
                         <option value="suspended" data-i18n="business.hrStatusEffectSuspended">Suspendido</option>
                         <option value="inactive" data-i18n="business.hrStatusEffectInactive">Inactivo</option>
@@ -433,7 +433,7 @@
                 </div>
                 <div class="admin-field">
                     <label for="hs-edit-status" data-i18n="business.jobPositionStatus">Status</label>
-                    <select id="hs-edit-status">
+                    <select id="hs-edit-status" data-help-key="estatusRh_status">
                         <option value="active" data-i18n="main.filterActive">Active</option>
                         <option value="inactive" data-i18n="main.filterInactive">Inactive</option>
                     </select>

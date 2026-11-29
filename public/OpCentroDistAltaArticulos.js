@@ -90,6 +90,7 @@ function buildClassificationCell(record) {
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
     select.setAttribute('data-help-key', 'colArticuloClasificacion');
+    select.setAttribute('aria-label', Dashboard.t('main.colArticuloClasificacion'));
     const choices = classificationChoices(record.categoryInventario, record.classificationId, record.classificationName);
     const blank = document.createElement('option');
     blank.value = '';
@@ -119,6 +120,8 @@ function buildCategorySelectCell(record, colId, apiKey, categoryType) {
     td.dataset.col = colId;
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', colId === 'colArticuloUdm' ? 'articulos_udm' : 'articulos_categoria');
+    select.setAttribute('aria-label', Dashboard.t(`main.${colId}`)); // el nombre de la columna (UDM Principal, Categoría Riesgo…)
     const currentValue = record[apiKey] || '';
     const active = categoryOptions[categoryType] || [];
     const names = currentValue && !active.includes(currentValue) ? [currentValue, ...active] : active;
@@ -193,6 +196,7 @@ function buildQrCell(record) {
     link.href = fichaUrl;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
+    link.setAttribute('data-help-key', 'articulos_verFicha');
     link.textContent = Dashboard.t('main.qrViewFicha');
     wrap.append(img, link);
     td.appendChild(wrap);
@@ -286,6 +290,7 @@ function openSkuEditDialog(record) {
         entries.forEach(({ key, colId, allowed }) => {
             const label = document.createElement('label');
             label.className = 'sku-edit-opt';
+            label.setAttribute('data-help-key', 'skuEditarDatos'); // el renglón entero (casilla y texto) explica lo mismo; también cuando la casilla está apagada
             const box = document.createElement('input');
             box.type = 'checkbox';
             box.id = `sku-edit-${key}`;
@@ -404,6 +409,7 @@ function buildStatusPendingCell(record) {
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
     select.setAttribute('data-help-key', 'colArticuloEstatus');
+    select.setAttribute('aria-label', Dashboard.t('main.colArticuloEstatus'));
     select.innerHTML = `<option value="">${Dashboard.t('main.skuEstatusElegir')}</option><option value="active">${Dashboard.t('main.skuStatusActive')}</option><option value="inactive">${Dashboard.t('main.skuStatusInactive')}</option>`;
     select.value = '';
     select.disabled = !Dashboard.hasColumnDeleteGrant(TABLE_KEY, 'colArticuloDeleteAuth');
@@ -579,6 +585,8 @@ function buildArticleTypeCell(record) {
     td.dataset.col = 'colArticuloTipo';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'articulos_tipo');
+    select.setAttribute('aria-label', Dashboard.t('main.colArticuloTipo'));
     select.innerHTML = `
         <option value="" data-i18n="main.articleTypeSelect">${Dashboard.t('main.articleTypeSelect')}</option>
         <option value="articulo-terminado" data-i18n="main.articleTypeFinished">${Dashboard.t('main.articleTypeFinished')}</option>
@@ -612,7 +620,7 @@ async function openUdmDistView(record) {
         udmViewEl = document.createElement('div');
         udmViewEl.className = 'modal-overlay';
         udmViewEl.hidden = true;
-        udmViewEl.innerHTML = '<div class="modal-panel udm-view-win" role="dialog" aria-modal="true"><div id="udm-view-body" class="udm-chain"></div><div class="rel-foot"><a class="btn btn-secondary" id="udm-view-go" href="OpCentroDistUdmDistribucion.html" hidden></a><button type="button" class="btn btn-secondary" id="udm-view-close"></button></div></div>';
+        udmViewEl.innerHTML = '<div class="modal-panel udm-view-win" role="dialog" aria-modal="true"><div id="udm-view-body" class="udm-chain"></div><div class="rel-foot"><a class="btn btn-secondary" id="udm-view-go" href="OpCentroDistUdmDistribucion.html" data-help-key="articulos_irPresentaciones" hidden></a><button type="button" class="btn btn-secondary" id="udm-view-close"></button></div></div>';
         document.body.appendChild(udmViewEl);
         udmViewEl.addEventListener('click', (event) => { if (event.target === udmViewEl || event.target.closest('#udm-view-close')) udmViewEl.hidden = true; });
         document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && udmViewEl && !udmViewEl.hidden) udmViewEl.hidden = true; });
@@ -642,6 +650,8 @@ function buildStorageTypeCell(record) {
     td.dataset.col = 'colArticuloTipoAlmacenamiento';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'colArticuloTipoAlmacenamiento');
+    select.setAttribute('aria-label', Dashboard.t('main.colArticuloTipoAlmacenamiento'));
     select.innerHTML = `<option value="">${Dashboard.t('main.articleTypeSelect')}</option>${STORAGE_TYPE_KEYS.map((k) => `<option value="${k}">${Dashboard.t(`main.storageType_${k}`)}</option>`).join('')}`;
     select.value = record.storageType || '';
     select.disabled = isPending(record, 'storageType') || !Dashboard.canEditField(TABLE_KEY, 'colArticuloTipoAlmacenamiento', record.storageType || '');
@@ -935,7 +945,7 @@ function updateSkuMoreBar() {
     if (!bar) {
         bar = document.createElement('span');
         bar.className = 'sku-more-bar tpl-muted';
-        bar.innerHTML = '<span class="sku-more-text" aria-live="polite"></span><button type="button" class="btn btn-secondary sku-more-btn" data-sku-more></button><button type="button" class="btn btn-secondary sku-more-btn" data-sku-all></button>';
+        bar.innerHTML = '<span class="sku-more-text" aria-live="polite"></span><button type="button" class="btn btn-secondary sku-more-btn" data-sku-more data-help-key="articulos_mostrarMas"></button><button type="button" class="btn btn-secondary sku-more-btn" data-sku-all data-help-key="articulos_mostrarTodos"></button>';
         bar.querySelector('[data-sku-more]').addEventListener('click', () => drawSkuRows(SKU_NEXT_ROWS));
         bar.querySelector('[data-sku-all]').addEventListener('click', () => drawAllSkuRows());
         toolbar.prepend(bar);
@@ -1010,6 +1020,7 @@ function decorateRowSelection(tr) {
         box = document.createElement('input');
         box.type = 'checkbox';
         box.className = 'sku-row-check';
+        box.setAttribute('data-help-key', 'articulos_casillaCodigo');
         box.setAttribute('aria-label', Dashboard.t('main.skuSelRow'));
         box.addEventListener('change', () => {
             if (box.checked) skuSelected.add(id); else skuSelected.delete(id);
@@ -1051,9 +1062,9 @@ function enterSelectMode() {
     bar.className = 'sku-select-bar tpl-muted';
     bar.innerHTML = `<span class="sku-select-text" aria-live="polite"></span>
         <button type="button" class="btn btn-secondary sku-more-btn" data-sku-select-filtered data-help-key="skuSeleccionar"></button>
-        <button type="button" class="btn btn-secondary sku-more-btn" data-sku-select-none>${Dashboard.t('main.skuSelQuitar')}</button>
+        <button type="button" class="btn btn-secondary sku-more-btn" data-sku-select-none data-help-key="articulos_quitarSeleccion">${Dashboard.t('main.skuSelQuitar')}</button>
         <button type="button" class="btn btn-danger sku-more-btn sku-delete-btn" data-sku-deactivate data-help-key="skuDesactivarVarios"></button>
-        <button type="button" class="btn btn-secondary sku-more-btn" data-sku-select-exit>${Dashboard.t('main.skuSelCerrar')}</button>`;
+        <button type="button" class="btn btn-secondary sku-more-btn" data-sku-select-exit data-help-key="articulos_cerrarSeleccion">${Dashboard.t('main.skuSelCerrar')}</button>`;
     bar.querySelector('[data-sku-select-filtered]').addEventListener('click', selectFiltered);
     bar.querySelector('[data-sku-select-none]').addEventListener('click', () => { skuSelected.clear(); decorateAllRowSelection(); updateSelectBar(); });
     bar.querySelector('[data-sku-deactivate]').addEventListener('click', bulkDeactivateSelected);
@@ -1289,6 +1300,7 @@ function buildCategoryPickerFields() {
         const select = document.createElement('select');
         select.id = `new-sku-${apiKey}`;
         select.name = apiKey;
+        select.setAttribute('data-help-key', 'articulos_categoria');
         select.disabled = !Dashboard.canEditField(TABLE_KEY, colId, '');
         const blankOption = document.createElement('option');
         blankOption.value = '';
@@ -1353,6 +1365,8 @@ function buildEvidencePickerFields() {
         `;
         const btn = field.querySelector('.new-sku-evidence-btn');
         const input = field.querySelector('input[type="file"]');
+        btn.setAttribute('data-help-key', 'articulos_foto');
+        btn.title = Dashboard.t(labelKey); // el nombre de la cara (Foto frente, Foto atrás…): el texto del botón es el mismo en las seis
         btn.addEventListener('click', () => input.click());
         input.addEventListener('change', () => {
             const file = input.files?.[0];

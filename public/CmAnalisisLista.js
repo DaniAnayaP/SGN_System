@@ -76,7 +76,7 @@ function draw() {
         const name = document.createElement('td');
         name.dataset.col = 'colAnNombre';
         const link = document.createElement('a');
-        link.href = `CmAnalisis.html?id=${a.id}`; link.textContent = a.name; link.className = 'an-link';
+        link.href = `CmAnalisis.html?id=${a.id}`; link.textContent = a.name; link.className = 'an-link'; link.dataset.helpKey = 'anOpen';
         name.appendChild(link);
         const last = a.lastExtraction;
         const lastCell = document.createElement('td');
@@ -157,24 +157,24 @@ async function openCreate() {
     const sources = (await kit.loadSources()).registries || [];
     const regs = sources.filter((r) => r.status === 'active' && !r.obsolete); // un registro desactivado u obsoleto ya no se ofrece para análisis nuevos
     const html = `<h3>${esc(t('main.anNewTitle'))}</h3>
-        <label for="an-c-name">${esc(t('main.anName'))}</label><input type="text" id="an-c-name" maxlength="80" autocomplete="off">
-        <div class="an-start"><label><input type="radio" name="an-c-start" value="blank" checked> <span>${esc(t('main.anStartBlank'))}</span></label>
-        <label><input type="radio" name="an-c-start" value="copy"${st.analyses.length ? '' : ' disabled'}> <span>${esc(t('main.anStartCopy'))}</span></label>
-        <select id="an-c-copy"${st.analyses.length ? '' : ' disabled'}>${st.analyses.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
+        <label for="an-c-name">${esc(t('main.anName'))}</label><input type="text" id="an-c-name" data-help-key="analisis_newName" maxlength="80" autocomplete="off">
+        <div class="an-start"><label data-help-key="analisis_newStartBlank"><input type="radio" name="an-c-start" value="blank" checked> <span>${esc(t('main.anStartBlank'))}</span></label>
+        <label data-help-key="analisis_newStartCopy"><input type="radio" name="an-c-start" value="copy"${st.analyses.length ? '' : ' disabled'}> <span>${esc(t('main.anStartCopy'))}</span></label>
+        <select id="an-c-copy" data-help-key="analisis_newCopy" aria-label="${esc(t('main.anStartCopy'))}"${st.analyses.length ? '' : ' disabled'}>${st.analyses.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
         <div id="an-c-blank">
         <label for="an-c-base" data-help-key="anBaseFile">${esc(t('main.an2BaseFile'))} <small>${esc(t('main.an2BaseFileHint'))}</small></label>
-        <select id="an-c-base">${regs.map((r) => `<option value="${esc(r.key)}">${esc(kit.regName(r))}</option>`).join('')}</select>
+        <select id="an-c-base" data-help-key="anBaseFile">${regs.map((r) => `<option value="${esc(r.key)}">${esc(kit.regName(r))}</option>`).join('')}</select>
         <p class="reg-field-label" data-help-key="anBaseCols">${esc(t('main.an2BaseCols'))}</p>
         <div class="an-basecols" id="an-c-cols"></div>
         <p class="reg-field-label" data-help-key="anDedupe">${esc(t('main.an2RowsOfKey'))}</p>
         <div class="an-opts" id="an-c-dedupe">
-            <label class="an-opt"><input type="radio" name="an-c-dedupe" value="sin" checked><span><b>${esc(t('main.an2NoDup'))}</b><small id="an-c-nodup-hint"></small></span><em>${esc(t('main.an2Default'))}</em></label>
-            <label class="an-opt"><input type="radio" name="an-c-dedupe" value="con"><span><b>${esc(t('main.an2Dup'))}</b><small>${esc(t('main.an2DupHint'))}</small></span></label>
+            <label class="an-opt" data-help-key="anDedupe"><input type="radio" name="an-c-dedupe" value="sin" checked><span><b>${esc(t('main.an2NoDup'))}</b><small id="an-c-nodup-hint"></small></span><em>${esc(t('main.an2Default'))}</em></label>
+            <label class="an-opt" data-help-key="anDedupe"><input type="radio" name="an-c-dedupe" value="con"><span><b>${esc(t('main.an2Dup'))}</b><small>${esc(t('main.an2DupHint'))}</small></span></label>
         </div>
         <div class="an-prev" id="an-c-prev"></div>
         </div>
         <p class="admin-error" id="an-c-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go>${esc(t('main.anCreate'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_newGo">${esc(t('main.anCreate'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay) => {
         const $ = (sel) => overlay.querySelector(sel);
         const err = (text) => { const el = $('#an-c-error'); el.textContent = text; el.hidden = !text; };
@@ -205,7 +205,7 @@ async function openCreate() {
             const all = src ? src.columns.filter((c) => c.kind !== 'load') : [];
             const chosen = new Set(base.map((b) => b.col));
             const rest = all.filter((c) => !chosen.has(c.key));
-            $('#an-c-cols').innerHTML = `${base.map((b) => `<span class="an-bchip${b.key ? ' an-bchip-key' : ''}"><label class="an-bname"><input type="checkbox" data-an-bcol="${esc(b.col)}" checked><span>${esc(labelOf(b.col))}</span></label><button type="button" class="an-bkey${b.key ? ' on' : ''}" data-an-bkey="${esc(b.col)}" aria-pressed="${b.key ? 'true' : 'false'}">${esc(t('main.an2Key'))}</button></span>`).join('')}${rest.length ? `<span class="an-addwrap"><button type="button" class="an-bchip an-bchip-add" data-an-bmore aria-haspopup="true">${esc(t('main.an2AddCol'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-bmenu" hidden>${rest.map((c) => `<button type="button" data-an-bpick="${esc(c.key)}">${esc(c.label)}</button>`).join('')}</span></span>` : ''}`;
+            $('#an-c-cols').innerHTML = `${base.map((b) => `<span class="an-bchip${b.key ? ' an-bchip-key' : ''}"><label class="an-bname" data-help-key="analisis_baseCol"><input type="checkbox" data-an-bcol="${esc(b.col)}" checked><span>${esc(labelOf(b.col))}</span></label><button type="button" class="an-bkey${b.key ? ' on' : ''}" data-an-bkey="${esc(b.col)}" data-help-key="analisis_baseKey" aria-pressed="${b.key ? 'true' : 'false'}">${esc(t('main.an2Key'))}</button></span>`).join('')}${rest.length ? `<span class="an-addwrap"><button type="button" class="an-bchip an-bchip-add" data-an-bmore data-help-key="analisis_baseAdd" aria-haspopup="true">${esc(t('main.an2AddCol'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-bmenu" hidden>${rest.map((c) => `<button type="button" data-an-bpick="${esc(c.key)}" data-help-key="analisis_basePick">${esc(c.label)}</button>`).join('')}</span></span>` : ''}`;
             drawPreview();
         };
         const resetBase = () => { base = suggestBase(sourceOf()).map(([col, key]) => ({ col, key })); drawCols(); };
@@ -241,9 +241,9 @@ async function openCreate() {
     });
 }
 function openRename(a) {
-    modal(`<h3>${esc(t('main.anRename'))}</h3><label for="an-r-name">${esc(t('main.anName'))}</label><input type="text" id="an-r-name" maxlength="80" value="${esc(a.name)}" autocomplete="off">
+    modal(`<h3>${esc(t('main.anRename'))}</h3><label for="an-r-name">${esc(t('main.anName'))}</label><input type="text" id="an-r-name" data-help-key="analisis_renameName" maxlength="80" value="${esc(a.name)}" autocomplete="off">
         <p class="admin-error" id="an-r-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go>${esc(t('main.anRename'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`, (overlay) => {
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_renameGo">${esc(t('main.anRename'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`, (overlay) => {
         overlay.querySelector('[data-an-go]').addEventListener('click', async (event) => {
             const btn = event.currentTarget; btn.disabled = true;
             try {

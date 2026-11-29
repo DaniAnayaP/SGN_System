@@ -197,7 +197,7 @@ function updateMoreBar() {
     if (!bar) {
         bar = document.createElement('span');
         bar.className = 'sku-more-bar tpl-muted';
-        bar.innerHTML = '<span class="sku-more-text" aria-live="polite"></span><button type="button" class="btn btn-secondary sku-more-btn" data-udm-more></button><button type="button" class="btn btn-secondary sku-more-btn" data-udm-all></button>';
+        bar.innerHTML = '<span class="sku-more-text" aria-live="polite"></span><button type="button" class="btn btn-secondary sku-more-btn" data-udm-more data-help-key="articulos_mostrarMas"></button><button type="button" class="btn btn-secondary sku-more-btn" data-udm-all data-help-key="articulos_mostrarTodos"></button>';
         bar.querySelector('[data-udm-more]').addEventListener('click', () => drawCodeRows(UDM_NEXT_ROWS));
         bar.querySelector('[data-udm-all]').addEventListener('click', () => drawAllCodeRows());
         toolbar.prepend(bar);

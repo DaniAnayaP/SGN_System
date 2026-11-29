@@ -105,6 +105,7 @@ function renderSaasUsers() {
         statusBtn.type = 'button';
         statusBtn.className = `admin-badge admin-badge-${user.active ? 'activo' : 'inactivo'}`;
         statusBtn.style.cursor = 'pointer';
+        statusBtn.setAttribute('data-help-key', 'saasEquipo_status');
         statusBtn.style.border = 'none';
         statusBtn.textContent = Dashboard.t(user.active ? 'business.hrStatusEffectActive' : 'business.hrStatusEffectInactive');
         statusBtn.addEventListener('click', async () => {
@@ -430,8 +431,8 @@ const scopeState = { user: null, sectors: { mode: 'unset', ids: new Set() }, dep
 function scopeBlock(key, title, options) {
     const f = scopeState[key];
     const modes = [['unset', 'admin.saasScopeModeUnset'], ['all', 'admin.saasScopeModeAll'], ['some', 'admin.saasScopeModeSome']];
-    const radios = modes.map(([m, label]) => `<label class="ss-radio"><input type="radio" name="scope-${key}" value="${m}"${f.mode === m ? ' checked' : ''}> <span>${Dashboard.t(label)}</span></label>`).join('');
-    const boxes = f.mode === 'some' ? `<div class="ss-checks">${options.map((o) => `<label class="ss-check"><input type="checkbox" data-scope-key="${key}" value="${o.id}"${f.ids.has(o.id) ? ' checked' : ''}> <span>${o.label.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span></label>`).join('')}</div>` : '';
+    const radios = modes.map(([m, label]) => `<label class="ss-radio"><input type="radio" name="scope-${key}" value="${m}" data-help-key="saasEquipo_scopeMode"${f.mode === m ? ' checked' : ''}> <span>${Dashboard.t(label)}</span></label>`).join('');
+    const boxes = f.mode === 'some' ? `<div class="ss-checks">${options.map((o) => `<label class="ss-check"><input type="checkbox" data-scope-key="${key}" data-help-key="saasEquipo_scopeItem" value="${o.id}"${f.ids.has(o.id) ? ' checked' : ''}> <span>${o.label.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))}</span></label>`).join('')}</div>` : '';
     return `<div class="sp-field"><span><b>${title}</b></span><div class="ss-radios" role="radiogroup">${radios}</div>${boxes}</div>`;
 }
 function renderScopeModal() {
@@ -682,6 +683,7 @@ function accessToggleBtn(expanded, onToggle) {
     btn.type = 'button';
     btn.className = 'perm-tree-toggle';
     btn.setAttribute('aria-expanded', String(expanded));
+    btn.setAttribute('data-help-key', 'saasArbol_toggle');
     btn.innerHTML = '<i class="bx bx-chevron-down" aria-hidden="true"></i>';
     btn.addEventListener('click', onToggle);
     return btn;
@@ -1158,6 +1160,12 @@ function renderTreeList() {
         });
     });
     rows.forEach((row) => treeList.appendChild(row));
+    // El chevron de cada renglón no trae texto (es un ícono): se nombra con la etiqueta de su propio renglón, para Modo ayuda y para lectores de pantalla.
+    treeList.querySelectorAll('.perm-tree-row').forEach((row) => {
+        const toggle = row.querySelector('.perm-tree-toggle');
+        const label = row.querySelector('.perm-tree-mstatus-label');
+        if (toggle && label && !toggle.hasAttribute('aria-label')) toggle.setAttribute('aria-label', label.textContent.trim());
+    });
     // Alinear y dibujar las guías solo con el diálogo a la vista (medir un diálogo oculto da 0).
     if (!treeModal.hidden) { alignAccessLabelColumn(); drawAccessGuides(); }
 }

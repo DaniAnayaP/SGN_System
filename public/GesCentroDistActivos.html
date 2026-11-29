@@ -448,66 +448,66 @@
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="new-asset-center" data-i18n="main.assetCostCenter">Cost center</label>
-                        <select id="new-asset-center" name="costCenterId" required></select>
+                        <select id="new-asset-center" name="costCenterId" required data-help-key="activos_centro"></select>
                     </div>
                     <div class="admin-field">
                         <label for="new-asset-type" data-i18n="main.colActTipo">Asset Type</label>
-                        <select id="new-asset-type" name="typeId" required></select>
+                        <select id="new-asset-type" name="typeId" required data-help-key="assetType"></select>
                     </div>
                     <div class="admin-field">
                         <label for="new-asset-class" data-i18n="main.colActClasificacion">Classification</label>
-                        <select id="new-asset-class" name="classId"></select>
+                        <select id="new-asset-class" name="classId" data-help-key="assetClass"></select>
                     </div>
                     <div class="admin-field">
                         <label for="new-asset-modelid" data-i18n="main.colActElegirModelo">Choose Model</label>
-                        <select id="new-asset-modelid" name="modelId" required></select>
+                        <select id="new-asset-modelid" name="modelId" required data-help-key="assetModelPicker"></select>
                     </div>
                     <div class="admin-field">
                         <label for="new-asset-purchase" data-i18n="main.colActNombreCompra">Purchase Name</label>
-                        <input id="new-asset-purchase" name="purchaseName" type="text" maxlength="160" readonly>
+                        <input id="new-asset-purchase" name="purchaseName" type="text" maxlength="160" readonly data-help-key="assetPurchaseName">
                     </div>
                     <div class="admin-field">
                         <label for="new-asset-custom" data-i18n="main.colActNombrePersonalizado">Custom Name</label>
-                        <input id="new-asset-custom" name="customName" type="text" maxlength="160" readonly>
+                        <input id="new-asset-custom" name="customName" type="text" maxlength="160" readonly data-help-key="assetCustomName">
                     </div>
                     <div class="admin-field">
                         <label for="new-asset-model" data-i18n="main.colActModelo">Model</label>
-                        <input id="new-asset-model" name="model" type="text" maxlength="120" readonly>
+                        <input id="new-asset-model" name="model" type="text" maxlength="120" readonly data-help-key="assetModel">
                     </div>
                     <div class="admin-field">
                         <label for="new-asset-serial" data-i18n="main.colActSerie">S/N (serial number)</label>
-                        <input id="new-asset-serial" name="serialNumber" type="text" maxlength="120">
+                        <input id="new-asset-serial" name="serialNumber" type="text" maxlength="120" data-help-key="assetSerial">
                     </div>
                     <div class="admin-field">
                         <label for="new-asset-layout" data-i18n="main.colActEnLayout">Shows in the Layout</label>
-                        <select id="new-asset-layout" name="showInLayout"><option value="0" data-i18n="main.assetNo">No</option><option value="1" data-i18n="main.assetYes">Yes</option></select>
+                        <select id="new-asset-layout" name="showInLayout" data-help-key="assetInLayout"><option value="0" data-i18n="main.assetNo">No</option><option value="1" data-i18n="main.assetYes">Yes</option></select>
                     </div>
                 </div>
                 <h4 data-i18n="menu.classActFormaMedidas">Shape and Dimensions</h4>
                 <div class="admin-form-grid">
                     <div class="admin-field">
                         <label for="new-asset-shape" data-i18n="main.colActForma">Shape</label>
-                        <select id="new-asset-shape" name="shape"></select>
+                        <select id="new-asset-shape" name="shape" data-help-key="assetShape"></select>
                     </div>
                     <div class="admin-field unit-field">
                         <label for="new-asset-height" data-i18n="main.colActAlto">Height</label>
-                        <span class="unit-wrap"><input id="new-asset-height" name="height" type="number" step="any" min="0"><span class="unit" aria-hidden="true">cm</span></span>
+                        <span class="unit-wrap"><input id="new-asset-height" name="height" type="number" step="any" min="0" data-help-key="assetSize"><span class="unit" aria-hidden="true">cm</span></span>
                     </div>
                     <div class="admin-field unit-field">
                         <label for="new-asset-length" data-i18n="main.colActLargo">Length</label>
-                        <span class="unit-wrap"><input id="new-asset-length" name="length" type="number" step="any" min="0"><span class="unit" aria-hidden="true">cm</span></span>
+                        <span class="unit-wrap"><input id="new-asset-length" name="length" type="number" step="any" min="0" data-help-key="assetSize"><span class="unit" aria-hidden="true">cm</span></span>
                     </div>
                     <div class="admin-field unit-field">
                         <label for="new-asset-depth" data-i18n="main.colActProfundidad">Depth</label>
-                        <span class="unit-wrap"><input id="new-asset-depth" name="depth" type="number" step="any" min="0"><span class="unit" aria-hidden="true">cm</span></span>
+                        <span class="unit-wrap"><input id="new-asset-depth" name="depth" type="number" step="any" min="0" data-help-key="assetSize"><span class="unit" aria-hidden="true">cm</span></span>
                     </div>
                     <div class="admin-field unit-field">
                         <label for="new-asset-weight" data-i18n="main.colActPeso">Weight</label>
-                        <span class="unit-wrap"><input id="new-asset-weight" name="weight" type="number" step="any" min="0"><span class="unit" aria-hidden="true">kg</span></span>
+                        <span class="unit-wrap"><input id="new-asset-weight" name="weight" type="number" step="any" min="0" data-help-key="assetWeight"><span class="unit" aria-hidden="true">kg</span></span>
                     </div>
                     <div class="admin-field unit-field">
                         <label for="new-asset-volume" data-i18n="main.colActVolumen">Volume</label>
-                        <span class="unit-wrap"><input id="new-asset-volume" name="volume" type="number" step="any" min="0"><span class="unit" aria-hidden="true">m³</span></span>
+                        <span class="unit-wrap"><input id="new-asset-volume" name="volume" type="number" step="any" min="0" data-help-key="assetVolume"><span class="unit" aria-hidden="true">m³</span></span>
                     </div>
                 </div>
                 <h4 data-i18n="menu.classActEvidencias">Evidence</h4>

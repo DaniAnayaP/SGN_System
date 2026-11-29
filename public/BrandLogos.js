@@ -29,7 +29,7 @@ function mount(container, options) {
                 <span class="brand-logo-name">${esc(Dashboard.t(v.name))}</span>
                 <span class="brand-logo-btns">
                     <label class="btn btn-secondary brand-logo-pick" for="${prefix}-${v.key}" data-help-key="brandLogoUpload">${esc(Dashboard.t('admin.logoChoose'))}</label>
-                    <input id="${prefix}-${v.key}" class="sr-only" type="file" accept="${ACCEPT}" aria-label="${esc(Dashboard.t(v.label))}">
+                    <input id="${prefix}-${v.key}" class="sr-only" type="file" accept="${ACCEPT}" aria-label="${esc(Dashboard.t(v.label))}" data-help-key="brandLogoUpload">
                     <button type="button" class="admin-icon-btn brand-logo-x" data-brand-logo-clear="${v.key}" aria-label="${esc(Dashboard.t('admin.removeLogo'))}" title="${esc(Dashboard.t('admin.removeLogo'))}" data-help-key="brandLogoRemove"${values[v.key] ? '' : ' hidden'}><i class="bx bx-x" aria-hidden="true"></i></button>
                 </span>
             </div>

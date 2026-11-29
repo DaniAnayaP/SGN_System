@@ -78,9 +78,9 @@
             const cur = fold(state.orig);
             box.innerHTML = state.items.map((it, i) => {
                 const a = i === state.act ? ' act' : '';
-                if (it.t === 'none') return `<div class="an-cp-opt none${a}" role="option" id="an-cp-o${i}" data-i="${i}" aria-selected="${cur === '' ? 'true' : 'false'}"><i class="an-cp-dot none" aria-hidden="true"></i><span class="nm">${esc(t('main.anCpNone'))}</span><span class="ck">${cur === '' ? '✓' : ''}</span></div>`;
-                if (it.t === 'cls') { const on = fold(it.c.name) === cur; return `<div class="an-cp-opt${a}" role="option" id="an-cp-o${i}" data-i="${i}" aria-selected="${on ? 'true' : 'false'}"><i class="an-cp-dot" style="background:${esc(it.c.color || '#8a7d94')}" aria-hidden="true"></i><span class="nm">${esc(it.c.name)}</span><span class="cnt">${esc(pl('main.anCpCols', it.c.n))}</span><span class="ck">${on ? '✓' : ''}</span></div>`; }
-                return `<div class="an-cp-opt add${a}" role="option" id="an-cp-o${i}" data-i="${i}">${esc(it.text ? t('main.anCpCreate', { name: it.text }) : t('main.anCpNew'))}</div>`;
+                if (it.t === 'none') return `<div class="an-cp-opt none${a}" role="option" id="an-cp-o${i}" data-i="${i}" data-help-key="analisis_clsOptNone" aria-selected="${cur === '' ? 'true' : 'false'}"><i class="an-cp-dot none" aria-hidden="true"></i><span class="nm">${esc(t('main.anCpNone'))}</span><span class="ck">${cur === '' ? '✓' : ''}</span></div>`;
+                if (it.t === 'cls') { const on = fold(it.c.name) === cur; return `<div class="an-cp-opt${a}" role="option" id="an-cp-o${i}" data-i="${i}" data-help-key="analisis_clsOptCls" aria-selected="${on ? 'true' : 'false'}"><i class="an-cp-dot" style="background:${esc(it.c.color || '#8a7d94')}" aria-hidden="true"></i><span class="nm">${esc(it.c.name)}</span><span class="cnt">${esc(pl('main.anCpCols', it.c.n))}</span><span class="ck">${on ? '✓' : ''}</span></div>`; }
+                return `<div class="an-cp-opt add${a}" role="option" id="an-cp-o${i}" data-i="${i}" data-help-key="analisis_clsOptNew">${esc(it.text ? t('main.anCpCreate', { name: it.text }) : t('main.anCpNew'))}</div>`;
             }).join('');
             if (state.act >= 0) state.input.setAttribute('aria-activedescendant', `an-cp-o${state.act}`); else state.input.removeAttribute('aria-activedescendant');
         }
@@ -89,10 +89,10 @@
             const c = state.creating; const stats = ctx.classStats();
             const ex = findExact(stats, c.name);
             const colors = ctx.CLASS_COLORS; const idx = ex ? colors.findIndex((h) => h === ex.color) : c.color;
-            state.box.innerHTML = `<div class="an-cp-new"><b>${esc(t('main.anCpNewTitle'))}</b><label for="an-cp-nn">${esc(t('main.anCpName'))}</label><input type="text" id="an-cp-nn" class="an-cp-nn" maxlength="40" autocomplete="off" value="${esc(c.name)}" placeholder="${esc(t('main.anCpNamePh'))}">`
-                + `<span class="an-cp-lab" id="an-cp-swl">${esc(t('main.anCpColor'))}</span><div class="an-cp-sw" role="radiogroup" aria-labelledby="an-cp-swl">${colors.map((h, i) => `<button type="button" role="radio" data-sw="${i}" aria-checked="${i === idx}" aria-pressed="${i === idx}" aria-label="${esc(t('main.anCpColorN', { n: i + 1 }))}" style="background:${h}"${ex ? ' disabled' : ''}></button>`).join('')}</div>`
+            state.box.innerHTML = `<div class="an-cp-new"><b>${esc(t('main.anCpNewTitle'))}</b><label for="an-cp-nn">${esc(t('main.anCpName'))}</label><input type="text" id="an-cp-nn" class="an-cp-nn" data-help-key="analisis_clsNewName" maxlength="40" autocomplete="off" value="${esc(c.name)}" placeholder="${esc(t('main.anCpNamePh'))}">`
+                + `<span class="an-cp-lab" id="an-cp-swl">${esc(t('main.anCpColor'))}</span><div class="an-cp-sw" role="radiogroup" aria-labelledby="an-cp-swl">${colors.map((h, i) => `<button type="button" role="radio" data-sw="${i}" data-help-key="analisis_clsNewColor" aria-checked="${i === idx}" aria-pressed="${i === idx}" aria-label="${esc(t('main.anCpColorN', { n: i + 1 }))}" style="background:${h}"${ex ? ' disabled' : ''}></button>`).join('')}</div>`
                 + `<span class="an-cp-dim">${esc(ex ? t('main.anCpExists', { name: ex.name }) : t('main.anCpHint'))}</span>`
-                + `<div class="an-cp-row"><button type="button" class="btn" data-cp-go${c.name.trim() ? '' : ' disabled'}>${esc(ex ? t('main.anCpUse', { name: ex.name }) : t('main.anCpGo'))}</button><button type="button" class="btn btn-secondary" data-cp-cancel>${esc(t('main.regCancel'))}</button></div></div>`;
+                + `<div class="an-cp-row"><button type="button" class="btn" data-cp-go data-help-key="analisis_clsNewGo"${c.name.trim() ? '' : ' disabled'}>${esc(ex ? t('main.anCpUse', { name: ex.name }) : t('main.anCpGo'))}</button><button type="button" class="btn btn-secondary" data-cp-cancel>${esc(t('main.regCancel'))}</button></div></div>`;
         }
         // fromTyping: se abre porque la persona ya empezó a escribir; lo que tenía el campo es lo que había al enfocarlo (cpOrig), no lo escrito
         function open(input, fromTyping) {
@@ -101,7 +101,7 @@
             const ctx = contextFor(input); if (!ctx) return;
             state.ctx = ctx; state.input = input; state.orig = fromTyping && input.dataset.cpOrig !== undefined ? input.dataset.cpOrig : input.value; state.typed = false; state.q = ''; state.act = -1; state.creating = null;
             const box = document.createElement('div');
-            box.className = 'an-cp-lb'; box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', ctx.t('main.anCpListLabel'));
+            box.className = 'an-cp-lb'; box.setAttribute('role', 'listbox'); box.setAttribute('data-help-key', 'analisis_clsList'); box.setAttribute('aria-label', ctx.t('main.anCpListLabel'));
             input.insertAdjacentElement('afterend', box); state.box = box; // dentro de la misma ventana: tocar la lista no cuenta como «tocar fuera» para menús y ventanas
             input.setAttribute('aria-expanded', 'true');
             draw(); place();

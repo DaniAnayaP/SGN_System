@@ -865,6 +865,8 @@
                 btn.type = 'button';
                 btn.className = 'perm-tree-toggle';
                 btn.setAttribute('aria-expanded', String(toggle.expanded));
+                btn.setAttribute('aria-label', labelText);
+                btn.setAttribute('data-help-key', 'permTree_toggle');
                 const icon = document.createElement('i');
                 icon.className = 'bx bx-chevron-down';
                 icon.setAttribute('aria-hidden', 'true');

@@ -433,5 +433,13 @@
         saveBlob(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `${t('main.tplErrorsFileName')}.xlsx`);
     }
 
+    // Modo ayuda: la ventana de la plantilla se dibuja por código; cada botón y campo que todavía no trae su explicación se marca con la suya (help.<llave> en i18n).
+    const HELP_TAGS = [
+        ['#tpl-pick', 'plantillaRel_elegirArchivo'], ['#tpl-paste', 'plantillaRel_pegarTexto'], ['#tpl-paste-go', 'plantillaRel_pegarRevisar'], ['#tpl-f-all', 'plantillaRel_verTodas'], ['#tpl-f-bad', 'plantillaRel_verErrores'],
+        ['#tpl-more-btn', 'plantillaRel_verMas'], ['#tpl-dl-errors', 'plantillaRel_bajarErrores'], ['#tpl-again', 'plantillaRel_otroArchivo'], ['.tpl-table input[data-k]', 'plantillaRel_celda'], ['.tpl-table [data-rm]', 'plantillaRel_quitarFila'],
+    ];
+    const tagHelp = () => HELP_TAGS.forEach(([selector, key]) => document.querySelectorAll(selector).forEach((el) => { if (!el.hasAttribute('data-help-key')) el.setAttribute('data-help-key', key); }));
+    let tagHelpFrame = 0;
+    new MutationObserver(() => { cancelAnimationFrame(tagHelpFrame); tagHelpFrame = requestAnimationFrame(tagHelp); }).observe(document.body, { childList: true, subtree: true });
     window.EnvTemplateUi = { mount };
 }());

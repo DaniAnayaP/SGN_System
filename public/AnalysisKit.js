@@ -129,9 +129,9 @@ function multiSelect(host, opts) {
     let complete = true;
     let query = '';
     host.classList.add('an-ms');
-    host.innerHTML = `<button type="button" class="an-ms-sum" aria-haspopup="listbox"></button><div class="an-ms-panel" hidden>
-        <input type="text" class="an-ms-search" placeholder="${esc(t('main.an2Search'))}" autocomplete="off">
-        <label class="an-ms-op an-ms-all"><input type="checkbox" class="an-ms-allbox"> <span>${esc(t('main.an2SelectAll'))}</span></label>
+    host.innerHTML = `<button type="button" class="an-ms-sum" data-help-key="analisis_msSum" aria-haspopup="listbox"></button><div class="an-ms-panel" hidden>
+        <input type="text" class="an-ms-search" data-help-key="analisis_msSearch" placeholder="${esc(t('main.an2Search'))}" autocomplete="off">
+        <label class="an-ms-op an-ms-all" data-help-key="analisis_msAll"><input type="checkbox" class="an-ms-allbox"> <span>${esc(t('main.an2SelectAll'))}</span></label>
         <div class="an-ms-list" role="listbox"></div><p class="an-ms-more" hidden>${esc(t('main.an2MoreValues'))}</p></div>`;
     const sum = host.querySelector('.an-ms-sum'); const panel = host.querySelector('.an-ms-panel'); const search = host.querySelector('.an-ms-search');
     const list = host.querySelector('.an-ms-list'); const allBox = host.querySelector('.an-ms-allbox'); const more = host.querySelector('.an-ms-more');
@@ -145,7 +145,7 @@ function multiSelect(host, opts) {
         // las ya elegidas que la lista cortada no trae también se ven
         const extra = [...selected].filter((v) => !options.includes(v) && (!q || fold(v).includes(q)));
         const all = [...extra, ...shown];
-        list.innerHTML = all.map((v, i) => `<label class="an-ms-op"><input type="checkbox" data-i="${i}"${selected.has(v) ? ' checked' : ''}> <span>${esc(v)}</span></label>`).join('') || `<p class="admin-hint">${esc(t('main.an2NoValues'))}</p>`;
+        list.innerHTML = all.map((v, i) => `<label class="an-ms-op" data-help-key="analisis_msOption"><input type="checkbox" data-i="${i}"${selected.has(v) ? ' checked' : ''}> <span>${esc(v)}</span></label>`).join('') || `<p class="admin-hint">${esc(t('main.an2NoValues'))}</p>`;
         list.querySelectorAll('input').forEach((box) => box.addEventListener('change', () => { const v = all[Number(box.dataset.i)]; if (box.checked) selected.add(v); else selected.delete(v); changed(false); }));
         allBox.checked = all.length > 0 && all.every((v) => selected.has(v));
         more.hidden = complete;

@@ -169,6 +169,7 @@ function attachSupportExplain(msgEl, message) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'toast-explain';
+        btn.dataset.helpKey = 'dash_toastExplain';
         btn.textContent = t('main.hlWhatHappened');
         btn.addEventListener('click', () => openSupportExplain(hit, message));
         msgEl.append(' ', btn);
@@ -179,7 +180,7 @@ function openSupportExplain(article, message) {
     let overlay = document.getElementById('support-explain-modal');
     if (!overlay) { overlay = document.createElement('div'); overlay.id = 'support-explain-modal'; overlay.className = 'modal-overlay'; overlay.hidden = true; document.body.appendChild(overlay); }
     const external = /^https?:/i.test(article.manualUrl || '');
-    overlay.innerHTML = `<div class="modal-panel support-explain-panel" role="dialog" aria-modal="true"><h3>${e(article.title)}</h3>${article.what ? `<div><b>${e(t('main.soWhat'))}</b><p class="sp-pre">${e(article.what)}</p></div>` : ''}${article.need ? `<div><b>${e(t('main.soNeed'))}</b><p class="sp-pre">${e(article.need)}</p></div>` : ''}${article.manualUrl ? `<p><a class="btn btn-secondary" href="${e(article.manualUrl)}"${external ? ' target="_blank" rel="noopener"' : ''}>${e(article.manualTitle || t('main.soManual'))}</a></p>` : ''}<div class="admin-form-actions"><button type="button" class="btn" data-se="yes">${e(t('main.soHelped'))}</button><button type="button" class="btn btn-secondary" data-se="no">${e(t('main.soNotHelped'))}</button><button type="button" class="btn btn-secondary" data-se="close">${e(t('main.close'))}</button></div></div>`;
+    overlay.innerHTML = `<div class="modal-panel support-explain-panel" role="dialog" aria-modal="true"><h3>${e(article.title)}</h3>${article.what ? `<div><b>${e(t('main.soWhat'))}</b><p class="sp-pre">${e(article.what)}</p></div>` : ''}${article.need ? `<div><b>${e(t('main.soNeed'))}</b><p class="sp-pre">${e(article.need)}</p></div>` : ''}${article.manualUrl ? `<p><a class="btn btn-secondary" data-help-key="dash_soManual" href="${e(article.manualUrl)}"${external ? ' target="_blank" rel="noopener"' : ''}>${e(article.manualTitle || t('main.soManual'))}</a></p>` : ''}<div class="admin-form-actions"><button type="button" class="btn" data-help-key="dash_soHelped" data-se="yes">${e(t('main.soHelped'))}</button><button type="button" class="btn btn-secondary" data-help-key="dash_soNotHelped" data-se="no">${e(t('main.soNotHelped'))}</button><button type="button" class="btn btn-secondary" data-se="close">${e(t('main.close'))}</button></div></div>`;
     overlay.onclick = async (event) => {
         const b = event.target.closest('[data-se]');
         if (!b) { if (event.target === overlay) overlay.hidden = true; return; }
@@ -219,6 +220,7 @@ function showToast(message, type = 'info', { title, duration = TOAST_DEFAULT_DUR
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'toast-close';
+    closeBtn.dataset.helpKey = 'dash_toastClose';
     closeBtn.setAttribute('aria-label', t('main.close'));
     closeBtn.innerHTML = '<i class="bx bx-x" aria-hidden="true"></i>';
 
@@ -272,8 +274,8 @@ function ensureConfirmModal() {
             <span class="confirm-modal-icon-badge"><i class="bx bx-help-circle" aria-hidden="true"></i></span>
             <p class="confirm-modal-message" id="confirm-modal-message"></p>
             <div class="admin-form-actions confirm-modal-actions">
-                <button type="button" class="btn btn-secondary" id="confirm-modal-cancel"></button>
-                <button type="button" class="btn" id="confirm-modal-accept"></button>
+                <button type="button" class="btn btn-secondary" id="confirm-modal-cancel" data-help-key="dash_confirmCancel"></button>
+                <button type="button" class="btn" id="confirm-modal-accept" data-help-key="dash_confirmAccept"></button>
             </div>
         </div>
     `;
@@ -305,6 +307,7 @@ function confirmDialog(message, options = {}) {
             extraBtn.type = 'button';
             extraBtn.className = 'btn btn-secondary';
             extraBtn.id = 'confirm-modal-extra';
+            extraBtn.dataset.helpKey = 'dash_confirmExtra';
             extraBtn.textContent = options.extra;
             cancelBtn.after(extraBtn);
         }
@@ -1836,6 +1839,7 @@ function buildBusinessAdminSubmenuList(items) {
             const toggleBtn = document.createElement('button');
             toggleBtn.type = 'button';
             toggleBtn.className = 'settings-submenu-toggle';
+            toggleBtn.dataset.helpKey = 'dash_settingsGroupToggle';
             toggleBtn.setAttribute('aria-expanded', 'false');
             if (item.icon) {
                 const icon = document.createElement('i');
@@ -1856,6 +1860,7 @@ function buildBusinessAdminSubmenuList(items) {
             const a = document.createElement('a');
             a.href = item.href || '#';
             a.setAttribute('role', 'menuitem');
+            a.setAttribute('data-help-key', 'sidebarNavigation');
             if (item.icon) {
                 const icon = document.createElement('i');
                 icon.className = `bx ${item.icon}`;
@@ -3165,6 +3170,7 @@ function renderUserPhotoBlock() {
     pick.type = 'button';
     pick.className = 'btn btn-secondary user-photo-btn';
     pick.dataset.photo = 'pick';
+    pick.dataset.helpKey = 'dash_userPhotoPick';
     pick.textContent = t(ver ? 'main.userPhotoChange' : 'main.userPhotoUpload');
     actions.appendChild(pick);
     if (ver) {
@@ -3172,6 +3178,7 @@ function renderUserPhotoBlock() {
         remove.type = 'button';
         remove.className = 'btn btn-secondary user-photo-btn';
         remove.dataset.photo = 'remove';
+        remove.dataset.helpKey = 'dash_userPhotoRemove';
         remove.textContent = t('main.userPhotoRemove');
         actions.appendChild(remove);
     }
@@ -4673,6 +4680,7 @@ function openDataTableLookMenu(tableId, anchor) {
     const reset = document.createElement('button');
     reset.type = 'button';
     reset.className = 'data-table-look-reset';
+    reset.dataset.helpKey = 'tabla_lookReset';
     reset.textContent = t('main.lookReset');
     head.append(title, reset);
     menu.appendChild(head);
@@ -4682,6 +4690,8 @@ function openDataTableLookMenu(tableId, anchor) {
         b.className = 'data-table-look-btn';
         b.dataset.look = key;
         b.dataset.value = String(value);
+        // cada tipo de botón del menú se explica por lo que hace (la clave termina en el tipo: v = arriba/medio/abajo, wrap, abr, al = izquierda/centro/derecha, dec = decimales)
+        b.dataset.helpKey = `tabla_look_${key.replace(/^[hc]/, '')}`;
         b.title = label;
         b.setAttribute('aria-label', label);
         b.innerHTML = icon;
@@ -4803,10 +4813,10 @@ function openHeaderPinMenu(tableId, key, x, y) {
     const upTo = visible.slice(0, at + 1); // esta columna y las visibles a su izquierda, tal como se ven
     const max = String(DATA_TABLE_PIN_MAX);
     const items = [
-        { label: t('main.pinMenuUpTo'), note: t(upTo.length > DATA_TABLE_PIN_MAX ? 'main.pinMenuTooMany' : 'main.pinMenuUpToNote', { n: String(upTo.length), max }), disabled: upTo.length > DATA_TABLE_PIN_MAX, run: () => setPinnedColumns(tableId, upTo) },
-        { label: t('main.pinMenuOnly'), note: isPinned ? t('main.pinMenuAlready') : t(pinned.length >= DATA_TABLE_PIN_MAX ? 'main.pinMenuFull' : 'main.pinMenuOnlyNote', { max }), disabled: isPinned || pinned.length >= DATA_TABLE_PIN_MAX, run: () => setPinnedColumns(tableId, [...pinned, key]) },
-        { label: t('main.pinMenuUnpin'), disabled: !isPinned, run: () => setPinnedColumns(tableId, pinned.filter((k) => k !== key)), separated: true },
-        { label: t('main.pinMenuUnpinAll'), disabled: !pinned.length, run: () => setPinnedColumns(tableId, []) },
+        { help: 'tabla_pinUpTo', label: t('main.pinMenuUpTo'), note: t(upTo.length > DATA_TABLE_PIN_MAX ? 'main.pinMenuTooMany' : 'main.pinMenuUpToNote', { n: String(upTo.length), max }), disabled: upTo.length > DATA_TABLE_PIN_MAX, run: () => setPinnedColumns(tableId, upTo) },
+        { help: 'tabla_pinOnly', label: t('main.pinMenuOnly'), note: isPinned ? t('main.pinMenuAlready') : t(pinned.length >= DATA_TABLE_PIN_MAX ? 'main.pinMenuFull' : 'main.pinMenuOnlyNote', { max }), disabled: isPinned || pinned.length >= DATA_TABLE_PIN_MAX, run: () => setPinnedColumns(tableId, [...pinned, key]) },
+        { help: 'tabla_pinUnpin', label: t('main.pinMenuUnpin'), disabled: !isPinned, run: () => setPinnedColumns(tableId, pinned.filter((k) => k !== key)), separated: true },
+        { help: 'tabla_pinUnpinAll', label: t('main.pinMenuUnpinAll'), disabled: !pinned.length, run: () => setPinnedColumns(tableId, []) },
     ];
     const menu = document.createElement('div');
     menu.className = 'data-table-pin-menu';
@@ -4822,6 +4832,8 @@ function openHeaderPinMenu(tableId, key, x, y) {
         btn.type = 'button';
         btn.className = 'data-table-pin-menu-item';
         btn.setAttribute('role', 'menuitem');
+        btn.dataset.helpKey = item.help;
+        btn.setAttribute('aria-label', item.label); // el nombre sin la nota de abajo, que Modo ayuda toma como título
         btn.disabled = !!item.disabled;
         const main = document.createElement('span');
         main.textContent = item.label;
@@ -5350,6 +5362,8 @@ function createSignPicker(input, getMode, onChange, container, modeMenu) {
         const opt = document.createElement('button');
         opt.type = 'button';
         opt.className = 'data-table-col-filter-mode-option data-table-col-filter-sign-option';
+        opt.dataset.helpKey = `tabla_sign${key}`; // tabla_signBefore / tabla_signAfter / tabla_signComma
+        opt.setAttribute('aria-label', `${sign} ${t(`main.filterSign${key}`)}`); // el nombre corto; el globito (title) trae la explicación breve
         const glyph = document.createElement('b');
         glyph.textContent = sign;
         const label = document.createElement('span');
@@ -5414,9 +5428,11 @@ function createRuleTermChips(getText, setText) {
             }
             const chip = document.createElement('span');
             chip.className = 'data-table-term-chip';
+            chip.dataset.helpKey = 'tabla_termChip';
             chip.appendChild(document.createTextNode(term));
             const remove = document.createElement('button');
             remove.type = 'button';
+            remove.dataset.helpKey = 'tabla_termChipRemove';
             remove.setAttribute('aria-label', t('main.ruleTermRemove', { term }));
             remove.innerHTML = '<i class="bx bx-x" aria-hidden="true"></i>';
             remove.addEventListener('click', (event) => {
@@ -5595,9 +5611,11 @@ function buildRangeFields(container, rule, onInput) {
     };
     const makeBound = (which) => {
         const ariaKey = which === 'from' ? 'main.savedSearchRangeFrom' : 'main.savedSearchRangeTo';
+        const helpKey = which === 'from' ? 'tabla_rangeFrom' : 'tabla_rangeTo';
         if (rule.rtype === 'dayname' || rule.rtype === 'monthname') {
             const select = document.createElement('select');
             select.className = 'data-table-col-filter-date';
+            select.dataset.helpKey = helpKey;
             select.setAttribute('aria-label', t(ariaKey));
             ['', ...(rule.rtype === 'dayname' ? RULE_DAY_LABELS : RULE_MONTH_LABELS)].forEach((label) => {
                 select.add(new Option(label || '—', label));
@@ -5609,13 +5627,16 @@ function buildRangeFields(container, rule, onInput) {
         if (rule.rtype === 'week') {
             const wrap = document.createElement('span');
             wrap.className = 'data-table-search-week';
+            wrap.dataset.helpKey = helpKey;
             wrap.setAttribute('aria-label', t(ariaKey));
             const week = document.createElement('input');
+            week.dataset.helpKey = 'tabla_rangeWeek';
             week.type = 'number';
             week.min = '1';
             week.max = '53';
             week.placeholder = t('main.savedSearchWeekPlaceholder');
             const year = document.createElement('input');
+            year.dataset.helpKey = 'tabla_rangeYear';
             year.type = 'number';
             year.min = '2000';
             year.max = '2100';
@@ -5634,6 +5655,7 @@ function buildRangeFields(container, rule, onInput) {
         }
         const input = document.createElement('input');
         input.className = 'data-table-col-filter-date';
+        input.dataset.helpKey = helpKey;
         input.setAttribute('aria-label', t(ariaKey));
         if (rule.rtype === 'number') {
             input.type = 'text';
@@ -5929,10 +5951,10 @@ function attachSearchOptions(input) {
     signMenu.hidden = true;
     const paint = () => {
         const mode = input.dataset.searchMode;
-        modeMenu.innerHTML = modes.map(([id, key]) => `<button type="button" class="layout-dd-smopt${mode === id ? ' on' : ''}" data-m="${id}">${esc(t(key))}</button>`).join('');
+        modeMenu.innerHTML = modes.map(([id, key]) => `<button type="button" class="layout-dd-smopt${mode === id ? ' on' : ''}" data-m="${id}" data-help-key="tabla_filterMode_${id}">${esc(t(key))}</button>`).join('');
         signMenu.innerHTML = signs.map(([sign, key]) => {
             const off = signIsOff(sign, mode);
-            return `<button type="button" class="layout-dd-smopt" data-sign="${sign}"${off ? ' disabled' : ''} title="${esc(off ? t('main.filterSignOff') : t(`main.filterSign${key}Help`))}"><b>${sign}</b> <span>${esc(t(`main.filterSign${key}`))}</span></button>`;
+            return `<button type="button" class="layout-dd-smopt" data-sign="${sign}" data-help-key="tabla_sign${key}" aria-label="${esc(`${sign} ${t(`main.filterSign${key}`)}`)}"${off ? ' disabled' : ''} title="${esc(off ? t('main.filterSignOff') : t(`main.filterSign${key}Help`))}"><b>${sign}</b> <span>${esc(t(`main.filterSign${key}`))}</span></button>`;
         }).join('');
     };
     const hideMenus = () => { modeMenu.hidden = true; signMenu.hidden = true; };
@@ -6033,6 +6055,8 @@ function openColumnFilterMenu(th, tableId, key) {
     const menu = document.createElement('div');
     menu.className = 'data-table-col-filter-menu';
     menu.dataset.col = key;
+    menu.dataset.helpKey = 'tabla_filterMenu';
+    menu.setAttribute('aria-label', t('main.filterColumn'));
 
     // Above "Todos" — only narrows which rows are VISIBLE in the checklist
     // below, never touches selection state, so searching to find one value
@@ -6071,11 +6095,13 @@ function openColumnFilterMenu(th, tableId, key) {
     // to check — updated in the option click handler below.
     const modeCurrentLabel = document.createElement('div');
     modeCurrentLabel.className = 'data-table-col-filter-mode-current';
+    modeCurrentLabel.dataset.helpKey = 'tabla_filterModeCurrent';
     menu.appendChild(modeCurrentLabel);
 
     const modeBtn = document.createElement('button');
     modeBtn.type = 'button';
     modeBtn.className = 'data-table-col-filter-mode-btn';
+    modeBtn.dataset.helpKey = 'tabla_filterModeBtn';
     modeBtn.setAttribute('aria-label', t('main.filterModeLabel'));
     modeBtn.title = t('main.filterModeLabel');
     modeBtn.innerHTML = '<i class="bx bx-slider-alt" aria-hidden="true"></i>';
@@ -6084,6 +6110,7 @@ function openColumnFilterMenu(th, tableId, key) {
     const searchInput = document.createElement('input');
     searchInput.type = 'search';
     searchInput.className = 'data-table-col-filter-search';
+    searchInput.dataset.helpKey = 'tabla_filterSearchInput';
     searchInput.placeholder = t(listHidden ? 'main.filterSearchPlaceholderMany' : 'main.filterSearchPlaceholder');
     if (appliedText) searchInput.value = appliedText.text || '';
     searchInput.addEventListener('click', (event) => event.stopPropagation());
@@ -6102,6 +6129,7 @@ function openColumnFilterMenu(th, tableId, key) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'data-table-col-filter-mode-option';
+        btn.dataset.helpKey = `tabla_filterMode_${mode.id}`;
         btn.textContent = t(mode.labelKey);
         btn.classList.toggle('data-table-col-filter-mode-option-active', mode.id === searchMode);
         btn.addEventListener('click', (event) => {
@@ -6160,6 +6188,7 @@ function openColumnFilterMenu(th, tableId, key) {
     menu.appendChild(termChips.el);
     const ruleLine = document.createElement('div');
     ruleLine.className = 'data-table-search-rule';
+    ruleLine.dataset.helpKey = 'tabla_filterRuleLine';
     ruleLine.hidden = true;
     ruleLine.innerHTML = '<i class="bx bx-check" aria-hidden="true"></i>';
     const ruleText = document.createElement('span');
@@ -6170,6 +6199,7 @@ function openColumnFilterMenu(th, tableId, key) {
 
     const allRow = document.createElement('label');
     allRow.className = 'data-table-col-filter-option data-table-col-filter-all';
+    allRow.dataset.helpKey = 'tabla_filterAll';
     const allCheckbox = document.createElement('input');
     allCheckbox.type = 'checkbox';
     allCheckbox.checked = selected.size === distinctValues.length;
@@ -6196,6 +6226,7 @@ function openColumnFilterMenu(th, tableId, key) {
     (listHidden ? [] : distinctValues).forEach((value) => {
         const row = document.createElement('label');
         row.className = 'data-table-col-filter-option';
+        row.dataset.helpKey = 'tabla_filterValue';
         row.dataset.searchValue = (value || '').toLowerCase();
         const cb = document.createElement('input');
         cb.type = 'checkbox';
@@ -6222,6 +6253,7 @@ function openColumnFilterMenu(th, tableId, key) {
     menu.appendChild(list);
     const hiddenNote = document.createElement('div');
     hiddenNote.className = 'data-table-col-filter-hidden-note';
+    hiddenNote.dataset.helpKey = 'tabla_filterNote';
     hiddenNote.hidden = true;
     menu.appendChild(hiddenNote);
 
@@ -6229,14 +6261,17 @@ function openColumnFilterMenu(th, tableId, key) {
     // Lo elegido manda sobre lo escrito (el texto solo busca); sin elegidos, lo escrito filtra la tabla como siempre.
     const candNote = document.createElement('div');
     candNote.className = 'data-table-col-filter-hidden-note';
+    candNote.dataset.helpKey = 'tabla_filterNote';
     candNote.hidden = true;
     menu.appendChild(candNote);
     const pickedRow = document.createElement('div');
     pickedRow.className = 'data-table-col-filter-picked';
+    pickedRow.dataset.helpKey = 'tabla_filterPicked';
     pickedRow.hidden = true;
     const pickedText = document.createElement('span');
     const pickedClear = document.createElement('button');
     pickedClear.type = 'button';
+    pickedClear.dataset.helpKey = 'tabla_filterPickedClear';
     pickedClear.textContent = t('main.filterPickedClear');
     pickedRow.append(pickedText, pickedClear);
     menu.appendChild(pickedRow);
@@ -6253,6 +6288,7 @@ function openColumnFilterMenu(th, tableId, key) {
         values.forEach((value) => {
             const row = document.createElement('label');
             row.className = 'data-table-col-filter-option';
+            row.dataset.helpKey = 'tabla_filterValue';
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             cb.checked = chosen.has(value);
@@ -6972,6 +7008,7 @@ function attachTableDownloadButton(tableId, { getTitle, getNotice, getFullDownlo
         const option = document.createElement('button');
         option.type = 'button';
         option.className = 'data-table-col-filter-mode-option';
+        option.dataset.helpKey = `tabla_dlOpt_${format}`; // tabla_dlOpt_xlsx / _csv / _pdf
         option.textContent = `${t(labelKey)} — ${t(hintKey)}`;
         option.addEventListener('click', (event) => { event.stopPropagation(); menu.hidden = true; openDialog(format); });
         menu.appendChild(option);
@@ -7129,6 +7166,7 @@ function openBandsMenu(tableId, anchor) {
     if (!state) return;
     const el = document.createElement('div');
     el.className = 'data-table-hidden-menu data-table-bands-menu';
+    el.dataset.helpKey = 'bandsToggle';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', t('main.bandsMenuTitle'));
     const title = document.createElement('b');
@@ -7143,6 +7181,7 @@ function openBandsMenu(tableId, anchor) {
         if (!row) return;
         const label = document.createElement('label');
         label.className = 'data-table-bands-row';
+        label.dataset.helpKey = 'tabla_bandsRow';
         const box = document.createElement('input');
         box.type = 'checkbox';
         box.checked = !hidden.has(kind);
@@ -7162,6 +7201,7 @@ function openBandsMenu(tableId, anchor) {
     });
     all.type = 'button';
     all.className = 'data-table-hidden-show data-table-hidden-all';
+    all.dataset.helpKey = 'tabla_bandsAll';
     all.addEventListener('click', () => {
         const allOn = boxes.every((b) => b.box.checked);
         boxes.forEach((b) => { b.box.checked = !allOn; if (allOn) hidden.add(b.kind); else hidden.delete(b.kind); });
@@ -7276,7 +7316,7 @@ function ensureColumnArrangeModal() {
     columnArrangeModal.innerHTML = `
         <div class="modal-panel data-table-arrange-panel" role="dialog" aria-modal="true" aria-labelledby="data-table-arrange-title">
             <h3 id="data-table-arrange-title">
-                <button type="button" class="data-table-arrange-back" data-role="back" aria-label="${t('main.arrangeBack')}"><i class="bx bx-arrow-back" aria-hidden="true"></i></button>
+                <button type="button" class="data-table-arrange-back" data-role="back" data-help-key="tabla_arrangeBack" aria-label="${t('main.arrangeBack')}"><i class="bx bx-arrow-back" aria-hidden="true"></i></button>
                 <span data-role="title">${t('main.arrangeNewTitle')}</span>
             </h3>
             <p class="admin-hint" data-role="vis-hint" hidden>${t('main.columnVisibilityHint')}</p>
@@ -7284,18 +7324,18 @@ function ensureColumnArrangeModal() {
             <div>
                 <div data-role="name-block">
                     <label class="data-table-arrange-label" for="data-table-arrange-name" data-role="name-label">${t('main.arrangeNameLabel')}</label>
-                    <input type="text" id="data-table-arrange-name" data-role="name" class="saved-view-name-input data-table-arrange-name" placeholder="${t('main.savedLayoutNamePlaceholder')}">
+                    <input type="text" id="data-table-arrange-name" data-role="name" data-help-key="tabla_arrangeName" class="saved-view-name-input data-table-arrange-name" placeholder="${t('main.savedLayoutNamePlaceholder')}">
                 </div>
 
                 <div class="data-table-arrange-colpanel">
-                    <span class="data-table-arrange-live" data-role="live-chip" hidden><i class="bx bx-revision" aria-hidden="true"></i> <span data-role="live-text">${t('main.arrangeStartsFromSaved')}</span></span>
+                    <span class="data-table-arrange-live" data-role="live-chip" data-help-key="tabla_arrangeLive" hidden><i class="bx bx-revision" aria-hidden="true"></i> <span data-role="live-text">${t('main.arrangeStartsFromSaved')}</span></span>
                     <div class="data-table-dual" data-role="dual">
                         <div class="data-table-dual-side">
                             <label class="data-table-arrange-section-label" for="data-table-dual-class">${t('main.dualAvailLabel')}</label>
                             <select id="data-table-dual-class" class="data-table-dual-class" data-role="avail-class" data-help-key="dualAvailClass"></select>
                             <div class="sector-icon-picker-search">
                                 <i class="bx bx-search" aria-hidden="true"></i>
-                                <input type="text" class="sector-icon-picker-search-input" data-role="search" placeholder="${t('main.columnSearchPlaceholder')}">
+                                <input type="text" class="sector-icon-picker-search-input" data-role="search" data-help-key="tabla_arrangeSearch" placeholder="${t('main.columnSearchPlaceholder')}">
                             </div>
                             <div class="data-table-dual-list" data-role="avail-list" role="listbox" aria-multiselectable="true" aria-label="${t('main.dualAvailLabel')}" data-help-key="dualAvailList"></div>
                             <p class="data-table-dual-note" data-role="avail-note"></p>
@@ -7311,38 +7351,38 @@ function ensureColumnArrangeModal() {
                             <div class="data-table-dual-right">
                                 <div class="data-table-dual-list" data-role="table-list" role="listbox" aria-multiselectable="true" aria-label="${t('main.dualTableLabel')}" data-help-key="dualTableList"></div>
                                 <div class="data-table-dual-arrows" data-help-key="dualMove">
-                                    <button type="button" class="btn data-table-dual-btn" data-role="dual-up" aria-label="${t('main.dualUp')}" title="${t('main.dualUp')}"><i class="bx bx-chevron-up" aria-hidden="true"></i></button>
-                                    <button type="button" class="btn data-table-dual-btn" data-role="dual-down" aria-label="${t('main.dualDown')}" title="${t('main.dualDown')}"><i class="bx bx-chevron-down" aria-hidden="true"></i></button>
+                                    <button type="button" class="btn data-table-dual-btn" data-role="dual-up" data-help-key="dualMove" aria-label="${t('main.dualUp')}" title="${t('main.dualUp')}"><i class="bx bx-chevron-up" aria-hidden="true"></i></button>
+                                    <button type="button" class="btn data-table-dual-btn" data-role="dual-down" data-help-key="dualMove" aria-label="${t('main.dualDown')}" title="${t('main.dualDown')}"><i class="bx bx-chevron-down" aria-hidden="true"></i></button>
                                 </div>
                             </div>
                             <p class="data-table-dual-note" data-role="table-note"></p>
                         </div>
                     </div>
                     <div class="data-table-vis-tools" data-role="vis-tools">
-                        <button type="button" class="data-table-vis-tool data-table-vis-tool-add" data-role="vis-add-all"><i class="bx bx-plus" aria-hidden="true"></i><span data-role="vis-add-all-text"></span></button>
-                        <button type="button" class="data-table-vis-tool data-table-vis-tool-clear" data-role="vis-clear"><i class="bx bx-trash" aria-hidden="true"></i><span>${t('main.visClear')}</span></button>
-                        <span class="data-table-vis-count" data-role="vis-count"></span>
+                        <button type="button" class="data-table-vis-tool data-table-vis-tool-add" data-role="vis-add-all" data-help-key="tabla_visAddAll"><i class="bx bx-plus" aria-hidden="true"></i><span data-role="vis-add-all-text"></span></button>
+                        <button type="button" class="data-table-vis-tool data-table-vis-tool-clear" data-role="vis-clear" data-help-key="tabla_visClear"><i class="bx bx-trash" aria-hidden="true"></i><span>${t('main.visClear')}</span></button>
+                        <span class="data-table-vis-count" data-role="vis-count" data-help-key="tabla_visCount"></span>
                     </div>
                 </div>
 
                 <p class="data-table-arrange-section-label" data-role="preview-label">${t('main.arrangePreviewLabel')}</p>
-                <div class="data-table-arrange-preview" data-role="preview-wrap"><table data-role="preview-table"></table><p class="data-table-arrange-preview-empty" data-role="preview-empty" hidden>${t('main.arrangePreviewEmpty')}</p></div>
+                <div class="data-table-arrange-preview" data-role="preview-wrap" data-help-key="tabla_arrangePreview" aria-label="${t('main.arrangePreviewLabel')}"><table data-role="preview-table"></table><p class="data-table-arrange-preview-empty" data-role="preview-empty" hidden>${t('main.arrangePreviewEmpty')}</p></div>
                 <p class="data-table-arrange-caption"><i class="bx bx-info-circle" aria-hidden="true"></i> ${t('main.arrangePreviewCaption')}</p>
 
-                <button type="button" class="btn data-table-arrange-block-btn" data-role="terminar-acomodo">${t('main.arrangeTerminar')}</button>
+                <button type="button" class="btn data-table-arrange-block-btn" data-role="terminar-acomodo" data-help-key="tabla_arrangeTerminar">${t('main.arrangeTerminar')}</button>
 
                 <div data-role="save-block-2">
                     <div data-role="scope-block">
                         <div data-role="admin-section" class="data-table-arrange-segmented" hidden>
-                            <label><input type="radio" name="saved-layout-audience" value="self" checked> <span>${t('main.savedSearchAudienceSelf')}</span></label>
-                            <label><input type="radio" name="saved-layout-audience" value="assign"> <span>${t('main.savedSearchAudienceAssign')}</span></label>
+                            <label data-help-key="tabla_audSelf"><input type="radio" name="saved-layout-audience" value="self" checked> <span>${t('main.savedSearchAudienceSelf')}</span></label>
+                            <label data-help-key="tabla_audAssign"><input type="radio" name="saved-layout-audience" value="assign"> <span>${t('main.savedSearchAudienceAssign')}</span></label>
                         </div>
                         <div data-role="audience-panel" class="saved-view-audience-panel" hidden></div>
-                        <button type="button" class="btn data-table-arrange-block-btn data-table-arrange-assign-btn" data-role="terminar-asignacion" hidden>${t('main.arrangeTerminarAsignacion')}</button>
-                        <label class="saved-view-default-row"><input type="checkbox" data-role="default"> ${t('main.savedLayoutSetDefault')}</label>
+                        <button type="button" class="btn data-table-arrange-block-btn data-table-arrange-assign-btn" data-role="terminar-asignacion" data-help-key="tabla_arrangeTerminarAsig" hidden>${t('main.arrangeTerminarAsignacion')}</button>
+                        <label class="saved-view-default-row" data-help-key="tabla_arrangeDefault"><input type="checkbox" data-role="default"> ${t('main.savedLayoutSetDefault')}</label>
                     </div>
                     <p data-role="error" class="admin-error" role="alert" hidden></p>
-                    <button type="button" class="btn data-table-arrange-block-btn data-table-arrange-save-btn" data-role="save" disabled>${t('admin.save')}</button>
+                    <button type="button" class="btn data-table-arrange-block-btn data-table-arrange-save-btn" data-role="save" data-help-key="tabla_arrangeSave" disabled>${t('admin.save')}</button>
                     <p data-role="lock-note" class="data-table-arrange-lock-note"></p>
                 </div>
 
@@ -7351,7 +7391,7 @@ function ensureColumnArrangeModal() {
                 </div>
 
                 <div class="data-table-search-footer data-table-vis-footer" data-role="vis-footer" hidden>
-                    <button type="button" class="btn" data-role="vis-save">${t('admin.save')}</button>
+                    <button type="button" class="btn" data-role="vis-save" data-help-key="tabla_visSave">${t('admin.save')}</button>
                     <button type="button" class="btn btn-secondary" data-role="vis-cancel">${t('admin.cancel')}</button>
                 </div>
             </div>
@@ -7529,6 +7569,7 @@ function dualRow(state, key, side) {
     row.dataset.col = key;
     row.dataset.side = side;
     row.setAttribute('role', 'option');
+    row.dataset.helpKey = side === 'avail' ? 'tabla_dualRowAvail' : 'tabla_dualRowTable';
     row.setAttribute('aria-selected', 'false');
     row.tabIndex = 0;
     row.draggable = true;
@@ -7959,6 +8000,7 @@ function renderColumnArrangePreview() {
         th.draggable = true;
         th.appendChild(document.createTextNode(state.labels[key] || key));
         th.dataset.col = key;
+        th.dataset.helpKey = 'tabla_arrangePreviewCol';
         applyPinStyle(th, key, previewState);
         headRow.appendChild(th);
     });
@@ -8253,6 +8295,7 @@ function openHiddenChipMenu(tableId, anchor) {
     if (!state) return;
     const el = document.createElement('div');
     el.className = 'data-table-hidden-menu';
+    el.dataset.helpKey = 'hiddenChip';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-label', t('main.hiddenChipTitle'));
     const title = document.createElement('b');
@@ -8266,6 +8309,7 @@ function openHiddenChipMenu(tableId, anchor) {
         const show = document.createElement('button');
         show.type = 'button';
         show.className = 'data-table-hidden-show';
+        show.dataset.helpKey = 'tabla_hiddenShow';
         show.textContent = t('main.hiddenChipShow');
         show.addEventListener('click', () => showHiddenColumns(tableId, [key]));
         row.append(name, show);
@@ -8274,6 +8318,7 @@ function openHiddenChipMenu(tableId, anchor) {
     const all = document.createElement('button');
     all.type = 'button';
     all.className = 'data-table-hidden-show data-table-hidden-all';
+    all.dataset.helpKey = 'tabla_hiddenShowAll';
     all.textContent = t('main.hiddenChipShowAll');
     all.addEventListener('click', () => showHiddenColumns(tableId, hiddenColumnsOf(state)));
     el.appendChild(all);
@@ -8385,6 +8430,7 @@ function buildOriginalLayoutRow(state, provider) {
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
         delBtn.className = 'data-table-layout-act data-table-layout-act-del';
+        delBtn.dataset.helpKey = 'tabla_layoutOriginalClear';
         delBtn.setAttribute('aria-label', t('main.layoutOriginalClear'));
         delBtn.title = t('main.layoutOriginalClear');
         delBtn.innerHTML = '<i class="bx bx-trash" aria-hidden="true"></i>';
@@ -8458,6 +8504,7 @@ function ensureSavedLayoutMenu() {
     layoutMenuEl = document.createElement('div');
     layoutMenuEl.className = 'data-table-layout-menu';
     layoutMenuEl.setAttribute('role', 'menu');
+    layoutMenuEl.dataset.helpKey = 'tabla_layoutMenu';
     layoutMenuEl.setAttribute('aria-label', t('main.savedLayoutTitle'));
     layoutMenuEl.hidden = true;
     document.body.appendChild(layoutMenuEl);
@@ -8495,6 +8542,7 @@ function renderSavedLayoutMenu() {
     add.type = 'button';
     add.className = 'data-table-layout-item data-table-layout-add';
     add.setAttribute('role', 'menuitem');
+    add.dataset.helpKey = 'tabla_layoutAdd';
     add.innerHTML = '<span class="data-table-layout-plus"><i class="bx bx-plus" aria-hidden="true"></i></span>';
     const addLabel = document.createElement('span');
     addLabel.textContent = t('main.arrangeAddNew');
@@ -8540,6 +8588,7 @@ function renderSavedLayoutMenu() {
         nameBtn.type = 'button';
         nameBtn.className = 'data-table-layout-name';
         nameBtn.setAttribute('role', 'menuitem');
+        nameBtn.dataset.helpKey = 'tabla_layoutApply';
         appendHighlightedText(nameBtn, layout.name, lowerQuery);
         nameBtn.addEventListener('click', () => {
             applyColumnLayoutConfig(state.tableId, layout.layout);
@@ -8551,12 +8600,14 @@ function renderSavedLayoutMenu() {
         if (layout.isDefault) {
             const tag = document.createElement('span');
             tag.className = 'saved-view-default-tag';
+            tag.dataset.helpKey = 'tabla_layoutDefaultTag';
             tag.textContent = '★';
             tag.title = t('main.savedLayoutDefaultTag');
             row.appendChild(tag);
         }
         const badge = document.createElement('span');
         badge.className = `saved-view-scope-badge saved-view-scope-${layout.scope}`;
+        badge.dataset.helpKey = 'tabla_scopeBadge';
         badge.textContent = t(layout.scope === 'global' ? 'main.savedSearchScopeGlobal' : 'main.savedSearchScopePersonal');
         row.appendChild(badge);
 
@@ -8570,6 +8621,7 @@ function renderSavedLayoutMenu() {
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
             editBtn.className = 'data-table-layout-act data-table-layout-act-edit';
+            editBtn.dataset.helpKey = 'tabla_layoutEdit';
             editBtn.setAttribute('aria-label', t('main.savedLayoutEditBtn'));
             editBtn.title = t('main.savedLayoutEditBtn');
             editBtn.innerHTML = '<i class="bx bx-pencil" aria-hidden="true"></i>';
@@ -8580,6 +8632,7 @@ function renderSavedLayoutMenu() {
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.className = 'data-table-layout-act data-table-layout-act-del';
+            delBtn.dataset.helpKey = 'tabla_layoutDelete';
             delBtn.setAttribute('aria-label', t('admin.delete'));
             delBtn.title = t('admin.delete');
             delBtn.innerHTML = '<i class="bx bx-trash" aria-hidden="true"></i>';
@@ -8664,10 +8717,10 @@ function ensureFieldRulesModal() {
             <p class="admin-hint">${t('main.fieldRulesHint')}</p>
             <div data-role="list"></div>
             <div class="field-rules-add-row">
-                <select data-role="gate"></select>
+                <select data-role="gate" data-help-key="tabla_fieldRuleGate" aria-label="${t('main.fieldRuleGateLabel')}"></select>
                 <span class="field-rules-arrow">→</span>
-                <select data-role="dependent"></select>
-                <button type="button" class="btn" data-role="add">${t('main.fieldRulesAdd')}</button>
+                <select data-role="dependent" data-help-key="tabla_fieldRuleDependent" aria-label="${t('main.fieldRuleDependentLabel')}"></select>
+                <button type="button" class="btn" data-role="add" data-help-key="tabla_fieldRuleAdd">${t('main.fieldRulesAdd')}</button>
             </div>
             <div class="admin-error" data-role="error" role="alert" hidden></div>
             <div class="admin-form-actions" style="margin-top: 1.25rem;">
@@ -8736,10 +8789,12 @@ function renderFieldRulesModal() {
         groupRules.forEach((rule) => {
             const chip = document.createElement('span');
             chip.className = 'field-rules-chip';
+            chip.dataset.helpKey = 'tabla_fieldRuleChip';
             chip.append(document.createTextNode(state.labels[rule.dependentCol] || rule.dependentCol));
             if (!rule.authorized) {
                 const pending = document.createElement('span');
                 pending.className = 'field-rules-chip-pending';
+                pending.dataset.helpKey = 'tabla_fieldRulePending';
                 pending.textContent = t('main.fieldRulesPendingBadge');
                 pending.title = t('main.fieldRulesPendingHint');
                 chip.appendChild(pending);
@@ -8749,6 +8804,7 @@ function renderFieldRulesModal() {
                 const removeBtn = document.createElement('button');
                 removeBtn.type = 'button';
                 removeBtn.className = 'field-rules-chip-remove';
+                removeBtn.dataset.helpKey = 'tabla_fieldRuleRemove';
                 removeBtn.setAttribute('aria-label', t('admin.delete'));
                 removeBtn.innerHTML = '<i class="bx bx-x" aria-hidden="true"></i>';
                 removeBtn.addEventListener('click', () => removeFieldRule(rule.id));
@@ -9308,6 +9364,7 @@ function ensureSavedSearchMenu() {
     searchMenuEl = document.createElement('div');
     searchMenuEl.className = 'data-table-layout-menu';
     searchMenuEl.setAttribute('role', 'menu');
+    searchMenuEl.dataset.helpKey = 'tabla_searchMenu';
     searchMenuEl.setAttribute('aria-label', t('main.savedSearchTitle'));
     searchMenuEl.hidden = true;
     document.body.appendChild(searchMenuEl);
@@ -9330,6 +9387,7 @@ function renderSavedSearchMenu() {
     add.type = 'button';
     add.className = 'data-table-layout-item data-table-layout-add';
     add.setAttribute('role', 'menuitem');
+    add.dataset.helpKey = 'tabla_searchAdd';
     add.innerHTML = '<span class="data-table-layout-plus"><i class="bx bx-plus" aria-hidden="true"></i></span>';
     const addLabel = document.createElement('span');
     addLabel.textContent = t('main.arrangeAddNew');
@@ -9373,6 +9431,7 @@ function renderSavedSearchMenu() {
         nameBtn.type = 'button';
         nameBtn.className = 'data-table-layout-name data-table-layout-name-two';
         nameBtn.setAttribute('role', 'menuitem');
+        nameBtn.dataset.helpKey = 'tabla_searchApply';
         const nameEl = document.createElement('span');
         appendHighlightedText(nameEl, search.name, lowerQuery);
         nameBtn.appendChild(nameEl);
@@ -9391,6 +9450,7 @@ function renderSavedSearchMenu() {
 
         const badge = document.createElement('span');
         badge.className = `saved-view-scope-badge saved-view-scope-${search.scope}`;
+        badge.dataset.helpKey = 'tabla_scopeBadge';
         badge.textContent = t(search.scope === 'global' ? 'main.savedSearchScopeGlobal' : 'main.savedSearchScopePersonal');
         row.appendChild(badge);
 
@@ -9403,6 +9463,7 @@ function renderSavedSearchMenu() {
             const editBtn = document.createElement('button');
             editBtn.type = 'button';
             editBtn.className = 'data-table-layout-act data-table-layout-act-edit';
+            editBtn.dataset.helpKey = 'tabla_searchEdit';
             editBtn.setAttribute('aria-label', t('main.savedLayoutEditBtn'));
             editBtn.title = t('main.savedLayoutEditBtn');
             editBtn.innerHTML = '<i class="bx bx-pencil" aria-hidden="true"></i>';
@@ -9413,6 +9474,7 @@ function renderSavedSearchMenu() {
             const delBtn = document.createElement('button');
             delBtn.type = 'button';
             delBtn.className = 'data-table-layout-act data-table-layout-act-del';
+            delBtn.dataset.helpKey = 'tabla_searchDelete';
             delBtn.setAttribute('aria-label', t('admin.delete'));
             delBtn.title = t('admin.delete');
             delBtn.innerHTML = '<i class="bx bx-trash" aria-hidden="true"></i>';
@@ -9497,17 +9559,17 @@ function ensureSearchEditorModal() {
     searchEditorModal.innerHTML = `
         <div class="modal-panel data-table-arrange-panel" role="dialog" aria-modal="true" aria-labelledby="data-table-search-title">
             <h3 id="data-table-search-title">
-                <button type="button" class="data-table-arrange-back" data-role="back" aria-label="${t('main.arrangeBack')}"><i class="bx bx-arrow-back" aria-hidden="true"></i></button>
+                <button type="button" class="data-table-arrange-back" data-role="back" data-help-key="tabla_arrangeBack" aria-label="${t('main.arrangeBack')}"><i class="bx bx-arrow-back" aria-hidden="true"></i></button>
                 <span data-role="title">${t('main.savedSearchEditorNewTitle')}</span>
             </h3>
             <div>
                 <label class="data-table-arrange-label" for="data-table-search-name" data-role="name-label">${t('main.savedSearchEditorNameLabel')}</label>
-                <input type="text" id="data-table-search-name" data-role="name" class="saved-view-name-input data-table-arrange-name" placeholder="${t('main.savedSearchNamePlaceholder')}">
+                <input type="text" id="data-table-search-name" data-role="name" data-help-key="tabla_searchName" class="saved-view-name-input data-table-arrange-name" placeholder="${t('main.savedSearchNamePlaceholder')}">
 
                 <div class="data-table-arrange-colpanel">
                     <div class="sector-icon-picker-search">
                         <i class="bx bx-search" aria-hidden="true"></i>
-                        <input type="text" class="sector-icon-picker-search-input" data-role="search" placeholder="${t('main.columnSearchPlaceholder')}">
+                        <input type="text" class="sector-icon-picker-search-input" data-role="search" data-help-key="tabla_arrangeSearch" placeholder="${t('main.columnSearchPlaceholder')}">
                     </div>
                     <p class="data-table-arrange-section-label">${t('main.arrangeClassHint')}</p>
                     <div class="sector-icon-picker-chips data-table-arrange-tabs" data-role="tabs"></div>
@@ -9524,18 +9586,18 @@ function ensureSearchEditorModal() {
                 <div class="data-table-search-footer">
                     <p data-role="error" class="admin-error" role="alert" hidden></p>
                     <div data-role="applied" class="data-table-search-applied" hidden></div>
-                    <button type="button" class="btn data-table-arrange-block-btn" data-role="terminar" disabled>${t('main.savedSearchTerminar')}</button>
+                    <button type="button" class="btn data-table-arrange-block-btn" data-role="terminar" data-help-key="tabla_searchTerminar" disabled>${t('main.savedSearchTerminar')}</button>
                     <div class="data-table-search-footer-row">
                         <div data-role="scope-block">
                             <div data-role="admin-section" class="data-table-arrange-segmented" hidden>
-                                <label><input type="radio" name="saved-search-audience" value="self" checked> <span>${t('main.savedSearchAudienceSelf')}</span></label>
-                                <label><input type="radio" name="saved-search-audience" value="assign"> <span>${t('main.savedSearchAudienceAssign')}</span></label>
+                                <label data-help-key="tabla_audSelf"><input type="radio" name="saved-search-audience" value="self" checked> <span>${t('main.savedSearchAudienceSelf')}</span></label>
+                                <label data-help-key="tabla_audAssign"><input type="radio" name="saved-search-audience" value="assign"> <span>${t('main.savedSearchAudienceAssign')}</span></label>
                             </div>
                         </div>
                         <button type="button" class="btn btn-secondary data-table-search-cancel" data-role="close">${t('admin.cancel')}</button>
                     </div>
-                    <button type="button" class="btn data-table-arrange-block-btn data-table-arrange-assign-btn" data-role="terminar-asignacion" hidden>${t('main.arrangeTerminarAsignacion')}</button>
-                    <button type="button" class="btn data-table-arrange-block-btn data-table-arrange-save-btn" data-role="save" disabled>${t('main.savedSearchSaveBtn')}</button>
+                    <button type="button" class="btn data-table-arrange-block-btn data-table-arrange-assign-btn" data-role="terminar-asignacion" data-help-key="tabla_arrangeTerminarAsig" hidden>${t('main.arrangeTerminarAsignacion')}</button>
+                    <button type="button" class="btn data-table-arrange-block-btn data-table-arrange-save-btn" data-role="save" data-help-key="tabla_searchSave" disabled>${t('main.savedSearchSaveBtn')}</button>
                     <p data-role="lock-note" class="data-table-arrange-lock-note"></p>
                 </div>
             </div>
@@ -9632,6 +9694,7 @@ function renderSearchEditorTabs() {
         const tab = document.createElement('button');
         tab.type = 'button';
         tab.className = 'sector-icon-picker-chip' + (searchEditorState.activeTab === groupKey ? ' active' : '');
+        tab.dataset.helpKey = 'tabla_classTab';
         if (groupKey !== COLUMN_ARRANGE_UNCLASSIFIED) {
             const dot = document.createElement('span');
             dot.className = 'data-table-col-dot data-table-col-dot-chip';
@@ -9669,6 +9732,7 @@ function buildSearchFilterToggle(key, groupKey, label) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.innerHTML = '<i class="bx bx-filter-alt" aria-hidden="true"></i>';
+    btn.dataset.helpKey = 'tabla_searchFilterToggle';
     btn.setAttribute('aria-label', label);
     btn.title = label;
     const active = searchEditorState.filters.has(key);
@@ -9696,6 +9760,7 @@ function renderSearchEditorRows() {
         });
         row.classList.toggle('has-filter', searchEditorState.filters.has(key));
         row.classList.add('data-table-search-row');
+        row.dataset.helpKey = 'tabla_searchColRow';
         row.appendChild(buildSearchFilterToggle(key, groupKey, label));
         row.addEventListener('click', () => toggleSearchEditorFilter(key));
         rowsEl.appendChild(row);
@@ -9776,12 +9841,14 @@ function buildSearchFilterBody(tableId, key, selected, onChange, rule, opts = {}
     body.className = 'data-table-search-filter-body';
     const current = document.createElement('div');
     current.className = 'data-table-col-filter-mode-current';
+    current.dataset.helpKey = 'tabla_filterModeCurrent';
     body.appendChild(current);
     const searchRow = document.createElement('div');
     searchRow.className = 'data-table-col-filter-search-row';
     const modeBtn = document.createElement('button');
     modeBtn.type = 'button';
     modeBtn.className = 'data-table-col-filter-mode-btn';
+    modeBtn.dataset.helpKey = 'tabla_filterModeBtn';
     modeBtn.setAttribute('aria-label', t('main.filterModeLabel'));
     modeBtn.title = t('main.filterModeLabel');
     modeBtn.innerHTML = '<i class="bx bx-slider-alt" aria-hidden="true"></i>';
@@ -9789,6 +9856,7 @@ function buildSearchFilterBody(tableId, key, selected, onChange, rule, opts = {}
     const searchInput = document.createElement('input');
     searchInput.type = 'search';
     searchInput.className = 'data-table-col-filter-search';
+    searchInput.dataset.helpKey = 'tabla_filterSearchInput';
     searchInput.placeholder = t('main.filterSearchPlaceholder');
     searchInput.value = rule.text || '';
     searchRow.appendChild(searchInput);
@@ -9808,6 +9876,7 @@ function buildSearchFilterBody(tableId, key, selected, onChange, rule, opts = {}
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'data-table-col-filter-mode-option';
+        btn.dataset.helpKey = `tabla_filterMode_${m.id}`;
         btn.textContent = t(m.labelKey);
         btn.classList.toggle('data-table-col-filter-mode-option-active', m.id === mode);
         btn.addEventListener('click', () => {
@@ -9843,6 +9912,7 @@ function buildSearchFilterBody(tableId, key, selected, onChange, rule, opts = {}
     // cuántas filas la cumplen hoy, aunque sean cero.
     const ruleLine = document.createElement('div');
     ruleLine.className = 'data-table-search-rule';
+    ruleLine.dataset.helpKey = 'tabla_filterRuleLine';
     ruleLine.innerHTML = '<i class="bx bx-check" aria-hidden="true"></i>';
     const ruleText = document.createElement('span');
     const ruleCount = document.createElement('span');
@@ -9863,6 +9933,7 @@ function buildSearchFilterBody(tableId, key, selected, onChange, rule, opts = {}
 
     const allRow = document.createElement('label');
     allRow.className = 'data-table-col-filter-option data-table-col-filter-all';
+    allRow.dataset.helpKey = 'tabla_filterAll';
     const allCheckbox = document.createElement('input');
     allCheckbox.type = 'checkbox';
     const allLabel = document.createElement('span');
@@ -9880,6 +9951,7 @@ function buildSearchFilterBody(tableId, key, selected, onChange, rule, opts = {}
     distinctValues.forEach((value) => {
         const row = document.createElement('label');
         row.className = 'data-table-col-filter-option';
+        row.dataset.helpKey = 'tabla_filterValue';
         row.dataset.searchValue = value;
         const cb = document.createElement('input');
         cb.type = 'checkbox';
@@ -9970,6 +10042,7 @@ function renderSearchEditorFilters() {
 
         const head = document.createElement('div');
         head.className = 'data-table-search-card-head';
+        head.dataset.helpKey = 'tabla_searchCardHead';
         const dot = document.createElement('span');
         dot.className = 'data-table-col-dot';
         dot.style.backgroundColor = columnGroupColor(groupKey);
@@ -9982,6 +10055,7 @@ function renderSearchEditorFilters() {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'data-table-search-card-remove';
+        remove.dataset.helpKey = 'tabla_searchCardRemove';
         remove.setAttribute('aria-label', t('main.savedSearchRemoveFilter'));
         remove.title = t('main.savedSearchRemoveFilter');
         remove.innerHTML = '<i class="bx bx-x" aria-hidden="true"></i>';
@@ -10388,6 +10462,7 @@ function renderSavedViewExclusions(group, options, container) {
         users.forEach((u) => {
             const chip = document.createElement('label');
             chip.className = 'saved-view-chip saved-view-chip-exclude';
+            chip.dataset.helpKey = 'tabla_audExceptChip';
             chip.classList.toggle('saved-view-chip-on', exceptSet.has(u.id));
             const cb = document.createElement('input');
             cb.type = 'checkbox';
@@ -10443,6 +10518,7 @@ async function buildSavedViewAudiencePanel(panelEl) {
 
         const groupLabel = document.createElement('label');
         groupLabel.className = 'saved-view-audience-group-label';
+        groupLabel.dataset.helpKey = 'tabla_audGroup';
         const allCb = document.createElement('input');
         allCb.type = 'checkbox';
         groupLabel.appendChild(allCb);
@@ -10457,6 +10533,7 @@ async function buildSavedViewAudiencePanel(panelEl) {
         options.forEach((opt) => {
             const chip = document.createElement('label');
             chip.className = 'saved-view-chip';
+            chip.dataset.helpKey = 'tabla_audChip';
             const cb = document.createElement('input');
             cb.type = 'checkbox';
             chip.appendChild(cb);
@@ -10535,6 +10612,7 @@ async function buildSaasLayoutAudiencePanel(panelEl) {
     options.forEach((opt) => {
         const chip = document.createElement('label');
         chip.className = 'saved-view-chip' + (groupMap.has(opt.id) ? ' saved-view-chip-on' : '');
+        chip.dataset.helpKey = 'tabla_audChip';
         const cb = document.createElement('input');
         cb.type = 'checkbox';
         cb.checked = groupMap.has(opt.id);
@@ -10813,7 +10891,7 @@ function ensureColumnLegendModal() {
         <div class="modal-panel" style="max-width: 46rem;" role="dialog" aria-modal="true" aria-labelledby="data-table-legend-title">
             <h3 id="data-table-legend-title">${t('main.columnLegendTitle')}</h3>
             <p class="data-table-legend-section">${t('main.columnLegendColorsHeading')}</p>
-            <div class="admin-table-wrap admin-table-grid-wrap">
+            <div class="admin-table-wrap admin-table-grid-wrap" data-help-key="tabla_legendColors" aria-label="${t('main.columnLegendColorsHeading')}">
                 <table class="admin-table admin-table-grid data-table-legend-table">
                     <thead>
                         <tr>
@@ -10826,7 +10904,7 @@ function ensureColumnLegendModal() {
                 </table>
             </div>
             <p class="data-table-legend-section">${t('main.columnLegendIconsHeading')}</p>
-            <div class="admin-table-wrap admin-table-grid-wrap">
+            <div class="admin-table-wrap admin-table-grid-wrap" data-help-key="tabla_legendIcons" aria-label="${t('main.columnLegendIconsHeading')}">
                 <table class="admin-table admin-table-grid data-table-legend-table">
                     <thead>
                         <tr>
@@ -10839,7 +10917,7 @@ function ensureColumnLegendModal() {
                 </table>
             </div>
             <p class="data-table-legend-section">${t('main.legendTypingHeading')}</p>
-            <div class="admin-table-wrap admin-table-grid-wrap">
+            <div class="admin-table-wrap admin-table-grid-wrap" data-help-key="tabla_legendTyping" aria-label="${t('main.legendTypingHeading')}">
                 <table class="admin-table admin-table-grid data-table-legend-table">
                     <thead>
                         <tr>
@@ -11275,6 +11353,7 @@ function renderDataTableColumnControls() {
                 const searchField = document.createElement('input');
                 searchField.type = 'text';
                 searchField.className = 'data-table-layout-pill-input';
+                searchField.dataset.helpKey = 'savedSearchFind';
                 searchField.placeholder = t('main.savedSearchSearchPlaceholder');
                 searchField.setAttribute('aria-label', t('main.savedSearchSearchPlaceholder'));
                 searchField.hidden = true;
@@ -11326,6 +11405,7 @@ function renderDataTableColumnControls() {
                 const layoutSearch = document.createElement('input');
                 layoutSearch.type = 'text';
                 layoutSearch.className = 'data-table-layout-pill-input';
+                layoutSearch.dataset.helpKey = 'savedLayoutFind';
                 layoutSearch.placeholder = t('main.savedLayoutSearchPlaceholder');
                 layoutSearch.setAttribute('aria-label', t('main.savedLayoutSearchPlaceholder'));
                 layoutSearch.hidden = true;
@@ -11739,6 +11819,7 @@ function buildPanelField(tableId, key, removable) {
         const remove = document.createElement('button');
         remove.type = 'button';
         remove.className = 'filter-col-remove';
+        remove.dataset.helpKey = 'tabla_panelFieldRemove';
         remove.setAttribute('aria-label', t('main.filterAdvancedRemove'));
         remove.title = t('main.filterAdvancedRemove');
         remove.innerHTML = '<i class="bx bx-x" aria-hidden="true"></i>';
@@ -11815,6 +11896,7 @@ function toggleAdvancedPicker(btn, tableId) {
     const searchInput = document.createElement('input');
     searchInput.type = 'text';
     searchInput.className = 'sector-icon-picker-search-input';
+    searchInput.dataset.helpKey = 'tabla_arrangeSearch';
     searchInput.placeholder = t('main.columnSearchPlaceholder');
     searchWrap.appendChild(searchInput);
     const tabsEl = document.createElement('div');
@@ -11834,6 +11916,7 @@ function toggleAdvancedPicker(btn, tableId) {
             const tab = document.createElement('button');
             tab.type = 'button';
             tab.className = 'sector-icon-picker-chip' + (picker.tab === groupKey ? ' active' : '');
+            tab.dataset.helpKey = 'tabla_classTab';
             if (groupKey !== COLUMN_ARRANGE_UNCLASSIFIED) {
                 const dot = document.createElement('span');
                 dot.className = 'data-table-col-dot data-table-col-dot-chip';
@@ -11863,6 +11946,7 @@ function toggleAdvancedPicker(btn, tableId) {
             const { row } = buildArrangeRowShell(key, state.labels[key] || key, {
                 dotColor: columnGroupColor(groupKey), dotTitle: groupKey ? resolveGroupLabel(groupKey) : t('menu.classNone'),
             });
+            row.dataset.helpKey = 'tabla_advRow';
             if (inPanel.has(key)) {
                 row.classList.add('has-filter');
                 const tag = document.createElement('span');
@@ -12096,14 +12180,14 @@ function buildChatbotPanel() {
     panel.innerHTML = `
         <div class="chatbot-header">
             <span class="chatbot-title" data-i18n="main.chatbotTitle">Chatbot</span>
-            <button type="button" class="chatbot-close" data-i18n-aria="main.chatbotClose" aria-label="Close">
+            <button type="button" class="chatbot-close" data-help-key="dash_chatbotClose" data-i18n-aria="main.chatbotClose" aria-label="Close">
                 <i class="bx bx-x" aria-hidden="true"></i>
             </button>
         </div>
         <div class="chatbot-messages" id="chatbot-messages"></div>
         <form class="chatbot-input-row" id="chatbot-form">
-            <input type="text" id="chatbot-input" data-i18n-placeholder="main.chatbotPlaceholder" placeholder="Message" autocomplete="off">
-            <button type="submit" class="chatbot-send" data-i18n-aria="main.chatbotSend" aria-label="Send">
+            <input type="text" id="chatbot-input" data-help-key="dash_chatbotInput" data-i18n-placeholder="main.chatbotPlaceholder" placeholder="Message" autocomplete="off">
+            <button type="submit" class="chatbot-send" data-help-key="dash_chatbotSend" data-i18n-aria="main.chatbotSend" aria-label="Send">
                 <i class="bx bx-send" aria-hidden="true"></i>
             </button>
         </form>
@@ -12520,6 +12604,27 @@ const HELP_CONTENT_KEYS = {
     'sidebars-btn': 'sidebarsToggle',
     'sidebar-close-btn': 'sidebarsToggle',
     'top-bar-actions-toggle': 'topBarActionsToggle',
+    // Los selectores de la barra de arriba y el menú de Configuración (la engrane): están en todas las pantallas.
+    'dept-picker-btn': 'deptPicker', 'area-picker-btn': 'areaPicker', 'cc-picker-btn': 'ccPicker',
+    'ui-scale-decrease': 'uiScaleDecrease', 'ui-scale-increase': 'uiScaleIncrease',
+    'help-mode-toggle': 'helpModeToggle',
+    'language-toggle-btn': 'languageToggle', 'style-toggle-btn': 'styleToggle',
+    'business-admin-toggle-btn': 'businessAdminToggle',
+    'button-config-toggle-btn': 'buttonConfigToggle', 'button-config-dept-btn': 'buttonConfigDept',
+    'button-config-area-btn': 'buttonConfigArea', 'button-config-cc-btn': 'buttonConfigCc',
+    'default-picker-cc-save': 'defaultPickerSave',
+    'logout-mode-menu-btn': 'logoutModeMenu',
+    'database-toggle-btn': 'databaseToggle', 'business-intelligence-toggle-btn': 'businessIntelligenceToggle',
+    'settings-others': 'settingsOthers', 'business-profile-summary-btn': 'businessProfileSummary',
+    // El buscador y el filtro de estatus de la barra de filtros que traen varias pantallas.
+    'filter-search-text': 'filterSearchText', 'filter-status': 'filterStatus',
+};
+// class="..." -> help.<clave>: lo que se repite en todas las pantallas (opciones de las listas de la barra de arriba, franjas de columnas, botón Buscar de la barra de filtros).
+const HELP_CONTENT_CLASS_KEYS = {
+    'dept-option': 'deptOption', 'cc-option': 'ccOption',
+    'lang-option': 'languageOption', 'style-option': 'styleOption', 'logout-mode-option': 'logoutModeOption',
+    'filter-bar-search-btn': 'filterSearchBtn',
+    'data-table-band-toggle': 'bandToggle', 'data-table-group-band-cell': 'groupBandCell', 'data-table-group-band-cell-empty': 'groupBandCell',
 };
 // <th data-col="..."> -- the 13 Control Interno columns (see
 // getSystemColumnsForRecord in db.js), hardcoded static markup repeated
@@ -12648,7 +12753,49 @@ function resolveGenericHelpKey(node) {
         // El título fijo de la pantalla ("Bienvenido", etc.) sin descripción propia: la que sí la
         // trae (migrateAdminSubtitleIntoHelpMode) ya la muestra por su title.
         || (node.classList.contains('welcome-text') && !node.getAttribute('title') ? 'screenTitle' : null)
-        || (node.classList.contains('brand') ? 'brandRefresh' : null);
+        || (node.classList.contains('brand') ? 'brandRefresh' : null)
+        || notificationHelpKey(node)
+        || classHelpKey(node)
+        // Los enlaces de los grupos Base de Datos y Negocio Inteligente del menú de Configuración son pantallas: se explican como las del menú lateral (con la descripción de la pantalla si la tiene).
+        || (node.tagName === 'A' && node.closest('#database-submenu, #business-intelligence-submenu') ? 'sidebarNavigation' : null)
+        || wordHelpKey(node);
+}
+function classHelpKey(node) {
+    for (const cls of node.classList) if (HELP_CONTENT_CLASS_KEYS[cls]) return HELP_CONTENT_CLASS_KEYS[cls];
+    return null;
+}
+// Los botones de una sola palabra que se repiten en todo el sistema (Guardar, Cancelar, Cerrar, Agregar…): se explican por lo que dice el botón, en español o en inglés, así también cubre los que se dibujan
+// después (ventanas armadas por código). Es lo último que se prueba: cualquier botón con su propia ayuda (data-help-key o los mapas de arriba) manda sobre este.
+const HELP_CONTENT_WORD_KEYS = {
+    guardar: 'genericSave', save: 'genericSave', cancelar: 'genericCancel', cancel: 'genericCancel', cerrar: 'genericClose', close: 'genericClose',
+    agregar: 'genericAdd', add: 'genericAdd', editar: 'genericEdit', edit: 'genericEdit', eliminar: 'genericDelete', delete: 'genericDelete', borrar: 'genericDelete',
+    quitar: 'genericRemove', remove: 'genericRemove', aceptar: 'genericAccept', accept: 'genericAccept', ok: 'genericAccept', 'sí': 'genericYes', yes: 'genericYes', no: 'genericNo',
+    descargar: 'genericDownload', download: 'genericDownload', buscar: 'genericSearch', search: 'genericSearch', limpiar: 'genericClear', clear: 'genericClear',
+    volver: 'genericBack', regresar: 'genericBack', back: 'genericBack', listo: 'genericDone', done: 'genericDone', confirmar: 'genericConfirm', confirm: 'genericConfirm',
+    continuar: 'genericContinue', continue: 'genericContinue', enviar: 'genericSend', send: 'genericSend', subir: 'genericUpload', upload: 'genericUpload',
+    crear: 'genericCreate', create: 'genericCreate', actualizar: 'genericRefresh', refresh: 'genericRefresh', ver: 'genericView', view: 'genericView',
+    reintentar: 'genericRetry', retry: 'genericRetry', aplicar: 'genericApply', apply: 'genericApply', siguiente: 'genericNext', next: 'genericNext', anterior: 'genericPrevious', previous: 'genericPrevious',
+};
+function wordHelpKey(node) {
+    if (node.tagName !== 'BUTTON' && !(node.tagName === 'A' && node.classList.contains('btn'))) return null;
+    const text = node.textContent.trim().toLowerCase();
+    return text && text.length <= 14 ? (HELP_CONTENT_WORD_KEYS[text] || null) : null;
+}
+// La campana de notificaciones: cada pestaña, el nombre de la pestaña abierta, la lista, el aviso de «nada por ahora» y los botones Aprobar / Rechazar de cada renglón (los renglones se dibujan al abrir la
+// campana, por eso se resuelven aquí, al tocar, y no con atributos puestos de antemano). Lo demás de un renglón se explica con la ayuda de la lista.
+function notificationHelpKey(node) {
+    if (node.classList.contains('notifications-tab')) return `notifTab_${node.dataset.tab}`;
+    if (node.classList.contains('notifications-active-label')) return 'notifActiveLabel';
+    if (node.classList.contains('notifications-empty')) return 'notifEmpty';
+    if (node.classList.contains('notifications-list')) return 'notifList';
+    if (node.classList.contains('ns-ask')) return 'notifSupportAsk';
+    if (node.hasAttribute('data-ns-view')) return 'notifSupportView';
+    if (node.tagName === 'BUTTON' && node.closest('.notifications-list')) {
+        const label = node.textContent.trim();
+        if (label === t('main.notificationApprove')) return 'notifApprove';
+        if (label === t('main.notificationReject')) return 'notifReject';
+    }
+    return null;
 }
 function findHelpModeContent(startEl) {
     let node = startEl;
@@ -12665,7 +12812,9 @@ function findHelpModeContent(startEl) {
             const col = node.getAttribute('data-col');
             const header = col && node.closest('table')?.querySelector(`th[data-col="${col}"]`);
             const name = (header && header.textContent.trim()) || node.getAttribute('aria-label')
-                || node.getAttribute('title') || node.textContent.trim() || node.getAttribute('placeholder');
+                || node.getAttribute('title') || (['SELECT', 'TEXTAREA', 'INPUT'].includes(node.tagName) ? '' : node.textContent.trim()) || node.getAttribute('placeholder')
+                // un campo (casilla, lista, caja de texto) se llama como su etiqueta: la de <label for="…"> o la que lo envuelve
+                || (node.labels && node.labels[0] ? node.labels[0].textContent.trim() : '') || node.closest('label')?.textContent.trim();
             if (name) {
                 const screenDescription = helpKey === 'sidebarNavigation' ? sidebarScreenDescription(node) : null;
                 if (screenDescription) return { name, what: screenDescription, example: null };
@@ -13144,6 +13293,7 @@ function renderCatalogRequestRow(item, { showOutcome = false } = {}) {
         const forwardBtn = document.createElement('button');
         forwardBtn.type = 'button';
         forwardBtn.className = 'btn';
+        forwardBtn.dataset.helpKey = 'dash_notifForward';
         forwardBtn.textContent = t('main.notificationCatalogForward');
         forwardBtn.addEventListener('click', () => openCatalogRequestForwardModal(item, row));
         actions.appendChild(forwardBtn);
@@ -13218,17 +13368,20 @@ function renderAssetAuthRow(item, tab) {
     reasonLabel.textContent = t('main.notificationAssetReasonLabel');
     const reasonInput = document.createElement('textarea');
     reasonInput.id = reasonId;
+    reasonInput.dataset.helpKey = 'dash_notifReason';
     reasonInput.maxLength = 300;
     reasonBox.append(reasonLabel, reasonInput);
     const actions = document.createElement('div');
     actions.className = 'notifications-item-actions';
     const openLink = document.createElement('a');
     openLink.className = 'btn btn-secondary';
+    openLink.dataset.helpKey = 'dash_notifAssetOpen';
     openLink.href = isEdit ? 'GesCentroDistActivos.html' : 'OpCentroDistAltaActivos.html';
     openLink.textContent = t('main.notificationAssetOpen');
     const rejectBtn = document.createElement('button');
     rejectBtn.type = 'button';
     rejectBtn.className = 'btn btn-secondary';
+    rejectBtn.dataset.helpKey = 'dash_notifAssetReject';
     rejectBtn.textContent = t('main.notificationReject');
     const approveBtn = document.createElement('button');
     approveBtn.type = 'button';
@@ -13310,21 +13463,25 @@ function renderSupportAccessRow(item) {
     reasonLabel.textContent = t('main.supAccReasonLabel');
     const reasonInput = document.createElement('textarea');
     reasonInput.id = reasonId;
+    reasonInput.dataset.helpKey = 'dash_notifReason';
     reasonInput.maxLength = 300;
     reasonBox.append(reasonLabel, reasonInput);
     const actions = document.createElement('div');
     actions.className = 'notifications-item-actions';
     const openLink = document.createElement('a');
     openLink.className = 'btn btn-secondary';
+    openLink.dataset.helpKey = 'dash_notifSupOpen';
     openLink.href = `OpTISoporteCaso.html?id=${encodeURIComponent(item.caseId)}`;
     openLink.textContent = t('main.noticeSupportView');
     const declineBtn = document.createElement('button');
     declineBtn.type = 'button';
     declineBtn.className = 'btn btn-secondary';
+    declineBtn.dataset.helpKey = 'dash_notifSupDecline';
     declineBtn.textContent = t('main.supAccDecline');
     const grantBtn = document.createElement('button');
     grantBtn.type = 'button';
     grantBtn.className = 'btn';
+    grantBtn.dataset.helpKey = 'dash_notifSupGrant';
     grantBtn.textContent = t('main.supAccGrant');
     grantBtn.disabled = !canGrant;
     let confirming = false;
@@ -13859,7 +14016,7 @@ function renderSupportNoticeRow(item) {
             }
         };
         if (item.pStatus === 'pending') {
-            const mk = (key, action, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = primary ? 'btn' : 'btn btn-secondary'; b.textContent = t(key); b.addEventListener('click', () => respond(action)); return b; };
+            const mk = (key, action, primary) => { const b = document.createElement('button'); b.type = 'button'; b.className = primary ? 'btn' : 'btn btn-secondary'; b.dataset.helpKey = { accept: 'dash_notifSupJoin', decline: 'dash_notifSupJoinDecline', confirm: 'dash_notifSupConfirm' }[action]; b.textContent = t(key); b.addEventListener('click', () => respond(action)); return b; };
             if (v === 'person-invite') actions.append(mk('main.noticeSupportAccept', 'accept', true), mk('main.noticeSupportDecline', 'decline', false));
             else actions.append(mk('main.noticeSupportConfirm', 'confirm', true));
             const hint = document.createElement('span');
@@ -14079,6 +14236,7 @@ async function openCatalogRequestForwardModal(item, row) {
         group.items.forEach((candidate, itemIndex) => {
             const optionLabel = document.createElement('label');
             optionLabel.className = 'forward-picker-option';
+            optionLabel.dataset.helpKey = 'dash_forwardOption';
             const input = document.createElement('input');
             input.type = 'radio';
             input.name = 'forward-target';
@@ -14160,11 +14318,11 @@ function openCatalogRequestFulfillModal(request, onResolved) {
         <form class="admin-form" novalidate>
             <div class="admin-field">
                 <label>${t('main.colCatName')}</label>
-                <input type="text" name="name" required>
+                <input type="text" name="name" data-help-key="dash_fulfillName" aria-label="${t('main.colCatName')}" required>
             </div>
             <div class="admin-field">
                 <label>${t('main.colCatDescription')}</label>
-                <textarea name="description" rows="2"></textarea>
+                <textarea name="description" data-help-key="dash_fulfillDescription" aria-label="${t('main.colCatDescription')}" rows="2"></textarea>
             </div>
             <div class="admin-error" role="alert" hidden></div>
             <div class="admin-form-actions">
@@ -14233,11 +14391,11 @@ function openCatalogRequestModal({ categoryType, categoryLabel, sourceTableKey, 
         <form class="admin-form" novalidate>
             <div class="admin-field">
                 <label>${t('main.requestCatalogNameLabel')}</label>
-                <input type="text" name="requestedName" required>
+                <input type="text" name="requestedName" data-help-key="dash_requestName" aria-label="${t('main.requestCatalogNameLabel')}" required>
             </div>
             <div class="admin-field">
                 <label>${t('main.requestCatalogNoteLabel')}</label>
-                <textarea name="note" rows="2"></textarea>
+                <textarea name="note" data-help-key="dash_requestNote" aria-label="${t('main.requestCatalogNoteLabel')}" rows="2"></textarea>
             </div>
             <p class="admin-hint">${t('main.requestCatalogHint')}</p>
             <div class="admin-error" role="alert" hidden></div>
@@ -14429,7 +14587,7 @@ document.querySelectorAll('.top-bar-actions-list').forEach((container) => {
     dropdown.innerHTML = `
         <div class="notifications-tabs" role="tablist">
             ${NOTIFICATION_TABS.map((tabKey) => `
-                <button type="button" class="notifications-tab${tabKey === activeNotificationTab ? ' active' : ''}" data-tab="${tabKey}" role="tab">
+                <button type="button" class="notifications-tab${tabKey === activeNotificationTab ? ' active' : ''}" data-tab="${tabKey}" role="tab" aria-label="${t(`main.notificationsTab_${tabKey}`)}" data-i18n-aria="main.notificationsTab_${tabKey}">
                     <i class="bx ${NOTIFICATION_TAB_ICONS[tabKey]} notifications-tab-icon" aria-hidden="true"></i>
                     <span class="notifications-tab-label" data-i18n="main.notificationsTab_${tabKey}">${t(`main.notificationsTab_${tabKey}`)}</span>
                     <span class="notifications-tab-count" data-tab="${tabKey}">0</span>
@@ -14437,7 +14595,7 @@ document.querySelectorAll('.top-bar-actions-list').forEach((container) => {
             `).join('')}
         </div>
         <div class="notifications-active-label"></div>
-        <div class="notifications-list" data-role="list"></div>
+        <div class="notifications-list" data-role="list" aria-label="${t('main.notificationsListLabel')}" data-i18n-aria="main.notificationsListLabel"></div>
         <div class="ns-panel" hidden>
             <p class="ns-hint"></p>
             <div class="ns-scroll"></div>
@@ -14566,6 +14724,7 @@ function renderSidebarSearchResults(query) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'sidebar-search-result';
+        btn.dataset.helpKey = 'dash_sidebarSearchResult';
         const icon = document.createElement('i');
         icon.className = getResultIcon(anchor);
         icon.setAttribute('aria-hidden', 'true');
@@ -16375,11 +16534,13 @@ function renderBreadcrumbBar() {
             const a = document.createElement('a');
             a.href = crumb.href;
             a.textContent = crumb.label;
+            a.dataset.helpKey = 'breadcrumbRoute';
             a.dataset.crumbFull = crumb.label;
             li.appendChild(a);
         } else {
             const span = document.createElement('span');
             span.textContent = crumb.label;
+            span.dataset.helpKey = 'breadcrumbRoute';
             span.dataset.crumbFull = crumb.label;
             if (isCurrent) span.setAttribute('aria-current', 'page');
             li.appendChild(span);
@@ -16650,11 +16811,12 @@ function showShellAlert(kind) {
     };
     const actions = document.createElement('div');
     actions.className = 'sgn-shell-alert-actions';
-    const addButton = (label, onClick, primary) => {
+    const addButton = (label, onClick, primary, helpKey) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = label;
         if (primary) btn.className = 'primary';
+        if (helpKey) btn.dataset.helpKey = helpKey;
         btn.addEventListener('click', onClick);
         actions.appendChild(btn);
         return btn;
@@ -16665,24 +16827,24 @@ function showShellAlert(kind) {
     } else if (kind === 'noAccess') {
         addText('h2', text.noAccessTitle);
         addText('p', text.noAccessBody);
-        focusTarget = addButton(text.home, () => window.location.replace('Inicio-en.html'), true);
+        focusTarget = addButton(text.home, () => window.location.replace('Inicio-en.html'), true, 'goHome');
     } else if (kind === 'noSite') {
         // Solo el administrador del cliente puede crear centros de costos; los demás ven a quién pedírselo.
         const canCreate = !!currentUser?.isClientAdmin;
         addText('h2', text.noSiteTitle);
         addText('p', canCreate ? text.noSiteBody : text.noSiteBodyUser);
-        if (canCreate) focusTarget = addButton(text.goCostCenters, () => window.location.replace('Business-CentrosCosto.html'), true);
-        const homeBtn = addButton(text.home, () => window.location.replace('Inicio-en.html'), !canCreate);
+        if (canCreate) focusTarget = addButton(text.goCostCenters, () => window.location.replace('Business-CentrosCosto.html'), true, 'goCostCenters');
+        const homeBtn = addButton(text.home, () => window.location.replace('Inicio-en.html'), !canCreate, 'goHome');
         if (!focusTarget) focusTarget = homeBtn;
     } else {
         addText('h2', text.verifyTitle);
         addText('p', text.verifyBody);
-        focusTarget = addButton(text.retry, () => window.location.reload(), true);
+        focusTarget = addButton(text.retry, () => window.location.reload(), true, 'shellRetry');
         addButton(text.logout, () => {
             const link = document.getElementById('logout-link');
             if (link) link.click();
             else window.location.replace('Login.html');
-        }, false);
+        }, false, 'logout');
     }
     if (actions.children.length) card.appendChild(actions);
     overlay.appendChild(card);
@@ -17634,6 +17796,7 @@ async function renderTableRowsInChunks({ tableKey, tbody, records, buildRow, isS
         if (!el) {
             el = document.createElement('span');
             el.className = 'rel-loading-rows tpl-muted';
+            el.dataset.helpKey = 'tabla_loadingRows';
             el.setAttribute('aria-live', 'polite');
             toolbar.prepend(el);
         }
@@ -17767,6 +17930,7 @@ function renderTotalsRow(tableId) {
         btn.type = 'button';
         btn.dataset.col = key;
         btn.className = `data-table-totals-btn${spec ? '' : ' is-empty'}`;
+        btn.dataset.helpKey = 'tabla_totalesColumna';
         if (!spec) {
             btn.textContent = 'Σ';
             btn.title = `${name} · ${t('main.totalsEmptyTip')}`;
@@ -17892,9 +18056,11 @@ function openTotalsMenu(tableId, key, anchor) {
         btn.type = 'button';
         btn.className = `data-table-totals-opt${current && current.fn === fn ? ' is-on' : ''}`;
         btn.dataset.fn = fn;
+        btn.dataset.helpKey = `tabla_totFn_${fn}`; // none, count, empty, distinct, once, where, sum, avg, min, max
         btn.disabled = !!disabled;
         btn.setAttribute('role', 'menuitemradio');
         btn.setAttribute('aria-checked', current && current.fn === fn ? 'true' : 'false');
+        btn.setAttribute('aria-label', t(fn === 'none' ? 'main.totalsNone' : `main.totalsFn_${fn}`)); // el nombre sin la nota de abajo
         const dot = document.createElement('i');
         dot.setAttribute('aria-hidden', 'true');
         const text = document.createElement('span');
@@ -17930,6 +18096,7 @@ function openTotalsMenu(tableId, key, anchor) {
             input.type = 'text';
             input.inputMode = 'decimal';
             input.className = 'data-table-totals-input';
+            input.dataset.helpKey = input === fromInput ? 'tabla_totFrom' : 'tabla_totTo';
             input.placeholder = t(labelKey);
             input.setAttribute('aria-label', t(labelKey));
             input.value = value === null || value === undefined ? '' : String(value);
@@ -17938,6 +18105,7 @@ function openTotalsMenu(tableId, key, anchor) {
     } else {
         modeSel = document.createElement('select');
         modeSel.className = 'data-table-totals-input';
+        modeSel.dataset.helpKey = 'tabla_totMode';
         modeSel.setAttribute('aria-label', t('main.totalsModeLabel'));
         [['startsWith', 'main.filterModeStartsWith'], ['endsWith', 'main.filterModeEndsWith'], ['contains', 'main.filterModeContains'], ['equals', 'main.filterModeEquals']].forEach(([mode, labelKey]) => {
             const o = document.createElement('option');
@@ -17950,6 +18118,7 @@ function openTotalsMenu(tableId, key, anchor) {
         textInput.type = 'text';
         textInput.maxLength = 200;
         textInput.className = 'data-table-totals-input';
+        textInput.dataset.helpKey = 'tabla_totText';
         textInput.placeholder = t('main.totalsTextPlaceholder');
         textInput.setAttribute('aria-label', t('main.totalsTextPlaceholder'));
         textInput.value = rule && rule.kind === 'text' ? rule.text : '';
@@ -17958,6 +18127,7 @@ function openTotalsMenu(tableId, key, anchor) {
     const applyBtn = document.createElement('button');
     applyBtn.type = 'button';
     applyBtn.className = 'btn data-table-totals-apply';
+    applyBtn.dataset.helpKey = 'tabla_totApply';
     applyBtn.textContent = t('main.totalsApply');
     condRow.appendChild(applyBtn);
     cond.appendChild(condRow);
@@ -17977,6 +18147,7 @@ function openTotalsMenu(tableId, key, anchor) {
         b.type = 'button';
         b.className = 'data-table-totals-opt';
         b.dataset.shortcut = kind;
+        b.dataset.helpKey = `tabla_totShortcut_${kind}`; // sum / clear
         const text = document.createElement('span');
         text.textContent = t(labelKey);
         b.appendChild(text);

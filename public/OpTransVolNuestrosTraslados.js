@@ -145,6 +145,9 @@ function buildUnitTypeCell(record) {
     td.dataset.col = 'colTrasladoTipoUnidadSolicitada';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'traslados_tipoUnidad');
+    select.setAttribute('data-i18n-aria', 'main.colTrasladoTipoUnidadSolicitada');
+    select.setAttribute('aria-label', Dashboard.t('main.colTrasladoTipoUnidadSolicitada'));
     const current = record.requestedUnitType || '';
     const names = current && !unitTypeOptions.includes(current) ? [current, ...unitTypeOptions] : unitTypeOptions;
     const blankOption = document.createElement('option');
@@ -170,6 +173,9 @@ function buildQuoteCell(record) {
     td.dataset.col = 'colTrasladoCotizacion';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'traslados_cotizacion');
+    select.setAttribute('data-i18n-aria', 'main.colTrasladoCotizacion');
+    select.setAttribute('aria-label', Dashboard.t('main.colTrasladoCotizacion'));
     const current = record.quoteFolio || '';
     const currentKnown = quoteOptions.some((q) => q.folio === current);
     const blankOption = document.createElement('option');
@@ -207,6 +213,9 @@ function buildClientTypeCell(record) {
     td.dataset.col = 'colTrasladoTipoCliente';
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
+    select.setAttribute('data-help-key', 'traslados_tipoClienteCelda');
+    select.setAttribute('data-i18n-aria', 'main.colTrasladoTipoCliente');
+    select.setAttribute('aria-label', Dashboard.t('main.colTrasladoTipoCliente'));
     const current = record.clientType || '';
     const names = current && !tiposClienteOptions.includes(current) ? [current, ...tiposClienteOptions] : tiposClienteOptions;
     const blankOption = document.createElement('option');
@@ -321,9 +330,34 @@ const TEXT_CELL_FIELDS_DESTINO = [
 ];
 const ALL_TEXT_CELL_FIELDS = [...TEXT_CELL_FIELDS, ...TEXT_CELL_FIELDS_REQUISITOS, ...TEXT_CELL_FIELDS_ORIGEN, ...TEXT_CELL_FIELDS_DESTINO];
 
+// Ayuda (Modo ayuda) de cada dato de texto: la misma clave del campo del formulario «Nuevo Traslado» (ver el HTML).
+const TRASLADO_CELL_HELP_KEYS = {
+    colTrasladoFechaSolicitud: 'traslados_fechaSolicitud',
+    colTrasladoQuienSolicita: 'traslados_quienSolicita',
+    colTrasladoContactoSolicita: 'traslados_contactoSolicita',
+    colTrasladoFechaRequerida: 'traslados_fechaRequerida',
+    colTrasladoHoraRequerida: 'traslados_horaRequerida',
+    colTrasladoClienteServicio: 'traslados_clienteServicio',
+    colTrasladoTipoServicio: 'traslados_tipoServicio',
+    colTrasladoReqServicio: 'traslados_reqServicio',
+    colTrasladoReqSeguridad: 'traslados_reqSeguridad',
+    colTrasladoReqCobro: 'traslados_reqCobro',
+    colTrasladoClienteOrigen: 'traslados_clienteOrigen',
+    colTrasladoContactoOrigen: 'traslados_contactoOrigen',
+    colTrasladoSitioOrigen: 'traslados_sitioOrigen',
+    colTrasladoUrlOrigen: 'traslados_urlOrigen',
+    colTrasladoApodoOrigen: 'traslados_apodoOrigen',
+    colTrasladoClienteDestino: 'traslados_clienteDestino',
+    colTrasladoContactoDestino: 'traslados_contactoDestino',
+    colTrasladoSitioDestino: 'traslados_sitioDestino',
+    colTrasladoUrlDestino: 'traslados_urlDestino',
+    colTrasladoApodoDestino: 'traslados_apodoDestino',
+};
+
 function buildInlineTextCell(record, colId, apiKey, inputType = 'text') {
     const td = document.createElement('td');
     td.dataset.col = colId;
+    if (TRASLADO_CELL_HELP_KEYS[colId]) td.setAttribute('data-help-key', TRASLADO_CELL_HELP_KEYS[colId]);
     Dashboard.attachInlineEdit(td, {
         value: record[apiKey] || '',
         inputType,

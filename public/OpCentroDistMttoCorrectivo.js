@@ -257,13 +257,13 @@ async function openReportDialog() {
     const selected = Dashboard.getSelectedCostCenterIds();
     const pick = assets.filter((a) => !selected || selected.includes(a.costCenterId));
     MT.dialog({
-        title: t('main.mtReport'), subtitle: t('main.mtReportHint'), saveLabel: t('main.mtReportSave'),
+        title: t('main.mtReport'), subtitle: t('main.mtReportHint'), saveLabel: t('main.mtReportSave'), saveHelp: 'mtto_guardarFalla',
         fields: [
-            { name: 'assetId', label: t('main.colMcActivo'), type: 'select', full: true, options: [{ value: '', label: t(pick.length ? 'main.mtPickAsset' : 'main.mtNoAssets') }, ...pick.map((a) => ({ value: a.id, label: [a.code, a.name || a.typeName, a.serialNumber ? `S/N ${a.serialNumber}` : ''].filter(Boolean).join(' · ') }))] },
-            { name: 'description', label: t('main.colMcFalla'), type: 'text', full: true, maxLength: 300 },
-            { name: 'priority', label: t('main.colMcPrioridad'), type: 'select', options: priorities.map((p) => ({ value: p, label: priorityLabel(p) })), value: 'medium', hint: t('main.mtPriorityHint') },
-            { name: 'outOfService', label: t('main.mtOutOfServiceQ'), type: 'select', options: [{ value: '0', label: t('main.assetNo') }, { value: '1', label: t('main.assetYes') }], value: '0', hint: t('main.mtOutOfServiceHint') },
-            { name: 'photos', label: t('main.mtPhotosOpt'), type: 'photos', full: true, max: maxPhotos },
+            { name: 'assetId', help: 'mtto_formActivo', label: t('main.colMcActivo'), type: 'select', full: true, options: [{ value: '', label: t(pick.length ? 'main.mtPickAsset' : 'main.mtNoAssets') }, ...pick.map((a) => ({ value: a.id, label: [a.code, a.name || a.typeName, a.serialNumber ? `S/N ${a.serialNumber}` : ''].filter(Boolean).join(' · ') }))] },
+            { name: 'description', help: 'mtto_formFalla', label: t('main.colMcFalla'), type: 'text', full: true, maxLength: 300 },
+            { name: 'priority', help: 'mtPriority', label: t('main.colMcPrioridad'), type: 'select', options: priorities.map((p) => ({ value: p, label: priorityLabel(p) })), value: 'medium', hint: t('main.mtPriorityHint') },
+            { name: 'outOfService', help: 'mtto_formFueraServicio', label: t('main.mtOutOfServiceQ'), type: 'select', options: [{ value: '0', label: t('main.assetNo') }, { value: '1', label: t('main.assetYes') }], value: '0', hint: t('main.mtOutOfServiceHint') },
+            { name: 'photos', help: 'mtto_formFotos', label: t('main.mtPhotosOpt'), type: 'photos', full: true, max: maxPhotos },
         ],
         onSubmit: async (v, api) => {
             if (!v.assetId) throw new Error(t('main.mtPickAsset'));
@@ -282,9 +282,9 @@ async function openReportDialog() {
 // --- «Atender» y «Cerrar falla» -----------------------------------------------------------------------------------------------------------------------------------
 function openAttendDialog(fault) {
     MT.dialog({
-        title: t('main.mtAttendTitle'), subtitle: `${fault.folio} · ${fault.assetCode} · ${fault.description}`, saveLabel: t('main.mtAttendSave'),
+        title: t('main.mtAttendTitle'), subtitle: `${fault.folio} · ${fault.assetCode} · ${fault.description}`, saveLabel: t('main.mtAttendSave'), saveHelp: 'mtAttend',
         fields: [
-            { name: 'assignedTo', label: t('main.colMcAtiende'), type: 'text', full: true, maxLength: 120, list: [...people.map((p) => p.name), ...providers], hint: t('main.mtAttendHint') },
+            { name: 'assignedTo', help: 'mtAssigned', label: t('main.colMcAtiende'), type: 'text', full: true, maxLength: 120, list: [...people.map((p) => p.name), ...providers], hint: t('main.mtAttendHint') },
         ],
         onSubmit: async (v) => {
             if (!v.assignedTo) throw new Error(t('main.mtNeedAssigned'));
@@ -297,14 +297,14 @@ function openAttendDialog(fault) {
 }
 function openCloseDialog(fault) {
     MT.dialog({
-        title: t('main.mtCloseTitle'), subtitle: `${fault.folio} · ${fault.assetCode} · ${fault.description}`, saveLabel: t('main.mtCloseSave'),
+        title: t('main.mtCloseTitle'), subtitle: `${fault.folio} · ${fault.assetCode} · ${fault.description}`, saveLabel: t('main.mtCloseSave'), saveHelp: 'mtClose',
         fields: [
-            { name: 'cause', label: t('main.colMcCausa'), type: 'text', full: true, maxLength: 300 },
-            { name: 'actionDone', label: t('main.colMcQueSeHizo'), type: 'text', full: true, maxLength: 300 },
-            { name: 'repairedBy', label: t('main.colMcReparo'), type: 'text', value: fault.assignedTo || '', maxLength: 120, list: [...people.map((p) => p.name), ...providers] },
-            { name: 'closedOn', label: t('main.colMcCierre'), type: 'date', value: MT.today() },
-            { name: 'cost', label: t('main.mtCostOpt'), type: 'number', step: '0.01', min: 0 },
-            { name: 'down', label: t('main.colMcFuera'), type: 'static', value: fault.downDays === null ? t('main.mtDownNone') : t(fault.downDays === 1 ? 'main.mtDays1' : 'main.mtDays', { n: fault.downDays }), hint: t('main.mtDownCalc') },
+            { name: 'cause', help: 'mtto_causa', label: t('main.colMcCausa'), type: 'text', full: true, maxLength: 300 },
+            { name: 'actionDone', help: 'mtto_queSeHizo', label: t('main.colMcQueSeHizo'), type: 'text', full: true, maxLength: 300 },
+            { name: 'repairedBy', help: 'mtto_reparo', label: t('main.colMcReparo'), type: 'text', value: fault.assignedTo || '', maxLength: 120, list: [...people.map((p) => p.name), ...providers] },
+            { name: 'closedOn', help: 'mtto_cierre', label: t('main.colMcCierre'), type: 'date', value: MT.today() },
+            { name: 'cost', help: 'mtCost', label: t('main.mtCostOpt'), type: 'number', step: '0.01', min: 0 },
+            { name: 'down', help: 'mtDown', label: t('main.colMcFuera'), type: 'static', value: fault.downDays === null ? t('main.mtDownNone') : t(fault.downDays === 1 ? 'main.mtDays1' : 'main.mtDays', { n: fault.downDays }), hint: t('main.mtDownCalc') },
         ],
         onSubmit: async (v) => {
             if (!v.cause) throw new Error(t('main.mtNeedCause'));

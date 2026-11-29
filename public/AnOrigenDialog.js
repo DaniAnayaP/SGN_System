@@ -68,9 +68,9 @@ function openSourceChange(opts) {
             if (gs.length) {
                 const cur = current(); const g = group(); const target = D.target;
                 h += `<div class="an-src-split"><div class="an-src-side"><p class="an-src-sub">${esc(t('main.anSrcSide'))}</p>`;
-                gs.forEach((x) => { h += `<button type="button" class="an-src-fam${x.fam.id === D.sel ? ' on' : ''}" data-src-fam="${esc(x.fam.id)}"><b>${esc(x.fam.name)}</b><span>${esc(pl('main.anSrcCols', x.cols.length))}</span></button>`; });
-                h += `</div><div class="an-src-main"><div class="an-src-row"><p class="an-src-sub">${esc(t('main.anSrcUsers', { name: famName(D.sel) }))}</p><span class="an-src-sp"></span><button type="button" class="an-src-lnk" data-src-all>${esc(t('main.anSelAll'))}</button><button type="button" class="an-src-lnk" data-src-none>${esc(t('main.anSelNone'))}</button></div>`;
-                h += `<div class="an-src-pick"><label for="an-src-to"><b>${esc(t('main.anSrcTo'))}</b></label><select id="an-src-to"><option value="">${esc(t('main.anSrcPick'))}</option>`;
+                gs.forEach((x) => { h += `<button type="button" class="an-src-fam${x.fam.id === D.sel ? ' on' : ''}" data-src-fam="${esc(x.fam.id)}" data-help-key="analisis_srcFam"><b>${esc(x.fam.name)}</b><span>${esc(pl('main.anSrcCols', x.cols.length))}</span></button>`; });
+                h += `</div><div class="an-src-main"><div class="an-src-row"><p class="an-src-sub">${esc(t('main.anSrcUsers', { name: famName(D.sel) }))}</p><span class="an-src-sp"></span><button type="button" class="an-src-lnk" data-src-all data-help-key="analisis_srcAll">${esc(t('main.anSelAll'))}</button><button type="button" class="an-src-lnk" data-src-none data-help-key="analisis_srcNone">${esc(t('main.anSelNone'))}</button></div>`;
+                h += `<div class="an-src-pick"><label for="an-src-to"><b>${esc(t('main.anSrcTo'))}</b></label><select id="an-src-to" data-help-key="analisis_srcTo"><option value="">${esc(t('main.anSrcPick'))}</option>`;
                 fams.forEach((f) => { if (f.id === D.sel) return; h += `<option value="${esc(f.id)}"${target === f.id ? ' selected' : ''}>${esc(f.name)} (${esc(pl('main.anSrcLoads', f.loads.length))})</option>`; });
                 h += `<option value="${O.REMOVE}"${target === O.REMOVE ? ' selected' : ''}>${esc(t('main.anSrcRemove'))}</option></select></div>`;
                 h += `<div class="an-src-tw"><table class="an-src-ba"><thead><tr><th></th><th>${esc(t('main.anSrcColCol'))}</th><th>${esc(t('main.anSrcBefore'))}</th><th>${esc(t('main.anSrcAfter'))}</th></tr></thead><tbody>`;
@@ -82,12 +82,12 @@ function openSourceChange(opts) {
                     else if (p.remove) after = `<b>${esc(t('main.anSrcRemoves'))}</b>`;
                     else after = p.ok ? elText(p.after, true) : '—';
                     const before = elText((p.before || O.planColumn(cur.get(c.id) || c, D.sel, O.REMOVE, fams).before), false);
-                    h += `<tr class="${D.checked[c.id] ? '' : 'is-off'}"><td class="an-src-ck"><input type="checkbox" id="an-src-ck-${esc(c.id)}" data-src-ck="${esc(c.id)}" aria-label="${esc(c.label)}"${D.checked[c.id] ? ' checked' : ''}${p.ok ? '' : ' disabled'}></td><td><b>${esc(c.label)}</b></td><td>${before}</td><td>${after}</td></tr>`;
+                    h += `<tr class="${D.checked[c.id] ? '' : 'is-off'}"><td class="an-src-ck"><input type="checkbox" id="an-src-ck-${esc(c.id)}" data-help-key="analisis_srcCk" data-src-ck="${esc(c.id)}" aria-label="${esc(c.label)}"${D.checked[c.id] ? ' checked' : ''}${p.ok ? '' : ' disabled'}></td><td><b>${esc(c.label)}</b></td><td>${before}</td><td>${after}</td></tr>`;
                 });
                 h += `</tbody></table></div>`;
                 const n = g.filter((c) => D.checked[c.id]).length; const bl = g.filter((c) => planOf(cur, c).blocked).length;
                 if (bl) h += `<div class="an-src-res is-warn"><b>${esc(pl('main.anSrcBlocked', bl))}</b><span>${esc(t('main.anSrcBlockedNote'))}</span></div>`;
-                h += `<div class="an-src-row"><button type="button" class="btn" data-src-prep${n ? '' : ' disabled'}>${esc(pl('main.anSrcPrep', n))}</button><span class="an-src-dim">${esc(t('main.anSrcPrepNote'))}</span></div></div></div>`;
+                h += `<div class="an-src-row"><button type="button" class="btn" data-src-prep data-help-key="analisis_srcPrep"${n ? '' : ' disabled'}>${esc(pl('main.anSrcPrep', n))}</button><span class="an-src-dim">${esc(t('main.anSrcPrepNote'))}</span></div></div></div>`;
             } else {
                 h += `<div class="an-src-res is-ok"><b>${esc(t('main.anSrcAllDone'))}</b></div>`;
             }
@@ -95,12 +95,12 @@ function openSourceChange(opts) {
                 h += `<div class="an-src-queue"><p class="an-src-sub">${esc(t('main.anSrcQueue'))}</p><ul>`;
                 D.queue.forEach((q, i) => {
                     const names = q.ids.map((id) => { const c = columns0.find((x) => x.id === id); return esc(c ? c.label : id); }).join(', ');
-                    h += `<li><b>${esc(famName(q.from))}</b> <span class="an-src-arrow">→</span> <b>${q.to === O.REMOVE ? esc(t('main.anSrcRemove').replace(/—/g, '').trim()) : esc(famName(q.to))}</b><span class="an-src-dim">${pl('main.anSrcQueueLine', q.ids.length, { names })}</span><button type="button" class="an-src-lnk" data-src-unq="${i}">${esc(t('main.anSrcUndo'))}</button></li>`;
+                    h += `<li><b>${esc(famName(q.from))}</b> <span class="an-src-arrow">→</span> <b>${q.to === O.REMOVE ? esc(t('main.anSrcRemove').replace(/—/g, '').trim()) : esc(famName(q.to))}</b><span class="an-src-dim">${pl('main.anSrcQueueLine', q.ids.length, { names })}</span><button type="button" class="an-src-lnk" data-src-unq="${i}" data-help-key="analisis_srcUnq">${esc(t('main.anSrcUndo'))}</button></li>`;
                 });
                 h += `</ul></div>`;
             }
             const tot = D.queue.reduce((a, q) => a + q.ids.length, 0);
-            h += `<div class="admin-form-actions"><button type="button" class="btn" data-src-commit${tot ? '' : ' disabled'}>${esc(pl('main.anSrcCommit', tot))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div><p class="an-src-dim">${esc(t('main.anSrcCommitNote'))}</p>`;
+            h += `<div class="admin-form-actions"><button type="button" class="btn" data-src-commit data-help-key="analisis_srcCommit"${tot ? '' : ' disabled'}>${esc(pl('main.anSrcCommit', tot))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div><p class="an-src-dim">${esc(t('main.anSrcCommitNote'))}</p>`;
             host.innerHTML = h;
             host.querySelectorAll('[data-an-close]').forEach((b) => b.addEventListener('click', close));
         };

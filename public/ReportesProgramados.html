@@ -372,7 +372,7 @@
 
         <div class="page-content">
             <div class="admin-form-actions" style="margin-bottom: 1rem;">
-                <button type="button" class="btn" id="scheduled-new-btn">
+                <button type="button" class="btn" id="scheduled-new-btn" data-help-key="reportesProg_nuevo">
                     <i class="bx bx-plus" aria-hidden="true"></i>
                     <span data-i18n="main.scheduledNewBtn">+ New Scheduled Delivery</span>
                 </button>
@@ -421,34 +421,34 @@
 
             <div class="admin-field">
                 <label for="scheduled-name-input" data-i18n="main.colScheduledName">Name</label>
-                <input type="text" id="scheduled-name-input">
+                <input type="text" id="scheduled-name-input" data-help-key="reportesProg_nombre">
             </div>
             <div class="admin-field" style="margin-top: 1rem;">
                 <label for="scheduled-report-select" data-i18n="main.scheduledPickReport">Report to send</label>
-                <select id="scheduled-report-select">
+                <select id="scheduled-report-select" data-help-key="reportesProg_reporte">
                     <!-- rendered at runtime -->
                 </select>
             </div>
             <div class="admin-field" style="margin-top: 1rem;">
                 <label for="scheduled-end-date-input" data-i18n="main.scheduledEndDateLabel">Delivery end date (optional)</label>
-                <input type="date" id="scheduled-end-date-input">
+                <input type="date" id="scheduled-end-date-input" data-help-key="reportesProg_fechaFin">
             </div>
             <div class="admin-field" style="margin-top: 1rem;">
                 <label for="scheduled-recipients-input" data-i18n="main.scheduledRecipientsLabel">Recipients</label>
-                <input type="text" id="scheduled-recipients-input" data-i18n-placeholder="main.scheduledRecipientsPlaceholder" placeholder="Recipients">
+                <input type="text" id="scheduled-recipients-input" data-help-key="reportesProg_destinatarios" data-i18n-placeholder="main.scheduledRecipientsPlaceholder" placeholder="Recipients">
             </div>
             <div class="admin-field" style="margin-top: 1rem;">
                 <label data-i18n="main.scheduledDeliveryLabel">Delivery method</label>
                 <div class="scheduled-delivery-options" id="scheduled-delivery-options">
-                    <button type="button" class="scheduled-delivery-option" data-delivery="email">
+                    <button type="button" class="scheduled-delivery-option" data-delivery="email" data-help-key="reportesProg_medioCorreo">
                         <i class="bx bx-envelope" aria-hidden="true"></i>
                         <span data-i18n="main.scheduledDeliveryEmail">Email</span>
                     </button>
-                    <button type="button" class="scheduled-delivery-option" data-delivery="whatsapp">
+                    <button type="button" class="scheduled-delivery-option" data-delivery="whatsapp" data-help-key="reportesProg_medioWhatsapp">
                         <i class="bx bxl-whatsapp" aria-hidden="true"></i>
                         <span data-i18n="main.scheduledDeliveryWhatsapp">WhatsApp</span>
                     </button>
-                    <button type="button" class="scheduled-delivery-option scheduled-delivery-option-disabled" data-delivery="internal_chat" disabled>
+                    <button type="button" class="scheduled-delivery-option scheduled-delivery-option-disabled" data-delivery="internal_chat" data-help-key="reportesProg_medioChat" disabled>
                         <i class="bx bx-chat" aria-hidden="true"></i>
                         <span data-i18n="main.scheduledDeliveryChat">Internal Chat</span>
                         <span class="scheduled-delivery-soon" data-i18n="main.scheduledDeliveryChatSoon">Coming soon</span>

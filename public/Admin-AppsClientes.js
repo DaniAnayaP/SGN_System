@@ -62,6 +62,7 @@ function actionsCell(r) {
         btn.type = 'button';
         btn.className = 'btn btn-secondary sc-mini';
         btn.dataset.cliAct = 'open';
+        btn.dataset.helpKey = 'saasAppsCli_open';
         btn.dataset.cliClient = String(r.clientId);
         btn.textContent = t(r.hasConfig ? 'admin.saasCliEdit' : 'admin.saasCliCustomize');
         td.appendChild(btn);
@@ -213,7 +214,7 @@ function iconPreview(ed) {
         <div class="cli-iconit">${img(104)}<span>${esc(t('admin.saasCliIconStore'))}</span></div>
         <div class="cli-iconit">${img(60)}<span class="cli-iconlbl">${esc(id.name)}</span><span>${esc(t('admin.saasCliIconHome'))}</span></div>
         <div class="cli-iconit">${img(38)}<span>${esc(t('admin.saasCliIconAlert'))}</span></div></div>
-        ${state.can.icon ? `<button type="button" class="btn btn-secondary sc-mini" id="cli-icon-dl">${esc(t('admin.saasCliIconDownload'))}</button>` : ''}</div>`;
+        ${state.can.icon ? `<button type="button" class="btn btn-secondary sc-mini" id="cli-icon-dl" data-help-key="saasAppsCli_iconDownload">${esc(t('admin.saasCliIconDownload'))}</button>` : ''}</div>`;
 }
 // Opción C (instalar desde la dirección del cliente): al PUBLICAR se dibuja el ícono en PNG de 512 y 192 px y se manda con la publicación; el servidor lo entrega en el manifiesto de /c/<clave>. Si no se pudo dibujar, se publica sin ícono (sale el de SGN).
 async function renderIconPngs(ed) {
@@ -259,9 +260,15 @@ function renderStatus() {
 }
 // ---- los controles: se dibujan una vez; cada cambio actualiza el borrador de trabajo y la vista previa ----
 const badge = (kind) => `<span class="cli-ch cli-ch-${kind}">${esc(t(`admin.saasCliBadge${kind === 'both' ? 'Both' : (kind === 'app' ? 'App' : 'Web')}`))}</span>`;
-function toggleRow(path, label, kind) { return `<label class="cli-row"><span>${esc(label)} ${kind ? badge(kind) : ''}</span><input type="checkbox" data-p="${path}" class="cli-tgl"></label>`; }
+const TOGGLE_HELP = {
+    'channels.web': 'saasAppsCli_useWeb', 'channels.app': 'saasAppsCli_useApp', 'background.diagonal': 'saasAppsCli_bgDiagonal', 'texts.greeting': 'saasAppsCli_greeting',
+    'show.welcomeScreen': 'saasAppsCli_showWelcomeScreen', 'show.faceId': 'saasAppsCli_showFaceId', 'show.appLink': 'saasAppsCli_showAppLink', 'show.language': 'saasAppsCli_showLanguage',
+    'show.forgot': 'saasAppsCli_showForgot', 'show.register': 'saasAppsCli_showRegister', 'show.social': 'saasAppsCli_showSocial',
+};
+const COLOR_HELP = { 'brand.primary': 'saasAppsCli_colorPrimary', 'brand.button': 'saasAppsCli_colorButton', 'identity.iconColor': 'saasAppsCli_colorIcon', 'background.color1': 'saasAppsCli_bgColor1', 'background.color2': 'saasAppsCli_bgColor2' };
+function toggleRow(path, label, kind) { return `<label class="cli-row"><span>${esc(label)} ${kind ? badge(kind) : ''}</span><input type="checkbox" data-p="${path}" class="cli-tgl"${TOGGLE_HELP[path] ? ` data-help-key="${TOGGLE_HELP[path]}"` : ''}></label>`; }
 function colorRow(path, label, helpKey) {
-    return `<div class="cli-row"${helpKey ? ` data-help-key="${helpKey}"` : ''}><span>${esc(label)}</span><span class="cli-inline"><input type="color" data-color="${path}"><button type="button" class="cli-link" data-clear="${path}">${esc(t('admin.saasCliColorReset'))}</button></span></div>`;
+    return `<div class="cli-row"${helpKey ? ` data-help-key="${helpKey}"` : ''}><span>${esc(label)}</span><span class="cli-inline"><input type="color" data-color="${path}" aria-label="${esc(label)}"${COLOR_HELP[path] ? ` data-help-key="${COLOR_HELP[path]}"` : ''}><button type="button" class="cli-link" data-clear="${path}" data-help-key="saasAppsCli_colorReset" aria-label="${esc(`${label}: ${t('admin.saasCliColorReset')}`)}">${esc(t('admin.saasCliColorReset'))}</button></span></div>`;
 }
 function buildEditor() {
     const ed = state.editor;
@@ -269,32 +276,32 @@ function buildEditor() {
     $('#cli-body').innerHTML = `<div class="cli-ed"><div class="cli-ctrl">
         <div class="cli-grp" data-help-key="cliChannels"><h4>${esc(t('admin.saasCliGrpChannels'))}</h4>${toggleRow('channels.web', t('admin.saasCliUseWeb'))}${toggleRow('channels.app', t('admin.saasCliUseApp'))}</div>
         <div class="cli-grp" data-help-key="cliBrand"><h4>${esc(t('admin.saasCliGrpBrand'))} ${badge('both')}</h4>
-            <div class="cli-row"><span>${esc(t('admin.saasCliLogo'))}</span><span class="cli-inline"><span id="cli-logo-thumb"></span><input type="file" id="cli-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="cli-logo-pick">${esc(t('admin.saasCliLogoChange'))}</button><button type="button" class="cli-link" id="cli-logo-reset">${esc(t('admin.saasCliLogoReset'))}</button></span></div>
+            <div class="cli-row"><span>${esc(t('admin.saasCliLogo'))}</span><span class="cli-inline"><span id="cli-logo-thumb"></span><input type="file" id="cli-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="cli-logo-pick" data-help-key="saasAppsCli_logoPick" aria-label="${esc(`${t('admin.saasCliLogo')}: ${t('admin.saasCliLogoChange')}`)}">${esc(t('admin.saasCliLogoChange'))}</button><button type="button" class="cli-link" id="cli-logo-reset" data-help-key="saasAppsCli_logoReset">${esc(t('admin.saasCliLogoReset'))}</button></span></div>
             ${colorRow('brand.primary', t('admin.saasCliPrimary'))}${colorRow('brand.button', t('admin.saasCliButton'))}</div>
         <div class="cli-grp" data-help-key="cliIdentity"><h4>${esc(t('admin.saasCliGrpIdentity'))} ${badge('app')}</h4>
-            <label class="cli-row"><span>${esc(t('admin.saasCliShortName'))} <span class="cli-count" id="cli-short-count"></span></span><input type="text" class="cli-fld" id="cli-short" data-p="identity.shortName" maxlength="12" autocomplete="off" spellcheck="false"></label>
+            <label class="cli-row"><span>${esc(t('admin.saasCliShortName'))} <span class="cli-count" id="cli-short-count"></span></span><input type="text" class="cli-fld" id="cli-short" data-p="identity.shortName" maxlength="12" autocomplete="off" spellcheck="false" data-help-key="saasAppsCli_shortName"></label>
             ${colorRow('identity.iconColor', t('admin.saasCliIconColor'))}
             <div class="cli-row"><span>${esc(t('admin.saasCliIconBy'))}</span><span class="cli-sub">${esc(t('admin.saasCliIconByFixed'))}</span></div>
             <p class="cli-sub">${esc(t('admin.saasCliIconLogoNote'))}</p></div>
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpBackground'))} ${badge('both')}</h4>
-            <div class="cli-bgopt" role="radiogroup">${['solid', 'gradient', 'image', 'pattern'].map((k) => `<label><input type="radio" name="cli-bg" value="${k}" data-bgtype><span>${esc(t(`admin.saasCliBg${k.charAt(0).toUpperCase()}${k.slice(1)}`))}</span></label>`).join('')}</div>
+            <div class="cli-bgopt" role="radiogroup">${['solid', 'gradient', 'image', 'pattern'].map((k) => `<label><input type="radio" name="cli-bg" value="${k}" data-bgtype data-help-key="saasAppsCli_bgType"><span>${esc(t(`admin.saasCliBg${k.charAt(0).toUpperCase()}${k.slice(1)}`))}</span></label>`).join('')}</div>
             ${colorRow('background.color1', t('admin.saasCliBgColor1'))}${colorRow('background.color2', t('admin.saasCliBgColor2'))}
-            <div class="cli-row" id="cli-bg-image-row"><span>${esc(t('admin.saasCliBgImage'))}</span><span class="cli-inline"><span id="cli-bg-thumb"></span><input type="file" id="cli-bg-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="cli-bg-pick">${esc(t('admin.saasCliBgImageChoose'))}</button><button type="button" class="cli-link" id="cli-bg-reset">${esc(t('admin.saasCliBgImageRemove'))}</button></span></div>
+            <div class="cli-row" id="cli-bg-image-row"><span>${esc(t('admin.saasCliBgImage'))}</span><span class="cli-inline"><span id="cli-bg-thumb"></span><input type="file" id="cli-bg-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="cli-bg-pick" data-help-key="saasAppsCli_bgPick">${esc(t('admin.saasCliBgImageChoose'))}</button><button type="button" class="cli-link" id="cli-bg-reset" data-help-key="saasAppsCli_bgReset">${esc(t('admin.saasCliBgImageRemove'))}</button></span></div>
             ${toggleRow('background.diagonal', t('admin.saasCliBgDiagonal'))}</div>
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpTexts'))} ${badge('both')}</h4>${toggleRow('texts.greeting', t('admin.saasCliGreeting'))}
-            <label class="cli-row"><span>${esc(t('admin.saasCliWelcome'))}</span><input type="text" class="cli-fld" data-p="texts.welcome" maxlength="80"></label>
-            <label class="cli-row"><span>${esc(t('admin.saasCliFormTitle'))}</span><input type="text" class="cli-fld" data-p="texts.formTitle" maxlength="40"></label>
-            <label class="cli-row"><span>${esc(t('admin.saasCliAppButton'))} ${badge('app')}</span><input type="text" class="cli-fld" data-p="texts.appButton" maxlength="30"></label></div>
+            <label class="cli-row"><span>${esc(t('admin.saasCliWelcome'))}</span><input type="text" class="cli-fld" data-p="texts.welcome" maxlength="80" data-help-key="saasAppsCli_welcome"></label>
+            <label class="cli-row"><span>${esc(t('admin.saasCliFormTitle'))}</span><input type="text" class="cli-fld" data-p="texts.formTitle" maxlength="40" data-help-key="saasAppsCli_formTitle"></label>
+            <label class="cli-row"><span>${esc(t('admin.saasCliAppButton'))} ${badge('app')}</span><input type="text" class="cli-fld" data-p="texts.appButton" maxlength="30" data-help-key="saasAppsCli_appButton"></label></div>
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpShow'))}</h4>${toggleRow('show.welcomeScreen', t('admin.saasCliShowWelcomeScreen'), 'app')}${toggleRow('show.faceId', t('admin.saasCliShowFaceId'), 'app')}${toggleRow('show.appLink', t('admin.saasCliShowAppLink'), 'web')}${toggleRow('show.language', t('admin.saasCliShowLanguage'))}${toggleRow('show.forgot', t('admin.saasCliShowForgot'))}${toggleRow('show.register', t('admin.saasCliShowRegister'))}${toggleRow('show.social', t('admin.saasCliShowSocial'))}</div>
         <div class="cli-grp" data-help-key="cliKey"><h4>${esc(t('admin.saasCliKey'))}</h4>
-            <label class="cli-row"><span>${esc(t('admin.saasCliKey'))}</span><span class="cli-inline"><input type="text" class="cli-fld" id="cli-slug" maxlength="40" spellcheck="false"><button type="button" class="btn btn-secondary sc-mini" id="cli-slug-save">${esc(t('admin.saasCliKeySave'))}</button></span></label>
+            <label class="cli-row"><span>${esc(t('admin.saasCliKey'))}</span><span class="cli-inline"><input type="text" class="cli-fld" id="cli-slug" maxlength="40" spellcheck="false" data-help-key="saasAppsCli_slug"><button type="button" class="btn btn-secondary sc-mini" id="cli-slug-save" data-help-key="saasAppsCli_slugSave">${esc(t('admin.saasCliKeySave'))}</button></span></label>
             <div class="cli-row"><span>${esc(t('admin.saasCliKeyAddress'))}</span><code class="cli-addr" id="cli-address"></code></div>
             <div class="cli-row"><span>${esc(t('admin.saasCliKeyCode'))}</span><code class="cli-addr" id="cli-code"></code></div>
             <p class="cli-sub" id="cli-slug-warn" hidden>${esc(t('admin.saasCliKeyWarn'))}</p></div>
         ${state.can.link ? `<div class="cli-grp" data-help-key="cliLink" id="cli-link-grp"><h4>${esc(t('admin.saasCliLink'))} ${badge('web')}</h4>
             <p class="cli-sub" id="cli-link-state"></p>
             <div class="cli-row"><code class="cli-addr" id="cli-link-url"></code></div>
-            <div class="cli-inline cli-linkbtns"><button type="button" class="btn btn-secondary sc-mini" id="cli-link-copy">${esc(t('admin.saasCliLinkCopy'))}</button><button type="button" class="btn btn-secondary sc-mini" id="cli-link-open">${esc(t('admin.saasCliLinkOpen'))}</button><button type="button" class="btn btn-secondary sc-mini" id="cli-link-qr">${esc(t('admin.saasCliLinkQr'))}</button></div>
+            <div class="cli-inline cli-linkbtns"><button type="button" class="btn btn-secondary sc-mini" id="cli-link-copy" data-help-key="saasAppsCli_linkCopy">${esc(t('admin.saasCliLinkCopy'))}</button><button type="button" class="btn btn-secondary sc-mini" id="cli-link-open" data-help-key="saasAppsCli_linkOpen">${esc(t('admin.saasCliLinkOpen'))}</button><button type="button" class="btn btn-secondary sc-mini" id="cli-link-qr" data-help-key="saasAppsCli_linkQr">${esc(t('admin.saasCliLinkQr'))}</button></div>
             <div class="cli-qr" id="cli-qr"></div></div>` : ''}
         ${storeGroupHtml()}
         </div><div class="cli-prev" id="cli-previews"></div></div>`;
@@ -311,14 +318,14 @@ function storeGroupHtml() {
     const ed = state.editor; const s = ed.store;
     if (!s) return '';
     const wait = s.status === 'none' ? '' : t('admin.saasCliStoreRequestedBy', { by: s.requestedBy || '—', date: s.requestedAt ? stamp(s.requestedAt) : '—' });
-    const urlRow = (id, label) => `<label class="cli-row"><span>${esc(label)}</span><input type="url" class="cli-fld" id="${id}" maxlength="480" spellcheck="false" placeholder="https://…"></label>`;
+    const urlRow = (id, label, helpKey) => `<label class="cli-row"><span>${esc(label)}</span><input type="url" class="cli-fld" id="${id}" maxlength="480" spellcheck="false" placeholder="https://…" data-help-key="${helpKey}"></label>`;
     return `<div class="cli-grp" data-help-key="cliStore" id="cli-store-grp"><h4>${esc(t('admin.saasCliGrpStore'))} <span class="cli-ch cli-ch-app">${esc(t(ed.storeContracted ? 'admin.saasCliStoreContractedYes' : 'admin.saasCliStoreContractedNo'))}</span></h4>
         <p class="cli-sub">${esc(wait)}</p>
-        <label class="cli-row"><span>${esc(t('admin.saasCliStoreStatus'))}</span><select class="cli-fld" id="cli-store-status">${STORE_STATES.map((k) => `<option value="${k}">${esc(t(`main.atState_${k}`))}</option>`).join('')}</select></label>
-        <label class="cli-row"><span>${esc(t('admin.saasCliStoreVersion'))}</span><input type="text" class="cli-fld" id="cli-store-version" maxlength="20" spellcheck="false" placeholder="1.0.0"></label>
-        ${urlRow('cli-store-apk', t('admin.saasCliStoreApk'))}${urlRow('cli-store-play', t('admin.saasCliStorePlay'))}${urlRow('cli-store-apple', t('admin.saasCliStoreApple'))}
+        <label class="cli-row"><span>${esc(t('admin.saasCliStoreStatus'))}</span><select class="cli-fld" id="cli-store-status" data-help-key="saasAppsCli_storeStatus">${STORE_STATES.map((k) => `<option value="${k}">${esc(t(`main.atState_${k}`))}</option>`).join('')}</select></label>
+        <label class="cli-row"><span>${esc(t('admin.saasCliStoreVersion'))}</span><input type="text" class="cli-fld" id="cli-store-version" maxlength="20" spellcheck="false" placeholder="1.0.0" data-help-key="saasAppsCli_storeVersion"></label>
+        ${urlRow('cli-store-apk', t('admin.saasCliStoreApk'), 'saasAppsCli_storeApk')}${urlRow('cli-store-play', t('admin.saasCliStorePlay'), 'saasAppsCli_storePlay')}${urlRow('cli-store-apple', t('admin.saasCliStoreApple'), 'saasAppsCli_storeApple')}
         <div class="cli-row"><span>${esc(t('admin.saasCliStoreBundle'))}</span><code class="cli-addr">${esc(s.bundleId)}</code></div>
-        <div class="cli-inline"><button type="button" class="btn sc-mini" id="cli-store-save">${esc(t('admin.saasCliStoreSave'))}</button><button type="button" class="btn btn-secondary sc-mini" id="cli-store-copy">${esc(t('admin.saasCliStoreCopy'))}</button></div></div>`;
+        <div class="cli-inline"><button type="button" class="btn sc-mini" id="cli-store-save" data-help-key="saasAppsCli_storeSave">${esc(t('admin.saasCliStoreSave'))}</button><button type="button" class="btn btn-secondary sc-mini" id="cli-store-copy" data-help-key="saasAppsCli_storeCopy">${esc(t('admin.saasCliStoreCopy'))}</button></div></div>`;
 }
 function syncStore() {
     const s = state.editor && state.editor.store;
@@ -540,10 +547,10 @@ async function openEditor(clientId) {
     } catch (err) { listError.textContent = explain(err); listError.hidden = false; return; }
     const ed = state.editor;
     const root = document.getElementById('cli-editor');
-    root.innerHTML = `<div class="cli-head"><div><button type="button" class="cli-link" id="cli-back">‹ ${esc(t('admin.saasCliBack'))}</button><h3>${esc(t('admin.saasCliTitle', { client: ed.company.name }))}</h3><div id="cli-status" class="cli-statusline"></div></div>
-        <div class="cli-actions" data-help-key="cliDraft"><button type="button" class="btn btn-secondary" id="cli-save"${state.can.edit ? '' : ' disabled'}>${esc(t('admin.saasCliSaveDraft'))}</button><button type="button" class="btn" id="cli-publish"${state.can.publish ? '' : ' disabled'}>${esc(t('admin.saasCliPublish'))}</button>${state.can.remove ? `<button type="button" class="btn btn-secondary" id="cli-remove">${esc(t('admin.saasCliRemove'))}</button>` : ''}</div></div>
+    root.innerHTML = `<div class="cli-head"><div><button type="button" class="cli-link" id="cli-back" data-help-key="saasAppsCli_back">‹${esc(t('admin.saasCliBack'))}</button><h3>${esc(t('admin.saasCliTitle', { client: ed.company.name }))}</h3><div id="cli-status" class="cli-statusline"></div></div>
+        <div class="cli-actions" data-help-key="cliDraft"><button type="button" class="btn btn-secondary" id="cli-save" data-help-key="saasAppsCli_saveDraft"${state.can.edit ? '' : ' disabled'}>${esc(t('admin.saasCliSaveDraft'))}</button><button type="button" class="btn" id="cli-publish" data-help-key="saasAppsCli_publish"${state.can.publish ? '' : ' disabled'}>${esc(t('admin.saasCliPublish'))}</button>${state.can.remove ? `<button type="button" class="btn btn-secondary" id="cli-remove" data-help-key="saasAppsCli_remove">${esc(t('admin.saasCliRemove'))}</button>` : ''}</div></div>
         <p class="admin-error" id="cli-error" hidden></p>
-        <div class="cli-remove" id="cli-remove-box" hidden><p></p><div class="admin-form-actions"><button type="button" class="btn" id="cli-remove-yes">${esc(t('admin.saasCliRemoveYes'))}</button><button type="button" class="btn btn-secondary" id="cli-remove-no">${esc(t('admin.saasCliCancel'))}</button></div></div>
+        <div class="cli-remove" id="cli-remove-box" hidden><p></p><div class="admin-form-actions"><button type="button" class="btn" id="cli-remove-yes" data-help-key="saasAppsCli_removeYes">${esc(t('admin.saasCliRemoveYes'))}</button><button type="button" class="btn btn-secondary" id="cli-remove-no">${esc(t('admin.saasCliCancel'))}</button></div></div>
         <div id="cli-body"></div>`;
     document.getElementById('cli-list').hidden = true;
     root.hidden = false;

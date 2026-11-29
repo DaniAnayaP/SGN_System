@@ -103,8 +103,8 @@ function openPhotoViewer(urls, startAt = 0) {
     bar.className = 'admin-form-actions';
     let at = Math.min(Math.max(0, startAt), urls.length - 1);
     const show = () => { img.src = urls[at]; counter.textContent = `${at + 1} / ${urls.length}`; };
-    const prev = document.createElement('button'); prev.type = 'button'; prev.className = 'btn btn-secondary'; prev.innerHTML = '<i class="bx bx-chevron-left" aria-hidden="true"></i>';
-    const next = document.createElement('button'); next.type = 'button'; next.className = 'btn btn-secondary'; next.innerHTML = '<i class="bx bx-chevron-right" aria-hidden="true"></i>';
+    const prev = document.createElement('button'); prev.type = 'button'; prev.className = 'btn btn-secondary'; prev.innerHTML = '<i class="bx bx-chevron-left" aria-hidden="true"></i>'; prev.setAttribute('aria-label', t('main.incFotoAnterior')); prev.setAttribute('data-help-key', 'mtto_visorAnterior');
+    const next = document.createElement('button'); next.type = 'button'; next.className = 'btn btn-secondary'; next.innerHTML = '<i class="bx bx-chevron-right" aria-hidden="true"></i>'; next.setAttribute('aria-label', t('main.incFotoSiguiente')); next.setAttribute('data-help-key', 'mtto_visorSiguiente');
     const counter = document.createElement('span'); counter.className = 'admin-hint';
     const close = document.createElement('button'); close.type = 'button'; close.className = 'btn'; close.textContent = t('main.mtClose');
     prev.addEventListener('click', () => { at = (at + urls.length - 1) % urls.length; show(); });
@@ -128,7 +128,7 @@ function photoPicker(max) {
     const input = document.createElement('input');
     input.type = 'file'; input.accept = 'image/*'; input.multiple = true; input.hidden = true;
     const add = document.createElement('button');
-    add.type = 'button'; add.className = 'btn btn-secondary mt-photo-add';
+    add.type = 'button'; add.className = 'btn btn-secondary mt-photo-add'; add.setAttribute('data-help-key', 'mtto_fotoAgregar');
     add.innerHTML = `<i class="bx bx-camera" aria-hidden="true"></i> <span>${t('main.mtPhotoAdd')}</span>`;
     const hint = document.createElement('small'); hint.className = 'admin-hint';
     const draw = () => {
@@ -137,7 +137,7 @@ function photoPicker(max) {
             const box = document.createElement('span'); box.className = 'mt-photo';
             const img = document.createElement('img'); img.alt = file.name;
             const reader = new FileReader(); reader.onload = () => { img.src = String(reader.result); }; reader.readAsDataURL(file);
-            const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mt-photo-rm'; rm.setAttribute('aria-label', t('main.mtPhotoRemove')); rm.textContent = '✕';
+            const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'mt-photo-rm'; rm.setAttribute('data-help-key', 'mtto_fotoQuitar'); rm.setAttribute('aria-label', t('main.mtPhotoRemove')); rm.textContent = '✕';
             rm.addEventListener('click', () => { chosen.splice(i, 1); draw(); });
             box.append(img, rm);
             wrap.insertBefore(box, add);
@@ -157,9 +157,9 @@ function photoPicker(max) {
 }
 
 // ---- ventanas de captura -----------------------------------------------------------------------------------------------------------------------------------
-// fields: [{ name, label, type: 'text' | 'number' | 'date' | 'select' | 'static' | 'photos', value, options: [{ value, label }], full, hint, list: [textos], required, maxLength, min, max, step }]
+// fields: [{ name, label, type: 'text' | 'number' | 'date' | 'select' | 'static' | 'photos', value, options: [{ value, label }], full, hint, list: [textos], required, maxLength, min, max, step, help (clave de Modo ayuda) }]; saveHelp = la clave de Modo ayuda del botón de guardar.
 // onSubmit(values, api) devuelve true cuando se guardó (se cierra) o false/lanza para dejar abierta; api = { setError, get, set, close, photos }.
-function dialog({ title, subtitle, fields, saveLabel, cancelLabel, onSubmit, onInput }) {
+function dialog({ title, subtitle, fields, saveLabel, saveHelp, cancelLabel, onSubmit, onInput }) {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     const panel = document.createElement('div');
@@ -207,6 +207,7 @@ function dialog({ title, subtitle, fields, saveLabel, cancelLabel, onSubmit, onI
             }
         }
         if (f.type !== 'photos') { control.id = id; control.name = f.name; }
+        if (f.help) { control.setAttribute('data-help-key', f.help); if (f.type === 'photos') control.setAttribute('aria-label', f.label); }
         controls[f.name] = control;
         field.appendChild(control);
         if (f.hint) { const hint = document.createElement('small'); hint.className = 'admin-hint'; hint.textContent = f.hint; field.appendChild(hint); }
@@ -218,6 +219,7 @@ function dialog({ title, subtitle, fields, saveLabel, cancelLabel, onSubmit, onI
     const err = document.createElement('div'); err.className = 'admin-error'; err.setAttribute('role', 'alert'); err.hidden = true;
     const actions = document.createElement('div'); actions.className = 'admin-form-actions';
     const save = document.createElement('button'); save.type = 'submit'; save.className = 'btn'; save.textContent = saveLabel || t('admin.save');
+    if (saveHelp) save.setAttribute('data-help-key', saveHelp);
     const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'btn btn-secondary'; cancel.textContent = cancelLabel || t('admin.cancel');
     actions.append(save, cancel);
     form.append(err, actions);
