@@ -3039,11 +3039,22 @@ app.get('/api/public/client-app-build/:slug/icon.png', publicClientLoginLimiter,
 });
 // Lo publicado de una clave para computadora, listo para pintar; null si no hay nada que mostrar.
 // El fondo de la marca (el mismo que dibuja la vista previa). imageLayer = lo que va en lugar de la imagen: url("…") en la página, var(--cl-bg-image) en la app (ahí la imagen viaja dentro de los datos para tenerla sin conexión).
-function clBackgroundCss(type, color1, color2, imageLayer) {
-    if (type === 'solid') return color1;
-    if (type === 'image' && imageLayer) return `linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.28)), ${imageLayer} center/cover`;
-    if (type === 'pattern') return `repeating-linear-gradient(60deg, rgba(255,255,255,.07) 0 14px, transparent 14px 28px), repeating-linear-gradient(-60deg, rgba(255,255,255,.05) 0 14px, transparent 14px 28px), linear-gradient(160deg, ${color2}, ${color1} 60%, ${color2})`;
-    return `linear-gradient(160deg, ${color2}, ${color1} 55%, ${color2})`;
+// opts = { angle, fade, overlay, overlayColor } (Mi App, pieza 2a): ángulo del degradado, desvanecido hacia abajo (0–100), y la capa de color sobre la imagen (0–80 %, vacío = negro). Con los valores de siempre (160°, 0, 28 %, negro) sale EXACTAMENTE el fondo de antes.
+// La vista previa de los editores (OpTIMiApp.js y Admin-AppsClientes.js: backgroundCss) arma lo mismo: si cambia uno, cambian los tres.
+function clBackgroundCss(type, color1, color2, imageLayer, opts) {
+    const o = opts || {};
+    const angle = Number.isFinite(Number(o.angle)) ? Math.round(Number(o.angle)) : 160;
+    const fade = Number.isFinite(Number(o.fade)) ? Math.max(0, Math.min(100, Math.round(Number(o.fade)))) : 0;
+    const overlay = Number.isFinite(Number(o.overlay)) ? Math.max(0, Math.min(80, Math.round(Number(o.overlay)))) : 28;
+    const fadeLayer = fade > 0 ? `linear-gradient(to bottom, rgba(0,0,0,0) 35%, rgba(0,0,0,${(fade / 100 * 0.65).toFixed(2)}) 100%), ` : '';
+    if (type === 'solid') return `${fadeLayer}${color1}`; // el color va de último: en `background` solo la capa final puede ser un color
+    if (type === 'image' && imageLayer) {
+        const rgb = /^#[0-9a-f]{6}$/i.test(o.overlayColor || '') ? clRgb(o.overlayColor) : [0, 0, 0];
+        const cover = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(overlay / 100).toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace(/^0(?=\.)/, '') || '0'})`;
+        return `${fadeLayer}linear-gradient(${cover}, ${cover}), ${imageLayer} center/cover`;
+    }
+    if (type === 'pattern') return `${fadeLayer}repeating-linear-gradient(60deg, rgba(255,255,255,.07) 0 14px, transparent 14px 28px), repeating-linear-gradient(-60deg, rgba(255,255,255,.05) 0 14px, transparent 14px 28px), linear-gradient(${angle}deg, ${color2}, ${color1} 60%, ${color2})`;
+    return `${fadeLayer}linear-gradient(${angle}deg, ${color2}, ${color1} 55%, ${color2})`;
 }
 // channel: 'web' (la dirección …/c/<clave>) o 'app' (el celular): cada canal se publica por separado.
 function clPublicView(slug, channel = 'web') {
@@ -3067,10 +3078,11 @@ function clPublicView(slug, channel = 'web') {
     const version = crypto.createHash('md5').update(logoData).update('|').update(imageData).digest('hex').slice(0, 10);
     const imageUrl = imageData ? `/c/${config.slug}/img/background?v=${version}` : '';
     const type = live.background.type;
-    const background = clBackgroundCss(type, color1, color2, imageUrl ? `url("${imageUrl}")` : '');
+    const bgOpts = { angle: live.background.angle, fade: live.background.fade, overlay: live.background.overlay, overlayColor: live.background.overlayColor };
+    const background = clBackgroundCss(type, color1, color2, imageUrl ? `url("${imageUrl}")` : '', bgOpts);
     return {
         slug: config.slug, name: company.name, shortName: live.identity.shortName || company.suggestedShortName || '', iconColor: live.identity.iconColor || primary, iconVersion: config.iconVersion || '', logoData, imageData, logoUrl: logoData ? `/c/${config.slug}/img/logo?v=${version}` : '',
-        colors: { primary, button, page: clLighten(primary, 0.9), color1, color2 }, background, backgroundType: type, diagonal: !!live.background.diagonal,
+        colors: { primary, button, page: clLighten(primary, 0.9), color1, color2 }, background, bgOpts, backgroundType: type, diagonal: !!live.background.diagonal,
         texts: { greeting: !!live.texts.greeting, welcome: live.texts.welcome, formTitle: live.texts.formTitle, appButton: live.texts.appButton },
         show: { forgot: !!live.show.forgot, register: !!live.show.register, social: !!live.show.social, language: !!live.show.language, appLink: !!live.show.appLink, welcomeScreen: !!live.show.welcomeScreen, faceId: !!live.show.faceId },
     };
@@ -3081,8 +3093,8 @@ function clAppPayload(view) {
     const payload = {
         slug: view.slug, name: view.name, logo: view.logoData, bgImage: view.imageData,
         colors: { primary: view.colors.primary, button: view.colors.button },
-        bgCss: clBackgroundCss(view.backgroundType, view.colors.color1, view.colors.color2, view.imageData ? 'var(--cl-bg-image)' : ''),
-        bgCssPlain: clBackgroundCss(view.backgroundType === 'image' ? 'gradient' : view.backgroundType, view.colors.color1, view.colors.color2, ''),
+        bgCss: clBackgroundCss(view.backgroundType, view.colors.color1, view.colors.color2, view.imageData ? 'var(--cl-bg-image)' : '', view.bgOpts),
+        bgCssPlain: clBackgroundCss(view.backgroundType === 'image' ? 'gradient' : view.backgroundType, view.colors.color1, view.colors.color2, '', view.bgOpts),
         diagonal: view.diagonal,
         texts: { greeting: view.texts.greeting, welcome: view.texts.welcome, formTitle: view.texts.formTitle, appButton: view.texts.appButton },
         show: { welcomeScreen: view.show.welcomeScreen, faceId: view.show.faceId },

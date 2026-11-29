@@ -10097,6 +10097,9 @@ input[type="color"].cli-company{ opacity: 0.55; }
 .cli-install{ display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.5rem; }
 .cli-install > div{ display: grid; gap: 0.3rem; align-content: start; border: 1px solid var(--color-border); border-radius: 0.6rem; padding: 0.5rem 0.65rem; font-size: 0.78rem; }
 .cli-install .btn{ justify-self: start; text-decoration: none; }
+.cli-range{ flex: 1 1 8rem; min-width: 6rem; accent-color: var(--color-accent); cursor: pointer; }
+.cli-range:disabled{ cursor: default; opacity: 0.6; }
+.cli-rangeval{ min-width: 2.6rem; text-align: right; font-size: 0.74rem; font-variant-numeric: tabular-nums; opacity: 0.85; }
 .cli-prev{ position: sticky; top: 4.6rem; align-self: start; display: grid; gap: 0.6rem; }
 .cli-prev-title{ margin: 0; font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
 .cli-pvtoggle{ display: none; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; border: 1px solid var(--color-border); border-radius: 0.7rem; background: var(--color-surface); color: inherit; padding: 0.4rem 0.8rem; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }

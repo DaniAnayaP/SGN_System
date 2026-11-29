@@ -1673,6 +1673,10 @@
     "saasCliBgPattern": "Patrón de la marca",
     "saasCliBgColor1": "Color 1",
     "saasCliBgColor2": "Color 2",
+    "saasCliBgAngle": "Ángulo",
+    "saasCliBgFade": "Desvanecido hacia abajo",
+    "saasCliBgOverlay": "Capa de color sobre la imagen",
+    "saasCliBgOverlayColor": "Color de la capa",
     "saasCliBgImageChoose": "Elegir imagen",
     "saasCliBgImageRemove": "Quitar imagen",
     "saasCliBgDiagonal": "Franja diagonal de luz",
@@ -10452,6 +10456,38 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "tiMiApp_fondoAngulo": {
+      "what": "La dirección del degradado de fondo, de 0 a 359 grados. 160° es el de siempre; 90° va de izquierda a derecha y 180° de arriba hacia abajo. Solo se ve en los fondos «Degradado» y «Patrón de la marca».",
+      "example": "Pones 45° y la luz del fondo cae en diagonal desde la esquina."
+    },
+    "tiMiApp_fondoDesvanecido": {
+      "what": "Oscurece poco a poco la parte de abajo del fondo, de 0 (nada) a 100. Sirve para que los textos de abajo se lean mejor sobre cualquier fondo o imagen.",
+      "example": "Lo subes a 40 y el fondo se va oscureciendo hacia abajo."
+    },
+    "tiMiApp_fondoCapa": {
+      "what": "Qué tanto se tapa la imagen de fondo con la capa de color, de 0 (se ve la imagen tal cual) a 80. Sirve para que el logo y los textos se lean bien sobre una foto. Solo aparece con el fondo «Imagen».",
+      "example": "Subes la capa a 55 % y la foto se ve más apagada pero el texto blanco se lee."
+    },
+    "tiMiApp_fondoCapaColor": {
+      "what": "El color de la capa que va sobre la imagen de fondo. Sin elegir, la capa es negra («Quitar» vuelve al negro).",
+      "example": "Eliges el azul de tu marca y la foto toma ese tono."
+    },
+    "saasAppsCli_bgAngle": {
+      "what": "La dirección del degradado de fondo, de 0 a 359 grados. 160° es el de siempre; 90° va de izquierda a derecha y 180° de arriba hacia abajo. Solo se ve en los fondos «Degradado» y «Patrón de la marca».",
+      "example": "Pones 45° y la luz del fondo cae en diagonal desde la esquina."
+    },
+    "saasAppsCli_bgFade": {
+      "what": "Oscurece poco a poco la parte de abajo del fondo, de 0 (nada) a 100. Sirve para que los textos de abajo se lean mejor sobre cualquier fondo o imagen.",
+      "example": "Lo subes a 40 y el fondo se va oscureciendo hacia abajo."
+    },
+    "saasAppsCli_bgOverlay": {
+      "what": "Qué tanto se tapa la imagen de fondo con la capa de color, de 0 (se ve la imagen tal cual) a 80. Sirve para que el logo y los textos se lean bien sobre una foto. Solo aparece con el fondo «Imagen».",
+      "example": "Subes la capa a 55 % y la foto se ve más apagada pero el texto blanco se lee."
+    },
+    "saasAppsCli_bgOverlayColor": {
+      "what": "El color de la capa que va sobre la imagen de fondo. Sin elegir, la capa es negra («Quitar» vuelve al negro).",
+      "example": "Eliges el azul de tu marca y la foto toma ese tono."
+    },
     "tiMiApp_tabLosDos": {
       "what": "Lo que se ve igual en computadora y en celular: la marca (logo y colores), el fondo, los textos y lo que se muestra en los dos.",
       "example": "Cambias el logo aquí y cambia en la dirección de computadora y en la app."

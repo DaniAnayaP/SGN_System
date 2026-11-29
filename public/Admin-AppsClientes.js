@@ -156,11 +156,19 @@ function palette(ed) {
     return { primary, color1, color2, button };
 }
 function backgroundCss(ed, p) {
+    // Mismo fondo que arma el servidor (server.js: clBackgroundCss): con los valores de siempre (160°, sin desvanecido, capa de 28 % negra) sale igual que antes.
     const bg = ed.work.background;
-    if (bg.type === 'solid') return p.color1;
-    if (bg.type === 'image' && bg.image) return `linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.28)), url("${bg.image}") center/cover`;
-    if (bg.type === 'pattern') return `repeating-linear-gradient(60deg, rgba(255,255,255,.07) 0 14px, transparent 14px 28px), repeating-linear-gradient(-60deg, rgba(255,255,255,.05) 0 14px, transparent 14px 28px), linear-gradient(160deg, ${p.color2}, ${p.color1} 60%, ${p.color2})`;
-    return `linear-gradient(160deg, ${p.color2}, ${p.color1} 55%, ${p.color2})`;
+    const num = (v, d, lo, hi) => { const n = Number(v); return v !== '' && v != null && Number.isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : d; };
+    const angle = num(bg.angle, 160, 0, 359); const fade = num(bg.fade, 0, 0, 100); const overlay = num(bg.overlay, 28, 0, 80);
+    const fadeLayer = fade > 0 ? `linear-gradient(to bottom, rgba(0,0,0,0) 35%, rgba(0,0,0,${(fade / 100 * 0.65).toFixed(2)}) 100%), ` : '';
+    if (bg.type === 'solid') return `${fadeLayer}${p.color1}`;
+    if (bg.type === 'image' && bg.image) {
+        const rgb = /^#[0-9a-f]{6}$/i.test(bg.overlayColor || '') ? hexToRgb(bg.overlayColor) : [0, 0, 0];
+        const cover = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${(overlay / 100).toFixed(2).replace(/0+$/, '').replace(/\.$/, '').replace(/^0(?=\.)/, '') || '0'})`;
+        return `${fadeLayer}linear-gradient(${cover}, ${cover}), url("${bg.image}") center/cover`;
+    }
+    if (bg.type === 'pattern') return `${fadeLayer}repeating-linear-gradient(60deg, rgba(255,255,255,.07) 0 14px, transparent 14px 28px), repeating-linear-gradient(-60deg, rgba(255,255,255,.05) 0 14px, transparent 14px 28px), linear-gradient(${angle}deg, ${p.color2}, ${p.color1} 60%, ${p.color2})`;
+    return `${fadeLayer}linear-gradient(${angle}deg, ${p.color2}, ${p.color1} 55%, ${p.color2})`;
 }
 function greeting() { const h = new Date().getHours(); return t(h < 12 ? 'admin.saasCliGreetMorning' : (h < 19 ? 'admin.saasCliGreetAfternoon' : 'admin.saasCliGreetEvening')); }
 const markHtml = (ed, size) => {
@@ -266,7 +274,7 @@ const TOGGLE_HELP = {
     'show.welcomeScreen': 'saasAppsCli_showWelcomeScreen', 'show.faceId': 'saasAppsCli_showFaceId', 'show.appLink': 'saasAppsCli_showAppLink', 'show.language': 'saasAppsCli_showLanguage',
     'show.forgot': 'saasAppsCli_showForgot', 'show.register': 'saasAppsCli_showRegister', 'show.social': 'saasAppsCli_showSocial',
 };
-const COLOR_HELP = { 'brand.primary': 'saasAppsCli_colorPrimary', 'brand.button': 'saasAppsCli_colorButton', 'identity.iconColor': 'saasAppsCli_colorIcon', 'background.color1': 'saasAppsCli_bgColor1', 'background.color2': 'saasAppsCli_bgColor2' };
+const COLOR_HELP = { 'brand.primary': 'saasAppsCli_colorPrimary', 'brand.button': 'saasAppsCli_colorButton', 'identity.iconColor': 'saasAppsCli_colorIcon', 'background.color1': 'saasAppsCli_bgColor1', 'background.color2': 'saasAppsCli_bgColor2', 'background.overlayColor': 'saasAppsCli_bgOverlayColor' };
 function toggleRow(path, label) { return `<label class="cli-row"><span>${esc(label)}</span><input type="checkbox" data-p="${path}" class="cli-tgl"${TOGGLE_HELP[path] ? ` data-help-key="${TOGGLE_HELP[path]}"` : ''}></label>`; }
 function colorRow(path, label, helpKey) {
     return `<div class="cli-row"${helpKey ? ` data-help-key="${helpKey}"` : ''}><span>${esc(label)}</span><span class="cli-inline"><input type="color" data-color="${path}" aria-label="${esc(label)}"${COLOR_HELP[path] ? ` data-help-key="${COLOR_HELP[path]}"` : ''}><button type="button" class="cli-link" data-clear="${path}" data-help-key="saasAppsCli_colorReset" aria-label="${esc(`${label}: ${t('admin.saasCliColorReset')}`)}">${esc(t('admin.saasCliColorReset'))}</button></span></div>`;
@@ -291,6 +299,9 @@ function buildEditor() {
             <div class="cli-bgopt" role="radiogroup">${['solid', 'gradient', 'image', 'pattern'].map((k) => `<label><input type="radio" name="cli-bg" value="${k}" data-bgtype data-help-key="saasAppsCli_bgType"><span>${esc(t(`admin.saasCliBg${k.charAt(0).toUpperCase()}${k.slice(1)}`))}</span></label>`).join('')}</div>
             ${colorRow('background.color1', t('admin.saasCliBgColor1'))}${colorRow('background.color2', t('admin.saasCliBgColor2'))}
             <div class="cli-row" id="cli-bg-image-row"><span>${esc(t('admin.saasCliBgImage'))}</span><span class="cli-inline"><span id="cli-bg-thumb"></span><input type="file" id="cli-bg-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="cli-bg-pick" data-help-key="saasAppsCli_bgPick">${esc(t('admin.saasCliBgImageChoose'))}</button><button type="button" class="cli-link" id="cli-bg-reset" data-help-key="saasAppsCli_bgReset">${esc(t('admin.saasCliBgImageRemove'))}</button></span></div>
+            <div class="cli-row" id="cli-bg-angle-row"><span>${esc(t('admin.saasCliBgAngle'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="0" max="359" step="1" data-p="background.angle" data-unit="°" aria-label="${esc(t('admin.saasCliBgAngle'))}" data-help-key="saasAppsCli_bgAngle"><span class="cli-rangeval"></span></span></div>
+            <div class="cli-row"><span>${esc(t('admin.saasCliBgFade'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="0" max="100" step="1" data-p="background.fade" data-unit="%" aria-label="${esc(t('admin.saasCliBgFade'))}" data-help-key="saasAppsCli_bgFade"><span class="cli-rangeval"></span></span></div>
+            <div id="cli-bg-overlay-row">${colorRow('background.overlayColor', t('admin.saasCliBgOverlayColor'))}<div class="cli-row"><span>${esc(t('admin.saasCliBgOverlay'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="0" max="80" step="1" data-p="background.overlay" data-unit="%" aria-label="${esc(t('admin.saasCliBgOverlay'))}" data-help-key="saasAppsCli_bgOverlay"><span class="cli-rangeval"></span></span></div></div>
             ${toggleRow('background.diagonal', t('admin.saasCliBgDiagonal'))}</div>
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpTexts'))}</h4>${toggleRow('texts.greeting', t('admin.saasCliGreeting'))}
             <label class="cli-row"><span>${esc(t('admin.saasCliWelcome'))}</span><input type="text" class="cli-fld" data-p="texts.welcome" maxlength="80" data-help-key="saasAppsCli_welcome"></label>
@@ -397,7 +408,7 @@ function syncControls() {
         const v = getPath(w, el.dataset.p);
         if (el.type === 'checkbox') el.checked = !!v; else if (el !== document.activeElement) el.value = v == null ? '' : v;
     });
-    document.querySelectorAll('#cli-body [data-color]').forEach((el) => { const path = el.dataset.color; const own = getPath(w, path); el.value = own || ({ 'brand.primary': p.primary, 'brand.button': p.button, 'background.color1': p.color1, 'background.color2': p.color2, 'identity.iconColor': p.primary }[path] || FALLBACK_PRIMARY); el.classList.toggle('cli-company', !own); });
+    document.querySelectorAll('#cli-body [data-color]').forEach((el) => { const path = el.dataset.color; const own = getPath(w, path); el.value = own || ({ 'brand.primary': p.primary, 'brand.button': p.button, 'background.color1': p.color1, 'background.color2': p.color2, 'identity.iconColor': p.primary, 'background.overlayColor': '#000000' }[path] || FALLBACK_PRIMARY); el.classList.toggle('cli-company', !own); });
     // nombre abreviado: lo que se propone sale de placeholder, y el contador dice cuántas de las 12 letras lleva
     const short = $('#cli-short');
     short.placeholder = ed.company.suggestedShortName || '';
@@ -411,6 +422,9 @@ function syncControls() {
     document.querySelectorAll('#cli-body [data-bgtype]').forEach((el) => { el.checked = el.value === w.background.type; });
     const type = w.background.type;
     $('#cli-bg-image-row').hidden = type !== 'image';
+    $('#cli-bg-angle-row').hidden = !(type === 'gradient' || type === 'pattern'); // el ángulo solo existe en los fondos con degradado
+    $('#cli-bg-overlay-row').hidden = type !== 'image'; // la capa de color solo va sobre una imagen
+    document.querySelectorAll('#cli-body input[type="range"][data-p]').forEach((el) => { const out = el.parentElement.querySelector('.cli-rangeval'); if (out) out.textContent = `${el.value}${el.dataset.unit || ''}`; });
     document.querySelector('#cli-body [data-color="background.color2"]').closest('.cli-row').hidden = type === 'solid' || type === 'image';
     $('#cli-logo-thumb').innerHTML = (w.brand.logo || ed.company.logo) ? `<img src="${esc(w.brand.logo || ed.company.logo)}" alt="" class="cli-thumb">` : '';
     $('#cli-bg-thumb').innerHTML = w.background.image ? `<img src="${esc(w.background.image)}" alt="" class="cli-thumb">` : '';
@@ -433,7 +447,7 @@ function bindEditor() {
     const touch = () => { syncControls(); renderPreviews(); };
     body.addEventListener('input', (event) => {
         const el = event.target; const ed = state.editor;
-        if (el.dataset.p && el.type !== 'checkbox') setPath(ed.work, el.dataset.p, el.value);
+        if (el.dataset.p && el.type !== 'checkbox') setPath(ed.work, el.dataset.p, el.type === 'range' ? Number(el.value) : el.value);
         else if (el.dataset.color) setPath(ed.work, el.dataset.color, el.value);
         else if (el.id === 'cli-slug') return;
         else return;

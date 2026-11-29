@@ -20898,7 +20898,8 @@ function defaultLoginDraft() {
     return {
         channels: { web: true, app: true },
         brand: { logo: '', primary: '', button: '' },
-        background: { type: 'gradient', color1: '', color2: '', image: '', diagonal: true },
+        // Diseño del fondo (Mi App, pieza 2a): angle = ángulo del degradado (0–359; 160 = el de siempre), fade = desvanecido hacia abajo (0–100; 0 = sin), overlay = capa de color sobre la imagen (0–80 %; 28 = la de siempre) y overlayColor (vacío = negro)
+        background: { type: 'gradient', color1: '', color2: '', image: '', diagonal: true, angle: 160, fade: 0, overlay: 28, overlayColor: '' },
         texts: { greeting: true, welcome: 'Te damos la bienvenida', formTitle: 'Iniciar sesión', appButton: 'Entrar' },
         show: { welcomeScreen: true, faceId: true, appLink: true, language: true, forgot: true, register: false, social: false },
         // vacío = el que se propone (shortName) / el color principal de la marca (iconColor)
@@ -20913,6 +20914,7 @@ function normalizeLoginDraft(raw) {
     const bool = (value, fallback) => (typeof value === 'boolean' ? value : fallback);
     const text = (value, fallback, max) => (value === undefined ? fallback : String(value == null ? '' : value).trim().slice(0, max));
     const color = (value, field) => { if (value === undefined || value === null || value === '') return ''; if (typeof value !== 'string' || !LOGIN_HEX_RE.test(value)) throw Object.assign(new Error('color'), { code: 'COLOR', field }); return value.toLowerCase(); };
+    const int = (value, fallback, min, max) => { if (value === undefined || value === null || value === '') return fallback; const n = Number(value); return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback; };
     const image = (value, max, field) => { if (value === undefined || value === null || value === '') return ''; if (typeof value !== 'string' || !LOGIN_IMAGE_RE.test(value)) throw Object.assign(new Error('image'), { code: 'IMAGE', field }); if (value.length > max) throw Object.assign(new Error('size'), { code: 'IMAGE_SIZE', field }); return value; };
     try {
         const channels = obj('channels'); const brand = obj('brand'); const bg = obj('background'); const texts = obj('texts'); const show = obj('show'); const identity = obj('identity');
@@ -20923,7 +20925,7 @@ function normalizeLoginDraft(raw) {
         const draft = {
             channels: { web: bool(channels.web, def.channels.web), app: bool(channels.app, def.channels.app) },
             brand: { logo: image(brand.logo, LOGIN_MAX_LOGO_CHARS, 'brand.logo'), primary: color(brand.primary, 'brand.primary'), button: color(brand.button, 'brand.button') },
-            background: { type, color1: color(bg.color1, 'background.color1'), color2: color(bg.color2, 'background.color2'), image: image(bg.image, LOGIN_MAX_IMAGE_CHARS, 'background.image'), diagonal: bool(bg.diagonal, def.background.diagonal) },
+            background: { type, color1: color(bg.color1, 'background.color1'), color2: color(bg.color2, 'background.color2'), image: image(bg.image, LOGIN_MAX_IMAGE_CHARS, 'background.image'), diagonal: bool(bg.diagonal, def.background.diagonal), angle: int(bg.angle, def.background.angle, 0, 359), fade: int(bg.fade, def.background.fade, 0, 100), overlay: int(bg.overlay, def.background.overlay, 0, 80), overlayColor: color(bg.overlayColor, 'background.overlayColor') },
             texts: { greeting: bool(texts.greeting, def.texts.greeting), welcome: text(texts.welcome, def.texts.welcome, 80), formTitle: text(texts.formTitle, def.texts.formTitle, 40), appButton: text(texts.appButton, def.texts.appButton, 30) },
             show: Object.fromEntries(Object.keys(def.show).map((k) => [k, bool(show[k], def.show[k])])),
             identity: { shortName, iconColor: color(identity.iconColor, 'identity.iconColor') },

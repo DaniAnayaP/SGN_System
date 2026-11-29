@@ -1674,6 +1674,10 @@
     "saasCliBgPattern": "Brand pattern",
     "saasCliBgColor1": "Color 1",
     "saasCliBgColor2": "Color 2",
+    "saasCliBgAngle": "Angle",
+    "saasCliBgFade": "Fade to the bottom",
+    "saasCliBgOverlay": "Color layer over the image",
+    "saasCliBgOverlayColor": "Layer color",
     "saasCliBgImageChoose": "Choose image",
     "saasCliBgImageRemove": "Remove image",
     "saasCliBgDiagonal": "Diagonal light band",
@@ -10452,6 +10456,38 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "tiMiApp_fondoAngulo": {
+      "what": "The direction of the background gradient, from 0 to 359 degrees. 160° is the usual one; 90° goes left to right and 180° top to bottom. It only shows on the “Gradient” and “Brand pattern” backgrounds.",
+      "example": "You set 45° and the light of the background falls diagonally from the corner."
+    },
+    "tiMiApp_fondoDesvanecido": {
+      "what": "Gradually darkens the bottom of the background, from 0 (none) to 100. It helps the texts at the bottom read better over any background or image.",
+      "example": "You raise it to 40 and the background darkens toward the bottom."
+    },
+    "tiMiApp_fondoCapa": {
+      "what": "How much the background image is covered by the color layer, from 0 (the image as is) to 80. It helps the logo and texts read well over a photo. It only appears with the “Image” background.",
+      "example": "You raise the layer to 55% and the photo looks softer but the white text reads well."
+    },
+    "tiMiApp_fondoCapaColor": {
+      "what": "The color of the layer that goes over the background image. If not chosen, the layer is black (“Remove” goes back to black).",
+      "example": "You pick your brand blue and the photo takes on that tone."
+    },
+    "saasAppsCli_bgAngle": {
+      "what": "The direction of the background gradient, from 0 to 359 degrees. 160° is the usual one; 90° goes left to right and 180° top to bottom. It only shows on the “Gradient” and “Brand pattern” backgrounds.",
+      "example": "You set 45° and the light of the background falls diagonally from the corner."
+    },
+    "saasAppsCli_bgFade": {
+      "what": "Gradually darkens the bottom of the background, from 0 (none) to 100. It helps the texts at the bottom read better over any background or image.",
+      "example": "You raise it to 40 and the background darkens toward the bottom."
+    },
+    "saasAppsCli_bgOverlay": {
+      "what": "How much the background image is covered by the color layer, from 0 (the image as is) to 80. It helps the logo and texts read well over a photo. It only appears with the “Image” background.",
+      "example": "You raise the layer to 55% and the photo looks softer but the white text reads well."
+    },
+    "saasAppsCli_bgOverlayColor": {
+      "what": "The color of the layer that goes over the background image. If not chosen, the layer is black (“Remove” goes back to black).",
+      "example": "You pick your brand blue and the photo takes on that tone."
+    },
     "tiMiApp_tabLosDos": {
       "what": "What looks the same on computer and phone: the brand (logo and colors), the background, the texts and what shows on both.",
       "example": "You change the logo here and it changes on the computer address and in the app."
