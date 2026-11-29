@@ -377,7 +377,7 @@ document.addEventListener('click', (event) => {
     const selCell = event.target.closest('td.an-sel');
     if (selCell && selCell.closest(`[data-table-id="${FILE_TABLE}"]`)) { openSelectMenu(selCell); return; } // un clic en una celda de selección abre sus opciones
     const q = (sel) => event.target.closest(sel);
-    if (q('[data-an-selmode],[data-an-pick],[data-an-selall],[data-an-selnone],[data-an-seldone],[data-an-bulkedit],[data-an-bulkclose],[data-an-bulkfmt],[data-an-bulkapply],[data-an-bulkremove],[data-an-undo],[data-an-discard],[data-an-cat],[data-an-filetab],[data-an-catmark],[data-an-markall],[data-an-catcollapse],[data-an-catexpand]')) {
+    if (q('[data-an-selmode],[data-an-pick],[data-an-selall],[data-an-selnone],[data-an-seldone],[data-an-bulkedit],[data-an-bulkclose],[data-an-bulkfmt],[data-an-bulkapply],[data-an-bulkremove],[data-an-bulksource],[data-an-regsource],[data-an-srcundo],[data-an-undo],[data-an-discard],[data-an-cat],[data-an-filetab],[data-an-catmark],[data-an-markall],[data-an-catcollapse],[data-an-catexpand]')) {
         const m = document.querySelector('.an-addmenu'); if (m) m.hidden = true;
         if (q('[data-an-selmode]')) { if (st.selMode) endSelection(); else { st.selMode = true; renderAddedBar(); } }
         else if (q('[data-an-pick]')) toggleSel(q('[data-an-pick]').dataset.anPick, event.shiftKey);
@@ -389,6 +389,9 @@ document.addEventListener('click', (event) => {
         else if (q('[data-an-bulkfmt]')) openBulkFormat(q('[data-an-bulkfmt]'));
         else if (q('[data-an-bulkapply]')) applyBulk();
         else if (q('[data-an-bulkremove]')) bulkRemove();
+        else if (q('[data-an-bulksource]')) { if (window.AnalysisPage.openSourceChange) window.AnalysisPage.openSourceChange({ keys: selectedKeys() }); } // «De dónde salen… (N)»: solo lo marcado
+        else if (q('[data-an-regsource]')) { if (window.AnalysisPage.openSourceChange) window.AnalysisPage.openSourceChange({ registry: q('[data-an-regsource]').dataset.anRegsource }); } // «Cambiar de dónde salen…» de la pestaña de un archivo
+        else if (q('[data-an-srcundo]')) undoSourceGroup(Number(q('[data-an-srcundo]').dataset.anSrcundo));
         else if (q('[data-an-undo]')) stageUndo(q('[data-an-undo]').dataset.anUndo);
         else if (q('[data-an-discard]')) discardPending();
         else if (q('[data-an-cat]')) toggleCat(q('[data-an-cat]').dataset.anCat);
@@ -647,7 +650,11 @@ function renderSelBar() {
     const on = st.selMode && st.canCreate && live && st.tab === 'file' && st.data;
     const keys = on ? selectedKeys() : [];
     bar.hidden = !on || !keys.length;
-    if (!bar.hidden) bar.innerHTML = `<span><b>${esc(t('main.anSelCount', { n: keys.length }))}</b></span><button type="button" class="btn btn-secondary" data-an-selall>${esc(t('main.anSelAll'))}</button><button type="button" class="btn btn-secondary" data-an-selnone>${esc(t('main.anSelNone'))}</button><span class="an-selbar-sp"></span><button type="button" class="btn btn-secondary" data-an-bulkedit><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.anBulkEdit', { n: keys.length }))}</button><button type="button" class="btn btn-secondary an-danger" data-an-bulkremove><i class="bx bx-trash" aria-hidden="true"></i> ${esc(t('main.anBulkRemove', { n: keys.length }))}</button><button type="button" class="btn btn-secondary" data-an-seldone>${esc(t('main.anSelDone'))}</button>`;
+    // «De dónde salen… (N)»: solo si entre lo marcado hay columnas de un archivo de tabla libre (las únicas que salen de una familia «Exist», «Costo»…)
+    const srcCols = keys.filter((k) => k[0] === 'f').map((k) => ((st.design && st.design.columns) || []).find((c) => c.id === k.slice(2))).filter(Boolean);
+    const canSrc = !!window.AnOrigen && srcCols.some((c) => { const r = (st.sources || []).find((x) => x.key === c.registry); return !!r && r.kind === 'tabla' && window.AnOrigen.families(r).length > 0; });
+    const sourceBtn = canSrc ? `<button type="button" class="btn btn-secondary" data-an-bulksource data-help-key="anOrigen"><i class="bx bx-transfer" aria-hidden="true"></i> ${esc(t('main.anSrcBtnSel', { n: keys.length }))}</button>` : '';
+    if (!bar.hidden) bar.innerHTML = `<span><b>${esc(t('main.anSelCount', { n: keys.length }))}</b></span><button type="button" class="btn btn-secondary" data-an-selall>${esc(t('main.anSelAll'))}</button><button type="button" class="btn btn-secondary" data-an-selnone>${esc(t('main.anSelNone'))}</button><span class="an-selbar-sp"></span><button type="button" class="btn btn-secondary" data-an-bulkedit><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.anBulkEdit', { n: keys.length }))}</button>${sourceBtn}<button type="button" class="btn btn-secondary an-danger" data-an-bulkremove><i class="bx bx-trash" aria-hidden="true"></i> ${esc(t('main.anBulkRemove', { n: keys.length }))}</button><button type="button" class="btn btn-secondary" data-an-seldone>${esc(t('main.anSelDone'))}</button>`;
     panel.hidden = !(on && st.bulkOpen && keys.length);
     if (panel.hidden) { panel.innerHTML = ''; delete panel.dataset.keys; return; }
     if (panel.dataset.keys === keys.join('|')) return; // el panel se arma una vez por selección: no se borra lo que se está escribiendo
@@ -833,7 +840,7 @@ function renderCatBody(cats, nested, chip, pick) {
     const blocks = cats.filter((g) => !nested || open[g.k]).map((g) => `<div class="an-copen"><i class="an-dot" style="background:${esc(g.color)}" aria-hidden="true"></i><span class="an-catchips">${g.list.map(chip).join('')}</span></div>`).join('');
     return `<div class="an-ftab-body"><div class="an-cpills">${pills}</div>${blocks}</div>`;
 }
-function renderRelationPanel(consulted, added, chip, pick) {
+function renderRelationPanel(consulted, added, chip, pick, editable) {
     if (!consulted.length && !added.length) return '';
     const files = groupFiles(consulted);
     const countText = `${colsText(consulted.length)} · ${esc(files.length === 1 ? t('main.anPanelFile1') : t('main.anPanelFilesN', { n: files.length }))}`;
@@ -848,7 +855,11 @@ function renderRelationPanel(consulted, added, chip, pick) {
     const strip = files.length ? `<span class="an-ftabs-sep" aria-hidden="true"></span><div class="an-fstrip"><button type="button" class="an-farrow an-fl" data-an-farrow="-1" tabindex="-1" aria-label="${esc(t('main.anTabsPrev'))}" title="${esc(t('main.anTabsPrev'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button><div class="an-fscroll">${fileTabs}</div><button type="button" class="an-farrow an-fr" data-an-farrow="1" tabindex="-1" aria-label="${esc(t('main.anTabsNext'))}" title="${esc(t('main.anTabsNext'))}"><i class="bx bx-chevron-right" aria-hidden="true"></i></button></div>` : '';
     const tabs = `<div class="an-ftabs" role="tablist">${tab(' is-fixed', `data-an-filetab="${ADD_TAB}"`, addOn, esc(t('main.anPanelAdded')), added.length, added, ` data-short="${esc(t('main.anPanelAddedShort'))}"`)}${strip}</div>`;
     const head = `<header class="an-panel-h" data-help-key="anColumnas"><b>${esc(t('main.anPanelConsulted'))}</b><small>${countText}</small>${tabs}</header>`;
-    const body = addOn ? renderCatBody(groupAdded(added), added.length >= CAT_MIN_CHIPS, chip, pick) : renderCatBody(active.cats, consulted.length >= CAT_MIN_CHIPS, chip, pick);
+    // «Cambiar de dónde salen…» (Daniel, 2026-11-28): dentro de la pestaña abierta de un archivo de tabla libre, arriba de sus columnas (no en «Agregados de Análisis»); trae todas las columnas de ese archivo
+    const srcReg = !addOn && editable && window.AnOrigen ? (st.sources || []).find((r) => r.key === active.key) : null;
+    const srcHead = srcReg && srcReg.kind === 'tabla' && window.AnOrigen.families(srcReg).length
+        ? `<div class="an-tbhead"><b>${esc(active.name)}</b><small>${esc(colsText(active.list.length))}</small><span class="an-tbhead-sp"></span><button type="button" class="btn btn-secondary an-sm" data-an-regsource="${esc(active.key)}" data-help-key="anOrigen"><i class="bx bx-transfer" aria-hidden="true"></i> ${esc(t('main.anSrcBtnTab'))}</button></div>` : '';
+    const body = addOn ? renderCatBody(groupAdded(added), added.length >= CAT_MIN_CHIPS, chip, pick) : srcHead + renderCatBody(active.cats, consulted.length >= CAT_MIN_CHIPS, chip, pick);
     return `<section class="an-panel">${head}${body}</section>`;
 }
 // ---- Pestañas de archivos cuando son muchas (Daniel, 2026-11-28, «Sí a las recomendadas») ----------------------------------------------------------------------------------------------
@@ -988,7 +999,7 @@ function renderAddedBar() {
     const refreshBtn = live ? `<button type="button" class="btn btn-secondary an-sm" data-an-refresh data-help-key="anRefresh"><i class="bx bx-refresh" aria-hidden="true"></i> <span data-an-refresh-label>${esc(t('main.anRefresh'))}</span>${pend && pend.total ? ` <span class="an-badge">${pend.total}</span>` : ''}</button>` : '';
     const extractBtn = st.canExtract && st.analysis.status === 'active' ? `<button type="button" class="btn an-sm" data-an-extract data-help-key="anExtract"><i class="bx bx-export" aria-hidden="true"></i> ${esc(t('main.anExtract'))}</button>` : '';
     tools.innerHTML = `${addMenu}${selBtn}${markAll}${ghost}<span class="an-tools-sp"></span>${refreshBtn}${extractBtn}`;
-    bar.innerHTML = renderRelationPanel(entries.filter((e) => e.kind === 'f'), entries.filter((e) => e.kind === 'a'), chip, pick);
+    bar.innerHTML = renderRelationPanel(entries.filter((e) => e.kind === 'f'), entries.filter((e) => e.kind === 'a'), chip, pick, editable);
     tools.hidden = false;
     bar.hidden = false;
     layoutFileTabs(); watchFileTabs(); // las pestañas de archivo se reparten el ancho (y se vuelven a acomodar si la ventana cambia)
@@ -1008,7 +1019,16 @@ function renderPendingBar() {
     if (p.removed.size) bits.push(t('main.anPendRemoved', { n: p.removed.size }));
     if (p.edited.size) bits.push(t('main.anPendEdited', { n: p.edited.size }));
     if (p.baseChanged) bits.push(t('main.anPendBase'));
-    el.innerHTML = `<span><b>${esc(t('main.anPendTitle', { n: p.total }))}</b> ${esc(bits.join(' · '))}. ${esc(t('main.anPendNote'))}</span><span class="an-pending-sp"></span><button type="button" class="btn btn-secondary" data-an-discard>${esc(t('main.anPendDiscard'))}</button><button type="button" class="btn" data-an-refresh data-help-key="anPending"><i class="bx bx-refresh" aria-hidden="true"></i> <span data-an-refresh-label>${esc(t('main.anPendGo'))}</span></button>`;
+    // los cambios de «de dónde sale» (Daniel, 2026-11-28): cada grupo «Exist → Existencia Total · 3 columnas» con su «deshacer»
+    st.srcGroups = window.AnOrigen ? window.AnOrigen.diffGroups(((st.analysis && st.analysis.design) || {}).columns || [], (st.design && st.design.columns) || [], (k) => { const r = (st.sources || []).find((x) => x.key === k); return r && r.kind === 'tabla' ? window.AnOrigen.families(r) : []; }) : [];
+    const srcList = st.srcGroups.length ? `<ul class="an-pending-src">${st.srcGroups.map((g, i) => `<li><span>${esc(t('main.anSrcPend', { from: g.from, to: g.to }))} · ${esc(t(g.ids.length === 1 ? 'main.anSrcPendN1' : 'main.anSrcPendN', { n: g.ids.length }))}</span><button type="button" class="an-pending-undo" data-an-srcundo="${i}">${esc(t('main.anSrcUndo'))}</button></li>`).join('')}</ul>` : '';
+    el.innerHTML = `<span><b>${esc(t('main.anPendTitle', { n: p.total }))}</b> ${esc(bits.join(' · '))}. ${esc(t('main.anPendNote'))}</span><span class="an-pending-sp"></span><button type="button" class="btn btn-secondary" data-an-discard>${esc(t('main.anPendDiscard'))}</button><button type="button" class="btn" data-an-refresh data-help-key="anPending"><i class="bx bx-refresh" aria-hidden="true"></i> <span data-an-refresh-label>${esc(t('main.anPendGo'))}</span></button>${srcList}`;
+}
+function undoSourceGroup(i) {
+    const g = (st.srcGroups || [])[i];
+    if (!g || !window.AnOrigen) return;
+    st.design.columns = window.AnOrigen.undoSource(st.design.columns || [], (st.analysis.design && st.analysis.design.columns) || [], g.ids);
+    afterStage();
 }
 async function bulkRemove() {
     const keys = selectedKeys();
@@ -2599,5 +2619,5 @@ function openAnnul(e) {
 }
 
 // ---- lo que las ventanas «De un archivo» y «Columnas base» (AnArchivoDialog.js) usan de esta pantalla ----
-window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, colorOfClass, classKnown, CLASS_COLORS, errorText, saveColumns, removeFileColumn, paintClass, kit: window.AnalysisKit };
+window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, colorOfClass, classKnown, CLASS_COLORS, errorText, saveColumns, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit };
 })();
