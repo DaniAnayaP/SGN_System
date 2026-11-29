@@ -935,7 +935,7 @@ function openFlexColumnsModal() {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay exp-overlay';
     document.body.appendChild(overlay);
-    const s = { data: null, draft: new Map(), clsColor: {}, busy: false, error: "", saved: "", changed: false, role: null };
+    const s = { data: null, draft: new Map(), clsColor: {}, busy: false, error: "", saved: "", changed: false, role: null, strip: null };
     const foldCls = (v) => String(v || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ');
     const url = `${API}/${encodeURIComponent(reg.key)}/columns`;
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); if (s.changed) location.reload(); }; // con algo guardado, la tabla se arma de nuevo con los nombres y colores nuevos
@@ -996,6 +996,36 @@ function openFlexColumnsModal() {
         }
         return `<div class="reg-cm-rev" id="reg-cm-rev" role="region" aria-label="${esc(t('main.regRoleRegion'))}">${head}${inner}</div>`;
     };
+    // «Quitar la fecha de los nombres» (Daniel, 2026-11-28, «Sí a las recomendadas»): un aviso arriba de la lista cuando hay columnas de valor con la fecha escrita en el nombre, y la revisión «Antes → Después» antes de cambiar nada
+    const datedCols = () => (s.data ? s.data.columns.filter((c) => c.id.startsWith('v:') && c.nameNoDate) : []);
+    const stripTop = () => {
+        if (!s.data || !s.data.canEdit) return '';
+        const r = s.strip;
+        if (!r) {
+            const n = datedCols().length;
+            if (!n) return '';
+            return `<div class="reg-cm-banner" data-help-key="regColumnasFecha"><span>⚠ ${esc(pl('main.regStripBanner', n, { n: num(n) }))}</span><button type="button" class="btn" data-cm="strip-open">${esc(t('main.regStripBtn'))}</button></div>`;
+        }
+        const box = (kind, title, text) => `<div class="reg-cm-res${kind ? ` is-${kind}` : ''}"><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
+        const cancel = `<button type="button" class="btn btn-secondary" data-cm="strip-cancel">${esc(t('main.regCancel'))}</button>`;
+        let inner;
+        if (r.step === 'check') inner = `${box('', t('main.regStripChecking'), t('main.regStripCheckingNote'))}<div class="reg-cm-prog" aria-hidden="true"><i></i></div>`;
+        else if (r.step === 'work') inner = `${box('', t('main.regStripWorking'), t('main.regStripWorkingNote'))}<div class="reg-cm-prog" aria-hidden="true"><i></i></div>`;
+        else if (r.step === 'error') inner = `${box('bad', r.err, '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="strip-cancel">${esc(t('main.regStripUnderstood'))}</button></div>`;
+        else {
+            const k = r.chk;
+            const opts = k.optionsBefore !== k.optionsAfter ? `<li>${esc(t(k.optionsAfter === 1 ? 'main.regStripOptions1' : 'main.regStripOptions', { a: num(k.optionsBefore), b: num(k.optionsAfter) }))}</li>` : '';
+            const rows = (k.groups || []).map((g) => `<tr><td>${g.from.map((x) => `<span class="reg-cm-from">${esc(x)}</span>`).join('')}</td><td class="reg-cm-arr">→</td><td><b>${esc(g.name)}</b><br><span class="reg-cm-note">${esc(g.joins ? t('main.regStripJoins', { name: g.name }) : (g.from.length > 1 ? t('main.regStripGroupN', { n: num(g.from.length) }) : t('main.regStripGroupOne')))}</span></td></tr>`).join('')
+                + (k.skipped || []).map((x) => `<tr><td><span class="reg-cm-from">${esc(x)}</span></td><td class="reg-cm-arr">✕</td><td><span class="reg-cm-note">${esc(t('main.regStripSkipRow'))}</span></td></tr>`).join('');
+            const anNames = (k.analyses || []).slice(0, 4).join(', ') + ((k.analyses || []).length > 4 ? ' …' : '');
+            inner = `<div class="reg-cm-res is-ok"><b>${esc(pl('main.regStripOkTitle', k.count, { n: num(k.count), m: num(k.resulting) }))}</b><ul>${opts}<li>${esc(t('main.regStripNoData'))}</li></ul></div>`
+                + `<table class="reg-cm-ex"><thead><tr><th>${esc(t('main.regStripColBefore'))}</th><th></th><th>${esc(t('main.regStripColAfter'))}</th></tr></thead><tbody>${rows}</tbody></table>`
+                + ((k.analyses || []).length ? `<div class="reg-cm-res is-warn"><b>${esc(pl('main.regStripAnalyses', k.analyses.length, { n: num(k.analyses.length), names: anNames }))}</b><span>${esc(t('main.regStripAnalysesNote'))}</span></div>` : '')
+                + ((k.skipped || []).length ? `<div class="reg-cm-res is-bad"><b>${esc(pl('main.regStripSkipped', k.skipped.length, { n: num(k.skipped.length) }))}</b><span>${esc(t('main.regStripSkippedNote'))}</span></div>` : '')
+                + `<div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="strip-go">${esc(pl('main.regStripGo', k.count, { n: num(k.count) }))}</button>${cancel}<span class="reg-cm-note">${esc(t('main.regStripTakes'))}</span></div>`;
+        }
+        return `<div class="reg-cm-rev" id="reg-cm-strip" role="region" aria-label="${esc(t('main.regStripRegion'))}" data-help-key="regColumnasFecha"><h4>${esc(t('main.regStripTitle'))}</h4>${inner}</div>`;
+    };
     const rowHtml = (c) => rowOnly(c) + (s.role && s.role.id === c.id ? rolePanel(c) : '');
     const rowOnly = (c) => {
         const e = eff(c);
@@ -1045,7 +1075,7 @@ function openFlexColumnsModal() {
             ? `<p>${esc(t('main.regColsLoading'))}</p>`
             : (!s.data.columns.length
                 ? `<p>${esc(t('main.regColsEmpty'))}</p>`
-                : `<div class="reg-cm-wrap" data-help-key="regColumnasVentana"><div class="reg-cm-head"><div data-help-key="regColumnasNombre">${esc(t('main.regColName'))}</div><div>${esc(t('main.regColHow'))}</div><div>${esc(t('main.regColIn'))}</div><div data-help-key="regColumnasClasificacion">${esc(t('main.regColClass'))}</div><div></div></div>${s.data.columns.map(rowHtml).join('')}</div>${classList()}`);
+                : `${stripTop()}<div class="reg-cm-wrap" data-help-key="regColumnasVentana"><div class="reg-cm-head"><div data-help-key="regColumnasNombre">${esc(t('main.regColName'))}</div><div>${esc(t('main.regColHow'))}</div><div>${esc(t('main.regColIn'))}</div><div data-help-key="regColumnasClasificacion">${esc(t('main.regColClass'))}</div><div></div></div>${s.data.columns.map(rowHtml).join('')}</div>${classList()}`);
         overlay.innerHTML = `<div class="modal-panel exp-panel wp-modal wp-imp wp-imp-wide reg-cm" role="dialog" aria-modal="true" aria-labelledby="reg-cm-title" data-help-key="regColumnasVentana"><h3 id="reg-cm-title">${esc(t('main.regColsTitle', { name: regName(reg) }))}${s.data ? ` <small>${esc(meta())}</small>` : ''}</h3>${s.saved ? `<p class="reg-cm-flash" role="status">${esc(s.saved)}</p>` : ''}<p class="admin-error" role="alert"${s.error ? '' : ' hidden'}>${esc(s.error)}</p>${body}<div class="admin-form-actions">${s.data && s.data.canEdit && s.data.columns.length ? `<button type="button" class="btn" data-cm="save">${esc(saveLabel())}</button><button type="button" class="btn btn-secondary" data-cm="discard">${esc(t('main.regColsDiscard'))}</button>` : ''}<button type="button" class="btn btn-secondary" data-cm="close">${esc(t('main.regColsClose'))}</button></div></div>`;
         const nextPanel = overlay.querySelector('.reg-cm'); const nextWrap = overlay.querySelector('.reg-cm-wrap');
         if (nextPanel) nextPanel.scrollTop = keepPanel;
@@ -1053,6 +1083,8 @@ function openFlexColumnsModal() {
         refreshState();
         const review = overlay.querySelector('#reg-cm-rev');
         if (review && s.role && s.role.step !== 'check' && review.scrollIntoView) review.scrollIntoView({ block: 'nearest' });
+        const stripBox = overlay.querySelector('#reg-cm-strip');
+        if (stripBox && s.strip && s.strip.step !== 'check' && stripBox.scrollIntoView) stripBox.scrollIntoView({ block: 'nearest' });
     };
     // ---- «Llave o dato»: revisar y, si todo está bien y la persona confirma, cambiar el papel de una columna ----
     const roleError = (e) => { const code = e && e.body && e.body.code; return ['FLEX_LAST_KEY', 'FLEX_ROLE_LOCKED', 'FLEX_ROLE_SAME', 'FLEX_KEY_CLASH', 'REG_BUSY', 'BAD_COLUMN'].includes(code) ? t(`main.regRoleErr_${code}`) : t('admin.saveError'); };
@@ -1095,6 +1127,29 @@ function openFlexColumnsModal() {
             setTimeout(() => URL.revokeObjectURL(a.href), 5000);
         } catch (e) { s.error = t('admin.saveError'); paint(); }
         btn.disabled = false;
+    };
+    // ---- «Quitar la fecha de los nombres»: revisar (no escribe nada) y, si la persona confirma, cambiar el nombre de todas de una vez ----
+    const stripError = (e) => { const code = e && e.body && e.body.code; return ['FLEX_NO_DATES', 'REG_BUSY', 'BAD_COLUMN'].includes(code) ? t(`main.regStripErr_${code}`) : (code === 'FLEX_DUP_NAME' ? t('main.regStripErr_FLEX_DUP_NAME', { name: (e.body && e.body.detail) || '' }) : t('admin.saveError')); };
+    const startStrip = async () => {
+        s.error = ''; s.saved = '';
+        const mine = { step: 'check', chk: null, err: '' };
+        s.strip = mine; paint();
+        try { mine.chk = await sendRegistry('POST', `${url}/strip-dates`, {}); mine.step = 'result'; } catch (e) { mine.step = 'error'; mine.err = stripError(e); }
+        if (s.strip === mine) paint();
+    };
+    const applyStrip = async () => {
+        const mine = s.strip;
+        if (!mine || mine.step !== 'result') return;
+        mine.step = 'work'; s.busy = true; paint();
+        try {
+            const res = await sendRegistry('POST', `${url}/strip-dates`, { apply: true });
+            s.changed = true; s.strip = null;
+            s.saved = pl('main.regStripDone', res.count, { n: num(res.count), m: num(res.resulting) });
+            const fresh = await fetch(`${url}?lang=${lang()}`, { credentials: 'include' });
+            if (fresh.ok) s.data = await fresh.json();
+            [...s.draft.keys()].forEach((id) => { if (!s.data.columns.some((c) => c.id === id)) s.draft.delete(id); }); // lo escrito sobre una columna que ya se juntó con otra se descarta
+        } catch (e) { mine.step = 'error'; mine.err = stripError(e); }
+        s.busy = false; paint();
     };
     const save = async () => {
         const changes = [];
@@ -1149,6 +1204,9 @@ function openFlexColumnsModal() {
         if (s.busy || !s.data) return;
         if (op === 'save') { save(); return; }
         if (op === 'discard') { s.draft.clear(); s.clsColor = {}; s.error = ''; paint(); return; }
+        if (op === 'strip-open') { startStrip(); return; }
+        if (op === 'strip-cancel') { s.strip = null; paint(); return; }
+        if (op === 'strip-go') { applyStrip(); return; }
         if (op === 'role-cancel') { s.role = null; paint(); return; }
         if (op === 'role-go') { applyRole(false); return; }
         if (op === 'role-go-anyway') { applyRole(true); return; }

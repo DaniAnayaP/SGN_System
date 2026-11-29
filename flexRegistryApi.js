@@ -17,7 +17,7 @@ const MESSAGES = {
     FLEX_CONFIG: 'La elección de columnas no es válida.', FLEX_DUP_NAME: 'Dos columnas se llaman igual: cambia el nombre de una.', FLEX_NO_KEY: 'Elige al menos una columna como llave (va hacia abajo).',
     IMPORT_TOO_MANY_COLUMNS: 'El archivo trae demasiadas columnas.', IMPORT_STAMP: 'El día y la hora no son válidos.', BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.', FLEX_NO_NAME: 'La columna necesita un nombre.', FLEX_NAME_LOCKED: 'El nombre de una llave o de un dato no se puede cambiar.',
     FLEX_ROLE_LOCKED: 'El papel de una columna de valor se define al cargar.', FLEX_ROLE_SAME: 'La columna ya tiene ese papel.', FLEX_LAST_KEY: 'Debe quedar al menos una columna llave en cada carga.',
-    FLEX_KEY_CLASH: 'Hay renglones que se juntarían: no se cambió nada.', FLEX_ROLE_EMPTY: 'Hay renglones sin valor en esa columna: confirma para seguir.',
+    FLEX_NO_DATES: 'Ninguna columna trae la fecha escrita en el nombre.', FLEX_KEY_CLASH: 'Hay renglones que se juntarían: no se cambió nada.', FLEX_ROLE_EMPTY: 'Hay renglones sin valor en esa columna: confirma para seguir.',
 };
 const compareText = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
 const stampToDb = (iso) => {
@@ -369,23 +369,65 @@ module.exports = function createFlexApi(deps) {
         const body = req.body && typeof req.body === 'object' ? req.body : {};
         const plan = flex.planColumnChanges(db.flexConfigLoads(clientId, isTestAccount, registry.key), body.changes, before);
         if (plan.error) return res.status(plan.error === 'BAD_COLUMN' ? 404 : (plan.error === 'FLEX_NAME_LOCKED' ? 409 : 400)).json({ code: plan.error, message: MESSAGES[plan.error] || REG_MESSAGES[plan.error] || REG_MESSAGES.IMPORT_FILE, detail: plan.detail });
-        if (plan.updates.length) {
-            db.updateFlexConfigs(clientId, isTestAccount, registry.key, plan.updates);
-            // el formato que la columna tenía guardado la sigue cuando cambia de nombre
-            let fmt = db.getRegistryFormat(clientId, isTestAccount, registry.key);
-            let moved = false;
-            plan.entries.forEach((e) => { if (e.name !== undefined && fmt) { const next = flexExcel.renameColumnFormat(fmt.format, e.now.name, e.name); if (next) { fmt = { ...fmt, format: next }; moved = true; } } });
-            if (moved) db.setRegistryFormat(clientId, isTestAccount, registry.key, fmt.format, changedByLabel(req));
-            const who = changedByLabel(req);
-            plan.entries.forEach((e) => {
-                if (e.name !== undefined) {
-                    logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regColumnaNombre', oldValue: e.now.name, newValue: e.name, changedBy: who });
-                    analysisSources.renameLive(clientId, isTestAccount, registry.key, e.id, `v:${flex.foldName(e.name)}`); // los análisis que pedían «la más reciente» de esta columna siguen pidiéndola con el nombre nuevo
-                }
-                if (e.cls !== undefined) logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${e.name !== undefined ? e.name : e.now.name}`, action: 'update', fieldKey: 'main.regColumnaClasificacion', oldValue: e.now.cls || '—', newValue: e.cls || '—', changedBy: who });
-            });
-        }
+        if (plan.updates.length) applyColumnPlan(req, registry, plan);
         return res.json({ changed: plan.entries.length, loadsTouched: plan.updates.length, ...view(listing()) });
+    }
+    // Escribe lo que planColumnChanges armó: la elección de cada carga, el formato de descarga que sigue a la columna cuando cambia de nombre, la bitácora y los análisis que pedían «la más reciente» de la columna.
+    function applyColumnPlan(req, registry, plan) {
+        const { clientId, isTestAccount } = req.user;
+        db.updateFlexConfigs(clientId, isTestAccount, registry.key, plan.updates);
+        // el formato que la columna tenía guardado la sigue cuando cambia de nombre
+        let fmt = db.getRegistryFormat(clientId, isTestAccount, registry.key);
+        let moved = false;
+        plan.entries.forEach((e) => { if (e.name !== undefined && fmt) { const next = flexExcel.renameColumnFormat(fmt.format, e.now.name, e.name); if (next) { fmt = { ...fmt, format: next }; moved = true; } } });
+        if (moved) db.setRegistryFormat(clientId, isTestAccount, registry.key, fmt.format, changedByLabel(req));
+        const who = changedByLabel(req);
+        plan.entries.forEach((e) => {
+            if (e.name !== undefined) {
+                logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regColumnaNombre', oldValue: e.now.name, newValue: e.name, changedBy: who });
+                analysisSources.renameLive(clientId, isTestAccount, registry.key, e.id, `v:${flex.foldName(e.name)}`); // los análisis que pedían «la más reciente» de esta columna siguen pidiéndola con el nombre nuevo
+            }
+            if (e.cls !== undefined) logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${e.name !== undefined ? e.name : e.now.name}`, action: 'update', fieldKey: 'main.regColumnaClasificacion', oldValue: e.now.cls || '—', newValue: e.cls || '—', changedBy: who });
+        });
+    }
+    // ---- «Quitar la fecha de los nombres» (Daniel, 2026-11-28, «Sí a las recomendadas»): POST { apply? } quita la fecha escrita en el nombre de TODAS las columnas de valor que la traen («Exist 25-Nov 06:00» → «Exist») para que sus cargas se
+    // junten en una sola columna y «La más reciente» ofrezca una opción por columna y no una por fecha. Sin apply solo REVISA (cómo quedaría cada nombre, qué análisis usan en vivo esas columnas y cuáles no se pueden cambiar solas) y no escribe nada;
+    // con apply el servidor revisa otra vez y aplica lo mismo que «Quitar la fecha del nombre» de cada columna. Los datos no se tocan. Lo puede hacer quien puede cargar un Excel.
+    function stripDatesRoute(req, res, registry) {
+        const { clientId, isTestAccount } = req.user;
+        const abilities = regAbilities(req);
+        const lang = req.query && req.query.lang === 'en' ? 'en' : 'es';
+        res.set('Cache-Control', 'no-store');
+        if (!abilities.canExcel) return regForbidden(res);
+        const lockKey = `${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`;
+        if (regLoading.has(lockKey)) return res.status(409).json({ code: 'REG_BUSY', message: 'Ya hay una carga de este registro en curso. Espera a que termine.' });
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const loads = db.flexVigenteLoads(clientId, isTestAccount, registry.key);
+        const listing = flex.registryColumns(loads, { tz: 0, lang });
+        const valueCols = listing.columns.filter((c) => c.id.startsWith('v:'));
+        const strippable = valueCols.filter((c) => c.nameNoDate);
+        const skipped = valueCols.filter((c) => !c.nameNoDate && flex.nameHasDate(c.name)).map((c) => c.name);
+        if (!strippable.length) return res.status(409).json({ code: 'FLEX_NO_DATES', message: MESSAGES.FLEX_NO_DATES, skipped });
+        const plan = flex.planColumnChanges(db.flexConfigLoads(clientId, isTestAccount, registry.key), strippable.map((c) => ({ id: c.id, name: c.nameNoDate })), listing);
+        if (plan.error) return res.status(plan.error === 'BAD_COLUMN' ? 404 : (plan.error === 'FLEX_NAME_LOCKED' ? 409 : 400)).json({ code: plan.error, message: MESSAGES[plan.error] || REG_MESSAGES[plan.error] || REG_MESSAGES.IMPORT_FILE, detail: plan.detail });
+        // cómo queda: las columnas que llegan al mismo nombre se juntan en una
+        const groups = new Map();
+        plan.entries.forEach((e) => { const k = flex.foldName(e.name); if (!groups.has(k)) groups.set(k, { name: e.name, from: [] }); groups.get(k).from.push(e.now.name); });
+        const already = new Set(valueCols.filter((c) => !c.nameNoDate && !flex.nameHasDate(c.name)).map((c) => flex.foldName(c.name))); // ya existía una columna con ese nombre sin fecha: se les suma
+        const analysisIds = analysisSources.liveUsers(clientId, isTestAccount, registry.key, strippable.map((c) => c.id));
+        const analyses = db.listAnalyses(clientId, isTestAccount).filter((a) => analysisIds.has(a.id)).map((a) => a.name);
+        const renamed = new Set(plan.entries.map((e) => e.id));
+        const idsAfter = new Set(valueCols.filter((c) => !renamed.has(c.id)).map((c) => c.id));
+        groups.forEach((g, k) => idsAfter.add(`v:${k}`));
+        const summary = { count: plan.entries.length, resulting: groups.size, groups: [...groups.values()].map((g) => ({ ...g, joins: already.has(flex.foldName(g.name)) })), skipped, analyses, optionsBefore: valueCols.length, optionsAfter: idsAfter.size };
+        if (body.apply !== true) return res.json(summary);
+        regLoading.add(lockKey);
+        try {
+            applyColumnPlan(req, registry, plan);
+            const roles = db.flexVigenteLoads(clientId, isTestAccount, registry.key);
+            const after = flex.registryColumns(roles, { tz: 0, lang });
+            return res.json({ ok: true, ...summary, columns: after.columns, classes: after.classes });
+        } finally { regLoading.delete(lockKey); }
     }
     // ---- «Llave o dato» (Daniel, 2026-11-28): POST { id, to: 'key' | 'data', apply?, acceptEmpty? } cambia el papel de una columna que ya existe. Sin apply solo REVISA (cuántos renglones se vuelven a identificar, si alguno se juntaría, cuántos no
     // traen valor en esa columna y qué análisis la usan) y no escribe nada. Con apply el servidor revisa otra vez (nunca se fía de lo que vio la pantalla) y reescribe la llave de TODOS los renglones y la elección de cada carga en una sola transacción;
@@ -480,5 +522,5 @@ module.exports = function createFlexApi(deps) {
             regLoading.delete(lockKey);
         }
     }
-    return { dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, columnsRoute, roleRoute, roleClashesRoute, loadActionRoute };
+    return { dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

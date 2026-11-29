@@ -232,6 +232,18 @@ function liveOptions(clientId, isTest, registry, lang = 'es') {
     return out;
 }
 // Si se cambia el nombre de una familia de columnas (Columnas del registro), los análisis que la pedían «la más reciente» siguen pidiéndola con el nombre nuevo.
+// Los análisis (ids) que piden «la más reciente» de alguna de estas columnas de un registro libre (liveIds = ['v:<nombre>', …]): sirve para avisar antes de cambiarles el nombre.
+function liveUsers(clientId, isTest, registryKey, liveIds) {
+    const wanted = new Set(liveIds || []);
+    const out = new Set();
+    for (const row of db.listAnalysisDesigns()) {
+        if (row.clientId !== clientId || row.isTest !== !!isTest) continue;
+        const d = row.design;
+        if (!d || !Array.isArray(d.columns)) continue;
+        if (d.columns.some((c) => c && c.registry === registryKey && Array.isArray(c.live) && c.live.some((x) => wanted.has(x)))) out.add(row.id);
+    }
+    return out;
+}
 function renameLive(clientId, isTest, registryKey, oldId, newId) {
     if (!oldId || !newId || oldId === newId) return 0;
     let n = 0;
@@ -296,4 +308,4 @@ function upgradeStoredKeys() {
     return n;
 }
 
-module.exports = { periodOfValueName, liveOptions, renameLive, refreshCached, warmUp, startBackground, upgradeDesign, upgradeAnalysis, upgradeStoredKeys, DIMS, periodColKey, periodOfColKey, isFlex, describe, loadTable, clearCache, distinctValues };
+module.exports = { periodOfValueName, liveOptions, renameLive, liveUsers, refreshCached, warmUp, startBackground, upgradeDesign, upgradeAnalysis, upgradeStoredKeys, DIMS, periodColKey, periodOfColKey, isFlex, describe, loadTable, clearCache, distinctValues };

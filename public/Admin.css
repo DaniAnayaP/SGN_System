@@ -11391,6 +11391,10 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .reg-cm-ex th, .reg-cm-ex td{ padding: 0.25rem 0.55rem; text-align: left; border-bottom: 1px solid var(--color-border, #e3d4e6); overflow-wrap: anywhere; }
 .reg-cm-ex th{ font-size: 0.64rem; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.75; background: var(--color-accent-soft, #f7d9f5); }
 .reg-cm-mono{ font-family: ui-monospace, Consolas, monospace; font-weight: 600; }
+/* «Quitar la fecha de los nombres»: el aviso arriba de la lista y las columnas del «Antes → Después» */
+.reg-cm-banner{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; justify-content: space-between; margin: 0.2rem 0 0.6rem; padding: 0.45rem 0.8rem; border: 1px dashed var(--color-accent, #d96ecf); border-radius: 0.8rem; background: color-mix(in srgb, var(--color-accent, #d96ecf) 8%, var(--color-surface, #fff)); font-size: 0.82rem; }
+.reg-cm-from{ display: block; font-family: ui-monospace, Consolas, monospace; font-size: 0.72rem; }
+.reg-cm-ex td.reg-cm-arr{ width: 2rem; text-align: center; opacity: 0.6; }
 .reg-cm-rev-act{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; align-items: center; }
 .reg-cm-note{ font-size: 0.76rem; opacity: 0.75; margin: 0; }
 .reg-cm-prog{ height: 0.5rem; border-radius: 999px; overflow: hidden; background: var(--color-border, #e3d4e6); }

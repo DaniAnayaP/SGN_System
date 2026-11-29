@@ -7698,6 +7698,13 @@ app.delete('/api/business/download-presets/:id', requireAuth, dlApi.deleteRoute)
         return flexApi.columnsRoute(req, res, registry);
     });
 });
+// «Quitar la fecha de los nombres» (Daniel, 2026-11-28): quita la fecha escrita en el nombre de todas las columnas de valor que la traen. Sin apply solo revisa (ver flexRegistryApi.stripDatesRoute).
+app.post('/api/business/manual-registries/:key/columns/strip-dates', requireAuth, (req, res) => {
+    const registry = regRegistry(req, res);
+    if (!registry) return;
+    if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'Las columnas del registro son de los registros de tabla libre.' });
+    return flexApi.stripDatesRoute(req, res, registry);
+});
 // «Llave o dato» (Daniel, 2026-11-28): cambiar el papel de una columna que ya existe (llave ↔ dato). Sin apply solo revisa; con apply reescribe la llave de todos los renglones si nada se junta (ver flexRegistryApi.roleRoute).
 app.post('/api/business/manual-registries/:key/columns/role', requireAuth, (req, res) => {
     const registry = regRegistry(req, res);
