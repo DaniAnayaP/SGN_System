@@ -50,16 +50,21 @@
             input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false'); input.setAttribute('autocomplete', 'off');
         }
         // La lista va con position: fixed (no la recortan las listas con desplazamiento de las ventanas) y se acomoda: al menos 15 rem de ancho, dentro de la pantalla y hacia arriba si abajo no cabe.
-        function place() {
+        // Lo que de verdad se ve de la pantalla: en iPhone, al salir el teclado, window.innerHeight NO se reduce ni avisa (resize); solo cambia el visualViewport. Sin esto la lista se acomodaba como si el teclado no existiera.
+        const vv = window.visualViewport;
+        const view = () => (vv ? { t: vv.offsetTop, b: vv.offsetTop + vv.height, l: vv.offsetLeft, r: vv.offsetLeft + vv.width } : { t: 0, b: window.innerHeight, l: 0, r: window.innerWidth });
+        // keep = true cuando el aviso viene del teclado o del zoom: ahí el campo puede quedar un momento fuera de la vista y la lista NO debe cerrarse.
+        function place(keep) {
             const { input, box } = state;
             if (!input || !box || !document.contains(input)) return;
+            const v = view();
             const r = input.getBoundingClientRect();
-            if (r.bottom < 0 || r.top > window.innerHeight) { close(true); return; } // el campo salió de la vista al desplazarse
-            const width = Math.min(Math.max(r.width, 240), window.innerWidth - 16);
-            let left = r.left; if (left + width > window.innerWidth - 8) left = window.innerWidth - 8 - width; if (left < 8) left = 8;
+            if (!keep && (r.bottom < v.t || r.top > v.b)) { close(true); return; } // el campo salió de la vista al desplazarse
+            const width = Math.min(Math.max(r.width, 240), v.r - v.l - 16);
+            let left = r.left; if (left + width > v.r - 8) left = v.r - 8 - width; if (left < v.l + 8) left = v.l + 8;
             box.style.width = `${width}px`; box.style.left = `${left}px`;
-            const h = box.offsetHeight; const below = window.innerHeight - r.bottom - 8; const above = r.top - 8;
-            if (below < h && above > below) { box.style.maxHeight = `${Math.min(240, above)}px`; box.style.top = `${Math.max(8, r.top - Math.min(h, above) - 4)}px`; }
+            const h = box.offsetHeight; const below = v.b - r.bottom - 8; const above = r.top - v.t - 8;
+            if (below < h && above > below) { box.style.maxHeight = `${Math.min(240, Math.max(60, above))}px`; box.style.top = `${Math.max(v.t + 8, r.top - Math.min(h, above) - 4)}px`; }
             else { box.style.maxHeight = `${Math.min(240, Math.max(120, below))}px`; box.style.top = `${r.bottom + 4}px`; }
         }
         function draw() {
@@ -100,6 +105,7 @@
             input.insertAdjacentElement('afterend', box); state.box = box; // dentro de la misma ventana: tocar la lista no cuenta como «tocar fuera» para menús y ventanas
             input.setAttribute('aria-expanded', 'true');
             draw(); place();
+            setTimeout(() => { if (state.box === box) place(true); }, 350); // el teclado del iPhone tarda en salir y mueve la pantalla después de enfocar
         }
         function close(revert) {
             const { input, box } = state;
@@ -198,6 +204,7 @@
         });
         document.addEventListener('mousedown', (e) => { if (state.box && state.box.contains(e.target) && !e.target.closest('input,button')) e.preventDefault(); }); // elegir no le quita el foco al campo
         window.addEventListener('resize', () => { if (state.box) place(); });
+        if (vv) { vv.addEventListener('resize', () => { if (state.box) place(true); }); vv.addEventListener('scroll', () => { if (state.box) place(true); }); } // teclado del iPhone y zoom
         document.addEventListener('scroll', (e) => { if (state.box && !(e.target && e.target.nodeType === 1 && state.box.contains(e.target))) place(); }, true); // la lista sigue al campo cuando algo se desplaza
     }
 
