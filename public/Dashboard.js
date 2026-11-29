@@ -11,6 +11,17 @@
 // (see requireAdmin in server.js) — the redirects here are just UX.
 // ---------------------------------------------------------------------------
 
+// Nombre completo al sobreponer el ratón, en todo el sistema web (Daniel, 2026-11-29): la red de seguridad vive en HoverNames.js
+// y se carga aquí para no tener que tocar las 137 pantallas; las Apps y las páginas públicas la cargan con su propio <script>.
+(function loadHoverNames() {
+    if (window.__hoverNames || typeof document === 'undefined') return;
+    const from = document.currentScript && document.currentScript.src;
+    const script = document.createElement('script');
+    script.src = from ? from.replace(/[^/]*(\?.*)?$/, 'HoverNames.js') : 'HoverNames.js';
+    script.async = true;
+    (document.head || document.documentElement).appendChild(script);
+})();
+
 // --- CSRF token on every mutating fetch (security review, 2026-09-28,
 // finding #04) -------------------------------------------------------------
 // Patches window.fetch ONCE, here, before any page-specific script (loaded
@@ -3960,14 +3971,17 @@ function refreshCollapseChip(tableId) {
     if (!bar || !bar.classList || !bar.classList.contains('data-table-zoom')) return;
     const kind = state.groupTableKeys && state.groupTableKeys.size ? 't' : 'g';
     const ids = Array.from(collapsibleGroups(state).values()).filter((g) => g.kind === kind).map((g) => g.id);
-    let chip = bar.querySelector('.data-table-collapse-chip');
+    let chip = bar.querySelector('[data-col-action="collapse-all"]');
     const singles = state.collapsedStrips ? Array.from(state.collapsedStrips.values()).filter((m) => m.single).length : 0; // columnas sueltas contraídas
-    if (ids.length < 2 && !singles) { if (chip) chip.remove(); return; }
+    if (ids.length < 2 && !singles) { if (chip) { chip.remove(); groupDataTableToolbar(bar); } return; }
     const anyOpen = ids.length >= 2 && ids.some((id) => !(state.collapsed && state.collapsed.has(id)));
+    const fresh = !chip;
     if (!chip) {
+        // Un icono más del grupo «Diseño» (Daniel, 2026-11-29, «esto lo puedes agregar mejor como un icono?»), no una píldora con texto aparte: el nombre sale al sobreponer el ratón y en la Simbología.
         chip = document.createElement('button');
         chip.type = 'button';
-        chip.className = 'data-table-hidden-chip data-table-collapse-chip';
+        chip.className = 'data-table-zoom-btn';
+        chip.dataset.colAction = 'collapse-all';
         chip.dataset.helpKey = 'collapseGroups';
         chip.addEventListener('click', () => {
             const st = dataTableColumnState.get(tableId);
@@ -3981,9 +3995,13 @@ function refreshCollapseChip(tableId) {
             saveCollapsed(tableId, st.collapsed);
             applyDataTableColumnLayout(tableId);
         });
-        bar.insertBefore(chip, bar.firstChild);
+        bar.appendChild(chip);
     }
-    chip.textContent = t(anyOpen ? 'main.collapseAll' : 'main.expandAll');
+    const chipName = t(anyOpen ? 'main.collapseAll' : 'main.expandAll');
+    chip.innerHTML = `<i class="bx ${anyOpen ? 'bx-collapse-horizontal' : 'bx-expand-horizontal'}" aria-hidden="true"></i>`;
+    chip.setAttribute('aria-label', chipName);
+    chip.title = chipName;
+    if (fresh) groupDataTableToolbar(bar);
 }
 // Ancho final de cada columna visible, para que la tabla nunca deje espacio
 // en blanco a la derecha: las columnas FIJAS conservan su ancho (el que se
@@ -11005,7 +11023,7 @@ function buildLegendIconRow(iconHtml, name, desc) {
 // así que un icono nuevo se da de alta aquí y aparece en los dos lados (todo lo que no es texto lleva su explicación en la Simbología). El orden de las claves es el orden dentro del grupo.
 const TOOLBAR_GROUPS = ['design', 'search', 'general'];
 const TOOLBAR_ICONS = {
-    'zoom-out': ['design', 'zoomOut'], 'zoom-in': ['design', 'zoomIn'], 'width-min': ['design', 'widthMinBtn'], 'width-fit': ['design', 'widthFitBtn'], look: ['design', 'lookBtn'], columns: ['design', 'columnsEditor'], 'saved-layout': ['design', 'savedLayout'], bands: ['design', 'bandsToggle'],
+    'zoom-out': ['design', 'zoomOut'], 'zoom-in': ['design', 'zoomIn'], 'width-min': ['design', 'widthMinBtn'], 'width-fit': ['design', 'widthFitBtn'], look: ['design', 'lookBtn'], columns: ['design', 'columnsEditor'], 'saved-layout': ['design', 'savedLayout'], bands: ['design', 'bandsToggle'], 'collapse-all': ['design', 'collapseGroups'],
     filter: ['search', 'filterToggle'], 'filter-clear': ['search', 'filterClear'], 'saved-search': ['search', 'savedSearch'],
     history: ['general', 'changeHistory'], legend: ['general', 'columnLegend'], 'field-rules': ['general', 'fieldRules'], download: ['general', 'download'], 'download-preset': ['general', 'downloadPreset'],
 };

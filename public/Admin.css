@@ -11226,8 +11226,6 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
     body[data-active-page="cat-cargas-manuales-registros"] .reg-row{ flex-direction: column; align-items: stretch; gap: 0.35rem; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-manage .reg-manage-btns{ flex: 1 1 100%; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-manage .reg-titlebox{ flex: 1 1 100%; margin-right: 0; } /* el nombre y, debajo, la última actualización; los botones de manejo en renglones debajo */
-    /* «Contraer todo» / «Expandir todo»: ocupaba una sola columna de la cuadrícula y su texto se salía por la izquierda (se leía «ontraer todo», Daniel, 2026-11-29): ahora un renglón propio, a todo lo ancho */
-    body[data-active-page="cat-cargas-manuales-registros"] .data-table-zoom > .data-table-collapse-chip{ grid-column: 1 / -1; justify-self: stretch; text-align: center; justify-content: center; min-height: 2.2rem; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-actions{ width: 100%; flex-wrap: nowrap; justify-content: stretch; gap: 0.5rem; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-actions .data-table-new-record-btn{ flex: 1 1 0; min-width: 0; justify-content: center; min-height: 2.6rem; line-height: 1.2; text-align: center; padding-inline: 0.5rem; white-space: normal; }
     body[data-active-page="cat-cargas-manuales-registros"] .reg-tabs{ gap: 0; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); flex-wrap: nowrap; }
