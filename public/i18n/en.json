@@ -2173,6 +2173,10 @@
     "layoutOriginalRow": "★ Original layout",
     "layoutOriginalName": "★ Original",
     "layoutMineName": "My layout",
+    "layoutNoCiName": "Without Internal Control",
+    "layoutNoCiShort1": "No Int. Control",
+    "layoutNoCiShort2": "No I.C.",
+    "layoutBuiltInBadge": "Built-in",
     "layoutOriginalDefined": "set",
     "layoutOriginalUndefined": "not set",
     "layoutOriginalSetBtn": "Make my layout the original",
@@ -10456,6 +10460,10 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "layoutNoCi": {
+      "what": "A layout that already comes in EVERY table with Internal Control columns: it hides them in one click and leaves only the data. There is nothing to create or save and it cannot be edited or deleted. The columns are not removed: they stay in the table and you can see them again with the ✕ on the pill, with “Original layout” or in “Customize columns”.",
+      "example": "You open the Layout menu and choose “Without Internal Control”: the table loses those columns."
+    },
     "tiMiApp_fondoAngulo": {
       "what": "The direction of the background gradient, from 0 to 359 degrees. 160° is the usual one; 90° goes left to right and 180° top to bottom. It only shows on the “Gradient” and “Brand pattern” backgrounds.",
       "example": "You set 45° and the light of the background falls diagonally from the corner."

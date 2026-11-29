@@ -2172,6 +2172,10 @@
     "layoutOriginalRow": "★ Acomodo original",
     "layoutOriginalName": "★ Original",
     "layoutMineName": "Mi acomodo",
+    "layoutNoCiName": "Sin Control Interno",
+    "layoutNoCiShort1": "Sin C. Interno",
+    "layoutNoCiShort2": "Sin C.I.",
+    "layoutBuiltInBadge": "Integrado",
     "layoutOriginalDefined": "definido",
     "layoutOriginalUndefined": "sin definir",
     "layoutOriginalSetBtn": "Dejar mi acomodo como el original",
@@ -10456,6 +10460,10 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "layoutNoCi": {
+      "what": "Un acomodo que ya viene en TODAS las tablas con columnas de Control Interno: las esconde de un clic y deja solo los datos. No hay que crearlo ni guardarlo y no se puede editar ni borrar. Las columnas no se quitan: siguen en la tabla y se pueden volver a ver con la ✕ de la píldora, con «Acomodo original» o en «Personalizar columnas».",
+      "example": "Entras al menú de Acomodo y eliges «Sin Control Interno»: la tabla queda sin esas columnas."
+    },
     "tiMiApp_fondoAngulo": {
       "what": "La dirección del degradado de fondo, de 0 a 359 grados. 160° es el de siempre; 90° va de izquierda a derecha y 180° de arriba hacia abajo. Solo se ve en los fondos «Degradado» y «Patrón de la marca».",
       "example": "Pones 45° y la luz del fondo cae en diagonal desde la esquina."

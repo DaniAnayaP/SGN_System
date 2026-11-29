@@ -8280,7 +8280,9 @@ function refreshSavedLayoutPill(pill) {
     // con acomodo original, lo que no es ni el original ni un acomodo guardado es «Mi acomodo» (la ✕ regresa al original)
     if (!active && originalLayoutOf(tableId) && localStorage.getItem(dataTableConfigStorageKey(tableId)) != null) active = { id: 'mine', name: t('main.layoutMineName') };
     const nameEl = pill.querySelector('.data-table-layout-pill-name');
-    nameEl.textContent = active ? active.name : '';
+    // el acomodo integrado trae sus abreviaturas escritas; los demás se abrevian solos (fitLabelSpans). Lo que no cabe ya no se corta con «…»: se abrevia, y el nombre completo sale al sobreponer el ratón.
+    if (active && active.id === NO_CI_LAYOUT_ID) nameEl.dataset.abbrSteps = JSON.stringify([t('main.layoutNoCiShort1'), t('main.layoutNoCiShort2')]); else delete nameEl.dataset.abbrSteps;
+    nameEl.textContent = active ? (active.id === NO_CI_LAYOUT_ID ? noCiLayoutName() : active.name) : '';
     nameEl.hidden = !active || pill.classList.contains('open');
     pill.querySelector('.data-table-layout-pill-clear').hidden = !active;
     pill.classList.toggle('named', !!active);
@@ -8472,6 +8474,69 @@ function buildOriginalLayoutRow(state, provider) {
     return wrap;
 }
 
+
+// ---- Acomodo INTEGRADO «Sin Control Interno» (Daniel, 2026-11-29, «de todas las tablas, crea un guardado personalizado donde se oculte lo de Control Interno, masivo, aplicado a todo el sistema, SaaS y clientes»):
+// una fila más en el menú de Acomodo de CADA tabla que tenga columnas de Control Interno, sin que nadie la tenga que crear por tabla. Aplica el acomodo original de la pantalla (o el natural si no tiene) con esas columnas ocultas; no se guarda en el
+// servidor ni se puede editar o borrar. Las columnas de Control Interno NO se quitan de la tabla (siguen ahí y en «Personalizar columnas»): solo se esconden en esta vista.
+const NO_CI_LAYOUT_ID = 'no-control-interno';
+const CONTROL_INTERNO_GROUP = 'menu.classControlInterno';
+// Las columnas de Control Interno son las que la pantalla DIBUJA como de sistema (th.col-system / data-group del propio encabezado). No se usa state.groupKeys porque el Árbol Maestro puede reclasificarlas (fecha, hora, usuario… en otro grupo) y siguen siendo de Control Interno.
+function controlInternoKeysOf(state) {
+    const keys = new Set();
+    if (state.groupKeys) state.columnKeys.forEach((key) => { if (state.groupKeys.get(key) === CONTROL_INTERNO_GROUP) keys.add(key); });
+    if (state.table) Array.from(getHeaderRow(state.table).cells).forEach((th) => { if (th.dataset.col && (th.classList.contains('col-system') || th.dataset.group === CONTROL_INTERNO_GROUP)) keys.add(th.dataset.col); });
+    return state.columnKeys.filter((key) => keys.has(key));
+}
+function noControlInternoLayoutOf(tableId) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state || state.external) return null;
+    const ci = controlInternoKeysOf(state);
+    if (!ci.length) return null;
+    const base = reconcileDataTableConfig(originalLayoutOf(tableId), state.columnKeys);
+    const ciSet = new Set(ci);
+    const hidden = Array.from(new Set([...base.hidden, ...ci]));
+    let pinned = base.pinned.filter((key) => !ciSet.has(key));
+    // si la columna fija era de Control Interno (casi siempre la primera), la primera que queda a la vista toma su lugar como fija
+    if (!pinned.length && base.pinned.length) { const first = base.order.find((key) => !hidden.includes(key)); if (first) pinned = [first]; }
+    return { order: base.order, hidden, pinned, widths: base.widths };
+}
+function noCiLayoutName() { return t('main.layoutNoCiName'); }
+function applyNoControlInternoLayout(tableId) {
+    const layout = noControlInternoLayoutOf(tableId);
+    if (!layout) return false;
+    forgetSizedWidths(tableId);
+    applyColumnLayoutConfig(tableId, layout);
+    setActiveSavedLayout(tableId, { id: NO_CI_LAYOUT_ID, name: noCiLayoutName() });
+    refreshSavedLayoutPillForTable(tableId);
+    return true;
+}
+// La fila del menú: igual que las de acomodos guardados pero sin lápiz ni bote, con la etiqueta «Integrado». null si la tabla no tiene Control Interno o si lo escrito en el buscador no la nombra.
+function buildNoControlInternoRow(state, lowerQuery) {
+    const tableId = state.tableId;
+    if (!noControlInternoLayoutOf(tableId)) return null;
+    const name = noCiLayoutName();
+    if (lowerQuery && !SearchSyntax.matches('contains', lowerQuery, name)) return null;
+    const active = getActiveSavedLayout(tableId)?.id === NO_CI_LAYOUT_ID;
+    const row = document.createElement('div');
+    row.className = 'data-table-layout-item data-table-layout-builtin' + (active ? ' on' : '');
+    row.dataset.helpKey = 'layoutNoCi';
+    const check = document.createElement('span');
+    check.className = 'data-table-layout-check';
+    if (active) check.innerHTML = '<i class="bx bx-check" aria-hidden="true"></i>';
+    const nameBtn = document.createElement('button');
+    nameBtn.type = 'button';
+    nameBtn.className = 'data-table-layout-name';
+    nameBtn.setAttribute('role', 'menuitem');
+    nameBtn.title = name;
+    appendHighlightedText(nameBtn, name, lowerQuery);
+    nameBtn.addEventListener('click', () => { closeSavedLayoutMenu(); applyNoControlInternoLayout(tableId); });
+    const badge = document.createElement('span');
+    badge.className = 'saved-view-scope-badge saved-view-scope-global';
+    badge.textContent = t('main.layoutBuiltInBadge');
+    row.append(check, nameBtn, badge);
+    return row;
+}
+
 // ✕ en la píldora: quita el acomodo y regresa al default que le toca a esta
 // cuenta -- su acomodo por default asignado si lo hay (el personal gana al
 // global, igual que en la primera visita), y si no, el original de la tabla.
@@ -8572,6 +8637,8 @@ function renderSavedLayoutMenu() {
     layoutMenuEl.appendChild(add);
     const originalProvider = originalLayouts.get(state.tableId);
     if (originalProvider) layoutMenuEl.appendChild(buildOriginalLayoutRow(state, originalProvider));
+    const noCiRow = buildNoControlInternoRow(state, state.query.trim().toLowerCase());
+    if (noCiRow) layoutMenuEl.appendChild(noCiRow);
     if (!state.loaded) return;
 
     const sep = document.createElement('div');
@@ -11436,6 +11503,7 @@ function renderDataTableColumnControls() {
                 savedLayoutBtn.addEventListener('click', () => toggleSavedLayoutMenu(tableKey, pill));
                 refreshSavedLayoutPill(pill);
                 toAppend.push(pill);
+                watchLabelFit(zoom, '.data-table-layout-pill-name'); // el nombre del acomodo se abrevia según el espacio de la barra y los iconos que lo rodean
             }
 
             // Reglas de Orden de Llenado — decide cómo se comporta la tabla para todos,
@@ -15455,7 +15523,6 @@ function adminMainAlwaysIncluded(itemId) {
 // sale cuando el administrador tiene asignado alguno de ellos (con su módulo contratado, como los botones mismos) o el botón de Tamaño del Sistema, que también vive ahí.
 const ADMIN_BUTTON_CONFIG_IDS = ['btn-salir', 'btn-departamento', 'btn-area', 'btn-cc'];
 function adminButtonConfigHasShortcut() {
-    if (!isUnrestrictedClientAdmin()) return false;
     return ADMIN_BUTTON_CONFIG_IDS.some((id) => hasMainButtonPermission(id) && (id === 'btn-salir' || contractedModuleKeys.includes(id))) || hasSettingsSubPermission('btn-tamano-sistema');
 }
 function adminMainContract() {
@@ -15552,7 +15619,7 @@ function hasSettingsAccess() {
         // Negocio screen) still counts as "has some access to Configuración"
         // even though it doesn't exactly equal "btn-admin-negocio".
         return SETTINGS_SUBITEM_IDS.some((id) => g.submenuId === id || g.submenuId.startsWith(`${id}/`));
-    });
+    }) || adminButtonConfigHasShortcut(); // solo con Salir / Departamento / Área / C. Costos asignados (Configuración botones) la rueda también sale
 }
 
 const TOP_BAR_BUTTONS = [

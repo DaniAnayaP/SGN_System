@@ -364,7 +364,7 @@ function hasSettingsAccess() {
         if (g.sectionId !== 'main' || g.itemId !== 'btn-configuracion') return false;
         if (!g.submenuId) return true;
         return SETTINGS_SUBITEM_IDS.some((id) => g.submenuId === id || g.submenuId.startsWith(`${id}/`));
-    });
+    }) || adminButtonConfigHasShortcut();
 }
 // Soporte (App): lo ve quien tiene la pestaña Soporte de la campana (Notificaciones › Soporte en el árbol) o el icono Notificaciones completo, o el administrador de la empresa: la misma regla que aplica el servidor en /api/business/my-support.
 function hasSupportTabPermission() {
@@ -2039,9 +2039,9 @@ function adminMainCovers(itemId, submenuId) {
 }
 // Salir, Departamento, Área y C. Costos se guardan cada uno con su propia llave aunque se vean dentro de «Configuración botones»: ese renglón sale si el administrador tiene asignado alguno de ellos (con su módulo contratado) o Tamaño del Sistema.
 const ADMIN_BUTTON_CONFIG_IDS = ['btn-salir', 'btn-departamento', 'btn-area', 'btn-cc'];
+// Vale para CUALQUIER cuenta (marcar «Configuración botones» en el árbol guarda esas cuatro llaves; antes solo el administrador del cliente veía el renglón).
 function adminButtonConfigHasShortcut() {
-    if (!isUnrestrictedClientAdmin()) return false;
-    return ADMIN_BUTTON_CONFIG_IDS.some((id) => adminMainCovers(id, null) && (id === 'btn-salir' || contractedModuleKeys.includes(id))) || adminMainCovers('btn-configuracion', 'btn-tamano-sistema');
+    return ADMIN_BUTTON_CONFIG_IDS.some((id) => hasMainButtonPermission(id) && (id === 'btn-salir' || contractedModuleKeys.includes(id))) || hasSettingsSubPermission('btn-tamano-sistema');
 }
 function grantsCoverScreen(grants, sectionId, itemId, submenuId) {
     return grants.some((g) => (
