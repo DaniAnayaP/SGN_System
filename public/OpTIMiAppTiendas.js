@@ -46,7 +46,7 @@ function iconTile() {
     return `<span class="cli-thumb" style="background:${esc(state.iconColor)};width:64px;height:64px;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1.25rem;overflow:hidden;position:relative">${esc(initials(state.name))}${img ? `<span style="position:absolute;inset:0">${img}</span>` : ''}</span>`;
 }
 function linkRow(label, url) {
-    return `<div class="cli-row"><span>${esc(label)}</span>${url ? `<a class="btn btn-secondary sc-mini" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t('main.atOpen'))}</a>` : `<span class="cli-sub">${esc(t('main.atNoLink'))}</span>`}</div>`;
+    return `<div class="cli-row"><span>${esc(label)}</span>${url ? `<a class="btn btn-secondary sc-mini" href="${esc(url)}" target="_blank" rel="noopener noreferrer" data-help-key="tiMiAppTiendas_abrir" aria-label="${esc(t('main.atOpen'))}: ${esc(label)}">${esc(t('main.atOpen'))}</a>` : `<span class="cli-sub">${esc(t('main.atNoLink'))}</span>`}</div>`;
 }
 function render() {
     const s = state.store;
@@ -55,7 +55,7 @@ function render() {
     if (s.status === 'ready' && s.updatedAt) lines.push(t('main.atReadyLine', { date: stamp(s.updatedAt) }));
     const canRequest = state.contracted && state.canEdit && s.status === 'none';
     $('mt-root').innerHTML = `<div class="cli-head"><div><div class="cli-statusline">${stateChip(s.status)} <span class="cli-sub">${esc(lines.join(' · '))}</span></div>${state.canEdit ? '' : `<p class="cli-sub">${esc(t('main.maViewOnly'))}</p>`}${state.contracted ? '' : `<p class="cli-sub">${esc(t('main.atNotContracted'))}</p>`}</div>
-        <div class="cli-actions">${canRequest ? `<button type="button" class="btn" id="mt-request">${esc(t('main.atRequest'))}</button>` : ''}<button type="button" class="btn btn-secondary" id="mt-history" data-help-key="changeHistory"><i class="bx bx-history" aria-hidden="true"></i> ${esc(t('main.maHistory'))}</button></div></div>
+        <div class="cli-actions">${canRequest ? `<button type="button" class="btn" id="mt-request" data-help-key="tiMiAppTiendas_pedir">${esc(t('main.atRequest'))}</button>` : ''}<button type="button" class="btn btn-secondary" id="mt-history" data-help-key="changeHistory"><i class="bx bx-history" aria-hidden="true"></i> ${esc(t('main.maHistory'))}</button></div></div>
         <div class="cli-ed"><div class="cli-ctrl">
         <div class="cli-grp" data-help-key="appTiendas"><h4>${esc(t('main.atGrpApp'))}</h4>
             <div class="cli-row"><span>${iconTile()}</span></div>

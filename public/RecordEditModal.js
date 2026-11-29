@@ -36,7 +36,7 @@ function ensure() {
         <div class="rec-edit-fields" id="rec-edit-fields"></div>
         <p class="tpl-muted" id="rec-edit-help"></p>
         <p class="layout-fmt-error" id="rec-edit-error" role="alert" hidden></p>
-        <div class="layout-fmt-footer"><span class="layout-fmt-spacer"></span><button type="button" class="btn btn-secondary" id="rec-edit-cancel"></button><button type="button" class="btn" id="rec-edit-ok"></button></div>
+        <div class="layout-fmt-footer"><span class="layout-fmt-spacer"></span><button type="button" class="btn btn-secondary" id="rec-edit-cancel"></button><button type="button" class="btn" id="rec-edit-ok" data-help-key="recEdit_guardar"></button></div>
     </div>`;
     document.body.appendChild(overlay);
     overlay.addEventListener('click', (event) => { if (event.target === overlay) close(); });
@@ -94,7 +94,7 @@ function open({ title, subtitle, fields, save }) {
     overlay.querySelector('#rec-edit-cancel').textContent = t('main.recEditCancelar');
     overlay.querySelector('#rec-edit-ok').textContent = t('main.recEditGuardar');
     overlay.querySelector('#rec-edit-fields').innerHTML = fields.map((f) => {
-        const flags = `${f.enabled ? '' : ' disabled'}${f.hint ? ` title="${esc(f.hint)}"` : ''}`;
+        const flags = `${f.enabled ? '' : ' disabled'}${f.hint ? ` title="${esc(f.hint)}"` : ''} data-help-key="recEdit_campo" aria-label="${esc(f.label)}"`;
         const control = f.kind === 'textarea'
             ? `<textarea id="rec-edit-f-${esc(f.key)}" name="${esc(f.key)}" rows="6" maxlength="${esc(f.maxLength || 2000)}"${flags}>${esc(f.value)}</textarea>`
             : `<input id="rec-edit-f-${esc(f.key)}" name="${esc(f.key)}" type="${f.kind === 'number' ? 'number' : 'text'}"${f.kind === 'number' ? ' step="0.1" inputmode="decimal"' : ` maxlength="${esc(f.maxLength || 60)}" autocomplete="off"`}

@@ -1662,6 +1662,7 @@
     "saasCliLogoCompany": "The one from the company's design",
     "saasCliLogoChange": "Change",
     "saasCliLogoReset": "Use the company's",
+    "saasCliLogoPick": "Choose from the company's logos",
     "saasCliPrimary": "Main color",
     "saasCliButton": "Button color",
     "saasCliColorCompany": "The company's",
@@ -8099,7 +8100,8 @@
     "maLoadError": "Your app could not be loaded.",
     "maNoConfig": "SGN has not created a custom sign-in for you yet.",
     "maHistory": "Change history",
-    "maIdentityLocked": "SGN changes it",
+    "maIdentityLocked": "SGN changes the icon color",
+    "maShortReset": "Use the suggested one",
     "maKeyLocked": "SGN changes the key",
     "maAskChange": "Ask SGN for a change",
     "maChangeTitle": "What do you want to change?",
@@ -10422,6 +10424,1666 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "apoyo_eliminar": {
+      "what": "Removes this file from the support material list. It asks you to confirm before deleting.",
+      "example": "you uploaded the wrong manual: you tap the trash can, confirm, and the file leaves the list."
+    },
+    "catalogo_estatus": {
+      "what": "Says whether this record is Active or Inactive. An Inactive one is no longer offered for choosing on other screens, but it is not deleted: you can activate it again whenever you want.",
+      "example": "a brand is no longer used: you change it from \"Active\" to \"Inactive\" and it stops showing up in lists, but its history is kept."
+    },
+    "catalogo_tipoCombustible": {
+      "what": "The fuel used by units of this type: Magna or Premium (gasoline) or Diesel.",
+      "example": "for the \"Cargo truck\" type you choose Diesel."
+    },
+    "catalogo_modeloFotoElegir": {
+      "what": "Uploads the photo for this side of the equipment, or replaces the one it already has. It accepts PNG, WebP or JPG images; the system trims the edges and shrinks the photo by itself.",
+      "example": "you pick the front photo of a refrigerator: it is saved on the model's \"Front\" side."
+    },
+    "catalogo_modeloFotoQuitar": {
+      "what": "Removes the photo for this side of the model. It asks you to confirm before removing it.",
+      "example": "you uploaded the top photo by mistake: you remove it and upload the right one."
+    },
+    "catalogo_modeloElegirOpcion": {
+      "what": "Check what this model will measure (criteria) or warn about (alerts). Only Active ones are listed; an Inactive one the model already had can be removed but not added.",
+      "example": "you check \"Temperature\" on a refrigerator model: its assets will ask for that measurement."
+    },
+    "catalogo_modeloCrearNuevo": {
+      "what": "Opens a few fields to create a new criterion or alert in the catalog right here, without leaving this window.",
+      "example": "the \"Humidity\" criterion is missing: you tap this button, type it and it gets created."
+    },
+    "catalogo_modeloNuevoNombre": {
+      "what": "The name of the new criterion or alert (up to 80 characters).",
+      "example": "\"Relative humidity\"."
+    },
+    "catalogo_modeloCrearYElegir": {
+      "what": "Creates the new criterion or alert in the catalog and leaves it checked for this model.",
+      "example": "you type \"Humidity\", choose how it is limited and tap the button: it is added to the catalog and checked in the list."
+    },
+    "panel_categoria": {
+      "what": "One of the area's categories (for example Catalogs or Operations). The number says how many screens you have in it. When you tap it, those screens appear below.",
+      "example": "you tap \"Operations\": the operations screens you can open appear below."
+    },
+    "panel_pantalla": {
+      "what": "A screen in the chosen category. When you tap it, the system takes you to it.",
+      "example": "you are in \"Catalogs\" and tap \"Our Brands\": that screen opens."
+    },
+    "hilos_verMas": {
+      "what": "Brings in the older comments of this conversation that are not shown yet.",
+      "example": "the conversation is long and you only see the latest: you tap the button and the earlier comments appear."
+    },
+    "hilos_mencion": {
+      "what": "A name the system suggests while you type with @. When you tap it, it is put in your comment to mention that person.",
+      "example": "you type \"@Ma\" and tap \"Marco Ríos\": his name is written in the comment."
+    },
+    "qrsAbrir": {
+      "what": "Opens right here the screen that opens when this row's QR is scanned, so you can see or use it without a phone.",
+      "example": "you tap \"Open\" on a rack: you see the screen that someone scanning its QR would see."
+    },
+    "qrs_zona": {
+      "what": "Keeps in the list only what is in the zone you choose. \"All zones\" shows them all.",
+      "example": "you choose \"Zone 2\": the list shows only what is in that zone."
+    },
+    "qrs_buscar": {
+      "what": "Type part of the name or code to keep in the list only what matches.",
+      "example": "you type \"A00\": only racks whose code contains that are listed."
+    },
+    "qrs_volver": {
+      "what": "Closes the screen you opened and goes back to the list. If it was using the camera, it turns off.",
+      "example": "you finished checking a rack: you tap \"Back to the list\" and return to all the racks."
+    },
+    "recEdit_campo": {
+      "what": "A piece of data in this record that you can correct. Type the right value; whatever you do not change stays as it is.",
+      "example": "the reading was typed wrong: you fix the number and save the correction."
+    },
+    "recEdit_guardar": {
+      "what": "Saves what you corrected. The record is marked \"Edited\", with your name and the time.",
+      "example": "you fix a misspelled name and tap the button: the \"Edited\" mark shows up on the row."
+    },
+    "verificador_buscar": {
+      "what": "Type or scan the item's SKU, UPC or description. The ones that match are listed; if you use a barcode scanner and only one comes up, it opens by itself.",
+      "example": "you scan the barcode of a box of gloves: its sheet and where it is open."
+    },
+    "verificador_resultado": {
+      "what": "An item that matches your search. When you tap it, its sheet opens with its data and the places where it is.",
+      "example": "you search \"glove\" and tap \"Blue nitrile glove\": you see its measures, categories and locations."
+    },
+    "seguridad_foto": {
+      "what": "The photo taken during this safety check. When you tap it, it opens larger.",
+      "example": "you want to see what the extinguisher looked like: you tap the photo and it enlarges."
+    },
+    "temperaturas_foto": {
+      "what": "The photo taken with this temperature reading. When you tap it, it opens larger.",
+      "example": "you want to check the thermometer of a reading: you tap the photo and it enlarges."
+    },
+    "relacionCodigo_selQuitar": {
+      "what": "Unchecks all the rows you had selected. It does not delete anything.",
+      "example": "you checked too many: you tap the button and everything is unchecked."
+    },
+    "relacionCodigo_selCerrar": {
+      "what": "Leaves selection mode: the row checkboxes disappear and the marks are cleared.",
+      "example": "you are not going to delete anything: you tap \"Close\" and the table looks normal again."
+    },
+    "relacionCodigo_selFila": {
+      "what": "Checks this row to include it in the all-at-once action, such as deleting every checked row.",
+      "example": "you check three duplicate relations and then tap the button that deletes the checked ones."
+    },
+    "relacionCodigo_resultado": {
+      "what": "A code that matches your search. When you tap it, it is chosen to be related.",
+      "example": "you type \"glove\" and tap \"Blue nitrile glove\": it is chosen as this relation's code."
+    },
+    "relacionCodigo_acomodo": {
+      "what": "A way to put the code in this space: the main material or one of its packages. It says how many pieces fit; \"Suggested\" marks the one that fits the most.",
+      "example": "you see the box of 12 fits 8 times and the large pack 2: you tap the one you prefer to store."
+    },
+    "relacionCodigo_espacio": {
+      "what": "A slot in the rack (a level and a spot within it). When you tap it, you choose it for this code. Slots already taken are shown in gray.",
+      "example": "you tap slot 3 of level 2: it is chosen as the code's place."
+    },
+    "relacionCodigo_espacioOcupado": {
+      "what": "This slot is already taken by another code (the last letters of its SKU show on the button). It cannot be chosen.",
+      "example": "you see a gray slot with \"A12\": the code ending that way already uses it."
+    },
+    "relacionCodigo_lugar": {
+      "what": "A place that matches what you typed, with its full path. When you tap it, it is chosen and you go to \"Step by step\" so you can review it before saving.",
+      "example": "you type \"Z002\" and tap a result: the zone, rack and slot fill in by themselves."
+    },
+    "relacionCodigo_lugarOcupado": {
+      "what": "This place is already taken by another code and cannot be chosen.",
+      "example": "you see a gray result with the SKU that uses it: you look for another free place."
+    },
+    "relacionEnvio_resultado": {
+      "what": "A code that matches your search. When you tap it, it is chosen to be related to shipping places.",
+      "example": "you type \"syringe\" and tap \"Syringe 10 ml\": it is chosen so you can mark where it is shipped."
+    },
+    "relacionEnvio_verMas": {
+      "what": "Shows more codes from the search, because they come in batches.",
+      "example": "the list stops at some point and the one you want is missing: you tap \"Show more\"."
+    },
+    "relacionEnvio_lugarTodos": {
+      "what": "Checks or unchecks all active shipping places at once.",
+      "example": "the code ships to all hospitals: you check \"All\" and every one is chosen."
+    },
+    "relacionEnvio_lugar": {
+      "what": "Check a place this code can be shipped to. The active places from the Shipping Places catalog are listed.",
+      "example": "you check \"North Hospital\": that code is related to that place."
+    },
+    "relacionEnvio_centro": {
+      "what": "The cost center where this shipping relation applies. You need to choose one to be able to save.",
+      "example": "you choose \"North DC\": the relation is saved in that center."
+    },
+    "plantillaRel_elegirArchivo": {
+      "what": "Opens your computer so you can choose the file (.xlsx, .csv, .tsv or .txt) with the rows to load.",
+      "example": "you downloaded the template and filled it in: you tap the button and choose that file."
+    },
+    "plantillaRel_pegarTexto": {
+      "what": "This is where you paste the cells you copied from Excel, including the header row.",
+      "example": "you copy the rows from your Excel sheet and paste them into this box."
+    },
+    "plantillaRel_pegarRevisar": {
+      "what": "Reads what you pasted and shows it below, row by row, so you can fix anything with errors before loading.",
+      "example": "you pasted 20 rows: you tap the button and see which are fine and which have errors."
+    },
+    "plantillaRel_verTodas": {
+      "what": "Shows all the rows in the review, whether they are right or wrong.",
+      "example": "you finished fixing and want to see everything: you tap \"All\"."
+    },
+    "plantillaRel_verErrores": {
+      "what": "Shows only the rows that have some error, to fix them faster.",
+      "example": "the file has 200 rows and 3 with errors: you tap \"Only with errors\" and see just those 3."
+    },
+    "plantillaRel_verMas": {
+      "what": "Draws more rows of the review, because they appear in batches so the screen does not slow down.",
+      "example": "the review shows the first rows and others are missing: you tap the button to see them."
+    },
+    "plantillaRel_bajarErrores": {
+      "what": "Downloads in Excel the rows that were not loaded, so you can fix them and upload them again.",
+      "example": "98 of 100 rows loaded: you download the 2 that failed, fix them and upload them again."
+    },
+    "plantillaRel_otroArchivo": {
+      "what": "Goes back to the start of this window so you can choose another file and load more rows.",
+      "example": "you finished one file and have another: you tap \"Load another file\"."
+    },
+    "plantillaRel_celda": {
+      "what": "A piece of data in this row. If it shows in red it has an error: fix it right here and the row is checked again by itself.",
+      "example": "a code is red because of an extra letter: you delete it and the error goes away."
+    },
+    "plantillaRel_quitarFila": {
+      "what": "Removes this row from the load: it will not be loaded, but your file is not changed.",
+      "example": "a row is no longer needed: you remove it and only the others are loaded."
+    },
+    "wpImportDrop": {
+      "what": "Drag your filled-in Excel file (.xlsx) here, or choose it from your computer. Before loading, the system shows it to you in a preview.",
+      "example": "you drag your activities file: you see which rows are fine and decide whether to load them."
+    },
+    "pm_formato": {
+      "what": "Downloads the list in the format you choose (Excel, PDF, CSV, text or JSON).",
+      "example": "you want to open it in Excel: you tap \"Excel (.xlsx)\" and the file downloads."
+    },
+    "pm_qrImagen": {
+      "what": "Downloads the QR card as an image, ready to print and stick up in the warehouse.",
+      "example": "you tap \"Download image\" and stick the printed card next to the warehouse entrance."
+    },
+    "pm_qrPdf": {
+      "what": "Downloads the QR card as a PDF, ready to print.",
+      "example": "you prefer printing from a PDF: you tap the button and the card downloads."
+    },
+    "pm_qrCopiar": {
+      "what": "Copies the address the QR opens so you can paste it in a message or email.",
+      "example": "you want to send the link by WhatsApp: you tap \"Copy address\" and paste it in the chat."
+    },
+    "pm_candadoRegistrar": {
+      "what": "If checked, whoever scans the QR can send orders. If you uncheck it, they will no longer be able to send them.",
+      "example": "you do not want to receive orders for now: you uncheck it and nobody can send them."
+    },
+    "pm_candadoSesion": {
+      "what": "If checked, you must sign in to send an order, and the account that sent it is recorded.",
+      "example": "you want to know who ordered what: you check it and everyone has to sign in with their user."
+    },
+    "pmCompra_buscarOpcion": {
+      "what": "Type to keep in the options list only the ones that match.",
+      "example": "you type \"North\": only places with that word are listed."
+    },
+    "pmCompra_todos": {
+      "what": "Checks \"All\": the filter leaves nothing out. When you check an option below, only the ones you check are used.",
+      "example": "you want to see every place: you leave \"All\" checked."
+    },
+    "pmCompra_opcion": {
+      "what": "Check this option so the filter uses only the ones you check. With none checked, it goes back to \"All\".",
+      "example": "you check \"North Hospital\" and \"South Hospital\": the report only counts those two."
+    },
+    "pmSurtido_buscarOpcion": {
+      "what": "Type to keep in the options list only the ones that match.",
+      "example": "you type \"North\": only places with that word are listed."
+    },
+    "pmSurtido_todos": {
+      "what": "Checks \"All\": the filter leaves nothing out. When you check an option below, only the ones you check are used.",
+      "example": "you want to see every order: you leave \"All\" checked."
+    },
+    "pmSurtido_opcion": {
+      "what": "Check this option so the filter uses only the ones you check. With none checked, it goes back to \"All\".",
+      "example": "you check a single place: the to-supply list shows only that place's items."
+    },
+    "udm_resultadoCodigo": {
+      "what": "A code that matches your search. When you tap it, it is chosen so you can add presentations to it.",
+      "example": "you type \"glove\" and tap \"Blue nitrile glove\": you continue with its data."
+    },
+    "udm_forma": {
+      "what": "The shape of this presentation: rectangular or cylindrical. It decides how its sides are measured.",
+      "example": "a drum is cylindrical: you choose \"Cylindrical\" and the length is taken as the diameter."
+    },
+    "udm_acostar": {
+      "what": "Check this box if the presentation can be laid on its side when stored.",
+      "example": "a plastic box can be laid down with no problem: you check it."
+    },
+    "udm_largo": {
+      "what": "The length of this presentation in centimeters. If it is cylindrical, this value is the diameter (Ø).",
+      "example": "a box is 40 cm long: you type 40."
+    },
+    "udm_ancho": {
+      "what": "The width of this presentation in centimeters.",
+      "example": "a box is 30 cm wide: you type 30."
+    },
+    "udm_alto": {
+      "what": "The height of this presentation in centimeters.",
+      "example": "a box is 25 cm high: you type 25."
+    },
+    "udm_tipoTodos": {
+      "what": "Checks or unchecks all six UDM types of this presentation at once.",
+      "example": "you want it offered for everything: you check \"All\"."
+    },
+    "udm_tipoOpcion": {
+      "what": "Check what this presentation can be used for: main product, original, storage, purchase, packaging or pallets. Only those with at least one type are offered when relating a code to a position.",
+      "example": "the box of 50 is used on pallets: you check \"Pallet UDM\"."
+    },
+    "udm_envioTodos": {
+      "what": "Checks or unchecks all active shipping places for this presentation at once.",
+      "example": "it ships to every hospital: you check \"All\"."
+    },
+    "udm_envioOpcion": {
+      "what": "Check a shipping place this presentation can be sent to.",
+      "example": "this presentation only goes to \"North Hospital\": you check only that one."
+    },
+    "udm_cantidadCama": {
+      "what": "How many it holds in each layer of a pallet with this presentation (TI).",
+      "example": "12 boxes fit in each layer of the pallet: you type 12."
+    },
+    "udm_camasPallet": {
+      "what": "How many layers a full pallet holds with this presentation (HI).",
+      "example": "the pallet holds 5 layers: you type 5."
+    },
+    "udm_maxEstiba": {
+      "what": "The maximum stacking: how many pallets can be piled on top of each other.",
+      "example": "only 3 pallets can be stacked: you type 3."
+    },
+    "tiConfigBotones_centrosTodos": {
+      "what": "Checks every cost center of the company as the ones chosen by default on login. While it is checked, the list below stays off.",
+      "example": "you check \"All centers\": anyone who has not chosen theirs yet signs in with every center checked."
+    },
+    "tiConfigBotones_centroUno": {
+      "what": "Checks this cost center as one of those chosen by default on login. It can only be checked with \"All centers\" off; if you check none, all are used.",
+      "example": "you uncheck \"All centers\" and check only \"North DC\": anyone who has not chosen yet signs in seeing only that center."
+    },
+    "tiCapacitacion_ver": {
+      "what": "Opens the session detail: module, topic, when it is, who trains, notes and who attended. It is read-only.",
+      "example": "you want to know who went to yesterday's training: you open the session and see the list."
+    },
+    "tiExpansiones_ver": {
+      "what": "Opens the request detail: what you asked for, the estimated and final cost, SGN's note and how it has progressed.",
+      "example": "you want to know where your request for more sites stands: you open it and see its progress."
+    },
+    "tiExpansiones_pedirTipo": {
+      "what": "Check what you want to ask for: more sites, more cost centers, new departments, the mobile App, an additional line of business or something else. Checking it opens its details.",
+      "example": "you check \"More sites\" and choose how many: you see the estimated cost below."
+    },
+    "tiExpansiones_cantidad": {
+      "what": "How many sites or cost centers you want to add (from 1 to 999).",
+      "example": "you need 2 more sites: you type 2."
+    },
+    "tiExpansiones_departamento": {
+      "what": "Check a department you do not have yet and want to hire.",
+      "example": "you want to add Purchasing: you check it."
+    },
+    "tiExpansiones_giro": {
+      "what": "Choose the additional line of business you want to add to your contract.",
+      "example": "your company also distributes medicines: you pick that line in the list."
+    },
+    "tiExpansiones_otro": {
+      "what": "Tell in your own words what else you need (up to 600 characters).",
+      "example": "you write \"More users with reports permission\"."
+    },
+    "tiExpansiones_comentario": {
+      "what": "An optional comment for SGN with more details about your request (up to 600 characters).",
+      "example": "you write \"We need it before the end of the month\"."
+    },
+    "tiExpansiones_enviar": {
+      "what": "Sends the expansion request to SGN. You need to check at least one thing. SGN reviews it, negotiates the final cost and applies the change to your contract.",
+      "example": "you checked \"More sites\" and tap \"Send request\": it shows in the list with its status."
+    },
+    "tiHabilitacion_todos": {
+      "what": "Enables the code for this area at all sites, including ones added later. Checking it clears the other checkboxes in that row.",
+      "example": "the code is valid company-wide for Purchasing: you check \"All sites\"."
+    },
+    "tiHabilitacion_sitio": {
+      "what": "Enables the code for this area across this whole site (all its cost centers).",
+      "example": "the code is only used at the Monterrey site: you check its box in the area's row."
+    },
+    "tiHabilitacion_centro": {
+      "what": "Enables the code for this area only in this cost center of that site.",
+      "example": "the code is only used at North DC: you check that box and not the others."
+    },
+    "tiHabilitacion_modoAgregar": {
+      "what": "Whatever you check in the table is added to all the codes in the list.",
+      "example": "you want 40 codes to also be valid at the new site: you choose this option and check that site."
+    },
+    "tiHabilitacion_modoQuitar": {
+      "what": "Whatever you check in the table is removed from all the codes in the list.",
+      "example": "a site closed: you choose this option, check it and it is removed from every code in the list."
+    },
+    "tiHabilitacion_aplicar": {
+      "what": "Saves what you checked. If you opened a single code, it applies to that code; if you opened \"Enable what is shown\", it applies to all the codes in the list.",
+      "example": "you check the site and tap the button: the code is enabled there."
+    },
+    "tiHabilitacion_sitioPestana": {
+      "what": "Shows the places the code has at this site. The number says how many there are.",
+      "example": "the code is at two sites: you tap each tab to see its zones and racks."
+    },
+    "tiHabilitacion_mostrarMas": {
+      "what": "Draws more rows of the list, because they come in batches so the screen does not slow down.",
+      "example": "the list stops at some point and the code you want is missing: you tap \"Show more\"."
+    },
+    "tiHabilitacion_mostrarTodos": {
+      "what": "Draws all the rows of the list at once. If there are many, it may take a moment.",
+      "example": "you mainly want to filter by a column: you tap \"Show all\" and everything is drawn."
+    },
+    "tiImpl_estadoPaso": {
+      "what": "Says whether this standard step of the level is done, pending or does not apply.",
+      "example": "you see a green check: that step is already done."
+    },
+    "tiImpl_irPantalla": {
+      "what": "Opens the screen where this step is done.",
+      "example": "the step says \"Create users\" and you tap \"Open ›\": that screen opens."
+    },
+    "tiImpl_irSesiones": {
+      "what": "Opens the list of the company's training sessions.",
+      "example": "you want to see when a module's training was: you tap the link and reach the list."
+    },
+    "tiImpl_estadoActividad": {
+      "what": "Says where this activity stands: pending, in progress or done.",
+      "example": "a colored dot shows it is already in progress."
+    },
+    "tiImpl_act_running": {
+      "what": "Marks the activity as in progress: work on it has started.",
+      "example": "you start setting up users: you tap the button and it goes to \"In progress\"."
+    },
+    "tiImpl_act_done": {
+      "what": "Marks the activity as done. Who did it and when is recorded.",
+      "example": "you finished loading the codes: you tap the check and the activity is done."
+    },
+    "tiImpl_act_pending": {
+      "what": "Sends the activity back to pending, as if it had not been started.",
+      "example": "you marked it done by mistake: you tap the button and it goes back to pending."
+    },
+    "tiImpl_act_edit": {
+      "what": "Opens the activity so you can change its name, owner or dates.",
+      "example": "the delivery date moved: you tap the pencil and change the \"To\" date."
+    },
+    "tiImpl_act_remove": {
+      "what": "Removes the activity from the level. It asks you to confirm first.",
+      "example": "you added a duplicate activity: you remove it and confirm."
+    },
+    "tiImpl_actTitulo": {
+      "what": "What has to be done: the activity's name. It is required.",
+      "example": "\"Train the warehouse team\"."
+    },
+    "tiImpl_actResponsable": {
+      "what": "Who is in charge of the activity. Type a name or pick one from the list of the company's people.",
+      "example": "you type \"Ana\" and pick \"Ana Torres\" from the list."
+    },
+    "tiImpl_actDesde": {
+      "what": "The day the activity starts. With both dates, the activity shows as a bar on the schedule.",
+      "example": "the activity starts on Monday: you pick that date."
+    },
+    "tiImpl_actHasta": {
+      "what": "The day the activity ends. With both dates, the activity shows as a bar on the schedule.",
+      "example": "it must be done by Friday: you pick that date."
+    },
+    "tiImpl_actGuardar": {
+      "what": "Saves the activity in this level.",
+      "example": "you filled in the name and dates: you tap the button and the activity appears on the schedule."
+    },
+    "tiImpl_notaTexto": {
+      "what": "The text of the level's note: an agreement or fact that must not be lost (up to 1000 characters). It is required.",
+      "example": "you write \"The client delivers its codes on the 15th\"."
+    },
+    "tiImpl_notaGuardar": {
+      "what": "Saves the note in this level. It is kept with your name and the date.",
+      "example": "you wrote the agreement and tap the button: the note stays in the level."
+    },
+    "tiImpl_nota_edit": {
+      "what": "Changes the note's text. It is marked as corrected.",
+      "example": "a date was misspelled: you fix it."
+    },
+    "tiImpl_nota_remove": {
+      "what": "Removes the note from the level. It asks you to confirm first.",
+      "example": "the note no longer applies: you remove it and confirm."
+    },
+    "tiImpl_finBloqueado": {
+      "what": "It cannot be finalized yet: all the levels of the implementation must be complete first.",
+      "example": "a level is still missing: the button looks off until it is finished."
+    },
+    "tiImpl_finConfirmar": {
+      "what": "Confirms on your side that the implementation is finished. It is finalized when both parties confirm: the client and SGN.",
+      "example": "everything is ready: you tap \"Confirm finalization\" and the other party still has to confirm."
+    },
+    "tiImpl_finRechazar": {
+      "what": "Says you do not agree to finalize yet. A window opens so you can write the reason.",
+      "example": "one module still needs training: you tap \"Reject\" and explain why."
+    },
+    "tiImpl_finMotivo": {
+      "what": "Write why you reject finalizing the implementation (up to 600 characters). It is required.",
+      "example": "you write \"Purchasing still needs training\"."
+    },
+    "tiImpl_finRechazarEnviar": {
+      "what": "Sends the rejection with the reason you wrote.",
+      "example": "you wrote the reason and tap \"Reject finalization\": the other party sees it."
+    },
+    "tiMiApp_guardar": {
+      "what": "Saves what you changed as a draft. Nobody sees it yet: your users keep seeing what is published.",
+      "example": "you changed the button color and want to continue tomorrow: you tap \"Save draft\"."
+    },
+    "tiMiApp_publicar": {
+      "what": "Publishes your changes: from then on your users see the new sign-in screen. It does not need SGN's approval.",
+      "example": "you reviewed the previews and tap \"Publish\": the new sign-in goes live."
+    },
+    "tiMiApp_restaurar": {
+      "what": "Returns everything to the initial setup: what SGN left prepared for your app. It asks you to confirm first.",
+      "example": "you did not like how it turned out: you tap \"Back to initial\" and confirm."
+    },
+    "tiMiApp_toggle_channels_web": {
+      "what": "If on, the computer sign-in uses this customization. If you turn it off, that channel keeps the usual sign-in.",
+      "example": "you only want to customize the phone: you turn off \"Use on computer\"."
+    },
+    "tiMiApp_toggle_channels_app": {
+      "what": "If on, the phone app sign-in uses this customization. If you turn it off, that channel keeps the usual sign-in.",
+      "example": "you only want to customize the computer: you turn off \"Use on phone\"."
+    },
+    "tiMiApp_toggle_background_diagonal": {
+      "what": "Adds or removes the diagonal light stripe that decorates the sign-in background.",
+      "example": "you prefer a clean background: you turn the stripe off."
+    },
+    "tiMiApp_toggle_texts_greeting": {
+      "what": "Shows a greeting based on the time: \"Good morning\", \"Good afternoon\" or \"Good evening\".",
+      "example": "they sign in at 9 a.m.: the screen says \"Good morning\"."
+    },
+    "tiMiApp_toggle_show_welcomeScreen": {
+      "what": "Shows a welcome screen before the sign-in form. It only applies to the phone app.",
+      "example": "you turn it off: when the app opens the form is shown right away."
+    },
+    "tiMiApp_toggle_show_faceId": {
+      "what": "Shows the option to sign in with Face ID or fingerprint. It only applies to the phone app.",
+      "example": "you want people to sign in without typing a password: you leave it on."
+    },
+    "tiMiApp_toggle_show_appLink": {
+      "what": "Shows, on the computer sign-in, the link to download the app.",
+      "example": "you want your users to find the app: you leave the link visible."
+    },
+    "tiMiApp_toggle_show_language": {
+      "what": "Shows the language selector on the sign-in screen.",
+      "example": "everyone speaks Spanish: you turn it off so it does not get in the way."
+    },
+    "tiMiApp_toggle_show_forgot": {
+      "what": "Shows the \"I forgot my password\" link on the form.",
+      "example": "you want people to recover their access themselves: you leave it on."
+    },
+    "tiMiApp_toggle_show_register": {
+      "what": "Shows the new-user registration option on the sign-in screen.",
+      "example": "only you create people's accounts: you turn it off."
+    },
+    "tiMiApp_toggle_show_social": {
+      "what": "Shows the buttons to sign in with a social network.",
+      "example": "your company does not sign in through social networks: you turn them off."
+    },
+    "tiMiApp_colorPrincipal": {
+      "what": "Your brand's main color on the sign-in screen. If you do not change it, it uses the one your company already has in Company Design.",
+      "example": "the brand is green: you pick that green and it shows in the previews."
+    },
+    "tiMiApp_colorBoton": {
+      "what": "The color of the sign-in button. If you do not change it, it is worked out from the main color.",
+      "example": "you want an orange button that stands out: you pick it here."
+    },
+    "tiMiApp_fondoColor1": {
+      "what": "The first color of the sign-in background. If the background is solid, it is the only color.",
+      "example": "you pick dark blue as color 1 of the gradient."
+    },
+    "tiMiApp_fondoColor2": {
+      "what": "The second color of the background, blended with the first in the gradient or pattern.",
+      "example": "you pick light blue as color 2 of the gradient."
+    },
+    "tiMiApp_colorQuitar": {
+      "what": "Removes the color you chose and goes back to the company's color.",
+      "example": "you tried a color and did not like it: you tap \"Remove\" and the usual one returns."
+    },
+    "tiMiApp_logoCambiar": {
+      "what": "Choose an image from your computer to use as the logo on the sign-in screen (PNG, JPG, WebP, SVG or GIF, up to about 350 KB).",
+      "example": "you upload your company's new logo and it shows in the previews."
+    },
+    "tiMiApp_logoCompania": {
+      "what": "Removes the logo you uploaded here and goes back to using the company logo.",
+      "example": "you tried another logo and prefer the usual one: you tap the button."
+    },
+    "tiMiApp_fondoTipo": {
+      "what": "Choose how the background looks: solid color, gradient, image or brand pattern.",
+      "example": "you want a simple background: you choose \"Solid color\"."
+    },
+    "tiMiApp_fondoImagen": {
+      "what": "Choose an image from your computer for the background (up to about 700 KB). Choosing it switches the background to \"Image\".",
+      "example": "you upload a photo of your warehouse and it shows as the background in the previews."
+    },
+    "tiMiApp_fondoImagenQuitar": {
+      "what": "Removes the background image you uploaded.",
+      "example": "you no longer want the photo: you tap \"Remove image\"."
+    },
+    "tiMiApp_textoBienvenida": {
+      "what": "The welcome phrase shown on the sign-in screen (up to 80 characters).",
+      "example": "you write \"Welcome to your warehouse\"."
+    },
+    "tiMiApp_textoFormulario": {
+      "what": "The title of the sign-in form, which is also used on its button (up to 40 characters).",
+      "example": "you write \"Sign in\"."
+    },
+    "tiMiApp_textoBoton": {
+      "what": "The text of the button that leads to the sign-in form (up to 30 characters). It only applies to the phone app.",
+      "example": "you write \"Enter\"."
+    },
+    "tiMiApp_pedirCambio": {
+      "what": "Some things about the app are not changed by you, such as its icon color. Here you open a note to ask SGN to change them.",
+      "example": "you want another icon color: you tap \"Ask SGN for a change\" and explain it."
+    },
+    "tiMiApp_pedirTexto": {
+      "what": "Write what you want SGN to change (up to 500 characters).",
+      "example": "you write \"Change the icon color to green\"."
+    },
+    "tiMiApp_pedirEnviar": {
+      "what": "Sends your request to SGN with the text you wrote.",
+      "example": "you wrote what you need and tap \"Send to SGN\": it is recorded with a folio."
+    },
+    "tiMiApp_enlaceCopiar": {
+      "what": "Copies the address of your sign-in to paste into a message or email.",
+      "example": "you want to tell your team: you tap \"Copy link\" and paste it in the chat."
+    },
+    "tiMiApp_enlaceAbrir": {
+      "what": "Opens your sign-in in another tab to see how your users will see it.",
+      "example": "you published the changes: you tap \"Open\" and check it live."
+    },
+    "tiMiApp_enlaceQr": {
+      "what": "Downloads the QR code that leads to your sign-in, to print or share.",
+      "example": "you stick it at the warehouse entrance so people scan and sign in."
+    },
+    "tiMiApp_iconoDescargar": {
+      "what": "Downloads your app's icon as a PNG to use wherever you need it.",
+      "example": "you download it to put it in a presentation."
+    },
+    "tiMiAppTiendas_pedir": {
+      "what": "Asks SGN to build and publish your own app in the stores. It asks you to confirm first. SGN leaves its status and links here.",
+      "example": "you already hired the app: you tap \"Request my app\", confirm and the status changes to \"Requested\"."
+    },
+    "tiMiAppTiendas_abrir": {
+      "what": "Opens the link where your app is downloaded (Android file, Google Play or App Store).",
+      "example": "you tap \"Open\" next to Google Play: your app's store page opens."
+    },
+    "rrhh_filtroDepartamento": {
+      "what": "Keeps in the table only the people assigned to the department you choose. \"All\" removes this filter.",
+      "example": "you choose \"Purchasing\": only people who work in that department are shown."
+    },
+    "rrhh_nombres": {
+      "what": "The person's given name or names. It is required; with the surnames it forms their username.",
+      "example": "you write \"María Fernanda\"."
+    },
+    "rrhh_apellidos": {
+      "what": "The person's surnames. It is required; kept apart from the given names to build their username correctly.",
+      "example": "you write \"Gómez López\"."
+    },
+    "rrhh_correo": {
+      "what": "The person's work email. It is optional: it can be filled in later from their row.",
+      "example": "you write maria.gomez@yourcompany.com."
+    },
+    "rrhh_correoPersonal": {
+      "what": "A personal email, in case the person cannot check the work one yet. It is used to send them their login password.",
+      "example": "the person just joined and has no work email yet: you put the personal one."
+    },
+    "rrhh_puesto": {
+      "what": "The person's job position, from your company's list. Position-based permissions apply through it. It is optional when registering; if you leave it out, you choose it later on their row.",
+      "example": "you choose \"Warehouse clerk\"."
+    },
+    "rrhh_fechaIngreso": {
+      "what": "The day the person started working. It is optional: it can be filled in later.",
+      "example": "you pick March 3rd."
+    },
+    "rrhh_sitioAlta": {
+      "what": "Check a site where the person will work. It is the minimum required: check one, several or all.",
+      "example": "you check \"Monterrey\": the person is registered at that site."
+    },
+    "rrhh_sitioAltaTodos": {
+      "what": "Checks or unchecks all sites at once. With all checked, it also covers sites hired later.",
+      "example": "the person works across the company: you check \"All\"."
+    },
+    "rrhh_centroAlta": {
+      "what": "The cost center that registers the person. Only those of the sites you checked are listed (and, if the position limits them, those of that position). It is optional.",
+      "example": "you check a site and choose \"Monterrey DC\" from the list."
+    },
+    "rrhh_estatus": {
+      "what": "The person's human resources status (for example Active or Terminated). If you choose one marked \"Inactive\" in the catalog, their system access is also removed.",
+      "example": "the person resigns: you choose their leaving status and they can no longer sign in."
+    },
+    "rrhh_asignarTodos": {
+      "what": "Checks or unchecks all the options in the list at once.",
+      "example": "the person works in every department: you check \"All\"."
+    },
+    "rrhh_asignarOpcion": {
+      "what": "Check an option where the person will work (department, area, site or cost center, depending on the window).",
+      "example": "you check \"Warehouse\": the person is assigned to that area."
+    },
+    "rrhh_asignarBloqueada": {
+      "what": "A cost center that cannot be chosen yet. The label next to it says why: its site is not chosen, it lacks the site code, or it is inactive.",
+      "example": "it shows \"Its site is not chosen\": you first choose that site in the Sites column."
+    },
+    "rrhh_credMostrar": {
+      "what": "Shows the password that was just generated. It is only visible now; later it cannot be recovered.",
+      "example": "you activated the user: you tap \"Show\" and copy it to give to the person."
+    },
+    "rrhh_credReenviar": {
+      "what": "Sends the username and password to the person by email again.",
+      "example": "the email did not reach them: you tap \"Resend email\"."
+    },
+    "solicitudCodigo_ver": {
+      "what": "Opens the request detail: its data, photos and the trail of who had it and for how long.",
+      "example": "you want to know where your request stands: you open it and see whether it is with IT or with you."
+    },
+    "solicitudCodigo_completar": {
+      "what": "Opens the form to fill in or fix your request's data. It only shows while the request is in your hands.",
+      "example": "if IT asked you for a piece of data: you tap \"Complete data\", fill it in and send it again."
+    },
+    "solicitudCodigo_tomar": {
+      "what": "Takes the request into review: it stays in IT's hands so its data can be checked.",
+      "example": "a new request arrives: you take it into review and start checking it."
+    },
+    "solicitudCodigo_editarDatos": {
+      "what": "Opens the request's data so you can fix it while it is under review.",
+      "example": "the person typed the weight wrong: you fix it here."
+    },
+    "solicitudCodigo_crearCodigo": {
+      "what": "Creates the new code (SKU) with this request's data. Its SKU carries the letters of the area that asked for it and it is enabled where it was requested.",
+      "example": "the data is complete: you tap \"Create code\" and the request is closed with its SKU."
+    },
+    "solicitudCodigo_pedirDatos": {
+      "what": "Sends the request back to whoever made it, with a note of what is missing. The turn passes to that person.",
+      "example": "the package weight is missing: you tap \"Request data\" and write it in the note."
+    },
+    "solicitudCodigo_rechazar": {
+      "what": "Rejects the request and closes it, with the reason you write.",
+      "example": "that code already exists: you tap \"Reject\" and explain which one it is."
+    },
+    "solicitudCodigo_pedirTexto": {
+      "what": "Write here what you need (if requesting data) or the reason (if rejecting). It is required.",
+      "example": "you write \"The main package weight is missing\"."
+    },
+    "solicitudCodigo_pedirOk": {
+      "what": "Sends the action with the text you wrote.",
+      "example": "you wrote the reason and tap the button: the request changes hands."
+    },
+    "solicitudCodigo_guardar": {
+      "what": "Saves what you have so far, without sending it to IT yet. You can keep filling it in later.",
+      "example": "you are missing some information: you save what you have and continue tomorrow."
+    },
+    "solicitudCodigo_guardarEnviar": {
+      "what": "Saves and sends the request to IT for review. To send it, each of the 24 data items must be filled in or marked \"IT fills this in\".",
+      "example": "you filled everything in: you tap \"Save and send to IT\" and the request goes to IT."
+    },
+    "solicitudCodigo_sitio": {
+      "what": "The site where the code is needed. Leave it on \"All sites\" if it is used everywhere; if you pick one, you can also pick its cost center.",
+      "example": "the code is only used in Monterrey: you pick that site."
+    },
+    "solicitudCodigo_centro": {
+      "what": "The cost center of the chosen site where the code is used. It can only be chosen if the site has more than one.",
+      "example": "the Monterrey site has two centers: you choose \"Monterrey DC\"."
+    },
+    "solicitudCodigo_foto": {
+      "what": "The photo of that side of the item. You choose the file from your device and it is uploaded when you save.",
+      "example": "you photograph the front of the box and choose that image."
+    },
+    "solicitudCodigo_verFoto": {
+      "what": "Opens the photo already saved for that side of the item.",
+      "example": "you want to confirm the back photo: you tap \"View\" and it enlarges."
+    },
+    "solicitudCodigo_upc": {
+      "what": "The item's barcode (UPC), as printed on it. It is one of the 24 data items: you fill it in or check \"IT fills this in\".",
+      "example": "a box of gloves carries 7501234567890: you type it."
+    },
+    "solicitudCodigo_knownDescription": {
+      "what": "The name the item is usually known by. You fill it in or check \"IT fills this in\".",
+      "example": "\"Small blue glove\"."
+    },
+    "solicitudCodigo_customDescription": {
+      "what": "The own name your company gives the item, if it uses a different one. You fill it in or check \"IT fills this in\".",
+      "example": "\"Nitrile glove S (warehouse)\"."
+    },
+    "solicitudCodigo_mainUom": {
+      "what": "The item's main unit of measure (piece, box, liter…), taken from the Units of Measure catalog.",
+      "example": "gloves are counted by the piece: you choose \"Piece\"."
+    },
+    "solicitudCodigo_articleType": {
+      "what": "Whether it is a finished item or a raw material.",
+      "example": "a ready-to-use syringe is a finished item."
+    },
+    "solicitudCodigo_clientCode": {
+      "what": "The code the client uses for this item. It is optional.",
+      "example": "the client calls it \"GN-0045\": you type it."
+    },
+    "solicitudCodigo_height": {
+      "what": "The item's height, in centimeters.",
+      "example": "it is 12 cm high: you type 12."
+    },
+    "solicitudCodigo_length": {
+      "what": "The item's length, in centimeters.",
+      "example": "it is 20 cm long: you type 20."
+    },
+    "solicitudCodigo_width": {
+      "what": "The item's width, in centimeters.",
+      "example": "it is 8 cm wide: you type 8."
+    },
+    "solicitudCodigo_articleWeight": {
+      "what": "How much the item weighs, in kilograms.",
+      "example": "it weighs 0.25 kg: you type 0.25."
+    },
+    "solicitudCodigo_packageWeight": {
+      "what": "How much the main package weighs, in kilograms.",
+      "example": "the whole box weighs 3 kg: you type 3."
+    },
+    "solicitudCodigo_categoryInventario": {
+      "what": "The item's inventory category, taken from the \"Our Inventory Categories\" catalog.",
+      "example": "you choose \"Medical supplies\"."
+    },
+    "solicitudCodigo_categoryCompra": {
+      "what": "The item's purchasing category, taken from the \"Our Purchasing Categories\" catalog.",
+      "example": "you choose \"Recurring purchase\"."
+    },
+    "solicitudCodigo_categoryAlmacenamiento": {
+      "what": "The item's storage category (how it is kept), taken from the \"Our Storage Categories\" catalog.",
+      "example": "you choose \"Room temperature\"."
+    },
+    "solicitudCodigo_categoryRotacion": {
+      "what": "The item's turnover category (how fast it moves), taken from the \"Our Turnover Categories\" catalog.",
+      "example": "you choose \"High turnover\"."
+    },
+    "solicitudCodigo_categoryManejo": {
+      "what": "The item's special handling category, taken from the \"Our Special Handling Categories\" catalog.",
+      "example": "you choose \"Fragile\"."
+    },
+    "solicitudCodigo_categoryRiesgo": {
+      "what": "The item's risk category, taken from the \"Our Risk Categories\" catalog.",
+      "example": "you choose \"Low risk\"."
+    },
+    "solicitudCodigo_categoryVidautil": {
+      "what": "The item's shelf-life category (how long it lasts), taken from the \"Our Shelf Life Categories\" catalog.",
+      "example": "you choose \"Under 1 year\"."
+    },
+    "solicitudCodigo_categoryTipoCodigo": {
+      "what": "The item's code type, taken from the \"Our Code Type Categories\" catalog. It is optional.",
+      "example": "you choose the type that matches the code."
+    },
+    "soporteTi_buscarAyuda": {
+      "what": "Type a word from the error or from what happened to you. The list below gets shorter and keeps only the help articles that match.",
+      "example": "you type \"password\": only the help articles about passwords are shown."
+    },
+    "soporteTi_articulo": {
+      "what": "A quick help article from your company. Tap it to open it and read what the error means and what is needed; tap again to close it.",
+      "example": "you tap \"It will not let me save\": it opens and you see what to do."
+    },
+    "soporteTi_manual": {
+      "what": "Opens the manual that explains this in more detail (on a separate screen or page).",
+      "example": "the help was not enough: you tap \"View the manual\" and read the whole thing."
+    },
+    "soporteTi_meAyudo": {
+      "what": "Says this help article did help you. It is noted to know which articles work.",
+      "example": "the article solved your question: you tap \"It helped\"."
+    },
+    "soporteTi_noMeAyudo": {
+      "what": "Says this help article did not help you and opens a new request already started from it, so the help desk can assist you.",
+      "example": "the article did not solve your problem: you tap \"It did not help, ask for help\" and the request opens."
+    },
+    "soporteTi_miCaso": {
+      "what": "One of your support requests, with its status and the level where it is. When you tap it, its chat and progress open.",
+      "example": "you want to know if they already answered: you tap the request and see the chat."
+    },
+    "soporteTi_resumen": {
+      "what": "Tell in one sentence what happened. It is required.",
+      "example": "you write \"I cannot save an order\"."
+    },
+    "soporteTi_accion": {
+      "what": "What you were doing on that screen: a button, a column or an icon. With this the help desk checks whether you have the access it requires.",
+      "example": "you choose \"Button: Save\"."
+    },
+    "soporteTi_pantallaLibre": {
+      "what": "Write in your own words on which screen the problem happened (used when you cannot find it in the list or do not know which one it was).",
+      "example": "you write \"The orders one\"."
+    },
+    "soporteTi_accionLibre": {
+      "what": "Write in your own words what you were doing when the problem happened.",
+      "example": "you write \"I wanted to add an item\"."
+    },
+    "soporteTi_errorModo": {
+      "what": "Choose how to show the error: type it, upload an image of what you saw, or record the screen while repeating the action. A check mark means it is already filled in.",
+      "example": "you choose \"Upload image\" and send a screenshot of the red message."
+    },
+    "soporteTi_errorTexto": {
+      "what": "Type the error message just as you saw it on the screen.",
+      "example": "you type \"The code already exists\"."
+    },
+    "soporteTi_errorImagen": {
+      "what": "Choose an image of the error from your device (for example a screenshot). It reaches the case as evidence.",
+      "example": "you took a screenshot of the message: you tap the button and choose that image."
+    },
+    "soporteTi_errorVideo": {
+      "what": "Choose a video of the error from your device, if you already recorded one. It reaches the case as evidence.",
+      "example": "you already recorded the error with your phone: you choose that video."
+    },
+    "soporteTi_categoria": {
+      "what": "The type of problem (for example access, system error or question). With the category, the system knows which level the case enters and which evidence to ask for. It is required.",
+      "example": "you choose \"System error\"."
+    },
+    "soporteTi_opcion": {
+      "what": "An option for this question. Tap the one that fits; the chosen one is highlighted.",
+      "example": "you tap \"Yes\": it is marked."
+    },
+    "soporteTi_impactoNivel": {
+      "what": "How much this problem affects you in that area: None, Low, Medium or High. With this the system works out the priority.",
+      "example": "you cannot invoice and that stops everything: you mark \"High\"."
+    },
+    "soporteTi_cuandoOpcion": {
+      "what": "When the problem affects you (right now, today, this week or no date). Urgent ones raise the priority.",
+      "example": "it will not let you work right now: you mark \"It is happening and stops me\"."
+    },
+    "soporteTi_seguirTrabajando": {
+      "what": "Says whether you can keep working while it gets solved (Yes or No). If you cannot, the case is more urgent.",
+      "example": "you can enter other things meanwhile: you mark \"Yes\"."
+    },
+    "soporteTi_evidenciaDato": {
+      "what": "A piece of data the category asks for so it does not have to ask you again. Type it in the field.",
+      "example": "the category asks for the order number: you type it."
+    },
+    "soporteTi_evidenciaAdjuntar": {
+      "what": "Choose from your device the file (screenshot or file) the category asks for. It reaches the case as evidence.",
+      "example": "the category asks for a screenshot: you tap \"Choose file\" and pick the image."
+    },
+    "soporteTi_evidenciaVideo": {
+      "what": "Choose a video from your device, if you already recorded one, for this evidence.",
+      "example": "you already recorded the error with your phone: you choose that video."
+    },
+    "soporteTi_extra": {
+      "what": "Add another file you want to send besides what the category asks for.",
+      "example": "you have a second useful screenshot: you tap \"Add\" and choose it."
+    },
+    "soporteTi_quitarArchivo": {
+      "what": "Removes this file from what you are about to send. The file on your device is not deleted.",
+      "example": "you picked the wrong image: you tap the trash can and pick another."
+    },
+    "soporteTi_grabarParar": {
+      "what": "Stops the screen recording. The video is saved as evidence.",
+      "example": "you repeated the error: you tap \"Stop\" and the recording is saved."
+    },
+    "soporteTi_enviar": {
+      "what": "Sends the request to the support team. The summary, the category, when it affects you and whether you can keep working are required; the evidence is uploaded right after the case is created.",
+      "example": "you filled in the summary, category and when it affects you: you tap \"Send request\" and your case is created."
+    },
+    "soporteTi_verArchivos": {
+      "what": "Shows how many pieces of evidence (screenshots, recordings or files) the case has. When you tap it, the case opens so you can see them.",
+      "example": "you see a clip with a 3: you tap it and open the case to see the 3 pieces of evidence."
+    },
+    "soporteTi_abrirCaso": {
+      "what": "Opens this case's screen: its chat, trail and evidence.",
+      "example": "you tap the case folio and see everything that has been said."
+    },
+    "soporteTi_colaPestana": {
+      "what": "Switches between \"My queue\" (the cases you handle) and \"My level\" (those waiting at your level to be taken).",
+      "example": "you want to see what is waiting: you tap \"My level\"."
+    },
+    "soporteTi_tomar": {
+      "what": "Takes this case so you handle it. It is assigned to your name.",
+      "example": "you see an unattended case at your level: you tap \"Take\" and it becomes yours."
+    },
+    "soporteTi_pausarCaso": {
+      "what": "Puts on hold this case you are handling. It asks you to confirm first.",
+      "example": "you are waiting for the vendor's answer: you pause it and handle another."
+    },
+    "soporteTi_retomar": {
+      "what": "Resumes a case that was on hold, to continue with it.",
+      "example": "the vendor's answer arrived: you tap \"Resume\"."
+    },
+    "soporteTi_colaMinutos": {
+      "what": "Roughly how many minutes you still need to finish the case you are handling. With that the system recommends whether to finish first or pause to attend the urgent one.",
+      "example": "you need about 10 more minutes: you tap \"10\" and see the recommendation."
+    },
+    "soporteTi_pausarOtro": {
+      "what": "Pauses the case you are working on and handles the urgent one first. It is recorded.",
+      "example": "something urgent arrived and you need 30 more minutes: you pause yours and take the urgent one."
+    },
+    "soporteTi_terminarPrimero": {
+      "what": "You stay with your case and finish it first; the urgent one waits the time you indicated. It is recorded and Coordination is told.",
+      "example": "you need 5 more minutes: you finish first and then move on to the urgent one."
+    },
+    "soporteTi_kpiPeriodo": {
+      "what": "The period counted throughout the report: this month, last month, the quarter or all time.",
+      "example": "you want to compare with the previous month: you tap \"Last month\"."
+    },
+    "soporteTi_kpiTipo": {
+      "what": "Filters the report by case type: all, only Corrective or only Preventive.",
+      "example": "you want to see only problems that already happened: you tap \"Corrective\"."
+    },
+    "soporteTi_kpiAgrupar": {
+      "what": "Choose how to group the breakdown: by the reporter's department, by team (their direct boss) or by system department.",
+      "example": "you want to know which team reports the most: you tap \"Team (direct boss)\"."
+    },
+    "soporteTi_kpiGrupoFila": {
+      "what": "A group of the breakdown with its number of cases. When you tap it, the next column opens with what is inside.",
+      "example": "you tap \"Purchasing (12)\": the next column appears with its cases grouped."
+    },
+    "soporteCaso_tomar": {
+      "what": "Takes this case so you handle it. It is assigned to your name.",
+      "example": "the case is waiting at your level: you tap \"Take\" and from then on you handle it."
+    },
+    "soporteCaso_pausar": {
+      "what": "Puts this case on hold. It asks you to confirm first.",
+      "example": "you are waiting for the person's answer: you pause it and handle another."
+    },
+    "soporteCaso_retomar": {
+      "what": "Resumes this case that was on hold.",
+      "example": "the person answered: you tap \"Resume\" to continue."
+    },
+    "soporteCaso_pestana": {
+      "what": "Changes what you see in the chat: everything, only the evidence, or the team's internal notes.",
+      "example": "you are looking for a screenshot: you tap \"Only evidence\"."
+    },
+    "soporteCaso_pasoRecorrido": {
+      "what": "A step in the case's trail (it reached a level, first response, evidence added…). When you tap it, the chat takes you to that point.",
+      "example": "you tap \"Reached Level 2\": the chat moves to that moment."
+    },
+    "soporteCaso_escribir": {
+      "what": "Write your message for the case chat here. Ctrl + Enter sends it. What is written cannot be edited or deleted.",
+      "example": "you write \"I already tried signing out and nothing changed\"."
+    },
+    "soporteCaso_adjuntar": {
+      "what": "Choose a file from your device (a screenshot, video or other) to send as evidence. Maximum 12 MB.",
+      "example": "you have the error screenshot: you tap \"Attach\" and choose it."
+    },
+    "soporteCaso_quitarAdjunto": {
+      "what": "Removes the file you were going to send with your message.",
+      "example": "you attached the wrong file: you remove it and choose another."
+    },
+    "soporteCaso_enviar": {
+      "what": "Sends your message (and the file, if you attached one) to the case chat. What is written cannot be edited or deleted.",
+      "example": "you wrote your answer and tap \"Send\": it shows up in the chat."
+    },
+    "soporteCaso_abrirArchivo": {
+      "what": "Opens the evidence: an image is shown large and a file is downloaded.",
+      "example": "you tap the screenshot in the chat and it enlarges."
+    },
+    "soporteCaso_elegirPantalla": {
+      "what": "The screen where the problem happened. With it the system checks whether the person has the access that screen requires.",
+      "example": "the person said \"I do not know\": you pick the right screen from the list."
+    },
+    "soporteCaso_elegirAccion": {
+      "what": "What the person was doing on that screen (a button, a column or an icon).",
+      "example": "you choose \"Button: Save\"."
+    },
+    "soporteCaso_guardarPantalla": {
+      "what": "Saves in the case the screen and action you chose, and rechecks the access with them.",
+      "example": "you corrected the screen: you tap the button and the access review updates."
+    },
+    "soporteCaso_pedirEsteAcceso": {
+      "what": "Check an access the person is missing to request it. All the checked ones are requested at once.",
+      "example": "they are missing the Save button: you check it and then tap \"Request access\"."
+    },
+    "soporteCaso_mensajeAcceso": {
+      "what": "An optional message for the company administrator, explaining why the access is requested (up to 300 characters).",
+      "example": "you write \"They need it to enter orders\"."
+    },
+    "soporteCaso_accesosBien": {
+      "what": "Confirms the person's access is fine. It is only possible if the review found nothing missing.",
+      "example": "the review says nothing is missing: you tap \"I confirm they are fine\"."
+    },
+    "soporteCaso_accesosMal": {
+      "what": "Notes that something does not add up with the person's access.",
+      "example": "the person has the access but still cannot get in: you tap \"Something is off\"."
+    },
+    "soporteCaso_revisarOtraVez": {
+      "what": "Rechecks the access right now, in case they were just given.",
+      "example": "the administrator just gave the access: you tap \"Check again\" and the table updates."
+    },
+    "soporteCaso_entendiTexto": {
+      "what": "Write in your own words what you understood about the problem, so it is clear in the case.",
+      "example": "you write \"They cannot save because they lack the orders permission\"."
+    },
+    "soporteCaso_entendiGuardar": {
+      "what": "Saves in the case what you understood, with your name and the time.",
+      "example": "you finished writing what you understood: you tap \"Save what I understood\"."
+    },
+    "soporteCaso_avisar": {
+      "what": "Check this person to notify them: a note reaches their bell, without entering the chat. They must tap \"Noted\".",
+      "example": "you check their direct boss under \"Notify\" so they know about the problem."
+    },
+    "soporteCaso_invitar": {
+      "what": "Check this person to invite them to the case chat. They never see internal notes and must accept.",
+      "example": "you check a coworker who saw the same error: you invite them to the chat."
+    },
+    "soporteCaso_rapidoJefe": {
+      "what": "Checks their direct boss at once to notify them.",
+      "example": "you want the boss to know: you tap \"Direct boss\"."
+    },
+    "soporteCaso_rapidoLinea": {
+      "what": "Checks the whole chain of command (all their bosses upward) at once to notify them.",
+      "example": "the problem is serious: you tap \"Whole chain of command\"."
+    },
+    "soporteCaso_rapidoCompaneros": {
+      "what": "Checks their teammates at once to notify them.",
+      "example": "the error may happen to the whole team: you tap \"Teammates\"."
+    },
+    "soporteCaso_rapidoQuitar": {
+      "what": "Clears all the Notify and Invite marks you had set.",
+      "example": "you checked the wrong people: you tap \"Clear selection\" and start over."
+    },
+    "soporteCaso_gentesMensaje": {
+      "what": "An optional message that goes with the notice or invitation, to say why they are being told (up to 300 characters).",
+      "example": "you write \"The same thing happened to them, check their access\"."
+    },
+    "soporteCaso_gentesEnviar": {
+      "what": "Sends the notices and invitations you checked. If someone does not respond in time, the notice goes to their boss.",
+      "example": "you checked three people and tap \"Notify and invite (3)\"."
+    },
+    "soporteCaso_subir": {
+      "what": "Opens a window to move the case up to the next level. It asks for the reason, what you did, notes for whoever receives it and at least one piece of evidence.",
+      "example": "you cannot solve it at your level: you tap \"Move up a level\" and fill in the window."
+    },
+    "soporteCaso_devolver": {
+      "what": "Opens a window to send the case back to a lower level. It asks for the reason, what you did, notes and at least one piece of evidence.",
+      "example": "the case reached your level without the evidence: you tap \"Send back\" and explain what is missing."
+    },
+    "soporteCaso_moverDireccion": {
+      "what": "Choose whether the case moves up or is sent back. It changes the options below.",
+      "example": "you want to send it back instead of moving it up: you tap \"Send back\"."
+    },
+    "soporteCaso_moverA": {
+      "what": "The level the case moves to. It is required.",
+      "example": "you choose \"Level 2\"."
+    },
+    "soporteCaso_moverMotivo": {
+      "what": "Why you are moving it up or back. Choose the one that fits; it is required.",
+      "example": "you choose \"Requires permissions or configuration\"."
+    },
+    "soporteCaso_moverQueHice": {
+      "what": "What you did at your level before moving it. It is required and cannot be edited or deleted afterward.",
+      "example": "you write \"I checked their access and their role's; everything is fine\"."
+    },
+    "soporteCaso_moverNotas": {
+      "what": "Notes for whoever receives the case: what they need to know so they do not start from scratch. It is required.",
+      "example": "you write \"The user only fails at the north branch\"."
+    },
+    "soporteCaso_moverDeTodosModos": {
+      "what": "Check this box if you want to move the case up even though evidence the category asks for is missing. It is likely to be sent back.",
+      "example": "you do not have the recording and the case is urgent: you check it and move the case up anyway."
+    },
+    "soporteCaso_moverEnviar": {
+      "what": "Moves the case to the chosen level with what you wrote. Without a reason, \"what I did\" and evidence it is not possible.",
+      "example": "you filled everything in and tap \"Move up to Level 2\": the case changes level."
+    },
+    "soporteCaso_grabarPantalla": {
+      "what": "Records what you do on the screen (without audio) and saves it as evidence. The browser asks your permission to share the screen.",
+      "example": "you are going to repeat the error while recording: you tap \"Record screen\" and do it."
+    },
+    "soporteCaso_clasePregunta": {
+      "what": "Answer whether this may affect other people with the same role. \"No\" leaves it Corrective (only this person); \"Yes\" marks it Preventive and opens or links a general Support case.",
+      "example": "the error may happen to the whole warehouse role: you tap \"Yes, it may affect more people\"."
+    },
+    "soporteCaso_claseModo": {
+      "what": "Choose whether to open a new general Support case or link this case to one that is already open.",
+      "example": "there is already a general Support case for the same problem: you tap \"Link it to one already open\"."
+    },
+    "soporteCaso_claseTitulo": {
+      "what": "The short name of the general Support problem (what it is). It is required.",
+      "example": "you write \"Orders cannot be saved at the north branch\"."
+    },
+    "soporteCaso_claseNivel": {
+      "what": "The level that will handle the general Support case.",
+      "example": "you choose \"Level 2\"."
+    },
+    "soporteCaso_claseAvisar": {
+      "what": "If checked, the other people who could be affected are told it is already being looked into.",
+      "example": "there are 12 people with the same role: you check it and they get a notice."
+    },
+    "soporteCaso_claseGeneral": {
+      "what": "The open general Support case this case will be linked to. Those from the same screen are marked with a star.",
+      "example": "you choose the one with the star: it is from the same screen."
+    },
+    "soporteCaso_claseJuntar": {
+      "what": "Check a similar case (same screen and action, from the last 7 days) to link it to the same general Support case.",
+      "example": "you see two nearly identical cases: you check them and they get grouped into one."
+    },
+    "soporteCaso_claseGuardar": {
+      "what": "Saves the case's classification (Corrective or Preventive). A case marked Preventive does not go back to Corrective.",
+      "example": "you chose \"No\" and tap \"Leave as Corrective\": the case is classified."
+    },
+    "soporteCaso_generalResolver": {
+      "what": "Marks the general Support case as resolved. Each linked case goes back to the Help Desk to confirm with its user; none closes by itself.",
+      "example": "you fixed the underlying problem: you tap the button, write what you did and upload evidence."
+    },
+    "soporteCaso_resolver": {
+      "what": "Marks the case as resolved. It asks for what you did and a piece of evidence; the case goes back to the Help Desk to confirm with the user.",
+      "example": "you fixed the problem: you tap \"Mark resolved\" and fill in the window."
+    },
+    "soporteCaso_resolverQueHice": {
+      "what": "What you did to solve it. It is required, needs a few words and cannot be edited or deleted afterward.",
+      "example": "you write \"The orders permission was given and tested\"."
+    },
+    "soporteCaso_resolverEnviar": {
+      "what": "Marks the case as resolved with what you wrote and the evidence you added.",
+      "example": "you filled in what you did and uploaded a screenshot: you tap the button and the case goes to be confirmed."
+    },
+    "soporteCaso_conformidad": {
+      "what": "Says whether the user is satisfied. \"Satisfied\" lets you close the case; \"Not satisfied\" reopens it and sends it back to the level that worked on it.",
+      "example": "the user says it works now: you tap \"Satisfied\"."
+    },
+    "soporteCaso_causa": {
+      "what": "The cause of the problem, from the list of causes. It is required to be able to close the case.",
+      "example": "you choose \"Missing permission\"."
+    },
+    "soporteCaso_cerrarQueHice": {
+      "what": "What was done to solve the problem. It is required and stays in the case.",
+      "example": "you write \"The right role was assigned and the user confirmed it now saves\"."
+    },
+    "soporteCaso_cerrarEvidencia": {
+      "what": "Check a piece of evidence already uploaded to the case to use as proof that it is resolved.",
+      "example": "you check the screenshot where the order now shows as saved."
+    },
+    "soporteCaso_cerrarQueDijo": {
+      "what": "What the user said: what is still failing. It is required when reopening the case.",
+      "example": "you write \"It still will not let me save the order\"."
+    },
+    "soporteCaso_cerrarCaso": {
+      "what": "Closes the case (if the user is satisfied) or reopens it (if not), depending on what you chose above.",
+      "example": "the user is satisfied and you wrote what was done: you tap \"Close case\"."
+    },
+    "soporteCaso_intentoCanal": {
+      "what": "By what means you tried to reach the user: chat, call, email or other.",
+      "example": "you phoned them: you choose \"Call\"."
+    },
+    "soporteCaso_intentoNota": {
+      "what": "What you did and what happened in that contact attempt (up to 500 characters).",
+      "example": "you write \"No answer, left a message\"."
+    },
+    "soporteCaso_intentoAgregar": {
+      "what": "Records this contact attempt in the case. You need 3 to be able to close without a response.",
+      "example": "you called and they did not answer: you tap \"Record attempt\"."
+    },
+    "soporteCaso_cerrarSinRespuesta": {
+      "what": "Closes the case without a response from the user. It is only possible with the 3 contact attempts recorded; if the user writes later, the case reopens.",
+      "example": "you recorded your 3 attempts and nobody answers: you tap \"Close without response\"."
+    },
+    "soporteCaso_reabrirTexto": {
+      "what": "What is still failing, to reopen the case. It is required.",
+      "example": "you write \"The error showed up again today\"."
+    },
+    "soporteCaso_reabrir": {
+      "what": "Reopens the closed case with what you wrote. It is only possible within the deadline shown above.",
+      "example": "the problem came back the next day: you tap \"Reopen\" within the deadline."
+    },
+    "soporteCaso_estrella": {
+      "what": "One star of the rating, from 1 to 5. Tap the one that matches how you were attended; choosing one is required.",
+      "example": "the service was excellent: you tap the fifth star."
+    },
+    "soporteCaso_calificarEtiqueta": {
+      "what": "A short phrase describing how the service was. Tap the ones that apply; they help explain your rating.",
+      "example": "you tap \"Fast and clear\"."
+    },
+    "soporteCaso_calificarComentario": {
+      "what": "An optional comment to tell in your own words how it went.",
+      "example": "you write \"They explained everything step by step\"."
+    },
+    "soporteCaso_calificarEnviar": {
+      "what": "Sends your rating. Once sent, it is recorded in the case.",
+      "example": "you chose 5 stars and a tag: you tap \"Rate\" and it is saved."
+    },
+    "equipo_filtroBuscar": {
+      "what": "Type a word to keep on the board only the activities that contain it.",
+      "example": "you type \"inventory\": only activities about inventory are shown."
+    },
+    "equipo_filtroPersona": {
+      "what": "Keeps only the activities of the person you choose, of your team, yours, or of people outside your team.",
+      "example": "you choose \"My team\": the board shows only what your people are doing."
+    },
+    "equipo_filtroTipo": {
+      "what": "Keeps only the activities of the type you choose: Fixed, One-off or Recurring.",
+      "example": "you choose \"Recurring\": only those that repeat are shown."
+    },
+    "equipo_filtroRealizacion": {
+      "what": "Keeps only the activities by how they are done: On site, Remote or Mixed.",
+      "example": "you choose \"Remote\": only those done remotely are shown."
+    },
+    "equipo_filtroSitio": {
+      "what": "Keeps only the activities linked to the site you choose.",
+      "example": "you choose \"North\": only the North site's activities are shown."
+    },
+    "equipo_filtroDepto": {
+      "what": "Keeps only the activities of the department you choose.",
+      "example": "you choose \"Warehouse\": only that department's activities are shown."
+    },
+    "equipo_filtroArea": {
+      "what": "Keeps only the activities of the area you choose. The areas already used in activities are listed.",
+      "example": "you choose \"Receiving\": only that area's activities are shown."
+    },
+    "equipo_filtroPlan": {
+      "what": "Keeps only the activities linked to the work plan you choose, or those not linked to any plan.",
+      "example": "you choose \"Annual plan\": only that plan's activities are shown."
+    },
+    "equipo_filtroUrgente": {
+      "what": "If checked, the board shows only the urgent activities.",
+      "example": "there are many activities and you only want the urgent ones: you check \"Only urgent\"."
+    },
+    "equipo_filtroLimpiar": {
+      "what": "Removes all the filters at once and shows everything again.",
+      "example": "you no longer want any of the filters: you tap \"Clear\"."
+    },
+    "equipo_vista": {
+      "what": "Changes the way you see the same thing: Board, Timeline or Log. The same filters apply in all three.",
+      "example": "you want to see what is finished: you tap \"Log\"."
+    },
+    "equipo_periodoDesde": {
+      "what": "The first day of the period shown.",
+      "example": "you pick the 1st of the month."
+    },
+    "equipo_periodoHasta": {
+      "what": "The last day of the period shown.",
+      "example": "you pick today."
+    },
+    "equipo_agruparOpcion": {
+      "what": "Choose how the timeline is grouped: by activity, by user or by site.",
+      "example": "you want to see what each person did: you tap \"By user\"."
+    },
+    "equipo_tarjeta": {
+      "what": "An activity on the board. When you tap it, its detail opens: people, status, history and the buttons for what you can do with it.",
+      "example": "you tap \"Gas count\": you see who is doing it and how it is going."
+    },
+    "equipo_registroFila": {
+      "what": "A row of the Log: an activity finished by a person. When you tap it, that activity opens.",
+      "example": "you tap yesterday's row to see who finished the activity and when."
+    },
+    "equipo_personaHoy": {
+      "what": "A person's card: their photo, where they work today and what they are on. When you tap it, the board filters to their stuff; tap again to remove the filter.",
+      "example": "you tap Marco's card: the board shows only his activities."
+    },
+    "equipo_cambiarDia": {
+      "what": "Opens a window to change where that person works today (corporate, a unit, home office or absent) and which of their activities they are on now.",
+      "example": "today Marco is working from home: you tap the pencil and choose \"Home office\"."
+    },
+    "equipo_semanaAbrir": {
+      "what": "Opens or closes the table of where each person worked in the last 5 days. This keeps the day-to-day in the record.",
+      "example": "you want to know where everyone was this week: you open the table."
+    },
+    "equipo_semanaPersona": {
+      "what": "The people's names go here: each row of this table says where that person worked each day.",
+      "example": "you look for Rosario and see in her row where she was each day."
+    },
+    "equipo_semanaDia": {
+      "what": "A day of the week. Below it you see where each person worked that day.",
+      "example": "you look at the \"Wed 25\" column to see who was at home that day."
+    },
+    "equipo_accTomar": {
+      "what": "You assign yourself this activity, which was unassigned. It is confirmed in your name and whoever created it is told.",
+      "example": "you see a free activity you can do: you tap \"I take it\"."
+    },
+    "equipo_accConfirmar": {
+      "what": "You confirm that you accept this activity assigned to you.",
+      "example": "you were assigned \"Check racks\": you tap \"Confirm\" to say you will do it."
+    },
+    "equipo_accEmpezar": {
+      "what": "You say you have started working on this activity; it goes to \"In progress\".",
+      "example": "you get to the warehouse and start the count: you tap \"Start\"."
+    },
+    "equipo_accPausar": {
+      "what": "Puts your part of the activity on hold. It asks for the reason.",
+      "example": "you are called to another urgent task: you tap \"Pause\" and write why."
+    },
+    "equipo_accReanudar": {
+      "what": "Resumes your part of the activity that was on hold.",
+      "example": "you finished the urgent thing: you tap \"Resume\" and continue."
+    },
+    "equipo_accEnviarValidar": {
+      "what": "You say you have finished your part; it goes to \"In validation\" to be reviewed.",
+      "example": "you finished the count: you tap \"Send to validate\"."
+    },
+    "equipo_accValidar": {
+      "what": "You approve the finished activity: it goes to Done and is kept in the Log.",
+      "example": "you checked the work and it is fine: you tap \"Validate\"."
+    },
+    "equipo_accRegresar": {
+      "what": "Sends the activity back to the person because something is missing. It asks for the reason.",
+      "example": "a piece of data was not noted: you tap \"Return\" and explain it."
+    },
+    "equipo_accPasar": {
+      "what": "You hand this activity over to another person, with a reason. If you have a direct boss, they approve it before it changes hands.",
+      "example": "you are in training all week: you tap \"Pass…\" and choose to whom."
+    },
+    "equipo_accPaseAprobar": {
+      "what": "You approve the activity passing from one person to another.",
+      "example": "your teammate asked to pass an activity: you tap \"Approve\" and the change is made."
+    },
+    "equipo_accPaseRechazar": {
+      "what": "You reject the pass: the activity stays with whoever had it.",
+      "example": "the change is not a good idea: you tap \"Reject\"."
+    },
+    "equipo_accPaseRetirar": {
+      "what": "You withdraw your request to pass the activity, before it is resolved.",
+      "example": "you no longer need to pass it: you tap \"Withdraw pass\"."
+    },
+    "equipo_accCambiar": {
+      "what": "Opens the activity's form to change its data: title, type, sites, date and more.",
+      "example": "the deadline moved: you tap \"Change\" and pick the new one."
+    },
+    "equipo_accAsignar": {
+      "what": "Assigns the activity to one or more people from the list.",
+      "example": "the activity was unassigned: you tap \"Assign\" and choose whom."
+    },
+    "equipo_accCancelar": {
+      "what": "Cancels the activity. It asks for the reason.",
+      "example": "it is not going to be done: you tap \"Cancel activity\" and write why."
+    },
+    "equipo_accQuitarPersona": {
+      "what": "Removes this person from the activity. It is only possible while they have not started yet.",
+      "example": "you assigned the wrong person: you tap the X next to their name."
+    },
+    "equipo_fTitulo": {
+      "what": "What has to be done: the activity's name. It is required.",
+      "example": "\"Count the warehouse extinguishers\"."
+    },
+    "equipo_fTipo": {
+      "what": "Whether the activity is Fixed, One-off or Recurring. A Recurring one repeats every so often, set further down.",
+      "example": "a weekly cleaning is \"Recurring\"."
+    },
+    "equipo_fUrgente": {
+      "what": "Marks the activity as urgent: it shows with a tag and can be filtered.",
+      "example": "a machine broke and has to be handled today: you mark it urgent."
+    },
+    "equipo_fRealizacion": {
+      "what": "How it is done: On site, Remote or Mixed.",
+      "example": "it is done at the warehouse: you choose \"On site\"."
+    },
+    "equipo_fSitio": {
+      "what": "Check the site or sites where the activity is done.",
+      "example": "you check \"Monterrey\"."
+    },
+    "equipo_fDepto": {
+      "what": "The department the activity belongs to. It is optional.",
+      "example": "you choose \"Warehouse\"."
+    },
+    "equipo_fArea": {
+      "what": "The activity's area. Type a new one or pick one you already use. It is optional.",
+      "example": "you write \"Receiving\"."
+    },
+    "equipo_fFecha": {
+      "what": "The deadline to finish the activity. It is optional.",
+      "example": "you pick Friday."
+    },
+    "equipo_fDetalle": {
+      "what": "More details about what has to be done (up to 1000 characters). It is optional.",
+      "example": "you write \"Check expiry dates and note the ones about to expire\"."
+    },
+    "equipo_fQuien": {
+      "what": "Choose whether to assign the activity to people now or leave it unassigned so someone takes it.",
+      "example": "you want whoever can to take it: you choose \"Leave it unassigned\"."
+    },
+    "equipo_fPrincipal": {
+      "what": "When you assign several people, choose who is the main person in charge of the activity.",
+      "example": "you assign three people and choose Ana as the main one."
+    },
+    "equipo_fPersonas": {
+      "what": "How many people are needed to do the activity (from 1 to 20).",
+      "example": "2 people are needed: you type 2."
+    },
+    "equipo_buscarPersona": {
+      "what": "Type a name to keep in the list only the people who match.",
+      "example": "you type \"ros\": Rosario shows up."
+    },
+    "equipo_persona": {
+      "what": "Check this person. If it shows \"Absent\", they are not available today; \"Free\" means they have nothing in progress.",
+      "example": "you check \"Marco Ríos\" to assign the activity to him."
+    },
+    "equipo_motivo": {
+      "what": "The reason (or comment) for what you are about to do: pause, return, cancel or pass the activity. It is kept in the history.",
+      "example": "you write \"The cable is missing to finish\"."
+    },
+    "equipo_pasarDe": {
+      "what": "When you have the activity along with others, choose whose part you are passing.",
+      "example": "two people do the activity and you pass yours."
+    },
+    "equipo_pasarEnviar": {
+      "what": "Sends the pass of the activity. With a direct boss it waits for their approval; without one it happens right away and everyone is told.",
+      "example": "you chose Rosario and the reason: you tap the button and your boss receives the request."
+    },
+    "equipo_diaDonde": {
+      "what": "Choose where the person works today: corporate, a unit, home office or absent.",
+      "example": "if Marco works from home: you choose \"Home office\"."
+    },
+    "equipo_diaUnidad": {
+      "what": "The unit (site) where the person works today. It only shows if you chose \"In unit\".",
+      "example": "you choose \"Monterrey\"."
+    },
+    "equipo_diaAusencia": {
+      "what": "The reason for the person's absence today. It only shows if you chose \"Absent\".",
+      "example": "you choose \"Vacation\"."
+    },
+    "equipo_diaAhora": {
+      "what": "Which of your in-progress activities you are working on right now, or \"None\".",
+      "example": "you have two in progress and are on \"Gas count\": you choose it."
+    },
+    "equipo_descargaFormato": {
+      "what": "Choose the format of the file to download: Excel (.xlsx) or PDF.",
+      "example": "you want to email it: you choose \"PDF\"."
+    },
+    "planes_pestanaPlan": {
+      "what": "One tab for each open plan. When you tap it you see that plan. The little dot says whose it is: yours, shared with you or your team's.",
+      "example": "you open two plans: you switch between them by tapping their tab."
+    },
+    "planes_cerrarPestana": {
+      "what": "Closes only this tab. The plan is not deleted or closed: you reopen it from the list.",
+      "example": "you finished reviewing a plan: you tap the X on its tab."
+    },
+    "planes_filtroOpcion": {
+      "what": "Filters the activities: To do, Overdue, Done or All. The number says how many there are.",
+      "example": "you want what is late: you tap \"Overdue\"."
+    },
+    "planes_rolOpcion": {
+      "what": "Filters by your role in the activity: everything, where you are in charge, or where you carry it out.",
+      "example": "you want only what you have to do: you tap \"I carry out\"."
+    },
+    "planes_abrirActividad": {
+      "what": "Opens this activity's detail, with its comments.",
+      "example": "you want to leave a comment: you tap the activity's name."
+    },
+    "planes_estadoEnCurso": {
+      "what": "Marks this activity as in progress: work on it has started.",
+      "example": "you start the review: you tap the button and it goes to \"In progress\"."
+    },
+    "planes_estadoHecha": {
+      "what": "Marks this activity as done.",
+      "example": "you finished the training: you tap the check."
+    },
+    "planes_estadoPendiente": {
+      "what": "Sends this activity back to pending, as if it had not been started.",
+      "example": "you marked it done by mistake: you send it back to pending."
+    },
+    "planes_filaRama": {
+      "what": "Opens or closes this branch: shows or hides the rows inside it.",
+      "example": "a row has many inside: you tap the arrow and they hide."
+    },
+    "planes_filaEquipo": {
+      "what": "Creates an activity on the Team Work board linked to this row, to hand it to a person. It opens \"New activity\" with the row's name and date already filled in.",
+      "example": "you want someone on the team to do this row: you tap \"Assign in Team…\"."
+    },
+    "planes_filaAgregarDentro": {
+      "what": "Adds a row inside this one, one level down.",
+      "example": "a row is missing steps: you tap \"Add inside\" and write the first one."
+    },
+    "planes_filaEditar": {
+      "what": "Opens the row so you can change its name, owner, who carries it out, dates or note.",
+      "example": "the date moved: you tap the pencil and change the \"To\" date."
+    },
+    "planes_filaSubir": {
+      "what": "Moves this row up one place among those at its same level.",
+      "example": "you want it to go before the previous one: you move it up."
+    },
+    "planes_filaBajar": {
+      "what": "Moves this row down one place among those at its same level.",
+      "example": "you want it to go after the next one: you move it down."
+    },
+    "planes_filaQuitar": {
+      "what": "Removes the row. If it has rows inside, they are removed too. It asks you to confirm first.",
+      "example": "you added a duplicate: you remove it and confirm."
+    },
+    "planes_fNombre": {
+      "what": "The row's name: what has to be done. It is required.",
+      "example": "\"Review supplier contracts\"."
+    },
+    "planes_fResponsable": {
+      "what": "The person in charge of this row. Type a name or pick one from the list.",
+      "example": "you type \"Ana\" and pick \"Ana Torres\"."
+    },
+    "planes_fEjecuta": {
+      "what": "The person who does the work. Type a name or pick one from the list; you can enter several names.",
+      "example": "if Ana is in charge and Marco carries it out: you type \"Marco\"."
+    },
+    "planes_fDel": {
+      "what": "The day the row starts. Enter both dates or neither; with both, it shows as a bar on the schedule.",
+      "example": "it starts on Monday: you pick that date."
+    },
+    "planes_fAl": {
+      "what": "The day the row ends. Enter both dates or neither; with both, it shows as a bar on the schedule.",
+      "example": "it must be done by Friday: you pick that date."
+    },
+    "planes_fNota": {
+      "what": "An optional note for the row (up to 1000 characters).",
+      "example": "you write \"Waiting for the client to send the file\"."
+    },
+    "planes_cancelMotivo": {
+      "what": "Why you are cancelling the plan. Cancelling is final: it becomes read-only with this reason and cannot be reactivated.",
+      "example": "you write \"The project was cancelled\"."
+    },
+    "planes_cancelPlan": {
+      "what": "Cancels the plan for good, with the reason you wrote.",
+      "example": "you wrote the reason and tap \"Cancel plan\": it is marked Cancelled."
+    },
+    "planes_mNombre": {
+      "what": "The plan's name. It is required.",
+      "example": "\"Warehouse annual plan 2027\"."
+    },
+    "planes_mDescripcion": {
+      "what": "An optional description of the plan (up to 500 characters).",
+      "example": "you write \"Goals for the year for the DC\"."
+    },
+    "planes_mNivel": {
+      "what": "The name of this level of the plan (up to 30 characters). Levels are the layers of the plan, from top to bottom.",
+      "example": "level 1: \"Project\", level 2: \"Activity\", level 3: \"Subactivity\"."
+    },
+    "planes_mAgregarNivel": {
+      "what": "Adds one more level to the plan, with its own name.",
+      "example": "you want one more level for the subtasks: you tap \"Add level\"."
+    },
+    "planes_mQuitarNivel": {
+      "what": "Removes the plan's last level. A level that already has rows cannot be removed.",
+      "example": "you have one level too many: you tap \"Remove last level\"."
+    },
+    "planes_repCuales": {
+      "what": "Choose which activities go in the report: all, only pending and in progress, only done, or only yours.",
+      "example": "you want to report only what is left: you choose \"Only pending and in progress\"."
+    },
+    "planes_repColumna": {
+      "what": "Check a column you want to see on the report's \"By activity\" sheet.",
+      "example": "you also want to see progress: you check \"Progress\"."
+    },
+    "planes_repFormato": {
+      "what": "Choose the report file's format: Excel or PDF.",
+      "example": "you are going to print it: you choose \"PDF\"."
+    },
+    "planes_repComentarios": {
+      "what": "If checked, the report also includes a sheet with the plan's comments.",
+      "example": "you want a record of what was said: you check it."
+    },
+    "planes_impPlantilla": {
+      "what": "Downloads the Excel (.xlsx) template to fill in with the activities you want to load into the plan.",
+      "example": "you download it, fill it in with your activities and then upload it."
+    },
+    "planes_impArchivo": {
+      "what": "Choose from your device the filled-in Excel (.xlsx) file. You will see a preview before loading it.",
+      "example": "you choose \"activities.xlsx\" and review the preview."
+    },
+    "planes_impCargar": {
+      "what": "Loads into the plan the correct rows from the preview. Those with errors are not loaded.",
+      "example": "the preview says 18 are fine: you tap \"Load the 18 correct ones\"."
+    },
+    "planes_impErrores": {
+      "what": "Downloads in Excel the rows with errors, so you can fix them and upload them again.",
+      "example": "3 had errors: you download them, fix them and upload them again."
+    },
+    "planes_impOtro": {
+      "what": "Goes back to the start of this window to choose another file.",
+      "example": "you uploaded the wrong file: you tap the button and choose another."
+    },
+    "planes_plNombre": {
+      "what": "The name this template will be saved under (up to 120 characters).",
+      "example": "you write \"Warehouse annual plan\"."
+    },
+    "planes_plRenombrarCampo": {
+      "what": "The template's new name. It is saved when you tap \"Save\".",
+      "example": "you change \"Annual plan\" to \"Annual plan 2027\"."
+    },
+    "planes_plRenombrar": {
+      "what": "Changes this template's name. Plans you already created with it do not change.",
+      "example": "you want a clearer name: you tap the pencil and change it."
+    },
+    "planes_plEliminar": {
+      "what": "Deletes this template. It asks you to confirm first. Plans you already created with it do not change.",
+      "example": "you no longer use that template: you tap the trash can and confirm."
+    },
+    "planes_shRol": {
+      "what": "This person's role in the plan: View (only looks at it), Collaborate (adds activities and marks the ones that are theirs) or Administer (also changes the plan, the levels and who it is shared with). It changes when you pick another.",
+      "example": "you change Marco from \"View\" to \"Collaborate\": now he can mark activities done."
+    },
+    "planes_shQuitar": {
+      "what": "Stops sharing the plan with this person: they will no longer see it.",
+      "example": "if Marco no longer takes part: you tap the X next to his name."
+    },
+    "planes_shNombre": {
+      "what": "Type the name of a person in your company to share the plan with them, or pick them from the list.",
+      "example": "you type \"Rosa\" and pick \"Rosa Díaz\"."
+    },
+    "planes_shRolNuevo": {
+      "what": "The role the person you are adding will have: View (only looks), Collaborate (adds activities and marks their own) or Administer (also changes the plan and who it is shared with).",
+      "example": "you choose \"Collaborate\" so they can mark activities."
+    },
+    "planes_shJefe": {
+      "what": "If on, your direct boss (according to the org chart) can see this plan, read-only. It starts off.",
+      "example": "you want your boss to see your progress: you turn it on."
+    },
+    "miApp_nombreAbreviado": {
+      "what": "The short name of your app: it is the one shown under the icon on the phone. It starts as the one the system suggests from your company's name, but you can change it (up to 12 letters).",
+      "example": "your company is called «Kino Energy Services» and the app suggests «KINO ENERGY»: you change it to «KINO» so it fits better."
+    },
+    "miApp_nombreSugerido": {
+      "what": "Puts the short name back to the one the system suggests from your company's name. It only shows once you have typed your own.",
+      "example": "you changed the name and prefer the original: you tap «Use the suggested one» and the system's comes back."
+    },
+    "appLogoOpcion": {
+      "what": "Choose which of the logos the company already has loaded (Light, Dark or Institutional) the app uses. Each card shows it on its style's background: white, dark or the company color. With «Change» you can upload a different one.",
+      "example": "your app has a dark background and the light logo is hard to read: you choose the Dark style logo."
+    },
     "saasApps_detailEdit": {
       "what": "Opens the window to change this app's name, sector, status, icon and colors.",
       "example": "the app is called \"Route\" and you want to change its color: you tap the pencil."

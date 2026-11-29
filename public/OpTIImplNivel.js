@@ -41,8 +41,8 @@ function taskRow(level, task) {
     const meta = task.status === 'done'
         ? [t('main.implTaskDoneOn', { date: stampDay(task.doneAt) }), task.doneBy ? t('main.implTaskBy', { by: task.doneBy }) : ''].filter(Boolean).join(' · ')
         : (task.status === 'na' ? [t('main.implTaskNaOn', { date: stampDay(task.doneAt) }), task.doneBy ? t('main.implTaskBy', { by: task.doneBy }) : ''].filter(Boolean).join(' · ') : '');
-    const open = task.href ? `<a class="impl-go" href="${esc(task.href)}">${esc(t('main.implTaskOpen'))}</a>` : '';
-    return `<div class="impl-task"><span class="impl-ck impl-ck-${esc(task.status)}" title="${esc(t(`main.implTaskState_${task.status}`))}" aria-label="${esc(t(`main.implTaskState_${task.status}`))}"></span>
+    const open = task.href ? `<a class="impl-go" data-help-key="tiImpl_irPantalla" href="${esc(task.href)}">${esc(t('main.implTaskOpen'))}</a>` : '';
+    return `<div class="impl-task"><span class="impl-ck impl-ck-${esc(task.status)}" data-help-key="tiImpl_estadoPaso" title="${esc(t(`main.implTaskState_${task.status}`))}" aria-label="${esc(t(`main.implTaskState_${task.status}`))}"></span>
         <div><b>${esc(name)}</b>${meta ? `<span class="impl-task-meta">${esc(meta)}</span>` : ''}</div>${open}</div>`;
 }
 function render() {

@@ -80,7 +80,7 @@ function mount(container, options) {
             html += `<div class="thr-msg${c.isMine ? ' thr-mine' : ''}${c.mentionsMe ? ' thr-mentions-me' : ''}"><span class="thr-av" aria-hidden="true">${esc(initials(c.authorName))}</span>
                 <div class="thr-bubble"><div class="thr-by"><b>${esc(c.isMine ? t('main.thrYou') : c.authorName)}</b><time datetime="${esc(c.createdAt)}" title="${esc(`${c.createdAt} UTC`)}">${esc(stampText(c.createdAt))}</time></div><div class="thr-body">${bodyHtml(c)}</div></div></div>`;
         });
-        if (state.hasMore) html += `<button type="button" class="btn btn-secondary thr-more" data-thr="more">${esc(t('main.thrMore'))}</button>`;
+        if (state.hasMore) html += `<button type="button" class="btn btn-secondary thr-more" data-thr="more" data-help-key="hilos_verMas">${esc(t('main.thrMore'))}</button>`;
         const atBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 60;
         listEl.innerHTML = html;
         if (atBottom || options.stickBottom !== false) listEl.scrollTop = listEl.scrollHeight;
@@ -192,7 +192,7 @@ function mount(container, options) {
         const q = fold(found.query);
         suggestions = state.people.filter((p) => !q || fold(p.name).split(/\s+/).some((w) => w.startsWith(q)) || fold(p.name).startsWith(q)).slice(0, 6);
         if (!suggestions.length) { hideSuggestions(); return; }
-        box.innerHTML = suggestions.map((p, i) => `<button type="button" role="option" class="thr-sug-item${i === 0 ? ' active' : ''}" data-thr="pick" data-user="${p.id}">${esc(p.name)}</button>`).join('');
+        box.innerHTML = suggestions.map((p, i) => `<button type="button" role="option" class="thr-sug-item${i === 0 ? ' active' : ''}" data-thr="pick" data-user="${p.id}" data-help-key="hilos_mencion">${esc(p.name)}</button>`).join('');
         box.hidden = false;
     }
     function pick(input, person) {

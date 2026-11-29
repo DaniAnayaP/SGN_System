@@ -238,7 +238,7 @@ function updateMoreBar() {
     if (!bar) {
         bar = document.createElement('span');
         bar.className = 'sku-more-bar tpl-muted';
-        bar.innerHTML = '<span class="sku-more-text" aria-live="polite"></span><button type="button" class="btn btn-secondary sku-more-btn" data-hab-more></button><button type="button" class="btn btn-secondary sku-more-btn" data-hab-all></button>';
+        bar.innerHTML = '<span class="sku-more-text" aria-live="polite"></span><button type="button" class="btn btn-secondary sku-more-btn" data-hab-more data-help-key="tiHabilitacion_mostrarMas"></button><button type="button" class="btn btn-secondary sku-more-btn" data-hab-all data-help-key="tiHabilitacion_mostrarTodos"></button>';
         bar.querySelector('[data-hab-more]').addEventListener('click', () => drawCodeRows(NEXT_ROWS));
         bar.querySelector('[data-hab-all]').addEventListener('click', () => drawAllCodeRows());
         toolbar.prepend(bar);
@@ -354,9 +354,9 @@ function columnCell(col, key, g, readOnly) {
         const covered = g.all || g.sites.has(col.site.code);
         const on = covered || g.centers.has(col.center.id);
         const full = `${siteLabel(col.site)} › ${col.center.name || col.center.code}`;
-        return `<td class="hab-col-center"><input type="checkbox" data-hab-center="${esc(key)}" data-center="${col.center.id}" data-site="${esc(col.site.code)}"${on ? ' checked' : ''}${covered || readOnly ? ' disabled' : ''} aria-label="${esc(full)}"></td>`;
+        return `<td class="hab-col-center"><input type="checkbox" data-hab-center="${esc(key)}" data-center="${col.center.id}" data-site="${esc(col.site.code)}" data-help-key="tiHabilitacion_centro"${on ? ' checked' : ''}${covered || readOnly ? ' disabled' : ''} aria-label="${esc(full)}"></td>`;
     }
-    return `<td class="${col.multi ? 'hab-site-start' : ''}"><input type="checkbox" data-hab-site="${esc(key)}" data-site="${esc(col.site.code)}"${g.all || g.sites.has(col.site.code) ? ' checked' : ''}${g.all || readOnly ? ' disabled' : ''} aria-label="${esc(siteLabel(col.site))}"></td>`;
+    return `<td class="${col.multi ? 'hab-site-start' : ''}"><input type="checkbox" data-hab-site="${esc(key)}" data-site="${esc(col.site.code)}" data-help-key="tiHabilitacion_sitio"${g.all || g.sites.has(col.site.code) ? ' checked' : ''}${g.all || readOnly ? ' disabled' : ''} aria-label="${esc(siteLabel(col.site))}"></td>`;
 }
 function renderMatrix() {
     const readOnly = !canEdit;
@@ -372,7 +372,7 @@ function renderMatrix() {
         const g = modal.grid.get(gridKey(a));
         const dis = readOnly ? ' disabled' : '';
         body += `<tr data-key="${esc(gridKey(a))}"><td>${esc(areaLabel(a.department, a.area))}</td>
-            <td><input type="checkbox" data-hab-all="${esc(gridKey(a))}"${g.all ? ' checked' : ''}${dis} aria-label="${esc(t('main.habAllSites'))}"></td>
+            <td><input type="checkbox" data-hab-all="${esc(gridKey(a))}" data-help-key="tiHabilitacion_todos"${g.all ? ' checked' : ''}${dis} aria-label="${esc(t('main.habAllSites'))}"></td>
             ${cols.map((col) => columnCell(col, gridKey(a), g, readOnly)).join('')}</tr>`;
     });
     $('hab-table').innerHTML = `${head}<tbody>${body}</tbody>`;
@@ -401,13 +401,13 @@ function openModal(state) {
             <h3 id="hab-title"></h3>
             <p class="admin-hint" id="hab-sub"></p>
             <div class="hab-modes" id="hab-modes" hidden>
-                <label><input type="radio" name="hab-action" value="add"> <span id="hab-mode-add"></span></label>
-                <label><input type="radio" name="hab-action" value="remove"> <span id="hab-mode-remove"></span></label>
+                <label data-help-key="tiHabilitacion_modoAgregar"><input type="radio" name="hab-action" value="add"> <span id="hab-mode-add"></span></label>
+                <label data-help-key="tiHabilitacion_modoQuitar"><input type="radio" name="hab-action" value="remove"> <span id="hab-mode-remove"></span></label>
             </div>
             <p class="admin-hint" id="hab-none" hidden></p>
             <div class="hab-wrap" id="hab-wrap" data-help-key="habMatriz"><table class="hab-table" id="hab-table"></table></div>
             <div class="admin-form-actions">
-                <button type="button" class="btn" id="hab-save"></button>
+                <button type="button" class="btn" id="hab-save" data-help-key="tiHabilitacion_aplicar"></button>
                 <button type="button" class="btn btn-secondary" id="hab-close"></button>
             </div>
         </div>`;
@@ -567,7 +567,7 @@ function renderWhere() {
         body.innerHTML = `<p class="admin-hint">${esc(t('main.habWhereEmpty'))}</p>`;
         return;
     }
-    tabs.innerHTML = data.sites.map((s) => `<button type="button" class="hw-tab${s.code === where.site ? ' active' : ''}" data-site="${esc(s.code)}">${esc(whereSiteLabel(s))} <span class="hw-count">${s.placesCount}</span></button>`).join('');
+    tabs.innerHTML = data.sites.map((s) => `<button type="button" class="hw-tab${s.code === where.site ? ' active' : ''}" data-site="${esc(s.code)}" data-help-key="tiHabilitacion_sitioPestana">${esc(whereSiteLabel(s))} <span class="hw-count">${s.placesCount}</span></button>`).join('');
     const site = data.sites.find((s) => s.code === where.site) || data.sites[0];
     if (!site.centers.length) {
         body.innerHTML = `<p class="admin-hint">${esc(t('main.habWhereEnabledNoPlace'))}</p>`;

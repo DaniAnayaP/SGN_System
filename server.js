@@ -2898,8 +2898,9 @@ app.post('/api/business/mi-app/store/request', requireAuth, (req, res) => {
 });
 
 // --- Mi App (TI › Configuración Compañía): el cliente ajusta SU app --------------------------------------------------------------------------------------------------------------------------
-// Lo mismo que edita SGN en Apps Nuestros Clientes (misma tabla), pero desde el sistema del cliente: SGN la deja armada como INICIAL y el cliente la cambia y publica directo (sin aprobación de SGN). Lo que NO puede cambiar: la clave y la
-// identidad de la app (nombre abreviado y color del ícono), porque cambian la app ya instalada y el enlace ya entregado: para eso «Pedir cambio a SGN» (llega a SGN como una solicitud en Expansiones). «Volver a lo inicial» regresa a lo que SGN dejó.
+// Lo mismo que edita SGN en Apps Nuestros Clientes (misma tabla), pero desde el sistema del cliente: SGN la deja armada como INICIAL y el cliente la cambia y publica directo (sin aprobación de SGN). Lo que NO puede cambiar: la clave y el
+// color del ícono, porque cambian la app ya instalada y el enlace ya entregado: para eso «Pedir cambio a SGN» (llega a SGN como una solicitud en Expansiones). El nombre abreviado SÍ (Daniel, 2026-11-29): empieza siendo el que se propone
+// y el cliente lo puede cambiar. «Volver a lo inicial» regresa a lo que SGN dejó.
 // Aparece solo al cliente al que SGN ya le creó su inicio personalizado (db.js: ensureMiAppGrant). Ve quien tiene la pantalla; cambia, publica, vuelve a lo inicial y pide cambios el administrador del cliente.
 function miAppDetail(req) {
     const config = getClientLogin(req.user.clientId);
@@ -2929,8 +2930,10 @@ app.put('/api/business/mi-app/draft', requireAuth, (req, res) => {
     if (!miAppGate(req, res, true)) return;
     const before = getClientLogin(req.user.clientId);
     if (!before) return res.status(404).json({ message: 'SGN todavía no te ha creado un inicio personalizado.', code: 'NO_CONFIG' });
-    // la identidad de la app no la cambia el cliente: se conserva la que hay (lo que llegue en ese grupo se ignora)
-    const result = saveClientLoginDraft(req.user.clientId, { ...((req.body || {}).draft || {}), identity: before.draft.identity }, changedByLabel(req));
+    // De la identidad de la app el cliente SOLO cambia el nombre abreviado (el que se ve bajo el ícono; empieza siendo el que se propone y vacío = el que se propone). El color del ícono lo sigue dejando SGN: lo que llegue de él se ignora.
+    const incoming = (req.body || {}).draft || {};
+    const incomingName = incoming.identity && typeof incoming.identity.shortName === 'string' ? incoming.identity.shortName : before.draft.identity.shortName;
+    const result = saveClientLoginDraft(req.user.clientId, { ...incoming, identity: { ...before.draft.identity, shortName: incomingName } }, changedByLabel(req));
     if (result.error) return clFail(res, result);
     const b = clFlatten(result.before.draft);
     const a = clFlatten(result.config.draft);

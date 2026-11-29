@@ -21,6 +21,7 @@ function buildTab(item, { active, isCategory }) {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = isCategory ? 'panel-tab' : 'panel-subtab';
+    el.setAttribute('data-help-key', isCategory ? 'panel_categoria' : 'panel_pantalla');
     el.classList.toggle('active', active);
     el.setAttribute('role', 'tab');
     el.setAttribute('aria-selected', String(active));

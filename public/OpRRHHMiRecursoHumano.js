@@ -299,7 +299,7 @@ function buildPositionCell(worker) {
     const td = document.createElement('td');
     td.dataset.col = 'colHrPosition';
     const select = document.createElement('select');
-    select.className = 'editable-cell-select';
+    select.className = 'editable-cell-select'; select.setAttribute('data-help-key', 'rrhh_puesto'); select.setAttribute('aria-label', Dashboard.t('main.colHrPosition'));
     populateJobPositionSelect(select);
     select.disabled = isPending(worker, 'position') || !Dashboard.canEditField(TABLE_KEY, 'colHrPosition', '');
     if (select.disabled) select.title = Dashboard.t(isPending(worker, 'position') ? 'main.changePending' : 'main.fieldLocked');
@@ -312,7 +312,7 @@ function buildStatusCell(worker) {
     const td = document.createElement('td');
     td.dataset.col = 'colHrStatus';
     const select = document.createElement('select');
-    select.className = 'editable-cell-select';
+    select.className = 'editable-cell-select'; select.setAttribute('data-help-key', 'rrhh_estatus'); select.setAttribute('aria-label', Dashboard.t('main.colHrStatus'));
     hrStatusCatalog.forEach((s) => {
         const opt = document.createElement('option');
         opt.value = String(s.id);
@@ -466,10 +466,10 @@ function openAssignModal(worker, kind) {
     list.innerHTML = '';
     const checkboxes = [];
     let allBox = null;
-    const addRow = (label, checked, onChange) => {
+    const addRow = (label, checked, onChange, helpKey = 'rrhh_asignarOpcion') => {
         const li = document.createElement('li');
         const row = document.createElement('label');
-        row.className = 'logout-mode-option';
+        row.className = 'logout-mode-option'; row.setAttribute('data-help-key', helpKey);
         const box = document.createElement('input');
         box.type = 'checkbox';
         box.checked = checked;
@@ -487,7 +487,7 @@ function openAssignModal(worker, kind) {
         empty.textContent = Dashboard.t('main.hrAssignNoOptions');
         list.appendChild(empty);
     } else {
-        allBox = addRow(Dashboard.t('main.hrAssignAll'), current === 'all' || (Array.isArray(current) && choices.every((c) => current.includes(c.value))), () => { checkboxes.forEach((b) => { b.checked = allBox.checked; }); });
+        allBox = addRow(Dashboard.t('main.hrAssignAll'), current === 'all' || (Array.isArray(current) && choices.every((c) => current.includes(c.value))), () => { checkboxes.forEach((b) => { b.checked = allBox.checked; }); }, 'rrhh_asignarTodos');
         choices.forEach((choice) => {
             const box = addRow(choice.label, current === 'all' || (Array.isArray(current) && current.includes(choice.value)), () => { allBox.checked = checkboxes.every((b) => b.checked); });
             box.dataset.value = String(choice.value);
@@ -499,7 +499,7 @@ function openAssignModal(worker, kind) {
         lockedCenterChoices(worker).forEach((cc) => {
             const li = document.createElement('li');
             const row = document.createElement('label');
-            row.className = 'logout-mode-option hr-assign-locked';
+            row.className = 'logout-mode-option hr-assign-locked'; row.setAttribute('data-help-key', 'rrhh_asignarBloqueada');
             row.title = Dashboard.t(`main.hrAssignLockHint_${cc.reason}`);
             const box = document.createElement('input');
             box.type = 'checkbox';
@@ -730,10 +730,10 @@ function populateSiteList() {
     siteBoxes = [];
     siteAllBox = null;
     const sites = assignmentOptions.sites || [];
-    const addRow = (label, onChange) => {
+    const addRow = (label, onChange, helpKey = 'rrhh_sitioAlta') => {
         const li = document.createElement('li');
         const row = document.createElement('label');
-        row.className = 'logout-mode-option';
+        row.className = 'logout-mode-option'; row.setAttribute('data-help-key', helpKey);
         const box = document.createElement('input');
         box.type = 'checkbox';
         box.addEventListener('change', onChange);
@@ -756,7 +756,7 @@ function populateSiteList() {
         siteAllBox = addRow(Dashboard.t('main.hrAssignAll'), () => {
             siteBoxes.forEach((b) => { b.checked = siteAllBox.checked; });
             refreshNewRecordCenters();
-        });
+        }, 'rrhh_sitioAltaTodos');
     }
     sites.forEach((site) => {
         const box = addRow(assignOptionLabel('sites', site.code), () => {

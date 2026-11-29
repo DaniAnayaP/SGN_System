@@ -10001,6 +10001,14 @@ input[type="color"].cli-company{ opacity: 0.55; }
 .cli-thumb{ width: 2.4rem; height: 1.6rem; object-fit: contain; border-radius: 0.3rem; background: var(--color-bg); box-shadow: inset 0 0 0 1px var(--color-border); }
 .cli-addr{ font-size: 0.74rem; background: var(--color-bg); border: 1px solid var(--color-border); border-radius: 0.4rem; padding: 0.15rem 0.5rem; word-break: break-all; }
 .cli-count{ font-size: 0.64rem; opacity: 0.6; margin-left: 0.4rem; }
+/* Elegir cuál de los tres logos de la compañía usa la app (Mi App y Apps Nuestros Clientes): una ficha por logo, sobre el fondo de su estilo (claro, oscuro o el color de la compañía). */
+.cli-logos{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.cli-logo-opt{ display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.3rem; border: 1px dashed var(--color-border); border-radius: 0.6rem; background: transparent; color: var(--color-text-secondary); font-size: 0.68rem; font-weight: 600; cursor: pointer; }
+.cli-logo-opt:hover{ border-style: solid; border-color: var(--color-accent); }
+.cli-logo-opt.on{ border-style: solid; border-color: var(--color-accent); color: var(--color-accent); box-shadow: 0 0 0 1px var(--color-accent); }
+.cli-logo-opt:disabled{ opacity: 0.55; cursor: default; }
+.cli-logo-img{ display: inline-flex; align-items: center; justify-content: center; width: 4.2rem; height: 2.4rem; border-radius: 0.4rem; box-shadow: inset 0 0 0 1px var(--color-border); }
+.cli-logo-img img{ max-width: 90%; max-height: 90%; object-fit: contain; }
 .cli-iconprev{ display: grid; gap: 0.8rem; justify-items: start; padding: 0.9rem 1rem; border-radius: 0.7rem; background: linear-gradient(170deg, #26294a, #101120); }
 .cli-iconrow{ display: flex; gap: 1.2rem; align-items: flex-end; flex-wrap: wrap; }
 .cli-iconit{ display: grid; gap: 0.3rem; justify-items: center; color: #d6d8e4; font-size: 0.6rem; text-align: center; }

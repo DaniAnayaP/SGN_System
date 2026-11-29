@@ -20992,7 +20992,8 @@ function listClientLogins() {
 // Lo de la compañía que la vista previa usa cuando el borrador no cambia nada: su logo y sus colores de Diseño de Compañía.
 function getClientLoginCompany(clientId) {
     const c = getClientById(clientId);
-    return c ? { id: c.id, name: c.company_name, logo: c.logo_data_url || '', primaryColor: c.primary_color || '', secondaryColor: c.secondary_color || '', status: c.status, suggestedShortName: loginSuggestShortName(c.company_name) } : null;
+    // logo = el Claro (el de siempre); logoDark / logoInstitutional = los de los otros dos estilos (Business-Config): la app puede usar cualquiera de los tres
+    return c ? { id: c.id, name: c.company_name, logo: c.logo_data_url || '', logoDark: c.logo_dark_data_url || '', logoInstitutional: c.logo_institutional_data_url || '', primaryColor: c.primary_color || '', secondaryColor: c.secondary_color || '', status: c.status, suggestedShortName: loginSuggestShortName(c.company_name) } : null;
 }
 function createClientLogin(clientId, updatedBy) {
     if (getClientLogin(clientId)) return { error: 'EXISTS' };

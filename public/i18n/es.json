@@ -1661,6 +1661,7 @@
     "saasCliLogoCompany": "El de Diseño de Compañía",
     "saasCliLogoChange": "Cambiar",
     "saasCliLogoReset": "Usar el de la compañía",
+    "saasCliLogoPick": "Elegir de los logos de la compañía",
     "saasCliPrimary": "Color principal",
     "saasCliButton": "Color del botón",
     "saasCliColorCompany": "El de la compañía",
@@ -8098,7 +8099,8 @@
     "maLoadError": "No se pudo cargar tu app.",
     "maNoConfig": "SGN todavía no te ha creado un inicio personalizado.",
     "maHistory": "Registro de cambios",
-    "maIdentityLocked": "La cambia SGN",
+    "maIdentityLocked": "El color del ícono lo cambia SGN",
+    "maShortReset": "Usar el sugerido",
     "maKeyLocked": "La clave la cambia SGN",
     "maAskChange": "Pedir cambio a SGN",
     "maChangeTitle": "¿Qué quieres cambiar?",
@@ -10421,6 +10423,1666 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "apoyo_eliminar": {
+      "what": "Borra este archivo de la lista de material de apoyo. Antes de borrarlo te pide confirmar.",
+      "example": "subiste el manual equivocado: tocas el bote de basura, confirmas y el archivo sale de la lista."
+    },
+    "catalogo_estatus": {
+      "what": "Dice si este registro está Activo o Inactivo. Uno Inactivo deja de ofrecerse para elegirlo en otras pantallas, pero no se borra: puedes volver a activarlo cuando quieras.",
+      "example": "una marca ya no se usa: la cambias de «Activo» a «Inactivo» y deja de salir en las listas, pero su historial se conserva."
+    },
+    "catalogo_tipoCombustible": {
+      "what": "El combustible que usan las unidades de este tipo: Magna o Premium (gasolina) o Diésel.",
+      "example": "para el tipo «Camión de carga» eliges Diésel."
+    },
+    "catalogo_modeloFotoElegir": {
+      "what": "Sube la foto de esta cara del equipo, o cambia la que ya tiene. Acepta imágenes PNG, WebP o JPG; el sistema recorta los bordes y reduce la foto solo.",
+      "example": "eliges la foto de frente de un refrigerador: queda guardada en la cara «Frente» del modelo."
+    },
+    "catalogo_modeloFotoQuitar": {
+      "what": "Quita la foto de esta cara del modelo. Antes de quitarla te pide confirmar.",
+      "example": "subiste la foto de arriba por error: la quitas y subes la correcta."
+    },
+    "catalogo_modeloElegirOpcion": {
+      "what": "Marca lo que este modelo va a medir (criterios) o a avisar (avisos). Solo salen los que están Activos; uno Inactivo que el modelo ya traía se puede quitar, pero no agregar.",
+      "example": "marcas «Temperatura» en el modelo de un refrigerador: sus activos pedirán esa medida."
+    },
+    "catalogo_modeloCrearNuevo": {
+      "what": "Abre unos campos para crear aquí mismo un criterio o aviso nuevo en el catálogo, sin salir de esta ventana.",
+      "example": "falta el criterio «Humedad»: tocas este botón, lo escribes y queda creado."
+    },
+    "catalogo_modeloNuevoNombre": {
+      "what": "El nombre del criterio o aviso nuevo (hasta 80 letras).",
+      "example": "«Humedad relativa»."
+    },
+    "catalogo_modeloCrearYElegir": {
+      "what": "Crea el criterio o aviso nuevo en el catálogo y lo deja marcado para este modelo.",
+      "example": "escribes «Humedad», eliges cómo se limita y tocas el botón: queda en el catálogo y marcado en la lista."
+    },
+    "panel_categoria": {
+      "what": "Una de las categorías del área (por ejemplo Catálogos u Operaciones). El número dice cuántas pantallas tienes en ella. Al tocarla, abajo salen esas pantallas.",
+      "example": "tocas «Operaciones»: abajo salen las pantallas de operaciones que puedes abrir."
+    },
+    "panel_pantalla": {
+      "what": "Una pantalla de la categoría elegida. Al tocarla, el sistema te lleva a ella.",
+      "example": "estás en «Catálogos» y tocas «Nuestras Marcas»: se abre esa pantalla."
+    },
+    "hilos_verMas": {
+      "what": "Trae los comentarios más viejos de esta conversación, que todavía no se ven.",
+      "example": "la conversación es larga y solo ves lo más reciente: tocas el botón y salen los comentarios anteriores."
+    },
+    "hilos_mencion": {
+      "what": "Un nombre que el sistema te sugiere mientras escribes con @. Al tocarlo, se pone en tu comentario para mencionar a esa persona.",
+      "example": "escribes «@Ma» y tocas «Marco Ríos»: su nombre queda escrito en el comentario."
+    },
+    "qrsAbrir": {
+      "what": "Abre aquí mismo la pantalla que se abre al escanear el QR de este renglón, para verla o usarla sin necesidad del celular.",
+      "example": "tocas «Abrir» en un anaquel: ves la pantalla que vería quien escanee su QR."
+    },
+    "qrs_zona": {
+      "what": "Deja en la lista solo lo que está en la zona que elijas. «Todas las zonas» las muestra todas.",
+      "example": "eliges «Zona 2»: la lista queda solo con lo que está en esa zona."
+    },
+    "qrs_buscar": {
+      "what": "Escribe una parte del nombre o del código para dejar en la lista solo lo que coincide.",
+      "example": "escribes «A00»: salen solo los anaqueles cuyo código contiene eso."
+    },
+    "qrs_volver": {
+      "what": "Cierra la pantalla que abriste y regresa a la lista. Si estaba usando la cámara, se apaga.",
+      "example": "terminaste de revisar un anaquel: tocas «Volver a la lista» y regresas a todos los anaqueles."
+    },
+    "recEdit_campo": {
+      "what": "Un dato de este registro que puedes corregir. Escribe el valor correcto; los datos que no cambies se quedan igual.",
+      "example": "la lectura salió mal escrita: corriges el número y guardas la corrección."
+    },
+    "recEdit_guardar": {
+      "what": "Guarda lo que corregiste. El registro queda marcado como «Editado», con tu nombre y la hora.",
+      "example": "corriges un nombre mal escrito y tocas el botón: en la fila aparece la marca «Editado»."
+    },
+    "verificador_buscar": {
+      "what": "Escribe o escanea el SKU, el UPC o la descripción del artículo. Salen los que coinciden; si usas lector de código de barras y sale uno solo, se abre solo.",
+      "example": "escaneas el código de barras de una caja de guantes: se abre su ficha y dónde está."
+    },
+    "verificador_resultado": {
+      "what": "Un artículo que coincide con tu búsqueda. Al tocarlo se abre su ficha con sus datos y los lugares donde está.",
+      "example": "buscas «guante» y tocas «Guante de nitrilo azul»: ves sus medidas, categorías y ubicaciones."
+    },
+    "seguridad_foto": {
+      "what": "La foto que se tomó en esta revisión de seguridad. Al tocarla se abre en grande.",
+      "example": "quieres ver cómo estaba el extintor: tocas la foto y se agranda."
+    },
+    "temperaturas_foto": {
+      "what": "La foto que se tomó con esta lectura de temperatura. Al tocarla se abre en grande.",
+      "example": "quieres comprobar el termómetro de una lectura: tocas la foto y se agranda."
+    },
+    "relacionCodigo_selQuitar": {
+      "what": "Desmarca todos los renglones que tenías seleccionados. No borra nada.",
+      "example": "marcaste de más: tocas el botón y todo queda sin marcar."
+    },
+    "relacionCodigo_selCerrar": {
+      "what": "Sale del modo de selección: las casillas de los renglones desaparecen y las marcas se quitan.",
+      "example": "ya no vas a eliminar nada: tocas «Cerrar» y la tabla vuelve a verse normal."
+    },
+    "relacionCodigo_selFila": {
+      "what": "Marca este renglón para incluirlo en la acción de varios a la vez, como eliminar todos los marcados.",
+      "example": "marcas tres relaciones repetidas y luego tocas el botón de eliminar las marcadas."
+    },
+    "relacionCodigo_resultado": {
+      "what": "Un código que coincide con tu búsqueda. Al tocarlo se elige para relacionarlo.",
+      "example": "escribes «guante» y tocas «Guante de nitrilo azul»: queda elegido como el código de esta relación."
+    },
+    "relacionCodigo_acomodo": {
+      "what": "Una forma de acomodar el código en este espacio: el material principal o alguno de sus empaques. Dice cuántas piezas caben; «Sugerido» marca la que más cabe.",
+      "example": "ves que la caja con 12 cabe 8 veces y el empaque grande 2: tocas la que prefieres acomodar."
+    },
+    "relacionCodigo_espacio": {
+      "what": "Un hueco del anaquel (un nivel y un lugar dentro de él). Al tocarlo lo eliges para este código. Los que ya están ocupados salen en gris.",
+      "example": "tocas el hueco 3 del nivel 2: queda elegido como lugar del código."
+    },
+    "relacionCodigo_espacioOcupado": {
+      "what": "Este hueco ya está ocupado por otro código (las últimas letras de su SKU salen en el botón). No se puede elegir.",
+      "example": "ves un hueco en gris con «A12»: ya lo usa el código que termina así."
+    },
+    "relacionCodigo_lugar": {
+      "what": "Un lugar que coincide con lo que escribiste, con su ruta completa. Al tocarlo se elige y pasa a «Paso a paso» para que lo revises antes de guardar.",
+      "example": "escribes «Z002» y tocas un resultado: se llenan solos la zona, el anaquel y el espacio."
+    },
+    "relacionCodigo_lugarOcupado": {
+      "what": "Este lugar ya está ocupado por otro código y no se puede elegir.",
+      "example": "ves un resultado en gris con el SKU que lo usa: buscas otro lugar libre."
+    },
+    "relacionEnvio_resultado": {
+      "what": "Un código que coincide con tu búsqueda. Al tocarlo se elige para relacionarlo con lugares de envío.",
+      "example": "escribes «jeringa» y tocas «Jeringa 10 ml»: queda elegido para marcar a qué lugares se envía."
+    },
+    "relacionEnvio_verMas": {
+      "what": "Muestra más códigos de la búsqueda, porque salen por tramos.",
+      "example": "la lista llega hasta cierto punto y falta el que buscas: tocas «Mostrar más»."
+    },
+    "relacionEnvio_lugarTodos": {
+      "what": "Marca o desmarca de una vez todos los lugares de envío activos.",
+      "example": "el código se envía a todos los hospitales: marcas «Todos» y quedan todos elegidos."
+    },
+    "relacionEnvio_lugar": {
+      "what": "Marca un lugar al que se va a poder enviar este código. Salen los lugares activos del catálogo Lugares de Envío.",
+      "example": "marcas «Hospital Norte»: ese código queda relacionado con ese lugar."
+    },
+    "relacionEnvio_centro": {
+      "what": "El centro de costos donde vale esta relación de envío. Hace falta elegirlo para poder guardar.",
+      "example": "eliges «CEDIS Norte»: la relación queda guardada en ese centro."
+    },
+    "plantillaRel_elegirArchivo": {
+      "what": "Abre tu computadora para elegir el archivo (.xlsx, .csv, .tsv o .txt) con las filas por cargar.",
+      "example": "bajaste la plantilla y la llenaste: tocas el botón y eliges ese archivo."
+    },
+    "plantillaRel_pegarTexto": {
+      "what": "Aquí pegas las celdas que copiaste de Excel, con la fila de encabezados incluida.",
+      "example": "copias las filas de tu hoja de Excel y las pegas en este cuadro."
+    },
+    "plantillaRel_pegarRevisar": {
+      "what": "Lee lo que pegaste y lo muestra abajo, fila por fila, para que corrijas lo que tenga error antes de cargar.",
+      "example": "pegaste 20 filas: tocas el botón y ves cuáles están bien y cuáles tienen error."
+    },
+    "plantillaRel_verTodas": {
+      "what": "Muestra todas las filas de la revisión, estén bien o mal.",
+      "example": "terminaste de corregir y quieres ver todo: tocas «Todas»."
+    },
+    "plantillaRel_verErrores": {
+      "what": "Muestra solo las filas que tienen algún error, para corregirlas más rápido.",
+      "example": "el archivo tiene 200 filas y 3 con error: tocas «Solo con error» y ves solo esas 3."
+    },
+    "plantillaRel_verMas": {
+      "what": "Dibuja más filas de la revisión, porque aparecen por tramos para que la pantalla no se ponga lenta.",
+      "example": "la revisión muestra las primeras filas y faltan otras: tocas el botón para verlas."
+    },
+    "plantillaRel_bajarErrores": {
+      "what": "Descarga en Excel las filas que no se cargaron, para corregirlas y volver a subirlas.",
+      "example": "se cargaron 98 de 100 filas: bajas las 2 que fallaron, las arreglas y las subes otra vez."
+    },
+    "plantillaRel_otroArchivo": {
+      "what": "Regresa al inicio de esta ventana para elegir otro archivo y cargar más filas.",
+      "example": "terminaste con un archivo y tienes otro: tocas «Cargar otro archivo»."
+    },
+    "plantillaRel_celda": {
+      "what": "Un dato de esta fila. Si salió en rojo tiene un error: corrígelo aquí mismo y la fila se vuelve a revisar sola.",
+      "example": "un código salió en rojo por una letra de más: la borras y el error desaparece."
+    },
+    "plantillaRel_quitarFila": {
+      "what": "Quita esta fila de la carga: no se cargará, pero tu archivo no se modifica.",
+      "example": "una fila ya no se necesita: la quitas y se cargan solo las demás."
+    },
+    "wpImportDrop": {
+      "what": "Aquí arrastras el archivo de Excel (.xlsx) ya lleno, o lo eliges desde tu computadora. Antes de cargarlo, el sistema te lo muestra en una vista previa.",
+      "example": "arrastras tu archivo de actividades: ves cuáles filas están bien y decides si las cargas."
+    },
+    "pm_formato": {
+      "what": "Descarga la lista en el formato que elijas (Excel, PDF, CSV, texto o JSON).",
+      "example": "quieres abrirla en Excel: tocas «Excel (.xlsx)» y se baja el archivo."
+    },
+    "pm_qrImagen": {
+      "what": "Descarga la tarjeta del QR como imagen, lista para imprimir y pegar en el almacén.",
+      "example": "tocas «Descargar imagen» y pegas la tarjeta impresa junto a la entrada del almacén."
+    },
+    "pm_qrPdf": {
+      "what": "Descarga la tarjeta del QR en PDF, lista para imprimir.",
+      "example": "prefieres imprimir desde PDF: tocas el botón y se baja la tarjeta."
+    },
+    "pm_qrCopiar": {
+      "what": "Copia la dirección que abre el QR para pegarla en un mensaje o correo.",
+      "example": "quieres mandar el enlace por WhatsApp: tocas «Copiar dirección» y la pegas en el chat."
+    },
+    "pm_candadoRegistrar": {
+      "what": "Si está marcada, quien escanee el QR puede enviar pedidos. Si la quitas, ya no podrá enviarlos.",
+      "example": "por ahora no quieres recibir pedidos: quitas la marca y nadie puede enviarlos."
+    },
+    "pm_candadoSesion": {
+      "what": "Si está marcada, para enviar un pedido hay que iniciar sesión, y queda registrada la cuenta que lo envió.",
+      "example": "quieres saber quién pidió cada cosa: marcas el candado y todos tienen que entrar con su usuario."
+    },
+    "pmCompra_buscarOpcion": {
+      "what": "Escribe para dejar en la lista de opciones solo las que coinciden.",
+      "example": "escribes «Norte»: salen solo los lugares que llevan esa palabra."
+    },
+    "pmCompra_todos": {
+      "what": "Marca «Todos»: el filtro no deja fuera nada. Al marcar una opción de abajo, solo se toman las que marques.",
+      "example": "quieres ver todos los lugares: dejas «Todos» marcado."
+    },
+    "pmCompra_opcion": {
+      "what": "Marca esta opción para que el filtro tome solo las que marques. Sin ninguna marcada, vuelve a «Todos».",
+      "example": "marcas «Hospital Norte» y «Hospital Sur»: el reporte solo cuenta esos dos."
+    },
+    "pmSurtido_buscarOpcion": {
+      "what": "Escribe para dejar en la lista de opciones solo las que coinciden.",
+      "example": "escribes «Norte»: salen solo los lugares que llevan esa palabra."
+    },
+    "pmSurtido_todos": {
+      "what": "Marca «Todos»: el filtro no deja fuera nada. Al marcar una opción de abajo, solo se toman las que marques.",
+      "example": "quieres ver todos los pedidos: dejas «Todos» marcado."
+    },
+    "pmSurtido_opcion": {
+      "what": "Marca esta opción para que el filtro tome solo las que marques. Sin ninguna marcada, vuelve a «Todos».",
+      "example": "marcas un solo lugar: la lista de por surtir muestra solo lo de ese lugar."
+    },
+    "udm_resultadoCodigo": {
+      "what": "Un código que coincide con tu búsqueda. Al tocarlo se elige para agregarle presentaciones.",
+      "example": "escribes «guante» y tocas «Guante de nitrilo azul»: sigues con sus datos."
+    },
+    "udm_forma": {
+      "what": "La forma de esta presentación: rectangular o cilíndrica. De ella depende cómo se miden sus lados.",
+      "example": "un tambo es cilíndrico: eliges «Cilíndrica» y el largo se toma como diámetro."
+    },
+    "udm_acostar": {
+      "what": "Marca esta casilla si la presentación se puede poner acostada (de lado) al acomodarla.",
+      "example": "una caja de plástico se puede acostar sin problema: la marcas."
+    },
+    "udm_largo": {
+      "what": "El largo de esta presentación en centímetros. Si es cilíndrica, este dato es el diámetro (Ø).",
+      "example": "una caja mide 40 cm de largo: escribes 40."
+    },
+    "udm_ancho": {
+      "what": "El ancho de esta presentación en centímetros.",
+      "example": "una caja mide 30 cm de ancho: escribes 30."
+    },
+    "udm_alto": {
+      "what": "El alto de esta presentación en centímetros.",
+      "example": "una caja mide 25 cm de alto: escribes 25."
+    },
+    "udm_tipoTodos": {
+      "what": "Marca o desmarca de una vez los seis tipos de UDM de esta presentación.",
+      "example": "quieres que se ofrezca para todo: marcas «Todos»."
+    },
+    "udm_tipoOpcion": {
+      "what": "Marca para qué se puede usar esta presentación: producto principal, original, de almacenamiento, de compra, de empaque o de pallets. Solo las que tienen al menos un tipo se ofrecen al relacionar un código con una posición.",
+      "example": "la caja con 50 se usa en pallets: marcas «UDM de pallets»."
+    },
+    "udm_envioTodos": {
+      "what": "Marca o desmarca de una vez todos los lugares de envío activos para esta presentación.",
+      "example": "se envía a todos los hospitales: marcas «Todos»."
+    },
+    "udm_envioOpcion": {
+      "what": "Marca un lugar de envío al que se puede mandar esta presentación.",
+      "example": "esta presentación solo va al «Hospital Norte»: marcas solo ese."
+    },
+    "udm_cantidadCama": {
+      "what": "Cuántas lleva cada cama (cada capa) de un pallet con esta presentación (TI).",
+      "example": "en cada capa del pallet caben 12 cajas: escribes 12."
+    },
+    "udm_camasPallet": {
+      "what": "Cuántas camas (capas) lleva un pallet completo con esta presentación (HI).",
+      "example": "el pallet lleva 5 capas: escribes 5."
+    },
+    "udm_maxEstiba": {
+      "what": "La máxima estiba: cuántos pallets se pueden apilar uno sobre otro.",
+      "example": "solo se pueden apilar 3 pallets: escribes 3."
+    },
+    "tiConfigBotones_centrosTodos": {
+      "what": "Marca todos los centros de costos de la compañía como los que quedan elegidos por defecto al entrar. Mientras esté marcada, la lista de abajo queda apagada.",
+      "example": "marcas «Todos los centros»: quien aún no eligió los suyos entra con todos los centros marcados."
+    },
+    "tiConfigBotones_centroUno": {
+      "what": "Marca este centro de costos como uno de los que quedan elegidos por defecto al entrar. Solo se puede marcar con «Todos los centros» apagado; si no marcas ninguno, se usan todos.",
+      "example": "desmarcas «Todos los centros» y marcas solo «CEDIS Norte»: quien aún no eligió entra viendo solo ese centro."
+    },
+    "tiCapacitacion_ver": {
+      "what": "Abre el detalle de la sesión: módulo, tema, cuándo es, quién capacita, notas y quiénes asistieron. Solo se consulta.",
+      "example": "quieres saber quién fue a la capacitación de ayer: abres la sesión y ves la lista."
+    },
+    "tiExpansiones_ver": {
+      "what": "Abre el detalle de la solicitud: lo que pediste, el costo estimado y el final, la nota de SGN y cómo ha avanzado.",
+      "example": "quieres saber en qué va tu petición de más sitios: la abres y ves su seguimiento."
+    },
+    "tiExpansiones_pedirTipo": {
+      "what": "Marca lo que quieres pedir: más sitios, más centros de costos, departamentos nuevos, la App móvil, un giro adicional u otra cosa. Al marcarlo se abren sus datos.",
+      "example": "marcas «Más sitios» y eliges cuántos: abajo ves el costo estimado."
+    },
+    "tiExpansiones_cantidad": {
+      "what": "Cuántos sitios o centros de costos quieres agregar (de 1 a 999).",
+      "example": "necesitas 2 sitios más: escribes 2."
+    },
+    "tiExpansiones_departamento": {
+      "what": "Marca un departamento que todavía no tienes y quieres contratar.",
+      "example": "quieres sumar Compras: lo marcas."
+    },
+    "tiExpansiones_giro": {
+      "what": "Elige el giro adicional que quieres sumar a tu contrato.",
+      "example": "tu empresa también distribuye medicamentos: eliges ese giro en la lista."
+    },
+    "tiExpansiones_otro": {
+      "what": "Cuenta con tus palabras qué otra cosa necesitas (hasta 600 letras).",
+      "example": "escribes «Más usuarios con permiso de reportes»."
+    },
+    "tiExpansiones_comentario": {
+      "what": "Un comentario opcional para SGN con más detalles de tu solicitud (hasta 600 letras).",
+      "example": "escribes «Lo necesitamos antes de fin de mes»."
+    },
+    "tiExpansiones_enviar": {
+      "what": "Manda la solicitud de ampliación a SGN. Hace falta marcar al menos una cosa. SGN la revisa, negocia el costo final y aplica el cambio a tu contrato.",
+      "example": "marcaste «Más sitios» y tocas «Enviar solicitud»: queda en la lista con su estatus."
+    },
+    "tiHabilitacion_todos": {
+      "what": "Habilita el código para esta área en todos los sitios, también en los que se agreguen después. Al marcarla se quitan las demás casillas de esa fila.",
+      "example": "el código vale en toda la empresa para Compras: marcas «Todos los sitios»."
+    },
+    "tiHabilitacion_sitio": {
+      "what": "Habilita el código para esta área en todo este sitio (todos sus centros de costos).",
+      "example": "el código solo se usa en el sitio Monterrey: marcas su casilla en la fila del área."
+    },
+    "tiHabilitacion_centro": {
+      "what": "Habilita el código para esta área solo en este centro de costos de ese sitio.",
+      "example": "el código solo se usa en el CEDIS Norte: marcas esa casilla y no las demás."
+    },
+    "tiHabilitacion_modoAgregar": {
+      "what": "Lo que marques en la tabla se agrega a todos los códigos de la lista.",
+      "example": "quieres que 40 códigos valgan también en el sitio nuevo: eliges esta opción y marcas ese sitio."
+    },
+    "tiHabilitacion_modoQuitar": {
+      "what": "Lo que marques en la tabla se quita de todos los códigos de la lista.",
+      "example": "un sitio cerró: eliges esta opción, lo marcas y se quita de todos los códigos de la lista."
+    },
+    "tiHabilitacion_aplicar": {
+      "what": "Guarda lo marcado. Si abriste un solo código, queda para ese código; si abriste «Habilitar lo que se ve», se aplica a todos los códigos de la lista.",
+      "example": "marcas el sitio y tocas el botón: el código queda habilitado ahí."
+    },
+    "tiHabilitacion_sitioPestana": {
+      "what": "Muestra los lugares que tiene el código en este sitio. El número dice cuántos son.",
+      "example": "el código está en dos sitios: tocas cada pestaña para ver sus zonas y anaqueles."
+    },
+    "tiHabilitacion_mostrarMas": {
+      "what": "Dibuja más renglones de la lista, porque salen por tramos para que la pantalla no se ponga lenta.",
+      "example": "la lista llega hasta cierto punto y falta el código que buscas: tocas «Mostrar más»."
+    },
+    "tiHabilitacion_mostrarTodos": {
+      "what": "Dibuja de una vez todos los renglones de la lista. Si son muchos, puede tardar un poco.",
+      "example": "quieres filtrar por una columna sobre todo: tocas «Mostrar todos» y se dibuja todo."
+    },
+    "tiImpl_estadoPaso": {
+      "what": "Dice si este paso de siempre del nivel ya está hecho, está pendiente o no aplica.",
+      "example": "ves una palomita verde: ese paso ya se hizo."
+    },
+    "tiImpl_irPantalla": {
+      "what": "Abre la pantalla donde se hace este paso.",
+      "example": "el paso dice «Dar de alta usuarios» y tocas «Abrir ›»: se abre esa pantalla."
+    },
+    "tiImpl_irSesiones": {
+      "what": "Abre la lista de sesiones de capacitación de la compañía.",
+      "example": "quieres ver cuándo fue la capacitación de un módulo: tocas el enlace y llegas a la lista."
+    },
+    "tiImpl_estadoActividad": {
+      "what": "Dice en qué va esta actividad: pendiente, en curso o hecha.",
+      "example": "un punto de color indica que ya está en curso."
+    },
+    "tiImpl_act_running": {
+      "what": "Marca la actividad como en curso: ya se empezó a trabajar en ella.",
+      "example": "empiezas a configurar los usuarios: tocas el botón y pasa a «En curso»."
+    },
+    "tiImpl_act_done": {
+      "what": "Marca la actividad como hecha. Queda registrado quién y cuándo.",
+      "example": "terminaste de cargar los códigos: tocas la palomita y la actividad queda hecha."
+    },
+    "tiImpl_act_pending": {
+      "what": "Regresa la actividad a pendiente, como si todavía no se hubiera empezado.",
+      "example": "la marcaste hecha por error: tocas el botón y vuelve a pendiente."
+    },
+    "tiImpl_act_edit": {
+      "what": "Abre la actividad para cambiar su nombre, su responsable o sus fechas.",
+      "example": "se movió la fecha de entrega: tocas el lápiz y cambias el «Al»."
+    },
+    "tiImpl_act_remove": {
+      "what": "Quita la actividad del nivel. Antes te pide confirmar.",
+      "example": "agregaste una actividad repetida: la quitas y confirmas."
+    },
+    "tiImpl_actTitulo": {
+      "what": "Qué hay que hacer: el nombre de la actividad. Es obligatorio.",
+      "example": "«Capacitar al equipo de almacén»."
+    },
+    "tiImpl_actResponsable": {
+      "what": "Quién se encarga de la actividad. Escribe un nombre o elige uno de la lista de personas de la compañía.",
+      "example": "escribes «Ana» y eliges «Ana Torres» de la lista."
+    },
+    "tiImpl_actDesde": {
+      "what": "El día en que empieza la actividad. Con las dos fechas, la actividad sale como una barra en el cronograma.",
+      "example": "la actividad arranca el lunes: eliges esa fecha."
+    },
+    "tiImpl_actHasta": {
+      "what": "El día en que termina la actividad. Con las dos fechas, la actividad sale como una barra en el cronograma.",
+      "example": "debe quedar lista el viernes: eliges esa fecha."
+    },
+    "tiImpl_actGuardar": {
+      "what": "Guarda la actividad en este nivel.",
+      "example": "llenaste el nombre y las fechas: tocas el botón y la actividad aparece en el cronograma."
+    },
+    "tiImpl_notaTexto": {
+      "what": "El texto de la nota del nivel: un acuerdo o un dato que no debe perderse (hasta 1000 letras). Es obligatorio.",
+      "example": "escribes «El cliente entrega sus códigos el día 15»."
+    },
+    "tiImpl_notaGuardar": {
+      "what": "Guarda la nota en este nivel. Queda con tu nombre y la fecha.",
+      "example": "escribiste el acuerdo y tocas el botón: la nota queda en el nivel."
+    },
+    "tiImpl_nota_edit": {
+      "what": "Cambia el texto de la nota. Queda marcada como corregida.",
+      "example": "había una fecha mal escrita: la corriges."
+    },
+    "tiImpl_nota_remove": {
+      "what": "Quita la nota del nivel. Antes te pide confirmar.",
+      "example": "la nota ya no aplica: la quitas y confirmas."
+    },
+    "tiImpl_finBloqueado": {
+      "what": "Todavía no se puede finalizar: primero tienen que estar completos todos los niveles de la implementación.",
+      "example": "aún falta un nivel: el botón se ve apagado hasta que se termine."
+    },
+    "tiImpl_finConfirmar": {
+      "what": "Confirma de tu parte que la implementación quedó terminada. Se finaliza cuando confirman las dos partes: el cliente y SGN.",
+      "example": "todo quedó listo: tocas «Confirmar finalización» y falta que confirme la otra parte."
+    },
+    "tiImpl_finRechazar": {
+      "what": "Dice que todavía no estás de acuerdo con finalizar. Se abre una ventana para escribir el motivo.",
+      "example": "aún falta capacitar a un módulo: tocas «Rechazar» y explicas por qué."
+    },
+    "tiImpl_finMotivo": {
+      "what": "Escribe por qué rechazas finalizar la implementación (hasta 600 letras). Es obligatorio.",
+      "example": "escribes «Falta capacitar a Compras»."
+    },
+    "tiImpl_finRechazarEnviar": {
+      "what": "Manda el rechazo con el motivo que escribiste.",
+      "example": "escribiste el motivo y tocas «Rechazar finalización»: la otra parte lo ve."
+    },
+    "tiMiApp_guardar": {
+      "what": "Guarda lo que cambiaste como borrador. Nadie lo ve todavía: tus usuarios siguen viendo lo publicado.",
+      "example": "cambiaste el color del botón y quieres seguir mañana: tocas «Guardar borrador»."
+    },
+    "tiMiApp_publicar": {
+      "what": "Publica tus cambios: desde ese momento tus usuarios ven el nuevo inicio de sesión. No necesita aprobación de SGN.",
+      "example": "ya revisaste las vistas previas y tocas «Publicar»: el nuevo inicio queda en vivo."
+    },
+    "tiMiApp_restaurar": {
+      "what": "Regresa todo a lo inicial: lo que SGN dejó armado para tu app. Antes te pide confirmar.",
+      "example": "no te gustó cómo quedó: tocas «Volver a lo inicial» y confirmas."
+    },
+    "tiMiApp_toggle_channels_web": {
+      "what": "Si está encendida, el inicio de sesión de la computadora usa esta personalización. Si la apagas, ese canal sigue con el inicio de siempre.",
+      "example": "quieres personalizar solo el celular: apagas «Usar en computadora»."
+    },
+    "tiMiApp_toggle_channels_app": {
+      "what": "Si está encendida, el inicio de sesión de la app del celular usa esta personalización. Si la apagas, ese canal sigue con el inicio de siempre.",
+      "example": "quieres personalizar solo la computadora: apagas «Usar en celular»."
+    },
+    "tiMiApp_toggle_background_diagonal": {
+      "what": "Agrega o quita la franja diagonal de luz que adorna el fondo del inicio de sesión.",
+      "example": "prefieres un fondo limpio: apagas la franja."
+    },
+    "tiMiApp_toggle_texts_greeting": {
+      "what": "Muestra un saludo según la hora: «Buenos días», «Buenas tardes» o «Buenas noches».",
+      "example": "entran a las 9 de la mañana: el inicio dice «Buenos días»."
+    },
+    "tiMiApp_toggle_show_welcomeScreen": {
+      "what": "Muestra una pantalla de bienvenida antes del formulario de entrada. Solo aplica a la app del celular.",
+      "example": "la apagas: al abrir la app se ve directo el formulario."
+    },
+    "tiMiApp_toggle_show_faceId": {
+      "what": "Muestra la opción de entrar con Face ID o huella. Solo aplica a la app del celular.",
+      "example": "quieres que entren sin escribir contraseña: la dejas encendida."
+    },
+    "tiMiApp_toggle_show_appLink": {
+      "what": "Muestra, en el inicio de la computadora, el enlace para descargar la app.",
+      "example": "quieres que tus usuarios encuentren la app: dejas el enlace visible."
+    },
+    "tiMiApp_toggle_show_language": {
+      "what": "Muestra en el inicio de sesión el selector para cambiar de idioma.",
+      "example": "todos hablan español: lo apagas para que no estorbe."
+    },
+    "tiMiApp_toggle_show_forgot": {
+      "what": "Muestra en el formulario el enlace «Olvidé mi contraseña».",
+      "example": "quieres que cada quien recupere su acceso: lo dejas encendido."
+    },
+    "tiMiApp_toggle_show_register": {
+      "what": "Muestra la opción de registro de usuarios nuevos en el inicio de sesión.",
+      "example": "solo tú das de alta a las personas: la apagas."
+    },
+    "tiMiApp_toggle_show_social": {
+      "what": "Muestra los botones para entrar con una red social.",
+      "example": "tu empresa no usa redes sociales para entrar: los apagas."
+    },
+    "tiMiApp_colorPrincipal": {
+      "what": "El color principal de tu marca en el inicio de sesión. Si no lo cambias, usa el que ya tiene tu compañía en Diseño de Compañía.",
+      "example": "la marca es verde: eliges ese verde y se ve en las vistas previas."
+    },
+    "tiMiApp_colorBoton": {
+      "what": "El color del botón de entrar. Si no lo cambias, se calcula a partir del color principal.",
+      "example": "quieres un botón naranja que resalte: lo eliges aquí."
+    },
+    "tiMiApp_fondoColor1": {
+      "what": "El primer color del fondo del inicio de sesión. Si el fondo es liso, es el único color.",
+      "example": "eliges azul oscuro como color 1 del degradado."
+    },
+    "tiMiApp_fondoColor2": {
+      "what": "El segundo color del fondo, con el que se combina el primero en el degradado o el patrón.",
+      "example": "eliges azul claro como color 2 del degradado."
+    },
+    "tiMiApp_colorQuitar": {
+      "what": "Quita el color que elegiste y vuelve al de la compañía.",
+      "example": "probaste un color y no te gustó: tocas «Quitar» y regresa el de siempre."
+    },
+    "tiMiApp_logoCambiar": {
+      "what": "Elige una imagen de tu computadora para usarla como logo en el inicio (PNG, JPG, WebP, SVG o GIF, de hasta unos 350 KB).",
+      "example": "subes el logo nuevo de tu empresa y se ve en las vistas previas."
+    },
+    "tiMiApp_logoCompania": {
+      "what": "Quita el logo que subiste aquí y vuelve a usar el logo de la compañía.",
+      "example": "probaste otro logo y prefieres el de siempre: tocas el botón."
+    },
+    "tiMiApp_fondoTipo": {
+      "what": "Elige cómo se ve el fondo: color liso, degradado, imagen o patrón de la marca.",
+      "example": "quieres un fondo sencillo: eliges «Color liso»."
+    },
+    "tiMiApp_fondoImagen": {
+      "what": "Elige una imagen de tu computadora para el fondo (hasta unos 700 KB). Al elegirla, el fondo cambia a «Imagen».",
+      "example": "subes la foto de tu almacén y se ve de fondo en las vistas previas."
+    },
+    "tiMiApp_fondoImagenQuitar": {
+      "what": "Quita la imagen de fondo que subiste.",
+      "example": "ya no quieres la foto: tocas «Quitar imagen»."
+    },
+    "tiMiApp_textoBienvenida": {
+      "what": "La frase de bienvenida que sale en el inicio de sesión (hasta 80 letras).",
+      "example": "escribes «Bienvenido a tu almacén»."
+    },
+    "tiMiApp_textoFormulario": {
+      "what": "El título del formulario de entrada, que también va en su botón (hasta 40 letras).",
+      "example": "escribes «Iniciar sesión»."
+    },
+    "tiMiApp_textoBoton": {
+      "what": "El texto del botón que lleva al formulario de entrada (hasta 30 letras). Solo aplica a la app del celular.",
+      "example": "escribes «Entrar»."
+    },
+    "tiMiApp_pedirCambio": {
+      "what": "Hay cosas de la app que no cambias tú, como el color de su ícono. Aquí abres una nota para pedirle a SGN que las cambie.",
+      "example": "quieres otro color de ícono: tocas «Pedir cambio a SGN» y lo explicas."
+    },
+    "tiMiApp_pedirTexto": {
+      "what": "Escribe qué quieres que cambie SGN (hasta 500 letras).",
+      "example": "escribes «Cambiar el color del ícono a verde»."
+    },
+    "tiMiApp_pedirEnviar": {
+      "what": "Manda tu petición a SGN con el texto que escribiste.",
+      "example": "escribiste lo que necesitas y tocas «Enviar a SGN»: queda registrada con un folio."
+    },
+    "tiMiApp_enlaceCopiar": {
+      "what": "Copia la dirección de tu inicio de sesión para pegarla en un mensaje o correo.",
+      "example": "quieres avisar a tu equipo: tocas «Copiar enlace» y lo pegas en el chat."
+    },
+    "tiMiApp_enlaceAbrir": {
+      "what": "Abre tu inicio de sesión en otra pestaña para ver cómo lo verán tus usuarios.",
+      "example": "publicaste los cambios: tocas «Abrir» y lo revisas en vivo."
+    },
+    "tiMiApp_enlaceQr": {
+      "what": "Descarga el código QR que lleva a tu inicio de sesión, para imprimirlo o compartirlo.",
+      "example": "lo pegas en la entrada del almacén para que escaneen y entren."
+    },
+    "tiMiApp_iconoDescargar": {
+      "what": "Descarga el ícono de tu app en PNG, para usarlo donde lo necesites.",
+      "example": "lo bajas para ponerlo en una presentación."
+    },
+    "tiMiAppTiendas_pedir": {
+      "what": "Le pide a SGN que arme y publique tu app propia en las tiendas. Antes te pide confirmar. SGN deja aquí su estado y los enlaces.",
+      "example": "ya contrataste la app: tocas «Pedir mi app», confirmas y el estado cambia a «Pedida»."
+    },
+    "tiMiAppTiendas_abrir": {
+      "what": "Abre el enlace donde se descarga tu app (archivo para Android, Google Play o App Store).",
+      "example": "tocas «Abrir» junto a Google Play: se abre la página de tu app en la tienda."
+    },
+    "rrhh_filtroDepartamento": {
+      "what": "Deja en la tabla solo a las personas asignadas al departamento que elijas. «Todos» quita este filtro.",
+      "example": "eliges «Compras»: solo salen quienes trabajan en ese departamento."
+    },
+    "rrhh_nombres": {
+      "what": "El nombre o los nombres de pila de la persona. Es obligatorio; con él y los apellidos se arma su usuario.",
+      "example": "escribes «María Fernanda»."
+    },
+    "rrhh_apellidos": {
+      "what": "Los apellidos de la persona. Es obligatorio; separados de los nombres para armar bien su usuario.",
+      "example": "escribes «Gómez López»."
+    },
+    "rrhh_correo": {
+      "what": "El correo de trabajo de la persona. Es opcional: se puede llenar después desde su renglón.",
+      "example": "escribes maria.gomez@tuempresa.com."
+    },
+    "rrhh_correoPersonal": {
+      "what": "Un correo personal, por si la persona todavía no puede revisar el de trabajo. Se usa para mandarle su contraseña de acceso.",
+      "example": "la persona recién entra y aún no tiene correo de trabajo: pones el personal."
+    },
+    "rrhh_puesto": {
+      "what": "El puesto de la persona, de la lista de puestos de tu empresa. Con él se aplican sus permisos por puesto. Es opcional al dar de alta; si no lo pones, se elige después en su renglón.",
+      "example": "eliges «Almacenista»."
+    },
+    "rrhh_fechaIngreso": {
+      "what": "El día en que la persona empezó a trabajar. Es opcional: se puede llenar después.",
+      "example": "eliges el 3 de marzo."
+    },
+    "rrhh_sitioAlta": {
+      "what": "Marca un sitio donde va a trabajar la persona. Es lo mínimo que se pide: marca uno, varios o todos.",
+      "example": "marcas «Monterrey»: la persona queda dada de alta en ese sitio."
+    },
+    "rrhh_sitioAltaTodos": {
+      "what": "Marca o desmarca de una vez todos los sitios. Con todos marcados, también vale para los sitios que se contraten después.",
+      "example": "la persona trabaja en toda la empresa: marcas «Todos»."
+    },
+    "rrhh_centroAlta": {
+      "what": "El centro de costos que da de alta a la persona. Solo salen los de los sitios que marcaste (y, si el puesto los limita, los de ese puesto). Es opcional.",
+      "example": "marcas un sitio y eliges «CEDIS Monterrey» de la lista."
+    },
+    "rrhh_estatus": {
+      "what": "El estatus de recursos humanos de la persona (por ejemplo Activo o Rescisión). Si eliges uno marcado como «Inactivo» en el catálogo, también se le quita su acceso al sistema.",
+      "example": "la persona renuncia: eliges su estatus de baja y ya no puede entrar."
+    },
+    "rrhh_asignarTodos": {
+      "what": "Marca o desmarca de una vez todas las opciones de la lista.",
+      "example": "la persona trabaja en todos los departamentos: marcas «Todos»."
+    },
+    "rrhh_asignarOpcion": {
+      "what": "Marca una opción donde va a trabajar la persona (departamento, área, sitio o centro de costos, según la ventana).",
+      "example": "marcas «Almacén»: la persona queda asignada a esa área."
+    },
+    "rrhh_asignarBloqueada": {
+      "what": "Un centro de costos que todavía no se puede elegir. La etiqueta de al lado dice el motivo: su sitio no está elegido, le falta el código del sitio o está inactivo.",
+      "example": "sale «Su sitio no está elegido»: primero eliges ese sitio en la columna Sitios."
+    },
+    "rrhh_credMostrar": {
+      "what": "Muestra la contraseña que se acaba de generar. Solo se ve ahora; después ya no se puede recuperar.",
+      "example": "activaste el usuario: tocas «Mostrar» y la copias para dársela a la persona."
+    },
+    "rrhh_credReenviar": {
+      "what": "Manda otra vez por correo el usuario y la contraseña a la persona.",
+      "example": "el correo no le llegó: tocas «Reenviar correo»."
+    },
+    "solicitudCodigo_ver": {
+      "what": "Abre el detalle de la solicitud: sus datos, sus fotos y el recorrido de quién la tuvo y cuánto tardó.",
+      "example": "quieres saber en qué va tu solicitud: la abres y ves si está con TI o contigo."
+    },
+    "solicitudCodigo_completar": {
+      "what": "Abre el formulario para llenar o corregir los datos de tu solicitud. Solo sale mientras la solicitud está en tus manos.",
+      "example": "si TI te pidió un dato: tocas «Completar datos», lo llenas y la mandas otra vez."
+    },
+    "solicitudCodigo_tomar": {
+      "what": "Toma la solicitud en revisión: queda en manos de TI para revisar sus datos.",
+      "example": "llega una solicitud nueva: la tomas en revisión y empiezas a checarla."
+    },
+    "solicitudCodigo_editarDatos": {
+      "what": "Abre los datos de la solicitud para corregirlos mientras está en revisión.",
+      "example": "la persona escribió mal el peso: lo corriges aquí."
+    },
+    "solicitudCodigo_crearCodigo": {
+      "what": "Crea el código nuevo (SKU) con los datos de esta solicitud. Su SKU lleva las letras del área que lo pidió y queda habilitado donde se pidió.",
+      "example": "los datos están completos: tocas «Crear código» y la solicitud queda cerrada con su SKU."
+    },
+    "solicitudCodigo_pedirDatos": {
+      "what": "Le regresa la solicitud a quien la pidió con una nota de lo que falta. El turno pasa a esa persona.",
+      "example": "falta el peso del empaque: tocas «Pedir datos» y lo escribes en la nota."
+    },
+    "solicitudCodigo_rechazar": {
+      "what": "Rechaza la solicitud y la cierra, con el motivo que escribas.",
+      "example": "ese código ya existe: tocas «Rechazar» y explicas cuál es."
+    },
+    "solicitudCodigo_pedirTexto": {
+      "what": "Aquí escribes lo que necesitas (si pides datos) o el motivo (si rechazas). Es obligatorio.",
+      "example": "escribes «Falta el peso del empaque principal»."
+    },
+    "solicitudCodigo_pedirOk": {
+      "what": "Manda la acción con el texto que escribiste.",
+      "example": "escribiste el motivo y tocas el botón: la solicitud cambia de turno."
+    },
+    "solicitudCodigo_guardar": {
+      "what": "Guarda lo que llevas, sin mandarlo todavía a TI. Puedes seguir llenando después.",
+      "example": "te falta información: guardas lo que tienes y sigues mañana."
+    },
+    "solicitudCodigo_guardarEnviar": {
+      "what": "Guarda y manda la solicitud a TI para que la revise. Para mandarla, cada uno de los 24 datos debe estar lleno o marcado «Lo llena TI».",
+      "example": "ya llenaste todo: tocas «Guardar y enviar a TI» y la solicitud pasa a TI."
+    },
+    "solicitudCodigo_sitio": {
+      "what": "El sitio donde se necesita el código. Déjalo en «Todos los sitios» si se usa en todos; si eliges uno, puedes elegir también su centro de costos.",
+      "example": "el código solo se usa en Monterrey: eliges ese sitio."
+    },
+    "solicitudCodigo_centro": {
+      "what": "El centro de costos del sitio elegido donde se usa el código. Solo se puede elegir si el sitio tiene más de uno.",
+      "example": "el sitio Monterrey tiene dos centros: eliges «CEDIS Monterrey»."
+    },
+    "solicitudCodigo_foto": {
+      "what": "La foto de esa cara del artículo. Eliges el archivo desde tu equipo y se sube al guardar.",
+      "example": "fotografías el frente de la caja y eliges esa imagen."
+    },
+    "solicitudCodigo_verFoto": {
+      "what": "Abre la foto que ya está guardada para esa cara del artículo.",
+      "example": "quieres confirmar la foto de atrás: tocas «Ver» y se agranda."
+    },
+    "solicitudCodigo_upc": {
+      "what": "El código de barras (UPC) del artículo, tal como viene impreso. Es uno de los 24 datos: lo llenas o marcas «Lo llena TI».",
+      "example": "una caja de guantes trae 7501234567890: lo escribes."
+    },
+    "solicitudCodigo_knownDescription": {
+      "what": "El nombre con el que normalmente se conoce el artículo. Lo llenas o marcas «Lo llena TI».",
+      "example": "«Guante azul chico»."
+    },
+    "solicitudCodigo_customDescription": {
+      "what": "El nombre propio que le pone tu empresa al artículo, si usa uno distinto. Lo llenas o marcas «Lo llena TI».",
+      "example": "«Guante nitrilo CH (almacén)»."
+    },
+    "solicitudCodigo_mainUom": {
+      "what": "La unidad de medida principal del artículo (pieza, caja, litro…), tomada del catálogo de Unidades de Medida.",
+      "example": "los guantes se cuentan por pieza: eliges «Pieza»."
+    },
+    "solicitudCodigo_articleType": {
+      "what": "Si es un artículo terminado o una materia prima.",
+      "example": "una jeringa lista para usar es un artículo terminado."
+    },
+    "solicitudCodigo_clientCode": {
+      "what": "El código que el cliente usa para este artículo. Es opcional.",
+      "example": "el cliente lo llama «GN-0045»: lo escribes."
+    },
+    "solicitudCodigo_height": {
+      "what": "El alto del artículo, en centímetros.",
+      "example": "mide 12 cm de alto: escribes 12."
+    },
+    "solicitudCodigo_length": {
+      "what": "El largo del artículo, en centímetros.",
+      "example": "mide 20 cm de largo: escribes 20."
+    },
+    "solicitudCodigo_width": {
+      "what": "El ancho del artículo, en centímetros.",
+      "example": "mide 8 cm de ancho: escribes 8."
+    },
+    "solicitudCodigo_articleWeight": {
+      "what": "Cuánto pesa el artículo, en kilogramos.",
+      "example": "pesa 0.25 kg: escribes 0.25."
+    },
+    "solicitudCodigo_packageWeight": {
+      "what": "Cuánto pesa el empaque principal, en kilogramos.",
+      "example": "la caja completa pesa 3 kg: escribes 3."
+    },
+    "solicitudCodigo_categoryInventario": {
+      "what": "La categoría de inventario del artículo, tomada del catálogo «Nuestras Categorías Inventarios».",
+      "example": "eliges «Insumos médicos»."
+    },
+    "solicitudCodigo_categoryCompra": {
+      "what": "La categoría de compra del artículo, tomada del catálogo «Nuestras Categorías Compras».",
+      "example": "eliges «Compra recurrente»."
+    },
+    "solicitudCodigo_categoryAlmacenamiento": {
+      "what": "La categoría de almacenamiento del artículo (cómo se guarda), tomada del catálogo «Nuestras Categorías Almacenamiento».",
+      "example": "eliges «Temperatura ambiente»."
+    },
+    "solicitudCodigo_categoryRotacion": {
+      "what": "La categoría de rotación del artículo (qué tan rápido sale), tomada del catálogo «Nuestras Categorías Rotación».",
+      "example": "eliges «Alta rotación»."
+    },
+    "solicitudCodigo_categoryManejo": {
+      "what": "La categoría de manejo especial del artículo, tomada del catálogo «Nuestras Categorías Manejo Especial».",
+      "example": "eliges «Frágil»."
+    },
+    "solicitudCodigo_categoryRiesgo": {
+      "what": "La categoría de riesgo del artículo, tomada del catálogo «Nuestras Categorías Riesgo».",
+      "example": "eliges «Riesgo bajo»."
+    },
+    "solicitudCodigo_categoryVidautil": {
+      "what": "La categoría de vida útil del artículo (cuánto dura), tomada del catálogo «Nuestras Categorías Vida Útil».",
+      "example": "eliges «Menos de 1 año»."
+    },
+    "solicitudCodigo_categoryTipoCodigo": {
+      "what": "El tipo de código del artículo, tomado del catálogo «Nuestras Categorías Tipo Código». Es opcional.",
+      "example": "eliges el tipo que corresponde al código."
+    },
+    "soporteTi_buscarAyuda": {
+      "what": "Escribe una palabra del error o de lo que te pasó. La lista de abajo se acorta y deja solo las ayudas que coinciden.",
+      "example": "escribes «contraseña»: salen solo las ayudas que hablan de contraseñas."
+    },
+    "soporteTi_articulo": {
+      "what": "Una ayuda rápida de tu empresa. Al tocarla se abre para leer qué significa el error y qué se necesita; al volver a tocarla se cierra.",
+      "example": "tocas «No me deja guardar»: se abre y ves qué hacer."
+    },
+    "soporteTi_manual": {
+      "what": "Abre el manual que explica esto con más detalle (en una pantalla o página aparte).",
+      "example": "la ayuda no te alcanzó: tocas «Ver el manual» y lo lees completo."
+    },
+    "soporteTi_meAyudo": {
+      "what": "Dice que esta ayuda sí te sirvió. Queda anotado para saber cuáles ayudas funcionan.",
+      "example": "la ayuda resolvió tu duda: tocas «Me sirvió»."
+    },
+    "soporteTi_noMeAyudo": {
+      "what": "Dice que esta ayuda no te sirvió y abre una solicitud nueva ya empezada con esta ayuda, para que la mesa de ayuda te atienda.",
+      "example": "la ayuda no resolvió tu problema: tocas «No me sirvió, pedir ayuda» y se abre la solicitud."
+    },
+    "soporteTi_miCaso": {
+      "what": "Una solicitud de soporte tuya, con su estatus y el nivel donde va. Al tocarla se abre su chat y cómo va.",
+      "example": "quieres saber si ya te respondieron: tocas la solicitud y ves el chat."
+    },
+    "soporteTi_resumen": {
+      "what": "Cuenta en una frase qué pasó. Es obligatorio.",
+      "example": "escribes «No puedo guardar un pedido»."
+    },
+    "soporteTi_accion": {
+      "what": "Qué estabas haciendo en esa pantalla: un botón, una columna o un ícono. Con esto la mesa de ayuda revisa si tienes los accesos que pide.",
+      "example": "eliges «Botón: Guardar»."
+    },
+    "soporteTi_pantallaLibre": {
+      "what": "Escribe con tus palabras en qué pantalla pasó el problema (se usa cuando no la encuentras en la lista o no sabes cuál fue).",
+      "example": "escribes «La de pedidos»."
+    },
+    "soporteTi_accionLibre": {
+      "what": "Escribe con tus palabras qué estabas haciendo cuando pasó el problema.",
+      "example": "escribes «Quería agregar un artículo»."
+    },
+    "soporteTi_errorModo": {
+      "what": "Elige cómo mostrar el error: escribirlo, subir una imagen de lo que viste o grabar la pantalla repitiendo la acción. Una palomita indica que ya está lleno.",
+      "example": "eliges «Subir imagen» y mandas una captura del mensaje rojo."
+    },
+    "soporteTi_errorTexto": {
+      "what": "Escribe el mensaje de error tal como lo viste en la pantalla.",
+      "example": "escribes «El código ya existe»."
+    },
+    "soporteTi_errorImagen": {
+      "what": "Elige de tu equipo una imagen del error (por ejemplo una captura de pantalla). Llega al caso como evidencia.",
+      "example": "tomaste una captura del mensaje: tocas el botón y eliges esa imagen."
+    },
+    "soporteTi_errorVideo": {
+      "what": "Elige de tu equipo un video del error, si ya lo grabaste. Llega al caso como evidencia.",
+      "example": "ya grabaste el error con tu celular: eliges ese video."
+    },
+    "soporteTi_categoria": {
+      "what": "El tipo de problema (por ejemplo accesos, error del sistema o duda). Con la categoría, el sistema sabe en qué nivel entra el caso y qué evidencias te pide. Es obligatorio.",
+      "example": "eliges «Error del sistema»."
+    },
+    "soporteTi_opcion": {
+      "what": "Una opción de esta pregunta. Toca la que corresponda; la elegida se ve resaltada.",
+      "example": "tocas «Sí»: queda marcada."
+    },
+    "soporteTi_impactoNivel": {
+      "what": "Qué tanto te afecta este problema en eso: Ninguno, Bajo, Medio o Alto. Con esto el sistema calcula la prioridad.",
+      "example": "no puedes facturar y eso te frena todo: marcas «Alto»."
+    },
+    "soporteTi_cuandoOpcion": {
+      "what": "Cuándo te afecta el problema (ya mismo, hoy, esta semana o sin fecha). Lo urgente sube la prioridad.",
+      "example": "no te deja trabajar ahora: marcas «Ya está pasando y me detiene»."
+    },
+    "soporteTi_seguirTrabajando": {
+      "what": "Dice si puedes seguir trabajando mientras se resuelve (Sí o No). Si no puedes, el caso es más urgente.",
+      "example": "puedes capturar otras cosas mientras tanto: marcas «Sí»."
+    },
+    "soporteTi_evidenciaDato": {
+      "what": "Un dato que pide la categoría para no volver a preguntarte. Escríbelo en el campo.",
+      "example": "la categoría pide el número de pedido: lo escribes."
+    },
+    "soporteTi_evidenciaAdjuntar": {
+      "what": "Elige de tu equipo el archivo (captura o archivo) que pide la categoría. Llega al caso como evidencia.",
+      "example": "la categoría pide una captura: tocas «Elegir archivo» y eliges la imagen."
+    },
+    "soporteTi_evidenciaVideo": {
+      "what": "Elige de tu equipo un video, si ya lo grabaste, para esta evidencia.",
+      "example": "ya grabaste el error con tu celular: eliges ese video."
+    },
+    "soporteTi_extra": {
+      "what": "Agrega otro archivo que quieras mandar además de lo que pide la categoría.",
+      "example": "tienes una segunda captura útil: tocas «Agregar» y la eliges."
+    },
+    "soporteTi_quitarArchivo": {
+      "what": "Quita este archivo de lo que vas a mandar. El archivo de tu equipo no se borra.",
+      "example": "elegiste la imagen equivocada: tocas el bote de basura y eliges otra."
+    },
+    "soporteTi_grabarParar": {
+      "what": "Detiene la grabación de la pantalla. El video queda guardado como evidencia.",
+      "example": "ya repetiste el error: tocas «Detener» y la grabación se guarda."
+    },
+    "soporteTi_enviar": {
+      "what": "Manda la solicitud al equipo de soporte. Hace falta el resumen, la categoría, cuándo te afecta y si puedes seguir trabajando; las evidencias se suben justo después de crear el caso.",
+      "example": "llenaste el resumen, la categoría y cuándo te afecta: tocas «Enviar solicitud» y se crea tu caso."
+    },
+    "soporteTi_verArchivos": {
+      "what": "Muestra cuántas evidencias (capturas, grabaciones o archivos) tiene el caso. Al tocarlo se abre el caso para verlas.",
+      "example": "ves un clip con un 3: tocas y abres el caso para ver las 3 evidencias."
+    },
+    "soporteTi_abrirCaso": {
+      "what": "Abre la pantalla de este caso: su chat, su recorrido y sus evidencias.",
+      "example": "tocas el folio del caso y ves todo lo que se ha dicho."
+    },
+    "soporteTi_colaPestana": {
+      "what": "Cambia entre «Mi cola» (los casos que tú atiendes) y «Mi nivel» (los que esperan en tu nivel para tomarlos).",
+      "example": "quieres ver qué hay por atender: tocas «Mi nivel»."
+    },
+    "soporteTi_tomar": {
+      "what": "Toma este caso para atenderlo tú. Queda asignado a tu nombre.",
+      "example": "ves un caso sin atender en tu nivel: tocas «Tomar» y empieza a ser tuyo."
+    },
+    "soporteTi_pausarCaso": {
+      "what": "Pone en pausa este caso que estás atendiendo. Antes te pide confirmar.",
+      "example": "esperas una respuesta del proveedor: lo pausas y atiendes otro."
+    },
+    "soporteTi_retomar": {
+      "what": "Retoma un caso que estaba en pausa, para seguir con él.",
+      "example": "ya llegó la respuesta del proveedor: tocas «Retomar»."
+    },
+    "soporteTi_colaMinutos": {
+      "what": "Cuántos minutos más o menos te faltan para terminar el caso que estás atendiendo. Con eso el sistema recomienda si terminar primero o pausar para atender el urgente.",
+      "example": "te faltan unos 10 minutos: tocas «10» y ves la recomendación."
+    },
+    "soporteTi_pausarOtro": {
+      "what": "Pone en pausa el caso en el que trabajas y atiendes primero el urgente. Queda registrado.",
+      "example": "llegó algo urgente y te faltan 30 minutos: pausas el tuyo y tomas el urgente."
+    },
+    "soporteTi_terminarPrimero": {
+      "what": "Sigues con tu caso y lo terminas antes; el urgente espera el tiempo que indicaste. Queda registrado y se avisa a Coordinación.",
+      "example": "te faltan 5 minutos: terminas primero y luego pasas al urgente."
+    },
+    "soporteTi_kpiPeriodo": {
+      "what": "El periodo que se cuenta en todo el reporte: este mes, el mes pasado, el trimestre o todo.",
+      "example": "quieres comparar con el mes anterior: tocas «Mes pasado»."
+    },
+    "soporteTi_kpiTipo": {
+      "what": "Filtra el reporte por tipo de caso: todos, solo Correctivos o solo Preventivos.",
+      "example": "quieres ver solo los problemas que ya pasaron: tocas «Correctivo»."
+    },
+    "soporteTi_kpiAgrupar": {
+      "what": "Elige cómo agrupar el desglose: por departamento de quien reporta, por equipo (su jefe directo) o por departamento del sistema.",
+      "example": "quieres saber qué equipo reporta más: tocas «Equipo (jefe directo)»."
+    },
+    "soporteTi_kpiGrupoFila": {
+      "what": "Un grupo del desglose con el número de casos que tiene. Al tocarlo se abre la siguiente columna con lo que hay dentro.",
+      "example": "tocas «Compras (12)»: aparece la siguiente columna con sus casos agrupados."
+    },
+    "soporteCaso_tomar": {
+      "what": "Toma este caso para atenderlo tú. Queda asignado a tu nombre.",
+      "example": "el caso espera en tu nivel: tocas «Tomar» y desde ahí lo atiendes tú."
+    },
+    "soporteCaso_pausar": {
+      "what": "Pone en pausa este caso. Antes te pide confirmar.",
+      "example": "esperas una respuesta de la persona: lo pausas y atiendes otro."
+    },
+    "soporteCaso_retomar": {
+      "what": "Retoma este caso que estaba en pausa.",
+      "example": "la persona ya contestó: tocas «Retomar» para seguir."
+    },
+    "soporteCaso_pestana": {
+      "what": "Cambia lo que ves en el chat: todo, solo las evidencias o las notas internas del equipo.",
+      "example": "buscas una captura: tocas «Solo evidencias»."
+    },
+    "soporteCaso_pasoRecorrido": {
+      "what": "Un paso del recorrido del caso (llegó a un nivel, primera respuesta, evidencia agregada…). Al tocarlo, el chat te lleva a ese punto.",
+      "example": "tocas «Llegó a Nivel 2»: el chat se mueve a ese momento."
+    },
+    "soporteCaso_escribir": {
+      "what": "Aquí escribes tu mensaje del chat del caso. Ctrl + Enter lo envía. Lo escrito no se edita ni se borra.",
+      "example": "escribes «Ya intenté cerrar sesión y no cambió nada»."
+    },
+    "soporteCaso_adjuntar": {
+      "what": "Elige un archivo de tu equipo (una captura, un video u otro) para mandarlo como evidencia. Máximo 12 MB.",
+      "example": "tienes la captura del error: tocas «Adjuntar» y la eliges."
+    },
+    "soporteCaso_quitarAdjunto": {
+      "what": "Quita el archivo que ibas a mandar con tu mensaje.",
+      "example": "adjuntaste el archivo equivocado: lo quitas y eliges otro."
+    },
+    "soporteCaso_enviar": {
+      "what": "Manda tu mensaje (y el archivo, si adjuntaste uno) al chat del caso. Lo escrito no se edita ni se borra.",
+      "example": "escribiste tu respuesta y tocas «Enviar»: aparece en el chat."
+    },
+    "soporteCaso_abrirArchivo": {
+      "what": "Abre la evidencia: una imagen se ve en grande y un archivo se descarga.",
+      "example": "tocas la captura del chat y se agranda."
+    },
+    "soporteCaso_elegirPantalla": {
+      "what": "La pantalla donde pasó el problema. Con ella el sistema revisa si la persona tiene los accesos que esa pantalla pide.",
+      "example": "la persona dijo «no sé»: tú eliges la pantalla correcta de la lista."
+    },
+    "soporteCaso_elegirAccion": {
+      "what": "Lo que la persona estaba haciendo en esa pantalla (un botón, una columna o un ícono).",
+      "example": "eliges «Botón: Guardar»."
+    },
+    "soporteCaso_guardarPantalla": {
+      "what": "Guarda en el caso la pantalla y la acción que elegiste, y vuelve a revisar los accesos con ellas.",
+      "example": "corregiste la pantalla: tocas el botón y la revisión de accesos se actualiza."
+    },
+    "soporteCaso_pedirEsteAcceso": {
+      "what": "Marca un acceso que le falta a la persona para pedirlo. Se piden todos los marcados a la vez.",
+      "example": "le falta el botón Guardar: lo marcas y luego tocas «Pedir el acceso»."
+    },
+    "soporteCaso_mensajeAcceso": {
+      "what": "Un mensaje opcional para el administrador de la empresa, para explicarle por qué se pide el acceso (hasta 300 letras).",
+      "example": "escribes «Lo necesita para capturar pedidos»."
+    },
+    "soporteCaso_accesosBien": {
+      "what": "Confirma que los accesos de la persona están bien. Solo se puede si la revisión salió sin faltantes.",
+      "example": "la revisión dice que no falta nada: tocas «Confirmo que están bien»."
+    },
+    "soporteCaso_accesosMal": {
+      "what": "Deja anotado que algo no cuadra con los accesos de la persona.",
+      "example": "la persona tiene el acceso pero igual no puede entrar: tocas «Algo no cuadra»."
+    },
+    "soporteCaso_revisarOtraVez": {
+      "what": "Vuelve a revisar los accesos ahora mismo, por si ya se los dieron.",
+      "example": "el administrador acaba de darle el acceso: tocas «Revisar de nuevo» y la tabla se actualiza."
+    },
+    "soporteCaso_entendiTexto": {
+      "what": "Escribe con tus palabras lo que entendiste del problema, para que quede claro en el caso.",
+      "example": "escribes «No puede guardar porque le falta el permiso de pedidos»."
+    },
+    "soporteCaso_entendiGuardar": {
+      "what": "Guarda en el caso lo que entendiste, con tu nombre y la hora.",
+      "example": "terminaste de escribir lo que entendiste: tocas «Guardar lo que entendí»."
+    },
+    "soporteCaso_avisar": {
+      "what": "Marca a esta persona para avisarle: le llega una nota a su campana, sin entrar al chat. Debe tocar «Enterado».",
+      "example": "marcas a su jefe directo en «Avisar» para que sepa del problema."
+    },
+    "soporteCaso_invitar": {
+      "what": "Marca a esta persona para invitarla al chat del caso. Nunca ve las notas internas y debe aceptar.",
+      "example": "marcas a un compañero que vio el mismo error: lo invitas al chat."
+    },
+    "soporteCaso_rapidoJefe": {
+      "what": "Marca de una vez a su jefe directo para avisarle.",
+      "example": "quieres que el jefe lo sepa: tocas «Jefe directo»."
+    },
+    "soporteCaso_rapidoLinea": {
+      "what": "Marca de una vez a toda la línea de mando (todos sus jefes hacia arriba) para avisarles.",
+      "example": "el problema es grave: tocas «Toda la línea de mando»."
+    },
+    "soporteCaso_rapidoCompaneros": {
+      "what": "Marca de una vez a sus compañeros de equipo para avisarles.",
+      "example": "el error le puede pasar a todo el equipo: tocas «Compañeros»."
+    },
+    "soporteCaso_rapidoQuitar": {
+      "what": "Quita todas las marcas de Avisar e Invitar que habías puesto.",
+      "example": "marcaste a las personas equivocadas: tocas «Quitar selección» y empiezas de nuevo."
+    },
+    "soporteCaso_gentesMensaje": {
+      "what": "Un mensaje opcional que acompaña el aviso o la invitación, para decir por qué se les avisa (hasta 300 letras).",
+      "example": "escribes «Les pasó lo mismo, revisen su acceso»."
+    },
+    "soporteCaso_gentesEnviar": {
+      "what": "Manda los avisos y las invitaciones que marcaste. Si alguien no responde en el plazo, el aviso pasa a su jefe.",
+      "example": "marcaste a tres personas y tocas «Avisar e invitar (3)»."
+    },
+    "soporteCaso_subir": {
+      "what": "Abre una ventana para subir el caso al siguiente nivel. Pide el motivo, lo que hiciste, notas para quien lo recibe y al menos una evidencia.",
+      "example": "no puedes resolverlo en tu nivel: tocas «Subir de nivel» y llenas la ventana."
+    },
+    "soporteCaso_devolver": {
+      "what": "Abre una ventana para devolver el caso a un nivel de abajo. Pide el motivo, lo que hiciste, notas y al menos una evidencia.",
+      "example": "el caso llegó a tu nivel sin las evidencias: tocas «Devolver» y explicas qué falta."
+    },
+    "soporteCaso_moverDireccion": {
+      "what": "Elige si el caso sube de nivel o se devuelve. Cambia las opciones de abajo.",
+      "example": "quieres devolverlo en vez de subirlo: tocas «Devolver»."
+    },
+    "soporteCaso_moverA": {
+      "what": "El nivel al que pasa el caso. Es obligatorio.",
+      "example": "eliges «Nivel 2»."
+    },
+    "soporteCaso_moverMotivo": {
+      "what": "Por qué lo subes o devuelves. Elige el que corresponda; es obligatorio.",
+      "example": "eliges «Requiere permisos o configuración»."
+    },
+    "soporteCaso_moverQueHice": {
+      "what": "Lo que hiciste en tu nivel antes de pasarlo. Es obligatorio y no se edita ni se borra después.",
+      "example": "escribes «Revisé sus accesos y los de su rol; todo está bien»."
+    },
+    "soporteCaso_moverNotas": {
+      "what": "Notas para quien recibe el caso: lo que debe saber para no empezar de cero. Es obligatorio.",
+      "example": "escribes «El usuario solo falla en la sucursal norte»."
+    },
+    "soporteCaso_moverDeTodosModos": {
+      "what": "Marca esta casilla si quieres subir el caso aunque falten evidencias que pide la categoría. Es probable que te lo devuelvan.",
+      "example": "no tienes la grabación y el caso urge: la marcas y subes el caso igual."
+    },
+    "soporteCaso_moverEnviar": {
+      "what": "Pasa el caso al nivel elegido con lo que escribiste. Sin motivo, sin «qué hice» y sin evidencia no se puede.",
+      "example": "llenaste todo y tocas «Subir a Nivel 2»: el caso cambia de nivel."
+    },
+    "soporteCaso_grabarPantalla": {
+      "what": "Graba lo que haces en la pantalla (sin audio) y lo guarda como evidencia. El navegador te pide permiso para compartir la pantalla.",
+      "example": "vas a repetir el error mientras se graba: tocas «Grabar pantalla» y lo haces."
+    },
+    "soporteCaso_clasePregunta": {
+      "what": "Responde si esto puede afectar a otras personas con el mismo rol. «No» lo deja como Correctivo (solo esta persona); «Sí» lo marca Preventivo y abre o liga un Soporte general.",
+      "example": "el error le puede pasar a todo el rol de almacén: tocas «Sí, puede afectar a más personas»."
+    },
+    "soporteCaso_claseModo": {
+      "what": "Elige si abres un Soporte general nuevo o ligas este caso a uno que ya está abierto.",
+      "example": "ya hay un Soporte general del mismo problema: tocas «Ligarlo a uno que ya está abierto»."
+    },
+    "soporteCaso_claseTitulo": {
+      "what": "El nombre corto del problema del Soporte general (qué es). Es obligatorio.",
+      "example": "escribes «No se pueden guardar pedidos en la sucursal norte»."
+    },
+    "soporteCaso_claseNivel": {
+      "what": "El nivel que atenderá el Soporte general.",
+      "example": "eliges «Nivel 2»."
+    },
+    "soporteCaso_claseAvisar": {
+      "what": "Si está marcada, se avisa a las demás personas que podrían verse afectadas que ya lo están revisando.",
+      "example": "hay 12 personas con el mismo rol: la marcas y les llega un aviso."
+    },
+    "soporteCaso_claseGeneral": {
+      "what": "El Soporte general abierto al que se va a ligar este caso. Los que son de la misma pantalla salen marcados con una estrella.",
+      "example": "eliges el que tiene la estrella: es de la misma pantalla."
+    },
+    "soporteCaso_claseJuntar": {
+      "what": "Marca un caso parecido (misma pantalla y acción, de los últimos 7 días) para ligarlo al mismo Soporte general.",
+      "example": "ves dos casos casi iguales: los marcas y se juntan en uno."
+    },
+    "soporteCaso_claseGuardar": {
+      "what": "Guarda la clasificación del caso (Correctivo o Preventivo). Un caso marcado como Preventivo ya no regresa a Correctivo.",
+      "example": "elegiste «No» y tocas «Dejar como Correctivo»: el caso queda clasificado."
+    },
+    "soporteCaso_generalResolver": {
+      "what": "Marca como resuelto el Soporte general. Cada caso ligado regresa a la Mesa de ayuda para confirmarlo con su usuario; ninguno se cierra solo.",
+      "example": "arreglaste el problema de fondo: tocas el botón, escribes qué hiciste y subes una evidencia."
+    },
+    "soporteCaso_resolver": {
+      "what": "Marca el caso como resuelto. Pide lo que hiciste y una evidencia; el caso regresa a la Mesa de ayuda para confirmarlo con el usuario.",
+      "example": "ya arreglaste el problema: tocas «Marcar resuelto» y llenas la ventana."
+    },
+    "soporteCaso_resolverQueHice": {
+      "what": "Qué hiciste para resolverlo. Es obligatorio, necesita unas cuantas palabras y no se edita ni se borra después.",
+      "example": "escribes «Se le dio el permiso de pedidos y se probó»."
+    },
+    "soporteCaso_resolverEnviar": {
+      "what": "Marca el caso como resuelto con lo que escribiste y las evidencias que agregaste.",
+      "example": "llenaste lo que hiciste y subiste una captura: tocas el botón y el caso pasa a confirmarse."
+    },
+    "soporteCaso_conformidad": {
+      "what": "Dice si el usuario quedó conforme. «Conforme» deja cerrar el caso; «No conforme» lo reabre y lo regresa al nivel que lo trabajó.",
+      "example": "el usuario dice que ya funciona: tocas «Conforme»."
+    },
+    "soporteCaso_causa": {
+      "what": "La causa del problema, de la lista de causas. Es obligatorio para poder cerrar el caso.",
+      "example": "eliges «Falta de permiso»."
+    },
+    "soporteCaso_cerrarQueHice": {
+      "what": "Qué se hizo para resolver el problema. Es obligatorio y queda en el caso.",
+      "example": "escribes «Se asignó el rol correcto y el usuario confirmó que ya guarda»."
+    },
+    "soporteCaso_cerrarEvidencia": {
+      "what": "Marca una evidencia ya subida al caso para usarla como prueba de que quedó resuelto.",
+      "example": "marcas la captura donde ya aparece el pedido guardado."
+    },
+    "soporteCaso_cerrarQueDijo": {
+      "what": "Lo que dijo el usuario: qué sigue fallando. Es obligatorio al reabrir el caso.",
+      "example": "escribes «Sigue sin dejarme guardar el pedido»."
+    },
+    "soporteCaso_cerrarCaso": {
+      "what": "Cierra el caso (si el usuario quedó conforme) o lo reabre (si no quedó conforme), según lo que elegiste arriba.",
+      "example": "el usuario quedó conforme y escribiste lo que se hizo: tocas «Cerrar caso»."
+    },
+    "soporteCaso_intentoCanal": {
+      "what": "Por qué medio intentaste contactar al usuario: chat, llamada, correo u otro.",
+      "example": "lo llamaste por teléfono: eliges «Llamada»."
+    },
+    "soporteCaso_intentoNota": {
+      "what": "Qué hiciste y qué pasó en ese intento de contacto (hasta 500 letras).",
+      "example": "escribes «No contestó, dejé mensaje»."
+    },
+    "soporteCaso_intentoAgregar": {
+      "what": "Registra este intento de contacto en el caso. Se necesitan 3 para poder cerrar sin respuesta.",
+      "example": "lo llamaste y no contestó: tocas «Registrar intento»."
+    },
+    "soporteCaso_cerrarSinRespuesta": {
+      "what": "Cierra el caso sin respuesta del usuario. Solo se puede con los 3 intentos de contacto registrados; si el usuario escribe después, el caso se reabre.",
+      "example": "ya registraste tus 3 intentos y nadie contesta: tocas «Cerrar sin respuesta»."
+    },
+    "soporteCaso_reabrirTexto": {
+      "what": "Lo que sigue fallando, para reabrir el caso. Es obligatorio.",
+      "example": "escribes «El error volvió a salir hoy»."
+    },
+    "soporteCaso_reabrir": {
+      "what": "Reabre el caso cerrado con lo que escribiste. Solo se puede dentro del plazo que dice arriba.",
+      "example": "el problema regresó al día siguiente: tocas «Reabrir» dentro del plazo."
+    },
+    "soporteCaso_estrella": {
+      "what": "Una estrella de la calificación, de 1 a 5. Toca la que corresponda a cómo te atendieron; es obligatorio elegir una.",
+      "example": "la atención fue excelente: tocas la quinta estrella."
+    },
+    "soporteCaso_calificarEtiqueta": {
+      "what": "Una frase corta que describe cómo fue la atención. Toca las que apliquen; sirven para entender mejor tu calificación.",
+      "example": "tocas «Rápido y claro»."
+    },
+    "soporteCaso_calificarComentario": {
+      "what": "Un comentario opcional para contar con tus palabras cómo te fue.",
+      "example": "escribes «Me explicaron todo paso por paso»."
+    },
+    "soporteCaso_calificarEnviar": {
+      "what": "Manda tu calificación. Una vez enviada queda registrada en el caso.",
+      "example": "elegiste 5 estrellas y una etiqueta: tocas «Calificar» y queda guardada."
+    },
+    "equipo_filtroBuscar": {
+      "what": "Escribe una palabra para dejar en el tablero solo las actividades que la tienen.",
+      "example": "escribes «inventario»: salen solo las actividades que hablan de inventario."
+    },
+    "equipo_filtroPersona": {
+      "what": "Deja solo las actividades de la persona que elijas, o de tu equipo, o las tuyas, o las de gente fuera de tu equipo.",
+      "example": "eliges «Mi equipo»: el tablero muestra solo lo que hace tu gente."
+    },
+    "equipo_filtroTipo": {
+      "what": "Deja solo las actividades del tipo que elijas: Fija, Eventual o Periódica.",
+      "example": "eliges «Periódica»: salen solo las que se repiten."
+    },
+    "equipo_filtroRealizacion": {
+      "what": "Deja solo las actividades según cómo se hacen: Presencial, Remoto o Mixta.",
+      "example": "eliges «Remoto»: salen solo las que se hacen a distancia."
+    },
+    "equipo_filtroSitio": {
+      "what": "Deja solo las actividades ligadas al sitio que elijas.",
+      "example": "eliges «Norte»: salen solo las del sitio Norte."
+    },
+    "equipo_filtroDepto": {
+      "what": "Deja solo las actividades del departamento que elijas.",
+      "example": "eliges «Almacén»: salen solo las de ese departamento."
+    },
+    "equipo_filtroArea": {
+      "what": "Deja solo las actividades del área que elijas. Salen las áreas que ya aparecen en las actividades.",
+      "example": "eliges «Recibo»: salen solo las de esa área."
+    },
+    "equipo_filtroPlan": {
+      "what": "Deja solo las actividades ligadas al plan de trabajo que elijas, o las que no están ligadas a ningún plan.",
+      "example": "eliges «Plan anual»: salen solo las actividades de ese plan."
+    },
+    "equipo_filtroUrgente": {
+      "what": "Si la marcas, el tablero muestra solo las actividades urgentes.",
+      "example": "hay muchas actividades y solo quieres lo urgente: marcas «Solo urgentes»."
+    },
+    "equipo_filtroLimpiar": {
+      "what": "Quita todos los filtros de una vez y vuelve a mostrar todo.",
+      "example": "ya no quieres ninguno de los filtros: tocas «Limpiar»."
+    },
+    "equipo_vista": {
+      "what": "Cambia la forma de ver lo mismo: Tablero, Línea del tiempo o Registro. Los mismos filtros valen en las tres.",
+      "example": "quieres ver lo terminado: tocas «Registro»."
+    },
+    "equipo_periodoDesde": {
+      "what": "El primer día del periodo que se muestra.",
+      "example": "eliges el 1 del mes."
+    },
+    "equipo_periodoHasta": {
+      "what": "El último día del periodo que se muestra.",
+      "example": "eliges hoy."
+    },
+    "equipo_agruparOpcion": {
+      "what": "Elige cómo se agrupa la línea del tiempo: por actividad, por usuario o por sitio.",
+      "example": "quieres ver qué hizo cada persona: tocas «Por usuario»."
+    },
+    "equipo_tarjeta": {
+      "what": "Una actividad del tablero. Al tocarla se abre su detalle: personas, estado, historial y los botones de lo que puedes hacer con ella.",
+      "example": "tocas «Conteo de gases»: ves quién la hace y cómo va."
+    },
+    "equipo_registroFila": {
+      "what": "Una fila del Registro: una actividad terminada por una persona. Al tocarla se abre esa actividad.",
+      "example": "tocas la fila de ayer para ver quién terminó la actividad y cuándo."
+    },
+    "equipo_personaHoy": {
+      "what": "La tarjeta de una persona: su foto, dónde trabaja hoy y en qué está. Al tocarla, el tablero se filtra a lo suyo; al tocarla otra vez, se quita el filtro.",
+      "example": "tocas la tarjeta de Marco: el tablero muestra solo sus actividades."
+    },
+    "equipo_cambiarDia": {
+      "what": "Abre una ventana para cambiar dónde trabaja hoy esa persona (corporativo, una unidad, home office o ausente) y en cuál de sus actividades está ahora.",
+      "example": "hoy Marco trabaja desde casa: tocas el lápiz y eliges «Home office»."
+    },
+    "equipo_semanaAbrir": {
+      "what": "Abre o cierra la tabla de dónde trabajó cada persona en los últimos 5 días. Así el día a día queda en el registro.",
+      "example": "quieres saber dónde estuvo cada quien esta semana: abres la tabla."
+    },
+    "equipo_semanaPersona": {
+      "what": "Aquí van los nombres de las personas: cada renglón de esta tabla dice dónde trabajó esa persona cada día.",
+      "example": "buscas a Rosario y ves en su renglón dónde estuvo cada día."
+    },
+    "equipo_semanaDia": {
+      "what": "Un día de la semana. Debajo se ve dónde trabajó cada persona ese día.",
+      "example": "miras la columna «mié 25» para ver quién estuvo en casa ese día."
+    },
+    "equipo_accTomar": {
+      "what": "Te asignas esta actividad, que estaba por asignar. Queda confirmada a tu nombre y se avisa a quien la creó.",
+      "example": "ves una actividad libre que puedes hacer: tocas «La tomo»."
+    },
+    "equipo_accConfirmar": {
+      "what": "Confirmas que aceptas esta actividad que te asignaron.",
+      "example": "te asignaron «Revisar anaqueles»: tocas «Confirmar» para decir que la harás."
+    },
+    "equipo_accEmpezar": {
+      "what": "Dices que ya empezaste a trabajar en esta actividad; pasa a «En curso».",
+      "example": "llegas al almacén y empiezas el conteo: tocas «Empezar»."
+    },
+    "equipo_accPausar": {
+      "what": "Pone tu parte de la actividad en pausa. Te pide el motivo.",
+      "example": "te llaman a otra tarea urgente: tocas «Pausar» y escribes por qué."
+    },
+    "equipo_accReanudar": {
+      "what": "Retoma tu parte de la actividad que estaba en pausa.",
+      "example": "ya terminaste lo urgente: tocas «Reanudar» y sigues."
+    },
+    "equipo_accEnviarValidar": {
+      "what": "Dices que ya terminaste tu parte; pasa a «En validación» para que se revise.",
+      "example": "acabaste el conteo: tocas «Enviar a validar»."
+    },
+    "equipo_accValidar": {
+      "what": "Das por buena la actividad terminada: pasa a Terminadas y queda en el Registro.",
+      "example": "revisaste el trabajo y está bien: tocas «Validar»."
+    },
+    "equipo_accRegresar": {
+      "what": "Regresa la actividad a la persona porque falta algo. Te pide el motivo.",
+      "example": "faltó anotar un dato: tocas «Regresar» y lo explicas."
+    },
+    "equipo_accPasar": {
+      "what": "Pasas esta actividad a otra persona, con su motivo. Si tienes jefe directo, él lo aprueba antes de que cambie de manos.",
+      "example": "vas a capacitación toda la semana: tocas «Pasar…» y eliges a quién."
+    },
+    "equipo_accPaseAprobar": {
+      "what": "Apruebas que la actividad pase de una persona a otra.",
+      "example": "tu compañera pidió pasar una actividad: tocas «Aprobar» y se hace el cambio."
+    },
+    "equipo_accPaseRechazar": {
+      "what": "Rechazas el pase: la actividad se queda con quien la tenía.",
+      "example": "no conviene el cambio: tocas «Rechazar»."
+    },
+    "equipo_accPaseRetirar": {
+      "what": "Retiras tu petición de pasar la actividad, antes de que la resuelvan.",
+      "example": "ya no necesitas pasarla: tocas «Retirar pase»."
+    },
+    "equipo_accCambiar": {
+      "what": "Abre el formulario de la actividad para cambiar sus datos: título, tipo, sitios, fecha y más.",
+      "example": "se movió la fecha límite: tocas «Cambiar» y eliges la nueva."
+    },
+    "equipo_accAsignar": {
+      "what": "Asigna la actividad a una o más personas de la lista.",
+      "example": "la actividad estaba por asignar: tocas «Asignar» y eliges a quién."
+    },
+    "equipo_accCancelar": {
+      "what": "Cancela la actividad. Te pide el motivo.",
+      "example": "ya no se va a hacer: tocas «Cancelar actividad» y escribes por qué."
+    },
+    "equipo_accQuitarPersona": {
+      "what": "Quita a esta persona de la actividad. Solo se puede mientras todavía no ha empezado.",
+      "example": "asignaste a la persona equivocada: tocas la X junto a su nombre."
+    },
+    "equipo_fTitulo": {
+      "what": "Qué hay que hacer: el nombre de la actividad. Es obligatorio.",
+      "example": "«Contar los extintores del almacén»."
+    },
+    "equipo_fTipo": {
+      "what": "Si la actividad es Fija, Eventual o Periódica. Una Periódica se repite cada cierto tiempo, que se pone más abajo.",
+      "example": "una limpieza semanal es «Periódica»."
+    },
+    "equipo_fUrgente": {
+      "what": "Marca la actividad como urgente: sale con una etiqueta y se puede filtrar.",
+      "example": "se cayó un equipo y hay que atenderlo hoy: la marcas urgente."
+    },
+    "equipo_fRealizacion": {
+      "what": "Cómo se hace: Presencial, Remoto o Mixta.",
+      "example": "se hace en el almacén: eliges «Presencial»."
+    },
+    "equipo_fSitio": {
+      "what": "Marca el sitio o los sitios donde se hace la actividad.",
+      "example": "marcas «Monterrey»."
+    },
+    "equipo_fDepto": {
+      "what": "El departamento al que pertenece la actividad. Es opcional.",
+      "example": "eliges «Almacén»."
+    },
+    "equipo_fArea": {
+      "what": "El área de la actividad. Escribe una nueva o elige una de las que ya usas. Es opcional.",
+      "example": "escribes «Recibo»."
+    },
+    "equipo_fFecha": {
+      "what": "La fecha límite para terminar la actividad. Es opcional.",
+      "example": "eliges el viernes."
+    },
+    "equipo_fDetalle": {
+      "what": "Más detalles de lo que hay que hacer (hasta 1000 letras). Es opcional.",
+      "example": "escribes «Revisar fechas de caducidad y anotar las próximas a vencer»."
+    },
+    "equipo_fQuien": {
+      "what": "Elige si asignas la actividad ahora a personas o la dejas por asignar para que alguien la tome.",
+      "example": "quieres que la tome quien pueda: eliges «Dejarla por asignar»."
+    },
+    "equipo_fPrincipal": {
+      "what": "Cuando asignas a varias personas, elige quién es el responsable principal de la actividad.",
+      "example": "asignas a tres personas y eliges a Ana como principal."
+    },
+    "equipo_fPersonas": {
+      "what": "Cuántas personas se necesitan para hacer la actividad (de 1 a 20).",
+      "example": "se necesitan 2 personas: escribes 2."
+    },
+    "equipo_buscarPersona": {
+      "what": "Escribe un nombre para dejar en la lista solo a las personas que coinciden.",
+      "example": "escribes «ros»: sale Rosario."
+    },
+    "equipo_persona": {
+      "what": "Marca a esta persona. Si sale «Ausente», hoy no está disponible; «Libre» quiere decir que no tiene nada en curso.",
+      "example": "marcas a «Marco Ríos» para asignarle la actividad."
+    },
+    "equipo_motivo": {
+      "what": "El motivo (o comentario) de lo que vas a hacer: pausar, regresar, cancelar o pasar la actividad. Queda en el historial.",
+      "example": "escribes «Falta el cable para terminar»."
+    },
+    "equipo_pasarDe": {
+      "what": "Cuando tienes la actividad con otras personas, elige de quién es la parte que pasas.",
+      "example": "la actividad la hacen dos personas y pasas la tuya."
+    },
+    "equipo_pasarEnviar": {
+      "what": "Manda el pase de la actividad. Con jefe directo queda esperando su aprobación; sin jefe directo se hace al momento y se avisa a todos.",
+      "example": "elegiste a Rosario y el motivo: tocas el botón y tu jefa recibe la petición."
+    },
+    "equipo_diaDonde": {
+      "what": "Elige dónde trabaja la persona hoy: corporativo, una unidad, home office o ausente.",
+      "example": "si Marco trabaja desde casa: eliges «Home office»."
+    },
+    "equipo_diaUnidad": {
+      "what": "La unidad (sitio) donde trabaja la persona hoy. Solo sale si elegiste «En unidad».",
+      "example": "eliges «Monterrey»."
+    },
+    "equipo_diaAusencia": {
+      "what": "El motivo de la ausencia de la persona hoy. Solo sale si elegiste «Ausente».",
+      "example": "eliges «Vacaciones»."
+    },
+    "equipo_diaAhora": {
+      "what": "En cuál de tus actividades en curso estás trabajando ahora mismo, o «Ninguna».",
+      "example": "tienes dos en curso y estás con «Conteo de gases»: la eliges."
+    },
+    "equipo_descargaFormato": {
+      "what": "Elige el formato del archivo que se va a descargar: Excel (.xlsx) o PDF.",
+      "example": "lo quieres para mandarlo por correo: eliges «PDF»."
+    },
+    "planes_pestanaPlan": {
+      "what": "Una pestaña por cada plan abierto. Al tocarla ves ese plan. El puntito dice de quién es: tuyo, compartido contigo o de tu equipo.",
+      "example": "abres dos planes: cambias entre ellos tocando su pestaña."
+    },
+    "planes_cerrarPestana": {
+      "what": "Cierra solo esta pestaña. El plan no se borra ni se cierra: lo vuelves a abrir desde la lista.",
+      "example": "ya terminaste de revisar un plan: tocas la X de su pestaña."
+    },
+    "planes_filtroOpcion": {
+      "what": "Filtra las actividades: Por hacer, Vencidas, Hechas o Todas. El número dice cuántas hay.",
+      "example": "quieres lo atrasado: tocas «Vencidas»."
+    },
+    "planes_rolOpcion": {
+      "what": "Filtra por tu papel en la actividad: todo, donde eres responsable o donde la ejecutas.",
+      "example": "quieres solo lo que te toca hacer: tocas «Ejecuto»."
+    },
+    "planes_abrirActividad": {
+      "what": "Abre el detalle de esta actividad, con sus comentarios.",
+      "example": "quieres dejar un comentario: tocas el nombre de la actividad."
+    },
+    "planes_estadoEnCurso": {
+      "what": "Marca esta actividad como en curso: ya se empezó a trabajar en ella.",
+      "example": "empiezas la revisión: tocas el botón y pasa a «En curso»."
+    },
+    "planes_estadoHecha": {
+      "what": "Marca esta actividad como hecha.",
+      "example": "terminaste la capacitación: tocas la palomita."
+    },
+    "planes_estadoPendiente": {
+      "what": "Regresa esta actividad a pendiente, como si no se hubiera empezado.",
+      "example": "la marcaste hecha por error: la regresas a pendiente."
+    },
+    "planes_filaRama": {
+      "what": "Abre o cierra esta rama: muestra u oculta los renglones que tiene adentro.",
+      "example": "un renglón tiene muchos de adentro: tocas la flechita y se ocultan."
+    },
+    "planes_filaEquipo": {
+      "what": "Crea una actividad en el tablero de Equipo de Trabajo ligada a este renglón, para repartirla a una persona. Abre «Nueva actividad» con el nombre y la fecha del renglón ya puestos.",
+      "example": "quieres que alguien del equipo haga este renglón: tocas «Asignar en Equipo…»."
+    },
+    "planes_filaAgregarDentro": {
+      "what": "Agrega un renglón adentro de este, un nivel más abajo.",
+      "example": "a un renglón le faltan pasos: tocas «Agregar adentro» y escribes el primero."
+    },
+    "planes_filaEditar": {
+      "what": "Abre el renglón para cambiar su nombre, responsable, quién lo ejecuta, fechas o nota.",
+      "example": "se movió la fecha: tocas el lápiz y cambias el «Al»."
+    },
+    "planes_filaSubir": {
+      "what": "Sube este renglón un lugar entre los de su mismo nivel.",
+      "example": "quieres que vaya antes que el anterior: lo subes."
+    },
+    "planes_filaBajar": {
+      "what": "Baja este renglón un lugar entre los de su mismo nivel.",
+      "example": "quieres que vaya después del siguiente: lo bajas."
+    },
+    "planes_filaQuitar": {
+      "what": "Quita el renglón. Si tiene renglones adentro, se quitan también. Antes te pide confirmar.",
+      "example": "agregaste uno repetido: lo quitas y confirmas."
+    },
+    "planes_fNombre": {
+      "what": "El nombre del renglón: qué hay que hacer. Es obligatorio.",
+      "example": "«Revisar contratos de proveedores»."
+    },
+    "planes_fResponsable": {
+      "what": "La persona que responde por este renglón. Escribe un nombre o elige uno de la lista.",
+      "example": "escribes «Ana» y eliges «Ana Torres»."
+    },
+    "planes_fEjecuta": {
+      "what": "La persona que hace el trabajo. Escribe un nombre o elige uno de la lista; puedes poner varios nombres.",
+      "example": "si Ana es responsable y Marco lo ejecuta: escribes «Marco»."
+    },
+    "planes_fDel": {
+      "what": "El día en que empieza el renglón. Pon las dos fechas o ninguna; con las dos, sale como una barra en el cronograma.",
+      "example": "arranca el lunes: eliges esa fecha."
+    },
+    "planes_fAl": {
+      "what": "El día en que termina el renglón. Pon las dos fechas o ninguna; con las dos, sale como una barra en el cronograma.",
+      "example": "debe quedar el viernes: eliges esa fecha."
+    },
+    "planes_fNota": {
+      "what": "Una nota opcional del renglón (hasta 1000 letras).",
+      "example": "escribes «Falta que el cliente mande el archivo»."
+    },
+    "planes_cancelMotivo": {
+      "what": "Por qué cancelas el plan. Cancelar es definitivo: queda de solo consulta con este motivo y no se puede reactivar.",
+      "example": "escribes «El proyecto se canceló»."
+    },
+    "planes_cancelPlan": {
+      "what": "Cancela el plan para siempre, con el motivo que escribiste.",
+      "example": "escribiste el motivo y tocas «Cancelar plan»: queda como Cancelado."
+    },
+    "planes_mNombre": {
+      "what": "El nombre del plan. Es obligatorio.",
+      "example": "«Plan anual de almacén 2027»."
+    },
+    "planes_mDescripcion": {
+      "what": "Una descripción opcional del plan (hasta 500 letras).",
+      "example": "escribes «Metas del año para el CEDIS»."
+    },
+    "planes_mNivel": {
+      "what": "El nombre de este nivel del plan (hasta 30 letras). Los niveles son las capas del plan, de arriba a abajo.",
+      "example": "nivel 1: «Proyecto», nivel 2: «Actividad», nivel 3: «Subactividad»."
+    },
+    "planes_mAgregarNivel": {
+      "what": "Agrega un nivel más al plan, con su propio nombre.",
+      "example": "quieres un nivel más para las subtareas: tocas «Agregar nivel»."
+    },
+    "planes_mQuitarNivel": {
+      "what": "Quita el último nivel del plan. No se puede quitar uno que ya tiene renglones.",
+      "example": "sobró un nivel: tocas «Quitar último nivel»."
+    },
+    "planes_repCuales": {
+      "what": "Elige qué actividades van en el reporte: todas, solo pendientes y en curso, solo hechas o solo las tuyas.",
+      "example": "quieres informar solo lo que falta: eliges «Solo pendientes y en curso»."
+    },
+    "planes_repColumna": {
+      "what": "Marca una columna que quieres ver en la hoja «Por actividad» del reporte.",
+      "example": "quieres ver también el avance: marcas «Avance»."
+    },
+    "planes_repFormato": {
+      "what": "Elige el formato del archivo del reporte: Excel o PDF.",
+      "example": "lo vas a imprimir: eliges «PDF»."
+    },
+    "planes_repComentarios": {
+      "what": "Si la marcas, el reporte trae también una hoja con los comentarios del plan.",
+      "example": "quieres dejar constancia de lo que se dijo: la marcas."
+    },
+    "planes_impPlantilla": {
+      "what": "Descarga la plantilla de Excel (.xlsx) para llenar con las actividades que quieres cargar al plan.",
+      "example": "la bajas, la llenas con tus actividades y luego la subes."
+    },
+    "planes_impArchivo": {
+      "what": "Elige de tu equipo el archivo de Excel (.xlsx) ya lleno. Antes de cargarlo verás una vista previa.",
+      "example": "eliges «actividades.xlsx» y revisas la vista previa."
+    },
+    "planes_impCargar": {
+      "what": "Carga al plan las filas correctas de la vista previa. Las que tienen error no se cargan.",
+      "example": "la vista previa dice que 18 están bien: tocas «Cargar las 18 correctas»."
+    },
+    "planes_impErrores": {
+      "what": "Descarga en Excel las filas que tienen error, para corregirlas y volver a subirlas.",
+      "example": "hubo 3 con error: las bajas, las arreglas y las subes otra vez."
+    },
+    "planes_impOtro": {
+      "what": "Regresa al inicio de esta ventana para elegir otro archivo.",
+      "example": "subiste el archivo equivocado: tocas el botón y eliges otro."
+    },
+    "planes_plNombre": {
+      "what": "El nombre con el que se guardará esta plantilla (hasta 120 letras).",
+      "example": "escribes «Plan anual de almacén»."
+    },
+    "planes_plRenombrarCampo": {
+      "what": "El nuevo nombre de la plantilla. Se guarda al tocar «Guardar».",
+      "example": "cambias «Plan anual» por «Plan anual 2027»."
+    },
+    "planes_plRenombrar": {
+      "what": "Cambia el nombre de esta plantilla. Los planes que ya creaste con ella no cambian.",
+      "example": "quieres un nombre más claro: tocas el lápiz y lo cambias."
+    },
+    "planes_plEliminar": {
+      "what": "Elimina esta plantilla. Antes te pide confirmar. Los planes que ya creaste con ella no cambian.",
+      "example": "ya no usas esa plantilla: tocas el bote de basura y confirmas."
+    },
+    "planes_shRol": {
+      "what": "El rol de esta persona en el plan: Ver (solo lo mira), Colaborar (agrega actividades y marca las que son suyas) o Administrar (además cambia el plan, los niveles y con quién se comparte). Se cambia al elegir otro.",
+      "example": "a Marco le cambias «Ver» por «Colaborar»: ahora puede marcar actividades hechas."
+    },
+    "planes_shQuitar": {
+      "what": "Deja de compartir el plan con esta persona: ya no lo verá.",
+      "example": "si Marco ya no participa: tocas la X junto a su nombre."
+    },
+    "planes_shNombre": {
+      "what": "Escribe el nombre de una persona de tu compañía para compartirle el plan, o elígela de la lista.",
+      "example": "escribes «Rosa» y eliges «Rosa Díaz»."
+    },
+    "planes_shRolNuevo": {
+      "what": "El rol que tendrá la persona que vas a agregar: Ver (solo lo mira), Colaborar (agrega actividades y marca las suyas) o Administrar (además cambia el plan y con quién se comparte).",
+      "example": "eliges «Colaborar» para que pueda marcar actividades."
+    },
+    "planes_shJefe": {
+      "what": "Si está encendida, tu jefe directo (según el organigrama) puede ver este plan, solo para leerlo. Viene apagada.",
+      "example": "quieres que tu jefa vea tus avances: la enciendes."
+    },
+    "miApp_nombreAbreviado": {
+      "what": "El nombre corto de tu app: es el que se ve debajo del ícono en el celular. Empieza siendo el que el sistema te sugiere a partir del nombre de tu compañía, pero lo puedes cambiar (hasta 12 letras).",
+      "example": "tu compañía se llama «Kino Energy Services» y la app sugiere «KINO ENERGY»: lo cambias a «KINO» para que quepa mejor."
+    },
+    "miApp_nombreSugerido": {
+      "what": "Regresa el nombre abreviado al que el sistema sugiere a partir del nombre de tu compañía. Solo se ve cuando ya escribiste uno propio.",
+      "example": "cambiaste el nombre y prefieres el original: tocas «Usar el sugerido» y vuelve a salir el del sistema."
+    },
+    "appLogoOpcion": {
+      "what": "Elige cuál de los logos que la compañía ya tiene cargados (Claro, Oscuro o Institucional) usa la app. Cada ficha lo muestra sobre el fondo de su estilo: blanco, oscuro o el color de la compañía. Con «Cambiar» puedes subir uno distinto.",
+      "example": "tu app tiene fondo oscuro y el logo claro no se lee: eliges el logo del estilo Oscuro."
+    },
     "saasApps_detailEdit": {
       "what": "Abre la ventana para cambiar el nombre, el giro, el estatus, el ícono y los colores de esta app.",
       "example": "la app se llama «Ruta» y quieres cambiarle el color: tocas el lápiz."

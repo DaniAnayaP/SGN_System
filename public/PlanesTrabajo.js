@@ -1429,6 +1429,31 @@ document.addEventListener('dashboard:language-changed', () => { if (plans.length
 // al volver a la pestaña del navegador se vuelve a leer lo que se ve (menos con un formulario abierto, para no borrarlo)
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !form && $('wp-root').dataset.view) refreshQuietly().catch(() => {}); });
 
+// ---- Modo ayuda ------------------------------------------------------------------------------------------------------------------------
+// Las pestañas, los renglones y todas las ventanas se dibujan por código cada vez que algo cambia: después de cada dibujo, cada botón, lista y campo que todavía no trae su explicación se marca con la suya (help.<llave> en i18n).
+const HELP_TAGS = [
+    ['#wp-search, #wp-mine-search, #wp-team-search', 'wpSearch'], ['.wp-tab[data-wp-tab]', 'planes_pestanaPlan'], ['[data-wp-close]', 'planes_cerrarPestana'],
+    ['[data-wp-mine-filter], [data-wp-team-filter]', 'planes_filtroOpcion'], ['[data-wp-mine-role]', 'planes_rolOpcion'],
+    ['button[data-status="in_progress"]', 'planes_estadoEnCurso'], ['button[data-status="done"]', 'planes_estadoHecha'], ['button[data-status="pending"]', 'planes_estadoPendiente'],
+    ['[data-wp-row="team"]', 'planes_filaEquipo'], ['[data-wp-row="add-child"]', 'planes_filaAgregarDentro'], ['[data-wp-row="edit"]', 'planes_filaEditar'], ['[data-wp-row="up"]', 'planes_filaSubir'], ['[data-wp-row="down"]', 'planes_filaBajar'], ['[data-wp-row="remove"]', 'planes_filaQuitar'],
+    ['[data-wp-toggle]', 'planes_filaRama'], ['[data-wp-mine="open"]', 'planes_abrirActividad'],
+    ['#wp-f-title', 'planes_fNombre'], ['#wp-f-resp', 'planes_fResponsable'], ['#wp-f-exec', 'planes_fEjecuta'], ['#wp-f-from', 'planes_fDel'], ['#wp-f-to', 'planes_fAl'], ['#wp-f-note', 'planes_fNota'],
+    ['#wp-c-reason', 'planes_cancelMotivo'], ['[data-wp-c="ok"]', 'planes_cancelPlan'],
+    ['#wp-m-name', 'planes_mNombre'], ['#wp-m-desc', 'planes_mDescripcion'], ['[name="level"]', 'planes_mNivel'], ['[data-wp-m="add-level"]', 'planes_mAgregarNivel'], ['[data-wp-m="del-level"]', 'planes_mQuitarNivel'],
+    ['[name="wp-rp-which"]', 'planes_repCuales'], ['[name="wp-rp-col"]', 'planes_repColumna'], ['[name="wp-rp-format"]', 'planes_repFormato'], ['#wp-rp-comments', 'planes_repComentarios'],
+    ['[data-wp-i="template"]', 'planes_impPlantilla'], ['#wp-i-file', 'planes_impArchivo'], ['[data-wp-i="load"]', 'planes_impCargar'], ['[data-wp-i="errors"]', 'planes_impErrores'], ['[data-wp-i="again"]', 'planes_impOtro'],
+    ['#wp-t-name', 'planes_plNombre'], ['.wp-tpl-input', 'planes_plRenombrarCampo'], ['[data-wp-t="rename"]', 'planes_plRenombrar'], ['[data-wp-t="delete"]', 'planes_plEliminar'],
+    ['[data-wp-t="close"], [data-wp-d="close"]', 'genericClose'],
+    ['.wp-share-ctl select[name="role"]', 'planes_shRol'], ['[data-wp-s="remove"]', 'planes_shQuitar'], ['#wp-s-name', 'planes_shNombre'], ['#wp-s-role', 'planes_shRolNuevo'], ['[data-wp-s="boss"]', 'planes_shJefe'],
+];
+function tagHelp() {
+    HELP_TAGS.forEach(([selector, key]) => {
+        document.querySelectorAll(selector).forEach((el) => { if (!el.hasAttribute('data-help-key')) el.setAttribute('data-help-key', key); });
+    });
+}
+let tagHelpFrame = 0;
+new MutationObserver(() => { cancelAnimationFrame(tagHelpFrame); tagHelpFrame = requestAnimationFrame(tagHelp); }).observe(document.body, { childList: true, subtree: true });
+
 (async function init() {
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });

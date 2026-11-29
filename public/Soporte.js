@@ -31,32 +31,32 @@ const matches = (a, q) => !q || [a.title, a.errorText, a.what, a.need, a.manualT
 function manualHtml(a) {
     if (!a.manualUrl) return '';
     const external = /^https?:/i.test(a.manualUrl);
-    return `<a class="btn btn-secondary" href="${esc(a.manualUrl)}"${external ? ' target="_blank" rel="noopener"' : ''}><i class="bx bx-book-open" aria-hidden="true"></i> ${esc(a.manualTitle || t('main.soManual'))}</a>`;
+    return `<a class="btn btn-secondary" data-help-key="soporteTi_manual" href="${esc(a.manualUrl)}"${external ? ' target="_blank" rel="noopener"' : ''}><i class="bx bx-book-open" aria-hidden="true"></i> ${esc(a.manualTitle || t('main.soManual'))}</a>`;
 }
 function articleHtml(a) {
     const isOpen = state.open === a.id;
     const done = state.answered.has(a.id);
     const body = isOpen ? `<div class="so-article-body">${a.what ? `<div><b>${esc(t('main.soWhat'))}</b><p class="sp-pre">${esc(a.what)}</p></div>` : ''}${a.need ? `<div><b>${esc(t('main.soNeed'))}</b><p class="sp-pre">${esc(a.need)}</p></div>` : ''}
-        <div class="sc-actions">${manualHtml(a)}${done ? `<span class="sp-muted">${esc(t('main.soThanks'))}</span>` : `<button type="button" class="btn" data-so-helped="${a.id}">${esc(t('main.soHelped'))}</button><button type="button" class="btn btn-secondary" data-so-nohelp="${a.id}">${esc(t('main.soNotHelped'))}</button>`}</div></div>` : '';
-    return `<div class="so-article${isOpen ? ' open' : ''}"><button type="button" class="so-article-head" data-so-open="${a.id}" aria-expanded="${isOpen}"><b>${esc(a.title)}</b>${a.errorText ? `<small class="sp-muted">${esc(a.errorText)}</small>` : ''}</button>${body}</div>`;
+        <div class="sc-actions">${manualHtml(a)}${done ? `<span class="sp-muted">${esc(t('main.soThanks'))}</span>` : `<button type="button" class="btn" data-so-helped="${a.id}" data-help-key="soporteTi_meAyudo">${esc(t('main.soHelped'))}</button><button type="button" class="btn btn-secondary" data-so-nohelp="${a.id}" data-help-key="soporteTi_noMeAyudo">${esc(t('main.soNotHelped'))}</button>`}</div></div>` : '';
+    return `<div class="so-article${isOpen ? ' open' : ''}"><button type="button" class="so-article-head" data-so-open="${a.id}" data-help-key="soporteTi_articulo" aria-expanded="${isOpen}"><b>${esc(a.title)}</b>${a.errorText ? `<small class="sp-muted">${esc(a.errorText)}</small>` : ''}</button>${body}</div>`;
 }
 function helpHtml() {
     const q = state.q.trim().toLowerCase();
     const list = state.help.filter((a) => matches(a, q));
     return `<section class="sc-card" data-help-key="soAyuda"><div class="sc-card-head"><h3>${esc(t('main.soHelpTitle'))}</h3></div>
-        <label class="sp-field"><span>${esc(t('main.soSearchLabel'))}</span><input type="search" id="so-search" value="${esc(state.q)}" placeholder="${esc(t('main.soSearchPlaceholder'))}"></label>
+        <label class="sp-field"><span>${esc(t('main.soSearchLabel'))}</span><input type="search" id="so-search" data-help-key="soporteTi_buscarAyuda" value="${esc(state.q)}" placeholder="${esc(t('main.soSearchPlaceholder'))}"></label>
         <div class="so-articles">${list.length ? list.map(articleHtml).join('') : `<p class="sp-muted">${esc(t(state.help.length ? 'main.soNoMatch' : 'main.soNoHelp'))}</p>`}</div></section>`;
 }
 function askHtml() {
     const desk = state.mine && state.mine.helpDesk && state.mine.helpDesk.length ? `<p class="sp-muted">${esc(t('main.soHelpDesk', { names: state.mine.helpDesk.join(', ') }))}</p>` : '';
     const provider = state.mine && state.mine.provider ? `<p class="sp-muted">${esc(t('main.soProvider'))}</p>` : '';
-    return `<section class="sc-card" data-help-key="soPedir"><div class="sc-card-head"><h3>${esc(t('main.soAskTitle'))}</h3><button type="button" class="btn" id="so-new"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.spNew'))}</button></div><p>${esc(t('main.soAskText'))}</p>${desk}${provider}</section>`;
+    return `<section class="sc-card" data-help-key="soPedir"><div class="sc-card-head"><h3>${esc(t('main.soAskTitle'))}</h3><button type="button" class="btn" id="so-new" data-help-key="spNueva"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.spNew'))}</button></div><p>${esc(t('main.soAskText'))}</p>${desk}${provider}</section>`;
 }
 function mineHtml() {
     const cases = state.mine ? state.mine.cases : [];
     const cards = cases.map((c) => {
         const extra = c.rateCan ? `<span class="sp-tag per-pending">${esc(t('main.soRateNow'))}</span>` : (c.reopenCan ? `<span class="sp-muted">${esc(t('main.soReopenUntil', { when: fmtDate(c.reopenUntil) }))}</span>` : '');
-        return `<a class="so-case" href="OpTISoporteCaso.html?id=${c.id}&amp;from=support"><div><b>${esc(c.folio)}</b> · ${esc(c.summary)}<div class="sp-muted">${esc(fmtDate(c.createdAt))}${c.assigneeName ? ` · ${esc(t('main.soAssignee', { name: c.assigneeName }))}` : ''}</div></div>
+        return `<a class="so-case" data-help-key="soporteTi_miCaso" href="OpTISoporteCaso.html?id=${c.id}&amp;from=support"><div><b>${esc(c.folio)}</b> · ${esc(c.summary)}<div class="sp-muted">${esc(fmtDate(c.createdAt))}${c.assigneeName ? ` · ${esc(t('main.soAssignee', { name: c.assigneeName }))}` : ''}</div></div>
             <div class="sc-tags"><span class="sp-tag sp-status" data-k="${esc(c.status)}">${esc(t(`main.spStatus_${c.status}`))}</span><span class="sp-tag sp-lv" data-k="${esc(c.level)}">${esc(t(`main.sopLevel_${c.level}`))}</span>${extra}</div></a>`;
     }).join('');
     return `<section class="sc-card" data-help-key="soMias"><div class="sc-card-head"><h3>${esc(t('main.soMineTitle'))}</h3></div><div class="so-cases">${cards || `<p class="sp-muted">${esc(t('main.soNoCases'))}</p>`}</div></section>`;

@@ -587,6 +587,7 @@ function openFormatMenu(anchor, sections) {
         FORMATS.forEach(([id, icon, key]) => {
             const btn = document.createElement('button');
             btn.type = 'button';
+            btn.setAttribute('data-help-key', 'pm_formato');
             btn.innerHTML = `<i class="bx ${icon}" aria-hidden="true"></i><span>${esc(t(key))}</span>`;
             btn.addEventListener('click', () => { closeFormatMenu(); sec.pick(id); });
             menu.appendChild(btn);
@@ -667,8 +668,8 @@ function renderQrBody() {
     const { costCenter, url, locks } = qrState;
     const body = qrOverlay.querySelector('#pm-qr-body');
     body.innerHTML = `<div class="pm-qr-card" aria-label="${esc(`${costCenter.code ? `${costCenter.code} · ` : ''}${costCenter.name}`)}">${qrCardSvg()}</div><small class="pm-qr-url">${esc(url)}</small>
-        <div class="pm-qr-actions"><button type="button" class="btn" id="pm-qr-download">${esc(t('main.pmQrDescargar'))}</button><button type="button" class="btn btn-secondary" id="pm-qr-pdf">${esc(t('main.layoutDescargarPdf'))}</button><button type="button" class="btn btn-secondary" id="pm-qr-copy">${esc(t('main.pmQrCopiar'))}</button><button type="button" class="btn btn-secondary" id="pm-qr-close">${esc(t('main.pmQrCerrar'))}</button></div>
-        ${qrState.canLock ? `<div><h4>${esc(t('main.pmCandadoTitulo'))}</h4><label class="pm-qr-lock"><input type="checkbox" id="pm-lock-register"${locks.register ? ' checked' : ''}> ${esc(t('main.pmCandadoRegistrar'))}</label><label class="pm-qr-lock"><input type="checkbox" id="pm-lock-signin"${locks.signin ? ' checked' : ''}> ${esc(t('main.pmCandadoSesion'))}</label></div>` : ''}`;
+        <div class="pm-qr-actions"><button type="button" class="btn" id="pm-qr-download" data-help-key="pm_qrImagen">${esc(t('main.pmQrDescargar'))}</button><button type="button" class="btn btn-secondary" id="pm-qr-pdf" data-help-key="pm_qrPdf">${esc(t('main.layoutDescargarPdf'))}</button><button type="button" class="btn btn-secondary" id="pm-qr-copy" data-help-key="pm_qrCopiar">${esc(t('main.pmQrCopiar'))}</button><button type="button" class="btn btn-secondary" id="pm-qr-close">${esc(t('main.pmQrCerrar'))}</button></div>
+        ${qrState.canLock ? `<div><h4>${esc(t('main.pmCandadoTitulo'))}</h4><label class="pm-qr-lock"><input type="checkbox" id="pm-lock-register" data-help-key="pm_candadoRegistrar"${locks.register ? ' checked' : ''}> ${esc(t('main.pmCandadoRegistrar'))}</label><label class="pm-qr-lock"><input type="checkbox" id="pm-lock-signin" data-help-key="pm_candadoSesion"${locks.signin ? ' checked' : ''}> ${esc(t('main.pmCandadoSesion'))}</label></div>` : ''}`;
     body.querySelector('#pm-qr-download').addEventListener('click', () => downloadQrCard(false));
     body.querySelector('#pm-qr-pdf').addEventListener('click', () => downloadQrCard(true));
     body.querySelector('#pm-qr-close').addEventListener('click', () => { qrOverlay.hidden = true; });

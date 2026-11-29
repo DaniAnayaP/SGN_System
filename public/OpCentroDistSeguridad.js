@@ -74,6 +74,7 @@ function photoCell(col, r) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'lim-photo';
+    btn.setAttribute('data-help-key', 'seguridad_foto');
     btn.setAttribute('aria-label', t('main.sgFotoVer'));
     const img = document.createElement('img');
     img.loading = 'lazy';

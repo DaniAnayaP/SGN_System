@@ -56,8 +56,8 @@ function buildRow(r) {
     const actions = document.createElement('td');
     actions.dataset.col = 'actions';
     actions.className = 'admin-table-actions';
-    if (r.canEdit) actions.appendChild(iconButton('bx-edit', Dashboard.t('main.solComplete'), null, () => openEdit(r)));
-    actions.appendChild(iconButton('bx-show', Dashboard.t('main.solView'), null, () => openDetail(r)));
+    if (r.canEdit) actions.appendChild(iconButton('bx-edit', Dashboard.t('main.solComplete'), 'solicitudCodigo_completar', () => openEdit(r)));
+    actions.appendChild(iconButton('bx-show', Dashboard.t('main.solView'), 'solicitudCodigo_ver', () => openDetail(r)));
     actions.appendChild(iconButton('bx-history', Dashboard.t('main.solHistory'), 'changeHistory', () => Dashboard.openChangeHistory(HISTORY_KEY, r.id)));
     tr.append(
         ...SYSTEM_COLUMN_KEYS.map((key) => cell(key, r[key], 'col-system')),
@@ -136,6 +136,6 @@ async function openEdit(r) {
     await SC.openForm({ request: r, onDone: () => refreshTable() });
 }
 function openDetail(r) {
-    SC.openDetail(r, r.canEdit ? { actions: [{ label: Dashboard.t('main.solComplete'), className: 'btn', onClick: (req, close) => { close(); openEdit(req); } }] } : {});
+    SC.openDetail(r, r.canEdit ? { actions: [{ label: Dashboard.t('main.solComplete'), helpKey: 'solicitudCodigo_completar', className: 'btn', onClick: (req, close) => { close(); openEdit(req); } }] } : {});
 }
 })();

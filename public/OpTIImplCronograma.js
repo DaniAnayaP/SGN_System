@@ -96,8 +96,8 @@ function detailRows(l, weeks, now) {
     l.tasks.forEach((task) => {
         const stateText = t(`main.implTaskState_${task.status}`);
         const tone = task.status === 'done' ? 'approved' : 'cancelled';
-        const link = task.href ? ` <a class="impl-go" href="${esc(task.href)}">${esc(t('main.implTaskOpen'))}</a>` : '';
-        html += `<div class="impl-nm impl-sub-nm" data-help-key="implActSystem"><span class="impl-act-t"><span class="impl-ck impl-ck-${esc(task.status)}" role="img" aria-label="${esc(stateText)}" title="${esc(stateText)}"></span><span class="impl-act-name">${esc(taskName(l.key, task))} ${ImplActivities.systemTag()}${link}</span></span></div>${emptyCells(weeks, now)}<div class="impl-st impl-sub-st"><span class="exp-chip exp-chip-${tone}">${esc(stateText)}</span></div>`;
+        const link = task.href ? ` <a class="impl-go" data-help-key="tiImpl_irPantalla" href="${esc(task.href)}">${esc(t('main.implTaskOpen'))}</a>` : '';
+        html += `<div class="impl-nm impl-sub-nm" data-help-key="implActSystem"><span class="impl-act-t"><span class="impl-ck impl-ck-${esc(task.status)}" data-help-key="tiImpl_estadoPaso" role="img" aria-label="${esc(stateText)}" title="${esc(stateText)}"></span><span class="impl-act-name">${esc(taskName(l.key, task))} ${ImplActivities.systemTag()}${link}</span></span></div>${emptyCells(weeks, now)}<div class="impl-st impl-sub-st"><span class="exp-chip exp-chip-${tone}">${esc(stateText)}</span></div>`;
     });
     l.activities.forEach((a) => {
         const from = a.fromWeek && a.fromWeek >= 1 ? a.fromWeek : 0;
@@ -152,8 +152,8 @@ function finishPanel(impl) {
     const rejection = f.rejection && f.status !== 'closed' ? `<span class="impl-sub impl-rejected">${esc(t('main.implFinishRejected', { who: sideName(f.rejection.side), date: stampDay(f.rejection.at), note: f.rejection.note }))}</span>` : '';
     let buttons = '';
     if (state.canFinalize && f.status !== 'closed') {
-        if (f.status === 'blocked') buttons = `<button type="button" class="btn" disabled>${esc(t('main.implFinishTitle'))}</button>`;
-        else buttons = `${f.clientConfirmedAt ? '' : `<button type="button" class="btn" data-impl-fin="confirm">${esc(t('main.implFinishConfirm'))}</button>`}<button type="button" class="btn btn-secondary" data-impl-fin="reject">${esc(t('main.implFinishReject'))}</button>`;
+        if (f.status === 'blocked') buttons = `<button type="button" class="btn" disabled data-help-key="tiImpl_finBloqueado">${esc(t('main.implFinishTitle'))}</button>`;
+        else buttons = `${f.clientConfirmedAt ? '' : `<button type="button" class="btn" data-impl-fin="confirm" data-help-key="tiImpl_finConfirmar">${esc(t('main.implFinishConfirm'))}</button>`}<button type="button" class="btn btn-secondary" data-impl-fin="reject" data-help-key="tiImpl_finRechazar">${esc(t('main.implFinishReject'))}</button>`;
     }
     return `<div class="impl-card impl-finish" data-help-key="implFinish"><div class="impl-finish-head"><h4>${esc(t('main.implFinishTitle'))}</h4><span class="exp-chip exp-chip-${tone}">${esc(status)}</span></div>${lines}${rejection}${buttons ? `<div class="admin-form-actions">${buttons}</div>` : ''}</div>`;
 }
@@ -211,9 +211,9 @@ function openReject() {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay exp-overlay';
     overlay.innerHTML = `<div class="modal-panel exp-panel" role="dialog" aria-modal="true"><h3>${esc(t('main.implFinishRejectTitle'))}</h3>
-        <div class="admin-field"><label for="impl-reject-note">${esc(t('main.implFinishRejectReason'))}</label><textarea id="impl-reject-note" rows="3" maxlength="600"></textarea></div>
+        <div class="admin-field"><label for="impl-reject-note">${esc(t('main.implFinishRejectReason'))}</label><textarea id="impl-reject-note" rows="3" maxlength="600" data-help-key="tiImpl_finMotivo"></textarea></div>
         <p class="admin-error" id="impl-reject-error" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" id="impl-reject-ok">${esc(t('main.implFinishSend'))}</button><button type="button" class="btn btn-secondary" id="impl-reject-x">${esc(t('main.implFinishCancel'))}</button></div></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn" id="impl-reject-ok" data-help-key="tiImpl_finRechazarEnviar">${esc(t('main.implFinishSend'))}</button><button type="button" class="btn btn-secondary" id="impl-reject-x">${esc(t('main.implFinishCancel'))}</button></div></div>`;
     document.body.appendChild(overlay);
     const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
     const onKey = (event) => { if (event.key === 'Escape') close(); };

@@ -116,6 +116,7 @@ function placePickCell(r) {
 function openPlaceSelect(td, btn, r, active) {
     const select = document.createElement('select');
     select.className = 'data-table-select';
+    select.setAttribute('data-help-key', 'envPlacePick');
     select.setAttribute('aria-label', t('main.envPlacePick'));
     select.innerHTML = `<option value="">${esc(t('main.envPlacePick'))}</option>${active.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}`;
     select.addEventListener('change', () => { if (select.value) relateCodePlace(r, Number(select.value), select); });
@@ -381,9 +382,9 @@ function drawCodeList() {
     const rows = filtered.slice(0, shown);
     const count = `<div class="rel-count rel-muted">${esc(t('main.envListCount', { n: rows.length, m: filtered.length }))}</div>`;
     const list = rows.length
-        ? rows.map((c) => `<button type="button" class="rel-result" data-sku="${c.id}" data-sku-code="${esc(c.sku)}" data-desc="${esc(c.unique)}"><b>${c.unique ? esc(c.unique) : `<i class="rel-muted">${esc(t('main.envNoUnique'))}</i>`}</b> <small>${esc(c.sku)}</small></button>`).join('')
+        ? rows.map((c) => `<button type="button" class="rel-result" data-help-key="relacionEnvio_resultado" data-sku="${c.id}" data-sku-code="${esc(c.sku)}" data-desc="${esc(c.unique)}"><b>${c.unique ? esc(c.unique) : `<i class="rel-muted">${esc(t('main.envNoUnique'))}</i>`}</b> <small>${esc(c.sku)}</small></button>`).join('')
         : `<span class="rel-muted">${esc(t('main.relNoMatches'))}</span>`;
-    const more = filtered.length > shown ? `<button type="button" class="rel-more" data-more="1">${esc(t('main.envShowMore'))}</button>` : '';
+    const more = filtered.length > shown ? `<button type="button" class="rel-more" data-more="1" data-help-key="relacionEnvio_verMas">${esc(t('main.envShowMore'))}</button>` : '';
     box.innerHTML = count + list + more;
     box.hidden = false;
 }
@@ -403,12 +404,12 @@ function renderForm() {
     info.innerHTML = `<b>${esc(f.sku.description || t('main.envNoUnique'))}</b><span>${esc(f.sku.sku)}</span>`;
     const active = places.filter((p) => p.active);
     const placesField = active.length
-        ? `<div class="udm-types"><label class="udm-check udm-check-all"><input type="checkbox" data-place-all="1"${active.every((p) => f.placeIds.has(p.id)) ? ' checked' : ''}> <b>${esc(t('main.envPlacesAll'))}</b></label>${active.map((p) => `<label class="udm-check"><input type="checkbox" data-place="${p.id}"${f.placeIds.has(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>`
+        ? `<div class="udm-types"><label class="udm-check udm-check-all" data-help-key="relacionEnvio_lugarTodos"><input type="checkbox" data-place-all="1"${active.every((p) => f.placeIds.has(p.id)) ? ' checked' : ''}> <b>${esc(t('main.envPlacesAll'))}</b></label>${active.map((p) => `<label class="udm-check" data-help-key="relacionEnvio_lugar"><input type="checkbox" data-place="${p.id}"${f.placeIds.has(p.id) ? ' checked' : ''}> ${esc(p.name)}</label>`).join('')}</div>`
         : `<span class="rel-muted">${esc(t('main.envPlacesEmpty'))}</span>`;
     const fixedCenter = singleCenterId();
     const centerField = fixedCenter
         ? `<div class="rel-fld"><label>${esc(t('main.colEnvCentroCostos'))}</label><div class="udm-from">${esc((centers.find((c) => c.id === fixedCenter) || {}).name || '')}</div></div>`
-        : `<div class="rel-fld"><label for="env-center">${esc(t('main.colEnvCentroCostos'))}</label><select id="env-center"><option value="">${esc(t('main.articleTypeSelect'))}</option>${centers.map((c) => `<option value="${c.id}"${c.id === f.centerId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>`;
+        : `<div class="rel-fld"><label for="env-center">${esc(t('main.colEnvCentroCostos'))}</label><select id="env-center" data-help-key="relacionEnvio_centro"><option value="">${esc(t('main.articleTypeSelect'))}</option>${centers.map((c) => `<option value="${c.id}"${c.id === f.centerId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>`;
     box.innerHTML = `<div class="rel-fld" data-help-key="envPlace"><label>${esc(t('main.envPlaces'))}</label>${placesField}</div>${centerField}`;
     if (fixedCenter) f.centerId = fixedCenter;
     save.disabled = !(f.placeIds.size && f.centerId);

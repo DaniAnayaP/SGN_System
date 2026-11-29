@@ -107,7 +107,7 @@ function buildFuelTypeCell(record) {
     const td = document.createElement('td');
     td.dataset.col = 'colFuelType';
     const select = document.createElement('select');
-    select.className = 'editable-cell-select';
+    select.className = 'editable-cell-select'; select.setAttribute('data-help-key', 'catalogo_tipoCombustible'); select.setAttribute('aria-label', Dashboard.t('main.colFuelType'));
     select.innerHTML = `
         <option value="" data-i18n="main.fuelTypeSelect">${Dashboard.t('main.fuelTypeSelect')}</option>
         <optgroup label="${Dashboard.t('main.fuelTypeGasolineGroup')}">
@@ -128,7 +128,7 @@ function buildStatusCell(record) {
     const td = document.createElement('td');
     td.dataset.col = 'colUnitTypeStatus';
     const select = document.createElement('select');
-    select.className = 'editable-cell-select';
+    select.className = 'editable-cell-select'; select.setAttribute('data-help-key', 'catalogo_estatus'); select.setAttribute('aria-label', Dashboard.t('main.colUnitTypeStatus'));
     select.innerHTML = `
         <option value="" data-i18n="main.fuelTypeSelect">${Dashboard.t('main.fuelTypeSelect')}</option>
         <option value="active" data-i18n="admin.statusActivo">${Dashboard.t('admin.statusActivo')}</option>

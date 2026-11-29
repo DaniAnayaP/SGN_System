@@ -32,7 +32,7 @@
         page.innerHTML = `<div class="vf" data-help-key="verificadorSkuEmpty">
             <div class="vf-search">
                 <i class="bx bx-scan" aria-hidden="true"></i>
-                <input type="search" id="vf-q" autocomplete="off" autofocus placeholder="${esc(t('main.vfPlaceholder'))}" aria-label="${esc(t('main.vfPlaceholder'))}">
+                <input type="search" id="vf-q" data-help-key="verificador_buscar" autocomplete="off" autofocus placeholder="${esc(t('main.vfPlaceholder'))}" aria-label="${esc(t('main.vfPlaceholder'))}">
             </div>
             <div class="vf-results" id="vf-results" hidden></div>
             <div class="vf-detail" id="vf-detail"></div>
@@ -66,7 +66,7 @@
             const { skus } = await res.json();
             if (token !== searchToken) return skus;
             box.innerHTML = skus.length
-                ? skus.map((s) => `<button type="button" class="vf-result" data-id="${s.id}"><b>${esc(s.sku)}</b> ${esc(s.description)} <span class="vf-muted">${esc(s.upc)}</span></button>`).join('')
+                ? skus.map((s) => `<button type="button" class="vf-result" data-id="${s.id}" data-help-key="verificador_resultado"><b>${esc(s.sku)}</b> ${esc(s.description)} <span class="vf-muted">${esc(s.upc)}</span></button>`).join('')
                 : `<span class="vf-muted">${esc(t('main.vfNoResults'))}</span>`;
             box.hidden = false;
             return skus;

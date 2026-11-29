@@ -573,14 +573,14 @@ const AssetModels = (() => {
                     input.addEventListener('change', () => { if (input.files && input.files[0]) upload(face, input.files[0]); input.value = ''; });
                     const pick = document.createElement('button');
                     pick.type = 'button';
-                    pick.className = info ? 'btn btn-secondary' : 'btn';
+                    pick.className = info ? 'btn btn-secondary' : 'btn'; pick.setAttribute('data-help-key', 'catalogo_modeloFotoElegir');
                     pick.textContent = t(info ? 'main.modelPhotoChange' : 'main.modelPhotoUpload');
                     pick.addEventListener('click', () => input.click());
                     acts.append(input, pick);
                     if (info) {
                         const del = document.createElement('button');
                         del.type = 'button';
-                        del.className = 'btn btn-secondary mp-del';
+                        del.className = 'btn btn-secondary mp-del'; del.setAttribute('data-help-key', 'catalogo_modeloFotoQuitar');
                         del.textContent = t('main.modelPhotoRemove');
                         del.addEventListener('click', () => remove(face));
                         acts.appendChild(del);

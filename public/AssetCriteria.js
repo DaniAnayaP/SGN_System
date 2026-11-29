@@ -440,7 +440,7 @@
             list.textContent = '';
             const offered = rows.filter((r) => usable(kind, r) || picked.has(r.id));
             offered.forEach((r) => {
-                const label = el('label', 'sku-edit-opt');
+                const label = el('label', 'sku-edit-opt'); label.setAttribute('data-help-key', 'catalogo_modeloElegirOpcion');
                 const box = document.createElement('input');
                 box.type = 'checkbox';
                 box.checked = picked.has(r.id);
@@ -461,17 +461,17 @@
                 const name = document.createElement('input');
                 name.type = 'text';
                 name.placeholder = t('main.assetModelNewName');
-                name.maxLength = 80;
+                name.maxLength = 80; name.setAttribute('data-help-key', 'catalogo_modeloNuevoNombre');
                 const extras = [];
                 let kindSel = null;
                 let unit = null;
                 if (kind === 'criteria') {
-                    kindSel = document.createElement('select');
+                    kindSel = document.createElement('select'); kindSel.setAttribute('data-help-key', 'critKind'); kindSel.setAttribute('aria-label', t('main.colCritLimite'));
                     CRIT_KINDS.forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = t(`main.critKind_${k}`); kindSel.appendChild(o); });
                     unit = document.createElement('input');
                     unit.type = 'text';
                     unit.placeholder = t('main.assetModelNewUnit');
-                    unit.maxLength = 12;
+                    unit.maxLength = 12; unit.setAttribute('data-help-key', 'critUnit');
                     kindSel.addEventListener('change', () => { unit.hidden = kindSel.value === 'schedule'; }); // un Horario no lleva unidad
                     extras.push(kindSel, unit);
                 }
@@ -499,11 +499,11 @@
                         }
                     },
                 });
-                create.append(name, ...extras, go);
+                go.setAttribute('data-help-key', 'catalogo_modeloCrearYElegir'); create.append(name, ...extras, go);
                 name.focus();
             },
         });
-        newBtn.disabled = !canCreate;
+        newBtn.disabled = !canCreate; newBtn.setAttribute('data-help-key', 'catalogo_modeloCrearNuevo');
         if (!canCreate) newBtn.title = t('main.fieldLocked');
         dlg.panel.append(newBtn, create);
         const actions = el('div', 'admin-form-actions');

@@ -1161,6 +1161,43 @@ document.addEventListener('keydown', (event) => {
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && state.c) refresh(false); });
 
+// ---- Modo ayuda ------------------------------------------------------------------------------------------------------------------------
+// Casi todos los botones, listas y campos de esta pantalla se dibujan por código cada vez que algo cambia: en vez de ponerles la llave a mano en cada plantilla, después de cada dibujo se marcan con su explicación (help.<llave> en i18n).
+const HELP_TAGS = [
+    ['[data-cp-take]', 'soporteCaso_tomar'], ['[data-cp-pause]', 'soporteCaso_pausar'], ['[data-cp-resume]', 'soporteCaso_retomar'],
+    ['#sc-tabs [data-tab]', 'soporteCaso_pestana'], ['[data-goto]', 'soporteCaso_pasoRecorrido'],
+    ['#sc-text', 'soporteCaso_escribir'], ['label.btn', 'soporteCaso_adjuntar'], ['#sc-unattach', 'soporteCaso_quitarAdjunto'], ['#sc-send', 'soporteCaso_enviar'],
+    ['a.sc-att, a.sc-att-file', 'soporteCaso_abrirArchivo'],
+    ['#sc-pick-screen', 'soporteCaso_elegirPantalla'], ['#sc-pick-action', 'soporteCaso_elegirAccion'], ['#sc-save-ctx', 'soporteCaso_guardarPantalla'],
+    ['[data-pick-code]', 'soporteCaso_pedirEsteAcceso'], ['#sc-req-note', 'soporteCaso_mensajeAcceso'],
+    ['#sc-ok', 'soporteCaso_accesosBien'], ['#sc-notok', 'soporteCaso_accesosMal'], ['#sc-recheck', 'soporteCaso_revisarOtraVez'],
+    ['#sc-und-text', 'soporteCaso_entendiTexto'], ['#sc-und-save', 'soporteCaso_entendiGuardar'],
+    ['[data-org-notify]', 'soporteCaso_avisar'], ['[data-org-invite]', 'soporteCaso_invitar'],
+    ['[data-quick="direct"]', 'soporteCaso_rapidoJefe'], ['[data-quick="chain"]', 'soporteCaso_rapidoLinea'], ['[data-quick="peers"]', 'soporteCaso_rapidoCompaneros'], ['[data-quick="clear"]', 'soporteCaso_rapidoQuitar'],
+    ['#sc-ppl-msg', 'soporteCaso_gentesMensaje'], ['#sc-ppl-send', 'soporteCaso_gentesEnviar'],
+    ['[data-move="up"]', 'soporteCaso_subir'], ['[data-move="down"]', 'soporteCaso_devolver'],
+    ['[data-mv-dir]', 'soporteCaso_moverDireccion'], ['#mv-to', 'soporteCaso_moverA'], ['[data-mv-reason]', 'soporteCaso_moverMotivo'], ['#mv-did', 'soporteCaso_moverQueHice'], ['#mv-notes', 'soporteCaso_moverNotas'],
+    ['[data-mv-unfile], [data-cf-unfile], [data-rs-unfile]', 'soporteTi_quitarArchivo'], ['[data-mv-rec], [data-cf-rec], [data-rs-rec]', 'soporteCaso_grabarPantalla'], ['[data-mv-recstop], [data-cf-recstop], [data-rs-recstop]', 'soporteTi_grabarParar'],
+    ['#mv-confirm', 'soporteCaso_moverDeTodosModos'], ['#mv-send', 'soporteCaso_moverEnviar'],
+    ['[data-cl-type]', 'soporteCaso_clasePregunta'], ['[data-cl-mode]', 'soporteCaso_claseModo'], ['#cl-title', 'soporteCaso_claseTitulo'], ['#cl-level', 'soporteCaso_claseNivel'], ['#cl-notify', 'soporteCaso_claseAvisar'],
+    ['#cl-general', 'soporteCaso_claseGeneral'], ['[data-cl-link]', 'soporteCaso_claseJuntar'], ['#cl-save', 'soporteCaso_claseGuardar'], ['[data-cl-resolve-general]', 'soporteCaso_generalResolver'],
+    ['[data-cl-resolve]', 'soporteCaso_resolver'], ['#rs-did', 'soporteCaso_resolverQueHice'], ['#rs-send', 'soporteCaso_resolverEnviar'],
+    ['[data-cf-conf]', 'soporteCaso_conformidad'], ['[data-cf-cause]', 'soporteCaso_causa'], ['[data-cf-did]', 'soporteCaso_cerrarQueHice'], ['[data-cf-pick]', 'soporteCaso_cerrarEvidencia'], ['[data-cf-said]', 'soporteCaso_cerrarQueDijo'],
+    ['[data-cf-close]', 'soporteCaso_cerrarCaso'], ['[data-cf-ach]', 'soporteCaso_intentoCanal', 'main.clNoReplyTitle'], ['[data-cf-anote]', 'soporteCaso_intentoNota'], ['[data-cf-aadd]', 'soporteCaso_intentoAgregar'], ['[data-cf-noresp]', 'soporteCaso_cerrarSinRespuesta'],
+    ['[data-cl-rsaid]', 'soporteCaso_reabrirTexto'], ['[data-cl-reopen]', 'soporteCaso_reabrir'],
+    ['[data-rt-star]', 'soporteCaso_estrella'], ['[data-rt-tag]', 'soporteCaso_calificarEtiqueta'], ['[data-rt-comment]', 'soporteCaso_calificarComentario'], ['[data-rt-send]', 'soporteCaso_calificarEnviar'],
+];
+function tagHelp() {
+    HELP_TAGS.forEach(([selector, key, labelKey]) => {
+        document.querySelectorAll(selector).forEach((el) => {
+            if (!el.hasAttribute('data-help-key')) el.setAttribute('data-help-key', key);
+            if (labelKey && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', t(labelKey));
+        });
+    });
+}
+let tagHelpFrame = 0;
+new MutationObserver(() => { cancelAnimationFrame(tagHelpFrame); tagHelpFrame = requestAnimationFrame(tagHelp); }).observe(document.body, { childList: true, subtree: true });
+
 (async function init() {
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
@@ -1183,6 +1220,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && st
         await reloadRatings();
         if (state.chat.canSee) { await loadMessages(true); renderTabs(); renderThread(true); renderFlow(); renderComposer(); } else { $('sc-chat-card').hidden = true; $('sc-flow-card').hidden = true; }
         state.timer = setInterval(() => { if (!document.hidden) refresh(false); }, POLL_MS);
+        tagHelp();
     } catch (err) {
         console.error('Caso de soporte failed to initialize:', err);
         $('sc-root').hidden = true;

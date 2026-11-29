@@ -66,7 +66,7 @@ function buildRow(s) {
     const actions = document.createElement('td');
     actions.dataset.col = 'actions';
     actions.className = 'admin-table-actions';
-    actions.appendChild(iconButton('bx-show', t('main.capView'), null, () => openDetail(s)));
+    actions.appendChild(iconButton('bx-show', t('main.capView'), 'tiCapacitacion_ver', () => openDetail(s)));
     actions.appendChild(iconButton('bx-history', t('main.solHistory'), 'changeHistory', () => Dashboard.openChangeHistory(TABLE_KEY, s.id)));
     tr.append(
         ...SYSTEM_COLUMN_KEYS.map((key) => cell(key, s[key], 'col-system')),

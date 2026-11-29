@@ -48,7 +48,7 @@ function table() {
         return `<tr><td><b>${esc(t(m.labelKey))}</b></td><td>${m.users}</td><td>${esc(sessions)}</td><td>${esc(t('main.implTrainOf', { n: m.trained, total: m.users }))}</td><td>${chip(m.state)}${when}</td></tr>`;
     }).join('');
     return `<div class="impl-table-wrap" data-help-key="implTrain"><table class="impl-table"><thead><tr><th>${esc(t('main.implTrainModule'))}</th><th>${esc(t('main.implTrainUsers'))}</th><th>${esc(t('main.implTrainSessions'))}</th><th>${esc(t('main.implTrainTrained'))}</th><th>${esc(t('main.implTrainCompliance'))}</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <p><a class="impl-go" href="OpTICapacitacion.html">${esc(t('main.implTrainOpenSessions'))}</a></p>`;
+        <p><a class="impl-go" data-help-key="tiImpl_irSesiones" href="OpTICapacitacion.html">${esc(t('main.implTrainOpenSessions'))}</a></p>`;
 }
 function render() {
     if (!implementation) { $('impl-root').innerHTML = `<p class="impl-empty">${esc(t('main.implNotStarted'))}</p>`; return; }

@@ -73,7 +73,7 @@ function filesCell(r) {
     if (!r.fileCount) { td.textContent = '0'; td.className = 'sp-muted'; return td; }
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'sp-files-btn';
+    btn.className = 'sp-files-btn'; btn.setAttribute('data-help-key', 'soporteTi_verArchivos');
     btn.innerHTML = `<i class="bx bx-paperclip" aria-hidden="true"></i> ${r.fileCount}`;
     btn.setAttribute('aria-label', t('main.spViewFiles'));
     btn.addEventListener('click', () => openViewer(r.id));

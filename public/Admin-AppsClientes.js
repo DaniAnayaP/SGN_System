@@ -277,6 +277,7 @@ function buildEditor() {
         <div class="cli-grp" data-help-key="cliChannels"><h4>${esc(t('admin.saasCliGrpChannels'))}</h4>${toggleRow('channels.web', t('admin.saasCliUseWeb'))}${toggleRow('channels.app', t('admin.saasCliUseApp'))}</div>
         <div class="cli-grp" data-help-key="cliBrand"><h4>${esc(t('admin.saasCliGrpBrand'))} ${badge('both')}</h4>
             <div class="cli-row"><span>${esc(t('admin.saasCliLogo'))}</span><span class="cli-inline"><span id="cli-logo-thumb"></span><input type="file" id="cli-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="cli-logo-pick" data-help-key="saasAppsCli_logoPick" aria-label="${esc(`${t('admin.saasCliLogo')}: ${t('admin.saasCliLogoChange')}`)}">${esc(t('admin.saasCliLogoChange'))}</button><button type="button" class="cli-link" id="cli-logo-reset" data-help-key="saasAppsCli_logoReset">${esc(t('admin.saasCliLogoReset'))}</button></span></div>
+            <div class="cli-row cli-logochoices" id="cli-logo-choices-row"><span>${esc(t('admin.saasCliLogoPick'))}</span><span class="cli-inline cli-logos" id="cli-logo-choices" role="group" aria-label="${esc(t('admin.saasCliLogoPick'))}"></span></div>
             ${colorRow('brand.primary', t('admin.saasCliPrimary'))}${colorRow('brand.button', t('admin.saasCliButton'))}</div>
         <div class="cli-grp" data-help-key="cliIdentity"><h4>${esc(t('admin.saasCliGrpIdentity'))} ${badge('app')}</h4>
             <label class="cli-row"><span>${esc(t('admin.saasCliShortName'))} <span class="cli-count" id="cli-short-count"></span></span><input type="text" class="cli-fld" id="cli-short" data-p="identity.shortName" maxlength="12" autocomplete="off" spellcheck="false" data-help-key="saasAppsCli_shortName"></label>
@@ -362,6 +363,12 @@ function syncControls() {
     const short = $('#cli-short');
     short.placeholder = ed.company.suggestedShortName || '';
     $('#cli-short-count').textContent = t('admin.saasCliShortNameCount', { n: Array.from(w.identity.shortName || '').length });
+    // Los logos que la compañía ya tiene cargados (Claro, Oscuro e Institucional): se elige cuál usa la app, o se sube otro con «Cambiar».
+    const co = ed.company; const cur = w.brand.logo || '';
+    const logoOpts = [['light', co.logo, 'main.styleLight', '#ffffff'], ['dark', co.logoDark, 'main.styleDark', '#1d2735'], ['institutional', co.logoInstitutional, 'main.styleInstitutional', p.primary]].filter(([, data]) => data);
+    const logoOn = (k, data) => (k === 'light' ? (!cur || cur === data) : cur === data);
+    $('#cli-logo-choices').innerHTML = logoOpts.map(([k, data, label, bg]) => `<button type="button" class="cli-logo-opt${logoOn(k, data) ? ' on' : ''}" data-logo-from="${k}" aria-pressed="${logoOn(k, data)}" aria-label="${esc(t(label))}" data-help-key="appLogoOpcion"><span class="cli-logo-img" style="background:${esc(bg)}"><img src="${esc(data)}" alt=""></span><span>${esc(t(label))}</span></button>`).join('');
+    $('#cli-logo-choices-row').hidden = !logoOpts.length;
     document.querySelectorAll('#cli-body [data-bgtype]').forEach((el) => { el.checked = el.value === w.background.type; });
     const type = w.background.type;
     $('#cli-bg-image-row').hidden = type !== 'image';
@@ -408,6 +415,7 @@ function bindEditor() {
         if (btn.dataset.clear) { setPath(ed.work, btn.dataset.clear, ''); touch(); }
         else if (btn.id === 'cli-logo-pick') $('#cli-logo-file').click();
         else if (btn.id === 'cli-logo-reset') { ed.work.brand.logo = ''; touch(); }
+        else if (btn.dataset.logoFrom) { const co = ed.company; const data = { light: co.logo, dark: co.logoDark, institutional: co.logoInstitutional }[btn.dataset.logoFrom] || ''; ed.work.brand.logo = btn.dataset.logoFrom === 'light' ? '' : data; touch(); }
         else if (btn.id === 'cli-bg-pick') $('#cli-bg-file').click();
         else if (btn.id === 'cli-bg-reset') { ed.work.background.image = ''; touch(); }
         else if (btn.id === 'cli-slug-save') saveSlug();

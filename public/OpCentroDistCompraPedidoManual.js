@@ -119,11 +119,11 @@ function makeMultiSelect(labelKey, helpKey) {
     function renderPanel() {
         panel.innerHTML = '';
         const box = el('input', 'cp-search');
-        box.type = 'search';
+        box.type = 'search'; box.setAttribute('data-help-key', 'pmCompra_buscarOpcion');
         box.placeholder = t('main.cpBuscar');
         box.value = search;
         box.addEventListener('input', () => { search = box.value; renderList(); });
-        const all = el('label', 'cp-opt cp-opt-all');
+        const all = el('label', 'cp-opt cp-opt-all'); all.setAttribute('data-help-key', 'pmCompra_todos');
         const allBox = el('input');
         allBox.type = 'checkbox';
         allBox.checked = selected === null;
@@ -134,7 +134,7 @@ function makeMultiSelect(labelKey, helpKey) {
             list.innerHTML = '';
             const text = search.trim().toLowerCase();
             options.filter((o) => !text || o.label.toLowerCase().includes(text)).forEach((o) => {
-                const row = el('label', 'cp-opt');
+                const row = el('label', 'cp-opt'); row.setAttribute('data-help-key', 'pmCompra_opcion');
                 const cb = el('input');
                 cb.type = 'checkbox';
                 // con «Todos» activo las demás casillas van sin marcar: al marcar una se elige solo esa (y las que se vayan sumando); sin ninguna marcada se regresa a «Todos»

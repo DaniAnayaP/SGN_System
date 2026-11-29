@@ -104,7 +104,7 @@ function iconPreview(ed) {
         <div class="cli-iconit">${img(104)}<span>${esc(t('admin.saasCliIconStore'))}</span></div>
         <div class="cli-iconit">${img(60)}<span class="cli-iconlbl">${esc(id.name)}</span><span>${esc(t('admin.saasCliIconHome'))}</span></div>
         <div class="cli-iconit">${img(38)}<span>${esc(t('admin.saasCliIconAlert'))}</span></div></div>
-        <button type="button" class="btn btn-secondary sc-mini" id="ma-icon-dl">${esc(t('admin.saasCliIconDownload'))}</button></div>`;
+        <button type="button" class="btn btn-secondary sc-mini" id="ma-icon-dl" data-help-key="tiMiApp_iconoDescargar">${esc(t('admin.saasCliIconDownload'))}</button></div>`;
 }
 // Opción C (instalar desde la dirección del cliente): al PUBLICAR se dibuja el ícono en PNG de 512 y 192 px y se manda con la publicación (igual que en Admin-AppsClientes.js).
 async function renderIconPngs(ed) {
@@ -207,41 +207,43 @@ function renderPreviews() {
 
 // ---- los controles ----
 const badge = (kind) => `<span class="cli-ch cli-ch-${kind}">${esc(t(`admin.saasCliBadge${kind === 'both' ? 'Both' : (kind === 'app' ? 'App' : 'Web')}`))}</span>`;
-function toggleRow(path, label, kind) { return `<label class="cli-row"><span>${esc(label)} ${kind ? badge(kind) : ''}</span><input type="checkbox" data-p="${path}" class="cli-tgl"></label>`; }
-function colorRow(path, label) { return `<div class="cli-row"><span>${esc(label)}</span><span class="cli-inline"><input type="color" data-color="${path}"><button type="button" class="cli-link" data-clear="${path}">${esc(t('admin.saasCliColorReset'))}</button></span></div>`; }
+function toggleRow(path, label, kind) { return `<label class="cli-row"><span>${esc(label)} ${kind ? badge(kind) : ''}</span><input type="checkbox" data-p="${path}" class="cli-tgl" data-help-key="tiMiApp_toggle_${path.split('.').join('_')}"></label>`; }
+const COLOR_HELP_KEYS = { 'brand.primary': 'tiMiApp_colorPrincipal', 'brand.button': 'tiMiApp_colorBoton', 'background.color1': 'tiMiApp_fondoColor1', 'background.color2': 'tiMiApp_fondoColor2' };
+function colorRow(path, label) { return `<div class="cli-row"><span>${esc(label)}</span><span class="cli-inline"><input type="color" data-color="${path}" data-help-key="${COLOR_HELP_KEYS[path]}" aria-label="${esc(label)}"><button type="button" class="cli-link" data-clear="${path}" data-help-key="tiMiApp_colorQuitar">${esc(t('admin.saasCliColorReset'))}</button></span></div>`; }
 function buildEditor() {
     const id = iconIdentity(state);
     $('ma-root').innerHTML = `<div class="cli-head"><div><div id="ma-status" class="cli-statusline"></div>${state.canEdit ? '' : `<p class="cli-sub">${esc(t('main.maViewOnly'))}</p>`}</div>
-        <div class="cli-actions"><button type="button" class="btn btn-secondary" id="ma-save">${esc(t('main.maSave'))}</button><button type="button" class="btn" id="ma-publish">${esc(t('main.maPublish'))}</button><button type="button" class="btn btn-secondary" id="ma-restore">${esc(t('main.maRestore'))}</button><button type="button" class="btn btn-secondary" id="ma-history" data-help-key="changeHistory"><i class="bx bx-history" aria-hidden="true"></i> ${esc(t('main.maHistory'))}</button></div></div>
+        <div class="cli-actions"><button type="button" class="btn btn-secondary" id="ma-save" data-help-key="tiMiApp_guardar">${esc(t('main.maSave'))}</button><button type="button" class="btn" id="ma-publish" data-help-key="tiMiApp_publicar">${esc(t('main.maPublish'))}</button><button type="button" class="btn btn-secondary" id="ma-restore" data-help-key="tiMiApp_restaurar">${esc(t('main.maRestore'))}</button><button type="button" class="btn btn-secondary" id="ma-history" data-help-key="changeHistory"><i class="bx bx-history" aria-hidden="true"></i> ${esc(t('main.maHistory'))}</button></div></div>
         <div class="cli-ed"><div class="cli-ctrl">
         <div class="cli-grp" data-help-key="cliChannels"><h4>${esc(t('admin.saasCliGrpChannels'))}</h4>${toggleRow('channels.web', t('admin.saasCliUseWeb'))}${toggleRow('channels.app', t('admin.saasCliUseApp'))}</div>
         <div class="cli-grp" data-help-key="cliBrand"><h4>${esc(t('admin.saasCliGrpBrand'))} ${badge('both')}</h4>
-            <div class="cli-row"><span>${esc(t('admin.saasCliLogo'))}</span><span class="cli-inline"><span id="ma-logo-thumb"></span><input type="file" id="ma-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="ma-logo-pick">${esc(t('admin.saasCliLogoChange'))}</button><button type="button" class="cli-link" id="ma-logo-reset">${esc(t('admin.saasCliLogoReset'))}</button></span></div>
+            <div class="cli-row"><span>${esc(t('admin.saasCliLogo'))}</span><span class="cli-inline"><span id="ma-logo-thumb"></span><input type="file" id="ma-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="ma-logo-pick" data-help-key="tiMiApp_logoCambiar">${esc(t('admin.saasCliLogoChange'))}</button><button type="button" class="cli-link" id="ma-logo-reset" data-help-key="tiMiApp_logoCompania">${esc(t('admin.saasCliLogoReset'))}</button></span></div>
+            <div class="cli-row cli-logochoices" id="ma-logo-choices-row"><span>${esc(t('admin.saasCliLogoPick'))}</span><span class="cli-inline cli-logos" id="ma-logo-choices" role="group" aria-label="${esc(t('admin.saasCliLogoPick'))}"></span></div>
             ${colorRow('brand.primary', t('admin.saasCliPrimary'))}${colorRow('brand.button', t('admin.saasCliButton'))}</div>
         <div class="cli-grp" data-help-key="cliIdentity"><h4>${esc(t('admin.saasCliGrpIdentity'))} ${badge('app')}</h4>
-            <div class="cli-row"><span>${esc(t('admin.saasCliShortName'))}</span><span class="cli-inline"><span class="cli-addr" id="ma-id-name">${esc(id.name)}</span></span></div>
+            <label class="cli-row"><span>${esc(t('admin.saasCliShortName'))} <span class="cli-count" id="ma-short-count"></span></span><span class="cli-inline"><input type="text" class="cli-fld" id="ma-short" data-p="identity.shortName" maxlength="12" autocomplete="off" spellcheck="false" data-help-key="miApp_nombreAbreviado"><button type="button" class="cli-link" id="ma-short-reset" data-help-key="miApp_nombreSugerido">${esc(t('main.maShortReset'))}</button></span></label>
             <div class="cli-row"><span>${esc(t('admin.saasCliIconColor'))}</span><span class="cli-inline"><span class="cli-thumb" id="ma-id-color" style="background:${esc(id.color)};display:inline-block"></span></span></div>
             <div class="cli-row"><span>${esc(t('admin.saasCliIconBy'))}</span><span class="cli-sub">${esc(t('admin.saasCliIconByFixed'))}</span></div>
             <p class="cli-sub">${esc(t('main.maIdentityLocked'))}</p>
-            ${state.canEdit ? `<div class="cli-inline"><button type="button" class="btn btn-secondary sc-mini" id="ma-ask">${esc(t('main.maAskChange'))}</button></div>
-            <div id="ma-ask-box" hidden><label class="cli-row"><span>${esc(t('main.maChangeTitle'))}</span></label><textarea id="ma-ask-text" class="cli-fld" rows="3" maxlength="500" placeholder="${esc(t('main.maChangePlaceholder'))}" style="width:100%"></textarea>
-                <div class="cli-inline"><button type="button" class="btn sc-mini" id="ma-ask-send">${esc(t('main.maChangeSend'))}</button><button type="button" class="btn btn-secondary sc-mini" id="ma-ask-cancel">${esc(t('main.maChangeCancel'))}</button></div></div>` : ''}</div>
+            ${state.canEdit ? `<div class="cli-inline"><button type="button" class="btn btn-secondary sc-mini" id="ma-ask" data-help-key="tiMiApp_pedirCambio">${esc(t('main.maAskChange'))}</button></div>
+            <div id="ma-ask-box" hidden><label class="cli-row"><span>${esc(t('main.maChangeTitle'))}</span></label><textarea id="ma-ask-text" class="cli-fld" data-help-key="tiMiApp_pedirTexto" rows="3" maxlength="500" placeholder="${esc(t('main.maChangePlaceholder'))}" style="width:100%"></textarea>
+                <div class="cli-inline"><button type="button" class="btn sc-mini" id="ma-ask-send" data-help-key="tiMiApp_pedirEnviar">${esc(t('main.maChangeSend'))}</button><button type="button" class="btn btn-secondary sc-mini" id="ma-ask-cancel">${esc(t('main.maChangeCancel'))}</button></div></div>` : ''}</div>
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpBackground'))} ${badge('both')}</h4>
-            <div class="cli-bgopt" role="radiogroup">${['solid', 'gradient', 'image', 'pattern'].map((k) => `<label><input type="radio" name="ma-bg" value="${k}" data-bgtype><span>${esc(t(`admin.saasCliBg${k.charAt(0).toUpperCase()}${k.slice(1)}`))}</span></label>`).join('')}</div>
+            <div class="cli-bgopt" role="radiogroup">${['solid', 'gradient', 'image', 'pattern'].map((k) => `<label data-help-key="tiMiApp_fondoTipo"><input type="radio" name="ma-bg" value="${k}" data-bgtype><span>${esc(t(`admin.saasCliBg${k.charAt(0).toUpperCase()}${k.slice(1)}`))}</span></label>`).join('')}</div>
             ${colorRow('background.color1', t('admin.saasCliBgColor1'))}${colorRow('background.color2', t('admin.saasCliBgColor2'))}
-            <div class="cli-row" id="ma-bg-image-row"><span>${esc(t('admin.saasCliBgImage'))}</span><span class="cli-inline"><span id="ma-bg-thumb"></span><input type="file" id="ma-bg-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="ma-bg-pick">${esc(t('admin.saasCliBgImageChoose'))}</button><button type="button" class="cli-link" id="ma-bg-reset">${esc(t('admin.saasCliBgImageRemove'))}</button></span></div>
+            <div class="cli-row" id="ma-bg-image-row"><span>${esc(t('admin.saasCliBgImage'))}</span><span class="cli-inline"><span id="ma-bg-thumb"></span><input type="file" id="ma-bg-file" accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif" hidden><button type="button" class="cli-link" id="ma-bg-pick" data-help-key="tiMiApp_fondoImagen">${esc(t('admin.saasCliBgImageChoose'))}</button><button type="button" class="cli-link" id="ma-bg-reset" data-help-key="tiMiApp_fondoImagenQuitar">${esc(t('admin.saasCliBgImageRemove'))}</button></span></div>
             ${toggleRow('background.diagonal', t('admin.saasCliBgDiagonal'))}</div>
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpTexts'))} ${badge('both')}</h4>${toggleRow('texts.greeting', t('admin.saasCliGreeting'))}
-            <label class="cli-row"><span>${esc(t('admin.saasCliWelcome'))}</span><input type="text" class="cli-fld" data-p="texts.welcome" maxlength="80"></label>
-            <label class="cli-row"><span>${esc(t('admin.saasCliFormTitle'))}</span><input type="text" class="cli-fld" data-p="texts.formTitle" maxlength="40"></label>
-            <label class="cli-row"><span>${esc(t('admin.saasCliAppButton'))} ${badge('app')}</span><input type="text" class="cli-fld" data-p="texts.appButton" maxlength="30"></label></div>
+            <label class="cli-row"><span>${esc(t('admin.saasCliWelcome'))}</span><input type="text" class="cli-fld" data-help-key="tiMiApp_textoBienvenida" data-p="texts.welcome" maxlength="80"></label>
+            <label class="cli-row"><span>${esc(t('admin.saasCliFormTitle'))}</span><input type="text" class="cli-fld" data-help-key="tiMiApp_textoFormulario" data-p="texts.formTitle" maxlength="40"></label>
+            <label class="cli-row"><span>${esc(t('admin.saasCliAppButton'))} ${badge('app')}</span><input type="text" class="cli-fld" data-help-key="tiMiApp_textoBoton" data-p="texts.appButton" maxlength="30"></label></div>
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpShow'))}</h4>${toggleRow('show.welcomeScreen', t('admin.saasCliShowWelcomeScreen'), 'app')}${toggleRow('show.faceId', t('admin.saasCliShowFaceId'), 'app')}${toggleRow('show.appLink', t('admin.saasCliShowAppLink'), 'web')}${toggleRow('show.language', t('admin.saasCliShowLanguage'))}${toggleRow('show.forgot', t('admin.saasCliShowForgot'))}${toggleRow('show.register', t('admin.saasCliShowRegister'))}${toggleRow('show.social', t('admin.saasCliShowSocial'))}</div>
         <div class="cli-grp" data-help-key="cliLink"><h4>${esc(t('admin.saasCliLink'))} ${badge('web')}</h4>
             <div class="cli-row"><span>${esc(t('admin.saasCliKey'))}</span><code class="cli-addr">${esc(state.config.slug)}</code></div>
             <p class="cli-sub">${esc(t('main.maKeyLocked'))}</p>
             <p class="cli-sub" id="ma-link-state"></p>
             <div class="cli-row"><code class="cli-addr" id="ma-link-url"></code></div>
-            <div class="cli-inline cli-linkbtns"><button type="button" class="btn btn-secondary sc-mini" id="ma-link-copy">${esc(t('admin.saasCliLinkCopy'))}</button><button type="button" class="btn btn-secondary sc-mini" id="ma-link-open">${esc(t('admin.saasCliLinkOpen'))}</button><button type="button" class="btn btn-secondary sc-mini" id="ma-link-qr">${esc(t('admin.saasCliLinkQr'))}</button></div>
+            <div class="cli-inline cli-linkbtns"><button type="button" class="btn btn-secondary sc-mini" id="ma-link-copy" data-help-key="tiMiApp_enlaceCopiar">${esc(t('admin.saasCliLinkCopy'))}</button><button type="button" class="btn btn-secondary sc-mini" id="ma-link-open" data-help-key="tiMiApp_enlaceAbrir">${esc(t('admin.saasCliLinkOpen'))}</button><button type="button" class="btn btn-secondary sc-mini" id="ma-link-qr" data-help-key="tiMiApp_enlaceQr">${esc(t('admin.saasCliLinkQr'))}</button></div>
             <div class="cli-qr" id="ma-qr"></div></div>
         </div><div class="cli-prev" id="ma-previews"></div></div>`;
     syncControls();
@@ -266,8 +268,18 @@ function syncControls() {
     $('ma-logo-thumb').innerHTML = (w.brand.logo || state.company.logo) ? `<img src="${esc(w.brand.logo || state.company.logo)}" alt="" class="cli-thumb">` : '';
     $('ma-bg-thumb').innerHTML = w.background.image ? `<img src="${esc(w.background.image)}" alt="" class="cli-thumb">` : '';
     const id = iconIdentity(state);
-    $('ma-id-name').textContent = id.name;
+    // Nombre abreviado: empieza siendo el que se propone; si el cliente lo cambia se guarda el suyo (vacío = el que se propone).
+    const short = $('ma-short'); const suggested = state.company.suggestedShortName || '';
+    if (short && short !== document.activeElement) short.value = w.identity.shortName || suggested;
+    if (short) $('ma-short-count').textContent = t('admin.saasCliShortNameCount', { n: Array.from(short.value).length });
+    const shortReset = $('ma-short-reset'); if (shortReset) shortReset.hidden = !w.identity.shortName;
     $('ma-id-color').style.background = id.color;
+    // Los logos que la compañía ya tiene cargados (Claro, Oscuro e Institucional): se elige cuál usa la app, o se sube otro con «Cambiar».
+    const co = state.company; const cur = w.brand.logo || '';
+    const logoOpts = [['light', co.logo, 'main.styleLight', '#ffffff'], ['dark', co.logoDark, 'main.styleDark', '#1d2735'], ['institutional', co.logoInstitutional, 'main.styleInstitutional', p.primary]].filter(([, data]) => data);
+    const logoOn = (k, data) => (k === 'light' ? (!cur || cur === data) : cur === data);
+    $('ma-logo-choices').innerHTML = logoOpts.map(([k, data, label, bg]) => `<button type="button" class="cli-logo-opt${logoOn(k, data) ? ' on' : ''}" data-logo-from="${k}" aria-pressed="${logoOn(k, data)}" aria-label="${esc(t(label))}" data-help-key="appLogoOpcion"><span class="cli-logo-img" style="background:${esc(bg)}"><img src="${esc(data)}" alt=""></span><span>${esc(t(label))}</span></button>`).join('');
+    $('ma-logo-choices-row').hidden = !logoOpts.length;
 }
 function readImage(file, maxBytes, onDone) {
     if (!file) return;
@@ -317,7 +329,8 @@ function bindEditor() {
     const touch = () => { syncControls(); renderPreviews(); };
     root.addEventListener('input', (event) => {
         const el = event.target;
-        if (el.dataset.p && el.type !== 'checkbox') setPath(state.work, el.dataset.p, el.value);
+        if (el.id === 'ma-short') state.work.identity.shortName = el.value.trim() === (state.company.suggestedShortName || '') ? '' : el.value; // igual al que se propone = sin nombre propio
+        else if (el.dataset.p && el.type !== 'checkbox') setPath(state.work, el.dataset.p, el.value);
         else if (el.dataset.color) setPath(state.work, el.dataset.color, el.value);
         else return;
         touch();
@@ -337,6 +350,8 @@ function bindEditor() {
         if (btn.dataset.clear) { setPath(state.work, btn.dataset.clear, ''); touch(); }
         else if (btn.id === 'ma-logo-pick') $('ma-logo-file').click();
         else if (btn.id === 'ma-logo-reset') { state.work.brand.logo = ''; touch(); }
+        else if (btn.id === 'ma-short-reset') { state.work.identity.shortName = ''; const s = $('ma-short'); if (s) s.blur(); touch(); }
+        else if (btn.dataset.logoFrom) { const co = state.company; const data = { light: co.logo, dark: co.logoDark, institutional: co.logoInstitutional }[btn.dataset.logoFrom] || ''; state.work.brand.logo = btn.dataset.logoFrom === 'light' ? '' : data; touch(); }
         else if (btn.id === 'ma-bg-pick') $('ma-bg-file').click();
         else if (btn.id === 'ma-bg-reset') { state.work.background.image = ''; touch(); }
         else if (btn.id === 'ma-save') doSave();

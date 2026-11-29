@@ -105,6 +105,14 @@ function isPending(record, key) {
     return (record.pendingFields || []).includes(key);
 }
 
+// El nombre de una columna tal como se ve en su encabezado: es el nombre con el que Modo ayuda llama a las listas de cada renglón.
+function catColumnLabel(colId) {
+    const th = document.querySelector(`th[data-col="${colId}"]`);
+    if (!th) return '';
+    const key = th.getAttribute('data-i18n');
+    return (key ? Dashboard.t(key) : th.textContent).trim();
+}
+
 // A draft row (record.id === null, never persisted -- see createNewCategory)
 // only actually gets created on the server once its FIRST field commits, so
 // "+ Nueva Categoría" followed by leaving the row untouched never leaves a
@@ -160,7 +168,7 @@ function buildStatusCell(record) {
     const td = document.createElement('td');
     td.dataset.col = 'colCatStatus';
     const select = document.createElement('select');
-    select.className = 'editable-cell-select';
+    select.className = 'editable-cell-select'; select.setAttribute('data-help-key', 'catalogo_estatus'); select.setAttribute('aria-label', catColumnLabel('colCatStatus'));
     select.innerHTML = `
         <option value="active" data-i18n="admin.statusActivo">${Dashboard.t('admin.statusActivo')}</option>
         <option value="inactive" data-i18n="admin.statusInactivo">${Dashboard.t('admin.statusInactivo')}</option>
@@ -387,6 +395,7 @@ function buildOptionCell(record, colId, apiKey, helpKey, items, currentValue, cu
     const select = document.createElement('select');
     select.className = 'editable-cell-select';
     select.setAttribute('data-help-key', helpKey);
+    select.setAttribute('aria-label', catColumnLabel(colId));
     const list = items.slice();
     if (currentValue !== null && currentValue !== undefined && currentValue !== '' && !list.some((i) => String(i.value) === String(currentValue))) {
         list.unshift({ value: currentValue, label: currentLabel || String(currentValue) });
@@ -741,7 +750,7 @@ function buildExtraCells(record) {
         modelsTd.setAttribute('data-help-key', 'assetTypeModels');
         const modelsBtn = document.createElement('button');
         modelsBtn.type = 'button';
-        modelsBtn.className = 'btn btn-secondary asset-models-open';
+        modelsBtn.className = 'btn btn-secondary asset-models-open'; modelsBtn.setAttribute('data-help-key', 'assetTypeModels');
         const modelsOpen = !!record.id && window.AssetModels && AssetModels.isOpen(record.id);
         modelsBtn.classList.toggle('is-open', !!modelsOpen);
         modelsBtn.innerHTML = `<i class="bx ${modelsOpen ? 'bx-chevron-down' : 'bx-chevron-right'}" aria-hidden="true"></i><span></span>`;

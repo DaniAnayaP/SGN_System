@@ -74,7 +74,7 @@ function buildRow(r) {
     const actions = document.createElement('td');
     actions.dataset.col = 'actions';
     actions.className = 'admin-table-actions';
-    actions.appendChild(iconButton('bx-show', t('main.expView'), null, () => openDetail(r)));
+    actions.appendChild(iconButton('bx-show', t('main.expView'), 'tiExpansiones_ver', () => openDetail(r)));
     actions.appendChild(iconButton('bx-history', t('main.solHistory'), 'changeHistory', () => Dashboard.openChangeHistory(HISTORY_KEY, r.id)));
     tr.append(
         ...SYSTEM_COLUMN_KEYS.map((key) => cell(key, r[key], 'col-system')),
@@ -147,22 +147,22 @@ function haveHtml(s) {
 // «+ Pedir ampliación»: lo que tienes, lo que quieres pedir (con el estimado al momento) y un comentario.
 function openForm() {
     const s = state.summary;
-    const type = (key, label, control, help) => `<div class="exp-type" data-type="${key}"${help ? ` data-help-key="${help}"` : ''}><label class="exp-type-head"><input type="checkbox" data-pick="${key}"><span>${esc(label)}</span></label><div class="exp-type-body" hidden>${control}</div></div>`;
+    const type = (key, label, control, help) => `<div class="exp-type" data-type="${key}"${help ? ` data-help-key="${help}"` : ''}><label class="exp-type-head" data-help-key="tiExpansiones_pedirTipo"><input type="checkbox" data-pick="${key}"><span>${esc(label)}</span></label><div class="exp-type-body" hidden>${control}</div></div>`;
     const blocks = [
-        type('sites', t('main.expTypeSites'), `<label>${esc(t('main.expQty'))} <input type="number" min="1" max="999" step="1" value="1" data-qty="sites"></label>`),
-        type('cost_centers', t('main.expTypeCenters'), `<label>${esc(t('main.expQty'))} <input type="number" min="1" max="999" step="1" value="1" data-qty="cost_centers"></label>`),
-        s.missingDepartments.length ? type('departments', t('main.expTypeDepartments'), `<div class="exp-checks">${s.missingDepartments.map((k) => `<label><input type="checkbox" data-dept="${esc(k)}"><span>${esc(deptName(k))}</span></label>`).join('')}</div>`) : '',
+        type('sites', t('main.expTypeSites'), `<label>${esc(t('main.expQty'))} <input type="number" min="1" max="999" step="1" value="1" data-qty="sites" data-help-key="tiExpansiones_cantidad"></label>`),
+        type('cost_centers', t('main.expTypeCenters'), `<label>${esc(t('main.expQty'))} <input type="number" min="1" max="999" step="1" value="1" data-qty="cost_centers" data-help-key="tiExpansiones_cantidad"></label>`),
+        s.missingDepartments.length ? type('departments', t('main.expTypeDepartments'), `<div class="exp-checks">${s.missingDepartments.map((k) => `<label data-help-key="tiExpansiones_departamento"><input type="checkbox" data-dept="${esc(k)}"><span>${esc(deptName(k))}</span></label>`).join('')}</div>`) : '',
         s.app.enabled ? '' : type('app', t('main.expTypeApp'), ''),
-        s.giro.available.length ? type('giro', t('main.expTypeGiro'), `<select data-giro><option value="">${esc(t('main.expPickGiro'))}</option>${s.giro.available.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select>`) : '',
-        type('other', t('main.expTypeOther'), `<textarea rows="3" maxlength="600" data-other placeholder="${esc(t('main.expOtherPlaceholder'))}"></textarea>`),
+        s.giro.available.length ? type('giro', t('main.expTypeGiro'), `<select data-giro data-help-key="tiExpansiones_giro" aria-label="${esc(t('main.expTypeGiro'))}"><option value="">${esc(t('main.expPickGiro'))}</option>${s.giro.available.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('')}</select>`) : '',
+        type('other', t('main.expTypeOther'), `<textarea rows="3" maxlength="600" data-other data-help-key="tiExpansiones_otro" placeholder="${esc(t('main.expOtherPlaceholder'))}"></textarea>`),
     ].join('');
     const modal = makeModal(`<h3>${esc(t('main.expNew'))}</h3>
         <h4 class="exp-sub">${esc(t('main.expHave'))}</h4>${haveHtml(s)}
         <h4 class="exp-sub">${esc(t('main.expAsk'))}</h4><div class="exp-types">${blocks}</div>
-        <div class="admin-field"><label for="exp-note">${esc(t('main.expNote'))}</label><textarea id="exp-note" rows="2" maxlength="600"></textarea></div>
+        <div class="admin-field"><label for="exp-note">${esc(t('main.expNote'))}</label><textarea id="exp-note" rows="2" maxlength="600" data-help-key="tiExpansiones_comentario"></textarea></div>
         <div class="exp-estimate" id="exp-estimate" data-help-key="expEstimado" hidden></div>
         <p class="admin-error" id="exp-error" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" id="exp-send">${esc(t('main.expSend'))}</button><button type="button" class="btn btn-secondary" id="exp-close">${esc(t('main.solClose'))}</button></div>`);
+        <div class="admin-form-actions"><button type="button" class="btn" id="exp-send" data-help-key="tiExpansiones_enviar">${esc(t('main.expSend'))}</button><button type="button" class="btn btn-secondary" id="exp-close">${esc(t('main.solClose'))}</button></div>`);
     const errorEl = modal.$('#exp-error');
     const showError = (text) => { errorEl.textContent = text; errorEl.hidden = !text; };
     // lo marcado → renglones para el servidor

@@ -49,8 +49,8 @@ async function load() {
     } finally { state.loading = false; }
 }
 function controlsHtml() {
-    const periods = ['month', 'prev', 'quarter', 'all'].map((p) => `<button type="button" class="sp-chip${state.period === p ? ' on' : ''}" data-kp-period="${p}">${esc(t(`main.kpPeriod_${p}`))}</button>`).join('');
-    const types = [['all', t('main.kpTypeAll')], ['c', t('main.spType_c')], ['p', t('main.spType_p')]].map(([k, label]) => `<button type="button" class="sp-chip${state.type === k ? ' on' : ''}" data-kp-type="${k}">${esc(label)}</button>`).join('');
+    const periods = ['month', 'prev', 'quarter', 'all'].map((p) => `<button type="button" class="sp-chip${state.period === p ? ' on' : ''}" data-kp-period="${p}" data-help-key="soporteTi_kpiPeriodo">${esc(t(`main.kpPeriod_${p}`))}</button>`).join('');
+    const types = [['all', t('main.kpTypeAll')], ['c', t('main.spType_c')], ['p', t('main.spType_p')]].map(([k, label]) => `<button type="button" class="sp-chip${state.type === k ? ' on' : ''}" data-kp-type="${k}" data-help-key="soporteTi_kpiTipo">${esc(label)}</button>`).join('');
     return `<div class="kp-controls"><div class="sp-chips" role="group" aria-label="${esc(t('main.kpPeriodLabel'))}">${periods}</div><div class="sp-chips" role="group" aria-label="${esc(t('main.kpTypeLabel'))}">${types}</div></div>`;
 }
 function tilesHtml(d) {
@@ -78,7 +78,7 @@ function untakenHtml(u) {
     const funnel = ['n1', 'n2', 'n3', 'n4'].map((l) => bar(t(`main.sopLevel_${l}`), total ? Math.round((u.byLevel[l] / total) * 100) : 0, u.byLevel[l], `lv-${l}`)).join('');
     const rows = u.rows.map((r) => {
         const resp = r.overdueMin ? `<span class="sp-tag per-expired">${esc(t('main.kpOverdue', { time: dur(r.overdueMin) }))}</span>` : (r.dueAt ? `<span class="sp-tag per-confirmed">${esc(t('main.kpInTime'))}</span>` : '—');
-        return `<tr><td><a href="OpTISoporteCaso.html?id=${r.id}"><b>${esc(r.folio)}</b></a></td><td>${priTag(r.priority)}</td><td>${lvTag(r.level)} ${esc(t(`main.sopLevel_${r.level}`))}</td><td>${esc(t('main.kpAgo', { time: dur(r.waitingMin) }))}</td><td>${resp}</td><td>${r.alerted ? esc(t('main.kpAlerted')) : '—'}</td></tr>`;
+        return `<tr><td><a href="OpTISoporteCaso.html?id=${r.id}" data-help-key="soporteTi_abrirCaso"><b>${esc(r.folio)}</b></a></td><td>${priTag(r.priority)}</td><td>${lvTag(r.level)} ${esc(t(`main.sopLevel_${r.level}`))}</td><td>${esc(t('main.kpAgo', { time: dur(r.waitingMin) }))}</td><td>${resp}</td><td>${r.alerted ? esc(t('main.kpAlerted')) : '—'}</td></tr>`;
     }).join('');
     return `<section class="sc-card" data-help-key="kpSinTomar"><div class="sc-card-head"><h3>${esc(t('main.colKpSinTomar'))}</h3></div>
         ${u.rows.length ? `<div class="sc-sg-table"><table class="ms-table"><thead><tr><th>${esc(t('main.colScFolio'))}</th><th>${esc(t('main.colScPrioridad'))}</th><th>${esc(t('main.kpLevel'))}</th><th>${esc(t('main.kpWaiting'))}</th><th>${esc(t('main.kpFirstResponseCol'))}</th><th>${esc(t('main.kpSystemDid'))}</th></tr></thead><tbody>${rows}</tbody></table></div>` : `<p class="sp-muted">${esc(t('main.kpNoUntaken'))}</p>`}
@@ -124,13 +124,13 @@ function drillHtml(d) {
         const list = [...counts].sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])));
         const top = list.length ? list[0][1] : 1;
         const picked = state.picks[level];
-        cols.push(`<div class="kp-dcol"><h4>${level + 1} · ${esc(t(`main.kpDrill_${level}`))}</h4>${list.map(([k, n]) => `<button type="button" class="kp-drow${picked === k ? ' sel' : ''}" data-kp-pick="${level}" data-v="${esc(k)}"><span>${esc(k)}</span><b>${n}</b><i style="width:${Math.round((n / top) * 100)}%"></i></button>`).join('')}</div>`);
+        cols.push(`<div class="kp-dcol"><h4>${level + 1} · ${esc(t(`main.kpDrill_${level}`))}</h4>${list.map(([k, n]) => `<button type="button" class="kp-drow${picked === k ? ' sel' : ''}" data-kp-pick="${level}" data-v="${esc(k)}" data-help-key="soporteTi_kpiGrupoFila"><span>${esc(k)}</span><b>${n}</b><i style="width:${Math.round((n / top) * 100)}%"></i></button>`).join('')}</div>`);
         if (picked !== undefined) rows = rows.filter((c) => drillValue(c, level) === picked);
         else break;
     }
     const path = [t('main.kpAll', { n: d.cases.length }), ...state.picks.map((p, i) => `${p}`)].map((p, i, arr) => `<span class="kp-crumb${i === arr.length - 1 ? ' last' : ''}">${esc(p)}</span>`).join('<span class="kp-sep">›</span>');
-    const final = state.picks.length >= 1 ? `<p class="sp-muted">${esc(t('main.kpDrillCases', { n: rows.length }))} ${rows.slice(0, 30).map((c) => `<a href="OpTISoporteCaso.html?id=${c.id}"><b>${esc(c.folio)}</b></a>`).join(' · ')}${rows.length > 30 ? ' …' : ''}</p>` : '';
-    const dims = [['dept', t('main.kpDimDept')], ['boss', t('main.kpDimBoss')], ['sys', t('main.kpDimSys')]].map(([k, label]) => `<button type="button" class="sp-chip${state.dim === k ? ' on' : ''}" data-kp-dim="${k}">${esc(label)}</button>`).join('');
+    const final = state.picks.length >= 1 ? `<p class="sp-muted">${esc(t('main.kpDrillCases', { n: rows.length }))} ${rows.slice(0, 30).map((c) => `<a href="OpTISoporteCaso.html?id=${c.id}" data-help-key="soporteTi_abrirCaso"><b>${esc(c.folio)}</b></a>`).join(' · ')}${rows.length > 30 ? ' …' : ''}</p>` : '';
+    const dims = [['dept', t('main.kpDimDept')], ['boss', t('main.kpDimBoss')], ['sys', t('main.kpDimSys')]].map(([k, label]) => `<button type="button" class="sp-chip${state.dim === k ? ' on' : ''}" data-kp-dim="${k}" data-help-key="soporteTi_kpiAgrupar">${esc(label)}</button>`).join('');
     return `<section class="sc-card" data-help-key="kpDesglose"><div class="sc-card-head"><h3>${esc(t('main.colKpDesglose'))}</h3><div class="sp-chips" role="group">${dims}</div></div>
         <div class="kp-path">${path}</div><div class="kp-drill">${cols.join('')}</div>${final}<p class="sp-muted">${esc(t('main.kpDrillHint'))}</p></section>`;
 }

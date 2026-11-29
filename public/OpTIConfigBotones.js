@@ -38,8 +38,8 @@ function renderCenters() {
     const all = d.costCenters === 'all';
     const picked = new Set(all ? [] : d.costCenters);
     const box = $('cb-centers');
-    box.innerHTML = `<label class="cb-center cb-center-all"><input type="checkbox" id="cb-centers-all"${all ? ' checked' : ''}><span>${esc(t('main.cbAllCenters'))}</span></label>`
-        + state.options.costCenters.map((cc) => `<label class="cb-center"><input type="checkbox" data-center="${cc.id}"${picked.has(cc.id) ? ' checked' : ''}${all ? ' disabled' : ''}><span>${esc(cc.siteCode ? `${cc.siteCode} · ` : '')}${esc(cc.name || cc.code)}</span></label>`).join('');
+    box.innerHTML = `<label class="cb-center cb-center-all" data-help-key="tiConfigBotones_centrosTodos"><input type="checkbox" id="cb-centers-all"${all ? ' checked' : ''}><span>${esc(t('main.cbAllCenters'))}</span></label>`
+        + state.options.costCenters.map((cc) => `<label class="cb-center" data-help-key="tiConfigBotones_centroUno"><input type="checkbox" data-center="${cc.id}"${picked.has(cc.id) ? ' checked' : ''}${all ? ' disabled' : ''}><span>${esc(cc.siteCode ? `${cc.siteCode} · ` : '')}${esc(cc.name || cc.code)}</span></label>`).join('');
     box.querySelectorAll('input').forEach((el) => { if (!state.canEdit) el.disabled = true; });
     $('cb-centers-all').addEventListener('change', () => {
         const allOn = $('cb-centers-all').checked;

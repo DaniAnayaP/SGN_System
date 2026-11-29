@@ -57,7 +57,7 @@ function buildRow(r) {
     const actions = document.createElement('td');
     actions.dataset.col = 'actions';
     actions.className = 'admin-table-actions';
-    actions.appendChild(iconButton('bx-show', Dashboard.t('main.solView'), null, () => openDetail(r)));
+    actions.appendChild(iconButton('bx-show', Dashboard.t('main.solView'), 'solicitudCodigo_ver', () => openDetail(r)));
     actions.appendChild(iconButton('bx-history', Dashboard.t('main.solHistory'), 'changeHistory', () => Dashboard.openChangeHistory(TABLE_KEY, r.id)));
     tr.append(
         ...SYSTEM_COLUMN_KEYS.map((key) => cell(key, r[key], 'col-system')),
@@ -141,13 +141,13 @@ function actionsFor(request) {
     if (!canManage) return [];
     const list = [];
     const open = ['info_pending', 'to_review', 'needs_info', 'in_review'].includes(request.status);
-    if (request.status === 'to_review') list.push({ label: SC.t('main.solReview'), className: 'btn', onClick: (r, close) => { close(); act(r, 'review'); } });
-    if (request.status === 'in_review') list.push({ label: SC.t('main.solInReviewEdit'), className: 'btn btn-secondary', onClick: async (r, close) => { close(); await SC.openForm({ request: r, asTi: true, onDone: () => refreshTable() }); } });
+    if (request.status === 'to_review') list.push({ label: SC.t('main.solReview'), helpKey: 'solicitudCodigo_tomar', className: 'btn', onClick: (r, close) => { close(); act(r, 'review'); } });
+    if (request.status === 'in_review') list.push({ label: SC.t('main.solInReviewEdit'), helpKey: 'solicitudCodigo_editarDatos', className: 'btn btn-secondary', onClick: async (r, close) => { close(); await SC.openForm({ request: r, asTi: true, onDone: () => refreshTable() }); } });
     if (request.status === 'to_review' || request.status === 'in_review') {
-        list.push({ label: SC.t('main.solCreateCode'), className: 'btn', onClick: (r, close) => { close(); act(r, 'create-code'); } });
-        list.push({ label: SC.t('main.solRequestInfo'), className: 'btn btn-secondary', onClick: (r, close) => { close(); SC.askText({ title: SC.t('main.solAskNote'), onConfirm: async (note) => { await act(r, 'request-info', { note }); } }); } });
+        list.push({ label: SC.t('main.solCreateCode'), helpKey: 'solicitudCodigo_crearCodigo', className: 'btn', onClick: (r, close) => { close(); act(r, 'create-code'); } });
+        list.push({ label: SC.t('main.solRequestInfo'), helpKey: 'solicitudCodigo_pedirDatos', className: 'btn btn-secondary', onClick: (r, close) => { close(); SC.askText({ title: SC.t('main.solAskNote'), onConfirm: async (note) => { await act(r, 'request-info', { note }); } }); } });
     }
-    if (open) list.push({ label: SC.t('main.solReject'), className: 'btn btn-secondary', onClick: (r, close) => { close(); SC.askText({ title: SC.t('main.solAskReason'), onConfirm: async (reason) => { await act(r, 'reject', { reason }); } }); } });
+    if (open) list.push({ label: SC.t('main.solReject'), helpKey: 'solicitudCodigo_rechazar', className: 'btn btn-secondary', onClick: (r, close) => { close(); SC.askText({ title: SC.t('main.solAskReason'), onConfirm: async (reason) => { await act(r, 'reject', { reason }); } }); } });
     return list;
 }
 function openDetail(r) {

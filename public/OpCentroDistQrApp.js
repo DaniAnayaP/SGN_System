@@ -126,8 +126,8 @@
     function render() {
         if (openedId) return; // una lectura que llega tarde (al arrancar la página llegan dos) no tapa la pantalla que ya está abierta
         const bar = app.simple ? '' : `<div class="qrs-bar">
-                ${app.remote ? '' : `<select id="qrs-zone" aria-label="${esc(Dashboard.t('main.colLimZona'))}"><option value="">${esc(t('main.qrsTodasZonas'))}</option>${data.zones.map((z) => `<option value="${esc(z.id)}"${z.id === zone ? ' selected' : ''}>${esc(z.name)}</option>`).join('')}</select>`}
-                <input type="search" id="qrs-q" autocomplete="off" placeholder="${esc(t(app.search))}" aria-label="${esc(t(app.search))}" value="${esc(q)}">
+                ${app.remote ? '' : `<select id="qrs-zone" data-help-key="qrs_zona" aria-label="${esc(Dashboard.t('main.colLimZona'))}"><option value="">${esc(t('main.qrsTodasZonas'))}</option>${data.zones.map((z) => `<option value="${esc(z.id)}"${z.id === zone ? ' selected' : ''}>${esc(z.name)}</option>`).join('')}</select>`}
+                <input type="search" id="qrs-q" data-help-key="qrs_buscar" autocomplete="off" placeholder="${esc(t(app.search))}" aria-label="${esc(t(app.search))}" value="${esc(q)}">
                 <span class="qrs-count" id="qrs-count"></span>
             </div>`;
         page().innerHTML = `<div class="qrs" data-help-key="${app.help}">${bar}<div id="qrs-list"></div></div>`;
@@ -168,7 +168,7 @@
         if (push) { try { history.pushState({ qrsOpen: id }, '', `#abrir=${encodeURIComponent(id)}`); } catch (e) { /* sin historial: igual se abre */ } }
         const title = t(app.windowTitle, { code: sp.code });
         page().innerHTML = `<div class="qrs-open" data-help-key="${app.help}">
-            <div class="qrs-open-head"><button type="button" class="btn btn-secondary" id="qrs-back"><i class="bx bx-arrow-back" aria-hidden="true"></i> ${esc(t('main.qrsVolver'))}</button><span class="qrs-open-title">${esc(title)}</span></div>
+            <div class="qrs-open-head"><button type="button" class="btn btn-secondary" id="qrs-back" data-help-key="qrs_volver"><i class="bx bx-arrow-back" aria-hidden="true"></i> ${esc(t('main.qrsVolver'))}</button><span class="qrs-open-title">${esc(title)}</span></div>
             <iframe class="qrs-frame-page" id="qrs-frame" title="${esc(title)}" allow="camera"></iframe>
         </div>`;
         Dashboard.setBreadcrumbSuffix(sp.code);

@@ -68,7 +68,7 @@ function fail(err) {
 const STATUS_TONE = { pending: 'cancelled', running: 'negotiating', done: 'approved' };
 const statusText = (a) => t(`main.implActStatus_${a.status}`);
 // El punto del estado (pendiente / en curso / hecha), con su texto para quien no lo ve de color.
-const dot = (a) => `<span class="impl-dot impl-dot-${esc(a.status)}" role="img" aria-label="${esc(statusText(a))}" title="${esc(statusText(a))}"></span>`;
+const dot = (a) => `<span class="impl-dot impl-dot-${esc(a.status)}" data-help-key="tiImpl_estadoActividad" role="img" aria-label="${esc(statusText(a))}" title="${esc(statusText(a))}"></span>`;
 const addedTag = (a) => `<span class="impl-tag impl-tag-added" title="${esc(t('main.implActAddedBy', { by: a.createdBy || '—', date: stampDay(a.createdAt) }))}">${esc(t('main.implActAdded'))}</span>`;
 const systemTag = () => `<span class="impl-tag impl-tag-system">${esc(t('main.implActSystem'))}</span>`;
 const datesText = (a) => (a.startDate ? `${shortDate(a.startDate)} – ${shortDate(a.endDate)}` : t('main.implNoLevelDates'));
@@ -87,7 +87,7 @@ function counters(level) {
 // Los iconos de lo que se puede hacer con una actividad (según los `actions` que manda el servidor).
 function actionButtons(a) {
     const acts = a.actions || {};
-    const btn = (op, icon, labelKey, status) => `<button type="button" class="admin-icon-btn impl-act-btn${op === 'remove' ? ' admin-icon-btn-danger' : ''}" data-impl-act="${op}" data-id="${a.id}"${status ? ` data-status="${status}"` : ''} aria-label="${esc(t(labelKey))}" title="${esc(t(labelKey))}"><i class="bx ${icon}" aria-hidden="true"></i></button>`;
+    const btn = (op, icon, labelKey, status) => `<button type="button" class="admin-icon-btn impl-act-btn${op === 'remove' ? ' admin-icon-btn-danger' : ''}" data-impl-act="${op}" data-id="${a.id}" data-help-key="tiImpl_act_${status || op}"${status ? ` data-status="${status}"` : ''} aria-label="${esc(t(labelKey))}" title="${esc(t(labelKey))}"><i class="bx ${icon}" aria-hidden="true"></i></button>`;
     const out = [];
     if (acts.status) {
         if (a.status === 'pending') out.push(btn('status', 'bx-play', 'main.implActMarkRunning', 'running'));
@@ -113,13 +113,13 @@ function formFor(level) {
     return `<form class="impl-form" data-impl-form="${esc(level.key)}" novalidate data-help-key="implActAdd">
         <h4>${esc(form.id ? t('main.implActFormEdit') : t('main.implActFormNew', { n: level.position }))}</h4>
         <div class="impl-form-grid">
-            <div class="admin-field impl-f-wide"><label for="impl-af-title">${esc(t('main.implActFieldTitle'))}</label><input id="impl-af-title" name="title" type="text" maxlength="120" required autocomplete="off" value="${esc(v.title)}"></div>
-            <div class="admin-field impl-f-resp"><label for="impl-af-resp">${esc(t('main.implActFieldResponsible'))}</label><input id="impl-af-resp" name="responsible" type="text" maxlength="80" list="impl-af-people" autocomplete="off" placeholder="${esc(t('main.implActResponsibleHint'))}" value="${esc(v.responsible)}"><datalist id="impl-af-people">${(data.people || []).map((name) => `<option value="${esc(name)}"></option>`).join('')}</datalist></div>
-            <div class="admin-field"><label for="impl-af-from">${esc(t('main.implActFieldFrom'))}</label><input id="impl-af-from" name="startDate" type="date" value="${esc(v.startDate)}"></div>
-            <div class="admin-field"><label for="impl-af-to">${esc(t('main.implActFieldTo'))}</label><input id="impl-af-to" name="endDate" type="date" value="${esc(v.endDate)}"></div>
+            <div class="admin-field impl-f-wide"><label for="impl-af-title">${esc(t('main.implActFieldTitle'))}</label><input id="impl-af-title" data-help-key="tiImpl_actTitulo" name="title" type="text" maxlength="120" required autocomplete="off" value="${esc(v.title)}"></div>
+            <div class="admin-field impl-f-resp"><label for="impl-af-resp">${esc(t('main.implActFieldResponsible'))}</label><input id="impl-af-resp" data-help-key="tiImpl_actResponsable" name="responsible" type="text" maxlength="80" list="impl-af-people" autocomplete="off" placeholder="${esc(t('main.implActResponsibleHint'))}" value="${esc(v.responsible)}"><datalist id="impl-af-people">${(data.people || []).map((name) => `<option value="${esc(name)}"></option>`).join('')}</datalist></div>
+            <div class="admin-field"><label for="impl-af-from">${esc(t('main.implActFieldFrom'))}</label><input id="impl-af-from" data-help-key="tiImpl_actDesde" name="startDate" type="date" value="${esc(v.startDate)}"></div>
+            <div class="admin-field"><label for="impl-af-to">${esc(t('main.implActFieldTo'))}</label><input id="impl-af-to" data-help-key="tiImpl_actHasta" name="endDate" type="date" value="${esc(v.endDate)}"></div>
         </div>
         <p class="admin-error impl-form-error" role="alert"${form.error ? '' : ' hidden'}>${esc(form.error)}</p>
-        <div class="admin-form-actions"><button type="submit" class="btn"${form.busy ? ' disabled' : ''}>${esc(t('main.implActSave'))}</button><button type="button" class="btn btn-secondary" data-impl-act="cancel">${esc(t('main.implActCancel'))}</button></div>
+        <div class="admin-form-actions"><button type="submit" class="btn" data-help-key="tiImpl_actGuardar"${form.busy ? ' disabled' : ''}>${esc(t('main.implActSave'))}</button><button type="button" class="btn btn-secondary" data-impl-act="cancel">${esc(t('main.implActCancel'))}</button></div>
     </form>`;
 }
 // El bloque completo de un nivel en una lista (modal de SaaS): sus actividades, el formulario y el botón de agregar.
@@ -136,7 +136,7 @@ function block(level) {
 
 // ---- notas y comentarios de un nivel (pieza 2) -----------------------------------------------------------------------------------------------------------
 // NOTAS: texto fijo del nivel para dejar un acuerdo o un dato que no debe perderse; quien la escribió la corrige (o la quita) y queda con su autor y su fecha. COMENTARIOS: la conversación del nivel (Threads.js), que no se edita ni se borra.
-const noteIconBtn = (op, id, icon, labelKey) => `<button type="button" class="admin-icon-btn impl-act-btn${op === 'remove' ? ' admin-icon-btn-danger' : ''}" data-impl-note="${op}" data-id="${id}" aria-label="${esc(t(labelKey))}" title="${esc(t(labelKey))}"><i class="bx ${icon}" aria-hidden="true"></i></button>`;
+const noteIconBtn = (op, id, icon, labelKey) => `<button type="button" class="admin-icon-btn impl-act-btn${op === 'remove' ? ' admin-icon-btn-danger' : ''}" data-impl-note="${op}" data-id="${id}" data-help-key="tiImpl_nota_${op}" aria-label="${esc(t(labelKey))}" title="${esc(t(labelKey))}"><i class="bx ${icon}" aria-hidden="true"></i></button>`;
 function noteRow(n) {
     const acts = n.actions || {};
     const btns = [acts.edit ? noteIconBtn('edit', n.id, 'bx-edit-alt', 'main.implNoteEdit') : '', acts.remove ? noteIconBtn('remove', n.id, 'bx-trash', 'main.implNoteRemove') : ''].join('');
@@ -147,9 +147,9 @@ function noteFormFor(level) {
     if (!noteForm || noteForm.levelKey !== level.key) return '';
     return `<form class="impl-form impl-note-form" data-impl-note-form="${esc(level.key)}" novalidate data-help-key="implNoteAdd">
         <h4>${esc(noteForm.id ? t('main.implNoteFormEdit') : t('main.implNoteFormNew', { n: level.position }))}</h4>
-        <div class="admin-field"><label for="impl-nf-body">${esc(t('main.implNoteField'))}</label><textarea id="impl-nf-body" name="body" rows="3" maxlength="1000" required>${esc(noteForm.body)}</textarea></div>
+        <div class="admin-field"><label for="impl-nf-body">${esc(t('main.implNoteField'))}</label><textarea id="impl-nf-body" data-help-key="tiImpl_notaTexto" name="body" rows="3" maxlength="1000" required>${esc(noteForm.body)}</textarea></div>
         <p class="admin-error impl-form-error" role="alert"${noteForm.error ? '' : ' hidden'}>${esc(noteForm.error)}</p>
-        <div class="admin-form-actions"><button type="submit" class="btn"${noteForm.busy ? ' disabled' : ''}>${esc(t('main.implActSave'))}</button><button type="button" class="btn btn-secondary" data-impl-note="cancel">${esc(t('main.implActCancel'))}</button></div>
+        <div class="admin-form-actions"><button type="submit" class="btn" data-help-key="tiImpl_notaGuardar"${noteForm.busy ? ' disabled' : ''}>${esc(t('main.implActSave'))}</button><button type="button" class="btn btn-secondary" data-impl-note="cancel">${esc(t('main.implActCancel'))}</button></div>
     </form>`;
 }
 function notesBlock(level) {

@@ -50,7 +50,7 @@ function buildActionsCell(material) {
     deleteBtn.type = 'button';
     deleteBtn.className = 'admin-icon-btn';
     deleteBtn.setAttribute('aria-label', Dashboard.t('admin.delete'));
-    deleteBtn.title = Dashboard.t('admin.delete');
+    deleteBtn.title = Dashboard.t('admin.delete'); deleteBtn.setAttribute('data-help-key', 'apoyo_eliminar');
     deleteBtn.innerHTML = '<i class="bx bx-trash" aria-hidden="true"></i>';
     deleteBtn.addEventListener('click', () => deleteMaterial(material, deleteBtn));
     td.appendChild(deleteBtn);

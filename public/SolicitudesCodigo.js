@@ -116,14 +116,18 @@ async function openForm({ request = null, ctx = {}, asTi = false, onDone = () =>
         [t('main.solSectionPhotos'), PHOTO_FIELDS.map(([k, col]) => field(k, label(col), `<span class="sol-photo-row"><input id="sol-f-${k}" data-photo="${k}" type="file" accept="image/*"><button type="button" class="btn btn-secondary sol-photo-view" data-view="${k}"${photos[k] ? '' : ' hidden'}>${esc(t('main.solPhotoView'))}</button></span>`, true))],
     ];
     const placeHtml = request ? `<p class="admin-hint">${esc(t('main.solFor'))}: <b>${esc(request.areaLabel)}</b>${request.siteCode ? ` · ${esc(request.siteCode)}` : ''}</p>` : `<p class="admin-hint">${esc(t('main.solFor'))}: <b>${esc(ctx.areaLabel || '')}</b></p>
-        <div class="sol-place"><div class="admin-field"><label for="sol-site">${esc(t('main.solSite'))}</label><select id="sol-site"><option value="">${esc(t('main.solAllSites'))}</option>${(ctx.sites || []).map((s) => `<option value="${esc(s.code)}">${esc(s.code)}${s.sucursal ? ` - ${esc(s.sucursal)}` : ''}</option>`).join('')}</select></div>
-        <div class="admin-field"><label for="sol-center">${esc(t('main.solCenter'))}</label><select id="sol-center" disabled><option value="">${esc(t('main.solAllCenters'))}</option></select></div></div>`;
+        <div class="sol-place"><div class="admin-field"><label for="sol-site">${esc(t('main.solSite'))}</label><select id="sol-site" data-help-key="solicitudCodigo_sitio"><option value="">${esc(t('main.solAllSites'))}</option>${(ctx.sites || []).map((s) => `<option value="${esc(s.code)}">${esc(s.code)}${s.sucursal ? ` - ${esc(s.sucursal)}` : ''}</option>`).join('')}</select></div>
+        <div class="admin-field"><label for="sol-center">${esc(t('main.solCenter'))}</label><select id="sol-center" data-help-key="solicitudCodigo_centro" disabled><option value="">${esc(t('main.solAllCenters'))}</option></select></div></div>`;
     const modal = makeModal(`<h3>${esc(request ? t('main.solFormTitleEdit', { label: request.label }) : t('main.solFormTitleNew'))}</h3>${placeHtml}
         <div class="sol-progress" id="sol-progress"></div>
         <form class="sol-form" id="sol-form" autocomplete="off">${sections.map(([title, rows]) => `<fieldset class="sol-section"><legend>${esc(title)}</legend><div class="sol-grid">${rows.join('')}</div></fieldset>`).join('')}</form>
         <p class="admin-error" id="sol-error" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" id="sol-save">${esc(t('main.solSave'))}</button>${asTi ? '' : `<button type="button" class="btn btn-secondary" id="sol-send">${esc(t('main.solSaveSend'))}</button>`}<button type="button" class="btn btn-secondary" id="sol-close">${esc(t('main.solClose'))}</button></div>`, { wide: true });
+        <div class="admin-form-actions"><button type="button" class="btn" id="sol-save" data-help-key="solicitudCodigo_guardar">${esc(t('main.solSave'))}</button>${asTi ? '' : `<button type="button" class="btn btn-secondary" id="sol-send" data-help-key="solicitudCodigo_guardarEnviar">${esc(t('main.solSaveSend'))}</button>`}<button type="button" class="btn btn-secondary" id="sol-close">${esc(t('main.solClose'))}</button></div>`, { wide: true });
     const form = modal.$('#sol-form');
+    // Modo ayuda: cada dato del formulario lleva su propia explicación (la descripción única ya trae la suya)
+    form.querySelectorAll('[data-key]').forEach((el) => { if (!el.hasAttribute('data-help-key')) el.setAttribute('data-help-key', `solicitudCodigo_${el.dataset.key}`); });
+    form.querySelectorAll('[data-photo]').forEach((el) => el.setAttribute('data-help-key', 'solicitudCodigo_foto'));
+    form.querySelectorAll('.sol-photo-view').forEach((el) => el.setAttribute('data-help-key', 'solicitudCodigo_verFoto'));
     const errorEl = modal.$('#sol-error');
     const showError = (text) => { errorEl.textContent = text; errorEl.hidden = !text; };
     const read = () => {
@@ -209,7 +213,7 @@ function openDetail(request, { actions = [] } = {}) {
             const byTi = request.tiFields.includes(k) && !(v !== '' && v !== 0 && v !== undefined && v !== null);
             return `<tr><th>${esc(labelOf(col))}</th><td>${byTi ? `<i class="sol-by-ti">${esc(t('main.solByTi'))}</i>` : (v !== '' && v !== 0 && v !== undefined && v !== null ? esc(k === 'articleType' ? Dashboard.t(v === 'materia-prima' ? 'main.articleTypeRawMaterial' : 'main.articleTypeFinished') : v) : '—')}</td></tr>`;
         });
-    const photoRows = PHOTO_FIELDS.map(([k, col]) => `<tr><th>${esc(labelOf(col))}</th><td>${request.photos[k] ? `<button type="button" class="btn btn-secondary sol-photo-view" data-view="${k}">${esc(t('main.solPhotoView'))}</button>` : (request.tiFields.includes(k) ? `<i class="sol-by-ti">${esc(t('main.solByTi'))}</i>` : '—')}</td></tr>`);
+    const photoRows = PHOTO_FIELDS.map(([k, col]) => `<tr><th>${esc(labelOf(col))}</th><td>${request.photos[k] ? `<button type="button" class="btn btn-secondary sol-photo-view" data-view="${k}" data-help-key="solicitudCodigo_verFoto">${esc(t('main.solPhotoView'))}</button>` : (request.tiFields.includes(k) ? `<i class="sol-by-ti">${esc(t('main.solByTi'))}</i>` : '—')}</td></tr>`);
     const modal = makeModal(`<div class="sol-detail-head"><h3>${esc(request.label)} · ${esc(request.uniqueDescription)}</h3><div>${statusChip(request.status)} <span class="sol-holder">${esc(t('main.colSolEnManos'))}: <b>${esc(holderText(request.holder))}</b></span></div></div>
         <p class="admin-hint">${esc(request.areaLabel)}${request.siteCode ? ` · ${esc(request.siteCode)}` : ''}${request.costCenterName ? ` · ${esc(request.costCenterName)}` : ''} · ${esc(request.requestedBy)}${request.sku ? ` · ${esc(t('main.solSkuCreated', { sku: request.sku }))}` : ''}</p>
         ${request.tiNote ? `<div class="sol-note"><b>${esc(t('main.solNote'))}:</b> ${esc(request.tiNote)}</div>` : ''}
@@ -222,6 +226,7 @@ function openDetail(request, { actions = [] } = {}) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = a.className || 'btn';
+        if (a.helpKey) btn.setAttribute('data-help-key', a.helpKey);
         btn.textContent = a.label;
         btn.addEventListener('click', () => a.onClick(request, modal.close));
         bar.appendChild(btn);
@@ -235,8 +240,8 @@ function openDetail(request, { actions = [] } = {}) {
 }
 // Pide un texto (lo que se necesita o el motivo del rechazo) y lo manda a la acción.
 function askText({ title, confirm, onConfirm }) {
-    const modal = makeModal(`<h3>${esc(title)}</h3><textarea id="sol-ask" rows="4" maxlength="600" style="width:100%"></textarea><p class="admin-error" id="sol-ask-error" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" id="sol-ask-ok">${esc(confirm || t('main.solConfirm'))}</button><button type="button" class="btn btn-secondary" id="sol-ask-close">${esc(t('main.solClose'))}</button></div>`);
+    const modal = makeModal(`<h3>${esc(title)}</h3><textarea id="sol-ask" rows="4" maxlength="600" style="width:100%" data-help-key="solicitudCodigo_pedirTexto" aria-label="${esc(title)}"></textarea><p class="admin-error" id="sol-ask-error" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" id="sol-ask-ok" data-help-key="solicitudCodigo_pedirOk">${esc(confirm || t('main.solConfirm'))}</button><button type="button" class="btn btn-secondary" id="sol-ask-close">${esc(t('main.solClose'))}</button></div>`);
     modal.$('#sol-ask-close').addEventListener('click', modal.close);
     modal.$('#sol-ask').focus();
     modal.$('#sol-ask-ok').addEventListener('click', async () => {

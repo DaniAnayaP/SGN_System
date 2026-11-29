@@ -44,6 +44,24 @@ let brands = []; // las marcas activas del catálogo Nuestras Marcas: [{ id, nam
 let places = []; // los lugares de envío del catálogo Lugares de Envío: [{ id, name, active }] (los inactivos solo para nombrar los que una presentación ya traía)
 const placeName = (id) => (places.find((p) => p.id === id) || {}).name || `#${id}`;
 
+// ---- Modo ayuda ------------------------------------------------------------------------------------------------------------------------
+// El árbol de presentaciones y la ventana «Nueva presentación» / «Editar» se dibujan por código cada vez que algo cambia: después de cada dibujo, cada botón, lista y campo que todavía no trae su explicación se marca con la suya (help.<llave> en i18n).
+const HELP_TAGS = [
+    ['.udm-nact[data-act="capture"]', 'udmCapture'], ['.udm-nact[data-act="hist"]', 'changeHistory'], ['.udm-nact[data-act="edit"]', 'udmEdit'], ['.udm-nact[data-act="add"]', 'udmAddUnder'], ['.udm-nact[data-act="del"]', 'delete'],
+    ['.rel-result[data-sku]', 'udm_resultadoCodigo'], ['#udm-f-cls', 'udmClasificacion'], ['#udm-f-brand', 'udmMarca'], ['#udm-f-parent', 'udmSaleDe'],
+    ['#udm-f-uom', 'colUdmDUnidad'], ['#udm-f-contains', 'colUdmDContiene'], ['#udm-f-shape', 'udm_forma'], ['#udm-f-canLay', 'udm_acostar'],
+    ['#udm-f-length', 'udm_largo'], ['#udm-f-width', 'udm_ancho'], ['#udm-f-height', 'udm_alto'], ['#udm-f-weightG', 'colUdmDPeso'],
+    ['[data-type-all]', 'udm_tipoTodos'], ['[data-type]', 'udm_tipoOpcion'], ['[data-ship-all]', 'udm_envioTodos'], ['[data-ship]', 'udm_envioOpcion'],
+    ['#udm-f-unitsPerLayer', 'udm_cantidadCama'], ['#udm-f-layersPerPallet', 'udm_camasPallet'], ['#udm-f-maxStack', 'udm_maxEstiba'],
+];
+function tagHelp() {
+    HELP_TAGS.forEach(([selector, key]) => {
+        document.querySelectorAll(selector).forEach((el) => { if (!el.hasAttribute('data-help-key')) el.setAttribute('data-help-key', key); });
+    });
+}
+let tagHelpFrame = 0;
+new MutationObserver(() => { cancelAnimationFrame(tagHelpFrame); tagHelpFrame = requestAnimationFrame(tagHelp); }).observe(document.body, { childList: true, subtree: true });
+
 (async function init() {
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });

@@ -375,7 +375,7 @@
                         </div>
                         <div class="filter-field">
                             <label for="filter-department" data-i18n="main.colHrDepartment">Assigned Department</label>
-                            <select id="filter-department">
+                            <select id="filter-department" data-help-key="rrhh_filtroDepartamento">
                                 <option value="" data-i18n="main.filterAll">All</option>
                                 <option value="steering-committee" data-i18n="menu.steeringCommittee">Steering Committee</option>
                                 <option value="general-management" data-i18n="menu.generalManagement">General Management</option>
@@ -520,38 +520,38 @@
             <div class="admin-form-grid">
                 <div class="admin-field">
                     <label for="new-record-given-names" data-i18n="main.hrGivenNames">Given name(s)</label>
-                    <input type="text" id="new-record-given-names" required>
+                    <input type="text" id="new-record-given-names" required data-help-key="rrhh_nombres">
                 </div>
                 <div class="admin-field">
                     <label for="new-record-surnames" data-i18n="main.hrSurnames">Surname(s)</label>
-                    <input type="text" id="new-record-surnames" required>
+                    <input type="text" id="new-record-surnames" required data-help-key="rrhh_apellidos">
                 </div>
                 <div class="admin-field" data-help-key="hrNewRecordSite" role="group" aria-labelledby="new-record-site-label">
-                    <label id="new-record-site-label" data-i18n="main.hrNewRecordSite">Site(s) where they will work</label>
+                    <label id="new-record-site-label" data-i18n="main.hrNewRecordSite" data-help-key="hrNewRecordSite">Site(s) where they will work</label>
                     <ul class="logout-mode-list hr-new-sites" id="new-record-sites"></ul>
                 </div>
                 <div class="admin-field">
                     <label for="new-record-email" data-i18n="main.colHrEmail">Email</label>
-                    <input type="email" id="new-record-email">
+                    <input type="email" id="new-record-email" data-help-key="rrhh_correo">
                 </div>
                 <div class="admin-field">
                     <label for="new-record-personal-email" data-i18n="main.colHrPersonalEmail">Personal email</label>
-                    <input type="email" id="new-record-personal-email">
+                    <input type="email" id="new-record-personal-email" data-help-key="rrhh_correoPersonal">
                     <p class="admin-hint" data-i18n="main.hrPersonalEmailHint">Used to send the login password when a new hire can't check their work email yet.</p>
                 </div>
                 <div class="admin-field">
                     <label for="new-record-position" data-i18n="main.colHrPosition">Position</label>
-                    <select id="new-record-position">
+                    <select id="new-record-position" data-help-key="rrhh_puesto">
                         <option value="" data-i18n="main.fuelSelectReason">Select...</option>
                     </select>
                 </div>
                 <div class="admin-field">
                     <label for="new-record-start-date" data-i18n="main.colHrStartDate">Start Date</label>
-                    <input type="date" id="new-record-start-date">
+                    <input type="date" id="new-record-start-date" data-help-key="rrhh_fechaIngreso">
                 </div>
                 <div class="admin-field">
                     <label for="new-record-cost-center" data-i18n="main.hrNewRecordCostCenter">Cost center that registers them</label>
-                    <select id="new-record-cost-center">
+                    <select id="new-record-cost-center" data-help-key="rrhh_centroAlta">
                         <option value="" data-i18n="main.hrNoCostCenter">None</option>
                     </select>
                 </div>
@@ -590,12 +590,12 @@
                     <dt data-i18n="business.password">Password</dt>
                     <dd>
                         <span id="hr-credentials-password">—</span>
-                        <button type="button" class="admin-generated-reveal-btn" id="hr-credentials-reveal" hidden data-i18n="admin.showPassword">Show</button>
+                        <button type="button" class="admin-generated-reveal-btn" id="hr-credentials-reveal" data-help-key="rrhh_credMostrar" hidden data-i18n="admin.showPassword">Show</button>
                     </dd>
                 </div>
             </dl>
             <div class="admin-generated-actions" style="margin-top: 1.25rem;">
-                <button type="button" class="btn btn-secondary" id="hr-credentials-resend" data-i18n="admin.resendEmail">Resend email</button>
+                <button type="button" class="btn btn-secondary" id="hr-credentials-resend" data-help-key="rrhh_credReenviar" data-i18n="admin.resendEmail">Resend email</button>
                 <button type="button" class="btn" id="hr-credentials-close" data-i18n="admin.close">Close</button>
             </div>
         </div>

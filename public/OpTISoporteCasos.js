@@ -103,7 +103,7 @@ function filesCell(r) {
     if (!r.fileCount) { td.textContent = '0'; td.className = 'sp-muted'; return td; }
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'sp-files-btn';
+    btn.className = 'sp-files-btn'; btn.setAttribute('data-help-key', 'soporteTi_verArchivos');
     btn.innerHTML = `<i class="bx bx-paperclip" aria-hidden="true"></i> ${r.fileCount}`;
     btn.setAttribute('aria-label', t('main.spViewFiles'));
     btn.addEventListener('click', () => openViewer(r.id));
@@ -248,13 +248,13 @@ function qUrgentHtml(u, d) {
     let decision = '';
     if (w) {
         const picked = qState.minutes[u.id];
-        const chips = Q_MINUTES.map((m) => `<button type="button" class="sp-chip${picked === m ? ' on' : ''}" data-q-min="${u.id}" data-m="${m}">${m === 60 ? esc(t('main.qMin60')) : m}</button>`).join('');
+        const chips = Q_MINUTES.map((m) => `<button type="button" class="sp-chip${picked === m ? ' on' : ''}" data-q-min="${u.id}" data-m="${m}" data-help-key="soporteTi_colaMinutos">${m === 60 ? esc(t('main.qMin60')) : m}</button>`).join('');
         let advice = '';
         if (picked) {
             const finish = picked <= wait;
             const canPause = d.map.allowPause && w.canPause;
-            const pauseBtn = canPause ? `<button type="button" class="btn${finish ? ' btn-secondary' : ''}" data-q-pause="${w.id}" data-u="${u.id}">${esc(t('main.qBtnPause', { a: w.folio, b: u.folio }))}</button>` : '';
-            const finishBtn = `<button type="button" class="btn${finish ? '' : ' btn-secondary'}" data-q-finish="${w.id}" data-u="${u.id}">${esc(finish ? t('main.qBtnFinish', { a: w.folio, b: u.folio }) : t('main.qBtnFinishAnyway'))}</button>`;
+            const pauseBtn = canPause ? `<button type="button" class="btn${finish ? ' btn-secondary' : ''}" data-q-pause="${w.id}" data-u="${u.id}" data-help-key="soporteTi_pausarOtro">${esc(t('main.qBtnPause', { a: w.folio, b: u.folio }))}</button>` : '';
+            const finishBtn = `<button type="button" class="btn${finish ? '' : ' btn-secondary'}" data-q-finish="${w.id}" data-u="${u.id}" data-help-key="soporteTi_terminarPrimero">${esc(finish ? t('main.qBtnFinish', { a: w.folio, b: u.folio }) : t('main.qBtnFinishAnyway'))}</button>`;
             advice = `<div class="sp-q-opt ${finish ? '' : 'rec'}"><b>${esc(finish ? t('main.qRecFinish', { m: picked }) : t('main.qRecPause', { m: picked }))}</b><span>${esc(finish ? t('main.qRecFinishText', { min: wait }) : t('main.qRecPauseText'))}</span>
                 <div class="sc-actions">${finish ? `${finishBtn}${pauseBtn}` : `${pauseBtn}${finishBtn}`}</div>${finish ? '' : `<span class="sp-muted">${esc(t('main.qFinishOverride'))}</span>`}</div>`;
         }
@@ -263,22 +263,22 @@ function qUrgentHtml(u, d) {
             <div class="sp-field"><span>${esc(t('main.qHowLong'))}</span><div class="sp-chips">${chips}</div></div><p class="sp-muted">${esc(t('main.qWaitHint', { priority: t(`main.msPri_${u.priority}`), min: wait }))}</p>${advice}${deferred}</div>`;
     }
     return `<div class="sp-q-alert"><h4>⚠ ${esc(t('main.qUrgentTitle', { priority: t(`main.msPri_${u.priority}`), level: t(`main.sopLevel_${u.level}`) }))}</h4>
-        <div class="sc-card-head"><div><a href="OpTISoporteCaso.html?id=${u.id}"><b>${esc(u.folio)}</b></a> · ${esc(u.summary)}<br><span class="sp-muted">${esc(u.reporter || '—')}</span></div>
+        <div class="sc-card-head"><div><a href="OpTISoporteCaso.html?id=${u.id}" data-help-key="soporteTi_abrirCaso"><b>${esc(u.folio)}</b></a> · ${esc(u.summary)}<br><span class="sp-muted">${esc(u.reporter || '—')}</span></div>
         <div class="sp-q-clock">${left ? `<span class="sp-muted">${esc(t('main.qFirstResponse'))}</span><b class="sp-q-timer${left.over ? ' over' : ''}" data-q-timer="${esc(u.dueAt)}">${left.over ? '−' : ''}${esc(left.text)}</b>` : ''}</div></div>
-        <div class="sp-chips">${impacts}</div>${u.canTake ? `<div class="sc-actions"><button type="button" class="btn" data-q-take="${u.id}">${esc(t('main.qTake'))}</button></div>` : ''}${decision}</div>`;
+        <div class="sp-chips">${impacts}</div>${u.canTake ? `<div class="sc-actions"><button type="button" class="btn" data-q-take="${u.id}" data-help-key="soporteTi_tomar">${esc(t('main.qTake'))}</button></div>` : ''}${decision}</div>`;
 }
 function qRowHtml(r) {
     const when = r.dueAt && !r.firstResponseAt ? qFmtLeft(r.dueAt) : null;
     const sub = [t(`main.spStatus_${r.status}`), r.status === 'paused' ? t('main.qPausedSince', { when: new Date(r.pausedAt).toLocaleString(locale(), { hour: '2-digit', minute: '2-digit' }) }) : '', r.assigneeName && !r.mine ? t('main.qAssignee', { name: r.assigneeName }) : '', when ? `${t('main.qFirstResponse')} ${when.over ? '−' : ''}${when.text}` : ''].filter(Boolean).join(' · ');
-    const btns = `${r.canTake ? `<button type="button" class="btn btn-secondary" data-q-take="${r.id}">${esc(t('main.qTake'))}</button>` : ''}${r.canPause ? `<button type="button" class="btn btn-secondary" data-q-pausecase="${r.id}">${esc(t('main.qPause'))}</button>` : ''}${r.canResume ? `<button type="button" class="btn btn-secondary" data-q-resume="${r.id}">${esc(t('main.qResume'))}</button>` : ''}`;
-    return `<div class="sp-q-row${r.status === 'paused' ? ' paused' : ''}${r.priority <= 2 ? ' hot' : ''}">${qPriTag(r.priority)}<div class="sp-q-main"><a href="OpTISoporteCaso.html?id=${r.id}"><b>${esc(r.folio)}</b></a> · ${esc(r.summary)} ${qLv(r.level)}<div class="sp-muted">${esc(sub)}</div></div><div class="sc-actions">${btns}</div></div>`;
+    const btns = `${r.canTake ? `<button type="button" class="btn btn-secondary" data-q-take="${r.id}" data-help-key="soporteTi_tomar">${esc(t('main.qTake'))}</button>` : ''}${r.canPause ? `<button type="button" class="btn btn-secondary" data-q-pausecase="${r.id}" data-help-key="soporteTi_pausarCaso">${esc(t('main.qPause'))}</button>` : ''}${r.canResume ? `<button type="button" class="btn btn-secondary" data-q-resume="${r.id}" data-help-key="soporteTi_retomar">${esc(t('main.qResume'))}</button>` : ''}`;
+    return `<div class="sp-q-row${r.status === 'paused' ? ' paused' : ''}${r.priority <= 2 ? ' hot' : ''}">${qPriTag(r.priority)}<div class="sp-q-main"><a href="OpTISoporteCaso.html?id=${r.id}" data-help-key="soporteTi_abrirCaso"><b>${esc(r.folio)}</b></a> · ${esc(r.summary)} ${qLv(r.level)}<div class="sp-muted">${esc(sub)}</div></div><div class="sc-actions">${btns}</div></div>`;
 }
 function queueRender() {
     const box = document.getElementById('sp-queue'); const d = qState.data;
     if (!box || !d) return;
     const list = qState.tab === 'mine' ? d.mine : d.level;
     box.hidden = false;
-    box.innerHTML = `<div class="sc-card-head"><h3>${esc(t('main.qTitle'))}</h3><div class="sp-chips" role="tablist"><button type="button" class="sp-chip${qState.tab === 'mine' ? ' on' : ''}" data-q-tab="mine">${esc(t('main.qTabMine'))} (${d.mine.length})</button><button type="button" class="sp-chip${qState.tab === 'level' ? ' on' : ''}" data-q-tab="level">${esc(t('main.qTabLevel'))} (${d.level.length})</button></div></div>
+    box.innerHTML = `<div class="sc-card-head"><h3>${esc(t('main.qTitle'))}</h3><div class="sp-chips" role="tablist"><button type="button" class="sp-chip${qState.tab === 'mine' ? ' on' : ''}" data-q-tab="mine" data-help-key="soporteTi_colaPestana">${esc(t('main.qTabMine'))} (${d.mine.length})</button><button type="button" class="sp-chip${qState.tab === 'level' ? ' on' : ''}" data-q-tab="level" data-help-key="soporteTi_colaPestana">${esc(t('main.qTabLevel'))} (${d.level.length})</button></div></div>
         ${d.urgent.map((u) => qUrgentHtml(u, d)).join('')}
         <div class="sp-q-list">${list.length ? list.map(qRowHtml).join('') : `<p class="sp-muted">${esc(t(qState.tab === 'mine' ? 'main.qEmptyMine' : 'main.qEmptyLevel'))}</p>`}</div>`;
 }

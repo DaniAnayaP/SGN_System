@@ -794,6 +794,38 @@ function dayModal(userId) {
     });
 }
 
+// ---- Modo ayuda ------------------------------------------------------------------------------------------------------------------------
+// El tablero, sus filtros y todas las ventanas se dibujan por código cada vez que algo cambia: después de cada dibujo, cada botón, lista y campo se marca con su explicación (help.<llave> en i18n).
+// Tercer dato: el nombre (texto de i18n) que se le pone a una lista cuando su etiqueta incluye todas sus opciones.
+const HELP_TAGS = [
+    ['#tw-f-q', 'equipo_filtroBuscar', 'main.twFilterSearch'], ['#tw-f-person', 'equipo_filtroPersona', 'main.twPerson'], ['#tw-f-kind', 'equipo_filtroTipo', 'main.twKind'], ['#tw-f-real', 'equipo_filtroRealizacion', 'main.twRealization'],
+    ['#tw-f-site', 'equipo_filtroSitio', 'main.twSite'], ['#tw-f-dept', 'equipo_filtroDepto', 'main.twDept'], ['#tw-f-area', 'equipo_filtroArea', 'main.twArea'], ['#tw-f-plan', 'equipo_filtroPlan', 'main.twPlan'],
+    ['#tw-f-urgent', 'equipo_filtroUrgente'], ['[data-tw="clear"]', 'equipo_filtroLimpiar'],
+    ['[data-tw="view"]', 'equipo_vista'], ['#tw-period', 'twPeriod', 'main.twPeriod'], ['#tw-per-from', 'equipo_periodoDesde'], ['#tw-per-to', 'equipo_periodoHasta'], ['[name="tw-group"]', 'equipo_agruparOpcion'],
+    ['.tw-card[data-tw="open"]', 'equipo_tarjeta'], ['tr.tw-log-row', 'equipo_registroFila'], ['[data-tw="person"]', 'equipo_personaHoy'], ['[data-tw="day"]', 'equipo_cambiarDia'],
+    ['.tw-week summary', 'equipo_semanaAbrir'], ['.tw-week-table thead th:first-child', 'equipo_semanaPersona'], ['.tw-week-table thead th:not(:first-child)', 'equipo_semanaDia'],
+    ['[data-act="claim"]', 'equipo_accTomar'], ['[data-act="confirm"]', 'equipo_accConfirmar'], ['[data-act="start"]', 'equipo_accEmpezar'], ['[data-act="pause"]', 'equipo_accPausar'], ['[data-act="resume"]', 'equipo_accReanudar'],
+    ['[data-act="submit"]', 'equipo_accEnviarValidar'], ['[data-act="validate"]', 'equipo_accValidar'], ['[data-act="return"]', 'equipo_accRegresar'], ['[data-act="pass"]', 'equipo_accPasar'],
+    ['[data-act="pass-approve"]', 'equipo_accPaseAprobar'], ['[data-act="pass-reject"]', 'equipo_accPaseRechazar'], ['[data-act="pass-cancel"]', 'equipo_accPaseRetirar'],
+    ['[data-act="edit"]', 'equipo_accCambiar'], ['[data-act="assign"]', 'equipo_accAsignar'], ['[data-act="cancel"]', 'equipo_accCancelar'], ['[data-tw="unassign"]', 'equipo_accQuitarPersona'],
+    ['.tw-detail-head [data-tw-m="cancel"]', 'genericClose'],
+    ['#tw-title', 'equipo_fTitulo'], ['[name="tw-kind"]', 'equipo_fTipo'], ['#tw-urgent', 'equipo_fUrgente'], ['[name="tw-real"]', 'equipo_fRealizacion'], ['[name="tw-site"]', 'equipo_fSitio'], ['#tw-dept', 'equipo_fDepto'], ['#tw-area', 'equipo_fArea'],
+    ['#tw-due', 'equipo_fFecha'], ['#tw-repeat-every', 'twRepeat'], ['#tw-repeat-unit', 'twRepeat'], ['#tw-desc', 'equipo_fDetalle'], ['#tw-plan', 'twPlanLink'], ['[name="tw-who"]', 'equipo_fQuien'], ['#tw-principal', 'equipo_fPrincipal'],
+    ['#tw-claim', 'twClaim'], ['#tw-seats', 'equipo_fPersonas'], ['.tw-people-q', 'equipo_buscarPersona'], ['.tw-person input', 'equipo_persona'],
+    ['#tw-reason', 'equipo_motivo'], ['#tw-p-reason', 'equipo_motivo'], ['#tw-p-from', 'equipo_pasarDe'], ['#tw-p-go', 'equipo_pasarEnviar'],
+    ['#tw-day-site', 'equipo_diaUnidad'], ['#tw-day-abs', 'equipo_diaAusencia'], ['[name="tw-place"]', 'equipo_diaDonde'], ['[name="tw-now"]', 'equipo_diaAhora'], ['[name="tw-dl-format"]', 'equipo_descargaFormato'],
+];
+function tagHelp() {
+    HELP_TAGS.forEach(([selector, key, labelKey]) => {
+        document.querySelectorAll(selector).forEach((el) => {
+            if (!el.hasAttribute('data-help-key')) el.setAttribute('data-help-key', key);
+            if (labelKey && !el.hasAttribute('aria-label')) el.setAttribute('aria-label', t(labelKey));
+        });
+    });
+}
+let tagHelpFrame = 0;
+new MutationObserver(() => { cancelAnimationFrame(tagHelpFrame); tagHelpFrame = requestAnimationFrame(tagHelp); }).observe(document.body, { childList: true, subtree: true });
+
 // ---- eventos de la pantalla ----------------------------------------------------------------------------------------------------------------------------------------------
 document.addEventListener('click', (event) => {
     const el = event.target.closest('[data-tw]');
@@ -859,6 +891,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !o
         if (!role) return;
         registerLogHistory();
         await load(false);
+        tagHelp();
         if (view !== 'board') await loadView(false);
         $('tw-root').dataset.ready = '1';
         openFromHash();

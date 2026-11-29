@@ -67,22 +67,24 @@ function priorityPreview() {
     const minutes = SR.firstResponseMinutes(priority, cat ? cat.firstResponseMin : 0, formOptions.map);
     return { priority, level, minutes };
 }
+// Modo ayuda: cada grupo de opciones lleva su explicación
+const chipHelpKey = (name) => (name === 'when' ? 'soporteTi_cuandoOpcion' : name === 'keep' ? 'soporteTi_seguirTrabajando' : String(name).startsWith('impact:') ? 'soporteTi_impactoNivel' : 'soporteTi_opcion');
 function chipGroup(name, options, selected) {
-    return `<div class="sp-chips" role="radiogroup" data-chips="${name}">${options.map(([value, label]) => `<button type="button" class="sp-chip${String(selected) === String(value) ? ' on' : ''}" role="radio" aria-checked="${String(selected) === String(value)}" data-chip-value="${esc(value)}">${esc(label)}</button>`).join('')}</div>`;
+    return `<div class="sp-chips" role="radiogroup" data-chips="${name}">${options.map(([value, label]) => `<button type="button" class="sp-chip${String(selected) === String(value) ? ' on' : ''}" data-help-key="${chipHelpKey(name)}" role="radio" aria-checked="${String(selected) === String(value)}" data-chip-value="${esc(value)}">${esc(label)}</button>`).join('')}</div>`;
 }
 function renderForm() {
     const cat = categoryOf();
     const p = form.when ? priorityPreview() : null;
     const impactRows = formOptions.impacts.map((i) => `<div class="sp-impact"><div><b>${esc(i.name)}</b>${i.question ? `<small>${esc(i.question)}</small>` : ''}</div>${chipGroup(`impact:${i.name}`, [0, 1, 2, 3].map((l) => [l, t(`main.spLevel_${l}`)]), form.impacts.get(i.name) || 0)}</div>`).join('');
     const slots = cat ? cat.evidences.map((e) => slotHtml(e)).join('') : '';
-    const extras = form.extras.map((x, i) => `<div class="sp-slot-row"><span>${esc(x.name)} <small class="sp-muted">${esc(fmtSize(x.blob.size))}</small></span><button type="button" class="ms-icon-btn" data-extra-remove="${i}" aria-label="${esc(t('main.msRemoveImpact'))}"><i class="bx bx-trash" aria-hidden="true"></i></button></div>`).join('');
+    const extras = form.extras.map((x, i) => `<div class="sp-slot-row"><span>${esc(x.name)} <small class="sp-muted">${esc(fmtSize(x.blob.size))}</small></span><button type="button" class="ms-icon-btn" data-extra-remove="${i}" data-help-key="soporteTi_quitarArchivo" aria-label="${esc(t('main.msRemoveImpact'))}"><i class="bx bx-trash" aria-hidden="true"></i></button></div>`).join('');
     const missing = cat ? cat.evidences.filter((e) => (e.kind === 'data' ? !(form.answers.get(e.id) || '').trim() : !form.slots.has(e.id))).length : 0;
     formEl.querySelector('#sp-form-body').innerHTML = `
         <div class="sp-grid">
-            <label class="sp-field sp-wide"><span>${esc(t('main.spFSummary'))} *</span><input type="text" id="sp-f-summary" maxlength="${formOptions.limits.summary}" value="${esc(form.summary)}"></label>
+            <label class="sp-field sp-wide"><span>${esc(t('main.spFSummary'))} *</span><input type="text" id="sp-f-summary" data-help-key="soporteTi_resumen" maxlength="${formOptions.limits.summary}" value="${esc(form.summary)}"></label>
             ${screenPickerHtml()}
             ${errorBlockHtml()}
-            <label class="sp-field sp-wide"><span>${esc(t('main.spFCategory'))} *</span><select id="sp-f-category"><option value="">${esc(t('main.spFChoose'))}</option>${formOptions.categories.map((c) => `<option value="${c.id}"${c.id === form.categoryId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
+            <label class="sp-field sp-wide"><span>${esc(t('main.spFCategory'))} *</span><select id="sp-f-category" data-help-key="soporteTi_categoria"><option value="">${esc(t('main.spFChoose'))}</option>${formOptions.categories.map((c) => `<option value="${c.id}"${c.id === form.categoryId ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>
         </div>
         <section class="sp-sec" data-help-key="spImpactos"><h4>${esc(t('main.spFImpact'))}</h4>${impactRows}</section>
         <section class="sp-sec" data-help-key="spCuando"><h4>${esc(t('main.spFWhen'))} *</h4>${chipGroup('when', WHEN_KEYS.map((k) => [k, t(`main.spWhen_${k}`)]), form.when)}
@@ -91,63 +93,63 @@ function renderForm() {
             <span class="sp-muted">${esc(t('main.spFEnters'))}: ${esc(t(`main.sopLevel_${p.level}`))} · ${esc(t('main.spFFirst'))}: ${esc(friendlyMinutes(p.minutes))}</span>` : `<span class="sp-muted">${esc(t('main.spFPriorityHint'))}</span>`}</section>
         <section class="sp-sec" data-help-key="spEvidencias"><h4>${esc(t('main.spFEvidence'))}${cat && missing ? ` <span class="sp-overdue">${esc(t('main.spFMissing', { n: missing }))}</span>` : ''}</h4>
             ${cat ? (cat.evidences.length ? slots : `<p class="sp-muted">${esc(t('main.spFNoEvidence'))}</p>`) : `<p class="sp-muted">${esc(t('main.spFPickCategoryFirst'))}</p>`}
-            <div class="sp-slot"><b>${esc(t('main.spFExtra'))}</b><div>${extras}</div><label class="btn btn-secondary"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.spFAdd'))}<input type="file" id="sp-f-extra" hidden></label></div></section>`;
+            <div class="sp-slot"><b>${esc(t('main.spFExtra'))}</b><div>${extras}</div><label class="btn btn-secondary" data-help-key="soporteTi_extra"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.spFAdd'))}<input type="file" id="sp-f-extra" hidden></label></div></section>`;
     const send = formEl.querySelector('#sp-form-send');
     send.disabled = form.sending;
     send.textContent = form.sending ? t('main.spFSending') : t('main.spFSubmit');
 }
 function slotHtml(e) {
     const label = `<b>${esc(e.name)}</b>`;
-    if (e.kind === 'data') return `<label class="sp-slot sp-field">${label}<input type="text" data-answer="${e.id}" maxlength="${formOptions.limits.answer}" value="${esc(form.answers.get(e.id) || '')}"></label>`;
+    if (e.kind === 'data') return `<label class="sp-slot sp-field" data-help-key="soporteTi_evidenciaDato">${label}<input type="text" data-answer="${e.id}" maxlength="${formOptions.limits.answer}" value="${esc(form.answers.get(e.id) || '')}"></label>`;
     const have = form.slots.get(e.id);
-    const state = have ? `<span class="sp-ok"><i class="bx bx-check" aria-hidden="true"></i> ${esc(have.name)} <small class="sp-muted">${esc(fmtSize(have.blob.size))}</small></span> <button type="button" class="ms-icon-btn" data-slot-clear="${e.id}" aria-label="${esc(t('main.msRemoveImpact'))}"><i class="bx bx-trash" aria-hidden="true"></i></button>` : '';
+    const state = have ? `<span class="sp-ok"><i class="bx bx-check" aria-hidden="true"></i> ${esc(have.name)} <small class="sp-muted">${esc(fmtSize(have.blob.size))}</small></span> <button type="button" class="ms-icon-btn" data-slot-clear="${e.id}" data-help-key="soporteTi_quitarArchivo" aria-label="${esc(t('main.msRemoveImpact'))}"><i class="bx bx-trash" aria-hidden="true"></i></button>` : '';
     if (e.kind === 'recording') {
         const rec = form.rec && form.rec.slot === e.id ? form.rec : null;
         const canRec = window.SupportRecorder && SupportRecorder.canRecord();
         const recUi = rec
-            ? `<span class="sp-recbar"><span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(rec.seconds))} / ${esc(fmtClock(SupportRecorder.MAX_SECONDS))}</b><button type="button" class="btn" data-rec-stop="${e.id}">${esc(t('main.spFRecStop'))}</button></span>`
+            ? `<span class="sp-recbar"><span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(rec.seconds))} / ${esc(fmtClock(SupportRecorder.MAX_SECONDS))}</b><button type="button" class="btn" data-rec-stop="${e.id}" data-help-key="soporteTi_grabarParar">${esc(t('main.spFRecStop'))}</button></span>`
             : `${canRec ? `<button type="button" class="btn" data-rec-start="${e.id}" data-help-key="spGrabar"><i class="bx bx-radio-circle-marked" aria-hidden="true"></i> ${esc(t('main.spFRecord'))}</button>` : ''}
-               <label class="btn btn-secondary"><i class="bx bx-video" aria-hidden="true"></i> ${esc(t('main.spFPickVideo'))}<input type="file" accept="video/*" data-slot-file="${e.id}" hidden></label>`;
+               <label class="btn btn-secondary" data-help-key="soporteTi_evidenciaVideo"><i class="bx bx-video" aria-hidden="true"></i> ${esc(t('main.spFPickVideo'))}<input type="file" accept="video/*" data-slot-file="${e.id}" hidden></label>`;
         const preview = have ? `<video class="sp-preview" controls src="${URL.createObjectURL(have.blob)}"></video>` : '';
         return `<div class="sp-slot">${label}<div class="sp-slot-row">${recUi}${state}</div>${preview}${!canRec ? `<small class="sp-muted">${esc(t('main.spRecUnsupported'))}</small>` : ''}</div>`;
     }
     const accept = e.kind === 'capture' ? ' accept="image/*"' : '';
-    return `<div class="sp-slot">${label}<div class="sp-slot-row"><label class="btn btn-secondary"><i class="bx bx-paperclip" aria-hidden="true"></i> ${esc(t('main.spFAttach'))}<input type="file"${accept} data-slot-file="${e.id}" hidden></label>${state}</div></div>`;
+    return `<div class="sp-slot">${label}<div class="sp-slot-row"><label class="btn btn-secondary" data-help-key="soporteTi_evidenciaAdjuntar"><i class="bx bx-paperclip" aria-hidden="true"></i> ${esc(t('main.spFAttach'))}<input type="file"${accept} data-slot-file="${e.id}" hidden></label>${state}</div></div>`;
 }
 const fmtClock = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 // «Mensaje del error»: tres maneras de mostrarlo: escribirlo, subir una imagen o grabar la pantalla repitiendo la acción que dio el error (la imagen y el video llegan al caso como evidencias).
-const errFileState = (file, which) => `<span class="sp-ok"><i class="bx bx-check" aria-hidden="true"></i> ${esc(file.name)} <small class="sp-muted">${esc(fmtSize(file.blob.size))}</small></span> <button type="button" class="ms-icon-btn" data-err-clear="${which}" aria-label="${esc(t('main.msRemoveImpact'))}"><i class="bx bx-trash" aria-hidden="true"></i></button>`;
+const errFileState = (file, which) => `<span class="sp-ok"><i class="bx bx-check" aria-hidden="true"></i> ${esc(file.name)} <small class="sp-muted">${esc(fmtSize(file.blob.size))}</small></span> <button type="button" class="ms-icon-btn" data-err-clear="${which}" data-help-key="soporteTi_quitarArchivo" aria-label="${esc(t('main.msRemoveImpact'))}"><i class="bx bx-trash" aria-hidden="true"></i></button>`;
 function errorBlockHtml() {
     const modes = [['text', t('main.spFErrText')], ['image', t('main.spFErrImage')], ['record', t('main.spFRecord')]];
     const filled = (k) => (k === 'text' ? !!form.errorText.trim() : (k === 'image' ? !!form.errImage : !!form.errRec));
-    const chips = `<div class="sp-chips" role="radiogroup" data-chips="errmode">${modes.map(([value, label]) => `<button type="button" class="sp-chip${form.errMode === value ? ' on' : ''}" role="radio" aria-checked="${form.errMode === value}" data-chip-value="${value}">${esc(label)}${filled(value) ? ' ✓' : ''}</button>`).join('')}</div>`;
+    const chips = `<div class="sp-chips" role="radiogroup" data-chips="errmode">${modes.map(([value, label]) => `<button type="button" class="sp-chip${form.errMode === value ? ' on' : ''}" data-help-key="soporteTi_errorModo" role="radio" aria-checked="${form.errMode === value}" data-chip-value="${value}">${esc(label)}${filled(value) ? ' ✓' : ''}</button>`).join('')}</div>`;
     let panel;
     if (form.errMode === 'image') {
         const have = form.errImage;
-        panel = `<div class="sp-slot-row"><label class="btn btn-secondary"><i class="bx bx-image-add" aria-hidden="true"></i> ${esc(t('main.spFPickImage'))}<input type="file" id="sp-f-err-image" accept="image/*" hidden></label>${have ? errFileState(have, 'image') : ''}</div>${have ? `<img class="sp-preview" alt="" src="${URL.createObjectURL(have.blob)}">` : ''}`;
+        panel = `<div class="sp-slot-row"><label class="btn btn-secondary" data-help-key="soporteTi_errorImagen"><i class="bx bx-image-add" aria-hidden="true"></i> ${esc(t('main.spFPickImage'))}<input type="file" id="sp-f-err-image" accept="image/*" hidden></label>${have ? errFileState(have, 'image') : ''}</div>${have ? `<img class="sp-preview" alt="" src="${URL.createObjectURL(have.blob)}">` : ''}`;
     } else if (form.errMode === 'record') {
         const rec = form.rec && form.rec.slot === 'error' ? form.rec : null;
         const canRec = window.SupportRecorder && SupportRecorder.canRecord();
         const have = form.errRec;
         const recUi = rec
-            ? `<span class="sp-recbar"><span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(rec.seconds))} / ${esc(fmtClock(SupportRecorder.MAX_SECONDS))}</b><button type="button" class="btn" data-rec-stop="error">${esc(t('main.spFRecStop'))}</button></span>`
-            : `${canRec && !form.rec ? `<button type="button" class="btn" data-rec-start="error" data-help-key="spGrabar"><i class="bx bx-radio-circle-marked" aria-hidden="true"></i> ${esc(t('main.spFRecord'))}</button>` : ''}<label class="btn btn-secondary"><i class="bx bx-video" aria-hidden="true"></i> ${esc(t('main.spFPickVideo'))}<input type="file" id="sp-f-err-video" accept="video/*" hidden></label>`;
+            ? `<span class="sp-recbar"><span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(rec.seconds))} / ${esc(fmtClock(SupportRecorder.MAX_SECONDS))}</b><button type="button" class="btn" data-rec-stop="error" data-help-key="soporteTi_grabarParar">${esc(t('main.spFRecStop'))}</button></span>`
+            : `${canRec && !form.rec ? `<button type="button" class="btn" data-rec-start="error" data-help-key="spGrabar"><i class="bx bx-radio-circle-marked" aria-hidden="true"></i> ${esc(t('main.spFRecord'))}</button>` : ''}<label class="btn btn-secondary" data-help-key="soporteTi_errorVideo"><i class="bx bx-video" aria-hidden="true"></i> ${esc(t('main.spFPickVideo'))}<input type="file" id="sp-f-err-video" accept="video/*" hidden></label>`;
         panel = `<div class="sp-slot-row">${recUi}${have ? errFileState(have, 'record') : ''}</div>${have ? `<video class="sp-preview" controls src="${URL.createObjectURL(have.blob)}"></video>` : ''}${!canRec ? `<small class="sp-muted">${esc(t('main.spRecUnsupported'))}</small>` : ''}`;
     } else {
-        panel = `<textarea id="sp-f-error" rows="2" maxlength="${formOptions.limits.text}">${esc(form.errorText)}</textarea>`;
+        panel = `<textarea id="sp-f-error" data-help-key="soporteTi_errorTexto" rows="2" maxlength="${formOptions.limits.text}">${esc(form.errorText)}</textarea>`;
     }
     return `<div class="sp-field sp-wide" data-help-key="spErrorOpciones"><span>${esc(t('main.spFError'))}</span>${chips}${panel}</div>`;
 }
 // Pantalla y acción: de la lista del sistema (de ahí la Mesa de ayuda compara los accesos) o «otra / no sé» escrita con palabras.
 function screenPickerHtml() {
-    const free = `<label class="sp-field"><span>${esc(t('main.spFScreen'))}</span><input type="text" id="sp-f-screen" maxlength="120" value="${esc(form.screen)}"></label><label class="sp-field"><span>${esc(t('main.spFAction'))}</span><input type="text" id="sp-f-action" maxlength="120" value="${esc(form.action)}"></label>`;
+    const free = `<label class="sp-field"><span>${esc(t('main.spFScreen'))}</span><input type="text" id="sp-f-screen" data-help-key="soporteTi_pantallaLibre" maxlength="120" value="${esc(form.screen)}"></label><label class="sp-field"><span>${esc(t('main.spFAction'))}</span><input type="text" id="sp-f-action" data-help-key="soporteTi_accionLibre" maxlength="120" value="${esc(form.action)}"></label>`;
     if (!formOptions.screens.length) return free;
     const picked = formOptions.screens.find((s) => s.id === form.screenId);
     // un punto de color antes de cada pantalla (se ve también en la casilla ya elegida): verde = la tiene, rojo = todavía no la tiene
     const screenOption = (s) => `<option value="${esc(s.id)}"${s.id === form.screenId ? ' selected' : ''}>${s.has === undefined ? '' : (s.has ? '🟢 ' : '🔴 ')}${esc(s.label)}</option>`;
     const screenOptions = formOptions.screens.map(screenOption).join('');
     const screenSel = `<label class="sp-field"><span>${esc(t('main.spFScreen'))}</span><select id="sp-f-screen-sel"><option value="">${esc(t('main.spFChoose'))}</option>${screenOptions}<option value="__other"${form.screenId === '__other' ? ' selected' : ''}>${esc(t('main.spFOtherScreen'))}</option></select></label>`;
-    const actionSel = picked ? `<label class="sp-field"><span>${esc(t('main.spFAction'))}</span><select id="sp-f-action-sel"><option value="">${esc(t('main.spFChoose'))}</option>${[...picked.actions].sort((a, b) => ['button', 'column', 'icon'].indexOf(a.kind) - ['button', 'column', 'icon'].indexOf(b.kind)).map((a) => `<option value="${esc(a.id)}"${a.id === form.actionId ? ' selected' : ''}>${esc(t(`main.supActKind_${a.kind}`))}: ${esc(t(a.labelKey))}</option>`).join('')}</select></label>` : '<div></div>';
+    const actionSel = picked ? `<label class="sp-field"><span>${esc(t('main.spFAction'))}</span><select id="sp-f-action-sel" data-help-key="soporteTi_accion"><option value="">${esc(t('main.spFChoose'))}</option>${[...picked.actions].sort((a, b) => ['button', 'column', 'icon'].indexOf(a.kind) - ['button', 'column', 'icon'].indexOf(b.kind)).map((a) => `<option value="${esc(a.id)}"${a.id === form.actionId ? ' selected' : ''}>${esc(t(`main.supActKind_${a.kind}`))}: ${esc(t(a.labelKey))}</option>`).join('')}</select></label>` : '<div></div>';
     return form.screenId === '__other' ? `${screenSel}<div></div>${free}` : `${screenSel}${actionSel}`;
 }
 function newForm(prefill) {
@@ -166,7 +168,7 @@ async function openForm(prefill, options) {
         formEl = document.createElement('div');
         formEl.className = 'modal-overlay';
         formEl.hidden = true;
-        formEl.innerHTML = '<div class="modal-panel sp-form" role="dialog" aria-modal="true" aria-labelledby="sp-form-title"><h3 id="sp-form-title"></h3><div id="sp-form-body"></div><div class="admin-form-actions"><button type="button" class="btn" id="sp-form-send"></button><button type="button" class="btn btn-secondary" id="sp-form-cancel"></button></div></div>';
+        formEl.innerHTML = '<div class="modal-panel sp-form" role="dialog" aria-modal="true" aria-labelledby="sp-form-title"><h3 id="sp-form-title"></h3><div id="sp-form-body"></div><div class="admin-form-actions"><button type="button" class="btn" id="sp-form-send" data-help-key="soporteTi_enviar"></button><button type="button" class="btn btn-secondary" id="sp-form-cancel"></button></div></div>';
         document.body.appendChild(formEl);
         formEl.addEventListener('click', onFormClick);
         formEl.addEventListener('input', onFormInput);
@@ -277,7 +279,7 @@ function showRecordingFloat() {
     bar.id = 'sp-rec-float';
     bar.className = 'sp-recbar sp-rec-float';
     bar.setAttribute('role', 'status');
-    bar.innerHTML = `<span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(0))} / ${esc(fmtClock(SupportRecorder.MAX_SECONDS))}</b><button type="button" class="btn">${esc(t('main.spFRecStop'))}</button>`;
+    bar.innerHTML = `<span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(0))} / ${esc(fmtClock(SupportRecorder.MAX_SECONDS))}</b><button type="button" class="btn" data-help-key="soporteTi_grabarParar">${esc(t('main.spFRecStop'))}</button>`;
     bar.querySelector('button').addEventListener('click', stopRecording);
     document.body.appendChild(bar);
 }

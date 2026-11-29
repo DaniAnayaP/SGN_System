@@ -269,6 +269,7 @@ function decorateRowSelection(tr) {
         box = document.createElement('input');
         box.type = 'checkbox';
         box.className = 'sku-row-check';
+        box.setAttribute('data-help-key', 'relacionCodigo_selFila');
         box.setAttribute('aria-label', t('main.relSelRow'));
         box.addEventListener('change', () => {
             if (box.checked) relSelected.add(id); else relSelected.delete(id);
@@ -313,9 +314,9 @@ function enterSelectMode() {
     bar.className = 'sku-select-bar tpl-muted';
     bar.innerHTML = `<span class="sku-select-text" aria-live="polite"></span>
         <button type="button" class="btn btn-secondary sku-more-btn" data-rel-select-filtered data-help-key="relSeleccionar"></button>
-        <button type="button" class="btn btn-secondary sku-more-btn" data-rel-select-none>${esc(t('main.relSelQuitar'))}</button>
+        <button type="button" class="btn btn-secondary sku-more-btn" data-rel-select-none data-help-key="relacionCodigo_selQuitar">${esc(t('main.relSelQuitar'))}</button>
         <button type="button" class="btn btn-danger sku-more-btn sku-delete-btn" data-rel-delete data-help-key="relEliminarVarios"></button>
-        <button type="button" class="btn btn-secondary sku-more-btn" data-rel-select-exit>${esc(t('main.relSelCerrar'))}</button>`;
+        <button type="button" class="btn btn-secondary sku-more-btn" data-rel-select-exit data-help-key="relacionCodigo_selCerrar">${esc(t('main.relSelCerrar'))}</button>`;
     bar.querySelector('[data-rel-select-filtered]').addEventListener('click', selectFiltered);
     bar.querySelector('[data-rel-select-none]').addEventListener('click', () => { relSelected.clear(); decorateAllRowSelection(); updateSelectBar(); });
     bar.querySelector('[data-rel-delete]').addEventListener('click', bulkDeleteSelected);
@@ -603,7 +604,7 @@ async function searchCodes() {
         const { skus } = await res.json();
         skus.forEach((s) => skuCache.set(s.id, s));
         box.innerHTML = skus.length
-            ? skus.map((s) => `<button type="button" class="rel-result" data-sku="${s.id}" data-sku-code="${esc(s.sku)}" data-desc="${esc(s.description)}" data-upc="${esc(s.upc)}" data-uom="${esc(s.uom)}"><b>${esc(s.sku)}</b> ${esc(s.description)} <span class="rel-muted">${esc(s.upc)}</span></button>`).join('')
+            ? skus.map((s) => `<button type="button" class="rel-result" data-help-key="relacionCodigo_resultado" data-sku="${s.id}" data-sku-code="${esc(s.sku)}" data-desc="${esc(s.description)}" data-upc="${esc(s.upc)}" data-uom="${esc(s.uom)}"><b>${esc(s.sku)}</b> ${esc(s.description)} <span class="rel-muted">${esc(s.upc)}</span></button>`).join('')
             : `<span class="rel-muted">${esc(t('main.relNoMatches'))}</span>`;
         box.hidden = false;
     } catch (err) {
@@ -721,7 +722,7 @@ function renderPack(d, nums) {
     if (!box) {
         hint.textContent = t('main.relPackNoPlace');
         // sin lugar todavía se puede elegir qué se acomoda; solo falta el cálculo
-        opts2.innerHTML = levels.map((lv) => `<button type="button" class="rel-pack-card${Number(st.pack) === lv.id && st.pack !== '' ? ' sel' : ''}" data-pack="${lv.id}"><span class="rel-pack-h"><b>${esc(packName(lv))}</b></span><span class="rel-pack-m">${esc(t(lv.shape === 'cilindrica' ? 'main.pkCyl' : 'main.pkRect'))} · ${esc(lv.shape === 'cilindrica' ? `Ø ${lv.l}` : `${lv.l} × ${lv.w}`)} × ${esc(lv.h)} cm</span></button>`).join('');
+        opts2.innerHTML = levels.map((lv) => `<button type="button" class="rel-pack-card${Number(st.pack) === lv.id && st.pack !== '' ? ' sel' : ''}" data-help-key="relacionCodigo_acomodo" data-pack="${lv.id}"><span class="rel-pack-h"><b>${esc(packName(lv))}</b></span><span class="rel-pack-m">${esc(t(lv.shape === 'cilindrica' ? 'main.pkCyl' : 'main.pkRect'))} · ${esc(lv.shape === 'cilindrica' ? `Ø ${lv.l}` : `${lv.l} × ${lv.w}`)} × ${esc(lv.h)} cm</span></button>`).join('');
         return out;
     }
     hint.textContent = t('main.relPackBox', { l: box.l, w: box.w, h: box.h });
@@ -734,7 +735,7 @@ function renderPack(d, nums) {
         const detail = f.count
             ? `${t('main.relPackLayers', { k: f.layers, m: f.perLayer })}. ${t('main.relPackLeft', { h: f.leftH, d: f.leftD })}.`
             : '';
-        return `<button type="button" class="rel-pack-card${sel ? ' sel' : ''}" data-pack="${lv.id}"${f.count ? '' : ' title="' + esc(t('main.relPackNoFit')) + '"'}>
+        return `<button type="button" class="rel-pack-card${sel ? ' sel' : ''}" data-help-key="relacionCodigo_acomodo" data-pack="${lv.id}"${f.count ? '' : ' title="' + esc(t('main.relPackNoFit')) + '"'}>
             <span class="rel-pack-h"><b>${esc(packName(lv))}</b>${best && best.lv.id === lv.id ? `<span class="rel-tag rel-tag-ok">${esc(t('main.relPackSuggested'))}</span>` : ''}</span>
             <span class="rel-pack-m">${esc(t(lv.shape === 'cilindrica' ? 'main.pkCyl' : 'main.pkRect'))} · ${esc(lv.shape === 'cilindrica' ? `Ø ${lv.l}` : `${lv.l} × ${lv.w}`)} × ${esc(lv.h)} cm</span>
             ${f.count ? packTopSvg(box, f, lv.level) : ''}
@@ -764,8 +765,8 @@ function drawRack(rack) {
             const occ = occs.every(Boolean) ? occs[0] : '';
             const sel = Number(st.niv) === n && Number(st.esp) === e;
             html += occ
-                ? `<button type="button" class="rel-cell rel-occ" disabled title="${esc(t('main.relOccupiedBy', { sku: occ }))}">${esc(occ.slice(-3))}</button>`
-                : `<button type="button" class="rel-cell${sel ? ' rel-sel' : ''}" data-n="${n}" data-e="${e}" title="${esc(t('main.relLevelN', { n }))} · ${esc(t('main.relSlotN', { n: e }))}">${e}</button>`;
+                ? `<button type="button" class="rel-cell rel-occ" data-help-key="relacionCodigo_espacioOcupado" disabled title="${esc(t('main.relOccupiedBy', { sku: occ }))}">${esc(occ.slice(-3))}</button>`
+                : `<button type="button" class="rel-cell${sel ? ' rel-sel' : ''}" data-help-key="relacionCodigo_espacio" data-n="${n}" data-e="${e}" title="${esc(t('main.relLevelN', { n }))} · ${esc(t('main.relSlotN', { n: e }))}">${e}</button>`;
         }
         html += '</div>';
     }
@@ -1055,8 +1056,8 @@ function locRenderResults() {
     locShown = all.slice(0, LOC_MAX);
     if (!all.length) { box.innerHTML = `<span class="rel-muted">${esc(t('main.relUbicarNone'))}</span>`; return; }
     box.innerHTML = locShown.map((c, i) => (c.occ
-        ? `<button type="button" class="rel-result rel-loc-occ" disabled><b>${esc(c.text)}</b> <span class="rel-muted">${esc(t('main.relOccupiedBy', { sku: c.occ }))}</span></button>`
-        : `<button type="button" class="rel-result" data-loc-i="${i}"><b>${esc(c.text)}</b></button>`)).join('')
+        ? `<button type="button" class="rel-result rel-loc-occ" data-help-key="relacionCodigo_lugarOcupado" disabled><b>${esc(c.text)}</b> <span class="rel-muted">${esc(t('main.relOccupiedBy', { sku: c.occ }))}</span></button>`
+        : `<button type="button" class="rel-result" data-help-key="relacionCodigo_lugar" data-loc-i="${i}"><b>${esc(c.text)}</b></button>`)).join('')
         + (all.length > LOC_MAX ? `<span class="rel-muted">${esc(t('main.relUbicarMore', { n: all.length - LOC_MAX }))}</span>` : '');
 }
 
