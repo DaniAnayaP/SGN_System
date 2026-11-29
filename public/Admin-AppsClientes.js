@@ -142,7 +142,7 @@ async function loadList() {
 
 // ---- el editor -------------------------------------------------------------------------------------------------------------------------------------------
 const clone = (o) => JSON.parse(JSON.stringify(o));
-const $ = (sel) => document.querySelector(`#cli-editor ${sel}`);
+const $ = (sel) => document.querySelector(`#cli-editor ${sel}`) || document.querySelector(`#page-actions ${sel}`); // la franja de botones vive en el encabezado fijo del sistema
 function hexToRgb(hex) { const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return [58, 75, 201]; const n = parseInt(m[1], 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
 const toHex = (rgb) => `#${rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
 const darken = (hex, factor) => toHex(hexToRgb(hex).map((v) => v * (1 - factor)));
@@ -175,21 +175,44 @@ const markHtml = (ed, size) => {
     const logo = ed.work.brand.logo || ed.company.logo;
     return logo ? `<img class="cli-logo cli-logo-${size}" src="${esc(logo)}" alt="">` : `<span class="cli-mark cli-mark-${size}"></span>`;
 };
+// Diseño del inicio (pieza 2b): la vista previa arma lo mismo que el servidor (server.js: clStyleTokens) con nombres --pv-*: si cambia uno, cambian los tres.
+const FONT_STACKS = { system: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", serif: "Georgia, 'Times New Roman', serif", humanist: "'Trebuchet MS', 'Segoe UI', Verdana, sans-serif" };
+const luma = (hex) => { const [r, g, b] = hexToRgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+function textIsDark(ed, p) {
+    const st = ed.work.style || {}; const bg = ed.work.background;
+    if (st.textColor === 'dark') return true;
+    if (st.textColor !== 'auto') return false;
+    if (bg.type === 'image') return !!bg.overlayColor && luma(bg.overlayColor) > 0.6 && Number(bg.overlay) >= 50;
+    if (bg.type === 'solid') return luma(p.color1) > 0.6;
+    return (luma(p.color1) + luma(p.color2)) / 2 > 0.6;
+}
+function previewStyle(ed, p) {
+    const st = ed.work.style || {}; const v = [];
+    if (st.radius === 'square') v.push('--pv-r-card:0', '--pv-r-field:0'); else if (st.radius === 'round') v.push('--pv-r-card:1.7rem', '--pv-r-field:999px');
+    const edge = (w, c) => `${Math.max(1, Math.min(4, Math.round(Number(w))))}px solid ${/^#[0-9a-f]{6}$/i.test(c || '') ? c : p.primary}`;
+    if (Number(st.cardBorderWidth) > 0) v.push(`--pv-card-border:${edge(st.cardBorderWidth, st.cardBorderColor)}`);
+    if (Number(st.fieldBorderWidth) > 0) v.push(`--pv-field-border:${edge(st.fieldBorderWidth, st.fieldBorderColor)}`);
+    if (FONT_STACKS[st.font]) v.push(`--pv-font:${FONT_STACKS[st.font]}`);
+    if (textIsDark(ed, p)) v.push('--pv-text:#1d1724', '--pv-text-soft:rgba(29,23,36,.85)', '--pv-field-bg:rgba(0,0,0,.06)', '--pv-field-line:rgba(0,0,0,.25)');
+    if (st.glass) v.push(`--pv-glass:${(Math.max(20, Math.min(95, Number(st.glassOpacity) || 60)) / 100).toFixed(2)}`);
+    return v.join(';');
+}
 function webPreview(ed) {
     const w = ed.work; const p = palette(ed);
     const social = w.show.social ? '<div class="cli-social"><i></i><i></i><i></i></div>' : '';
-    return `<div class="cli-browser${w.channels.web ? '' : ' cli-off'}"><div class="cli-bar"><i></i><i></i><i></i><span class="cli-url">…/c/${esc(ed.config.slug)}</span></div>
-        <div class="cli-web"><div class="cli-brandside${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}">${markHtml(ed, 'lg')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div>${w.texts.greeting ? `<div class="cli-greet">${esc(greeting())}</div>` : ''}<div class="cli-greet-sub">${esc(w.texts.welcome)}</div></div>
+    const glass = !!(w.style && w.style.glass);
+    return `<div class="cli-browser${w.channels.web ? '' : ' cli-off'}" style="${esc(previewStyle(ed, p))}"><div class="cli-bar"><i></i><i></i><i></i><span class="cli-url">…/c/${esc(ed.config.slug)}</span></div>
+        <div class="cli-web${glass ? ' cli-glass' : ''}"${glass ? ` style="background: ${backgroundCss(ed, p)}"` : ''}><div class="cli-brandside${w.background.diagonal ? ' cli-band' : ''}"${glass ? '' : ` style="background: ${backgroundCss(ed, p)}"`}>${markHtml(ed, 'lg')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div>${w.texts.greeting ? `<div class="cli-greet">${esc(greeting())}</div>` : ''}<div class="cli-greet-sub">${esc(w.texts.welcome)}</div></div>
         <div class="cli-formside"><h5>${esc(w.texts.formTitle)}</h5><div class="cli-inp">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-inp">${esc(t('admin.saasCliPrevPassword'))}</div>${w.show.forgot ? `<div class="cli-lnk" style="color:${p.primary}">${esc(t('admin.saasCliPrevForgot'))}</div>` : ''}<div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${social}${w.show.register ? '<div class="cli-lnk cli-muted">+</div>' : ''}${w.show.language ? `<div class="cli-lnk cli-muted">${esc(t('admin.saasCliPrevLangs'))}</div>` : ''}${w.show.appLink ? '<div class="cli-lnk cli-muted">⬇ App</div>' : ''}</div></div></div>`;
 }
 function phoneWelcome(ed) {
     const w = ed.work; const p = palette(ed);
-    return `<div class="cli-phone"><div class="cli-scrn${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-burger"><i></i><i></i><i></i></div></div>
+    return `<div class="cli-phone" style="${esc(previewStyle(ed, p))}"><div class="cli-scrn${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-burger"><i></i><i></i><i></i></div></div>
         <div class="cli-mid">${markHtml(ed, 'lg')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div></div><div class="cli-low">${w.texts.greeting ? `<div class="cli-greet">${esc(greeting())}</div>` : ''}<div class="cli-greet-sub">${esc(w.texts.welcome)}</div><div class="cli-btn" style="background:${p.button}">${esc(w.texts.appButton)}</div></div></div><div class="cli-cap">${esc(t('admin.saasCliPrevWelcome'))}</div></div>`;
 }
 function phoneLogin(ed) {
     const w = ed.work; const p = palette(ed);
-    return `<div class="cli-phone"><div class="cli-scrn cli-scrn-form${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-mid">${markHtml(ed, 'sm')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div></div>
+    return `<div class="cli-phone" style="${esc(previewStyle(ed, p))}"><div class="cli-scrn cli-scrn-form${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-mid">${markHtml(ed, 'sm')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div></div>
         <div class="cli-field">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-field">${esc(t('admin.saasCliPrevPassword'))}</div><div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${w.show.forgot ? `<div class="cli-lnk" style="color:#fff;text-align:center;opacity:.85">${esc(t('admin.saasCliPrevForgot'))}</div>` : ''}${w.show.faceId ? `<div class="cli-face"><i></i>${esc(t('admin.saasCliPrevFaceId'))}</div>` : ''}</div><div class="cli-cap">${esc(t('admin.saasCliPrevLogin'))}</div></div>`;
 }
 function renderPreviews() {
@@ -272,13 +295,14 @@ function renderStatus() {
 const TOGGLE_HELP = {
     'channels.web': 'saasAppsCli_useWeb', 'channels.app': 'saasAppsCli_useApp', 'background.diagonal': 'saasAppsCli_bgDiagonal', 'texts.greeting': 'saasAppsCli_greeting',
     'show.welcomeScreen': 'saasAppsCli_showWelcomeScreen', 'show.faceId': 'saasAppsCli_showFaceId', 'show.appLink': 'saasAppsCli_showAppLink', 'show.language': 'saasAppsCli_showLanguage',
-    'show.forgot': 'saasAppsCli_showForgot', 'show.register': 'saasAppsCli_showRegister', 'show.social': 'saasAppsCli_showSocial',
+    'show.forgot': 'saasAppsCli_showForgot', 'show.register': 'saasAppsCli_showRegister', 'show.social': 'saasAppsCli_showSocial', 'style.glass': 'saasAppsCli_stGlass',
 };
-const COLOR_HELP = { 'brand.primary': 'saasAppsCli_colorPrimary', 'brand.button': 'saasAppsCli_colorButton', 'identity.iconColor': 'saasAppsCli_colorIcon', 'background.color1': 'saasAppsCli_bgColor1', 'background.color2': 'saasAppsCli_bgColor2', 'background.overlayColor': 'saasAppsCli_bgOverlayColor' };
+const COLOR_HELP = { 'brand.primary': 'saasAppsCli_colorPrimary', 'brand.button': 'saasAppsCli_colorButton', 'identity.iconColor': 'saasAppsCli_colorIcon', 'background.color1': 'saasAppsCli_bgColor1', 'background.color2': 'saasAppsCli_bgColor2', 'background.overlayColor': 'saasAppsCli_bgOverlayColor', 'style.cardBorderColor': 'saasAppsCli_stColorCardBorder', 'style.fieldBorderColor': 'saasAppsCli_stColorFieldBorder' };
 function toggleRow(path, label) { return `<label class="cli-row"><span>${esc(label)}</span><input type="checkbox" data-p="${path}" class="cli-tgl"${TOGGLE_HELP[path] ? ` data-help-key="${TOGGLE_HELP[path]}"` : ''}></label>`; }
 function colorRow(path, label, helpKey) {
     return `<div class="cli-row"${helpKey ? ` data-help-key="${helpKey}"` : ''}><span>${esc(label)}</span><span class="cli-inline"><input type="color" data-color="${path}" aria-label="${esc(label)}"${COLOR_HELP[path] ? ` data-help-key="${COLOR_HELP[path]}"` : ''}><button type="button" class="cli-link" data-clear="${path}" data-help-key="saasAppsCli_colorReset" aria-label="${esc(`${label}: ${t('admin.saasCliColorReset')}`)}">${esc(t('admin.saasCliColorReset'))}</button></span></div>`;
 }
+function chipRow(path, label, options, helpKey, numeric) { return `<div class="cli-row cli-chiprow"><span>${esc(label)}</span><span class="cli-bgopt" role="radiogroup" aria-label="${esc(label)}" data-help-key="${helpKey}">${options.map(([v, text]) => `<label><input type="radio" name="st-${path}" value="${v}" data-pv="${path}"${numeric ? ' data-num="1"' : ''}><span>${esc(text)}</span></label>`).join('')}</span></div>`; }
 const TABS = [['both', 'bx-devices', 'main.maTabBoth', 'tiMiApp_tabLosDos'], ['web', 'bx-desktop', 'main.maTabWeb', 'tiMiApp_tabComputadora'], ['app', 'bx-mobile', 'main.maTabApp', 'tiMiApp_tabCelular']];
 const TAB_VIEW = { both: 'all', web: 'pc', app: 'app' }; // qué muestra la vista previa al cambiar de pestaña
 function buildEditor() {
@@ -303,6 +327,17 @@ function buildEditor() {
             <div class="cli-row"><span>${esc(t('admin.saasCliBgFade'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="0" max="100" step="1" data-p="background.fade" data-unit="%" aria-label="${esc(t('admin.saasCliBgFade'))}" data-help-key="saasAppsCli_bgFade"><span class="cli-rangeval"></span></span></div>
             <div id="cli-bg-overlay-row">${colorRow('background.overlayColor', t('admin.saasCliBgOverlayColor'))}<div class="cli-row"><span>${esc(t('admin.saasCliBgOverlay'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="0" max="80" step="1" data-p="background.overlay" data-unit="%" aria-label="${esc(t('admin.saasCliBgOverlay'))}" data-help-key="saasAppsCli_bgOverlay"><span class="cli-rangeval"></span></span></div></div>
             ${toggleRow('background.diagonal', t('admin.saasCliBgDiagonal'))}</div>
+            <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpShapes'))}</h4>
+                ${chipRow('style.radius', t('admin.saasCliRadius'), [['square', t('admin.saasCliRadiusSquare')], ['soft', t('admin.saasCliRadiusSoft')], ['round', t('admin.saasCliRadiusRound')]], 'saasAppsCli_stRadius')}
+                ${chipRow('style.cardBorderWidth', t('admin.saasCliCardBorder'), [[0, t('admin.saasCliBorderNone')], [1, '1'], [2, '2'], [3, '3'], [4, '4']], 'saasAppsCli_stCardBorder', true)}
+                ${colorRow('style.cardBorderColor', t('admin.saasCliBorderColorCard'))}
+                ${chipRow('style.fieldBorderWidth', t('admin.saasCliFieldBorder'), [[0, t('admin.saasCliBorderNone')], [1, '1'], [2, '2'], [3, '3']], 'saasAppsCli_stFieldBorder', true)}
+                ${colorRow('style.fieldBorderColor', t('admin.saasCliBorderColorField'))}
+                ${toggleRow('style.glass', t('admin.saasCliGlass'))}
+                <div class="cli-row" id="cli-glass-row"><span>${esc(t('admin.saasCliGlassOpacity'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="20" max="95" step="1" data-p="style.glassOpacity" data-unit="%" aria-label="${esc(t('admin.saasCliGlassOpacity'))}" data-help-key="saasAppsCli_stGlassOpacity"><span class="cli-rangeval"></span></span></div></div>
+            <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpType'))}</h4>
+                ${chipRow('style.font', t('admin.saasCliFont'), [['poppins', t('admin.saasCliFontPoppins')], ['system', t('admin.saasCliFontSystem')], ['serif', t('admin.saasCliFontSerif')], ['humanist', t('admin.saasCliFontHumanist')]], 'saasAppsCli_stFont')}
+                ${chipRow('style.textColor', t('admin.saasCliTextColor'), [['light', t('admin.saasCliTextLight')], ['dark', t('admin.saasCliTextDark')], ['auto', t('admin.saasCliTextAuto')]], 'saasAppsCli_stTextColor')}</div>
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpTexts'))}</h4>${toggleRow('texts.greeting', t('admin.saasCliGreeting'))}
             <label class="cli-row"><span>${esc(t('admin.saasCliWelcome'))}</span><input type="text" class="cli-fld" data-p="texts.welcome" maxlength="80" data-help-key="saasAppsCli_welcome"></label>
             <label class="cli-row"><span>${esc(t('admin.saasCliFormTitle'))}</span><input type="text" class="cli-fld" data-p="texts.formTitle" maxlength="40" data-help-key="saasAppsCli_formTitle"></label></div>
@@ -408,7 +443,7 @@ function syncControls() {
         const v = getPath(w, el.dataset.p);
         if (el.type === 'checkbox') el.checked = !!v; else if (el !== document.activeElement) el.value = v == null ? '' : v;
     });
-    document.querySelectorAll('#cli-body [data-color]').forEach((el) => { const path = el.dataset.color; const own = getPath(w, path); el.value = own || ({ 'brand.primary': p.primary, 'brand.button': p.button, 'background.color1': p.color1, 'background.color2': p.color2, 'identity.iconColor': p.primary, 'background.overlayColor': '#000000' }[path] || FALLBACK_PRIMARY); el.classList.toggle('cli-company', !own); });
+    document.querySelectorAll('#cli-body [data-color]').forEach((el) => { const path = el.dataset.color; const own = getPath(w, path); el.value = own || ({ 'brand.primary': p.primary, 'brand.button': p.button, 'background.color1': p.color1, 'background.color2': p.color2, 'identity.iconColor': p.primary, 'background.overlayColor': '#000000', 'style.cardBorderColor': p.primary, 'style.fieldBorderColor': p.primary }[path] || FALLBACK_PRIMARY); el.classList.toggle('cli-company', !own); });
     // nombre abreviado: lo que se propone sale de placeholder, y el contador dice cuántas de las 12 letras lleva
     const short = $('#cli-short');
     short.placeholder = ed.company.suggestedShortName || '';
@@ -424,6 +459,11 @@ function syncControls() {
     $('#cli-bg-image-row').hidden = type !== 'image';
     $('#cli-bg-angle-row').hidden = !(type === 'gradient' || type === 'pattern'); // el ángulo solo existe en los fondos con degradado
     $('#cli-bg-overlay-row').hidden = type !== 'image'; // la capa de color solo va sobre una imagen
+    document.querySelectorAll('#cli-body [data-pv]').forEach((el) => { el.checked = String(getPath(w, el.dataset.pv)) === el.value; });
+    const stl = w.style || {};
+    document.querySelector('#cli-body [data-color="style.cardBorderColor"]').closest('.cli-row').hidden = !(stl.cardBorderWidth > 0); // el color del contorno solo cuando hay contorno
+    document.querySelector('#cli-body [data-color="style.fieldBorderColor"]').closest('.cli-row').hidden = !(stl.fieldBorderWidth > 0);
+    $('#cli-glass-row').hidden = !stl.glass; // la opacidad solo con la tarjeta de cristal
     document.querySelectorAll('#cli-body input[type="range"][data-p]').forEach((el) => { const out = el.parentElement.querySelector('.cli-rangeval'); if (out) out.textContent = `${el.value}${el.dataset.unit || ''}`; });
     document.querySelector('#cli-body [data-color="background.color2"]').closest('.cli-row').hidden = type === 'solid' || type === 'image';
     $('#cli-logo-thumb').innerHTML = (w.brand.logo || ed.company.logo) ? `<img src="${esc(w.brand.logo || ed.company.logo)}" alt="" class="cli-thumb">` : '';
@@ -457,6 +497,7 @@ function bindEditor() {
         const el = event.target; const ed = state.editor;
         if (el.dataset.p && el.type === 'checkbox') setPath(ed.work, el.dataset.p, el.checked);
         else if (el.dataset.bgtype !== undefined) ed.work.background.type = el.value;
+        else if (el.dataset.pv) setPath(ed.work, el.dataset.pv, el.dataset.num ? Number(el.value) : el.value);
         else if (el.id === 'cli-logo-file') { readImage(el.files[0], MAX_LOGO_BYTES, (data) => { ed.work.brand.logo = data; touch(); }); el.value = ''; return; }
         else if (el.id === 'cli-bg-file') { readImage(el.files[0], MAX_IMAGE_BYTES, (data) => { ed.work.background.image = data; ed.work.background.type = 'image'; touch(); }); el.value = ''; return; }
         else return;
@@ -603,6 +644,7 @@ const doRemove = () => guarded(async () => {
 function closeEditor() {
     state.editor = null;
     document.getElementById('cli-editor').hidden = true;
+    if (window.Dashboard && Dashboard.clearPageActions) Dashboard.clearPageActions();
     document.getElementById('cli-list').hidden = false;
 }
 async function openEditor(clientId) {
@@ -627,6 +669,7 @@ async function openEditor(clientId) {
         <div id="cli-body"></div></div>`;
     document.getElementById('cli-list').hidden = true;
     root.hidden = false;
+    if (window.Dashboard && Dashboard.setPageActions && Dashboard.setPageActions(root.querySelector('.cli-head'))) document.querySelector('#page-actions .cli-head').classList.add('cli-docked');
     buildEditor();
     syncStore();
     renderPreviews();

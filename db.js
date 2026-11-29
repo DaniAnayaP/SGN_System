@@ -20847,6 +20847,10 @@ db.exec(`
 const LOGIN_RESERVED_SLUGS = ['admin', 'api', 'c', 'app', 'apps', 'login', 'downloads', 'icons', 'fonts', 'vendor', 'i18n', 'data', 'imagenes', 'sw', 'static', 'public', 'www', 'help', 'soporte', 'sgn', 'geipsa', 'null', 'undefined'];
 const LOGIN_SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const LOGIN_BACKGROUND_TYPES = ['solid', 'gradient', 'image', 'pattern'];
+// Diseño del inicio (Mi App, pieza 2b): esquinas, contornos, tarjeta de cristal, letra y color del texto. Cada lista es cerrada: un valor desconocido vuelve al de siempre.
+const LOGIN_RADII = ['soft', 'square', 'round'];
+const LOGIN_FONTS = ['poppins', 'system', 'serif', 'humanist'];
+const LOGIN_TEXT_COLORS = ['light', 'dark', 'auto'];
 const LOGIN_MAX_LOGO_CHARS = 500 * 1024;
 const LOGIN_MAX_IMAGE_CHARS = 1000 * 1024;
 const LOGIN_IMAGE_RE = /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
@@ -20904,6 +20908,8 @@ function defaultLoginDraft() {
         show: { welcomeScreen: true, faceId: true, appLink: true, language: true, forgot: true, register: false, social: false },
         // vacío = el que se propone (shortName) / el color principal de la marca (iconColor)
         identity: { shortName: '', iconColor: '' },
+        // Contornos y formas, tarjeta y letra (pieza 2b). Los valores de aquí son los de SIEMPRE: radius soft = esquinas de siempre; ancho 0 = sin contorno propio (queda el de siempre); glass false = tarjeta sólida; font poppins; textColor light = texto blanco sobre el fondo.
+        style: { radius: 'soft', cardBorderWidth: 0, cardBorderColor: '', fieldBorderWidth: 0, fieldBorderColor: '', glass: false, glassOpacity: 60, font: 'poppins', textColor: 'light' },
     };
 }
 // Valida lo que llega del navegador y lo deja con la forma exacta del borrador (se descartan claves desconocidas). { draft } o { error, code, field }.
@@ -20917,7 +20923,8 @@ function normalizeLoginDraft(raw) {
     const int = (value, fallback, min, max) => { if (value === undefined || value === null || value === '') return fallback; const n = Number(value); return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : fallback; };
     const image = (value, max, field) => { if (value === undefined || value === null || value === '') return ''; if (typeof value !== 'string' || !LOGIN_IMAGE_RE.test(value)) throw Object.assign(new Error('image'), { code: 'IMAGE', field }); if (value.length > max) throw Object.assign(new Error('size'), { code: 'IMAGE_SIZE', field }); return value; };
     try {
-        const channels = obj('channels'); const brand = obj('brand'); const bg = obj('background'); const texts = obj('texts'); const show = obj('show'); const identity = obj('identity');
+        const channels = obj('channels'); const brand = obj('brand'); const bg = obj('background'); const texts = obj('texts'); const show = obj('show'); const identity = obj('identity'); const st = obj('style');
+        const pick = (value, list, fallback) => (list.includes(value) ? value : fallback);
         const shortName = identity.shortName === undefined || identity.shortName === null ? def.identity.shortName : String(identity.shortName).replace(/\s+/g, ' ').trim();
         if (Array.from(shortName).length > LOGIN_SHORT_NAME_MAX || (shortName && !LOGIN_SHORT_NAME_RE.test(shortName))) throw Object.assign(new Error('shortName'), { code: 'SHORT_NAME', field: 'identity.shortName' });
         const type = bg.type === undefined ? def.background.type : bg.type;
@@ -20929,6 +20936,11 @@ function normalizeLoginDraft(raw) {
             texts: { greeting: bool(texts.greeting, def.texts.greeting), welcome: text(texts.welcome, def.texts.welcome, 80), formTitle: text(texts.formTitle, def.texts.formTitle, 40), appButton: text(texts.appButton, def.texts.appButton, 30) },
             show: Object.fromEntries(Object.keys(def.show).map((k) => [k, bool(show[k], def.show[k])])),
             identity: { shortName, iconColor: color(identity.iconColor, 'identity.iconColor') },
+            style: {
+                radius: pick(st.radius, LOGIN_RADII, def.style.radius), cardBorderWidth: int(st.cardBorderWidth, def.style.cardBorderWidth, 0, 4), cardBorderColor: color(st.cardBorderColor, 'style.cardBorderColor'),
+                fieldBorderWidth: int(st.fieldBorderWidth, def.style.fieldBorderWidth, 0, 3), fieldBorderColor: color(st.fieldBorderColor, 'style.fieldBorderColor'),
+                glass: bool(st.glass, def.style.glass), glassOpacity: int(st.glassOpacity, def.style.glassOpacity, 20, 95), font: pick(st.font, LOGIN_FONTS, def.style.font), textColor: pick(st.textColor, LOGIN_TEXT_COLORS, def.style.textColor),
+            },
         };
         return { draft };
     } catch (err) {

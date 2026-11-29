@@ -25,7 +25,8 @@ body.cl-mode:not(.cl-ready){
     height: auto;
     min-height: 540px;
     margin: 16px;
-    border-radius: 24px;
+    border-radius: var(--cl-r-card, 24px);
+    border: var(--cl-card-border, 0);
 }
 .cl-mode .toggle-box{ display: none; }
 .cl-mode .form-box,
@@ -50,7 +51,7 @@ body.cl-mode:not(.cl-ready){
     position: relative;
     overflow: hidden;
     background: var(--cl-bg);
-    color: #fff;
+    color: var(--cl-text, #fff);
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -85,13 +86,25 @@ body.cl-mode:not(.cl-ready){
     width: 84px;
     height: 84px;
     border-radius: 50%;
-    border: 9px solid #fff;
+    border: 9px solid var(--cl-text, #fff);
     box-sizing: border-box;
 }
 .cl-name{ font-weight: 700; letter-spacing: .02em; font-size: 15px; margin-top: 4px; }
 .cl-brand .cl-greet{ font-size: 30px; font-weight: 700; line-height: 1.2; }
 .cl-brand .cl-sub{ font-size: 16px; opacity: .92; line-height: 1.4; }
 
+/* diseño del inicio (Mi App, pieza 2b): letra, esquinas, contornos y tarjeta de cristal. Cada variable --cl-* solo existe si el cliente cambió algo; sin ella todo queda como antes (el valor de respaldo es el de siempre). */
+body.cl-mode, .cl-mode input, .cl-mode button{ font-family: var(--cl-font, 'poppins', sans-serif); }
+.cl-mode .input-box input{ border-radius: var(--cl-r-field, 8px); border: var(--cl-field-border, none); }
+.cl-mode .btn{ border-radius: var(--cl-r-btn, 8px); }
+.cl-mode.cl-glass .container{ background: var(--cl-bg); }
+.cl-mode.cl-glass .cl-brand{ background: none; }
+.cl-mode.cl-glass .form-box,
+.cl-mode.cl-glass .container.active .form-box{
+    background: rgba(255, 255, 255, var(--cl-glass-alpha, .6));
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+}
 /* el formulario, con los colores del cliente */
 .cl-mode .form-box h1{ font-size: 32px; margin: 0 0 6px; }
 .cl-mode .input-box input:focus{

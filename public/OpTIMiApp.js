@@ -72,21 +72,44 @@ const markHtml = (ed, size) => {
     const logo = ed.work.brand.logo || ed.company.logo;
     return logo ? `<img class="cli-logo cli-logo-${size}" src="${esc(logo)}" alt="">` : `<span class="cli-mark cli-mark-${size}"></span>`;
 };
+// Diseño del inicio (pieza 2b): la vista previa arma lo mismo que el servidor (server.js: clStyleTokens) con nombres --pv-*: si cambia uno, cambian los tres.
+const FONT_STACKS = { system: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", serif: "Georgia, 'Times New Roman', serif", humanist: "'Trebuchet MS', 'Segoe UI', Verdana, sans-serif" };
+const luma = (hex) => { const [r, g, b] = hexToRgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+function textIsDark(ed, p) {
+    const st = ed.work.style || {}; const bg = ed.work.background;
+    if (st.textColor === 'dark') return true;
+    if (st.textColor !== 'auto') return false;
+    if (bg.type === 'image') return !!bg.overlayColor && luma(bg.overlayColor) > 0.6 && Number(bg.overlay) >= 50;
+    if (bg.type === 'solid') return luma(p.color1) > 0.6;
+    return (luma(p.color1) + luma(p.color2)) / 2 > 0.6;
+}
+function previewStyle(ed, p) {
+    const st = ed.work.style || {}; const v = [];
+    if (st.radius === 'square') v.push('--pv-r-card:0', '--pv-r-field:0'); else if (st.radius === 'round') v.push('--pv-r-card:1.7rem', '--pv-r-field:999px');
+    const edge = (w, c) => `${Math.max(1, Math.min(4, Math.round(Number(w))))}px solid ${/^#[0-9a-f]{6}$/i.test(c || '') ? c : p.primary}`;
+    if (Number(st.cardBorderWidth) > 0) v.push(`--pv-card-border:${edge(st.cardBorderWidth, st.cardBorderColor)}`);
+    if (Number(st.fieldBorderWidth) > 0) v.push(`--pv-field-border:${edge(st.fieldBorderWidth, st.fieldBorderColor)}`);
+    if (FONT_STACKS[st.font]) v.push(`--pv-font:${FONT_STACKS[st.font]}`);
+    if (textIsDark(ed, p)) v.push('--pv-text:#1d1724', '--pv-text-soft:rgba(29,23,36,.85)', '--pv-field-bg:rgba(0,0,0,.06)', '--pv-field-line:rgba(0,0,0,.25)');
+    if (st.glass) v.push(`--pv-glass:${(Math.max(20, Math.min(95, Number(st.glassOpacity) || 60)) / 100).toFixed(2)}`);
+    return v.join(';');
+}
 function webPreview(ed) {
     const w = ed.work; const p = palette(ed);
     const social = w.show.social ? '<div class="cli-social"><i></i><i></i><i></i></div>' : '';
-    return `<div class="cli-browser${w.channels.web ? '' : ' cli-off'}"><div class="cli-bar"><i></i><i></i><i></i><span class="cli-url">…/c/${esc(ed.config.slug)}</span></div>
-        <div class="cli-web"><div class="cli-brandside${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}">${markHtml(ed, 'lg')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div>${w.texts.greeting ? `<div class="cli-greet">${esc(greeting())}</div>` : ''}<div class="cli-greet-sub">${esc(w.texts.welcome)}</div></div>
+    const glass = !!(w.style && w.style.glass);
+    return `<div class="cli-browser${w.channels.web ? '' : ' cli-off'}" style="${esc(previewStyle(ed, p))}"><div class="cli-bar"><i></i><i></i><i></i><span class="cli-url">…/c/${esc(ed.config.slug)}</span></div>
+        <div class="cli-web${glass ? ' cli-glass' : ''}"${glass ? ` style="background: ${backgroundCss(ed, p)}"` : ''}><div class="cli-brandside${w.background.diagonal ? ' cli-band' : ''}"${glass ? '' : ` style="background: ${backgroundCss(ed, p)}"`}>${markHtml(ed, 'lg')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div>${w.texts.greeting ? `<div class="cli-greet">${esc(greeting())}</div>` : ''}<div class="cli-greet-sub">${esc(w.texts.welcome)}</div></div>
         <div class="cli-formside"><h5>${esc(w.texts.formTitle)}</h5><div class="cli-inp">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-inp">${esc(t('admin.saasCliPrevPassword'))}</div>${w.show.forgot ? `<div class="cli-lnk" style="color:${p.primary}">${esc(t('admin.saasCliPrevForgot'))}</div>` : ''}<div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${social}${w.show.register ? '<div class="cli-lnk cli-muted">+</div>' : ''}${w.show.language ? `<div class="cli-lnk cli-muted">${esc(t('admin.saasCliPrevLangs'))}</div>` : ''}${w.show.appLink ? '<div class="cli-lnk cli-muted">⬇ App</div>' : ''}</div></div></div>`;
 }
 function phoneWelcome(ed) {
     const w = ed.work; const p = palette(ed);
-    return `<div class="cli-phone"><div class="cli-scrn${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-burger"><i></i><i></i><i></i></div></div>
+    return `<div class="cli-phone" style="${esc(previewStyle(ed, p))}"><div class="cli-scrn${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-burger"><i></i><i></i><i></i></div></div>
         <div class="cli-mid">${markHtml(ed, 'lg')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div></div><div class="cli-low">${w.texts.greeting ? `<div class="cli-greet">${esc(greeting())}</div>` : ''}<div class="cli-greet-sub">${esc(w.texts.welcome)}</div><div class="cli-btn" style="background:${p.button}">${esc(w.texts.appButton)}</div></div></div><div class="cli-cap">${esc(t('admin.saasCliPrevWelcome'))}</div></div>`;
 }
 function phoneLogin(ed) {
     const w = ed.work; const p = palette(ed);
-    return `<div class="cli-phone"><div class="cli-scrn cli-scrn-form${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-mid">${markHtml(ed, 'sm')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div></div>
+    return `<div class="cli-phone" style="${esc(previewStyle(ed, p))}"><div class="cli-scrn cli-scrn-form${w.background.diagonal ? ' cli-band' : ''}" style="background: ${backgroundCss(ed, p)}"><div class="cli-sb"><span>11:23</span><span>5G ▮▮▮</span></div><div class="cli-mid">${markHtml(ed, 'sm')}<div class="cli-cname">${esc(ed.company.name.toUpperCase())}</div></div>
         <div class="cli-field">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-field">${esc(t('admin.saasCliPrevPassword'))}</div><div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${w.show.forgot ? `<div class="cli-lnk" style="color:#fff;text-align:center;opacity:.85">${esc(t('admin.saasCliPrevForgot'))}</div>` : ''}${w.show.faceId ? `<div class="cli-face"><i></i>${esc(t('admin.saasCliPrevFaceId'))}</div>` : ''}</div><div class="cli-cap">${esc(t('admin.saasCliPrevLogin'))}</div></div>`;
 }
 // ---- el ícono de la app (solo se ve y se baja: la identidad la cambia SGN) ----
@@ -217,19 +240,20 @@ function renderPreviews() {
 
 // ---- los controles ----
 function toggleRow(path, label) { return `<label class="cli-row"><span>${esc(label)}</span><input type="checkbox" data-p="${path}" class="cli-tgl" data-help-key="tiMiApp_toggle_${path.split('.').join('_')}"></label>`; }
-const COLOR_HELP_KEYS = { 'brand.primary': 'tiMiApp_colorPrincipal', 'brand.button': 'tiMiApp_colorBoton', 'background.color1': 'tiMiApp_fondoColor1', 'background.color2': 'tiMiApp_fondoColor2', 'background.overlayColor': 'tiMiApp_fondoCapaColor' };
+const COLOR_HELP_KEYS = { 'brand.primary': 'tiMiApp_colorPrincipal', 'brand.button': 'tiMiApp_colorBoton', 'background.color1': 'tiMiApp_fondoColor1', 'background.color2': 'tiMiApp_fondoColor2', 'background.overlayColor': 'tiMiApp_fondoCapaColor', 'style.cardBorderColor': 'tiMiApp_estColorContornoTarjeta', 'style.fieldBorderColor': 'tiMiApp_estColorContornoCampos' };
 function colorRow(path, label) { return `<div class="cli-row"><span>${esc(label)}</span><span class="cli-inline"><input type="color" data-color="${path}" data-help-key="${COLOR_HELP_KEYS[path]}" aria-label="${esc(label)}"><button type="button" class="cli-link" data-clear="${path}" data-help-key="tiMiApp_colorQuitar">${esc(t('admin.saasCliColorReset'))}</button></span></div>`; }
 // Mi App por dispositivo (Daniel, 2026-11-29: «sí a lo recomendado, hazlo por piezas»; maqueta v4): tres pestañas (Los dos · Computadora · Celular) con solo lo suyo, barra fija arriba y vista previa grande al lado.
 // Es solo el ORDEN en pantalla: los controles, sus data-p / data-color / ids y lo que se guarda y se publica son los de siempre.
 const TABS = [['both', 'bx-devices', 'main.maTabBoth', 'tiMiApp_tabLosDos'], ['web', 'bx-desktop', 'main.maTabWeb', 'tiMiApp_tabComputadora'], ['app', 'bx-mobile', 'main.maTabApp', 'tiMiApp_tabCelular']];
 const TAB_VIEW = { both: 'all', web: 'pc', app: 'app' }; // qué muestra la vista previa al cambiar de pestaña
+function chipRow(path, label, options, helpKey, numeric) { return `<div class="cli-row cli-chiprow"><span>${esc(label)}</span><span class="cli-bgopt" role="radiogroup" aria-label="${esc(label)}" data-help-key="${helpKey}">${options.map(([v, text]) => `<label><input type="radio" name="st-${path}" value="${v}" data-pv="${path}"${numeric ? ' data-num="1"' : ''}><span>${esc(text)}</span></label>`).join('')}</span></div>`; }
 function buildEditor() {
     const id = iconIdentity(state);
     const tabs = TABS.map(([k, icon, label, help]) => `<button type="button" class="cli-tab" role="tab" id="ma-tab-${k}" data-tab="${k}" aria-controls="ma-pane-${k}" aria-selected="false" data-help-key="${help}"><i class="bx ${icon}" aria-hidden="true"></i><span class="cli-tab-nm">${esc(t(label))}</span>${k === 'both' ? '' : `<span class="cli-tab-state" data-state-for="${k}"></span>`}</button>`).join('');
     const pane = (k) => `class="cli-pane" role="tabpanel" id="ma-pane-${k}" aria-labelledby="ma-tab-${k}" data-pane="${k}"`;
     const views = [['all', 'main.maPvAll'], ['pc', 'main.maTabWeb'], ['app', 'main.maTabApp']].map(([k, label]) => `<button type="button" class="cli-pvb" data-view="${k}" aria-pressed="false">${esc(t(label))}</button>`).join('');
     $('ma-root').innerHTML = `<div class="cli-frame" id="ma-frame">
-        <div class="cli-topbar" role="toolbar" aria-label="${esc(t('main.maBarLabel'))}" data-help-key="tiMiApp_barra"><div class="cli-topinfo"><div id="ma-status" class="cli-statusline"></div>${state.canEdit ? '' : `<p class="cli-sub">${esc(t('main.maViewOnly'))}</p>`}</div>
+        <div class="cli-topbar" id="ma-topbar" role="toolbar" aria-label="${esc(t('main.maBarLabel'))}" data-help-key="tiMiApp_barra"><div class="cli-topinfo"><div id="ma-status" class="cli-statusline"></div>${state.canEdit ? '' : `<p class="cli-sub">${esc(t('main.maViewOnly'))}</p>`}</div>
             <div class="cli-actions"><button type="button" class="btn btn-secondary" id="ma-restore" data-help-key="tiMiApp_restaurar" aria-label="${esc(t('main.maRestore'))}" title="${esc(t('main.maRestore'))}"><i class="bx bx-undo cli-btn-ico" aria-hidden="true"></i><span class="cli-btn-lbl">${esc(t('main.maRestore'))}</span></button><button type="button" class="btn btn-secondary" id="ma-history" data-help-key="changeHistory" aria-label="${esc(t('main.maHistory'))}" title="${esc(t('main.maHistory'))}"><i class="bx bx-history" aria-hidden="true"></i><span class="cli-btn-lbl"> ${esc(t('main.maHistory'))}</span></button><button type="button" class="btn btn-secondary" id="ma-save" data-help-key="tiMiApp_guardar">${esc(t('main.maSave'))}</button><button type="button" class="btn" id="ma-publish" data-help-key="tiMiApp_publicar">${esc(t('main.maPublish'))}</button></div></div>
         <div class="cli-tabs" role="tablist" aria-label="${esc(t('main.maTabsLabel'))}">${tabs}</div>
         <div class="cli-ed2"><div class="cli-ctrl cli-panes">
@@ -247,6 +271,17 @@ function buildEditor() {
             <div class="cli-row"><span>${esc(t('admin.saasCliBgFade'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="0" max="100" step="1" data-p="background.fade" data-unit="%" aria-label="${esc(t('admin.saasCliBgFade'))}" data-help-key="tiMiApp_fondoDesvanecido"><span class="cli-rangeval"></span></span></div>
             <div id="ma-bg-overlay-row">${colorRow('background.overlayColor', t('admin.saasCliBgOverlayColor'))}<div class="cli-row"><span>${esc(t('admin.saasCliBgOverlay'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="0" max="80" step="1" data-p="background.overlay" data-unit="%" aria-label="${esc(t('admin.saasCliBgOverlay'))}" data-help-key="tiMiApp_fondoCapa"><span class="cli-rangeval"></span></span></div></div>
             ${toggleRow('background.diagonal', t('admin.saasCliBgDiagonal'))}</div>
+            <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpShapes'))}</h4>
+                ${chipRow('style.radius', t('admin.saasCliRadius'), [['square', t('admin.saasCliRadiusSquare')], ['soft', t('admin.saasCliRadiusSoft')], ['round', t('admin.saasCliRadiusRound')]], 'tiMiApp_estEsquinas')}
+                ${chipRow('style.cardBorderWidth', t('admin.saasCliCardBorder'), [[0, t('admin.saasCliBorderNone')], [1, '1'], [2, '2'], [3, '3'], [4, '4']], 'tiMiApp_estContornoTarjeta', true)}
+                ${colorRow('style.cardBorderColor', t('admin.saasCliBorderColorCard'))}
+                ${chipRow('style.fieldBorderWidth', t('admin.saasCliFieldBorder'), [[0, t('admin.saasCliBorderNone')], [1, '1'], [2, '2'], [3, '3']], 'tiMiApp_estContornoCampos', true)}
+                ${colorRow('style.fieldBorderColor', t('admin.saasCliBorderColorField'))}
+                ${toggleRow('style.glass', t('admin.saasCliGlass'))}
+                <div class="cli-row" id="ma-glass-row"><span>${esc(t('admin.saasCliGlassOpacity'))}</span><span class="cli-inline"><input type="range" class="cli-range" min="20" max="95" step="1" data-p="style.glassOpacity" data-unit="%" aria-label="${esc(t('admin.saasCliGlassOpacity'))}" data-help-key="tiMiApp_estCristalOpacidad"><span class="cli-rangeval"></span></span></div></div>
+            <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpType'))}</h4>
+                ${chipRow('style.font', t('admin.saasCliFont'), [['poppins', t('admin.saasCliFontPoppins')], ['system', t('admin.saasCliFontSystem')], ['serif', t('admin.saasCliFontSerif')], ['humanist', t('admin.saasCliFontHumanist')]], 'tiMiApp_estLetra')}
+                ${chipRow('style.textColor', t('admin.saasCliTextColor'), [['light', t('admin.saasCliTextLight')], ['dark', t('admin.saasCliTextDark')], ['auto', t('admin.saasCliTextAuto')]], 'tiMiApp_estColorTexto')}</div>
             <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpTexts'))}</h4>${toggleRow('texts.greeting', t('admin.saasCliGreeting'))}
                 <label class="cli-row"><span>${esc(t('admin.saasCliWelcome'))}</span><input type="text" class="cli-fld" data-help-key="tiMiApp_textoBienvenida" data-p="texts.welcome" maxlength="80"></label>
                 <label class="cli-row"><span>${esc(t('admin.saasCliFormTitle'))}</span><input type="text" class="cli-fld" data-help-key="tiMiApp_textoFormulario" data-p="texts.formTitle" maxlength="40"></label></div>
@@ -291,6 +326,8 @@ function buildEditor() {
         </div></div>`;
     syncControls();
     setTab(state.tab || 'both');
+    // la franja de botones sube al encabezado fijo del sistema (si el sistema no la puede alojar se queda arriba del editor, fija por su cuenta)
+    if (window.Dashboard && Dashboard.setPageActions && Dashboard.setPageActions($('ma-topbar'))) $('ma-topbar').classList.add('cli-docked');
     // con el editor angosto la vista previa va arriba y empieza cerrada para no empujar los controles; se abre con su botón
     const narrow = $('ma-frame').getBoundingClientRect().width < 62 * 16;
     setPreviewCollapsed(narrow);
@@ -323,12 +360,17 @@ function syncControls() {
         const v = getPath(w, el.dataset.p);
         if (el.type === 'checkbox') el.checked = !!v; else if (el !== document.activeElement) el.value = v == null ? '' : v;
     });
-    document.querySelectorAll('#ma-root [data-color]').forEach((el) => { const path = el.dataset.color; const own = getPath(w, path); el.value = own || ({ 'brand.primary': p.primary, 'brand.button': p.button, 'background.color1': p.color1, 'background.color2': p.color2, 'background.overlayColor': '#000000' }[path] || FALLBACK_PRIMARY); el.classList.toggle('cli-company', !own); });
+    document.querySelectorAll('#ma-root [data-color]').forEach((el) => { const path = el.dataset.color; const own = getPath(w, path); el.value = own || ({ 'brand.primary': p.primary, 'brand.button': p.button, 'background.color1': p.color1, 'background.color2': p.color2, 'background.overlayColor': '#000000', 'style.cardBorderColor': p.primary, 'style.fieldBorderColor': p.primary }[path] || FALLBACK_PRIMARY); el.classList.toggle('cli-company', !own); });
     document.querySelectorAll('#ma-root [data-bgtype]').forEach((el) => { el.checked = el.value === w.background.type; });
     const type = w.background.type;
     $('ma-bg-image-row').hidden = type !== 'image';
     $('ma-bg-angle-row').hidden = !(type === 'gradient' || type === 'pattern'); // el ángulo solo existe en los fondos con degradado
     $('ma-bg-overlay-row').hidden = type !== 'image'; // la capa de color solo va sobre una imagen
+    document.querySelectorAll('#ma-root [data-pv]').forEach((el) => { el.checked = String(getPath(w, el.dataset.pv)) === el.value; });
+    const stl = w.style || {};
+    q('[data-color="style.cardBorderColor"]').closest('.cli-row').hidden = !(stl.cardBorderWidth > 0); // el color del contorno solo cuando hay contorno
+    q('[data-color="style.fieldBorderColor"]').closest('.cli-row').hidden = !(stl.fieldBorderWidth > 0);
+    $('ma-glass-row').hidden = !stl.glass; // la opacidad solo con la tarjeta de cristal
     document.querySelectorAll('#ma-root input[type="range"][data-p]').forEach((el) => { const out = el.parentElement.querySelector('.cli-rangeval'); if (out) out.textContent = `${el.value}${el.dataset.unit || ''}`; });
     document.querySelector('#ma-root [data-color="background.color2"]').closest('.cli-row').hidden = type === 'solid' || type === 'image';
     $('ma-logo-thumb').innerHTML = (w.brand.logo || state.company.logo) ? `<img src="${esc(w.brand.logo || state.company.logo)}" alt="" class="cli-thumb">` : '';
@@ -406,12 +448,13 @@ function bindEditor() {
         const el = event.target;
         if (el.dataset.p && el.type === 'checkbox') setPath(state.work, el.dataset.p, el.checked);
         else if (el.dataset.bgtype !== undefined) state.work.background.type = el.value;
+        else if (el.dataset.pv) setPath(state.work, el.dataset.pv, el.dataset.num ? Number(el.value) : el.value);
         else if (el.id === 'ma-logo-file') { readImage(el.files[0], MAX_LOGO_BYTES, (data) => { state.work.brand.logo = data; touch(); }); el.value = ''; return; }
         else if (el.id === 'ma-bg-file') { readImage(el.files[0], MAX_IMAGE_BYTES, (data) => { state.work.background.image = data; state.work.background.type = 'image'; touch(); }); el.value = ''; return; }
         else return;
         touch();
     });
-    root.addEventListener('click', (event) => {
+    const onClick = (event) => {
         const btn = event.target.closest('button');
         if (!btn) return;
         if (btn.id === 'ma-pv-toggle') setPreviewCollapsed($('ma-prev-wrap').dataset.collapsed !== '1');
@@ -435,7 +478,9 @@ function bindEditor() {
         else if (btn.id === 'ma-link-copy') copyLink();
         else if (btn.id === 'ma-link-open' && state.link) window.open(state.link.url, '_blank', 'noopener');
         else if (btn.id === 'ma-link-qr' && state.link) downloadQr(state.link.qrRows, state.link.slug);
-    });
+    };
+    root.addEventListener('click', onClick);
+    const dockedBar = $('ma-topbar'); if (dockedBar && !root.contains(dockedBar)) dockedBar.addEventListener('click', onClick); // la franja ya no está dentro del editor: sus botones se atienden igual
     root.addEventListener('keydown', (event) => {
         const tab = event.target.closest && event.target.closest('[role="tab"]');
         if (!tab || !['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(event.key)) return;

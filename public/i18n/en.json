@@ -1678,6 +1678,28 @@
     "saasCliBgFade": "Fade to the bottom",
     "saasCliBgOverlay": "Color layer over the image",
     "saasCliBgOverlayColor": "Layer color",
+    "saasCliGrpShapes": "Outlines and shapes",
+    "saasCliGrpType": "Font and text color",
+    "saasCliRadius": "Corners",
+    "saasCliRadiusSquare": "Square",
+    "saasCliRadiusSoft": "Soft",
+    "saasCliRadiusRound": "Round",
+    "saasCliCardBorder": "Card outline",
+    "saasCliFieldBorder": "Field outline",
+    "saasCliBorderNone": "None",
+    "saasCliBorderColorCard": "Card outline color",
+    "saasCliBorderColorField": "Field outline color",
+    "saasCliGlass": "Glass card (computer only)",
+    "saasCliGlassOpacity": "Glass opacity",
+    "saasCliFont": "Font",
+    "saasCliFontPoppins": "Poppins (the system one)",
+    "saasCliFontSystem": "Device font",
+    "saasCliFontSerif": "Classic",
+    "saasCliFontHumanist": "Rounded",
+    "saasCliTextColor": "Text color over the background",
+    "saasCliTextLight": "Light",
+    "saasCliTextDark": "Dark",
+    "saasCliTextAuto": "Automatic",
     "saasCliBgImageChoose": "Choose image",
     "saasCliBgImageRemove": "Remove image",
     "saasCliBgDiagonal": "Diagonal light band",
@@ -10463,6 +10485,82 @@
     "layoutNoCi": {
       "what": "A layout that already comes in EVERY table with Internal Control columns: it hides them in one click and leaves only the data. There is nothing to create or save and it cannot be edited or deleted. The columns are not removed: they stay in the table and you can see them again with the ✕ on the pill, with “Original layout” or in “Customize columns”.",
       "example": "You open the Layout menu and choose “Without Internal Control”: the table loses those columns."
+    },
+    "tiMiApp_toggle_style_glass": {
+      "what": "Turns the form card into a pane of glass: the brand background shows through it. It only applies on the computer address; on the phone the fields are already translucent.",
+      "example": "You turn glass on with an image background and the form floats over the photo."
+    },
+    "tiMiApp_estEsquinas": {
+      "what": "The shape of the corners of the sign-in: the card, the fields and the buttons. “Soft” is the usual one; “Square” rounds nothing and “Round” takes them to the maximum.",
+      "example": "You pick “Square” for a more serious, corporate look."
+    },
+    "tiMiApp_estContornoTarjeta": {
+      "what": "An outline around the sign-in card on computer, from 1 to 4 points. “None” leaves the card as usual. You choose the color below; if you do not, it uses the brand main color.",
+      "example": "You set 2 and your brand color and the card gets framed."
+    },
+    "tiMiApp_estContornoCampos": {
+      "what": "An outline on the username and password fields (on computer and on the phone), from 1 to 3 points. “None” leaves them as usual.",
+      "example": "You set 1 with the brand color so the fields stand out better."
+    },
+    "tiMiApp_estCristal": {
+      "what": "Turns the form card into a pane of glass: the brand background shows through it. It only applies on the computer address; on the phone the fields are already translucent.",
+      "example": "You turn glass on with an image background and the form floats over the photo."
+    },
+    "tiMiApp_estCristalOpacidad": {
+      "what": "How white the glass pane looks, from 20 to 95. Higher looks more solid and reads better; lower shows more of the background.",
+      "example": "You set it to 60 to see the background without losing legibility."
+    },
+    "tiMiApp_estLetra": {
+      "what": "The font of the whole sign-in. “Poppins” is the system one; “Device font” uses the one on each person's phone or computer; “Classic” has serifs and “Rounded” is friendlier. Only fonts that every device already has are offered.",
+      "example": "You pick “Classic” for a more formal look."
+    },
+    "tiMiApp_estColorTexto": {
+      "what": "The color of the texts that sit over the background (greeting, name and phrase). “Light” is white, “Dark” is almost black and “Automatic” chooses depending on how light the background is so it always reads.",
+      "example": "With a light yellow background you pick “Dark” or “Automatic”."
+    },
+    "tiMiApp_estColorContornoTarjeta": {
+      "what": "The color of the card outline. If you do not choose one (“Remove”), it uses the brand main color.",
+      "example": "You pick your brand green."
+    },
+    "tiMiApp_estColorContornoCampos": {
+      "what": "The color of the field outline. If you do not choose one (“Remove”), it uses the brand main color.",
+      "example": "You pick a dark gray for discreet fields."
+    },
+    "saasAppsCli_stRadius": {
+      "what": "The shape of the corners of the sign-in: the card, the fields and the buttons. “Soft” is the usual one; “Square” rounds nothing and “Round” takes them to the maximum.",
+      "example": "You pick “Square” for a more serious, corporate look."
+    },
+    "saasAppsCli_stCardBorder": {
+      "what": "An outline around the sign-in card on computer, from 1 to 4 points. “None” leaves the card as usual. You choose the color below; if you do not, it uses the brand main color.",
+      "example": "You set 2 and your brand color and the card gets framed."
+    },
+    "saasAppsCli_stFieldBorder": {
+      "what": "An outline on the username and password fields (on computer and on the phone), from 1 to 3 points. “None” leaves them as usual.",
+      "example": "You set 1 with the brand color so the fields stand out better."
+    },
+    "saasAppsCli_stGlass": {
+      "what": "Turns the form card into a pane of glass: the brand background shows through it. It only applies on the computer address; on the phone the fields are already translucent.",
+      "example": "You turn glass on with an image background and the form floats over the photo."
+    },
+    "saasAppsCli_stGlassOpacity": {
+      "what": "How white the glass pane looks, from 20 to 95. Higher looks more solid and reads better; lower shows more of the background.",
+      "example": "You set it to 60 to see the background without losing legibility."
+    },
+    "saasAppsCli_stFont": {
+      "what": "The font of the whole sign-in. “Poppins” is the system one; “Device font” uses the one on each person's phone or computer; “Classic” has serifs and “Rounded” is friendlier. Only fonts that every device already has are offered.",
+      "example": "You pick “Classic” for a more formal look."
+    },
+    "saasAppsCli_stTextColor": {
+      "what": "The color of the texts that sit over the background (greeting, name and phrase). “Light” is white, “Dark” is almost black and “Automatic” chooses depending on how light the background is so it always reads.",
+      "example": "With a light yellow background you pick “Dark” or “Automatic”."
+    },
+    "saasAppsCli_stColorCardBorder": {
+      "what": "The color of the card outline. If you do not choose one (“Remove”), it uses the brand main color.",
+      "example": "You pick your brand green."
+    },
+    "saasAppsCli_stColorFieldBorder": {
+      "what": "The color of the field outline. If you do not choose one (“Remove”), it uses the brand main color.",
+      "example": "You pick a dark gray for discreet fields."
     },
     "tiMiApp_fondoAngulo": {
       "what": "The direction of the background gradient, from 0 to 359 degrees. 160° is the usual one; 90° goes left to right and 180° top to bottom. It only shows on the “Gradient” and “Brand pattern” backgrounds.",

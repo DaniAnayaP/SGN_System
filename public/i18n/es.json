@@ -1677,6 +1677,28 @@
     "saasCliBgFade": "Desvanecido hacia abajo",
     "saasCliBgOverlay": "Capa de color sobre la imagen",
     "saasCliBgOverlayColor": "Color de la capa",
+    "saasCliGrpShapes": "Contornos y formas",
+    "saasCliGrpType": "Letra y color del texto",
+    "saasCliRadius": "Esquinas",
+    "saasCliRadiusSquare": "Cuadradas",
+    "saasCliRadiusSoft": "Suaves",
+    "saasCliRadiusRound": "Redondas",
+    "saasCliCardBorder": "Contorno de la tarjeta",
+    "saasCliFieldBorder": "Contorno de los campos",
+    "saasCliBorderNone": "Sin",
+    "saasCliBorderColorCard": "Color del contorno de la tarjeta",
+    "saasCliBorderColorField": "Color del contorno de los campos",
+    "saasCliGlass": "Tarjeta de cristal (solo computadora)",
+    "saasCliGlassOpacity": "Opacidad del cristal",
+    "saasCliFont": "Letra",
+    "saasCliFontPoppins": "Poppins (la del sistema)",
+    "saasCliFontSystem": "Del dispositivo",
+    "saasCliFontSerif": "Clásica",
+    "saasCliFontHumanist": "Redondeada",
+    "saasCliTextColor": "Color del texto sobre el fondo",
+    "saasCliTextLight": "Claro",
+    "saasCliTextDark": "Oscuro",
+    "saasCliTextAuto": "Automático",
     "saasCliBgImageChoose": "Elegir imagen",
     "saasCliBgImageRemove": "Quitar imagen",
     "saasCliBgDiagonal": "Franja diagonal de luz",
@@ -10463,6 +10485,82 @@
     "layoutNoCi": {
       "what": "Un acomodo que ya viene en TODAS las tablas con columnas de Control Interno: las esconde de un clic y deja solo los datos. No hay que crearlo ni guardarlo y no se puede editar ni borrar. Las columnas no se quitan: siguen en la tabla y se pueden volver a ver con la ✕ de la píldora, con «Acomodo original» o en «Personalizar columnas».",
       "example": "Entras al menú de Acomodo y eliges «Sin Control Interno»: la tabla queda sin esas columnas."
+    },
+    "tiMiApp_toggle_style_glass": {
+      "what": "Convierte la tarjeta del formulario en una hoja de cristal: se ve el fondo de la marca a través de ella. Solo aplica en la dirección de computadora; en el celular los campos ya son translúcidos.",
+      "example": "Enciendes el cristal con un fondo de imagen y el formulario flota sobre la foto."
+    },
+    "tiMiApp_estEsquinas": {
+      "what": "La forma de las esquinas del inicio: de la tarjeta, los campos y los botones. «Suaves» es la de siempre; «Cuadradas» no redondea nada y «Redondas» las lleva al máximo.",
+      "example": "Eliges «Cuadradas» para una imagen más seria y corporativa."
+    },
+    "tiMiApp_estContornoTarjeta": {
+      "what": "Un contorno alrededor de la tarjeta del inicio en computadora, de 1 a 4 puntos. «Sin» deja la tarjeta como siempre. El color lo eliges debajo; si no eliges, usa el color principal de la marca.",
+      "example": "Pones 2 y el color de tu marca y la tarjeta queda enmarcada."
+    },
+    "tiMiApp_estContornoCampos": {
+      "what": "Un contorno en los campos de usuario y contraseña (en computadora y en el celular), de 1 a 3 puntos. «Sin» los deja como siempre.",
+      "example": "Pones 1 con el color de la marca para que los campos se distingan mejor."
+    },
+    "tiMiApp_estCristal": {
+      "what": "Convierte la tarjeta del formulario en una hoja de cristal: se ve el fondo de la marca a través de ella. Solo aplica en la dirección de computadora; en el celular los campos ya son translúcidos.",
+      "example": "Enciendes el cristal con un fondo de imagen y el formulario flota sobre la foto."
+    },
+    "tiMiApp_estCristalOpacidad": {
+      "what": "Qué tan blanca se ve la hoja de cristal, de 20 a 95. Más alto se ve más sólida y se lee mejor; más bajo deja ver más el fondo.",
+      "example": "La pones en 60 para ver el fondo sin perder legibilidad."
+    },
+    "tiMiApp_estLetra": {
+      "what": "La letra de todo el inicio. «Poppins» es la del sistema; «Del dispositivo» usa la del celular o la computadora de cada persona; «Clásica» tiene remates y «Redondeada» es más amable. Solo hay letras que ya traen todos los equipos.",
+      "example": "Eliges «Clásica» para una imagen más formal."
+    },
+    "tiMiApp_estColorTexto": {
+      "what": "El color de los textos que van sobre el fondo (saludo, nombre y frase). «Claro» es blanco, «Oscuro» es casi negro y «Automático» elige según qué tan claro es el fondo para que siempre se lea.",
+      "example": "Con un fondo amarillo claro eliges «Oscuro» o «Automático»."
+    },
+    "tiMiApp_estColorContornoTarjeta": {
+      "what": "El color del contorno de la tarjeta. Si no eliges uno («Quitar»), usa el color principal de la marca.",
+      "example": "Eliges el verde de tu marca."
+    },
+    "tiMiApp_estColorContornoCampos": {
+      "what": "El color del contorno de los campos. Si no eliges uno («Quitar»), usa el color principal de la marca.",
+      "example": "Eliges un gris oscuro para campos discretos."
+    },
+    "saasAppsCli_stRadius": {
+      "what": "La forma de las esquinas del inicio: de la tarjeta, los campos y los botones. «Suaves» es la de siempre; «Cuadradas» no redondea nada y «Redondas» las lleva al máximo.",
+      "example": "Eliges «Cuadradas» para una imagen más seria y corporativa."
+    },
+    "saasAppsCli_stCardBorder": {
+      "what": "Un contorno alrededor de la tarjeta del inicio en computadora, de 1 a 4 puntos. «Sin» deja la tarjeta como siempre. El color lo eliges debajo; si no eliges, usa el color principal de la marca.",
+      "example": "Pones 2 y el color de tu marca y la tarjeta queda enmarcada."
+    },
+    "saasAppsCli_stFieldBorder": {
+      "what": "Un contorno en los campos de usuario y contraseña (en computadora y en el celular), de 1 a 3 puntos. «Sin» los deja como siempre.",
+      "example": "Pones 1 con el color de la marca para que los campos se distingan mejor."
+    },
+    "saasAppsCli_stGlass": {
+      "what": "Convierte la tarjeta del formulario en una hoja de cristal: se ve el fondo de la marca a través de ella. Solo aplica en la dirección de computadora; en el celular los campos ya son translúcidos.",
+      "example": "Enciendes el cristal con un fondo de imagen y el formulario flota sobre la foto."
+    },
+    "saasAppsCli_stGlassOpacity": {
+      "what": "Qué tan blanca se ve la hoja de cristal, de 20 a 95. Más alto se ve más sólida y se lee mejor; más bajo deja ver más el fondo.",
+      "example": "La pones en 60 para ver el fondo sin perder legibilidad."
+    },
+    "saasAppsCli_stFont": {
+      "what": "La letra de todo el inicio. «Poppins» es la del sistema; «Del dispositivo» usa la del celular o la computadora de cada persona; «Clásica» tiene remates y «Redondeada» es más amable. Solo hay letras que ya traen todos los equipos.",
+      "example": "Eliges «Clásica» para una imagen más formal."
+    },
+    "saasAppsCli_stTextColor": {
+      "what": "El color de los textos que van sobre el fondo (saludo, nombre y frase). «Claro» es blanco, «Oscuro» es casi negro y «Automático» elige según qué tan claro es el fondo para que siempre se lea.",
+      "example": "Con un fondo amarillo claro eliges «Oscuro» o «Automático»."
+    },
+    "saasAppsCli_stColorCardBorder": {
+      "what": "El color del contorno de la tarjeta. Si no eliges uno («Quitar»), usa el color principal de la marca.",
+      "example": "Eliges el verde de tu marca."
+    },
+    "saasAppsCli_stColorFieldBorder": {
+      "what": "El color del contorno de los campos. Si no eliges uno («Quitar»), usa el color principal de la marca.",
+      "example": "Eliges un gris oscuro para campos discretos."
     },
     "tiMiApp_fondoAngulo": {
       "what": "La dirección del degradado de fondo, de 0 a 359 grados. 160° es el de siempre; 90° va de izquierda a derecha y 180° de arriba hacia abajo. Solo se ve en los fondos «Degradado» y «Patrón de la marca».",

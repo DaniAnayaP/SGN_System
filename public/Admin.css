@@ -10037,22 +10037,22 @@ input[type="color"].cli-company{ opacity: 0.55; }
 .cli-prev{ display: grid; gap: 1rem; align-content: start; min-width: 0; }
 .cli-prev-cap{ display: block; font-size: 0.64rem; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; opacity: 0.7; margin-bottom: 0.35rem; }
 .cli-off{ opacity: 0.4; filter: grayscale(0.6); }
-.cli-browser{ border: 1px solid var(--color-border); border-radius: 0.7rem; overflow: hidden; background: #fff; }
+.cli-browser{ border: var(--pv-card-border, 1px solid var(--color-border)); border-radius: var(--pv-r-card, 0.7rem); overflow: hidden; background: #fff; }
 .cli-bar{ background: #e9ebf3; padding: 0.4rem 0.6rem; display: flex; gap: 0.35rem; align-items: center; }
 .cli-bar i{ width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #c5c8d6; display: block; }
 .cli-url{ margin-left: 0.5rem; background: #fff; border-radius: 1rem; padding: 0.05rem 0.7rem; font-size: 0.64rem; color: #6a6e86; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cli-web{ display: grid; grid-template-columns: 1.1fr 1fr; min-height: 15rem; }
 @media (max-width: 560px){ .cli-web{ grid-template-columns: 1fr; } }
-.cli-brandside{ position: relative; overflow: hidden; color: #fff; padding: 1.3rem; display: grid; gap: 0.45rem; align-content: center; justify-items: start; }
+.cli-brandside{ position: relative; overflow: hidden; color: var(--pv-text, #fff); font-family: var(--pv-font, inherit); padding: 1.3rem; display: grid; gap: 0.45rem; align-content: center; justify-items: start; }
 .cli-band::before{ content: ""; position: absolute; width: 140%; height: 2.6rem; background: rgba(255,255,255,.12); transform: rotate(-35deg); left: -20%; top: 46%; pointer-events: none; }
 .cli-brandside > *, .cli-scrn > *{ position: relative; }
-.cli-formside{ background: #fff; color: #1a1d2b; padding: 1.3rem; display: grid; gap: 0.5rem; align-content: center; }
+.cli-formside{ background: #fff; color: #1a1d2b; font-family: var(--pv-font, inherit); padding: 1.3rem; display: grid; gap: 0.5rem; align-content: center; }
 .cli-formside h5{ margin: 0; font-size: 1rem; font-weight: 700; }
-.cli-inp{ border: 1px solid #d3d6e4; border-radius: 0.5rem; padding: 0.45rem 0.7rem; font-size: 0.74rem; color: #7a7e96; background: #fff; }
-.cli-btn{ color: #fff; border-radius: 0.5rem; padding: 0.5rem 0.8rem; font-size: 0.78rem; font-weight: 600; text-align: center; }
+.cli-inp{ border: var(--pv-field-border, 1px solid #d3d6e4); border-radius: var(--pv-r-field, 0.5rem); padding: 0.45rem 0.7rem; font-size: 0.74rem; color: #7a7e96; background: #fff; }
+.cli-btn{ color: #fff; border-radius: var(--pv-r-field, 0.5rem); padding: 0.5rem 0.8rem; font-size: 0.78rem; font-weight: 600; text-align: center; }
 .cli-lnk{ font-size: 0.68rem; } .cli-muted{ color: #6a6e86; }
 .cli-social{ display: flex; gap: 0.35rem; } .cli-social i{ width: 1.2rem; height: 1.2rem; border-radius: 50%; border: 1px solid #d3d6e4; display: block; }
-.cli-mark{ display: inline-block; border-radius: 50%; border: 5px solid #fff; position: relative; flex: none; box-sizing: border-box; }
+.cli-mark{ display: inline-block; border-radius: 50%; border: 5px solid var(--pv-text, #fff); position: relative; flex: none; box-sizing: border-box; }
 .cli-mark-lg{ width: 3.3rem; height: 3.3rem; } .cli-mark-sm{ width: 2.1rem; height: 2.1rem; border-width: 3px; }
 .cli-logo{ object-fit: contain; display: block; background: rgba(255,255,255,.9); border-radius: 0.6rem; padding: 0.25rem; }
 .cli-logo-lg{ max-width: 7rem; max-height: 3.6rem; } .cli-logo-sm{ max-width: 4.5rem; max-height: 2.2rem; }
@@ -10060,22 +10060,32 @@ input[type="color"].cli-company{ opacity: 0.55; }
 .cli-greet{ font-size: 1.2rem; font-weight: 700; line-height: 1.2; } .cli-greet-sub{ font-size: 0.82rem; opacity: 0.92; }
 .cli-phones{ display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
 .cli-phone{ width: 12.2rem; flex: none; border: 6px solid #15171f; border-radius: 1.7rem; overflow: hidden; background: #15171f; }
-.cli-scrn{ position: relative; height: 23.5rem; overflow: hidden; display: grid; align-content: space-between; padding: 0.9rem 0.9rem 1.1rem; color: #fff; }
+.cli-scrn{ position: relative; height: 23.5rem; overflow: hidden; display: grid; align-content: space-between; padding: 0.9rem 0.9rem 1.1rem; color: var(--pv-text, #fff); font-family: var(--pv-font, inherit); }
 .cli-scrn-form{ align-content: start; gap: 0.6rem; }
 .cli-sb{ display: flex; justify-content: space-between; font-size: 0.56rem; opacity: 0.9; }
 .cli-burger{ width: 1.2rem; display: grid; gap: 0.25rem; margin-top: 0.5rem; } .cli-burger i{ height: 2px; background: #fff; border-radius: 2px; display: block; }
 .cli-mid{ display: grid; justify-items: center; gap: 0.5rem; text-align: center; }
 .cli-low{ display: grid; gap: 0.25rem; justify-items: center; text-align: center; } .cli-low .cli-btn{ width: 100%; margin-top: 0.5rem; } .cli-low .cli-greet{ font-size: 1rem; } .cli-low .cli-greet-sub{ font-size: 0.7rem; }
-.cli-field{ background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.3); border-radius: 0.5rem; padding: 0.45rem 0.7rem; font-size: 0.68rem; color: rgba(255,255,255,.85); }
+.cli-field{ background: var(--pv-field-bg, rgba(255,255,255,.14)); border: var(--pv-field-border, 1px solid var(--pv-field-line, rgba(255,255,255,.3))); border-radius: var(--pv-r-field, 0.5rem); padding: 0.45rem 0.7rem; font-size: 0.68rem; color: var(--pv-text-soft, rgba(255,255,255,.85)); }
 .cli-face{ display: grid; justify-items: center; gap: 0.2rem; font-size: 0.6rem; margin-top: 0.2rem; }
 .cli-face i{ width: 1.8rem; height: 1.8rem; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.7); display: block; position: relative; }
 .cli-face i::after{ content: ""; position: absolute; inset: 0.4rem; border: 1.5px solid rgba(255,255,255,.7); border-radius: 0.35rem; }
+/* tarjeta de cristal en la vista previa de computadora: el fondo ocupa todo el recuadro y el formulario es una hoja blanca translúcida encima */
+.cli-web.cli-glass .cli-formside{ background: rgba(255,255,255,var(--pv-glass, .6)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.cli-chiprow .cli-bgopt{ justify-content: flex-end; }
 .cli-cap{ background: #15171f; color: #d6d8e4; font-size: 0.6rem; text-align: center; padding: 0.3rem 0 0.4rem; }
 /* Mi App por dispositivo (Daniel, 2026-11-29, «sí a lo recomendado, hazlo por piezas»): pestañas Los dos · Computadora · Celular, barra de botones fija arriba y vista previa grande. El acomodo sigue el ANCHO DEL PROPIO EDITOR (container queries), no el de la ventana. */
 .cli-frame{ container-type: inline-size; container-name: cli; display: grid; gap: 0.9rem; min-width: 0; }
 .cli-topbar{ position: sticky; top: 0; z-index: 6; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap; padding: 0.5rem 0.1rem 0.6rem; background: var(--color-bg); border-bottom: 1px dashed var(--color-border); }
 .cli-topinfo{ display: flex; align-items: center; gap: 0.5rem 0.8rem; flex-wrap: wrap; min-width: 0; flex: 1 1 18rem; }
-.cli-tabs{ display: flex; gap: 0.3rem; align-items: flex-end; border-bottom: 1px solid var(--color-border); }
+/* Franja de acciones FIJA de la pantalla (Dashboard.setPageActions, «el C» de Daniel, 2026-11-29): vive entre la barra de arriba y la ruta, fuera del contenido que se desplaza. Su ancho manda sobre el acomodo de sus botones (mismas reglas @container cli). */
+.page-actions[hidden]{ display: none; }
+.page-actions{ container-type: inline-size; container-name: cli; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 0.9rem; padding: 0.45rem 0.8rem; margin: 0.45rem 0 0.1rem; }
+body.sgn-scroll-shell > main > .page-actions{ flex: none; }
+.page-actions .cli-docked{ position: static; background: none; border: 0; padding: 0; margin: 0; z-index: auto; }
+.page-actions .cli-topinfo .cli-statusline{ flex-wrap: nowrap; min-width: 0; max-width: 100%; } /* el estado cabe en un renglón (lo que no cabe se corta con «…» y sale completo al sobreponer el ratón) */
+.page-actions .cli-topinfo .cli-statusline .cli-sub{ white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cli-tabs{ display: flex; gap: 0.3rem; align-items: flex-end; border-bottom: 1px solid var(--color-border); position: sticky; top: 0; z-index: 5; background: var(--color-surface); } /* las pestañas se quedan fijas al bajar (Daniel, 2026-11-29) */
 .cli-tab{ display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.95rem; border: 1px solid transparent; border-bottom: 0; border-radius: 0.8rem 0.8rem 0 0; font: inherit; font-size: 0.82rem; font-weight: 600; color: var(--color-text-secondary); background: none; cursor: pointer; min-width: 0; }
 .cli-tab:hover{ color: var(--color-accent); }
 .cli-tab[aria-selected="true"]{ background: var(--color-surface); border-color: var(--color-border); color: var(--color-accent); margin-bottom: -1px; }
@@ -10100,7 +10110,7 @@ input[type="color"].cli-company{ opacity: 0.55; }
 .cli-range{ flex: 1 1 8rem; min-width: 6rem; accent-color: var(--color-accent); cursor: pointer; }
 .cli-range:disabled{ cursor: default; opacity: 0.6; }
 .cli-rangeval{ min-width: 2.6rem; text-align: right; font-size: 0.74rem; font-variant-numeric: tabular-nums; opacity: 0.85; }
-.cli-prev{ position: sticky; top: 4.6rem; align-self: start; display: grid; gap: 0.6rem; }
+.cli-prev{ position: sticky; top: 3.6rem; align-self: start; display: grid; gap: 0.6rem; }
 .cli-prev-title{ margin: 0; font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
 .cli-pvtoggle{ display: none; align-items: center; justify-content: space-between; gap: 0.5rem; width: 100%; border: 1px solid var(--color-border); border-radius: 0.7rem; background: var(--color-surface); color: inherit; padding: 0.4rem 0.8rem; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .cli-pvtoggle i{ font-size: 1.2rem; transition: transform 0.15s; }
@@ -10133,7 +10143,7 @@ input[type="color"].cli-company{ opacity: 0.55; }
   .cli-tab-state{ font-size: 0; width: 0.55rem; height: 0.55rem; padding: 0; border-radius: 50%; background: #28aa5a; }
   .cli-tab[data-on="0"] .cli-tab-state{ background: var(--color-border); box-shadow: none; }
   .cli-actions{ width: 100%; }
-  #ma-root .cli-actions{ display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; align-items: center; }
+  #ma-topbar .cli-actions{ display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; align-items: center; }
   .cli-actions .btn{ justify-content: center; padding: 0.3rem 0.6rem; font-size: 0.74rem; min-height: 2.3rem; line-height: 1.15; text-align: center; }
   .cli-actions .cli-btn-lbl{ display: none; }
   .cli-actions .cli-btn-ico{ margin: 0; }

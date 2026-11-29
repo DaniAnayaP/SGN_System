@@ -869,11 +869,18 @@ margin: -15px 0 15px;
     padding: 0;
     border-radius: 50%;
     background: transparent;
-    border: 10px solid #fff;
+    border: 10px solid var(--cl-text, #fff);
 }
 .access-screen.cl-app .access-pw-mark.cl-mark{ min-width: 64px; padding: 8px 12px; margin-bottom: 1rem; }
 .access-screen.cl-app .access-pw-mark.cl-mark img{ max-width: 130px; max-height: 52px; }
 .access-screen.cl-app .access-pw-mark.cl-ring{ width: 64px; height: 64px; border-width: 8px; }
+/* diseño del inicio (Mi App, pieza 2b): letra, esquinas, contorno de los campos y color del texto. Cada variable --cl-* solo existe si el cliente cambió algo; el valor de respaldo es el de siempre. */
+.access-screen.cl-app .access-name,
+.access-screen.cl-app .access-pw-title,
+.cl-greet, .cl-welcome, .cl-enter, .access-screen.cl-app .access-btn,
+.access-screen.cl-app .access-pw-field input{ font-family: var(--cl-font, 'Poppins', sans-serif); }
+.access-screen.cl-app .access-name,
+.access-screen.cl-app .access-pw-title{ color: var(--cl-text, #fff); }
 .access-screen.cl-app .access-name{
     font-size: 1.05rem;
     font-weight: 700;
@@ -888,14 +895,14 @@ margin: -15px 0 15px;
     font-weight: 700;
     font-size: 1.6rem;
     line-height: 1.2;
-    color: #fff;
+    color: var(--cl-text, #fff);
     text-align: center;
 }
 .cl-welcome{
     margin-top: .35rem;
     font-size: .92rem;
     line-height: 1.4;
-    color: rgba(255, 255, 255, .92);
+    color: var(--cl-text-soft, rgba(255, 255, 255, .92));
     text-align: center;
     max-width: 20rem;
 }
@@ -906,7 +913,7 @@ margin: -15px 0 15px;
     background: var(--cl-button);
     color: #fff;
     border: none;
-    border-radius: .9rem;
+    border-radius: var(--cl-r-btn, .9rem);
     padding: .95rem;
     font-family: 'Poppins', sans-serif;
     font-weight: 700;
@@ -918,18 +925,21 @@ margin: -15px 0 15px;
     background: var(--cl-bg);
 }
 .access-screen.cl-app .access-pw-title{ letter-spacing: .04em; }
-.access-screen.cl-app .access-pw-back{ background: rgba(255, 255, 255, .16); color: #fff; }
+.access-screen.cl-app .access-pw-back{ background: var(--cl-field-bg, rgba(255, 255, 255, .16)); color: var(--cl-text, #fff); }
 .access-screen.cl-app .access-pw-field{
-    background: rgba(255, 255, 255, .14);
-    border-color: rgba(255, 255, 255, .3);
+    background: var(--cl-field-bg, rgba(255, 255, 255, .14));
+    border: var(--cl-field-border, 1px solid var(--cl-field-line, rgba(255, 255, 255, .3)));
+    border-radius: var(--cl-r-field, .7rem);
 }
+.access-screen.cl-app .access-pw-field input{ color: var(--cl-text, #fff); }
 .access-screen.cl-app .access-pw-field i:first-child,
-.access-screen.cl-app .access-pw-toggle{ color: rgba(255, 255, 255, .75); }
-.access-screen.cl-app .access-pw-field input::placeholder{ color: rgba(255, 255, 255, .6); }
-.access-screen.cl-app .access-pw-error{ color: #ffd2cd; }
+.access-screen.cl-app .access-pw-toggle{ color: var(--cl-icon, rgba(255, 255, 255, .75)); }
+.access-screen.cl-app .access-pw-field input::placeholder{ color: var(--cl-placeholder, rgba(255, 255, 255, .6)); }
+.access-screen.cl-app .access-pw-error{ color: var(--cl-error, #ffd2cd); }
 .access-screen.cl-app #access-pw-submit{
     background: var(--cl-button);
     color: #fff;
+    border-radius: var(--cl-r-btn, .9rem);
 }
 .access-screen.cl-app .access-icon-opt.primary .access-icon-circle{
     background: var(--cl-button);
@@ -951,7 +961,7 @@ margin: -15px 0 15px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.12);
     border: 1px solid rgba(255, 255, 255, 0.2);
-    color: #fff;
+    color: var(--cl-text, #fff);
     font-size: 1.2rem;
     display: flex;
     align-items: center;

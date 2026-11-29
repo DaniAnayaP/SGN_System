@@ -3056,6 +3056,33 @@ function clBackgroundCss(type, color1, color2, imageLayer, opts) {
     if (type === 'pattern') return `${fadeLayer}repeating-linear-gradient(60deg, rgba(255,255,255,.07) 0 14px, transparent 14px 28px), repeating-linear-gradient(-60deg, rgba(255,255,255,.05) 0 14px, transparent 14px 28px), linear-gradient(${angle}deg, ${color2}, ${color1} 60%, ${color2})`;
     return `${fadeLayer}linear-gradient(${angle}deg, ${color2}, ${color1} 55%, ${color2})`;
 }
+// Diseño del inicio (Mi App, pieza 2b): de lo guardado (style) salen las variables CSS --cl-*, y SOLO las de lo que el cliente cambió: sin cambios no sale ninguna y el inicio (página y app) queda como siempre.
+// La vista previa de los editores (previewStyle en OpTIMiApp.js y Admin-AppsClientes.js) arma lo mismo con sus propios nombres: si cambia uno, cambian los tres.
+const CL_FONT_STACKS = { system: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif", serif: "Georgia, 'Times New Roman', serif", humanist: "'Trebuchet MS', 'Segoe UI', Verdana, sans-serif" };
+const clLuma = (hex) => { const [r, g, b] = clRgb(hex); return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255; };
+// «Automático»: texto oscuro sobre un fondo claro y claro sobre uno oscuro. Con imagen solo se sabe si la capa de color es clara y fuerte (≥ 50 %); si no, claro.
+function clTextIsDark(mode, ctx) {
+    if (mode === 'dark') return true;
+    if (mode !== 'auto') return false;
+    if (ctx.type === 'image') return !!ctx.overlayColor && clLuma(ctx.overlayColor) > 0.6 && Number(ctx.overlay) >= 50;
+    if (ctx.type === 'solid') return clLuma(ctx.color1) > 0.6;
+    return (clLuma(ctx.color1) + clLuma(ctx.color2)) / 2 > 0.6;
+}
+function clStyleTokens(style, ctx) {
+    const st = style || {};
+    const vars = {};
+    if (st.radius === 'square') Object.assign(vars, { '--cl-r-card': '0px', '--cl-r-field': '0px', '--cl-r-btn': '0px' });
+    else if (st.radius === 'round') Object.assign(vars, { '--cl-r-card': '40px', '--cl-r-field': '999px', '--cl-r-btn': '999px' });
+    const edge = (width, colorValue) => `${Math.max(1, Math.min(4, Math.round(Number(width))))}px solid ${clHexOrEmpty(colorValue) || ctx.primary}`;
+    if (Number(st.cardBorderWidth) > 0) vars['--cl-card-border'] = edge(st.cardBorderWidth, st.cardBorderColor);
+    if (Number(st.fieldBorderWidth) > 0) vars['--cl-field-border'] = edge(st.fieldBorderWidth, st.fieldBorderColor);
+    if (CL_FONT_STACKS[st.font]) vars['--cl-font'] = CL_FONT_STACKS[st.font];
+    const dark = clTextIsDark(st.textColor, ctx);
+    if (dark) Object.assign(vars, { '--cl-text': '#1d1724', '--cl-text-soft': 'rgba(29,23,36,.85)', '--cl-field-bg': 'rgba(0,0,0,.06)', '--cl-field-line': 'rgba(0,0,0,.25)', '--cl-placeholder': 'rgba(29,23,36,.5)', '--cl-icon': 'rgba(29,23,36,.6)', '--cl-error': '#b3261e' });
+    const glass = !!st.glass;
+    if (glass) vars['--cl-glass-alpha'] = (Math.max(20, Math.min(95, Math.round(Number(st.glassOpacity) || 60))) / 100).toFixed(2);
+    return { vars, glass, dark };
+}
 // channel: 'web' (la dirección …/c/<clave>) o 'app' (el celular): cada canal se publica por separado.
 function clPublicView(slug, channel = 'web') {
     if (!/^[a-z0-9-]{3,40}$/.test(String(slug || ''))) return null;
@@ -3080,9 +3107,10 @@ function clPublicView(slug, channel = 'web') {
     const type = live.background.type;
     const bgOpts = { angle: live.background.angle, fade: live.background.fade, overlay: live.background.overlay, overlayColor: live.background.overlayColor };
     const background = clBackgroundCss(type, color1, color2, imageUrl ? `url("${imageUrl}")` : '', bgOpts);
+    const tokens = clStyleTokens(live.style, { type, color1, color2, overlay: bgOpts.overlay, overlayColor: bgOpts.overlayColor, primary });
     return {
         slug: config.slug, name: company.name, shortName: live.identity.shortName || company.suggestedShortName || '', iconColor: live.identity.iconColor || primary, iconVersion: config.iconVersion || '', logoData, imageData, logoUrl: logoData ? `/c/${config.slug}/img/logo?v=${version}` : '',
-        colors: { primary, button, page: clLighten(primary, 0.9), color1, color2 }, background, bgOpts, backgroundType: type, diagonal: !!live.background.diagonal,
+        colors: { primary, button, page: clLighten(primary, 0.9), color1, color2 }, background, bgOpts, tokens, backgroundType: type, diagonal: !!live.background.diagonal,
         texts: { greeting: !!live.texts.greeting, welcome: live.texts.welcome, formTitle: live.texts.formTitle, appButton: live.texts.appButton },
         show: { forgot: !!live.show.forgot, register: !!live.show.register, social: !!live.show.social, language: !!live.show.language, appLink: !!live.show.appLink, welcomeScreen: !!live.show.welcomeScreen, faceId: !!live.show.faceId },
     };
@@ -3096,6 +3124,7 @@ function clAppPayload(view) {
         bgCss: clBackgroundCss(view.backgroundType, view.colors.color1, view.colors.color2, view.imageData ? 'var(--cl-bg-image)' : '', view.bgOpts),
         bgCssPlain: clBackgroundCss(view.backgroundType === 'image' ? 'gradient' : view.backgroundType, view.colors.color1, view.colors.color2, '', view.bgOpts),
         diagonal: view.diagonal,
+        tokens: view.tokens.vars,
         texts: { greeting: view.texts.greeting, welcome: view.texts.welcome, formTitle: view.texts.formTitle, appButton: view.texts.appButton },
         show: { welcomeScreen: view.show.welcomeScreen, faceId: view.show.faceId },
     };
@@ -3121,7 +3150,8 @@ function clPageHtml(view) {
         show: { forgot: view.show.forgot, register: view.show.register, social: view.show.social, language: view.show.language, appLink: view.show.appLink },
     };
     const json = JSON.stringify(data).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-    const vars = `:root{--cl-primary:${view.colors.primary};--cl-button:${view.colors.button};--cl-page:${view.colors.page};--cl-bg:${view.background};}`;
+    const extra = Object.entries(view.tokens.vars).map(([name, value]) => `${name}:${value};`).join('');
+    const vars = `:root{--cl-primary:${view.colors.primary};--cl-button:${view.colors.button};--cl-page:${view.colors.page};--cl-bg:${view.background};${extra}}`;
     // Quien entra por primera vez con el aparato en español ve la página en español (después manda el idioma que elija).
     const iconV = view.iconVersion ? `?v=${view.iconVersion}` : '';
     const install = `<meta name="apple-mobile-web-app-title" content="${clEscHtml(view.shortName || view.name)}"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">`;
@@ -3134,7 +3164,7 @@ function clPageHtml(view) {
         .replace(/<link rel="apple-touch-icon"[^>]*>/, () => `<link rel="apple-touch-icon" href="/c/${view.slug}/icon-192.png${iconV}">`)
         .replace(/<meta name="theme-color"[^>]*>/, () => `<meta name="theme-color" content="${view.colors.primary}">`)
         .replace('</head>', () => `${head}</head>`)
-        .replace('<body>', () => '<body class="cl-mode">')
+        .replace('<body>', () => `<body class="cl-mode${view.tokens.glass ? ' cl-glass' : ''}">`)
         .replace('</body>', () => '<script src="/client-login.js" defer></script></body>');
 }
 // Opción C: instalar desde la dirección del cliente («Agregar a la pantalla de inicio» / «Instalar app») con SU ícono y su nombre corto, sin pasar por las tiendas. El manifiesto sale de lo PUBLICADO para computadora.

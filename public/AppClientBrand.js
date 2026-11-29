@@ -120,6 +120,8 @@
         screen.style.setProperty('--cl-primary', c.colors.primary);
         if (c.bgImage) screen.style.setProperty('--cl-bg-image', `url("${c.bgImage}")`);
         screen.style.setProperty('--cl-bg', c.bgImage ? c.bgCss : (c.bgCssPlain || c.bgCss));
+        // diseño del inicio (pieza 2b): letra, esquinas, contornos y color del texto; solo vienen las variables de lo que el cliente cambió (sin ellas todo queda como siempre)
+        if (c.tokens && typeof c.tokens === 'object') Object.entries(c.tokens).forEach(([name, value]) => { if (/^--cl-[a-z-]+$/.test(name) && typeof value === 'string') screen.style.setProperty(name, value); });
         fillMark(document.getElementById('access-mark'), c);
         fillMark(document.getElementById('access-pw-mark'), c);
         const name = document.getElementById('access-name');

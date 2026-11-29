@@ -15522,6 +15522,8 @@ function adminMainAlwaysIncluded(itemId) {
 // Salir, Departamento, Área y C. Costos se guardan cada uno con su propia llave (main / btn-departamento…) aunque en el árbol se vean dentro de «Configuración › Configuración botones», así que el renglón «Configuración botones» de la rueda
 // sale cuando el administrador tiene asignado alguno de ellos (con su módulo contratado, como los botones mismos) o el botón de Tamaño del Sistema, que también vive ahí.
 const ADMIN_BUTTON_CONFIG_IDS = ['btn-salir', 'btn-departamento', 'btn-area', 'btn-cc'];
+// Vale para CUALQUIER cuenta (Daniel, 2026-11-29: «al usuario le asigné configuración de botones y no se le habilitó»): en el árbol, marcar «Configuración botones» guarda esas cuatro llaves, no una llave «btn-config-botones», así que antes solo
+// el administrador del cliente veía el renglón; una persona con ellas asignadas no lo veía ni (si no tenía otro renglón de Configuración) la rueda.
 function adminButtonConfigHasShortcut() {
     return ADMIN_BUTTON_CONFIG_IDS.some((id) => hasMainButtonPermission(id) && (id === 'btn-salir' || contractedModuleKeys.includes(id))) || hasSettingsSubPermission('btn-tamano-sistema');
 }
@@ -16566,6 +16568,28 @@ function wrapPageScrollArea(breadcrumb) {
     while (breadcrumb.nextSibling) area.appendChild(breadcrumb.nextSibling);
     breadcrumb.after(area);
     document.body.classList.add('sgn-scroll-shell');
+}
+
+// Franja de ACCIONES fija de una pantalla (Daniel, 2026-11-29, «el C»: los botones de Guardar y Publicar en el encabezado, siempre visibles): una pantalla le entrega su barra de botones y queda
+// justo debajo de la barra de arriba y encima de la ruta, fuera del contenido que se desplaza (igual que ellas). Quien la entrega sigue dueño de sus botones (sus escuchas se conservan al mover el nodo).
+function setPageActions(node) {
+    const crumb = document.getElementById('breadcrumb-bar');
+    if (!node || !crumb || !crumb.parentElement) return false;
+    let host = document.getElementById('page-actions');
+    if (!host) {
+        host = document.createElement('div');
+        host.id = 'page-actions';
+        host.className = 'page-actions';
+        crumb.parentElement.insertBefore(host, crumb);
+    }
+    host.innerHTML = '';
+    host.appendChild(node);
+    host.hidden = false;
+    return true;
+}
+function clearPageActions() {
+    const host = document.getElementById('page-actions');
+    if (host) { host.innerHTML = ''; host.hidden = true; }
 }
 
 // Built once per page and inserted right after .top-bar — every dashboard
@@ -18336,6 +18360,7 @@ window.Dashboard = {
     get selectedArea() { return selectedArea; },
     getPanelCategories,
     watchLabelFit,
+    setPageActions, clearPageActions, // la franja de botones fija de una pantalla (Mi App, Apps Nuestros Clientes)
     autoAbbrLadder, // la escalera de abreviaturas de un nombre (la usan los botones que se achican, p. ej. los de Registros Información)
     // "Centro Costos" (Control Interno system column) at record-creation
     // time — only meaningful when exactly one cost center is active in the
