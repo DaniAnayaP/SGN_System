@@ -457,11 +457,26 @@ const foldCls = (v) => String(v || '').trim().toLowerCase().normalize('NFD').rep
 const FORMATS = ['general', 'int', 'dec1', 'dec2', 'money'];
 const classedList = () => [...((st.design && st.design.consulted) || []), ...((st.design && st.design.columns) || []), ...((st.design && st.design.added) || [])];
 const classKnown = () => [...new Set(classedList().map((x) => x.cls).filter(Boolean))];
+// El selector de clasificación (AnClassPicker.js): cada clasificación del análisis con su color y cuántas columnas la usan; el primer color libre; y el color que se eligió al CREAR una nueva (lo usa colorOfClass mientras ninguna columna la lleve).
+const classStats = () => {
+    const m = new Map();
+    classedList().forEach((x) => {
+        const k = foldCls(x.cls); if (!k) return;
+        if (!m.has(k)) m.set(k, { name: String(x.cls).trim(), n: 0, color: null });
+        const g = m.get(k); g.n += 1;
+        if (g.color === null && window.AnalysisKit.hasClassColor(x.color)) g.color = window.AnalysisKit.classColor(x.color);
+    });
+    return [...m.values()];
+};
+const nextClassColor = () => { const used = new Set(classedList().map((x) => x.color).filter(Number.isInteger)); for (let i = 0; i < CLASS_COLORS.length; i += 1) if (!used.has(i)) return i; return classedList().length % CLASS_COLORS.length; };
+const reserveClassColor = (cls, idx) => { if (!cls || !Number.isInteger(idx)) return; st.newClassColor = st.newClassColor || {}; st.newClassColor[foldCls(cls)] = idx; };
 const colorOfClass = (cls, skip) => {
     if (!cls) return null;
     const others = classedList().filter((x) => x !== skip);
     const same = others.find((x) => foldCls(x.cls) === foldCls(cls) && window.AnalysisKit.hasClassColor(x.color)); // el color puede ser de la paleta (número) o uno elegido (#rrggbb)
     if (same) return same.color;
+    const reserved = st.newClassColor && st.newClassColor[foldCls(cls)]; // una clasificación recién creada en el selector: el color que se eligió ahí
+    if (Number.isInteger(reserved)) return reserved;
     const used = new Set(others.map((x) => x.color).filter(Number.isInteger));
     for (let i = 0; i < CLASS_COLORS.length; i += 1) if (!used.has(i)) return i;
     return others.length % CLASS_COLORS.length;
@@ -2619,5 +2634,5 @@ function openAnnul(e) {
 }
 
 // ---- lo que las ventanas «De un archivo» y «Columnas base» (AnArchivoDialog.js) usan de esta pantalla ----
-window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, colorOfClass, classKnown, CLASS_COLORS, errorText, saveColumns, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit };
+window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit };
 })();

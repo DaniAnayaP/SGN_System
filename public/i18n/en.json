@@ -5878,6 +5878,21 @@
     "anSrcPend": "Where they come from: {from} → {to}",
     "anSrcPendN": "{n} columns",
     "anSrcPendN1": "1 column",
+    "anCpNone": "No classification",
+    "anCpCols": "{n} columns",
+    "anCpCols1": "1 column",
+    "anCpNew": "＋ New classification…",
+    "anCpCreate": "＋ Create “{name}”",
+    "anCpListLabel": "Classifications",
+    "anCpNewTitle": "New classification",
+    "anCpName": "Name",
+    "anCpNamePh": "Type the name",
+    "anCpColor": "Color",
+    "anCpColorN": "Color {n}",
+    "anCpHint": "The color is set automatically (the first free one); change it if you like.",
+    "anCpExists": "“{name}” already exists: that one is used, with its color.",
+    "anCpGo": "Create and use",
+    "anCpUse": "Use “{name}”",
     "anRemoveUsedLine": "“{name}” is used by: {users}.",
     "anRemoveUsedConfirm": "If you remove it, those formulas become empty (#REF!) and you would have to redo them. To change where it comes from without removing it, use the ⋮ of its header. Remove it anyway?",
     "anMetaName": "Name",
@@ -11176,7 +11191,7 @@
       "example": "Change = October consumption ÷ September consumption × 100; or the base 10 logarithm of the average + 1."
     },
     "anColClass": {
-      "what": "Groups the columns under a colored band above the File, with any name you like. Columns with the same name share the band and color; click the color circle to change it.",
+      "what": "Groups the columns under a colored band above the File, with any name you like. Columns with the same name share the band and color; click the color circle to change it. Touching the field opens the list of ALL the analysis's classifications, each with its color and how many columns use it (✓ the current one): pick one, \"No classification\" or \"＋ New classification…\". If you type, the list is filtered and, if none has that name, it offers \"＋ Create…\" (with the six colors; the first free one is preset). If you close the list without choosing (Esc or tapping outside), the field goes back to what it had: nothing is created by accident. With the keyboard: ↓ opens, ↑ ↓ move, Enter picks, Esc closes.",
       "example": "Consumption, Stock, Variation."
     },
     "anColFormat": {

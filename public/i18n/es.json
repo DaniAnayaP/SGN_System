@@ -5877,6 +5877,21 @@
     "anSrcPend": "De dónde salen: {from} → {to}",
     "anSrcPendN": "{n} columnas",
     "anSrcPendN1": "1 columna",
+    "anCpNone": "Sin clasificación",
+    "anCpCols": "{n} columnas",
+    "anCpCols1": "1 columna",
+    "anCpNew": "＋ Nueva clasificación…",
+    "anCpCreate": "＋ Crear «{name}»",
+    "anCpListLabel": "Clasificaciones",
+    "anCpNewTitle": "Nueva clasificación",
+    "anCpName": "Nombre",
+    "anCpNamePh": "Escribe el nombre",
+    "anCpColor": "Color",
+    "anCpColorN": "Color {n}",
+    "anCpHint": "El color se pone solo (el primero libre); cámbialo si quieres.",
+    "anCpExists": "Ya existe «{name}»: se usa esa, con su color.",
+    "anCpGo": "Crear y usar",
+    "anCpUse": "Usar «{name}»",
     "anRemoveUsedLine": "«{name}» la usan: {users}.",
     "anRemoveUsedConfirm": "Si la quitas, esas fórmulas quedan vacías (#REF!) y habría que rehacerlas. Para cambiar de dónde sale sin quitarla, usa el ⋮ de su encabezado. ¿Quitarla de todos modos?",
     "anMetaName": "Nombre",
@@ -11175,7 +11190,7 @@
       "example": "Variación = consumo de oct ÷ consumo de sep × 100; o el logaritmo base 10 del promedio + 1."
     },
     "anColClass": {
-      "what": "Agrupa las columnas bajo una banda de color arriba del Archivo, con el nombre que tú quieras. Las que se llaman igual comparten banda y color; el círculo de color se cambia con un clic.",
+      "what": "Agrupa las columnas bajo una banda de color arriba del Archivo, con el nombre que tú quieras. Las que se llaman igual comparten banda y color; el círculo de color se cambia con un clic. Al tocar el campo se abre la lista de TODAS las clasificaciones del análisis, cada una con su color y cuántas columnas la usan (✓ la actual): elige una, «Sin clasificación» o «＋ Nueva clasificación…». Si escribes, la lista se filtra y, si no existe ninguna con ese nombre, ofrece «＋ Crear…» (con los seis colores; el primero libre viene puesto). Si cierras la lista sin elegir (Esc o tocando fuera), el campo vuelve a lo que tenía: no se crea nada por accidente. Con el teclado: ↓ abre, ↑ ↓ se mueven, Enter elige, Esc cierra.",
       "example": "Consumo, Existencia, Variación."
     },
     "anColFormat": {
