@@ -11615,6 +11615,9 @@ button.an-link:focus-visible{ outline: 2px solid var(--color-accent); outline-of
 .reg-fm-extra{ display: flex; flex-direction: column; gap: 0.45rem; padding-bottom: 0.6rem; margin-bottom: 0.5rem; border-bottom: 1px dashed color-mix(in srgb, var(--color-accent) 35%, transparent); }
 .reg-fm-extra input[type="text"]{ width: 100%; font: inherit; font-size: 0.82rem; padding: 0.3rem 0.5rem; border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: 0.45rem; background: var(--color-surface); color: inherit; }
 .an-meta-src{ font-size: 0.78rem; }
+/* La fórmula de una columna agregada en el menú ⋮ (Daniel, 2026-11-28): en un cuadro de letra de código; si es larga, se desliza dentro del cuadro y se puede seleccionar para copiarla */
+.an-meta-fx-code{ display: block; max-height: 7.5rem; overflow: auto; padding: 0.35rem 0.55rem; border: 1px dashed var(--color-border, #e3d4e6); border-radius: 0.6rem; background: color-mix(in srgb, var(--color-accent, #d96ecf) 6%, var(--color-surface, #fff)); font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 0.78rem; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.an-meta-fx .reg-fm-clear{ align-self: center; }
 
 /* Análisis: columna «Comentarios» (Daniel, 2026-11-27) */
 td.an-cm{ cursor: pointer; min-width: 14rem; max-width: 22rem; white-space: normal; }

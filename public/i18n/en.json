@@ -5901,6 +5901,9 @@
     "anMetaSource": "Where it comes from",
     "anMetaSourceLive": "the latest one",
     "anMetaSourceBtn": "Change where it comes from…",
+    "anMetaFormula": "Formula",
+    "anMetaFormulaEdit": "Edit column…",
+    "anMetaFormulaStale": "This is the formula from the last time the analysis was built: this column has a change that is not applied yet.",
     "an2KeyTitle": "Key",
     "an2KeyHint": "each base column links to one from the file",
     "an2PickCol": "Choose the column…",
@@ -11305,6 +11308,10 @@
     "anMarkAll": {
       "what": "It shows up when you tap “Select”, next to that button, with the count of marked columns (“N of M marked”). It checks every column of the analysis at once (the added ones and those of each file, across all tabs; columns removed but not yet applied are not checked). With all checked it says “Clear marks” and releases them. Then you can edit or remove them together from the bar below.",
       "example": "Select → Mark everything → Edit → classification “2024”"
+    },
+    "anMetaFormula": {
+      "what": "The formula of this added column, written as in Excel: the letters are those of the table's columns (A, B, C…, the same ones you see on the chips of \"Relation of File Queries\"), functions carry their Spanish Excel names and arguments are separated with semicolons. It lets you review or copy the calculation without opening the column; \"Edit column…\" opens its window to change it. If the column has a change that is not applied yet, you see the formula from the last time the analysis was built. Comments and Selection columns are not calculated, so they have no formula.",
+      "example": "=H2*I2 · =SUMA(C2;D2;E2) · =SI(C2>0;\"With stock\";\"No stock\")"
     },
     "anOrigen": {
       "what": "Changes at once which file column several analysis columns take their data from (for example, from \"Stock\" to \"Total stock\"). The same window is reached two ways: with \"Select\" (check columns and use \"Where they come from…\") or with \"Change where they come from…\" above the columns of a file's tab (all of that file's columns go in). On the left are the file columns you use; on the right, the analysis columns that use it, all checked so you uncheck the ones you do not want to move. \"Move to:\" is another column of the same file (or \"Remove from the analysis\"). \"The latest\" columns stay the latest of the new column; those of a specific load move to that same load of the new one, and if the new one has no such load that column is left alone (it says which load is missing). \"Prepare the change\" stores it under \"Prepared changes\" and moves you to the next column; \"Send to the analysis\" leaves them unapplied, like everything else, until \"Refresh\", and each change can be undone from the bar. The name, classification, format and formulas do not change. It only works with free-table files.",

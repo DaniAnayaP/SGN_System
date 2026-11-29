@@ -5900,6 +5900,9 @@
     "anMetaSource": "De dónde sale",
     "anMetaSourceLive": "la más reciente",
     "anMetaSourceBtn": "Cambiar de dónde sale…",
+    "anMetaFormula": "Fórmula",
+    "anMetaFormulaEdit": "Editar columna…",
+    "anMetaFormulaStale": "Es la fórmula de la última vez que se armó el análisis: esta columna tiene un cambio sin aplicar.",
     "an2KeyTitle": "Llave",
     "an2KeyHint": "cada columna base se liga con una del archivo",
     "an2PickCol": "Elige la columna…",
@@ -11304,6 +11307,10 @@
     "anMarkAll": {
       "what": "Aparece al tocar «Seleccionar», junto a ese botón, con la cuenta de columnas marcadas («N marcadas de M»). Marca de una vez todas las columnas del análisis (las agregadas y las de cada archivo, de todas las pestañas; las quitadas sin aplicar no se marcan). Con todas marcadas dice «Quitar marcas» y las suelta. Después puedes editarlas o quitarlas juntas desde la barra de abajo.",
       "example": "Seleccionar → Marcar todo → Editar → clasificación «2024»"
+    },
+    "anMetaFormula": {
+      "what": "La fórmula de esta columna agregada, escrita como en Excel: las letras son las de las columnas de la tabla (A, B, C…, las mismas que ves en las fichas de «Relación de Consultas de Archivos»), las funciones llevan su nombre de Excel en español y los argumentos se separan con punto y coma. Sirve para revisar o copiar la cuenta sin abrir la columna; «Editar columna…» abre su cuadro para cambiarla. Si la columna tiene un cambio sin aplicar, aquí se ve la fórmula de la última vez que se armó el análisis. Las columnas de Comentarios y de Selección no se calculan, por eso no tienen fórmula.",
+      "example": "=H2*I2 · =SUMA(C2;D2;E2) · =SI(C2>0;\"Con existencia\";\"Sin existencia\")"
     },
     "anOrigen": {
       "what": "Cambia de golpe de qué columna del archivo sacan el dato varias columnas del análisis (por ejemplo, de «Exist» a «Existencia Total»). Se llega de dos maneras al mismo cuadro: con «Seleccionar» (marcas columnas y usas «De dónde salen…») o con «Cambiar de dónde salen…» arriba de las columnas de la pestaña de un archivo (entran todas las de ese archivo). A la izquierda están las columnas del archivo que estás usando; a la derecha, las columnas del análisis que la usan, todas marcadas para que quites las que no quieres mover. «Pasan a:» es otra columna del mismo archivo (o «Quitar del análisis»). Las «⟳ la más reciente» siguen siendo la más reciente de la columna nueva; las de una carga concreta pasan a esa misma carga de la nueva, y si la nueva no la trae esa columna no se toca (se dice cuál carga falta). «Preparar cambio» lo guarda en «Cambios preparados» y te pasa a la siguiente columna; «Pasar al análisis» los deja sin aplicar, igual que lo demás, hasta el «Actualizar», y cada cambio se puede deshacer desde la barra. El nombre, la clasificación, el formato y las fórmulas no cambian. Solo sirve con archivos de tabla libre.",

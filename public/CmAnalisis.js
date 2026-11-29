@@ -746,9 +746,16 @@ function buildMetaExtra(col, menu) {
         const live = (item.live || []).length ? `⟳ ${t('main.anMetaSourceLive')}` : '';
         src = `<div class="reg-fm-g"><small>${esc(t('main.anMetaSource'))}</small><span class="an-meta-src">${esc(regName(registryByKey(item.registry)) || item.registry)}${live ? ` · ${esc(live)}` : ''}</span><button type="button" class="reg-fm-clear" data-meta="source">${esc(t('main.anMetaSourceBtn'))}</button></div>`;
     }
+    // La fórmula de una columna agregada (Daniel, 2026-11-28, «Esta columna formulada, ¿cómo veo la fórmula?»): la misma «fórmula de Excel» que ya se ve dentro de su cuadro, ahora también en el ⋮ (el servidor la manda en cada columna agregada).
+    // Con un cambio sin aplicar en la columna se ve la de la última vez que se armó el análisis, y se avisa. Comentarios y Selección no se calculan: no tienen fórmula.
+    let fx = '';
+    if (!isFile && col.formula) {
+        const stale = pendingInfo().edited.has(`a:${id}`);
+        fx = `<div class="reg-fm-g an-meta-fx" data-help-key="anMetaFormula"><small>${esc(t('main.anMetaFormula'))}</small><code class="an-meta-fx-code" tabindex="0">${esc(col.formula)}</code>${stale ? `<p class="reg-fm-note">${esc(t('main.anMetaFormulaStale'))}</p>` : ''}<button type="button" class="reg-fm-clear" data-meta="editcol">${esc(t('main.anMetaFormulaEdit'))}</button></div>`;
+    }
     wrap.innerHTML = `<div class="reg-fm-g"><small>${esc(t('main.anMetaName'))}</small><input type="text" maxlength="80" autocomplete="off" data-meta="label" value="${esc(label)}"></div>
         <div class="reg-fm-g"><small>${esc(t('main.anMetaCls'))}</small><input type="text" maxlength="40" autocomplete="off" data-meta="cls" list="an-meta-cls-list" placeholder="${esc(t('main.anBulkClsNone'))}" value="${esc(item.cls || '')}"><datalist id="an-meta-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
-        <p class="reg-fm-note">${esc(t('main.anMetaNote'))}</p>${src}`;
+        <p class="reg-fm-note">${esc(t('main.anMetaNote'))}</p>${src}${fx}`;
     let busy = false;
     const commit = async () => {
         if (busy) return;
@@ -763,7 +770,10 @@ function buildMetaExtra(col, menu) {
     };
     wrap.addEventListener('change', (event) => { if (event.target.dataset.meta === 'label' || event.target.dataset.meta === 'cls') commit(); });
     wrap.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.target.dataset && event.target.dataset.meta) { event.preventDefault(); commit(); } });
-    wrap.addEventListener('click', (event) => { if (event.target.closest('[data-meta="source"]')) { menu.close(); window.AnalysisPage.openFileColumn(id); } });
+    wrap.addEventListener('click', (event) => {
+        if (event.target.closest('[data-meta="source"]')) { menu.close(); window.AnalysisPage.openFileColumn(id); }
+        else if (event.target.closest('[data-meta="editcol"]')) { menu.close(); openAddedDialog(id); } // «Editar columna…»: el mismo cuadro de un clic en su ficha
+    });
     return wrap;
 }
 // ---- el apartado «Columnas consultadas» (Daniel, 2026-11-27: «Archivo consultado → Categoría consultada → Columna consultada») y «Columnas agregadas» ----
