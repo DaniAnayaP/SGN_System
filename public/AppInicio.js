@@ -1782,7 +1782,20 @@ function openNotificationsSheet() {
         </div>
         <div class="notif-active-label"></div>
         <div class="notif-list"></div>
+        <button type="button" class="notif-push-btn" data-help-key="pushOpen"><i class="bx bx-mobile-vibration" aria-hidden="true"></i> <span>${t('main.pushOpen')}</span></button>
     `;
+    // Avisos al celular (Conecta, etapa 3): la misma ventana que el pie de la campana de la web (PushSettings.js, se carga la primera vez)
+    sheet.querySelector('.notif-push-btn').addEventListener('click', () => {
+        scrim.remove();
+        new Promise((resolve, reject) => {
+            if (window.PushSettings) { resolve(); return; }
+            const el = document.createElement('script');
+            el.src = 'PushSettings.js';
+            el.onload = resolve;
+            el.onerror = reject;
+            document.head.appendChild(el);
+        }).then(() => window.PushSettings.open({ t: (key, params) => t(key, params) })).catch(() => {});
+    });
     sheet.querySelectorAll('.notif-tab').forEach((btn) => {
         btn.addEventListener('click', () => renderNotifTab(sheet, btn.dataset.tab));
     });

@@ -8071,6 +8071,65 @@
     "msgTabPlans": "Planes",
     "msgTabNotices": "Avisos",
     "msgTabMentions": "Menciones",
+    "pushOpen": "Avisos al celular",
+    "pushTitle": "Avisos al celular",
+    "pushClose": "Cerrar",
+    "pushIntro": "Recibe en tu celular un aviso corto cuando algo te toque: mensajes, comunicados, autorizaciones y alertas. En la pantalla bloqueada solo se ve quién escribe y las primeras palabras.",
+    "pushThisDevice": "Este aparato",
+    "pushStateOn": "Este aparato recibe avisos.",
+    "pushStateOff": "Este aparato todavía no recibe avisos.",
+    "pushStateNative": "La App de Android todavía no recibe avisos. Para recibirlos, abre el sistema en el navegador del celular (Chrome) y agrégalo a tu pantalla de inicio.",
+    "pushStateIosInstall": "En iPhone: abre el sistema en Safari, toca Compartir › «Agregar a pantalla de inicio» y ábrelo desde ahí (iOS 16.4 o más reciente). Luego vuelve aquí para activarlo.",
+    "pushStateUnsupported": "Este navegador no puede recibir avisos. Prueba con Chrome, Edge o Safari actualizados.",
+    "pushStateDenied": "Los avisos están bloqueados para este sitio. Permítelos en la configuración del navegador o del celular y vuelve aquí.",
+    "pushEnable": "Activar en este aparato",
+    "pushDisable": "Dejar de recibir aquí",
+    "pushTest": "Enviar aviso de prueba",
+    "pushEnabled": "Listo: este aparato recibirá avisos.",
+    "pushDisabled": "Este aparato ya no recibe avisos.",
+    "pushTestSent": "Aviso de prueba enviado: debe llegar en unos segundos.",
+    "pushTestNone": "No se pudo entregar el aviso de prueba.",
+    "pushInstalled": "App instalada",
+    "pushCatsTitle": "Qué avisos quiero",
+    "pushMandatory": "Obligatorio",
+    "pushCat_messages": "Mensajes",
+    "pushCatHint_messages": "Chats, grupos y canales de Conecta.",
+    "pushCat_mentions": "@Menciones",
+    "pushCatHint_mentions": "Cuando te mencionan por tu nombre o con @todos.",
+    "pushCat_announcements": "Comunicados",
+    "pushCatHint_announcements": "Los nuevos y los recordatorios de «Enterado».",
+    "pushCat_authorize": "Por autorizar",
+    "pushCatHint_authorize": "Algo que espera tu autorización.",
+    "pushCat_requests": "Respuestas a mis solicitudes",
+    "pushCatHint_requests": "Cuando autorizan o rechazan lo que pediste.",
+    "pushCat_alerts": "Alertas de activos",
+    "pushCatHint_alerts": "Mantenimiento, calibración y límites. No se pueden apagar y suenan aunque sea horario silencioso.",
+    "pushCat_plans": "Planes de trabajo",
+    "pushCatHint_plans": "Te compartieron un plan, te mencionaron o algo vence.",
+    "pushCat_notices": "Otros avisos del sistema",
+    "pushCatHint_notices": "Cambios en datos que sigues, soporte y accesos.",
+    "pushQuietTitle": "Horario silencioso",
+    "pushQuietOn": "No avisar en este horario",
+    "pushQuietHint": "Lo urgente y las alertas de activos sí suenan; lo demás espera a que termine el horario.",
+    "pushQuietFrom": "De",
+    "pushQuietTo": "A",
+    "pushDevicesTitle": "Mis aparatos",
+    "pushNoDevices": "Todavía no activas ningún aparato.",
+    "pushDeviceThis": "Este",
+    "pushDeviceRemove": "Quitar",
+    "pushDeviceRemoved": "Aparato quitado.",
+    "pushDeviceFailing": "No responde",
+    "pushDeviceLast": "Último aviso: {when}",
+    "pushDeviceNever": "Todavía sin avisos",
+    "pushPlat_ios": "iPhone",
+    "pushPlat_android": "Android",
+    "pushPlat_desktop": "Computadora",
+    "pushErr_default": "No se pudo completar. Intenta de nuevo.",
+    "pushErr_PUSH_NO_DEVICES": "Primero activa este aparato.",
+    "pushErr_PUSH_SUBSCRIPTION_INVALID": "Este aparato no pudo activarse. Intenta de nuevo.",
+    "pushErr_PUSH_NOT_AVAILABLE": "Los avisos al celular son para las cuentas de una compañía.",
+    "pushErr_PUSH_DEVICE_NOT_FOUND": "Ese aparato ya no está en tu lista.",
+    "annBannerPush": "Activa los avisos al celular para enterarte aunque no tengas el sistema abierto.",
     "chPeopleTodayOne": "1 integrante hoy",
     "chNoMsgs": "Sin mensajes todavía",
     "messagesNode_channels": "Canales",
@@ -10840,6 +10899,38 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "pushOpen": {
+      "what": "Abre tus avisos al celular: activar este aparato, qué avisos quieres, el horario silencioso y un aviso de prueba.",
+      "example": "Activar los avisos en tu celular."
+    },
+    "pushModal": {
+      "what": "Aquí decides cómo te llegan los avisos al celular. Todo se guarda al momento.",
+      "example": "Apagar «Planes de trabajo» y dejar el horario de 10 pm a 6 am."
+    },
+    "pushDevice": {
+      "what": "El estado de ESTE aparato (celular o navegador): si recibe avisos, y el botón para activarlo o quitarlo. En iPhone hay que agregar el sistema a la pantalla de inicio primero.",
+      "example": "Activar en este aparato."
+    },
+    "pushEnable": {
+      "what": "Pide permiso al aparato y lo registra para recibir avisos. Solo lo nuevo llega: lo que ya existía al activarlo no se manda.",
+      "example": "Tocar «Permitir» cuando el celular lo pregunte."
+    },
+    "pushTest": {
+      "what": "Manda un aviso de prueba a tus aparatos para comprobar que llegan (aunque sea horario silencioso).",
+      "example": "Ver «Avisos activados» en la pantalla del celular."
+    },
+    "pushCats": {
+      "what": "Prende o apaga cada tipo de aviso. Las alertas de activos son obligatorias: no se apagan y suenan aunque sea horario silencioso.",
+      "example": "Apagar «Otros avisos del sistema»."
+    },
+    "pushQuiet": {
+      "what": "En este horario los avisos normales esperan y llegan juntos cuando termina. Lo urgente y las alertas de activos sí suenan. Se usa la hora de tu celular.",
+      "example": "De 10:00 pm a 6:00 am."
+    },
+    "pushDevices": {
+      "what": "Los celulares y navegadores donde recibes avisos. Quita el que ya no uses.",
+      "example": "Quitar «iPhone · Safari» si cambiaste de celular."
+    },
     "chInfo": {
       "what": "Muestra qué junta al canal, sus integrantes de hoy y, a quien lo administra, renombrar y archivar.",
       "example": "Canal «Sitio PRUEB» · 12 integrantes hoy."

@@ -14822,8 +14822,15 @@ document.querySelectorAll('.top-bar-actions-list').forEach((container) => {
                 <a class="btn ns-ask" href="Soporte.html?new=1"><i class="bx bx-plus" aria-hidden="true"></i> <span data-i18n="main.notificationsSupportAsk"></span></a>
             </div>
         </div>
+        <div class="notifications-foot"><button type="button" class="notifications-push-btn" data-help-key="pushOpen"><i class="bx bx-mobile-vibration" aria-hidden="true"></i> <span data-i18n="main.pushOpen">${t('main.pushOpen')}</span></button></div>
     `;
     wrapper.appendChild(dropdown);
+    // Avisos al celular (Conecta, etapa 3): la ventana para activar este aparato y elegir qué avisos llegan (PushSettings.js, se carga la primera vez)
+    dropdown.querySelector('.notifications-push-btn').addEventListener('click', (event) => {
+        event.stopPropagation();
+        closeNotificationsMenu();
+        loadScriptOnce('PushSettings.js').then(() => window.PushSettings.open({ t: (key) => t(key) })).catch(() => showToast(t('main.msgLoadError'), 'error'));
+    });
     // «Solicitudes» no cabía en su pestaña y salía «Solicitud…»: si no cabe, se abrevia (watchLabelFit)
     watchLabelFit(dropdown.querySelector('.notifications-tabs'), '.notifications-tab-label');
     notificationsListEl = dropdown.querySelector('[data-role="list"]');
@@ -14861,6 +14868,13 @@ document.addEventListener('keydown', (event) => {
 
 if (document.getElementById('notifications-menu')) {
     loadNotifications();
+    // Un aviso al celular de «Por autorizar», «Avisos» o «Alertas» abre Inicio con #bell=<pestaña>: la campana se abre sola en esa pestaña
+    const bellHash = /^#bell=(alertas|avisos|solicitudes|autorizar)$/.exec(location.hash || '');
+    if (bellHash) {
+        activeNotificationTab = bellHash[1];
+        try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sin historial */ }
+        setTimeout(() => { const bellBtn = document.getElementById('notifications-btn'); if (bellBtn) bellBtn.click(); }, 500);
+    }
 }
 
 // --- Sidebar search: live-filters the menu items actually rendered right

@@ -8071,6 +8071,65 @@
     "msgTabPlans": "Plans",
     "msgTabNotices": "Notices",
     "msgTabMentions": "Mentions",
+    "pushOpen": "Phone notifications",
+    "pushTitle": "Phone notifications",
+    "pushClose": "Close",
+    "pushIntro": "Get a short notification on your phone when something is for you: messages, announcements, approvals and alerts. On the lock screen you only see who writes and the first words.",
+    "pushThisDevice": "This device",
+    "pushStateOn": "This device receives notifications.",
+    "pushStateOff": "This device does not receive notifications yet.",
+    "pushStateNative": "The Android App does not receive notifications yet. To get them, open the system in your phone’s browser (Chrome) and add it to your home screen.",
+    "pushStateIosInstall": "On iPhone: open the system in Safari, tap Share › “Add to Home Screen” and open it from there (iOS 16.4 or newer). Then come back here to turn it on.",
+    "pushStateUnsupported": "This browser cannot receive notifications. Try an up-to-date Chrome, Edge or Safari.",
+    "pushStateDenied": "Notifications are blocked for this site. Allow them in the browser or phone settings and come back here.",
+    "pushEnable": "Turn on for this device",
+    "pushDisable": "Stop receiving here",
+    "pushTest": "Send a test notification",
+    "pushEnabled": "Done: this device will receive notifications.",
+    "pushDisabled": "This device no longer receives notifications.",
+    "pushTestSent": "Test notification sent: it should arrive in a few seconds.",
+    "pushTestNone": "The test notification could not be delivered.",
+    "pushInstalled": "Installed App",
+    "pushCatsTitle": "Which notifications I want",
+    "pushMandatory": "Required",
+    "pushCat_messages": "Messages",
+    "pushCatHint_messages": "Connect chats, groups and channels.",
+    "pushCat_mentions": "@Mentions",
+    "pushCatHint_mentions": "When someone mentions you by name or with @everyone.",
+    "pushCat_announcements": "Announcements",
+    "pushCatHint_announcements": "New ones and “Got it” reminders.",
+    "pushCat_authorize": "To authorize",
+    "pushCatHint_authorize": "Something waiting for your approval.",
+    "pushCat_requests": "Answers to my requests",
+    "pushCatHint_requests": "When what you asked for is approved or rejected.",
+    "pushCat_alerts": "Asset alerts",
+    "pushCatHint_alerts": "Maintenance, calibration and limits. They cannot be turned off and they sound even during quiet hours.",
+    "pushCat_plans": "Work plans",
+    "pushCatHint_plans": "A plan was shared with you, you were mentioned or something is due.",
+    "pushCat_notices": "Other system notices",
+    "pushCatHint_notices": "Changes in data you follow, support and access.",
+    "pushQuietTitle": "Quiet hours",
+    "pushQuietOn": "Do not notify during these hours",
+    "pushQuietHint": "Urgent items and asset alerts still sound; the rest waits until quiet hours end.",
+    "pushQuietFrom": "From",
+    "pushQuietTo": "To",
+    "pushDevicesTitle": "My devices",
+    "pushNoDevices": "You have not turned on any device yet.",
+    "pushDeviceThis": "This one",
+    "pushDeviceRemove": "Remove",
+    "pushDeviceRemoved": "Device removed.",
+    "pushDeviceFailing": "Not responding",
+    "pushDeviceLast": "Last notification: {when}",
+    "pushDeviceNever": "No notifications yet",
+    "pushPlat_ios": "iPhone",
+    "pushPlat_android": "Android",
+    "pushPlat_desktop": "Computer",
+    "pushErr_default": "It could not be completed. Try again.",
+    "pushErr_PUSH_NO_DEVICES": "Turn on this device first.",
+    "pushErr_PUSH_SUBSCRIPTION_INVALID": "This device could not be turned on. Try again.",
+    "pushErr_PUSH_NOT_AVAILABLE": "Phone notifications are for company accounts.",
+    "pushErr_PUSH_DEVICE_NOT_FOUND": "That device is no longer in your list.",
+    "annBannerPush": "Turn on phone notifications to know even when the system is closed.",
     "chPeopleTodayOne": "1 member today",
     "chNoMsgs": "No messages yet",
     "messagesNode_channels": "Channels",
@@ -10840,6 +10899,38 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "pushOpen": {
+      "what": "Opens your phone notifications: turn on this device, which notifications you want, quiet hours and a test notification.",
+      "example": "Turn on notifications on your phone."
+    },
+    "pushModal": {
+      "what": "Here you decide how notifications reach your phone. Everything is saved right away.",
+      "example": "Turn off “Work plans” and keep quiet hours from 10 pm to 6 am."
+    },
+    "pushDevice": {
+      "what": "The status of THIS device (phone or browser): whether it receives notifications, and the button to turn it on or off. On iPhone the system must be added to the home screen first.",
+      "example": "Turn on for this device."
+    },
+    "pushEnable": {
+      "what": "Asks the device for permission and registers it to receive notifications. Only new things arrive: what already existed when you turned it on is not sent.",
+      "example": "Tap “Allow” when the phone asks."
+    },
+    "pushTest": {
+      "what": "Sends a test notification to your devices to check they arrive (even during quiet hours).",
+      "example": "See “Notifications on” on the phone screen."
+    },
+    "pushCats": {
+      "what": "Turns each kind of notification on or off. Asset alerts are required: they cannot be turned off and they sound even during quiet hours.",
+      "example": "Turn off “Other system notices”."
+    },
+    "pushQuiet": {
+      "what": "During these hours normal notifications wait and arrive together when it ends. Urgent items and asset alerts still sound. Your phone’s time is used.",
+      "example": "From 10:00 pm to 6:00 am."
+    },
+    "pushDevices": {
+      "what": "The phones and browsers where you receive notifications. Remove the ones you no longer use.",
+      "example": "Remove “iPhone · Safari” if you changed phones."
+    },
     "chInfo": {
       "what": "Shows what gathers the channel, today’s members and, to whoever manages it, rename and archive.",
       "example": "Channel “Site PRUEB” · 12 members today."

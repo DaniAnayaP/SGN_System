@@ -1039,7 +1039,7 @@ function toggle() { if (isOpen()) close(); else open(); }
 // La pantalla completa (Conecta.html): arma las tres columnas en `root`. Si la dirección trae #chat=ID o #group=ID, abre esa conversación.
 async function mountFull(root) {
     if (panel && !full) close(); // el panel flotante, si ya se había abierto en esta página
-    const wanted = /^#(chat|group|channel)=(\d+)$/.exec(location.hash || ''); // se lee antes: al armar la pantalla vacía la dirección se limpia
+    const wanted = WANTED_HASH.exec(location.hash || ''); // se lee antes: al armar la pantalla vacía la dirección se limpia
     full = { root, left: null, center: null, side: null };
     root.innerHTML = '<div class="conecta"><section class="conecta-left"></section><section class="conecta-center" data-help-key="msgFull"></section><aside class="conecta-side" data-help-key="msgFullSide"></aside></div>';
     full.root = root.querySelector('.conecta');
@@ -1054,13 +1054,22 @@ async function mountFull(root) {
     await loadAll();
     clearInterval(pollTimer);
     pollTimer = setInterval(() => { if (!document.hidden && state.view === 'list') loadAll(); }, 30000);
-    const m = wanted;
-    if (m) {
-        const id = Number(m[2]);
-        if (m[1] === 'chat') { const found = state.chats.find((c) => c.id === id); if (found) openChat(id, found.userName); }
-        else if (m[1] === 'channel') { const found = state.channels.find((c) => c.id === id); if (found) openChannel(id, found.name); }
-        else { const found = state.groups.find((g) => g.id === id); if (found) openGroup(id, found.name, found.memberCount); }
+    openWanted(wanted);
+    // un aviso al celular lleva a #chat=ID, #group=ID, #channel=ID o #ann=ID (comunicado); si Conecta ya estaba abierta, la dirección nueva abre eso
+    if (!hashBound) {
+        hashBound = true;
+        window.addEventListener('hashchange', () => { const next = WANTED_HASH.exec(location.hash || ''); if (next && full) loadAll().then(() => openWanted(next)); });
     }
+}
+const WANTED_HASH = /^#(chat|group|channel|ann)=(\d+)$/;
+let hashBound = false;
+function openWanted(m) {
+    if (!m) return;
+    const id = Number(m[2]);
+    if (m[1] === 'chat') { const found = state.chats.find((c) => c.id === id); if (found) openChat(id, found.userName); }
+    else if (m[1] === 'channel') { const found = state.channels.find((c) => c.id === id); if (found) openChannel(id, found.name); }
+    else if (m[1] === 'ann') { state.tab = 'announcements'; openAnn(id, 'received'); }
+    else { const found = state.groups.find((g) => g.id === id); if (found) openGroup(id, found.name, found.memberCount); }
 }
 
 window.Messages = { open, close, toggle, isOpen, mountFull };

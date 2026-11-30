@@ -642,7 +642,7 @@ const {
     setSupportCaseStatus, getSupportGeneral, getSupportGeneralById, listOpenSupportGenerals, listSupportGeneralCases, createSupportGeneral, linkSupportCasesToGeneral, markSupportCaseClassified, setSupportGeneralNotified, listSimilarSupportCases, getSupportUserRole, listSupportSameRolePeople,
     getSupportCaseById, listSupportPeople, getSupportPersonById, getSupportPerson, upsertSupportPerson, respondSupportPerson, markSupportPersonEscalated, listDueSupportPeople, listSupportAcceptedCaseIds, isSupportParticipant, listSupportUsersByIds, getSupportOrgChart,
     listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
-    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread, THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
+    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread, threadPushAudience, pushAccountOf, listAnnouncementPushItems, THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
 } = require('./db');
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
 const { GROUPS_TO_DELETE, GROUPS_TO_KEEP, MAX_BACKUP_AGE_MS, FILE_PREFIXES } = require('./systemReset');
@@ -2573,6 +2573,7 @@ app.post('/api/business/threads/:type/:id/comments', requireAuth, (req, res) => 
     if (result.error) return threadFail(res, result);
     if (ctx.subject.planId) touchWorkPlan(ctx.subject.planId); // comentar es un movimiento del plan: sube en «último movimiento»
     if (typeof ctx.subject.afterPost === 'function') ctx.subject.afterPost(result.comment); // lo propio de cada tipo (en los chats, last_message_at; en los niveles de la implementación, el evento del comentario)
+    pushNewComment(ctx, result.comment, req); // el aviso al celular de quien lo recibe (chats, grupos y canales)
     res.set('Cache-Control', 'no-store');
     res.status(201).json(result);
 });
@@ -23406,6 +23407,12 @@ app.get('/api/business/notifications', requireAuth, (req, res) => {
             autorizar: colors.autorizar.map(asNotification),
         });
     }
+    const out = buildClientNotifications(req);
+    delete out.resolvedMine;
+    res.json(out);
+});
+// El contenido de la campana de una cuenta de un cliente. Lo usan la ruta de arriba y el envío de avisos al celular (que arma lo mismo para una cuenta sin sesión abierta: de req solo se lee req.user).
+function buildClientNotifications(req) {
     generateMaintenanceAlerts(req.user.clientId); // preventivo por vencer o vencido y fallas altas o abiertas mucho tiempo (máx. cada 5 minutos)
     syncAssetAlerts(req.user.clientId, req.user.isTestAccount); // alertas por activo (límites, horarios, calibración y mantenimiento del modelo)
     generateCalibrationAlerts(req.user.clientId); // los avisos de calibración por vencer / vencida salen cuando alguien abre la campana (máx. cada 5 minutos)
@@ -23444,14 +23451,206 @@ app.get('/api/business/notifications', requireAuth, (req, res) => {
     const assetMineResolved = listAssetAuthorizationsRequestedBy(req.user.clientId, req.user.sub, ['approved', 'rejected'], req.user.isTestAccount).map(asAssetAuth);
     processSupportEscalations();
     const treeNotices = listTreeNoticesForUser(req.user.sub).map((n) => ({ ...n, seen_at: n.seenAt })).map((n) => (n.kind === 'support' && n.participantId ? { ...n, pStatus: (getSupportPersonById(n.participantId) || {}).status || '' } : n));
-    res.json({
+    // lo que ya me contestaron (sale en Avisos): el envío al celular lo usa para avisar la respuesta una sola vez
+    const resolvedMine = [...listPendingChangesRequestedBy(req.user.clientId, req.user.sub, ['approved', 'rejected']), ...catalogMineResolved, ...assetMineResolved, ...layoutRequests.avisos.map(asLayoutNotification)];
+    return {
+        resolvedMine,
         alertas: [...treeNotices.filter(isAlertNotice), ...listAccessDeniedAlertsForUser(req.user.clientId, req.user.sub)],
         // Los avisos de "Color actualizado" / "Orden actualizado" del Árbol de Permisos Maestro (a quien se le modificó) van aquí también.
-        avisos: [...listPendingChangesRequestedBy(req.user.clientId, req.user.sub, ['approved', 'rejected']), ...catalogMineResolved, ...assetMineResolved, ...layoutRequests.avisos.map(asLayoutNotification), ...treeNotices.filter((n) => !isAlertNotice(n))],
+        avisos: [...resolvedMine, ...treeNotices.filter((n) => !isAlertNotice(n))],
         solicitudes: [...listPendingChangesRequestedBy(req.user.clientId, req.user.sub, ['pending']), ...catalogMinePending, ...assetMinePending, ...layoutRequests.solicitudes.map(asLayoutNotification)],
         // Pedidos de acceso de la Mesa de ayuda de Soporte (kind 'support-access'): le tocan al administrador de la empresa, que da el acceso o lo niega aquí.
         autorizar: [...autorizar, ...catalogToAct, ...assetToAct, ...layoutRequests.autorizar.map(asLayoutNotification), ...supportAccessToAct(req).map((r) => ({ ...r, kind: 'support-access' }))],
+    };
+}
+
+// ---- Avisos al celular (Conecta, etapa 3) --------------------------------------------------------------------------------------------------------------------------
+// Web Push: cada persona activa sus aparatos (un celular con el App instalada, un navegador) y elige qué avisos quiere; push.js guarda y envía, y aquí se decide DE DÓNDE salen:
+//  - un mensaje nuevo de chat, grupo o canal (pushNewComment, al instante, con @menciones aparte);
+//  - todo lo demás, cada 30 segundos, con lo mismo que ve la campana (collectPushItems): por autorizar, respuestas a mis solicitudes, alertas de activos (los generadores de alertas corren aquí
+//    también: antes solo corrían cuando alguien abría la campana), avisos del sistema, planes de trabajo y comunicados (nuevos y recordatorios).
+// Nunca se repite un aviso (push_sent) y al activar el primer aparato lo que ya existía NO se manda (baselinePushFor): solo lo nuevo.
+const push = require('./push');
+if (process.env.SGN_PUSH_SINK) {
+    // pruebas: en vez de mandar a los servidores de avisos, cada envío se anota en un archivo
+    push.setSender(async (subscription, payload, options) => { if (subscription.endpoint.includes('/gone/')) { const gone = new Error('gone'); gone.statusCode = 410; throw gone; } fs.appendFileSync(process.env.SGN_PUSH_SINK, `${JSON.stringify({ endpoint: subscription.endpoint, payload: JSON.parse(payload), options })}\n`); });
+}
+try { push.init(); } catch (err) { console.error('[avisos celular] no se pudieron preparar las llaves:', err.message); }
+const pushBi = (es, en) => ({ es, en });
+const pushFirst = (name) => String(name == null ? '' : name).trim().split(/\s+/)[0] || '';
+const pushShort = (text, n) => push.clip(text, n);
+const pushId = (prefix, item) => `${prefix}:${item.id != null ? item.id : (item.seq != null ? item.seq : String(JSON.stringify(item)).length)}`;
+// De un aviso del sistema (saas_tree_notices) a su categoría, texto corto y si es urgente. Nunca lleva valores de datos: solo qué pasó.
+function describeTreeNotice(n) {
+    const asset = n.assetCode ? `${n.assetCode}${n.text ? `: ${pushShort(n.text, 70)}` : ''}` : pushShort(n.text || '', 80);
+    if (n.kind === 'asset-alert') return { category: 'alerts', urgent: true, title: pushBi('Alerta de activo', 'Asset alert'), body: pushBi(asset, asset) };
+    if (n.kind === 'calibration' && n.alertKind === 'due') return { category: 'alerts', urgent: true, title: pushBi('Calibración vencida', 'Calibration overdue'), body: pushBi(asset, asset) };
+    if (n.kind === 'maintenance' && n.alertKind === 'program-due') return { category: 'alerts', urgent: true, title: pushBi('Mantenimiento por hacer', 'Maintenance due'), body: pushBi(asset, asset) };
+    if (n.kind === 'maintenance' && n.alertKind === 'fault-high') return { category: 'alerts', urgent: true, title: pushBi('Falla de prioridad alta', 'High-priority fault'), body: pushBi(asset, asset) };
+    if (n.kind === 'maintenance' && n.alertKind === 'fault-stale') return { category: 'alerts', urgent: true, title: pushBi('Falla abierta hace mucho', 'Long-open fault'), body: pushBi(asset, asset) };
+    if (['calibration', 'maintenance', 'asset-activity'].includes(n.kind)) return { category: 'notices', title: pushBi('Novedad de activos', 'Asset update'), body: pushBi(asset, asset) };
+    if (n.kind === 'data-change') return { category: 'notices', title: pushBi('Un dato que sigues cambió', 'Data you follow changed'), body: pushBi(pushShort(n.actorLabel || '', 80), pushShort(n.actorLabel || '', 80)) };
+    if (n.kind === 'color-updated' || n.kind === 'order-updated') return { category: 'notices', title: pushBi('Se actualizó el árbol de permisos', 'The permission tree was updated'), body: pushBi('', '') };
+    if (n.kind === 'support') return { category: 'notices', title: pushBi('Novedad en soporte', 'Support update'), body: pushBi('', '') };
+    return { category: 'notices', title: pushBi('Tienes un aviso nuevo', 'You have a new notice'), body: pushBi('', '') };
+}
+// Todo lo que HOY tiene esta persona para avisar (sin enviar nada): [{ key, category, title, body, url, urgent, tag }].
+function collectPushItems(acct) {
+    const req = { user: acct };
+    const items = [];
+    const add = (item) => items.push({ url: '/Inicio-en.html', ...item });
+    let bell = { alertas: [], autorizar: [], resolvedMine: [] };
+    try { bell = buildClientNotifications(req); } catch (err) { console.error('[avisos celular] campana:', err.message); }
+    // por autorizar
+    bell.autorizar.forEach((item) => {
+        const kind = item.kind || 'pc';
+        const who = pushFirst(item.requested_by || item.requestedBy || item.requestedByLabel || '');
+        let body = pushBi(who ? `${who} pidió un cambio` : 'Hay un cambio por autorizar', who ? `${who} asked for a change` : 'A change is waiting for your approval');
+        if (kind === 'catalog-request') body = pushBi('Piden un valor nuevo en un catálogo', 'A new catalog value was requested');
+        else if (kind === 'asset-auth') body = pushBi(`Autorización de activo${item.assetCode ? `: ${item.assetCode}` : ''}`, `Asset authorization${item.assetCode ? `: ${item.assetCode}` : ''}`);
+        else if (kind === 'color-request') body = pushBi('Solicitud de color u orden', 'Color or order request');
+        else if (kind === 'support-access') body = pushBi('Piden un acceso', 'Someone asked for access');
+        add({ key: pushId(`auth:${kind}`, item), category: 'authorize', title: pushBi('Por autorizar', 'To authorize'), body, url: '/Inicio-en.html#bell=autorizar', tag: 'sgn-authorize' });
     });
+    // la respuesta a lo que yo pedí
+    bell.resolvedMine.forEach((item) => {
+        const ok = item.status === 'approved';
+        add({ key: `${pushId(`req:${item.kind || 'pc'}`, item)}:${item.status || ''}`, category: 'requests', title: ok ? pushBi('Tu solicitud fue autorizada', 'Your request was approved') : pushBi('Tu solicitud fue rechazada', 'Your request was rejected'), body: pushBi('Mira los detalles en Avisos', 'See the details in Notices'), url: '/Inicio-en.html#bell=avisos', tag: 'sgn-requests' });
+    });
+    // alertas de acceso negado (alguien intentó entrar a algo sin permiso)
+    bell.alertas.filter((a) => a.acting_user_label !== undefined).forEach((a) => {
+        add({ key: pushId('ad', a), category: 'notices', title: pushBi('Alerta de acceso', 'Access alert'), body: pushBi(pushShort(a.acting_user_label, 70), pushShort(a.acting_user_label, 70)), url: '/Inicio-en.html#bell=alertas', tag: 'sgn-access' });
+    });
+    // avisos del sistema y alertas de activos
+    listTreeNoticesForUser(acct.sub).forEach((n) => {
+        if (n.kind === 'notice-sent') return; // la confirmación para quien lo mandó
+        const d = describeTreeNotice(n);
+        add({ key: `tn:${n.id}`, category: d.category, title: d.title, body: d.body, urgent: !!d.urgent, url: `/Inicio-en.html#bell=${isAlertNotice(n) ? 'alertas' : 'avisos'}`, tag: d.urgent ? `sgn-alert-${n.id}` : 'sgn-notices' });
+    });
+    // planes de trabajo: te compartieron uno, te mencionaron, algo vence
+    try {
+        listMessageNotices(acct.clientId, acct.sub, new Date().toISOString().slice(0, 10)).forEach((n) => {
+            const p = n.params || {};
+            const planUrl = `/PlanesTrabajo.html#plan=${n.planId}${n.itemId ? `&item=${n.itemId}` : ''}`;
+            if (n.kind === 'shared' && n.unread) add({ key: `pl:${n.key}`, category: 'plans', title: pushBi(p.by ? `${pushFirst(p.by)} te compartió un plan` : 'Te compartieron un plan', p.by ? `${pushFirst(p.by)} shared a plan with you` : 'A plan was shared with you'), body: pushBi(pushShort(p.planTitle || '', 80), pushShort(p.planTitle || '', 80)), url: planUrl, tag: 'sgn-plans' });
+            else if (n.kind === 'mention' && n.unread) add({ key: `pl:${n.key}`, category: 'mentions', title: pushBi(p.by ? `${pushFirst(p.by)} te mencionó` : 'Te mencionaron', p.by ? `${pushFirst(p.by)} mentioned you` : 'You were mentioned'), body: pushBi(pushShort(p.snippet || '', 80), pushShort(p.snippet || '', 80)), url: planUrl, tag: 'sgn-plans' });
+            else if (n.kind === 'due') add({ key: `pl:${n.key}:${n.severity}`, category: 'plans', title: n.severity === 'late' ? pushBi('Algo de tus planes ya venció', 'Something in your plans is overdue') : pushBi('Algo de tus planes vence pronto', 'Something in your plans is due soon'), body: pushBi(pushShort(`${p.planTitle || ''}`, 80), pushShort(`${p.planTitle || ''}`, 80)), url: planUrl, tag: 'sgn-plans' });
+        });
+    } catch (err) { /* sin planes */ }
+    // comunicados: nuevos y recordatorios
+    try {
+        listAnnouncementPushItems(acct.clientId, acct.sub).forEach((a) => {
+            const urgent = a.priority === 'urgent';
+            const body = pushBi(`${pushFirst(a.authorName) ? `${pushFirst(a.authorName)}: ` : ''}${pushShort(a.title, 80)}`, `${pushFirst(a.authorName) ? `${pushFirst(a.authorName)}: ` : ''}${pushShort(a.title, 80)}`);
+            add({ key: `ann:${a.id}`, category: 'announcements', urgent, title: urgent ? pushBi('Comunicado urgente', 'Urgent announcement') : pushBi('Nuevo comunicado', 'New announcement'), body, url: `/Conecta.html#ann=${a.id}`, tag: `sgn-ann-${a.id}` });
+            const pending = a.requireAck ? !a.ackAt : !a.readAt;
+            if (a.remindedAt && pending) add({ key: `annr:${a.id}:${a.remindedAt}`, category: 'announcements', urgent, title: a.requireAck ? pushBi('Falta tu «Enterado»', 'Your “Got it” is missing') : pushBi('Comunicado sin leer', 'Unread announcement'), body, url: `/Conecta.html#ann=${a.id}`, tag: `sgn-ann-${a.id}` });
+        });
+    } catch (err) { /* sin comunicados */ }
+    return items;
+}
+// Al activar el primer aparato: lo que ya existe se marca como avisado, sin mandarlo.
+function baselinePushFor(userId) {
+    const acct = pushAccountOf(userId);
+    if (!acct) return;
+    push.markSent(userId, collectPushItems(acct).map((i) => i.key));
+    push.setBaseline(userId);
+}
+function pushPollUser(userId) {
+    const acct = pushAccountOf(userId);
+    if (!acct) return;
+    if (!push.getPrefs(userId).baselinedAt) { baselinePushFor(userId); return; }
+    collectPushItems(acct).forEach((item) => push.notify(userId, item));
+}
+let pushLastPrune = 0;
+function runPushPoll() {
+    try {
+        push.flushPending();
+        const users = push.usersWithDevices();
+        if (!users.length) return;
+        // los generadores de alertas de activos corren aquí también (máx. cada 5 minutos por compañía; antes solo corrían al abrir la campana)
+        const scopes = new Map();
+        users.forEach((u) => { const a = pushAccountOf(u.userId); if (a) scopes.set(`${a.clientId}:${a.isTestAccount ? 1 : 0}`, { clientId: a.clientId, isTest: a.isTestAccount }); });
+        scopes.forEach(({ clientId, isTest }) => {
+            [() => generateMaintenanceAlerts(clientId), () => syncAssetAlerts(clientId, isTest), () => generateCalibrationAlerts(clientId)].forEach((run) => { try { run(); } catch (err) { console.error('[avisos celular] alertas:', err.message); } });
+        });
+        try { processSupportEscalations(); } catch (err) { /* sin soporte */ }
+        users.forEach((u) => { try { pushPollUser(u.userId); } catch (err) { console.error('[avisos celular] persona', u.userId, err.message); } });
+        if (Date.now() - pushLastPrune > 6 * 3600 * 1000) { pushLastPrune = Date.now(); push.pruneSent(); }
+    } catch (err) {
+        console.error('[avisos celular] revisión:', err.message);
+    }
+}
+setInterval(runPushPoll, Math.max(500, Number(process.env.SGN_PUSH_POLL_MS) || 30000)).unref();
+// Un mensaje nuevo de chat, grupo o canal: al instante a quien le toca. Con @mención (por nombre o @todos) va como mención; si esa persona apagó las menciones, como mensaje normal.
+function pushNewComment(ctx, comment, req) {
+    try {
+        if (!comment || !['chat', 'chat-group', 'channel'].includes(ctx.type)) return;
+        const audience = threadPushAudience(req.user.clientId, ctx.type, ctx.id, req.user.sub);
+        if (!audience || !audience.userIds.length) return;
+        const authorFull = String(comment.authorName || req.user.name || '').trim();
+        const author = pushFirst(authorFull);
+        const text = comment.body ? pushShort(comment.body, 80) : null;
+        const kind = ctx.type === 'chat' ? 'chat' : (ctx.type === 'channel' ? 'channel' : 'group');
+        const url = `/Conecta.html#${kind}=${ctx.id}`;
+        const tag = `conecta-${kind}-${ctx.id}`;
+        const bodyOf = (l) => `${author}: ${text != null ? text : (l === 'en' ? 'Attachment' : 'Archivo adjunto')}`;
+        const mentioned = new Set((comment.mentions || []).map((m) => m.userId));
+        audience.userIds.forEach((uid) => {
+            if (mentioned.has(uid) || comment.mentionsAll) {
+                const r = push.notify(uid, { category: 'mentions', title: pushBi(`${author} te mencionó${audience.name ? ` en ${audience.name}` : ''}`, `${author} mentioned you${audience.name ? ` in ${audience.name}` : ''}`), body: pushBi(bodyOf('es'), bodyOf('en')), url, tag });
+                if (r.skipped !== 'off') return;
+            }
+            push.notify(uid, { category: 'messages', title: audience.name || authorFull, body: pushBi(bodyOf('es'), bodyOf('en')), url, tag });
+        });
+    } catch (err) {
+        console.error('[avisos celular] mensaje:', err.message);
+    }
+}
+// Las rutas: la llave pública, mis aparatos y preferencias, activar un aparato, quitarlo, y un aviso de prueba. Solo cuentas de una compañía.
+const pushGate = (req, res) => {
+    if (req.user.clientId) return true;
+    res.status(404).json({ message: 'Los avisos al celular son de las cuentas de una compañía.', code: 'PUSH_NOT_AVAILABLE' });
+    return false;
+};
+const pushPrefsOut = (userId) => { const p = push.getPrefs(userId); return { categories: p.categories, quiet: p.quiet, tz: p.tz, lang: p.lang }; };
+app.get('/api/push/public-key', requireAuth, (req, res) => {
+    if (!pushGate(req, res)) return;
+    res.set('Cache-Control', 'no-store');
+    res.json({ key: push.publicKey() });
+});
+app.get('/api/me/push', requireAuth, (req, res) => {
+    if (!pushGate(req, res)) return;
+    const endpoint = typeof req.query.endpoint === 'string' ? req.query.endpoint : '';
+    res.set('Cache-Control', 'no-store');
+    res.json({ categories: push.CATEGORIES, prefs: pushPrefsOut(req.user.sub), devices: push.listDevices(req.user.sub, endpoint) });
+});
+app.post('/api/me/push/subscribe', requireAuth, (req, res) => {
+    if (!pushGate(req, res)) return;
+    const body = req.body || {};
+    const result = push.saveSubscription({ userId: req.user.sub, clientId: req.user.clientId }, body.subscription, { label: body.label, lang: body.lang, tz: body.tz, userAgent: req.get('user-agent') });
+    if (result.error) return res.status(400).json({ message: 'La suscripción no es válida.', code: result.error });
+    if (result.first || !push.getPrefs(req.user.sub).baselinedAt) { try { baselinePushFor(req.user.sub); } catch (err) { console.error('[avisos celular] baseline:', err.message); } }
+    res.set('Cache-Control', 'no-store');
+    res.status(201).json({ id: result.id });
+});
+app.patch('/api/me/push/prefs', requireAuth, (req, res) => {
+    if (!pushGate(req, res)) return;
+    push.savePrefs(req.user.sub, req.body);
+    res.set('Cache-Control', 'no-store');
+    res.json({ prefs: pushPrefsOut(req.user.sub) });
+});
+app.delete('/api/me/push/devices/:id', requireAuth, (req, res) => {
+    if (!pushGate(req, res)) return;
+    if (!push.removeDevice(req.user.sub, req.params.id)) return res.status(404).json({ message: 'Ese aparato ya no está en tu lista.', code: 'PUSH_DEVICE_NOT_FOUND' });
+    res.json({ ok: true });
+});
+app.post('/api/me/push/test', requireAuth, async (req, res) => {
+    if (!pushGate(req, res)) return;
+    if (!push.hasDevices(req.user.sub)) return res.status(409).json({ message: 'Todavía no activas ningún aparato.', code: 'PUSH_NO_DEVICES' });
+    const sent = await push.sendTest(req.user.sub);
+    res.set('Cache-Control', 'no-store');
+    res.json({ sent });
 });
 
 // Alguien abrió una pantalla a la que su cuenta no tiene acceso (la pantalla le mostró "No tienes acceso a esta pantalla"): se le avisa a su jefe directo y, si ese puesto

@@ -54,7 +54,7 @@ const FILES = [
     'AppCapacidadAlmacenamiento.html', 'AppCapacidadAlmacenamiento.js',
     'AppLayout.html', 'AppLayout.js', 'LayoutCalc.js', 'LayoutScene3D.js', 'HelpMode.js',
     path.join('vendor', 'three', 'three.min.js'),
-    'manifest.json', 'sw.js',
+    'manifest.json', 'sw.js', 'PushSettings.js', 'PushSettings.css',
     path.join('icons', 'icon-512.png'),
     path.join('data', 'menu.json'),
     path.join('i18n', 'en.json'),

@@ -1808,6 +1808,12 @@ body.help-mode-active *{
     margin: 0 0.7rem 0.5rem;
     border-radius: 0.4rem;
 }
+/* Avisos al celular (Conecta, etapa 3): el acceso al pie de la hoja de notificaciones */
+.notif-push-btn{
+    display: flex; align-items: center; gap: 0.5rem; width: 100%; margin-top: 0.4rem; padding: 0.7rem 0.4rem; border: 0; border-top: 1px solid var(--home-border);
+    background: transparent; color: var(--home-text-primary); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer; text-align: left;
+}
+.notif-push-btn i{ font-size: 1.25rem; color: var(--home-accent); }
 .notif-list{
     padding: 0.6rem 0.9rem 0.4rem;
     display: flex;

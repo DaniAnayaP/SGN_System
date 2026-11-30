@@ -21379,6 +21379,60 @@ db.exec(`
     );
     CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_channels_target ON chat_channels (client_id, is_test, kind, ref) WHERE archived_at IS NULL;
 `);
+// ---- Conecta, etapa 3: avisos al celular (Web Push) ----
+// push_vapid: las llaves del servidor (una sola fila, se generan solas la primera vez). push_subscriptions: cada celular o navegador que activó avisos (el endpoint lo da el sistema de avisos del aparato). push_prefs: qué avisos quiere cada persona, su horario silencioso y su zona horaria.
+// push_sent: lo que ya se le avisó (para no repetir). push_pending: lo que llegó en horario silencioso y espera a que termine.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS push_vapid (
+        id          INTEGER PRIMARY KEY CHECK (id = 1),
+        public_key  TEXT NOT NULL,
+        private_key TEXT NOT NULL,
+        created_at  TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id     INTEGER NOT NULL,
+        client_id   INTEGER,
+        endpoint    TEXT NOT NULL UNIQUE,
+        p256dh      TEXT NOT NULL,
+        auth        TEXT NOT NULL,
+        label       TEXT NOT NULL DEFAULT '',
+        platform    TEXT NOT NULL DEFAULT '',
+        created_at  TEXT NOT NULL,
+        last_ok_at  TEXT,
+        last_error  TEXT NOT NULL DEFAULT '',
+        failures    INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions (user_id);
+    CREATE TABLE IF NOT EXISTS push_prefs (
+        user_id         INTEGER PRIMARY KEY,
+        categories_json TEXT NOT NULL DEFAULT '{}',
+        quiet_on        INTEGER NOT NULL DEFAULT 1,
+        quiet_from      TEXT NOT NULL DEFAULT '22:00',
+        quiet_to        TEXT NOT NULL DEFAULT '06:00',
+        tz              TEXT NOT NULL DEFAULT '',
+        lang            TEXT NOT NULL DEFAULT 'es',
+        baselined_at    TEXT,
+        updated_at      TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS push_sent (
+        user_id INTEGER NOT NULL,
+        key     TEXT NOT NULL,
+        sent_at TEXT NOT NULL,
+        PRIMARY KEY (user_id, key)
+    );
+    CREATE TABLE IF NOT EXISTS push_pending (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id    INTEGER NOT NULL,
+        category   TEXT NOT NULL,
+        title      TEXT NOT NULL,
+        body       TEXT NOT NULL,
+        url        TEXT NOT NULL,
+        tag        TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_push_pending_user ON push_pending (user_id);
+`);
 const CHANNEL_KINDS = ['site', 'department', 'area', 'costCenter', 'position'];
 const CHANNEL_LIMITS = { name: 60, perClient: 200, memberCacheMs: Number(process.env.SGN_CHANNEL_CACHE_MS) >= 0 && process.env.SGN_CHANNEL_CACHE_MS !== undefined ? Number(process.env.SGN_CHANNEL_CACHE_MS) : 20000 };
 const CHANNEL_WORKER_SQL = 'SELECT user_id AS userId, job_position_id AS pos, assigned_departments AS d, assigned_areas AS a, assigned_sites AS s, assigned_cost_centers AS c FROM hr_workers WHERE client_id = ? AND user_id IS NOT NULL';
@@ -21561,6 +21615,41 @@ function resolveChannelThread(clientId, userId, id) {
         canMentionAll: !!nodes.mentionAll && memberIds.some((uid) => uid !== userId),
         afterPost: () => db.prepare('UPDATE chat_channels SET last_message_at = ? WHERE id = ?').run(workPlanNow(), ch.id),
     };
+}
+// A quién le toca el aviso al celular de un mensaje nuevo (Conecta, etapa 3): { kind, name, userIds } sin quien lo escribió; null si el hilo no es de Conecta o no existe. name = el nombre del grupo o del canal (en un chat, vacío: el título es quien escribe).
+function threadPushAudience(clientId, type, id, authorId) {
+    const threadId = Number(id);
+    if (type === 'chat') {
+        const conv = db.prepare('SELECT * FROM chat_conversations WHERE id = ? AND client_id = ?').get(threadId, clientId);
+        if (!conv) return null;
+        return { kind: 'chat', name: '', userIds: [conv.user_low_id, conv.user_high_id].filter((u) => u !== authorId) };
+    }
+    if (type === 'chat-group') {
+        const g = db.prepare('SELECT * FROM chat_groups WHERE id = ? AND client_id = ?').get(threadId, clientId);
+        if (!g) return null;
+        return { kind: 'group', name: g.name, userIds: db.prepare('SELECT user_id AS id FROM chat_group_members WHERE group_id = ? AND left_at IS NULL').all(g.id).map((r) => r.id).filter((u) => u !== authorId) };
+    }
+    if (type === 'channel') {
+        const ch = db.prepare('SELECT * FROM chat_channels WHERE id = ? AND client_id = ? AND archived_at IS NULL').get(threadId, clientId);
+        if (!ch) return null;
+        return { kind: 'channel', name: ch.name, userIds: channelMemberIds(clientId, ch).filter((u) => u !== authorId) };
+    }
+    return null;
+}
+// La cuenta de una persona con la forma de req.user que usan las funciones de la campana (para armar lo mismo sin sesión abierta); null si ya no está activa o no es de una compañía.
+function pushAccountOf(userId) {
+    const u = db.prepare('SELECT id, name, username, role, client_id AS clientId, is_client_admin AS isAdmin, COALESCE(is_test_account, 0) AS isTest, active FROM users WHERE id = ?').get(userId);
+    if (!u || u.active === 0 || u.clientId == null) return null;
+    return { sub: u.id, clientId: u.clientId, isClientAdmin: u.isAdmin === 1, isTestAccount: u.isTest === 1, role: u.role, name: u.name, username: u.username };
+}
+// Lo que de los comunicados le toca avisar al celular de esta persona: los ya publicados en la última semana (no retirados) con si ya los leyó, su «Enterado» y cuándo se le recordó.
+function listAnnouncementPushItems(clientId, userId) {
+    const now = workPlanNow();
+    const since = new Date(Date.now() - 7 * 86400000).toISOString().replace('T', ' ').replace('Z', '');
+    return db.prepare(`SELECT a.id, a.title, a.priority, a.require_ack AS requireAck, a.author_name AS authorName, a.author_user_id AS authorId, r.read_at AS readAt, r.ack_at AS ackAt, r.reminded_at AS remindedAt
+        FROM announcements a JOIN announcement_recipients r ON r.announcement_id = a.id AND r.user_id = ?
+        WHERE a.client_id = ? AND a.cancelled_at IS NULL AND a.publish_at <= ? AND a.publish_at >= ? ORDER BY a.id`).all(userId, clientId, now, since)
+        .map((a) => ({ ...a, requireAck: a.requireAck === 1, authorName: a.authorId != null ? threadUserName(a.authorId, a.authorName) : a.authorName }));
 }
 // Los mensajes de canal sin leer: solo de los canales donde soy integrante (no los que veo por administrar).
 function channelUnreadRows(clientId, userId) {
@@ -25101,6 +25190,6 @@ module.exports = {
     getUserGrantChangeLog,
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, TEAM_LIMITS, teamActivityState, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem,
     addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan,
-    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread,
+    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread, threadPushAudience, pushAccountOf, listAnnouncementPushItems,
     THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
 };

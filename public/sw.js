@@ -90,3 +90,47 @@ self.addEventListener('fetch', (event) => {
         })
     );
 });
+
+// ---------------------------------------------------------------------------
+// Avisos al celular (Conecta, etapa 3). El servidor manda un aviso corto {title, body, url, tag, urgent}; aquí se muestra y, al tocarlo, se abre la pantalla que lo origina.
+// En iPhone cada aviso recibido DEBE mostrarse (si no, el sistema cancela la suscripción), por eso nunca se descarta uno. Las alertas urgentes se quedan en pantalla hasta tocarlas.
+// ---------------------------------------------------------------------------
+self.addEventListener('push', (event) => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { data = { title: 'SGN', body: event.data ? event.data.text() : '' }; }
+    event.waitUntil(self.registration.showNotification(data.title || 'SGN', {
+        body: data.body || '',
+        icon: '/icons/icon-512.png',
+        badge: '/icons/icon-512.png',
+        tag: data.tag || undefined,
+        renotify: !!data.tag,
+        requireInteraction: !!data.urgent,
+        data: { url: data.url || '/' },
+    }));
+});
+
+self.addEventListener('notificationclick', (event) => {
+    event.notification.close();
+    const target = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+    event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+        const samePage = windows.find((w) => w.url.split('#')[0] === target.split('#')[0]);
+        const any = samePage || windows[0];
+        if (any && 'focus' in any) return any.focus().then((w) => ((w || any).navigate ? (w || any).navigate(target) : null));
+        return self.clients.openWindow(target);
+    }));
+});
+
+// Si el sistema cambia la suscripción del aparato, se vuelve a pedir y se le avisa al servidor (la sesión viaja en la cookie).
+self.addEventListener('pushsubscriptionchange', (event) => {
+    event.waitUntil((async () => {
+        try {
+            const key = (await (await fetch('/api/push/public-key', { credentials: 'include' })).json()).key;
+            const pad = '='.repeat((4 - (key.length % 4)) % 4);
+            const raw = atob((key + pad).replace(/-/g, '+').replace(/_/g, '/'));
+            const applicationServerKey = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+            const sub = await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
+            const csrf = (await (await fetch('/api/auth/csrf-token', { credentials: 'include' })).json()).csrfToken;
+            await fetch('/api/me/push/subscribe', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json', 'x-csrf-token': csrf }, body: JSON.stringify({ subscription: sub.toJSON() }) });
+        } catch { /* sin sesión o sin conexión: la persona lo activa otra vez desde «Avisos al celular» */ }
+    })());
+});
