@@ -22312,7 +22312,7 @@ app.post('/api/business/hr-workers', requireAuth, async (req, res) => {
     const positionDepartments = jobPosition ? getJobPositionDepartments(jobPosition.id).filter((key) => options.departments.includes(key)) : [];
     const resolved = resolveHrAssignment({
         clientId: req.user.clientId, forTestAccount: req.user.isTestAccount, current: { departments: null, sites: null, costCenters: null },
-        patch: { departments: positionDepartments.length ? positionDepartments : (jobPosition && center ? 'all' : null), sites: chosenSites, costCenters: center ? [center.id] : 'all' },
+        patch: { departments: positionDepartments.length ? positionDepartments : (jobPosition && center ? 'all' : null), sites: chosenSites, costCenters: center ? [center.id] : null }, // sin centro elegido: NINGÚN centro (Daniel, 2026-11-30); los centros se asignan después en Mi Recurso Humano › Asignación a laborar
     });
     if (!resolved.ok) return res.status(400).json({ message: resolved.message });
     const assignment = resolved.value;

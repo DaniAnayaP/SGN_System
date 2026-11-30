@@ -3595,6 +3595,10 @@ function renderDataTableZoomControls() {
             zoomButtons.push(inBtn);
         }
         zoom.prepend(...zoomButtons);
+        // Los botones de la pantalla que van en la MISMA barra de la tabla, a la izquierda, en lugar de ocupar un renglón aparte (Daniel, 2026-11-30, «aquí se pierde mucho espacio»: «Reestablecer Roles» en Usuarios).
+        // Se marcan con data-toolbar-lead="<id de la tabla>"; quien no lo marca queda como estaba.
+        const lead = tableKey ? document.querySelector(`[data-toolbar-lead="${tableKey}"]`) : null;
+        if (lead && lead.parentElement !== zoom) { lead.classList.add('data-table-lead'); zoom.prepend(lead); }
         if (!existing) wrapper.insertAdjacentElement('beforebegin', zoom);
     });
     setDataTableFontSize(getDataTableFontSize());
