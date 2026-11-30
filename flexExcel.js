@@ -210,8 +210,8 @@ function styleOf(f, extra = {}) {
 
 // ---- lo que dice cada texto del libro (es/en) --------------------------------------------------------------------------------------------------------------
 const T = {
-    es: { data: 'Datos', summary: 'Resumen', general: 'DATOS GENERALES', kpis: 'INDICADORES', registry: 'Registro', lastLoad: 'Última carga', file: 'Archivo cargado', loadedBy: 'Cargado por', downloadedBy: 'Descargado por', downloadedAt: 'Descargado el', filters: 'Filtros aplicados', none: 'Ninguno', search: 'Búsqueda', colFilters: 'Filtros de columna', rows: 'Renglones', columns: 'Columnas', visible: 'visibles', of: 'de', days: 'Días del mes', sum: 'Suma', avg: 'Promedio', distinct: 'distintos', total: 'Total', vs: 'Contra', up: 'sube', down: 'baja', same: 'igual', downloadedOn: 'Descargado el', at: 'a las', by: 'por' },
-    en: { data: 'Data', summary: 'Summary', general: 'GENERAL DATA', kpis: 'INDICATORS', registry: 'Record', lastLoad: 'Last load', file: 'Loaded file', loadedBy: 'Loaded by', downloadedBy: 'Downloaded by', downloadedAt: 'Downloaded on', filters: 'Filters applied', none: 'None', search: 'Search', colFilters: 'Column filters', rows: 'Rows', columns: 'Columns', visible: 'visible', of: 'of', days: 'Days in month', sum: 'Sum', avg: 'Average', distinct: 'distinct', total: 'Total', vs: 'Versus', up: 'up', down: 'down', same: 'same', downloadedOn: 'Downloaded on', at: 'at', by: 'by' },
+    es: { data: 'Datos', summary: 'Resumen', general: 'DATOS GENERALES', kpis: 'INDICADORES', registry: 'Registro', lastLoad: 'Última carga', file: 'Archivo cargado', loadedBy: 'Cargado por', downloadedBy: 'Descargado por', downloadedAt: 'Descargado el', filters: 'Filtros aplicados', none: 'Ninguno', search: 'Búsqueda', colFilters: 'Filtros de columna', rows: 'Renglones', columns: 'Columnas', visible: 'visibles', of: 'de', days: 'Días del mes', sum: 'Suma', avg: 'Promedio', distinct: 'distintos', total: 'Total', vs: 'Contra', up: 'sube', down: 'baja', same: 'igual', downloadedOn: 'Descargado el', at: 'a las', by: 'por', totals: 'Totales' },
+    en: { data: 'Data', summary: 'Summary', general: 'GENERAL DATA', kpis: 'INDICATORS', registry: 'Record', lastLoad: 'Last load', file: 'Loaded file', loadedBy: 'Loaded by', downloadedBy: 'Downloaded by', downloadedAt: 'Downloaded on', filters: 'Filters applied', none: 'None', search: 'Search', colFilters: 'Column filters', rows: 'Rows', columns: 'Columns', visible: 'visible', of: 'of', days: 'Days in month', sum: 'Sum', avg: 'Average', distinct: 'distinct', total: 'Total', vs: 'Versus', up: 'up', down: 'down', same: 'same', downloadedOn: 'Downloaded on', at: 'at', by: 'by', totals: 'Totals' },
 };
 const MONTHS = { es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'], en: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] };
 const pad2 = (n) => String(n).padStart(2, '0');
@@ -268,7 +268,8 @@ function effectiveColumns(columns, format, sampleRows, decOverride = null, numbe
 //   columns: [{ key, label, name, group ('key'|'data'|'value'|'load'), kind }]   meta: { lang, tz, registryName, by, lastLoad: { fileName, loadedBy, createdAt }|null, filtersText, totalColumns }
 // Mismo cálculo que downloadPresets.colWidth (no se importa de allá: downloadPresets.js ya usa este archivo)
 const DLP_colWidth = (cw, labelLength, defaultWidth) => (cw === 'header' ? Math.min(60, Math.max(8, Number(labelLength) + 4)) : (cw === 'min' ? 8 : defaultWidth));
-async function writeWorkbook({ stream, batches, columns, format, meta, decOverride = null }) {
+// totals (opcional): una entrada por columna que se baja, { fn, v } (el cálculo que la persona eligió en la franja Σ y su resultado) o null; con alguno, el Excel lleva un último renglón de totales
+async function writeWorkbook({ stream, batches, columns, format, meta, decOverride = null, totals = null }) {
     // decOverride también puede venir en la personalización (format.numbers.dec); lo que la persona ve en pantalla manda sobre ella
     const lang = meta.lang === 'en' ? 'en' : 'es';
     const tt = T[lang];
@@ -320,7 +321,8 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     });
     const bdLayers = classLayers.concat(columns.map((c, i) => DL.layerOfBd(DL.bdOf(eff[i].f.bd), i, i)).filter(Boolean));
     const allLines = bdLayers.concat(fmt.lines && fmt.lines.length ? fmt.lines : []);
-    const grid = allLines.length ? DL.createGrid(allLines, { rows: rowCount, cols: columns.length, colIndex: (name) => { const f = fold(name); return columns.findIndex((c) => fold(c.label) === f || fold(c.name) === f); } }) : null;
+    const hasTotals = Array.isArray(totals) && totals.length === columns.length && totals.some(Boolean); // el renglón de totales cuenta en la cuadrícula: el contorno de una clasificación lo rodea igual que en pantalla
+    const grid = allLines.length ? DL.createGrid(allLines, { rows: rowCount + (hasTotals ? 1 : 0), cols: columns.length, colIndex: (name) => { const f = fold(name); return columns.findIndex((c) => fold(c.label) === f || fold(c.name) === f); } }) : null;
     const sheet = wb.addWorksheet(dataName, { views: [{ state: 'frozen', xSplit: Math.min(frozenCols, columns.length), ySplit: fmt.freeze.header ? headerRow : 0 }] });
     // anchos: lo más largo del título y de los primeros renglones
     const approxLen = (c, e, v) => {
@@ -369,7 +371,8 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     });
     if (grid) columns.forEach((c, i) => { const bd = DL.excelBorder(grid.cell(0, i)); if (bd) head.getCell(i + 1).border = bd; });
     head.commit();
-    if (fmt.header.filter) sheet.autoFilter = { from: { row: headerRow, column: 1 }, to: { row: headerRow, column: columns.length } };
+    // con renglón de totales el filtro abarca solo los datos: así ordenar o filtrar no revuelve los totales con los renglones
+    if (fmt.header.filter) sheet.autoFilter = { from: { row: headerRow, column: 1 }, to: { row: hasTotals ? headerRow + rowCount : headerRow, column: columns.length } };
     let gridRow = 0;
     let dataRow = 0;
     for (const b of batches) {
@@ -380,6 +383,30 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
             if (grid) { gridRow += 1; for (let i = 0; i < columns.length; i += 1) { const bd = DL.excelBorder(grid.cell(gridRow, i)); if (bd) row.getCell(i + 1).border = bd; } }
             row.commit();
         }
+    }
+    // el renglón de totales (los cálculos de la franja Σ de la pantalla), con el estilo del encabezado; la etiqueta «Totales» va en la primera columna que no lleva cálculo
+    if (hasTotals) {
+        const tRow = sheet.addRow(columns.map((c, i) => (totals[i] ? totals[i].v : null)));
+        const labelAt = totals.findIndex((x) => !x);
+        if (labelAt >= 0) tRow.getCell(labelAt + 1).value = tt.totals;
+        gridRow += 1;
+        columns.forEach((c, i) => {
+            const mine = eff[i].f;
+            const ink = argb(mine.hink || fmt.header.ink);
+            const fill = mine.hfill || fmt.header.fill;
+            const base = styleOf(mine) || {};
+            const t = totals[i];
+            const numeric = !!t && ['sum', 'avg', 'min', 'max'].includes(t.fn); // las sumas, promedios, mínimos y máximos llevan el formato de la columna; los conteos, enteros con comas
+            const bd = grid ? DL.excelBorder(grid.cell(gridRow, i)) : null;
+            tRow.getCell(i + 1).style = {
+                font: { bold: true, color: { argb: ink }, ...(base.font && base.font.name ? { name: base.font.name } : {}), ...(base.font && base.font.size ? { size: base.font.size } : {}) },
+                ...(fill ? { fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(fill) } } } : {}),
+                numFmt: numeric ? (base.numFmt || '#,##0.##') : '#,##0',
+                alignment: { horizontal: i === labelAt ? 'left' : 'right', vertical: 'middle' },
+                border: { top: { style: 'thin', color: { argb: ink } }, ...(bd || {}) },
+            };
+        });
+        tRow.commit();
     }
     sheet.commit();
 

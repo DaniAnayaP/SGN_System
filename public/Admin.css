@@ -10529,7 +10529,12 @@ body.sgn-scroll-shell > main > .page-actions{ flex: none; }
 .wp-imp-table th{ position: sticky; top: 0; background: var(--color-surface); text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
 .wp-imp-table td{ padding: 0.35rem 0.6rem; border-bottom: 1px solid var(--color-border); vertical-align: top; }
 .wp-imp-num{ color: var(--color-text-secondary); text-align: right; }
+.wp-imp-table td.wp-imp-key{ max-width: 22rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.reg-fx-keyis{ margin: 0.5rem 0 0.35rem; }
 .wp-imp-table td:nth-child(3), .wp-imp-table td:nth-child(4), .wp-imp-table td:nth-child(5), .wp-imp-table td:nth-child(6){ white-space: nowrap; }
+.wp-imp-table td.wp-imp-what{ white-space: normal; min-width: 20rem; }
+.wp-imp-what b{ display: block; }
+.wp-imp-what span{ display: block; color: var(--color-text-secondary); font-size: 0.85em; }
 .wp-imp-row-warn td{ background: rgba(230, 150, 40, 0.07); }
 .wp-imp-row-error td{ background: rgba(220, 70, 60, 0.07); }
 .wp-imp-row-skip td{ color: var(--color-text-secondary); }

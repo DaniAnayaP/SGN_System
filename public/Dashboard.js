@@ -18226,6 +18226,14 @@ function setTotalsShortcut(tableId, kind) {
     saveTotalsCalcs(tableId, entry);
     if (keys.length) refreshTotalsRow(tableId, { only: keys });
 }
+// Los cálculos que la persona tiene puestos en la franja { columna: cálculo } (null si no hay franja, no tiene permiso o no eligió ninguno): la descarga del Excel los lleva como último renglón.
+function getTotalsCalcs(tableId) {
+    const entry = totalsRows.get(tableId);
+    if (!entry || !window.TotalsCalc || !entry.opts.canUse()) return null;
+    const scope = String(entry.opts.scope ? entry.opts.scope() : '');
+    const calcs = entry.calcs !== null && entry.scope === scope ? entry.calcs : loadTotalsCalcs(tableId, scope);
+    return Object.keys(calcs).length ? { ...calcs } : null;
+}
 // Cuando cambian las columnas (orden, ocultas, fijas) las celdas de la franja se acomodan igual.
 function applyTotalsRowLayout(tableId) {
     const state = dataTableColumnState.get(tableId);
@@ -18455,6 +18463,7 @@ window.Dashboard = {
     refreshTableLook,
     registerTotalsRow,
     refreshTotalsRow,
+    getTotalsCalcs,
     initDashboard,
     renderTableRowsInChunks,
     registerPartialTable,

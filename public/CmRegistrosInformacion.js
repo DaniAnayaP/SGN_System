@@ -587,10 +587,15 @@ function drawData() {
     wrapper.setAttribute('data-help-key', flex ? 'regTableLibre' : 'regTable');
     if (Dashboard.attachTableDownloadButton) {
         Dashboard.attachTableDownloadButton(DATA_TABLE, { getKind: () => (st.data && isFlex(st.data) ? 'flex' : 'fixed'), getRegistryKey: () => st.key, getTitle: () => `${regName(currentRegistry())}_${todayStamp()}`, getNotice: () => (st.data && st.data.truncated ? t('main.regDownloadTruncated', { shown: st.data.rows.length, total: st.data.total }) : ''),
-            getFullDownload: (format) => (st.data && (st.data.truncated || isFlex(st.data)) ? `${API}/${encodeURIComponent(st.key)}/export?format=${format}&lang=${lang()}&tz=${tzOffset()}&text=${encodeURIComponent(st.text || '')}${st.cf ? `&cf=${encodeURIComponent(JSON.stringify(st.cf))}` : ''}${visibleColsParam()}${decParam()}&file=${encodeURIComponent(`${regName(currentRegistry())}_${todayStamp()}`)}` : null) });
+            getFullDownload: (format) => (st.data && (st.data.truncated || isFlex(st.data)) ? `${API}/${encodeURIComponent(st.key)}/export?format=${format}&lang=${lang()}&tz=${tzOffset()}&text=${encodeURIComponent(st.text || '')}${st.cf ? `&cf=${encodeURIComponent(JSON.stringify(st.cf))}` : ''}${visibleColsParam()}${decParam()}${totalsParam()}&file=${encodeURIComponent(`${regName(currentRegistry())}_${todayStamp()}`)}` : null) });
     }
     updateNote();
     renderButtons();
+}
+// los cálculos de la franja Σ (suma, contar…): el Excel completo los lleva como último renglón (Daniel, 2026-11-30)
+function totalsParam() {
+    const calcs = Dashboard.getTotalsCalcs ? Dashboard.getTotalsCalcs(DATA_TABLE) : null;
+    return calcs ? `&calcs=${encodeURIComponent(JSON.stringify(calcs))}` : '';
 }
 // los decimales que la persona ve («Encabezados y celdas» › Celdas): la descarga completa del servidor baja lo que se ve
 function decParam() {
@@ -1037,6 +1042,12 @@ function openAnnulModal(load) {
 // ---- ventana «Cargar registro» -----------------------------------------------------------------------------------------------------------------------
 // st2.step: 'start' (elegir la forma y el archivo) → 'map' (solo «con mi Excel»: emparejar columnas) → 'day' (solo existencias con plantilla: el día) → 'preview' (la revisión, sin guardar nada) → 'done'.
 function problemText(issue) { return t(`main.regProb_${issue.problem}`); }
+// «Qué pasa» de una diferencia o un error de una tabla libre, con los datos del renglón (Daniel, 2026-11-30: «ver con más claridad qué pasa»): un título corto y la explicación completa
+function flexIssueTexts(issue) {
+    const f = (v) => (v === undefined || v === null || v === '' ? '—' : (typeof v === 'number' ? num(v) : String(v)));
+    const vars = { column: issue.column || '', file: f(issue.file), saved: f(issue.saved), first: issue.first === undefined ? issue.line : issue.first };
+    return { title: t(`main.flexProbT_${issue.problem}`, vars), detail: t(`main.flexProb_${issue.problem}`, vars) };
+}
 function errorTextOf(err) {
     const body = (err && err.body) || {};
     if (body.code === 'IMPORT_HEADERS') return t('main.regErr_IMPORT_HEADERS', { missing: (body.missing || []).map((k) => (k === 'value' ? t('main.regValueColumn') : t(`main.regDim_${k}`))).join(', ') });
@@ -1508,15 +1519,20 @@ function openFlexLoadModal() {
             sum.errors ? pill('error', t(sum.errors === 1 ? 'main.regSumErrorOne' : 'main.regSumError', { n: num(sum.errors) })) : '',
             sum.blank ? pill('keep', t('main.flexSumBlank', { n: num(sum.blank) })) : '',
         ].join('');
-        const issueRows = shown.map((i) => `<tr class="wp-imp-row wp-imp-row-${i.kind === 'error' ? 'error' : 'warn'}"><td class="wp-imp-num">${i.line}</td><td>${esc(i.column)}</td><td class="wp-imp-num">${i.file === undefined ? '' : esc(i.file)}</td><td class="wp-imp-num">${i.saved === undefined ? '' : esc(i.saved)}</td><td>${esc(t(`main.flexProb_${i.problem}`))}</td></tr>`).join('');
+        // la llave de cada renglón con diferencia (Daniel, 2026-11-30): los valores de las columnas llave, juntos; al pasar el ratón, columna por columna
+        const keyNames = roles && Array.isArray(sum.keyColumns) ? sum.keyColumns : [];
+        const keyCell = (i) => { const k = Array.isArray(i.key) ? i.key : []; const shownKey = k.map((v) => (v === '' ? '—' : v)); return `<td class="wp-imp-key" title="${esc(shownKey.map((v, n) => `${keyNames[n] || ''}: ${v}`).join('\n'))}">${esc(shownKey.join(' · '))}</td>`; };
+        const issueRows = shown.map((i) => `<tr class="wp-imp-row wp-imp-row-${i.kind === 'error' ? 'error' : 'warn'}"><td class="wp-imp-num">${i.line}</td>${keyNames.length ? keyCell(i) : ''}<td>${esc(i.column)}</td><td class="wp-imp-num">${i.file === undefined ? '' : esc(i.file)}</td><td class="wp-imp-num">${i.saved === undefined ? '' : esc(i.saved)}</td><td class="wp-imp-what">${(() => { const x = flexIssueTexts(i); return `<b>${esc(x.title)}</b><span>${esc(x.detail)}</span>`; })()}</td></tr>`).join('');
         // Casi todos los renglones comparten la misma llave (Daniel, 2026-11-27): lo más probable es que la llave no distinga un renglón de otro. Solo se avisa.
         const mergedWarn = roles && sum.merged >= 5 && sum.rowsInFile > 0 && sum.merged / sum.rowsInFile >= 0.5 ? `<p class="reg-fx-mergedwarn" role="alert"><b>${esc(t('main.flexMergedTitle'))}</b> ${esc(t('main.flexMergedText', { merged: num(sum.merged), rows: num(sum.rowsInFile), groups: num(sum.groups || (sum.rowsInFile - sum.merged)), back: t('main.flexBack') }))}</p>` : '';
         return `<h3 id="reg-i-title">${esc(s.file ? s.file.name : t('main.flexImpTitle', { name: regName(reg) }))}</h3>
             <p class="admin-hint">${esc(t('main.regRowsRead', { rows: num(sum.rowsInFile), sheet: sum.sheet || '' }))}</p>
             <div class="wp-imp-sum" data-help-key="regPreview">${pills}</div>${mergedWarn}
-            ${shown.length ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regIssueRow'))}</th><th>${esc(t('main.flexIssueCol'))}</th><th>${esc(t('main.regIssueFile'))}</th><th>${esc(t('main.regIssueSaved'))}</th><th>${esc(t('main.regIssueWhat'))}</th></tr></thead><tbody>${issueRows}</tbody></table></div>
+            ${shown.length && keyNames.length ? `<p class="admin-hint reg-fx-keyis" data-help-key="regInfo_issueKey">${esc(t('main.flexKeyIs', { cols: keyNames.join(' · ') }))}</p>` : ''}
+            ${shown.length ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regIssueRow'))}</th>${keyNames.length ? `<th>${esc(t('main.flexIssueKey'))}</th>` : ''}<th>${esc(t('main.flexIssueCol'))}</th><th>${esc(t('main.regIssueFile'))}</th><th>${esc(t('main.flexIssueStays'))}</th><th>${esc(t('main.regIssueWhat'))}</th></tr></thead><tbody>${issueRows}</tbody></table></div>
             ${sum.issuesTotal > shown.length ? `<p class="admin-hint">${esc(t('main.regIssuesMore', { shown: shown.length, total: num(sum.issuesTotal) }))}</p>` : ''}` : ''}
             ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="load" data-help-key="regInfo_load"${nothing || s.busy ? ' disabled' : ''}><i class="bx bx-upload" aria-hidden="true"></i> ${esc(nothing ? t('main.regLoadNothing') : t('main.regLoadGo'))}</button>
+            ${issues.length ? `<button type="button" class="btn btn-secondary" data-reg-i="issues" data-help-key="regInfo_issues"${s.busy ? ' disabled' : ''}><i class="bx bx-download" aria-hidden="true"></i> ${esc(t('main.regIssuesDownload'))}</button>` : ''}
             <button type="button" class="btn btn-secondary" data-reg-i="back" data-help-key="regInfo_back"${s.busy ? ' disabled' : ''}>${esc(t('main.flexBack'))}</button><button type="button" class="btn btn-secondary" data-reg-i="again" data-help-key="regInfo_again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
     };
     const doneHtml = () => {
@@ -1638,6 +1654,19 @@ function openFlexLoadModal() {
         if (!file) { s.error = t('main.tplNoRows'); paint(); return; }
         chooseFile(file);
     };
+    // El Excel de errores y diferencias de una tabla libre (hasta las primeras 2,000; en pantalla salen 200): Fila, una columna por cada columna de la llave (para filtrar y buscar en Excel), Columna, En el archivo, Se queda con y Qué pasa
+    const downloadIssues = async () => {
+        const keys = s.preview && s.preview.summary && Array.isArray(s.preview.summary.keyColumns) ? s.preview.summary.keyColumns : [];
+        const heads = [t('main.regIssueRow'), ...keys, t('main.flexIssueCol'), t('main.regIssueFile'), t('main.flexIssueStays'), t('main.regIssueWhat')];
+        const rows = (s.preview ? s.preview.issues : []).map((i) => [i.line, ...keys.map((_, n) => (Array.isArray(i.key) && i.key[n] !== undefined && i.key[n] !== null ? i.key[n] : '')), i.column || '', i.file === undefined ? '' : i.file, i.saved === undefined ? '' : i.saved, (() => { const x = flexIssueTexts(i); return `${x.title}. ${x.detail}`; })()]);
+        try {
+            const d = new Date();
+            const filename = `${t('main.regIssuesFile')}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const res = await fetch('/api/business/export/xlsx', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: t('main.regIssuesFile'), filename, columns: heads.map((label) => ({ label })), rows }) });
+            if (!res.ok) throw new Error('export failed');
+            saveFile(await res.blob(), `${filename}.xlsx`);
+        } catch (err) { console.error('Registros: errores y diferencias no se pudieron bajar', err); showError(t('main.regTplError')); }
+    };
     overlay.addEventListener('click', (event) => {
         // el color de una clasificación y «aplicar a las siguientes columnas sin clasificación»
         const dot = event.target.closest('[data-fx-color]');
@@ -1708,6 +1737,7 @@ function openFlexLoadModal() {
         else if (op === 'paste-go') pasteGo();
         else if (op === 'review') review();
         else if (op === 'back') { s.step = 'map'; s.error = ''; paint(); }
+        else if (op === 'issues') downloadIssues();
         else if (op === 'load') load();
         else if (op === 'again') { s.step = 'start'; s.file = null; s.buffer = null; s.info = null; s.preview = null; s.error = ''; paint(); }
         else if (op === 'done') close(); // cerrar con una carga guardada recarga la tabla

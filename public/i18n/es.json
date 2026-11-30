@@ -6473,9 +6473,15 @@
     "flexMergedText": "{merged} de {rows} renglones se juntaron con otros porque comparten la llave (renglones distintos que quedan: {groups}). Si no es lo que esperabas, usa «{back}» y revisa cuáles columnas son Llave.",
     "flexSumBlank": "{n} renglones vacíos o sin llave se ignoraron",
     "flexIssueCol": "Columna",
-    "flexProb_bad_number": "No es un número: ese valor no se carga.",
-    "flexProb_diff_one": "Otro valor para la misma llave: se quedó el primero.",
-    "flexProb_kept_other": "Ya había otro valor guardado: se queda el que ya estaba.",
+    "flexIssueKey": "Llave",
+    "flexKeyIs": "La llave de este archivo son las columnas: {cols}. Dos renglones con los mismos datos en ellas cuentan como el mismo.",
+    "flexProb_bad_number": "«{file}» no se puede leer como número en «{column}». Ese valor no se carga.",
+    "flexProb_diff_one": "En la fila {first} del archivo esta misma llave ya traía «{column}» = {saved}; aquí trae {file}. Se queda el de la fila {first} y este no se usa.",
+    "flexProb_kept_other": "El registro ya tenía «{column}» = {saved} para esta llave y el archivo trae {file}. Se queda lo que ya estaba guardado; no se cambia.",
+    "flexProbT_bad_number": "No es un número",
+    "flexProbT_diff_one": "Misma llave, otro valor",
+    "flexProbT_kept_other": "Ya había otro valor guardado",
+    "flexIssueStays": "Se queda con",
     "flexDoneText": "Listo: se agregaron {rows} renglones nuevos y {values} valores.",
     "regErr_FLEX_CONFIG": "La elección de columnas no es válida.",
     "regErr_FLEX_DUP_NAME": "Dos columnas se llaman igual: cambia el nombre de una.",
@@ -17188,8 +17194,12 @@
       "what": "Cambia qué columnas se ven en la lista: todas, solo las nuevas o solo las que no se cargan. No cambia lo que se va a cargar.",
       "example": "con 40 columnas, tocas «Solo las nuevas» para revisar únicamente las que el registro no tenía."
     },
+    "regInfo_issueKey": {
+      "what": "Dice cuáles columnas forman la llave de esta carga (las que marcaste como «Llave») y la columna «Llave» de la tabla muestra, en cada renglón con diferencia o error, los valores de esa llave para que lo encuentres en tu archivo y en el registro. Si dos renglones traen lo mismo en esas columnas se juntan en uno: el primero manda y los demás solo suman (valores de «suma») o se avisan como diferencia (valores de «uno»).",
+      "example": "Llave = Sitio · Sub inventario · Artículo: el renglón 21 dice «GAE · FAR · 10234» → buscas ese artículo en ese sitio y sub inventario."
+    },
     "regInfo_issues": {
-      "what": "Baja un archivo con los errores y las diferencias que encontró la revisión, para corregirlos en el Excel y volver a cargar.",
+      "what": "Baja un archivo con los errores y las diferencias que encontró la revisión, para corregirlos en el Excel y volver a cargar. En una tabla libre trae una columna por cada columna de la llave.",
       "example": "si 12 renglones traen error, bajas la lista, los arreglas en tu archivo y lo cargas otra vez."
     },
     "regInfo_load": {
@@ -18431,7 +18441,7 @@
       "example": "Marco las 12 columnas de 2024 → Editar → clasificación «2024»: quedan en una sola ficha «2024 · 12 columnas»."
     },
     "dataTableTotals": {
-      "what": "La franja de abajo suma o cuenta lo que dejó el filtro, aunque no se vea todo en pantalla. Toca la celda de una columna y el dato sale al momento (suma en las de números, contar en las de texto); al pasar el ratón por el dato dice qué cálculo es y de cuántos renglones. Para otro cálculo, toca el dato (o clic derecho en una celda vacía): suma, promedio, mínimo o máximo (columnas de números) o contar (con dato, vacíos, sin repetir, los que salen una sola vez, o solo los que cumplan lo que escribas, por ejemplo los que inician con «A»). Al final del menú hay atajos: sumar todas las de números y quitar todos los cálculos. Si cambias el filtro, los números se recalculan. Lo que eliges se queda guardado en tu navegador.",
+      "what": "La franja de abajo suma o cuenta lo que dejó el filtro, aunque no se vea todo en pantalla. Toca la celda de una columna y el dato sale al momento (suma en las de números, contar en las de texto); al pasar el ratón por el dato dice qué cálculo es y de cuántos renglones. Para otro cálculo, toca el dato (o clic derecho en una celda vacía): suma, promedio, mínimo o máximo (columnas de números) o contar (con dato, vacíos, sin repetir, los que salen una sola vez, o solo los que cumplan lo que escribas, por ejemplo los que inician con «A»). El Excel que bajas de Registros lleva estos cálculos como último renglón «Totales» (el CSV no). Al final del menú hay atajos: sumar todas las de números y quitar todos los cálculos. Si cambias el filtro, los números se recalculan. Lo que eliges se queda guardado en tu navegador.",
       "example": "Filtro Sub inventario = FAR → en la columna Exist toco «Suma» y veo el total de existencias de FAR."
     },
     "anFormulaTab": {

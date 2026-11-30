@@ -158,7 +158,7 @@ async function readRows(buffer, { sheet, headerRow }, cfg) {
     const dataCols = cols.filter((c) => c.role === 'data');
     const valueCols = cols.filter((c) => c.role === 'value');
     const cellCols = cols.filter((c) => c.role === 'key' || c.role === 'data');
-    const out = { mode: cfg.mode, rowsInFile: 0, blank: 0, errors: 0, different: 0, merged: 0, issues: [], issuesTotal: 0 };
+    const out = { mode: cfg.mode, rowsInFile: 0, blank: 0, errors: 0, different: 0, merged: 0, issues: [], issuesTotal: 0, keyNames: keyCols.map((c) => c.name) }; // keyNames: las columnas que forman la llave (la pantalla las dice y cada diferencia trae los valores de la suya)
     const addIssue = (issue) => { out.issuesTotal += 1; if (out.issues.length < MAX_ISSUES) out.issues.push(issue); };
     let tooBig = false;
     if (cfg.mode === 'asis') {
@@ -195,7 +195,7 @@ async function readRows(buffer, { sheet, headerRow }, cfg) {
             if (!g) {
                 const cells = {};
                 cellCols.forEach((c) => { const d = displayCell(values[c.i]); cells[foldText(c.name)] = d === null ? '' : String(d); }); // se guardan por nombre en minúsculas y sin acentos: dos cargas que lo escriban distinto siguen siendo la misma columna
-                g = { cells, values: valueCols.map(() => null), line: number, count: 0 };
+                g = { cells, values: valueCols.map(() => null), line: number, count: 0, keyVals };
                 out.groups.set(keyText, g);
             } else out.merged += 1;
             g.count += 1;
@@ -204,10 +204,10 @@ async function readRows(buffer, { sheet, headerRow }, cfg) {
                 if (raw === undefined || raw === null) return; // celda vacía: no hay dato
                 const n = manual.parseNumber(raw);
                 if (n === undefined) return; // vacío: no hay dato
-                if (n === null) { out.errors += 1; addIssue({ line: number, kind: 'error', problem: 'bad_number', column: c.name, file: textOf(raw) }); return; }
+                if (n === null) { out.errors += 1; addIssue({ line: number, kind: 'error', problem: 'bad_number', column: c.name, file: textOf(raw), key: keyVals }); return; }
                 if (g.values[k] === null) g.values[k] = n;
                 else if (c.agg === 'sum') g.values[k] += n;
-                else if (!sameNumber(g.values[k], n)) { out.different += 1; addIssue({ line: number, kind: 'warn', problem: 'diff_one', column: c.name, file: n, saved: g.values[k] }); }
+                else if (!sameNumber(g.values[k], n)) { out.different += 1; addIssue({ line: number, kind: 'warn', problem: 'diff_one', column: c.name, file: n, saved: g.values[k], key: keyVals, first: g.line }); }
             });
             return true;
         },
@@ -391,7 +391,7 @@ async function run(buffer, options, cfg, store, loadId, { dryRun = false } = {})
                     const saved = g.rowId === undefined ? undefined : named.get(c.name).get(g.rowId);
                     if (saved !== undefined) {
                         if (sameNumber(saved, v)) untouched += 1;
-                        else { different += 1; issuesTotal += 1; if (issues.length < MAX_ISSUES) issues.push({ line: g.line, kind: 'warn', problem: 'kept_other', column: c.name, file: v, saved }); }
+                        else { different += 1; issuesTotal += 1; if (issues.length < MAX_ISSUES) issues.push({ line: g.line, kind: 'warn', problem: 'kept_other', column: c.name, file: v, saved, key: g.keyVals }); }
                         return;
                     }
                 }
@@ -406,7 +406,7 @@ async function run(buffer, options, cfg, store, loadId, { dryRun = false } = {})
         if (!dryRun && packedOps.length) store.addPacked(packedOps.splice(0, packedOps.length));
         if (!dryRun && valueOps.length) store.addValues(valueOps.splice(0, valueOps.length));
     }
-    Object.assign(summary, { newRows, valuesAdded, filledCells, filledRows: filledRows.size, added: newRows + valuesAdded + filledCells, untouched, different, errors: read.errors, merged: read.merged, groups: groups.length, columns: read.cellCols.map((c) => c.name), valueColumns: read.valueCols.map((c) => c.name), issuesTotal });
+    Object.assign(summary, { newRows, valuesAdded, filledCells, filledRows: filledRows.size, added: newRows + valuesAdded + filledCells, untouched, different, errors: read.errors, merged: read.merged, groups: groups.length, columns: read.cellCols.map((c) => c.name), valueColumns: read.valueCols.map((c) => c.name), keyColumns: read.keyNames || [], issuesTotal });
     return { summary, issues };
 }
 

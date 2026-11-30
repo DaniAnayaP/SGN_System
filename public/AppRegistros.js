@@ -1937,8 +1937,11 @@ function stepReviewFlex(body, bar) {
         issues.slice(0, ISSUES_SHOWN).forEach((i) => {
             const card = el('div', `rg-app-issue rg-app-issue-${i.kind === 'error' ? 'error' : 'warn'}`);
             card.appendChild(el('b', '', [`${t('main.regIssueRow')} ${i.line}`, i.column].filter(Boolean).join(' · ')));
-            card.appendChild(el('span', '', t(`main.flexProb_${i.problem}`)));
-            if (i.file !== undefined || i.saved !== undefined) card.appendChild(el('small', '', [i.file === undefined ? '' : `${t('main.regIssueFile')}: ${i.file}`, i.saved === undefined ? '' : `${t('main.regIssueSaved')}: ${i.saved}`].filter(Boolean).join(' · ')));
+            if (Array.isArray(i.key) && i.key.length) card.appendChild(el('small', '', `${t('main.flexIssueKey')}: ${i.key.map((v) => (v === '' ? '—' : v)).join(' · ')}`)); // la llave del renglón (Daniel, 2026-11-30)
+            const fx = (v) => (v === undefined || v === null || v === '' ? '—' : (typeof v === 'number' ? num(v) : String(v)));
+            const vars = { column: i.column || '', file: fx(i.file), saved: fx(i.saved), first: i.first === undefined ? i.line : i.first };
+            card.appendChild(el('span', '', `${t(`main.flexProbT_${i.problem}`, vars)}. ${t(`main.flexProb_${i.problem}`, vars)}`)); // un título corto y la explicación con los datos del renglón (Daniel, 2026-11-30)
+            if (i.file !== undefined || i.saved !== undefined) card.appendChild(el('small', '', [i.file === undefined ? '' : `${t('main.regIssueFile')}: ${i.file}`, i.saved === undefined ? '' : `${t('main.flexIssueStays')}: ${i.saved}`].filter(Boolean).join(' · ')));
             det.appendChild(card);
         });
         if ((sum.issuesTotal || 0) > ISSUES_SHOWN) det.appendChild(el('p', 'rg-app-sub', t('main.regIssuesMore', { shown: ISSUES_SHOWN, total: num(sum.issuesTotal) })));

@@ -6474,9 +6474,15 @@
     "flexMergedText": "{merged} of {rows} rows merged with others because they share the key (different rows left: {groups}). If that is not what you expected, use “{back}” and check which columns are Key.",
     "flexSumBlank": "{n} empty or key-less rows were ignored",
     "flexIssueCol": "Column",
-    "flexProb_bad_number": "Not a number: that value is not loaded.",
-    "flexProb_diff_one": "Another value for the same key: the first one stays.",
-    "flexProb_kept_other": "A different value was already saved: it stays.",
+    "flexIssueKey": "Key",
+    "flexKeyIs": "The key of this file is the columns: {cols}. Two rows with the same data in them count as the same row.",
+    "flexProb_bad_number": "\"{file}\" cannot be read as a number in \"{column}\". That value is not loaded.",
+    "flexProb_diff_one": "On row {first} of the file this same key already had \"{column}\" = {saved}; here it has {file}. Row {first} stays and this one is not used.",
+    "flexProb_kept_other": "The record already had \"{column}\" = {saved} for this key and the file has {file}. What was already saved stays; it is not changed.",
+    "flexProbT_bad_number": "Not a number",
+    "flexProbT_diff_one": "Same key, different value",
+    "flexProbT_kept_other": "A different value was already saved",
+    "flexIssueStays": "Stays as",
     "flexDoneText": "Done: {rows} new rows and {values} values were added.",
     "regErr_FLEX_CONFIG": "The column choice is not valid.",
     "regErr_FLEX_DUP_NAME": "Two columns have the same name: rename one.",
@@ -17188,6 +17194,10 @@
       "what": "Changes which columns show in the list: all, only the new ones or only the ones not loaded. It does not change what will be loaded.",
       "example": "with 40 columns, you tap «Only the new ones» to review just the ones the registry did not have."
     },
+    "regInfo_issueKey": {
+      "what": "Tells you which columns make up the key of this load (the ones you marked as \"Key\") and the \"Key\" column of the table shows, on every row with a difference or error, the values of that key so you can find it in your file and in the record. Rows with the same data in those columns are merged into one: the first one rules and the others only add up (\"sum\" values) or are reported as a difference (\"one\" values).",
+      "example": "Key = Site · Sub inventory · Item: row 21 says \"GAE · FAR · 10234\" → look for that item in that site and sub inventory."
+    },
     "regInfo_issues": {
       "what": "Downloads a file with the errors and differences the review found, so you can fix them in the Excel and load again.",
       "example": "if 12 rows have errors, you download the list, fix them in your file and load again."
@@ -18431,7 +18441,7 @@
       "example": "I mark the 12 columns of 2024 → Edit → classification \"2024\": they become a single \"2024 · 12 columns\" chip."
     },
     "dataTableTotals": {
-      "what": "The strip at the bottom adds up or counts what the filter left, even if not all of it is on screen. Click a column's cell and the figure shows right away (sum on number columns, count on text ones); hover the figure to see which calculation it is and how many rows it covers. For another calculation, click the figure (or right-click an empty cell): sum, average, minimum or maximum (number columns) or count (with data, empty, without repeats, the ones that appear only once, or only the ones that match what you type, for example the ones that start with \"A\"). At the end of the menu there are shortcuts: sum all number columns and remove all calculations. When you change the filter, the numbers are recalculated. What you pick is kept in your browser.",
+      "what": "The strip at the bottom adds up or counts what the filter left, even if not all of it is on screen. Click a column's cell and the figure shows right away (sum on number columns, count on text ones); hover the figure to see which calculation it is and how many rows it covers. For another calculation, click the figure (or right-click an empty cell): sum, average, minimum or maximum (number columns) or count (with data, empty, without repeats, the ones that appear only once, or only the ones that match what you type, for example the ones that start with \"A\"). The Excel you download from Records carries these calculations as a last \"Totals\" row (the CSV does not). At the end of the menu there are shortcuts: sum all number columns and remove all calculations. When you change the filter, the numbers are recalculated. What you pick is kept in your browser.",
       "example": "Filter Sub inventory = FAR → in the Exist column I tap \"Sum\" and see the total stock of FAR."
     },
     "anFormulaTab": {

@@ -176,6 +176,19 @@ module.exports = function createFlexApi(deps) {
         const asked = String(req.query.cols || '').split(',').map((k) => k.trim()).filter(Boolean);
         const picked = asked.map((k) => ctx.columns.findIndex((c) => c.key === k)).filter((i) => i >= 0);
         const only = asked.length && picked.length ? picked : null;
+        // La fila de totales (Daniel, 2026-11-30: «Sí» a que el Excel la lleve): los cálculos que la persona eligió en la franja Σ de la pantalla (calcs) se hacen sobre TODO lo que pasa el filtro y bajan como un último renglón.
+        // Solo en el Excel (el CSV es de datos y se vuelve a cargar) y solo con el permiso «Totales» del árbol; sin cálculos o sin permiso, el Excel sale como siempre.
+        let totals = null;
+        if (format === 'xlsx' && req.query.calcs && regAbilities(req).canTotals) {
+            const parsedCalcs = totalsCalc.parseCalcs(req.query.calcs);
+            if (parsedCalcs.error) return fail(res, 400, parsedCalcs.error);
+            if (parsedCalcs.specs.size) {
+                const at = new Map(ctx.columns.map((c, i) => [c.key, i]));
+                const got = totalsCalc.compute(parsedCalcs.specs, (key) => at.get(key), (onRow) => scan(ctx, (get) => { onRow(get); return true; }));
+                const list = (only || ctx.columns.map((c, i) => i)).map((i) => { const key = ctx.columns[i].key; const spec = parsedCalcs.specs.get(key); return spec && key in got.values ? { fn: spec.fn, v: got.values[key] } : null; });
+                if (list.some(Boolean)) totals = list;
+            }
+        }
         // dec: los decimales que la persona ve en pantalla («Encabezados y celdas»): la descarga baja lo que se ve (Daniel, 2026-11-28)
         const decAsked = req.query.dec === undefined || req.query.dec === '' ? null : Number(req.query.dec);
         // Mi personalización de Descarga: la que se manda para esta descarga, la elegida o la del registro (sin ninguna, sale como siempre). Si fija los decimales manda sobre lo que se ve.
@@ -213,7 +226,7 @@ module.exports = function createFlexApi(deps) {
                 const lastLoad = ctx.loads.length ? ctx.loads[ctx.loads.length - 1] : null;
                 if (chosenPreset && chosenPreset.brand && deps.brandReady) await deps.brandReady(ctx.clientId); // el logo ya convertido (SVG, WebP, GIF…)
                 await flexExcel.writeWorkbook({
-                    stream: res, batches, columns: columnsOut, format: downloadPresets.flexFormatFor(chosenPreset, saved && saved.format), decOverride,
+                    stream: res, batches, columns: columnsOut, format: downloadPresets.flexFormatFor(chosenPreset, saved && saved.format), decOverride, totals,
                     meta: { brand: chosenPreset && chosenPreset.brand && deps.exportBrandFor ? deps.exportBrandFor(ctx.clientId, { kind: ctx.lang === 'en' ? 'Record set' : 'Registro', docTitle: chosenPreset.title || registry.name || registry.key }) : null, lang: ctx.lang, tz: ctx.tz, registryName: registry.name || registry.key, by: changedByLabel(req), lastLoad: lastLoad ? { fileName: lastLoad.fileName, loadedBy: lastLoad.loadedBy, createdAt: lastLoad.createdAt } : null, searchText: String(req.query.text || '').trim().slice(0, 100), hasColumnFilters: !!req.query.cf, totalColumns: ctx.columns.length },
                 });
             }
