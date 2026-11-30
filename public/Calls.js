@@ -190,6 +190,7 @@ async function start(threadType, threadId, media) {
     if (current) { toast(t('main.callErr_CALL_BUSY'), 'error'); return; }
     try {
         const joined = await api('POST', '', { threadType, threadId, media });
+        if (joined.notRinging && joined.notRinging.length) toast(t('main.callNotRinging', { names: joined.notRinging.join(', ') }), 'info');
         await openRoom(joined);
     } catch (err) {
         if (err && err.body && err.body.code === 'CALL_ALREADY_ACTIVE' && err.body.callId) { toast(errText(err), 'info'); return; }

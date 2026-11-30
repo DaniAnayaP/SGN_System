@@ -22,7 +22,8 @@
             { "id": "msg-llamar", "labelKey": "main.messagesNode_calls", "icon": "bx-phone-call", "href": "#", "permissionOnly": true },
             { "id": "msg-videollamada", "labelKey": "main.messagesNode_video", "icon": "bx-video", "href": "#", "permissionOnly": true },
             { "id": "msg-reuniones", "labelKey": "main.messagesNode_meetings", "icon": "bx-calendar-event", "href": "#", "permissionOnly": true },
-            { "id": "msg-crear-reunion", "labelKey": "main.messagesNode_createMeeting", "icon": "bx-calendar-plus", "href": "#", "permissionOnly": true }
+            { "id": "msg-crear-reunion", "labelKey": "main.messagesNode_createMeeting", "icon": "bx-calendar-plus", "href": "#", "permissionOnly": true },
+            { "id": "msg-estado", "labelKey": "main.messagesNode_presence", "icon": "bx-user-check", "href": "#", "permissionOnly": true }
           ]
         },
         { "id": "btn-chatbot", "labelKey": "main.chatbot", "icon": "bx-bot", "href": "#", "permissionOnly": true },

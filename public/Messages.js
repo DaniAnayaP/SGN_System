@@ -54,7 +54,7 @@ function errText(err) {
 
 let panel = null;
 let state = {
-    tab: 'all', view: 'list', chats: [], groups: [], mentions: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false, mentionAll: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false, calls: false, video: false, meetings: false, createMeeting: false },
+    tab: 'all', view: 'list', chats: [], groups: [], mentions: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false, mentionAll: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false, calls: false, video: false, meetings: false, createMeeting: false, presence: false },
     people: [], blocked: [], canGrant: false, peopleQuery: '', activeChat: null, activeGroup: null, group: null, channels: [], activeChannel: null, channel: null, pick: null, loading: false, error: '',
     // Comunicados (etapa 2): lo recibido, lo publicado (por mí, o de toda la compañía con «Reporte de lectura») y cuál está abierto
     ann: { received: [], published: [], can: { publish: false, report: false }, counts: { unread: 0, pendingAck: 0, urgent: 0 }, seg: 'received' }, activeAnn: null,
@@ -62,6 +62,8 @@ let state = {
     calls: { history: [], usage: null, configured: true },
     // Reuniones (etapa 4B): próximas y pasadas, los planes donde se pueden pasar acuerdos y cuál está abierta
     meetings: { upcoming: [], past: [], plans: [], configured: true, seg: 'upcoming' }, activeMeeting: null, meetingOpen: null,
+    // Estado y presencia (etapa 5): el estado de cada persona { id: { state, message, until } } y el mío
+    presence: {}, me: { state: 'online', message: '', until: '' },
 };
 let controller = null; // el hilo del chat o del grupo abierto
 let pollTimer = 0;
@@ -77,7 +79,7 @@ function destroyThread() { if (controller) { controller.destroy(); controller = 
 async function loadAll() {
     state.loading = true;
     try {
-        const [chats, notices, summary, plans, mentions, announcements, callsOut, meetingsOut] = await Promise.all([
+        const [chats, notices, summary, plans, mentions, announcements, callsOut, meetingsOut, presenceOut] = await Promise.all([
             api('GET', '/chats').catch(() => ({ chats: [], groups: [] })),
             api('GET', `/notices?today=${todayYmd()}`).catch(() => ({ notices: [] })),
             api('GET', '/summary').catch(() => null),
@@ -86,10 +88,13 @@ async function loadAll() {
             api('GET', '/announcements').catch(() => null), // sin la hoja «Comunicados» no hay pestaña
             callsApi('GET', '').catch(() => null), // sin la hoja «Llamar» no hay pestaña
             meetApi('GET', '').catch(() => null), // sin la hoja «Reuniones» no hay pestaña
+            presApi('GET', '').catch(() => null), // sin la hoja «Estado» no hay puntitos
         ]);
         state.chats = chats.chats || [];
         state.groups = chats.groups || [];
         state.channels = chats.channels || [];
+        state.presence = presenceOut ? presenceOut.presence || {} : {};
+        if (presenceOut && presenceOut.me) state.me = presenceOut.me;
         state.meetings = { ...state.meetings, upcoming: meetingsOut ? meetingsOut.upcoming || [] : [], past: meetingsOut ? meetingsOut.past || [] : [], plans: meetingsOut ? meetingsOut.plans || [] : [], configured: meetingsOut ? meetingsOut.configured !== false : true };
         state.calls = callsOut ? { history: callsOut.history || [], usage: callsOut.usage || null, configured: callsOut.configured !== false } : { history: [], usage: null, configured: true };
         state.mentions = mentions.mentions || [];
@@ -107,6 +112,7 @@ async function loadAll() {
     state.loading = false;
     if (window.Dashboard && Dashboard.setMessagesBadge && state.summary) Dashboard.setMessagesBadge(state.summary.total || 0);
     if (isOpen() && state.view === 'list') { if (state.canChanged) renderListHead(); renderBody(); }
+    drawPresenceHeader();
     drawCallBanner(); // el botón «Nuevo mensaje» depende de lo que esta persona puede hacer (llega con el resumen)
 }
 
@@ -114,12 +120,12 @@ async function loadAll() {
 const planHref = (planId, itemId) => `PlanesTrabajo.html#plan=${planId}${itemId ? `&item=${itemId}` : ''}`;
 const KIND_TAG = { chat: ['main.msgTagChat', 'g'], group: ['main.msgTagGroup', 'g'], channel: ['main.msgTagChannel', 'v'], plan: ['main.msgTagPlan', 'v'], shared: ['main.msgTagPlan', 'v'], mention: ['main.msgTagMention', ''], due: ['main.msgTagDue', 'w'] };
 const tag = (kind) => { const [key, tone] = KIND_TAG[kind] || ['main.msgTagPlan', 'v']; return `<span class="msg-tag${tone ? ` msg-tag-${tone}` : ''}">${esc(t(key))}</span>`; };
-function item({ av, avClass, title, time, text, tags, unread, attrs }) {
-    return `<button type="button" class="msg-item${unread ? ' msg-unread' : ''}" ${attrs}><span class="msg-av${avClass ? ` ${avClass}` : ''}" aria-hidden="true">${esc(av)}</span>
+function item({ av, avClass, title, time, text, tags, unread, attrs, dot }) {
+    return `<button type="button" class="msg-item${unread ? ' msg-unread' : ''}" ${attrs}><span class="msg-av${avClass ? ` ${avClass}` : ''}" aria-hidden="true">${esc(av)}${dot || ''}</span>
         <span class="msg-main"><span class="msg-top"><b>${esc(title)}</b><time>${esc(time || '')}</time></span><span class="msg-text">${esc(text || '')}</span>${tags ? `<span class="msg-tags">${tags}</span>` : ''}</span>
         ${unread ? `<span class="msg-count">${unread === true ? '' : esc(unread)}</span>` : '<span></span>'}</button>`;
 }
-const chatItem = (c) => item({ av: initials(c.userName), title: c.userName, time: whenText(c.lastAt), text: `${c.lastMine ? `${t('main.msgYou')}: ` : ''}${c.lastDeleted ? t('main.msgDeleted') : (plain(c.lastBody) || t('main.msgAttachment'))}`, tags: tag('chat'), unread: c.unreadCount || 0, attrs: `data-msg-chat="${c.id}"` });
+const chatItem = (c) => item({ av: initials(c.userName), dot: presenceDot(c.userId), title: c.userName, time: whenText(c.lastAt), text: `${c.lastMine ? `${t('main.msgYou')}: ` : ''}${c.lastDeleted ? t('main.msgDeleted') : (plain(c.lastBody) || t('main.msgAttachment'))}`, tags: tag('chat'), unread: c.unreadCount || 0, attrs: `data-msg-chat="${c.id}"` });
 // ---- Canales (Conecta, etapa 2B): conversaciones que juntan a quien cumple un criterio de su Asignación a laborar --------------------------------------------
 function channelTargetText(tg) {
     if (!tg) return '';
@@ -173,7 +179,7 @@ function drawChannelInfo(target) {
     const nameRow = c.canManage
         ? `<div class="msg-group-name"><label class="msg-lbl" for="msg-channel-rename">${esc(t('main.chNameLabel'))}</label><span class="msg-inline"><input type="text" id="msg-channel-rename" class="msg-search" maxlength="60" value="${esc(c.name)}" data-help-key="chRename"><button type="button" class="btn btn-secondary" data-msg-act="channelrename">${esc(t('main.chRename'))}</button></span></div>`
         : `<div class="msg-group-name"><span class="msg-lbl">${esc(t('main.chNameLabel'))}</span><b>${esc(c.name)}</b></div>`;
-    const members = c.members.map((m) => `<div class="msg-member"><span class="msg-av" aria-hidden="true">${esc(initials(m.name))}</span><span class="msg-main"><b>${esc(m.name)}${m.me ? ` <small>(${esc(t('main.msgYou'))})</small>` : ''}</b></span></div>`).join('');
+    const members = c.members.map((m) => `<div class="msg-member${state.can.presence ? ' pres-card-link' : ''}" data-msg-card="${m.id}"><span class="msg-av" aria-hidden="true">${esc(initials(m.name))}${presenceDot(m.id)}</span><span class="msg-main"><b>${esc(m.name)}${m.me ? ` <small>(${esc(t('main.msgYou'))})</small>` : ''}</b></span></div>`).join('');
     body.innerHTML = `<div class="msg-info" data-help-key="chMembers">${nameRow}
         <p class="msg-text ch-crit"><b>${esc(channelKindLabel(c.kind))}:</b> ${esc(channelTargetText(c.target))}</p>
         <p class="msg-text ch-hint">${esc(t('main.chAutoHint'))}</p>
@@ -383,7 +389,7 @@ function drawMeeting(host, m, plans) {
         ? `<div class="mtg-join"><button type="button" class="call-banner-btn mtg-join-btn" data-msg-act="meetjoin" data-id="${m.id}" data-help-key="mtgJoin"><i class="bx ${m.media === 'video' ? 'bx-video' : 'bx-phone-call'}" aria-hidden="true"></i> ${esc(t('main.mtgJoin'))}</button><small>${esc(m.live ? t('main.mtgInRoom', { n: m.people }) : t('main.mtgRoomOpen'))}</small></div>`
         : `<p class="ann-to">${esc(t('main.mtgOpensAt', { when: Number.isNaN(opens.getTime()) ? '' : opens.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }))}</p>`);
     const rsvp = cancelled || m.isOrganizer ? '' : `<div class="mtg-rsvp" data-help-key="mtgRsvp"><span>${esc(t('main.mtgRsvpAsk'))}</span>${['yes', 'no'].map((a) => `<button type="button" class="ann-seg-btn${m.myRsvp === a ? ' active' : ''}" data-msg-act="meetrsvp" data-id="${m.id}" data-answer="${a}">${esc(t(a === 'yes' ? 'main.mtgRsvpYesBtn' : 'main.mtgRsvpNoBtn'))}</button>`).join('')}</div>`;
-    const people = m.invitees.map((p) => `<div class="ann-row"><span class="msg-av" aria-hidden="true">${esc(initials(p.name))}</span><span class="msg-main"><b>${esc(p.name)}${p.me ? ` <small>(${esc(t('main.msgYou'))})</small>` : ''}</b><span class="msg-text">${esc(p.isOrganizer ? t('main.mtgOrganizer') : t(`main.mtgRsvp_${p.rsvp}`))}</span></span>${m.isOrganizer && !p.isOrganizer && !cancelled ? `<button type="button" class="msg-x" data-msg-act="meetremove" data-id="${m.id}" data-user="${p.id}" aria-label="${esc(t('main.msgGroupRemove'))}: ${esc(p.name)}" title="${esc(t('main.msgGroupRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : '<span></span>'}</div>`).join('');
+    const people = m.invitees.map((p) => `<div class="ann-row${state.can.presence ? ' pres-card-link' : ''}" data-msg-card="${p.id}"><span class="msg-av" aria-hidden="true">${esc(initials(p.name))}${presenceDot(p.id)}</span><span class="msg-main"><b>${esc(p.name)}${p.me ? ` <small>(${esc(t('main.msgYou'))})</small>` : ''}</b><span class="msg-text">${esc(p.isOrganizer ? t('main.mtgOrganizer') : t(`main.mtgRsvp_${p.rsvp}`))}</span></span>${m.isOrganizer && !p.isOrganizer && !cancelled ? `<button type="button" class="msg-x" data-msg-act="meetremove" data-id="${m.id}" data-user="${p.id}" aria-label="${esc(t('main.msgGroupRemove'))}: ${esc(p.name)}" title="${esc(t('main.msgGroupRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : '<span></span>'}</div>`).join('');
     const planOptions = (plans || []).map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join('');
     const agreements = m.agreements.map((a) => `<div class="mtg-ag"><div class="mtg-ag-text"><b>${esc(a.text)}</b><small>${esc([a.responsibleName ? t('main.mtgAgWho', { name: a.responsibleName }) : '', a.dueDate ? t('main.mtgAgDue', { date: a.dueDate }) : '', t('main.mtgAgBy', { name: first(a.createdByName) })].filter(Boolean).join(' · '))}</small></div>
         <div class="mtg-ag-acts">${a.planItemId ? `<a class="msg-link" href="PlanesTrabajo.html#plan=${a.planId}&item=${a.planItemId}">${esc(t('main.mtgAgInPlan'))} ›</a>` : (planOptions ? `<select data-ag-plan="${a.id}" aria-label="${esc(t('main.mtgAgToPlan'))}" data-help-key="mtgAgPlan">${planOptions}</select><button type="button" class="btn btn-secondary" data-msg-act="agplan" data-id="${m.id}" data-ag="${a.id}">${esc(t('main.mtgAgToPlan'))}</button>` : '')}${a.canDelete ? `<button type="button" class="msg-x" data-msg-act="agdel" data-id="${m.id}" data-ag="${a.id}" aria-label="${esc(t('main.mtgAgDelete'))}" title="${esc(t('main.mtgAgDelete'))}"><i class="bx bx-trash" aria-hidden="true"></i></button>` : ''}</div></div>`).join('');
@@ -565,6 +571,121 @@ async function meetingAction(op, act) {
         }
     } catch (err) { Dashboard.showToast(errText(err), 'error'); }
 }
+// ---- estado y presencia (Conecta, etapa 5): el puntito de cada persona, mi estado y la tarjeta de una persona -----------------------------------------------------------------------
+async function presApi(method, path, body) {
+    const res = await fetch(`/api/business/presence${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { const err = new Error(out.error || out.message || 'failed'); err.body = out; err.status = res.status; throw err; }
+    return out;
+}
+const PRES_STATES = ['online', 'away', 'busy', 'dnd', 'incall', 'offline'];
+const presOf = (userId) => (state.presence && state.presence[userId]) || { state: 'offline', message: '', until: '' };
+const presLabel = (view) => `${t(`main.presState_${PRES_STATES.includes(view.state) ? view.state : 'offline'}`)}${view.message ? ` · ${view.message}` : ''}`;
+// el puntito de color en la esquina del avatar (solo con la hoja «Estado»)
+function presenceDot(userId) {
+    if (!state.can.presence || !userId) return '';
+    const view = presOf(userId);
+    return `<i class="pres-dot pres-${PRES_STATES.includes(view.state) ? view.state : 'offline'}" title="${esc(presLabel(view))}" aria-label="${esc(presLabel(view))}"></i>`;
+}
+const chatUserId = (chatId) => (state.chats.find((c) => c.id === chatId) || {}).userId;
+const chatPresenceSub = (chatId) => { const uid = chatUserId(chatId); return state.can.presence && uid ? presLabel(presOf(uid)) : t('main.msgTagChat'); };
+// el renglón de abajo del nombre en el encabezado de un chat se actualiza con el estado de la otra persona
+function drawPresenceHeader() {
+    if (!full || !state.activeChat || !state.can.presence) return;
+    const small = full.center.querySelector('.conecta-head-name small');
+    if (small) small.textContent = chatPresenceSub(state.activeChat.id);
+    const dot = full.center.querySelector('.conecta-head .msg-av .pres-dot');
+    const uid = chatUserId(state.activeChat.id);
+    if (dot && uid) { const view = presOf(uid); dot.className = `pres-dot pres-${PRES_STATES.includes(view.state) ? view.state : 'offline'}`; }
+}
+function statusBtnHtml() {
+    if (!state.can.presence) return '';
+    const me = state.me || { state: 'online', message: '' };
+    return `<button type="button" class="msg-status-btn" data-msg-act="statusform" title="${esc(presLabel(me))}" aria-label="${esc(t('main.presMine'))}: ${esc(presLabel(me))}" data-help-key="presMine"><i class="pres-dot pres-inline pres-${PRES_STATES.includes(me.state) ? me.state : 'offline'}" aria-hidden="true"></i> <span>${esc(t(`main.presState_${PRES_STATES.includes(me.state) ? me.state : 'offline'}`))}</span></button>`;
+}
+// Poner mi estado: disponible, ocupado, ausente o «No molestar», con un mensaje corto y hasta cuándo.
+function openStatusForm() {
+    const me = state.me || { state: 'online', message: '' };
+    const current = ['busy', 'away', 'dnd'].includes(me.state) ? me.state : 'available';
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    const radios = [['available', 'main.presState_online', 'main.presHint_available'], ['busy', 'main.presState_busy', 'main.presHint_busy'], ['away', 'main.presState_away', 'main.presHint_away'], ['dnd', 'main.presState_dnd', 'main.presHint_dnd']]
+        .map(([key, label, hint]) => `<label class="pres-opt"><input type="radio" name="pres-status" value="${key}"${current === key ? ' checked' : ''}><i class="pres-dot pres-inline pres-${key === 'available' ? 'online' : key}" aria-hidden="true"></i><span><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></span></label>`).join('');
+    overlay.innerHTML = `<div class="modal-panel ann-form" role="dialog" aria-modal="true" aria-labelledby="pres-title" data-help-key="presForm">
+        <h3 id="pres-title">${esc(t('main.presMine'))}</h3>
+        <fieldset class="ann-aud"><legend>${esc(t('main.presStatus'))}</legend>${radios}</fieldset>
+        <div class="admin-field"><label for="pres-msg">${esc(t('main.presMessage'))}</label><input id="pres-msg" type="text" maxlength="60" autocomplete="off" placeholder="${esc(t('main.presMessagePh'))}" value="${esc(me.message || '')}"></div>
+        <div class="admin-field"><label for="pres-until">${esc(t('main.presUntil'))}</label><select id="pres-until"><option value="">${esc(t('main.presUntilNone'))}</option><option value="30">${esc(t('main.presUntil30'))}</option><option value="60">${esc(t('main.presUntil60'))}</option><option value="120">${esc(t('main.presUntil120'))}</option><option value="today">${esc(t('main.presUntilToday'))}</option></select></div>
+        <p class="admin-error" id="pres-error" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" id="pres-go">${esc(t('main.presSave'))}</button><button type="button" class="btn btn-secondary" id="pres-x">${esc(t('main.msgClose'))}</button></div></div>`;
+    document.body.appendChild(overlay);
+    const $ = (sel) => overlay.querySelector(sel);
+    const onKey = (event) => { if (event.key === 'Escape') shut(); };
+    const shut = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) shut(); });
+    $('#pres-x').addEventListener('click', shut);
+    $('#pres-go').addEventListener('click', async () => {
+        const status = (overlay.querySelector('input[name="pres-status"]:checked') || {}).value || 'available';
+        const pick = $('#pres-until').value;
+        let until = '';
+        if (status !== 'available' || $('#pres-msg').value.trim()) {
+            if (pick === 'today') { const end = new Date(); end.setHours(23, 59, 0, 0); if (end.getTime() > Date.now()) until = end.toISOString(); }
+            else if (pick) until = new Date(Date.now() + Number(pick) * 60000).toISOString();
+        }
+        $('#pres-go').disabled = true;
+        try {
+            const out = await presApi('PUT', '/me', { status, message: $('#pres-msg').value, until });
+            state.me = out.me;
+            shut();
+            Dashboard.showToast(t('main.presSaved'), 'success');
+            await loadAll();
+            if (state.view === 'list') renderListHead();
+        } catch (err) {
+            const el = $('#pres-error');
+            el.textContent = errText(err);
+            el.hidden = false;
+            $('#pres-go').disabled = false;
+        }
+    });
+}
+// La tarjeta de una persona: puesto, sitios, correo y teléfono de negocio, su estado y a un toque escribirle o llamarle.
+async function openPersonCard(userId) {
+    if (!state.can.presence || !userId) return;
+    let person;
+    try { person = (await presApi('GET', `/person/${userId}`)).person; } catch (err) { Dashboard.showToast(errText(err), 'error'); return; }
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    const row = (icon, text, href) => (text ? `<div class="pres-card-row"><i class="bx ${icon}" aria-hidden="true"></i>${href ? `<a href="${esc(href)}">${esc(text)}</a>` : `<span>${esc(text)}</span>`}</div>` : '');
+    const sites = person.sites === 'all' ? t('main.presAllSites') : (person.sites || []).join(', ');
+    const until = person.until ? stampDate(person.until) : null;
+    const me = !!person.isMe;
+    overlay.innerHTML = `<div class="modal-panel ann-form pres-card" role="dialog" aria-modal="true" aria-labelledby="pres-card-name" data-help-key="presCard">
+        <div class="pres-card-head"><span class="msg-av msg-av-lg" aria-hidden="true">${esc(initials(person.name))}<i class="pres-dot pres-${PRES_STATES.includes(person.state) ? person.state : 'offline'}"></i></span>
+        <div><h3 id="pres-card-name">${esc(person.name)}</h3><p class="pres-card-state"><i class="pres-dot pres-inline pres-${PRES_STATES.includes(person.state) ? person.state : 'offline'}" aria-hidden="true"></i> ${esc(presLabel(person))}${until && !Number.isNaN(until.getTime()) ? ` <small>${esc(t('main.presUntilShort', { when: until.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }))}</small>` : ''}</p></div></div>
+        ${row('bx-briefcase', person.position)}${row('bx-buildings', sites ? `${t('main.annAudSites')}: ${sites}` : '')}${row('bx-envelope', person.email, person.email ? `mailto:${person.email}` : '')}${row('bx-phone', person.phone, person.phone ? `tel:${person.phone}` : '')}
+        <div class="admin-form-actions pres-card-acts">${person.canChat ? `<button type="button" class="btn" id="pres-chat"><i class="bx bx-message" aria-hidden="true"></i> ${esc(t('main.presWrite'))}</button>` : ''}${person.canCall && state.can.calls ? `<button type="button" class="btn btn-secondary" id="pres-call" aria-label="${esc(t('main.callStartVoice'))}"><i class="bx bx-phone-call" aria-hidden="true"></i></button>` : ''}${person.canCall && state.can.video ? `<button type="button" class="btn btn-secondary" id="pres-video" aria-label="${esc(t('main.callStartVideo'))}"><i class="bx bx-video" aria-hidden="true"></i></button>` : ''}<button type="button" class="btn btn-secondary" id="pres-x">${esc(t('main.msgClose'))}</button></div></div>`;
+    document.body.appendChild(overlay);
+    const $ = (sel) => overlay.querySelector(sel);
+    const onKey = (event) => { if (event.key === 'Escape') shut(); };
+    const shut = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) shut(); });
+    $('#pres-x').addEventListener('click', shut);
+    const withChat = async (after) => {
+        if (me) { shut(); return; }
+        try {
+            const out = await api('POST', '/chats', { userId: person.id });
+            shut();
+            await loadAll();
+            openChat(out.chat.id, out.chat.userName || person.name);
+            if (after) setTimeout(() => after(out.chat.id), 400);
+        } catch (err) { Dashboard.showToast(errText(err), 'error'); }
+    };
+    if ($('#pres-chat')) $('#pres-chat').addEventListener('click', () => withChat());
+    if ($('#pres-call')) $('#pres-call').addEventListener('click', () => withChat((chatId) => { if (window.Calls) window.Calls.start('chat', chatId, 'audio'); }));
+    if ($('#pres-video')) $('#pres-video').addEventListener('click', () => withChat((chatId) => { if (window.Calls) window.Calls.start('chat', chatId, 'video'); }));
+}
 function groupItem(g) {
     const first = String(g.lastAuthorName || '').trim().split(/\s+/)[0];
     const text = g.lastAt ? `${g.lastMine ? t('main.msgYou') : first}: ${g.lastDeleted ? t('main.msgDeleted') : (plain(g.lastBody) || t('main.msgAttachment'))}` : t('main.msgGroupNoMsgs', { n: g.memberCount });
@@ -743,7 +864,7 @@ function setHead(html, inChat) {
 }
 
 // ---- vistas: lista, chat, grupo, información del grupo y elegir personas -------------------------------------------------------------------------
-function renderListHead() { setHead(`<b class="msg-title">${esc(t('main.msgTitle'))}</b><span class="msg-head-actions">${newButtonHtml()}${closeBtn()}</span>`, false); }
+function renderListHead() { setHead(`<b class="msg-title">${esc(t('main.msgTitle'))}</b><span class="msg-head-actions">${statusBtnHtml()}${newButtonHtml()}${closeBtn()}</span>`, false); }
 function showList() {
     // en pantalla completa la lista es una columna que no se va: la conversación abierta se queda al centro
     if (!full) { destroyThread(); state.activeChat = null; state.activeGroup = null; state.activeAnn = null; state.activeChannel = null; state.activeMeeting = null; }
@@ -777,10 +898,10 @@ function openFull(kind, id, name, members) {
     state.activeMeeting = null;
     const known = kind === 'group' ? state.groups.find((g) => g.id === id) : null;
     const n = members || (known && known.memberCount) || 0;
-    const sub = kind === 'group' ? (n ? t('main.msgPeopleN', { n }) : '') : (kind === 'channel' ? channelSub(id) : t('main.msgTagChat'));
+    const sub = kind === 'group' ? (n ? t('main.msgPeopleN', { n }) : '') : (kind === 'channel' ? channelSub(id) : chatPresenceSub(id));
     full.center.innerHTML = `<div class="conecta-head"><button type="button" class="msg-back conecta-back" data-msg-act="fullback" aria-label="${esc(t('main.msgFullListBack'))}" title="${esc(t('main.msgFullListBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button>
-        <span class="msg-av${kind === 'group' || kind === 'channel' ? ' msg-av-sq' : ''}" aria-hidden="true">${esc(kind === 'channel' ? '#' : initials(name))}</span>
-        <span class="conecta-head-name"><b>${esc(name)}</b><small>${esc(sub)}</small></span>
+        <span class="msg-av${kind === 'group' || kind === 'channel' ? ' msg-av-sq' : ''}" aria-hidden="true">${esc(kind === 'channel' ? '#' : initials(name))}${kind === 'chat' ? presenceDot(chatUserId(id)) : ''}</span>
+        <span class="conecta-head-name${kind === 'chat' && state.can.presence ? ' pres-card-link' : ''}"${kind === 'chat' && state.can.presence ? ` data-msg-card="${chatUserId(id) || ''}"` : ''}><b>${esc(name)}</b><small>${esc(sub)}</small></span>
         ${callBtns(kind === 'group' ? 'chat-group' : kind, id)}
         <button type="button" class="msg-back conecta-info" data-msg-act="toggleside" aria-label="${esc(kind === 'group' ? t('main.msgGroupInfo') : (kind === 'channel' ? t('main.chInfo') : t('main.msgFullChatWith', { name })))}" title="${esc(kind === 'group' ? t('main.msgGroupInfo') : (kind === 'channel' ? t('main.chInfo') : t('main.msgFullChatWith', { name })))}"><i class="bx bx-info-circle" aria-hidden="true"></i></button></div>
         <div class="call-banner" data-call-banner hidden></div>
@@ -836,7 +957,7 @@ function openChat(chatId, name) {
     destroyThread();
     state.view = 'chat';
     state.activeChat = { id: chatId, name };
-    setHead(`<span class="msg-head-chat">${backBtn('list')}<b class="msg-title">${esc(name)}</b></span><span class="msg-head-actions">${callBtns('chat', chatId)}${expandLink('chat', chatId)}${closeBtn()}</span>`, true);
+    setHead(`<span class="msg-head-chat">${backBtn('list')}<b class="msg-title${state.can.presence ? ' pres-card-link' : ''}"${state.can.presence ? ` data-msg-card="${chatUserId(chatId) || ''}"` : ''}>${esc(name)}</b></span><span class="msg-head-actions">${callBtns('chat', chatId)}${expandLink('chat', chatId)}${closeBtn()}</span>`, true);
     const body = panel.querySelector('.msg-body');
     body.innerHTML = '<div class="call-banner" data-call-banner hidden></div><div class="msg-chat"></div>';
     controller = Threads.mount(body.querySelector('.msg-chat'), { type: 'chat', id: chatId, mentions: false, onChange: () => { loadAll(); } });
@@ -877,7 +998,7 @@ function drawGroupInfo(target) {
     const nameRow = g.isAdmin
         ? `<div class="msg-group-name"><label class="msg-lbl" for="msg-group-rename">${esc(t('main.msgGroupNameLabel'))}</label><span class="msg-inline"><input type="text" id="msg-group-rename" class="msg-search" maxlength="60" value="${esc(g.name)}" data-help-key="msgGroupName"><button type="button" class="btn btn-secondary" data-msg-act="grouprename">${esc(t('main.msgGroupRename'))}</button></span></div>`
         : `<div class="msg-group-name"><span class="msg-lbl">${esc(t('main.msgGroupNameLabel'))}</span><b>${esc(g.name)}</b></div>`;
-    const members = g.members.map((m) => `<div class="msg-member"><span class="msg-av" aria-hidden="true">${esc(initials(m.name))}</span><span class="msg-main"><b>${esc(m.name)}${m.id === g.meId ? ` <small>(${esc(t('main.msgYou'))})</small>` : ''}</b>${m.active ? '' : `<span class="msg-text">${esc(t('main.msgInactive'))}</span>`}</span>
+    const members = g.members.map((m) => `<div class="msg-member${state.can.presence ? ' pres-card-link' : ''}" data-msg-card="${m.id}"><span class="msg-av" aria-hidden="true">${esc(initials(m.name))}${presenceDot(m.id)}</span><span class="msg-main"><b>${esc(m.name)}${m.id === g.meId ? ` <small>(${esc(t('main.msgYou'))})</small>` : ''}</b>${m.active ? '' : `<span class="msg-text">${esc(t('main.msgInactive'))}</span>`}</span>
         ${m.role === 'admin' ? `<span class="msg-tag msg-tag-g">${esc(t('main.msgGroupAdmin'))}</span>` : ''}${g.isAdmin && m.id !== g.meId ? `<button type="button" class="msg-x" data-msg-act="groupremove" data-user="${m.id}" aria-label="${esc(t('main.msgGroupRemove'))}: ${esc(m.name)}" title="${esc(t('main.msgGroupRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`).join('');
     body.innerHTML = `<div class="msg-info" data-help-key="msgGroupMembers">${nameRow}<div class="msg-info-h"><b>${esc(t('main.msgPeopleN', { n: g.members.length }))}</b>${g.isAdmin ? `<button type="button" class="btn btn-secondary" data-msg-act="groupadd">${esc(t('main.msgGroupAdd'))}</button>` : ''}</div><div class="msg-list">${members}</div>
         <button type="button" class="btn btn-secondary msg-leave" data-msg-act="groupleave">${esc(t('main.msgGroupLeave'))}</button></div>`;
@@ -1275,6 +1396,7 @@ function build(host) {
             else if (op === 'groupremove') {
                 groupAction(async () => { const out = await api('DELETE', `/groups/${state.group.id}/members/${act.dataset.user}`); state.group = out.group; state.activeGroup.members = out.group.members.length; drawGroupInfo(); loadAll(); });
             } else if (op === 'groupleave') leaveGroup();
+            else if (op === 'statusform') openStatusForm();
             else if (op.startsWith('meet') || op.startsWith('ag')) meetingAction(op, act);
             else if (op === 'call') startCallFrom(act);
             else if (op === 'calljoin') { if (window.Calls) window.Calls.join(Number(act.dataset.id)); }
@@ -1292,6 +1414,8 @@ function build(host) {
         if (newItem) { if (newItem.dataset.msgNew === 'announcement') { openAnnounceForm(); closeNewMenu(); } else if (newItem.dataset.msgNew === 'channel') { openChannelForm(); closeNewMenu(); } else if (newItem.dataset.msgNew === 'meeting') { openMeetingForm(null); closeNewMenu(); } else openPick(newItem.dataset.msgNew === 'group' ? 'group' : 'chat'); return; }
         const tabBtn = el.closest('[data-msg-tab]');
         if (tabBtn) { state.tab = tabBtn.dataset.msgTab; renderBody(); return; }
+        const cardEl = el.closest('[data-msg-card]');
+        if (cardEl && cardEl.dataset.msgCard) { openPersonCard(Number(cardEl.dataset.msgCard)); return; }
         const meetSeg = el.closest('[data-msg-meetseg]');
         if (meetSeg) { state.meetings.seg = meetSeg.dataset.msgMeetseg; renderBody(); return; }
         const meetEl = el.closest('[data-msg-meeting]');

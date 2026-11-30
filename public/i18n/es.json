@@ -8071,6 +8071,38 @@
     "msgTabPlans": "Planes",
     "msgTabNotices": "Avisos",
     "msgTabMentions": "Menciones",
+    "messagesNode_presence": "Estado y presencia",
+    "presState_online": "En línea",
+    "presState_away": "Ausente",
+    "presState_busy": "Ocupado",
+    "presState_dnd": "No molestar",
+    "presState_incall": "En una llamada",
+    "presState_offline": "Sin conexión",
+    "presMine": "Mi estado",
+    "presStatus": "Estado",
+    "presHint_available": "Me pueden escribir y llamar.",
+    "presHint_busy": "Me ven ocupado; sigo recibiendo todo.",
+    "presHint_away": "Me ven ausente.",
+    "presHint_dnd": "No me suenan las llamadas y los avisos al celular esperan (menos las alertas de activos).",
+    "presMessage": "Mensaje (opcional)",
+    "presMessagePh": "Comiendo, regreso a las 3",
+    "presUntil": "Hasta cuándo",
+    "presUntilNone": "Hasta que lo cambie",
+    "presUntil30": "30 minutos",
+    "presUntil60": "1 hora",
+    "presUntil120": "2 horas",
+    "presUntilToday": "Hasta el final del día",
+    "presSave": "Guardar",
+    "presSaved": "Estado actualizado.",
+    "presUntilShort": "hasta {when}",
+    "presAllSites": "Todos los sitios",
+    "presWrite": "Escribir",
+    "callNotRinging": "A {names} no le suena la llamada (tiene «No molestar»); si quiere, puede unirse.",
+    "callErr_CALL_DND": "Esa persona tiene «No molestar»: déjale un mensaje.",
+    "msgErr_PRESENCE_STATUS": "Elige un estado: disponible, ocupado, ausente o «No molestar».",
+    "msgErr_PRESENCE_MESSAGE": "El mensaje del estado puede tener hasta 60 letras.",
+    "msgErr_PRESENCE_UNTIL": "Elige una hora de término que sea más tarde que ahora (hasta 7 días).",
+    "msgErr_PRESENCE_PERSON_NOT_FOUND": "Esa persona no está en tu compañía.",
     "msgTabMeetings": "Reuniones",
     "msgNewMeeting": "Nueva reunión",
     "msgNewMeetingHint": "Programa una reunión de voz o video con fecha, hora e invitados",
@@ -11039,6 +11071,18 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "presMine": {
+      "what": "Tu estado: lo que ven los demás junto a tu nombre. «No molestar» silencia las llamadas y frena los avisos al celular (menos las alertas de activos).",
+      "example": "Ocupado · «En junta con almacén» hasta las 3 pm."
+    },
+    "presForm": {
+      "what": "Elige tu estado, un mensaje corto y hasta cuándo dura; al vencer vuelves a disponible solo. Aparte, «en línea», «ausente» y «sin conexión» salen solos de que tu pantalla esté abierta.",
+      "example": "No molestar por 2 horas."
+    },
+    "presCard": {
+      "what": "La tarjeta de una persona de tu compañía: puesto, sitios, correo y teléfono de negocio y su estado. Desde aquí le escribes o la llamas.",
+      "example": "Tocar el nombre de Ana en un grupo."
+    },
     "mtgSeg": {
       "what": "Cambia entre las reuniones que vienen y las que ya pasaron o se cancelaron (últimos 60 días).",
       "example": "Próximas · Pasadas."

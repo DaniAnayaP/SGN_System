@@ -248,7 +248,8 @@ const TABLES = {
     call_settings: { action: WIPE, group: 'captures' }, // el tope de minutos del mes de cada compañía
     meetings: { action: WIPE, group: 'captures' }, // reuniones programadas
     meeting_invitees: { action: WIPE, group: 'captures' }, // a quién se invitó y si confirmó
-    meeting_agreements: { action: WIPE, group: 'captures' }, // los acuerdos de cada reunión (y a qué actividad de un plan se volvieron)
+    meeting_agreements: { action: WIPE, group: 'captures' },
+    user_presence: { action: WIPE, group: 'captures' }, // Conecta etapa 5: el estado de cada persona (disponible, ocupada, ausente, No molestar), su mensaje y la última señal de su pantalla // los acuerdos de cada reunión (y a qué actividad de un plan se volvieron)
 };
 
 const GROUPS_TO_DELETE = ['clients', 'clientUsers', 'organization', 'captures', 'clientSettings', 'requests', 'history'];

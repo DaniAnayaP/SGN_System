@@ -10,6 +10,7 @@
 const { db, messagesNodesChecker, threadPushAudience, addThreadComment, resolveChatThread, resolveGroupThread, resolveChannelThread, MESSAGE_LIMITS } = require('./db');
 const daily = require('./daily');
 const push = require('./push');
+const presence = require('./presence');
 
 const envInt = (name, fallback) => { const v = Number(process.env[name]); return Number.isFinite(v) && v > 0 ? v : fallback; };
 const LIMITS = { ringSeconds: envInt('SGN_CALLS_RING_SECONDS', 45), staleSeconds: envInt('SGN_CALLS_STALE_SECONDS', 75), roomSeconds: 4 * 3600, invitees: 50, defaultMonthlyMinutes: 3000, maxMonthlyMinutes: 1000000, history: 60 };
@@ -158,6 +159,9 @@ async function startCall(user, input) {
     const invitees = audience.userIds.filter((id) => isActiveInScope(user.clientId, user.isTest, id) && can(id).calls);
     if (!invitees.length) return { error: 'CALL_NOBODY' };
     if (invitees.length > LIMITS.invitees) return { error: 'CALL_TOO_MANY', limit: LIMITS.invitees };
+    // quien tiene «No molestar» no recibe el timbre; si TODAS las personas llamadas lo tienen, no se llama
+    const quiet = invitees.filter((id) => presence.isDnd(id));
+    if (quiet.length === invitees.length) return { error: 'CALL_DND', names: quiet.map(userName) };
     const live = db.prepare("SELECT id FROM calls WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND status != 'ended'").get(user.clientId, i.threadType, threadId);
     if (live) return { error: 'CALL_ALREADY_ACTIVE', callId: live.id };
     if (busyElsewhere(user.id, 0)) return { error: 'CALL_BUSY' };
@@ -177,10 +181,10 @@ async function startCall(user, input) {
     const joined = await issueJoin(call, user, { owner: true });
     if (joined.error) { endCall(call, 'error'); return joined; }
     const caller = userName(user.id);
-    invitees.forEach((uid) => {
+    invitees.filter((uid) => !quiet.includes(uid)).forEach((uid) => {
         push.notify(uid, { category: 'calls', urgent: true, title: { es: `Llamada de ${caller}`, en: `Call from ${caller}` }, body: { es: `${audience.name ? `${audience.name} · ` : ''}${i.media === 'video' ? 'Videollamada' : 'Llamada de voz'}`, en: `${audience.name ? `${audience.name} · ` : ''}${i.media === 'video' ? 'Video call' : 'Voice call'}` }, url: `/Conecta.html#call=${callId}`, tag: `call-${callId}` });
     });
-    return joined;
+    return quiet.length ? { ...joined, notRinging: quiet.map(userName) } : joined;
 }
 async function joinCall(user, callId) {
     const call = getCall(user.clientId, callId);
@@ -237,7 +241,7 @@ function liveFor(user) {
         if (c.status === 'ringing' && !mineCall && !c.myDeclined && !joined && ageSec <= LIMITS.ringSeconds) incoming.push({ ...base, ringLeft: Math.max(0, Math.round(LIMITS.ringSeconds - ageSec)) });
         else if (!joined || c.status === 'active') active.push(base);
     });
-    return { incoming, active: active.filter((c) => c.status === 'active' || c.mine || c.joined) };
+    return { incoming: presence.isDnd(user.id) ? [] : incoming, active: active.filter((c) => c.status === 'active' || c.mine || c.joined) };
 }
 function history(user, limit) {
     const take = Math.min(Math.max(Number.isInteger(Number(limit)) && Number(limit) > 0 ? Number(limit) : LIMITS.history, 1), 200);

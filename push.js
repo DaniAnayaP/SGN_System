@@ -9,6 +9,7 @@
 // ---------------------------------------------------------------------------
 const webpush = require('web-push');
 const { db } = require('./db');
+const presence = require('./presence');
 
 // Las categorías que cada persona puede prender o apagar. mandatory = no se puede apagar.
 const CATEGORIES = [
@@ -174,7 +175,8 @@ function notify(userId, message) {
     if (!prefs.categories[message.category]) { if (message.key) markSent(userId, [message.key]); return { skipped: 'off' }; } // apagado: se da por avisado, para que al volver a prenderlo no llegue todo lo viejo junto
     if (message.key && db.prepare('INSERT OR IGNORE INTO push_sent (user_id, key, sent_at) VALUES (?, ?, ?)').run(userId, String(message.key).slice(0, 200), nowStamp()).changes === 0) return { skipped: 'dup' };
     const bypass = !!message.urgent || category.mandatory;
-    if (!bypass && inQuiet(prefs, Date.now())) {
+    // «No molestar»: todo espera (menos lo obligatorio); si no, el horario silencioso detiene lo que no es urgente
+    if (!category.mandatory && presence.isDnd(userId) || (!bypass && inQuiet(prefs, Date.now()))) {
         db.prepare('INSERT INTO push_pending (user_id, category, title, body, url, tag, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
             .run(userId, message.category, clip(pick(message.title, prefs.lang), LIMITS.title), clip(pick(message.body, prefs.lang), LIMITS.body), message.url || '/', message.tag || '', nowStamp());
         return { queued: true };
@@ -194,7 +196,7 @@ function flushPending() {
     const cutoff = new Date(Date.now() - LIMITS.pendingHours * 3600000).toISOString().replace('T', ' ').replace('Z', '');
     users.forEach(({ userId }) => {
         const prefs = getPrefs(userId);
-        if (inQuiet(prefs, Date.now())) return;
+        if (inQuiet(prefs, Date.now()) || presence.isDnd(userId)) return;
         const rows = db.prepare('SELECT * FROM push_pending WHERE user_id = ? ORDER BY id').all(userId);
         db.prepare('DELETE FROM push_pending WHERE user_id = ?').run(userId);
         const fresh = rows.filter((r) => r.created_at >= cutoff);

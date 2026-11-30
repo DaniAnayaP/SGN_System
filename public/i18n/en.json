@@ -8071,6 +8071,38 @@
     "msgTabPlans": "Plans",
     "msgTabNotices": "Notices",
     "msgTabMentions": "Mentions",
+    "messagesNode_presence": "Status and presence",
+    "presState_online": "Online",
+    "presState_away": "Away",
+    "presState_busy": "Busy",
+    "presState_dnd": "Do not disturb",
+    "presState_incall": "In a call",
+    "presState_offline": "Offline",
+    "presMine": "My status",
+    "presStatus": "Status",
+    "presHint_available": "People can write to me and call me.",
+    "presHint_busy": "People see me busy; I still get everything.",
+    "presHint_away": "People see me away.",
+    "presHint_dnd": "Calls do not ring and phone notifications wait (except asset alerts).",
+    "presMessage": "Message (optional)",
+    "presMessagePh": "At lunch, back at 3",
+    "presUntil": "Until when",
+    "presUntilNone": "Until I change it",
+    "presUntil30": "30 minutes",
+    "presUntil60": "1 hour",
+    "presUntil120": "2 hours",
+    "presUntilToday": "Until the end of the day",
+    "presSave": "Save",
+    "presSaved": "Status updated.",
+    "presUntilShort": "until {when}",
+    "presAllSites": "All sites",
+    "presWrite": "Write",
+    "callNotRinging": "The call does not ring for {names} (Do not disturb); they can still join if they want.",
+    "callErr_CALL_DND": "That person has “Do not disturb”: leave them a message.",
+    "msgErr_PRESENCE_STATUS": "Choose a status: available, busy, away or “Do not disturb”.",
+    "msgErr_PRESENCE_MESSAGE": "The status message can have up to 60 characters.",
+    "msgErr_PRESENCE_UNTIL": "Choose an end time later than now (up to 7 days).",
+    "msgErr_PRESENCE_PERSON_NOT_FOUND": "That person is not in your company.",
     "msgTabMeetings": "Meetings",
     "msgNewMeeting": "New meeting",
     "msgNewMeetingHint": "Schedule a voice or video meeting with a date, time and guests",
@@ -11039,6 +11071,18 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "presMine": {
+      "what": "Your status: what others see next to your name. “Do not disturb” silences calls and holds phone notifications (except asset alerts).",
+      "example": "Busy · “In a meeting with the warehouse” until 3 pm."
+    },
+    "presForm": {
+      "what": "Choose your status, a short message and how long it lasts; when it expires you go back to available by yourself. Separately, “online”, “away” and “offline” come from whether your screen is open.",
+      "example": "Do not disturb for 2 hours."
+    },
+    "presCard": {
+      "what": "A card for a person in your company: position, sites, business email and phone, and their status. From here you write or call them.",
+      "example": "Tap Ana’s name in a group."
+    },
     "mtgSeg": {
       "what": "Switches between upcoming meetings and the ones that already passed or were cancelled (last 60 days).",
       "example": "Upcoming · Past."

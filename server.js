@@ -2496,7 +2496,7 @@ const MESSAGES_HTTP = { MESSAGES_FORBIDDEN: 403, MESSAGES_PERSON_INVALID: 400, M
     ANNOUNCEMENT_TITLE: 400, ANNOUNCEMENT_BODY: 400, ANNOUNCEMENT_PRIORITY: 400, ANNOUNCEMENT_SCHEDULE: 400, ANNOUNCEMENT_PIN: 400, ANNOUNCEMENT_AUDIENCE_INVALID: 400, ANNOUNCEMENT_AUDIENCE_EMPTY: 400, ANNOUNCEMENT_NO_RECIPIENTS: 409, ANNOUNCEMENT_TOO_MANY: 409,
     ANNOUNCEMENT_NOT_FOUND: 404, ANNOUNCEMENT_FORBIDDEN: 403, ANNOUNCEMENT_NO_ACK: 409, ANNOUNCEMENT_CLOSED: 409, ANNOUNCEMENT_REMIND_TOO_SOON: 429,
     CHANNEL_NAME: 400, CHANNEL_KIND: 400, CHANNEL_REF: 400, CHANNEL_EXISTS: 409, CHANNEL_LIMIT: 409, CHANNEL_NOT_FOUND: 404, CHANNEL_FORBIDDEN: 403,
-    CALLS_NOT_CONFIGURED: 503, CALL_MEDIA_INVALID: 400, CALL_THREAD_INVALID: 400, CALL_FORBIDDEN: 403, CALL_VIDEO_FORBIDDEN: 403, CALL_NOBODY: 409, CALL_TOO_MANY: 409, CALL_ALREADY_ACTIVE: 409, CALL_BUSY: 409, CALL_CAP_REACHED: 409, CALL_NOT_FOUND: 404, CALL_ENDED: 409, CALL_PROVIDER_ERROR: 502, CALL_SETTINGS_INVALID: 400,
+    CALLS_NOT_CONFIGURED: 503, CALL_MEDIA_INVALID: 400, CALL_THREAD_INVALID: 400, CALL_FORBIDDEN: 403, CALL_VIDEO_FORBIDDEN: 403, CALL_NOBODY: 409, CALL_TOO_MANY: 409, CALL_ALREADY_ACTIVE: 409, CALL_BUSY: 409, CALL_CAP_REACHED: 409, CALL_NOT_FOUND: 404, CALL_ENDED: 409, CALL_PROVIDER_ERROR: 502, CALL_SETTINGS_INVALID: 400, CALL_DND: 409, PRESENCE_STATUS: 400, PRESENCE_MESSAGE: 400, PRESENCE_UNTIL: 400, PRESENCE_PERSON_NOT_FOUND: 404,
     MEETING_TITLE: 400, MEETING_AGENDA: 400, MEETING_START: 400, MEETING_DURATION: 400, MEETING_MEDIA: 400, MEETING_NO_INVITEES: 409, MEETING_TOO_MANY: 409, MEETING_NOT_FOUND: 404, MEETING_FORBIDDEN: 403, MEETING_CANCELLED: 409, MEETING_NOT_OPEN: 409, MEETING_RSVP: 400,
     MEETING_AGREEMENT_TEXT: 400, MEETING_AGREEMENT_DUE: 400, MEETING_AGREEMENT_PERSON: 400, MEETING_AGREEMENT_NOT_FOUND: 404, MEETING_AGREEMENT_LINKED: 409, MEETING_AGREEMENT_LIMIT: 409, MEETING_PLAN_FORBIDDEN: 403 };
 const MESSAGES_MESSAGES = {
@@ -2515,6 +2515,7 @@ const MESSAGES_MESSAGES = {
     CALLS_NOT_CONFIGURED: 'Las llamadas todavía no están configuradas en este sistema.', CALL_MEDIA_INVALID: 'La llamada debe ser de voz o de video.', CALL_THREAD_INVALID: 'No se puede llamar desde esa conversación.', CALL_FORBIDDEN: 'No tienes la hoja «Llamar» de Conecta.', CALL_VIDEO_FORBIDDEN: 'No tienes la hoja «Videollamada» de Conecta.',
     CALL_NOBODY: 'Nadie de esa conversación puede recibir la llamada (necesitan la hoja «Llamar»).', CALL_TOO_MANY: 'Una llamada llega hasta 50 personas.', CALL_ALREADY_ACTIVE: 'Ya hay una llamada en esta conversación: únete.', CALL_BUSY: 'Ya estás en otra llamada.', CALL_CAP_REACHED: 'Se acabaron los minutos de llamadas de este mes.',
     CALL_NOT_FOUND: 'Esa llamada no existe.', CALL_ENDED: 'Esa llamada ya terminó.', CALL_PROVIDER_ERROR: 'No se pudo abrir la sala de la llamada. Intenta de nuevo.', CALL_SETTINGS_INVALID: 'El tope de minutos debe ser un número entero de 0 en adelante.',
+    CALL_DND: 'Esa persona tiene «No molestar»: déjale un mensaje.', PRESENCE_STATUS: 'Elige un estado: disponible, ocupado, ausente o «No molestar».', PRESENCE_MESSAGE: 'El mensaje del estado puede tener hasta 60 letras.', PRESENCE_UNTIL: 'Elige una hora de término que sea más tarde que ahora (hasta 7 días).', PRESENCE_PERSON_NOT_FOUND: 'Esa persona no está en tu compañía.',
     MEETING_TITLE: 'La reunión necesita un título de hasta 120 letras.', MEETING_AGENDA: 'El temario puede tener hasta 2000 letras.', MEETING_START: 'Elige una fecha y hora válidas (desde ahora y hasta dentro de un año).', MEETING_DURATION: 'La duración va de 15 minutos a 8 horas.', MEETING_MEDIA: 'La reunión debe ser de voz o de video.',
     MEETING_NO_INVITEES: 'Invita al menos a una persona (con la hoja «Reuniones» de Conecta).', MEETING_TOO_MANY: 'Una reunión admite hasta 100 invitados.', MEETING_NOT_FOUND: 'Esa reunión no existe o no estás invitado.', MEETING_FORBIDDEN: 'No tienes permiso para hacer esto con esta reunión.',
     MEETING_CANCELLED: 'Esta reunión ya fue cancelada.', MEETING_NOT_OPEN: 'La sala abre 10 minutos antes de la hora y cierra 30 minutos después de que termina.', MEETING_RSVP: 'Responde «voy» o «no voy».',
@@ -2879,6 +2880,7 @@ app.post('/api/business/messages/chats', requireAuth, (req, res) => {
 });
 app.get('/api/business/messages/summary', requireAuth, (req, res) => {
     if (!messagesGate(req, res)) return;
+    try { require('./presence').touch(req.user.sub, req.user.clientId); } catch (err) { /* la señal de presencia no debe tumbar el resumen */ }
     res.set('Cache-Control', 'no-store');
     res.json(messagesSummary(req.user.clientId, req.user.sub));
 });
@@ -23679,7 +23681,7 @@ const callUser = (req) => ({ id: req.user.sub, clientId: req.user.clientId, isTe
 const callFail = (res, result) => {
     const code = result.error;
     // con la llamada que ya hay (CALL_ALREADY_ACTIVE) o el límite (CALL_TOO_MANY) la respuesta trae el dato extra
-    if (MESSAGES_HTTP[code] && (result.callId || result.limit)) return res.status(MESSAGES_HTTP[code]).json({ error: MESSAGES_MESSAGES[code], message: MESSAGES_MESSAGES[code], code, callId: result.callId, limit: result.limit });
+    if (MESSAGES_HTTP[code] && (result.callId || result.limit || result.names)) return res.status(MESSAGES_HTTP[code]).json({ error: MESSAGES_MESSAGES[code], message: MESSAGES_MESSAGES[code], code, callId: result.callId, limit: result.limit, names: result.names });
     return threadFail(res, result);
 };
 app.get('/api/business/calls', requireAuth, (req, res) => {
@@ -23738,6 +23740,32 @@ app.post('/api/business/calls/:id/ping', requireAuth, (req, res) => {
 
 // ---- Reuniones de Conecta (etapa 4B) ------------------------------------------------------------------------------------------------------------------------
 // Reuniones programadas (meetings.js): ver y unirse con la hoja «Reuniones», programar con «Crear reunión». Los acuerdos se vuelven actividades de un plan de trabajo.
+// ---- Estado y presencia (etapa 5) ----------------------------------------------------------------------------------------------------------------------------
+// Quién está en línea, ocupado, en llamada o en «No molestar» (presence.js); hoja «Estado». La señal de vida es el resumen que cada pantalla pide cada minuto.
+const presence = require('./presence');
+const presenceUser = (req) => ({ id: req.user.sub, clientId: req.user.clientId, isTest: !!req.user.isTestAccount });
+app.get('/api/business/presence', requireAuth, (req, res) => {
+    if (!messagesNodeGate('presence')(req, res)) return;
+    res.set('Cache-Control', 'no-store');
+    res.json(presence.list(presenceUser(req)));
+});
+app.put('/api/business/presence/me', requireAuth, (req, res) => {
+    if (!messagesNodeGate('presence')(req, res)) return;
+    const result = presence.setMine(presenceUser(req), req.body);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
+});
+app.get('/api/business/presence/person/:id', requireAuth, (req, res) => {
+    if (!messagesNodeGate('presence')(req, res)) return;
+    const card = presence.person(presenceUser(req), req.params.id);
+    if (!card) return threadFail(res, { error: 'PRESENCE_PERSON_NOT_FOUND' });
+    const nodes = messagesNodesChecker(req.user.clientId)(card.id);
+    res.set('Cache-Control', 'no-store');
+    // ni escribirte ni llamarte a ti mismo: en tu propia tarjeta no salen esos botones
+    res.json({ person: { ...card, canChat: !card.isMe && !!nodes.chats, canCall: !card.isMe && !!nodes.calls } });
+});
+
 const meetings = require('./meetings');
 setInterval(() => { try { meetings.sweep(); } catch (err) { console.error('[reuniones] revisión:', err.message); } }, 10000).unref();
 const meetUser = (req) => ({ id: req.user.sub, clientId: req.user.clientId, isTest: !!req.user.isTestAccount, isAdmin: !!req.user.isClientAdmin });

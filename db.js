@@ -20800,7 +20800,8 @@ db.exec(`
 // «Mencionar a todos» (msg-mencionar-todos) es la excepción de la regla del botón completo: avisa a todo un grupo, así que NO la trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
 // Etapa 2 (comunicados): «Comunicados» (msg-comunicados) ve los avisos de la dirección y da «Enterado» (el botón completo la trae); «Publicar comunicados» (msg-publicar-comunicado) y «Reporte de lectura» (msg-reporte-comunicado) son como «Mencionar a todos»: avisan a muchas personas y muestran quién leyó,
 // así que NO los trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
-const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos', files: 'msg-archivos', announcements: 'msg-comunicados', publishAnnouncement: 'msg-publicar-comunicado', announcementReport: 'msg-reporte-comunicado', channels: 'msg-canales', createChannel: 'msg-crear-canal', calls: 'msg-llamar', video: 'msg-videollamada', meetings: 'msg-reuniones', createMeeting: 'msg-crear-reunion' };
+const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos', files: 'msg-archivos', announcements: 'msg-comunicados', publishAnnouncement: 'msg-publicar-comunicado', announcementReport: 'msg-reporte-comunicado', channels: 'msg-canales', createChannel: 'msg-crear-canal', calls: 'msg-llamar', video: 'msg-videollamada', meetings: 'msg-reuniones', createMeeting: 'msg-crear-reunion', presence: 'msg-estado' };
+// Etapa 5 (estado y presencia): «Estado» (msg-estado) deja ver si las demás personas están disponibles, ocupadas, en llamada o en «No molestar», poner el propio estado y abrir la tarjeta de una persona; el botón completo la trae.
 // Etapa 4 (llamadas y reuniones): «Llamar» (msg-llamar) hace y recibe llamadas de voz, «Reuniones» (msg-reuniones) ve y se une a reuniones y «Crear reunión» (msg-crear-reunion) las programa; el botón completo trae las tres. «Videollamada» (msg-videollamada) es la excepción:
 // el video y compartir pantalla cuestan unas 4 veces más por minuto, así que NO lo trae el botón completo; solo la hoja marcada y la administración del cliente.
 // Etapa 2B (canales): «Canales» (msg-canales) ve y escribe en los canales de uno (la trae el botón completo); «Crear canal» (msg-crear-canal) es como «Crear grupo» pero NO la trae el botón completo (un canal junta a todo un sitio o departamento): solo la hoja marcada y la administración.
@@ -20812,20 +20813,20 @@ function messagesNodesOf(grants) {
     const announcementReport = subs.has(MESSAGE_NODES.announcementReport);
     const createChannel = subs.has(MESSAGE_NODES.createChannel);
     const video = subs.has(MESSAGE_NODES.video);
-    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll, files: true, announcements: true, publishAnnouncement, announcementReport, channels: true, createChannel, calls: true, video, meetings: true, createMeeting: true };
-    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll, files: subs.has(MESSAGE_NODES.files), announcements: subs.has(MESSAGE_NODES.announcements), publishAnnouncement, announcementReport, channels: subs.has(MESSAGE_NODES.channels), createChannel, calls: subs.has(MESSAGE_NODES.calls), video, meetings: subs.has(MESSAGE_NODES.meetings), createMeeting: subs.has(MESSAGE_NODES.createMeeting) };
+    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll, files: true, announcements: true, publishAnnouncement, announcementReport, channels: true, createChannel, calls: true, video, meetings: true, createMeeting: true, presence: true };
+    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll, files: subs.has(MESSAGE_NODES.files), announcements: subs.has(MESSAGE_NODES.announcements), publishAnnouncement, announcementReport, channels: subs.has(MESSAGE_NODES.channels), createChannel, calls: subs.has(MESSAGE_NODES.calls), video, meetings: subs.has(MESSAGE_NODES.meetings), createMeeting: subs.has(MESSAGE_NODES.createMeeting), presence: subs.has(MESSAGE_NODES.presence) };
 }
 // Devuelve una función(userId) → { any, chats, groups, createGroup }: lo que esa persona puede hacer en Mensajes (el contrato y el Estatus se leen una sola vez).
 function messagesNodesChecker(clientId) {
     const contracted = getClientModuleKeys(clientId).includes('btn-mensajes');
     const status = resolveMasterNodeStatus('main', 'btn-mensajes', null, getLimitsContext(clientId).overrides);
-    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false, files: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false, calls: false, video: false, meetings: false, createMeeting: false };
+    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false, files: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false, calls: false, video: false, meetings: false, createMeeting: false, presence: false };
     return (userId) => {
         if (!contracted) return none;
         const account = db.prepare('SELECT is_test_account AS isTest, is_client_admin AS isAdmin FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
         if (!account) return none;
         if (!account.isTest && !new Set(getUserVisibleStatuses(userId)).has(status)) return none;
-        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true, files: true, announcements: true, publishAnnouncement: true, announcementReport: true, channels: true, createChannel: true, calls: true, video: true, meetings: true, createMeeting: true } : messagesNodesOf(getUserEffectiveGrants(userId));
+        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true, files: true, announcements: true, publishAnnouncement: true, announcementReport: true, channels: true, createChannel: true, calls: true, video: true, meetings: true, createMeeting: true, presence: true } : messagesNodesOf(getUserEffectiveGrants(userId));
         // «Pantalla completa» sola no deja usar Conecta: necesita alguna otra parte (Chats, Grupos o Comunicados) para tener qué mostrar
         return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup || nodes.announcements || nodes.channels || nodes.calls || nodes.meetings };
     };
@@ -21526,6 +21527,20 @@ db.exec(`
     );
     CREATE INDEX IF NOT EXISTS idx_meeting_agreements_meeting ON meeting_agreements (meeting_id);
 `);
+// ---- Conecta, etapa 5: estado y presencia ----
+// user_presence: el estado que cada persona pone a mano (disponible, ocupada, ausente o «No molestar»), su mensaje corto, hasta cuándo dura y la última vez que su pantalla dio señal (de ahí sale «en línea» y «ausente»).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS user_presence (
+        user_id      INTEGER PRIMARY KEY,
+        client_id    INTEGER NOT NULL,
+        status       TEXT NOT NULL DEFAULT 'available',
+        message      TEXT NOT NULL DEFAULT '',
+        until        TEXT,
+        last_seen_at TEXT,
+        updated_at   TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_presence_client ON user_presence (client_id, last_seen_at);
+`);
 const CHANNEL_KINDS = ['site', 'department', 'area', 'costCenter', 'position'];
 const CHANNEL_LIMITS = { name: 60, perClient: 200, memberCacheMs: Number(process.env.SGN_CHANNEL_CACHE_MS) >= 0 && process.env.SGN_CHANNEL_CACHE_MS !== undefined ? Number(process.env.SGN_CHANNEL_CACHE_MS) : 20000 };
 const CHANNEL_WORKER_SQL = 'SELECT user_id AS userId, job_position_id AS pos, assigned_departments AS d, assigned_areas AS a, assigned_sites AS s, assigned_cost_centers AS c FROM hr_workers WHERE client_id = ? AND user_id IS NOT NULL';
@@ -21771,7 +21786,7 @@ function messagesSummary(clientId, userId) {
     const unreadComments = hasPlans ? countUnreadComments(clientId, userId, { chats: false }) : 0;
     const newPlans = hasPlans ? countNewWorkPlans(clientId, userId) : 0;
     const announcements = nodes.announcements ? announcementCounts(clientId, userId) : { unread: 0, pendingAck: 0, urgent: 0 };
-    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadChannels: chat.unreadChannels, unreadComments, newPlans, announcements, total: chat.unreadMessages + unreadComments + newPlans + announcements.unread + announcements.pendingAck, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll, files: nodes.files, announcements: nodes.announcements, publishAnnouncement: nodes.publishAnnouncement, announcementReport: nodes.announcementReport, channels: nodes.channels, createChannel: nodes.createChannel, calls: nodes.calls, video: nodes.video, meetings: nodes.meetings, createMeeting: nodes.createMeeting } };
+    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadChannels: chat.unreadChannels, unreadComments, newPlans, announcements, total: chat.unreadMessages + unreadComments + newPlans + announcements.unread + announcements.pendingAck, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll, files: nodes.files, announcements: nodes.announcements, publishAnnouncement: nodes.publishAnnouncement, announcementReport: nodes.announcementReport, channels: nodes.channels, createChannel: nodes.createChannel, calls: nodes.calls, video: nodes.video, meetings: nodes.meetings, createMeeting: nodes.createMeeting, presence: nodes.presence } };
 }
 const noticeDay = (ymd, add) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + add)).toISOString().slice(0, 10); };
 const noticeUtc = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return Date.UTC(y, m - 1, d); };
@@ -25283,6 +25298,6 @@ module.exports = {
     getUserGrantChangeLog,
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, TEAM_LIMITS, teamActivityState, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem,
     addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan,
-    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread, threadPushAudience, pushAccountOf, listAnnouncementPushItems,
+    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread, threadPushAudience, pushAccountOf, listAnnouncementPushItems, parseHrAssignment,
     THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
 };
