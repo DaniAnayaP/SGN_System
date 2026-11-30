@@ -51,8 +51,8 @@ function errText(err) {
 
 let panel = null;
 let state = {
-    tab: 'all', view: 'list', chats: [], groups: [], mentions: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false, mentionAll: false, announcements: false, publishAnnouncement: false, announcementReport: false },
-    people: [], blocked: [], canGrant: false, peopleQuery: '', activeChat: null, activeGroup: null, group: null, pick: null, loading: false, error: '',
+    tab: 'all', view: 'list', chats: [], groups: [], mentions: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false, mentionAll: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false },
+    people: [], blocked: [], canGrant: false, peopleQuery: '', activeChat: null, activeGroup: null, group: null, channels: [], activeChannel: null, channel: null, pick: null, loading: false, error: '',
     // Comunicados (etapa 2): lo recibido, lo publicado (por mí, o de toda la compañía con «Reporte de lectura») y cuál está abierto
     ann: { received: [], published: [], can: { publish: false, report: false }, counts: { unread: 0, pendingAck: 0, urgent: 0 }, seg: 'received' }, activeAnn: null,
 };
@@ -80,6 +80,7 @@ async function loadAll() {
         ]);
         state.chats = chats.chats || [];
         state.groups = chats.groups || [];
+        state.channels = chats.channels || [];
         state.mentions = mentions.mentions || [];
         state.ann = { ...state.ann, received: announcements ? announcements.received || [] : [], published: announcements ? announcements.published || [] : [], can: announcements ? announcements.can || { publish: false, report: false } : { publish: false, report: false }, counts: announcements ? announcements.counts || state.ann.counts : { unread: 0, pendingAck: 0, urgent: 0 } };
         state.notices = notices.notices || [];
@@ -99,7 +100,7 @@ async function loadAll() {
 
 // ---- lo que se dibuja ---------------------------------------------------------------------------------------------------------------------------
 const planHref = (planId, itemId) => `PlanesTrabajo.html#plan=${planId}${itemId ? `&item=${itemId}` : ''}`;
-const KIND_TAG = { chat: ['main.msgTagChat', 'g'], group: ['main.msgTagGroup', 'g'], plan: ['main.msgTagPlan', 'v'], shared: ['main.msgTagPlan', 'v'], mention: ['main.msgTagMention', ''], due: ['main.msgTagDue', 'w'] };
+const KIND_TAG = { chat: ['main.msgTagChat', 'g'], group: ['main.msgTagGroup', 'g'], channel: ['main.msgTagChannel', 'v'], plan: ['main.msgTagPlan', 'v'], shared: ['main.msgTagPlan', 'v'], mention: ['main.msgTagMention', ''], due: ['main.msgTagDue', 'w'] };
 const tag = (kind) => { const [key, tone] = KIND_TAG[kind] || ['main.msgTagPlan', 'v']; return `<span class="msg-tag${tone ? ` msg-tag-${tone}` : ''}">${esc(t(key))}</span>`; };
 function item({ av, avClass, title, time, text, tags, unread, attrs }) {
     return `<button type="button" class="msg-item${unread ? ' msg-unread' : ''}" ${attrs}><span class="msg-av${avClass ? ` ${avClass}` : ''}" aria-hidden="true">${esc(av)}</span>
@@ -107,6 +108,164 @@ function item({ av, avClass, title, time, text, tags, unread, attrs }) {
         ${unread ? `<span class="msg-count">${unread === true ? '' : esc(unread)}</span>` : '<span></span>'}</button>`;
 }
 const chatItem = (c) => item({ av: initials(c.userName), title: c.userName, time: whenText(c.lastAt), text: `${c.lastMine ? `${t('main.msgYou')}: ` : ''}${c.lastDeleted ? t('main.msgDeleted') : (c.lastBody || t('main.msgAttachment'))}`, tags: tag('chat'), unread: c.unreadCount || 0, attrs: `data-msg-chat="${c.id}"` });
+// ---- Canales (Conecta, etapa 2B): conversaciones que juntan a quien cumple un criterio de su Asignación a laborar --------------------------------------------
+function channelTargetText(tg) {
+    if (!tg) return '';
+    if (tg.text) return tg.text;
+    if (tg.kind === 'area') return `${t(tg.deptLabelKey)} › ${t(tg.labelKey, tg.labelParams)}`;
+    return t(tg.labelKey, tg.labelParams);
+}
+const channelKindLabel = (kind) => t(`main.chKind_${kind}`);
+function channelItem(c) {
+    const text = c.lastAt ? `${c.lastMine ? t('main.msgYou') : first(c.lastAuthorName)}: ${c.lastDeleted ? t('main.msgDeleted') : (c.lastBody || t('main.msgAttachment'))}` : t('main.chNoMsgs');
+    const unread = c.unreadCount ? (c.mentionsMe ? `@${c.unreadCount}` : c.unreadCount) : 0;
+    const tags = `${tag('channel')}<span class="msg-tag">${esc(channelKindLabel(c.kind))}: ${esc(channelTargetText(c.target))}</span>${c.isMember ? '' : `<span class="msg-tag msg-tag-w">${esc(t('main.chNotMember'))}</span>`}`;
+    return item({ av: '#', avClass: 'msg-av-sq', title: c.name, time: whenText(c.lastAt || c.createdAt), text, tags, unread, attrs: `data-msg-channel="${c.id}"` });
+}
+function channelSub(id) {
+    const c = state.channels.find((x) => x.id === id);
+    return c ? `${channelKindLabel(c.kind)}: ${channelTargetText(c.target)}` : '';
+}
+function openChannel(id, name) {
+    if (full) { openFull('channel', id, name); return; }
+    destroyThread();
+    state.view = 'channel';
+    state.activeChannel = { id, name };
+    const sub = channelSub(id);
+    setHead(`<span class="msg-head-chat">${backBtn('list')}<button type="button" class="msg-head-name" data-msg-act="channelinfo" data-help-key="chInfo"><b class="msg-title">${esc(name)}</b>${sub ? `<small>${esc(sub)} · ${esc(t('main.chSeePeople'))}</small>` : ''}</button></span><span class="msg-head-actions">${expandLink('channel', id)}${closeBtn()}</span>`, true);
+    const body = panel.querySelector('.msg-body');
+    body.innerHTML = '<div class="msg-chat"></div>';
+    controller = Threads.mount(body.querySelector('.msg-chat'), { type: 'channel', id, chat: true, onChange: () => { loadAll(); } });
+}
+// Los datos del canal: qué lo junta, sus integrantes de hoy (se arman solos), renombrar y archivar (administración o quien lo creó).
+async function openChannelInfo(id) {
+    if (full) { if (full.root) full.root.classList.toggle('conecta-show-side'); return; }
+    destroyThread();
+    state.view = 'channelinfo';
+    setHead(`<span class="msg-head-chat">${backBtn('channel')}<b class="msg-title">${esc(t('main.chInfo'))}</b></span>${closeBtn()}`, true);
+    const body = panel.querySelector('.msg-body');
+    body.innerHTML = `<p class="msg-empty">${esc(t('main.msgLoading'))}</p>`;
+    try {
+        const out = await api('GET', `/channels/${id}`);
+        state.channel = out.channel;
+        state.activeChannel = { id: out.channel.id, name: out.channel.name };
+        drawChannelInfo();
+    } catch (err) {
+        body.innerHTML = `<p class="msg-empty msg-error">${esc(errText(err))}</p>`;
+    }
+}
+function drawChannelInfo(target) {
+    const c = state.channel;
+    const body = target || (full ? full.side.querySelector('.conecta-side-in') : (panel && panel.querySelector('.msg-body')));
+    if (!c || !body) return;
+    const nameRow = c.canManage
+        ? `<div class="msg-group-name"><label class="msg-lbl" for="msg-channel-rename">${esc(t('main.chNameLabel'))}</label><span class="msg-inline"><input type="text" id="msg-channel-rename" class="msg-search" maxlength="60" value="${esc(c.name)}" data-help-key="chRename"><button type="button" class="btn btn-secondary" data-msg-act="channelrename">${esc(t('main.chRename'))}</button></span></div>`
+        : `<div class="msg-group-name"><span class="msg-lbl">${esc(t('main.chNameLabel'))}</span><b>${esc(c.name)}</b></div>`;
+    const members = c.members.map((m) => `<div class="msg-member"><span class="msg-av" aria-hidden="true">${esc(initials(m.name))}</span><span class="msg-main"><b>${esc(m.name)}${m.me ? ` <small>(${esc(t('main.msgYou'))})</small>` : ''}</b></span></div>`).join('');
+    body.innerHTML = `<div class="msg-info" data-help-key="chMembers">${nameRow}
+        <p class="msg-text ch-crit"><b>${esc(channelKindLabel(c.kind))}:</b> ${esc(channelTargetText(c.target))}</p>
+        <p class="msg-text ch-hint">${esc(t('main.chAutoHint'))}</p>
+        ${c.isMember ? '' : `<p class="msg-text ch-hint">${esc(t('main.chSupervising'))}</p>`}
+        <div class="msg-info-h"><b>${esc(t(c.memberCount === 1 ? 'main.chPeopleTodayOne' : 'main.chPeopleToday', { n: c.memberCount }))}</b></div><div class="msg-list">${members || emptyNote('main.chNobody')}</div>
+        ${c.canManage ? `<button type="button" class="btn btn-secondary msg-leave" data-msg-act="channelarchive" data-help-key="chArchive">${esc(t('main.chArchive'))}</button>` : ''}</div>`;
+}
+async function archiveChannelNow() {
+    const c = state.channel; if (!c) return;
+    const confirmFn = (window.Dashboard && Dashboard.confirm) || window.confirm;
+    if (!(await confirmFn(t('main.chArchiveConfirm', { name: c.name })))) return;
+    await groupAction(async () => {
+        await api('DELETE', `/channels/${c.id}`);
+        Dashboard.showToast(t('main.chArchived'), 'success');
+        state.channel = null;
+        if (full) fullCenterEmpty();
+        showList();
+        loadAll();
+    });
+}
+// «Nuevo canal» (hoja «Crear canal»): nombre y qué junta al canal; muestra cuántas personas entrarían hoy.
+async function openChannelForm() {
+    let options;
+    try { options = await api('GET', '/channels/options'); } catch (err) { Dashboard.showToast(errText(err), 'error'); return; }
+    const refs = {
+        site: options.sites.map((s) => [s.code, s.sucursal ? `${s.code} · ${s.sucursal}` : s.code]),
+        department: options.departments.map((d) => [d.key, t(d.labelKey)]),
+        area: options.areas.map((a) => [a.value, `${t(a.deptLabelKey)} › ${t(a.labelKey, a.labelParams)}`]),
+        costCenter: options.costCenters.map((c) => [String(c.id), `${c.code} · ${c.name}`]),
+        position: options.positions.map((p) => [String(p.id), p.name]),
+    };
+    const kinds = ['site', 'department', 'area', 'costCenter', 'position'];
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `<div class="modal-panel ann-form" role="dialog" aria-modal="true" aria-labelledby="ch-form-title" data-help-key="chForm">
+        <h3 id="ch-form-title">${esc(t('main.msgNewChannel'))}</h3>
+        <div class="ann-two">
+            <div class="admin-field"><label for="ch-f-kind">${esc(t('main.chFKind'))}</label><select id="ch-f-kind" data-help-key="chFKind">${kinds.map((k) => `<option value="${k}">${esc(channelKindLabel(k))}</option>`).join('')}</select></div>
+            <div class="admin-field"><label for="ch-f-ref">${esc(t('main.chFRef'))}</label><select id="ch-f-ref" data-help-key="chFRef"></select></div>
+        </div>
+        <div class="admin-field"><label for="ch-f-name">${esc(t('main.chFName'))}</label><input id="ch-f-name" type="text" maxlength="60" autocomplete="off" data-help-key="chFName"></div>
+        <p class="msg-text ch-hint">${esc(t('main.chFAuto'))}</p>
+        <p class="ann-count" id="ch-f-count" aria-live="polite"></p>
+        <p class="admin-error" id="ch-f-error" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" id="ch-f-go" data-help-key="chFCreate">${esc(t('main.chFCreate'))}</button><button type="button" class="btn btn-secondary" id="ch-f-x">${esc(t('main.msgClose'))}</button></div></div>`;
+    document.body.appendChild(overlay);
+    const $ = (sel) => overlay.querySelector(sel);
+    const onKey = (event) => { if (event.key === 'Escape') shut(); };
+    const shut = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) shut(); });
+    $('#ch-f-x').addEventListener('click', shut);
+    let nameTouched = false;
+    let seq = 0;
+    let timer = 0;
+    const refresh = () => {
+        const kind = $('#ch-f-kind').value;
+        const ref = $('#ch-f-ref').value;
+        const label = ($('#ch-f-ref').selectedOptions[0] || {}).textContent || '';
+        if (!nameTouched) $('#ch-f-name').value = ref ? label.slice(0, 60) : '';
+        const box = $('#ch-f-count');
+        $('#ch-f-go').disabled = !ref;
+        clearTimeout(timer);
+        if (!ref) { box.textContent = t('main.chNoOptions'); return; }
+        box.textContent = t('main.msgLoading');
+        const mine = ++seq;
+        timer = setTimeout(async () => {
+            try {
+                const out = await api('POST', '/channels/preview', { kind, ref });
+                if (mine !== seq) return;
+                box.textContent = out.count ? `${t(out.count === 1 ? 'main.chFCountOne' : 'main.chFCount', { n: out.count })}: ${out.sample.join(', ')}${out.count > out.sample.length ? '…' : ''}` : t('main.chFCountNone');
+            } catch (err) { if (mine === seq) box.textContent = errText(err); }
+        }, 200);
+    };
+    const fillRefs = () => {
+        const list = refs[$('#ch-f-kind').value] || [];
+        $('#ch-f-ref').innerHTML = list.map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('');
+        refresh();
+    };
+    $('#ch-f-kind').addEventListener('change', fillRefs);
+    $('#ch-f-ref').addEventListener('change', refresh);
+    $('#ch-f-name').addEventListener('input', () => { nameTouched = true; });
+    fillRefs();
+    $('#ch-f-name').focus();
+    $('#ch-f-go').addEventListener('click', async () => {
+        const errorEl = $('#ch-f-error');
+        errorEl.hidden = true;
+        $('#ch-f-go').disabled = true;
+        try {
+            const out = await api('POST', '/channels', { name: $('#ch-f-name').value, kind: $('#ch-f-kind').value, ref: $('#ch-f-ref').value });
+            shut();
+            Dashboard.showToast(t('main.chCreated'), 'success');
+            state.tab = 'channels';
+            await loadAll();
+            renderBody();
+            openChannel(out.channel.id, out.channel.name);
+        } catch (err) {
+            errorEl.textContent = errText(err);
+            errorEl.hidden = false;
+            $('#ch-f-go').disabled = false;
+        }
+    });
+}
+
 function groupItem(g) {
     const first = String(g.lastAuthorName || '').trim().split(/\s+/)[0];
     const text = g.lastAt ? `${g.lastMine ? t('main.msgYou') : first}: ${g.lastDeleted ? t('main.msgDeleted') : (g.lastBody || t('main.msgAttachment'))}` : t('main.msgGroupNoMsgs', { n: g.memberCount });
@@ -146,7 +305,7 @@ function planItem(p) {
 function mentionItem(m) {
     const first = String(m.authorName || '').trim().split(/\s+/)[0] || '—';
     const head = t(m.all ? 'main.msgMentionedAll' : 'main.msgMentionedBy', { name: first });
-    return item({ av: initials(m.authorName), avClass: 'msg-av-sq', title: m.groupName, time: whenText(m.createdAt), text: `${head}: ${m.body || t('main.msgAttachment')}`, tags: `${tag('group')}${m.all ? '<span class="msg-tag msg-tag-w">@todos</span>' : ''}`, unread: m.unread ? true : 0, attrs: `data-msg-group="${m.groupId}"` });
+    return item({ av: initials(m.authorName), avClass: 'msg-av-sq', title: m.groupName, time: whenText(m.createdAt), text: `${head}: ${m.body || t('main.msgAttachment')}`, tags: `${tag(m.kind === 'channel' ? 'channel' : 'group')}${m.all ? '<span class="msg-tag msg-tag-w">@todos</span>' : ''}`, unread: m.unread ? true : 0, attrs: `data-msg-${m.kind === 'channel' ? 'channel' : 'group'}="${m.groupId}"` });
 }
 function emptyNote(key, params) { return `<p class="msg-empty">${esc(t(key, params))}</p>`; }
 
@@ -188,6 +347,7 @@ function listHtml() {
     if (state.tab === 'announcements') return annListHtml();
     if (state.tab === 'chats') return state.chats.length ? state.chats.map(chatItem).join('') : emptyNote('main.msgNoChats');
     if (state.tab === 'groups') return state.groups.length ? state.groups.map(groupItem).join('') : emptyNote(state.can.createGroup ? 'main.msgNoGroupsCan' : 'main.msgNoGroups');
+    if (state.tab === 'channels') return state.channels.length ? state.channels.map(channelItem).join('') : emptyNote('main.msgNoChannels');
     if (state.tab === 'mentions') return state.mentions.length ? state.mentions.map(mentionItem).join('') : emptyNote('main.msgNoMentions');
     if (state.tab === 'plans') {
         if (!state.plans || !state.plans.length) return emptyNote('main.msgNoPlans');
@@ -200,6 +360,7 @@ function listHtml() {
     state.ann.received.filter((a) => !a.read || a.needsAck).forEach((a) => rows.push({ at: stampMs(a.publishAt), unread: true, html: annItem(a) }));
     state.chats.forEach((c) => rows.push({ at: stampMs(c.lastAt), unread: c.unreadCount > 0, html: chatItem(c) }));
     state.groups.forEach((g) => rows.push({ at: stampMs(g.lastAt || g.createdAt), unread: g.unreadCount > 0, html: groupItem(g) }));
+    state.channels.filter((c) => c.lastAt).forEach((c) => rows.push({ at: stampMs(c.lastAt), unread: c.unreadCount > 0, html: channelItem(c) }));
     state.notices.forEach((n) => rows.push({ at: n.kind === 'due' ? Date.now() : stampMs(n.at), unread: !!n.unread, html: noticeItem(n) }));
     // un plan recién compartido ya sale como aviso («te compartió un plan»): no se repite como renglón del plan
     const sharedNoticePlans = new Set(state.notices.filter((n) => n.kind === 'shared').map((n) => n.planId));
@@ -212,7 +373,8 @@ function availableTabs() {
     if (state.can.announcements) tabs.push(['announcements', 'main.msgTabAnnouncements']);
     if (state.can.chats) tabs.push(['chats', 'main.msgTabChats']);
     if (state.can.groups) tabs.push(['groups', 'main.msgTabGroups']);
-    if (state.can.groups) tabs.push(['mentions', 'main.msgTabMentions']);
+    if (state.can.channels) tabs.push(['channels', 'main.msgTabChannels']);
+    if (state.can.groups || state.can.channels) tabs.push(['mentions', 'main.msgTabMentions']);
     if (state.plans) tabs.push(['plans', 'main.msgTabPlans']);
     tabs.push(['notices', 'main.msgTabNotices']);
     return tabs;
@@ -220,7 +382,7 @@ function availableTabs() {
 function tabCounts() {
     const s = state.summary || {};
     const plansUnread = (state.plans || []).filter((p) => p.isNew || p.unreadComments).length;
-    return { all: s.total || 0, announcements: (state.ann.counts.unread || 0) + (state.ann.counts.pendingAck || 0), chats: state.chats.filter((c) => c.unreadCount > 0).length, groups: state.groups.filter((g) => g.unreadCount > 0).length, mentions: state.mentions.filter((m) => m.unread).length, plans: plansUnread, notices: state.notices.filter((n) => n.unread).length };
+    return { all: s.total || 0, announcements: (state.ann.counts.unread || 0) + (state.ann.counts.pendingAck || 0), chats: state.chats.filter((c) => c.unreadCount > 0).length, groups: state.groups.filter((g) => g.unreadCount > 0).length, channels: state.channels.filter((c) => c.unreadCount > 0).length, mentions: state.mentions.filter((m) => m.unread).length, plans: plansUnread, notices: state.notices.filter((n) => n.unread).length };
 }
 function tabsHtml() {
     const counts = tabCounts();
@@ -247,7 +409,7 @@ function renderBody() {
 function markActiveItem() {
     if (!full || !panel) return;
     panel.querySelectorAll('.msg-item.msg-sel').forEach((el) => el.classList.remove('msg-sel'));
-    const sel = state.activeChat ? `[data-msg-chat="${state.activeChat.id}"]` : (state.activeGroup ? `[data-msg-group="${state.activeGroup.id}"]` : (state.activeAnn ? `[data-msg-${state.activeAnn.mode === 'report' ? 'annrep' : 'ann'}="${state.activeAnn.id}"]` : ''));
+    const sel = state.activeChat ? `[data-msg-chat="${state.activeChat.id}"]` : (state.activeGroup ? `[data-msg-group="${state.activeGroup.id}"]` : (state.activeChannel ? `[data-msg-channel="${state.activeChannel.id}"]` : state.activeAnn ? `[data-msg-${state.activeAnn.mode === 'report' ? 'annrep' : 'ann'}="${state.activeAnn.id}"]` : ''));
     const el = sel ? panel.querySelector(sel) : null;
     if (el) el.classList.add('msg-sel');
 }
@@ -262,6 +424,7 @@ function newButtonHtml() {
     const opts = [];
     if (state.can.chats) opts.push(['chat', 'main.msgNewChat', 'main.msgNewChatHint']);
     if (state.can.createGroup && state.can.groups) opts.push(['group', 'main.msgNewGroup', 'main.msgNewGroupHint']);
+    if (state.can.createChannel && state.can.channels) opts.push(['channel', 'main.msgNewChannel', 'main.msgNewChannelHint']);
     if (state.can.publishAnnouncement) opts.push(['announcement', 'main.msgNewAnnouncement', 'main.msgNewAnnouncementHint']);
     if (!opts.length) return '';
     const single = opts.length === 1 ? ` data-single="${opts[0][0]}"` : '';
@@ -278,7 +441,7 @@ function setHead(html, inChat) {
 function renderListHead() { setHead(`<b class="msg-title">${esc(t('main.msgTitle'))}</b><span class="msg-head-actions">${newButtonHtml()}${closeBtn()}</span>`, false); }
 function showList() {
     // en pantalla completa la lista es una columna que no se va: la conversación abierta se queda al centro
-    if (!full) { destroyThread(); state.activeChat = null; state.activeGroup = null; state.activeAnn = null; }
+    if (!full) { destroyThread(); state.activeChat = null; state.activeGroup = null; state.activeAnn = null; state.activeChannel = null; }
     state.view = 'list';
     state.pick = null;
     renderListHead();
@@ -291,6 +454,7 @@ function fullCenterEmpty() {
     state.activeChat = null;
     state.activeGroup = null;
     state.activeAnn = null;
+    state.activeChannel = null;
     full.center.innerHTML = `<div class="conecta-empty"><i class="bx bx-message-square-detail" aria-hidden="true"></i><b>${esc(t('main.msgFullPick'))}</b><p>${esc(t('main.msgFullPickHint'))}</p></div>`;
     full.side.innerHTML = '';
     full.root.classList.remove('conecta-has-chat', 'conecta-show-side', 'conecta-wide');
@@ -303,18 +467,19 @@ function openFull(kind, id, name, members) {
     state.activeChat = kind === 'chat' ? { id, name } : null;
     state.activeGroup = kind === 'group' ? { id, name, members: members || 0 } : null;
     state.activeAnn = null;
+    state.activeChannel = kind === 'channel' ? { id, name } : null;
     const known = kind === 'group' ? state.groups.find((g) => g.id === id) : null;
     const n = members || (known && known.memberCount) || 0;
-    const sub = kind === 'group' ? (n ? t('main.msgPeopleN', { n }) : '') : t('main.msgTagChat');
+    const sub = kind === 'group' ? (n ? t('main.msgPeopleN', { n }) : '') : (kind === 'channel' ? channelSub(id) : t('main.msgTagChat'));
     full.center.innerHTML = `<div class="conecta-head"><button type="button" class="msg-back conecta-back" data-msg-act="fullback" aria-label="${esc(t('main.msgFullListBack'))}" title="${esc(t('main.msgFullListBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button>
-        <span class="msg-av${kind === 'group' ? ' msg-av-sq' : ''}" aria-hidden="true">${esc(initials(name))}</span>
+        <span class="msg-av${kind === 'group' || kind === 'channel' ? ' msg-av-sq' : ''}" aria-hidden="true">${esc(kind === 'channel' ? '#' : initials(name))}</span>
         <span class="conecta-head-name"><b>${esc(name)}</b><small>${esc(sub)}</small></span>
-        <button type="button" class="msg-back conecta-info" data-msg-act="toggleside" aria-label="${esc(kind === 'group' ? t('main.msgGroupInfo') : t('main.msgFullChatWith', { name }))}" title="${esc(kind === 'group' ? t('main.msgGroupInfo') : t('main.msgFullChatWith', { name }))}"><i class="bx bx-info-circle" aria-hidden="true"></i></button></div>
+        <button type="button" class="msg-back conecta-info" data-msg-act="toggleside" aria-label="${esc(kind === 'group' ? t('main.msgGroupInfo') : (kind === 'channel' ? t('main.chInfo') : t('main.msgFullChatWith', { name })))}" title="${esc(kind === 'group' ? t('main.msgGroupInfo') : (kind === 'channel' ? t('main.chInfo') : t('main.msgFullChatWith', { name })))}"><i class="bx bx-info-circle" aria-hidden="true"></i></button></div>
         <div class="msg-chat conecta-thread"></div>`;
     const host = full.center.querySelector('.conecta-thread');
     controller = kind === 'chat'
         ? Threads.mount(host, { type: 'chat', id, mentions: false, onChange: () => { loadAll(); } })
-        : Threads.mount(host, { type: 'chat-group', id, chat: true, onChange: () => { loadAll(); } });
+        : Threads.mount(host, { type: kind === 'channel' ? 'channel' : 'chat-group', id, chat: true, onChange: () => { loadAll(); } });
     full.root.classList.add('conecta-has-chat');
     full.root.classList.remove('conecta-show-side', 'conecta-wide');
     try { history.replaceState(null, '', `${location.pathname}${location.search}#${kind}=${id}`); } catch (err) { /* sin historial */ }
@@ -334,6 +499,18 @@ async function drawSide() {
             state.activeGroup.members = out.group.members.length;
             full.side.innerHTML = '<div class="conecta-side-in"></div>';
             drawGroupInfo(full.side.firstChild);
+        } catch (err) {
+            full.side.innerHTML = `<p class="msg-empty msg-error">${esc(errText(err))}</p>`;
+        }
+    } else if (state.activeChannel) {
+        const id = state.activeChannel.id;
+        try {
+            const out = await api('GET', `/channels/${id}`);
+            if (!state.activeChannel || state.activeChannel.id !== id) return; // mientras tanto se abrió otra conversación
+            state.channel = out.channel;
+            state.activeChannel.name = out.channel.name;
+            full.side.innerHTML = '<div class="conecta-side-in"></div>';
+            drawChannelInfo(full.side.firstChild);
         } catch (err) {
             full.side.innerHTML = `<p class="msg-empty msg-error">${esc(errText(err))}</p>`;
         }
@@ -769,12 +946,18 @@ function build(host) {
                 if (full) { showList(); loadAll(); }
                 else if (to === 'group' && state.activeGroup) openGroup(state.activeGroup.id, state.activeGroup.name, state.activeGroup.members);
                 else if (to === 'groupinfo' && state.activeGroup) openGroupInfo(state.activeGroup.id);
+                else if (to === 'channel' && state.activeChannel) openChannel(state.activeChannel.id, state.activeChannel.name);
                 else { showList(); loadAll(); }
             } else if (op === 'newmenu') {
-                if (act.dataset.single) { if (act.dataset.single === 'announcement') openAnnounceForm(); else if (act.dataset.single === 'group') openPick('group'); else openPick('chat'); return; }
+                if (act.dataset.single) { if (act.dataset.single === 'announcement') openAnnounceForm(); else if (act.dataset.single === 'channel') openChannelForm(); else if (act.dataset.single === 'group') openPick('group'); else openPick('chat'); return; }
                 const menu = panel.querySelector('.msg-newmenu');
                 if (menu) { menu.hidden = !menu.hidden; act.setAttribute('aria-expanded', String(!menu.hidden)); }
             } else if (op === 'groupinfo' && state.activeGroup) openGroupInfo(state.activeGroup.id);
+            else if (op === 'channelinfo' && state.activeChannel) openChannelInfo(state.activeChannel.id);
+            else if (op === 'channelrename') {
+                const input = scopeEl().querySelector('#msg-channel-rename');
+                groupAction(async () => { const out = await api('PATCH', `/channels/${state.channel.id}`, { name: input.value }); state.channel = out.channel; if (state.activeChannel) state.activeChannel.name = out.channel.name; Dashboard.showToast(t('main.chSaved'), 'success'); drawChannelInfo(); loadAll(); if (full) { const nameEl = full.center.querySelector('.conecta-head-name b'); if (nameEl) nameEl.textContent = out.channel.name; } });
+            } else if (op === 'channelarchive') archiveChannelNow();
             else if (op === 'grouprename') {
                 const input = scopeEl().querySelector('#msg-group-rename');
                 groupAction(async () => { const out = await api('PATCH', `/groups/${state.group.id}`, { name: input.value }); state.group = out.group; state.activeGroup.name = out.group.name; Dashboard.showToast(t('main.msgGroupSaved'), 'success'); drawGroupInfo(); loadAll(); if (full) { const nameEl = full.center.querySelector('.conecta-head-name b'); if (nameEl) nameEl.textContent = out.group.name; } });
@@ -792,7 +975,7 @@ function build(host) {
             return;
         }
         const newItem = el.closest('[data-msg-new]');
-        if (newItem) { if (newItem.dataset.msgNew === 'announcement') { openAnnounceForm(); closeNewMenu(); } else openPick(newItem.dataset.msgNew === 'group' ? 'group' : 'chat'); return; }
+        if (newItem) { if (newItem.dataset.msgNew === 'announcement') { openAnnounceForm(); closeNewMenu(); } else if (newItem.dataset.msgNew === 'channel') { openChannelForm(); closeNewMenu(); } else openPick(newItem.dataset.msgNew === 'group' ? 'group' : 'chat'); return; }
         const tabBtn = el.closest('[data-msg-tab]');
         if (tabBtn) { state.tab = tabBtn.dataset.msgTab; renderBody(); return; }
         const annSeg = el.closest('[data-msg-annseg]');
@@ -803,6 +986,8 @@ function build(host) {
         if (annRep) { openAnn(Number(annRep.dataset.msgAnnrep), 'report'); return; }
         const chat = el.closest('[data-msg-chat]');
         if (chat) { const found = state.chats.find((c) => c.id === Number(chat.dataset.msgChat)); openChat(Number(chat.dataset.msgChat), found ? found.userName : ''); return; }
+        const channelEl = el.closest('[data-msg-channel]');
+        if (channelEl) { const found = state.channels.find((c) => c.id === Number(channelEl.dataset.msgChannel)); openChannel(Number(channelEl.dataset.msgChannel), found ? found.name : ''); return; }
         const group = el.closest('[data-msg-group]');
         if (group) { const found = state.groups.find((g) => g.id === Number(group.dataset.msgGroup)); openGroup(Number(group.dataset.msgGroup), found ? found.name : '', found ? found.memberCount : 0); return; }
         const person = el.closest('[data-msg-person]');
@@ -854,7 +1039,7 @@ function toggle() { if (isOpen()) close(); else open(); }
 // La pantalla completa (Conecta.html): arma las tres columnas en `root`. Si la dirección trae #chat=ID o #group=ID, abre esa conversación.
 async function mountFull(root) {
     if (panel && !full) close(); // el panel flotante, si ya se había abierto en esta página
-    const wanted = /^#(chat|group)=(\d+)$/.exec(location.hash || ''); // se lee antes: al armar la pantalla vacía la dirección se limpia
+    const wanted = /^#(chat|group|channel)=(\d+)$/.exec(location.hash || ''); // se lee antes: al armar la pantalla vacía la dirección se limpia
     full = { root, left: null, center: null, side: null };
     root.innerHTML = '<div class="conecta"><section class="conecta-left"></section><section class="conecta-center" data-help-key="msgFull"></section><aside class="conecta-side" data-help-key="msgFullSide"></aside></div>';
     full.root = root.querySelector('.conecta');
@@ -873,6 +1058,7 @@ async function mountFull(root) {
     if (m) {
         const id = Number(m[2]);
         if (m[1] === 'chat') { const found = state.chats.find((c) => c.id === id); if (found) openChat(id, found.userName); }
+        else if (m[1] === 'channel') { const found = state.channels.find((c) => c.id === id); if (found) openChannel(id, found.name); }
         else { const found = state.groups.find((g) => g.id === id); if (found) openGroup(id, found.name, found.memberCount); }
     }
 }

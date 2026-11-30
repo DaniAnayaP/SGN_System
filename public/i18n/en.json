@@ -8071,6 +8071,50 @@
     "msgTabPlans": "Plans",
     "msgTabNotices": "Notices",
     "msgTabMentions": "Mentions",
+    "chPeopleTodayOne": "1 member today",
+    "chNoMsgs": "No messages yet",
+    "messagesNode_channels": "Channels",
+    "messagesNode_createChannel": "Create channel",
+    "msgTabChannels": "Channels",
+    "msgTagChannel": "Channel",
+    "msgNoChannels": "You are not in any channel yet. Channels gather a whole site, department, area, cost center or position, and you join by yourself based on your work assignment.",
+    "msgNewChannel": "New channel",
+    "msgNewChannelHint": "Gathers a whole site, department, area, cost center or position",
+    "chKind_site": "Site",
+    "chKind_department": "Department",
+    "chKind_area": "Area",
+    "chKind_costCenter": "Cost center",
+    "chKind_position": "Position",
+    "chNotMember": "You only supervise",
+    "chInfo": "Channel details",
+    "chSeePeople": "see people",
+    "chNameLabel": "Channel name",
+    "chRename": "Rename",
+    "chSaved": "Name saved.",
+    "chAutoHint": "Members build themselves: whoever meets this in their work assignment joins the channel and, if they stop meeting it, leaves.",
+    "chSupervising": "You see this channel because you administer the client (or created it); you are not a member.",
+    "chPeopleToday": "{n} members today",
+    "chNobody": "Today nobody meets that criterion and has the “Channels” leaf.",
+    "chArchive": "Archive channel",
+    "chArchiveConfirm": "Archive “{name}”? It stops showing; its history is kept.",
+    "chArchived": "Channel archived.",
+    "chCreated": "Channel created.",
+    "chFKind": "What gathers the channel?",
+    "chFRef": "Choose which",
+    "chFName": "Channel name",
+    "chFAuto": "Members build themselves from each person’s work assignment; they need the “Channels” leaf of Connect.",
+    "chFCount": "{n} people would join today",
+    "chFCountOne": "1 person would join today",
+    "chFCountNone": "Nobody would join today (the channel will fill up when someone meets this and has the “Channels” leaf).",
+    "chFCreate": "Create channel",
+    "chNoOptions": "There are no options to choose from for this criterion yet.",
+    "msgErr_CHANNEL_NAME": "The channel needs a name of up to 60 characters.",
+    "msgErr_CHANNEL_KIND": "Choose what gathers the channel: a site, department, area, cost center or position.",
+    "msgErr_CHANNEL_REF": "That site, department, area, cost center or position no longer exists in your company: choose it again.",
+    "msgErr_CHANNEL_EXISTS": "There is already a channel for that: look in the Channels tab.",
+    "msgErr_CHANNEL_LIMIT": "You reached the maximum of channels (200): archive one you no longer use.",
+    "msgErr_CHANNEL_NOT_FOUND": "That channel does not exist or you no longer see it.",
+    "msgErr_CHANNEL_FORBIDDEN": "Only the administration (or whoever created the channel) can do this.",
     "annBannerOne": "You have 1 announcement to attend to.",
     "annBannerMany": "You have {n} announcements to attend to.",
     "annBannerOpen": "View announcements",
@@ -10796,6 +10840,42 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "chInfo": {
+      "what": "Shows what gathers the channel, today’s members and, to whoever manages it, rename and archive.",
+      "example": "Channel “Site PRUEB” · 12 members today."
+    },
+    "chMembers": {
+      "what": "The people who today meet the channel’s criterion and have the “Channels” leaf. Nobody adds them by hand: they change by themselves when their work assignment changes.",
+      "example": "Ana joins site PRUEB and shows up here without anyone doing anything."
+    },
+    "chRename": {
+      "what": "Changes the channel’s name; the criterion that gathers it cannot be changed (for another criterion, create another channel).",
+      "example": "From “Site PRUEB” to “Headquarters”."
+    },
+    "chArchive": {
+      "what": "Archives the channel: it stops showing for everyone, but its history is kept. Afterwards another one with the same criterion can be created.",
+      "example": "Archive a channel that is no longer used."
+    },
+    "chForm": {
+      "what": "Creates a channel that gathers a whole site, department, area, cost center or position. Members build themselves from My Human Resources.",
+      "example": "Channel for site PRUEB for daily notices."
+    },
+    "chFKind": {
+      "what": "What gathers the channel’s people: their site, department, area, cost center or position.",
+      "example": "Cost center."
+    },
+    "chFRef": {
+      "what": "Which specific site, department, area, cost center or position. Below you see how many people would join today.",
+      "example": "CC-001 · Warehouse."
+    },
+    "chFName": {
+      "what": "The name everyone will see in the list (up to 60 characters). The chosen criterion’s name is suggested.",
+      "example": "PRUEB warehouse"
+    },
+    "chFCreate": {
+      "what": "Creates the channel. Whoever meets the criterion and has the “Channels” leaf will see it right away.",
+      "example": "Create the PRUEB site channel."
+    },
     "annBanner": {
       "what": "Tells you on Home how many announcements you have not read or that wait for your “Got it”. It turns red if any is urgent and goes away when none is left.",
       "example": "You have 2 announcements to attend to."

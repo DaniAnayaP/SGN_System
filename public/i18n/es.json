@@ -8071,6 +8071,50 @@
     "msgTabPlans": "Planes",
     "msgTabNotices": "Avisos",
     "msgTabMentions": "Menciones",
+    "chPeopleTodayOne": "1 integrante hoy",
+    "chNoMsgs": "Sin mensajes todavía",
+    "messagesNode_channels": "Canales",
+    "messagesNode_createChannel": "Crear canal",
+    "msgTabChannels": "Canales",
+    "msgTagChannel": "Canal",
+    "msgNoChannels": "Todavía no estás en ningún canal. Los canales juntan a todo un sitio, departamento, área, centro de costos o puesto, y te metes solo según tu Asignación a laborar.",
+    "msgNewChannel": "Nuevo canal",
+    "msgNewChannelHint": "Junta a todo un sitio, departamento, área, centro de costos o puesto",
+    "chKind_site": "Sitio",
+    "chKind_department": "Departamento",
+    "chKind_area": "Área",
+    "chKind_costCenter": "Centro de costos",
+    "chKind_position": "Puesto",
+    "chNotMember": "Solo supervisas",
+    "chInfo": "Datos del canal",
+    "chSeePeople": "ver personas",
+    "chNameLabel": "Nombre del canal",
+    "chRename": "Renombrar",
+    "chSaved": "Nombre guardado.",
+    "chAutoHint": "Los integrantes se arman solos: quien cumpla esto en su Asignación a laborar entra al canal y, si deja de cumplirlo, sale.",
+    "chSupervising": "Ves este canal porque administras al cliente (o lo creaste); no eres integrante.",
+    "chPeopleToday": "{n} integrantes hoy",
+    "chNobody": "Hoy no hay nadie con ese criterio y con la hoja «Canales».",
+    "chArchive": "Archivar canal",
+    "chArchiveConfirm": "¿Archivar «{name}»? Deja de verse; su historial se conserva.",
+    "chArchived": "Canal archivado.",
+    "chCreated": "Canal creado.",
+    "chFKind": "¿Qué junta al canal?",
+    "chFRef": "Elige cuál",
+    "chFName": "Nombre del canal",
+    "chFAuto": "Los integrantes se arman solos con la Asignación a laborar de cada persona; deben tener la hoja «Canales» de Conecta.",
+    "chFCount": "Hoy entrarían {n} personas",
+    "chFCountOne": "Hoy entraría 1 persona",
+    "chFCountNone": "Hoy no entraría nadie (el canal se llenará cuando alguien cumpla esto y tenga la hoja «Canales»).",
+    "chFCreate": "Crear canal",
+    "chNoOptions": "Todavía no hay opciones para elegir en este criterio.",
+    "msgErr_CHANNEL_NAME": "El canal necesita un nombre de hasta 60 letras.",
+    "msgErr_CHANNEL_KIND": "Elige qué junta al canal: un sitio, departamento, área, centro de costos o puesto.",
+    "msgErr_CHANNEL_REF": "Ese sitio, departamento, área, centro de costos o puesto ya no existe en tu compañía: vuelve a elegirlo.",
+    "msgErr_CHANNEL_EXISTS": "Ya hay un canal para eso: busca en la pestaña Canales.",
+    "msgErr_CHANNEL_LIMIT": "Llegaste al máximo de canales (200): archiva alguno que ya no uses.",
+    "msgErr_CHANNEL_NOT_FOUND": "Ese canal no existe o ya no lo ves.",
+    "msgErr_CHANNEL_FORBIDDEN": "Solo la administración (o quien creó el canal) puede hacer esto.",
     "annBannerOne": "Tienes 1 comunicado por atender.",
     "annBannerMany": "Tienes {n} comunicados por atender.",
     "annBannerOpen": "Ver comunicados",
@@ -10796,6 +10840,42 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "chInfo": {
+      "what": "Muestra qué junta al canal, sus integrantes de hoy y, a quien lo administra, renombrar y archivar.",
+      "example": "Canal «Sitio PRUEB» · 12 integrantes hoy."
+    },
+    "chMembers": {
+      "what": "Las personas que hoy cumplen el criterio del canal y tienen la hoja «Canales». Nadie las agrega a mano: cambian solas cuando cambia su Asignación a laborar.",
+      "example": "Ana entra al sitio PRUEB y aparece aquí sin que nadie haga nada."
+    },
+    "chRename": {
+      "what": "Cambia el nombre del canal; el criterio que lo junta no se cambia (para otro criterio, crea otro canal).",
+      "example": "De «Sitio PRUEB» a «Matriz»."
+    },
+    "chArchive": {
+      "what": "Archiva el canal: deja de verse para todos, pero su historial se conserva. Después se puede crear otro con el mismo criterio.",
+      "example": "Archivar un canal que ya no se usa."
+    },
+    "chForm": {
+      "what": "Crea un canal que junta solo a todo un sitio, departamento, área, centro de costos o puesto. Los integrantes se arman solos con Mi Recurso Humano.",
+      "example": "Canal del sitio PRUEB para avisos del día."
+    },
+    "chFKind": {
+      "what": "Qué junta a las personas del canal: su sitio, departamento, área, centro de costos o puesto.",
+      "example": "Centro de costos."
+    },
+    "chFRef": {
+      "what": "Cuál sitio, departamento, área, centro de costos o puesto en concreto. Abajo se ve cuántas personas entrarían hoy.",
+      "example": "CC-001 · Almacén."
+    },
+    "chFName": {
+      "what": "El nombre que verán todos en la lista (hasta 60 letras). Se propone el del criterio elegido.",
+      "example": "Almacén PRUEB"
+    },
+    "chFCreate": {
+      "what": "Crea el canal. Quien cumpla el criterio y tenga la hoja «Canales» lo verá de inmediato.",
+      "example": "Crear el canal del sitio PRUEB."
+    },
     "annBanner": {
       "what": "Te avisa en Inicio cuántos comunicados no has leído o esperan tu «Enterado». Se pone en rojo si alguno es urgente y desaparece cuando ya no te falta ninguno.",
       "example": "Tienes 2 comunicados por atender."

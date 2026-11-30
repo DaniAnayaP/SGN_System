@@ -112,6 +112,7 @@ const TABLES = {
     thread_comment_edits: { action: WIPE, group: 'captures' }, // Conecta: el texto anterior de cada mensaje editado (la administración lo revisa)
     thread_attachments: { action: WIPE, group: 'captures' }, // Conecta: archivos y fotos enviados en chats y grupos (el archivo vive dentro de la base)
     table_column_formats: { action: WIPE, group: 'captures' }, // formato de columnas de cada tabla («Para todos» y por persona; el ⋮ del encabezado)
+    chat_channels: { action: WIPE, group: 'captures' }, // Conecta › Canales: los canales por sitio, departamento, área, centro de costos o puesto (los integrantes se calculan, no se guardan; sus mensajes son thread_comments de tipo 'channel') (etapa 2B)
     announcements: { action: WIPE, group: 'captures' }, // Conecta › Comunicados: los avisos de la dirección (etapa 2)
     announcement_recipients: { action: WIPE, group: 'captures' }, // y a quién le llegó cada uno, cuándo lo leyó y su «Enterado»
     client_login_configs: { action: WIPE, group: 'captures' }, // Apps Nuestros Clientes: el inicio de sesión personalizado de cada cliente

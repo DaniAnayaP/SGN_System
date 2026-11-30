@@ -20800,29 +20800,31 @@ db.exec(`
 // «Mencionar a todos» (msg-mencionar-todos) es la excepción de la regla del botón completo: avisa a todo un grupo, así que NO la trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
 // Etapa 2 (comunicados): «Comunicados» (msg-comunicados) ve los avisos de la dirección y da «Enterado» (el botón completo la trae); «Publicar comunicados» (msg-publicar-comunicado) y «Reporte de lectura» (msg-reporte-comunicado) son como «Mencionar a todos»: avisan a muchas personas y muestran quién leyó,
 // así que NO los trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
-const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos', files: 'msg-archivos', announcements: 'msg-comunicados', publishAnnouncement: 'msg-publicar-comunicado', announcementReport: 'msg-reporte-comunicado' };
+const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos', files: 'msg-archivos', announcements: 'msg-comunicados', publishAnnouncement: 'msg-publicar-comunicado', announcementReport: 'msg-reporte-comunicado', channels: 'msg-canales', createChannel: 'msg-crear-canal' };
+// Etapa 2B (canales): «Canales» (msg-canales) ve y escribe en los canales de uno (la trae el botón completo); «Crear canal» (msg-crear-canal) es como «Crear grupo» pero NO la trae el botón completo (un canal junta a todo un sitio o departamento): solo la hoja marcada y la administración.
 function messagesNodesOf(grants) {
     const whole = grants.some((g) => g.sectionId === 'main' && (!g.itemId || (g.itemId === 'btn-mensajes' && !g.submenuId)));
     const subs = new Set(grants.filter((g) => g.sectionId === 'main' && g.itemId === 'btn-mensajes' && g.submenuId).map((g) => g.submenuId));
     const mentionAll = subs.has(MESSAGE_NODES.mentionAll);
     const publishAnnouncement = subs.has(MESSAGE_NODES.publishAnnouncement);
     const announcementReport = subs.has(MESSAGE_NODES.announcementReport);
-    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll, files: true, announcements: true, publishAnnouncement, announcementReport };
-    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll, files: subs.has(MESSAGE_NODES.files), announcements: subs.has(MESSAGE_NODES.announcements), publishAnnouncement, announcementReport };
+    const createChannel = subs.has(MESSAGE_NODES.createChannel);
+    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll, files: true, announcements: true, publishAnnouncement, announcementReport, channels: true, createChannel };
+    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll, files: subs.has(MESSAGE_NODES.files), announcements: subs.has(MESSAGE_NODES.announcements), publishAnnouncement, announcementReport, channels: subs.has(MESSAGE_NODES.channels), createChannel };
 }
 // Devuelve una función(userId) → { any, chats, groups, createGroup }: lo que esa persona puede hacer en Mensajes (el contrato y el Estatus se leen una sola vez).
 function messagesNodesChecker(clientId) {
     const contracted = getClientModuleKeys(clientId).includes('btn-mensajes');
     const status = resolveMasterNodeStatus('main', 'btn-mensajes', null, getLimitsContext(clientId).overrides);
-    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false, files: false, announcements: false, publishAnnouncement: false, announcementReport: false };
+    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false, files: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false };
     return (userId) => {
         if (!contracted) return none;
         const account = db.prepare('SELECT is_test_account AS isTest, is_client_admin AS isAdmin FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
         if (!account) return none;
         if (!account.isTest && !new Set(getUserVisibleStatuses(userId)).has(status)) return none;
-        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true, files: true, announcements: true, publishAnnouncement: true, announcementReport: true } : messagesNodesOf(getUserEffectiveGrants(userId));
+        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true, files: true, announcements: true, publishAnnouncement: true, announcementReport: true, channels: true, createChannel: true } : messagesNodesOf(getUserEffectiveGrants(userId));
         // «Pantalla completa» sola no deja usar Conecta: necesita alguna otra parte (Chats, Grupos o Comunicados) para tener qué mostrar
-        return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup || nodes.announcements };
+        return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup || nodes.announcements || nodes.channels };
     };
 }
 function messagesAccessChecker(clientId) {
@@ -21005,8 +21007,13 @@ function listChatGroups(clientId, userId) {
     }).sort((a, b) => (a._at < b._at ? 1 : a._at > b._at ? -1 : b.id - a.id)).map(({ _at, ...group }) => group);
 }
 // La bandeja «Menciones» de Conecta: los mensajes de MIS grupos donde me mencionaron por mi nombre o con «@todos», del más nuevo al más viejo (hasta 100): de qué grupo, quién, el texto (≤ 160), cuándo y si todavía no los he leído.
-function listChatMentions(clientId, userId, limit) {
+function listChatMentions(clientId, userId, limit, nodes) {
     const take = Math.min(Math.max(Number.isInteger(Number(limit)) && Number(limit) > 0 ? Number(limit) : 50, 1), 100);
+    const groupRows = nodes && !nodes.groups ? [] : listGroupMentionRows(clientId, userId, take);
+    const channelRows = nodes && !nodes.channels ? [] : listChannelMentions(clientId, userId, take);
+    return groupRows.concat(channelRows).sort((a, b) => b.commentId - a.commentId).slice(0, take);
+}
+function listGroupMentionRows(clientId, userId, take) {
     const rows = db.prepare(`SELECT c.id, c.thread_id AS groupId, c.author_user_id, c.author_name, c.body, c.created_at, c.mentions_all, g.name AS groupName, CASE WHEN c.id > COALESCE(r.last_read_comment_id, 0) THEN 1 ELSE 0 END AS unread
         FROM thread_comments c
         JOIN chat_groups g ON g.id = c.thread_id AND g.client_id = c.client_id
@@ -21015,7 +21022,7 @@ function listChatMentions(clientId, userId, limit) {
         LEFT JOIN thread_comment_mentions tm ON tm.comment_id = c.id AND tm.user_id = ?
         WHERE c.client_id = ? AND c.thread_type = 'chat-group' AND c.author_user_id != ? AND c.deleted_at IS NULL AND (tm.user_id IS NOT NULL OR c.mentions_all = 1)
         ORDER BY c.id DESC LIMIT ?`).all(userId, userId, userId, clientId, userId, take);
-    return rows.map((r) => ({ commentId: r.id, groupId: r.groupId, groupName: r.groupName, authorName: threadUserName(r.author_user_id, r.author_name), body: Array.from(r.body).slice(0, MESSAGE_LIMITS.preview).join(''), createdAt: r.created_at, unread: r.unread === 1, all: r.mentions_all === 1 }));
+    return rows.map((r) => ({ commentId: r.id, kind: 'group', groupId: r.groupId, groupName: r.groupName, authorName: threadUserName(r.author_user_id, r.author_name), body: Array.from(r.body).slice(0, MESSAGE_LIMITS.preview).join(''), createdAt: r.created_at, unread: r.unread === 1, all: r.mentions_all === 1 }));
 }
 // Mis conversaciones con al menos un mensaje, de la más reciente a la más vieja: la otra persona, el último mensaje (≤ 160), si fue mío y cuántos mensajes de la otra persona me faltan por leer.
 function listChats(clientId, userId) {
@@ -21046,7 +21053,8 @@ function chatUnreadSummary(clientId, userId, nodes) {
         WHERE c.client_id = ? AND c.thread_type = 'chat' AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) GROUP BY c.thread_id`).all(userId, userId, userId, clientId, userId);
     const groups = nodes && !nodes.groups ? [] : groupUnreadRows(clientId, userId);
     const chats = nodes && !nodes.chats ? [] : rows;
-    return { unreadMessages: chats.reduce((s, r) => s + r.n, 0) + groups.reduce((s, r) => s + r.n, 0), unreadChats: chats.length + groups.length, unreadGroups: groups.length };
+    const channels = nodes && !nodes.channels ? [] : channelUnreadRows(clientId, userId);
+    return { unreadMessages: chats.reduce((s, r) => s + r.n, 0) + groups.reduce((s, r) => s + r.n, 0) + channels.reduce((s, r) => s + r.n, 0), unreadChats: chats.length + groups.length + channels.length, unreadGroups: groups.length, unreadChannels: channels.length };
 }
 // Los hilos de CHAT con mensajes sin leer, con la misma forma que los de planes (listUnreadCommentThreads): label = nombre de la otra persona, sin plan.
 function listUnreadChatThreads(clientId, userId) {
@@ -21352,6 +21360,227 @@ function announcementCounts(clientId, userId) {
         FROM announcement_recipients r JOIN announcements a ON a.id = r.announcement_id WHERE r.user_id = ? AND a.client_id = ? AND a.cancelled_at IS NULL AND a.publish_at <= ?`).get(userId, clientId, workPlanNow());
     return { unread: row.unread || 0, pendingAck: row.pendingAck || 0, urgent: row.urgent || 0 };
 }
+// ---- Conecta, etapa 2B: Canales ----
+// Un canal es una conversación de TODAS las personas que cumplen un criterio de su «Asignación a laborar» / puesto: un sitio, un departamento, un área, un centro de costos o un puesto. Nadie arma la lista: quien entra al sitio (o sale del área) entra (o sale) del canal solo,
+// porque los integrantes se calculan al momento con Mi Recurso Humano (no se guardan). Para estar en el canal hace falta además la hoja «Canales». Los mensajes son un hilo genérico de tipo 'channel' (thread_id = id del canal); quien entra después ve todo el historial.
+// La administración del cliente ve todos los canales aunque no esté asignada a ellos (supervisa, pero no cuenta como integrante: sus «sin leer» no suman). Un canal archivado deja de verse y conserva su historial.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS chat_channels (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id       INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test         INTEGER NOT NULL DEFAULT 0,
+        name            TEXT NOT NULL,
+        kind            TEXT NOT NULL,
+        ref             TEXT NOT NULL,
+        created_by      INTEGER,
+        created_at      TEXT NOT NULL,
+        last_message_at TEXT,
+        archived_at     TEXT
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_channels_target ON chat_channels (client_id, is_test, kind, ref) WHERE archived_at IS NULL;
+`);
+const CHANNEL_KINDS = ['site', 'department', 'area', 'costCenter', 'position'];
+const CHANNEL_LIMITS = { name: 60, perClient: 200, memberCacheMs: Number(process.env.SGN_CHANNEL_CACHE_MS) >= 0 && process.env.SGN_CHANNEL_CACHE_MS !== undefined ? Number(process.env.SGN_CHANNEL_CACHE_MS) : 20000 };
+const CHANNEL_WORKER_SQL = 'SELECT user_id AS userId, job_position_id AS pos, assigned_departments AS d, assigned_areas AS a, assigned_sites AS s, assigned_cost_centers AS c FROM hr_workers WHERE client_id = ? AND user_id IS NOT NULL';
+// ¿Esa persona (su registro de Mi Recurso Humano) cumple el criterio del canal? Quien está asignado a «todos» los sitios, departamentos o áreas entra en cualquier canal de ese tipo; con centros «todos» entra en los centros de sus sitios.
+function hrCriterionMatches(w, kind, value, ctx) {
+    const list = (raw) => parseHrAssignment(raw);
+    if (kind === 'site') { const s = list(w.s); return s === 'all' || (Array.isArray(s) && s.includes(value)); }
+    if (kind === 'department') { const d = list(w.d); return d === 'all' || (Array.isArray(d) && d.includes(value)); }
+    if (kind === 'area') {
+        const a = list(w.a);
+        if (a === 'all') { const d = list(w.d); return d === 'all' || (Array.isArray(d) && d.includes(String(value).split('/')[0])); }
+        return Array.isArray(a) && a.includes(value);
+    }
+    if (kind === 'costCenter') {
+        const c = list(w.c);
+        const id = Number(value);
+        if (c === 'all') { const s = list(w.s); const cc = (ctx.centers() || []).find((x) => x.id === id); return !!cc && (s === 'all' || (Array.isArray(s) && s.includes(cc.site_code))); }
+        return Array.isArray(c) && c.includes(id);
+    }
+    if (kind === 'position') return w.pos != null && w.pos === Number(value);
+    return false;
+}
+function channelCtx(clientId, isTest) {
+    let centers = null;
+    return { centers: () => { if (!centers) centers = listCostCenters(clientId, isTest).filter((cc) => cc.status === 'active' && cc.site_code); return centers; } };
+}
+// Los canales que esta persona ve: los suyos (cumple el criterio), los que ella creó y, si administra al cliente, todos. member = cumple el criterio (cuenta para «sin leer» y para el conteo).
+function myChannels(clientId, userId) {
+    const acct = db.prepare('SELECT COALESCE(is_test_account, 0) AS isTest, is_client_admin AS isAdmin FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
+    if (!acct) return [];
+    const channels = db.prepare('SELECT * FROM chat_channels WHERE client_id = ? AND is_test = ? AND archived_at IS NULL').all(clientId, acct.isTest);
+    if (!channels.length) return [];
+    const w = db.prepare(`${CHANNEL_WORKER_SQL} AND user_id = ?`).get(clientId, userId);
+    const ctx = channelCtx(clientId, !!acct.isTest);
+    return channels.map((ch) => ({ ch, member: !!w && hrCriterionMatches(w, ch.kind, ch.ref, ctx), isAdmin: acct.isAdmin === 1 })).filter((x) => x.member || x.isAdmin || x.ch.created_by === userId);
+}
+const channelMemberCache = new Map();
+// Los integrantes de un canal hoy: personas activas, de la compañía y del mismo tipo de cuenta, con la hoja «Canales» y que cumplen el criterio. Se recuerda 20 segundos (se pide en cada mensaje y cada vez que se abre el hilo).
+function channelMemberIds(clientId, ch) {
+    const hit = channelMemberCache.get(ch.id);
+    if (hit && Date.now() - hit.at < CHANNEL_LIMITS.memberCacheMs) return hit.ids;
+    const can = messagesNodesChecker(clientId);
+    const ctx = channelCtx(clientId, ch.is_test === 1);
+    const workers = new Map(db.prepare(CHANNEL_WORKER_SQL).all(clientId).map((w) => [w.userId, w]));
+    const ids = db.prepare('SELECT id FROM users WHERE client_id = ? AND active != 0 AND COALESCE(is_test_account, 0) = ? ORDER BY id').all(clientId, ch.is_test).map((u) => u.id)
+        .filter((id) => { const w = workers.get(id); return !!w && hrCriterionMatches(w, ch.kind, ch.ref, ctx) && can(id).channels; });
+    channelMemberCache.set(ch.id, { at: Date.now(), ids });
+    return ids;
+}
+// El criterio con nombres para mostrarlo: text (ya armado) o labelKey (+ labelParams) que la pantalla traduce.
+function channelLabeler(clientId, isTest) {
+    const positions = new Map(db.prepare('SELECT id, name FROM job_positions WHERE client_id = ?').all(clientId).map((p) => [p.id, p.name]));
+    const centers = new Map(db.prepare('SELECT id, code, name FROM cost_centers WHERE client_id = ?').all(clientId).map((c) => [c.id, c]));
+    const sites = new Map(listSites(clientId, isTest).map((s) => [s.code, s.sucursal || '']));
+    const catalog = hrAreaCatalog();
+    return (ch) => {
+        const target = { kind: ch.kind, ref: ch.ref };
+        if (ch.kind === 'site') target.text = sites.get(ch.ref) ? `${ch.ref} · ${sites.get(ch.ref)}` : ch.ref;
+        else if (ch.kind === 'department') target.labelKey = announcementDepartment(ch.ref).labelKey;
+        else if (ch.kind === 'area') {
+            const [dept, areaId] = String(ch.ref).split('/');
+            const area = (catalog[dept] || []).find((a) => a.id === areaId);
+            target.deptLabelKey = announcementDepartment(dept).labelKey;
+            target.labelKey = area ? area.labelKey : areaId;
+            if (area && area.labelParams) target.labelParams = area.labelParams;
+        } else if (ch.kind === 'costCenter') { const c = centers.get(Number(ch.ref)); target.text = c ? `${c.code} · ${c.name}` : ch.ref; }
+        else if (ch.kind === 'position') target.text = positions.get(Number(ch.ref)) || ch.ref;
+        return target;
+    };
+}
+// ¿Puede esta persona renombrar o archivar el canal? La administración del cliente siempre; quien tiene «Crear canal», solo los que creó.
+function channelCanManage(ch, userId, nodes, isAdmin) { return isAdmin || (!!nodes.createChannel && ch.created_by === userId); }
+// Mis canales, del que tuvo movimiento más reciente al más viejo: nombre, criterio, el último mensaje (≤ 160), de quién, cuántos sin leer y si alguno me menciona.
+function listChannels(clientId, userId, nodes) {
+    const mine = myChannels(clientId, userId);
+    if (!mine.length) return [];
+    const ids = mine.map((x) => x.ch.id);
+    const marks = ids.map(() => '?').join(',');
+    const label = channelLabeler(clientId, mine[0].ch.is_test === 1);
+    const lasts = new Map(db.prepare(`SELECT c.* FROM thread_comments c JOIN (SELECT thread_id, MAX(id) AS mid FROM thread_comments WHERE client_id = ? AND thread_type = 'channel' AND thread_id IN (${marks}) GROUP BY thread_id) m ON c.id = m.mid`).all(clientId, ...ids).map((c) => [c.thread_id, c]));
+    const unread = new Map(db.prepare(`SELECT c.thread_id AS id, COUNT(*) AS n FROM thread_comments c LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'channel' AND r.thread_id = c.thread_id
+        WHERE c.client_id = ? AND c.thread_type = 'channel' AND c.thread_id IN (${marks}) AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) GROUP BY c.thread_id`).all(userId, clientId, ...ids, userId).map((r) => [r.id, r.n]));
+    const mentioned = new Set(db.prepare(`SELECT c.thread_id AS id FROM thread_comments c LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'channel' AND r.thread_id = c.thread_id LEFT JOIN thread_comment_mentions tm ON tm.comment_id = c.id AND tm.user_id = ?
+        WHERE c.client_id = ? AND c.thread_type = 'channel' AND c.thread_id IN (${marks}) AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) AND (tm.user_id IS NOT NULL OR c.mentions_all = 1) GROUP BY c.thread_id`).all(userId, userId, clientId, ...ids, userId).map((r) => r.id));
+    return mine.map(({ ch, member, isAdmin }) => {
+        const last = lasts.get(ch.id);
+        return {
+            id: ch.id, name: ch.name, kind: ch.kind, target: label(ch), isMember: member, canManage: channelCanManage(ch, userId, nodes, isAdmin), createdAt: ch.created_at, lastAt: last ? last.created_at : '',
+            lastBody: last && !last.deleted_at ? Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join('') : '', lastDeleted: !!(last && last.deleted_at), lastMine: !!last && last.author_user_id === userId, lastAuthorName: last ? threadUserName(last.author_user_id, last.author_name) : '',
+            unreadCount: member ? (unread.get(ch.id) || 0) : 0, mentionsMe: member && mentioned.has(ch.id), _at: last ? last.created_at : ch.created_at,
+        };
+    }).sort((a, b) => (a._at < b._at ? 1 : a._at > b._at ? -1 : b.id - a.id)).map(({ _at, ...channel }) => channel);
+}
+// Un canal que esta persona puede ver, con sus integrantes de hoy; null si no existe, está archivado o no es suyo (ni administra al cliente).
+function getChannel(clientId, userId, id, nodes) {
+    const found = myChannels(clientId, userId).find((x) => x.ch.id === Number(id));
+    if (!found) return null;
+    const { ch, member, isAdmin } = found;
+    const members = channelMemberIds(clientId, ch).map((uid) => ({ id: uid, name: threadUserName(uid, ''), me: uid === userId })).sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }) || a.id - b.id);
+    return { id: ch.id, name: ch.name, kind: ch.kind, target: channelLabeler(clientId, ch.is_test === 1)(ch), isMember: member, canManage: channelCanManage(ch, userId, nodes, isAdmin), createdAt: ch.created_at, createdByName: ch.created_by != null ? threadUserName(ch.created_by, '') : '', members, memberCount: members.length };
+}
+// Lo que se ofrece al crear un canal: sitios, departamentos, áreas (por departamento), puestos y centros de costos de la compañía.
+function channelOptions(clientId, userId) {
+    const base = announcementAudienceOptions(clientId, userId);
+    const me = db.prepare('SELECT COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
+    if (!me) return { sites: [], departments: [], areas: [], positions: [], costCenters: [] };
+    const options = hrAssignmentOptions(clientId, !!me.isTest);
+    const areas = [];
+    options.departments.forEach((dept) => (options.areas[dept] || []).forEach((a) => areas.push({ value: `${dept}/${a.id}`, deptLabelKey: announcementDepartment(dept).labelKey, labelKey: a.labelKey, ...(a.labelParams ? { labelParams: a.labelParams } : {}) })));
+    return { ...base, areas };
+}
+// Cuántas personas hay hoy con ese criterio (sin crear nada): { count, sample }.
+function channelPreview(clientId, userId, kind, ref) {
+    const me = db.prepare('SELECT COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
+    if (!me) return { error: 'MESSAGES_FORBIDDEN' };
+    const checked = channelCheckTarget(clientId, !!me.isTest, kind, ref);
+    if (checked.error) return checked;
+    const ids = channelMemberIds(clientId, { id: -1 - userId, is_test: me.isTest ? 1 : 0, kind, ref: checked.ref });
+    channelMemberCache.delete(-1 - userId);
+    return { count: ids.length, sample: ids.slice(0, 5).map((uid) => threadUserName(uid, '')) };
+}
+function channelCheckTarget(clientId, isTest, kind, ref) {
+    if (!CHANNEL_KINDS.includes(kind)) return { error: 'CHANNEL_KIND' };
+    const value = String(ref == null ? '' : ref);
+    const options = hrAssignmentOptions(clientId, isTest);
+    let ok = false;
+    if (kind === 'site') ok = options.sites.includes(value);
+    else if (kind === 'department') ok = options.departments.includes(value);
+    else if (kind === 'area') { const [dept, areaId] = value.split('/'); ok = options.departments.includes(dept) && (options.areas[dept] || []).some((a) => a.id === areaId); }
+    else if (kind === 'costCenter') ok = options.centers.some((cc) => String(cc.id) === value);
+    else if (kind === 'position') ok = listJobPositions(clientId, isTest).some((p) => String(p.id) === value);
+    return ok ? { ref: value } : { error: 'CHANNEL_REF' };
+}
+const channelName = (raw) => announcementLine(typeof raw === 'string' ? raw : '');
+// Crear un canal (hoja «Crear canal»): nombre (≤ 60) y el criterio (kind + ref); no puede haber dos canales vivos con el mismo criterio.
+function createChannel(clientId, userId, fields) {
+    const f = fields && typeof fields === 'object' ? fields : {};
+    const me = db.prepare('SELECT COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
+    if (!me) return { error: 'MESSAGES_FORBIDDEN' };
+    const name = channelName(f.name);
+    if (!name || workPlanLen(name) > CHANNEL_LIMITS.name) return { error: 'CHANNEL_NAME' };
+    const checked = channelCheckTarget(clientId, !!me.isTest, f.kind, f.ref);
+    if (checked.error) return checked;
+    if (db.prepare('SELECT 1 FROM chat_channels WHERE client_id = ? AND is_test = ? AND kind = ? AND ref = ? AND archived_at IS NULL').get(clientId, me.isTest, f.kind, checked.ref)) return { error: 'CHANNEL_EXISTS' };
+    if (db.prepare('SELECT COUNT(*) AS n FROM chat_channels WHERE client_id = ? AND archived_at IS NULL').get(clientId).n >= CHANNEL_LIMITS.perClient) return { error: 'CHANNEL_LIMIT' };
+    const id = Number(db.prepare('INSERT INTO chat_channels (client_id, is_test, name, kind, ref, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(clientId, me.isTest, name, f.kind, checked.ref, userId, workPlanNow()).lastInsertRowid);
+    return { id };
+}
+// Renombrar o archivar: quien administra al cliente, o quien creó el canal y conserva la hoja «Crear canal». null = ese canal no existe / no se ve; { error } = no le toca.
+function channelForManage(clientId, userId, id, nodes) {
+    const found = myChannels(clientId, userId).find((x) => x.ch.id === Number(id));
+    if (!found) return { error: 'CHANNEL_NOT_FOUND' };
+    if (!channelCanManage(found.ch, userId, nodes, found.isAdmin)) return { error: 'CHANNEL_FORBIDDEN' };
+    return { ch: found.ch };
+}
+function renameChannel(clientId, userId, id, name, nodes) {
+    const found = channelForManage(clientId, userId, id, nodes);
+    if (found.error) return found;
+    const clean = channelName(name);
+    if (!clean || workPlanLen(clean) > CHANNEL_LIMITS.name) return { error: 'CHANNEL_NAME' };
+    db.prepare('UPDATE chat_channels SET name = ? WHERE id = ?').run(clean, found.ch.id);
+    return { ok: true };
+}
+function archiveChannel(clientId, userId, id, nodes) {
+    const found = channelForManage(clientId, userId, id, nodes);
+    if (found.error) return found;
+    db.prepare('UPDATE chat_channels SET archived_at = ? WHERE id = ?').run(workPlanNow(), found.ch.id);
+    channelMemberCache.delete(found.ch.id);
+    return { ok: true };
+}
+// El hilo del canal (Threads): lo ven y escriben sus integrantes y la administración del cliente.
+function resolveChannelThread(clientId, userId, id) {
+    const found = myChannels(clientId, userId).find((x) => x.ch.id === Number(id));
+    if (!found) return null;
+    const { ch } = found;
+    const memberIds = channelMemberIds(clientId, ch);
+    const nodes = messagesNodesChecker(clientId)(userId);
+    return {
+        label: ch.name, canRead: true, canPost: true, postError: null, canMention: true, participants: memberIds.map((uid) => ({ id: uid, name: threadUserName(uid, '') })), maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true, canEdit: true, canFiles: !!nodes.files,
+        canMentionAll: !!nodes.mentionAll && memberIds.some((uid) => uid !== userId),
+        afterPost: () => db.prepare('UPDATE chat_channels SET last_message_at = ? WHERE id = ?').run(workPlanNow(), ch.id),
+    };
+}
+// Los mensajes de canal sin leer: solo de los canales donde soy integrante (no los que veo por administrar).
+function channelUnreadRows(clientId, userId) {
+    const ids = myChannels(clientId, userId).filter((x) => x.member).map((x) => x.ch.id);
+    if (!ids.length) return [];
+    return db.prepare(`SELECT c.thread_id AS id, COUNT(*) AS n FROM thread_comments c LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'channel' AND r.thread_id = c.thread_id
+        WHERE c.client_id = ? AND c.thread_type = 'channel' AND c.thread_id IN (${ids.map(() => '?').join(',')}) AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) GROUP BY c.thread_id`).all(userId, clientId, ...ids, userId);
+}
+// Mensajes de MIS canales donde me mencionaron por mi nombre o con «@todos» (para la bandeja «Menciones»).
+function listChannelMentions(clientId, userId, take) {
+    const ids = myChannels(clientId, userId).filter((x) => x.member).map((x) => x.ch.id);
+    if (!ids.length) return [];
+    const rows = db.prepare(`SELECT c.id, c.thread_id AS groupId, c.author_user_id, c.author_name, c.body, c.created_at, c.mentions_all, ch.name AS groupName, CASE WHEN c.id > COALESCE(r.last_read_comment_id, 0) THEN 1 ELSE 0 END AS unread
+        FROM thread_comments c JOIN chat_channels ch ON ch.id = c.thread_id AND ch.client_id = c.client_id
+        LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'channel' AND r.thread_id = c.thread_id
+        LEFT JOIN thread_comment_mentions tm ON tm.comment_id = c.id AND tm.user_id = ?
+        WHERE c.client_id = ? AND c.thread_type = 'channel' AND c.thread_id IN (${ids.map(() => '?').join(',')}) AND c.author_user_id != ? AND c.deleted_at IS NULL AND (tm.user_id IS NOT NULL OR c.mentions_all = 1)
+        ORDER BY c.id DESC LIMIT ?`).all(userId, userId, clientId, ...ids, userId, take);
+    return rows.map((r) => ({ commentId: r.id, kind: 'channel', groupId: r.groupId, groupName: r.groupName, authorName: threadUserName(r.author_user_id, r.author_name), body: Array.from(r.body).slice(0, MESSAGE_LIMITS.preview).join(''), createdAt: r.created_at, unread: r.unread === 1, all: r.mentions_all === 1 }));
+}
 // Lo del globito del botón Mensajes: mensajes de chat sin leer (y en cuántos chats), comentarios de planes sin leer y planes nuevos. Lo de planes solo cuenta para quien puede abrir la pantalla Planes de trabajo. Los comunicados sin leer y los que esperan mi «Enterado» cuentan para quien tiene la hoja «Comunicados».
 function messagesSummary(clientId, userId) {
     const nodes = messagesNodesChecker(clientId)(userId);
@@ -21360,7 +21589,7 @@ function messagesSummary(clientId, userId) {
     const unreadComments = hasPlans ? countUnreadComments(clientId, userId, { chats: false }) : 0;
     const newPlans = hasPlans ? countNewWorkPlans(clientId, userId) : 0;
     const announcements = nodes.announcements ? announcementCounts(clientId, userId) : { unread: 0, pendingAck: 0, urgent: 0 };
-    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, announcements, total: chat.unreadMessages + unreadComments + newPlans + announcements.unread + announcements.pendingAck, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll, files: nodes.files, announcements: nodes.announcements, publishAnnouncement: nodes.publishAnnouncement, announcementReport: nodes.announcementReport } };
+    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadChannels: chat.unreadChannels, unreadComments, newPlans, announcements, total: chat.unreadMessages + unreadComments + newPlans + announcements.unread + announcements.pendingAck, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll, files: nodes.files, announcements: nodes.announcements, publishAnnouncement: nodes.publishAnnouncement, announcementReport: nodes.announcementReport, channels: nodes.channels, createChannel: nodes.createChannel } };
 }
 const noticeDay = (ymd, add) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + add)).toISOString().slice(0, 10); };
 const noticeUtc = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return Date.UTC(y, m - 1, d); };
@@ -24872,6 +25101,6 @@ module.exports = {
     getUserGrantChangeLog,
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, TEAM_LIMITS, teamActivityState, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem,
     addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan,
-    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts,
+    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread,
     THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
 };
