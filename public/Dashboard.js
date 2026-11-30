@@ -7053,7 +7053,7 @@ function attachTableDownloadButton(tableId, options = {}) {
                 rows.forEach((row) => lines.push(row.map((v) => csvCell(v, sep)).join(sep)));
                 saveBlob(new Blob([(dlPreset && dlPreset.enc !== 'bom' ? '' : '\ufeff') + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), `${title}.csv`); // con BOM: Excel adivina mal los acentos sin él
             } else {
-                const res = await fetch(`/api/business/export/${format}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ columns, rows, title, ...dlBody }) });
+                const res = await fetch(`/api/business/export/${format}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ columns, rows, title, tableKey: tableId, ...dlBody }) }); // tableKey: el Excel sale con el formato «Para todos» de las columnas (el ⋮ del encabezado)
                 if (!res.ok) throw new Error('export failed');
                 saveBlob(await res.blob(), `${title}.${format}`);
             }

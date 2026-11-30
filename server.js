@@ -9664,7 +9664,46 @@ function drawPdfBrand(doc, brand) {
 
 // Llena UNA hoja de Excel: datos de arriba opcionales (y la marca de la compañía), columnas y renglones.
 // groupFirst: los renglones con la primera celda vacía pertenecen al grupo de arriba: esa celda se combina hacia abajo (celda combinada por grupo).
-function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFirst, preset }) {
+// El formato de las columnas de la pantalla (el ⋮ del encabezado, «Para todos»): colFormats[i] = formato de la columna i. Se aplica al encabezado y a los renglones ya escritos; headRowNo = el renglón del encabezado.
+function applyColumnFormatsToSheet(sheet, columns, rows, headRowNo, colFormats) {
+    if (!colFormats || !Object.keys(colFormats).length) return;
+    const head = sheet.getRow(headRowNo);
+    const lines = [];
+    Object.entries(colFormats).forEach(([idx, f]) => {
+        const i = Number(idx);
+        const col = i + 1;
+        // encabezado: relleno, letra, negritas, alineación
+        const hc = head.getCell(col);
+        const font = { ...(hc.font || {}) };
+        if (f.hb) font.bold = true;
+        if (f.hink) font.color = { argb: `FF${f.hink.slice(1).toUpperCase()}` };
+        if (Object.keys(font).length) hc.font = font;
+        if (f.hfill) hc.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${f.hfill.slice(1).toUpperCase()}` } };
+        if (f.hal || f.hva || f.hwrap) hc.alignment = flexExcelFormat.headerAlignment(f, null);
+        // celdas: letra, relleno, alineación (sin formato de número: la pantalla no lo cambia)
+        const st = flexExcelFormat.styleOf({ ...f, nf: undefined });
+        if (Object.keys(st).length) {
+            for (let r = 1; r <= rows.length; r += 1) {
+                const cell = sheet.getRow(headRowNo + r).getCell(col);
+                if (st.font) cell.font = st.font;
+                if (st.fill) cell.fill = st.fill;
+                if (st.alignment) cell.alignment = st.alignment;
+            }
+        }
+        const layer = f.bd ? DownloadLines.layerOfBd(DownloadLines.bdOf(f.bd), i, i) : null;
+        if (layer) lines.push(layer);
+    });
+    // los bordes de cada columna son un rango (arriba del encabezado, abajo del último renglón, izquierda, derecha e interior), igual que en Registros
+    if (lines.length) {
+        const grid = DownloadLines.createGrid(lines, { rows: rows.length, cols: columns.length });
+        for (let r = 0; r <= rows.length; r += 1) {
+            const sheetRow = sheet.getRow(headRowNo + r);
+            for (let c = 0; c < columns.length; c += 1) { const bd = DownloadLines.excelBorder(grid.cell(r, c)); if (bd) sheetRow.getCell(c + 1).border = bd; }
+        }
+    }
+}
+function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFirst, preset, colFormats }) {
+    let headRowNo = 1;
     const cellText = (cell) => (cell == null ? '' : String(cell));
     if (!header.length && preset) {
         // Mi personalización de Descarga: título arriba, encabezado con su relleno, letra y negritas, filtro y encabezado fijo (las celdas siguen siendo texto)
@@ -9674,6 +9713,7 @@ function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFir
         else if (hasTitle) { const tr = sheet.addRow([preset.title]); tr.getCell(1).font = { bold: true, size: 14 }; tr.height = 22; }
         const head = sheet.addRow(columns.map((col) => String(col?.label ?? '')));
         const headNo = head.number;
+        headRowNo = headNo;
         const argbOf = (hex) => `FF${String(hex).slice(1).toUpperCase()}`;
         head.eachCell((c) => {
             c.font = { bold: preset.bold, color: { argb: argbOf(preset.ink) } };
@@ -9703,11 +9743,13 @@ function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFir
             sheet.addRow(Array.isArray(row) ? row.map(cellText) : []);
         });
         sheet.getRow(1).font = { bold: true };
+        headRowNo = 1;
     } else {
         if (brand) addXlsxBrand(workbook, sheet, brand, columns.length);
         header.forEach(([label, value]) => { const r = sheet.addRow([label, value]); r.getCell(1).font = { bold: true }; });
         sheet.addRow([]);
         const head = sheet.addRow(columns.map((col) => String(col?.label ?? '')));
+        headRowNo = head.number;
         head.font = { bold: true };
         head.eachCell((c) => { c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: brand ? `FF${brand.scale[1].slice(1).toUpperCase()}` : 'FFEDE7F2' } }; });
         const firstRowNumber = sheet.rowCount + 1;
@@ -9729,10 +9771,11 @@ function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFir
             sheet.getColumn(i + 1).width = Math.min(60, Math.max(12, widest + 3));
         });
     }
+    applyColumnFormatsToSheet(sheet, columns, rows, headRowNo, colFormats);
 }
 // Escribe un Excel (título, datos de arriba opcionales, columnas y renglones) como respuesta; lo usan la ruta de exportar de siempre y el QR del Pedido Manual. brand (opcional): el formato de la compañía arriba.
 // sections (opcional): varias tablas, cada una en su propia hoja ({ title, columns, rows }); sin ellas, una sola hoja con columns y rows.
-async function sendXlsxExport(res, { title, fileBase, header, columns, rows, brand, sections, preset = null }) {
+async function sendXlsxExport(res, { title, fileBase, header, columns, rows, brand, sections, preset = null, colFormats = null }) {
     const workbook = new ExcelJS.Workbook();
     const parts = Array.isArray(sections) && sections.length ? sections : [{ title, columns, rows }];
     const used = new Set();
@@ -9741,7 +9784,7 @@ async function sendXlsxExport(res, { title, fileBase, header, columns, rows, bra
         let name = String(part.title || title).replace(/[\\/*?:[\]]/g, ' ').slice(0, 31).trim() || 'Reporte';
         while (used.has(name.toLowerCase())) name = `${name.slice(0, 28)} ${used.size + 1}`;
         used.add(name.toLowerCase());
-        fillXlsxSheet(workbook, workbook.addWorksheet(name), { header, columns: part.columns, rows: part.rows, brand, groupFirst: !!part.groupFirst, preset });
+        fillXlsxSheet(workbook, workbook.addWorksheet(name), { header, columns: part.columns, rows: part.rows, brand, groupFirst: !!part.groupFirst, preset, colFormats: part.columns === columns ? colFormats : null });
     });
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -9773,7 +9816,14 @@ app.post('/api/business/export/xlsx', requireAuth, async (req, res) => {
     const chosen = dlApi.resolve(req, { explicitOnly: true }).preset;
     // el logo de la compañía arriba solo si la personalización lo pide (brand) y la cuenta es de una compañía
     const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: 'Reporte', docTitle: chosen.title || title }) : null;
-    await sendXlsxExport(res, { title, fileBase, header, columns, rows, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen });
+    // El formato de las columnas de la pantalla («Para todos», el ⋮ del encabezado) sale igual en el Excel (Daniel, 2026-11-30): la tabla se identifica con tableKey y las columnas con su key
+    let colFormats = null;
+    const fmtTable = typeof req.body.tableKey === 'string' && TABLE_FMT_KEY_RE.test(req.body.tableKey) ? req.body.tableKey : '';
+    if (fmtTable && req.user && req.user.clientId) {
+        const saved = getTableColumnFormats(req.user.clientId, !!req.user.isTestAccount, fmtTable, req.user.sub).all;
+        columns.forEach((col, i) => { const f = col && col.key && saved[col.key]; if (f) { colFormats = colFormats || {}; colFormats[i] = f; } });
+    }
+    await sendXlsxExport(res, { title, fileBase, header, columns, rows, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen, colFormats });
 });
 
 // pdfkit has no built-in table widget -- draws a simple even-width grid by
