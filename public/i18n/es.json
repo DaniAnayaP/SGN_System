@@ -8071,6 +8071,99 @@
     "msgTabPlans": "Planes",
     "msgTabNotices": "Avisos",
     "msgTabMentions": "Menciones",
+    "annBannerOne": "Tienes 1 comunicado por atender.",
+    "annBannerMany": "Tienes {n} comunicados por atender.",
+    "annBannerOpen": "Ver comunicados",
+    "messagesNode_announcements": "Comunicados",
+    "messagesNode_publishAnnouncement": "Publicar comunicados",
+    "messagesNode_announcementReport": "Reporte de lectura de comunicados",
+    "msgTabAnnouncements": "Comunicados",
+    "msgNoAnnouncements": "No tienes comunicados por ahora.",
+    "msgNoPublished": "Todavía no hay comunicados publicados.",
+    "msgNewAnnouncement": "Nuevo comunicado",
+    "msgNewAnnouncementHint": "Un aviso de la dirección para muchas personas a la vez",
+    "annSegReceived": "Recibidos",
+    "annSegPublished": "Publicados",
+    "annTagUrgent": "Urgente",
+    "annTagPinned": "Fijado",
+    "annTagNeedsAck": "Falta tu Enterado",
+    "annTagAcked": "Enterado",
+    "annTagReminded": "Recordatorio",
+    "annTagScheduled": "Programado",
+    "annTagCancelled": "Retirado",
+    "annTagRead": "Leído",
+    "annScheduledFor": "Sale el {when}",
+    "annReadOf": "{read} de {total} lo leyeron",
+    "annAckedN": "{n} con Enterado",
+    "annBy": "Por {by}",
+    "annPinnedUntil": "Fijado hasta {when}",
+    "annTo": "Para: {to}",
+    "annAudAll": "Toda la compañía",
+    "annAudSites": "Sitios",
+    "annAudDepts": "Departamentos",
+    "annAudPositions": "Puestos",
+    "annAudCenters": "Centros de costos",
+    "annAudUsers": "Personas",
+    "annAudUsersN": "{n} personas elegidas",
+    "annAckAsk": "Este comunicado pide que confirmes que lo leíste.",
+    "annAckBtn": "Enterado",
+    "annAckedAt": "Enterado el {when}",
+    "annAckDone": "Listo, quedó tu Enterado.",
+    "annReportTitle": "Reporte de lectura",
+    "annStatRecipients": "Recibieron",
+    "annStatRead": "Leyeron",
+    "annStatAcked": "Enterado",
+    "annPctRead": "{pct}% ya lo leyó",
+    "annPctAcked": "{pct}% ya dio su Enterado",
+    "annRemind": "Recordar a quienes faltan",
+    "annRemindDone": "Recordatorio enviado. Personas avisadas: {n}.",
+    "annNobodyMissing": "Nadie falta.",
+    "annDownload": "Descargar lista",
+    "annCancel": "Retirar",
+    "annCancelConfirm": "¿Retirar este comunicado? Dejará de verse para quienes lo recibieron; el reporte de lectura se conserva.",
+    "annCancelled": "Comunicado retirado.",
+    "annColName": "Nombre",
+    "annColRead": "Leído",
+    "annColAck": "Enterado",
+    "annColReminded": "Recordatorio",
+    "annPending": "Pendiente",
+    "annNotRead": "Sin leer",
+    "annReadAt": "Leyó el {when}",
+    "annRemindedAt": "Recordado el {when}",
+    "annFTitle": "Título",
+    "annFBody": "Mensaje",
+    "annFWho": "¿Para quién es?",
+    "annFAll": "Toda la compañía",
+    "annFPick": "Elegir destinatarios",
+    "annFPickHint": "Elige al menos un sitio, departamento, puesto, centro de costos o persona.",
+    "annFCount": "Lo recibirían {n} personas",
+    "annFCountOne": "Lo recibiría 1 persona",
+    "annFCountNone": "Nadie lo recibiría con esa elección: deben tener la hoja «Comunicados» de Conecta.",
+    "annFPriority": "Prioridad",
+    "annFNormal": "Normal",
+    "annFUrgent": "Urgente",
+    "annFPin": "Fijar arriba hasta (opcional)",
+    "annFAck": "Pedir «Enterado» a cada persona",
+    "annFSchedule": "Programar para después",
+    "annFPublish": "Publicar",
+    "annFPublished": "Comunicado publicado. Personas que lo reciben: {n}.",
+    "annFScheduled": "Comunicado programado. Personas que lo recibirán: {n}.",
+    "annFSearchPeople": "Buscar personas…",
+    "annNoneToPick": "No hay opciones para elegir.",
+    "msgErr_ANNOUNCEMENT_TITLE": "El comunicado necesita un título de hasta 120 letras.",
+    "msgErr_ANNOUNCEMENT_BODY": "El comunicado necesita un texto de hasta 4000 letras.",
+    "msgErr_ANNOUNCEMENT_PRIORITY": "La prioridad debe ser normal o urgente.",
+    "msgErr_ANNOUNCEMENT_SCHEDULE": "Programa el comunicado con una fecha válida, dentro de los próximos 90 días.",
+    "msgErr_ANNOUNCEMENT_PIN": "«Fijar hasta» debe ser una fecha posterior a la publicación y de hasta 60 días.",
+    "msgErr_ANNOUNCEMENT_AUDIENCE_INVALID": "Hay destinatarios que ya no existen en tu compañía: vuelve a elegirlos.",
+    "msgErr_ANNOUNCEMENT_AUDIENCE_EMPTY": "Elige a quién va el comunicado: a todos o por sitio, departamento, puesto, centro de costos o personas.",
+    "msgErr_ANNOUNCEMENT_NO_RECIPIENTS": "Nadie recibiría este comunicado: elige otros destinatarios (deben tener la hoja «Comunicados» de Conecta).",
+    "msgErr_ANNOUNCEMENT_TOO_MANY": "Un comunicado llega hasta 2000 personas.",
+    "msgErr_ANNOUNCEMENT_NOT_FOUND": "Ese comunicado no existe o ya no está disponible.",
+    "msgErr_ANNOUNCEMENT_FORBIDDEN": "Solo quien lo publicó (o la administración) puede hacer esto.",
+    "msgErr_ANNOUNCEMENT_NO_ACK": "Este comunicado no pide «Enterado».",
+    "msgErr_ANNOUNCEMENT_CLOSED": "Este comunicado está retirado o todavía no se publica.",
+    "msgErr_ANNOUNCEMENT_REMIND_TOO_SOON": "Ya se recordó hace poco: espera 30 minutos entre recordatorios.",
     "msgNoMentions": "Nadie te ha mencionado todavía en tus grupos.",
     "msgMentionedBy": "{name} te mencionó",
     "msgMentionedAll": "{name} mencionó a todo el grupo",
@@ -10703,6 +10796,78 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "annBanner": {
+      "what": "Te avisa en Inicio cuántos comunicados no has leído o esperan tu «Enterado». Se pone en rojo si alguno es urgente y desaparece cuando ya no te falta ninguno.",
+      "example": "Tienes 2 comunicados por atender."
+    },
+    "annSeg": {
+      "what": "Cambia entre los comunicados que recibiste y los que se han publicado en la compañía.",
+      "example": "Recibidos · Publicados."
+    },
+    "annAckBtn": {
+      "what": "Confirma que leíste el comunicado. Queda guardado quién y cuándo, y quien lo publicó lo ve en su reporte.",
+      "example": "Tocar «Enterado» en el aviso de cierre de año."
+    },
+    "annAcked": {
+      "what": "Tu confirmación ya quedó guardada con su fecha y hora.",
+      "example": "Enterado el 18 mar 2026, 10:42."
+    },
+    "annReport": {
+      "what": "Cuántas personas recibieron el comunicado, cuántas lo leyeron y, si pidió «Enterado», cuántas lo confirmaron.",
+      "example": "30 recibieron · 24 leyeron · 18 Enterado."
+    },
+    "annRows": {
+      "what": "Cada persona que lo recibió, con cuándo lo leyó y si dio su «Enterado». Las que faltan salen primero.",
+      "example": "Ana Pérez · Leyó el 18 mar, 10:42 · Enterado."
+    },
+    "annRemind": {
+      "what": "Marca un recordatorio a quienes todavía no dan su «Enterado» (o no lo han leído, si no lo pidió). Se puede cada 30 minutos.",
+      "example": "Recordar a las 12 personas que faltan."
+    },
+    "annDownload": {
+      "what": "Baja la lista de quién lo leyó, cuándo y quién dio «Enterado», en un archivo que abre Excel.",
+      "example": "cierre-de-ano.csv"
+    },
+    "annCancel": {
+      "what": "Retira el comunicado: deja de verse para quienes lo recibieron. El reporte de lectura se conserva.",
+      "example": "Retirar un aviso publicado por error."
+    },
+    "annForm": {
+      "what": "Publica un aviso de la dirección para muchas personas a la vez. Se arma con título, mensaje, a quién va y, si quieres, «Enterado», fijarlo o programarlo.",
+      "example": "Cierre de año, a todo el sitio PRUEB, con Enterado."
+    },
+    "annFTitle": {
+      "what": "El título corto que se ve en la lista (hasta 120 letras).",
+      "example": "Cierre de año"
+    },
+    "annFBody": {
+      "what": "El texto completo del comunicado (hasta 4000 letras). Se respetan los saltos de línea.",
+      "example": "El viernes cerramos a las 3 pm."
+    },
+    "annAudience": {
+      "what": "A quién va: toda la compañía, o quien cumpla con cualquiera de lo que elijas (sitio, departamento, puesto, centro de costos o personas). Solo lo reciben quienes tienen la hoja «Comunicados».",
+      "example": "Sitio PRUEB + puesto «Jefe de almacén»."
+    },
+    "annFPriority": {
+      "what": "«Urgente» marca el comunicado en rojo y lo cuenta aparte en el aviso de Inicio.",
+      "example": "Urgente"
+    },
+    "annFPin": {
+      "what": "Mantiene el comunicado arriba de la lista hasta esa fecha (hasta 60 días). Después baja solo.",
+      "example": "Fijar hasta el viernes 6 pm."
+    },
+    "annFAck": {
+      "what": "Cada persona debe tocar «Enterado» para confirmar que lo leyó; el comunicado le sigue contando en su globito hasta entonces.",
+      "example": "Pedir Enterado en una norma nueva."
+    },
+    "annFWhen": {
+      "what": "Deja el comunicado listo para que salga más tarde, a la fecha y hora que elijas (hasta 90 días). Mientras tanto nadie lo ve.",
+      "example": "Programar para el lunes 8:00."
+    },
+    "annFPublish": {
+      "what": "Publica el comunicado (o lo programa) para las personas que se ven en el conteo. Los destinatarios se arman en este momento.",
+      "example": "Publicar a 24 personas."
+    },
     "thrEdit": {
       "what": "Edita o borra tu propio mensaje de un chat o grupo. Se edita hasta 15 minutos después de enviarlo y queda marcado «editado». Al borrarlo, para todos queda «Mensaje eliminado» (sin su texto, archivos ni reacciones); la administración del cliente conserva el texto para poder revisarlo.",
       "example": "Corregir la hora de la junta dentro de los primeros 15 minutos"

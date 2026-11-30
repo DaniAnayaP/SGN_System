@@ -8071,6 +8071,99 @@
     "msgTabPlans": "Plans",
     "msgTabNotices": "Notices",
     "msgTabMentions": "Mentions",
+    "annBannerOne": "You have 1 announcement to attend to.",
+    "annBannerMany": "You have {n} announcements to attend to.",
+    "annBannerOpen": "View announcements",
+    "messagesNode_announcements": "Announcements",
+    "messagesNode_publishAnnouncement": "Publish announcements",
+    "messagesNode_announcementReport": "Announcement read report",
+    "msgTabAnnouncements": "Announcements",
+    "msgNoAnnouncements": "You have no announcements for now.",
+    "msgNoPublished": "No announcements have been published yet.",
+    "msgNewAnnouncement": "New announcement",
+    "msgNewAnnouncementHint": "A notice from management to many people at once",
+    "annSegReceived": "Received",
+    "annSegPublished": "Published",
+    "annTagUrgent": "Urgent",
+    "annTagPinned": "Pinned",
+    "annTagNeedsAck": "Needs your “Got it”",
+    "annTagAcked": "Got it",
+    "annTagReminded": "Reminder",
+    "annTagScheduled": "Scheduled",
+    "annTagCancelled": "Withdrawn",
+    "annTagRead": "Read",
+    "annScheduledFor": "Goes out {when}",
+    "annReadOf": "{read} of {total} read it",
+    "annAckedN": "{n} confirmed",
+    "annBy": "By {by}",
+    "annPinnedUntil": "Pinned until {when}",
+    "annTo": "To: {to}",
+    "annAudAll": "The whole company",
+    "annAudSites": "Sites",
+    "annAudDepts": "Departments",
+    "annAudPositions": "Positions",
+    "annAudCenters": "Cost centers",
+    "annAudUsers": "People",
+    "annAudUsersN": "{n} chosen people",
+    "annAckAsk": "This announcement asks you to confirm that you read it.",
+    "annAckBtn": "Got it",
+    "annAckedAt": "Confirmed on {when}",
+    "annAckDone": "Done — your confirmation was saved.",
+    "annReportTitle": "Read report",
+    "annStatRecipients": "Received it",
+    "annStatRead": "Read it",
+    "annStatAcked": "Got it",
+    "annPctRead": "{pct}% have read it",
+    "annPctAcked": "{pct}% have confirmed",
+    "annRemind": "Remind those missing",
+    "annRemindDone": "Reminder sent. People notified: {n}.",
+    "annNobodyMissing": "Nobody is missing.",
+    "annDownload": "Download list",
+    "annCancel": "Withdraw",
+    "annCancelConfirm": "Withdraw this announcement? It will stop showing for those who received it; the read report is kept.",
+    "annCancelled": "Announcement withdrawn.",
+    "annColName": "Name",
+    "annColRead": "Read",
+    "annColAck": "Got it",
+    "annColReminded": "Reminder",
+    "annPending": "Pending",
+    "annNotRead": "Unread",
+    "annReadAt": "Read on {when}",
+    "annRemindedAt": "Reminded on {when}",
+    "annFTitle": "Title",
+    "annFBody": "Message",
+    "annFWho": "Who is it for?",
+    "annFAll": "The whole company",
+    "annFPick": "Choose recipients",
+    "annFPickHint": "Choose at least one site, department, position, cost center or person.",
+    "annFCount": "{n} people would receive it",
+    "annFCountOne": "1 person would receive it",
+    "annFCountNone": "Nobody would receive it with that choice: they need the “Announcements” leaf of Connect.",
+    "annFPriority": "Priority",
+    "annFNormal": "Normal",
+    "annFUrgent": "Urgent",
+    "annFPin": "Pin to the top until (optional)",
+    "annFAck": "Ask each person to confirm “Got it”",
+    "annFSchedule": "Schedule for later",
+    "annFPublish": "Publish",
+    "annFPublished": "Announcement published. People receiving it: {n}.",
+    "annFScheduled": "Announcement scheduled. People who will receive it: {n}.",
+    "annFSearchPeople": "Search people…",
+    "annNoneToPick": "There are no options to choose from.",
+    "msgErr_ANNOUNCEMENT_TITLE": "The announcement needs a title of up to 120 characters.",
+    "msgErr_ANNOUNCEMENT_BODY": "The announcement needs a text of up to 4000 characters.",
+    "msgErr_ANNOUNCEMENT_PRIORITY": "Priority must be normal or urgent.",
+    "msgErr_ANNOUNCEMENT_SCHEDULE": "Schedule the announcement with a valid date within the next 90 days.",
+    "msgErr_ANNOUNCEMENT_PIN": "“Pin until” must be after the publication and within 60 days.",
+    "msgErr_ANNOUNCEMENT_AUDIENCE_INVALID": "Some recipients no longer exist in your company: choose them again.",
+    "msgErr_ANNOUNCEMENT_AUDIENCE_EMPTY": "Choose who the announcement is for: everyone, or by site, department, position, cost center or people.",
+    "msgErr_ANNOUNCEMENT_NO_RECIPIENTS": "Nobody would receive this announcement: choose other recipients (they need the “Announcements” leaf of Connect).",
+    "msgErr_ANNOUNCEMENT_TOO_MANY": "An announcement reaches up to 2000 people.",
+    "msgErr_ANNOUNCEMENT_NOT_FOUND": "That announcement does not exist or is no longer available.",
+    "msgErr_ANNOUNCEMENT_FORBIDDEN": "Only whoever published it (or the administration) can do this.",
+    "msgErr_ANNOUNCEMENT_NO_ACK": "This announcement does not ask for a confirmation.",
+    "msgErr_ANNOUNCEMENT_CLOSED": "This announcement is withdrawn or not published yet.",
+    "msgErr_ANNOUNCEMENT_REMIND_TOO_SOON": "A reminder was just sent: wait 30 minutes between reminders.",
     "msgNoMentions": "Nobody has mentioned you in your groups yet.",
     "msgMentionedBy": "{name} mentioned you",
     "msgMentionedAll": "{name} mentioned the whole group",
@@ -10703,6 +10796,78 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "annBanner": {
+      "what": "Tells you on Home how many announcements you have not read or that wait for your “Got it”. It turns red if any is urgent and goes away when none is left.",
+      "example": "You have 2 announcements to attend to."
+    },
+    "annSeg": {
+      "what": "Switches between the announcements you received and the ones published in the company.",
+      "example": "Received · Published."
+    },
+    "annAckBtn": {
+      "what": "Confirms you read the announcement. Who and when is saved, and whoever published it sees it in their report.",
+      "example": "Tap “Got it” on the year-end notice."
+    },
+    "annAcked": {
+      "what": "Your confirmation is already saved with its date and time.",
+      "example": "Confirmed on Mar 18, 2026, 10:42."
+    },
+    "annReport": {
+      "what": "How many people received the announcement, how many read it and, if it asked for a confirmation, how many confirmed.",
+      "example": "30 received · 24 read · 18 confirmed."
+    },
+    "annRows": {
+      "what": "Each person who received it, with when they read it and whether they confirmed. Those still missing come first.",
+      "example": "Ana Pérez · Read on Mar 18, 10:42 · Got it."
+    },
+    "annRemind": {
+      "what": "Sends a reminder to those who have not confirmed yet (or have not read it, if no confirmation was asked). Allowed every 30 minutes.",
+      "example": "Remind the 12 people still missing."
+    },
+    "annDownload": {
+      "what": "Downloads the list of who read it, when and who confirmed, in a file Excel opens.",
+      "example": "year-end-notice.csv"
+    },
+    "annCancel": {
+      "what": "Withdraws the announcement: it stops showing for those who received it. The read report is kept.",
+      "example": "Withdraw an announcement published by mistake."
+    },
+    "annForm": {
+      "what": "Publishes a notice from management to many people at once. It has a title, a message, who it is for and, if you want, a confirmation, pinning or scheduling.",
+      "example": "Year-end notice, to the whole PRUEB site, with confirmation."
+    },
+    "annFTitle": {
+      "what": "The short title shown in the list (up to 120 characters).",
+      "example": "Year-end closing"
+    },
+    "annFBody": {
+      "what": "The full text of the announcement (up to 4000 characters). Line breaks are kept.",
+      "example": "On Friday we close at 3 pm."
+    },
+    "annAudience": {
+      "what": "Who it is for: the whole company, or anyone matching any of what you choose (site, department, position, cost center or people). Only people with the “Announcements” leaf receive it.",
+      "example": "Site PRUEB + position “Warehouse chief”."
+    },
+    "annFPriority": {
+      "what": "“Urgent” marks the announcement in red and counts it apart on the Home notice.",
+      "example": "Urgent"
+    },
+    "annFPin": {
+      "what": "Keeps the announcement at the top of the list until that date (up to 60 days). Then it moves down by itself.",
+      "example": "Pin until Friday 6 pm."
+    },
+    "annFAck": {
+      "what": "Each person must tap “Got it” to confirm they read it; it keeps counting on their badge until then.",
+      "example": "Ask for confirmation on a new policy."
+    },
+    "annFWhen": {
+      "what": "Leaves the announcement ready to go out later, on the date and time you choose (up to 90 days). Until then nobody sees it.",
+      "example": "Schedule for Monday 8:00."
+    },
+    "annFPublish": {
+      "what": "Publishes the announcement (or schedules it) for the people shown in the count. Recipients are fixed at this moment.",
+      "example": "Publish to 24 people."
+    },
     "thrEdit": {
       "what": "Edit or delete your own message in a chat or group. You can edit it up to 15 minutes after sending and it shows as “edited”. When deleted, for everyone it becomes “Message deleted” (without its text, files or reactions); the client administration keeps the text so it can be reviewed.",
       "example": "Fix the meeting time within the first 15 minutes"

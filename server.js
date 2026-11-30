@@ -642,7 +642,7 @@ const {
     setSupportCaseStatus, getSupportGeneral, getSupportGeneralById, listOpenSupportGenerals, listSupportGeneralCases, createSupportGeneral, linkSupportCasesToGeneral, markSupportCaseClassified, setSupportGeneralNotified, listSimilarSupportCases, getSupportUserRole, listSupportSameRolePeople,
     getSupportCaseById, listSupportPeople, getSupportPersonById, getSupportPerson, upsertSupportPerson, respondSupportPerson, markSupportPersonEscalated, listDueSupportPeople, listSupportAcceptedCaseIds, isSupportParticipant, listSupportUsersByIds, getSupportOrgChart,
     listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
-    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
+    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
 } = require('./db');
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
 const { GROUPS_TO_DELETE, GROUPS_TO_KEEP, MAX_BACKUP_AGE_MS, FILE_PREFIXES } = require('./systemReset');
@@ -2490,13 +2490,20 @@ function threadFail(res, result) {
 // ---- Mensajes (pieza 2c): chats 1 a 1 como hilos de tipo 'chat', resumen del globito y avisos ----
 // Guarda de Mensajes: cuenta de compañía cuyo cliente tiene el módulo 'btn-mensajes' contratado, con el Estatus de main/btn-mensajes habilitado, y que es administradora del cliente o tiene la hoja main/btn-mensajes (el mismo criterio del botón de la barra
 // de arriba). Las cuentas de SaaS (sin compañía) no tienen Mensajes. Sin eso: 403 MESSAGES_FORBIDDEN.
-const MESSAGES_HTTP = { MESSAGES_FORBIDDEN: 403, MESSAGES_PERSON_INVALID: 400, MESSAGES_PERSON_INACTIVE: 409, MESSAGES_GROUP_NAME: 400, MESSAGES_GROUP_MEMBERS: 400, MESSAGES_GROUP_FULL: 409, MESSAGES_GROUP_NOT_FOUND: 404, MESSAGES_GROUP_FORBIDDEN: 403 };
+const MESSAGES_HTTP = { MESSAGES_FORBIDDEN: 403, MESSAGES_PERSON_INVALID: 400, MESSAGES_PERSON_INACTIVE: 409, MESSAGES_GROUP_NAME: 400, MESSAGES_GROUP_MEMBERS: 400, MESSAGES_GROUP_FULL: 409, MESSAGES_GROUP_NOT_FOUND: 404, MESSAGES_GROUP_FORBIDDEN: 403,
+    ANNOUNCEMENT_TITLE: 400, ANNOUNCEMENT_BODY: 400, ANNOUNCEMENT_PRIORITY: 400, ANNOUNCEMENT_SCHEDULE: 400, ANNOUNCEMENT_PIN: 400, ANNOUNCEMENT_AUDIENCE_INVALID: 400, ANNOUNCEMENT_AUDIENCE_EMPTY: 400, ANNOUNCEMENT_NO_RECIPIENTS: 409, ANNOUNCEMENT_TOO_MANY: 409,
+    ANNOUNCEMENT_NOT_FOUND: 404, ANNOUNCEMENT_FORBIDDEN: 403, ANNOUNCEMENT_NO_ACK: 409, ANNOUNCEMENT_CLOSED: 409, ANNOUNCEMENT_REMIND_TOO_SOON: 429 };
 const MESSAGES_MESSAGES = {
     MESSAGES_FORBIDDEN: 'No tienes permiso para usar Mensajes.',
     MESSAGES_PERSON_INVALID: 'A esa persona no se le puede escribir: elige a alguien activo de tu compañía que también tenga Mensajes.',
     MESSAGES_PERSON_INACTIVE: 'Esa persona ya no está activa: no se le pueden enviar mensajes.',
     MESSAGES_GROUP_NAME: `El grupo necesita un nombre de hasta ${MESSAGE_LIMITS.groupName} letras.`, MESSAGES_GROUP_MEMBERS: 'Elige al menos a una persona para el grupo.',
     MESSAGES_GROUP_FULL: `Un grupo llega hasta ${MESSAGE_LIMITS.groupMembers} personas.`, MESSAGES_GROUP_NOT_FOUND: 'Ese grupo no existe o ya no eres integrante.', MESSAGES_GROUP_FORBIDDEN: 'Solo quien administra el grupo puede hacer esto.',
+    ANNOUNCEMENT_TITLE: `El comunicado necesita un título de hasta ${ANNOUNCEMENT_LIMITS.title} letras.`, ANNOUNCEMENT_BODY: `El comunicado necesita un texto de hasta ${ANNOUNCEMENT_LIMITS.body} letras.`, ANNOUNCEMENT_PRIORITY: 'La prioridad debe ser normal o urgente.',
+    ANNOUNCEMENT_SCHEDULE: `Programa el comunicado con una fecha válida, dentro de los próximos ${ANNOUNCEMENT_LIMITS.scheduleDays} días.`, ANNOUNCEMENT_PIN: `«Fijar hasta» debe ser una fecha posterior a la publicación y de hasta ${ANNOUNCEMENT_LIMITS.pinDays} días.`,
+    ANNOUNCEMENT_AUDIENCE_INVALID: 'Hay destinatarios que ya no existen en tu compañía: vuelve a elegirlos.', ANNOUNCEMENT_AUDIENCE_EMPTY: 'Elige a quién va el comunicado: a todos o por sitio, departamento, puesto, centro de costos o personas.',
+    ANNOUNCEMENT_NO_RECIPIENTS: 'Nadie recibiría este comunicado: elige otros destinatarios (deben tener la hoja «Comunicados» de Conecta).', ANNOUNCEMENT_TOO_MANY: `Un comunicado llega hasta ${ANNOUNCEMENT_LIMITS.recipients} personas.`,
+    ANNOUNCEMENT_NOT_FOUND: 'Ese comunicado no existe o ya no está disponible.', ANNOUNCEMENT_FORBIDDEN: 'Solo quien lo publicó (o la administración) puede hacer esto.', ANNOUNCEMENT_NO_ACK: 'Este comunicado no pide «Enterado».', ANNOUNCEMENT_CLOSED: 'Este comunicado está retirado o todavía no se publica.', ANNOUNCEMENT_REMIND_TOO_SOON: `Ya se recordó hace poco: espera ${ANNOUNCEMENT_LIMITS.remindMinutes} minutos entre recordatorios.`,
 };
 function messagesGate(req, res) {
     if (req.user.clientId && messagesAccessChecker(req.user.clientId)(req.user.sub)) return true;
@@ -2663,7 +2670,7 @@ app.post('/api/business/threads/:type/:id/read', requireAuth, (req, res) => {
 // node = para qué se busca a la gente: 'chats' (escribirle) o 'groups' (meterla a un grupo). blocked = quienes todavía no pueden (sin Mensajes o sin esa parte): salen atenuadas; canGrant = quien pregunta administra al cliente (puede darles el acceso).
 app.get('/api/business/messages/people', requireAuth, (req, res) => {
     if (!messagesGate(req, res)) return;
-    const node = req.query.node === 'groups' ? 'groups' : (req.query.node === 'chats' ? 'chats' : undefined);
+    const node = req.query.node === 'groups' ? 'groups' : (req.query.node === 'chats' ? 'chats' : (req.query.node === 'announcements' ? 'announcements' : undefined));
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     res.set('Cache-Control', 'no-store');
     res.json({ people: listMessagePeople(req.user.clientId, req.user.sub, q, node), blocked: listMessagePeopleBlocked(req.user.clientId, req.user.sub, q, node), canGrant: !!req.user.isClientAdmin });
@@ -2679,6 +2686,83 @@ app.get('/api/business/messages/mentions', requireAuth, (req, res) => {
     if (!messagesNodeGate('groups')(req, res)) return;
     res.set('Cache-Control', 'no-store');
     res.json({ mentions: listChatMentions(req.user.clientId, req.user.sub, req.query.limit) });
+});
+// ---- Conecta, etapa 2A: Comunicados ----
+// Ver los que recibí (hoja «Comunicados»); publicar y retirar (hoja «Publicar comunicados»); el reporte de quién leyó lo ve quien publicó o quien tiene «Reporte de lectura». La administración del cliente siempre puede todo.
+const announcementReportGate = (req, res) => {
+    if (req.user.clientId) {
+        const nodes = messagesNodesChecker(req.user.clientId)(req.user.sub);
+        if (nodes.publishAnnouncement || nodes.announcementReport) return nodes;
+    }
+    threadFail(res, { error: 'MESSAGES_FORBIDDEN' });
+    return null;
+};
+app.get('/api/business/messages/announcements', requireAuth, (req, res) => {
+    if (!messagesNodeGate('announcements')(req, res)) return;
+    const nodes = messagesNodesChecker(req.user.clientId)(req.user.sub);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        received: listAnnouncements(req.user.clientId, req.user.sub),
+        published: nodes.publishAnnouncement || nodes.announcementReport ? listPublishedAnnouncements(req.user.clientId, req.user.sub, nodes.announcementReport) : [],
+        can: { publish: nodes.publishAnnouncement, report: nodes.announcementReport },
+        counts: announcementCounts(req.user.clientId, req.user.sub),
+    });
+});
+app.get('/api/business/messages/announcements/options', requireAuth, (req, res) => {
+    if (!messagesNodeGate('publishAnnouncement')(req, res)) return;
+    res.set('Cache-Control', 'no-store');
+    res.json(announcementAudienceOptions(req.user.clientId, req.user.sub));
+});
+app.post('/api/business/messages/announcements/audience', requireAuth, (req, res) => {
+    if (!messagesNodeGate('publishAnnouncement')(req, res)) return;
+    const result = announcementAudienceCount(req.user.clientId, req.user.sub, (req.body || {}).audience);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
+});
+app.post('/api/business/messages/announcements', requireAuth, (req, res) => {
+    if (!messagesNodeGate('publishAnnouncement')(req, res)) return;
+    const result = createAnnouncement(req.user.clientId, req.user.sub, req.body);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.status(201).json(result);
+});
+app.get('/api/business/messages/announcements/:id', requireAuth, (req, res) => {
+    if (!messagesNodeGate('announcements')(req, res)) return;
+    const announcement = openAnnouncement(req.user.clientId, req.user.sub, req.params.id);
+    if (!announcement) return threadFail(res, { error: 'ANNOUNCEMENT_NOT_FOUND' });
+    res.set('Cache-Control', 'no-store');
+    res.json({ announcement });
+});
+app.post('/api/business/messages/announcements/:id/ack', requireAuth, (req, res) => {
+    if (!messagesNodeGate('announcements')(req, res)) return;
+    const result = ackAnnouncement(req.user.clientId, req.user.sub, req.params.id);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
+});
+app.get('/api/business/messages/announcements/:id/report', requireAuth, (req, res) => {
+    const nodes = announcementReportGate(req, res);
+    if (!nodes) return;
+    const report = getAnnouncementReport(req.user.clientId, req.user.sub, req.params.id, nodes.announcementReport);
+    if (!report) return threadFail(res, { error: 'ANNOUNCEMENT_NOT_FOUND' });
+    if (report.error) return threadFail(res, report);
+    res.set('Cache-Control', 'no-store');
+    res.json(report);
+});
+app.post('/api/business/messages/announcements/:id/remind', requireAuth, (req, res) => {
+    if (!messagesNodeGate('publishAnnouncement')(req, res)) return;
+    const result = remindAnnouncement(req.user.clientId, req.user.sub, req.params.id, !!req.user.isClientAdmin);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
+});
+app.post('/api/business/messages/announcements/:id/cancel', requireAuth, (req, res) => {
+    if (!messagesNodeGate('publishAnnouncement')(req, res)) return;
+    const result = cancelAnnouncement(req.user.clientId, req.user.sub, req.params.id, !!req.user.isClientAdmin);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
 });
 // Grupos: crear (hoja «Crear grupo»), ver, renombrar, agregar, quitar y salir. Los mensajes del grupo van por /api/business/threads/chat-group/:id/comments.
 app.post('/api/business/messages/groups', requireAuth, (req, res) => {

@@ -51,8 +51,10 @@ function errText(err) {
 
 let panel = null;
 let state = {
-    tab: 'all', view: 'list', chats: [], groups: [], mentions: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false, mentionAll: false },
+    tab: 'all', view: 'list', chats: [], groups: [], mentions: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false, mentionAll: false, announcements: false, publishAnnouncement: false, announcementReport: false },
     people: [], blocked: [], canGrant: false, peopleQuery: '', activeChat: null, activeGroup: null, group: null, pick: null, loading: false, error: '',
+    // Comunicados (etapa 2): lo recibido, lo publicado (por mí, o de toda la compañía con «Reporte de lectura») y cuál está abierto
+    ann: { received: [], published: [], can: { publish: false, report: false }, counts: { unread: 0, pendingAck: 0, urgent: 0 }, seg: 'received' }, activeAnn: null,
 };
 let controller = null; // el hilo del chat o del grupo abierto
 let pollTimer = 0;
@@ -68,16 +70,18 @@ function destroyThread() { if (controller) { controller.destroy(); controller = 
 async function loadAll() {
     state.loading = true;
     try {
-        const [chats, notices, summary, plans, mentions] = await Promise.all([
+        const [chats, notices, summary, plans, mentions, announcements] = await Promise.all([
             api('GET', '/chats').catch(() => ({ chats: [], groups: [] })),
             api('GET', `/notices?today=${todayYmd()}`).catch(() => ({ notices: [] })),
             api('GET', '/summary').catch(() => null),
             plansApi(),
             api('GET', '/mentions').catch(() => ({ mentions: [] })), // sin la hoja de Grupos no hay bandeja
+            api('GET', '/announcements').catch(() => null), // sin la hoja «Comunicados» no hay pestaña
         ]);
         state.chats = chats.chats || [];
         state.groups = chats.groups || [];
         state.mentions = mentions.mentions || [];
+        state.ann = { ...state.ann, received: announcements ? announcements.received || [] : [], published: announcements ? announcements.published || [] : [], can: announcements ? announcements.can || { publish: false, report: false } : { publish: false, report: false }, counts: announcements ? announcements.counts || state.ann.counts : { unread: 0, pendingAck: 0, urgent: 0 } };
         state.notices = notices.notices || [];
         state.summary = summary;
         const canBefore = JSON.stringify(state.can);
@@ -146,9 +150,42 @@ function mentionItem(m) {
 }
 function emptyNote(key, params) { return `<p class="msg-empty">${esc(t(key, params))}</p>`; }
 
+// ---- comunicados: lo que recibí y (con la hoja «Publicar» o «Reporte de lectura») lo que se publicó --------------------------------------------------
+const annTag = (text, tone) => `<span class="msg-tag${tone ? ` msg-tag-${tone}` : ''}">${esc(text)}</span>`;
+function annItem(a) {
+    const tags = [
+        a.priority === 'urgent' ? annTag(t('main.annTagUrgent'), 'late') : '',
+        a.pinned ? annTag(t('main.annTagPinned'), 'v') : '',
+        a.needsAck ? annTag(a.reminded ? t('main.annTagReminded') : t('main.annTagNeedsAck'), 'w') : '',
+        a.requireAck && a.acked ? annTag(t('main.annTagAcked'), 'g') : '',
+    ].join('');
+    return item({ av: a.priority === 'urgent' ? '!' : initials(a.authorName), avClass: a.priority === 'urgent' ? 'msg-av-late' : 'msg-av-sq', title: a.title, time: whenText(a.publishAt), text: `${first(a.authorName)}: ${a.preview}`, tags, unread: !a.read || a.needsAck ? true : 0, attrs: `data-msg-ann="${a.id}"` });
+}
+function annPubItem(a) {
+    const status = a.status === 'scheduled' ? annTag(t('main.annTagScheduled'), 'v') : (a.status === 'cancelled' ? annTag(t('main.annTagCancelled'), '') : '');
+    const progress = a.status === 'scheduled' ? t('main.annScheduledFor', { when: fullWhen(a.publishAt) }) : `${t('main.annReadOf', { read: a.read, total: a.total })}${a.requireAck ? ` · ${t('main.annAckedN', { n: a.acked })}` : ''}`;
+    return item({ av: initials(a.title), avClass: 'msg-av-sq', title: a.title, time: whenText(a.publishAt), text: progress, tags: `${a.priority === 'urgent' ? annTag(t('main.annTagUrgent'), 'late') : ''}${status}${a.mine ? '' : annTag(first(a.authorName), '')}`, unread: 0, attrs: `data-msg-annrep="${a.id}"` });
+}
+const first = (name) => String(name || '').trim().split(/\s+/)[0] || '—';
+// «2026-03-18 15:04:05.123» (UTC) → «18 mar 2026, 10:42» en la zona de quien lo ve
+function fullWhen(at) {
+    if (!at) return '';
+    const d = new Date(`${String(at).replace(' ', 'T')}Z`);
+    return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale(), { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+function annListHtml() {
+    const can = state.ann.can;
+    const seg = can.publish || can.report
+        ? `<div class="ann-seg" role="tablist" data-help-key="annSeg">${[['received', 'main.annSegReceived'], ['published', 'main.annSegPublished']].map(([key, label]) => `<button type="button" role="tab" class="ann-seg-btn${state.ann.seg === key ? ' active' : ''}" aria-selected="${state.ann.seg === key}" data-msg-annseg="${key}">${esc(t(label))}</button>`).join('')}</div>`
+        : '';
+    if (state.ann.seg === 'published' && (can.publish || can.report)) return `${seg}${state.ann.published.length ? state.ann.published.map(annPubItem).join('') : emptyNote('main.msgNoPublished')}`;
+    return `${seg}${state.ann.received.length ? state.ann.received.map(annItem).join('') : emptyNote('main.msgNoAnnouncements')}`;
+}
+
 function listHtml() {
     if (state.error) return `<p class="msg-empty msg-error">${esc(state.error)}</p>`;
     if (state.loading && !state.summary) return emptyNote('main.msgLoading');
+    if (state.tab === 'announcements') return annListHtml();
     if (state.tab === 'chats') return state.chats.length ? state.chats.map(chatItem).join('') : emptyNote('main.msgNoChats');
     if (state.tab === 'groups') return state.groups.length ? state.groups.map(groupItem).join('') : emptyNote(state.can.createGroup ? 'main.msgNoGroupsCan' : 'main.msgNoGroups');
     if (state.tab === 'mentions') return state.mentions.length ? state.mentions.map(mentionItem).join('') : emptyNote('main.msgNoMentions');
@@ -159,6 +196,8 @@ function listHtml() {
     if (state.tab === 'notices') return state.notices.length ? state.notices.map(noticeItem).join('') : emptyNote('main.msgNoNotices');
     // Todo: lo más nuevo de todo, junto, con lo sin leer primero
     const rows = [];
+    // un comunicado sin leer (o que espera mi «Enterado») sale junto a lo demás
+    state.ann.received.filter((a) => !a.read || a.needsAck).forEach((a) => rows.push({ at: stampMs(a.publishAt), unread: true, html: annItem(a) }));
     state.chats.forEach((c) => rows.push({ at: stampMs(c.lastAt), unread: c.unreadCount > 0, html: chatItem(c) }));
     state.groups.forEach((g) => rows.push({ at: stampMs(g.lastAt || g.createdAt), unread: g.unreadCount > 0, html: groupItem(g) }));
     state.notices.forEach((n) => rows.push({ at: n.kind === 'due' ? Date.now() : stampMs(n.at), unread: !!n.unread, html: noticeItem(n) }));
@@ -170,6 +209,7 @@ function listHtml() {
 }
 function availableTabs() {
     const tabs = [['all', 'main.msgTabAll']];
+    if (state.can.announcements) tabs.push(['announcements', 'main.msgTabAnnouncements']);
     if (state.can.chats) tabs.push(['chats', 'main.msgTabChats']);
     if (state.can.groups) tabs.push(['groups', 'main.msgTabGroups']);
     if (state.can.groups) tabs.push(['mentions', 'main.msgTabMentions']);
@@ -180,12 +220,12 @@ function availableTabs() {
 function tabCounts() {
     const s = state.summary || {};
     const plansUnread = (state.plans || []).filter((p) => p.isNew || p.unreadComments).length;
-    return { all: s.total || 0, chats: state.chats.filter((c) => c.unreadCount > 0).length, groups: state.groups.filter((g) => g.unreadCount > 0).length, mentions: state.mentions.filter((m) => m.unread).length, plans: plansUnread, notices: state.notices.filter((n) => n.unread).length };
+    return { all: s.total || 0, announcements: (state.ann.counts.unread || 0) + (state.ann.counts.pendingAck || 0), chats: state.chats.filter((c) => c.unreadCount > 0).length, groups: state.groups.filter((g) => g.unreadCount > 0).length, mentions: state.mentions.filter((m) => m.unread).length, plans: plansUnread, notices: state.notices.filter((n) => n.unread).length };
 }
 function tabsHtml() {
     const counts = tabCounts();
     const tabs = availableTabs();
-    if (!tabs.some(([key]) => key === state.tab)) state.tab = 'all'; // la parte de esta pestaña ya no está disponible para esta persona
+    if (state.summary && !tabs.some(([key]) => key === state.tab)) state.tab = 'all'; // la parte de esta pestaña ya no está disponible para esta persona (antes de que llegue el resumen no se sabe: se respeta la pedida)
     return `<div class="msg-tabs" role="tablist" data-help-key="msgTabs">${tabs.map(([key, label]) => `<button type="button" role="tab" class="msg-tab${state.tab === key ? ' active' : ''}" aria-selected="${state.tab === key}" data-msg-tab="${key}">${esc(t(label))}${counts[key] ? `<i>${counts[key]}</i>` : ''}</button>`).join('')}</div>`;
 }
 function footerHtml() {
@@ -207,7 +247,7 @@ function renderBody() {
 function markActiveItem() {
     if (!full || !panel) return;
     panel.querySelectorAll('.msg-item.msg-sel').forEach((el) => el.classList.remove('msg-sel'));
-    const sel = state.activeChat ? `[data-msg-chat="${state.activeChat.id}"]` : (state.activeGroup ? `[data-msg-group="${state.activeGroup.id}"]` : '');
+    const sel = state.activeChat ? `[data-msg-chat="${state.activeChat.id}"]` : (state.activeGroup ? `[data-msg-group="${state.activeGroup.id}"]` : (state.activeAnn ? `[data-msg-${state.activeAnn.mode === 'report' ? 'annrep' : 'ann'}="${state.activeAnn.id}"]` : ''));
     const el = sel ? panel.querySelector(sel) : null;
     if (el) el.classList.add('msg-sel');
 }
@@ -222,6 +262,7 @@ function newButtonHtml() {
     const opts = [];
     if (state.can.chats) opts.push(['chat', 'main.msgNewChat', 'main.msgNewChatHint']);
     if (state.can.createGroup && state.can.groups) opts.push(['group', 'main.msgNewGroup', 'main.msgNewGroupHint']);
+    if (state.can.publishAnnouncement) opts.push(['announcement', 'main.msgNewAnnouncement', 'main.msgNewAnnouncementHint']);
     if (!opts.length) return '';
     const single = opts.length === 1 ? ` data-single="${opts[0][0]}"` : '';
     const menu = opts.length > 1 ? `<div class="msg-newmenu" role="menu" hidden>${opts.map(([key, label, hint]) => `<button type="button" role="menuitem" data-msg-new="${key}"><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></button>`).join('')}</div>` : '';
@@ -237,7 +278,7 @@ function setHead(html, inChat) {
 function renderListHead() { setHead(`<b class="msg-title">${esc(t('main.msgTitle'))}</b><span class="msg-head-actions">${newButtonHtml()}${closeBtn()}</span>`, false); }
 function showList() {
     // en pantalla completa la lista es una columna que no se va: la conversación abierta se queda al centro
-    if (!full) { destroyThread(); state.activeChat = null; state.activeGroup = null; }
+    if (!full) { destroyThread(); state.activeChat = null; state.activeGroup = null; state.activeAnn = null; }
     state.view = 'list';
     state.pick = null;
     renderListHead();
@@ -249,9 +290,10 @@ function fullCenterEmpty() {
     destroyThread();
     state.activeChat = null;
     state.activeGroup = null;
+    state.activeAnn = null;
     full.center.innerHTML = `<div class="conecta-empty"><i class="bx bx-message-square-detail" aria-hidden="true"></i><b>${esc(t('main.msgFullPick'))}</b><p>${esc(t('main.msgFullPickHint'))}</p></div>`;
     full.side.innerHTML = '';
-    full.root.classList.remove('conecta-has-chat', 'conecta-show-side');
+    full.root.classList.remove('conecta-has-chat', 'conecta-show-side', 'conecta-wide');
     try { history.replaceState(null, '', location.pathname + location.search); } catch (err) { /* sin historial */ }
     markActiveItem();
 }
@@ -260,6 +302,7 @@ function openFull(kind, id, name, members) {
     destroyThread();
     state.activeChat = kind === 'chat' ? { id, name } : null;
     state.activeGroup = kind === 'group' ? { id, name, members: members || 0 } : null;
+    state.activeAnn = null;
     const known = kind === 'group' ? state.groups.find((g) => g.id === id) : null;
     const n = members || (known && known.memberCount) || 0;
     const sub = kind === 'group' ? (n ? t('main.msgPeopleN', { n }) : '') : t('main.msgTagChat');
@@ -273,7 +316,7 @@ function openFull(kind, id, name, members) {
         ? Threads.mount(host, { type: 'chat', id, mentions: false, onChange: () => { loadAll(); } })
         : Threads.mount(host, { type: 'chat-group', id, chat: true, onChange: () => { loadAll(); } });
     full.root.classList.add('conecta-has-chat');
-    full.root.classList.remove('conecta-show-side');
+    full.root.classList.remove('conecta-show-side', 'conecta-wide');
     try { history.replaceState(null, '', `${location.pathname}${location.search}#${kind}=${id}`); } catch (err) { /* sin historial */ }
     markActiveItem();
     drawSide();
@@ -365,6 +408,241 @@ async function leaveGroup() {
         if (full) fullCenterEmpty();
         showList();
         loadAll();
+    });
+}
+
+// ---- Comunicados: leer uno, el reporte de lectura y publicar ------------------------------------------------------------------------------------------
+function annAudienceText(aud) {
+    if (!aud) return '';
+    if (aud.all) return t('main.annAudAll');
+    const parts = [];
+    if ((aud.sites || []).length) parts.push(`${t('main.annAudSites')}: ${aud.sites.join(', ')}`);
+    if ((aud.departments || []).length) parts.push(`${t('main.annAudDepts')}: ${aud.departments.map((d) => t(d.labelKey)).join(', ')}`);
+    if ((aud.positions || []).length) parts.push(`${t('main.annAudPositions')}: ${aud.positions.join(', ')}`);
+    if ((aud.costCenters || []).length) parts.push(`${t('main.annAudCenters')}: ${aud.costCenters.map((c) => c.code).join(', ')}`);
+    // solo personas: sus nombres a secas («Para: Ana, Beto»); junto con otras elecciones, con su rótulo
+    if ((aud.users || []).length) { const names = `${aud.users.slice(0, 5).join(', ')}${aud.users.length > 5 ? ` +${aud.users.length - 5}` : ''}`; parts.push(parts.length ? `${t('main.annAudUsers')}: ${names}` : names); }
+    else if (aud.usersCount) parts.push(t('main.annAudUsersN', { n: aud.usersCount }));
+    return parts.join(' · ');
+}
+function annHeadHtml(a) {
+    const tags = [a.priority === 'urgent' ? annTag(t('main.annTagUrgent'), 'late') : '', a.pinned ? annTag(t('main.annTagPinned'), 'v') : '', a.status === 'scheduled' ? annTag(t('main.annTagScheduled'), 'v') : '', a.status === 'cancelled' ? annTag(t('main.annTagCancelled'), '') : ''].join('');
+    return `${tags ? `<div class="msg-tags">${tags}</div>` : ''}<h3 class="ann-title">${esc(a.title)}</h3><p class="ann-meta">${esc(t('main.annBy', { by: a.authorName || '—' }))} · ${esc(fullWhen(a.publishAt))}${a.pinned ? ` · ${esc(t('main.annPinnedUntil', { when: fullWhen(a.pinUntil) }))}` : ''}</p>`;
+}
+function drawAnnReceived(host, a) {
+    const ack = !a.requireAck ? ''
+        : (a.acked
+            ? `<p class="ann-acked" data-help-key="annAcked"><i class="bx bx-check-double" aria-hidden="true"></i> ${esc(t('main.annAckedAt', { when: fullWhen(a.ackAt) }))}</p>`
+            : `<div class="ann-ack"><p>${esc(t('main.annAckAsk'))}</p><button type="button" class="btn" data-msg-act="annack" data-id="${a.id}" data-help-key="annAckBtn"><i class="bx bx-check-double" aria-hidden="true"></i> ${esc(t('main.annAckBtn'))}</button></div>`);
+    host.innerHTML = `${annHeadHtml(a)}<div class="ann-body">${esc(a.body)}</div><p class="ann-to">${esc(t('main.annTo', { to: annAudienceText(a.audience) }))}</p>${ack}`;
+}
+function drawAnnReport(host, out) {
+    const a = out.announcement;
+    const tot = out.totals;
+    const done = a.requireAck ? tot.acked : tot.read;
+    const missing = tot.recipients - done;
+    const pct = tot.recipients ? Math.round((done / tot.recipients) * 100) : 0;
+    const mine = (state.ann.published.find((p) => p.id === a.id) || {}).mine;
+    const canAct = state.ann.can.publish && (mine || state.ann.can.report);
+    const rows = out.rows.map((r) => {
+        const finished = a.requireAck ? r.ackAt : r.readAt;
+        const chip = a.requireAck
+            ? (r.ackAt ? `<span class="msg-tag msg-tag-g">${esc(t('main.annTagAcked'))} · ${esc(whenText(r.ackAt))}</span>` : `<span class="msg-tag msg-tag-w">${esc(t('main.annPending'))}</span>`)
+            : (r.readAt ? `<span class="msg-tag msg-tag-g">${esc(t('main.annTagRead'))}</span>` : `<span class="msg-tag msg-tag-w">${esc(t('main.annNotRead'))}</span>`);
+        return `<div class="ann-row"><span class="msg-av" aria-hidden="true">${esc(initials(r.name))}</span><span class="msg-main"><b>${esc(r.name)}</b><span class="msg-text">${esc(r.readAt ? t('main.annReadAt', { when: fullWhen(r.readAt) }) : t('main.annNotRead'))}${r.remindedAt && !finished ? ` · ${esc(t('main.annRemindedAt', { when: fullWhen(r.remindedAt) }))}` : ''}</span></span>${chip}</div>`;
+    }).join('');
+    const tile = (n, label) => `<div><b>${n}</b><span>${esc(t(label))}</span></div>`;
+    const actions = [
+        a.status === 'published' && missing > 0 && canAct ? `<button type="button" class="btn btn-secondary" data-msg-act="annremind" data-id="${a.id}" data-help-key="annRemind"><i class="bx bx-bell" aria-hidden="true"></i> ${esc(t('main.annRemind'))}</button>` : '',
+        `<button type="button" class="btn btn-secondary" data-msg-act="anndownload" data-help-key="annDownload"><i class="bx bx-download" aria-hidden="true"></i> ${esc(t('main.annDownload'))}</button>`,
+        a.status !== 'cancelled' && canAct ? `<button type="button" class="btn btn-secondary ann-danger" data-msg-act="anncancel" data-id="${a.id}" data-help-key="annCancel"><i class="bx bx-x-circle" aria-hidden="true"></i> ${esc(t('main.annCancel'))}</button>` : '',
+    ].join('');
+    host.innerHTML = `${annHeadHtml(a)}<div class="ann-body ann-body-sm">${esc(a.body)}</div><p class="ann-to">${esc(t('main.annTo', { to: annAudienceText(a.audience) }))}</p>
+        <div class="ann-stats" data-help-key="annReport">${tile(tot.recipients, 'main.annStatRecipients')}${tile(tot.read, 'main.annStatRead')}${a.requireAck ? tile(tot.acked, 'main.annStatAcked') : ''}</div>
+        <div class="ann-bar" role="img" aria-label="${pct}%"><i style="width:${pct}%"></i></div><p class="ann-pct">${esc(t(a.requireAck ? 'main.annPctAcked' : 'main.annPctRead', { pct }))}</p>
+        <div class="ann-actions">${actions}</div><div class="ann-rows" data-help-key="annRows">${rows}</div>`;
+}
+// Abrir un comunicado: mode 'received' (el que recibí: se marca leído y, si lo pide, doy «Enterado») o 'report' (quién lo leyó, a quién recordar, retirar).
+async function openAnn(id, mode) {
+    destroyThread();
+    state.activeChat = null;
+    state.activeGroup = null;
+    state.activeAnn = { id, mode };
+    let out;
+    try {
+        out = await api('GET', mode === 'report' ? `/announcements/${id}/report` : `/announcements/${id}`);
+    } catch (err) {
+        state.activeAnn = null;
+        Dashboard.showToast(errText(err), 'error');
+        loadAll();
+        return;
+    }
+    const a = out.announcement;
+    state.annOpen = out;
+    let host;
+    if (full) {
+        full.center.innerHTML = `<div class="conecta-head"><button type="button" class="msg-back conecta-back" data-msg-act="fullback" aria-label="${esc(t('main.msgFullListBack'))}" title="${esc(t('main.msgFullListBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button>
+            <span class="msg-av msg-av-sq${a.priority === 'urgent' ? ' msg-av-late' : ''}" aria-hidden="true">${esc(a.priority === 'urgent' ? '!' : initials(a.title))}</span>
+            <span class="conecta-head-name"><b>${esc(a.title)}</b><small>${esc(t(mode === 'report' ? 'main.annReportTitle' : 'main.msgTabAnnouncements'))}</small></span></div><div class="ann-view"></div>`;
+        full.side.innerHTML = '';
+        full.root.classList.add('conecta-has-chat', 'conecta-wide');
+        full.root.classList.remove('conecta-show-side');
+        host = full.center.querySelector('.ann-view');
+    } else {
+        state.view = 'announcement';
+        setHead(`<span class="msg-head-chat">${backBtn('list')}<b class="msg-title">${esc(t(mode === 'report' ? 'main.annReportTitle' : 'main.msgTabAnnouncements'))}</b></span><span class="msg-head-actions">${closeBtn()}</span>`, true);
+        panel.querySelector('.msg-body').innerHTML = '<div class="ann-view"></div>';
+        host = panel.querySelector('.ann-view');
+    }
+    if (mode === 'report') drawAnnReport(host, out); else drawAnnReceived(host, a);
+    markActiveItem();
+    loadAll();
+}
+// La lista de quién leyó, en un archivo que abre Excel (UTF-8 con BOM), con las horas en la zona de quien la descarga.
+function downloadAnnList() {
+    const out = state.annOpen;
+    if (!out || !out.rows) return;
+    const a = out.announcement;
+    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const head = [t('main.annColName'), t('main.annColRead'), a.requireAck ? t('main.annColAck') : '', t('main.annColReminded')].filter(Boolean);
+    const lines = [head.map(q).join(',')];
+    out.rows.forEach((r) => lines.push([r.name, fullWhen(r.readAt), a.requireAck ? fullWhen(r.ackAt) : null, fullWhen(r.remindedAt)].filter((v) => v !== null).map(q).join(',')));
+    const blob = new Blob([`﻿${lines.join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${a.title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'comunicado'}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// «Nuevo comunicado»: título, texto, a quién va, prioridad, «Enterado», fijar y programar. Cada cambio de destinatarios cuenta cuántas personas lo recibirían (el servidor decide quién entra).
+const localIso = (value) => (value ? new Date(value).toISOString() : '');
+async function openAnnounceForm() {
+    let options;
+    try { options = await api('GET', '/announcements/options'); } catch (err) { Dashboard.showToast(errText(err), 'error'); return; }
+    const pick = { all: true, sites: new Set(), departments: new Set(), positions: new Set(), costCenters: new Set(), users: new Map() };
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    const chips = (kind, items) => (items.length ? items.map(([value, label]) => `<button type="button" class="ann-chip" aria-pressed="false" data-ann-chip="${kind}" data-value="${esc(value)}">${esc(label)}</button>`).join('') : `<span class="msg-text">${esc(t('main.annNoneToPick'))}</span>`);
+    const group = (kind, label, items) => `<details class="ann-group" data-ann-group="${kind}"><summary>${esc(t(label))} <i class="ann-group-n" data-ann-n="${kind}"></i></summary><div class="ann-chips">${chips(kind, items)}</div></details>`;
+    overlay.innerHTML = `<div class="modal-panel ann-form" role="dialog" aria-modal="true" aria-labelledby="ann-form-title" data-help-key="annForm">
+        <h3 id="ann-form-title">${esc(t('main.msgNewAnnouncement'))}</h3>
+        <div class="admin-field"><label for="ann-f-title">${esc(t('main.annFTitle'))}</label><input id="ann-f-title" type="text" maxlength="120" autocomplete="off" data-help-key="annFTitle"></div>
+        <div class="admin-field"><label for="ann-f-body">${esc(t('main.annFBody'))}</label><textarea id="ann-f-body" rows="6" maxlength="4000" data-help-key="annFBody"></textarea><small class="ann-counter" id="ann-f-counter">0 / 4000</small></div>
+        <fieldset class="ann-aud" data-help-key="annAudience"><legend>${esc(t('main.annFWho'))}</legend>
+            <label class="ann-radio"><input type="radio" name="ann-aud" id="ann-aud-all" checked> ${esc(t('main.annFAll'))}</label>
+            <label class="ann-radio"><input type="radio" name="ann-aud" id="ann-aud-pick"> ${esc(t('main.annFPick'))}</label>
+            <div class="ann-pick" id="ann-pick" hidden>
+                ${group('sites', 'main.annAudSites', options.sites.map((s) => [s.code, s.sucursal ? `${s.code} · ${s.sucursal}` : s.code]))}
+                ${group('departments', 'main.annAudDepts', options.departments.map((d) => [d.key, t(d.labelKey)]))}
+                ${group('positions', 'main.annAudPositions', options.positions.map((p) => [String(p.id), p.name]))}
+                ${group('costCenters', 'main.annAudCenters', options.costCenters.map((c) => [String(c.id), `${c.code} · ${c.name}`]))}
+                <details class="ann-group" data-ann-group="users"><summary>${esc(t('main.annAudUsers'))} <i class="ann-group-n" data-ann-n="users"></i></summary>
+                    <input type="search" id="ann-f-people" class="msg-search" placeholder="${esc(t('main.annFSearchPeople'))}" autocomplete="off" aria-label="${esc(t('main.annFSearchPeople'))}"><div class="ann-chips" id="ann-f-people-list"></div></details>
+            </div>
+            <p class="ann-count" id="ann-f-count" aria-live="polite"></p>
+        </fieldset>
+        <div class="ann-two">
+            <div class="admin-field"><label for="ann-f-priority">${esc(t('main.annFPriority'))}</label><select id="ann-f-priority" data-help-key="annFPriority"><option value="normal">${esc(t('main.annFNormal'))}</option><option value="urgent">${esc(t('main.annFUrgent'))}</option></select></div>
+            <div class="admin-field"><label for="ann-f-pin">${esc(t('main.annFPin'))}</label><input id="ann-f-pin" type="datetime-local" data-help-key="annFPin"></div>
+        </div>
+        <label class="ann-radio" data-help-key="annFAck"><input type="checkbox" id="ann-f-ack"> ${esc(t('main.annFAck'))}</label>
+        <div class="admin-field" data-help-key="annFWhen"><label class="ann-radio"><input type="checkbox" id="ann-f-sched"> ${esc(t('main.annFSchedule'))}</label><input id="ann-f-at" type="datetime-local" hidden aria-label="${esc(t('main.annFSchedule'))}"></div>
+        <p class="admin-error" id="ann-f-error" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" id="ann-f-go" data-help-key="annFPublish">${esc(t('main.annFPublish'))}</button><button type="button" class="btn btn-secondary" id="ann-f-x">${esc(t('main.msgClose'))}</button></div></div>`;
+    document.body.appendChild(overlay);
+    const $ = (sel) => overlay.querySelector(sel);
+    const onKey = (event) => { if (event.key === 'Escape') shut(); };
+    const shut = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) shut(); });
+    $('#ann-f-x').addEventListener('click', shut);
+    $('#ann-f-title').focus();
+    const audience = () => (pick.all ? { all: true } : { sites: [...pick.sites], departments: [...pick.departments], positions: [...pick.positions].map(Number), costCenters: [...pick.costCenters].map(Number), users: [...pick.users.keys()] });
+    let countTimer = 0;
+    let countSeq = 0;
+    const refreshCount = () => {
+        clearTimeout(countTimer);
+        const box = $('#ann-f-count');
+        ['sites', 'departments', 'positions', 'costCenters', 'users'].forEach((k) => { const n = k === 'users' ? pick.users.size : pick[k].size; const el = $(`[data-ann-n="${k}"]`); if (el) el.textContent = n ? String(n) : ''; });
+        const au = audience();
+        if (!pick.all && !au.sites.length && !au.departments.length && !au.positions.length && !au.costCenters.length && !au.users.length) { box.textContent = t('main.annFPickHint'); return; }
+        box.textContent = t('main.msgLoading');
+        const seq = ++countSeq;
+        countTimer = setTimeout(async () => {
+            try {
+                const out = await api('POST', '/announcements/audience', { audience: au });
+                if (seq !== countSeq) return;
+                box.textContent = out.count ? `${t(out.count === 1 ? 'main.annFCountOne' : 'main.annFCount', { n: out.count })}${out.sample.length ? `: ${out.sample.join(', ')}${out.count > out.sample.length ? '…' : ''}` : ''}` : t('main.annFCountNone');
+            } catch (err) { if (seq === countSeq) box.textContent = errText(err); }
+        }, 250);
+    };
+    const showPick = () => { pick.all = $('#ann-aud-all').checked; $('#ann-pick').hidden = pick.all; refreshCount(); };
+    $('#ann-aud-all').addEventListener('change', showPick);
+    $('#ann-aud-pick').addEventListener('change', showPick);
+    overlay.addEventListener('click', (event) => {
+        const chip = event.target.closest('[data-ann-chip]');
+        if (chip) {
+            const set = pick[chip.dataset.annChip];
+            const on = !set.has(chip.dataset.value);
+            if (on) set.add(chip.dataset.value); else set.delete(chip.dataset.value);
+            chip.setAttribute('aria-pressed', String(on));
+            refreshCount();
+            return;
+        }
+        const person = event.target.closest('[data-ann-person]');
+        if (person) {
+            const id = Number(person.dataset.annPerson);
+            const on = !pick.users.has(id);
+            if (on) pick.users.set(id, person.dataset.name); else pick.users.delete(id);
+            person.setAttribute('aria-pressed', String(on));
+            drawPicked();
+            refreshCount();
+        }
+    });
+    // personas: las elegidas siempre a la vista y, debajo, el resultado de la búsqueda
+    const peopleList = $('#ann-f-people-list');
+    let found = [];
+    const drawPicked = () => {
+        const chosen = [...pick.users.entries()].map(([id, name]) => `<button type="button" class="ann-chip" aria-pressed="true" data-ann-person="${id}" data-name="${esc(name)}">${esc(name)}</button>`);
+        const more = found.filter((p) => !pick.users.has(p.id)).map((p) => `<button type="button" class="ann-chip" aria-pressed="false" data-ann-person="${p.id}" data-name="${esc(p.name)}">${esc(p.name)}</button>`);
+        peopleList.innerHTML = chosen.join('') + more.join('') || `<span class="msg-text">${esc(t('main.msgNoPeopleGroup'))}</span>`;
+    };
+    let peopleTimer = 0;
+    const searchPeople = async () => {
+        try { const out = await api('GET', `/people?node=announcements&q=${encodeURIComponent($('#ann-f-people').value)}`); found = out.people || []; } catch (err) { found = []; }
+        drawPicked();
+    };
+    $('#ann-f-people').addEventListener('input', () => { clearTimeout(peopleTimer); peopleTimer = setTimeout(searchPeople, 250); });
+    $('#ann-f-people').closest('details').addEventListener('toggle', (event) => { if (event.target.open && !found.length) searchPeople(); });
+    $('#ann-f-body').addEventListener('input', (event) => { $('#ann-f-counter').textContent = `${Array.from(event.target.value).length} / 4000`; });
+    $('#ann-f-sched').addEventListener('change', (event) => { const at = $('#ann-f-at'); at.hidden = !event.target.checked; if (event.target.checked) at.focus(); });
+    refreshCount();
+    $('#ann-f-go').addEventListener('click', async () => {
+        const errorEl = $('#ann-f-error');
+        errorEl.hidden = true;
+        const body = {
+            title: $('#ann-f-title').value, body: $('#ann-f-body').value, audience: audience(), priority: $('#ann-f-priority').value, requireAck: $('#ann-f-ack').checked,
+            pinUntil: localIso($('#ann-f-pin').value), publishAt: $('#ann-f-sched').checked ? localIso($('#ann-f-at').value) : '',
+        };
+        if ($('#ann-f-sched').checked && !body.publishAt) { errorEl.textContent = t('main.msgErr_ANNOUNCEMENT_SCHEDULE'); errorEl.hidden = false; return; }
+        $('#ann-f-go').disabled = true;
+        try {
+            const out = await api('POST', '/announcements', body);
+            shut();
+            Dashboard.showToast(t(body.publishAt ? 'main.annFScheduled' : 'main.annFPublished', { n: out.recipients }), 'success');
+            state.tab = 'announcements';
+            state.ann.seg = 'published';
+            await loadAll();
+            renderBody();
+        } catch (err) {
+            errorEl.textContent = errText(err);
+            errorEl.hidden = false;
+            $('#ann-f-go').disabled = false;
+        }
     });
 }
 
@@ -493,7 +771,7 @@ function build(host) {
                 else if (to === 'groupinfo' && state.activeGroup) openGroupInfo(state.activeGroup.id);
                 else { showList(); loadAll(); }
             } else if (op === 'newmenu') {
-                if (act.dataset.single) { if (act.dataset.single === 'group') openPick('group'); else openPick('chat'); return; }
+                if (act.dataset.single) { if (act.dataset.single === 'announcement') openAnnounceForm(); else if (act.dataset.single === 'group') openPick('group'); else openPick('chat'); return; }
                 const menu = panel.querySelector('.msg-newmenu');
                 if (menu) { menu.hidden = !menu.hidden; act.setAttribute('aria-expanded', String(!menu.hidden)); }
             } else if (op === 'groupinfo' && state.activeGroup) openGroupInfo(state.activeGroup.id);
@@ -505,12 +783,24 @@ function build(host) {
                 groupAction(async () => { const out = await api('DELETE', `/groups/${state.group.id}/members/${act.dataset.user}`); state.group = out.group; state.activeGroup.members = out.group.members.length; drawGroupInfo(); loadAll(); });
             } else if (op === 'groupleave') leaveGroup();
             else if (op === 'pickgo') pickGo();
+            else if (op === 'annack') groupAction(async () => { await api('POST', `/announcements/${act.dataset.id}/ack`); Dashboard.showToast(t('main.annAckDone'), 'success'); await openAnn(Number(act.dataset.id), 'received'); });
+            else if (op === 'annremind') groupAction(async () => { const out = await api('POST', `/announcements/${act.dataset.id}/remind`); Dashboard.showToast(out.reminded ? t('main.annRemindDone', { n: out.reminded }) : t('main.annNobodyMissing'), out.reminded ? 'success' : 'info'); await openAnn(Number(act.dataset.id), 'report'); });
+            else if (op === 'anncancel') {
+                const confirmFn = (window.Dashboard && Dashboard.confirm) || window.confirm;
+                Promise.resolve(confirmFn(t('main.annCancelConfirm'))).then((yes) => { if (yes) groupAction(async () => { await api('POST', `/announcements/${act.dataset.id}/cancel`); Dashboard.showToast(t('main.annCancelled'), 'success'); await openAnn(Number(act.dataset.id), 'report'); }); });
+            } else if (op === 'anndownload') downloadAnnList();
             return;
         }
         const newItem = el.closest('[data-msg-new]');
-        if (newItem) { openPick(newItem.dataset.msgNew === 'group' ? 'group' : 'chat'); return; }
+        if (newItem) { if (newItem.dataset.msgNew === 'announcement') { openAnnounceForm(); closeNewMenu(); } else openPick(newItem.dataset.msgNew === 'group' ? 'group' : 'chat'); return; }
         const tabBtn = el.closest('[data-msg-tab]');
         if (tabBtn) { state.tab = tabBtn.dataset.msgTab; renderBody(); return; }
+        const annSeg = el.closest('[data-msg-annseg]');
+        if (annSeg) { state.ann.seg = annSeg.dataset.msgAnnseg; renderBody(); return; }
+        const annEl = el.closest('[data-msg-ann]');
+        if (annEl) { openAnn(Number(annEl.dataset.msgAnn), 'received'); return; }
+        const annRep = el.closest('[data-msg-annrep]');
+        if (annRep) { openAnn(Number(annRep.dataset.msgAnnrep), 'report'); return; }
         const chat = el.closest('[data-msg-chat]');
         if (chat) { const found = state.chats.find((c) => c.id === Number(chat.dataset.msgChat)); openChat(Number(chat.dataset.msgChat), found ? found.userName : ''); return; }
         const group = el.closest('[data-msg-group]');
@@ -543,9 +833,10 @@ function build(host) {
     });
     document.addEventListener('dashboard:language-changed', () => { if (panel && isOpen()) { if (state.view === 'list') showList(); } });
 }
-function open() {
+function open(tab) {
     if (!panel) build();
     panel.classList.add('open');
+    if (tab) state.tab = tab; // quien llama puede pedir una pestaña (el aviso de Inicio abre «Comunicados»)
     showList();
     loadAll();
     clearInterval(pollTimer);

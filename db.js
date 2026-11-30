@@ -20798,34 +20798,38 @@ db.exec(`
 // o la sección General entera) da todo, y la administración del cliente siempre tiene todo. Quien solo tenga una hoja usa Mensajes con esa parte.
 // Conecta (antes «Mensajes», 2026-11-30): además, la hoja «Pantalla completa» (msg-pantalla) abre la pantalla de tres columnas (Conecta.html).
 // «Mencionar a todos» (msg-mencionar-todos) es la excepción de la regla del botón completo: avisa a todo un grupo, así que NO la trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
-const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos', files: 'msg-archivos' };
+// Etapa 2 (comunicados): «Comunicados» (msg-comunicados) ve los avisos de la dirección y da «Enterado» (el botón completo la trae); «Publicar comunicados» (msg-publicar-comunicado) y «Reporte de lectura» (msg-reporte-comunicado) son como «Mencionar a todos»: avisan a muchas personas y muestran quién leyó,
+// así que NO los trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
+const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos', files: 'msg-archivos', announcements: 'msg-comunicados', publishAnnouncement: 'msg-publicar-comunicado', announcementReport: 'msg-reporte-comunicado' };
 function messagesNodesOf(grants) {
     const whole = grants.some((g) => g.sectionId === 'main' && (!g.itemId || (g.itemId === 'btn-mensajes' && !g.submenuId)));
     const subs = new Set(grants.filter((g) => g.sectionId === 'main' && g.itemId === 'btn-mensajes' && g.submenuId).map((g) => g.submenuId));
     const mentionAll = subs.has(MESSAGE_NODES.mentionAll);
-    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll, files: true };
-    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll, files: subs.has(MESSAGE_NODES.files) };
+    const publishAnnouncement = subs.has(MESSAGE_NODES.publishAnnouncement);
+    const announcementReport = subs.has(MESSAGE_NODES.announcementReport);
+    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll, files: true, announcements: true, publishAnnouncement, announcementReport };
+    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll, files: subs.has(MESSAGE_NODES.files), announcements: subs.has(MESSAGE_NODES.announcements), publishAnnouncement, announcementReport };
 }
 // Devuelve una función(userId) → { any, chats, groups, createGroup }: lo que esa persona puede hacer en Mensajes (el contrato y el Estatus se leen una sola vez).
 function messagesNodesChecker(clientId) {
     const contracted = getClientModuleKeys(clientId).includes('btn-mensajes');
     const status = resolveMasterNodeStatus('main', 'btn-mensajes', null, getLimitsContext(clientId).overrides);
-    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false, files: false };
+    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false, files: false, announcements: false, publishAnnouncement: false, announcementReport: false };
     return (userId) => {
         if (!contracted) return none;
         const account = db.prepare('SELECT is_test_account AS isTest, is_client_admin AS isAdmin FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
         if (!account) return none;
         if (!account.isTest && !new Set(getUserVisibleStatuses(userId)).has(status)) return none;
-        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true, files: true } : messagesNodesOf(getUserEffectiveGrants(userId));
-        // «Pantalla completa» sola no deja usar Conecta: necesita alguna otra parte (Chats o Grupos) para tener qué mostrar
-        return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup };
+        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true, files: true, announcements: true, publishAnnouncement: true, announcementReport: true } : messagesNodesOf(getUserEffectiveGrants(userId));
+        // «Pantalla completa» sola no deja usar Conecta: necesita alguna otra parte (Chats, Grupos o Comunicados) para tener qué mostrar
+        return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup || nodes.announcements };
     };
 }
 function messagesAccessChecker(clientId) {
     const nodes = messagesNodesChecker(clientId);
     return (userId) => nodes(userId).any;
 }
-const messagesNodeOk = (nodes, node) => (node === 'chats' ? nodes.chats : (node === 'groups' ? nodes.groups : nodes.any));
+const messagesNodeOk = (nodes, node) => (node === 'chats' ? nodes.chats : (node === 'groups' ? nodes.groups : (node === 'announcements' ? nodes.announcements : nodes.any)));
 const messagesFold = (text) => String(text == null ? '' : text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const chatPair = (a, b) => (a < b ? [a, b] : [b, a]);
 // Las personas a quienes se les puede escribir: activas, de mi compañía, del mismo tipo de cuenta (real o de pruebas), sin mí, y que también tienen Mensajes (para que nadie le escriba a quien no puede leerlo). q filtra por nombre sin acentos ni mayúsculas.
@@ -21086,14 +21090,277 @@ function countNewWorkPlans(clientId, userId) {
     const seen = new Set(db.prepare(`SELECT plan_id AS id FROM work_plan_user_prefs WHERE user_id = ? AND seen_at IS NOT NULL AND plan_id IN (${ids.map(() => '?').join(',')})`).all(userId, ...ids).map((r) => r.id));
     return ids.filter((id) => !seen.has(id)).length;
 }
-// Lo del globito del botón Mensajes: mensajes de chat sin leer (y en cuántos chats), comentarios de planes sin leer y planes nuevos. Lo de planes solo cuenta para quien puede abrir la pantalla Planes de trabajo.
+// ---- Conecta, etapa 2A: Comunicados ----
+// Un comunicado es un aviso de la dirección a muchas personas a la vez (no una conversación): título, texto, a quién va (todos, o por sitio, departamento, puesto, centro de costos o personas), prioridad, vigencia («fijar hasta»), publicarlo ya o programarlo y, si se pide,
+// «Enterado» (quien lo recibe confirma que lo leyó y quien lo publicó ve quién falta). Los destinatarios se arman AL PUBLICAR (quien entra después no lo recibe) y la lista de quién lo leyó y cuándo nunca se borra.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS announcements (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id      INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test        INTEGER NOT NULL DEFAULT 0,
+        title          TEXT NOT NULL,
+        body           TEXT NOT NULL,
+        priority       TEXT NOT NULL DEFAULT 'normal',
+        require_ack    INTEGER NOT NULL DEFAULT 0,
+        pin_until      TEXT NOT NULL DEFAULT '',
+        publish_at     TEXT NOT NULL,
+        author_user_id INTEGER,
+        author_name    TEXT NOT NULL DEFAULT '',
+        audience_json  TEXT NOT NULL DEFAULT '{}',
+        created_at     TEXT NOT NULL,
+        cancelled_at   TEXT,
+        cancelled_by   INTEGER
+    );
+    CREATE INDEX IF NOT EXISTS idx_announcements_client ON announcements (client_id, publish_at);
+    CREATE TABLE IF NOT EXISTS announcement_recipients (
+        announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+        user_id         INTEGER NOT NULL,
+        read_at         TEXT,
+        ack_at          TEXT,
+        reminded_at     TEXT,
+        PRIMARY KEY (announcement_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_announcement_recipients_user ON announcement_recipients (user_id, announcement_id);
+`);
+const ANNOUNCEMENT_LIMITS = { title: 120, body: 4000, recipients: 2000, pinDays: 60, scheduleDays: 90, list: 200, remindMinutes: 30, preview: 160, people: 200 };
+const announcementStamp = (ms) => new Date(ms).toISOString().replace('T', ' ').replace('Z', '');
+const announcementMs = (value) => {
+    if (typeof value !== 'string' || !value || value.length > 40) return null;
+    const ms = Date.parse(/[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value.replace(' ', 'T')}Z`);
+    return Number.isFinite(ms) ? ms : null;
+};
+const stampMs = (stamp) => Date.parse(`${String(stamp).replace(' ', 'T')}Z`);
+// A quién va: { all: true } o una mezcla de { sites: [códigos], departments: [claves], positions: [ids de puesto], costCenters: [ids], users: [ids] } (recibe quien cumpla con CUALQUIERA). Se revisa contra lo que de verdad existe en la compañía.
+function announcementCleanAudience(clientId, isTest, raw) {
+    const a = raw && typeof raw === 'object' ? raw : {};
+    if (a.all === true) return { value: { all: true } };
+    const list = (v) => (Array.isArray(v) ? [...new Set(v)] : []);
+    const options = hrAssignmentOptions(clientId, isTest);
+    const sites = list(a.sites).map(String);
+    const departments = list(a.departments).map(String);
+    const positions = list(a.positions).map(Number);
+    const costCenters = list(a.costCenters).map(Number);
+    const users = list(a.users).map(Number);
+    if (sites.some((s) => !options.sites.includes(s)) || departments.some((d) => !options.departments.includes(d))) return { error: 'ANNOUNCEMENT_AUDIENCE_INVALID' };
+    const validPositions = new Set(listJobPositions(clientId, isTest).map((p) => p.id));
+    const validCenters = new Set(options.centers.map((cc) => cc.id));
+    if (positions.some((p) => !validPositions.has(p)) || costCenters.some((c) => !validCenters.has(c))) return { error: 'ANNOUNCEMENT_AUDIENCE_INVALID' };
+    if (users.length) {
+        const real = new Set(db.prepare(`SELECT id FROM users WHERE client_id = ? AND active != 0 AND COALESCE(is_test_account, 0) = ? AND id IN (${users.map(() => '?').join(',')})`).all(clientId, isTest ? 1 : 0, ...users.filter((u) => Number.isInteger(u))).map((u) => u.id));
+        if (users.some((u) => !real.has(u))) return { error: 'ANNOUNCEMENT_AUDIENCE_INVALID' };
+    }
+    if (!sites.length && !departments.length && !positions.length && !costCenters.length && !users.length) return { error: 'ANNOUNCEMENT_AUDIENCE_EMPTY' };
+    return { value: { sites, departments, positions, costCenters, users } };
+}
+// Las personas que lo reciben hoy: activas, de la compañía, del mismo tipo de cuenta, con la hoja «Comunicados», sin quien lo publica, y que cumplan con la audiencia según su «Asignación a laborar» y su puesto (quien está asignado a «todos» los sitios, departamentos o centros entra en cualquier elección de ese tipo).
+function announcementRecipients(clientId, isTest, audience, authorId) {
+    const can = messagesNodesChecker(clientId);
+    const users = db.prepare('SELECT id FROM users WHERE client_id = ? AND active != 0 AND COALESCE(is_test_account, 0) = ? AND id != ? ORDER BY id').all(clientId, isTest ? 1 : 0, authorId == null ? 0 : authorId).map((u) => u.id);
+    if (audience.all) return users.filter((id) => can(id).announcements);
+    const workers = new Map(db.prepare('SELECT user_id AS userId, job_position_id AS pos, assigned_departments AS d, assigned_sites AS s, assigned_cost_centers AS c FROM hr_workers WHERE client_id = ? AND user_id IS NOT NULL').all(clientId).map((w) => [w.userId, w]));
+    const options = audience.costCenters.length ? hrAssignmentOptions(clientId, isTest) : null;
+    const wantUsers = new Set(audience.users);
+    const hits = (assigned, wanted) => (assigned === 'all' ? wanted.length > 0 : Array.isArray(assigned) && assigned.some((x) => wanted.includes(x)));
+    return users.filter((id) => {
+        if (!can(id).announcements) return false;
+        if (wantUsers.has(id)) return true;
+        const w = workers.get(id);
+        if (!w) return false;
+        const sites = parseHrAssignment(w.s);
+        const centers = parseHrAssignment(w.c);
+        if (audience.sites.length && hits(sites, audience.sites)) return true;
+        if (audience.departments.length && hits(parseHrAssignment(w.d), audience.departments)) return true;
+        if (audience.positions.length && w.pos != null && audience.positions.includes(w.pos)) return true;
+        if (audience.costCenters.length) {
+            if (centers === 'all') return options.centers.some((cc) => audience.costCenters.includes(cc.id) && (sites === 'all' || (Array.isArray(sites) && sites.includes(cc.site_code))));
+            return hits(centers, audience.costCenters);
+        }
+        return false;
+    });
+}
+const announcementDepartment = (key) => ({ key, labelKey: (MODULE_CATALOG.find((m) => m.key === key) || {}).labelKey || key });
+// La audiencia con nombres (para mostrarla en pantalla): { all } o { sites, departments, positions: [nombre], costCenters: [{ code, name }], users: [nombre] }.
+function announcementAudienceLabels(clientId, audience) {
+    const a = audience || {};
+    if (a.all) return { all: true };
+    const positions = new Map(db.prepare('SELECT id, name FROM job_positions WHERE client_id = ?').all(clientId).map((p) => [p.id, p.name]));
+    const centers = new Map(db.prepare('SELECT id, code, name FROM cost_centers WHERE client_id = ?').all(clientId).map((c) => [c.id, { code: c.code, name: c.name }]));
+    return {
+        all: false,
+        sites: a.sites || [],
+        departments: (a.departments || []).map(announcementDepartment),
+        positions: (a.positions || []).map((id) => positions.get(id)).filter(Boolean),
+        costCenters: (a.costCenters || []).map((id) => centers.get(id)).filter(Boolean),
+        users: (a.users || []).map((id) => threadUserName(id, '')).filter(Boolean),
+    };
+}
+// Lo que se ofrece al elegir destinatarios: sitios, departamentos, puestos y centros de costos de la compañía (las personas se buscan aparte).
+function announcementAudienceOptions(clientId, userId) {
+    const me = db.prepare('SELECT COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
+    if (!me) return { sites: [], departments: [], positions: [], costCenters: [] };
+    const isTest = !!me.isTest;
+    const options = hrAssignmentOptions(clientId, isTest);
+    return {
+        sites: options.siteList,
+        departments: options.departments.map(announcementDepartment),
+        positions: listJobPositions(clientId, isTest).map((p) => ({ id: p.id, name: p.name })),
+        costCenters: options.centers.map((cc) => ({ id: cc.id, code: cc.code, name: cc.name, siteCode: cc.site_code })),
+    };
+}
+// Cuánta gente lo recibiría con esa audiencia (sin publicar nada): { count, sample: [nombres] }.
+function announcementAudienceCount(clientId, userId, rawAudience) {
+    const me = db.prepare('SELECT COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
+    if (!me) return { error: 'MESSAGES_FORBIDDEN' };
+    const audience = announcementCleanAudience(clientId, !!me.isTest, rawAudience);
+    if (audience.error) return audience;
+    const ids = announcementRecipients(clientId, !!me.isTest, audience.value, userId);
+    return { count: ids.length, sample: ids.slice(0, 5).map((id) => threadUserName(id, '')) };
+}
+const announcementLine = (text) => workPlanText(text == null ? '' : String(text)).replace(/\s*\n\s*/g, ' ');
+// Publicar un comunicado: título (≤ 120), texto (≤ 4000), prioridad normal|urgent, «Enterado» opcional, fijar hasta (hasta 60 días), programar (hasta 90 días) y la audiencia. Los destinatarios se arman aquí; si nadie lo recibiría, no se publica.
+function createAnnouncement(clientId, userId, fields) {
+    const f = fields && typeof fields === 'object' ? fields : {};
+    const me = db.prepare('SELECT name, username, COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
+    if (!me) return { error: 'MESSAGES_FORBIDDEN' };
+    const title = announcementLine(typeof f.title === 'string' ? f.title : '');
+    if (!title || workPlanLen(title) > ANNOUNCEMENT_LIMITS.title) return { error: 'ANNOUNCEMENT_TITLE' };
+    const body = threadText(typeof f.body === 'string' ? f.body : '');
+    if (!body || workPlanLen(body) > ANNOUNCEMENT_LIMITS.body) return { error: 'ANNOUNCEMENT_BODY' };
+    const priority = f.priority == null || f.priority === '' || f.priority === 'normal' ? 'normal' : (f.priority === 'urgent' ? 'urgent' : null);
+    if (!priority) return { error: 'ANNOUNCEMENT_PRIORITY' };
+    const nowMs = Date.now();
+    let publishMs = nowMs;
+    if (f.publishAt != null && f.publishAt !== '') {
+        const ms = announcementMs(f.publishAt);
+        if (ms == null || ms > nowMs + ANNOUNCEMENT_LIMITS.scheduleDays * 86400000) return { error: 'ANNOUNCEMENT_SCHEDULE' };
+        publishMs = Math.max(ms, nowMs);
+    }
+    let pinUntil = '';
+    if (f.pinUntil != null && f.pinUntil !== '') {
+        const ms = announcementMs(f.pinUntil);
+        if (ms == null || ms <= publishMs || ms > publishMs + ANNOUNCEMENT_LIMITS.pinDays * 86400000) return { error: 'ANNOUNCEMENT_PIN' };
+        pinUntil = announcementStamp(ms);
+    }
+    const audience = announcementCleanAudience(clientId, !!me.isTest, f.audience);
+    if (audience.error) return audience;
+    const ids = announcementRecipients(clientId, !!me.isTest, audience.value, userId);
+    if (!ids.length) return { error: 'ANNOUNCEMENT_NO_RECIPIENTS' };
+    if (ids.length > ANNOUNCEMENT_LIMITS.recipients) return { error: 'ANNOUNCEMENT_TOO_MANY' };
+    const now = announcementStamp(nowMs);
+    const create = db.transaction(() => {
+        const id = Number(db.prepare('INSERT INTO announcements (client_id, is_test, title, body, priority, require_ack, pin_until, publish_at, author_user_id, author_name, audience_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(clientId, me.isTest ? 1 : 0, title, body, priority, f.requireAck === true ? 1 : 0, pinUntil, announcementStamp(publishMs), userId, implementationLine(me.name) || me.username, JSON.stringify(audience.value), now).lastInsertRowid);
+        const add = db.prepare('INSERT INTO announcement_recipients (announcement_id, user_id) VALUES (?, ?)');
+        ids.forEach((uid) => add.run(id, uid));
+        return id;
+    });
+    return { id: create(), recipients: ids.length };
+}
+// La forma pública de un comunicado (sin quién lo leyó): estado = scheduled (programado), published o cancelled (retirado).
+function announcementPublic(clientId, a, now, withBody, hideUsers) {
+    const pinned = !!a.pin_until && a.pin_until > now;
+    const out = {
+        id: a.id, title: a.title, priority: a.priority, requireAck: a.require_ack === 1, pinned, pinUntil: a.pin_until || '', publishAt: a.publish_at, createdAt: a.created_at,
+        authorId: a.author_user_id, authorName: a.author_user_id != null ? threadUserName(a.author_user_id, a.author_name) : a.author_name,
+        status: a.cancelled_at ? 'cancelled' : (a.publish_at > now ? 'scheduled' : 'published'), cancelledAt: a.cancelled_at || '',
+    };
+    if (withBody) {
+        out.body = a.body;
+        let aud = {};
+        try { aud = JSON.parse(a.audience_json); } catch { aud = {}; }
+        out.audience = announcementAudienceLabels(clientId, aud);
+        // quien lo recibe no ve los nombres de las demás personas elegidas, solo cuántas fueron
+        if (hideUsers && out.audience.users) { out.audience.usersCount = out.audience.users.length; out.audience.users = []; }
+    }
+    else out.preview = Array.from(String(a.body).replace(/\s+/g, ' ')).slice(0, ANNOUNCEMENT_LIMITS.preview).join('');
+    return out;
+}
+// Los comunicados que RECIBÍ y ya están publicados (no retirados): primero los fijados vigentes, luego del más nuevo al más viejo; cada uno con si ya lo leí y si falta mi «Enterado».
+function listAnnouncements(clientId, userId) {
+    const now = workPlanNow();
+    return db.prepare(`SELECT a.*, r.read_at, r.ack_at, r.reminded_at FROM announcements a JOIN announcement_recipients r ON r.announcement_id = a.id AND r.user_id = ?
+        WHERE a.client_id = ? AND a.cancelled_at IS NULL AND a.publish_at <= ? ORDER BY a.publish_at DESC, a.id DESC LIMIT ${ANNOUNCEMENT_LIMITS.list}`).all(userId, clientId, now)
+        .map((a) => ({ ...announcementPublic(clientId, a, now, false), read: !!a.read_at, readAt: a.read_at || '', acked: !!a.ack_at, ackAt: a.ack_at || '', needsAck: a.require_ack === 1 && !a.ack_at, reminded: !!a.reminded_at && !(a.require_ack === 1 ? a.ack_at : a.read_at) }))
+        .sort((x, y) => (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0));
+}
+// Abrir uno que recibí: trae el texto completo y lo marca como leído (la primera vez guarda cuándo). null = no es mío, no existe, está programado o fue retirado.
+function openAnnouncement(clientId, userId, id) {
+    const now = workPlanNow();
+    const a = db.prepare(`SELECT a.*, r.read_at, r.ack_at, r.reminded_at FROM announcements a JOIN announcement_recipients r ON r.announcement_id = a.id AND r.user_id = ?
+        WHERE a.id = ? AND a.client_id = ? AND a.cancelled_at IS NULL AND a.publish_at <= ?`).get(userId, Number(id) || 0, clientId, now);
+    if (!a) return null;
+    let readAt = a.read_at;
+    if (!readAt) { readAt = now; db.prepare('UPDATE announcement_recipients SET read_at = ? WHERE announcement_id = ? AND user_id = ?').run(now, a.id, userId); }
+    return { ...announcementPublic(clientId, a, now, true, true), read: true, readAt, acked: !!a.ack_at, ackAt: a.ack_at || '', needsAck: a.require_ack === 1 && !a.ack_at };
+}
+// «Enterado»: queda guardado quién y cuándo (también cuenta como leído). Solo si el comunicado lo pidió; repetirlo no cambia la hora.
+function ackAnnouncement(clientId, userId, id) {
+    const now = workPlanNow();
+    const a = db.prepare(`SELECT a.id, a.require_ack, r.read_at, r.ack_at FROM announcements a JOIN announcement_recipients r ON r.announcement_id = a.id AND r.user_id = ?
+        WHERE a.id = ? AND a.client_id = ? AND a.cancelled_at IS NULL AND a.publish_at <= ?`).get(userId, Number(id) || 0, clientId, now);
+    if (!a) return { error: 'ANNOUNCEMENT_NOT_FOUND' };
+    if (a.require_ack !== 1) return { error: 'ANNOUNCEMENT_NO_ACK' };
+    if (!a.ack_at) db.prepare('UPDATE announcement_recipients SET ack_at = ?, read_at = COALESCE(read_at, ?) WHERE announcement_id = ? AND user_id = ?').run(now, now, a.id, userId);
+    return { ok: true, ackAt: a.ack_at || now };
+}
+// Los que yo publiqué (o todos los de la compañía si puedo ver todos los reportes): estado, a cuántos fue, cuántos lo leyeron y cuántos dieron «Enterado».
+function listPublishedAnnouncements(clientId, userId, seeAll) {
+    const now = workPlanNow();
+    const rows = db.prepare(`SELECT a.*, COUNT(r.user_id) AS total, SUM(CASE WHEN r.read_at IS NOT NULL THEN 1 ELSE 0 END) AS readN, SUM(CASE WHEN r.ack_at IS NOT NULL THEN 1 ELSE 0 END) AS ackN
+        FROM announcements a LEFT JOIN announcement_recipients r ON r.announcement_id = a.id WHERE a.client_id = ? ${seeAll ? '' : 'AND a.author_user_id = ?'} GROUP BY a.id ORDER BY a.publish_at DESC, a.id DESC LIMIT ${ANNOUNCEMENT_LIMITS.list}`)
+        .all(...(seeAll ? [clientId] : [clientId, userId]));
+    return rows.map((a) => ({ ...announcementPublic(clientId, a, now, false), total: a.total, read: a.readN || 0, acked: a.ackN || 0, mine: a.author_user_id === userId }));
+}
+// El reporte de un comunicado: quién lo recibió, quién lo leyó (y cuándo), quién dio «Enterado» y a quién ya se le recordó. Lo ve quien lo publicó o quien tiene «Reporte de lectura». null = no existe o no es de mi compañía; { error } = no me toca.
+function getAnnouncementReport(clientId, userId, id, seeAll) {
+    const now = workPlanNow();
+    const a = db.prepare('SELECT * FROM announcements WHERE id = ? AND client_id = ?').get(Number(id) || 0, clientId);
+    if (!a) return null;
+    if (a.author_user_id !== userId && !seeAll) return { error: 'ANNOUNCEMENT_FORBIDDEN' };
+    const rows = db.prepare('SELECT user_id AS userId, read_at AS readAt, ack_at AS ackAt, reminded_at AS remindedAt FROM announcement_recipients WHERE announcement_id = ?').all(a.id)
+        .map((r) => ({ userId: r.userId, name: threadUserName(r.userId, ''), readAt: r.readAt || '', ackAt: r.ackAt || '', remindedAt: r.remindedAt || '' }))
+        .sort((x, y) => (x.ackAt ? 1 : 0) - (y.ackAt ? 1 : 0) || (x.readAt ? 1 : 0) - (y.readAt ? 1 : 0) || x.name.localeCompare(y.name, 'es', { sensitivity: 'base' }));
+    const lastReminder = rows.reduce((m, r) => (r.remindedAt > m ? r.remindedAt : m), '');
+    return { announcement: announcementPublic(clientId, a, now, true), totals: { recipients: rows.length, read: rows.filter((r) => r.readAt).length, acked: rows.filter((r) => r.ackAt).length }, rows, lastReminderAt: lastReminder };
+}
+// «Recordar a quienes faltan»: a quienes todavía no dieron «Enterado» (o, si no lo pidió, no lo han leído) les queda marcado el recordatorio. Lo hace quien lo publicó o la administración del cliente; no más de una vez cada 30 minutos.
+function remindAnnouncement(clientId, userId, id, isAdmin) {
+    const now = workPlanNow();
+    const a = db.prepare('SELECT * FROM announcements WHERE id = ? AND client_id = ?').get(Number(id) || 0, clientId);
+    if (!a) return { error: 'ANNOUNCEMENT_NOT_FOUND' };
+    if (a.author_user_id !== userId && !isAdmin) return { error: 'ANNOUNCEMENT_FORBIDDEN' };
+    if (a.cancelled_at || a.publish_at > now) return { error: 'ANNOUNCEMENT_CLOSED' };
+    const last = db.prepare('SELECT MAX(reminded_at) AS at FROM announcement_recipients WHERE announcement_id = ?').get(a.id).at;
+    if (last && Date.now() - stampMs(last) < ANNOUNCEMENT_LIMITS.remindMinutes * 60000) return { error: 'ANNOUNCEMENT_REMIND_TOO_SOON', minutes: ANNOUNCEMENT_LIMITS.remindMinutes };
+    const pending = a.require_ack === 1 ? 'ack_at IS NULL' : 'read_at IS NULL';
+    const changes = db.prepare(`UPDATE announcement_recipients SET reminded_at = ? WHERE announcement_id = ? AND ${pending}`).run(now, a.id).changes;
+    return { reminded: changes };
+}
+// Retirar un comunicado (no se borra: deja de verse para quienes lo recibieron y el reporte se conserva). Lo hace quien lo publicó o la administración del cliente.
+function cancelAnnouncement(clientId, userId, id, isAdmin) {
+    const a = db.prepare('SELECT * FROM announcements WHERE id = ? AND client_id = ?').get(Number(id) || 0, clientId);
+    if (!a) return { error: 'ANNOUNCEMENT_NOT_FOUND' };
+    if (a.author_user_id !== userId && !isAdmin) return { error: 'ANNOUNCEMENT_FORBIDDEN' };
+    if (a.cancelled_at) return { ok: true };
+    db.prepare('UPDATE announcements SET cancelled_at = ?, cancelled_by = ? WHERE id = ?').run(workPlanNow(), userId, a.id);
+    return { ok: true };
+}
+// Para el globito y el aviso de Inicio: cuántos comunicados no he leído y cuántos ya leí pero me falta el «Enterado».
+function announcementCounts(clientId, userId) {
+    const row = db.prepare(`SELECT SUM(CASE WHEN r.read_at IS NULL THEN 1 ELSE 0 END) AS unread, SUM(CASE WHEN r.read_at IS NOT NULL AND a.require_ack = 1 AND r.ack_at IS NULL THEN 1 ELSE 0 END) AS pendingAck,
+            SUM(CASE WHEN r.read_at IS NULL AND a.priority = 'urgent' THEN 1 ELSE 0 END) AS urgent
+        FROM announcement_recipients r JOIN announcements a ON a.id = r.announcement_id WHERE r.user_id = ? AND a.client_id = ? AND a.cancelled_at IS NULL AND a.publish_at <= ?`).get(userId, clientId, workPlanNow());
+    return { unread: row.unread || 0, pendingAck: row.pendingAck || 0, urgent: row.urgent || 0 };
+}
+// Lo del globito del botón Mensajes: mensajes de chat sin leer (y en cuántos chats), comentarios de planes sin leer y planes nuevos. Lo de planes solo cuenta para quien puede abrir la pantalla Planes de trabajo. Los comunicados sin leer y los que esperan mi «Enterado» cuentan para quien tiene la hoja «Comunicados».
 function messagesSummary(clientId, userId) {
     const nodes = messagesNodesChecker(clientId)(userId);
     const chat = chatUnreadSummary(clientId, userId, nodes);
     const hasPlans = workPlanScreenChecker(clientId)(userId);
     const unreadComments = hasPlans ? countUnreadComments(clientId, userId, { chats: false }) : 0;
     const newPlans = hasPlans ? countNewWorkPlans(clientId, userId) : 0;
-    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, total: chat.unreadMessages + unreadComments + newPlans, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll, files: nodes.files } };
+    const announcements = nodes.announcements ? announcementCounts(clientId, userId) : { unread: 0, pendingAck: 0, urgent: 0 };
+    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, announcements, total: chat.unreadMessages + unreadComments + newPlans + announcements.unread + announcements.pendingAck, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll, files: nodes.files, announcements: nodes.announcements, publishAnnouncement: nodes.publishAnnouncement, announcementReport: nodes.announcementReport } };
 }
 const noticeDay = (ymd, add) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + add)).toISOString().slice(0, 10); };
 const noticeUtc = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return Date.UTC(y, m - 1, d); };
@@ -24605,6 +24872,6 @@ module.exports = {
     getUserGrantChangeLog,
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, TEAM_LIMITS, teamActivityState, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem,
     addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan,
-    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices,
+    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts,
     THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
 };

@@ -12535,7 +12535,33 @@ async function refreshMessagesBadge() {
         if (!res.ok) return;
         const data = await res.json();
         setMessagesBadge(Number(data.total) || 0);
+        renderAnnouncementBanner(data.announcements);
     } catch { /* sin conexión: se vuelve a intentar en un minuto */ }
+}
+// El aviso de Inicio (Conecta, etapa 2): comunicados sin leer o que esperan mi «Enterado». Solo en la pantalla de Inicio; el botón abre Conecta en la pestaña Comunicados.
+function renderAnnouncementBanner(info) {
+    if (!/Inicio-en.html$/.test(location.pathname)) return;
+    let bar = document.getElementById('announcement-banner');
+    const n = info ? (Number(info.unread) || 0) + (Number(info.pendingAck) || 0) : 0;
+    if (!n) { if (bar) bar.remove(); return; }
+    if (!bar) {
+        const anchor = document.querySelector('main .breadcrumb-bar') || document.querySelector('main .top-bar');
+        if (!anchor) return;
+        bar = document.createElement('div');
+        bar.id = 'announcement-banner';
+        bar.className = 'announcement-banner';
+        bar.setAttribute('role', 'status');
+        bar.setAttribute('data-help-key', 'annBanner');
+        const icon = document.createElement('i'); icon.className = 'bx bx-news'; icon.setAttribute('aria-hidden', 'true');
+        const text = document.createElement('span'); text.className = 'announcement-banner-text';
+        const go = document.createElement('button'); go.type = 'button'; go.className = 'btn btn-secondary';
+        go.addEventListener('click', async () => { try { (await loadMessagesModule()).open('announcements'); } catch (err) { showToast(t('main.msgLoadError'), 'error'); } });
+        bar.append(icon, text, go);
+        anchor.insertAdjacentElement('afterend', bar);
+    }
+    bar.classList.toggle('is-urgent', Number(info.urgent) > 0);
+    bar.querySelector('.announcement-banner-text').textContent = t(n === 1 ? 'main.annBannerOne' : 'main.annBannerMany').split('{n}').join(String(n));
+    bar.querySelector('button').textContent = t('main.annBannerOpen');
 }
 (function wireMessagesButton() {
     const btn = document.getElementById('messages-btn');
