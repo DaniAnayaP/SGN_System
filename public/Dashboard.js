@@ -15133,7 +15133,7 @@ function renderSitePicker() {
 // Con los centros que esta cuenta puede ver: arma la lista de sitios y deja la selección guardada solo con sitios que existen (con 0 o 1 sitio no hay nada que elegir: va «todos»).
 function initSitePicker() {
     const byCode = new Map();
-    // El sitio es un registro propio: el administrador del cliente ve TODOS sus sitios activos en la lista (también los que todavía no tienen centros de costos); los demás, solo los de los centros que pueden ver.
+    // El sitio es un registro propio: el administrador del cliente ve TODOS sus sitios activos en la lista (también los que todavía no tienen centros de costos); los demás, los de su asignación a laborar y los de los centros que pueden ver.
     sidebarClientSites.forEach((site) => { if (!byCode.has(site.code)) byCode.set(site.code, { code: site.code, sucursal: site.sucursal || '' }); });
     sidebarCostCenters.forEach((cc) => { if (cc.siteCode && !byCode.has(cc.siteCode)) byCode.set(cc.siteCode, { code: cc.siteCode, sucursal: cc.sucursal || '' }); });
     sidebarSites = Array.from(byCode.values()).sort((a, b) => a.code.localeCompare(b.code));
@@ -15354,7 +15354,8 @@ async function fetchClientSitesForPicker() {
 async function initCostCenterPicker(prefetchedCostCenters) {
     const allCostCenters = await (prefetchedCostCenters || fetchCostCenters());
     sidebarCostCenters = allCostCenters.filter((cc) => hasCostCenterPermission(cc.id));
-    sidebarClientSites = isUnrestrictedClientAdmin() ? await fetchClientSitesForPicker() : [];
+    // El administrador ve todos los sitios activos del cliente; los demás, los sitios de su «Asignación a laborar» (aunque todavía no tengan centros de costos) y los de los centros que pueden ver.
+    sidebarClientSites = isUnrestrictedClientAdmin() ? await fetchClientSitesForPicker() : ((cachedBusinessProfile && cachedBusinessProfile.hrAssignment && cachedBusinessProfile.hrAssignment.sites) || []);
     initSitePicker();
     if (sidebarCostCenters.length === 1) {
         // Nothing to actually choose between — same idea as the department

@@ -2685,23 +2685,9 @@ ensureColumn('hr_workers', 'assigned_areas', "TEXT NOT NULL DEFAULT ''");
     }
 }
 db.exec('CREATE INDEX IF NOT EXISTS idx_hr_workers_user_id ON hr_workers(user_id)');
-// Una sola vez por persona: quien ya traía un centro de costos elegido lo conserva como su asignación (su sitio sale de ese centro y sus departamentos, de su Puesto). Sin sitio en el centro no hay cadena y se queda sin asignar.
-{
-    const pendingWorkers = db.prepare("SELECT id, cost_center_id, job_position_id FROM hr_workers WHERE assigned_departments = '' AND assigned_sites = '' AND assigned_cost_centers = '' AND cost_center_id IS NOT NULL").all();
-    const siteOfCenter = db.prepare('SELECT site_code FROM cost_centers WHERE id = ?');
-    const departmentsOfPosition = db.prepare("SELECT DISTINCT section_id AS sectionId FROM job_position_grants WHERE job_position_id = ? AND section_id != 'main'");
-    const saveAssignment = db.prepare('UPDATE hr_workers SET assigned_departments = ?, assigned_sites = ?, assigned_cost_centers = ? WHERE id = ?');
-    pendingWorkers.forEach((w) => {
-        const site = (siteOfCenter.get(w.cost_center_id) || {}).site_code;
-        if (!site) return;
-        const depts = w.job_position_id ? departmentsOfPosition.all(w.job_position_id).map((r) => r.sectionId) : [];
-        saveAssignment.run(depts.length ? JSON.stringify(depts.sort()) : 'all', JSON.stringify([site]), JSON.stringify([w.cost_center_id]), w.id);
-    });
-}
-
-// Las personas dadas de alta solo con sitio (Mi Recurso Humano, 2026-11-26: nombre, apellido y sitio) quedan con TODOS los centros de ese sitio (se pueden restringir después); antes de esto nacían sin centros y no se les podían dar accesos.
-// Antes del alta por sitio no existía «con sitio y sin departamentos» (la cadena lo exigía), así que esto solo toca esas altas.
-db.prepare("UPDATE hr_workers SET assigned_cost_centers = 'all' WHERE assigned_sites <> '' AND assigned_departments = '' AND assigned_cost_centers = ''").run();
+// «Asignación a laborar»: aquí vivían dos migraciones (sembrar la asignación desde el centro de costos que traía la persona, y dejar con TODOS los centros de su sitio a quien se dio de alta solo con sitio) que se calculaban sobre el estado de HOY y corrían en CADA
+// arranque del servidor: quien se dejó a propósito con sitios y SIN centros de costos (todo vacío después de elegir) volvía a quedar con «todos» en el siguiente reinicio (Daniel, 2026-11-30: «le asigné los 18 sitios y ningún centro de costos, ¿por qué le aparece 3 y 3?»).
+// Ya cumplieron su trabajo con las personas que había entonces; el alta por sitio de hoy ya asigna sus centros al crearse (POST /api/business/hr-workers). Una migración de datos corre una sola vez en la vida de la base (schema_migrations_data) o no corre: nunca se re-deriva del estado actual.
 
 // web_enabled/app_enabled added after master_permission_status shipped
 // twice already under two different (both superseded) shapes -- a
@@ -16780,7 +16766,7 @@ function getUserBusinessProfileById(id) {
     const hrAssignment = account && account.clientId && !account.isClientAdmin ? hrWorkerAssignmentOf(id) : null;
     return {
         ...user,
-        hrAssignment: hrAssignment ? { departments: hrAssignment.departments } : null,
+        hrAssignment: hrAssignment ? { departments: hrAssignment.departments, sites: hrAssignedSiteList(hrAssignment) } : null,
         profileNames: jobPosition ? [jobPosition.name] : [],
         effectiveGrants,
         contractGrants,
@@ -21361,7 +21347,13 @@ function hrWorkerAssignmentOf(userId) {
     } else if (Array.isArray(centers)) {
         allowedCenters = new Set(centers);
     }
-    return { departments, areas, allowedCenters };
+    return { departments, areas, sites, allowedCenters, clientId: worker.clientId, isTest: !!worker.isTest };
+}
+// Los sitios de su «Asignación a laborar» ya resueltos ([{ code, sucursal }] de los sitios ACTIVOS; 'all' = todos los del cliente), con o sin centros de costos: el selector de Sitios de la barra de arriba los ofrece aunque todavía no tenga ningún centro (los centros se ven aparte, según los que tenga).
+function hrAssignedSiteList(assignment) {
+    if (!assignment || !assignment.sites) return [];
+    const all = hrAssignmentOptions(assignment.clientId, assignment.isTest).siteList;
+    return assignment.sites === 'all' ? all : all.filter((s) => assignment.sites.includes(s.code));
 }
 // Los ids de los centros de costos donde opera esa persona según su asignación (lista, vacía si todavía no eligió ninguno); null = sin asignación, sin límite. Lo usa el árbol por usuario para bloquear los que no están.
 // Para el aviso de «Otorgar Accesos»: qué le falta a esta persona de Mi Recurso Humano para que lo que se le da tenga efecto (null si la cuenta no es una persona de Mi Recurso Humano).
