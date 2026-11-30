@@ -44,6 +44,8 @@ function bodyHtml(comment) {
         if (!m.name) return;
         html = html.replace(new RegExp(`@${regexEscape(esc(m.name))}`, 'g'), `<span class="thr-mention">@${esc(m.name)}</span>`);
     });
+    // «@todos» (mencionó a todo el grupo)
+    if (comment.mentionsAll) html = html.replace(/(^|\s|>)@todos(?=\s|$|[.,;:!?<])/gi, '$1<span class="thr-mention thr-mention-all">@todos</span>');
     return html;
 }
 
@@ -59,10 +61,12 @@ function mount(container, options) {
     const chatWording = options.chat === true || (options.mentions === false && options.comments !== true);
     const placeholderKey = options.chat === true ? 'main.thrChatPlaceholder' : (options.mentions === false ? (chatWording ? 'main.thrChatPlaceholder' : 'main.thrPlainPlaceholder') : 'main.thrPlaceholder');
     let comments = [];
-    let state = { loaded: false, error: '', canPost: false, people: [], label: '', lastReadId: 0, hasMore: false, busy: false };
+    let state = { loaded: false, error: '', canPost: false, canMentionAll: false, people: [], label: '', lastReadId: 0, hasMore: false, busy: false };
     let unreadFrom = 0; // id del primer comentario sin leer al abrir (para la línea «Sin leer»); 0 = ninguno
     const mentioned = new Map(); // nombre → id de lo elegido con «@»
     let suggestions = [];
+    let activeSug = 0; // la sugerencia marcada (flechas arriba y abajo)
+    let mentionAllPicked = false; // se eligió «@todos» (solo en grupos, con la hoja «Mencionar a todos»)
     let timer = 0;
     let destroyed = false;
 
@@ -94,7 +98,7 @@ function mount(container, options) {
         if (keep) return; // ya está dibujado: no se pierde lo que se estaba escribiendo
         composeEl.innerHTML = `<div class="thr-sug" hidden role="listbox" aria-label="${esc(t('main.thrMentionHint'))}"></div>
             <textarea class="thr-input" rows="2" maxlength="${MAX_BODY}" placeholder="${esc(t(placeholderKey))}" aria-label="${esc(t(placeholderKey))}" data-help-key="thrCompose"></textarea>
-            <div class="thr-actions"><span class="thr-hint">${esc(t(options.mentions === false ? 'main.thrChatHint' : 'main.thrMentionHint'))}</span><button type="button" class="btn thr-send" data-thr="send" data-help-key="thrSend">${esc(t('main.thrSend'))}</button></div>
+            <div class="thr-actions"><span class="thr-hint">${esc(t(options.mentions === false ? 'main.thrChatHint' : (state.canMentionAll ? 'main.thrMentionHintAll' : 'main.thrMentionHint')))}</span><button type="button" class="btn thr-send" data-thr="send" data-help-key="thrSend">${esc(t('main.thrSend'))}</button></div>
             <p class="admin-error thr-form-error" role="alert" hidden></p>`;
     }
     const showError = (text) => { const el = composeEl.querySelector('.thr-form-error'); if (el) { el.textContent = text; el.hidden = !text; } };
@@ -103,7 +107,7 @@ function mount(container, options) {
         try {
             const out = await api('GET', `${commentsUrl}?limit=200`);
             comments = out.comments || [];
-            state = { ...state, loaded: true, error: '', canPost: !!out.canPost, people: out.people || [], label: out.label || '', lastReadId: out.lastReadId || 0, hasMore: !!out.hasMore };
+            state = { ...state, loaded: true, error: '', canPost: !!out.canPost, canMentionAll: !!out.canMentionAll, people: out.people || [], label: out.label || '', lastReadId: out.lastReadId || 0, hasMore: !!out.hasMore };
             const firstUnread = comments.find((c) => !c.isMine && c.id > state.lastReadId);
             unreadFrom = firstUnread ? firstUnread.id : 0;
             if (options.onLabel) options.onLabel(state.label);
@@ -155,14 +159,18 @@ function mount(container, options) {
         const body = input.value.trim();
         if (!body) { showError(t('main.thrErr_THREAD_BODY_REQUIRED')); return; }
         const mentions = options.mentions === false ? [] : [...mentioned.entries()].filter(([name]) => body.includes(`@${name}`)).map(([, userId]) => userId);
+        const mentionAll = options.mentions !== false && state.canMentionAll && mentionAllPicked && /(^|\s)@todos(\s|$|[.,;:!?])/i.test(body);
+        // @todos avisa a todo el grupo: antes de enviar se confirma a cuántas personas llega
+        if (mentionAll && !(await Dashboard.confirm(t('main.thrMentionAllConfirm', { n: state.people.length })))) return;
         state.busy = true;
         const btn = composeEl.querySelector('[data-thr="send"]');
         if (btn) btn.disabled = true;
         showError('');
         try {
-            const out = await api('POST', commentsUrl, { body, mentions });
+            const out = await api('POST', commentsUrl, mentionAll ? { body, mentions, mentionAll: true } : { body, mentions });
             input.value = '';
             mentioned.clear();
+            mentionAllPicked = false;
             hideSuggestions();
             comments.push(out.comment);
             renderList();
@@ -192,10 +200,17 @@ function mount(container, options) {
         const box = composeEl.querySelector('.thr-sug');
         if (!found || !box) { hideSuggestions(); return; }
         const q = fold(found.query);
-        suggestions = state.people.filter((p) => !q || fold(p.name).split(/\s+/).some((w) => w.startsWith(q)) || fold(p.name).startsWith(q)).slice(0, 6);
+        const found2 = state.people.filter((p) => !q || fold(p.name).split(/\s+/).some((w) => w.startsWith(q)) || fold(p.name).startsWith(q));
+        // @todos va primero, solo con la hoja del árbol y mientras lo escrito pueda terminar en «todos»
+        const all = state.canMentionAll && state.people.length && (!q || 'todos'.startsWith(q)) ? [{ id: 'all', name: 'todos', all: true }] : [];
+        suggestions = all.concat(found2).slice(0, 6);
         if (!suggestions.length) { hideSuggestions(); return; }
-        box.innerHTML = suggestions.map((p, i) => `<button type="button" role="option" class="thr-sug-item${i === 0 ? ' active' : ''}" data-thr="pick" data-user="${p.id}" data-help-key="hilos_mencion">${esc(p.name)}</button>`).join('');
+        activeSug = 0;
+        drawSuggestions(box);
         box.hidden = false;
+    }
+    function drawSuggestions(box) {
+        box.innerHTML = suggestions.map((p, i) => `<button type="button" role="option" aria-selected="${i === activeSug}" class="thr-sug-item${i === activeSug ? ' active' : ''}${p.all ? ' thr-sug-all' : ''}" data-thr="pick" data-user="${p.id}" data-help-key="${p.all ? 'thrMentionAll' : 'hilos_mencion'}">${p.all ? `<b>@${esc(p.name)}</b> <small>${esc(t('main.thrMentionAllOption', { n: state.people.length }).replace(/^todos · |^all · /, ''))}</small>` : esc(p.name)}</button>`).join('');
     }
     function pick(input, person) {
         const found = mentionQuery(input);
@@ -206,7 +221,7 @@ function mount(container, options) {
         input.value = `${before}${insert}${after}`;
         const pos = before.length + insert.length;
         input.setSelectionRange(pos, pos);
-        mentioned.set(person.name, person.id);
+        if (person.all) mentionAllPicked = true; else mentioned.set(person.name, person.id);
         hideSuggestions();
         input.focus();
     }
@@ -217,14 +232,15 @@ function mount(container, options) {
         const op = btn.dataset.thr;
         if (op === 'send') send();
         else if (op === 'more') loadMore();
-        else if (op === 'pick') { const person = state.people.find((p) => p.id === Number(btn.dataset.user)); const input = composeEl.querySelector('textarea'); if (person && input) pick(input, person); }
+        else if (op === 'pick') { const person = btn.dataset.user === 'all' ? { id: 'all', name: 'todos', all: true } : state.people.find((p) => p.id === Number(btn.dataset.user)); const input = composeEl.querySelector('textarea'); if (person && input) pick(input, person); }
     };
     const onInput = (event) => { if (event.target.matches('textarea.thr-input')) updateSuggestions(event.target); };
     const onKey = (event) => {
         if (!event.target.matches('textarea.thr-input')) return;
         const box = composeEl.querySelector('.thr-sug');
         const open = box && !box.hidden && suggestions.length;
-        if (open && (event.key === 'Enter' || event.key === 'Tab')) { event.preventDefault(); pick(event.target, suggestions[0]); return; }
+        if (open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); activeSug = (activeSug + (event.key === 'ArrowDown' ? 1 : suggestions.length - 1)) % suggestions.length; drawSuggestions(box); return; }
+        if (open && (event.key === 'Enter' || event.key === 'Tab')) { event.preventDefault(); pick(event.target, suggestions[activeSug] || suggestions[0]); return; }
         if (open && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); hideSuggestions(); return; }
         if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); send(); }
     };

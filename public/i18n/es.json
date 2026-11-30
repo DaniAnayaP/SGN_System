@@ -8006,6 +8006,10 @@
     "thrErr_THREAD_BODY_REQUIRED": "Escribe el comentario.",
     "thrErr_THREAD_BODY_TOO_LONG": "El comentario es demasiado largo (máximo 2000 letras).",
     "thrErr_THREAD_MENTION_INVALID": "Solo puedes mencionar a personas que ya tienen acceso a esto.",
+    "thrErr_THREAD_MENTION_ALL_FORBIDDEN": "Solo quien tiene la hoja «Mencionar a todos» puede avisar a todo el grupo.",
+    "thrMentionAllOption": "todos · avisa a {n} personas del grupo",
+    "thrMentionAllConfirm": "Con @todos se avisa a las {n} personas del grupo. ¿Enviar el mensaje?",
+    "thrMentionHintAll": "Usa @ para mencionar a alguien (@todos avisa a todo el grupo). Ctrl + Enter envía.",
     "thrErr_THREAD_LIMIT": "Esta conversación llegó al máximo de comentarios.",
     "thrChatHint": "Ctrl + Enter envía.",
     "thrChatPlaceholder": "Escribe un mensaje…",
@@ -8029,6 +8033,11 @@
     "msgTabChats": "Chats",
     "msgTabPlans": "Planes",
     "msgTabNotices": "Avisos",
+    "msgTabMentions": "Menciones",
+    "msgNoMentions": "Nadie te ha mencionado todavía en tus grupos.",
+    "msgMentionedBy": "{name} te mencionó",
+    "msgMentionedAll": "{name} mencionó a todo el grupo",
+    "messagesNode_mentionAll": "Mencionar a todos",
     "msgNoChats": "Todavía no tienes chats. Toca «Nuevo mensaje» para escribirle a alguien de tu compañía.",
     "msgNoPlans": "Todavía no tienes planes de trabajo.",
     "msgNoNotices": "No hay avisos por ahora.",
@@ -10657,6 +10666,18 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "msgFullOpen": {
+      "what": "Abre Conecta en pantalla completa: la lista a la izquierda, la conversación al centro y el detalle a la derecha. Si lo tocas dentro de un chat o grupo, ese mismo se abre ahí.",
+      "example": "Tocar ⤢ dentro de «Operaciones CDS»"
+    },
+    "msgMentions": {
+      "what": "La bandeja de menciones: los mensajes de tus grupos donde te mencionaron por tu nombre o con @todos, del más nuevo al más viejo. Los que aún no lees van resaltados; tocar uno abre ese grupo.",
+      "example": "«Emilio te mencionó» en Operaciones CDS"
+    },
+    "thrMentionAll": {
+      "what": "@todos avisa a todas las personas del grupo con un solo mensaje. Solo lo ve quien tiene la hoja «Mencionar a todos» en el árbol de accesos, y antes de enviar pide confirmar a cuántas personas avisa.",
+      "example": "Escribir @to y elegir «todos · avisa a 12 personas del grupo»"
+    },
     "msgFull": {
       "what": "La pantalla completa de Conecta: a la izquierda la lista (con sus pestañas Todo, Chats, Grupos, Planes y Avisos, y «Nuevo mensaje»), al centro la conversación abierta y a la derecha las personas del grupo. En el celular se ve una columna a la vez.",
       "example": "Elige «Operaciones CDS» en la lista y escribe al centro"

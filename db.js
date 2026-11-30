@@ -20435,6 +20435,10 @@ db.exec(`
         PRIMARY KEY (user_id, thread_type, thread_id)
     );
 `);
+// «@todos» (Conecta, etapa 1): un comentario puede mencionar a TODAS las personas de su hilo con una sola marca (mentions_all) en vez de una fila por persona. Solo en grupos y solo con la hoja «Mencionar a todos» del árbol.
+try {
+    if (!db.prepare('PRAGMA table_info(thread_comments)').all().some((c) => c.name === 'mentions_all')) db.exec('ALTER TABLE thread_comments ADD COLUMN mentions_all INTEGER NOT NULL DEFAULT 0');
+} catch (err) { console.error('[db] thread_comments.mentions_all:', err.message); }
 const threadUserName = (userId, snapshot) => { const u = userId == null ? null : db.prepare('SELECT name, username FROM users WHERE id = ?').get(userId); return u ? (implementationLine(u.name) || u.username) : (snapshot || ''); };
 const threadLastRead = (userId, type, id) => { const r = db.prepare('SELECT last_read_comment_id AS n FROM thread_reads WHERE user_id = ? AND thread_type = ? AND thread_id = ?').get(userId, type, id); return r ? r.n : 0; };
 // El texto de un comentario: varias líneas, sin caracteres de control, sin espacios en los extremos.
@@ -20455,7 +20459,8 @@ function listThreadComments(clientId, userId, type, id, { after, limit } = {}) {
     const comments = page.map((r) => {
         if (!names.has(r.author_user_id)) names.set(r.author_user_id, threadUserName(r.author_user_id, r.author_name));
         const mentions = byComment.get(r.id) || [];
-        return { id: r.id, authorId: r.author_user_id, authorName: names.get(r.author_user_id), body: r.body, createdAt: r.created_at, mentions, mentionsMe: mentions.some((m) => m.userId === userId), isMine: r.author_user_id === userId };
+        const all = r.mentions_all === 1;
+        return { id: r.id, authorId: r.author_user_id, authorName: names.get(r.author_user_id), body: r.body, createdAt: r.created_at, mentions, mentionsAll: all, mentionsMe: mentions.some((m) => m.userId === userId) || (all && r.author_user_id !== userId), isMine: r.author_user_id === userId };
     });
     const lastReadId = threadLastRead(userId, type, id);
     const unreadCount = db.prepare('SELECT COUNT(*) AS n FROM thread_comments WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND id > ? AND author_user_id != ?').get(clientId, type, id, lastReadId, userId).n;
@@ -20468,6 +20473,12 @@ function addThreadComment(clientId, userId, type, id, fields, participantIds, op
     const body = typeof f.body === 'string' ? threadText(f.body) : '';
     if (!body) return { error: 'THREAD_BODY_REQUIRED' };
     if (workPlanLen(body) > THREAD_LIMITS.body) return { error: 'THREAD_BODY_TOO_LONG' };
+    // @todos: solo si el hilo lo permite (grupos) y quien comenta tiene la hoja; el texto debe traer «@todos» (la marca sin la palabra no se acepta)
+    const mentionAll = f.mentionAll === true;
+    if (mentionAll) {
+        if (!(options && options.allowMentionAll)) return { error: 'THREAD_MENTION_ALL_FORBIDDEN' };
+        if (!/(^|\s)@todos(\s|$|[.,;:!?])/i.test(body)) return { error: 'THREAD_MENTION_INVALID' };
+    }
     let mentions = [];
     if (f.mentions != null) {
         if (!Array.isArray(f.mentions) || f.mentions.length > THREAD_LIMITS.mentions) return { error: 'THREAD_MENTION_INVALID' };
@@ -20479,8 +20490,8 @@ function addThreadComment(clientId, userId, type, id, fields, participantIds, op
     let commentId = 0;
     const now = workPlanNow();
     db.transaction(() => {
-        commentId = Number(db.prepare('INSERT INTO thread_comments (client_id, thread_type, thread_id, author_user_id, author_name, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-            .run(clientId, type, id, userId, threadUserName(userId, ''), body, now).lastInsertRowid);
+        commentId = Number(db.prepare('INSERT INTO thread_comments (client_id, thread_type, thread_id, author_user_id, author_name, body, created_at, mentions_all) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(clientId, type, id, userId, threadUserName(userId, ''), body, now, mentionAll ? 1 : 0).lastInsertRowid);
         const ins = db.prepare('INSERT INTO thread_comment_mentions (comment_id, user_id) VALUES (?, ?)');
         mentions.forEach((m) => ins.run(commentId, m));
         db.prepare('INSERT INTO thread_reads (user_id, thread_type, thread_id, last_read_comment_id, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, thread_type, thread_id) DO UPDATE SET last_read_comment_id = excluded.last_read_comment_id, updated_at = excluded.updated_at')
@@ -20635,24 +20646,26 @@ db.exec(`
 // Las partes de Mensajes son hojas del árbol bajo el botón (main / btn-mensajes): Chats (msg-chats), Grupos (msg-grupos) y Crear grupo (msg-crear-grupo). Como en las pestañas de Notificaciones, el botón completo (un permiso guardado antes de que existieran las hojas,
 // o la sección General entera) da todo, y la administración del cliente siempre tiene todo. Quien solo tenga una hoja usa Mensajes con esa parte.
 // Conecta (antes «Mensajes», 2026-11-30): además, la hoja «Pantalla completa» (msg-pantalla) abre la pantalla de tres columnas (Conecta.html).
-const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla' };
+// «Mencionar a todos» (msg-mencionar-todos) es la excepción de la regla del botón completo: avisa a todo un grupo, así que NO la trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
+const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos' };
 function messagesNodesOf(grants) {
     const whole = grants.some((g) => g.sectionId === 'main' && (!g.itemId || (g.itemId === 'btn-mensajes' && !g.submenuId)));
-    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true };
     const subs = new Set(grants.filter((g) => g.sectionId === 'main' && g.itemId === 'btn-mensajes' && g.submenuId).map((g) => g.submenuId));
-    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen) };
+    const mentionAll = subs.has(MESSAGE_NODES.mentionAll);
+    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll };
+    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll };
 }
 // Devuelve una función(userId) → { any, chats, groups, createGroup }: lo que esa persona puede hacer en Mensajes (el contrato y el Estatus se leen una sola vez).
 function messagesNodesChecker(clientId) {
     const contracted = getClientModuleKeys(clientId).includes('btn-mensajes');
     const status = resolveMasterNodeStatus('main', 'btn-mensajes', null, getLimitsContext(clientId).overrides);
-    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false };
+    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false };
     return (userId) => {
         if (!contracted) return none;
         const account = db.prepare('SELECT is_test_account AS isTest, is_client_admin AS isAdmin FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
         if (!account) return none;
         if (!account.isTest && !new Set(getUserVisibleStatuses(userId)).has(status)) return none;
-        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true } : messagesNodesOf(getUserEffectiveGrants(userId));
+        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true } : messagesNodesOf(getUserEffectiveGrants(userId));
         // «Pantalla completa» sola no deja usar Conecta: necesita alguna otra parte (Chats o Grupos) para tener qué mostrar
         return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup };
     };
@@ -20808,6 +20821,8 @@ function resolveGroupThread(clientId, userId, id) {
     if (!g) return null;
     return {
         label: g.name, canRead: true, canPost: true, postError: null, canMention: true, participants: g.members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name })), maxComments: MESSAGE_LIMITS.messagesPerChat,
+        // @todos: con la hoja «Mencionar a todos» (y si el grupo tiene a alguien más)
+        canMentionAll: !!messagesNodesChecker(clientId)(userId).mentionAll && g.members.filter((m) => m.active && m.id !== userId).length > 0,
         afterPost: () => db.prepare('UPDATE chat_groups SET last_message_at = ? WHERE id = ?').run(workPlanNow(), g.id),
     };
 }
@@ -20821,7 +20836,9 @@ function listChatGroups(clientId, userId) {
     const unreadSql = (extra) => `SELECT c.thread_id AS id, COUNT(*) AS n FROM thread_comments c LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'chat-group' AND r.thread_id = c.thread_id ${extra}
         WHERE c.client_id = ? AND c.thread_type = 'chat-group' AND c.thread_id IN (${marks}) AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) GROUP BY c.thread_id`;
     const unread = new Map(db.prepare(unreadSql('')).all(userId, clientId, ...ids, userId).map((r) => [r.id, r.n]));
-    const mentioned = new Set(db.prepare(unreadSql('JOIN thread_comment_mentions tm ON tm.comment_id = c.id AND tm.user_id = ?')).all(userId, userId, clientId, ...ids, userId).map((r) => r.id));
+    // me mencionan por mi nombre o con «@todos» (mentions_all)
+    const mentioned = new Set(db.prepare(`SELECT c.thread_id AS id FROM thread_comments c LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'chat-group' AND r.thread_id = c.thread_id LEFT JOIN thread_comment_mentions tm ON tm.comment_id = c.id AND tm.user_id = ?
+        WHERE c.client_id = ? AND c.thread_type = 'chat-group' AND c.thread_id IN (${marks}) AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) AND (tm.user_id IS NOT NULL OR c.mentions_all = 1) GROUP BY c.thread_id`).all(userId, userId, clientId, ...ids, userId).map((r) => r.id));
     const counts = new Map(db.prepare(`SELECT group_id AS id, COUNT(*) AS n FROM chat_group_members WHERE left_at IS NULL AND group_id IN (${marks}) GROUP BY group_id`).all(...ids).map((r) => [r.id, r.n]));
     return rows.map((g) => {
         const last = lasts.get(g.id);
@@ -20831,6 +20848,19 @@ function listChatGroups(clientId, userId) {
             unreadCount: unread.get(g.id) || 0, mentionsMe: mentioned.has(g.id), _at: last ? last.created_at : g.created_at,
         };
     }).sort((a, b) => (a._at < b._at ? 1 : a._at > b._at ? -1 : b.id - a.id)).map(({ _at, ...group }) => group);
+}
+// La bandeja «Menciones» de Conecta: los mensajes de MIS grupos donde me mencionaron por mi nombre o con «@todos», del más nuevo al más viejo (hasta 100): de qué grupo, quién, el texto (≤ 160), cuándo y si todavía no los he leído.
+function listChatMentions(clientId, userId, limit) {
+    const take = Math.min(Math.max(Number.isInteger(Number(limit)) && Number(limit) > 0 ? Number(limit) : 50, 1), 100);
+    const rows = db.prepare(`SELECT c.id, c.thread_id AS groupId, c.author_user_id, c.author_name, c.body, c.created_at, c.mentions_all, g.name AS groupName, CASE WHEN c.id > COALESCE(r.last_read_comment_id, 0) THEN 1 ELSE 0 END AS unread
+        FROM thread_comments c
+        JOIN chat_groups g ON g.id = c.thread_id AND g.client_id = c.client_id
+        JOIN chat_group_members gm ON gm.group_id = g.id AND gm.user_id = ? AND gm.left_at IS NULL
+        LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'chat-group' AND r.thread_id = c.thread_id
+        LEFT JOIN thread_comment_mentions tm ON tm.comment_id = c.id AND tm.user_id = ?
+        WHERE c.client_id = ? AND c.thread_type = 'chat-group' AND c.author_user_id != ? AND (tm.user_id IS NOT NULL OR c.mentions_all = 1)
+        ORDER BY c.id DESC LIMIT ?`).all(userId, userId, userId, clientId, userId, take);
+    return rows.map((r) => ({ commentId: r.id, groupId: r.groupId, groupName: r.groupName, authorName: threadUserName(r.author_user_id, r.author_name), body: Array.from(r.body).slice(0, MESSAGE_LIMITS.preview).join(''), createdAt: r.created_at, unread: r.unread === 1, all: r.mentions_all === 1 }));
 }
 // Mis conversaciones con al menos un mensaje, de la más reciente a la más vieja: la otra persona, el último mensaje (≤ 160), si fue mío y cuántos mensajes de la otra persona me faltan por leer.
 function listChats(clientId, userId) {
@@ -20912,7 +20942,7 @@ function messagesSummary(clientId, userId) {
     const hasPlans = workPlanScreenChecker(clientId)(userId);
     const unreadComments = hasPlans ? countUnreadComments(clientId, userId, { chats: false }) : 0;
     const newPlans = hasPlans ? countNewWorkPlans(clientId, userId) : 0;
-    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, total: chat.unreadMessages + unreadComments + newPlans, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen } };
+    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, total: chat.unreadMessages + unreadComments + newPlans, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll } };
 }
 const noticeDay = (ymd, add) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + add)).toISOString().slice(0, 10); };
 const noticeUtc = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return Date.UTC(y, m - 1, d); };
@@ -24424,6 +24454,6 @@ module.exports = {
     getUserGrantChangeLog,
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, TEAM_LIMITS, teamActivityState, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem,
     addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan,
-    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, messagesSummary, listMessageNotices,
+    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices,
     THREAD_LIMITS, listThreadComments, addThreadComment, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
 };

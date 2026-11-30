@@ -642,7 +642,7 @@ const {
     setSupportCaseStatus, getSupportGeneral, getSupportGeneralById, listOpenSupportGenerals, listSupportGeneralCases, createSupportGeneral, linkSupportCasesToGeneral, markSupportCaseClassified, setSupportGeneralNotified, listSimilarSupportCases, getSupportUserRole, listSupportSameRolePeople,
     getSupportCaseById, listSupportPeople, getSupportPersonById, getSupportPerson, upsertSupportPerson, respondSupportPerson, markSupportPersonEscalated, listDueSupportPeople, listSupportAcceptedCaseIds, isSupportParticipant, listSupportUsersByIds, getSupportOrgChart,
     listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
-    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, messagesSummary, listMessageNotices, THREAD_LIMITS, listThreadComments, addThreadComment, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
+    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, THREAD_LIMITS, listThreadComments, addThreadComment, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
 } = require('./db');
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
 const { GROUPS_TO_DELETE, GROUPS_TO_KEEP, MAX_BACKUP_AGE_MS, FILE_PREFIXES } = require('./systemReset');
@@ -2457,10 +2457,10 @@ app.patch('/api/business/team-activities/:id', requireAuth, teamAct('edit'));
 // Un hilo es (tipo, id). Cada tipo se registra con UNA entrada en THREAD_TYPES: { guard?, notFound?, resolve(req, id) }. `guard` es la guarda de la pantalla dueña del tipo (responde ella misma); `resolve` devuelve null (no existe o no tiene acceso: 404) o
 // { label (título para mostrar), canRead, canPost, postError (código HTTP-4xx propio de la pantalla cuando no se puede comentar ahora), participants: [{id, name}] (las personas mencionables = las que hoy tienen acceso, de la misma compañía), canMention, planId? }.
 // Los comentarios son inmutables y no se borran: no hay PUT, PATCH ni DELETE. El historial de cambios de la pantalla NO registra comentarios (el hilo es su propio registro).
-const THREAD_HTTP = { THREAD_TYPE_INVALID: 404, THREAD_NOT_FOUND: 404, THREAD_BODY_REQUIRED: 400, THREAD_BODY_TOO_LONG: 400, THREAD_MENTION_INVALID: 400, THREAD_LIMIT: 409, IMPL_CLOSED: 409, IMPL_FORBIDDEN: 403, IMPL_LEVEL_NA: 409, IMPL_LOCKED: 409 };
+const THREAD_HTTP = { THREAD_TYPE_INVALID: 404, THREAD_NOT_FOUND: 404, THREAD_BODY_REQUIRED: 400, THREAD_BODY_TOO_LONG: 400, THREAD_MENTION_INVALID: 400, THREAD_MENTION_ALL_FORBIDDEN: 403, THREAD_LIMIT: 409, IMPL_CLOSED: 409, IMPL_FORBIDDEN: 403, IMPL_LEVEL_NA: 409, IMPL_LOCKED: 409 };
 const THREAD_MESSAGES = {
     THREAD_TYPE_INVALID: 'Ese tipo de conversación no existe.', THREAD_NOT_FOUND: 'Esa conversación no existe.', THREAD_BODY_REQUIRED: 'Escribe el comentario.',
-    THREAD_BODY_TOO_LONG: `El comentario no puede pasar de ${THREAD_LIMITS.body} letras.`, THREAD_MENTION_INVALID: `Solo se puede mencionar, sin repetir y hasta ${THREAD_LIMITS.mentions} personas, a quienes hoy tienen acceso a esto.`,
+    THREAD_BODY_TOO_LONG: `El comentario no puede pasar de ${THREAD_LIMITS.body} letras.`, THREAD_MENTION_ALL_FORBIDDEN: 'Solo quien tiene la hoja «Mencionar a todos» puede avisar a todo el grupo.', THREAD_MENTION_INVALID: `Solo se puede mencionar, sin repetir y hasta ${THREAD_LIMITS.mentions} personas, a quienes hoy tienen acceso a esto.`,
     THREAD_LIMIT: (r) => `Esta conversación llegó al máximo de ${(r && r.limit) || THREAD_LIMITS.commentsPerThread} mensajes.`,
     IMPL_CLOSED: 'La implementación ya está finalizada: solo se pueden leer los comentarios.', IMPL_FORBIDDEN: 'No tienes permiso para comentar en la implementación.',
     IMPL_LEVEL_NA: 'Ese nivel quedó «No aplica»: ya no se le agregan comentarios.', IMPL_LOCKED: 'Ese nivel todavía no se abre: antes hay que completar el anterior.',
@@ -2551,13 +2551,13 @@ app.get('/api/business/threads/:type/:id/comments', requireAuth, (req, res) => {
     if (!ctx) return;
     const listed = listThreadComments(req.user.clientId, req.user.sub, ctx.type, ctx.id, { after: req.query.after, limit: req.query.limit });
     res.set('Cache-Control', 'no-store');
-    res.json({ ...listed, canPost: !!ctx.subject.canPost, people: ctx.subject.canPost && ctx.subject.canMention ? (ctx.subject.participants || []).filter((p) => p.id !== req.user.sub) : [], label: ctx.subject.label });
+    res.json({ ...listed, canPost: !!ctx.subject.canPost, people: ctx.subject.canPost && ctx.subject.canMention ? (ctx.subject.participants || []).filter((p) => p.id !== req.user.sub) : [], canMentionAll: !!(ctx.subject.canPost && ctx.subject.canMentionAll), label: ctx.subject.label });
 });
 app.post('/api/business/threads/:type/:id/comments', requireAuth, (req, res) => {
     const ctx = threadContext(req, res);
     if (!ctx) return;
     if (!ctx.subject.canPost) return threadFail(res, { error: ctx.subject.postError || 'THREAD_NOT_FOUND' });
-    const result = addThreadComment(req.user.clientId, req.user.sub, ctx.type, ctx.id, workPlanPick(req.body, ['body', 'mentions']), (ctx.subject.participants || []).map((p) => p.id), { maxComments: ctx.subject.maxComments });
+    const result = addThreadComment(req.user.clientId, req.user.sub, ctx.type, ctx.id, workPlanPick(req.body, ['body', 'mentions', 'mentionAll']), (ctx.subject.participants || []).map((p) => p.id), { maxComments: ctx.subject.maxComments, allowMentionAll: !!ctx.subject.canMentionAll });
     if (result.error) return threadFail(res, result);
     if (ctx.subject.planId) touchWorkPlan(ctx.subject.planId); // comentar es un movimiento del plan: sube en «último movimiento»
     if (typeof ctx.subject.afterPost === 'function') ctx.subject.afterPost(result.comment); // lo propio de cada tipo (en los chats, last_message_at; en los niveles de la implementación, el evento del comentario)
@@ -2584,6 +2584,12 @@ app.get('/api/business/messages/chats', requireAuth, (req, res) => {
     const nodes = messagesNodesChecker(req.user.clientId)(req.user.sub);
     res.set('Cache-Control', 'no-store');
     res.json({ chats: nodes.chats ? listChats(req.user.clientId, req.user.sub) : [], groups: nodes.groups ? listChatGroups(req.user.clientId, req.user.sub) : [] });
+});
+// La bandeja «Menciones» (Conecta): lo que me mencionaron por mi nombre o con «@todos» en mis grupos.
+app.get('/api/business/messages/mentions', requireAuth, (req, res) => {
+    if (!messagesNodeGate('groups')(req, res)) return;
+    res.set('Cache-Control', 'no-store');
+    res.json({ mentions: listChatMentions(req.user.clientId, req.user.sub, req.query.limit) });
 });
 // Grupos: crear (hoja «Crear grupo»), ver, renombrar, agregar, quitar y salir. Los mensajes del grupo van por /api/business/threads/chat-group/:id/comments.
 app.post('/api/business/messages/groups', requireAuth, (req, res) => {

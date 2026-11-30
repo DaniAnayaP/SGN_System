@@ -8006,6 +8006,10 @@
     "thrErr_THREAD_BODY_REQUIRED": "Write the comment.",
     "thrErr_THREAD_BODY_TOO_LONG": "The comment is too long (2000 characters at most).",
     "thrErr_THREAD_MENTION_INVALID": "You can only mention people who already have access to this.",
+    "thrErr_THREAD_MENTION_ALL_FORBIDDEN": "Only people with the “Mention everyone” leaf can notify the whole group.",
+    "thrMentionAllOption": "all · notifies {n} people in the group",
+    "thrMentionAllConfirm": "@all notifies the {n} people in the group. Send the message?",
+    "thrMentionHintAll": "Use @ to mention someone (@todos notifies the whole group). Ctrl + Enter sends.",
     "thrErr_THREAD_LIMIT": "This conversation reached the maximum number of comments.",
     "thrChatHint": "Ctrl + Enter sends.",
     "thrChatPlaceholder": "Write a message…",
@@ -8029,6 +8033,11 @@
     "msgTabChats": "Chats",
     "msgTabPlans": "Plans",
     "msgTabNotices": "Notices",
+    "msgTabMentions": "Mentions",
+    "msgNoMentions": "Nobody has mentioned you in your groups yet.",
+    "msgMentionedBy": "{name} mentioned you",
+    "msgMentionedAll": "{name} mentioned the whole group",
+    "messagesNode_mentionAll": "Mention everyone",
     "msgNoChats": "You have no chats yet. Tap \"New message\" to write to someone in your company.",
     "msgNoPlans": "You have no work plans yet.",
     "msgNoNotices": "No notices for now.",
@@ -10657,6 +10666,18 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "msgFullOpen": {
+      "what": "Opens Connect in full screen: the list on the left, the conversation in the middle and the detail on the right. If you tap it inside a chat or group, that one opens there.",
+      "example": "Tap ⤢ inside “Operaciones CDS”"
+    },
+    "msgMentions": {
+      "what": "The mentions inbox: messages in your groups where you were mentioned by name or with @todos, newest first. Unread ones are highlighted; tapping one opens that group.",
+      "example": "“Emilio mentioned you” in Operaciones CDS"
+    },
+    "thrMentionAll": {
+      "what": "@todos notifies everyone in the group with a single message. Only people with the “Mention everyone” leaf in the access tree see it, and before sending it asks you to confirm how many people it notifies.",
+      "example": "Type @to and pick “all · notifies 12 people in the group”"
+    },
     "msgFull": {
       "what": "Connect in full screen: the list on the left (with its All, Chats, Groups, Plans and Notices tabs, and “New message”), the open conversation in the middle and the group’s people on the right. On a phone you see one column at a time.",
       "example": "Pick “Operaciones CDS” in the list and write in the middle"

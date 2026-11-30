@@ -51,7 +51,7 @@ function errText(err) {
 
 let panel = null;
 let state = {
-    tab: 'all', view: 'list', chats: [], groups: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false },
+    tab: 'all', view: 'list', chats: [], groups: [], mentions: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false, mentionAll: false },
     people: [], blocked: [], canGrant: false, peopleQuery: '', activeChat: null, activeGroup: null, group: null, pick: null, loading: false, error: '',
 };
 let controller = null; // el hilo del chat o del grupo abierto
@@ -68,14 +68,16 @@ function destroyThread() { if (controller) { controller.destroy(); controller = 
 async function loadAll() {
     state.loading = true;
     try {
-        const [chats, notices, summary, plans] = await Promise.all([
+        const [chats, notices, summary, plans, mentions] = await Promise.all([
             api('GET', '/chats').catch(() => ({ chats: [], groups: [] })),
             api('GET', `/notices?today=${todayYmd()}`).catch(() => ({ notices: [] })),
             api('GET', '/summary').catch(() => null),
             plansApi(),
+            api('GET', '/mentions').catch(() => ({ mentions: [] })), // sin la hoja de Grupos no hay bandeja
         ]);
         state.chats = chats.chats || [];
         state.groups = chats.groups || [];
+        state.mentions = mentions.mentions || [];
         state.notices = notices.notices || [];
         state.summary = summary;
         const canBefore = JSON.stringify(state.can);
@@ -136,6 +138,12 @@ function planItem(p) {
         <span class="msg-meter" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, p.progress || 0))}%"></i></span>
         <span class="msg-text">${esc(sub)} · ${p.progress || 0}%${p.unreadComments ? ` · ${esc(t('main.wpUnreadComments', { n: p.unreadComments }))}` : ''}</span></span><span class="msg-go">${esc(t('main.wpOpen'))} ›</span></button>`;
 }
+// La bandeja «Menciones»: lo que me mencionaron por mi nombre o con @todos en mis grupos; tocar uno abre ese grupo
+function mentionItem(m) {
+    const first = String(m.authorName || '').trim().split(/\s+/)[0] || '—';
+    const head = t(m.all ? 'main.msgMentionedAll' : 'main.msgMentionedBy', { name: first });
+    return item({ av: initials(m.authorName), avClass: 'msg-av-sq', title: m.groupName, time: whenText(m.createdAt), text: `${head}: ${m.body}`, tags: `${tag('group')}${m.all ? '<span class="msg-tag msg-tag-w">@todos</span>' : ''}`, unread: m.unread ? true : 0, attrs: `data-msg-group="${m.groupId}"` });
+}
 function emptyNote(key, params) { return `<p class="msg-empty">${esc(t(key, params))}</p>`; }
 
 function listHtml() {
@@ -143,6 +151,7 @@ function listHtml() {
     if (state.loading && !state.summary) return emptyNote('main.msgLoading');
     if (state.tab === 'chats') return state.chats.length ? state.chats.map(chatItem).join('') : emptyNote('main.msgNoChats');
     if (state.tab === 'groups') return state.groups.length ? state.groups.map(groupItem).join('') : emptyNote(state.can.createGroup ? 'main.msgNoGroupsCan' : 'main.msgNoGroups');
+    if (state.tab === 'mentions') return state.mentions.length ? state.mentions.map(mentionItem).join('') : emptyNote('main.msgNoMentions');
     if (state.tab === 'plans') {
         if (!state.plans || !state.plans.length) return emptyNote('main.msgNoPlans');
         return state.plans.map(planItem).join('');
@@ -163,6 +172,7 @@ function availableTabs() {
     const tabs = [['all', 'main.msgTabAll']];
     if (state.can.chats) tabs.push(['chats', 'main.msgTabChats']);
     if (state.can.groups) tabs.push(['groups', 'main.msgTabGroups']);
+    if (state.can.groups) tabs.push(['mentions', 'main.msgTabMentions']);
     if (state.plans) tabs.push(['plans', 'main.msgTabPlans']);
     tabs.push(['notices', 'main.msgTabNotices']);
     return tabs;
@@ -170,7 +180,7 @@ function availableTabs() {
 function tabCounts() {
     const s = state.summary || {};
     const plansUnread = (state.plans || []).filter((p) => p.isNew || p.unreadComments).length;
-    return { all: s.total || 0, chats: state.chats.filter((c) => c.unreadCount > 0).length, groups: state.groups.filter((g) => g.unreadCount > 0).length, plans: plansUnread, notices: state.notices.filter((n) => n.unread).length };
+    return { all: s.total || 0, chats: state.chats.filter((c) => c.unreadCount > 0).length, groups: state.groups.filter((g) => g.unreadCount > 0).length, mentions: state.mentions.filter((m) => m.unread).length, plans: plansUnread, notices: state.notices.filter((n) => n.unread).length };
 }
 function tabsHtml() {
     const counts = tabCounts();
