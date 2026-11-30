@@ -642,7 +642,7 @@ const {
     setSupportCaseStatus, getSupportGeneral, getSupportGeneralById, listOpenSupportGenerals, listSupportGeneralCases, createSupportGeneral, linkSupportCasesToGeneral, markSupportCaseClassified, setSupportGeneralNotified, listSimilarSupportCases, getSupportUserRole, listSupportSameRolePeople,
     getSupportCaseById, listSupportPeople, getSupportPersonById, getSupportPerson, upsertSupportPerson, respondSupportPerson, markSupportPersonEscalated, listDueSupportPeople, listSupportAcceptedCaseIds, isSupportParticipant, listSupportUsersByIds, getSupportOrgChart,
     listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
-    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, MESSAGE_LIMITS, messagesAccessChecker, listMessagePeople, openChat, resolveChatThread, listChats, messagesSummary, listMessageNotices, THREAD_LIMITS, listThreadComments, addThreadComment, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
+    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, messagesSummary, listMessageNotices, THREAD_LIMITS, listThreadComments, addThreadComment, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
 } = require('./db');
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
 const { GROUPS_TO_DELETE, GROUPS_TO_KEEP, MAX_BACKUP_AGE_MS, FILE_PREFIXES } = require('./systemReset');
@@ -2490,22 +2490,37 @@ function threadFail(res, result) {
 // ---- Mensajes (pieza 2c): chats 1 a 1 como hilos de tipo 'chat', resumen del globito y avisos ----
 // Guarda de Mensajes: cuenta de compañía cuyo cliente tiene el módulo 'btn-mensajes' contratado, con el Estatus de main/btn-mensajes habilitado, y que es administradora del cliente o tiene la hoja main/btn-mensajes (el mismo criterio del botón de la barra
 // de arriba). Las cuentas de SaaS (sin compañía) no tienen Mensajes. Sin eso: 403 MESSAGES_FORBIDDEN.
-const MESSAGES_HTTP = { MESSAGES_FORBIDDEN: 403, MESSAGES_PERSON_INVALID: 400, MESSAGES_PERSON_INACTIVE: 409 };
+const MESSAGES_HTTP = { MESSAGES_FORBIDDEN: 403, MESSAGES_PERSON_INVALID: 400, MESSAGES_PERSON_INACTIVE: 409, MESSAGES_GROUP_NAME: 400, MESSAGES_GROUP_MEMBERS: 400, MESSAGES_GROUP_FULL: 409, MESSAGES_GROUP_NOT_FOUND: 404, MESSAGES_GROUP_FORBIDDEN: 403 };
 const MESSAGES_MESSAGES = {
     MESSAGES_FORBIDDEN: 'No tienes permiso para usar Mensajes.',
     MESSAGES_PERSON_INVALID: 'A esa persona no se le puede escribir: elige a alguien activo de tu compañía que también tenga Mensajes.',
     MESSAGES_PERSON_INACTIVE: 'Esa persona ya no está activa: no se le pueden enviar mensajes.',
+    MESSAGES_GROUP_NAME: `El grupo necesita un nombre de hasta ${MESSAGE_LIMITS.groupName} letras.`, MESSAGES_GROUP_MEMBERS: 'Elige al menos a una persona para el grupo.',
+    MESSAGES_GROUP_FULL: `Un grupo llega hasta ${MESSAGE_LIMITS.groupMembers} personas.`, MESSAGES_GROUP_NOT_FOUND: 'Ese grupo no existe o ya no eres integrante.', MESSAGES_GROUP_FORBIDDEN: 'Solo quien administra el grupo puede hacer esto.',
 };
 function messagesGate(req, res) {
     if (req.user.clientId && messagesAccessChecker(req.user.clientId)(req.user.sub)) return true;
     threadFail(res, { error: 'MESSAGES_FORBIDDEN' });
     return false;
 }
+// Cada parte de Mensajes (Chats, Grupos, Crear grupo) es una hoja del árbol: esta guarda deja pasar solo a quien la tiene (la administración del cliente siempre).
+function messagesNodeGate(...needed) {
+    return (req, res) => {
+        if (req.user.clientId) {
+            const nodes = messagesNodesChecker(req.user.clientId)(req.user.sub);
+            if (needed.every((node) => nodes[node])) return true;
+        }
+        threadFail(res, { error: 'MESSAGES_FORBIDDEN' });
+        return false;
+    };
+}
 const THREAD_TYPES = {
     // thread_id = id del nivel (implementation_levels) de la implementación de la compañía de quien pregunta
     'implementation-level': { guard: (req, res) => { if (req.user.clientId) return true; threadFail(res, { error: 'THREAD_NOT_FOUND' }); return false; }, notFound: 'THREAD_NOT_FOUND', resolve: (req, id) => implClientLevelThread(req, id) },
     // thread_id = id de la conversación; solo la ven sus dos personas
-    chat: { guard: messagesGate, notFound: 'THREAD_NOT_FOUND', resolve: (req, id) => resolveChatThread(req.user.clientId, req.user.sub, id) },
+    chat: { guard: messagesNodeGate('chats'), notFound: 'THREAD_NOT_FOUND', resolve: (req, id) => resolveChatThread(req.user.clientId, req.user.sub, id) },
+    // thread_id = id del grupo; solo lo ven sus integrantes
+    'chat-group': { guard: messagesNodeGate('groups'), notFound: 'THREAD_NOT_FOUND', resolve: (req, id) => resolveGroupThread(req.user.clientId, req.user.sub, id) },
     // thread_id = id del renglón
     'work-plan-item': { guard: workPlanGate, notFound: 'WORK_PLAN_NOT_FOUND', resolve: (req, id) => resolveWorkPlanThread(req.user.clientId, req.user.sub, 'work-plan-item', id) },
     // thread_id = id del plan
@@ -2556,18 +2571,59 @@ app.post('/api/business/threads/:type/:id/read', requireAuth, (req, res) => {
     res.json(markThreadRead(req.user.clientId, req.user.sub, ctx.type, ctx.id));
 });
 // Mensajes: personas a quienes se les puede escribir, mis chats, abrir un chat, el resumen del globito y los avisos. Todo con messagesGate (los mensajes mismos se leen y se escriben por /api/business/threads/chat/:id/comments).
+// node = para qué se busca a la gente: 'chats' (escribirle) o 'groups' (meterla a un grupo). blocked = quienes todavía no pueden (sin Mensajes o sin esa parte): salen atenuadas; canGrant = quien pregunta administra al cliente (puede darles el acceso).
 app.get('/api/business/messages/people', requireAuth, (req, res) => {
     if (!messagesGate(req, res)) return;
+    const node = req.query.node === 'groups' ? 'groups' : (req.query.node === 'chats' ? 'chats' : undefined);
+    const q = typeof req.query.q === 'string' ? req.query.q : '';
     res.set('Cache-Control', 'no-store');
-    res.json({ people: listMessagePeople(req.user.clientId, req.user.sub, typeof req.query.q === 'string' ? req.query.q : '') });
+    res.json({ people: listMessagePeople(req.user.clientId, req.user.sub, q, node), blocked: listMessagePeopleBlocked(req.user.clientId, req.user.sub, q, node), canGrant: !!req.user.isClientAdmin });
 });
 app.get('/api/business/messages/chats', requireAuth, (req, res) => {
     if (!messagesGate(req, res)) return;
+    const nodes = messagesNodesChecker(req.user.clientId)(req.user.sub);
     res.set('Cache-Control', 'no-store');
-    res.json({ chats: listChats(req.user.clientId, req.user.sub) });
+    res.json({ chats: nodes.chats ? listChats(req.user.clientId, req.user.sub) : [], groups: nodes.groups ? listChatGroups(req.user.clientId, req.user.sub) : [] });
+});
+// Grupos: crear (hoja «Crear grupo»), ver, renombrar, agregar, quitar y salir. Los mensajes del grupo van por /api/business/threads/chat-group/:id/comments.
+app.post('/api/business/messages/groups', requireAuth, (req, res) => {
+    if (!messagesNodeGate('createGroup', 'groups')(req, res)) return;
+    const body = req.body || {};
+    const result = createChatGroup(req.user.clientId, req.user.sub, body.name, body.memberIds);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.status(201).json({ group: result.group });
+});
+app.get('/api/business/messages/groups/:id', requireAuth, (req, res) => {
+    if (!messagesNodeGate('groups')(req, res)) return;
+    const group = getChatGroup(req.user.clientId, req.user.sub, req.params.id);
+    if (!group) return threadFail(res, { error: 'MESSAGES_GROUP_NOT_FOUND' });
+    res.set('Cache-Control', 'no-store');
+    res.json({ group });
+});
+app.patch('/api/business/messages/groups/:id', requireAuth, (req, res) => {
+    if (!messagesNodeGate('groups')(req, res)) return;
+    const result = renameChatGroup(req.user.clientId, req.user.sub, req.params.id, (req.body || {}).name);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json({ group: result.group });
+});
+app.post('/api/business/messages/groups/:id/members', requireAuth, (req, res) => {
+    if (!messagesNodeGate('groups')(req, res)) return;
+    const result = addChatGroupMembers(req.user.clientId, req.user.sub, req.params.id, (req.body || {}).memberIds);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json({ group: result.group });
+});
+app.delete('/api/business/messages/groups/:id/members/:userId', requireAuth, (req, res) => {
+    if (!messagesNodeGate('groups')(req, res)) return;
+    const result = removeChatGroupMember(req.user.clientId, req.user.sub, req.params.id, req.params.userId);
+    if (result.error) return threadFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result.left ? { left: true } : { group: result.group });
 });
 app.post('/api/business/messages/chats', requireAuth, (req, res) => {
-    if (!messagesGate(req, res)) return;
+    if (!messagesNodeGate('chats')(req, res)) return;
     const result = openChat(req.user.clientId, req.user.sub, (req.body || {}).userId);
     if (result.error) return threadFail(res, result);
     res.set('Cache-Control', 'no-store');

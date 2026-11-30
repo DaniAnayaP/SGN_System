@@ -55,7 +55,9 @@ function mount(container, options) {
     const commentsUrl = options.commentsUrl || `${path}/comments`;
     const readUrl = options.readUrl || `${path}/read`;
     // sin menciones y como COMENTARIOS (no como chat): el texto dice «comentario» (options.comments)
-    const chatWording = options.mentions === false && options.comments !== true;
+    // un grupo (options.chat) es un chat con menciones: dice «mensaje», no «comentario»
+    const chatWording = options.chat === true || (options.mentions === false && options.comments !== true);
+    const placeholderKey = options.chat === true ? 'main.thrChatPlaceholder' : (options.mentions === false ? (chatWording ? 'main.thrChatPlaceholder' : 'main.thrPlainPlaceholder') : 'main.thrPlaceholder');
     let comments = [];
     let state = { loaded: false, error: '', canPost: false, people: [], label: '', lastReadId: 0, hasMore: false, busy: false };
     let unreadFrom = 0; // id del primer comentario sin leer al abrir (para la línea «Sin leer»); 0 = ninguno
@@ -91,7 +93,7 @@ function mount(container, options) {
         const keep = composeEl.querySelector('textarea');
         if (keep) return; // ya está dibujado: no se pierde lo que se estaba escribiendo
         composeEl.innerHTML = `<div class="thr-sug" hidden role="listbox" aria-label="${esc(t('main.thrMentionHint'))}"></div>
-            <textarea class="thr-input" rows="2" maxlength="${MAX_BODY}" placeholder="${esc(t(options.mentions === false ? (chatWording ? 'main.thrChatPlaceholder' : 'main.thrPlainPlaceholder') : 'main.thrPlaceholder'))}" aria-label="${esc(t(options.mentions === false ? (chatWording ? 'main.thrChatPlaceholder' : 'main.thrPlainPlaceholder') : 'main.thrPlaceholder'))}" data-help-key="thrCompose"></textarea>
+            <textarea class="thr-input" rows="2" maxlength="${MAX_BODY}" placeholder="${esc(t(placeholderKey))}" aria-label="${esc(t(placeholderKey))}" data-help-key="thrCompose"></textarea>
             <div class="thr-actions"><span class="thr-hint">${esc(t(options.mentions === false ? 'main.thrChatHint' : 'main.thrMentionHint'))}</span><button type="button" class="btn thr-send" data-thr="send" data-help-key="thrSend">${esc(t('main.thrSend'))}</button></div>
             <p class="admin-error thr-form-error" role="alert" hidden></p>`;
     }

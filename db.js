@@ -20552,7 +20552,7 @@ function countUnreadComments(clientId, userId, opts) {
 // Un chat entre dos personas de la misma compañía es un HILO genérico (tipo 'chat', thread_id = id de la conversación): los mensajes son comentarios inmutables que nunca se borran (thread_comments / thread_reads), igual que los de los planes.
 // chat_conversations solo dice quiénes son las dos personas y cuándo fue el último mensaje; sin llaves a users, para que nada se borre en cascada. Quien puede usar Mensajes: la compañía tiene el módulo 'btn-mensajes' contratado, su Estatus del Árbol
 // Maestro está habilitado y la persona es administradora del cliente o tiene la hoja main/btn-mensajes (el mismo criterio del botón de la barra de arriba).
-const MESSAGE_LIMITS = { messagesPerChat: 20000, people: 200, preview: 160, notices: 50, mentionText: 120, sharedDays: 45, dueDays: 2 };
+const MESSAGE_LIMITS = { messagesPerChat: 20000, people: 200, preview: 160, notices: 50, mentionText: 120, sharedDays: 45, dueDays: 2, groupName: 60, groupMembers: 100 };
 db.exec(`
     CREATE TABLE IF NOT EXISTS chat_conversations (
         id              INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -20566,23 +20566,60 @@ db.exec(`
     );
     CREATE INDEX IF NOT EXISTS idx_chat_conversations_low ON chat_conversations (user_low_id);
     CREATE INDEX IF NOT EXISTS idx_chat_conversations_high ON chat_conversations (user_high_id);
+    -- Grupos (Mensajes tipo Teams, pieza 1): un grupo es un HILO genérico de tipo 'chat-group' (thread_id = id del grupo), igual que los chats. Sin llaves a users para que nada se borre en cascada; quien sale queda con left_at (su historial se conserva).
+    CREATE TABLE IF NOT EXISTS chat_groups (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id       INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        name            TEXT NOT NULL,
+        created_by      INTEGER NOT NULL,
+        created_at      TEXT NOT NULL,
+        last_message_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_chat_groups_client ON chat_groups (client_id);
+    CREATE TABLE IF NOT EXISTS chat_group_members (
+        group_id INTEGER NOT NULL REFERENCES chat_groups(id) ON DELETE CASCADE,
+        user_id  INTEGER NOT NULL,
+        role     TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
+        added_at TEXT NOT NULL,
+        added_by INTEGER,
+        left_at  TEXT,
+        PRIMARY KEY (group_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_chat_group_members_user ON chat_group_members (user_id);
 `);
 // ¿Quién puede usar Mensajes hoy? Devuelve una función(userId) que contesta sí/no para personas de esa compañía; el contrato y el Estatus se leen una sola vez (sirve para una persona o para toda la lista).
-function messagesAccessChecker(clientId) {
+// Las partes de Mensajes son hojas del árbol bajo el botón (main / btn-mensajes): Chats (msg-chats), Grupos (msg-grupos) y Crear grupo (msg-crear-grupo). Como en las pestañas de Notificaciones, el botón completo (un permiso guardado antes de que existieran las hojas,
+// o la sección General entera) da todo, y la administración del cliente siempre tiene todo. Quien solo tenga una hoja usa Mensajes con esa parte.
+const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo' };
+function messagesNodesOf(grants) {
+    const whole = grants.some((g) => g.sectionId === 'main' && (!g.itemId || (g.itemId === 'btn-mensajes' && !g.submenuId)));
+    if (whole) return { chats: true, groups: true, createGroup: true };
+    const subs = new Set(grants.filter((g) => g.sectionId === 'main' && g.itemId === 'btn-mensajes' && g.submenuId).map((g) => g.submenuId));
+    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup) };
+}
+// Devuelve una función(userId) → { any, chats, groups, createGroup }: lo que esa persona puede hacer en Mensajes (el contrato y el Estatus se leen una sola vez).
+function messagesNodesChecker(clientId) {
     const contracted = getClientModuleKeys(clientId).includes('btn-mensajes');
     const status = resolveMasterNodeStatus('main', 'btn-mensajes', null, getLimitsContext(clientId).overrides);
+    const none = { any: false, chats: false, groups: false, createGroup: false };
     return (userId) => {
-        if (!contracted) return false;
+        if (!contracted) return none;
         const account = db.prepare('SELECT is_test_account AS isTest, is_client_admin AS isAdmin FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
-        if (!account) return false;
-        if (!account.isTest && !new Set(getUserVisibleStatuses(userId)).has(status)) return false;
-        return !!account.isAdmin || isTupleGranted(getUserEffectiveGrants(userId), 'main', 'btn-mensajes', null);
+        if (!account) return none;
+        if (!account.isTest && !new Set(getUserVisibleStatuses(userId)).has(status)) return none;
+        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true } : messagesNodesOf(getUserEffectiveGrants(userId));
+        return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup };
     };
 }
+function messagesAccessChecker(clientId) {
+    const nodes = messagesNodesChecker(clientId);
+    return (userId) => nodes(userId).any;
+}
+const messagesNodeOk = (nodes, node) => (node === 'chats' ? nodes.chats : (node === 'groups' ? nodes.groups : nodes.any));
 const messagesFold = (text) => String(text == null ? '' : text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const chatPair = (a, b) => (a < b ? [a, b] : [b, a]);
 // Las personas a quienes se les puede escribir: activas, de mi compañía, del mismo tipo de cuenta (real o de pruebas), sin mí, y que también tienen Mensajes (para que nadie le escriba a quien no puede leerlo). q filtra por nombre sin acentos ni mayúsculas.
-function listMessagePeople(clientId, userId, q) {
+function listMessagePeople(clientId, userId, q, node) {
     const me = db.prepare('SELECT COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
     if (!me) return [];
     const needle = messagesFold(q);
@@ -20590,25 +20627,43 @@ function listMessagePeople(clientId, userId, q) {
         .map((u) => ({ id: u.id, name: implementationLine(u.name) || u.username }))
         .filter((u) => !needle || messagesFold(u.name).includes(needle))
         .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }) || a.id - b.id);
-    const can = messagesAccessChecker(clientId);
+    const can = messagesNodesChecker(clientId);
     const out = [];
-    for (const u of rows) { if (out.length >= MESSAGE_LIMITS.people) break; if (can(u.id)) out.push(u); }
+    for (const u of rows) { if (out.length >= MESSAGE_LIMITS.people) break; if (messagesNodeOk(can(u.id), node)) out.push(u); }
+    return out;
+}
+// Las personas activas de mi compañía a quienes TODAVÍA no se les puede escribir porque les falta Mensajes (o la parte que se pide): salen atenuadas, con su motivo. reason = 'messages' (sin el botón) o 'node' (con el botón, pero sin esa parte).
+function listMessagePeopleBlocked(clientId, userId, q, node) {
+    const me = db.prepare('SELECT COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
+    if (!me) return [];
+    const needle = messagesFold(q);
+    const rows = db.prepare('SELECT id, name, username FROM users WHERE client_id = ? AND active != 0 AND COALESCE(is_test_account, 0) = ? AND id != ?').all(clientId, me.isTest, userId)
+        .map((u) => ({ id: u.id, name: implementationLine(u.name) || u.username }))
+        .filter((u) => !needle || messagesFold(u.name).includes(needle))
+        .sort((a, b) => a.name.localeCompare(b.name, 'es', { sensitivity: 'base' }) || a.id - b.id);
+    const can = messagesNodesChecker(clientId);
+    const out = [];
+    for (const u of rows) {
+        if (out.length >= MESSAGE_LIMITS.people) break;
+        const nodes = can(u.id);
+        if (!messagesNodeOk(nodes, node)) out.push({ ...u, reason: nodes.any ? 'node' : 'messages' });
+    }
     return out;
 }
 // Buscar o crear el chat con otra persona: { chat: { id, userId, userName } } o { error: 'MESSAGES_PERSON_INVALID' } (yo, otra compañía, inactiva, de otro tipo de cuenta o sin Mensajes). Es idempotente.
 function openChat(clientId, userId, otherId) {
     const id = typeof otherId === 'number' || (typeof otherId === 'string' && /^\d+$/.test(otherId)) ? Number(otherId) : NaN;
-    if (!Number.isInteger(id) || id === userId || !listMessagePeopleHas(clientId, userId, id)) return { error: 'MESSAGES_PERSON_INVALID' };
+    if (!Number.isInteger(id) || id === userId || !listMessagePeopleHas(clientId, userId, id, 'chats')) return { error: 'MESSAGES_PERSON_INVALID' };
     const [low, high] = chatPair(userId, id);
     db.prepare('INSERT OR IGNORE INTO chat_conversations (client_id, user_low_id, user_high_id, created_at) VALUES (?, ?, ?, ?)').run(clientId, low, high, workPlanNow());
     const conv = db.prepare('SELECT id FROM chat_conversations WHERE client_id = ? AND user_low_id = ? AND user_high_id = ?').get(clientId, low, high);
     return { chat: { id: conv.id, userId: id, userName: threadUserName(id, '') } };
 }
 // ¿Esa persona es alguien a quien yo le puedo escribir? (la misma regla que listMessagePeople, para una sola)
-function listMessagePeopleHas(clientId, userId, otherId) {
+function listMessagePeopleHas(clientId, userId, otherId, node) {
     const me = db.prepare('SELECT COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
     const other = db.prepare('SELECT active, COALESCE(is_test_account, 0) AS isTest FROM users WHERE id = ? AND client_id = ?').get(otherId, clientId);
-    return !!(me && other && other.active !== 0 && other.isTest === me.isTest && messagesAccessChecker(clientId)(otherId));
+    return !!(me && other && other.active !== 0 && other.isTest === me.isTest && messagesNodeOk(messagesNodesChecker(clientId)(otherId), node));
 }
 const chatOtherId = (conv, userId) => (conv.user_low_id === userId ? conv.user_high_id : conv.user_low_id);
 // El hilo de un chat visto por esa persona: null si la conversación no es suya (404). canRead siempre; canPost mientras la otra persona siga activa; sin menciones. Al comentar sube last_message_at.
@@ -20624,6 +20679,112 @@ function resolveChatThread(clientId, userId, id) {
         label: threadUserName(otherId, ''), canRead: true, canPost: active, postError: active ? null : 'MESSAGES_PERSON_INACTIVE', canMention: false, participants: [], maxComments: MESSAGE_LIMITS.messagesPerChat,
         afterPost: () => db.prepare('UPDATE chat_conversations SET last_message_at = ? WHERE id = ?').run(workPlanNow(), conv.id),
     };
+}
+// ---- Grupos (Mensajes tipo Teams, pieza 1) ----
+// Un grupo es de personas que elige quien lo crea (los canales por área o sitio llegan en otra pieza). Quien lo crea es administradora del grupo; las administradoras agregan, quitan y renombran; cualquiera puede salir. Los mensajes son los de siempre (inmutables).
+// Solo se agrega a quien hoy puede participar en grupos (activa, de la misma compañía y tipo de cuenta, con Mensajes › Grupos).
+const groupText = (text) => String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+const groupIdsOf = (list) => (Array.isArray(list) ? list.map((n) => (typeof n === 'number' || (typeof n === 'string' && /^\d+$/.test(n)) ? Number(n) : NaN)) : []);
+function chatGroupMembers(groupId) {
+    return db.prepare(`SELECT m.user_id AS userId, m.role, u.active FROM chat_group_members m LEFT JOIN users u ON u.id = m.user_id WHERE m.group_id = ? AND m.left_at IS NULL ORDER BY CASE m.role WHEN 'admin' THEN 0 ELSE 1 END, m.added_at, m.user_id`).all(groupId)
+        .map((m) => ({ id: m.userId, name: threadUserName(m.userId, ''), role: m.role, active: m.active == null ? true : m.active !== 0 }));
+}
+// El grupo visto por esa persona: null si no existe o ya no es integrante (404).
+function getChatGroup(clientId, userId, id) {
+    const gid = Number(id);
+    if (!Number.isInteger(gid)) return null;
+    const g = db.prepare('SELECT * FROM chat_groups WHERE id = ? AND client_id = ?').get(gid, clientId);
+    const me = g ? db.prepare('SELECT role FROM chat_group_members WHERE group_id = ? AND user_id = ? AND left_at IS NULL').get(gid, userId) : null;
+    if (!g || !me) return null;
+    return { id: g.id, name: g.name, createdBy: g.created_by, createdAt: g.created_at, isAdmin: me.role === 'admin', meId: userId, members: chatGroupMembers(gid) };
+}
+function createChatGroup(clientId, userId, nameRaw, memberIds) {
+    const name = groupText(nameRaw);
+    if (!name || Array.from(name).length > MESSAGE_LIMITS.groupName) return { error: 'MESSAGES_GROUP_NAME' };
+    const others = [...new Set(groupIdsOf(memberIds))].filter((id) => id !== userId);
+    if (!others.length || others.some((id) => !Number.isInteger(id))) return { error: 'MESSAGES_GROUP_MEMBERS' };
+    if (others.length + 1 > MESSAGE_LIMITS.groupMembers) return { error: 'MESSAGES_GROUP_FULL' };
+    if (others.some((id) => !listMessagePeopleHas(clientId, userId, id, 'groups'))) return { error: 'MESSAGES_PERSON_INVALID' };
+    const now = workPlanNow();
+    let gid = 0;
+    db.transaction(() => {
+        gid = Number(db.prepare('INSERT INTO chat_groups (client_id, name, created_by, created_at) VALUES (?, ?, ?, ?)').run(clientId, name, userId, now).lastInsertRowid);
+        const ins = db.prepare('INSERT INTO chat_group_members (group_id, user_id, role, added_at, added_by) VALUES (?, ?, ?, ?, ?)');
+        ins.run(gid, userId, 'admin', now, userId);
+        others.forEach((id) => ins.run(gid, id, 'member', now, userId));
+    })();
+    return { group: getChatGroup(clientId, userId, gid) };
+}
+function renameChatGroup(clientId, userId, id, nameRaw) {
+    const g = getChatGroup(clientId, userId, id);
+    if (!g) return { error: 'MESSAGES_GROUP_NOT_FOUND' };
+    if (!g.isAdmin) return { error: 'MESSAGES_GROUP_FORBIDDEN' };
+    const name = groupText(nameRaw);
+    if (!name || Array.from(name).length > MESSAGE_LIMITS.groupName) return { error: 'MESSAGES_GROUP_NAME' };
+    db.prepare('UPDATE chat_groups SET name = ? WHERE id = ?').run(name, g.id);
+    return { group: getChatGroup(clientId, userId, g.id) };
+}
+function addChatGroupMembers(clientId, userId, id, memberIds) {
+    const g = getChatGroup(clientId, userId, id);
+    if (!g) return { error: 'MESSAGES_GROUP_NOT_FOUND' };
+    if (!g.isAdmin) return { error: 'MESSAGES_GROUP_FORBIDDEN' };
+    const ids = [...new Set(groupIdsOf(memberIds))];
+    if (!ids.length || ids.some((n) => !Number.isInteger(n))) return { error: 'MESSAGES_GROUP_MEMBERS' };
+    const current = new Set(g.members.map((m) => m.id));
+    const fresh = ids.filter((n) => !current.has(n));
+    if (g.members.length + fresh.length > MESSAGE_LIMITS.groupMembers) return { error: 'MESSAGES_GROUP_FULL' };
+    if (fresh.some((n) => !listMessagePeopleHas(clientId, userId, n, 'groups'))) return { error: 'MESSAGES_PERSON_INVALID' };
+    const now = workPlanNow();
+    db.transaction(() => {
+        fresh.forEach((n) => db.prepare(`INSERT INTO chat_group_members (group_id, user_id, role, added_at, added_by) VALUES (?, ?, 'member', ?, ?)
+            ON CONFLICT(group_id, user_id) DO UPDATE SET left_at = NULL, role = 'member', added_at = excluded.added_at, added_by = excluded.added_by`).run(g.id, n, now, userId));
+    })();
+    return { group: getChatGroup(clientId, userId, g.id) };
+}
+// Quitar a alguien (solo administradoras) o salir yo (cualquiera). Si sale la última administradora y quedan personas, la integrante más antigua pasa a administrar. Devuelve el grupo, o { left: true } si quien salió fui yo.
+function removeChatGroupMember(clientId, userId, id, targetId) {
+    const g = getChatGroup(clientId, userId, id);
+    if (!g) return { error: 'MESSAGES_GROUP_NOT_FOUND' };
+    const target = Number(targetId);
+    if (!Number.isInteger(target) || !g.members.some((m) => m.id === target)) return { error: 'MESSAGES_GROUP_NOT_FOUND' };
+    if (target !== userId && !g.isAdmin) return { error: 'MESSAGES_GROUP_FORBIDDEN' };
+    const now = workPlanNow();
+    db.transaction(() => {
+        db.prepare('UPDATE chat_group_members SET left_at = ? WHERE group_id = ? AND user_id = ? AND left_at IS NULL').run(now, g.id, target);
+        const rest = chatGroupMembers(g.id);
+        if (rest.length && !rest.some((m) => m.role === 'admin')) db.prepare("UPDATE chat_group_members SET role = 'admin' WHERE group_id = ? AND user_id = ?").run(g.id, rest[0].id);
+    })();
+    return target === userId ? { left: true } : { group: getChatGroup(clientId, userId, g.id) };
+}
+// El hilo de un grupo visto por esa persona: null si no es integrante (404). Todas las integrantes activas se pueden mencionar.
+function resolveGroupThread(clientId, userId, id) {
+    const g = getChatGroup(clientId, userId, id);
+    if (!g) return null;
+    return {
+        label: g.name, canRead: true, canPost: true, postError: null, canMention: true, participants: g.members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name })), maxComments: MESSAGE_LIMITS.messagesPerChat,
+        afterPost: () => db.prepare('UPDATE chat_groups SET last_message_at = ? WHERE id = ?').run(workPlanNow(), g.id),
+    };
+}
+// Mis grupos (aunque todavía no tengan mensajes), del que tuvo movimiento más reciente al más viejo: nombre, cuántas personas, el último mensaje (≤ 160), de quién, si fue mío, cuántos sin leer y si alguno me menciona.
+function listChatGroups(clientId, userId) {
+    const rows = db.prepare('SELECT g.*, m.role AS myRole FROM chat_groups g JOIN chat_group_members m ON m.group_id = g.id AND m.user_id = ? AND m.left_at IS NULL WHERE g.client_id = ?').all(userId, clientId);
+    if (!rows.length) return [];
+    const ids = rows.map((g) => g.id);
+    const marks = ids.map(() => '?').join(',');
+    const lasts = new Map(db.prepare(`SELECT c.* FROM thread_comments c JOIN (SELECT thread_id, MAX(id) AS mid FROM thread_comments WHERE client_id = ? AND thread_type = 'chat-group' AND thread_id IN (${marks}) GROUP BY thread_id) m ON c.id = m.mid`).all(clientId, ...ids).map((c) => [c.thread_id, c]));
+    const unreadSql = (extra) => `SELECT c.thread_id AS id, COUNT(*) AS n FROM thread_comments c LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'chat-group' AND r.thread_id = c.thread_id ${extra}
+        WHERE c.client_id = ? AND c.thread_type = 'chat-group' AND c.thread_id IN (${marks}) AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) GROUP BY c.thread_id`;
+    const unread = new Map(db.prepare(unreadSql('')).all(userId, clientId, ...ids, userId).map((r) => [r.id, r.n]));
+    const mentioned = new Set(db.prepare(unreadSql('JOIN thread_comment_mentions tm ON tm.comment_id = c.id AND tm.user_id = ?')).all(userId, userId, clientId, ...ids, userId).map((r) => r.id));
+    const counts = new Map(db.prepare(`SELECT group_id AS id, COUNT(*) AS n FROM chat_group_members WHERE left_at IS NULL AND group_id IN (${marks}) GROUP BY group_id`).all(...ids).map((r) => [r.id, r.n]));
+    return rows.map((g) => {
+        const last = lasts.get(g.id);
+        return {
+            id: g.id, name: g.name, memberCount: counts.get(g.id) || 0, isAdmin: g.myRole === 'admin', createdAt: g.created_at, lastAt: last ? last.created_at : '',
+            lastBody: last ? Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join('') : '', lastMine: !!last && last.author_user_id === userId, lastAuthorName: last ? threadUserName(last.author_user_id, last.author_name) : '',
+            unreadCount: unread.get(g.id) || 0, mentionsMe: mentioned.has(g.id), _at: last ? last.created_at : g.created_at,
+        };
+    }).sort((a, b) => (a._at < b._at ? 1 : a._at > b._at ? -1 : b.id - a.id)).map(({ _at, ...group }) => group);
 }
 // Mis conversaciones con al menos un mensaje, de la más reciente a la más vieja: la otra persona, el último mensaje (≤ 160), si fue mío y cuántos mensajes de la otra persona me faltan por leer.
 function listChats(clientId, userId) {
@@ -20642,14 +20803,41 @@ function listChats(clientId, userId) {
     }).sort((a, b) => b._lastId - a._lastId).map(({ _lastId, ...chat }) => chat);
 }
 // Los mensajes de chat sin leer (total y en cuántas conversaciones).
-function chatUnreadSummary(clientId, userId) {
+function groupUnreadRows(clientId, userId) {
+    return db.prepare(`SELECT c.thread_id AS id, COUNT(*) AS n FROM thread_comments c JOIN chat_groups g ON g.id = c.thread_id AND g.client_id = c.client_id
+        JOIN chat_group_members m ON m.group_id = c.thread_id AND m.user_id = ? AND m.left_at IS NULL
+        LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'chat-group' AND r.thread_id = c.thread_id
+        WHERE c.client_id = ? AND c.thread_type = 'chat-group' AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) GROUP BY c.thread_id`).all(userId, userId, clientId, userId);
+}
+function chatUnreadSummary(clientId, userId, nodes) {
     const rows = db.prepare(`SELECT c.thread_id AS id, COUNT(*) AS n FROM thread_comments c JOIN chat_conversations v ON v.id = c.thread_id AND v.client_id = c.client_id AND (v.user_low_id = ? OR v.user_high_id = ?)
         LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'chat' AND r.thread_id = c.thread_id
         WHERE c.client_id = ? AND c.thread_type = 'chat' AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) GROUP BY c.thread_id`).all(userId, userId, userId, clientId, userId);
-    return { unreadMessages: rows.reduce((s, r) => s + r.n, 0), unreadChats: rows.length };
+    const groups = nodes && !nodes.groups ? [] : groupUnreadRows(clientId, userId);
+    const chats = nodes && !nodes.chats ? [] : rows;
+    return { unreadMessages: chats.reduce((s, r) => s + r.n, 0) + groups.reduce((s, r) => s + r.n, 0), unreadChats: chats.length + groups.length, unreadGroups: groups.length };
 }
 // Los hilos de CHAT con mensajes sin leer, con la misma forma que los de planes (listUnreadCommentThreads): label = nombre de la otra persona, sin plan.
 function listUnreadChatThreads(clientId, userId) {
+    const groupThreads = listUnreadGroupThreads(clientId, userId);
+    const chatThreads = listUnreadOneToOneThreads(clientId, userId);
+    return [...chatThreads, ...groupThreads];
+}
+function listUnreadGroupThreads(clientId, userId) {
+    const nodes = messagesNodesChecker(clientId)(userId);
+    if (!nodes.groups) return [];
+    const rows = groupUnreadRows(clientId, userId);
+    if (!rows.length) return [];
+    return rows.map((g) => {
+        const last = db.prepare("SELECT * FROM thread_comments WHERE client_id = ? AND thread_type = 'chat-group' AND thread_id = ? ORDER BY id DESC LIMIT 1").get(clientId, g.id);
+        const group = db.prepare('SELECT name FROM chat_groups WHERE id = ?').get(g.id);
+        return {
+            threadType: 'chat-group', threadId: g.id, label: group ? group.name : '', planId: null, planTitle: '', unreadCount: g.n,
+            lastCommentAt: last.created_at, lastAuthorName: threadUserName(last.author_user_id, last.author_name), lastBody: Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join(''), mentionsMe: false,
+        };
+    });
+}
+function listUnreadOneToOneThreads(clientId, userId) {
     const rows = db.prepare(`SELECT c.thread_id AS threadId, COUNT(*) AS unreadCount, MAX(c.id) AS lastId FROM thread_comments c JOIN chat_conversations v ON v.id = c.thread_id AND v.client_id = c.client_id AND (v.user_low_id = ? OR v.user_high_id = ?)
         LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'chat' AND r.thread_id = c.thread_id
         WHERE c.client_id = ? AND c.thread_type = 'chat' AND c.author_user_id != ? AND c.id > COALESCE(r.last_read_comment_id, 0) GROUP BY c.thread_id`).all(userId, userId, userId, clientId, userId);
@@ -20673,11 +20861,12 @@ function countNewWorkPlans(clientId, userId) {
 }
 // Lo del globito del botón Mensajes: mensajes de chat sin leer (y en cuántos chats), comentarios de planes sin leer y planes nuevos. Lo de planes solo cuenta para quien puede abrir la pantalla Planes de trabajo.
 function messagesSummary(clientId, userId) {
-    const chat = chatUnreadSummary(clientId, userId);
+    const nodes = messagesNodesChecker(clientId)(userId);
+    const chat = chatUnreadSummary(clientId, userId, nodes);
     const hasPlans = workPlanScreenChecker(clientId)(userId);
     const unreadComments = hasPlans ? countUnreadComments(clientId, userId, { chats: false }) : 0;
     const newPlans = hasPlans ? countNewWorkPlans(clientId, userId) : 0;
-    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadComments, newPlans, total: chat.unreadMessages + unreadComments + newPlans };
+    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, total: chat.unreadMessages + unreadComments + newPlans, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup } };
 }
 const noticeDay = (ymd, add) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + add)).toISOString().slice(0, 10); };
 const noticeUtc = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return Date.UTC(y, m - 1, d); };
@@ -24188,6 +24377,6 @@ module.exports = {
     getUserGrantChangeLog,
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, TEAM_LIMITS, teamActivityState, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem,
     addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan,
-    MESSAGE_LIMITS, messagesAccessChecker, listMessagePeople, openChat, resolveChatThread, listChats, messagesSummary, listMessageNotices,
+    MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, messagesSummary, listMessageNotices,
     THREAD_LIMITS, listThreadComments, addThreadComment, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
 };

@@ -5,7 +5,14 @@
       "items": [
         { "id": "home", "labelKey": "menu.home", "icon": "bx-home-alt-2", "href": "#" },
         { "id": "panel", "labelKey": "menu.panel", "icon": "bx-grid-alt", "href": "Panel.html" },
-        { "id": "btn-mensajes", "labelKey": "main.messages", "icon": "bx-message", "href": "#", "permissionOnly": true },
+        {
+          "id": "btn-mensajes", "labelKey": "main.messages", "icon": "bx-message", "href": "#", "permissionOnly": true,
+          "submenu": [
+            { "id": "msg-chats", "labelKey": "main.messagesNode_chats", "icon": "bx-chat", "href": "#", "permissionOnly": true },
+            { "id": "msg-grupos", "labelKey": "main.messagesNode_groups", "icon": "bx-group", "href": "#", "permissionOnly": true },
+            { "id": "msg-crear-grupo", "labelKey": "main.messagesNode_createGroup", "icon": "bx-plus-circle", "href": "#", "permissionOnly": true }
+          ]
+        },
         { "id": "btn-chatbot", "labelKey": "main.chatbot", "icon": "bx-bot", "href": "#", "permissionOnly": true },
         {
           "id": "btn-notificaciones", "labelKey": "main.notifications", "icon": "bx-bell", "href": "#", "permissionOnly": true,

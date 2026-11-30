@@ -1540,6 +1540,43 @@
     .msg-chat .thr-root{ flex: 1; }
     .msg-chat .thr-list{ flex: 1; max-height: none; }
     .msg-pick{ display: flex; flex-direction: column; min-height: 0; }
+    /* Mensajes tipo Teams, pieza 1: «Nuevo mensaje ▾», grupos, personas atenuadas, elegir personas e información del grupo */
+    .msg-newwrap{ position: relative; display: inline-flex; }
+    .msg-newmenu{ position: absolute; z-index: 5; top: calc(100% + 0.3rem); right: 0; min-width: 15rem; display: grid; gap: 0.1rem; padding: 0.3rem; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 0.7rem; box-shadow: 0 8px 22px var(--shadow-border); }
+    .msg-newmenu[hidden]{ display: none; }
+    .msg-newmenu button{ display: grid; gap: 0.05rem; text-align: left; border: 0; background: transparent; color: inherit; padding: 0.45rem 0.65rem; border-radius: 0.5rem; font: inherit; cursor: pointer; }
+    .msg-newmenu button b{ font-size: 0.8rem; }
+    .msg-newmenu button small{ font-size: 0.68rem; opacity: 0.7; }
+    .msg-newmenu button:hover, .msg-newmenu button:focus-visible{ background: var(--color-bg); }
+    .msg-head-name{ display: grid; gap: 0.05rem; text-align: left; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; min-width: 0; padding: 0.1rem 0.3rem; border-radius: 0.5rem; }
+    .msg-head-name:hover{ background: var(--color-bg); }
+    .msg-head-name small{ font-size: 0.64rem; opacity: 0.7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .msg-lbl{ display: block; margin: 0.6rem 1rem 0; font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; }
+    .msg-sect{ padding: 0.6rem 1rem 0.2rem; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.65; }
+    .msg-item.msg-off{ opacity: 0.62; cursor: default; }
+    .msg-item.msg-off:hover{ background: transparent; }
+    .msg-lock{ display: block; color: #8a5a00; }
+    .msg-lock a{ color: var(--color-accent); font-weight: 600; }
+    .msg-selectable{ cursor: pointer; }
+    .msg-selectable.msg-on{ background: color-mix(in srgb, var(--color-accent) 9%, transparent); }
+    .msg-check{ align-self: center; font-size: 1.2rem; color: var(--color-accent); }
+    .msg-chips{ display: flex; flex-wrap: wrap; gap: 0.3rem; padding: 0 1rem; }
+    .msg-chips:empty{ display: none; }
+    .msg-chip{ display: inline-flex; align-items: center; gap: 0.2rem; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); font-size: 0.7rem; font-weight: 600; padding: 0.05rem 0.2rem 0.05rem 0.6rem; }
+    .msg-chip button{ border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 0.9rem; line-height: 1; padding: 0 0.3rem; }
+    .msg-pick-foot{ display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.7rem 1rem; border-top: 1px solid var(--color-border); margin-top: auto; position: sticky; bottom: 0; background: var(--color-surface); }
+    .msg-sel-count{ font-size: 0.74rem; opacity: 0.75; }
+    .msg-info{ display: flex; flex-direction: column; min-height: 0; }
+    .msg-group-name{ display: grid; gap: 0.25rem; padding: 0.4rem 1rem 0.2rem; }
+    .msg-group-name .msg-lbl{ margin: 0.2rem 0 0; }
+    .msg-group-name .msg-search{ margin: 0; flex: 1; min-width: 0; }
+    .msg-inline{ display: flex; gap: 0.4rem; align-items: center; }
+    .msg-info-h{ display: flex; justify-content: space-between; align-items: center; padding: 0.6rem 1rem 0.3rem; font-size: 0.8rem; }
+    .msg-member{ display: grid; grid-template-columns: 2.2rem minmax(0, 1fr) auto auto; gap: 0.65rem; align-items: center; padding: 0.5rem 1rem; border-bottom: 1px solid var(--color-border); }
+    .msg-member .msg-main b{ font-size: 0.82rem; }
+    .msg-x{ display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; font-size: 1.1rem; }
+    .msg-x:hover{ background: var(--color-bg); }
+    .msg-leave{ margin: 0.9rem 1rem 1rem; align-self: flex-start; color: #c0392b; }
     .msg-search{ margin: 0.7rem 1rem; padding: 0.5rem 0.8rem; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-surface); color: var(--color-text-primary); font-family: inherit; font-size: 0.82rem; }
     @media (max-width: 640px){
         .msg-panel{ top: 4rem; right: 0.5rem; left: 0.5rem; width: auto; max-width: none; }

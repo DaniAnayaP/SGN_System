@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
-// Mensajes (pieza 2c de Planes de trabajo): el panel del botón Mensajes de la barra de arriba. Cuatro pestañas: Todo (lo más nuevo de las otras tres, junto), Chats (conversaciones 1 a 1 con personas de la misma compañía),
-// Planes (tus planes de trabajo con su avance y lo que traen sin leer) y Avisos (te compartieron un plan, te mencionaron, algo a tu cargo vence). Cada chat es un hilo genérico (Threads.js, tipo «chat»): los mensajes no se editan
-// ni se borran. El servidor decide todo (server.js, /api/business/messages/*): aquí solo se dibuja. Dashboard.js carga este archivo la primera vez que se toca el botón, pinta el globito de «sin leer» y lo actualiza cada minuto.
+// Mensajes (pieza 2c de Planes de trabajo y pieza 1 de «Mensajes tipo Teams»): el panel del botón Mensajes de la barra de arriba. Pestañas: Todo (lo más nuevo, junto), Chats (conversaciones 1 a 1 con personas de la misma compañía),
+// Grupos (personas que elige quien lo crea; se pueden mencionar con @), Planes (tus planes de trabajo con su avance y lo que traen sin leer) y Avisos (te compartieron un plan, te mencionaron, algo a tu cargo vence).
+// Cada chat y cada grupo es un hilo genérico (Threads.js, tipos «chat» y «chat-group»): los mensajes no se editan ni se borran. Cada parte (Chats, Grupos, Crear grupo) es una hoja del árbol de accesos y el servidor decide todo
+// (server.js, /api/business/messages/*): aquí solo se dibuja. Dashboard.js carga este archivo la primera vez que se toca el botón, pinta el globito de «sin leer» y lo actualiza cada minuto.
 // Módulo global: Messages.toggle() / open() / close().
 // ---------------------------------------------------------------------------
 (function () {
@@ -20,13 +21,14 @@ const pad2 = (n) => String(n).padStart(2, '0');
 const todayYmd = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
 // «2026-03-18 15:04:05.123» (UTC) → «10:42» si es de hoy en la zona de quien lo ve, «18 mar» si no
 function whenText(at) {
+    if (!at) return '';
     const d = new Date(`${String(at).replace(' ', 'T')}Z`);
     if (Number.isNaN(d.getTime())) return '';
     const now = new Date();
     if (d.toDateString() === now.toDateString()) return d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
     return d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 }
-const stampMs = (at) => { const d = new Date(`${String(at).replace(' ', 'T')}Z`); return Number.isNaN(d.getTime()) ? 0 : d.getTime(); };
+const stampMs = (at) => { const d = new Date(`${String(at || '').replace(' ', 'T')}Z`); return Number.isNaN(d.getTime()) ? 0 : d.getTime(); };
 
 async function api(method, path, body) {
     const res = await fetch(`${API}${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -39,10 +41,20 @@ async function plansApi() {
     if (!res.ok) return null; // sin la pantalla de planes: la pestaña no sale
     return res.json().catch(() => null);
 }
+// El texto de un error del servidor en el idioma de la pantalla (por su código).
+function errText(err) {
+    const code = err && err.body && err.body.code;
+    const key = `main.msgErr_${code}`;
+    const text = code ? Dashboard.t(key) : key;
+    return text !== key ? text : t('main.msgErr_default');
+}
 
 let panel = null;
-let state = { tab: 'all', view: 'list', chats: [], plans: null, notices: [], summary: null, people: [], peopleQuery: '', activeChat: null, loading: false, error: '' };
-let controller = null; // el hilo del chat abierto
+let state = {
+    tab: 'all', view: 'list', chats: [], groups: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false },
+    people: [], blocked: [], canGrant: false, peopleQuery: '', activeChat: null, activeGroup: null, group: null, pick: null, loading: false, error: '',
+};
+let controller = null; // el hilo del chat o del grupo abierto
 let pollTimer = 0;
 
 const isOpen = () => !!panel && panel.classList.contains('open');
@@ -53,14 +65,18 @@ async function loadAll() {
     state.loading = true;
     try {
         const [chats, notices, summary, plans] = await Promise.all([
-            api('GET', '/chats').catch(() => ({ chats: [] })),
+            api('GET', '/chats').catch(() => ({ chats: [], groups: [] })),
             api('GET', `/notices?today=${todayYmd()}`).catch(() => ({ notices: [] })),
             api('GET', '/summary').catch(() => null),
             plansApi(),
         ]);
         state.chats = chats.chats || [];
+        state.groups = chats.groups || [];
         state.notices = notices.notices || [];
         state.summary = summary;
+        const canBefore = JSON.stringify(state.can);
+        if (summary && summary.can) state.can = summary.can;
+        state.canChanged = JSON.stringify(state.can) !== canBefore;
         state.plans = plans ? (plans.plans || []) : null;
         state.error = '';
     } catch (err) {
@@ -68,12 +84,12 @@ async function loadAll() {
     }
     state.loading = false;
     if (window.Dashboard && Dashboard.setMessagesBadge && state.summary) Dashboard.setMessagesBadge(state.summary.total || 0);
-    if (isOpen() && state.view === 'list') renderBody();
+    if (isOpen() && state.view === 'list') { if (state.canChanged) renderListHead(); renderBody(); } // el botón «Nuevo mensaje» depende de lo que esta persona puede hacer (llega con el resumen)
 }
 
 // ---- lo que se dibuja ---------------------------------------------------------------------------------------------------------------------------
 const planHref = (planId, itemId) => `PlanesTrabajo.html#plan=${planId}${itemId ? `&item=${itemId}` : ''}`;
-const KIND_TAG = { chat: ['main.msgTagChat', 'g'], plan: ['main.msgTagPlan', 'v'], shared: ['main.msgTagPlan', 'v'], mention: ['main.msgTagMention', ''], due: ['main.msgTagDue', 'w'] };
+const KIND_TAG = { chat: ['main.msgTagChat', 'g'], group: ['main.msgTagGroup', 'g'], plan: ['main.msgTagPlan', 'v'], shared: ['main.msgTagPlan', 'v'], mention: ['main.msgTagMention', ''], due: ['main.msgTagDue', 'w'] };
 const tag = (kind) => { const [key, tone] = KIND_TAG[kind] || ['main.msgTagPlan', 'v']; return `<span class="msg-tag${tone ? ` msg-tag-${tone}` : ''}">${esc(t(key))}</span>`; };
 function item({ av, avClass, title, time, text, tags, unread, attrs }) {
     return `<button type="button" class="msg-item${unread ? ' msg-unread' : ''}" ${attrs}><span class="msg-av${avClass ? ` ${avClass}` : ''}" aria-hidden="true">${esc(av)}</span>
@@ -81,6 +97,12 @@ function item({ av, avClass, title, time, text, tags, unread, attrs }) {
         ${unread ? `<span class="msg-count">${unread === true ? '' : esc(unread)}</span>` : '<span></span>'}</button>`;
 }
 const chatItem = (c) => item({ av: initials(c.userName), title: c.userName, time: whenText(c.lastAt), text: `${c.lastMine ? `${t('main.msgYou')}: ` : ''}${c.lastBody}`, tags: tag('chat'), unread: c.unreadCount || 0, attrs: `data-msg-chat="${c.id}"` });
+function groupItem(g) {
+    const first = String(g.lastAuthorName || '').trim().split(/\s+/)[0];
+    const text = g.lastBody ? `${g.lastMine ? t('main.msgYou') : first}: ${g.lastBody}` : t('main.msgGroupNoMsgs', { n: g.memberCount });
+    const unread = g.unreadCount ? (g.mentionsMe ? `@${g.unreadCount}` : g.unreadCount) : 0;
+    return item({ av: initials(g.name), avClass: 'msg-av-sq', title: g.name, time: whenText(g.lastAt || g.createdAt), text, tags: `${tag('group')}<span class="msg-tag">${esc(t('main.msgPeopleN', { n: g.memberCount }))}</span>`, unread, attrs: `data-msg-group="${g.id}"` });
+}
 // El servidor manda el aviso en piezas (params) y aquí se arma en el idioma de quien lo ve; title y text (en español) son solo el respaldo si no vienen.
 function noticeTexts(n) {
     const p = n.params;
@@ -110,20 +132,22 @@ function planItem(p) {
         <span class="msg-meter" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, p.progress || 0))}%"></i></span>
         <span class="msg-text">${esc(sub)} · ${p.progress || 0}%${p.unreadComments ? ` · ${esc(t('main.wpUnreadComments', { n: p.unreadComments }))}` : ''}</span></span><span class="msg-go">${esc(t('main.wpOpen'))} ›</span></button>`;
 }
-function emptyNote(key) { return `<p class="msg-empty">${esc(t(key))}</p>`; }
+function emptyNote(key, params) { return `<p class="msg-empty">${esc(t(key, params))}</p>`; }
 
 function listHtml() {
     if (state.error) return `<p class="msg-empty msg-error">${esc(state.error)}</p>`;
     if (state.loading && !state.summary) return emptyNote('main.msgLoading');
     if (state.tab === 'chats') return state.chats.length ? state.chats.map(chatItem).join('') : emptyNote('main.msgNoChats');
+    if (state.tab === 'groups') return state.groups.length ? state.groups.map(groupItem).join('') : emptyNote(state.can.createGroup ? 'main.msgNoGroupsCan' : 'main.msgNoGroups');
     if (state.tab === 'plans') {
         if (!state.plans || !state.plans.length) return emptyNote('main.msgNoPlans');
         return state.plans.map(planItem).join('');
     }
     if (state.tab === 'notices') return state.notices.length ? state.notices.map(noticeItem).join('') : emptyNote('main.msgNoNotices');
-    // Todo: lo más nuevo de las tres, junto, con lo sin leer primero
+    // Todo: lo más nuevo de todo, junto, con lo sin leer primero
     const rows = [];
     state.chats.forEach((c) => rows.push({ at: stampMs(c.lastAt), unread: c.unreadCount > 0, html: chatItem(c) }));
+    state.groups.forEach((g) => rows.push({ at: stampMs(g.lastAt || g.createdAt), unread: g.unreadCount > 0, html: groupItem(g) }));
     state.notices.forEach((n) => rows.push({ at: n.kind === 'due' ? Date.now() : stampMs(n.at), unread: !!n.unread, html: noticeItem(n) }));
     // un plan recién compartido ya sale como aviso («te compartió un plan»): no se repite como renglón del plan
     const sharedNoticePlans = new Set(state.notices.filter((n) => n.kind === 'shared').map((n) => n.planId));
@@ -131,16 +155,23 @@ function listHtml() {
     rows.sort((a, b) => (Number(b.unread) - Number(a.unread)) || (b.at - a.at));
     return rows.length ? rows.slice(0, 60).map((r) => r.html).join('') : emptyNote('main.msgNothingNew');
 }
+function availableTabs() {
+    const tabs = [['all', 'main.msgTabAll']];
+    if (state.can.chats) tabs.push(['chats', 'main.msgTabChats']);
+    if (state.can.groups) tabs.push(['groups', 'main.msgTabGroups']);
+    if (state.plans) tabs.push(['plans', 'main.msgTabPlans']);
+    tabs.push(['notices', 'main.msgTabNotices']);
+    return tabs;
+}
 function tabCounts() {
     const s = state.summary || {};
     const plansUnread = (state.plans || []).filter((p) => p.isNew || p.unreadComments).length;
-    return { all: s.total || 0, chats: s.unreadChats || 0, plans: plansUnread, notices: state.notices.filter((n) => n.unread).length };
+    return { all: s.total || 0, chats: state.chats.filter((c) => c.unreadCount > 0).length, groups: state.groups.filter((g) => g.unreadCount > 0).length, plans: plansUnread, notices: state.notices.filter((n) => n.unread).length };
 }
 function tabsHtml() {
     const counts = tabCounts();
-    const tabs = [['all', 'main.msgTabAll'], ['chats', 'main.msgTabChats']];
-    if (state.plans) tabs.push(['plans', 'main.msgTabPlans']);
-    tabs.push(['notices', 'main.msgTabNotices']);
+    const tabs = availableTabs();
+    if (!tabs.some(([key]) => key === state.tab)) state.tab = 'all'; // la parte de esta pestaña ya no está disponible para esta persona
     return `<div class="msg-tabs" role="tablist" data-help-key="msgTabs">${tabs.map(([key, label]) => `<button type="button" role="tab" class="msg-tab${state.tab === key ? ' active' : ''}" aria-selected="${state.tab === key}" data-msg-tab="${key}">${esc(t(label))}${counts[key] ? `<i>${counts[key]}</i>` : ''}</button>`).join('')}</div>`;
 }
 function footerHtml() {
@@ -156,65 +187,197 @@ function renderBody() {
     body.scrollTop = keepScroll;
 }
 
-// ---- vistas: lista, chat y nuevo mensaje ----------------------------------------------------------------------------------------------------------
+// ---- cabeceras ----------------------------------------------------------------------------------------------------------------------------------
+const closeBtn = () => `<button type="button" class="msg-close" data-msg-act="close" aria-label="${esc(t('main.msgClose'))}" title="${esc(t('main.msgClose'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
+const backBtn = (to) => `<button type="button" class="msg-back" data-msg-act="back" data-to="${to || 'list'}" aria-label="${esc(t('main.msgBack'))}" title="${esc(t('main.msgBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button>`;
+// «Nuevo mensaje ▾»: chat y grupo (cada uno solo si esa persona tiene su hoja del árbol). Con una sola opción, el botón la abre directo.
+function newButtonHtml() {
+    const opts = [];
+    if (state.can.chats) opts.push(['chat', 'main.msgNewChat', 'main.msgNewChatHint']);
+    if (state.can.createGroup && state.can.groups) opts.push(['group', 'main.msgNewGroup', 'main.msgNewGroupHint']);
+    if (!opts.length) return '';
+    const single = opts.length === 1 ? ` data-single="${opts[0][0]}"` : '';
+    const menu = opts.length > 1 ? `<div class="msg-newmenu" role="menu" hidden>${opts.map(([key, label, hint]) => `<button type="button" role="menuitem" data-msg-new="${key}"><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></button>`).join('')}</div>` : '';
+    return `<span class="msg-newwrap"><button type="button" class="btn btn-secondary msg-new" data-msg-act="newmenu"${single} aria-haspopup="${opts.length > 1}" aria-expanded="false" data-help-key="msgNew"><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.msgNew'))}${opts.length > 1 ? ' <i class="bx bx-chevron-down" aria-hidden="true"></i>' : ''}</button>${menu}</span>`;
+}
+function setHead(html, inChat) {
+    panel.classList.toggle('msg-in-chat', !!inChat);
+    panel.querySelector('.msg-head').innerHTML = html;
+    panel.querySelector('.msg-tabs-wrap').hidden = !!inChat;
+}
+
+// ---- vistas: lista, chat, grupo, información del grupo y elegir personas -------------------------------------------------------------------------
+function renderListHead() { setHead(`<b class="msg-title">${esc(t('main.msgTitle'))}</b><span class="msg-head-actions">${newButtonHtml()}${closeBtn()}</span>`, false); }
 function showList() {
     destroyThread();
     state.view = 'list';
     state.activeChat = null;
-    panel.classList.remove('msg-in-chat');
-    panel.querySelector('.msg-head').innerHTML = `<b class="msg-title">${esc(t('main.msgTitle'))}</b><span class="msg-head-actions"><button type="button" class="btn btn-secondary msg-new" data-msg-act="new" data-help-key="msgNew"><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.msgNew'))}</button><button type="button" class="msg-close" data-msg-act="close" aria-label="${esc(t('main.msgClose'))}" title="${esc(t('main.msgClose'))}"><i class="bx bx-x" aria-hidden="true"></i></button></span>`;
-    panel.querySelector('.msg-tabs-wrap').hidden = false;
+    state.activeGroup = null;
+    state.pick = null;
+    renderListHead();
     renderBody();
 }
 function openChat(chatId, name) {
     destroyThread();
     state.view = 'chat';
     state.activeChat = { id: chatId, name };
-    panel.classList.add('msg-in-chat');
-    panel.querySelector('.msg-head').innerHTML = `<span class="msg-head-chat"><button type="button" class="msg-back" data-msg-act="back" aria-label="${esc(t('main.msgBack'))}" title="${esc(t('main.msgBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button><b class="msg-title">${esc(name)}</b></span><button type="button" class="msg-close" data-msg-act="close" aria-label="${esc(t('main.msgClose'))}" title="${esc(t('main.msgClose'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
-    panel.querySelector('.msg-tabs-wrap').hidden = true;
+    setHead(`<span class="msg-head-chat">${backBtn('list')}<b class="msg-title">${esc(name)}</b></span>${closeBtn()}`, true);
     const body = panel.querySelector('.msg-body');
     body.innerHTML = '<div class="msg-chat"></div>';
     controller = Threads.mount(body.querySelector('.msg-chat'), { type: 'chat', id: chatId, mentions: false, onChange: () => { loadAll(); } });
 }
-async function openNew() {
+function openGroup(groupId, name, members) {
     destroyThread();
-    state.view = 'new';
-    state.peopleQuery = '';
-    panel.classList.add('msg-in-chat');
-    panel.querySelector('.msg-head').innerHTML = `<span class="msg-head-chat"><button type="button" class="msg-back" data-msg-act="back" aria-label="${esc(t('main.msgBack'))}" title="${esc(t('main.msgBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button><b class="msg-title">${esc(t('main.msgNew'))}</b></span><button type="button" class="msg-close" data-msg-act="close" aria-label="${esc(t('main.msgClose'))}" title="${esc(t('main.msgClose'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
-    panel.querySelector('.msg-tabs-wrap').hidden = true;
-    panel.querySelector('.msg-body').innerHTML = `<div class="msg-pick"><input type="search" class="msg-search" id="msg-people-q" placeholder="${esc(t('main.msgPickPlaceholder'))}" aria-label="${esc(t('main.msgPickPlaceholder'))}" autocomplete="off" data-help-key="msgPick"><div class="msg-list" id="msg-people"><p class="msg-empty">${esc(t('main.msgLoading'))}</p></div></div>`;
+    state.view = 'group';
+    state.activeGroup = { id: groupId, name, members: members || 0 };
+    const known = state.groups.find((g) => g.id === groupId);
+    const n = members || (known && known.memberCount) || 0;
+    setHead(`<span class="msg-head-chat">${backBtn('list')}<button type="button" class="msg-head-name" data-msg-act="groupinfo" data-help-key="msgGroupInfo"><b class="msg-title">${esc(name)}</b>${n ? `<small>${esc(t('main.msgPeopleN', { n }))} · ${esc(t('main.msgGroupSeePeople'))}</small>` : ''}</button></span>${closeBtn()}`, true);
+    const body = panel.querySelector('.msg-body');
+    body.innerHTML = '<div class="msg-chat"></div>';
+    controller = Threads.mount(body.querySelector('.msg-chat'), { type: 'chat-group', id: groupId, chat: true, onChange: () => { loadAll(); } });
+}
+// Las personas del grupo: renombrar y agregar o quitar (quien lo administra) y salir (todas).
+async function openGroupInfo(groupId) {
+    destroyThread();
+    state.view = 'groupinfo';
+    setHead(`<span class="msg-head-chat">${backBtn('group')}<b class="msg-title">${esc(t('main.msgGroupInfo'))}</b></span>${closeBtn()}`, true);
+    const body = panel.querySelector('.msg-body');
+    body.innerHTML = `<p class="msg-empty">${esc(t('main.msgLoading'))}</p>`;
     try {
-        const out = await api('GET', '/people');
-        state.people = out.people || [];
+        const out = await api('GET', `/groups/${groupId}`);
+        state.group = out.group;
+        state.activeGroup = { id: out.group.id, name: out.group.name, members: out.group.members.length };
+        drawGroupInfo();
     } catch (err) {
-        state.people = [];
+        body.innerHTML = `<p class="msg-empty msg-error">${esc(errText(err))}</p>`;
+    }
+}
+function drawGroupInfo() {
+    const g = state.group;
+    const body = panel && panel.querySelector('.msg-body');
+    if (!g || !body) return;
+    const nameRow = g.isAdmin
+        ? `<div class="msg-group-name"><label class="msg-lbl" for="msg-group-rename">${esc(t('main.msgGroupNameLabel'))}</label><span class="msg-inline"><input type="text" id="msg-group-rename" class="msg-search" maxlength="60" value="${esc(g.name)}" data-help-key="msgGroupName"><button type="button" class="btn btn-secondary" data-msg-act="grouprename">${esc(t('main.msgGroupRename'))}</button></span></div>`
+        : `<div class="msg-group-name"><span class="msg-lbl">${esc(t('main.msgGroupNameLabel'))}</span><b>${esc(g.name)}</b></div>`;
+    const members = g.members.map((m) => `<div class="msg-member"><span class="msg-av" aria-hidden="true">${esc(initials(m.name))}</span><span class="msg-main"><b>${esc(m.name)}${m.id === g.meId ? ` <small>(${esc(t('main.msgYou'))})</small>` : ''}</b>${m.active ? '' : `<span class="msg-text">${esc(t('main.msgInactive'))}</span>`}</span>
+        ${m.role === 'admin' ? `<span class="msg-tag msg-tag-g">${esc(t('main.msgGroupAdmin'))}</span>` : ''}${g.isAdmin && m.id !== g.meId ? `<button type="button" class="msg-x" data-msg-act="groupremove" data-user="${m.id}" aria-label="${esc(t('main.msgGroupRemove'))}: ${esc(m.name)}" title="${esc(t('main.msgGroupRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`).join('');
+    body.innerHTML = `<div class="msg-info" data-help-key="msgGroupMembers">${nameRow}<div class="msg-info-h"><b>${esc(t('main.msgPeopleN', { n: g.members.length }))}</b>${g.isAdmin ? `<button type="button" class="btn btn-secondary" data-msg-act="groupadd">${esc(t('main.msgGroupAdd'))}</button>` : ''}</div><div class="msg-list">${members}</div>
+        <button type="button" class="btn btn-secondary msg-leave" data-msg-act="groupleave">${esc(t('main.msgGroupLeave'))}</button></div>`;
+}
+async function groupAction(fn) {
+    try { await fn(); } catch (err) { Dashboard.showToast(errText(err), 'error'); }
+}
+async function leaveGroup() {
+    const g = state.group; if (!g) return;
+    const confirmFn = (window.Dashboard && Dashboard.confirm) || window.confirm;
+    if (!(await confirmFn(t('main.msgGroupLeaveConfirm', { name: g.name })))) return;
+    await groupAction(async () => {
+        await api('DELETE', `/groups/${g.id}/members/${g.meId}`);
+        Dashboard.showToast(t('main.msgGroupLeft'), 'success');
+        showList();
+        loadAll();
+    });
+}
+
+// Elegir personas: «chat» (una persona y se abre el chat), «group» (nombre + varias personas) o «add» (sumar personas a un grupo). Quien todavía no puede (sin Mensajes, o sin esa parte) sale atenuada con su motivo.
+async function openPick(mode, groupId) {
+    destroyThread();
+    state.view = 'pick';
+    state.peopleQuery = '';
+    state.pick = { mode, groupId: groupId || null, selected: new Map(), name: '' };
+    const title = mode === 'group' ? t('main.msgNewGroup') : (mode === 'add' ? t('main.msgGroupAddTitle') : t('main.msgNew'));
+    setHead(`<span class="msg-head-chat">${backBtn(mode === 'add' ? 'groupinfo' : 'list')}<b class="msg-title">${esc(title)}</b></span>${closeBtn()}`, true);
+    const nameField = mode === 'group' ? `<label class="msg-lbl" for="msg-group-name">${esc(t('main.msgGroupNameLabel'))}</label><input type="text" id="msg-group-name" class="msg-search" maxlength="60" placeholder="${esc(t('main.msgGroupNamePh'))}" autocomplete="off" data-help-key="msgGroupName">` : '';
+    const goBtn = mode === 'chat' ? '' : `<div class="msg-pick-foot"><span class="msg-sel-count" id="msg-sel-count"></span><button type="button" class="btn" id="msg-pick-go" data-msg-act="pickgo" disabled>${esc(t(mode === 'group' ? 'main.msgGroupCreate' : 'main.msgGroupAddGo'))}</button></div>`;
+    panel.querySelector('.msg-body').innerHTML = `<div class="msg-pick">${nameField}${mode === 'chat' ? '' : '<div class="msg-chips" id="msg-sel"></div>'}<input type="search" class="msg-search" id="msg-people-q" placeholder="${esc(t('main.msgPickPlaceholder'))}" aria-label="${esc(t('main.msgPickPlaceholder'))}" autocomplete="off" data-help-key="msgPick"><div class="msg-list" id="msg-people"><p class="msg-empty">${esc(t('main.msgLoading'))}</p></div>${goBtn}</div>`;
+    try {
+        const out = await api('GET', `/people?node=${mode === 'chat' ? 'chats' : 'groups'}`);
+        state.people = out.people || [];
+        state.blocked = out.blocked || [];
+        state.canGrant = !!out.canGrant;
+    } catch (err) {
+        state.people = []; state.blocked = []; state.canGrant = false;
     }
     drawPeople();
-    const input = panel.querySelector('#msg-people-q');
+    const input = panel.querySelector(mode === 'group' ? '#msg-group-name' : '#msg-people-q');
     if (input) input.focus();
+}
+function blockedHtml(p, mode) {
+    const reason = p.reason === 'messages' ? t('main.msgNoAccessMessages') : t(mode === 'chat' ? 'main.msgNoAccessChats' : 'main.msgNoAccessGroups');
+    return `<div class="msg-item msg-off" aria-disabled="true" data-help-key="msgBlocked"><span class="msg-av" aria-hidden="true">${esc(initials(p.name))}</span><span class="msg-main"><span class="msg-top"><b>${esc(p.name)}</b></span><span class="msg-text msg-lock"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(reason)}${state.canGrant ? ` · <a href="Business-Usuarios.html">${esc(t('main.msgGiveAccess'))}</a>` : ''}</span></span><span></span></div>`;
 }
 function drawPeople() {
     const list = panel && panel.querySelector('#msg-people');
-    if (!list) return;
+    if (!list || !state.pick) return;
+    const { mode, selected } = state.pick;
     const q = fold(state.peopleQuery);
-    const found = state.people.filter((p) => !q || fold(p.name).includes(q));
-    list.innerHTML = found.length ? found.map((p) => `<button type="button" class="msg-item" data-msg-person="${p.id}" data-name="${esc(p.name)}"><span class="msg-av" aria-hidden="true">${esc(initials(p.name))}</span><span class="msg-main"><span class="msg-top"><b>${esc(p.name)}</b></span></span><span></span></button>`).join('') : emptyNote('main.msgNoPeople');
+    const inGroup = new Set(mode === 'add' && state.group ? state.group.members.map((m) => m.id) : []);
+    const found = state.people.filter((p) => !inGroup.has(p.id) && (!q || fold(p.name).includes(q)));
+    const off = state.blocked.filter((p) => !inGroup.has(p.id) && (!q || fold(p.name).includes(q)));
+    const rows = found.map((p) => {
+        if (mode === 'chat') return `<button type="button" class="msg-item" data-msg-person="${p.id}" data-name="${esc(p.name)}"><span class="msg-av" aria-hidden="true">${esc(initials(p.name))}</span><span class="msg-main"><span class="msg-top"><b>${esc(p.name)}</b></span></span><span></span></button>`;
+        const on = selected.has(p.id);
+        return `<button type="button" class="msg-item msg-selectable${on ? ' msg-on' : ''}" role="checkbox" aria-checked="${on}" data-msg-toggle="${p.id}" data-name="${esc(p.name)}"><span class="msg-av" aria-hidden="true">${esc(initials(p.name))}</span><span class="msg-main"><span class="msg-top"><b>${esc(p.name)}</b></span></span><span class="msg-check" aria-hidden="true"><i class="bx ${on ? 'bx-check-circle' : 'bx-circle'}"></i></span></button>`;
+    }).join('');
+    const offRows = off.map((p) => blockedHtml(p, mode === 'chat' ? 'chat' : 'group')).join('');
+    list.innerHTML = rows || offRows ? `${rows}${offRows ? `<div class="msg-sect">${esc(t('main.msgCannotYet'))}</div>${offRows}` : ''}` : emptyNote(mode === 'chat' ? 'main.msgNoPeople' : 'main.msgNoPeopleGroup');
+    updatePickFoot();
+}
+function updatePickFoot() {
+    if (!panel || !state.pick || state.pick.mode === 'chat') return;
+    const { mode, selected } = state.pick;
+    const chips = panel.querySelector('#msg-sel');
+    if (chips) chips.innerHTML = [...selected.entries()].map(([id, name]) => `<span class="msg-chip">${esc(name)}<button type="button" data-msg-unpick="${id}" aria-label="${esc(t('main.msgGroupRemove'))}: ${esc(name)}">×</button></span>`).join('');
+    const count = panel.querySelector('#msg-sel-count');
+    if (count) count.textContent = selected.size ? t('main.msgSelectedN', { n: selected.size }) : '';
+    const go = panel.querySelector('#msg-pick-go');
+    const nameOk = mode !== 'group' || (panel.querySelector('#msg-group-name') || { value: '' }).value.trim().length > 0;
+    if (go) go.disabled = !(selected.size && nameOk);
 }
 async function startChat(userId, name) {
     try {
         const out = await api('POST', '/chats', { userId });
         openChat(out.chat.id, out.chat.userName || name);
     } catch (err) {
-        const code = err && err.body && err.body.code;
-        const key = `main.msgErr_${code}`;
-        const text = Dashboard.t(key);
-        Dashboard.showToast(text !== key ? text : t('main.msgErr_default'), 'error');
+        Dashboard.showToast(errText(err), 'error');
+    }
+}
+async function pickGo() {
+    const pick = state.pick; if (!pick || !pick.selected.size) return;
+    const go = panel.querySelector('#msg-pick-go');
+    if (go) go.disabled = true;
+    const memberIds = [...pick.selected.keys()];
+    try {
+        if (pick.mode === 'group') {
+            const out = await api('POST', '/groups', { name: panel.querySelector('#msg-group-name').value, memberIds });
+            Dashboard.showToast(t('main.msgGroupCreated'), 'success');
+            loadAll();
+            openGroup(out.group.id, out.group.name, out.group.members.length);
+        } else {
+            const out = await api('POST', `/groups/${pick.groupId}/members`, { memberIds });
+            state.group = out.group;
+            Dashboard.showToast(t('main.msgGroupAdded'), 'success');
+            state.activeGroup = { id: out.group.id, name: out.group.name, members: out.group.members.length };
+            setHead(`<span class="msg-head-chat">${backBtn('group')}<b class="msg-title">${esc(t('main.msgGroupInfo'))}</b></span>${closeBtn()}`, true);
+            state.view = 'groupinfo';
+            drawGroupInfo();
+            loadAll();
+        }
+    } catch (err) {
+        Dashboard.showToast(errText(err), 'error');
+        updatePickFoot();
     }
 }
 
 // ---- el panel ------------------------------------------------------------------------------------------------------------------------------------
+function closeNewMenu() {
+    if (!panel) return;
+    const menu = panel.querySelector('.msg-newmenu');
+    if (menu) menu.hidden = true;
+    const btn = panel.querySelector('[data-msg-act="newmenu"]');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+}
 function build() {
     panel = document.createElement('div');
     panel.id = 'msg-panel';
@@ -226,24 +389,57 @@ function build() {
     document.body.appendChild(panel);
     panel.addEventListener('click', (event) => {
         const el = event.target;
+        if (!el.closest('.msg-newwrap')) closeNewMenu();
         const act = el.closest('[data-msg-act]');
         if (act) {
             const op = act.dataset.msgAct;
             if (op === 'close') close();
-            else if (op === 'back') { showList(); loadAll(); }
-            else if (op === 'new') openNew();
+            else if (op === 'back') {
+                const to = act.dataset.to;
+                if (to === 'group' && state.activeGroup) openGroup(state.activeGroup.id, state.activeGroup.name, state.activeGroup.members);
+                else if (to === 'groupinfo' && state.activeGroup) openGroupInfo(state.activeGroup.id);
+                else { showList(); loadAll(); }
+            } else if (op === 'newmenu') {
+                if (act.dataset.single) { if (act.dataset.single === 'group') openPick('group'); else openPick('chat'); return; }
+                const menu = panel.querySelector('.msg-newmenu');
+                if (menu) { menu.hidden = !menu.hidden; act.setAttribute('aria-expanded', String(!menu.hidden)); }
+            } else if (op === 'groupinfo' && state.activeGroup) openGroupInfo(state.activeGroup.id);
+            else if (op === 'grouprename') {
+                const input = panel.querySelector('#msg-group-rename');
+                groupAction(async () => { const out = await api('PATCH', `/groups/${state.group.id}`, { name: input.value }); state.group = out.group; state.activeGroup.name = out.group.name; Dashboard.showToast(t('main.msgGroupSaved'), 'success'); drawGroupInfo(); loadAll(); });
+            } else if (op === 'groupadd' && state.group) openPick('add', state.group.id);
+            else if (op === 'groupremove') {
+                groupAction(async () => { const out = await api('DELETE', `/groups/${state.group.id}/members/${act.dataset.user}`); state.group = out.group; state.activeGroup.members = out.group.members.length; drawGroupInfo(); loadAll(); });
+            } else if (op === 'groupleave') leaveGroup();
+            else if (op === 'pickgo') pickGo();
             return;
         }
+        const newItem = el.closest('[data-msg-new]');
+        if (newItem) { openPick(newItem.dataset.msgNew === 'group' ? 'group' : 'chat'); return; }
         const tabBtn = el.closest('[data-msg-tab]');
         if (tabBtn) { state.tab = tabBtn.dataset.msgTab; renderBody(); return; }
         const chat = el.closest('[data-msg-chat]');
         if (chat) { const found = state.chats.find((c) => c.id === Number(chat.dataset.msgChat)); openChat(Number(chat.dataset.msgChat), found ? found.userName : ''); return; }
+        const group = el.closest('[data-msg-group]');
+        if (group) { const found = state.groups.find((g) => g.id === Number(group.dataset.msgGroup)); openGroup(Number(group.dataset.msgGroup), found ? found.name : '', found ? found.memberCount : 0); return; }
         const person = el.closest('[data-msg-person]');
         if (person) { startChat(Number(person.dataset.msgPerson), person.dataset.name); return; }
+        const toggle = el.closest('[data-msg-toggle]');
+        if (toggle && state.pick) {
+            const id = Number(toggle.dataset.msgToggle);
+            if (state.pick.selected.has(id)) state.pick.selected.delete(id); else state.pick.selected.set(id, toggle.dataset.name);
+            drawPeople();
+            return;
+        }
+        const unpick = el.closest('[data-msg-unpick]');
+        if (unpick && state.pick) { state.pick.selected.delete(Number(unpick.dataset.msgUnpick)); drawPeople(); return; }
         const href = el.closest('[data-msg-href]');
         if (href) { close(); location.href = href.dataset.msgHref; }
     });
-    panel.addEventListener('input', (event) => { if (event.target.id === 'msg-people-q') { state.peopleQuery = event.target.value; drawPeople(); } });
+    panel.addEventListener('input', (event) => {
+        if (event.target.id === 'msg-people-q') { state.peopleQuery = event.target.value; drawPeople(); }
+        else if (event.target.id === 'msg-group-name') updatePickFoot();
+    });
     document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && isOpen()) close(); });
     document.addEventListener('click', (event) => {
         if (!isOpen()) return;
