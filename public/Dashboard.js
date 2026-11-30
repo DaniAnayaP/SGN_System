@@ -6855,6 +6855,11 @@ function fillBandRow(bandRow, visualOrder, keyMap, emptyLabelKey, state, applyOw
     });
 }
 
+// Las columnas que solo traen iconos o botones (Acciones, Permisos activados…) no dicen nada en un Excel: el encabezado de la columna lo avisa con data-no-download y la descarga las salta.
+function noDownloadColumnKeys(state) {
+    if (!state || !state.table) return new Set();
+    return new Set(Array.from(getHeaderRow(state.table).cells).filter((th) => th.dataset.col && th.hasAttribute('data-no-download')).map((th) => th.dataset.col));
+}
 // Snapshot of a .data-table exactly as it currently looks on screen --
 // visible columns in their current visual order, and only the rows that
 // pass every active filter -- for anything that needs to act on "what the
@@ -6866,7 +6871,8 @@ function getVisibleTableSnapshot(tableId) {
     const state = dataTableColumnState.get(tableId);
     if (!state) return { columns: [], rows: [] };
     const hiddenSet = new Set(state.config.hidden);
-    const visualOrder = getVisualColumnOrder(state.config).filter((k) => !hiddenSet.has(k));
+    const skip = noDownloadColumnKeys(state);
+    const visualOrder = getVisualColumnOrder(state.config).filter((k) => !hiddenSet.has(k) && !skip.has(k));
     const columns = visualOrder.map((key) => ({ key, label: state.labels[key] || key }));
     // trs: los mismos renglones como elementos, en el orden en que se ven (para quien arma su propia descarga con los datos de cada uno)
     const trs = Array.from(state.table.tBodies[0]?.rows || [])
@@ -6911,7 +6917,8 @@ function getTableSnapshotSample(tableId, limit = 6) {
     const state = dataTableColumnState.get(tableId);
     if (!state) return { columns: [], rows: [] };
     const hiddenSet = new Set(state.config.hidden);
-    const visualOrder = getVisualColumnOrder(state.config).filter((k) => !hiddenSet.has(k));
+    const skip = noDownloadColumnKeys(state);
+    const visualOrder = getVisualColumnOrder(state.config).filter((k) => !hiddenSet.has(k) && !skip.has(k));
     const columns = visualOrder.map((key) => ({ key, label: columnLabelOf(state, key) }));
     const rows = [];
     for (const tr of Array.from(state.table.tBodies[0]?.rows || [])) {
