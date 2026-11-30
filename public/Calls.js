@@ -9,7 +9,10 @@
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
-const API = '/api/business/calls';
+// En la App del celular las páginas viven dentro del APK: la dirección del servidor la pone window.apiUrl (AppConfig.js); en la web queda la ruta de siempre
+// (se calcula al pedir, no al cargar: el puente nativo de Capacitor puede tardar un instante en existir)
+const apiPath = (path) => (typeof window.apiUrl === 'function' ? window.apiUrl(path) : path);
+const API_PATH = '/api/business/calls';
 let tr = (key) => key;
 const t = (key, params) => { let text = tr(key); Object.entries(params || {}).forEach(([name, value]) => { text = String(text).split(`{${name}}`).join(String(value)); }); return text; };
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -17,7 +20,7 @@ const initials = (name) => String(name || '?').trim().split(/\s+/).slice(0, 2).m
 const toast = (message, type) => { if (window.Dashboard && typeof window.Dashboard.showToast === 'function') window.Dashboard.showToast(message, type || 'info'); };
 
 async function api(method, path, body) {
-    const res = await fetch(`${API}${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const res = await fetch(`${apiPath(API_PATH)}${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
     const out = await res.json().catch(() => ({}));
     if (!res.ok) { const err = new Error(out.error || out.message || 'failed'); err.body = out; err.status = res.status; throw err; }
     return out;
@@ -212,7 +215,7 @@ async function join(callId) {
 async function joinMeeting(meetingId) {
     if (current) { toast(t('main.callErr_CALL_BUSY'), 'error'); return; }
     try {
-        const res = await fetch(`/api/business/meetings/${meetingId}/join`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' } });
+        const res = await fetch(apiPath(`/api/business/meetings/${meetingId}/join`), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' } });
         const out = await res.json().catch(() => ({}));
         if (!res.ok) { const err = new Error(out.error || 'failed'); err.body = out; err.status = res.status; throw err; }
         await openRoom(out);

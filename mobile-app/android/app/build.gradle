@@ -58,6 +58,10 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+    // Conecta, etapa 6: avisos y timbre de llamada por Firebase Cloud Messaging (la App los recibe aunque esté cerrada).
+    // Sin google-services.json el plugin de Google no se aplica (ver abajo) y la App funciona igual, solo sin Firebase.
+    implementation platform('com.google.firebase:firebase-bom:33.7.0')
+    implementation 'com.google.firebase:firebase-messaging'
 }
 
 apply from: 'capacitor.build.gradle'

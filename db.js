@@ -21408,6 +21408,21 @@ db.exec(`
         failures    INTEGER NOT NULL DEFAULT 0
     );
     CREATE INDEX IF NOT EXISTS idx_push_subscriptions_user ON push_subscriptions (user_id);
+    -- Conecta etapa 6: los celulares con la App de Android (avisos por Firebase). token = el identificador que da Firebase al celular; si otra persona entra en el mismo celular, el token pasa a ella.
+    CREATE TABLE IF NOT EXISTS push_native_devices (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id     INTEGER NOT NULL,
+        client_id   INTEGER,
+        token       TEXT NOT NULL UNIQUE,
+        label       TEXT NOT NULL DEFAULT '',
+        platform    TEXT NOT NULL DEFAULT 'android',
+        app_version TEXT NOT NULL DEFAULT '',
+        created_at  TEXT NOT NULL,
+        last_ok_at  TEXT,
+        last_error  TEXT NOT NULL DEFAULT '',
+        failures    INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS idx_push_native_devices_user ON push_native_devices (user_id);
     CREATE TABLE IF NOT EXISTS push_prefs (
         user_id         INTEGER PRIMARY KEY,
         categories_json TEXT NOT NULL DEFAULT '{}',

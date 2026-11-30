@@ -7,9 +7,11 @@
 // Reglas (Daniel, 2026-11-30): texto corto en la pantalla bloqueada (nombre y primeras palabras; lo demás solo dentro del sistema); horario silencioso de fábrica de 10 pm a 6 am donde lo
 // demás espera a que termine; solo las alertas de activos son obligatorias (no se apagan) y, junto con lo marcado Urgente, suenan aunque sea horario silencioso; nunca se repite un aviso.
 // ---------------------------------------------------------------------------
+const crypto = require('crypto');
 const webpush = require('web-push');
 const { db } = require('./db');
 const presence = require('./presence');
+const fcm = require('./fcm');
 
 // Las categorías que cada persona puede prender o apagar. mandatory = no se puede apagar.
 const CATEGORIES = [
@@ -25,7 +27,7 @@ const CATEGORIES = [
     { key: 'notices', mandatory: false },       // otros avisos del sistema (cambios que sigues, soporte)
 ];
 const DEFAULT_TZ = 'America/Mexico_City';
-const LIMITS = { devicesPerUser: 10, label: 60, body: 140, title: 60, maxFailures: 8, pendingHours: 36, digestAfter: 3, sentDays: 45 };
+const LIMITS = { devicesPerUser: 10, label: 60, body: 140, title: 60, maxFailures: 8, pendingHours: 36, digestAfter: 3, sentDays: 45, tokenMin: 40, tokenMax: 4096, callTokenSeconds: 180 };
 
 const STRINGS = {
     es: { testTitle: 'Avisos activados', testBody: 'Así llegarán tus avisos a este aparato.', digestTitle: 'SGN', digestBody: (n) => `Tienes ${n} avisos nuevos` },
@@ -136,17 +138,73 @@ function saveSubscription(user, subscription, meta) {
     if (LANGS.includes(m.lang) || validTz(m.tz)) savePrefs(user.userId, { tz: m.tz, lang: m.lang });
     return { id, first };
 }
-function listDevices(userId, currentEndpoint) {
+function listWebDevices(userId, currentEndpoint) {
     return db.prepare('SELECT id, endpoint, label, platform, created_at AS createdAt, last_ok_at AS lastOkAt, failures FROM push_subscriptions WHERE user_id = ? ORDER BY id').all(userId)
         .map((d) => ({ id: d.id, label: d.label, platform: d.platform, createdAt: d.createdAt, lastOkAt: d.lastOkAt || '', failing: d.failures > 0, current: !!currentEndpoint && d.endpoint === currentEndpoint }));
 }
-function removeDevice(userId, id) { return db.prepare('DELETE FROM push_subscriptions WHERE id = ? AND user_id = ?').run(Number(id) || 0, userId).changes > 0; }
-const hasDevices = (userId) => !!db.prepare('SELECT 1 FROM push_subscriptions WHERE user_id = ? LIMIT 1').get(userId);
-const usersWithDevices = () => db.prepare('SELECT DISTINCT user_id AS userId, client_id AS clientId FROM push_subscriptions').all();
+function removeWebDevice(userId, id) { return db.prepare('DELETE FROM push_subscriptions WHERE id = ? AND user_id = ?').run(Number(id) || 0, userId).changes > 0; }
+const hasDevices = (userId) => !!db.prepare('SELECT 1 FROM push_subscriptions WHERE user_id = ? LIMIT 1').get(userId) || !!db.prepare('SELECT 1 FROM push_native_devices WHERE user_id = ? LIMIT 1').get(userId);
+const usersWithDevices = () => db.prepare('SELECT user_id AS userId, client_id AS clientId FROM push_subscriptions UNION SELECT user_id AS userId, client_id AS clientId FROM push_native_devices').all();
+
+// ---- celulares con la App de Android (Firebase, etapa 6) ---------------------------------------------------------------------------------------------
+// meta: { token, label, appVersion, lang, tz }. El token lo da Firebase al celular; si otra persona entra en ese mismo celular, el token pasa a ella. Devuelve { id, first } como saveSubscription.
+function saveNativeDevice(user, meta) {
+    const m = meta && typeof meta === 'object' ? meta : {};
+    const token = typeof m.token === 'string' ? m.token.trim() : '';
+    if (token.length < LIMITS.tokenMin || token.length > LIMITS.tokenMax || /\s/.test(token)) return { error: 'PUSH_NATIVE_TOKEN_INVALID' };
+    const first = !hasDevices(user.userId);
+    const label = clip(m.label, LIMITS.label);
+    const version = clip(m.appVersion, 20);
+    const existing = db.prepare('SELECT id FROM push_native_devices WHERE token = ?').get(token);
+    let id;
+    if (existing) {
+        db.prepare('UPDATE push_native_devices SET user_id = ?, client_id = ?, label = ?, app_version = ?, failures = 0, last_error = \'\' WHERE id = ?').run(user.userId, user.clientId == null ? null : user.clientId, label, version, existing.id);
+        id = existing.id;
+    } else {
+        id = Number(db.prepare('INSERT INTO push_native_devices (user_id, client_id, token, label, app_version, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(user.userId, user.clientId == null ? null : user.clientId, token, label, version, nowStamp()).lastInsertRowid);
+        const extra = db.prepare('SELECT id FROM push_native_devices WHERE user_id = ? ORDER BY id DESC LIMIT -1 OFFSET ?').all(user.userId, LIMITS.devicesPerUser);
+        extra.forEach((r) => db.prepare('DELETE FROM push_native_devices WHERE id = ?').run(r.id));
+    }
+    ensurePrefsRow(user.userId);
+    if (LANGS.includes(m.lang) || validTz(m.tz)) savePrefs(user.userId, { tz: m.tz, lang: m.lang });
+    return { id, first };
+}
+// El celular ya no quiere avisos (cerró sesión, los apagó): solo se quita si el token es de esa persona.
+const removeNativeByToken = (userId, token) => db.prepare('DELETE FROM push_native_devices WHERE token = ? AND user_id = ?').run(String(token || ''), userId).changes > 0;
+// Mis aparatos: los de navegador (id numérico) y los de la App (id «n12»), todos juntos.
+function listDevices(userId, currentEndpoint, currentToken) {
+    const natives = db.prepare('SELECT id, token, label, platform, created_at AS createdAt, last_ok_at AS lastOkAt, failures FROM push_native_devices WHERE user_id = ? ORDER BY id').all(userId)
+        .map((d) => ({ id: `n${d.id}`, label: d.label || 'Android', platform: d.platform, native: true, createdAt: d.createdAt, lastOkAt: d.lastOkAt || '', failing: d.failures > 0, current: !!currentToken && d.token === currentToken }));
+    return [...listWebDevices(userId, currentEndpoint), ...natives];
+}
+function removeDevice(userId, id) {
+    const text = String(id || '');
+    if (/^n\d+$/.test(text)) return db.prepare('DELETE FROM push_native_devices WHERE id = ? AND user_id = ?').run(Number(text.slice(1)), userId).changes > 0;
+    return removeWebDevice(userId, id);
+}
+
+// ---- «Rechazar» desde el timbre sin abrir la App --------------------------------------------------------------------------------------------------------
+// El timbre trae un permiso de un solo uso (llamada + persona + vencimiento, firmado con el secreto del servidor): la App, aun cerrada, lo manda y el servidor rechaza la llamada por esa persona.
+function callTokenKey() { init(); return crypto.createHash('sha256').update(`native-call:${db.prepare('SELECT private_key AS k FROM push_vapid WHERE id = 1').get().k}`).digest(); }
+const callTokenSig = (text) => crypto.createHmac('sha256', callTokenKey()).update(text).digest('base64url');
+function makeCallToken(callId, userId, seconds) {
+    const text = `${Number(callId)}.${Number(userId)}.${Math.floor(Date.now() / 1000) + (seconds || LIMITS.callTokenSeconds)}`;
+    return `${text}.${callTokenSig(text)}`;
+}
+// → { callId, userId } o null (mal firmado, vencido o con otra forma)
+function verifyCallToken(token) {
+    const m = /^(\d{1,12})\.(\d{1,12})\.(\d{9,12})\.([A-Za-z0-9_-]{43})$/.exec(String(token || ''));
+    if (!m) return null;
+    const expected = Buffer.from(callTokenSig(`${m[1]}.${m[2]}.${m[3]}`));
+    const given = Buffer.from(m[4]);
+    if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
+    if (Number(m[3]) < Math.floor(Date.now() / 1000)) return null;
+    return { callId: Number(m[1]), userId: Number(m[2]) };
+}
 
 // ---- envío -------------------------------------------------------------------------------------------------------------------------------------------
-async function deliver(userId, l, message) {
-    const subs = db.prepare('SELECT * FROM push_subscriptions WHERE user_id = ?').all(userId);
+async function deliverWeb(userId, l, message) {
+    const subs =db.prepare('SELECT * FROM push_subscriptions WHERE user_id = ?').all(userId);
     if (!subs.length) return 0;
     const payload = JSON.stringify({ title: clip(pick(message.title, l), LIMITS.title), body: clip(pick(message.body, l), LIMITS.body), url: message.url || '/', tag: message.tag || '', urgent: !!message.urgent, category: message.category || '' });
     let ok = 0;
@@ -164,6 +222,48 @@ async function deliver(userId, l, message) {
         }
     }));
     return ok;
+}
+// El mismo aviso para la App de Android (Firebase): solo datos; la App arma la notificación (o el timbre de llamada, si trae message.call = { id, media, caller, label, ringSeconds }).
+function nativeData(userId, l, message) {
+    const data = { type: 'notice', title: clip(pick(message.title, l), LIMITS.title), body: clip(pick(message.body, l), LIMITS.body), url: message.url || '/', tag: message.tag || '', category: message.category || '', urgent: message.urgent ? '1' : '0' };
+    if (message.call) {
+        const c = message.call;
+        Object.assign(data, { type: 'call', callId: String(c.id), media: c.media === 'video' ? 'video' : 'audio', caller: clip(c.caller, 60), label: clip(c.label, 60), ringSeconds: String(Math.max(1, Number(c.ringSeconds) || 45)), declineToken: makeCallToken(c.id, userId, LIMITS.callTokenSeconds), urgent: '1' });
+    }
+    return data;
+}
+function noteNativeResult(device, result) {
+    if (result.ok) { db.prepare('UPDATE push_native_devices SET last_ok_at = ?, failures = 0, last_error = \'\' WHERE id = ?').run(nowStamp(), device.id); return true; }
+    if (result.gone) { db.prepare('DELETE FROM push_native_devices WHERE id = ?').run(device.id); return false; } // la App se desinstaló o Firebase le cambió el token
+    const failures = device.failures + 1;
+    if (failures >= LIMITS.maxFailures) db.prepare('DELETE FROM push_native_devices WHERE id = ?').run(device.id);
+    else db.prepare('UPDATE push_native_devices SET failures = ?, last_error = ? WHERE id = ?').run(failures, clip(result.error, 120), device.id);
+    return false;
+}
+async function deliverNative(userId, l, message) {
+    if (!fcm.configured()) return 0;
+    const devices = db.prepare('SELECT * FROM push_native_devices WHERE user_id = ?').all(userId);
+    if (!devices.length) return 0;
+    const data = nativeData(userId, l, message);
+    const urgent = !!message.urgent || !!message.call;
+    const ttlSeconds = message.call ? Math.max(1, Number(message.call.ringSeconds) || 45) : (urgent ? 86400 : 6 * 3600);
+    let ok = 0;
+    await Promise.all(devices.map(async (d) => { if (noteNativeResult(d, await fcm.send(d.token, { data, priority: urgent ? 'high' : 'normal', ttlSeconds }))) ok += 1; }));
+    return ok;
+}
+async function deliver(userId, l, message) {
+    const [web, native] = await Promise.all([deliverWeb(userId, l, message), deliverNative(userId, l, message)]);
+    return web + native;
+}
+// La llamada ya no suena (la contestó alguien, la cortó quien llamó, se acabó el tiempo, la rechacé): a la App de esas personas se le avisa que apague el timbre. Solo la App; no pasa por preferencias ni horarios.
+function callEnded(userIds, callId) {
+    if (!fcm.configured()) return;
+    const ids = Array.from(new Set(userIds || [])).filter((id) => Number.isInteger(id));
+    ids.forEach((userId) => {
+        db.prepare('SELECT * FROM push_native_devices WHERE user_id = ?').all(userId).forEach((d) => {
+            fcm.send(d.token, { data: { type: 'call-end', callId: String(callId) }, priority: 'high', ttlSeconds: 60 }).then((r) => noteNativeResult(d, r)).catch(() => {});
+        });
+    });
 }
 // message: { category, title, body (texto o { es, en }), url, tag, urgent, key }. key = no repetir nunca el mismo aviso a la misma persona.
 // Devuelve qué pasó: { sent }, { queued }, o { skipped: 'category' | 'off' | 'nodevice' | 'dup' }. El envío corre solo, sin esperar.
@@ -215,6 +315,7 @@ function markSent(userId, keys) {
 function pruneSent() {
     db.prepare('DELETE FROM push_sent WHERE sent_at < ?').run(new Date(Date.now() - LIMITS.sentDays * 86400000).toISOString().replace('T', ' ').replace('Z', ''));
     db.prepare('DELETE FROM push_subscriptions WHERE user_id NOT IN (SELECT id FROM users)').run();
+    db.prepare('DELETE FROM push_native_devices WHERE user_id NOT IN (SELECT id FROM users)').run();
 }
 
-module.exports = { CATEGORIES, LIMITS, init, publicKey, setSender, getPrefs, savePrefs, setBaseline, inQuiet, saveSubscription, listDevices, removeDevice, hasDevices, usersWithDevices, notify, sendTest, flushPending, markSent, pruneSent, clip };
+module.exports = { CATEGORIES, LIMITS, init, publicKey, setSender, getPrefs, savePrefs, setBaseline, inQuiet, saveSubscription, saveNativeDevice, removeNativeByToken, listDevices, removeDevice, hasDevices, usersWithDevices, notify, callEnded, makeCallToken, verifyCallToken, sendTest, flushPending, markSent, pruneSent, clip };

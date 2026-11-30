@@ -5,7 +5,8 @@
 // Módulo global: PushSettings.open({ t }) donde t(clave, params) traduce las claves «main.*» de la pantalla que lo llama.
 //  - En el App instalada (la página de inicio del App registra /sw.js en «/»), se usa ese registro; en la web se registra /sw.js en un alcance aparte («/push-scope/»), que no controla
 //    ninguna página (solo recibe los avisos), para no meterle a la web la memoria de páginas del App.
-//  - iPhone solo recibe avisos con el sistema agregado a la pantalla de inicio (iOS 16.4 o más reciente); la App nativa de Android todavía no (llegará con Firebase).
+//  - iPhone solo recibe avisos con el sistema agregado a la pantalla de inicio (iOS 16.4 o más reciente).
+//  - La App nativa de Android (etapa 6) recibe los avisos por Firebase aunque esté cerrada: ahí se usa AppNativePush.js (el puente con el código nativo) en lugar del service worker. Una App vieja, sin el puente, dice que se actualice.
 // ---------------------------------------------------------------------------
 (function () {
 'use strict';
@@ -41,9 +42,11 @@ const isNative = () => typeof window.sgnIsNativeApp === 'function' && window.sgn
 const isIos = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isStandalone = () => !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches));
 const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-// qué puede hacer ESTE aparato: 'native' | 'ios-install' | 'unsupported' | 'denied' | 'ready'
+// la App de Android con el puente de Firebase (AppNativePush.js); null en la web y en una App vieja
+const nativePush = () => (isNative() && window.AppNativePush && typeof window.AppNativePush.available === 'function' && window.AppNativePush.available() ? window.AppNativePush : null);
+// qué puede hacer ESTE aparato: 'native' (App vieja, sin Firebase) | 'ios-install' | 'unsupported' | 'denied' | 'ready'
 function capability() {
-    if (isNative()) return 'native';
+    if (isNative()) return nativePush() ? 'ready' : 'native';
     if (isIos() && !isStandalone() && !canPush()) return 'ios-install';
     if (!canPush()) return 'unsupported';
     if (Notification.permission === 'denied') return 'denied';
@@ -76,6 +79,7 @@ async function getRegistration() {
     return whenActive(reg);
 }
 async function currentSubscription() {
+    if (nativePush()) { const deviceToken = nativePush().token(); return deviceToken ? { native: deviceToken } : null; } // la App de Android: el token de Firebase de este celular
     if (!canPush()) return null;
     try { return await (await getRegistration()).pushManager.getSubscription(); } catch { return null; }
 }
@@ -85,16 +89,31 @@ let overlay = null;
 let data = null; // { categories, prefs, devices }
 let mySub = null;
 let busy = false;
+let nativeStatus = null; // en la App de Android: { configured, permission, fullScreen }
 
 async function load() {
     mySub = await currentSubscription();
-    data = await api('GET', `/api/me/push${mySub ? `?endpoint=${encodeURIComponent(mySub.endpoint)}` : ''}`);
+    nativeStatus = nativePush() ? await nativePush().status() : null;
+    const query = mySub ? (mySub.native ? `?nativeToken=${encodeURIComponent(mySub.native)}` : `?endpoint=${encodeURIComponent(mySub.endpoint)}`) : '';
+    data = await api('GET', `/api/me/push${query}`);
 }
 const timeText = (stamp) => {
     if (!stamp) return '';
     const d = new Date(`${String(stamp).replace(' ', 'T')}Z`);
     return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 };
+// Solo en la App de Android: lo que falta para que el timbre y los avisos lleguen (el servidor sin Firebase, la App armada sin Firebase, el permiso negado, la pantalla completa apagada)
+function nativeExtraHtml(on) {
+    if (!nativeStatus) return '';
+    const note = (key, help) => `<p class="push-note push-note-warn" data-help-key="${help}">${esc(t(key))}</p>`;
+    const action = (op, key, help) => `<div class="push-actions"><button type="button" class="push-btn push-btn-secondary" data-push="${op}" data-help-key="${help}">${esc(t(key))}</button></div>`;
+    let html = '';
+    if (data && data.native && data.native.available === false) html += note('main.pushNativeServerOff', 'pushNativeServer');
+    if (!nativeStatus.configured) html += note('main.pushNativeNotConfigured', 'pushNativeConfig');
+    else if (nativeStatus.permission === 'denied') html += note('main.pushNativeDenied', 'pushNativeDeniedHelp') + action('notifsettings', 'main.pushNativeSettingsBtn', 'pushNativeSettings');
+    if (on && nativeStatus.fullScreen === false) html += note('main.pushNativeFullScreen', 'pushNativeFull') + action('fullscreen', 'main.pushNativeFullScreenBtn', 'pushNativeFullBtn');
+    return html;
+}
 function thisDeviceHtml() {
     const cap = capability();
     const on = !!(mySub && data && data.devices.some((d) => d.current));
@@ -102,7 +121,7 @@ function thisDeviceHtml() {
     return `<p class="push-note${on ? ' push-note-ok' : ''}">${esc(t(on ? 'main.pushStateOn' : 'main.pushStateOff'))}</p>
         <div class="push-actions">${on
         ? `<button type="button" class="push-btn" data-push="test" data-help-key="pushTest"><i class="bx bx-bell-ring" aria-hidden="true"></i> ${esc(t('main.pushTest'))}</button><button type="button" class="push-btn push-btn-secondary" data-push="disable">${esc(t('main.pushDisable'))}</button>`
-        : `<button type="button" class="push-btn" data-push="enable" data-help-key="pushEnable"><i class="bx bx-bell" aria-hidden="true"></i> ${esc(t('main.pushEnable'))}</button>`}</div>`;
+        : `<button type="button" class="push-btn" data-push="enable" data-help-key="pushEnable"><i class="bx bx-bell" aria-hidden="true"></i> ${esc(t('main.pushEnable'))}</button>`}</div>${nativeExtraHtml(on)}`;
 }
 function render() {
     if (!overlay || !data) return;
@@ -129,10 +148,19 @@ async function refresh() { try { await load(); render(); } catch (err) { toast(e
 async function save(patch) {
     try { const out = await api('PATCH', '/api/me/push/prefs', patch); data.prefs = out.prefs; render(); } catch (err) { toast(errText(err), 'error'); await refresh(); }
 }
+// el mensaje de un error al prender los avisos (en la App de Android el error trae un código propio)
+function enableErrText(err) {
+    const code = err && err.code;
+    if (code === 'denied') return t('main.pushNativeDenied');
+    if (code === 'not-configured') return t('main.pushNativeNotConfigured');
+    if (code === 'unavailable') return t('main.pushStateNative');
+    return err && err.body ? errText(err) : t('main.pushErr_default');
+}
 async function enable() {
     if (busy) return;
     busy = true;
     try {
+        if (nativePush()) { await nativePush().enable(); toast(t('main.pushEnabled')); await refresh(); return; } // la App de Android: Firebase
         const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
         if (permission !== 'granted') { render(); return; }
         const reg = await getRegistration();
@@ -145,7 +173,7 @@ async function enable() {
         toast(t('main.pushEnabled'));
         await refresh();
     } catch (err) {
-        toast(err && err.body ? errText(err) : t('main.pushErr_default'), 'error');
+        toast(enableErrText(err), 'error');
         await refresh();
     } finally { busy = false; }
 }
@@ -153,6 +181,7 @@ async function disable() {
     if (busy) return;
     busy = true;
     try {
+        if (nativePush()) { await nativePush().disable(); toast(t('main.pushDisabled')); await refresh(); return; } // la App de Android: quita este celular
         const sub = await currentSubscription();
         const mine = data.devices.find((d) => d.current);
         if (sub) await sub.unsubscribe().catch(() => {});
@@ -184,7 +213,7 @@ async function open(options) {
     overlay.addEventListener('click', (event) => {
         if (event.target === overlay) { close(); return; }
         const el = event.target.closest('[data-push]');
-        if (el) { const op = el.dataset.push; if (op === 'close') close(); else if (op === 'enable') enable(); else if (op === 'disable') disable(); else if (op === 'test') sendTest(); return; }
+        if (el) { const op = el.dataset.push; if (op === 'close') close(); else if (op === 'enable') enable(); else if (op === 'disable') disable(); else if (op === 'test') sendTest(); else if (op === 'fullscreen' && nativePush()) nativePush().openFullScreenSettings(); else if (op === 'notifsettings' && nativePush()) nativePush().openNotificationSettings(); return; }
         const rm = event.target.closest('[data-push-remove]');
         if (rm) api('DELETE', `/api/me/push/devices/${rm.dataset.pushRemove}`).then(() => { toast(t('main.pushDeviceRemoved')); refresh(); }).catch((err) => toast(errText(err), 'error'));
     });

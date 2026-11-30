@@ -8272,7 +8272,16 @@
     "pushThisDevice": "This device",
     "pushStateOn": "This device receives notifications.",
     "pushStateOff": "This device does not receive notifications yet.",
-    "pushStateNative": "The Android App does not receive notifications yet. To get them, open the system in your phone’s browser (Chrome) and add it to your home screen.",
+    "pushStateNative": "This version of the App does not receive notifications. Download the new App from the blue icon on the Login screen.",
+    "pushNativeFullScreen": "For the call to open full screen while the phone is locked, turn on “Full-screen notifications” for this App in Android settings.",
+    "pushNativeFullScreenBtn": "Open settings",
+    "pushNativeNotConfigured": "This App does not have notifications set up yet (Firebase is missing). Tell whoever manages the system.",
+    "pushNativeDenied": "Android has this App’s notifications turned off. Turn them on in settings to get messages and call ringing.",
+    "pushNativeSettingsBtn": "Open notification settings",
+    "pushNativeServerOff": "The server does not have the App’s notifications (Firebase) set up yet. Tell the SGN administration.",
+    "appCallConnecting": "Connecting the call…",
+    "appCallNotJoined": "Could not join the call.",
+    "appCallBack": "Back to home",
     "pushStateIosInstall": "On iPhone: open the system in Safari, tap Share › “Add to Home Screen” and open it from there (iOS 16.4 or newer). Then come back here to turn it on.",
     "pushStateUnsupported": "This browser cannot receive notifications. Try an up-to-date Chrome, Edge or Safari.",
     "pushStateDenied": "Notifications are blocked for this site. Allow them in the browser or phone settings and come back here.",
@@ -11171,6 +11180,38 @@
     "pushOpen": {
       "what": "Opens your phone notifications: turn on this device, which notifications you want, quiet hours and a test notification.",
       "example": "Turn on notifications on your phone."
+    },
+    "pushNativeServer": {
+      "what": "A notice that the server does not have the Firebase key yet: without it the App gets no notifications while closed. SGN’s administration sets it up.",
+      "example": "“The server does not have the App’s notifications set up yet.”"
+    },
+    "pushNativeConfig": {
+      "what": "This App was installed without the Firebase configuration, so it cannot receive notifications or call ringing while closed.",
+      "example": "“This App does not have notifications set up yet.”"
+    },
+    "pushNativeDeniedHelp": {
+      "what": "Android has this App’s notifications turned off. They are turned on in the phone’s settings.",
+      "example": "“Android has this App’s notifications turned off.”"
+    },
+    "pushNativeSettings": {
+      "what": "Opens this App’s notification settings in Android so you can turn them on.",
+      "example": "Tap it and turn on “Allow notifications”."
+    },
+    "pushNativeFull": {
+      "what": "On Android 14 or newer, a call only opens full screen on a locked phone if that option is on for this App.",
+      "example": "Turn on “Full-screen notifications”."
+    },
+    "pushNativeFullBtn": {
+      "what": "Opens the Android setting that lets a call ring across the whole screen.",
+      "example": "Tap “Open settings” and allow it."
+    },
+    "appCallStatus": {
+      "what": "The state of the call you answered: connecting, in progress or ended. When you hang up you go back to the App’s home.",
+      "example": "“Connecting the call…”"
+    },
+    "appCallBack": {
+      "what": "Goes back to the App’s home when the call could not be opened or has ended.",
+      "example": "Back to home."
     },
     "pushModal": {
       "what": "Here you decide how notifications reach your phone. Everything is saved right away.",

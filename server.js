@@ -23563,6 +23563,7 @@ function buildClientNotifications(req) {
 //    también: antes solo corrían cuando alguien abría la campana), avisos del sistema, planes de trabajo y comunicados (nuevos y recordatorios).
 // Nunca se repite un aviso (push_sent) y al activar el primer aparato lo que ya existía NO se manda (baselinePushFor): solo lo nuevo.
 const push = require('./push');
+const fcm = require('./fcm');
 if (process.env.SGN_PUSH_SINK) {
     // pruebas: en vez de mandar a los servidores de avisos, cada envío se anota en un archivo
     push.setSender(async (subscription, payload, options) => { if (subscription.endpoint.includes('/gone/')) { const gone = new Error('gone'); gone.statusCode = 410; throw gone; } fs.appendFileSync(process.env.SGN_PUSH_SINK, `${JSON.stringify({ endpoint: subscription.endpoint, payload: JSON.parse(payload), options })}\n`); });
@@ -23714,8 +23715,39 @@ app.get('/api/push/public-key', requireAuth, (req, res) => {
 app.get('/api/me/push', requireAuth, (req, res) => {
     if (!pushGate(req, res)) return;
     const endpoint = typeof req.query.endpoint === 'string' ? req.query.endpoint : '';
+    const nativeToken = typeof req.query.nativeToken === 'string' ? req.query.nativeToken : '';
     res.set('Cache-Control', 'no-store');
-    res.json({ categories: push.CATEGORIES, prefs: pushPrefsOut(req.user.sub), devices: push.listDevices(req.user.sub, endpoint) });
+    // native.available = el servidor ya tiene la llave de Firebase (FIREBASE_SERVICE_ACCOUNT); sin ella la App no recibe avisos
+    res.json({ categories: push.CATEGORIES, prefs: pushPrefsOut(req.user.sub), devices: push.listDevices(req.user.sub, endpoint, nativeToken), native: { available: fcm.configured() } });
+});
+// La App de Android registra su celular (el token que le da Firebase). Mismo trato que un aparato de navegador: la primera vez se «pone al día» lo que ya existía para no avisar de lo viejo.
+app.post('/api/me/push/native', requireAuth, (req, res) => {
+    if (!pushGate(req, res)) return;
+    const body = req.body || {};
+    const result = push.saveNativeDevice({ userId: req.user.sub, clientId: req.user.clientId }, { token: body.token, label: body.label, appVersion: body.appVersion, lang: body.lang, tz: body.tz });
+    if (result.error) return res.status(400).json({ message: 'El celular no es válido.', code: result.error });
+    if (result.first || !push.getPrefs(req.user.sub).baselinedAt) { try { baselinePushFor(req.user.sub); } catch (err) { console.error('[avisos celular] baseline:', err.message); } }
+    res.set('Cache-Control', 'no-store');
+    res.status(201).json({ id: `n${result.id}`, available: fcm.configured() });
+});
+// La App deja de recibir avisos en este celular (cerró sesión o los apagó).
+app.post('/api/me/push/native/unregister', requireAuth, (req, res) => {
+    if (!pushGate(req, res)) return;
+    push.removeNativeByToken(req.user.sub, (req.body || {}).token);
+    res.json({ ok: true });
+});
+// «Rechazar» desde el timbre de la App, con la App cerrada y sin sesión abierta: la autoriza el permiso de un solo uso que traía el timbre (push.makeCallToken). Sin cookies, así que no pide CSRF.
+const nativeCallLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many requests.' } });
+app.post('/api/native/calls/decline', nativeCallLimiter, (req, res) => {
+    const grant = push.verifyCallToken((req.body || {}).token);
+    if (!grant) return res.status(403).json({ message: 'El permiso del timbre no es válido o ya venció.', code: 'CALL_NATIVE_TOKEN' });
+    const acct = pushAccountOf(grant.userId); // null si la persona ya no está activa
+    if (!acct) return res.status(403).json({ message: 'El permiso del timbre no es válido o ya venció.', code: 'CALL_NATIVE_TOKEN' });
+    const result = calls.declineCall({ id: acct.sub, clientId: acct.clientId, isTest: acct.isTestAccount }, grant.callId);
+    // una llamada que ya no existe o que ya terminó no es un error para quien rechaza: el timbre solo debe apagarse
+    if (result.error && result.error !== 'CALL_NOT_FOUND' && result.error !== 'CALL_FORBIDDEN') return callFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true });
 });
 app.post('/api/me/push/subscribe', requireAuth, (req, res) => {
     if (!pushGate(req, res)) return;

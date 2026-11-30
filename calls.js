@@ -73,6 +73,7 @@ function publicCall(call, viewerId) {
         people: openCount(call.id),
     };
 }
+const inviteeIds = (callId) => db.prepare("SELECT user_id AS id FROM call_participants WHERE call_id = ? AND role = 'invitee'").all(callId).map((r) => r.id);
 function closeSessions(callId, at) { db.prepare('UPDATE call_sessions SET left_at = ? WHERE call_id = ? AND left_at IS NULL').run(at || nowStamp(), callId); }
 
 // ---- terminar ------------------------------------------------------------------------------------------------------------------------------------------
@@ -88,6 +89,7 @@ function endCall(call, reason) {
     if (db.prepare("UPDATE calls SET status = 'ended', ended_at = ?, end_reason = ? WHERE id = ? AND status != 'ended'").run(at, reason, call.id).changes === 0) return;
     closeSessions(call.id, at);
     daily.deleteRoom(call.room_name).catch(() => {});
+    if (!call.answered_at) push.callEnded(inviteeIds(call.id), call.id); // nadie contestó (se perdió, la cortó quien llamó, todas la rechazaron): se apaga el timbre
     if (reason === 'error') return; // la sala no llegó a abrirse: no hay nada que contar
     const answered = !!call.answered_at;
     const minutes = answered ? Math.max(1, Math.ceil((toMs(at) - toMs(call.answered_at)) / 60000)) : 0;
@@ -182,7 +184,7 @@ async function startCall(user, input) {
     if (joined.error) { endCall(call, 'error'); return joined; }
     const caller = userName(user.id);
     invitees.filter((uid) => !quiet.includes(uid)).forEach((uid) => {
-        push.notify(uid, { category: 'calls', urgent: true, title: { es: `Llamada de ${caller}`, en: `Call from ${caller}` }, body: { es: `${audience.name ? `${audience.name} · ` : ''}${i.media === 'video' ? 'Videollamada' : 'Llamada de voz'}`, en: `${audience.name ? `${audience.name} · ` : ''}${i.media === 'video' ? 'Video call' : 'Voice call'}` }, url: `/Conecta.html#call=${callId}`, tag: `call-${callId}` });
+        push.notify(uid, { category: 'calls', urgent: true, title: { es: `Llamada de ${caller}`, en: `Call from ${caller}` }, body: { es: `${audience.name ? `${audience.name} · ` : ''}${i.media === 'video' ? 'Videollamada' : 'Llamada de voz'}`, en: `${audience.name ? `${audience.name} · ` : ''}${i.media === 'video' ? 'Video call' : 'Voice call'}` }, url: `/Conecta.html#call=${callId}`, tag: `call-${callId}`, call: { id: callId, media: i.media, caller, label: audience.name || '', ringSeconds: LIMITS.ringSeconds } });
     });
     return quiet.length ? { ...joined, notRinging: quiet.map(userName) } : joined;
 }
@@ -198,7 +200,10 @@ async function joinCall(user, callId) {
     if (usage(user.clientId).reached) return { error: 'CALL_CAP_REACHED' };
     if (!part) db.prepare('INSERT INTO call_participants (call_id, user_id, role, invited_at) VALUES (?, ?, \'invitee\', ?)').run(call.id, user.id, nowStamp());
     else if (part.declined_at) db.prepare('UPDATE call_participants SET declined_at = NULL WHERE call_id = ? AND user_id = ?').run(call.id, user.id);
-    if (call.status === 'ringing' && call.started_by !== user.id) db.prepare("UPDATE calls SET status = 'active', answered_at = ? WHERE id = ? AND status = 'ringing'").run(nowStamp(), call.id);
+    if (call.status === 'ringing' && call.started_by !== user.id) {
+        // alguien contestó: la llamada deja de timbrar en el celular de todas las personas llamadas (incluida la que contestó, si lo hizo desde otro aparato)
+        if (db.prepare("UPDATE calls SET status = 'active', answered_at = ? WHERE id = ? AND status = 'ringing'").run(nowStamp(), call.id).changes) push.callEnded(inviteeIds(call.id), call.id);
+    }
     return issueJoin(getCall(user.clientId, call.id), user, { owner: false });
 }
 function declineCall(user, callId) {
@@ -207,6 +212,7 @@ function declineCall(user, callId) {
     const part = db.prepare('SELECT * FROM call_participants WHERE call_id = ? AND user_id = ?').get(call.id, user.id);
     if (!part || part.role !== 'invitee') return { error: 'CALL_FORBIDDEN' };
     db.prepare('UPDATE call_participants SET declined_at = COALESCE(declined_at, ?) WHERE call_id = ? AND user_id = ?').run(nowStamp(), call.id, user.id);
+    push.callEnded([user.id], call.id); // su celular (y los demás aparatos suyos) dejan de timbrar
     settle(call);
     return { ok: true };
 }

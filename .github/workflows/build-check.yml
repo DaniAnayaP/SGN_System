@@ -1,0 +1,47 @@
+name: Check Android build
+
+# Solo COMPILA la App de Android en cualquier rama que NO sea main (para comprobar un cambio nativo antes de subirlo a main). No publica nada:
+# no toca public/downloads/SGN-App.apk ni hace commits. El APK que baja el Login sigue saliendo solo de build-apk.yml (push a main).
+on:
+  push:
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sync web assets into the native app
+        run: node mobile-app/sync-web-assets.js
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Capacitor CLI dependencies
+        working-directory: mobile-app
+        run: npm install
+
+      - name: Sync the Capacitor Android project
+        working-directory: mobile-app
+        run: npx cap sync android
+
+      - name: Make gradlew executable
+        run: chmod +x mobile-app/android/gradlew
+
+      - name: Build debug APK (only to prove it compiles)
+        working-directory: mobile-app/android
+        run: ./gradlew assembleDebug
+
+      - name: Show the result
+        run: ls -la mobile-app/android/app/build/outputs/apk/debug/
