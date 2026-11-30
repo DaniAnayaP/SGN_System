@@ -22438,7 +22438,7 @@ function getUserEffectiveGrants(userId) {
     return applyHrAssignmentLimits(userId, withAssigned.filter((g) => limitKindsForGrant(g, ctx, visible, !!account.isTest).length === 0), assignment);
 }
 
-// Lo asignado en «Asignación a laborar» (Mi Recurso Humano) es lo que HABILITA a la persona: un centro de costos o un departamento que no tiene asignado no vale aunque su Rol se lo dé (el Rol dice qué puede hacer y la asignación, dónde).
+// Lo asignado en «Asignación a laborar» (Mi Recurso Humano) es lo que HABILITA a la persona: un centro de costos que no tiene asignado no vale aunque su Rol se lo dé (el Rol dice qué puede hacer y la asignación, dónde); los departamentos y las áreas, en cambio, solo LIMITAN cuando se eligen (sin elegir valen los del árbol).
 // Sin asignación todavía (las tres vacías) se queda como estaba. Con asignación, lo que quedó sin elegir es «ninguno» (sin centro de costos no se opera nada). Los centros de «todos» son los de los sitios elegidos, vistos al momento (si el cliente crea uno
 // nuevo en un sitio ya asignado entra solo). Solo toca los permisos de los departamentos y las hojas de centros de costos (main / cc-list / cc-<id>); todo lo demás queda igual.
 // La asignación de una persona ya resuelta: { departments, allowedCenters (Set de ids de centros de costos) }; null si no es una persona de Mi Recurso Humano o todavía no tiene asignación.
@@ -22466,7 +22466,7 @@ function hrAssignedSiteList(assignment) {
 }
 // Los ids de los centros de costos donde opera esa persona según su asignación (lista, vacía si todavía no eligió ninguno); null = sin asignación, sin límite. Lo usa el árbol por usuario para bloquear los que no están.
 // Para el aviso de «Otorgar Accesos»: qué le falta a esta persona de Mi Recurso Humano para que lo que se le da tenga efecto (null si la cuenta no es una persona de Mi Recurso Humano).
-// El puesto es la base de sus permisos; con asignación («Dónde trabaja»), lo que no se eligió es «ninguno»: sin departamentos no vale ningún permiso de departamento y sin centros ninguno de centros de costos. Sin ninguna asignación todavía no hay límite.
+// El puesto es la base de sus permisos; con asignación («Dónde trabaja»), lo que no se eligió de sitios y centros es «ninguno»: sin centros ninguno de centros de costos. Los departamentos solo limitan si se eligen (sin elegir, valen los del árbol). Sin ninguna asignación todavía no hay límite.
 function getHrWorkerAccessStatus(userId) {
     const w = db.prepare('SELECT job_position_id AS jobPositionId, assigned_departments AS d, assigned_sites AS s, assigned_cost_centers AS c FROM hr_workers WHERE user_id = ?').get(userId);
     if (!w) return null;
@@ -22474,7 +22474,8 @@ function getHrWorkerAccessStatus(userId) {
     const sites = !!parseHrAssignment(w.s);
     const centers = !!parseHrAssignment(w.c);
     const limited = departments || sites || centers;
-    return { hasPosition: !!w.jobPositionId, limited, missingSites: limited && !sites, missingDepartments: limited && !departments, missingCenters: limited && !centers };
+    // Los departamentos ya no son obligatorios para que valgan sus permisos (solo limitan si se eligen): no se avisan como faltantes
+    return { hasPosition: !!w.jobPositionId, limited, missingSites: limited && !sites, missingDepartments: false, missingCenters: limited && !centers };
 }
 function getHrAssignedCenterIds(userId) {
     const assignment = hrWorkerAssignmentOf(userId);
@@ -22501,7 +22502,9 @@ function applyHrAssignmentLimits(userId, grants, resolved) {
     return grants.filter((g) => {
         if (g.sectionId === 'main' && g.itemId === 'cc-list' && String(g.submenuId || '').startsWith('cc-')) return allowedCenters.has(Number(String(g.submenuId).slice(3)));
         if (HR_DEPARTMENT_KEYS.includes(g.sectionId)) {
-            if (!(departments === 'all' || (Array.isArray(departments) && departments.includes(g.sectionId)))) return false;
+            // Los departamentos solo LIMITAN cuando se eligieron (Daniel, 2026-11-30, Raúl Cadena: con sitios y centros asignados pero sin departamentos elegidos, sus permisos de departamento del árbol dejaban de valer y la barra lateral
+            // quedaba vacía). Sin elegir (null) valen los permisos que tiene en el árbol; con 'todos' o una lista, solo los de esos departamentos.
+            if (departments && !(departments === 'all' || (Array.isArray(departments) && departments.includes(g.sectionId)))) return false;
             // Con áreas elegidas, un permiso de un área que no se le asignó no vale (sin áreas elegidas todavía, o «todas», no se recorta; un permiso de todo el departamento no es de un área).
             if (Array.isArray(areas) && g.itemId && (hrAreaCatalog()[g.sectionId] || []).some((a) => a.id === g.itemId)) return areas.includes(`${g.sectionId}/${g.itemId}`);
             return true;
