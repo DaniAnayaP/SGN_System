@@ -460,9 +460,65 @@ function renderMine() {
 // el buscador de siempre (SearchSyntax: «$» antes, «@» después, la coma separa búsquedas) sobre el título, el error, qué pasó, qué se requiere y el manual
 const helpMatches = (a, qy) => !String(qy || '').trim() || window.SearchSyntax.matches('contains', qy, [a.title, a.errorText, a.what, a.need, a.manualTitle].filter(Boolean).join(' '));
 // el manual: una liga de internet se abre afuera; una de la propia plataforma, con el servidor de la App
-function openManual(a) {
-    const external = /^https?:/i.test(a.manualUrl);
-    window.open(external ? a.manualUrl : apiUrl(a.manualUrl.startsWith('/') ? a.manualUrl : `/${a.manualUrl}`), '_blank');
+// En la App instalada, lo que pide sesión (una dirección del propio servidor que no es una página .html, por ejemplo /api/…) NO se puede abrir con window.open: lo abre el navegador del teléfono, que no trae la sesión, y salía
+// {"message":"Not authenticated."} (Daniel, 2026-11-30). Ahí se baja con la sesión de la App y se muestra aquí mismo (páginas y fotos) o se comparte/baja (PDF y demás). En el navegador y las ligas de afuera, como siempre.
+async function openManual(a) {
+    const raw = String(a.manualUrl || '').trim();
+    const target = /^https?:/i.test(raw) ? raw : apiUrl(raw.startsWith('/') ? raw : `/${raw}`);
+    const native = typeof sgnIsNativeApp === 'function' && sgnIsNativeApp();
+    const ownOrigin = typeof SGN_NATIVE_API_ORIGIN === 'string' ? SGN_NATIVE_API_ORIGIN : '';
+    const own = native && !!ownOrigin && target.startsWith(`${ownOrigin}/`);
+    const plainPage = /\.html?(?:[?#]|$)/i.test(target.split('?')[0] + (target.includes('?') ? '?' : '')) && !/\/api\//i.test(target);
+    if (!own || plainPage) { window.open(target, '_blank'); return; }
+    if (navigator.onLine === false) { showToast(t('home.spappManualNeedSignal')); return; }
+    let blob;
+    let name = a.manualTitle || a.title || 'manual';
+    try {
+        const res = await fetch(target, { credentials: 'include' });
+        if (!res.ok) { showToast(t('home.spappManualError')); return; }
+        blob = await res.blob();
+        const fromHeader = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(res.headers.get('content-disposition') || '');
+        if (fromHeader) { try { name = decodeURIComponent(fromHeader[1]); } catch { name = fromHeader[1]; } }
+    } catch {
+        showToast(t('home.spappManualNeedSignal'));
+        return;
+    }
+    const type = String(blob.type || '').split(';')[0].toLowerCase();
+    if (type.startsWith('image/') || type === 'text/html' || type === 'text/plain') { openManualViewer(a, blob, type); return; }
+    const file = new File([blob], /\.[A-Za-z0-9]{2,5}$/.test(name) ? name : `${name}${type === 'application/pdf' ? '.pdf' : ''}`, { type: blob.type || 'application/octet-stream' });
+    try {
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: file.name }); return; }
+    } catch (err) {
+        if (err && err.name === 'AbortError') return;
+    }
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 8000);
+}
+// El visor del manual dentro de la App (pantalla completa): una foto, o una página sin scripts.
+function openManualViewer(a, blob, type) {
+    const scrim = el('div', 'inc-app-viewer');
+    scrim.innerHTML = `<div class="inc-app-viewer-bar"><span>${esc(a.manualTitle || a.title || '')}</span><button type="button" data-close aria-label="${esc(t('home.spappManualClose'))}"><i class="bx bx-x" aria-hidden="true"></i></button></div><div class="inc-app-viewer-stage"></div>`;
+    const stage = scrim.querySelector('.inc-app-viewer-stage');
+    document.body.appendChild(scrim);
+    scrim.querySelector('[data-close]').addEventListener('click', () => scrim.remove());
+    if (type.startsWith('image/')) {
+        const img = document.createElement('img');
+        img.alt = '';
+        img.src = URL.createObjectURL(blob);
+        stage.appendChild(img);
+    } else {
+        const frame = document.createElement('iframe');
+        frame.setAttribute('sandbox', ''); // sin scripts ni nada más que leer
+        frame.title = a.manualTitle || a.title || '';
+        blob.text().then((text) => { if (type === 'text/plain') frame.srcdoc = `<pre style="white-space:pre-wrap;font:14px/1.4 sans-serif;margin:1rem">${esc(text)}</pre>`; else frame.srcdoc = text; });
+        stage.appendChild(frame);
+    }
 }
 // «me sirvió» o «no me sirvió»: se cuenta en el servidor (sin señal espera en la cola)
 async function useArticle(a, helped) {
