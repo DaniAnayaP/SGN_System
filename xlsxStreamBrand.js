@@ -27,7 +27,8 @@ function textColumn(brand, widths) {
 }
 
 // Escribe los renglones de la marca arriba de la hoja (la hoja todavía sin renglones) y los cierra: devuelve cuántos puso. colCount: hasta dónde llega la línea del color; widths: anchos (en letras) de las columnas.
-function writeBrandRows(sheet, brand, colCount, widths) {
+function writeBrandRows(sheet, brand, colCount, widths, look = null) {
+    const titleInk = look && look.titleInk ? `FF${look.titleInk.slice(1).toUpperCase()}` : null; // el color de letra del título que eligió la persona (null = los de siempre)
     if (!brand) return 0;
     const at = textColumn(brand, widths);
     const rows = ROW_H.map((height) => { const r = sheet.addRow([]); r.height = height; return r; });
@@ -35,12 +36,12 @@ function writeBrandRows(sheet, brand, colCount, widths) {
     rows[0].getCell(at).font = { size: 9, bold: true, color: { argb: hexOf(brand, 9) } };
     if (brand.siteName) {
         rows[1].getCell(at).value = brand.siteName;
-        rows[1].getCell(at).font = { size: 16, bold: true, color: { argb: hexOf(brand, 7) } };
+        rows[1].getCell(at).font = { size: 16, bold: true, color: { argb: titleInk || hexOf(brand, 7) } };
         rows[2].getCell(at).value = String(brand.companyName || '').toUpperCase();
         rows[2].getCell(at).font = { size: 9, bold: true, color: { argb: 'FF6B6B7B' } };
     } else {
         rows[1].getCell(at).value = brand.companyName;
-        rows[1].getCell(at).font = { size: 13, bold: true };
+        rows[1].getCell(at).font = { size: 13, bold: true, ...(titleInk ? { color: { argb: titleInk } } : {}) };
     }
     if (!brand.logo) { // sin logo: las iniciales de la compañía en un cuadro del color (se combinan ANTES de cerrar los renglones)
         sheet.mergeCells('A1:A3');
@@ -55,7 +56,7 @@ function writeBrandRows(sheet, brand, colCount, widths) {
     sheet.addRow([]).commit();
     if (brand.docTitle) {
         const t = sheet.addRow([brand.docTitle]);
-        t.getCell(1).font = { size: 13, bold: true };
+        t.getCell(1).font = { size: 13, bold: true, ...(titleInk ? { color: { argb: titleInk } } : {}) };
         t.height = 20;
         t.commit();
         sheet.addRow([]).commit();

@@ -58,7 +58,8 @@ module.exports = function createDownloadPresetsApi(deps) {
         res.set('Cache-Control', 'no-store');
         if (!owner) return res.json({ available: false, presets: [], active: null, factory: presets.FACTORY, max: presets.MAX_PRESETS });
         const mine = db.listDownloadPresets(owner.clientId, owner.isTest, owner.userId);
-        return res.json({ available: true, presets: mine.presets.map(shape), active: mine.active, factory: presets.FACTORY, max: presets.MAX_PRESETS });
+        // brandColors: los 10 tonos del color de la compañía (de claro a oscuro) para la paleta del cuadro de Descarga
+        return res.json({ available: true, presets: mine.presets.map(shape), active: mine.active, factory: presets.FACTORY, max: presets.MAX_PRESETS, brandColors: deps.brandColors ? deps.brandColors(owner.clientId) : [] });
     }
     function createRoute(req, res) {
         const owner = ownerOf(req);

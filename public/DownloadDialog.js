@@ -7,10 +7,15 @@
     const LAST_KEY = 'sgn_dl_last';
     // La de fábrica «Como siempre» (la misma de downloadPresets.js)
     const FACTORY = {
-        v: 1, title: '', date: true, logo: true, brand: false, general: true, kpis: true, fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true, keyFill: true, freeze: true, frozenHeader: true,
+        v: 1, title: '', date: true, logo: true, brand: false, general: true, kpis: true, fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true, titleInk: null, bodyInk: null, zebra: null, cw: 'content', keyFill: true, freeze: true, frozenHeader: true,
         dec: 'screen', miles: null, neg: 'normal', sep: ',', enc: 'bom', csvTitle: false, orient: 'v', paper: 'carta', foot: false, lines: [],
     };
     const FILLS = [['#9a3cc2', 'dlFillPurple'], ['#2f6fb0', 'dlFillBlue'], ['#2b8456', 'dlFillGreen'], ['#6b7280', 'dlFillGray'], [null, 'dlFillNone']];
+    // los renglones alternos con nombre (tonos suaves) y la paleta tipo Excel (grises y estándar); los de la compañía los manda el servidor (brandColors)
+    const ZEBRAS = [['#f2f2f2', 'dlZebraGray'], ['#f3e8f7', 'dlZebraLilac'], ['#e8f0fa', 'dlZebraBlue'], ['#e6f4ec', 'dlZebraGreen']];
+    const PAL_GRAYS = ['#ffffff', '#f2f2f2', '#d9d9d9', '#bfbfbf', '#7f7f7f', '#404040', '#000000'];
+    const PAL_STANDARD = ['#c00000', '#ff0000', '#ffc000', '#ffff00', '#92d050', '#00b050', '#00b0f0', '#0070c0', '#002060', '#7030a0'];
+    const QUICK = { fill: FILLS.map((x) => x[0]).filter(Boolean), ink: ['#ffffff', '#111111'], titleInk: ['#111111'], bodyInk: ['#111111'], zebra: ZEBRAS.map((x) => x[0]) };
     const clone = (o) => JSON.parse(JSON.stringify(o));
     const T = (key, params) => (window.Dashboard && window.Dashboard.t ? window.Dashboard.t(`main.${key}`, params) : key);
     const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -70,6 +75,8 @@
             case 'lines': return format === 'xlsx' || format === 'pdf';
             case 'date': case 'general': case 'kpis': case 'keyFill': case 'freeze': return format === 'xlsx' && kind === 'flex';
             case 'fill': case 'ink': case 'bold': return format === 'xlsx' || format === 'pdf';
+            case 'titleInk': case 'bodyInk': case 'zebra': return format === 'xlsx' || format === 'pdf'; // colores: el Excel y el PDF
+            case 'cw': return format === 'xlsx'; // ancho de columnas: solo el Excel
             case 'filter': case 'frozenHeader': return format === 'xlsx';
             case 'dec': return (format === 'xlsx' && numeric) || (format === 'csv' && (kind === 'flex' || kind === 'fixed'));
             case 'miles': case 'neg': return format === 'xlsx' && numeric;
@@ -79,9 +86,10 @@
         }
     }
     const SECTIONS = [
-        { id: 't', name: 'dlSecTitle', fields: ['title', 'date', 'general', 'kpis'] },
+        { id: 't', name: 'dlSecTitle', fields: ['title', 'titleInk', 'date', 'general', 'kpis'] },
         { id: 'h', name: 'dlSecHeader', fields: ['fill', 'ink', 'bold', 'filter'] },
-        { id: 'c', name: 'dlSecColumns', fields: ['keyFill', 'freeze', 'frozenHeader'] },
+        { id: 'd', name: 'dlSecBody', fields: ['bodyInk', 'zebra'] },
+        { id: 'c', name: 'dlSecColumns', fields: ['cw', 'keyFill', 'freeze', 'frozenHeader'] },
         { id: 'l', name: 'dlSecLines', fields: ['lines'] },
         { id: 'n', name: 'dlSecNumbers', fields: ['dec', 'miles', 'neg'] },
         { id: 'a', name: 'dlSecFile', fields: ['sep', 'enc', 'csvTitle'] },
@@ -126,6 +134,9 @@
         const cols = idx.map((i) => snap.columns[i]);
         const rows = snap.rows.slice(0, 4).map((r) => idx.map((i) => r[i]));
         const title = P.title || '';
+        // ancho de columnas del Excel: «al encabezado» y «lo más angosto» recortan lo que no cabe (como en el archivo)
+        const narrow = format === 'xlsx' && (P.cw === 'header' || P.cw === 'min');
+        const cwStyle = (k) => (!narrow ? '' : `max-width:${P.cw === 'min' ? 6 : String(cols[k].label).length + 3}ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;`);
         if (format === 'csv') {
             const sep = P.sep === '\t' ? '→' : P.sep;
             const line = (cells) => cells.map((c) => esc(String(c).includes(P.sep) ? `"${c}"` : c)).join(`<i>${esc(sep)}</i>`);
@@ -140,17 +151,17 @@
         const grid = lib && (format === 'xlsx' || format === 'pdf') && P.lines && P.lines.length ? lib.createGrid(P.lines.map((l) => Object.assign({}, l, { co: LCOL[l.co] || l.co })), { rows: rows.length, cols: snap.columns.length, colIndex: (name) => snap.columns.findIndex((c) => fold(c.label) === fold(name)) }) : null;
         const edgeCss = (r, k) => { if (!grid) return ''; const e = grid.cell(r, idx[k]); let o = ''; ['top', 'right', 'bottom', 'left'].forEach((s) => { if (e[s]) o += `border-${s}:${CSS_LINE[e[s].st]} ${e[s].co};`; }); return o; };
         const selCls = (r, k) => (ui.sel && ui.sel(r, idx[k], rows.length) ? 'dl-sel' : '');
-        const head = cols.map((c, i) => `<th data-r="0" data-c="${idx[i]}" class="${selCls(0, i)}" style="${P.fill ? `background:${P.fill};` : ''}color:${P.ink};font-weight:${P.bold ? 700 : 400};${edgeCss(0, i)}">${esc(c.label)}${format === 'xlsx' && P.filter ? '<b>▾</b>' : ''}</th>`).join('');
-        const body = rows.map((r, ri) => `<tr>${cols.map((c, i) => { const v = cols[i].num ? numberView(r[i], P) : { text: String(r[i] == null ? '' : r[i]), neg: false }; const cls = [format === 'xlsx' && kind === 'flex' && P.keyFill && i === 0 ? 'dl-key' : '', selCls(ri + 1, i)].filter(Boolean).join(' '); return `<td data-r="${ri + 1}" data-c="${idx[i]}"${cls ? ` class="${cls}"` : ''} style="${v.neg ? 'color:#c00000;' : ''}${edgeCss(ri + 1, i)}">${esc(v.text)}</td>`; }).join('')}</tr>`).join('');
-        const titleRow = title ? `<tr><td class="dl-ttl" colspan="${cols.length || 1}">${esc(title)}</td></tr>` : '';
+        const head = cols.map((c, i) => `<th data-r="0" data-c="${idx[i]}" class="${selCls(0, i)}" style="${P.fill ? `background:${P.fill};` : ''}color:${P.ink};font-weight:${P.bold ? 700 : 400};${cwStyle(i)}${edgeCss(0, i)}">${esc(c.label)}${format === 'xlsx' && P.filter ? '<b>▾</b>' : ''}</th>`).join('');
+        const body = rows.map((r, ri) => `<tr>${cols.map((c, i) => { const v = cols[i].num ? numberView(r[i], P) : { text: String(r[i] == null ? '' : r[i]), neg: false }; const cls = [format === 'xlsx' && kind === 'flex' && P.keyFill && i === 0 ? 'dl-key' : '', selCls(ri + 1, i)].filter(Boolean).join(' '); return `<td data-r="${ri + 1}" data-c="${idx[i]}"${cls ? ` class="${cls}"` : ''} style="${v.neg ? 'color:#c00000;' : (P.bodyInk ? `color:${P.bodyInk};` : '')}${P.zebra && ri % 2 === 1 ? `background:${P.zebra};` : ''}${cwStyle(i)}${edgeCss(ri + 1, i)}">${esc(v.text)}</td>`; }).join('')}</tr>`).join('');
+        const titleRow = title ? `<tr><td class="dl-ttl" colspan="${cols.length || 1}"${P.titleInk ? ` style="color:${P.titleInk}"` : ''}>${esc(title)}</td></tr>` : '';
         if (format === 'pdf') {
             const ratio = P.orient === 'h' ? 'landscape' : 'portrait';
             const paper = { carta: T('dlPaperLetter'), a4: 'A4', legal: T('dlPaperLegal') }[P.paper] || '';
             const foot = P.foot ? `<div class="dl-foot"><span>${esc(new Date().toISOString().slice(0, 10))}</span><span>1 / 1</span></div>` : '';
-            return `<div class="dl-page ${ratio}">${title ? `<div class="dl-pt">${esc(title)}</div>` : ''}<table class="dl-xl${ui.picking ? ' dl-pick' : ''}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${foot}</div><span class="dl-chip">${esc(paper)} · ${esc(P.orient === 'h' ? T('dlOrientH') : T('dlOrientV'))}</span>`;
+            return `<div class="dl-page ${ratio}">${title ? `<div class="dl-pt"${P.titleInk ? ` style="color:${P.titleInk}"` : ''}>${esc(title)}</div>` : ''}<table class="dl-xl${ui.picking ? ' dl-pick' : ''}"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>${foot}</div><span class="dl-chip">${esc(paper)} · ${esc(P.orient === 'h' ? T('dlOrientH') : T('dlOrientV'))}</span>`;
         }
         const cover = kind === 'flex' ? `<div class="dl-cover">${[[P.date, 'dlDate'], [P.general, 'dlGeneral'], [P.kpis, 'dlKpis']].filter((x) => x[0]).map((x) => `<span class="dl-chip">${esc(T(x[1]))}</span>`).join('')}</div>` : '';
-        return `<div class="dl-scr"><table class="dl-xl${ui.picking ? ' dl-pick' : ''}"><thead>${titleRow}<tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${cover}`;
+        return `<div class="dl-scr"><table class="dl-xl${ui.picking ? ' dl-pick' : ''}${narrow ? ' dl-narrow' : ''}"><thead>${titleRow}<tr>${head}</tr></thead><tbody>${body}</tbody></table></div>${cover}`;
     }
 
     // ---- el cuadro de Descargar -------------------------------------------------------------------------------------------------------------------------------------
@@ -183,7 +194,7 @@
         document.body.appendChild(overlay);
         const $ = (sel2) => overlay.querySelector(sel2);
         const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey, true); };
-        const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+        const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (palette.el) closePal(); else close(); } };
         document.addEventListener('keydown', onKey, true);
         overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(); });
         const say = (m, bad) => { const el = $('#dl-msg'); el.textContent = m || ''; el.classList.toggle('bad', !!bad); };
@@ -200,11 +211,46 @@
         const field = (id, label, inner) => `<div class="dl-row" data-f="${id}"><span class="dl-l">${esc(label)}</span><div class="dl-c">${inner}</div></div>`;
         const seg = (key, opts2) => `<span class="dl-seg" role="group">${opts2.map(([v, label, extra]) => `<button type="button" data-k="${key}" data-help-key="tabla_dl_${key}" data-v="${esc(JSON.stringify(v))}" aria-pressed="${JSON.stringify(P[key]) === JSON.stringify(v)}"${extra ? ` style="${extra}"` : ''}>${esc(label)}</button>`).join('')}</span>`;
         const chk = (key, label) => `<label class="dl-chk" data-help-key="tabla_dl_chk_${key}"><input type="checkbox" data-k="${key}" ${P[key] ? 'checked' : ''}><span>${esc(label)}</span></label>`;
+        // ---- la paleta de colores tipo Excel ----
+        const palette = { el: null, key: null };
+        const hexOf = (v) => (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v.toLowerCase() : '');
+        const isCustom = (key) => !!hexOf(P[key]) && !(QUICK[key] || []).includes(hexOf(P[key]));
+        const PAL_NONE = { fill: 'none', zebra: 'none', titleInk: 'auto', bodyInk: 'auto', ink: '' }; // qué botón de «sin color» lleva cada una
+        const palBtn = (key) => `<button type="button" class="dl-pal-btn${isCustom(key) ? ' is-on' : ''}" data-pal="${key}" data-help-key="tabla_dl_pal" aria-haspopup="true" aria-label="${esc(T('dlPalMore'))}" title="${esc(T('dlPalMore'))}"${isCustom(key) ? ` style="background:${esc(P[key])}"` : ''}></button>`;
+        const closePal = () => { if (palette.el) { palette.el.remove(); palette.el = null; palette.key = null; } };
+        const openPal = (btn) => {
+            closePal();
+            const key = btn.dataset.pal;
+            const dot = (hex) => `<button type="button" class="dl-pal-dot" data-pal-pick="${hex}" style="background:${hex}" aria-label="${hex}" aria-pressed="${hexOf(P[key]) === hex}"></button>`;
+            const brand = ((state && state.brandColors) || []).map(hexOf).filter(Boolean);
+            const none = PAL_NONE[key];
+            const el = document.createElement('div');
+            el.className = 'dl-pal';
+            el.setAttribute('role', 'dialog');
+            el.setAttribute('aria-label', T('dlPalTitle'));
+            el.setAttribute('data-help-key', 'tabla_dl_pal');
+            el.innerHTML = `${brand.length ? `<div class="dl-pal-sec">${esc(T('dlPalCompany'))}</div><div class="dl-pal-row">${brand.map(dot).join('')}</div>` : ''}
+                <div class="dl-pal-sec">${esc(T('dlPalGray'))}</div><div class="dl-pal-row">${PAL_GRAYS.map(dot).join('')}</div>
+                <div class="dl-pal-sec">${esc(T('dlPalStd'))}</div><div class="dl-pal-row">${PAL_STANDARD.map(dot).join('')}</div>
+                <div class="dl-pal-foot">${none ? `<button type="button" class="dl-pal-none" data-pal-pick="" aria-pressed="${!hexOf(P[key])}">${esc(T(none === 'none' ? 'dlPalNone' : 'dlPalAuto'))}</button>` : ''}<label class="reg-fm-custom dl-pal-custom${isCustom(key) ? ' is-on' : ''}" title="${esc(T('dlPalOther'))}"${isCustom(key) ? ` style="background:${esc(P[key])}"` : ''}><input type="color" data-pal-color value="${hexOf(P[key]) || '#d96ecf'}" aria-label="${esc(T('dlPalOther'))}"></label><span class="dl-pal-other">${esc(T('dlPalOther'))}</span></div>`;
+            const panel = overlay.querySelector('.dl-dialog');
+            panel.appendChild(el);
+            const pr = panel.getBoundingClientRect();
+            const br = btn.getBoundingClientRect();
+            el.style.left = `${Math.max(8, Math.min(br.left - pr.left - 8, pr.width - el.offsetWidth - 8))}px`;
+            el.style.top = `${br.bottom - pr.top + panel.scrollTop + 6}px`;
+            palette.el = el;
+            palette.key = key;
+        };
         const FIELD_HTML = {
             title: () => field('title', T('dlTitle'), `<input class="dl-field dl-wide" data-k="title" data-help-key="tabla_dl_title" type="text" maxlength="120" value="${esc(P.title)}" placeholder="${esc(T('dlTitlePh'))}" aria-label="${esc(T('dlTitle'))}">`),
             date: () => '', general: () => '', kpis: () => '',
-            fill: () => field('fill', T('dlFill'), seg('fill', FILLS.map(([hex, key]) => [hex, T(key), hex ? `--sw:${hex}` : '']))),
-            ink: () => field('ink', T('dlInk'), seg('ink', [['#ffffff', T('dlInkWhite')], ['#111111', T('dlInkBlack')]])),
+            fill: () => field('fill', T('dlFill'), seg('fill', FILLS.map(([hex, key]) => [hex, T(key), hex ? `--sw:${hex}` : ''])) + palBtn('fill')),
+            ink: () => field('ink', T('dlInk'), seg('ink', [['#ffffff', T('dlInkWhite')], ['#111111', T('dlInkBlack')]]) + palBtn('ink')),
+            titleInk: () => field('titleInk', T('dlTitleInk'), seg('titleInk', [[null, T('dlAuto')], ['#111111', T('dlInkBlack')]]) + palBtn('titleInk')),
+            bodyInk: () => field('bodyInk', T('dlBodyInk'), seg('bodyInk', [[null, T('dlAuto')], ['#111111', T('dlInkBlack')]]) + palBtn('bodyInk')),
+            zebra: () => field('zebra', T('dlZebra'), seg('zebra', [[null, T('dlZebraNone')], ...ZEBRAS.map(([hex, key]) => [hex, T(key), `--sw:${hex}`])]) + palBtn('zebra')),
+            cw: () => field('cw', T('dlCw'), seg('cw', [['content', T('dlCwContent')], ['header', T('dlCwHeader')], ['min', T('dlCwMin')]])),
             bold: () => '', filter: () => '', keyFill: () => '', freeze: () => '', frozenHeader: () => '',
             dec: () => field('dec', T('dlDec'), seg('dec', [['screen', T('dlDecScreen')], [0, '0'], [1, '1'], [2, '2']])),
             miles: () => field('miles', T('dlMiles'), seg('miles', [[null, T('dlMilesAuto')], [true, T('dlMilesYes')], [false, T('dlMilesNo')]])),
@@ -303,7 +349,7 @@
             $('#dl-mod').hidden = !dirty();
         };
         const drawTabs = () => overlay.querySelectorAll('.dl-fmts [data-f]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.f === format)));
-        const redraw = () => { drawTabs(); drawSelect(); drawSections(); drawPreview(); };
+        const redraw = () => { closePal(); drawTabs(); drawSelect(); drawSections(); drawPreview(); };
         const loadSel = (value) => {
             sel = value;
             if (value === 'factory') P = full(FACTORY);
@@ -313,11 +359,13 @@
         };
         overlay.addEventListener('change', (e) => {
             const el = e.target;
+            if (el.matches && el.matches('input[data-pal-color]')) { P[palette.key] = el.value; closePal(); drawSections(); drawPreview(); return; } // «Otro color»: al soltar el color queda
             if (el.id === 'dl-pre') { loadSel(el.value); drawSections(); drawPreview(); say(''); return; }
             if (el.matches && el.matches('input[type=checkbox][data-k]')) { P[el.dataset.k] = el.checked; drawPreview(); }
         });
         overlay.addEventListener('input', (e) => {
             const el = e.target;
+            if (el.matches && el.matches('input[data-pal-color]')) { P[palette.key] = el.value; drawPreview(); return; } // mientras se arrastra el color se ve en «Así queda»
             if (el.matches && el.matches('input[type=text][data-k]')) { P[el.dataset.k] = el.value; drawPreview(); }
             if (el.id === 'dl-name') { const taken = state.presets.some((p) => fold(p.name) === fold(el.value)); $('#dl-saveok').textContent = taken ? T('dlReplace') : T('dlSave'); }
         });
@@ -331,6 +379,11 @@
         };
         const remember = () => { try { localStorage.setItem(LAST_KEY, JSON.stringify(P)); } catch (e) { /* sin almacenamiento */ } };
         overlay.addEventListener('click', async (e) => {
+            const palOpen = e.target.closest('[data-pal]');
+            if (palOpen) { if (palette.el && palette.key === palOpen.dataset.pal) closePal(); else openPal(palOpen); return; }
+            const palPick = e.target.closest('[data-pal-pick]');
+            if (palPick) { P[palette.key] = palPick.dataset.palPick || null; closePal(); drawSections(); drawPreview(); return; }
+            if (palette.el && !e.target.closest('.dl-pal')) closePal(); // un clic en otro lado cierra la paleta
             const ln = e.target.closest('[data-ln]');
             if (ln) { linesClick(ln); return; }
             // marcar en «Así queda»: una columna (tocando su encabezado) o un grupo de celdas (una y luego otra, como en Excel)

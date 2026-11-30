@@ -210,6 +210,7 @@ module.exports = function createFlexApi(deps) {
                 const saved = db.getRegistryFormat(ctx.clientId, ctx.isTestAccount, registry.key);
                 const columnsOut = (only || ctx.columns.map((c, i) => i)).map((i) => ctx.columns[i]);
                 const lastLoad = ctx.loads.length ? ctx.loads[ctx.loads.length - 1] : null;
+                if (chosenPreset && chosenPreset.brand && deps.brandReady) await deps.brandReady(ctx.clientId); // el logo ya convertido (SVG, WebP, GIF…)
                 await flexExcel.writeWorkbook({
                     stream: res, batches, columns: columnsOut, format: downloadPresets.flexFormatFor(chosenPreset, saved && saved.format), decOverride,
                     meta: { brand: chosenPreset && chosenPreset.brand && deps.exportBrandFor ? deps.exportBrandFor(ctx.clientId, { kind: ctx.lang === 'en' ? 'Record set' : 'Registro', docTitle: chosenPreset.title || registry.name || registry.key }) : null, lang: ctx.lang, tz: ctx.tz, registryName: registry.name || registry.key, by: changedByLabel(req), lastLoad: lastLoad ? { fileName: lastLoad.fileName, loadedBy: lastLoad.loadedBy, createdAt: lastLoad.createdAt } : null, searchText: String(req.query.text || '').trim().slice(0, 100), hasColumnFilters: !!req.query.cf, totalColumns: ctx.columns.length },

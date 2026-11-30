@@ -2395,6 +2395,28 @@
     "dlUsing": "la que uso",
     "dlSecTitle": "Título y portada",
     "dlSecHeader": "Encabezado",
+    "dlSecBody": "Filas de datos",
+    "dlTitleInk": "Color del título",
+    "dlBodyInk": "Letra de los datos",
+    "dlZebra": "Filas alternas",
+    "dlAuto": "Automático",
+    "dlZebraNone": "Sin",
+    "dlZebraGray": "Gris",
+    "dlZebraLilac": "Lila",
+    "dlZebraBlue": "Azul",
+    "dlZebraGreen": "Verde",
+    "dlCw": "Ancho de columnas",
+    "dlCwContent": "Según el contenido",
+    "dlCwHeader": "Al tamaño del encabezado",
+    "dlCwMin": "Lo más angosto",
+    "dlPalMore": "Más colores",
+    "dlPalTitle": "Paleta de colores",
+    "dlPalCompany": "Colores de la compañía",
+    "dlPalGray": "Grises",
+    "dlPalStd": "Estándar",
+    "dlPalNone": "Sin color",
+    "dlPalAuto": "Automático",
+    "dlPalOther": "Otro color",
     "dlSecColumns": "Columnas y paneles",
     "dlSecNumbers": "Números",
     "dlSecFile": "Archivo",
@@ -16109,6 +16131,26 @@
     "tabla_dl_title": {
       "what": "El título que sale arriba del archivo. Si lo dejas vacío, no lleva título propio.",
       "example": "escribes «Existencias del mes» y esa frase queda arriba del reporte."
+    },
+    "tabla_dl_titleInk": {
+      "what": "El color de la letra del título del archivo (y del nombre de la compañía arriba). «Automático» deja el de siempre.",
+      "example": "eliges Azul oscuro y el título sale en ese color."
+    },
+    "tabla_dl_bodyInk": {
+      "what": "El color de la letra de los datos (no del encabezado). «Automático» deja negro.",
+      "example": "eliges gris oscuro para que los datos se lean más suaves."
+    },
+    "tabla_dl_zebra": {
+      "what": "Pinta un renglón sí y otro no con un color suave para leer mejor las filas largas. «Sin» deja todo blanco.",
+      "example": "eliges Gris y los renglones pares salen sombreados."
+    },
+    "tabla_dl_cw": {
+      "what": "Cómo se ajusta el ancho de cada columna en el Excel: según lo más largo de la columna (como siempre), al tamaño del título, o lo más angosto posible (lo que no cabe se recorta).",
+      "example": "eliges «Al tamaño del encabezado» y las columnas quedan del ancho de su título."
+    },
+    "tabla_dl_pal": {
+      "what": "La paleta de colores: los de tu compañía, grises, estándar y «Otro color» para elegir cualquiera. Tocar un color lo aplica al instante en «Así queda».",
+      "example": "tocas el círculo de colores junto a «Relleno» y eliges un verde."
     },
     "tabla_dl_fill": {
       "what": "El color de relleno de los títulos de las columnas en el archivo (o «Sin relleno»).",

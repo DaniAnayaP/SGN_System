@@ -28,6 +28,8 @@ const LINE_COLORS = { gris: '#6b7280', negro: '#111111', morado: '#9a3cc2', azul
 const PATTERNS = ['inferior', 'superior', 'izq', 'der', 'sin', 'todos', 'externos', 'ext_grueso', 'doble_inf', 'inf_grueso', 'sup_inf', 'sup_inf_grueso', 'sup_inf_doble', 'custom'];
 const LINE_STYLES = ['fina', 'media', 'gruesa', 'punteada', 'doble'];
 const NEG_MODES = ['normal', 'rojo', 'par'];
+const CW_MODES = ['content', 'header', 'min'];
+const MIN_COL_WIDTH = 8; // «lo más angosto posible» (en caracteres de Excel): con menos, ni el filtro del encabezado cabe
 const SEPARATORS = [',', ';', '\t', '|'];
 const PAPERS = ['carta', 'a4', 'legal'];
 
@@ -36,6 +38,7 @@ const FACTORY = Object.freeze({
     v: 1,
     title: '', date: true, logo: true, brand: false, general: true, kpis: true,
     fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true,
+    titleInk: null, bodyInk: null, zebra: null, cw: 'content', // colores y ancho de columnas (Daniel, 2026-11-30): null = como siempre
     keyFill: true, freeze: true, frozenHeader: true,
     dec: 'screen', miles: null, neg: 'normal', // miles: null = como siempre (cada tabla con lo suyo: unas ya traen coma de miles y otras no), true = con coma, false = sin coma
     sep: ',', enc: 'bom', csvTitle: false,
@@ -89,6 +92,10 @@ function cleanPreset(raw) {
     if (r.fill === null || r.fill === 'sin') out.fill = null;
     else out.fill = FILL_NAMES[r.fill] || pickHex(r.fill) || FACTORY.fill;
     out.ink = pickHex(r.ink) || FACTORY.ink;
+    out.titleInk = pickHex(r.titleInk); // el color del título (null = el de siempre)
+    out.bodyInk = pickHex(r.bodyInk); // el color de la letra de los datos (null = el de siempre)
+    out.zebra = pickHex(r.zebra); // el relleno de los renglones alternos (null = sin renglones alternos)
+    out.cw = oneOf(r.cw, CW_MODES, 'content'); // ancho de las columnas: 'content' (lo más largo del encabezado o los datos, como siempre), 'header' (al tamaño del encabezado) o 'min' (lo más angosto posible)
     out.dec = r.dec === 'screen' || r.dec === undefined || r.dec === null || r.dec === '' ? 'screen' : (int(r.dec, 0, 6) === null ? 'screen' : int(r.dec, 0, 6));
     out.neg = oneOf(r.neg, NEG_MODES, 'normal');
     out.sep = oneOf(r.sep, SEPARATORS, ',');
@@ -117,6 +124,19 @@ const csvOptions = (preset) => { const p = cleanPreset(preset); return { sep: p.
 const PDF_PAPERS = { carta: 'LETTER', a4: 'A4', legal: 'LEGAL' };
 const pdfOptions = (preset) => { const p = cleanPreset(preset); return { layout: p.orient === 'h' ? 'landscape' : 'portrait', size: PDF_PAPERS[p.paper], footer: p.foot, title: p.title, lines: p.lines }; };
 
+// Los colores de letra y renglones y el ancho de columnas de la personalización: { titleInk, bodyInk, zebra, cw } o null cuando todo es «como siempre» (así los escritores no hacen nada de más).
+function lookOf(preset) {
+    if (!preset) return null;
+    const p = cleanPreset(preset);
+    return p.titleInk || p.bodyInk || p.zebra || p.cw !== 'content' ? { titleInk: p.titleInk, bodyInk: p.bodyInk, zebra: p.zebra, cw: p.cw } : null;
+}
+// El ancho (en caracteres de Excel) de una columna según el modo; defaultWidth = el que ya calcula cada escritor (lo más largo del encabezado o los datos).
+function colWidth(cw, labelLength, defaultWidth) {
+    if (cw === 'header') return Math.min(60, Math.max(MIN_COL_WIDTH, Number(labelLength) + 4)); // el título más el lugar del filtro
+    if (cw === 'min') return MIN_COL_WIDTH;
+    return defaultWidth;
+}
+
 // El formato del Excel de un registro de tabla libre: lo guardado del registro (el formato de cada columna y la fila de apoyo siguen igual) y, encima, lo que dice la personalización.
 // Sin personalización (preset null) sale el del registro, como siempre.
 function flexFormatFor(preset, savedFormat) {
@@ -130,6 +150,7 @@ function flexFormatFor(preset, savedFormat) {
     out.cover = { on: !!p.title || p.date || p.general || p.kpis, kpis: p.kpis ? (base.cover.kpis.length ? base.cover.kpis : flexExcel.DEFAULTS.cover.kpis.slice()) : [], general: p.general, date: p.date, title: p.title };
     out.numbers = numbersOf(p);
     out.lines = p.lines;
+    out.look = lookOf(p);
     return out;
 }
 
@@ -137,7 +158,7 @@ function flexFormatFor(preset, savedFormat) {
 function analysisOptionsFor(preset) {
     if (!preset) return null;
     const p = cleanPreset(preset);
-    return { header: { fill: p.fill, ink: p.ink, bold: p.bold, filter: p.filter }, numbers: numbersOf(p), freezeHeader: p.frozenHeader, title: p.title, lines: p.lines };
+    return { header: { fill: p.fill, ink: p.ink, bold: p.bold, filter: p.filter }, numbers: numbersOf(p), freezeHeader: p.frozenHeader, title: p.title, lines: p.lines, look: lookOf(p) };
 }
 
-module.exports = { analysisOptionsFor, FACTORY, MAX_NAME, MAX_PRESETS, PATTERNS, LINE_STYLES, LINE_COLORS, FILL_NAMES, cleanPreset, cleanLine, isFactory, cleanName, nameKey, numbersOf, csvOptions, pdfOptions, flexFormatFor };
+module.exports = { analysisOptionsFor, lookOf, colWidth, CW_MODES, FACTORY, MAX_NAME, MAX_PRESETS, PATTERNS, LINE_STYLES, LINE_COLORS, FILL_NAMES, cleanPreset, cleanLine, isFactory, cleanName, nameKey, numbersOf, csvOptions, pdfOptions, flexFormatFor };

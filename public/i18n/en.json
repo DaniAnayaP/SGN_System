@@ -2396,6 +2396,28 @@
     "dlUsing": "the one I use",
     "dlSecTitle": "Title and cover",
     "dlSecHeader": "Header",
+    "dlSecBody": "Data rows",
+    "dlTitleInk": "Title color",
+    "dlBodyInk": "Data text",
+    "dlZebra": "Alternate rows",
+    "dlAuto": "Automatic",
+    "dlZebraNone": "None",
+    "dlZebraGray": "Gray",
+    "dlZebraLilac": "Lilac",
+    "dlZebraBlue": "Blue",
+    "dlZebraGreen": "Green",
+    "dlCw": "Column width",
+    "dlCwContent": "Fit the content",
+    "dlCwHeader": "Fit the header",
+    "dlCwMin": "As narrow as possible",
+    "dlPalMore": "More colors",
+    "dlPalTitle": "Color palette",
+    "dlPalCompany": "Company colors",
+    "dlPalGray": "Grays",
+    "dlPalStd": "Standard",
+    "dlPalNone": "No color",
+    "dlPalAuto": "Automatic",
+    "dlPalOther": "Other color",
     "dlSecColumns": "Columns and panes",
     "dlSecNumbers": "Numbers",
     "dlSecFile": "File",
@@ -16109,6 +16131,26 @@
     "tabla_dl_title": {
       "what": "The title that goes at the top of the file. If you leave it empty, it has no title of its own.",
       "example": "you type «Monthly stock» and that phrase goes at the top of the report."
+    },
+    "tabla_dl_titleInk": {
+      "what": "The color of the file title text (and the company name at the top). “Automatic” keeps the usual one.",
+      "example": "pick Dark blue and the title comes out in that color."
+    },
+    "tabla_dl_bodyInk": {
+      "what": "The color of the data text (not the header). “Automatic” keeps black.",
+      "example": "pick dark gray so the data reads softer."
+    },
+    "tabla_dl_zebra": {
+      "what": "Shades every other row with a soft color so long rows are easier to read. “None” leaves everything white.",
+      "example": "pick Gray and the even rows are shaded."
+    },
+    "tabla_dl_cw": {
+      "what": "How each column width is set in the Excel: by the longest content (as always), to the header size, or as narrow as possible (what does not fit is cut).",
+      "example": "pick “Fit the header” and the columns get the width of their title."
+    },
+    "tabla_dl_pal": {
+      "what": "The color palette: your company colors, grays, standard and “Other color” to pick any. Tapping a color applies it right away in “How it looks”.",
+      "example": "tap the color circle next to “Fill” and pick a green."
     },
     "tabla_dl_fill": {
       "what": "The fill color of the column titles in the file (or «No fill»).",

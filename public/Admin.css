@@ -11197,6 +11197,21 @@ td.an-added, th.an-added{ background: color-mix(in srgb, var(--color-accent) 7%,
 .dl-seg button{ font: inherit; font-size: 0.78rem; font-weight: 600; border: 1px solid var(--color-border); background: var(--color-bg); color: inherit; border-radius: 999px; padding: 0.15rem 0.7rem; cursor: pointer; }
 .dl-seg button[aria-pressed="true"]{ border-color: var(--color-accent, #6d3fc0); background: color-mix(in srgb, var(--color-accent, #6d3fc0) 16%, var(--color-surface)); color: var(--color-accent, #6d3fc0); }
 .dl-seg button[style*="--sw"]::before{ content: ""; display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 0.2rem; margin-right: 0.35rem; vertical-align: -0.05rem; background: var(--sw); }
+/* Paleta de colores tipo Excel de la ventana de Descarga (Daniel, 2026-11-30): botón redondo junto a los chips y ventanita con los colores de la compañía, grises, estándar y «Otro color» */
+.dl-dialog{ position: relative; }
+.dl-pal-btn{ width: 1.35rem; height: 1.35rem; padding: 0; margin-left: 0.3rem; border-radius: 50%; border: 2px solid var(--color-surface, #fff); box-shadow: 0 0 0 1px var(--color-border, #cdbfd2); cursor: pointer; vertical-align: middle; background: conic-gradient(#f43f5e, #f59e0b, #facc15, #22c55e, #06b6d4, #6366f1, #d946ef, #f43f5e); }
+.dl-pal-btn.is-on{ box-shadow: 0 0 0 2px var(--color-text-primary, #1d1a24); }
+.dl-pal-btn:focus-visible, .dl-pal-dot:focus-visible, .dl-pal-none:focus-visible{ outline: 2px solid var(--color-accent, #6d3fc0); outline-offset: 2px; }
+.dl-pal{ position: absolute; z-index: 20; width: 18.6rem; max-width: calc(100% - 1rem); display: flex; flex-direction: column; gap: 0.3rem; padding: 0.7rem 0.8rem; background: var(--color-surface, #fff); border: 1px solid var(--color-border, #cdbfd2); border-radius: 0.7rem; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18); }
+.dl-pal-sec{ margin-top: 0.15rem; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-secondary); }
+.dl-pal-row{ display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.dl-pal-dot{ width: 1.4rem; height: 1.4rem; padding: 0; border-radius: 0.3rem; border: 1px solid rgba(0, 0, 0, 0.2); cursor: pointer; }
+.dl-pal-dot[aria-pressed="true"]{ box-shadow: 0 0 0 2px var(--color-accent, #6d3fc0); }
+.dl-pal-foot{ display: flex; align-items: center; gap: 0.5rem; margin-top: 0.35rem; padding-top: 0.5rem; border-top: 1px solid var(--color-border, #cdbfd2); }
+.dl-pal-none{ font: inherit; font-size: 0.75rem; font-weight: 600; padding: 0.15rem 0.7rem; border: 1px solid var(--color-border, #cdbfd2); border-radius: 999px; background: var(--color-bg); color: inherit; cursor: pointer; }
+.dl-pal-none[aria-pressed="true"]{ border-color: var(--color-accent, #6d3fc0); color: var(--color-accent, #6d3fc0); }
+.dl-pal-other{ font-size: 0.75rem; color: var(--color-text-secondary); }
+table.dl-xl.dl-narrow{ width: auto; }
 .dl-checks{ display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
 .dl-chk{ display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; cursor: pointer; }
 .dl-foot-bar{ display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }

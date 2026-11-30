@@ -17,6 +17,8 @@ const colorOf = (c) => (Number.isInteger(c) && c >= 1 && c <= PALETTE.length ? P
 // el sombreado de datos de la pantalla es el color al 22 % sobre el fondo: sobre blanco queda así
 const soft = (hex) => `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.22 + 255 * 0.78).toString(16).padStart(2, '0')).join('')}`;
 const argb = (hex) => `FF${hex.slice(1).toUpperCase()}`;
+// El ancho de columna según la personalización de la descarga (el mismo cálculo de downloadPresets.colWidth; no se importa de allá para no cargar todo ese módulo aquí)
+const DLP = { colWidth: (cw, labelLength, defaultWidth) => (cw === 'header' ? Math.min(60, Math.max(8, Number(labelLength) + 4)) : (cw === 'min' ? 8 : defaultWidth)) };
 // los formatos de número de «Agregar columna» → los de Excel (el personalizado «pers» no tiene equivalente y sale como número general)
 const LEGACY_NF = {
     int: { nf: 'numero', dec: 0 }, dec1: { nf: 'numero', dec: 1 }, d1: { nf: 'numero', dec: 1 }, dec2: { nf: 'numero', dec: 2 }, d2: { nf: 'numero', dec: 2 }, miles: { nf: 'numero', dec: 2 }, d4: { nf: 'numero', dec: 4 },
@@ -85,10 +87,15 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
     const dateAt = fmts.map(isDateFormat);
     // «Selección»: la celda de cada renglón lleva el color de la opción elegida (relleno suave y letra del color)
     const selCols = columns.map((c, i) => (c.opts && c.opts.length ? { i, byText: new Map(c.opts.map((o) => [o.t, SELECT_HEX[o.c]])) } : null)).filter(Boolean);
+    const look = preset && preset.look ? preset.look : null; // colores de letra y renglones y ancho de columnas de la personalización de la descarga (null = como siempre)
     const sheetColumns = columns.map((c, i) => {
         let max = String(c.label).length + 3;
         for (let r = 0; r < rows.length && r < 60; r += 1) { const v = rows[r][i]; if (v !== null && v !== undefined) max = Math.max(max, String(typeof v === 'number' ? v.toFixed(2) : v).length + 1); }
-        return { key: `c${i}`, width: Math.min(60, Math.max(10, Math.round(max * 1.1 + 2))), style: flexExcel.styleOf(fmts[i]) };
+        const baseStyle = flexExcel.styleOf(fmts[i]);
+        const style = look && look.bodyInk ? { ...(baseStyle || {}), font: { ...((baseStyle && baseStyle.font) || {}), color: { argb: argb(look.bodyInk) } } } : baseStyle;
+        let width = look ? DLP.colWidth(look.cw, String(c.label).length, Math.min(60, Math.max(10, Math.round(max * 1.1 + 2)))) : Math.min(60, Math.max(10, Math.round(max * 1.1 + 2)));
+        if (brand && brand.logo && i === 0) width = Math.max(width, 14); // la primera columna lleva el logo
+        return { key: `c${i}`, width, style };
     });
     const parts = Math.max(1, Math.ceil(rows.length / sheetRows));
     for (let p = 0; p < parts; p += 1) {
@@ -110,8 +117,8 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         const sheet = wb.addWorksheet(`${name.slice(0, 31 - suffix.length)}${suffix}`, { views: [{ state: 'frozen', ySplit: preset && preset.freezeHeader === false ? 0 : 1 + titleRows }] });
         sheet.columns = sheetColumns.map((c) => ({ ...c }));
         logo.attach(sheet);
-        if (brand) xlsxBrand.writeBrandRows(sheet, brand, columns.length, sheetColumns.map((c) => c.width)); // el logo y el nombre de la compañía arriba, con el título
-        else if (titleRows) { const tr = sheet.addRow([preset.title]); tr.getCell(1).font = { bold: true, size: 14 }; tr.commit(); } // el título de la personalización, arriba del encabezado
+        if (brand) xlsxBrand.writeBrandRows(sheet, brand, columns.length, sheetColumns.map((c) => c.width), look); // el logo y el nombre de la compañía arriba, con el título
+        else if (titleRows) { const tr = sheet.addRow([preset.title]); tr.getCell(1).font = { bold: true, size: 14, ...(look && look.titleInk ? { color: { argb: argb(look.titleInk) } } : {}) }; tr.commit(); } // el título de la personalización, arriba del encabezado
         // el encabezado de cada columna: el de siempre del sistema y, encima, el que la persona le puso a esa columna
         const head = sheet.addRow(columns.map((c) => String(c.label)));
         columns.forEach((c, i) => {
@@ -130,6 +137,7 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         const to = Math.min(rows.length, from + sheetRows);
         for (let n = from; n < to; n += 1) {
             const row = sheet.addRow(rows[n].map((v, i) => (dateAt[i] && typeof v === 'string' ? toDate(v) || v : v)));
+            if (look && look.zebra && (n - from) % 2 === 1) for (let i = 0; i < columns.length; i += 1) row.getCell(i + 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(look.zebra) } }; // renglones alternos (cebra)
             selCols.forEach(({ i, byText }) => { const hex = byText.get(rows[n][i]); if (hex) { const cell = row.getCell(i + 1); cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(soft(hex)) } }; cell.font = { bold: true, color: { argb: argb(hex) } }; } });
             if (grid) for (let i = 0; i < columns.length; i += 1) { const bd = DL.excelBorder(grid.cell(n - from + 1, i)); if (bd) row.getCell(i + 1).border = bd; }
             row.commit();

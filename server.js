@@ -7692,10 +7692,10 @@ function regRegistry(req, res, { needActive = false } = {}) {
 function regForbidden(res) { res.status(403).json({ code: 'REG_FORBIDDEN', message: 'No tienes permiso para cargar registros.' }); }
 // Los registros de TABLA LIBRE (kind 'tabla': cada carga lleva su propia elección de columnas) tienen su propia lógica en flexRegistryApi.js; sus rutas son las mismas de abajo.
 // Mi personalización de Descarga (Daniel, 2026-11-28): las personalizaciones de cada persona y la del registro; `resolve` dice cuál se aplica a una descarga (ver downloadPresetsApi.js).
-const dlApi = require('./downloadPresetsApi')({ regAbilities, regForbidden, regRegistry, changedByLabel, logTableChange, REG_TABLE });
+const dlApi = require('./downloadPresetsApi')({ regAbilities, regForbidden, regRegistry, changedByLabel, logTableChange, REG_TABLE, brandColors: (clientId) => { const c = getClientById(clientId); const seed = c && typeof c.seed_color === 'string' ? c.seed_color.trim() : ''; return brandScale(/^#[0-9a-fA-F]{6}$/.test(seed) ? seed : '#7d3f8f'); } });
 const downloadPresets = require('./downloadPresets');
 const DownloadLines = require('./public/DownloadLines.js');
-const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor });
+const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo });
 app.get('/api/business/manual-registries', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
@@ -8004,6 +8004,7 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
         } else {
             const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: decOverride !== null || !!picked, useSharedStrings: false });
             // con «Logo de la compañía»: el logo y el nombre de la compañía (con el título) arriba; si no, solo el título de la personalización
+            if (picked && picked.brand) await warmBrandLogo(clientId);
             const registryBrand = picked && picked.brand ? exportBrandFor(clientId, { kind: lang === 'en' ? 'Record set' : 'Registro', docTitle: picked.title || registry.name || registry.key }) : null;
             const topRows = registryBrand ? xlsxStreamBrand.rowsAbove(registryBrand) : (picked && picked.title ? 1 : 0);
             const logo = xlsxStreamBrand.prepareLogo(workbook, registryBrand);
@@ -8820,6 +8821,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         const chosen = dlApi.resolve(req).preset;
         const chosenOpts = downloadPresets.analysisOptionsFor(chosen);
         // con «Logo de la compañía» en la personalización, el logo y el nombre de la compañía van arriba de cada hoja (en vez del título suelto)
+        if (chosen && chosen.brand && req.user && req.user.clientId) await warmBrandLogo(req.user.clientId);
         const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: body.lang === 'en' ? 'Analysis' : 'Análisis', docTitle: chosen.title || title }) : null;
         await analysisExcel.writeWorkbook(res, { ...payload, title, dec: chosenOpts && chosenOpts.numbers.dec !== null ? chosenOpts.numbers.dec : body.dec, preset: chosenOpts, brand: logoBrand });
         if (!res.writableEnded) res.end();
@@ -9734,28 +9736,82 @@ function brandScale(seed) {
 function brandImageSize(buf, ext) {
     try {
         if (ext === 'png') return buf.length > 24 && buf.toString('latin1', 1, 4) === 'PNG' ? { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) } : null;
+        if (buf.length < 4 || buf[0] !== 0xFF || buf[1] !== 0xD8) return null;
         let i = 2;
         while (i + 9 < buf.length) {
             if (buf[i] !== 0xFF) return null;
+            while (buf[i + 1] === 0xFF && i + 2 < buf.length) i += 1; // bytes de relleno antes de un marcador
             const marker = buf[i + 1];
             if (marker >= 0xC0 && marker <= 0xCF && ![0xC4, 0xC8, 0xCC].includes(marker)) return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+            if (marker === 0xD8 || marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) { i += 2; continue; } // marcadores sin longitud
             i += 2 + buf.readUInt16BE(i + 2);
         }
     } catch { /* imagen dañada */ }
     return null;
+}
+// El logo para Excel y PDF solo puede ser PNG o JPEG; los de la compañía llegan en cualquier formato (Nuestros Clientes acepta SVG, WebP, GIF…), así que se convierten a PNG (sharp) la primera vez y se guardan en memoria
+// (con la huella del logo: si cambia, se convierte otra vez). Todas las rutas de descarga esperan warmBrandLogo(clientId) antes de armar la marca; exportBrandFor (que no espera) usa lo ya preparado.
+// Daniel, 2026-11-30: el Excel de Usuarios salía con el cuadro «CH» (iniciales) en lugar del logo de Christus.
+let sharpLib = null;
+try { sharpLib = require('sharp'); } catch (err) { console.warn('[marca] sharp no está instalado: solo se dibujan logos PNG y JPEG chicos'); }
+const BRAND_LOGO_MAX_CHARS = 3000000; // más que lo que Nuestros Clientes deja subir (~670 mil caracteres)
+const BRAND_LOGO_PX = 480; // lo más grande que se guarda del logo (en el Excel sale de ~96 px)
+const brandLogoCache = new Map(); // clientId -> { key, logo }
+const brandRawLogo = (client) => (client && typeof client.logo_data_url === 'string' && client.logo_data_url.length <= BRAND_LOGO_MAX_CHARS ? client.logo_data_url : '');
+const brandLogoKey = (raw) => crypto.createHash('sha1').update(String(raw || '')).digest('hex');
+// PNG o JPEG (base64) tal cual, con su tamaño; null si no es de esos formatos o está dañado
+function directBrandLogo(raw) {
+    const m = String(raw || '').match(/^data:image\/(png|jpe?g)(?:;[A-Za-z0-9=._-]+)*;base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) return null;
+    const ext = m[1] === 'png' ? 'png' : 'jpeg';
+    const buffer = Buffer.from(m[2], 'base64');
+    const size = brandImageSize(buffer, ext);
+    return size && size.w > 0 && size.h > 0 ? { buffer, ext, w: size.w, h: size.h } : null;
+}
+// Los bytes de cualquier imagen en una dirección de datos (base64 o con %); null si no lo es
+function brandImageBytes(raw) {
+    const m = String(raw || '').match(/^data:image\/(?:png|jpe?g|webp|gif|svg\+xml)((?:;[A-Za-z0-9=._+-]+)*),([\s\S]*)$/);
+    if (!m) return null;
+    try { return /;base64/i.test(m[1]) ? Buffer.from(m[2], 'base64') : Buffer.from(decodeURIComponent(m[2]), 'utf8'); } catch (err) { return null; }
+}
+async function brandLogoFromData(raw) {
+    if (!raw) return null;
+    const direct = directBrandLogo(raw);
+    // un PNG o JPEG normal se usa como viene (lo de siempre)
+    if (direct && direct.buffer.length <= 250000 && direct.w <= 1200 && direct.h <= 1200) return direct;
+    if (!sharpLib) return direct;
+    const bytes = brandImageBytes(raw);
+    if (!bytes) return direct;
+    try {
+        const out = await sharpLib(bytes, { density: 300, limitInputPixels: 64e6 }).rotate()
+            .resize({ width: BRAND_LOGO_PX, height: BRAND_LOGO_PX, fit: 'inside', withoutEnlargement: true }).png({ compressionLevel: 9 }).toBuffer({ resolveWithObject: true });
+        return out.info.width > 0 && out.info.height > 0 ? { buffer: out.data, ext: 'png', w: out.info.width, h: out.info.height } : direct;
+    } catch (err) {
+        console.warn(`[marca] no se pudo convertir el logo (${(String(raw).match(/^data:([^;,]+)/) || [])[1] || 'desconocido'}): ${err.message}; sale con las iniciales`);
+        return direct;
+    }
+}
+async function warmBrandLogo(clientId) {
+    const raw = brandRawLogo(getClientById(clientId));
+    const key = brandLogoKey(raw);
+    const hit = brandLogoCache.get(clientId);
+    if (hit && hit.key === key) return hit.logo;
+    const logo = await brandLogoFromData(raw);
+    brandLogoCache.set(clientId, { key, logo });
+    return logo;
 }
 // El encabezado de la compañía de un archivo: { kind, siteName, companyName, initials, docTitle, scale, logo } (o null si la empresa no existe).
 function exportBrandFor(clientId, { kind, siteName, docTitle }) {
     const client = getClientById(clientId);
     if (!client) return null;
     const seed = typeof client.seed_color === 'string' ? client.seed_color.trim() : '';
-    let logo = null;
-    const m = clientLogoDataUrl(clientId).match(/^data:image\/(png|jpe?g);base64,([A-Za-z0-9+/=]+)$/);
-    if (m) {
-        const ext = m[1] === 'png' ? 'png' : 'jpeg';
-        const buffer = Buffer.from(m[2], 'base64');
-        const size = brandImageSize(buffer, ext);
-        if (size && size.w > 0 && size.h > 0) logo = { buffer, ext, w: size.w, h: size.h };
+    // El logo ya convertido a PNG (SVG, WebP, GIF y los PNG/JPEG enormes), si ya se preparó (warmBrandLogo, que las rutas de descarga esperan antes); si no, el PNG/JPEG tal cual y se prepara para la próxima
+    const rawLogo = brandRawLogo(client);
+    const cached = brandLogoCache.get(clientId);
+    let logo = cached && cached.key === brandLogoKey(rawLogo) ? cached.logo : undefined;
+    if (logo === undefined) {
+        logo = directBrandLogo(rawLogo);
+        if (rawLogo) warmBrandLogo(clientId).catch(() => {});
     }
     const company = String(client.company_name || '').replace(/\s+/g, ' ').trim();
     return { kind: String(kind || '').replace(/\s+/g, ' ').trim().slice(0, 40), siteName: String(siteName || '').replace(/\s+/g, ' ').trim().slice(0, 80), companyName: company, initials: company.slice(0, 2).toUpperCase() || '··', docTitle: String(docTitle || '').replace(/\s+/g, ' ').trim().slice(0, 80), scale: brandScale(/^#[0-9a-fA-F]{6}$/.test(seed) ? seed : '#7d3f8f'), logo };
@@ -9773,19 +9829,20 @@ function exportBrandFromRequest(req) {
     return exportBrandFor(req.user.clientId, { kind: b.kind, siteName, docTitle: b.docTitle });
 }
 // Excel: arriba, la marca (logo o iniciales a la izquierda; tipo, sitio y empresa a su lado), una línea del color y el título del documento.
-function addXlsxBrand(workbook, sheet, brand, colCount) {
+function addXlsxBrand(workbook, sheet, brand, colCount, look = null) {
     const hex = (i) => `FF${brand.scale[i].slice(1).toUpperCase()}`;
+    const titleInk = look && look.titleInk ? `FF${look.titleInk.slice(1).toUpperCase()}` : null; // el color que la persona eligió para el título (null = los de siempre)
     [16, 24, 16].forEach((height) => { const r = sheet.addRow([]); r.height = height; });
     sheet.getCell(1, 2).value = brand.kind.toUpperCase();
     sheet.getCell(1, 2).font = { size: 9, bold: true, color: { argb: hex(9) } };
     if (brand.siteName) {
         sheet.getCell(2, 2).value = brand.siteName;
-        sheet.getCell(2, 2).font = { size: 16, bold: true, color: { argb: hex(7) } };
+        sheet.getCell(2, 2).font = { size: 16, bold: true, color: { argb: titleInk || hex(7) } };
         sheet.getCell(3, 2).value = brand.companyName.toUpperCase();
         sheet.getCell(3, 2).font = { size: 9, bold: true, color: { argb: 'FF6B6B7B' } };
     } else {
         sheet.getCell(2, 2).value = brand.companyName;
-        sheet.getCell(2, 2).font = { size: 13, bold: true };
+        sheet.getCell(2, 2).font = { size: 13, bold: true, ...(titleInk ? { color: { argb: titleInk } } : {}) };
     }
     if (brand.logo) {
         const id = workbook.addImage({ buffer: brand.logo.buffer, extension: brand.logo.ext });
@@ -9801,7 +9858,7 @@ function addXlsxBrand(workbook, sheet, brand, colCount) {
     }
     for (let c = 1; c <= colCount; c += 1) sheet.getCell(3, c).border = { bottom: { style: 'medium', color: { argb: hex(3) } } };
     sheet.addRow([]);
-    if (brand.docTitle) { const t = sheet.addRow([brand.docTitle]); t.getCell(1).font = { size: 13, bold: true }; t.height = 20; sheet.addRow([]); }
+    if (brand.docTitle) { const t = sheet.addRow([brand.docTitle]); t.getCell(1).font = { size: 13, bold: true, ...(titleInk ? { color: { argb: titleInk } } : {}) }; t.height = 20; sheet.addRow([]); }
 }
 // PDF: arriba, la marca (logo o iniciales a la izquierda; tipo, sitio y empresa a su lado), una línea del color y el título del documento.
 function drawPdfBrand(doc, brand) {
@@ -9891,9 +9948,11 @@ function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFir
     if (!header.length && preset) {
         // Mi personalización de Descarga: título arriba, encabezado con su relleno, letra y negritas, filtro y encabezado fijo (las celdas siguen siendo texto)
         const hasTitle = !!preset.title;
+        const look = downloadPresets.lookOf(preset); // colores de letra y renglones y ancho de columnas (null = como siempre)
+        const lookArgb = (hex) => `FF${String(hex).slice(1).toUpperCase()}`;
         sheet.columns = columns.map((col) => ({ width: Math.max(12, String(col?.label ?? '').length + 4) }));
-        if (brand) addXlsxBrand(workbook, sheet, brand, columns.length); // el logo y el nombre de la compañía arriba (con el título del documento)
-        else if (hasTitle) { const tr = sheet.addRow([preset.title]); tr.getCell(1).font = { bold: true, size: 14 }; tr.height = 22; }
+        if (brand) addXlsxBrand(workbook, sheet, brand, columns.length, look); // el logo y el nombre de la compañía arriba (con el título del documento)
+        else if (hasTitle) { const tr = sheet.addRow([preset.title]); tr.getCell(1).font = { bold: true, size: 14, ...(look && look.titleInk ? { color: { argb: lookArgb(look.titleInk) } } : {}) }; tr.height = 22; }
         const head = sheet.addRow(columns.map((col) => String(col?.label ?? '')));
         const headNo = head.number;
         headRowNo = headNo;
@@ -9902,7 +9961,17 @@ function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFir
             c.font = { bold: preset.bold, color: { argb: argbOf(preset.ink) } };
             if (preset.fill) c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argbOf(preset.fill) } };
         });
-        rows.forEach((row) => { sheet.addRow(Array.isArray(row) ? row.map(cellText) : []); });
+        rows.forEach((row, k) => {
+            const added = sheet.addRow(Array.isArray(row) ? row.map(cellText) : []);
+            // la letra de los datos y los renglones alternos (cebra) de la personalización
+            if (look && (look.bodyInk || look.zebra)) {
+                for (let c = 1; c <= columns.length; c += 1) {
+                    const cell = added.getCell(c);
+                    if (look.bodyInk) cell.font = { color: { argb: lookArgb(look.bodyInk) } };
+                    if (look.zebra && k % 2 === 1) cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lookArgb(look.zebra) } };
+                }
+            }
+        });
         if (preset.filter && columns.length) sheet.autoFilter = { from: { row: headNo, column: 1 }, to: { row: headNo, column: columns.length } };
         if (preset.frozenHeader) sheet.views = [{ state: 'frozen', ySplit: headNo }];
         // las líneas (bordes): renglón 0 = encabezado
@@ -9915,7 +9984,9 @@ function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFir
         }
         columns.forEach((col, i) => {
             const widest = rows.reduce((m, row) => Math.max(m, cellText(Array.isArray(row) ? row[i] : '').length), String(col?.label ?? '').length);
-            sheet.getColumn(i + 1).width = Math.min(60, Math.max(12, widest + 3));
+            let width = downloadPresets.colWidth(look ? look.cw : 'content', String(col?.label ?? '').length, Math.min(60, Math.max(12, widest + 3)));
+            if (brand && brand.logo && i === 0) width = Math.max(width, 14); // la primera columna lleva el logo (~96 px): sin esto el nombre de la compañía quedaría encima de él
+            sheet.getColumn(i + 1).width = width;
         });
     } else if (!header.length) {
         sheet.columns = columns.map((col) => {
@@ -9998,6 +10069,7 @@ app.post('/api/business/export/xlsx', requireAuth, async (req, res) => {
     // Mi personalización de Descarga: solo si la descarga la manda (?p= o ?preset=): las demás pantallas que bajan por aquí no cambian solas
     const chosen = dlApi.resolve(req, { explicitOnly: true }).preset;
     // el logo de la compañía arriba solo si la personalización lo pide (brand) y la cuenta es de una compañía
+    if (req.user && req.user.clientId && ((chosen && chosen.brand) || (req.body && req.body.brand))) await warmBrandLogo(req.user.clientId); // el logo ya convertido (SVG, WebP, GIF…)
     const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: 'Reporte', docTitle: chosen.title || title }) : null;
     // El formato de las columnas de la pantalla («Para todos», el ⋮ del encabezado) sale igual en el Excel (Daniel, 2026-11-30): la tabla se identifica con tableKey y las columnas con su key
     let colFormats = null;
@@ -10049,8 +10121,9 @@ function drawPdfTable(doc, columns, rows, style = null) {
         doc.font(isHeader && (!style || style.bold) ? 'Helvetica-Bold' : 'Helvetica').fontSize(8);
         values.forEach((val) => {
             if (isHeader && style && style.fill) doc.rect(x, y, colWidth, rowHeight).fillAndStroke(style.fill, '#CCCCCC'); // el encabezado de la personalización
+            else if (!isHeader && style && style.look && style.look.zebra && thisRow % 2 === 0) doc.rect(x, y, colWidth, rowHeight).fillAndStroke(style.look.zebra, '#CCCCCC'); // renglones alternos (cebra)
             else doc.rect(x, y, colWidth, rowHeight).stroke('#CCCCCC');
-            doc.fillColor(isHeader && style ? style.ink : '#000000').text(String(val ?? ''), x + 3, y + 5, {
+            doc.fillColor(isHeader && style ? style.ink : (style && style.look && style.look.bodyInk) || '#000000').text(String(val ?? ''), x + 3, y + 5, {
                 width: colWidth - 6, height: rowHeight - 6, ellipsis: true, lineBreak: false,
             });
             if (grid) {
@@ -10173,12 +10246,14 @@ function sendPdfExport(res, { title, fileBase, header, columns, rows, wrap, widt
     const widest = parts ? Math.max(...parts.map((p) => p.columns.length)) : columns.length;
     // Mi personalización de Descarga: hoja (vertical u horizontal, papel), título, encabezado y pie con fecha y número de página
     const pdfOpt = preset ? downloadPresets.pdfOptions(preset) : null;
-    const headStyle = pdfOpt ? { fill: preset.fill, ink: preset.ink, bold: preset.bold, lines: preset.lines } : null;
+    const headStyle = pdfOpt ? { fill: preset.fill, ink: preset.ink, bold: preset.bold, lines: preset.lines, look: downloadPresets.lookOf(preset) } : null;
     const doc = new PDFDocument({ margin: 30, size: pdfOpt ? pdfOpt.size : 'A4', layout: pdfOpt ? pdfOpt.layout : (widest > 5 ? 'landscape' : 'portrait'), bufferPages: !!(pdfOpt && pdfOpt.footer) });
     doc.pipe(res);
     if (brand) drawPdfBrand(doc, brand);
     else {
-        doc.font('Helvetica-Bold').fontSize(14).text(pdfOpt && pdfOpt.title ? pdfOpt.title : title, { align: 'center' });
+        const pdfTitleInk = headStyle && headStyle.look && headStyle.look.titleInk;
+        doc.font('Helvetica-Bold').fontSize(14).fillColor(pdfTitleInk || '#000000').text(pdfOpt && pdfOpt.title ? pdfOpt.title : title, { align: 'center' });
+        doc.fillColor('#000000');
         doc.moveDown(0.6);
     }
     if (header.length) {
@@ -10220,7 +10295,7 @@ function sendPdfExport(res, { title, fileBase, header, columns, rows, wrap, widt
     }
     doc.end();
 }
-app.post('/api/business/export/pdf', requireAuth, (req, res) => {
+app.post('/api/business/export/pdf', requireAuth, async (req, res) => {
     const payload = validateExportPayload(req, res);
     if (!payload) return;
     const { columns, rows } = payload;
@@ -10230,6 +10305,7 @@ app.post('/api/business/export/pdf', requireAuth, (req, res) => {
     const sections = exportSectionsFrom(req.body.sections);
     if (sections === false) return res.status(400).json({ message: 'sections are not valid.' });
     const chosen = dlApi.resolve(req, { explicitOnly: true }).preset; // Mi personalización de Descarga: solo si la descarga la manda
+    if (req.user && req.user.clientId && ((chosen && chosen.brand) || (req.body && req.body.brand))) await warmBrandLogo(req.user.clientId); // el logo ya convertido (SVG, WebP, GIF…)
     const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: 'Reporte', docTitle: chosen.title || title }) : null; // el logo de la compañía arriba
     sendPdfExport(res, { title, fileBase, header, columns, rows, wrap: !!req.body.wrap, widths: Array.isArray(req.body.widths) ? req.body.widths : null, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen });
 });
@@ -13030,6 +13106,7 @@ app.post('/api/public/pedido-manual/:token/export', publicManualOrderLimiter, as
     const dayText = (iso) => (iso ? new Intl.DateTimeFormat(L.locale, { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${iso}T00:00:00Z`)) : L.asap);
     const itemsCount = new Set(lines.map((l) => l.it.id)).size;
     // El formato de la compañía (logo o iniciales, «Pedido Manual», sitio y empresa) va arriba, como en el QR: ya no se repiten el número, la empresa ni el sitio entre los datos.
+    await warmBrandLogo(row.clientId);
     const brand = exportBrandFor(row.clientId, { kind: L.title, siteName: row.layout.siteName || '', docTitle: `${L.order} ${folio || L.draft}` });
     const header = [
         ...(brand ? [] : [[L.order, folio || L.draft], [L.company, (client && client.company_name) || ''], [L.site, row.layout.siteName || '']]), [L.center, center ? `${center.code ? `${center.code} · ` : ''}${center.name}` : ''],

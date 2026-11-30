@@ -246,6 +246,8 @@ function effectiveColumns(columns, format, sampleRows, decOverride = null, numbe
 
 // Arma el libro y lo escribe en `stream`. batches = lotes de renglones ya filtrados y con SOLO las columnas que se bajan, en su orden.
 //   columns: [{ key, label, name, group ('key'|'data'|'value'|'load'), kind }]   meta: { lang, tz, registryName, by, lastLoad: { fileName, loadedBy, createdAt }|null, filtersText, totalColumns }
+// Mismo cálculo que downloadPresets.colWidth (no se importa de allá: downloadPresets.js ya usa este archivo)
+const DLP_colWidth = (cw, labelLength, defaultWidth) => (cw === 'header' ? Math.min(60, Math.max(8, Number(labelLength) + 4)) : (cw === 'min' ? 8 : defaultWidth));
 async function writeWorkbook({ stream, batches, columns, format, meta, decOverride = null }) {
     // decOverride también puede venir en la personalización (format.numbers.dec); lo que la persona ve en pantalla manda sobre ella
     const lang = meta.lang === 'en' ? 'en' : 'es';
@@ -299,15 +301,21 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
         if (e.isDate) return e.f.nf === 'flarga' ? 30 : 10;
         return String(v).length;
     };
+    const look = fmt.look || null; // colores de letra y renglones alternos y ancho de columnas de la personalización de la descarga (null = como siempre)
+    const lookArgb = (hex) => `FF${String(hex).slice(1).toUpperCase()}`;
     sheet.columns = columns.map((c, i) => {
         let max = String(c.label).length + 3;
         for (const r of sample) max = Math.max(max, approxLen(c, eff[i], r[i]));
-        const style = styleOf(eff[i].f);
+        const baseStyle = styleOf(eff[i].f);
+        const style = look && look.bodyInk ? { ...(baseStyle || {}), font: { ...((baseStyle && baseStyle.font) || {}), color: { argb: lookArgb(look.bodyInk) } } } : baseStyle;
         // los números y las fechas ya van a la derecha en Excel: sin pedir alineación no se le pone estilo a las celdas (3 millones de celdas con estilo hacían la descarga el doble de lenta)
-        return { key: `c${i}`, width: Math.min(60, Math.max(8, Math.round(max * 1.1 + 2))), style };
+        const own = Math.min(60, Math.max(8, Math.round(max * 1.1 + 2)));
+        let width = look ? DLP_colWidth(look.cw, String(c.label).length, own) : own;
+        if (brand && brand.logo && i === 0) width = Math.max(width, 14); // la primera columna lleva el logo
+        return { key: `c${i}`, width, style };
     });
     logo.attach(sheet);
-    if (brand) xlsxBrand.writeBrandRows(sheet, brand, columns.length, sheet.columns.map((c) => c.width));
+    if (brand) xlsxBrand.writeBrandRows(sheet, brand, columns.length, sheet.columns.map((c) => c.width), look);
     if (hasSupport) {
         const row = sheet.addRow(columns.map(() => null));
         const firstMonth = monthOf.findIndex(Boolean);
@@ -335,10 +343,12 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     head.commit();
     if (fmt.header.filter) sheet.autoFilter = { from: { row: headerRow, column: 1 }, to: { row: headerRow, column: columns.length } };
     let gridRow = 0;
+    let dataRow = 0;
     for (const b of batches) {
         for (const r of b) {
             const values = r.map((v, i) => (eff[i].isDate && typeof v === 'string' ? toDate(v) || v : v));
             const row = sheet.addRow(values);
+            if (look && look.zebra && dataRow++ % 2 === 1) for (let i = 0; i < columns.length; i += 1) row.getCell(i + 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lookArgb(look.zebra) } }; // renglones alternos (cebra)
             if (grid) { gridRow += 1; for (let i = 0; i < columns.length; i += 1) { const bd = DL.excelBorder(grid.cell(gridRow, i)); if (bd) row.getCell(i + 1).border = bd; } }
             row.commit();
         }
@@ -356,7 +366,7 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
         const thin = { style: 'thin', color: { argb: 'FFD4D4D4' } };
         const box = { top: thin, left: thin, bottom: thin, right: thin };
         put(1, () => {});
-        put(2, (row) => { row.height = 30; row.getCell(1).value = fmt.cover.title || meta.registryName; row.getCell(1).style = { font: { size: 20, bold: true, color: { argb: 'FF3A1B3D' } }, alignment: { vertical: 'middle' } }; }, ['A2:H2']);
+        put(2, (row) => { row.height = 30; row.getCell(1).value = fmt.cover.title || meta.registryName; row.getCell(1).style = { font: { size: 20, bold: true, color: { argb: look && look.titleInk ? lookArgb(look.titleInk) : 'FF3A1B3D' } }, alignment: { vertical: 'middle' } }; }, ['A2:H2']);
         put(3, (row) => { if (fmt.cover.date === false) return; row.getCell(1).value = `${tt.downloadedOn} ${whenText(new Date(), meta.tz, lang)} ${tt.by} ${meta.by}`; row.getCell(1).style = { font: { color: { argb: 'FF666666' } } }; }, fmt.cover.date === false ? [] : ['A3:H3']);
         put(4, (row) => { for (let c = 1; c <= 8; c += 1) row.getCell(c).border = { bottom: { style: 'thick', color: { argb: purple } } }; row.height = 6; });
         if (fmt.cover.general !== false) put(6, (row) => { row.getCell(1).value = tt.general; row.getCell(1).style = { font: { bold: true, color: { argb: argb(fmt.header.ink) } }, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: purple } } }; }, ['A6:H6']);
