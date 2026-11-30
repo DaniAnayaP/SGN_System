@@ -20439,6 +20439,21 @@ db.exec(`
 try {
     if (!db.prepare('PRAGMA table_info(thread_comments)').all().some((c) => c.name === 'mentions_all')) db.exec('ALTER TABLE thread_comments ADD COLUMN mentions_all INTEGER NOT NULL DEFAULT 0');
 } catch (err) { console.error('[db] thread_comments.mentions_all:', err.message); }
+// Responder citando (reply_to_id: el comentario citado, del mismo hilo) y reacciones (Conecta, etapa 1): «Enterado» es una reacción más, pero la que importa en lo ejecutivo (quién ya se dio por enterado). Solo en chats y grupos.
+try {
+    if (!db.prepare('PRAGMA table_info(thread_comments)').all().some((c) => c.name === 'reply_to_id')) db.exec('ALTER TABLE thread_comments ADD COLUMN reply_to_id INTEGER');
+} catch (err) { console.error('[db] thread_comments.reply_to_id:', err.message); }
+db.exec(`
+    CREATE TABLE IF NOT EXISTS thread_comment_reactions (
+        comment_id INTEGER NOT NULL REFERENCES thread_comments(id) ON DELETE CASCADE,
+        user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        reaction   TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (comment_id, user_id, reaction)
+    );
+    CREATE INDEX IF NOT EXISTS idx_thread_reactions_comment ON thread_comment_reactions (comment_id);
+`);
+const THREAD_REACTIONS = ['enterado', 'like', 'agree'];
 const threadUserName = (userId, snapshot) => { const u = userId == null ? null : db.prepare('SELECT name, username FROM users WHERE id = ?').get(userId); return u ? (implementationLine(u.name) || u.username) : (snapshot || ''); };
 const threadLastRead = (userId, type, id) => { const r = db.prepare('SELECT last_read_comment_id AS n FROM thread_reads WHERE user_id = ? AND thread_type = ? AND thread_id = ?').get(userId, type, id); return r ? r.n : 0; };
 // El texto de un comentario: varias líneas, sin caracteres de control, sin espacios en los extremos.
@@ -20456,11 +20471,24 @@ function listThreadComments(clientId, userId, type, id, { after, limit } = {}) {
     const byComment = new Map();
     mentionRows.forEach((m) => { if (!byComment.has(m.commentId)) byComment.set(m.commentId, []); byComment.get(m.commentId).push({ userId: m.userId, name: implementationLine(m.name) || m.username || '' }); });
     const names = new Map();
+    // las reacciones de cada comentario (quién y cuántas) y el comentario que cada uno cita
+    const reactionRows = page.length ? db.prepare(`SELECT comment_id AS commentId, reaction, user_id AS userId FROM thread_comment_reactions WHERE comment_id IN (${marks}) ORDER BY created_at, rowid`).all(...page.map((r) => r.id)) : [];
+    const reactionsOf = new Map();
+    reactionRows.forEach((x) => { if (!reactionsOf.has(x.commentId)) reactionsOf.set(x.commentId, []); reactionsOf.get(x.commentId).push(x); });
+    const quoteIds = [...new Set(page.map((r) => r.reply_to_id).filter((v) => Number.isInteger(v)))];
+    const quoted = new Map(quoteIds.length ? db.prepare(`SELECT id, author_user_id, author_name, body FROM thread_comments WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND id IN (${quoteIds.map(() => '?').join(',')})`).all(clientId, type, id, ...quoteIds).map((q) => [q.id, q]) : []);
     const comments = page.map((r) => {
         if (!names.has(r.author_user_id)) names.set(r.author_user_id, threadUserName(r.author_user_id, r.author_name));
         const mentions = byComment.get(r.id) || [];
         const all = r.mentions_all === 1;
-        return { id: r.id, authorId: r.author_user_id, authorName: names.get(r.author_user_id), body: r.body, createdAt: r.created_at, mentions, mentionsAll: all, mentionsMe: mentions.some((m) => m.userId === userId) || (all && r.author_user_id !== userId), isMine: r.author_user_id === userId };
+        const mine = reactionsOf.get(r.id) || [];
+        const reactions = THREAD_REACTIONS.map((reaction) => {
+            const who = mine.filter((x) => x.reaction === reaction);
+            return who.length ? { reaction, count: who.length, mine: who.some((x) => x.userId === userId), names: who.slice(0, 8).map((x) => { if (!names.has(x.userId)) names.set(x.userId, threadUserName(x.userId, '')); return names.get(x.userId); }) } : null;
+        }).filter(Boolean);
+        const q = r.reply_to_id ? quoted.get(r.reply_to_id) : null;
+        const replyTo = q ? { id: q.id, authorName: threadUserName(q.author_user_id, q.author_name), snippet: Array.from(String(q.body).replace(/\s+/g, ' ')).slice(0, 120).join('') } : (r.reply_to_id ? { id: r.reply_to_id, authorName: '', snippet: '' } : null);
+        return { id: r.id, authorId: r.author_user_id, authorName: names.get(r.author_user_id), body: r.body, createdAt: r.created_at, mentions, mentionsAll: all, mentionsMe: mentions.some((m) => m.userId === userId) || (all && r.author_user_id !== userId), isMine: r.author_user_id === userId, reactions, replyTo };
     });
     const lastReadId = threadLastRead(userId, type, id);
     const unreadCount = db.prepare('SELECT COUNT(*) AS n FROM thread_comments WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND id > ? AND author_user_id != ?').get(clientId, type, id, lastReadId, userId).n;
@@ -20479,6 +20507,13 @@ function addThreadComment(clientId, userId, type, id, fields, participantIds, op
         if (!(options && options.allowMentionAll)) return { error: 'THREAD_MENTION_ALL_FORBIDDEN' };
         if (!/(^|\s)@todos(\s|$|[.,;:!?])/i.test(body)) return { error: 'THREAD_MENTION_INVALID' };
     }
+    // responder citando: un comentario de este mismo hilo, solo donde el hilo lo permite (chats y grupos)
+    let replyTo = null;
+    if (f.replyTo != null && f.replyTo !== '') {
+        const rid = Number(f.replyTo);
+        if (!(options && options.allowReply) || !Number.isInteger(rid) || !db.prepare('SELECT 1 FROM thread_comments WHERE id = ? AND client_id = ? AND thread_type = ? AND thread_id = ?').get(rid, clientId, type, id)) return { error: 'THREAD_REPLY_INVALID' };
+        replyTo = rid;
+    }
     let mentions = [];
     if (f.mentions != null) {
         if (!Array.isArray(f.mentions) || f.mentions.length > THREAD_LIMITS.mentions) return { error: 'THREAD_MENTION_INVALID' };
@@ -20490,8 +20525,8 @@ function addThreadComment(clientId, userId, type, id, fields, participantIds, op
     let commentId = 0;
     const now = workPlanNow();
     db.transaction(() => {
-        commentId = Number(db.prepare('INSERT INTO thread_comments (client_id, thread_type, thread_id, author_user_id, author_name, body, created_at, mentions_all) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-            .run(clientId, type, id, userId, threadUserName(userId, ''), body, now, mentionAll ? 1 : 0).lastInsertRowid);
+        commentId = Number(db.prepare('INSERT INTO thread_comments (client_id, thread_type, thread_id, author_user_id, author_name, body, created_at, mentions_all, reply_to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(clientId, type, id, userId, threadUserName(userId, ''), body, now, mentionAll ? 1 : 0, replyTo).lastInsertRowid);
         const ins = db.prepare('INSERT INTO thread_comment_mentions (comment_id, user_id) VALUES (?, ?)');
         mentions.forEach((m) => ins.run(commentId, m));
         db.prepare('INSERT INTO thread_reads (user_id, thread_type, thread_id, last_read_comment_id, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, thread_type, thread_id) DO UPDATE SET last_read_comment_id = excluded.last_read_comment_id, updated_at = excluded.updated_at')
@@ -20499,6 +20534,17 @@ function addThreadComment(clientId, userId, type, id, fields, participantIds, op
     })();
     const listed = listThreadComments(clientId, userId, type, id, { after: commentId - 1, limit: 1 });
     return { comment: listed.comments[0], unreadCount: 0 };
+}
+// Poner o quitar MI reacción a un comentario del hilo (en: true = poner, false = quitar). Devuelve las reacciones de ese comentario. Reacciones válidas: THREAD_REACTIONS.
+function setThreadReaction(clientId, userId, type, id, commentId, reaction, on) {
+    if (!THREAD_REACTIONS.includes(reaction)) return { error: 'THREAD_REACTION_INVALID' };
+    const cid = Number(commentId);
+    if (!Number.isInteger(cid) || !db.prepare('SELECT 1 FROM thread_comments WHERE id = ? AND client_id = ? AND thread_type = ? AND thread_id = ?').get(cid, clientId, type, id)) return { error: 'THREAD_COMMENT_NOT_FOUND' };
+    if (on) db.prepare('INSERT OR IGNORE INTO thread_comment_reactions (comment_id, user_id, reaction, created_at) VALUES (?, ?, ?, ?)').run(cid, userId, reaction, workPlanNow());
+    else db.prepare('DELETE FROM thread_comment_reactions WHERE comment_id = ? AND user_id = ? AND reaction = ?').run(cid, userId, reaction);
+    const listed = listThreadComments(clientId, userId, type, id, { after: cid - 1, limit: 1 });
+    const comment = listed.comments[0];
+    return { reactions: comment && comment.id === cid ? comment.reactions : [] };
 }
 // Marcar todo el hilo como leído para esa persona (hasta el último comentario que hay hoy).
 function markThreadRead(clientId, userId, type, id) {
@@ -20735,7 +20781,7 @@ function resolveChatThread(clientId, userId, id) {
     const other = db.prepare('SELECT active FROM users WHERE id = ?').get(otherId);
     const active = !!other && other.active !== 0;
     return {
-        label: threadUserName(otherId, ''), canRead: true, canPost: active, postError: active ? null : 'MESSAGES_PERSON_INACTIVE', canMention: false, participants: [], maxComments: MESSAGE_LIMITS.messagesPerChat,
+        label: threadUserName(otherId, ''), canRead: true, canPost: active, postError: active ? null : 'MESSAGES_PERSON_INACTIVE', canMention: false, participants: [], maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true,
         afterPost: () => db.prepare('UPDATE chat_conversations SET last_message_at = ? WHERE id = ?').run(workPlanNow(), conv.id),
     };
 }
@@ -20820,7 +20866,7 @@ function resolveGroupThread(clientId, userId, id) {
     const g = getChatGroup(clientId, userId, id);
     if (!g) return null;
     return {
-        label: g.name, canRead: true, canPost: true, postError: null, canMention: true, participants: g.members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name })), maxComments: MESSAGE_LIMITS.messagesPerChat,
+        label: g.name, canRead: true, canPost: true, postError: null, canMention: true, participants: g.members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name })), maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true,
         // @todos: con la hoja «Mencionar a todos» (y si el grupo tiene a alguien más)
         canMentionAll: !!messagesNodesChecker(clientId)(userId).mentionAll && g.members.filter((m) => m.active && m.id !== userId).length > 0,
         afterPost: () => db.prepare('UPDATE chat_groups SET last_message_at = ? WHERE id = ?').run(workPlanNow(), g.id),
@@ -24455,5 +24501,5 @@ module.exports = {
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, TEAM_LIMITS, teamActivityState, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem,
     addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan,
     MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices,
-    THREAD_LIMITS, listThreadComments, addThreadComment, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
+    THREAD_LIMITS, THREAD_REACTIONS, listThreadComments, addThreadComment, setThreadReaction, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
 };

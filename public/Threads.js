@@ -61,7 +61,8 @@ function mount(container, options) {
     const chatWording = options.chat === true || (options.mentions === false && options.comments !== true);
     const placeholderKey = options.chat === true ? 'main.thrChatPlaceholder' : (options.mentions === false ? (chatWording ? 'main.thrChatPlaceholder' : 'main.thrPlainPlaceholder') : 'main.thrPlaceholder');
     let comments = [];
-    let state = { loaded: false, error: '', canPost: false, canMentionAll: false, people: [], label: '', lastReadId: 0, hasMore: false, busy: false };
+    let state = { loaded: false, error: '', canPost: false, canMentionAll: false, canReact: false, canReply: false, people: [], label: '', lastReadId: 0, hasMore: false, busy: false };
+    let replyingTo = null; // { id, authorName, snippet }: el mensaje que se está citando al responder
     let unreadFrom = 0; // id del primer comentario sin leer al abrir (para la línea «Sin leer»); 0 = ninguno
     const mentioned = new Map(); // nombre → id de lo elegido con «@»
     let suggestions = [];
@@ -76,6 +77,23 @@ function mount(container, options) {
     const composeEl = container.querySelector('.thr-compose');
 
     const lastId = () => (comments.length ? comments[comments.length - 1].id : 0);
+    // Reacciones (solo chats y grupos): «Enterado» es la que importa en lo ejecutivo (quién ya se dio por enterado)
+    const REACTIONS = [['enterado', 'bx-check-double', 'main.thrReactEnterado'], ['like', 'bx-like', 'main.thrReactLike'], ['agree', 'bx-check-circle', 'main.thrReactAgree']];
+    function actionsHtml(c) {
+        if (!state.canReact && !state.canReply) return '';
+        const react = state.canReact ? REACTIONS.map(([key, icon, label]) => {
+            const r = (c.reactions || []).find((x) => x.reaction === key);
+            const title = r ? `${t(label)}: ${r.names.join(', ')}${r.count > r.names.length ? ` +${r.count - r.names.length}` : ''}` : t(label);
+            return `<button type="button" class="thr-react${r && r.mine ? ' on' : ''}${r ? ' has' : ''}" data-thr="react" data-cid="${c.id}" data-r="${key}" aria-pressed="${!!(r && r.mine)}" title="${esc(title)}" aria-label="${esc(title)}" data-help-key="thrReact"><i class="bx ${icon}" aria-hidden="true"></i>${r ? `<span>${r.count}</span>` : ''}</button>`;
+        }).join('') : '';
+        const reply = state.canReply && state.canPost ? `<button type="button" class="thr-react thr-reply-btn" data-thr="reply" data-cid="${c.id}" title="${esc(t('main.thrReply'))}" aria-label="${esc(t('main.thrReply'))}" data-help-key="thrReply"><i class="bx bx-reply" aria-hidden="true"></i></button>` : '';
+        return `<div class="thr-acts">${react}${reply}</div>`;
+    }
+    function quoteHtml(c) {
+        if (!c.replyTo) return '';
+        const q = c.replyTo;
+        return `<a class="thr-quote" href="#" data-thr="goto" data-cid="${q.id}"><b>${esc(q.authorName || t('main.thrQuoteGone'))}</b><span>${esc(q.snippet || '')}</span></a>`;
+    }
     function renderList() {
         if (!state.loaded) { listEl.innerHTML = `<p class="thr-note">${esc(t('main.thrLoading'))}</p>`; return; }
         if (state.error) { listEl.innerHTML = `<p class="thr-note thr-error">${esc(state.error)}</p>`; return; }
@@ -83,8 +101,8 @@ function mount(container, options) {
         let html = '';
         comments.forEach((c) => {
             if (unreadFrom && c.id === unreadFrom) html += `<div class="thr-unread"><span>${esc(t('main.thrUnread'))}</span></div>`;
-            html += `<div class="thr-msg${c.isMine ? ' thr-mine' : ''}${c.mentionsMe ? ' thr-mentions-me' : ''}"><span class="thr-av" aria-hidden="true">${esc(initials(c.authorName))}</span>
-                <div class="thr-bubble"><div class="thr-by"><b>${esc(c.isMine ? t('main.thrYou') : c.authorName)}</b><time datetime="${esc(c.createdAt)}" title="${esc(`${c.createdAt} UTC`)}">${esc(stampText(c.createdAt))}</time></div><div class="thr-body">${bodyHtml(c)}</div></div></div>`;
+            html += `<div class="thr-msg${c.isMine ? ' thr-mine' : ''}${c.mentionsMe ? ' thr-mentions-me' : ''}" data-cid="${c.id}"><span class="thr-av" aria-hidden="true">${esc(initials(c.authorName))}</span>
+                <div class="thr-bubble"><div class="thr-by"><b>${esc(c.isMine ? t('main.thrYou') : c.authorName)}</b><time datetime="${esc(c.createdAt)}" title="${esc(`${c.createdAt} UTC`)}">${esc(stampText(c.createdAt))}</time></div>${quoteHtml(c)}<div class="thr-body">${bodyHtml(c)}</div>${actionsHtml(c)}</div></div>`;
         });
         if (state.hasMore) html += `<button type="button" class="btn btn-secondary thr-more" data-thr="more" data-help-key="hilos_verMas">${esc(t('main.thrMore'))}</button>`;
         const atBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 60;
@@ -96,10 +114,30 @@ function mount(container, options) {
         if (!state.canPost) { composeEl.innerHTML = `<p class="thr-note">${esc(t('main.thrReadOnly'))}</p>`; return; }
         const keep = composeEl.querySelector('textarea');
         if (keep) return; // ya está dibujado: no se pierde lo que se estaba escribiendo
-        composeEl.innerHTML = `<div class="thr-sug" hidden role="listbox" aria-label="${esc(t('main.thrMentionHint'))}"></div>
+        composeEl.innerHTML = `<div class="thr-replying" hidden></div><div class="thr-sug" hidden role="listbox" aria-label="${esc(t('main.thrMentionHint'))}"></div>
             <textarea class="thr-input" rows="2" maxlength="${MAX_BODY}" placeholder="${esc(t(placeholderKey))}" aria-label="${esc(t(placeholderKey))}" data-help-key="thrCompose"></textarea>
             <div class="thr-actions"><span class="thr-hint">${esc(t(options.mentions === false ? 'main.thrChatHint' : (state.canMentionAll ? 'main.thrMentionHintAll' : 'main.thrMentionHint')))}</span><button type="button" class="btn thr-send" data-thr="send" data-help-key="thrSend">${esc(t('main.thrSend'))}</button></div>
             <p class="admin-error thr-form-error" role="alert" hidden></p>`;
+    }
+    // «Respondiendo a …» arriba del campo de texto, con su cancelar
+    function drawReplying() {
+        const bar = composeEl.querySelector('.thr-replying');
+        if (!bar) return;
+        if (!replyingTo) { bar.hidden = true; bar.innerHTML = ''; return; }
+        bar.innerHTML = `<span><b>${esc(t('main.thrReplying', { name: replyingTo.authorName }))}</b> ${esc(replyingTo.snippet)}</span><button type="button" data-thr="cancelreply" aria-label="${esc(t('main.thrReplyCancel'))}" title="${esc(t('main.thrReplyCancel'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
+        bar.hidden = false;
+    }
+    async function toggleReaction(commentId, reaction) {
+        const c = comments.find((x) => x.id === commentId);
+        if (!c) return;
+        const on = !((c.reactions || []).find((r) => r.reaction === reaction) || {}).mine;
+        try {
+            const out = await api(on ? 'PUT' : 'DELETE', `${commentsUrl}/${commentId}/reactions/${reaction}`);
+            c.reactions = out.reactions || [];
+            const keep = listEl.scrollTop;
+            renderList();
+            listEl.scrollTop = keep; // reaccionar no mueve la conversación
+        } catch (err) { Dashboard.showToast(errText(err), 'error'); }
     }
     const showError = (text) => { const el = composeEl.querySelector('.thr-form-error'); if (el) { el.textContent = text; el.hidden = !text; } };
 
@@ -107,7 +145,7 @@ function mount(container, options) {
         try {
             const out = await api('GET', `${commentsUrl}?limit=200`);
             comments = out.comments || [];
-            state = { ...state, loaded: true, error: '', canPost: !!out.canPost, canMentionAll: !!out.canMentionAll, people: out.people || [], label: out.label || '', lastReadId: out.lastReadId || 0, hasMore: !!out.hasMore };
+            state = { ...state, loaded: true, error: '', canPost: !!out.canPost, canMentionAll: !!out.canMentionAll, canReact: !!out.canReact, canReply: !!out.canReply, people: out.people || [], label: out.label || '', lastReadId: out.lastReadId || 0, hasMore: !!out.hasMore };
             const firstUnread = comments.find((c) => !c.isMine && c.id > state.lastReadId);
             unreadFrom = firstUnread ? firstUnread.id : 0;
             if (options.onLabel) options.onLabel(state.label);
@@ -138,6 +176,28 @@ function mount(container, options) {
     async function poll() {
         if (destroyed || document.hidden || !state.loaded || state.error || state.hasMore) return;
         try {
+            if (state.canReact) {
+                // chats y grupos: se vuelve a leer todo para que lleguen también las reacciones nuevas de los demás
+                const all = await api('GET', `${commentsUrl}?limit=200`);
+                if (destroyed) return;
+                const now = all.comments || [];
+                const sig = (list) => JSON.stringify(list.map((c) => [c.id, c.reactions]));
+                if (now.length !== comments.length || sig(now) !== sig(comments)) {
+                    const grew = now.length > comments.length;
+                    comments = now;
+                    state.canPost = !!all.canPost;
+                    state.hasMore = !!all.hasMore;
+                    const keep = listEl.scrollTop;
+                    renderList();
+                    if (!grew) listEl.scrollTop = keep;
+                    if (now.some((c) => !c.isMine && c.id > state.lastReadId)) markRead();
+                } else if (!!all.canPost !== state.canPost) {
+                    state.canPost = !!all.canPost;
+                    composeEl.innerHTML = '';
+                    renderCompose();
+                }
+                return;
+            }
             const out = await api('GET', `${commentsUrl}?after=${lastId()}&limit=200`);
             if (destroyed) return;
             const fresh = out.comments || [];
@@ -167,10 +227,14 @@ function mount(container, options) {
         if (btn) btn.disabled = true;
         showError('');
         try {
-            const out = await api('POST', commentsUrl, mentionAll ? { body, mentions, mentionAll: true } : { body, mentions });
+            const payload = mentionAll ? { body, mentions, mentionAll: true } : { body, mentions };
+            if (replyingTo) payload.replyTo = replyingTo.id;
+            const out = await api('POST', commentsUrl, payload);
             input.value = '';
             mentioned.clear();
             mentionAllPicked = false;
+            replyingTo = null;
+            drawReplying();
             hideSuggestions();
             comments.push(out.comment);
             renderList();
@@ -232,6 +296,16 @@ function mount(container, options) {
         const op = btn.dataset.thr;
         if (op === 'send') send();
         else if (op === 'more') loadMore();
+        else if (op === 'react') toggleReaction(Number(btn.dataset.cid), btn.dataset.r);
+        else if (op === 'reply') {
+            const c = comments.find((x) => x.id === Number(btn.dataset.cid));
+            if (c) { replyingTo = { id: c.id, authorName: c.isMine ? t('main.thrYou') : c.authorName, snippet: Array.from(String(c.body).replace(/\s+/g, ' ')).slice(0, 90).join('') }; drawReplying(); const ta = composeEl.querySelector('textarea'); if (ta) ta.focus(); }
+        } else if (op === 'cancelreply') { replyingTo = null; drawReplying(); }
+        else if (op === 'goto') {
+            event.preventDefault();
+            const target = listEl.querySelector(`.thr-msg[data-cid="${btn.dataset.cid}"]`);
+            if (target) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.classList.add('thr-flash'); setTimeout(() => target.classList.remove('thr-flash'), 1600); }
+        }
         else if (op === 'pick') { const person = btn.dataset.user === 'all' ? { id: 'all', name: 'todos', all: true } : state.people.find((p) => p.id === Number(btn.dataset.user)); const input = composeEl.querySelector('textarea'); if (person && input) pick(input, person); }
     };
     const onInput = (event) => { if (event.target.matches('textarea.thr-input')) updateSuggestions(event.target); };

@@ -8010,6 +8010,16 @@
     "thrMentionAllOption": "all · notifies {n} people in the group",
     "thrMentionAllConfirm": "@all notifies the {n} people in the group. Send the message?",
     "thrMentionHintAll": "Use @ to mention someone (@todos notifies the whole group). Ctrl + Enter sends.",
+    "thrReply": "Reply",
+    "thrReplying": "Replying to {name}",
+    "thrReplyCancel": "Cancel the reply",
+    "thrQuoteGone": "Quoted message",
+    "thrReactEnterado": "Noted",
+    "thrReactLike": "Like",
+    "thrReactAgree": "Agree",
+    "thrErr_THREAD_REPLY_INVALID": "That message can no longer be quoted.",
+    "thrErr_THREAD_REACTION_INVALID": "That reaction does not exist.",
+    "thrErr_THREAD_COMMENT_NOT_FOUND": "That message no longer exists.",
     "thrErr_THREAD_LIMIT": "This conversation reached the maximum number of comments.",
     "thrChatHint": "Ctrl + Enter sends.",
     "thrChatPlaceholder": "Write a message…",
@@ -10666,6 +10676,14 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "thrReact": {
+      "what": "React to a message: “Noted” (I read it and I am aware), “Like” or “Agree”. The number says how many people reacted and hovering shows their names. Tap again to remove your reaction. Only in chats and groups.",
+      "example": "“Noted” on the 10 o’clock meeting notice"
+    },
+    "thrReply": {
+      "what": "Reply quoting this message: what you quote shows above your reply and, when tapped, the conversation takes you to that message. Cancel it with the ×.",
+      "example": "Reply to the order that arrived"
+    },
     "msgFullOpen": {
       "what": "Opens Connect in full screen: the list on the left, the conversation in the middle and the detail on the right. If you tap it inside a chat or group, that one opens there.",
       "example": "Tap ⤢ inside “Operaciones CDS”"

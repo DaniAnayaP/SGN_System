@@ -8010,6 +8010,16 @@
     "thrMentionAllOption": "todos · avisa a {n} personas del grupo",
     "thrMentionAllConfirm": "Con @todos se avisa a las {n} personas del grupo. ¿Enviar el mensaje?",
     "thrMentionHintAll": "Usa @ para mencionar a alguien (@todos avisa a todo el grupo). Ctrl + Enter envía.",
+    "thrReply": "Responder",
+    "thrReplying": "Respondiendo a {name}",
+    "thrReplyCancel": "Cancelar la respuesta",
+    "thrQuoteGone": "Mensaje citado",
+    "thrReactEnterado": "Enterado",
+    "thrReactLike": "Me gusta",
+    "thrReactAgree": "De acuerdo",
+    "thrErr_THREAD_REPLY_INVALID": "Ese mensaje ya no se puede citar.",
+    "thrErr_THREAD_REACTION_INVALID": "Esa reacción no existe.",
+    "thrErr_THREAD_COMMENT_NOT_FOUND": "Ese mensaje ya no existe.",
     "thrErr_THREAD_LIMIT": "Esta conversación llegó al máximo de comentarios.",
     "thrChatHint": "Ctrl + Enter envía.",
     "thrChatPlaceholder": "Escribe un mensaje…",
@@ -10666,6 +10676,14 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "thrReact": {
+      "what": "Reacciona a un mensaje: «Enterado» (ya lo leí y me doy por enterado), «Me gusta» o «De acuerdo». El número dice cuántas personas reaccionaron y al sobreponer salen sus nombres. Tocar otra vez quita tu reacción. Solo en chats y grupos.",
+      "example": "«Enterado» al aviso de la junta de las 10"
+    },
+    "thrReply": {
+      "what": "Responde citando este mensaje: arriba de tu respuesta aparece lo que citas y, al tocarlo, la conversación te lleva a ese mensaje. Se cancela con la ×.",
+      "example": "Responder al pedido que llegó"
+    },
     "msgFullOpen": {
       "what": "Abre Conecta en pantalla completa: la lista a la izquierda, la conversación al centro y el detalle a la derecha. Si lo tocas dentro de un chat o grupo, ese mismo se abre ahí.",
       "example": "Tocar ⤢ dentro de «Operaciones CDS»"
