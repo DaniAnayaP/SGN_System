@@ -2140,7 +2140,7 @@
   },
   "main": {
     "welcome": "Welcome",
-    "messages": "Messages",
+    "messages": "Connect",
     "notifications": "Notifications",
     "bookmarks": "Bookmarks",
     "settings": "Settings",
@@ -8010,7 +8010,16 @@
     "thrChatHint": "Ctrl + Enter sends.",
     "thrChatPlaceholder": "Write a message…",
     "thrChatEmpty": "There are no messages yet. Write the first one.",
-    "msgTitle": "Messages",
+    "msgTitle": "Connect",
+    "messagesNode_fullScreen": "Full screen",
+    "msgFullOpen": "Open in full screen",
+    "msgFullSubtitle": "Your chats and groups on one screen: the list on the left, the conversation in the middle and the people or detail on the right.",
+    "msgFullPick": "Pick a chat or a group",
+    "msgFullPickHint": "Tap a conversation in the list to see it here. Use “New message” to start one.",
+    "msgFullNoAccess": "Your account does not have the “Full screen” leaf of Connect yet. Ask the administration for it.",
+    "msgFullChatWith": "Chat with {name}",
+    "msgFullChatSide": "This conversation is between the two people: nobody else sees it.",
+    "msgFullListBack": "Back to the list",
     "msgNew": "New message",
     "msgClose": "Close",
     "msgBack": "Back",
@@ -8044,7 +8053,7 @@
     "msgTagDue": "Notice",
     "msgErr_default": "It could not be completed. Try again.",
     "msgErr_MESSAGES_PERSON_INVALID": "You cannot write to that person.",
-    "msgErr_MESSAGES_FORBIDDEN": "You do not have Messages enabled.",
+    "msgErr_MESSAGES_FORBIDDEN": "You do not have Connect enabled.",
     "messagesNode_chats": "Chats",
     "messagesNode_groups": "Groups",
     "messagesNode_createGroup": "Create group",
@@ -8078,7 +8087,7 @@
     "msgGroupLeft": "You left the group.",
     "msgInactive": "No longer active",
     "msgCannotYet": "Cannot yet",
-    "msgNoAccessMessages": "Does not have Messages yet",
+    "msgNoAccessMessages": "Does not have Connect yet",
     "msgNoAccessChats": "Cannot have chats yet",
     "msgNoAccessGroups": "Cannot be in groups yet",
     "msgGiveAccess": "Give access",
@@ -10648,6 +10657,14 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "msgFull": {
+      "what": "Connect in full screen: the list on the left (with its All, Chats, Groups, Plans and Notices tabs, and “New message”), the open conversation in the middle and the group’s people on the right. On a phone you see one column at a time.",
+      "example": "Pick “Operaciones CDS” in the list and write in the middle"
+    },
+    "msgFullSide": {
+      "what": "The detail of the open conversation: in a group, its people (whoever administers it can rename it and add or remove people) and “Leave group”; in a chat, who it is with.",
+      "example": "Add people to the group from here"
+    },
     "grantReplicate": {
       "what": "Copies another person's access to this one. Pick the person, what to copy (everything they have today or only the extras) and how (add to what this person already has or replace their extras). The preview says how many accesses go in and which cannot be given, with the reason. Nothing is saved until you press Save; “Undo” puts everything back. The position, site, departments and cost centers do not change.",
       "example": "Replicate from Janeth Prueba › Everything they have › Add"
@@ -10677,8 +10694,8 @@
       "example": "You remove Janeth from the group with the ×."
     },
     "msgBlocked": {
-      "what": "This person is dimmed because they cannot receive this yet: they do not have the “Messages” button or lack the Chats or Groups part in the access tree. If you administer the client, “Give access” takes you to Users to give it.",
-      "example": "Elena shows with a lock and “Does not have Messages yet”."
+      "what": "This person is dimmed because they cannot receive this yet: they do not have the “Connect” button or lack the Chats or Groups part in the access tree. If you administer the client, “Give access” takes you to Users to give it.",
+      "example": "Elena shows with a lock and “Does not have Connect yet”."
     },
     "tiMiApp_addMenu": {
       "what": "Use it to add something to this sign-in element: a description, an extra link, a highlighted notice or a small image. What you add shows right under the element, on the computer page and in the phone app (wherever the element exists).",
@@ -17286,9 +17303,9 @@
     "thrList": { "what": "The conversation, from the oldest comment to the newest. The \"Unread\" line marks where you had not seen. Mentions with @ are highlighted, and the comment that mentions you has a different background.", "example": "Unread · Marco Ríos · 10:42 · \"I already submitted the application\"." },
     "thrCompose": { "what": "Write your comment. With @ you pick a person who already has access to mention them; Ctrl + Enter sends it. Once sent it cannot be edited or deleted.", "example": "@Sofía, can you review the operating notice?" },
     "thrSend": { "what": "Sends the comment. It is saved with your name, the date and the time, and everyone with access sees it.", "example": "Send." },
-    "msgPanel": { "what": "The Messages panel: here you talk with people in your company, see your work plans and find out what is yours. All: the newest from the other tabs. Chats: one-to-one conversations. Groups: conversations with several people, where you can also mention with @. Plans: your plans with their progress and what is unread. Notices: a plan was shared with you, you were mentioned or something you own is due. The red number on the button says how much you have unread.", "example": "You open Messages and see “CDS Operations · Elena: @Emilio the order arrived”." },
+    "msgPanel": { "what": "The Connect panel: here you talk with people in your company, see your work plans and find out what is yours. All: the newest from the other tabs. Chats: one-to-one conversations. Groups: conversations with several people, where you can also mention with @. Plans: your plans with their progress and what is unread. Notices: a plan was shared with you, you were mentioned or something you own is due. The red number on the button says how much you have unread.", "example": "You open Connect and see “CDS Operations · Elena: @Emilio the order arrived”." },
     "msgTabs": { "what": "The panel tabs. The blue number on each one is what it has unread.", "example": "Chats · 2." },
-    "msgNew": { "what": "Starts a conversation: a chat with one person or a group with several (only people with “Create group” in the tree can create a group). Only people who have that part of Messages appear; the others are dimmed. If you already talked before, the same conversation opens. Messages cannot be edited or deleted.", "example": "New message → New group → “CDS Operations” with Elena and Jovani." },
+    "msgNew": { "what": "Starts a conversation: a chat with one person or a group with several (only people with “Create group” in the tree can create a group). Only people who have that part of Connect appear; the others are dimmed. If you already talked before, the same conversation opens. Connect cannot be edited or deleted.", "example": "New message → New group → “CDS Operations” with Elena and Jovani." },
     "msgPick": { "what": "Type part of the name to find the person and tap them to open the chat.", "example": "Sof → Sofía Cruz." },
     "workPlansButton": { "what": "Opens your work plans from any screen at any time: it is a single screen for the whole company, it is not repeated in each area. There you build your own plans and see the ones shared with you and the finished ones.", "example": "While in Recruiting you tap this icon and see \"North warehouse opening\"." },
     "teamWorkButton": {"what":"Opens your work team board from any screen: it is a single screen for the whole company. There you hand out activities to people (on your team or anywhere else), see how each one is going and every step is saved.","example":"While in Purchasing you tap this icon and see who is doing \"Check the cold room\"."},

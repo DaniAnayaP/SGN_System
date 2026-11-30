@@ -2139,7 +2139,7 @@
   },
   "main": {
     "welcome": "Bienvenido",
-    "messages": "Mensajes",
+    "messages": "Conecta",
     "notifications": "Notificaciones",
     "bookmarks": "Marcadores",
     "settings": "Configuración",
@@ -8010,7 +8010,16 @@
     "thrChatHint": "Ctrl + Enter envía.",
     "thrChatPlaceholder": "Escribe un mensaje…",
     "thrChatEmpty": "Todavía no hay mensajes. Escribe el primero.",
-    "msgTitle": "Mensajes",
+    "msgTitle": "Conecta",
+    "messagesNode_fullScreen": "Pantalla completa",
+    "msgFullOpen": "Abrir en pantalla completa",
+    "msgFullSubtitle": "Tus chats y grupos en una sola pantalla: la lista a la izquierda, la conversación al centro y las personas o el detalle a la derecha.",
+    "msgFullPick": "Elige un chat o un grupo",
+    "msgFullPickHint": "Toca una conversación de la lista para verla aquí. Con «Nuevo mensaje» empiezas una.",
+    "msgFullNoAccess": "Tu cuenta todavía no tiene la hoja «Pantalla completa» de Conecta. Pídesela a la administración.",
+    "msgFullChatWith": "Chat con {name}",
+    "msgFullChatSide": "Esta conversación es entre las dos personas: nadie más la ve.",
+    "msgFullListBack": "Volver a la lista",
     "msgNew": "Nuevo mensaje",
     "msgClose": "Cerrar",
     "msgBack": "Volver",
@@ -8044,7 +8053,7 @@
     "msgTagDue": "Aviso",
     "msgErr_default": "No se pudo completar. Intenta de nuevo.",
     "msgErr_MESSAGES_PERSON_INVALID": "A esa persona no se le puede escribir.",
-    "msgErr_MESSAGES_FORBIDDEN": "No tienes Mensajes habilitado.",
+    "msgErr_MESSAGES_FORBIDDEN": "No tienes Conecta habilitado.",
     "messagesNode_chats": "Chats",
     "messagesNode_groups": "Grupos",
     "messagesNode_createGroup": "Crear grupo",
@@ -8078,7 +8087,7 @@
     "msgGroupLeft": "Saliste del grupo.",
     "msgInactive": "Ya no está activa",
     "msgCannotYet": "Todavía no pueden",
-    "msgNoAccessMessages": "Aún no tiene Mensajes",
+    "msgNoAccessMessages": "Aún no tiene Conecta",
     "msgNoAccessChats": "Aún no puede tener chats",
     "msgNoAccessGroups": "Aún no puede estar en grupos",
     "msgGiveAccess": "Dar acceso",
@@ -10648,6 +10657,14 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "msgFull": {
+      "what": "La pantalla completa de Conecta: a la izquierda la lista (con sus pestañas Todo, Chats, Grupos, Planes y Avisos, y «Nuevo mensaje»), al centro la conversación abierta y a la derecha las personas del grupo. En el celular se ve una columna a la vez.",
+      "example": "Elige «Operaciones CDS» en la lista y escribe al centro"
+    },
+    "msgFullSide": {
+      "what": "El detalle de la conversación abierta: en un grupo, sus personas (quien lo administra puede cambiarle el nombre, agregar o quitar personas) y «Salir del grupo»; en un chat, de quién es.",
+      "example": "Agregar personas al grupo desde aquí"
+    },
     "grantReplicate": {
       "what": "Copia los accesos de otra persona a esta. Elige a la persona, qué copiar (todo lo que ella tiene hoy o solo lo adicional) y cómo (sumar a lo que ya tiene esta persona o reemplazar sus adicionales). La vista previa dice cuántos accesos entran y cuáles no se pueden dar, con su motivo. No se guarda nada hasta que presiones Guardar; con «Deshacer» vuelve todo como estaba. El puesto, el sitio, los departamentos y los centros de costos no cambian.",
       "example": "Replicar de Janeth Prueba › Todo lo que ella tiene › Sumar"
@@ -10677,8 +10694,8 @@
       "example": "Quitas a Janeth del grupo con la ×."
     },
     "msgBlocked": {
-      "what": "Esta persona sale atenuada porque todavía no puede recibir esto: no tiene el botón «Mensajes» o le falta la parte de Chats o Grupos en el árbol de accesos. Si administras al cliente, «Dar acceso» te lleva a Usuarios para dárselo.",
-      "example": "Elena sale con candado y «Aún no tiene Mensajes»."
+      "what": "Esta persona sale atenuada porque todavía no puede recibir esto: no tiene el botón «Conecta» o le falta la parte de Chats o Grupos en el árbol de accesos. Si administras al cliente, «Dar acceso» te lleva a Usuarios para dárselo.",
+      "example": "Elena sale con candado y «Aún no tiene Conecta»."
     },
     "tiMiApp_addMenu": {
       "what": "Sirve para sumarle algo a este elemento del inicio: una descripción, un enlace extra, un aviso destacado o una imagen chica. Lo que agregues aparece justo debajo del elemento, en la página de computadora y en la app del celular (donde el elemento exista).",
@@ -17286,9 +17303,9 @@
     "thrList": { "what": "La conversación, del comentario más viejo al más nuevo. La línea «Sin leer» marca desde dónde no habías visto. Las menciones con @ salen resaltadas, y el comentario que te menciona a ti con un fondo distinto.", "example": "Sin leer · Marco Ríos · 10:42 · «Ya entregué la solicitud»." },
     "thrCompose": { "what": "Escribe tu comentario. Con @ eliges a una persona que ya tiene acceso para mencionarla; con Ctrl + Enter se envía. Una vez enviado no se puede editar ni borrar.", "example": "@Sofía, ¿puedes revisar el aviso de funcionamiento?" },
     "thrSend": { "what": "Envía el comentario. Queda con tu nombre, la fecha y la hora, y lo ven todas las personas con acceso.", "example": "Enviar." },
-    "msgPanel": { "what": "El panel de Mensajes: aquí conversas con personas de tu compañía, ves tus planes de trabajo y te enteras de lo que te toca. Todo: lo más nuevo de las otras pestañas. Chats: conversaciones de tú a tú. Grupos: conversaciones con varias personas, donde también puedes mencionar con @. Planes: tus planes con su avance y lo que traen sin leer. Avisos: te compartieron un plan, te mencionaron o algo a tu cargo vence. El número rojo del botón dice cuánto llevas sin leer.", "example": "Abres Mensajes y ves «Operaciones CDS · Elena: @Emilio ya llegó el pedido»." },
+    "msgPanel": { "what": "El panel de Conecta: aquí conversas con personas de tu compañía, ves tus planes de trabajo y te enteras de lo que te toca. Todo: lo más nuevo de las otras pestañas. Chats: conversaciones de tú a tú. Grupos: conversaciones con varias personas, donde también puedes mencionar con @. Planes: tus planes con su avance y lo que traen sin leer. Avisos: te compartieron un plan, te mencionaron o algo a tu cargo vence. El número rojo del botón dice cuánto llevas sin leer.", "example": "Abres Conecta y ves «Operaciones CDS · Elena: @Emilio ya llegó el pedido»." },
     "msgTabs": { "what": "Las pestañas del panel. El número azul de cada una es lo que tiene sin leer.", "example": "Chats · 2." },
-    "msgNew": { "what": "Empieza una conversación: un chat con una persona o un grupo con varias (el grupo solo lo crea quien tiene «Crear grupo» en el árbol). Solo salen las personas que tienen esa parte de Mensajes; las demás salen atenuadas. Si ya hablaron antes, se abre la misma conversación. Los mensajes no se editan ni se borran.", "example": "Nuevo mensaje → Nuevo grupo → «Operaciones CDS» con Elena y Jovani." },
+    "msgNew": { "what": "Empieza una conversación: un chat con una persona o un grupo con varias (el grupo solo lo crea quien tiene «Crear grupo» en el árbol). Solo salen las personas que tienen esa parte de Conecta; las demás salen atenuadas. Si ya hablaron antes, se abre la misma conversación. Los mensajes no se editan ni se borran.", "example": "Nuevo mensaje → Nuevo grupo → «Operaciones CDS» con Elena y Jovani." },
     "msgPick": { "what": "Escribe parte del nombre para encontrar a la persona y tócala para abrir el chat.", "example": "Sof → Sofía Cruz." },
     "workPlansButton": { "what": "Abre tus planes de trabajo desde cualquier pantalla y en cualquier momento: es una sola pantalla para toda la compañía, no se repite en cada área. Ahí armas tus propios planes, ves los que te compartieron y los finalizados.", "example": "Estando en Reclutamiento, tocas este icono y ves «Apertura de la bodega Norte»." },
     "teamWorkButton": {"what":"Abre el tablero de tu equipo de trabajo desde cualquier pantalla: es una sola pantalla para toda la compañía. Ahí repartes actividades a las personas (de tu equipo o de cualquier otra parte), ves cómo va cada una y queda guardado cada paso.","example":"Estando en Compras, tocas este icono y ves quién está haciendo «Revisar el cuarto frío»."},

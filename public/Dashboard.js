@@ -12540,9 +12540,12 @@ async function refreshMessagesBadge() {
 (function wireMessagesButton() {
     const btn = document.getElementById('messages-btn');
     if (!btn) return;
+    // En la pantalla completa (Conecta.html) el botón ya no abre el panel flotante: la lista está a la izquierda
+    if (document.body.dataset.activePage === 'conecta') btn.setAttribute('aria-current', 'page');
     btn.addEventListener('click', async (event) => {
         event.stopPropagation();
         closeAllTopBarDropdowns('topBarActions');
+        if (document.body.dataset.activePage === 'conecta') return;
         try { (await loadMessagesModule()).toggle(); } catch (err) { showToast(t('main.msgLoadError'), 'error'); }
     });
     registerTopBarDropdown(() => { if (window.Messages && window.Messages.isOpen()) window.Messages.close(); });
@@ -12904,6 +12907,7 @@ const SCREEN_DESCRIPTION_KEYS = {
     'Business-Roles.html': 'business.rolesSubtitle',
     'Business-Usuarios.html': 'business.usersSubtitle',
     'PlanesTrabajo.html': 'main.wpSubtitle',
+    'Conecta.html': 'main.msgFullSubtitle',
     'TrazTransVolCombustible.html': 'main.trazSubtitle',
 };
 function sidebarScreenDescription(link) {
@@ -17482,6 +17486,8 @@ function hasScreenAccess(activePage) {
     if (activePage === 'panel') return hasMainButtonPermission('panel');
     // Planes de trabajo (pantalla general, personal): con el permiso de su Estatus del árbol, como Panel.
     if (activePage === 'planes-trabajo') return hasMainButtonPermission('planes-trabajo');
+    // Conecta en pantalla completa: con el botón Conecta (la hoja «Pantalla completa» la revisa Conecta.js con lo que dice el servidor)
+    if (activePage === 'conecta') return hasMainButtonPermission('btn-mensajes');
     if (activePage === 'equipo-trabajo') return hasMainButtonPermission('equipo-trabajo');
     // Soporte.html (la página completa de la pestaña Soporte de la campana): con el permiso de esa pestaña en el árbol (Notificaciones › Soporte).
     if (activePage === 'support') return currentRole === 'admin' ? false : (hasMainButtonPermission('btn-notificaciones') && hasNotificationTabPermission('soporte'));

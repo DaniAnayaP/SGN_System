@@ -12332,7 +12332,7 @@ function getSaasAppById(id) {
 // menu, not a single screen; the department/area/cost-center pickers and
 // user-info dropdowns aren't real navigable screens either).
 const APP_GENERAL_BUTTONS = [
-    { itemId: 'btn-mensajes', name: 'Mensajes', labelKey: 'main.messages' },
+    { itemId: 'btn-mensajes', name: 'Conecta', labelKey: 'main.messages' },
     { itemId: 'btn-chatbot', name: 'Chatbot', labelKey: 'main.chatbot' },
     { itemId: 'btn-notificaciones', name: 'Notificaciones', labelKey: 'main.notifications' },
     { itemId: 'btn-marcadores', name: 'Marcadores', labelKey: 'main.bookmarks' },
@@ -20634,24 +20634,26 @@ db.exec(`
 // ¿Quién puede usar Mensajes hoy? Devuelve una función(userId) que contesta sí/no para personas de esa compañía; el contrato y el Estatus se leen una sola vez (sirve para una persona o para toda la lista).
 // Las partes de Mensajes son hojas del árbol bajo el botón (main / btn-mensajes): Chats (msg-chats), Grupos (msg-grupos) y Crear grupo (msg-crear-grupo). Como en las pestañas de Notificaciones, el botón completo (un permiso guardado antes de que existieran las hojas,
 // o la sección General entera) da todo, y la administración del cliente siempre tiene todo. Quien solo tenga una hoja usa Mensajes con esa parte.
-const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo' };
+// Conecta (antes «Mensajes», 2026-11-30): además, la hoja «Pantalla completa» (msg-pantalla) abre la pantalla de tres columnas (Conecta.html).
+const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla' };
 function messagesNodesOf(grants) {
     const whole = grants.some((g) => g.sectionId === 'main' && (!g.itemId || (g.itemId === 'btn-mensajes' && !g.submenuId)));
-    if (whole) return { chats: true, groups: true, createGroup: true };
+    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true };
     const subs = new Set(grants.filter((g) => g.sectionId === 'main' && g.itemId === 'btn-mensajes' && g.submenuId).map((g) => g.submenuId));
-    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup) };
+    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen) };
 }
 // Devuelve una función(userId) → { any, chats, groups, createGroup }: lo que esa persona puede hacer en Mensajes (el contrato y el Estatus se leen una sola vez).
 function messagesNodesChecker(clientId) {
     const contracted = getClientModuleKeys(clientId).includes('btn-mensajes');
     const status = resolveMasterNodeStatus('main', 'btn-mensajes', null, getLimitsContext(clientId).overrides);
-    const none = { any: false, chats: false, groups: false, createGroup: false };
+    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false };
     return (userId) => {
         if (!contracted) return none;
         const account = db.prepare('SELECT is_test_account AS isTest, is_client_admin AS isAdmin FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
         if (!account) return none;
         if (!account.isTest && !new Set(getUserVisibleStatuses(userId)).has(status)) return none;
-        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true } : messagesNodesOf(getUserEffectiveGrants(userId));
+        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true } : messagesNodesOf(getUserEffectiveGrants(userId));
+        // «Pantalla completa» sola no deja usar Conecta: necesita alguna otra parte (Chats o Grupos) para tener qué mostrar
         return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup };
     };
 }
@@ -20910,7 +20912,7 @@ function messagesSummary(clientId, userId) {
     const hasPlans = workPlanScreenChecker(clientId)(userId);
     const unreadComments = hasPlans ? countUnreadComments(clientId, userId, { chats: false }) : 0;
     const newPlans = hasPlans ? countNewWorkPlans(clientId, userId) : 0;
-    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, total: chat.unreadMessages + unreadComments + newPlans, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup } };
+    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, total: chat.unreadMessages + unreadComments + newPlans, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen } };
 }
 const noticeDay = (ymd, add) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + add)).toISOString().slice(0, 10); };
 const noticeUtc = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return Date.UTC(y, m - 1, d); };

@@ -51,13 +51,17 @@ function errText(err) {
 
 let panel = null;
 let state = {
-    tab: 'all', view: 'list', chats: [], groups: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false },
+    tab: 'all', view: 'list', chats: [], groups: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false },
     people: [], blocked: [], canGrant: false, peopleQuery: '', activeChat: null, activeGroup: null, group: null, pick: null, loading: false, error: '',
 };
 let controller = null; // el hilo del chat o del grupo abierto
 let pollTimer = 0;
+// Pantalla completa (Conecta.html, Daniel 2026-11-30): la misma lista de siempre vive en la columna izquierda (el «panel» se dibuja ahí, sin flotar), la conversación abierta al centro y el detalle (las personas del grupo) a la derecha.
+// null = el panel flotante de la barra de arriba. { root, left, center, side } = pantalla completa.
+let full = null;
+const scopeEl = () => (full ? full.root : panel); // donde viven los botones y campos: en pantalla completa también están el centro y la derecha
 
-const isOpen = () => !!panel && panel.classList.contains('open');
+const isOpen = () => !!panel && (full ? true : panel.classList.contains('open'));
 function destroyThread() { if (controller) { controller.destroy(); controller = null; } }
 
 // ---- datos ---------------------------------------------------------------------------------------------------------------------------------------
@@ -176,6 +180,8 @@ function tabsHtml() {
 }
 function footerHtml() {
     if (state.tab === 'plans' && state.plans) return `<div class="msg-foot"><a class="msg-link" href="PlanesTrabajo.html">${esc(t('main.msgAllPlans'))} ›</a></div>`;
+    // el panel flotante lleva a la pantalla completa (solo quien tiene esa hoja del árbol)
+    if (!full && state.can.fullScreen) return `<div class="msg-foot"><a class="msg-link" href="Conecta.html" data-help-key="msgFullOpen">${esc(t('main.msgFullOpen'))} ⤢</a></div>`;
     return '';
 }
 function renderBody() {
@@ -185,10 +191,21 @@ function renderBody() {
     panel.querySelector('.msg-tabs-wrap').innerHTML = tabsHtml();
     body.innerHTML = `<div class="msg-list">${listHtml()}</div>${footerHtml()}`;
     body.scrollTop = keepScroll;
+    markActiveItem();
+}
+// En pantalla completa, la conversación abierta se marca en la lista.
+function markActiveItem() {
+    if (!full || !panel) return;
+    panel.querySelectorAll('.msg-item.msg-sel').forEach((el) => el.classList.remove('msg-sel'));
+    const sel = state.activeChat ? `[data-msg-chat="${state.activeChat.id}"]` : (state.activeGroup ? `[data-msg-group="${state.activeGroup.id}"]` : '');
+    const el = sel ? panel.querySelector(sel) : null;
+    if (el) el.classList.add('msg-sel');
 }
 
 // ---- cabeceras ----------------------------------------------------------------------------------------------------------------------------------
-const closeBtn = () => `<button type="button" class="msg-close" data-msg-act="close" aria-label="${esc(t('main.msgClose'))}" title="${esc(t('main.msgClose'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
+// el panel flotante, en un chat o un grupo, ofrece abrir esa misma conversación en la pantalla completa (solo con la hoja «Pantalla completa»)
+const expandLink = (kind, id) => (!full && state.can.fullScreen ? `<a class="msg-close msg-expand" href="Conecta.html#${kind}=${id}" aria-label="${esc(t('main.msgFullOpen'))}" title="${esc(t('main.msgFullOpen'))}" data-help-key="msgFullOpen"><i class="bx bx-fullscreen" aria-hidden="true"></i></a>` : '');
+const closeBtn = () => full ? '' : `<button type="button" class="msg-close" data-msg-act="close" aria-label="${esc(t('main.msgClose'))}" title="${esc(t('main.msgClose'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
 const backBtn = (to) => `<button type="button" class="msg-back" data-msg-act="back" data-to="${to || 'list'}" aria-label="${esc(t('main.msgBack'))}" title="${esc(t('main.msgBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button>`;
 // «Nuevo mensaje ▾»: chat y grupo (cada uno solo si esa persona tiene su hoja del árbol). Con una sola opción, el botón la abre directo.
 function newButtonHtml() {
@@ -209,36 +226,96 @@ function setHead(html, inChat) {
 // ---- vistas: lista, chat, grupo, información del grupo y elegir personas -------------------------------------------------------------------------
 function renderListHead() { setHead(`<b class="msg-title">${esc(t('main.msgTitle'))}</b><span class="msg-head-actions">${newButtonHtml()}${closeBtn()}</span>`, false); }
 function showList() {
-    destroyThread();
+    // en pantalla completa la lista es una columna que no se va: la conversación abierta se queda al centro
+    if (!full) { destroyThread(); state.activeChat = null; state.activeGroup = null; }
     state.view = 'list';
-    state.activeChat = null;
-    state.activeGroup = null;
     state.pick = null;
     renderListHead();
     renderBody();
 }
+// ---- pantalla completa: el centro (la conversación) y la derecha (el detalle) ----
+function fullCenterEmpty() {
+    if (!full) return;
+    destroyThread();
+    state.activeChat = null;
+    state.activeGroup = null;
+    full.center.innerHTML = `<div class="conecta-empty"><i class="bx bx-message-square-detail" aria-hidden="true"></i><b>${esc(t('main.msgFullPick'))}</b><p>${esc(t('main.msgFullPickHint'))}</p></div>`;
+    full.side.innerHTML = '';
+    full.root.classList.remove('conecta-has-chat', 'conecta-show-side');
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (err) { /* sin historial */ }
+    markActiveItem();
+}
+function openFull(kind, id, name, members) {
+    if (state.view !== 'list') showList(); // la izquierda estaba eligiendo personas: vuelve a la lista
+    destroyThread();
+    state.activeChat = kind === 'chat' ? { id, name } : null;
+    state.activeGroup = kind === 'group' ? { id, name, members: members || 0 } : null;
+    const known = kind === 'group' ? state.groups.find((g) => g.id === id) : null;
+    const n = members || (known && known.memberCount) || 0;
+    const sub = kind === 'group' ? (n ? t('main.msgPeopleN', { n }) : '') : t('main.msgTagChat');
+    full.center.innerHTML = `<div class="conecta-head"><button type="button" class="msg-back conecta-back" data-msg-act="fullback" aria-label="${esc(t('main.msgFullListBack'))}" title="${esc(t('main.msgFullListBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button>
+        <span class="msg-av${kind === 'group' ? ' msg-av-sq' : ''}" aria-hidden="true">${esc(initials(name))}</span>
+        <span class="conecta-head-name"><b>${esc(name)}</b><small>${esc(sub)}</small></span>
+        <button type="button" class="msg-back conecta-info" data-msg-act="toggleside" aria-label="${esc(kind === 'group' ? t('main.msgGroupInfo') : t('main.msgFullChatWith', { name }))}" title="${esc(kind === 'group' ? t('main.msgGroupInfo') : t('main.msgFullChatWith', { name }))}"><i class="bx bx-info-circle" aria-hidden="true"></i></button></div>
+        <div class="msg-chat conecta-thread"></div>`;
+    const host = full.center.querySelector('.conecta-thread');
+    controller = kind === 'chat'
+        ? Threads.mount(host, { type: 'chat', id, mentions: false, onChange: () => { loadAll(); } })
+        : Threads.mount(host, { type: 'chat-group', id, chat: true, onChange: () => { loadAll(); } });
+    full.root.classList.add('conecta-has-chat');
+    full.root.classList.remove('conecta-show-side');
+    try { history.replaceState(null, '', `${location.pathname}${location.search}#${kind}=${id}`); } catch (err) { /* sin historial */ }
+    markActiveItem();
+    drawSide();
+}
+// La derecha: en un grupo, sus personas (con renombrar, agregar, quitar y salir); en un chat, de quién es.
+async function drawSide() {
+    if (!full) return;
+    if (state.activeGroup) {
+        const id = state.activeGroup.id;
+        try {
+            const out = await api('GET', `/groups/${id}`);
+            if (!state.activeGroup || state.activeGroup.id !== id) return; // mientras tanto se abrió otra conversación
+            state.group = out.group;
+            state.activeGroup.name = out.group.name;
+            state.activeGroup.members = out.group.members.length;
+            full.side.innerHTML = '<div class="conecta-side-in"></div>';
+            drawGroupInfo(full.side.firstChild);
+        } catch (err) {
+            full.side.innerHTML = `<p class="msg-empty msg-error">${esc(errText(err))}</p>`;
+        }
+    } else if (state.activeChat) {
+        const name = state.activeChat.name;
+        full.side.innerHTML = `<div class="conecta-side-in conecta-side-chat"><span class="msg-av msg-av-lg" aria-hidden="true">${esc(initials(name))}</span><b>${esc(name)}</b><p class="msg-text">${esc(t('main.msgFullChatSide'))}</p></div>`;
+    } else {
+        full.side.innerHTML = '';
+    }
+}
 function openChat(chatId, name) {
+    if (full) { openFull('chat', chatId, name); return; }
     destroyThread();
     state.view = 'chat';
     state.activeChat = { id: chatId, name };
-    setHead(`<span class="msg-head-chat">${backBtn('list')}<b class="msg-title">${esc(name)}</b></span>${closeBtn()}`, true);
+    setHead(`<span class="msg-head-chat">${backBtn('list')}<b class="msg-title">${esc(name)}</b></span><span class="msg-head-actions">${expandLink('chat', chatId)}${closeBtn()}</span>`, true);
     const body = panel.querySelector('.msg-body');
     body.innerHTML = '<div class="msg-chat"></div>';
     controller = Threads.mount(body.querySelector('.msg-chat'), { type: 'chat', id: chatId, mentions: false, onChange: () => { loadAll(); } });
 }
 function openGroup(groupId, name, members) {
+    if (full) { openFull('group', groupId, name, members); return; }
     destroyThread();
     state.view = 'group';
     state.activeGroup = { id: groupId, name, members: members || 0 };
     const known = state.groups.find((g) => g.id === groupId);
     const n = members || (known && known.memberCount) || 0;
-    setHead(`<span class="msg-head-chat">${backBtn('list')}<button type="button" class="msg-head-name" data-msg-act="groupinfo" data-help-key="msgGroupInfo"><b class="msg-title">${esc(name)}</b>${n ? `<small>${esc(t('main.msgPeopleN', { n }))} · ${esc(t('main.msgGroupSeePeople'))}</small>` : ''}</button></span>${closeBtn()}`, true);
+    setHead(`<span class="msg-head-chat">${backBtn('list')}<button type="button" class="msg-head-name" data-msg-act="groupinfo" data-help-key="msgGroupInfo"><b class="msg-title">${esc(name)}</b>${n ? `<small>${esc(t('main.msgPeopleN', { n }))} · ${esc(t('main.msgGroupSeePeople'))}</small>` : ''}</button></span><span class="msg-head-actions">${expandLink('group', groupId)}${closeBtn()}</span>`, true);
     const body = panel.querySelector('.msg-body');
     body.innerHTML = '<div class="msg-chat"></div>';
     controller = Threads.mount(body.querySelector('.msg-chat'), { type: 'chat-group', id: groupId, chat: true, onChange: () => { loadAll(); } });
 }
 // Las personas del grupo: renombrar y agregar o quitar (quien lo administra) y salir (todas).
 async function openGroupInfo(groupId) {
+    if (full) { if (full.root) full.root.classList.toggle('conecta-show-side'); return; } // la derecha ya muestra las personas
     destroyThread();
     state.view = 'groupinfo';
     setHead(`<span class="msg-head-chat">${backBtn('group')}<b class="msg-title">${esc(t('main.msgGroupInfo'))}</b></span>${closeBtn()}`, true);
@@ -253,9 +330,9 @@ async function openGroupInfo(groupId) {
         body.innerHTML = `<p class="msg-empty msg-error">${esc(errText(err))}</p>`;
     }
 }
-function drawGroupInfo() {
+function drawGroupInfo(target) {
     const g = state.group;
-    const body = panel && panel.querySelector('.msg-body');
+    const body = target || (full ? full.side.querySelector('.conecta-side-in') : (panel && panel.querySelector('.msg-body')));
     if (!g || !body) return;
     const nameRow = g.isAdmin
         ? `<div class="msg-group-name"><label class="msg-lbl" for="msg-group-rename">${esc(t('main.msgGroupNameLabel'))}</label><span class="msg-inline"><input type="text" id="msg-group-rename" class="msg-search" maxlength="60" value="${esc(g.name)}" data-help-key="msgGroupName"><button type="button" class="btn btn-secondary" data-msg-act="grouprename">${esc(t('main.msgGroupRename'))}</button></span></div>`
@@ -275,6 +352,7 @@ async function leaveGroup() {
     await groupAction(async () => {
         await api('DELETE', `/groups/${g.id}/members/${g.meId}`);
         Dashboard.showToast(t('main.msgGroupLeft'), 'success');
+        if (full) fullCenterEmpty();
         showList();
         loadAll();
     });
@@ -282,7 +360,7 @@ async function leaveGroup() {
 
 // Elegir personas: «chat» (una persona y se abre el chat), «group» (nombre + varias personas) o «add» (sumar personas a un grupo). Quien todavía no puede (sin Mensajes, o sin esa parte) sale atenuada con su motivo.
 async function openPick(mode, groupId) {
-    destroyThread();
+    if (!full) destroyThread(); // en pantalla completa la conversación abierta se queda al centro mientras se eligen personas a la izquierda
     state.view = 'pick';
     state.peopleQuery = '';
     state.pick = { mode, groupId: groupId || null, selected: new Map(), name: '' };
@@ -359,6 +437,7 @@ async function pickGo() {
             state.group = out.group;
             Dashboard.showToast(t('main.msgGroupAdded'), 'success');
             state.activeGroup = { id: out.group.id, name: out.group.name, members: out.group.members.length };
+            if (full) { showList(); drawSide(); loadAll(); return; } // pantalla completa: la lista vuelve y la derecha ya muestra a las personas nuevas
             setHead(`<span class="msg-head-chat">${backBtn('group')}<b class="msg-title">${esc(t('main.msgGroupInfo'))}</b></span>${closeBtn()}`, true);
             state.view = 'groupinfo';
             drawGroupInfo();
@@ -378,25 +457,29 @@ function closeNewMenu() {
     const btn = panel.querySelector('[data-msg-act="newmenu"]');
     if (btn) btn.setAttribute('aria-expanded', 'false');
 }
-function build() {
+function build(host) {
     panel = document.createElement('div');
     panel.id = 'msg-panel';
-    panel.className = 'msg-panel';
-    panel.setAttribute('role', 'dialog');
+    panel.className = host ? 'msg-panel msg-embedded open' : 'msg-panel';
+    if (!host) panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-label', t('main.msgTitle'));
-    panel.setAttribute('data-help-key', 'msgPanel');
+    panel.setAttribute('data-help-key', host ? 'msgFull' : 'msgPanel');
     panel.innerHTML = '<div class="msg-head"></div><div class="msg-tabs-wrap"></div><div class="msg-body"></div>';
-    document.body.appendChild(panel);
-    panel.addEventListener('click', (event) => {
+    (host || document.body).appendChild(panel);
+    // en pantalla completa los botones también están al centro y a la derecha: se escucha toda la pantalla
+    (host ? full.root : panel).addEventListener('click', (event) => {
         const el = event.target;
         if (!el.closest('.msg-newwrap')) closeNewMenu();
         const act = el.closest('[data-msg-act]');
         if (act) {
             const op = act.dataset.msgAct;
             if (op === 'close') close();
+            else if (op === 'fullback') { if (full) fullCenterEmpty(); }
+            else if (op === 'toggleside') { if (full) full.root.classList.toggle('conecta-show-side'); }
             else if (op === 'back') {
                 const to = act.dataset.to;
-                if (to === 'group' && state.activeGroup) openGroup(state.activeGroup.id, state.activeGroup.name, state.activeGroup.members);
+                if (full) { showList(); loadAll(); }
+                else if (to === 'group' && state.activeGroup) openGroup(state.activeGroup.id, state.activeGroup.name, state.activeGroup.members);
                 else if (to === 'groupinfo' && state.activeGroup) openGroupInfo(state.activeGroup.id);
                 else { showList(); loadAll(); }
             } else if (op === 'newmenu') {
@@ -405,8 +488,8 @@ function build() {
                 if (menu) { menu.hidden = !menu.hidden; act.setAttribute('aria-expanded', String(!menu.hidden)); }
             } else if (op === 'groupinfo' && state.activeGroup) openGroupInfo(state.activeGroup.id);
             else if (op === 'grouprename') {
-                const input = panel.querySelector('#msg-group-rename');
-                groupAction(async () => { const out = await api('PATCH', `/groups/${state.group.id}`, { name: input.value }); state.group = out.group; state.activeGroup.name = out.group.name; Dashboard.showToast(t('main.msgGroupSaved'), 'success'); drawGroupInfo(); loadAll(); });
+                const input = scopeEl().querySelector('#msg-group-rename');
+                groupAction(async () => { const out = await api('PATCH', `/groups/${state.group.id}`, { name: input.value }); state.group = out.group; state.activeGroup.name = out.group.name; Dashboard.showToast(t('main.msgGroupSaved'), 'success'); drawGroupInfo(); loadAll(); if (full) { const nameEl = full.center.querySelector('.conecta-head-name b'); if (nameEl) nameEl.textContent = out.group.name; } });
             } else if (op === 'groupadd' && state.group) openPick('add', state.group.id);
             else if (op === 'groupremove') {
                 groupAction(async () => { const out = await api('DELETE', `/groups/${state.group.id}/members/${act.dataset.user}`); state.group = out.group; state.activeGroup.members = out.group.members.length; drawGroupInfo(); loadAll(); });
@@ -440,9 +523,9 @@ function build() {
         if (event.target.id === 'msg-people-q') { state.peopleQuery = event.target.value; drawPeople(); }
         else if (event.target.id === 'msg-group-name') updatePickFoot();
     });
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && isOpen()) close(); });
+    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && isOpen() && !full) close(); });
     document.addEventListener('click', (event) => {
-        if (!isOpen()) return;
+        if (!isOpen() || full) return;
         // La ruta del clic se toma de cuando ocurrió: si el panel acaba de volver a dibujar el botón tocado (Nuevo mensaje, Atrás, elegir a una persona), ese botón ya no está dentro del panel y no debe contar como «afuera».
         const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
         if (path.includes(panel) || panel.contains(event.target) || event.target.closest('#messages-btn') || event.target.closest('.modal-overlay')) return;
@@ -459,7 +542,7 @@ function open() {
     pollTimer = setInterval(() => { if (isOpen() && !document.hidden && state.view === 'list') loadAll(); }, 30000);
 }
 function close() {
-    if (!panel) return;
+    if (!panel || full) return;
     destroyThread();
     panel.classList.remove('open');
     clearInterval(pollTimer);
@@ -467,5 +550,31 @@ function close() {
 }
 function toggle() { if (isOpen()) close(); else open(); }
 
-window.Messages = { open, close, toggle, isOpen };
+// La pantalla completa (Conecta.html): arma las tres columnas en `root`. Si la dirección trae #chat=ID o #group=ID, abre esa conversación.
+async function mountFull(root) {
+    if (panel && !full) close(); // el panel flotante, si ya se había abierto en esta página
+    const wanted = /^#(chat|group)=(\d+)$/.exec(location.hash || ''); // se lee antes: al armar la pantalla vacía la dirección se limpia
+    full = { root, left: null, center: null, side: null };
+    root.innerHTML = '<div class="conecta"><section class="conecta-left"></section><section class="conecta-center" data-help-key="msgFull"></section><aside class="conecta-side" data-help-key="msgFullSide"></aside></div>';
+    full.root = root.querySelector('.conecta');
+    full.left = full.root.querySelector('.conecta-left');
+    full.center = full.root.querySelector('.conecta-center');
+    full.side = full.root.querySelector('.conecta-side');
+    if (panel && panel.parentNode) panel.remove();
+    panel = null;
+    build(full.left);
+    showList();
+    fullCenterEmpty();
+    await loadAll();
+    clearInterval(pollTimer);
+    pollTimer = setInterval(() => { if (!document.hidden && state.view === 'list') loadAll(); }, 30000);
+    const m = wanted;
+    if (m) {
+        const id = Number(m[2]);
+        if (m[1] === 'chat') { const found = state.chats.find((c) => c.id === id); if (found) openChat(id, found.userName); }
+        else { const found = state.groups.find((g) => g.id === id); if (found) openGroup(id, found.name, found.memberCount); }
+    }
+}
+
+window.Messages = { open, close, toggle, isOpen, mountFull };
 })();
