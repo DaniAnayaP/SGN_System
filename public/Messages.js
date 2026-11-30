@@ -46,15 +46,22 @@ function errText(err) {
     const code = err && err.body && err.body.code;
     const key = `main.msgErr_${code}`;
     const text = code ? Dashboard.t(key) : key;
-    return text !== key ? text : t('main.msgErr_default');
+    if (text !== key) return text;
+    const ckey = `main.callErr_${code}`;
+    const ctext = code ? Dashboard.t(ckey) : ckey;
+    return ctext !== ckey ? ctext : t('main.msgErr_default');
 }
 
 let panel = null;
 let state = {
-    tab: 'all', view: 'list', chats: [], groups: [], mentions: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false, mentionAll: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false },
+    tab: 'all', view: 'list', chats: [], groups: [], mentions: [], plans: null, notices: [], summary: null, can: { chats: true, groups: true, createGroup: false, fullScreen: false, mentionAll: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false, calls: false, video: false, meetings: false, createMeeting: false },
     people: [], blocked: [], canGrant: false, peopleQuery: '', activeChat: null, activeGroup: null, group: null, channels: [], activeChannel: null, channel: null, pick: null, loading: false, error: '',
     // Comunicados (etapa 2): lo recibido, lo publicado (por mí, o de toda la compañía con «Reporte de lectura») y cuál está abierto
     ann: { received: [], published: [], can: { publish: false, report: false }, counts: { unread: 0, pendingAck: 0, urgent: 0 }, seg: 'received' }, activeAnn: null,
+    // Llamadas (etapa 4): el historial, el uso del mes (solo administración) y si Daily está configurado
+    calls: { history: [], usage: null, configured: true },
+    // Reuniones (etapa 4B): próximas y pasadas, los planes donde se pueden pasar acuerdos y cuál está abierta
+    meetings: { upcoming: [], past: [], plans: [], configured: true, seg: 'upcoming' }, activeMeeting: null, meetingOpen: null,
 };
 let controller = null; // el hilo del chat o del grupo abierto
 let pollTimer = 0;
@@ -70,17 +77,21 @@ function destroyThread() { if (controller) { controller.destroy(); controller = 
 async function loadAll() {
     state.loading = true;
     try {
-        const [chats, notices, summary, plans, mentions, announcements] = await Promise.all([
+        const [chats, notices, summary, plans, mentions, announcements, callsOut, meetingsOut] = await Promise.all([
             api('GET', '/chats').catch(() => ({ chats: [], groups: [] })),
             api('GET', `/notices?today=${todayYmd()}`).catch(() => ({ notices: [] })),
             api('GET', '/summary').catch(() => null),
             plansApi(),
             api('GET', '/mentions').catch(() => ({ mentions: [] })), // sin la hoja de Grupos no hay bandeja
             api('GET', '/announcements').catch(() => null), // sin la hoja «Comunicados» no hay pestaña
+            callsApi('GET', '').catch(() => null), // sin la hoja «Llamar» no hay pestaña
+            meetApi('GET', '').catch(() => null), // sin la hoja «Reuniones» no hay pestaña
         ]);
         state.chats = chats.chats || [];
         state.groups = chats.groups || [];
         state.channels = chats.channels || [];
+        state.meetings = { ...state.meetings, upcoming: meetingsOut ? meetingsOut.upcoming || [] : [], past: meetingsOut ? meetingsOut.past || [] : [], plans: meetingsOut ? meetingsOut.plans || [] : [], configured: meetingsOut ? meetingsOut.configured !== false : true };
+        state.calls = callsOut ? { history: callsOut.history || [], usage: callsOut.usage || null, configured: callsOut.configured !== false } : { history: [], usage: null, configured: true };
         state.mentions = mentions.mentions || [];
         state.ann = { ...state.ann, received: announcements ? announcements.received || [] : [], published: announcements ? announcements.published || [] : [], can: announcements ? announcements.can || { publish: false, report: false } : { publish: false, report: false }, counts: announcements ? announcements.counts || state.ann.counts : { unread: 0, pendingAck: 0, urgent: 0 } };
         state.notices = notices.notices || [];
@@ -95,7 +106,8 @@ async function loadAll() {
     }
     state.loading = false;
     if (window.Dashboard && Dashboard.setMessagesBadge && state.summary) Dashboard.setMessagesBadge(state.summary.total || 0);
-    if (isOpen() && state.view === 'list') { if (state.canChanged) renderListHead(); renderBody(); } // el botón «Nuevo mensaje» depende de lo que esta persona puede hacer (llega con el resumen)
+    if (isOpen() && state.view === 'list') { if (state.canChanged) renderListHead(); renderBody(); }
+    drawCallBanner(); // el botón «Nuevo mensaje» depende de lo que esta persona puede hacer (llega con el resumen)
 }
 
 // ---- lo que se dibuja ---------------------------------------------------------------------------------------------------------------------------
@@ -107,7 +119,7 @@ function item({ av, avClass, title, time, text, tags, unread, attrs }) {
         <span class="msg-main"><span class="msg-top"><b>${esc(title)}</b><time>${esc(time || '')}</time></span><span class="msg-text">${esc(text || '')}</span>${tags ? `<span class="msg-tags">${tags}</span>` : ''}</span>
         ${unread ? `<span class="msg-count">${unread === true ? '' : esc(unread)}</span>` : '<span></span>'}</button>`;
 }
-const chatItem = (c) => item({ av: initials(c.userName), title: c.userName, time: whenText(c.lastAt), text: `${c.lastMine ? `${t('main.msgYou')}: ` : ''}${c.lastDeleted ? t('main.msgDeleted') : (c.lastBody || t('main.msgAttachment'))}`, tags: tag('chat'), unread: c.unreadCount || 0, attrs: `data-msg-chat="${c.id}"` });
+const chatItem = (c) => item({ av: initials(c.userName), title: c.userName, time: whenText(c.lastAt), text: `${c.lastMine ? `${t('main.msgYou')}: ` : ''}${c.lastDeleted ? t('main.msgDeleted') : (plain(c.lastBody) || t('main.msgAttachment'))}`, tags: tag('chat'), unread: c.unreadCount || 0, attrs: `data-msg-chat="${c.id}"` });
 // ---- Canales (Conecta, etapa 2B): conversaciones que juntan a quien cumple un criterio de su Asignación a laborar --------------------------------------------
 function channelTargetText(tg) {
     if (!tg) return '';
@@ -117,7 +129,7 @@ function channelTargetText(tg) {
 }
 const channelKindLabel = (kind) => t(`main.chKind_${kind}`);
 function channelItem(c) {
-    const text = c.lastAt ? `${c.lastMine ? t('main.msgYou') : first(c.lastAuthorName)}: ${c.lastDeleted ? t('main.msgDeleted') : (c.lastBody || t('main.msgAttachment'))}` : t('main.chNoMsgs');
+    const text = c.lastAt ? `${c.lastMine ? t('main.msgYou') : first(c.lastAuthorName)}: ${c.lastDeleted ? t('main.msgDeleted') : (plain(c.lastBody) || t('main.msgAttachment'))}` : t('main.chNoMsgs');
     const unread = c.unreadCount ? (c.mentionsMe ? `@${c.unreadCount}` : c.unreadCount) : 0;
     const tags = `${tag('channel')}<span class="msg-tag">${esc(channelKindLabel(c.kind))}: ${esc(channelTargetText(c.target))}</span>${c.isMember ? '' : `<span class="msg-tag msg-tag-w">${esc(t('main.chNotMember'))}</span>`}`;
     return item({ av: '#', avClass: 'msg-av-sq', title: c.name, time: whenText(c.lastAt || c.createdAt), text, tags, unread, attrs: `data-msg-channel="${c.id}"` });
@@ -132,9 +144,9 @@ function openChannel(id, name) {
     state.view = 'channel';
     state.activeChannel = { id, name };
     const sub = channelSub(id);
-    setHead(`<span class="msg-head-chat">${backBtn('list')}<button type="button" class="msg-head-name" data-msg-act="channelinfo" data-help-key="chInfo"><b class="msg-title">${esc(name)}</b>${sub ? `<small>${esc(sub)} · ${esc(t('main.chSeePeople'))}</small>` : ''}</button></span><span class="msg-head-actions">${expandLink('channel', id)}${closeBtn()}</span>`, true);
+    setHead(`<span class="msg-head-chat">${backBtn('list')}<button type="button" class="msg-head-name" data-msg-act="channelinfo" data-help-key="chInfo"><b class="msg-title">${esc(name)}</b>${sub ? `<small>${esc(sub)} · ${esc(t('main.chSeePeople'))}</small>` : ''}</button></span><span class="msg-head-actions">${callBtns('channel', id)}${expandLink('channel', id)}${closeBtn()}</span>`, true);
     const body = panel.querySelector('.msg-body');
-    body.innerHTML = '<div class="msg-chat"></div>';
+    body.innerHTML = '<div class="call-banner" data-call-banner hidden></div><div class="msg-chat"></div>';
     controller = Threads.mount(body.querySelector('.msg-chat'), { type: 'channel', id, chat: true, onChange: () => { loadAll(); } });
 }
 // Los datos del canal: qué lo junta, sus integrantes de hoy (se arman solos), renombrar y archivar (administración o quien lo creó).
@@ -266,9 +278,296 @@ async function openChannelForm() {
     });
 }
 
+// ---- llamadas de voz y video (Conecta, etapa 4): botones, aviso de llamada en curso y el historial -------------------------------------------------------------------
+const CALL_MARK_RE = /^\[\[call:(audio|video):(\d+|missed|declined|cancelled|cap)\]\]$/;
+// la marca que deja una llamada en el hilo, como texto en el idioma de quien lo ve (para las vistas previas)
+function plain(body) {
+    const m = CALL_MARK_RE.exec(String(body || ''));
+    if (!m) return body;
+    return `${t(m[1] === 'video' ? 'main.callMark_video' : 'main.callMark_audio')} · ${/^\d+$/.test(m[2]) ? t('main.callMarkMin', { n: m[2] }) : t(`main.callMark_${m[2]}`)}`;
+}
+async function callsApi(method, path, body) {
+    const res = await fetch(`/api/business/calls${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { const err = new Error(out.error || out.message || 'failed'); err.body = out; err.status = res.status; throw err; }
+    return out;
+}
+function callBtns(threadType, id) {
+    if (!state.can.calls) return '';
+    const mk = (media, icon, key) => `<button type="button" class="msg-back conecta-call" data-msg-act="call" data-media="${media}" data-ttype="${threadType}" data-tid="${id}" aria-label="${esc(t(key))}" title="${esc(t(key))}" data-help-key="${media === 'video' ? 'callStartVideo' : 'callStartVoice'}"><i class="bx ${icon}" aria-hidden="true"></i></button>`;
+    return `${mk('audio', 'bx-phone-call', 'main.callStartVoice')}${state.can.video ? mk('video', 'bx-video', 'main.callStartVideo') : ''}`;
+}
+function startCallFrom(el) {
+    if (!window.Calls) { Dashboard.showToast(t('main.callErr_default'), 'error'); return; }
+    window.Calls.start(el.dataset.ttype, Number(el.dataset.tid), el.dataset.media);
+}
+// la conversación abierta como { type, id } con el tipo de hilo
+function threadNow() {
+    if (state.activeChat) return { type: 'chat', id: state.activeChat.id };
+    if (state.activeGroup) return { type: 'chat-group', id: state.activeGroup.id };
+    if (state.activeChannel) return { type: 'channel', id: state.activeChannel.id };
+    return null;
+}
+// «Llamada en curso · 3 personas · Unirme» sobre la conversación, si hay una llamada ahí
+function drawCallBanner() {
+    const root = scopeEl();
+    const bar = root && root.querySelector('[data-call-banner]');
+    if (!bar) return;
+    const cur = threadNow();
+    const info = window.Calls && window.Calls.live();
+    const call = cur && info ? info.active.find((c) => c.threadType === cur.type && c.threadId === cur.id) : null;
+    if (!call) { bar.hidden = true; bar.innerHTML = ''; return; }
+    bar.hidden = false;
+    bar.innerHTML = call.joined
+        ? `<span><i class="bx bx-phone-call" aria-hidden="true"></i> ${esc(t('main.callYouAreIn'))}</span>`
+        : `<span><i class="bx bx-phone-call" aria-hidden="true"></i> ${esc(t('main.callOngoing', { n: call.people }))}</span><button type="button" class="call-banner-btn" data-msg-act="calljoin" data-id="${call.id}" data-help-key="callJoin">${esc(t('main.callJoin'))}</button>`;
+}
+window.addEventListener('calls:live', () => { drawCallBanner(); });
+window.addEventListener('calls:left', () => { loadAll(); });
+function usageHtml(u) {
+    return `<div class="call-usage" data-help-key="callUsage"><div class="call-usage-head"><b>${esc(t('main.callUsageTitle'))}</b><span>${esc(t('main.callUsageOf', { used: u.used, cap: u.cap }))}</span></div><div class="ann-bar" role="img" aria-label="${u.pct}%"><i style="width:${u.pct}%"></i></div>
+        <div class="call-usage-edit"><label for="call-cap">${esc(t('main.callCapLabel'))}</label><input type="number" id="call-cap" min="0" max="1000000" value="${u.cap}"><button type="button" class="btn btn-secondary" data-msg-act="callcap">${esc(t('main.callCapSave'))}</button></div></div>`;
+}
+function callItem(h) {
+    const missedIn = h.outcome === 'missed';
+    const dirIcon = h.mine ? 'bx-phone-outgoing' : (missedIn ? 'bx-phone-off' : 'bx-phone-incoming');
+    const detail = [t(h.media === 'video' ? 'main.callVideo' : 'main.callVoice'), h.minutes ? t('main.callMarkMin', { n: h.minutes }) : '', t(h.mine ? 'main.callOut' : 'main.callIn')].filter(Boolean).join(' · ');
+    const opens = h.threadType ? `data-msg-callopen="${esc(h.threadType)}:${h.threadId}" data-label="${esc(h.label)}"` : '';
+    const redial = h.threadType && state.can.calls ? `<button type="button" class="call-redial" data-msg-act="call" data-media="${h.media === 'video' && state.can.video ? 'video' : 'audio'}" data-ttype="${esc(h.threadType)}" data-tid="${h.threadId}" aria-label="${esc(t('main.callRedial'))}" title="${esc(t('main.callRedial'))}"><i class="bx bx-phone-call" aria-hidden="true"></i></button>` : '<span></span>';
+    return `<div class="msg-item call-row${missedIn ? ' msg-unread' : ''}"><span class="msg-av msg-av-sq${missedIn ? ' msg-av-late' : ''}" aria-hidden="true"><i class="bx ${dirIcon}"></i></span>
+        <span class="msg-main call-open" ${opens} role="button" tabindex="0"><span class="msg-top"><b>${esc(h.label || h.startedByName)}</b><time>${esc(whenText(h.createdAt))}</time></span><span class="msg-text">${esc(detail)}</span><span class="msg-tags"><span class="msg-tag${missedIn || h.outcome === 'declined' ? ' msg-tag-w' : ' msg-tag-g'}">${esc(t(`main.callOutcome_${h.outcome}`))}</span></span></span>${redial}</div>`;
+}
+function callsListHtml() {
+    const c = state.calls;
+    return `${c.configured ? '' : `<p class="msg-empty msg-error">${esc(t('main.callsNotConfigured'))}</p>`}${c.usage ? usageHtml(c.usage) : ''}${c.history.length ? c.history.map(callItem).join('') : emptyNote('main.msgNoCalls')}`;
+}
+async function saveCallCap() {
+    const input = scopeEl().querySelector('#call-cap');
+    if (!input) return;
+    try { await callsApi('PUT', '/settings', { monthlyMinutes: Number(input.value) }); Dashboard.showToast(t('main.callCapSaved'), 'success'); await loadAll(); renderBody(); } catch (err) { Dashboard.showToast(errText(err), 'error'); }
+}
+// ---- reuniones programadas (Conecta, etapa 4B): lista, detalle con confirmar/unirse/acuerdos y el formulario para programar ----------------------------------------------------------
+async function meetApi(method, path, body) {
+    const res = await fetch(`/api/business/meetings${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { const err = new Error(out.error || out.message || 'failed'); err.body = out; err.status = res.status; throw err; }
+    return out;
+}
+const stampDate = (at) => new Date(`${String(at || '').replace(' ', 'T')}Z`);
+const pad = (n) => String(n).padStart(2, '0');
+const localDay = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const localTime = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function meetingItem(m) {
+    const cancelled = m.status === 'cancelled';
+    const tags = [
+        annTag(t(m.media === 'video' ? 'main.callVideo' : 'main.callVoice'), ''),
+        cancelled ? annTag(t('main.annTagCancelled'), '') : '',
+        m.live ? annTag(t('main.mtgLive'), 'g') : '',
+        !cancelled && m.myRsvp === 'no' ? annTag(t('main.mtgRsvpNo'), 'w') : '',
+        !cancelled && m.myRsvp === 'pending' ? annTag(t('main.mtgRsvpPending'), 'w') : '',
+    ].join('');
+    return item({ av: initials(m.title), avClass: 'msg-av-sq', title: m.title, time: whenText(m.startAt), text: `${fullWhen(m.startAt)} · ${t('main.mtgMinutes', { n: m.durationMin })} · ${first(m.organizerName)}`, tags, unread: m.joinable || m.live ? true : 0, attrs: `data-msg-meeting="${m.id}"` });
+}
+function meetingsListHtml() {
+    const mt = state.meetings;
+    const seg = `<div class="ann-seg" role="tablist" data-help-key="mtgSeg">${[['upcoming', 'main.mtgSegUpcoming'], ['past', 'main.mtgSegPast']].map(([key, label]) => `<button type="button" role="tab" class="ann-seg-btn${mt.seg === key ? ' active' : ''}" aria-selected="${mt.seg === key}" data-msg-meetseg="${key}">${esc(t(label))}</button>`).join('')}</div>`;
+    const rows = mt.seg === 'past' ? mt.past : mt.upcoming;
+    return `${mt.configured ? '' : `<p class="msg-empty msg-error">${esc(t('main.callsNotConfigured'))}</p>`}${seg}${rows.length ? rows.map(meetingItem).join('') : emptyNote(mt.seg === 'past' ? 'main.mtgNoPast' : 'main.mtgNoUpcoming')}`;
+}
+function drawMeeting(host, m, plans) {
+    const cancelled = m.status === 'cancelled';
+    const tags = [annTag(t(m.media === 'video' ? 'main.callVideo' : 'main.callVoice'), ''), cancelled ? annTag(t('main.annTagCancelled'), '') : '', m.live ? annTag(t('main.mtgLive'), 'g') : ''].join('');
+    const when = `${fullWhen(m.startAt)} · ${t('main.mtgMinutes', { n: m.durationMin })}`;
+    const opens = stampDate(m.opensAt);
+    const joinBlock = cancelled ? '' : (m.joinable
+        ? `<div class="mtg-join"><button type="button" class="call-banner-btn mtg-join-btn" data-msg-act="meetjoin" data-id="${m.id}" data-help-key="mtgJoin"><i class="bx ${m.media === 'video' ? 'bx-video' : 'bx-phone-call'}" aria-hidden="true"></i> ${esc(t('main.mtgJoin'))}</button><small>${esc(m.live ? t('main.mtgInRoom', { n: m.people }) : t('main.mtgRoomOpen'))}</small></div>`
+        : `<p class="ann-to">${esc(t('main.mtgOpensAt', { when: Number.isNaN(opens.getTime()) ? '' : opens.toLocaleString(locale(), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }))}</p>`);
+    const rsvp = cancelled || m.isOrganizer ? '' : `<div class="mtg-rsvp" data-help-key="mtgRsvp"><span>${esc(t('main.mtgRsvpAsk'))}</span>${['yes', 'no'].map((a) => `<button type="button" class="ann-seg-btn${m.myRsvp === a ? ' active' : ''}" data-msg-act="meetrsvp" data-id="${m.id}" data-answer="${a}">${esc(t(a === 'yes' ? 'main.mtgRsvpYesBtn' : 'main.mtgRsvpNoBtn'))}</button>`).join('')}</div>`;
+    const people = m.invitees.map((p) => `<div class="ann-row"><span class="msg-av" aria-hidden="true">${esc(initials(p.name))}</span><span class="msg-main"><b>${esc(p.name)}${p.me ? ` <small>(${esc(t('main.msgYou'))})</small>` : ''}</b><span class="msg-text">${esc(p.isOrganizer ? t('main.mtgOrganizer') : t(`main.mtgRsvp_${p.rsvp}`))}</span></span>${m.isOrganizer && !p.isOrganizer && !cancelled ? `<button type="button" class="msg-x" data-msg-act="meetremove" data-id="${m.id}" data-user="${p.id}" aria-label="${esc(t('main.msgGroupRemove'))}: ${esc(p.name)}" title="${esc(t('main.msgGroupRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : '<span></span>'}</div>`).join('');
+    const planOptions = (plans || []).map((p) => `<option value="${p.id}">${esc(p.title)}</option>`).join('');
+    const agreements = m.agreements.map((a) => `<div class="mtg-ag"><div class="mtg-ag-text"><b>${esc(a.text)}</b><small>${esc([a.responsibleName ? t('main.mtgAgWho', { name: a.responsibleName }) : '', a.dueDate ? t('main.mtgAgDue', { date: a.dueDate }) : '', t('main.mtgAgBy', { name: first(a.createdByName) })].filter(Boolean).join(' · '))}</small></div>
+        <div class="mtg-ag-acts">${a.planItemId ? `<a class="msg-link" href="PlanesTrabajo.html#plan=${a.planId}&item=${a.planItemId}">${esc(t('main.mtgAgInPlan'))} ›</a>` : (planOptions ? `<select data-ag-plan="${a.id}" aria-label="${esc(t('main.mtgAgToPlan'))}" data-help-key="mtgAgPlan">${planOptions}</select><button type="button" class="btn btn-secondary" data-msg-act="agplan" data-id="${m.id}" data-ag="${a.id}">${esc(t('main.mtgAgToPlan'))}</button>` : '')}${a.canDelete ? `<button type="button" class="msg-x" data-msg-act="agdel" data-id="${m.id}" data-ag="${a.id}" aria-label="${esc(t('main.mtgAgDelete'))}" title="${esc(t('main.mtgAgDelete'))}"><i class="bx bx-trash" aria-hidden="true"></i></button>` : ''}</div></div>`).join('');
+    const whoOptions = `<option value="">${esc(t('main.mtgAgNoOne'))}</option>${m.invitees.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}`;
+    const organizerActs = m.isOrganizer && !cancelled
+        ? `<div class="ann-actions"><button type="button" class="btn btn-secondary" data-msg-act="meetedit" data-id="${m.id}"><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.mtgEdit'))}</button><button type="button" class="btn btn-secondary" data-msg-act="meetinvite" data-id="${m.id}"><i class="bx bx-user-plus" aria-hidden="true"></i> ${esc(t('main.mtgInviteMore'))}</button><button type="button" class="btn btn-secondary ann-danger" data-msg-act="meetcancel" data-id="${m.id}"><i class="bx bx-x-circle" aria-hidden="true"></i> ${esc(t('main.mtgCancel'))}</button></div>`
+        : '';
+    host.innerHTML = `<div class="msg-tags">${tags}</div><h3 class="ann-title">${esc(m.title)}</h3><p class="ann-meta">${esc(t('main.mtgBy', { by: m.organizerName }))} · ${esc(when)}</p>${joinBlock}${rsvp}
+        ${m.agenda ? `<div class="ann-body ann-body-sm" data-help-key="mtgAgenda">${esc(m.agenda)}</div>` : ''}${organizerActs}
+        <section class="mtg-sec"><h4>${esc(t('main.mtgInvitees', { n: m.invitees.length }))}</h4><div class="ann-rows">${people}</div></section>
+        <section class="mtg-sec" data-help-key="mtgAgreements"><h4>${esc(t('main.mtgAgreements'))}</h4>${agreements || `<p class="msg-text">${esc(t('main.mtgNoAgreements'))}</p>`}
+            <div class="mtg-ag-form"><input type="text" id="mtg-ag-text" class="msg-search" maxlength="300" placeholder="${esc(t('main.mtgAgPlaceholder'))}" aria-label="${esc(t('main.mtgAgPlaceholder'))}"><select id="mtg-ag-who" aria-label="${esc(t('main.mtgAgWhoLabel'))}">${whoOptions}</select><input type="date" id="mtg-ag-due" aria-label="${esc(t('main.mtgAgDueLabel'))}"><button type="button" class="btn" data-msg-act="agadd" data-id="${m.id}">${esc(t('main.mtgAgAdd'))}</button></div></section>`;
+}
+// Abrir una reunión: ve los invitados, confirma, entra a la sala y escribe los acuerdos.
+async function openMeeting(id) {
+    destroyThread();
+    state.activeChat = null;
+    state.activeGroup = null;
+    state.activeChannel = null;
+    state.activeAnn = null;
+    state.activeMeeting = id;
+    let out;
+    try { out = await meetApi('GET', `/${id}`); } catch (err) { state.activeMeeting = null; Dashboard.showToast(errText(err), 'error'); loadAll(); return; }
+    state.meetingOpen = out;
+    const m = out.meeting;
+    let host;
+    if (full) {
+        full.center.innerHTML = `<div class="conecta-head"><button type="button" class="msg-back conecta-back" data-msg-act="fullback" aria-label="${esc(t('main.msgFullListBack'))}" title="${esc(t('main.msgFullListBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button>
+            <span class="msg-av msg-av-sq" aria-hidden="true">${esc(initials(m.title))}</span><span class="conecta-head-name"><b>${esc(m.title)}</b><small>${esc(t('main.msgTabMeetings'))}</small></span></div><div class="ann-view"></div>`;
+        full.side.innerHTML = '';
+        full.root.classList.add('conecta-has-chat', 'conecta-wide');
+        full.root.classList.remove('conecta-show-side');
+        host = full.center.querySelector('.ann-view');
+    } else {
+        state.view = 'meeting';
+        setHead(`<span class="msg-head-chat">${backBtn('list')}<b class="msg-title">${esc(t('main.msgTabMeetings'))}</b></span><span class="msg-head-actions">${closeBtn()}</span>`, true);
+        panel.querySelector('.msg-body').innerHTML = '<div class="ann-view"></div>';
+        host = panel.querySelector('.ann-view');
+    }
+    drawMeeting(host, m, out.plans);
+    markActiveItem();
+    loadAll();
+}
+const meetHost = () => (full ? full.center.querySelector('.ann-view') : (panel && panel.querySelector('.ann-view')));
+async function refreshMeeting(id) {
+    try { const out = await meetApi('GET', `/${id}`); state.meetingOpen = out; const host = meetHost(); if (host && state.activeMeeting === id) drawMeeting(host, out.meeting, out.plans); } catch (err) { Dashboard.showToast(errText(err), 'error'); }
+    loadAll();
+}
+// Buscar y elegir personas (con la hoja «Reuniones»): chips que se prenden y apagan. Devuelve { ids() }.
+function peoplePicker(host, options) {
+    const chosen = new Map();
+    let found = [];
+    host.innerHTML = `<input type="search" class="msg-search" placeholder="${esc(t('main.annFSearchPeople'))}" autocomplete="off" aria-label="${esc(t('main.annFSearchPeople'))}"><div class="ann-chips"></div>`;
+    const input = host.querySelector('input');
+    const chips = host.querySelector('.ann-chips');
+    const draw = () => {
+        const on = [...chosen.entries()].map(([id, name]) => `<button type="button" class="ann-chip" aria-pressed="true" data-p="${id}" data-name="${esc(name)}">${esc(name)}</button>`);
+        const off = found.filter((p) => !chosen.has(p.id)).map((p) => `<button type="button" class="ann-chip" aria-pressed="false" data-p="${p.id}" data-name="${esc(p.name)}">${esc(p.name)}</button>`);
+        chips.innerHTML = on.concat(off).join('') || `<span class="msg-text">${esc(t('main.msgNoPeopleGroup'))}</span>`;
+    };
+    chips.addEventListener('click', (event) => {
+        const b = event.target.closest('[data-p]');
+        if (!b) return;
+        const id = Number(b.dataset.p);
+        if (chosen.has(id)) chosen.delete(id); else chosen.set(id, b.dataset.name);
+        draw();
+        if (options && options.onChange) options.onChange();
+    });
+    let timer = 0;
+    const search = async () => { try { const out = await api('GET', `/people?node=meetings&q=${encodeURIComponent(input.value)}`); found = out.people || []; } catch (err) { found = []; } draw(); };
+    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 250); });
+    search();
+    return { ids: () => [...chosen.keys()] };
+}
+// Programar o cambiar una reunión. existing = el detalle de una reunión que ya existe (solo cambia título, temario, hora y duración).
+async function openMeetingForm(existing) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    const d = existing ? stampDate(existing.startAt) : new Date(Date.now() + 3600000);
+    const durations = [15, 30, 45, 60, 90, 120, 180, 240];
+    const groupOptions = [...state.groups.map((g) => `<option value="chat-group:${g.id}">${esc(g.name)} · ${esc(t('main.msgTagGroup'))}</option>`), ...state.channels.map((c) => `<option value="channel:${c.id}">${esc(c.name)} · ${esc(t('main.msgTagChannel'))}</option>`)].join('');
+    overlay.innerHTML = `<div class="modal-panel ann-form" role="dialog" aria-modal="true" aria-labelledby="mtg-form-title" data-help-key="mtgForm">
+        <h3 id="mtg-form-title">${esc(t(existing ? 'main.mtgEditTitle' : 'main.msgNewMeeting'))}</h3>
+        <div class="admin-field"><label for="mtg-f-title">${esc(t('main.annFTitle'))}</label><input id="mtg-f-title" type="text" maxlength="120" autocomplete="off" value="${esc(existing ? existing.title : '')}"></div>
+        <div class="admin-field"><label for="mtg-f-agenda">${esc(t('main.mtgAgendaLabel'))}</label><textarea id="mtg-f-agenda" rows="3" maxlength="2000" data-help-key="mtgAgenda">${esc(existing ? existing.agenda : '')}</textarea></div>
+        <div class="ann-two"><div class="admin-field"><label for="mtg-f-date">${esc(t('main.mtgDate'))}</label><input id="mtg-f-date" type="date" value="${localDay(d)}" min="${localDay(new Date())}"></div>
+            <div class="admin-field"><label for="mtg-f-time">${esc(t('main.mtgTime'))}</label><input id="mtg-f-time" type="time" value="${localTime(d)}"></div></div>
+        <div class="ann-two"><div class="admin-field"><label for="mtg-f-dur">${esc(t('main.mtgDuration'))}</label><select id="mtg-f-dur">${durations.map((n) => `<option value="${n}"${existing && existing.durationMin === n ? ' selected' : (!existing && n === 30 ? ' selected' : '')}>${esc(t('main.mtgMinutes', { n }))}</option>`).join('')}</select></div>
+            ${existing ? '<div></div>' : `<div class="admin-field"><label for="mtg-f-media">${esc(t('main.mtgMedia'))}</label><select id="mtg-f-media"><option value="audio">${esc(t('main.callVoice'))}</option>${state.can.video ? `<option value="video">${esc(t('main.callVideo'))}</option>` : ''}</select></div>`}</div>
+        ${existing ? '' : `<fieldset class="ann-aud" data-help-key="mtgInvitees"><legend>${esc(t('main.mtgWhoInvite'))}</legend><div id="mtg-f-people"></div>
+            ${groupOptions ? `<label class="admin-field"><span class="msg-text">${esc(t('main.mtgInviteGroup'))}</span><select id="mtg-f-group"><option value="">${esc(t('main.mtgInviteGroupNone'))}</option>${groupOptions}</select></label>` : ''}</fieldset>`}
+        <p class="admin-error" id="mtg-f-error" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" id="mtg-f-go">${esc(t(existing ? 'main.mtgSave' : 'main.mtgCreate'))}</button><button type="button" class="btn btn-secondary" id="mtg-f-x">${esc(t('main.msgClose'))}</button></div></div>`;
+    document.body.appendChild(overlay);
+    const $ = (sel) => overlay.querySelector(sel);
+    const onKey = (event) => { if (event.key === 'Escape') shut(); };
+    const shut = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) shut(); });
+    $('#mtg-f-x').addEventListener('click', shut);
+    $('#mtg-f-title').focus();
+    const picker = existing ? null : peoplePicker($('#mtg-f-people'));
+    $('#mtg-f-go').addEventListener('click', async () => {
+        const errorEl = $('#mtg-f-error');
+        errorEl.hidden = true;
+        const when = new Date(`${$('#mtg-f-date').value}T${$('#mtg-f-time').value}`);
+        const body = { title: $('#mtg-f-title').value, agenda: $('#mtg-f-agenda').value, startAt: Number.isNaN(when.getTime()) ? '' : when.toISOString(), durationMin: Number($('#mtg-f-dur').value) };
+        if (!existing) {
+            body.media = $('#mtg-f-media').value;
+            body.inviteeIds = picker.ids();
+            const g = $('#mtg-f-group') && $('#mtg-f-group').value;
+            if (g) { const [type, gid] = g.split(':'); body.threadType = type; body.threadId = Number(gid); }
+        }
+        $('#mtg-f-go').disabled = true;
+        try {
+            const out = existing ? await meetApi('PATCH', `/${existing.id}`, body) : await meetApi('POST', '', body);
+            shut();
+            Dashboard.showToast(t(existing ? 'main.mtgSaved' : 'main.mtgCreated'), 'success');
+            state.tab = 'meetings';
+            await loadAll();
+            renderBody();
+            openMeeting(existing ? existing.id : out.id);
+        } catch (err) {
+            errorEl.textContent = errText(err);
+            errorEl.hidden = false;
+            $('#mtg-f-go').disabled = false;
+        }
+    });
+}
+// Invitar a más personas a una reunión que ya existe.
+function openMeetingInvite(id) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    overlay.innerHTML = `<div class="modal-panel ann-form" role="dialog" aria-modal="true" aria-labelledby="mtg-inv-title"><h3 id="mtg-inv-title">${esc(t('main.mtgInviteMore'))}</h3><div id="mtg-inv-people"></div><p class="admin-error" id="mtg-inv-error" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" id="mtg-inv-go">${esc(t('main.mtgInviteGo'))}</button><button type="button" class="btn btn-secondary" id="mtg-inv-x">${esc(t('main.msgClose'))}</button></div></div>`;
+    document.body.appendChild(overlay);
+    const $ = (sel) => overlay.querySelector(sel);
+    const onKey = (event) => { if (event.key === 'Escape') shut(); };
+    const shut = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) shut(); });
+    $('#mtg-inv-x').addEventListener('click', shut);
+    const picker = peoplePicker($('#mtg-inv-people'));
+    $('#mtg-inv-go').addEventListener('click', async () => {
+        if (!picker.ids().length) return;
+        try { await meetApi('PATCH', `/${id}`, { addInviteeIds: picker.ids() }); shut(); Dashboard.showToast(t('main.mtgInvited'), 'success'); refreshMeeting(id); } catch (err) { const el = $('#mtg-inv-error'); el.textContent = errText(err); el.hidden = false; }
+    });
+}
+async function meetingAction(op, act) {
+    const id = Number(act.dataset.id);
+    try {
+        if (op === 'meetjoin') { if (window.Calls) window.Calls.joinMeeting(id); else Dashboard.showToast(t('main.callErr_default'), 'error'); return; }
+        if (op === 'meetrsvp') { await meetApi('POST', `/${id}/rsvp`, { answer: act.dataset.answer }); refreshMeeting(id); return; }
+        if (op === 'meetedit') { openMeetingForm(state.meetingOpen.meeting); return; }
+        if (op === 'meetinvite') { openMeetingInvite(id); return; }
+        if (op === 'meetremove') { await meetApi('PATCH', `/${id}`, { removeInviteeIds: [Number(act.dataset.user)] }); refreshMeeting(id); return; }
+        if (op === 'meetcancel') {
+            const confirmFn = (window.Dashboard && Dashboard.confirm) || window.confirm;
+            if (!(await confirmFn(t('main.mtgCancelConfirm')))) return;
+            await meetApi('POST', `/${id}/cancel`);
+            Dashboard.showToast(t('main.mtgCancelled'), 'success');
+            refreshMeeting(id);
+            return;
+        }
+        if (op === 'agadd') {
+            const scope = scopeEl();
+            const text = scope.querySelector('#mtg-ag-text');
+            await meetApi('POST', `/${id}/agreements`, { text: text.value, responsibleUserId: scope.querySelector('#mtg-ag-who').value || null, dueDate: scope.querySelector('#mtg-ag-due').value });
+            refreshMeeting(id);
+            return;
+        }
+        if (op === 'agdel') { await meetApi('DELETE', `/${id}/agreements/${act.dataset.ag}`); refreshMeeting(id); return; }
+        if (op === 'agplan') {
+            const sel = scopeEl().querySelector(`[data-ag-plan="${act.dataset.ag}"]`);
+            const out = await meetApi('POST', `/${id}/agreements/${act.dataset.ag}/plan`, { planId: Number(sel.value) });
+            Dashboard.showToast(t('main.mtgAgPlanned'), 'success');
+            refreshMeeting(id);
+            return out;
+        }
+    } catch (err) { Dashboard.showToast(errText(err), 'error'); }
+}
 function groupItem(g) {
     const first = String(g.lastAuthorName || '').trim().split(/\s+/)[0];
-    const text = g.lastAt ? `${g.lastMine ? t('main.msgYou') : first}: ${g.lastDeleted ? t('main.msgDeleted') : (g.lastBody || t('main.msgAttachment'))}` : t('main.msgGroupNoMsgs', { n: g.memberCount });
+    const text = g.lastAt ? `${g.lastMine ? t('main.msgYou') : first}: ${g.lastDeleted ? t('main.msgDeleted') : (plain(g.lastBody) || t('main.msgAttachment'))}` : t('main.msgGroupNoMsgs', { n: g.memberCount });
     const unread = g.unreadCount ? (g.mentionsMe ? `@${g.unreadCount}` : g.unreadCount) : 0;
     return item({ av: initials(g.name), avClass: 'msg-av-sq', title: g.name, time: whenText(g.lastAt || g.createdAt), text, tags: `${tag('group')}<span class="msg-tag">${esc(t('main.msgPeopleN', { n: g.memberCount }))}</span>`, unread, attrs: `data-msg-group="${g.id}"` });
 }
@@ -305,7 +604,7 @@ function planItem(p) {
 function mentionItem(m) {
     const first = String(m.authorName || '').trim().split(/\s+/)[0] || '—';
     const head = t(m.all ? 'main.msgMentionedAll' : 'main.msgMentionedBy', { name: first });
-    return item({ av: initials(m.authorName), avClass: 'msg-av-sq', title: m.groupName, time: whenText(m.createdAt), text: `${head}: ${m.body || t('main.msgAttachment')}`, tags: `${tag(m.kind === 'channel' ? 'channel' : 'group')}${m.all ? '<span class="msg-tag msg-tag-w">@todos</span>' : ''}`, unread: m.unread ? true : 0, attrs: `data-msg-${m.kind === 'channel' ? 'channel' : 'group'}="${m.groupId}"` });
+    return item({ av: initials(m.authorName), avClass: 'msg-av-sq', title: m.groupName, time: whenText(m.createdAt), text: `${head}: ${plain(m.body) || t('main.msgAttachment')}`, tags: `${tag(m.kind === 'channel' ? 'channel' : 'group')}${m.all ? '<span class="msg-tag msg-tag-w">@todos</span>' : ''}`, unread: m.unread ? true : 0, attrs: `data-msg-${m.kind === 'channel' ? 'channel' : 'group'}="${m.groupId}"` });
 }
 function emptyNote(key, params) { return `<p class="msg-empty">${esc(t(key, params))}</p>`; }
 
@@ -347,6 +646,8 @@ function listHtml() {
     if (state.tab === 'announcements') return annListHtml();
     if (state.tab === 'chats') return state.chats.length ? state.chats.map(chatItem).join('') : emptyNote('main.msgNoChats');
     if (state.tab === 'groups') return state.groups.length ? state.groups.map(groupItem).join('') : emptyNote(state.can.createGroup ? 'main.msgNoGroupsCan' : 'main.msgNoGroups');
+    if (state.tab === 'calls') return callsListHtml();
+    if (state.tab === 'meetings') return meetingsListHtml();
     if (state.tab === 'channels') return state.channels.length ? state.channels.map(channelItem).join('') : emptyNote('main.msgNoChannels');
     if (state.tab === 'mentions') return state.mentions.length ? state.mentions.map(mentionItem).join('') : emptyNote('main.msgNoMentions');
     if (state.tab === 'plans') {
@@ -374,6 +675,8 @@ function availableTabs() {
     if (state.can.chats) tabs.push(['chats', 'main.msgTabChats']);
     if (state.can.groups) tabs.push(['groups', 'main.msgTabGroups']);
     if (state.can.channels) tabs.push(['channels', 'main.msgTabChannels']);
+    if (state.can.calls) tabs.push(['calls', 'main.msgTabCalls']);
+    if (state.can.meetings) tabs.push(['meetings', 'main.msgTabMeetings']);
     if (state.can.groups || state.can.channels) tabs.push(['mentions', 'main.msgTabMentions']);
     if (state.plans) tabs.push(['plans', 'main.msgTabPlans']);
     tabs.push(['notices', 'main.msgTabNotices']);
@@ -409,7 +712,7 @@ function renderBody() {
 function markActiveItem() {
     if (!full || !panel) return;
     panel.querySelectorAll('.msg-item.msg-sel').forEach((el) => el.classList.remove('msg-sel'));
-    const sel = state.activeChat ? `[data-msg-chat="${state.activeChat.id}"]` : (state.activeGroup ? `[data-msg-group="${state.activeGroup.id}"]` : (state.activeChannel ? `[data-msg-channel="${state.activeChannel.id}"]` : state.activeAnn ? `[data-msg-${state.activeAnn.mode === 'report' ? 'annrep' : 'ann'}="${state.activeAnn.id}"]` : ''));
+    const sel = state.activeChat ? `[data-msg-chat="${state.activeChat.id}"]` : (state.activeGroup ? `[data-msg-group="${state.activeGroup.id}"]` : (state.activeChannel ? `[data-msg-channel="${state.activeChannel.id}"]` : state.activeAnn ? `[data-msg-${state.activeAnn.mode === 'report' ? 'annrep' : 'ann'}="${state.activeAnn.id}"]` : (state.activeMeeting ? `[data-msg-meeting="${state.activeMeeting}"]` : '')));
     const el = sel ? panel.querySelector(sel) : null;
     if (el) el.classList.add('msg-sel');
 }
@@ -425,6 +728,7 @@ function newButtonHtml() {
     if (state.can.chats) opts.push(['chat', 'main.msgNewChat', 'main.msgNewChatHint']);
     if (state.can.createGroup && state.can.groups) opts.push(['group', 'main.msgNewGroup', 'main.msgNewGroupHint']);
     if (state.can.createChannel && state.can.channels) opts.push(['channel', 'main.msgNewChannel', 'main.msgNewChannelHint']);
+    if (state.can.createMeeting && state.can.meetings) opts.push(['meeting', 'main.msgNewMeeting', 'main.msgNewMeetingHint']);
     if (state.can.publishAnnouncement) opts.push(['announcement', 'main.msgNewAnnouncement', 'main.msgNewAnnouncementHint']);
     if (!opts.length) return '';
     const single = opts.length === 1 ? ` data-single="${opts[0][0]}"` : '';
@@ -432,6 +736,7 @@ function newButtonHtml() {
     return `<span class="msg-newwrap"><button type="button" class="btn btn-secondary msg-new" data-msg-act="newmenu"${single} aria-haspopup="${opts.length > 1}" aria-expanded="false" data-help-key="msgNew"><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.msgNew'))}${opts.length > 1 ? ' <i class="bx bx-chevron-down" aria-hidden="true"></i>' : ''}</button>${menu}</span>`;
 }
 function setHead(html, inChat) {
+    setTimeout(drawCallBanner, 80); // el banner de «llamada en curso» se dibuja cuando ya está la conversación
     panel.classList.toggle('msg-in-chat', !!inChat);
     panel.querySelector('.msg-head').innerHTML = html;
     panel.querySelector('.msg-tabs-wrap').hidden = !!inChat;
@@ -441,7 +746,7 @@ function setHead(html, inChat) {
 function renderListHead() { setHead(`<b class="msg-title">${esc(t('main.msgTitle'))}</b><span class="msg-head-actions">${newButtonHtml()}${closeBtn()}</span>`, false); }
 function showList() {
     // en pantalla completa la lista es una columna que no se va: la conversación abierta se queda al centro
-    if (!full) { destroyThread(); state.activeChat = null; state.activeGroup = null; state.activeAnn = null; state.activeChannel = null; }
+    if (!full) { destroyThread(); state.activeChat = null; state.activeGroup = null; state.activeAnn = null; state.activeChannel = null; state.activeMeeting = null; }
     state.view = 'list';
     state.pick = null;
     renderListHead();
@@ -455,6 +760,7 @@ function fullCenterEmpty() {
     state.activeGroup = null;
     state.activeAnn = null;
     state.activeChannel = null;
+    state.activeMeeting = null;
     full.center.innerHTML = `<div class="conecta-empty"><i class="bx bx-message-square-detail" aria-hidden="true"></i><b>${esc(t('main.msgFullPick'))}</b><p>${esc(t('main.msgFullPickHint'))}</p></div>`;
     full.side.innerHTML = '';
     full.root.classList.remove('conecta-has-chat', 'conecta-show-side', 'conecta-wide');
@@ -468,13 +774,16 @@ function openFull(kind, id, name, members) {
     state.activeGroup = kind === 'group' ? { id, name, members: members || 0 } : null;
     state.activeAnn = null;
     state.activeChannel = kind === 'channel' ? { id, name } : null;
+    state.activeMeeting = null;
     const known = kind === 'group' ? state.groups.find((g) => g.id === id) : null;
     const n = members || (known && known.memberCount) || 0;
     const sub = kind === 'group' ? (n ? t('main.msgPeopleN', { n }) : '') : (kind === 'channel' ? channelSub(id) : t('main.msgTagChat'));
     full.center.innerHTML = `<div class="conecta-head"><button type="button" class="msg-back conecta-back" data-msg-act="fullback" aria-label="${esc(t('main.msgFullListBack'))}" title="${esc(t('main.msgFullListBack'))}"><i class="bx bx-chevron-left" aria-hidden="true"></i></button>
         <span class="msg-av${kind === 'group' || kind === 'channel' ? ' msg-av-sq' : ''}" aria-hidden="true">${esc(kind === 'channel' ? '#' : initials(name))}</span>
         <span class="conecta-head-name"><b>${esc(name)}</b><small>${esc(sub)}</small></span>
+        ${callBtns(kind === 'group' ? 'chat-group' : kind, id)}
         <button type="button" class="msg-back conecta-info" data-msg-act="toggleside" aria-label="${esc(kind === 'group' ? t('main.msgGroupInfo') : (kind === 'channel' ? t('main.chInfo') : t('main.msgFullChatWith', { name })))}" title="${esc(kind === 'group' ? t('main.msgGroupInfo') : (kind === 'channel' ? t('main.chInfo') : t('main.msgFullChatWith', { name })))}"><i class="bx bx-info-circle" aria-hidden="true"></i></button></div>
+        <div class="call-banner" data-call-banner hidden></div>
         <div class="msg-chat conecta-thread"></div>`;
     const host = full.center.querySelector('.conecta-thread');
     controller = kind === 'chat'
@@ -485,6 +794,7 @@ function openFull(kind, id, name, members) {
     try { history.replaceState(null, '', `${location.pathname}${location.search}#${kind}=${id}`); } catch (err) { /* sin historial */ }
     markActiveItem();
     drawSide();
+    setTimeout(drawCallBanner, 80);
 }
 // La derecha: en un grupo, sus personas (con renombrar, agregar, quitar y salir); en un chat, de quién es.
 async function drawSide() {
@@ -526,9 +836,9 @@ function openChat(chatId, name) {
     destroyThread();
     state.view = 'chat';
     state.activeChat = { id: chatId, name };
-    setHead(`<span class="msg-head-chat">${backBtn('list')}<b class="msg-title">${esc(name)}</b></span><span class="msg-head-actions">${expandLink('chat', chatId)}${closeBtn()}</span>`, true);
+    setHead(`<span class="msg-head-chat">${backBtn('list')}<b class="msg-title">${esc(name)}</b></span><span class="msg-head-actions">${callBtns('chat', chatId)}${expandLink('chat', chatId)}${closeBtn()}</span>`, true);
     const body = panel.querySelector('.msg-body');
-    body.innerHTML = '<div class="msg-chat"></div>';
+    body.innerHTML = '<div class="call-banner" data-call-banner hidden></div><div class="msg-chat"></div>';
     controller = Threads.mount(body.querySelector('.msg-chat'), { type: 'chat', id: chatId, mentions: false, onChange: () => { loadAll(); } });
 }
 function openGroup(groupId, name, members) {
@@ -538,9 +848,9 @@ function openGroup(groupId, name, members) {
     state.activeGroup = { id: groupId, name, members: members || 0 };
     const known = state.groups.find((g) => g.id === groupId);
     const n = members || (known && known.memberCount) || 0;
-    setHead(`<span class="msg-head-chat">${backBtn('list')}<button type="button" class="msg-head-name" data-msg-act="groupinfo" data-help-key="msgGroupInfo"><b class="msg-title">${esc(name)}</b>${n ? `<small>${esc(t('main.msgPeopleN', { n }))} · ${esc(t('main.msgGroupSeePeople'))}</small>` : ''}</button></span><span class="msg-head-actions">${expandLink('group', groupId)}${closeBtn()}</span>`, true);
+    setHead(`<span class="msg-head-chat">${backBtn('list')}<button type="button" class="msg-head-name" data-msg-act="groupinfo" data-help-key="msgGroupInfo"><b class="msg-title">${esc(name)}</b>${n ? `<small>${esc(t('main.msgPeopleN', { n }))} · ${esc(t('main.msgGroupSeePeople'))}</small>` : ''}</button></span><span class="msg-head-actions">${callBtns('chat-group', groupId)}${expandLink('group', groupId)}${closeBtn()}</span>`, true);
     const body = panel.querySelector('.msg-body');
-    body.innerHTML = '<div class="msg-chat"></div>';
+    body.innerHTML = '<div class="call-banner" data-call-banner hidden></div><div class="msg-chat"></div>';
     controller = Threads.mount(body.querySelector('.msg-chat'), { type: 'chat-group', id: groupId, chat: true, onChange: () => { loadAll(); } });
 }
 // Las personas del grupo: renombrar y agregar o quitar (quien lo administra) y salir (todas).
@@ -949,7 +1259,7 @@ function build(host) {
                 else if (to === 'channel' && state.activeChannel) openChannel(state.activeChannel.id, state.activeChannel.name);
                 else { showList(); loadAll(); }
             } else if (op === 'newmenu') {
-                if (act.dataset.single) { if (act.dataset.single === 'announcement') openAnnounceForm(); else if (act.dataset.single === 'channel') openChannelForm(); else if (act.dataset.single === 'group') openPick('group'); else openPick('chat'); return; }
+                if (act.dataset.single) { if (act.dataset.single === 'announcement') openAnnounceForm(); else if (act.dataset.single === 'channel') openChannelForm(); else if (act.dataset.single === 'meeting') openMeetingForm(null); else if (act.dataset.single === 'group') openPick('group'); else openPick('chat'); return; }
                 const menu = panel.querySelector('.msg-newmenu');
                 if (menu) { menu.hidden = !menu.hidden; act.setAttribute('aria-expanded', String(!menu.hidden)); }
             } else if (op === 'groupinfo' && state.activeGroup) openGroupInfo(state.activeGroup.id);
@@ -965,6 +1275,10 @@ function build(host) {
             else if (op === 'groupremove') {
                 groupAction(async () => { const out = await api('DELETE', `/groups/${state.group.id}/members/${act.dataset.user}`); state.group = out.group; state.activeGroup.members = out.group.members.length; drawGroupInfo(); loadAll(); });
             } else if (op === 'groupleave') leaveGroup();
+            else if (op.startsWith('meet') || op.startsWith('ag')) meetingAction(op, act);
+            else if (op === 'call') startCallFrom(act);
+            else if (op === 'calljoin') { if (window.Calls) window.Calls.join(Number(act.dataset.id)); }
+            else if (op === 'callcap') saveCallCap();
             else if (op === 'pickgo') pickGo();
             else if (op === 'annack') groupAction(async () => { await api('POST', `/announcements/${act.dataset.id}/ack`); Dashboard.showToast(t('main.annAckDone'), 'success'); await openAnn(Number(act.dataset.id), 'received'); });
             else if (op === 'annremind') groupAction(async () => { const out = await api('POST', `/announcements/${act.dataset.id}/remind`); Dashboard.showToast(out.reminded ? t('main.annRemindDone', { n: out.reminded }) : t('main.annNobodyMissing'), out.reminded ? 'success' : 'info'); await openAnn(Number(act.dataset.id), 'report'); });
@@ -975,9 +1289,20 @@ function build(host) {
             return;
         }
         const newItem = el.closest('[data-msg-new]');
-        if (newItem) { if (newItem.dataset.msgNew === 'announcement') { openAnnounceForm(); closeNewMenu(); } else if (newItem.dataset.msgNew === 'channel') { openChannelForm(); closeNewMenu(); } else openPick(newItem.dataset.msgNew === 'group' ? 'group' : 'chat'); return; }
+        if (newItem) { if (newItem.dataset.msgNew === 'announcement') { openAnnounceForm(); closeNewMenu(); } else if (newItem.dataset.msgNew === 'channel') { openChannelForm(); closeNewMenu(); } else if (newItem.dataset.msgNew === 'meeting') { openMeetingForm(null); closeNewMenu(); } else openPick(newItem.dataset.msgNew === 'group' ? 'group' : 'chat'); return; }
         const tabBtn = el.closest('[data-msg-tab]');
         if (tabBtn) { state.tab = tabBtn.dataset.msgTab; renderBody(); return; }
+        const meetSeg = el.closest('[data-msg-meetseg]');
+        if (meetSeg) { state.meetings.seg = meetSeg.dataset.msgMeetseg; renderBody(); return; }
+        const meetEl = el.closest('[data-msg-meeting]');
+        if (meetEl) { openMeeting(Number(meetEl.dataset.msgMeeting)); return; }
+        const callOpen = el.closest('[data-msg-callopen]');
+        if (callOpen) {
+            const [ctype, cid] = callOpen.dataset.msgCallopen.split(':');
+            const label = callOpen.dataset.label || '';
+            if (ctype === 'chat') openChat(Number(cid), label); else if (ctype === 'channel') openChannel(Number(cid), label); else openGroup(Number(cid), label, 0);
+            return;
+        }
         const annSeg = el.closest('[data-msg-annseg]');
         if (annSeg) { state.ann.seg = annSeg.dataset.msgAnnseg; renderBody(); return; }
         const annEl = el.closest('[data-msg-ann]');
@@ -1039,6 +1364,7 @@ function toggle() { if (isOpen()) close(); else open(); }
 // La pantalla completa (Conecta.html): arma las tres columnas en `root`. Si la dirección trae #chat=ID o #group=ID, abre esa conversación.
 async function mountFull(root) {
     if (panel && !full) close(); // el panel flotante, si ya se había abierto en esta página
+    const wantCalls = location.hash === '#calls';
     const wanted = WANTED_HASH.exec(location.hash || ''); // se lee antes: al armar la pantalla vacía la dirección se limpia
     full = { root, left: null, center: null, side: null };
     root.innerHTML = '<div class="conecta"><section class="conecta-left"></section><section class="conecta-center" data-help-key="msgFull"></section><aside class="conecta-side" data-help-key="msgFullSide"></aside></div>';
@@ -1055,13 +1381,14 @@ async function mountFull(root) {
     clearInterval(pollTimer);
     pollTimer = setInterval(() => { if (!document.hidden && state.view === 'list') loadAll(); }, 30000);
     openWanted(wanted);
+    if (wantCalls) { state.tab = 'calls'; renderBody(); }
     // un aviso al celular lleva a #chat=ID, #group=ID, #channel=ID o #ann=ID (comunicado); si Conecta ya estaba abierta, la dirección nueva abre eso
     if (!hashBound) {
         hashBound = true;
         window.addEventListener('hashchange', () => { const next = WANTED_HASH.exec(location.hash || ''); if (next && full) loadAll().then(() => openWanted(next)); });
     }
 }
-const WANTED_HASH = /^#(chat|group|channel|ann)=(\d+)$/;
+const WANTED_HASH = /^#(chat|group|channel|ann|call|meeting)=(\d+)$/;
 let hashBound = false;
 function openWanted(m) {
     if (!m) return;
@@ -1069,6 +1396,8 @@ function openWanted(m) {
     if (m[1] === 'chat') { const found = state.chats.find((c) => c.id === id); if (found) openChat(id, found.userName); }
     else if (m[1] === 'channel') { const found = state.channels.find((c) => c.id === id); if (found) openChannel(id, found.name); }
     else if (m[1] === 'ann') { state.tab = 'announcements'; openAnn(id, 'received'); }
+    else if (m[1] === 'meeting') { state.tab = 'meetings'; openMeeting(id); }
+    else if (m[1] === 'call') { if (window.Calls) window.Calls.handleHash(id); else setTimeout(() => { if (window.Calls) window.Calls.handleHash(id); }, 2500); }
     else { const found = state.groups.find((g) => g.id === id); if (found) openGroup(id, found.name, found.memberCount); }
 }
 

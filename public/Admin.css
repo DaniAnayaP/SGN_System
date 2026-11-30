@@ -10367,6 +10367,8 @@ body.sgn-scroll-shell > main > .page-actions{ flex: none; }
 .thr-by b{ font-size: 0.76rem; }
 .thr-by time{ opacity: 0.7; white-space: nowrap; }
 .thr-body{ font-size: 0.82rem; overflow-wrap: anywhere; margin-top: 0.15rem; }
+.thr-callmark{ display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 600; font-size: 0.85em; opacity: 0.9; }
+.thr-callmark i{ font-size: 1.15em; }
 .thr-mention{ color: #1f5fa8; font-weight: 600; background: rgba(60, 130, 220, 0.14); border-radius: 0.3rem; padding: 0 0.2rem; }
 .thr-unread{ display: flex; align-items: center; gap: 0.5rem; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #3c82dc; }
 .thr-unread::before, .thr-unread::after{ content: ""; flex: 1; height: 1px; background: #3c82dc; opacity: 0.5; }

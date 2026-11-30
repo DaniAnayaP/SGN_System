@@ -242,6 +242,13 @@ const TABLES = {
     push_prefs: { action: WIPE, group: 'captures' }, // qué avisos quiere cada persona y su horario silencioso
     push_sent: { action: WIPE, group: 'captures' }, // a qué avisos ya se le notificó a cada persona (para no repetir)
     push_pending: { action: WIPE, group: 'captures' }, // avisos que esperan a que termine el horario silencioso
+    calls: { action: WIPE, group: 'captures' }, // Conecta etapa 4: cada llamada (voz o video) de un chat, grupo, canal o reunión, con su sala en Daily
+    call_participants: { action: WIPE, group: 'captures' }, // a quién se llamó y quién la rechazó
+    call_sessions: { action: WIPE, group: 'captures' }, // cada vez que alguien entró y salió de una llamada (de ahí salen los minutos del mes)
+    call_settings: { action: WIPE, group: 'captures' }, // el tope de minutos del mes de cada compañía
+    meetings: { action: WIPE, group: 'captures' }, // reuniones programadas
+    meeting_invitees: { action: WIPE, group: 'captures' }, // a quién se invitó y si confirmó
+    meeting_agreements: { action: WIPE, group: 'captures' }, // los acuerdos de cada reunión (y a qué actividad de un plan se volvieron)
 };
 
 const GROUPS_TO_DELETE = ['clients', 'clientUsers', 'organization', 'captures', 'clientSettings', 'requests', 'history'];

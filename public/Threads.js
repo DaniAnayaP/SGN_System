@@ -37,8 +37,19 @@ function errText(err) {
     return t('main.thrErr_default');
 }
 
+// Las llamadas dejan una marca en el hilo ([[call:audio:12]] = voz de 12 minutos; [[call:video:missed|declined|cancelled|cap]]): aquí se ve como «Llamada de voz · 12 min» en el idioma de quien lo mira.
+const CALL_MARK = /^\[\[call:(audio|video):(\d+|missed|declined|cancelled|cap)\]\]$/;
+function callMark(body) {
+    const m = CALL_MARK.exec(String(body || ''));
+    if (!m) return null;
+    const kind = t(m[1] === 'video' ? 'main.callMark_video' : 'main.callMark_audio');
+    const outcome = /^\d+$/.test(m[2]) ? t('main.callMarkMin', { n: m[2] }) : t(`main.callMark_${m[2]}`);
+    return { icon: m[2] === 'missed' || m[2] === 'declined' || m[2] === 'cancelled' ? 'bx-phone-off' : (m[1] === 'video' ? 'bx-video' : 'bx-phone-call'), text: `${kind} · ${outcome}` };
+}
 // el cuerpo con las menciones resaltadas (el texto siempre escapado)
 function bodyHtml(comment) {
+    const mark = callMark(comment.body);
+    if (mark) return `<span class="thr-callmark"><i class="bx ${mark.icon}" aria-hidden="true"></i> ${esc(mark.text)}</span>`;
     let html = esc(comment.body).replace(/\n/g, '<br>');
     (comment.mentions || []).forEach((m) => {
         if (!m.name) return;

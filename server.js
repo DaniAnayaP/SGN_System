@@ -744,7 +744,9 @@ app.use(helmet({
             'script-src': ["'self'", "'unsafe-inline'"],
             'style-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://fonts.googleapis.com'],
             'font-src': ["'self'", 'https://unpkg.com', 'https://fonts.gstatic.com', 'data:'],
-            'connect-src': ["'self'", 'https://*.r2.cloudflarestorage.com'],
+            'connect-src': ["'self'", 'https://*.r2.cloudflarestorage.com', 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net', 'wss://*.daily.co', 'wss://*.dailywebrtc.com', 'wss://*.dailywebrtc.net'],
+            // Llamadas de Conecta (etapa 4): la sala de Daily se abre dentro de un marco
+            'frame-src': ["'self'", 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net'],
         },
     },
     crossOriginResourcePolicy: { policy: 'cross-origin' },
@@ -2493,7 +2495,10 @@ function threadFail(res, result) {
 const MESSAGES_HTTP = { MESSAGES_FORBIDDEN: 403, MESSAGES_PERSON_INVALID: 400, MESSAGES_PERSON_INACTIVE: 409, MESSAGES_GROUP_NAME: 400, MESSAGES_GROUP_MEMBERS: 400, MESSAGES_GROUP_FULL: 409, MESSAGES_GROUP_NOT_FOUND: 404, MESSAGES_GROUP_FORBIDDEN: 403,
     ANNOUNCEMENT_TITLE: 400, ANNOUNCEMENT_BODY: 400, ANNOUNCEMENT_PRIORITY: 400, ANNOUNCEMENT_SCHEDULE: 400, ANNOUNCEMENT_PIN: 400, ANNOUNCEMENT_AUDIENCE_INVALID: 400, ANNOUNCEMENT_AUDIENCE_EMPTY: 400, ANNOUNCEMENT_NO_RECIPIENTS: 409, ANNOUNCEMENT_TOO_MANY: 409,
     ANNOUNCEMENT_NOT_FOUND: 404, ANNOUNCEMENT_FORBIDDEN: 403, ANNOUNCEMENT_NO_ACK: 409, ANNOUNCEMENT_CLOSED: 409, ANNOUNCEMENT_REMIND_TOO_SOON: 429,
-    CHANNEL_NAME: 400, CHANNEL_KIND: 400, CHANNEL_REF: 400, CHANNEL_EXISTS: 409, CHANNEL_LIMIT: 409, CHANNEL_NOT_FOUND: 404, CHANNEL_FORBIDDEN: 403 };
+    CHANNEL_NAME: 400, CHANNEL_KIND: 400, CHANNEL_REF: 400, CHANNEL_EXISTS: 409, CHANNEL_LIMIT: 409, CHANNEL_NOT_FOUND: 404, CHANNEL_FORBIDDEN: 403,
+    CALLS_NOT_CONFIGURED: 503, CALL_MEDIA_INVALID: 400, CALL_THREAD_INVALID: 400, CALL_FORBIDDEN: 403, CALL_VIDEO_FORBIDDEN: 403, CALL_NOBODY: 409, CALL_TOO_MANY: 409, CALL_ALREADY_ACTIVE: 409, CALL_BUSY: 409, CALL_CAP_REACHED: 409, CALL_NOT_FOUND: 404, CALL_ENDED: 409, CALL_PROVIDER_ERROR: 502, CALL_SETTINGS_INVALID: 400,
+    MEETING_TITLE: 400, MEETING_AGENDA: 400, MEETING_START: 400, MEETING_DURATION: 400, MEETING_MEDIA: 400, MEETING_NO_INVITEES: 409, MEETING_TOO_MANY: 409, MEETING_NOT_FOUND: 404, MEETING_FORBIDDEN: 403, MEETING_CANCELLED: 409, MEETING_NOT_OPEN: 409, MEETING_RSVP: 400,
+    MEETING_AGREEMENT_TEXT: 400, MEETING_AGREEMENT_DUE: 400, MEETING_AGREEMENT_PERSON: 400, MEETING_AGREEMENT_NOT_FOUND: 404, MEETING_AGREEMENT_LINKED: 409, MEETING_AGREEMENT_LIMIT: 409, MEETING_PLAN_FORBIDDEN: 403 };
 const MESSAGES_MESSAGES = {
     MESSAGES_FORBIDDEN: 'No tienes permiso para usar Mensajes.',
     MESSAGES_PERSON_INVALID: 'A esa persona no se le puede escribir: elige a alguien activo de tu compañía que también tenga Mensajes.',
@@ -2507,6 +2512,14 @@ const MESSAGES_MESSAGES = {
     ANNOUNCEMENT_NOT_FOUND: 'Ese comunicado no existe o ya no está disponible.', ANNOUNCEMENT_FORBIDDEN: 'Solo quien lo publicó (o la administración) puede hacer esto.', ANNOUNCEMENT_NO_ACK: 'Este comunicado no pide «Enterado».', ANNOUNCEMENT_CLOSED: 'Este comunicado está retirado o todavía no se publica.', ANNOUNCEMENT_REMIND_TOO_SOON: `Ya se recordó hace poco: espera ${ANNOUNCEMENT_LIMITS.remindMinutes} minutos entre recordatorios.`,
     CHANNEL_NAME: 'El canal necesita un nombre de hasta 60 letras.', CHANNEL_KIND: 'Elige qué junta al canal: un sitio, departamento, área, centro de costos o puesto.', CHANNEL_REF: 'Ese sitio, departamento, área, centro de costos o puesto ya no existe en tu compañía: vuelve a elegirlo.',
     CHANNEL_EXISTS: 'Ya hay un canal para eso: busca en la pestaña Canales.', CHANNEL_LIMIT: 'Llegaste al máximo de canales (200): archiva alguno que ya no uses.', CHANNEL_NOT_FOUND: 'Ese canal no existe o ya no lo ves.', CHANNEL_FORBIDDEN: 'Solo la administración (o quien creó el canal) puede hacer esto.',
+    CALLS_NOT_CONFIGURED: 'Las llamadas todavía no están configuradas en este sistema.', CALL_MEDIA_INVALID: 'La llamada debe ser de voz o de video.', CALL_THREAD_INVALID: 'No se puede llamar desde esa conversación.', CALL_FORBIDDEN: 'No tienes la hoja «Llamar» de Conecta.', CALL_VIDEO_FORBIDDEN: 'No tienes la hoja «Videollamada» de Conecta.',
+    CALL_NOBODY: 'Nadie de esa conversación puede recibir la llamada (necesitan la hoja «Llamar»).', CALL_TOO_MANY: 'Una llamada llega hasta 50 personas.', CALL_ALREADY_ACTIVE: 'Ya hay una llamada en esta conversación: únete.', CALL_BUSY: 'Ya estás en otra llamada.', CALL_CAP_REACHED: 'Se acabaron los minutos de llamadas de este mes.',
+    CALL_NOT_FOUND: 'Esa llamada no existe.', CALL_ENDED: 'Esa llamada ya terminó.', CALL_PROVIDER_ERROR: 'No se pudo abrir la sala de la llamada. Intenta de nuevo.', CALL_SETTINGS_INVALID: 'El tope de minutos debe ser un número entero de 0 en adelante.',
+    MEETING_TITLE: 'La reunión necesita un título de hasta 120 letras.', MEETING_AGENDA: 'El temario puede tener hasta 2000 letras.', MEETING_START: 'Elige una fecha y hora válidas (desde ahora y hasta dentro de un año).', MEETING_DURATION: 'La duración va de 15 minutos a 8 horas.', MEETING_MEDIA: 'La reunión debe ser de voz o de video.',
+    MEETING_NO_INVITEES: 'Invita al menos a una persona (con la hoja «Reuniones» de Conecta).', MEETING_TOO_MANY: 'Una reunión admite hasta 100 invitados.', MEETING_NOT_FOUND: 'Esa reunión no existe o no estás invitado.', MEETING_FORBIDDEN: 'No tienes permiso para hacer esto con esta reunión.',
+    MEETING_CANCELLED: 'Esta reunión ya fue cancelada.', MEETING_NOT_OPEN: 'La sala abre 10 minutos antes de la hora y cierra 30 minutos después de que termina.', MEETING_RSVP: 'Responde «voy» o «no voy».',
+    MEETING_AGREEMENT_TEXT: 'El acuerdo necesita un texto de hasta 300 letras.', MEETING_AGREEMENT_DUE: 'La fecha límite no es válida.', MEETING_AGREEMENT_PERSON: 'El responsable debe ser alguien de la reunión.', MEETING_AGREEMENT_NOT_FOUND: 'Ese acuerdo ya no existe.',
+    MEETING_AGREEMENT_LINKED: 'Ese acuerdo ya es una actividad de un plan.', MEETING_AGREEMENT_LIMIT: 'Una reunión guarda hasta 50 acuerdos.', MEETING_PLAN_FORBIDDEN: 'Solo puedes pasarlo a un plan activo que tú administras.',
 };
 function messagesGate(req, res) {
     if (req.user.clientId && messagesAccessChecker(req.user.clientId)(req.user.sub)) return true;
@@ -2676,7 +2689,7 @@ app.post('/api/business/threads/:type/:id/read', requireAuth, (req, res) => {
 // node = para qué se busca a la gente: 'chats' (escribirle) o 'groups' (meterla a un grupo). blocked = quienes todavía no pueden (sin Mensajes o sin esa parte): salen atenuadas; canGrant = quien pregunta administra al cliente (puede darles el acceso).
 app.get('/api/business/messages/people', requireAuth, (req, res) => {
     if (!messagesGate(req, res)) return;
-    const node = req.query.node === 'groups' ? 'groups' : (req.query.node === 'chats' ? 'chats' : (req.query.node === 'announcements' ? 'announcements' : undefined));
+    const node = req.query.node === 'groups' ? 'groups' : (req.query.node === 'chats' ? 'chats' : (req.query.node === 'announcements' ? 'announcements' : (req.query.node === 'meetings' ? 'meetings' : undefined)));
     const q = typeof req.query.q === 'string' ? req.query.q : '';
     res.set('Cache-Control', 'no-store');
     res.json({ people: listMessagePeople(req.user.clientId, req.user.sub, q, node), blocked: listMessagePeopleBlocked(req.user.clientId, req.user.sub, q, node), canGrant: !!req.user.isClientAdmin });
@@ -23651,6 +23664,151 @@ app.post('/api/me/push/test', requireAuth, async (req, res) => {
     const sent = await push.sendTest(req.user.sub);
     res.set('Cache-Control', 'no-store');
     res.json({ sent });
+});
+
+// ---- Llamadas de Conecta (etapa 4A) ----------------------------------------------------------------------------------------------------------------------------
+// Voz y video con Daily (calls.js, daily.js): se llama desde un chat, un grupo o un canal. Hoja «Llamar» (la trae el botón completo) y «Videollamada» (solo marcada). El tope de minutos del mes lo pone la administración del cliente.
+const calls = require('./calls');
+setInterval(() => { try { calls.sweep(); } catch (err) { console.error('[llamadas] revisión:', err.message); } }, Math.max(500, Number(process.env.SGN_CALLS_SWEEP_MS) || 5000)).unref();
+const messagesAnyGate = (...options) => (req, res) => {
+    if (req.user.clientId) { const nodes = messagesNodesChecker(req.user.clientId)(req.user.sub); if (options.some((node) => nodes[node])) return true; }
+    threadFail(res, { error: 'MESSAGES_FORBIDDEN' });
+    return false;
+};
+const callUser = (req) => ({ id: req.user.sub, clientId: req.user.clientId, isTest: !!req.user.isTestAccount });
+const callFail = (res, result) => {
+    const code = result.error;
+    // con la llamada que ya hay (CALL_ALREADY_ACTIVE) o el límite (CALL_TOO_MANY) la respuesta trae el dato extra
+    if (MESSAGES_HTTP[code] && (result.callId || result.limit)) return res.status(MESSAGES_HTTP[code]).json({ error: MESSAGES_MESSAGES[code], message: MESSAGES_MESSAGES[code], code, callId: result.callId, limit: result.limit });
+    return threadFail(res, result);
+};
+app.get('/api/business/calls', requireAuth, (req, res) => {
+    if (!messagesNodeGate('calls')(req, res)) return;
+    const user = callUser(req);
+    const nodes = messagesNodesChecker(req.user.clientId)(req.user.sub);
+    res.set('Cache-Control', 'no-store');
+    res.json({ history: calls.history(user, req.query.limit), ...calls.liveFor(user), usage: req.user.isClientAdmin ? calls.usage(req.user.clientId) : null, configured: require('./daily').configured(), can: { calls: nodes.calls, video: nodes.video } });
+});
+// Lo que se pide cada pocos segundos: quién me está llamando y a qué llamadas en curso puedo unirme.
+app.get('/api/business/calls/live', requireAuth, (req, res) => {
+    if (!messagesNodeGate('calls')(req, res)) return;
+    res.set('Cache-Control', 'no-store');
+    res.json(calls.liveFor(callUser(req)));
+});
+app.put('/api/business/calls/settings', requireAuth, (req, res) => {
+    if (!req.user.clientId || !req.user.isClientAdmin) return threadFail(res, { error: 'CALL_FORBIDDEN' });
+    const result = calls.setMonthlyMinutes(req.user.clientId, req.user.sub, (req.body || {}).monthlyMinutes);
+    if (result.error) return callFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json({ usage: calls.usage(req.user.clientId) });
+});
+app.post('/api/business/calls', requireAuth, async (req, res) => {
+    if (!messagesNodeGate('calls')(req, res)) return;
+    const result = await calls.startCall(callUser(req), req.body);
+    if (result.error) return callFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.status(201).json(result);
+});
+app.post('/api/business/calls/:id/join', requireAuth, async (req, res) => {
+    if (!messagesNodeGate('calls')(req, res)) return;
+    const result = await calls.joinCall(callUser(req), req.params.id);
+    if (result.error) return callFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
+});
+app.post('/api/business/calls/:id/decline', requireAuth, (req, res) => {
+    if (!messagesNodeGate('calls')(req, res)) return;
+    const result = calls.declineCall(callUser(req), req.params.id);
+    if (result.error) return callFail(res, result);
+    res.json(result);
+});
+app.post('/api/business/calls/:id/leave', requireAuth, (req, res) => {
+    if (!messagesAnyGate('calls', 'meetings')(req, res)) return; // quien entró a una reunión puede no tener la hoja «Llamar»
+    const result = calls.leaveCall(callUser(req), req.params.id);
+    if (result.error) return callFail(res, result);
+    res.json(result);
+});
+app.post('/api/business/calls/:id/ping', requireAuth, (req, res) => {
+    if (!messagesAnyGate('calls', 'meetings')(req, res)) return;
+    const result = calls.ping(callUser(req), req.params.id);
+    if (result.error) return callFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
+});
+
+// ---- Reuniones de Conecta (etapa 4B) ------------------------------------------------------------------------------------------------------------------------
+// Reuniones programadas (meetings.js): ver y unirse con la hoja «Reuniones», programar con «Crear reunión». Los acuerdos se vuelven actividades de un plan de trabajo.
+const meetings = require('./meetings');
+setInterval(() => { try { meetings.sweep(); } catch (err) { console.error('[reuniones] revisión:', err.message); } }, 10000).unref();
+const meetUser = (req) => ({ id: req.user.sub, clientId: req.user.clientId, isTest: !!req.user.isTestAccount, isAdmin: !!req.user.isClientAdmin });
+const meetFail = (res, result) => {
+    const code = result.error;
+    if (MESSAGES_HTTP[code] && (result.limit || result.opensAt)) return res.status(MESSAGES_HTTP[code]).json({ error: MESSAGES_MESSAGES[code], message: MESSAGES_MESSAGES[code], code, limit: result.limit, opensAt: result.opensAt });
+    return threadFail(res, result);
+};
+app.get('/api/business/meetings', requireAuth, (req, res) => {
+    if (!messagesNodeGate('meetings')(req, res)) return;
+    const user = meetUser(req);
+    res.set('Cache-Control', 'no-store');
+    res.json({ ...meetings.list(user), plans: meetings.myPlans(user), configured: require('./daily').configured() });
+});
+app.post('/api/business/meetings', requireAuth, (req, res) => {
+    if (!messagesNodeGate('createMeeting', 'meetings')(req, res)) return;
+    const result = meetings.create(meetUser(req), req.body);
+    if (result.error) return meetFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.status(201).json(result);
+});
+app.get('/api/business/meetings/:id', requireAuth, (req, res) => {
+    if (!messagesNodeGate('meetings')(req, res)) return;
+    const meeting = meetings.detail(meetUser(req), req.params.id);
+    if (!meeting) return threadFail(res, { error: 'MEETING_NOT_FOUND' });
+    res.set('Cache-Control', 'no-store');
+    res.json({ meeting, plans: meetings.myPlans(meetUser(req)) });
+});
+app.patch('/api/business/meetings/:id', requireAuth, (req, res) => {
+    if (!messagesNodeGate('meetings')(req, res)) return;
+    const result = meetings.update(meetUser(req), req.params.id, req.body);
+    if (result.error) return meetFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json({ meeting: meetings.detail(meetUser(req), req.params.id) });
+});
+app.post('/api/business/meetings/:id/cancel', requireAuth, (req, res) => {
+    if (!messagesNodeGate('meetings')(req, res)) return;
+    const result = meetings.cancel(meetUser(req), req.params.id);
+    if (result.error) return meetFail(res, result);
+    res.json(result);
+});
+app.post('/api/business/meetings/:id/rsvp', requireAuth, (req, res) => {
+    if (!messagesNodeGate('meetings')(req, res)) return;
+    const result = meetings.rsvp(meetUser(req), req.params.id, (req.body || {}).answer);
+    if (result.error) return meetFail(res, result);
+    res.json(result);
+});
+app.post('/api/business/meetings/:id/join', requireAuth, async (req, res) => {
+    if (!messagesNodeGate('meetings')(req, res)) return;
+    const result = await meetings.join(meetUser(req), req.params.id);
+    if (result.error) return meetFail(res, result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
+});
+app.post('/api/business/meetings/:id/agreements', requireAuth, (req, res) => {
+    if (!messagesNodeGate('meetings')(req, res)) return;
+    const result = meetings.addAgreement(meetUser(req), req.params.id, req.body);
+    if (result.error) return meetFail(res, result);
+    res.status(201).json(result);
+});
+app.delete('/api/business/meetings/:id/agreements/:agreementId', requireAuth, (req, res) => {
+    if (!messagesNodeGate('meetings')(req, res)) return;
+    const result = meetings.deleteAgreement(meetUser(req), req.params.id, req.params.agreementId);
+    if (result.error) return meetFail(res, result);
+    res.json(result);
+});
+app.post('/api/business/meetings/:id/agreements/:agreementId/plan', requireAuth, (req, res) => {
+    if (!messagesNodeGate('meetings')(req, res)) return;
+    const result = meetings.agreementToPlan(meetUser(req), req.params.id, req.params.agreementId, (req.body || {}).planId);
+    if (result.error) return meetFail(res, result);
+    res.json(result);
 });
 
 // Alguien abrió una pantalla a la que su cuenta no tiene acceso (la pantalla le mostró "No tienes acceso a esta pantalla"): se le avisa a su jefe directo y, si ese puesto

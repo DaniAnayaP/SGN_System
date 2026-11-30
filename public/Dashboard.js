@@ -12536,7 +12536,15 @@ async function refreshMessagesBadge() {
         const data = await res.json();
         setMessagesBadge(Number(data.total) || 0);
         renderAnnouncementBanner(data.announcements);
+        if (data.can && (data.can.calls || data.can.meetings)) startCalls();
     } catch { /* sin conexión: se vuelve a intentar en un minuto */ }
+}
+// Llamadas de Conecta (etapa 4): con la hoja «Llamar» se carga Calls.js, que pregunta cada pocos segundos quién llama y muestra el timbre en cualquier pantalla del sistema.
+let callsStarted = false;
+function startCalls() {
+    if (callsStarted) return;
+    callsStarted = true;
+    loadScriptOnce('Calls.js').then(() => window.Calls.init({ t: (key) => t(key) })).catch(() => { callsStarted = false; });
 }
 // El aviso de Inicio (Conecta, etapa 2): comunicados sin leer o que esperan mi «Enterado». Solo en la pantalla de Inicio; el botón abre Conecta en la pestaña Comunicados.
 function renderAnnouncementBanner(info) {

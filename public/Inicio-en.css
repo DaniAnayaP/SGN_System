@@ -1574,6 +1574,35 @@
     .announcement-banner.is-urgent{ background: color-mix(in srgb, #c0392b 12%, var(--color-surface)); border-color: color-mix(in srgb, #c0392b 40%, var(--color-border)); }
     .announcement-banner > i{ font-size: 1.3rem; flex-shrink: 0; }
     .announcement-banner-text{ flex: 1; min-width: 0; font-weight: 600; }
+    /* Llamadas (Conecta, etapa 4): botones en la conversación, aviso de llamada en curso, historial y uso del mes */
+    .conecta-call{ display: grid; }
+    .call-banner{ display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.45rem 1rem; background: color-mix(in srgb, #1f8a4c 14%, var(--color-surface)); border-bottom: 1px solid var(--color-border); font-size: 0.8rem; font-weight: 600; flex-shrink: 0; }
+    .call-banner[hidden]{ display: none; }
+    .call-banner span{ display: inline-flex; align-items: center; gap: 0.4rem; }
+    .call-banner-btn{ border: 0; border-radius: 999px; background: #1f8a4c; color: #fff; padding: 0.3rem 0.9rem; font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+    .call-row{ cursor: default; align-items: center; }
+    .call-open{ cursor: pointer; }
+    .call-redial{ display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 1px solid var(--color-border); border-radius: 50%; background: transparent; color: #1f8a4c; font-size: 1.15rem; cursor: pointer; }
+    .call-redial:hover{ background: var(--color-bg); }
+    .call-usage{ padding: 0.7rem 1rem; border-bottom: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 0.45rem; }
+    .call-usage-head{ display: flex; justify-content: space-between; gap: 0.6rem; font-size: 0.8rem; }
+    .call-usage-edit{ display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 0.74rem; }
+    .call-usage-edit input{ width: 6.5rem; padding: 0.3rem 0.5rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; }
+    /* Reuniones (Conecta, etapa 4B): detalle con unirse, confirmar asistencia, invitados y acuerdos */
+    .mtg-join{ display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; }
+    .mtg-join small{ font-size: 0.74rem; color: var(--color-text-secondary); }
+    .mtg-join-btn{ display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.55rem 1.2rem; font-size: 0.88rem; }
+    .mtg-rsvp{ display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; font-size: 0.8rem; font-weight: 600; }
+    .mtg-sec{ display: flex; flex-direction: column; gap: 0.4rem; }
+    .mtg-sec h4{ margin: 0.3rem 0 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-secondary); }
+    .mtg-ag{ display: flex; align-items: center; justify-content: space-between; gap: 0.7rem; flex-wrap: wrap; padding: 0.55rem 0; border-bottom: 1px solid var(--color-border); }
+    .mtg-ag-text{ display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; flex: 1 1 14rem; }
+    .mtg-ag-text b{ font-size: 0.84rem; overflow-wrap: anywhere; }
+    .mtg-ag-text small{ font-size: 0.72rem; color: var(--color-text-secondary); }
+    .mtg-ag-acts{ display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+    .mtg-ag-acts select, .mtg-ag-form select, .mtg-ag-form input[type="date"]{ padding: 0.3rem 0.5rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; font-size: 0.78rem; max-width: 12rem; }
+    .mtg-ag-form{ display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; }
+    .mtg-ag-form .msg-search{ margin: 0; flex: 1 1 14rem; min-width: 0; }
     /* Avisos al celular (Conecta, etapa 3): el acceso al pie de la campana */
     .notifications-foot{ border-top: 1px solid var(--color-border); padding: 0.35rem 0.5rem; }
     .notifications-push-btn{ display: flex; align-items: center; gap: 0.45rem; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.78rem; padding: 0.45rem 0.55rem; border-radius: 0.5rem; cursor: pointer; text-align: left; }

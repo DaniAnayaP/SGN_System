@@ -20800,7 +20800,9 @@ db.exec(`
 // «Mencionar a todos» (msg-mencionar-todos) es la excepción de la regla del botón completo: avisa a todo un grupo, así que NO la trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
 // Etapa 2 (comunicados): «Comunicados» (msg-comunicados) ve los avisos de la dirección y da «Enterado» (el botón completo la trae); «Publicar comunicados» (msg-publicar-comunicado) y «Reporte de lectura» (msg-reporte-comunicado) son como «Mencionar a todos»: avisan a muchas personas y muestran quién leyó,
 // así que NO los trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
-const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos', files: 'msg-archivos', announcements: 'msg-comunicados', publishAnnouncement: 'msg-publicar-comunicado', announcementReport: 'msg-reporte-comunicado', channels: 'msg-canales', createChannel: 'msg-crear-canal' };
+const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos', files: 'msg-archivos', announcements: 'msg-comunicados', publishAnnouncement: 'msg-publicar-comunicado', announcementReport: 'msg-reporte-comunicado', channels: 'msg-canales', createChannel: 'msg-crear-canal', calls: 'msg-llamar', video: 'msg-videollamada', meetings: 'msg-reuniones', createMeeting: 'msg-crear-reunion' };
+// Etapa 4 (llamadas y reuniones): «Llamar» (msg-llamar) hace y recibe llamadas de voz, «Reuniones» (msg-reuniones) ve y se une a reuniones y «Crear reunión» (msg-crear-reunion) las programa; el botón completo trae las tres. «Videollamada» (msg-videollamada) es la excepción:
+// el video y compartir pantalla cuestan unas 4 veces más por minuto, así que NO lo trae el botón completo; solo la hoja marcada y la administración del cliente.
 // Etapa 2B (canales): «Canales» (msg-canales) ve y escribe en los canales de uno (la trae el botón completo); «Crear canal» (msg-crear-canal) es como «Crear grupo» pero NO la trae el botón completo (un canal junta a todo un sitio o departamento): solo la hoja marcada y la administración.
 function messagesNodesOf(grants) {
     const whole = grants.some((g) => g.sectionId === 'main' && (!g.itemId || (g.itemId === 'btn-mensajes' && !g.submenuId)));
@@ -20809,29 +20811,30 @@ function messagesNodesOf(grants) {
     const publishAnnouncement = subs.has(MESSAGE_NODES.publishAnnouncement);
     const announcementReport = subs.has(MESSAGE_NODES.announcementReport);
     const createChannel = subs.has(MESSAGE_NODES.createChannel);
-    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll, files: true, announcements: true, publishAnnouncement, announcementReport, channels: true, createChannel };
-    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll, files: subs.has(MESSAGE_NODES.files), announcements: subs.has(MESSAGE_NODES.announcements), publishAnnouncement, announcementReport, channels: subs.has(MESSAGE_NODES.channels), createChannel };
+    const video = subs.has(MESSAGE_NODES.video);
+    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll, files: true, announcements: true, publishAnnouncement, announcementReport, channels: true, createChannel, calls: true, video, meetings: true, createMeeting: true };
+    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll, files: subs.has(MESSAGE_NODES.files), announcements: subs.has(MESSAGE_NODES.announcements), publishAnnouncement, announcementReport, channels: subs.has(MESSAGE_NODES.channels), createChannel, calls: subs.has(MESSAGE_NODES.calls), video, meetings: subs.has(MESSAGE_NODES.meetings), createMeeting: subs.has(MESSAGE_NODES.createMeeting) };
 }
 // Devuelve una función(userId) → { any, chats, groups, createGroup }: lo que esa persona puede hacer en Mensajes (el contrato y el Estatus se leen una sola vez).
 function messagesNodesChecker(clientId) {
     const contracted = getClientModuleKeys(clientId).includes('btn-mensajes');
     const status = resolveMasterNodeStatus('main', 'btn-mensajes', null, getLimitsContext(clientId).overrides);
-    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false, files: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false };
+    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false, files: false, announcements: false, publishAnnouncement: false, announcementReport: false, channels: false, createChannel: false, calls: false, video: false, meetings: false, createMeeting: false };
     return (userId) => {
         if (!contracted) return none;
         const account = db.prepare('SELECT is_test_account AS isTest, is_client_admin AS isAdmin FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
         if (!account) return none;
         if (!account.isTest && !new Set(getUserVisibleStatuses(userId)).has(status)) return none;
-        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true, files: true, announcements: true, publishAnnouncement: true, announcementReport: true, channels: true, createChannel: true } : messagesNodesOf(getUserEffectiveGrants(userId));
+        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true, files: true, announcements: true, publishAnnouncement: true, announcementReport: true, channels: true, createChannel: true, calls: true, video: true, meetings: true, createMeeting: true } : messagesNodesOf(getUserEffectiveGrants(userId));
         // «Pantalla completa» sola no deja usar Conecta: necesita alguna otra parte (Chats, Grupos o Comunicados) para tener qué mostrar
-        return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup || nodes.announcements || nodes.channels };
+        return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup || nodes.announcements || nodes.channels || nodes.calls || nodes.meetings };
     };
 }
 function messagesAccessChecker(clientId) {
     const nodes = messagesNodesChecker(clientId);
     return (userId) => nodes(userId).any;
 }
-const messagesNodeOk = (nodes, node) => (node === 'chats' ? nodes.chats : (node === 'groups' ? nodes.groups : (node === 'announcements' ? nodes.announcements : nodes.any)));
+const messagesNodeOk = (nodes, node) => (node === 'chats' ? nodes.chats : (node === 'groups' ? nodes.groups : (node === 'announcements' ? nodes.announcements : (node === 'meetings' ? nodes.meetings : nodes.any))));
 const messagesFold = (text) => String(text == null ? '' : text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 const chatPair = (a, b) => (a < b ? [a, b] : [b, a]);
 // Las personas a quienes se les puede escribir: activas, de mi compañía, del mismo tipo de cuenta (real o de pruebas), sin mí, y que también tienen Mensajes (para que nadie le escriba a quien no puede leerlo). q filtra por nombre sin acentos ni mayúsculas.
@@ -21433,6 +21436,96 @@ db.exec(`
     );
     CREATE INDEX IF NOT EXISTS idx_push_pending_user ON push_pending (user_id);
 `);
+// ---- Conecta, etapa 4: llamadas y reuniones (Daily) ----
+// calls: cada llamada (de un chat, un grupo, un canal o una reunión) con su sala en Daily; call_participants: a quién se llamó y quién la rechazó; call_sessions: cada vez que alguien entró y salió (de ahí salen los minutos que se cobran);
+// call_settings: el tope de minutos del mes de cada compañía. meetings: reuniones programadas con sus invitados (meeting_invitees) y sus acuerdos (meeting_agreements), que se pueden volver actividades de un plan de trabajo.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS calls (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test       INTEGER NOT NULL DEFAULT 0,
+        kind          TEXT NOT NULL,
+        thread_type   TEXT,
+        thread_id     INTEGER,
+        meeting_id    INTEGER,
+        media         TEXT NOT NULL DEFAULT 'audio',
+        started_by    INTEGER NOT NULL,
+        room_name     TEXT NOT NULL,
+        room_url      TEXT NOT NULL,
+        status        TEXT NOT NULL DEFAULT 'ringing',
+        created_at    TEXT NOT NULL,
+        answered_at   TEXT,
+        ended_at      TEXT,
+        end_reason    TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_calls_client ON calls (client_id, status);
+    CREATE INDEX IF NOT EXISTS idx_calls_thread ON calls (client_id, thread_type, thread_id, status);
+    CREATE TABLE IF NOT EXISTS call_participants (
+        call_id     INTEGER NOT NULL REFERENCES calls(id) ON DELETE CASCADE,
+        user_id     INTEGER NOT NULL,
+        role        TEXT NOT NULL DEFAULT 'invitee',
+        invited_at  TEXT NOT NULL,
+        declined_at TEXT,
+        PRIMARY KEY (call_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_call_participants_user ON call_participants (user_id, call_id);
+    CREATE TABLE IF NOT EXISTS call_sessions (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        call_id      INTEGER NOT NULL REFERENCES calls(id) ON DELETE CASCADE,
+        user_id      INTEGER NOT NULL,
+        client_id    INTEGER NOT NULL,
+        joined_at    TEXT NOT NULL,
+        left_at      TEXT,
+        last_seen_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_call_sessions_client ON call_sessions (client_id, joined_at);
+    CREATE INDEX IF NOT EXISTS idx_call_sessions_call ON call_sessions (call_id, left_at);
+    CREATE TABLE IF NOT EXISTS call_settings (
+        client_id       INTEGER PRIMARY KEY REFERENCES clients(id) ON DELETE CASCADE,
+        monthly_minutes INTEGER NOT NULL DEFAULT 3000,
+        updated_by      INTEGER,
+        updated_at      TEXT NOT NULL DEFAULT '',
+        warned_month    TEXT NOT NULL DEFAULT '',
+        capped_month    TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS meetings (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id         INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test           INTEGER NOT NULL DEFAULT 0,
+        title             TEXT NOT NULL,
+        agenda            TEXT NOT NULL DEFAULT '',
+        start_at          TEXT NOT NULL,
+        duration_min      INTEGER NOT NULL DEFAULT 30,
+        media             TEXT NOT NULL DEFAULT 'audio',
+        organizer_user_id INTEGER NOT NULL,
+        status            TEXT NOT NULL DEFAULT 'scheduled',
+        created_at        TEXT NOT NULL,
+        updated_at        TEXT NOT NULL DEFAULT '',
+        cancelled_at      TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_meetings_client ON meetings (client_id, start_at);
+    CREATE TABLE IF NOT EXISTS meeting_invitees (
+        meeting_id  INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+        user_id     INTEGER NOT NULL,
+        rsvp        TEXT NOT NULL DEFAULT 'pending',
+        invited_at  TEXT NOT NULL,
+        reminded_at TEXT,
+        PRIMARY KEY (meeting_id, user_id)
+    );
+    CREATE INDEX IF NOT EXISTS idx_meeting_invitees_user ON meeting_invitees (user_id, meeting_id);
+    CREATE TABLE IF NOT EXISTS meeting_agreements (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        meeting_id          INTEGER NOT NULL REFERENCES meetings(id) ON DELETE CASCADE,
+        text                TEXT NOT NULL,
+        responsible_user_id INTEGER,
+        due_date            TEXT NOT NULL DEFAULT '',
+        plan_id             INTEGER,
+        plan_item_id        INTEGER,
+        created_by          INTEGER NOT NULL,
+        created_at          TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_meeting_agreements_meeting ON meeting_agreements (meeting_id);
+`);
 const CHANNEL_KINDS = ['site', 'department', 'area', 'costCenter', 'position'];
 const CHANNEL_LIMITS = { name: 60, perClient: 200, memberCacheMs: Number(process.env.SGN_CHANNEL_CACHE_MS) >= 0 && process.env.SGN_CHANNEL_CACHE_MS !== undefined ? Number(process.env.SGN_CHANNEL_CACHE_MS) : 20000 };
 const CHANNEL_WORKER_SQL = 'SELECT user_id AS userId, job_position_id AS pos, assigned_departments AS d, assigned_areas AS a, assigned_sites AS s, assigned_cost_centers AS c FROM hr_workers WHERE client_id = ? AND user_id IS NOT NULL';
@@ -21678,7 +21771,7 @@ function messagesSummary(clientId, userId) {
     const unreadComments = hasPlans ? countUnreadComments(clientId, userId, { chats: false }) : 0;
     const newPlans = hasPlans ? countNewWorkPlans(clientId, userId) : 0;
     const announcements = nodes.announcements ? announcementCounts(clientId, userId) : { unread: 0, pendingAck: 0, urgent: 0 };
-    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadChannels: chat.unreadChannels, unreadComments, newPlans, announcements, total: chat.unreadMessages + unreadComments + newPlans + announcements.unread + announcements.pendingAck, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll, files: nodes.files, announcements: nodes.announcements, publishAnnouncement: nodes.publishAnnouncement, announcementReport: nodes.announcementReport, channels: nodes.channels, createChannel: nodes.createChannel } };
+    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadChannels: chat.unreadChannels, unreadComments, newPlans, announcements, total: chat.unreadMessages + unreadComments + newPlans + announcements.unread + announcements.pendingAck, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll, files: nodes.files, announcements: nodes.announcements, publishAnnouncement: nodes.publishAnnouncement, announcementReport: nodes.announcementReport, channels: nodes.channels, createChannel: nodes.createChannel, calls: nodes.calls, video: nodes.video, meetings: nodes.meetings, createMeeting: nodes.createMeeting } };
 }
 const noticeDay = (ymd, add) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + add)).toISOString().slice(0, 10); };
 const noticeUtc = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return Date.UTC(y, m - 1, d); };

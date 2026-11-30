@@ -15,6 +15,8 @@ const CATEGORIES = [
     { key: 'messages', mandatory: false },      // mensajes de chats, grupos y canales
     { key: 'mentions', mandatory: false },      // @menciones (por nombre o @todos)
     { key: 'announcements', mandatory: false }, // comunicados y sus recordatorios
+    { key: 'calls', mandatory: false },         // llamadas entrantes (suenan aunque sea horario silencioso) y llamadas perdidas
+    { key: 'meetings', mandatory: false },      // invitaciones y recordatorios de reuniones
     { key: 'authorize', mandatory: false },     // algo que espera mi autorización
     { key: 'requests', mandatory: false },      // la respuesta a lo que yo pedí
     { key: 'alerts', mandatory: true },         // alertas de activos (mantenimiento, calibración, límites): obligatorias
