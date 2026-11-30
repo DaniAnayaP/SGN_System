@@ -9,6 +9,7 @@ const ExcelJS = require('exceljs');
 const flexExcel = require('./flexExcel');
 const DL = require('./public/DownloadLines.js');
 const xlsxBrand = require('./xlsxStreamBrand');
+const { addTotalsRow } = flexExcel;
 
 const PALETTE = ['#3f78ad', '#b23fb8', '#2b8456', '#b57a05', '#4f58c2', '#c4473a']; // la misma de AnalysisKit.js
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -53,7 +54,8 @@ const MAX_SHEET_ROWS = 1048575;
 // Escribe el libro en `stream` (la respuesta). columns: [{ label, ff?, fmt?, style?, decimals? }]; rows: [[valor]] (números como números, textos, null). sheetRows: renglones de datos por hoja (solo para probar).
 // preset (opcional): lo que dice la personalización de descarga de quien baja el Excel ({ header: { fill, ink, bold, filter }, numbers: { dec, miles, neg }, freezeHeader }, ver downloadPresets.analysisOptionsFor)
 // brand (opcional): el logo y el nombre de la compañía arriba de cada hoja (la marca de server.js: exportBrandFor), cuando la personalización lo pide
-async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHEET_ROWS, dec = null, preset = null, brand = null, classBd = null }) {
+// totals (opcional): una entrada por columna, { fn, v } (el cálculo de la franja Σ de la pantalla y su resultado) o null; con alguno, la última hoja lleva un renglón de totales al final (totalsLabel = su etiqueta)
+async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHEET_ROWS, dec = null, preset = null, brand = null, classBd = null, totals = null, totalsLabel = 'Totales' }) {
     const wb = new ExcelJS.stream.xlsx.WorkbookWriter({ stream, useStyles: true, useSharedStrings: false });
     wb.creator = 'SGN';
     const logo = xlsxBrand.prepareLogo(wb, brand);
@@ -98,7 +100,9 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         return { key: `c${i}`, width, style };
     });
     const parts = Math.max(1, Math.ceil(rows.length / sheetRows));
+    const withTotals = Array.isArray(totals) && totals.length === columns.length && totals.some(Boolean);
     for (let p = 0; p < parts; p += 1) {
+        const hasTotals = withTotals && p === parts - 1; // los totales son de todo el análisis: van al final de la última hoja
         const suffix = p === 0 ? '' : ` ${p + 1}`;
         // las líneas (bordes) de la personalización de esta hoja: renglón 0 = encabezado; las columnas se buscan por el nombre que se ve
         const gridFrom = p * sheetRows;
@@ -113,7 +117,7 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
             bdLayers.unshift(...classLayers); // lo más específico manda: primero la clasificación y después cada columna
         }
         const allLines = bdLayers.concat(preset && preset.lines && preset.lines.length ? preset.lines : []);
-        const grid = allLines.length ? DL.createGrid(allLines, { rows: gridTo - gridFrom, cols: columns.length, colIndex: (name) => columns.findIndex((c) => DL.fold(c.label) === DL.fold(name)) }) : null;
+        const grid = allLines.length ? DL.createGrid(allLines, { rows: gridTo - gridFrom + (hasTotals ? 1 : 0), cols: columns.length, colIndex: (name) => columns.findIndex((c) => DL.fold(c.label) === DL.fold(name)) }) : null;
         const sheet = wb.addWorksheet(`${name.slice(0, 31 - suffix.length)}${suffix}`, { views: [{ state: 'frozen', ySplit: preset && preset.freezeHeader === false ? 0 : 1 + titleRows }] });
         sheet.columns = sheetColumns.map((c) => ({ ...c }));
         logo.attach(sheet);
@@ -132,7 +136,8 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         });
         if (grid) columns.forEach((c, i) => { const bd = DL.excelBorder(grid.cell(0, i)); if (bd) head.getCell(i + 1).border = bd; });
         head.commit();
-        if (columns.length && (!head0 || head0.filter)) sheet.autoFilter = { from: { row: 1 + titleRows, column: 1 }, to: { row: 1 + titleRows, column: columns.length } };
+        // con renglón de totales el filtro abarca solo los datos: así ordenar o filtrar no revuelve los totales con los renglones
+        if (columns.length && (!head0 || head0.filter)) sheet.autoFilter = { from: { row: 1 + titleRows, column: 1 }, to: { row: 1 + titleRows + (hasTotals ? gridTo - gridFrom : 0), column: columns.length } };
         const from = p * sheetRows;
         const to = Math.min(rows.length, from + sheetRows);
         for (let n = from; n < to; n += 1) {
@@ -142,6 +147,10 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
             if (grid) for (let i = 0; i < columns.length; i += 1) { const bd = DL.excelBorder(grid.cell(n - from + 1, i)); if (bd) row.getCell(i + 1).border = bd; }
             row.commit();
             if (n % 1000 === 999) await nextTurn(); // cada tanda deja atender a los demás usuarios (un análisis grande son muchos renglones)
+        }
+        // el renglón de totales (los cálculos de la franja Σ de la pantalla), con el estilo del encabezado
+        if (hasTotals) {
+            addTotalsRow(sheet, { totals, label: totalsLabel, headStyle: (i) => ({ ink: fmts[i].hink || (head0 ? head0.ink : HEADER.ink), fill: fmts[i].hfill || (head0 ? head0.fill : HEADER.fill) }), formatAt: (i) => fmts[i], borderAt: grid ? (i) => DL.excelBorder(grid.cell(gridTo - gridFrom + 1, i)) : null });
         }
         sheet.commit();
     }

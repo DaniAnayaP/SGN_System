@@ -268,6 +268,28 @@ function effectiveColumns(columns, format, sampleRows, decOverride = null, numbe
 //   columns: [{ key, label, name, group ('key'|'data'|'value'|'load'), kind }]   meta: { lang, tz, registryName, by, lastLoad: { fileName, loadedBy, createdAt }|null, filtersText, totalColumns }
 // Mismo cálculo que downloadPresets.colWidth (no se importa de allá: downloadPresets.js ya usa este archivo)
 const DLP_colWidth = (cw, labelLength, defaultWidth) => (cw === 'header' ? Math.min(60, Math.max(8, Number(labelLength) + 4)) : (cw === 'min' ? 8 : defaultWidth));
+// El renglón de totales de un Excel (los cálculos de la franja Σ de la pantalla): totals[i] = { fn, v } o null por columna. Va con el estilo del encabezado (headStyle(i) → { ink, fill } en #rrggbb), el formato de la columna
+// (formatAt(i)) en las sumas, promedios, mínimos y máximos y entero con comas en los conteos; la etiqueta va en la primera columna sin cálculo; borderAt(i) (opcional) son los bordes que pide la cuadrícula de líneas.
+function addTotalsRow(sheet, { totals, label, headStyle, formatAt, borderAt = null }) {
+    const tRow = sheet.addRow(totals.map((x) => (x ? x.v : null)));
+    const labelAt = totals.findIndex((x) => !x);
+    if (labelAt >= 0) tRow.getCell(labelAt + 1).value = label;
+    totals.forEach((t, i) => {
+        const hs = headStyle(i);
+        const ink = argb(hs.ink);
+        const base = styleOf(formatAt(i)) || {};
+        const numeric = !!t && ['sum', 'avg', 'min', 'max'].includes(t.fn);
+        const bd = borderAt ? borderAt(i) : null;
+        tRow.getCell(i + 1).style = {
+            font: { bold: true, color: { argb: ink }, ...(base.font && base.font.name ? { name: base.font.name } : {}), ...(base.font && base.font.size ? { size: base.font.size } : {}) },
+            ...(hs.fill ? { fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(hs.fill) } } } : {}),
+            numFmt: numeric ? (base.numFmt || '#,##0.##') : '#,##0',
+            alignment: { horizontal: i === labelAt ? 'left' : 'right', vertical: 'middle' },
+            border: { top: { style: 'thin', color: { argb: ink } }, ...(bd || {}) },
+        };
+    });
+    tRow.commit();
+}
 // totals (opcional): una entrada por columna que se baja, { fn, v } (el cálculo que la persona eligió en la franja Σ y su resultado) o null; con alguno, el Excel lleva un último renglón de totales
 async function writeWorkbook({ stream, batches, columns, format, meta, decOverride = null, totals = null }) {
     // decOverride también puede venir en la personalización (format.numbers.dec); lo que la persona ve en pantalla manda sobre ella
@@ -386,27 +408,8 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     }
     // el renglón de totales (los cálculos de la franja Σ de la pantalla), con el estilo del encabezado; la etiqueta «Totales» va en la primera columna que no lleva cálculo
     if (hasTotals) {
-        const tRow = sheet.addRow(columns.map((c, i) => (totals[i] ? totals[i].v : null)));
-        const labelAt = totals.findIndex((x) => !x);
-        if (labelAt >= 0) tRow.getCell(labelAt + 1).value = tt.totals;
         gridRow += 1;
-        columns.forEach((c, i) => {
-            const mine = eff[i].f;
-            const ink = argb(mine.hink || fmt.header.ink);
-            const fill = mine.hfill || fmt.header.fill;
-            const base = styleOf(mine) || {};
-            const t = totals[i];
-            const numeric = !!t && ['sum', 'avg', 'min', 'max'].includes(t.fn); // las sumas, promedios, mínimos y máximos llevan el formato de la columna; los conteos, enteros con comas
-            const bd = grid ? DL.excelBorder(grid.cell(gridRow, i)) : null;
-            tRow.getCell(i + 1).style = {
-                font: { bold: true, color: { argb: ink }, ...(base.font && base.font.name ? { name: base.font.name } : {}), ...(base.font && base.font.size ? { size: base.font.size } : {}) },
-                ...(fill ? { fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(fill) } } } : {}),
-                numFmt: numeric ? (base.numFmt || '#,##0.##') : '#,##0',
-                alignment: { horizontal: i === labelAt ? 'left' : 'right', vertical: 'middle' },
-                border: { top: { style: 'thin', color: { argb: ink } }, ...(bd || {}) },
-            };
-        });
-        tRow.commit();
+        addTotalsRow(sheet, { totals, label: tt.totals, headStyle: (i) => ({ ink: eff[i].f.hink || fmt.header.ink, fill: eff[i].f.hfill || fmt.header.fill }), formatAt: (i) => eff[i].f, borderAt: grid ? (i) => DL.excelBorder(grid.cell(gridRow, i)) : null });
     }
     sheet.commit();
 
@@ -461,4 +464,4 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     await wb.commit();
 }
 
-module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, mergeFormat, columnKey, screenFormats, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, writeWorkbook, daysInMonth, effectiveColumns };
+module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, mergeFormat, columnKey, screenFormats, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, writeWorkbook, addTotalsRow, daysInMonth, effectiveColumns };

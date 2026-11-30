@@ -7976,6 +7976,13 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
     const filters = { text: String(req.query.text || '').slice(0, 200) };
     const parsedCf = manualRegistries.parseColumnFilter(req.query.cf, lang);
     if (parsedCf.error) return res.status(400).json({ code: parsedCf.error, message: 'El filtro no es válido.' });
+    // La fila de totales (Daniel, 2026-11-30): los cálculos de la franja Σ de la pantalla (calcs, con las mismas llaves de la ruta /totals) bajan como último renglón del Excel; con el permiso «Totales» del árbol (el CSV es de datos y no la lleva)
+    let parsedTotals = null;
+    if (format === 'xlsx' && req.query.calcs && regAbilities(req).canTotals) {
+        parsedTotals = totalsCalc.parseCalcs(req.query.calcs);
+        if (parsedTotals.error) return res.status(400).json({ code: parsedTotals.error, message: 'Los cálculos de la fila de totales no son válidos.' });
+        if (!parsedTotals.specs.size) parsedTotals = null;
+    }
     res.set('Cache-Control', 'no-store');
     res.setHeader('Content-Type', format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', buildContentDisposition(`${base}.${format}`));
@@ -8002,7 +8009,7 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
             }
             res.end();
         } else {
-            const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: decOverride !== null || !!picked, useSharedStrings: false });
+            const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: decOverride !== null || !!picked || !!parsedTotals, useSharedStrings: false });
             // con «Logo de la compañía»: el logo y el nombre de la compañía (con el título) arriba; si no, solo el título de la personalización
             if (picked && picked.brand) await warmBrandLogo(clientId);
             const registryBrand = picked && picked.brand ? exportBrandFor(clientId, { kind: lang === 'en' ? 'Record set' : 'Registro', docTitle: picked.title || registry.name || registry.key }) : null;
@@ -8045,6 +8052,17 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
                     added.commit();
                 });
                 await yieldToOthers();
+            }
+            // el renglón de totales: los cálculos de la franja Σ sobre TODO lo que pasa el texto y el filtro (las mismas llaves de la ruta /totals), con el estilo del encabezado
+            if (parsedTotals) {
+                const calcKeys = [...REG_DIM_FIELDS.map((d) => d[0]), ...periods.map((p) => `p_${String(p).replace(/-/g, '_')}`)];
+                const dims = REG_DIM_FIELDS.length;
+                const at = new Map(calcKeys.map((k, i) => [k, i]));
+                const got = totalsCalc.compute(parsedTotals.specs, (key) => at.get(key), (onRow) => {
+                    for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, parsedCf.filter)) batch.forEach((row) => onRow((i) => (i < dims ? row[REG_DIM_FIELDS[i][1]] : row.values[periods[i - dims]])));
+                });
+                const list = calcKeys.map((k) => { const spec = parsedTotals.specs.get(k); return spec && k in got.values ? { fn: spec.fn, v: got.values[k] } : null; });
+                if (list.some(Boolean)) flexExcelFormat.addTotalsRow(sheet, { totals: list, label: lang === 'en' ? 'Totals' : 'Totales', headStyle: () => ({ ink: picked ? picked.ink : '#000000', fill: picked && picked.fill ? picked.fill : null }), formatAt: () => ({}) });
             }
             sheet.commit();
             await workbook.commit();
@@ -8787,6 +8805,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
     if (!analysis) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     let payload;
+    let calcKeys = null; // la llave con la que viaja el cálculo de cada columna que se baja (en la descarga completa, la de la columna; si no, su posición)
     if (body.full === true) {
         const text = String(body.text || '').trim().toLowerCase().slice(0, 200);
         const keys = Array.isArray(body.keys) ? body.keys.map((k) => String(k)).slice(0, analysisExcel.MAX_COLUMNS) : [];
@@ -8801,11 +8820,13 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         const at = new Map(shown.columns.map((c, i) => [c.key, i]));
         const idx = (keys.length ? keys.map((k) => at.get(k)) : shown.columns.map((c, i) => i)).filter((i) => i !== undefined);
         if (!idx.length) return res.status(400).json({ message: 'columns are required.' });
+        calcKeys = idx.map((i) => shown.columns[i].key); // los cálculos de la franja Σ viajan con la llave de la columna
         payload = { classBd: (analysis.design && analysis.design.classBorders) || {}, columns: idx.map((i) => analysisExcel.cleanColumn({ ...shown.columns[i], label: shown.columns[i].label || shown.columns[i].dim || shown.columns[i].key })), rows: shown.rows.map((r, ri) => idx.map((i) => { const cmAt = shown.cm && shown.cm[shown.columns[i].key]; if (cmAt) return cmAt.all[ri]; return r[i] === undefined ? null : r[i]; })), title: String(body.title || '').slice(0, 100) };
     } else {
         payload = analysisExcel.cleanPayload(body);
         if (payload.error) return res.status(400).json({ message: payload.error });
         payload.dec = body.dec;
+        calcKeys = payload.columns.map((_, i) => String(i));
         // columnas de comentarios: la pantalla manda cuáles son (commentCols = [{ at, col }]) y la llave de cada renglón (rowKeys); en el Excel va cada comentario completo (fecha, autor y texto)
         const cc = Array.isArray(body.commentCols) ? body.commentCols.slice(0, 20) : [];
         const rowKeys = Array.isArray(body.rowKeys) ? body.rowKeys : [];
@@ -8821,6 +8842,19 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
             });
         }
     }
+    // La fila de totales (Daniel, 2026-11-30: «Sí» a que el Excel de Análisis también la lleve): los cálculos de la franja Σ de la pantalla (calcs) sobre TODOS los renglones que se bajan, como un último renglón.
+    // Con el permiso «Totales de la tabla» del árbol; sin cálculos o sin permiso, el Excel sale como siempre.
+    let totals = null;
+    if (body.calcs && typeof body.calcs === 'object' && !Array.isArray(body.calcs) && calcKeys && anAbilities(req).canTotals) {
+        const parsedCalcs = totalsCalc.parseCalcs(JSON.stringify(body.calcs));
+        if (parsedCalcs.error) return anFail(res, parsedCalcs.error);
+        if (parsedCalcs.specs.size) {
+            const at = new Map(calcKeys.map((k, i) => [k, i]));
+            const got = totalsCalc.compute(parsedCalcs.specs, (key) => at.get(key), (onRow) => payload.rows.forEach((row) => onRow((c) => row[c])));
+            const list = calcKeys.map((k) => { const spec = parsedCalcs.specs.get(k); return spec && k in got.values ? { fn: spec.fn, v: got.values[k] } : null; });
+            if (list.some(Boolean)) totals = list;
+        }
+    }
     try {
         const title = payload.title || analysis.name;
         res.set('Cache-Control', 'no-store');
@@ -8832,7 +8866,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         // con «Logo de la compañía» en la personalización, el logo y el nombre de la compañía van arriba de cada hoja (en vez del título suelto)
         if (chosen && chosen.brand && req.user && req.user.clientId) await warmBrandLogo(req.user.clientId);
         const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: body.lang === 'en' ? 'Analysis' : 'Análisis', docTitle: chosen.title || title }) : null;
-        await analysisExcel.writeWorkbook(res, { ...payload, title, dec: chosenOpts && chosenOpts.numbers.dec !== null ? chosenOpts.numbers.dec : body.dec, preset: chosenOpts, brand: logoBrand });
+        await analysisExcel.writeWorkbook(res, { ...payload, title, dec: chosenOpts && chosenOpts.numbers.dec !== null ? chosenOpts.numbers.dec : body.dec, preset: chosenOpts, brand: logoBrand, totals, totalsLabel: body.lang === 'en' ? 'Totals' : 'Totales' });
         if (!res.writableEnded) res.end();
     } catch (err) {
         console.error('Análisis: la descarga en Excel falló:', err);
@@ -9951,7 +9985,7 @@ function applyColumnFormatsToSheet(sheet, columns, rows, headRowNo, colFormats) 
         }
     }
 }
-function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFirst, preset, colFormats }) {
+function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFirst, preset, colFormats, totalsRow = false }) {
     let headRowNo = 1;
     const cellText = (cell) => (cell == null ? '' : String(cell));
     if (!header.length && preset) {
@@ -10035,10 +10069,22 @@ function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFir
         });
     }
     applyColumnFormatsToSheet(sheet, columns, rows, headRowNo, colFormats);
+    // el último renglón es el de totales de la franja Σ de la pantalla (lo manda el cliente): en negritas, con el relleno y la letra del encabezado y una línea arriba
+    if (totalsRow && rows.length) {
+        const lastNo = headRowNo + rows.length;
+        for (let c = 1; c <= columns.length; c += 1) {
+            const head = sheet.getRow(headRowNo).getCell(c);
+            const cell = sheet.getRow(lastNo).getCell(c);
+            const ink = head.font && head.font.color ? head.font.color : { argb: 'FF000000' };
+            cell.font = { bold: true, color: ink };
+            if (head.fill && head.fill.fgColor) cell.fill = head.fill;
+            cell.border = { ...(cell.border || {}), top: { style: 'thin', color: ink } };
+        }
+    }
 }
 // Escribe un Excel (título, datos de arriba opcionales, columnas y renglones) como respuesta; lo usan la ruta de exportar de siempre y el QR del Pedido Manual. brand (opcional): el formato de la compañía arriba.
 // sections (opcional): varias tablas, cada una en su propia hoja ({ title, columns, rows }); sin ellas, una sola hoja con columns y rows.
-async function sendXlsxExport(res, { title, fileBase, header, columns, rows, brand, sections, preset = null, colFormats = null }) {
+async function sendXlsxExport(res, { title, fileBase, header, columns, rows, brand, sections, preset = null, colFormats = null, totalsRow = false }) {
     const workbook = new ExcelJS.Workbook();
     const parts = Array.isArray(sections) && sections.length ? sections : [{ title, columns, rows }];
     const used = new Set();
@@ -10047,7 +10093,7 @@ async function sendXlsxExport(res, { title, fileBase, header, columns, rows, bra
         let name = String(part.title || title).replace(/[\\/*?:[\]]/g, ' ').slice(0, 31).trim() || 'Reporte';
         while (used.has(name.toLowerCase())) name = `${name.slice(0, 28)} ${used.size + 1}`;
         used.add(name.toLowerCase());
-        fillXlsxSheet(workbook, workbook.addWorksheet(name), { header, columns: part.columns, rows: part.rows, brand, groupFirst: !!part.groupFirst, preset, colFormats: part.columns === columns ? colFormats : null });
+        fillXlsxSheet(workbook, workbook.addWorksheet(name), { header, columns: part.columns, rows: part.rows, brand, groupFirst: !!part.groupFirst, preset, colFormats: part.columns === columns ? colFormats : null, totalsRow: part.columns === columns && totalsRow });
     });
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -10087,7 +10133,7 @@ app.post('/api/business/export/xlsx', requireAuth, async (req, res) => {
         const saved = getTableColumnFormats(req.user.clientId, !!req.user.isTestAccount, fmtTable, req.user.sub).all;
         columns.forEach((col, i) => { const f = col && col.key && saved[col.key]; if (f) { colFormats = colFormats || {}; colFormats[i] = f; } });
     }
-    await sendXlsxExport(res, { title, fileBase, header, columns, rows, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen, colFormats });
+    await sendXlsxExport(res, { title, fileBase, header, columns, rows, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen, colFormats, totalsRow: req.body.totalsRow === true });
 });
 
 // pdfkit has no built-in table widget -- draws a simple even-width grid by

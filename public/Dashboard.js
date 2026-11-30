@@ -7053,7 +7053,8 @@ function attachTableDownloadButton(tableId, options = {}) {
                 rows.forEach((row) => lines.push(row.map((v) => csvCell(v, sep)).join(sep)));
                 saveBlob(new Blob([(dlPreset && dlPreset.enc !== 'bom' ? '' : '\ufeff') + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), `${title}.csv`); // con BOM: Excel adivina mal los acentos sin él
             } else {
-                const res = await fetch(`/api/business/export/${format}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ columns, rows, title, tableKey: tableId, ...dlBody }) }); // tableKey: el Excel sale con el formato «Para todos» de las columnas (el ⋮ del encabezado)
+                const totalsLine = format === 'xlsx' ? getTotalsExportRow(tableId, columns) : null; // el Excel lleva como último renglón lo que dice la franja de totales (el CSV y el PDF, solo lo que se ve)
+                const res = await fetch(`/api/business/export/${format}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ columns, rows: totalsLine ? [...rows, totalsLine] : rows, ...(totalsLine ? { totalsRow: true } : {}), title, tableKey: tableId, ...dlBody }) }); // tableKey: el Excel sale con el formato «Para todos» de las columnas (el ⋮ del encabezado)
                 if (!res.ok) throw new Error('export failed');
                 saveBlob(await res.blob(), `${title}.${format}`);
             }
@@ -18233,6 +18234,22 @@ function getTotalsCalcs(tableId) {
     const scope = String(entry.opts.scope ? entry.opts.scope() : '');
     const calcs = entry.calcs !== null && entry.scope === scope ? entry.calcs : loadTotalsCalcs(tableId, scope);
     return Object.keys(calcs).length ? { ...calcs } : null;
+}
+// El renglón de totales que lleva el Excel «de lo que se ve» (Daniel, 2026-11-30): lo que dice la franja Σ en cada columna que se baja (columns = [{ key }]), con la etiqueta «Totales» en la primera columna sin dato; null si la franja no tiene ningún dato
+function getTotalsExportRow(tableId, columns) {
+    const entry = totalsRows.get(tableId);
+    const state = dataTableColumnState.get(tableId);
+    const row = state && state.table.tFoot ? state.table.tFoot.querySelector('tr.data-table-totals-cells') : null;
+    if (!entry || !row || !entry.opts.canUse() || entry.error) return null;
+    const cells = columns.map((c) => {
+        const btn = row.querySelector(`td[data-col="${CSS.escape(c.key)}"] button.data-table-totals-btn:not(.is-empty)`);
+        const text = btn ? btn.textContent.trim() : '';
+        return text === '…' || text === '—' ? '' : text;
+    });
+    if (!cells.some(Boolean)) return null;
+    const free = cells.findIndex((x) => !x);
+    if (free >= 0) cells[free] = t('main.totalsRowLabel');
+    return cells;
 }
 // Cuando cambian las columnas (orden, ocultas, fijas) las celdas de la franja se acomodan igual.
 function applyTotalsRowLayout(tableId) {

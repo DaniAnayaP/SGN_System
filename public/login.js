@@ -383,6 +383,12 @@ document.getElementById('open-app-link')?.addEventListener('click', async (event
         return; // let the link's href download the real .apk
     }
     event.preventDefault();
+    // iPhone / iPad (Safari no tiene ícono de instalar ni «Instalar app»): se dice el camino de Safari, «Compartir» › «Agregar a pantalla de inicio» (Daniel, 2026-11-30)
+    const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIos) {
+        showToast(t('login.installIos'), 12000);
+        return;
+    }
     if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         await deferredInstallPrompt.userChoice;
