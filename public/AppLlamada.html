@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>SGN</title>
+    <link rel="icon" href="icons/icon-512.png">
+    <meta name="theme-color" content="#0b0d14">
+    <link rel="stylesheet" href="vendor/boxicons/css/boxicons.min.css">
+    <link rel="stylesheet" href="Calls.css">
+    <style>
+        /* La página a la que llega quien contesta un timbre con la App cerrada (Conecta, etapa 6): un fondo oscuro con el estado de la llamada; la sala la dibuja Calls.js encima. */
+        :root { color-scheme: dark; }
+        html, body { height: 100%; margin: 0; }
+        body { background: #0b0d14; color: #e8eaf2; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        .llamada { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem; padding: 2rem 1rem; box-sizing: border-box; text-align: center; }
+        .llamada i { font-size: 3rem; color: #7fe1ff; }
+        .llamada p { margin: 0; font-size: 1.05rem; max-width: 22rem; overflow-wrap: anywhere; }
+        .llamada .llamada-volver { padding: 0.8rem 1.6rem; border: 0; border-radius: 999px; background: #7d3f8f; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+        .llamada .llamada-volver:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+        /* aquí ya se contestó: el timbre de otra llamada (que Calls.js dibuja al preguntar quién llama) no se muestra */
+        .call-ring { display: none !important; }
+        .llamada-toast { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 2147483600; max-width: calc(100vw - 2rem); padding: 0.7rem 1rem; border-radius: 0.8rem; background: #1c1f30; color: #fff; font-size: 0.9rem; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5); }
+        .llamada-toast.error { background: #8b2f2f; }
+        @media (prefers-reduced-motion: no-preference) { .llamada i.bx-spin { animation-duration: 1.2s; } }
+    </style>
+</head>
+<body>
+    <main class="llamada">
+        <i class="bx bx-phone-call bx-tada" id="llamada-icon" aria-hidden="true"></i>
+        <p id="llamada-status" role="status" aria-live="polite" data-help-key="appCallStatus">…</p>
+        <button type="button" class="llamada-volver" id="llamada-volver" data-help-key="appCallBack" hidden>…</button>
+    </main>
+    <script src="AppConfig.js"></script>
+    <script src="Calls.js"></script>
+    <script src="AppLlamada.js"></script>
+</body>
+</html>

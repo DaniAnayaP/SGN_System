@@ -56,6 +56,11 @@ jobs:
       - name: Stamp a unique Service Worker cache version
         run: sed -i "s/const CACHE_VERSION = '[^']*';/const CACHE_VERSION = 'sgn-client-app-shell-${{ github.run_id }}-${{ github.run_attempt }}';/" mobile-app/www/sw.js
 
+      # Conecta, etapa 6 (Firebase): el google-services.json es de la app de SGN (com.geipsa.sgn). Esta app lleva el identificador del cliente y el plugin de Google
+      # falla ("No matching client found for package name") si el archivo no la trae; sin el archivo el plugin no se aplica y la app compila igual, solo sin avisos por Firebase.
+      - name: Remove the Firebase config (this app has the client's own identifier)
+        run: rm -f mobile-app/android/app/google-services.json
+
       - name: Sync the Capacitor Android project
         working-directory: mobile-app
         run: npx cap sync android

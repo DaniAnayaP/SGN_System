@@ -239,6 +239,7 @@ const TABLES = {
     system_state: { action: KEEP, group: 'system' },
     push_vapid: { action: KEEP, group: 'system' }, // Conecta etapa 3: las llaves del servidor para los avisos al celular (si se borraran, todos los celulares tendrían que activar de nuevo)
     push_subscriptions: { action: WIPE, group: 'captures' }, // cada celular o navegador que activó avisos
+    push_native_devices: { action: WIPE, group: 'captures' }, // Conecta etapa 6: cada celular con la App de Android que activó avisos (Firebase)
     push_prefs: { action: WIPE, group: 'captures' }, // qué avisos quiere cada persona y su horario silencioso
     push_sent: { action: WIPE, group: 'captures' }, // a qué avisos ya se le notificó a cada persona (para no repetir)
     push_pending: { action: WIPE, group: 'captures' }, // avisos que esperan a que termine el horario silencioso

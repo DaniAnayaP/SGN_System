@@ -462,6 +462,8 @@ document.getElementById('home-menu-language').addEventListener('click', async ()
 document.getElementById('home-menu-logout').addEventListener('click', async () => {
     closeHamburgerMenu();
     try {
+        // este celular deja de recibir los avisos de esta persona (se vuelven a registrar cuando ella vuelva a entrar); no debe tardar más de un par de segundos
+        if (window.AppNativePush) await Promise.race([window.AppNativePush.release(), new Promise((resolve) => setTimeout(resolve, 2500))]);
         await fetch(apiUrl('/api/auth/logout'), { method: 'POST', credentials: 'include' });
     } finally {
         // Clears the native access-screen's "trust an offline session"
@@ -2775,6 +2777,7 @@ async function loadClientBranding() {
         loadClientBranding();
         initDeptAreaCc();
         loadNotificationsBadge();
+        window.AppNativePush?.sync(user); // avisos y llamadas por Firebase (App de Android): se vuelve a registrar este celular si hace falta
         applyUiScaleLevel(await fetchUiScaleLevel());
         applyStyle(getStoredStyle());
         if (sessionStorage.getItem('sgnShowUpdateToast')) {

@@ -8272,7 +8272,16 @@
     "pushThisDevice": "Este aparato",
     "pushStateOn": "Este aparato recibe avisos.",
     "pushStateOff": "Este aparato todavía no recibe avisos.",
-    "pushStateNative": "La App de Android todavía no recibe avisos. Para recibirlos, abre el sistema en el navegador del celular (Chrome) y agrégalo a tu pantalla de inicio.",
+    "pushStateNative": "Esta versión de la App no recibe avisos. Descarga la App nueva desde el ícono azul de la pantalla de Login.",
+    "pushNativeFullScreen": "Para que la llamada se abra a pantalla completa con el celular bloqueado, activa «Notificaciones a pantalla completa» para esta App en los ajustes de Android.",
+    "pushNativeFullScreenBtn": "Abrir los ajustes",
+    "pushNativeNotConfigured": "Esta App todavía no tiene los avisos configurados (falta Firebase). Avisa a quien administra el sistema.",
+    "pushNativeDenied": "Android tiene apagados los avisos de esta App. Actívalos en los ajustes para recibir mensajes y el timbre de las llamadas.",
+    "pushNativeSettingsBtn": "Abrir los ajustes de avisos",
+    "pushNativeServerOff": "El servidor todavía no tiene configurados los avisos de la App (Firebase). Avisa a la administración de SGN.",
+    "appCallConnecting": "Conectando la llamada…",
+    "appCallNotJoined": "No se pudo entrar a la llamada.",
+    "appCallBack": "Volver al inicio",
     "pushStateIosInstall": "En iPhone: abre el sistema en Safari, toca Compartir › «Agregar a pantalla de inicio» y ábrelo desde ahí (iOS 16.4 o más reciente). Luego vuelve aquí para activarlo.",
     "pushStateUnsupported": "Este navegador no puede recibir avisos. Prueba con Chrome, Edge o Safari actualizados.",
     "pushStateDenied": "Los avisos están bloqueados para este sitio. Permítelos en la configuración del navegador o del celular y vuelve aquí.",
@@ -11171,6 +11180,38 @@
     "pushOpen": {
       "what": "Abre tus avisos al celular: activar este aparato, qué avisos quieres, el horario silencioso y un aviso de prueba.",
       "example": "Activar los avisos en tu celular."
+    },
+    "pushNativeServer": {
+      "what": "Aviso de que el servidor todavía no tiene la llave de Firebase: sin ella la App no recibe avisos con la App cerrada. La pone la administración de SGN.",
+      "example": "«El servidor todavía no tiene configurados los avisos de la App.»"
+    },
+    "pushNativeConfig": {
+      "what": "Esta App se instaló sin la configuración de Firebase, así que no puede recibir avisos ni el timbre de llamadas con la App cerrada.",
+      "example": "«Esta App todavía no tiene los avisos configurados.»"
+    },
+    "pushNativeDeniedHelp": {
+      "what": "Android tiene apagados los avisos de esta App. Se prenden en los ajustes del celular.",
+      "example": "«Android tiene apagados los avisos de esta App.»"
+    },
+    "pushNativeSettings": {
+      "what": "Abre los ajustes de avisos de esta App en Android para activarlos.",
+      "example": "Tocar y activar «Permitir notificaciones»."
+    },
+    "pushNativeFull": {
+      "what": "En Android 14 o más nuevo, la llamada solo se abre a pantalla completa con el celular bloqueado si esa opción está activa para esta App.",
+      "example": "Activar «Notificaciones a pantalla completa»."
+    },
+    "pushNativeFullBtn": {
+      "what": "Abre el ajuste de Android para permitir que el timbre de una llamada ocupe toda la pantalla.",
+      "example": "Tocar «Abrir los ajustes» y permitirlo."
+    },
+    "appCallStatus": {
+      "what": "El estado de la llamada que contestaste: conectando, en curso o terminada. Al colgar vuelves al inicio de la App.",
+      "example": "«Conectando la llamada…»"
+    },
+    "appCallBack": {
+      "what": "Regresa al inicio de la App cuando la llamada no se pudo abrir o ya terminó.",
+      "example": "Volver al inicio."
     },
     "pushModal": {
       "what": "Aquí decides cómo te llegan los avisos al celular. Todo se guarda al momento.",
