@@ -103,6 +103,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
     const CELL_KEYS = ['background-color', 'color', 'font-weight', 'font-style', 'text-decoration', 'text-align', 'border', 'font-family', 'font-size', 'vertical-align', 'white-space', 'overflow-wrap', 'text-overflow', 'line-height'];
 const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align', 'white-space', 'overflow-wrap', 'text-overflow', 'line-height'];
     const cellCss = (f) => Object.entries(cellProps(f)).map(([k, v]) => `${k}:${v}`).join(';');
+    const headCss = (f) => Object.entries(headProps(f)).map(([k, v]) => `${k}:${v}`).join(';'); // el mismo estilo, para las hojas de estilo de TableFormat.js (formato de las columnas de cualquier tabla)
     function applyProps(el, props, keys) {
         keys.forEach((k) => { if (props[k] !== undefined) el.style.setProperty(k, props[k]); else el.style.removeProperty(k); });
     }
@@ -221,7 +222,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         box.className = 'reg-fm-pop';
         box.setAttribute('role', 'dialog');
         box.setAttribute('aria-label', opts.title);
-        box.setAttribute('data-help-key', opts.mode === 'borders' ? 'regFormatoClase' : 'regFormatoColumna');
+        box.setAttribute('data-help-key', opts.helpKey || (opts.mode === 'borders' ? 'regFormatoClase' : 'regFormatoColumna'));
         document.body.appendChild(box);
         current = box;
         const esc = escDefault;
@@ -298,9 +299,10 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
                 <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear" data-help-key="flexFormato_bdClear">${esc(T('main.fmtBdClear'))}</button><span class="reg-fm-note">${esc(opts.note || '')}</span></div>`;
                 return;
             }
+            // opts.noNumber: las tablas de las pantallas (TableFormat.js) dan estilo a sus columnas pero no cambian cómo se escribe un dato: sin la sección «Número»
             box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ?'<div data-fm-extra></div>' : ''}
-            <div class="reg-fm-g"><small>${esc(T('main.fmtNumber'))}</small><div class="reg-fm-r"><select data-fm="nf" data-help-key="flexFormato_numberFormat" aria-label="${esc(T('main.fmtNumber'))}">${NUMBER_FORMATS.map((n) => `<option value="${n}"${(f.nf || 'general') === n ? ' selected' : ''}>${esc(T(`main.fmtNf_${n}`))}</option>`).join('')}</select>
-                ${toggle('dec-', false, T('main.fmtDecLess'), '−.0')}${toggle('dec+', false, T('main.fmtDecMore'), '+.0')}${toggle('miles', !!f.miles, T('main.fmtThousands'), '000')}</div></div>
+            ${opts.noNumber ? '' : `<div class="reg-fm-g"><small>${esc(T('main.fmtNumber'))}</small><div class="reg-fm-r"><select data-fm="nf" data-help-key="flexFormato_numberFormat" aria-label="${esc(T('main.fmtNumber'))}">${NUMBER_FORMATS.map((n) => `<option value="${n}"${(f.nf || 'general') === n ? ' selected' : ''}>${esc(T(`main.fmtNf_${n}`))}</option>`).join('')}</select>
+                ${toggle('dec-', false, T('main.fmtDecLess'), '−.0')}${toggle('dec+', false, T('main.fmtDecMore'), '+.0')}${toggle('miles', !!f.miles, T('main.fmtThousands'), '000')}</div></div>`}
             <div class="reg-fm-g"><small>${esc(T('main.fmtCells'))}</small><div class="reg-fm-r">${toggle('b', !!f.b, T('main.fmtBold'), '<b>N</b>')}${toggle('i', !!f.i, T('main.fmtItalic'), '<i>K</i>')}${toggle('u', !!f.u, T('main.fmtUnderline'), '<u>S</u>')}<button type="button" class="reg-fm-ic" data-fm="bd-open" data-help-key="flexFormato_borders" aria-pressed="${!!(f.bd && !(f.bd.clear))}" aria-expanded="${state.bdOpen}" aria-haspopup="true" title="${esc(T('main.fmtBorders'))}" aria-label="${esc(T('main.fmtBorders'))}">▦ <span class="reg-fm-cv">▾</span></button></div>
                 ${state.bdOpen ? bdPanel() : ''}
                 <div class="reg-fm-r">${aligns('', f)}</div>
@@ -343,5 +345,5 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         setTimeout(() => { document.addEventListener('mousedown', onOutside, true); document.addEventListener('keydown', onKey, true); }, 0);
         return { close: closeMenu };
     }
-    window.FlexFormat = { NUMBER_FORMATS, formatValue, cellCss, cellHtml, restyleColumn, applyHeader, openMenu, closeMenu, hasFormat, applyBorders, watchBorders };
+    window.FlexFormat = { NUMBER_FORMATS, formatValue, cellCss, headCss, cellHtml, restyleColumn, applyHeader, openMenu, closeMenu, hasFormat, applyBorders, watchBorders };
 }());

@@ -11535,6 +11535,16 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .reg-fm-foot{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; padding-top: 0.5rem; border-top: 1px dashed var(--color-border, #e3d4e6); }
 .reg-fm-clear{ border: 0; background: transparent; color: var(--color-accent, #b23fb8); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.78rem; padding: 0; }
 .reg-fm-note{ font-size: 0.72rem; opacity: 0.7; }
+/* «Para todos / Solo para mí» (TableFormat.js, el ⋮ de cualquier tabla): dos fichas arriba del cuadro y, debajo, una línea que dice a quién le llega lo que se cambie */
+.reg-fm-scope{ display: flex; flex-direction: column; gap: 0.3rem; padding: 0.15rem 0 0.5rem; }
+.reg-fm-scope .reg-fm-ch:disabled{ opacity: 0.45; cursor: not-allowed; }
+.reg-fm-scope-note{ font-size: 0.72rem; opacity: 0.75; line-height: 1.3; }
+/* En el celular el cuadro del ⋮ sube desde abajo como una hoja (Daniel, 2026-11-30): ocupa el ancho, se alcanza con el pulgar y no tapa el encabezado que se está formateando */
+@media (max-width: 640px){
+    .reg-fm-pop{ left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; width: 100% !important; max-height: 78vh; border-radius: 1rem 1rem 0 0; padding-bottom: calc(0.9rem + env(safe-area-inset-bottom, 0px)); box-shadow: 0 -10px 30px rgba(60, 20, 70, 0.28); }
+    .reg-fm-ic, .reg-fm-ch{ min-height: 2.1rem; }
+    .reg-fm-sw button, .reg-fm-custom{ width: 1.7rem; height: 1.7rem; }
+}
 
 /* «Columnas del registro» (Daniel, 2026-11-26, opción B): una fila por columna que ya existe; el nombre (solo valores con día y hora) y la clasificación valen para todas las cargas */
 .reg-cm h3 small{ font-weight: 400; opacity: 0.7; font-size: 0.8rem; margin-left: 0.4rem; }

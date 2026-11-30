@@ -3949,6 +3949,54 @@ function syncColumnCollapseButton(th, state) {
     btn.setAttribute('aria-label', label);
     btn.title = label;
 }
+// El ⋮ del formato de la columna (Herramientas en todas las tablas, pieza 2): en la fila de herramientas del encabezado, a la derecha. Lo arma el motor en toda tabla con data-header-tools="row";
+// Registros y Análisis ya traen el suyo (con número y el formato de su registro) y lo marcan con data-own-format; una columna que no se puede formatear (acciones) o la que lo pide con data-no-format no lo lleva.
+let tableFormatPromise = null;
+function loadTableFormat() {
+    if (window.TableFormat) return Promise.resolve(window.TableFormat);
+    if (!tableFormatPromise) {
+        tableFormatPromise = new Promise((resolve, reject) => {
+            const load = (src, next) => {
+                if (src === 'FlexFormat.js' && window.FlexFormat) { next(); return; }
+                if (src === 'DownloadLines.js' && window.DownloadLines) { next(); return; }
+                const script = document.createElement('script');
+                script.src = src;
+                script.onload = next;
+                script.onerror = () => { tableFormatPromise = null; reject(new Error(src)); };
+                document.head.appendChild(script);
+            };
+            load('DownloadLines.js', () => load('FlexFormat.js', () => load('TableFormat.js', () => resolve(window.TableFormat))));
+        });
+    }
+    return tableFormatPromise;
+}
+function syncColumnFormatButton(th, state) {
+    const key = th.dataset.col;
+    const w = state.wrapper;
+    const eligible = !state.external && w && w.dataset.headerTools === 'row' && !w.hasAttribute('data-own-format') && w.dataset.tableId && key && key !== 'actions' && !th.hasAttribute('data-no-format');
+    let btn = th.querySelector(':scope > .reg-fm-btn[data-tbl-fmt]');
+    if (!eligible) { if (btn) btn.remove(); return; }
+    const label = t('main.fmtOpen', { name: columnLabelOf(state, key) });
+    if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'reg-fm-btn';
+        btn.dataset.tblFmt = '1';
+        btn.dataset.helpKey = 'tablaFormatoColumna';
+        btn.textContent = '⋮';
+        ['mousedown', 'mouseup', 'pointerdown', 'pointerup'].forEach((ev) => btn.addEventListener(ev, (event) => event.stopPropagation())); // tocar el ⋮ no ordena ni mueve la columna
+        btn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            event.preventDefault();
+            const current = dataTableColumnState.get(w.dataset.tableId);
+            const name = columnLabelOf(current || state, key);
+            loadTableFormat().then((tf) => tf.open(w.dataset.tableId, key, btn, name)).catch(() => showToast(t('main.fmtSaveError'), 'error'));
+        });
+        th.appendChild(btn);
+    }
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+}
 // La tira de una columna contraída dice su nombre al pasar el ratón (y recupera su título de antes al abrirse)
 function syncColumnStripTitle(th, meta) {
     if (meta && meta.single) {
@@ -4115,6 +4163,7 @@ function applyDataTableColumnLayout(tableId) {
         th.classList.toggle('data-table-col-strip-single', !!(stripMeta && stripMeta.single)); // la de UNA columna: más angosta y con su propio [+]
         syncColumnStripTitle(th, stripMeta);
         syncColumnCollapseButton(th, state);
+        syncColumnFormatButton(th, state);
     });
 
     // <col display:none> already shrinks the empty-state colspan cell's
@@ -6552,7 +6601,7 @@ function attachColumnFilterTrigger(th, tableId) {
 }
 document.addEventListener('dashboard:language-changed', () => {
     dataTableColumnState.forEach((state, tableId) => {
-        Array.from(getHeaderRow(state.table)?.cells || []).forEach((th) => { attachColumnFilterTrigger(th, tableId); syncColumnCollapseButton(th, state); });
+        Array.from(getHeaderRow(state.table)?.cells || []).forEach((th) => { attachColumnFilterTrigger(th, tableId); syncColumnCollapseButton(th, state); syncColumnFormatButton(th, state); });
     });
 });
 
@@ -11660,6 +11709,10 @@ function renderDataTableColumnControls() {
     // Descargar en TODAS las tablas (Daniel, 2026-11-30, «sí a lo recomendado, ponlo en todas»): el icono lo ve quien tenga la hoja del árbol (la administración del cliente siempre; una tabla sin ruta en el árbol, todos).
     document.querySelectorAll('.data-table-wrapper[data-table-id]').forEach((wrapper) => {
         try { attachTableDownloadButton(wrapper.dataset.tableId, { auto: true }); } catch (err) { console.error('Descargar: no se pudo armar el icono', err); }
+    });
+    // El formato de las columnas (el ⋮ del encabezado): lo guardado de esa tabla se trae y se pone en pantalla desde que carga, no solo al abrir el menú.
+    document.querySelectorAll('.data-table-wrapper[data-table-id][data-header-tools="row"]:not([data-own-format])').forEach((wrapper) => {
+        loadTableFormat().then((tf) => tf.attach(wrapper.dataset.tableId)).catch((err) => console.error('Formato de columnas: no se pudo cargar', err));
     });
 }
 

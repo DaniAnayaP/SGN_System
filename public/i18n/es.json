@@ -6636,6 +6636,15 @@
     "fmtAlCenter": "Centro",
     "fmtAlRight": "Derecha",
     "fmtSaveNote": "Se guarda para todos y sale igual en el Excel.",
+    "tblFmtScope": "¿A quién le llega este formato?",
+    "tblFmtMine": "Solo para mí",
+    "tblFmtAll": "Para todos",
+    "tblFmtForbidden": "Solo la administración del cliente puede dar un formato para todos.",
+    "tblFmtNoteAll": "Lo que cambies lo verá toda la compañía en esta columna.",
+    "tblFmtNoteMine": "Lo que cambies solo lo verás tú.",
+    "tblFmtNoteMineOver": "Esta columna tiene un formato para todos; el tuyo lo cubre. «Quitar formato» te devuelve el de todos.",
+    "tblFmtSaveNote": "Se guarda al momento.",
+    "tblFmtLimit": "Esta tabla ya llegó al máximo de columnas con formato.",
     "fmtSaveError": "No se pudo guardar el formato. Vuelve a intentarlo.",
     "fmtSaveNoteAn": "Se guarda en el análisis y lo ven todos.",
     "anFormatoColumna": "Formato de columna del análisis",
@@ -10592,6 +10601,14 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "tablaFormatoColumna": {
+      "what": "Toca el ⋮ del encabezado de una columna para darle formato: negritas, cursiva, subrayado, color de letra y de fondo, alineación (arriba, en medio, abajo, izquierda, centro, derecha), «Ajustar texto» y bordes, para las celdas y para el encabezado de esa columna. También puedes contraerla desde ahí. Se ve al momento y se guarda: tú eliges si es «Para todos» o «Solo para mí». Lo que le pongas a una columna manda sobre «Encabezados y celdas» de toda la tabla.",
+      "example": "Usuarios › Puesto › ⋮ › Negritas y fondo amarillo › Solo para mí"
+    },
+    "tablaFormatoAlcance": {
+      "what": "Elige a quién le llega el formato que vas a poner. «Solo para mí» solo lo ves tú y no cambia nada para los demás; el tuyo cubre al de todos en esa columna. «Para todos» lo ve toda la compañía y solo lo puede guardar la administración del cliente. Al cambiar de ficha, el cuadro se abre con el formato de ese alcance.",
+      "example": "Solo para mí → la columna Estatus en negritas solo en tu pantalla"
+    },
     "msgGroupName": {
       "what": "El nombre del grupo (hasta 60 letras). Quien administra el grupo lo puede cambiar después.",
       "example": "Operaciones CDS."

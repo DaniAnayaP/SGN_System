@@ -642,7 +642,7 @@ const {
     setSupportCaseStatus, getSupportGeneral, getSupportGeneralById, listOpenSupportGenerals, listSupportGeneralCases, createSupportGeneral, linkSupportCasesToGeneral, markSupportCaseClassified, setSupportGeneralNotified, listSimilarSupportCases, getSupportUserRole, listSupportSameRolePeople,
     getSupportCaseById, listSupportPeople, getSupportPersonById, getSupportPerson, upsertSupportPerson, respondSupportPerson, markSupportPersonEscalated, listDueSupportPeople, listSupportAcceptedCaseIds, isSupportParticipant, listSupportUsersByIds, getSupportOrgChart,
     listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
-    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, messagesSummary, listMessageNotices, THREAD_LIMITS, listThreadComments, addThreadComment, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
+    WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, messagesSummary, listMessageNotices, THREAD_LIMITS, listThreadComments, addThreadComment, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
 } = require('./db');
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
 const { GROUPS_TO_DELETE, GROUPS_TO_KEEP, MAX_BACKUP_AGE_MS, FILE_PREFIXES } = require('./systemReset');
@@ -8590,6 +8590,33 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anFormatoColumna', oldValue: had ? 'con formato' : 'sin formato', newValue: looks[key] ? 'con formato' : 'sin formato', changedBy: changedByLabel(req) });
         res.set('Cache-Control', 'no-store');
         return res.json({ key, ff: looks[key] || null });
+    });
+});
+// ---- Formato de las columnas de cualquier tabla (el ⋮ del encabezado, Herramientas en todas las tablas pieza 2) ----
+// GET trae lo de todos y lo mío; PUT { scope: 'all' | 'mine', format } guarda el de UNA columna (format vacío = quitarlo). «Para todos» lo guarda la administración del cliente (la hoja del árbol «Formato de columnas» llega con la pieza de permisos);
+// «Solo para mí» cualquier persona que vea la tabla. El formato se revisa con la misma lista de lo permitido que el de Registros y Análisis (flexExcel.cleanColumnFormat).
+const TABLE_FMT_KEY_RE = /^[A-Za-z0-9._:-]{1,80}$/;
+const tableFormatCanEditAll = (req) => !!req.user.isClientAdmin || req.user.role === 'admin';
+app.get('/api/business/table-formats/:tableKey', requireAuth, (req, res) => {
+    if (!TABLE_FMT_KEY_RE.test(req.params.tableKey)) return res.status(400).json({ message: 'La tabla no es válida.', code: 'TABLE_KEY' });
+    const formats = getTableColumnFormats(req.user.clientId, !!req.user.isTestAccount, req.params.tableKey, req.user.sub);
+    res.set('Cache-Control', 'no-store');
+    res.json({ all: formats.all, mine: formats.mine, canEditAll: tableFormatCanEditAll(req) });
+});
+['put', 'delete'].forEach((method) => {
+    app[method]('/api/business/table-formats/:tableKey/:columnKey', requireAuth, (req, res) => {
+        const { tableKey, columnKey } = req.params;
+        if (!TABLE_FMT_KEY_RE.test(tableKey) || !TABLE_FMT_KEY_RE.test(columnKey)) return res.status(400).json({ message: 'La tabla o la columna no es válida.', code: 'TABLE_KEY' });
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const wanted = body.scope || req.query.scope; // quitar un formato (DELETE) manda el alcance en la dirección, porque ese método casi nunca lleva cuerpo
+        const scope = wanted === 'all' ? 'all' : (wanted === 'mine' ? 'mine' : null);
+        if (!scope) return res.status(400).json({ message: 'Elige si el formato es para todos o solo para ti.', code: 'SCOPE' });
+        if (scope === 'all' && !tableFormatCanEditAll(req)) return res.status(403).json({ message: 'Solo la administración del cliente guarda un formato para todos.', code: 'FORMAT_FORBIDDEN' });
+        const clean = method === 'delete' ? {} : flexExcelFormat.cleanColumnFormat(body.format);
+        const saved = setTableColumnFormat(req.user.clientId, !!req.user.isTestAccount, tableKey, columnKey, scope === 'all' ? 'all' : 'user', req.user.sub, clean, changedByLabel(req));
+        if (!saved) return res.status(409).json({ message: 'Esta tabla ya llegó al máximo de columnas con formato.', code: 'FORMAT_LIMIT' });
+        res.set('Cache-Control', 'no-store');
+        res.json({ scope, columnKey, format: Object.keys(clean).length ? clean : null });
     });
 });
 // Los bordes de una CLASIFICACIÓN (Daniel, 2026-11-28, «editar los bordes por clasificación»): PUT { name, bd } los pone (bd = { t, b, l, r, i, st, co } o { clear: true }) y DELETE { name } los quita. Valen para todas las columnas de esa

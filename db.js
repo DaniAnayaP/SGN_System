@@ -5514,6 +5514,50 @@ function setRegistryFormat(clientId, forTestAccount, registryKey, format, update
 function clearRegistryFormat(clientId, forTestAccount, registryKey) {
     return db.prepare('DELETE FROM manual_registry_formats WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').run(clientId, forTestAccount ? 1 : 0, registryKey).changes > 0;
 }
+// ---- Formato de las columnas de CUALQUIER tabla (Herramientas en todas las tablas, pieza 2: el ⋮ del encabezado) ----
+// Un formato por (compañía, cuenta de pruebas o real, tabla, columna, alcance): scope 'all' = «Para todos» (lo ven todos los de la compañía; lo guarda la administración del cliente) y scope 'user' = «Solo para mí» (solo esa persona).
+// El formato de una persona manda sobre el de todos en su pantalla. El formato ya viene revisado (flexExcel.cleanColumnFormat); aquí solo se guarda. Un formato vacío borra el renglón.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS table_column_formats (
+        client_id   INTEGER NOT NULL,
+        is_test     INTEGER NOT NULL DEFAULT 0,
+        table_key   TEXT NOT NULL,
+        column_key  TEXT NOT NULL,
+        scope       TEXT NOT NULL CHECK (scope IN ('all', 'user')),
+        user_id     INTEGER NOT NULL DEFAULT 0,
+        format_json TEXT NOT NULL,
+        updated_at  TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_by  TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY (client_id, is_test, table_key, column_key, scope, user_id)
+    );
+`);
+const TABLE_FORMAT_LIMITS = { columnsPerTable: 200 };
+// { all: { columna: formato }, mine: { columna: formato } } de una tabla para esa persona.
+function getTableColumnFormats(clientId, forTestAccount, tableKey, userId) {
+    const rows = db.prepare("SELECT column_key AS col, scope, format_json AS json FROM table_column_formats WHERE client_id = ? AND is_test = ? AND table_key = ? AND (scope = 'all' OR (scope = 'user' AND user_id = ?))")
+        .all(clientId || 0, forTestAccount ? 1 : 0, tableKey, userId || 0);
+    const out = { all: {}, mine: {} };
+    rows.forEach((r) => { const f = parseJsonObject(r.json); if (f && Object.keys(f).length) out[r.scope === 'all' ? 'all' : 'mine'][r.col] = f; });
+    return out;
+}
+// Guarda (o borra, con un formato vacío) el formato de una columna: scope 'all' o 'user'. Devuelve false si la tabla ya llegó a su máximo de columnas con formato.
+function setTableColumnFormat(clientId, forTestAccount, tableKey, columnKey, scope, userId, format, updatedBy) {
+    const scopeName = scope === 'all' ? 'all' : 'user';
+    const uid = scopeName === 'all' ? 0 : (userId || 0);
+    const where = [clientId || 0, forTestAccount ? 1 : 0, tableKey, columnKey, scopeName, uid];
+    if (!format || !Object.keys(format).length) {
+        db.prepare('DELETE FROM table_column_formats WHERE client_id = ? AND is_test = ? AND table_key = ? AND column_key = ? AND scope = ? AND user_id = ?').run(...where);
+        return true;
+    }
+    const have = db.prepare('SELECT 1 FROM table_column_formats WHERE client_id = ? AND is_test = ? AND table_key = ? AND column_key = ? AND scope = ? AND user_id = ?').get(...where);
+    if (!have) {
+        const n = db.prepare('SELECT COUNT(*) AS n FROM table_column_formats WHERE client_id = ? AND is_test = ? AND table_key = ? AND scope = ? AND user_id = ?').get(where[0], where[1], tableKey, scopeName, uid).n;
+        if (n >= TABLE_FORMAT_LIMITS.columnsPerTable) return false;
+    }
+    db.prepare("INSERT INTO table_column_formats (client_id, is_test, table_key, column_key, scope, user_id, format_json, updated_at, updated_by) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'), ?) ON CONFLICT (client_id, is_test, table_key, column_key, scope, user_id) DO UPDATE SET format_json = excluded.format_json, updated_at = excluded.updated_at, updated_by = excluded.updated_by")
+        .run(...where, JSON.stringify(format), String(updatedBy || '').slice(0, 160));
+    return true;
+}
 // La elección de la última carga de un registro libre (para traer el cuadro de columnas ya llenado): la última vigente; si no hay ninguna (todas se cayeron o se anularon), la del último intento.
 function flexLastConfig(clientId, forTestAccount, registryKey) {
     const row = db.prepare("SELECT config_json FROM manual_registry_loads WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND config_json <> '' AND status IN ('vigente', 'anulada') ORDER BY (status = 'vigente') DESC, id DESC LIMIT 1")
@@ -23636,6 +23680,7 @@ seedSoporteCatalogsValuesOnce();
 seedSoporteEvidenceKindsOnce();
 
 module.exports = {
+    getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,
     listSupportMoves, addSupportMove, usedSupportMoveFileIds, listSupportCasesForSaas, getSupportCaseForSaas, mapSupportLastMovesIntoN4, getSaasSupportScope, listSaasSupportScopes, listActiveBusinessSectorsBrief, setSaasSupportScope, listSaasSupportTakerIds, listSaasSuperAdminIds, listSaasSupportAccountNames, SUPPORT_SCOPE_DEPARTMENTS,
     listSupportHelpArticles, getSupportHelpArticle, createSupportHelpArticle, updateSupportHelpArticle, addSupportHelpUse, listSupportHelpUsesForClient,
