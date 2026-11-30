@@ -13190,7 +13190,8 @@ function closeNotificationsMenu() {
 registerTopBarDropdown(closeNotificationsMenu);
 
 function setNotificationsBadge(count) {
-    document.querySelectorAll('.notifications-badge').forEach((badge) => {
+    // el globito de Conecta (messages-badge) lleva la misma clase y tiene su propio número: la campana no se lo pisa
+    document.querySelectorAll('.notifications-badge:not(.messages-badge)').forEach((badge) => {
         badge.hidden = count <= 0;
         badge.textContent = count > 99 ? '99+' : String(count);
     });
@@ -14629,9 +14630,7 @@ function renderActiveNotificationTab() {
     document.querySelectorAll('.notifications-active-label').forEach((el) => {
         el.textContent = t(`main.notificationsTab_${activeNotificationTab}`);
     });
-    document.querySelectorAll('.notifications-tab-count').forEach((el) => {
-        el.textContent = String(el.dataset.tab === 'soporte' ? supportTabPending : (notificationsData[el.dataset.tab]?.length || 0));
-    });
+    refreshNotificationTabCounts();
     if (!notificationsListEl) return;
     setSupportPanelMode(activeNotificationTab === 'soporte');
     if (activeNotificationTab === 'soporte') { renderSupportTab(); return; }
@@ -14657,12 +14656,33 @@ function renderActiveNotificationTab() {
             notificationsListEl.appendChild(row);
         });
     }
-    if (activeNotificationTab === 'alertas' && items.some((a) => !a.seen_at)) {
-        fetch('/api/business/notifications/alertas/mark-seen', { method: 'POST', credentials: 'include' }).catch(() => {});
+    // Alertas y Avisos se marcan como vistos al VER la pestaña, o sea con la campana abierta (Daniel, 2026-11-30, «¿por qué si tiene 3 avisos pendientes no marca en la campanita?»): antes se marcaban
+    // también al cargar la página con la campana cerrada, y el globito se apagaba sin que nadie hubiera abierto la pestaña.
+    if ((activeNotificationTab === 'alertas' || activeNotificationTab === 'avisos') && notificationsMenuOpen() && items.some((a) => !a.seen_at)) {
+        markNotificationsSeen(activeNotificationTab, items);
     }
-    if (activeNotificationTab === 'avisos' && items.some((a) => !a.seen_at)) {
-        fetch('/api/business/notifications/avisos/mark-seen', { method: 'POST', credentials: 'include' }).catch(() => {});
-    }
+}
+const notificationsMenuOpen = () => !!document.querySelector('#notifications-menu.open');
+// Lo pendiente de cada pestaña: en Alertas y Avisos, lo que todavía no se ha visto (es lo mismo que cuenta el globito de la campana); en las demás, lo que hay (Autorizar, Solicitudes) o lo que espera algo de mí (Soporte).
+const unseenIn = (list) => (list || []).filter((a) => !a.seen_at).length;
+function notificationTabCount(tab) {
+    if (tab === 'soporte') return supportTabPending;
+    if (tab === 'alertas' || tab === 'avisos') return unseenIn(notificationsData[tab]);
+    return notificationsData[tab]?.length || 0;
+}
+const notificationsPendingTotal = () => unseenIn(notificationsData.alertas) + unseenIn(notificationsData.avisos) + (notificationsData.autorizar || []).length + supportTabPending;
+function refreshNotificationTabCounts() {
+    document.querySelectorAll('.notifications-tab-count').forEach((el) => { el.textContent = String(notificationTabCount(el.dataset.tab)); });
+}
+// Al marcar como vistos, el número de la pestaña y el globito bajan en ese momento (las filas siguen resaltadas hasta que se vuelve a abrir).
+function markNotificationsSeen(tab, items) {
+    fetch(`/api/business/notifications/${tab}/mark-seen`, { method: 'POST', credentials: 'include' }).then((res) => {
+        if (!res.ok) return;
+        const now = new Date().toISOString();
+        items.forEach((a) => { if (!a.seen_at) a.seen_at = now; });
+        refreshNotificationTabCounts();
+        setNotificationsBadge(notificationsPendingTotal());
+    }).catch(() => {});
 }
 
 // ---- la pestaña Soporte de la campana: mis solicitudes (lo que espera algo de mí primero), «Pedir soporte» y «Ver todo» --------------------------------------------------------
@@ -14729,9 +14749,7 @@ async function loadNotifications() {
         if (!res.ok) return;
         notificationsData = { alertas: [], avisos: [], solicitudes: [], autorizar: [], soporte: [], ...(await res.json()) };
         await loadSupportTab();
-        const unseenAlertas = notificationsData.alertas.filter((a) => !a.seen_at).length;
-        const unseenAvisos = notificationsData.avisos.filter((a) => !a.seen_at).length;
-        setNotificationsBadge(unseenAlertas + unseenAvisos + notificationsData.autorizar.length + supportTabPending);
+        setNotificationsBadge(notificationsPendingTotal());
         renderActiveNotificationTab();
     } catch {
         // Leave whatever was already rendered — no network/parse errors surfaced here.
