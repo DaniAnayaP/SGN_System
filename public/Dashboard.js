@@ -6929,10 +6929,19 @@ function getTableSnapshotSample(tableId, limit = 6) {
     }
     return { columns, rows };
 }
-function attachTableDownloadButton(tableId, { getTitle, getNotice, getFullDownload, buildXlsx, getKind, getRegistryKey } = {}) {
+// Las opciones de descarga de cada tabla viven aquí y no en el cierre del botón: TODAS las tablas arman su icono Descargar solas (con el título de la pantalla y lo que se ve) y la pantalla que tiene lo suyo (Registros, Análisis, Pedidos por sitio…)
+// pone sus opciones con otra llamada, antes o después, sin que el icono se arme dos veces. Baja siempre SOLO lo que se ve: los renglones que pasan los filtros y las columnas que no están ocultas (Daniel, 2026-11-30, «solo lo filtrado»).
+const downloadOptionsByTable = new Map();
+const autoDownloadTitle = () => `${String(document.title || '').split(' — ').pop().trim() || 'Tabla'}_${new Date().toISOString().slice(0, 10)}`;
+function attachTableDownloadButton(tableId, options = {}) {
+    const auto = !!(options && options.auto);
+    if (!auto) downloadOptionsByTable.set(tableId, { ...options });
+    else if (!downloadOptionsByTable.has(tableId)) downloadOptionsByTable.set(tableId, { getTitle: autoDownloadTitle });
+    const o = () => downloadOptionsByTable.get(tableId) || {};
     const wrapper = document.querySelector(`.data-table-wrapper[data-table-id="${CSS.escape(tableId)}"]`);
     const zoom = wrapper?.previousElementSibling;
-    if (!zoom?.classList?.contains('data-table-zoom') || zoom.querySelector('[data-download-btn]')) return;
+    if (!zoom?.classList?.contains('data-table-zoom')) return;
+    if (zoom.querySelector('[data-download-btn]')) { if (!auto) document.dispatchEvent(new Event('download-presets:changed')); return; } // ya está armado (solo): la pantalla puso sus opciones y la etiqueta «Descarga con: X» se vuelve a leer con ellas
     if (!resolveIconGrant(tableId, 'iconDownload')) return;
     const csvEscape = (value) => { const text = String(value ?? ''); return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
     const saveBlob = (blob, filename) => {
@@ -6949,8 +6958,8 @@ function attachTableDownloadButton(tableId, { getTitle, getNotice, getFullDownlo
         const dlQuery = dlParam.preset !== undefined ? `preset=${encodeURIComponent(dlParam.preset)}` : (dlParam.p ? `p=${encodeURIComponent(dlParam.p)}` : '');
         const dlBody = dlParam.preset !== undefined ? { preset: dlParam.preset } : (dlParam.p ? { p: dlParam.p } : {});
         const dlPreset = dl && dl.preset ? dl.preset : null;
-        // getFullDownload(format) da la dirección de la descarga COMPLETA (del servidor) cuando la tabla solo trae una parte de los renglones; vale para Excel y CSV (el PDF baja lo que se ve, con su aviso)
-        const fullUrl = getFullDownload && (format === 'xlsx' || format === 'csv') ? getFullDownload(format) : null;
+        // o().getFullDownload(format) da la dirección de la descarga COMPLETA (del servidor) cuando la tabla solo trae una parte de los renglones; vale para Excel y CSV (el PDF baja lo que se ve, con su aviso)
+        const fullUrl = o().getFullDownload && (format === 'xlsx' || format === 'csv') ? o().getFullDownload(format) : null;
         if (fullUrl) {
             showToast(t('main.downloadFullPreparing'), 'info');
             const link = document.createElement('a');
@@ -6960,19 +6969,19 @@ function attachTableDownloadButton(tableId, { getTitle, getNotice, getFullDownlo
         }
         // un Excel con formato de una tabla con dataMode se arma con los renglones de sus datos (loader.rowIndexes), sin dibujarlos todos; el CSV y el PDF sí leen lo dibujado
         const dataLoader = partialTableLoaders.get(tableId);
-        const direct = !!(dataLoader && dataLoader.dataMode && dataLoader.rowIndexes && format === 'xlsx' && buildXlsx);
+        const direct = !!(dataLoader && dataLoader.dataMode && dataLoader.rowIndexes && format === 'xlsx' && o().buildXlsx);
         const pendingRows = direct ? null : needAllTableRows(tableId); // una tabla que dibuja por partes dibuja primero el resto: se baja todo lo que tiene, no solo lo dibujado
         if (pendingRows) await pendingRows;
         const snapshot = getVisibleTableSnapshot(tableId);
         const { columns, rows } = snapshot;
         const trs = direct ? dataLoader.rowIndexes().map((r) => ({ dataset: { r: String(r) } })) : snapshot.trs;
         if (!columns.length) return;
-        const title = String((getTitle && getTitle()) || tableId).replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
-        const notice = getNotice && getNotice(format); // el aviso puede depender del formato (Análisis: el Excel baja todo, el CSV y el PDF solo lo que se ve)
+        const title = String((o().getTitle && o().getTitle()) || tableId).replace(/[\\/:*?"<>|]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+        const notice = o().getNotice && o().getNotice(format); // el aviso puede depender del formato (Análisis: el Excel baja todo, el CSV y el PDF solo lo que se ve)
         if (notice) showToast(notice, 'info');
-        if (format === 'xlsx' && buildXlsx) {
+        if (format === 'xlsx' && o().buildXlsx) {
             try {
-                const custom = await buildXlsx({ columns, trs });
+                const custom = await o().buildXlsx({ columns, trs });
                 if (custom) {
                     const res = await fetch(custom.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ ...custom.body, ...dlBody, title }) });
                     if (!res.ok) throw new Error('export failed');
@@ -7006,19 +7015,19 @@ function attachTableDownloadButton(tableId, { getTitle, getNotice, getFullDownlo
     };
     // qué tipo de descarga es cada formato (decide lo que el cuadro deja ajustar): un registro baja del servidor en Excel y CSV, Análisis arma su Excel, y lo demás (PDF, CSV y Excel de otras pantallas) sale de lo que se ve
     const kindFor = (format) => {
-        const own = (getKind && getKind()) || 'generic';
-        if (getFullDownload && (format === 'xlsx' || format === 'csv') && getFullDownload(format)) return own;
-        if (buildXlsx && format === 'xlsx') return own;
+        const own = (o().getKind && o().getKind()) || 'generic';
+        if (o().getFullDownload && (format === 'xlsx' || format === 'csv') && o().getFullDownload(format)) return own;
+        if (o().buildXlsx && format === 'xlsx') return own;
         return 'generic';
     };
-    const registryKey = () => String((getRegistryKey && getRegistryKey()) || '');
+    const registryKey = () => String((o().getRegistryKey && o().getRegistryKey()) || '');
     const openDialog = async (format) => {
         let dialog = null;
         try { dialog = await loadDownloadDialog(); } catch (err) { dialog = null; }
         if (!dialog) { run(format); return; } // sin el cuadro, la descarga sale como siempre
         let snapshot = { columns: [], rows: [] };
         try { snapshot = getTableSnapshotSample(tableId, 6); } catch (err) { /* sin vista previa */ }
-        dialog.open({ format, kindOf: kindFor, registryKey: registryKey(), snapshot, title: String((getTitle && getTitle()) || tableId), onDownload: (dl) => run(dl.format, dl) });
+        dialog.open({ format, kindOf: kindFor, registryKey: registryKey(), snapshot, title: String((o().getTitle && o().getTitle()) || tableId), onDownload: (dl) => run(dl.format, dl) });
     };
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -11647,6 +11656,10 @@ function renderDataTableColumnControls() {
             }
         });
         ro.observe(wrapper);
+    });
+    // Descargar en TODAS las tablas (Daniel, 2026-11-30, «sí a lo recomendado, ponlo en todas»): el icono lo ve quien tenga la hoja del árbol (la administración del cliente siempre; una tabla sin ruta en el árbol, todos).
+    document.querySelectorAll('.data-table-wrapper[data-table-id]').forEach((wrapper) => {
+        try { attachTableDownloadButton(wrapper.dataset.tableId, { auto: true }); } catch (err) { console.error('Descargar: no se pudo armar el icono', err); }
     });
 }
 
