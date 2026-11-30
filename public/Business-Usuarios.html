@@ -454,17 +454,60 @@
     </div>
 
     <div class="modal-overlay" id="grant-access-modal" hidden>
-        <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="grant-access-title" style="max-width: 48rem;">
-            <h3 id="grant-access-title" data-i18n="business.accesosGrantTitle">Grant Access</h3>
-            <p id="grant-access-subtitle" class="admin-subtitle"></p>
-            <p class="admin-hint" data-i18n="business.extraAccessHint">This is in addition to whatever their Puesto de Trabajo already grants — it never removes access.</p>
+        <div class="modal-panel grant-access-panel" role="dialog" aria-modal="true" aria-labelledby="grant-access-title">
+            <div class="grant-access-head">
+                <div class="grant-access-titles">
+                    <h3 id="grant-access-title" data-i18n="business.accesosGrantTitle">Grant Access</h3>
+                    <p id="grant-access-subtitle" class="admin-subtitle"></p>
+                </div>
+                <div class="grant-access-tools">
+                    <button type="button" class="admin-icon-btn" id="grant-access-legend-btn" data-help-key="grantLegend" aria-expanded="false" aria-controls="grant-access-legend" data-i18n-aria="business.grantLegendBtn"><i class="bx bx-info-circle" aria-hidden="true"></i></button>
+                    <button type="button" class="btn btn-secondary" id="grant-access-replicate" data-help-key="grantReplicate"><i class="bx bx-copy" aria-hidden="true"></i> <span data-i18n="business.replicateBtn">Replicate from someone</span></button>
+                    <button type="button" class="btn btn-secondary" id="grant-access-cancel" data-i18n="admin.cancel">Cancel</button>
+                    <button type="button" class="btn" id="grant-access-save" data-i18n="admin.save">Save</button>
+                </div>
+            </div>
+            <div class="grant-access-bar">
+                <button type="button" class="grant-access-pill" id="grant-access-statuses-btn" data-help-key="visibleStatuses" aria-expanded="false" aria-controls="grant-access-statuses-pop"></button>
+            </div>
+            <div class="grant-access-popwrap">
+                <div id="grant-access-statuses-pop" class="grant-access-pop" hidden><div id="grant-access-visible-statuses"></div></div>
+                <div id="grant-access-legend" class="grant-access-pop grant-access-legend" hidden></div>
+            </div>
             <p id="grant-access-notice" class="admin-hint grant-access-notice" role="status" hidden></p>
-            <div id="grant-access-container"></div>
-            <div id="grant-access-visible-statuses"></div>
+            <div id="grant-access-replicated" class="grant-access-replicated" role="status" hidden>
+                <span id="grant-access-replicated-text"></span>
+                <button type="button" class="grant-access-replicated-undo" id="grant-access-replicated-undo" data-i18n="business.replicateUndo">Undo</button>
+            </div>
             <div id="grant-access-error" class="admin-error" role="alert" hidden></div>
-            <div class="admin-form-actions" style="margin-top: 1.25rem;">
-                <button type="button" class="btn" id="grant-access-save" data-i18n="admin.save">Save</button>
-                <button type="button" class="btn btn-secondary" id="grant-access-cancel" data-i18n="admin.cancel">Cancel</button>
+            <div id="grant-access-container" class="grant-access-scroll"></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="grant-replicate-modal" hidden>
+        <div class="modal-panel grant-replicate-panel" role="dialog" aria-modal="true" aria-labelledby="grant-replicate-title" data-help-key="grantReplicate">
+            <h3 id="grant-replicate-title" data-i18n="business.replicateTitle">Replicate someone's access</h3>
+            <div class="grant-rep-field">
+                <label class="grant-rep-label" for="grant-replicate-search" data-i18n="business.replicateFrom">From whom?</label>
+                <input type="search" id="grant-replicate-search" class="admin-input" data-i18n-placeholder="business.replicateSearch" placeholder="Search" autocomplete="off">
+                <div id="grant-replicate-people" class="grant-rep-people" role="listbox"></div>
+            </div>
+            <div class="grant-rep-field" role="radiogroup" aria-labelledby="grant-rep-what-label">
+                <span class="grant-rep-label" id="grant-rep-what-label" data-i18n="business.replicateWhat">What to copy?</span>
+                <label class="grant-rep-radio"><input type="radio" name="grant-rep-what" value="all" checked><span><b data-i18n="business.replicateWhatAll">Everything they have today</b><small data-i18n="business.replicateWhatAllHint">Their position's and their extras. It reaches this person as extra access.</small></span></label>
+                <label class="grant-rep-radio"><input type="radio" name="grant-rep-what" value="extras"><span><b data-i18n="business.replicateWhatExtras">Only their extras</b><small data-i18n="business.replicateWhatExtrasHint">Only what was given to them on top; their position's is not copied.</small></span></label>
+            </div>
+            <div class="grant-rep-field" role="radiogroup" aria-labelledby="grant-rep-how-label">
+                <span class="grant-rep-label" id="grant-rep-how-label" data-i18n="business.replicateHow">How?</span>
+                <label class="grant-rep-radio"><input type="radio" name="grant-rep-how" value="add" checked><span><b data-i18n="business.replicateHowAdd">Add to what this person already has</b><small data-i18n="business.replicateHowAddHint">Nothing is taken away.</small></span></label>
+                <label class="grant-rep-radio"><input type="radio" name="grant-rep-how" value="replace"><span><b data-i18n="business.replicateHowReplace">Replace this person's extras with theirs</b><small data-i18n="business.replicateHowReplaceHint">Extras this person had that the other does not have are removed.</small></span></label>
+            </div>
+            <label class="grant-rep-check"><input type="checkbox" id="grant-replicate-statuses" checked> <span data-i18n="business.replicateStatuses">Also copy the Statuses they can see</span></label>
+            <div id="grant-replicate-preview" class="grant-rep-preview" aria-live="polite"></div>
+            <p class="admin-hint" data-i18n="business.replicateNote">The position, site, departments and cost centers do not change: those are assigned in My Human Resources. Nothing is saved until you press Save.</p>
+            <div class="admin-form-actions">
+                <button type="button" class="btn" id="grant-replicate-apply" data-i18n="business.replicateApply">Replicate</button>
+                <button type="button" class="btn btn-secondary" id="grant-replicate-cancel" data-i18n="admin.cancel">Cancel</button>
             </div>
         </div>
     </div>

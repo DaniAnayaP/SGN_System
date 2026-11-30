@@ -6639,6 +6639,12 @@ app.put('/api/business/users/:id/grants', requireAuth, requireClientAdmin, (req,
         exclusionsChanged = exBefore.length !== exAfter.length || grantsSignature(exBefore) !== grantsSignature(exAfter);
         if (exclusionsChanged) logBusinessChange(req, 'usuarios', user.id, user.name || user.username, 'business.historyExclusions', exBefore.length, exAfter.length);
     }
+    // Replicar los accesos de otra persona (Otorgar Accesos): el cuerpo trae { replicatedFrom: { id } } y el historial lo dice con el nombre de quien se copió (solo si es de esta misma compañía y no es la misma persona)
+    const replicatedFromId = req.body && req.body.replicatedFrom ? Number(req.body.replicatedFrom.id) : 0;
+    if (Number.isInteger(replicatedFromId) && replicatedFromId > 0 && replicatedFromId !== Number(user.id)) {
+        const copiedFrom = getUserById(replicatedFromId, req.user.clientId);
+        if (copiedFrom && !copiedFrom.is_client_admin) logBusinessChange(req, 'usuarios', user.id, user.name || user.username, 'business.historyReplicated', '', `${copiedFrom.name || copiedFrom.username} (${copiedFrom.username})`);
+    }
     if (grantsSignature(grantsBefore) !== grantsSignature(savedGrants)) {
         logBusinessChange(req, 'usuarios', user.id, user.name || user.username, 'business.historyExtraGrants', grantsBefore.length, savedGrants.length);
         notifyAccessChange({ req, affectedUsers: [{ id: user.id, name: user.name || user.username }], scopeKind: 'usuario', before: grantsBefore, after: savedGrants });

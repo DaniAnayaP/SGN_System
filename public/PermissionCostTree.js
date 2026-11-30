@@ -200,7 +200,11 @@
         // Relación de Accesos para PERSONAS: las reglas de GET /api/business/access-rules (ver AccessRules.createPerson). Solo el árbol «Otorgar Accesos» de un usuario (clientTricolor interactivo con allowRemove): lo que el puesto le da (menos lo
         // que se le quita) y sus adicionales cuentan juntos; si ya OPERA un acceso, su mínimo de la misma pantalla entra solo como adicional con «Ver y operar» (y su «Solo ver»), queda con candado (no se quita ni se excluye) y lo que se recomienda sale en violeta.
         personAccessRules = null,
+        // «Otorgar Accesos» de una persona en TABLA (Daniel, 2026-11-30, «la selección sea como tipo tabla»): un encabezado fijo (Acceso · En Web · En App · Quién lo da) y cada fila en esas columnas; el marcador de Web va en su
+        // columna (un clic lo activa o lo quita, como siempre) y el de App en la suya. Las dos columnas de costo (solo «—» en la cuenta del cliente) no se dibujan. Solo clientTricolor; las demás pantallas siguen como estaban.
+        tableLayout = false,
     } = {}) {
+        const asTable = !!tableLayout && mode === 'clientTricolor';
         let sectionsData = [];
         // Versión de lo que se ha marcado: sube con cada alta o baja en los conjuntos de permisos de este árbol (TrackedSet). Sirve para no repetir cuentas pesadas (el conjunto efectivo del cliente y las
         // reglas de Relación de Accesos) en los dibujos que no cambian nada, como abrir o cerrar un nodo: antes cada clic las rehacía completas y eso era lo lento.
@@ -670,9 +674,65 @@
         // own comment) -- costEdit and grantReadonlyCost never pass either,
         // the former out of scope for this feature, the latter already
         // having its own screen-level Cambios button.
+        // asTable: dónde terminan, en row.children, lo de la columna Web y lo de la columna App (ver arrangeTableRow)
+        function arrangeTableRow(row, colorSlot, webEnd, appStart, appEnd, depth, isNew) {
+            const kids = Array.from(row.children);
+            const toggleEl = kids[0];
+            const webKids = kids.slice(1, webEnd);
+            const appKids = kids.slice(appStart, appEnd);
+            const rest = kids.slice(appEnd);
+            const badge = colorSlot ? webKids.find((el) => el.classList && el.classList.contains('perm-tree-status')) : null;
+            const nameCell = document.createElement('div');
+            nameCell.className = 'perm-tree-cell perm-tree-cell-name';
+            nameCell.style.paddingLeft = `${Math.min(Number(depth) || 0, 9) * 1.5}rem`; // la sangría es solo del nombre: las demás columnas quedan alineadas en todas las filas
+            nameCell.append(toggleEl, ...webKids.filter((el) => el !== badge));
+            const webCell = document.createElement('div');
+            webCell.className = 'perm-tree-cell perm-tree-cell-web';
+            if (badge) webCell.appendChild(badge);
+            const appCell = document.createElement('div');
+            appCell.className = 'perm-tree-cell perm-tree-cell-app';
+            appKids.forEach((el) => appCell.appendChild(el));
+            // Quién lo da: con palabras lo que los colores dicen (verde = el puesto, ámbar = lo diste tú, parcial = mezcla) y, en una fila que no se puede dar, el motivo
+            const srcCell = document.createElement('div');
+            srcCell.className = 'perm-tree-cell perm-tree-cell-src';
+            const limit = nameCell.querySelector('.perm-tree-limit-tag');
+            let srcKind = '';
+            let srcText = '';
+            if (limit) { srcKind = 'limit'; srcText = limit.textContent; limit.remove(); }
+            else if (colorSlot && colorSlot.color === 'green') { srcKind = 'plan'; srcText = t('main.permSrcPlan'); }
+            else if (colorSlot && colorSlot.color === 'yellow') { srcKind = isNew ? 'nuevo' : 'extra'; srcText = t(isNew ? 'main.permSrcNew' : 'main.permSrcExtra'); }
+            else if (colorSlot && colorSlot.color === 'red') { srcKind = 'none'; srcText = '—'; }
+            else if (colorSlot) { srcKind = 'mixed'; srcText = t('main.permSrcMixed'); }
+            else { srcKind = 'none'; srcText = '—'; }
+            const src = document.createElement('span');
+            src.className = `perm-tree-src perm-tree-src-${srcKind}`;
+            src.textContent = srcText;
+            srcCell.appendChild(src);
+            // los avisos de Relación de Accesos (candado del mínimo, «Recomendado») se quedan junto al nombre
+            const kept = [];
+            rest.forEach((el) => { if (el.classList && el.classList.contains('perm-tree-access-badge')) nameCell.appendChild(el); else kept.push(el); });
+            row.classList.add('perm-tree-trow');
+            if (srcKind === 'nuevo') row.classList.add('perm-tree-row-new'); // lo que se activó en esta sesión y todavía no se guarda (también lo que entra al replicar)
+            row.replaceChildren(nameCell, webCell, appCell, srcCell, ...kept);
+        }
+        // El encabezado fijo de la tabla (se queda arriba mientras las filas se desplazan)
+        function buildTableHead() {
+            const head = document.createElement('div');
+            head.className = 'perm-tree-thead';
+            head.setAttribute('role', 'row');
+            [['name', 'main.permColAccess'], ['web', 'main.permColWeb'], ['app', 'main.permColApp'], ['src', 'main.permColSource']].forEach(([kind, key]) => {
+                const cell = document.createElement('span');
+                cell.className = `perm-tree-thead-cell perm-tree-thead-${kind}`;
+                cell.setAttribute('role', 'columnheader');
+                cell.textContent = t(key);
+                head.appendChild(cell);
+            });
+            return head;
+        }
         function buildRow(labelText, depth, toggle, costKey, colorSlot, appToggle, classificationId, historyKey) {
             const row = document.createElement('div');
             row.className = `perm-tree-row perm-tree-depth-${depth}`;
+            let webEnd = 0; let appStart = 0; let appEnd = 0; // solo asTable: ver arrangeTableRow
 
             if (toggle) {
                 const btn = document.createElement('button');
@@ -777,8 +837,11 @@
                 // cost (or already costs, if green/yellow) so the running
                 // total at the bottom of the modal isn't the only place a
                 // price appears — confirmed with the user.
-                if (interactive && costKey != null) row.appendChild(buildCostSlot(costKey));
+                webEnd = row.children.length;
+                if (interactive && costKey != null && !asTable) row.appendChild(buildCostSlot(costKey));
+                appStart = row.children.length;
                 appendClientAppSlot(row, appToggle, costKey);
+                appEnd = row.children.length;
             } else {
                 const labelEl = document.createElement('label');
                 labelEl.className = 'perm-tree-check';
@@ -831,6 +894,7 @@
             }
 
             if (accessEngine && costKey != null) decorateAccessRow(row, costKey);
+            if (asTable && appEnd) arrangeTableRow(row, colorSlot, webEnd, appStart, appEnd, depth, costKey != null && pendingAdditions.has(costKey));
             return { row, input };
         }
 
@@ -1203,7 +1267,61 @@
                 badge.appendChild(icon);
                 row.appendChild(badge);
             }
-            if (interactive && costKey != null) row.appendChild(buildCostSlot(costKey + APP_SUFFIX));
+            if (interactive && costKey != null && !asTable) row.appendChild(buildCostSlot(costKey + APP_SUFFIX));
+        }
+
+        // Replicar (ver previewReplicate / replicateFrom en el objeto que devuelve create): calcula, y si apply es true marca, lo que entra y lo que sale.
+        const LEVEL_SUFFIX_RE = /\/(solo-ver|ver-y-operar|editar|autorizar|eliminar|notificar(?:-[a-z]+)?|buscar-[a-z]+)$/;
+        // un «acceso» para contar: la pantalla, columna o icono sin su nivel (Ver, Operar…) ni su versión de App
+        const unitOfKey = (k) => String(k).replace(APP_SUFFIX, '').replace(LEVEL_SUFFIX_RE, '');
+        function labelOfKey(key) {
+            const [sId, iId, smId] = String(key).replace(APP_SUFFIX, '').split('::');
+            const sec = sectionsData.find((s) => s.id === sId);
+            if (!sec) return sId;
+            if (sId === 'main' && iId === 'cc-list') {
+                const cc = costCenters.find((c) => `cc-${c.id}` === smId);
+                return cc ? `${cc.code} - ${cc.name}` : t('sidebar.costCenters');
+            }
+            const item = sec.items.find((i) => i.id === iId);
+            const sectionLabel = t(sectionLabelKey(sec));
+            return item && item.labelKey ? `${sectionLabel} › ${t(item.labelKey, item.labelParams)}` : sectionLabel;
+        }
+        function limitTagText(reason) {
+            if (reason === 'assignment') return t('main.limitAssignmentTag');
+            if (reason === 'status') return t('main.limitStatusTag');
+            if (typeof reason === 'string' && reason.indexOf('service:') === 0) return t('main.limitServiceTag');
+            return t('main.limitContractTag');
+        }
+        function planReplicate(source, { what = 'all', how = 'add' }, apply) {
+            const excl = new Set(((source && source.exclusions) || []).map((g) => keyOf(g.sectionId, g.itemId, g.submenuId)));
+            const srcKeys = new Set();
+            if (what !== 'extras') buildExpandedSet((source && source.jobPositionGrants) || []).forEach((k) => { if (!excl.has(k)) srcKeys.add(k); });
+            buildExpandedSet((source && source.grants) || []).forEach((k) => srcKeys.add(k));
+            const sectionIds = new Set(sectionsData.map((s) => s.id));
+            const have = (k) => planGrantSet.has(k) || effectiveClientSet().has(k);
+            const addKeys = [];
+            const blocked = new Map(); // etiqueta → motivo
+            srcKeys.forEach((k) => {
+                if (have(k)) return;
+                const reason = !sectionIds.has(String(k).split('::')[0]) ? 'contract' : limitReasonKey(k);
+                if (reason) { const label = labelOfKey(k); if (!blocked.has(label)) blocked.set(label, limitTagText(reason)); return; }
+                addKeys.push(k);
+            });
+            // reemplazar: lo que esta persona tenía como adicional (guardado o de esta sesión) y la otra no tiene, se quita
+            const dropKeys = how === 'replace'
+                ? Array.from(effectiveClientSet()).filter((k) => !srcKeys.has(k) && !planGrantSet.has(k) && !(accessEngine && isRequiredKey(k)))
+                : [];
+            if (apply) {
+                addKeys.forEach((k) => stageAdd(k));
+                dropKeys.forEach((k) => stageDrop(k));
+                render();
+                container.dispatchEvent(new CustomEvent('perm-tree:changed', { bubbles: true }));
+            }
+            return {
+                add: new Set(addKeys.map(unitOfKey)).size,
+                remove: new Set(dropKeys.map(unitOfKey)).size,
+                blocked: Array.from(blocked, ([label, reason]) => ({ label, reason })),
+            };
         }
 
         const COLUMN_LEVELS = [
@@ -1692,6 +1810,7 @@
             }
             container.innerHTML = '';
             if (accessEngine && !personEngine) renderAccessSummary();
+            if (asTable) container.appendChild(buildTableHead());
             if (mode === 'grantReadonlyCost') {
                 const header = document.createElement('div');
                 header.className = 'perm-tree-app-header';
@@ -2092,6 +2211,25 @@
                     if (containers.some((p) => covers(p, tk))) keep.push({ sectionId: tk.sectionId, itemId: tk.itemId || null, submenuId: tk.submenuId || null });
                 });
                 return keep;
+            },
+            // ---- Replicar los accesos de otra persona (solo «Otorgar Accesos»; Daniel, 2026-11-30) ----
+            // source = lo que devuelve GET /api/business/users/:id/grants de la OTRA persona. opts.what: 'all' (lo que ella tiene hoy: su puesto menos lo que se le quitó, más sus adicionales) o 'extras' (solo sus adicionales);
+            // opts.how: 'add' (sumar a lo que esta persona ya tiene) o 'replace' (sus adicionales pasan a ser los de ella). Lo que esta persona no puede recibir (fuera de lo contratado, de su asignación, de su Estatus) no entra y se informa.
+            // Nada se guarda: solo se marcan los cambios en el árbol, que se guardan con Guardar. previewReplicate no cambia nada; replicateFrom los aplica y getState/setState sirven para deshacerlos.
+            previewReplicate(source, opts) { return planReplicate(source, opts || {}, false); },
+            replicateFrom(source, opts) { return planReplicate(source, opts || {}, true); },
+            getState() {
+                return { add: Array.from(pendingAdditions), rem: Array.from(pendingRemovals), exc: Array.from(excludedKeys) };
+            },
+            setState(state) {
+                if (!state) return;
+                pendingAdditions = new TrackedSet(state.add || []);
+                pendingRemovals = new TrackedSet(state.rem || []);
+                excludedKeys = new TrackedSet(state.exc || []);
+                planGrantSet.excluded = excludedKeys;
+                dataVersion += 1;
+                render();
+                container.dispatchEvent(new CustomEvent('perm-tree:changed', { bubbles: true }));
             },
             getClientGrants() {
                 return Array.from(effectiveClientSet()).map((k) => {

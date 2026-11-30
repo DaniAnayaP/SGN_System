@@ -107,6 +107,206 @@ const grantAccessNotice = document.getElementById('grant-access-notice');
 const grantAccessVisibleStatuses = document.getElementById('grant-access-visible-statuses');
 const grantAccessError = document.getElementById('grant-access-error');
 const grantAccessSaveBtn = document.getElementById('grant-access-save');
+const grantAccessLegendBtn = document.getElementById('grant-access-legend-btn');
+const grantAccessLegend = document.getElementById('grant-access-legend');
+const grantAccessStatusesBtn = document.getElementById('grant-access-statuses-btn');
+const grantAccessStatusesPop = document.getElementById('grant-access-statuses-pop');
+
+// Las dos ventanitas de la barra de arriba de «Otorgar Accesos» (la Simbología ⓘ y los Estatus): se abren una a la vez, sobre la tabla, sin mover los botones.
+function setGrantAccessPop(which) {
+    const pops = [[grantAccessLegendBtn, grantAccessLegend, 'legend'], [grantAccessStatusesBtn, grantAccessStatusesPop, 'statuses']];
+    pops.forEach(([btn, pop, name]) => {
+        const open = which === name && pop.hidden;
+        pop.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        btn.classList.toggle('active', open);
+    });
+}
+const GRANT_STATUS_LABEL_KEYS = { habilitado: 'admin.masterTreeStatusHabilitado', inhabilitado: 'admin.masterTreeStatusInhabilitado', construccion: 'admin.masterTreeStatusConstruccion', mejoras: 'admin.masterTreeStatusMejoras' };
+function refreshGrantStatusesPill() {
+    // con los 4 Estatus (el Usuario de Pruebas) basta decir «todos»; así la pastilla no ocupa toda la barra
+    const names = pendingVisibleStatuses.length >= Object.keys(GRANT_STATUS_LABEL_KEYS).length
+        ? [Dashboard.t('business.grantStatusAll')]
+        : pendingVisibleStatuses.map((s) => Dashboard.t(GRANT_STATUS_LABEL_KEYS[s] || s));
+    grantAccessStatusesBtn.textContent = '';
+    const text = document.createElement('span');
+    text.textContent = Dashboard.t('business.grantStatusPill', { list: names.join(', ') });
+    const caret = document.createElement('i');
+    caret.className = 'bx bx-chevron-down';
+    caret.setAttribute('aria-hidden', 'true');
+    grantAccessStatusesBtn.append(text, caret);
+}
+// El párrafo que explica los Estatus vive en la Simbología (hint: false); aquí solo las fichas, dentro de la ventanita de la pastilla de arriba.
+function renderGrantStatusChips() {
+    window.VisibleStatusesChips.render(grantAccessVisibleStatuses, pendingVisibleStatuses, (next) => { pendingVisibleStatuses = next; refreshGrantStatusesPill(); }, { allowed: grantAssignableStatuses, hint: false });
+    refreshGrantStatusesPill();
+}
+// La Simbología: todo lo que antes ocupaba la parte de arriba (qué significa cada marcador y cómo se usa) vive aquí, con los mismos marcadores de la tabla.
+function renderGrantLegend() {
+    const t = (k) => Dashboard.t(k);
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const item = (marker, key) => `<span class="grant-legend-mark">${marker}</span><span>${esc(t(key))}</span>`;
+    const tog = (kind, icon) => `<span class="perm-tree-status perm-tree-toggle-badge perm-tree-toggle-${kind}"><i class="bx ${icon}" aria-hidden="true"></i></span>`;
+    grantAccessLegend.innerHTML = `<h4>${esc(t('business.grantLegendBtn'))}</h4>
+        <p class="admin-hint">${esc(t('business.extraAccessHint'))}</p>
+        <div class="grant-legend-grid">
+            ${item(tog('green', 'bx-check'), 'business.grantLegendPlan')}
+            ${item(tog('on', 'bx-plus-circle'), 'business.grantLegendExtra')}
+            ${item(tog('off', 'bx-plus-circle'), 'business.grantLegendOff')}
+            ${item(tog('mixed', 'bx-minus'), 'business.grantLegendMixed')}
+            ${item('<span class="perm-tree-status perm-tree-status-blocked"><i class="bx bx-lock-alt" aria-hidden="true"></i></span>', 'business.grantLegendLock')}
+            ${item('<span class="perm-tree-app-status perm-tree-app-status-green"><i class="bx bx-mobile-alt" aria-hidden="true"></i></span>', 'business.grantLegendApp')}
+        </div>
+        <p class="admin-hint"><b>${esc(t('admin.visibleStatusesLabel'))}</b> ${esc(t('admin.visibleStatusesHint'))}</p>
+        <p class="admin-hint">${esc(t('business.grantLegendReplicate'))}</p>`;
+}
+grantAccessLegendBtn.addEventListener('click', () => { renderGrantLegend(); setGrantAccessPop('legend'); });
+grantAccessStatusesBtn.addEventListener('click', () => setGrantAccessPop('statuses'));
+
+// --- Replicar los accesos de otra persona (Daniel, 2026-11-30) ----------------------------------------------------------------------
+// Se elige a la persona, qué copiar y cómo; la vista previa dice cuántos accesos entran y cuáles no se pueden dar (con su motivo). Nada se guarda: lo copiado queda marcado «Nuevo · sin guardar» en la tabla
+// y se guarda con Guardar (la ventana también se puede deshacer). El puesto, el sitio, los departamentos y los centros de costos no cambian: eso se asigna en Mi Recurso Humano.
+const replicateModal = document.getElementById('grant-replicate-modal');
+const replicateSearch = document.getElementById('grant-replicate-search');
+const replicatePeople = document.getElementById('grant-replicate-people');
+const replicatePreview = document.getElementById('grant-replicate-preview');
+const replicateApplyBtn = document.getElementById('grant-replicate-apply');
+const replicateStatusesCheck = document.getElementById('grant-replicate-statuses');
+const replicatedBanner = document.getElementById('grant-access-replicated');
+let replicateSource = null; // { id, name, username, data }: lo que devolvió GET .../grants de la otra persona
+let replicateUndo = null; // lo que hay que volver a poner si se presiona «Deshacer»
+let replicatedFrom = null; // { id, name }: se manda al guardar para que el historial diga «Replicado de …»
+let grantAssignableStatuses = ['habilitado'];
+
+const replicateOpts = () => ({
+    what: (document.querySelector('input[name="grant-rep-what"]:checked') || {}).value || 'all',
+    how: (document.querySelector('input[name="grant-rep-how"]:checked') || {}).value || 'add',
+});
+function replicateCandidates(query) {
+    const q = String(query || '').trim().toLowerCase();
+    return users
+        .filter((u) => !u.layoutOnly && u.id !== activeUserId && !u.is_client_admin && !u.isClientAdmin)
+        .filter((u) => !q || `${u.name || ''} ${u.username || ''} ${u.jobPositionLabel || ''}`.toLowerCase().includes(q))
+        .slice(0, 40);
+}
+function renderReplicatePeople() {
+    const list = replicateCandidates(replicateSearch.value);
+    replicatePeople.innerHTML = '';
+    if (!list.length) {
+        const empty = document.createElement('p');
+        empty.className = 'admin-hint';
+        empty.textContent = Dashboard.t('business.replicateNoPeople');
+        replicatePeople.appendChild(empty);
+        return;
+    }
+    list.forEach((u) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'grant-rep-person';
+        btn.setAttribute('role', 'option');
+        const selected = !!(replicateSource && replicateSource.id === u.id);
+        btn.setAttribute('aria-selected', String(selected));
+        btn.classList.toggle('selected', selected);
+        const name = document.createElement('b');
+        name.textContent = u.name || u.username;
+        const meta = document.createElement('small');
+        meta.textContent = [u.username, u.jobPositionLabel].filter(Boolean).join(' · ');
+        btn.append(name, meta);
+        btn.addEventListener('click', () => selectReplicateSource(u));
+        replicatePeople.appendChild(btn);
+    });
+}
+async function selectReplicateSource(u) {
+    replicatePreview.textContent = Dashboard.t('business.replicateLoading');
+    replicateApplyBtn.disabled = true;
+    try {
+        const res = await fetch(`/api/business/users/${u.id}/grants`, { credentials: 'include' });
+        if (!res.ok) throw new Error('load failed');
+        replicateSource = { id: u.id, name: u.name || u.username, username: u.username, data: await res.json() };
+    } catch {
+        replicateSource = null;
+        replicatePreview.textContent = Dashboard.t('business.replicateLoadError');
+        renderReplicatePeople();
+        return;
+    }
+    renderReplicatePeople();
+    updateReplicatePreview();
+}
+function updateReplicatePreview() {
+    replicatePreview.innerHTML = '';
+    if (!replicateSource || !grantTree) {
+        replicatePreview.textContent = Dashboard.t('business.replicatePickFirst');
+        replicateApplyBtn.disabled = true;
+        return;
+    }
+    const target = (users.find((u) => u.id === activeUserId) || {}).name || '';
+    const r = grantTree.previewReplicate(replicateSource.data, replicateOpts());
+    const line = (text) => { const p = document.createElement('p'); p.textContent = text; replicatePreview.appendChild(p); return p; };
+    const heading = document.createElement('b');
+    heading.textContent = Dashboard.t('business.replicatePreview');
+    replicatePreview.appendChild(heading);
+    if (!r.add && !r.remove) line(Dashboard.t('business.replicateNothing', { name: replicateSource.name }));
+    if (r.add) line(Dashboard.t('business.replicateWillAdd', { n: r.add, name: target }));
+    if (r.remove) line(Dashboard.t('business.replicateWillRemove', { n: r.remove }));
+    if (r.blocked.length) {
+        line(Dashboard.t('business.replicateBlocked', { n: r.blocked.length }));
+        const chips = document.createElement('div');
+        chips.className = 'grant-rep-chips';
+        r.blocked.slice(0, 12).forEach((b) => {
+            const chip = document.createElement('span');
+            chip.className = 'grant-rep-chip';
+            chip.textContent = `${b.label} · ${b.reason}`;
+            chips.appendChild(chip);
+        });
+        if (r.blocked.length > 12) { const more = document.createElement('span'); more.className = 'grant-rep-chip'; more.textContent = `+${r.blocked.length - 12}`; chips.appendChild(more); }
+        replicatePreview.appendChild(chips);
+    }
+    replicateApplyBtn.disabled = !(r.add || r.remove);
+}
+function openReplicateDialog() {
+    if (!grantTree || !activeUserId) return;
+    replicateSource = null;
+    replicateSearch.value = '';
+    document.querySelector('input[name="grant-rep-what"][value="all"]').checked = true;
+    document.querySelector('input[name="grant-rep-how"][value="add"]').checked = true;
+    replicateStatusesCheck.checked = true;
+    renderReplicatePeople();
+    updateReplicatePreview();
+    replicateModal.hidden = false;
+    replicateSearch.focus();
+}
+function closeReplicateDialog() { replicateModal.hidden = true; }
+function hideReplicatedBanner() { replicatedBanner.hidden = true; replicatedFrom = null; replicateUndo = null; }
+function applyReplicate() {
+    if (!replicateSource || !grantTree) return;
+    const opts = replicateOpts();
+    const snapshot = { tree: grantTree.getState(), statuses: pendingVisibleStatuses.slice() };
+    const r = grantTree.replicateFrom(replicateSource.data, opts);
+    // los Estatus que ve la otra persona (solo los que quien da el acceso puede dar)
+    if (replicateStatusesCheck.checked) {
+        const theirs = (replicateSource.data.visibleStatuses || []).filter((s) => grantAssignableStatuses.includes(s));
+        if (theirs.length) { pendingVisibleStatuses = theirs; renderGrantStatusChips(); }
+    }
+    replicateUndo = snapshot;
+    replicatedFrom = { id: replicateSource.id, name: replicateSource.name };
+    document.getElementById('grant-access-replicated-text').textContent = Dashboard.t('business.replicatedBanner', { name: replicateSource.name, n: r.add, blocked: r.blocked.length });
+    replicatedBanner.hidden = false;
+    closeReplicateDialog();
+}
+document.getElementById('grant-access-replicate').addEventListener('click', openReplicateDialog);
+document.getElementById('grant-replicate-cancel').addEventListener('click', closeReplicateDialog);
+replicateModal.addEventListener('click', (event) => { if (event.target === replicateModal) closeReplicateDialog(); });
+replicateApplyBtn.addEventListener('click', applyReplicate);
+replicateSearch.addEventListener('input', renderReplicatePeople);
+document.querySelectorAll('input[name="grant-rep-what"], input[name="grant-rep-how"]').forEach((el) => el.addEventListener('change', updateReplicatePreview));
+document.getElementById('grant-access-replicated-undo').addEventListener('click', () => {
+    if (replicateUndo && grantTree) {
+        grantTree.setState(replicateUndo.tree);
+        pendingVisibleStatuses = replicateUndo.statuses;
+        renderGrantStatusChips();
+    }
+    hideReplicatedBanner();
+});
 // Tracks the chip row's current selection between renders -- VisibleStatusesChips
 // itself is stateless (see its own onChange callback), this is just where
 // that state actually lives while the modal is open, same role activeUserId
@@ -147,6 +347,12 @@ async function openGrantAccessModal(user) {
     grantAccessNotice.hidden = true;
     grantAccessContainer.innerHTML = '';
     grantAccessVisibleStatuses.innerHTML = '';
+    hideReplicatedBanner();
+    grantAccessLegend.hidden = true; grantAccessStatusesPop.hidden = true;
+    grantAccessLegendBtn.setAttribute('aria-expanded', 'false'); grantAccessStatusesBtn.setAttribute('aria-expanded', 'false');
+    grantAccessLegendBtn.title = Dashboard.t('business.grantLegendBtn');
+    pendingVisibleStatuses = ['habilitado'];
+    refreshGrantStatusesPill();
     grantAccessModal.hidden = false;
     try {
         const res = await fetch(`/api/business/users/${user.id}/grants`, { credentials: 'include' });
@@ -164,7 +370,7 @@ async function openGrantAccessModal(user) {
         // Relación de Accesos para personas: el candado del mínimo y el «Recomendado» en vivo (si no cargan, el árbol funciona igual y el servidor aplica lo mismo al guardar)
         const personAccessRules = await fetch('/api/business/access-rules', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.rules) || null).catch(() => null);
         grantTree = window.PermissionCostTree.create(grantAccessContainer, {
-            order, classOverrides, mode: 'clientTricolor', interactive: true, allowRemove: true, allowedSectionIds, columnLevels: true, costCenters,
+            order, classOverrides, mode: 'clientTricolor', interactive: true, allowRemove: true, allowedSectionIds, columnLevels: true, costCenters, tableLayout: true,
             grantLimits: grantLimitsForUser(data), personAccessRules,
             historyEndpoint: '/api/business/user-grant-change-log', historyParams: { userId: user.id },
         });
@@ -173,7 +379,8 @@ async function openGrantAccessModal(user) {
         const assignable = Array.isArray(data.assignableStatuses) && data.assignableStatuses.length ? data.assignableStatuses : ['habilitado'];
         const currentStatuses = (data.visibleStatuses && data.visibleStatuses.length ? data.visibleStatuses : ['habilitado']).filter((s) => assignable.includes(s));
         pendingVisibleStatuses = currentStatuses.length ? currentStatuses : ['habilitado'];
-        window.VisibleStatusesChips.render(grantAccessVisibleStatuses, pendingVisibleStatuses, (next) => { pendingVisibleStatuses = next; }, { allowed: assignable, helpKey: 'visibleStatuses' });
+        grantAssignableStatuses = assignable;
+        renderGrantStatusChips();
     } catch {
         grantAccessError.textContent = Dashboard.t('admin.loadError');
         grantAccessError.hidden = false;
@@ -182,6 +389,8 @@ async function openGrantAccessModal(user) {
 
 function closeGrantAccessModal() {
     grantAccessModal.hidden = true;
+    closeReplicateDialog();
+    hideReplicatedBanner();
     grantTree = null;
     activeUserId = null;
 }
@@ -202,7 +411,7 @@ grantAccessSaveBtn.addEventListener('click', async () => {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'include',
-                body: JSON.stringify({ grants: grantTree.getClientGrants(), exclusions: grantTree.getExclusions(), keep: grantTree.getKeepGrants() }),
+                body: JSON.stringify({ grants: grantTree.getClientGrants(), exclusions: grantTree.getExclusions(), keep: grantTree.getKeepGrants(), replicatedFrom }),
             }),
             fetch(`/api/business/users/${activeUserId}/visible-statuses`, {
                 method: 'PUT',
@@ -237,7 +446,12 @@ grantAccessSaveBtn.addEventListener('click', async () => {
 document.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
     if (!activePermsModal.hidden) closeActivePermsModal();
-    if (!grantAccessModal.hidden) closeGrantAccessModal();
+    // Escape cierra primero la ventanita abierta (Simbología o Estatus) y, con otro Escape, la ventana
+    if (!replicateModal.hidden) { closeReplicateDialog(); return; }
+    if (!grantAccessModal.hidden) {
+        if (!grantAccessLegend.hidden || !grantAccessStatusesPop.hidden) setGrantAccessPop(null);
+        else closeGrantAccessModal();
+    }
 });
 
 // --- Activar / Inactivar -----------------------------------------------------
