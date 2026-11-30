@@ -8017,6 +8017,18 @@
     "thrReactEnterado": "Noted",
     "thrReactLike": "Like",
     "thrReactAgree": "Agree",
+    "thrAttach": "Attach a file or photo",
+    "thrAttachRemove": "Remove {name}",
+    "thrAttachUploading": "Uploading…",
+    "thrFileTooBig": "“{name}” is larger than 10 MB.",
+    "thrErr_THREAD_ATTACHMENT_INVALID": "Those files can no longer be sent: upload them again (up to 5 per message).",
+    "thrErr_THREAD_ATTACHMENT_LIMIT": "You have too many unsent files: send or remove some.",
+    "thrErr_THREAD_FILE_FORBIDDEN": "You do not have the “Files and photos” leaf of Connect.",
+    "thrErr_THREAD_FILE_EMPTY": "No file arrived.",
+    "thrErr_THREAD_FILE_TYPE": "That file type is not accepted: upload an image, PDF, Excel, Word, PowerPoint, text, CSV or ZIP.",
+    "thrErr_THREAD_FILE_SIZE": "The file is too large (up to 10 MB).",
+    "msgAttachment": "Attachment",
+    "messagesNode_files": "Files and photos",
     "thrErr_THREAD_REPLY_INVALID": "That message can no longer be quoted.",
     "thrErr_THREAD_REACTION_INVALID": "That reaction does not exist.",
     "thrErr_THREAD_COMMENT_NOT_FOUND": "That message no longer exists.",
@@ -10676,6 +10688,10 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "thrAttach": {
+      "what": "Attach photos or files to the message (up to 5, up to 10 MB each): images, PDF, Excel, Word, PowerPoint, text, CSV or ZIP. Photos show inside the message and the rest downloads when tapped. You can send only files, without text. You need the “Files and photos” leaf of the access tree.",
+      "example": "Attach the delivery note PDF to the receiving chat"
+    },
     "thrReact": {
       "what": "React to a message: “Noted” (I read it and I am aware), “Like” or “Agree”. The number says how many people reacted and hovering shows their names. Tap again to remove your reaction. Only in chats and groups.",
       "example": "“Noted” on the 10 o’clock meeting notice"

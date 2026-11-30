@@ -20454,6 +20454,26 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_thread_reactions_comment ON thread_comment_reactions (comment_id);
 `);
 const THREAD_REACTIONS = ['enterado', 'like', 'agree'];
+// Archivos y fotos en chats y grupos (Conecta, etapa 1): hasta 10 MB cada uno y 5 por mensaje. Se suben primero (comment_id NULL, solo los ve quien los subió) y se ligan al mensaje al enviarlo; los que nunca se enviaron se borran a las 24 horas.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS thread_attachments (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id        INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        thread_type      TEXT NOT NULL,
+        thread_id        INTEGER NOT NULL,
+        comment_id       INTEGER REFERENCES thread_comments(id) ON DELETE CASCADE,
+        uploader_user_id INTEGER NOT NULL,
+        name             TEXT NOT NULL,
+        mime             TEXT NOT NULL,
+        kind             TEXT NOT NULL,
+        size             INTEGER NOT NULL,
+        data             BLOB NOT NULL,
+        created_at       TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_thread_attach_comment ON thread_attachments (comment_id);
+    CREATE INDEX IF NOT EXISTS idx_thread_attach_thread ON thread_attachments (client_id, thread_type, thread_id);
+`);
+const THREAD_FILE_LIMITS = { bytes: 10 * 1024 * 1024, perMessage: 5, pendingPerUser: 20, pendingHours: 24 };
 const threadUserName = (userId, snapshot) => { const u = userId == null ? null : db.prepare('SELECT name, username FROM users WHERE id = ?').get(userId); return u ? (implementationLine(u.name) || u.username) : (snapshot || ''); };
 const threadLastRead = (userId, type, id) => { const r = db.prepare('SELECT last_read_comment_id AS n FROM thread_reads WHERE user_id = ? AND thread_type = ? AND thread_id = ?').get(userId, type, id); return r ? r.n : 0; };
 // El texto de un comentario: varias líneas, sin caracteres de control, sin espacios en los extremos.
@@ -20475,6 +20495,9 @@ function listThreadComments(clientId, userId, type, id, { after, limit } = {}) {
     const reactionRows = page.length ? db.prepare(`SELECT comment_id AS commentId, reaction, user_id AS userId FROM thread_comment_reactions WHERE comment_id IN (${marks}) ORDER BY created_at, rowid`).all(...page.map((r) => r.id)) : [];
     const reactionsOf = new Map();
     reactionRows.forEach((x) => { if (!reactionsOf.has(x.commentId)) reactionsOf.set(x.commentId, []); reactionsOf.get(x.commentId).push(x); });
+    const attachRows = page.length ? db.prepare(`SELECT id, comment_id AS commentId, name, mime, kind, size FROM thread_attachments WHERE comment_id IN (${marks}) ORDER BY id`).all(...page.map((r) => r.id)) : [];
+    const attachOf = new Map();
+    attachRows.forEach((a) => { if (!attachOf.has(a.commentId)) attachOf.set(a.commentId, []); attachOf.get(a.commentId).push({ id: a.id, name: a.name, mime: a.mime, kind: a.kind, size: a.size }); });
     const quoteIds = [...new Set(page.map((r) => r.reply_to_id).filter((v) => Number.isInteger(v)))];
     const quoted = new Map(quoteIds.length ? db.prepare(`SELECT id, author_user_id, author_name, body FROM thread_comments WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND id IN (${quoteIds.map(() => '?').join(',')})`).all(clientId, type, id, ...quoteIds).map((q) => [q.id, q]) : []);
     const comments = page.map((r) => {
@@ -20488,7 +20511,7 @@ function listThreadComments(clientId, userId, type, id, { after, limit } = {}) {
         }).filter(Boolean);
         const q = r.reply_to_id ? quoted.get(r.reply_to_id) : null;
         const replyTo = q ? { id: q.id, authorName: threadUserName(q.author_user_id, q.author_name), snippet: Array.from(String(q.body).replace(/\s+/g, ' ')).slice(0, 120).join('') } : (r.reply_to_id ? { id: r.reply_to_id, authorName: '', snippet: '' } : null);
-        return { id: r.id, authorId: r.author_user_id, authorName: names.get(r.author_user_id), body: r.body, createdAt: r.created_at, mentions, mentionsAll: all, mentionsMe: mentions.some((m) => m.userId === userId) || (all && r.author_user_id !== userId), isMine: r.author_user_id === userId, reactions, replyTo };
+        return { id: r.id, authorId: r.author_user_id, authorName: names.get(r.author_user_id), body: r.body, createdAt: r.created_at, mentions, mentionsAll: all, mentionsMe: mentions.some((m) => m.userId === userId) || (all && r.author_user_id !== userId), isMine: r.author_user_id === userId, reactions, replyTo, attachments: attachOf.get(r.id) || [] };
     });
     const lastReadId = threadLastRead(userId, type, id);
     const unreadCount = db.prepare('SELECT COUNT(*) AS n FROM thread_comments WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND id > ? AND author_user_id != ?').get(clientId, type, id, lastReadId, userId).n;
@@ -20499,7 +20522,15 @@ function addThreadComment(clientId, userId, type, id, fields, participantIds, op
     const maxComments = (options && options.maxComments) || THREAD_LIMITS.commentsPerThread;
     const f = fields && typeof fields === 'object' ? fields : {};
     const body = typeof f.body === 'string' ? threadText(f.body) : '';
-    if (!body) return { error: 'THREAD_BODY_REQUIRED' };
+    // archivos ya subidos (ver addThreadAttachment): hasta 5, míos, de este hilo y todavía sin mensaje; con archivos el texto puede ir vacío
+    let attachmentIds = [];
+    if (f.attachmentIds != null) {
+        if (!Array.isArray(f.attachmentIds) || f.attachmentIds.length > THREAD_FILE_LIMITS.perMessage || !(options && options.allowFiles)) return { error: 'THREAD_ATTACHMENT_INVALID' };
+        attachmentIds = f.attachmentIds.map((v) => Number(v));
+        const mine = attachmentIds.length ? db.prepare(`SELECT id FROM thread_attachments WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND comment_id IS NULL AND uploader_user_id = ? AND id IN (${attachmentIds.map(() => '?').join(',')})`).all(clientId, type, id, userId, ...attachmentIds) : [];
+        if (new Set(attachmentIds).size !== attachmentIds.length || attachmentIds.some((v) => !Number.isInteger(v)) || mine.length !== attachmentIds.length) return { error: 'THREAD_ATTACHMENT_INVALID' };
+    }
+    if (!body && !attachmentIds.length) return { error: 'THREAD_BODY_REQUIRED' };
     if (workPlanLen(body) > THREAD_LIMITS.body) return { error: 'THREAD_BODY_TOO_LONG' };
     // @todos: solo si el hilo lo permite (grupos) y quien comenta tiene la hoja; el texto debe traer «@todos» (la marca sin la palabra no se acepta)
     const mentionAll = f.mentionAll === true;
@@ -20529,11 +20560,33 @@ function addThreadComment(clientId, userId, type, id, fields, participantIds, op
             .run(clientId, type, id, userId, threadUserName(userId, ''), body, now, mentionAll ? 1 : 0, replyTo).lastInsertRowid);
         const ins = db.prepare('INSERT INTO thread_comment_mentions (comment_id, user_id) VALUES (?, ?)');
         mentions.forEach((m) => ins.run(commentId, m));
+        attachmentIds.forEach((aid) => db.prepare('UPDATE thread_attachments SET comment_id = ? WHERE id = ?').run(commentId, aid));
         db.prepare('INSERT INTO thread_reads (user_id, thread_type, thread_id, last_read_comment_id, updated_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id, thread_type, thread_id) DO UPDATE SET last_read_comment_id = excluded.last_read_comment_id, updated_at = excluded.updated_at')
             .run(userId, type, id, commentId, now);
     })();
     const listed = listThreadComments(clientId, userId, type, id, { after: commentId - 1, limit: 1 });
     return { comment: listed.comments[0], unreadCount: 0 };
+}
+// Subir un archivo a un hilo (todavía sin mensaje): { name, mime, kind, data }. Devuelve su ficha; { error } si ya hay demasiados sin enviar.
+function addThreadAttachment(clientId, userId, type, id, file) {
+    const cutoff = new Date(Date.now() - THREAD_FILE_LIMITS.pendingHours * 3600 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    db.prepare('DELETE FROM thread_attachments WHERE comment_id IS NULL AND created_at < ?').run(cutoff);
+    const pending = db.prepare('SELECT COUNT(*) AS n FROM thread_attachments WHERE client_id = ? AND uploader_user_id = ? AND comment_id IS NULL').get(clientId, userId).n;
+    if (pending >= THREAD_FILE_LIMITS.pendingPerUser) return { error: 'THREAD_ATTACHMENT_LIMIT' };
+    const newId = Number(db.prepare('INSERT INTO thread_attachments (client_id, thread_type, thread_id, uploader_user_id, name, mime, kind, size, data, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(clientId, type, id, userId, file.name, file.mime, file.kind, file.data.length, file.data, workPlanNow()).lastInsertRowid);
+    return { attachment: { id: newId, name: file.name, mime: file.mime, kind: file.kind, size: file.data.length } };
+}
+// Un archivo de un hilo: ya enviado (cualquiera del hilo) o todavía sin enviar (solo quien lo subió).
+function getThreadAttachment(clientId, userId, type, id, fileId) {
+    const row = db.prepare('SELECT * FROM thread_attachments WHERE id = ? AND client_id = ? AND thread_type = ? AND thread_id = ?').get(Number(fileId), clientId, type, id);
+    if (!row) return null;
+    if (row.comment_id == null && row.uploader_user_id !== userId) return null;
+    return row;
+}
+// Quitar un archivo que se subió y todavía no se envió (el de un mensaje ya enviado no se borra).
+function deleteThreadAttachment(clientId, userId, type, id, fileId) {
+    return db.prepare('DELETE FROM thread_attachments WHERE id = ? AND client_id = ? AND thread_type = ? AND thread_id = ? AND comment_id IS NULL AND uploader_user_id = ?').run(Number(fileId), clientId, type, id, userId).changes > 0;
 }
 // Poner o quitar MI reacción a un comentario del hilo (en: true = poner, false = quitar). Devuelve las reacciones de ese comentario. Reacciones válidas: THREAD_REACTIONS.
 function setThreadReaction(clientId, userId, type, id, commentId, reaction, on) {
@@ -20693,25 +20746,25 @@ db.exec(`
 // o la sección General entera) da todo, y la administración del cliente siempre tiene todo. Quien solo tenga una hoja usa Mensajes con esa parte.
 // Conecta (antes «Mensajes», 2026-11-30): además, la hoja «Pantalla completa» (msg-pantalla) abre la pantalla de tres columnas (Conecta.html).
 // «Mencionar a todos» (msg-mencionar-todos) es la excepción de la regla del botón completo: avisa a todo un grupo, así que NO la trae el permiso de antes ni la sección General entera; solo la hoja marcada y la administración del cliente.
-const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos' };
+const MESSAGE_NODES = { chats: 'msg-chats', groups: 'msg-grupos', createGroup: 'msg-crear-grupo', fullScreen: 'msg-pantalla', mentionAll: 'msg-mencionar-todos', files: 'msg-archivos' };
 function messagesNodesOf(grants) {
     const whole = grants.some((g) => g.sectionId === 'main' && (!g.itemId || (g.itemId === 'btn-mensajes' && !g.submenuId)));
     const subs = new Set(grants.filter((g) => g.sectionId === 'main' && g.itemId === 'btn-mensajes' && g.submenuId).map((g) => g.submenuId));
     const mentionAll = subs.has(MESSAGE_NODES.mentionAll);
-    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll };
-    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll };
+    if (whole) return { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll, files: true };
+    return { chats: subs.has(MESSAGE_NODES.chats), groups: subs.has(MESSAGE_NODES.groups), createGroup: subs.has(MESSAGE_NODES.createGroup), fullScreen: subs.has(MESSAGE_NODES.fullScreen), mentionAll, files: subs.has(MESSAGE_NODES.files) };
 }
 // Devuelve una función(userId) → { any, chats, groups, createGroup }: lo que esa persona puede hacer en Mensajes (el contrato y el Estatus se leen una sola vez).
 function messagesNodesChecker(clientId) {
     const contracted = getClientModuleKeys(clientId).includes('btn-mensajes');
     const status = resolveMasterNodeStatus('main', 'btn-mensajes', null, getLimitsContext(clientId).overrides);
-    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false };
+    const none = { any: false, chats: false, groups: false, createGroup: false, fullScreen: false, mentionAll: false, files: false };
     return (userId) => {
         if (!contracted) return none;
         const account = db.prepare('SELECT is_test_account AS isTest, is_client_admin AS isAdmin FROM users WHERE id = ? AND client_id = ?').get(userId, clientId);
         if (!account) return none;
         if (!account.isTest && !new Set(getUserVisibleStatuses(userId)).has(status)) return none;
-        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true } : messagesNodesOf(getUserEffectiveGrants(userId));
+        const nodes = account.isAdmin ? { chats: true, groups: true, createGroup: true, fullScreen: true, mentionAll: true, files: true } : messagesNodesOf(getUserEffectiveGrants(userId));
         // «Pantalla completa» sola no deja usar Conecta: necesita alguna otra parte (Chats o Grupos) para tener qué mostrar
         return { ...nodes, any: nodes.chats || nodes.groups || nodes.createGroup };
     };
@@ -20781,7 +20834,7 @@ function resolveChatThread(clientId, userId, id) {
     const other = db.prepare('SELECT active FROM users WHERE id = ?').get(otherId);
     const active = !!other && other.active !== 0;
     return {
-        label: threadUserName(otherId, ''), canRead: true, canPost: active, postError: active ? null : 'MESSAGES_PERSON_INACTIVE', canMention: false, participants: [], maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true,
+        label: threadUserName(otherId, ''), canRead: true, canPost: active, postError: active ? null : 'MESSAGES_PERSON_INACTIVE', canMention: false, participants: [], maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true, canFiles: !!messagesNodesChecker(clientId)(userId).files,
         afterPost: () => db.prepare('UPDATE chat_conversations SET last_message_at = ? WHERE id = ?').run(workPlanNow(), conv.id),
     };
 }
@@ -20866,7 +20919,7 @@ function resolveGroupThread(clientId, userId, id) {
     const g = getChatGroup(clientId, userId, id);
     if (!g) return null;
     return {
-        label: g.name, canRead: true, canPost: true, postError: null, canMention: true, participants: g.members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name })), maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true,
+        label: g.name, canRead: true, canPost: true, postError: null, canMention: true, participants: g.members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name })), maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true, canFiles: !!messagesNodesChecker(clientId)(userId).files,
         // @todos: con la hoja «Mencionar a todos» (y si el grupo tiene a alguien más)
         canMentionAll: !!messagesNodesChecker(clientId)(userId).mentionAll && g.members.filter((m) => m.active && m.id !== userId).length > 0,
         afterPost: () => db.prepare('UPDATE chat_groups SET last_message_at = ? WHERE id = ?').run(workPlanNow(), g.id),
@@ -20988,7 +21041,7 @@ function messagesSummary(clientId, userId) {
     const hasPlans = workPlanScreenChecker(clientId)(userId);
     const unreadComments = hasPlans ? countUnreadComments(clientId, userId, { chats: false }) : 0;
     const newPlans = hasPlans ? countNewWorkPlans(clientId, userId) : 0;
-    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, total: chat.unreadMessages + unreadComments + newPlans, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll } };
+    return { unreadMessages: chat.unreadMessages, unreadChats: chat.unreadChats, unreadGroups: chat.unreadGroups, unreadComments, newPlans, total: chat.unreadMessages + unreadComments + newPlans, can: { chats: nodes.chats, groups: nodes.groups, createGroup: nodes.createGroup, fullScreen: nodes.fullScreen, mentionAll: nodes.mentionAll, files: nodes.files } };
 }
 const noticeDay = (ymd, add) => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + add)).toISOString().slice(0, 10); };
 const noticeUtc = (ymd) => { const [y, m, d] = ymd.split('-').map(Number); return Date.UTC(y, m - 1, d); };
@@ -24501,5 +24554,5 @@ module.exports = {
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, TEAM_LIMITS, teamActivityState, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem,
     addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan,
     MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices,
-    THREAD_LIMITS, THREAD_REACTIONS, listThreadComments, addThreadComment, setThreadReaction, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
+    THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, listThreadComments, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
 };

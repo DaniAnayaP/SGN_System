@@ -12,6 +12,7 @@
             { "id": "msg-grupos", "labelKey": "main.messagesNode_groups", "icon": "bx-group", "href": "#", "permissionOnly": true },
             { "id": "msg-crear-grupo", "labelKey": "main.messagesNode_createGroup", "icon": "bx-plus-circle", "href": "#", "permissionOnly": true },
             { "id": "msg-pantalla", "labelKey": "main.messagesNode_fullScreen", "icon": "bx-fullscreen", "href": "#", "permissionOnly": true },
+            { "id": "msg-archivos", "labelKey": "main.messagesNode_files", "icon": "bx-paperclip", "href": "#", "permissionOnly": true },
             { "id": "msg-mencionar-todos", "labelKey": "main.messagesNode_mentionAll", "icon": "bx-at", "href": "#", "permissionOnly": true }
           ]
         },

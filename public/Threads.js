@@ -61,8 +61,14 @@ function mount(container, options) {
     const chatWording = options.chat === true || (options.mentions === false && options.comments !== true);
     const placeholderKey = options.chat === true ? 'main.thrChatPlaceholder' : (options.mentions === false ? (chatWording ? 'main.thrChatPlaceholder' : 'main.thrPlainPlaceholder') : 'main.thrPlaceholder');
     let comments = [];
-    let state = { loaded: false, error: '', canPost: false, canMentionAll: false, canReact: false, canReply: false, people: [], label: '', lastReadId: 0, hasMore: false, busy: false };
+    let state = { loaded: false, error: '', canPost: false, canMentionAll: false, canReact: false, canReply: false, canFiles: false, people: [], label: '', lastReadId: 0, hasMore: false, busy: false };
     let replyingTo = null; // { id, authorName, snippet }: el mensaje que se está citando al responder
+    let pendingFiles = []; // archivos ya subidos que van en el próximo mensaje: { id, name, kind, size }
+    let uploading = 0; // cuántos se están subiendo
+    const filesBase = `${BASE}/${encodeURIComponent(type)}/${encodeURIComponent(id)}/files`;
+    const FILE_MAX = 10 * 1024 * 1024; // lo mismo que el servidor (THREAD_FILE_LIMITS)
+    const FILE_ACCEPT = '.jpg,.jpeg,.png,.gif,.webp,.pdf,.xlsx,.xls,.docx,.doc,.pptx,.ppt,.csv,.txt,.zip,image/*';
+    const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
     let unreadFrom = 0; // id del primer comentario sin leer al abrir (para la línea «Sin leer»); 0 = ninguno
     const mentioned = new Map(); // nombre → id de lo elegido con «@»
     let suggestions = [];
@@ -89,6 +95,16 @@ function mount(container, options) {
         const reply = state.canReply && state.canPost ? `<button type="button" class="thr-react thr-reply-btn" data-thr="reply" data-cid="${c.id}" title="${esc(t('main.thrReply'))}" aria-label="${esc(t('main.thrReply'))}" data-help-key="thrReply"><i class="bx bx-reply" aria-hidden="true"></i></button>` : '';
         return `<div class="thr-acts">${react}${reply}</div>`;
     }
+    // los archivos de un mensaje: las fotos se ven ahí mismo (tocarlas abre la grande) y lo demás se baja
+    function filesHtml(c) {
+        if (!(c.attachments && c.attachments.length)) return '';
+        return `<div class="thr-files">${c.attachments.map((a) => {
+            const href = `${filesBase}/${a.id}`;
+            return a.kind === 'image'
+                ? `<a class="thr-img" href="${href}" target="_blank" rel="noopener" title="${esc(a.name)}"><img src="${href}" alt="${esc(a.name)}" loading="lazy"></a>`
+                : `<a class="thr-file" href="${href}" download="${esc(a.name)}" title="${esc(a.name)}"><i class="bx bx-file" aria-hidden="true"></i><span>${esc(a.name)}</span><small>${esc(sizeText(a.size))}</small></a>`;
+        }).join('')}</div>`;
+    }
     function quoteHtml(c) {
         if (!c.replyTo) return '';
         const q = c.replyTo;
@@ -102,7 +118,7 @@ function mount(container, options) {
         comments.forEach((c) => {
             if (unreadFrom && c.id === unreadFrom) html += `<div class="thr-unread"><span>${esc(t('main.thrUnread'))}</span></div>`;
             html += `<div class="thr-msg${c.isMine ? ' thr-mine' : ''}${c.mentionsMe ? ' thr-mentions-me' : ''}" data-cid="${c.id}"><span class="thr-av" aria-hidden="true">${esc(initials(c.authorName))}</span>
-                <div class="thr-bubble"><div class="thr-by"><b>${esc(c.isMine ? t('main.thrYou') : c.authorName)}</b><time datetime="${esc(c.createdAt)}" title="${esc(`${c.createdAt} UTC`)}">${esc(stampText(c.createdAt))}</time></div>${quoteHtml(c)}<div class="thr-body">${bodyHtml(c)}</div>${actionsHtml(c)}</div></div>`;
+                <div class="thr-bubble"><div class="thr-by"><b>${esc(c.isMine ? t('main.thrYou') : c.authorName)}</b><time datetime="${esc(c.createdAt)}" title="${esc(`${c.createdAt} UTC`)}">${esc(stampText(c.createdAt))}</time></div>${quoteHtml(c)}${c.body ? `<div class="thr-body">${bodyHtml(c)}</div>` : ''}${filesHtml(c)}${actionsHtml(c)}</div></div>`;
         });
         if (state.hasMore) html += `<button type="button" class="btn btn-secondary thr-more" data-thr="more" data-help-key="hilos_verMas">${esc(t('main.thrMore'))}</button>`;
         const atBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 60;
@@ -114,9 +130,9 @@ function mount(container, options) {
         if (!state.canPost) { composeEl.innerHTML = `<p class="thr-note">${esc(t('main.thrReadOnly'))}</p>`; return; }
         const keep = composeEl.querySelector('textarea');
         if (keep) return; // ya está dibujado: no se pierde lo que se estaba escribiendo
-        composeEl.innerHTML = `<div class="thr-replying" hidden></div><div class="thr-sug" hidden role="listbox" aria-label="${esc(t('main.thrMentionHint'))}"></div>
+        composeEl.innerHTML = `<div class="thr-replying" hidden></div><div class="thr-pending" hidden></div><div class="thr-sug" hidden role="listbox" aria-label="${esc(t('main.thrMentionHint'))}"></div>
             <textarea class="thr-input" rows="2" maxlength="${MAX_BODY}" placeholder="${esc(t(placeholderKey))}" aria-label="${esc(t(placeholderKey))}" data-help-key="thrCompose"></textarea>
-            <div class="thr-actions"><span class="thr-hint">${esc(t(options.mentions === false ? 'main.thrChatHint' : (state.canMentionAll ? 'main.thrMentionHintAll' : 'main.thrMentionHint')))}</span><button type="button" class="btn thr-send" data-thr="send" data-help-key="thrSend">${esc(t('main.thrSend'))}</button></div>
+            <div class="thr-actions">${state.canFiles ? `<button type="button" class="thr-attach" data-thr="attach" aria-label="${esc(t('main.thrAttach'))}" title="${esc(t('main.thrAttach'))}" data-help-key="thrAttach"><i class="bx bx-paperclip" aria-hidden="true"></i></button><input type="file" class="thr-file-input" multiple accept="${FILE_ACCEPT}" hidden>` : ''}<span class="thr-hint">${esc(t(options.mentions === false ? 'main.thrChatHint' : (state.canMentionAll ? 'main.thrMentionHintAll' : 'main.thrMentionHint')))}</span><button type="button" class="btn thr-send" data-thr="send" data-help-key="thrSend">${esc(t('main.thrSend'))}</button></div>
             <p class="admin-error thr-form-error" role="alert" hidden></p>`;
     }
     // «Respondiendo a …» arriba del campo de texto, con su cancelar
@@ -126,6 +142,30 @@ function mount(container, options) {
         if (!replyingTo) { bar.hidden = true; bar.innerHTML = ''; return; }
         bar.innerHTML = `<span><b>${esc(t('main.thrReplying', { name: replyingTo.authorName }))}</b> ${esc(replyingTo.snippet)}</span><button type="button" data-thr="cancelreply" aria-label="${esc(t('main.thrReplyCancel'))}" title="${esc(t('main.thrReplyCancel'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
         bar.hidden = false;
+    }
+    // Los archivos que van en el próximo mensaje: cada uno con su nombre y su ×
+    function drawPending() {
+        const box = composeEl.querySelector('.thr-pending');
+        if (!box) return;
+        if (!pendingFiles.length && !uploading) { box.hidden = true; box.innerHTML = ''; return; }
+        box.innerHTML = pendingFiles.map((f) => `<span class="thr-chip"><i class="bx ${f.kind === 'image' ? 'bx-image' : 'bx-file'}" aria-hidden="true"></i><span>${esc(f.name)}</span><small>${esc(sizeText(f.size))}</small><button type="button" data-thr="unattach" data-fid="${f.id}" aria-label="${esc(t('main.thrAttachRemove', { name: f.name }))}" title="${esc(t('main.thrAttachRemove', { name: f.name }))}"><i class="bx bx-x" aria-hidden="true"></i></button></span>`).join('')
+            + (uploading ? `<span class="thr-chip thr-chip-up">${esc(t('main.thrAttachUploading'))}</span>` : '');
+        box.hidden = false;
+    }
+    async function uploadFiles(fileList) {
+        for (const file of Array.from(fileList)) {
+            if (pendingFiles.length + uploading >= 5) { showError(t('main.thrErr_THREAD_ATTACHMENT_INVALID')); break; }
+            if (file.size > FILE_MAX) { showError(t('main.thrFileTooBig', { name: file.name })); continue; }
+            showError('');
+            uploading += 1; drawPending();
+            try {
+                const res = await fetch(filesBase, { method: 'POST', credentials: 'include', headers: { 'Content-Type': file.type || 'application/octet-stream', 'X-File-Name': encodeURIComponent(file.name) }, body: file });
+                const out = await res.json().catch(() => ({}));
+                if (!res.ok) { const err = new Error(out.error || 'failed'); err.body = out; throw err; }
+                pendingFiles.push(out.attachment);
+            } catch (err) { showError(errText(err)); }
+            uploading -= 1; drawPending();
+        }
     }
     async function toggleReaction(commentId, reaction) {
         const c = comments.find((x) => x.id === commentId);
@@ -145,7 +185,7 @@ function mount(container, options) {
         try {
             const out = await api('GET', `${commentsUrl}?limit=200`);
             comments = out.comments || [];
-            state = { ...state, loaded: true, error: '', canPost: !!out.canPost, canMentionAll: !!out.canMentionAll, canReact: !!out.canReact, canReply: !!out.canReply, people: out.people || [], label: out.label || '', lastReadId: out.lastReadId || 0, hasMore: !!out.hasMore };
+            state = { ...state, loaded: true, error: '', canPost: !!out.canPost, canMentionAll: !!out.canMentionAll, canReact: !!out.canReact, canReply: !!out.canReply, canFiles: !!out.canFiles, people: out.people || [], label: out.label || '', lastReadId: out.lastReadId || 0, hasMore: !!out.hasMore };
             const firstUnread = comments.find((c) => !c.isMine && c.id > state.lastReadId);
             unreadFrom = firstUnread ? firstUnread.id : 0;
             if (options.onLabel) options.onLabel(state.label);
@@ -217,7 +257,8 @@ function mount(container, options) {
         const input = composeEl.querySelector('textarea');
         if (!input || state.busy) return;
         const body = input.value.trim();
-        if (!body) { showError(t('main.thrErr_THREAD_BODY_REQUIRED')); return; }
+        if (uploading) return; // todavía se están subiendo archivos
+        if (!body && !pendingFiles.length) { showError(t('main.thrErr_THREAD_BODY_REQUIRED')); return; }
         const mentions = options.mentions === false ? [] : [...mentioned.entries()].filter(([name]) => body.includes(`@${name}`)).map(([, userId]) => userId);
         const mentionAll = options.mentions !== false && state.canMentionAll && mentionAllPicked && /(^|\s)@todos(\s|$|[.,;:!?])/i.test(body);
         // @todos avisa a todo el grupo: antes de enviar se confirma a cuántas personas llega
@@ -229,7 +270,10 @@ function mount(container, options) {
         try {
             const payload = mentionAll ? { body, mentions, mentionAll: true } : { body, mentions };
             if (replyingTo) payload.replyTo = replyingTo.id;
+            if (pendingFiles.length) payload.attachmentIds = pendingFiles.map((f) => f.id);
             const out = await api('POST', commentsUrl, payload);
+            pendingFiles = [];
+            drawPending();
             input.value = '';
             mentioned.clear();
             mentionAllPicked = false;
@@ -297,6 +341,13 @@ function mount(container, options) {
         if (op === 'send') send();
         else if (op === 'more') loadMore();
         else if (op === 'react') toggleReaction(Number(btn.dataset.cid), btn.dataset.r);
+        else if (op === 'attach') { const fi = composeEl.querySelector('.thr-file-input'); if (fi) fi.click(); }
+        else if (op === 'unattach') {
+            const fid = Number(btn.dataset.fid);
+            pendingFiles = pendingFiles.filter((f) => f.id !== fid);
+            drawPending();
+            api('DELETE', `${filesBase}/${fid}`).catch(() => {}); // el servidor lo borra; si falla, a las 24 horas se limpia solo
+        }
         else if (op === 'reply') {
             const c = comments.find((x) => x.id === Number(btn.dataset.cid));
             if (c) { replyingTo = { id: c.id, authorName: c.isMine ? t('main.thrYou') : c.authorName, snippet: Array.from(String(c.body).replace(/\s+/g, ' ')).slice(0, 90).join('') }; drawReplying(); const ta = composeEl.querySelector('textarea'); if (ta) ta.focus(); }
@@ -309,6 +360,7 @@ function mount(container, options) {
         else if (op === 'pick') { const person = btn.dataset.user === 'all' ? { id: 'all', name: 'todos', all: true } : state.people.find((p) => p.id === Number(btn.dataset.user)); const input = composeEl.querySelector('textarea'); if (person && input) pick(input, person); }
     };
     const onInput = (event) => { if (event.target.matches('textarea.thr-input')) updateSuggestions(event.target); };
+    const onChange = (event) => { if (event.target.matches('input.thr-file-input')) { const picked = Array.from(event.target.files || []); event.target.value = ''; if (picked.length) uploadFiles(picked); } };
     const onKey = (event) => {
         if (!event.target.matches('textarea.thr-input')) return;
         const box = composeEl.querySelector('.thr-sug');
@@ -320,13 +372,14 @@ function mount(container, options) {
     };
     container.addEventListener('click', onClick);
     container.addEventListener('input', onInput);
+    container.addEventListener('change', onChange);
     container.addEventListener('keydown', onKey);
     timer = setInterval(poll, POLL_MS);
     renderList();
     load();
     return {
         refresh: load,
-        destroy() { destroyed = true; clearInterval(timer); container.removeEventListener('click', onClick); container.removeEventListener('input', onInput); container.removeEventListener('keydown', onKey); },
+        destroy() { destroyed = true; clearInterval(timer); container.removeEventListener('click', onClick); container.removeEventListener('input', onInput); container.removeEventListener('change', onChange); container.removeEventListener('keydown', onKey); },
     };
 }
 

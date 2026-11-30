@@ -8017,6 +8017,18 @@
     "thrReactEnterado": "Enterado",
     "thrReactLike": "Me gusta",
     "thrReactAgree": "De acuerdo",
+    "thrAttach": "Adjuntar archivo o foto",
+    "thrAttachRemove": "Quitar {name}",
+    "thrAttachUploading": "Subiendo…",
+    "thrFileTooBig": "«{name}» pesa más de 10 MB.",
+    "thrErr_THREAD_ATTACHMENT_INVALID": "Esos archivos ya no se pueden enviar: súbelos otra vez (hasta 5 por mensaje).",
+    "thrErr_THREAD_ATTACHMENT_LIMIT": "Tienes demasiados archivos sin enviar: envía o quita algunos.",
+    "thrErr_THREAD_FILE_FORBIDDEN": "No tienes la hoja «Archivos y fotos» de Conecta.",
+    "thrErr_THREAD_FILE_EMPTY": "No llegó ningún archivo.",
+    "thrErr_THREAD_FILE_TYPE": "Ese tipo de archivo no se acepta: sube una imagen, un PDF, Excel, Word, PowerPoint, texto, CSV o ZIP.",
+    "thrErr_THREAD_FILE_SIZE": "El archivo pesa demasiado (hasta 10 MB).",
+    "msgAttachment": "Archivo adjunto",
+    "messagesNode_files": "Archivos y fotos",
     "thrErr_THREAD_REPLY_INVALID": "Ese mensaje ya no se puede citar.",
     "thrErr_THREAD_REACTION_INVALID": "Esa reacción no existe.",
     "thrErr_THREAD_COMMENT_NOT_FOUND": "Ese mensaje ya no existe.",
@@ -10676,6 +10688,10 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "thrAttach": {
+      "what": "Adjunta fotos o archivos al mensaje (hasta 5, de hasta 10 MB cada uno): imágenes, PDF, Excel, Word, PowerPoint, texto, CSV o ZIP. Las fotos se ven dentro del mensaje y lo demás se baja al tocarlo. Puedes enviar solo archivos, sin texto. Necesitas la hoja «Archivos y fotos» del árbol de accesos.",
+      "example": "Adjuntar la remisión en PDF al chat de recibo"
+    },
     "thrReact": {
       "what": "Reacciona a un mensaje: «Enterado» (ya lo leí y me doy por enterado), «Me gusta» o «De acuerdo». El número dice cuántas personas reaccionaron y al sobreponer salen sus nombres. Tocar otra vez quita tu reacción. Solo en chats y grupos.",
       "example": "«Enterado» al aviso de la junta de las 10"

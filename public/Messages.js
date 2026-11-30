@@ -102,10 +102,10 @@ function item({ av, avClass, title, time, text, tags, unread, attrs }) {
         <span class="msg-main"><span class="msg-top"><b>${esc(title)}</b><time>${esc(time || '')}</time></span><span class="msg-text">${esc(text || '')}</span>${tags ? `<span class="msg-tags">${tags}</span>` : ''}</span>
         ${unread ? `<span class="msg-count">${unread === true ? '' : esc(unread)}</span>` : '<span></span>'}</button>`;
 }
-const chatItem = (c) => item({ av: initials(c.userName), title: c.userName, time: whenText(c.lastAt), text: `${c.lastMine ? `${t('main.msgYou')}: ` : ''}${c.lastBody}`, tags: tag('chat'), unread: c.unreadCount || 0, attrs: `data-msg-chat="${c.id}"` });
+const chatItem = (c) => item({ av: initials(c.userName), title: c.userName, time: whenText(c.lastAt), text: `${c.lastMine ? `${t('main.msgYou')}: ` : ''}${c.lastBody || t('main.msgAttachment')}`, tags: tag('chat'), unread: c.unreadCount || 0, attrs: `data-msg-chat="${c.id}"` });
 function groupItem(g) {
     const first = String(g.lastAuthorName || '').trim().split(/\s+/)[0];
-    const text = g.lastBody ? `${g.lastMine ? t('main.msgYou') : first}: ${g.lastBody}` : t('main.msgGroupNoMsgs', { n: g.memberCount });
+    const text = g.lastAt ? `${g.lastMine ? t('main.msgYou') : first}: ${g.lastBody || t('main.msgAttachment')}` : t('main.msgGroupNoMsgs', { n: g.memberCount });
     const unread = g.unreadCount ? (g.mentionsMe ? `@${g.unreadCount}` : g.unreadCount) : 0;
     return item({ av: initials(g.name), avClass: 'msg-av-sq', title: g.name, time: whenText(g.lastAt || g.createdAt), text, tags: `${tag('group')}<span class="msg-tag">${esc(t('main.msgPeopleN', { n: g.memberCount }))}</span>`, unread, attrs: `data-msg-group="${g.id}"` });
 }
@@ -142,7 +142,7 @@ function planItem(p) {
 function mentionItem(m) {
     const first = String(m.authorName || '').trim().split(/\s+/)[0] || '—';
     const head = t(m.all ? 'main.msgMentionedAll' : 'main.msgMentionedBy', { name: first });
-    return item({ av: initials(m.authorName), avClass: 'msg-av-sq', title: m.groupName, time: whenText(m.createdAt), text: `${head}: ${m.body}`, tags: `${tag('group')}${m.all ? '<span class="msg-tag msg-tag-w">@todos</span>' : ''}`, unread: m.unread ? true : 0, attrs: `data-msg-group="${m.groupId}"` });
+    return item({ av: initials(m.authorName), avClass: 'msg-av-sq', title: m.groupName, time: whenText(m.createdAt), text: `${head}: ${m.body || t('main.msgAttachment')}`, tags: `${tag('group')}${m.all ? '<span class="msg-tag msg-tag-w">@todos</span>' : ''}`, unread: m.unread ? true : 0, attrs: `data-msg-group="${m.groupId}"` });
 }
 function emptyNote(key, params) { return `<p class="msg-empty">${esc(t(key, params))}</p>`; }
 
