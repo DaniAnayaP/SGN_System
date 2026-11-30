@@ -3899,7 +3899,8 @@ function collapsibleGroups(state) {
             groups.get(id).keys.push(k);
         });
     });
-    groups.forEach((g, id) => { if (g.keys.some((k) => pinned.has(k))) groups.delete(id); });
+    // Una columna fija (por omisión, la primera) se queda donde está: el grupo se contrae con el resto de sus columnas (antes un grupo con una columna fija no se podía contraer; Daniel, 2026-11-30, «contraer» en todas las tablas).
+    groups.forEach((g, id) => { g.keys = g.keys.filter((k) => !pinned.has(k)); if (!g.keys.length) groups.delete(id); });
     return groups;
 }
 // { hidden: columnas que se colapsan del todo, strips: Map(columna que queda como tira → { id, label, n }) }
@@ -9042,7 +9043,7 @@ function setColumnClassMeta(key, label, color) { classificationMetaById.set(key,
 function resolveGroupLabel(groupKey) {
     if (!groupKey) return '';
     const meta = classificationMetaById.get(groupKey);
-    return meta ? meta.label : t(groupKey);
+    return meta && meta.label ? meta.label : t(groupKey); // sin nombre propio (solo color), el de siempre en el idioma de la pantalla
 }
 // A column's own dot color -- an Árbol de Permisos Maestro admin-chosen
 // color first, COLUMN_GROUP_META's static swatch when it carries a
@@ -10930,6 +10931,9 @@ const COLUMN_GROUP_META = {
     'menu.classControlInterno': { swatch: 'var(--color-column-system-band-bg)', descKey: 'main.classControlInternoDesc' },
     'menu.classLoQueHace': { swatch: 'var(--color-do-band-bg)', descKey: 'main.classLoQueHaceDesc' },
     'menu.classDondeTrabaja': { swatch: 'var(--color-assign-band-bg)', descKey: 'main.classDondeTrabajaDesc' },
+    'menu.classUsuPersona': { swatch: 'var(--color-do-band-bg)', descKey: 'main.classUsuPersonaDesc' },
+    'menu.classUsuEstatus': { swatch: 'var(--color-assign-band-bg)', descKey: 'main.classUsuEstatusDesc' },
+    'menu.classUsuAccesos': { swatch: 'var(--color-report-calc-band-bg)', descKey: 'main.classUsuAccesosDesc' },
     'main.reportColBase': { swatch: 'var(--color-report-base-band-bg)', descKey: 'main.reportColBaseDesc' },
     'main.reportColCalc': { swatch: 'var(--color-report-calc-band-bg)', descKey: 'main.reportColCalcDesc' },
 };

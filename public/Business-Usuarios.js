@@ -17,6 +17,13 @@
 // Shell comes from Dashboard.js.
 // ---------------------------------------------------------------------------
 
+// Las tres clasificaciones de fábrica de la tabla (franjas de arriba del encabezado): solo traen su color; el nombre sale del idioma de la pantalla.
+if (Dashboard.setColumnClassMeta) {
+    Dashboard.setColumnClassMeta('menu.classUsuPersona', '', '#2f6aa5');
+    Dashboard.setColumnClassMeta('menu.classUsuEstatus', '', '#2a7a48');
+    Dashboard.setColumnClassMeta('menu.classUsuAccesos', '', '#4f58c2');
+}
+
 let users = [];
 let allowedSectionIds = null;
 let costCenters = [];
