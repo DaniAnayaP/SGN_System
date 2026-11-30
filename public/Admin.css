@@ -10409,6 +10409,11 @@ body.sgn-scroll-shell > main > .page-actions{ flex: none; }
 .thr-chip-up{ opacity: 0.75; padding-right: 0.6rem; }
 .thr-attach{ display: inline-grid; place-items: center; width: 1.9rem; height: 1.9rem; border: 1px solid var(--color-border); border-radius: 50%; background: var(--color-surface); color: inherit; cursor: pointer; font-size: 1.05rem; }
 .thr-attach:hover{ border-color: var(--color-accent); }
+.thr-deleted{ opacity: 0.6; font-style: italic; }
+.thr-edit{ display: flex; flex-direction: column; gap: 0.35rem; margin-top: 0.25rem; }
+.thr-edit-input{ width: 100%; box-sizing: border-box; padding: 0.4rem 0.6rem; border: 1px solid var(--color-accent); border-radius: 0.5rem; background: var(--color-surface); color: var(--color-text-primary); font-family: inherit; font-size: 0.82rem; resize: vertical; }
+.thr-edit-btns{ display: flex; gap: 0.4rem; }
+.thr-edit-btns .btn{ padding: 0.25rem 0.9rem; font-size: 0.74rem; }
 .thr-flash .thr-bubble{ animation: thr-flash 1.4s ease; }
 @keyframes thr-flash{ 0%, 60%{ box-shadow: 0 0 0 3px var(--color-accent); } 100%{ box-shadow: none; } }
 .thr-hint{ font-size: 0.68rem; opacity: 0.7; }

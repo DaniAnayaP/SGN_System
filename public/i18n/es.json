@@ -8022,6 +8022,16 @@
     "thrReactEnterado": "Enterado",
     "thrReactLike": "Me gusta",
     "thrReactAgree": "De acuerdo",
+    "thrEdit": "Editar mi mensaje",
+    "thrDelete": "Borrar mi mensaje",
+    "thrDeleted": "Mensaje eliminado",
+    "thrEdited": "editado",
+    "thrEditSave": "Guardar",
+    "thrEditCancel": "Cancelar",
+    "thrDeleteConfirm": "¿Borrar este mensaje? Para todos quedará como «Mensaje eliminado».",
+    "thrErr_THREAD_EDIT_FORBIDDEN": "Solo quien lo escribió puede editar o borrar este mensaje.",
+    "thrErr_THREAD_EDIT_EXPIRED": "Un mensaje se edita hasta 15 minutos después de enviarlo.",
+    "msgDeleted": "Mensaje eliminado",
     "thrAttach": "Adjuntar archivo o foto",
     "thrAttachRemove": "Quitar {name}",
     "thrAttachUploading": "Subiendo…",
@@ -10693,6 +10703,10 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "thrEdit": {
+      "what": "Edita o borra tu propio mensaje de un chat o grupo. Se edita hasta 15 minutos después de enviarlo y queda marcado «editado». Al borrarlo, para todos queda «Mensaje eliminado» (sin su texto, archivos ni reacciones); la administración del cliente conserva el texto para poder revisarlo.",
+      "example": "Corregir la hora de la junta dentro de los primeros 15 minutos"
+    },
     "grantSearch": {
       "what": "Busca un acceso por su nombre: abre todo el árbol y deja solo las filas que coinciden (con lo que tienen adentro: sus pantallas, columnas…) y las que las llevan (su área, su departamento). Al borrar lo escrito vuelve todo.",
       "example": "Escribir «temperaturas» para ver solo esa pantalla"

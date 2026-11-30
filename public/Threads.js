@@ -61,8 +61,10 @@ function mount(container, options) {
     const chatWording = options.chat === true || (options.mentions === false && options.comments !== true);
     const placeholderKey = options.chat === true ? 'main.thrChatPlaceholder' : (options.mentions === false ? (chatWording ? 'main.thrChatPlaceholder' : 'main.thrPlainPlaceholder') : 'main.thrPlaceholder');
     let comments = [];
-    let state = { loaded: false, error: '', canPost: false, canMentionAll: false, canReact: false, canReply: false, canFiles: false, people: [], label: '', lastReadId: 0, hasMore: false, busy: false };
+    let state = { loaded: false, error: '', canPost: false, canMentionAll: false, canReact: false, canReply: false, canFiles: false, canEdit: false, people: [], label: '', lastReadId: 0, hasMore: false, busy: false };
     let replyingTo = null; // { id, authorName, snippet }: el mensaje que se está citando al responder
+    let editingId = 0; // el mensaje propio que se está editando (en su mismo lugar)
+    let editWindowMs = 15 * 60 * 1000; // lo que dice el servidor (THREAD_EDIT_WINDOW_MS)
     let pendingFiles = []; // archivos ya subidos que van en el próximo mensaje: { id, name, kind, size }
     let uploading = 0; // cuántos se están subiendo
     const filesBase = `${BASE}/${encodeURIComponent(type)}/${encodeURIComponent(id)}/files`;
@@ -86,14 +88,21 @@ function mount(container, options) {
     // Reacciones (solo chats y grupos): «Enterado» es la que importa en lo ejecutivo (quién ya se dio por enterado)
     const REACTIONS = [['enterado', 'bx-check-double', 'main.thrReactEnterado'], ['like', 'bx-like', 'main.thrReactLike'], ['agree', 'bx-check-circle', 'main.thrReactAgree']];
     function actionsHtml(c) {
-        if (!state.canReact && !state.canReply) return '';
+        if (c.deleted) return '';
+        if (!state.canReact && !state.canReply && !state.canEdit) return '';
         const react = state.canReact ? REACTIONS.map(([key, icon, label]) => {
             const r = (c.reactions || []).find((x) => x.reaction === key);
             const title = r ? `${t(label)}: ${r.names.join(', ')}${r.count > r.names.length ? ` +${r.count - r.names.length}` : ''}` : t(label);
             return `<button type="button" class="thr-react${r && r.mine ? ' on' : ''}${r ? ' has' : ''}" data-thr="react" data-cid="${c.id}" data-r="${key}" aria-pressed="${!!(r && r.mine)}" title="${esc(title)}" aria-label="${esc(title)}" data-help-key="thrReact"><i class="bx ${icon}" aria-hidden="true"></i>${r ? `<span>${r.count}</span>` : ''}</button>`;
         }).join('') : '';
         const reply = state.canReply && state.canPost ? `<button type="button" class="thr-react thr-reply-btn" data-thr="reply" data-cid="${c.id}" title="${esc(t('main.thrReply'))}" aria-label="${esc(t('main.thrReply'))}" data-help-key="thrReply"><i class="bx bx-reply" aria-hidden="true"></i></button>` : '';
-        return `<div class="thr-acts">${react}${reply}</div>`;
+        // editar (mientras no pasen 15 minutos) y borrar: solo mis mensajes
+        const stamp = stampDate(c.createdAt).getTime();
+        const canEditNow = state.canEdit && c.isMine && Number.isFinite(stamp) && Date.now() - stamp < editWindowMs;
+        const own = state.canEdit && c.isMine
+            ? `${canEditNow ? `<button type="button" class="thr-react" data-thr="edit" data-cid="${c.id}" title="${esc(t('main.thrEdit'))}" aria-label="${esc(t('main.thrEdit'))}" data-help-key="thrEdit"><i class="bx bx-edit-alt" aria-hidden="true"></i></button>` : ''}<button type="button" class="thr-react" data-thr="delete" data-cid="${c.id}" title="${esc(t('main.thrDelete'))}" aria-label="${esc(t('main.thrDelete'))}" data-help-key="thrEdit"><i class="bx bx-trash" aria-hidden="true"></i></button>`
+            : '';
+        return `<div class="thr-acts">${react}${reply}${own}</div>`;
     }
     // los archivos de un mensaje: las fotos se ven ahí mismo (tocarlas abre la grande) y lo demás se baja
     function filesHtml(c) {
@@ -108,7 +117,7 @@ function mount(container, options) {
     function quoteHtml(c) {
         if (!c.replyTo) return '';
         const q = c.replyTo;
-        return `<a class="thr-quote" href="#" data-thr="goto" data-cid="${q.id}"><b>${esc(q.authorName || t('main.thrQuoteGone'))}</b><span>${esc(q.snippet || '')}</span></a>`;
+        return `<a class="thr-quote" href="#" data-thr="goto" data-cid="${q.id}"><b>${esc(q.authorName || t('main.thrQuoteGone'))}</b><span>${esc(q.deleted ? t('main.thrDeleted') : (q.snippet || ''))}</span></a>`;
     }
     function renderList() {
         if (!state.loaded) { listEl.innerHTML = `<p class="thr-note">${esc(t('main.thrLoading'))}</p>`; return; }
@@ -118,7 +127,7 @@ function mount(container, options) {
         comments.forEach((c) => {
             if (unreadFrom && c.id === unreadFrom) html += `<div class="thr-unread"><span>${esc(t('main.thrUnread'))}</span></div>`;
             html += `<div class="thr-msg${c.isMine ? ' thr-mine' : ''}${c.mentionsMe ? ' thr-mentions-me' : ''}" data-cid="${c.id}"><span class="thr-av" aria-hidden="true">${esc(initials(c.authorName))}</span>
-                <div class="thr-bubble"><div class="thr-by"><b>${esc(c.isMine ? t('main.thrYou') : c.authorName)}</b><time datetime="${esc(c.createdAt)}" title="${esc(`${c.createdAt} UTC`)}">${esc(stampText(c.createdAt))}</time></div>${quoteHtml(c)}${c.body ? `<div class="thr-body">${bodyHtml(c)}</div>` : ''}${filesHtml(c)}${actionsHtml(c)}</div></div>`;
+                <div class="thr-bubble"><div class="thr-by"><b>${esc(c.isMine ? t('main.thrYou') : c.authorName)}</b><time datetime="${esc(c.createdAt)}" title="${esc(`${c.createdAt} UTC`)}">${esc(stampText(c.createdAt))}${c.edited ? ` · ${esc(t('main.thrEdited'))}` : ''}</time></div>${c.deleted ? `<div class="thr-body thr-deleted">${esc(t('main.thrDeleted'))}</div>` : (editingId === c.id ? `<div class="thr-edit"><textarea class="thr-edit-input" rows="2" maxlength="${MAX_BODY}" aria-label="${esc(t('main.thrEdit'))}">${esc(c.body)}</textarea><div class="thr-edit-btns"><button type="button" class="btn thr-send" data-thr="editsave" data-cid="${c.id}">${esc(t('main.thrEditSave'))}</button><button type="button" class="btn btn-secondary" data-thr="editcancel">${esc(t('main.thrEditCancel'))}</button></div></div>` : `${quoteHtml(c)}${c.body ? `<div class="thr-body">${bodyHtml(c)}</div>` : ''}${filesHtml(c)}${actionsHtml(c)}`)}</div></div>`;
         });
         if (state.hasMore) html += `<button type="button" class="btn btn-secondary thr-more" data-thr="more" data-help-key="hilos_verMas">${esc(t('main.thrMore'))}</button>`;
         const atBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 60;
@@ -167,6 +176,35 @@ function mount(container, options) {
             uploading -= 1; drawPending();
         }
     }
+    // Editar y borrar mi mensaje: el cambio se ve en su mismo lugar (la conversación no se mueve)
+    function replaceComment(updated) {
+        const at = comments.findIndex((x) => x.id === updated.id);
+        if (at >= 0) comments[at] = updated;
+        const keep = listEl.scrollTop;
+        renderList();
+        listEl.scrollTop = keep;
+    }
+    async function saveEdit(commentId) {
+        const ta = listEl.querySelector('.thr-edit-input');
+        if (!ta) return;
+        try {
+            const out = await api('PATCH', `${commentsUrl}/${commentId}`, { body: ta.value });
+            editingId = 0;
+            replaceComment(out.comment);
+            if (options.onChange) options.onChange({ posted: true });
+        } catch (err) {
+            Dashboard.showToast(errText(err), 'error');
+            if (err && err.body && err.body.code === 'THREAD_EDIT_EXPIRED') { editingId = 0; renderList(); }
+        }
+    }
+    async function deleteMessage(commentId) {
+        if (!(await Dashboard.confirm(t('main.thrDeleteConfirm')))) return;
+        try {
+            const out = await api('DELETE', `${commentsUrl}/${commentId}`);
+            replaceComment(out.comment);
+            if (options.onChange) options.onChange({ posted: true });
+        } catch (err) { Dashboard.showToast(errText(err), 'error'); }
+    }
     async function toggleReaction(commentId, reaction) {
         const c = comments.find((x) => x.id === commentId);
         if (!c) return;
@@ -185,9 +223,10 @@ function mount(container, options) {
         try {
             const out = await api('GET', `${commentsUrl}?limit=200`);
             comments = out.comments || [];
-            state = { ...state, loaded: true, error: '', canPost: !!out.canPost, canMentionAll: !!out.canMentionAll, canReact: !!out.canReact, canReply: !!out.canReply, canFiles: !!out.canFiles, people: out.people || [], label: out.label || '', lastReadId: out.lastReadId || 0, hasMore: !!out.hasMore };
+            state = { ...state, loaded: true, error: '', canPost: !!out.canPost, canMentionAll: !!out.canMentionAll, canReact: !!out.canReact, canReply: !!out.canReply, canFiles: !!out.canFiles, canEdit: !!out.canEdit, people: out.people || [], label: out.label || '', lastReadId: out.lastReadId || 0, hasMore: !!out.hasMore };
             const firstUnread = comments.find((c) => !c.isMine && c.id > state.lastReadId);
             unreadFrom = firstUnread ? firstUnread.id : 0;
+            if (out.editWindowMs) editWindowMs = out.editWindowMs;
             if (options.onLabel) options.onLabel(state.label);
         } catch (err) {
             state = { ...state, loaded: true, error: errText(err) };
@@ -214,14 +253,14 @@ function mount(container, options) {
     }
     // los comentarios que llegan mientras está abierto (cada 15 s, solo con la pestaña a la vista)
     async function poll() {
-        if (destroyed || document.hidden || !state.loaded || state.error || state.hasMore) return;
+        if (destroyed || document.hidden || !state.loaded || state.error || state.hasMore || editingId) return; // editando: no se redibuja lo que se está escribiendo
         try {
             if (state.canReact) {
                 // chats y grupos: se vuelve a leer todo para que lleguen también las reacciones nuevas de los demás
                 const all = await api('GET', `${commentsUrl}?limit=200`);
                 if (destroyed) return;
                 const now = all.comments || [];
-                const sig = (list) => JSON.stringify(list.map((c) => [c.id, c.reactions]));
+                const sig = (list) => JSON.stringify(list.map((c) => [c.id, c.reactions, c.editedAt || '', c.deleted ? 1 : 0]));
                 if (now.length !== comments.length || sig(now) !== sig(comments)) {
                     const grew = now.length > comments.length;
                     comments = now;
@@ -341,6 +380,10 @@ function mount(container, options) {
         if (op === 'send') send();
         else if (op === 'more') loadMore();
         else if (op === 'react') toggleReaction(Number(btn.dataset.cid), btn.dataset.r);
+        else if (op === 'edit') { editingId = Number(btn.dataset.cid); const keep = listEl.scrollTop; renderList(); listEl.scrollTop = keep; const ta = listEl.querySelector('.thr-edit-input'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+        else if (op === 'editcancel') { editingId = 0; const keep = listEl.scrollTop; renderList(); listEl.scrollTop = keep; }
+        else if (op === 'editsave') saveEdit(Number(btn.dataset.cid));
+        else if (op === 'delete') deleteMessage(Number(btn.dataset.cid));
         else if (op === 'attach') { const fi = composeEl.querySelector('.thr-file-input'); if (fi) fi.click(); }
         else if (op === 'unattach') {
             const fid = Number(btn.dataset.fid);
@@ -362,6 +405,12 @@ function mount(container, options) {
     const onInput = (event) => { if (event.target.matches('textarea.thr-input')) updateSuggestions(event.target); };
     const onChange = (event) => { if (event.target.matches('input.thr-file-input')) { const picked = Array.from(event.target.files || []); event.target.value = ''; if (picked.length) uploadFiles(picked); } };
     const onKey = (event) => {
+        // editando un mensaje: Escape cancela y Ctrl + Enter guarda
+        if (event.target.matches('textarea.thr-edit-input')) {
+            if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); editingId = 0; const keep = listEl.scrollTop; renderList(); listEl.scrollTop = keep; }
+            else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); if (editingId) saveEdit(editingId); }
+            return;
+        }
         if (!event.target.matches('textarea.thr-input')) return;
         const box = composeEl.querySelector('.thr-sug');
         const open = box && !box.hidden && suggestions.length;

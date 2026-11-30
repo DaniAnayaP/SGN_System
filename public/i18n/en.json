@@ -8022,6 +8022,16 @@
     "thrReactEnterado": "Noted",
     "thrReactLike": "Like",
     "thrReactAgree": "Agree",
+    "thrEdit": "Edit my message",
+    "thrDelete": "Delete my message",
+    "thrDeleted": "Message deleted",
+    "thrEdited": "edited",
+    "thrEditSave": "Save",
+    "thrEditCancel": "Cancel",
+    "thrDeleteConfirm": "Delete this message? For everyone it will show as “Message deleted”.",
+    "thrErr_THREAD_EDIT_FORBIDDEN": "Only whoever wrote it can edit or delete this message.",
+    "thrErr_THREAD_EDIT_EXPIRED": "A message can be edited up to 15 minutes after it is sent.",
+    "msgDeleted": "Message deleted",
     "thrAttach": "Attach a file or photo",
     "thrAttachRemove": "Remove {name}",
     "thrAttachUploading": "Uploading…",
@@ -10693,6 +10703,10 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "thrEdit": {
+      "what": "Edit or delete your own message in a chat or group. You can edit it up to 15 minutes after sending and it shows as “edited”. When deleted, for everyone it becomes “Message deleted” (without its text, files or reactions); the client administration keeps the text so it can be reviewed.",
+      "example": "Fix the meeting time within the first 15 minutes"
+    },
     "grantSearch": {
       "what": "Search an access by name: it opens the whole tree and keeps only the matching rows (with what they contain: screens, columns…) and the rows that lead to them (their area, their department). Clear what you typed to bring everything back.",
       "example": "Type “temperatures” to see only that screen"

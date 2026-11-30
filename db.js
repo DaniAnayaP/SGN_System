@@ -20454,6 +20454,22 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_thread_reactions_comment ON thread_comment_reactions (comment_id);
 `);
 const THREAD_REACTIONS = ['enterado', 'like', 'agree'];
+// Editar y borrar el propio mensaje (Conecta): se edita hasta 15 minutos después de enviarlo y el mensaje queda con «editado»; borrar lo deja como «Mensaje eliminado» (el texto sigue guardado para que la administración del cliente lo pueda revisar; nunca se pierde).
+try {
+    const cols = db.prepare('PRAGMA table_info(thread_comments)').all();
+    if (!cols.some((c) => c.name === 'edited_at')) db.exec('ALTER TABLE thread_comments ADD COLUMN edited_at TEXT');
+    if (!cols.some((c) => c.name === 'deleted_at')) db.exec('ALTER TABLE thread_comments ADD COLUMN deleted_at TEXT');
+} catch (err) { console.error('[db] thread_comments.edited_at/deleted_at:', err.message); }
+db.exec(`
+    CREATE TABLE IF NOT EXISTS thread_comment_edits (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        comment_id INTEGER NOT NULL REFERENCES thread_comments(id) ON DELETE CASCADE,
+        body       TEXT NOT NULL,
+        edited_at  TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_thread_edits_comment ON thread_comment_edits (comment_id);
+`);
+const THREAD_EDIT_WINDOW_MS = 15 * 60 * 1000;
 // Archivos y fotos en chats y grupos (Conecta, etapa 1): hasta 10 MB cada uno y 5 por mensaje. Se suben primero (comment_id NULL, solo los ve quien los subió) y se ligan al mensaje al enviarlo; los que nunca se enviaron se borran a las 24 horas.
 db.exec(`
     CREATE TABLE IF NOT EXISTS thread_attachments (
@@ -20499,7 +20515,7 @@ function listThreadComments(clientId, userId, type, id, { after, limit } = {}) {
     const attachOf = new Map();
     attachRows.forEach((a) => { if (!attachOf.has(a.commentId)) attachOf.set(a.commentId, []); attachOf.get(a.commentId).push({ id: a.id, name: a.name, mime: a.mime, kind: a.kind, size: a.size }); });
     const quoteIds = [...new Set(page.map((r) => r.reply_to_id).filter((v) => Number.isInteger(v)))];
-    const quoted = new Map(quoteIds.length ? db.prepare(`SELECT id, author_user_id, author_name, body FROM thread_comments WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND id IN (${quoteIds.map(() => '?').join(',')})`).all(clientId, type, id, ...quoteIds).map((q) => [q.id, q]) : []);
+    const quoted = new Map(quoteIds.length ? db.prepare(`SELECT id, author_user_id, author_name, body, deleted_at FROM thread_comments WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND id IN (${quoteIds.map(() => '?').join(',')})`).all(clientId, type, id, ...quoteIds).map((q) => [q.id, q]) : []);
     const comments = page.map((r) => {
         if (!names.has(r.author_user_id)) names.set(r.author_user_id, threadUserName(r.author_user_id, r.author_name));
         const mentions = byComment.get(r.id) || [];
@@ -20510,8 +20526,9 @@ function listThreadComments(clientId, userId, type, id, { after, limit } = {}) {
             return who.length ? { reaction, count: who.length, mine: who.some((x) => x.userId === userId), names: who.slice(0, 8).map((x) => { if (!names.has(x.userId)) names.set(x.userId, threadUserName(x.userId, '')); return names.get(x.userId); }) } : null;
         }).filter(Boolean);
         const q = r.reply_to_id ? quoted.get(r.reply_to_id) : null;
-        const replyTo = q ? { id: q.id, authorName: threadUserName(q.author_user_id, q.author_name), snippet: Array.from(String(q.body).replace(/\s+/g, ' ')).slice(0, 120).join('') } : (r.reply_to_id ? { id: r.reply_to_id, authorName: '', snippet: '' } : null);
-        return { id: r.id, authorId: r.author_user_id, authorName: names.get(r.author_user_id), body: r.body, createdAt: r.created_at, mentions, mentionsAll: all, mentionsMe: mentions.some((m) => m.userId === userId) || (all && r.author_user_id !== userId), isMine: r.author_user_id === userId, reactions, replyTo, attachments: attachOf.get(r.id) || [] };
+        const replyTo = q && q.deleted_at ? { id: q.id, authorName: threadUserName(q.author_user_id, q.author_name), snippet: '', deleted: true } : q ? { id: q.id, authorName: threadUserName(q.author_user_id, q.author_name), snippet: Array.from(String(q.body).replace(/\s+/g, ' ')).slice(0, 120).join('') } : (r.reply_to_id ? { id: r.reply_to_id, authorName: '', snippet: '' } : null);
+        if (r.deleted_at) return { id: r.id, authorId: r.author_user_id, authorName: names.get(r.author_user_id), body: '', createdAt: r.created_at, mentions: [], mentionsAll: false, mentionsMe: false, isMine: r.author_user_id === userId, reactions: [], replyTo: null, attachments: [], deleted: true, edited: false };
+        return { id: r.id, authorId: r.author_user_id, authorName: names.get(r.author_user_id), body: r.body, createdAt: r.created_at, mentions, mentionsAll: all, mentionsMe: mentions.some((m) => m.userId === userId) || (all && r.author_user_id !== userId), isMine: r.author_user_id === userId, reactions, replyTo, attachments: attachOf.get(r.id) || [], deleted: false, edited: !!r.edited_at, editedAt: r.edited_at || '' };
     });
     const lastReadId = threadLastRead(userId, type, id);
     const unreadCount = db.prepare('SELECT COUNT(*) AS n FROM thread_comments WHERE client_id = ? AND thread_type = ? AND thread_id = ? AND id > ? AND author_user_id != ?').get(clientId, type, id, lastReadId, userId).n;
@@ -20582,11 +20599,46 @@ function getThreadAttachment(clientId, userId, type, id, fileId) {
     const row = db.prepare('SELECT * FROM thread_attachments WHERE id = ? AND client_id = ? AND thread_type = ? AND thread_id = ?').get(Number(fileId), clientId, type, id);
     if (!row) return null;
     if (row.comment_id == null && row.uploader_user_id !== userId) return null;
+    if (row.comment_id != null && db.prepare('SELECT deleted_at FROM thread_comments WHERE id = ?').get(row.comment_id).deleted_at) return null;
     return row;
 }
 // Quitar un archivo que se subió y todavía no se envió (el de un mensaje ya enviado no se borra).
 function deleteThreadAttachment(clientId, userId, type, id, fileId) {
     return db.prepare('DELETE FROM thread_attachments WHERE id = ? AND client_id = ? AND thread_type = ? AND thread_id = ? AND comment_id IS NULL AND uploader_user_id = ?').run(Number(fileId), clientId, type, id, userId).changes > 0;
+}
+// Editar mi mensaje (hasta 15 minutos después de enviarlo, sin haberlo borrado): queda con «editado» y el texto anterior se guarda para la revisión de la administración. Las menciones y los archivos del mensaje no cambian.
+function editThreadComment(clientId, userId, type, id, commentId, rawBody) {
+    const row = db.prepare('SELECT * FROM thread_comments WHERE id = ? AND client_id = ? AND thread_type = ? AND thread_id = ?').get(Number(commentId), clientId, type, id);
+    if (!row) return { error: 'THREAD_COMMENT_NOT_FOUND' };
+    if (row.author_user_id !== userId || row.deleted_at) return { error: 'THREAD_EDIT_FORBIDDEN' };
+    const sentAt = new Date(`${String(row.created_at).replace(' ', 'T')}Z`).getTime();
+    if (!Number.isFinite(sentAt) || Date.now() - sentAt > THREAD_EDIT_WINDOW_MS) return { error: 'THREAD_EDIT_EXPIRED' };
+    const body = typeof rawBody === 'string' ? threadText(rawBody) : '';
+    const hasFiles = db.prepare('SELECT 1 FROM thread_attachments WHERE comment_id = ?').get(row.id);
+    if (!body && !hasFiles) return { error: 'THREAD_BODY_REQUIRED' };
+    if (workPlanLen(body) > THREAD_LIMITS.body) return { error: 'THREAD_BODY_TOO_LONG' };
+    if (body === row.body) return { comment: listThreadComments(clientId, userId, type, id, { after: row.id - 1, limit: 1 }).comments[0] };
+    const now = workPlanNow();
+    db.transaction(() => {
+        db.prepare('INSERT INTO thread_comment_edits (comment_id, body, edited_at) VALUES (?, ?, ?)').run(row.id, row.body, now);
+        db.prepare('UPDATE thread_comments SET body = ?, edited_at = ? WHERE id = ?').run(body, now, row.id);
+    })();
+    return { comment: listThreadComments(clientId, userId, type, id, { after: row.id - 1, limit: 1 }).comments[0] };
+}
+// Borrar mi mensaje: queda «Mensaje eliminado» para todos (sin texto, archivos ni reacciones a la vista); el texto se conserva para la revisión de la administración.
+function deleteThreadComment(clientId, userId, type, id, commentId) {
+    const row = db.prepare('SELECT * FROM thread_comments WHERE id = ? AND client_id = ? AND thread_type = ? AND thread_id = ?').get(Number(commentId), clientId, type, id);
+    if (!row) return { error: 'THREAD_COMMENT_NOT_FOUND' };
+    if (row.author_user_id !== userId) return { error: 'THREAD_EDIT_FORBIDDEN' };
+    if (!row.deleted_at) db.prepare('UPDATE thread_comments SET deleted_at = ? WHERE id = ?').run(workPlanNow(), row.id);
+    return { comment: listThreadComments(clientId, userId, type, id, { after: row.id - 1, limit: 1 }).comments[0] };
+}
+// Lo que revisa la administración del cliente de un mensaje: su texto actual, los anteriores y si se borró.
+function threadCommentHistory(clientId, type, id, commentId) {
+    const row = db.prepare('SELECT * FROM thread_comments WHERE id = ? AND client_id = ? AND thread_type = ? AND thread_id = ?').get(Number(commentId), clientId, type, id);
+    if (!row) return null;
+    const edits = db.prepare('SELECT body, edited_at AS editedAt FROM thread_comment_edits WHERE comment_id = ? ORDER BY id').all(row.id);
+    return { id: row.id, authorName: threadUserName(row.author_user_id, row.author_name), createdAt: row.created_at, body: row.body, deletedAt: row.deleted_at || '', editedAt: row.edited_at || '', previous: edits };
 }
 // Poner o quitar MI reacción a un comentario del hilo (en: true = poner, false = quitar). Devuelve las reacciones de ese comentario. Reacciones válidas: THREAD_REACTIONS.
 function setThreadReaction(clientId, userId, type, id, commentId, reaction, on) {
@@ -20687,7 +20739,7 @@ function listUnreadPlanCommentThreads(clientId, userId) {
         const last = lasts.get(g.lastId);
         return {
             threadType: g.threadType, threadId: g.threadId, label: item ? workPlanItemLabel(workPlanLevelsOf(row), item.depth, item.title) : workPlanLabel(row.title), planId: row.id, planTitle: row.title,
-            unreadCount: g.unreadCount, lastCommentAt: last.created_at, lastAuthorName: threadUserName(last.author_user_id, last.author_name), lastBody: Array.from(last.body).slice(0, 160).join(''), mentionsMe: g.mentionsMe === 1,
+            unreadCount: g.unreadCount, lastCommentAt: last.created_at, lastAuthorName: threadUserName(last.author_user_id, last.author_name), lastBody: (last.deleted_at ? '' : Array.from(last.body).slice(0, 160).join('')), mentionsMe: g.mentionsMe === 1,
         };
     }).sort((a, b) => (a.lastCommentAt < b.lastCommentAt ? 1 : a.lastCommentAt > b.lastCommentAt ? -1 : 0));
 }
@@ -20834,7 +20886,7 @@ function resolveChatThread(clientId, userId, id) {
     const other = db.prepare('SELECT active FROM users WHERE id = ?').get(otherId);
     const active = !!other && other.active !== 0;
     return {
-        label: threadUserName(otherId, ''), canRead: true, canPost: active, postError: active ? null : 'MESSAGES_PERSON_INACTIVE', canMention: false, participants: [], maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true, canFiles: !!messagesNodesChecker(clientId)(userId).files,
+        label: threadUserName(otherId, ''), canRead: true, canPost: active, postError: active ? null : 'MESSAGES_PERSON_INACTIVE', canMention: false, participants: [], maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true, canEdit: true, canFiles: !!messagesNodesChecker(clientId)(userId).files,
         afterPost: () => db.prepare('UPDATE chat_conversations SET last_message_at = ? WHERE id = ?').run(workPlanNow(), conv.id),
     };
 }
@@ -20919,7 +20971,7 @@ function resolveGroupThread(clientId, userId, id) {
     const g = getChatGroup(clientId, userId, id);
     if (!g) return null;
     return {
-        label: g.name, canRead: true, canPost: true, postError: null, canMention: true, participants: g.members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name })), maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true, canFiles: !!messagesNodesChecker(clientId)(userId).files,
+        label: g.name, canRead: true, canPost: true, postError: null, canMention: true, participants: g.members.filter((m) => m.active).map((m) => ({ id: m.id, name: m.name })), maxComments: MESSAGE_LIMITS.messagesPerChat, canReply: true, canReact: true, canEdit: true, canFiles: !!messagesNodesChecker(clientId)(userId).files,
         // @todos: con la hoja «Mencionar a todos» (y si el grupo tiene a alguien más)
         canMentionAll: !!messagesNodesChecker(clientId)(userId).mentionAll && g.members.filter((m) => m.active && m.id !== userId).length > 0,
         afterPost: () => db.prepare('UPDATE chat_groups SET last_message_at = ? WHERE id = ?').run(workPlanNow(), g.id),
@@ -20943,7 +20995,7 @@ function listChatGroups(clientId, userId) {
         const last = lasts.get(g.id);
         return {
             id: g.id, name: g.name, memberCount: counts.get(g.id) || 0, isAdmin: g.myRole === 'admin', createdAt: g.created_at, lastAt: last ? last.created_at : '',
-            lastBody: last ? Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join('') : '', lastMine: !!last && last.author_user_id === userId, lastAuthorName: last ? threadUserName(last.author_user_id, last.author_name) : '',
+            lastBody: last && !last.deleted_at ? Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join('') : '', lastDeleted: !!(last && last.deleted_at), lastMine: !!last && last.author_user_id === userId, lastAuthorName: last ? threadUserName(last.author_user_id, last.author_name) : '',
             unreadCount: unread.get(g.id) || 0, mentionsMe: mentioned.has(g.id), _at: last ? last.created_at : g.created_at,
         };
     }).sort((a, b) => (a._at < b._at ? 1 : a._at > b._at ? -1 : b.id - a.id)).map(({ _at, ...group }) => group);
@@ -20957,7 +21009,7 @@ function listChatMentions(clientId, userId, limit) {
         JOIN chat_group_members gm ON gm.group_id = g.id AND gm.user_id = ? AND gm.left_at IS NULL
         LEFT JOIN thread_reads r ON r.user_id = ? AND r.thread_type = 'chat-group' AND r.thread_id = c.thread_id
         LEFT JOIN thread_comment_mentions tm ON tm.comment_id = c.id AND tm.user_id = ?
-        WHERE c.client_id = ? AND c.thread_type = 'chat-group' AND c.author_user_id != ? AND (tm.user_id IS NOT NULL OR c.mentions_all = 1)
+        WHERE c.client_id = ? AND c.thread_type = 'chat-group' AND c.author_user_id != ? AND c.deleted_at IS NULL AND (tm.user_id IS NOT NULL OR c.mentions_all = 1)
         ORDER BY c.id DESC LIMIT ?`).all(userId, userId, userId, clientId, userId, take);
     return rows.map((r) => ({ commentId: r.id, groupId: r.groupId, groupName: r.groupName, authorName: threadUserName(r.author_user_id, r.author_name), body: Array.from(r.body).slice(0, MESSAGE_LIMITS.preview).join(''), createdAt: r.created_at, unread: r.unread === 1, all: r.mentions_all === 1 }));
 }
@@ -20974,7 +21026,7 @@ function listChats(clientId, userId) {
     return convs.filter((c) => lasts.has(c.id)).map((c) => {
         const last = lasts.get(c.id);
         const otherId = chatOtherId(c, userId);
-        return { id: c.id, userId: otherId, userName: threadUserName(otherId, ''), lastBody: Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join(''), lastAt: last.created_at, lastMine: last.author_user_id === userId, unreadCount: unread.get(c.id) || 0, _lastId: last.id };
+        return { id: c.id, userId: otherId, userName: threadUserName(otherId, ''), lastDeleted: !!last.deleted_at, lastBody: (last.deleted_at ? '' : Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join('')), lastAt: last.created_at, lastMine: last.author_user_id === userId, unreadCount: unread.get(c.id) || 0, _lastId: last.id };
     }).sort((a, b) => b._lastId - a._lastId).map(({ _lastId, ...chat }) => chat);
 }
 // Los mensajes de chat sin leer (total y en cuántas conversaciones).
@@ -21008,7 +21060,7 @@ function listUnreadGroupThreads(clientId, userId) {
         const group = db.prepare('SELECT name FROM chat_groups WHERE id = ?').get(g.id);
         return {
             threadType: 'chat-group', threadId: g.id, label: group ? group.name : '', planId: null, planTitle: '', unreadCount: g.n,
-            lastCommentAt: last.created_at, lastAuthorName: threadUserName(last.author_user_id, last.author_name), lastBody: Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join(''), mentionsMe: false,
+            lastCommentAt: last.created_at, lastAuthorName: threadUserName(last.author_user_id, last.author_name), lastBody: (last.deleted_at ? '' : Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join('')), mentionsMe: false,
         };
     });
 }
@@ -21023,7 +21075,7 @@ function listUnreadOneToOneThreads(clientId, userId) {
         const last = lasts.get(g.lastId);
         return {
             threadType: 'chat', threadId: g.threadId, label: threadUserName(chatOtherId(convs.get(g.threadId), userId), ''), planId: null, planTitle: '', unreadCount: g.unreadCount,
-            lastCommentAt: last.created_at, lastAuthorName: threadUserName(last.author_user_id, last.author_name), lastBody: Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join(''), mentionsMe: false,
+            lastCommentAt: last.created_at, lastAuthorName: threadUserName(last.author_user_id, last.author_name), lastBody: (last.deleted_at ? '' : Array.from(last.body).slice(0, MESSAGE_LIMITS.preview).join('')), mentionsMe: false,
         };
     });
 }
@@ -24554,5 +24606,5 @@ module.exports = {
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, TEAM_LIMITS, teamActivityState, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem,
     addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan,
     MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices,
-    THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, listThreadComments, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
+    THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, listUnreadCommentThreads, countUnreadComments, touchWorkPlan,
 };
