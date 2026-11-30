@@ -1949,6 +1949,11 @@
     "grantLegendMixed": "Parcial: tiene una parte; abre la fila para ver el detalle.",
     "grantLegendLock": "Candado: no se puede dar (no está contratado, está en otro Estatus o no está en su Asignación a laborar). La columna «Quién lo da» dice el motivo.",
     "grantLegendApp": "En App: el celular se enciende con un clic para que ese acceso también aparezca en la App.",
+    "grantSearch": "Buscar un acceso",
+    "grantExpandAll": "Expandir todo",
+    "grantCollapseAll": "Contraer todo",
+    "grantCounts": "{plan} del puesto · {extra} adicionales",
+    "grantNoMatches": "Ningún acceso coincide con lo que escribiste.",
     "grantLegendReplicate": "«Replicar de otra persona» copia sus accesos a esta tabla sin guardar nada: lo copiado sale como «Nuevo · sin guardar» y tú decides con Guardar.",
     "replicateBtn": "Replicar de otra persona",
     "replicateTitle": "Replicar accesos de otra persona",
@@ -10688,6 +10693,14 @@
     "calErrNoCal": "El tipo de este activo no lleva calibración."
   },
   "help": {
+    "grantSearch": {
+      "what": "Busca un acceso por su nombre: abre todo el árbol y deja solo las filas que coinciden (con lo que tienen adentro: sus pantallas, columnas…) y las que las llevan (su área, su departamento). Al borrar lo escrito vuelve todo.",
+      "example": "Escribir «temperaturas» para ver solo esa pantalla"
+    },
+    "grantExpand": {
+      "what": "Abre todo el árbol de accesos de una vez, o lo contrae. El contador de al lado dice cuántos accesos trae el puesto de esta persona y cuántos adicionales le diste tú.",
+      "example": "Expandir todo y revisar de un vistazo"
+    },
     "thrAttach": {
       "what": "Adjunta fotos o archivos al mensaje (hasta 5, de hasta 10 MB cada uno): imágenes, PDF, Excel, Word, PowerPoint, texto, CSV o ZIP. Las fotos se ven dentro del mensaje y lo demás se baja al tocarlo. Puedes enviar solo archivos, sin texto. Necesitas la hoja «Archivos y fotos» del árbol de accesos.",
       "example": "Adjuntar la remisión en PDF al chat de recibo"

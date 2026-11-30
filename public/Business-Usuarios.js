@@ -136,6 +136,73 @@ function refreshGrantStatusesPill() {
     caret.setAttribute('aria-hidden', 'true');
     grantAccessStatusesBtn.append(text, caret);
 }
+// Buscar un acceso, «Expandir todo» y el contador (Daniel, 2026-11-30): el buscador abre todo el árbol y deja solo las filas que coinciden con lo que contienen (sus pantallas, columnas…) y las que las llevan (su área, su departamento);
+// lo que se dibuja de nuevo al marcar algo vuelve a pasar por el filtro.
+const grantAccessSearch = document.getElementById('grant-access-search');
+const grantAccessExpandBtn = document.getElementById('grant-access-expand-btn');
+const grantAccessCounts = document.getElementById('grant-access-counts');
+let grantAllExpanded = false;
+let grantFilterTimer = 0;
+const grantFold = (text) => String(text == null ? '' : text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+function applyGrantFilter() {
+    const q = grantFold(grantAccessSearch.value);
+    const rows = Array.from(grantAccessContainer.querySelectorAll('.perm-tree-row'));
+    const depthOf = (row) => { const m = /perm-tree-depth-(\d+)/.exec(row.className); return m ? Number(m[1]) : 0; };
+    rows.forEach((row) => { row.hidden = false; });
+    let none = false;
+    if (q) {
+        const keep = new Set();
+        const stack = []; // los renglones que llevan al actual (su departamento, su área…)
+        let matchDepth = -1; // mientras se está dentro de algo que coincide, todo lo de adentro se queda
+        rows.forEach((row, i) => {
+            const d = depthOf(row);
+            while (stack.length && stack[stack.length - 1].d >= d) stack.pop();
+            const label = row.querySelector('.perm-tree-cell-name');
+            const hit = grantFold((label || row).textContent).includes(q);
+            if (matchDepth >= 0 && d > matchDepth) keep.add(i);
+            else matchDepth = -1;
+            if (hit) { keep.add(i); stack.forEach((a) => keep.add(a.i)); matchDepth = d; }
+            stack.push({ d, i });
+        });
+        rows.forEach((row, i) => { row.hidden = !keep.has(i); });
+        none = !keep.size;
+    }
+    let note = grantAccessContainer.querySelector('.perm-tree-nomatch');
+    if (none) {
+        if (!note) { note = document.createElement('p'); note.className = 'admin-hint perm-tree-nomatch'; grantAccessContainer.appendChild(note); }
+        note.textContent = Dashboard.t('business.grantNoMatches');
+    } else if (note) note.remove();
+}
+function refreshGrantCounts() {
+    if (!grantTree) { grantAccessCounts.textContent = ''; return; }
+    const c = grantTree.getCounts();
+    grantAccessCounts.textContent = Dashboard.t('business.grantCounts', { plan: c.plan, extra: c.extra });
+}
+function refreshGrantExpandBtn() {
+    grantAccessExpandBtn.textContent = Dashboard.t(grantAllExpanded ? 'business.grantCollapseAll' : 'business.grantExpandAll');
+    grantAccessExpandBtn.setAttribute('aria-pressed', String(grantAllExpanded));
+}
+grantAccessExpandBtn.addEventListener('click', () => {
+    if (!grantTree) return;
+    if (grantAllExpanded) grantTree.collapseAll(); else grantTree.expandAll();
+    grantAllExpanded = !grantAllExpanded;
+    refreshGrantExpandBtn();
+    applyGrantFilter();
+});
+let grantSearchHad = false;
+grantAccessSearch.addEventListener('input', () => {
+    if (!grantTree) return;
+    const has = !!grantAccessSearch.value.trim();
+    // al empezar a escribir se abre todo (aunque se hubiera cerrado a mano algo después de «Expandir todo»)
+    if (has && !grantSearchHad) { grantTree.expandAll(); grantAllExpanded = true; refreshGrantExpandBtn(); }
+    grantSearchHad = has;
+    applyGrantFilter();
+});
+// cada vez que el árbol se dibuja otra vez (marcar, abrir una fila) se vuelve a aplicar el filtro y se pone al día el contador
+new MutationObserver(() => {
+    clearTimeout(grantFilterTimer);
+    grantFilterTimer = setTimeout(() => { if (!grantAccessModal.hidden) { if (grantAccessSearch.value.trim()) applyGrantFilter(); refreshGrantCounts(); } }, 40);
+}).observe(grantAccessContainer, { childList: true });
 // El párrafo que explica los Estatus vive en la Simbología (hint: false); aquí solo las fichas, dentro de la ventanita de la pastilla de arriba.
 function renderGrantStatusChips() {
     window.VisibleStatusesChips.render(grantAccessVisibleStatuses, pendingVisibleStatuses, (next) => { pendingVisibleStatuses = next; refreshGrantStatusesPill(); }, { allowed: grantAssignableStatuses, hint: false });
@@ -375,6 +442,7 @@ async function openGrantAccessModal(user) {
             historyEndpoint: '/api/business/user-grant-change-log', historyParams: { userId: user.id },
         });
         await grantTree.init(data.jobPositionGrants || [], [], data.grants || [], null, data.exclusions || []);
+        grantAccessSearch.value = ''; grantSearchHad = false; grantAllExpanded = false; refreshGrantExpandBtn(); refreshGrantCounts();
         // Solo los Estatus que la cuenta del administrador puede ver se pueden dar; si el usuario tenía de más, queda en lo permitido.
         const assignable = Array.isArray(data.assignableStatuses) && data.assignableStatuses.length ? data.assignableStatuses : ['habilitado'];
         const currentStatuses = (data.visibleStatuses && data.visibleStatuses.length ? data.visibleStatuses : ['habilitado']).filter((s) => assignable.includes(s));

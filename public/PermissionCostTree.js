@@ -420,6 +420,10 @@
         let sectorDefaultSet = new Set();
         let expandedSections = new Set();
         let expandedItems = new Set();
+        // «Expandir todo» (Otorgar Accesos): cada dibujo abre un nivel más (los hijos solo se dibujan con el padre abierto) hasta que ya no hay nada cerrado
+        let expandAllPass = false;
+        // durante «Expandir todo» cada nodo que se pregunta se abre y se recuerda abierto: un solo dibujo basta
+        const expandedHas = (set, key) => { if (expandAllPass) set.add(key); return set.has(key); };
         // Read-only display of the SAME global classification colors
         // PermissionTree.js's own picker manages -- see this file's init()
         // for why the fetch never fails the tree if it 404s/offline (every
@@ -1407,7 +1411,7 @@
                     .map((l) => keyOf(section.id, item.id, `${base}/${l.id}`));
                 const soloVerColor = columnColorFor([soloVerKeyTri]);
                 const colTreeKey = `col::${section.id}::${item.id}::${base}`;
-                const colExpanded = expandedItems.has(colTreeKey);
+                const colExpanded = expandedHas(expandedItems, colTreeKey);
                 const columnRemoveKeys = canRemove && interactive && removableColor(soloVerColor) ? [soloVerKeyTri, ...subLevelKeys].filter(isOwnExtra) : [];
                 const colorSlot = {
                     color: soloVerColor,
@@ -1474,7 +1478,7 @@
             }
 
             const colTreeKey = `col::${section.id}::${item.id}::${base}`;
-            const colExpanded = expandedItems.has(colTreeKey);
+            const colExpanded = expandedHas(expandedItems, colTreeKey);
             const soloVerKey = keyOf(section.id, item.id, `${base}/solo-ver`);
             const { row: colRow, input: colInput } = buildRow(t(col.labelKey, col.labelParams), depth, {
                 expanded: colExpanded,
@@ -1625,7 +1629,7 @@
             const classLeafKeys = rows.map((r) => keyOf(section.id, item.id, `${r.base}/solo-ver`));
             const classChecked = classLeafKeys.filter((k) => grantSet.has(k)).length;
             const classTreeKey = `cls::${section.id}::${item.id}::${classBase}`;
-            const classExpanded = expandedItems.has(classTreeKey);
+            const classExpanded = expandedHas(expandedItems, classTreeKey);
             // Depth 5 — a sibling of the table's own plain columns (also 5,
             // see renderColumns), not depth 4 (the "Tabla <X>" heading's own
             // depth) — same fix as PermissionTree.js's renderClassificationGroup,
@@ -1710,7 +1714,7 @@
             const iconKeyOf = (icon) => keyOf(section.id, item.id, `${sm.id}/${subSm.id}/${icon.id}`);
             const leafKeys = icons.map(iconKeyOf);
             const iconsTreeKey = `icons::${section.id}::${item.id}::${sm.id}/${subSm.id}`;
-            const iconsExpanded = expandedItems.has(iconsTreeKey);
+            const iconsExpanded = expandedHas(expandedItems, iconsTreeKey);
             const checkedCount = leafKeys.filter((k) => grantSet.has(k)).length;
             const { row: headRow, input: headInput } = buildRow(t('menu.iconsPersonalization'), 4, {
                 expanded: iconsExpanded,
@@ -1743,7 +1747,7 @@
             // subSm's own row (see below) that hides this whole block
             // (heading + columns) entirely.
             const tableTreeKey = `table::${section.id}::${item.id}::${sm.id}/${subSm.id}`;
-            const tableExpanded = expandedItems.has(tableTreeKey);
+            const tableExpanded = expandedHas(expandedItems, tableTreeKey);
             const tableLeafKeys = tableSoloVerKeys(section, item, sm, subSm);
             const tableChecked = tableLeafKeys.filter((k) => grantSet.has(k)).length;
             const { row: tableRowEl, input: tableInput } = buildRow(`${t('main.tablePrefix')} ${t(subSm.labelKey, subSm.labelParams)}`, 4, {
@@ -1820,7 +1824,7 @@
             sectionsData.forEach((section) => {
                 const sectionLeafKeys = section.items.flatMap((item) => leafKeysUnder(section, item));
                 const sectionChecked = sectionLeafKeys.filter((k) => grantSet.has(k)).length;
-                const sectionExpanded = expandedSections.has(section.id);
+                const sectionExpanded = expandedHas(expandedSections, section.id);
                 const { row: sectionRowEl, input: sectionInput } = buildRow(t(sectionLabelKey(section)), 0, section.items.length ? {
                     expanded: sectionExpanded,
                     onToggle: () => { if (sectionExpanded) expandedSections.delete(section.id); else expandedSections.add(section.id); },
@@ -1838,7 +1842,7 @@
                     const itemChecked = itemLeafKeys.filter((k) => grantSet.has(k)).length;
                     const hasSubmenu = !!(item.submenu && item.submenu.length);
                     const itemKey = `${section.id}::${item.id}`;
-                    const itemExpanded = expandedItems.has(itemKey);
+                    const itemExpanded = expandedHas(expandedItems, itemKey);
                     // A leaf item (no submenu -- Home/Panel/Dashboard/etc.) has
                     // exactly ONE real grant tuple, itself, same as a leaf
                     // sm/subSm/column elsewhere in this file -- gets its own
@@ -1877,7 +1881,7 @@
                         ));
                         const smChecked = smLeafKeys.filter((k) => grantSet.has(k)).length;
                         const smKey = `${section.id}::${item.id}::${sm.id}`;
-                        const smExpandedNow = expandedItems.has(smKey);
+                        const smExpandedNow = expandedHas(expandedItems, smKey);
                         const { row: smRowEl2, input: smInput2 } = buildRow(t(sm.labelKey, sm.labelParams), 2, {
                             expanded: smExpandedNow,
                             onToggle: () => { if (smExpandedNow) expandedItems.delete(smKey); else expandedItems.add(smKey); },
@@ -1900,7 +1904,7 @@
                             // PermissionTree.js's equivalent subRow.
                             const subHasDetail = !!((subSm.submenu && subSm.submenu.length) || (subSm.iconsSubmenu && subSm.iconsSubmenu.length));
                             const subDetailKey = `subdetail::${section.id}::${item.id}::${sm.id}::${subSm.id}`;
-                            const subDetailExpanded = expandedItems.has(subDetailKey);
+                            const subDetailExpanded = expandedHas(expandedItems, subDetailKey);
                             const { row: subRowEl, input: subInput } = buildRow(t(subSm.labelKey, subSm.labelParams), 3, subHasDetail ? {
                                 expanded: subDetailExpanded,
                                 onToggle: () => { if (subDetailExpanded) expandedItems.delete(subDetailKey); else expandedItems.add(subDetailKey); },
@@ -2216,6 +2220,19 @@
             // source = lo que devuelve GET /api/business/users/:id/grants de la OTRA persona. opts.what: 'all' (lo que ella tiene hoy: su puesto menos lo que se le quitó, más sus adicionales) o 'extras' (solo sus adicionales);
             // opts.how: 'add' (sumar a lo que esta persona ya tiene) o 'replace' (sus adicionales pasan a ser los de ella). Lo que esta persona no puede recibir (fuera de lo contratado, de su asignación, de su Estatus) no entra y se informa.
             // Nada se guarda: solo se marcan los cambios en el árbol, que se guardan con Guardar. previewReplicate no cambia nada; replicateFrom los aplica y getState/setState sirven para deshacerlos.
+            // Expandir todo / Contraer todo (Otorgar Accesos) y el contador «N del puesto · M adicionales» (cuenta accesos, no niveles ni versiones de App)
+            expandAll() {
+                expandAllPass = true;
+                try { render(); } finally { expandAllPass = false; }
+            },
+            collapseAll() { expandedSections = new Set(); expandedItems = new Set(); render(); },
+            getCounts() {
+                const planUnits = new Set();
+                Set.prototype.forEach.call(planGrantSet, (k) => { if (!excludedKeys.has(k)) planUnits.add(unitOfKey(k)); });
+                const extraUnits = new Set();
+                effectiveClientSet().forEach((k) => { if (!planGrantSet.has(k)) extraUnits.add(unitOfKey(k)); });
+                return { plan: planUnits.size, extra: extraUnits.size };
+            },
             previewReplicate(source, opts) { return planReplicate(source, opts || {}, false); },
             replicateFrom(source, opts) { return planReplicate(source, opts || {}, true); },
             getState() {

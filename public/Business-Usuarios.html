@@ -468,7 +468,10 @@
                 </div>
             </div>
             <div class="grant-access-bar">
+                <input type="search" id="grant-access-search" class="grant-access-search" data-i18n-placeholder="business.grantSearch" placeholder="Search an access" autocomplete="off" data-help-key="grantSearch">
                 <button type="button" class="grant-access-pill" id="grant-access-statuses-btn" data-help-key="visibleStatuses" aria-expanded="false" aria-controls="grant-access-statuses-pop"></button>
+                <button type="button" class="grant-access-pill" id="grant-access-expand-btn" data-help-key="grantExpand" aria-pressed="false"></button>
+                <span id="grant-access-counts" class="grant-access-counts" aria-live="polite"></span>
             </div>
             <div class="grant-access-popwrap">
                 <div id="grant-access-statuses-pop" class="grant-access-pop" hidden><div id="grant-access-visible-statuses"></div></div>

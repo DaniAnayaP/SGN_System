@@ -1950,6 +1950,11 @@
     "grantLegendMixed": "Partial: they have part of it; open the row to see the detail.",
     "grantLegendLock": "Lock: it cannot be given (not contracted, in another Status, or outside their work Assignment). The “Given by” column says why.",
     "grantLegendApp": "In App: the phone turns on with one click so that access also shows in the App.",
+    "grantSearch": "Search an access",
+    "grantExpandAll": "Expand all",
+    "grantCollapseAll": "Collapse all",
+    "grantCounts": "{plan} from the position · {extra} extra",
+    "grantNoMatches": "No access matches what you typed.",
     "grantLegendReplicate": "“Replicate from someone” copies their access into this table without saving anything: what is copied shows as “New · unsaved” and you decide with Save.",
     "replicateBtn": "Replicate from someone",
     "replicateTitle": "Replicate someone's access",
@@ -10688,6 +10693,14 @@
     "calErrNoCal": "This asset's type does not require calibration."
   },
   "help": {
+    "grantSearch": {
+      "what": "Search an access by name: it opens the whole tree and keeps only the matching rows (with what they contain: screens, columns…) and the rows that lead to them (their area, their department). Clear what you typed to bring everything back.",
+      "example": "Type “temperatures” to see only that screen"
+    },
+    "grantExpand": {
+      "what": "Opens the whole access tree at once, or collapses it. The counter next to it says how many accesses this person’s position brings and how many extras you gave them.",
+      "example": "Expand all and review at a glance"
+    },
     "thrAttach": {
       "what": "Attach photos or files to the message (up to 5, up to 10 MB each): images, PDF, Excel, Word, PowerPoint, text, CSV or ZIP. Photos show inside the message and the rest downloads when tapped. You can send only files, without text. You need the “Files and photos” leaf of the access tree.",
       "example": "Attach the delivery note PDF to the receiving chat"
