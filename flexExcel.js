@@ -24,6 +24,9 @@ const VALIGNS = ['top', 'middle', 'bottom'];
 const MAX_COLUMN_FORMATS = 500;
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const fold = (v) => manual.fold(v);
+// El nombre de una clasificación sin mayúsculas, acentos ni espacios de más (la llave de sus bordes; igual que manualAnalyses.classFold y foldCls de la pantalla) y los colores de las clasificaciones (los mismos de la pantalla)
+const classFold = (v) => String(v == null ? '' : v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').slice(0, 80);
+const CLASS_PALETTE = ['#3f78ad', '#b23fb8', '#2b8456', '#b57a05', '#4f58c2', '#c4473a'];
 
 const DEFAULTS = {
     v: 1,
@@ -83,6 +86,14 @@ function cleanFormat(raw) {
     const cv = r.cover && typeof r.cover === 'object' ? r.cover : {};
     out.cover = { on: cv.on !== false, kpis: Array.isArray(cv.kpis) ? cv.kpis.filter((k, i, a) => KPI_KEYS.includes(k) && a.indexOf(k) === i).slice(0, 4) : DEFAULTS.cover.kpis.slice() };
     out.bands = r.bands === true;
+    // Los bordes de cada CLASIFICACIÓN (Daniel, 2026-11-30): { nombre sin acentos → { t, b, l, r, i, st, co } } (co 'cls' = el color de su franja); valen para todas sus columnas, como un recuadro del bloque
+    out.classBd = {};
+    const cbRaw = r.classBd && typeof r.classBd === 'object' && !Array.isArray(r.classBd) ? r.classBd : {};
+    Object.keys(cbRaw).slice(0, 200).forEach((n) => {
+        const key = classFold(n);
+        const bd = DL.bdOf(cbRaw[n], { cls: true });
+        if (key && bd) out.classBd[key] = bd.clear ? { clear: true } : { t: bd.t, b: bd.b, l: bd.l, r: bd.r, i: bd.i, st: bd.st, co: bd.co };
+    });
     out.widths = 'auto';
     out.columns = {};
     const cols = r.columns && typeof r.columns === 'object' ? r.columns : {};
@@ -94,6 +105,15 @@ function cleanFormat(raw) {
     return out;
 }
 const mergeFormat = (saved) => cleanFormat(saved || DEFAULTS);
+// Los bordes de UNA clasificación: se guardan con el formato del registro. rawBd null/vacío los quita. Devuelve { format (revisado, para guardar), key, bd (lo que quedó o null) }.
+function setClassBorders(savedFormat, name, rawBd) {
+    const full = mergeFormat(savedFormat);
+    const key = classFold(name);
+    const bd = DL.bdOf(rawBd, { cls: true });
+    if (key && bd) full.classBd[key] = bd; else delete full.classBd[key];
+    const format = cleanFormat(full);
+    return { format, key, bd: format.classBd[key] || null };
+}
 // El formato que se ve en la PANTALLA (Daniel, 2026-11-26, «menú en el encabezado»): solo lo que la persona dejó guardado para cada columna (las columnas se emparejan por el nombre sin mayúsculas ni acentos, como en el Excel).
 // Lo automático del Excel (montos como Moneda, fechas como Fecha corta, llave en lila) no se aplica en pantalla: así la tabla no cambia sola. Devuelve un arreglo del mismo largo que `columns`, con null donde no hay formato.
 const columnKey = (name) => fold(name).slice(0, 80);
@@ -290,7 +310,15 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     if (frozenCols === 'auto') { frozenCols = 0; while (frozenCols < columns.length && columns[frozenCols].group === 'key') frozenCols += 1; }
     // las líneas (bordes) de la personalización: la descarga es una cuadrícula (renglón 0 = encabezado); las columnas se buscan por el nombre que se ve o por el de la columna
     // los bordes que la persona le puso a cada columna van primero y las líneas de la personalización encima
-    const bdLayers = columns.map((c, i) => DL.layerOfBd(DL.bdOf(eff[i].f.bd), i, i)).filter(Boolean);
+    // primero el contorno de cada clasificación (un recuadro por tramo de columnas seguidas) y encima los de cada columna: lo más específico manda
+    const classLayers = [];
+    Object.keys(fmt.classBd || {}).forEach((name) => {
+        const idx = columns.map((c, i) => (c.cls && classFold(c.cls) === name ? i : -1)).filter((i) => i >= 0);
+        if (!idx.length) return;
+        const color = CLASS_PALETTE[Number.isInteger(columns[idx[0]].color) ? columns[idx[0]].color : 0] || CLASS_PALETTE[0];
+        DL.runsOf(idx).forEach((run) => { const layer = DL.layerOfBd(fmt.classBd[name], run.c1, run.c2, color); if (layer) classLayers.push(layer); });
+    });
+    const bdLayers = classLayers.concat(columns.map((c, i) => DL.layerOfBd(DL.bdOf(eff[i].f.bd), i, i)).filter(Boolean));
     const allLines = bdLayers.concat(fmt.lines && fmt.lines.length ? fmt.lines : []);
     const grid = allLines.length ? DL.createGrid(allLines, { rows: rowCount, cols: columns.length, colIndex: (name) => { const f = fold(name); return columns.findIndex((c) => fold(c.label) === f || fold(c.name) === f); } }) : null;
     const sheet = wb.addWorksheet(dataName, { views: [{ state: 'frozen', xSplit: Math.min(frozenCols, columns.length), ySplit: fmt.freeze.header ? headerRow : 0 }] });
@@ -406,4 +434,4 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     await wb.commit();
 }
 
-module.exports = { DEFAULTS, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, mergeFormat, columnKey, screenFormats, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, writeWorkbook, daysInMonth, effectiveColumns };
+module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, mergeFormat, columnKey, screenFormats, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, writeWorkbook, daysInMonth, effectiveColumns };

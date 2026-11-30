@@ -174,15 +174,28 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const body = table.tBodies[0];
         const rows = body ? Array.from(body.rows).filter((tr) => tr.offsetParent !== null) : [];
         const pos = new Map(heads.map((h, i) => [h.key, i]));
+        // Con cfg.wrap el contorno de una clasificación rodea el bloque COMPLETO: su franja de arriba (la fila justo encima de los encabezados), los encabezados, los datos y la fila de totales (Σ).
+        // Si la franja no se puede emparejar con los encabezados (sus celdas no suman lo mismo), se queda como antes: del encabezado a los datos.
+        let band = null;
+        const foot = c.wrap && table.tFoot && table.tFoot.rows[0] && table.tFoot.rows[0].offsetParent !== null ? table.tFoot.rows[0] : null;
+        if (c.wrap) {
+            const prev = headRow.previousElementSibling;
+            if (prev && prev.querySelector('th[data-group-key]')) {
+                const at = []; let k = 0;
+                Array.from(prev.children).forEach((th) => { const span = th.colSpan || 1; for (let j = 0; j < span; j += 1) at[k + j] = { th, first: k, last: k + span - 1 }; k += span; });
+                if (k === headRow.children.length) band = { at };
+            }
+        }
+        const top = band ? 1 : 0; // la fila de la cuadrícula donde están los encabezados (0 = la franja, cuando se incluye)
         const layers = [];
         (c.classes || []).forEach((k) => {
             const spec = L.bdOf(k.bd, { cls: true });
             const idx = (k.keys || []).map((key) => pos.get(key)).filter((i) => i !== undefined).sort((a, b) => a - b);
             L.runsOf(idx).forEach((run) => { const layer = L.layerOfBd(spec, run.c1, run.c2, k.color); if (layer) layers.push(layer); });
         });
-        (c.cols || []).forEach((k) => { const i = pos.get(k.key); if (i === undefined) return; const layer = L.layerOfBd(L.bdOf(k.bd), i, i); if (layer) layers.push(layer); });
+        (c.cols || []).forEach((k) => { const i = pos.get(k.key); if (i === undefined) return; const layer = L.layerOfBd(L.bdOf(k.bd), i, i); if (layer) { if (top) layer.where.r1 = top; layers.push(layer); } }); // una columna empieza en su encabezado
         if (!layers.length) return;
-        const grid = L.createGrid(layers, { rows: rows.length, cols: heads.length });
+        const grid = L.createGrid(layers, { rows: rows.length + top + (foot ? 1 : 0), cols: heads.length });
         const touched = new Set();
         layers.forEach((l) => { for (let i = l.where.c1; i <= Math.min(l.where.c2, heads.length - 1); i += 1) touched.add(i); });
         const put = (el, edges) => {
@@ -192,9 +205,22 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         };
         touched.forEach((i) => {
             const h = heads[i];
-            put(h.th, grid.cell(0, i));
-            for (let r = 0; r < rows.length; r += 1) { const td = rows[r].children[h.at]; if (td) put(td, grid.cell(r + 1, i)); }
+            put(h.th, grid.cell(top, i));
+            for (let r = 0; r < rows.length; r += 1) { const td = rows[r].children[h.at]; if (td) put(td, grid.cell(r + top + 1, i)); }
+            if (foot) { const td = foot.children[h.at]; if (td) put(td, grid.cell(rows.length + top + 1, i)); }
         });
+        if (band) {
+            const seen = new Set();
+            touched.forEach((i) => {
+                const b = band.at[heads[i].at];
+                if (!b || seen.has(b.th)) return;
+                seen.add(b.th);
+                const idx = heads.map((h, n) => (h.at >= b.first && h.at <= b.last ? n : -1)).filter((n) => n >= 0);
+                if (!idx.length) return;
+                const lo = grid.cell(0, idx[0]); const hi = grid.cell(0, idx[idx.length - 1]);
+                put(b.th, { top: lo.top, bottom: lo.bottom, left: lo.left, right: hi.right });
+            });
+        }
     }
     // Vuelve a dibujar los bordes cada vez que la tabla cambia (ordenar, filtrar, «Mostrar más», mover o ocultar columnas): getCfg() devuelve lo vigente.
     function watchBorders(table, getCfg) {
@@ -291,11 +317,18 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const aligns = (p, f) => ['top', 'middle', 'bottom'].map((v) => toggle(`${p}va-${v}`, f[`${p}va`] === v, T(`main.look${cap(v)}`), ICONS.va[v])).join('')
             + `<span class="reg-fm-sep"></span>${toggle(`${p}wrap`, !!f[`${p}wrap`], T('main.lookWrap'), ICONS.wrap)}<span class="reg-fm-sep"></span>`
             + ['left', 'center', 'right'].map((v) => toggle(`${p}al-${v}`, f[`${p}al`] === v, T(`main.look${cap(v)}`), ICONS.al[v])).join('');
+        // «Aplicar también a…» (Daniel, 2026-11-30, «por categoría»): en el contorno de una clasificación, otras clasificaciones que reciben lo mismo. opts.also = { items: [{ key, label, color, on }], onToggle(key, on) }
+        const alsoRow = () => {
+            const a = opts.also;
+            if (!isCls || !a || !a.items || !a.items.length) return '';
+            const allOn = a.items.every((it) => it.on);
+            return `<div class="reg-fm-also" role="group" aria-label="${esc(T('main.fmtBdAlso'))}" data-help-key="flexFormato_bdAlso"><span class="reg-fm-lab">${esc(T('main.fmtBdAlso'))}</span><div class="reg-fm-r">${a.items.map((it) => `<button type="button" class="reg-fm-ch" data-fm="also:${esc(it.key)}" data-help-key="flexFormato_bdAlso" aria-pressed="${!!it.on}"><span class="reg-fm-cdot" style="background:${esc(it.color || '#8a3590')};display:inline-block;margin-right:.3rem"></span>${esc(it.label)}</button>`).join('')}<button type="button" class="reg-fm-ch" data-fm="also-all" data-help-key="flexFormato_bdAlso" aria-pressed="${allOn}">${esc(T('main.fmtBdAlsoAll'))}</button></div></div>`;
+        };
         const extraNode = opts.extra ? opts.extra({ close: closeMenu }) : null; // secciones propias de la pantalla (se arman una vez y se vuelven a poner en cada dibujo)
         const draw = () => {
             const f = state.f;
             if (isCls) { // el de una CLASIFICACIÓN: solo sus bordes (del bloque completo)
-                box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${bdPanel()}
+                box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${bdPanel()}${alsoRow()}
                 <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear" data-help-key="flexFormato_bdClear">${esc(T('main.fmtBdClear'))}</button><span class="reg-fm-note">${esc(opts.note || '')}</span></div>`;
                 return;
             }
@@ -324,6 +357,14 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
             const act = b.dataset.fm; const f = state.f;
             if (act === 'bd-open') { state.bdOpen = !state.bdOpen; draw(); return; }
             if (act === 'bd-more') { state.bdMore = !state.bdMore; draw(); return; }
+            if (act.startsWith('also:') || act === 'also-all') {
+                const a = opts.also;
+                if (!a || !a.items) return;
+                if (act === 'also-all') { const on = !a.items.every((it) => it.on); a.items.forEach((it) => { it.on = on; if (a.onToggle) a.onToggle(it.key, on); }); }
+                else { const it = a.items.find((x) => x.key === act.slice(5)); if (!it) return; it.on = !it.on; if (a.onToggle) a.onToggle(it.key, it.on); }
+                draw();
+                return;
+            }
             if (act.startsWith('bd-')) { bdAct(act); return; }
             if (act === 'close') { closeMenu(); return; }
             if (act === 'clear') { state.f = {}; opts.onChange({}); draw(); return; }

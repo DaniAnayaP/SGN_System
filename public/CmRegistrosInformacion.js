@@ -404,11 +404,11 @@ function ensureEmpty(tableId, span) {
 // Un registro de tabla libre trae sus columnas del servidor (las de su Excel, en su orden, cada una con su papel); los demás tienen las de siempre.
 const isFlex = (body) => !!(body && Array.isArray(body.columns));
 const FLEX_GROUPS = { key: 'main.regGroupKey', data: 'main.regGroupData', value: 'main.regGroupNew', load: 'main.regGroupLoad' };
-const flexColumns = (body) => body.columns.map((c) => {
+const flexColumns = (body) => { st.classGroups = new Map(); return body.columns.map((c) => {
     let groupTable;
-    if (c.cls) { groupTable = `regcls:${c.cls.toLowerCase().replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, CLASS_COLORS[c.color] || CLASS_COLORS[0]); }
+    if (c.cls) { groupTable = `regcls:${c.cls.toLowerCase().replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, CLASS_COLORS[c.color] || CLASS_COLORS[0]); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }
     return { col: c.key, group: FLEX_GROUPS[c.group] || FLEX_GROUPS.data, groupTable, label: c.label, cls: c.num ? 'col-num' : '' };
-});
+}); };
 const tzOffset = () => new Date().getTimezoneOffset(); // minutos que la hora de quien mira va detrás de UTC: las etiquetas de día y hora de las cargas salen en su hora
 function dataColumns(periods) {
     return [
@@ -429,12 +429,79 @@ function saveColumnFormat(col, f) {
         } catch (err) { Dashboard.showToast(t('main.fmtSaveError'), 'error'); }
     }, 350));
 }
+// ---- el CONTORNO de cada clasificación (Daniel, 2026-11-30, «igual por categoría»): el ⋮ de su franja abre el panel de bordes del bloque completo (con «Aplicar también a…» otras clasificaciones); se guarda con el formato del registro y baja al Excel ----
+const foldClassName = (v) => String(v || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ');
+function flexBordersCfg(body) {
+    const cols = (st.data && st.data.columns) || body.columns || [];
+    const out = { wrap: true, cols: cols.filter((c) => c.fmt && c.fmt.bd).map((c) => ({ key: c.key, bd: c.fmt.bd })), classes: [] }; // wrap: el contorno de una clasificación rodea también su franja y la fila de totales; los bordes de cada columna (el ▦ de su ⋮), como un rango
+    const cb = st.classBorders || {};
+    Object.keys(cb).forEach((name) => {
+        const members = cols.filter((c) => c.cls && foldClassName(c.cls) === name);
+        if (members.length) out.classes.push({ keys: members.map((c) => c.key), bd: cb[name], color: CLASS_COLORS[members[0].color] || CLASS_COLORS[0] });
+    });
+    return out;
+}
+const clsSaveTimers = new Map();
+function saveClassBorders(name, bd) {
+    const key = foldClassName(name);
+    clearTimeout(clsSaveTimers.get(key));
+    clsSaveTimers.set(key, setTimeout(async () => {
+        try {
+            const res = await fetch(`${API}/${encodeURIComponent(st.key)}/format/class`, { method: bd ? 'PUT' : 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, bd }) });
+            if (!res.ok) throw new Error('save failed');
+        } catch (err) { Dashboard.showToast(t('main.fmtSaveError'), 'error'); }
+    }, 350));
+}
+function openClassBorders(anchor, name, table) {
+    const FF = window.FlexFormat;
+    const key = foldClassName(name);
+    const cols = (st.data && st.data.columns) || [];
+    const colorOf = (n) => { const m = cols.find((c) => c.cls && foldClassName(c.cls) === foldClassName(n)); return CLASS_COLORS[m ? m.color : 0] || CLASS_COLORS[0]; };
+    const members = cols.filter((c) => c.cls && foldClassName(c.cls) === key);
+    const names = [];
+    cols.forEach((c) => { if (c.cls && !names.some((n) => foldClassName(n) === foldClassName(c.cls))) names.push(String(c.cls).trim()); });
+    const items = names.filter((n) => foldClassName(n) !== key).map((n) => ({ key: foldClassName(n), name: n, label: n, color: colorOf(n), on: false }));
+    const refresh = () => { if (table && table.__fmBd) table.__fmBd.refresh(); };
+    const apply = (n, bd) => { st.classBorders = st.classBorders || {}; if (bd) st.classBorders[foldClassName(n)] = bd; else delete st.classBorders[foldClassName(n)]; saveClassBorders(n, bd); };
+    let latest = st.classBorders && st.classBorders[key] ? st.classBorders[key] : null;
+    FF.openMenu({
+        mode: 'borders', anchor, title: t('main.fmtBdClsTitle', { name }), note: t('main.fmtBdClsNote', { n: members.length }),
+        f: latest ? { bd: latest } : {}, clsColor: colorOf(name),
+        also: items.length ? { items, onToggle: (k, on) => { const it = items.find((i) => i.key === k); if (on && it && latest) { apply(it.name, latest); refresh(); } } } : null, // al marcar otra clasificación recibe lo que ya está puesto; después, cada cambio va a todas las marcadas
+        onChange: (f) => {
+            latest = f && f.bd ? f.bd : null;
+            apply(name, latest);
+            items.filter((i) => i.on).forEach((i) => apply(i.name, latest));
+            refresh();
+        },
+    });
+}
+// el ⋮ de cada franja de clasificación (junto al [−])
+function setupClassBands(table) {
+    const ensure = () => {
+        table.tHead.querySelectorAll('th[data-group-key^="regcls:"]').forEach((th) => {
+            const name = st.classGroups && st.classGroups.get(th.dataset.groupKey);
+            if (!name || th.querySelector('.reg-fm-band')) return;
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'reg-fm-btn reg-fm-band'; btn.textContent = '⋮';
+            btn.dataset.helpKey = 'regFormatoClase';
+            btn.title = t('main.fmtOpenClass', { name }); btn.setAttribute('aria-label', t('main.fmtOpenClass', { name }));
+            ['mousedown', 'mouseup', 'pointerdown', 'pointerup'].forEach((ev) => btn.addEventListener(ev, (event) => event.stopPropagation())); // tocar el ⋮ no mueve ni contrae la franja
+            btn.addEventListener('click', (event) => { event.stopPropagation(); openClassBorders(btn, name, table); });
+            th.appendChild(btn);
+        });
+    };
+    if (!table.tHead.__regClsBands) { table.tHead.__regClsBands = new MutationObserver(ensure); table.tHead.__regClsBands.observe(table.tHead, { childList: true, subtree: true }); }
+    ensure();
+}
 function setupFlexFormat(table, body) {
     const FF = window.FlexFormat;
     if (!FF || !table || !table.tHead) return;
+    st.classBorders = body.classBorders && typeof body.classBorders === 'object' ? { ...body.classBorders } : (st.classBorders || {});
     body.columns.forEach((c) => { const th = table.querySelector(`thead th[data-col="${c.key}"]`); if (th) FF.applyHeader(th, c.fmt); });
-    FF.watchBorders(table, () => ({ cols: ((st.data && st.data.columns) || body.columns).filter((c) => c.fmt && c.fmt.bd).map((c) => ({ key: c.key, bd: c.fmt.bd })) })); // los bordes de cada columna (el ▦ de su ⋮), como un rango
+    FF.watchBorders(table, () => flexBordersCfg(body)); // los bordes de cada columna y el contorno de cada clasificación
     if (!st.canCreateRegistry) return;
+    setupClassBands(table);
     body.columns.forEach((c) => {
         if (c.kind === 'carga') return;
         const th = table.querySelector(`thead th[data-col="${c.key}"]`);

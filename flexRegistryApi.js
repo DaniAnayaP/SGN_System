@@ -131,6 +131,7 @@ module.exports = function createFlexApi(deps) {
         res.set('Cache-Control', 'no-store');
         res.json({
             registry: { key: registry.key, kind: registry.kind, name: registry.name, custom: registry.custom, status: registry.status },
+            classBorders: flexExcel.mergeFormat(savedFmt && savedFmt.format).classBd, // el contorno de cada clasificación (la pantalla lo dibuja y el Excel sale igual)
             periods: [], lastLoad: lastLoad ? { id: lastLoad.id, createdAt: lastLoad.createdAt, stamp: lastLoad.stamp, fileName: lastLoad.fileName, loadedBy: lastLoad.loadedBy } : null,
             columns: ctx.columns.map((c, i) => ({ key: c.key, sid: c.sid, label: c.label, name: c.name, group: c.group, kind: c.kind, cls: c.cls, color: c.color, num: num[i], ...(screenFmts[i] ? { fmt: screenFmts[i] } : {}) })), classes: ctx.classes,
             // sid: la llave ESTABLE de cada columna (key es la posición: cambia si llegan columnas nuevas); el acomodo original se guarda con ella
@@ -329,8 +330,10 @@ module.exports = function createFlexApi(deps) {
         }
         const body = req.body && typeof req.body === 'object' ? req.body : {};
         if (!body.format || typeof body.format !== 'object') return res.status(400).json({ code: 'FORMAT_INVALID', message: 'El formato no es válido.' });
-        const clean = flexExcel.cleanFormat(body.format);
         const before = db.getRegistryFormat(clientId, isTestAccount, registry.key);
+        // quien manda el formato completo sin los contornos de clasificación (la pantalla vieja de «Formato de la descarga») no los borra
+        if (body.format.classBd === undefined && before && before.format && before.format.classBd) body.format.classBd = before.format.classBd;
+        const clean = flexExcel.cleanFormat(body.format);
         db.setRegistryFormat(clientId, isTestAccount, registry.key, clean, changedByLabel(req));
         logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoDescarga', oldValue: before ? 'personalizado' : 'de siempre', newValue: 'personalizado', changedBy: changedByLabel(req) });
         return res.json({ format: clean, effective: flexExcel.mergeFormat(clean) });
@@ -352,6 +355,25 @@ module.exports = function createFlexApi(deps) {
         db.setRegistryFormat(clientId, isTestAccount, registry.key, out.format, changedByLabel(req));
         logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoColumna', oldValue: name, newValue: out.fmt ? 'con formato' : 'sin formato', changedBy: changedByLabel(req) });
         return res.json({ name, key, fmt: out.fmt });
+    }
+    // El contorno de UNA clasificación (el ⋮ de su franja, Daniel, 2026-11-30): PUT { name, bd } lo pone (bd = { t, b, l, r, i, st, co } o { clear: true }) y DELETE { name } lo quita. Vale para todas las columnas de esa clasificación
+    // (el borde es del bloque completo), se guarda con el formato del registro y baja al Excel. Lo puede hacer quien puede modificar registros (igual que el formato de una columna).
+    function classFormatRoute(req, res, registry) {
+        const { clientId, isTestAccount } = req.user;
+        if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+        res.set('Cache-Control', 'no-store');
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const name = String(body.name || '').trim();
+        const key = flexExcel.classFold(name);
+        if (!key) return fail(res, 400, 'BAD_COLUMN');
+        const ctx = context(req, registry, {});
+        if (!ctx.columns.some((c) => c.kind !== 'carga' && c.cls && flexExcel.classFold(c.cls) === key)) return fail(res, 400, 'BAD_COLUMN'); // esa clasificación no existe en este registro
+        const before = db.getRegistryFormat(clientId, isTestAccount, registry.key);
+        const had = !!(before && before.format && before.format.classBd && before.format.classBd[key]);
+        const out = flexExcel.setClassBorders(before && before.format, name, req.method === 'DELETE' ? null : body.bd);
+        db.setRegistryFormat(clientId, isTestAccount, registry.key, out.format, changedByLabel(req));
+        logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regBordesClasificacion', oldValue: had ? name : '', newValue: out.bd ? name : '', changedBy: changedByLabel(req) });
+        return res.json({ name, key, bd: out.bd, classBorders: out.format.classBd });
     }
     // ---- «Columnas del registro» (Daniel, 2026-11-26): GET la lista de columnas que ya existen; PUT { changes: [{ id, name?, cls?, color? }] } cambia su nombre (solo valores con día y hora) y su clasificación en TODAS las cargas.
     // Lo puede hacer quien puede cargar un Excel (la misma persona que ya elige esos nombres al cargar). No toca ningún dato: solo la elección de columnas guardada con cada carga.
@@ -523,5 +545,5 @@ module.exports = function createFlexApi(deps) {
             regLoading.delete(lockKey);
         }
     }
-    return { dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
+    return { dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, classFormatRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

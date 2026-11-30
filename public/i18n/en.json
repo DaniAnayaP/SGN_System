@@ -6697,6 +6697,9 @@
     "fmtBdClsColor": "Classification color",
     "fmtBdClsTitle": "Borders of the classification “{name}”",
     "fmtBdClsNote": "Applies to its {n} columns: the border belongs to the whole block.",
+    "fmtBdAlso": "Also apply to",
+    "fmtBdAlsoAll": "All",
+    "regBordesClasificacion": "Classification outline",
     "fmtBdClear": "Remove borders",
     "fmtOpenClass": "Borders of the classification “{name}”",
     "fmtAlLeft": "Left",
@@ -16944,6 +16947,10 @@
     "flexFormato_bdClear": {
       "what": "Removes this classification's borders; its columns no longer carry the block frame.",
       "example": "you no longer want the frame around «Hospital Total»: you tap Remove borders."
+    },
+    "flexFormato_bdAlso": {
+      "what": "Applies the same outline to other classifications at once: tick the ones you want (or “All”) and whatever you set in this panel applies to all of them.",
+      "example": "tick “EXIST 26 NOV 2026” and its box matches the one of “EXIST 25 NOV 2026”."
     },
     "flexFormato_bdColor": {
       "what": "The border line's color. On a classification, «Classification color» uses the same color as its band.",

@@ -8105,6 +8105,15 @@ app.delete('/api/business/download-presets/:id', requireAuth, dlApi.deleteRoute)
         return flexApi.columnFormatRoute(req, res, registry);
     });
 });
+// El contorno de UNA clasificación de un registro de tabla libre (el ⋮ de su franja): se guarda con el formato del registro y baja al Excel.
+['put', 'delete'].forEach((method) => {
+    app[method]('/api/business/manual-registries/:key/format/class', requireAuth, (req, res) => {
+        const registry = regRegistry(req, res);
+        if (!registry) return;
+        if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El contorno de la clasificación es de los registros de tabla libre.' });
+        return flexApi.classFormatRoute(req, res, registry);
+    });
+});
 // «Columnas del registro» (Daniel, 2026-11-26): la lista de columnas que ya existen en un registro de tabla libre y el cambio de su nombre (solo valores con día y hora) y su clasificación, para todas las cargas.
 ['get', 'put'].forEach((method) => {
     app[method]('/api/business/manual-registries/:key/columns', requireAuth, (req, res) => {

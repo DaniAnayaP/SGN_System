@@ -6696,6 +6696,9 @@
     "fmtBdClsColor": "Color de la clasificación",
     "fmtBdClsTitle": "Bordes de la clasificación «{name}»",
     "fmtBdClsNote": "Vale para sus {n} columnas: el borde es del bloque completo.",
+    "fmtBdAlso": "Aplicar también a",
+    "fmtBdAlsoAll": "Todas",
+    "regBordesClasificacion": "Contorno de la clasificación",
     "fmtBdClear": "Quitar bordes",
     "fmtOpenClass": "Bordes de la clasificación «{name}»",
     "fmtAlLeft": "Izquierda",
@@ -16944,6 +16947,10 @@
     "flexFormato_bdClear": {
       "what": "Quita los bordes de esta clasificación; sus columnas dejan de llevar el recuadro de bloque.",
       "example": "ya no quieres el recuadro alrededor de «Total de Hospital»: tocas Quitar bordes."
+    },
+    "flexFormato_bdAlso": {
+      "what": "Pone el mismo contorno a otras clasificaciones de una vez: marca las que quieras (o «Todas») y lo que pongas en este panel les vale a todas.",
+      "example": "marcas «EXIST 26 NOV 2026» y su recuadro queda igual que el de «EXIST 25 NOV 2026»."
     },
     "flexFormato_bdColor": {
       "what": "El color de la línea del borde. En una clasificación, «Color de la clasificación» usa el mismo color de su banda.",
