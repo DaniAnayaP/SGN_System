@@ -6747,6 +6747,9 @@
     "tblFmtNoteAll": "Lo que cambies lo verá toda la compañía en esta columna.",
     "tblFmtNoteMine": "Lo que cambies solo lo verás tú.",
     "tblFmtNoteMineOver": "Esta columna tiene un formato para todos; el tuyo lo cubre. «Quitar formato» te devuelve el de todos.",
+    "tblFmtNoteAllCls": "Lo que cambies lo verá toda la compañía en esta clasificación.",
+    "tblFmtNoteMineCls": "Lo que cambies solo lo verás tú.",
+    "tblFmtNoteMineOverCls": "Esta clasificación tiene un contorno para todos; el tuyo lo cubre. «Quitar bordes» te devuelve el de todos.",
     "tblFmtSaveNote": "Se guarda al momento.",
     "tblFmtLimit": "Esta tabla ya llegó al máximo de columnas con formato.",
     "fmtSaveError": "No se pudo guardar el formato. Vuelve a intentarlo.",
@@ -11442,6 +11445,10 @@
     "tablaFormatoColumna": {
       "what": "Toca el ⋮ del encabezado de una columna para darle formato: negritas, cursiva, subrayado, color de letra y de fondo, alineación (arriba, en medio, abajo, izquierda, centro, derecha), «Ajustar texto» y bordes, para las celdas y para el encabezado de esa columna. También puedes contraerla desde ahí. Se ve al momento y se guarda: tú eliges si es «Para todos» o «Solo para mí». Lo que le pongas a una columna manda sobre «Encabezados y celdas» de toda la tabla.",
       "example": "Usuarios › Puesto › ⋮ › Negritas y fondo amarillo › Solo para mí"
+    },
+    "tablaFormatoClase": {
+      "what": "Toca el ⋮ de la franja de una clasificación para dibujarle un contorno: un recuadro que rodea el bloque completo (la franja, los encabezados, los renglones y la fila de totales, si la tabla la trae), con el estilo y el color que quieras. Con «Aplicar también a…» el mismo contorno se pone a otras clasificaciones de la tabla. Se ve al momento y se guarda: tú eliges si es «Para todos» o «Solo para mí». Lo de «Para todos» sale también en el Excel que descargas.",
+      "example": "Control Interno › ⋮ › Todo el cuadro › Más bordes… › Color de la clasificación › Para todos"
     },
     "tablaFormatoAlcance": {
       "what": "Elige a quién le llega el formato que vas a poner. «Solo para mí» solo lo ves tú y no cambia nada para los demás; el tuyo cubre al de todos en esa columna. «Para todos» lo ve toda la compañía y solo lo puede guardar la administración del cliente. Al cambiar de ficha, el cuadro se abre con el formato de ese alcance.",

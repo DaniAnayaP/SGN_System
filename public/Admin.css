@@ -11159,6 +11159,9 @@ td.an-added, th.an-added{ background: color-mix(in srgb, var(--color-accent) 7%,
 /* Contraer grupos de columnas (Dashboard.js: collapsibleGroups, fillBandRow): el [−]/[+] de la banda y la tira delgada del grupo contraído */
 .data-table-band-toggle{ position: absolute; left: 0.4rem; top: 50%; transform: translateY(-50%); width: 1.1rem; height: 1.1rem; padding: 0; line-height: 1; font: inherit; font-size: 0.78rem; font-weight: 700; border: 1px solid currentColor; border-radius: 0.3rem; background: transparent; color: inherit; cursor: pointer; z-index: 1; -webkit-text-fill-color: currentColor; text-transform: none; letter-spacing: 0; }
 .data-table-group-band th.data-table-band-has-toggle{ padding-left: 1.9rem; }
+/* el ⋮ del contorno de la clasificación (TableFormat.js): pegado a la derecha de la celda, para que el nombre se abrevie antes que perder el botón en una franja angosta */
+.data-table-group-band th > .reg-fm-btn[data-tbl-cls-fmt]{ position: absolute; right: 0.15rem; top: 50%; transform: translateY(-50%); margin: 0; z-index: 1; }
+.data-table-group-band th:has(> .reg-fm-btn[data-tbl-cls-fmt]){ padding-right: 1.45rem; }
 .data-table-group-band th.data-table-band-collapsed{ font-size: 0; padding-left: 0; padding-right: 0; }
 .data-table-group-band th.data-table-band-collapsed .data-table-band-toggle{ left: 50%; transform: translate(-50%, -50%); }
 .data-table th.data-table-col-strip, .data-table td.data-table-col-strip{ padding: 0 !important; font-size: 0 !important; color: transparent !important; -webkit-text-fill-color: transparent; overflow: hidden; cursor: pointer; background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--color-accent, #6d3fc0) 16%, transparent) 0 6px, transparent 6px 12px) !important; }

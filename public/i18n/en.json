@@ -6748,6 +6748,9 @@
     "tblFmtNoteAll": "Everyone in the company will see what you change in this column.",
     "tblFmtNoteMine": "Only you will see what you change.",
     "tblFmtNoteMineOver": "This column has a format for everyone; yours covers it. “Remove format” gives you the shared one back.",
+    "tblFmtNoteAllCls": "What you change will be seen by the whole company in this classification.",
+    "tblFmtNoteMineCls": "What you change will only be seen by you.",
+    "tblFmtNoteMineOverCls": "This classification has an outline for everyone; yours covers it. “Remove borders” gives you everyone's back.",
     "tblFmtSaveNote": "Saved right away.",
     "tblFmtLimit": "This table has reached its maximum of formatted columns.",
     "fmtSaveError": "The format could not be saved. Try again.",
@@ -11442,6 +11445,10 @@
     "tablaFormatoColumna": {
       "what": "Tap the ⋮ in a column header to format it: bold, italic, underline, text and background colour, alignment (top, middle, bottom, left, centre, right), “Wrap text” and borders, for that column's cells and its header. You can also collapse it from there. You see it right away and it is saved: you choose whether it is “For everyone” or “Only for me”. What you set on a column overrides “Headers and cells” for the whole table.",
       "example": "Users › Job position › ⋮ › Bold and yellow background › Only for me"
+    },
+    "tablaFormatoClase": {
+      "what": "Tap the ⋮ on a classification's band to draw an outline around it: a box that surrounds the whole block (the band, the headers, the rows and the totals row, if the table has one), with the style and color you want. With “Also apply to” the same outline goes to other classifications of the table. It shows at once and is saved: you choose whether it is “For everyone” or “Only for me”. What is “For everyone” also comes out in the Excel you download.",
+      "example": "Internal Control › ⋮ › Whole box › More borders... › Classification color › For everyone"
     },
     "tablaFormatoAlcance": {
       "what": "Choose who gets the format you are about to set. “Only for me” is seen by you alone and changes nothing for others; yours covers the shared one on that column. “For everyone” is seen by the whole company and only the client administration can save it. When you switch tab, the box opens with the format of that scope.",

@@ -72,6 +72,12 @@ function cleanColumnFormat(raw) {
     if (raw.neg === 'rojo' || raw.neg === 'par') f.neg = raw.neg;
     return f;
 }
+// El contorno de UNA clasificación de cualquier tabla (TableFormat.js, clave «cls:…»): solo sus bordes, con la opción de usar el color de su franja (co 'cls').
+function cleanClassFormat(raw) {
+    const bd = raw && typeof raw === 'object' ? DL.bdOf(raw.bd, { cls: true }) : null;
+    if (!bd) return {};
+    return { bd: bd.clear ? { clear: true } : { t: bd.t, b: bd.b, l: bd.l, r: bd.r, i: bd.i, st: bd.st, co: bd.co } };
+}
 // El formato completo de un registro tal como lo manda el navegador, revisado. Lo que falte toma lo de siempre.
 function cleanFormat(raw) {
     const out = { v: 1 };
@@ -464,4 +470,4 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     await wb.commit();
 }
 
-module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, mergeFormat, columnKey, screenFormats, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, writeWorkbook, addTotalsRow, daysInMonth, effectiveColumns };
+module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, cleanClassFormat, mergeFormat, columnKey, screenFormats, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, writeWorkbook, addTotalsRow, daysInMonth, effectiveColumns };

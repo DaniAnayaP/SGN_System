@@ -3970,6 +3970,44 @@ function loadTableFormat() {
     }
     return tableFormatPromise;
 }
+// El CONTORNO de cada clasificación en las tablas de las pantallas (Daniel, 2026-11-30, «regla para todas las tablas»): lo mismo que en Registros, con el ⋮ de la franja; vale para las tablas que ya traen el ⋮ de las columnas.
+// classFmtKey: la clave con que se guarda («cls:» + la clasificación sin signos raros); getColumnClasses: las clasificaciones de la tabla con sus columnas en el orden en que se ven y el color de su franja (null si no es un color fijo).
+function classFmtKey(groupKey) { return groupKey ? `cls:${String(groupKey).replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 76)}` : ''; }
+function classFormatEligible(state) {
+    const w = state && state.wrapper;
+    return !!(w && !state.external && w.dataset.headerTools === 'row' && !w.hasAttribute('data-own-format') && w.dataset.tableId);
+}
+function getColumnClasses(tableId) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state || !state.groupKeys || !state.groupKeys.size) return [];
+    const out = new Map();
+    getVisualColumnOrder(state.config).forEach((key) => {
+        const g = state.groupKeys.get(key);
+        if (!g) return;
+        if (!out.has(g)) { const color = columnGroupColor(g); out.set(g, { groupKey: g, key: classFmtKey(g), label: resolveGroupLabel(g), color: /^#[0-9a-f]{6}$/i.test(color) ? color : null, columns: [] }); }
+        out.get(g).columns.push(key);
+    });
+    return Array.from(out.values());
+}
+// el ⋮ de una franja de clasificación: abre el contorno del bloque completo (franja, encabezados, datos y fila de totales)
+function classFormatButton(tableId, groupKey, name) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'reg-fm-btn reg-fm-band';
+    btn.dataset.tblClsFmt = '1';
+    btn.dataset.helpKey = 'tablaFormatoClase';
+    btn.textContent = '⋮';
+    const label = t('main.fmtOpenClass', { name });
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+    ['mousedown', 'mouseup', 'pointerdown', 'pointerup', 'dragstart'].forEach((ev) => btn.addEventListener(ev, (event) => event.stopPropagation())); // tocar el ⋮ no mueve ni contrae la franja
+    btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        event.preventDefault();
+        loadTableFormat().then((tf) => tf.openClass(tableId, groupKey, btn, name)).catch(() => showToast(t('main.fmtSaveError'), 'error'));
+    });
+    return btn;
+}
 function syncColumnFormatButton(th, state) {
     const key = th.dataset.col;
     const w = state.wrapper;
@@ -6900,6 +6938,10 @@ function fillBandRow(bandRow, visualOrder, keyMap, emptyLabelKey, state, applyOw
             th.classList.add('data-table-band-has-toggle');
             if (closed) th.classList.add('data-table-band-collapsed');
         }
+        // el ⋮ del contorno de la clasificación (solo la franja de clasificaciones de las tablas que ya traen el ⋮ de las columnas)
+        if (s.groupKey && rowKind === 'g' && tableId && classFormatEligible(state) && !(state.collapsed && group && state.collapsed.has(group.id))) {
+            th.appendChild(classFormatButton(tableId, s.groupKey, resolveGroupLabel(s.groupKey)));
+        }
         bandRow.appendChild(th);
     });
 }
@@ -7054,7 +7096,11 @@ function attachTableDownloadButton(tableId, options = {}) {
                 saveBlob(new Blob([(dlPreset && dlPreset.enc !== 'bom' ? '' : '\ufeff') + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }), `${title}.csv`); // con BOM: Excel adivina mal los acentos sin él
             } else {
                 const totalsLine = format === 'xlsx' ? getTotalsExportRow(tableId, columns) : null; // el Excel lleva como último renglón lo que dice la franja de totales (el CSV y el PDF, solo lo que se ve)
-                const res = await fetch(`/api/business/export/${format}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ columns, rows: totalsLine ? [...rows, totalsLine] : rows, ...(totalsLine ? { totalsRow: true } : {}), title, tableKey: tableId, ...dlBody }) }); // tableKey: el Excel sale con el formato «Para todos» de las columnas (el ⋮ del encabezado)
+                // el contorno de cada clasificación sale en el Excel: cada columna dice a cuál clasificación pertenece (y el color de su franja)
+                const classOfCol = new Map();
+                if (format === 'xlsx') getColumnClasses(tableId).forEach((cl) => cl.columns.forEach((k) => classOfCol.set(k, cl)));
+                const sendCols = classOfCol.size ? columns.map((c) => { const cl = classOfCol.get(c.key); return cl ? { ...c, cls: cl.key, ...(cl.color ? { clsColor: cl.color } : {}) } : c; }) : columns;
+                const res = await fetch(`/api/business/export/${format}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ columns: sendCols, rows: totalsLine ? [...rows, totalsLine] : rows, ...(totalsLine ? { totalsRow: true } : {}), title, tableKey: tableId, ...dlBody }) }); // tableKey: el Excel sale con el formato «Para todos» de las columnas (el ⋮ del encabezado)
                 if (!res.ok) throw new Error('export failed');
                 saveBlob(await res.blob(), `${title}.${format}`);
             }
@@ -18481,6 +18527,8 @@ window.Dashboard = {
     registerTotalsRow,
     refreshTotalsRow,
     getTotalsCalcs,
+    getColumnClasses,
+    classFmtKey,
     initDashboard,
     renderTableRowsInChunks,
     registerPartialTable,

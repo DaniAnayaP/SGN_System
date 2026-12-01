@@ -170,7 +170,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const headRow = table.tHead.querySelector('tr.data-table-header-row') || table.tHead.rows[table.tHead.rows.length - 1];
         if (!headRow) return;
         const heads = [];
-        Array.from(headRow.children).forEach((th, at) => { if (th.dataset && th.dataset.col && th.offsetParent !== null) heads.push({ key: th.dataset.col, th, at }); });
+        Array.from(headRow.children).forEach((th, at) => { if (th.dataset && th.dataset.col && th.offsetParent !== null && th.offsetWidth > 0) heads.push({ key: th.dataset.col, th, at }); }); // una columna oculta queda con ancho 0: no cuenta (si no, el recuadro de su clasificación se quedaría sin lado)
         const body = table.tBodies[0];
         const rows = body ? Array.from(body.rows).filter((tr) => tr.offsetParent !== null) : [];
         const pos = new Map(heads.map((h, i) => [h.key, i]));
@@ -180,7 +180,8 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const foot = c.wrap && table.tFoot && table.tFoot.rows[0] && table.tFoot.rows[0].offsetParent !== null ? table.tFoot.rows[0] : null;
         if (c.wrap) {
             const prev = headRow.previousElementSibling;
-            if (prev && prev.querySelector('th[data-group-key]')) {
+            // cfg.bandSel: la franja que de verdad es de las clasificaciones (en las tablas de las pantallas puede haber otras franjas, la del tipo o la de la tabla); si no está pegada a los encabezados, el recuadro empieza en ellos
+            if (prev && prev.querySelector('th[data-group-key]') && (!c.bandSel || prev.matches(c.bandSel))) {
                 const at = []; let k = 0;
                 Array.from(prev.children).forEach((th) => { const span = th.colSpan || 1; for (let j = 0; j < span; j += 1) at[k + j] = { th, first: k, last: k + span - 1 }; k += span; });
                 if (k === headRow.children.length) band = { at };
@@ -328,8 +329,9 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const draw = () => {
             const f = state.f;
             if (isCls) { // el de una CLASIFICACIÓN: solo sus bordes (del bloque completo)
-                box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${bdPanel()}${alsoRow()}
+                box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ? '<div data-fm-extra></div>' : ''}${bdPanel()}${alsoRow()}
                 <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear" data-help-key="flexFormato_bdClear">${esc(T('main.fmtBdClear'))}</button><span class="reg-fm-note">${esc(opts.note || '')}</span></div>`;
+                if (extraNode) { const slot = box.querySelector('[data-fm-extra]'); if (slot) slot.appendChild(extraNode); } // «Para todos / Solo para mí» de las tablas de las pantallas
                 return;
             }
             // opts.noNumber: las tablas de las pantallas (TableFormat.js) dan estilo a sus columnas pero no cambian cómo se escribe un dato: sin la sección «Número»

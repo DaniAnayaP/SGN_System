@@ -8915,7 +8915,8 @@ app.get('/api/business/table-formats/:tableKey', requireAuth, (req, res) => {
         const scope = wanted === 'all' ? 'all' : (wanted === 'mine' ? 'mine' : null);
         if (!scope) return res.status(400).json({ message: 'Elige si el formato es para todos o solo para ti.', code: 'SCOPE' });
         if (scope === 'all' && !tableFormatCanEditAll(req)) return res.status(403).json({ message: 'Solo la administración del cliente guarda un formato para todos.', code: 'FORMAT_FORBIDDEN' });
-        const clean = method === 'delete' ? {} : flexExcelFormat.cleanColumnFormat(body.format);
+        // «cls:…» es el CONTORNO de una clasificación (Daniel, 2026-11-30, «regla para todas las tablas»): solo lleva bordes; lo demás es el formato de una columna
+        const clean = method === 'delete' ? {} : (columnKey.startsWith('cls:') ? flexExcelFormat.cleanClassFormat(body.format) : flexExcelFormat.cleanColumnFormat(body.format));
         const saved = setTableColumnFormat(req.user.clientId, !!req.user.isTestAccount, tableKey, columnKey, scope === 'all' ? 'all' : 'user', req.user.sub, clean, changedByLabel(req));
         if (!saved) return res.status(409).json({ message: 'Esta tabla ya llegó al máximo de columnas con formato.', code: 'FORMAT_LIMIT' });
         res.set('Cache-Control', 'no-store');
@@ -9950,11 +9951,18 @@ function drawPdfBrand(doc, brand) {
 // Llena UNA hoja de Excel: datos de arriba opcionales (y la marca de la compañía), columnas y renglones.
 // groupFirst: los renglones con la primera celda vacía pertenecen al grupo de arriba: esa celda se combina hacia abajo (celda combinada por grupo).
 // El formato de las columnas de la pantalla (el ⋮ del encabezado, «Para todos»): colFormats[i] = formato de la columna i. Se aplica al encabezado y a los renglones ya escritos; headRowNo = el renglón del encabezado.
-function applyColumnFormatsToSheet(sheet, columns, rows, headRowNo, colFormats) {
-    if (!colFormats || !Object.keys(colFormats).length) return;
+// classBoxes (opcional): el contorno de cada clasificación ([{ bd, idx: [posiciones de sus columnas], color }]); rodea sus columnas (encabezado, datos y el renglón de totales, que ya viene entre los renglones).
+function applyColumnFormatsToSheet(sheet, columns, rows, headRowNo, colFormats, classBoxes) {
+    const hasCols = colFormats && Object.keys(colFormats).length;
+    if (!hasCols && !(classBoxes && classBoxes.length)) return;
     const head = sheet.getRow(headRowNo);
     const lines = [];
-    Object.entries(colFormats).forEach(([idx, f]) => {
+    // los contornos van primero: el borde propio de una columna manda sobre el de su clasificación
+    (classBoxes || []).forEach((box) => {
+        const spec = DownloadLines.bdOf(box.bd, { cls: true });
+        DownloadLines.runsOf((box.idx || []).slice().sort((a, b) => a - b)).forEach((run) => { const layer = DownloadLines.layerOfBd(spec, run.c1, run.c2, box.color); if (layer) lines.push(layer); });
+    });
+    Object.entries(colFormats || {}).forEach(([idx, f]) => {
         const i = Number(idx);
         const col = i + 1;
         // encabezado: relleno, letra, negritas, alineación
@@ -9987,7 +9995,7 @@ function applyColumnFormatsToSheet(sheet, columns, rows, headRowNo, colFormats) 
         }
     }
 }
-function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFirst, preset, colFormats, totalsRow = false }) {
+function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFirst, preset, colFormats, classBoxes = null, totalsRow = false }) {
     let headRowNo = 1;
     const cellText = (cell) => (cell == null ? '' : String(cell));
     if (!header.length && preset) {
@@ -10070,7 +10078,7 @@ function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFir
             sheet.getColumn(i + 1).width = Math.min(60, Math.max(12, widest + 3));
         });
     }
-    applyColumnFormatsToSheet(sheet, columns, rows, headRowNo, colFormats);
+    applyColumnFormatsToSheet(sheet, columns, rows, headRowNo, colFormats, classBoxes);
     // el último renglón es el de totales de la franja Σ de la pantalla (lo manda el cliente): en negritas, con el relleno y la letra del encabezado y una línea arriba
     if (totalsRow && rows.length) {
         const lastNo = headRowNo + rows.length;
@@ -10086,7 +10094,7 @@ function fillXlsxSheet(workbook, sheet, { header, columns, rows, brand, groupFir
 }
 // Escribe un Excel (título, datos de arriba opcionales, columnas y renglones) como respuesta; lo usan la ruta de exportar de siempre y el QR del Pedido Manual. brand (opcional): el formato de la compañía arriba.
 // sections (opcional): varias tablas, cada una en su propia hoja ({ title, columns, rows }); sin ellas, una sola hoja con columns y rows.
-async function sendXlsxExport(res, { title, fileBase, header, columns, rows, brand, sections, preset = null, colFormats = null, totalsRow = false }) {
+async function sendXlsxExport(res, { title, fileBase, header, columns, rows, brand, sections, preset = null, colFormats = null, classBoxes = null, totalsRow = false }) {
     const workbook = new ExcelJS.Workbook();
     const parts = Array.isArray(sections) && sections.length ? sections : [{ title, columns, rows }];
     const used = new Set();
@@ -10095,7 +10103,7 @@ async function sendXlsxExport(res, { title, fileBase, header, columns, rows, bra
         let name = String(part.title || title).replace(/[\\/*?:[\]]/g, ' ').slice(0, 31).trim() || 'Reporte';
         while (used.has(name.toLowerCase())) name = `${name.slice(0, 28)} ${used.size + 1}`;
         used.add(name.toLowerCase());
-        fillXlsxSheet(workbook, workbook.addWorksheet(name), { header, columns: part.columns, rows: part.rows, brand, groupFirst: !!part.groupFirst, preset, colFormats: part.columns === columns ? colFormats : null, totalsRow: part.columns === columns && totalsRow });
+        fillXlsxSheet(workbook, workbook.addWorksheet(name), { header, columns: part.columns, rows: part.rows, brand, groupFirst: !!part.groupFirst, preset, colFormats: part.columns === columns ? colFormats : null, classBoxes: part.columns === columns ? classBoxes : null, totalsRow: part.columns === columns && totalsRow });
     });
 
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -10130,12 +10138,23 @@ app.post('/api/business/export/xlsx', requireAuth, async (req, res) => {
     const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: 'Reporte', docTitle: chosen.title || title }) : null;
     // El formato de las columnas de la pantalla («Para todos», el ⋮ del encabezado) sale igual en el Excel (Daniel, 2026-11-30): la tabla se identifica con tableKey y las columnas con su key
     let colFormats = null;
+    let classBoxes = null;
     const fmtTable = typeof req.body.tableKey === 'string' && TABLE_FMT_KEY_RE.test(req.body.tableKey) ? req.body.tableKey : '';
     if (fmtTable && req.user && req.user.clientId) {
         const saved = getTableColumnFormats(req.user.clientId, !!req.user.isTestAccount, fmtTable, req.user.sub).all;
         columns.forEach((col, i) => { const f = col && col.key && saved[col.key]; if (f) { colFormats = colFormats || {}; colFormats[i] = f; } });
+        // el contorno de cada clasificación («cls:…»): la pantalla dice a cuál pertenece cada columna (col.cls) y de qué color es su franja (col.clsColor); en el Excel rodea sus columnas, incluida la fila de totales
+        const boxes = new Map();
+        columns.forEach((col, i) => {
+            const k = col && typeof col.cls === 'string' && /^cls:[A-Za-z0-9._-]{1,76}$/.test(col.cls) ? col.cls : '';
+            const f = k && saved[k];
+            if (!f || !f.bd) return;
+            if (!boxes.has(k)) boxes.set(k, { bd: f.bd, idx: [], color: typeof col.clsColor === 'string' && /^#[0-9a-fA-F]{6}$/.test(col.clsColor) ? col.clsColor.toLowerCase() : null });
+            boxes.get(k).idx.push(i);
+        });
+        if (boxes.size) classBoxes = Array.from(boxes.values());
     }
-    await sendXlsxExport(res, { title, fileBase, header, columns, rows, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen, colFormats, totalsRow: req.body.totalsRow === true });
+    await sendXlsxExport(res, { title, fileBase, header, columns, rows, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen, colFormats, classBoxes, totalsRow: req.body.totalsRow === true });
 });
 
 // pdfkit has no built-in table widget -- draws a simple even-width grid by
