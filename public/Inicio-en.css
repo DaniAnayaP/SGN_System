@@ -2433,7 +2433,8 @@
         cursor: pointer;
         text-align: left;
     }
-    .notice-hist-btn{
+    /* DOS clases (y :hover aparte): ".top-bar-actions button" (2.2rem, redondo, sin fondo, letra grande) y su :hover le ganaban a una sola clase dentro de la campana */
+    .notifications-list .notice-hist-btn{
         display: flex;
         align-items: center;
         justify-content: center;
@@ -2449,10 +2450,12 @@
         font: inherit;
         font-size: 0.8rem;
         font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
         cursor: pointer;
     }
-    .notice-hist-btn svg{ width: 1rem; height: 1rem; flex: none; }
-    .notice-hist-btn:hover{ filter: brightness(1.08); }
+    .notifications-list .notice-hist-btn svg{ width: 1rem; height: 1rem; flex: none; }
+    .notifications-list .notice-hist-btn:hover{ background: var(--color-accent); color: var(--color-surface); filter: brightness(1.08); }
     /* Mis Avisos: el histórico de 12 meses (panel propio, autónomo: no depende de las hojas de las pantallas de administración) */
     .notice-hist-overlay{
         position: fixed;
