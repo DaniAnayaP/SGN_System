@@ -1575,7 +1575,7 @@ function leaveScreenIfOutOfArea() {
         return;
     }
     // Soporte, Panel, los botones generales y las pantallas de GEIPSA se abren desde fuera de las áreas: no se cierran al cambiar
-    if (!page || page === 'support' || page === 'notificaciones' || page === 'panel' || page.startsWith('btn-') || page.startsWith('admin-')) return;
+    if (!page || page === 'support' || page === 'notificaciones' || page === 'mis-botones' || page === 'panel' || page.startsWith('btn-') || page.startsWith('admin-')) return;
     const file = (location.pathname.split('/').pop() || '').trim();
     if (!areaOnlyPages.has(file)) return;
     const same = areaOpenedWith && selectedDepartment === areaOpenedWith.department && selectedArea === areaOpenedWith.area;
@@ -12834,6 +12834,7 @@ const HELP_CONTENT_KEYS = {
     'bookmarks-btn': 'bookmarks',
     'ui-scale-btn': 'uiScale',
     'button-config-size-btn': 'uiScaleDefault',
+    'button-config-all-btn': 'mbMenu',
     'settings-btn': 'settings',
     'user-info-btn': 'userInfo',
     'business-profile-btn': 'businessProfile',
@@ -16381,12 +16382,14 @@ function closeDefaultPickerModal() {
 
 async function saveDefaults(partial) {
     try {
-        await fetch(`${API_BASE}/me/defaults`, {
+        const res = await fetch(`${API_BASE}/me/defaults`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
             body: JSON.stringify(partial),
         });
+        // «Todos mis botones» (MisBotones.js) se pone al día cuando cambia un valor fijo desde cualquier lado
+        if (res.ok) document.dispatchEvent(new CustomEvent('sgn:defaults-saved', { detail: partial }));
     } catch {
         // Best-effort — the live pick (localStorage) already applied either
         // way, this only affects what shows up at the NEXT login.
@@ -16409,9 +16412,12 @@ function buildDefaultPickerOption(labelText, iconClass, onSelect) {
     return li;
 }
 
-function openDepartmentDefaultPicker() {
+// opts.persist === false: «preguntar al entrar» (Todos mis botones): se elige para esta sesión y NO se guarda como valor fijo; opts.onDone avisa que ya se eligió.
+// defaultPickerOpts lo comparte con el botón «Guardar» de Centros de costo (ver más abajo).
+let defaultPickerOpts = {};
+function openDepartmentDefaultPicker(opts = {}) {
     defaultPickerTitle.textContent = t('sidebar.department');
-    defaultPickerHint.textContent = t('main.defaultPickerDeptHint');
+    defaultPickerHint.textContent = opts.persist === false ? t('main.mbAskHint') : t('main.defaultPickerDeptHint');
     defaultPickerCcActions.hidden = true;
     defaultPickerList.innerHTML = '';
     availableDepartments.forEach((dept) => {
@@ -16425,13 +16431,14 @@ function openDepartmentDefaultPicker() {
             updateAreaPickerVisibility();
             renderFilteredMenu();
             leaveScreenIfOutOfArea();
-            saveDefaults({ department: dept.key, area: null });
+            if (opts.persist !== false) saveDefaults({ department: dept.key, area: null });
             closeDefaultPickerModal();
+            if (opts.onDone) opts.onDone();
         }));
     });
 }
 
-function openAreaDefaultPicker() {
+function openAreaDefaultPicker(opts = {}) {
     defaultPickerTitle.textContent = t('sidebar.area');
     defaultPickerCcActions.hidden = true;
     defaultPickerList.innerHTML = '';
@@ -16440,7 +16447,7 @@ function openAreaDefaultPicker() {
         defaultPickerHint.textContent = t('main.defaultPickerAreaNoDept');
         return;
     }
-    defaultPickerHint.textContent = t('main.defaultPickerAreaHint');
+    defaultPickerHint.textContent = opts.persist === false ? t('main.mbAskHint') : t('main.defaultPickerAreaHint');
     areas.forEach((area) => {
         defaultPickerList.appendChild(buildDefaultPickerOption(t(area.labelKey, area.labelParams || {}), area.icon, () => {
             selectedArea = area.key;
@@ -16448,8 +16455,9 @@ function openAreaDefaultPicker() {
             updateAreaPickerLabel();
             renderFilteredMenu();
             leaveScreenIfOutOfArea();
-            saveDefaults({ area: area.key });
+            if (opts.persist !== false) saveDefaults({ area: area.key });
             closeDefaultPickerModal();
+            if (opts.onDone) opts.onDone();
         }));
     });
 }
@@ -16474,9 +16482,10 @@ function openUiScaleDefaultPicker() {
     });
 }
 
-function openCostCenterDefaultPicker() {
+function openCostCenterDefaultPicker(opts = {}) {
+    defaultPickerOpts = opts;
     defaultPickerTitle.textContent = t('sidebar.costCenters');
-    defaultPickerHint.textContent = t('main.defaultPickerCcHint');
+    defaultPickerHint.textContent = opts.persist === false ? t('main.mbAskHint') : t('main.defaultPickerCcHint');
     defaultPickerList.innerHTML = '';
     if (!sidebarCostCenters.length) {
         defaultPickerCcActions.hidden = true;
@@ -16529,17 +16538,31 @@ defaultPickerCcSaveBtn?.addEventListener('click', () => {
     selectedCostCenterIds = checkedIds.length === sidebarCostCenters.length && selectedSiteCodes === 'all' ? 'all' : new Set(checkedIds);
     persistCostCenterSelection();
     renderCostCenterPicker();
-    saveDefaults({ costCenters: selectedCostCenterIds === 'all' ? 'all' : checkedIds });
+    const opts = defaultPickerOpts || {};
+    if (opts.persist !== false) saveDefaults({ costCenters: selectedCostCenterIds === 'all' ? 'all' : checkedIds });
     closeDefaultPickerModal();
+    defaultPickerOpts = {};
+    if (opts.onDone) opts.onDone();
 });
 
-function openDefaultPickerModal(type) {
+function openDefaultPickerModal(type, opts = {}) {
     if (!defaultPickerModal) return;
-    if (type === 'department') openDepartmentDefaultPicker();
-    else if (type === 'area') openAreaDefaultPicker();
-    else if (type === 'costCenters') openCostCenterDefaultPicker();
+    defaultPickerOpts = {};
+    if (type === 'department') openDepartmentDefaultPicker(opts);
+    else if (type === 'area') openAreaDefaultPicker(opts);
+    else if (type === 'costCenters') openCostCenterDefaultPicker(opts);
     else if (type === 'uiScale') openUiScaleDefaultPicker();
     defaultPickerModal.hidden = false;
+}
+// Los valores fijos de Departamento, Área y Centros de costo con sus nombres (para «Todos mis botones»): defaults = lo que trae /api/me/defaults.
+function describeEntryDefaults(defaults) {
+    const d = defaults || {};
+    const dept = availableDepartments.find((x) => x.key === d.department);
+    const area = d.department ? availableAreasForDepartment(d.department).find((x) => x.key === d.area) : null;
+    let costCenters = '';
+    if (Array.isArray(d.costCenters)) costCenters = sidebarCostCenters.filter((cc) => d.costCenters.includes(cc.id)).map((cc) => `${cc.code} - ${cc.name}`).join(', ');
+    else if (d.costCenters === 'all') costCenters = t('sidebar.costCentersAll');
+    return { department: dept ? t(dept.labelKey) : '', area: area ? t(area.labelKey, area.labelParams || {}) : '', costCenters };
 }
 
 defaultPickerModal?.addEventListener('click', (event) => {
@@ -16556,6 +16579,14 @@ document.querySelectorAll('#button-config-submenu').forEach((submenu) => {
     li.setAttribute('role', 'none');
     li.hidden = true;
     li.innerHTML = '<button type="button" role="menuitem" id="button-config-size-btn"><i class="bx bx-text" aria-hidden="true"></i><span data-i18n="main.uiScale">System size</span></button>';
+    submenu.appendChild(li);
+});
+// «＋ Todos mis botones…» (Daniel, 2026-12-01): la pantalla donde cada botón se programa (cómo se abre al entrar y qué hace Salir). Va al final del menú de Configuración botones, como las demás entradas nuevas.
+document.querySelectorAll('#button-config-submenu').forEach((submenu) => {
+    if (submenu.querySelector('#button-config-all-btn')) return;
+    const li = document.createElement('li');
+    li.setAttribute('role', 'none');
+    li.innerHTML = '<a href="MisBotones.html" role="menuitem" id="button-config-all-btn"><i class="bx bx-plus" aria-hidden="true"></i><span data-i18n="main.mbMenu">All my buttons…</span></a>';
     submenu.appendChild(li);
 });
 document.getElementById('button-config-size-btn')?.addEventListener('click', (event) => {
@@ -16618,6 +16649,8 @@ document.querySelectorAll('.logout-mode-option').forEach((btn) => {
     }
     btn.addEventListener('click', () => {
         localStorage.setItem('logoutMode', btn.dataset.logoutMode);
+        // el Botón Salir sigue a la cuenta (no solo al navegador): también se guarda en «Todos mis botones»
+        saveDefaults({ modes: { logout: btn.dataset.logoutMode } });
         document.querySelectorAll('.logout-mode-option').forEach((other) => {
             const isActive = other === btn;
             other.classList.toggle('active', isActive);
@@ -17422,28 +17455,49 @@ function renderTopBarCollapseToggle() {
 // selection with it, same as if the user had just picked it themselves.
 // A no-op on ordinary page navigation within an already-open session, so it
 // never fights a live pick made via the real pickers mid-session.
+// Los botones que la persona programó como «Preguntar» (ver «Todos mis botones»): al entrar, ya con la pantalla lista, se le pregunta cuál usar (runEntryAsks).
+let pendingEntryAsks = [];
+function runEntryAsks() {
+    const asks = pendingEntryAsks;
+    pendingEntryAsks = [];
+    if (!asks.length || !defaultPickerModal) return;
+    const next = () => {
+        const kind = asks.shift();
+        if (!kind) return;
+        // sin nada que elegir (p. ej. el área cuando no hay departamento) se salta al siguiente
+        if (kind === 'area' && !availableAreasForDepartment(selectedDepartment).length) { next(); return; }
+        openDefaultPickerModal(kind, { persist: false, onDone: next });
+    };
+    next();
+}
 async function applyLoginDefaultsIfNeeded() {
     if (sessionStorage.getItem('applyLoginDefaults') !== '1') return;
     sessionStorage.removeItem('applyLoginDefaults');
     try {
         const res = await fetch(`${API_BASE}/me/defaults`, { credentials: 'include' });
         if (!res.ok) return;
-        const { defaults, company } = await res.json();
+        const { defaults, company, modes } = await res.json();
         // El Botón Salir que fijó la compañía (TI › Configuración de botones): se guarda aparte y solo vale mientras la persona no haya elegido el suyo (ver getLogoutMode).
         try {
             if (company && company.logoutMode) localStorage.setItem('companyLogoutMode', company.logoutMode);
             else localStorage.removeItem('companyLogoutMode');
+            // el Botón Salir que programó la persona en «Todos mis botones» la sigue a cualquier navegador
+            if (modes && (modes.logout === 'confirm' || modes.logout === 'direct')) localStorage.setItem('logoutMode', modes.logout);
         } catch { /* sin almacenamiento: queda «Preguntar» */ }
+        // «Todos mis botones»: cómo se abre cada botón. Sin elegir todo sigue como antes (lo fijo se aplica). 'last' = se queda lo último que se usó (no se aplica lo fijo); 'ask' = se pregunta al entrar (después de pintar la pantalla).
+        const modeOf = (key) => (modes && modes[key]) || 'fixed';
+        const asks = ['department', 'area', 'costCenters'].filter((key) => modeOf(key) === 'ask');
+        if (asks.length) pendingEntryAsks = asks;
         if (!defaults) return;
-        if (defaults.department) {
+        if (defaults.department && modeOf('department') === 'fixed') {
             selectedDepartment = defaults.department;
             localStorage.setItem('department', defaults.department);
         }
-        if (defaults.area) {
+        if (defaults.area && modeOf('area') === 'fixed') {
             selectedArea = defaults.area;
             localStorage.setItem('area', defaults.area);
         }
-        if (defaults.costCenters) {
+        if (defaults.costCenters && modeOf('costCenters') === 'fixed') {
             selectedCostCenterIds = defaults.costCenters === 'all' ? 'all' : new Set(defaults.costCenters);
             persistCostCenterSelection();
         }
@@ -17596,6 +17650,7 @@ async function initDashboard(options = {}) {
         if (role) {
             clearShellAlert();
             revealShell();
+            if (pendingEntryAsks.length) setTimeout(runEntryAsks, 250); // lo que programó como «Preguntar» al entrar
         } else if (document.getElementById('sgn-shell-alert')?.getAttribute('role') === 'status') {
             clearShellAlert();
         }
@@ -17995,6 +18050,8 @@ function hasScreenAccess(activePage) {
     if (activePage === 'support') return currentRole === 'admin' ? false : (hasMainButtonPermission('btn-notificaciones') && hasNotificationTabPermission('soporte'));
     // Mis Notificaciones (MisNotificaciones.html, la pantalla completa de la campana): con el permiso de alguna de sus pestañas (Avisos o Alertas) en el árbol (Notificaciones); sin hoja nueva.
     if (activePage === 'notificaciones') return currentRole === 'admin' ? false : (hasMainButtonPermission('btn-notificaciones') && (hasNotificationTabPermission('avisos') || hasNotificationTabPermission('alertas')));
+    // Todos mis botones (MisBotones.html, «＋ Todos mis botones…» del menú Configuración botones): la abre quien ve ese menú (Configuración › Configuración botones en el árbol); sin hoja nueva.
+    if (activePage === 'mis-botones') return currentRole === 'admin' ? true : (hasSettingsSubPermission('btn-config-botones') || adminButtonConfigHasShortcut());
     // La pantalla de UN caso de soporte (OpTISoporteCaso.html) la abre quien reportó el caso (desde «Soporte», sin ninguna hoja del árbol), el equipo y quien ve Soportes cerrados: el servidor decide quién abre cada caso.
     if (activePage === 'cat-operaciones-ti-casos-soporte' && /OpTISoporteCaso\.html/i.test(location.pathname)) return true;
     const path = SCREEN_GRANT_PATHS[activePage];
@@ -18937,6 +18994,10 @@ window.Dashboard = {
     formatNotificationDate,
     hasNotificationTabPermission,
     loadNotifications,
+    // Todos mis botones (MisBotones.js)
+    openDefaultPickerModal,
+    describeEntryDefaults,
+    getLogoutMode,
     getAvailableCostCenterCount,
     getSingleSelectedSiteCode,
     getAvailableSiteCount,

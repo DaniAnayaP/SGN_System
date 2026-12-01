@@ -10472,6 +10472,40 @@
     "mnReviewHint": "Revisa el aviso completo y toca ✓ «Ya lo revisé».",
     "mnNoAccess": "No tienes ninguna pestaña de notificaciones habilitada.",
     "noticeFullScreen": "Abrir en pantalla completa",
+    "mbMenu": "Todos mis botones…",
+    "mbTitle": "Todos mis botones",
+    "mbHint": "Deja programado lo que siempre haces y ahórrate clics. Cada tipo de botón dice qué se puede programar.",
+    "mbScope": "Aplica a:",
+    "mbScopeMine": "Solo para mí (manda sobre lo que la empresa deja para todos)",
+    "mbScopeAll": "Para todos: TI › Configuración Compañía",
+    "mbTypes": "Tipos de botón",
+    "mbTypeEntrar": "Al entrar",
+    "mbTypeEntrarSub": "Qué queda elegido al abrir",
+    "mbTypeSesion": "Sesión",
+    "mbTypeSesionSub": "Salir",
+    "mbRuleEntrar": "<b>Qué se programa aquí:</b> cuál queda elegido al abrir el sistema: <b>el último que usé</b>, <b>uno fijo</b> (de los que tengo) o <b>preguntar</b>.",
+    "mbRuleSesion": "<b>Qué se programa aquí:</b> al tocar Salir, <b>pedir confirmación</b> o <b>salir directo</b>.",
+    "mbWhereTop": "Barra de arriba",
+    "mbWhereUser": "Barra lateral",
+    "mbLabelEntrar": "Al abrir el sistema",
+    "mbLabelSalir": "Al tocar",
+    "mbSalir": "Salir",
+    "mbOptLast": "El último que usé",
+    "mbOptFixed": "Fijo",
+    "mbOptAsk": "Preguntar",
+    "mbOptConfirm": "Pedir confirmación",
+    "mbOptDirect": "Salir directo",
+    "mbFixedValue": "Fijo: {value}",
+    "mbFixedNone": "Sin valor fijo todavía",
+    "mbChange": "Cambiar…",
+    "mbChoose": "Elegir…",
+    "mbSaved": "Con lo que programaste ahorras ≈ {n} clics cada vez que entras y trabajas.",
+    "mbSavedNone": "Todavía no programaste nada: cambia un botón y mira cuántos clics ahorras.",
+    "mbEstimate": "(estimado)",
+    "mbLoadError": "No se pudieron leer tus botones. Recarga la pantalla.",
+    "mbSavedToast": "Guardado.",
+    "mbSaveError": "No se pudo guardar. Inténtalo de nuevo.",
+    "mbAskHint": "Tu configuración pide que elijas al entrar. Elige uno para seguir (solo vale esta vez).",
     "noticeAccessWhy": "Por qué te llegó",
     "noticeAccessWhyAffected": "eres la persona afectada",
     "noticeAccessWhyAccess": "tienes acceso a lo que cambió",
@@ -11650,6 +11684,30 @@
     "noticeFull": {
       "what": "Abre Mis Notificaciones, la campana en pantalla completa, en esta pestaña: todo el historial con filtros y descarga a Excel.",
       "example": "Campana › Avisos › Abrir en pantalla completa"
+    },
+    "mbMenu": {
+      "what": "Abre «Todos mis botones»: la pantalla donde dejas programado cómo se abre cada botón al entrar (Departamento, Área y Centros de costo) y qué hace Salir. Solo ves lo que tienes activo.",
+      "example": "Rueda › Configuración botones › Todos mis botones…"
+    },
+    "mbPantalla": {
+      "what": "Todos mis botones: eliges un tipo a la izquierda y programas cada botón de ese tipo. Lo que programas es solo tuyo y te sigue a cualquier navegador.",
+      "example": "Al entrar › Departamento › Fijo: Cadena de Suministro"
+    },
+    "mbTipos": {
+      "what": "Los botones se clasifican por tipo y cada tipo dice qué se puede programar. Hoy: Al entrar y Sesión; los demás tipos (Crear, Descargar, Acciones) vienen después.",
+      "example": "Al entrar · Sesión"
+    },
+    "mbModo": {
+      "what": "El último que usé: al entrar se queda lo que dejaste la última vez. Fijo: siempre entra con el valor que eliges. Preguntar: al entrar te pide elegir (solo vale esa vez). En Salir: pedir confirmación o salir directo.",
+      "example": "Centros de costo › Preguntar"
+    },
+    "mbElegir": {
+      "what": "Elige o cambia el valor fijo con el mismo selector de Configuración botones; solo salen los valores a los que tienes acceso.",
+      "example": "Departamento › Fijo › Elegir…"
+    },
+    "mbClics": {
+      "what": "Un cálculo aproximado de los clics que te ahorras cada vez que entras: cada botón fijo evita elegirlo (2 clics) y Salir directo evita la confirmación (1).",
+      "example": "≈ 7 clics"
     },
     "soPantalla": {
       "what": "Soporte: arriba la ayuda rápida (escribe lo que te pasó y salen los errores explicados) y el botón «Nueva solicitud»; después las cifras de tus solicitudes, los filtros y la tabla con TODAS las que has abierto, con la descarga a Excel de las tablas.",

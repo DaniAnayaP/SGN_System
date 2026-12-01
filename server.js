@@ -606,6 +606,9 @@ const {
     getUserEffectiveGrants,
     getUserJobPositionGrants,
     getUserDefaults,
+    getUserButtonModes,
+    setUserButtonModes,
+    USER_BUTTON_MODE_KEYS,
     getClientButtonDefaults, setClientButtonDefaults, getEffectiveUserDefaults, getEffectiveUiScale,
     EXPANSION_TYPES, EXPANSION_STATUSES, getClientContractSummary, estimateExpansionItems, listExpansionRequests, getExpansionRequest, createExpansionRequest,
     EXPANSION_TRANSITIONS, listAllExpansionRequests, getExpansionRequestAny, moveExpansionRequest, setExpansionFinalCost, listSaasUserIdsForScreen, publishExpansionNotice,
@@ -1260,15 +1263,25 @@ app.get('/api/me/business-profile', requireAuth, (req, res) => {
 // after a fresh login (see applyLoginDefaults there) — set from
 // "Configuración de Botones" > Botón Departamento/Área/C. Costos.
 // Lo que ella eligió y, donde no eligió nada, lo que fijó su compañía en «Configuración de botones» (TI); company.logoutMode es el Botón Salir de la compañía (lo guarda el navegador aparte, ver Dashboard.js).
+// modes: CÓMO se abre cada botón al entrar (último que usé / fijo / preguntar; Salir: preguntar / directo), lo que la persona programó en «Todos mis botones» (MisBotones.html). Solo trae lo que ella eligió.
 app.get('/api/me/defaults', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
     res.json({
         defaults: getEffectiveUserDefaults(req.user.sub, req.user.clientId),
+        modes: getUserButtonModes(req.user.sub),
         company: { logoutMode: getClientButtonDefaults(req.user.clientId).logoutMode },
     });
 });
 
 app.put('/api/me/defaults', requireAuth, (req, res) => {
-    const { department, area, costCenters } = req.body || {};
+    const { department, area, costCenters, modes } = req.body || {};
+    if (modes !== undefined && modes !== null) {
+        if (typeof modes !== 'object' || Array.isArray(modes)) return res.status(400).json({ message: 'modes must be an object.' });
+        for (const [key, value] of Object.entries(modes)) {
+            if (!USER_BUTTON_MODE_KEYS[key]) return res.status(400).json({ message: `Unknown button: ${key}.` });
+            if (value !== null && !USER_BUTTON_MODE_KEYS[key].includes(value)) return res.status(400).json({ message: `Invalid mode for ${key}.` });
+        }
+    }
     if (department !== undefined && department !== null && typeof department !== 'string') {
         return res.status(400).json({ message: 'department must be a string or null.' });
     }
@@ -1278,7 +1291,14 @@ app.put('/api/me/defaults', requireAuth, (req, res) => {
     if (costCenters !== undefined && costCenters !== null && costCenters !== 'all' && !Array.isArray(costCenters)) {
         return res.status(400).json({ message: "costCenters must be 'all', null, or an array." });
     }
-    res.json({ defaults: setUserDefaults(req.user.sub, { department, area, costCenters }) });
+    const saved = setUserDefaults(req.user.sub, { department, area, costCenters });
+    // un valor puesto desde Configuración botones (Departamento, Área, C. Costos) es un valor FIJO; lo que se programó aparte en «Todos mis botones» en esa misma llamada manda
+    const nextModes = { ...(modes || {}) };
+    [['department', department], ['area', area], ['costCenters', costCenters]].forEach(([key, value]) => {
+        if (value !== undefined && value !== null && !(key in nextModes)) nextModes[key] = 'fixed';
+    });
+    const savedModes = Object.keys(nextModes).length ? setUserButtonModes(req.user.sub, nextModes) : getUserButtonModes(req.user.sub);
+    res.json({ defaults: saved, modes: savedModes });
 });
 
 // System-wide UI scale ("aumentar/disminuir el tamaño de todo el sistema",

@@ -760,6 +760,12 @@ for (const col of ['default_department', 'default_area', 'default_cost_centers']
         db.exec(`ALTER TABLE users ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`);
     }
 }
+// «Todos mis botones» (Configuración de Botones, Daniel, 2026-12-01): CÓMO se abre cada botón al entrar — department / area / costCenters: 'last' (el último que usé),
+// 'fixed' (el valor fijo de arriba) o 'ask' (preguntar al entrar); logout: 'confirm' | 'direct' (el Botón Salir, que sigue a la cuenta en vez de quedarse en un navegador).
+// JSON; vacío = sin elegir (todo se comporta como antes: lo fijo se aplica y lo demás queda como el último que se usó).
+if (!userColumns.some((c) => c.name === 'button_modes')) {
+    db.exec("ALTER TABLE users ADD COLUMN button_modes TEXT NOT NULL DEFAULT ''");
+}
 // System-wide UI scale ("aumentar/disminuir el tamaño de todo el sistema")
 // — per ACCOUNT, not per browser/localStorage like lang/style/etc., so two
 // different users sharing the same computer never affect each other's size.
@@ -16888,6 +16894,28 @@ function setUserDefaults(userId, { department, area, costCenters }) {
     return getUserDefaults(userId);
 }
 
+// Cómo se abre cada botón al entrar (ver la migración button_modes). Solo regresa lo que la persona eligió; lo demás lo decide la pantalla (fijo si ya hay un valor fijo, si no «el último que usé»).
+const USER_BUTTON_MODE_KEYS = { department: ['last', 'fixed', 'ask'], area: ['last', 'fixed', 'ask'], costCenters: ['last', 'fixed', 'ask'], logout: ['confirm', 'direct'] };
+function getUserButtonModes(userId) {
+    const row = db.prepare('SELECT button_modes FROM users WHERE id = ?').get(userId);
+    let parsed = {};
+    try { parsed = row && row.button_modes ? JSON.parse(row.button_modes) : {}; } catch { parsed = {}; }
+    const out = {};
+    Object.entries(USER_BUTTON_MODE_KEYS).forEach(([key, allowed]) => { if (parsed && allowed.includes(parsed[key])) out[key] = parsed[key]; });
+    return out;
+}
+// Cambio parcial: lo que no viene se queda; un valor null quita esa elección (vuelve a lo de siempre). El servidor ya validó los valores.
+function setUserButtonModes(userId, partial) {
+    const next = { ...getUserButtonModes(userId) };
+    Object.entries(partial || {}).forEach(([key, value]) => {
+        if (!USER_BUTTON_MODE_KEYS[key]) return;
+        if (value === null) delete next[key];
+        else if (USER_BUTTON_MODE_KEYS[key].includes(value)) next[key] = value;
+    });
+    db.prepare('UPDATE users SET button_modes = ? WHERE id = ?').run(Object.keys(next).length ? JSON.stringify(next) : '', userId);
+    return getUserButtonModes(userId);
+}
+
 // System-wide UI scale, per account (see the ui_scale migration above for
 // why this isn't just another localStorage key like lang/style).
 function getUserUiScale(userId) {
@@ -25315,6 +25343,9 @@ module.exports = {
     getUserEffectiveGrants,
     getUserJobPositionGrants,
     getUserDefaults,
+    getUserButtonModes,
+    setUserButtonModes,
+    USER_BUTTON_MODE_KEYS,
     getClientButtonDefaults, setClientButtonDefaults, getEffectiveUserDefaults, getEffectiveUiScale,
     EXPANSION_TYPES, EXPANSION_STATUSES, getClientContractSummary, estimateExpansionItems, listExpansionRequests, getExpansionRequest, createExpansionRequest,
     EXPANSION_TRANSITIONS, listAllExpansionRequests, getExpansionRequestAny, moveExpansionRequest, setExpansionFinalCost, listSaasUserIdsForScreen, publishExpansionNotice,

@@ -10472,6 +10472,40 @@
     "mnReviewHint": "Look through the whole notice and tap ✓ “I reviewed it”.",
     "mnNoAccess": "You have no notification tab enabled.",
     "noticeFullScreen": "Open full screen",
+    "mbMenu": "All my buttons…",
+    "mbTitle": "All my buttons",
+    "mbHint": "Set up what you always do and save clicks. Each button type says what can be programmed.",
+    "mbScope": "Applies to:",
+    "mbScopeMine": "Only me (it overrides what the company sets for everyone)",
+    "mbScopeAll": "For everyone: IT › Company Settings",
+    "mbTypes": "Button types",
+    "mbTypeEntrar": "On entry",
+    "mbTypeEntrarSub": "What stays selected when you open",
+    "mbTypeSesion": "Session",
+    "mbTypeSesionSub": "Exit",
+    "mbRuleEntrar": "<b>What is set up here:</b> what stays selected when the system opens: <b>the last one I used</b>, <b>a fixed one</b> (among those I have) or <b>ask me</b>.",
+    "mbRuleSesion": "<b>What is set up here:</b> when you tap Exit, <b>ask for confirmation</b> or <b>exit right away</b>.",
+    "mbWhereTop": "Top bar",
+    "mbWhereUser": "Side bar",
+    "mbLabelEntrar": "When the system opens",
+    "mbLabelSalir": "When tapped",
+    "mbSalir": "Exit",
+    "mbOptLast": "The last one I used",
+    "mbOptFixed": "Fixed",
+    "mbOptAsk": "Ask me",
+    "mbOptConfirm": "Ask for confirmation",
+    "mbOptDirect": "Exit right away",
+    "mbFixedValue": "Fixed: {value}",
+    "mbFixedNone": "No fixed value yet",
+    "mbChange": "Change…",
+    "mbChoose": "Choose…",
+    "mbSaved": "With what you set up, you save ≈ {n} clicks every time you sign in and work.",
+    "mbSavedNone": "You have not set anything up yet: change a button and see how many clicks you save.",
+    "mbEstimate": "(estimate)",
+    "mbLoadError": "Your buttons could not be read. Reload the screen.",
+    "mbSavedToast": "Saved.",
+    "mbSaveError": "It could not be saved. Try again.",
+    "mbAskHint": "Your settings ask you to choose when you sign in. Pick one to continue (it only counts this time).",
     "noticeAccessWhy": "Why you got this",
     "noticeAccessWhyAffected": "you are the affected person",
     "noticeAccessWhyAccess": "you have access to what changed",
@@ -11650,6 +11684,30 @@
     "noticeFull": {
       "what": "Opens My Notifications, the bell in full screen, on this tab: the whole history with filters and Excel download.",
       "example": "Bell › Notices › Open full screen"
+    },
+    "mbMenu": {
+      "what": "Opens “All my buttons”: the screen where you set up how each button opens on entry (Department, Area and Cost Centers) and what Exit does. You only see what you have enabled.",
+      "example": "Gear › Button Settings › All my buttons…"
+    },
+    "mbPantalla": {
+      "what": "All my buttons: pick a type on the left and set up each button of that type. What you set is only yours and follows you to any browser.",
+      "example": "On entry › Department › Fixed: Supply Chain"
+    },
+    "mbTipos": {
+      "what": "Buttons are classified by type and each type says what can be set up. Today: On entry and Session; the other types (Create, Download, Actions) come later.",
+      "example": "On entry · Session"
+    },
+    "mbModo": {
+      "what": "The last one I used: on entry, what you left last time stays. Fixed: it always opens with the value you choose. Ask me: on entry it asks you to choose (it only counts that time). On Exit: ask for confirmation or exit right away.",
+      "example": "Cost Centers › Ask me"
+    },
+    "mbElegir": {
+      "what": "Choose or change the fixed value with the same selector as Button Settings; only the values you have access to show.",
+      "example": "Department › Fixed › Choose…"
+    },
+    "mbClics": {
+      "what": "A rough count of the clicks you save every time you sign in: each fixed button avoids choosing it (2 clicks) and Exit right away avoids the confirmation (1).",
+      "example": "≈ 7 clicks"
     },
     "soPantalla": {
       "what": "Support: at the top the quick help (type what happened and the explained errors show up) and the “New request” button; then the figures of your requests, the filters and the table with ALL the ones you opened, with the usual table download to Excel.",
