@@ -9632,6 +9632,13 @@ video.sc-att.big{ max-width: 100%; max-height: 360px; }
 .mb-mini{ padding: 0.2rem 0.7rem; font-size: 0.72rem; }
 .mb-rename{ width: min(22rem, 100%); }
 .mb-empty{ margin: 0.4rem 0; font-size: 0.8rem; color: var(--color-text-secondary); }
+/* Recurrentes: agrupados por pantalla, con su barra de cuántas veces */
+.mb-group{ margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px solid var(--color-border); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-secondary); }
+.mb-view.mb-rec{ grid-template-columns: minmax(0, 1.6fr) minmax(4rem, 1fr) auto auto; border-top: 0; padding: 0.35rem 0; }
+.mb-rec-bar{ height: 0.4rem; border-radius: 999px; background: color-mix(in srgb, var(--color-accent, #d05bcd) 14%, var(--color-surface)); overflow: hidden; }
+.mb-rec-bar i{ display: block; height: 100%; border-radius: inherit; background: var(--color-accent, #d05bcd); }
+.mb-rec-n{ font-size: 0.74rem; color: var(--color-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px){ .mb-view.mb-rec{ grid-template-columns: 1fr auto; } .mb-rec-bar{ grid-column: 1 / -1; } }
 @media (max-width: 640px){ .mb-view{ grid-template-columns: 1fr; } .mb-view-acts{ justify-content: flex-start; } }
 .mn-drawer{ width: min(36rem, 100%); }
 .mn-drawer-body .notifications-item{ margin: 0; }

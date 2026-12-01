@@ -10506,7 +10506,7 @@
     "mbSavedToast": "Guardado.",
     "mbSaveError": "No se pudo guardar. Inténtalo de nuevo.",
     "mbAskHint": "Tu configuración pide que elijas al entrar. Elige uno para seguir (solo vale esta vez).",
-    "favMenu": "Mis vistas favoritas…",
+    "favMenu": "Mis vistas favoritas y recurrentes…",
     "favBarLabel": "Mis vistas",
     "favSave": "Guardar esta vista",
     "favName": "Nombre",
@@ -10541,6 +10541,20 @@
     "spRecWindowHint": "Se abrió la ventana de la grabadora: elige qué grabar y regresa aquí. Puedes navegar por el sistema y la grabación sigue; detenla con la barra «Grabando».",
     "spRecPopupBlocked": "El navegador bloqueó la ventana de la grabadora: se grabará aquí y no podrás cambiar de pantalla mientras graba.",
     "spRecCancelled": "Grabación cancelada.",
+    "mbTabRecurring": "Recurrentes",
+    "recBanner": "Usas seguido este filtro en esta pantalla: {summary} ({n} veces este mes).",
+    "recSaveFav": "★ Guardar como favorito",
+    "recHide": "Ocultar",
+    "recHidden": "Ocultado: no te lo vuelvo a sugerir.",
+    "recRepeated": "Filtros que repites",
+    "recRule": "<b>Recurrentes:</b> los filtros que repites en cada pantalla en los <b>últimos 30 días</b> ({n} veces o más). Los calcula el sistema; no tienes que hacer nada. Es solo tuyo y nunca guarda lo que hay en las filas, solo qué columnas filtraste.",
+    "recEmpty": "Todavía no hay recurrentes: aparecen cuando repites un filtro varias veces.",
+    "recTimes": "{n} veces",
+    "recPin": "★ Fijar como favorita",
+    "recClear": "Borrar mi historial",
+    "recClearConfirm": "¿Borrar tu historial de filtros? Recurrentes empieza de cero.",
+    "recCleared": "Historial borrado: Recurrentes empieza de cero.",
+    "recPinned": "Fijada como vista favorita: «{name}».",
     "noticeAccessWhy": "Por qué te llegó",
     "noticeAccessWhyAffected": "eres la persona afectada",
     "noticeAccessWhyAccess": "tienes acceso a lo que cambió",
@@ -11745,7 +11759,7 @@
       "example": "≈ 7 clics"
     },
     "favMenu": {
-      "what": "Abre «Todos mis botones» en la pestaña Vistas favoritas: ahí ves, ordenas, renombras, quitas de la barra o borras tus vistas (cada una es una pantalla con sus filtros).",
+      "what": "Abre «Todos mis botones» en las pestañas Vistas favoritas y Recurrentes: ahí ves, ordenas, renombras, quitas de la barra o borras tus vistas (cada una es una pantalla con sus filtros) y ves los filtros que repites.",
       "example": "Rueda › Configuración botones › Mis vistas favoritas…"
     },
     "favBar": {
@@ -11779,6 +11793,18 @@
     "recBar": {
       "what": "La grabadora de pantalla está grabando en su propia ventana: puedes navegar por el sistema y sigue. «Detener y adjuntar» termina la grabación y vuelve a abrir tu solicitud con el video; «Cancelar» la descarta. Dura hasta 2 minutos.",
       "example": "Grabando · 00:23 › Detener y adjuntar"
+    },
+    "recBanner": {
+      "what": "Aviso de Recurrentes: este filtro lo has dejado puesto 3 veces o más en 30 días en esta pantalla. «★ Guardar como favorito» lo deja como vista favorita (con un clic lo abres ya filtrado); «Ocultar» no te lo vuelve a sugerir.",
+      "example": "Estatus = Pendiente · 12 veces este mes › ★ Guardar como favorito"
+    },
+    "mbRecurrentes": {
+      "what": "Recurrentes: los filtros que repites en cada pantalla (últimos 30 días), agrupados por pantalla y del que más repites al que menos. Abrir te lleva a esa pantalla ya filtrada; «★ Fijar como favorita» lo vuelve vista favorita; Ocultar no lo vuelve a sugerir.",
+      "example": "Relación Código · Estatus = Pendiente · 12 veces"
+    },
+    "recClear": {
+      "what": "Borra todo lo que el sistema ha contado de tus filtros y lo que ocultaste: Recurrentes empieza de cero. Tus vistas favoritas no se tocan.",
+      "example": "Borrar mi historial › Recurrentes vacío"
     },
     "soPantalla": {
       "what": "Soporte: arriba la ayuda rápida (escribe lo que te pasó y salen los errores explicados) y el botón «Nueva solicitud»; después las cifras de tus solicitudes, los filtros y la tabla con TODAS las que has abierto, con la descarga a Excel de las tablas.",

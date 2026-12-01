@@ -609,6 +609,11 @@ const {
     getUserButtonModes,
     setUserButtonModes,
     USER_BUTTON_MODE_KEYS,
+    FILTER_USAGE_MIN,
+    recordFilterUsage,
+    listRecurringFilters,
+    hideRecurringFilter,
+    clearFilterUsage,
     FAVORITE_VIEWS_MAX,
     listFavoriteViews,
     createFavoriteView,
@@ -1356,6 +1361,42 @@ app.delete('/api/me/favorite-views/:id', requireAuth, (req, res) => {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || !deleteFavoriteView(req.user.sub, id)) return res.status(404).json({ message: 'Esa vista no existe.', code: 'NOT_FOUND' });
     res.json({ views: listFavoriteViews(req.user.sub) });
+});
+
+// --- Recurrentes (Configuración de Botones, parte 3) ----------------------------------------------------------------------------------------------------------------------------------------
+// El navegador avisa (una vez por visita y por filtro) que la persona dejó puesto un filtro en una tabla; aquí se cuentan los de los últimos 30 días y se devuelven los que repite (≥ 3 veces). Es solo de ella.
+const filterUsageBody = (req) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const href = String(body.href || '').replace(/^\//, '');
+    const tableKey = String(body.tableKey || '').trim().slice(0, 120);
+    const sig = String(body.sig || '');
+    if (!FAV_VIEW_HREF.test(href) || href.length > 200 || href.includes('..') || !tableKey || !sig || sig.length > 1500) return null;
+    return { body, href, tableKey, sig };
+};
+app.post('/api/me/filter-usage', requireAuth, (req, res) => {
+    const parsed = filterUsageBody(req);
+    if (!parsed) return res.status(400).json({ message: 'Uso de filtro no válido.', code: 'BAD' });
+    const filter = parsed.body.filter === undefined ? {} : parsed.body.filter;
+    if (!favViewJsonOk(filter, 20000) || filter === null) return res.status(400).json({ message: 'El filtro es demasiado grande.', code: 'SIZE' });
+    recordFilterUsage(req.user.sub, { href: parsed.href, tableKey: parsed.tableKey, screenLabel: String(parsed.body.screenLabel || '').trim().slice(0, 120), sig: parsed.sig, filter });
+    res.status(204).end();
+});
+// ?href=&tableKey= (opcionales): los recurrentes de una pantalla / de una tabla; sin ellos, todos (para la pantalla «Recurrentes»)
+app.get('/api/me/filter-usage/recurring', requireAuth, (req, res) => {
+    const href = String(req.query.href || '').replace(/^\//, '');
+    const tableKey = String(req.query.tableKey || '').trim().slice(0, 120);
+    res.set('Cache-Control', 'no-store');
+    res.json({ recurring: listRecurringFilters(req.user.sub, { href: href || undefined, tableKey: tableKey || undefined }), min: FILTER_USAGE_MIN, days: 30 });
+});
+app.post('/api/me/filter-usage/hide', requireAuth, (req, res) => {
+    const parsed = filterUsageBody(req);
+    if (!parsed) return res.status(400).json({ message: 'Uso de filtro no válido.', code: 'BAD' });
+    hideRecurringFilter(req.user.sub, { href: parsed.href, tableKey: parsed.tableKey, sig: parsed.sig });
+    res.json({ recurring: listRecurringFilters(req.user.sub) });
+});
+app.delete('/api/me/filter-usage', requireAuth, (req, res) => {
+    clearFilterUsage(req.user.sub);
+    res.json({ recurring: [] });
 });
 
 // System-wide UI scale ("aumentar/disminuir el tamaño de todo el sistema",

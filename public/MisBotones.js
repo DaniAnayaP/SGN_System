@@ -24,14 +24,18 @@ const BUTTONS = [
     { k: 'costCenters', type: 'entrar', name: 'sidebar.costCenters', where: 'main.mbWhereTop', label: 'main.mbLabelEntrar' },
     { k: 'logout', type: 'sesion', name: 'main.mbSalir', where: 'main.mbWhereUser', label: 'main.mbLabelSalir' },
 ];
-const state = { tab: 'botones', type: 'entrar', defaults: null, modes: {}, labels: {}, saving: false, views: null, max: 12, renaming: null };
+const state = { tab: 'botones', type: 'entrar', defaults: null, modes: {}, labels: {}, saving: false, views: null, max: 12, renaming: null, recurring: null };
 const VIEWS_API = '/api/me/favorite-views';
+const USAGE_API = '/api/me/filter-usage';
+const TABS = ['botones', 'vistas', 'recurrentes'];
+const tabFromHash = () => { const h = location.hash.replace('#', ''); return TABS.includes(h) ? h : 'botones'; };
 
 async function load() {
     try {
-        const [defRes, viewsRes] = await Promise.all([
+        const [defRes, viewsRes, recRes] = await Promise.all([
             fetch('/api/me/defaults', { credentials: 'include', cache: 'no-store' }),
             fetch(VIEWS_API, { credentials: 'include', cache: 'no-store' }),
+            fetch(`${USAGE_API}/recurring`, { credentials: 'include', cache: 'no-store' }),
         ]);
         if (!defRes.ok) throw new Error(`defaults ${defRes.status}`);
         const body = await defRes.json();
@@ -39,6 +43,7 @@ async function load() {
         state.modes = body.modes || {};
         state.labels = Dashboard.describeEntryDefaults(state.defaults);
         if (viewsRes.ok) { const v = await viewsRes.json(); state.views = v.views || []; state.max = v.max || 12; } else if (!state.views) state.views = [];
+        if (recRes.ok) state.recurring = (await recRes.json()).recurring || []; else if (!state.recurring) state.recurring = [];
     } catch (err) {
         console.error('Todos mis botones: no se pudo leer', err);
         state.defaults = null;
@@ -79,9 +84,70 @@ function rowHtml(b) {
 }
 // las pestañas de la pantalla: Todos mis botones y Vistas favoritas (con cuántas lleva)
 function tabsHtml() {
-    const n = (state.views || []).length;
-    return `<div class="mn-tabs mb-tabs" role="tablist" data-help-key="mbTabs">${[['botones', t('main.mbTabButtons')], ['vistas', `${t('main.mbTabViews')}${n ? `<span class="mn-tab-n">${n}</span>` : ''}`]]
-        .map(([id, label]) => `<button type="button" class="mn-tab" role="tab" data-mb-tab="${id}" aria-selected="${id === state.tab}">${id === 'vistas' ? label : esc(label)}</button>`).join('')}</div>`;
+    const count = (n) => (n ? `<span class="mn-tab-n">${n}</span>` : '');
+    const tabs = [['botones', esc(t('main.mbTabButtons'))], ['vistas', `${esc(t('main.mbTabViews'))}${count((state.views || []).length)}`], ['recurrentes', `${esc(t('main.mbTabRecurring'))}${count((state.recurring || []).length)}`]];
+    return `<div class="mn-tabs mb-tabs" role="tablist" data-help-key="mbTabs">${tabs.map(([id, label]) => `<button type="button" class="mn-tab" role="tab" data-mb-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join('')}</div>`;
+}
+// ---- Recurrentes: los filtros que repite en cada pantalla (últimos 30 días); el sistema los cuenta solo -----------------------------------------------------------------------------------------------------------
+function recurringHtml() {
+    const list = state.recurring || [];
+    const max = Math.max(1, ...list.map((r) => r.count));
+    const groups = [];
+    list.forEach((r) => { const label = r.screenLabel || r.href; let g = groups.find((x) => x.label === label); if (!g) { g = { label, items: [] }; groups.push(g); } g.items.push(r); });
+    const rows = groups.map((g) => `<div class="mb-group">${esc(g.label)}</div>${g.items.map((r) => {
+        const idx = list.indexOf(r);
+        const summary = (r.filter && r.filter.meta && r.filter.meta.summary) || '';
+        return `<div class="mb-view mb-rec" data-rec-idx="${idx}"><div class="mb-view-nm"><b>${esc(t('main.recRepeated'))}</b><small>${esc(summary)}</small></div>
+            <div class="mb-rec-bar" aria-hidden="true"><i style="width:${Math.round((r.count / max) * 100)}%"></i></div><span class="mb-rec-n">${esc(t('main.recTimes', { n: r.count }))}</span>
+            <div class="mb-view-acts"><button type="button" class="btn btn-secondary mb-mini" data-rec-open="${idx}">${esc(t('main.favOpen'))}</button><button type="button" class="btn btn-secondary mb-mini" data-rec-pin="${idx}">${esc(t('main.recPin'))}</button><button type="button" class="btn btn-secondary mb-mini" data-rec-hide="${idx}">${esc(t('main.recHide'))}</button></div></div>`;
+    }).join('')}`).join('');
+    return `<div class="mb-box mb-views" data-help-key="mbRecurrentes"><p class="mb-rule">${t('main.recRule', { n: 3 })}</p>
+        ${list.length ? rows : `<p class="mb-empty">${esc(t('main.recEmpty'))}</p>`}
+        <p class="mb-save"><button type="button" class="btn btn-secondary mb-mini" data-rec-clear="1" data-help-key="recClear">${esc(t('main.recClear'))}</button></p></div>`;
+}
+async function recCall(method, path, body) {
+    try {
+        const res = await fetch(`${USAGE_API}${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+        if (!res.ok) throw new Error(`usage ${res.status}`);
+        state.recurring = (await res.json()).recurring || [];
+        return true;
+    } catch (err) {
+        console.error('Recurrentes: no se pudo guardar', err);
+        Dashboard.showToast(t('main.mbSaveError'), 'error');
+        return false;
+    }
+}
+async function recClick(event) {
+    const idxOf = (attr) => { const el = event.target.closest(`[${attr}]`); return el ? Number(el.getAttribute(attr)) : null; };
+    const item = (i) => (state.recurring || [])[i];
+    let i;
+    if ((i = idxOf('data-rec-open')) !== null) {
+        const r = item(i);
+        if (r) Dashboard.openFavoriteView({ id: `rec-${i}`, name: (r.filter.meta && r.filter.meta.summary) || '', href: r.href, tableKey: r.tableKey, screenLabel: r.screenLabel, filter: r.filter, layout: null, context: null });
+        return;
+    }
+    if ((i = idxOf('data-rec-pin')) !== null) {
+        const r = item(i);
+        if (!r) return;
+        const summary = (r.filter.meta && r.filter.meta.summary) || r.screenLabel || '';
+        const res = await fetch(VIEWS_API, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: summary.slice(0, 80) || t('main.favNamePlaceholder'), href: r.href, tableKey: r.tableKey, screenLabel: r.screenLabel, filter: r.filter, layout: null, context: null }) });
+        if (res.status === 409) { Dashboard.showToast(t('main.favMax'), 'warning'); return; }
+        if (!res.ok) { Dashboard.showToast(t('main.mbSaveError'), 'error'); return; }
+        const body = await res.json();
+        state.views = body.views || [];
+        Dashboard.setFavoriteViews(state.views); // la barra «Mis vistas» se pone al día
+        Dashboard.showToast(t('main.recPinned', { name: body.view.name }), 'success');
+        await load(); // el que se fijó deja de ser sugerencia
+        return;
+    }
+    if ((i = idxOf('data-rec-hide')) !== null) {
+        const r = item(i);
+        if (r && await recCall('POST', '/hide', { href: r.href, tableKey: r.tableKey, sig: r.sig })) { Dashboard.showToast(t('main.recHidden'), 'info'); render(); }
+        return;
+    }
+    if (event.target.closest('[data-rec-clear]')) {
+        if (await Dashboard.confirm(t('main.recClearConfirm')) && await recCall('DELETE', '')) { Dashboard.showToast(t('main.recCleared'), 'info'); render(); }
+    }
 }
 // ---- Vistas favoritas: cada una es UNA PANTALLA con sus filtros (y su acomodo / centro de costos si los guardó) ----------------------------------------------------------------------------------------------
 function viewRowHtml(view, i, total) {
@@ -149,8 +215,8 @@ async function saveRename(id) {
 function render() {
     const root = $('mb-root');
     if (!state.defaults) { root.innerHTML = `<section class="sc-card"><p>${esc(t('main.mbLoadError'))}</p></section>`; return; }
-    if (state.tab === 'vistas') {
-        root.innerHTML = `<section class="mb-top" data-help-key="mbPantalla"><div class="mb-head"><h2>${esc(t('main.mbTitle'))}</h2><p class="admin-hint">${esc(t('main.mbHint'))}</p></div>${tabsHtml()}${viewsHtml()}</section>`;
+    if (state.tab === 'vistas' || state.tab === 'recurrentes') {
+        root.innerHTML = `<section class="mb-top" data-help-key="mbPantalla"><div class="mb-head"><h2>${esc(t('main.mbTitle'))}</h2><p class="admin-hint">${esc(t('main.mbHint'))}</p></div>${tabsHtml()}${state.tab === 'vistas' ? viewsHtml() : recurringHtml()}</section>`;
         return;
     }
     const type = TYPES.find((x) => x.id === state.type) || TYPES[0];
@@ -200,16 +266,18 @@ $('mb-root').addEventListener('keydown', (event) => {
     if (event.key === 'Enter') { event.preventDefault(); saveRename(Number(input.dataset.mbRenameInput)); } else if (event.key === 'Escape') { state.renaming = null; render(); }
 });
 function setTab(tab) {
-    state.tab = tab === 'vistas' ? 'vistas' : 'botones';
+    state.tab = TABS.includes(tab) ? tab : 'botones';
     state.renaming = null;
-    if (location.hash !== (state.tab === 'vistas' ? '#vistas' : '')) history.replaceState(null, '', state.tab === 'vistas' ? '#vistas' : location.pathname + location.search);
+    const wanted = state.tab === 'botones' ? '' : `#${state.tab}`;
+    if (location.hash !== wanted) history.replaceState(null, '', wanted || location.pathname + location.search);
     render();
 }
-window.addEventListener('hashchange', () => setTab(location.hash === '#vistas' ? 'vistas' : 'botones'));
+window.addEventListener('hashchange', () => setTab(tabFromHash()));
 $('mb-root').addEventListener('click', (event) => {
     const tabBtn = event.target.closest('[data-mb-tab]');
     if (tabBtn) { setTab(tabBtn.dataset.mbTab); return; }
     if (state.tab === 'vistas') { viewsClick(event); return; }
+    if (state.tab === 'recurrentes') { recClick(event); return; }
     const type = event.target.closest('[data-mb-type]');
     if (type) { state.type = type.dataset.mbType; render(); return; }
     const pick = event.target.closest('[data-mb-pick]');
@@ -222,7 +290,7 @@ document.addEventListener('sgn:defaults-saved', () => { load(); });
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
         if (!role) return;
-        if (location.hash === '#vistas') state.tab = 'vistas';
+        state.tab = tabFromHash();
         await load();
     } catch (err) {
         console.error('Todos mis botones failed to initialize:', err);

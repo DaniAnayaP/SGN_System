@@ -5865,6 +5865,7 @@ function applyServerColumnFilters(tableId, state) {
 function applyColumnValueFilters(tableId) {
     const state = dataTableColumnState.get(tableId);
     if (!state) return;
+    scheduleFilterUsage(tableId); // Recurrentes: cuenta el filtro cuando se queda puesto
     if (state.serverFilter) { applyServerColumnFilters(tableId, state); return; }
     // una tabla que dibuja solo una parte de sus filas (ver registerPartialTable) dibuja primero el resto: el filtro por columna lee las filas dibujadas
     if (state.columnFilters.size || state.columnRules.size) {
@@ -10850,7 +10851,8 @@ function openFavoriteSaveForm(tableId) {
         const includeFilters = panel.querySelector('#fav-save-filters').checked;
         const includeLayout = panel.querySelector('#fav-save-layout').checked;
         const includeContext = hasCenters && panel.querySelector('#fav-save-context').checked;
-        const meta = { summary: includeFilters ? summary : '', layoutName: includeLayout ? (customLayout ? layoutName : t('main.favLayoutOriginal')) : '', ccLabel: includeContext ? centersLabel : '' };
+        // sig = la firma de los filtros: así Recurrentes sabe que este filtro ya es una vista favorita y deja de sugerirlo
+        const meta = { summary: includeFilters ? summary : '', layoutName: includeLayout ? (customLayout ? layoutName : t('main.favLayoutOriginal')) : '', ccLabel: includeContext ? centersLabel : '', sig: includeFilters ? normalizeSavedFilter(snapshot) : '' };
         save.disabled = true;
         error.hidden = true;
         try {
@@ -10870,10 +10872,95 @@ function openFavoriteSaveForm(tableId) {
             renderFavoriteViewsBar();
             closeFavoriteSaveForm();
             showToast(t('main.favSaved', { name }), 'success');
+            // lo que ya es favorito deja de sugerirse como recurrente
+            loadRecurringFilters().then(() => renderRecurringBanner(tableId, normalizeSavedFilter(collectCurrentFilterSnapshot(tableId))));
         } catch {
             fail('admin.saveError');
         }
     });
+}
+
+// ---- Recurrentes (Configuración de Botones, parte 3; Daniel, 2026-12-01) ----------------------------------------------------------------------------------------------------------------------------------
+// El sistema cuenta, por pantalla, los filtros que la persona deja puestos una y otra vez (3 veces o más en 30 días: una vez por visita y por filtro) y en esa tabla le sugiere «★ Guardar como favorito». Es solo suyo y nunca
+// guarda lo que hay en las filas, solo qué columnas filtró y con qué valores. Los ve todos (agrupados por pantalla) en Todos mis botones › Recurrentes, donde también los oculta o borra su historial.
+const FILTER_USAGE_DEBOUNCE_MS = 3000; // el filtro tiene que quedarse puesto un momento: mientras se está eligiendo no cuenta
+const filterUsageTimers = new Map();
+const filterUsageSeen = new Set(); // las firmas ya avisadas en esta visita (una vez por visita)
+let recurringFilters = null; // los recurrentes de ESTA pantalla (se leen al primer filtro y después de cada cambio)
+function scheduleFilterUsage(tableId) {
+    if (!currentRole) return;
+    clearTimeout(filterUsageTimers.get(tableId));
+    filterUsageTimers.set(tableId, setTimeout(() => { noteFilterUsage(tableId).catch(() => {}); }, FILTER_USAGE_DEBOUNCE_MS));
+}
+async function loadRecurringFilters() {
+    try {
+        const res = await fetch(`${API_BASE}/me/filter-usage/recurring?href=${encodeURIComponent(currentViewHref())}`, { credentials: 'include', cache: 'no-store' });
+        recurringFilters = res.ok ? ((await res.json()).recurring || []) : [];
+    } catch {
+        recurringFilters = recurringFilters || [];
+    }
+    return recurringFilters;
+}
+async function noteFilterUsage(tableId) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state) return;
+    const snapshot = collectCurrentFilterSnapshot(tableId);
+    const hasFilter = state.columnFilters.size || state.columnRules.size || Object.values(snapshot.fields || {}).some((v) => v !== '' && v != null);
+    const sig = normalizeSavedFilter(snapshot);
+    if (!hasFilter || sig.length > 1500) { renderRecurringBanner(tableId, ''); return; }
+    const key = `${currentViewHref()}|${tableId}|${sig}`;
+    if (!filterUsageSeen.has(key)) {
+        filterUsageSeen.add(key);
+        try {
+            await fetch(`${API_BASE}/me/filter-usage`, {
+                method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ href: currentViewHref(), tableKey: tableId, screenLabel: currentScreenLabel(), sig, filter: { ...snapshot, meta: { summary: summarizeSavedSearch(tableId, snapshot), sig } } }),
+            });
+        } catch { /* sin conexión: esta vez no se cuenta */ }
+        await loadRecurringFilters();
+    } else if (!recurringFilters) {
+        await loadRecurringFilters();
+    }
+    renderRecurringBanner(tableId, sig);
+}
+// El aviso arriba de la tabla: «Usas seguido este filtro…» con «★ Guardar como favorito» y «Ocultar». Solo sale cuando lo que está puesto AHORA es un recurrente de esta tabla (y no es ya favorito ni se ocultó).
+function renderRecurringBanner(tableId, sig) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state) return;
+    const host = state.wrapper;
+    let banner = host.parentNode.querySelector(`.rec-banner[data-rec-table="${CSS.escape(tableId)}"]`);
+    const item = sig ? (recurringFilters || []).find((r) => r.tableKey === tableId && r.sig === sig) : null;
+    if (!item) { if (banner) banner.remove(); return; }
+    if (!banner) {
+        banner = document.createElement('div');
+        banner.className = 'rec-banner';
+        banner.dataset.recTable = tableId;
+        banner.dataset.helpKey = 'recBanner';
+        const zoomBar = host.previousElementSibling && host.previousElementSibling.classList.contains('data-table-zoom') ? host.previousElementSibling : null;
+        (zoomBar || host).before(banner);
+    }
+    banner.innerHTML = '';
+    const text = document.createElement('span');
+    text.className = 'rec-banner-text';
+    text.textContent = `⟲ ${t('main.recBanner', { summary: (item.filter.meta && item.filter.meta.summary) || '', n: item.count })}`;
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'rec-banner-btn rec-banner-save';
+    save.textContent = t('main.recSaveFav');
+    save.addEventListener('click', () => openFavoriteSaveForm(tableId));
+    const hide = document.createElement('button');
+    hide.type = 'button';
+    hide.className = 'rec-banner-btn rec-banner-hide';
+    hide.textContent = t('main.recHide');
+    hide.addEventListener('click', async () => {
+        banner.remove();
+        try {
+            await fetch(`${API_BASE}/me/filter-usage/hide`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ href: currentViewHref(), tableKey: tableId, sig }) });
+            await loadRecurringFilters();
+        } catch { /* sin conexión: se vuelve a ofrecer */ }
+        showToast(t('main.recHidden'), 'info');
+    });
+    banner.append(text, save, hide);
 }
 
 // Shared by Búsqueda Guardada AND Acomodo Guardado from here down -- see

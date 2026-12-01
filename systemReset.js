@@ -172,6 +172,8 @@ const TABLES = {
     saved_layouts: { action: WIPE, group: 'clientSettings' },
     saved_searches: { action: WIPE, group: 'clientSettings' },
     user_favorite_views: { action: WIPE, group: 'clientSettings' }, // Vistas favoritas de cada persona (pantalla + filtros + acomodo)
+    user_filter_usage: { action: WIPE, group: 'clientSettings' }, // Recurrentes: los filtros que cada persona repite (solo qué columnas filtró y con qué valores)
+    user_filter_usage_hidden: { action: WIPE, group: 'clientSettings' }, // Recurrentes: los que cada persona ocultó
     column_color_level_overrides: { action: PARTIAL, group: 'clientSettings', where: CLIENT_LEVELS_WHERE },
     classification_level_overrides: { action: PARTIAL, group: 'clientSettings', where: CLIENT_LEVELS_WHERE },
     permission_order_level_overrides: { action: PARTIAL, group: 'clientSettings', where: CLIENT_LEVELS_WHERE },

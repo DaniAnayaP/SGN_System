@@ -787,6 +787,29 @@ db.exec(`
     );
     CREATE INDEX IF NOT EXISTS idx_user_favorite_views_user ON user_favorite_views(user_id, position);
 `);
+// «Recurrentes» (Configuración de Botones, parte 3, Daniel 2026-12-01): el sistema cuenta, por pantalla, los filtros que la persona aplica una y otra vez (últimos 30 días) y le sugiere dejarlos como vista favorita.
+// user_filter_usage = un renglón por VEZ que la persona dejó puesto un filtro en una visita a la pantalla (sig = la firma de los filtros; filter_json = lo que filtra, para poder fijarlo); user_filter_usage_hidden = los que ella ocultó.
+// Es solo suyo, se puede borrar todo y nunca guarda lo que hay en las filas: solo qué columnas filtró y con qué valores.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS user_filter_usage (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id       INTEGER NOT NULL,
+        href          TEXT NOT NULL,
+        table_key     TEXT NOT NULL,
+        screen_label  TEXT NOT NULL DEFAULT '',
+        sig           TEXT NOT NULL,
+        filter_json   TEXT NOT NULL DEFAULT '{}',
+        used_at       TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_filter_usage_user ON user_filter_usage(user_id, used_at);
+    CREATE TABLE IF NOT EXISTS user_filter_usage_hidden (
+        user_id    INTEGER NOT NULL,
+        href       TEXT NOT NULL,
+        table_key  TEXT NOT NULL,
+        sig        TEXT NOT NULL,
+        PRIMARY KEY (user_id, href, table_key, sig)
+    );
+`);
 // System-wide UI scale ("aumentar/disminuir el tamaño de todo el sistema")
 // — per ACCOUNT, not per browser/localStorage like lang/style/etc., so two
 // different users sharing the same computer never affect each other's size.
@@ -16983,6 +17006,45 @@ function deleteFavoriteView(userId, id) {
     return db.prepare('DELETE FROM user_favorite_views WHERE id = ? AND user_id = ?').run(id, userId).changes > 0;
 }
 
+// ---- Recurrentes (ver las tablas user_filter_usage y user_filter_usage_hidden) -------------------------------------------------------------------------------------------------
+const FILTER_USAGE_DAYS = 30; // la ventana en que se cuenta
+const FILTER_USAGE_MIN = 3; // cuántas veces en esa ventana para llamarse «recurrente»
+const FILTER_USAGE_CAP = 3000; // lo máximo que se guarda por persona
+function recordFilterUsage(userId, { href, tableKey, screenLabel, sig, filter }) {
+    db.prepare('INSERT INTO user_filter_usage (user_id, href, table_key, screen_label, sig, filter_json) VALUES (?, ?, ?, ?, ?, ?)').run(userId, href, tableKey, screenLabel || '', sig, JSON.stringify(filter || {}));
+    // lo viejo (fuera de la ventana) y lo que pase del tope se va solo
+    db.prepare(`DELETE FROM user_filter_usage WHERE user_id = ? AND used_at < datetime('now', '-${FILTER_USAGE_DAYS} days')`).run(userId);
+    db.prepare('DELETE FROM user_filter_usage WHERE user_id = ? AND id NOT IN (SELECT id FROM user_filter_usage WHERE user_id = ? ORDER BY id DESC LIMIT ?)').run(userId, userId, FILTER_USAGE_CAP);
+}
+// Los filtros que repite (≥ FILTER_USAGE_MIN veces en 30 días), del que más al que menos; sin los que ocultó y sin los que ya son una vista favorita (su firma va en filter.meta.sig).
+function listRecurringFilters(userId, { href, tableKey } = {}) {
+    const where = ["user_id = ?", `used_at >= datetime('now', '-${FILTER_USAGE_DAYS} days')`];
+    const args = [userId];
+    if (href) { where.push('href = ?'); args.push(href); }
+    if (tableKey) { where.push('table_key = ?'); args.push(tableKey); }
+    const groups = db.prepare(`
+        SELECT href, table_key AS tableKey, sig, COUNT(*) AS n, MAX(used_at) AS lastAt, MAX(id) AS lastId
+        FROM user_filter_usage WHERE ${where.join(' AND ')} GROUP BY href, table_key, sig HAVING COUNT(*) >= ? ORDER BY n DESC, lastAt DESC LIMIT 60
+    `).all(...args, FILTER_USAGE_MIN);
+    const hidden = new Set(db.prepare('SELECT href, table_key, sig FROM user_filter_usage_hidden WHERE user_id = ?').all(userId).map((r) => `${r.href}|${r.table_key}|${r.sig}`));
+    const favorites = new Set(listFavoriteViews(userId).map((v) => `${v.href}|${v.tableKey}|${(v.filter && v.filter.meta && v.filter.meta.sig) || ''}`));
+    const byId = db.prepare('SELECT screen_label, filter_json FROM user_filter_usage WHERE id = ?');
+    return groups.filter((g) => !hidden.has(`${g.href}|${g.tableKey}|${g.sig}`) && !favorites.has(`${g.href}|${g.tableKey}|${g.sig}`)).map((g) => {
+        const row = byId.get(g.lastId) || {};
+        let filter = {};
+        try { filter = JSON.parse(row.filter_json || '{}'); } catch { filter = {}; }
+        return { href: g.href, tableKey: g.tableKey, screenLabel: row.screen_label || '', sig: g.sig, count: g.n, lastAt: g.lastAt, filter };
+    });
+}
+function hideRecurringFilter(userId, { href, tableKey, sig }) {
+    db.prepare('INSERT OR IGNORE INTO user_filter_usage_hidden (user_id, href, table_key, sig) VALUES (?, ?, ?, ?)').run(userId, href, tableKey, sig);
+}
+// «Borrar mi historial»: todo lo contado y lo oculto; Recurrentes empieza de cero.
+function clearFilterUsage(userId) {
+    db.prepare('DELETE FROM user_filter_usage WHERE user_id = ?').run(userId);
+    db.prepare('DELETE FROM user_filter_usage_hidden WHERE user_id = ?').run(userId);
+}
+
 // System-wide UI scale, per account (see the ui_scale migration above for
 // why this isn't just another localStorage key like lang/style).
 function getUserUiScale(userId) {
@@ -25413,6 +25475,11 @@ module.exports = {
     getUserButtonModes,
     setUserButtonModes,
     USER_BUTTON_MODE_KEYS,
+    FILTER_USAGE_MIN,
+    recordFilterUsage,
+    listRecurringFilters,
+    hideRecurringFilter,
+    clearFilterUsage,
     FAVORITE_VIEWS_MAX,
     listFavoriteViews,
     createFavoriteView,

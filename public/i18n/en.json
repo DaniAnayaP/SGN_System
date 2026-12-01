@@ -10506,7 +10506,7 @@
     "mbSavedToast": "Saved.",
     "mbSaveError": "It could not be saved. Try again.",
     "mbAskHint": "Your settings ask you to choose when you sign in. Pick one to continue (it only counts this time).",
-    "favMenu": "My favorite views…",
+    "favMenu": "My favorite and recurring views…",
     "favBarLabel": "My views",
     "favSave": "Save this view",
     "favName": "Name",
@@ -10541,6 +10541,20 @@
     "spRecWindowHint": "The recorder window opened: choose what to record and come back here. You can navigate the system and the recording keeps going; stop it with the “Recording” bar.",
     "spRecPopupBlocked": "The browser blocked the recorder window: it will record here and you will not be able to change screens while recording.",
     "spRecCancelled": "Recording cancelled.",
+    "mbTabRecurring": "Recurring",
+    "recBanner": "You often use this filter on this screen: {summary} ({n} times this month).",
+    "recSaveFav": "★ Save as favorite",
+    "recHide": "Hide",
+    "recHidden": "Hidden: I will not suggest it again.",
+    "recRepeated": "Filters you repeat",
+    "recRule": "<b>Recurring:</b> the filters you repeat on each screen over the <b>last 30 days</b> ({n} times or more). The system works them out; you do not have to do anything. It is only yours and it never saves what is in the rows, only which columns you filtered.",
+    "recEmpty": "There are no recurring filters yet: they show up when you repeat a filter several times.",
+    "recTimes": "{n} times",
+    "recPin": "★ Pin as favorite",
+    "recClear": "Delete my history",
+    "recClearConfirm": "Delete your filter history? Recurring starts from zero.",
+    "recCleared": "History deleted: Recurring starts from zero.",
+    "recPinned": "Pinned as a favorite view: “{name}”.",
     "noticeAccessWhy": "Why you got this",
     "noticeAccessWhyAffected": "you are the affected person",
     "noticeAccessWhyAccess": "you have access to what changed",
@@ -11745,7 +11759,7 @@
       "example": "≈ 7 clicks"
     },
     "favMenu": {
-      "what": "Opens “All my buttons” on the Favorite views tab: there you see, reorder, rename, remove from the bar or delete your views (each one is a screen with its filters).",
+      "what": "Opens “All my buttons” on the Favorite views and Recurring tabs: there you see, reorder, rename, remove from the bar or delete your views (each one is a screen with its filters) and see the filters you repeat.",
       "example": "Gear › Button Settings › My favorite views…"
     },
     "favBar": {
@@ -11779,6 +11793,18 @@
     "recBar": {
       "what": "The screen recorder is recording in its own window: you can navigate the system and it keeps going. “Stop and attach” ends the recording and reopens your request with the video; “Cancel” discards it. It lasts up to 2 minutes.",
       "example": "Recording · 00:23 › Stop and attach"
+    },
+    "recBanner": {
+      "what": "Recurring notice: you have left this filter on 3 or more times in 30 days on this screen. “★ Save as favorite” makes it a favorite view (one click opens it already filtered); “Hide” stops suggesting it.",
+      "example": "Status = Pending · 12 times this month › ★ Save as favorite"
+    },
+    "mbRecurrentes": {
+      "what": "Recurring: the filters you repeat on each screen (last 30 days), grouped by screen and from the most repeated to the least. Open takes you to that screen already filtered; “★ Pin as favorite” makes it a favorite view; Hide stops suggesting it.",
+      "example": "Code Relation · Status = Pending · 12 times"
+    },
+    "recClear": {
+      "what": "Deletes everything the system has counted about your filters and what you hid: Recurring starts from zero. Your favorite views are not touched.",
+      "example": "Delete my history › Recurring empty"
     },
     "soPantalla": {
       "what": "Support: at the top the quick help (type what happened and the explained errors show up) and the “New request” button; then the figures of your requests, the filters and the table with ALL the ones you opened, with the usual table download to Excel.",
