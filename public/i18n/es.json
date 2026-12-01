@@ -10592,6 +10592,33 @@
     "authConfirmAccess": "¿Dar este acceso a la persona?",
     "authConfirmReport": "¿Autorizar este reporte?",
     "authConfirmRule": "¿Autorizar esta regla?",
+    "agoNow": "ahora",
+    "agoMin": "hace {n} min",
+    "agoHour": "hace {n} h",
+    "agoDay": "hace 1 día",
+    "agoDays": "hace {n} días",
+    "spStepReceived": "Recibida",
+    "spStepReview": "En revisión",
+    "spStepWork": "En trabajo",
+    "spStepConfirm": "Por confirmar",
+    "nsAttends": "Atiende: {name}",
+    "nsReply": "Responder",
+    "nsRate": "Calificar la atención",
+    "nsOpenCase": "Abrir",
+    "nsNone": "Sin solicitudes",
+    "nsNoneOpen": "Sin solicitudes abiertas",
+    "nsOpen_1": "1 abierta",
+    "nsOpen_n": "{n} abiertas",
+    "nsYou_1": "1 espera algo de ti",
+    "nsYou_n": "{n} esperan algo de ti",
+    "nsSortHint": "Lo más urgente va primero",
+    "nsEmptyHint": "Cuéntanos qué pasó y te contestamos aquí.",
+    "nsFAll": "Todas",
+    "nsFYou": "Me tocan a mí",
+    "nsFWork": "En atención",
+    "nsGroupYou": "Esperan algo de ti",
+    "nsGroupWork": "En atención",
+    "nsClosed": "Cerradas ({n})",
     "recPinned": "Fijada como vista favorita: «{name}».",
     "noticeAccessWhy": "Por qué te llegó",
     "noticeAccessWhyAffected": "eres la persona afectada",
@@ -11477,8 +11504,8 @@
       "example": "1,200 de 3,000 minutos."
     },
     "pushOpen": {
-      "what": "Abre tus avisos al celular: activar este aparato, qué avisos quieres, el horario silencioso y un aviso de prueba.",
-      "example": "Activar los avisos en tu celular."
+      "what": "Abre la ventana de «Avisos al celular»: activas este celular o navegador y eliges qué avisos te llegan (mensajes, comunicados, autorizaciones, respuestas a tus solicitudes, alertas de activos, avisos del sistema y planes), con horario silencioso. Está en la rueda, junto a Idioma y Estilo.",
+      "example": "Rueda › Avisos al celular"
     },
     "pushNativeServer": {
       "what": "Aviso de que el servidor todavía no tiene la llave de Firebase: sin ella la App no recibe avisos con la App cerrada. La pone la administración de SGN.",
@@ -11825,7 +11852,7 @@
       "example": "Relación Código · Pendientes de hoy › Abrir"
     },
     "notifSupportAll": {
-      "what": "Abre la pantalla Soporte con la tabla de todas tus solicitudes (filtros y descarga a Excel). «Pedir soporte» NO la abre: la solicitud sale en un panel sin cambiar de pantalla; esta pantalla solo se abre cuando tú tocas «Ver registros».",
+      "what": "Abre la pantalla Soporte con la tabla de TODAS tus solicitudes, también las cerradas (filtros y descarga a Excel). Aquí solo salen las abiertas. «Pedir soporte» NO la abre: la solicitud sale en un panel sin cambiar de pantalla; esta pantalla solo se abre cuando tú tocas «Ver registros».",
       "example": "Campana › Soporte › Ver registros"
     },
     "recBar": {
@@ -11843,6 +11870,14 @@
     "recClear": {
       "what": "Borra todo lo que el sistema ha contado de tus filtros y lo que ocultaste: Recurrentes empieza de cero. Tus vistas favoritas no se tocan.",
       "example": "Borrar mi historial › Recurrentes vacío"
+    },
+    "nsCard": {
+      "what": "Una solicitud tuya. Contraída muestra el folio, el resumen, el estado y hace cuánto fue lo último; tócala para ver su recorrido (Recibida, En revisión, En trabajo, Por confirmar), quién la atiende, el último mensaje y el botón que toca (Responder, Calificar la atención o Abrir).",
+      "example": "SP-0039 · Por confirmar con el usuario · hace 1 día"
+    },
+    "nsChips": {
+      "what": "Filtra las solicitudes abiertas: Todas, las que me tocan a mí (confirmar que ya quedó o calificar la atención) o las que siguen en atención.",
+      "example": "Me tocan a mí"
     },
     "soPantalla": {
       "what": "Soporte: arriba la ayuda rápida (escribe lo que te pasó y salen los errores explicados) y el botón «Nueva solicitud»; después las cifras de tus solicitudes, los filtros y la tabla con TODAS las que has abierto, con la descarga a Excel de las tablas.",

@@ -646,7 +646,7 @@ const {
     deleteSupportMaterial,
     SUPPORT_MATERIAL_CATEGORIES,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,
-    getSupportCase, listSupportCases, createSupportCase, listSupportCaseFiles, countSupportCaseFiles, addSupportCaseFile, getSupportCaseFile,
+    getSupportCase, listSupportCases, getLastSupportMessage, createSupportCase, listSupportCaseFiles, countSupportCaseFiles, addSupportCaseFile, getSupportCaseFile,
     listSupportCaseMessages, addSupportCaseMessage, countSupportCaseEvents, setSupportFirstResponse,
     listSupportMoves, addSupportMove, usedSupportMoveFileIds, listSupportCasesForSaas, getSupportCaseForSaas, mapSupportLastMovesIntoN4, getSaasSupportScope, listSaasSupportScopes, listActiveBusinessSectorsBrief, setSaasSupportScope, listSaasSupportTakerIds, listSaasSuperAdminIds, listSaasSupportAccountNames, SUPPORT_SCOPE_DEPARTMENTS,
     listSupportHelpArticles, getSupportHelpArticle, createSupportHelpArticle, updateSupportHelpArticle, addSupportHelpUse, listSupportHelpUsesForClient,
@@ -16418,7 +16418,9 @@ app.get('/api/business/my-support', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({
         canCreate: true, helpDesk, provider: supportClientNoTi(clientId), askRating: row.ask_user_rating === 1, reopenDays: supportReopenDays(),
-        cases: rows.map((r) => ({ ...supportCaseRowOf(r, client, false), rateCan: supportUserRatingState(req, r).canRate, reopenCan: supportCanReopen(req, r), reopenUntil: supportCanReopen(req, r) ? new Date(supportReopenUntilMs(r)).toISOString() : null })),
+        // lastMessage: lo último que escribió una persona en el chat del caso (la campana lo muestra al expandir la tarjeta); solo de lo que sigue abierto o espera calificación
+        cases: rows.map((r) => ({ ...supportCaseRowOf(r, client, false), rateCan: supportUserRatingState(req, r).canRate, reopenCan: supportCanReopen(req, r), reopenUntil: supportCanReopen(req, r) ? new Date(supportReopenUntilMs(r)).toISOString() : null,
+            lastMessage: SUPPORT_CLOSED_LIST.includes(r.status) && !supportUserRatingState(req, r).canRate ? null : getLastSupportMessage(r.id) })),
     });
 });
 app.get('/api/business/my-support/form', requireAuth, (req, res) => {

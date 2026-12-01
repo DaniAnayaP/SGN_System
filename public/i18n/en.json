@@ -10592,6 +10592,33 @@
     "authConfirmAccess": "Give this access to the person?",
     "authConfirmReport": "Authorize this report?",
     "authConfirmRule": "Authorize this rule?",
+    "agoNow": "just now",
+    "agoMin": "{n} min ago",
+    "agoHour": "{n} h ago",
+    "agoDay": "1 day ago",
+    "agoDays": "{n} days ago",
+    "spStepReceived": "Received",
+    "spStepReview": "In review",
+    "spStepWork": "In progress",
+    "spStepConfirm": "To confirm",
+    "nsAttends": "Handled by: {name}",
+    "nsReply": "Reply",
+    "nsRate": "Rate the support",
+    "nsOpenCase": "Open",
+    "nsNone": "No requests",
+    "nsNoneOpen": "No open requests",
+    "nsOpen_1": "1 open",
+    "nsOpen_n": "{n} open",
+    "nsYou_1": "1 waits on you",
+    "nsYou_n": "{n} wait on you",
+    "nsSortHint": "The most urgent goes first",
+    "nsEmptyHint": "Tell us what happened and we will answer you here.",
+    "nsFAll": "All",
+    "nsFYou": "Waiting on me",
+    "nsFWork": "Being handled",
+    "nsGroupYou": "Waiting on you",
+    "nsGroupWork": "Being handled",
+    "nsClosed": "Closed ({n})",
     "recPinned": "Pinned as a favorite view: “{name}”.",
     "noticeAccessWhy": "Why you got this",
     "noticeAccessWhyAffected": "you are the affected person",
@@ -11477,8 +11504,8 @@
       "example": "1,200 of 3,000 minutes."
     },
     "pushOpen": {
-      "what": "Opens your phone notifications: turn on this device, which notifications you want, quiet hours and a test notification.",
-      "example": "Turn on notifications on your phone."
+      "what": "Opens the “Phone alerts” window: you turn on this phone or browser and choose which alerts reach you (messages, announcements, authorizations, answers to your requests, asset alerts, system notices and plans), with quiet hours. It is in the gear menu, next to Language and Style.",
+      "example": "Gear › Phone alerts"
     },
     "pushNativeServer": {
       "what": "A notice that the server does not have the Firebase key yet: without it the App gets no notifications while closed. SGN’s administration sets it up.",
@@ -11825,7 +11852,7 @@
       "example": "Code Relation · Pending today › Open"
     },
     "notifSupportAll": {
-      "what": "Opens the Support screen with the table of all your requests (filters and Excel download). “Ask for support” does NOT open it: the request comes out in a panel without leaving the screen; this screen only opens when you tap “See records”.",
+      "what": "Opens the Support screen with the table of ALL your requests, closed ones too (filters and Excel download). Only open ones show here. “Ask for support” does NOT open it: the request comes out in a panel without leaving the screen; this screen only opens when you tap “See records”.",
       "example": "Bell › Support › See records"
     },
     "recBar": {
@@ -11843,6 +11870,14 @@
     "recClear": {
       "what": "Deletes everything the system has counted about your filters and what you hid: Recurring starts from zero. Your favorite views are not touched.",
       "example": "Delete my history › Recurring empty"
+    },
+    "nsCard": {
+      "what": "One of your requests. Collapsed it shows the folio, the summary, the status and how long ago the last thing happened; tap it to see its progress (Received, In review, In progress, To confirm), who handles it, the last message and the button that applies (Reply, Rate the support or Open).",
+      "example": "SP-0039 · To confirm with the user · 1 day ago"
+    },
+    "nsChips": {
+      "what": "Filters the open requests: All, the ones waiting on me (confirm it is solved or rate the support) or the ones still being handled.",
+      "example": "Waiting on me"
     },
     "soPantalla": {
       "what": "Support: at the top the quick help (type what happened and the explained errors show up) and the “New request” button; then the figures of your requests, the filters and the table with ALL the ones you opened, with the usual table download to Excel.",

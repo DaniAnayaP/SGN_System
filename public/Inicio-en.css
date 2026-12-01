@@ -1657,7 +1657,58 @@
     .mtg-ag-acts select, .mtg-ag-form select, .mtg-ag-form input[type="date"]{ padding: 0.3rem 0.5rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; font-size: 0.78rem; max-width: 12rem; }
     .mtg-ag-form{ display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.4rem; }
     .mtg-ag-form .msg-search{ margin: 0; flex: 1 1 14rem; min-width: 0; }
-    /* Avisos al celular (Conecta, etapa 3): el acceso al pie de la campana */
+    /* ===== Campana › pestaña Soporte (Daniel, 2026-12-01: la propuesta B, «que aparezca contraído, ya si lo quiero ver más lo expando») =====
+       Va dentro de .top-bar-actions, cuyos botones son redondos de 2.2rem (.top-bar-actions button): por eso cada regla de un botón lleva DOS clases y restablece ancho, alto, borde y fondo. */
+    .notifications-dropdown.ns-active{ max-height: none; overflow: visible; padding-bottom: 1.3rem; min-width: 22rem; }
+    .ns-panel{ display: flex; flex-direction: column; gap: 0.5rem; }
+    .ns-panel[hidden]{ display: none; }
+    .ns-top{ display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+    .ns-count{ display: grid; gap: 0.05rem; min-width: 0; }
+    .ns-count b{ font-size: 0.82rem; line-height: 1.25; }
+    .ns-count small{ font-size: 0.68rem; line-height: 1.25; color: var(--color-text-secondary); }
+    .notifications-dropdown .ns-ask{ display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap; padding: 0.45rem 0.9rem; font-size: 0.78rem; text-decoration: none; }
+    .ns-chips{ display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .ns-chips[hidden]{ display: none; }
+    .notifications-dropdown .ns-chip{ display: inline-block; width: auto; height: auto; padding: 0.15rem 0.7rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: var(--color-text-primary); font: inherit; font-size: 0.7rem; font-weight: 600; cursor: pointer; }
+    .notifications-dropdown .ns-chip[aria-pressed="true"]{ background: var(--color-accent); border-color: var(--color-accent); color: var(--color-accent-text); }
+    .ns-scroll{ max-height: 21rem; overflow: auto; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.1rem; }
+    .ns-scroll .notifications-empty{ padding: 1rem 0.5rem; text-align: center; border: 1px dashed var(--color-border); border-radius: 0.9rem; }
+    .ns-group{ display: grid; gap: 0.4rem; }
+    .ns-group h4{ margin: 0.1rem 0 0; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-secondary); }
+    .ns-group.you h4{ color: var(--color-accent); }
+    .ns-card{ border: 1px solid var(--color-border); border-radius: 0.9rem; background: var(--color-surface); color: var(--color-text-primary); overflow: hidden; }
+    .ns-card.hot{ border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 9%, var(--color-surface)); }
+    .notifications-dropdown .ns-card-head{ display: grid; gap: 0.25rem; width: 100%; height: auto; margin: 0; padding: 0.5rem 0.65rem; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .ns-card-line{ display: flex; align-items: center; gap: 0.45rem; min-width: 0; }
+    .ns-pri{ flex: none; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--color-text-secondary); }
+    .ns-pri.p1{ background: #d42b3a; } .ns-pri.p2{ background: #d98a1d; } .ns-pri.p3{ background: #3d6fd6; } .ns-pri.p4{ background: #8d8f9c; }
+    .ns-folio{ flex: none; font-size: 0.68rem; color: var(--color-text-secondary); }
+    .ns-sum{ flex: 1; min-width: 0; font-size: 0.8rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ns-card.open .ns-sum{ white-space: normal; }
+    .ns-chev{ flex: none; font-size: 0.8rem; color: var(--color-text-secondary); transition: transform 0.15s ease; }
+    .ns-card.open .ns-chev{ transform: rotate(180deg); }
+    .ns-card-sub{ display: flex; align-items: center; gap: 0.35rem; flex-wrap: wrap; padding-left: 1rem; }
+    .ns-card-sub .sp-tag{ font-size: 0.62rem; padding: 0.02rem 0.5rem; }
+    .ns-ago{ margin-left: auto; font-size: 0.66rem; color: var(--color-text-secondary); white-space: nowrap; }
+    .ns-card-body{ display: none; gap: 0.35rem; padding: 0.1rem 0.65rem 0.6rem 1.65rem; }
+    .ns-card.open .ns-card-body{ display: grid; }
+    .ns-steps{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; }
+    .ns-steps i{ display: block; height: 0.28rem; border-radius: 999px; background: var(--color-border); }
+    .ns-steps i.done{ background: var(--color-accent); }
+    .ns-steps i.now{ box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 25%, transparent); }
+    .ns-steplbl{ display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; font-size: 0.56rem; line-height: 1.15; text-align: center; color: var(--color-text-secondary); }
+    .ns-steplbl .now{ color: var(--color-text-primary); font-weight: 700; }
+    .ns-meta{ margin: 0; font-size: 0.68rem; color: var(--color-text-secondary); }
+    .ns-msg{ margin: 0; font-size: 0.72rem; line-height: 1.35; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+    .ns-msg b{ color: var(--color-text-primary); }
+    .ns-acts{ display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.1rem; }
+    .notifications-dropdown .ns-acts .btn{ display: inline-flex; align-items: center; width: auto; height: auto; padding: 0.25rem 0.8rem; border: 1px solid var(--color-accent); border-radius: 999px; background: var(--color-accent); color: var(--color-accent-text); font: inherit; font-size: 0.72rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+    .notifications-dropdown .ns-acts .btn.btn-secondary{ background: transparent; color: var(--color-text-primary); border-color: var(--color-border); }
+    .notifications-dropdown .ns-fold{ display: block; padding: 0.15rem 0; font-size: 0.74rem; font-weight: 600; color: var(--color-text-secondary); text-decoration: none; }
+    .notifications-dropdown .ns-fold:hover{ color: var(--color-accent); }
+    .notifications-dropdown .ns-all{ display: block; align-self: flex-end; margin: 0.1rem 0 0; font-size: 0.74rem; font-weight: 600; color: var(--color-accent); text-align: right; text-decoration: none; }
+    .notifications-dropdown .ns-all:hover{ text-decoration: underline; }
+    /* (El acceso a «Avisos al celular» ya no está al pie de la campana: pasó a la rueda, ver #push-settings-group en Dashboard.js.) */
     .notifications-foot{ border-top: 1px solid var(--color-border); padding: 0.35rem 0.5rem; }
     /* Va dentro de .top-bar-actions, cuyos botones son redondos de 2.2rem (.top-bar-actions button): con el mismo peso el pie quedaba apretado a 2.2rem de ancho y con letra grande (Daniel, 2026-11-30). El selector largo le gana. */
     .top-bar-actions .notifications-foot .notifications-push-btn{ display: flex; align-items: center; justify-content: flex-start; gap: 0.45rem; width: 100%; height: auto; border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.78rem; padding: 0.45rem 0.55rem; border-radius: 0.5rem; cursor: pointer; text-align: left; white-space: normal; }

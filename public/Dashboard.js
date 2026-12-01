@@ -13295,6 +13295,7 @@ const HELP_CONTENT_KEYS = {
     'ui-scale-btn': 'uiScale',
     'button-config-size-btn': 'uiScaleDefault',
     'button-config-all-btn': 'mbMenu',
+    'push-settings-menu-btn': 'pushOpen',
     'button-config-favs-btn': 'favMenu',
     'settings-btn': 'settings',
     'user-info-btn': 'userInfo',
@@ -15600,18 +15601,17 @@ async function loadSupportTab() {
         if (!res.ok) return;
         const out = await res.json();
         const cases = out.cases || [];
-        supportTabPending = cases.filter((c) => c.rateCan).length;
-        // primero lo que me pide algo, luego lo que sigue en curso, luego lo cerrado (más nuevo primero)
-        const rank = (c) => (c.rateCan ? 0 : (['done', 'noresp'].includes(c.status) ? 2 : 1));
-        notificationsData.soporte = cases.slice().sort((a, b) => rank(a) - rank(b) || String(b.createdAt).localeCompare(String(a.createdAt)));
+        // el número de la pestaña = lo que espera algo de la persona (calificar la atención o confirmar que ya quedó); el orden y los grupos los arma renderSupportTab
+        supportTabPending = cases.filter((c) => c.rateCan || c.status === 'confirm').length;
+        notificationsData.soporte = cases.slice().sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
         notificationsData.soporteMeta = { provider: !!out.provider, total: cases.length };
     } catch { /* la pestaña queda vacía */ }
 }
-// La pestaña Soporte es un panel propio dentro de la campana: arriba el interruptor de vista (lista = tabla, acción = tarjetas como de celular) y «Ver todo»; en medio una zona con scroll con TODAS mis solicitudes; y abajo,
-// sobre el borde de la ventana, el botón «Pedir soporte». La ventana se puede ampliar jalando su esquina de abajo a la derecha (como los filtros de las tablas). La vista elegida se recuerda en este navegador.
-const SUPPORT_VIEW_KEY = 'sgn_support_tab_view';
+// La pestaña Soporte de la campana (Daniel, 2026-12-01: «este diseño no me gusta, ¿cómo veré los soportes abiertos?» → «me gusta la B… que aparezca contraído, ya si lo quiero ver más lo expando, y si quiero ver históricos me lleva a los registros»).
+// Arriba, cuántas siguen abiertas y cuántas esperan algo de la persona, con «+ Pedir soporte»; debajo, una tarjeta por solicitud CONTRAÍDA (folio, resumen, estado y hace cuánto); al expandirla salen su recorrido (Recibida › En revisión › En trabajo ›
+// Por confirmar), quién la atiende, el último mensaje y el botón que toca. Solo lo abierto: las cerradas y el histórico se ven en «Ver registros» (Soporte.html). La ventana se puede ampliar jalando su esquina de abajo a la derecha.
 const supportResize = { dw: 0, dh: 0 };
-const supportView = () => { try { return localStorage.getItem(SUPPORT_VIEW_KEY) === 'list' ? 'list' : 'cards'; } catch { return 'cards'; } };
+const supportUi = { show: 'all', open: new Set() }; // el filtro y las tarjetas expandidas (se recuerdan mientras la pantalla siga abierta)
 function setSupportPanelMode(on) {
     const dropdown = notificationsListEl && notificationsListEl.closest('.notifications-dropdown');
     if (!dropdown) return;
@@ -15623,27 +15623,113 @@ function setSupportPanelMode(on) {
     if (on) addMenuResizeGrip(dropdown, { lists: ['.ns-scroll'], state: supportResize, fromLeft: true });
     else { dropdown.style.width = ''; dropdown.style.maxHeight = ''; const sc = dropdown.querySelector('.ns-scroll'); if (sc) sc.style.maxHeight = ''; }
 }
-function supportCaseTags(c) {
-    return `<span class="sp-tag sp-status" data-k="${c.status}">${t(`main.spStatus_${c.status}`)}</span><span class="sp-tag sp-lv" data-k="${c.level}">${t(`main.sopLevel_${c.level}`)}</span>${c.rateCan ? `<span class="sp-tag per-pending">${t('main.soRateNow')}</span>` : ''}`;
+const supportEsc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const supportClosed = (c) => c.status === 'done' || c.status === 'noresp';
+// lo que espera algo de la persona: calificar la atención (cerrada) o confirmar si ya quedó resuelto
+const supportNeedsYou = (c) => !!c.rateCan || c.status === 'confirm';
+// cuántas barras del recorrido van llenas (de 4): Recibida, En revisión, En trabajo, Por confirmar
+function supportStepsOf(c) {
+    if (supportClosed(c)) return 4;
+    if (c.status === 'review') return 2;
+    if (c.status === 'working' || c.status === 'testing') return 3;
+    if (c.status === 'confirm') return 4;
+    if (c.status === 'paused') return c.assigneeName ? 3 : 2;
+    return 1;
+}
+// «hace 2 h», «hace 1 día»
+function supportAgo(iso) {
+    const date = parseUtcStamp(iso);
+    if (!date) return '';
+    const mins = Math.max(0, Math.round((Date.now() - date.getTime()) / 60000));
+    if (mins < 1) return t('main.agoNow');
+    if (mins < 60) return t('main.agoMin', { n: mins });
+    const hours = Math.round(mins / 60);
+    if (hours < 24) return t('main.agoHour', { n: hours });
+    const days = Math.round(hours / 24);
+    return t(days === 1 ? 'main.agoDay' : 'main.agoDays', { n: days });
+}
+function buildSupportCard(c) {
+    const e = supportEsc;
+    const open = supportUi.open.has(c.id);
+    const href = `OpTISoporteCaso.html?id=${encodeURIComponent(c.id)}&from=support`;
+    const steps = supportStepsOf(c);
+    const stepLabels = ['main.spStepReceived', 'main.spStepReview', 'main.spStepWork', 'main.spStepConfirm'].map((k) => t(k));
+    const closed = supportClosed(c);
+    const bars = stepLabels.map((_, i) => `<i class="${i < steps ? 'done' : ''}${!closed && i === steps - 1 ? ' now' : ''}"></i>`).join('');
+    const labels = stepLabels.map((label, i) => `<span class="${!closed && i === steps - 1 ? 'now' : ''}">${e(label)}</span>`).join('');
+    const msg = c.lastMessage && c.lastMessage.text ? `<p class="ns-msg">${c.lastMessage.by ? `<b>${e(c.lastMessage.by)}:</b> ` : ''}«${e(c.lastMessage.text)}»</p>` : '';
+    const attends = c.assigneeName ? e(t('main.nsAttends', { name: c.assigneeName })) : e(t(`main.sopLevel_${c.level}`));
+    // el botón que toca: contestar si espera confirmación, calificar si ya se cerró, abrir en lo demás (siempre es una acción de la persona: la pantalla del caso se abre solo si lo pide)
+    const primary = c.status === 'confirm' ? t('main.nsReply') : (c.rateCan ? t('main.nsRate') : t('main.nsOpenCase'));
+    const second = primary === t('main.nsOpenCase') ? '' : `<a class="btn btn-secondary small" href="${e(href)}">${e(t('main.nsOpenCase'))}</a>`;
+    const card = document.createElement('div');
+    card.className = `ns-card${supportNeedsYou(c) ? ' hot' : ''}${open ? ' open' : ''}`;
+    card.dataset.caseId = String(c.id);
+    card.innerHTML = `<button type="button" class="ns-card-head" aria-expanded="${open}" data-help-key="nsCard">
+            <span class="ns-card-line"><span class="ns-pri p${e(c.priority)}" title="${e(t(`main.msPri_${c.priority}`))}"></span><b class="ns-folio">${e(c.folio)}</b><span class="ns-sum">${e(c.summary)}</span><span class="ns-chev" aria-hidden="true">▾</span></span>
+            <span class="ns-card-sub"><span class="sp-tag sp-status" data-k="${e(c.status)}">${e(t(`main.spStatus_${c.status}`))}</span>${c.rateCan ? `<span class="sp-tag per-pending">${e(t('main.soRateNow'))}</span>` : ''}<time class="ns-ago" title="${e(timeStampTitle(c.lastMessageAt || c.createdAt))}">${e(supportAgo(c.lastMessageAt || c.createdAt))}</time></span>
+        </button>
+        <div class="ns-card-body">
+            <div class="ns-steps" aria-hidden="true">${bars}</div><div class="ns-steplbl" aria-hidden="true">${labels}</div>
+            <p class="ns-meta">${attends} · ${e(t(`main.msPri_${c.priority}`))}</p>
+            ${msg}
+            <div class="ns-acts"><a class="btn small" href="${e(href)}">${e(primary)}</a>${second}</div>
+        </div>`;
+    return card;
 }
 function renderSupportTab() {
     const dropdown = notificationsListEl.closest('.notifications-dropdown');
     const panel = dropdown.querySelector('.ns-panel');
-    const view = supportView();
     const meta = notificationsData.soporteMeta || {};
-    panel.querySelector('.ns-hint').textContent = t(meta.provider ? 'main.notificationsSupportHintProvider' : 'main.notificationsSupportHint');
-    panel.querySelectorAll('[data-ns-view]').forEach((b) => { const on = b.dataset.nsView === view; const label = t(b.dataset.nsView === 'list' ? 'main.nsViewList' : 'main.nsViewCards'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.title = label; b.setAttribute('aria-label', label); const word = b.querySelector('span'); if (word) word.textContent = t(b.dataset.nsView === 'list' ? 'main.nsViewListShort' : 'main.nsViewCardsShort'); });
-    const ask = panel.querySelector('.ns-ask span'); if (ask) ask.textContent = t('main.notificationsSupportAsk');
-    const scroll = panel.querySelector('.ns-scroll');
-    scroll.classList.toggle('ns-phone', view === 'cards');
     const cases = notificationsData.soporte || [];
-    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-    const href = (c) => `OpTISoporteCaso.html?id=${encodeURIComponent(c.id)}&from=support`;
-    if (!cases.length) { scroll.innerHTML = `<div class="notifications-empty">${esc(t('main.notificationsSupportEmpty'))}</div>`; return; }
-    if (view === 'list') {
-        scroll.innerHTML = `<table class="ns-table"><thead><tr><th>${esc(t('main.colSpFolio'))}</th><th>${esc(t('main.colSpResumen'))}</th><th>${esc(t('main.colSpEstatus'))}</th><th>${esc(t('main.colSpNivel'))}</th></tr></thead><tbody>${cases.map((c) => `<tr class="ns-row" data-href="${esc(href(c))}"><td><b>${esc(c.folio)}</b></td><td>${esc(c.summary)}${c.rateCan ? ` <span class="sp-tag per-pending">${esc(t('main.soRateNow'))}</span>` : ''}</td><td><span class="sp-tag sp-status" data-k="${esc(c.status)}">${esc(t(`main.spStatus_${c.status}`))}</span></td><td><span class="sp-tag sp-lv" data-k="${esc(c.level)}" title="${esc(t(`main.sopLevel_${c.level}`))}">${esc(String(c.level).toUpperCase())}</span></td></tr>`).join('')}</tbody></table>`;
-    } else {
-        scroll.innerHTML = cases.map((c) => `<a class="ns-card" href="${esc(href(c))}"><div class="ns-card-top"><b>${esc(c.folio)}</b><time>${esc(new Date(c.createdAt).toLocaleDateString(currentLang === 'en' ? 'en-US' : 'es-MX', { day: '2-digit', month: 'short' }))}</time></div><div class="ns-card-summary">${esc(c.summary)}</div><div class="ns-card-tags">${supportCaseTags(c).replace(/>([^<]+)</g, (m, tx) => `>${esc(tx)}<`)}</div></a>`).join('');
+    const byRecent = (a, b) => String(b.createdAt).localeCompare(String(a.createdAt));
+    // solo lo abierto (y lo cerrado que espera calificación); el resto es histórico: «Ver registros»
+    const live = cases.filter((c) => !supportClosed(c) || c.rateCan);
+    const you = live.filter(supportNeedsYou).sort(byRecent);
+    const work = live.filter((c) => !supportNeedsYou(c)).sort((a, b) => a.priority - b.priority || byRecent(a, b));
+    const openN = live.filter((c) => !supportClosed(c)).length;
+    const closedN = cases.length - live.length;
+    const count = panel.querySelector('.ns-count');
+    const parts = [];
+    if (!cases.length) parts.push(t('main.nsNone'));
+    else if (!live.length) parts.push(t('main.nsNoneOpen'));
+    else {
+        parts.push(t(openN === 1 ? 'main.nsOpen_1' : 'main.nsOpen_n', { n: openN }));
+        if (you.length) parts.push(t(you.length === 1 ? 'main.nsYou_1' : 'main.nsYou_n', { n: you.length }));
+    }
+    count.querySelector('b').textContent = parts.join(' · ');
+    count.querySelector('small').textContent = t(meta.provider ? 'main.notificationsSupportHintProvider' : (live.length ? 'main.nsSortHint' : 'main.notificationsSupportHint'));
+    const ask = panel.querySelector('.ns-ask span'); if (ask) ask.textContent = t('main.notificationsSupportAsk');
+    const seeAll = panel.querySelector('.ns-all span'); if (seeAll) seeAll.textContent = t('main.nsSeeAll');
+    const chips = panel.querySelector('.ns-chips');
+    chips.hidden = !live.length;
+    chips.innerHTML = [['all', 'main.nsFAll'], ['you', 'main.nsFYou'], ['work', 'main.nsFWork']]
+        .map(([id, key]) => `<button type="button" class="ns-chip" data-ns-show="${id}" aria-pressed="${supportUi.show === id}">${supportEsc(t(key))}</button>`).join('');
+    const scroll = panel.querySelector('.ns-scroll');
+    scroll.innerHTML = '';
+    if (!cases.length) {
+        scroll.innerHTML = `<div class="notifications-empty"><span>${supportEsc(t('main.notificationsSupportEmpty'))}</span><br><span>${supportEsc(t('main.nsEmptyHint'))}</span></div>`;
+        return;
+    }
+    const group = (titleKey, list, cls) => {
+        if (!list.length) return;
+        const box = document.createElement('div');
+        box.className = `ns-group ${cls}`;
+        const h = document.createElement('h4');
+        h.textContent = t(titleKey);
+        box.appendChild(h);
+        list.forEach((c) => box.appendChild(buildSupportCard(c)));
+        scroll.appendChild(box);
+    };
+    if (supportUi.show !== 'work') group('main.nsGroupYou', you, 'you');
+    if (supportUi.show !== 'you') group('main.nsGroupWork', work, 'work');
+    if (closedN) {
+        // el histórico no se despliega aquí: lleva a los registros (la tabla con filtros y descarga)
+        const fold = document.createElement('a');
+        fold.className = 'ns-fold';
+        fold.href = 'Soporte.html';
+        fold.textContent = `${t('main.nsClosed', { n: closedN })} ›`;
+        scroll.appendChild(fold);
     }
 }
 
@@ -15691,26 +15777,16 @@ document.querySelectorAll('.top-bar-actions-list').forEach((container) => {
         <div class="notifications-active-label"></div>
         <div class="notifications-list" data-role="list" aria-label="${t('main.notificationsListLabel')}" data-i18n-aria="main.notificationsListLabel"></div>
         <div class="ns-panel" hidden>
-            <p class="ns-hint"></p>
-            <div class="ns-scroll"></div>
-            <a class="ns-all" href="Soporte.html" data-help-key="notifSupportAll"><span data-i18n="main.nsSeeAll">${t('main.nsSeeAll')}</span> ↗</a>
-            <div class="ns-foot">
-                <div class="ns-views" role="group" data-i18n-aria="main.nsViewTitle">
-                    <button type="button" data-ns-view="list" data-i18n-aria="main.nsViewList"><i class="bx bx-table" aria-hidden="true"></i><span></span></button>
-                    <button type="button" data-ns-view="cards" data-i18n-aria="main.nsViewCards"><i class="bx bx-mobile-alt" aria-hidden="true"></i><span></span></button>
-                </div>
+            <div class="ns-top">
+                <div class="ns-count"><b></b><small></small></div>
                 <a class="btn ns-ask" href="Soporte.html?new=1"><i class="bx bx-plus" aria-hidden="true"></i> <span data-i18n="main.notificationsSupportAsk"></span></a>
             </div>
+            <div class="ns-chips" role="group" data-help-key="nsChips" hidden></div>
+            <div class="ns-scroll"></div>
+            <a class="ns-all" href="Soporte.html" data-help-key="notifSupportAll"><span data-i18n="main.nsSeeAll">${t('main.nsSeeAll')}</span> ↗</a>
         </div>
-        <div class="notifications-foot"><button type="button" class="notifications-push-btn" data-help-key="pushOpen"><i class="bx bx-mobile-vibration" aria-hidden="true"></i> <span data-i18n="main.pushOpen">${t('main.pushOpen')}</span></button></div>
     `;
     wrapper.appendChild(dropdown);
-    // Avisos al celular (Conecta, etapa 3): la ventana para activar este aparato y elegir qué avisos llegan (PushSettings.js, se carga la primera vez)
-    dropdown.querySelector('.notifications-push-btn').addEventListener('click', (event) => {
-        event.stopPropagation();
-        closeNotificationsMenu();
-        loadScriptOnce('PushSettings.js').then(() => window.PushSettings.open({ t: (key) => t(key) })).catch(() => showToast(t('main.msgLoadError'), 'error'));
-    });
     // «Solicitudes» no cabía en su pestaña y salía «Solicitud…»: si no cabe, se abrevia (watchLabelFit)
     watchLabelFit(dropdown.querySelector('.notifications-tabs'), '.notifications-tab-label');
     notificationsListEl = dropdown.querySelector('[data-role="list"]');
@@ -15728,12 +15804,19 @@ document.querySelectorAll('.top-bar-actions-list').forEach((container) => {
         closeNotificationsMenu();
         openSupportRequest({});
     });
-    // Soporte: el interruptor de vista (lista / acción) y tocar un renglón de la tabla
+    // Soporte: los filtros («Todas / Me tocan a mí / En atención») y expandir o contraer cada tarjeta (sin volver a dibujar: la lista no salta)
     dropdown.querySelector('.ns-panel').addEventListener('click', (event) => {
-        const v = event.target.closest('[data-ns-view]');
-        if (v) { try { localStorage.setItem(SUPPORT_VIEW_KEY, v.dataset.nsView); } catch { /* sin guardar la vista */ } renderSupportTab(); return; }
-        const row = event.target.closest('tr.ns-row');
-        if (row && row.dataset.href) location.href = row.dataset.href;
+        const chip = event.target.closest('[data-ns-show]');
+        if (chip) { supportUi.show = chip.dataset.nsShow; renderSupportTab(); return; }
+        const head = event.target.closest('.ns-card-head');
+        if (head) {
+            const card = head.closest('.ns-card');
+            const id = Number(card.dataset.caseId);
+            const open = !card.classList.contains('open');
+            card.classList.toggle('open', open);
+            head.setAttribute('aria-expanded', String(open));
+            if (open) supportUi.open.add(id); else supportUi.open.delete(id);
+        }
     });
     btn.addEventListener('click', (event) => {
         event.stopPropagation();
@@ -16814,6 +16897,9 @@ function hasSettingsSubPermission(submenuId) {
 }
 
 function syncSettingsSubmenuVisibility() {
+    // «Avisos al celular» es de las cuentas de una empresa (la cuenta del equipo SaaS no recibe avisos al celular)
+    const pushGroup = document.getElementById('push-settings-group');
+    if (pushGroup) pushGroup.hidden = !(currentUser && currentUser.clientId);
     // GEIPSA staff (role 'admin') aren't a client profile with grants — this
     // permission gating only applies to client-side users. Missing this
     // bypass (syncTopBarButtonVisibility already has it) hid ALL FIVE
@@ -17080,6 +17166,26 @@ document.getElementById('button-config-size-btn')?.addEventListener('click', (ev
     event.stopPropagation();
     closeSettingsMenu();
     openDefaultPickerModal('uiScale');
+});
+// «Avisos al celular» (Conecta, etapa 3): la ventana donde cada persona activa su celular o navegador y elige qué avisos le llegan (PushSettings.js, se carga la primera vez). Vivía al pie de la campana, pero es una preferencia
+// de la persona y no de una pestaña (Daniel, 2026-12-01: «esto de avisar por celular no me gusta ahí»): ahora está en la rueda, junto a Idioma y Estilo. Solo para cuentas de una empresa.
+function openPushSettingsWindow() {
+    loadScriptOnce('PushSettings.js').then(() => window.PushSettings.open({ t: (key) => t(key) })).catch(() => showToast(t('main.msgLoadError'), 'error'));
+}
+document.querySelectorAll('#settings-dropdown').forEach((menu) => {
+    if (menu.querySelector('#push-settings-group')) return;
+    const li = document.createElement('li');
+    li.setAttribute('role', 'none');
+    li.id = 'push-settings-group';
+    li.hidden = true; // nace oculto: solo sale cuando se sabe que es una cuenta de empresa (syncSettingsSubmenuVisibility)
+    li.innerHTML = '<button type="button" role="menuitem" id="push-settings-menu-btn"><i class="bx bx-mobile-vibration" aria-hidden="true"></i><span data-i18n="main.pushOpen">Phone alerts</span></button>';
+    const anchor = menu.querySelector('#style-group');
+    if (anchor) anchor.after(li); else menu.prepend(li);
+    li.querySelector('button').addEventListener('click', (event) => {
+        event.stopPropagation();
+        closeSettingsMenu();
+        openPushSettingsWindow();
+    });
 });
 document.getElementById('button-config-dept-btn')?.addEventListener('click', (event) => {
     event.stopPropagation();

@@ -23534,6 +23534,11 @@ function getSupportCaseById(id) {
 function getSupportCase(id, clientId, isTestAccount) {
     return db.prepare(`${SUPPORT_CASE_SELECT} WHERE c.id = ? AND c.client_id = ? AND c.is_test_data = ?`).get(id, clientId, isTestAccount ? 1 : 0) || null;
 }
+// El último mensaje de PERSONA que ve quien abrió el caso (sin notas internas ni renglones del sistema): lo que la tarjeta de la campana muestra al expandirse. null si todavía nadie escribió.
+function getLastSupportMessage(caseId) {
+    const row = db.prepare("SELECT author_name AS by, SUBSTR(body, 1, 200) AS text, created_at AS at FROM support_case_messages WHERE case_id = ? AND kind = 'message' AND TRIM(body) <> '' ORDER BY id DESC LIMIT 1").get(caseId);
+    return row ? { by: row.by || '', text: row.text, at: row.at } : null;
+}
 function listSupportCases(clientId, isTestAccount, { limit = 5000 } = {}) {
     return db.prepare(`${SUPPORT_CASE_SELECT} WHERE c.client_id = ? AND c.is_test_data = ? ORDER BY c.created_at DESC, c.id DESC LIMIT ?`).all(clientId, isTestAccount ? 1 : 0, limit);
 }
@@ -24762,7 +24767,7 @@ module.exports = {
     addSupportRating, getSupportRating, listSupportRatings, lastSupportClosedClosureId, listSupportRatingReminderCandidates, markSupportRatingReminded,
     addSupportClosure, listSupportClosures, addSupportAttempt, listSupportAttempts, setSupportCaseConfirm, closeSupportCase, reopenSupportCase, resolveSupportGeneral, listSupportGeneralWorkingCases, closeSupportGeneralIfDone,
     setSupportCaseStatus, getSupportGeneral, getSupportGeneralById, listOpenSupportGenerals, listSupportGeneralCases, createSupportGeneral, linkSupportCasesToGeneral, markSupportCaseClassified, setSupportGeneralNotified, listSimilarSupportCases, getSupportUserRole, listSupportSameRolePeople,
-    getSupportCaseById, getSupportCase, listSupportCases, createSupportCase, listSupportCaseFiles, countSupportCaseFiles, addSupportCaseFile, getSupportCaseFile,
+    getSupportCaseById, getSupportCase, listSupportCases, getLastSupportMessage, createSupportCase, listSupportCaseFiles, countSupportCaseFiles, addSupportCaseFile, getSupportCaseFile,
     listSupportCaseMessages, addSupportCaseMessage, countSupportCaseEvents, setSupportFirstResponse,
     listSupportPeople, getSupportPersonById, getSupportPerson, upsertSupportPerson, respondSupportPerson, markSupportPersonEscalated, listDueSupportPeople, listSupportAcceptedCaseIds, isSupportParticipant, listSupportUsersByIds, getSupportOrgChart,
     listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
