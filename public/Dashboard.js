@@ -15751,9 +15751,36 @@ function getSingleSelectedCostCenterId() {
     const chosen = sidebarCostCenters.filter((cc) => isCostCenterSelected(cc.id));
     return chosen.length === 1 ? chosen[0].id : null;
 }
-// Cuántos centros de costos tiene disponibles esta cuenta (los que puede ver): 0 = no tiene ninguno y el selector de arriba ni siquiera sale (el Layout lo avisa en vez de pedir que elijan uno).
+// Cuántos centros de costos tiene disponibles esta cuenta (los que puede ver): 0 = no tiene ninguno y el selector de arriba ni siquiera sale.
 function getAvailableCostCenterCount() {
     return sidebarCostCenters.length;
+}
+// El Layout es del SITIO, no del centro de costos (Daniel, 2026-12-01): el sitio elegido en el selector de arriba cuando hay EXACTAMENTE uno (o la cuenta solo tiene uno); null si hay varios o ninguno.
+function getSingleSelectedSiteCode() {
+    const chosen = sidebarSites.filter((s) => isSiteSelected(s.code));
+    return chosen.length === 1 ? chosen[0].code : null;
+}
+// Cuántos sitios puede elegir esta cuenta (los de su Asignación a laborar y los de los centros que ve; el administrador, todos los activos).
+function getAvailableSiteCount() {
+    return sidebarSites.length;
+}
+// Deja marcado solo ese sitio (por ejemplo, para volver al que se estaba editando); los centros de ese sitio quedan marcados.
+function selectOnlySite(code) {
+    if (!sidebarSites.some((s) => s.code === code)) return;
+    const prev = pickerCostCenters().map((cc) => cc.id);
+    selectedSiteCodes = sidebarSites.length <= 1 ? 'all' : new Set([code]);
+    onSiteSelectionChanged(prev);
+    renderSitePicker();
+}
+// El sitio elegido y el centro de costos que guarda su Layout (lo dice el servidor; la persona no necesita tener asignado ese centro). status: 'ok' | 'choose' (varios sitios o ninguno marcado) |
+// 'noSites' (la cuenta no tiene ningún sitio) | 'noCenter' (el sitio todavía no tiene un centro completo donde guardar su Layout). Lo usan el Layout y los QR's.
+async function resolveLayoutCenter() {
+    const siteCode = getSingleSelectedSiteCode();
+    if (!siteCode) return { siteCode: null, siteLabel: '', costCenterId: null, costCenter: null, status: sidebarSites.length ? 'choose' : 'noSites' };
+    const res = await fetch(`/api/business/layout/site-center?siteCode=${encodeURIComponent(siteCode)}`, { credentials: 'include', cache: 'no-store' });
+    if (!res.ok) throw new Error('layout site failed');
+    const info = await res.json();
+    return { ...info, status: info.costCenterId ? 'ok' : 'noCenter' };
 }
 // Los centros de costos marcados en el selector de arriba: null = todos; si no, la lista de ids. Las listas de Almacenes y Sub almacenes solo muestran lo de esos centros.
 function getSelectedCostCenterIds() {
@@ -17517,6 +17544,14 @@ function reportScreenAccessDenied() {
 }
 function revealShell() {
     document.body.classList.add('sgn-ready');
+    // «Dónde estabas»: el nombre de la última pantalla que se abrió, para que la solicitud de Soporte ya diga dónde pasó el problema (Soporte y el caso de soporte no la pisan).
+    try {
+        if (!/\/(Soporte|OpTISoporteCaso)\.html$/i.test(location.pathname)) {
+            const crumbs = computeBreadcrumbBase();
+            const label = crumbs.length > 1 ? String(crumbs[crumbs.length - 1].label || '').trim() : '';
+            if (label) sessionStorage.setItem('sgn_last_screen', JSON.stringify({ label, path: location.pathname }));
+        }
+    } catch { /* sin almacenamiento o sin ruta: la solicitud pregunta la pantalla como antes */ }
     // Marca de tiempo (visible en las herramientas del navegador, pestaña Rendimiento): cuánto tardó la pantalla en estar lista.
     try { performance.mark('sgn-shell-ready'); } catch { /* sin Performance API */ }
 }
@@ -18882,6 +18917,10 @@ window.Dashboard = {
     reapplyColumnFilters,
     getSingleSelectedCostCenterId,
     getAvailableCostCenterCount,
+    getSingleSelectedSiteCode,
+    getAvailableSiteCount,
+    selectOnlySite,
+    resolveLayoutCenter,
     setBreadcrumbSuffix,
     getSelectedCostCenterIds,
     enabledCodesParam,

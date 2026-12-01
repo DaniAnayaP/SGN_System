@@ -11870,6 +11870,31 @@ function layoutCenter(req) {
     if (!costCenter) return { error: { status: 404, body: { message: 'Ese centro de costos no existe.' } } };
     return { id, costCenter };
 }
+// El Layout es del SITIO (Daniel, 2026-12-01: «el Layout no depende de los centros de costos, sino del sitio»): la pantalla elige un sitio arriba y aquí se dice qué centro de costos lo guarda. Un sitio puede tener
+// varios centros: se usa el que ya tiene Layout (el de menor id) y, si todavía no hay Layout, el primer centro completo y activo (ahí se crea al guardar). Sin centro completo, costCenterId es null (no hay dónde guardarlo).
+// Lo guardado sigue ligado a su centro (client_layouts.cost_center_id): así nada de lo que ya existe cambia de lugar. La persona NO necesita tener asignado ese centro: basta con el sitio.
+function layoutCenterOfSite(clientId, isTest, siteCode) {
+    const centers = listCostCenters(clientId, isTest).filter((cc) => cc.site_code === siteCode).sort((a, b) => a.id - b.id);
+    const complete = new Set(listCompleteCostCenterIds(clientId, isTest));
+    const withLayout = new Set(listClientLayouts(clientId).map((row) => row.costCenterId));
+    const saved = centers.find((cc) => withLayout.has(cc.id));
+    const pick = saved || centers.find((cc) => complete.has(cc.id) && cc.status === 'active') || null;
+    return {
+        siteCode,
+        siteLabel: (pick && pick.sucursal) || (centers.find((cc) => cc.sucursal) || {}).sucursal || siteCode,
+        costCenterId: pick ? pick.id : null,
+        costCenter: pick ? { id: pick.id, code: pick.code, name: pick.name } : null,
+        hasLayout: !!saved,
+        centers: centers.length,
+    };
+}
+app.get('/api/business/layout/site-center', requireAuth, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const siteCode = String(req.query.siteCode || '').trim();
+    if (!/^[A-Za-z0-9._ -]{1,40}$/.test(siteCode)) return res.status(400).json({ message: 'El sitio no es válido.', code: 'SITE' });
+    res.set('Cache-Control', 'no-store');
+    res.json(layoutCenterOfSite(req.user.clientId, !!req.user.isTestAccount, siteCode));
+});
 // El Layout guardado de ese centro; si no hay (o el centro no existe) ya contesta el error y devuelve null.
 function layoutRowForRequest(req, res) {
     const center = layoutCenter(req);
@@ -14659,6 +14684,7 @@ function supportCaseRowOf(r, client, withFiles, screenLabel = SUPPORT_CASE_SCREE
         categoryId: r.category_id, category: r.category_name, priority: r.priority, level: r.level, status: r.status, whenAffects: r.when_affects, keepWorking: r.keep_working === 1,
         impacts: parseJsonOr(r.impacts, []), answers: parseJsonOr(r.answers, {}), reporter: r.reporter_name, reporterUserId: r.reporter_user_id,
         createdAt: sqlUtcIso(r.created_at), dueAt: sqlUtcIso(r.first_response_due_at), firstResponseAt: sqlUtcIso(r.first_response_at), fileCount: r.file_count || 0, withFiles: !!withFiles,
+        lastMessageAt: sqlUtcIso(r.last_message_at), // el último mensaje o evento que ve quien abrió el caso (sin notas internas): «Última actividad» de Soporte
         general: r.general_id ? { id: r.general_id, folio: supportGeneralFolio(r.general_number || 0) } : null, classifiedAt: sqlUtcIso(r.classified_at), classifiedBy: r.classified_by || '',
         confirmAt: sqlUtcIso(r.confirm_at), closedAt: sqlUtcIso(r.closed_at), closedBy: r.closed_by || '', closeDid: r.close_did || '', reopenedCount: r.reopened_count || 0, userStars: r.user_stars || null,
         assigneeId: r.assignee_user_id || null, assigneeName: r.assignee_name || '', assignedAt: sqlUtcIso(r.assigned_at), pausedAt: sqlUtcIso(r.paused_at), pausedMs: r.paused_ms || 0, pauseCount: r.pause_count || 0,

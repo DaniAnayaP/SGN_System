@@ -73,10 +73,10 @@
             console.error('QR\'s failed to initialize:', err);
         }
     })();
-    // Al cambiar de centro de costos se vuelve a la lista de ese centro; si el evento llega con el mismo centro (por ejemplo, al arrancar la página), lo que está abierto se queda.
-    let loadedCenter = null;
+    // Al cambiar de sitio se vuelve a la lista de ese sitio (el Layout es del SITIO, Daniel 2026-12-01); si el evento llega con el mismo sitio (por ejemplo, al arrancar la página), lo que está abierto se queda.
+    let loadedSite = null;
     document.addEventListener('sgn:cost-centers-changed', () => {
-        if (app.remote || Dashboard.getSingleSelectedCostCenterId() === loadedCenter) return;
+        if (app.remote || Dashboard.getSingleSelectedSiteCode() === loadedSite) return;
         zone = ''; q = '';
         if (openedId) {
             openedId = null;
@@ -91,9 +91,19 @@
         page().innerHTML = `<div class="empty-state" data-help-key="${app.help}"><i class="bx ${icon}" aria-hidden="true"></i>${title ? `<h3>${esc(title)}</h3>` : ''}<p>${esc(text)}</p></div>`;
     }
     async function load() {
-        const centerId = Dashboard.getSingleSelectedCostCenterId();
-        loadedCenter = centerId;
-        if (!app.remote && !centerId) { message('bx-buildings', t('main.layoutElegirCentroTexto'), t('main.layoutElegirCentroTitulo')); return; }
+        let centerId = null;
+        if (!app.remote) {
+            // el Layout es del SITIO elegido arriba; el servidor dice qué centro de costos lo guarda
+            let site;
+            try { site = await Dashboard.resolveLayoutCenter(); } catch (err) { console.error('QR\'s: failed to resolve the site', err); message('bx-error-circle', Dashboard.t('admin.saveError')); return; }
+            loadedSite = site.siteCode;
+            if (!site.costCenterId) {
+                const kind = site.status === 'noSites' ? 'layoutSinSitio' : (site.status === 'noCenter' ? 'layoutSitioSinCentro' : 'layoutElegirSitio');
+                message('bx-buildings', t(`main.${kind}Texto`), t(`main.${kind}Titulo`));
+                return;
+            }
+            centerId = site.costCenterId;
+        }
         try {
             const res = await fetch(app.remote ? `${app.api}?q=${encodeURIComponent(q)}` : `${app.api}?costCenterId=${centerId}`, { credentials: 'include' });
             if (res.status === 404) { message('bx-map-alt', t('main.qrsSinLayout')); return; }

@@ -3391,9 +3391,13 @@
     "layoutVista3DBtn": "Ver el Layout en 3D",
     "layoutElegirCentroTitulo": "Elige un centro de costos",
     "layoutElegirCentroTexto": "Un Layout es de un solo centro de costos a la vez. Elige uno en el selector de arriba para ver o crear su Layout.",
-    "layoutSinCentroTitulo": "No tienes ningún centro de costos",
-    "layoutSinCentroTexto": "Un Layout es de un centro de costos y a tu cuenta todavía no se le ha dado ninguno. Pídele a tu administrador que te lo asigne en Mi Recurso Humano › Asignación a laborar y que te dé su acceso.",
-    "layoutCambiarCentroConfirm": "Tienes cambios sin guardar en este Layout. Si cambias de centro de costos se descartan. ¿Cambiar de todos modos?",
+    "layoutElegirSitioTitulo": "Elige un sitio",
+    "layoutElegirSitioTexto": "Un Layout es de un sitio a la vez. Elige uno en el selector de Sitios de arriba para ver o crear su Layout.",
+    "layoutSinSitioTitulo": "No tienes ningún sitio",
+    "layoutSinSitioTexto": "Un Layout es de un sitio y a tu cuenta todavía no se le ha asignado ninguno. Pídele a tu administrador que te lo asigne en Mi Recurso Humano › Asignación a laborar.",
+    "layoutSitioSinCentroTitulo": "Este sitio todavía no tiene un centro de costos completo",
+    "layoutSitioSinCentroTexto": "El Layout de un sitio se guarda con uno de sus centros de costos. Pídele a tu administrador que termine de llenar un centro de costos de este sitio en Nuestros Centros Costos.",
+    "layoutCambiarCentroConfirm": "Tienes cambios sin guardar en este Layout. Si cambias de sitio se descartan. ¿Cambiar de todos modos?",
     "layout3dCapasBtn": "Mostrar u ocultar las capas del 3D",
     "layoutBuscarBtn": "Buscar una zona o una huella",
     "layoutEditarBtn": "Editar el Layout",
@@ -5684,8 +5688,8 @@
     "ayFormSaved": "Ayuda guardada.",
     "soHelpTitle": "Ayuda rápida",
     "soSearchLabel": "Busca lo que te pasó",
-    "soSearchPlaceholder": "Escribe una palabra del error o de lo que quieres hacer",
-    "soNoMatch": "No encontramos ayuda con eso. Pide soporte aquí abajo.",
+    "soSearchPlaceholder": "Ayuda rápida: escribe una palabra del error o de lo que quieres hacer…",
+    "soNoMatch": "No encontramos ayuda con eso. Pide soporte con el botón de abajo.",
     "soNoHelp": "Tu empresa todavía no tiene ayuda rápida.",
     "soWhat": "¿Qué pasó?",
     "soNeed": "Qué se requiere",
@@ -5700,6 +5704,34 @@
     "soNoCases": "Todavía no has pedido soporte.",
     "soAssignee": "la atiende {name}",
     "soRateNow": "Califica la atención",
+    "colSoFolio": "Folio",
+    "colSoFecha": "Fecha",
+    "colSoResumen": "Qué pasó",
+    "colSoPantalla": "Pantalla",
+    "colSoCategoria": "Categoría",
+    "colSoPrioridad": "Prioridad",
+    "colSoNivel": "Nivel",
+    "colSoAtiende": "Atiende",
+    "colSoEstado": "Estado",
+    "colSoActividad": "Última actividad",
+    "soChipOpen": "Abiertas",
+    "soChipYou": "Esperan algo de ti",
+    "soChipDone": "Cerradas",
+    "soChipAll": "En total",
+    "soFAll": "Todas",
+    "soFOpen": "Abiertas",
+    "soFYou": "Esperan algo de ti",
+    "soFDone": "Cerradas",
+    "soFAllPri": "Toda prioridad",
+    "soFAllCat": "Toda categoría",
+    "soFSearch": "Buscar folio o texto…",
+    "soFFrom": "Desde",
+    "soFTo": "Hasta",
+    "soShowing": "Mostrando {n} de {total}",
+    "soNoRows": "Ninguna solicitud con esos filtros.",
+    "soOpenCase": "Abrir la solicitud",
+    "soAskFromSearch": "No me sirvió: pedir soporte",
+    "soAskFromSearchHint": "Ya lleva lo que escribiste",
     "soReopenUntil": "puedes reabrirla hasta el {when}",
     "soNoSupport": "Tu cuenta no tiene la pestaña Soporte. Pídele a tu administrador que te la dé.",
     "colSpCreateAuth": "Nueva solicitud",
@@ -9437,6 +9469,34 @@
     "spErrWhen": "Falta decir cuándo te afecta.",
     "spErrKeep": "Falta decir si puedes seguir trabajando mientras.",
     "spErrRecording": "Detén la grabación antes de enviar.",
+    "spDrawerSub": "Se abre aquí: tu pantalla de atrás no cambia.",
+    "spClose": "Cerrar",
+    "spLoading": "Cargando…",
+    "spFSummaryPh": "Cuéntalo en una frase",
+    "spFWhere": "¿Dónde pasó?",
+    "spFWhereAt": "Estabas en",
+    "spFWhereChange": "Cambiar",
+    "spFShow": "Muéstranos lo que viste",
+    "spFOptional": "(opcional)",
+    "spFShowImage": "Pegar o subir captura",
+    "spFShowRecord": "Grabar pantalla",
+    "spFShowText": "Escribir el error",
+    "spFPasteHint": "También puedes pegar una captura con Ctrl+V.",
+    "spFStop": "¿Qué tanto te frena?",
+    "spStop_1": "No puedo trabajar",
+    "spStopHint_1": "Se detuvo mi operación o la de mi equipo.",
+    "spStop_2": "Puedo seguir, pero con problemas",
+    "spStopHint_2": "Lo hago más lento o con rodeos.",
+    "spStop_3": "Me estorba, pero puede esperar",
+    "spStopHint_3": "No afecta lo de hoy.",
+    "spStop_4": "Es una duda o una mejora",
+    "spStopHint_4": "Quiero saber cómo hacer algo o pedir algo nuevo.",
+    "spFImpactMore": "Detallar el impacto (opcional)",
+    "spFImpactNote": "Ya lo llené según lo que elegiste arriba. Cámbialo solo si quieres; la Mesa de ayuda también puede ajustarlo.",
+    "spErrStop": "Elige qué tanto te frena.",
+    "spDraftSaved": "Guardamos tu borrador.",
+    "spDraftRestored": "Recuperé tu borrador.",
+    "spDraftHint": "Guardamos tu borrador mientras escribes.",
     "colSpChat": "Chat",
     "colSpNotas": "Notas internas",
     "colSpChatSend": "Escribir en el chat",
@@ -11524,6 +11584,38 @@
     "noticeHistUndo": {
       "what": "Vuelve este aviso a pendiente: regresa a la campana y cuenta otra vez en el globito.",
       "example": "Revisado el 30-11-26 › Volver a pendiente"
+    },
+    "soPantalla": {
+      "what": "Soporte: arriba la ayuda rápida (escribe lo que te pasó y salen los errores explicados) y el botón «Nueva solicitud»; después las cifras de tus solicitudes, los filtros y la tabla con TODAS las que has abierto, con la descarga a Excel de las tablas.",
+      "example": "Escribes «no me deja guardar» y ves qué pasó y qué se requiere; si no te sirve, pides soporte con lo que escribiste."
+    },
+    "soCifras": {
+      "what": "Cuántas solicitudes tienes abiertas, cuántas esperan algo de ti (para calificar la atención o dar tu conformidad), cuántas están cerradas y cuántas en total.",
+      "example": "Esperan algo de ti: 2 → hay dos por calificar o confirmar."
+    },
+    "soFiltros": {
+      "what": "Filtra la tabla por estado (Todas, Abiertas, Esperan algo de ti o Cerradas), prioridad, categoría, texto (folio, qué pasó, pantalla o quién la atiende) y fechas. El contador dice cuántas se ven de cuántas tienes.",
+      "example": "Abiertas + Urgente: lo que sigue en curso y no puede esperar."
+    },
+    "soAyudaPedir": {
+      "what": "Si lo que salió en la ayuda rápida no resolvió lo tuyo, abre una solicitud nueva que ya lleva lo que escribiste en la barra.",
+      "example": "Escribiste «no puedo entrar al almacén» → No me sirvió: pedir soporte."
+    },
+    "spPanel": {
+      "what": "La solicitud de soporte se abre en este panel, sin cambiar de pantalla. Pide poco: qué pasó, qué tanto te frena y la categoría (te sugiero una). Lo escrito se guarda como borrador si cierras. Solo hay una solicitud abierta a la vez.",
+      "example": "Tocas «+ Nueva solicitud», escribes «no me deja guardar el almacén», eliges «Puedo seguir, pero con problemas» y envías."
+    },
+    "spDonde": {
+      "what": "La pantalla donde pasó ya viene de donde estabas. Si fue en otra, toca «Cambiar» y elígela de la lista o escríbela.",
+      "example": "Estabas en Nuestros Almacenes › Cambiar"
+    },
+    "spFrena": {
+      "what": "Dinos qué tanto te frena el problema. Con tu respuesta el sistema llena el impacto y calcula la prioridad; la Mesa de ayuda puede ajustarla. Si quieres precisar cada impacto, usa «Detallar el impacto».",
+      "example": "No puedo trabajar → prioridad alta y respuesta rápida."
+    },
+    "spFrenaOpcion": {
+      "what": "Elige la opción que mejor describe cómo te afecta hoy.",
+      "example": "Puedo seguir, pero con problemas"
     },
     "tablaFormatoAlcance": {
       "what": "Elige a quién le llega el formato que vas a poner. «Solo para mí» solo lo ves tú y no cambia nada para los demás; el tuyo cubre al de todos en esa columna. «Para todos» lo ve toda la compañía y solo lo puede guardar la administración del cliente. Al cambiar de ficha, el cuadro se abre con el formato de ese alcance.",
@@ -20850,8 +20942,8 @@
       "example": "quieres revisar si las tarimas tienen el alto correcto: pasas a 3D y, si se ven como torres, corriges su alto en Huella."
     },
     "layoutChooseCenter": {
-      "what": "El Layout es de UN centro de costos (un sitio) a la vez. Aquí aparece cuando en el selector de centros de costos de arriba hay varios marcados o ninguno. Si tu cuenta no tiene ningún centro de costos (y por eso no hay selector), el aviso lo dice: pídele a tu administrador que te asigne uno en Mi Recurso Humano › Asignación a laborar. Deja marcado uno solo para ver su Layout; si ese centro todavía no tiene Layout, podrás crearlo desde cero o cargar su plano, y quedará ligado a él. Lo que captures en un centro no aparece en los demás.",
-      "example": "tienes Chihuahua y Puebla: marcas solo Puebla y ves el Layout de Puebla (vacío si aún no lo creas); marcas solo Chihuahua y vuelve el de Chihuahua."
+      "what": "El Layout es de UN sitio a la vez (no del centro de costos). Aquí aparece cuando en el selector de Sitios de arriba hay varios marcados o ninguno. Si tu cuenta no tiene ningún sitio asignado, el aviso lo dice: pídele a tu administrador que te lo asigne en Mi Recurso Humano › Asignación a laborar. Si el sitio todavía no tiene un centro de costos completo donde guardarse, también lo dice. Deja marcado un solo sitio para ver su Layout; si ese sitio todavía no tiene Layout, podrás crearlo desde cero o cargar su plano, y quedará ligado a él. Lo que captures en un sitio no aparece en los demás.",
+      "example": "tienes Chihuahua y Puebla: marcas solo el sitio de Puebla y ves el Layout de Puebla (vacío si aún no lo creas); marcas solo Chihuahua y vuelve el de Chihuahua."
     },
     "layout3dAssetsPick": {
       "what": "Abre una lista para elegir CUÁLES activos se ven en el 3D (anaqueles, anaqueles con tarimas, gabinetes y tarimas). Marca o desmarca uno por uno, una zona completa con la casilla de la zona, o usa Todos y Ninguno (actúan sobre lo que muestra la lista; con el buscador vacío, sobre todos). El buscador entiende los mismos signos de todos los filtros: coma para otra búsqueda, $ antes y @ después. El icono queda marcado cuando hay activos ocultos. Solo cambia lo que ves; no modifica el Layout.",

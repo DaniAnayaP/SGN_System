@@ -17,7 +17,7 @@ const SECTION_LABEL_KEYS = {
 };
 const state = {
     mode: 'view', saved: null, draft: null, version: 0, perms: null, showMeasures: true, showOpening: true, showLevels: true, showArea: true, showNames: true, rotation: 0, steps: ['contorno'], focus: 'contorno', focusStack: ['contorno'], catsOpen: null, catEdit: null, creating: false,
-    planImage: '', planNew: false, planAspect: 1, pendingPlan: null, loaded: false, view3d: false, centerId: null, costCenter: null,
+    planImage: '', planNew: false, planAspect: 1, pendingPlan: null, loaded: false, view3d: false, centerId: null, costCenter: null, siteCode: null, siteLabel: '',
     // figuras que se están armando lado por lado y todavía no cierran (no se pueden guardar así), cómo se captura el contorno y la zona cuyos lados están a la vista
     open: { contorno: false, zones: {} }, contornoMode: 'sides', zoneOpen: null,
     // lo que se enfocó con la búsqueda (zona o huella) y lo que se ocultó de ello: ver «buscar una zona o una huella»
@@ -4988,7 +4988,7 @@ async function relSearchCodes() {
     if (!q || !rd) { box.hidden = true; return; }
     try {
         // solo los códigos que TI habilitó para el centro del Layout (Habilitación de Códigos)
-        const layoutCenter = Dashboard.getSingleSelectedCostCenterId ? Dashboard.getSingleSelectedCostCenterId() : null;
+        const layoutCenter = state.centerId || null; // el centro que guarda el Layout de este sitio
         const res = await fetch(`/api/business/code-relations/skus?q=${encodeURIComponent(q)}&mode=${Dashboard.searchModeOf($('lrel-code'))}&${layoutCenter ? `cc=${layoutCenter}` : Dashboard.enabledCodesParam()}`, { credentials: 'include' });
         if (!res.ok) return;
         const { skus } = await res.json();
@@ -5275,27 +5275,29 @@ async function loadAssetLists() {
     assetLists = { classes, types };
 }
 
-// El Layout es de UN centro de costos: el que está elegido en el selector de arriba. Todas las llamadas al servidor llevan ese centro (el que se cargó, aunque el selector cambie mientras tanto).
+// El Layout es del SITIO (Daniel, 2026-12-01): el que está elegido en el selector de Sitios de arriba. El servidor dice qué centro de costos lo guarda (state.centerId) y todas las llamadas llevan ese centro
+// (el que se cargó, aunque el selector cambie mientras tanto). La persona no necesita tener asignado ese centro.
 function layoutUrl(url) {
     return state.centerId ? `${url}${url.includes('?') ? '&' : '?'}costCenterId=${state.centerId}` : url;
 }
-// El centro de costos (el sitio) del Layout va al final de la ruta de arriba: «Layout › sitio». Antes salía también en un recuadro aparte.
+// El nombre del sitio del Layout va al final de la ruta de arriba: «Layout › sitio». Antes salía también en un recuadro aparte.
 function updateCenterChip() {
-    Dashboard.setBreadcrumbSuffix(state.costCenter ? state.costCenter.name : '');
+    Dashboard.setBreadcrumbSuffix(state.siteLabel || (state.costCenter ? state.costCenter.name : ''));
 }
-// Sin un solo centro elegido (varios marcados o ninguno) no hay Layout que mostrar: se pide elegir uno.
-function showChooseCenter() {
+// Sin un solo sitio elegido (varios marcados o ninguno), sin ningún sitio disponible o con un sitio sin centro completo donde guardarse, no hay Layout que mostrar: el aviso dice qué hacer.
+// why: 'choose' | 'noSites' | 'noCenter'
+function showChooseCenter(why = 'choose') {
     state.draft = null;
     state.saved = null;
     state.costCenter = null;
     state.loaded = true;
+    if (why !== 'noCenter') state.siteLabel = '';
     updateCenterChip();
     $('layout-empty').hidden = true;
     $('layout-editor').hidden = true;
     $('layout-plan-width').hidden = true;
-    // sin NINGÚN centro disponible no hay selector arriba: el aviso lo dice (y cómo pedirlo) en vez de mandar a elegir uno; el data-i18n va con el texto para que cambiar de idioma lo mantenga
-    const none = Dashboard.getAvailableCostCenterCount ? Dashboard.getAvailableCostCenterCount() === 0 : false;
-    const kind = none ? 'layoutSinCentro' : 'layoutElegirCentro';
+    // el data-i18n va con el texto para que cambiar de idioma lo mantenga
+    const kind = why === 'noSites' ? 'layoutSinSitio' : (why === 'noCenter' ? 'layoutSitioSinCentro' : 'layoutElegirSitio');
     [['layout-choose-title', 'Titulo'], ['layout-choose-text', 'Texto']].forEach(([id, part]) => {
         const el = $(id);
         if (!el) return;
@@ -5320,10 +5322,14 @@ async function loadLayout(opts = {}) {
 }
 async function loadLayoutNow(opts = {}) {
     walkExit(); // otro Layout (o descartar): se sale del recorrido
-    state.centerId = Dashboard.getSingleSelectedCostCenterId();
-    // lo que no depende de lo demás se pide a la vez: las listas de activos (de toda la empresa) van junto con el Layout
+    // lo que no depende de lo demás se pide a la vez: las listas de activos (de toda la empresa) van junto con el sitio
     const assetsLoading = loadAssetLists();
-    if (!state.centerId) { await assetsLoading; showChooseCenter(); return; }
+    // el Layout es del SITIO elegido arriba; el servidor dice qué centro de costos lo guarda
+    const site = await Dashboard.resolveLayoutCenter();
+    state.siteCode = site.siteCode;
+    state.siteLabel = site.siteLabel || '';
+    state.centerId = site.costCenterId || null;
+    if (!state.centerId) { await assetsLoading; showChooseCenter(site.status === 'ok' ? 'choose' : site.status); return; }
     const res = await fetch(layoutUrl('/api/business/layout'), { credentials: 'include' });
     if (!res.ok) throw new Error('layout load failed');
     const body = await res.json();
@@ -6871,10 +6877,10 @@ window.addEventListener('pointerup', () => {
 // ---- Cambiar de centro de costos en el selector de arriba ---------------------------------------------------------------------------
 document.addEventListener('sgn:cost-centers-changed', async () => {
     if (!state.loaded) return;
-    const next = Dashboard.getSingleSelectedCostCenterId();
-    if (next === state.centerId) return;
+    const next = Dashboard.getSingleSelectedSiteCode();
+    if (next === state.siteCode) return; // el Layout es del sitio: elegir otros centros del mismo sitio no lo cambia
     if (isDirty() && !(await Dashboard.confirm(t('main.layoutCambiarCentroConfirm')))) {
-        if (state.centerId) Dashboard.selectOnlyCostCenter(state.centerId);
+        if (state.siteCode) Dashboard.selectOnlySite(state.siteCode);
         return;
     }
     try {

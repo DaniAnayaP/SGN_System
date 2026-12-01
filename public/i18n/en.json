@@ -3391,9 +3391,13 @@
     "layoutVista3DBtn": "View the Layout in 3D",
     "layoutElegirCentroTitulo": "Choose a cost center",
     "layoutElegirCentroTexto": "A Layout belongs to one cost center at a time. Choose one in the selector above to see or create its Layout.",
-    "layoutSinCentroTitulo": "You have no cost center",
-    "layoutSinCentroTexto": "A Layout belongs to a cost center and your account has not been given any yet. Ask your administrator to assign one in My Human Resources › Work assignment and to give you access to it.",
-    "layoutCambiarCentroConfirm": "You have unsaved changes in this Layout. If you switch cost center they are discarded. Switch anyway?",
+    "layoutElegirSitioTitulo": "Choose a site",
+    "layoutElegirSitioTexto": "A Layout belongs to one site at a time. Choose one in the Sites selector above to see or create its Layout.",
+    "layoutSinSitioTitulo": "You have no site",
+    "layoutSinSitioTexto": "A Layout belongs to a site and your account has not been given any yet. Ask your administrator to assign one in My Human Resources › Work assignment.",
+    "layoutSitioSinCentroTitulo": "This site does not have a complete cost center yet",
+    "layoutSitioSinCentroTexto": "A site's Layout is saved with one of its cost centers. Ask your administrator to finish filling in a cost center of this site in Our Cost Centers.",
+    "layoutCambiarCentroConfirm": "You have unsaved changes in this Layout. If you change site they are discarded. Change anyway?",
     "layout3dCapasBtn": "Show or hide the 3D layers",
     "layoutBuscarBtn": "Search a zone or a footprint",
     "layoutEditarBtn": "Edit the Layout",
@@ -5685,8 +5689,8 @@
     "ayFormSaved": "Help saved.",
     "soHelpTitle": "Quick help",
     "soSearchLabel": "Search what happened to you",
-    "soSearchPlaceholder": "Type a word from the error or from what you want to do",
-    "soNoMatch": "We found no help for that. Ask for support below.",
+    "soSearchPlaceholder": "Quick help: type a word from the error or from what you want to do…",
+    "soNoMatch": "We found no help for that. Ask for support with the button below.",
     "soNoHelp": "Your company has no quick help yet.",
     "soWhat": "What happened?",
     "soNeed": "What is required",
@@ -5701,6 +5705,34 @@
     "soNoCases": "You have not asked for support yet.",
     "soAssignee": "handled by {name}",
     "soRateNow": "Rate the service",
+    "colSoFolio": "Folio",
+    "colSoFecha": "Date",
+    "colSoResumen": "What happened",
+    "colSoPantalla": "Screen",
+    "colSoCategoria": "Category",
+    "colSoPrioridad": "Priority",
+    "colSoNivel": "Level",
+    "colSoAtiende": "Handled by",
+    "colSoEstado": "Status",
+    "colSoActividad": "Last activity",
+    "soChipOpen": "Open",
+    "soChipYou": "Waiting on you",
+    "soChipDone": "Closed",
+    "soChipAll": "In total",
+    "soFAll": "All",
+    "soFOpen": "Open",
+    "soFYou": "Waiting on you",
+    "soFDone": "Closed",
+    "soFAllPri": "Any priority",
+    "soFAllCat": "Any category",
+    "soFSearch": "Search folio or text…",
+    "soFFrom": "From",
+    "soFTo": "To",
+    "soShowing": "Showing {n} of {total}",
+    "soNoRows": "No requests with those filters.",
+    "soOpenCase": "Open the request",
+    "soAskFromSearch": "It did not help: ask for support",
+    "soAskFromSearchHint": "It already carries what you typed",
     "soReopenUntil": "you can reopen it until {when}",
     "soNoSupport": "Your account does not have the Support tab. Ask your administrator to give it to you.",
     "colSpCreateAuth": "New request",
@@ -9437,6 +9469,34 @@
     "spErrWhen": "Say when it affects you.",
     "spErrKeep": "Say whether you can keep working meanwhile.",
     "spErrRecording": "Stop the recording before sending.",
+    "spDrawerSub": "It opens here: your screen behind does not change.",
+    "spClose": "Close",
+    "spLoading": "Loading…",
+    "spFSummaryPh": "Tell it in one sentence",
+    "spFWhere": "Where did it happen?",
+    "spFWhereAt": "You were in",
+    "spFWhereChange": "Change",
+    "spFShow": "Show us what you saw",
+    "spFOptional": "(optional)",
+    "spFShowImage": "Paste or upload a screenshot",
+    "spFShowRecord": "Record screen",
+    "spFShowText": "Write the error",
+    "spFPasteHint": "You can also paste a screenshot with Ctrl+V.",
+    "spFStop": "How much does it hold you back?",
+    "spStop_1": "I cannot work",
+    "spStopHint_1": "My operation or my team's stopped.",
+    "spStop_2": "I can go on, but with problems",
+    "spStopHint_2": "I do it slower or with workarounds.",
+    "spStop_3": "It gets in the way, but it can wait",
+    "spStopHint_3": "It does not affect today.",
+    "spStop_4": "It is a question or an improvement",
+    "spStopHint_4": "I want to know how to do something or ask for something new.",
+    "spFImpactMore": "Detail the impact (optional)",
+    "spFImpactNote": "I already filled it in from what you chose above. Change it only if you want; the Help desk can also adjust it.",
+    "spErrStop": "Choose how much it holds you back.",
+    "spDraftSaved": "We saved your draft.",
+    "spDraftRestored": "I recovered your draft.",
+    "spDraftHint": "We save your draft as you type.",
     "colSpChat": "Chat",
     "colSpNotas": "Internal notes",
     "colSpChatSend": "Write in the chat",
@@ -11524,6 +11584,38 @@
     "noticeHistUndo": {
       "what": "Puts this notice back to pending: it returns to the bell and counts in the badge again.",
       "example": "Reviewed on 30-11-26 › Back to pending"
+    },
+    "soPantalla": {
+      "what": "Support: at the top the quick help (type what happened and the explained errors show up) and the “New request” button; then the figures of your requests, the filters and the table with ALL the ones you opened, with the usual table download to Excel.",
+      "example": "You type “it will not save” and see what happened and what is required; if it does not help, you ask for support with what you typed."
+    },
+    "soCifras": {
+      "what": "How many requests you have open, how many wait on you (to rate the service or give your approval), how many are closed and how many in total.",
+      "example": "Waiting on you: 2 → two to rate or confirm."
+    },
+    "soFiltros": {
+      "what": "Filter the table by status (All, Open, Waiting on you or Closed), priority, category, text (folio, what happened, screen or who handles it) and dates. The counter says how many are shown out of how many you have.",
+      "example": "Open + Urgent: what is still in progress and cannot wait."
+    },
+    "soAyudaPedir": {
+      "what": "If what came up in the quick help did not solve yours, it opens a new request that already carries what you typed in the bar.",
+      "example": "You typed “I cannot enter the warehouse” → It did not help: ask for support."
+    },
+    "spPanel": {
+      "what": "The support request opens in this panel, without changing screens. It asks for little: what happened, how much it holds you back and the category (I suggest one). What you wrote is saved as a draft if you close. Only one request is open at a time.",
+      "example": "You tap “+ New request”, write “it will not let me save the warehouse”, choose “I can go on, but with problems” and send."
+    },
+    "spDonde": {
+      "what": "The screen where it happened already comes from where you were. If it was on another one, tap “Change” and pick it from the list or write it.",
+      "example": "You were in Our Warehouses › Change"
+    },
+    "spFrena": {
+      "what": "Tell us how much the problem holds you back. With your answer the system fills in the impact and calculates the priority; the Help desk can adjust it. If you want to specify each impact, use “Detail the impact”.",
+      "example": "I cannot work → high priority and a quick reply."
+    },
+    "spFrenaOpcion": {
+      "what": "Choose the option that best describes how it affects you today.",
+      "example": "I can go on, but with problems"
     },
     "tablaFormatoAlcance": {
       "what": "Choose who gets the format you are about to set. “Only for me” is seen by you alone and changes nothing for others; yours covers the shared one on that column. “For everyone” is seen by the whole company and only the client administration can save it. When you switch tab, the box opens with the format of that scope.",
@@ -20850,8 +20942,8 @@
       "example": "you want to check that the pallets have the right height: switch to 3D and, if they look like towers, fix their height in Footprint."
     },
     "layoutChooseCenter": {
-      "what": "A Layout belongs to ONE cost center (one site) at a time. This shows up when the cost center selector above has several checked or none. If your account has no cost center at all (so there is no selector), the notice says so: ask your administrator to assign one in My Human Resources › Work assignment. Keep only one checked to see its Layout; if that center has no Layout yet you can create it from scratch or load its plan, and it will be tied to it. Whatever you capture in one center does not show up in the others.",
-      "example": "you have Chihuahua and Puebla: check only Puebla and you see Puebla's Layout (empty until you create it); check only Chihuahua and Chihuahua's comes back."
+      "what": "A Layout belongs to ONE site at a time (not to the cost center). This shows up when the Sites selector above has several checked or none. If your account has no site assigned, the notice says so: ask your administrator to assign one in My Human Resources › Work assignment. If the site does not have a complete cost center to be saved with yet, it says so too. Keep only one site checked to see its Layout; if that site has no Layout yet you can create it from scratch or load its plan, and it will be tied to it. Whatever you capture in one site does not show up in the others.",
+      "example": "you have Chihuahua and Puebla: check only the Puebla site and you see Puebla's Layout (empty until you create it); check only Chihuahua and Chihuahua's comes back."
     },
     "layout3dAssetsPick": {
       "what": "Opens a list to choose WHICH assets show in the 3D (racks, racks with pallets, cabinets and pallets). Tick or untick one by one, a whole zone with the zone's checkbox, or use All and None (they act on what the list shows; with an empty search, on all of them). The search understands the same signs as every filter: comma for another search, $ before and @ after. The icon stays marked while some assets are hidden. It only changes what you see; it does not modify the Layout.",

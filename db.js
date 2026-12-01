@@ -23362,7 +23362,7 @@ db.exec(`
 // first_response_at: cuándo respondió por primera vez alguien del equipo (la de un mensaje, no la de una nota). level de una evidencia: el nivel de quien la subió (n0 = el usuario).
 if (!db.prepare('PRAGMA table_info(support_cases)').all().some((c) => c.name === 'first_response_at')) db.exec('ALTER TABLE support_cases ADD COLUMN first_response_at TEXT');
 if (!db.prepare('PRAGMA table_info(support_case_files)').all().some((c) => c.name === 'level')) db.exec("ALTER TABLE support_case_files ADD COLUMN level TEXT NOT NULL DEFAULT ''");
-const SUPPORT_CASE_SELECT = 'SELECT c.*, (SELECT COUNT(*) FROM support_case_files f WHERE f.case_id = c.id) AS file_count, (SELECT g.record_number FROM support_generals g WHERE g.id = c.general_id) AS general_number, (SELECT r.stars FROM support_case_ratings r WHERE r.case_id = c.id AND r.kind = \'user\' ORDER BY r.id DESC LIMIT 1) AS user_stars FROM support_cases c';
+const SUPPORT_CASE_SELECT = 'SELECT c.*, (SELECT COUNT(*) FROM support_case_files f WHERE f.case_id = c.id) AS file_count, (SELECT g.record_number FROM support_generals g WHERE g.id = c.general_id) AS general_number, (SELECT r.stars FROM support_case_ratings r WHERE r.case_id = c.id AND r.kind = \'user\' ORDER BY r.id DESC LIMIT 1) AS user_stars, (SELECT m.created_at FROM support_case_messages m WHERE m.case_id = c.id AND m.kind <> \'note\' AND COALESCE(m.event_key, \'\') NOT LIKE \'int\\_%\' ESCAPE \'\\\' ORDER BY m.id DESC LIMIT 1) AS last_message_at FROM support_cases c';
 // Un caso por su id, sin importar de quién es (para lo que corre solo, como pasar un aviso al jefe).
 function getSupportCaseById(id) {
     return db.prepare(`${SUPPORT_CASE_SELECT} WHERE c.id = ?`).get(id) || null;
