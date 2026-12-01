@@ -10337,6 +10337,47 @@
     "noticeAccessLineEdited": "Edited",
     "noticeAccessLineRemoved": "Removed",
     "noticeAccessMoreLines": "and {n} more changes",
+    "noticeLess": "show less",
+    "noticeAccessNotStored": "…and {n} more that were not kept",
+    "noticeReviewed": "I reviewed it",
+    "noticeToggle": "Open or close the notice",
+    "noticeReviewMissingOpen": "Open the notice and review all of it to be able to mark it as reviewed.",
+    "noticeReviewMissingMore": "You must review the whole notice to be up to date: open “{more}”.",
+    "noticeReviewError": "The notice could not be marked. Try again.",
+    "noticePendingTitle": "Pending notices",
+    "noticeExpandAll": "Expand all",
+    "noticeCollapseAll": "Collapse all",
+    "noticeReviewAll": "I reviewed them all",
+    "noticeReviewAllMissing": "You must review every notice in full to be up to date: use “Expand all” and look at them.",
+    "noticeReviewAllConfirm": "Mark the {n} notices as reviewed? They stay in My Notices.",
+    "noticeAllCaughtUp": "You are up to date: no pending notices. Earlier ones are in My Notices.",
+    "noticeHistButton": "My Notices",
+    "noticeHistTitle": "My Notices",
+    "noticeHistClose": "Close",
+    "noticeHistHint": "Everything that reached you in the bell over the last 12 months. Reviewed ones stay here with the date you reviewed them.",
+    "noticeHistAll": "All",
+    "noticeHistPending": "Pending",
+    "noticeHistReviewed": "Reviewed",
+    "noticeHistType": "Notice type",
+    "noticeHistAllTypes": "All types",
+    "noticeHistSearch": "Search the notices…",
+    "noticeHistFrom": "From",
+    "noticeHistTo": "To",
+    "noticeHistExcel": "Download Excel",
+    "noticeHistPrev": "‹ Previous",
+    "noticeHistNext": "Next ›",
+    "noticeHistShowing": "Showing {n} of {total}",
+    "noticeHistEmpty": "No notices with those filters.",
+    "noticeHistUndo": "Back to pending",
+    "noticeHistPendingTag": "Pending",
+    "noticeHistReviewedTag": "Reviewed",
+    "noticeHistReviewedOn": "Reviewed on {date}",
+    "noticeHistLoadError": "Your notice history could not be loaded. Try again.",
+    "noticeHistColDate": "Date",
+    "noticeHistColKind": "Notice",
+    "noticeHistColText": "Detail",
+    "noticeHistColState": "Status",
+    "noticeHistColReviewed": "Reviewed on",
     "noticeAccessWhy": "Why you got this",
     "noticeAccessWhyAffected": "you are the affected person",
     "noticeAccessWhyAccess": "you have access to what changed",
@@ -11451,6 +11492,38 @@
     "tablaFormatoClase": {
       "what": "Tap the ⋮ on a classification's band to draw an outline around it: a box that surrounds the whole block (the band, the headers, the rows and the totals row, if the table has one), with the style and color you want. With “Also apply to” the same outline goes to other classifications of the table. It shows at once and is saved: you choose whether it is “For everyone” or “Only for me”. What is “For everyone” also comes out in the Excel you download.",
       "example": "Internal Control › ⋮ › Whole box › More borders... › Classification color › For everyone"
+    },
+    "noticeMore": {
+      "what": "Opens the rest of the changes in the notice. To mark a notice as reviewed you must see all of it: open the notice and this list too.",
+      "example": "and 68 more changes → shows the 68 missing lines"
+    },
+    "noticeReviewed": {
+      "what": "Marks this notice as reviewed: it leaves the bell, the counter goes down and it is kept in My Notices with the date you reviewed it. It only works with the notice open and fully seen; if something is missing it tells you what.",
+      "example": "Access changed › open › “and 68 more changes” › ✓"
+    },
+    "noticeToggle": {
+      "what": "Opens or closes the notice. Closed it shows the title, the date and one line; open, the detail and “why you got it”.",
+      "example": "The ▾ arrow of the notice"
+    },
+    "noticeExpandAll": {
+      "what": "Opens every pending notice at once (with all their changes) so you can review them; tap again to collapse them.",
+      "example": "Expand all → you see every notice in full"
+    },
+    "noticeReviewAll": {
+      "what": "Marks all pending notices as reviewed. It requires that you saw them in full (use “Expand all”) and, if there are more than 5, asks you to confirm. They stay in My Notices.",
+      "example": "Expand all › I reviewed them all"
+    },
+    "noticeHist": {
+      "what": "My Notices keeps everything that reached you in the bell over the last 12 months, pending or reviewed. Filter by status, type, dates or text, download to Excel and put a notice back to pending if you need it.",
+      "example": "Bell › Notices › My Notices"
+    },
+    "noticeHistFilters": {
+      "what": "My Notices filters: All, Pending or Reviewed; the notice type; a text search and a date range. “Download Excel” downloads what you see with those filters.",
+      "example": "Reviewed + Access changed + November"
+    },
+    "noticeHistUndo": {
+      "what": "Puts this notice back to pending: it returns to the bell and counts in the badge again.",
+      "example": "Reviewed on 30-11-26 › Back to pending"
     },
     "tablaFormatoAlcance": {
       "what": "Choose who gets the format you are about to set. “Only for me” is seen by you alone and changes nothing for others; yours covers the shared one on that column. “For everyone” is seen by the whole company and only the client administration can save it. When you switch tab, the box opens with the format of that scope.",

@@ -482,6 +482,7 @@ const {
     publishColorUpdate,
     publishOrderUpdate,
     listTreeNoticesForUser,
+    reviewTreeNotices,
     markTreeNoticesSeen,
     decideColorRequest,
     applySaasColorRequest,
@@ -23566,7 +23567,8 @@ app.get('/api/business/notifications', requireAuth, (req, res) => {
         const colors = listColorNotificationsForUser({ userId: req.user.sub, isSuperAdmin: !!req.user.isSaasSuperAdmin });
         const asNotification = (r) => ({ ...r, kind: 'color-request', seen_at: r.seenAt });
         // Avisos de cambios en los árboles ("Color actualizado", "Orden actualizado", "Aviso enviado"): mezclados con los de las solicitudes, el más nuevo primero.
-        const notices = listTreeNoticesForUser(req.user.sub).map((n) => ({ ...n, seen_at: n.seenAt }));
+        // la campana solo trae los avisos PENDIENTES (los revisados con «Ya lo revisé» quedan en Mis Avisos)
+        const notices = listTreeNoticesForUser(req.user.sub).filter((n) => !(n.reviewable && n.seenAt)).map((n) => ({ ...n, seen_at: n.seenAt }));
         const avisos = [...colors.avisos.map(asNotification), ...notices].sort((a, b) => String(b.createdAt || b.decidedAt || '').localeCompare(String(a.createdAt || a.decidedAt || '')));
         return res.json({
             alertas: [],
@@ -23625,7 +23627,8 @@ function buildClientNotifications(req) {
         resolvedMine,
         alertas: [...treeNotices.filter(isAlertNotice), ...listAccessDeniedAlertsForUser(req.user.clientId, req.user.sub)],
         // Los avisos de "Color actualizado" / "Orden actualizado" del Árbol de Permisos Maestro (a quien se le modificó) van aquí también.
-        avisos: [...resolvedMine, ...treeNotices.filter((n) => !isAlertNotice(n))],
+        // solo los avisos PENDIENTES (sin «Ya lo revisé»); los revisados se ven en Mis Avisos
+        avisos: [...resolvedMine, ...treeNotices.filter((n) => !isAlertNotice(n) && !n.seenAt)],
         solicitudes: [...listPendingChangesRequestedBy(req.user.clientId, req.user.sub, ['pending']), ...catalogMinePending, ...assetMinePending, ...layoutRequests.solicitudes.map(asLayoutNotification)],
         // Pedidos de acceso de la Mesa de ayuda de Soporte (kind 'support-access'): le tocan al administrador de la empresa, que da el acceso o lo niega aquí.
         autorizar: [...autorizar, ...catalogToAct, ...assetToAct, ...layoutRequests.autorizar.map(asLayoutNotification), ...supportAccessToAct(req).map((r) => ({ ...r, kind: 'support-access' }))],
@@ -24066,6 +24069,21 @@ app.post('/api/business/notifications/avisos/mark-seen', requireAuth, (req, res)
     markColorRequestsSeen(req.user.sub);
     markTreeNoticesSeen(req.user.sub, 'avisos');
     res.json({ ok: true });
+});
+
+// «Ya lo revisé» / «Volver a pendiente» (Avisos de la campana): { ids: [...], undo?: true }. El aviso es de UNA persona: solo se tocan los suyos. No se borra nada: queda en Mis Avisos con la fecha en que lo revisó.
+app.post('/api/business/notifications/avisos/review', requireAuth, (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (!Array.isArray(body.ids) || !body.ids.length) return res.status(400).json({ message: 'Dime qué avisos.', code: 'IDS' });
+    const changed = reviewTreeNotices(req.user.sub, body.ids, body.undo !== true);
+    res.json({ ok: true, changed });
+});
+// Mis Avisos: todo el histórico de avisos de la persona (pendientes y revisados) de los últimos 12 meses; lo filtra la pantalla.
+app.get('/api/business/notifications/avisos/history', requireAuth, (req, res) => {
+    if (!req.user.clientId && req.user.role !== 'admin') return res.status(404).json({ message: 'No client for this account.' });
+    const notices = listTreeNoticesForUser(req.user.sub, { days: 365, limit: 1000 }).filter((n) => n.reviewable).map((n) => ({ ...n, seen_at: n.seenAt }));
+    res.set('Cache-Control', 'no-store');
+    res.json({ notices });
 });
 
 const PORT = process.env.PORT || 3000;

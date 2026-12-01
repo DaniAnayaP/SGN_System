@@ -1396,7 +1396,7 @@ let sidebarClientSites = []; // los sitios activos del cliente (registros propio
 // (department-wide, not área-scoped) grant side of the same data.
 // Un apartado marcado hideWhenEmpty (menu.json: «Cargas Manuales») solo sale en las áreas que le tienen pantallas propias (areaOverrides); en las demás ni se dibuja.
 const isHiddenEmptyCategory = (cat) => !!cat.hideWhenEmpty && !(cat.submenu && cat.submenu.length);
-// Departamentos donde un apartado sin pantallas para esta persona no se dibuja (en los demás sale atenuado, regla del 2026-11-18). Análisis solo tiene sus dos apartados; los seis de siempre irían vacíos (Daniel, 2026-11-25).
+// Departamentos donde Panel.html no cuenta un apartado sin pantallas para esta persona (en los demás lo muestra con 0). La barra lateral ya no dibuja ningún apartado vacío (Daniel, 2026-11-30); Análisis solo tiene sus dos apartados (2026-11-25).
 const HIDE_EMPTY_CATEGORIES_IN = new Set(['analysis']);
 function effectiveAreaCategories(data) {
     const base = data.areaCategories || [];
@@ -1508,8 +1508,8 @@ function applyScreenGrantFilter(data) {
             if (s.id !== selectedDepartment) return s;
             return {
                 ...s,
-                // Los seis apartados (Catálogos, Operaciones, Admin, Gestión, Reportes y Material de Apoyo) salen SIEMPRE en toda área, aunque esa persona no tenga ninguna pantalla en alguno (Daniel, 2026-11-18): el vacío
-                // sale atenuado y sin pantallas (empty), no se esconde.
+                // Un apartado (Catálogos, Operaciones, Admin, Gestión, Reportes, Material de Apoyo, Cargas Manuales…) sin NINGUNA pantalla para esta persona ya NO se dibuja (Daniel, 2026-11-30: «si no los tiene activos no deben de aparecer»).
+                // Antes (regla del 2026-11-18) salían siempre, atenuados y sin pantallas (empty); Panel.html sigue contando los vacíos con 0 (getPanelCategories).
                 items: s.items
                     .map((cat) => {
                         const submenu = groupSidebarScreens((cat.submenu || []).filter((pantalla) => !pantalla.sidebarHidden && (
@@ -1517,7 +1517,7 @@ function applyScreenGrantFilter(data) {
                         )), cat.id);
                         return { ...cat, submenu, empty: !submenu.some((p) => !p.permissionOnly) };
                     })
-                    .filter((cat) => !(cat.empty && HIDE_EMPTY_CATEGORIES_IN.has(selectedDepartment))),
+                    .filter((cat) => !cat.empty),
             };
         }),
     };
@@ -13997,6 +13997,7 @@ const ACCESS_LEVEL_LABEL_KEYS = {
     'notificar-llenado': 'main.permNotificarLlenado', 'notificar-cambio': 'main.permNotificarCambio', notificar: 'main.permNotificar',
     'buscar-filtrar': 'main.permBuscarFiltrar', 'buscar-reordenar': 'main.permBuscarReordenar', 'buscar-ordenar': 'main.permBuscarOrdenar',
 };
+const NOTICE_FIRST_LINES = 3;
 function renderAccessChangeNoticeRow(item) {
     const row = document.createElement('div');
     row.className = item.seen_at ? 'notifications-item' : 'notifications-item notifications-item-unseen';
@@ -14021,22 +14022,33 @@ function renderAccessChangeNoticeRow(item) {
     row.append(tag, meta, desc);
     // El Notificar de un ícono (nodo que termina en iconXxx) se llama "Notificar actualizado"; el de un botón, "Notificar".
     const levelText = (levels, node) => (levels || []).map((l) => (l === 'notificar' && /(^|\/)icon[A-Za-z]+$/.test(node || '') ? t('main.permNotificarActualizado') : (ACCESS_LEVEL_LABEL_KEYS[l] ? t(ACCESS_LEVEL_LABEL_KEYS[l]) : l))).join(', ');
-    const shown = changes.slice(0, 8);
-    shown.forEach((c) => {
+    // Los primeros 3 renglones se ven al abrir el aviso; «y N cambios más» abre el resto de lo guardado (Daniel, 2026-11-30: avisos contraídos, ver NOTICE_FIRST_LINES). Se arman todos y la hoja de estilo esconde los de .notice-extra.
+    changes.forEach((c, i) => {
         const line = document.createElement('div');
-        line.className = 'notifications-item-meta';
+        line.className = `notifications-item-meta${i >= NOTICE_FIRST_LINES ? ' notice-extra' : ''}`;
         const where = resolveGrantLabel({ sectionId: c.sectionId, itemId: c.itemId, submenuId: c.node || null });
         const head = t(c.kind === 'given' ? 'main.noticeAccessLineGiven' : c.kind === 'edited' ? 'main.noticeAccessLineEdited' : 'main.noticeAccessLineRemoved');
         const detail = c.kind === 'edited' ? `${levelText([c.from], c.node)} → ${levelText([c.to], c.node)}` : levelText(c.levels, c.node);
         line.textContent = `${head} · ${where}${detail ? `: ${detail}` : ''}`;
         row.appendChild(line);
     });
-    const hidden = (item.total || changes.length) - shown.length;
+    const hidden = (item.total || changes.length) - Math.min(NOTICE_FIRST_LINES, changes.length);
     if (hidden > 0) {
-        const more = document.createElement('div');
-        more.className = 'notifications-item-meta';
-        more.textContent = t('main.noticeAccessMoreLines', { n: hidden });
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'notice-more';
+        more.dataset.helpKey = 'noticeMore';
+        more.dataset.label = t('main.noticeAccessMoreLines', { n: hidden });
+        more.textContent = more.dataset.label;
         row.appendChild(more);
+        // lo que pasó de lo guardado ya no se puede mostrar renglón por renglón
+        const lost = (item.total || changes.length) - changes.length;
+        if (lost > 0) {
+            const note = document.createElement('div');
+            note.className = 'notifications-item-meta notice-extra';
+            note.textContent = t('main.noticeAccessNotStored', { n: lost });
+            row.appendChild(note);
+        }
     }
     if (reasons.length) {
         const why = document.createElement('div');
@@ -14700,6 +14712,324 @@ function openCatalogRequestModal({ categoryType, categoryLabel, sourceTableKey, 
     });
 }
 
+// ---- Avisos de la campana: contraídos, «Ya lo revisé» y Mis Avisos (Daniel, 2026-11-30; maqueta v4) ----
+// Cada aviso (lo que no es alerta) llega CONTRAÍDO: título, fecha y una línea; la flecha lo abre. El ✓ «Ya lo revisé» (en el encabezado, solo con el aviso abierto) lo manda a Mis Avisos con la fecha en que se revisó: no se borra.
+// Si el aviso trae «y N cambios más» hay que abrirlos también o sale la alerta. La campana solo trae lo pendiente (el servidor ya filtra) y el globito cuenta lo pendiente; los demás avisos (respuestas a mis solicitudes) siguen como siempre.
+const NOTICE_ICONS = {
+    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    down: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    hist: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4.5l3 1.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+const noticeCardReady = (card) => card.dataset.open === '1' && (!card.querySelector('.notice-more') || card.dataset.moreSeen === '1');
+function refreshNoticeReadyState(card) {
+    const ok = card.querySelector('.notice-ok');
+    if (ok) ok.setAttribute('aria-disabled', noticeCardReady(card) ? 'false' : 'true');
+}
+function setNoticeMore(card, open) {
+    const more = card.querySelector('.notice-more');
+    if (!more) return;
+    card.classList.toggle('notice-more-open', open);
+    if (open) card.dataset.moreSeen = '1';
+    more.textContent = open ? t('main.noticeLess') : more.dataset.label;
+    more.setAttribute('aria-expanded', String(open));
+    refreshNoticeReadyState(card);
+}
+function setNoticeOpen(card, open) {
+    card.dataset.open = open ? '1' : '0';
+    const chev = card.querySelector('.notice-chev');
+    if (chev) chev.setAttribute('aria-expanded', String(open));
+    refreshNoticeReadyState(card);
+}
+// Convierte la fila que arma renderTreeNoticeRow en una tarjeta contraída. opts.onReview(item, card): lo llama el ✓ cuando la tarjeta ya se vio completa (sin onReview no lleva ✓); opts.pending = false: ya revisado.
+function buildNoticeCard(row, item, opts = {}) {
+    const kids = Array.from(row.children);
+    const tag = kids[0] || null;
+    const meta = kids[1] || null;
+    const desc = kids.find((k) => k.classList.contains('notifications-item-desc')) || null;
+    const rest = kids.filter((k) => k !== tag && k !== meta && k !== desc);
+    const card = document.createElement('div');
+    card.className = `notifications-item notice-card${opts.pending === false ? '' : ' notifications-item-unseen'}`;
+    card.dataset.noticeId = String(item.id);
+    card.dataset.open = '0';
+    const head = document.createElement('div');
+    head.className = 'notice-head';
+    const titles = document.createElement('div');
+    titles.className = 'notice-titles';
+    if (tag) titles.appendChild(tag);
+    if (meta) titles.appendChild(meta);
+    head.appendChild(titles);
+    if (opts.onReview) {
+        const ok = document.createElement('button');
+        ok.type = 'button';
+        ok.className = 'notice-btn notice-ok';
+        ok.dataset.helpKey = 'noticeReviewed';
+        ok.innerHTML = NOTICE_ICONS.ok;
+        ok.title = t('main.noticeReviewed');
+        ok.setAttribute('aria-label', t('main.noticeReviewed'));
+        ok.setAttribute('aria-disabled', 'true');
+        ok.addEventListener('click', (event) => {
+            event.stopPropagation();
+            if (!noticeCardReady(card)) {
+                const more = card.querySelector('.notice-more');
+                showToast(more && card.dataset.open === '1' ? t('main.noticeReviewMissingMore', { more: more.dataset.label || '' }) : t('main.noticeReviewMissingOpen'), 'warning');
+                return;
+            }
+            opts.onReview(item, card);
+        });
+        head.appendChild(ok);
+    }
+    const chev = document.createElement('button');
+    chev.type = 'button';
+    chev.className = 'notice-btn notice-chev';
+    chev.dataset.helpKey = 'noticeToggle';
+    chev.innerHTML = NOTICE_ICONS.down;
+    chev.title = t('main.noticeToggle');
+    chev.setAttribute('aria-label', t('main.noticeToggle'));
+    chev.setAttribute('aria-expanded', 'false');
+    chev.addEventListener('click', (event) => { event.stopPropagation(); setNoticeOpen(card, card.dataset.open !== '1'); });
+    head.appendChild(chev);
+    card.appendChild(head);
+    if (desc) { desc.classList.add('notice-sum'); card.appendChild(desc); }
+    const det = document.createElement('div');
+    det.className = 'notice-det';
+    rest.forEach((k) => det.appendChild(k));
+    card.appendChild(det);
+    card.addEventListener('click', (event) => {
+        const more = event.target.closest('.notice-more');
+        if (more && card.contains(more)) setNoticeMore(card, !card.classList.contains('notice-more-open'));
+    });
+    return card;
+}
+async function reviewNoticeIds(ids, undo = false) {
+    const res = await fetch('/api/business/notifications/avisos/review', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ids, ...(undo ? { undo: true } : {}) }) });
+    if (!res.ok) throw new Error('review failed');
+}
+// «Ya lo revisé» desde la campana: el aviso sale de la lista y bajan el número de la pestaña y el globito.
+async function reviewNoticesFromBell(ids) {
+    try { await reviewNoticeIds(ids); } catch { showToast(t('main.noticeReviewError'), 'error'); return; }
+    const gone = new Set(ids);
+    notificationsData.avisos = (notificationsData.avisos || []).filter((a) => !(a.reviewable && gone.has(a.id)));
+    setNotificationsBadge(notificationsPendingTotal());
+    renderActiveNotificationTab();
+}
+// La barra de arriba de la pestaña Avisos: «Expandir todo / Contraer todo» y «Ya revisé todos».
+function buildNoticesBar() {
+    const cards = () => Array.from(notificationsListEl.querySelectorAll('.notice-card'));
+    const bar = document.createElement('div');
+    bar.className = 'notice-bar';
+    const label = document.createElement('b');
+    label.textContent = t('main.noticePendingTitle');
+    const actions = document.createElement('span');
+    actions.className = 'notice-bar-actions';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'notice-mini';
+    toggle.dataset.helpKey = 'noticeExpandAll';
+    toggle.textContent = t('main.noticeExpandAll');
+    toggle.addEventListener('click', () => {
+        const open = toggle.dataset.state !== 'open';
+        cards().forEach((card) => { setNoticeOpen(card, open); setNoticeMore(card, open); });
+        toggle.dataset.state = open ? 'open' : 'closed';
+        toggle.textContent = t(open ? 'main.noticeCollapseAll' : 'main.noticeExpandAll');
+    });
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'notice-mini';
+    all.dataset.helpKey = 'noticeReviewAll';
+    all.textContent = t('main.noticeReviewAll');
+    all.addEventListener('click', async () => {
+        const list = cards();
+        if (!list.length) return;
+        if (!list.every(noticeCardReady)) { showToast(t('main.noticeReviewAllMissing'), 'warning'); return; }
+        if (list.length > 5 && !(await confirmDialog(t('main.noticeReviewAllConfirm', { n: list.length })))) return;
+        reviewNoticesFromBell(list.map((card) => Number(card.dataset.noticeId)));
+    });
+    actions.append(toggle, all);
+    bar.append(label, actions);
+    return bar;
+}
+function buildNoticesHistButton() {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'notice-hist-btn';
+    btn.dataset.helpKey = 'noticeHist';
+    btn.innerHTML = `${NOTICE_ICONS.hist}<span></span>`;
+    btn.querySelector('span').textContent = t('main.noticeHistButton');
+    btn.addEventListener('click', () => { closeAllTopBarDropdowns(); openMyNotices(); });
+    return btn;
+}
+// Mis Avisos: todo lo que le llegó a la persona en la campana en los últimos 12 meses (pendientes y revisados), con filtros y descarga a Excel. Un aviso revisado se puede volver a marcar como pendiente.
+const NOTICE_HIST_PAGE = 20;
+let myNoticesOverlay = null;
+async function openMyNotices() {
+    if (myNoticesOverlay) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay notice-hist-overlay';
+    const panel = document.createElement('div');
+    panel.className = 'modal-panel notice-hist';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.setAttribute('aria-label', t('main.noticeHistTitle'));
+    panel.dataset.helpKey = 'noticeHist';
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    myNoticesOverlay = overlay;
+    const close = () => { overlay.remove(); myNoticesOverlay = null; document.removeEventListener('keydown', onKey, true); };
+    const onKey = (event) => { if (event.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey, true);
+    overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) close(); });
+    const head = document.createElement('div');
+    head.className = 'nh-head';
+    head.innerHTML = '<h3></h3><button type="button" class="nh-x">×</button>';
+    head.querySelector('h3').textContent = t('main.noticeHistTitle');
+    const x = head.querySelector('.nh-x');
+    x.setAttribute('aria-label', t('main.noticeHistClose'));
+    x.addEventListener('click', close);
+    const hint = document.createElement('p');
+    hint.className = 'admin-hint';
+    hint.textContent = t('main.noticeHistHint');
+    const filters = document.createElement('div');
+    filters.className = 'nh-filters';
+    filters.dataset.helpKey = 'noticeHistFilters';
+    const listEl = document.createElement('div');
+    listEl.className = 'nh-list';
+    const pager = document.createElement('div');
+    pager.className = 'nh-pager';
+    panel.append(head, hint, filters, listEl, pager);
+    let entries = [];
+    const state = { filter: 'all', type: '', q: '', from: '', to: '', page: 1 };
+    const stamp = (value) => String(value || '').slice(0, 10);
+    const filtered = () => entries.filter((e) => {
+        const pending = !e.item.seen_at;
+        if (state.filter === 'pen' && !pending) return false;
+        if (state.filter === 'rev' && pending) return false;
+        if (state.type && e.title !== state.type) return false;
+        if (state.q && !e.text.includes(state.q)) return false;
+        const day = stamp(e.item.createdAt);
+        if (state.from && day < state.from) return false;
+        if (state.to && day > state.to) return false;
+        return true;
+    });
+    const refreshBell = () => loadNotifications();
+    const reviewEntry = async (entry, undo) => {
+        try { await reviewNoticeIds([entry.item.id], undo); } catch { showToast(t('main.noticeReviewError'), 'error'); return; }
+        entry.item.seen_at = undo ? null : new Date().toISOString().slice(0, 19).replace('T', ' ');
+        refreshBell();
+        draw();
+    };
+    const draw = () => {
+        const rows = filtered();
+        const pages = Math.max(1, Math.ceil(rows.length / NOTICE_HIST_PAGE));
+        state.page = Math.min(state.page, pages);
+        listEl.innerHTML = '';
+        if (!rows.length) {
+            const empty = document.createElement('div');
+            empty.className = 'notifications-empty';
+            empty.textContent = t('main.noticeHistEmpty');
+            listEl.appendChild(empty);
+        }
+        rows.slice((state.page - 1) * NOTICE_HIST_PAGE, state.page * NOTICE_HIST_PAGE).forEach((entry) => {
+            const pending = !entry.item.seen_at;
+            const line = document.createElement('div');
+            line.className = 'nh-row';
+            const date = document.createElement('span');
+            date.className = 'nh-date';
+            date.textContent = formatNotificationDate(entry.item.createdAt);
+            date.title = timeStampTitle(entry.item.createdAt);
+            const card = buildNoticeCard(renderTreeNoticeRow(entry.item), entry.item, { pending, onReview: pending ? () => reviewEntry(entry, false) : null });
+            const side = document.createElement('span');
+            side.className = 'nh-state';
+            const tagEl = document.createElement('span');
+            tagEl.className = `nh-tag ${pending ? 'is-pending' : 'is-reviewed'}`;
+            tagEl.textContent = t(pending ? 'main.noticeHistPendingTag' : 'main.noticeHistReviewedTag');
+            side.appendChild(tagEl);
+            if (!pending) {
+                const when = document.createElement('small');
+                when.textContent = t('main.noticeHistReviewedOn', { date: formatNotificationDate(entry.item.seen_at) });
+                when.title = timeStampTitle(entry.item.seen_at);
+                const undo = document.createElement('button');
+                undo.type = 'button';
+                undo.className = 'notice-mini';
+                undo.dataset.helpKey = 'noticeHistUndo';
+                undo.textContent = t('main.noticeHistUndo');
+                undo.addEventListener('click', () => reviewEntry(entry, true));
+                side.append(when, undo);
+            }
+            line.append(date, card, side);
+            listEl.appendChild(line);
+        });
+        pager.innerHTML = '';
+        const info = document.createElement('span');
+        info.textContent = t('main.noticeHistShowing', { n: Math.min(rows.length, NOTICE_HIST_PAGE), total: rows.length });
+        const nav = document.createElement('span');
+        nav.className = 'nh-nav';
+        const mk = (text, to) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'notice-mini'; b.textContent = text; b.disabled = to < 1 || to > pages; b.addEventListener('click', () => { state.page = to; draw(); listEl.scrollTop = 0; }); return b; };
+        nav.append(mk(t('main.noticeHistPrev'), state.page - 1), mk(t('main.noticeHistNext'), state.page + 1));
+        pager.append(info, nav);
+    };
+    const buildFilters = () => {
+        filters.innerHTML = '';
+        [['all', 'main.noticeHistAll'], ['pen', 'main.noticeHistPending'], ['rev', 'main.noticeHistReviewed']].forEach(([id, key]) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'nh-pill';
+            b.textContent = t(key);
+            b.setAttribute('aria-pressed', String(state.filter === id));
+            b.addEventListener('click', () => { state.filter = id; state.page = 1; filters.querySelectorAll('.nh-pill').forEach((p) => p.setAttribute('aria-pressed', String(p === b))); draw(); });
+            filters.appendChild(b);
+        });
+        const sel = document.createElement('select');
+        sel.className = 'nh-fld';
+        sel.setAttribute('aria-label', t('main.noticeHistType'));
+        sel.appendChild(Object.assign(document.createElement('option'), { value: '', textContent: t('main.noticeHistAllTypes') }));
+        Array.from(new Set(entries.map((e) => e.title).filter(Boolean))).sort().forEach((title) => sel.appendChild(Object.assign(document.createElement('option'), { value: title, textContent: title })));
+        sel.addEventListener('change', () => { state.type = sel.value; state.page = 1; draw(); });
+        const q = document.createElement('input');
+        q.type = 'search';
+        q.className = 'nh-fld';
+        q.placeholder = t('main.noticeHistSearch');
+        q.setAttribute('aria-label', t('main.noticeHistSearch'));
+        q.addEventListener('input', () => { state.q = q.value.trim().toLowerCase(); state.page = 1; draw(); });
+        const date = (key, labelKey) => { const i = document.createElement('input'); i.type = 'date'; i.className = 'nh-fld'; i.setAttribute('aria-label', t(labelKey)); i.title = t(labelKey); i.addEventListener('change', () => { state[key] = i.value; state.page = 1; draw(); }); return i; };
+        const excel = document.createElement('button');
+        excel.type = 'button';
+        excel.className = 'notice-mini nh-excel';
+        excel.textContent = t('main.noticeHistExcel');
+        excel.addEventListener('click', async () => {
+            const rows = filtered().map((e) => [formatNotificationDate(e.item.createdAt), e.title, e.body, t(e.item.seen_at ? 'main.noticeHistReviewedTag' : 'main.noticeHistPendingTag'), e.item.seen_at ? formatNotificationDate(e.item.seen_at) : '']);
+            const columns = [['date', 'noticeHistColDate'], ['kind', 'noticeHistColKind'], ['text', 'noticeHistColText'], ['state', 'noticeHistColState'], ['reviewed', 'noticeHistColReviewed']].map(([key, labelKey]) => ({ key, label: t(`main.${labelKey}`) }));
+            try {
+                const res = await fetch('/api/business/export/xlsx', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ columns, rows, title: t('main.noticeHistTitle') }) });
+                if (!res.ok) throw new Error('export failed');
+                const url = URL.createObjectURL(await res.blob());
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = `${t('main.noticeHistTitle')}.xlsx`;
+                document.body.appendChild(link); link.click(); link.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 4000);
+            } catch { showToast(t('main.downloadError'), 'error'); }
+        });
+        filters.append(sel, q, date('from', 'main.noticeHistFrom'), date('to', 'main.noticeHistTo'), excel);
+    };
+    listEl.textContent = t('main.notificationsEmpty');
+    try {
+        const res = await fetch('/api/business/notifications/avisos/history', { credentials: 'include', cache: 'no-store' });
+        if (!res.ok) throw new Error('history failed');
+        const { notices } = await res.json();
+        entries = (notices || []).map((item) => {
+            const row = renderTreeNoticeRow(item);
+            const kids = Array.from(row.children);
+            const title = kids[0] ? kids[0].textContent.trim() : '';
+            return { item, title, body: row.textContent.replace(/\s+/g, ' ').trim(), text: row.textContent.replace(/\s+/g, ' ').toLowerCase() };
+        }).sort((a, b) => String(b.item.createdAt).localeCompare(String(a.item.createdAt)) || b.item.id - a.item.id); // el más nuevo primero
+    } catch {
+        listEl.textContent = t('main.noticeHistLoadError');
+        return;
+    }
+    buildFilters();
+    draw();
+}
+
 // Switching tabs never re-fetches — notificationsData is already the full
 // combined payload from loadNotifications(); opening Alertas/Avisos marks
 // that tab's unseen rows seen (fire-and-forget, badge already reflected
@@ -14720,13 +15050,16 @@ function renderActiveNotificationTab() {
     if (!items.length) {
         const empty = document.createElement('div');
         empty.className = 'notifications-empty';
-        empty.textContent = t('main.notificationsEmpty');
+        empty.textContent = t(activeNotificationTab === 'avisos' ? 'main.noticeAllCaughtUp' : 'main.notificationsEmpty');
         notificationsListEl.appendChild(empty);
     } else {
         items.forEach((item) => {
             let row;
-            if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity') row = renderTreeNoticeRow(item);
-            else if (item.kind === 'color-request') row = renderColorRequestRow(item, activeNotificationTab);
+            if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity') {
+                row = renderTreeNoticeRow(item);
+                // en Avisos, cada aviso llega contraído y se marca con «Ya lo revisé» (ver buildNoticeCard)
+                if (item.reviewable && activeNotificationTab === 'avisos') row = buildNoticeCard(row, item, { onReview: (it) => reviewNoticesFromBell([it.id]) });
+            } else if (item.kind === 'color-request') row = renderColorRequestRow(item, activeNotificationTab);
             else if (item.kind === 'catalog-request') row = renderCatalogRequestRow(item, { showOutcome: activeNotificationTab === 'avisos' });
             else if (item.kind === 'asset-auth') row = renderAssetAuthRow(item, activeNotificationTab);
             else if (item.kind === 'support-access') row = renderSupportAccessRow(item);
@@ -14737,9 +15070,15 @@ function renderActiveNotificationTab() {
             notificationsListEl.appendChild(row);
         });
     }
+    if (activeNotificationTab === 'avisos') {
+        // la barra de «Expandir todo» / «Ya revisé todos» solo si hay avisos por revisar; «Mis Avisos» siempre
+        if (items.some((a) => a.reviewable)) notificationsListEl.prepend(buildNoticesBar());
+        notificationsListEl.appendChild(buildNoticesHistButton());
+    }
     // Alertas y Avisos se marcan como vistos al VER la pestaña, o sea con la campana abierta (Daniel, 2026-11-30, «¿por qué si tiene 3 avisos pendientes no marca en la campanita?»): antes se marcaban
     // también al cargar la página con la campana cerrada, y el globito se apagaba sin que nadie hubiera abierto la pestaña.
-    if ((activeNotificationTab === 'alertas' || activeNotificationTab === 'avisos') && notificationsMenuOpen() && items.some((a) => !a.seen_at)) {
+    // Los avisos con «Ya lo revisé» (reviewable) NO se marcan solos: los marca la persona.
+    if ((activeNotificationTab === 'alertas' || activeNotificationTab === 'avisos') && notificationsMenuOpen() && items.some((a) => !a.seen_at && !a.reviewable)) {
         markNotificationsSeen(activeNotificationTab, items);
     }
 }
@@ -14760,7 +15099,7 @@ function markNotificationsSeen(tab, items) {
     fetch(`/api/business/notifications/${tab}/mark-seen`, { method: 'POST', credentials: 'include' }).then((res) => {
         if (!res.ok) return;
         const now = new Date().toISOString();
-        items.forEach((a) => { if (!a.seen_at) a.seen_at = now; });
+        items.forEach((a) => { if (!a.seen_at && !a.reviewable) a.seen_at = now; });
         refreshNotificationTabCounts();
         setNotificationsBadge(notificationsPendingTotal());
     }).catch(() => {});

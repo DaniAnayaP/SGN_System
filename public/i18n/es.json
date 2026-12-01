@@ -10337,6 +10337,47 @@
     "noticeAccessLineEdited": "Editado",
     "noticeAccessLineRemoved": "Quitado",
     "noticeAccessMoreLines": "y {n} cambios más",
+    "noticeLess": "ver menos",
+    "noticeAccessNotStored": "…y {n} más que ya no se guardaron",
+    "noticeReviewed": "Ya lo revisé",
+    "noticeToggle": "Abrir o cerrar el aviso",
+    "noticeReviewMissingOpen": "Abre el aviso y revísalo completo para poder marcarlo como revisado.",
+    "noticeReviewMissingMore": "Debes revisar el aviso completo para estar al día: abre «{more}».",
+    "noticeReviewError": "No se pudo marcar el aviso. Vuelve a intentarlo.",
+    "noticePendingTitle": "Avisos pendientes",
+    "noticeExpandAll": "Expandir todo",
+    "noticeCollapseAll": "Contraer todo",
+    "noticeReviewAll": "Ya revisé todos",
+    "noticeReviewAllMissing": "Debes revisar todos los avisos completos para estar al día: usa «Expandir todo» y míralos.",
+    "noticeReviewAllConfirm": "¿Marcar los {n} avisos como revisados? Quedan en Mis Avisos.",
+    "noticeAllCaughtUp": "Estás al día: no tienes avisos pendientes. Lo anterior está en Mis Avisos.",
+    "noticeHistButton": "Mis Avisos",
+    "noticeHistTitle": "Mis Avisos",
+    "noticeHistClose": "Cerrar",
+    "noticeHistHint": "Todo lo que te llegó en la campana en los últimos 12 meses. Los revisados quedan aquí con la fecha en que los revisaste.",
+    "noticeHistAll": "Todos",
+    "noticeHistPending": "Pendientes",
+    "noticeHistReviewed": "Revisados",
+    "noticeHistType": "Tipo de aviso",
+    "noticeHistAllTypes": "Todos los tipos",
+    "noticeHistSearch": "Buscar en los avisos…",
+    "noticeHistFrom": "Desde",
+    "noticeHistTo": "Hasta",
+    "noticeHistExcel": "Descargar Excel",
+    "noticeHistPrev": "‹ Anterior",
+    "noticeHistNext": "Siguiente ›",
+    "noticeHistShowing": "Mostrando {n} de {total}",
+    "noticeHistEmpty": "No hay avisos con esos filtros.",
+    "noticeHistUndo": "Volver a pendiente",
+    "noticeHistPendingTag": "Pendiente",
+    "noticeHistReviewedTag": "Revisado",
+    "noticeHistReviewedOn": "Revisado el {date}",
+    "noticeHistLoadError": "No se pudo cargar tu histórico de avisos. Vuelve a intentarlo.",
+    "noticeHistColDate": "Fecha",
+    "noticeHistColKind": "Aviso",
+    "noticeHistColText": "Detalle",
+    "noticeHistColState": "Estado",
+    "noticeHistColReviewed": "Revisado el",
     "noticeAccessWhy": "Por qué te llegó",
     "noticeAccessWhyAffected": "eres la persona afectada",
     "noticeAccessWhyAccess": "tienes acceso a lo que cambió",
@@ -11451,6 +11492,38 @@
     "tablaFormatoClase": {
       "what": "Toca el ⋮ de la franja de una clasificación para dibujarle un contorno: un recuadro que rodea el bloque completo (la franja, los encabezados, los renglones y la fila de totales, si la tabla la trae), con el estilo y el color que quieras. Con «Aplicar también a…» el mismo contorno se pone a otras clasificaciones de la tabla. Se ve al momento y se guarda: tú eliges si es «Para todos» o «Solo para mí». Lo de «Para todos» sale también en el Excel que descargas.",
       "example": "Control Interno › ⋮ › Todo el cuadro › Más bordes… › Color de la clasificación › Para todos"
+    },
+    "noticeMore": {
+      "what": "Abre el resto de los cambios del aviso. Para marcar un aviso como revisado hay que verlo completo: abrir el aviso y también esta lista.",
+      "example": "y 68 cambios más → muestra los 68 renglones que faltaban"
+    },
+    "noticeReviewed": {
+      "what": "Marca este aviso como revisado: sale de la campana, baja el contador y queda guardado en Mis Avisos con la fecha en que lo revisaste. Solo se puede con el aviso abierto y visto completo; si falta algo, te dice qué.",
+      "example": "Accesos cambiados › abrir › «y 68 cambios más» › ✓"
+    },
+    "noticeToggle": {
+      "what": "Abre o cierra el aviso. Cerrado muestra el título, la fecha y una línea; abierto, el detalle y «por qué te llegó».",
+      "example": "Flecha ▾ del aviso"
+    },
+    "noticeExpandAll": {
+      "what": "Abre todos los avisos pendientes de una vez (con todos sus cambios) para revisarlos; vuelve a tocarlo para contraerlos.",
+      "example": "Expandir todo → ves todos los avisos completos"
+    },
+    "noticeReviewAll": {
+      "what": "Marca todos los avisos pendientes como revisados. Pide que los hayas visto completos (usa «Expandir todo») y, si son más de 5, te pide confirmar. Quedan en Mis Avisos.",
+      "example": "Expandir todo › Ya revisé todos"
+    },
+    "noticeHist": {
+      "what": "Mis Avisos guarda todo lo que te llegó en la campana en los últimos 12 meses, pendiente o revisado. Filtra por estado, tipo, fechas o texto, descarga a Excel y devuelve un aviso a pendiente si lo necesitas.",
+      "example": "Campana › Avisos › Mis Avisos"
+    },
+    "noticeHistFilters": {
+      "what": "Filtros de Mis Avisos: Todos, Pendientes o Revisados; el tipo de aviso; una búsqueda de texto y un rango de fechas. «Descargar Excel» baja lo que se ve con esos filtros.",
+      "example": "Revisados + Accesos cambiados + noviembre"
+    },
+    "noticeHistUndo": {
+      "what": "Vuelve este aviso a pendiente: regresa a la campana y cuenta otra vez en el globito.",
+      "example": "Revisado el 30-11-26 › Volver a pendiente"
     },
     "tablaFormatoAlcance": {
       "what": "Elige a quién le llega el formato que vas a poner. «Solo para mí» solo lo ves tú y no cambia nada para los demás; el tuyo cubre al de todos en esa columna. «Para todos» lo ve toda la compañía y solo lo puede guardar la administración del cliente. Al cambiar de ficha, el cuadro se abre con el formato de ese alcance.",

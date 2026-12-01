@@ -14207,16 +14207,30 @@ function publishOrderUpdate({ scope, lists, changedKeys = null, actorUserId, act
     const recipients = listTreeNoticeRecipients(scope, { actorUserId, targets: scope === 'master' ? masterTargetsForOrderKeys(changedKeys) : [{ any: true }] });
     return publishTreeNotice({ kind: 'order-updated', scope, actorUserId, actorLabel, recipients, payload: { lists: clean } });
 }
-function listTreeNoticesForUser(userId) {
-    const cutoff = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+// days / limit: la campana trae los de los últimos 30 días (máx. 100); «Mis Avisos» pide todo el histórico (12 meses).
+// reviewable: los avisos (lo que no es alerta) se marcan a mano con «Ya lo revisé» (seen_at = cuándo; el aviso es de UNA persona, user_id = quién): ya no se marcan solos al abrir la pestaña.
+function listTreeNoticesForUser(userId, { days = 30, limit = 100 } = {}) {
+    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
     return db.prepare(`
         SELECT id, kind, scope, payload, actor_label AS actorLabel, created_at AS createdAt, seen_at AS seenAt
-        FROM saas_tree_notices WHERE user_id = ? AND created_at >= ? ORDER BY id DESC LIMIT 100
-    `).all(userId, cutoff).map((r) => {
+        FROM saas_tree_notices WHERE user_id = ? AND created_at >= ? ORDER BY id DESC LIMIT ?
+    `).all(userId, cutoff, limit).map((r) => {
         let payload = {};
         try { payload = JSON.parse(r.payload) || {}; } catch { /* aviso viejo sin datos legibles */ }
-        return { ...r, ...payload, payload: undefined };
+        const out = { ...r, ...payload, payload: undefined };
+        out.reviewable = !isAlertNotice(out);
+        return out;
     });
+}
+// «Ya lo revisé» (reviewed = true) o «Volver a pendiente» (false) de avisos de esta persona. Devuelve cuántos cambiaron.
+function reviewTreeNotices(userId, ids, reviewed) {
+    const list = (Array.isArray(ids) ? ids : []).map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 500);
+    if (!list.length) return 0;
+    const marks = list.map(() => '?').join(',');
+    const sql = reviewed
+        ? `UPDATE saas_tree_notices SET seen_at = datetime('now') WHERE user_id = ? AND seen_at IS NULL AND id IN (${marks}) AND NOT ${ALERT_NOTICE_SQL}`
+        : `UPDATE saas_tree_notices SET seen_at = NULL WHERE user_id = ? AND seen_at IS NOT NULL AND id IN (${marks}) AND NOT ${ALERT_NOTICE_SQL}`;
+    return db.prepare(sql).run(userId, ...list).changes;
 }
 // Aviso de un cambio de datos (Notificar): una fila por persona en saas_tree_notices (kind 'data-change', scope 'data'). El texto dice QUIÉN lo hizo (actor_label),
 // QUÉ se hizo (action: 'fill' = llenó por primera vez, 'change' = modificó; from -> to) y DÓNDE (pantalla, columna, registro). Devuelve a quién le llegó.
@@ -14263,7 +14277,7 @@ function publishSkuRequestNotice({ recipientIds, event, toTi, request, sku = '',
 // Mismo almacén y campana que los avisos de cambios de datos (saas_tree_notices, kind 'access-change', scope 'access').
 // ---------------------------------------------------------------------------
 const GRANT_EXCLUSIVE_LEVELS = ['solo-ver', 'ver-y-operar', 'editar'];
-const ACCESS_CHANGE_MAX_ENTRIES = 40;
+const ACCESS_CHANGE_MAX_ENTRIES = 200; // «y N cambios más» se puede abrir en la campana: antes solo se guardaban 40
 // Del antes y el después de los permisos guardados a una lista corta: [{ kind: 'given'|'removed'|'edited', sectionId, itemId, node, levels?, from?, to? }]. Los permisos de una
 // columna terminan en su nivel (ver COLUMN_LEVEL_SUFFIX): se juntan por columna, y pasar de un nivel excluyente a otro (Operar → Modificar registro) es UN cambio "editado".
 function diffGrantChanges(before, after) {
@@ -14364,8 +14378,9 @@ const ALERT_NOTICE_SQL = "(kind = 'asset-alert' OR (kind = 'calibration' AND jso
 const isAlertNotice = (n) => !!n && (n.kind === 'asset-alert' || (n.kind === 'calibration' && n.alertKind === 'due') || (n.kind === 'maintenance' && ['program-due', 'fault-high', 'fault-stale'].includes(n.alertKind)));
 // bucket: 'alertas' | 'avisos' | sin indicar (todos)
 function markTreeNoticesSeen(userId, bucket) {
-    const extra = bucket === 'alertas' ? ` AND ${ALERT_NOTICE_SQL}` : bucket === 'avisos' ? ` AND NOT ${ALERT_NOTICE_SQL}` : '';
-    db.prepare(`UPDATE saas_tree_notices SET seen_at = datetime('now') WHERE user_id = ? AND seen_at IS NULL${extra}`).run(userId);
+    // Los avisos (lo que no es alerta) YA NO se marcan solos al abrir la pestaña: los marca la persona con «Ya lo revisé» (reviewTreeNotices). Solo las alertas se siguen marcando al verlas.
+    if (bucket === 'avisos') return;
+    db.prepare(`UPDATE saas_tree_notices SET seen_at = datetime('now') WHERE user_id = ? AND seen_at IS NULL AND ${ALERT_NOTICE_SQL}`).run(userId);
 }
 function decideColorRequest(id, status, { userId, label }) {
     db.prepare(`
@@ -25169,6 +25184,7 @@ module.exports = {
     userCanAuthorizeLevel,
     resolveLevelAuthorizer,
     listTreeNoticesForUser,
+    reviewTreeNotices,
     markTreeNoticesSeen,
     decideColorRequest,
     applySaasColorRequest,
