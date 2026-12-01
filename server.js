@@ -634,6 +634,8 @@ const {
     TRAINING_MODALITIES, TRAINING_STATUSES, listTrainingSessions, listAllTrainingSessions, getTrainingSessionAny, listClientUsersForTraining, listContractedDepartmentKeys, formatClientDateTime, createTrainingSession, updateTrainingSession, setTrainingAttendance, cancelTrainingSession, publishTrainingNotice,
     setUserDefaults,
     getUserUiScale,
+    getUserTourPending,
+    markUserTourDone,
     setUserUiScale,
     getJobPositionGrants,
     getJobPositionDepartments,
@@ -1403,6 +1405,17 @@ app.post('/api/me/filter-usage/hide', requireAuth, (req, res) => {
 app.delete('/api/me/filter-usage', requireAuth, (req, res) => {
     clearFilterUsage(req.user.sub);
     res.json({ recurring: [] });
+});
+
+// --- Recorrido del sistema (primer ingreso) --------------------------------------------------------------------------------------------------------------------------------------------
+// Inicio pregunta si a esta persona le toca el recorrido (usuario recién creado, de una empresa) y, al terminarlo u omitirlo, lo anota para que no vuelva a salir solo; ver tour_done_at en db.js y public/Recorrido.js.
+app.get('/api/me/tour', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ pending: getUserTourPending(req.user.sub) });
+});
+app.post('/api/me/tour/done', requireAuth, (req, res) => {
+    markUserTourDone(req.user.sub);
+    res.json({ ok: true });
 });
 
 // System-wide UI scale ("aumentar/disminuir el tamaño de todo el sistema",

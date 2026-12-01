@@ -824,6 +824,12 @@ if (!userColumns.some((c) => c.name === 'ui_scale_set')) {
     db.exec('ALTER TABLE users ADD COLUMN ui_scale_set INTEGER NOT NULL DEFAULT 0');
     db.exec('UPDATE users SET ui_scale_set = 1 WHERE ui_scale <> 4');
 }
+// «Recorrido del sistema» (Daniel, 2026-12-01: «cuando se crea el usuario por primera vez, al inicio debe mostrarle el recorrido principal… tipo banco»): la primera vez que entra un usuario nuevo se le muestra su pantalla de Inicio
+// explicada paso a paso (public/Recorrido.js). tour_done_at = cuándo lo terminó u omitió (NULL = todavía le toca). Los usuarios que ya existían al crear la columna cuentan como «ya lo vieron»: solo les toca a los que se creen después.
+if (!userColumns.some((c) => c.name === 'tour_done_at')) {
+    db.exec('ALTER TABLE users ADD COLUMN tour_done_at TEXT');
+    db.exec("UPDATE users SET tour_done_at = datetime('now')");
+}
 // Valores por defecto de TODA la compañía para lo que cada persona configura en «Configuración de botones» del engrane (Botón Salir, Departamento, Área, Centros de Costo y Tamaño del Sistema). Lo que la persona ya eligió
 // sigue mandando; lo de la compañía solo vale para quien todavía no eligió (ver getEffectiveUserDefaults / getEffectiveUiScale). Vacío = la compañía no fija ese valor (department/area '', cost_centers 'all', ui_scale 0, logout_mode '').
 db.exec(`
@@ -17103,6 +17109,14 @@ function clearFilterUsage(userId) {
 
 // System-wide UI scale, per account (see the ui_scale migration above for
 // why this isn't just another localStorage key like lang/style).
+// ¿Le toca el recorrido de primer ingreso? Solo a cuentas de una empresa (no al equipo SaaS ni a las cuentas de pruebas) que todavía no lo terminaron ni lo omitieron.
+function getUserTourPending(userId) {
+    const row = db.prepare('SELECT tour_done_at, client_id, is_test_account FROM users WHERE id = ?').get(userId);
+    return !!row && !row.tour_done_at && row.client_id !== null && !row.is_test_account;
+}
+function markUserTourDone(userId) {
+    db.prepare("UPDATE users SET tour_done_at = COALESCE(tour_done_at, datetime('now')) WHERE id = ?").run(userId);
+}
 function getUserUiScale(userId) {
     const row = db.prepare('SELECT ui_scale FROM users WHERE id = ?').get(userId);
     return row ? row.ui_scale : 4;
@@ -25567,6 +25581,8 @@ module.exports = {
     TRAINING_MODALITIES, TRAINING_STATUSES, listTrainingSessions, listAllTrainingSessions, getTrainingSessionAny, listClientUsersForTraining, listContractedDepartmentKeys, formatClientDateTime, createTrainingSession, updateTrainingSession, setTrainingAttendance, cancelTrainingSession, publishTrainingNotice,
     setUserDefaults,
     getUserUiScale,
+    getUserTourPending,
+    markUserTourDone,
     setUserUiScale,
     getJobPositionGrants,
     getJobPositionDepartments,

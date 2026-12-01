@@ -19589,7 +19589,31 @@ function openTotalsMenu(tableId, key, anchor) {
     };
 }
 
+// ---- «Recorrido del sistema» (Daniel, 2026-12-01): la primera vez que entra un usuario nuevo, Inicio le explica cada cosa de la pantalla, una a la vez (Recorrido.js, se carga solo cuando hace falta). El servidor dice si le toca
+// (/api/me/tour: usuario de una empresa, creado después de que existió la columna tour_done_at y que todavía no lo terminó ni lo omitió); abrir Inicio con #recorrido lo repite sin marcar nada. Lo llama Inicio-en.js.
+async function maybeStartTour() {
+    if (currentRole === 'admin' || !currentUser) return; // el equipo SaaS no lo lleva
+    const replay = location.hash === '#recorrido';
+    let first = false;
+    if (replay) {
+        try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sin historial */ }
+    } else {
+        try {
+            const res = await fetch(`${API_BASE}/me/tour`, { credentials: 'include', cache: 'no-store' });
+            first = res.ok && (await res.json()).pending === true;
+        } catch { return; }
+        if (!first) return;
+    }
+    try {
+        await loadScriptOnce('Recorrido.js');
+        await window.Recorrido.start({ t: (key) => t(key), userName: String(currentUser.name || '').trim().split(/\s+/)[0] || '', first });
+    } catch (err) {
+        console.error('Recorrido del sistema no disponible:', err);
+    }
+}
+
 window.Dashboard = {
+    maybeStartTour,
     ensureColumnMinWidth,
     refreshTableLook,
     registerTotalsRow,
