@@ -1280,6 +1280,7 @@ app.get('/api/me/defaults', requireAuth, (req, res) => {
     res.json({
         defaults: getEffectiveUserDefaults(req.user.sub, req.user.clientId),
         modes: getUserButtonModes(req.user.sub),
+        userId: req.user.sub, // de quién son estos modos: el navegador los recuerda (Descargar, Crear) y no los mezcla entre personas que usan el mismo equipo
         company: { logoutMode: getClientButtonDefaults(req.user.clientId).logoutMode },
     });
 });

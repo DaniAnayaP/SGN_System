@@ -282,7 +282,8 @@ function applyDefaults(prefill) {
         if (draft.stop) { applyStop(String(draft.stop)); if (draft.when) { form.when = draft.when; form.whenAuto = false; } }
         if (form.summary || form.errorText || form.stop) Dashboard.showToast(t('main.spDraftRestored'), 'info');
     }
-    if (!form.screen && !form.screenId) {
+    // «Todos mis botones › Crear › + Nueva solicitud»: con «Formulario vacío» la pantalla donde estaba NO se pone sola (se elige)
+    if (!form.screen && !form.screenId && !(Dashboard.getButtonMode && Dashboard.getButtonMode('createSupport') === 'empty')) {
         try {
             const last = JSON.parse(sessionStorage.getItem('sgn_last_screen') || 'null');
             if (last && last.label) {

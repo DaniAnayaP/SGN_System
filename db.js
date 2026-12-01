@@ -16939,7 +16939,12 @@ function setUserDefaults(userId, { department, area, costCenters }) {
 }
 
 // Cómo se abre cada botón al entrar (ver la migración button_modes). Solo regresa lo que la persona eligió; lo demás lo decide la pantalla (fijo si ya hay un valor fijo, si no «el último que usé»).
-const USER_BUTTON_MODE_KEYS = { department: ['last', 'fixed', 'ask'], area: ['last', 'fixed', 'ask'], costCenters: ['last', 'fixed', 'ask'], logout: ['confirm', 'direct'] };
+// download = el icono Descargar de las tablas (ask = el cuadro de siempre; xlsx / csv / pdf = baja directo en ese formato); createHr = «+ Nuevo Registro» de Mi Recurso Humano (empty | mine = con mi sitio ya puesto);
+// createSupport = «Nueva solicitud» de Soporte (screen = «¿Dónde pasó?» ya dice la pantalla donde estaba | empty = se elige).
+const USER_BUTTON_MODE_KEYS = {
+    department: ['last', 'fixed', 'ask'], area: ['last', 'fixed', 'ask'], costCenters: ['last', 'fixed', 'ask'], logout: ['confirm', 'direct'],
+    download: ['ask', 'xlsx', 'csv', 'pdf'], createHr: ['empty', 'mine'], createSupport: ['screen', 'empty'],
+};
 function getUserButtonModes(userId) {
     const row = db.prepare('SELECT button_modes FROM users WHERE id = ?').get(userId);
     let parsed = {};

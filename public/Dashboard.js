@@ -7150,7 +7150,23 @@ function attachTableDownloadButton(tableId, options = {}) {
         option.addEventListener('click', (event) => { event.stopPropagation(); menu.hidden = true; openDialog(format); });
         menu.appendChild(option);
     });
-    btn.addEventListener('click', (event) => { event.stopPropagation(); menu.hidden = !menu.hidden; });
+    // «Todos mis botones › Descargar»: con un formato por omisión (Excel, CSV o PDF) el icono baja DIRECTO en ese formato y con la personalización que la persona tiene activa (sin el menú ni el cuadro: de 3 clics a 1).
+    // Mayús + clic abre el menú de siempre (otro formato, o ajustar la personalización). Sin formato por omisión («Preguntar siempre») todo sigue como antes.
+    const quickFormat = () => { const mode = getButtonMode('download'); return mode === 'xlsx' || mode === 'csv' || mode === 'pdf' ? mode : null; };
+    const quickDownload = async (format) => {
+        let dl = null;
+        try { const dialog = await loadDownloadDialog(); dl = await dialog.quick({ format, registryKey: registryKey() }); } catch { dl = null; }
+        try {
+            if (!sessionStorage.getItem('sgn_dl_quick_hint')) { sessionStorage.setItem('sgn_dl_quick_hint', '1'); showToast(t('main.dlQuickHint', { format: t(`main.dlFmt_${format}`) }), 'info'); }
+        } catch { /* sin almacenamiento: no se repite el aviso */ }
+        run(format, dl);
+    };
+    btn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const quick = quickFormat();
+        if (quick && !event.shiftKey) { menu.hidden = true; quickDownload(quick); return; }
+        menu.hidden = !menu.hidden;
+    });
     document.addEventListener('click', (event) => { if (!menu.hidden && !btn.contains(event.target)) menu.hidden = true; });
     btn.appendChild(menu);
     zoom.appendChild(btn);
@@ -17904,6 +17920,29 @@ function renderTopBarCollapseToggle() {
 // selection with it, same as if the user had just picked it themselves.
 // A no-op on ordinary page navigation within an already-open session, so it
 // never fights a live pick made via the real pickers mid-session.
+// Lo que la persona programó en «Todos mis botones» y se usa en CUALQUIER pantalla (Descargar, Crear) se recuerda en este navegador: { ts, u: de quién, modes }. Se pone al día al iniciar sesión, al cambiarlo en Todos mis botones
+// y, si tiene más de 10 minutos, al abrir una pantalla (así un cambio hecho desde otro equipo llega solo). Sin ese dato todo funciona como siempre.
+const BUTTON_MODES_KEY = 'sgn_button_modes';
+const BUTTON_MODES_FRESH_MS = 10 * 60 * 1000;
+function readButtonModesCache() {
+    try { return JSON.parse(localStorage.getItem(BUTTON_MODES_KEY) || 'null'); } catch { return null; }
+}
+function cacheButtonModes(modes, userId) {
+    try { localStorage.setItem(BUTTON_MODES_KEY, JSON.stringify({ ts: Date.now(), u: userId !== undefined ? userId : (currentUser ? currentUser.sub : null), modes: modes || {} })); } catch { /* sin almacenamiento */ }
+}
+function getButtonMode(key) {
+    const cache = readButtonModesCache();
+    if (!cache || !currentUser || cache.u !== currentUser.sub) return null; // de otra persona o nunca leído
+    return (cache.modes && cache.modes[key]) || null;
+}
+async function refreshButtonModesCache() {
+    const cache = readButtonModesCache();
+    if (cache && currentUser && cache.u === currentUser.sub && Date.now() - cache.ts < BUTTON_MODES_FRESH_MS) return;
+    try {
+        const res = await fetch(`${API_BASE}/me/defaults`, { credentials: 'include', cache: 'no-store' });
+        if (res.ok) { const body = await res.json(); cacheButtonModes(body.modes, body.userId); }
+    } catch { /* sin conexión: queda lo que había */ }
+}
 // Los botones que la persona programó como «Preguntar» (ver «Todos mis botones»): al entrar, ya con la pantalla lista, se le pregunta cuál usar (runEntryAsks).
 let pendingEntryAsks = [];
 function runEntryAsks() {
@@ -17925,7 +17964,8 @@ async function applyLoginDefaultsIfNeeded() {
     try {
         const res = await fetch(`${API_BASE}/me/defaults`, { credentials: 'include' });
         if (!res.ok) return;
-        const { defaults, company, modes } = await res.json();
+        const { defaults, company, modes, userId } = await res.json();
+        cacheButtonModes(modes, userId); // Descargar y Crear leen de aquí en cualquier pantalla
         // El Botón Salir que fijó la compañía (TI › Configuración de botones): se guarda aparte y solo vale mientras la persona no haya elegido el suyo (ver getLogoutMode).
         try {
             if (company && company.logoutMode) localStorage.setItem('companyLogoutMode', company.logoutMode);
@@ -18102,6 +18142,7 @@ async function initDashboard(options = {}) {
             if (pendingEntryAsks.length) setTimeout(runEntryAsks, 250); // lo que programó como «Preguntar» al entrar
             loadFavoriteViews().then(renderFavoriteViewsBar); // la barra «Mis vistas»
             watchSupportRecording(); // la barra «Grabando» mientras la ventana de la grabadora graba
+            refreshButtonModesCache(); // lo programado en Todos mis botones (Descargar, Crear) al día
         } else if (document.getElementById('sgn-shell-alert')?.getAttribute('role') === 'status') {
             clearShellAlert();
         }
@@ -19446,7 +19487,9 @@ window.Dashboard = {
     hasNotificationTabPermission,
     loadNotifications,
     openSupportRequest,
-    // Todos mis botones (MisBotones.js)
+    // Todos mis botones (MisBotones.js) y lo que se programa ahí para Descargar y Crear
+    getButtonMode,
+    cacheButtonModes,
     openFavoriteView,
     setFavoriteViews,
     openDefaultPickerModal,

@@ -17,13 +17,20 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&':
 const TYPES = [
     { id: 'entrar', name: 'main.mbTypeEntrar', sub: 'main.mbTypeEntrarSub', rule: 'main.mbRuleEntrar' },
     { id: 'sesion', name: 'main.mbTypeSesion', sub: 'main.mbTypeSesionSub', rule: 'main.mbRuleSesion' },
+    { id: 'descargar', name: 'main.mbTypeDescargar', sub: 'main.mbTypeDescargarSub', rule: 'main.mbRuleDescargar' },
+    { id: 'crear', name: 'main.mbTypeCrear', sub: 'main.mbTypeCrearSub', rule: 'main.mbRuleCrear' },
 ];
 const BUTTONS = [
     { k: 'department', type: 'entrar', name: 'sidebar.department', where: 'main.mbWhereTop', label: 'main.mbLabelEntrar' },
     { k: 'area', type: 'entrar', name: 'sidebar.area', where: 'main.mbWhereTop', label: 'main.mbLabelEntrar' },
     { k: 'costCenters', type: 'entrar', name: 'sidebar.costCenters', where: 'main.mbWhereTop', label: 'main.mbLabelEntrar' },
     { k: 'logout', type: 'sesion', name: 'main.mbSalir', where: 'main.mbWhereUser', label: 'main.mbLabelSalir' },
+    { k: 'download', type: 'descargar', name: 'main.mbDownload', where: 'main.mbWhereTables', label: 'main.mbLabelDescargar' },
+    { k: 'createHr', type: 'crear', name: 'main.mbCreateHr', where: 'main.mbWhereHr', label: 'main.mbLabelCrear' },
+    { k: 'createSupport', type: 'crear', name: 'main.mbCreateSupport', where: 'main.mbWhereSupport', label: 'main.mbLabelCrear' },
 ];
+// lo que pasa hoy con cada botón mientras la persona no programe nada
+const DEFAULT_MODE = { download: 'ask', createHr: 'empty', createSupport: 'screen' };
 const state = { tab: 'botones', type: 'entrar', defaults: null, modes: {}, labels: {}, saving: false, views: null, max: 12, renaming: null, recurring: null };
 const VIEWS_API = '/api/me/favorite-views';
 const USAGE_API = '/api/me/filter-usage';
@@ -41,6 +48,7 @@ async function load() {
         const body = await defRes.json();
         state.defaults = body.defaults || {};
         state.modes = body.modes || {};
+        Dashboard.cacheButtonModes(state.modes, body.userId); // lo leído aquí también deja al día lo que recuerda este navegador
         state.labels = Dashboard.describeEntryDefaults(state.defaults);
         if (viewsRes.ok) { const v = await viewsRes.json(); state.views = v.views || []; state.max = v.max || 12; } else if (!state.views) state.views = [];
         if (recRes.ok) state.recurring = (await recRes.json()).recurring || []; else if (!state.recurring) state.recurring = [];
@@ -58,17 +66,25 @@ function hasFixed(k) {
 function modeOf(k) {
     if (state.modes[k]) return state.modes[k];
     if (k === 'logout') return Dashboard.getLogoutMode();
+    if (DEFAULT_MODE[k]) return DEFAULT_MODE[k];
     return hasFixed(k) ? 'fixed' : 'last';
 }
-const optionsOf = (k) => (k === 'logout' ? ['confirm', 'direct'] : ['last', 'fixed', 'ask']);
-const optionKey = (k, mode) => ({ last: 'main.mbOptLast', fixed: 'main.mbOptFixed', ask: 'main.mbOptAsk', confirm: 'main.mbOptConfirm', direct: 'main.mbOptDirect' }[mode]);
-// cuántos clics se ahorra con lo que programó (estimado): cada botón de «Al entrar» fijo evita elegirlo (2 clics) y Salir directo evita la confirmación (1)
+const OPTIONS = { logout: ['confirm', 'direct'], download: ['ask', 'xlsx', 'csv', 'pdf'], createHr: ['empty', 'mine'], createSupport: ['screen', 'empty'] };
+const optionsOf = (k) => OPTIONS[k] || ['last', 'fixed', 'ask'];
+// el texto de cada opción: «Preguntar» de Al entrar y «Preguntar siempre» de Descargar se llaman distinto aunque guarden lo mismo ('ask')
+const optionKey = (k, mode) => (k === 'download' && mode === 'ask' ? 'main.mbOptAskAlways'
+    : (k === 'createHr' || k === 'createSupport') && mode === 'empty' ? 'main.mbOptEmptyForm'
+    : { last: 'main.mbOptLast', fixed: 'main.mbOptFixed', ask: 'main.mbOptAsk', confirm: 'main.mbOptConfirm', direct: 'main.mbOptDirect', xlsx: 'main.mbOptXlsx', csv: 'main.mbOptCsv', pdf: 'main.mbOptPdf', mine: 'main.mbOptMySite', screen: 'main.mbOptScreenHere' }[mode]);
+// cuántos clics se ahorra con lo que programó (estimado): cada botón de «Al entrar» fijo evita elegirlo (2 clics), Salir directo evita la confirmación (1), Descargar con formato por omisión evita el menú y el cuadro (2)
+// y «Mi sitio ya puesto» evita elegir el sitio y el centro (2)
 function clicksSaved() {
     let n = 0;
     BUTTONS.forEach((b) => {
         const mode = modeOf(b.k);
         if (b.type === 'entrar' && mode === 'fixed' && hasFixed(b.k)) n += 2;
         if (b.k === 'logout' && mode === 'direct') n += 1;
+        if (b.k === 'download' && mode !== 'ask') n += 2;
+        if (b.k === 'createHr' && mode === 'mine') n += 2;
     });
     return n;
 }
@@ -242,6 +258,7 @@ async function put(modes) {
         const body = await res.json();
         state.modes = body.modes || {};
         if (modes.logout) { try { localStorage.setItem('logoutMode', modes.logout); } catch { /* sin almacenamiento */ } } // el Botón Salir cambia al momento
+        Dashboard.cacheButtonModes(state.modes); // Descargar y Crear lo leen en cualquier pantalla
         Dashboard.showToast(t('main.mbSavedToast'), 'success');
     } catch (err) {
         console.error('Todos mis botones: no se pudo guardar', err);

@@ -789,7 +789,17 @@ function openNewRecordModal() {
     populateJobPositionSelect(positionInput);
     startDateInput.value = '';
     populateSiteList();
+    // «Todos mis botones › Crear › + Nuevo Registro › Mi sitio ya puesto»: el alta ya trae el sitio (y el centro de costos) que la persona tiene elegido arriba, si es uno solo y está entre los que puede dar de alta
+    if (Dashboard.getButtonMode && Dashboard.getButtonMode('createHr') === 'mine') {
+        const code = Dashboard.getSingleSelectedSiteCode ? Dashboard.getSingleSelectedSiteCode() : null;
+        const box = code ? siteBoxes.find((b) => b.dataset.value === code) : null;
+        if (box) { box.checked = true; if (siteAllBox) siteAllBox.checked = siteBoxes.every((b) => b.checked); }
+    }
     refreshNewRecordCenters();
+    if (Dashboard.getButtonMode && Dashboard.getButtonMode('createHr') === 'mine' && pickedSites().length) {
+        const ccId = Dashboard.getSingleSelectedCostCenterId ? Dashboard.getSingleSelectedCostCenterId() : null;
+        if (ccId && Array.from(costCenterSelect.options).some((o) => Number(o.value) === Number(ccId))) costCenterSelect.value = String(ccId);
+    }
     newRecordError.hidden = true;
     newRecordModal.hidden = false;
     givenNamesInput.focus();

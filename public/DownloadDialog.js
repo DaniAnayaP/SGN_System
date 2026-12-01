@@ -513,5 +513,19 @@
         draw();
     }
 
-    window.DownloadDialog = { open, manage, load, pillText, FACTORY };
+    // Descargar SIN cuadro (Todos mis botones › Descargar con un formato por omisión): lo mismo que da «Descargar» del cuadro cuando la persona no cambia nada, o sea su personalización activa
+    // (una guardada por su id, «Como siempre» o la del registro). opts: { format, registryKey } → { format, preset, param }, listo para onDownload.
+    async function quick(opts) {
+        const state = await load();
+        if (!state.available) return { format: opts.format, preset: null, param: {} };
+        const reg = await loadRegistry(opts.registryKey);
+        const initial = chosenOf(state, reg);
+        const P = clone(initial.preset);
+        let param = {};
+        if (initial.kind === 'own') param = { preset: initial.id };
+        else if (initial.kind === 'factory') param = state.active === null && !(reg && reg.preset) ? {} : { preset: 'factory' };
+        else if (initial.kind === 'registry') param = state.active === null ? {} : { p: JSON.stringify(P) };
+        return { format: opts.format, preset: P, param };
+    }
+    window.DownloadDialog = { open, manage, load, pillText, quick, FACTORY };
 })();

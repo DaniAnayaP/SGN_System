@@ -10554,6 +10554,28 @@
     "recClear": "Delete my history",
     "recClearConfirm": "Delete your filter history? Recurring starts from zero.",
     "recCleared": "History deleted: Recurring starts from zero.",
+    "mbTypeDescargar": "Download",
+    "mbTypeDescargarSub": "Excel, CSV or PDF",
+    "mbTypeCrear": "Create",
+    "mbTypeCrearSub": "+ New…",
+    "mbRuleDescargar": "<b>What is set up here:</b> the <b>default format</b> of the tables’ Download icon (with the download customization you have active) or <b>always ask</b>. With a format, the icon downloads right away; to pick another format or adjust the customization on a table: <b>Shift + click</b> the icon.",
+    "mbRuleCrear": "<b>What is set up here:</b> open the form <b>with data already filled in</b> (site, center…). The “+ New…” forms that already allow it are listed here; the others are added screen by screen.",
+    "mbDownload": "Download",
+    "mbWhereTables": "All tables",
+    "mbLabelDescargar": "Default format",
+    "mbOptAskAlways": "Always ask",
+    "mbOptXlsx": "Excel",
+    "mbOptCsv": "CSV",
+    "mbOptPdf": "PDF",
+    "mbCreateHr": "+ New Record",
+    "mbWhereHr": "My Human Resources",
+    "mbCreateSupport": "+ New request",
+    "mbWhereSupport": "Support",
+    "mbLabelCrear": "Open with",
+    "mbOptEmptyForm": "Empty form",
+    "mbOptMySite": "My site already filled in",
+    "mbOptScreenHere": "The screen I am on already filled in",
+    "dlQuickHint": "Downloading as {format} (your default format). To pick another format or adjust the customization: Shift + click the icon, or change it in All my buttons.",
     "recPinned": "Pinned as a favorite view: “{name}”.",
     "noticeAccessWhy": "Why you got this",
     "noticeAccessWhyAffected": "you are the affected person",
@@ -11743,11 +11765,11 @@
       "example": "On entry › Department › Fixed: Supply Chain"
     },
     "mbTipos": {
-      "what": "Buttons are classified by type and each type says what can be set up. Today: On entry and Session; the other types (Create, Download, Actions) come later.",
+      "what": "Buttons are classified by type and each type says what can be set up. Today: On entry, Session, Download and Create; the other types (Actions on a record…) come later.",
       "example": "On entry · Session"
     },
     "mbModo": {
-      "what": "The last one I used: on entry, what you left last time stays. Fixed: it always opens with the value you choose. Ask me: on entry it asks you to choose (it only counts that time). On Exit: ask for confirmation or exit right away.",
+      "what": "The last one I used: on entry, what you left last time stays. Fixed: it always opens with the value you choose. Ask me: on entry it asks you to choose (it only counts that time). On Exit: ask for confirmation or exit right away. On Download: the format the tables’ icon downloads in (or always ask). On Create: open the form empty or with your data already filled in.",
       "example": "Cost Centers › Ask me"
     },
     "mbElegir": {
