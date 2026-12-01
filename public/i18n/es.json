@@ -10470,6 +10470,32 @@
     "mnKindAlerta": "Alerta",
     "mnSeenOn": "Vista el {date}",
     "mnReviewHint": "Revisa el aviso completo y toca ✓ «Ya lo revisé».",
+    "colMnContestada": "Contestada el",
+    "colMnDecidida": "Decidida el",
+    "mnHint_solicitudes": "Todo lo que pediste en los últimos 12 meses (cambios de un dato, valores nuevos de un catálogo, autorizaciones de activos y solicitudes de orden o color), pendiente o ya contestado. Toca un renglón para ver el detalle.",
+    "mnHint_autorizar": "Lo que te toca decidir ahora y lo que ya decidiste en los últimos 12 meses. Toca un renglón: en el panel lateral están los mismos botones de la campana (Autorizar, Rechazar, Reenviar, Dar el acceso).",
+    "mnEmpty_solicitudes": "Aún no has pedido nada.",
+    "mnEmpty_autorizar": "Aún no tienes nada por decidir ni decidido.",
+    "mnSolPending": "Pendientes",
+    "mnSolDone": "Contestadas",
+    "mnAutPending": "Por decidir",
+    "mnAutDone": "Decididas",
+    "mnTagApproved": "Autorizada",
+    "mnTagRejected": "Rechazada",
+    "mnTagGranted": "Dado",
+    "mnTagPartial": "Dado en parte",
+    "mnTagDeclined": "No dado",
+    "mnKind_fieldChange": "Cambio de un dato",
+    "mnKind_catalog": "Valor nuevo de un catálogo",
+    "mnKind_asset": "Activo (uso o edición)",
+    "mnKind_color": "Color u orden de un árbol",
+    "mnKind_access": "Acceso de Soporte",
+    "mnPersonRequested": "Pidió: {name}",
+    "mnPersonDeciding": "Le toca a: {name}",
+    "mnPersonDecided": "Contestó: {name}",
+    "mnAnsweredOn": "Contestada el {date}",
+    "mnDecidedOn": "Decidida el {date}",
+    "mnDecideHint": "Decide aquí con los botones; al contestar, la tabla se pone al día.",
     "mnNoAccess": "No tienes ninguna pestaña de notificaciones habilitada.",
     "noticeFullScreen": "Abrir en pantalla completa",
     "mbMenu": "Todos mis botones…",
@@ -11769,11 +11795,11 @@
       "example": "Revisado el 30-11-26 › Volver a pendiente"
     },
     "mnPantalla": {
-      "what": "Mis Notificaciones es la campana en pantalla completa: arriba las pestañas que tienes (Avisos y Alertas), las cifras y los filtros; abajo la tabla con TODO lo de los últimos 12 meses, pendiente o ya visto, con la descarga a Excel de las tablas.",
+      "what": "Mis Notificaciones es la campana en pantalla completa: arriba las pestañas que tienes (Avisos, Alertas, Solicitudes y Autorizar), las cifras y los filtros; abajo la tabla con TODO lo de los últimos 12 meses, pendiente o ya atendido, con la descarga a Excel de las tablas.",
       "example": "Campana › Avisos › Abrir en pantalla completa"
     },
     "mnTabs": {
-      "what": "Cambia entre Avisos y Alertas. Solo salen las pestañas que tienes en el árbol (Notificaciones); el número es lo que sigue pendiente.",
+      "what": "Cambia entre Avisos, Alertas, Solicitudes y Autorizar. Solo salen las pestañas que tienes en el árbol (Notificaciones); el número es lo que sigue pendiente (por decidir, en Autorizar).",
       "example": "Avisos (3) · Alertas"
     },
     "mnTab": {
@@ -11789,11 +11815,11 @@
       "example": "Revisados + Accesos cambiados + noviembre"
     },
     "mnVer": {
-      "what": "Abre el detalle de ese renglón en un panel lateral, con «por qué te llegó». En Avisos, ahí mismo se marca «Ya lo revisé» (con el aviso visto completo). También se abre tocando el renglón.",
+      "what": "Abre el detalle de ese renglón en un panel lateral, con «por qué te llegó». En Avisos, ahí mismo se marca «Ya lo revisé» (con el aviso visto completo); en Autorizar, ahí mismo están los botones para decidir (Autorizar, Rechazar, Reenviar, Dar el acceso). También se abre tocando el renglón.",
       "example": "Renglón › Abrir › ✓ Ya lo revisé"
     },
     "mnDetalle": {
-      "what": "El aviso o la alerta completa. Esc, la × o tocar afuera lo cierran. Un aviso revisado se puede devolver a pendiente y regresa a la campana.",
+      "what": "El aviso, la alerta o la solicitud completa. Esc, la × o tocar afuera lo cierran. Un aviso revisado se puede devolver a pendiente y regresa a la campana; una solicitud por decidir se contesta aquí y la tabla se pone al día.",
       "example": "Accesos cambiados › y 68 cambios más › ✓"
     },
     "noticeFull": {

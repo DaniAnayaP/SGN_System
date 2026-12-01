@@ -9645,6 +9645,9 @@ video.sc-att.big{ max-width: 100%; max-height: 360px; }
 /* La solicitud de Soporte en un panel lateral (Daniel, 2026-12-01): sale de la derecha sin cambiar de pantalla, pide poco y guarda borrador */
 .sp-veil{ position: fixed; inset: 0; z-index: 290; background: rgba(30, 15, 40, 0.42); }
 .sp-veil[hidden], .sp-drawer[hidden]{ display: none; }
+/* Mis Notificaciones › Autorizar: un cuadro que se abre desde el panel lateral (completar el catálogo, reenviar, confirmar) y los avisos de éxito o de error van ENCIMA del panel y de su velo; si no, quedaban detrás y «Aprobar» no se podía usar */
+body.mn-drawer-open .modal-overlay{ z-index: 320; }
+body.mn-drawer-open .toast-container{ z-index: 330; }
 .sp-drawer{ position: fixed; top: 0; right: 0; bottom: 0; z-index: 295; width: min(32rem, 100%); display: flex; flex-direction: column; background: var(--color-surface); color: var(--color-text-primary); border-left: 1px solid var(--color-border); box-shadow: -14px 0 34px rgba(40, 15, 55, 0.25); }
 .sp-drawer-head{ display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--color-border); background: color-mix(in srgb, var(--color-accent, #d05bcd) 8%, var(--color-surface)); }
 .sp-drawer-head h3{ margin: 0; font-size: 1rem; } .sp-drawer-head small{ color: var(--color-text-secondary); font-size: 0.68rem; }

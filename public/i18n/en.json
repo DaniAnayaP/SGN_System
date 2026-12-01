@@ -10470,6 +10470,32 @@
     "mnKindAlerta": "Alert",
     "mnSeenOn": "Seen on {date}",
     "mnReviewHint": "Look through the whole notice and tap ✓ “I reviewed it”.",
+    "colMnContestada": "Answered on",
+    "colMnDecidida": "Decided on",
+    "mnHint_solicitudes": "Everything you asked for over the last 12 months (changes to a value, new catalog values, asset authorizations and order or color requests), pending or already answered. Tap a row to see the detail.",
+    "mnHint_autorizar": "What you have to decide now and what you already decided over the last 12 months. Tap a row: the side panel has the same buttons as the bell (Authorize, Reject, Forward, Give access).",
+    "mnEmpty_solicitudes": "You have not asked for anything yet.",
+    "mnEmpty_autorizar": "You have nothing to decide and nothing decided yet.",
+    "mnSolPending": "Pending",
+    "mnSolDone": "Answered",
+    "mnAutPending": "To decide",
+    "mnAutDone": "Decided",
+    "mnTagApproved": "Authorized",
+    "mnTagRejected": "Rejected",
+    "mnTagGranted": "Given",
+    "mnTagPartial": "Partly given",
+    "mnTagDeclined": "Not given",
+    "mnKind_fieldChange": "Change to a value",
+    "mnKind_catalog": "New catalog value",
+    "mnKind_asset": "Asset (use or edit)",
+    "mnKind_color": "Color or order of a tree",
+    "mnKind_access": "Support access",
+    "mnPersonRequested": "Asked by: {name}",
+    "mnPersonDeciding": "Up to: {name}",
+    "mnPersonDecided": "Answered by: {name}",
+    "mnAnsweredOn": "Answered on {date}",
+    "mnDecidedOn": "Decided on {date}",
+    "mnDecideHint": "Decide here with the buttons; once you answer, the table updates.",
     "mnNoAccess": "You have no notification tab enabled.",
     "noticeFullScreen": "Open full screen",
     "mbMenu": "All my buttons…",
@@ -11769,11 +11795,11 @@
       "example": "Reviewed on 30-11-26 › Back to pending"
     },
     "mnPantalla": {
-      "what": "My Notifications is the bell in full screen: the tabs you have (Notices and Alerts), the figures and the filters on top; below, the table with EVERYTHING from the last 12 months, pending or already seen, with the Excel download tables have.",
+      "what": "My Notifications is the bell in full screen: the tabs you have (Notices, Alerts, Requests and Authorize), the figures and the filters on top; below, the table with EVERYTHING from the last 12 months, pending or already handled, with the Excel download tables have.",
       "example": "Bell › Notices › Open full screen"
     },
     "mnTabs": {
-      "what": "Switch between Notices and Alerts. Only the tabs you have in the tree (Notifications) show; the number is what is still pending.",
+      "what": "Switch between Notices, Alerts, Requests and Authorize. Only the tabs you have in the tree (Notifications) show; the number is what is still pending (to decide, in Authorize).",
       "example": "Notices (3) · Alerts"
     },
     "mnTab": {
@@ -11789,11 +11815,11 @@
       "example": "Reviewed + Access changed + November"
     },
     "mnVer": {
-      "what": "Opens that row’s detail in a side panel, with “why it reached you”. In Notices, you mark “I reviewed it” right there (with the notice seen in full). Tapping the row opens it too.",
+      "what": "Opens that row’s detail in a side panel, with “why it reached you”. In Notices, you mark “I reviewed it” right there (with the notice seen in full); in Authorize, the buttons to decide are right there (Authorize, Reject, Forward, Give access). Tapping the row opens it too.",
       "example": "Row › Open › ✓ I reviewed it"
     },
     "mnDetalle": {
-      "what": "The whole notice or alert. Esc, the × or tapping outside closes it. A reviewed notice can be sent back to pending and returns to the bell.",
+      "what": "The whole notice, alert or request. Esc, the × or tapping outside closes it. A reviewed notice can be sent back to pending and returns to the bell; a request to decide is answered here and the table updates.",
       "example": "Access changed › and 68 more changes › ✓"
     },
     "noticeFull": {

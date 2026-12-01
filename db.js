@@ -4637,6 +4637,27 @@ function listPendingChangesRequestedBy(clientId, userId, statuses) {
     `).all(clientId, userId, ...statuses);
 }
 
+// «Mis Notificaciones» (pantalla completa) › Solicitudes y Autorizar: el histórico de los últimos `days` días, sin el tope de 50 de la campana.
+const notifHistoryCutoff = (days) => new Date(Date.now() - Math.max(1, Number(days) || 365) * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+// lo que pedí yo, pendiente o ya contestado
+function listPendingChangesHistoryRequestedBy(clientId, userId, days = 365) {
+    return db.prepare(`
+        SELECT * FROM pending_changes
+        WHERE client_id = ? AND requested_by_user_id = ? AND requested_at >= ?
+        ORDER BY COALESCE(resolved_at, requested_at) DESC, id DESC
+        LIMIT 1000
+    `).all(clientId, userId, notifHistoryCutoff(days));
+}
+// lo que ya decidí yo (autorizado o rechazado)
+function listPendingChangesResolvedBy(clientId, userId, days = 365) {
+    return db.prepare(`
+        SELECT * FROM pending_changes
+        WHERE client_id = ? AND resolved_by_user_id = ? AND status IN ('approved', 'rejected') AND resolved_at >= ?
+        ORDER BY resolved_at DESC, id DESC
+        LIMIT 1000
+    `).all(clientId, userId, notifHistoryCutoff(days));
+}
+
 function markPendingChangesSeenForRequester(clientId, userId) {
     db.prepare(`
         UPDATE pending_changes SET seen_at = datetime('now')
@@ -8448,13 +8469,21 @@ function listPendingAssetAuthorizations(clientId, forTestAccount = false) {
     return db.prepare("SELECT * FROM asset_authorizations WHERE client_id = ? AND is_test_data = ? AND status = 'pending' ORDER BY id ASC LIMIT 200").all(clientId, forTestAccount ? 1 : 0);
 }
 // Lo que pidió una persona: pendientes (pestaña Solicitudes) o ya resueltas (pestaña Avisos). Las que se autorizó ella sola no avisan nada.
-function listAssetAuthorizationsRequestedBy(clientId, userId, statuses, forTestAccount = false) {
+function listAssetAuthorizationsRequestedBy(clientId, userId, statuses, forTestAccount = false, limit = 50) {
     const placeholders = statuses.map(() => '?').join(',');
     return db.prepare(`
         SELECT * FROM asset_authorizations
         WHERE client_id = ? AND is_test_data = ? AND requested_by_user_id = ? AND auto = 0 AND status IN (${placeholders})
-        ORDER BY COALESCE(resolved_at, created_at) DESC, id DESC LIMIT 50
-    `).all(clientId, forTestAccount ? 1 : 0, userId, ...statuses);
+        ORDER BY COALESCE(resolved_at, created_at) DESC, id DESC LIMIT ?
+    `).all(clientId, forTestAccount ? 1 : 0, userId, ...statuses, Math.max(1, Math.min(Number(limit) || 50, 1000)));
+}
+// lo que ya decidí yo (Mis Notificaciones › Autorizar): las que se autorizó alguien solo (auto) no cuentan como decisión
+function listAssetAuthorizationsResolvedBy(clientId, userId, forTestAccount = false, days = 365) {
+    return db.prepare(`
+        SELECT * FROM asset_authorizations
+        WHERE client_id = ? AND is_test_data = ? AND resolved_by_user_id = ? AND auto = 0 AND status IN ('approved', 'rejected') AND resolved_at >= ?
+        ORDER BY resolved_at DESC, id DESC LIMIT 1000
+    `).all(clientId, forTestAccount ? 1 : 0, userId, notifHistoryCutoff(days));
 }
 function markAssetAuthorizationsSeenForRequester(clientId, userId) {
     db.prepare("UPDATE asset_authorizations SET requester_seen_at = datetime('now') WHERE client_id = ? AND requested_by_user_id = ? AND status != 'pending' AND requester_seen_at IS NULL").run(clientId, userId);
@@ -10175,6 +10204,9 @@ function resolveEscalationHolder(clientId, fromUserId) {
     return null;
 }
 
+// Quién decidió (Mis Notificaciones › Autorizar › decididas por mí). Las ya resueltas antes de esta columna quedan sin ella: ahí se toma como quien decidió a la última persona que la tenía en sus manos (current_holder_user_id).
+if (!db.prepare('PRAGMA table_info(catalog_value_requests)').all().some((c) => c.name === 'resolved_by_user_id')) db.exec('ALTER TABLE catalog_value_requests ADD COLUMN resolved_by_user_id INTEGER');
+
 function getCatalogValueRequestById(id, clientId) {
     return db.prepare('SELECT * FROM catalog_value_requests WHERE id = ? AND client_id = ?').get(id, clientId);
 }
@@ -10188,6 +10220,15 @@ function listCatalogValueRequestsBySubmitter(clientId, requestedByUserId, status
     const placeholders = statuses.map(() => '?').join(',');
     return db.prepare(`SELECT * FROM catalog_value_requests WHERE client_id = ? AND requested_by_user_id = ? AND status IN (${placeholders}) ORDER BY created_at DESC`)
         .all(clientId, requestedByUserId, ...statuses);
+}
+// lo que ya decidí yo (Mis Notificaciones › Autorizar). Las anteriores a la columna resolved_by_user_id cuentan para quien la tenía en sus manos al resolverse.
+function listCatalogValueRequestsResolvedBy(clientId, userId, days = 365) {
+    return db.prepare(`
+        SELECT * FROM catalog_value_requests
+        WHERE client_id = ? AND status IN ('approved', 'rejected') AND resolved_at >= ?
+          AND (resolved_by_user_id = ? OR (resolved_by_user_id IS NULL AND current_holder_user_id = ?))
+        ORDER BY resolved_at DESC, id DESC LIMIT 1000
+    `).all(clientId, notifHistoryCutoff(days), userId, userId);
 }
 
 // Full history, any status/holder -- Base de Datos de Solicitudes' own data
@@ -10300,14 +10341,14 @@ function approveCatalogValueRequest(id, clientId, approverUserId, approverLabel,
     if (!request) return null;
     const category = createArticleCategory({ clientId, categoryType: request.category_type, isTestData: !!request.is_test_data });
     updateArticleCategory(category.id, clientId, { name: request.requested_name, description: description || '', status: 'active' }, !!request.is_test_data);
-    db.prepare("UPDATE catalog_value_requests SET status = 'approved', resulting_category_id = ?, resolved_at = datetime('now') WHERE id = ? AND client_id = ?")
-        .run(category.id, id, clientId);
+    db.prepare("UPDATE catalog_value_requests SET status = 'approved', resulting_category_id = ?, resolved_at = datetime('now'), resolved_by_user_id = ? WHERE id = ? AND client_id = ?")
+        .run(category.id, approverUserId || null, id, clientId);
     logCatalogValueRequestHop(id, { fromLabel: approverLabel, toLabel: '', action: 'approved' });
     return { request: getCatalogValueRequestById(id, clientId), category: getArticleCategoryById(category.id, clientId, !!request.is_test_data) };
 }
 
-function rejectCatalogValueRequest(id, clientId, approverLabel) {
-    db.prepare("UPDATE catalog_value_requests SET status = 'rejected', resolved_at = datetime('now') WHERE id = ? AND client_id = ?").run(id, clientId);
+function rejectCatalogValueRequest(id, clientId, approverLabel, approverUserId = null) {
+    db.prepare("UPDATE catalog_value_requests SET status = 'rejected', resolved_at = datetime('now'), resolved_by_user_id = ? WHERE id = ? AND client_id = ?").run(approverUserId || null, id, clientId);
     logCatalogValueRequestHop(id, { fromLabel: approverLabel, toLabel: '', action: 'rejected' });
     return getCatalogValueRequestById(id, clientId);
 }
@@ -13983,6 +14024,15 @@ function listColorNotificationsForUser({ userId, isSuperAdmin = false }) {
         else if (mine && (r.status === 'approved' || r.status === 'rejected') && (r.decidedAt || '') >= cutoff) out.avisos.push(item);
     });
     return out;
+}
+// Mis Notificaciones (pantalla completa): las solicitudes de orden y color que pedí yo o que decidí yo en los últimos `days` días (la campana solo trae 30 días de lo resuelto).
+function listColorRequestsHistoryForUser({ userId, days = 365 }) {
+    return db.prepare(`
+        ${COLOR_REQUEST_SELECT}
+        WHERE r.scope IN ('saas', 'master', 'level') AND COALESCE(r.decided_at, r.created_at) >= ?
+          AND (r.requested_by_user_id = ? OR (r.decided_by_user_id = ? AND r.status IN ('approved', 'rejected')))
+        ORDER BY r.id DESC LIMIT 1000
+    `).all(notifHistoryCutoff(days), userId, userId);
 }
 function markColorRequestsSeen(userId) {
     db.prepare(`
@@ -23719,6 +23769,11 @@ function listSupportAccessRequests(caseId) {
 function listPendingSupportAccessRequests(clientId, isTestAccount) {
     return db.prepare("SELECT r.*, c.record_number, c.reporter_name, c.screen_node, c.action_leaf, c.screen_label FROM support_access_requests r JOIN support_cases c ON c.id = r.case_id WHERE r.client_id = ? AND r.status = 'pending' AND c.is_test_data = ? ORDER BY r.id ASC").all(clientId, isTestAccount ? 1 : 0);
 }
+// lo que ya decidió esta persona (Mis Notificaciones › Autorizar); los que se cerraron solos («Sistema») no tienen quién y no salen
+function listSupportAccessResolvedBy(clientId, userId, isTestAccount, days = 365) {
+    return db.prepare("SELECT r.*, c.record_number, c.reporter_name, c.screen_node, c.action_leaf, c.screen_label FROM support_access_requests r JOIN support_cases c ON c.id = r.case_id WHERE r.client_id = ? AND c.is_test_data = ? AND r.status IN ('granted', 'partial', 'declined') AND r.resolved_by_user_id = ? AND r.resolved_at >= ? ORDER BY r.resolved_at DESC, r.id DESC LIMIT 1000")
+        .all(clientId, isTestAccount ? 1 : 0, userId, notifHistoryCutoff(days));
+}
 function getSupportAccessRequest(id) {
     return db.prepare('SELECT r.*, c.record_number, c.reporter_name, c.screen_node, c.action_leaf, c.screen_label FROM support_access_requests r JOIN support_cases c ON c.id = r.case_id WHERE r.id = ?').get(id) || null;
 }
@@ -25006,6 +25061,7 @@ module.exports = {
     setFixedAssetUseAuth,
     listPendingAssetAuthorizations,
     listAssetAuthorizationsRequestedBy,
+    listAssetAuthorizationsResolvedBy,
     markAssetAuthorizationsSeenForRequester,
     assetAuthorizationSummaryMap,
     ASSET_MODEL_FACES,
@@ -25058,6 +25114,7 @@ module.exports = {
     getCatalogValueRequestById,
     listCatalogValueRequestsForHolder,
     listCatalogValueRequestsBySubmitter,
+    listCatalogValueRequestsResolvedBy,
     listAllCatalogValueRequests,
     listCatalogValueRequestHops,
     createCatalogValueRequest,
@@ -25086,6 +25143,8 @@ module.exports = {
     resolvePendingChange,
     getLastChangedBy,
     listPendingChangesRequestedBy,
+    listPendingChangesHistoryRequestedBy,
+    listPendingChangesResolvedBy,
     markPendingChangesSeenForRequester,
     getJobPositionByIdAnyClient,
     isClientLayoutLevel,
@@ -25342,6 +25401,8 @@ module.exports = {
     getColorRequest,
     listColorRequestsForUser,
     listColorNotificationsForUser,
+    listColorRequestsHistoryForUser,
+    listSupportAccessResolvedBy,
     markColorRequestsSeen,
     publishColorUpdate,
     publishOrderUpdate,

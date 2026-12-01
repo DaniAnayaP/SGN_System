@@ -15559,8 +15559,8 @@ function renderActiveNotificationTab() {
         if (items.some((a) => a.reviewable)) notificationsListEl.prepend(buildNoticesBar());
         notificationsListEl.appendChild(buildNoticesHistButton());
     }
-    // la pantalla completa con todo el historial (Avisos y Alertas)
-    if (currentRole !== 'admin' && (activeNotificationTab === 'avisos' || activeNotificationTab === 'alertas')) notificationsListEl.appendChild(buildNoticesFullLink(activeNotificationTab));
+    // la pantalla completa con todo el historial (Avisos, Alertas, Solicitudes y Autorizar)
+    if (currentRole !== 'admin' && ['avisos', 'alertas', 'solicitudes', 'autorizar'].includes(activeNotificationTab)) notificationsListEl.appendChild(buildNoticesFullLink(activeNotificationTab));
     // Alertas y Avisos se marcan como vistos al VER la pestaña, o sea con la campana abierta (Daniel, 2026-11-30, «¿por qué si tiene 3 avisos pendientes no marca en la campanita?»): antes se marcaban
     // también al cargar la página con la campana cerrada, y el globito se apagaba sin que nadie hubiera abierto la pestaña.
     // Los avisos con «Ya lo revisé» (reviewable) NO se marcan solos: los marca la persona.
@@ -18668,8 +18668,8 @@ function hasScreenAccess(activePage) {
     if (activePage === 'equipo-trabajo') return hasMainButtonPermission('equipo-trabajo');
     // Soporte.html (la página completa de la pestaña Soporte de la campana): con el permiso de esa pestaña en el árbol (Notificaciones › Soporte).
     if (activePage === 'support') return currentRole === 'admin' ? false : (hasMainButtonPermission('btn-notificaciones') && hasNotificationTabPermission('soporte'));
-    // Mis Notificaciones (MisNotificaciones.html, la pantalla completa de la campana): con el permiso de alguna de sus pestañas (Avisos o Alertas) en el árbol (Notificaciones); sin hoja nueva.
-    if (activePage === 'notificaciones') return currentRole === 'admin' ? false : (hasMainButtonPermission('btn-notificaciones') && (hasNotificationTabPermission('avisos') || hasNotificationTabPermission('alertas')));
+    // Mis Notificaciones (MisNotificaciones.html, la pantalla completa de la campana): con el permiso de alguna de sus pestañas (Avisos, Alertas, Solicitudes o Autorizar) en el árbol (Notificaciones); sin hoja nueva.
+    if (activePage === 'notificaciones') return currentRole === 'admin' ? false : (hasMainButtonPermission('btn-notificaciones') && ['avisos', 'alertas', 'solicitudes', 'autorizar'].some((tab) => hasNotificationTabPermission(tab)));
     // Todos mis botones (MisBotones.html, «＋ Todos mis botones…» del menú Configuración botones): la abre quien ve ese menú (Configuración › Configuración botones en el árbol); sin hoja nueva.
     if (activePage === 'mis-botones') return currentRole === 'admin' ? true : (hasSettingsSubPermission('btn-config-botones') || adminButtonConfigHasShortcut());
     // La pantalla de UN caso de soporte (OpTISoporteCaso.html) la abre quien reportó el caso (desde «Soporte», sin ninguna hoja del árbol), el equipo y quien ve Soportes cerrados: el servidor decide quién abre cada caso.
@@ -19609,6 +19609,13 @@ window.Dashboard = {
     // Mis Notificaciones (pantalla completa de la campana, MisNotificaciones.js) arma sus renglones con los mismos de la campana
     renderTreeNoticeRow,
     renderAlertRow,
+    // Solicitudes y Autorizar en pantalla completa: los mismos renglones (y botones) de la campana
+    renderRequestRow,
+    renderNotificationRow,
+    renderCatalogRequestRow,
+    renderAssetAuthRow,
+    renderColorRequestRow,
+    renderSupportAccessRow,
     buildNoticeCard,
     reviewNoticeIds,
     formatNotificationDate,

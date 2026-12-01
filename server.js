@@ -260,6 +260,7 @@ const {
     setFixedAssetUseAuth,
     listPendingAssetAuthorizations,
     listAssetAuthorizationsRequestedBy,
+    listAssetAuthorizationsResolvedBy,
     markAssetAuthorizationsSeenForRequester,
     assetAuthorizationSummaryMap,
     countAssetModelsByType,
@@ -311,6 +312,7 @@ const {
     getCatalogValueRequestById,
     listCatalogValueRequestsForHolder,
     listCatalogValueRequestsBySubmitter,
+    listCatalogValueRequestsResolvedBy,
     listAllCatalogValueRequests,
     listCatalogValueRequestHops,
     createCatalogValueRequest,
@@ -392,6 +394,8 @@ const {
     resolvePendingChange,
     getLastChangedBy,
     listPendingChangesRequestedBy,
+    listPendingChangesHistoryRequestedBy,
+    listPendingChangesResolvedBy,
     markPendingChangesSeenForRequester,
     createAccessDeniedAlert,
     isClientLayoutLevel,
@@ -478,6 +482,7 @@ const {
     getColorRequest,
     listColorRequestsForUser,
     listColorNotificationsForUser,
+    listColorRequestsHistoryForUser,
     markColorRequestsSeen,
     publishColorUpdate,
     publishOrderUpdate,
@@ -656,7 +661,7 @@ const {
     addSupportClosure, listSupportClosures, addSupportAttempt, listSupportAttempts, setSupportCaseConfirm, closeSupportCase, reopenSupportCase, resolveSupportGeneral, listSupportGeneralWorkingCases, closeSupportGeneralIfDone,
     setSupportCaseStatus, getSupportGeneral, getSupportGeneralById, listOpenSupportGenerals, listSupportGeneralCases, createSupportGeneral, linkSupportCasesToGeneral, markSupportCaseClassified, setSupportGeneralNotified, listSimilarSupportCases, getSupportUserRole, listSupportSameRolePeople,
     getSupportCaseById, listSupportPeople, getSupportPersonById, getSupportPerson, upsertSupportPerson, respondSupportPerson, markSupportPersonEscalated, listDueSupportPeople, listSupportAcceptedCaseIds, isSupportParticipant, listSupportUsersByIds, getSupportOrgChart,
-    listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
+    listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, listSupportAccessResolvedBy, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread, threadPushAudience, pushAccountOf, listAnnouncementPushItems, THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
 } = require('./db');
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
@@ -22433,7 +22438,7 @@ app.post('/api/business/catalog-requests/:id/reject', requireAuth, (req, res) =>
     if (!catalogValueRequestCanAuthorize(req, request.category_type)) {
         return res.status(403).json({ message: 'No tienes permiso para rechazar este catálogo.' });
     }
-    const updated = rejectCatalogValueRequest(req.params.id, req.user.clientId, changedByLabel(req));
+    const updated = rejectCatalogValueRequest(req.params.id, req.user.clientId, changedByLabel(req), req.user.sub);
     res.json({ request: mapCatalogValueRequestRecord(updated) });
 });
 
@@ -24242,6 +24247,60 @@ app.get('/api/business/notifications/alertas/history', requireAuth, (req, res) =
     const denied = listAccessDeniedAlertsForUser(req.user.clientId, req.user.sub, { limit: 500 }).filter((a) => String(a.created_at || '') >= cutoff);
     res.set('Cache-Control', 'no-store');
     res.json({ alerts: [...treeAlerts, ...denied] });
+});
+
+// Mis Notificaciones › Solicitudes y Autorizar (pantalla completa; Daniel, 2026-12-01: «¿por qué no veo los registros de estos 4?»).
+// Cada renglón viene envuelto: { kind, outcome, createdAt, doneAt, item } donde `item` es EXACTAMENTE lo que la campana arma para ese caso (así la pantalla reutiliza sus renglones y sus botones Autorizar / Rechazar):
+//   kind: 'field-change' (cambio de un dato), 'catalog-request' (valor nuevo de un catálogo), 'asset-auth' (uso o edición de un activo), 'color-request' (color u orden de un árbol) o 'support-access' (acceso que pidió la Mesa de ayuda).
+//   outcome: pending | approved | rejected | granted | partial | declined; doneAt = cuándo se contestó.
+// Solicitudes = lo que pedí yo (pendiente o ya contestado). Autorizar = lo que me toca decidir ahora (lo mismo que la campana) + lo que ya decidí yo. Todo de los últimos 12 meses, sin el tope de 50 de la campana.
+const notifWrap = (kind, outcome, createdAt, doneAt, item) => ({ kind, outcome, createdAt: createdAt || null, doneAt: doneAt || null, item });
+const notifStamp = (value) => (value ? String(value).replace('T', ' ').replace(/\.\d+/, '').replace('Z', '') : null);
+const assetAuthAsNotification = (r) => ({ ...mapAssetAuthorization(r), kind: 'asset-auth', authKind: r.kind, assetId: r.asset_id, assetCode: r.asset_code, assetLabel: r.asset_label, seen_at: r.requester_seen_at || null });
+const notifCutoffStamp = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+const recent = (createdAt, status, cutoff) => status === 'pending' || String(createdAt || '') >= cutoff;
+const colorRequestAsNotification = (r) => ({ ...r, canDecide: false, kind: 'color-request', seen_at: r.seenAt });
+app.get('/api/business/notifications/solicitudes/history', requireAuth, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const { clientId, sub: userId, isTestAccount } = req.user;
+    const cutoff = notifCutoffStamp(365);
+    const items = [];
+    listPendingChangesHistoryRequestedBy(clientId, userId, 365).forEach((r) => items.push(notifWrap('field-change', r.status, notifStamp(r.requested_at), notifStamp(r.resolved_at), { ...r, kind: 'field-change' })));
+    listCatalogValueRequestsBySubmitter(clientId, userId, ['pending', 'approved', 'rejected']).filter((r) => recent(r.created_at, r.status, cutoff))
+        .forEach((r) => items.push(notifWrap('catalog-request', r.status, notifStamp(r.created_at), notifStamp(r.resolved_at), { ...mapCatalogValueRequestRecord(r), kind: 'catalog-request' })));
+    listAssetAuthorizationsRequestedBy(clientId, userId, ['pending', 'approved', 'rejected'], isTestAccount, 1000).filter((r) => recent(r.created_at, r.status, cutoff))
+        .forEach((r) => items.push(notifWrap('asset-auth', r.status, notifStamp(r.created_at), notifStamp(r.resolved_at), assetAuthAsNotification(r))));
+    listColorRequestsHistoryForUser({ userId, days: 365 }).filter((r) => r.requestedById === userId)
+        .forEach((r) => items.push(notifWrap('color-request', r.status, notifStamp(r.createdAt), notifStamp(r.decidedAt), colorRequestAsNotification(r))));
+    res.set('Cache-Control', 'no-store');
+    res.json({ items });
+});
+app.get('/api/business/notifications/autorizar/history', requireAuth, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const { clientId, sub: userId, isTestAccount } = req.user;
+    const items = [];
+    // lo que me toca decidir ahora: exactamente lo que la campana trae en Autorizar
+    buildClientNotifications(req).autorizar.forEach((item) => {
+        const kind = item.kind || 'field-change';
+        const createdAt = kind === 'field-change' ? item.requested_at : item.createdAt;
+        items.push(notifWrap(kind, 'pending', notifStamp(createdAt), null, kind === 'field-change' ? { ...item, kind } : item));
+    });
+    // lo que ya decidí yo
+    listPendingChangesResolvedBy(clientId, userId, 365).forEach((r) => items.push(notifWrap('field-change', r.status, notifStamp(r.requested_at), notifStamp(r.resolved_at), { ...r, kind: 'field-change' })));
+    listCatalogValueRequestsResolvedBy(clientId, userId, 365).forEach((r) => items.push(notifWrap('catalog-request', r.status, notifStamp(r.created_at), notifStamp(r.resolved_at), { ...mapCatalogValueRequestRecord(r), kind: 'catalog-request' })));
+    listAssetAuthorizationsResolvedBy(clientId, userId, isTestAccount, 365).forEach((r) => items.push(notifWrap('asset-auth', r.status, notifStamp(r.created_at), notifStamp(r.resolved_at), assetAuthAsNotification(r))));
+    listColorRequestsHistoryForUser({ userId, days: 365 }).filter((r) => r.decidedById === userId && r.requestedById !== userId)
+        .forEach((r) => items.push(notifWrap('color-request', r.status, notifStamp(r.createdAt), notifStamp(r.decidedAt), colorRequestAsNotification(r))));
+    listSupportAccessResolvedBy(clientId, userId, isTestAccount, 365).forEach((r) => {
+        const item = {
+            id: r.id, kind: 'support-access', status: r.status, caseId: r.case_id, folio: supportFolio(r.record_number), targetName: r.reporter_name, screenLabel: r.screen_label || '', requestedBy: r.requested_by_name, note: r.note || '',
+            reason: r.reason || '', resolvedBy: r.resolved_by_name || '', createdAt: sqlUtcIso(r.created_at), resolvedAt: sqlUtcIso(r.resolved_at),
+            items: parseJsonOr(r.items, []).map((i) => ({ code: i.code, labelKey: i.labelKey || '', done: false, grantable: false })), granted: parseJsonOr(r.granted, []), skipped: parseJsonOr(r.skipped, []),
+        };
+        items.push(notifWrap('support-access', r.status, notifStamp(r.created_at), notifStamp(r.resolved_at), item));
+    });
+    res.set('Cache-Control', 'no-store');
+    res.json({ items });
 });
 
 const PORT = process.env.PORT || 3000;
