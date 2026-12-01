@@ -15412,6 +15412,10 @@ function getSingleSelectedCostCenterId() {
     const chosen = sidebarCostCenters.filter((cc) => isCostCenterSelected(cc.id));
     return chosen.length === 1 ? chosen[0].id : null;
 }
+// Cuántos centros de costos tiene disponibles esta cuenta (los que puede ver): 0 = no tiene ninguno y el selector de arriba ni siquiera sale (el Layout lo avisa en vez de pedir que elijan uno).
+function getAvailableCostCenterCount() {
+    return sidebarCostCenters.length;
+}
 // Los centros de costos marcados en el selector de arriba: null = todos; si no, la lista de ids. Las listas de Almacenes y Sub almacenes solo muestran lo de esos centros.
 function getSelectedCostCenterIds() {
     return selectedCostCenterIds === 'all' ? null : Array.from(selectedCostCenterIds);
@@ -18538,6 +18542,7 @@ window.Dashboard = {
     setColumnClassMeta,
     reapplyColumnFilters,
     getSingleSelectedCostCenterId,
+    getAvailableCostCenterCount,
     setBreadcrumbSuffix,
     getSelectedCostCenterIds,
     enabledCodesParam,

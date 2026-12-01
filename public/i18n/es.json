@@ -3391,6 +3391,8 @@
     "layoutVista3DBtn": "Ver el Layout en 3D",
     "layoutElegirCentroTitulo": "Elige un centro de costos",
     "layoutElegirCentroTexto": "Un Layout es de un solo centro de costos a la vez. Elige uno en el selector de arriba para ver o crear su Layout.",
+    "layoutSinCentroTitulo": "No tienes ningún centro de costos",
+    "layoutSinCentroTexto": "Un Layout es de un centro de costos y a tu cuenta todavía no se le ha dado ninguno. Pídele a tu administrador que te lo asigne en Mi Recurso Humano › Asignación a laborar y que te dé su acceso.",
     "layoutCambiarCentroConfirm": "Tienes cambios sin guardar en este Layout. Si cambias de centro de costos se descartan. ¿Cambiar de todos modos?",
     "layout3dCapasBtn": "Mostrar u ocultar las capas del 3D",
     "layoutBuscarBtn": "Buscar una zona o una huella",
@@ -20775,7 +20777,7 @@
       "example": "quieres revisar si las tarimas tienen el alto correcto: pasas a 3D y, si se ven como torres, corriges su alto en Huella."
     },
     "layoutChooseCenter": {
-      "what": "El Layout es de UN centro de costos (un sitio) a la vez. Aquí aparece cuando en el selector de centros de costos de arriba hay varios marcados o ninguno. Deja marcado uno solo para ver su Layout; si ese centro todavía no tiene Layout, podrás crearlo desde cero o cargar su plano, y quedará ligado a él. Lo que captures en un centro no aparece en los demás.",
+      "what": "El Layout es de UN centro de costos (un sitio) a la vez. Aquí aparece cuando en el selector de centros de costos de arriba hay varios marcados o ninguno. Si tu cuenta no tiene ningún centro de costos (y por eso no hay selector), el aviso lo dice: pídele a tu administrador que te asigne uno en Mi Recurso Humano › Asignación a laborar. Deja marcado uno solo para ver su Layout; si ese centro todavía no tiene Layout, podrás crearlo desde cero o cargar su plano, y quedará ligado a él. Lo que captures en un centro no aparece en los demás.",
       "example": "tienes Chihuahua y Puebla: marcas solo Puebla y ves el Layout de Puebla (vacío si aún no lo creas); marcas solo Chihuahua y vuelve el de Chihuahua."
     },
     "layout3dAssetsPick": {

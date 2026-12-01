@@ -3391,6 +3391,8 @@
     "layoutVista3DBtn": "View the Layout in 3D",
     "layoutElegirCentroTitulo": "Choose a cost center",
     "layoutElegirCentroTexto": "A Layout belongs to one cost center at a time. Choose one in the selector above to see or create its Layout.",
+    "layoutSinCentroTitulo": "You have no cost center",
+    "layoutSinCentroTexto": "A Layout belongs to a cost center and your account has not been given any yet. Ask your administrator to assign one in My Human Resources › Work assignment and to give you access to it.",
     "layoutCambiarCentroConfirm": "You have unsaved changes in this Layout. If you switch cost center they are discarded. Switch anyway?",
     "layout3dCapasBtn": "Show or hide the 3D layers",
     "layoutBuscarBtn": "Search a zone or a footprint",
@@ -20775,7 +20777,7 @@
       "example": "you want to check that the pallets have the right height: switch to 3D and, if they look like towers, fix their height in Footprint."
     },
     "layoutChooseCenter": {
-      "what": "A Layout belongs to ONE cost center (one site) at a time. This shows up when the cost center selector above has several checked or none. Keep only one checked to see its Layout; if that center has no Layout yet you can create it from scratch or load its plan, and it will be tied to it. Whatever you capture in one center does not show up in the others.",
+      "what": "A Layout belongs to ONE cost center (one site) at a time. This shows up when the cost center selector above has several checked or none. If your account has no cost center at all (so there is no selector), the notice says so: ask your administrator to assign one in My Human Resources › Work assignment. Keep only one checked to see its Layout; if that center has no Layout yet you can create it from scratch or load its plan, and it will be tied to it. Whatever you capture in one center does not show up in the others.",
       "example": "you have Chihuahua and Puebla: check only Puebla and you see Puebla's Layout (empty until you create it); check only Chihuahua and Chihuahua's comes back."
     },
     "layout3dAssetsPick": {

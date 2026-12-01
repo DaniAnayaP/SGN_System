@@ -5293,6 +5293,15 @@ function showChooseCenter() {
     $('layout-empty').hidden = true;
     $('layout-editor').hidden = true;
     $('layout-plan-width').hidden = true;
+    // sin NINGÚN centro disponible no hay selector arriba: el aviso lo dice (y cómo pedirlo) en vez de mandar a elegir uno; el data-i18n va con el texto para que cambiar de idioma lo mantenga
+    const none = Dashboard.getAvailableCostCenterCount ? Dashboard.getAvailableCostCenterCount() === 0 : false;
+    const kind = none ? 'layoutSinCentro' : 'layoutElegirCentro';
+    [['layout-choose-title', 'Titulo'], ['layout-choose-text', 'Texto']].forEach(([id, part]) => {
+        const el = $(id);
+        if (!el) return;
+        el.setAttribute('data-i18n', `main.${kind}${part}`);
+        el.textContent = t(`main.${kind}${part}`);
+    });
     $('layout-choose-center').hidden = false;
     renderKpis();
 }
