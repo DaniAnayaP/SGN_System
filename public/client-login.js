@@ -109,6 +109,23 @@
     if (!show.forgot) hide(one('.forgot-link', loginBox));
     if (!show.language) hide(document.getElementById('lang-toggle'));
     if (!show.appLink) hide(document.getElementById('open-app-link'));
+    // El botón de «abrir la app» lleva el ÍCONO DE LA APP DE ESTA EMPRESA (el mismo que queda al instalarla), no el de SGN, y su nombre dice a quién instala (Daniel, 2026-11-30). Si la empresa aún no publicó su ícono, esa dirección sirve el de SGN.
+    {
+        const appLink = document.getElementById('open-app-link');
+        if (appLink && typeof cfg.iconUrl === 'string' && /^\/c\/[a-z0-9-]+\/icon-192\.png(\?v=[A-Za-z0-9]+)?$/.test(cfg.iconUrl)) {
+            const img = appLink.querySelector('img');
+            if (img) { img.src = cfg.iconUrl; img.alt = ''; }
+            appLink.removeAttribute('data-i18n-aria'); // el nombre lo pone este archivo (con el de la empresa), no el diccionario
+            const who = cfg.shortName || cfg.name || '';
+            const setLabel = () => {
+                const en = (localStorage.getItem('lang') || '') === 'en';
+                const label = en ? `Install the ${who} app` : `Instalar la app de ${who}`;
+                appLink.setAttribute('aria-label', label); appLink.title = label;
+            };
+            setLabel();
+            document.addEventListener('sgn-lang', setLabel); // al cambiar el idioma
+        }
+    }
     if (!show.social) {
         container.querySelectorAll('.social-icons a:not(.sgn-app)').forEach(hide);
         container.querySelectorAll('p[data-i18n="login.orLoginWith"], p[data-i18n="login.orRegisterWith"]').forEach(hide);

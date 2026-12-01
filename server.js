@@ -3509,6 +3509,8 @@ function clPageHtml(view) {
     if (!clPageTemplate) clPageTemplate = fs.readFileSync(path.join(PUBLIC_DIR, 'Login.html'), 'utf8').replace(/(\s(?:src|href))="(?!\/|#|[a-z][a-z0-9+.-]*:)([^"]*)"/gi, '$1="/$2"');
     const data = {
         slug: view.slug, name: view.displayName, nameUpper: view.nameUpper, greetText: view.greetText, forgotText: view.forgotText, adds: view.adds.web, logoUrl: view.logoUrl, diagonal: view.diagonal,
+        // el ícono de la app de la empresa (el mismo del manifiesto: lo que queda al instalarla) para el botón de «abrir la app» del inicio de sesión (Daniel, 2026-11-30); si aún no publicó uno, esa dirección sirve el de SGN
+        shortName: view.shortName || '', iconUrl: `/c/${view.slug}/icon-192.png${view.iconVersion ? `?v=${view.iconVersion}` : ''}`,
         texts: { greeting: view.texts.greeting, welcome: view.texts.welcome, formTitle: view.texts.formTitle },
         show: { forgot: view.show.forgot, register: view.show.register, social: view.show.social, language: view.show.language, appLink: view.show.appLink },
     };

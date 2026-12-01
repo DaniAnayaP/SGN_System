@@ -1607,6 +1607,17 @@
         .msg-status-btn span{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
         .msg-status-btn{ padding: 0.4rem; }
     }
+    /* El encabezado de Conecta (Daniel, 2026-11-30: «se ve cortado, muy ancho»): «.btn» (más abajo en otra hoja) le ganaba a «.msg-new» y dejaba el botón en bloque con el relleno grande, así que «Nuevo mensaje ▾» se partía en dos renglones
+       (183 × 62 px) y le quitaba el lugar al título («Conec…»). El selector largo le gana; el título ya no se encoge de lo que dice «Conecta» y las pestañas pasan a un segundo renglón en vez de cortarse. */
+    .msg-panel .msg-head > .msg-title{ min-width: 4.6rem; }
+    .msg-panel .msg-head .msg-new{ display: inline-flex; align-items: center; width: auto; height: auto; min-height: 0; padding: 0.3rem 0.75rem; gap: 0.35rem; font-size: 0.74rem; line-height: 1.2; border-radius: 999px; white-space: nowrap; flex-wrap: nowrap; flex-shrink: 0; }
+    .msg-panel .msg-head .msg-new i{ font-size: 0.95rem; }
+    .msg-panel .msg-tabs{ flex-wrap: wrap; row-gap: 0; overflow-x: visible; }
+    @media (max-width: 30rem){
+        .msg-panel .msg-head .msg-new .msg-new-label{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+        .msg-panel .msg-head .msg-new{ padding: 0.35rem 0.6rem; }
+        .msg-panel .msg-tab{ padding: 0.4rem 0.45rem; font-size: 0.74rem; }
+    }
     .pres-card-link{ cursor: pointer; }
     .pres-card-link:hover b{ text-decoration: underline; }
     .pres-opt{ display: flex; align-items: flex-start; gap: 0.55rem; padding: 0.35rem 0; cursor: pointer; font-size: 0.84rem; }

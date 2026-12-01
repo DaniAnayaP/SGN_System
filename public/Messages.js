@@ -854,7 +854,7 @@ function newButtonHtml() {
     if (!opts.length) return '';
     const single = opts.length === 1 ? ` data-single="${opts[0][0]}"` : '';
     const menu = opts.length > 1 ? `<div class="msg-newmenu" role="menu" hidden>${opts.map(([key, label, hint]) => `<button type="button" role="menuitem" data-msg-new="${key}"><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></button>`).join('')}</div>` : '';
-    return `<span class="msg-newwrap"><button type="button" class="btn btn-secondary msg-new" data-msg-act="newmenu"${single} aria-haspopup="${opts.length > 1}" aria-expanded="false" data-help-key="msgNew"><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.msgNew'))}${opts.length > 1 ? ' <i class="bx bx-chevron-down" aria-hidden="true"></i>' : ''}</button>${menu}</span>`;
+    return `<span class="msg-newwrap"><button type="button" class="btn btn-secondary msg-new" data-msg-act="newmenu"${single} aria-haspopup="${opts.length > 1}" aria-expanded="false" data-help-key="msgNew"><i class="bx bx-edit" aria-hidden="true"></i> <span class="msg-new-label">${esc(t('main.msgNew'))}</span>${opts.length > 1 ? ' <i class="bx bx-chevron-down" aria-hidden="true"></i>' : ''}</button>${menu}</span>`;
 }
 function setHead(html, inChat) {
     setTimeout(drawCallBanner, 80); // el banner de «llamada en curso» se dibuja cuando ya está la conversación

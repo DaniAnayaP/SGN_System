@@ -17,7 +17,7 @@
     "registerButton": "Register",
     "orLoginWith": "or login with social platforms",
     "openApp": "Open app",
-    "installManually": "To install the app, use your browser's install icon (next to the address bar) or the ··· menu → \"Install app\".",
+    "installManually": "To install the app, use your browser's install icon (next to the address bar) or the ··· menu → \"Install app\". If you already installed it, open it from your Start menu or from your browser's app list (in Chrome: chrome://apps).",
     "installIos": "On iPhone: tap the Share button (the box with the arrow pointing up) and choose \"Add to Home Screen\".",
     "accessTagline": "Business Management System",
     "accessButton": "Access",
@@ -6296,6 +6296,33 @@
     "anBkErr_GROUP": "That formula groups things differently (for example A + B × C: the × would be done first). Here it is calculated from top to bottom: arrange it so each operation uses the previous one, like =(A+B)*C.",
     "anBkErr_TOOMANY": "A column fits up to {a} calculations.",
     "anBkErr_BLOCKS": "Each calculation accepts up to 10 blocks of columns.",
+    "anBlockFn_months": "How many months since the first consumption",
+    "anBkW_months": "how many months there are since the first consumption in {cols}",
+    "anBkWFromFirst": ", from the first month with consumption of each row",
+    "anBkWToLast": "to the last month",
+    "anBkLast": "last month",
+    "anBkToLast": "The last month there is",
+    "anBkFromFirstAdd": "from the first consumption",
+    "anBkFromFirstOn": "from the first consumption",
+    "anBkNoFrom": "Remove \"from the first consumption\"",
+    "anBkModeLabel": "Columns are found:",
+    "anBkMode_months": "By months",
+    "anBkMode_names": "By name",
+    "anBkMode_pos": "By position (like Excel)",
+    "anBkMonthsNote": "Months are found by their name and in date order, not by their letter: if you move, add or remove columns, the formula stays the same. With \"The last month there is\", a new month joins by itself.",
+    "anBkNamesNote": "Each column is found by its name, wherever it is. It also works for columns that are not months.",
+    "anBkPosNote": "It goes by where the columns are: if you move them, the formula changes group. Use it only if the order will not be touched.",
+    "anBkToday": "today",
+    "anBkLegendNames": "By name (not by letter): {list}",
+    "anBkTip_from": "Trims each row from its first value above 0 to the end; then you put any function on it",
+    "anBkTip_cols": "Counts how many columns are left",
+    "anBkErr_NAMENONE": "I can't find the column \"{a}\".",
+    "anBkErr_NAMEDUP": "Several columns are called \"{a}\": use its month or its letter.",
+    "anBkErr_MONTHNONE": "There are no columns for the month \"{a}\" in this table.",
+    "anBkErr_FROMOUT": "DESDE.CONSUMO goes inside a function, for example =SUMA(DESDE.CONSUMO([jun-24]:[último])).",
+    "anBkErr_FROMMIX": "Put DESDE.CONSUMO once with all the columns: =SUMA(DESDE.CONSUMO(a;b)).",
+    "anBkErr_COLSFROM": "COLUMNAS goes with DESDE.CONSUMO: =COLUMNAS(DESDE.CONSUMO([jun-24]:[último])).",
+    "anBkErr_BRACKET": "A closing bracket ] is missing.",
     "anMarkHelp": "Mark the block: click the first column and then the last one (or Shift + click).",
     "anMarkInfo": "{from} → {to} · {n} columns",
     "anMarkOne": "{from} · 1 column",
@@ -16455,6 +16482,22 @@
     "analisis_bkAddPiece": {
       "what": "Adds another calculation row to the column and joins it to the one above with +, −, × or ÷. It is calculated from top to bottom.",
       "example": "to «the sum from January to June» you add «divided by» the number of months."
+    },
+    "analisis_bkFrom": {
+      "what": "Mark this row so each row starts counting at its first month with consumption (the first one above 0). The zeros and blanks before it do not count; the ones in the middle and at the end do, because they are months without consumption. It works with sum, average, minimum, maximum, median and for counting; in the formula it is written DESDE.CONSUMO(columns).",
+      "example": "the average of Jun-24 to Oct-26 of an item that started to be consumed in Aug-24 is calculated from Aug-24, not from Jun-24."
+    },
+    "analisis_bkMode": {
+      "what": "Choose how the columns of this row are found. \"By months\" (recommended) uses the month in each column's name and orders them by date, wherever each one is; \"By name\" uses the columns you pick, wherever they are; \"By position\" uses where the columns are, like Excel, and breaks if you move them.",
+      "example": "\"Jun-24 to Oct-26\" gives the same even if you rearrange the columns."
+    },
+    "analisis_bkMonthFrom": {
+      "what": "The first month of the block. The columns whose name has that month and all the following ones in date order are used.",
+      "example": "Jun-24."
+    },
+    "analisis_bkMonthTo": {
+      "what": "The last month of the block. \"The last month there is\" makes a new month you load join the formula by itself; if you pick a month, the block ends there.",
+      "example": "The last month there is: today Oct-26; after loading Nov-26, up to Nov-26."
     },
     "analisis_bkCond": {
       "what": "Adds a condition to this row so the calculation uses only the columns that meet it.",

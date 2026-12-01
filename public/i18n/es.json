@@ -17,7 +17,7 @@
     "registerButton": "Registrarse",
     "orLoginWith": "o inicia sesión con redes sociales",
     "openApp": "Abrir app",
-    "installManually": "Para instalar la app, usa el ícono de instalar de tu navegador (junto a la barra de direcciones) o el menú ··· → \"Instalar app\".",
+    "installManually": "Para instalar la app, usa el ícono de instalar de tu navegador (junto a la barra de direcciones) o el menú ··· → \"Instalar app\". Si ya la instalaste, ábrela desde tu menú Inicio o desde la lista de apps de tu navegador (en Chrome: chrome://apps).",
     "installIos": "En iPhone: toca el botón Compartir (el cuadro con la flecha hacia arriba) y elige «Agregar a pantalla de inicio».",
     "accessTagline": "Sistema de Gestión de Negocios",
     "accessButton": "Acceder",
@@ -6295,6 +6295,33 @@
     "anBkErr_GROUP": "Esa fórmula agrupa de otra forma (por ejemplo A + B × C: el × se haría primero). Aquí se calcula de arriba hacia abajo: acomódala para que cada operación use lo anterior, como =(A+B)*C.",
     "anBkErr_TOOMANY": "Caben hasta {a} cálculos en una columna.",
     "anBkErr_BLOCKS": "Cada cálculo admite hasta 10 bloques de columnas.",
+    "anBlockFn_months": "Cuántos meses desde su primer consumo",
+    "anBkW_months": "cuántos meses hay desde su primer consumo en {cols}",
+    "anBkWFromFirst": ", desde el primer mes con consumo de cada renglón",
+    "anBkWToLast": "al último mes",
+    "anBkLast": "último mes",
+    "anBkToLast": "El último mes que haya",
+    "anBkFromFirstAdd": "desde su primer consumo",
+    "anBkFromFirstOn": "desde su primer consumo",
+    "anBkNoFrom": "Quitar «desde su primer consumo»",
+    "anBkModeLabel": "Las columnas se buscan:",
+    "anBkMode_months": "Por meses",
+    "anBkMode_names": "Por nombre",
+    "anBkMode_pos": "Por posición (como Excel)",
+    "anBkMonthsNote": "Los meses se buscan por su nombre y en orden de fechas, no por su letra: si mueves, agregas o quitas columnas, la fórmula sigue igual. Con «El último mes que haya», un mes nuevo entra solo.",
+    "anBkNamesNote": "Cada columna se busca por su nombre, esté donde esté. Sirve también para columnas que no son meses.",
+    "anBkPosNote": "Va por el lugar de las columnas: si las mueves, la fórmula cambia de grupo. Úsala solo si el orden no se va a tocar.",
+    "anBkToday": "hoy",
+    "anBkLegendNames": "Por nombre (no por letra): {list}",
+    "anBkTip_from": "Recorta cada renglón desde su primer valor mayor que 0 hasta el final; después le pones cualquier función",
+    "anBkTip_cols": "Cuenta cuántas columnas quedaron",
+    "anBkErr_NAMENONE": "No encuentro la columna «{a}».",
+    "anBkErr_NAMEDUP": "Hay varias columnas llamadas «{a}»: usa su mes o su letra.",
+    "anBkErr_MONTHNONE": "No hay columnas del mes «{a}» en esta tabla.",
+    "anBkErr_FROMOUT": "DESDE.CONSUMO va dentro de una función, por ejemplo =SUMA(DESDE.CONSUMO([jun-24]:[último])).",
+    "anBkErr_FROMMIX": "Pon DESDE.CONSUMO una sola vez con todas las columnas: =SUMA(DESDE.CONSUMO(a;b)).",
+    "anBkErr_COLSFROM": "COLUMNAS va con DESDE.CONSUMO: =COLUMNAS(DESDE.CONSUMO([jun-24]:[último])).",
+    "anBkErr_BRACKET": "Falta cerrar un corchete ].",
     "anMarkHelp": "Marca el bloque: clic en la primera columna y clic en la última (o Mayús + clic).",
     "anMarkInfo": "{from} → {to} · {n} columnas",
     "anMarkOne": "{from} · 1 columna",
@@ -16455,6 +16482,22 @@
     "analisis_bkAddPiece": {
       "what": "Agrega otra fila de cálculo a la columna y la une con la de arriba con +, −, × o ÷. Se calcula de arriba hacia abajo.",
       "example": "a «la suma de enero a junio» le agregas «entre» el número de meses."
+    },
+    "analisis_bkFrom": {
+      "what": "Marca esta fila para que cada renglón empiece a contar en su primer mes con consumo (el primero mayor que 0). Los ceros y vacíos de antes no cuentan; los de en medio y los del final sí, porque son meses sin consumo. Sirve con suma, promedio, menor, mayor, mediana y para contar; en la fórmula se escribe DESDE.CONSUMO(columnas).",
+      "example": "el promedio de jun-24 a oct-26 de un artículo que empezó a consumirse en ago-24 se calcula desde ago-24, no desde jun-24."
+    },
+    "analisis_bkMode": {
+      "what": "Elige cómo se buscan las columnas de esta fila. «Por meses» (recomendada) usa el mes que dice el nombre de cada columna y los ordena por fecha, esté donde esté cada una; «Por nombre» usa las columnas que elijas, estén donde estén; «Por posición» usa el lugar de las columnas, como Excel, y se descompone si las mueves.",
+      "example": "«jun-24 a oct-26» da lo mismo aunque desordenes las columnas."
+    },
+    "analisis_bkMonthFrom": {
+      "what": "El primer mes del bloque. Se buscan las columnas cuyo nombre trae ese mes y todas las siguientes en orden de fechas.",
+      "example": "jun-24."
+    },
+    "analisis_bkMonthTo": {
+      "what": "El último mes del bloque. «El último mes que haya» hace que, cuando cargues un mes nuevo, entre solo a la fórmula; si eliges un mes, el bloque termina ahí.",
+      "example": "El último mes que haya: hoy oct-26; con una carga de nov-26, hasta nov-26."
     },
     "analisis_bkCond": {
       "what": "Agrega una condición a esta fila para que el cálculo use solo las columnas que la cumplan.",

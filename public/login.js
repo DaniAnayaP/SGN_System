@@ -109,6 +109,7 @@ function applyTranslations() {
     });
     const titleEl = document.querySelector('title[data-i18n]');
     if (titleEl) document.title = t(titleEl.dataset.i18n);
+    document.dispatchEvent(new Event('sgn-lang')); // client-login.js (el inicio de cada empresa) vuelve a poner el nombre del botón de la app en el idioma nuevo
 }
 
 let langSwitching = false;
@@ -399,7 +400,7 @@ document.getElementById('open-app-link')?.addEventListener('click', async (event
     // engagement heuristics are met — not guaranteed on a first visit, and
     // there's no API to trigger it on demand. A silent no-op here reads as
     // "the button is broken", so explain the manual path instead.
-    showToast(t('login.installManually'));
+    showToast(t('login.installManually'), 10000);
 });
 
 // --- Init ------------------------------------------------------------------

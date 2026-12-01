@@ -18,6 +18,7 @@
 //   sin argumento:                   sqrt, ln, log10, exp, abs
 // Una celda vacía o que no es número en cualquier columna usada deja el resultado vacío; dividir entre cero, un logaritmo de un número que no es positivo o una raíz negativa también (no se inventa nada).
 
+const BlockFormula = require('./public/BlockFormula.js'); // los meses por nombre (monthOfLabel, monthText): los mismos de la pantalla
 const MAX_ADDED = 40;
 const MAX_STEPS = 20;
 const MAX_NAME = 80;
@@ -36,7 +37,7 @@ const MAX_RULES = 20;
 const MAX_CONDS = 5;
 const MAX_TEXT = 80;
 const COND_OPS = new Set(['lt', 'lte', 'gt', 'gte', 'between', 'eq', 'neq', 'contains', 'empty', 'notEmpty', 'blankZero']);
-const BLOCK_FNS = new Set(['blank', 'filled', 'zero', 'meet', 'sum', 'avg', 'min', 'max', 'median']);
+const BLOCK_FNS = new Set(['blank', 'filled', 'zero', 'meet', 'sum', 'avg', 'min', 'max', 'median', 'months']); // 'months' = cuántos meses (columnas) hay desde su primer consumo hasta el final del bloque
 // «Cuántas cumplen…» necesita su condición; la suma, el promedio, el menor y el mayor la aceptan opcional («solo las que…»); el resto no la lleva (Daniel, 2026-11-27)
 const BLOCK_COND_FNS = new Set(['meet', 'sum', 'avg', 'min', 'max']);
 const BLOCK_COND_OPS = new Set(['eq', 'neq', 'lt', 'lte', 'gt', 'gte']);
@@ -162,10 +163,26 @@ function normalizeRules(raw) {
     }
     return rules;
 }
+// Un bloque se guarda de TRES formas (Daniel, 2026-11-30, «por meses»): por posición { from, to } (como siempre: las dos puntas en el orden del archivo), por MESES { mode:'months', from:'AAAA-MM', to:'AAAA-MM' | null }
+// (todas las columnas con ese mes en su nombre, en orden de fechas, esté donde esté cada una; to = null es «el último mes que haya») o por NOMBRE { mode:'names', keys:[…] } (esas columnas, estén donde estén).
+const PERIOD_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+const MAX_NAME_KEYS = 60;
 function normalizeBlocks(raw) {
     if (!Array.isArray(raw) || !raw.length || raw.length > MAX_BLOCKS) return null;
     const out = [];
     for (const b of raw) {
+        if (b && typeof b === 'object' && b.mode === 'months') {
+            if (typeof b.from !== 'string' || !PERIOD_RE.test(b.from)) return null;
+            const to = b.to === null || b.to === undefined || b.to === '' ? null : b.to;
+            if (to !== null && (typeof to !== 'string' || !PERIOD_RE.test(to))) return null;
+            out.push({ mode: 'months', from: b.from, to });
+            continue;
+        }
+        if (b && typeof b === 'object' && b.mode === 'names') {
+            if (!Array.isArray(b.keys) || !b.keys.length || b.keys.length > MAX_NAME_KEYS || b.keys.some((k) => typeof k !== 'string' || !COLUMN_KEY.test(k)) || new Set(b.keys).size !== b.keys.length) return null;
+            out.push({ mode: 'names', keys: b.keys.slice() });
+            continue;
+        }
         if (!b || typeof b !== 'object' || typeof b.from !== 'string' || !COLUMN_KEY.test(b.from)) return null;
         const to = typeof b.to === 'string' && b.to ? b.to : b.from;
         if (!COLUMN_KEY.test(to)) return null;
@@ -191,7 +208,9 @@ function normalizeFnPiece(raw) {
     let cond = null;
     if (raw.cond !== undefined && raw.cond !== null) { cond = BLOCK_COND_FNS.has(raw.fn) ? normalizeBlockCond(raw.cond) : null; if (!cond) return null; }
     if (raw.fn === 'meet' && !cond) return null;
-    return cond ? { type: 'fn', fn: raw.fn, blocks, cond } : { type: 'fn', fn: raw.fn, blocks };
+    const out = cond ? { type: 'fn', fn: raw.fn, blocks, cond } : { type: 'fn', fn: raw.fn, blocks };
+    if (raw.fromFirst === true && raw.fn !== 'months') out.fromFirst = true; // «desde su primer consumo»: cada renglón empieza en su primer mes mayor que 0 (los de antes no cuentan)
+    return out;
 }
 function normalizePieces(rawPieces, rawOps) {
     if (!Array.isArray(rawPieces) || !rawPieces.length || rawPieces.length > MAX_PIECES) return null;
@@ -211,7 +230,7 @@ function normalizePieces(rawPieces, rawOps) {
 // { pieces, ops } de cualquier columna de bloque: la de un cálculo (fn + blocks + cond) es una sola pieza
 function piecesOf(def) {
     if (Array.isArray(def.pieces)) return { pieces: def.pieces, ops: def.ops || [] };
-    return { pieces: [{ type: 'fn', fn: def.fn, blocks: def.blocks, ...(def.cond ? { cond: def.cond } : {}) }], ops: [] };
+    return { pieces: [{ type: 'fn', fn: def.fn, blocks: def.blocks, ...(def.cond ? { cond: def.cond } : {}), ...(def.fromFirst ? { fromFirst: true } : {}) }], ops: [] };
 }
 // Devuelve { added } o { error }. Los ids no se repiten; el color es el de la paleta de clasificaciones (0 a 5) o vacío.
 // Las opciones de una columna de «Selección»: de 1 a 12, cada una con su texto (sin repetirse), su color y un id corto que no cambia aunque se le cambie el nombre.
@@ -300,7 +319,9 @@ const numText = (n) => String(n);
 // sin las de referencia ni las de comentarios. Devuelve null si una punta ya no existe (la columna se quitó) o si el bloque no alcanza a una columna anterior.
 function makeContext(added, baseColumns) {
     const order = baseColumns.map((c) => ({ key: c.key, group: c.group, kind: null, label: c.label || '' })).concat(added.map((c) => ({ key: `a_${c.id}`, group: 'added', kind: c.kind, label: c.name })));
+    order.forEach((o) => { o.month = BlockFormula.monthOfLabel(o.label); }); // el mes que dice el nombre de la columna («Consumo jun-24» → 2024-06)
     const at = new Map(order.map((o, i) => [o.key, i]));
+    const usable = (o) => o.group !== 'reference' && o.kind !== 'comment' && o.kind !== 'select';
     const memo = new Map();
     const rangeOf = (from, to, limit) => {
         const id = `${from}|${to}|${limit}`;
@@ -318,7 +339,32 @@ function makeContext(added, baseColumns) {
         memo.set(id, out);
         return out;
     };
-    return { rangeOf };
+    // Las columnas de un bloque, en el orden en que se leen: por posición (rangeOf), por MESES (todas las columnas anteriores a esta con un mes en su nombre, en orden de fechas, de «from» a «to»; to null = el último mes que haya)
+    // o por NOMBRE (las que se eligieron). null si no queda ninguna (la columna se quitó o ya no hay meses).
+    const blockItems = (b, limit) => {
+        const id = `${JSON.stringify(b)}|${limit}`;
+        if (memo.has(id)) return memo.get(id);
+        let out = null;
+        if (b.mode === 'months') {
+            const pool = [];
+            order.forEach((o, i) => { if (i < limit && usable(o) && o.month) pool.push({ o, i }); });
+            if (pool.length) {
+                pool.sort((x, y) => (x.o.month < y.o.month ? -1 : (x.o.month > y.o.month ? 1 : x.i - y.i)));
+                const last = pool[pool.length - 1].o.month;
+                const to = b.to === null || b.to === undefined ? last : b.to;
+                const swap = b.to !== null && b.to !== undefined && b.from > to; // «hasta» antes de «desde» se lee al revés; con «el último mes que haya», si «desde» ya pasó del último, no queda ninguno
+                const lo = swap ? to : b.from; const hi = swap ? b.from : to;
+                const items = pool.filter((x) => x.o.month >= lo && x.o.month <= hi).map((x) => x.o);
+                if (items.length) out = { items };
+            }
+        } else if (b.mode === 'names') {
+            const items = b.keys.filter((k) => at.has(k) && at.get(k) < limit).map((k) => order[at.get(k)]).filter(usable);
+            if (items.length) out = { items };
+        } else out = rangeOf(b.from, b.to, limit);
+        memo.set(id, out);
+        return out;
+    };
+    return { rangeOf, blockItems };
 }
 // ¿la expresión tiene una suma o resta fuera de paréntesis? Entonces va entre paréntesis antes de multiplicar o dividir.
 function hasTopLevelSum(expr) {
@@ -445,6 +491,19 @@ function rangeFormulaOf(ctx, limit, from, to) {
     const a = columnLetter(r.lo); const b = columnLetter(r.hi);
     return { row: r.lo === r.hi ? `${a}2` : `${a}2:${b}2`, head: r.lo === r.hi ? `$${a}$1` : `$${a}$1:$${b}$1` };
 }
+// Las partes de un bloque como se escriben en la fórmula: por posición «F2:AM2», por meses «[jun-24]:[oct-26]» («[último]» = el último mes que haya), por nombre «[Consumo jun-24]» (una por columna)
+function blockPartsOf(ctx, limit, b) {
+    if (b.mode === 'months') {
+        const ok = ctx && ctx.blockItems(b, limit);
+        return [ok ? `[${BlockFormula.monthText(b.from)}]:[${b.to === null || b.to === undefined ? 'último' : BlockFormula.monthText(b.to)}]` : '#REF!'];
+    }
+    if (b.mode === 'names') {
+        const it = ctx ? ctx.blockItems(b, limit) : null;
+        return b.keys.map((k) => { const o = it && it.items.find((x) => x.key === k); return o ? `[${String(o.label).replace(/\]/g, ')')}]` : '#REF!'; });
+    }
+    const rg = rangeFormulaOf(ctx, limit, b.from, b.to);
+    return [rg ? rg.row : '#REF!'];
+}
 const BLOCK_FORMULA = { blank: 'CONTAR.BLANCO', filled: 'CONTARA', zero: 'CONTAR.SI', sum: 'SUMA', avg: 'PROMEDIO', min: 'MIN', max: 'MAX', median: 'MEDIANA' };
 const CRIT_SYMBOL = { eq: '', neq: '<>', lt: '<', lte: '<=', gt: '>', gte: '>=' };
 // el criterio como lo escribe Excel: el número solo si es «igual a»; si no, entre comillas con su signo
@@ -471,7 +530,10 @@ function formulaOfBlock(def, ctx, limit, letterOf) {
     return `=${expr}`;
 }
 function formulaOfFnPiece(def, ctx, limit) {
-    const parts = def.blocks.map((b) => { const rg = rangeFormulaOf(ctx, limit, b.from, b.to); return rg ? rg.row : '#REF!'; });
+    let parts = def.blocks.flatMap((b) => blockPartsOf(ctx, limit, b));
+    // «desde su primer consumo» recorta UNA secuencia (todas las columnas de la pieza, en orden): DESDE.CONSUMO(a;b) y la función se aplica una sola vez
+    if (def.fromFirst || def.fn === 'months') parts = [`DESDE.CONSUMO(${parts.join(';')})`];
+    if (def.fn === 'months') return `=COLUMNAS(${parts[0]})`;
     // CONTAR.BLANCO y CONTAR.SI reciben un solo rango: varios bloques se suman
     if (def.fn === 'blank') return `=${parts.map((p) => `CONTAR.BLANCO(${p})`).join('+')}`;
     if (def.fn === 'zero') return `=${parts.map((p) => `CONTAR.SI(${p};0)`).join('+')}`;
@@ -619,11 +681,17 @@ function runCriterion(def, get, ctx, limit) {
 }
 // La columna de bloque: junta las celdas de todos sus bloques (como en Excel) y aplica la función. Vacías/con dato/ceros cuentan celdas; suma, promedio, menor y mayor usan solo las que son número (y quedan vacías si no hay ninguna).
 function runFnPiece(def, get, ctx, limit) {
-    const cells = [];
+    let cells = [];
     for (const b of def.blocks) {
-        const r = ctx ? ctx.rangeOf(b.from, b.to, limit) : null;
+        const r = ctx ? ctx.blockItems(b, limit) : null;
         if (!r) return null;
         r.items.forEach((o) => cells.push(get(o.key)));
+    }
+    // «desde su primer consumo»: cada renglón empieza en su primer mes mayor que 0 (los ceros y vacíos de antes no cuentan; los de en medio y los del final sí) y llega hasta el último
+    if (def.fromFirst || def.fn === 'months') {
+        const at = cells.findIndex((v) => { const n = toNumber(v); return n !== null && n > 0; });
+        if (def.fn === 'months') return at < 0 ? 0 : cells.length - at;
+        cells = at < 0 ? [] : cells.slice(at);
     }
     const blanks = cells.filter(isBlank).length;
     if (def.fn === 'blank') return blanks;

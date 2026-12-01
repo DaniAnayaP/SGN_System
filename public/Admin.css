@@ -11821,6 +11821,20 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .an-pc-range:hover, .an-pc-range:focus-visible{ border-color: var(--color-accent); outline: none; }
 .an-pc-del{ margin-left: auto; }
 .an-pc-ed{ border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: 0.7rem; background: var(--color-surface); padding: 0.5rem 0.6rem; display: flex; flex-direction: column; gap: 0.45rem; }
+/* «Bloque por meses» (Daniel, 2026-11-30): la marca «desde su primer consumo», cómo se buscan las columnas (meses, nombre, posición) y la lista de nombres */
+.an-mod{ display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.76rem; font-weight: 600; border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); color: var(--color-accent); border-radius: 999px; padding: 0.1rem 0.2rem 0.1rem 0.7rem; }
+.an-mod .admin-icon-btn{ width: 1.3rem; height: 1.3rem; min-width: 0; padding: 0; font-size: 0.9rem; }
+.an-modes{ gap: 0.4rem; }
+.an-chipbtn.is-on{ background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); border-color: var(--color-accent); color: var(--color-accent); font-weight: 600; }
+.an-chipbtn:disabled{ opacity: 0.45; cursor: not-allowed; }
+.an-bk-ok, .an-bk-warn{ margin: 0.3rem 0 0; font-size: 0.76rem; border-radius: 0.6rem; padding: 0.35rem 0.65rem; }
+.an-bk-ok{ background: #dcefde; color: #27693f; }
+.an-bk-warn{ background: #fbe9c9; color: #80510a; }
+.an-names{ display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.2rem 0.6rem; max-height: 10rem; overflow-y: auto; border: 1px solid var(--color-border); border-radius: 0.6rem; padding: 0.4rem 0.6rem; background: var(--color-surface); }
+.an-nm{ display: flex; align-items: center; gap: 0.35rem; font-size: 0.78rem; min-width: 0; }
+.an-nm span{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.an-nm small{ margin-left: auto; opacity: 0.6; font-size: 0.66rem; }
+.an-hr{ border: 0; border-top: 1px dashed var(--color-border); margin: 0.5rem 0; }
 .an-pc-actions{ display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; }
 button.an-link{ font: inherit; font-size: 0.78rem; font-weight: 600; background: transparent; border: 0; border-bottom: 1px dotted currentColor; border-radius: 0; color: var(--color-accent); padding: 0; cursor: pointer; }
 button.an-link:focus-visible{ outline: 2px solid var(--color-accent); outline-offset: 2px; }

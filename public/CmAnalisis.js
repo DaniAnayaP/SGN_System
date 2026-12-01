@@ -1371,9 +1371,9 @@ function openAddedDialog(editId) {
 
 // ---- «Varias columnas (bloque)» (Daniel, 2026-11-27, «Sí a las recomendadas»): una función sobre un grupo de columnas, como el rango de Excel (F2:AM2) ------------------------------------------------------
 // El bloque se guarda por sus dos puntas (Desde–hasta): lo que quede entre ellas, en el orden del archivo, entra solo. Se escoge con las listas o con «Marcar en la tabla» (clic en la primera columna y clic en la última, o Mayús + clic).
-const BLOCK_FNS = ['blank', 'filled', 'zero', 'meet', 'sum', 'avg', 'min', 'max', 'median'];
+const BLOCK_FNS = ['blank', 'filled', 'zero', 'meet', 'months', 'sum', 'avg', 'min', 'max', 'median'];
 // los cálculos por tipo, como la Biblioteca de funciones de Excel (Daniel, 2026-11-27): Contar y Estadística. «Cuántas cumplen…» lleva su condición; la suma, el promedio, el menor y el mayor la aceptan opcional («Solo las que…»)
-const BLOCK_FN_GROUPS = [['count', ['filled', 'blank', 'zero', 'meet']], ['stat', ['sum', 'avg', 'min', 'max', 'median']]];
+const BLOCK_FN_GROUPS = [['count', ['filled', 'blank', 'zero', 'meet', 'months']], ['stat', ['sum', 'avg', 'min', 'max', 'median']]]; // «months» = cuántos meses desde su primer consumo (Daniel, 2026-11-30)
 const BLOCK_COND_FNS = new Set(['meet', 'sum', 'avg', 'min', 'max']);
 const BLOCK_CONDS = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'];
 const blockCountText = (n) => (n === 1 ? t('main.anBlockCount1') : t('main.anBlockCount', { n }));
@@ -1438,31 +1438,38 @@ function markOnTable({ cols, from, to, overlay, onDone }) {
 const BK_OPS = ['add', 'sub', 'mul', 'div'];
 const BK_SIGN = { add: '+', sub: '−', mul: '×', div: '÷' };
 const BK_MAX_PIECES = 10;
-const BK_FORMULA_FNS = [['SUMA', 'sum'], ['PROMEDIO', 'avg'], ['MIN', 'min'], ['MAX', 'max'], ['MEDIANA', 'median'], ['CONTARA', 'filled'], ['CONTAR.BLANCO', 'blank'], ['CONTAR.SI', 'cs'], ['SUMAR.SI', 'sumsi'], ['PROMEDIO.SI', 'avgsi']];
+const BK_FORMULA_FNS = [['SUMA', 'sum'], ['PROMEDIO', 'avg'], ['MIN', 'min'], ['MAX', 'max'], ['MEDIANA', 'median'], ['CONTARA', 'filled'], ['CONTAR.BLANCO', 'blank'], ['CONTAR.SI', 'cs'], ['SUMAR.SI', 'sumsi'], ['PROMEDIO.SI', 'avgsi'], ['DESDE.CONSUMO', 'from'], ['COLUMNAS', 'cols']];
 const bkFold = (s) => String(s === null || s === undefined ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const bkPieceFromDef = (p) => {
     if (p.type === 'col') return { type: 'col', col: p.col };
     if (p.type === 'num') return { type: 'num', num: String(p.value) };
-    return { type: 'fn', fn: p.fn, ranges: p.blocks.map((b) => ({ from: b.from, to: b.to })), withCond: !!p.cond, cop: p.cond ? p.cond.op : 'gt', cv: p.cond ? String(p.cond.value) : '0' };
+    // cada bloque guarda CÓMO se buscan sus columnas: por posición (como siempre), por MESES (de «jun-24» al último mes) o por NOMBRE
+    const ranges = p.blocks.map((b) => (b.mode === 'months' ? { mode: 'months', from: b.from, to: b.to === undefined ? null : b.to } : (b.mode === 'names' ? { mode: 'names', keys: b.keys.slice() } : { mode: 'pos', from: b.from, to: b.to })));
+    return { type: 'fn', fn: p.fn, ranges, withCond: !!p.cond, cop: p.cond ? p.cond.op : 'gt', cv: p.cond ? String(p.cond.value) : '0', fromFirst: !!p.fromFirst };
 };
 // las filas de una columna guardada: la de piezas, o la de siempre (un solo cálculo = una sola fila)
 const bkDraftOf = (def) => (Array.isArray(def.pieces)
     ? { pieces: def.pieces.map(bkPieceFromDef), ops: def.ops.slice() }
-    : { pieces: [bkPieceFromDef({ type: 'fn', fn: def.fn, blocks: def.blocks, cond: def.cond })], ops: [] });
+    : { pieces: [bkPieceFromDef({ type: 'fn', fn: def.fn, blocks: def.blocks, cond: def.cond, fromFirst: def.fromFirst })], ops: [] });
 function openBlockDialog(editId) {
     const allCols = (st.data && st.data.columns) || [];
     const added = (st.design.added || []);
     const editing = editId ? added.find((a) => a.id === editId) : null;
     // las columnas que se pueden usar: las anteriores a esta (cada una con su letra de Excel); sin las de referencia ni las de comentarios y selección
     const editAt = editing && allCols.some((c) => c.key === `a_${editing.id}`) ? allCols.findIndex((c) => c.key === `a_${editing.id}`) : allCols.length;
-    const before = allCols.slice(0, editAt).map((c, i) => ({ key: c.key, title: columnTitle(c), letter: columnLetter(i), group: c.group, kind: c.kind }));
+    const before = allCols.slice(0, editAt).map((c, i) => ({ key: c.key, title: columnTitle(c), letter: columnLetter(i), group: c.group, kind: c.kind, month: c.group !== 'reference' && c.kind !== 'comment' && c.kind !== 'select' ? BlockFormula.monthOfLabel(columnTitle(c)) : null })); // month: el mes que dice el nombre de la columna («Consumo jun-24» → 2024-06)
     const usableCol = (c) => c.group !== 'reference' && c.kind !== 'comment' && c.kind !== 'select';
     const cols = before.filter(usableCol);
-    const parseCols = before.map((c) => ({ key: c.key, letter: c.letter, usable: usableCol(c) }));
+    const parseCols = before.map((c) => ({ key: c.key, letter: c.letter, usable: usableCol(c), label: c.title, month: c.month }));
     const byKey = new Map(cols.map((c) => [c.key, c]));
     const newLetter = columnLetter(editAt);
     const ends = defaultBlockEnds(cols);
-    const newFn = () => ({ type: 'fn', fn: 'sum', ranges: [{ from: ends.from, to: ends.to }], withCond: false, cop: 'gt', cv: '0' });
+    // las columnas con un MES en su nombre: un bloque nuevo las busca por meses (de «jun-24» al último mes que haya), no por su lugar (Daniel, 2026-11-30)
+    const monthCols = cols.filter((c) => c.month);
+    const monthList = [...new Set(monthCols.map((c) => c.month))].sort();
+    const hasMonths = monthList.length >= 2;
+    const newRange = () => (hasMonths ? { mode: 'months', from: monthList[0], to: null } : { mode: 'pos', from: ends.from, to: ends.to });
+    const newFn = () => ({ type: 'fn', fn: 'sum', ranges: [newRange()], withCond: false, cop: 'gt', cv: '0', fromFirst: false });
     const S = editing ? bkDraftOf(editing) : { pieces: [newFn()], ops: [] };
     Object.assign(S, { open: -1, xlBad: false, xlPos: null, last: '', sr: null });
     const draft = { name: editing ? editing.name : t('main.anBlockName_sum'), cls: editing ? editing.cls || '' : '', decimals: editing ? editing.decimals : null };
@@ -1492,9 +1499,42 @@ function openBlockDialog(editId) {
         const $ = (sel) => overlay.querySelector(sel);
         $('#an-bk-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
         const nameOf = (key) => (byKey.has(key) ? byKey.get(key).title : key);
-        const countOf = (p) => p.ranges.reduce((s, r) => s + blockCount(cols, r.from, r.to), 0);
-        const rangeLabel = (r) => (r.from === r.to ? nameOf(r.from) : `${nameOf(r.from)} → ${nameOf(r.to)}`);
-        const rangeLetters = (r) => { const a = byKey.get(r.from); const b = byKey.get(r.to); return !a || !b ? '' : (a === b ? a.letter : `${a.letter} → ${b.letter}`); };
+        const posOf = new Map(cols.map((c, i) => [c.key, i]));
+        const monthWord = (m) => BlockFormula.monthText(m);
+        // las columnas que cubre un bloque, en el orden en que se leen: por MESES (todas las que traen ese mes en su nombre, en orden de fechas, esté donde esté cada una), por NOMBRE (las elegidas) o por posición (de una punta a la otra)
+        const rangeCols = (r) => {
+            if (r.mode === 'months') {
+                const last = monthList[monthList.length - 1];
+                const swap = r.to !== null && r.to !== undefined && r.from > r.to;
+                const to = r.to === null || r.to === undefined ? last : r.to;
+                const lo = swap ? to : r.from; const hi = swap ? r.from : to;
+                return monthCols.filter((c) => c.month >= lo && c.month <= hi).sort((x, y) => (x.month < y.month ? -1 : (x.month > y.month ? 1 : posOf.get(x.key) - posOf.get(y.key))));
+            }
+            if (r.mode === 'names') return (r.keys || []).map((k) => byKey.get(k)).filter(Boolean);
+            const a = posOf.get(r.from); const b = posOf.get(r.to);
+            return a === undefined || b === undefined ? [] : cols.slice(Math.min(a, b), Math.max(a, b) + 1);
+        };
+        const countOf = (p) => p.ranges.reduce((s, r) => s + rangeCols(r).length, 0);
+        const rangeLabel = (r) => {
+            if (r.mode === 'months') return `${monthWord(r.from)} → ${r.to === null || r.to === undefined ? t('main.anBkLast') : monthWord(r.to)}`;
+            if (r.mode === 'names') return !r.keys.length ? '—' : (r.keys.length === 1 ? nameOf(r.keys[0]) : `${nameOf(r.keys[0])} +${r.keys.length - 1}`);
+            return r.from === r.to ? nameOf(r.from) : `${nameOf(r.from)} → ${nameOf(r.to)}`;
+        };
+        const rangeLetters = (r) => { const list = rangeCols(r); if (!list.length) return ''; return list.length === 1 ? list[0].letter : `${list[0].letter} → ${list[list.length - 1].letter}`; };
+        const rangeModeName = (r) => t(`main.anBkMode_${r.mode || 'pos'}`);
+        // pasar un bloque de una forma de buscar las columnas a otra sin cambiar lo que cubre hoy
+        const switchMode = (r, mode) => {
+            const list = rangeCols(r);
+            if (mode === 'months') {
+                const ms = list.map((c) => c.month).filter(Boolean).sort();
+                const lastM = monthList[monthList.length - 1];
+                const from = ms.length ? ms[0] : monthList[0]; const hi = ms.length ? ms[ms.length - 1] : lastM;
+                return { mode: 'months', from, to: hi === lastM ? null : hi };
+            }
+            if (mode === 'names') return { mode: 'names', keys: list.map((c) => c.key).slice(0, 60) };
+            const idx = list.map((c) => posOf.get(c.key)).filter((x) => x !== undefined).sort((x, y) => x - y);
+            return idx.length ? { mode: 'pos', from: cols[idx[0]].key, to: cols[idx[idx.length - 1]].key } : { mode: 'pos', from: ends.from, to: ends.to };
+        };
         // ---- las filas ----
         const typeSelect = (p, i) => {
             const cur = p.type === 'fn' ? p.fn : p.type;
@@ -1502,7 +1542,16 @@ function openBlockDialog(editId) {
             return `<select data-bk="type" data-pi="${i}" data-help-key="analisis_bkType" aria-label="${esc(t('main.anBkTypeLabel', { n: i + 1 }))}">${BLOCK_FN_GROUPS.map(([g, list]) => group(g, list)).join('')}${group('other', ['col', 'num'])}</select>`;
         };
         const condRow = (p, i) => `<span class="an-bk-cond2"><select data-bk="cop" data-pi="${i}" data-help-key="analisis_bkCondOp" aria-label="${esc(t('main.anBlockCondLead'))}">${BLOCK_CONDS.map((o) => `<option value="${o}"${p.cop === o ? ' selected' : ''}>${esc(t(`main.anCond_${o}`))}</option>`).join('')}</select><input type="text" inputmode="decimal" autocomplete="off" data-bk="cv" data-pi="${i}" data-help-key="analisis_bkCondValue" value="${esc(p.cv)}" aria-label="${esc(t('main.anBlockCondValue'))}" placeholder="${esc(t('main.anBlockCondValue'))}"></span>`;
-        const rangeEditor = (p, i) => `<div class="an-pc-ed">${p.ranges.map((r, j) => `<div class="an-range"><span class="an-lead">${esc(t('main.anBlockFrom'))}</span>${blockSelect(cols, `data-bk="rfrom" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkRangeFrom" aria-label="${esc(t('main.anBlockFrom'))}"`, r.from)}<span>${esc(t('main.anBlockTo'))}</span>${blockSelect(cols, `data-bk="rto" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkRangeTo" aria-label="${esc(t('main.anBlockTo'))}"`, r.to)}<button type="button" class="btn btn-secondary an-sm" data-bk="markrange" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkMark">⌖ ${esc(t('main.anBlockMark'))}</button>${p.ranges.length > 1 ? `<button type="button" class="admin-icon-btn" data-bk="rdel" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkRangeDel" aria-label="${esc(t('main.anBlockRemove'))}" title="${esc(t('main.anBlockRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>`).join('')}<div class="an-pc-actions"><button type="button" class="an-link" data-bk="radd" data-pi="${i}" data-help-key="analisis_bkRangeAdd">＋ ${esc(t('main.anBkAnotherBlock'))}</button><button type="button" class="an-link" data-bk="rall" data-pi="${i}" data-help-key="analisis_bkRangeAll">${esc(t('main.anBkAllCols'))}</button><button type="button" class="an-link" data-bk="rclose" data-help-key="analisis_bkRangeClose">${esc(t('main.anMarkDone'))}</button></div></div>`;
+        const monthOpts = (value, withLast) => `${withLast ? `<option value=""${value === null || value === undefined ? ' selected' : ''}>${esc(t('main.anBkToLast'))}</option>` : ''}${monthList.map((m) => `<option value="${m}"${value === m ? ' selected' : ''}>${esc(monthWord(m))}</option>`).join('')}`;
+        // cómo se buscan las columnas de un bloque (Daniel, 2026-11-30): por MESES (recomendada), por NOMBRE o por posición como Excel
+        const modeChips = (r, i, j) => `<div class="an-range an-modes"><span class="an-bk-note">${esc(t('main.anBkModeLabel'))}</span>${['months', 'names', 'pos'].map((m) => `<button type="button" class="an-chipbtn${(r.mode || 'pos') === m ? ' is-on' : ''}" data-bk="rmode" data-pi="${i}" data-ri="${j}" data-v="${m}" data-help-key="analisis_bkMode" aria-pressed="${(r.mode || 'pos') === m ? 'true' : 'false'}"${m === 'months' && !hasMonths ? ' disabled' : ''}>${esc(t(`main.anBkMode_${m}`))}</button>`).join('')}</div>`;
+        const rangeBody = (r, i, j) => {
+            const mark = `<button type="button" class="btn btn-secondary an-sm" data-bk="markrange" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkMark">⌖ ${esc(t('main.anBlockMark'))}</button>`;
+            if (r.mode === 'months') return `<div class="an-range"><span class="an-lead">${esc(t('main.anBlockFrom'))}</span><select data-bk="rmfrom" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkMonthFrom" aria-label="${esc(t('main.anBlockFrom'))}">${monthOpts(r.from, false)}</select><span>${esc(t('main.anBlockTo'))}</span><select data-bk="rmto" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkMonthTo" aria-label="${esc(t('main.anBlockTo'))}">${monthOpts(r.to, true)}</select>${mark}</div><p class="an-bk-ok">${esc(t('main.anBkMonthsNote'))}</p>`;
+            if (r.mode === 'names') return `<div class="an-names" role="group" aria-label="${esc(t('main.anBkMode_names'))}">${cols.map((c) => `<label class="an-nm"><input type="checkbox" data-bk="rname" data-pi="${i}" data-ri="${j}" value="${esc(c.key)}"${r.keys.includes(c.key) ? ' checked' : ''}> <span>${esc(c.title)}</span> <small>${esc(c.letter)}</small></label>`).join('')}</div><div class="an-range">${mark}</div><p class="an-bk-ok">${esc(t('main.anBkNamesNote'))}</p>`;
+            return `<div class="an-range"><span class="an-lead">${esc(t('main.anBlockFrom'))}</span>${blockSelect(cols, `data-bk="rfrom" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkRangeFrom" aria-label="${esc(t('main.anBlockFrom'))}"`, r.from)}<span>${esc(t('main.anBlockTo'))}</span>${blockSelect(cols, `data-bk="rto" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkRangeTo" aria-label="${esc(t('main.anBlockTo'))}"`, r.to)}${mark}</div><p class="an-bk-warn">${esc(t('main.anBkPosNote'))}</p>`;
+        };
+        const rangeEditor = (p, i) => `<div class="an-pc-ed">${p.ranges.map((r, j) => `${modeChips(r, i, j)}${rangeBody(r, i, j)}${p.ranges.length > 1 ? `<div class="an-pc-actions"><button type="button" class="an-link" data-bk="rdel" data-pi="${i}" data-ri="${j}" data-help-key="analisis_bkRangeDel">${esc(t('main.anBlockRemove'))}</button></div>` : ''}`).join('<hr class="an-hr">')}<div class="an-pc-actions"><button type="button" class="an-link" data-bk="radd" data-pi="${i}" data-help-key="analisis_bkRangeAdd">＋ ${esc(t('main.anBkAnotherBlock'))}</button><button type="button" class="an-link" data-bk="rall" data-pi="${i}" data-help-key="analisis_bkRangeAll">${esc(t('main.anBkAllCols'))}</button><button type="button" class="an-link" data-bk="rclose" data-help-key="analisis_bkRangeClose">${esc(t('main.anMarkDone'))}</button></div></div>`;
         const drawPieces = () => {
             $('#an-bk-pieces').innerHTML = S.pieces.map((p, i) => {
                 const opRow = i > 0 ? `<div class="an-opsrow"><span class="an-ops" role="group" aria-label="${esc(t('main.anBkOpLabel'))}">${BK_OPS.map((o) => `<button type="button" class="an-op${S.ops[i - 1] === o ? ' is-on' : ''}" data-bk="op" data-pi="${i - 1}" data-v="${o}" data-help-key="analisis_bkOp" aria-pressed="${S.ops[i - 1] === o ? 'true' : 'false'}" aria-label="${esc(t(`main.anBkOp_${o}`))}" title="${esc(t(`main.anBkOp_${o}`))}">${BK_SIGN[o]}</button>`).join('')}</span></div>` : '';
@@ -1510,7 +1559,8 @@ function openBlockDialog(editId) {
                 if (p.type === 'num') head += `<input type="text" inputmode="decimal" autocomplete="off" class="an-pc-num" data-bk="num" data-pi="${i}" data-help-key="analisis_bkNum" value="${esc(p.num)}" aria-label="${esc(t('main.anBkNumber'))}">`;
                 else if (p.type === 'col') head += `${blockSelect(cols, `data-bk="pcol" data-pi="${i}" data-help-key="analisis_bkPcol" aria-label="${esc(t('main.anBkColumn'))}"`, p.col)}<button type="button" class="btn btn-secondary an-sm" data-bk="markcol" data-pi="${i}" data-help-key="analisis_bkMark">⌖ ${esc(t('main.anBlockMark'))}</button>`;
                 else {
-                    head += `<span>${esc(t('main.anBkOf'))}</span><button type="button" class="an-pc-range" data-bk="ropen" data-pi="${i}" data-help-key="analisis_bkRangeOpen" aria-expanded="${S.open === i ? 'true' : 'false'}" title="${esc(p.ranges.map(rangeLetters).join(' + '))}">${esc(p.ranges.map(rangeLabel).join(' + '))}<small>${esc(blockCountText(countOf(p)))}</small></button>`;
+                    head += `<span>${esc(t('main.anBkOf'))}</span><button type="button" class="an-pc-range" data-bk="ropen" data-pi="${i}" data-help-key="analisis_bkRangeOpen" aria-expanded="${S.open === i ? 'true' : 'false'}" title="${esc(p.ranges.map((r) => `${rangeModeName(r)}${rangeLetters(r) ? ` · ${t('main.anBkToday')} ${rangeLetters(r)}` : ''}`).join(' + '))}">${esc(p.ranges.map(rangeLabel).join(' + '))}<small>${esc(blockCountText(countOf(p)))}${p.ranges.every((r) => r.mode === 'months') ? ` · ${esc(t('main.anBkMode_months').toLowerCase())}` : ''}</small></button>`;
+                    if (p.fn !== 'months') head += p.fromFirst ? `<span class="an-mod">✓ ${esc(t('main.anBkFromFirstOn'))}<button type="button" class="admin-icon-btn" data-bk="nofrom" data-pi="${i}" data-help-key="analisis_bkFrom" aria-label="${esc(t('main.anBkNoFrom'))}" title="${esc(t('main.anBkNoFrom'))}"><i class="bx bx-x" aria-hidden="true"></i></button></span>` : `<button type="button" class="an-link" data-bk="from" data-pi="${i}" data-help-key="analisis_bkFrom">＋ ${esc(t('main.anBkFromFirstAdd'))}</button>`;
                     if (p.fn === 'meet') head += condRow(p, i);
                     else if (BLOCK_COND_FNS.has(p.fn)) head += p.withCond ? `<span>${esc(t('main.anBkOnlyThose'))}</span>${condRow(p, i)}<button type="button" class="admin-icon-btn" data-bk="nocond" data-pi="${i}" data-help-key="analisis_bkNoCond" aria-label="${esc(t('main.anBkNoCond'))}" title="${esc(t('main.anBkNoCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : `<button type="button" class="an-link" data-bk="cond" data-pi="${i}" data-help-key="analisis_bkCond">＋ ${esc(t('main.anBkOnlyThoseAdd'))}</button>`;
                 }
@@ -1520,22 +1570,29 @@ function openBlockDialog(editId) {
         };
         // ---- «Dicho en palabras» y la leyenda de letras ----
         const em = (s) => `<em>${esc(s)}</em>`;
-        const colsWords = (p) => `<em>${esc(p.ranges.map((r) => (r.from === r.to ? `«${nameOf(r.from)}»` : `«${nameOf(r.from)}» ${t('main.anBkWTo')} «${nameOf(r.to)}»`)).join(` ${t('main.anBkAnd')} `))}</em>`;
+        const colsWords = (p) => `<em>${esc(p.ranges.map((r) => {
+            if (r.mode === 'months') return r.to === null || r.to === undefined ? `«${monthWord(r.from)}» ${t('main.anBkWToLast')}` : `«${monthWord(r.from)}» ${t('main.anBkWTo')} «${monthWord(r.to)}»`;
+            if (r.mode === 'names') return r.keys.map((k) => `«${nameOf(k)}»`).join(', ');
+            return r.from === r.to ? `«${nameOf(r.from)}»` : `«${nameOf(r.from)}» ${t('main.anBkWTo')} «${nameOf(r.to)}»`;
+        }).join(` ${t('main.anBkAnd')} `))}</em>`;
         const condWords = (p) => em(t(`main.anBkCW_${p.cop}`, { v: p.cv }));
         const pieceWords = (p) => {
             if (p.type === 'num') return em(p.num);
             if (p.type === 'col') return t('main.anBkWCol', { col: em(`«${nameOf(p.col)}»`) });
-            return t(`main.anBkW_${p.fn}`, { cols: colsWords(p), cond: condWords(p) }) + (p.withCond && BLOCK_COND_FNS.has(p.fn) && p.fn !== 'meet' ? t('main.anBkWCondSuffix', { cond: condWords(p) }) : '');
+            return t(`main.anBkW_${p.fn}`, { cols: colsWords(p), cond: condWords(p) }) + (p.withCond && BLOCK_COND_FNS.has(p.fn) && p.fn !== 'meet' ? t('main.anBkWCondSuffix', { cond: condWords(p) }) : '') + (p.fromFirst && p.fn !== 'months' ? t('main.anBkWFromFirst') : '');
         };
         const drawWords = () => {
             const text = S.pieces.map((p, i) => `${i > 0 ? ` <b>${esc(BK_SIGN[S.ops[i - 1]])}</b> ` : ''}${pieceWords(p)}`).join('');
             $('#an-bk-words').innerHTML = text.charAt(0) === '<' ? text : text.charAt(0).toUpperCase() + text.slice(1);
         };
         const drawLegend = () => {
-            const used = new Set();
-            S.pieces.forEach((p) => { if (p.type === 'col') used.add(p.col); else if (p.type === 'fn') p.ranges.forEach((r) => { used.add(r.from); used.add(r.to); }); });
+            const used = new Set(); const lines = [];
+            S.pieces.forEach((p) => {
+                if (p.type === 'col') used.add(p.col);
+                else if (p.type === 'fn') p.ranges.forEach((r) => { if (r.mode === 'months' || r.mode === 'names') { const l = rangeLetters(r); if (l) lines.push(`${rangeLabel(r)}: ${t('main.anBkToday')} ${l}`); } else { used.add(r.from); used.add(r.to); } });
+            });
             const list = cols.filter((c) => used.has(c.key)).map((c) => `${c.letter} = ${c.title}`);
-            $('#an-bk-leg').textContent = list.length ? t('main.anBkLegend', { list: list.join(' · ') }) : '';
+            $('#an-bk-leg').textContent = [list.length ? t('main.anBkLegend', { list: list.join(' · ') }) : '', lines.length ? t('main.anBkLegendNames', { list: lines.join(' · ') }) : ''].filter(Boolean).join(' · ');
         };
         const colorFor = (cls) => colorOfClass(cls, editing);
         const toDef = () => {
@@ -1544,10 +1601,16 @@ function openBlockDialog(editId) {
             for (const p of S.pieces) {
                 if (p.type === 'col') { if (!byKey.has(p.col)) return null; pieces.push({ type: 'col', col: p.col }); continue; }
                 if (p.type === 'num') { const n = numOf(p.num); if (n === null) return null; pieces.push({ type: 'num', value: n }); continue; }
-                if (!p.ranges.length || p.ranges.length > 10 || p.ranges.some((r) => !byKey.has(r.from) || !byKey.has(r.to))) return null;
+                if (!p.ranges.length || p.ranges.length > 10) return null;
+                const blocks = [];
+                for (const r of p.ranges) {
+                    if (r.mode === 'months') { if (!r.from) return null; blocks.push({ mode: 'months', from: r.from, to: r.to === undefined ? null : r.to }); }
+                    else if (r.mode === 'names') { if (!r.keys.length || r.keys.some((k) => !byKey.has(k))) return null; blocks.push({ mode: 'names', keys: r.keys.slice() }); }
+                    else { if (!byKey.has(r.from) || !byKey.has(r.to)) return null; blocks.push({ from: r.from, to: r.to }); }
+                }
                 let cond = null;
                 if (p.fn === 'meet' || (p.withCond && BLOCK_COND_FNS.has(p.fn))) { const n = numOf(p.cv); if (n === null) return null; cond = { op: p.cop, value: n }; } // sin número no hay condición: en «cuántas cumplen» es obligatoria
-                pieces.push({ type: 'fn', fn: p.fn, blocks: p.ranges.map((r) => ({ from: r.from, to: r.to })), ...(cond ? { cond } : {}) });
+                pieces.push({ type: 'fn', fn: p.fn, blocks, ...(cond ? { cond } : {}), ...(p.fromFirst && p.fn !== 'months' ? { fromFirst: true } : {}) });
             }
             return { id: editing ? editing.id : undefined, kind: 'block', name: draft.name.trim(), cls: draft.cls.trim(), color: colorFor(draft.cls.trim()), decimals: draft.decimals, pieces, ops: S.ops.slice() };
         };
@@ -1606,7 +1669,9 @@ function openBlockDialog(editId) {
         const insertCols = (lo, hi) => {
             const el = xl(); const a = byKey.get(lo); const b = byKey.get(hi);
             if (!a || !b) return;
-            let text = a === b ? `${a.letter}2` : `${a.letter}2:${b.letter}2`;
+            const byMonth = !!(a.month && b.month); // las columnas con mes en su nombre se insertan POR NOMBRE ([jun-24]:[oct-26]), no por letra: así no se descomponen al mover columnas
+            let text = byMonth ? (a === b ? `[${monthWord(a.month)}]` : `[${monthWord(a.month)}]:[${monthWord(b.month)}]`) : (a === b ? `${a.letter}2` : `${a.letter}2:${b.letter}2`);
+            const cellText = text;
             let pos = S.xlPos === null ? el.value.length : Math.min(S.xlPos, el.value.length);
             if (!el.value.trim()) el.value = '=';
             if (pos < 1 && el.value[0] === '=') pos = 1;
@@ -1622,7 +1687,7 @@ function openBlockDialog(editId) {
             closeSearch(); el.focus(); el.setSelectionRange(S.xlPos, S.xlPos);
             onType(); drawFnChips();
             if (wrapped && !S.xlBad) msg('ok', t('main.anBkWrapped'));
-            else if (!wrapped) msg(S.xlBad ? '' : 'ok', t('main.anBkInserted', { cell: `${a === b ? a.letter : `${a.letter}…${b.letter}`}2`, name: a === b ? a.title : `${a.title} → ${b.title}` }) + (S.xlBad ? ` · ${t('main.anBkIncomplete')}` : ''));
+            else if (!wrapped) msg(S.xlBad ? '' : 'ok', t('main.anBkInserted', { cell: cellText, name: a === b ? a.title : `${a.title} → ${b.title}` }) + (S.xlBad ? ` · ${t('main.anBkIncomplete')}` : ''));
         };
         // ---- «Buscar columna» ----
         const searchList = () => { const q = bkFold(($('#an-bk-srq') && $('#an-bk-srq').value || '').trim()); return cols.filter((c) => !q || bkFold(c.title).includes(q) || c.letter.toLowerCase().startsWith(q)); };
@@ -1645,7 +1710,7 @@ function openBlockDialog(editId) {
             const old = S.pieces[i];
             if (v === 'col') S.pieces[i] = { type: 'col', col: old.type === 'col' ? old.col : (cols[0] ? cols[0].key : '') };
             else if (v === 'num') S.pieces[i] = { type: 'num', num: old.type === 'num' ? old.num : '100' };
-            else { const keep = old.type === 'fn' ? old : null; S.pieces[i] = { type: 'fn', fn: v, ranges: keep ? keep.ranges : [{ from: ends.from, to: ends.to }], withCond: !!keep && keep.withCond && BLOCK_COND_FNS.has(v) && v !== 'meet', cop: keep ? keep.cop : 'gt', cv: keep ? keep.cv : '0' }; }
+            else { const keep = old.type === 'fn' ? old : null; S.pieces[i] = { type: 'fn', fn: v, ranges: keep ? keep.ranges : [newRange()], withCond: !!keep && keep.withCond && BLOCK_COND_FNS.has(v) && v !== 'meet', cop: keep ? keep.cop : 'gt', cv: keep ? keep.cv : '0', fromFirst: !!keep && !!keep.fromFirst && v !== 'months' }; }
             if (S.pieces[i].type !== 'fn') S.open = -1;
             suggestName();
         };
@@ -1661,7 +1726,24 @@ function openBlockDialog(editId) {
                 if (k === 'srchopen') { openSearch(); return; }
                 if (k === 'srclose') { closeSearch(); return; }
                 if (k === 'markxl') { const first = cols[0] ? cols[0].key : ''; markOnTable({ cols, from: first, to: first, overlay, onDone: (r) => insertCols(r.from, r.to) }); return; }
-                if (k === 'markrange') { const r = S.pieces[i] && S.pieces[i].ranges[j]; if (r) markOnTable({ cols, from: r.from, to: r.to, overlay, onDone: (m) => { r.from = m.from; r.to = m.to; S.xlBad = false; redraw(); } }); return; }
+                if (k === 'markrange') {
+                    const r = S.pieces[i] && S.pieces[i].ranges[j];
+                    if (r) {
+                        const cur = rangeCols(r); const f = cur.length ? cur[0].key : ends.from; const l = cur.length ? cur[cur.length - 1].key : ends.to;
+                        markOnTable({ cols, from: f, to: l, overlay, onDone: (m) => {
+                            const a = byKey.get(m.from); const b = byKey.get(m.to);
+                            if (r.mode === 'months' && a && b && a.month && b.month) { // por meses: se guardan los MESES de las dos columnas marcadas, no su lugar
+                                const lo = a.month <= b.month ? a.month : b.month; const hi = a.month <= b.month ? b.month : a.month;
+                                r.from = lo; r.to = hi === monthList[monthList.length - 1] ? null : hi;
+                            } else if (r.mode === 'names') { // por nombre: las marcadas se suman a las que ya estaban
+                                const x = posOf.get(m.from); const y = posOf.get(m.to);
+                                if (x !== undefined && y !== undefined) r.keys = [...new Set([...r.keys, ...cols.slice(Math.min(x, y), Math.max(x, y) + 1).map((c) => c.key)])].slice(0, 60);
+                            } else { r.mode = 'pos'; r.from = m.from; r.to = m.to; delete r.keys; }
+                            S.xlBad = false; redraw();
+                        } });
+                    }
+                    return;
+                }
                 if (k === 'markcol') { const p = S.pieces[i]; if (p) markOnTable({ cols, from: p.col, to: p.col, overlay, onDone: (m) => { p.col = m.from; S.xlBad = false; redraw(); } }); return; }
                 // cualquier otro cambio en las filas: la fórmula se reescribe desde ellas (lo escrito a medias se deja)
                 S.xlBad = false; if (document.activeElement === xl()) xl().blur(); msg('', t('main.anBkXlHint'));
@@ -1670,11 +1752,14 @@ function openBlockDialog(editId) {
                 else if (k === 'op') S.ops[i] = b.dataset.v;
                 else if (k === 'ropen') S.open = S.open === i ? -1 : i;
                 else if (k === 'rclose') S.open = -1;
-                else if (k === 'radd') { if (S.pieces[i].ranges.length < 10) S.pieces[i].ranges.push({ from: ends.from, to: ends.to }); }
+                else if (k === 'radd') { if (S.pieces[i].ranges.length < 10) S.pieces[i].ranges.push(newRange()); }
                 else if (k === 'rdel') S.pieces[i].ranges.splice(j, 1);
-                else if (k === 'rall') S.pieces[i].ranges = [{ from: ends.from, to: ends.to }];
+                else if (k === 'rall') S.pieces[i].ranges = [newRange()];
                 else if (k === 'cond') S.pieces[i].withCond = true;
                 else if (k === 'nocond') S.pieces[i].withCond = false;
+                else if (k === 'from') S.pieces[i].fromFirst = true; // «desde su primer consumo»
+                else if (k === 'nofrom') S.pieces[i].fromFirst = false;
+                else if (k === 'rmode') { const r = S.pieces[i].ranges[j]; if (r && (r.mode || 'pos') !== b.dataset.v && (b.dataset.v !== 'months' || hasMonths)) S.pieces[i].ranges[j] = switchMode(r, b.dataset.v); }
                 else return;
                 redraw();
                 return;
@@ -1686,16 +1771,21 @@ function openBlockDialog(editId) {
             if (el.id === 'an-bk-dec') { draft.decimals = el.value === '' ? null : Number(el.value); preview(); return; }
             if (el.id === 'an-bk-cls') { draft.cls = el.value; return; }
             const k = el.dataset && el.dataset.bk;
-            if (!k || el.tagName !== 'SELECT') return;
+            if (!k || (el.tagName !== 'SELECT' && k !== 'rname')) return;
             const i = Number(el.dataset.pi); const j = Number(el.dataset.ri);
             S.xlBad = false;
             if (k === 'type') setType(i, el.value);
             else if (k === 'cop') S.pieces[i].cop = el.value;
             else if (k === 'rfrom') S.pieces[i].ranges[j].from = el.value;
             else if (k === 'rto') S.pieces[i].ranges[j].to = el.value;
+            else if (k === 'rmfrom') S.pieces[i].ranges[j].from = el.value;
+            else if (k === 'rmto') S.pieces[i].ranges[j].to = el.value === '' ? null : el.value;
+            else if (k === 'rname') { const r = S.pieces[i].ranges[j]; if (el.checked) { if (r.keys.length < 60) r.keys = [...new Set([...r.keys, el.value])]; else el.checked = false; } else r.keys = r.keys.filter((x) => x !== el.value); }
             else if (k === 'pcol') S.pieces[i].col = el.value;
             else return;
+            const names = overlay.querySelector('.an-names'); const keepTop = names ? names.scrollTop : 0; // marcar una casilla no manda la lista de nombres al principio
             redraw();
+            const names2 = overlay.querySelector('.an-names'); if (names2) names2.scrollTop = keepTop;
         });
         overlay.addEventListener('input', (event) => {
             const el = event.target;
@@ -2038,7 +2128,7 @@ function setupFileFormat(table, cols) {
 const classBorders = () => { const d = st.analysis && st.analysis.design; if (d && !d.classBorders) d.classBorders = {}; return (d && d.classBorders) || {}; };
 function bordersCfg() {
     const cols = (st.data && st.data.columns) || [];
-    const out = { cols: [], classes: [] };
+    const out = { wrap: true, cols: [], classes: [] }; // wrap: el contorno de una clasificación rodea también su franja de arriba y la fila de totales (Daniel, 2026-11-30: regla para todas las tablas)
     cols.forEach((c) => { if (c.ff && c.ff.bd) out.cols.push({ key: colKeyOf(c.key), bd: c.ff.bd }); });
     const cb = classBorders();
     Object.keys(cb).forEach((name) => {
@@ -2060,15 +2150,25 @@ function saveClassBorders(name, bd) {
 }
 function openClassBorders(anchor, name) {
     const FF = window.FlexFormat; const key = foldCls(name);
-    const members = ((st.data && st.data.columns) || []).filter((c) => c.cls && foldCls(c.cls) === key);
+    const cols = (st.data && st.data.columns) || [];
+    const members = cols.filter((c) => c.cls && foldCls(c.cls) === key);
+    // «Aplicar también a…» (Daniel, 2026-11-30, «por categoría», regla para todas las tablas): otras clasificaciones del análisis que reciben el mismo contorno
+    const colorOf = (n) => { const m = cols.find((c) => c.cls && foldCls(c.cls) === foldCls(n)); return m ? window.AnalysisKit.classColor(m.color) : '#8a3590'; };
+    const names = [];
+    cols.forEach((c) => { if (c.cls && !names.some((n) => foldCls(n) === foldCls(c.cls))) names.push(String(c.cls).trim()); });
+    const items = names.filter((n) => foldCls(n) !== key).map((n) => ({ key: foldCls(n), name: n, label: n, color: colorOf(n), on: false }));
+    const refresh = () => { const tb = tableOf(FILE_TABLE); if (tb && tb.__fmBd) tb.__fmBd.refresh(); };
+    const apply = (n, bd) => { const cb = classBorders(); if (bd) cb[foldCls(n)] = bd; else delete cb[foldCls(n)]; saveClassBorders(n, bd); };
+    let latest = classBorders()[key] || null;
     FF.openMenu({
         mode: 'borders', anchor, title: t('main.fmtBdClsTitle', { name }), note: t('main.fmtBdClsNote', { n: members.length }),
-        f: classBorders()[key] ? { bd: classBorders()[key] } : {}, clsColor: members.length ? window.AnalysisKit.classColor(members[0].color) : '#8a3590',
+        f: latest ? { bd: latest } : {}, clsColor: members.length ? window.AnalysisKit.classColor(members[0].color) : '#8a3590',
+        also: items.length ? { items, onToggle: (k, on) => { const it = items.find((i) => i.key === k); if (on && it && latest) { apply(it.name, latest); refresh(); } } } : null, // al marcar otra clasificación recibe lo que ya está puesto; después, cada cambio va a todas las marcadas
         onChange: (f) => {
-            const cb = classBorders();
-            if (f && f.bd) cb[key] = f.bd; else delete cb[key];
-            const tb = tableOf(FILE_TABLE); if (tb && tb.__fmBd) tb.__fmBd.refresh();
-            saveClassBorders(name, f && f.bd ? f.bd : null);
+            latest = f && f.bd ? f.bd : null;
+            apply(name, latest);
+            items.filter((i) => i.on).forEach((i) => apply(i.name, latest));
+            refresh();
         },
     });
 }

@@ -7,6 +7,33 @@
     else root.BlockFormula = factory();
 }(typeof self !== 'undefined' ? self : this, () => {
     const MAX_PIECES = 10;
+    // ---- los meses por NOMBRE (Daniel, 2026-11-30): «jun-24», «junio 2024», «2024-06»; una columna dice su mes al final de su nombre («Consumo jun-24») ----
+    const MONTH_NAMES = { ene: 1, enero: 1, jan: 1, january: 1, feb: 2, febrero: 2, february: 2, mar: 3, marzo: 3, march: 3, abr: 4, abril: 4, apr: 4, april: 4, may: 5, mayo: 5, jun: 6, junio: 6, june: 6, jul: 7, julio: 7, july: 7, ago: 8, agosto: 8, aug: 8, august: 8, sep: 9, sept: 9, septiembre: 9, setiembre: 9, september: 9, oct: 10, octubre: 10, october: 10, nov: 11, noviembre: 11, november: 11, dic: 12, diciembre: 12, dec: 12, december: 12 };
+    const MONTH_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    const foldName = (s) => String(s === null || s === undefined ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[\s._\/-]+/g, ' ').trim();
+    const periodOf = (y, m) => (y >= 2000 && y <= 2100 && m >= 1 && m <= 12 ? `${y}-${String(m).padStart(2, '0')}` : null);
+    const fullYear = (y) => (y < 100 ? 2000 + y : y);
+    // un texto que ES un mes → 'AAAA-MM' (o null)
+    function monthOfText(text) {
+        const f = foldName(text);
+        let m = /^(\d{4}) (\d{1,2})$/.exec(f); if (m) return periodOf(Number(m[1]), Number(m[2]));
+        m = /^(\d{1,2}) (\d{4})$/.exec(f); if (m) return periodOf(Number(m[2]), Number(m[1]));
+        m = /^([a-z]+) (\d{4}|\d{2})$/.exec(f); if (m && MONTH_NAMES[m[1]]) return periodOf(fullYear(Number(m[2])), MONTH_NAMES[m[1]]);
+        m = /^(\d{4}) ([a-z]+)$/.exec(f); if (m && MONTH_NAMES[m[2]]) return periodOf(Number(m[1]), MONTH_NAMES[m[2]]);
+        return null;
+    }
+    // el mes que dice el nombre de una columna al final («Consumo jun-24», «Cons. ene-25»); null si no dice uno
+    function monthOfLabel(label) {
+        const whole = monthOfText(label);
+        if (whole) return whole;
+        const f = foldName(label);
+        let m = /(?:^| )([a-z]+) (\d{4}|\d{2})$/.exec(f); if (m && MONTH_NAMES[m[1]]) return periodOf(fullYear(Number(m[2])), MONTH_NAMES[m[1]]);
+        m = /(?:^| )(\d{4}) (\d{1,2})$/.exec(f); if (m) return periodOf(Number(m[1]), Number(m[2]));
+        return null;
+    }
+    // 'AAAA-MM' → «jun-24»
+    const monthText = (period) => { const m = /^(\d{4})-(\d{2})$/.exec(String(period)); return m ? `${MONTH_SHORT[Number(m[2]) - 1]}-${m[1].slice(2)}` : String(period); };
+    const LAST_WORDS = new Set(['ultimo', 'ultima', 'ultimo mes', 'ultima fecha', 'last']);
     // función de Excel → cálculo del análisis
     const FUNCS = { SUMA: 'sum', PROMEDIO: 'avg', MIN: 'min', MAX: 'max', MEDIANA: 'median', CONTARA: 'filled', 'CONTAR.BLANCO': 'blank', 'CONTAR.SI': 'cs', 'SUMAR.SI': 'sumsi', 'PROMEDIO.SI': 'avgsi', 'MIN.SI.CONJUNTO': 'minsi', 'MAX.SI.CONJUNTO': 'maxsi' };
     const OP_NAME = { '+': 'add', '-': 'sub', '*': 'mul', '/': 'div' };
@@ -22,6 +49,8 @@
             if (c === '"') { const j = src.indexOf('"', i + 1); if (j < 0) fail('QUOTE'); toks.push({ k: 'str', v: src.slice(i + 1, j) }); i = j + 1; continue; }
             const rest = src.slice(i);
             let m;
+            if (c === '[') { const j = src.indexOf(']', i + 1); if (j < 0) fail('BRACKET'); toks.push({ k: 'name', v: src.slice(i + 1, j).trim() }); i = j + 1; continue; }
+            if (c === ':' && toks.length && toks[toks.length - 1].k === 'name') { toks.push({ k: ':' }); i += 1; continue; }
             if ((m = /^\d+(?:[.,]\d+)?/.exec(rest))) { toks.push({ k: 'num', v: Number(m[0].replace(',', '.')) }); i += m[0].length; continue; }
             if ((m = /^[A-Za-z]{1,3}\d+:[A-Za-z]{1,3}\d+/.exec(rest))) { toks.push({ k: 'rng', v: m[0] }); i += m[0].length; continue; }
             if ((m = /^[A-Za-z]{1,3}\d+(?![\w.(])/.exec(rest))) { toks.push({ k: 'ref', v: m[0] }); i += m[0].length; continue; }
@@ -58,6 +87,7 @@
             if (t.k === 'str') { p += 1; return { t: 'str', v: t.v }; }
             if (t.k === 'rng') { p += 1; return { t: 'rng', v: t.v }; }
             if (t.k === 'ref') { p += 1; return { t: 'ref', v: t.v }; }
+            if (t.k === 'name') { p += 1; if (take(':')) { const t2 = take('name'); if (!t2) fail('COLON'); return { t: 'nrng', a: t.v, b: t2.v }; } return { t: 'nref', v: t.v }; }
             if (t.k === '(') { p += 1; const e = expr(); if (!take(')')) fail('PAREN'); return e; }
             if (t.k === 'id') {
                 p += 1;
@@ -88,12 +118,32 @@
             if (!col.usable) fail('COLUNUSABLE', m[1].toUpperCase());
             return col.key;
         };
+        // por NOMBRE: «[jun-24]:[oct-26]» (meses, en orden de fechas; «[último]» = el último mes que haya), «[Consumo jun-24]» (una columna por su nombre) — no dependen del lugar de las columnas
+        const monthOf = (c) => c.month || monthOfLabel(c.label);
+        const colByLabel = (txt) => { const f = foldName(txt); const hits = usable.filter((c) => foldName(c.label) === f); if (hits.length > 1) fail('NAMEDUP', txt); return hits[0] || null; };
+        const needMonth = (period, txt) => { if (!usable.some((c) => monthOf(c) === period)) fail('MONTHNONE', txt); return period; };
         const blockOf = (n) => {
+            if (n.t === 'nref') {
+                const m = monthOfText(n.v);
+                if (m) return { mode: 'months', from: needMonth(m, n.v), to: m };
+                const c = colByLabel(n.v); if (!c) fail('NAMENONE', n.v);
+                return { mode: 'names', keys: [c.key] };
+            }
+            if (n.t === 'nrng') {
+                const a = monthOfText(n.a); const last = LAST_WORDS.has(foldName(n.b)); const b = last ? null : monthOfText(n.b);
+                if (a && (last || b)) { needMonth(a, n.a); if (b) needMonth(b, n.b); return { mode: 'months', from: a, to: last ? null : b }; }
+                const ca = colByLabel(n.a); if (!ca) fail('NAMENONE', n.a);
+                const cb = colByLabel(n.b); if (!cb) fail('NAMENONE', n.b);
+                return { from: ca.key, to: cb.key };
+            }
             if (n.t === 'ref') { const k = refCol(n.v); return { from: k, to: k }; }
             if (n.t !== 'rng') fail('RANGEONLY');
             const [a, b] = n.v.split(':');
             return { from: refCol(a), to: refCol(b) };
         };
+        // DESDE.CONSUMO(rango; …): el recorte desde el primer valor mayor que 0 de cada renglón hasta el final; se usa DENTRO de una función (SUMA(DESDE.CONSUMO(…)))
+        const isFrom = (x) => x && x.t === 'fn' && x.name === 'DESDE.CONSUMO';
+        const unwrapFrom = (x) => { if (!x.args.length) fail('FNARGS', x.name); return x.args; };
         const critOf = (n) => {
             if (n.t === 'num') return { op: 'eq', value: n.v };
             if (n.t === 'str') {
@@ -103,25 +153,38 @@
             }
             return fail('CRITQUOTE');
         };
-        const sameRange = (x, y) => x.t === y.t && x.v.toUpperCase() === y.v.toUpperCase();
+        const sameRange = (x, y) => JSON.stringify(x) === JSON.stringify(y);
         const toPiece = (n) => {
             if (n.t === 'num') return { type: 'num', value: n.v };
             if (n.t === 'ref') return { type: 'col', col: refCol(n.v) };
             if (n.t === 'rng') fail('RANGEOUT', n.v);
             if (n.t !== 'fn') fail('UNKNOWN');
+            if (n.name === 'DESDE.CONSUMO') fail('FROMOUT');
+            if (n.name === 'COLUMNAS') {
+                if (n.args.length !== 1 || !isFrom(n.args[0])) fail('COLSFROM');
+                return { type: 'fn', fn: 'months', blocks: unwrapFrom(n.args[0]).map(blockOf) };
+            }
             const kind = FUNCS[n.name];
             if (!kind) fail('FN', n.name);
             const a = n.args;
             if (!a.length) fail('FNARGS', n.name);
+            // el primer argumento puede ser DESDE.CONSUMO(…): una sola secuencia de columnas (recortada por renglón), no varias por separado
+            const flag = (p, wrapped) => (wrapped ? { ...p, fromFirst: true } : p);
             if (kind === 'cs' || kind === 'sumsi' || kind === 'avgsi') {
                 if (a.length !== 2) fail('FNCOND', n.name);
-                const blocks = [blockOf(a[0])]; const c = critOf(a[1]);
-                if (kind === 'cs') return c.op === 'eq' && c.value === 0 ? { type: 'fn', fn: 'zero', blocks } : { type: 'fn', fn: 'meet', blocks, cond: c };
-                return { type: 'fn', fn: kind === 'sumsi' ? 'sum' : 'avg', blocks, cond: c };
+                const wrapped = isFrom(a[0]);
+                const blocks = wrapped ? unwrapFrom(a[0]).map(blockOf) : [blockOf(a[0])]; const c = critOf(a[1]);
+                if (kind === 'cs') return flag(c.op === 'eq' && c.value === 0 ? { type: 'fn', fn: 'zero', blocks } : { type: 'fn', fn: 'meet', blocks, cond: c }, wrapped);
+                return flag({ type: 'fn', fn: kind === 'sumsi' ? 'sum' : 'avg', blocks, cond: c }, wrapped);
             }
             if (kind === 'minsi' || kind === 'maxsi') {
                 if (a.length !== 3 || !sameRange(a[0], a[1])) fail('FNCOND3', n.name);
-                return { type: 'fn', fn: kind === 'minsi' ? 'min' : 'max', blocks: [blockOf(a[0])], cond: critOf(a[2]) };
+                const wrapped = isFrom(a[0]);
+                return flag({ type: 'fn', fn: kind === 'minsi' ? 'min' : 'max', blocks: wrapped ? unwrapFrom(a[0]).map(blockOf) : [blockOf(a[0])], cond: critOf(a[2]) }, wrapped);
+            }
+            if (a.some(isFrom)) {
+                if (a.length !== 1) fail('FROMMIX');
+                return { type: 'fn', fn: kind, blocks: unwrapFrom(a[0]).map(blockOf), fromFirst: true };
             }
             return { type: 'fn', fn: kind, blocks: a.map(blockOf) };
         };
@@ -134,7 +197,7 @@
             if (leaves.length < 2 || leaves.some((l) => l.t !== 'fn')) return null;
             const ps = leaves.map(toPiece);
             const first = ps[0];
-            if (!MERGE_FNS.includes(first.fn) || !ps.every((p) => p.type === 'fn' && p.fn === first.fn && JSON.stringify(p.cond || null) === JSON.stringify(first.cond || null))) return null;
+            if (!MERGE_FNS.includes(first.fn) || !ps.every((p) => p.type === 'fn' && p.fn === first.fn && !p.fromFirst && !first.fromFirst && JSON.stringify(p.cond || null) === JSON.stringify(first.cond || null))) return null;
             return { ...first, blocks: ps.flatMap((p) => p.blocks) };
         };
         // el promedio con condición de varios bloques: (SUMAR.SI(a)+SUMAR.SI(b))/(CONTAR.SI(a)+CONTAR.SI(b)) con la misma condición
@@ -142,7 +205,7 @@
             if (n.t !== 'bin' || n.op !== '/') return null;
             const side = (x) => (x.t === 'bin' ? mergeAdd(x) : (x.t === 'fn' ? toPiece(x) : null));
             const top = side(n.l); const bottom = side(n.r);
-            if (!top || !bottom || top.fn !== 'sum' || bottom.fn !== 'meet' || !top.cond || JSON.stringify(top.cond) !== JSON.stringify(bottom.cond) || JSON.stringify(top.blocks) !== JSON.stringify(bottom.blocks)) return null;
+            if (!top || !bottom || top.fromFirst || bottom.fromFirst || top.fn !== 'sum' || bottom.fn !== 'meet' || !top.cond || JSON.stringify(top.cond) !== JSON.stringify(bottom.cond) || JSON.stringify(top.blocks) !== JSON.stringify(bottom.blocks)) return null;
             return { type: 'fn', fn: 'avg', blocks: top.blocks, cond: top.cond };
         };
         // una cadena de izquierda a derecha: cada operación usa lo que ya se hizo (la izquierda) y una pieza suelta (la derecha)
@@ -165,5 +228,5 @@
             throw e;
         }
     }
-    return { parse, FUNCS, MAX_PIECES };
+    return { parse, FUNCS, MAX_PIECES, monthOfText, monthOfLabel, monthText };
 }));
