@@ -129,5 +129,16 @@
         });
     }
 
-    return { REMOVE, families, elementsOf, usage, planColumn, applyGroups, diffGroups, undoSource };
+    // «De dónde sale» una columna, en palabras (el ⋮ de su encabezado; Daniel, 2026-12-01: «que me diga de dónde viene»): lo que toma de las columnas del archivo, [{ live, fam, text }].
+    //   fam = cómo se llama esa columna en el archivo («Exist»); live = «la más reciente» de esa columna; si no, text = la carga concreta («Exist 27/nov»). Sin columnas de familia (nombre fijo, «el último periodo») queda [].
+    function describe(col, reg) {
+        const fams = families(reg);
+        const byId = new Map(fams.map((f) => [f.id, f]));
+        return elementsOf(col, fams).map((e) => {
+            const fam = byId.get(e.fam);
+            return e.type === 'live' ? { live: true, fam: fam.name, text: fam.name } : { live: false, fam: fam.name, text: e.label };
+        });
+    }
+
+    return { REMOVE, families, elementsOf, usage, planColumn, applyGroups, diffGroups, undoSource, describe };
 }));

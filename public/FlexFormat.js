@@ -238,7 +238,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
 
     // ---- el cuadro del encabezado (⋮) ----
     let current = null;
-    function closeMenu() { if (current) { current.remove(); current = null; document.removeEventListener('mousedown', onOutside, true); document.removeEventListener('keydown', onKey, true); } }
+    function closeMenu() { if (current) { const onClose = current._onClose; current.remove(); current = null; document.removeEventListener('mousedown', onOutside, true); document.removeEventListener('keydown', onKey, true); if (onClose) onClose(); } } // onClose: quien abrió el cuadro se entera (por ejemplo, para quitar el resaltado de la columna)
     function onOutside(event) { if (current && !current.contains(event.target) && !event.target.closest('.reg-fm-btn')) closeMenu(); }
     function onKey(event) { if (event.key === 'Escape') closeMenu(); }
     // opts: { anchor, title, f (formato de ahora), canSave, onChange(f) }: onChange se llama con el formato nuevo después de cada cambio (vacío = sin formato).
@@ -252,6 +252,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         box.setAttribute('data-help-key', opts.helpKey || (opts.mode === 'borders' ? 'regFormatoClase' : 'regFormatoColumna'));
         document.body.appendChild(box);
         current = box;
+        box._onClose = opts.onClose || null;
         const esc = escDefault;
         // Modo ayuda: cada botón del cuadro se explica solo (si no, todos dirían lo mismo que el cuadro entero); la clave sale de la acción del botón
         const HELP_BY_ACT = [[/^(b|i|u|hb)$/, 'fontStyle'], [/^dec[+-]$/, 'decimals'], [/^miles$/, 'thousands'], [/^h?va-/, 'alignV'], [/^h?wrap$/, 'wrap'], [/^h?al-/, 'alignH'], [/^bd-open$/, 'borders'], [/^bd-q-/, 'bdQuick'], [/^bd-s-/, 'bdSide'],
@@ -329,13 +330,13 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const draw = () => {
             const f = state.f;
             if (isCls) { // el de una CLASIFICACIÓN: solo sus bordes (del bloque completo)
-                box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ? '<div data-fm-extra></div>' : ''}${bdPanel()}${alsoRow()}
+                box.innerHTML = `<div class="reg-fm-head"><div class="reg-fm-ttl"><b>${esc(opts.title)}</b>${opts.subtitle ? `<small class="reg-fm-sub">${esc(opts.subtitle)}</small>` : ""}</div><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ? '<div data-fm-extra></div>' : ''}${bdPanel()}${alsoRow()}
                 <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear" data-help-key="flexFormato_bdClear">${esc(T('main.fmtBdClear'))}</button><span class="reg-fm-note">${esc(opts.note || '')}</span></div>`;
                 if (extraNode) { const slot = box.querySelector('[data-fm-extra]'); if (slot) slot.appendChild(extraNode); } // «Para todos / Solo para mí» de las tablas de las pantallas
                 return;
             }
             // opts.noNumber: las tablas de las pantallas (TableFormat.js) dan estilo a sus columnas pero no cambian cómo se escribe un dato: sin la sección «Número»
-            box.innerHTML = `<div class="reg-fm-head"><b>${esc(opts.title)}</b><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ?'<div data-fm-extra></div>' : ''}
+            box.innerHTML = `<div class="reg-fm-head"><div class="reg-fm-ttl"><b>${esc(opts.title)}</b>${opts.subtitle ? `<small class="reg-fm-sub">${esc(opts.subtitle)}</small>` : ""}</div><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ?'<div data-fm-extra></div>' : ''}
             ${opts.noNumber ? '' : `<div class="reg-fm-g"><small>${esc(T('main.fmtNumber'))}</small><div class="reg-fm-r"><select data-fm="nf" data-help-key="flexFormato_numberFormat" aria-label="${esc(T('main.fmtNumber'))}">${NUMBER_FORMATS.map((n) => `<option value="${n}"${(f.nf || 'general') === n ? ' selected' : ''}>${esc(T(`main.fmtNf_${n}`))}</option>`).join('')}</select>
                 ${toggle('dec-', false, T('main.fmtDecLess'), '−.0')}${toggle('dec+', false, T('main.fmtDecMore'), '+.0')}${toggle('miles', !!f.miles, T('main.fmtThousands'), '000')}</div></div>`}
             <div class="reg-fm-g"><small>${esc(T('main.fmtCells'))}</small><div class="reg-fm-r">${toggle('b', !!f.b, T('main.fmtBold'), '<b>N</b>')}${toggle('i', !!f.i, T('main.fmtItalic'), '<i>K</i>')}${toggle('u', !!f.u, T('main.fmtUnderline'), '<u>S</u>')}<button type="button" class="reg-fm-ic" data-fm="bd-open" data-help-key="flexFormato_borders" aria-pressed="${!!(f.bd && !(f.bd.clear))}" aria-expanded="${state.bdOpen}" aria-haspopup="true" title="${esc(T('main.fmtBorders'))}" aria-label="${esc(T('main.fmtBorders'))}">▦ <span class="reg-fm-cv">▾</span></button></div>

@@ -6109,6 +6109,14 @@
     "anMetaSource": "Where it comes from",
     "anMetaSourceLive": "the latest one",
     "anMetaSourceBtn": "Change where it comes from…",
+    "anMetaFile": "File",
+    "anMetaColumn": "File column",
+    "anMetaPeriods": "Periods",
+    "anMetaAgg": "How values are combined",
+    "fmtColPos": "Column {n} of {total}",
+    "anColKindConsulted": "Consulted",
+    "anColKindAdded": "Added",
+    "anColKindReference": "Reference",
     "anMetaFormula": "Formula",
     "anMetaFormulaEdit": "Edit column…",
     "anMetaFormulaStale": "This is the formula from the last time the analysis was built: this column has a change that is not applied yet.",
@@ -17381,8 +17389,8 @@
       "example": "you change «Stock» to «Total Stock»."
     },
     "analisis_metaSource": {
-      "what": "Opens this column's card so you can change which file and column it takes its data from.",
-      "example": "the column should read «Total Stock» and not «Stock»: you change it here."
+      "what": "Says where this column’s data comes from: the file, the file column (the latest or a specific load), the periods and how values are combined. The button opens the column’s card to change which file and column it reads from.",
+      "example": "it says File “Existencias Diarias Globales”, Column “Exist” ⟳ the latest: you know exactly where it comes from."
     },
     "analisis_msAll": {
       "what": "Ticks or unticks all the values shown in the list at once.",

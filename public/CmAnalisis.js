@@ -743,8 +743,15 @@ function buildMetaExtra(col, menu) {
     const wrap = document.createElement('div'); wrap.className = 'reg-fm-extra';
     let src = '';
     if (isFile) {
-        const live = (item.live || []).length ? `⟳ ${t('main.anMetaSourceLive')}` : '';
-        src = `<div class="reg-fm-g"><small>${esc(t('main.anMetaSource'))}</small><span class="an-meta-src">${esc(regName(registryByKey(item.registry)) || item.registry)}${live ? ` · ${esc(live)}` : ''}</span><button type="button" class="reg-fm-clear" data-meta="source" data-help-key="analisis_metaSource">${esc(t('main.anMetaSourceBtn'))}</button></div>`;
+        // Daniel, 2026-12-01: «que me diga de dónde viene»: el archivo, la columna del archivo (la más reciente o una carga concreta), los periodos y cómo junta los valores (antes solo decía el archivo y «la más reciente»)
+        const reg = (st.sources || []).find((x) => x.key === item.registry);
+        const got = reg && reg.kind === 'tabla' && window.AnOrigen ? window.AnOrigen.describe(item, reg) : [];
+        const rows = [[t('main.anMetaFile'), regName(registryByKey(item.registry)) || item.registry]];
+        if (got.length) got.forEach((g) => rows.push([t('main.anMetaColumn'), g.live ? `«${g.fam}» · ⟳ ${t('main.anMetaSourceLive')}` : `«${g.fam}» · ${g.text}`]));
+        else if ((item.live || []).length) rows.push([t('main.anMetaColumn'), `⟳ ${t('main.anMetaSourceLive')}`]);
+        if (Array.isArray(item.periods) && item.periods.length) rows.push([t('main.anMetaPeriods'), periodsText(item.periods)]);
+        if (item.agg) { const aggText = t(`main.anAgg_${item.agg}`); if (aggText && aggText !== `main.anAgg_${item.agg}`) rows.push([t('main.anMetaAgg'), aggText]); }
+        src = `<div class="reg-fm-g an-meta-from"><small>${esc(t('main.anMetaSource'))}</small><dl class="an-src-list">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl><button type="button" class="reg-fm-clear" data-meta="source" data-help-key="analisis_metaSource">${esc(t('main.anMetaSourceBtn'))}</button></div>`;
     }
     // La fórmula de una columna agregada (Daniel, 2026-11-28, «Esta columna formulada, ¿cómo veo la fórmula?»): la misma «fórmula de Excel» que ya se ve dentro de su cuadro, ahora también en el ⋮ (el servidor la manda en cada columna agregada).
     // Con un cambio sin aplicar en la columna se ve la de la última vez que se armó el análisis, y se avisa. Comentarios y Selección no se calculan: no tienen fórmula.
@@ -2105,9 +2112,18 @@ function setupFileFormat(table, cols) {
         btn.addEventListener('click', (event) => {
             event.stopPropagation();
             const current = (st.data && st.data.columns.find((x) => x.key === c.key)) || c;
+            // «arriba, qué columna estoy revisando» (Daniel, 2026-12-01): tipo de columna, su lugar en la tabla y su clasificación; y la columna se resalta en la tabla mientras el panel está abierto
+            const allCols = (st.data && st.data.columns) || [];
+            const pos = allCols.indexOf(current) + 1;
+            const kindKey = current.group === 'consulted' ? 'main.anColKindConsulted' : (current.group === 'reference' ? 'main.anColKindReference' : 'main.anColKindAdded');
+            const subtitle = [t(kindKey), pos > 0 ? t('main.fmtColPos', { n: pos, total: allCols.length }) : '', current.cls || ''].filter(Boolean).join(' · ');
+            const mark = (on) => table.querySelectorAll(`[data-col="${colKeyOf(current.key)}"]`).forEach((el) => el.classList.toggle('reg-fm-on', on));
+            mark(true);
             FF.openMenu({
                 anchor: btn,
                 title: t('main.fmtTitle', { name: current.label }),
+                subtitle,
+                onClose: () => mark(false),
                 note: t('main.fmtSaveNoteAn'),
                 f: current.ff,
                 extra: (menu) => buildMetaExtra(current, menu),

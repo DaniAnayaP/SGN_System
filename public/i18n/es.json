@@ -6108,6 +6108,14 @@
     "anMetaSource": "De dónde sale",
     "anMetaSourceLive": "la más reciente",
     "anMetaSourceBtn": "Cambiar de dónde sale…",
+    "anMetaFile": "Archivo",
+    "anMetaColumn": "Columna del archivo",
+    "anMetaPeriods": "Periodos",
+    "anMetaAgg": "Cómo junta los valores",
+    "fmtColPos": "Columna {n} de {total}",
+    "anColKindConsulted": "Consultada",
+    "anColKindAdded": "Agregada",
+    "anColKindReference": "De referencia",
     "anMetaFormula": "Fórmula",
     "anMetaFormulaEdit": "Editar columna…",
     "anMetaFormulaStale": "Es la fórmula de la última vez que se armó el análisis: esta columna tiene un cambio sin aplicar.",
@@ -17381,8 +17389,8 @@
       "example": "cambias «Exist» por «Existencia Total»."
     },
     "analisis_metaSource": {
-      "what": "Abre la ficha de esta columna para cambiar de qué archivo y columna saca el dato.",
-      "example": "la columna debía leer «Existencia Total» y no «Exist»: lo cambias aquí."
+      "what": "Dice de dónde sale el dato de esta columna: el archivo, la columna del archivo (la más reciente o una carga concreta), los periodos y cómo junta los valores. El botón abre la ficha para cambiar de qué archivo y columna lo saca.",
+      "example": "dice Archivo «Existencias Diarias Globales», Columna «Exist» ⟳ la más reciente: sabes exactamente de dónde viene."
     },
     "analisis_msAll": {
       "what": "Marca o desmarca de una vez todos los valores que se ven en la lista.",
