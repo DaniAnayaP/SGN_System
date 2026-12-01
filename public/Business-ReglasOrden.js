@@ -166,6 +166,7 @@ async function loadRules() {
 }
 
 async function authorizeRule(rule) {
+    if (!(await Dashboard.confirmAuthorize('main.authConfirmRule'))) return; // Todos mis botones › Autorizar › Pedir confirmación
     try {
         const res = await fetch(`/api/business/field-fill-rules/${rule.id}/authorize`, { method: 'POST', credentials: 'include' });
         if (!res.ok) {

@@ -224,6 +224,7 @@ function renderScheduledReports() {
 }
 
 async function authorizeScheduled(scheduled) {
+    if (!(await Dashboard.confirmAuthorize('main.authConfirmReport'))) return; // Todos mis botones › Autorizar › Pedir confirmación
     try {
         const res = await fetch(`/api/business/scheduled-reports/${scheduled.id}/authorize`, { method: 'POST', credentials: 'include' });
         if (!res.ok) {

@@ -10576,6 +10576,22 @@
     "mbOptMySite": "My site already filled in",
     "mbOptScreenHere": "The screen I am on already filled in",
     "dlQuickHint": "Downloading as {format} (your default format). To pick another format or adjust the customization: Shift + click the icon, or change it in All my buttons.",
+    "mbTypeAcciones": "Actions on a record",
+    "mbTypeAccionesSub": "Authorize…",
+    "mbRuleAcciones": "<b>What is set up here:</b> <b>when to ask for confirmation</b> when authorizing. With “Always”, every Authorize, Approve or Give access asks “Authorize…?” before it is applied; with “Never” (as today) it is applied right away. Reject does not change. 🔒 The confirmations for destructive actions (Delete, Cancel upload) cannot be removed from here.",
+    "mbAuthorize": "Authorize",
+    "mbWhereAuth": "Bell and authorization screens",
+    "mbLabelConfirm": "Ask for confirmation",
+    "mbOptNever": "Never (authorize right away)",
+    "mbOptAlways": "Always",
+    "authAccept": "Yes, authorize",
+    "authConfirmGeneric": "Authorize this?",
+    "authConfirmChange": "Authorize this change?",
+    "authConfirmRequest": "Approve this request?",
+    "authConfirmAsset": "Authorize this request on the asset?",
+    "authConfirmAccess": "Give this access to the person?",
+    "authConfirmReport": "Authorize this report?",
+    "authConfirmRule": "Authorize this rule?",
     "recPinned": "Pinned as a favorite view: “{name}”.",
     "noticeAccessWhy": "Why you got this",
     "noticeAccessWhyAffected": "you are the affected person",
@@ -11765,11 +11781,11 @@
       "example": "On entry › Department › Fixed: Supply Chain"
     },
     "mbTipos": {
-      "what": "Buttons are classified by type and each type says what can be set up. Today: On entry, Session, Download and Create; the other types (Actions on a record…) come later.",
+      "what": "Buttons are classified by type and each type says what can be set up. Today: On entry, Session, Download, Create and Actions on a record (Authorize); the phone App comes later.",
       "example": "On entry · Session"
     },
     "mbModo": {
-      "what": "The last one I used: on entry, what you left last time stays. Fixed: it always opens with the value you choose. Ask me: on entry it asks you to choose (it only counts that time). On Exit: ask for confirmation or exit right away. On Download: the format the tables’ icon downloads in (or always ask). On Create: open the form empty or with your data already filled in.",
+      "what": "The last one I used: on entry, what you left last time stays. Fixed: it always opens with the value you choose. Ask me: on entry it asks you to choose (it only counts that time). On Exit: ask for confirmation or exit right away. On Download: the format the tables’ icon downloads in (or always ask). On Create: open the form empty or with your data already filled in. On Authorize: ask for confirmation before authorizing (Always) or authorize right away (Never).",
       "example": "Cost Centers › Ask me"
     },
     "mbElegir": {

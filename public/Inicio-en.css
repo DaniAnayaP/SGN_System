@@ -1083,6 +1083,16 @@
         color: var(--color-report-calc-text);
         box-shadow: inset 0 0 0 1px var(--color-report-calc-band-bg);
     }
+    /* La transición del menú (Daniel, 2026-12-01: «no me gusta cómo se ve la transición»): mientras el menú se abre o se cierra su ancho cambia poco a poco y el nombre se partía letra por letra («Ra / ul / Ca / de / na…»),
+       con la tarjeta creciendo hacia abajo. En ese rato (clase .sidebar-moving, 0.65 s, la pone Dashboard.js) el nombre y el rol se quedan en UN renglón y se van descubriendo con el ancho; al terminar vuelven a bajar de renglón si no caben. */
+    .Sidebar.sidebar-moving .sidebar-user-card .user-card-text,
+    .Sidebar.sidebar-moving .sidebar-user-card .user-card-name,
+    .Sidebar.sidebar-moving .sidebar-user-card .user-card-role,
+    .Sidebar.sidebar-moving .sidebar-user-card .user-card-role-text{
+        white-space: nowrap;
+        overflow: hidden;
+        overflow-wrap: normal;
+    }
     .Sidebar.minimize .sidebar-user-card{
         justify-content: center;
         padding-inline: 0;

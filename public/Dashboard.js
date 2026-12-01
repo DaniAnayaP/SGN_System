@@ -2320,6 +2320,10 @@ function wireMenuInteractions() {
     if (menuBtn && !menuBtn.dataset.wired) {
         menuBtn.dataset.wired = '1';
         menuBtn.addEventListener('click', () => {
+            // mientras el menú cambia de ancho (0.5 s) el texto de la tarjeta de usuario no se parte letra por letra (ver .sidebar-moving en Inicio-en.css)
+            Sidebar.classList.add('sidebar-moving');
+            clearTimeout(Sidebar._movingTimer);
+            Sidebar._movingTimer = setTimeout(() => Sidebar.classList.remove('sidebar-moving'), 650);
             const isMinimized = Sidebar.classList.toggle('minimize');
             menuBtn.setAttribute('aria-expanded', String(!isMinimized));
             syncSidebarToggleLabel();
@@ -2792,7 +2796,13 @@ function checkWindowSize() {
     const size = `${window.innerWidth}x${window.innerHeight}`;
     if (size === lastViewportSize) return;
     lastViewportSize = size;
-    document.getElementById('Sidebar')?.classList.remove('minimize');
+    const sidebar = document.getElementById('Sidebar');
+    if (sidebar && sidebar.classList.contains('minimize')) {
+        sidebar.classList.add('sidebar-moving'); // se abre sola: mismo cuidado con el texto de la tarjeta de usuario
+        clearTimeout(sidebar._movingTimer);
+        sidebar._movingTimer = setTimeout(() => sidebar.classList.remove('sidebar-moving'), 650);
+    }
+    sidebar?.classList.remove('minimize');
 }
 window.addEventListener('resize', checkWindowSize);
 
@@ -13936,7 +13946,14 @@ function renderNotificationRow(change) {
     return row;
 }
 
+// «Todos mis botones › Acciones sobre un registro › Autorizar › Pedir confirmación» (Daniel, 2026-12-01): con «Siempre», cada Autorizar / Aprobar / Dar el acceso pregunta «¿Autorizar…?» antes de aplicarse; con «Nunca» (lo de siempre) se aplica directo.
+// messageKey = qué se va a autorizar, en palabras de la persona. Solo AUTORIZAR: Rechazar no se toca. Devuelve true si se puede seguir.
+async function confirmAuthorize(messageKey) {
+    if (getButtonMode('authorize') !== 'always') return true;
+    return confirmDialog(t(messageKey || 'main.authConfirmGeneric'), { accept: t('main.authAccept') });
+}
 async function resolvePendingNotification(id, action, row) {
+    if (action === 'approve' && !(await confirmAuthorize('main.authConfirmChange'))) return;
     try {
         const res = await fetch(`/api/business/pending-changes/${id}/${action}`, { method: 'POST', credentials: 'include' });
         if (!res.ok) {
@@ -14104,7 +14121,7 @@ function renderAssetAuthRow(item, tab) {
         }
         resolveAssetAuthorization(item, 'reject', row, reasonInput.value.trim());
     });
-    approveBtn.addEventListener('click', () => resolveAssetAuthorization(item, 'approve', row));
+    approveBtn.addEventListener('click', async () => { if (await confirmAuthorize('main.authConfirmAsset')) resolveAssetAuthorization(item, 'approve', row); });
     actions.append(openLink, rejectBtn, approveBtn);
     row.append(reasonBox, actions);
     return row;
@@ -14201,7 +14218,11 @@ function renderSupportAccessRow(item) {
         }
         resolveSupportAccess(item, 'decline', row, reasonInput.value.trim());
     });
-    grantBtn.addEventListener('click', () => { grantBtn.disabled = true; resolveSupportAccess(item, 'grant', row).finally(() => { grantBtn.disabled = !canGrant; }); });
+    grantBtn.addEventListener('click', async () => {
+        if (!(await confirmAuthorize('main.authConfirmAccess'))) return;
+        grantBtn.disabled = true;
+        resolveSupportAccess(item, 'grant', row).finally(() => { grantBtn.disabled = !canGrant; });
+    });
     actions.append(openLink, declineBtn, grantBtn);
     row.append(reasonBox, actions);
     return row;
@@ -14854,6 +14875,7 @@ function renderColorRequestRow(item, bucket) {
 }
 
 async function decideColorRequestNotification(item, approve, row) {
+    if (approve && !(await confirmAuthorize('main.authConfirmRequest'))) return;
     try {
         // Perfil y Usuario se deciden dentro de la empresa; los demás niveles y los árboles, por las rutas de GEIPSA.
         const base = item.scope === 'level' && (item.level === 'perfil' || item.level === 'usuario') ? '/api/business' : '/api/admin';
@@ -19487,8 +19509,9 @@ window.Dashboard = {
     hasNotificationTabPermission,
     loadNotifications,
     openSupportRequest,
-    // Todos mis botones (MisBotones.js) y lo que se programa ahí para Descargar y Crear
+    // Todos mis botones (MisBotones.js) y lo que se programa ahí para Descargar, Crear y Autorizar
     getButtonMode,
+    confirmAuthorize,
     cacheButtonModes,
     openFavoriteView,
     setFavoriteViews,

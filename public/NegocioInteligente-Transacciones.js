@@ -466,6 +466,7 @@ function renderReports() {
 }
 
 async function authorizeReport(report) {
+    if (!(await Dashboard.confirmAuthorize('main.authConfirmReport'))) return; // Todos mis botones › Autorizar › Pedir confirmación
     try {
         const res = await fetch(`/api/business/intelligent-reports/${report.id}/authorize`, { method: 'POST', credentials: 'include' });
         if (!res.ok) {

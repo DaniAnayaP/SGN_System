@@ -10576,6 +10576,22 @@
     "mbOptMySite": "Mi sitio ya puesto",
     "mbOptScreenHere": "Pantalla donde estoy ya puesta",
     "dlQuickHint": "Descargando en {format} (tu formato por omisión). Para elegir otro formato o ajustar la personalización: Mayús + clic en el icono, o cámbialo en Todos mis botones.",
+    "mbTypeAcciones": "Acciones sobre un registro",
+    "mbTypeAccionesSub": "Autorizar…",
+    "mbRuleAcciones": "<b>Qué se programa aquí:</b> <b>cuándo pedir confirmación</b> al autorizar. Con «Siempre», cada Autorizar, Aprobar o Dar el acceso pregunta «¿Autorizar…?» antes de aplicarse; con «Nunca» (como hoy) se aplica directo. Rechazar no cambia. 🔒 Las confirmaciones de lo destructivo (Eliminar, Anular carga) no se pueden quitar desde aquí.",
+    "mbAuthorize": "Autorizar",
+    "mbWhereAuth": "Campana y pantallas de autorización",
+    "mbLabelConfirm": "Pedir confirmación",
+    "mbOptNever": "Nunca (se autoriza directo)",
+    "mbOptAlways": "Siempre",
+    "authAccept": "Sí, autorizar",
+    "authConfirmGeneric": "¿Autorizar esto?",
+    "authConfirmChange": "¿Autorizar este cambio?",
+    "authConfirmRequest": "¿Aprobar esta solicitud?",
+    "authConfirmAsset": "¿Autorizar esta solicitud sobre el activo?",
+    "authConfirmAccess": "¿Dar este acceso a la persona?",
+    "authConfirmReport": "¿Autorizar este reporte?",
+    "authConfirmRule": "¿Autorizar esta regla?",
     "recPinned": "Fijada como vista favorita: «{name}».",
     "noticeAccessWhy": "Por qué te llegó",
     "noticeAccessWhyAffected": "eres la persona afectada",
@@ -11765,11 +11781,11 @@
       "example": "Al entrar › Departamento › Fijo: Cadena de Suministro"
     },
     "mbTipos": {
-      "what": "Los botones se clasifican por tipo y cada tipo dice qué se puede programar. Hoy: Al entrar, Sesión, Descargar y Crear; los demás tipos (Acciones sobre un registro…) vienen después.",
+      "what": "Los botones se clasifican por tipo y cada tipo dice qué se puede programar. Hoy: Al entrar, Sesión, Descargar, Crear y Acciones sobre un registro (Autorizar); la App del celular viene después.",
       "example": "Al entrar · Sesión"
     },
     "mbModo": {
-      "what": "El último que usé: al entrar se queda lo que dejaste la última vez. Fijo: siempre entra con el valor que eliges. Preguntar: al entrar te pide elegir (solo vale esa vez). En Salir: pedir confirmación o salir directo. En Descargar: el formato con que baja el icono de las tablas (o preguntar siempre). En Crear: abrir el formulario vacío o con tus datos ya puestos.",
+      "what": "El último que usé: al entrar se queda lo que dejaste la última vez. Fijo: siempre entra con el valor que eliges. Preguntar: al entrar te pide elegir (solo vale esa vez). En Salir: pedir confirmación o salir directo. En Descargar: el formato con que baja el icono de las tablas (o preguntar siempre). En Crear: abrir el formulario vacío o con tus datos ya puestos. En Autorizar: pedir confirmación antes de autorizar (Siempre) o autorizar directo (Nunca).",
       "example": "Centros de costo › Preguntar"
     },
     "mbElegir": {

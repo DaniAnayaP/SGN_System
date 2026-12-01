@@ -19,6 +19,7 @@ const TYPES = [
     { id: 'sesion', name: 'main.mbTypeSesion', sub: 'main.mbTypeSesionSub', rule: 'main.mbRuleSesion' },
     { id: 'descargar', name: 'main.mbTypeDescargar', sub: 'main.mbTypeDescargarSub', rule: 'main.mbRuleDescargar' },
     { id: 'crear', name: 'main.mbTypeCrear', sub: 'main.mbTypeCrearSub', rule: 'main.mbRuleCrear' },
+    { id: 'acciones', name: 'main.mbTypeAcciones', sub: 'main.mbTypeAccionesSub', rule: 'main.mbRuleAcciones' },
 ];
 const BUTTONS = [
     { k: 'department', type: 'entrar', name: 'sidebar.department', where: 'main.mbWhereTop', label: 'main.mbLabelEntrar' },
@@ -28,9 +29,10 @@ const BUTTONS = [
     { k: 'download', type: 'descargar', name: 'main.mbDownload', where: 'main.mbWhereTables', label: 'main.mbLabelDescargar' },
     { k: 'createHr', type: 'crear', name: 'main.mbCreateHr', where: 'main.mbWhereHr', label: 'main.mbLabelCrear' },
     { k: 'createSupport', type: 'crear', name: 'main.mbCreateSupport', where: 'main.mbWhereSupport', label: 'main.mbLabelCrear' },
+    { k: 'authorize', type: 'acciones', name: 'main.mbAuthorize', where: 'main.mbWhereAuth', label: 'main.mbLabelConfirm' },
 ];
 // lo que pasa hoy con cada botón mientras la persona no programe nada
-const DEFAULT_MODE = { download: 'ask', createHr: 'empty', createSupport: 'screen' };
+const DEFAULT_MODE = { download: 'ask', createHr: 'empty', createSupport: 'screen', authorize: 'never' };
 const state = { tab: 'botones', type: 'entrar', defaults: null, modes: {}, labels: {}, saving: false, views: null, max: 12, renaming: null, recurring: null };
 const VIEWS_API = '/api/me/favorite-views';
 const USAGE_API = '/api/me/filter-usage';
@@ -69,12 +71,12 @@ function modeOf(k) {
     if (DEFAULT_MODE[k]) return DEFAULT_MODE[k];
     return hasFixed(k) ? 'fixed' : 'last';
 }
-const OPTIONS = { logout: ['confirm', 'direct'], download: ['ask', 'xlsx', 'csv', 'pdf'], createHr: ['empty', 'mine'], createSupport: ['screen', 'empty'] };
+const OPTIONS = { logout: ['confirm', 'direct'], download: ['ask', 'xlsx', 'csv', 'pdf'], createHr: ['empty', 'mine'], createSupport: ['screen', 'empty'], authorize: ['never', 'always'] };
 const optionsOf = (k) => OPTIONS[k] || ['last', 'fixed', 'ask'];
 // el texto de cada opción: «Preguntar» de Al entrar y «Preguntar siempre» de Descargar se llaman distinto aunque guarden lo mismo ('ask')
 const optionKey = (k, mode) => (k === 'download' && mode === 'ask' ? 'main.mbOptAskAlways'
     : (k === 'createHr' || k === 'createSupport') && mode === 'empty' ? 'main.mbOptEmptyForm'
-    : { last: 'main.mbOptLast', fixed: 'main.mbOptFixed', ask: 'main.mbOptAsk', confirm: 'main.mbOptConfirm', direct: 'main.mbOptDirect', xlsx: 'main.mbOptXlsx', csv: 'main.mbOptCsv', pdf: 'main.mbOptPdf', mine: 'main.mbOptMySite', screen: 'main.mbOptScreenHere' }[mode]);
+    : { last: 'main.mbOptLast', fixed: 'main.mbOptFixed', ask: 'main.mbOptAsk', confirm: 'main.mbOptConfirm', direct: 'main.mbOptDirect', xlsx: 'main.mbOptXlsx', csv: 'main.mbOptCsv', pdf: 'main.mbOptPdf', mine: 'main.mbOptMySite', screen: 'main.mbOptScreenHere', never: 'main.mbOptNever', always: 'main.mbOptAlways' }[mode]);
 // cuántos clics se ahorra con lo que programó (estimado): cada botón de «Al entrar» fijo evita elegirlo (2 clics), Salir directo evita la confirmación (1), Descargar con formato por omisión evita el menú y el cuadro (2)
 // y «Mi sitio ya puesto» evita elegir el sitio y el centro (2)
 function clicksSaved() {
