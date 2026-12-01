@@ -907,35 +907,75 @@ function getLogoutMode() {
     return localStorage.getItem('logoutMode') === 'direct' ? 'direct' : 'confirm';
 }
 
+// «Todos mis botones» en la App (Configuración de Botones, parte 6): lo que la persona programó en la Web o aquí sigue a su cuenta. Departamento, Área y Centros de costo se abren «el último que usé» (lo que quedó la
+// última vez), «fijo» (el valor que eligió) o «preguntar» (al entrar a la App se le pide elegir); Salir (preguntar o directo) también sigue a la cuenta. Todo vive en /api/me/defaults: { defaults, modes }.
+let appDefaults = { department: null, area: null, costCenters: 'all' }; // los valores FIJOS guardados en la cuenta
+let appButtonModes = {}; // lo que la persona programó (solo lo elegido): department / area / costCenters = last | fixed | ask; logout = confirm | direct
+
 async function saveDefaults(partial) {
     try {
-        await fetch(apiUrl('/api/me/defaults'), {
+        const res = await fetch(apiUrl('/api/me/defaults'), {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             credentials: 'include',
             body: JSON.stringify(partial),
         });
+        if (res.ok) {
+            const body = await res.json();
+            if (body.defaults) appDefaults = { ...appDefaults, ...body.defaults };
+            if (body.modes) appButtonModes = body.modes;
+            updateConfigRowValues();
+        }
     } catch {
         // Best-effort — the pick already applied locally either way.
     }
+}
+// Lee lo programado (valores fijos y modos) y deja el Botón Salir de la cuenta en este celular. null si no se pudo leer.
+async function loadButtonModes() {
+    try {
+        const res = await fetch(apiUrl('/api/me/defaults'), { credentials: 'include', cache: 'no-store' });
+        if (!res.ok) return null;
+        const body = await res.json();
+        if (body.defaults) appDefaults = { ...appDefaults, ...body.defaults };
+        appButtonModes = body.modes || {};
+        if (appButtonModes.logout === 'confirm' || appButtonModes.logout === 'direct') localStorage.setItem('logoutMode', appButtonModes.logout);
+        return body;
+    } catch {
+        return null;
+    }
+}
+// el nombre del valor fijo de cada botón (vacío si no hay o ya no tiene acceso a él)
+function fixedValueLabel(kind) {
+    if (kind === 'department') {
+        const dept = availableDepartments.find((d) => d.key === appDefaults.department);
+        return dept ? t(dept.labelKey) : '';
+    }
+    if (kind === 'area') {
+        if (!appDefaults.department) return '';
+        const area = availableAreasForDepartment(appDefaults.department).find((a) => a.key === appDefaults.area);
+        return area ? t(area.labelKey, area.labelParams || {}) : '';
+    }
+    if (kind === 'costCenters') {
+        const value = appDefaults.costCenters;
+        if (value === 'all') return sidebarCostCenters.length ? t('sidebar.costCentersAll') : '';
+        if (Array.isArray(value)) return sidebarCostCenters.filter((cc) => value.includes(cc.id)).map((cc) => cc.code).join(', ');
+    }
+    return '';
+}
+// cómo se abre hoy: lo que programó; si no programó nada, lo que de hecho pasa (fijo si hay un valor fijo, si no el último que usó)
+const entryModeOf = (kind) => appButtonModes[kind] || (fixedValueLabel(kind) ? 'fixed' : 'last');
+function entryModeText(kind) {
+    const mode = entryModeOf(kind);
+    if (mode === 'fixed') { const label = fixedValueLabel(kind); return label ? t('main.mbFixedValue', { value: label }) : t('main.mbFixedNone'); }
+    return t(mode === 'ask' ? 'main.mbOptAsk' : 'main.mbOptLast');
 }
 
 function updateConfigRowValues() {
     document.getElementById('home-config-exit-value').textContent =
         getLogoutMode() === 'direct' ? t('main.logoutModeDirect') : t('main.logoutModeConfirm');
-    const dept = availableDepartments.find((d) => d.key === selectedDepartment);
-    document.getElementById('home-config-dept-value').textContent = dept ? t(dept.labelKey) : t('main.notSet');
-    const area = availableAreasForDepartment(selectedDepartment).find((a) => a.key === selectedArea);
-    document.getElementById('home-config-area-value').textContent = area ? t(area.labelKey, area.labelParams || {}) : t('main.notSet');
-    if (!sidebarCostCenters.length) {
-        document.getElementById('home-config-cc-value').textContent = t('main.notSet');
-    } else if (selectedCostCenterIds === 'all' || sidebarCostCenters.every((cc) => isCostCenterSelected(cc.id))) {
-        document.getElementById('home-config-cc-value').textContent = t('sidebar.costCentersAll');
-    } else {
-        document.getElementById('home-config-cc-value').textContent = String(
-            sidebarCostCenters.filter((cc) => isCostCenterSelected(cc.id)).length
-        );
-    }
+    document.getElementById('home-config-dept-value').textContent = entryModeText('department');
+    document.getElementById('home-config-area-value').textContent = entryModeText('area');
+    document.getElementById('home-config-cc-value').textContent = sidebarCostCenters.length ? entryModeText('costCenters') : t('main.notSet');
 }
 
 const buttonConfigOverlay = document.getElementById('home-button-config-overlay');
@@ -974,15 +1014,17 @@ function openExitModePicker() {
     ].forEach((opt) => {
         configPickerList.appendChild(buildConfigPickerOption(t(opt.labelKey), opt.icon, opt.id === current, () => {
             localStorage.setItem('logoutMode', opt.id);
+            saveDefaults({ modes: { logout: opt.id } }); // el Botón Salir sigue a la cuenta (también en la Web y en otros celulares)
             updateConfigRowValues();
             configPickerOverlay.hidden = true;
         }));
     });
 }
 
-function openDepartmentDefaultPicker() {
+// opts.persist === false: «preguntar al entrar» — se elige para esta sesión y NO se guarda como valor fijo; opts.onDone avisa que ya se eligió (para pasar a la siguiente pregunta).
+function openDepartmentDefaultPicker(opts = {}) {
     configPickerTitle.textContent = t('sidebar.department');
-    configPickerHint.textContent = t('main.defaultPickerDeptHint');
+    configPickerHint.textContent = opts.persist === false ? t('main.mbAskHint') : t('main.defaultPickerDeptHint');
     configPickerCcActions.hidden = true;
     configPickerList.innerHTML = '';
     availableDepartments.forEach((dept) => {
@@ -995,13 +1037,14 @@ function openDepartmentDefaultPicker() {
             updateDeptAreaLabel();
             updateTabBarVisibility();
             updateConfigRowValues();
-            saveDefaults({ department: dept.key, area: null });
+            if (opts.persist !== false) saveDefaults({ department: dept.key, area: null });
             configPickerOverlay.hidden = true;
+            if (opts.onDone) opts.onDone();
         }));
     });
 }
 
-function openAreaDefaultPicker() {
+function openAreaDefaultPicker(opts = {}) {
     configPickerTitle.textContent = t('sidebar.area');
     configPickerCcActions.hidden = true;
     configPickerList.innerHTML = '';
@@ -1010,7 +1053,7 @@ function openAreaDefaultPicker() {
         configPickerHint.textContent = t('main.defaultPickerAreaNoDept');
         return;
     }
-    configPickerHint.textContent = t('main.defaultPickerAreaHint');
+    configPickerHint.textContent = opts.persist === false ? t('main.mbAskHint') : t('main.defaultPickerAreaHint');
     areas.forEach((area) => {
         configPickerList.appendChild(buildConfigPickerOption(t(area.labelKey, area.labelParams || {}), area.icon, area.key === selectedArea, () => {
             selectedArea = area.key;
@@ -1019,15 +1062,18 @@ function openAreaDefaultPicker() {
             updateDeptAreaLabel();
             updateTabBarVisibility();
             updateConfigRowValues();
-            saveDefaults({ area: area.key });
+            if (opts.persist !== false) saveDefaults({ area: area.key });
             configPickerOverlay.hidden = true;
+            if (opts.onDone) opts.onDone();
         }));
     });
 }
 
-function openCostCenterDefaultPicker() {
+let costCenterPickerOpts = {};
+function openCostCenterDefaultPicker(opts = {}) {
+    costCenterPickerOpts = opts;
     configPickerTitle.textContent = t('sidebar.costCenters');
-    configPickerHint.textContent = t('main.defaultPickerCcHint');
+    configPickerHint.textContent = opts.persist === false ? t('main.mbAskHint') : t('main.defaultPickerCcHint');
     configPickerList.innerHTML = '';
     if (!sidebarCostCenters.length) {
         configPickerCcActions.hidden = true;
@@ -1071,14 +1117,87 @@ configPickerCcSaveBtn.addEventListener('click', () => {
     renderCcDropdown();
     updateCcLabel();
     updateConfigRowValues();
-    saveDefaults({ costCenters: selectedCostCenterIds === 'all' ? 'all' : checkedIds });
+    const ccOpts = costCenterPickerOpts || {};
+    if (ccOpts.persist !== false) saveDefaults({ costCenters: selectedCostCenterIds === 'all' ? 'all' : checkedIds });
     configPickerOverlay.hidden = true;
+    costCenterPickerOpts = {};
+    if (ccOpts.onDone) ccOpts.onDone();
 });
 
+// Tocar Departamento, Área o Centros de costo pregunta CÓMO se abre al entrar (el último que usé / fijo / preguntar); «fijo» se elige con el selector de siempre y al guardarlo la cuenta lo deja en «Fijo».
+function openValuePicker(kind) {
+    if (kind === 'department') openDepartmentDefaultPicker();
+    else if (kind === 'area') openAreaDefaultPicker();
+    else openCostCenterDefaultPicker();
+}
+function openEntryModePicker(kind) {
+    configPickerTitle.textContent = t(kind === 'department' ? 'sidebar.department' : (kind === 'area' ? 'sidebar.area' : 'sidebar.costCenters'));
+    configPickerHint.textContent = t('main.mbAppEntryHint');
+    configPickerCcActions.hidden = true;
+    configPickerList.innerHTML = '';
+    const current = entryModeOf(kind);
+    const label = fixedValueLabel(kind);
+    [
+        { id: 'last', text: t('main.mbOptLast'), icon: 'bx-history' },
+        { id: 'fixed', text: label ? t('main.mbFixedValue', { value: label }) : t('main.mbOptFixed'), icon: 'bx-pin' },
+        { id: 'ask', text: t('main.mbOptAsk'), icon: 'bx-help-circle' },
+    ].forEach((opt) => {
+        configPickerList.appendChild(buildConfigPickerOption(opt.text, opt.icon, opt.id === current, async () => {
+            if (opt.id === 'fixed' && (!label || current === 'fixed')) { openValuePicker(kind); return; } // sin valor fijo todavía, o ya es fijo y se quiere cambiar
+            await saveDefaults({ modes: { [kind]: opt.id } });
+            configPickerOverlay.hidden = true;
+        }));
+    });
+}
+// Al iniciar sesión (access-screen.js deja la marca applyLoginDefaults): «fijo» pone el valor fijo, «el último que usé» deja lo que había y «preguntar» abre la pregunta ya con la pantalla lista.
+async function applyEntryModes() {
+    let fresh = false;
+    try { fresh = sessionStorage.getItem('applyLoginDefaults') === '1'; sessionStorage.removeItem('applyLoginDefaults'); } catch { /* sin almacenamiento */ }
+    const body = await loadButtonModes();
+    updateConfigRowValues();
+    if (!body || !fresh) return;
+    const modeOf = (kind) => appButtonModes[kind] || 'fixed';
+    if (appDefaults.department && modeOf('department') === 'fixed' && availableDepartments.some((d) => d.key === appDefaults.department)) {
+        selectedDepartment = appDefaults.department;
+        localStorage.setItem('department', selectedDepartment);
+        selectedArea = null;
+        localStorage.setItem('area', '');
+    }
+    if (appDefaults.area && modeOf('area') === 'fixed' && availableAreasForDepartment(selectedDepartment).some((a) => a.key === appDefaults.area)) {
+        selectedArea = appDefaults.area;
+        localStorage.setItem('area', selectedArea);
+    }
+    if (appDefaults.costCenters && modeOf('costCenters') === 'fixed' && sidebarCostCenters.length) {
+        const validIds = new Set(sidebarCostCenters.map((cc) => cc.id));
+        const ids = appDefaults.costCenters === 'all' ? null : appDefaults.costCenters.filter((id) => validIds.has(id));
+        selectedCostCenterIds = ids === null || ids.length === sidebarCostCenters.length ? 'all' : new Set(ids);
+        persistCostCenterSelection();
+    }
+    renderDeptAreaDropdown();
+    updateDeptAreaLabel();
+    renderCcDropdown();
+    updateCcLabel();
+    updateTabBarVisibility();
+    renderTiles(grantedAppScreens);
+    // lo programado como «preguntar»: una pregunta tras otra (departamento, área, centros), sin guardar lo elegido como fijo
+    const asks = ['department', 'area', 'costCenters'].filter((kind) => appButtonModes[kind] === 'ask');
+    const next = () => {
+        const kind = asks.shift();
+        if (!kind) return;
+        if (kind === 'area' && !availableAreasForDepartment(selectedDepartment).length) { next(); return; }
+        if (kind === 'costCenters' && !sidebarCostCenters.length) { next(); return; }
+        if (kind === 'department') openDepartmentDefaultPicker({ persist: false, onDone: next });
+        else if (kind === 'area') openAreaDefaultPicker({ persist: false, onDone: next });
+        else openCostCenterDefaultPicker({ persist: false, onDone: next });
+        configPickerOverlay.hidden = false;
+    };
+    if (asks.length) setTimeout(next, 300);
+}
+
 document.getElementById('home-config-exit-btn').addEventListener('click', () => { openExitModePicker(); configPickerOverlay.hidden = false; });
-document.getElementById('home-config-dept-btn').addEventListener('click', () => { openDepartmentDefaultPicker(); configPickerOverlay.hidden = false; });
-document.getElementById('home-config-area-btn').addEventListener('click', () => { openAreaDefaultPicker(); configPickerOverlay.hidden = false; });
-document.getElementById('home-config-cc-btn').addEventListener('click', () => { openCostCenterDefaultPicker(); configPickerOverlay.hidden = false; });
+document.getElementById('home-config-dept-btn').addEventListener('click', () => { openEntryModePicker('department'); configPickerOverlay.hidden = false; });
+document.getElementById('home-config-area-btn').addEventListener('click', () => { openEntryModePicker('area'); configPickerOverlay.hidden = false; });
+document.getElementById('home-config-cc-btn').addEventListener('click', () => { openEntryModePicker('costCenters'); configPickerOverlay.hidden = false; });
 configPickerOverlay.addEventListener('click', (event) => { if (event.target === configPickerOverlay) configPickerOverlay.hidden = true; });
 
 // --- Datos de Usuario / Datos de Usuario del Negocio (full-screen) -------
@@ -2775,7 +2894,7 @@ async function loadClientBranding() {
         renderTiles(grantedAppScreens);
         saveAppDataCache({ user, profile, screensData });
         loadClientBranding();
-        initDeptAreaCc();
+        initDeptAreaCc().then(() => applyEntryModes()); // lo programado en Todos mis botones (último / fijo / preguntar) al iniciar sesión
         loadNotificationsBadge();
         window.AppNativePush?.sync(user); // avisos y llamadas por Firebase (App de Android): se vuelve a registrar este celular si hace falta
         applyUiScaleLevel(await fetchUiScaleLevel());
@@ -2806,7 +2925,7 @@ async function loadClientBranding() {
             grantedAppScreens = cached.screensData?.screens || [];
             renderTiles(grantedAppScreens);
             loadClientBranding();
-            initDeptAreaCc();
+            initDeptAreaCc().then(() => applyEntryModes());
             loadNotificationsBadge();
         } else {
             renderTiles([]);

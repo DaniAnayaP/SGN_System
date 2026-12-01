@@ -10506,6 +10506,7 @@
     "mbSavedToast": "Saved.",
     "mbSaveError": "It could not be saved. Try again.",
     "mbAskHint": "Your settings ask you to choose when you sign in. Pick one to continue (it only counts this time).",
+    "mbAppEntryHint": "How it opens when the App starts: the last one I used, a fixed one or ask me.",
     "favMenu": "My favorite and recurring views…",
     "favBarLabel": "My views",
     "favSave": "Save this view",

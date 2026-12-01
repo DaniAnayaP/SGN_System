@@ -10506,6 +10506,7 @@
     "mbSavedToast": "Guardado.",
     "mbSaveError": "No se pudo guardar. Inténtalo de nuevo.",
     "mbAskHint": "Tu configuración pide que elijas al entrar. Elige uno para seguir (solo vale esta vez).",
+    "mbAppEntryHint": "Cómo queda al abrir la App: el último que usé, uno fijo o que me pregunte.",
     "favMenu": "Mis vistas favoritas y recurrentes…",
     "favBarLabel": "Mis vistas",
     "favSave": "Guardar esta vista",
