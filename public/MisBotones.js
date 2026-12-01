@@ -24,16 +24,21 @@ const BUTTONS = [
     { k: 'costCenters', type: 'entrar', name: 'sidebar.costCenters', where: 'main.mbWhereTop', label: 'main.mbLabelEntrar' },
     { k: 'logout', type: 'sesion', name: 'main.mbSalir', where: 'main.mbWhereUser', label: 'main.mbLabelSalir' },
 ];
-const state = { type: 'entrar', defaults: null, modes: {}, labels: {}, saving: false };
+const state = { tab: 'botones', type: 'entrar', defaults: null, modes: {}, labels: {}, saving: false, views: null, max: 12, renaming: null };
+const VIEWS_API = '/api/me/favorite-views';
 
 async function load() {
     try {
-        const res = await fetch('/api/me/defaults', { credentials: 'include', cache: 'no-store' });
-        if (!res.ok) throw new Error(`defaults ${res.status}`);
-        const body = await res.json();
+        const [defRes, viewsRes] = await Promise.all([
+            fetch('/api/me/defaults', { credentials: 'include', cache: 'no-store' }),
+            fetch(VIEWS_API, { credentials: 'include', cache: 'no-store' }),
+        ]);
+        if (!defRes.ok) throw new Error(`defaults ${defRes.status}`);
+        const body = await defRes.json();
         state.defaults = body.defaults || {};
         state.modes = body.modes || {};
         state.labels = Dashboard.describeEntryDefaults(state.defaults);
+        if (viewsRes.ok) { const v = await viewsRes.json(); state.views = v.views || []; state.max = v.max || 12; } else if (!state.views) state.views = [];
     } catch (err) {
         console.error('Todos mis botones: no se pudo leer', err);
         state.defaults = null;
@@ -72,15 +77,89 @@ function rowHtml(b) {
     }
     return `<div class="mb-row"><div class="mb-nm"><b>${esc(t(b.name))}</b><small>${esc(t(b.where))}</small></div><div class="mb-ctl"><span class="mb-lb">${esc(t(b.label))}</span>${select}${fixed}</div></div>`;
 }
+// las pestañas de la pantalla: Todos mis botones y Vistas favoritas (con cuántas lleva)
+function tabsHtml() {
+    const n = (state.views || []).length;
+    return `<div class="mn-tabs mb-tabs" role="tablist" data-help-key="mbTabs">${[['botones', t('main.mbTabButtons')], ['vistas', `${t('main.mbTabViews')}${n ? `<span class="mn-tab-n">${n}</span>` : ''}`]]
+        .map(([id, label]) => `<button type="button" class="mn-tab" role="tab" data-mb-tab="${id}" aria-selected="${id === state.tab}">${id === 'vistas' ? label : esc(label)}</button>`).join('')}</div>`;
+}
+// ---- Vistas favoritas: cada una es UNA PANTALLA con sus filtros (y su acomodo / centro de costos si los guardó) ----------------------------------------------------------------------------------------------
+function viewRowHtml(view, i, total) {
+    const summary = [view.filter && view.filter.meta && view.filter.meta.summary, view.filter && view.filter.meta && view.filter.meta.layoutName ? t('main.favNoteLayout', { name: view.filter.meta.layoutName }) : '', view.filter && view.filter.meta && view.filter.meta.ccLabel ? t('main.favNoteContext', { name: view.filter.meta.ccLabel }) : ''].filter(Boolean).join(' · ');
+    const renaming = state.renaming === view.id;
+    const title = renaming
+        ? `<input class="so-fld mb-rename" type="text" maxlength="80" value="${esc(view.name)}" data-mb-rename-input="${view.id}" aria-label="${esc(t('main.favName'))}">`
+        : `<b>${esc(view.screenLabel ? `${view.screenLabel} · ${view.name}` : view.name)}</b>`;
+    const btn = (attr, label, extra = '') => `<button type="button" class="btn btn-secondary mb-mini" ${attr}="${view.id}"${extra}>${esc(label)}</button>`;
+    return `<div class="mb-view${view.onBar ? '' : ' off'}" data-view-id="${view.id}">
+        <div class="mb-view-nm">${title}<small>${esc(summary || t('main.favNoFilters'))}</small><small>${esc(t(view.onBar ? 'main.favOnBar' : 'main.favOffBar'))}</small></div>
+        <div class="mb-view-acts">${renaming ? btn('data-mb-rename-ok', t('admin.save')) + btn('data-mb-rename-cancel', t('admin.cancel')) : `${btn('data-mb-open', t('main.favOpen'))}${btn('data-mb-up', '↑', i === 0 ? ' disabled' : '')}${btn('data-mb-down', '↓', i === total - 1 ? ' disabled' : '')}${btn('data-mb-bar', t(view.onBar ? 'main.favRemoveBar' : 'main.favPutBar'))}${btn('data-mb-rename', t('main.favRename'))}${btn('data-mb-del', t('admin.delete'))}`}</div></div>`;
+}
+function viewsHtml() {
+    const list = state.views || [];
+    return `<div class="mb-box mb-views" data-help-key="mbVistas"><p class="mb-rule">${t('main.favRule', { max: state.max })}</p>
+        ${list.length ? list.map((v, i) => viewRowHtml(v, i, list.length)).join('') : `<p class="mb-empty">${esc(t('main.favEmpty'))}</p>`}
+        <p class="mb-save">${esc(t('main.favHowTo'))}</p></div>`;
+}
+async function viewsCall(method, path, body) {
+    try {
+        const res = await fetch(`${VIEWS_API}${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+        if (!res.ok) throw new Error(`views ${res.status}`);
+        const data = await res.json();
+        state.views = data.views || [];
+        Dashboard.setFavoriteViews(state.views); // la barra «Mis vistas» se pone al día
+    } catch (err) {
+        console.error('Vistas favoritas: no se pudo guardar', err);
+        Dashboard.showToast(t('main.mbSaveError'), 'error');
+    }
+    render();
+}
+async function viewsClick(event) {
+    const get = (attr) => { const el = event.target.closest(`[${attr}]`); return el ? Number(el.getAttribute(attr)) : null; };
+    const view = (id) => (state.views || []).find((v) => v.id === id);
+    let id;
+    if ((id = get('data-mb-open')) !== null) { if (view(id)) Dashboard.openFavoriteView(view(id)); return; }
+    if ((id = get('data-mb-bar')) !== null) { const v = view(id); if (v) await viewsCall('PUT', `/${id}`, { onBar: !v.onBar }); return; }
+    if ((id = get('data-mb-up')) !== null || (id = get('data-mb-down')) !== null) {
+        const up = event.target.closest('[data-mb-up]') !== null;
+        const ids = state.views.map((v) => v.id);
+        const i = ids.indexOf(id);
+        const j = up ? i - 1 : i + 1;
+        if (i < 0 || j < 0 || j >= ids.length) return;
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+        await viewsCall('PUT', '/order', { order: ids });
+        return;
+    }
+    if ((id = get('data-mb-rename')) !== null) { state.renaming = id; render(); const input = document.querySelector('[data-mb-rename-input]'); if (input) { input.focus(); input.select(); } return; }
+    if ((id = get('data-mb-rename-cancel')) !== null) { state.renaming = null; render(); return; }
+    if ((id = get('data-mb-rename-ok')) !== null) { await saveRename(id); return; }
+    if ((id = get('data-mb-del')) !== null) {
+        const v = view(id);
+        if (v && await Dashboard.confirm(t('main.favDeleteConfirm', { name: v.name }))) await viewsCall('DELETE', `/${id}`);
+    }
+}
+async function saveRename(id) {
+    const input = document.querySelector(`[data-mb-rename-input="${id}"]`);
+    const name = input ? input.value.trim() : '';
+    if (!name) { Dashboard.showToast(t('main.favNameRequired'), 'warning'); return; }
+    state.renaming = null;
+    await viewsCall('PUT', `/${id}`, { name });
+}
+
 function render() {
     const root = $('mb-root');
     if (!state.defaults) { root.innerHTML = `<section class="sc-card"><p>${esc(t('main.mbLoadError'))}</p></section>`; return; }
+    if (state.tab === 'vistas') {
+        root.innerHTML = `<section class="mb-top" data-help-key="mbPantalla"><div class="mb-head"><h2>${esc(t('main.mbTitle'))}</h2><p class="admin-hint">${esc(t('main.mbHint'))}</p></div>${tabsHtml()}${viewsHtml()}</section>`;
+        return;
+    }
     const type = TYPES.find((x) => x.id === state.type) || TYPES[0];
     const count = (id) => BUTTONS.filter((b) => b.type === id).length;
     const n = clicksSaved();
     root.innerHTML = `<section class="mb-top" data-help-key="mbPantalla">
         <div class="mb-head"><h2>${esc(t('main.mbTitle'))}</h2><p class="admin-hint">${esc(t('main.mbHint'))}</p>
             <p class="admin-hint mb-scope"><b>${esc(t('main.mbScope'))}</b> ${esc(t('main.mbScopeMine'))}${Dashboard.isClientAdmin ? ` · ${esc(t('main.mbScopeAll'))}` : ''}</p></div>
+        ${tabsHtml()}
         <div class="mb-wrap">
             <div class="mb-types" role="group" aria-label="${esc(t('main.mbTypes'))}" data-help-key="mbTipos">${TYPES.map((x) => `<button type="button" class="mb-ty" data-mb-type="${x.id}" aria-pressed="${x.id === state.type}"><b>${esc(t(x.name))}<span class="mb-n">${count(x.id)}</span></b><small>${esc(t(x.sub))}</small></button>`).join('')}</div>
             <div class="mb-box"><p class="mb-rule">${t(type.rule)}</p>
@@ -115,7 +194,22 @@ $('mb-root').addEventListener('change', (event) => {
     const sel = event.target.closest('[data-mb]');
     if (sel) setMode(sel.dataset.mb, sel.value);
 });
+$('mb-root').addEventListener('keydown', (event) => {
+    const input = event.target.closest('[data-mb-rename-input]');
+    if (!input) return;
+    if (event.key === 'Enter') { event.preventDefault(); saveRename(Number(input.dataset.mbRenameInput)); } else if (event.key === 'Escape') { state.renaming = null; render(); }
+});
+function setTab(tab) {
+    state.tab = tab === 'vistas' ? 'vistas' : 'botones';
+    state.renaming = null;
+    if (location.hash !== (state.tab === 'vistas' ? '#vistas' : '')) history.replaceState(null, '', state.tab === 'vistas' ? '#vistas' : location.pathname + location.search);
+    render();
+}
+window.addEventListener('hashchange', () => setTab(location.hash === '#vistas' ? 'vistas' : 'botones'));
 $('mb-root').addEventListener('click', (event) => {
+    const tabBtn = event.target.closest('[data-mb-tab]');
+    if (tabBtn) { setTab(tabBtn.dataset.mbTab); return; }
+    if (state.tab === 'vistas') { viewsClick(event); return; }
     const type = event.target.closest('[data-mb-type]');
     if (type) { state.type = type.dataset.mbType; render(); return; }
     const pick = event.target.closest('[data-mb-pick]');
@@ -128,6 +222,7 @@ document.addEventListener('sgn:defaults-saved', () => { load(); });
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
         if (!role) return;
+        if (location.hash === '#vistas') state.tab = 'vistas';
         await load();
     } catch (err) {
         console.error('Todos mis botones failed to initialize:', err);

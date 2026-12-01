@@ -42,5 +42,59 @@ async function start(opts = {}) {
     const stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 10 }, audio: false });
     return recordStream(stream, opts);
 }
-window.SupportRecorder = { canRecord, start, recordStream, MAX_SECONDS };
+
+// ---- La grabadora en su PROPIA ventana (Daniel, 2026-12-01: «al grabar la pantalla me debe dejar poder navegar en el sistema, y seguir grabando») ------------------------------------------------------------
+// El sistema abre cada pantalla como una página nueva y eso mata cualquier grabación que viva dentro de la página. Por eso la grabación vive en una ventana aparte (SupportRecorder.html) que nunca navega: la persona elige qué grabar,
+// regresa al sistema, navega con libertad y detiene desde la barra «Grabando» que sale en todas las pantallas (Dashboard.js). Las dos partes se hablan por tres lugares compartidos del mismo sitio:
+//   · localStorage[REC_KEY]  = { state: 'choosing' | 'recording' | 'ready' | 'cancelled', seconds, ts }: la ventana lo escribe cada segundo (si deja de actualizarse, la grabación ya no existe)
+//   · BroadcastChannel(REC_CHANNEL) = { cmd: 'stop' | 'cancel' }: las órdenes de la barra hacia la ventana
+//   · IndexedDB[sgn-support-rec / files / pending] = { blob, seconds }: el video terminado, que recoge la pantalla donde se pidió el soporte
+const REC_KEY = 'sgn_support_rec';
+const REC_CHANNEL = 'sgn-support-rec';
+const REC_STALE_MS = 4000;
+const canRecordDetached = () => canRecord() && typeof BroadcastChannel !== 'undefined' && !!window.indexedDB;
+const openRecorderWindow = () => window.open('SupportRecorder.html', 'sgn-support-recorder', 'popup=yes,width=400,height=270');
+function readState() {
+    try {
+        const state = JSON.parse(localStorage.getItem(REC_KEY) || 'null');
+        if (!state) return null;
+        // «eligiendo» y «grabando» solo valen mientras la ventana siga viva (latido reciente)
+        if ((state.state === 'choosing' || state.state === 'recording') && Date.now() - state.ts > REC_STALE_MS) return null;
+        return state;
+    } catch (err) { return null; }
+}
+const writeState = (state, extra) => { try { localStorage.setItem(REC_KEY, JSON.stringify({ state, ts: Date.now(), ...(extra || {}) })); } catch (err) { /* sin almacenamiento */ } };
+const clearState = () => { try { localStorage.removeItem(REC_KEY); } catch (err) { /* sin almacenamiento */ } };
+function sendCommand(cmd) {
+    try { const channel = new BroadcastChannel(REC_CHANNEL); channel.postMessage({ cmd }); channel.close(); } catch (err) { /* sin canal */ }
+}
+function onCommand(handler) {
+    const channel = new BroadcastChannel(REC_CHANNEL);
+    channel.onmessage = (event) => handler(event.data && event.data.cmd);
+    return channel;
+}
+function withStore(mode, run) {
+    return new Promise((resolve, reject) => {
+        const open = indexedDB.open('sgn-support-rec', 1);
+        open.onupgradeneeded = () => { if (!open.result.objectStoreNames.contains('files')) open.result.createObjectStore('files'); };
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+            const db = open.result;
+            const tx = db.transaction('files', mode);
+            const request = run(tx.objectStore('files'));
+            tx.oncomplete = () => { db.close(); resolve(request ? request.result : undefined); };
+            tx.onerror = () => { db.close(); reject(tx.error); };
+        };
+    });
+}
+const savePending = (value) => withStore('readwrite', (store) => store.put(value, 'pending'));
+// Recoge el video terminado (y lo borra de aquí); null si no hay.
+async function takePending() {
+    try {
+        const value = await withStore('readonly', (store) => store.get('pending'));
+        if (value) await withStore('readwrite', (store) => store.delete('pending'));
+        return value || null;
+    } catch (err) { return null; }
+}
+window.SupportRecorder = { canRecord, start, recordStream, MAX_SECONDS, canRecordDetached, openRecorderWindow, readState, writeState, clearState, sendCommand, onCommand, savePending, takePending, REC_KEY };
 })();

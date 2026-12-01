@@ -766,6 +766,27 @@ for (const col of ['default_department', 'default_area', 'default_cost_centers']
 if (!userColumns.some((c) => c.name === 'button_modes')) {
     db.exec("ALTER TABLE users ADD COLUMN button_modes TEXT NOT NULL DEFAULT ''");
 }
+// «Vistas favoritas» (Configuración de Botones, parte 2, Daniel 2026-12-01): una VISTA = una pantalla con sus filtros en específico (y, si la persona quiere, su acomodo de columnas y el centro de costos que tenía elegido),
+// para abrirla ya lista con un clic. Es de UNA persona (user_id), hasta 12. filter_json = {fields, columnFilters, columnRules} (lo mismo que guarda una Búsqueda Guardada); layout_json = el acomodo de la tabla ('' = no se guardó);
+// context_json = {costCenters: 'all' | [ids]} ('' = no se guardó). on_bar = sale en la barra «Mis vistas»; position = el orden que ella le da.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS user_favorite_views (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id       INTEGER NOT NULL,
+        client_id     INTEGER,
+        href          TEXT NOT NULL,
+        table_key     TEXT NOT NULL,
+        screen_label  TEXT NOT NULL DEFAULT '',
+        name          TEXT NOT NULL,
+        filter_json   TEXT NOT NULL DEFAULT '{}',
+        layout_json   TEXT NOT NULL DEFAULT '',
+        context_json  TEXT NOT NULL DEFAULT '',
+        on_bar        INTEGER NOT NULL DEFAULT 1,
+        position      INTEGER NOT NULL DEFAULT 0,
+        created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_user_favorite_views_user ON user_favorite_views(user_id, position);
+`);
 // System-wide UI scale ("aumentar/disminuir el tamaño de todo el sistema")
 // — per ACCOUNT, not per browser/localStorage like lang/style/etc., so two
 // different users sharing the same computer never affect each other's size.
@@ -16916,6 +16937,52 @@ function setUserButtonModes(userId, partial) {
     return getUserButtonModes(userId);
 }
 
+// ---- Vistas favoritas (ver la tabla user_favorite_views) ----------------------------------------------------------------------------------------------------------------
+const FAVORITE_VIEWS_MAX = 12;
+function favoriteViewRow(r) {
+    const parse = (text, fallback) => { try { return text ? JSON.parse(text) : fallback; } catch { return fallback; } };
+    return {
+        id: r.id, href: r.href, tableKey: r.table_key, screenLabel: r.screen_label, name: r.name,
+        filter: parse(r.filter_json, {}), layout: parse(r.layout_json, null), context: parse(r.context_json, null),
+        onBar: !!r.on_bar, position: r.position, createdAt: r.created_at,
+    };
+}
+function listFavoriteViews(userId) {
+    return db.prepare('SELECT * FROM user_favorite_views WHERE user_id = ? ORDER BY position ASC, id ASC').all(userId).map(favoriteViewRow);
+}
+// Crea una vista al final de la lista. null = ya tiene el máximo (12).
+function createFavoriteView(userId, clientId, { href, tableKey, screenLabel, name, filter, layout, context }) {
+    const count = db.prepare('SELECT COUNT(*) n, COALESCE(MAX(position), 0) top FROM user_favorite_views WHERE user_id = ?').get(userId);
+    if (count.n >= FAVORITE_VIEWS_MAX) return null;
+    const info = db.prepare(`
+        INSERT INTO user_favorite_views (user_id, client_id, href, table_key, screen_label, name, filter_json, layout_json, context_json, on_bar, position)
+        VALUES (@userId, @clientId, @href, @tableKey, @screenLabel, @name, @filterJson, @layoutJson, @contextJson, 1, @position)
+    `).run({
+        userId, clientId: clientId || null, href, tableKey, screenLabel: screenLabel || '', name,
+        filterJson: JSON.stringify(filter || {}), layoutJson: layout ? JSON.stringify(layout) : '', contextJson: context ? JSON.stringify(context) : '', position: count.top + 1,
+    });
+    return favoriteViewRow(db.prepare('SELECT * FROM user_favorite_views WHERE id = ?').get(info.lastInsertRowid));
+}
+// Cambia el nombre y/o si sale en la barra; solo de la dueña. null = no es suya o no existe.
+function updateFavoriteView(userId, id, { name, onBar }) {
+    const row = db.prepare('SELECT * FROM user_favorite_views WHERE id = ? AND user_id = ?').get(id, userId);
+    if (!row) return null;
+    db.prepare('UPDATE user_favorite_views SET name = ?, on_bar = ? WHERE id = ?').run(name !== undefined ? name : row.name, onBar !== undefined ? (onBar ? 1 : 0) : row.on_bar, id);
+    return favoriteViewRow(db.prepare('SELECT * FROM user_favorite_views WHERE id = ?').get(id));
+}
+// El orden que ella le da: los ids en el orden nuevo (los que no son suyos se ignoran; los que no vienen se quedan al final).
+function reorderFavoriteViews(userId, ids) {
+    const mine = new Set(db.prepare('SELECT id FROM user_favorite_views WHERE user_id = ?').all(userId).map((r) => r.id));
+    const ordered = [...new Set((Array.isArray(ids) ? ids : []).map(Number))].filter((id) => mine.has(id));
+    const rest = [...mine].filter((id) => !ordered.includes(id));
+    const set = db.prepare('UPDATE user_favorite_views SET position = ? WHERE id = ? AND user_id = ?');
+    db.transaction(() => [...ordered, ...rest].forEach((id, i) => set.run(i + 1, id, userId)))();
+    return listFavoriteViews(userId);
+}
+function deleteFavoriteView(userId, id) {
+    return db.prepare('DELETE FROM user_favorite_views WHERE id = ? AND user_id = ?').run(id, userId).changes > 0;
+}
+
 // System-wide UI scale, per account (see the ui_scale migration above for
 // why this isn't just another localStorage key like lang/style).
 function getUserUiScale(userId) {
@@ -25346,6 +25413,12 @@ module.exports = {
     getUserButtonModes,
     setUserButtonModes,
     USER_BUTTON_MODE_KEYS,
+    FAVORITE_VIEWS_MAX,
+    listFavoriteViews,
+    createFavoriteView,
+    updateFavoriteView,
+    reorderFavoriteViews,
+    deleteFavoriteView,
     getClientButtonDefaults, setClientButtonDefaults, getEffectiveUserDefaults, getEffectiveUiScale,
     EXPANSION_TYPES, EXPANSION_STATUSES, getClientContractSummary, estimateExpansionItems, listExpansionRequests, getExpansionRequest, createExpansionRequest,
     EXPANSION_TRANSITIONS, listAllExpansionRequests, getExpansionRequestAny, moveExpansionRequest, setExpansionFinalCost, listSaasUserIdsForScreen, publishExpansionNotice,

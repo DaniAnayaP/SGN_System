@@ -609,6 +609,12 @@ const {
     getUserButtonModes,
     setUserButtonModes,
     USER_BUTTON_MODE_KEYS,
+    FAVORITE_VIEWS_MAX,
+    listFavoriteViews,
+    createFavoriteView,
+    updateFavoriteView,
+    reorderFavoriteViews,
+    deleteFavoriteView,
     getClientButtonDefaults, setClientButtonDefaults, getEffectiveUserDefaults, getEffectiveUiScale,
     EXPANSION_TYPES, EXPANSION_STATUSES, getClientContractSummary, estimateExpansionItems, listExpansionRequests, getExpansionRequest, createExpansionRequest,
     EXPANSION_TRANSITIONS, listAllExpansionRequests, getExpansionRequestAny, moveExpansionRequest, setExpansionFinalCost, listSaasUserIdsForScreen, publishExpansionNotice,
@@ -1299,6 +1305,57 @@ app.put('/api/me/defaults', requireAuth, (req, res) => {
     });
     const savedModes = Object.keys(nextModes).length ? setUserButtonModes(req.user.sub, nextModes) : getUserButtonModes(req.user.sub);
     res.json({ defaults: saved, modes: savedModes });
+});
+
+// --- Vistas favoritas (Configuración de Botones, parte 2) ---------------------------------------------------------------------------------------------------------------------------
+// Una vista = una pantalla con sus filtros en específico (y, si la persona quiere, su acomodo y su centro de costos). Es de UNA persona y son hasta 12; ver user_favorite_views en db.js.
+const FAV_VIEW_HREF = /^[A-Za-z0-9_.\-/]+\.html(\?[A-Za-z0-9_.\-=&%,]*)?$/; // una pantalla de este mismo sistema (nunca otra dirección)
+const favViewJsonOk = (value, maxBytes) => value === null || (typeof value === 'object' && !Array.isArray(value) && JSON.stringify(value).length <= maxBytes);
+app.get('/api/me/favorite-views', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ views: listFavoriteViews(req.user.sub), max: FAVORITE_VIEWS_MAX });
+});
+app.post('/api/me/favorite-views', requireAuth, (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const name = String(body.name || '').trim().slice(0, 80);
+    const href = String(body.href || '').replace(/^\//, '');
+    const tableKey = String(body.tableKey || '').trim().slice(0, 120);
+    if (!name) return res.status(400).json({ message: 'Ponle un nombre a la vista.', code: 'NAME' });
+    if (!FAV_VIEW_HREF.test(href) || href.length > 200 || href.includes('..')) return res.status(400).json({ message: 'Esa pantalla no existe.', code: 'HREF' });
+    if (!tableKey) return res.status(400).json({ message: 'Falta la tabla de la vista.', code: 'TABLE' });
+    const filter = body.filter === undefined ? {} : body.filter;
+    const layout = body.layout === undefined ? null : body.layout;
+    const context = body.context === undefined ? null : body.context;
+    if (!favViewJsonOk(filter, 20000) || !favViewJsonOk(layout, 20000)) return res.status(400).json({ message: 'La vista es demasiado grande.', code: 'SIZE' });
+    if (context !== null) {
+        const cc = context && context.costCenters;
+        if (!(cc === 'all' || (Array.isArray(cc) && cc.length <= 200 && cc.every((id) => Number.isInteger(id))))) return res.status(400).json({ message: 'El centro de costos de la vista no es válido.', code: 'CONTEXT' });
+    }
+    const view = createFavoriteView(req.user.sub, req.user.clientId, { href, tableKey, screenLabel: String(body.screenLabel || '').trim().slice(0, 120), name, filter, layout, context: context ? { costCenters: context.costCenters } : null });
+    if (!view) return res.status(409).json({ message: `Ya tienes ${FAVORITE_VIEWS_MAX} vistas favoritas: quita una para guardar otra.`, code: 'MAX' });
+    res.status(201).json({ view, views: listFavoriteViews(req.user.sub) });
+});
+// Reordenar: { order: [ids en el orden nuevo] }
+app.put('/api/me/favorite-views/order', requireAuth, (req, res) => {
+    res.json({ views: reorderFavoriteViews(req.user.sub, req.body && req.body.order) });
+});
+// Cambiar el nombre y/o si sale en la barra: { name?, onBar? }
+app.put('/api/me/favorite-views/:id', requireAuth, (req, res) => {
+    const id = Number(req.params.id);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const patch = {};
+    if (body.name !== undefined) {
+        patch.name = String(body.name || '').trim().slice(0, 80);
+        if (!patch.name) return res.status(400).json({ message: 'Ponle un nombre a la vista.', code: 'NAME' });
+    }
+    if (body.onBar !== undefined) patch.onBar = body.onBar === true;
+    if (!Number.isInteger(id) || !updateFavoriteView(req.user.sub, id, patch)) return res.status(404).json({ message: 'Esa vista no existe.', code: 'NOT_FOUND' });
+    res.json({ views: listFavoriteViews(req.user.sub) });
+});
+app.delete('/api/me/favorite-views/:id', requireAuth, (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || !deleteFavoriteView(req.user.sub, id)) return res.status(404).json({ message: 'Esa vista no existe.', code: 'NOT_FOUND' });
+    res.json({ views: listFavoriteViews(req.user.sub) });
 });
 
 // System-wide UI scale ("aumentar/disminuir el tamaño de todo el sistema",

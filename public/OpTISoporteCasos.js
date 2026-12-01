@@ -321,4 +321,6 @@ document.getElementById('sp-new-btn')?.addEventListener('click', () => {
     const q = new URLSearchParams(location.search);
     SupportRequestForm.open({ screen: q.get('screen') || '', action: q.get('action') || '', errorText: q.get('error') || '' }, { onCreated: () => refreshTable() });
 });
+// «Pedir soporte» desde la campana abre la solicitud en su panel sin cambiar de pantalla: al crearse el caso, esta lista se pone al día
+document.addEventListener('sgn:support-created', () => { refreshTable(); });
 })();

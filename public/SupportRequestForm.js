@@ -424,7 +424,24 @@ async function onFormClick(event) {
     if (recStop) { stopRecording(); }
 }
 // La grabación de pantalla: pide elegir qué pantalla grabar, cuenta los segundos y al terminar deja el video listo en su evidencia.
+// Si el navegador deja abrir la ventana de la grabadora, la grabación vive allá (SupportRecorder.html) y NO se pierde al navegar por el sistema: el panel se esconde, la barra «Grabando» sale en todas las pantallas
+// (Dashboard.js) y al detenerla el panel vuelve con el video adjunto (resumeAfterRecording). Si lo bloquea, se graba aquí como antes (y cambiar de pantalla la termina).
+const REC_SLOT_KEY = 'sgn_support_rec_slot';
 async function startRecording(slotId) {
+    if (SupportRecorder.canRecordDetached && SupportRecorder.canRecordDetached()) {
+        saveDraft();
+        try { sessionStorage.setItem(REC_SLOT_KEY, JSON.stringify({ slot: slotId })); } catch (err) { /* sin almacenamiento */ }
+        SupportRecorder.clearState();
+        const win = SupportRecorder.openRecorderWindow();
+        if (win) {
+            form.rec = { slot: slotId, seconds: 0, detached: true };
+            setShown(false);
+            Dashboard.showToast(t('main.spRecWindowHint'), 'info');
+            return;
+        }
+        try { sessionStorage.removeItem(REC_SLOT_KEY); } catch (err) { /* sin almacenamiento */ }
+        Dashboard.showToast(t('main.spRecPopupBlocked'), 'warning');
+    }
     try {
         const ctl = await SupportRecorder.start({ onTick: (seconds) => { if (form && form.rec) { form.rec.seconds = seconds; document.querySelectorAll('.sp-recbar b').forEach((label) => { label.textContent = `${t('main.spFRecording')} · ${fmtClock(seconds)} / ${fmtClock(SupportRecorder.MAX_SECONDS)}`; }); } } });
         form.rec = { slot: slotId, seconds: 0, ctl };
@@ -435,7 +452,28 @@ async function startRecording(slotId) {
         Dashboard.showToast(t('main.spRecDenied'), 'warning');
     }
 }
-function stopRecording() { if (form && form.rec) form.rec.ctl.stop(); }
+function stopRecording() {
+    if (!form || !form.rec) return;
+    if (form.rec.detached) SupportRecorder.sendCommand('stop'); else form.rec.ctl.stop();
+}
+// La grabadora de la otra ventana terminó (o se canceló): el panel vuelve con el video adjunto en el lugar donde se pidió. En la misma pantalla el panel sigue en memoria (con todo lo que ya tenía);
+// si la persona navegó, se abre de nuevo y recupera su borrador.
+async function resumeAfterRecording(options, givenSlot) {
+    let slot = givenSlot || null; // Dashboard ya leyó (y quitó) el lugar donde se pidió la grabación
+    if (!slot) { try { slot = JSON.parse(sessionStorage.getItem(REC_SLOT_KEY) || 'null'); } catch (err) { slot = null; } }
+    try { sessionStorage.removeItem(REC_SLOT_KEY); } catch (err) { /* sin almacenamiento */ }
+    const pending = await SupportRecorder.takePending();
+    if (form && formEl && !opening) {
+        form.rec = null;
+        setShown(true);
+        renderForm();
+    } else {
+        await openForm({}, options);
+        if (!form) return;
+    }
+    if (pending && pending.blob && slot) finishRecording(slot.slot, pending.blob);
+    else Dashboard.showToast(t('main.spRecCancelled'), 'info');
+}
 // La barra flotante de «Grabando»: mientras se graba el panel se esconde (si no, taparía la pantalla donde se repite la acción) y desde aquí se detiene.
 function showRecordingFloat() {
     hideRecordingFloat();
@@ -500,5 +538,5 @@ async function submitForm() {
     }
 }
 
-window.SupportRequestForm = { open: openForm };
+window.SupportRequestForm = { open: openForm, resume: resumeAfterRecording };
 })();

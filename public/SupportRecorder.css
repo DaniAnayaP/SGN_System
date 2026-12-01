@@ -1,0 +1,19 @@
+/* La ventana de la grabadora de pantalla (SupportRecorder.html): chica y sencilla; el tema claro/oscuro sigue al del navegador */
+:root{ --rw-bg: #f7f2fa; --rw-text: #2a1f33; --rw-muted: #6d5f78; --rw-accent: #c64fc2; --rw-line: #dccfe5; --rw-rec: #d42b3a; }
+@media (prefers-color-scheme: dark){ :root{ --rw-bg: #231a2b; --rw-text: #f2ebf7; --rw-muted: #b7a8c4; --rw-accent: #d77bd3; --rw-line: #43364f; --rw-rec: #ff5a67; } }
+*{ box-sizing: border-box; }
+body{ margin: 0; min-height: 100vh; background: var(--rw-bg); color: var(--rw-text); font-family: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+.rw{ display: grid; gap: 0.6rem; padding: 1rem 1.1rem; }
+.rw h1{ margin: 0; font-size: 1rem; }
+.rw-text{ margin: 0; font-size: 0.82rem; line-height: 1.35; }
+.rw-hint{ margin: 0; font-size: 0.72rem; color: var(--rw-muted); line-height: 1.3; }
+.rw-clock{ display: flex; align-items: center; gap: 0.5rem; font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.rw-clock[hidden]{ display: none; }
+.rw-dot{ width: 0.8rem; height: 0.8rem; border-radius: 50%; background: var(--rw-rec); animation: rw-pulse 1.2s ease-in-out infinite; }
+@keyframes rw-pulse{ 50%{ opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce){ .rw-dot{ animation: none; } }
+.rw-actions{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rw-btn{ padding: 0.5rem 1.1rem; border: 1px solid var(--rw-accent); border-radius: 999px; background: var(--rw-accent); color: #fff; font: inherit; font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+.rw-btn.rw-secondary{ background: transparent; color: var(--rw-text); border-color: var(--rw-line); }
+.rw-btn[hidden]{ display: none; }
+.rw-btn:focus-visible{ outline: 2px solid var(--rw-text); outline-offset: 2px; }

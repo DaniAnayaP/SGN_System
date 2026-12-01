@@ -171,6 +171,7 @@ const TABLES = {
     qr_locks: { action: WIPE, group: 'clientSettings' }, // los candados de los QR de cada centro (pedir inicio de sesión, registro)
     saved_layouts: { action: WIPE, group: 'clientSettings' },
     saved_searches: { action: WIPE, group: 'clientSettings' },
+    user_favorite_views: { action: WIPE, group: 'clientSettings' }, // Vistas favoritas de cada persona (pantalla + filtros + acomodo)
     column_color_level_overrides: { action: PARTIAL, group: 'clientSettings', where: CLIENT_LEVELS_WHERE },
     classification_level_overrides: { action: PARTIAL, group: 'clientSettings', where: CLIENT_LEVELS_WHERE },
     permission_order_level_overrides: { action: PARTIAL, group: 'clientSettings', where: CLIENT_LEVELS_WHERE },

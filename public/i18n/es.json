@@ -10506,6 +10506,41 @@
     "mbSavedToast": "Guardado.",
     "mbSaveError": "No se pudo guardar. Inténtalo de nuevo.",
     "mbAskHint": "Tu configuración pide que elijas al entrar. Elige uno para seguir (solo vale esta vez).",
+    "favMenu": "Mis vistas favoritas…",
+    "favBarLabel": "Mis vistas",
+    "favSave": "Guardar esta vista",
+    "favName": "Nombre",
+    "favNamePlaceholder": "Ej. Pendientes de hoy",
+    "favInclFilters": "Los filtros de la tabla",
+    "favNoFilters": "Sin filtros: la tabla se abre completa",
+    "favInclLayout": "El acomodo de columnas",
+    "favLayoutOriginal": "El original de la pantalla",
+    "favInclContext": "El centro de costos que tengo elegido",
+    "favNameRequired": "Ponle un nombre a la vista.",
+    "favMax": "Ya tienes 12 vistas favoritas: quita una para guardar otra.",
+    "favSaved": "Vista guardada: «{name}». Ya sale en tu barra «Mis vistas».",
+    "favNoteLayout": "Acomodo: {name}",
+    "favNoteContext": "Centros: {name}",
+    "mbTabButtons": "Todos mis botones",
+    "mbTabViews": "Vistas favoritas",
+    "favRule": "<b>Vistas favoritas:</b> cada una es <b>una pantalla con sus filtros</b>. Se abren con un clic desde la barra «Mis vistas» o desde el menú Búsqueda de esa tabla. Hasta {max}; solo para ti.",
+    "favEmpty": "Aún no guardas ninguna.",
+    "favHowTo": "Para sumar una: filtra cualquier tabla, abre su menú Búsqueda y toca «★ Guardar esta vista».",
+    "favOnBar": "En tu barra",
+    "favOffBar": "Quitada de la barra",
+    "favOpen": "Abrir",
+    "favRemoveBar": "Quitar ★",
+    "favPutBar": "Poner ★",
+    "favRename": "Renombrar",
+    "favDeleteConfirm": "¿Borrar la vista «{name}»?",
+    "nsSeeAll": "Ver registros",
+    "recChoosing": "Elige qué grabar en la ventana de la grabadora",
+    "recRecording": "Grabando",
+    "recStop": "Detener y adjuntar",
+    "recCancel": "Cancelar",
+    "spRecWindowHint": "Se abrió la ventana de la grabadora: elige qué grabar y regresa aquí. Puedes navegar por el sistema y la grabación sigue; detenla con la barra «Grabando».",
+    "spRecPopupBlocked": "El navegador bloqueó la ventana de la grabadora: se grabará aquí y no podrás cambiar de pantalla mientras graba.",
+    "spRecCancelled": "Grabación cancelada.",
     "noticeAccessWhy": "Por qué te llegó",
     "noticeAccessWhyAffected": "eres la persona afectada",
     "noticeAccessWhyAccess": "tienes acceso a lo que cambió",
@@ -11708,6 +11743,42 @@
     "mbClics": {
       "what": "Un cálculo aproximado de los clics que te ahorras cada vez que entras: cada botón fijo evita elegirlo (2 clics) y Salir directo evita la confirmación (1).",
       "example": "≈ 7 clics"
+    },
+    "favMenu": {
+      "what": "Abre «Todos mis botones» en la pestaña Vistas favoritas: ahí ves, ordenas, renombras, quitas de la barra o borras tus vistas (cada una es una pantalla con sus filtros).",
+      "example": "Rueda › Configuración botones › Mis vistas favoritas…"
+    },
+    "favBar": {
+      "what": "«Mis vistas»: tus vistas favoritas, una pantalla con sus filtros cada una. Un clic y la pantalla se abre ya filtrada (con su acomodo y su centro de costos si los guardaste).",
+      "example": "Relación Código · Pendientes de hoy"
+    },
+    "favSave": {
+      "what": "Guarda lo que ves en esta tabla como una vista favorita: sus filtros, y si quieres su acomodo y el centro de costos que tienes elegido. Sale en la barra «Mis vistas». Hasta 12; solo para ti.",
+      "example": "Filtras Estatus = Pendiente › Búsqueda › ★ Guardar esta vista"
+    },
+    "favSaveForm": {
+      "what": "Ponle nombre a la vista y elige qué guarda: los filtros de la tabla, el acomodo de columnas y el centro de costos. Después la abres con un clic.",
+      "example": "Pendientes de hoy · filtros + acomodo"
+    },
+    "favApply": {
+      "what": "Aplica esta vista favorita en la tabla: pone sus filtros (y su acomodo si lo guardó).",
+      "example": "Búsqueda › ★ Pendientes de hoy"
+    },
+    "mbTabs": {
+      "what": "Cambia entre Todos mis botones (qué hace cada botón al entrar) y Vistas favoritas (tus pantallas con sus filtros).",
+      "example": "Todos mis botones · Vistas favoritas (3)"
+    },
+    "mbVistas": {
+      "what": "Tus vistas favoritas: Abrir la lleva a su pantalla ya filtrada; ↑ ↓ cambian el orden de la barra; Quitar ★ la saca de la barra sin borrarla; Renombrar y Borrar.",
+      "example": "Relación Código · Pendientes de hoy › Abrir"
+    },
+    "notifSupportAll": {
+      "what": "Abre la pantalla Soporte con la tabla de todas tus solicitudes (filtros y descarga a Excel). «Pedir soporte» NO la abre: la solicitud sale en un panel sin cambiar de pantalla; esta pantalla solo se abre cuando tú tocas «Ver registros».",
+      "example": "Campana › Soporte › Ver registros"
+    },
+    "recBar": {
+      "what": "La grabadora de pantalla está grabando en su propia ventana: puedes navegar por el sistema y sigue. «Detener y adjuntar» termina la grabación y vuelve a abrir tu solicitud con el video; «Cancelar» la descarta. Dura hasta 2 minutos.",
+      "example": "Grabando · 00:23 › Detener y adjuntar"
     },
     "soPantalla": {
       "what": "Soporte: arriba la ayuda rápida (escribe lo que te pasó y salen los errores explicados) y el botón «Nueva solicitud»; después las cifras de tus solicitudes, los filtros y la tabla con TODAS las que has abierto, con la descarga a Excel de las tablas.",

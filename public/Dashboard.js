@@ -200,7 +200,7 @@ function openSupportExplain(article, message) {
         try { await fetch(`/api/business/support-help/${article.id}/use`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ helped, source: 'error' }) }); } catch (err) { /* sin conexión */ }
         overlay.hidden = true;
         if (helped) showToast(t('main.soThanks'), 'success');
-        else if (hasNotificationTabPermission('soporte')) location.href = `Soporte.html?new=1&title=${encodeURIComponent(article.title)}&error=${encodeURIComponent(message)}`;
+        else if (hasNotificationTabPermission('soporte')) openSupportRequest({ summary: article.title, errorText: message });
     };
     overlay.hidden = false;
 }
@@ -6813,6 +6813,7 @@ function initDataTableColumns(wrapper, index) {
         if (current && wrapper.clientWidth !== current.distributedFor) distributeDataTableColumnWidths(tableId);
     }).observe(wrapper);
     if (hadNoStoredLayout) maybeApplyDefaultSavedLayout(tableId);
+    maybeApplyPendingView(tableId); // una vista favorita que se abrió desde otra pantalla
     enableHeaderDragReorder(table, tableId);
     enableHeaderPinMenu(table, tableId);
     Array.from(getHeaderRow(table).cells).forEach((th) => {
@@ -9599,6 +9600,47 @@ function renderSavedSearchMenu() {
         openSavedSearchEditor(state.tableId);
     });
     searchMenuEl.appendChild(add);
+    // «★ Guardar esta vista» y las vistas favoritas de ESTA pantalla (un clic las aplica); se administran en Todos mis botones › Vistas favoritas
+    const saveView = document.createElement('button');
+    saveView.type = 'button';
+    saveView.className = 'data-table-layout-item data-table-layout-add';
+    saveView.setAttribute('role', 'menuitem');
+    saveView.dataset.helpKey = 'favSave';
+    saveView.innerHTML = '<span class="data-table-layout-plus"><i class="bx bx-star" aria-hidden="true"></i></span>';
+    const saveViewLabel = document.createElement('span');
+    saveViewLabel.textContent = t('main.favSave');
+    saveView.appendChild(saveViewLabel);
+    saveView.addEventListener('click', () => {
+        closeSavedSearchMenu();
+        openFavoriteSaveForm(state.tableId);
+    });
+    searchMenuEl.appendChild(saveView);
+    (favoriteViews || []).filter((v) => v.tableKey === state.tableId && v.href === currentViewHref()).forEach((view) => {
+        const row = document.createElement('div');
+        row.className = 'data-table-layout-item';
+        const star = document.createElement('span');
+        star.className = 'data-table-layout-check fav-menu-star';
+        star.textContent = '★';
+        row.appendChild(star);
+        const nameBtn = document.createElement('button');
+        nameBtn.type = 'button';
+        nameBtn.className = 'data-table-layout-name data-table-layout-name-two';
+        nameBtn.setAttribute('role', 'menuitem');
+        nameBtn.dataset.helpKey = 'favApply';
+        const nameEl = document.createElement('span');
+        nameEl.textContent = view.name;
+        nameBtn.appendChild(nameEl);
+        const sumText = favoriteViewSummary(view);
+        if (sumText) {
+            const sumEl = document.createElement('span');
+            sumEl.className = 'data-table-layout-sum';
+            sumEl.textContent = sumText;
+            nameBtn.appendChild(sumEl);
+        }
+        nameBtn.addEventListener('click', () => { closeSavedSearchMenu(); openFavoriteView(view); });
+        row.appendChild(nameBtn);
+        searchMenuEl.appendChild(row);
+    });
     if (!state.loaded) return;
 
     const sep = document.createElement('div');
@@ -9732,6 +9774,8 @@ async function toggleSavedSearchMenu(tableId, pill) {
     renderSavedSearchMenu();
     positionSavedSearchMenu();
     input.focus({ preventScroll: true });
+    // las vistas favoritas de esta pantalla salen en el menú apenas se leen
+    if (!favoriteViews) loadFavoriteViews().then(() => { if (searchMenuState === state) renderSavedSearchMenu(); });
     await refreshSavedSearchMenu(state);
 }
 
@@ -10605,6 +10649,231 @@ function applySavedSearch(tableId, search) {
     sizeDataTableWrappers();
     setActiveSavedSearch(tableId, search);
     refreshSavedSearchPillForTable(tableId);
+}
+
+// ---- Vistas favoritas (Configuración de Botones, parte 2; Daniel, 2026-12-01) ----------------------------------------------------------------------------------------------------------------
+// Una vista = UNA PANTALLA con sus FILTROS en específico (y, si la persona quiere, su acomodo y el centro de costos que tenía elegido), lista con un clic. Es de una persona y son hasta 12 (user_favorite_views).
+// Se guarda desde el menú Búsqueda de cualquier tabla («★ Guardar esta vista»); sale en la barra «Mis vistas» (bajo la barra de arriba) y en el menú Búsqueda de esa misma tabla; se ordena y se quita en «Todos mis botones › Vistas favoritas».
+const FAV_PENDING_KEY = 'sgn_pending_view';
+let favoriteViews = null; // las vistas de esta persona (se leen una vez por pantalla)
+let favoriteViewsLoading = null;
+const currentViewHref = () => location.pathname.replace(/^\/+/, '') + location.search;
+async function loadFavoriteViews(force = false) {
+    if (favoriteViews && !force) return favoriteViews;
+    if (!favoriteViewsLoading || force) {
+        favoriteViewsLoading = fetch(`${API_BASE}/me/favorite-views`, { credentials: 'include', cache: 'no-store' })
+            .then((res) => (res.ok ? res.json() : { views: [] }))
+            .then((body) => { favoriteViews = body.views || []; return favoriteViews; })
+            .catch(() => { favoriteViews = favoriteViews || []; return favoriteViews; })
+            .finally(() => { favoriteViewsLoading = null; });
+    }
+    return favoriteViewsLoading;
+}
+function setFavoriteViews(list) {
+    favoriteViews = Array.isArray(list) ? list : [];
+    renderFavoriteViewsBar();
+}
+// lo que la vista guarda, en una línea: «Estatus: Pendiente · Acomodo: Mi acomodo · Centros: CC-001»
+function favoriteViewSummary(view) {
+    const meta = (view.filter && view.filter.meta) || {};
+    return [meta.summary, meta.layoutName ? t('main.favNoteLayout', { name: meta.layoutName }) : '', meta.ccLabel ? t('main.favNoteContext', { name: meta.ccLabel }) : ''].filter(Boolean).join(' · ');
+}
+function currentScreenLabel() {
+    const crumbs = computeBreadcrumbBase();
+    const last = crumbs.length > 1 ? String(crumbs[crumbs.length - 1].label || '').trim() : '';
+    const label = last || String(document.title || '').trim();
+    // el título de la pestaña lleva el nombre de la empresa delante («Mi Empresa — Soporte»): la vista guarda solo el nombre de la pantalla
+    return label.includes(' — ') ? label.split(' — ').pop().trim() : label;
+}
+// Pone en la tabla de esta pantalla lo que la vista guardó (acomodo y filtros). false = esa tabla no está aquí.
+function applyFavoriteView(view) {
+    const tableId = view.tableKey;
+    if (!dataTableColumnState.get(tableId)) return false;
+    if (view.layout) {
+        applyColumnLayoutConfig(tableId, view.layout);
+        setActiveSavedLayout(tableId, { id: `view-${view.id}`, name: view.name });
+        refreshSavedLayoutPillForTable(tableId);
+    }
+    applySavedSearch(tableId, { id: `view-${view.id}`, name: view.name, filter: view.filter || {} });
+    return true;
+}
+function favoriteContextDiffers(view) {
+    const cc = view.context && view.context.costCenters;
+    if (!cc) return false;
+    if (cc === 'all') return selectedCostCenterIds !== 'all';
+    return !(selectedCostCenterIds instanceof Set) || selectedCostCenterIds.size !== cc.length || !cc.every((id) => selectedCostCenterIds.has(id));
+}
+// Un clic en una vista: si ya estás en esa pantalla (y el centro de costos es el mismo) se aplica al momento; si no, se abre la pantalla y ella la aplica al cargar (maybeApplyPendingView).
+function openFavoriteView(view) {
+    const here = view.href === currentViewHref();
+    if (here && !favoriteContextDiffers(view) && applyFavoriteView(view)) { closeAllTopBarDropdowns(); return; }
+    try { sessionStorage.setItem(FAV_PENDING_KEY, JSON.stringify(view)); } catch { /* sin almacenamiento: la pantalla abre sin los filtros */ }
+    if (here) location.reload(); else location.href = view.href;
+}
+// Cuando una tabla de esta pantalla ya está lista y hay una vista esperando, se aplica (un instante después, para no pelear con el acomodo «por omisión» de la tabla).
+function maybeApplyPendingView(tableId) {
+    let view = null;
+    try { view = JSON.parse(sessionStorage.getItem(FAV_PENDING_KEY) || 'null'); } catch { view = null; }
+    if (!view || view.tableKey !== tableId || view.href !== currentViewHref()) return;
+    try { sessionStorage.removeItem(FAV_PENDING_KEY); } catch { /* ignore */ }
+    setTimeout(() => applyFavoriteView(view), 350);
+}
+// El centro de costos de la vista se pone ANTES de que la pantalla cargue sus datos (así la tabla ya trae lo de ese centro). Una vista que ya no corresponde a esta pantalla se descarta.
+function applyPendingViewContext() {
+    let view = null;
+    try { view = JSON.parse(sessionStorage.getItem(FAV_PENDING_KEY) || 'null'); } catch { return; }
+    if (!view) return;
+    if (view.href !== currentViewHref()) { try { sessionStorage.removeItem(FAV_PENDING_KEY); } catch { /* ignore */ } return; }
+    setTimeout(() => { try { sessionStorage.removeItem(FAV_PENDING_KEY); } catch { /* ignore */ } }, 20000); // si su tabla nunca aparece, no se queda esperando
+    const cc = view.context && view.context.costCenters;
+    if (!cc) return;
+    selectedCostCenterIds = cc === 'all' ? 'all' : new Set(cc);
+    persistCostCenterSelection();
+}
+// La barra «Mis vistas»: bajo la barra de arriba, solo si hay alguna puesta en la barra.
+function renderFavoriteViewsBar() {
+    let bar = document.getElementById('fav-views-bar');
+    const list = (favoriteViews || []).filter((v) => v.onBar);
+    if (!list.length) { if (bar) bar.remove(); return; }
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'fav-views-bar';
+        bar.className = 'fav-views-bar';
+        bar.dataset.helpKey = 'favBar';
+        const content = document.querySelector('main .page-content');
+        const topBar = document.querySelector('main .top-bar');
+        if (content) content.before(bar); else if (topBar) topBar.after(bar); else return;
+    }
+    bar.innerHTML = '';
+    const label = document.createElement('span');
+    label.className = 'fav-views-label';
+    label.textContent = `★ ${t('main.favBarLabel')}`;
+    bar.appendChild(label);
+    list.forEach((view) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'fav-chip';
+        chip.dataset.viewId = String(view.id);
+        chip.title = [view.screenLabel, favoriteViewSummary(view)].filter(Boolean).join(' · ');
+        const screen = document.createElement('b');
+        screen.textContent = view.screenLabel || view.name;
+        chip.appendChild(screen);
+        if (view.screenLabel) { const name = document.createElement('small'); name.textContent = view.name; chip.appendChild(name); }
+        chip.addEventListener('click', () => openFavoriteView(view));
+        bar.appendChild(chip);
+    });
+}
+// «★ Guardar esta vista»: nombre y qué guarda (los filtros de la tabla, el acomodo y, si quiere, el centro de costos que tiene elegido).
+let favoriteSaveOverlay = null;
+function closeFavoriteSaveForm() {
+    if (!favoriteSaveOverlay) return;
+    if (favoriteSaveOverlay._onKey) document.removeEventListener('keydown', favoriteSaveOverlay._onKey, true);
+    favoriteSaveOverlay.remove();
+    favoriteSaveOverlay = null;
+}
+function openFavoriteSaveForm(tableId) {
+    if (favoriteSaveOverlay || !dataTableColumnState.get(tableId)) return;
+    const snapshot = collectCurrentFilterSnapshot(tableId);
+    const summary = summarizeSavedSearch(tableId, snapshot);
+    const activeLayout = getActiveSavedLayout(tableId);
+    const customLayout = !!activeLayout || localStorage.getItem(dataTableConfigStorageKey(tableId)) != null;
+    const layoutName = activeLayout ? activeLayout.name : t('main.layoutMineName');
+    const hasCenters = !!sidebarCostCenters.length;
+    const centersLabel = selectedCostCenterIds === 'all' ? t('sidebar.costCentersAll') : sidebarCostCenters.filter((cc) => isCostCenterSelected(cc.id)).map((cc) => cc.code).join(', ');
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay fav-save-overlay';
+    const panel = document.createElement('div');
+    panel.className = 'modal-panel fav-save';
+    panel.setAttribute('role', 'dialog');
+    panel.setAttribute('aria-modal', 'true');
+    panel.dataset.helpKey = 'favSaveForm';
+    const title = document.createElement('h3');
+    title.textContent = `★ ${t('main.favSave')}`;
+    const screen = document.createElement('p');
+    screen.className = 'admin-hint';
+    screen.textContent = currentScreenLabel();
+    const nameLabel = document.createElement('label');
+    nameLabel.className = 'fav-save-name';
+    nameLabel.textContent = t('main.favName');
+    const nameInput = document.createElement('input');
+    nameInput.type = 'text';
+    nameInput.id = 'fav-save-name';
+    nameInput.maxLength = 80;
+    nameInput.placeholder = t('main.favNamePlaceholder');
+    nameLabel.appendChild(nameInput);
+    const option = (id, text, detail, checked, disabled) => {
+        const label = document.createElement('label');
+        label.className = 'fav-save-opt';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.id = id;
+        box.checked = checked;
+        box.disabled = !!disabled;
+        const span = document.createElement('span');
+        span.textContent = text;
+        label.append(box, span);
+        if (detail) { const small = document.createElement('small'); small.textContent = detail; label.appendChild(small); }
+        return label;
+    };
+    const error = document.createElement('p');
+    error.className = 'fav-save-error';
+    error.hidden = true;
+    const actions = document.createElement('div');
+    actions.className = 'admin-form-actions';
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.className = 'btn';
+    save.textContent = t('admin.save');
+    const cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'btn btn-secondary';
+    cancel.textContent = t('admin.cancel');
+    actions.append(save, cancel);
+    panel.append(title, screen, nameLabel,
+        option('fav-save-filters', t('main.favInclFilters'), summary || t('main.favNoFilters'), !!summary, !summary),
+        option('fav-save-layout', t('main.favInclLayout'), customLayout ? layoutName : t('main.favLayoutOriginal'), customLayout, !customLayout),
+        ...(hasCenters ? [option('fav-save-context', t('main.favInclContext'), centersLabel, false, false)] : []),
+        error, actions);
+    overlay.appendChild(panel);
+    document.body.appendChild(overlay);
+    favoriteSaveOverlay = overlay;
+    const onKey = (event) => { if (event.key === 'Escape') closeFavoriteSaveForm(); };
+    overlay._onKey = onKey;
+    document.addEventListener('keydown', onKey, true);
+    overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) closeFavoriteSaveForm(); });
+    cancel.addEventListener('click', closeFavoriteSaveForm);
+    nameInput.focus();
+    const fail = (key) => { error.textContent = t(key); error.hidden = false; save.disabled = false; };
+    save.addEventListener('click', async () => {
+        const name = nameInput.value.trim();
+        if (!name) { fail('main.favNameRequired'); nameInput.focus(); return; }
+        const includeFilters = panel.querySelector('#fav-save-filters').checked;
+        const includeLayout = panel.querySelector('#fav-save-layout').checked;
+        const includeContext = hasCenters && panel.querySelector('#fav-save-context').checked;
+        const meta = { summary: includeFilters ? summary : '', layoutName: includeLayout ? (customLayout ? layoutName : t('main.favLayoutOriginal')) : '', ccLabel: includeContext ? centersLabel : '' };
+        save.disabled = true;
+        error.hidden = true;
+        try {
+            const res = await fetch(`${API_BASE}/me/favorite-views`, {
+                method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name, href: currentViewHref(), tableKey: tableId, screenLabel: currentScreenLabel(),
+                    filter: { ...(includeFilters ? snapshot : {}), meta },
+                    layout: includeLayout ? collectCurrentLayoutSnapshot(tableId) : null,
+                    context: includeContext ? { costCenters: selectedCostCenterIds === 'all' ? 'all' : [...selectedCostCenterIds] } : null,
+                }),
+            });
+            const body = await res.json().catch(() => ({}));
+            if (res.status === 409) { fail('main.favMax'); return; }
+            if (!res.ok) { fail(body.code === 'NAME' ? 'main.favNameRequired' : 'admin.saveError'); return; }
+            favoriteViews = body.views || [];
+            renderFavoriteViewsBar();
+            closeFavoriteSaveForm();
+            showToast(t('main.favSaved', { name }), 'success');
+        } catch {
+            fail('admin.saveError');
+        }
+    });
 }
 
 // Shared by Búsqueda Guardada AND Acomodo Guardado from here down -- see
@@ -12557,6 +12826,84 @@ function loadScriptOnce(src) {
         document.head.appendChild(el);
     });
 }
+// «Pedir soporte» desde cualquier pantalla (la campana, «No me sirvió» de un error): la solicitud se abre AHÍ MISMO en su panel lateral, sin cambiar de pantalla (Daniel, 2026-12-01:
+// «coloco pedir soporte y manda a esto y luego ya lleva a la pantalla correcta»). El formulario se carga la primera vez que se pide; al crearse el caso la persona se queda donde estaba
+// (el aviso «Solicitud … enviada» ya sale) y la pantalla de Soporte, si es donde está, se pone al día con el evento sgn:support-created.
+const SUPPORT_REQUEST_CFG = { form: '/api/business/my-support/form', screens: '/api/business/my-support/screens', create: '/api/business/my-support', cases: '/api/business/support-cases' };
+async function openSupportRequest(prefill = {}, options = {}) {
+    try {
+        await loadScriptOnce('SupportRules.js');
+        await loadScriptOnce('SupportRecorder.js');
+        await loadScriptOnce('SupportRequestForm.js');
+    } catch {
+        showToast(t('admin.saveError'), 'error');
+        return;
+    }
+    const cfg = {
+        ...SUPPORT_REQUEST_CFG,
+        onCreated: async (created) => {
+            document.dispatchEvent(new CustomEvent('sgn:support-created', { detail: created }));
+            if (options.onCreated) await options.onCreated(created);
+        },
+    };
+    if (options.resume) window.SupportRequestForm.resume(cfg, options.slot); // la grabadora de pantalla terminó: el panel vuelve con el video
+    else window.SupportRequestForm.open(prefill, cfg);
+}
+// ---- La barra «Grabando» (Daniel, 2026-12-01: «al grabar la pantalla me debe dejar poder navegar en el sistema, y seguir grabando») -----------------------------------------------------------------------------------
+// La grabación de pantalla vive en su propia ventana (SupportRecorder.html; ver SupportRecorder.js) para no morir al cambiar de pantalla. En CUALQUIER pantalla, mientras esa ventana graba, sale esta barra con el tiempo, «Detener y adjuntar» y «Cancelar».
+// Al terminar, la pestaña donde se pidió el soporte (la que guardó sgn_support_rec_slot) vuelve a abrir la solicitud con el video adjunto.
+const SUPPORT_REC_KEY = 'sgn_support_rec';
+const SUPPORT_REC_STALE_MS = 4000;
+let supportRecBar = null;
+function readSupportRecState() {
+    let state = null;
+    try { state = JSON.parse(localStorage.getItem(SUPPORT_REC_KEY) || 'null'); } catch { return null; }
+    if (!state) return null;
+    // «eligiendo» y «grabando» solo valen mientras la ventana de la grabadora siga viva (latido reciente)
+    if ((state.state === 'choosing' || state.state === 'recording') && Date.now() - state.ts > SUPPORT_REC_STALE_MS) return null;
+    return state;
+}
+function sendSupportRecCommand(cmd) {
+    try { const channel = new BroadcastChannel('sgn-support-rec'); channel.postMessage({ cmd }); channel.close(); } catch { /* sin canal */ }
+}
+function renderSupportRecBar(state) {
+    const active = !!state && (state.state === 'choosing' || state.state === 'recording');
+    if (!active) { if (supportRecBar) { supportRecBar.remove(); supportRecBar = null; } return; }
+    if (!supportRecBar) {
+        supportRecBar = document.createElement('div');
+        supportRecBar.className = 'sgn-rec-bar';
+        supportRecBar.setAttribute('role', 'status');
+        supportRecBar.dataset.helpKey = 'recBar';
+        supportRecBar.innerHTML = '<span class="sgn-rec-dot" aria-hidden="true"></span><b></b><button type="button" class="sgn-rec-stop"></button><button type="button" class="sgn-rec-cancel"></button>';
+        supportRecBar.querySelector('.sgn-rec-stop').addEventListener('click', () => sendSupportRecCommand('stop'));
+        supportRecBar.querySelector('.sgn-rec-cancel').addEventListener('click', () => sendSupportRecCommand('cancel'));
+        document.body.appendChild(supportRecBar);
+    }
+    const seconds = Math.max(0, Number(state.seconds) || 0);
+    const clock = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
+    supportRecBar.querySelector('b').textContent = state.state === 'recording' ? `${t('main.recRecording')} · ${clock}` : t('main.recChoosing');
+    const stop = supportRecBar.querySelector('.sgn-rec-stop');
+    stop.textContent = t('main.recStop');
+    stop.hidden = state.state !== 'recording';
+    supportRecBar.querySelector('.sgn-rec-cancel').textContent = t('main.recCancel');
+}
+function checkSupportRecording() {
+    renderSupportRecBar(readSupportRecState());
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(SUPPORT_REC_KEY) || 'null'); } catch { raw = null; }
+    if (!raw || (raw.state !== 'ready' && raw.state !== 'cancelled')) return;
+    let slot = null;
+    try { slot = JSON.parse(sessionStorage.getItem('sgn_support_rec_slot') || 'null'); } catch { slot = null; }
+    if (!slot) return; // la grabación se pidió en otra pestaña (o ya se atendió): esa es la que vuelve a abrir la solicitud
+    // se atiende UNA sola vez: el aviso y el lugar de la grabación se quitan al momento, antes de cargar nada
+    try { localStorage.removeItem(SUPPORT_REC_KEY); sessionStorage.removeItem('sgn_support_rec_slot'); } catch { /* sin almacenamiento */ }
+    openSupportRequest({}, { resume: true, slot });
+}
+function watchSupportRecording() {
+    checkSupportRecording();
+    window.addEventListener('storage', (event) => { if (event.key === SUPPORT_REC_KEY) checkSupportRecording(); });
+    setInterval(checkSupportRecording, 1500);
+}
 function loadMessagesModule() {
     if (window.Messages) return Promise.resolve(window.Messages);
     if (!messagesModulePromise) messagesModulePromise = (window.Threads ? Promise.resolve() : loadScriptOnce('Threads.js')).then(() => loadScriptOnce('Messages.js')).then(() => window.Messages).catch((err) => { messagesModulePromise = null; throw err; });
@@ -12835,6 +13182,7 @@ const HELP_CONTENT_KEYS = {
     'ui-scale-btn': 'uiScale',
     'button-config-size-btn': 'uiScaleDefault',
     'button-config-all-btn': 'mbMenu',
+    'button-config-favs-btn': 'favMenu',
     'settings-btn': 'settings',
     'user-info-btn': 'userInfo',
     'business-profile-btn': 'businessProfile',
@@ -15220,6 +15568,7 @@ document.querySelectorAll('.top-bar-actions-list').forEach((container) => {
         <div class="ns-panel" hidden>
             <p class="ns-hint"></p>
             <div class="ns-scroll"></div>
+            <a class="ns-all" href="Soporte.html" data-help-key="notifSupportAll"><span data-i18n="main.nsSeeAll">${t('main.nsSeeAll')}</span> ↗</a>
             <div class="ns-foot">
                 <div class="ns-views" role="group" data-i18n-aria="main.nsViewTitle">
                     <button type="button" data-ns-view="list" data-i18n-aria="main.nsViewList"><i class="bx bx-table" aria-hidden="true"></i><span></span></button>
@@ -15245,6 +15594,14 @@ document.querySelectorAll('.top-bar-actions-list').forEach((container) => {
             activeNotificationTab = tabBtn.dataset.tab;
             renderActiveNotificationTab();
         });
+    });
+    // «Pedir soporte»: abre la solicitud en su panel lateral sin cambiar de pantalla (el enlace a Soporte.html?new=1 queda solo para abrirlo en otra pestaña)
+    dropdown.querySelector('.ns-ask')?.addEventListener('click', (event) => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.button === 1) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeNotificationsMenu();
+        openSupportRequest({});
     });
     // Soporte: el interruptor de vista (lista / acción) y tocar un renglón de la tabla
     dropdown.querySelector('.ns-panel').addEventListener('click', (event) => {
@@ -16588,6 +16945,11 @@ document.querySelectorAll('#button-config-submenu').forEach((submenu) => {
     li.setAttribute('role', 'none');
     li.innerHTML = '<a href="MisBotones.html" role="menuitem" id="button-config-all-btn"><i class="bx bx-plus" aria-hidden="true"></i><span data-i18n="main.mbMenu">All my buttons…</span></a>';
     submenu.appendChild(li);
+    // «★ Mis vistas favoritas…»: las pantallas con sus filtros (Todos mis botones › Vistas favoritas)
+    const favLi = document.createElement('li');
+    favLi.setAttribute('role', 'none');
+    favLi.innerHTML = '<a href="MisBotones.html#vistas" role="menuitem" id="button-config-favs-btn"><i class="bx bx-star" aria-hidden="true"></i><span data-i18n="main.favMenu">My favorite views…</span></a>';
+    submenu.appendChild(favLi);
 });
 document.getElementById('button-config-size-btn')?.addEventListener('click', (event) => {
     event.stopPropagation();
@@ -17612,8 +17974,7 @@ function revealShell() {
     // «Dónde estabas»: el nombre de la última pantalla que se abrió, para que la solicitud de Soporte ya diga dónde pasó el problema (Soporte y el caso de soporte no la pisan).
     try {
         if (!/\/(Soporte|OpTISoporteCaso)\.html$/i.test(location.pathname)) {
-            const crumbs = computeBreadcrumbBase();
-            const label = crumbs.length > 1 ? String(crumbs[crumbs.length - 1].label || '').trim() : '';
+            const label = computeBreadcrumbBase().length > 1 ? currentScreenLabel() : ''; // sin el nombre de la empresa que lleva delante el título de la pestaña
             if (label) sessionStorage.setItem('sgn_last_screen', JSON.stringify({ label, path: location.pathname }));
         }
     } catch { /* sin almacenamiento o sin ruta: la solicitud pregunta la pantalla como antes */ }
@@ -17628,6 +17989,7 @@ function startRoleLoads(role) {
     if (role === 'admin') {
         return { role: 'admin', grants: Promise.all([loadSaasGrants(), loadSaasMasterOrder()]) };
     }
+    applyPendingViewContext(); // el centro de costos de una vista favorita que se acaba de abrir, antes de que la pantalla cargue sus datos
     return {
         role: 'user',
         defaults: applyLoginDefaultsIfNeeded(),
@@ -17651,6 +18013,8 @@ async function initDashboard(options = {}) {
             clearShellAlert();
             revealShell();
             if (pendingEntryAsks.length) setTimeout(runEntryAsks, 250); // lo que programó como «Preguntar» al entrar
+            loadFavoriteViews().then(renderFavoriteViewsBar); // la barra «Mis vistas»
+            watchSupportRecording(); // la barra «Grabando» mientras la ventana de la grabadora graba
         } else if (document.getElementById('sgn-shell-alert')?.getAttribute('role') === 'status') {
             clearShellAlert();
         }
@@ -18994,7 +19358,10 @@ window.Dashboard = {
     formatNotificationDate,
     hasNotificationTabPermission,
     loadNotifications,
+    openSupportRequest,
     // Todos mis botones (MisBotones.js)
+    openFavoriteView,
+    setFavoriteViews,
     openDefaultPickerModal,
     describeEntryDefaults,
     getLogoutMode,

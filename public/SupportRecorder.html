@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grabadora de pantalla</title>
+    <link rel="icon" href="icons/icon-512.png">
+    <link rel="stylesheet" href="SupportRecorder.css">
+</head>
+<body>
+    <main class="rw" aria-live="polite">
+        <h1 id="rw-title"></h1>
+        <p id="rw-text" class="rw-text"></p>
+        <div id="rw-clock" class="rw-clock" hidden><span class="rw-dot" aria-hidden="true"></span><b id="rw-time">00:00</b></div>
+        <div class="rw-actions">
+            <button type="button" class="rw-btn" id="rw-choose"></button>
+            <button type="button" class="rw-btn" id="rw-stop" hidden></button>
+            <button type="button" class="rw-btn rw-secondary" id="rw-cancel"></button>
+        </div>
+        <p id="rw-hint" class="rw-hint"></p>
+    </main>
+    <script src="SupportRecorder.js"></script>
+    <script src="SupportRecorderWindow.js"></script>
+</body>
+</html>

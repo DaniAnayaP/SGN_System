@@ -10506,6 +10506,41 @@
     "mbSavedToast": "Saved.",
     "mbSaveError": "It could not be saved. Try again.",
     "mbAskHint": "Your settings ask you to choose when you sign in. Pick one to continue (it only counts this time).",
+    "favMenu": "My favorite views…",
+    "favBarLabel": "My views",
+    "favSave": "Save this view",
+    "favName": "Name",
+    "favNamePlaceholder": "E.g. Pending today",
+    "favInclFilters": "The table’s filters",
+    "favNoFilters": "No filters: the table opens in full",
+    "favInclLayout": "The column layout",
+    "favLayoutOriginal": "The screen’s original",
+    "favInclContext": "The cost center I have selected",
+    "favNameRequired": "Give the view a name.",
+    "favMax": "You already have 12 favorite views: remove one to save another.",
+    "favSaved": "View saved: “{name}”. It now shows in your “My views” bar.",
+    "favNoteLayout": "Layout: {name}",
+    "favNoteContext": "Centers: {name}",
+    "mbTabButtons": "All my buttons",
+    "mbTabViews": "Favorite views",
+    "favRule": "<b>Favorite views:</b> each one is <b>a screen with its filters</b>. They open with one click from the “My views” bar or from that table’s Search menu. Up to {max}; only for you.",
+    "favEmpty": "You have not saved any yet.",
+    "favHowTo": "To add one: filter any table, open its Search menu and tap “★ Save this view”.",
+    "favOnBar": "In your bar",
+    "favOffBar": "Removed from the bar",
+    "favOpen": "Open",
+    "favRemoveBar": "Remove ★",
+    "favPutBar": "Put ★",
+    "favRename": "Rename",
+    "favDeleteConfirm": "Delete the view “{name}”?",
+    "nsSeeAll": "See records",
+    "recChoosing": "Choose what to record in the recorder window",
+    "recRecording": "Recording",
+    "recStop": "Stop and attach",
+    "recCancel": "Cancel",
+    "spRecWindowHint": "The recorder window opened: choose what to record and come back here. You can navigate the system and the recording keeps going; stop it with the “Recording” bar.",
+    "spRecPopupBlocked": "The browser blocked the recorder window: it will record here and you will not be able to change screens while recording.",
+    "spRecCancelled": "Recording cancelled.",
     "noticeAccessWhy": "Why you got this",
     "noticeAccessWhyAffected": "you are the affected person",
     "noticeAccessWhyAccess": "you have access to what changed",
@@ -11708,6 +11743,42 @@
     "mbClics": {
       "what": "A rough count of the clicks you save every time you sign in: each fixed button avoids choosing it (2 clicks) and Exit right away avoids the confirmation (1).",
       "example": "≈ 7 clicks"
+    },
+    "favMenu": {
+      "what": "Opens “All my buttons” on the Favorite views tab: there you see, reorder, rename, remove from the bar or delete your views (each one is a screen with its filters).",
+      "example": "Gear › Button Settings › My favorite views…"
+    },
+    "favBar": {
+      "what": "“My views”: your favorite views, each one a screen with its filters. One click and the screen opens already filtered (with its layout and cost center if you saved them).",
+      "example": "Code Relation · Pending today"
+    },
+    "favSave": {
+      "what": "Saves what you see in this table as a favorite view: its filters and, if you want, its layout and the cost center you have selected. It shows in the “My views” bar. Up to 12; only for you.",
+      "example": "Filter Status = Pending › Search › ★ Save this view"
+    },
+    "favSaveForm": {
+      "what": "Name the view and choose what it saves: the table’s filters, the column layout and the cost center. Then you open it with one click.",
+      "example": "Pending today · filters + layout"
+    },
+    "favApply": {
+      "what": "Applies this favorite view to the table: sets its filters (and its layout if it saved one).",
+      "example": "Search › ★ Pending today"
+    },
+    "mbTabs": {
+      "what": "Switch between All my buttons (what each button does on entry) and Favorite views (your screens with their filters).",
+      "example": "All my buttons · Favorite views (3)"
+    },
+    "mbVistas": {
+      "what": "Your favorite views: Open takes you to its screen already filtered; ↑ ↓ change the bar order; Remove ★ takes it off the bar without deleting it; Rename and Delete.",
+      "example": "Code Relation · Pending today › Open"
+    },
+    "notifSupportAll": {
+      "what": "Opens the Support screen with the table of all your requests (filters and Excel download). “Ask for support” does NOT open it: the request comes out in a panel without leaving the screen; this screen only opens when you tap “See records”.",
+      "example": "Bell › Support › See records"
+    },
+    "recBar": {
+      "what": "The screen recorder is recording in its own window: you can navigate the system and it keeps going. “Stop and attach” ends the recording and reopens your request with the video; “Cancel” discards it. It lasts up to 2 minutes.",
+      "example": "Recording · 00:23 › Stop and attach"
     },
     "soPantalla": {
       "what": "Support: at the top the quick help (type what happened and the explained errors show up) and the “New request” button; then the figures of your requests, the filters and the table with ALL the ones you opened, with the usual table download to Excel.",

@@ -209,7 +209,8 @@ function render() {
 }
 function openForm(prefill) {
     // una sola solicitud a la vez: si el panel ya está abierto no se abre otro encima (SupportRequestForm.open lo dice al instante)
-    SupportRequestForm.open(prefill || {}, { ...FORM_CFG, onCreated: async (created) => { await load(); if (created && created.id) location.href = `OpTISoporteCaso.html?id=${created.id}&from=support`; } });
+    // al crearse el caso la persona se queda aquí (la tabla ya trae el caso nuevo): la pantalla del caso se abre solo cuando ella toca su renglón
+    SupportRequestForm.open(prefill || {}, { ...FORM_CFG, onCreated: async () => { await load(); } });
 }
 async function useArticle(id, helped) {
     try {
@@ -250,6 +251,8 @@ $('so-table-wrap').addEventListener('click', (event) => {
     if (!tr || event.target.closest('button, a, input, select')) return;
     location.href = caseUrl(tr._case);
 });
+// «Pedir soporte» desde la campana abre la solicitud en su panel sin cambiar de pantalla: al crearse el caso, la tabla de aquí se pone al día
+document.addEventListener('sgn:support-created', () => { if (state.mine) load(); });
 (async function init() {
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
