@@ -10438,6 +10438,40 @@
     "noticeHistColText": "Detail",
     "noticeHistColState": "Status",
     "noticeHistColReviewed": "Reviewed on",
+    "mnTitle": "My Notifications",
+    "colMnFecha": "Date",
+    "colMnTipo": "Type",
+    "colMnResumen": "Summary",
+    "colMnEstado": "Status",
+    "colMnRevisado": "Seen or reviewed on",
+    "mnTypeDenied": "Access without permission",
+    "mnPending": "Pending",
+    "mnNew": "New",
+    "mnReviewed": "Reviewed",
+    "mnSeen": "Seen",
+    "mnAll": "All",
+    "mnAllF": "All",
+    "mnTotal": "Total",
+    "mnTagNew": "New",
+    "mnTagSeen": "Seen",
+    "mnHint_avisos": "Everything that reached the bell’s Notices tab over the last 12 months, pending or reviewed. Tap a row to see the whole notice and mark it as reviewed.",
+    "mnHint_alertas": "Every alert that reached you over the last 12 months (assets, calibration, maintenance and attempts to open something you had no access to). They are marked as seen on their own when you view them in the bell.",
+    "mnAllTypes": "All types",
+    "mnSearch": "Search the notifications…",
+    "mnFrom": "From",
+    "mnTo": "To",
+    "mnShowing": "Showing {n} of {total}",
+    "mnNoRows": "No notifications with those filters.",
+    "mnLoadError": "Your history could not be read. Reload the screen.",
+    "mnEmpty_avisos": "No notice has reached you yet.",
+    "mnEmpty_alertas": "No alert has reached you yet.",
+    "mnOpen": "Open",
+    "mnKindAviso": "Notice",
+    "mnKindAlerta": "Alert",
+    "mnSeenOn": "Seen on {date}",
+    "mnReviewHint": "Look through the whole notice and tap ✓ “I reviewed it”.",
+    "mnNoAccess": "You have no notification tab enabled.",
+    "noticeFullScreen": "Open full screen",
     "noticeAccessWhy": "Why you got this",
     "noticeAccessWhyAffected": "you are the affected person",
     "noticeAccessWhyAccess": "you have access to what changed",
@@ -11584,6 +11618,38 @@
     "noticeHistUndo": {
       "what": "Puts this notice back to pending: it returns to the bell and counts in the badge again.",
       "example": "Reviewed on 30-11-26 › Back to pending"
+    },
+    "mnPantalla": {
+      "what": "My Notifications is the bell in full screen: the tabs you have (Notices and Alerts), the figures and the filters on top; below, the table with EVERYTHING from the last 12 months, pending or already seen, with the Excel download tables have.",
+      "example": "Bell › Notices › Open full screen"
+    },
+    "mnTabs": {
+      "what": "Switch between Notices and Alerts. Only the tabs you have in the tree (Notifications) show; the number is what is still pending.",
+      "example": "Notices (3) · Alerts"
+    },
+    "mnTab": {
+      "what": "Shows the history of that bell tab. The number is what is still pending.",
+      "example": "Notices (3)"
+    },
+    "mnCifras": {
+      "what": "How many are pending (to review or new), how many are already reviewed or seen, and the total for the last 12 months.",
+      "example": "2 pending · 14 reviewed · 16 in total"
+    },
+    "mnFiltros": {
+      "what": "Filter by status, type, text (with the system’s usual search syntax) and date range. The counter says how many are shown; the Excel download saves what you see with those filters.",
+      "example": "Reviewed + Access changed + November"
+    },
+    "mnVer": {
+      "what": "Opens that row’s detail in a side panel, with “why it reached you”. In Notices, you mark “I reviewed it” right there (with the notice seen in full). Tapping the row opens it too.",
+      "example": "Row › Open › ✓ I reviewed it"
+    },
+    "mnDetalle": {
+      "what": "The whole notice or alert. Esc, the × or tapping outside closes it. A reviewed notice can be sent back to pending and returns to the bell.",
+      "example": "Access changed › and 68 more changes › ✓"
+    },
+    "noticeFull": {
+      "what": "Opens My Notifications, the bell in full screen, on this tab: the whole history with filters and Excel download.",
+      "example": "Bell › Notices › Open full screen"
     },
     "soPantalla": {
       "what": "Support: at the top the quick help (type what happened and the explained errors show up) and the “New request” button; then the figures of your requests, the filters and the table with ALL the ones you opened, with the usual table download to Excel.",

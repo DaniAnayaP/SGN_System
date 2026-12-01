@@ -4617,12 +4617,13 @@ function hasRecentScreenAccessDeniedAlert(clientId, actingUserLabel, screenKey) 
     `).get(clientId, actingUserLabel, screenKey);
 }
 
-function listAccessDeniedAlertsForUser(clientId, userId) {
+// limit: la campana trae las últimas 50; «Mis Notificaciones» pide más (todo el histórico)
+function listAccessDeniedAlertsForUser(clientId, userId, { limit = 50 } = {}) {
     return db.prepare(`
         SELECT * FROM access_denied_alerts WHERE client_id = ? AND recipient_user_id = ?
         ORDER BY seq DESC
-        LIMIT 50
-    `).all(clientId, userId);
+        LIMIT ?
+    `).all(clientId, userId, Math.max(1, Math.min(Number(limit) || 50, 1000)));
 }
 
 // Every alert for the client, any recipient -- Base de Datos de Solicitudes'

@@ -2456,6 +2456,22 @@
     }
     .notifications-list .notice-hist-btn svg{ width: 1rem; height: 1rem; flex: none; }
     .notifications-list .notice-hist-btn:hover{ background: var(--color-accent); color: var(--color-surface); filter: brightness(1.08); }
+    /* «Abrir en pantalla completa» (Mis Notificaciones): enlace discreto bajo la lista de Avisos y Alertas */
+    .notifications-list .notice-full-link{
+        display: block;
+        margin-top: 0.4rem;
+        padding: 0.35rem 0.5rem;
+        border: 1px solid var(--color-border);
+        border-radius: 999px;
+        background: var(--color-surface);
+        color: var(--color-text-primary);
+        font-size: 0.74rem;
+        font-weight: 600;
+        text-align: center;
+        text-decoration: none;
+        white-space: nowrap;
+    }
+    .notifications-list .notice-full-link:hover{ border-color: var(--color-accent); color: var(--color-accent); }
     /* Mis Avisos: el histórico de 12 meses (panel propio, autónomo: no depende de las hojas de las pantallas de administración) */
     .notice-hist-overlay{
         position: fixed;

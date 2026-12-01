@@ -1575,7 +1575,7 @@ function leaveScreenIfOutOfArea() {
         return;
     }
     // Soporte, Panel, los botones generales y las pantallas de GEIPSA se abren desde fuera de las áreas: no se cierran al cambiar
-    if (!page || page === 'support' || page === 'panel' || page.startsWith('btn-') || page.startsWith('admin-')) return;
+    if (!page || page === 'support' || page === 'notificaciones' || page === 'panel' || page.startsWith('btn-') || page.startsWith('admin-')) return;
     const file = (location.pathname.split('/').pop() || '').trim();
     if (!areaOnlyPages.has(file)) return;
     const same = areaOpenedWith && selectedDepartment === areaOpenedWith.department && selectedArea === areaOpenedWith.area;
@@ -14848,6 +14848,15 @@ function buildNoticesBar() {
     bar.append(label, actions);
     return bar;
 }
+// «Abrir en pantalla completa»: Mis Notificaciones (MisNotificaciones.html) en esa pestaña, con todos los registros, filtros y descarga a Excel
+function buildNoticesFullLink(tab) {
+    const link = document.createElement('a');
+    link.className = 'notice-full-link';
+    link.href = `MisNotificaciones.html#${tab}`;
+    link.dataset.helpKey = 'noticeFull';
+    link.textContent = `${t('main.noticeFullScreen')} ↗`;
+    return link;
+}
 function buildNoticesHistButton() {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -15075,6 +15084,8 @@ function renderActiveNotificationTab() {
         if (items.some((a) => a.reviewable)) notificationsListEl.prepend(buildNoticesBar());
         notificationsListEl.appendChild(buildNoticesHistButton());
     }
+    // la pantalla completa con todo el historial (Avisos y Alertas)
+    if (currentRole !== 'admin' && (activeNotificationTab === 'avisos' || activeNotificationTab === 'alertas')) notificationsListEl.appendChild(buildNoticesFullLink(activeNotificationTab));
     // Alertas y Avisos se marcan como vistos al VER la pestaña, o sea con la campana abierta (Daniel, 2026-11-30, «¿por qué si tiene 3 avisos pendientes no marca en la campanita?»): antes se marcaban
     // también al cargar la página con la campana cerrada, y el globito se apagaba sin que nadie hubiera abierto la pestaña.
     // Los avisos con «Ya lo revisé» (reviewable) NO se marcan solos: los marca la persona.
@@ -17982,6 +17993,8 @@ function hasScreenAccess(activePage) {
     if (activePage === 'equipo-trabajo') return hasMainButtonPermission('equipo-trabajo');
     // Soporte.html (la página completa de la pestaña Soporte de la campana): con el permiso de esa pestaña en el árbol (Notificaciones › Soporte).
     if (activePage === 'support') return currentRole === 'admin' ? false : (hasMainButtonPermission('btn-notificaciones') && hasNotificationTabPermission('soporte'));
+    // Mis Notificaciones (MisNotificaciones.html, la pantalla completa de la campana): con el permiso de alguna de sus pestañas (Avisos o Alertas) en el árbol (Notificaciones); sin hoja nueva.
+    if (activePage === 'notificaciones') return currentRole === 'admin' ? false : (hasMainButtonPermission('btn-notificaciones') && (hasNotificationTabPermission('avisos') || hasNotificationTabPermission('alertas')));
     // La pantalla de UN caso de soporte (OpTISoporteCaso.html) la abre quien reportó el caso (desde «Soporte», sin ninguna hoja del árbol), el equipo y quien ve Soportes cerrados: el servidor decide quién abre cada caso.
     if (activePage === 'cat-operaciones-ti-casos-soporte' && /OpTISoporteCaso\.html/i.test(location.pathname)) return true;
     const path = SCREEN_GRANT_PATHS[activePage];
@@ -18916,6 +18929,14 @@ window.Dashboard = {
     setColumnClassMeta,
     reapplyColumnFilters,
     getSingleSelectedCostCenterId,
+    // Mis Notificaciones (pantalla completa de la campana, MisNotificaciones.js) arma sus renglones con los mismos de la campana
+    renderTreeNoticeRow,
+    renderAlertRow,
+    buildNoticeCard,
+    reviewNoticeIds,
+    formatNotificationDate,
+    hasNotificationTabPermission,
+    loadNotifications,
     getAvailableCostCenterCount,
     getSingleSelectedSiteCode,
     getAvailableSiteCount,

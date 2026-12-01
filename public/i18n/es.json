@@ -10438,6 +10438,40 @@
     "noticeHistColText": "Detalle",
     "noticeHistColState": "Estado",
     "noticeHistColReviewed": "Revisado el",
+    "mnTitle": "Mis Notificaciones",
+    "colMnFecha": "Fecha",
+    "colMnTipo": "Tipo",
+    "colMnResumen": "Resumen",
+    "colMnEstado": "Estado",
+    "colMnRevisado": "Visto o revisado el",
+    "mnTypeDenied": "Acceso sin permiso",
+    "mnPending": "Pendientes",
+    "mnNew": "Nuevas",
+    "mnReviewed": "Revisados",
+    "mnSeen": "Vistas",
+    "mnAll": "Todos",
+    "mnAllF": "Todas",
+    "mnTotal": "Total",
+    "mnTagNew": "Nueva",
+    "mnTagSeen": "Vista",
+    "mnHint_avisos": "Todo lo que te llegó en la pestaña Avisos de la campana en los últimos 12 meses, pendiente o revisado. Toca un renglón para ver el aviso completo y marcarlo como revisado.",
+    "mnHint_alertas": "Todas las alertas que te llegaron en los últimos 12 meses (activos, calibración, mantenimiento e intentos de abrir lo que no tenías). Se marcan como vistas solas cuando las ves en la campana.",
+    "mnAllTypes": "Todos los tipos",
+    "mnSearch": "Buscar en las notificaciones…",
+    "mnFrom": "Desde",
+    "mnTo": "Hasta",
+    "mnShowing": "Mostrando {n} de {total}",
+    "mnNoRows": "Ninguna notificación con esos filtros.",
+    "mnLoadError": "No se pudo leer tu historial. Recarga la pantalla.",
+    "mnEmpty_avisos": "Aún no te ha llegado ningún aviso.",
+    "mnEmpty_alertas": "Aún no te ha llegado ninguna alerta.",
+    "mnOpen": "Abrir",
+    "mnKindAviso": "Aviso",
+    "mnKindAlerta": "Alerta",
+    "mnSeenOn": "Vista el {date}",
+    "mnReviewHint": "Revisa el aviso completo y toca ✓ «Ya lo revisé».",
+    "mnNoAccess": "No tienes ninguna pestaña de notificaciones habilitada.",
+    "noticeFullScreen": "Abrir en pantalla completa",
     "noticeAccessWhy": "Por qué te llegó",
     "noticeAccessWhyAffected": "eres la persona afectada",
     "noticeAccessWhyAccess": "tienes acceso a lo que cambió",
@@ -11584,6 +11618,38 @@
     "noticeHistUndo": {
       "what": "Vuelve este aviso a pendiente: regresa a la campana y cuenta otra vez en el globito.",
       "example": "Revisado el 30-11-26 › Volver a pendiente"
+    },
+    "mnPantalla": {
+      "what": "Mis Notificaciones es la campana en pantalla completa: arriba las pestañas que tienes (Avisos y Alertas), las cifras y los filtros; abajo la tabla con TODO lo de los últimos 12 meses, pendiente o ya visto, con la descarga a Excel de las tablas.",
+      "example": "Campana › Avisos › Abrir en pantalla completa"
+    },
+    "mnTabs": {
+      "what": "Cambia entre Avisos y Alertas. Solo salen las pestañas que tienes en el árbol (Notificaciones); el número es lo que sigue pendiente.",
+      "example": "Avisos (3) · Alertas"
+    },
+    "mnTab": {
+      "what": "Muestra el historial de esa pestaña de la campana. El número es lo que sigue pendiente.",
+      "example": "Avisos (3)"
+    },
+    "mnCifras": {
+      "what": "Cuántos están pendientes (por revisar o nuevas), cuántos ya revisados o vistos y el total de los últimos 12 meses.",
+      "example": "2 pendientes · 14 revisados · 16 en total"
+    },
+    "mnFiltros": {
+      "what": "Filtra por estado, tipo, texto (con la misma sintaxis de búsqueda del sistema) y rango de fechas. El contador dice cuántos se ven; la descarga a Excel baja lo que se ve con esos filtros.",
+      "example": "Revisados + Accesos cambiados + noviembre"
+    },
+    "mnVer": {
+      "what": "Abre el detalle de ese renglón en un panel lateral, con «por qué te llegó». En Avisos, ahí mismo se marca «Ya lo revisé» (con el aviso visto completo). También se abre tocando el renglón.",
+      "example": "Renglón › Abrir › ✓ Ya lo revisé"
+    },
+    "mnDetalle": {
+      "what": "El aviso o la alerta completa. Esc, la × o tocar afuera lo cierran. Un aviso revisado se puede devolver a pendiente y regresa a la campana.",
+      "example": "Accesos cambiados › y 68 cambios más › ✓"
+    },
+    "noticeFull": {
+      "what": "Abre Mis Notificaciones, la campana en pantalla completa, en esta pestaña: todo el historial con filtros y descarga a Excel.",
+      "example": "Campana › Avisos › Abrir en pantalla completa"
     },
     "soPantalla": {
       "what": "Soporte: arriba la ayuda rápida (escribe lo que te pasó y salen los errores explicados) y el botón «Nueva solicitud»; después las cifras de tus solicitudes, los filtros y la tabla con TODAS las que has abierto, con la descarga a Excel de las tablas.",

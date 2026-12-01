@@ -24112,6 +24112,17 @@ app.get('/api/business/notifications/avisos/history', requireAuth, (req, res) =>
     res.json({ notices });
 });
 
+// Mis Notificaciones › Alertas: el histórico de alertas de la persona (las de los activos, calibración y mantenimiento, y los intentos de abrir lo que no tenía), 12 meses; lo filtra la pantalla.
+// Las alertas se marcan «vistas» solas al verlas en la campana: aquí solo se leen (seen_at = cuándo las vio).
+app.get('/api/business/notifications/alertas/history', requireAuth, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const treeAlerts = listTreeNoticesForUser(req.user.sub, { days: 365, limit: 1000 }).filter((n) => !n.reviewable).map((n) => ({ ...n, seen_at: n.seenAt }));
+    const cutoff = new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    const denied = listAccessDeniedAlertsForUser(req.user.clientId, req.user.sub, { limit: 500 }).filter((a) => String(a.created_at || '') >= cutoff);
+    res.set('Cache-Control', 'no-store');
+    res.json({ alerts: [...treeAlerts, ...denied] });
+});
+
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`SGN app listening on port ${PORT}`));
 // Los avisos e invitaciones de Soporte que nadie contestó a tiempo pasan al jefe de esa persona (cada minuto; también al abrir un caso o la campana).
