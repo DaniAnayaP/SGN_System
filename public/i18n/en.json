@@ -622,6 +622,9 @@
     "catMaterialApoyoProcesos": "Our Processes",
     "catMaterialApoyoProcesosAbbr1": "Processes",
     "catMaterialApoyoProcesosAbbr2": "Proc.",
+    "catMaterialApoyoRecorrido": "System Tour",
+    "catMaterialApoyoRecorridoAbbr1": "System Tour",
+    "catMaterialApoyoRecorridoAbbr2": "Tour",
     "ourSupportMaterial": "Our Support Material",
     "ourSupportMaterialAbbr1": "Support Material",
     "ourSupportMaterialAbbr2": "Supp. Material",
@@ -10496,7 +10499,7 @@
     "mnAnsweredOn": "Answered on {date}",
     "mnDecidedOn": "Decided on {date}",
     "mnDecideHint": "Decide here with the buttons; once you answer, the table updates.",
-    "tourWelcomeTitle": "Welcome to SGN, {name}",
+    "tourWelcomeTitle": "Welcome to {company}, {name}",
     "tourWelcomeText": "We will show you your home screen and what each thing you see is. Tap “Accept” to go to the next one. There are {n} steps and it takes a minute.",
     "tourStart": "Start",
     "tourAccept": "Accept",
@@ -10532,6 +10535,13 @@
     "tourMaterialTitle": "Support material",
     "tourMaterialWhat": "The documentation and videos for each screen, to look up how it is used.",
     "tourMaterialEx": "You open the screen you are about to use and read its guide before asking for help.",
+    "rcTitle": "System tour",
+    "rcLead": "What each thing on your home screen is, with an example. It is the same as what you saw the first time, and it only includes what you have in your tree.",
+    "rcReplay": "Repeat the tour",
+    "rcSearch": "Search the tour…",
+    "rcSee": "See it on screen ›",
+    "rcEmpty": "Nothing matches your search.",
+    "tourEndTextMat": "You now know your screen. Whenever you want to review it, it is in Support Material › System Tour; and if something is not clear, turn on Help Mode.",
     "mnNoAccess": "You have no notification tab enabled.",
     "noticeFullScreen": "Open full screen",
     "mbMenu": "All my buttons…",
@@ -11861,6 +11871,22 @@
     "noticeFull": {
       "what": "Opens My Notifications, the bell in full screen, on this tab: the whole history with filters and Excel download.",
       "example": "Bell › Notices › Open full screen"
+    },
+    "rcPantalla": {
+      "what": "The tour you saw the first time, now as a document: what each thing on your home screen is, with an example. It only includes what you have in your tree.",
+      "example": "Support Material › System Tour"
+    },
+    "rcRepetir": {
+      "what": "Opens your home screen and runs the tour again, step by step. It changes nothing in your account.",
+      "example": "Repeat the tour › Accept › Accept…"
+    },
+    "rcBuscar": {
+      "what": "Filters the cards by what you type, in the name, the explanation or the example.",
+      "example": "You type “bell” and only that card is left."
+    },
+    "rcVer": {
+      "what": "Opens your home screen right at that card’s step.",
+      "example": "Bell › See it on screen"
     },
     "mbMenu": {
       "what": "Opens “All my buttons”: the screen where you set up how each button opens on entry (Department, Area and Cost Centers) and what Exit does. You only see what you have enabled.",

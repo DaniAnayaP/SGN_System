@@ -9640,6 +9640,23 @@ video.sc-att.big{ max-width: 100%; max-height: 360px; }
 .mb-rec-n{ font-size: 0.74rem; color: var(--color-text-secondary); white-space: nowrap; font-variant-numeric: tabular-nums; }
 @media (max-width: 640px){ .mb-view.mb-rec{ grid-template-columns: 1fr auto; } .mb-rec-bar{ grid-column: 1 / -1; } }
 @media (max-width: 640px){ .mb-view{ grid-template-columns: 1fr; } .mb-view-acts{ justify-content: flex-start; } }
+/* Material de apoyo › Recorrido del sistema (2026-12-01): una tarjeta por paso del recorrido, con «Qué es», «Ejemplo» y «Verlo en pantalla» */
+.rc-top{ display: grid; gap: 0.9rem; min-width: 0; }
+.rc-head h2{ margin: 0; font-size: 1.1rem; } .rc-head .admin-hint{ margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--color-text-secondary); max-width: 46rem; }
+.rc-tools{ display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.rc-tools .rc-replay{ text-decoration: none; }
+.rc-q-input{ width: min(22rem, 100%); }
+.rc-grid{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.8rem; align-items: start; }
+.rc-card{ display: grid; gap: 0.5rem; align-content: start; min-width: 0; padding: 0.85rem 1rem; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
+.rc-card-head{ display: flex; gap: 0.6rem; align-items: center; }
+.rc-card-head h3{ margin: 0; font-size: 0.92rem; }
+.rc-badge{ width: 2.1rem; height: 2.1rem; flex: none; display: grid; place-items: center; border-radius: 0.6rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 16%, var(--color-surface)); color: var(--color-accent, #d05bcd); font-size: 1.15rem; }
+.rc-card p{ margin: 0; font-size: 0.8rem; }
+.rc-q{ font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-secondary); margin-bottom: 0.1rem; }
+.rc-ex{ padding: 0.45rem 0.65rem; border-radius: 0.7rem; font-size: 0.78rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 12%, var(--color-surface)); }
+.rc-ex .rc-q{ color: var(--color-accent, #d05bcd); }
+.rc-see{ display: inline-block; padding: 0.25rem 0.8rem; font-size: 0.74rem; text-decoration: none; }
+.rc-empty{ margin: 0.4rem 0; font-size: 0.8rem; color: var(--color-text-secondary); }
 .mn-drawer{ width: min(36rem, 100%); }
 .mn-drawer-body .notifications-item{ margin: 0; }
 /* La solicitud de Soporte en un panel lateral (Daniel, 2026-12-01): sale de la derecha sin cambiar de pantalla, pide poco y guarda borrador */

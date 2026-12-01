@@ -622,6 +622,9 @@
     "catMaterialApoyoProcesos": "Nuestros Procesos",
     "catMaterialApoyoProcesosAbbr1": "Nuestros Proc.",
     "catMaterialApoyoProcesosAbbr2": "Procesos",
+    "catMaterialApoyoRecorrido": "Recorrido del Sistema",
+    "catMaterialApoyoRecorridoAbbr1": "Recorrido Sist.",
+    "catMaterialApoyoRecorridoAbbr2": "Recorrido",
     "ourSupportMaterial": "Nuestro Material de Apoyo",
     "ourSupportMaterialAbbr1": "Material de Apoyo",
     "ourSupportMaterialAbbr2": "Material Apoyo",
@@ -10496,7 +10499,7 @@
     "mnAnsweredOn": "Contestada el {date}",
     "mnDecidedOn": "Decidida el {date}",
     "mnDecideHint": "Decide aquí con los botones; al contestar, la tabla se pone al día.",
-    "tourWelcomeTitle": "Bienvenido a SGN, {name}",
+    "tourWelcomeTitle": "Bienvenido a {company}, {name}",
     "tourWelcomeText": "Te mostramos tu pantalla de inicio y qué es cada cosa que ves. Toca «Aceptar» para pasar a la siguiente. Son {n} pasos y dura un minuto.",
     "tourStart": "Empezar",
     "tourAccept": "Aceptar",
@@ -10532,6 +10535,13 @@
     "tourMaterialTitle": "Material de apoyo",
     "tourMaterialWhat": "La documentación y los videos de cada pantalla, para consultar cómo se usa.",
     "tourMaterialEx": "Abres la pantalla que vas a usar y consultas su guía antes de pedir ayuda.",
+    "rcTitle": "Recorrido del sistema",
+    "rcLead": "Qué es cada cosa de tu pantalla de inicio, con un ejemplo. Es lo mismo que viste la primera vez, y solo incluye lo que tienes en tu árbol.",
+    "rcReplay": "Repetir el recorrido",
+    "rcSearch": "Buscar en el recorrido…",
+    "rcSee": "Verlo en pantalla ›",
+    "rcEmpty": "Nada coincide con tu búsqueda.",
+    "tourEndTextMat": "Ya conoces tu pantalla. Cuando quieras repasarla, está en Material de apoyo › Recorrido del sistema; y si algo no te queda claro, enciende el Modo ayuda.",
     "mnNoAccess": "No tienes ninguna pestaña de notificaciones habilitada.",
     "noticeFullScreen": "Abrir en pantalla completa",
     "mbMenu": "Todos mis botones…",
@@ -11861,6 +11871,22 @@
     "noticeFull": {
       "what": "Abre Mis Notificaciones, la campana en pantalla completa, en esta pestaña: todo el historial con filtros y descarga a Excel.",
       "example": "Campana › Avisos › Abrir en pantalla completa"
+    },
+    "rcPantalla": {
+      "what": "Es el recorrido que viste la primera vez, ahora como documento: qué es cada cosa de tu pantalla de inicio, con un ejemplo. Solo incluye lo que tienes en tu árbol.",
+      "example": "Material de apoyo › Recorrido del sistema"
+    },
+    "rcRepetir": {
+      "what": "Abre tu pantalla de inicio y vuelve a pasar el recorrido paso por paso. No cambia nada de tu cuenta.",
+      "example": "Repetir el recorrido › Aceptar › Aceptar…"
+    },
+    "rcBuscar": {
+      "what": "Filtra las tarjetas por lo que escribas, en el nombre, la explicación o el ejemplo.",
+      "example": "Escribes «campana» y queda solo esa tarjeta."
+    },
+    "rcVer": {
+      "what": "Abre tu pantalla de inicio directo en el paso de esa tarjeta.",
+      "example": "Campana › Verlo en pantalla"
     },
     "mbMenu": {
       "what": "Abre «Todos mis botones»: la pantalla donde dejas programado cómo se abre cada botón al entrar (Departamento, Área y Centros de costo) y qué hace Salir. Solo ves lo que tienes activo.",

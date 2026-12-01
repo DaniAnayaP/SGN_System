@@ -12,14 +12,14 @@
     const MIN_STEPS = 3;
     const byId = (id) => document.getElementById(id);
     const STEPS = [
-        { id: 'menu', key: 'Menu', pos: 'right', els: () => { const menu = byId('menu-mount'); if (!menu || !menu.querySelector('.menu-link')) return []; const search = byId('sidebar-search'); return [search && search.parentElement, menu]; } },
-        { id: 'ctx', key: 'Ctx', pos: 'below', els: () => ['dept-picker-btn', 'area-picker-btn', 'site-picker-btn', 'cc-picker-btn'].map(byId) },
-        { id: 'conecta', key: 'Conecta', pos: 'below', els: () => [byId('messages-btn')] },
-        { id: 'bell', key: 'Bell', pos: 'below', els: () => [byId('notifications-btn')] },
-        { id: 'help', key: 'Help', pos: 'below', els: () => [byId('help-mode-toggle')] },
-        { id: 'cog', key: 'Cog', pos: 'below', els: () => [byId('settings-btn')] },
-        { id: 'session', key: 'Session', pos: 'right', els: () => [byId('sidebar-user-card')] },
-        { id: 'material', key: 'Material', pos: 'right', els: (t) => { const label = t('menu.catMaterialApoyo'); return [[...document.querySelectorAll('#menu-mount .menu-link')].find((a) => a.getAttribute('aria-label') === label)]; } },
+        { id: 'menu', key: 'Menu', icon: 'bx-menu', pos: 'right', els: () => { const menu = byId('menu-mount'); if (!menu || !menu.querySelector('.menu-link')) return []; const search = byId('sidebar-search'); return [search && search.parentElement, menu]; } },
+        { id: 'ctx', key: 'Ctx', icon: 'bx-buildings', pos: 'below', els: () => ['dept-picker-btn', 'area-picker-btn', 'site-picker-btn', 'cc-picker-btn'].map(byId) },
+        { id: 'conecta', key: 'Conecta', icon: 'bx-message-dots', pos: 'below', els: () => [byId('messages-btn')] },
+        { id: 'bell', key: 'Bell', icon: 'bx-bell', pos: 'below', els: () => [byId('notifications-btn')] },
+        { id: 'help', key: 'Help', icon: 'bx-book-open', pos: 'below', els: () => [byId('help-mode-toggle')] },
+        { id: 'cog', key: 'Cog', icon: 'bx-cog', pos: 'below', els: () => [byId('settings-btn')] },
+        { id: 'session', key: 'Session', icon: 'bx-user-circle', pos: 'right', els: () => [byId('sidebar-user-card')] },
+        { id: 'material', key: 'Material', icon: 'bx-support', pos: 'right', els: (t) => { const label = t('menu.catMaterialApoyo'); return [[...document.querySelectorAll('#menu-mount .menu-link')].find((a) => a.getAttribute('aria-label') === label)]; } },
     ];
 
     function shown(el) {
@@ -43,7 +43,7 @@
     .sgn-tour{position:fixed;inset:0;z-index:99990}
     .sgn-tour.veil{background:rgba(24,10,32,.66)}
     .sgn-tour-spot{position:fixed;border-radius:0.9rem;box-shadow:0 0 0 9999px rgba(24,10,32,.66),0 0 0 3px var(--color-accent,#c64fc2);pointer-events:none;transition:left .28s ease,top .28s ease,width .28s ease,height .28s ease}
-    .sgn-tour-bubble{position:fixed;width:min(21rem,calc(100vw - 1.5rem));box-sizing:border-box;background:var(--color-surface,#fff);color:var(--color-text-primary,#2f2236);border:1px solid var(--color-accent,#c64fc2);border-radius:1.1rem;box-shadow:0 18px 40px rgba(40,15,55,.35);padding:0.95rem 1.05rem;display:grid;gap:0.6rem;font-family:inherit;transition:left .28s ease,top .28s ease}
+    .sgn-tour-bubble{position:fixed;width:min(21rem,calc(100vw - 1.5rem));box-sizing:border-box;background:var(--color-surface,#fff);color:var(--color-text-primary,#2f2236);border:1px solid var(--color-accent,#c64fc2);border-radius:1.1rem;box-shadow:0 18px 40px rgba(40,15,55,.35);padding:0.95rem 1.05rem;display:grid;gap:0.6rem;font-family:inherit;max-height:calc(100vh - 1.5rem);overflow-y:auto;transition:left .28s ease,top .28s ease}
     .sgn-tour-bubble.center{left:50%;top:50%;transform:translate(-50%,-50%);width:min(23rem,calc(100vw - 1.5rem))}
     .sgn-tour-bubble::before{content:"";position:absolute;width:0.9rem;height:0.9rem;background:var(--color-surface,#fff);border:1px solid var(--color-accent,#c64fc2);transform:rotate(45deg);display:none}
     .sgn-tour-bubble.b-below::before{display:block;top:-0.5rem;left:var(--ax,2rem);border-right:0;border-bottom:0}
@@ -76,7 +76,7 @@
     }
 
     let running = null;
-    function start({ t, userName, first }) {
+    function start({ t, userName, companyName, first, startAt }) {
         if (running) return running;
         const text = (key, params) => { let out = t(key); Object.entries(params || {}).forEach(([k, v]) => { out = out.split(`{${k}}`).join(String(v)); }); return out; };
         ensureCss();
@@ -86,6 +86,9 @@
         const total = steps.length;
         const screens = [{ welcome: true }, ...steps, { end: true }];
         let index = 0;
+        // «Verlo en pantalla» (Material de apoyo › Recorrido del sistema) abre el recorrido directo en el paso de esa tarjeta; si esa persona no ve ese paso, empieza por el principio
+        const wanted = startAt ? steps.findIndex((s) => s.id === startAt) : -1;
+        if (wanted >= 0) index = wanted + 1;
         const previousFocus = document.activeElement;
         const root = document.createElement('div');
         root.className = 'sgn-tour veil';
@@ -113,10 +116,18 @@
             const x = box.left - pad, y = box.top - pad, w = box.width + pad * 2, h = box.height + pad * 2;
             Object.assign(spot.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
             const bw = bubble.offsetWidth, bh = bubble.offsetHeight, gap = 16, vw = window.innerWidth, vh = window.innerHeight;
-            let bx, by, cls;
-            if (cur.pos === 'right') { bx = x + w + gap; by = y; cls = 'b-right'; if (bx + bw > vw - 8) { bx = x - bw - gap; cls = 'b-left'; } }
-            else { bx = x + w / 2 - bw / 2; by = y + h + gap; cls = 'b-below'; if (by + bh > vh - 8) { by = y - bh - gap; cls = 'b-above'; } }
-            bx = Math.max(10, Math.min(bx, vw - bw - 10)); by = Math.max(10, Math.min(by, vh - bh - 10));
+            // se prueba la posición preferida y las demás (abajo, arriba, derecha, izquierda) y se elige la primera que cabe SIN tapar lo que se explica
+            const cand = {
+                below: () => ({ bx: x + w / 2 - bw / 2, by: y + h + gap, cls: 'b-below' }),
+                above: () => ({ bx: x + w / 2 - bw / 2, by: y - bh - gap, cls: 'b-above' }),
+                right: () => ({ bx: x + w + gap, by: y, cls: 'b-right' }),
+                left: () => ({ bx: x - bw - gap, by: y, cls: 'b-left' }),
+            };
+            const order = cur.pos === 'right' ? ['right', 'left', 'below', 'above'] : ['below', 'above', 'right', 'left'];
+            const clamp = (c) => ({ ...c, bx: Math.max(10, Math.min(c.bx, vw - bw - 10)), by: Math.max(10, Math.min(c.by, vh - bh - 10)) });
+            const covers = (c) => !(c.bx + bw < x || c.bx > x + w || c.by + bh < y || c.by > y + h);
+            const pick = order.map((k) => clamp(cand[k]())).find((c) => !covers(c)) || clamp(cand[order[0]]());
+            const { bx, by, cls } = pick;
             bubble.classList.add(cls);
             bubble.style.left = `${bx}px`; bubble.style.top = `${by}px`;
             if (cls === 'b-below' || cls === 'b-above') bubble.style.setProperty('--ax', `${Math.max(14, Math.min(bw - 28, x + w / 2 - bx - 7))}px`);
@@ -128,12 +139,12 @@
             bubble.textContent = '';
             const titleId = 'sgn-tour-title';
             if (!isWelcome && !isEnd) bubble.appendChild(make('span', 'sgn-tour-step', text('main.tourStep', { i: index, n: total })));
-            const title = make('h2', '', isWelcome ? text('main.tourWelcomeTitle', { name: userName || '' }).replace(/,\s*$/, '') : isEnd ? text('main.tourEndTitle', { name: userName || '' }).replace(/,\s*$/, '') : text(`main.tour${cur.key}Title`));
+            const title = make('h2', '', isWelcome ? text('main.tourWelcomeTitle', { company: companyName || 'SGN', name: userName || '' }).replace(/,\s*$/, '') : isEnd ? text('main.tourEndTitle', { name: userName || '' }).replace(/,\s*$/, '') : text(`main.tour${cur.key}Title`));
             title.id = titleId;
             root.setAttribute('aria-labelledby', titleId);
             bubble.appendChild(title);
             const what = make('div');
-            what.append(make('div', 'sgn-tour-q', text('main.tourWhat')), make('p', '', isWelcome ? text('main.tourWelcomeText', { n: total }) : isEnd ? text('main.tourEndText') : text(`main.tour${cur.key}What`)));
+            what.append(make('div', 'sgn-tour-q', text('main.tourWhat')), make('p', '', isWelcome ? text('main.tourWelcomeText', { n: total }) : isEnd ? text(document.querySelector('#menu-mount a[href="MaterialApoyo-Recorrido.html"]') ? 'main.tourEndTextMat' : 'main.tourEndText') : text(`main.tour${cur.key}What`)));
             if (isWelcome || isEnd) { what.firstChild.remove(); }
             bubble.appendChild(what);
             if (!isWelcome && !isEnd) {
@@ -193,5 +204,7 @@
             render();
         });
     }
-    window.Recorrido = { start };
+    // la lista de pasos (para la página de Material de apoyo › Recorrido del sistema: mismos textos, mismo orden)
+    const list = () => STEPS.map(({ id, key, icon }) => ({ id, key, icon }));
+    window.Recorrido = { start, list };
 })();

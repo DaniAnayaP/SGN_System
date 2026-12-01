@@ -19593,7 +19593,9 @@ function openTotalsMenu(tableId, key, anchor) {
 // (/api/me/tour: usuario de una empresa, creado después de que existió la columna tour_done_at y que todavía no lo terminó ni lo omitió); abrir Inicio con #recorrido lo repite sin marcar nada. Lo llama Inicio-en.js.
 async function maybeStartTour() {
     if (currentRole === 'admin' || !currentUser) return; // el equipo SaaS no lo lleva
-    const replay = location.hash === '#recorrido';
+    const hashMatch = /^#recorrido(?:=([a-z]+))?$/.exec(location.hash); // #recorrido = desde el principio; #recorrido=campana… = directo en ese paso (Material de apoyo › Recorrido del sistema)
+    const replay = !!hashMatch;
+    const startAt = (hashMatch && hashMatch[1]) || '';
     let first = false;
     if (replay) {
         try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sin historial */ }
@@ -19606,14 +19608,24 @@ async function maybeStartTour() {
     }
     try {
         await loadScriptOnce('Recorrido.js');
-        await window.Recorrido.start({ t: (key) => t(key), userName: String(currentUser.name || '').trim().split(/\s+/)[0] || '', first });
+        // «Bienvenido a <empresa del cliente>, <nombre>»: la misma empresa que dice el menú lateral (apodo, o el nombre si no tiene)
+        const companyName = String(clientBranding?.companyNickname || clientBranding?.companyName || '').trim();
+        await window.Recorrido.start({ t: (key) => t(key), userName: String(currentUser.name || '').trim().split(/\s+/)[0] || '', companyName, first, startAt });
     } catch (err) {
         console.error('Recorrido del sistema no disponible:', err);
     }
 }
+// ¿Le corresponde a esta persona la tarjeta de ese paso en Material de apoyo › Recorrido del sistema? Los pasos de la barra de arriba salen solo si tiene ese botón en el árbol (los demás los ve cualquiera).
+function tourStepAllowed(id) {
+    if (id === 'conecta') return hasMainButtonPermission('btn-mensajes');
+    if (id === 'bell') return hasMainButtonPermission('btn-notificaciones');
+    if (id === 'cog') return hasSettingsAccess();
+    return true;
+}
 
 window.Dashboard = {
     maybeStartTour,
+    tourStepAllowed,
     ensureColumnMinWidth,
     refreshTableLook,
     registerTotalsRow,
