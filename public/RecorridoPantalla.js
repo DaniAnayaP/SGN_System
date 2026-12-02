@@ -109,6 +109,9 @@ async function resume() {
         clearState();
         // el recorrido de lo nuevo se acabó (terminado, omitido o con Esc): esos accesos ya no son «nuevos» para esta persona
         if (st.news && typeof Dashboard.markAccessNewsSeen === 'function') await Dashboard.markAccessNewsSeen(st.scope);
+        // terminado, omitido o con Esc: regresa a donde la persona empezó (Material de apoyo la deja en el mismo apartado/pantalla/paso, con un aviso). Una cadena de varias pantallas regresa hasta el final de todas.
+        const back = typeof st.returnTo === 'string' && /^[\w.-]+\.html(\?[^#\s]*)?(#\S*)?$/.test(st.returnTo) ? st.returnTo : '';
+        if (back) location.href = back;
     }
 }
 

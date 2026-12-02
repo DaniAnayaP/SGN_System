@@ -9658,7 +9658,7 @@ video.sc-att.big{ max-width: 100%; max-height: 360px; }
 .rc-see{ display: inline-block; padding: 0.25rem 0.8rem; font-size: 0.74rem; text-decoration: none; }
 .rc-empty{ margin: 0.4rem 0; font-size: 0.8rem; color: var(--color-text-secondary); }
 /* Material de apoyo › Por Pantalla (Daniel, 2026-12-02): la lista de pantallas de la persona y, al lado, la ficha de la que elija */
-.pp-top{ display: grid; gap: 0.9rem; min-width: 0; }
+.pp-top{ display: grid; gap: 0.9rem; min-width: 0; color: var(--color-text-primary); } /* sin color de texto base el modo oscuro dejaba Por Acceso y Por Actividad en negro sobre fondo oscuro (2026-12-02) */
 .pp-head h2{ margin: 0; font-size: 1.1rem; } .pp-head .admin-hint{ margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--color-text-secondary); max-width: 52rem; }
 .pp-wrap{ display: grid; grid-template-columns: minmax(13rem, 19rem) minmax(0, 1fr); gap: 1rem; align-items: start; min-width: 0; }
 .pp-side{ display: grid; gap: 0.6rem; min-width: 0; position: sticky; top: 0.5rem; max-height: calc(100vh - 9rem); }
@@ -9745,6 +9745,84 @@ video.sc-att.big{ max-width: 100%; max-height: 360px; }
 .pact-acts{ margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.4rem; } .pact-acts .btn{ padding: 0.15rem 0.7rem; font-size: 0.72rem; text-decoration: none; }
 .pact-needs{ display: grid; gap: 0.3rem; padding: 0.6rem 0.8rem; border-radius: 0.8rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 7%, var(--color-surface)); }
 .pact-need{ display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.8rem; } .pact-need i{ color: var(--color-accent, #d05bcd); } .pact-need.pact-lock i{ color: var(--color-text-secondary); } .pact-need span:first-of-type{ font-weight: 600; } .pact-need .pa-ask{ margin-left: auto; padding: 0.15rem 0.7rem; font-size: 0.72rem; }
+/* Material de apoyo › Por Pantalla, rediseño B (Daniel, 2026-12-02): barra de «puertas», riel por apartados a la izquierda y, a la derecha, lo que se elige explicado por pasos EN el espacio (con ruta clicable y aviso de regreso del recorrido).
+   El marco (puertas, ruta, aviso, pasos) es de MaterialApoyoMarco.js y lo compartirán las otras hojas; `.pp-*` y `.pa-*` siguen siendo de Por Acceso. */
+.mp-top{ display: grid; gap: 0.8rem; min-width: 0; color: var(--color-text-primary); } /* la app no pone un color de texto base: sin esto el modo oscuro heredaba negro sobre fondo oscuro */
+.mp-doors{ display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.mp-door{ display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.3rem 0.85rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font-size: 0.78rem; text-decoration: none; }
+.mp-door i{ color: var(--color-accent, #d05bcd); font-size: 1rem; }
+.mp-door:hover{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 8%, var(--color-surface)); }
+.mp-door.on{ border-color: var(--color-accent, #d05bcd); background: color-mix(in srgb, var(--color-accent, #d05bcd) 14%, var(--color-surface)); font-weight: 600; }
+.mp-head h2{ margin: 0; font-size: 1.1rem; } .mp-head .admin-hint{ margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--color-text-secondary); max-width: 52rem; }
+.mp-banner{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.8rem; align-items: center; padding: 0.55rem 0.9rem; border-radius: 0.8rem; background: color-mix(in srgb, #0f9d3f 14%, var(--color-surface)); color: color-mix(in srgb, #0f9d3f 65%, var(--color-text-primary)); font-size: 0.82rem; font-weight: 600; }
+.mp-banner i{ font-size: 1.15rem; }
+.mp-banner-x{ margin-left: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.74rem; text-decoration: underline; cursor: pointer; }
+.mp-wrap{ display: grid; grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr); gap: 1rem; align-items: start; min-width: 0; }
+.mp-rail{ display: grid; gap: 0.6rem; min-width: 0; position: sticky; top: 0.5rem; max-height: calc(100vh - 9rem); grid-template-rows: auto minmax(0, 1fr); }
+.mp-q-input{ width: 100%; }
+.mp-cat{ display: grid; gap: 0.1rem; }
+.mp-rail-list{ overflow-y: auto; display: grid; gap: 0.15rem; align-content: start; padding-right: 0.2rem; }
+.mp-home, .mp-cat-btn, .mp-screen{ display: flex; gap: 0.5rem; align-items: center; width: 100%; box-sizing: border-box; text-align: left; border: 1px solid transparent; border-radius: 0.7rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.mp-home, .mp-cat-btn{ padding: 0.45rem 0.6rem; font-size: 0.82rem; font-weight: 600; }
+.mp-screen{ margin-left: 0.9rem; width: calc(100% - 0.9rem); padding: 0.35rem 0.6rem; font-size: 0.8rem; }
+.mp-home:hover, .mp-cat-btn:hover, .mp-screen:hover{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 8%, var(--color-surface)); }
+.mp-home.on, .mp-cat-btn.on, .mp-screen.on{ border-color: var(--color-accent, #d05bcd); background: color-mix(in srgb, var(--color-accent, #d05bcd) 14%, var(--color-surface)); }
+.mp-screen.on{ font-weight: 600; }
+.mp-home i, .mp-cat-btn > i:first-child, .mp-screen i{ flex: none; font-size: 1rem; color: var(--color-accent, #d05bcd); }
+.mp-cat-btn span, .mp-screen span, .mp-home span{ min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-cat-btn small{ flex: none; font-size: 0.68rem; font-weight: 500; color: var(--color-text-secondary); }
+.mp-cat-btn .mp-chev{ color: var(--color-text-secondary); }
+.mp-screens{ display: grid; gap: 0.1rem; padding: 0.1rem 0 0.35rem; }
+.mp-screen.locked{ opacity: 0.6; } .mp-screen.locked i{ color: var(--color-text-secondary); }
+.mp-space{ min-width: 0; }
+.mp-view, .mp-start{ display: grid; gap: 0.8rem; min-width: 0; padding: 0.9rem 1.1rem; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-surface); }
+.mp-lockedview{ border-style: dashed; }
+.mp-start h3{ margin: 0; font-size: 1rem; }
+.mp-startgrid{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.8rem; }
+.mp-block{ display: grid; gap: 0.5rem; align-content: start; min-width: 0; padding: 0.7rem 0.85rem; border: 1px solid var(--color-border); border-radius: 0.9rem; }
+.mp-block h4{ margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-secondary); }
+.mp-block .admin-hint{ margin: 0; } .mp-block .mp-chips{ padding-top: 0; border-top: 0; } .mp-newtour{ justify-self: start; padding: 0.25rem 0.9rem; font-size: 0.76rem; }
+.mp-cta{ display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; justify-content: space-between; padding: 0.75rem 0.9rem; border-radius: 0.9rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 9%, var(--color-surface)); }
+.mp-cta p{ margin: 0.15rem 0 0; font-size: 0.78rem; color: var(--color-text-secondary); } .mp-cta .btn{ padding: 0.3rem 1rem; font-size: 0.78rem; }
+.mp-cards{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: 0.5rem; }
+.mp-card{ display: grid; gap: 0.2rem; align-content: start; min-width: 0; text-align: left; padding: 0.55rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.85rem; background: var(--color-surface); color: inherit; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.mp-card:hover{ border-color: var(--color-accent, #d05bcd); }
+.mp-card b{ display: flex; gap: 0.45rem; align-items: center; min-width: 0; font-weight: 600; } .mp-card b i{ flex: none; font-size: 1.05rem; color: var(--color-accent, #d05bcd); } .mp-card b span{ min-width: 0; overflow-wrap: anywhere; }
+.mp-card small{ font-size: 0.7rem; color: var(--color-text-secondary); }
+.mp-card.locked{ border-style: dashed; opacity: 0.85; } .mp-card.locked b i{ color: var(--color-text-secondary); }
+.mp-tag{ display: inline-flex; gap: 0.25rem; align-items: center; justify-self: start; padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; background: color-mix(in srgb, var(--color-text-secondary, #76657d) 14%, var(--color-surface)); color: var(--color-text-secondary, #76657d); }
+.mp-tag.ok{ background: color-mix(in srgb, #0f9d3f 14%, var(--color-surface)); color: color-mix(in srgb, #0f9d3f 65%, var(--color-text-primary)); }
+.mp-route{ display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; align-items: center; font-size: 0.76rem; color: var(--color-text-secondary); }
+.mp-rc{ padding: 0.1rem 0.7rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; cursor: pointer; }
+button.mp-rc:hover{ border-color: var(--color-accent, #d05bcd); }
+.mp-rc.on{ cursor: default; border-color: var(--color-accent, #d05bcd); background: color-mix(in srgb, var(--color-accent, #d05bcd) 12%, var(--color-surface)); color: var(--color-text-primary); font-weight: 600; }
+.mp-rsep{ opacity: 0.6; }
+.mp-fhead{ display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; }
+.mp-badge{ width: 2.3rem; height: 2.3rem; flex: none; display: grid; place-items: center; border-radius: 0.7rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 16%, var(--color-surface)); color: var(--color-accent, #d05bcd); font-size: 1.25rem; }
+.mp-ftitle{ display: grid; gap: 0.15rem; min-width: 0; } .mp-ftitle h3{ margin: 0; font-size: 1rem; } .mp-sub{ font-size: 0.74rem; color: var(--color-text-secondary); }
+.mp-fact{ margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.4rem; } .mp-fact .btn{ padding: 0.25rem 0.8rem; font-size: 0.74rem; text-decoration: none; }
+.mp-stepbox{ display: grid; gap: 0.7rem; min-width: 0; }
+.mp-stepper{ display: flex; flex-wrap: wrap; gap: 0.35rem 0; }
+.mp-stp{ display: flex; align-items: center; gap: 0.45rem; padding: 0.1rem 0.5rem 0.1rem 0; border: 0; background: none; color: var(--color-text-secondary); font: inherit; font-size: 0.76rem; cursor: pointer; }
+.mp-stp .mp-n{ width: 1.5rem; height: 1.5rem; flex: none; display: grid; place-items: center; border: 1.5px solid var(--color-border); border-radius: 50%; background: var(--color-surface); font-size: 0.7rem; font-weight: 700; }
+.mp-stp.done .mp-n{ border-color: var(--color-accent, #d05bcd); background: var(--color-accent, #d05bcd); color: #fff; }
+.mp-stp.on{ color: var(--color-text-primary); font-weight: 600; } .mp-stp.on .mp-n{ border-color: var(--color-accent, #d05bcd); box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent, #d05bcd) 18%, transparent); }
+.mp-stp:not(:last-child)::after{ content: ""; width: 0.9rem; height: 2px; margin-left: 0.15rem; background: var(--color-border); } .mp-stp.done:not(:last-child)::after{ background: var(--color-accent, #d05bcd); }
+.mp-stepcard{ display: grid; gap: 0.45rem; min-width: 0; padding: 0.8rem 1rem; border: 1px solid var(--color-accent, #d05bcd); border-radius: 0.9rem; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent, #d05bcd) 12%, transparent); }
+.mp-kicker{ font-size: 0.66rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--color-accent, #d05bcd); }
+.mp-stepcard h4{ margin: 0; display: flex; gap: 0.5rem; align-items: center; font-size: 1rem; }
+.mp-count{ min-width: 1.5rem; padding: 0 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--color-accent, #d05bcd) 14%, var(--color-surface)); color: var(--color-accent, #d05bcd); font-size: 0.7rem; font-weight: 600; text-align: center; }
+.mp-lead{ margin: 0; font-size: 0.84rem; } .mp-ghint{ margin: 0; }
+.mp-item{ display: grid; gap: 0.2rem; padding: 0.5rem 0; border-top: 1px solid var(--color-border); } .mp-item b{ font-size: 0.84rem; } .mp-item p{ margin: 0; font-size: 0.78rem; }
+.mp-ex{ padding: 0.3rem 0.55rem; border-radius: 0.6rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 8%, var(--color-surface)); }
+.mp-ex span, .mp-q{ margin-right: 0.3rem; font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-secondary); }
+.mp-more{ justify-self: start; padding: 0.2rem 0; border: 0; background: none; color: var(--color-accent, #d05bcd); font: inherit; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.mp-chips{ display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; padding-top: 0.5rem; border-top: 1px solid var(--color-border); }
+.mp-chip{ padding: 0.1rem 0.55rem; border: 1px solid var(--color-border); border-radius: 999px; font-size: 0.72rem; }
+.mp-navrow{ display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; justify-content: space-between; margin-top: 0.3rem; padding-top: 0.6rem; border-top: 1px solid var(--color-border); }
+.mp-navrow .btn{ padding: 0.3rem 1rem; font-size: 0.78rem; } .mp-navrow .btn[disabled]{ opacity: 0.5; cursor: default; }
+.mp-stp:focus-visible, .mp-rc:focus-visible, .mp-card:focus-visible, .mp-screen:focus-visible, .mp-cat-btn:focus-visible, .mp-home:focus-visible, .mp-more:focus-visible{ outline: 2px solid var(--color-accent, #d05bcd); outline-offset: 2px; }
+@media (max-width: 900px) { .mp-wrap{ grid-template-columns: 1fr; } .mp-rail{ position: static; max-height: 18rem; } .mp-wrap.has-sel .mp-space{ order: -1; } .mp-fact{ margin-left: 0; } }
 .mn-drawer{ width: min(36rem, 100%); }
 .mn-drawer-body .notifications-item{ margin: 0; }
 /* La solicitud de Soporte en un panel lateral (Daniel, 2026-12-01): sale de la derecha sin cambiar de pantalla, pide poco y guarda borrador */

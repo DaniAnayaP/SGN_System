@@ -10631,6 +10631,46 @@
     "anLater": "Más tarde",
     "anScreenOf": "Acceso nuevo {i} de {n}",
     "anScreenOne": "Acceso nuevo",
+    "mpDoors": "Formas de ver el material de apoyo",
+    "mpRoute": "Dónde estás",
+    "mpBannerDone": "Terminaste el recorrido de {name}. Seguimos donde estabas.",
+    "mpBannerClose": "Cerrar aviso",
+    "mpHave": "Tienes el acceso",
+    "mpPpTitle": "Por Pantalla",
+    "mpPpLead": "Elige un apartado y una pantalla: te la explico aquí mismo, paso a paso, solo con lo que tienes activo. Con «Ver recorrido completo» la abro de verdad y te la explico encima; al terminar regresas aquí.",
+    "mpStartTitle": "Empieza por aquí",
+    "mpRecentTitle": "Lo último que viste",
+    "mpRecentNone": "Aquí van a salir las pantallas que explores. Se guardan solo en este navegador.",
+    "mpNewTitle": "Pantallas nuevas para ti",
+    "mpNewHint": "Te dieron acceso a estas pantallas y todavía no las has recorrido.",
+    "mpNewNone": "No tienes pantallas nuevas por ahora.",
+    "mpNewLoading": "Buscando pantallas nuevas…",
+    "mpNewTour": "Recorrer lo nuevo ({n})",
+    "mpAllTitle": "Recorrer todo lo que tengo",
+    "mpAllHint": "Tus {n} pantallas, una tras otra, con lo que tienes activo en cada una. Al terminar regresas aquí.",
+    "mpAllTour": "Recorrer lo que tengo ({n})",
+    "mpPickCat": "O elige un apartado de la lista y te explico lo que tiene.",
+    "mpCatTour": "Recorrer todo este apartado ({n})",
+    "mpCatIntro": "Elige una pantalla para que te explique lo que tienes activo en ella.",
+    "mpNoDesc": "Esta pantalla todavía no tiene una ficha escrita (para qué sirve, quién la usa). Te explico lo que tienes activo en ella.",
+    "mpStepOf": "Paso {i} de {n}",
+    "mpStep_what": "Qué es",
+    "mpStep_toolbar": "Barra",
+    "mpStep_filters": "Filtros",
+    "mpStep_actions": "Botones",
+    "mpStep_fields": "Campos",
+    "mpStep_columns": "Columnas",
+    "mpStep_other": "Otros",
+    "mpStepWhatTitle": "Qué es esta pantalla",
+    "mpMore": "Ver los otros {n} ›",
+    "mpLess": "Ver menos ‹",
+    "mpPrev": "‹ Anterior",
+    "mpNext": "Siguiente ›",
+    "mpDone": "Listo: elegir otra pantalla",
+    "mpFullTour": "Ver recorrido completo",
+    "mpOpen": "Abrir",
+    "mpAllName": "todas tus pantallas",
+    "mpNewName": "las pantallas nuevas",
     "pactTitle": "Por Actividad",
     "pactLead": "Elige lo que quieres hacer y te explico cómo se hace, paso a paso: lo que haces con las manos, lo que haces en el celular y las pantallas del sistema que usas, con las que ya tienes y las que te faltan.",
     "pactSearch": "Buscar una actividad…",
@@ -12096,6 +12136,74 @@
     "pactMostrar": {
       "what": "Marca la casilla para ver también las actividades que no puedes hacer con tus accesos de este departamento y área. Sin marcar, solo salen las que usan algún acceso tuyo.",
       "example": "Mostrar también las que no puedo hacer con mis accesos."
+    },
+    "mpPagina": {
+      "what": "Te explica el sistema pantalla por pantalla: eliges un apartado y una pantalla y te la explico aquí mismo, por pasos (qué es, barra, filtros, botones, campos, columnas), solo con lo que tienes activo.",
+      "example": "Eliges Operaciones › Temperaturas y vas pasando de «Qué es» a «Columnas»."
+    },
+    "mpPuertas": {
+      "what": "Las otras formas de ver el material de apoyo: por pantalla, por acceso, por actividad, por proceso y el flujo del sistema. Solo salen las que tienes en tu menú.",
+      "example": "De «Por Pantalla» pasas a «Por Actividad» con un toque."
+    },
+    "mpApartado": {
+      "what": "Un apartado de tu menú. Al tocarlo se despliegan sus pantallas y a la derecha te explico el apartado; el número es cuántas tienes de las que trae.",
+      "example": "Operaciones · 6 de 9."
+    },
+    "mpPantalla": {
+      "what": "Una pantalla del apartado. Con candado es una que no tienes activa. Al tocarla te explico lo que tiene.",
+      "example": "Operaciones › Temperaturas."
+    },
+    "mpInicio": {
+      "what": "La entrada de esta hoja: lo último que viste, las pantallas nuevas para ti y el recorrido de todo lo que tienes.",
+      "example": "Entras y ves tus dos últimas pantallas para seguir donde te quedaste."
+    },
+    "mpReciente": {
+      "what": "Las últimas pantallas que exploraste aquí. Se guardan solo en este navegador y no las ve nadie más.",
+      "example": "Temperaturas · Operaciones."
+    },
+    "mpNueva": {
+      "what": "Pantallas a las que te dieron acceso desde la última vez y que aún no has recorrido. «Recorrer lo nuevo» las abre una por una.",
+      "example": "Te activaron «Calibraciones»: aparece aquí hasta que la recorras."
+    },
+    "mpTodo": {
+      "what": "Recorre todas tus pantallas, una tras otra, con lo que tienes activo en cada una. Al terminar, omitir o con Esc regresas a esta hoja.",
+      "example": "Recorrer lo que tengo (24)."
+    },
+    "mpRuta": {
+      "what": "Dónde estás: Por Pantalla › apartado › pantalla. Cada parte es un botón para subir de nivel.",
+      "example": "Por Pantalla › Operaciones › Temperaturas."
+    },
+    "mpPasos": {
+      "what": "Los pasos de la pantalla: qué es, la barra, los filtros, los botones, los campos y las columnas. Solo salen los que existen para ti; la palomita es que ya los viste.",
+      "example": "Qué es ✓ · Barra ✓ · Filtros · Botones."
+    },
+    "mpPaso": {
+      "what": "La explicación del paso elegido: qué es cada elemento y un ejemplo. «Ver los otros» despliega el resto.",
+      "example": "Botones · Paso 3 de 6."
+    },
+    "mpMas": {
+      "what": "Muestra u oculta el resto de los elementos de este paso.",
+      "example": "Ver los otros 4 ›."
+    },
+    "mpAnterior": {
+      "what": "Vuelve al paso anterior de esta pantalla.",
+      "example": "De «Botones» a «Filtros»."
+    },
+    "mpSiguiente": {
+      "what": "Pasa al siguiente paso. En el último te deja elegir otra pantalla.",
+      "example": "De «Filtros» a «Botones»."
+    },
+    "mpRecorrer": {
+      "what": "Abre la pantalla de verdad y te la explica encima, una cosa a la vez. Al terminar, omitir o con Esc regresas aquí, al mismo apartado, pantalla y paso.",
+      "example": "Ver recorrido completo de «Temperaturas» y volver a esta ficha."
+    },
+    "mpAviso": {
+      "what": "Te avisa que terminaste un recorrido y que sigues donde estabas.",
+      "example": "Terminaste el recorrido de Temperaturas. Seguimos donde estabas."
+    },
+    "mpCerrar": {
+      "what": "Quita este aviso.",
+      "example": "Cerrar aviso."
     },
     "mbMenu": {
       "what": "Abre «Todos mis botones»: la pantalla donde dejas programado cómo se abre cada botón al entrar (Departamento, Área y Centros de costo) y qué hace Salir. Solo ves lo que tienes activo.",

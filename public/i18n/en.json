@@ -10631,6 +10631,46 @@
     "anLater": "Later",
     "anScreenOf": "New access {i} of {n}",
     "anScreenOne": "New access",
+    "mpDoors": "Ways to see the support material",
+    "mpRoute": "Where you are",
+    "mpBannerDone": "You finished the tour of {name}. We are back where you were.",
+    "mpBannerClose": "Close notice",
+    "mpHave": "You have the access",
+    "mpPpTitle": "By Screen",
+    "mpPpLead": "Pick a section and a screen: I explain it right here, step by step, only with what you have active. With “See the full tour” I open it for real and explain it on top; when it ends you come back here.",
+    "mpStartTitle": "Start here",
+    "mpRecentTitle": "What you saw last",
+    "mpRecentNone": "The screens you explore will show up here. They are saved only in this browser.",
+    "mpNewTitle": "New screens for you",
+    "mpNewHint": "You were given access to these screens and have not toured them yet.",
+    "mpNewNone": "You have no new screens for now.",
+    "mpNewLoading": "Looking for new screens…",
+    "mpNewTour": "Tour what is new ({n})",
+    "mpAllTitle": "Tour everything I have",
+    "mpAllHint": "Your {n} screens, one after another, with what you have active on each one. When it ends you come back here.",
+    "mpAllTour": "Tour what I have ({n})",
+    "mpPickCat": "Or pick a section from the list and I explain what it has.",
+    "mpCatTour": "Tour this whole section ({n})",
+    "mpCatIntro": "Pick a screen and I explain what you have active on it.",
+    "mpNoDesc": "This screen does not have a written sheet yet (what it is for, who uses it). I explain what you have active on it.",
+    "mpStepOf": "Step {i} of {n}",
+    "mpStep_what": "What it is",
+    "mpStep_toolbar": "Toolbar",
+    "mpStep_filters": "Filters",
+    "mpStep_actions": "Buttons",
+    "mpStep_fields": "Fields",
+    "mpStep_columns": "Columns",
+    "mpStep_other": "Others",
+    "mpStepWhatTitle": "What this screen is",
+    "mpMore": "See the other {n} ›",
+    "mpLess": "See less ‹",
+    "mpPrev": "‹ Previous",
+    "mpNext": "Next ›",
+    "mpDone": "Done: pick another screen",
+    "mpFullTour": "See the full tour",
+    "mpOpen": "Open",
+    "mpAllName": "all your screens",
+    "mpNewName": "the new screens",
     "pactTitle": "By Activity",
     "pactLead": "Pick what you want to do and I will explain how it is done, step by step: what you do by hand, what you do on your phone and the system screens you use, the ones you already have and the ones you are missing.",
     "pactSearch": "Search for an activity…",
@@ -12096,6 +12136,74 @@
     "pactMostrar": {
       "what": "Tick the box to also see the activities you cannot do with your accesses in this department and area. Unticked, only those that use one of your accesses show.",
       "example": "Also show the ones I cannot do with my accesses."
+    },
+    "mpPagina": {
+      "what": "It explains the system screen by screen: pick a section and a screen and I explain it right here, in steps (what it is, toolbar, filters, buttons, fields, columns), only with what you have active.",
+      "example": "You pick Operations › Temperatures and move from “What it is” to “Columns”."
+    },
+    "mpPuertas": {
+      "what": "The other ways to see the support material: by screen, by access, by activity, by process and the system flow. Only the ones in your menu show up.",
+      "example": "From “By Screen” you go to “By Activity” with one tap."
+    },
+    "mpApartado": {
+      "what": "A section of your menu. Tapping it unfolds its screens and on the right I explain the section; the number is how many of its screens you have.",
+      "example": "Operations · 6 of 9."
+    },
+    "mpPantalla": {
+      "what": "A screen of the section. With a lock it is one you do not have active. Tapping it shows what it has.",
+      "example": "Operations › Temperatures."
+    },
+    "mpInicio": {
+      "what": "The entrance of this sheet: what you saw last, the new screens for you and the tour of everything you have.",
+      "example": "You come in and see your last two screens to continue where you left off."
+    },
+    "mpReciente": {
+      "what": "The last screens you explored here. They are saved only in this browser and nobody else sees them.",
+      "example": "Temperatures · Operations."
+    },
+    "mpNueva": {
+      "what": "Screens you were given access to since the last time and have not toured yet. “Tour what is new” opens them one by one.",
+      "example": "They activated “Calibrations” for you: it shows here until you tour it."
+    },
+    "mpTodo": {
+      "what": "Tours all your screens, one after another, with what you have active on each one. When it ends, you skip it or press Esc you come back to this sheet.",
+      "example": "Tour what I have (24)."
+    },
+    "mpRuta": {
+      "what": "Where you are: By Screen › section › screen. Each part is a button to go up a level.",
+      "example": "By Screen › Operations › Temperatures."
+    },
+    "mpPasos": {
+      "what": "The steps of the screen: what it is, the toolbar, the filters, the buttons, the fields and the columns. Only the ones that exist for you show up; the check mark means you already saw them.",
+      "example": "What it is ✓ · Toolbar ✓ · Filters · Buttons."
+    },
+    "mpPaso": {
+      "what": "The explanation of the chosen step: what each element is and an example. “See the other” unfolds the rest.",
+      "example": "Buttons · Step 3 of 6."
+    },
+    "mpMas": {
+      "what": "Shows or hides the rest of the elements of this step.",
+      "example": "See the other 4 ›."
+    },
+    "mpAnterior": {
+      "what": "Goes back to the previous step of this screen.",
+      "example": "From “Buttons” to “Filters”."
+    },
+    "mpSiguiente": {
+      "what": "Moves on to the next step. On the last one it lets you pick another screen.",
+      "example": "From “Filters” to “Buttons”."
+    },
+    "mpRecorrer": {
+      "what": "Opens the screen for real and explains it on top, one thing at a time. When it ends, you skip it or press Esc you come back here, to the same section, screen and step.",
+      "example": "See the full tour of “Temperatures” and come back to this sheet."
+    },
+    "mpAviso": {
+      "what": "Tells you that you finished a tour and that you are back where you were.",
+      "example": "You finished the tour of Temperatures. We are back where you were."
+    },
+    "mpCerrar": {
+      "what": "Removes this notice.",
+      "example": "Close notice."
     },
     "mbMenu": {
       "what": "Opens “All my buttons”: the screen where you set up how each button opens on entry (Department, Area and Cost Centers) and what Exit does. You only see what you have enabled.",

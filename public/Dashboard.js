@@ -19656,10 +19656,15 @@ function tourScreenList(catId) {
 }
 // Empieza el recorrido de esa lista (en la pantalla `at`): lleva a la pantalla y, ya lista, ahí arranca. Si ya está en ella, arranca aquí mismo.
 // meta.news = es el recorrido de los accesos nuevos: al terminarlo u omitirlo (RecorridoPantalla.js) esos accesos pasan a «ya conocidos» (markAccessNewsSeen).
+// meta.returnTo = a dónde volver al terminar, omitir o con Esc (Daniel, 2026-12-02: «al finalizar el recorrido me regrese a esta misma pantalla»): una pantalla del sistema con su #hash (por ejemplo
+// «MaterialApoyo-PorPantalla.html#pantalla=…&paso=2&vuelta=1»). Solo se acepta una página .html del mismo sitio; en una cadena de varias pantallas se vuelve hasta el final de todas.
+const SCREEN_TOUR_RETURN_RE = /^[\w.-]+\.html(\?[^#\s]*)?(#\S*)?$/;
+const safeScreenTourReturn = (v) => (typeof v === 'string' && v.length < 600 && SCREEN_TOUR_RETURN_RE.test(v) ? v : '');
 function startScreenTour(items, at = 0, meta = {}) {
     const queue = (items || []).filter((i) => i && i.href).map((i) => ({ href: i.href, label: i.label, catLabel: i.catLabel || '' }));
     if (!queue.length || !queue[at]) return;
-    try { sessionStorage.setItem('sgn_screen_tour', JSON.stringify({ queue, at, pending: true, ts: Date.now(), ...(meta.news ? { news: true, scope: meta.scope || accessScope() } : {}) })); } catch { showToast(t('main.msgLoadError'), 'error'); return; }
+    const returnTo = safeScreenTourReturn(meta.returnTo);
+    try { sessionStorage.setItem('sgn_screen_tour', JSON.stringify({ queue, at, pending: true, ts: Date.now(), ...(meta.news ? { news: true, scope: meta.scope || accessScope() } : {}), ...(returnTo ? { returnTo } : {}) })); } catch { showToast(t('main.msgLoadError'), 'error'); return; }
     const page = (href) => { try { const u = new URL(href, location.href); return u.pathname.split('/').pop().toLowerCase() + u.search.toLowerCase(); } catch { return ''; } };
     if (page(queue[at].href) === location.pathname.split('/').pop().toLowerCase() + location.search.toLowerCase()) maybeStartScreenTour();
     else location.href = queue[at].href;
@@ -19808,6 +19813,22 @@ async function markAccessNewsSeen(scopeAtStart) {
     if (keys.length && await saveAccessSeen(scope, keys)) accessSeen = { scope, keys: new Set(keys) };
     hideAccessNewsCard();
 }
+// Las pantallas nuevas de esta persona (lo que su árbol tiene hoy y aún no ha recorrido), para la entrada de Material de apoyo › Por Pantalla. No avisa ni anota nada: { news: [], scope } si no hay o no se pudo saber.
+async function getAccessNews() {
+    const none = { news: [], scope: '' };
+    if (currentRole === 'admin' || !currentUser) return none;
+    const scope = accessScope();
+    if (!scope) return none;
+    if (accessSeen.scope !== scope) {
+        const keys = await fetchAccessSeen(scope);
+        if (keys === undefined) return { news: [], scope };
+        accessSeen = { scope, keys };
+    }
+    if (accessSeen.keys === null) return { news: [], scope }; // la primera vez en este departamento/área todo lo que tiene se anota en silencio: no hay «nuevo»
+    const seen = new Set();
+    const news = accessSnapshot().filter((s) => !s.dynamic && !accessSeen.keys.has(s.key) && !seen.has(s.href) && seen.add(s.href)).map(({ href, label, catLabel, icon }) => ({ href, label, catLabel, icon }));
+    return { news, scope };
+}
 function startAccessNews() {
     if (accessNewsTimer || currentRole === 'admin' || window.self !== window.top) return;
     checkAccessNews();
@@ -19828,7 +19849,11 @@ window.Dashboard = {
     startScreenTour,
     maybeStartScreenTour,
     checkAccessNews,
+    getAccessNews,
     markAccessNewsSeen,
+    // Material de apoyo: de quién y de qué departamento/área son «lo último que viste» (se guarda solo en este navegador, por persona; nunca se mezcla entre cuentas)
+    getUserKey: () => String((currentUser && (currentUser.sub ?? currentUser.username)) || ''),
+    getAccessScope: accessScope,
     // Material de apoyo › Por Pantalla: el «nombre / qué es / ejemplo» que el Modo ayuda daría a un elemento (el mismo texto, en el mismo idioma)
     describeHelpElement: findHelpModeContent,
     ensureColumnMinWidth,
