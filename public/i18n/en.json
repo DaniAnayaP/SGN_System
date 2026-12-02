@@ -631,6 +631,9 @@
     "catMaterialApoyoPorAcceso": "By Access",
     "catMaterialApoyoPorAccesoAbbr1": "By Access",
     "catMaterialApoyoPorAccesoAbbr2": "Access",
+    "catMaterialApoyoPorActividad": "By Activity",
+    "catMaterialApoyoPorActividadAbbr1": "By Activ.",
+    "catMaterialApoyoPorActividadAbbr2": "Activ.",
     "ourSupportMaterial": "Our Support Material",
     "ourSupportMaterialAbbr1": "Support Material",
     "ourSupportMaterialAbbr2": "Supp. Material",
@@ -10628,6 +10631,33 @@
     "anLater": "Later",
     "anScreenOf": "New access {i} of {n}",
     "anScreenOne": "New access",
+    "pactTitle": "By Activity",
+    "pactLead": "Pick what you want to do and I will explain how it is done, step by step: what you do by hand, what you do on your phone and the system screens you use, the ones you already have and the ones you are missing.",
+    "pactSearch": "Search for an activity…",
+    "pactShowAll": "Also show the ones I cannot do with my accesses",
+    "pactPick": "Pick an activity from the list.",
+    "pactNone": "There are no activities for this department and area yet. Change the area above to see others.",
+    "pactNoneMine": "No activity uses the accesses you have here. Tick “Also show the ones I cannot do with my accesses” to see them all.",
+    "pactOf": "{n} of {m}",
+    "pactSteps": "{n} steps",
+    "pactKind_physical": "By hand",
+    "pactKind_phone": "Phone",
+    "pactKind_system": "System",
+    "pactKind_bell": "Bell",
+    "pactYes": "You have the access",
+    "pactNo": "You are missing this access",
+    "pactNotHere": "It is not in this area",
+    "pactAlso": "Also from the computer:",
+    "pactBell": "The bell › {tab}",
+    "pactBellTab_alertas": "Alerts",
+    "pactBellTab_avisos": "Notices",
+    "pactTour": "Tour this activity ({n})",
+    "pactNeeds": "See the accesses I need ({n} of {m})",
+    "pactNeedsHide": "Hide the accesses I need",
+    "pactNeedsTitle": "Accesses this activity needs",
+    "pactAskSummary": "I need access to “{name}” to be able to do this activity: {activity}.",
+    "pactNote": "An activity brings together what you do by hand and what you do in the system. What you do not have shows with a lock: ask for it with “Ask for this access”.",
+    "pactNoMatch": "No activity matches what you are looking for.",
     "tourEndTextMat": "You now know your screen. Whenever you want to review it, it is in Support Material › System Tour; and if something is not clear, turn on Help Mode.",
     "mnNoAccess": "You have no notification tab enabled.",
     "noticeFullScreen": "Open full screen",
@@ -12042,6 +12072,30 @@
     "accesoNuevo": {
       "what": "Notice that you were given access to new screens. “Tour what is new” opens each one and explains, one thing at a time, what you can do there. “Later” leaves it for 10 minutes; it does not go away until you take or skip the tour.",
       "example": "You were given “Calibrations”: this notice appears and, when you accept, that screen opens and explains its buttons and columns."
+    },
+    "pactPagina": {
+      "what": "Pick an activity from your work (take a temperature, log a cleaning, report an incident, register an asset…) and it gives you its steps: what you do by hand, on your phone and in the system, with the screens you already have and the ones you are missing.",
+      "example": "Take a refrigerator temperature · 5 steps · 4 of 5 accesses."
+    },
+    "pactActividad": {
+      "what": "An activity from your work. The number says how many of the accesses it needs you have. Tap it to see its steps.",
+      "example": "Log the cleaning of an asset · 2 of 2."
+    },
+    "pactPaso": {
+      "what": "One step of the activity. It says whether it is by hand, on your phone, on a system screen or in the bell; and for system and bell steps, whether you have the access or are missing it.",
+      "example": "Check your reading in the log · System · You have the access."
+    },
+    "pactRecorrer": {
+      "what": "Opens, in a chain, the screens of this activity that you have active and explains each one from the inside, one thing at a time. Leave whenever you want with “Skip tour” or Esc.",
+      "example": "Tour this activity (3): Temperatures, Asset Activities and Assets."
+    },
+    "pactNecesito": {
+      "what": "List of the accesses this activity needs, each one marked as yours or missing. The missing ones are requested through Support with “Ask for this access”.",
+      "example": "See the accesses I need (3 of 4)."
+    },
+    "pactMostrar": {
+      "what": "Tick the box to also see the activities you cannot do with your accesses in this department and area. Unticked, only those that use one of your accesses show.",
+      "example": "Also show the ones I cannot do with my accesses."
     },
     "mbMenu": {
       "what": "Opens “All my buttons”: the screen where you set up how each button opens on entry (Department, Area and Cost Centers) and what Exit does. You only see what you have enabled.",
@@ -22277,6 +22331,47 @@
     "saasSpClose": {
       "what": "Closing with the user for a company WITHOUT IT contracted: since it has no Help Desk of its own, Level 4 confirms with the user. Satisfied: cause, what was done and evidence. Not satisfied: the case is reopened. No answer: after 3 logged contact attempts.",
       "example": "You marked the case resolved; you talk to the user, they are satisfied and you close it with the cause «System error»."
+    }
+  },
+  "activities": {
+    "temperatura": {
+      "title": "Take a refrigerator temperature",
+      "where": "Operations › Temperatures",
+      "lead": "Take the temperature and humidity of a refrigerator and leave the reading with its photo, so there is a record and, if something is out of range, a warning goes out.",
+      "s1": { "title": "Go to the equipment and read its display", "text": "Not touching the system yet: go to the refrigerator and see the temperature and humidity it shows. The photo you will take must be of that moment." },
+      "s2": { "title": "Capture the reading from your phone", "text": "Scan the QR stuck on the refrigerator, or open Temperatures in the App. Type your name, the temperature (use the ± button if it is below zero), the humidity and take the photo of the reading with the camera. If it is out of the equipment range it warns you, and the reading is saved with its alert." },
+      "s3": { "title": "Check your reading in the log", "text": "Here you see all the readings: who took it, when, the temperature and humidity, its status (out of range in red) and the photo." },
+      "s4": { "title": "Handle the alert, if there was one", "text": "If the reading went out of range, an alert is created in the bell, and it reaches the direct manager of whoever took it and whoever has that notice. “Acknowledged” only notes that you saw it; the alert turns off by itself when the criterion is met again." },
+      "s5": { "title": "Look at the activity chart", "text": "Here you see, per asset and per day, who logged, with what result and how long it took." }
+    },
+    "limpieza": {
+      "title": "Log the cleaning of an asset",
+      "where": "Operations › Cleaning",
+      "lead": "Leave proof of the cleaning of an asset: the before photo, the after photo and the time it took.",
+      "s1": { "title": "Go to the asset you are going to clean", "text": "Each asset has its own cleaning QR, stuck on it or in its place. Everything starts with that QR (or the App); there is nothing to look for in the menu." },
+      "s2": { "title": "Start with the before photo", "text": "Scan the asset QR (or open Cleaning in the App), type your name and take the BEFORE photo with the camera. The time starts counting at that moment." },
+      "s3": { "title": "Do the cleaning", "text": "Clean the asset. The system is already counting the time; you do not have to write it down." },
+      "s4": { "title": "Finish with the after photo", "text": "Take the AFTER photo and finish. Only whoever started can finish (on the QR, with the key received at the start). The system saves how long it took." },
+      "s5": { "title": "Check the cleanings", "text": "Here you see the cleanings of all assets: who did it, the before and after with their photos, the start and end time, and how long it took." }
+    },
+    "incidente": {
+      "title": "Report an incident",
+      "where": "Operations › Incidents",
+      "lead": "Report something that was found wrong or that can be improved, with its category, the place and the evidence, so someone follows it up until it is closed.",
+      "s1": { "title": "Identify what you saw", "text": "Note where it happened and what happened. Gather your evidence: at least one photo; you can take as many as you need." },
+      "s2": { "title": "Make the report", "text": "Scan the incidents QR (or open Incidents in the App). Type your name, choose the Layout zone where it happened and, if you want, the detail of the place. Choose the category (Major nonconformity, Minor nonconformity or Recommendation) and its criterion, tell the situation in your own words and upload the photos." },
+      "s3": { "title": "Follow up on the report", "text": "Each report has its folio, who made it, the place, the category and the evidence. Its status goes from Open to In progress and to Closed." },
+      "s4": { "title": "Define the criteria", "text": "Each category has its criteria (for example, “Cross picking” is a Major nonconformity). Here they are added and adjusted." }
+    },
+    "alta-activo": {
+      "title": "Register an asset",
+      "where": "Operations › Asset Registration",
+      "lead": "Register something the company has for use (a rack, a sensor, a printer, a desk…) with its data, measures and photos, and place it on the floor plan if it should appear there.",
+      "s1": { "title": "Gather the asset data", "text": "Have at hand its purchase name, its model and serial number, its measures (height, length and depth) and its weight, and take the photos of its six sides." },
+      "s2": { "title": "Check that its type exists", "text": "Each asset is of a type (Rack, Refrigerator, Sensor, Telephone…) and the letter of its code comes from it. If the type does not exist, it is added here before registering the asset." },
+      "s3": { "title": "Register the asset", "text": "Fill in the type, the purchase name and the rest. The code is built by itself with the type letter and the volume is calculated from the measures. Mark whether it should appear in the Layout." },
+      "s4": { "title": "Place it on the floor plan", "text": "If the asset should appear in the Layout, in the Assets step you place it by choosing the zone and the footprint where it is." },
+      "s5": { "title": "Check its status", "text": "In the assets list you see its status: alerts, notices, calibration, maintenance and where it is in the Layout." }
     }
   }
 }

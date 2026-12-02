@@ -1,0 +1,48 @@
+{
+  "_comment": "Actividades base de Material de apoyo › Por Actividad (las escribe SGN; las del cliente vendrán aparte). Cada actividad es algo que la persona hace en su trabajo y cruza varias pantallas. Los textos viven en i18n: activities.<id>.title|where|lead y activities.<id>.s<N>.title|text (N = el número del paso, desde 1). Tipos de paso: physical (con las manos, sin sistema), phone (celular: QR o App; altScreen = la pantalla de QR's que hace lo mismo desde la computadora), system (una pantalla del menú: screen = su href), bell (una pestaña de la campana: tab). Solo system y bell piden acceso; las pantallas que la persona no tiene salen con candado.",
+  "activities": [
+    {
+      "id": "temperatura",
+      "icon": "bx-fridge",
+      "steps": [
+        { "kind": "physical" },
+        { "kind": "phone", "altScreen": "OpCentroDistQrTemperaturas.html" },
+        { "kind": "system", "screen": "OpCentroDistTemperaturas.html" },
+        { "kind": "bell", "tab": "alertas" },
+        { "kind": "system", "screen": "GesCentroDistActividadesActivos.html" }
+      ]
+    },
+    {
+      "id": "limpieza",
+      "icon": "bx-brush-alt",
+      "steps": [
+        { "kind": "physical" },
+        { "kind": "phone", "altScreen": "OpCentroDistQrLimpieza.html" },
+        { "kind": "physical" },
+        { "kind": "phone" },
+        { "kind": "system", "screen": "OpCentroDistLimpieza.html" }
+      ]
+    },
+    {
+      "id": "incidente",
+      "icon": "bx-error",
+      "steps": [
+        { "kind": "physical" },
+        { "kind": "phone", "altScreen": "OpCentroDistQrIncidentes.html" },
+        { "kind": "system", "screen": "OpCentroDistIncidentes.html" },
+        { "kind": "system", "screen": "CatCentroDistIncidentesCriterios.html" }
+      ]
+    },
+    {
+      "id": "alta-activo",
+      "icon": "bx-cabinet",
+      "steps": [
+        { "kind": "physical" },
+        { "kind": "system", "screen": "CatCentroDistActivosFijos.html" },
+        { "kind": "system", "screen": "OpCentroDistAltaActivos.html" },
+        { "kind": "system", "screen": "OpCentroDistLayout.html" },
+        { "kind": "system", "screen": "GesCentroDistActivos.html" }
+      ]
+    }
+  ]
+}

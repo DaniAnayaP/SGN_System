@@ -9719,6 +9719,32 @@ video.sc-att.big{ max-width: 100%; max-height: 360px; }
 .pa-lockrow .pa-ask{ margin-left: auto; padding: 0.15rem 0.7rem; font-size: 0.72rem; }
 .pa-lockedcard{ border-style: dashed; } .pa-lockmsg{ margin: 0; font-size: 0.82rem; display: flex; gap: 0.5rem; align-items: flex-start; } .pa-lockmsg i{ margin-top: 0.1rem; color: var(--color-text-secondary); }
 @media (max-width: 760px) { .pp-wrap{ grid-template-columns: 1fr; } .pp-side{ position: static; max-height: 16rem; } }
+/* Material de apoyo › Por Actividad (2026-12-02): los pasos de una actividad en una línea de tiempo, cada uno con su clase (físico, celular, sistema, campana) y, si pide acceso, si la persona lo tiene o le falta. */
+#pact-list{ grid-template-columns: minmax(0, 1fr); gap: 0.15rem; } .pact-item span{ flex: 1; } .pact-count{ flex: none; font-size: 0.68rem; font-weight: 500; color: var(--color-text-secondary); }
+.pact-head-acts{ margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.4rem; } .pact-head-acts .btn{ padding: 0.25rem 0.8rem; font-size: 0.74rem; }
+.pact-lead{ margin: 0; font-size: 0.84rem; } .pact-note{ margin: 0; font-size: 0.74rem; }
+.pact-steps{ list-style: none; margin: 0; padding: 0; display: grid; }
+.pact-step{ display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); gap: 0.7rem; position: relative; padding-bottom: 0.9rem; }
+.pact-step:not(:last-child)::before{ content: ""; position: absolute; left: 1.05rem; top: 2.1rem; bottom: 0; width: 2px; transform: translateX(-50%); background: var(--color-border); }
+.pact-dot{ position: relative; z-index: 1; width: 2.1rem; height: 2.1rem; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; font-size: 1.05rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 14%, var(--color-surface)); color: var(--color-accent, #d05bcd); }
+.pact-k-physical .pact-dot{ background: color-mix(in srgb, #2f7fd0 16%, var(--color-surface)); color: #2f7fd0; }
+.pact-k-phone .pact-dot{ background: color-mix(in srgb, #0f8f87 16%, var(--color-surface)); color: #0f8f87; }
+.pact-k-bell .pact-dot{ background: color-mix(in srgb, #c9820a 16%, var(--color-surface)); color: #c9820a; }
+.pact-lock .pact-dot{ opacity: 0.6; }
+.pact-body{ min-width: 0; display: grid; gap: 0.3rem; align-content: start; } .pact-body p{ margin: 0; font-size: 0.8rem; }
+.pact-title{ display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; } .pact-title b{ font-size: 0.88rem; }
+.pact-tag{ display: inline-flex; gap: 0.25rem; align-items: center; padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; background: color-mix(in srgb, var(--color-text-secondary, #76657d) 14%, var(--color-surface)); color: var(--color-text-secondary, #76657d); }
+.pact-kind-physical{ background: color-mix(in srgb, #2f7fd0 14%, var(--color-surface)); color: #2f7fd0; }
+.pact-kind-phone{ background: color-mix(in srgb, #0f8f87 14%, var(--color-surface)); color: #0f8f87; }
+.pact-kind-system{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 14%, var(--color-surface)); color: var(--color-accent, #d05bcd); }
+.pact-kind-bell{ background: color-mix(in srgb, #c9820a 14%, var(--color-surface)); color: #c9820a; }
+.pact-yes{ background: color-mix(in srgb, #0f9d3f 14%, var(--color-surface)); color: #0f9d3f; } .pact-no{ background: color-mix(in srgb, #d92d20 12%, var(--color-surface)); color: #d92d20; }
+.pact-access, .pact-alt{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; padding: 0.4rem 0.6rem; border: 1px solid var(--color-border); border-radius: 0.7rem; font-size: 0.76rem; }
+.pact-alt{ border-style: dashed; color: var(--color-text-secondary); }
+.pact-chip{ display: inline-flex; gap: 0.35rem; align-items: baseline; min-width: 0; } .pact-chip i{ align-self: center; color: var(--color-accent, #d05bcd); } .pact-chip b{ font-size: 0.8rem; color: var(--color-text-primary, inherit); } .pact-chip small{ font-size: 0.68rem; color: var(--color-text-secondary); }
+.pact-acts{ margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.4rem; } .pact-acts .btn{ padding: 0.15rem 0.7rem; font-size: 0.72rem; text-decoration: none; }
+.pact-needs{ display: grid; gap: 0.3rem; padding: 0.6rem 0.8rem; border-radius: 0.8rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 7%, var(--color-surface)); }
+.pact-need{ display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; font-size: 0.8rem; } .pact-need i{ color: var(--color-accent, #d05bcd); } .pact-need.pact-lock i{ color: var(--color-text-secondary); } .pact-need span:first-of-type{ font-weight: 600; } .pact-need .pa-ask{ margin-left: auto; padding: 0.15rem 0.7rem; font-size: 0.72rem; }
 .mn-drawer{ width: min(36rem, 100%); }
 .mn-drawer-body .notifications-item{ margin: 0; }
 /* La solicitud de Soporte en un panel lateral (Daniel, 2026-12-01): sale de la derecha sin cambiar de pantalla, pide poco y guarda borrador */

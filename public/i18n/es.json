@@ -631,6 +631,9 @@
     "catMaterialApoyoPorAcceso": "Por Acceso",
     "catMaterialApoyoPorAccesoAbbr1": "Por Acceso",
     "catMaterialApoyoPorAccesoAbbr2": "Acceso",
+    "catMaterialApoyoPorActividad": "Por Actividad",
+    "catMaterialApoyoPorActividadAbbr1": "Por Activ.",
+    "catMaterialApoyoPorActividadAbbr2": "Activ.",
     "ourSupportMaterial": "Nuestro Material de Apoyo",
     "ourSupportMaterialAbbr1": "Material de Apoyo",
     "ourSupportMaterialAbbr2": "Material Apoyo",
@@ -10628,6 +10631,33 @@
     "anLater": "Más tarde",
     "anScreenOf": "Acceso nuevo {i} de {n}",
     "anScreenOne": "Acceso nuevo",
+    "pactTitle": "Por Actividad",
+    "pactLead": "Elige lo que quieres hacer y te explico cómo se hace, paso a paso: lo que haces con las manos, lo que haces en el celular y las pantallas del sistema que usas, con las que ya tienes y las que te faltan.",
+    "pactSearch": "Buscar una actividad…",
+    "pactShowAll": "Mostrar también las que no puedo hacer con mis accesos",
+    "pactPick": "Elige una actividad de la lista.",
+    "pactNone": "Todavía no hay actividades para este departamento y área. Cambia de área arriba para ver otras.",
+    "pactNoneMine": "Ninguna actividad usa los accesos que tienes aquí. Marca «Mostrar también las que no puedo hacer con mis accesos» para verlas todas.",
+    "pactOf": "{n} de {m}",
+    "pactSteps": "{n} pasos",
+    "pactKind_physical": "Físico",
+    "pactKind_phone": "Celular",
+    "pactKind_system": "Sistema",
+    "pactKind_bell": "Campana",
+    "pactYes": "Tienes el acceso",
+    "pactNo": "Te falta este acceso",
+    "pactNotHere": "No está en esta área",
+    "pactAlso": "También desde la computadora:",
+    "pactBell": "La campana › {tab}",
+    "pactBellTab_alertas": "Alertas",
+    "pactBellTab_avisos": "Avisos",
+    "pactTour": "Recorrer esta actividad ({n})",
+    "pactNeeds": "Ver los accesos que necesito ({n} de {m})",
+    "pactNeedsHide": "Ocultar los accesos que necesito",
+    "pactNeedsTitle": "Accesos que necesita esta actividad",
+    "pactAskSummary": "Necesito el acceso a «{name}» para poder hacer esta actividad: {activity}.",
+    "pactNote": "Una actividad junta lo que haces con las manos y lo que haces en el sistema. Lo que no tienes sale con candado: se pide con «Pedir este acceso».",
+    "pactNoMatch": "Ninguna actividad coincide con lo que buscas.",
     "tourEndTextMat": "Ya conoces tu pantalla. Cuando quieras repasarla, está en Material de apoyo › Recorrido del sistema; y si algo no te queda claro, enciende el Modo ayuda.",
     "mnNoAccess": "No tienes ninguna pestaña de notificaciones habilitada.",
     "noticeFullScreen": "Abrir en pantalla completa",
@@ -12042,6 +12072,30 @@
     "accesoNuevo": {
       "what": "Aviso de que te dieron acceso a pantallas nuevas. «Recorrer lo nuevo» abre cada una y te explica, una cosa a la vez, lo que puedes hacer ahí. «Más tarde» lo deja para dentro de 10 minutos; no se borra hasta que hagas o omitas el recorrido.",
       "example": "Te activaron «Calibraciones»: aparece este aviso y, al aceptar, se abre esa pantalla y te explica sus botones y columnas."
+    },
+    "pactPagina": {
+      "what": "Elige una actividad de tu trabajo (levantar una temperatura, registrar una limpieza, reportar un incidente, dar de alta un activo…) y te dice sus pasos: lo que haces con las manos, en el celular y en el sistema, con las pantallas que ya tienes y las que te faltan.",
+      "example": "Levantar la temperatura de un refrigerador · 5 pasos · 4 de 5 accesos."
+    },
+    "pactActividad": {
+      "what": "Una actividad de tu trabajo. El número dice con cuántos de los accesos que necesita cuentas tú. Al tocarla ves sus pasos.",
+      "example": "Registrar la limpieza de un activo · 2 de 2."
+    },
+    "pactPaso": {
+      "what": "Un paso de la actividad. Dice si es con las manos, en el celular, en una pantalla del sistema o en la campana; y en los de sistema y campana, si tienes el acceso o te falta.",
+      "example": "Revisa tu lectura en el registro · Sistema · Tienes el acceso."
+    },
+    "pactRecorrer": {
+      "what": "Abre en cadena, una tras otra, las pantallas de esta actividad que tienes activas y te explica cada una por dentro, una cosa a la vez. Sales cuando quieras con «Omitir recorrido» o Esc.",
+      "example": "Recorrer esta actividad (3): Temperaturas, Actividades Activos y Activos."
+    },
+    "pactNecesito": {
+      "what": "Lista de los accesos que necesita esta actividad, cada uno con si lo tienes o te falta. Los que te faltan se piden por Soporte con «Pedir este acceso».",
+      "example": "Ver los accesos que necesito (3 de 4)."
+    },
+    "pactMostrar": {
+      "what": "Marca la casilla para ver también las actividades que no puedes hacer con tus accesos de este departamento y área. Sin marcar, solo salen las que usan algún acceso tuyo.",
+      "example": "Mostrar también las que no puedo hacer con mis accesos."
     },
     "mbMenu": {
       "what": "Abre «Todos mis botones»: la pantalla donde dejas programado cómo se abre cada botón al entrar (Departamento, Área y Centros de costo) y qué hace Salir. Solo ves lo que tienes activo.",
@@ -22277,6 +22331,47 @@
     "saasSpClose": {
       "what": "Cierre con el usuario de una empresa SIN TI contratado: como no tiene Mesa de ayuda propia, el Nivel 4 confirma con el usuario. Conforme: causa, qué se hizo y evidencia. No conforme: el caso se reabre. Sin respuesta: tras 3 intentos de contacto registrados.",
       "example": "Marcaste resuelto el caso; hablas con el usuario, queda conforme y lo cierras con la causa «Error del sistema»."
+    }
+  },
+  "activities": {
+    "temperatura": {
+      "title": "Levantar la temperatura de un refrigerador",
+      "where": "Operaciones › Temperaturas",
+      "lead": "Tomar la temperatura y la humedad de un refrigerador y dejar la lectura con su foto, para que quede el registro y, si algo sale de su rango, se avise.",
+      "s1": { "title": "Ve al equipo y lee su pantalla", "text": "Todavía sin tocar el sistema: ve al refrigerador y mira qué temperatura y qué humedad marca. La foto que vas a tomar debe ser de ese momento." },
+      "s2": { "title": "Captura la lectura desde el celular", "text": "Escanea el QR pegado en el refrigerador, o abre Temperaturas en la App. Escribe tu nombre, la temperatura (con el botón ± si es bajo cero), la humedad y toma la foto de la lectura con la cámara. Si queda fuera del rango del equipo te avisa, y la lectura se guarda con su alerta." },
+      "s3": { "title": "Revisa tu lectura en el registro", "text": "Aquí ves todas las lecturas: quién la tomó, cuándo, la temperatura y la humedad, su estado (fuera de rango en rojo) y la foto." },
+      "s4": { "title": "Atiende la alerta, si la hubo", "text": "Si la lectura salió de su rango se genera una alerta en la campana, que le llega al jefe directo de quien la tomó y a quien tenga ese aviso. «Enterado» solo anota que la viste; la alerta se apaga sola cuando el criterio se cumple de nuevo." },
+      "s5": { "title": "Mira el cuadro de actividades", "text": "Aquí ves, por activo y por día, quién registró, con qué resultado y cuánto tardó." }
+    },
+    "limpieza": {
+      "title": "Registrar la limpieza de un activo",
+      "where": "Operaciones › Limpieza",
+      "lead": "Dejar constancia de la limpieza de un activo: la foto de antes, la foto de después y el tiempo que tomó.",
+      "s1": { "title": "Ve al activo que vas a limpiar", "text": "Cada activo tiene su propio QR de limpieza, pegado en él o en su lugar. Con ese QR (o la App) empieza todo; no hay que buscar nada en el menú." },
+      "s2": { "title": "Empieza con la foto de antes", "text": "Escanea el QR del activo (o abre Limpieza en la App), escribe tu nombre y toma con la cámara la foto de ANTES. En ese momento empieza a contar el tiempo." },
+      "s3": { "title": "Haz la limpieza", "text": "Limpia el activo. El sistema ya está contando el tiempo; no tienes que apuntarlo." },
+      "s4": { "title": "Termina con la foto de después", "text": "Toma la foto de DESPUÉS y termina. Solo puede terminar quien empezó (en el QR, con la llave que recibió al empezar). El sistema guarda cuánto tardó." },
+      "s5": { "title": "Revisa las limpiezas", "text": "Aquí ves las limpiezas de todos los activos: quién la hizo, el antes y el después con sus fotos, la hora de inicio y de fin, y cuánto tardó." }
+    },
+    "incidente": {
+      "title": "Reportar un incidente",
+      "where": "Operaciones › Incidentes",
+      "lead": "Avisar de algo que se encontró mal o que se puede mejorar, con su categoría, el lugar y las evidencias, para que alguien le dé seguimiento hasta cerrarlo.",
+      "s1": { "title": "Identifica lo que viste", "text": "Fíjate dónde ocurrió y qué pasó. Junta tus evidencias: al menos una foto; puedes tomar las que necesites." },
+      "s2": { "title": "Haz el reporte", "text": "Escanea el QR de incidentes (o abre Incidentes en la App). Escribe tu nombre, elige la zona del Layout donde pasó y, si quieres, el detalle del lugar. Elige la categoría (No conformidad mayor, No conformidad menor o Recomendación) y su criterio, cuenta la situación con tus palabras y sube las fotos." },
+      "s3": { "title": "Da seguimiento al reporte", "text": "Cada reporte tiene su folio, quién lo hizo, el lugar, la categoría y las evidencias. Su estatus pasa de Abierto a En atención y a Cerrado." },
+      "s4": { "title": "Define los criterios", "text": "Cada categoría tiene sus criterios (por ejemplo, «Pickeo cruzado» es una No conformidad mayor). Aquí se agregan y se ajustan." }
+    },
+    "alta-activo": {
+      "title": "Dar de alta un activo",
+      "where": "Operaciones › Alta Activos",
+      "lead": "Dar de alta algo que la empresa tiene para uso (un rack, un sensor, una impresora, un escritorio…) con sus datos, medidas y fotos, y colocarlo en el croquis si debe aparecer ahí.",
+      "s1": { "title": "Junta los datos del activo", "text": "Ten a la mano su nombre de compra, su modelo y número de serie, sus medidas (alto, largo y profundidad) y su peso, y toma las fotos de sus seis caras." },
+      "s2": { "title": "Revisa que exista su tipo", "text": "Cada activo es de un tipo (Rack, Refrigerador, Sensor, Teléfono…) y de él sale la letra de su código. Si el tipo no existe, se agrega aquí antes de dar de alta el activo." },
+      "s3": { "title": "Da de alta el activo", "text": "Captura el tipo, el nombre de compra y lo demás. El código se arma solo con la letra del tipo y el volumen se calcula con las medidas. Marca si debe aparecer en el Layout." },
+      "s4": { "title": "Colócalo en el croquis", "text": "Si el activo debe aparecer en el Layout, en el paso de Activos lo colocas eligiendo la zona y la huella donde está." },
+      "s5": { "title": "Revisa su estado", "text": "En la lista de activos ves su estado: alertas, avisos, calibración, mantenimiento y dónde está en el Layout." }
     }
   }
 }

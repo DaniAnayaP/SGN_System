@@ -586,7 +586,8 @@
         },
         { "id": "cat-material-apoyo-recorrido", "labelKey": "menu.catMaterialApoyoRecorrido", "abbrKeys": ["menu.catMaterialApoyoRecorridoAbbr1", "menu.catMaterialApoyoRecorridoAbbr2"], "icon": "bx-compass", "href": "MaterialApoyo-Recorrido.html" },
         { "id": "cat-material-apoyo-por-pantalla", "labelKey": "menu.catMaterialApoyoPorPantalla", "abbrKeys": ["menu.catMaterialApoyoPorPantallaAbbr1", "menu.catMaterialApoyoPorPantallaAbbr2"], "icon": "bx-window-open", "href": "MaterialApoyo-PorPantalla.html" },
-        { "id": "cat-material-apoyo-por-acceso", "labelKey": "menu.catMaterialApoyoPorAcceso", "abbrKeys": ["menu.catMaterialApoyoPorAccesoAbbr1", "menu.catMaterialApoyoPorAccesoAbbr2"], "icon": "bx-key", "href": "MaterialApoyo-PorAcceso.html" }
+        { "id": "cat-material-apoyo-por-acceso", "labelKey": "menu.catMaterialApoyoPorAcceso", "abbrKeys": ["menu.catMaterialApoyoPorAccesoAbbr1", "menu.catMaterialApoyoPorAccesoAbbr2"], "icon": "bx-key", "href": "MaterialApoyo-PorAcceso.html" },
+        { "id": "cat-material-apoyo-por-actividad", "labelKey": "menu.catMaterialApoyoPorActividad", "abbrKeys": ["menu.catMaterialApoyoPorActividadAbbr1", "menu.catMaterialApoyoPorActividadAbbr2"], "icon": "bx-list-check", "href": "MaterialApoyo-PorActividad.html" }
       ]
     },
     {

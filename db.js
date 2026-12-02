@@ -11402,6 +11402,29 @@ function seedMaterialApoyoAccessLeaf() {
 }
 seedMaterialApoyoAccessLeaf();
 
+// --- One-time data migration (2026-12-02): Material de apoyo > «Por Actividad» para quien ya tiene Material de apoyo -------------------------------------------------------------------------------
+// Misma idea que «Por Pantalla» y «Por Acceso»: la hoja se da donde ya hay cualquier pantalla o columna de Material de apoyo, una sola vez (quien después se la quite a propósito no la recupera).
+const MATERIAL_APOYO_ACTIVITY_SEED_KEY = 'seed-material-apoyo-por-actividad-v1';
+const MATERIAL_APOYO_ACTIVITY_LEAF = 'cat-material-apoyo/cat-material-apoyo-por-actividad';
+function seedMaterialApoyoActivityLeaf() {
+    if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(MATERIAL_APOYO_ACTIVITY_SEED_KEY)) return;
+    const counts = {};
+    db.transaction(() => {
+        for (const [table, ownerColumn] of [['job_position_grants', 'job_position_id'], ['user_grants', 'user_id'], ['plan_grants', 'plan_id'], ['client_permission_grants', 'client_id'], ['sector_grants', 'business_sector_id']]) {
+            counts[table] = db.prepare(`
+                INSERT INTO ${table} (${ownerColumn}, section_id, item_id, submenu_id)
+                SELECT DISTINCT g.${ownerColumn}, g.section_id, g.item_id, ?
+                FROM ${table} g
+                WHERE g.submenu_id LIKE 'cat-material-apoyo/%' AND g.submenu_id <> ?
+                  AND NOT EXISTS (SELECT 1 FROM ${table} h WHERE h.${ownerColumn} = g.${ownerColumn} AND h.section_id = g.section_id AND h.item_id = g.item_id AND h.submenu_id = ?)
+            `).run(MATERIAL_APOYO_ACTIVITY_LEAF, MATERIAL_APOYO_ACTIVITY_LEAF, MATERIAL_APOYO_ACTIVITY_LEAF).changes;
+        }
+        db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(MATERIAL_APOYO_ACTIVITY_SEED_KEY);
+    })();
+    console.log(`[db] Seeded Material de apoyo › Por Actividad for pre-existing access (one-time migration): ${JSON.stringify(counts)}.`);
+}
+seedMaterialApoyoActivityLeaf();
+
 const LAYOUT_NEW_ICON_LEAVES = ['iconLayoutArea', 'iconLayoutFiltros', 'iconLayoutImprimirZona'];
 const LAYOUT_ICONS_SEED_KEY = 'seed-layout-new-icons-v1';
 function seedLayoutNewIconGrants() {
