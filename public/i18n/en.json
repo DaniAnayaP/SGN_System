@@ -625,6 +625,9 @@
     "catMaterialApoyoRecorrido": "System Tour",
     "catMaterialApoyoRecorridoAbbr1": "System Tour",
     "catMaterialApoyoRecorridoAbbr2": "Tour",
+    "catMaterialApoyoPorPantalla": "By Screen",
+    "catMaterialApoyoPorPantallaAbbr1": "By Screen",
+    "catMaterialApoyoPorPantallaAbbr2": "Screen",
     "ourSupportMaterial": "Our Support Material",
     "ourSupportMaterialAbbr1": "Support Material",
     "ourSupportMaterialAbbr2": "Supp. Material",
@@ -10555,6 +10558,31 @@
     "rcSearch": "Search the tour…",
     "rcSee": "See it on screen ›",
     "rcEmpty": "Nothing matches your search.",
+    "ppTitle": "By screen",
+    "ppLead": "Pick a screen and we explain what each thing you have active on it is: the toolbar, search and filters, columns, buttons and fields. They are the same texts as Help Mode, put in order.",
+    "ppSearch": "Search a screen…",
+    "ppPick": "Pick a screen from the list to see its explanation.",
+    "ppNoScreens": "No screen matches your search.",
+    "ppReading": "Reading “{name}”…",
+    "ppReadFailed": "This screen could not be read right now. Open it with the button above and turn on Help Mode to see its explanation.",
+    "ppOpen": "Open the screen ›",
+    "ppNoDescription": "This screen does not have a written sheet yet (what it is for, who uses it). Below is what you have active.",
+    "ppActiveNote": "This is what you have active on this screen ({n} items). What your permission tree did not give you does not appear. The actions of each row appear when the table has data.",
+    "ppNothing": "We found no items with an explanation on this screen.",
+    "ppGroup_toolbar": "Table toolbar",
+    "ppGroup_filters": "Search and filters",
+    "ppGroup_columns": "Columns",
+    "ppGroup_actions": "Buttons and actions",
+    "ppGroup_fields": "Fields",
+    "ppGroup_other": "Other items",
+    "ppGroupHint_toolbar": "The icons above the table (layout, search and general).",
+    "ppGroupHint_filters": "To find only what interests you.",
+    "ppGroupHint_columns": "What each column of the table says.",
+    "ppGroupHint_actions": "What you can do with one click.",
+    "ppGroupHint_fields": "What is typed or chosen.",
+    "ppGroupHint_other": "Other items on the screen.",
+    "ppOtherColumns": "Other columns",
+    "ppOtherNames": "Others",
     "tourEndTextMat": "You now know your screen. Whenever you want to review it, it is in Support Material › System Tour; and if something is not clear, turn on Help Mode.",
     "mnNoAccess": "You have no notification tab enabled.",
     "noticeFullScreen": "Open full screen",
@@ -11901,6 +11929,30 @@
     "rcVer": {
       "what": "Opens your home screen right at that card’s step.",
       "example": "Bell › See it on screen"
+    },
+    "ppPagina": {
+      "what": "Explains screen by screen what you have active: you pick a screen from the list and see what each thing on it is.",
+      "example": "You pick “Calibrations” and see its icons, columns and buttons, each with an explanation and an example."
+    },
+    "ppBuscar": {
+      "what": "Filters the list of screens by name or by category.",
+      "example": "You type “temp” and the temperature screens are left."
+    },
+    "ppPantalla": {
+      "what": "A screen of your menu. Tapping it opens its explanation on the right.",
+      "example": "Operations › Calibrations."
+    },
+    "ppFicha": {
+      "what": "The explanation of the chosen screen: what you have active on it, grouped and with the same texts as Help Mode.",
+      "example": "Toolbar, filters, columns and buttons of Calibrations."
+    },
+    "ppAbrir": {
+      "what": "Opens the real screen, so you can try what you just read.",
+      "example": "Open Calibrations and turn on Help Mode."
+    },
+    "ppGrupo": {
+      "what": "A group of items of the screen. It opens and closes with a tap; the number is how many there are.",
+      "example": "“Columns · 14”: open it and read what each one says."
     },
     "mbMenu": {
       "what": "Opens “All my buttons”: the screen where you set up how each button opens on entry (Department, Area and Cost Centers) and what Exit does. You only see what you have enabled.",

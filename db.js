@@ -11346,6 +11346,30 @@ function seedMaterialApoyoTourLeaf() {
 }
 seedMaterialApoyoTourLeaf();
 
+// --- One-time data migration (2026-12-02): Material de apoyo > «Por Pantalla» para quien ya tiene Material de apoyo ------------------------------------------------------------------------------
+// Daniel, 2026-12-02 («arranca con Por Pantalla»): explica cada pantalla con el mismo «qué es» y «ejemplo» del Modo ayuda, solo de lo que esa persona tiene activo. Igual que la del Recorrido: la hoja se da donde ya hay cualquier pantalla o
+// columna de Material de apoyo, una sola vez (quien después se la quite a propósito no la recupera).
+const MATERIAL_APOYO_SCREEN_SEED_KEY = 'seed-material-apoyo-por-pantalla-v1';
+const MATERIAL_APOYO_SCREEN_LEAF = 'cat-material-apoyo/cat-material-apoyo-por-pantalla';
+function seedMaterialApoyoScreenLeaf() {
+    if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(MATERIAL_APOYO_SCREEN_SEED_KEY)) return;
+    const counts = {};
+    db.transaction(() => {
+        for (const [table, ownerColumn] of [['job_position_grants', 'job_position_id'], ['user_grants', 'user_id'], ['plan_grants', 'plan_id'], ['client_permission_grants', 'client_id'], ['sector_grants', 'business_sector_id']]) {
+            counts[table] = db.prepare(`
+                INSERT INTO ${table} (${ownerColumn}, section_id, item_id, submenu_id)
+                SELECT DISTINCT g.${ownerColumn}, g.section_id, g.item_id, ?
+                FROM ${table} g
+                WHERE g.submenu_id LIKE 'cat-material-apoyo/%' AND g.submenu_id <> ?
+                  AND NOT EXISTS (SELECT 1 FROM ${table} h WHERE h.${ownerColumn} = g.${ownerColumn} AND h.section_id = g.section_id AND h.item_id = g.item_id AND h.submenu_id = ?)
+            `).run(MATERIAL_APOYO_SCREEN_LEAF, MATERIAL_APOYO_SCREEN_LEAF, MATERIAL_APOYO_SCREEN_LEAF).changes;
+        }
+        db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(MATERIAL_APOYO_SCREEN_SEED_KEY);
+    })();
+    console.log(`[db] Seeded Material de apoyo › Por Pantalla for pre-existing access (one-time migration): ${JSON.stringify(counts)}.`);
+}
+seedMaterialApoyoScreenLeaf();
+
 const LAYOUT_NEW_ICON_LEAVES = ['iconLayoutArea', 'iconLayoutFiltros', 'iconLayoutImprimirZona'];
 const LAYOUT_ICONS_SEED_KEY = 'seed-layout-new-icons-v1';
 function seedLayoutNewIconGrants() {

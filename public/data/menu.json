@@ -584,7 +584,8 @@
         { "id": "cat-material-apoyo-procesos", "labelKey": "menu.catMaterialApoyoProcesos", "abbrKeys": ["menu.catMaterialApoyoProcesosAbbr1", "menu.catMaterialApoyoProcesosAbbr2"], "icon": "bx-sitemap", "href": "MaterialApoyo-Procesos.html",
           "submenu": [ { "id": "colMaterialApoyoProcesos", "labelKey": "main.colMaterialApoyoProcesos", "permissionOnly": true } ]
         },
-        { "id": "cat-material-apoyo-recorrido", "labelKey": "menu.catMaterialApoyoRecorrido", "abbrKeys": ["menu.catMaterialApoyoRecorridoAbbr1", "menu.catMaterialApoyoRecorridoAbbr2"], "icon": "bx-compass", "href": "MaterialApoyo-Recorrido.html" }
+        { "id": "cat-material-apoyo-recorrido", "labelKey": "menu.catMaterialApoyoRecorrido", "abbrKeys": ["menu.catMaterialApoyoRecorridoAbbr1", "menu.catMaterialApoyoRecorridoAbbr2"], "icon": "bx-compass", "href": "MaterialApoyo-Recorrido.html" },
+        { "id": "cat-material-apoyo-por-pantalla", "labelKey": "menu.catMaterialApoyoPorPantalla", "abbrKeys": ["menu.catMaterialApoyoPorPantallaAbbr1", "menu.catMaterialApoyoPorPantallaAbbr2"], "icon": "bx-window-open", "href": "MaterialApoyo-PorPantalla.html" }
       ]
     },
     {

@@ -18228,7 +18228,8 @@ function revealShell() {
     document.body.classList.add('sgn-ready');
     // «Dónde estabas»: el nombre de la última pantalla que se abrió, para que la solicitud de Soporte ya diga dónde pasó el problema (Soporte y el caso de soporte no la pisan).
     try {
-        if (!/\/(Soporte|OpTISoporteCaso)\.html$/i.test(location.pathname)) {
+        // (la pantalla que Material de apoyo › Por Pantalla abre escondida para leer sus elementos no cuenta como «la última pantalla»: solo lo que la persona realmente abrió)
+        if (window.self === window.top && !/\/(Soporte|OpTISoporteCaso)\.html$/i.test(location.pathname)) {
             const label = computeBreadcrumbBase().length > 1 ? currentScreenLabel() : ''; // sin el nombre de la empresa que lleva delante el título de la pestaña
             if (label) sessionStorage.setItem('sgn_last_screen', JSON.stringify({ label, path: location.pathname }));
         }
@@ -19626,6 +19627,8 @@ function tourStepAllowed(id) {
 window.Dashboard = {
     maybeStartTour,
     tourStepAllowed,
+    // Material de apoyo › Por Pantalla: el «nombre / qué es / ejemplo» que el Modo ayuda daría a un elemento (el mismo texto, en el mismo idioma)
+    describeHelpElement: findHelpModeContent,
     ensureColumnMinWidth,
     refreshTableLook,
     registerTotalsRow,

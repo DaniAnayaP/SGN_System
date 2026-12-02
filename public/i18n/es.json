@@ -625,6 +625,9 @@
     "catMaterialApoyoRecorrido": "Recorrido del Sistema",
     "catMaterialApoyoRecorridoAbbr1": "Recorrido Sist.",
     "catMaterialApoyoRecorridoAbbr2": "Recorrido",
+    "catMaterialApoyoPorPantalla": "Por Pantalla",
+    "catMaterialApoyoPorPantallaAbbr1": "Por Pantalla",
+    "catMaterialApoyoPorPantallaAbbr2": "Pantalla",
     "ourSupportMaterial": "Nuestro Material de Apoyo",
     "ourSupportMaterialAbbr1": "Material de Apoyo",
     "ourSupportMaterialAbbr2": "Material Apoyo",
@@ -10555,6 +10558,31 @@
     "rcSearch": "Buscar en el recorrido…",
     "rcSee": "Verlo en pantalla ›",
     "rcEmpty": "Nada coincide con tu búsqueda.",
+    "ppTitle": "Por pantalla",
+    "ppLead": "Elige una pantalla y te explicamos qué es cada cosa que tienes activa en ella: la barra de herramientas, la búsqueda y los filtros, las columnas, los botones y los campos. Son los mismos textos del Modo ayuda, ordenados.",
+    "ppSearch": "Buscar una pantalla…",
+    "ppPick": "Elige una pantalla de la lista para ver su explicación.",
+    "ppNoScreens": "Ninguna pantalla coincide con tu búsqueda.",
+    "ppReading": "Leyendo «{name}»…",
+    "ppReadFailed": "No se pudo leer esta pantalla ahora. Ábrela con el botón de arriba y enciende el Modo ayuda para ver su explicación.",
+    "ppOpen": "Abrir la pantalla ›",
+    "ppNoDescription": "Esta pantalla todavía no tiene una ficha escrita (para qué sirve, quién la usa). Abajo está lo que tiene activo.",
+    "ppActiveNote": "Esto es lo que tienes activo en esta pantalla ({n} elementos). Lo que tu árbol de permisos no te dio no aparece. Las acciones de cada renglón salen cuando la tabla tiene datos.",
+    "ppNothing": "No encontramos elementos con explicación en esta pantalla.",
+    "ppGroup_toolbar": "Barra de herramientas de la tabla",
+    "ppGroup_filters": "Búsqueda y filtros",
+    "ppGroup_columns": "Columnas",
+    "ppGroup_actions": "Botones y acciones",
+    "ppGroup_fields": "Campos",
+    "ppGroup_other": "Otros elementos",
+    "ppGroupHint_toolbar": "Los iconos de arriba de la tabla (diseño, búsqueda y generales).",
+    "ppGroupHint_filters": "Para encontrar solo lo que te interesa.",
+    "ppGroupHint_columns": "Lo que dice cada columna de la tabla.",
+    "ppGroupHint_actions": "Lo que puedes hacer con un clic.",
+    "ppGroupHint_fields": "Lo que se escribe o se elige.",
+    "ppGroupHint_other": "Otros elementos de la pantalla.",
+    "ppOtherColumns": "Otras columnas",
+    "ppOtherNames": "Otros",
     "tourEndTextMat": "Ya conoces tu pantalla. Cuando quieras repasarla, está en Material de apoyo › Recorrido del sistema; y si algo no te queda claro, enciende el Modo ayuda.",
     "mnNoAccess": "No tienes ninguna pestaña de notificaciones habilitada.",
     "noticeFullScreen": "Abrir en pantalla completa",
@@ -11901,6 +11929,30 @@
     "rcVer": {
       "what": "Abre tu pantalla de inicio directo en el paso de esa tarjeta.",
       "example": "Campana › Verlo en pantalla"
+    },
+    "ppPagina": {
+      "what": "Explica pantalla por pantalla lo que tienes activo: eliges una pantalla de la lista y ves qué es cada cosa en ella.",
+      "example": "Eliges «Calibraciones» y ves sus iconos, columnas y botones, cada uno con su explicación y un ejemplo."
+    },
+    "ppBuscar": {
+      "what": "Filtra la lista de pantallas por su nombre o por su categoría.",
+      "example": "Escribes «temp» y quedan las pantallas de temperaturas."
+    },
+    "ppPantalla": {
+      "what": "Una pantalla de tu menú. Al tocarla se abre su explicación a la derecha.",
+      "example": "Operaciones › Calibraciones."
+    },
+    "ppFicha": {
+      "what": "La explicación de la pantalla elegida: lo que tienes activo en ella, agrupado y con los mismos textos del Modo ayuda.",
+      "example": "Barra de herramientas, filtros, columnas y botones de Calibraciones."
+    },
+    "ppAbrir": {
+      "what": "Abre la pantalla de verdad, para que pruebes lo que acabas de leer.",
+      "example": "Abrir Calibraciones y encender el Modo ayuda."
+    },
+    "ppGrupo": {
+      "what": "Un grupo de elementos de la pantalla. Se abre y se cierra con un toque; el número es cuántos hay.",
+      "example": "«Columnas · 14»: abre y lees qué dice cada una."
     },
     "mbMenu": {
       "what": "Abre «Todos mis botones»: la pantalla donde dejas programado cómo se abre cada botón al entrar (Departamento, Área y Centros de costo) y qué hace Salir. Solo ves lo que tienes activo.",
