@@ -6132,7 +6132,10 @@
     "an2CondCol": "Condition column",
     "an2Is": "is",
     "an2IsNot": "is not",
-    "an2IsOrNot": "is or is not",
+    "an2IsOrNot": "is, is not, equals or does not equal",
+    "an2IsSameCol": "equals",
+    "an2IsNotSameCol": "does not equal",
+    "an2OtherCol": "The other column it is compared with",
     "an2RemoveCond": "Remove condition",
     "an2NoConds": "No conditions: every row of the file is taken.",
     "an2AddCond": "Add condition",
@@ -17317,7 +17320,7 @@
       "example": "with «is lower than», you type 10."
     },
     "analisis_fdAddCond": {
-      "what": "Adds a condition to take only some of the file's rows: you choose the column, «is» or «is not», and the values.",
+      "what": "Adds a condition to take only some of the file's rows: you choose the column, «is» or «is not» and the values; or «equals» / «does not equal» to compare it with another column of the same row.",
       "example": "only the rows of the North site."
     },
     "analisis_fdClsColor": {
@@ -17329,8 +17332,12 @@
       "example": "the «Site» column."
     },
     "analisis_fdCondNot": {
-      "what": "«is» takes only the rows with any of the values you pick; «is not» takes all except those.",
-      "example": "you pick «is not» and «Test»: everything except the test rows comes in."
+      "what": "«is» takes only the rows with any of the values you pick; «is not» takes all except those. «equals» compares with ANOTHER column of the same row (instead of a fixed value): it takes the rows where both columns say the same thing; «does not equal» takes the rows where they differ.",
+      "example": "you pick «is not» and «Test»: everything except the test rows comes in. · «Old code» «does not equal» «New code»: only the rows where the code changed come in."
+    },
+    "analisis_fdCondOther": {
+      "what": "The other column of the file it is compared with. It is checked row by row; upper/lower case, accents and extra spaces do not matter, and two empty cells count as equal.",
+      "example": "«Old UOM» against «Updated UOM»."
     },
     "analisis_fdDelCond": {
       "what": "Removes this condition: the file brings back the rows it was leaving out.",
@@ -19023,8 +19030,8 @@
       "example": "Site ← Site, Code ← Code."
     },
     "anFdConds": {
-      "what": "Conditions to take only some rows of the file: “column is any of these options” or “column is NOT any of them” (everything except what you chose: a new value that arrives later is included on its own). Between two conditions you choose “and” or “or” (left to right). There can be none.",
-      "example": "Subinventory is FAR. · Subinventory is not FAR (any other one is taken, even if it is added later)."
+      "what": "Conditions to take only some rows of the file: “column is any of these options” or “column is NOT any of them” (everything except what you chose: a new value that arrives later is included on its own). You can also compare a column with ANOTHER one of the same row: “equals” / “does not equal”. Between two conditions you choose “and” or “or” (left to right). There can be none.",
+      "example": "Subinventory is FAR. · Subinventory is not FAR (any other one is taken, even if it is added later). · Old code does not equal New code."
     },
     "anFdAgg": {
       "what": "How to combine the values when the key (with its conditions) repeats in the file: the sum, the average, the minimum, the maximum, how many rows there are or the first one.",

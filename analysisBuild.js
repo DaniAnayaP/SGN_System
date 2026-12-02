@@ -83,10 +83,11 @@ function groupsOf(table, keyIdx) {
     m.groups.set(sig, g);
     return g;
 }
-// Qué renglones de la tabla cumplen las condiciones (1 = cumple). conds = [{ i: posición de la columna, set: opciones ya normalizadas, or: se une a la anterior con «o», not: «no es» (cumple lo que NO está en las opciones) }].
+// Qué renglones de la tabla cumplen las condiciones (1 = cumple). conds = [{ i: posición de la columna, set: opciones ya normalizadas, or: se une a la anterior con «o», not: «no es» (cumple lo que NO está en las opciones),
+//   o: posición de OTRA columna (≥ 0) = la condición es «igual a esa columna» (mismo renglón, sin importar mayúsculas, acentos ni espacios; dos celdas vacías cuentan como iguales); not = «no es igual a» }].
 function maskOf(table, conds) {
     const m = memoOf(table);
-    const sig = JSON.stringify(conds.map((c) => [c.i, c.or, !!c.not, [...c.set].sort()]));
+    const sig = JSON.stringify(conds.map((c) => [c.i, c.o, c.or, !!c.not, [...c.set].sort()]));
     let mask = m.masks.get(sig);
     if (mask) return mask;
     if (m.masks.size >= 40) m.masks.clear();
@@ -99,8 +100,12 @@ function maskOf(table, conds) {
         for (let n = 0; n < conds.length; n += 1) {
             const c = conds[n];
             const raw = r[c.i];
-            let hit = seen[n].get(raw);
-            if (hit === undefined) { hit = c.set.has(norm(raw)); if (c.not) hit = !hit; seen[n].set(raw, hit); }
+            let hit;
+            if (c.o >= 0) { hit = norm(raw) === norm(r[c.o]); if (c.not) hit = !hit; } // contra otra columna: depende de las dos celdas, no se guarda por valor
+            else {
+                hit = seen[n].get(raw);
+                if (hit === undefined) { hit = c.set.has(norm(raw)); if (c.not) hit = !hit; seen[n].set(raw, hit); }
+            }
             ok = n === 0 ? hit : (c.or ? ok || hit : ok && hit);
         }
         mask[i] = ok ? 1 : 0;
@@ -126,8 +131,8 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
     if (!valueIdx.length && col.agg !== 'count') return { error: 'COL_VALUE', field: col.id };
     const conds = [];
     for (const c of col.conds || []) {
-        if (!idx.has(c.col)) return { error: 'COL_COND', field: col.id };
-        conds.push({ i: idx.get(c.col), set: new Set((c.values || []).map(norm)), or: c.join === 'or', not: c.not === true });
+        if (!idx.has(c.col) || (c.other && !idx.has(c.other))) return { error: 'COL_COND', field: col.id };
+        conds.push({ i: idx.get(c.col), o: c.other ? idx.get(c.other) : -1, set: new Set((c.values || []).map(norm)), or: c.join === 'or', not: c.not === true });
     }
     const agg = AGGS2.includes(col.agg) ? col.agg : 'sum';
     const g = groupsOf(table, keyIdx);

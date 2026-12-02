@@ -6131,7 +6131,10 @@
     "an2CondCol": "Columna de la condición",
     "an2Is": "es",
     "an2IsNot": "no es",
-    "an2IsOrNot": "es o no es",
+    "an2IsOrNot": "es, no es, es igual a o no es igual a",
+    "an2IsSameCol": "es igual a",
+    "an2IsNotSameCol": "no es igual a",
+    "an2OtherCol": "La otra columna con la que se compara",
     "an2RemoveCond": "Quitar condición",
     "an2NoConds": "Sin condiciones: se toman todos los renglones del archivo.",
     "an2AddCond": "Agregar condición",
@@ -17317,7 +17320,7 @@
       "example": "con «es menor que», escribes 10."
     },
     "analisis_fdAddCond": {
-      "what": "Agrega una condición para tomar solo algunos renglones del archivo: eliges la columna, «es» o «no es», y los valores.",
+      "what": "Agrega una condición para tomar solo algunos renglones del archivo: eliges la columna, «es» o «no es» y los valores; o «es igual a» / «no es igual a» para compararla con otra columna del mismo renglón.",
       "example": "solo los renglones del sitio Norte."
     },
     "analisis_fdClsColor": {
@@ -17329,8 +17332,12 @@
       "example": "la columna «Sitio»."
     },
     "analisis_fdCondNot": {
-      "what": "«es» toma solo los renglones con alguno de los valores que elijas; «no es» toma todos menos esos.",
-      "example": "eliges «no es» y «Prueba»: entra todo menos los renglones de prueba."
+      "what": "«es» toma solo los renglones con alguno de los valores que elijas; «no es» toma todos menos esos. «es igual a» compara con OTRA columna del mismo renglón (en vez de un valor fijo): toma los renglones donde las dos columnas dicen lo mismo; «no es igual a» toma donde dicen algo distinto.",
+      "example": "eliges «no es» y «Prueba»: entra todo menos los renglones de prueba. · «Código anterior» «no es igual a» «Código nuevo»: entran solo los renglones donde el código cambió."
+    },
+    "analisis_fdCondOther": {
+      "what": "La otra columna del archivo con la que se compara. Se revisa renglón por renglón; no importan mayúsculas, acentos ni espacios de más, y dos celdas vacías cuentan como iguales.",
+      "example": "«UDM anterior» contra «UDM actualizado»."
     },
     "analisis_fdDelCond": {
       "what": "Quita esta condición: el archivo vuelve a traer los renglones que ella dejaba fuera.",
@@ -19023,8 +19030,8 @@
       "example": "Sitio ← Sitio, Código ← Código."
     },
     "anFdConds": {
-      "what": "Condiciones para tomar solo algunos renglones del archivo: «columna es alguna de estas opciones» o «columna NO es ninguna de ellas» (todo menos lo elegido: si después llega un valor nuevo, entra solo). Entre dos condiciones eliges «y» u «o» (de izquierda a derecha). Puede haber ninguna.",
-      "example": "Subinventario es FAR. · Subinventario no es FAR (entra cualquier otro, aunque se agregue después)."
+      "what": "Condiciones para tomar solo algunos renglones del archivo: «columna es alguna de estas opciones» o «columna NO es ninguna de ellas» (todo menos lo elegido: si después llega un valor nuevo, entra solo). También puedes comparar una columna con OTRA del mismo renglón: «es igual a» / «no es igual a». Entre dos condiciones eliges «y» u «o» (de izquierda a derecha). Puede haber ninguna.",
+      "example": "Subinventario es FAR. · Subinventario no es FAR (entra cualquier otro, aunque se agregue después). · Código anterior no es igual a Código nuevo."
     },
     "anFdAgg": {
       "what": "Cómo juntar los valores cuando la llave (con sus condiciones) se repite en el archivo: la suma, el promedio, el mínimo, el máximo, cuántos renglones hay o el primero.",

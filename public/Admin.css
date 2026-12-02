@@ -11609,7 +11609,9 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
 .an-kb{ font-weight: 600; }
 .an-kept{ margin: 0.2rem 0; padding: 0.3rem 0.7rem; border-radius: 0.6rem; background: color-mix(in srgb, #2a7a48 16%, var(--color-surface)); color: #2a7a48; font-size: 0.78rem; font-weight: 500; }
 .an-conds{ display: flex; flex-direction: column; gap: 0.35rem; margin: 0.3rem 0; }
-.an-cond2{ display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 2fr) auto; gap: 0.4rem 0.6rem; align-items: start; font-size: 0.82rem; }
+/* Una condición en dos renglones (Daniel, 2026-12-01): arriba la columna con su nombre completo; abajo «es / no es / es igual a…», lo que se compara (opciones u otra columna) y quitar. Antes todo iba en uno y la columna quedaba en «Codi». */
+.an-cond2{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: start; font-size: 0.82rem; }
+.an-cond2 > :first-child{ grid-column: 1 / -1; }
 .an-cond2 > span{ padding-top: 0.4rem; }
 .an-conn{ display: flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; }
 .an-conn-btn{ border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: 999px; padding: 0.1rem 0.8rem; background: transparent; font: inherit; font-size: 0.78rem; color: inherit; cursor: pointer; }

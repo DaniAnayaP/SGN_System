@@ -289,7 +289,7 @@ function upgradeDesign(clientId, isTest, design, memo = new Map()) {
         if (!c) return;
         if (Array.isArray(c.valueCols)) c.valueCols = c.valueCols.map((k) => conv(c.registry, k));
         if (Array.isArray(c.keyMap)) c.keyMap.forEach((k) => { if (k) { k.base = conv(design.baseRegistry, k.base); k.file = conv(c.registry, k.file); } });
-        if (Array.isArray(c.conds)) c.conds.forEach((x) => { if (x) x.col = conv(c.registry, x.col); });
+        if (Array.isArray(c.conds)) c.conds.forEach((x) => { if (x) { x.col = conv(c.registry, x.col); if (x.other) x.other = conv(c.registry, x.other); } });
     });
     return changed;
 }

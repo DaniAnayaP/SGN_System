@@ -168,8 +168,16 @@ function normalizeV2(src, registryKeys) {
         const conds = [];
         for (const cond of (Array.isArray(c.conds) ? c.conds : []).slice(0, MAX_CONDS)) {
             const col = cleanText(cond && cond.col, 40);
+            if (!COL_KEY_RE.test(col)) continue;
+            // «es igual a otra columna» (Daniel, 2026-12-01): en vez de opciones, compara con otra columna del MISMO renglón del archivo (other = la clave de esa columna)
+            const other = cond && cond.other ? cleanText(cond.other, 40) : '';
+            if (other) {
+                if (!COL_KEY_RE.test(other) || other === col) return { error: 'COL_COND', field: 'columns' }; // una columna contra sí misma no dice nada
+                conds.push({ col, other, ...(cond.not === true ? { not: true } : {}), join: conds.length && cond.join === 'or' ? 'or' : 'and' }); // not: true = «no es igual a» esa columna
+                continue;
+            }
             const values = [...new Set((Array.isArray(cond && cond.values) ? cond.values : []).map((v) => cleanText(v, 120)).filter((v) => v !== ''))].slice(0, MAX_COND_VALUES);
-            if (!COL_KEY_RE.test(col) || !values.length) continue;
+            if (!values.length) continue;
             conds.push({ col, values, ...(cond.not === true ? { not: true } : {}), join: conds.length && cond.join === 'or' ? 'or' : 'and' }); // not: true = «no es» (todo menos esas opciones)
         }
         let id = cleanText(c.id, 20).replace(/[^a-zA-Z0-9_]/g, '');
