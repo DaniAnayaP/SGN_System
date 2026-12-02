@@ -3757,6 +3757,11 @@
     "layoutNoCierraFalta": "No cierra: falta {gap}",
     "layoutAgregarFalta": "Agregar lo que falta",
     "layoutCerrarRecta": "Cerrar en línea recta",
+    "layoutDibujarCroquis": "Dibujar en el croquis",
+    "layoutDibujarAyuda": "Arrastra desde el punto morado del croquis: la medida y la dirección se llenan solas y al soltar se agrega el lado. Cerca del inicio se pega para cerrar.",
+    "layoutLadoDibujado": "Lado {n} agregado: {len} m. Ajusta la medida en la tabla si hace falta.",
+    "layoutCorregirUltimo": "Corregir el último lado ({from} → {to} m)",
+    "layoutFaltaMucho": "Falta más de 30 cm: revisa si alguna medida quedó mal escrita antes de cerrar.",
     "layoutGapR": "{n} m a la derecha",
     "layoutGapL": "{n} m a la izquierda",
     "layoutGapD": "{n} m hacia abajo",
@@ -10638,6 +10643,12 @@
     "mpHave": "Tienes el acceso",
     "mpPpTitle": "Por Pantalla",
     "mpPpLead": "Elige un apartado y una pantalla: te la explico aquí mismo, paso a paso, solo con lo que tienes activo. Con «Ver recorrido completo» la abro de verdad y te la explico encima; al terminar regresas aquí.",
+    "mpPaTitle": "Por Acceso",
+    "mpPaLead": "Tu menú tal como lo tienes: elige un apartado y te explico lo que tienes activo en cada pantalla, aquí mismo y paso a paso. Lo que no tienes sale con candado y lo puedes pedir.",
+    "mpPaCoverTitle": "Lo que tienes en cada apartado",
+    "mpPaCoverHint": "Tienes {n} de {m} pantallas de tu menú. Elige un apartado para ver cuáles son y cuáles te faltan.",
+    "mpPaHaveTitle": "Lo que tienes activo ({n})",
+    "mpPaLockedTitle": "Lo que no tienes activo ({n})",
     "mpStartTitle": "Empieza por aquí",
     "mpRecentTitle": "Lo último que viste",
     "mpRecentNone": "Aquí van a salir las pantallas que explores. Se guardan solo en este navegador.",
@@ -12140,6 +12151,10 @@
     "mpPagina": {
       "what": "Te explica el sistema pantalla por pantalla: eliges un apartado y una pantalla y te la explico aquí mismo, por pasos (qué es, barra, filtros, botones, campos, columnas), solo con lo que tienes activo.",
       "example": "Eliges Operaciones › Temperaturas y vas pasando de «Qué es» a «Columnas»."
+    },
+    "mpCobertura": {
+      "what": "Cuántas pantallas de este apartado tienes activas (la barra se llena con las que sí tienes). Al tocarlo te explico el apartado y te separo lo que tienes de lo que te falta.",
+      "example": "Operaciones · 6 de 9."
     },
     "mpPuertas": {
       "what": "Las otras formas de ver el material de apoyo: por pantalla, por acceso, por actividad, por proceso y el flujo del sistema. Solo salen las que tienes en tu menú.",
@@ -22040,6 +22055,14 @@
     "layoutSideCloseLine": {
       "what": "Cierra la figura con un solo lado en línea recta, de la última esquina a la de inicio, aunque quede inclinado.",
       "example": "tu último lado va en diagonal hacia donde empezaste: lo cierras de una vez."
+    },
+    "layoutSideDraw": {
+      "what": "Enciende el punto morado (la pluma) al final del último lado del croquis. Lo arrastras con el dedo o el mouse y al soltarlo se agrega ese lado a la tabla: la dirección se endereza si va casi derecha, la medida va de 0.1 en 0.1 m y cerca del inicio se pega para cerrar exacto. Después puedes corregir la medida en la tabla.",
+      "example": "con el croquis a la vista arrastras la pluma hacia la derecha y sueltas: aparece «Derecha, 23.2 m» en la tabla."
+    },
+    "layoutSideFix": {
+      "what": "Cambia la medida del último lado para que la figura cierre, solo cuando lo que falta va en la misma línea de ese lado. Muestra la medida de antes y la nueva.",
+      "example": "el último lado mide 41.90 y faltan 0.10 m hacia arriba: lo corriges a 42.00 y cierra."
     },
     "layoutContornoMode": {
       "what": "Cómo capturas el contorno: por lados (hacia dónde va y cuánto mide, como lo trae el plano) o por esquinas (sus metros X y Y).",

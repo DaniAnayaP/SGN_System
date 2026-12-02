@@ -7935,6 +7935,18 @@ body.dark-mode .system-reset-banner-bad{ border-color: #f08a82; color: #f08a82; 
 /* Zonas de toque del contorno (paso Contorno): invisibles y anchas para poder tocar un lado, o una esquina, y elegir su renglón de la tabla. */
 .layout-map svg .side-hit{ fill: none; stroke: transparent; stroke-width: 14; vector-effect: non-scaling-stroke; pointer-events: stroke; cursor: pointer; }
 .layout-map svg .corner-hit{ fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
+/* «Dibujar en el croquis» (paso Contorno): la pluma al final del último lado y la línea que sigue al dedo mientras se arrastra */
+.layout-map svg .draw-pen-ring{ fill: none; stroke: var(--color-primary, #A63FB5); stroke-width: 2; stroke-opacity: 0.55; pointer-events: none; }
+.layout-map svg .draw-pen-dot{ fill: var(--color-primary, #A63FB5); pointer-events: none; }
+.layout-map svg .draw-pen-hit{ fill: transparent; stroke: none; pointer-events: all; cursor: grab; touch-action: none; }
+.layout-map svg .draw-ghost line{ stroke: #D468CE; stroke-width: 4.5; stroke-linecap: round; }
+.layout-map svg .draw-ghost .dg-end{ fill: #D468CE; stroke: #fff; stroke-width: 2; }
+.layout-map svg .draw-ghost rect{ fill: var(--color-surface, #fff); stroke: var(--color-primary, #A63FB5); stroke-width: 1.2; }
+.layout-map svg .draw-ghost text{ fill: var(--color-primary, #A63FB5); font-size: 11px; font-weight: 600; }
+.layout-draw-on{ background: var(--color-primary, #A63FB5); border-color: var(--color-primary, #A63FB5); color: #fff; }
+.layout-draw-hint, .layout-gap-warn{ flex: 1 1 100%; font-size: 0.74rem; line-height: 1.35; }
+.layout-draw-hint{ color: var(--color-text-secondary); }
+.layout-gap-warn{ display: block; margin: 4px 0; font-weight: 600; color: var(--color-report-calc-text); } /* el estado es un bloque normal (no flex): el aviso toma su propia fila entre el chip y los botones */
 /* Las etiquetas de medida de los lados (P2 · 20 m) quedan justo en medio del lado: dejan pasar el toque para poder elegir el lado también ahí. */
 .layout-map svg .lt2.lx{ pointer-events: none; }
 .layout-map svg.has-hl.hl-soft-mode .lroof:not(.hl-on), .layout-map svg.has-hl.hl-soft-mode .lo:not(.hl-on), .layout-map svg.has-hl.hl-soft-mode .lsafe:not(.hl-on), .layout-map svg.has-hl.hl-soft-mode .lceil:not(.hl-on), .layout-map svg.has-hl.hl-soft-mode .lobj:not(.hl-on), .layout-map svg.has-hl.hl-soft-mode .ld:not(.hl-on), .layout-map svg.has-hl.hl-soft-mode .le:not(.hl-on), .layout-map svg.has-hl.hl-soft-mode .lsn:not(.hl-on){ opacity: 0.75; }
@@ -9758,10 +9770,10 @@ video.sc-att.big{ max-width: 100%; max-height: 360px; }
 .mp-banner i{ font-size: 1.15rem; }
 .mp-banner-x{ margin-left: auto; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.74rem; text-decoration: underline; cursor: pointer; }
 .mp-wrap{ display: grid; grid-template-columns: minmax(13rem, 18rem) minmax(0, 1fr); gap: 1rem; align-items: start; min-width: 0; }
-.mp-rail{ display: grid; gap: 0.6rem; min-width: 0; position: sticky; top: 0.5rem; max-height: calc(100vh - 9rem); grid-template-rows: auto minmax(0, 1fr); }
+.mp-rail{ display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; position: sticky; top: 0.5rem; max-height: calc(100vh - 9rem); }
 .mp-q-input{ width: 100%; }
 .mp-cat{ display: grid; gap: 0.1rem; }
-.mp-rail-list{ overflow-y: auto; display: grid; gap: 0.15rem; align-content: start; padding-right: 0.2rem; }
+.mp-rail-list{ flex: 1 1 auto; min-height: 0; overflow-y: auto; display: grid; gap: 0.15rem; align-content: start; padding-right: 0.2rem; }
 .mp-home, .mp-cat-btn, .mp-screen{ display: flex; gap: 0.5rem; align-items: center; width: 100%; box-sizing: border-box; text-align: left; border: 1px solid transparent; border-radius: 0.7rem; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .mp-home, .mp-cat-btn{ padding: 0.45rem 0.6rem; font-size: 0.82rem; font-weight: 600; }
 .mp-screen{ margin-left: 0.9rem; width: calc(100% - 0.9rem); padding: 0.35rem 0.6rem; font-size: 0.8rem; }
@@ -9790,6 +9802,10 @@ video.sc-att.big{ max-width: 100%; max-height: 360px; }
 .mp-card b{ display: flex; gap: 0.45rem; align-items: center; min-width: 0; font-weight: 600; } .mp-card b i{ flex: none; font-size: 1.05rem; color: var(--color-accent, #d05bcd); } .mp-card b span{ min-width: 0; overflow-wrap: anywhere; }
 .mp-card small{ font-size: 0.7rem; color: var(--color-text-secondary); }
 .mp-card.locked{ border-style: dashed; opacity: 0.85; } .mp-card.locked b i{ color: var(--color-text-secondary); }
+/* Por Acceso: cuánto tiene la persona de cada apartado (barra n de m) y lo que no tiene, con «Pedir este acceso» */
+.mp-bar{ display: block; height: 0.3rem; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--color-text-secondary, #76657d) 18%, var(--color-surface)); }
+.mp-bar > span{ display: block; height: 100%; border-radius: inherit; background: var(--color-accent, #d05bcd); }
+.mp-block .pa-lockrow{ flex-wrap: wrap; } .mp-block .pa-lockrow span{ min-width: 0; overflow-wrap: anywhere; }
 .mp-tag{ display: inline-flex; gap: 0.25rem; align-items: center; justify-self: start; padding: 0.05rem 0.55rem; border-radius: 999px; font-size: 0.68rem; font-weight: 600; background: color-mix(in srgb, var(--color-text-secondary, #76657d) 14%, var(--color-surface)); color: var(--color-text-secondary, #76657d); }
 .mp-tag.ok{ background: color-mix(in srgb, #0f9d3f 14%, var(--color-surface)); color: color-mix(in srgb, #0f9d3f 65%, var(--color-text-primary)); }
 .mp-route{ display: flex; flex-wrap: wrap; gap: 0.25rem 0.4rem; align-items: center; font-size: 0.76rem; color: var(--color-text-secondary); }

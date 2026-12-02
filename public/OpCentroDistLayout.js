@@ -20,6 +20,8 @@ const state = {
     planImage: '', planNew: false, planAspect: 1, pendingPlan: null, loaded: false, view3d: false, centerId: null, costCenter: null, siteCode: null, siteLabel: '',
     // figuras que se están armando lado por lado y todavía no cierran (no se pueden guardar así), cómo se captura el contorno y la zona cuyos lados están a la vista
     open: { contorno: false, zones: {} }, contornoMode: 'sides', zoneOpen: null,
+    // «Dibujar en el croquis» del paso Contorno: con la pluma a la vista, arrastrarla agrega un lado (solo de pantalla; no se guarda)
+    draw: false,
     // lo que se enfocó con la búsqueda (zona o huella) y lo que se ocultó de ello: ver «buscar una zona o una huella»
     find: null, findDim: false, zoneScope: [], pick: [], // Ver: las zonas elegidas (Zona) y las cosas elegidas (Elegir) van de la mano; state.find sale de las dos
     // el usuario pidió renumerar los códigos de los activos (se ve en el borrador y se aplica al guardar)
@@ -356,13 +358,51 @@ const isOpenShape = (key) => (key === 'contorno' ? state.open.contorno : !!state
 function gapText(pts) {
     return LC.closingSides(pts).map(([dir, len]) => t(`main.layoutGap${dir}`).replace('{n}', fmt(len))).join(t('main.layoutGapY'));
 }
+// Cuánto le falta a la última esquina para regresar al origen: lo que se mide en el eje del último lado (along) y lo que se desvía de él (perp). Sirve para corregir la medida del último lado.
+function lastSideGap(sh) {
+    const n = sh.sides.length;
+    if (n < 2) return null;
+    const last = sh.sides[n - 1];
+    const ang = typeof last[0] === 'number' ? last[0] : LC.DIR_ANGLE[last[0]];
+    if (ang === undefined) return null;
+    const rad = (ang * Math.PI) / 180;
+    const ux = Math.cos(rad);
+    const uy = Math.sin(rad);
+    const a = sh.pts[0];
+    const b = sh.pts[sh.pts.length - 1];
+    const gx = a[0] - b[0];
+    const gy = a[1] - b[1];
+    const along = gx * ux + gy * uy;
+    return { from: Number(last[1]) || 0, along, perp: Math.hypot(gx - along * ux, gy - along * uy), dist: Math.hypot(gx, gy) };
+}
+// El faltante se arregla alargando o acortando el último lado solo si va en la misma línea que ese lado (a menos de 2 cm) y el lado no queda en 0.
+const FIX_PERP_M = 0.02;
+const GAP_WARN_M = 0.3; // si falta más de 30 cm, lo más probable es una medida mal escrita
+function lastSideFix(sh) {
+    const g = lastSideGap(sh);
+    if (!g || g.perp > FIX_PERP_M || Math.abs(g.along) < 0.005) return null;
+    const to = round2(g.from + g.along);
+    return to > 0.005 ? { from: g.from, to } : null;
+}
+function fixLastSide(key) {
+    const sh = shapeOf(key);
+    const fix = sh && lastSideFix(sh);
+    if (!fix) return;
+    const sides = sh.sides.map((s) => s.slice());
+    sides[sides.length - 1][1] = fix.to;
+    sh.apply(sh.origin, sides, sh.heights.slice());
+}
 function sidesStatusHtml(key, dis) {
     const sh = shapeOf(key);
     if (!sh || sh.pts.length < 2) return '';
     if (!isOpenShape(key)) return `<span class="layout-chip ok">${esc(t('main.layoutCierraBien'))}</span>`;
     // Con falta en horizontal y en vertical también se puede cerrar con una sola línea recta (queda inclinada si no va a 90°).
     const line = LC.closingSides(sh.pts).length === 2 ? `<button type="button" class="btn btn-secondary layout-add" data-sline="${esc(key)}" data-help-key="layoutSideCloseLine"${dis ? ' disabled' : ''}>${esc(t('main.layoutCerrarRecta'))}</button>` : '';
-    return `<span class="layout-chip warn">${esc(t('main.layoutNoCierraFalta').replace('{gap}', gapText(sh.pts)))}</span><button type="button" class="btn btn-secondary layout-add" data-sclose="${esc(key)}" data-help-key="layoutSideClose"${dis ? ' disabled' : ''}>${esc(t('main.layoutAgregarFalta'))}</button>${line}`;
+    const fix = lastSideFix(sh);
+    const fixBtn = fix ? `<button type="button" class="btn btn-secondary layout-add" data-sfix="${esc(key)}" data-help-key="layoutSideFix"${dis ? ' disabled' : ''}>${esc(t('main.layoutCorregirUltimo').replace('{from}', fmt(fix.from)).replace('{to}', fmt(fix.to)))}</button>` : '';
+    const gap = lastSideGap(sh);
+    const warn = gap && gap.dist > GAP_WARN_M ? `<span class="layout-gap-warn" role="status">⚠ ${esc(t('main.layoutFaltaMucho'))}</span>` : '';
+    return `<span class="layout-chip warn">${esc(t('main.layoutNoCierraFalta').replace('{gap}', gapText(sh.pts)))}</span>${warn}${fixBtn}<button type="button" class="btn btn-secondary layout-add" data-sclose="${esc(key)}" data-help-key="layoutSideClose"${dis ? ' disabled' : ''}>${esc(t('main.layoutAgregarFalta'))}</button>${line}`;
 }
 function sidesBlockHtml(key, dis) {
     const sh = shapeOf(key);
@@ -377,7 +417,10 @@ function sidesBlockHtml(key, dis) {
     const rows = sh.sides.map((s, i) => `<tr><td class="layout-calc">${esc(t('main.layoutLado'))} ${i + 1}</td><td><select ${attr}="dir:${idx(i)}" data-help-key="layoutSideDir"${dis ? ' disabled' : ''}>${dirOptions(sideDirKey(s))}</select></td>${tiltCell(s, i)}<td><input type="number" step="0.01" min="0" ${attr}="len:${idx(i)}" data-help-key="layoutSideLen" value="${s[1]}"${dis ? ' disabled' : ''}></td>${isC ? `<td><input type="number" step="0.1" min="0" ${attr}="h:${idx(i)}" value="${sh.heights[i] != null ? sh.heights[i] : ''}"${dis ? ' disabled' : ''}></td>` : ''}<td><div class="layout-rowbtns"><button type="button" class="layout-x" data-sins="${esc(key)}:${i}" data-help-key="layoutSideInsert" aria-label="${esc(t('main.layoutInsertarLado'))}"${dis ? ' disabled' : ''}>+</button><button type="button" class="layout-x" data-sdel="${esc(key)}:${i}" data-help-key="layoutRemoveRow" aria-label="${esc(t('main.layoutQuitar'))}"${dis ? ' disabled' : ''}>✕</button></div></td></tr>`);
     const head = isC ? ['main.layoutLado', 'main.layoutHaciaDonde', 'main.layoutInclinacion', 'main.layoutMide', 'main.layoutAlturaEsquina', ''] : ['main.layoutLado', 'main.layoutHaciaDonde', 'main.layoutInclinacion', 'main.layoutMide', ''];
     const originRow = isC ? '' : `<div class="layout-fl"><label>${esc(t('main.layoutEmpiezaX'))}<input type="number" step="0.05" ${attr}="ox${sfx}" data-help-key="layoutOrigin" value="${sh.origin[0]}"${dis ? ' disabled' : ''}></label><label>${esc(t('main.layoutEmpiezaY'))}<input type="number" step="0.05" ${attr}="oy${sfx}" data-help-key="layoutOrigin" value="${sh.origin[1]}"${dis ? ' disabled' : ''}></label></div>`;
-    return `${originRow}${table(head, rows, isC ? 'layout-contorno-lados' : undefined)}<div class="layout-sidesbar"><button type="button" class="btn btn-secondary layout-add" data-sadd="${esc(key)}"${isC ? ' data-main-add="1"' : ''} data-help-key="layoutSideAdd"${dis ? ' disabled' : ''}>${esc(t('main.layoutAgregarLado'))}</button><span data-sides-status="${esc(key)}">${sidesStatusHtml(key, dis)}</span></div>`;
+    // Solo el contorno se dibuja arrastrando sobre el croquis: con el botón encendido sale la «pluma» al final del último lado y se arrastra para agregar el lado siguiente.
+    const drawBtn = isC ? `<button type="button" class="btn btn-secondary layout-add${state.draw && !dis ? ' layout-draw-on' : ''}" data-cdraw="1" aria-pressed="${state.draw && !dis ? 'true' : 'false'}" data-help-key="layoutSideDraw"${dis ? ' disabled' : ''}>✎ ${esc(t('main.layoutDibujarCroquis'))}</button>` : '';
+    const drawHint = isC && state.draw && !dis ? `<span class="layout-draw-hint">${esc(t('main.layoutDibujarAyuda'))}</span>` : '';
+    return `${originRow}${table(head, rows, isC ? 'layout-contorno-lados' : undefined)}<div class="layout-sidesbar"><button type="button" class="btn btn-secondary layout-add" data-sadd="${esc(key)}"${isC ? ' data-main-add="1"' : ''} data-help-key="layoutSideAdd"${dis ? ' disabled' : ''}>${esc(t('main.layoutAgregarLado'))}</button>${drawBtn}<span data-sides-status="${esc(key)}">${sidesStatusHtml(key, dis)}</span>${drawHint}</div>`;
 }
 function zoneSidesPanelHtml(dis) {
     const z = state.draft.zones.find((r) => r.id === state.zoneOpen);
@@ -496,6 +539,7 @@ function initEditState(keepView) {
     if (keepView) return;
     state.open = { contorno: false, zones: {} };
     state.zoneOpen = null;
+    state.draw = false;
     state.contornoMode = 'sides';
     state.hl = null;
     locReset();
@@ -4183,6 +4227,7 @@ function renderSvg(underlay) {
     // El nombre y los m² de cada zona se dibujan al final (encima de anaqueles y paredes) y en la esquina de la zona que no tape ningún espacio; las zonas que no son
     // rectángulos llevan el nombre en el punto más holgado de adentro. La medida real de cada lado se escribe adentro de la zona.
     let zoneLabels = '';
+    let penSvg = ''; // la pluma de «Dibujar en el croquis» (va encima de todo)
     let measureLabels = '';
     // Contorno blanco de los textos (igual que en la página del QR y el reporte, ver LayoutCalc.HALO_STEPS): cada texto lleva 8 copias en blanco corridas hacia los lados, y TODOS los contornos se
     // dibujan antes que TODOS los textos, así ningún contorno borra el nombre de otra zona y no se depende de paint-order, que algunos celulares aplican mal.
@@ -4430,6 +4475,14 @@ function renderSvg(underlay) {
             } else {
                 verts.forEach((p, i) => { s += `<circle class="corner-hit" data-cornerid="${i}" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="10"/>`; });
             }
+            // «Dibujar en el croquis»: la pluma está donde termina el último lado (en un contorno que ya cierra, en su esquina de inicio); arrastrarla agrega el lado siguiente.
+            if (state.draw && canEdit('contorno') && verts.length) {
+                const pen = state.open.contorno ? verts[verts.length - 1] : verts[0];
+                const px = X(pen[0]).toFixed(1);
+                const py = Y(pen[1]).toFixed(1);
+                // la pluma se pone al final de todo el dibujo (ver más abajo): encima de esquinas, zonas y puertas, para poder agarrarla
+                penSvg = `<g data-pen="1"><circle class="draw-pen-ring" cx="${px}" cy="${py}" r="11"/><circle class="draw-pen-dot" cx="${px}" cy="${py}" r="4.5"/><circle class="draw-pen-hit" cx="${px}" cy="${py}" r="20"/></g>`;
+            }
         }
     }
     (on('puertas') ? d.doors : []).forEach((door) => {
@@ -4605,7 +4658,7 @@ function renderSvg(underlay) {
         const under = renderSvg(true);
         s = s.replace('</defs>', `</defs><g class="fx-under" opacity="0.3" pointer-events="none">${under.slice(under.indexOf('</defs>') + 7)}</g>`);
     }
-    $('layout-svg').innerHTML = s;
+    $('layout-svg').innerHTML = s + penSvg;
     applyTextGroups();
     applyFindDim(dimmed);
     applyHighlight(false);
@@ -5857,6 +5910,10 @@ $('layout-panel').addEventListener('click', (event) => {
         refreshLive();
         return;
     }
+    const cdraw = event.target.closest('[data-cdraw]');
+    if (cdraw) { state.draw = !state.draw; renderPanel(); renderSvg(); return; } // enciende o apaga la pluma del croquis (el dibujo se vuelve a armar para que salga o se quite)
+    const sfix = event.target.closest('[data-sfix]');
+    if (sfix) { if (sfix.dataset.sfix === 'contorno') clearFilterOf('contornoLados'); fixLastSide(sfix.dataset.sfix); renderPanel(); refreshLive(); return; }
     const sclose = event.target.closest('[data-sclose]');
     if (sclose) { if (sclose.dataset.sclose === 'contorno') clearFilterOf('contornoLados'); closeSides(sclose.dataset.sclose); renderPanel(); refreshLive(); return; }
     const sline = event.target.closest('[data-sline]');
@@ -6651,6 +6708,96 @@ function closeCardDialog() {
 }
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && cardState) closeCardDialog(); });
 
+// ---- dibujar el contorno arrastrando sobre el croquis ------------------------------------------------------------------------------------
+// Con «Dibujar en el croquis» encendido (paso Contorno) sale una pluma donde termina el último lado. Se arrastra con el dedo o el mouse: la línea sigue al dedo y, al soltar, se agrega ese lado a la tabla de Lados
+// (la misma de siempre: lo guardado no cambia). Dentro de 6° de una dirección derecha se endereza (derecha, abajo, izquierda o arriba), la medida va de 0.1 m en 0.1 m y se corrige después en la tabla.
+// Cerca del punto de inicio (14 px) se pega y el lado cierra exacto.
+const PEN_SNAP_DEG = 6;
+const PEN_CLOSE_PX = 14;
+const PEN_MIN_PX = 8;
+const PEN_ARROW = { R: '→', D: '↓', L: '←', U: '↑' };
+let penDrag = null;
+// Del movimiento que se ve en pantalla a los ejes del Layout (con el croquis girado) y de vuelta: las dos son la misma cuenta que usa el arrastre de zonas.
+const screenToModel = (dx, dy) => (view.rot === 1 ? [dy, -dx] : view.rot === 2 ? [-dx, -dy] : view.rot === 3 ? [-dy, dx] : [dx, dy]);
+const modelToScreen = (mx, my) => (view.rot === 1 ? [-my, mx] : view.rot === 2 ? [-mx, -my] : view.rot === 3 ? [my, -mx] : [mx, my]);
+function sideVector(side) {
+    const len = Number(side[1]) || 0;
+    if (typeof side[0] === 'number') { const rad = (side[0] * Math.PI) / 180; return [Math.cos(rad) * len, Math.sin(rad) * len]; }
+    const d = { R: [1, 0], D: [0, 1], L: [-1, 0], U: [0, -1] }[side[0]] || [1, 0];
+    return [d[0] * len, d[1] * len];
+}
+// El lado que marca el arrastre: [dirección, medida] en los ejes del Layout, o null si todavía no se movió lo suficiente. magnet = cayó sobre el inicio y cierra.
+function penAim(clientX, clientY) {
+    const box = $('layout-svg').getBoundingClientRect();
+    const k = (view.W / zoom.s) / box.width / view.sc; // metros por pixel de pantalla
+    const [mx, my] = screenToModel((clientX - penDrag.px) * k, (clientY - penDrag.py) * k);
+    if (penDrag.gap && Math.hypot(mx - penDrag.gap[0], my - penDrag.gap[1]) / k < PEN_CLOSE_PX) return { side: LC.sideOf(penDrag.gap[0], penDrag.gap[1]), magnet: true };
+    if (Math.hypot(mx, my) / k < PEN_MIN_PX) return null;
+    const deg = ((Math.atan2(my, mx) * 180) / Math.PI + 360) % 360;
+    const axis = [0, 90, 180, 270].find((a) => Math.abs(((((deg - a) % 360) + 540) % 360) - 180) <= PEN_SNAP_DEG);
+    if (axis !== undefined) {
+        const rad = (axis * Math.PI) / 180;
+        return { side: [{ 0: 'R', 90: 'D', 180: 'L', 270: 'U' }[axis], Math.max(0.1, Math.round((mx * Math.cos(rad) + my * Math.sin(rad)) * 10) / 10)], magnet: false };
+    }
+    return { side: [Math.round(deg) % 360, Math.max(0.1, Math.round(Math.hypot(mx, my) * 10) / 10)], magnet: false };
+}
+function clearPenGhost() { const g = $('layout-svg').querySelector('.draw-ghost'); if (g) g.remove(); }
+function paintPenGhost() {
+    clearPenGhost();
+    if (!penDrag || !penDrag.aim) return;
+    const svg = $('layout-svg');
+    const dot = svg.querySelector('[data-pen] .draw-pen-dot');
+    if (!dot) return;
+    const px = Number(dot.getAttribute('cx'));
+    const py = Number(dot.getAttribute('cy'));
+    const { side, magnet } = penDrag.aim;
+    const [sx, sy] = modelToScreen(...sideVector(side));
+    const ex = px + sx * view.sc;
+    const ey = py + sy * view.sc;
+    const label = `${fmt(side[1])} m ${typeof side[0] === 'number' ? `${side[0]}°` : PEN_ARROW[side[0]]}${magnet ? ` · ${t('main.layoutCierraBien')}` : ''}`;
+    const w = Math.round(6.6 * label.length + 16);
+    const cx = Math.min(MAP_W - w / 2 - 3, Math.max(w / 2 + 3, (px + ex) / 2));
+    const cy = Math.min(MAP_H - 14, Math.max(14, (py + ey) / 2 - 16));
+    svg.insertAdjacentHTML('beforeend', `<g class="draw-ghost" pointer-events="none"><line x1="${px}" y1="${py}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"/><circle class="dg-end" cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" r="5"/><rect x="${(cx - w / 2).toFixed(1)}" y="${(cy - 10).toFixed(1)}" width="${w}" height="20" rx="10"/><text x="${cx.toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="middle">${esc(label)}</text></g>`);
+}
+function cancelPenDrag() { if (penDrag) { penDrag = null; clearPenGhost(); } }
+$('layout-svg').addEventListener('pointerdown', (event) => {
+    const pen = event.target.closest('[data-pen]');
+    if (!pen || !state.draw || !state.draft || state.focus !== 'contorno' || !canEdit('contorno') || !view || event.button > 0) return;
+    const sh = shapeOf('contorno');
+    if (!sh) return;
+    const end = LC.walkSides(sh.origin, sh.sides).slice(-1)[0];
+    // el imán de cierre solo existe con el contorno abierto y con al menos dos lados puestos
+    penDrag = { px: event.clientX, py: event.clientY, id: event.pointerId, gap: state.open.contorno && sh.sides.length >= 2 ? [sh.origin[0] - end[0], sh.origin[1] - end[1]] : null, aim: null };
+    try { $('layout-svg').setPointerCapture(event.pointerId); } catch (err) { /* sin captura: el movimiento se sigue desde la ventana */ }
+    event.preventDefault();
+});
+window.addEventListener('pointermove', (event) => {
+    if (!penDrag || event.pointerId !== penDrag.id || !view) return;
+    penDrag.aim = penAim(event.clientX, event.clientY);
+    paintPenGhost();
+});
+window.addEventListener('pointerup', (event) => {
+    if (!penDrag || event.pointerId !== penDrag.id) return;
+    const aim = penDrag.aim;
+    cancelPenDrag();
+    if (!aim || !state.draft) return; // un toque sobre la pluma, sin arrastrar: no agrega nada
+    const sh = shapeOf('contorno');
+    if (!sh) return;
+    const sides = sh.sides.map((s) => s.slice());
+    const heights = sh.heights.slice();
+    sides.push(aim.side.slice());
+    if (heights.length) heights.push(heights[heights.length - 1]);
+    sh.apply(sh.origin, sides, heights);
+    clearFilterOf('contornoLados');
+    panelScrollEnd = true;
+    renderPanel();
+    refreshLive();
+    Dashboard.showToast(t('main.layoutLadoDibujado').replace('{n}', String(sides.length)).replace('{len}', fmt(aim.side[1])), 'success');
+});
+window.addEventListener('pointercancel', (event) => { if (penDrag && event.pointerId === penDrag.id) cancelPenDrag(); });
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') cancelPenDrag(); });
+
 // ---- acomodar una zona arrastrándola sobre el croquis ------------------------------------------------------------------------------
 // Se arrastra cualquier zona (rectángulo o de forma libre) con el dedo o el mouse; al soltarla cerca de una zona vecina o del contorno se pega a su lado (a menos de 0.3 m).
 const SNAP_M = 0.3;
@@ -7383,10 +7530,11 @@ $('layout-svg').addEventListener('pointerdown', (event) => {
     zoomPts.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (zoomPts.size === 2) {
         cancelZoneDrag();
+        cancelPenDrag();
         const [a, b] = [...zoomPts.values()];
         pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: zoom.s };
         panId = null;
-    } else if (!drag && !doorDrag && zoom.s > 1.001) {
+    } else if (!drag && !doorDrag && !penDrag && zoom.s > 1.001) {
         panId = event.pointerId; // acercado, arrastrar el fondo (o una zona que no se puede mover) recorre el croquis
     }
 });

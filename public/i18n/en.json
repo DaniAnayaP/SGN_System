@@ -3757,6 +3757,11 @@
     "layoutNoCierraFalta": "Does not close: {gap} missing",
     "layoutAgregarFalta": "Add what is missing",
     "layoutCerrarRecta": "Close with a straight line",
+    "layoutDibujarCroquis": "Draw on the sketch",
+    "layoutDibujarAyuda": "Drag from the purple dot on the sketch: the length and direction fill in by themselves and the side is added when you let go. Close to the start it snaps shut.",
+    "layoutLadoDibujado": "Side {n} added: {len} m. Adjust the length in the table if needed.",
+    "layoutCorregirUltimo": "Fix the last side ({from} → {to} m)",
+    "layoutFaltaMucho": "More than 30 cm is missing: check that no length was mistyped before closing.",
     "layoutGapR": "{n} m to the right",
     "layoutGapL": "{n} m to the left",
     "layoutGapD": "{n} m down",
@@ -10638,6 +10643,12 @@
     "mpHave": "You have the access",
     "mpPpTitle": "By Screen",
     "mpPpLead": "Pick a section and a screen: I explain it right here, step by step, only with what you have active. With “See the full tour” I open it for real and explain it on top; when it ends you come back here.",
+    "mpPaTitle": "By Access",
+    "mpPaLead": "Your menu just as you have it: pick a section and I explain what you have active on each screen, right here and step by step. What you do not have shows with a lock and you can ask for it.",
+    "mpPaCoverTitle": "What you have in each section",
+    "mpPaCoverHint": "You have {n} of {m} screens in your menu. Pick a section to see which ones they are and which ones you lack.",
+    "mpPaHaveTitle": "What you have active ({n})",
+    "mpPaLockedTitle": "What you do not have active ({n})",
     "mpStartTitle": "Start here",
     "mpRecentTitle": "What you saw last",
     "mpRecentNone": "The screens you explore will show up here. They are saved only in this browser.",
@@ -12140,6 +12151,10 @@
     "mpPagina": {
       "what": "It explains the system screen by screen: pick a section and a screen and I explain it right here, in steps (what it is, toolbar, filters, buttons, fields, columns), only with what you have active.",
       "example": "You pick Operations › Temperatures and move from “What it is” to “Columns”."
+    },
+    "mpCobertura": {
+      "what": "How many screens of this section you have active (the bar fills with the ones you have). Tapping it explains the section and separates what you have from what you lack.",
+      "example": "Operations · 6 of 9."
     },
     "mpPuertas": {
       "what": "The other ways to see the support material: by screen, by access, by activity, by process and the system flow. Only the ones in your menu show up.",
@@ -22040,6 +22055,14 @@
     "layoutSideCloseLine": {
       "what": "Closes the shape with a single straight side, from the last corner to the starting one, even if it ends up slanted.",
       "example": "your last side runs diagonally back to where you started: you close it in one go."
+    },
+    "layoutSideDraw": {
+      "what": "Turns on the purple dot (the pen) at the end of the last side on the sketch. You drag it with your finger or the mouse and, when you let go, that side is added to the table: the direction straightens if it is nearly straight, the length goes in steps of 0.1 m, and close to the start it snaps shut exactly. Afterwards you can fix the length in the table.",
+      "example": "with the sketch in view you drag the pen to the right and let go: «Right, 23.2 m» shows up in the table."
+    },
+    "layoutSideFix": {
+      "what": "Changes the length of the last side so the shape closes, only when what is missing lies along that same side. It shows the old and the new length.",
+      "example": "the last side is 41.90 and 0.10 m is missing upward: you fix it to 42.00 and it closes."
     },
     "layoutContornoMode": {
       "what": "How you enter the outline: by sides (which way it goes and how long, as the plan shows it) or by corners (their X and Y meters).",
