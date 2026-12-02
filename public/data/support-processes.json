@@ -1,0 +1,92 @@
+{
+  "_comment": "Procesos de Material de apoyo › Nuestros Procesos (los escribe SGN con el cliente; hoy hay dos de ejemplo). Un proceso es una secuencia de pasos: el paso N+1 sigue al paso N. lanes = los carriles del diagrama (quién ejecuta); sus ids son también el color: phys (lo físico), sys (el sistema), auth (jefe directo / quien autoriza), sup (avisos y soporte); el NOMBRE de cada carril vive en i18n: processes.<id>.lane.<carril>. Clases de paso (kind): start (inicio), auto (el sistema lo hace solo, sin pantalla: sirve en los avisos), person (una persona hace algo, sin pantalla; sirve en los avisos), physical (con las manos; puede traer screen si además usa una pantalla), system (una pantalla del menú: screen = su href), phone (celular: QR o App; altScreen = la pantalla de QR's que lo hace desde la computadora), decision (un rombo: who = system | person | place quién decide; main = 'no' si el camino principal sigue con el No; noTo = paso anterior del MISMO carril al que regresa el otro camino; sideNotice = el aviso que genera el otro camino), notice (un aviso del sistema que se ELIGE de la lista: notice = authorization | alert | aviso | support, o varios en una lista). side = el id del paso al que se cuelga un camino lateral (va en otro carril, con línea punteada); tone = fuerza el color. Los textos viven en i18n: processes.<id>.title|where|lead y processes.<id>.<paso>.title|text|short (short = lo que dice en el diagrama), y para las decisiones yes|no (+ yesShort|noShort para el diagrama), via (etiqueta de la línea que entra al paso), sideLabel (la de un camino lateral) y noToLabel (la de la flecha de regreso). notices = lo que el sistema ya hace hoy, con sus decisiones: se enlazan desde el paso donde ocurren.",
+  "processes": [
+    {
+      "id": "recibir-activo",
+      "icon": "bx-package",
+      "lanes": ["phys", "sys", "auth", "sup"],
+      "steps": [
+        { "id": "llega", "lane": "phys", "kind": "start" },
+        { "id": "revisa", "lane": "phys", "kind": "physical" },
+        { "id": "llego-bien", "lane": "phys", "kind": "decision", "who": "place" },
+        { "id": "mide", "lane": "phys", "kind": "physical" },
+        { "id": "captura", "lane": "sys", "kind": "system", "screen": "OpCentroDistAltaActivos.html" },
+        { "id": "soporte", "lane": "sup", "kind": "notice", "notice": "support", "side": "captura" },
+        { "id": "completo", "lane": "sys", "kind": "decision", "who": "system", "noTo": "captura" },
+        { "id": "pide-autorizacion", "lane": "sys", "kind": "notice", "notice": "authorization" },
+        { "id": "autoriza", "lane": "auth", "kind": "decision", "who": "person" },
+        { "id": "pasa-gestion", "lane": "sys", "kind": "system", "screen": "GesCentroDistActivos.html" },
+        { "id": "en-layout", "lane": "sys", "kind": "decision", "who": "system" },
+        { "id": "coloca", "lane": "phys", "kind": "physical", "screen": "OpCentroDistLayout.html" },
+        { "id": "vigila", "lane": "sup", "kind": "notice", "notice": ["alert", "aviso"] }
+      ]
+    },
+    {
+      "id": "levantar-temperatura",
+      "icon": "bx-fridge",
+      "lanes": ["phys", "sys", "auth", "sup"],
+      "steps": [
+        { "id": "toca", "lane": "phys", "kind": "start" },
+        { "id": "lee", "lane": "phys", "kind": "physical" },
+        { "id": "enciende", "lane": "phys", "kind": "decision", "who": "place" },
+        { "id": "captura", "lane": "sys", "kind": "phone", "altScreen": "OpCentroDistQrTemperaturas.html" },
+        { "id": "alerta", "lane": "auth", "kind": "notice", "notice": "alert", "side": "captura" },
+        { "id": "revisa", "lane": "sys", "kind": "system", "screen": "OpCentroDistTemperaturas.html" },
+        { "id": "soporte", "lane": "sup", "kind": "notice", "notice": "support", "side": "revisa" },
+        { "id": "cuadro", "lane": "sys", "kind": "system", "screen": "GesCentroDistActividadesActivos.html" }
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "id": "aviso-autorizacion",
+      "notice": "authorization",
+      "icon": "bx-check-shield",
+      "lanes": ["sys", "auth"],
+      "steps": [
+        { "id": "pide", "lane": "sys", "kind": "start" },
+        { "id": "recibe", "lane": "sys", "kind": "auto" },
+        { "id": "aprueba", "lane": "auth", "kind": "decision", "who": "person" },
+        { "id": "aplica", "lane": "sys", "kind": "auto" }
+      ]
+    },
+    {
+      "id": "aviso-alerta",
+      "notice": "alert",
+      "icon": "bx-error-circle",
+      "lanes": ["sys", "auth"],
+      "steps": [
+        { "id": "detecta", "lane": "sys", "kind": "start" },
+        { "id": "avisa", "lane": "sys", "kind": "auto" },
+        { "id": "real", "lane": "auth", "kind": "decision", "who": "person" },
+        { "id": "atiende", "lane": "auth", "kind": "person" }
+      ]
+    },
+    {
+      "id": "aviso-aviso",
+      "notice": "aviso",
+      "icon": "bx-bell",
+      "lanes": ["sys", "auth"],
+      "steps": [
+        { "id": "anticipa", "lane": "sys", "kind": "start" },
+        { "id": "requiere", "lane": "auth", "kind": "decision", "who": "person" },
+        { "id": "programa", "lane": "auth", "kind": "person" }
+      ]
+    },
+    {
+      "id": "aviso-soporte",
+      "notice": "support",
+      "icon": "bx-support",
+      "lanes": ["phys", "sys", "sup"],
+      "steps": [
+        { "id": "n0", "lane": "sys", "kind": "start" },
+        { "id": "sirvio", "lane": "phys", "kind": "decision", "who": "person", "main": "no" },
+        { "id": "abre", "lane": "sup", "kind": "notice", "notice": "support" },
+        { "id": "acceso", "lane": "sup", "kind": "decision", "who": "person", "main": "no" },
+        { "id": "trabaja", "lane": "sup", "kind": "notice", "notice": "support" },
+        { "id": "conforme", "lane": "phys", "kind": "decision", "who": "person" },
+        { "id": "fin", "lane": "sup", "kind": "notice", "notice": "support" }
+      ]
+    }
+  ]
+}

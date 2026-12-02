@@ -9839,6 +9839,87 @@ button.mp-rc:hover{ border-color: var(--color-accent, #d05bcd); }
 .mp-navrow .btn{ padding: 0.3rem 1rem; font-size: 0.78rem; } .mp-navrow .btn[disabled]{ opacity: 0.5; cursor: default; }
 .mp-stp:focus-visible, .mp-rc:focus-visible, .mp-card:focus-visible, .mp-screen:focus-visible, .mp-cat-btn:focus-visible, .mp-home:focus-visible, .mp-more:focus-visible{ outline: 2px solid var(--color-accent, #d05bcd); outline-offset: 2px; }
 @media (max-width: 900px) { .mp-wrap{ grid-template-columns: 1fr; } .mp-rail{ position: static; max-height: 18rem; } .mp-wrap.has-sel .mp-space{ order: -1; } .mp-fact{ margin-left: 0; } }
+/* Material de apoyo › Nuestros Procesos (Daniel, 2026-12-02): el riel de procesos, la vista paso a paso y el diagrama de flujo con carriles (lo dibuja MaterialApoyoDiagrama.js). Mismo marco `.mp-*`. */
+#np-rail-list{ grid-template-columns: minmax(0, 1fr); } /* sin esto una etiqueta larga ensancha la columna y sale una barra de lado */
+.np-group{ display: grid; gap: 0.1rem; grid-template-columns: minmax(0, 1fr); }
+.np-group-title{ margin: 0.5rem 0 0.15rem; padding: 0 0.6rem; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: var(--color-text-secondary); }
+.np-item{ margin-left: 0; width: 100%; flex-wrap: wrap; row-gap: 0; }
+.np-item .np-sub{ flex: 1 0 100%; padding-left: 1.5rem; font-size: 0.68rem; font-weight: 400; color: var(--color-text-secondary); white-space: normal; }
+.np-startgrid{ grid-template-columns: 1fr; }
+.np-tabs{ display: flex; flex-wrap: wrap; gap: 0.3rem; border-bottom: 1px solid var(--color-border); }
+.np-tab{ margin-bottom: -1px; padding: 0.4rem 0.95rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--color-text-secondary); font: inherit; font-size: 0.84rem; cursor: pointer; }
+.np-tab:hover{ color: var(--color-text-primary); }
+.np-tab.on{ border-bottom-color: var(--color-accent, #d05bcd); color: var(--color-text-primary); font-weight: 600; }
+.np-view{ min-width: 0; }
+.np-note{ margin: 0; }
+.np-steps{ list-style: none; margin: 0; padding: 0; display: grid; }
+.np-step{ position: relative; display: grid; grid-template-columns: 2.1rem minmax(0, 1fr); gap: 0.7rem; padding: 0.35rem 0.5rem 0.9rem 0.35rem; border-radius: 0.9rem; --np-c: var(--color-accent, #d05bcd); }
+.np-step:not(:last-child)::before{ content: ""; position: absolute; left: calc(0.35rem + 1.05rem); top: 2.6rem; bottom: 0; width: 2px; transform: translateX(-50%); background: var(--color-border); }
+.np-step.on{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 8%, var(--color-surface)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent, #d05bcd) 40%, transparent); }
+.np-dot{ position: relative; z-index: 1; width: 2.1rem; height: 2.1rem; box-sizing: border-box; display: grid; place-items: center; border-radius: 50%; font-size: 1.05rem; background: color-mix(in srgb, var(--np-c) 16%, var(--color-surface)); color: var(--np-c); }
+.np-k-start, .np-k-physical{ --np-c: #2f7fd0; } .np-k-decision{ --np-c: #c9820a; } .np-k-notice{ --np-c: #4a5a8a; } .np-k-person{ --np-c: #0f9d3f; }
+.np-step[data-tone="auth"]{ --np-c: #0f9d3f; } .np-step[data-tone="alert"]{ --np-c: #d92d20; } .np-step[data-tone="sup"]{ --np-c: #4a5a8a; }
+.np-lateral .np-body{ padding-left: 0.7rem; border-left: 2px dashed var(--color-border); }
+.np-body{ min-width: 0; display: grid; gap: 0.35rem; align-content: start; } .np-body p{ margin: 0; font-size: 0.82rem; }
+.np-title{ display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; align-items: center; } .np-title b{ font-size: 0.9rem; }
+.np-num{ min-width: 1.4rem; height: 1.4rem; padding: 0 0.3rem; box-sizing: border-box; display: inline-grid; place-items: center; border-radius: 999px; background: color-mix(in srgb, var(--color-text-secondary, #76657d) 16%, var(--color-surface)); font-size: 0.68rem; font-weight: 700; }
+.np-kind{ background: color-mix(in srgb, var(--np-c) 14%, var(--color-surface)); color: color-mix(in srgb, var(--np-c) 75%, var(--color-text-primary)); }
+.np-answers{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.5rem; }
+.np-ans{ display: grid; gap: 0.15rem; padding: 0.45rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.75rem; font-size: 0.78rem; }
+.np-ans b{ font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.np-ans.np-yes{ border-color: color-mix(in srgb, #0f9d3f 45%, var(--color-border)); background: color-mix(in srgb, #0f9d3f 7%, var(--color-surface)); } .np-ans.np-yes b{ color: color-mix(in srgb, #0f9d3f 70%, var(--color-text-primary)); }
+.np-ans.np-no{ border-color: color-mix(in srgb, #d92d20 40%, var(--color-border)); background: color-mix(in srgb, #d92d20 6%, var(--color-surface)); } .np-ans.np-no b{ color: color-mix(in srgb, #d92d20 70%, var(--color-text-primary)); }
+.np-who{ margin: 0; font-size: 0.74rem; color: var(--color-text-secondary); }
+.np-access{ display: flex; flex-wrap: wrap; gap: 0.35rem 0.6rem; align-items: center; }
+.np-alt{ padding-top: 0.1rem; } .np-also{ font-size: 0.72rem; color: var(--color-text-secondary); }
+.np-acts{ margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.4rem; } .np-acts .btn{ padding: 0.2rem 0.75rem; font-size: 0.72rem; text-decoration: none; }
+.np-chip{ display: inline-flex; gap: 0.35rem; align-items: baseline; min-width: 0; } .np-chip i{ align-self: center; color: var(--color-accent, #d05bcd); } .np-chip b{ font-size: 0.8rem; } .np-chip small{ font-size: 0.68rem; color: var(--color-text-secondary); }
+.mp-tag.np-no{ background: color-mix(in srgb, #d92d20 12%, var(--color-surface)); color: color-mix(in srgb, #d92d20 70%, var(--color-text-primary)); }
+.np-notices{ display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.np-notice{ display: inline-flex; gap: 0.4rem; align-items: center; padding: 0.25rem 0.75rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; font-size: 0.76rem; cursor: pointer; }
+.np-notice i{ color: var(--np-c); } .np-notice em{ font-style: normal; font-weight: 600; color: var(--color-accent, #d05bcd); } .np-notice:hover{ border-color: var(--color-accent, #d05bcd); }
+.np-dtools{ display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; align-items: center; } .np-dhint{ margin: 0; flex: 1 1 14rem; }
+.np-seg{ display: inline-flex; border: 1px solid var(--color-border); border-radius: 999px; overflow: hidden; }
+.np-seg-btn{ padding: 0.28rem 0.9rem; border: 0; background: var(--color-surface); color: inherit; font: inherit; font-size: 0.76rem; cursor: pointer; } .np-seg-btn + .np-seg-btn{ border-left: 1px solid var(--color-border); }
+.np-seg-btn.on{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 14%, var(--color-surface)); font-weight: 600; }
+.np-flow{ overflow: auto; max-width: 100%; max-height: 78vh; border: 1px solid var(--color-border); border-radius: 0.9rem; background: var(--color-surface); }
+.np-dwrap{ display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.np-zoom{ display: inline-flex; align-items: center; gap: 0.25rem; }
+.np-zbtn, .np-zfit, .np-fullbtn{ display: inline-flex; align-items: center; justify-content: center; gap: 0.3rem; min-height: 1.8rem; padding: 0 0.55rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; font-size: 0.76rem; cursor: pointer; }
+.np-zbtn{ width: 1.8rem; padding: 0; } .np-zbtn i, .np-fullbtn i{ font-size: 1.05rem; }
+.np-zbtn:hover, .np-zfit:hover, .np-fullbtn:hover{ border-color: var(--color-accent, #d05bcd); }
+.np-zpct{ min-width: 2.7rem; text-align: center; font-size: 0.76rem; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); }
+.np-zbtn:focus-visible, .np-zfit:focus-visible, .np-fullbtn:focus-visible{ outline: 2px solid var(--color-accent, #d05bcd); outline-offset: 2px; }
+/* Pantalla completa: el diagrama cubre la ventana; Esc o el mismo botón lo cierran. */
+.np-dwrap.np-full{ position: fixed; inset: 0; z-index: 1050; padding: 0.9rem 1rem; background: var(--color-bg, var(--color-surface)); overflow: hidden; }
+.np-dwrap.np-full .np-flow{ flex: 1 1 auto; min-height: 0; max-height: none; overscroll-behavior: contain; }
+.np-dwrap.np-full .np-dhint{ display: none; }
+.np-legend{ display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; align-items: center; font-size: 0.74rem; color: var(--color-text-secondary); }
+.np-lg{ display: inline-flex; align-items: center; gap: 0.35rem; }
+.np-sw{ display: inline-block; width: 0.9rem; height: 0.9rem; box-sizing: border-box; border: 2px solid var(--np-c, currentColor); border-radius: 0.28rem; background: color-mix(in srgb, var(--np-c, currentColor) 16%, var(--color-surface)); }
+.np-sw-phys{ --np-c: #2f7fd0; } .np-sw-sys{ --np-c: var(--color-accent, #d05bcd); } .np-sw-auth{ --np-c: #0f9d3f; } .np-sw-alert{ --np-c: #d92d20; } .np-sw-sup{ --np-c: #4a5a8a; } .np-sw-dec{ --np-c: #c9820a; transform: rotate(45deg) scale(0.85); border-radius: 0.15rem; }
+.np-sw-dash{ width: 1.3rem; height: 0; border: 0; border-top: 2px dashed currentColor; border-radius: 0; background: none; }
+.np-docs-head{ margin: 1.6rem 0 0.7rem; } .np-docs-head h3{ margin: 0; font-size: 1rem; } .np-docs-head .admin-hint{ margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--color-text-secondary); }
+.np-step:focus-visible, .np-tab:focus-visible, .np-seg-btn:focus-visible, .np-notice:focus-visible, .np-flow:focus-visible{ outline: 2px solid var(--color-accent, #d05bcd); outline-offset: 2px; }
+/* El diagrama de flujo con carriles (SVG). Colores por clase de cuadro; todo sale de los tokens del sistema, así que sirve igual en tema claro y oscuro. */
+.fl-svg{ display: block; max-width: none; font-family: inherit; }
+.fl-lane{ fill: var(--color-surface); }
+.fl-lane-phys{ fill: color-mix(in srgb, #2f7fd0 6%, var(--color-surface)); } .fl-lane-sys{ fill: color-mix(in srgb, var(--color-accent, #d05bcd) 6%, var(--color-surface)); }
+.fl-lane-auth{ fill: color-mix(in srgb, #0f9d3f 6%, var(--color-surface)); } .fl-lane-sup{ fill: color-mix(in srgb, #4a5a8a 8%, var(--color-surface)); }
+.fl-head-phys{ fill: color-mix(in srgb, #2f7fd0 20%, var(--color-surface)); } .fl-head-sys{ fill: color-mix(in srgb, var(--color-accent, #d05bcd) 18%, var(--color-surface)); }
+.fl-head-auth{ fill: color-mix(in srgb, #0f9d3f 20%, var(--color-surface)); } .fl-head-sup{ fill: color-mix(in srgb, #4a5a8a 22%, var(--color-surface)); }
+.fl-headtxt{ font-size: 13px; font-weight: 600; fill: var(--color-text-primary); }
+.fl-sep{ stroke: var(--color-border); stroke-width: 1.5; }
+.fl-line{ fill: none; stroke: var(--color-text-secondary, #76657d); stroke-width: 1.8; } .fl-dash{ stroke-dasharray: 6 5; } .fl-arrow{ fill: var(--color-text-secondary, #76657d); }
+.fl-node{ stroke-width: 2; --fl-c: var(--color-accent, #d05bcd); fill: color-mix(in srgb, var(--fl-c) 16%, var(--color-surface)); stroke: var(--fl-c); }
+.fl-phys{ --fl-c: #2f7fd0; } .fl-sys{ --fl-c: var(--color-accent, #d05bcd); } .fl-auth{ --fl-c: #0f9d3f; } .fl-alert{ --fl-c: #d92d20; } .fl-sup{ --fl-c: #4a5a8a; } .fl-dec{ --fl-c: #c9820a; }
+.fl-out{ fill: var(--color-surface); stroke: var(--color-border); stroke-dasharray: 4 3; }
+.fl-node.fl-alert.fl-out, .fl-node.fl-out.fl-alert{ fill: color-mix(in srgb, #d92d20 8%, var(--color-surface)); stroke: #d92d20; }
+.fl-txt{ font-size: 11.5px; font-weight: 500; fill: var(--color-text-primary); } .fl-txt-dec{ font-weight: 600; }
+.fl-lab{ font-size: 10.5px; font-weight: 600; fill: var(--color-text-secondary, #76657d); }
+.fl-yes-lab{ fill: color-mix(in srgb, #0f9d3f 75%, var(--color-text-primary)); } .fl-no-lab{ fill: color-mix(in srgb, #d92d20 75%, var(--color-text-primary)); }
+.fl-click{ cursor: pointer; } .fl-click:hover .fl-node, .fl-click:focus-visible .fl-node{ stroke-width: 3.5; } .fl-click:focus{ outline: none; }
+@media (max-width: 560px) { .np-acts{ margin-left: 0; } }
 .mn-drawer{ width: min(36rem, 100%); }
 .mn-drawer-body .notifications-item{ margin: 0; }
 /* La solicitud de Soporte en un panel lateral (Daniel, 2026-12-01): sale de la derecha sin cambiar de pantalla, pide poco y guarda borrador */

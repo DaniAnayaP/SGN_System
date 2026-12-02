@@ -215,6 +215,8 @@ function applyCompanyNicknameTitle() {
         await Dashboard.initDashboard({ activePage: 'cat-material-apoyo-procesos' });
         applyCompanyNicknameTitle();
         refreshScope();
+        // el visor de procesos (Nuestros Procesos) va arriba; la biblioteca de archivos queda debajo como «Documentos» (MaterialApoyo-ProcesosVisor.js)
+        if (window.NuestrosProcesos) window.NuestrosProcesos.init();
         await loadMaterials();
     } catch (err) {
         console.error('Material Apoyo (Nuestros Procesos) failed to initialize:', err);

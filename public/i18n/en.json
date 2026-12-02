@@ -12156,6 +12156,54 @@
       "what": "How many screens of this section you have active (the bar fills with the ones you have). Tapping it explains the section and separates what you have from what you lack.",
       "example": "Operations · 6 of 9."
     },
+    "npPagina": {
+      "what": "The processes of your operation, from start to finish. On the left you pick one (or one of the system notices) and on the right you see it step by step or as a flowchart. Below are the area's Documents.",
+      "example": "You pick «Receive a new asset» and see its steps, who decides each thing and which screens you need."
+    },
+    "npProceso": {
+      "what": "A whole process: what is done by hand, what is entered in the system and who decides at each step. When you pick it, it opens here on the right.",
+      "example": "Take the temperature of a refrigerator · 8 steps · You have 3 of 3 accesses."
+    },
+    "npInicio": {
+      "what": "All the processes of this area and the notices the system sends on its own, as cards. Tap one to open it.",
+      "example": "One card per process, with how many of its accesses you have."
+    },
+    "npVista": {
+      "what": "Switch between seeing the process step by step (top to bottom) or as a flowchart with lanes. It is the same process in both.",
+      "example": "Step by step to read it calmly; Flowchart to see who does each thing at a glance."
+    },
+    "npOrientacion": {
+      "what": "Rotates the flowchart with the same steps: lanes as columns (the process goes down) or lanes as rows (the process goes to the right).",
+      "example": "On a wide screen it usually reads better as rows; on the phone, as columns."
+    },
+    "npDiagrama": {
+      "what": "The flowchart of the process. Each lane is who does it (the physical part, the system, the direct manager, notices and support); each box, what is done; each diamond, a decision with its Yes and No. Dashed lines are side or return paths. It is built from the steps alone. Tap a box to go to its step.",
+      "example": "You tap «Enter it in Asset Registration» and it takes you to that step, with the screen and your access."
+    },
+    "npZoom": {
+      "what": "Zooms the flowchart in or out. «Fit to width» shrinks it so the whole thing fits in the space you have; if it is already fitted, it goes back to the real size (100 %).",
+      "example": "You tap «Fit to width» to see the whole process and «+» to read one box calmly."
+    },
+    "npPantalla": {
+      "what": "Opens the flowchart full screen, fitted to the window width, so you see it big without the list of processes. It closes with the same button or with Esc.",
+      "example": "On the computer you see the whole process at a glance; on the phone, rotate it and use the zoom."
+    },
+    "npLeyenda": {
+      "what": "What each color of the flowchart means: the physical part, the system, authorization or person, alert or notice, support, decision and the dashed line.",
+      "example": "The amber diamond is a decision; the red box, an alert."
+    },
+    "npPaso": {
+      "what": "A step of the process, in order. It says what is done and what kind it is (the physical part, the system, the phone, a decision or a system notice). If it uses a screen, it tells you whether you have the access and lets you walk through it, open it or ask for it.",
+      "example": "Step 5 · Enter it in the system · Asset Registration · «You have it»."
+    },
+    "npAviso": {
+      "what": "A notice the system sends on its own at this step (authorization, alert, notice or support). Tapping it opens its own walkthrough, with its decisions.",
+      "example": "At «Authorization for use is requested» you tap «Authorization · See how it works» and see who it reaches and who decides."
+    },
+    "npRecorrer": {
+      "what": "Opens in a chain, with each screen's walkthrough, the screens of this process that you DO have. When it ends you come back here, to the same process.",
+      "example": "Walk through the screens of this process (4)."
+    },
     "mpPuertas": {
       "what": "The other ways to see the support material: by screen, by access, by activity, by process and the system flow. Only the ones in your menu show up.",
       "example": "From “By Screen” you go to “By Activity” with one tap."
@@ -22503,6 +22551,378 @@
       "s3": { "title": "Register the asset", "text": "Fill in the type, the purchase name and the rest. The code is built by itself with the type letter and the volume is calculated from the measures. Mark whether it should appear in the Layout." },
       "s4": { "title": "Place it on the floor plan", "text": "If the asset should appear in the Layout, in the Assets step you place it by choosing the zone and the footprint where it is." },
       "s5": { "title": "Check its status", "text": "In the assets list you see its status: alerts, notices, calibration, maintenance and where it is in the Layout." }
+    }
+  },
+  "processes": {
+    "yes": "Yes",
+    "no": "No",
+    "lane": {
+      "phys": "Who does it (the physical part)",
+      "sys": "The system",
+      "auth": "Direct manager",
+      "sup": "Notices and support"
+    },
+    "recibir-activo": {
+      "title": "Receive a new asset",
+      "where": "Operations › Asset Registration",
+      "lead": "A new piece of equipment arrives and has to be checked, registered, approved and put in its place, with everything the system watches from that moment on.",
+      "lane": {
+        "phys": "Who receives it (the physical part)"
+      },
+      "llega": {
+        "title": "The equipment arrives",
+        "text": "The equipment reaches the site and someone receives it.",
+        "short": "The equipment arrives"
+      },
+      "revisa": {
+        "title": "Unpack and inspect the equipment",
+        "text": "Whoever receives it takes it out of its box and inspects it before touching the system.",
+        "short": "Unpack and inspect"
+      },
+      "llego-bien": {
+        "title": "Did it arrive in good shape?",
+        "short": "Arrived OK?",
+        "text": "Check that the equipment is not damaged or incomplete.",
+        "yes": "Continue: the equipment data is read and written down.",
+        "no": "It is not received. Take a photo of the damage and tell whoever bought it. It does not enter the system.",
+        "noShort": "Not received: photo of the damage and notice to the buyer"
+      },
+      "mide": {
+        "title": "Read the serial number, weigh, measure and take the 6 photos",
+        "text": "Serial number from the back label, weight on the scale, measurements with a tape measure and 6 photos: front, back, left, right, top and bottom. Materials: tape measure, scale and phone.",
+        "short": "Serial, weight, size and 6 photos"
+      },
+      "captura": {
+        "title": "Enter it in the system",
+        "text": "In «New asset», the Type and Model come from the catalog; you type the serial number and the classification, upload the 6 photos and choose «Shows in the Layout».",
+        "short": "Enter it in Asset Registration",
+        "via": "goes to the system"
+      },
+      "soporte": {
+        "title": "If something does not add up, ask for support",
+        "text": "I cannot enter it, I am missing an access or the system shows an error: support is requested without leaving the screen. Its walkthrough is in «What the system notifies › Support».",
+        "short": "Ask for support",
+        "sideLabel": "if it does not add up"
+      },
+      "completo": {
+        "title": "Is it complete?",
+        "short": "Is it complete?",
+        "text": "The system checks that the classification, model, serial number and 6 photos are there.",
+        "yes": "The system requests the authorization for use.",
+        "no": "It marks in red what is missing in the «Missing» column and does not let it through. It stays in Asset Registration until completed.",
+        "noShort": "Something missing: stays in Asset Registration",
+        "noToLabel": "gets completed"
+      },
+      "pide-autorizacion": {
+        "title": "Authorization for use is requested",
+        "text": "It reaches the direct manager in the bell, Authorize tab, with the Approve and Reject buttons. If whoever entered it can already approve, it is approved on its own. If there is no direct manager, it goes to those with the Authorize permission and to the administrator.",
+        "short": "Requests authorization for use"
+      },
+      "autoriza": {
+        "title": "Does the manager approve?",
+        "short": "Does the manager approve?",
+        "text": "A person decides: the direct manager or whoever has the Authorize permission.",
+        "yes": "Approves: the asset moves to Management › Assets and whoever entered it is notified.",
+        "no": "Rejects: a reason can be written. It goes back to Asset Registration with the label «Rejected: reason»; it is corrected and requested again.",
+        "noShort": "Rejected with a reason: back to Asset Registration",
+        "via": "bell › Authorize"
+      },
+      "pasa-gestion": {
+        "title": "Moves to Management › Assets",
+        "text": "Once approved, the asset shows in Management › Assets with its full record.",
+        "short": "Moves to Management › Assets"
+      },
+      "en-layout": {
+        "title": "Does it show in the Layout?",
+        "short": "Shows in the Layout?",
+        "text": "It depends on what was chosen when entering it in «Shows in the Layout».",
+        "yes": "It appears in «Place asset» in the Layout, to draw it in its zone and footprint.",
+        "no": "It stays only in Management › Assets. It is not drawn.",
+        "noShort": "Stays only in Management"
+      },
+      "coloca": {
+        "title": "Put it in its place",
+        "text": "The equipment is set where it goes and placed in Operations › Layout › Assets. The «Where it is» column fills itself in with its zone and footprint.",
+        "short": "Put it in its place and in the Layout"
+      },
+      "vigila": {
+        "title": "From here the system watches it on its own",
+        "text": "Depending on what its model measures: alerts if a reading goes out of its limit, if one was not taken on time, if its calibration expires or if there is a failure; notices when something is about to expire or an activity was recorded. Each has its own walkthrough in «What the system notifies».",
+        "short": "Alerts and notices per its model",
+        "via": "watched on its own"
+      }
+    },
+    "levantar-temperatura": {
+      "title": "Take the temperature of a refrigerator",
+      "where": "Operations › Temperatures",
+      "lead": "Take the temperature and humidity of a refrigerator and leave the reading with its photo, so there is a record and, if something goes out of range, a notice is sent.",
+      "lane": {
+        "phys": "Who takes the reading (the physical part)",
+        "sys": "The system (phone and log)",
+        "auth": "Direct manager",
+        "sup": "Support"
+      },
+      "toca": {
+        "title": "Time to take the reading",
+        "text": "It is time for that refrigerator's reading.",
+        "short": "Time to take the reading"
+      },
+      "lee": {
+        "title": "Go to the equipment and read its display",
+        "text": "Without touching the system yet: go to the refrigerator and see what temperature and humidity it shows. The photo you will take must be of that moment.",
+        "short": "Go to the equipment and read it"
+      },
+      "enciende": {
+        "title": "Is the equipment on and readable?",
+        "short": "Is it readable?",
+        "text": "If the refrigerator is off, open or has no display there is no reading to take.",
+        "yes": "Continue: the reading is captured.",
+        "no": "No reading is taken. It is reported as an incident with the Incidents QR and the direct manager is notified.",
+        "noShort": "Not readable: reported as an incident"
+      },
+      "captura": {
+        "title": "Capture the reading from the phone",
+        "text": "Scan the QR on the refrigerator, or open Temperatures in the App. Type your name, the temperature (with the ± button if below zero) and the humidity, and take the photo of the reading with the camera. If it is outside the equipment's range it warns you, and the reading is saved with its alert.",
+        "short": "Capture the reading (QR or App)",
+        "via": "to the phone"
+      },
+      "alerta": {
+        "title": "If it is out of range, an alert is generated",
+        "text": "If the reading is out of range it is saved with its alert in the bell, which reaches the direct manager of whoever took it and whoever has that notice. «Acknowledged» only records that you saw it; the alert turns itself off when the criterion is met again. Its walkthrough is in «What the system notifies › Alert».",
+        "short": "If out of range: alert to the direct manager"
+      },
+      "revisa": {
+        "title": "Check your reading in the log",
+        "text": "Here you see all the readings: who took it, when, the temperature and humidity, its status (out of range in red) and the photo.",
+        "short": "Check the reading in Temperatures"
+      },
+      "soporte": {
+        "title": "If something does not add up, ask for support",
+        "text": "It will not let me capture, I am missing an access or the system shows an error: support is requested without leaving the screen. Its walkthrough is in «What the system notifies › Support».",
+        "short": "Ask for support",
+        "sideLabel": "if it does not add up"
+      },
+      "cuadro": {
+        "title": "Look at the activity board",
+        "text": "Here you see, by asset and by day, who recorded, with what result and how long it took.",
+        "short": "Activity board"
+      }
+    },
+    "aviso-autorizacion": {
+      "title": "Authorization",
+      "sub": "Someone has to approve something",
+      "where": "Bell › Authorize",
+      "lead": "It is used when registering an asset, when editing one that is already approved and in data changes that ask for permission.",
+      "lane": {
+        "sys": "The system",
+        "auth": "Who approves"
+      },
+      "pide": {
+        "title": "Authorization is requested",
+        "text": "Someone registers or changes something that needs approval.",
+        "short": "Authorization is requested"
+      },
+      "recibe": {
+        "title": "It reaches whoever must approve",
+        "text": "It reaches the direct manager. If there is none, those with the Authorize permission and the administrator; if whoever asks can already approve, it is approved on its own.",
+        "short": "Reaches the direct manager"
+      },
+      "aprueba": {
+        "title": "Is it approved?",
+        "short": "Is it approved?",
+        "text": "A person decides, with the Approve and Reject buttons.",
+        "yes": "The change is applied and whoever asked is notified.",
+        "no": "It stays as it was, with the reason. It can be requested again.",
+        "noShort": "Stays as it was, with the reason",
+        "via": "bell"
+      },
+      "aplica": {
+        "title": "The change is applied",
+        "text": "The change is done and whoever asked is notified.",
+        "short": "Applied and notified"
+      }
+    },
+    "aviso-alerta": {
+      "title": "Alert",
+      "sub": "Something is wrong or was not done",
+      "where": "Bell › Alerts, and a notice on the phone",
+      "lead": "It reaches the direct manager and whoever has permission to receive notices.",
+      "lane": {
+        "sys": "The system",
+        "auth": "Who receives it"
+      },
+      "detecta": {
+        "title": "The system detects the problem",
+        "text": "A reading out of its limit, a reading not taken on time, an expired calibration, an expired preventive maintenance or a high-severity failure.",
+        "short": "The system detects the problem"
+      },
+      "avisa": {
+        "title": "The right people are notified",
+        "text": "It shows in the bell and as a notice on the phone.",
+        "short": "The right people are notified"
+      },
+      "real": {
+        "title": "Is it a real problem?",
+        "short": "Is it a real problem?",
+        "text": "The person who receives the alert decides.",
+        "yes": "It is dealt with: correct the reading, report the failure in Maintenance or upload the calibration. The alert turns itself off once regularized.",
+        "no": "Tap «Acknowledged» and leave a note. It stays in the history; it does not turn it off.",
+        "noShort": "«Acknowledged» with a note: does not turn it off",
+        "via": "bell"
+      },
+      "atiende": {
+        "title": "It is dealt with and regularized",
+        "text": "Correct the reading, report the failure in Maintenance or upload the calibration. The alert turns itself off.",
+        "short": "Dealt with and regularized"
+      }
+    },
+    "aviso-aviso": {
+      "title": "Notice",
+      "sub": "Something to know, not urgent",
+      "where": "Bell › Notices",
+      "lead": "For example, a calibration that expires in 30 days, a preventive maintenance in 7 days or the last recorded reading.",
+      "lane": {
+        "sys": "The system",
+        "auth": "Who receives it"
+      },
+      "anticipa": {
+        "title": "The system notifies in advance",
+        "text": "Something is about to expire or an activity was recorded.",
+        "short": "The system notifies in advance"
+      },
+      "requiere": {
+        "title": "Does it require an action?",
+        "short": "Requires an action?",
+        "text": "The person who receives the notice decides.",
+        "yes": "It is scheduled: record the calibration or the preventive maintenance. If it is not done in time, the notice becomes an alert.",
+        "no": "Tap «Already reviewed» and it leaves the pending list.",
+        "noShort": "«Already reviewed»: leaves pending",
+        "via": "bell"
+      },
+      "programa": {
+        "title": "The action is scheduled",
+        "text": "The calibration or preventive maintenance is recorded before it expires.",
+        "short": "The action is scheduled"
+      }
+    },
+    "aviso-soporte": {
+      "title": "Support",
+      "sub": "Ask for help without leaving the screen",
+      "where": "«Ask for support» button",
+      "lead": "The case follows a path through levels, with a reason and notes at each step.",
+      "lane": {
+        "phys": "You",
+        "sys": "The system",
+        "sup": "Help desk and levels"
+      },
+      "n0": {
+        "title": "Level 0: help articles are shown",
+        "text": "Before opening a case, the system shows you knowledge base articles.",
+        "short": "Level 0: help articles"
+      },
+      "sirvio": {
+        "title": "Did it help?",
+        "short": "Did it help?",
+        "text": "You decide.",
+        "yes": "That is it. No case is opened.",
+        "no": "The case is opened with the Help desk (level 1).",
+        "yesShort": "That is it: no case opened",
+        "via": "you decide"
+      },
+      "abre": {
+        "title": "The case is opened with the Help desk",
+        "text": "Level 1. The case keeps a reason and notes.",
+        "short": "Case opened (level 1)"
+      },
+      "acceso": {
+        "title": "Is an access missing?",
+        "short": "Missing an access?",
+        "text": "The Help desk compares what the screen asks for against your accesses.",
+        "yes": "It asks your administrator and notifies your manager, without escalating the case.",
+        "no": "The Help desk works on it.",
+        "yesShort": "Asks your administrator and notifies your manager"
+      },
+      "trabaja": {
+        "title": "The Help desk works on it",
+        "text": "If it is not at its level it escalates it to 2, 3 or the vendor (4), with a reason and notes at each step.",
+        "short": "Worked on; escalates if needed"
+      },
+      "conforme": {
+        "title": "Are you satisfied?",
+        "short": "Are you satisfied?",
+        "text": "It always comes back to the Help desk, and you decide.",
+        "yes": "Done.",
+        "no": "It is reopened at the level that worked on it.",
+        "noShort": "Reopened at the level that worked on it",
+        "via": "back to you"
+      },
+      "fin": {
+        "title": "Case closed",
+        "text": "The case is closed.",
+        "short": "Case closed"
+      }
+    },
+    "ui": {
+      "title": "Our Processes",
+      "lead": "What happens in your operation, from start to finish: what is done by hand, what is entered in the system, who decides and what the system notifies along the way. Pick a process and see it step by step or as a flowchart with lanes.",
+      "searchPh": "Search a process…",
+      "startTitle": "Start here",
+      "startLead": "Each process is shown two ways: step by step and as a flowchart, where you see who does each thing and where each decision leads.",
+      "noticesLead": "The notices the system already sends on its own and that show up along the processes, each with its decisions.",
+      "railProcesses": "Processes",
+      "railNotices": "What the system notifies",
+      "noneHere": "There are no processes written for this area yet.",
+      "noMatch": "No process matches your search.",
+      "stepsN": "{n} steps",
+      "accessOf": "You have {n} of {m} accesses",
+      "accMissing": "It is not in your menu",
+      "whoLabel": "Decides:",
+      "who_system": "the system (an automatic rule)",
+      "who_person": "a person (for example your manager)",
+      "who_place": "whoever is on site (a client rule)",
+      "kind_start": "Start",
+      "kind_physical": "The physical part",
+      "kind_system": "The system",
+      "kind_phone": "Phone",
+      "kind_auto": "The system, on its own",
+      "kind_person": "A person",
+      "kind_decision": "Decision",
+      "kind_notice": "System notice",
+      "kind_lateral": "Side path",
+      "notice_authorization": "Authorization",
+      "notice_alert": "Alert",
+      "notice_aviso": "Notice",
+      "notice_support": "Support",
+      "noticeSee": "See how it works",
+      "alsoDesktop": "Also from the computer:",
+      "tourAll": "Walk through the screens of this process ({n})",
+      "askSummary": "I need access to «{name}» for the process «{process}».",
+      "tabSteps": "Step by step",
+      "tabDiagram": "Flowchart",
+      "viewLabel": "How to view the process",
+      "orientLabel": "Lane orientation",
+      "orientCols": "Lanes as columns",
+      "orientRows": "Lanes as rows",
+      "orientHint": "One axis says who does it (the lane) and the other what is done (the sequence). With columns the process goes down; with rows it goes to the right. Tap a box to go to its step.",
+      "zoomLabel": "Flowchart size",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomFit": "Fit to width",
+      "fullOpen": "Full screen",
+      "fullClose": "Close full screen",
+      "diagramAria": "Flowchart with lanes of the process {name}",
+      "diagramError": "The flowchart of this process could not be drawn.",
+      "legend_phys": "The physical part",
+      "legend_sys": "The system",
+      "legend_auth": "Authorization / person",
+      "legend_alert": "Alert / notice",
+      "legend_sup": "Support",
+      "legend_dec": "Decision",
+      "legend_dash": "Side or return path",
+      "noticeNote": "The system does this on its own; it is explained here so you can see what happens and who decides at each step.",
+      "exampleNote": "Example process: the physical steps and the field decisions belong to the client and are adjusted with SGN. What the system says (screens and notices) comes from what already exists.",
+      "docsTitle": "Documents",
+      "docsLead": "The files your operation uploads to support its processes (field sheets, formats, photos)."
     }
   }
 }

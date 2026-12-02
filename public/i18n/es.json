@@ -12156,6 +12156,54 @@
       "what": "Cuántas pantallas de este apartado tienes activas (la barra se llena con las que sí tienes). Al tocarlo te explico el apartado y te separo lo que tienes de lo que te falta.",
       "example": "Operaciones · 6 de 9."
     },
+    "npPagina": {
+      "what": "Los procesos de tu operación, de principio a fin. A la izquierda eliges uno (o uno de los avisos del sistema) y a la derecha lo ves paso a paso o como diagrama de flujo. Debajo están los Documentos del área.",
+      "example": "Eliges «Recibir un activo nuevo» y ves sus pasos, quién decide cada cosa y qué pantallas necesitas."
+    },
+    "npProceso": {
+      "what": "Un proceso completo: lo que se hace con las manos, lo que se captura en el sistema y quién decide en cada paso. Al elegirlo se abre aquí, a la derecha.",
+      "example": "Levantar la temperatura de un refrigerador · 8 pasos · Tienes 3 de 3 accesos."
+    },
+    "npInicio": {
+      "what": "Todos los procesos de esta área y los avisos que el sistema hace solo, en tarjetas. Toca una para abrirla.",
+      "example": "Una tarjeta por proceso, con cuántos de sus accesos tienes."
+    },
+    "npVista": {
+      "what": "Cambia entre ver el proceso paso a paso (de arriba hacia abajo) o como diagrama de flujo con carriles. Es el mismo proceso en las dos.",
+      "example": "Paso a paso para leerlo con calma; Diagrama de flujo para ver quién hace cada cosa de un vistazo."
+    },
+    "npOrientacion": {
+      "what": "Gira el diagrama con los mismos pasos: carriles en columnas (el proceso baja) o carriles en filas (el proceso avanza hacia la derecha).",
+      "example": "En una pantalla ancha suele leerse mejor en filas; en el celular, en columnas."
+    },
+    "npDiagrama": {
+      "what": "El diagrama de flujo del proceso. Cada carril es quién ejecuta (lo físico, el sistema, el jefe directo, avisos y soporte); cada cuadro, qué hace; cada rombo, una decisión con su Sí y su No. Las líneas punteadas son caminos laterales o de regreso. Se arma solo con los pasos. Toca un cuadro para ir a su paso.",
+      "example": "Tocas «Capturar en Alta Activos» y te lleva a ese paso, con la pantalla y tu acceso."
+    },
+    "npZoom": {
+      "what": "Acerca o aleja el diagrama. «Ajustar al ancho» lo encoge para que quepa completo en el espacio que tienes; si ya está ajustado, vuelve al tamaño real (100 %).",
+      "example": "Tocas «Ajustar al ancho» para ver el proceso completo y «+» para leer un cuadro con calma."
+    },
+    "npPantalla": {
+      "what": "Abre el diagrama a pantalla completa, ajustado al ancho de la ventana, para verlo grande sin la lista de procesos. Se cierra con el mismo botón o con Esc.",
+      "example": "En la computadora ves el proceso completo de un vistazo; en el celular, gíralo y usa el zoom."
+    },
+    "npLeyenda": {
+      "what": "Qué significa cada color del diagrama: lo físico, el sistema, autorización o persona, alerta o aviso, soporte, decisión y la línea punteada.",
+      "example": "El rombo ámbar es una decisión; el cuadro rojo, una alerta."
+    },
+    "npPaso": {
+      "what": "Un paso del proceso, en orden. Dice qué se hace y de qué clase es (lo físico, el sistema, el celular, una decisión o un aviso del sistema). Si usa una pantalla, te dice si tienes el acceso y te deja recorrerla, abrirla o pedirlo.",
+      "example": "Paso 5 · Capturarlo en el sistema · Alta Activos · «Lo tienes»."
+    },
+    "npAviso": {
+      "what": "Un aviso que el sistema hace solo en este paso (autorización, alerta, aviso o soporte). Al tocarlo se abre su propio recorrido, con sus decisiones.",
+      "example": "En «Se pide la autorización de uso» tocas «Autorización · Ver cómo funciona» y ves a quién le llega y quién decide."
+    },
+    "npRecorrer": {
+      "what": "Abre en cadena, con el recorrido de cada pantalla, las pantallas de este proceso que SÍ tienes. Al terminar regresas aquí, al mismo proceso.",
+      "example": "Recorrer las pantallas de este proceso (4)."
+    },
     "mpPuertas": {
       "what": "Las otras formas de ver el material de apoyo: por pantalla, por acceso, por actividad, por proceso y el flujo del sistema. Solo salen las que tienes en tu menú.",
       "example": "De «Por Pantalla» pasas a «Por Actividad» con un toque."
@@ -22503,6 +22551,378 @@
       "s3": { "title": "Da de alta el activo", "text": "Captura el tipo, el nombre de compra y lo demás. El código se arma solo con la letra del tipo y el volumen se calcula con las medidas. Marca si debe aparecer en el Layout." },
       "s4": { "title": "Colócalo en el croquis", "text": "Si el activo debe aparecer en el Layout, en el paso de Activos lo colocas eligiendo la zona y la huella donde está." },
       "s5": { "title": "Revisa su estado", "text": "En la lista de activos ves su estado: alertas, avisos, calibración, mantenimiento y dónde está en el Layout." }
+    }
+  },
+  "processes": {
+    "yes": "Sí",
+    "no": "No",
+    "lane": {
+      "phys": "Quien lo hace (lo físico)",
+      "sys": "El sistema",
+      "auth": "Jefe directo",
+      "sup": "Avisos y soporte"
+    },
+    "recibir-activo": {
+      "title": "Recibir un activo nuevo",
+      "where": "Operaciones › Alta Activos",
+      "lead": "Llega un equipo nuevo y hay que dejarlo revisado, registrado, autorizado y colocado en su lugar, con todo lo que el sistema vigila desde ese momento.",
+      "lane": {
+        "phys": "Quien lo recibe (lo físico)"
+      },
+      "llega": {
+        "title": "Llega el equipo",
+        "text": "El equipo llega al centro y alguien lo recibe.",
+        "short": "Llega el equipo"
+      },
+      "revisa": {
+        "title": "Desempacar y revisar el equipo",
+        "text": "Quien lo recibe lo saca de su caja y lo revisa antes de tocar el sistema.",
+        "short": "Desempacar y revisar"
+      },
+      "llego-bien": {
+        "title": "¿Llegó bien?",
+        "short": "¿Llegó bien?",
+        "text": "Se revisa que el equipo no venga golpeado ni incompleto.",
+        "yes": "Sigue: se leen y se anotan los datos del equipo.",
+        "no": "No se recibe. Toma una foto del daño y avisa a quien lo compró. No entra al sistema.",
+        "noShort": "No se recibe: foto del daño y aviso al comprador"
+      },
+      "mide": {
+        "title": "Leer la serie, pesar, medir y tomar las 6 fotos",
+        "text": "Número de serie de la etiqueta trasera, peso en la báscula, medidas con cinta métrica y 6 fotos: frente, atrás, izquierda, derecha, arriba y abajo. Materiales: cinta métrica, báscula y celular.",
+        "short": "Serie, peso, medidas y 6 fotos"
+      },
+      "captura": {
+        "title": "Capturarlo en el sistema",
+        "text": "En «Nuevo activo», el Tipo y el Modelo vienen del catálogo; se escribe la serie y la clasificación, se suben las 6 fotos y se elige «Aparece en el Layout».",
+        "short": "Capturar en Alta Activos",
+        "via": "pasa al sistema"
+      },
+      "soporte": {
+        "title": "Si algo no cuadra, pide soporte",
+        "text": "No puedo capturar, me falta un acceso o el sistema marca un error: se pide soporte sin salir de la pantalla. Su recorrido está en «Lo que el sistema avisa › Soporte».",
+        "short": "Pedir soporte",
+        "sideLabel": "si algo no cuadra"
+      },
+      "completo": {
+        "title": "¿Está completo?",
+        "short": "¿Está completo?",
+        "text": "El sistema revisa que estén la clasificación, el modelo, la serie y las 6 fotos.",
+        "yes": "El sistema pide la autorización de uso.",
+        "no": "Marca en rojo lo que falta en la columna «Falta» y no lo deja pasar. Se queda en Alta Activos hasta completarlo.",
+        "noShort": "Falta algo: se queda en Alta Activos",
+        "noToLabel": "se completa"
+      },
+      "pide-autorizacion": {
+        "title": "Se pide la autorización de uso",
+        "text": "Le llega a su jefe directo, a la campana, pestaña Autorizar, con los botones Aprobar y Rechazar. Si quien lo capturó ya puede autorizar, queda autorizado solo. Si no tiene jefe directo, le llega a quienes tienen el permiso de Autorizar y al administrador.",
+        "short": "Pide autorización de uso"
+      },
+      "autoriza": {
+        "title": "¿El jefe autoriza?",
+        "short": "¿El jefe autoriza?",
+        "text": "La decisión es de una persona: el jefe directo o quien tenga el permiso de Autorizar.",
+        "yes": "Aprueba: el activo pasa a Gestión › Activos y se avisa a quien lo capturó.",
+        "no": "Rechaza: puede escribir el motivo. Vuelve a Alta Activos con la etiqueta «Rechazado: motivo»; se corrige y se pide otra vez.",
+        "noShort": "Rechazado con motivo: vuelve a Alta Activos",
+        "via": "campana › Autorizar"
+      },
+      "pasa-gestion": {
+        "title": "Pasa a Gestión › Activos",
+        "text": "Ya autorizado, el activo aparece en Gestión › Activos con su ficha completa.",
+        "short": "Pasa a Gestión › Activos"
+      },
+      "en-layout": {
+        "title": "¿Aparece en el Layout?",
+        "short": "¿Aparece en el Layout?",
+        "text": "Depende de lo que se eligió al capturarlo en «Aparece en el Layout».",
+        "yes": "Sale en «Colocar activo» del Layout, para dibujarlo en su zona y huella.",
+        "no": "Se queda solo en Gestión › Activos. No se dibuja.",
+        "noShort": "Se queda solo en Gestión"
+      },
+      "coloca": {
+        "title": "Colocarlo en su lugar",
+        "text": "Se acomoda el equipo donde va y se coloca en Operaciones › Layout › Activos. La columna «Dónde está» se llena sola con su zona y huella.",
+        "short": "Colocarlo en su lugar y en el Layout"
+      },
+      "vigila": {
+        "title": "Desde aquí el sistema lo vigila solo",
+        "text": "Según lo que mida su modelo: alertas si una lectura sale de su límite, si no se hizo a su hora, si vence su calibración o si hay una falla; avisos cuando algo está por vencer o se registró una actividad. Cada una tiene su recorrido en «Lo que el sistema avisa».",
+        "short": "Alertas y avisos según su modelo",
+        "via": "se vigila solo"
+      }
+    },
+    "levantar-temperatura": {
+      "title": "Levantar la temperatura de un refrigerador",
+      "where": "Operaciones › Temperaturas",
+      "lead": "Tomar la temperatura y la humedad de un refrigerador y dejar la lectura con su foto, para que quede el registro y, si algo sale de su rango, se avise.",
+      "lane": {
+        "phys": "Quien levanta la lectura (lo físico)",
+        "sys": "El sistema (celular y registro)",
+        "auth": "Jefe directo",
+        "sup": "Soporte"
+      },
+      "toca": {
+        "title": "Toca levantar la lectura",
+        "text": "Llega la hora de la lectura de ese refrigerador.",
+        "short": "Toca levantar la lectura"
+      },
+      "lee": {
+        "title": "Ve al equipo y lee su pantalla",
+        "text": "Todavía sin tocar el sistema: ve al refrigerador y mira qué temperatura y qué humedad marca. La foto que vas a tomar debe ser de ese momento.",
+        "short": "Ir al equipo y leer su pantalla"
+      },
+      "enciende": {
+        "title": "¿El equipo está encendido y se lee?",
+        "short": "¿Se lee el equipo?",
+        "text": "Si el refrigerador está apagado, abierto o sin pantalla no hay lectura que tomar.",
+        "yes": "Sigue: se captura la lectura.",
+        "no": "No se toma la lectura. Se reporta como incidente con el QR de Incidentes y se avisa al jefe directo.",
+        "noShort": "No se lee: se reporta como incidente"
+      },
+      "captura": {
+        "title": "Captura la lectura desde el celular",
+        "text": "Escanea el QR pegado en el refrigerador, o abre Temperaturas en la App. Escribe tu nombre, la temperatura (con el botón ± si es bajo cero) y la humedad, y toma la foto de la lectura con la cámara. Si queda fuera del rango del equipo te avisa, y la lectura se guarda con su alerta.",
+        "short": "Capturar la lectura (QR o App)",
+        "via": "al celular"
+      },
+      "alerta": {
+        "title": "Si sale de su rango, se genera una alerta",
+        "text": "Si la lectura queda fuera del rango se guarda con su alerta en la campana, que le llega al jefe directo de quien la tomó y a quien tenga ese aviso. «Enterado» solo anota que la viste; la alerta se apaga sola cuando el criterio se cumple de nuevo. Su recorrido está en «Lo que el sistema avisa › Alerta».",
+        "short": "Si sale de rango: alerta al jefe directo"
+      },
+      "revisa": {
+        "title": "Revisa tu lectura en el registro",
+        "text": "Aquí ves todas las lecturas: quién la tomó, cuándo, la temperatura y la humedad, su estado (fuera de rango en rojo) y la foto.",
+        "short": "Revisar la lectura en Temperaturas"
+      },
+      "soporte": {
+        "title": "Si algo no cuadra, pide soporte",
+        "text": "No me deja capturar, me falta un acceso o el sistema marca un error: se pide soporte sin salir de la pantalla. Su recorrido está en «Lo que el sistema avisa › Soporte».",
+        "short": "Pedir soporte",
+        "sideLabel": "si algo no cuadra"
+      },
+      "cuadro": {
+        "title": "Mira el cuadro de actividades",
+        "text": "Aquí ves, por activo y por día, quién registró, con qué resultado y cuánto tardó.",
+        "short": "Cuadro de actividades"
+      }
+    },
+    "aviso-autorizacion": {
+      "title": "Autorización",
+      "sub": "Alguien debe aprobar algo",
+      "where": "Campana › Autorizar",
+      "lead": "Se usa al dar de alta un activo, al editar uno ya autorizado y en los cambios de datos que piden permiso.",
+      "lane": {
+        "sys": "El sistema",
+        "auth": "Quien autoriza"
+      },
+      "pide": {
+        "title": "Se pide la autorización",
+        "text": "Alguien da de alta o cambia algo que necesita aprobación.",
+        "short": "Se pide la autorización"
+      },
+      "recibe": {
+        "title": "Le llega a quien debe autorizar",
+        "text": "Le llega a su jefe directo. Si no hay, a quienes tienen el permiso de Autorizar y al administrador; si quien lo pide ya puede autorizar, se autoriza sola.",
+        "short": "Le llega a su jefe directo"
+      },
+      "aprueba": {
+        "title": "¿La aprueba?",
+        "short": "¿La aprueba?",
+        "text": "La decisión es de una persona, con los botones Aprobar y Rechazar.",
+        "yes": "El cambio se aplica y se avisa a quien lo pidió.",
+        "no": "Queda como estaba, con el motivo. Se puede pedir otra vez.",
+        "noShort": "Queda como estaba, con el motivo",
+        "via": "campana"
+      },
+      "aplica": {
+        "title": "Se aplica el cambio",
+        "text": "El cambio queda hecho y se le avisa a quien lo pidió.",
+        "short": "Se aplica y se avisa"
+      }
+    },
+    "aviso-alerta": {
+      "title": "Alerta",
+      "sub": "Algo está mal o no se hizo",
+      "where": "Campana › Alertas, y aviso al celular",
+      "lead": "Llega al jefe directo y a quien tenga permiso de recibir avisos.",
+      "lane": {
+        "sys": "El sistema",
+        "auth": "Quien la recibe"
+      },
+      "detecta": {
+        "title": "El sistema detecta el problema",
+        "text": "Una lectura fuera de su límite, una lectura sin hacer a su hora, una calibración vencida, un preventivo vencido o una falla alta.",
+        "short": "El sistema detecta el problema"
+      },
+      "avisa": {
+        "title": "Se avisa a las personas indicadas",
+        "text": "Sale en la campana y como aviso al celular.",
+        "short": "Se avisa a quien corresponde"
+      },
+      "real": {
+        "title": "¿Es un problema real?",
+        "short": "¿Es un problema real?",
+        "text": "La decisión es de la persona que recibe la alerta.",
+        "yes": "Se atiende: corregir la lectura, reportar la falla en Mantenimiento o subir la calibración. La alerta se apaga sola al regularizarse.",
+        "no": "Se toca «Enterado» y se deja una nota. Queda en el historial; no la apaga.",
+        "noShort": "«Enterado» con nota: no la apaga",
+        "via": "campana"
+      },
+      "atiende": {
+        "title": "Se atiende y se regulariza",
+        "text": "Corregir la lectura, reportar la falla en Mantenimiento o subir la calibración. La alerta se apaga sola.",
+        "short": "Se atiende y se regulariza"
+      }
+    },
+    "aviso-aviso": {
+      "title": "Aviso",
+      "sub": "Algo por saber, sin urgencia",
+      "where": "Campana › Avisos",
+      "lead": "Por ejemplo, una calibración que vence en 30 días, un preventivo en 7 días o la última lectura registrada.",
+      "lane": {
+        "sys": "El sistema",
+        "auth": "Quien lo recibe"
+      },
+      "anticipa": {
+        "title": "El sistema avisa con anticipación",
+        "text": "Algo está por vencer o se registró una actividad.",
+        "short": "El sistema avisa con anticipación"
+      },
+      "requiere": {
+        "title": "¿Requiere una acción?",
+        "short": "¿Requiere una acción?",
+        "text": "La decisión es de la persona que recibe el aviso.",
+        "yes": "Se programa: registrar la calibración o el preventivo. Si no se hace a tiempo, el aviso se convierte en alerta.",
+        "no": "Se toca «Ya lo revisé» y sale de los pendientes.",
+        "noShort": "«Ya lo revisé»: sale de pendientes",
+        "via": "campana"
+      },
+      "programa": {
+        "title": "Se programa la acción",
+        "text": "Se registra la calibración o el preventivo antes de que venza.",
+        "short": "Se programa la acción"
+      }
+    },
+    "aviso-soporte": {
+      "title": "Soporte",
+      "sub": "Pedir ayuda sin salir de la pantalla",
+      "where": "Botón «Pedir soporte»",
+      "lead": "El caso sigue un camino por niveles, con motivo y notas en cada paso.",
+      "lane": {
+        "phys": "Tú",
+        "sys": "El sistema",
+        "sup": "Mesa de ayuda y niveles"
+      },
+      "n0": {
+        "title": "Nivel 0: se muestran artículos de ayuda",
+        "text": "Antes de abrir un caso, el sistema te muestra artículos de la base de conocimiento.",
+        "short": "Nivel 0: artículos de ayuda"
+      },
+      "sirvio": {
+        "title": "¿Te sirvió?",
+        "short": "¿Te sirvió?",
+        "text": "Lo decides tú.",
+        "yes": "Se acabó. No se abre un caso.",
+        "no": "Se abre el caso con la Mesa de ayuda (nivel 1).",
+        "yesShort": "Se acabó: no se abre caso",
+        "via": "tú decides"
+      },
+      "abre": {
+        "title": "Se abre el caso en la Mesa de ayuda",
+        "text": "Nivel 1. El caso queda con motivo y notas.",
+        "short": "Se abre el caso (nivel 1)"
+      },
+      "acceso": {
+        "title": "¿Falta un acceso?",
+        "short": "¿Falta un acceso?",
+        "text": "La Mesa de ayuda compara lo que pide la pantalla contra tus accesos.",
+        "yes": "Lo pide a tu administrador y avisa a tu jefe, sin subir el caso.",
+        "no": "La Mesa de ayuda lo trabaja.",
+        "yesShort": "Lo pide a tu administrador y avisa a tu jefe"
+      },
+      "trabaja": {
+        "title": "La Mesa lo trabaja",
+        "text": "Si no es de su nivel lo sube al 2, al 3 o al proveedor (4), con motivo y notas en cada paso.",
+        "short": "Se trabaja; si hace falta, sube de nivel"
+      },
+      "conforme": {
+        "title": "¿Quedaste conforme?",
+        "short": "¿Quedaste conforme?",
+        "text": "Siempre regresa a la Mesa de ayuda, y lo decides tú.",
+        "yes": "Terminado.",
+        "no": "Se reabre en el nivel que lo trabajó.",
+        "noShort": "Se reabre en el nivel que lo trabajó",
+        "via": "regresa a ti"
+      },
+      "fin": {
+        "title": "Caso terminado",
+        "text": "El caso se cierra.",
+        "short": "Caso terminado"
+      }
+    },
+    "ui": {
+      "title": "Nuestros Procesos",
+      "lead": "Lo que se hace en tu operación, de principio a fin: lo que se hace con las manos, lo que se captura en el sistema, quién decide y lo que el sistema avisa en el camino. Elige un proceso y míralo paso a paso o como diagrama de flujo con carriles.",
+      "searchPh": "Buscar un proceso…",
+      "startTitle": "Empieza por aquí",
+      "startLead": "Cada proceso se ve de dos maneras: paso a paso y como diagrama de flujo, donde se ve quién ejecuta cada cosa y hacia dónde va cada decisión.",
+      "noticesLead": "Los avisos que el sistema ya hace solo y que aparecen en el camino de los procesos, cada uno con sus decisiones.",
+      "railProcesses": "Procesos",
+      "railNotices": "Lo que el sistema avisa",
+      "noneHere": "Todavía no hay procesos escritos para esta área.",
+      "noMatch": "Ningún proceso coincide con tu búsqueda.",
+      "stepsN": "{n} pasos",
+      "accessOf": "Tienes {n} de {m} accesos",
+      "accMissing": "No está en tu menú",
+      "whoLabel": "Decide:",
+      "who_system": "el sistema (es una regla automática)",
+      "who_person": "una persona (por ejemplo tu jefe)",
+      "who_place": "quien está en el lugar (es una regla del cliente)",
+      "kind_start": "Inicio",
+      "kind_physical": "Lo físico",
+      "kind_system": "El sistema",
+      "kind_phone": "Celular",
+      "kind_auto": "El sistema solo",
+      "kind_person": "Una persona",
+      "kind_decision": "Decisión",
+      "kind_notice": "Aviso del sistema",
+      "kind_lateral": "Camino lateral",
+      "notice_authorization": "Autorización",
+      "notice_alert": "Alerta",
+      "notice_aviso": "Aviso",
+      "notice_support": "Soporte",
+      "noticeSee": "Ver cómo funciona",
+      "alsoDesktop": "También desde la computadora:",
+      "tourAll": "Recorrer las pantallas de este proceso ({n})",
+      "askSummary": "Necesito acceso a «{name}» para el proceso «{process}».",
+      "tabSteps": "Paso a paso",
+      "tabDiagram": "Diagrama de flujo",
+      "viewLabel": "Cómo ver el proceso",
+      "orientLabel": "Orientación de los carriles",
+      "orientCols": "Carriles en columnas",
+      "orientRows": "Carriles en filas",
+      "orientHint": "Un eje dice quién ejecuta (el carril) y el otro qué hace (la secuencia). En columnas el proceso baja; en filas avanza hacia la derecha. Toca un cuadro para ir a su paso.",
+      "zoomLabel": "Tamaño del diagrama",
+      "zoomIn": "Acercar",
+      "zoomOut": "Alejar",
+      "zoomFit": "Ajustar al ancho",
+      "fullOpen": "Pantalla completa",
+      "fullClose": "Cerrar pantalla completa",
+      "diagramAria": "Diagrama de flujo con carriles del proceso {name}",
+      "diagramError": "No se pudo dibujar el diagrama de este proceso.",
+      "legend_phys": "Lo físico",
+      "legend_sys": "El sistema",
+      "legend_auth": "Autorización / persona",
+      "legend_alert": "Alerta / aviso",
+      "legend_sup": "Soporte",
+      "legend_dec": "Decisión",
+      "legend_dash": "Camino lateral o de regreso",
+      "noticeNote": "Esto lo hace el sistema solo; se explica aquí para que se vea qué pasa y quién decide en cada paso.",
+      "exampleNote": "Proceso de ejemplo: los pasos físicos y las decisiones de campo son del cliente y se ajustan con SGN. Lo que dice el sistema (pantallas y avisos) sale de lo que ya existe.",
+      "docsTitle": "Documentos",
+      "docsLead": "Los archivos que tu operación sube para apoyar sus procesos (hojas de campo, formatos, fotos)."
     }
   }
 }
