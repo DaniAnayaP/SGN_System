@@ -67,11 +67,12 @@ function lockedHtml(s) {
     return `<article class="pp-ficha pa-lockedcard" data-help-key="paBloqueada">${headHtml('bx-lock-alt', s.label, `${s.catLabel} › ${s.label}`, askButton(s) ? `<span class="pp-open">${askButton(s)}</span>` : '')}
         <p class="pa-lockmsg"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.paLockedMsg'))}</p></article>`;
 }
+const tourButton = (s) => `<button type="button" class="btn pp-tour" data-pa-tour="${esc(s.href)}" data-help-key="ppRecorrer">${esc(t('main.rpTourScreen'))}</button>`;
 function screenBodyHtml(s, info) {
     const total = ScreenExplain.countOf(info);
     const only = state.group && info.groups[state.group] && info.groups[state.group].length ? state.group : '';
     const all = only ? `<p class="admin-hint"><button type="button" class="pa-link" data-pa-all>${esc(t('main.paSeeAll'))}</button></p>` : '';
-    return `<article class="pp-ficha" data-help-key="ppFicha">${headHtml(s.icon, s.label, `${s.catLabel} › ${s.label}`, `<a class="btn btn-secondary pp-open" href="${esc(s.href)}" data-help-key="ppAbrir">${esc(t('main.ppOpen'))}</a>`)}
+    return `<article class="pp-ficha" data-help-key="ppFicha">${headHtml(s.icon, s.label, `${s.catLabel} › ${s.label}`, `${tourButton(s)}<a class="btn btn-secondary pp-open" href="${esc(s.href)}" data-help-key="ppAbrir">${esc(t('main.ppOpen'))}</a>`)}
         ${info.description ? `<div class="pp-what"><div class="pp-q">${esc(t('main.tourWhat'))}</div><p>${esc(info.description)}</p></div>` : `<p class="admin-hint pp-nodesc">${esc(t('main.ppNoDescription'))}</p>`}
         ${total ? `<p class="admin-hint">${esc(t('main.ppActiveNote', { n: total }))}</p>${all}${ScreenExplain.bodyHtml(info, only ? { only } : {})}` : `<p class="pp-empty">${esc(t('main.ppNothing'))}</p>`}
     </article>`;
@@ -81,7 +82,10 @@ function catHtml(cat) {
     const locked = cat.screens.filter((s) => !s.allowed);
     const rows = have.map((s) => `<details class="pp-group pa-scr" data-pa-href="${esc(s.href)}"><summary><i class="bx ${esc(s.icon)}" aria-hidden="true"></i><span>${esc(s.label)}</span><span class="pa-see">${esc(t('main.paShowOne'))}</span></summary><div class="pa-scr-body"><p class="pp-loading"><i class="bx bx-loader-alt bx-spin" aria-hidden="true"></i> ${esc(t('main.ppReading', { name: s.label }))}</p></div></details>`).join('');
     const lockRows = state.showLocked ? locked.map((s) => `<div class="pa-lockrow"><i class="bx bx-lock-alt" aria-hidden="true"></i><span>${esc(s.label)}</span><small>${esc(t('main.paLocked'))}</small>${askButton(s)}</div>`).join('') : '';
-    return `<article class="pp-ficha" data-help-key="paApartado">${headHtml(cat.icon, cat.label, t('main.paCatSummary', { n: have.length, m: cat.screens.length }))}
+    // «Recorrer este apartado»: las pantallas que tiene activas de él, en el orden del menú (las de Material de apoyo no entran: son la explicación misma)
+    const tourN = Dashboard.tourScreenList(cat.id).length;
+    const tourCat = tourN ? `<button type="button" class="btn pp-tour" data-pa-tour-cat="${esc(cat.id)}" data-help-key="rpRecorrerApartado">${esc(t('main.rpTourCat', { n: tourN }))}</button>` : '';
+    return `<article class="pp-ficha" data-help-key="paApartado">${headHtml(cat.icon, cat.label, t('main.paCatSummary', { n: have.length, m: cat.screens.length }), tourCat)}
         ${have.length ? `<p class="admin-hint">${esc(t('main.paCatHint'))}</p>${rows}` : `<p class="pp-empty">${esc(t('main.paNoneHave'))}</p>`}
         ${lockRows ? `<div class="pa-locks"><div class="pp-q">${esc(t('main.paLockedTitle'))}</div>${lockRows}</div>` : ''}</article>`;
 }
@@ -146,6 +150,10 @@ document.addEventListener('click', (event) => {
         return;
     }
     if (event.target.closest('[data-pa-all]') && state.sel && state.sel.type === 'screen') { state.group = ''; renderTree(); showScreen(state.sel.href); return; }
+    const tour = event.target.closest('[data-pa-tour]');
+    if (tour) { const s = findScreen(tour.dataset.paTour); if (s) Dashboard.startScreenTour([{ href: s.href, label: s.label, catLabel: s.catLabel }], 0); return; }
+    const tourCat = event.target.closest('[data-pa-tour-cat]');
+    if (tourCat) { Dashboard.startScreenTour(Dashboard.tourScreenList(tourCat.dataset.paTourCat), 0); return; }
     const ask = event.target.closest('[data-pa-ask]');
     if (ask) { const s = findScreen(ask.dataset.paAsk); if (s) Dashboard.openSupportRequest({ summary: t('main.paAskSummary', { name: s.label, cat: s.catLabel }) }); }
 });

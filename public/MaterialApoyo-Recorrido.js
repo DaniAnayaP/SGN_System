@@ -33,10 +33,15 @@ function render() {
     $('rc-root').innerHTML = `<section class="rc-top" data-help-key="rcPantalla">
         <div class="rc-head"><h2>${esc(t('main.rcTitle'))}</h2><p class="admin-hint">${esc(t('main.rcLead'))}</p></div>
         <div class="rc-tools"><a class="btn rc-replay" href="Inicio-en.html#recorrido" data-help-key="rcRepetir">${esc(t('main.rcReplay'))}</a>
+            ${Dashboard.tourScreenList().length ? `<button type="button" class="btn btn-secondary rc-all" id="rc-all" data-help-key="rcRecorrerTodo">${esc(t('main.rpTourAll'))}</button>` : ''}
             <input class="so-fld rc-q-input" type="search" id="rc-q" value="${esc(state.q)}" placeholder="${esc(t('main.rcSearch'))}" aria-label="${esc(t('main.rcSearch'))}" data-help-key="rcBuscar"></div>
         <div class="rc-grid" id="rc-grid"></div></section>`;
     renderCards();
 }
+// «Recorrer todos mis accesos»: el recorrido por dentro de cada pantalla que tiene activa, una tras otra (RecorridoPantalla.js)
+$('rc-root').addEventListener('click', (event) => {
+    if (event.target.closest && event.target.closest('#rc-all')) Dashboard.startScreenTour(Dashboard.tourScreenList(), 0);
+});
 $('rc-root').addEventListener('input', (event) => {
     if (event.target.id === 'rc-q') { state.q = event.target.value; renderCards(); }
 });

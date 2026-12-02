@@ -18284,6 +18284,7 @@ async function initDashboard(options = {}) {
             loadFavoriteViews().then(renderFavoriteViewsBar); // la barra «Mis vistas»
             watchSupportRecording(); // la barra «Grabando» mientras la ventana de la grabadora graba
             refreshButtonModesCache(); // lo programado en Todos mis botones (Descargar, Crear) al día
+            setTimeout(maybeStartScreenTour, 200); // el recorrido por dentro de las pantallas, si hay uno pendiente para esta
         } else if (document.getElementById('sgn-shell-alert')?.getAttribute('role') === 'status') {
             clearShellAlert();
         }
@@ -19623,9 +19624,55 @@ async function maybeStartTour() {
         await loadScriptOnce('Recorrido.js');
         // «Bienvenido a <empresa del cliente>, <nombre>»: la misma empresa que dice el menú lateral (apodo, o el nombre si no tiene)
         const companyName = String(clientBranding?.companyNickname || clientBranding?.companyName || '').trim();
-        await window.Recorrido.start({ t: (key) => t(key), userName: String(currentUser.name || '').trim().split(/\s+/)[0] || '', companyName, first, startAt });
+        // el cierre ofrece «Seguir con mis pantallas» (el recorrido por dentro de cada acceso) si esa persona tiene alguna
+        const screens = tourScreenList();
+        const result = await window.Recorrido.start({ t: (key) => t(key), userName: String(currentUser.name || '').trim().split(/\s+/)[0] || '', companyName, first, startAt, chain: screens.length > 0 });
+        if (result === 'chain') startScreenTour(screens, 0);
     } catch (err) {
         console.error('Recorrido del sistema no disponible:', err);
+    }
+}
+
+// ---- «Recorrido por dentro» de cada pantalla (Daniel, 2026-12-02): abre la pantalla de verdad y explica una cosa a la vez (RecorridoPantalla.js sobre el motor de Recorrido.js). Se arma una lista de pantallas (todos los accesos de la
+// persona, los de un apartado, o una sola) y se recorren en cadena: el avance va en sessionStorage (sgn_screen_tour) y cada pantalla lo retoma al terminar de arrancar (maybeStartScreenTour).
+// Las pantallas de Material de apoyo no entran: son la explicación misma.
+function tourScreenList(catId) {
+    const out = [];
+    const seen = new Set();
+    (getPanelCategories() || []).forEach((cat) => {
+        if (/^cat-material-apoyo/.test(cat.id) || (catId && cat.id !== catId)) return;
+        const catLabel = cat.label || t(cat.labelKey, cat.labelParams || {}); // el nombre libre (registros o análisis propios, reportes guardados) viene en `label` sin `labelKey`
+        (cat.submenu || []).forEach((s) => {
+            if (!s.href || s.href === '#' || s.sidebarHidden || seen.has(s.href) || /^MaterialApoyo-/i.test(s.href)) return; // sin las que la barra lateral esconde (como en Por Acceso)
+            seen.add(s.href);
+            out.push({ href: s.href, label: s.label || t(s.labelKey, s.labelParams || {}), catLabel, icon: s.icon || 'bx-window-alt' });
+        });
+    });
+    return out;
+}
+// Empieza el recorrido de esa lista (en la pantalla `at`): lleva a la pantalla y, ya lista, ahí arranca. Si ya está en ella, arranca aquí mismo.
+function startScreenTour(items, at = 0) {
+    const queue = (items || []).filter((i) => i && i.href).map((i) => ({ href: i.href, label: i.label, catLabel: i.catLabel || '' }));
+    if (!queue.length || !queue[at]) return;
+    try { sessionStorage.setItem('sgn_screen_tour', JSON.stringify({ queue, at, pending: true, ts: Date.now() })); } catch { showToast(t('main.msgLoadError'), 'error'); return; }
+    const page = (href) => { try { const u = new URL(href, location.href); return u.pathname.split('/').pop().toLowerCase() + u.search.toLowerCase(); } catch { return ''; } };
+    if (page(queue[at].href) === location.pathname.split('/').pop().toLowerCase() + location.search.toLowerCase()) maybeStartScreenTour();
+    else location.href = queue[at].href;
+}
+// Al terminar de arrancar una pantalla: si hay un recorrido pendiente y le toca a esta, se carga lo que hace falta y arranca. Sin avance pendiente no cuesta nada.
+async function maybeStartScreenTour() {
+    if (window.self !== window.top) return; // la pantalla que Material de apoyo abre escondida para leerla no hace recorridos
+    let pending = false;
+    try { pending = !!JSON.parse(sessionStorage.getItem('sgn_screen_tour') || 'null')?.pending; } catch { pending = false; }
+    if (!pending) return;
+    try {
+        await loadScriptOnce('ScreenExplain.js');
+        await loadScriptOnce('Recorrido.js');
+        await loadScriptOnce('RecorridoPantalla.js');
+        await window.RecorridoPantalla.resume();
+    } catch (err) {
+        console.error('Recorrido por dentro no disponible:', err);
+        try { sessionStorage.removeItem('sgn_screen_tour'); } catch { /* sin almacenamiento */ }
     }
 }
 // ¿Le corresponde a esta persona la tarjeta de ese paso en Material de apoyo › Recorrido del sistema? Los pasos de la barra de arriba salen solo si tiene ese botón en el árbol (los demás los ve cualquiera).
@@ -19639,6 +19686,9 @@ function tourStepAllowed(id) {
 window.Dashboard = {
     maybeStartTour,
     tourStepAllowed,
+    tourScreenList,
+    startScreenTour,
+    maybeStartScreenTour,
     // Material de apoyo › Por Pantalla: el «nombre / qué es / ejemplo» que el Modo ayuda daría a un elemento (el mismo texto, en el mismo idioma)
     describeHelpElement: findHelpModeContent,
     ensureColumnMinWidth,

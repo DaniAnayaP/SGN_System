@@ -7,6 +7,11 @@
 //   · Sale solo en el primer ingreso de un usuario nuevo (Dashboard.maybeStartTour, users.tour_done_at); «Omitir recorrido» también lo da por visto. Se repite abriendo Inicio con #recorrido.
 // Marcadores se suma como paso cuando su desplegable exista (hoy el icono no hace nada, y no se puede explicar lo que no hace).
 // Uso: Recorrido.start({ t, userName, first }) → Promise que se cumple al terminar u omitir.
+//
+// El motor (run) es genérico: recibe una lista de pantallas de burbuja y las recorre. Lo usan este recorrido de Inicio (start) y el recorrido por dentro de cada pantalla (RecorridoPantalla.js, 2026-12-02).
+//   Recorrido.run({ screens, text, index? }) → Promise<{ done, act }>; act = el botón con que se cerró ('skip', 'finish' o el que traiga la burbuja, p. ej. 'next-screen' o 'chain').
+//   Cada burbuja: { kind: 'welcome'|'step'|'end', kicker, title, what, whatLabel, note, example, list: [{ name, what }], chips: { label, items }, els: () => [elementos], pos, scroll, group, back, skip,
+//                   primary: { label, act }, links: [{ label, act }] }. Las que no traen `els` salen al centro; las del mismo `group` se pueden saltar juntas («Saltar este grupo»).
 // ---------------------------------------------------------------------------
 (function () {
     const MIN_STEPS = 3;
@@ -29,11 +34,26 @@
         const cs = getComputedStyle(el);
         return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
     }
-    // el rectángulo que cubre a todos los elementos que se ven (null si ninguno)
-    function boxOf(els) {
+    // la parte del elemento que de verdad se ve: recortada por las cajas con scroll u ocultas que lo contienen (una tabla ancha) y por la ventana; null si no se ve nada
+    function visibleRect(el) {
+        const r = el.getBoundingClientRect();
+        let { left, top, right, bottom } = r;
+        for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+            const cs = getComputedStyle(p);
+            if (/(auto|scroll|hidden|clip)/.test(`${cs.overflowX} ${cs.overflowY}`)) {
+                const pr = p.getBoundingClientRect();
+                left = Math.max(left, pr.left); top = Math.max(top, pr.top); right = Math.min(right, pr.right); bottom = Math.min(bottom, pr.bottom);
+            }
+        }
+        left = Math.max(left, 0); top = Math.max(top, 0); right = Math.min(right, window.innerWidth); bottom = Math.min(bottom, window.innerHeight);
+        return right - left >= 4 && bottom - top >= 4 ? { left, top, right, bottom } : null;
+    }
+    // el rectángulo que cubre a todos los elementos que se ven (null si ninguno). clip = solo lo que se ve de cada uno (las pantallas con tablas anchas: las columnas fuera de la vista no cuentan)
+    function boxOf(els, clip) {
         const list = els.filter(shown);
         if (!list.length) return null;
-        const rects = list.map((el) => el.getBoundingClientRect());
+        const rects = clip ? list.map(visibleRect).filter(Boolean) : list.map((el) => el.getBoundingClientRect());
+        if (!rects.length) return null;
         const left = Math.min(...rects.map((r) => r.left)), top = Math.min(...rects.map((r) => r.top));
         const right = Math.max(...rects.map((r) => r.right)), bottom = Math.max(...rects.map((r) => r.bottom));
         return { left, top, width: right - left, height: bottom - top };
@@ -56,14 +76,20 @@
     .sgn-tour-q{font-size:0.66rem;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--color-text-secondary,#76657d);margin-bottom:0.1rem}
     .sgn-tour-ex{background:color-mix(in srgb,var(--color-accent,#c64fc2) 14%,var(--color-surface,#fff));border-radius:0.7rem;padding:0.45rem 0.65rem;font-size:0.8rem}
     .sgn-tour-ex .sgn-tour-q{color:var(--color-accent,#c64fc2)}
+    .sgn-tour-note{color:var(--color-text-secondary,#76657d)}
+    .sgn-tour-list{display:grid;gap:0.4rem;max-height:14rem;overflow-y:auto;padding-right:0.2rem}
+    .sgn-tour-list p b{display:block;font-size:0.8rem}
+    .sgn-tour-chips{display:flex;flex-wrap:wrap;gap:0.3rem;align-items:center}
+    .sgn-tour-chips span{font-size:0.72rem;border:1px solid var(--color-border,#e2cfe2);border-radius:999px;padding:0.1rem 0.5rem}
+    .sgn-tour-chips .sgn-tour-q{border:0;padding:0;margin:0 0.2rem 0 0}
     .sgn-tour-bar{display:flex;gap:0.2rem}
     .sgn-tour-bar i{flex:1;height:0.28rem;border-radius:999px;background:var(--color-border,#e2cfe2)}
     .sgn-tour-bar i.on{background:var(--color-accent,#c64fc2)}
     .sgn-tour-bar i.past{background:color-mix(in srgb,var(--color-accent,#c64fc2) 40%,var(--color-surface,#fff))}
     .sgn-tour-acts{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:space-between}
-    .sgn-tour-acts div{display:flex;gap:0.5rem;align-items:center}
+    .sgn-tour-acts div{display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap}
     .sgn-tour-bubble button{font:inherit}
-    .sgn-tour-bubble .sgn-tour-go{display:inline-flex;align-items:center;border:1px solid var(--color-accent,#c64fc2);background:var(--color-accent,#c64fc2);color:var(--color-accent-text,#fff);border-radius:999px;font-size:0.8rem;font-weight:600;padding:0.42rem 1.15rem;cursor:pointer;width:auto;height:auto}
+    .sgn-tour-bubble .sgn-tour-go{display:inline-flex;align-items:center;border:1px solid var(--color-accent,#c64fc2);background:var(--color-accent,#c64fc2);color:var(--color-accent-text,#fff);border-radius:999px;font-size:0.8rem;font-weight:600;padding:0.42rem 1.15rem;cursor:pointer;width:auto;height:auto;text-align:left}
     .sgn-tour-bubble .sgn-tour-link{border:0;background:transparent;color:var(--color-text-secondary,#76657d);font-size:0.76rem;font-weight:600;cursor:pointer;padding:0.3rem 0.2rem;text-decoration:underline;width:auto;height:auto}
     @media (prefers-reduced-motion:reduce){.sgn-tour-spot,.sgn-tour-bubble{transition:none}}
     `;
@@ -76,19 +102,13 @@
     }
 
     let running = null;
-    function start({ t, userName, companyName, first, startAt }) {
-        if (running) return running;
-        const text = (key, params) => { let out = t(key); Object.entries(params || {}).forEach(([k, v]) => { out = out.split(`{${k}}`).join(String(v)); }); return out; };
+    // El motor: recorre cfg.screens (una burbuja por pantalla). Devuelve { done, act } al cerrarse.
+    function run(cfg) {
+        if (running) return Promise.resolve({ done: false, act: 'busy' });
         ensureCss();
-        const steps = STEPS.filter((s) => boxOf(s.els(t)));
-        if (steps.length < MIN_STEPS) return Promise.resolve(false); // todavía hay poco que explicar: se espera a que tenga más (no se marca como visto)
-        // pantalla de bienvenida + pasos + cierre
-        const total = steps.length;
-        const screens = [{ welcome: true }, ...steps, { end: true }];
-        let index = 0;
-        // «Verlo en pantalla» (Material de apoyo › Recorrido del sistema) abre el recorrido directo en el paso de esa tarjeta; si esa persona no ve ese paso, empieza por el principio
-        const wanted = startAt ? steps.findIndex((s) => s.id === startAt) : -1;
-        if (wanted >= 0) index = wanted + 1;
+        const text = cfg.text;
+        const screens = cfg.screens;
+        let index = Math.max(0, Math.min(screens.length - 1, cfg.index || 0));
         const previousFocus = document.activeElement;
         const root = document.createElement('div');
         root.className = 'sgn-tour veil';
@@ -103,19 +123,22 @@
         document.body.appendChild(root);
 
         const make = (tag, cls, content) => { const el = document.createElement(tag); if (cls) el.className = cls; if (content !== undefined) el.textContent = content; return el; };
+        const centered = () => { spot.hidden = true; root.classList.add('veil'); bubble.classList.add('center'); bubble.style.left = ''; bubble.style.top = ''; };
         function place() {
             const cur = screens[index];
             bubble.className = 'sgn-tour-bubble';
             bubble.style.removeProperty('--ax'); bubble.style.removeProperty('--ay');
-            if (!cur.id) { spot.hidden = true; root.classList.add('veil'); bubble.classList.add('center'); bubble.style.left = ''; bubble.style.top = ''; return; }
-            const box = boxOf(cur.els(t));
-            if (!box) { spot.hidden = true; root.classList.add('veil'); bubble.classList.add('center'); return; }
+            const els = cur.els ? cur.els() : [];
+            const box = els.length ? boxOf(els, !!cur.scroll) : null;
+            const vw = window.innerWidth, vh = window.innerHeight;
+            // sin nada que señalar, o algo tan grande que cubre media pantalla (no se puede «resaltar»): la burbuja sola, al centro
+            if (!box || box.width * box.height > vw * vh * 0.5) { centered(); return; }
             root.classList.remove('veil');
             spot.hidden = false;
             const pad = 6;
             const x = box.left - pad, y = box.top - pad, w = box.width + pad * 2, h = box.height + pad * 2;
             Object.assign(spot.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
-            const bw = bubble.offsetWidth, bh = bubble.offsetHeight, gap = 16, vw = window.innerWidth, vh = window.innerHeight;
+            const bw = bubble.offsetWidth, bh = bubble.offsetHeight, gap = 16;
             // se prueba la posición preferida y las demás (abajo, arriba, derecha, izquierda) y se elige la primera que cabe SIN tapar lo que se explica
             const cand = {
                 below: () => ({ bx: x + w / 2 - bw / 2, by: y + h + gap, cls: 'b-below' }),
@@ -133,56 +156,76 @@
             if (cls === 'b-below' || cls === 'b-above') bubble.style.setProperty('--ax', `${Math.max(14, Math.min(bw - 28, x + w / 2 - bx - 7))}px`);
             else bubble.style.setProperty('--ay', `${Math.max(14, Math.min(bh - 28, y + h / 2 - by - 7))}px`);
         }
+        // las burbujas siguientes del mismo grupo (para «Saltar este grupo»): índice de la primera que ya no es de este grupo
+        const groupEnd = () => { const g = screens[index].group; let k = index + 1; while (k < screens.length && g && screens[k].group === g) k += 1; return k; };
         function render() {
             const cur = screens[index];
-            const isWelcome = !!cur.welcome, isEnd = !!cur.end;
             bubble.textContent = '';
             const titleId = 'sgn-tour-title';
-            if (!isWelcome && !isEnd) bubble.appendChild(make('span', 'sgn-tour-step', text('main.tourStep', { i: index, n: total })));
-            const title = make('h2', '', isWelcome ? text('main.tourWelcomeTitle', { company: companyName || 'SGN', name: userName || '' }).replace(/,\s*$/, '') : isEnd ? text('main.tourEndTitle', { name: userName || '' }).replace(/,\s*$/, '') : text(`main.tour${cur.key}Title`));
+            if (cur.kicker) bubble.appendChild(make('span', 'sgn-tour-step', cur.kicker));
+            const title = make('h2', '', cur.title);
             title.id = titleId;
             root.setAttribute('aria-labelledby', titleId);
             bubble.appendChild(title);
             const what = make('div');
-            what.append(make('div', 'sgn-tour-q', text('main.tourWhat')), make('p', '', isWelcome ? text('main.tourWelcomeText', { n: total }) : isEnd ? text(document.querySelector('#menu-mount a[href="MaterialApoyo-Recorrido.html"]') ? 'main.tourEndTextMat' : 'main.tourEndText') : text(`main.tour${cur.key}What`)));
-            if (isWelcome || isEnd) { what.firstChild.remove(); }
+            if (cur.whatLabel) what.appendChild(make('div', 'sgn-tour-q', text('main.tourWhat')));
+            if (cur.what) what.appendChild(make('p', '', cur.what));
+            if (cur.note) what.appendChild(make('p', 'sgn-tour-note', cur.note));
             bubble.appendChild(what);
-            if (!isWelcome && !isEnd) {
+            if (cur.list && cur.list.length) {
+                const list = make('div', 'sgn-tour-list');
+                cur.list.forEach((it) => { const p = make('p'); p.append(make('b', '', it.name), document.createTextNode(it.what || '')); list.appendChild(p); });
+                bubble.appendChild(list);
+            }
+            if (cur.example) {
                 const ex = make('div', 'sgn-tour-ex');
-                ex.append(make('div', 'sgn-tour-q', text('main.tourExample')), document.createTextNode(text(`main.tour${cur.key}Ex`)));
+                ex.append(make('div', 'sgn-tour-q', text('main.tourExample')), document.createTextNode(cur.example));
                 bubble.appendChild(ex);
+            }
+            if (cur.chips && cur.chips.items.length) {
+                const chips = make('div', 'sgn-tour-chips');
+                chips.appendChild(make('span', 'sgn-tour-q', cur.chips.label));
+                cur.chips.items.forEach((name) => chips.appendChild(make('span', '', name)));
+                bubble.appendChild(chips);
             }
             const bar = make('div', 'sgn-tour-bar');
             bar.setAttribute('aria-hidden', 'true');
-            screens.forEach((_, k) => bar.appendChild(make('i', k === index ? 'on' : k < index ? 'past' : '')));
+            if (screens.length <= 24) screens.forEach((_, k) => bar.appendChild(make('i', k === index ? 'on' : k < index ? 'past' : '')));
+            else { const past = make('i', 'past'); past.style.flex = `0 0 ${Math.round((index / (screens.length - 1)) * 100)}%`; bar.append(past, make('i', '')); }
             bubble.appendChild(bar);
             const acts = make('div', 'sgn-tour-acts');
             const left = make('div');
             const right = make('div');
-            if (!isWelcome && !isEnd) { const back = make('button', 'sgn-tour-link', text('main.tourBack')); back.type = 'button'; back.dataset.act = 'prev'; left.appendChild(back); }
-            if (!isEnd) { const skip = make('button', 'sgn-tour-link', text('main.tourSkip')); skip.type = 'button'; skip.dataset.act = 'skip'; right.appendChild(skip); }
-            const go = make('button', 'sgn-tour-go', isEnd ? text('main.tourFinish') : isWelcome ? text('main.tourStart') : text('main.tourAccept'));
-            go.type = 'button'; go.dataset.act = isEnd ? 'finish' : 'next';
+            const link = (label, act) => { const b = make('button', 'sgn-tour-link', label); b.type = 'button'; b.dataset.act = act; return b; };
+            if (cur.back) left.appendChild(link(text('main.tourBack'), 'prev'));
+            if (cur.group && groupEnd() > index + 1) left.appendChild(link(text('main.rpSkipGroup'), 'skipgroup'));
+            if (cur.skip) right.appendChild(link(text('main.tourSkip'), 'skip'));
+            (cur.links || []).forEach((l) => right.appendChild(link(l.label, l.act)));
+            const go = make('button', 'sgn-tour-go', cur.primary.label);
+            go.type = 'button'; go.dataset.act = cur.primary.act;
             right.appendChild(go);
             acts.append(left, right);
             bubble.appendChild(acts);
+            // en una pantalla de verdad lo que se explica puede estar más abajo: se lleva a la vista antes de resaltarlo
+            if (cur.scroll && cur.els) { const first = cur.els().find(shown); if (first) { try { first.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); } catch { /* sin scroll */ } } }
             place();
             go.focus({ preventScroll: true });
         }
 
         return new Promise((resolve) => {
             running = true;
-            function close(done) {
+            const onScroll = (event) => { if (!bubble.contains(event.target)) place(); };
+            function close(done, act) {
                 document.removeEventListener('keydown', onKey, true);
                 window.removeEventListener('resize', place);
+                window.removeEventListener('scroll', onScroll, true);
                 root.remove();
                 running = null;
                 if (previousFocus && previousFocus.focus) { try { previousFocus.focus({ preventScroll: true }); } catch { /* sin foco */ } }
-                if (done && first) { fetch('/api/me/tour/done', { method: 'POST', credentials: 'include' }).catch(() => {}); }
-                resolve(done);
+                resolve({ done, act: act || 'skip' });
             }
             function onKey(event) {
-                if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); return; }
+                if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true, 'skip'); return; }
                 if (event.key === 'Tab') { // el foco se queda en la burbuja
                     const items = [...bubble.querySelectorAll('button')];
                     if (!items.length) return;
@@ -197,14 +240,38 @@
                 const act = btn.dataset.act;
                 if (act === 'next') { index = Math.min(screens.length - 1, index + 1); render(); }
                 else if (act === 'prev') { index = Math.max(0, index - 1); render(); }
-                else close(true); // skip | finish: se da por visto
+                else if (act === 'skipgroup') { index = Math.min(screens.length - 1, groupEnd()); render(); }
+                else close(true, act); // skip | finish | el que traiga la burbuja: se da por visto
             });
             document.addEventListener('keydown', onKey, true);
             window.addEventListener('resize', place);
+            window.addEventListener('scroll', onScroll, true);
             render();
+        });
+    }
+
+    // El recorrido de Inicio (primer ingreso): bienvenida + los pasos que esa persona ve + cierre.
+    // chain = true: el cierre ofrece «Seguir con mis pantallas» (el recorrido por dentro de cada una); entonces se cumple con 'chain'.
+    function start({ t, userName, companyName, first, startAt, chain }) {
+        if (running) return Promise.resolve(false);
+        const text = (key, params) => { let out = t(key); Object.entries(params || {}).forEach(([k, v]) => { out = out.split(`{${k}}`).join(String(v)); }); return out; };
+        ensureCss();
+        const steps = STEPS.filter((s) => boxOf(s.els(t)));
+        if (steps.length < MIN_STEPS) return Promise.resolve(false); // todavía hay poco que explicar: se espera a que tenga más (no se marca como visto)
+        const total = steps.length;
+        const screens = [
+            { kind: 'welcome', title: text('main.tourWelcomeTitle', { company: companyName || 'SGN', name: userName || '' }).replace(/,\s*$/, ''), what: text('main.tourWelcomeText', { n: total }), primary: { label: text('main.tourStart'), act: 'next' }, skip: true },
+            ...steps.map((s, i) => ({ kind: 'step', id: s.id, kicker: text('main.tourStep', { i: i + 1, n: total }), title: text(`main.tour${s.key}Title`), what: text(`main.tour${s.key}What`), whatLabel: true, example: text(`main.tour${s.key}Ex`), els: () => s.els(t), pos: s.pos, back: true, skip: true, primary: { label: text('main.tourAccept'), act: 'next' } })),
+            { kind: 'end', title: text('main.tourEndTitle', { name: userName || '' }).replace(/,\s*$/, ''), what: text(document.querySelector('#menu-mount a[href="MaterialApoyo-Recorrido.html"]') ? 'main.tourEndTextMat' : 'main.tourEndText'), primary: { label: text('main.tourFinish'), act: 'finish' }, links: chain ? [{ label: text('main.rpFromInicio'), act: 'chain' }] : [] },
+        ];
+        // «Verlo en pantalla» (Material de apoyo › Recorrido del sistema) abre el recorrido directo en el paso de esa tarjeta; si esa persona no ve ese paso, empieza por el principio
+        const wanted = startAt ? steps.findIndex((s) => s.id === startAt) : -1;
+        return run({ screens, text, index: wanted >= 0 ? wanted + 1 : 0 }).then((r) => {
+            if (r.done && first) { fetch('/api/me/tour/done', { method: 'POST', credentials: 'include' }).catch(() => {}); }
+            return r.act === 'chain' ? 'chain' : r.done;
         });
     }
     // la lista de pasos (para la página de Material de apoyo › Recorrido del sistema: mismos textos, mismo orden)
     const list = () => STEPS.map(({ id, key, icon }) => ({ id, key, icon }));
-    window.Recorrido = { start, list };
+    window.Recorrido = { start, run, list, shown, boxOf };
 })();

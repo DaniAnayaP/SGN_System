@@ -10602,6 +10602,24 @@
     "paShowOne": "Ver explicación",
     "paSeeAll": "‹ Ver toda la pantalla",
     "paOnlyThis": "Ver solo esta pantalla",
+    "rpPreparing": "Preparando el recorrido de «{name}»…",
+    "rpScreenOf": "Pantalla {i} de {n}",
+    "rpNoDescription": "Esta pantalla todavía no tiene una descripción escrita; te explico lo que tienes activo en ella.",
+    "rpIntroCount": "Te explico {n} cosas de esta pantalla, una por una. «Aceptar» pasa a la siguiente; «Saltar este grupo» se brinca las del mismo tipo.",
+    "rpNothing": "En esta pantalla no hay nada que explicar con tu acceso por ahora.",
+    "rpEndTitle": "Listo con «{name}»",
+    "rpEndText": "Ya conoces lo que tienes activo en esta pantalla. Si algo no te queda claro, enciende el Modo ayuda y toca cualquier cosa.",
+    "rpEndLast": "Ya recorriste las {n} pantallas de tus accesos. Para repasar una, búscala en Material de apoyo › Por Pantalla; y si algo no te queda claro, enciende el Modo ayuda.",
+    "rpNext": "Siguiente pantalla: {name}",
+    "rpEndHere": "Terminar aquí",
+    "rpDone": "Listo",
+    "rpSkipGroup": "Saltar este grupo",
+    "rpGroupCount": "{group} · {i} de {n}",
+    "rpAlso": "También ves:",
+    "rpFromInicio": "Seguir con mis pantallas",
+    "rpTourScreen": "Recorrer esta pantalla",
+    "rpTourCat": "Recorrer este apartado ({n})",
+    "rpTourAll": "Recorrer todos mis accesos",
     "tourEndTextMat": "Ya conoces tu pantalla. Cuando quieras repasarla, está en Material de apoyo › Recorrido del sistema; y si algo no te queda claro, enciende el Modo ayuda.",
     "mnNoAccess": "No tienes ninguna pestaña de notificaciones habilitada.",
     "noticeFullScreen": "Abrir en pantalla completa",
@@ -12000,6 +12018,18 @@
     "paPedir": {
       "what": "Abre una solicitud de Soporte ya escrita para pedir este acceso. La Mesa de ayuda lo revisa con tu administrador.",
       "example": "Pedir el acceso a «Actividades Activos»."
+    },
+    "ppRecorrer": {
+      "what": "Abre la pantalla de verdad y te la explica una cosa a la vez, oscureciendo lo demás: qué es, un ejemplo y «Aceptar» para pasar a la siguiente. Al terminar te ofrece la siguiente pantalla de tus accesos.",
+      "example": "Recorrer «Calibraciones» y ver, uno por uno, sus botones y columnas."
+    },
+    "rpRecorrerApartado": {
+      "what": "Recorre en cadena todas las pantallas que tienes activas en este apartado, una tras otra. Sales cuando quieras con «Omitir recorrido» o Esc.",
+      "example": "Recorrer Operaciones · 6 pantallas."
+    },
+    "rcRecorrerTodo": {
+      "what": "Recorre todos tus accesos, pantalla por pantalla, en el orden de tu menú. Sales cuando quieras con «Omitir recorrido» o Esc.",
+      "example": "Empezar con la primera pantalla de Catálogos y seguir hasta la última."
     },
     "mbMenu": {
       "what": "Abre «Todos mis botones»: la pantalla donde dejas programado cómo se abre cada botón al entrar (Departamento, Área y Centros de costo) y qué hace Salir. Solo ves lo que tienes activo.",

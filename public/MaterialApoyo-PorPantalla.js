@@ -33,6 +33,7 @@ function fichaHtml(screen, info) {
     return `<article class="pp-ficha" data-help-key="ppFicha">
         <header class="pp-fhead"><span class="pp-badge" aria-hidden="true"><i class="bx ${esc(screen.icon)}"></i></span>
             <div><h3>${esc(screen.label)}</h3><div class="pp-path">${esc(screen.catLabel)} › ${esc(screen.label)}</div></div>
+            <button type="button" class="btn pp-tour" data-pp-tour="${esc(screen.href)}" data-help-key="ppRecorrer">${esc(t('main.rpTourScreen'))}</button>
             <a class="btn btn-secondary pp-open" href="${esc(screen.href)}" data-help-key="ppAbrir">${esc(t('main.ppOpen'))}</a></header>
         ${info.description ? `<div class="pp-what"><div class="pp-q">${esc(t('main.tourWhat'))}</div><p>${esc(info.description)}</p></div>` : `<p class="admin-hint pp-nodesc">${esc(t('main.ppNoDescription'))}</p>`}
         ${total ? `<p class="admin-hint">${esc(t('main.ppActiveNote', { n: total }))}</p>${ScreenExplain.bodyHtml(info)}` : `<p class="pp-empty">${esc(t('main.ppNothing'))}</p>`}
@@ -82,8 +83,14 @@ function render() {
 }
 
 document.addEventListener('click', (event) => {
-    const b = event.target.closest && event.target.closest('.pp-screen');
-    if (b && $('pp-root') && $('pp-root').contains(b)) selectScreen(b.dataset.href);
+    const root = $('pp-root');
+    if (!root || !event.target.closest || !root.contains(event.target)) return;
+    const b = event.target.closest('.pp-screen');
+    if (b) { selectScreen(b.dataset.href); return; }
+    // «Recorrer esta pantalla»: la abre de verdad y la explica una cosa a la vez (RecorridoPantalla.js)
+    const tour = event.target.closest('[data-pp-tour]');
+    const s = tour && state.screens.find((x) => x.href === tour.dataset.ppTour);
+    if (s) Dashboard.startScreenTour([{ href: s.href, label: s.label, catLabel: s.catLabel }], 0);
 });
 document.addEventListener('input', (event) => {
     if (event.target && event.target.id === 'pp-q') { state.q = event.target.value; renderList(); }

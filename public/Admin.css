@@ -9676,6 +9676,10 @@ video.sc-att.big{ max-width: 100%; max-height: 360px; }
 .pp-fhead{ display: flex; flex-wrap: wrap; gap: 0.7rem; align-items: center; }
 .pp-fhead h3{ margin: 0; font-size: 1rem; } .pp-path{ font-size: 0.72rem; color: var(--color-text-secondary); }
 .pp-fhead .pp-open{ margin-left: auto; text-decoration: none; padding: 0.25rem 0.8rem; font-size: 0.74rem; }
+/* «Recorrer esta pantalla / este apartado»: va antes de «Abrir la pantalla» (el que queda a la derecha del todo) */
+.pp-fhead .pp-tour{ margin-left: auto; padding: 0.25rem 0.8rem; font-size: 0.74rem; }
+.pp-fhead .pp-tour + .pp-open{ margin-left: 0; }
+.rc-tools .rc-all{ padding-inline: 1rem; }
 .pp-badge{ width: 2.3rem; height: 2.3rem; flex: none; display: grid; place-items: center; border-radius: 0.7rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 16%, var(--color-surface)); color: var(--color-accent, #d05bcd); font-size: 1.25rem; }
 .pp-what{ padding: 0.5rem 0.7rem; border-radius: 0.7rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 10%, var(--color-surface)); } .pp-what p{ margin: 0; font-size: 0.8rem; }
 .pp-q{ font-size: 0.64rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-text-secondary); }

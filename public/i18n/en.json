@@ -10602,6 +10602,24 @@
     "paShowOne": "See explanation",
     "paSeeAll": "‹ See the whole screen",
     "paOnlyThis": "See only this screen",
+    "rpPreparing": "Getting the “{name}” tour ready…",
+    "rpScreenOf": "Screen {i} of {n}",
+    "rpNoDescription": "This screen has no written description yet; I will explain what you have active on it.",
+    "rpIntroCount": "I will explain {n} things on this screen, one by one. “Accept” moves to the next; “Skip this group” jumps over the ones of the same kind.",
+    "rpNothing": "There is nothing to explain on this screen with your access for now.",
+    "rpEndTitle": "Done with “{name}”",
+    "rpEndText": "You now know what you have active on this screen. If something is unclear, turn on Help mode and tap anything.",
+    "rpEndLast": "You went through all {n} screens of your accesses. To review one, look it up in Support material › By screen; and if something is unclear, turn on Help mode.",
+    "rpNext": "Next screen: {name}",
+    "rpEndHere": "Finish here",
+    "rpDone": "Done",
+    "rpSkipGroup": "Skip this group",
+    "rpGroupCount": "{group} · {i} of {n}",
+    "rpAlso": "You also see:",
+    "rpFromInicio": "Continue with my screens",
+    "rpTourScreen": "Tour this screen",
+    "rpTourCat": "Tour this section ({n})",
+    "rpTourAll": "Tour all my accesses",
     "tourEndTextMat": "You now know your screen. Whenever you want to review it, it is in Support Material › System Tour; and if something is not clear, turn on Help Mode.",
     "mnNoAccess": "You have no notification tab enabled.",
     "noticeFullScreen": "Open full screen",
@@ -12000,6 +12018,18 @@
     "paPedir": {
       "what": "Opens a ready-written Support request to ask for this access. The Help Desk checks it with your administrator.",
       "example": "Ask for access to “Asset Activities”."
+    },
+    "ppRecorrer": {
+      "what": "Opens the real screen and explains it one thing at a time, dimming the rest: what it is, an example and “Accept” to move on. When it ends it offers the next screen of your accesses.",
+      "example": "Tour “Calibrations” and see its buttons and columns one by one."
+    },
+    "rpRecorrerApartado": {
+      "what": "Tours, in a chain, all the screens you have active in this section, one after another. Leave whenever you want with “Skip tour” or Esc.",
+      "example": "Tour Operations · 6 screens."
+    },
+    "rcRecorrerTodo": {
+      "what": "Tours all your accesses, screen by screen, in the order of your menu. Leave whenever you want with “Skip tour” or Esc.",
+      "example": "Start with the first Catalogs screen and keep going to the last one."
     },
     "mbMenu": {
       "what": "Opens “All my buttons”: the screen where you set up how each button opens on entry (Department, Area and Cost Centers) and what Exit does. You only see what you have enabled.",

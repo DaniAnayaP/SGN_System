@@ -50,14 +50,14 @@ function groupOf(el, key) {
 }
 
 // Los elementos de la pantalla con su «nombre / qué es / ejemplo» (los del Modo ayuda), sin lo del marco del sistema (barra de arriba, menú, ruta).
-function collect(f) {
-    const w = f.contentWindow; const d = f.contentDocument;
+// keepEl = guardar también el elemento (`el`): el recorrido por dentro de la pantalla (RecorridoPantalla.js) lo resalta en la pantalla de verdad; la lectura escondida no lo guarda (queda en memoria por pantalla).
+function collectDoc(w, d, keepEl) {
     const root = d.querySelector('main') || d.body;
     const nodes = Array.from(root.querySelectorAll('[data-help-key], th, button, input:not([type="hidden"]), select, textarea, a.btn, [role="tab"]'));
     const seen = new Set();
     const groups = Object.fromEntries(GROUPS.map((g) => [g, []]));
     for (const el of nodes) {
-        if (el.closest('.top-bar, .barra-arriba, nav, #top-bar-actions') || el.closest(SHELL_KEYS.map((k) => `[data-help-key="${k}"]`).join(','))) continue;
+        if (el.closest('.top-bar, .barra-arriba, nav, #top-bar-actions, .sgn-tour') || el.closest(SHELL_KEYS.map((k) => `[data-help-key="${k}"]`).join(','))) continue;
         const inToolbar = !!el.closest('.data-table-zoom'); // los iconos de un grupo cerrado de la barra existen aunque no se vean: son de esta persona
         if (!inToolbar && el.getClientRects().length === 0) continue;
         const key = el.getAttribute('data-help-key') || '';
@@ -73,10 +73,10 @@ function collect(f) {
         const group = groupOf(el, key);
         // el texto genérico de una columna cualquiera («Es la columna X») no aporta: solo se lista su nombre
         const generic = el.tagName === 'TH' && !key && clean(c.what) === clean(w.Dashboard.t('help.genericColumnHeader.what', { name: c.name }));
-        groups[group].push({ name, what: clean(c.what), example: clean(c.example), generic, key });
+        groups[group].push({ name, what: clean(c.what), example: clean(c.example), generic, key, ...(keepEl ? { el } : {}) });
     }
     const description = (() => {
-        const page = (f.contentWindow.location.pathname.split('/').pop() || '').toLowerCase();
+        const page = (w.location.pathname.split('/').pop() || '').toLowerCase();
         const link = Array.from(d.querySelectorAll('#menu-mount a[href]')).find((a) => (a.getAttribute('href') || '').split('?')[0].toLowerCase() === page);
         if (!link) return '';
         try {
@@ -87,6 +87,9 @@ function collect(f) {
     })();
     return { groups, description };
 }
+// la pantalla escondida (iframe) / la pantalla en la que está la persona ahora mismo
+const collect = (f) => collectDoc(f.contentWindow, f.contentDocument, false);
+const collectLive = () => collectDoc(window, document, true);
 
 async function read(href) {
     if (cache.has(href)) return cache.get(href);
@@ -126,5 +129,5 @@ function bodyHtml(info, opts = {}) {
     }).join('');
 }
 
-window.ScreenExplain = { GROUPS, GROUP_ICON, read, countOf, bodyHtml, groupHtml };
+window.ScreenExplain = { GROUPS, GROUP_ICON, read, collectLive, countOf, bodyHtml, groupHtml };
 })();
