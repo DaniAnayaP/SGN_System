@@ -10620,6 +10620,14 @@
     "rpTourScreen": "Tour this screen",
     "rpTourCat": "Tour this section ({n})",
     "rpTourAll": "Tour all my accesses",
+    "anTitleOne": "You were given a new access",
+    "anTitleMany": "You were given {n} new accesses",
+    "anAnd": "and {n} more",
+    "anHint": "I will explain what it is and what it is for, one thing at a time. It takes a few minutes.",
+    "anTour": "Tour what is new",
+    "anLater": "Later",
+    "anScreenOf": "New access {i} of {n}",
+    "anScreenOne": "New access",
     "tourEndTextMat": "You now know your screen. Whenever you want to review it, it is in Support Material › System Tour; and if something is not clear, turn on Help Mode.",
     "mnNoAccess": "You have no notification tab enabled.",
     "noticeFullScreen": "Open full screen",
@@ -12030,6 +12038,10 @@
     "rcRecorrerTodo": {
       "what": "Tours all your accesses, screen by screen, in the order of your menu. Leave whenever you want with “Skip tour” or Esc.",
       "example": "Start with the first Catalogs screen and keep going to the last one."
+    },
+    "accesoNuevo": {
+      "what": "Notice that you were given access to new screens. “Tour what is new” opens each one and explains, one thing at a time, what you can do there. “Later” leaves it for 10 minutes; it does not go away until you take or skip the tour.",
+      "example": "You were given “Calibrations”: this notice appears and, when you accept, that screen opens and explains its buttons and columns."
     },
     "mbMenu": {
       "what": "Opens “All my buttons”: the screen where you set up how each button opens on entry (Department, Area and Cost Centers) and what Exit does. You only see what you have enabled.",

@@ -10620,6 +10620,14 @@
     "rpTourScreen": "Recorrer esta pantalla",
     "rpTourCat": "Recorrer este apartado ({n})",
     "rpTourAll": "Recorrer todos mis accesos",
+    "anTitleOne": "Te dieron un acceso nuevo",
+    "anTitleMany": "Te dieron {n} accesos nuevos",
+    "anAnd": "y {n} más",
+    "anHint": "Te explico qué es y para qué sirve, una cosa a la vez. Son unos minutos.",
+    "anTour": "Recorrer lo nuevo",
+    "anLater": "Más tarde",
+    "anScreenOf": "Acceso nuevo {i} de {n}",
+    "anScreenOne": "Acceso nuevo",
     "tourEndTextMat": "Ya conoces tu pantalla. Cuando quieras repasarla, está en Material de apoyo › Recorrido del sistema; y si algo no te queda claro, enciende el Modo ayuda.",
     "mnNoAccess": "No tienes ninguna pestaña de notificaciones habilitada.",
     "noticeFullScreen": "Abrir en pantalla completa",
@@ -12030,6 +12038,10 @@
     "rcRecorrerTodo": {
       "what": "Recorre todos tus accesos, pantalla por pantalla, en el orden de tu menú. Sales cuando quieras con «Omitir recorrido» o Esc.",
       "example": "Empezar con la primera pantalla de Catálogos y seguir hasta la última."
+    },
+    "accesoNuevo": {
+      "what": "Aviso de que te dieron acceso a pantallas nuevas. «Recorrer lo nuevo» abre cada una y te explica, una cosa a la vez, lo que puedes hacer ahí. «Más tarde» lo deja para dentro de 10 minutos; no se borra hasta que hagas o omitas el recorrido.",
+      "example": "Te activaron «Calibraciones»: aparece este aviso y, al aceptar, se abre esa pantalla y te explica sus botones y columnas."
     },
     "mbMenu": {
       "what": "Abre «Todos mis botones»: la pantalla donde dejas programado cómo se abre cada botón al entrar (Departamento, Área y Centros de costo) y qué hace Salir. Solo ves lo que tienes activo.",

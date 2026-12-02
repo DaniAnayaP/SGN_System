@@ -636,6 +636,8 @@ const {
     getUserUiScale,
     getUserTourPending,
     markUserTourDone,
+    getUserAccessSeen,
+    setUserAccessSeen,
     setUserUiScale,
     getJobPositionGrants,
     getJobPositionDepartments,
@@ -1415,6 +1417,23 @@ app.get('/api/me/tour', requireAuth, (req, res) => {
 });
 app.post('/api/me/tour/done', requireAuth, (req, res) => {
     markUserTourDone(req.user.sub);
+    res.json({ ok: true });
+});
+
+// --- Accesos nuevos (Daniel, 2026-12-02: «cada vez que se le agrega un acceso, le debe hacer ese recorrido… sin reiniciar sesión») ---------------------------------------------------------------------
+// El navegador calcula qué pantallas tiene hoy la persona en su departamento/área (su árbol) y las compara con las que ya conoce (user_access_seen); lo que sobra es un acceso nuevo. Aquí solo se guarda lo conocido,
+// por departamento/área: GET (null = nunca se guardó: la primera vez se anota en silencio, para no avisar de «todo» a quien ya trabajaba) y POST (reemplaza al terminar u omitir el recorrido de lo nuevo). Solo cuentas de una empresa.
+app.get('/api/me/access-seen', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const scope = String(req.query.scope || '');
+    if (!scope || scope.length > 120) return res.status(400).json({ code: 'ACCESS_SEEN_SCOPE', message: 'Falta el departamento y el área.' });
+    res.json({ seen: getUserAccessSeen(req.user.sub, scope) });
+});
+app.post('/api/me/access-seen', requireAuth, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const body = req.body || {};
+    if (!setUserAccessSeen(req.user.sub, body.scope, body.keys)) return res.status(400).json({ code: 'ACCESS_SEEN_INVALID', message: 'Esa lista de accesos no es válida.' });
     res.json({ ok: true });
 });
 

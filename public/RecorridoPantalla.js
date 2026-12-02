@@ -72,7 +72,9 @@ function screensOf(st, info) {
     const next = st.queue[st.at + 1] || null;
     const chain = st.queue.length > 1;
     const steps = stepsOf(info);
-    const kicker = chain ? `${t('main.rpScreenOf', { i: st.at + 1, n: st.queue.length })} · ${item.catLabel || ''}`.replace(/ · $/, '') : (item.catLabel || '');
+    // el recorrido de los accesos nuevos lo dice en el encabezado («Acceso nuevo 1 de 2»); el normal dice «Pantalla 1 de 5»
+    const lead = st.news ? (chain ? t('main.anScreenOf', { i: st.at + 1, n: st.queue.length }) : t('main.anScreenOne')) : (chain ? t('main.rpScreenOf', { i: st.at + 1, n: st.queue.length }) : '');
+    const kicker = [lead, item.catLabel || ''].filter(Boolean).join(' · ');
     const welcome = {
         kind: 'welcome', kicker, title: item.label, what: info.description || t('main.rpNoDescription'), whatLabel: !!info.description,
         note: steps.length ? t('main.rpIntroCount', { n: steps.length }) : t('main.rpNothing'), skip: true,
@@ -105,6 +107,8 @@ async function resume() {
         location.href = next.href;
     } else {
         clearState();
+        // el recorrido de lo nuevo se acabó (terminado, omitido o con Esc): esos accesos ya no son «nuevos» para esta persona
+        if (st.news && typeof Dashboard.markAccessNewsSeen === 'function') await Dashboard.markAccessNewsSeen(st.scope);
     }
 }
 

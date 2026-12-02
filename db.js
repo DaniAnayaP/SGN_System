@@ -809,6 +809,15 @@ db.exec(`
         sig        TEXT NOT NULL,
         PRIMARY KEY (user_id, href, table_key, sig)
     );
+    -- «Accesos nuevos» (Daniel, 2026-12-02: «cada vez que se le agrega un acceso, le debe hacer ese recorrido»): las pantallas que cada persona YA conoce en cada departamento/área (scope = 'depto/área'; keys = JSON con
+    -- las claves 'apartado/pantalla'). Lo que su árbol tiene hoy y no está aquí es un acceso nuevo para ella; se llena al terminar u omitir el recorrido de lo nuevo (o la primera vez que abre ese área, en silencio).
+    CREATE TABLE IF NOT EXISTS user_access_seen (
+        user_id    INTEGER NOT NULL,
+        scope      TEXT NOT NULL,
+        keys       TEXT NOT NULL DEFAULT '[]',
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, scope)
+    );
 `);
 // System-wide UI scale ("aumentar/disminuir el tamaño de todo el sistema")
 // — per ACCOUNT, not per browser/localStorage like lang/style/etc., so two
@@ -17189,6 +17198,24 @@ function getUserTourPending(userId) {
 function markUserTourDone(userId) {
     db.prepare("UPDATE users SET tour_done_at = COALESCE(tour_done_at, datetime('now')) WHERE id = ?").run(userId);
 }
+// ---- «Accesos nuevos»: lo que la persona ya conoce de cada departamento/área (ver la tabla user_access_seen y public/Dashboard.js checkAccessNews) --------------------------------------------------
+const ACCESS_SEEN_MAX_KEYS = 5000;
+const ACCESS_SEEN_MAX_KEY_LENGTH = 200;
+const ACCESS_SEEN_MAX_SCOPE_LENGTH = 120;
+// null = nunca se ha guardado nada de ese departamento/área (la primera vez se anota en silencio); si no, la lista de claves.
+function getUserAccessSeen(userId, scope) {
+    const row = db.prepare('SELECT keys FROM user_access_seen WHERE user_id = ? AND scope = ?').get(userId, scope);
+    if (!row) return null;
+    try { const parsed = JSON.parse(row.keys); return Array.isArray(parsed) ? parsed : []; } catch { return []; }
+}
+// Reemplaza lo conocido de ese departamento/área. Devuelve false si el dato no es válido (nada se guarda).
+function setUserAccessSeen(userId, scope, keys) {
+    if (typeof scope !== 'string' || !scope || scope.length > ACCESS_SEEN_MAX_SCOPE_LENGTH || !Array.isArray(keys) || keys.length > ACCESS_SEEN_MAX_KEYS) return false;
+    if (!keys.every((k) => typeof k === 'string' && k.length > 0 && k.length <= ACCESS_SEEN_MAX_KEY_LENGTH)) return false;
+    const unique = [...new Set(keys)];
+    db.prepare("INSERT INTO user_access_seen (user_id, scope, keys, updated_at) VALUES (?, ?, ?, datetime('now')) ON CONFLICT(user_id, scope) DO UPDATE SET keys = excluded.keys, updated_at = excluded.updated_at").run(userId, scope, JSON.stringify(unique));
+    return true;
+}
 function getUserUiScale(userId) {
     const row = db.prepare('SELECT ui_scale FROM users WHERE id = ?').get(userId);
     return row ? row.ui_scale : 4;
@@ -25655,6 +25682,8 @@ module.exports = {
     getUserUiScale,
     getUserTourPending,
     markUserTourDone,
+    getUserAccessSeen,
+    setUserAccessSeen,
     setUserUiScale,
     getJobPositionGrants,
     getJobPositionDepartments,

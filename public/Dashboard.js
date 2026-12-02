@@ -18285,6 +18285,7 @@ async function initDashboard(options = {}) {
             watchSupportRecording(); // la barra «Grabando» mientras la ventana de la grabadora graba
             refreshButtonModesCache(); // lo programado en Todos mis botones (Descargar, Crear) al día
             setTimeout(maybeStartScreenTour, 200); // el recorrido por dentro de las pantallas, si hay uno pendiente para esta
+            setTimeout(startAccessNews, 2500); // los accesos nuevos: se mira al abrir la pantalla y cada 90 s
         } else if (document.getElementById('sgn-shell-alert')?.getAttribute('role') === 'status') {
             clearShellAlert();
         }
@@ -19636,25 +19637,29 @@ async function maybeStartTour() {
 // ---- «Recorrido por dentro» de cada pantalla (Daniel, 2026-12-02): abre la pantalla de verdad y explica una cosa a la vez (RecorridoPantalla.js sobre el motor de Recorrido.js). Se arma una lista de pantallas (todos los accesos de la
 // persona, los de un apartado, o una sola) y se recorren en cadena: el avance va en sessionStorage (sgn_screen_tour) y cada pantalla lo retoma al terminar de arrancar (maybeStartScreenTour).
 // Las pantallas de Material de apoyo no entran: son la explicación misma.
-function tourScreenList(catId) {
+// Las pantallas que la persona tiene HOY en el departamento/área elegido (las de su árbol), cada una con su clave 'apartado/pantalla'. dynamic = su nombre es libre (un registro o análisis propio, un reporte guardado: sin `labelKey`).
+function accessSnapshot(catId) {
     const out = [];
-    const seen = new Set();
     (getPanelCategories() || []).forEach((cat) => {
         if (/^cat-material-apoyo/.test(cat.id) || (catId && cat.id !== catId)) return;
         const catLabel = cat.label || t(cat.labelKey, cat.labelParams || {}); // el nombre libre (registros o análisis propios, reportes guardados) viene en `label` sin `labelKey`
         (cat.submenu || []).forEach((s) => {
-            if (!s.href || s.href === '#' || s.sidebarHidden || seen.has(s.href) || /^MaterialApoyo-/i.test(s.href)) return; // sin las que la barra lateral esconde (como en Por Acceso)
-            seen.add(s.href);
-            out.push({ href: s.href, label: s.label || t(s.labelKey, s.labelParams || {}), catLabel, icon: s.icon || 'bx-window-alt' });
+            if (!s.href || s.href === '#' || s.sidebarHidden || /^MaterialApoyo-/i.test(s.href)) return; // sin las que la barra lateral esconde (como en Por Acceso)
+            out.push({ key: `${cat.id}/${s.id}`, href: s.href, label: s.label || t(s.labelKey, s.labelParams || {}), catLabel, icon: s.icon || 'bx-window-alt', dynamic: !s.labelKey });
         });
     });
     return out;
 }
+function tourScreenList(catId) {
+    const seen = new Set();
+    return accessSnapshot(catId).filter((s) => !seen.has(s.href) && seen.add(s.href)).map(({ href, label, catLabel, icon }) => ({ href, label, catLabel, icon }));
+}
 // Empieza el recorrido de esa lista (en la pantalla `at`): lleva a la pantalla y, ya lista, ahí arranca. Si ya está en ella, arranca aquí mismo.
-function startScreenTour(items, at = 0) {
+// meta.news = es el recorrido de los accesos nuevos: al terminarlo u omitirlo (RecorridoPantalla.js) esos accesos pasan a «ya conocidos» (markAccessNewsSeen).
+function startScreenTour(items, at = 0, meta = {}) {
     const queue = (items || []).filter((i) => i && i.href).map((i) => ({ href: i.href, label: i.label, catLabel: i.catLabel || '' }));
     if (!queue.length || !queue[at]) return;
-    try { sessionStorage.setItem('sgn_screen_tour', JSON.stringify({ queue, at, pending: true, ts: Date.now() })); } catch { showToast(t('main.msgLoadError'), 'error'); return; }
+    try { sessionStorage.setItem('sgn_screen_tour', JSON.stringify({ queue, at, pending: true, ts: Date.now(), ...(meta.news ? { news: true, scope: meta.scope || accessScope() } : {}) })); } catch { showToast(t('main.msgLoadError'), 'error'); return; }
     const page = (href) => { try { const u = new URL(href, location.href); return u.pathname.split('/').pop().toLowerCase() + u.search.toLowerCase(); } catch { return ''; } };
     if (page(queue[at].href) === location.pathname.split('/').pop().toLowerCase() + location.search.toLowerCase()) maybeStartScreenTour();
     else location.href = queue[at].href;
@@ -19675,6 +19680,139 @@ async function maybeStartScreenTour() {
         try { sessionStorage.removeItem('sgn_screen_tour'); } catch { /* sin almacenamiento */ }
     }
 }
+
+// ---- «Accesos nuevos» (Daniel, 2026-12-01 y 12-02: «cada vez que se le agrega un acceso, le debe hacer ese recorrido… si ya está dentro y se le activan accesos, le sale como prioridad, sin reiniciar sesión») ----------------------------
+// Qué pantallas ya conoce la persona en cada departamento/área lo guarda el servidor (user_access_seen); lo que su árbol tiene HOY y no está ahí es un acceso nuevo. Al abrir una pantalla y cada 90 s (con la pestaña a la vista) se vuelve a
+// leer su árbol en el servidor, sin recargar la pantalla; si hay algo nuevo sale AL MOMENTO una tarjeta con «Recorrer lo nuevo» (el recorrido por dentro de esas pantallas) y «Más tarde» (10 min). Se da por conocido al terminar u omitir
+// ese recorrido. La primera vez que se abre un departamento/área solo se anota lo que ya tiene (en silencio: no se avisa de «todo» a quien ya trabajaba). Los registros, análisis y reportes con nombre propio no cuentan.
+const ACCESS_NEWS_POLL_MS = 90000;
+const ACCESS_NEWS_SNOOZE_MS = 10 * 60 * 1000;
+const ACCESS_NEWS_SNOOZE_KEY = 'sgn_access_news_snooze';
+let accessSeen = { scope: '', keys: null }; // keys: Set de las claves conocidas, o null = nunca se ha guardado nada de ese departamento/área
+let accessNewsTimer = null;
+let accessNewsBusy = false;
+const accessScope = () => (selectedDepartment && selectedArea ? `${selectedDepartment}/${selectedArea}` : '');
+async function fetchAccessSeen(scope) {
+    try {
+        const res = await fetch(`${API_BASE}/me/access-seen?scope=${encodeURIComponent(scope)}`, { credentials: 'include', cache: 'no-store' });
+        if (!res.ok) return undefined; // sin respuesta: no se sabe, no se avisa
+        const data = await res.json();
+        return Array.isArray(data.seen) ? new Set(data.seen) : null;
+    } catch { return undefined; }
+}
+async function saveAccessSeen(scope, keys) {
+    try {
+        const res = await fetch(`${API_BASE}/me/access-seen`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ scope, keys }) });
+        return res.ok;
+    } catch { return false; }
+}
+// Su árbol de ahora mismo, leído de nuevo en el servidor (por si le activaron algo desde que abrió la pantalla), sin tocar lo que la pantalla ya dibujó: se calcula con el perfil nuevo y se devuelve el viejo.
+async function freshAccessSnapshot() {
+    try {
+        const [profileRes, modulesRes] = await Promise.all([
+            fetch(`${API_BASE}/me/business-profile`, { credentials: 'include', cache: 'no-store' }),
+            fetch(`${API_BASE}/business/contracted-modules`, { credentials: 'include', cache: 'no-store' }),
+        ]);
+        if (!profileRes.ok || !modulesRes.ok) return null;
+        const { profile } = await profileRes.json();
+        const { moduleKeys } = await modulesRes.json();
+        if (!profile || !Array.isArray(moduleKeys)) return null;
+        const previousProfile = cachedBusinessProfile;
+        const previousKeys = contractedModuleKeys;
+        cachedBusinessProfile = profile;
+        contractedModuleKeys = moduleKeys;
+        try { return accessSnapshot(); } finally { cachedBusinessProfile = previousProfile; contractedModuleKeys = previousKeys; }
+    } catch { return null; }
+}
+function screenTourBusy() {
+    if (document.querySelector('.sgn-tour')) return true; // un recorrido abierto (el de Inicio o el de una pantalla)
+    try { const st = JSON.parse(sessionStorage.getItem('sgn_screen_tour') || 'null'); return !!st && Date.now() - (st.ts || 0) < ACCESS_NEWS_SNOOZE_MS; } catch { return false; } // una cadena en marcha: no se interrumpe con el aviso
+}
+function accessNewsSnoozed() {
+    try { return Date.now() < Number(sessionStorage.getItem(ACCESS_NEWS_SNOOZE_KEY) || 0); } catch { return false; }
+}
+function hideAccessNewsCard() { document.getElementById('access-news-card')?.remove(); }
+function showAccessNewsCard(news, scope) {
+    if (!document.getElementById('access-news-css')) {
+        const style = document.createElement('style');
+        style.id = 'access-news-css';
+        style.textContent = `.access-news-card{position:fixed;right:1rem;bottom:1rem;z-index:9990;width:min(23rem,calc(100vw - 2rem));box-sizing:border-box;display:grid;gap:0.5rem;padding:0.9rem 1rem;border-radius:1.1rem;background:var(--color-surface,#fff);color:var(--color-text-primary,#2f2236);border:1px solid var(--color-accent,#c64fc2);box-shadow:0 16px 36px rgba(40,15,55,.3)}
+.access-news-card h2{margin:0;font-size:0.98rem;line-height:1.25;display:flex;gap:0.45rem;align-items:center}.access-news-card h2 i{color:var(--color-accent,#c64fc2);font-size:1.2rem}
+.access-news-card p{margin:0;font-size:0.8rem;line-height:1.4}.access-news-card .access-news-names{font-weight:600}.access-news-card .access-news-hint{color:var(--color-text-secondary,#76657d)}
+.access-news-card .access-news-acts{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;justify-content:flex-end}
+.access-news-card button{font:inherit;cursor:pointer;width:auto;height:auto}.access-news-card .access-news-go{border:1px solid var(--color-accent,#c64fc2);background:var(--color-accent,#c64fc2);color:var(--color-accent-text,#fff);border-radius:999px;font-size:0.8rem;font-weight:600;padding:0.42rem 1.1rem}
+.access-news-card .access-news-later{border:0;background:transparent;color:var(--color-text-secondary,#76657d);font-size:0.76rem;font-weight:600;text-decoration:underline;padding:0.3rem 0.2rem}`;
+        document.head.appendChild(style);
+    }
+    let card = document.getElementById('access-news-card');
+    if (!card) {
+        card = document.createElement('aside');
+        card.id = 'access-news-card';
+        card.className = 'access-news-card';
+        card.setAttribute('role', 'status');
+        card.setAttribute('aria-live', 'polite');
+        card.dataset.helpKey = 'accesoNuevo';
+        document.body.appendChild(card);
+    }
+    const shownNames = news.slice(0, 3).map((s) => s.label);
+    const more = news.length - shownNames.length;
+    const make = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; return el; };
+    const title = make('h2');
+    const icon = make('i', 'bx bx-bell-plus'); icon.setAttribute('aria-hidden', 'true');
+    title.append(icon, document.createTextNode(news.length === 1 ? t('main.anTitleOne') : t('main.anTitleMany', { n: news.length })));
+    const go = make('button', 'access-news-go', t('main.anTour')); go.type = 'button';
+    const later = make('button', 'access-news-later', t('main.anLater')); later.type = 'button';
+    const acts = make('div', 'access-news-acts'); acts.append(later, go);
+    card.replaceChildren(title, make('p', 'access-news-names', more > 0 ? `${shownNames.join(', ')} ${t('main.anAnd', { n: more })}` : shownNames.join(', ')), make('p', 'access-news-hint', t('main.anHint')), acts);
+    go.addEventListener('click', () => {
+        hideAccessNewsCard();
+        const seen = new Set();
+        startScreenTour(news.filter((s) => !seen.has(s.href) && seen.add(s.href)).map(({ href, label, catLabel }) => ({ href, label, catLabel })), 0, { news: true, scope });
+    });
+    later.addEventListener('click', () => {
+        hideAccessNewsCard();
+        try { sessionStorage.setItem(ACCESS_NEWS_SNOOZE_KEY, String(Date.now() + ACCESS_NEWS_SNOOZE_MS)); } catch { /* sin almacenamiento: el aviso vuelve en el siguiente chequeo */ }
+    });
+}
+// fresh = volver a leer el árbol en el servidor (el chequeo periódico); sin fresh se usa el que la pantalla ya cargó (al abrirla).
+async function checkAccessNews({ fresh = false } = {}) {
+    if (accessNewsBusy || currentRole === 'admin' || !currentUser || window.self !== window.top) return;
+    const scope = accessScope();
+    if (!scope) return;
+    accessNewsBusy = true;
+    try {
+        if (accessSeen.scope !== scope) {
+            const keys = await fetchAccessSeen(scope);
+            if (keys === undefined) return;
+            accessSeen = { scope, keys };
+        }
+        const snapshot = fresh ? await freshAccessSnapshot() : accessSnapshot();
+        const current = (snapshot || []).filter((s) => !s.dynamic);
+        if (!current.length) return; // todavía no hay árbol que comparar: no se anota nada (una lista vacía haría pasar todo después por «nuevo»)
+        if (accessSeen.keys === null) { // la primera vez en este departamento/área: se anota lo que ya tiene, en silencio
+            if (await saveAccessSeen(scope, current.map((s) => s.key))) accessSeen = { scope, keys: new Set(current.map((s) => s.key)) };
+            return;
+        }
+        const news = current.filter((s) => !accessSeen.keys.has(s.key));
+        if (!news.length) { hideAccessNewsCard(); return; }
+        if (accessNewsSnoozed() || screenTourBusy()) return;
+        showAccessNewsCard(news, scope);
+    } finally { accessNewsBusy = false; }
+}
+// Lo llama RecorridoPantalla.js al terminar u omitir el recorrido de lo nuevo: lo que su árbol tiene hoy pasa a «ya conocido».
+async function markAccessNewsSeen(scopeAtStart) {
+    const scope = accessScope();
+    if (!scope || (scopeAtStart && scopeAtStart !== scope)) return; // cambió de departamento/área en medio del recorrido: no se anota nada en el equivocado
+    const snapshot = (await freshAccessSnapshot()) || accessSnapshot(); // el árbol de ahora (la pantalla pudo cargarse antes de que le dieran el acceso)
+    const keys = snapshot.filter((s) => !s.dynamic).map((s) => s.key);
+    if (keys.length && await saveAccessSeen(scope, keys)) accessSeen = { scope, keys: new Set(keys) };
+    hideAccessNewsCard();
+}
+function startAccessNews() {
+    if (accessNewsTimer || currentRole === 'admin' || window.self !== window.top) return;
+    checkAccessNews();
+    accessNewsTimer = setInterval(() => { if (!document.hidden) checkAccessNews({ fresh: true }); }, ACCESS_NEWS_POLL_MS);
+}
 // ¿Le corresponde a esta persona la tarjeta de ese paso en Material de apoyo › Recorrido del sistema? Los pasos de la barra de arriba salen solo si tiene ese botón en el árbol (los demás los ve cualquiera).
 function tourStepAllowed(id) {
     if (id === 'conecta') return hasMainButtonPermission('btn-mensajes');
@@ -19689,6 +19827,8 @@ window.Dashboard = {
     tourScreenList,
     startScreenTour,
     maybeStartScreenTour,
+    checkAccessNews,
+    markAccessNewsSeen,
     // Material de apoyo › Por Pantalla: el «nombre / qué es / ejemplo» que el Modo ayuda daría a un elemento (el mismo texto, en el mismo idioma)
     describeHelpElement: findHelpModeContent,
     ensureColumnMinWidth,
