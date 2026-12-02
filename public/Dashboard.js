@@ -1614,6 +1614,18 @@ function getPanelCategories() {
     return HIDE_EMPTY_CATEGORIES_IN.has(selectedDepartment) ? categories.filter((cat) => cat.submenu.length) : categories;
 }
 
+// Material de apoyo › Por Acceso (Daniel, 2026-12-02): TODAS las pantallas del departamento/área elegido por apartado, con `allowed` (las que esa persona sí tiene) para mostrar también las que no (bloqueadas, «pídelo»). A diferencia de
+// getPanelCategories, no deja fuera las que su árbol no cubre; sí deja fuera las marcadores de lugar (href «#»), las que solo existen para el árbol de permisos (permissionOnly) y las que la barra lateral esconde.
+function getAreaAccessTree() {
+    if (!menuData || !selectedDepartment || !selectedArea) return [];
+    return effectiveAreaCategories(menuData).map((cat) => ({
+        ...cat,
+        submenu: (cat.submenu || [])
+            .filter((s) => !s.permissionOnly && !s.sidebarHidden && s.href && s.href !== '#')
+            .map((s) => ({ ...s, allowed: sidebarScreenAllowed(cat, s) })),
+    }));
+}
+
 // Most areas' full names are already short enough to show as-is; a few
 // (e.g. "ISO 9001:2015 Sistema de Gestión de Calidad") are long enough to
 // need a dedicated abbreviation instead of just truncating with ellipsis —
@@ -19724,6 +19736,7 @@ window.Dashboard = {
     get selectedDepartment() { return selectedDepartment; },
     get selectedArea() { return selectedArea; },
     getPanelCategories,
+    getAreaAccessTree,
     watchLabelFit,
     setPageActions, clearPageActions, // la franja de botones fija de una pantalla (Mi App, Apps Nuestros Clientes)
     autoAbbrLadder, // la escalera de abreviaturas de un nombre (la usan los botones que se achican, p. ej. los de Registros Información)

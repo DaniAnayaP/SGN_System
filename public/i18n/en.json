@@ -628,6 +628,9 @@
     "catMaterialApoyoPorPantalla": "By Screen",
     "catMaterialApoyoPorPantallaAbbr1": "By Screen",
     "catMaterialApoyoPorPantallaAbbr2": "Screen",
+    "catMaterialApoyoPorAcceso": "By Access",
+    "catMaterialApoyoPorAccesoAbbr1": "By Access",
+    "catMaterialApoyoPorAccesoAbbr2": "Access",
     "ourSupportMaterial": "Our Support Material",
     "ourSupportMaterialAbbr1": "Support Material",
     "ourSupportMaterialAbbr2": "Supp. Material",
@@ -10583,6 +10586,22 @@
     "ppGroupHint_other": "Other items on the screen.",
     "ppOtherColumns": "Other columns",
     "ppOtherNames": "Others",
+    "paTitle": "By access",
+    "paLead": "Your menu just as you have it. Pick a section, a screen or a group of items and we explain everything you have active there. What you do not have shows with a lock.",
+    "paShowLocked": "Also show what I do not have",
+    "paPick": "Pick a section or a screen from the menu on the left.",
+    "paOf": "{n} of {m}",
+    "paCatSummary": "You have {n} of {m} screens of this section",
+    "paCatHint": "Open a screen to see its explanation; it is read when you open it.",
+    "paNoneHave": "You have no active screen in this section.",
+    "paLockedTitle": "What you do not have active",
+    "paLocked": "Not active for you",
+    "paLockedMsg": "You do not have this access active. If you need it, ask for it: the Help Desk checks it with your administrator. If your company has not contracted it yet, they will tell you.",
+    "paAsk": "Ask for this access",
+    "paAskSummary": "I need access to “{name}” ({cat}).",
+    "paShowOne": "See explanation",
+    "paSeeAll": "‹ See the whole screen",
+    "paOnlyThis": "See only this screen",
     "tourEndTextMat": "You now know your screen. Whenever you want to review it, it is in Support Material › System Tour; and if something is not clear, turn on Help Mode.",
     "mnNoAccess": "You have no notification tab enabled.",
     "noticeFullScreen": "Open full screen",
@@ -11953,6 +11972,34 @@
     "ppGrupo": {
       "what": "A group of items of the screen. It opens and closes with a tap; the number is how many there are.",
       "example": "“Columns · 14”: open it and read what each one says."
+    },
+    "paPagina": {
+      "what": "Your menu just as you have it, with the explanation of what you pick on the right. It only explains what you have active; the rest shows with a lock.",
+      "example": "You pick “Operations” and see how many of its screens you have and what each one is."
+    },
+    "paApartado": {
+      "what": "A section of the menu (Catalogs, Operations, Management…). Tapping it opens its list and on the right you see how many of its screens you have.",
+      "example": "Operations · 6 of 9."
+    },
+    "paPantalla": {
+      "what": "A screen you do have. Tapping it shows on the right everything you have active on it.",
+      "example": "Operations › Temperatures."
+    },
+    "paBloqueada": {
+      "what": "A screen you do not have active (it has a lock). You can see its name and ask for it.",
+      "example": "Management › Asset Activities."
+    },
+    "paGrupo": {
+      "what": "A group of items of the chosen screen (buttons, columns, filters…). Tapping it shows only that group; the number is how many there are.",
+      "example": "Columns · 14."
+    },
+    "paBloqueados": {
+      "what": "Shows or hides in the list the screens you do not have active.",
+      "example": "Off: you only see your accesses."
+    },
+    "paPedir": {
+      "what": "Opens a ready-written Support request to ask for this access. The Help Desk checks it with your administrator.",
+      "example": "Ask for access to “Asset Activities”."
     },
     "mbMenu": {
       "what": "Opens “All my buttons”: the screen where you set up how each button opens on entry (Department, Area and Cost Centers) and what Exit does. You only see what you have enabled.",

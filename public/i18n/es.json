@@ -628,6 +628,9 @@
     "catMaterialApoyoPorPantalla": "Por Pantalla",
     "catMaterialApoyoPorPantallaAbbr1": "Por Pantalla",
     "catMaterialApoyoPorPantallaAbbr2": "Pantalla",
+    "catMaterialApoyoPorAcceso": "Por Acceso",
+    "catMaterialApoyoPorAccesoAbbr1": "Por Acceso",
+    "catMaterialApoyoPorAccesoAbbr2": "Acceso",
     "ourSupportMaterial": "Nuestro Material de Apoyo",
     "ourSupportMaterialAbbr1": "Material de Apoyo",
     "ourSupportMaterialAbbr2": "Material Apoyo",
@@ -10583,6 +10586,22 @@
     "ppGroupHint_other": "Otros elementos de la pantalla.",
     "ppOtherColumns": "Otras columnas",
     "ppOtherNames": "Otros",
+    "paTitle": "Por acceso",
+    "paLead": "Tu menú tal como lo tienes. Elige un apartado, una pantalla o un grupo de elementos y te explicamos todo lo que tienes activo ahí. Lo que no tienes sale con candado.",
+    "paShowLocked": "Mostrar también lo que no tengo",
+    "paPick": "Elige un apartado o una pantalla del menú de la izquierda.",
+    "paOf": "{n} de {m}",
+    "paCatSummary": "Tienes {n} de {m} pantallas de este apartado",
+    "paCatHint": "Abre una pantalla para ver su explicación; se lee cuando la abres.",
+    "paNoneHave": "No tienes ninguna pantalla activa en este apartado.",
+    "paLockedTitle": "Lo que no tienes activo",
+    "paLocked": "No lo tienes activo",
+    "paLockedMsg": "No tienes activo este acceso. Si lo necesitas, pídelo: la Mesa de ayuda lo revisa con tu administrador. Si tu empresa aún no lo tiene contratado, te lo dirán.",
+    "paAsk": "Pedir este acceso",
+    "paAskSummary": "Necesito acceso a «{name}» ({cat}).",
+    "paShowOne": "Ver explicación",
+    "paSeeAll": "‹ Ver toda la pantalla",
+    "paOnlyThis": "Ver solo esta pantalla",
     "tourEndTextMat": "Ya conoces tu pantalla. Cuando quieras repasarla, está en Material de apoyo › Recorrido del sistema; y si algo no te queda claro, enciende el Modo ayuda.",
     "mnNoAccess": "No tienes ninguna pestaña de notificaciones habilitada.",
     "noticeFullScreen": "Abrir en pantalla completa",
@@ -11953,6 +11972,34 @@
     "ppGrupo": {
       "what": "Un grupo de elementos de la pantalla. Se abre y se cierra con un toque; el número es cuántos hay.",
       "example": "«Columnas · 14»: abre y lees qué dice cada una."
+    },
+    "paPagina": {
+      "what": "Tu menú tal como lo tienes, con la explicación de lo que elijas a la derecha. Solo explica lo que tienes activo; lo demás sale con candado.",
+      "example": "Eliges «Operaciones» y ves cuántas pantallas tienes de él y qué es cada una."
+    },
+    "paApartado": {
+      "what": "Un apartado del menú (Catálogos, Operaciones, Gestión…). Al tocarlo se abre su lista y a la derecha ves cuántas pantallas tienes de él.",
+      "example": "Operaciones · 6 de 9."
+    },
+    "paPantalla": {
+      "what": "Una pantalla que sí tienes. Al tocarla ves a la derecha todo lo que tienes activo en ella.",
+      "example": "Operaciones › Temperaturas."
+    },
+    "paBloqueada": {
+      "what": "Una pantalla que no tienes activa (lleva candado). Puedes ver cómo se llama y pedirla.",
+      "example": "Gestión › Actividades Activos."
+    },
+    "paGrupo": {
+      "what": "Un grupo de elementos de la pantalla elegida (botones, columnas, filtros…). Al tocarlo ves solo ese grupo; el número es cuántos hay.",
+      "example": "Columnas · 14."
+    },
+    "paBloqueados": {
+      "what": "Muestra u oculta en la lista las pantallas que no tienes activas.",
+      "example": "Apagado: solo ves tus accesos."
+    },
+    "paPedir": {
+      "what": "Abre una solicitud de Soporte ya escrita para pedir este acceso. La Mesa de ayuda lo revisa con tu administrador.",
+      "example": "Pedir el acceso a «Actividades Activos»."
     },
     "mbMenu": {
       "what": "Abre «Todos mis botones»: la pantalla donde dejas programado cómo se abre cada botón al entrar (Departamento, Área y Centros de costo) y qué hace Salir. Solo ves lo que tienes activo.",
