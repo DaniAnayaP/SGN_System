@@ -6136,6 +6136,8 @@
     "an2IsSameCol": "equals",
     "an2IsNotSameCol": "does not equal",
     "an2OtherCol": "The other column it is compared with",
+    "an2CondFileCols": "Columns of this file",
+    "an2CondBaseCols": "Columns of the analysis (same row)",
     "an2RemoveCond": "Remove condition",
     "an2NoConds": "No conditions: every row of the file is taken.",
     "an2AddCond": "Add condition",
@@ -6199,6 +6201,7 @@
     "anErr_COL_KEY": "The key is not linked to a column of the file.",
     "anErr_COL_VALUE": "Choose which column of the file to take.",
     "anErr_COL_COND": "A condition uses a column the file does not have.",
+    "anErr_COL_COND_BASE": "A condition uses a column of the analysis that is no longer one of its base columns. Change it or remove that condition.",
     "anErr_COL_NOT_FOUND": "That column does not exist in the file.",
     "anColClass": "Classification",
     "anColClassNone": "No classification",
@@ -17328,16 +17331,16 @@
       "example": "you give «Stock» the green."
     },
     "analisis_fdCondCol": {
-      "what": "The file's column this condition is about.",
-      "example": "the «Site» column."
+      "what": "The column this condition is about: one of THIS file, or one of the ANALYSIS (what the row being built already carries, for example its category). With an analysis column, the row only gets a value if it meets the condition.",
+      "example": "the file's «Site» column, or the analysis' «Category»."
     },
     "analisis_fdCondNot": {
       "what": "«is» takes only the rows with any of the values you pick; «is not» takes all except those. «equals» compares with ANOTHER column of the same row (instead of a fixed value): it takes the rows where both columns say the same thing; «does not equal» takes the rows where they differ.",
       "example": "you pick «is not» and «Test»: everything except the test rows comes in. · «Old code» «does not equal» «New code»: only the rows where the code changed come in."
     },
     "analisis_fdCondOther": {
-      "what": "The other column of the file it is compared with. It is checked row by row; upper/lower case, accents and extra spaces do not matter, and two empty cells count as equal.",
-      "example": "«Old UOM» against «Updated UOM»."
+      "what": "The other column it is compared with: of this file (checked row by row of the file) or of the analysis (compared with what the analysis row being built holds). Upper/lower case, accents and extra spaces do not matter, and two empty cells count as equal.",
+      "example": "«Old UOM» against «Updated UOM» of the file; or the file's «UOM» against the analysis' «UOM»."
     },
     "analisis_fdDelCond": {
       "what": "Removes this condition: the file brings back the rows it was leaving out.",
@@ -19030,7 +19033,7 @@
       "example": "Site ← Site, Code ← Code."
     },
     "anFdConds": {
-      "what": "Conditions to take only some rows of the file: “column is any of these options” or “column is NOT any of them” (everything except what you chose: a new value that arrives later is included on its own). You can also compare a column with ANOTHER one of the same row: “equals” / “does not equal”. Between two conditions you choose “and” or “or” (left to right). There can be none.",
+      "what": "Conditions to take only some rows of the file: “column is any of these options” or “column is NOT any of them” (everything except what you chose: a new value that arrives later is included on its own). You can also compare a column with ANOTHER one of the same row: “equals” / “does not equal”. And conditions can look at columns of the ANALYSIS (like a SUMIFS between the two files): the analysis row only gets a value if it meets them, or the file only adds up what matches what that row carries. Between two conditions you choose “and” or “or” (left to right). There can be none.",
       "example": "Subinventory is FAR. · Subinventory is not FAR (any other one is taken, even if it is added later). · Old code does not equal New code."
     },
     "anFdAgg": {

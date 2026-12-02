@@ -8482,7 +8482,7 @@ function anCheckDesign(req, design) {
         if (!cols) return { error: 'COL_REGISTRY', field: c.id };
         if (c.valueCols.some((v) => !cols.has(v))) return { error: 'COL_NOT_FOUND', field: c.id };
         if ((c.live || []).length) { const reg = regs.find((r) => r.key === c.registry); const have = new Set(reg ? analysisSources.liveOptions(clientId, isTestAccount, reg).map((o) => o.id) : []); if (c.live.some((id) => !have.has(id))) return { error: 'COL_NOT_FOUND', field: c.id }; }
-        if (c.conds.some((x) => !cols.has(x.col) || (x.other && !cols.has(x.other)))) return { error: 'COL_COND', field: c.id };
+        if (c.conds.some((x) => (!x.b && !cols.has(x.col)) || (x.other && !x.ob && !cols.has(x.other)))) return { error: 'COL_COND', field: c.id }; // las columnas del análisis (b / ob) ya se revisaron con las columnas base
         for (const b of keyBase) {
             const mapped = c.keyMap.find((k) => k.base === b.col);
             const fileCol = mapped ? mapped.file : (c.registry === design.baseRegistry ? b.col : null);

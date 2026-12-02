@@ -6135,6 +6135,8 @@
     "an2IsSameCol": "es igual a",
     "an2IsNotSameCol": "no es igual a",
     "an2OtherCol": "La otra columna con la que se compara",
+    "an2CondFileCols": "Columnas de este archivo",
+    "an2CondBaseCols": "Columnas del análisis (del mismo renglón)",
     "an2RemoveCond": "Quitar condición",
     "an2NoConds": "Sin condiciones: se toman todos los renglones del archivo.",
     "an2AddCond": "Agregar condición",
@@ -6198,6 +6200,7 @@
     "anErr_COL_KEY": "Falta ligar la llave con una columna del archivo.",
     "anErr_COL_VALUE": "Elige qué columna del archivo se trae.",
     "anErr_COL_COND": "Una condición usa una columna que el archivo no tiene.",
+    "anErr_COL_COND_BASE": "Una condición usa una columna del análisis que ya no es una de sus columnas base. Cámbiala o quita esa condición.",
     "anErr_COL_NOT_FOUND": "Esa columna no existe en el archivo.",
     "anColClass": "Clasificación",
     "anColClassNone": "Sin clasificación",
@@ -17328,16 +17331,16 @@
       "example": "a «Existencias» le pones verde."
     },
     "analisis_fdCondCol": {
-      "what": "La columna del archivo sobre la que va esta condición.",
-      "example": "la columna «Sitio»."
+      "what": "La columna sobre la que va esta condición: una de ESTE archivo, o una del ANÁLISIS (lo que ya trae el renglón que se arma, por ejemplo su categoría). Con una columna del análisis, el renglón solo trae valor si cumple la condición.",
+      "example": "la columna «Sitio» del archivo, o la «Categoría» del análisis."
     },
     "analisis_fdCondNot": {
       "what": "«es» toma solo los renglones con alguno de los valores que elijas; «no es» toma todos menos esos. «es igual a» compara con OTRA columna del mismo renglón (en vez de un valor fijo): toma los renglones donde las dos columnas dicen lo mismo; «no es igual a» toma donde dicen algo distinto.",
       "example": "eliges «no es» y «Prueba»: entra todo menos los renglones de prueba. · «Código anterior» «no es igual a» «Código nuevo»: entran solo los renglones donde el código cambió."
     },
     "analisis_fdCondOther": {
-      "what": "La otra columna del archivo con la que se compara. Se revisa renglón por renglón; no importan mayúsculas, acentos ni espacios de más, y dos celdas vacías cuentan como iguales.",
-      "example": "«UDM anterior» contra «UDM actualizado»."
+      "what": "La otra columna con la que se compara: de este archivo (se revisa renglón por renglón del archivo) o del análisis (se compara con lo que vale en el renglón del análisis que se está armando). No importan mayúsculas, acentos ni espacios de más, y dos celdas vacías cuentan como iguales.",
+      "example": "«UDM anterior» contra «UDM actualizado» del archivo; o la «UDM» del archivo contra la «UDM» del análisis."
     },
     "analisis_fdDelCond": {
       "what": "Quita esta condición: el archivo vuelve a traer los renglones que ella dejaba fuera.",
@@ -19030,7 +19033,7 @@
       "example": "Sitio ← Sitio, Código ← Código."
     },
     "anFdConds": {
-      "what": "Condiciones para tomar solo algunos renglones del archivo: «columna es alguna de estas opciones» o «columna NO es ninguna de ellas» (todo menos lo elegido: si después llega un valor nuevo, entra solo). También puedes comparar una columna con OTRA del mismo renglón: «es igual a» / «no es igual a». Entre dos condiciones eliges «y» u «o» (de izquierda a derecha). Puede haber ninguna.",
+      "what": "Condiciones para tomar solo algunos renglones del archivo: «columna es alguna de estas opciones» o «columna NO es ninguna de ellas» (todo menos lo elegido: si después llega un valor nuevo, entra solo). También puedes comparar una columna con OTRA del mismo renglón: «es igual a» / «no es igual a». Y las condiciones pueden mirar columnas del ANÁLISIS (como un SUMAR.SI.CONJUNTO entre los dos archivos): el renglón del análisis solo trae valor si las cumple, o el archivo solo suma lo que coincide con lo que trae ese renglón. Entre dos condiciones eliges «y» u «o» (de izquierda a derecha). Puede haber ninguna.",
       "example": "Subinventario es FAR. · Subinventario no es FAR (entra cualquier otro, aunque se agregue después). · Código anterior no es igual a Código nuevo."
     },
     "anFdAgg": {

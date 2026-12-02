@@ -69,7 +69,11 @@ function repointDesign(raw, oldKey, newKey, maps, registryKeys) {
         for (const b of d.base) { const to = dim(b.col); if (!to) return { skip: 'COLUMN', detail: b.col }; renames[`ref_${b.col}`] = `ref_${to}`; b.col = to; }
     }
     for (const c of d.columns) {
-        if (baseWasOld) c.keyMap.forEach((k) => { const to = dim(k.base); if (to) k.base = to; });
+        if (baseWasOld) {
+            c.keyMap.forEach((k) => { const to = dim(k.base); if (to) k.base = to; });
+            // las condiciones que miran columnas del análisis (b / ob) siguen a su columna base
+            c.conds.forEach((x) => { if (x.b) { const to = dim(x.col); if (to) x.col = to; } if (x.other && x.ob) { const to = dim(x.other); if (to) x.other = to; } });
+        }
         if (c.registry !== oldKey) continue;
         c.registry = newKey;
         const valueCols = [];
@@ -82,8 +86,8 @@ function repointDesign(raw, oldKey, newKey, maps, registryKeys) {
         c.valueCols = valueCols;
         for (const k of c.keyMap) { const to = dim(k.file); if (!to) return { skip: 'COLUMN', detail: k.file }; k.file = to; }
         for (const x of c.conds) {
-            const to = dim(x.col); if (!to) return { skip: 'COLUMN', detail: x.col }; x.col = to;
-            if (x.other) { const toO = dim(x.other); if (!toO) return { skip: 'COLUMN', detail: x.other }; x.other = toO; }
+            if (!x.b) { const to = dim(x.col); if (!to) return { skip: 'COLUMN', detail: x.col }; x.col = to; } // (las del análisis ya se pasaron arriba junto con la base)
+            if (x.other && !x.ob) { const toO = dim(x.other); if (!toO) return { skip: 'COLUMN', detail: x.other }; x.other = toO; }
         }
         if ((c.live || []).length) {
             if (c.live.some((id) => id !== 'last') || !maps.periods.size) return { skip: 'LIVE' };
@@ -102,7 +106,7 @@ function missingColumns(design, tables) {
     if (design.base.some((b) => !baseCols.has(b.col))) return 'base';
     for (const c of design.columns) {
         const cols = has(c.registry);
-        if (c.valueCols.some((v) => !cols.has(v)) || c.conds.some((x) => !cols.has(x.col) || (x.other && !cols.has(x.other)))) return c.id;
+        if (c.valueCols.some((v) => !cols.has(v)) || c.conds.some((x) => (!x.b && !cols.has(x.col)) || (x.other && !x.ob && !cols.has(x.other)))) return c.id;
     }
     return null;
 }

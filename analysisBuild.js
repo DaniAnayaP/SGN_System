@@ -114,6 +114,84 @@ function maskOf(table, conds) {
     return mask;
 }
 
+// Los renglones del archivo de cada grupo de llave, juntos: order = posiciones de los renglones del archivo ordenadas por grupo; los del grupo k van de start[k] a start[k + 1].
+function rowsByGroup(g) {
+    if (g.order) return g;
+    const n = g.gid.length;
+    const start = new Int32Array(g.count + 1);
+    for (let i = 0; i < n; i += 1) start[g.gid[i] + 1] += 1;
+    for (let k = 0; k < g.count; k += 1) start[k + 1] += start[k];
+    const fill = start.slice(0, g.count);
+    const order = new Int32Array(n);
+    for (let i = 0; i < n; i += 1) { order[fill[g.gid[i]]] = i; fill[g.gid[i]] += 1; }
+    g.order = order; g.start = start;
+    return g;
+}
+// Las condiciones que miran al renglón del análisis (Daniel, 2026-12-01: «sumar.si.conjunto» entre los dos archivos): el valor de cada renglón del análisis se arma con los renglones de SU grupo de llave que cumplen
+// todo (de izquierda a derecha, «y» / «o»), donde cada condición puede ser:
+//   · solo del archivo (columna del archivo contra opciones u otra columna del archivo): ya viene resuelta por renglón del archivo (maskOf);
+//   · solo del análisis (columna del análisis contra opciones u otra columna del análisis): vale igual para todos los renglones del archivo de ese renglón del análisis;
+//   · de las dos (columna del archivo contra columna del análisis): se compara con lo que vale en ESE renglón del análisis.
+// conds = [{ i, o, lb, ob, set, or, not }]: i y o son posiciones en el archivo, o en rows[].vals si lb / ob. Devuelve un valor (o null) por renglón del análisis.
+function pairValues(conds, table, valueIdx, agg, g, at, rows) {
+    const src = table.rows;
+    rowsByGroup(g);
+    const { order, start } = g;
+    const hasRight = (c) => c.o >= 0;
+    const rightBase = (c) => hasRight(c) && c.ob;
+    const fileOnly = conds.map((c) => !c.lb && !rightBase(c));
+    const baseOnly = conds.map((c) => c.lb && (!hasRight(c) || rightBase(c)));
+    const fileHits = conds.map((c, n) => (fileOnly[n] ? maskOf(table, [{ i: c.i, o: c.o, set: c.set, or: false, not: c.not }]) : null));
+    const bhit = new Uint8Array(conds.length);
+    const bnorm = new Array(conds.length);
+    const out = new Array(rows.length);
+    for (let r = 0; r < rows.length; r += 1) {
+        const id = at[r];
+        if (id < 0) { out[r] = null; continue; }
+        const vals = rows[r].vals;
+        for (let n = 0; n < conds.length; n += 1) {
+            const c = conds[n];
+            if (fileOnly[n]) continue;
+            if (baseOnly[n]) { const a = norm(vals[c.i]); let hit = hasRight(c) ? a === norm(vals[c.o]) : c.set.has(a); if (c.not) hit = !hit; bhit[n] = hit ? 1 : 0; }
+            else bnorm[n] = norm(c.lb ? vals[c.i] : vals[c.o]); // el lado del análisis de una condición que compara archivo contra análisis
+        }
+        let cnt = 0; let nn = 0; let sum = 0; let min = Infinity; let max = -Infinity; let firstV;
+        for (let p = start[id]; p < start[id + 1]; p += 1) {
+            const i = order[p];
+            const row = src[i];
+            let ok = true;
+            for (let n = 0; n < conds.length; n += 1) {
+                const c = conds[n];
+                let hit;
+                if (fileOnly[n]) hit = fileHits[n][i] === 1;
+                else if (baseOnly[n]) hit = bhit[n] === 1;
+                else { hit = norm(row[c.lb ? c.o : c.i]) === bnorm[n]; if (c.not) hit = !hit; }
+                ok = n === 0 ? hit : (c.or ? ok || hit : ok && hit);
+            }
+            if (!ok) continue;
+            cnt += 1;
+            if (agg === 'count') continue;
+            for (let k = 0; k < valueIdx.length; k += 1) {
+                const raw = row[valueIdx[k]];
+                if (agg === 'first') { if (firstV === undefined && raw !== null && raw !== undefined && raw !== '') firstV = raw; continue; }
+                const x = parseNum(raw);
+                if (x === null) continue;
+                nn += 1; sum += x;
+                if (x < min) min = x;
+                if (x > max) max = x;
+            }
+        }
+        if (!cnt) out[r] = null;
+        else if (agg === 'count') out[r] = cnt;
+        else if (agg === 'first') out[r] = firstV === undefined ? null : firstV;
+        else if (!nn) out[r] = null;
+        else if (agg === 'sum') out[r] = round6(sum);
+        else if (agg === 'avg') out[r] = round6(sum / nn);
+        else out[r] = agg === 'min' ? min : max;
+    }
+    return out;
+}
+
 // Los valores de UNA columna nueva, uno por renglón del análisis. rows = [{ tuple }] con la llave de cada renglón (ya normalizada); keyBase = las columnas base llave, en orden.
 // ctx (opcional) = { base: new Map() }: lo que se reutiliza entre las columnas de una misma versión. Devuelve { values } o { error, field }.
 function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
@@ -129,13 +207,29 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
     }
     const valueIdx = valueIndexes(col, table, idx);
     if (!valueIdx.length && col.agg !== 'count') return { error: 'COL_VALUE', field: col.id };
+    // Cada condición mira una columna del ARCHIVO (b ausente) o una columna del ANÁLISIS, la del renglón que se está armando (b: true); y la compara con opciones (values) o con otra columna (other, y ob: true si esa es del análisis).
+    // baseKeys = las columnas base del análisis, en el orden de rows[].vals.
+    const baseKeys = (ctx && ctx.baseKeys) || [];
     const conds = [];
+    let withBase = false;
     for (const c of col.conds || []) {
-        if (!idx.has(c.col) || (c.other && !idx.has(c.other))) return { error: 'COL_COND', field: col.id };
-        conds.push({ i: idx.get(c.col), o: c.other ? idx.get(c.other) : -1, set: new Set((c.values || []).map(norm)), or: c.join === 'or', not: c.not === true });
+        const L = c.b ? baseKeys.indexOf(c.col) : (idx.has(c.col) ? idx.get(c.col) : -1);
+        if (L < 0) return { error: c.b ? 'COL_COND_BASE' : 'COL_COND', field: col.id };
+        let R = -1;
+        if (c.other) { R = c.ob ? baseKeys.indexOf(c.other) : (idx.has(c.other) ? idx.get(c.other) : -1); if (R < 0) return { error: c.ob ? 'COL_COND_BASE' : 'COL_COND', field: col.id }; }
+        if (c.b || (c.other && c.ob)) withBase = true;
+        conds.push({ i: L, o: R, lb: c.b === true, ob: !!c.other && c.ob === true, set: new Set((c.values || []).map(norm)), or: c.join === 'or', not: c.not === true });
     }
     const agg = AGGS2.includes(col.agg) ? col.agg : 'sum';
     const g = groupsOf(table, keyIdx);
+    // a qué grupo de la tabla corresponde cada renglón del análisis (una vez por tabla y llave, no por columna)
+    let at = ctx ? ctx.base.get(g) : null;
+    if (!at) {
+        at = new Int32Array(rows.length);
+        for (let i = 0; i < rows.length; i += 1) { const id = g.map.get(rows[i].tuple); at[i] = id === undefined ? -1 : id; }
+        if (ctx) ctx.base.set(g, at);
+    }
+    if (withBase) return { values: pairValues(conds, table, valueIdx, agg, g, at, rows) }; // alguna condición mira al renglón del análisis: se revisa renglón por renglón del análisis
     const mask = conds.length ? maskOf(table, conds) : null;
     const src = table.rows;
     const gid = g.gid;
@@ -160,13 +254,6 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
             if (min && x < min[id]) min[id] = x;
             if (max && x > max[id]) max[id] = x;
         }
-    }
-    // a qué grupo de la tabla corresponde cada renglón del análisis (una vez por tabla y llave, no por columna)
-    let at = ctx ? ctx.base.get(g) : null;
-    if (!at) {
-        at = new Int32Array(rows.length);
-        for (let i = 0; i < rows.length; i += 1) { const id = g.map.get(rows[i].tuple); at[i] = id === undefined ? -1 : id; }
-        if (ctx) ctx.base.set(g, at);
     }
     const values = new Array(rows.length);
     for (let i = 0; i < rows.length; i += 1) {
@@ -204,7 +291,7 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS } = {}) {
     }
     const columns = base.map((b) => ({ key: `ref_${b.col}`, group: 'reference', ...(DIM_KEYS.includes(b.col) ? { dim: b.col } : {}), label: baseTable.columns[idx.get(b.col)].label, isKey: true === b.key, srcCol: b.col }));
     const extra = [];
-    const ctx = { base: new Map() }; // lo que comparten las columnas de esta versión
+    const ctx = { base: new Map(), baseKeys: base.map((b) => b.col) }; // lo que comparten las columnas de esta versión (y qué columna base es cada una de rows[].vals)
     for (const col of design.columns || []) {
         const out = columnValues(col, tables, design.baseRegistry, keyBase, rows, ctx);
         if (out.error) return out;

@@ -153,6 +153,7 @@ function normalizeV2(src, registryKeys) {
         base.push({ col, key: !!b && b.key === true });
     }
     if (!base.some((b) => b.key)) return { error: 'BASE_KEY', field: 'base' };
+    const baseCols = new Set(base.map((b) => b.col));
     const dedupe = src.dedupe === 'con' ? 'con' : 'sin';
     const columns = [];
     const ids = new Set();
@@ -169,16 +170,21 @@ function normalizeV2(src, registryKeys) {
         for (const cond of (Array.isArray(c.conds) ? c.conds : []).slice(0, MAX_CONDS)) {
             const col = cleanText(cond && cond.col, 40);
             if (!COL_KEY_RE.test(col)) continue;
-            // «es igual a otra columna» (Daniel, 2026-12-01): en vez de opciones, compara con otra columna del MISMO renglón del archivo (other = la clave de esa columna)
+            // Una condición mira una columna del archivo o, con b: true, una columna del ANÁLISIS (una de sus columnas base; «sumar.si.conjunto» entre los dos archivos, Daniel 2026-12-01).
+            const b = !!cond && cond.b === true;
+            if (b && !baseCols.has(col)) return { error: 'COL_COND_BASE', field: 'columns' };
+            // «es igual a otra columna» (Daniel, 2026-12-01): en vez de opciones, compara con otra columna (other; ob: true si esa es del análisis)
             const other = cond && cond.other ? cleanText(cond.other, 40) : '';
             if (other) {
-                if (!COL_KEY_RE.test(other) || other === col) return { error: 'COL_COND', field: 'columns' }; // una columna contra sí misma no dice nada
-                conds.push({ col, other, ...(cond.not === true ? { not: true } : {}), join: conds.length && cond.join === 'or' ? 'or' : 'and' }); // not: true = «no es igual a» esa columna
+                const ob = cond.ob === true;
+                if (!COL_KEY_RE.test(other) || (other === col && ob === b)) return { error: 'COL_COND', field: 'columns' }; // una columna contra sí misma no dice nada
+                if (ob && !baseCols.has(other)) return { error: 'COL_COND_BASE', field: 'columns' };
+                conds.push({ col, ...(b ? { b: true } : {}), other, ...(ob ? { ob: true } : {}), ...(cond.not === true ? { not: true } : {}), join: conds.length && cond.join === 'or' ? 'or' : 'and' }); // not: true = «no es igual a» esa columna
                 continue;
             }
             const values = [...new Set((Array.isArray(cond && cond.values) ? cond.values : []).map((v) => cleanText(v, 120)).filter((v) => v !== ''))].slice(0, MAX_COND_VALUES);
             if (!values.length) continue;
-            conds.push({ col, values, ...(cond.not === true ? { not: true } : {}), join: conds.length && cond.join === 'or' ? 'or' : 'and' }); // not: true = «no es» (todo menos esas opciones)
+            conds.push({ col, ...(b ? { b: true } : {}), values, ...(cond.not === true ? { not: true } : {}), join: conds.length && cond.join === 'or' ? 'or' : 'and' }); // not: true = «no es» (todo menos esas opciones)
         }
         let id = cleanText(c.id, 20).replace(/[^a-zA-Z0-9_]/g, '');
         if (!id || ids.has(id)) id = `c${columns.length + 1}`;
