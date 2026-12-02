@@ -22,7 +22,7 @@ function loadScreens() {
         (cat.submenu || []).forEach((s) => {
             if (!s.href || s.href === '#' || s.href.split('?')[0] === SELF || seenHref.has(s.href)) return;
             seenHref.add(s.href);
-            out.push({ catId: cat.id, catLabel: t(cat.labelKey, cat.labelParams || {}), catIcon: cat.icon || 'bx-folder', href: s.href, label: t(s.labelKey, s.labelParams || {}), icon: s.icon || 'bx-window-alt' });
+            out.push({ catId: cat.id, catLabel: cat.label || t(cat.labelKey, cat.labelParams || {}), catIcon: cat.icon || 'bx-folder', href: s.href, label: s.label || t(s.labelKey, s.labelParams || {}), icon: s.icon || 'bx-window-alt' });
         });
     });
     return out;

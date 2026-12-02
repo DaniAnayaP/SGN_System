@@ -20,12 +20,13 @@ const state = { q: '', showLocked: true, cats: [], sel: null, group: '', open: n
 function loadTree() {
     const seen = new Set();
     return (Dashboard.getAreaAccessTree() || []).map((cat) => {
-        const catLabel = t(cat.labelKey, cat.labelParams || {});
+        // el nombre libre (un registro o análisis propio, un reporte guardado) viene en `label` y SIN clave de traducción: igual que el menú, gana el literal (t(undefined) tira un error y deja la pantalla en blanco)
+        const catLabel = cat.label || t(cat.labelKey, cat.labelParams || {});
         const screens = [];
         (cat.submenu || []).forEach((s) => {
             if (s.href.split('?')[0] === SELF || seen.has(s.href)) return;
             seen.add(s.href);
-            screens.push({ href: s.href, label: t(s.labelKey, s.labelParams || {}), icon: s.icon || 'bx-window-alt', allowed: !!s.allowed, catId: cat.id, catLabel });
+            screens.push({ href: s.href, label: s.label || t(s.labelKey, s.labelParams || {}), icon: s.icon || 'bx-window-alt', allowed: !!s.allowed, catId: cat.id, catLabel });
         });
         screens.sort((a, b) => Number(b.allowed) - Number(a.allowed)); // primero las que sí tiene (el orden del menú se conserva dentro de cada grupo)
         return { id: cat.id, label: catLabel, icon: cat.icon || 'bx-folder', screens };
