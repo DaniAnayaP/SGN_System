@@ -47,6 +47,8 @@ async function loadMyAccess() {
             historyEndpoint: isAdmin ? '/api/business/me/contract-change-log' : '/api/business/me/grant-change-log',
             visibleGrants: isAdmin ? data.giroGrants : data.contractGrants,
             mainIncluded: isAdmin,
+            // El diseño de tabla del «Otorgar Accesos» (Daniel, 2026-12-03): Acceso · En Web · En App · Quién lo da. El administrador ve su contrato (Plan / Adicional / No contratado); un usuario, de dónde le viene cada acceso (Puesto / Adicional).
+            tableLayout: true, tableSource: isAdmin ? 'contract' : 'person',
         });
         await tree.init(data.jobPositionGrants || [], [], data.grants || []);
     } catch {

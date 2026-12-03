@@ -203,8 +203,11 @@
         // «Otorgar Accesos» de una persona en TABLA (Daniel, 2026-11-30, «la selección sea como tipo tabla»): un encabezado fijo (Acceso · En Web · En App · Quién lo da) y cada fila en esas columnas; el marcador de Web va en su
         // columna (un clic lo activa o lo quita, como siempre) y el de App en la suya. Las dos columnas de costo (solo «—» en la cuenta del cliente) no se dibujan. Solo clientTricolor; las demás pantallas siguen como estaban.
         tableLayout = false,
+        // tableLayout solo: lo que dice «Quién lo da». 'person' (por omisión) = el árbol de una persona (Puesto / Adicional); 'contract' = el de la compañía (Implementación › Contratado, solo lectura): Plan / Adicional / No contratado.
+        tableSource = 'person',
     } = {}) {
         const asTable = !!tableLayout && mode === 'clientTricolor';
+        const contractSource = asTable && tableSource === 'contract';
         let sectionsData = [];
         // Versión de lo que se ha marcado: sube con cada alta o baja en los conjuntos de permisos de este árbol (TrackedSet). Sirve para no repetir cuentas pesadas (el conjunto efectivo del cliente y las
         // reglas de Relación de Accesos) en los dibujos que no cambian nada, como abrir o cerrar un nodo: antes cada clic las rehacía completas y eso era lo lento.
@@ -703,9 +706,9 @@
             let srcKind = '';
             let srcText = '';
             if (limit) { srcKind = 'limit'; srcText = limit.textContent; limit.remove(); }
-            else if (colorSlot && colorSlot.color === 'green') { srcKind = 'plan'; srcText = t('main.permSrcPlan'); }
-            else if (colorSlot && colorSlot.color === 'yellow') { srcKind = isNew ? 'nuevo' : 'extra'; srcText = t(isNew ? 'main.permSrcNew' : 'main.permSrcExtra'); }
-            else if (colorSlot && colorSlot.color === 'red') { srcKind = 'none'; srcText = '—'; }
+            else if (colorSlot && colorSlot.color === 'green') { srcKind = 'plan'; srcText = t(contractSource ? 'main.permSrcContractPlan' : 'main.permSrcPlan'); }
+            else if (colorSlot && colorSlot.color === 'yellow') { srcKind = isNew ? 'nuevo' : 'extra'; srcText = t(isNew ? 'main.permSrcNew' : (contractSource ? 'main.permSrcContractExtra' : 'main.permSrcExtra')); }
+            else if (colorSlot && colorSlot.color === 'red') { srcKind = contractSource ? 'limit' : 'none'; srcText = contractSource ? t('main.permSrcContractNone') : '—'; }
             else if (colorSlot) { srcKind = 'mixed'; srcText = t('main.permSrcMixed'); }
             else { srcKind = 'none'; srcText = '—'; }
             const src = document.createElement('span');

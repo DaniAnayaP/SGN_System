@@ -78,7 +78,7 @@ async function drawTree() {
     if (!container || !window.PermissionCostTree) return;
     const order = await fetch('/api/business/permission-order', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const classOverrides = await fetch('/api/business/permission-classifications', { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.overrides) || null).catch(() => null);
-    tree = window.PermissionCostTree.create(container, { order, classOverrides, mode: 'clientTricolor', interactive: false, visibleGrants: data.tree.giroGrants, mainIncluded: true });
+    tree = window.PermissionCostTree.create(container, { order, classOverrides, mode: 'clientTricolor', interactive: false, visibleGrants: data.tree.giroGrants, mainIncluded: true, tableLayout: true, tableSource: 'contract' });
     await tree.init(data.tree.planGrants || [], [], data.tree.additionalGrants || []);
 }
 async function load(quiet, withTree) {
