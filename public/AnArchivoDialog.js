@@ -47,7 +47,7 @@ function suggestKeyMap(design, regKey, editing) {
 }
 function initialState(design, editId) {
     const editing = editId ? (design.columns || []).find((c) => c.id === editId) : null;
-    const regs = st.sources || [];
+    const regs = (st.sources || []).filter((r) => r.key !== '@lista');
     if (editing) {
         const keyMap = {};
         (design.base || []).filter((b) => b.key).forEach((b) => { const m = (editing.keyMap || []).find((k) => k.base === b.col); keyMap[b.col] = m ? m.file : (editing.registry === design.baseRegistry ? b.col : ''); });
@@ -95,7 +95,7 @@ function liveBlock(d) {
     return `<div class="an-live-group" data-help-key="anFdLive"><span class="an-live-title">${esc(t('main.an2LiveTitle'))}</span><div class="an-valcols">${chipsFor('l', live.map((o) => ({ value: o.id, label: `⟳ ${liveName(o)}` })), (v) => picked.includes(v), 'data-fd-live')}</div>${picked.length ? `<span class="an-live-today">${esc(t('main.an2LiveToday', { label: today }))}</span><span class="an-dim">${esc(t('main.an2LiveHint'))}</span>` : ''}</div><span class="an-live-title">${esc(t('main.an2FixedTitle'))}</span>`;
 }
 function formHtml(d, design) {
-    const regs = st.sources || [];
+    const regs = (st.sources || []).filter((r) => r.key !== '@lista');
     const reg = sourceOf(d.registry);
     const cols = colsOf(reg);
     const valueFirst = [...cols.filter((c) => c.kind === 'value'), ...cols.filter((c) => c.kind !== 'value')];
@@ -268,43 +268,97 @@ function openFileColumn(editId) {
 }
 
 // ---------------------------------------------------------------------------------------------- «Columnas base»
+// Qué columnas lleva el análisis, cuáles son llave y si llevan duplicados. Con lista propia las columnas salen de la lista (tres estados: fuera / columna / llave); si no, del archivo base.
+// Cambiar las llaves toca a las columnas «De un archivo» que ya existen (Daniel, 2026-12-03):
+//   · llave NUEVA → cada archivo consultado pregunta con qué columna suya se liga (se propone la que se llama parecido) antes de guardar;
+//   · llave QUITADA → se avisa qué columnas cambian (ya no se ligan con ella) y se pide confirmar.
+// Todo queda pendiente (como cualquier cambio de columnas) hasta «Actualizar».
 function openBase() {
     const design = st.design;
     if (!design || !design.baseRegistry) return;
+    const L = window.AnLista;
+    const isList = design.baseRegistry === '@lista';
     const src = sourceOf(design.baseRegistry);
     const all = colsOf(src).filter((c) => c.kind !== 'load');
     let base = (design.base || []).map((b) => ({ ...b }));
     let dedupe = design.dedupe === 'con' ? 'con' : 'sin';
-    const html = `<h3>${esc(t('main.an2BaseTitle'))}</h3><p class="admin-hint">${esc(kit.regName(src) || '')}</p>
-        <p class="reg-field-label">${esc(t('main.an2BaseCols'))}</p><div class="an-basecols" id="bd-cols"></div>
-        <p class="reg-field-label">${esc(t('main.an2RowsOfKey'))}</p>
-        <div class="an-opts"><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="sin"><span><b>${esc(t('main.an2NoDup'))}</b></span></label><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="con"><span><b>${esc(t('main.an2Dup'))}</b><small>${esc(t('main.an2DupHint'))}</small></span></label></div>
-        <p class="admin-error" id="bd-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_baseSave">${esc(t('main.an2Save'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+    const oldKeys = (design.base || []).filter((b) => b.key).map((b) => b.col);
+    const labelOf = (key) => (all.find((c) => c.key === key) || {}).label || key;
+    const html = `<h3>${esc(t('main.an2BaseTitle'))}</h3>
+        <div data-bd-step="0">
+            <p class="admin-hint">${esc(kit.regName(src) || '')}</p>
+            <p class="reg-field-label">${esc(t(isList ? 'main.anNwKeyTitle' : 'main.an2BaseCols'))}</p><div class="an-basecols" id="bd-cols"></div>
+            <p class="admin-hint">${esc(t('main.anNwKeyHelp'))}</p>
+            <p class="reg-field-label">${esc(t('main.an2RowsOfKey'))}</p>
+            <div class="an-opts"><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="sin"><span><b>${esc(t('main.an2NoDup'))}</b></span></label><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="con"><span><b>${esc(t('main.an2Dup'))}</b><small>${esc(t(isList ? 'main.anNwDupListHint' : 'main.an2DupHint'))}</small></span></label></div>
+            <p class="admin-error" id="bd-error" role="alert" hidden></p>
+            <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_baseSave">${esc(t('main.an2Save'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>
+        </div>
+        <div data-bd-step="1" hidden></div>`;
     modal(html, (overlay, close) => {
-        const labelOf = (key) => (all.find((c) => c.key === key) || {}).label || key;
-        const err = (text) => { const el = overlay.querySelector('#bd-error'); el.textContent = text; el.hidden = !text; };
+        const $ = (sel) => overlay.querySelector(sel);
+        const err = (text) => { const el = $('#bd-error'); el.textContent = text; el.hidden = !text; };
         overlay.querySelectorAll('input[name="bd-dedupe"]').forEach((r) => { r.checked = r.value === dedupe; r.addEventListener('change', () => { dedupe = r.value; }); });
-        const draw = () => {
-            const chosen = new Set(base.map((b) => b.col));
-            const rest = all.filter((c) => !chosen.has(c.key));
-            overlay.querySelector('#bd-cols').innerHTML = `${base.map((b) => `<span class="an-bchip${b.key ? ' an-bchip-key' : ''}"><label class="an-bname" data-help-key="analisis_baseCol"><input type="checkbox" data-an-bcol="${esc(b.col)}" checked><span>${esc(labelOf(b.col))}</span></label><button type="button" class="an-bkey${b.key ? ' on' : ''}" data-an-bkey="${esc(b.col)}" data-help-key="analisis_baseKey" aria-pressed="${b.key ? 'true' : 'false'}">${esc(t('main.an2Key'))}</button></span>`).join('')}${rest.length ? `<span class="an-addwrap"><button type="button" class="an-bchip an-bchip-add" data-an-bmore data-help-key="analisis_baseAdd" aria-haspopup="true">${esc(t('main.an2AddCol'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-bmenu" hidden>${rest.map((c) => `<button type="button" data-an-bpick="${esc(c.key)}" data-help-key="analisis_basePick">${esc(c.label)}</button>`).join('')}</span></span>` : ''}`;
+        const chips = L.mountChips($('#bd-cols'), { t, mode: isList ? 'list' : 'file', getCols: () => all, getBase: () => base, onChange: (b) => { base = b; err(''); chips.draw(); } });
+        chips.draw();
+        const step = (n) => { overlay.querySelectorAll('[data-bd-step]').forEach((el) => { el.hidden = Number(el.dataset.bdStep) !== n; }); };
+        const save = async (columns, btn) => {
+            if (btn) btn.disabled = true;
+            try { await P.saveColumns(columns, { base, dedupe }); close(); } catch (e) { if (btn) btn.disabled = false; err(P.errorText(e.body)); step(0); }
         };
-        overlay.addEventListener('click', (event) => {
-            const keyBtn = event.target.closest('[data-an-bkey]'); const pick = event.target.closest('[data-an-bpick]'); const more = event.target.closest('[data-an-bmore]'); const box = event.target.closest('[data-an-bcol]');
-            const menu = overlay.querySelector('.an-bmenu');
-            if (menu && !more) menu.hidden = true;
-            if (keyBtn) { const b = base.find((x) => x.col === keyBtn.dataset.anBkey); if (b) { b.key = !b.key; draw(); } }
-            else if (pick) { base.push({ col: pick.dataset.anBpick, key: false }); draw(); }
-            else if (more && menu) { menu.hidden = !menu.hidden; event.stopPropagation(); }
-            else if (box) { event.preventDefault(); base = base.filter((x) => x.col !== box.dataset.anBcol); draw(); }
-        });
-        draw();
-        overlay.querySelector('[data-an-go]').addEventListener('click', async (event) => {
+        // con qué columna de OTRO archivo se propone ligar una llave: la que se llama igual o parecido
+        const guessFile = (regKey, baseKey) => {
+            const cols = colsOf(sourceOf(regKey));
+            const bl = labelOf(baseKey);
+            return (cols.find((c) => kit.fold(c.label) === kit.fold(bl)) || cols.find((c) => synKey(c.label) && synKey(c.label) === synKey(bl)) || {}).key || '';
+        };
+        $('[data-an-go]').addEventListener('click', (event) => {
             const btn = event.currentTarget;
-            if (!base.some((b) => b.key)) { err(t('main.an2NeedKey')); return; }
-            btn.disabled = true; err('');
-            try { await P.saveColumns(design.columns || [], { base, dedupe }); close(); } catch (e) { btn.disabled = false; err(P.errorText(e.body)); }
+            const keys = base.filter((b) => b.key).map((b) => b.col);
+            if (!keys.length) { err(t('main.an2NeedKey')); return; }
+            err('');
+            const added = keys.filter((k) => !oldKeys.includes(k));
+            const dropped = oldKeys.filter((k) => !keys.includes(k));
+            const cols = design.columns || [];
+            const sameFile = (c) => c.registry === design.baseRegistry; // las columnas del mismo archivo base se ligan solas, con la misma columna
+            const external = cols.filter((c) => !sameFile(c));
+            const groups = [...new Set(external.map((c) => c.registry))];
+            const hurt = dropped.length ? cols.filter((c) => (c.keyMap || []).some((k) => dropped.includes(k.base))) : [];
+            if (!added.length && !dropped.length) { save(cols, btn); return; } // las llaves no cambiaron (solo columnas o duplicados): las columnas «De un archivo» quedan como están
+            if (!cols.length || ((!added.length || !external.length) && !hurt.length)) {
+                // nada que ligar ni que avisar: se guarda tal cual (las columnas del mismo archivo base se ajustan solas)
+                const next = cols.map((c) => (sameFile(c) ? { ...c, keyMap: keys.map((k) => ({ base: k, file: k })) } : { ...c, keyMap: (c.keyMap || []).filter((k) => keys.includes(k.base)) }));
+                save(next, btn);
+                return;
+            }
+            // paso 2: ligar las llaves nuevas y confirmar las que se quitan
+            const picks = {};
+            groups.forEach((reg) => { picks[reg] = {}; added.forEach((k) => { picks[reg][k] = guessFile(reg, k); }); });
+            const regLabel = (reg) => kit.regName(sourceOf(reg)) || reg;
+            const rowsHtml = groups.map((reg) => added.map((k) => {
+                const fileCols = colsOf(sourceOf(reg));
+                const names = external.filter((c) => c.registry === reg).map((c) => c.label).join(', ');
+                return `<label class="an-bs-row"><span>${esc(t('main.anBsLinkRow', { key: labelOf(k), file: regLabel(reg) }))}<small>${esc(t('main.anBsLinkCols', { cols: names }))}</small></span><select data-bs-reg="${esc(reg)}" data-bs-key="${esc(k)}" data-help-key="analisis_baseLink"><option value="">${esc(t('main.anBsPick'))}</option>${fileCols.map((c) => `<option value="${esc(c.key)}"${picks[reg][k] === c.key ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select></label>`;
+            }).join('')).join('');
+            const dropHtml = dropped.length && hurt.length ? `<p class="an-bs-warn" data-help-key="analisis_baseDrop">${esc(t('main.anBsDropNote', { keys: dropped.map(labelOf).join(', '), cols: hurt.map((c) => c.label).join(', ') }))}</p>` : '';
+            $('[data-bd-step="1"]').innerHTML = `${added.length && groups.length ? `<p class="reg-field-label">${esc(t('main.anBsLinkTitle'))}</p><p class="admin-hint">${esc(t('main.anBsLinkNote'))}</p>${rowsHtml}` : ''}${dropHtml}
+                <p class="admin-error" data-bs-error role="alert" hidden></p>
+                <div class="admin-form-actions"><button type="button" class="btn" data-bs-apply>${esc(t('main.anBsApply'))}</button><button type="button" class="btn btn-secondary" data-bs-back>${esc(t('main.anNwBack'))}</button></div>`;
+            step(1);
+            const stepEl = $('[data-bd-step="1"]');
+            const apply = stepEl.querySelector('[data-bs-apply]');
+            const refresh = () => { apply.disabled = groups.some((reg) => added.some((k) => !picks[reg][k])); };
+            stepEl.querySelectorAll('select[data-bs-reg]').forEach((sel) => sel.addEventListener('change', () => { picks[sel.dataset.bsReg][sel.dataset.bsKey] = sel.value; refresh(); }));
+            refresh();
+            stepEl.querySelector('[data-bs-back]').addEventListener('click', () => step(0));
+            apply.addEventListener('click', () => {
+                const next = cols.map((c) => {
+                    if (sameFile(c)) return { ...c, keyMap: keys.map((k) => ({ base: k, file: k })) };
+                    const kept = (c.keyMap || []).filter((k) => keys.includes(k.base));
+                    return { ...c, keyMap: keys.map((k) => kept.find((x) => x.base === k) || { base: k, file: (picks[c.registry] || {})[k] || '' }) };
+                });
+                save(next, apply);
+            });
         });
     });
 }

@@ -58,6 +58,10 @@ function syncTabTools(show, canAdd, hasPanel) {
 }
 const tableOf = (id) => wrapperOf(id)?.querySelector('table.data-table');
 const registryByKey = (k) => st.registries.find((r) => r.key === k) || (st.sources || []).find((r) => r.key === k);
+// Análisis con lista propia (Daniel, 2026-12-03): los renglones y las llaves salen de la lista que la persona cargó. Para las ventanas la lista es un archivo más (@lista) con sus columnas.
+const isListAn = () => !!(st.analysis && st.analysis.design && st.analysis.design.baseRegistry === '@lista');
+const listSource = (design) => ({ key: '@lista', kind: 'lista', status: 'active', nameKey: 'main.anLlListMenu', columns: ((design.list && design.list.columns) || []).map((c) => ({ key: c.key, label: c.label, kind: 'text' })), live: [] });
+const listKeysText = () => { const d = (st.analysis && st.analysis.design) || {}; const cols = (d.list && d.list.columns) || []; return (d.base || []).filter((b) => b.key).map((b) => (cols.find((c) => c.key === b.col) || { label: b.col }).label).join(' + '); };
 
 (async function init() {
     try {
@@ -91,6 +95,7 @@ async function load() {
     st.design = JSON.parse(JSON.stringify(st.analysis.design));
     restoreWork(); // los cambios de columnas que quedaron sin aplicar en esta pestaña
     try { st.sources = (await window.AnalysisKit.loadSources()).registries || []; } catch { st.sources = []; }
+    if (isListAn()) st.sources = [...st.sources, listSource(st.analysis.design)];
     renderHead();
 }
 const liveExtraction = () => ({ id: 0, version: 0, live: true, status: 'vigente', createdAt: '', createdBy: '' });
@@ -99,11 +104,23 @@ function renderHead() {
     if (!head || !st.analysis) return;
     // (Daniel, 2026-11-28) la cabecera ya no lista los nombres de los registros consultados: se ven abajo, en el panel «Relación de Consultas de Archivos»
     const viewOpts = [`<option value="0"${!st.extraction || st.extraction.live ? ' selected' : ''}>${esc(t('main.an2Live'))}</option>`, ...st.extractions.filter((e) => e.status === 'vigente').map((e) => `<option value="${e.id}"${st.extraction && st.extraction.id === e.id ? ' selected' : ''}>v${e.version}</option>`)].join('');
-    head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>
-        <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}<span class="an-file-info" id="an-file-info"></span>`;
+    const keyPill = isListAn() ? `<span class="reg-pill an-keypill" data-help-key="anLlKeyPill">${esc(t('main.anLlKeyPill', { keys: listKeysText() }))}</span>` : '';
+    head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>${keyPill}
+        <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate && !isListAn() ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}<span class="an-list-count" id="an-list-count" data-help-key="anLlCount"></span><span class="an-file-info" id="an-file-info"></span>`;
     const sel = head.querySelector('#an-view');
     if (sel) sel.addEventListener('change', () => { location.href = `CmAnalisis.html?id=${st.id}&v=${sel.value}&tab=file`; });
+    renderListCount();
     renderFileInfo();
+}
+// «98 renglones · 96 con dato»: cuántos renglones tiene la lista (los que pasan el filtro) y cuántos trajeron dato en alguna columna «De un archivo»
+function renderListCount() {
+    const el = document.getElementById('an-list-count');
+    if (!el) return;
+    const d = st.data;
+    el.hidden = !isListAn() || !d || st.tab !== 'file';
+    if (el.hidden) { el.textContent = ''; return; }
+    const one = d.total === 1;
+    el.textContent = d.withData === undefined ? (one ? t('main.anListCountOneN') : t('main.anListCountN', { n: num(d.total) })) : (one ? t('main.anListCountOne', { m: num(d.withData) }) : t('main.anListCount', { n: num(d.total), m: num(d.withData) }));
 }
 function renderFileInfo() {
     const el = document.getElementById('an-file-info');
@@ -191,7 +208,7 @@ function setDirty() {
 function showError(text) { const el = document.getElementById('an-d-error'); if (el) { el.textContent = text; el.hidden = !text; } }
 function errorText(body) {
     const code = body && body.code;
-    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'DESIGN_REGISTRIES', 'DESIGN_COLUMN_REGISTRY', 'DESIGN_COLUMN_PERIODS', 'ADDED_NAME', 'ADDED_STEPS', 'ADDED_RULES', 'ADDED_KIND', 'ADDED_OPTIONS', 'SELECT_COLUMN', 'SELECT_KEY', 'SELECT_OPTION', 'ADDED_TOO_MANY', 'BASE_KEY', 'BASE_MISSING', 'COL_REGISTRY', 'COL_KEY', 'COL_VALUE', 'COL_COND', 'COL_NOT_FOUND', 'AN_NO_COLUMNS', 'AN_EMPTY', 'AN_INACTIVE', 'AN_BUSY', 'AN_FORBIDDEN', 'AN_ERROR'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
+    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'DESIGN_REGISTRIES', 'DESIGN_COLUMN_REGISTRY', 'DESIGN_COLUMN_PERIODS', 'ADDED_NAME', 'ADDED_STEPS', 'ADDED_RULES', 'ADDED_KIND', 'ADDED_OPTIONS', 'SELECT_COLUMN', 'SELECT_KEY', 'SELECT_OPTION', 'ADDED_TOO_MANY', 'BASE_KEY', 'BASE_MISSING', 'COL_REGISTRY', 'COL_KEY', 'COL_VALUE', 'COL_COND', 'COL_NOT_FOUND', 'AN_NO_COLUMNS', 'AN_EMPTY', 'AN_INACTIVE', 'AN_BUSY', 'AN_FORBIDDEN', 'AN_ERROR', 'LIST_EMPTY', 'LIST_TOO_MANY_ROWS', 'LIST_TOO_MANY_COLS', 'LIST_KEY_MISSING', 'LIST_CHANGED', 'LIST_NOT_FOUND', 'LIST_MODE'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
 }
 function readFilters() {
     document.querySelectorAll('[data-an-filter]').forEach((input) => {
@@ -368,6 +385,11 @@ async function refreshAnalysis() {
 }
 document.addEventListener('click', (event) => {
     if (event.target.closest('[data-an-refresh]')) { refreshAnalysis(); return; }
+    // los menús «Columnas base ⌄» y «Mi lista ⌄» (solo con lista propia): se abren con su botón y se cierran con cualquier otro clic
+    const lmBtn = event.target.closest('[data-an-lmenu]'); const lAct = event.target.closest('[data-an-lact]');
+    document.querySelectorAll('.an-lmenu').forEach((m) => { if (!lmBtn || m !== lmBtn.nextElementSibling) m.hidden = true; });
+    if (lmBtn) { const am = document.querySelector('.an-addmenu:not(.an-lmenu)'); if (am) am.hidden = true; const lm = lmBtn.nextElementSibling; lm.hidden = !lm.hidden; if (!lm.hidden) { lm.style.left = ''; lm.style.right = ''; if (lm.getBoundingClientRect().right > window.innerWidth - 8) { lm.style.left = 'auto'; lm.style.right = '0'; } } return; }
+    if (lAct) { if (lAct.dataset.anLact === 'base') window.AnalysisPage.openBase(); else window.AnalysisPage.openListChange(lAct.dataset.anLact); return; }
     if (event.target.closest('[data-an-addrel]')) { window.AnalysisPage.openFileColumn(null); return; } // «＋ Agregar relación» de la pastilla «Análisis»
     if (event.target.closest('[data-an-paneltoggle]')) { st.panelHidden = !panelShut(); savePanelHidden(st.panelHidden); renderAddedBar(); return; } // la flecha de la pastilla abre o cierra el panel
     const farrow = event.target.closest('[data-an-farrow]'); // las flechas ‹ › de la tira de pestañas de archivo
@@ -1019,6 +1041,12 @@ function renderAddedBar() {
         return `<span class="${cls}">${head}${tail}</span>`;
     };
     const addMenu = st.canCreate ? `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-addcol aria-haspopup="true" data-help-key="anAddedBar"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddColumnFile'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu" hidden>${live ? `<button type="button" data-an-addkind="file" data-help-key="analisis_kindFile">${esc(t('main.an2KindFile'))}</button>` : ''}<button type="button" data-an-addkind="op" data-help-key="analisis_kindOp">${esc(t('main.anAddKindOp'))}</button><button type="button" data-an-addkind="criterion" data-help-key="analisis_kindCriterion">${esc(t('main.anAddKindCriterion'))}</button><button type="button" data-an-addkind="block" data-help-key="anBloque">${esc(t('main.anAddKindBlock'))}</button><button type="button" data-an-addkind="comment" data-help-key="anComentarios">${esc(t('main.anAddKindComment'))}</button><button type="button" data-an-addkind="select" data-help-key="anSeleccion">${esc(t('main.anAddKindSelect'))}</button></span></span>` : '';
+    // con lista propia (Daniel, 2026-12-03): «Columnas base ⌄» (llaves y columnas de la lista) y «Mi lista ⌄» (agregar, reemplazar o quitar códigos), junto a «＋ Agregar columna»
+    const lmenu = (labelKey, help, items) => `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-lmenu aria-haspopup="true" data-help-key="${help}">${esc(t(labelKey))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-lmenu" hidden>${items.map(([act, key, hint, hk]) => `<button type="button" data-an-lact="${act}" data-help-key="${hk}">${esc(t(key))}<small>${esc(t(hint))}</small></button>`).join('')}</span></span>`;
+    const listMenus = isListAn() && editable
+        ? lmenu('main.anLlBaseMenu', 'analisis_listBaseMenu', [['base', 'main.anLlBaseKey', 'main.anLlBaseKeyHint', 'analisis_baseKey'], ['base', 'main.anLlBaseCols', 'main.anLlBaseColsHint', 'analisis_baseAdd']])
+          + lmenu('main.anLlListMenu', 'analisis_listMenu', [['add', 'main.anLlAdd', 'main.anLlAddHint', 'analisis_listAdd'], ['replace', 'main.anLlReplace', 'main.anLlReplaceHint', 'analisis_listReplace'], ['remove', 'main.anLlRemove', 'main.anLlRemoveHint', 'analisis_listRemove']])
+        : '';
     const selBtn = editable && entries.filter((e) => e.status !== 'removed').length > 1 ? `<button type="button" class="btn btn-secondary an-sm${st.selMode ? ' an-on' : ''}" data-an-selmode aria-pressed="${st.selMode ? 'true' : 'false'}" data-help-key="anSelect"><i class="bx bx-select-multiple" aria-hidden="true"></i> ${esc(t('main.anSelectBtn'))}</button>` : '';
     // los botones en una sola fila chica (Daniel, 2026-11-27): agregar y seleccionar a la izquierda; actualizar y extraer a la derecha
     // «Marcar todo» (Daniel, 2026-11-28): desde el primer toque de «Seleccionar», junto al botón, con su cuenta; marca todas las columnas del análisis (de todas las pestañas) y pasa a «Quitar marcas»
@@ -1030,7 +1058,7 @@ function renderAddedBar() {
     // «Actualizar» (Daniel, 2026-11-26): vuelve a cargar el análisis En vivo con lo que hay hoy (datos de los registros, fórmulas, columnas agregadas y, desde 2026-11-27, los cambios sin aplicar)
     const refreshBtn = live ? `<button type="button" class="btn btn-secondary an-sm" data-an-refresh data-help-key="anRefresh"><i class="bx bx-refresh" aria-hidden="true"></i> <span data-an-refresh-label>${esc(t('main.anRefresh'))}</span>${pend && pend.total ? ` <span class="an-badge">${pend.total}</span>` : ''}</button>` : '';
     const extractBtn = st.canExtract && st.analysis.status === 'active' ? `<button type="button" class="btn an-sm" data-an-extract data-help-key="anExtract"><i class="bx bx-export" aria-hidden="true"></i> ${esc(t('main.anExtract'))}</button>` : '';
-    tools.innerHTML = `${addMenu}${selBtn}${markAll}${ghost}<span class="an-tools-sp"></span>${refreshBtn}${extractBtn}`;
+    tools.innerHTML = `${addMenu}${listMenus}${selBtn}${markAll}${ghost}<span class="an-tools-sp"></span>${refreshBtn}${extractBtn}`;
     bar.innerHTML = renderRelationPanel(entries.filter((e) => e.kind === 'f'), entries.filter((e) => e.kind === 'a'), chip, pick, editable);
     tools.hidden = false;
     bar.hidden = false;
@@ -2277,16 +2305,21 @@ function fileCellPlan(cols) {
             const css = FF.cellCss(ff);
             if (css) style = ` style="${esc(`${look && Object.keys(look).length ? `${Object.entries(look).map(([k, v]) => `${k}:${v}`).join(';')};` : ''}${css}`)}"`;
         }
-        return { i, key, cls, fmt, style, ff: !!ff, numeric, comment: c.group === 'added' && c.kind === 'comment', select: c.group === 'added' && c.kind === 'select', options: c.options || null, dataKey: c.key };
+        return { i, key, cls, fmt, style, ff: !!ff, numeric, cons: c.group === 'consulted', comment: c.group === 'added' && c.kind === 'comment', select: c.group === 'added' && c.kind === 'select', options: c.options || null, dataKey: c.key };
     });
 }
 function fileRowsHtml(from, to) {
     const rows = st.data.rows; const plan = st.filePlan; const view = st.view; const html = [];
+    // con lista propia: un renglón cuyas columnas «De un archivo» vienen todas vacías no se encontró en ese archivo → «sin dato» (el renglón se queda)
+    const consAt = isListAn() ? plan.filter((p) => p.cons).map((p) => p.i) : [];
+    const noDataTag = consAt.length ? `<span class="an-nodata" data-help-key="anLlNoData">${esc(t('main.anNoData'))}</span>` : '';
     for (let r = from; r < to; r += 1) {
         const at = view[r]; const row = rows[at]; // st.view = los renglones de los datos que se ven (con el filtro y el orden de la pantalla)
         let tr = `<tr data-r="${at}">`; // el número del renglón de los datos: la descarga con formato toma de ahí el valor de cada celda
+        const noData = consAt.length > 0 && consAt.every((i) => row[i] === null || row[i] === undefined || row[i] === '');
         for (let k = 0; k < plan.length; k += 1) {
             const p = plan[k]; const raw = row[p.i]; const v = p.fmt(raw);
+            if (noData && p.cons) { tr += `<td data-col="${p.key}" class="${p.cls} an-sd"${p.style}>— ${noDataTag}</td>`; continue; }
             if (p.comment) { tr += commentCellHtml(p, at, raw); continue; } // la columna de comentarios: el último comentario y cuántos hay
             if (p.select) { tr += selectCellHtml(p, raw); continue; } // la columna de selección: la opción elegida, con su color
             // el número tal cual (data-v) para poder volver a darle formato sin recargar; con formato, también para ordenar por el número y no por el texto
@@ -2618,6 +2651,7 @@ function watchFileScroll(wrapper) {
 }
 // El aviso de abajo: «Mostrando X de Y» con los botones para dibujar más mientras falten renglones; si ya están todos los que llegaron pero el análisis tiene más, avisa que son los primeros.
 function updateFileNote() {
+    renderListCount();
     const body = st.data;
     const wrapper = wrapperOf(FILE_TABLE);
     let note = document.getElementById('an-truncated');
@@ -2670,7 +2704,8 @@ async function loadFile() {
         st.classGroups = new Map(); // la franja de cada clasificación (su llave) → su nombre, para el ⋮ de los bordes
         const columns = [
             ...cols.map((c) => {
-                if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: 'main.anBandBase', label: c.label, cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: 'main.anBandBase', labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
+                const baseBand = isListAn() ? 'main.anBandList' : 'main.anBandBase'; // con lista propia las columnas base son «De mi lista»
+                if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, label: c.label, cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
                 if (c.group === 'added') {
                     let groupTable;
                     if (c.cls) { groupTable = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, window.AnalysisKit.classColor(c.color)); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }
@@ -2770,5 +2805,5 @@ function openAnnul(e) {
 }
 
 // ---- lo que las ventanas «De un archivo» y «Columnas base» (AnArchivoDialog.js) usan de esta pantalla ----
-window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit };
+window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, pendingInfo, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit };
 })();
