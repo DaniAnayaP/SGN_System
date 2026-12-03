@@ -11916,6 +11916,30 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
     body[data-active-page="cat-cargas-manuales-registros"] .data-table-zoom .data-table-layout-pill.named{ grid-column: 1 / -1; justify-self: stretch; width: auto; max-width: none; }
 }
 
+/* La barra de iconos de TODA tabla en el celular (Daniel, 2026-12-03, captura de «Lo que Transita» en su iPhone: «Mira como se ve en el celular!!»; eligió «Las 100 pantallas con tabla» y, de los tres arreglos de Registros, solo «Botones en renglones y más grandes»).
+   Antes la barra era una fila sin envolver pegada a la derecha: en 375 px los botones se SALÍAN por la izquierda («+ Agregar nuevo» y la palabra «Diseño» quedaban fuera de la pantalla, inalcanzables). Ahora es la misma cuadrícula de 6 columnas que Registros Información (que conserva la suya, más específica): los botones de la pantalla
+   («+ Agregar nuevo…») en su renglón, los tres grupos (Diseño · Búsqueda · Generales) en un renglón de 2 columnas cada uno, los iconos de un grupo abierto de 42 px en renglones y los campos de búsqueda/formatos abiertos a lo ancho. Solo se ve distinto en ≤ 600 px; los iconos, su orden y la Simbología son los mismos. NO toca los márgenes ni Control Interno. */
+@media (max-width: 600px){
+    .data-table-zoom{ display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.5rem 0.35rem; justify-content: stretch; justify-items: center; align-items: center; }
+    .data-table-zoom > .data-table-lead{ grid-column: 1 / -1; justify-self: stretch; margin: 0; }
+    .data-table-zoom > .data-table-new-record-btn{ grid-column: 1 / -1; justify-self: stretch; width: 100%; margin: 0; justify-content: center; min-height: 2.6rem; height: auto; line-height: 1.2; text-align: center; padding-inline: 0.75rem; white-space: normal; }
+    .data-table-zoom .data-table-zoom-btn{ width: 2.6rem; height: 2.6rem; font-size: 1.15rem; }
+    /* lo demás que una pantalla mete en la barra («Cargar por plantilla», «Sitios 2 de 0», «Mostrando 100 de 301»…) ocupa su propio renglón: antes caía en una celda de la cuadrícula y se encimaba sobre los grupos */
+    .data-table-zoom > :not(.data-table-new-record-btn):not(.data-table-zoom-btn):not(.data-table-zoom-word):not(.data-table-zoom-back):not(.data-table-search-pill):not(.data-table-layout-pill):not(.data-table-lead){ grid-column: 1 / -1; justify-self: stretch; margin: 0; max-width: 100%; }
+    .data-table-zoom > button:not(.data-table-new-record-btn):not(.data-table-zoom-btn):not(.data-table-zoom-word):not(.data-table-zoom-back){ width: 100%; justify-content: center; min-height: 2.6rem; height: auto; line-height: 1.2; text-align: center; white-space: normal; padding-inline: 0.75rem; }
+    .data-table-zoom .data-table-zoom-btn.data-table-dl-btn{ width: auto; min-width: 2.6rem; grid-column: 1 / -1; justify-self: stretch; } /* «Descarga con: …» ocupa su renglón (antes se encimaba sobre los iconos) */
+    .data-table-zoom > .data-table-zoom-word{ grid-column: span 2; justify-self: stretch; justify-content: center; height: 2.6rem; padding-inline: 0.35rem; gap: 0.1rem; min-width: 0; white-space: nowrap; font-size: 0.74rem; }
+    .data-table-zoom > .data-table-zoom-word > .bx{ font-size: 0.85rem; }
+    .data-table-zoom > .data-table-zoom-word > span{ min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .data-table-zoom > .data-table-zoom-back{ width: 2.6rem; height: 2.6rem; font-size: 1.15rem; }
+    .data-table-zoom .data-table-search-pill,
+    .data-table-zoom .data-table-layout-pill{ height: 2.6rem; }
+    .data-table-zoom .data-table-search-pill.open,
+    .data-table-zoom .data-table-search-pill.named,
+    .data-table-zoom .data-table-layout-pill.open,
+    .data-table-zoom .data-table-layout-pill.named{ grid-column: 1 / -1; justify-self: stretch; width: auto; max-width: none; }
+}
+@media (max-width: 400px){ .data-table-zoom > .data-table-zoom-word > .bx{ display: none; } } /* en un celular angosto (iPhone SE, mini) el nombre del grupo cabe sin su flecha; desde ~ 393 px caben las dos */
 /* Campos de todo el sistema (Daniel, 2026-11-26, opción A de «Campos de las ventanas»: «para todo lo que estaba con los contornos feos»): punteado y tinte del estilo; al escribir, línea sólida con aro.
    Va con :where() para que valga CERO de especificidad: solo cubre los campos que no traen estilo propio (los que sí lo traen, como los filtros, lo conservan) y no cambia casillas, botones de opción ni archivos. */
 :where(input:not([type]), input[type="text"], input[type="number"], input[type="search"], input[type="email"], input[type="password"], input[type="tel"], input[type="url"], input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], select, textarea){
