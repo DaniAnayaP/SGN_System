@@ -192,6 +192,8 @@ function errorText(body) {
         ABBREVIATION_INVALID: 'business.ccAbbreviationInvalid',
         ABBREVIATION_TAKEN: 'business.ccAbbreviationTaken',
         CC_CODE_EXISTS: 'business.ccCodeExists',
+        CENTER_HAS_ASSETS: 'main.chgErr_CENTER_HAS_ASSETS',
+        CENTER_HAS_PEOPLE: 'main.chgErr_CENTER_HAS_PEOPLE',
     };
     if (body && body.code === 'CC_LIMIT') return Dashboard.t('business.ccLimitReached', { count: costCenters.length, limit });
     if (body && body.code === 'CC_NAME_REQUIRED') return Dashboard.t('business.ccMissingFields', { fields: Dashboard.t('business.ccName') });
@@ -202,6 +204,8 @@ function errorText(body) {
 // sequence (see db.js's own migration comment), only Activar/Desactivar.
 async function toggleCostCenterStatus(cc) {
     const nextStatus = cc.status === 'inactive' ? 'active' : 'inactive';
+    // Vista previa de impacto (Modelo vivo, pieza 3c): al DESACTIVAR enseña qué pasa y deja cancelar (null = no se pudo calcular: sigue como siempre; el servidor exige lo mismo).
+    if (nextStatus === 'inactive' && (await ImpactPreview.confirm({ change: 'centerDeactivate', id: cc.id, apply: Dashboard.t('admin.deactivate') })) === false) return;
     try {
         const res = await fetch(`/api/business/cost-centers/${cc.id}/status`, {
             method: 'PATCH',

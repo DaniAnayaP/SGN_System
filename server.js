@@ -2209,7 +2209,52 @@ app.get('/api/business/implementation/contracted', requireAuth, (req, res) => {
 app.get('/api/business/implementation/model', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
-    res.json({ ...getImplementationModel(req.user.clientId), canAccept: implFinishCan(req) });
+    res.json({ ...getImplementationModel(req.user.clientId), canAccept: implFinishCan(req), changeRules: changeImpact.rulesTable() });
+});
+// Vista previa de impacto (Modelo vivo, pieza 3): antes de aplicar un cambio que mueve piezas conectadas, qué se ajusta solo, a quién se avisa y qué no deja hacerlo. Solo LEE: el cambio lo sigue haciendo la ruta de siempre,
+// que vuelve a exigir lo mismo. Las reglas están en changeImpact.js (CHANGE_RULES) y solo dicen lo que el sistema ya hace hoy. Cada cambio pide el mismo permiso que la acción: sitio y puesto, el administrador; activo, quien puede desactivarlos.
+const impactDb = require('./db');
+function impactFactsFor(req, change, body) {
+    const { clientId, isTestAccount } = req.user;
+    const id = intOf(body.id);
+    if (!id) return { status: 400, code: 'ID' };
+    if (change === 'siteDeactivate') {
+        if (!req.user.isClientAdmin) return { status: 403, code: 'FORBIDDEN' };
+        return { facts: changeImpact.siteFacts(impactDb, clientId, isTestAccount, id) };
+    }
+    if (change === 'centerDeactivate') {
+        if (!req.user.isClientAdmin) return { status: 403, code: 'FORBIDDEN' };
+        return { facts: changeImpact.centerFacts(impactDb, clientId, isTestAccount, id) };
+    }
+    if (change === 'positionDelete') {
+        if (!req.user.isClientAdmin) return { status: 403, code: 'FORBIDDEN' };
+        return { facts: changeImpact.positionFacts(impactDb, clientId, isTestAccount, id) };
+    }
+    if (change === 'personStatus') {
+        const statusId = intOf(body.statusId);
+        if (!statusId) return { status: 400, code: 'STATUS' };
+        const facts = changeImpact.personFacts(impactDb, clientId, isTestAccount, id, statusId, req.user.sub, !!req.user.isClientAdmin);
+        if (facts && !facts.toFound) return { status: 400, code: 'STATUS' };
+        return { facts };
+    }
+    if (change === 'assetDeactivate') {
+        if (!fixedAssetCanDelete(req)) return { status: 403, code: 'FORBIDDEN' };
+        const row = getFixedAssetById(id, clientId, isTestAccount);
+        if (!row) return { facts: null };
+        return { facts: changeImpact.assetFacts(impactDb, clientId, isTestAccount, id, fixedAssetCodeOf(row), placementText(fixedAssetPlacementOf(clientId, row)), req.user.sub) };
+    }
+    return { status: 400, code: 'CHANGE' };
+}
+app.post('/api/business/implementation/impact-preview', requireAuth, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const body = req.body || {};
+    const change = String(body.change || '');
+    if (!changeImpact.ruleOf(change)) return res.status(400).json({ code: 'CHANGE', message: 'Unknown change.' });
+    const found = impactFactsFor(req, change, body);
+    if (found.status) return res.status(found.status).json({ code: found.code, message: found.code === 'FORBIDDEN' ? 'You cannot do this change.' : 'Invalid request.' });
+    if (!found.facts) return res.status(404).json({ code: 'NOT_FOUND', message: 'Not found.' });
+    res.set('Cache-Control', 'no-store');
+    res.json({ ...changeImpact.describe(change, found.facts), subject: found.facts.label, noChange: !!found.facts.same });
 });
 // Aceptar un pendiente MENOR con una nota («Pendiente aceptado») o deshacerlo (pieza 2, Liberar). Lo hace quien puede finalizar la implementación (administrador de la compañía o quien tenga «Finalizar implementación»); SaaS lo hace desde su pantalla.
 function implModelAcceptApply(req, res, clientId, kind, rule, note, side) {
@@ -7786,6 +7831,11 @@ app.patch('/api/business/cost-centers/:id/status', requireAuth, requireClientAdm
         const site = getSiteByCode(req.user.clientId, req.user.isTestAccount, existing.site_code);
         if (site && site.status !== 'active') return res.status(409).json({ code: 'SITE_INACTIVE', message: 'That site is inactive.' });
     }
+    // Un centro con activos o personas activas no se desactiva (primero se resuelven ellos, como el sitio con sus centros): antes se desactivaba y el Modelo los marcaba como piezas sueltas. Es lo mismo que enseña la vista previa.
+    if (status === 'inactive' && existing.status === 'active') {
+        const inUse = changeImpact.describe('centerDeactivate', changeImpact.centerFacts(impactDb, req.user.clientId, req.user.isTestAccount, existing.id)).blocks;
+        if (inUse.length) return res.status(409).json({ code: inUse[0].key === 'centerHasAssets' ? 'CENTER_HAS_ASSETS' : 'CENTER_HAS_PEOPLE', message: 'This cost center still has active assets or people: resolve them first.', blocks: inUse });
+    }
     const costCenter = setCostCenterStatus(req.params.id, req.user.clientId, status, req.user.isTestAccount);
     logTableChange({
         clientId: req.user.clientId, tableKey: 'centros-costo', recordId: costCenter.id,
@@ -8560,6 +8610,7 @@ const anExtracting = new Set();
 const analysisAdded = require('./analysisAdded');
 const analysisSources = require('./analysisSources');
 const analysisBuild = require('./analysisBuild');
+const changeImpact = require('./changeImpact');
 const analysisList = require('./analysisList');
 const flexExcelFormat = require('./flexExcel');
 const analysisExcel = require('./analysisExcel');
@@ -9907,6 +9958,11 @@ app.patch('/api/business/job-positions/:id', requireAuth, requireClientAdmin, (r
 app.delete('/api/business/job-positions/:id', requireAuth, requireClientAdmin, (req, res) => {
     const existing = getJobPositionById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Job position not found.' });
+    // Un puesto en uso no se elimina (se desactiva): con personas asignadas o con puestos que le reportan la base lo impide, y antes eso salía como error del servidor.
+    const inUse = changeImpact.describe('positionDelete', changeImpact.positionFacts(impactDb, req.user.clientId, req.user.isTestAccount, existing.id)).blocks;
+    if (inUse.length) {
+        return res.status(409).json({ code: inUse[0].key === 'positionHasPeople' ? 'POSITION_HAS_PEOPLE' : 'POSITION_HAS_REPORTS', message: 'This job position is in use: deactivate it instead of deleting it.', blocks: inUse });
+    }
     logTableChange({
         clientId: req.user.clientId, tableKey: 'puestos-trabajo', recordId: existing.id,
         recordLabel: existing.name, action: 'delete', changedBy: changedByLabel(req),

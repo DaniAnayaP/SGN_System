@@ -211,10 +211,18 @@ document.getElementById('filter-bar')?.addEventListener('data-table:filter-apply
 document.getElementById('filter-bar')?.addEventListener('data-table:filter-clear', applyJpFilters);
 
 async function removeJobPosition(jp) {
-    if (!(await Dashboard.confirm(Dashboard.t('business.jobPositionDeleteConfirm')))) return;
+    // Vista previa de impacto (Modelo vivo, pieza 3): enseña qué pasa y por qué no deja (personas o puestos que le reportan); sin vista previa (null) se pregunta como siempre.
+    const preview = await ImpactPreview.confirm({ change: 'positionDelete', id: jp.id, apply: Dashboard.t('admin.delete') });
+    if (preview === false) return;
+    if (preview === null && !(await Dashboard.confirm(Dashboard.t('business.jobPositionDeleteConfirm')))) return;
     try {
         const res = await fetch(`/api/business/job-positions/${jp.id}`, { method: 'DELETE', credentials: 'include' });
-        if (!res.ok) throw new Error('delete failed');
+        if (!res.ok) {
+            const body = await res.json().catch(() => ({}));
+            const reason = Dashboard.t(`main.chgErr_${body.code}`);
+            if (body.code && reason !== `main.chgErr_${body.code}`) { Dashboard.showToast(reason, 'error'); return; }
+            throw new Error('delete failed');
+        }
         jobPositions = jobPositions.filter((p) => p.id !== jp.id);
         renderJobPositions();
     } catch {

@@ -330,7 +330,12 @@ function buildActionsCell(record) {
     return td;
 }
 async function changeStatus(record, status) {
-    if (status === 'inactive' && !(await Dashboard.confirm(fillText('main.assetDesactivarConfirm', { code: record.code }), { items: [Dashboard.t('main.assetDesactivarItem1'), Dashboard.t('main.assetDesactivarItem2')], accept: Dashboard.t('main.assetDesactivarAceptar') }))) return false;
+    // Vista previa de impacto (Modelo vivo, pieza 3): al DESACTIVAR enseña qué pasa (Layout, historial, avisos); sin vista previa (null) se pregunta como siempre.
+    if (status === 'inactive') {
+        const preview = await ImpactPreview.confirm({ change: 'assetDeactivate', id: record.id, apply: Dashboard.t('main.assetDesactivarAceptar') });
+        if (preview === false) return false;
+        if (preview === null && !(await Dashboard.confirm(fillText('main.assetDesactivarConfirm', { code: record.code }), { items: [Dashboard.t('main.assetDesactivarItem1'), Dashboard.t('main.assetDesactivarItem2')], accept: Dashboard.t('main.assetDesactivarAceptar') }))) return false;
+    }
     try {
         const res = await fetch(`/api/business/fixed-assets/${record.id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ status }) });
         if (!res.ok) {

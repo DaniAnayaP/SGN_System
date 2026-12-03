@@ -322,7 +322,13 @@ function buildStatusCell(worker) {
     select.value = worker.hrStatusId ? String(worker.hrStatusId) : '';
     select.disabled = isPending(worker, 'hrStatusId') || !Dashboard.canEditField(TABLE_KEY, 'colHrStatus', worker.hrStatusName || '');
     if (select.disabled) select.title = Dashboard.t(isPending(worker, 'hrStatusId') ? 'main.changePending' : 'main.fieldLocked');
-    select.addEventListener('change', () => patchWorker(worker.id, { hrStatusId: Number(select.value) }));
+    // Vista previa de impacto (Modelo vivo, pieza 3): enseña qué pasa con el nuevo estatus; si se cancela, el selector regresa al que tenía.
+    select.addEventListener('change', async () => {
+        const next = Number(select.value);
+        const answer = await ImpactPreview.confirm({ change: 'personStatus', id: worker.id, statusId: next, apply: Dashboard.t('main.chgApplyStatus') });
+        if (answer === false) { select.value = worker.hrStatusId ? String(worker.hrStatusId) : ''; return; }
+        patchWorker(worker.id, { hrStatusId: next });
+    });
     td.appendChild(select);
     return td;
 }

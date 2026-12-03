@@ -10504,6 +10504,33 @@ body.dark-mode .impl-tag-added{ color: #b99cf2; }
 .rel-actions{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; align-self: center; }
 .rel-accepted-note{ border-left: 3px solid var(--color-accent); padding-left: 0.5rem; overflow-wrap: anywhere; }
 .rel-model-link{ margin-top: 0.4rem; }
+/* Vista previa de impacto (Modelo vivo, pieza 3): la ventana que sale antes de aplicar un cambio, y la tabla de reglas de la pantalla Modelo */
+.imp-panel{ max-width: 36rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.imp-subject{ margin: 0; font-size: 0.85rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.imp-groups{ display: flex; flex-direction: column; gap: 0.6rem; }
+.imp-group{ border: 1px solid var(--color-border); border-radius: 0.6rem; padding: 0.55rem 0.8rem 0.65rem; background: var(--color-surface); min-width: 0; }
+.imp-group h4{ margin: 0 0 0.3rem; display: flex; align-items: center; gap: 0.4rem; font-size: 0.82rem; }
+.imp-group ul{ margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.82rem; line-height: 1.45; overflow-wrap: anywhere; }
+.imp-none{ margin: 0; font-size: 0.78rem; color: var(--color-text-secondary); }
+.imp-adjusts{ border-color: color-mix(in srgb, var(--color-success, #0f8a6b) 40%, var(--color-border)); }
+.imp-adjusts h4{ color: var(--color-success, #0f8a6b); }
+.imp-notifies{ border-color: color-mix(in srgb, #D9A441 55%, var(--color-border)); }
+.imp-notifies h4{ color: #B07A14; }
+.imp-blocks{ border-color: color-mix(in srgb, #D65A4A 55%, var(--color-border)); background: color-mix(in srgb, #D65A4A 7%, var(--color-surface)); }
+.imp-blocks h4{ color: #C0432F; }
+.imp-group.imp-empty{ opacity: 0.8; }
+.imp-blocks.imp-empty{ border-color: var(--color-border); background: var(--color-surface); }
+.imp-blocks.imp-empty h4{ color: var(--color-text-secondary); }
+.imp-go{ margin-left: 0.3rem; font-weight: 600; white-space: nowrap; }
+.imp-blocked-note{ margin: 0; font-size: 0.78rem; color: var(--color-text-secondary); }
+.imp-actions{ justify-content: flex-end; }
+.imod-rules-scroll{ overflow-x: auto; }
+.imod-rules{ width: 100%; min-width: 40rem; border-collapse: collapse; font-size: 0.8rem; }
+.imod-rules th, .imod-rules td{ text-align: left; vertical-align: top; padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--color-border); }
+.imod-rules th{ font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-secondary); white-space: nowrap; }
+.imod-rules td:first-child{ font-weight: 600; min-width: 9rem; }
+.imod-rules ul{ margin: 0; padding-left: 1rem; display: flex; flex-direction: column; gap: 0.25rem; }
+.imod-rules .imod-rules-none{ color: var(--color-text-secondary); }
 
 /* Apps Nuestros Clientes: el editor del inicio de sesión personalizado (controles + vista previa de computadora y celular) */
 .cli-head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }

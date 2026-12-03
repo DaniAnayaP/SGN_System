@@ -117,13 +117,24 @@ function pending() {
     }).join('');
     return `<div class="impl-card" data-help-key="imodPending"><h4>${esc(t('main.imodPendingTitle'))}</h4>${groups ? `<ul class="imod-pends">${groups}</ul>` : `<p class="impl-empty">${esc(t('main.imodNoPending'))}</p>`}</div>`;
 }
+// La tabla de reglas de cambio (pieza 3, solo lectura): qué se ajusta solo, a quién se avisa y qué no deja hacer cuando cambia una pieza. Es la misma que usa la vista previa de cada pantalla (changeImpact.js); la define SGN.
+function changeRules() {
+    const rules = data.changeRules || [];
+    if (!rules.length) return '';
+    const cell = (kind, keys) => (keys.length
+        ? `<ul>${keys.map((k) => `<li>${esc(t(`main.chgG_${k}`))}</li>`).join('')}</ul>`
+        : `<span class="imod-rules-none">${esc(t('main.chgNothingToday'))}</span>`);
+    const rows = rules.map((r) => `<tr><td>${esc(t(`main.chgRule_${r.key}`))}</td><td>${cell('adjusts', r.adjusts)}</td><td>${cell('notifies', r.notifies)}</td><td>${cell('blocks', r.blocks)}</td></tr>`).join('');
+    return `<div class="impl-card" data-help-key="chgRules"><h4>${esc(t('main.chgRulesTitle'))}</h4><p class="impl-sub">${esc(t('main.chgRulesLead'))}</p>
+        <div class="imod-rules-scroll"><table class="imod-rules"><thead><tr><th>${esc(t('main.chgColChange'))}</th><th>${esc(t('main.chgColAdjust'))}</th><th>${esc(t('main.chgColNotify'))}</th><th>${esc(t('main.chgColBlock'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+}
 // La revisión para liberar (solo mientras la implementación está en curso): los pendientes con sus botones de aceptar están en la lista de abajo.
 function releaseCard() {
     if (!data.release || !data.release.open) return '';
     return ImplRelease.card({ release: data.release, pending: data.pending, canAccept: data.canAccept }, { groups: false });
 }
 function render() {
-    $('impl-root').innerHTML = `${head()}${kpis()}${releaseCard()}<div class="imod-grid">${levels()}${fichasList()}${fichaPanel()}</div>${pending()}`;
+    $('impl-root').innerHTML = `${head()}${kpis()}${releaseCard()}<div class="imod-grid">${levels()}${fichasList()}${fichaPanel()}</div>${pending()}${changeRules()}`;
 }
 async function load(quiet) {
     try {

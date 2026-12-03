@@ -198,6 +198,8 @@ function errorText(body) {
 // Un sitio no se borra (lo llevan sus centros, las habilitaciones y los layouts): solo se activa o se desactiva. Con centros de costos activos no se desactiva.
 async function toggleStatus(site) {
     const nextStatus = site.status === 'inactive' ? 'active' : 'inactive';
+    // Vista previa de impacto (Modelo vivo, pieza 3): al DESACTIVAR enseña qué pasa y deja cancelar (null = no se pudo calcular: sigue como siempre; el servidor exige lo mismo).
+    if (nextStatus === 'inactive' && (await ImpactPreview.confirm({ change: 'siteDeactivate', id: site.id, apply: Dashboard.t('admin.deactivate') })) === false) return;
     try {
         const res = await fetch(`${API}/${site.id}/status`, {
             method: 'PATCH', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ status: nextStatus }),
