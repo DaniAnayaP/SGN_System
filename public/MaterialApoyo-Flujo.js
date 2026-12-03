@@ -201,6 +201,8 @@ document.addEventListener('dashboard:area-changed', () => {
     try {
         await Dashboard.initDashboard({ activePage: 'cat-material-apoyo-flujo' });
         refreshScope();
+        // el flujo de cada proceso (tabla de mapeo con sus reglas) va arriba; la biblioteca de archivos queda debajo como «Documentos» (MaterialApoyo-FlujoVisor.js)
+        if (window.FlujoSistema) window.FlujoSistema.init();
         await loadMaterials();
     } catch (err) {
         console.error('Material Apoyo (Flujo Sistema) failed to initialize:', err);

@@ -12323,6 +12323,58 @@
       "what": "Shows just one process in the matrix or the diagram. The summary and the gaps follow that process; the list of screens that no process uses still counts against all processes.",
       "example": "If the diagram with every process gets too long, choose «Receive a new asset» to see only that one and go back to «All processes» whenever you like."
     },
+    "flPagina": {
+      "what": "System Flow: for each process of your operation, a table that says on which screen or system notice each step lands, which business rule governs it and who decides. Pick a process from the rail.",
+      "example": "Receive a new asset: from the equipment arriving to it being placed."
+    },
+    "flInicio": {
+      "what": "The entrance: all the processes of this area as cards, with how many of their steps carry a business rule. Tap one to see its table.",
+      "example": "One card per process, with «13 steps · 7 with a rule» and how many accesses you have."
+    },
+    "flProceso": {
+      "what": "A process with its mapping table. It says how many steps it has, how many carry a business rule and how many of its accesses you have.",
+      "example": "Receive a new asset · 13 steps · 7 with a rule · You have 3 of 4 accesses."
+    },
+    "flRuta": {
+      "what": "Where you are: System Flow › the process. The first button takes you back to the entrance.",
+      "example": "System Flow › Receive a new asset."
+    },
+    "flTabla": {
+      "what": "The mapping table of the process: one row per step, from top to bottom, in the order it happens.",
+      "example": "Row 5: Enter it in the system · Asset Registration · its rule · —."
+    },
+    "flColPaso": {
+      "what": "The step the person or the system does, with its kind (the physical part, the system, the phone, a decision or a system notice). A decision shows what happens with the Yes and with the No.",
+      "example": "Is it complete? · Decision · Yes: authorization is requested · No: stays in Asset Registration."
+    },
+    "flColDonde": {
+      "what": "Where that step lands in the system: the screen (with whether you have the access and whether you can walk through it, open it or ask for it), the phone or the bell notice. Steps done in person say «outside the system».",
+      "example": "Asset Registration · «You have it» · Walk through this screen · Open the screen."
+    },
+    "flColRegla": {
+      "what": "The business rule the system already enforces at that step. If it says «no rule written», that step has no rule the system checks.",
+      "example": "It is complete when it has a classification, a model, a serial and the 6 photos."
+    },
+    "flColQuien": {
+      "what": "Only on decisions: who decides (the system, a person or whoever is on site) and, if the system defines it, who exactly.",
+      "example": "A person: the direct manager, the administrator or whoever has Authorize."
+    },
+    "flPaso": {
+      "what": "A step of the process: what is done, where it applies in the system, its business rule and who decides.",
+      "example": "Step 7 · Is it complete? · the system checks it on its own."
+    },
+    "flSoloReglas": {
+      "what": "Hides the steps that have no business rule so you see only the ones that do.",
+      "example": "Of 13 steps, the 8 that carry a rule stay."
+    },
+    "flRecorrer": {
+      "what": "Opens in a chain, with each screen's walkthrough, the screens of this process that you DO have. When it ends you come back here, to the same process.",
+      "example": "Walk through the screens of this process (3): Asset Registration, Management › Assets and Layout."
+    },
+    "flVerDiagrama": {
+      "what": "Opens this same process in Our Processes as a flowchart with lanes (who executes each thing).",
+      "example": "Receive a new asset, with its decisions and notices drawn."
+    },
     "mpPuertas": {
       "what": "The other ways to see the support material: by screen, by access, by activity, by process and the system flow. Only the ones in your menu show up.",
       "example": "From “By Screen” you go to “By Activity” with one tap."
@@ -22709,13 +22761,15 @@
       "mide": {
         "title": "Read the serial number, weigh, measure and take the 6 photos",
         "text": "Serial number from the back label, weight on the scale, measurements with a tape measure and 6 photos: front, back, left, right, top and bottom. Materials: tape measure, scale and phone.",
-        "short": "Serial, weight, size and 6 photos"
+        "short": "Serial, weight, size and 6 photos",
+        "rule": "For the asset to count as complete the system asks for the serial number (if its Type has one) and exactly 6 photos: front, back, left, right, top and bottom. With 5 it is still missing."
       },
       "captura": {
         "title": "Enter it in the system",
         "text": "In «New asset», the Type and Model come from the catalog; you type the serial number and the classification, upload the 6 photos and choose «Shows in the Layout».",
         "short": "Enter it in Asset Registration",
-        "via": "goes to the system"
+        "via": "goes to the system",
+        "rule": "To save it, only the cost center, the Type and the Model are required (active and of the same Type).\nThe classification, the serial and the photos can wait: without them it is saved, but it stays incomplete and stays in Asset Registration.\nThe asset code is given by the system: the letter of its Type and a running number per cost center (R001, R002…) that is never reused."
       },
       "soporte": {
         "title": "If something does not add up, ask for support",
@@ -22730,26 +22784,32 @@
         "yes": "The system requests the authorization for use.",
         "no": "It marks in red what is missing in the «Missing» column and does not let it through. It stays in Asset Registration until completed.",
         "noShort": "Something missing: stays in Asset Registration",
-        "noToLabel": "gets completed"
+        "noToLabel": "gets completed",
+        "rule": "It is complete when it has a classification, a model, a serial number (if its Type has one) and the 6 photos.\nWhile something is missing, the «Missing» column says what (for example «photos (5 of 6)»), the asset stays in Asset Registration and no authorization is requested.",
+        "decider": "The system, on its own: it checks every time a field or a photo is saved."
       },
       "pide-autorizacion": {
         "title": "Authorization for use is requested",
-        "text": "It reaches the direct manager in the bell, Authorize tab, with the Approve and Reject buttons. If whoever entered it can already approve, it is approved on its own. If there is no direct manager, it goes to those with the Authorize permission and to the administrator.",
-        "short": "Requests authorization for use"
+        "text": "It is requested on its own as soon as the asset is complete. It reaches the direct manager of whoever completed it in the bell, Authorize tab, with the Approve and Reject buttons; the administrator and anyone with the Authorize permission can also see and decide it. If whoever completed it can already approve, it is approved on its own. If there is no direct manager, it goes to those with the Authorize permission and to the administrator.",
+        "short": "Requests authorization for use",
+        "rule": "It is requested on its own as soon as the asset is complete (when the last missing field or photo is saved).\nIt goes to the direct manager of whoever completed it; the administrator and anyone with the Authorize permission can also see and decide it.\nIf whoever completed it already has the Authorize permission (or is an administrator), it is approved on its own and nobody is bothered.\nWhile it waits, the asset stays in Asset Registration and cannot be changed: the request has to be withdrawn first."
       },
       "autoriza": {
         "title": "Does the manager approve?",
         "short": "Does the manager approve?",
-        "text": "A person decides: the direct manager or whoever has the Authorize permission.",
+        "text": "A person decides: the direct manager of whoever completed it, the administrator or whoever has the Authorize permission.",
         "yes": "Approves: the asset moves to Management › Assets and whoever entered it is notified.",
-        "no": "Rejects: a reason can be written. It goes back to Asset Registration with the label «Rejected: reason»; it is corrected and requested again.",
-        "noShort": "Rejected with a reason: back to Asset Registration",
-        "via": "bell › Authorize"
+        "no": "Rejects: a reason can be written. The asset does not change: it stays in Asset Registration with the label «Use authorization rejected: reason». To request it again, press «Request use authorization».",
+        "noShort": "Rejected with a reason: stays in Asset Registration",
+        "via": "bell › Authorize",
+        "rule": "It is decided with Approve or Reject; when rejecting, a reason can be written.\nWhen approved, the asset moves to Management › Assets and whoever requested it is notified.\nWhen rejected, the asset does not change and it is not requested again on its own: «Request use authorization» has to be pressed.",
+        "decider": "The direct manager of whoever completed it, the client administrator or whoever has the Authorize permission."
       },
       "pasa-gestion": {
         "title": "Moves to Management › Assets",
         "text": "Once approved, the asset shows in Management › Assets with its full record.",
-        "short": "Moves to Management › Assets"
+        "short": "Moves to Management › Assets",
+        "rule": "Management › Assets lists only the assets that are complete and authorized and not in edition; before it is authorized, the asset is seen only in Asset Registration.\nTo change one that is already authorized, «Edit» first asks for the manager's authorization; while it arrives the asset stays in use and, when the edition ends, the use authorization is requested again."
       },
       "en-layout": {
         "title": "Does it show in the Layout?",
@@ -22757,12 +22817,15 @@
         "text": "It depends on what was chosen when entering it in «Shows in the Layout».",
         "yes": "It appears in «Place asset» in the Layout, to draw it in its zone and footprint.",
         "no": "It stays only in Management › Assets. It is not drawn.",
-        "noShort": "Stays only in Management"
+        "noShort": "Stays only in Management",
+        "rule": "«Appears in the Layout» is Yes or No: only with Yes does the asset show in the Layout › Assets list to be placed.\nWith No the system does not let it be placed; and it cannot be changed to No while it is drawn: it is first removed from the Layout.",
+        "decider": "The system, according to what was chosen in Asset Registration."
       },
       "coloca": {
         "title": "Put it in its place",
         "text": "The equipment is set where it goes and placed in Operations › Layout › Assets. The «Where it is» column fills itself in with its zone and footprint.",
-        "short": "Put it in its place and in the Layout"
+        "short": "Put it in its place and in the Layout",
+        "rule": "To place it for the first time the system requires it to be active, with «Appears in the Layout» set to Yes, complete, authorized for use and with length, depth and height greater than zero.\nEach asset goes only once in the Layout and, while it is drawn, it cannot be deactivated.\n«Where it is» is not typed: it fills itself with its zone and footprint when the Layout is saved."
       },
       "vigila": {
         "title": "From here the system watches it on its own",
@@ -22801,19 +22864,22 @@
       },
       "captura": {
         "title": "Capture the reading from the phone",
-        "text": "Scan the QR on the refrigerator, or open Temperatures in the App. Type your name, the temperature (with the ± button if below zero) and the humidity, and take the photo of the reading with the camera. If it is outside the equipment's range it warns you, and the reading is saved with its alert.",
+        "text": "Scan the QR on the refrigerator, or open Temperatures in the App. Type your name, the temperature (with the ± button if below zero) and the humidity, and take the photo of the reading with the camera: without the photo it is not saved. If it is outside the equipment's range the screen warns you, but the reading is saved anyway.",
         "short": "Capture the reading (QR or App)",
-        "via": "to the phone"
+        "via": "to the phone",
+        "rule": "Without the photo of the reading nothing is saved (JPG, PNG or WebP, up to about 450 KB).\nThe name is required (up to 60 characters), the temperature goes from −100 to 100 with one decimal and the humidity, which the screen also asks for, from 0 to 100.\nThe equipment's range comes from the cold space in the Layout: if the reading is outside it, the screen warns you, but it does not stop you from saving it."
       },
       "alerta": {
         "title": "If it is out of range, an alert is generated",
-        "text": "If the reading is out of range it is saved with its alert in the bell, which reaches the direct manager of whoever took it and whoever has that notice. «Acknowledged» only records that you saw it; the alert turns itself off when the criterion is met again. Its walkthrough is in «What the system notifies › Alert».",
-        "short": "If out of range: alert to the direct manager"
+        "text": "If the equipment has its limit set and the reading is outside it, the system opens an alert when it reviews the alerts (when the bell or Management › Assets is opened, not when saving). It reaches, in the bell, the direct manager of whoever took the reading and whoever has that notice. «Acknowledged» only records that you saw it; the alert turns itself off when the criterion is met again. Its walkthrough is in «What the system notifies › Alert».",
+        "short": "If out of range: alert in the bell",
+        "rule": "There is an alert only if the Layout place is linked to an active asset whose model measures Temperature or Humidity and that has its own limit set.\nIt is not generated when the reading is saved, but when the system reviews the alerts (when the bell or Management › Assets is opened, at most every 15 seconds).\nIt reaches the direct manager of the account that sent the reading (if it came from the QR there is no account, and then only those with «Notify» on the Alerts column) and those people with «Notify».\n«Acknowledged» (Management › Assets › Alerts; the administrator or whoever has Create on Alerts) only records who and when.\nIt turns itself off when a later review sees the last reading inside the limit, or the limit removed."
       },
       "revisa": {
         "title": "Check your reading in the log",
         "text": "Here you see all the readings: who took it, when, the temperature and humidity, its status (out of range in red) and the photo.",
-        "short": "Check the reading in Temperatures"
+        "short": "Check the reading in Temperatures",
+        "rule": "All the readings are listed, not only yours.\nThe status (In range, Out or No range) comes from the range saved with the reading.\nOnly the name, the temperature and the humidity of a reading can be corrected; deleting it requires being an administrator or having the Delete permission."
       },
       "soporte": {
         "title": "If something does not add up, ask for support",
@@ -22823,8 +22889,9 @@
       },
       "cuadro": {
         "title": "Look at the activity board",
-        "text": "Here you see, by asset and by day, who recorded, with what result and how long it took.",
-        "short": "Activity board"
+        "text": "Here you see, by asset and by day, who recorded, with what result and, if the reading was made with the QR, how long it took.",
+        "short": "Activity board",
+        "rule": "It is for viewing only: the date range goes up to 400 days.\nIt counts only the readings of places linked to an asset.\nThe result comes from the range saved with the reading and, if it has none, from the limit the asset has today.\n«How long it took» is recorded only when the reading was captured from the QR page."
       }
     },
     "aviso-autorizacion": {
@@ -23160,6 +23227,30 @@
       "all_procAll": "All processes",
       "all_gapsTitleOne": "Gaps in «{name}» ({n})",
       "note": "It comes from each position's access and what each person has today (extra permissions and limits included); if you change access, tap «Refresh»."
+    },
+    "flow": {
+      "title": "System Flow",
+      "lead": "How your operation's process maps to the system: at each step, where it applies (the screen or the notice), which business rule governs it and who decides. Pick a process and see it in its table.",
+      "searchPh": "Search a flow…",
+      "railProcesses": "Processes and their mapping",
+      "startLead": "Each process has its mapping table: the step the person does, where it applies in the system, the business rule and who decides. Pick one.",
+      "startNote": "The rules listed are the ones the system already enforces today. The rules that belong to your operation and that the system does not check are added by SGN with you.",
+      "rulesN": "{n} with a rule",
+      "colStep": "Client step",
+      "colWhere": "Where it applies in the system",
+      "colRule": "Business rule",
+      "colWho": "Who decides",
+      "outside": "Outside the system (done in person)",
+      "phoneWhere": "On the phone: the App or the QR",
+      "bellWhere": "Bell › {name}",
+      "noRule": "No rule written",
+      "onlyRules": "Show only the steps with a business rule",
+      "noRulesHere": "This process has no steps with a written rule yet.",
+      "seeDiagram": "See it as a flowchart ›",
+      "tableAria": "Mapping of the process {name}",
+      "note": "Example process. The rules are the ones the system already enforces today; the physical steps and the field decisions belong to the client and are adjusted with SGN.",
+      "docsTitle": "Documents",
+      "docsLead": "The files your operation uploads to explain how its flow maps to the system (diagrams, rules, mappings)."
     }
   }
 }

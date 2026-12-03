@@ -12323,6 +12323,58 @@
       "what": "Muestra solo un proceso en la matriz o en el diagrama. El resumen y los huecos siguen a ese proceso; la lista de pantallas que ningún proceso usa sigue contando contra todos los procesos.",
       "example": "Si el diagrama con todos los procesos queda muy largo, elige «Recibir un activo nuevo» para ver solo ése y vuelve a «Todos los procesos» cuando quieras."
     },
+    "flPagina": {
+      "what": "Flujo de Sistema: por cada proceso de tu operación, una tabla que dice en qué pantalla o aviso del sistema cae cada paso, qué regla de negocio manda y quién decide. Elige un proceso del riel.",
+      "example": "Recibir un activo nuevo: desde que llega el equipo hasta que queda colocado."
+    },
+    "flInicio": {
+      "what": "La entrada: todos los procesos de esta área en tarjetas, con cuántos de sus pasos llevan regla de negocio. Toca uno para ver su tabla.",
+      "example": "Una tarjeta por proceso, con «13 pasos · 7 con regla» y cuántos accesos tienes."
+    },
+    "flProceso": {
+      "what": "Un proceso con su tabla de mapeo. Dice cuántos pasos tiene, cuántos llevan regla de negocio y cuántos de sus accesos tienes.",
+      "example": "Recibir un activo nuevo · 13 pasos · 7 con regla · Tienes 3 de 4 accesos."
+    },
+    "flRuta": {
+      "what": "Dónde estás: Flujo de Sistema › el proceso. El primer botón te regresa a la entrada.",
+      "example": "Flujo de Sistema › Recibir un activo nuevo."
+    },
+    "flTabla": {
+      "what": "La tabla de mapeo del proceso: una fila por paso, de arriba hacia abajo, en el orden en que ocurre.",
+      "example": "Fila 5: Capturarlo en el sistema · Alta Activos · su regla · —."
+    },
+    "flColPaso": {
+      "what": "El paso que hace la persona o el sistema, con su clase (lo físico, el sistema, el celular, una decisión o un aviso del sistema). En una decisión se ve lo que pasa con el Sí y con el No.",
+      "example": "¿Está completo? · Decisión · Sí: pide la autorización · No: sigue en Alta Activos."
+    },
+    "flColDonde": {
+      "what": "Dónde cae ese paso en el sistema: la pantalla (con si tienes el acceso y si puedes recorrerla, abrirla o pedirlo), el celular o el aviso de la campana. Los pasos que se hacen en persona dicen «fuera del sistema».",
+      "example": "Alta Activos · «Lo tienes» · Recorrer esta pantalla · Abrir la pantalla."
+    },
+    "flColRegla": {
+      "what": "La regla de negocio que el sistema ya hace cumplir en ese paso. Si dice «sin regla escrita», ese paso no tiene una regla que el sistema revise.",
+      "example": "Está completo cuando tiene clasificación, modelo, serie y las 6 fotos."
+    },
+    "flColQuien": {
+      "what": "Solo en las decisiones: quién decide (el sistema, una persona o quien está en el lugar) y, si el sistema lo define, quién exactamente.",
+      "example": "Una persona: el jefe directo, el administrador o quien tenga Autorizar."
+    },
+    "flPaso": {
+      "what": "Un paso del proceso: lo que se hace, dónde aplica en el sistema, su regla de negocio y quién decide.",
+      "example": "Paso 7 · ¿Está completo? · el sistema lo revisa solo."
+    },
+    "flSoloReglas": {
+      "what": "Esconde los pasos que no tienen regla de negocio para ver solo los que sí.",
+      "example": "De 13 pasos se quedan los 8 que llevan regla."
+    },
+    "flRecorrer": {
+      "what": "Abre en cadena, con el recorrido de cada pantalla, las pantallas de este proceso que SÍ tienes. Al terminar regresas aquí, al mismo proceso.",
+      "example": "Recorrer las pantallas de este proceso (3): Alta Activos, Gestión › Activos y Layout."
+    },
+    "flVerDiagrama": {
+      "what": "Abre este mismo proceso en Nuestros Procesos como diagrama de flujo con carriles (quién ejecuta cada cosa).",
+      "example": "Recibir un activo nuevo, con sus decisiones y avisos dibujados."
+    },
     "mpPuertas": {
       "what": "Las otras formas de ver el material de apoyo: por pantalla, por acceso, por actividad, por proceso y el flujo del sistema. Solo salen las que tienes en tu menú.",
       "example": "De «Por Pantalla» pasas a «Por Actividad» con un toque."
@@ -22709,13 +22761,15 @@
       "mide": {
         "title": "Leer la serie, pesar, medir y tomar las 6 fotos",
         "text": "Número de serie de la etiqueta trasera, peso en la báscula, medidas con cinta métrica y 6 fotos: frente, atrás, izquierda, derecha, arriba y abajo. Materiales: cinta métrica, báscula y celular.",
-        "short": "Serie, peso, medidas y 6 fotos"
+        "short": "Serie, peso, medidas y 6 fotos",
+        "rule": "Para que el activo se dé por completo el sistema pide el número de serie (si su Tipo lleva serie) y exactamente 6 fotos: frente, atrás, izquierda, derecha, arriba y abajo. Con 5 todavía falta."
       },
       "captura": {
         "title": "Capturarlo en el sistema",
         "text": "En «Nuevo activo», el Tipo y el Modelo vienen del catálogo; se escribe la serie y la clasificación, se suben las 6 fotos y se elige «Aparece en el Layout».",
         "short": "Capturar en Alta Activos",
-        "via": "pasa al sistema"
+        "via": "pasa al sistema",
+        "rule": "Para guardarlo solo se exige el centro de costos, el Tipo y el Modelo (activos y del mismo Tipo).\nLa clasificación, la serie y las fotos pueden quedar para después: sin ellas se guarda, pero queda incompleto y se queda en Alta Activos.\nEl código del activo lo da el sistema solo: la letra de su Tipo y un consecutivo por centro de costos (R001, R002…) que nunca se reutiliza."
       },
       "soporte": {
         "title": "Si algo no cuadra, pide soporte",
@@ -22730,26 +22784,32 @@
         "yes": "El sistema pide la autorización de uso.",
         "no": "Marca en rojo lo que falta en la columna «Falta» y no lo deja pasar. Se queda en Alta Activos hasta completarlo.",
         "noShort": "Falta algo: se queda en Alta Activos",
-        "noToLabel": "se completa"
+        "noToLabel": "se completa",
+        "rule": "Está completo cuando tiene clasificación, modelo, número de serie (si su Tipo lleva serie) y las 6 fotos.\nMientras falte algo, la columna «Falta» dice qué (por ejemplo «fotos (5 de 6)»), el activo se queda en Alta Activos y no se pide la autorización.",
+        "decider": "El sistema, solo: lo revisa cada vez que se guarda un dato o una foto."
       },
       "pide-autorizacion": {
         "title": "Se pide la autorización de uso",
-        "text": "Le llega a su jefe directo, a la campana, pestaña Autorizar, con los botones Aprobar y Rechazar. Si quien lo capturó ya puede autorizar, queda autorizado solo. Si no tiene jefe directo, le llega a quienes tienen el permiso de Autorizar y al administrador.",
-        "short": "Pide autorización de uso"
+        "text": "Se pide sola en cuanto el activo queda completo. Le llega al jefe directo de quien lo completó, a la campana, pestaña Autorizar, con los botones Aprobar y Rechazar; el administrador y quien tenga el permiso de Autorizar también la ven y pueden decidirla. Si quien lo completó ya puede autorizar, queda autorizado solo. Si no tiene jefe directo, le llega a quienes tienen el permiso de Autorizar y al administrador.",
+        "short": "Pide autorización de uso",
+        "rule": "Se pide sola en cuanto el activo queda completo (al guardar el último dato o foto que faltaba).\nSe le pide al jefe directo de quien lo completó; el administrador y quien tenga el permiso de Autorizar también la ven y pueden decidirla.\nSi quien lo completó ya tiene el permiso de Autorizar (o es administrador), queda autorizado solo y no se molesta a nadie.\nMientras espera, el activo se queda en Alta Activos y no se puede cambiar: primero se retira la solicitud."
       },
       "autoriza": {
         "title": "¿El jefe autoriza?",
         "short": "¿El jefe autoriza?",
-        "text": "La decisión es de una persona: el jefe directo o quien tenga el permiso de Autorizar.",
+        "text": "La decisión es de una persona: el jefe directo de quien lo completó, el administrador o quien tenga el permiso de Autorizar.",
         "yes": "Aprueba: el activo pasa a Gestión › Activos y se avisa a quien lo capturó.",
-        "no": "Rechaza: puede escribir el motivo. Vuelve a Alta Activos con la etiqueta «Rechazado: motivo»; se corrige y se pide otra vez.",
-        "noShort": "Rechazado con motivo: vuelve a Alta Activos",
-        "via": "campana › Autorizar"
+        "no": "Rechaza: puede escribir el motivo. El activo no cambia: se queda en Alta Activos con la etiqueta «Autorización de uso rechazada: motivo». Para pedirla otra vez hay que pulsar «Pedir autorización de uso».",
+        "noShort": "Rechazado con motivo: se queda en Alta Activos",
+        "via": "campana › Autorizar",
+        "rule": "Se decide con Aprobar o Rechazar; al rechazar se puede escribir el motivo.\nAl aprobar, el activo pasa a Gestión › Activos y se le avisa a quien lo pidió.\nAl rechazar, el activo no cambia y no se vuelve a pedir solo: hay que pulsar «Pedir autorización de uso».",
+        "decider": "El jefe directo de quien lo completó, el administrador del cliente o quien tenga el permiso de Autorizar."
       },
       "pasa-gestion": {
         "title": "Pasa a Gestión › Activos",
         "text": "Ya autorizado, el activo aparece en Gestión › Activos con su ficha completa.",
-        "short": "Pasa a Gestión › Activos"
+        "short": "Pasa a Gestión › Activos",
+        "rule": "Gestión › Activos solo lista los activos completos y autorizados que no están en edición; antes de autorizarse, el activo se ve solo en Alta Activos.\nPara cambiar uno ya autorizado, «Editar» pide antes la autorización del jefe; mientras llega sigue en uso y, al terminar de editarlo, se pide otra vez la de uso."
       },
       "en-layout": {
         "title": "¿Aparece en el Layout?",
@@ -22757,12 +22817,15 @@
         "text": "Depende de lo que se eligió al capturarlo en «Aparece en el Layout».",
         "yes": "Sale en «Colocar activo» del Layout, para dibujarlo en su zona y huella.",
         "no": "Se queda solo en Gestión › Activos. No se dibuja.",
-        "noShort": "Se queda solo en Gestión"
+        "noShort": "Se queda solo en Gestión",
+        "rule": "«Aparece en el Layout» es Sí o No: solo con Sí el activo sale en la lista de Layout › Activos para colocarlo.\nCon No el sistema no deja colocarlo; y no se puede cambiar a No mientras esté dibujado: primero se quita del Layout.",
+        "decider": "El sistema, según lo que se eligió en Alta Activos."
       },
       "coloca": {
         "title": "Colocarlo en su lugar",
         "text": "Se acomoda el equipo donde va y se coloca en Operaciones › Layout › Activos. La columna «Dónde está» se llena sola con su zona y huella.",
-        "short": "Colocarlo en su lugar y en el Layout"
+        "short": "Colocarlo en su lugar y en el Layout",
+        "rule": "Para colocarlo por primera vez el sistema exige que esté activo, con «Aparece en el Layout» en Sí, completo, autorizado para su uso y con largo, profundidad y alto mayores que cero.\nCada activo va una sola vez en el Layout y, mientras esté dibujado, no se puede desactivar.\n«Dónde está» no se escribe: se llena sola con su zona y huella al guardar el Layout."
       },
       "vigila": {
         "title": "Desde aquí el sistema lo vigila solo",
@@ -22801,19 +22864,22 @@
       },
       "captura": {
         "title": "Captura la lectura desde el celular",
-        "text": "Escanea el QR pegado en el refrigerador, o abre Temperaturas en la App. Escribe tu nombre, la temperatura (con el botón ± si es bajo cero) y la humedad, y toma la foto de la lectura con la cámara. Si queda fuera del rango del equipo te avisa, y la lectura se guarda con su alerta.",
+        "text": "Escanea el QR pegado en el refrigerador, o abre Temperaturas en la App. Escribe tu nombre, la temperatura (con el botón ± si es bajo cero) y la humedad, y toma la foto de la lectura con la cámara: sin la foto no se guarda. Si queda fuera del rango del equipo te lo avisa en pantalla, pero la lectura se guarda igual.",
         "short": "Capturar la lectura (QR o App)",
-        "via": "al celular"
+        "via": "al celular",
+        "rule": "Sin la foto de la lectura no se guarda nada (JPG, PNG o WebP, de hasta unos 450 KB).\nEl nombre es obligatorio (hasta 60 letras), la temperatura va de −100 a 100 con un decimal y la humedad, que la pantalla también pide, de 0 a 100.\nEl rango del equipo sale del espacio frío del Layout: si la lectura queda fuera, la pantalla avisa, pero no impide guardarla."
       },
       "alerta": {
         "title": "Si sale de su rango, se genera una alerta",
-        "text": "Si la lectura queda fuera del rango se guarda con su alerta en la campana, que le llega al jefe directo de quien la tomó y a quien tenga ese aviso. «Enterado» solo anota que la viste; la alerta se apaga sola cuando el criterio se cumple de nuevo. Su recorrido está en «Lo que el sistema avisa › Alerta».",
-        "short": "Si sale de rango: alerta al jefe directo"
+        "text": "Si el equipo tiene su límite puesto y la lectura queda fuera, el sistema abre una alerta cuando revisa las alertas (al abrir la campana o Gestión › Activos, no al guardar). Le llega en la campana al jefe directo de quien tomó la lectura y a quien tenga ese aviso. «Enterado» solo anota que la viste; la alerta se apaga sola cuando el criterio se cumple de nuevo. Su recorrido está en «Lo que el sistema avisa › Alerta».",
+        "short": "Si sale de rango: alerta en la campana",
+        "rule": "Solo hay alerta si el lugar del Layout está ligado a un activo activo, cuyo modelo mide Temperatura o Humedad y que tiene su propio límite puesto.\nNo se genera al guardar la lectura, sino cuando el sistema revisa las alertas (al abrir la campana o Gestión › Activos, como máximo cada 15 segundos).\nLe llega al jefe directo de la cuenta que mandó la lectura (si vino del QR no hay cuenta, y entonces solo a quienes tienen «Notificar» en la columna Alertas) y a esas personas con «Notificar».\n«Enterado» (Gestión › Activos › Alertas; el administrador o quien tenga Crear en Alertas) solo anota quién y cuándo.\nSe apaga sola cuando una revisión posterior ve la última lectura dentro del límite, o el límite quitado."
       },
       "revisa": {
         "title": "Revisa tu lectura en el registro",
         "text": "Aquí ves todas las lecturas: quién la tomó, cuándo, la temperatura y la humedad, su estado (fuera de rango en rojo) y la foto.",
-        "short": "Revisar la lectura en Temperaturas"
+        "short": "Revisar la lectura en Temperaturas",
+        "rule": "Se listan todas las lecturas, no solo las tuyas.\nEl estado (En rango, Fuera o Sin rango) sale del rango que quedó guardado con la lectura.\nDe una lectura solo se pueden corregir el nombre, la temperatura y la humedad; borrarla pide ser administrador o tener el permiso de Eliminar."
       },
       "soporte": {
         "title": "Si algo no cuadra, pide soporte",
@@ -22823,8 +22889,9 @@
       },
       "cuadro": {
         "title": "Mira el cuadro de actividades",
-        "text": "Aquí ves, por activo y por día, quién registró, con qué resultado y cuánto tardó.",
-        "short": "Cuadro de actividades"
+        "text": "Aquí ves, por activo y por día, quién registró, con qué resultado y, si la lectura se hizo con el QR, cuánto tardó.",
+        "short": "Cuadro de actividades",
+        "rule": "Es solo para mirar: el rango de fechas llega hasta 400 días.\nSolo cuenta las lecturas de lugares ligados a un activo.\nEl resultado sale del rango guardado con la lectura y, si no lo tiene, del límite que hoy tiene el activo.\n«Cuánto tardó» solo se anota cuando la lectura se capturó desde la página del QR."
       }
     },
     "aviso-autorizacion": {
@@ -23160,6 +23227,30 @@
       "all_procAll": "Todos los procesos",
       "all_gapsTitleOne": "Huecos de «{name}» ({n})",
       "note": "Sale de los accesos de cada puesto y de lo que cada persona tiene hoy (permisos extra y límites incluidos); si cambias accesos, toca «Actualizar»."
+    },
+    "flow": {
+      "title": "Flujo de Sistema",
+      "lead": "Cómo se mapea el proceso de tu operación con el sistema: en cada paso, dónde aplica (la pantalla o el aviso), qué regla de negocio manda y quién decide. Elige un proceso y míralo en su tabla.",
+      "searchPh": "Buscar un flujo…",
+      "railProcesses": "Procesos con su mapeo",
+      "startLead": "Cada proceso tiene su tabla de mapeo: el paso que hace la persona, dónde aplica en el sistema, la regla de negocio y quién decide. Elige uno.",
+      "startNote": "Las reglas que se listan son las que el sistema ya hace cumplir hoy. Las reglas propias de tu operación que el sistema no revisa las agrega SGN contigo.",
+      "rulesN": "{n} con regla",
+      "colStep": "Paso del cliente",
+      "colWhere": "Dónde aplica en el sistema",
+      "colRule": "Regla de negocio",
+      "colWho": "Quién decide",
+      "outside": "Fuera del sistema (se hace en persona)",
+      "phoneWhere": "En el celular: la App o el QR",
+      "bellWhere": "Campana › {name}",
+      "noRule": "Sin regla escrita",
+      "onlyRules": "Mostrar solo los pasos con regla de negocio",
+      "noRulesHere": "Este proceso todavía no tiene pasos con regla escrita.",
+      "seeDiagram": "Verlo como diagrama de flujo ›",
+      "tableAria": "Mapeo del proceso {name}",
+      "note": "Proceso de ejemplo. Las reglas son las que el sistema ya hace cumplir hoy; los pasos físicos y las decisiones de campo son del cliente y se ajustan con SGN.",
+      "docsTitle": "Documentos",
+      "docsLead": "Los archivos que tu operación sube para explicar cómo se mapea su flujo con el sistema (diagramas, reglas, mapeos)."
     }
   }
 }
