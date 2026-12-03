@@ -60,7 +60,7 @@ function repointDesign(raw, oldKey, newKey, maps, registryKeys) {
         if ((f.unidades || []).length || (f.categorias || []).length || (f.codigos || []).length) return { skip: 'FILTERS' };
     }
     if (JSON.stringify(src.added || []).includes('"ref_')) return { skip: 'ADDED_REF' };
-    const d = clone({ baseRegistry: src.baseRegistry, base: src.base, dedupe: src.dedupe, columns: src.columns, added: src.added, looks: src.looks || {}, layout: src.layout });
+    const d = clone({ baseRegistry: src.baseRegistry, base: src.base, dedupe: src.dedupe, columns: src.columns, added: src.added, looks: src.looks || {}, layout: src.layout, list: src.list }); // list: la lista propia (llave propia) viaja igual
     const dim = (k) => (maps.dims[k] !== undefined ? maps.dims[k] : null);
     const renames = {};
     const baseWasOld = d.baseRegistry === oldKey;

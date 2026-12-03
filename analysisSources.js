@@ -169,6 +169,7 @@ async function warmUp() {
         const lane = `${row.clientId}|${row.isTest ? 1 : 0}`;
         if (!memo.has(lane)) memo.set(lane, db.listRegistryDefs(row.clientId, row.isTest));
         for (const key of new Set([d.baseRegistry, ...d.columns.map((c) => c && c.registry).filter(Boolean)])) {
+            if (key === '@lista') continue; // la lista propia del análisis no es un registro: no se lee de la base (ver analysisList.js)
             const def = memo.get(lane).find((x) => x.key === key);
             const registry = { key, kind: def ? def.kind : 'month' };
             const id = cacheId(row.clientId, row.isTest, registry, 'es');

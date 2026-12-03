@@ -61,6 +61,7 @@ const TABLES = {
     manual_analyses: { action: WIPE, group: 'captures' },
     manual_analysis_extractions: { action: WIPE, group: 'captures' },
     manual_analysis_rows: { action: WIPE, group: 'captures' },
+    manual_analysis_lists: { action: WIPE, group: 'captures' }, // Análisis con llave propia: la lista de códigos que cargó la persona
     analysis_comments: { action: WIPE, group: 'captures' },
     analysis_comment_versions: { action: WIPE, group: 'captures' },
     analysis_selections: { action: WIPE, group: 'captures' }, // Análisis › columna «Selección»: la opción elegida de cada renglón

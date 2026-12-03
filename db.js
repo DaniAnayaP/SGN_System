@@ -1425,6 +1425,17 @@ db.exec(`
         PRIMARY KEY (extraction_id, row_no)
     ) WITHOUT ROWID;
 `);
+// Análisis con LLAVE PROPIA (Daniel, 2026-12-03): la lista de códigos que la persona cargó al crear el análisis (pegada desde Excel o subida de un .xlsx/.csv). Es el «archivo base» de ese análisis: sus columnas y sus renglones.
+// rev sube cada vez que la lista cambia (agregar, reemplazar o quitar códigos): así lo armado de antes no se confunde con lo de hoy. Las versiones ya extraídas son copias y no cambian.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS manual_analysis_lists (
+        analysis_id  INTEGER PRIMARY KEY REFERENCES manual_analyses(id) ON DELETE CASCADE,
+        columns_json TEXT NOT NULL DEFAULT '[]',
+        rows_json    TEXT NOT NULL DEFAULT '[]',
+        rev          INTEGER NOT NULL DEFAULT 1,
+        updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+`);
 
 // Análisis › columna «Comentarios» (Daniel, 2026-11-27): los comentarios los escribe la persona, uno tras otro (nunca se reescriben ni se borran), y van ligados a la LLAVE del renglón (no a su posición): row_key = las columnas llave ya normalizadas, unidas con \u0001.
 // Cada versión extraída guarda una COPIA de los comentarios de ese momento (analysis_comment_versions): como todo lo de una versión, no cambia después.
@@ -6053,6 +6064,18 @@ function listAnalysisDesigns() {
 // Guarda el diseño tal cual (sin cambiar la fecha de modificación: es una conversión interna, no una edición de la persona).
 function setAnalysisDesignRaw(id, design) {
     db.prepare('UPDATE manual_analyses SET design_json = ? WHERE id = ?').run(JSON.stringify(design), id);
+}
+// La lista de códigos de un análisis con llave propia: { columns: [{ key, label }], rows: [[celdas]], rev } o null.
+function getAnalysisList(analysisId) {
+    const row = db.prepare('SELECT columns_json, rows_json, rev FROM manual_analysis_lists WHERE analysis_id = ?').get(analysisId);
+    if (!row) return null;
+    try { return { columns: JSON.parse(row.columns_json), rows: JSON.parse(row.rows_json), rev: row.rev }; } catch { return null; }
+}
+// Guarda la lista (la crea o la reemplaza completa) con su número de cambio.
+function saveAnalysisList(analysisId, list, rev) {
+    db.prepare(`INSERT INTO manual_analysis_lists (analysis_id, columns_json, rows_json, rev) VALUES (?, ?, ?, ?)
+        ON CONFLICT(analysis_id) DO UPDATE SET columns_json = excluded.columns_json, rows_json = excluded.rows_json, rev = excluded.rev, updated_at = datetime('now')`)
+        .run(analysisId, JSON.stringify(list.columns), JSON.stringify(list.rows), Math.max(1, Number(rev) || 1));
 }
 function listExtractions(analysisId) {
     return db.prepare("SELECT * FROM manual_analysis_extractions WHERE analysis_id = ? AND status <> 'en_proceso' ORDER BY version DESC").all(analysisId).map(mapExtraction);
@@ -25497,7 +25520,7 @@ module.exports = {
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     analysisOrdersBySite,
     AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
-    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
+    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
     posSaleLocalTime,

@@ -12,6 +12,7 @@ const KEY_DIMS = ['unidad', 'codigo'];
 const AGGS = ['value', 'avg', 'sum', 'min', 'max'];
 const MAX_ROWS = 300000;
 const analysisAdded = require('./analysisAdded');
+const analysisList = require('./analysisList');
 const { AGGS2 } = require('./analysisBuild');
 const MAX_CONSULTED = 40;
 const MAX_PERIODS = 120;
@@ -143,7 +144,10 @@ function legacyAsV2(d) {
 // El diseño sin Diseño: archivo base, columnas base, duplicados y columnas de archivos.
 function normalizeV2(src, registryKeys) {
     const baseRegistry = String(src.baseRegistry || '');
-    if (!registryKeys.includes(baseRegistry)) return { error: 'DESIGN_REGISTRIES', field: 'baseRegistry' };
+    // «Llave propia» (Daniel, 2026-12-03): el archivo base puede ser la lista que cargó la persona (@lista, ver analysisList.js); el diseño solo guarda qué columnas trae (list), los renglones van aparte
+    const isList = baseRegistry === analysisList.LIST_KEY;
+    const list = isList ? analysisList.cleanMeta(src.list) : null;
+    if (isList ? !list : !registryKeys.includes(baseRegistry)) return { error: isList ? 'LIST_EMPTY' : 'DESIGN_REGISTRIES', field: isList ? 'list' : 'baseRegistry' };
     const base = [];
     const seenBase = new Set();
     for (const b of (Array.isArray(src.base) ? src.base : []).slice(0, MAX_BASE)) {
@@ -196,8 +200,8 @@ function normalizeV2(src, registryKeys) {
     }
     const addedChecked = analysisAdded.normalizeAdded(src.added);
     if (addedChecked.error) return { error: addedChecked.error, field: 'added' };
-    const registries = [...new Set([baseRegistry, ...columns.map((c) => c.registry)])];
-    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), filters: { unidades: [], categorias: [], codigos: [] } } };
+    const registries = [...new Set([baseRegistry, ...columns.map((c) => c.registry)])].filter((k) => k !== analysisList.LIST_KEY); // la lista no es un registro: no se lee de la base ni cuenta como «archivo que usa el análisis»
+    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), filters: { unidades: [], categorias: [], codigos: [] } } };
 }
 // El diseño que manda la pantalla, revisado y limpio. registryKeys = los registros que se pueden usar. Devuelve { design } o { error, field }.
 function normalizeDesign(raw, registryKeys) {
