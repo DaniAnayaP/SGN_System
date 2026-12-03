@@ -6853,6 +6853,24 @@
     "regTypeAllRead": "Todas las celdas se leen como {type}.",
     "regTypeNoData": "La columna todavía no trae datos.",
     "regTypeCellTip": "No se pudo leer como {type}: se deja como venía.",
+    "regUseAria": "Análisis que usan la columna",
+    "regUseHead1": "La usa 1 análisis",
+    "regUseHead": "La usan {n} análisis",
+    "regUseHeadNote": "· cambiar el tipo los afecta",
+    "regUseK_key": "Llave del análisis: {names}",
+    "regUseK_link": "Se liga con la llave {names}",
+    "regUseK_cond1": "Condición de la columna {names}",
+    "regUseK_cond": "Condición de las columnas {names}",
+    "regUseK_value": "Es el valor de {names}",
+    "regUseK_desc": "Descripción en las columnas base",
+    "regUseMore": "y {n} más",
+    "regUseE_keys": "Puede cambiar qué llaves ligan",
+    "regUseE_rows": "Puede cambiar qué renglones se suman",
+    "regUseE_sum": "Puede cambiar lo que se suma",
+    "regUseE_look": "Solo cambia cómo se ordena",
+    "regUseNote": "El análisis lo lee así desde su próxima extracción; «En vivo» desde que se guarda. Las versiones ya guardadas no cambian. Para deshacerlo, vuelve a poner el tipo de antes.",
+    "regUseNoNames": "Tu cuenta no tiene acceso al Análisis, por eso no se muestran sus nombres. Si cambias el tipo, avísale a quien los administra.",
+    "anTypeTip": "Se lee como {type} (así está puesto en Registros Información).",
     "regBoxRoleTitle": "Papel de «{name}»",
     "regColLoads": "{n} cargas",
     "regColLoad1": "1 carga",
@@ -19813,6 +19831,14 @@
     "regColumnaTipo": {
       "what": "El tipo de dato dice CÓMO SE LEE lo que trae la columna. «Automático» deja que el sistema lo detecte, como siempre. «Texto» lee todo como texto (un código 00123 sigue siendo 00123, no un número). «Número» lee «$1,234.50», «1.234,50», «(12)» o «12%» como número: se puede sumar, filtrar por rango y ordenar por valor. «Fecha», «Fecha y hora» y «Hora» leen 18/11/2026, 18-nov-2026 o 2:30 PM (el día va primero) y los escriben siempre igual; se filtran por rango y ordenan por fecha. El tipo NO reescribe lo guardado: si vuelves a «Automático» todo queda como antes. Lo que no se puede leer se queda como venía, en gris, no se suma, y aquí se dice cuántas celdas son. Se guarda con el formato de la columna, vale para todos y el Excel sale igual. Las columnas de valor solo admiten Automático o Número. Los análisis que usan esta columna la leen con este mismo tipo: una fecha escrita de varias maneras sí liga con la de otro archivo y un monto escrito como texto sí se suma (los análisis que ya tienen versiones guardadas las conservan como estaban; la próxima extracción lee con el tipo nuevo).",
       "example": "«Fecha de vencimiento» › Tipo de dato: Fecha → 18/11/2026 y 18-nov-2026 se leen como la misma fecha y el filtro «del 1 al 30 de noviembre» ya funciona"
+    },
+    "regColumnaUso": {
+      "what": "Cuando una columna de llave o de dato la usa algún análisis ACTIVO, aquí se dice cuáles (si tu cuenta tiene el Análisis) y cómo la usan: como llave del análisis, ligada con una llave de otro archivo, en una condición («Y solo los renglones donde…»), como el valor que se suma o como descripción en las columnas base. La etiqueta ámbar avisa que cambiar el tipo PUEDE cambiar qué llaves ligan, qué renglones se suman o lo que se suma; la verde, que solo cambia cómo se ve u ordena. El aviso sale al abrir el menú, antes de cambiar nada, y es solo informativo: el tipo se guarda como siempre. Un análisis desactivado no cuenta; si nadie la usa no sale nada. Quien no tiene el Análisis en su árbol ve solo cuántos son. Los análisis leen con el tipo nuevo desde su próxima extracción (los «En vivo», desde que se guarda); las versiones ya guardadas no cambian, y para deshacerlo basta volver a poner el tipo de antes.",
+      "example": "«Fecha de vencimiento» › Tipo de dato: Fecha → «La usan 2 análisis»: «Vencimientos por sitio · Condición de la columna «Vence» · Puede cambiar qué renglones se suman»"
+    },
+    "anTipoEtiqueta": {
+      "what": "La etiqueta chica junto al nombre de una columna dice el tipo de dato que tiene puesto en Registros Información (Número, Texto, Fecha, Fecha y hora u Hora): así el Análisis la lee al ligar una llave, al poner una condición o al sumar su valor. Una columna en Automático no lleva etiqueta. Es solo informativa: el tipo se cambia en Registros Información, en el menú ⋮ de la columna.",
+      "example": "Código [Texto] · Fecha de vencimiento [Fecha] · Consumo (sin etiqueta)"
     },
     "regColumnasFecha": {
       "what": "Si los nombres de tus columnas de valor traen la fecha escrita («Exist 25-Nov 06:00», «Exist 27 Nov 2026 06:00»), el sistema las toma por columnas distintas y «La más reciente» de un análisis te ofrece una opción por fecha. Este botón la quita de TODAS de una vez para que las cargas se junten en una sola columna («Exist») y el nombre salga con el día y la hora de cada carga, puestos por el sistema. Primero muestra el «Antes → Después», los análisis que usan en vivo una de esas columnas (pasarán a traer la más reciente de toda la columna) y las columnas cuyo formato no se entiende (no se tocan: escríbeles el nombre a mano). Solo cambia al confirmar y los datos no se tocan. Lo hace quien puede cargar un Excel y queda en el historial.",

@@ -80,8 +80,12 @@ function columnFrom(d, id, valueCols, live = []) {
 }
 
 const CHIP_HELP = { 'data-fd-live': 'anFdLive', 'data-fd-val': 'anFdValue' }; // Modo ayuda: cada casilla de columna se explica sola
+// El tipo de dato de una columna (Registros Información › ⋮ › Tipo de dato) en una etiqueta chica, para ver cómo la va a leer el Análisis (Daniel, 2026-12-03, «Aviso al cambiar el tipo»). Una columna en Automático no lleva etiqueta; es solo informativa.
+const typeTag = (type, attrs = '') => `<small class="an-ty"${attrs}${type ? '' : ' hidden'} title="${esc(type ? t('main.anTypeTip', { type: t(`main.regType_${type}`) }) : '')}" data-help-key="anTipoEtiqueta">${esc(type ? t(`main.regType_${type}`) : '')}</small>`;
+const paintTypeTag = (tag, type) => { tag.hidden = !type; tag.textContent = type ? t(`main.regType_${type}`) : ''; tag.title = type ? t('main.anTypeTip', { type: t(`main.regType_${type}`) }) : ''; };
+const typeOfCol = (reg, key) => { const c = colsOf(reg).find((x) => x.key === key); return c && c.type ? c.type : ''; };
 function chipsFor(name, items, selected, attr) {
-    return items.map((v) => `<label class="an-vchip"${CHIP_HELP[attr] ? ` data-help-key="${CHIP_HELP[attr]}"` : ''}><input type="checkbox" ${attr}="${esc(v.value)}"${selected(v.value) ? ' checked' : ''}><span>${esc(v.label)}</span></label>`).join('');
+    return items.map((v) => `<label class="an-vchip"${CHIP_HELP[attr] ? ` data-help-key="${CHIP_HELP[attr]}"` : ''}><input type="checkbox" ${attr}="${esc(v.value)}"${selected(v.value) ? ' checked' : ''}><span>${esc(v.label)}${v.type ? typeTag(v.type) : ''}</span></label>`).join('');
 }
 const swatch = (attr, value, color, on, title) => `<button type="button" class="an-sw${on ? ' on' : ''}${color ? '' : ' none'}" ${attr}="${esc(value)}" data-help-key="${attr.startsWith('data-fd-clscolor') ? 'analisis_fdClsColor' : 'anFdLook'}" style="${color ? `background:${color}` : ''}" aria-pressed="${on ? 'true' : 'false'}" title="${esc(title || '')}" aria-label="${esc(title || '')}"></button>`;
 const hexOf = (c) => (typeof c === 'string' ? c : '#8a3590');
@@ -118,10 +122,10 @@ function formHtml(d, design) {
     <label for="fd-reg" data-help-key="anFdFile">${esc(t('main.an2File'))}</label>
     <select id="fd-reg" data-help-key="anFdFile">${regs.map((r) => `<option value="${esc(r.key)}"${r.key === d.registry ? ' selected' : ''}>${esc(kit.regName(r))}${r.key === design.baseRegistry ? ` · ${esc(t('main.an2IsBase'))}` : ''}${noData(r) ? ` · ${esc(t('main.an2NoDataTag'))}` : ''}</option>`).join('')}</select>
     <p class="reg-field-label" data-help-key="anFdValue">${esc(t('main.an2ValueCols'))} <small>${esc(t('main.an2ValueColsHint'))}</small></p>
-    ${liveBlock(d)}<div class="an-valcols">${chipsFor('v', valueFirst.map((c) => ({ value: c.key, label: c.label })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>
+    ${liveBlock(d)}<div class="an-valcols">${chipsFor('v', valueFirst.map((c) => ({ value: c.key, label: c.label, type: c.type })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>
     ${noData(reg) ? `<p class="admin-hint">${esc(t('main.an2NoDataNotice'))}</p>` : ''}
     <p class="reg-field-label" data-help-key="anFdKey">${esc(t('main.an2KeyTitle'))} <small>${esc(t('main.an2KeyHint'))}</small></p>
-    <div class="an-keymap">${keyBase.map((b) => `<span class="an-kb">${esc(baseLabel(b.col))}</span><span class="an-arrow">←</span><select data-fd-key="${esc(b.col)}" data-help-key="anFdKey" aria-label="${esc(baseLabel(b.col))}"><option value="">${esc(t('main.an2PickCol'))}</option>${cols.map((c) => `<option value="${esc(c.key)}"${d.keyMap[b.col] === c.key ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>`).join('')}</div>
+    <div class="an-keymap">${keyBase.map((b) => `<span class="an-kb">${esc(baseLabel(b.col))}</span><span class="an-arrow">←</span><span class="an-keysel"><select data-fd-key="${esc(b.col)}" data-help-key="anFdKey" aria-label="${esc(baseLabel(b.col))}"><option value="">${esc(t('main.an2PickCol'))}</option>${cols.map((c) => `<option value="${esc(c.key)}"${d.keyMap[b.col] === c.key ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>${typeTag(typeOfCol(reg, d.keyMap[b.col]), ` data-fd-keyty="${esc(b.col)}"`)}</span>`).join('')}</div>
     ${d.kept ? `<p class="an-kept">${esc(t('main.an2KeyKept'))}</p>` : ''}
     <p class="reg-field-label" data-help-key="anFdConds">${esc(t('main.an2CondsTitle'))} <small>${esc(t('main.an2CondsHint'))}</small></p>
     <div class="an-conds">${d.conds.length ? d.conds.map((c, i) => `${i ? `<div class="an-conn"><span>${esc(t('main.an2Between'))}</span><button type="button" class="an-conn-btn${c.join !== 'or' ? ' on' : ''}" data-fd-join="${i}" data-v="and" data-help-key="analisis_fdJoin">${esc(t('main.an2And'))}</button><button type="button" class="an-conn-btn${c.join === 'or' ? ' on' : ''}" data-fd-join="${i}" data-v="or" data-help-key="analisis_fdJoin">${esc(t('main.an2Or'))}</button></div>` : ''}
@@ -196,7 +200,11 @@ function openFileColumn(editId) {
             }
             if (el.dataset.fdLive !== undefined) { d.live = el.checked ? [...(d.live || []), el.dataset.fdLive] : (d.live || []).filter((v) => v !== el.dataset.fdLive); draw(); return; }
             if (el.dataset.fdVal !== undefined) { d.valueCols = el.checked ? [...d.valueCols, el.dataset.fdVal] : d.valueCols.filter((v) => v !== el.dataset.fdVal); if (!d.labelTouched) { const ph = host.querySelector('#fd-label'); if (ph) ph.placeholder = defaultLabel(d); } runPreview(); return; }
-            if (el.dataset.fdKey !== undefined) { d.keyMap[el.dataset.fdKey] = el.value; d.kept = false; runPreview(); return; }
+            if (el.dataset.fdKey !== undefined) {
+                d.keyMap[el.dataset.fdKey] = el.value; d.kept = false;
+                host.querySelectorAll('[data-fd-keyty]').forEach((tag) => { if (tag.dataset.fdKeyty === el.dataset.fdKey) paintTypeTag(tag, typeOfCol(sourceOf(d.registry), el.value)); }); // la etiqueta del tipo sigue a la columna elegida
+                runPreview(); return;
+            }
             // «es» / «no es» (opciones) o «es igual a» / «no es igual a» (otra columna del mismo renglón)
             if (el.dataset.fdCnot !== undefined) { const c = d.conds[Number(el.dataset.fdCnot)]; c.not = el.value === 'not' || el.value === 'necol'; c.vs = el.value === 'eqcol' || el.value === 'necol'; if (c.vs && c.other === c.col && !!c.ob === !!c.b) c.other = ''; draw(); return; }
             if (el.dataset.fdCother !== undefined) { const c = d.conds[Number(el.dataset.fdCother)]; const p = parseRef(el.value); c.other = p.key; c.ob = p.b; runPreview(); return; }

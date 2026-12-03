@@ -1120,6 +1120,7 @@ function columnBoxNode(current, ctl) {
     const wrap = document.createElement('div');
     wrap.className = 'reg-fm-g reg-colbox';
     wrap.setAttribute('data-help-key', 'regColumnaEsta');
+    const useOn = typeList.length > 0 && current.kind === 'cell' && !!current.sid; // el aviso de uso: solo llaves y datos (celdas); el tipo no cambia las columnas de valor
     const roleLabel = t(`main.flexRoleS_${group}`);
     const roleCell = roleBtn
         ? `<button type="button" class="reg-cm-role reg-cm-role-${group}" data-cb="role" title="${esc(t('main.regRoleBtnTitle'))}" data-help-key="regColumnasPapel">${esc(roleLabel)} ▾</button>`
@@ -1127,7 +1128,7 @@ function columnBoxNode(current, ctl) {
     wrap.innerHTML = `<small>${esc(t('main.regBoxTitle'))}</small>
         <div class="reg-colbox-r"><label for="reg-cb-cls">${esc(t('main.regColClass'))}</label><div class="reg-colbox-cl"><input type="text" id="reg-cb-cls" class="reg-cm-in" list="reg-cb-cls-list" maxlength="40" value="${esc(current.cls || '')}" placeholder="${esc(t('main.flexClsNone'))}" data-help-key="regColumnasClasificacion"${canEdit ? '' : ' disabled'}><span class="reg-colbox-dot" aria-hidden="true"></span></div></div>
         <div class="reg-colbox-r"><span class="reg-colbox-lab">${esc(t('main.regBoxRole'))}</span><div class="reg-colbox-cl">${roleCell}</div></div>
-        ${typeList.length ? `<div class="reg-colbox-r"><label for="reg-cb-type">${esc(t('main.regBoxType'))}</label><div class="reg-colbox-cl"><select id="reg-cb-type" class="reg-cm-in" data-help-key="regColumnaTipo">${['', ...typeList].map((x) => `<option value="${x}"${typeNow() === x ? ' selected' : ''}>${esc(t(x ? `main.regType_${x}` : 'main.regType_auto'))}</option>`).join('')}</select></div></div><p class="reg-colbox-note reg-colbox-typenote" role="status" hidden></p>` : ''}
+        ${typeList.length ? `<div class="reg-colbox-r"><label for="reg-cb-type">${esc(t('main.regBoxType'))}</label><div class="reg-colbox-cl"><select id="reg-cb-type" class="reg-cm-in" data-help-key="regColumnaTipo">${['', ...typeList].map((x) => `<option value="${x}"${typeNow() === x ? ' selected' : ''}>${esc(t(x ? `main.regType_${x}` : 'main.regType_auto'))}</option>`).join('')}</select></div></div><p class="reg-colbox-note reg-colbox-typenote" role="status" hidden></p>${useOn ? `<div class="reg-colbox-use" role="status" aria-label="${esc(t('main.regUseAria'))}" data-help-key="regColumnaUso" hidden></div>` : ''}` : ''}
         ${canEdit ? '' : `<p class="reg-colbox-note">${esc(t('main.regBoxNoEdit'))}</p>`}<p class="reg-colbox-note reg-colbox-state" role="status" hidden></p>`;
     const input = wrap.querySelector('#reg-cb-cls');
     const dot = wrap.querySelector('.reg-colbox-dot');
@@ -1189,6 +1190,35 @@ function columnBoxNode(current, ctl) {
             if (ctl && ctl.patch) ctl.patch(patch);
             checkType(type);
         });
+    }
+    // «Aviso al cambiar el tipo de dato» (Daniel, 2026-12-03): al abrir el ⋮ se dice qué análisis ACTIVOS usan la columna y cómo, antes de cambiar nada (solo informa: el tipo se guarda igual). Si nadie la usa no sale nada;
+    // quien no tiene el Análisis en su árbol ve solo cuántos son. Cada manera de usarla trae su etiqueta: ámbar (puede cambiar qué llaves ligan, qué renglones se suman o lo que se suma) o verde (solo cómo se ve u ordena).
+    const useBox = wrap.querySelector('.reg-colbox-use');
+    if (useBox) {
+        const EFF = { key: 'keys', link: 'keys', cond: 'rows', value: 'sum', desc: 'look' };
+        const NAMES_MAX = 3;
+        const quoted = (names) => { const list = names.slice(0, NAMES_MAX).map((x) => `«${x}»`).join(', '); return names.length > NAMES_MAX ? `${list} ${t('main.regUseMore', { n: names.length - NAMES_MAX })}` : list; };
+        const useText = (u) => {
+            if (u.kind === 'desc') return t('main.regUseK_desc');
+            const names = u.names || [];
+            return t(u.kind === 'cond' ? (names.length === 1 ? 'main.regUseK_cond1' : 'main.regUseK_cond') : `main.regUseK_${u.kind}`, { names: quoted(names) });
+        };
+        const paintUsage = (out) => {
+            const n = Number(out && out.count) || 0;
+            if (!n) { useBox.hidden = true; return; }
+            const head = `<div class="reg-use-head"><b>${esc(plural('main.regUseHead', n, { n: num(n) }))}</b><span>${esc(t('main.regUseHeadNote'))}</span></div>`;
+            if (!out.names) { useBox.innerHTML = `${head}<p class="reg-use-note reg-use-alone">${esc(t('main.regUseNoNames'))}</p>`; useBox.hidden = false; return; }
+            const items = (out.analyses || []).map((a) => {
+                const effs = [...new Set(a.uses.map((u) => EFF[u.kind]).filter(Boolean))];
+                return `<div class="reg-use-a"><b>${esc(a.name)}</b>${a.uses.map((u) => `<span>${esc(useText(u))}</span>`).join('')}<div class="reg-use-effs">${effs.map((e) => `<span class="reg-use-eff ${e === 'look' ? 'e-lo' : 'e-hi'}">${esc(t(`main.regUseE_${e}`))}</span>`).join('')}</div></div>`;
+            }).join('');
+            useBox.innerHTML = `${head}${items}<p class="reg-use-note">${esc(t('main.regUseNote'))}</p>`;
+            useBox.hidden = false;
+        };
+        fetch(`${API}/${encodeURIComponent(st.key)}/columns/usage?col=${encodeURIComponent(current.sid)}&lang=${lang()}`, { credentials: 'include' })
+            .then((res) => { if (!res.ok) throw new Error('usage failed'); return res.json(); })
+            .then(paintUsage)
+            .catch(() => { useBox.hidden = true; }); // si no se pudo revisar, el menú queda como siempre
     }
     return { node: wrap, release: () => { if (window.AnClassPicker) window.AnClassPicker.clearContext(picker.ctx); } };
 }

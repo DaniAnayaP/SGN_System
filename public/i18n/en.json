@@ -6854,6 +6854,24 @@
     "regTypeAllRead": "Every cell reads as {type}.",
     "regTypeNoData": "The column has no data yet.",
     "regTypeCellTip": "Could not be read as {type}: left as it came.",
+    "regUseAria": "Analyses that use the column",
+    "regUseHead1": "1 analysis uses it",
+    "regUseHead": "{n} analyses use it",
+    "regUseHeadNote": "· changing the type affects them",
+    "regUseK_key": "Analysis key: {names}",
+    "regUseK_link": "Linked with the key {names}",
+    "regUseK_cond1": "Condition on the column {names}",
+    "regUseK_cond": "Condition on the columns {names}",
+    "regUseK_value": "It is the value of {names}",
+    "regUseK_desc": "Description in the base columns",
+    "regUseMore": "and {n} more",
+    "regUseE_keys": "May change which keys link",
+    "regUseE_rows": "May change which rows are added up",
+    "regUseE_sum": "May change what is added up",
+    "regUseE_look": "Only changes how it is sorted",
+    "regUseNote": "The analysis reads it this way from its next extraction; “Live” ones from the moment it is saved. Versions already saved do not change. To undo it, set the previous type again.",
+    "regUseNoNames": "Your account does not have access to Analysis, so their names are not shown. If you change the type, let whoever manages them know.",
+    "anTypeTip": "Read as {type} (as set in Registros Información).",
     "regBoxRoleTitle": "Role of “{name}”",
     "regColLoads": "{n} loads",
     "regColLoad1": "1 load",
@@ -19813,6 +19831,14 @@
     "regColumnaTipo": {
       "what": "The data type says HOW what the column holds is READ. “Automatic” lets the system detect it, as always. “Text” reads everything as text (a code 00123 stays 00123, not a number). “Number” reads “$1,234.50”, “1.234,50”, “(12)” or “12%” as a number: it can be added up, filtered by range and sorted by value. “Date”, “Date and time” and “Time” read 18/11/2026, 18-nov-2026 or 2:30 PM (the day goes first) and always write them the same way; they are filtered by range and sorted by date. The type does NOT rewrite what is saved: go back to “Automatic” and everything is as before. What cannot be read stays as it came, in gray, is not added up, and here it says how many cells that is. It is saved with the column format, applies to everyone and the Excel comes out the same. Value columns only allow Automatic or Number. Analyses that use this column read it with the same type: a date written in several ways does match one from another file, and an amount written as text does add up (saved versions of an analysis stay as they were; the next extraction reads with the new type).",
       "example": "“Expiry date” › Data type: Date → 18/11/2026 and 18-nov-2026 read as the same date and the filter “from the 1st to the 30th of November” now works"
+    },
+    "regColumnaUso": {
+      "what": "When a key or data column is used by an ACTIVE analysis, this says which ones (if your account has Analysis) and how they use it: as the analysis key, linked with a key from another file, in a condition (“And only the rows where…”), as the value that is added up, or as a description in the base columns. The amber label warns that changing the type MAY change which keys link, which rows are added up or what is added up; the green one, that it only changes how it looks or is sorted. The notice shows when the menu opens, before anything is changed, and is informational only: the type is saved as always. A deactivated analysis does not count; if nobody uses the column nothing shows. Anyone without Analysis in their tree sees only how many there are. Analyses read with the new type from their next extraction (“Live” ones, from the moment it is saved); versions already saved do not change, and to undo it just set the previous type again.",
+      "example": "“Expiry date” › Data type: Date → “2 analyses use it”: “Expiries by site · Condition on the column “Expires” · May change which rows are added up”"
+    },
+    "anTipoEtiqueta": {
+      "what": "The small label next to a column name says the data type it has in Registros Información (Number, Text, Date, Date and time or Time): that is how the Analysis reads it when linking a key, setting a condition or adding up its value. A column on Automatic has no label. It is informational only: the type is changed in Registros Información, in the column’s ⋮ menu.",
+      "example": "Code [Text] · Expiry date [Date] · Consumption (no label)"
     },
     "regColumnasFecha": {
       "what": "If the names of your value columns carry the date (\"Stock 25-Nov 06:00\", \"Stock 27 Nov 2026 06:00\"), the system treats them as different columns and an analysis's \"The latest\" offers one option per date. This button removes it from ALL of them at once so the loads merge into one column (\"Stock\") and the name shows each load's day and time, added by the system. It first shows the \"Before → After\", the analyses that use one of those columns live (they will bring the latest of the whole column) and the columns whose format is not understood (they are left alone: type the name by hand). It only changes when you confirm and the data is not touched. Whoever can load an Excel can do it, and it is kept in the history.",

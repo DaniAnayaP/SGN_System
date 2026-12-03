@@ -12193,6 +12193,11 @@ td.an-sd{ color: var(--color-text-secondary); }
 .an-vchip input:focus-visible + span{ outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .an-keymap{ display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0.4rem 0.6rem; align-items: center; font-size: 0.82rem; margin: 0.3rem 0; }
 .an-kb{ font-weight: 600; }
+/* «Aviso al cambiar el tipo de dato» (Daniel, 2026-12-03): el tipo de dato que la columna tiene en Registros Información, en una etiqueta chica (solo si no es Automático) */
+.an-ty{ display: inline-block; margin-left: 0.4rem; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.03em; line-height: 1.5; border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; vertical-align: middle; color: var(--color-text-primary); background: color-mix(in srgb, var(--color-accent) 20%, var(--color-surface)); }
+.an-ty[hidden]{ display: none; }
+.an-keysel{ display: flex; align-items: center; gap: 0.1rem; min-width: 0; }
+.an-keysel select{ flex: 1 1 0; min-width: 0; }
 .an-kept{ margin: 0.2rem 0; padding: 0.3rem 0.7rem; border-radius: 0.6rem; background: color-mix(in srgb, #2a7a48 16%, var(--color-surface)); color: #2a7a48; font-size: 0.78rem; font-weight: 500; }
 .an-conds{ display: flex; flex-direction: column; gap: 0.35rem; margin: 0.3rem 0; }
 /* Una condición en dos renglones (Daniel, 2026-12-01): arriba la columna con su nombre completo; abajo «es / no es / es igual a…», lo que se compara (opciones u otra columna) y quitar. Antes todo iba en uno y la columna quedaba en «Codi». */
@@ -12353,6 +12358,23 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .reg-colbox-typenote{ margin-top: -0.1rem; }
 .reg-colbox-typenote.reg-colbox-warn{ opacity: 1; color: #8a5a00; background: #fff4d6; border: 1px solid #ecd28a; border-radius: 6px; padding: 0.3rem 0.45rem; }
 body.dark-mode .reg-colbox-typenote.reg-colbox-warn{ color: #f1d08a; background: #3b2f12; border-color: #6d5520; }
+/* «Aviso al cambiar el tipo de dato» (Daniel, 2026-12-03): los análisis activos que usan la columna, debajo de la nota del tipo. Etiqueta ámbar = puede cambiar qué llaves ligan / qué renglones se suman; verde = solo cómo se ve u ordena */
+.reg-colbox-use{ display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; border: 1px dashed var(--color-border, #e3d4e6); border-radius: 0.6rem; padding: 0.45rem 0.6rem; font-size: 0.72rem; line-height: 1.3; }
+.reg-colbox-use[hidden]{ display: none; }
+.reg-use-head{ display: flex; align-items: baseline; gap: 0.35rem; flex-wrap: wrap; }
+.reg-use-head b{ font-size: 0.76rem; }
+.reg-use-head span{ opacity: 0.75; }
+.reg-use-a{ display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; padding-top: 0.35rem; border-top: 1px solid var(--color-border, #e3d4e6); }
+.reg-use-a b{ font-size: 0.74rem; overflow-wrap: anywhere; }
+.reg-use-a > span{ opacity: 0.8; overflow-wrap: anywhere; }
+.reg-use-effs{ display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.reg-use-eff{ display: inline-block; width: fit-content; max-width: 100%; border-radius: 999px; padding: 0.02rem 0.55rem; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.02em; }
+.reg-use-eff.e-hi{ color: #8a5a00; background: #fff4d6; border: 1px solid #ecd28a; }
+.reg-use-eff.e-lo{ color: #1f6b3a; background: #dff3e6; border: 1px solid #a9d9bb; }
+.reg-use-note{ margin: 0; padding-top: 0.35rem; border-top: 1px solid var(--color-border, #e3d4e6); opacity: 0.75; }
+.reg-use-note.reg-use-alone{ border-top: 0; padding-top: 0; }
+body.dark-mode .reg-use-eff.e-hi{ color: #f1d08a; background: #3b2f12; border-color: #6d5520; }
+body.dark-mode .reg-use-eff.e-lo{ color: #9be0b4; background: #17321f; border-color: #2f6b45; }
 /* Tipo de dato (Daniel, 2026-12-03): lo que no se pudo leer con el tipo de la columna se queda como venía, en gris y en cursiva (no se suma) */
 .data-table td.reg-unreadable{ color: #8b8493 !important; font-style: italic; }
 @media (max-width: 420px){ .reg-colbox-r{ grid-template-columns: minmax(0, 1fr); } }

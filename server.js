@@ -8430,6 +8430,37 @@ app.get('/api/business/manual-registries/:key/columns/type-check', requireAuth, 
     if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El tipo de dato es de los registros de tabla libre.' });
     return flexApi.typeCheckRoute(req, res, registry);
 });
+// «Aviso al cambiar el tipo de dato» (Daniel, 2026-12-03, «Sí a las recomendaciones»): qué análisis ACTIVOS usan una columna del registro y cómo (llave, liga, condición, valor, descripción; ver analysisUsage.js).
+// Solo las columnas de llave o dato (celdas): el tipo no cambia las de valor. Los nombres de los análisis los ve quien tiene la pantalla del Análisis en su árbol (o el administrador del cliente); los demás reciben solo cuántos son.
+// col = la clave estable de la columna (sid), la misma que usa el Análisis. No cambia nada.
+app.get('/api/business/manual-registries/:key/columns/usage', requireAuth, (req, res) => {
+    const registry = regRegistry(req, res);
+    if (!registry) return;
+    if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El tipo de dato es de los registros de tabla libre.' });
+    if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+    res.set('Cache-Control', 'no-store');
+    const { clientId, isTestAccount } = req.user;
+    const lang = req.query.lang === 'en' ? 'en' : 'es';
+    const col = analysisSources.describe(clientId, isTestAccount, registry, lang).find((c) => c.key === String(req.query.col || ''));
+    if (!col) return res.status(400).json({ code: 'BAD_COLUMN', message: 'Esa columna no existe en el registro.' });
+    const sees = !!req.user.isClientAdmin || isTupleGranted(getUserEffectiveGrants(req.user.sub), 'analysis', 'an-area-supply-chain', 'cat-analisis-manuales/cat-analisis-manuales-lista');
+    if (col.kind !== 'text') return res.json({ col: col.key, count: 0, names: sees, analyses: [] });
+    const regs = regClientRegistries(clientId, isTestAccount);
+    const registryKeys = regs.map((r) => r.key);
+    const labels = new Map(); // el nombre de las columnas de cada archivo, solo de los archivos que hacen falta
+    const labelOf = (regKey, colKey) => {
+        if (!labels.has(regKey)) { const reg = regs.find((r) => r.key === regKey); labels.set(regKey, new Map(reg ? analysisSources.describe(clientId, isTestAccount, reg, lang).map((c) => [c.key, c.label]) : [])); }
+        return labels.get(regKey).get(colKey) || '';
+    };
+    const analyses = [];
+    for (const a of listAnalyses(clientId, isTestAccount, { onlyActive: true })) {
+        const checked = manualAnalyses.normalizeDesign(a.design, registryKeys);
+        if (checked.error) continue;
+        analyses.push({ id: a.id, name: a.name, design: checked.design });
+    }
+    const used = analysisUsage.findUsage(analyses, registry.key, col.key, labelOf);
+    res.json({ col: col.key, count: used.length, names: sees, analyses: sees ? used : [] });
+});
 // El contorno de UNA clasificación de un registro de tabla libre (el ⋮ de su franja): se guarda con el formato del registro y baja al Excel.
 ['put', 'delete'].forEach((method) => {
     app[method]('/api/business/manual-registries/:key/format/class', requireAuth, (req, res) => {
@@ -8617,6 +8648,7 @@ const AN_MESSAGES = {
 const anExtracting = new Set();
 const analysisAdded = require('./analysisAdded');
 const analysisSources = require('./analysisSources');
+const analysisUsage = require('./analysisUsage');
 const analysisBuild = require('./analysisBuild');
 const changeImpact = require('./changeImpact');
 const analysisList = require('./analysisList');
