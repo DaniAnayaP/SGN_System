@@ -22,6 +22,7 @@ const FORMATS = ['general', 'int', 'dec1', 'dec2', 'd1', 'd2', 'd4', 'miles', 'm
 const CLASS_COLOR_COUNT = 6;
 const MAX_COLUMNS = 80;
 const MAX_BASE = 20;
+const MAX_BASE_FILES = 5; // archivos extra de las llaves (además del principal)
 const MAX_CONDS = 8;
 const MAX_COND_VALUES = 1000;
 const MAX_VALUE_COLS = 130;
@@ -158,7 +159,23 @@ function normalizeV2(src, registryKeys) {
     }
     if (!base.some((b) => b.key)) return { error: 'BASE_KEY', field: 'base' };
     const baseCols = new Set(base.map((b) => b.col));
-    const dedupe = src.dedupe === 'con' ? 'con' : 'sin';
+    // «De varios archivos» (Daniel, 2026-12-03): las llaves salen de más de un archivo. baseRegistry es el PRINCIPAL; baseFiles son los demás, cada uno con la columna suya que se liga a cada columna llave del principal.
+    // baseMode: 'union' (todas las llaves de cualquier archivo, sin repetir) o 'intersect' (solo las que están en todos); baseOrigin: agrega la columna «Archivo de origen».
+    const keyCols = new Set(base.filter((b) => b.key).map((b) => b.col));
+    const baseFiles = [];
+    if (!isList) {
+        const seenFiles = new Set([baseRegistry]);
+        for (const f of (Array.isArray(src.baseFiles) ? src.baseFiles : []).slice(0, MAX_BASE_FILES)) {
+            const registry = String((f && f.registry) || '');
+            if (!registry || seenFiles.has(registry)) continue; // el principal no se repite como archivo extra
+            if (!registryKeys.includes(registry)) return { error: 'DESIGN_REGISTRIES', field: 'baseFiles' };
+            seenFiles.add(registry);
+            const keyMap = (Array.isArray(f.keyMap) ? f.keyMap : []).slice(0, MAX_BASE).map((k) => ({ base: cleanText(k && k.base, 40), file: cleanText(k && k.file, 40) })).filter((k) => COL_KEY_RE.test(k.base) && COL_KEY_RE.test(k.file) && keyCols.has(k.base));
+            baseFiles.push({ registry, keyMap });
+        }
+    }
+    const multi = baseFiles.length > 0;
+    const dedupe = multi ? 'sin' : (src.dedupe === 'con' ? 'con' : 'sin'); // con varios archivos cada llave entra una sola vez
     const columns = [];
     const ids = new Set();
     for (const c of (Array.isArray(src.columns) ? src.columns : []).slice(0, MAX_COLUMNS)) {
@@ -200,8 +217,8 @@ function normalizeV2(src, registryKeys) {
     }
     const addedChecked = analysisAdded.normalizeAdded(src.added);
     if (addedChecked.error) return { error: addedChecked.error, field: 'added' };
-    const registries = [...new Set([baseRegistry, ...columns.map((c) => c.registry)])].filter((k) => k !== analysisList.LIST_KEY); // la lista no es un registro: no se lee de la base ni cuenta como «archivo que usa el análisis»
-    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), filters: { unidades: [], categorias: [], codigos: [] } } };
+    const registries = [...new Set([baseRegistry, ...baseFiles.map((f) => f.registry), ...columns.map((c) => c.registry)])].filter((k) => k !== analysisList.LIST_KEY); // la lista no es un registro: no se lee de la base ni cuenta como «archivo que usa el análisis»
+    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(multi ? { baseFiles, baseMode: src.baseMode === 'intersect' ? 'intersect' : 'union', baseOrigin: src.baseOrigin !== false } : {}), ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), filters: { unidades: [], categorias: [], codigos: [] } } };
 }
 // El diseño que manda la pantalla, revisado y limpio. registryKeys = los registros que se pueden usar. Devuelve { design } o { error, field }.
 function normalizeDesign(raw, registryKeys) {

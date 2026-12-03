@@ -8604,6 +8604,7 @@ const AN_MESSAGES = {
     BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.',
     AN_INACTIVE: 'El análisis está desactivado.', AN_BUSY: 'Ya se está extrayendo este análisis. Espera a que termine.', AN_FORBIDDEN: 'No tienes permiso para esto.',
     LIST_EMPTY: 'Tu lista no trae renglones. Pega o sube las celdas con la primera fila de nombres de columna.', LIST_TOO_MANY_ROWS: 'Tu lista tiene demasiados renglones (máximo 20,000).', LIST_TOO_MANY_COLS: 'Tu lista tiene demasiadas columnas (máximo 30).',
+    BASEFILE_KEY: 'Falta ligar la llave de uno de los archivos de las llaves con una de sus columnas.', BASEFILE_MISSING: 'Uno de los archivos de las llaves ya no existe.',
     LIST_KEY_MISSING: 'Lo que cargaste no trae una columna de relación (llave) del análisis.', LIST_CHANGED: 'La lista cambió mientras la mirabas. Ábrela de nuevo.', LIST_NOT_FOUND: 'Este análisis no tiene una lista propia.', LIST_MODE: 'Esa acción sobre la lista no existe.',
 };
 const anExtracting = new Set();
@@ -8642,6 +8643,12 @@ function anCheckDesign(req, design) {
     if (!baseCols) return { error: 'BASE_MISSING', field: 'baseRegistry' };
     if (design.base.some((b) => !baseCols.has(b.col))) return { error: 'COL_NOT_FOUND', field: 'base' };
     const keyBase = design.base.filter((b) => b.key);
+    // «De varios archivos»: cada archivo extra de las llaves existe y trae, para cada columna llave del principal, la columna con la que se liga
+    for (const f of design.baseFiles || []) {
+        const cols = colsFor(f.registry);
+        if (!cols) return { error: 'BASEFILE_MISSING', field: 'baseFiles' };
+        for (const b of keyBase) { const mapped = f.keyMap.find((k) => k.base === b.col); if (!mapped || !cols.has(mapped.file)) return { error: 'BASEFILE_KEY', field: 'baseFiles' }; }
+    }
     for (const c of design.columns) {
         const cols = colsFor(c.registry);
         if (!cols) return { error: 'COL_REGISTRY', field: c.id };
@@ -8663,7 +8670,8 @@ function anTablesFor(req, design, listSource) {
     const { clientId, isTestAccount } = req.user;
     const regs = regClientRegistries(clientId, isTestAccount);
     const tables = {};
-    design.registries.forEach((key) => { const reg = regs.find((r) => r.key === key); if (reg) tables[key] = analysisSources.loadTable(clientId, isTestAccount, reg); });
+    const multi = (design.baseFiles || []).length > 0; // con varios archivos de llaves, cada tabla lleva su nombre (para la columna «Archivo de origen»)
+    design.registries.forEach((key) => { const reg = regs.find((r) => r.key === key); if (reg) { const table = analysisSources.loadTable(clientId, isTestAccount, reg); tables[key] = multi ? { ...table, name: anRegName(reg) } : table; } });
     if (design.baseRegistry === analysisList.LIST_KEY) {
         const table = listSource && listSource.list ? analysisList.toTable(listSource.list) : anListTableOf(listSource && listSource.analysisId, design.list && design.list.rev);
         tables[analysisList.LIST_KEY] = table || { columns: [], rows: [] };
@@ -8709,6 +8717,8 @@ app.get('/api/business/manual-analyses/menu', requireAuth, (req, res) => {
     res.json({ analyses: listAnalyses(req.user.clientId, req.user.isTestAccount, { onlyActive: true }).map((a) => ({ id: a.id, name: a.name })), canCreate: anAbilities(req).canCreate });
 });
 // ---- Análisis sin Diseño (Daniel, 2026-11-26): los archivos que se pueden usar, sus columnas, los valores de una columna y la vista previa de la llave ----
+// el nombre del archivo como lo ve la persona (en español): los de siempre por su nameKey, los agregados por el nombre que les puso el cliente
+const anRegName = (reg) => (reg ? (reg.name || esLabel(reg.nameKey) || reg.key) : '');
 function anRegistryOf(req, key) { return regClientRegistries(req.user.clientId, req.user.isTestAccount).find((r) => r.key === String(key || '')); }
 app.get('/api/business/manual-analyses/sources', requireAuth, (req, res) => {
     if (!anClient(req, res)) return;
@@ -8734,7 +8744,7 @@ app.post('/api/business/manual-analyses/base-preview', requireAuth, (req, res) =
     const body = req.body || {};
     // Llave propia: la lista que la persona acaba de cargar (todavía no se guarda); la vista previa dice cuántos renglones se repiten y marca cuáles
     let listSource;
-    const draft = { baseRegistry: body.baseRegistry, base: body.base, dedupe: 'sin', columns: [] };
+    const draft = { baseRegistry: body.baseRegistry, base: body.base, dedupe: 'sin', columns: [], baseFiles: body.baseFiles, baseMode: body.baseMode, baseOrigin: body.baseOrigin };
     if (body.baseRegistry === analysisList.LIST_KEY) {
         const cleaned = analysisList.cleanList(body.list);
         if (cleaned.error) return anFail(res, cleaned.error);
@@ -8750,8 +8760,15 @@ app.post('/api/business/manual-analyses/base-preview', requireAuth, (req, res) =
     const tables = anTablesFor(req, checked.design);
     const counts = analysisBuild.baseCounts(tables[checked.design.baseRegistry], checked.design.base);
     const built = analysisBuild.buildExtractionV2(checked.design, tables);
+    // varios archivos: cuántas llaves tiene cada uno, en cuántos archivos está cada llave y cuántas entran con cada modo
+    let multi = null;
+    if ((checked.design.baseFiles || []).length) {
+        multi = analysisBuild.multiCounts(checked.design, tables);
+        if (multi.error) return anFail(res, multi.error, 400, { field: multi.field });
+        multi.files.forEach((f) => { f.name = anRegName(anRegistryOf(req, f.key)) || f.key; });
+    }
     res.set('Cache-Control', 'no-store');
-    res.json({ ...counts, columns: (built.columns || []).map((c) => ({ key: c.key, label: c.label, isKey: c.isKey })), sample: (built.rows || []).slice(0, 6), truncated: !!built.truncated });
+    res.json({ ...counts, ...(multi ? { multi } : {}), columns: (built.columns || []).map((c) => ({ key: c.key, label: c.label, isKey: c.isKey, ...(c.origin ? { origin: true } : {}) })), sample: (built.rows || []).slice(0, 6), truncated: !!built.truncated });
 });
 
 app.get('/api/business/manual-analyses', requireAuth, (req, res) => {
@@ -8826,6 +8843,7 @@ app.patch('/api/business/manual-analyses/:id', requireAuth, (req, res) => {
         if (sent && typeof sent === 'object' && sent.looks === undefined) sent.looks = (analysis.design && analysis.design.looks) || {};
         if (sent && typeof sent === 'object' && sent.classBorders === undefined) sent.classBorders = (analysis.design && analysis.design.classBorders) || {};
         if (sent && typeof sent === 'object' && sent.layout === undefined && analysis.design && analysis.design.layout) sent.layout = analysis.design.layout; // el acomodo original no se pierde al guardar las columnas
+        if (sent && typeof sent === 'object' && sent.baseFiles === undefined && analysis.design && Array.isArray(analysis.design.baseFiles) && analysis.design.baseFiles.length) { sent.baseFiles = analysis.design.baseFiles; sent.baseMode = analysis.design.baseMode; sent.baseOrigin = analysis.design.baseOrigin; } // las llaves de varios archivos no se pierden al guardar las columnas
         // la lista propia no se cambia por aquí: un análisis con lista sigue con SU lista y los demás no pueden pasarse a una (la lista se cambia en PUT …/list)
         if (sent && typeof sent === 'object') {
             if (analysisList.isListDesign(analysis.design)) { sent.baseRegistry = analysisList.LIST_KEY; sent.list = analysis.design.list; }
@@ -9127,7 +9145,7 @@ app.put('/api/business/manual-analyses/:id/columns', requireAuth, (req, res) => 
     const { clientId, isTestAccount } = req.user;
     const body = req.body || {};
     const current = anOut(analysis, req).design;
-    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, columns: body.columns, ...(body.base ? { base: body.base } : {}), ...(body.dedupe ? { dedupe: body.dedupe } : {}) }, anRegistryKeys(req));
+    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, columns: body.columns, ...(body.base ? { base: body.base } : {}), ...(body.dedupe ? { dedupe: body.dedupe } : {}), ...(body.baseFiles !== undefined ? { baseFiles: body.baseFiles, baseMode: body.baseMode, baseOrigin: body.baseOrigin } : {}) }, anRegistryKeys(req)); // baseFiles: [] deja el análisis «De un archivo» otra vez
     if (next.error) return anFail(res, next.error);
     // Si la persona cambió el color de una clasificación, las columnas de Operación y Criterio con ese mismo nombre lo toman también (el mismo nombre lleva el mismo color).
     const paint = body.paint && typeof body.paint === 'object' ? body.paint : null;

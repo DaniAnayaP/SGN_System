@@ -269,6 +269,58 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
     return { values };
 }
 
+// «De varios archivos» (Daniel, 2026-12-03): los renglones del análisis salen de la unión (o de la intersección) de las llaves de varios archivos. Cada archivo extra trae la columna suya que se liga a cada columna llave del principal (keyMap);
+// las columnas base que no son llave se toman del primer archivo de la lista que tenga esa llave y traiga esa columna (se busca la del mismo nombre); si ninguno la trae queda vacía.
+// Devuelve { files: [{ key, table, keyIdx, colIdx }], firsts: [Map llave → primer renglón], order: [llaves en orden] } o { error, field }.
+function multiBase(design, tables, base, keyBase) {
+    const baseTable = tables[design.baseRegistry];
+    const idx = indexOf(baseTable);
+    const files = [{ key: design.baseRegistry, table: baseTable, keyIdx: keyBase.map((b) => idx.get(b.col)), colIdx: base.map((b) => idx.get(b.col)) }];
+    for (const f of design.baseFiles || []) {
+        const table = tables[f.registry];
+        if (!table) return { error: 'BASEFILE_MISSING', field: 'baseFiles' };
+        const fidx = indexOf(table);
+        const keyIdx = [];
+        for (const b of keyBase) {
+            const m = (f.keyMap || []).find((k) => k.base === b.col);
+            if (!m || !fidx.has(m.file)) return { error: 'BASEFILE_KEY', field: 'baseFiles' };
+            keyIdx.push(fidx.get(m.file));
+        }
+        const byLabel = new Map();
+        table.columns.forEach((c, i) => { const l = norm(c.label); if (l && !byLabel.has(l)) byLabel.set(l, i); });
+        const colIdx = base.map((b) => { if (b.key) return keyIdx[keyBase.indexOf(b)]; const l = norm(baseTable.columns[idx.get(b.col)].label); return byLabel.has(l) ? byLabel.get(l) : -1; });
+        files.push({ key: f.registry, table, keyIdx, colIdx });
+    }
+    const firsts = files.map((f) => {
+        const m = new Map();
+        for (const r of f.table.rows) {
+            const tuple = f.keyIdx.map((i) => norm(r[i]));
+            if (tuple.every((t) => t === '')) continue;
+            const tk = tuple.join('\u0001');
+            if (!m.has(tk)) m.set(tk, r);
+        }
+        return m;
+    });
+    const order = [];
+    const seen = new Set();
+    firsts.forEach((m) => { for (const tk of m.keys()) if (!seen.has(tk)) { seen.add(tk); order.push(tk); } });
+    return { files, firsts, order };
+}
+// Cuántas llaves tiene cada archivo, en cuántos archivos está cada llave y cuántas entran con cada modo (para la ventana de alta).
+function multiCounts(design, tables) {
+    const baseTable = tables[design.baseRegistry];
+    if (!baseTable) return { error: 'BASE_MISSING', field: 'baseRegistry' };
+    const idx = indexOf(baseTable);
+    const base = (design.base || []).filter((b) => idx.has(b.col));
+    const keyBase = base.filter((b) => b.key);
+    if (!keyBase.length) return { error: 'BASE_KEY', field: 'base' };
+    const m = multiBase(design, tables, base, keyBase);
+    if (m.error) return m;
+    const dist = new Array(m.files.length + 1).fill(0); // dist[n] = llaves que están en exactamente n archivos
+    for (const tk of m.order) { let n = 0; m.firsts.forEach((f) => { if (f.has(tk)) n += 1; }); dist[n] += 1; }
+    return { files: m.files.map((f, i) => ({ key: f.key, rows: f.table.rows.length, keys: m.firsts[i].size })), dist: dist.slice(1), union: m.order.length, inter: dist[m.files.length] };
+}
+
 // Arma la versión: { columns, rows, truncated } (el mismo formato que usan la pantalla y las columnas agregadas) o { error, field }.
 // maxRows: cuántos renglones se arman como máximo (por omisión MAX_ROWS, que es lo que cabe en una versión guardada); En vivo y la descarga piden Infinity.
 function buildExtractionV2(design, tables, { maxRows = MAX_ROWS } = {}) {
@@ -281,15 +333,37 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS } = {}) {
     const rows = [];
     const seen = new Set();
     let truncated = false;
-    for (const r of baseTable.rows) {
-        const tuple = keyBase.map((b) => norm(r[idx.get(b.col)]));
-        if (tuple.every((t) => t === '')) continue;
-        const tk = tuple.join('\u0001');
-        if (design.dedupe !== 'con') { if (seen.has(tk)) continue; seen.add(tk); }
-        if (rows.length >= maxRows) { truncated = true; break; }
-        rows.push({ vals: base.map((b) => cellOf(r[idx.get(b.col)])), tuple: tk });
+    const multi = (design.baseFiles || []).length > 0;
+    if (multi) {
+        // varios archivos: unión (todas las llaves de cualquier archivo) o intersección (solo las que están en todos); el primer archivo que tenga la llave pone sus columnas
+        const m = multiBase(design, tables, base, keyBase);
+        if (m.error) return m;
+        const names = m.files.map((f) => f.table.name || f.key);
+        const inter = design.baseMode === 'intersect';
+        for (const tk of m.order) {
+            const have = [];
+            m.firsts.forEach((f, i) => { if (f.has(tk)) have.push(i); });
+            if (inter && have.length !== m.files.length) continue;
+            if (rows.length >= maxRows) { truncated = true; break; }
+            const vals = base.map((b, n) => {
+                for (const i of have) { const ci = m.files[i].colIdx[n]; if (ci < 0) continue; const v = m.firsts[i].get(tk)[ci]; if (v !== null && v !== undefined && v !== '') return v; }
+                return '';
+            });
+            if (design.baseOrigin !== false) vals.push(have.map((i) => names[i]).join(' · '));
+            rows.push({ vals, tuple: tk });
+        }
+    } else {
+        for (const r of baseTable.rows) {
+            const tuple = keyBase.map((b) => norm(r[idx.get(b.col)]));
+            if (tuple.every((t) => t === '')) continue;
+            const tk = tuple.join('\u0001');
+            if (design.dedupe !== 'con') { if (seen.has(tk)) continue; seen.add(tk); }
+            if (rows.length >= maxRows) { truncated = true; break; }
+            rows.push({ vals: base.map((b) => cellOf(r[idx.get(b.col)])), tuple: tk });
+        }
     }
     const columns = base.map((b) => ({ key: `ref_${b.col}`, group: 'reference', ...(DIM_KEYS.includes(b.col) ? { dim: b.col } : {}), label: baseTable.columns[idx.get(b.col)].label, isKey: true === b.key, srcCol: b.col }));
+    if (multi && design.baseOrigin !== false) columns.push({ key: 'ref_@origen', group: 'reference', label: 'Archivo de origen', isKey: false, srcCol: '@origen', origin: true }); // dice en cuáles archivos está cada llave (la pantalla lo traduce)
     const extra = [];
     const ctx = { base: new Map(), baseKeys: base.map((b) => b.col) }; // lo que comparten las columnas de esta versión (y qué columna base es cada una de rows[].vals)
     for (const col of design.columns || []) {
@@ -323,4 +397,4 @@ function baseCounts(baseTable, base) {
     return { distinct: seen.size, total };
 }
 
-module.exports = { MAX_ROWS, AGGS2, norm, parseNum, buildExtractionV2, baseCounts, columnValues, resolveLiveIdx };
+module.exports = { MAX_ROWS, AGGS2, norm, parseNum, buildExtractionV2, baseCounts, multiCounts, columnValues, resolveLiveIdx };
