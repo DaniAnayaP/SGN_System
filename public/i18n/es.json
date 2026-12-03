@@ -5883,6 +5883,113 @@
     "an2PrevDistinct": "renglones sin duplicados",
     "an2PrevTotal": "renglones con duplicados",
     "an2NeedKey": "Elige al menos una columna como llave.",
+    "anBsLinkTitle": "Ligar las llaves nuevas",
+    "anBsLinkNote": "Agregaste una llave. Cada archivo que consultas necesita saber con qué columna suya se liga: elige la que corresponde. Vale para todas las columnas «De un archivo» de ese archivo.",
+    "anBsLinkRow": "«{key}» se liga con esta columna de «{file}»",
+    "anBsLinkCols": "Columnas: {cols}",
+    "anBsPick": "— elegir —",
+    "anBsDropNote": "Al quitar la llave «{keys}», estas columnas «De un archivo» dejan de ligarse con ella y pueden juntar más renglones del archivo: {cols}. Si estás de acuerdo, aplica los cambios.",
+    "anBsApply": "Aplicar cambios",
+    "anLlYesRemove": "Sí, quitar",
+    "anLlPendingFirst": "Tienes cambios de columnas sin aplicar. Presiona «Actualizar» (o descártalos) antes de cambiar tu lista.",
+    "anBandList": "De mi lista",
+    "anLlKeyPill": "Llave: {keys}",
+    "anNoData": "sin dato",
+    "anListCount": "{n} renglones · {m} con dato",
+    "anListCountN": "{n} renglones",
+    "anListCountOneN": "1 renglón",
+    "anListCountOne": "1 renglón · {m} con dato",
+    "anLlBaseMenu": "Columnas base",
+    "anLlBaseKey": "Agregar o quitar una llave",
+    "anLlBaseKeyHint": "Marca otra columna como llave o quita una",
+    "anLlBaseCols": "Agregar o quitar columnas",
+    "anLlBaseColsHint": "Sube más columnas de tu lista o saca las que no usas",
+    "anLlListMenu": "Mi lista",
+    "anLlAdd": "Agregar más códigos",
+    "anLlAddHint": "Pega o sube renglones nuevos; se suman a los que ya hay",
+    "anLlReplace": "Reemplazar la lista",
+    "anLlReplaceHint": "Carga otra lista completa",
+    "anLlRemove": "Quitar códigos",
+    "anLlRemoveHint": "Saca renglones que ya no quieres revisar",
+    "anLlAddNote": "Los renglones nuevos se suman a los {n} que ya hay. Las columnas se toman por su nombre: lo que cargues debe traer las columnas llave ({keys}).",
+    "anLlReplaceNote": "Esta lista sustituye a la de ahora ({n} renglones). Las columnas se toman por su nombre: debe traer las columnas llave ({keys}). Las versiones que ya extrajiste no cambian.",
+    "anLlAddGo": "Agregar",
+    "anLlReplaceGo": "Reemplazar",
+    "anLlDone": "Listo",
+    "anLlResAdded": "Renglones agregados: {n}.",
+    "anLlResIgnored": "Se ignoraron las columnas que tu lista no tiene: {names}.",
+    "anLlResSkipped": "Renglones vacíos que se saltaron: {n}.",
+    "anLlResReplaced": "Renglones que tiene la lista ahora: {n}.",
+    "anLlResDropped": "Se quitaron del análisis las columnas que la lista nueva ya no trae: {names}.",
+    "anLlResRemoved": "Renglones quitados: {n}.",
+    "anLlResNote": "Las versiones ya extraídas no cambian; el análisis «En vivo» usa la lista nueva.",
+    "anLlKeyMissingText": "Lo que cargaste no trae la columna llave: {names}. Sin ella no se puede ligar cada renglón.",
+    "anLlRemoveNote": "Marca los renglones que ya no quieres revisar. Busca por cualquier columna.",
+    "anLlSearch": "Buscar en la lista",
+    "anLlCheckShown": "Marcar los que se ven",
+    "anLlClearChecks": "Quitar marcas",
+    "anLlChecked": "Marcados: {n}",
+    "anLlRemoveGo": "Quitar los marcados",
+    "anLlRemoveConfirm": "¿Quitar de tu lista los renglones marcados ({n})? Las versiones ya extraídas no cambian.",
+    "anLlShowing": "Se ven {shown} de {total}. Afina la búsqueda para ver los demás.",
+    "anLlNoMatch": "Ningún renglón coincide.",
+    "anLlPaste": "Pegar desde Excel",
+    "anLlFile": "Subir archivo",
+    "anLlPasteLabel": "Pega aquí tu lista",
+    "anLlPlaceholder": "Pega aquí las celdas de Excel (la primera fila trae los nombres de las columnas)",
+    "anLlPasteHint": "Copia las celdas en Excel y pégalas aquí. La primera fila trae los nombres de las columnas. Puedes traer todas las columnas que quieras.",
+    "anLlPick": "Elegir archivo…",
+    "anLlFileHint": "Acepta .xlsx y .csv. La primera fila trae los nombres de las columnas.",
+    "anLlEmpty": "No hay nada que leer: la primera fila debe traer los nombres de las columnas.",
+    "anLlNoRows": "Solo trae la fila de nombres: faltan los renglones.",
+    "anLlTooManyCols": "Tu lista tiene demasiadas columnas (máximo {max}).",
+    "anLlTooManyRows": "Tu lista tiene demasiados renglones (máximo {max}).",
+    "anLlReadError": "No se pudo leer lo que cargaste.",
+    "anLlRead": "Leído: {rows} renglones · {cols} columnas",
+    "anLlSkipped": "{n} renglones vacíos se saltaron",
+    "anLlBigFile": "El archivo pesa más de 5 MB.",
+    "anLlBadKind": "Sube un archivo .xlsx o .csv.",
+    "anLlNoXlsx": "Este navegador no puede leer .xlsx: guarda el archivo como .csv o pega las celdas.",
+    "anChipOn": "Poner de nuevo esta columna",
+    "anChipKey": "Marcar como llave",
+    "anChipUnkey": "Quitar como llave",
+    "anChipPlusKey": "＋ llave",
+    "anChipOff": "Quitar esta columna del análisis",
+    "anNwTabCreate": "Crear",
+    "anNwTabRelation": "Datos de relación",
+    "anNwTabPreview": "Previsualización (Ejemplo)",
+    "anNwNext": "Siguiente ›",
+    "anNwBack": "‹ Atrás",
+    "anNwSourceTitle": "¿De dónde salen las llaves?",
+    "anNwSourceFile": "De un archivo (como hoy)",
+    "anNwSourceFileHint": "Los renglones y las llaves salen de un archivo que ya tienes cargado",
+    "anNwSourceList": "De mi lista",
+    "anNwSourceListHint": "Solo los renglones que cargues tú entran al análisis",
+    "anNwNew": "Nuevo",
+    "anNwMyList": "Mi lista",
+    "anNwListNote": "solo estos renglones entran al análisis",
+    "anNwKeyTitle": "Selecciona tus columnas de relación (llave)",
+    "anNwLoaded": "cargaste {n} columnas",
+    "anNwKeyHelp": "Toca una columna para marcarla como columna de relación (llave), o toca «llave» para quitarla. La × saca la columna del análisis. Siempre debe quedar al menos una llave. Las que no son llave se quedan como datos de apoyo en el análisis.",
+    "anNwFullKey": "Llave completa",
+    "anNwNeedList": "Pega o sube tu lista para elegir las llaves.",
+    "anNwDupListHint": "Sale cada renglón de tu lista, aunque la llave se repita",
+    "anNwPrevNote": "Ejemplo con datos de muestra: así entrarían los primeros renglones al análisis. Para cambiar las llaves o los duplicados, vuelve a «Datos de relación».",
+    "anNwMore": "… y {n} renglones más",
+    "anNwNotice": "Aviso",
+    "anNwRepeats": "se repite",
+    "anNwRepeatsN": "{n} renglones se repiten",
+    "anNwNoRepeats": "Ningún renglón se repite",
+    "anNwListRows": "Tu lista trae {n} renglones.",
+    "anNwCopyNote": "Al copiar otro análisis se copian también sus llaves, su lista (si tiene) y sus columnas: no hay más que elegir.",
+    "anErr_LIST_EMPTY": "La lista no trae renglones (o se quedaría sin ninguno). Debe tener la primera fila de nombres y al menos un renglón.",
+    "anErr_LIST_TOO_MANY_ROWS": "Tu lista tiene demasiados renglones (máximo 20,000).",
+    "anErr_LIST_TOO_MANY_COLS": "Tu lista tiene demasiadas columnas (máximo 30).",
+    "anErr_LIST_KEY_MISSING": "Lo que cargaste no trae una columna de relación (llave) del análisis.",
+    "anErr_LIST_CHANGED": "La lista cambió mientras la mirabas. Ábrela de nuevo.",
+    "anErr_LIST_NOT_FOUND": "Este análisis no tiene una lista propia.",
+    "anErr_LIST_MODE": "Esa acción sobre la lista no existe.",
+    "anLista": "Lista de códigos",
     "an2Live": "En vivo",
     "an2View": "Ver el Análisis en vivo o una versión guardada",
     "an2EditBase": "Columnas base",
@@ -19624,6 +19731,102 @@
     "anColFormat": {
       "what": "Cómo se ve el valor en el Archivo: como viene, con 0, 1 o 2 decimales o como moneda. Solo cambia la presentación; el dato no cambia.",
       "example": "1234.5 con 2 decimales se ve 1,234.50."
+    },
+    "analisis_newTab0": {
+      "what": "Primer paso: el nombre del análisis y cómo empieza (en blanco o copiando otro).",
+      "example": "escribes «Revisión de 100 códigos» y tocas Siguiente."
+    },
+    "analisis_newTab1": {
+      "what": "Segundo paso: de dónde salen los renglones y las llaves del análisis, qué columnas se quedan y si las llaves llevan duplicados.",
+      "example": "eliges «De mi lista», pegas tus 100 códigos y marcas Sitio + Código como llave."
+    },
+    "analisis_newTab2": {
+      "what": "Tercer paso: un ejemplo de los primeros renglones tal como entrarían al análisis. Aquí se crea.",
+      "example": "ves que 2 renglones de tu lista se repiten y vuelves a Datos de relación a revisar la llave."
+    },
+    "analisis_newSourceFile": {
+      "what": "Los renglones y las llaves salen de un archivo que ya tienes cargado (el archivo base), como se hacía hasta ahora.",
+      "example": "sacas todos los renglones de Existencias Diarias Globales."
+    },
+    "analisis_newSourceList": {
+      "what": "Tú cargas solo los renglones que quieres revisar (pegados desde Excel o de un archivo) y esos son los únicos que entran al análisis; los datos de los archivos se traen después por la llave.",
+      "example": "pegas 100 códigos y el análisis revisa solo esos."
+    },
+    "analisis_newBack": {
+      "what": "Regresa al paso anterior sin perder lo que ya elegiste.",
+      "example": "vuelves a Datos de relación para marcar otra llave."
+    },
+    "analisis_newNext": {
+      "what": "Pasa al siguiente paso. En «Datos de relación» se apaga si todavía no hay ninguna llave (o no cargaste la lista).",
+      "example": "marcas Código como llave y tocas Siguiente."
+    },
+    "anLlPaste": {
+      "what": "Muestra el cuadro para pegar las celdas copiadas de Excel.",
+      "example": "copias A1:G101 en Excel y las pegas aquí."
+    },
+    "anLlFile": {
+      "what": "Cambia a subir un archivo .xlsx o .csv con tu lista (la primera hoja).",
+      "example": "subes «codigos-a-revisar.xlsx»."
+    },
+    "anLlText": {
+      "what": "Aquí van las celdas que copiaste de Excel. La primera fila trae los nombres de las columnas; cada renglón de abajo es un renglón de tu lista. Los códigos se guardan como texto (un cero de adelante se queda).",
+      "example": "Sitio, Código, Descripción… y debajo tus 100 códigos."
+    },
+    "anLlPick": {
+      "what": "Elige un archivo .xlsx o .csv (máximo 5 MB). Se lee la primera hoja y la primera fila trae los nombres de las columnas.",
+      "example": "eliges «codigos-a-revisar.xlsx»."
+    },
+    "anNwKeyTitle": {
+      "what": "Aunque cargues muchas columnas, tú dices cuáles son la llave: las columnas con las que se identifica cada renglón y se buscan los datos en los demás archivos. Toca una columna para marcarla o quitarla como llave; la × la saca del análisis (la puedes volver a poner).",
+      "example": "cargas 7 columnas y marcas Sitio y Código como llave; las otras 5 quedan como datos de apoyo."
+    },
+    "analisis_baseOn": {
+      "what": "Vuelve a poner en el análisis una columna de tu lista que habías quitado.",
+      "example": "vuelves a poner «Lote»."
+    },
+    "analisis_baseOff": {
+      "what": "Saca esta columna del análisis (sigue en tu lista y la puedes volver a poner). Si era llave, deja de serlo.",
+      "example": "quitas «Cantidad» porque no la necesitas."
+    },
+    "analisis_listBaseMenu": {
+      "what": "Menú para cambiar las columnas base del análisis (las que vienen de tu lista): marcar otra llave, quitar una, subir más columnas o sacar las que no usas.",
+      "example": "quieres que también se busque por Lote: lo marcas como llave."
+    },
+    "analisis_listMenu": {
+      "what": "Menú para cambiar los renglones de tu lista sin crear otro análisis: agregar más códigos, reemplazar la lista o quitar códigos.",
+      "example": "te pasan 20 códigos más y los pegas con «Agregar más códigos»."
+    },
+    "analisis_listAdd": {
+      "what": "Suma renglones nuevos a tu lista. Pega las celdas de Excel o sube un archivo; la primera fila trae los nombres de las columnas y se toman por su nombre.",
+      "example": "pegas 20 códigos nuevos y la lista pasa de 98 a 118 renglones."
+    },
+    "analisis_listReplace": {
+      "what": "Cambia tu lista por otra completa. Las columnas llave tienen que venir en la lista nueva; las columnas base que ya no vengan se quitan del análisis.",
+      "example": "subes la lista de este mes con las mismas columnas."
+    },
+    "analisis_listRemove": {
+      "what": "Saca renglones de tu lista: los buscas, los marcas y los quitas. Las versiones ya extraídas no cambian.",
+      "example": "buscas «998877», lo marcas y lo quitas."
+    },
+    "anLlKeyPill": {
+      "what": "La llave de este análisis: las columnas de tu lista con las que se identifica cada renglón y se buscan los datos en los demás archivos.",
+      "example": "Llave: Sitio + Código."
+    },
+    "anLlCount": {
+      "what": "Cuántos renglones tiene tu lista y cuántos de ellos trajeron dato en al menos una columna «De un archivo».",
+      "example": "98 renglones · 96 con dato: 2 códigos no aparecen en el archivo consultado."
+    },
+    "anLlNoData": {
+      "what": "Ese renglón de tu lista no aparece en el archivo que consulta esta columna (por ejemplo, un código mal escrito): se queda en el análisis, sin dato.",
+      "example": "— sin dato en Existencia total."
+    },
+    "analisis_baseLink": {
+      "what": "Con qué columna del archivo se liga la llave nueva. Se propone la que se llama igual o parecido; cámbiala si no es esa.",
+      "example": "la llave «Lote» se liga con la columna «Lote» del archivo de Existencias."
+    },
+    "analisis_baseDrop": {
+      "what": "Aviso de las columnas que cambian al quitar una llave: dejan de ligarse con ella y pueden juntar más renglones del archivo.",
+      "example": "quitas «Sitio» y «Existencia total» ahora suma todos los sitios."
     },
     "anBaseFile": {
       "what": "El archivo (registro) de donde salen los renglones del análisis y sus llaves. Los demás archivos se ligan a él por la llave.",

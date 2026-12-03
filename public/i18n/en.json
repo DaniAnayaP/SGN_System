@@ -5884,6 +5884,113 @@
     "an2PrevDistinct": "rows without duplicates",
     "an2PrevTotal": "rows with duplicates",
     "an2NeedKey": "Choose at least one column as key.",
+    "anBsLinkTitle": "Link the new keys",
+    "anBsLinkNote": "You added a key. Each file you consult needs to know which of its columns it links with: pick the matching one. It applies to every \"From a file\" column of that file.",
+    "anBsLinkRow": "\"{key}\" links with this column of \"{file}\"",
+    "anBsLinkCols": "Columns: {cols}",
+    "anBsPick": "— choose —",
+    "anBsDropNote": "Removing the key \"{keys}\" makes these \"From a file\" columns stop linking with it, and they may gather more rows from the file: {cols}. If that is fine, apply the changes.",
+    "anBsApply": "Apply changes",
+    "anLlYesRemove": "Yes, remove",
+    "anLlPendingFirst": "You have unapplied column changes. Press \"Refresh\" (or discard them) before changing your list.",
+    "anBandList": "From my list",
+    "anLlKeyPill": "Key: {keys}",
+    "anNoData": "no data",
+    "anListCount": "{n} rows · {m} with data",
+    "anListCountN": "{n} rows",
+    "anListCountOneN": "1 row",
+    "anListCountOne": "1 row · {m} with data",
+    "anLlBaseMenu": "Base columns",
+    "anLlBaseKey": "Add or remove a key",
+    "anLlBaseKeyHint": "Mark another column as a key or remove one",
+    "anLlBaseCols": "Add or remove columns",
+    "anLlBaseColsHint": "Bring in more columns from your list or take out the ones you do not use",
+    "anLlListMenu": "My list",
+    "anLlAdd": "Add more codes",
+    "anLlAddHint": "Paste or upload new rows; they are added to the ones you already have",
+    "anLlReplace": "Replace the list",
+    "anLlReplaceHint": "Load another complete list",
+    "anLlRemove": "Remove codes",
+    "anLlRemoveHint": "Take out rows you no longer want to review",
+    "anLlAddNote": "The new rows are added to the {n} you already have. Columns are matched by name: what you load must have the key columns ({keys}).",
+    "anLlReplaceNote": "This list replaces the current one ({n} rows). Columns are matched by name: it must have the key columns ({keys}). Versions you already extracted do not change.",
+    "anLlAddGo": "Add",
+    "anLlReplaceGo": "Replace",
+    "anLlDone": "Done",
+    "anLlResAdded": "Rows added: {n}.",
+    "anLlResIgnored": "These columns were ignored because your list does not have them: {names}.",
+    "anLlResSkipped": "Empty rows skipped: {n}.",
+    "anLlResReplaced": "Rows the list has now: {n}.",
+    "anLlResDropped": "Columns the new list no longer has were removed from the analysis: {names}.",
+    "anLlResRemoved": "Rows removed: {n}.",
+    "anLlResNote": "Versions already extracted do not change; the \"Live\" analysis uses the new list.",
+    "anLlKeyMissingText": "What you loaded does not have the key column: {names}. Without it each row cannot be linked.",
+    "anLlRemoveNote": "Check the rows you no longer want to review. Search by any column.",
+    "anLlSearch": "Search the list",
+    "anLlCheckShown": "Check the ones shown",
+    "anLlClearChecks": "Clear checks",
+    "anLlChecked": "Checked: {n}",
+    "anLlRemoveGo": "Remove the checked ones",
+    "anLlRemoveConfirm": "Remove the checked rows ({n}) from your list? Versions already extracted do not change.",
+    "anLlShowing": "Showing {shown} of {total}. Narrow the search to see the rest.",
+    "anLlNoMatch": "No row matches.",
+    "anLlPaste": "Paste from Excel",
+    "anLlFile": "Upload a file",
+    "anLlPasteLabel": "Paste your list here",
+    "anLlPlaceholder": "Paste the cells from Excel here (the first row has the column names)",
+    "anLlPasteHint": "Copy the cells in Excel and paste them here. The first row holds the column names. You can bring as many columns as you want.",
+    "anLlPick": "Choose file…",
+    "anLlFileHint": "Accepts .xlsx and .csv. The first row holds the column names.",
+    "anLlEmpty": "Nothing to read: the first row must hold the column names.",
+    "anLlNoRows": "It only has the names row: the rows are missing.",
+    "anLlTooManyCols": "Your list has too many columns (maximum {max}).",
+    "anLlTooManyRows": "Your list has too many rows (maximum {max}).",
+    "anLlReadError": "What you loaded could not be read.",
+    "anLlRead": "Read: {rows} rows · {cols} columns",
+    "anLlSkipped": "{n} empty rows were skipped",
+    "anLlBigFile": "The file is larger than 5 MB.",
+    "anLlBadKind": "Upload an .xlsx or .csv file.",
+    "anLlNoXlsx": "This browser cannot read .xlsx: save the file as .csv or paste the cells.",
+    "anChipOn": "Put this column back",
+    "anChipKey": "Mark as key",
+    "anChipUnkey": "Remove as key",
+    "anChipPlusKey": "＋ key",
+    "anChipOff": "Remove this column from the analysis",
+    "anNwTabCreate": "Create",
+    "anNwTabRelation": "Relation data",
+    "anNwTabPreview": "Preview (Example)",
+    "anNwNext": "Next ›",
+    "anNwBack": "‹ Back",
+    "anNwSourceTitle": "Where do the keys come from?",
+    "anNwSourceFile": "From a file (as today)",
+    "anNwSourceFileHint": "The rows and keys come from a file you already loaded",
+    "anNwSourceList": "From my list",
+    "anNwSourceListHint": "Only the rows you load go into the analysis",
+    "anNwNew": "New",
+    "anNwMyList": "My list",
+    "anNwListNote": "only these rows go into the analysis",
+    "anNwKeyTitle": "Select your relation columns (key)",
+    "anNwLoaded": "you loaded {n} columns",
+    "anNwKeyHelp": "Tap a column to mark it as a relation column (key), or tap “key” to remove it. The × takes the column out of the analysis. At least one key must always remain. The columns that are not keys stay as supporting data in the analysis.",
+    "anNwFullKey": "Full key",
+    "anNwNeedList": "Paste or upload your list to choose the keys.",
+    "anNwDupListHint": "Every row of your list comes out, even if the key repeats",
+    "anNwPrevNote": "Example with sample data: this is how the first rows would enter the analysis. To change the keys or the duplicates, go back to “Relation data”.",
+    "anNwMore": "… and {n} more rows",
+    "anNwNotice": "Notice",
+    "anNwRepeats": "repeats",
+    "anNwRepeatsN": "{n} rows repeat",
+    "anNwNoRepeats": "No row repeats",
+    "anNwListRows": "Your list has {n} rows.",
+    "anNwCopyNote": "Copying another analysis also copies its keys, its list (if it has one) and its columns: there is nothing else to choose.",
+    "anErr_LIST_EMPTY": "The list has no rows (or would be left with none). It needs the first row of names and at least one row.",
+    "anErr_LIST_TOO_MANY_ROWS": "Your list has too many rows (maximum 20,000).",
+    "anErr_LIST_TOO_MANY_COLS": "Your list has too many columns (maximum 30).",
+    "anErr_LIST_KEY_MISSING": "What you loaded does not include a relation column (key) of the analysis.",
+    "anErr_LIST_CHANGED": "The list changed while you were looking at it. Open it again.",
+    "anErr_LIST_NOT_FOUND": "This analysis does not have its own list.",
+    "anErr_LIST_MODE": "That action on the list does not exist.",
+    "anLista": "Code list",
     "an2Live": "Live",
     "an2View": "View the Analysis live or a saved version",
     "an2EditBase": "Base columns",
@@ -19624,6 +19731,102 @@
     "anColFormat": {
       "what": "How the value looks in the File: as is, with 0, 1 or 2 decimals, or as currency. Only the presentation changes; the data does not.",
       "example": "1234.5 with 2 decimals shows as 1,234.50."
+    },
+    "analisis_newTab0": {
+      "what": "First step: the name of the analysis and how it starts (blank or copying another one).",
+      "example": "you type “Review of 100 codes” and tap Next."
+    },
+    "analisis_newTab1": {
+      "what": "Second step: where the rows and keys of the analysis come from, which columns stay and whether the keys allow duplicates.",
+      "example": "you choose “From my list”, paste your 100 codes and mark Site + Code as the key."
+    },
+    "analisis_newTab2": {
+      "what": "Third step: an example of the first rows as they would enter the analysis. This is where it is created.",
+      "example": "you see that 2 rows of your list repeat and go back to Relation data to check the key."
+    },
+    "analisis_newSourceFile": {
+      "what": "The rows and keys come from a file you already loaded (the base file), as it has been done until now.",
+      "example": "you take all the rows of Global Daily Stock."
+    },
+    "analisis_newSourceList": {
+      "what": "You load only the rows you want to review (pasted from Excel or from a file) and those are the only ones that enter the analysis; the data from the files is brought in afterwards through the key.",
+      "example": "you paste 100 codes and the analysis reviews only those."
+    },
+    "analisis_newBack": {
+      "what": "Goes back to the previous step without losing what you already chose.",
+      "example": "you go back to Relation data to mark another key."
+    },
+    "analisis_newNext": {
+      "what": "Moves to the next step. In “Relation data” it turns off if there is no key yet (or you have not loaded the list).",
+      "example": "you mark Code as the key and tap Next."
+    },
+    "anLlPaste": {
+      "what": "Shows the box to paste the cells copied from Excel.",
+      "example": "you copy A1:G101 in Excel and paste them here."
+    },
+    "anLlFile": {
+      "what": "Switches to uploading an .xlsx or .csv file with your list (the first sheet).",
+      "example": "you upload “codes-to-review.xlsx”."
+    },
+    "anLlText": {
+      "what": "This is where the cells you copied from Excel go. The first row holds the column names; each row below is a row of your list. Codes are kept as text (a leading zero stays).",
+      "example": "Site, Code, Description… and your 100 codes below."
+    },
+    "anLlPick": {
+      "what": "Choose an .xlsx or .csv file (5 MB at most). The first sheet is read and its first row holds the column names.",
+      "example": "you choose “codes-to-review.xlsx”."
+    },
+    "anNwKeyTitle": {
+      "what": "Even if you load many columns, you say which ones are the key: the columns that identify each row and are used to look up the data in the other files. Tap a column to mark it or remove it as key; the × takes it out of the analysis (you can put it back).",
+      "example": "you load 7 columns and mark Site and Code as the key; the other 5 stay as supporting data."
+    },
+    "analisis_baseOn": {
+      "what": "Puts back into the analysis a column of your list that you had removed.",
+      "example": "you put “Batch” back."
+    },
+    "analisis_baseOff": {
+      "what": "Takes this column out of the analysis (it stays in your list and you can put it back). If it was a key, it stops being one.",
+      "example": "you remove “Quantity” because you do not need it."
+    },
+    "analisis_listBaseMenu": {
+      "what": "Menu to change the base columns of the analysis (the ones that come from your list): mark another key, remove one, bring in more columns or take out the ones you do not use.",
+      "example": "you also want to search by Lot: you mark it as a key."
+    },
+    "analisis_listMenu": {
+      "what": "Menu to change the rows of your list without creating another analysis: add more codes, replace the list or remove codes.",
+      "example": "you get 20 more codes and paste them with \"Add more codes\"."
+    },
+    "analisis_listAdd": {
+      "what": "Adds new rows to your list. Paste the cells from Excel or upload a file; the first row holds the column names and they are matched by name.",
+      "example": "you paste 20 new codes and the list goes from 98 to 118 rows."
+    },
+    "analisis_listReplace": {
+      "what": "Replaces your list with another complete one. The key columns must come in the new list; base columns that no longer come are removed from the analysis.",
+      "example": "you upload this month list with the same columns."
+    },
+    "analisis_listRemove": {
+      "what": "Takes rows out of your list: you search them, check them and remove them. Versions already extracted do not change.",
+      "example": "you search \"998877\", check it and remove it."
+    },
+    "anLlKeyPill": {
+      "what": "The key of this analysis: the columns of your list that identify each row and are used to look up the data in the other files.",
+      "example": "Key: Site + Code."
+    },
+    "anLlCount": {
+      "what": "How many rows your list has and how many of them got data in at least one \"From a file\" column.",
+      "example": "98 rows · 96 with data: 2 codes do not appear in the consulted file."
+    },
+    "anLlNoData": {
+      "what": "That row of your list does not appear in the file this column consults (for example a mistyped code): it stays in the analysis, with no data.",
+      "example": "— no data in Total stock."
+    },
+    "analisis_baseLink": {
+      "what": "Which column of the file the new key links with. The one with the same or a similar name is proposed; change it if it is not that one.",
+      "example": "the key \"Lot\" links with the \"Lot\" column of the Stock file."
+    },
+    "analisis_baseDrop": {
+      "what": "Notice of the columns that change when a key is removed: they stop linking with it and may gather more rows from the file.",
+      "example": "you remove \"Site\" and \"Total stock\" now adds up all the sites."
     },
     "anBaseFile": {
       "what": "The file (registry) the analysis rows and keys come from. The other files link to it by the key.",
