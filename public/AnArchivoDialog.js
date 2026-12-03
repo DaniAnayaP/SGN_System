@@ -21,8 +21,8 @@ const liveName = (o) => (o.id === 'last' ? t('main.an2LiveLast') : (o.name || o.
 const defaultPick = (regKey) => { const reg = sourceOf(regKey); const live = liveOpts(regKey); const firstValue = colsOf(reg).find((c) => c.kind === 'value'); return reg && reg.kind === 'tabla' && live.length ? { valueCols: [], live: [live[0].id] } : { valueCols: firstValue ? [firstValue.key] : [], live: [] }; };
 // Un archivo «sin datos» (Daniel, 2026-11-26): uno de formato fijo (mensual o diario) sin ninguna fecha cargada, o una tabla libre sin cargas vigentes. Solo trae sus columnas de referencia: no hay nada que elegir como valor.
 const noData = (reg) => { if (!reg) return false; const cols = colsOf(reg); return reg.columns.some((c) => c.kind === 'dim') ? !cols.some((c) => c.kind === 'value') : !cols.length; };
-const SYN = { unidad: ['unidad', 'sitio', 'site', 'unit', 'centro de costos', 'clave unidad'], codigo: ['codigo', 'cod', 'code', 'sku', 'item', 'articulo', 'clave articulo'], descripcion: ['descripcion', 'nombre', 'description'], categoria: ['categoria', 'familia', 'category'], udm: ['udm', 'unidad de medida', 'uom'] };
-const synKey = (label) => { const f = kit.fold(label); return Object.keys(SYN).find((k) => SYN[k].some((s) => f === kit.fold(s))) || null; };
+const SYN = kit.SYN; // los nombres que significan lo mismo viven en AnalysisKit (los usa también «De varios archivos»)
+const synKey = kit.synKey;
 const parseRef = (v) => { const s = String(v || ''); return { b: s.startsWith('b:'), key: s.slice(2) }; }; // el valor de un selector de columna: «f:clave» (del archivo) o «b:clave» (del análisis)
 const debounce = (fn, ms) => { let timer = null; return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), ms); }; };
 const PALETTE = kit.CLASS_COLORS;
@@ -282,6 +282,10 @@ function openBase() {
     const all = colsOf(src).filter((c) => c.kind !== 'load');
     let base = (design.base || []).map((b) => ({ ...b }));
     let dedupe = design.dedupe === 'con' ? 'con' : 'sin';
+    // «De varios archivos» (AnVarios.js): se agregan o se quitan archivos de las llaves; con mi lista no se mezclan (por ahora)
+    const canMulti = !isList;
+    const oldFiles = (design.baseFiles || []).map((f) => f.registry);
+    let va = null; let dropAck = false;
     const oldKeys = (design.base || []).filter((b) => b.key).map((b) => b.col);
     const labelOf = (key) => (all.find((c) => c.key === key) || {}).label || key;
     const html = `<h3>${esc(t('main.an2BaseTitle'))}</h3>
@@ -289,8 +293,9 @@ function openBase() {
             <p class="admin-hint">${esc(kit.regName(src) || '')}</p>
             <p class="reg-field-label">${esc(t(isList ? 'main.anNwKeyTitle' : 'main.an2BaseCols'))}</p><div class="an-basecols" id="bd-cols"></div>
             <p class="admin-hint">${esc(t('main.anNwKeyHelp'))}</p>
-            <p class="reg-field-label">${esc(t('main.an2RowsOfKey'))}</p>
+            ${canMulti ? '<div id="bd-va"></div>' : ''}<div id="bd-dedupe"><p class="reg-field-label">${esc(t('main.an2RowsOfKey'))}</p>
             <div class="an-opts"><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="sin"><span><b>${esc(t('main.an2NoDup'))}</b></span></label><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="con"><span><b>${esc(t('main.an2Dup'))}</b><small>${esc(t(isList ? 'main.anNwDupListHint' : 'main.an2DupHint'))}</small></span></label></div>
+            </div><p class="an-bs-warn" id="bd-drop" role="alert" hidden></p>
             <p class="admin-error" id="bd-error" role="alert" hidden></p>
             <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_baseSave">${esc(t('main.an2Save'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>
         </div>
@@ -299,12 +304,30 @@ function openBase() {
         const $ = (sel) => overlay.querySelector(sel);
         const err = (text) => { const el = $('#bd-error'); el.textContent = text; el.hidden = !text; };
         overlay.querySelectorAll('input[name="bd-dedupe"]').forEach((r) => { r.checked = r.value === dedupe; r.addEventListener('change', () => { dedupe = r.value; }); });
-        const chips = L.mountChips($('#bd-cols'), { t, mode: isList ? 'list' : 'file', getCols: () => all, getBase: () => base, onChange: (b) => { base = b; err(''); chips.draw(); } });
+        const chips = L.mountChips($('#bd-cols'), { t, mode: isList ? 'list' : 'file', getCols: () => all, getBase: () => base, onChange: (b) => { base = b; err(''); chips.draw(); if (va) { va.refresh(); syncDedupe(); resetAck(); } } });
         chips.draw();
+        const goBtn = () => $('[data-an-go]');
+        const resetAck = () => { dropAck = false; const w = $('#bd-drop'); if (w) w.hidden = true; if (goBtn()) goBtn().textContent = t('main.an2Save'); };
+        const syncDedupe = () => { const box = $('#bd-dedupe'); if (box) box.hidden = !!(va && va.isMulti()); }; // con varios archivos cada llave entra una sola vez
+        if (canMulti) {
+            const files = [design.baseRegistry, ...oldFiles];
+            const links = {};
+            (design.baseFiles || []).forEach((f) => { links[f.registry] = {}; (f.keyMap || []).forEach((k) => { links[f.registry][k.base] = k.file; }); });
+            va = window.AnVarios.mount($('#bd-va'), {
+                t, kit, fixedPrincipal: design.baseRegistry, labelOf, errorText: P.errorText,
+                getRegs: () => (st.sources || []).filter((r) => r.key !== '@lista' && ((r.status === 'active' && !r.obsolete) || files.includes(r.key))),
+                getBase: () => base,
+                initial: { files, links, mode: design.baseMode, origin: design.baseOrigin !== false },
+                onChange: () => { err(''); syncDedupe(); resetAck(); },
+            });
+            va.mid.hidden = true; // las columnas base ya están arriba, en las fichas de esta ventana
+            syncDedupe();
+        }
         const step = (n) => { overlay.querySelectorAll('[data-bd-step]').forEach((el) => { el.hidden = Number(el.dataset.bdStep) !== n; }); };
         const save = async (columns, btn) => {
             if (btn) btn.disabled = true;
-            try { await P.saveColumns(columns, { base, dedupe }); close(); } catch (e) { if (btn) btn.disabled = false; err(P.errorText(e.body)); step(0); }
+            const multiExtra = !canMulti ? {} : (va.isMulti() ? { baseFiles: va.design().baseFiles, baseMode: va.design().baseMode, baseOrigin: va.design().baseOrigin } : { baseFiles: [] });
+            try { await P.saveColumns(columns, { base, dedupe: canMulti && va.isMulti() ? 'sin' : dedupe, ...multiExtra }); close(); } catch (e) { if (btn) btn.disabled = false; err(P.errorText(e.body)); step(0); }
         };
         // con qué columna de OTRO archivo se propone ligar una llave: la que se llama igual o parecido
         const guessFile = (regKey, baseKey) => {
@@ -316,6 +339,15 @@ function openBase() {
             const btn = event.currentTarget;
             const keys = base.filter((b) => b.key).map((b) => b.col);
             if (!keys.length) { err(t('main.an2NeedKey')); return; }
+            if (canMulti && va.isMulti() && va.problem()) { err(t(va.problem() === 'needLinks' ? 'main.anVaNeedLinks' : 'main.an2NeedKey')); return; }
+            // quitar un archivo de las llaves: se avisa qué cambia y se pide confirmar con el mismo botón
+            const removedFiles = canMulti ? oldFiles.filter((f) => !va.files.includes(f)) : [];
+            if (removedFiles.length && !dropAck) {
+                dropAck = true; err('');
+                const w = $('#bd-drop'); w.textContent = t('main.anVaDropNote', { files: removedFiles.map((f) => kit.regName(sourceOf(f)) || f).join(', ') }); w.hidden = false;
+                btn.textContent = t('main.anVaDropApply');
+                return;
+            }
             err('');
             const added = keys.filter((k) => !oldKeys.includes(k));
             const dropped = oldKeys.filter((k) => !keys.includes(k));

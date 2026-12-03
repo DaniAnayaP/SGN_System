@@ -171,5 +171,13 @@ function multiSelect(host, opts) {
     };
 }
 
-window.AnalysisKit = { API, t, lang, esc, fold, CLASS_COLORS, hasClassColor, classColor, FORMATS_COMMON, FORMATS_MORE, AGGS, loadSources, regName, sourceValues, fmtValue, colorOf, lookCss, applyLook, multiSelect };
+// Con qué columna de OTRO archivo se liga una llave: la que se llama igual o, si no, una de sentido parecido (unidad ≈ sitio, código ≈ sku…). Vacío si ninguna.
+const SYN = { unidad: ['unidad', 'sitio', 'site', 'unit', 'centro de costos', 'clave unidad'], codigo: ['codigo', 'cod', 'code', 'sku', 'item', 'articulo', 'clave articulo'], descripcion: ['descripcion', 'nombre', 'description'], categoria: ['categoria', 'familia', 'category'], udm: ['udm', 'unidad de medida', 'uom'] };
+const synKey = (label) => { const f = fold(label); return Object.keys(SYN).find((k) => SYN[k].some((s) => f === fold(s))) || null; };
+function guessFileCol(cols, baseLabel, baseKey) {
+    const same = cols.find((c) => fold(c.label) === fold(baseLabel)) || cols.find((c) => synKey(c.label) && synKey(c.label) === (synKey(baseLabel) || (baseKey && SYN[baseKey] ? baseKey : null)));
+    return same ? same.key : '';
+}
+
+window.AnalysisKit = { API, t, lang, esc, fold, CLASS_COLORS, hasClassColor, classColor, FORMATS_COMMON, FORMATS_MORE, AGGS, loadSources, regName, sourceValues, fmtValue, colorOf, lookCss, applyLook, multiSelect, SYN, synKey, guessFileCol };
 })();

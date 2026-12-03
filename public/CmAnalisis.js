@@ -104,8 +104,9 @@ function renderHead() {
     if (!head || !st.analysis) return;
     // (Daniel, 2026-11-28) la cabecera ya no lista los nombres de los registros consultados: se ven abajo, en el panel «Relación de Consultas de Archivos»
     const viewOpts = [`<option value="0"${!st.extraction || st.extraction.live ? ' selected' : ''}>${esc(t('main.an2Live'))}</option>`, ...st.extractions.filter((e) => e.status === 'vigente').map((e) => `<option value="${e.id}"${st.extraction && st.extraction.id === e.id ? ' selected' : ''}>v${e.version}</option>`)].join('');
+    const multiPill = (st.analysis.design.baseFiles || []).length ? `<span class="reg-pill an-keypill" data-help-key="anVaPill">${esc(t('main.anVaPill', { n: st.analysis.design.baseFiles.length + 1 }))}</span>` : '';
     const keyPill = isListAn() ? `<span class="reg-pill an-keypill" data-help-key="anLlKeyPill">${esc(t('main.anLlKeyPill', { keys: listKeysText() }))}</span>` : '';
-    head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>${keyPill}
+    head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>${keyPill}${multiPill}
         <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate && !isListAn() ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}<span class="an-list-count" id="an-list-count" data-help-key="anLlCount"></span><span class="an-file-info" id="an-file-info"></span>`;
     const sel = head.querySelector('#an-view');
     if (sel) sel.addEventListener('change', () => { location.href = `CmAnalisis.html?id=${st.id}&v=${sel.value}&tab=file`; });
@@ -525,7 +526,7 @@ const fmtCell = (v, decimals) => {
     if (typeof v === 'string') return v; // el resultado de un criterio puede ser un texto
     return decimals === null || decimals === undefined ? num(v) : Number(v).toLocaleString(lang() === 'en' ? 'en-US' : 'es-MX', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 };
-const columnTitle = (c) => (c.group === 'reference' ? t(`main.regDim_${c.dim}`) : c.label);
+const columnTitle = (c) => (c.origin ? t('main.anVaOriginHead') : c.group === 'reference' ? t(`main.regDim_${c.dim}`) : c.label);
 
 // ---- los cambios de columnas esperan al «Actualizar» (Daniel, 2026-11-27) --------------------------------------------------------------------------------------------------------
 // Agregar, quitar o cambiar una columna (o las columnas base) ya no vuelve a armar el análisis en cada cambio: queda como «cambio sin aplicar» sobre la copia de trabajo (st.design) y todo se guarda junto, una sola vez, al dar «Actualizar».
@@ -533,7 +534,9 @@ const columnTitle = (c) => (c.group === 'reference' ? t(`main.regDim_${c.dim}`) 
 // Lo que solo cambia cómo se VE una columna (nombre, clasificación, formato) no espera: se guarda al momento (columns-meta y format/column) y no entra en los cambios sin aplicar.
 const canon = (v) => JSON.stringify(v, (k, val) => (val && typeof val === 'object' && !Array.isArray(val) ? Object.fromEntries(Object.keys(val).sort().map((x) => [x, val[x]])) : val));
 const sameJson = (a, b) => canon(a) === canon(b);
-const workLists = (d) => ({ columns: (d && d.columns) || [], added: (d && d.added) || [], base: (d && d.base) || [], dedupe: (d && d.dedupe) || 'sin' });
+// «De varios archivos»: los archivos de las llaves, cómo entran los renglones y si va la columna «Archivo de origen» (sin archivos extra todo queda en blanco: igual que antes)
+const baseFilesSig = (d) => ((d && Array.isArray(d.baseFiles) && d.baseFiles.length) ? { files: d.baseFiles, mode: d.baseMode === 'intersect' ? 'intersect' : 'union', origin: d.baseOrigin !== false } : null);
+const workLists = (d) => ({ columns: (d && d.columns) || [], added: (d && d.added) || [], base: (d && d.base) || [], dedupe: (d && d.dedupe) || 'sin', baseFiles: (d && d.baseFiles) || [], baseMode: (d && d.baseMode) || 'union', baseOrigin: !(d && d.baseOrigin === false) });
 const workKey = () => `anWork:${st.id}`;
 function pendingInfo() {
     const saved = (st.analysis && st.analysis.design) || {}; const work = st.design || {};
@@ -545,7 +548,7 @@ function pendingInfo() {
         const had = new Set(before.map((x) => x.id));
         after.forEach((x) => { if (!had.has(x.id)) out.isnew.add(`${p}:${x.id}`); });
     });
-    out.baseChanged = !sameJson(saved.base || [], work.base || []) || (saved.dedupe || 'sin') !== (work.dedupe || 'sin');
+    out.baseChanged = !sameJson(saved.base || [], work.base || []) || (saved.dedupe || 'sin') !== (work.dedupe || 'sin') || !sameJson(baseFilesSig(saved), baseFilesSig(work));
     out.total = out.removed.size + out.isnew.size + out.edited.size + (out.baseChanged ? 1 : 0);
     return out;
 }
@@ -632,6 +635,9 @@ async function saveColumns(columns, extra = {}) {
     st.design.columns = columns;
     if (extra.base) st.design.base = extra.base;
     if (extra.dedupe) st.design.dedupe = extra.dedupe;
+    if (extra.baseFiles !== undefined) { // las llaves de varios archivos (o vuelven a ser de un archivo con la lista vacía)
+        if (extra.baseFiles.length) { st.design.baseFiles = extra.baseFiles; st.design.baseMode = extra.baseMode; st.design.baseOrigin = extra.baseOrigin; st.design.dedupe = 'sin'; } else { delete st.design.baseFiles; delete st.design.baseMode; delete st.design.baseOrigin; }
+    }
     // el mismo nombre lleva el mismo color: también en las columnas de Operación y Criterio (antes lo hacía el servidor al guardar; ahora se guardan juntas al Actualizar)
     if (extra.paint && extra.paint.cls) (st.design.added || []).forEach((a) => { if (a.cls && foldCls(a.cls) === foldCls(extra.paint.cls)) a.color = extra.paint.color; });
     afterStage();
@@ -647,7 +653,7 @@ async function commitPending() {
         if (!res.ok) throw Object.assign(new Error('failed'), { body: out });
         st.analysis = out.analysis;
     };
-    if (p.baseChanged || !sameJson(saved.columns || [], work.columns || [])) await send('columns', { columns: work.columns || [], ...(p.baseChanged ? { base: work.base, dedupe: work.dedupe } : {}) });
+    if (p.baseChanged || !sameJson(saved.columns || [], work.columns || [])) await send('columns', { columns: work.columns || [], ...(p.baseChanged ? { base: work.base, dedupe: work.dedupe, baseFiles: work.baseFiles || [], baseMode: work.baseMode, baseOrigin: work.baseOrigin } : {}) });
     if (!sameJson((st.analysis.design.added) || [], work.added || [])) await send('added', { added: work.added || [] });
     st.design = JSON.parse(JSON.stringify(st.analysis.design));
     persistWork();
@@ -2705,7 +2711,7 @@ async function loadFile() {
         const columns = [
             ...cols.map((c) => {
                 const baseBand = isListAn() ? 'main.anBandList' : 'main.anBandBase'; // con lista propia las columnas base son «De mi lista»
-                if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, label: c.label, cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
+                if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, label: c.origin ? t('main.anVaOriginHead') : c.label, cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
                 if (c.group === 'added') {
                     let groupTable;
                     if (c.cls) { groupTable = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, window.AnalysisKit.classColor(c.color)); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }

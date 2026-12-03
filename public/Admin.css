@@ -12090,6 +12090,44 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
 .an-llave > span:first-child{ font-size: 0.72rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.04em; }
 .an-nw-read{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin: 0.2rem 0 0.5rem; }
 .an-pill-warn{ --pc: #b4690e; }
+/* «De varios archivos» (Daniel, 2026-12-03): las llaves del análisis salen de más de un archivo (AnVarios.js): casillas de archivos, tabla de ligas, qué renglones entran, cuentas, origen y etiquetas de la previsualización */
+.an-va-files{ display: flex; flex-direction: column; gap: 0.35rem; margin: 0.3rem 0 0.7rem; }
+.an-va-file{ display: flex; align-items: center; gap: 0.6rem; padding: 0.4rem 0.7rem; border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: 0.7rem; background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)); font-size: 0.82rem; cursor: pointer; }
+.an-va-file.is-on{ border-style: solid; border-color: var(--color-accent); }
+.an-va-file input{ flex: none; margin: 0; }
+.an-va-file:has(input:disabled){ cursor: default; }
+.an-va-file:has(input:focus-visible){ outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.an-va-dot{ width: 0.7rem; height: 0.7rem; border-radius: 50%; flex: none; border: 1px solid var(--color-border); }
+.an-va-file.is-on .an-va-dot{ border-color: transparent; }
+.an-va-nm{ display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.an-va-nm small{ opacity: 0.7; font-size: 0.74rem; }
+.an-va-tag{ font-size: 0.68rem; font-weight: 700; border-radius: 999px; padding: 0.05rem 0.55rem; background: color-mix(in srgb, var(--color-accent) 14%, var(--color-surface)); color: var(--color-accent); white-space: nowrap; }
+.an-va-tag.is-main{ background: var(--color-accent); color: var(--color-accent-text); }
+.an-va-scroll{ overflow-x: auto; margin: 0.3rem 0 0.7rem; border: 1px solid var(--color-border); border-radius: 0.6rem; }
+.an-va-table{ border-collapse: collapse; width: 100%; font-size: 0.82rem; }
+.an-va-table th, .an-va-table td{ padding: 0.4rem 0.6rem; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--color-border); white-space: nowrap; }
+.an-va-table tr:last-child td{ border-bottom: 0; }
+.an-va-table th{ font-weight: 600; background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)); }
+.an-va-bt{ display: block; font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.7; }
+.an-va-table select{ min-width: 9rem; max-width: 16rem; }
+.an-va-cnts{ display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0.6rem; margin: 0.5rem 0; }
+.an-va-cnts:empty{ display: none; }
+.an-va-card{ border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: 0.8rem; padding: 0.5rem 0.8rem; }
+.an-va-card .reg-field-label{ margin-top: 0; }
+.an-va-dr{ display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.15rem 0; font-size: 0.82rem; }
+.an-va-dr b{ font-variant-numeric: tabular-nums; }
+.an-va-ent{ font-style: normal; font-size: 0.64rem; font-weight: 700; padding: 0.03rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, #2a7a48 18%, var(--color-surface)); color: #2a7a48; margin-right: 0.3rem; }
+.an-va-ent.is-no{ visibility: hidden; }
+.an-va-res{ display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.15rem; font-size: 0.78rem; color: var(--color-text-secondary); }
+.an-va-res b{ font-size: 1.6rem; font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--color-text); }
+.an-va-check{ display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.4rem 0; font-size: 0.82rem; cursor: pointer; }
+.an-va-check input{ margin-top: 0.2rem; }
+.an-va-check span{ display: flex; flex-direction: column; }
+.an-va-check small{ opacity: 0.7; font-size: 0.74rem; }
+.an-va-callout{ margin: 0.4rem 0 0.2rem; padding: 0.5rem 0.8rem; border-radius: 0.6rem; background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); font-size: 0.78rem; line-height: 1.4; }
+.an-va-org{ display: inline-block; font-size: 0.7rem; font-weight: 600; padding: 0.05rem 0.5rem; border-radius: 999px; margin: 0 0.15rem 0.1rem 0; color: var(--c); border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 12%, var(--color-surface)); white-space: nowrap; }
+.an-nw-table tr.an-va-solo td:first-child{ box-shadow: inset 3px 0 0 #8a5cc7; }
+@media (max-width: 40rem){ .an-va-cnts{ grid-template-columns: 1fr; } }
 .an-nw-table .col-num{ text-align: right; font-variant-numeric: tabular-nums; }
 .an-nw-table tr.is-dup td{ text-decoration: line-through; opacity: 0.55; }
 .an-nw-table tr.is-dup td:nth-child(2){ text-decoration: none; opacity: 1; }

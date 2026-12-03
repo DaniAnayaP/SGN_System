@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Cadena de Suministro › Cargas Manuales › Análisis Registros Manuales › «＋ Agregar nuevo análisis» (Daniel, 2026-12-03, «Sí, constrúyelo con las recomendaciones»): la ventana de alta en TRES pestañas consecutivas:
 //   1. Crear — el nombre y cómo empieza (en blanco o copiando otro análisis).
-//   2. Datos de relación — de dónde salen las llaves: «De un archivo» (como hasta hoy: archivo base, columnas base, llave, duplicados) o «De mi lista» (pega desde Excel o sube un .xlsx/.csv con SOLO los renglones que quiere revisar,
+//   2. Datos de relación — de dónde salen las llaves: «De un archivo» (como hasta hoy: archivo base, columnas base, llave, duplicados), «De varios archivos» (AnVarios.js: la unión o lo que coincide en todos) o «De mi lista» (pega desde Excel o sube un .xlsx/.csv con SOLO los renglones que quiere revisar,
 //      marca cuáles columnas son llave —aunque cargue 6 o más—, y elige sin / con duplicados).
 //   3. Previsualización (Ejemplo) — los primeros renglones tal como entrarían (en una lista, con el aviso de los que se repiten).
 // «Siguiente ›» en las dos primeras, «‹ Atrás» desde la segunda y «Crear y abrir» solo en la última. Al copiar otro análisis no hay más que elegir: se copia todo y «Crear y abrir» sale en la primera.
@@ -62,7 +62,8 @@ async function open({ analyses, modal, errorText }) {
             <p class="reg-field-label">${esc(t('main.anNwSourceTitle'))}</p>
             <div class="an-opts an-nw-source">
                 <label class="an-opt" data-help-key="analisis_newSourceFile"><input type="radio" name="nw-src" value="file" checked><span><b>${esc(t('main.anNwSourceFile'))}</b><small>${esc(t('main.anNwSourceFileHint'))}</small></span></label>
-                <label class="an-opt" data-help-key="analisis_newSourceList"><input type="radio" name="nw-src" value="list"><span><b>${esc(t('main.anNwSourceList'))}</b><small>${esc(t('main.anNwSourceListHint'))}</small></span><em class="an-new">${esc(t('main.anNwNew'))}</em></label>
+                <label class="an-opt" data-help-key="analisis_newSourceMulti"><input type="radio" name="nw-src" value="multi"><span><b>${esc(t('main.anNwSourceMulti'))}</b><small>${esc(t('main.anNwSourceMultiHint'))}</small></span><em class="an-new">${esc(t('main.anNwNew'))}</em></label>
+                <label class="an-opt" data-help-key="analisis_newSourceList"><input type="radio" name="nw-src" value="list"><span><b>${esc(t('main.anNwSourceList'))}</b><small>${esc(t('main.anNwSourceListHint'))}</small></span></label>
             </div>
             <div data-nw-group="file">
                 <label for="nw-base" data-help-key="anBaseFile">${esc(t('main.an2BaseFile'))} <small>${esc(t('main.an2BaseFileHint'))}</small></label>
@@ -73,6 +74,7 @@ async function open({ analyses, modal, errorText }) {
                 <p class="reg-field-label" data-help-key="anDedupe">${esc(t('main.an2RowsOfKey'))}</p>
                 ${dedupeBox('file', t('main.an2DupHint'))}
             </div>
+            <div data-nw-group="multi" hidden><div data-nw-va></div></div>
             <div data-nw-group="list" hidden>
                 <p class="reg-field-label">${esc(t('main.anNwMyList'))} <small>${esc(t('main.anNwListNote'))}</small></p>
                 <div class="an-ll" data-nw-loader></div>
@@ -99,13 +101,14 @@ async function open({ analyses, modal, errorText }) {
         const $$ = (sel) => [...overlay.querySelectorAll(sel)];
         $('.modal-panel').classList.add('an-nw-panel'); // más ancha que las ventanas de un solo campo: lleva pestañas, la lista y la tabla de ejemplo
         // el estado de la ventana
-        const S = { step: 0, source: 'file', fileBase: [], listBase: [], dedupe: 'sin', loaded: null, listCols: [], listKeysSig: '', preview: null };
+        const S = { step: 0, source: 'file', fileBase: [], listBase: [], multiBase: [], dedupe: 'sin', loaded: null, listCols: [], listKeysSig: '', preview: null, va: null };
         const copying = () => $('input[name="nw-start"]:checked').value === 'copy';
-        const base = () => (S.source === 'list' ? S.listBase : S.fileBase);
+        const base = () => (S.source === 'list' ? S.listBase : (S.source === 'multi' ? S.multiBase : S.fileBase));
         const keyCount = () => base().filter((b) => b.key).length;
         const src = () => regs.find((r) => r.key === $('#nw-base').value);
         const fileCols = () => (src() ? src().columns.filter((c) => c.kind !== 'load') : []);
-        const colsNow = () => (S.source === 'list' ? S.listCols : fileCols());
+        const principalCols = () => { const r = regs.find((x) => x.key === (S.va && S.va.files[0])); return r ? r.columns.filter((c) => c.kind !== 'load') : []; }; // «De varios archivos»: las columnas del archivo principal (el primero que se marca)
+        const colsNow = () => (S.source === 'list' ? S.listCols : (S.source === 'multi' ? principalCols() : fileCols()));
         const labelOf = (key) => { const c = colsNow().find((x) => x.key === key); return c ? c.label : key; };
         const err = (text) => { const el = $('#nw-error'); el.textContent = text; el.hidden = !text; };
 
@@ -130,6 +133,7 @@ async function open({ analyses, modal, errorText }) {
             $('[data-nw-keyn]').textContent = String(keys.length);
             if (S.step === 1) $('[data-nw-next]').disabled = !canLeaveRelation(); // «Siguiente» se apaga si no hay ninguna llave (o todavía no hay lista)
             chips[S.source].draw();
+            if (S.source === 'multi') { const mid = $('[data-nw-multi-mid]'); if (mid) mid.hidden = !(S.va && S.va.files.length); return; }
             if (S.source === 'list') {
                 const cur = S.loaded ? L.preview({ columns: S.listCols, rows: S.loaded.rows }, S.listBase, 0) : null;
                 drawCounts('list', cur && keys.length ? cur : null);
@@ -149,6 +153,15 @@ async function open({ analyses, modal, errorText }) {
                 }, 250);
             }
         }
+        // ---- «De varios archivos»: casillas de archivos, ligas, qué renglones entran y cuentas (AnVarios.js); las fichas de columnas base son las del archivo principal
+        S.va = window.AnVarios.mount($('[data-nw-va]'), {
+            t, kit, getRegs: () => regs, getBase: () => S.multiBase, labelOf, errorText,
+            onPrincipal: (key) => { S.multiBase = key ? suggestBase(regs.find((r) => r.key === key)) : []; },
+            onChange: () => { S.preview = null; refresh(); },
+        });
+        S.va.mid.hidden = true; S.va.mid.setAttribute('data-nw-multi-mid', '');
+        S.va.mid.innerHTML = `<p class="reg-field-label" data-help-key="anBaseCols">${esc(t('main.an2BaseCols'))}</p><div class="an-basecols" data-nw-chips="multi"></div><div class="an-llave" data-nw-llave></div>`;
+        chips.multi = L.mountChips($('[data-nw-chips="multi"]'), { t, mode: 'file', getCols: principalCols, getBase: () => S.multiBase, onChange: (b) => { S.multiBase = b; S.va.refresh(); refresh(); } });
         const resetFileBase = () => { S.fileBase = suggestBase(src()); refresh(); };
 
         // ---- la lista cargada: sus columnas y qué llaves se marcan solas
@@ -184,10 +197,15 @@ async function open({ analyses, modal, errorText }) {
             err('');
             if (step === 2) drawPreview();
         }
-        const canLeaveRelation = () => keyCount() > 0 && (S.source !== 'list' || !!S.loaded);
+        const canLeaveRelation = () => (S.source === 'multi' ? !S.va.problem() : keyCount() > 0 && (S.source !== 'list' || !!S.loaded));
+        const blockText = () => {
+            if (S.source === 'list') return S.loaded ? t('main.an2NeedKey') : t('main.anNwNeedList');
+            if (S.source === 'multi') { const p = S.va.problem(); return t(p === 'needTwo' ? 'main.anVaNeedTwo' : (p === 'needLinks' ? 'main.anVaNeedLinks' : 'main.an2NeedKey')); }
+            return t('main.an2NeedKey');
+        };
         function guard(step) {
             if (step >= 1 && !$('#nw-name').value.trim()) { err(t('main.anErr_AN_NAME_REQUIRED')); show(0); $('#nw-name').focus(); return false; }
-            if (step >= 2 && !canLeaveRelation()) { err(S.source === 'list' && !S.loaded ? t('main.anNwNeedList') : t('main.an2NeedKey')); show(1); return false; }
+            if (step >= 2 && !canLeaveRelation()) { err(blockText()); show(1); return false; }
             return true;
         }
         $$('[data-nw-tab]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.nwTab); if (n === S.step || b.disabled) return; if (n < S.step || guard(n)) show(n); }));
@@ -196,6 +214,7 @@ async function open({ analyses, modal, errorText }) {
         $$('input[name="nw-start"]').forEach((r) => r.addEventListener('change', () => { $('[data-nw-copynote]').hidden = !copying(); $('#nw-copy').hidden = !copying(); show(S.step); }));
         $$('input[name="nw-src"]').forEach((r) => r.addEventListener('change', () => {
             S.source = $('input[name="nw-src"]:checked').value;
+            if (S.source === 'multi' && !S.va.files.length && $('#nw-base').value) S.va.add($('#nw-base').value);
             $$('[data-nw-group]').forEach((g) => { g.hidden = g.dataset.nwGroup !== S.source; });
             S.preview = null;
             refresh(); show(S.step);
@@ -212,7 +231,7 @@ async function open({ analyses, modal, errorText }) {
             if (S.preview) { box.innerHTML = S.preview; return; }
             box.innerHTML = '<span class="an-prev-n">…</span>';
             try {
-                const body = S.source === 'list' ? { baseRegistry: LIST_KEY, base: S.listBase, list: { columns: S.loaded.columns, rows: S.loaded.rows } } : { baseRegistry: $('#nw-base').value, base: S.fileBase };
+                const body = S.source === 'list' ? { baseRegistry: LIST_KEY, base: S.listBase, list: { columns: S.loaded.columns, rows: S.loaded.rows } } : (S.source === 'multi' ? { ...S.va.design(), base: S.multiBase, baseOrigin: true } : { baseRegistry: $('#nw-base').value, base: S.fileBase }); // en «varios» siempre se pide el origen: la tabla lo oculta si la persona lo apagó
                 const res = await fetch(`${API}/base-preview`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
                 const out = await res.json().catch(() => ({}));
                 if (!res.ok) { box.innerHTML = `<p class="admin-error">${esc(errorText(out))}</p>`; return; }
@@ -223,6 +242,25 @@ async function open({ analyses, modal, errorText }) {
                     const more = out.rows - out.sample.length;
                     const pill = out.repeated ? `<span class="an-pill an-pill-warn">${esc(t('main.anNwRepeatsN', { n: num(out.repeated, kit) }))}</span>` : `<span class="an-pill">${esc(t('main.anNwNoRepeats'))}</span>`;
                     S.preview = `<p class="admin-hint">${esc(t('main.anNwPrevNote'))}</p><div class="an-nw-read">${pill}<span class="admin-hint">${esc(t('main.anNwListRows', { n: num(out.rows, kit) }))}</span></div><div class="wp-imp-table-wrap"><table class="wp-imp-table an-nw-table"><thead><tr>${head}</tr></thead><tbody>${rows}${more > 0 ? `<tr><td class="an-more" colspan="${out.columns.length + 2}">${esc(t('main.anNwMore', { n: num(more, kit) }))}</td></tr>` : ''}</tbody></table></div>`;
+                } else if (S.source === 'multi' && out.multi) {
+                    const files = out.multi.files; // { key, name } en el orden en que se marcaron: el principal primero
+                    const idxByName = new Map(files.map((f, i) => [f.name, i]));
+                    const uiName = (i) => kit.regName(regs.find((r) => r.key === files[i].key)) || files[i].name;
+                    const oi = out.columns.findIndex((c) => c.origin);
+                    const showOrigin = S.va.origin;
+                    const head = out.columns.map((c) => (c.origin && !showOrigin ? '' : `<th>${c.origin ? esc(t('main.anVaOriginHead')) : esc(c.label)}${c.isKey ? ` <span class="an-tg">${esc(t('main.an2Key'))}</span>` : ''}</th>`)).join('');
+                    const rows = (out.sample || []).map((r) => {
+                        const present = oi >= 0 ? String(r[oi] || '').split(' · ').map((n) => idxByName.get(n)).filter((i) => i !== undefined) : [];
+                        const fromOther = present.length > 0 && !present.includes(0); // la llave no está en el principal: sus descripciones vienen de otro archivo
+                        const cells = r.map((v, ci) => {
+                            if (ci === oi) return showOrigin ? `<td>${present.map((i) => `<span class="an-va-org" style="--c:${window.AnVarios.DOTS[i % window.AnVarios.DOTS.length]}">${esc(uiName(i))}</span>`).join(' ')}</td>` : '';
+                            return `<td>${esc(v)}${fromOther && !out.columns[ci].isKey && v ? ` <span class="an-pill an-pill-warn">${esc(t('main.anVaFrom', { file: uiName(present[0]) }))}</span>` : ''}</td>`;
+                        }).join('');
+                        return `<tr${present.length === 1 ? ' class="an-va-solo"' : ''}>${cells}</tr>`;
+                    }).join('');
+                    const total = S.va.design().baseMode === 'intersect' ? out.multi.inter : out.multi.union;
+                    const more = total - (out.sample || []).length;
+                    S.preview = `<p class="admin-hint">${esc(t('main.anNwPrevNote'))} ${esc(t('main.anVaPrevNote'))}</p><div class="wp-imp-table-wrap"><table class="wp-imp-table an-nw-table"><thead><tr>${head}</tr></thead><tbody>${rows}${more > 0 ? `<tr><td class="an-more" colspan="${out.columns.length}">${esc(t('main.anNwMore', { n: num(more, kit) }))}</td></tr>` : ''}</tbody></table></div><p class="admin-hint">${esc(t('main.anVaPrevTotal', { n: num(total, kit) }))}</p>`;
                 } else {
                     const rows = (out.sample || []).map((r) => `<tr>${r.map((v) => `<td>${esc(v)}</td>`).join('')}</tr>`).join('');
                     const total = sin ? out.distinct : out.total;
@@ -241,6 +279,7 @@ async function open({ analyses, modal, errorText }) {
             try {
                 const body = { name: $('#nw-name').value };
                 if (copying()) body.copyFrom = Number($('#nw-copy').value);
+                else if (S.source === 'multi') Object.assign(body, { ...S.va.design(), base: S.multiBase, dedupe: 'sin' });
                 else if (S.source === 'list') Object.assign(body, { baseRegistry: LIST_KEY, base: S.listBase, dedupe: S.dedupe, list: { columns: S.loaded.columns, rows: S.loaded.rows } });
                 else Object.assign(body, { baseRegistry: $('#nw-base').value, base: S.fileBase, dedupe: S.dedupe });
                 const res = await fetch(API, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

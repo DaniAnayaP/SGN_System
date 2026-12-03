@@ -6047,6 +6047,45 @@
     "anNwSourceList": "De mi lista",
     "anNwSourceListHint": "Solo los renglones que cargues tú entran al análisis",
     "anNwNew": "Nuevo",
+    "anNwSourceMulti": "De varios archivos",
+    "anNwSourceMultiHint": "Los renglones salen de la suma de varios archivos que ya tienes cargados: cada llave entra una sola vez",
+    "anVaFilesTitle": "Archivos de donde salen las llaves",
+    "anVaFilesHint": "el primero que marques es el principal",
+    "anVaFilesHintFixed": "el principal no se puede quitar; marca los demás",
+    "anVaMain": "Principal",
+    "anVaFileN": "Archivo {n}",
+    "anVaFileCounts": "{rows} renglones · {keys} llaves",
+    "anVaMaxFiles": "Pueden ser hasta {n} archivos.",
+    "anVaNeedTwo": "Marca al menos dos archivos para tomar las llaves de varios.",
+    "anVaNeedLinks": "Falta ligar una llave con una columna de cada archivo.",
+    "anVaLinksTitle": "Con qué columna de cada archivo se liga",
+    "anVaLinksHint": "la llave se marca en el principal; en los demás te propongo la de nombre igual o parecido",
+    "anVaLinkAria": "Columna de «{file}» que se liga con «{key}»",
+    "anVaPick": "— elige —",
+    "anVaCheck": "revisa",
+    "anVaModeTitle": "¿Qué renglones entran?",
+    "anVaModeUnion": "Todas las llaves de cualquier archivo",
+    "anVaModeUnionHint": "Se juntan sin repetir: si una llave está en varios archivos, entra un solo renglón",
+    "anVaRecommended": "Recomendada",
+    "anVaModeInter": "Solo las llaves que están en todos los archivos",
+    "anVaModeInterHint": "Entran únicamente las que aparecen en cada archivo marcado",
+    "anVaDistTitle": "En cuántos archivos está cada llave",
+    "anVaIn1": "En 1 archivo",
+    "anVaInN": "En {n} archivos",
+    "anVaInAll": "En los {n} archivos",
+    "anVaEnters": "entra",
+    "anVaResult": "Entran al análisis",
+    "anVaResultUnit": "llaves · cada una es un renglón",
+    "anVaOrigin": "Agregar la columna «Archivo de origen»",
+    "anVaOriginHint": "dice en cuáles archivos está cada llave (por ejemplo: Existencias, Consumos o ambos)",
+    "anVaCallout": "Las columnas descriptivas (Descripción, Categoría…) se toman del primer archivo de la lista que tenga esa llave. Si ninguno la trae, queda en blanco.",
+    "anVaOriginHead": "Archivo de origen",
+    "anVaFrom": "de {file}",
+    "anVaPrevNote": "Una raya a la izquierda marca las llaves que están en un solo archivo; la etiqueta ámbar, una descripción que no estaba en el archivo principal.",
+    "anVaPrevTotal": "Total: {n} renglones.",
+    "anVaPill": "Llaves de {n} archivos",
+    "anVaDropNote": "Al quitar «{files}», las llaves que solo estaban ahí dejan de entrar al análisis en las próximas extracciones (las versiones ya guardadas no cambian). Si estás de acuerdo, toca el botón otra vez.",
+    "anVaDropApply": "Sí, quitar y guardar",
     "anNwMyList": "Mi lista",
     "anNwListNote": "solo estos renglones entran al análisis",
     "anNwKeyTitle": "Selecciona tus columnas de relación (llave)",
@@ -6930,6 +6969,7 @@
     "regMigrateErr_NO_DATA": "Ese registro no tiene datos que copiar.",
     "regMigrateErr_ERROR": "La copia no se pudo completar. Lo anterior no se tocó: descártala y vuelve a intentar.",
     "regClose": "Cerrar",
+    "regMigrateWhy_BASE_FILES": "sus llaves salen de varios archivos",
     "regErr_REG_MIGRATE_KIND": "Ese registro ya es de tabla libre.",
     "regErr_REG_NO_DATA": "Ese registro no tiene datos: conviértelo a tabla libre.",
     "regErr_REG_MIGRATION_EXISTS": "Ese registro ya tiene una copia en curso o sin confirmar.",
@@ -19890,6 +19930,38 @@
     },
     "anLlPaste": {
       "what": "Muestra el cuadro para pegar las celdas copiadas de Excel.",
+    "analisis_newSourceMulti": {
+      "what": "Los renglones salen de la suma de varios archivos que ya tienes cargados; si una llave está en más de un archivo, entra un solo renglón. El primer archivo que marques es el principal.",
+      "example": "juntas Existencias, Consumos y Compras: salen todas las llaves de los tres, cada una una sola vez."
+    },
+    "anVaFiles": {
+      "what": "Marca los archivos de donde salen las llaves. El primero es el principal: en él marcas las columnas llave y de él se toman las descripciones; si una llave no está ahí, se toman del siguiente archivo que la tenga (en el orden en que los marcaste).",
+      "example": "marcas Existencias y luego Consumos: una llave que solo está en Consumos trae su descripción de Consumos."
+    },
+    "anVaLinks": {
+      "what": "Para cada llave del principal, dice con qué columna de cada otro archivo se compara. Te propongo la que se llama igual o parecido; «revisa» te recuerda confirmarla (al elegirla ya no sale).",
+      "example": "Sitio del principal se liga con Planta de Compras Abiertas."
+    },
+    "anVaMode": {
+      "what": "«Todas las llaves de cualquier archivo» junta las llaves de todos los archivos sin repetir. «Solo las que están en todos» deja únicamente las llaves que aparecen en cada archivo marcado.",
+      "example": "con 2 archivos, una llave que solo está en uno entra con la primera opción y no con la segunda."
+    },
+    "anVaCounts": {
+      "what": "Cuenta cuántas llaves hay según en cuántos archivos aparecen y cuántas entran con la opción elegida. Los números salen de lo que hay cargado hoy.",
+      "example": "8,730 llaves están en los 2 archivos y 6,037 solo en uno: con «todas» entran 14,767."
+    },
+    "anVaOrigin": {
+      "what": "Agrega una columna de solo lectura que dice en cuáles archivos está cada llave.",
+      "example": "Existencias · Consumos."
+    },
+    "anVaDescr": {
+      "what": "Las columnas descriptivas se toman del primer archivo de la lista que tenga esa llave; si ninguno la trae, queda en blanco.",
+      "example": "la Descripción de una llave que solo está en Consumos sale de Consumos."
+    },
+    "anVaPill": {
+      "what": "Este análisis toma sus llaves de varios archivos. Para agregar o quitar archivos usa «Columnas base».",
+      "example": "tocas Columnas base, marcas Compras Abiertas y se suman sus llaves."
+    },
       "example": "copias A1:G101 en Excel y las pegas aquí."
     },
     "anLlFile": {
