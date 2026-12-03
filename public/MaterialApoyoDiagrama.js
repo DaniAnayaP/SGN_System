@@ -56,6 +56,8 @@ function boxOf(shape, text) {
 
 // def = { lanes: [{ id, tone, name }], steps: [{ id, lane, kind, tone, label, via, main, sideText, sideTone, noTo, noToLabel, side, sideLabel }], yesLabel, noLabel }
 //   kind: 'start' | 'step' | 'decision'.  main: 'yes' (por omisión) o 'no' = qué respuesta sigue el camino principal.
+//   Varios procesos en un mismo diagrama («Todo el cliente»): el primer paso de cada proceso lleva `group` (su título, que se escribe arriba del paso) y, salvo el primero de todos, `brk: true` (empieza OTRO flujo: no llega flecha del paso anterior
+//   y una raya cruza los carriles). Sin esas dos marcas el diagrama sale exactamente igual que siempre.
 function layout(def, opts) {
     const cols = !opts || opts.orientation !== 'rows';
     const yesLabel = def.yesLabel || 'Sí';
@@ -109,7 +111,7 @@ function layout(def, opts) {
     // Una línea que pasa de un carril a otro lleva su etiqueta sobre la corrida «a través de los carriles»; si dos carriles quedan tan juntos que el texto no cabe, el carril de antes se hace más grueso (nunca se acorta un texto de verdad).
     // Solo crece cuando hace falta, así que un diagrama que ya cabía queda igual.
     const runs = [];
-    mains.forEach((s, i) => { const nx = mains[i + 1]; if (nx && nx.lane !== s.lane && nx.via) runs.push({ a: laneIdx.get(s.lane), b: laneIdx.get(nx.lane), len: String(nx.via).length, clear: 0 }); });
+    mains.forEach((s, i) => { const nx = mains[i + 1]; if (nx && !nx.brk && nx.lane !== s.lane && nx.via) runs.push({ a: laneIdx.get(s.lane), b: laneIdx.get(nx.lane), len: String(nx.via).length, clear: 0 }); });
     laterals.forEach((s) => {
         if (!s.sideLabel) return;
         const h = byId.get(s.side); const l = byId.get(s.id);
@@ -129,6 +131,8 @@ function layout(def, opts) {
 
     // ---- el eje del proceso: una casilla por paso del camino principal -------------------------------------------------------------------------------
     const GAP = cols ? 56 : 72;
+    const GRP_H = 22; // el renglón del título de un proceso (solo cuando varios procesos van en el mismo diagrama: step.group)
+    const hasGroup = (s) => !!(s && s.group);
     const uStart = cols ? headCols : headRows;
     const slots = mains.map((s) => {
         const sizes = [du(byId.get(s.id))];
@@ -137,8 +141,8 @@ function layout(def, opts) {
         laterals.filter((l) => l.side === s.id).forEach((l) => sizes.push(du(byId.get(l.id))));
         return { size: Math.max(...sizes) };
     });
-    let u = uStart + PAD0;
-    slots.forEach((sl) => { sl.start = u; sl.c = u + sl.size / 2; sl.end = u + sl.size; u += sl.size + GAP; });
+    let u = uStart + PAD0 + (hasGroup(mains[0]) ? GRP_H : 0);
+    slots.forEach((sl, i) => { sl.start = u; sl.c = u + sl.size / 2; sl.end = u + sl.size; u += sl.size + GAP + (hasGroup(mains[i + 1]) ? GRP_H : 0); });
     const uTotal = slots.length ? slots[slots.length - 1].end + PAD0 : uStart + PAD0 * 2;
 
     const X = (uu, vv) => (cols ? vv : uu);
@@ -187,7 +191,7 @@ function layout(def, opts) {
         const next = mains[i + 1];
         const mainAns = s.main === 'no' ? noLabel : yesLabel;
         const sideAns = s.main === 'no' ? yesLabel : noLabel;
-        if (next) {
+        if (next && !next.brk) { // next.brk = aquí empieza OTRO proceso: no hay flecha del anterior a éste
             const B = byId.get(next.id);
             const exitU = A.u + du(A) / 2;
             const enterU = B.u - du(B) / 2;
@@ -237,6 +241,22 @@ function layout(def, opts) {
         labelAlongV(s.sideLabel, latU, (a + b) / 2, Math.abs(b - a), { kind: 'lateral' });
     });
 
+    // ---- títulos de proceso: cuando varios procesos van en el mismo diagrama, cada uno abre con su título (y una raya que cruza todos los carriles, salvo el primero) ------------------------
+    const groups = [];
+    mains.forEach((s, i) => {
+        if (!s.group) return;
+        const start = slots[i].start;
+        const maxW = Math.max(40, vTotal - 20);
+        let text = String(s.group); let truncated = false;
+        if (text.length * LAB_CHAR > maxW) { text = `${text.slice(0, Math.max(2, Math.floor(maxW / LAB_CHAR) - 1)).trimEnd()}…`; truncated = true; }
+        const w = Math.ceil(text.length * LAB_CHAR);
+        const uText = start - 8;
+        const line = i > 0 ? [P(start - GRP_H - 4, 0), P(start - GRP_H - 4, vTotal)] : null;
+        groups.push(cols
+            ? { id: s.id, text, full: String(s.group), truncated, x: 10, y: Math.round(uText * 10) / 10, anchor: 'start', rot: 0, w, h: LAB_H, line }
+            : { id: s.id, text, full: String(s.group), truncated, x: Math.round(uText * 10) / 10, y: 10 + w, anchor: 'start', rot: -90, w, h: LAB_H, line });
+    });
+
     // ---- lienzo y carriles -------------------------------------------------------------------------------------------------------------------------------
     const width = Math.ceil(cols ? vTotal : uTotal);
     const height = Math.ceil(cols ? uTotal : vTotal);
@@ -252,7 +272,7 @@ function layout(def, opts) {
     });
     // Las etiquetas de nodo se centran: a x,y finales
     nodes.forEach((n) => { n.x = Math.round(n.x * 10) / 10; n.y = Math.round(n.y * 10) / 10; });
-    return { orientation: cols ? 'columns' : 'rows', width, height, lanes: laneBoxes, nodes, edges, labels, yesLabel, noLabel };
+    return { orientation: cols ? 'columns' : 'rows', width, height, lanes: laneBoxes, nodes, edges, labels, groups, yesLabel, noLabel };
 }
 
 // El rectángulo que ocupa una etiqueta (para las pruebas y para no encimar nada).
@@ -291,6 +311,10 @@ function toSvg(lay, opts) {
         if (i) s += lay.orientation === 'columns'
             ? `<line class="fl-sep" x1="${l.x}" y1="0" x2="${l.x}" y2="${lay.height}"/>`
             : `<line class="fl-sep" x1="0" y1="${l.y}" x2="${lay.width}" y2="${l.y}"/>`;
+    });
+    (lay.groups || []).forEach((g) => {
+        if (g.line) s += `<line class="fl-brk" x1="${g.line[0][0]}" y1="${g.line[0][1]}" x2="${g.line[1][0]}" y2="${g.line[1][1]}"/>`;
+        s += `<text class="fl-grp" x="${g.x}" y="${g.y}" text-anchor="${g.anchor}"${g.rot ? ` transform="rotate(${g.rot} ${g.x} ${g.y})"` : ''}>${esc(g.text)}</text>`;
     });
     lay.edges.forEach((e) => { s += `<polyline class="fl-line${e.dash ? ' fl-dash' : ''}" points="${e.pts.map((p) => p.join(',')).join(' ')}" marker-end="url(#${mid})"/>`; });
     lay.nodes.forEach((n) => { s += nodeSvg(n); });

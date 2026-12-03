@@ -12260,6 +12260,18 @@
       "what": "Las pantallas del área que ninguno de los procesos escritos usa. No es un error: solo avisa dónde todavía no hay un proceso que explique cómo se usan. Con el botón puedes pedir a SGN que los escriban contigo.",
       "example": "Si «UDM» sale aquí, nadie ha escrito todavía un proceso que la use."
     },
+    "npTodoVista": {
+      "what": "Cambia entre la matriz (una fila por paso y una columna por puesto) y el diagrama (los mismos procesos dibujados con sus flechas y carriles por puesto). Los filtros de mirada, persona y acceso valen para las dos.",
+      "example": "Usa la matriz para ver de un vistazo dónde falta alguien y el diagrama para seguir cómo pasa el trabajo de un puesto a otro."
+    },
+    "npTodoDiagrama": {
+      "what": "Todos los procesos del área en un solo diagrama, uno tras otro: cada carril es un puesto con sus personas y cada proceso abre con su título y una raya (no hay flecha de un proceso al siguiente). Tocar un cuadro muestra abajo quién puede hacerlo.",
+      "example": "Si «Recibir un activo nuevo» pasa del Almacenista al Jefe de Almacén, verás la flecha cruzar de un carril al otro, y debajo el siguiente proceso empieza con su propio título."
+    },
+    "npTodoLeyendaDiagrama": {
+      "what": "Verde: alguien puede hacer el paso. Rojo punteado: nadie puede. Gris punteado: todavía no hay nadie con cuenta en ningún puesto. Sin color propio: el paso no necesita un acceso del menú (algo físico, el sistema).",
+      "example": "Un cuadro en rojo punteado dentro del carril «Sin responsable» es un paso que ningún puesto tiene todavía."
+    },
     "mpPuertas": {
       "what": "Las otras formas de ver el material de apoyo: por pantalla, por acceso, por actividad, por proceso y el flujo del sistema. Solo salen las que tienes en tu menú.",
       "example": "De «Por Pantalla» pasas a «Por Actividad» con un toque."
@@ -23084,6 +23096,11 @@
       "all_askSummary": "Quiero que se escriban los procesos de estas pantallas: {names}",
       "all_legOwn": "Puesto que hace el paso",
       "all_legHas": "Otro puesto con el mismo acceso",
+      "all_viewLabel": "Cómo verlo",
+      "all_view_matrix": "Matriz",
+      "all_view_diagram": "Diagrama",
+      "all_intro_diagram": "Todos los procesos de esta área, uno tras otro, en un solo diagrama: cada carril es un puesto de trabajo con sus personas y cada proceso abre con su título y una raya. Verde: alguien puede hacer el paso; rojo punteado: nadie; gris punteado: todavía sin asignar.",
+      "all_ariaDiagram": "Diagrama por puesto de todos los procesos",
       "note": "Sale de los accesos de cada puesto y de lo que cada persona tiene hoy (permisos extra y límites incluidos); si cambias accesos, toca «Actualizar»."
     }
   }

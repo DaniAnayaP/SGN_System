@@ -9918,7 +9918,7 @@ button.mp-rc:hover{ border-color: var(--color-accent, #d05bcd); }
 .np-gap p{ flex: 1 1 15rem; margin: 0; font-size: 0.8rem; } .np-gap > i{ color: #d92d20; }
 .np-gap-acts{ display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }
 .np-gaps-ok{ margin: 0; font-size: 0.82rem; color: color-mix(in srgb, #0f9d3f 70%, var(--color-text-primary)); }
-.np-dwrap.np-full .np-pgrid{ display: none; }
+.np-dwrap.np-full .np-pgrid, .np-dwrap.np-full .np-unused{ display: none; }
 /* Nuestros Procesos › Todo el cliente: la matriz de pasos × puestos. Todo sale de los tokens del sistema (tema claro y oscuro); el color de cada círculo es el de su cobertura. */
 .np-mtoggles{ display: inline-flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; }
 .np-mtoggle{ display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; color: var(--color-text-secondary); cursor: pointer; } .np-mtoggle input{ accent-color: var(--color-accent, #d05bcd); }
@@ -9973,6 +9973,9 @@ button.mp-rc:hover{ border-color: var(--color-accent, #d05bcd); }
 .fl-head-auth{ fill: color-mix(in srgb, #0f9d3f 20%, var(--color-surface)); } .fl-head-sup{ fill: color-mix(in srgb, #4a5a8a 22%, var(--color-surface)); }
 .fl-headtxt{ font-size: 13px; font-weight: 600; fill: var(--color-text-primary); }
 .fl-sep{ stroke: var(--color-border); stroke-width: 1.5; }
+/* varios procesos en un mismo diagrama («Todo el cliente»): la raya que los separa y el título de cada uno */
+.fl-brk{ stroke: var(--color-text-secondary, #76657d); stroke-width: 1.5; stroke-dasharray: 8 5; opacity: 0.7; }
+.fl-grp{ font-size: 11.5px; font-weight: 700; fill: var(--color-text-primary); }
 .fl-line{ fill: none; stroke: var(--color-text-secondary, #76657d); stroke-width: 1.8; } .fl-dash{ stroke-dasharray: 6 5; } .fl-arrow{ fill: var(--color-text-secondary, #76657d); }
 .fl-node{ stroke-width: 2; --fl-c: var(--color-accent, #d05bcd); fill: color-mix(in srgb, var(--fl-c) 16%, var(--color-surface)); stroke: var(--fl-c); }
 .fl-phys{ --fl-c: #2f7fd0; } .fl-sys{ --fl-c: var(--color-accent, #d05bcd); } .fl-auth{ --fl-c: #0f9d3f; } .fl-alert{ --fl-c: #d92d20; } .fl-sup{ --fl-c: #4a5a8a; } .fl-dec{ --fl-c: #c9820a; }

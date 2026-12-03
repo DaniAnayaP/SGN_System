@@ -271,6 +271,38 @@ function resolveAll(procs, data, o) {
     return { columns: cols, groups, gaps, unused, stats, configured, empty: !positionList.length, personId: me ? me.id : null, personLaneId: me && me.positionId != null && positions.has(me.positionId) ? lid(me.positionId) : '' };
 }
 
+// TODO EL CLIENTE como DIAGRAMA (pieza 6c): los procesos del área, uno tras otro, en UN solo diagrama con carriles por puesto. Cada proceso abre con su título y una raya (no hay flecha de un proceso al siguiente).
+//   Devuelve { def (para D.layout), info[`${procId}~${stepId}`] = { …lo de resolve, procId, stepId }, personId, personLaneId, stats, empty, configured }
+//   o = lo mismo que resolveAll + titleOf(procId) (el título del proceso) + showIdle (agrega los puestos que no hacen ningún paso como carriles vacíos)
+function resolveAllDiagram(procs, data, o) {
+    const opts = o || {}; const D = getD(opts);
+    const tr = (key, params, fallback) => (opts.T ? opts.T(key, params) : '') || fallback || '';
+    const laneDefs = new Map(); const posIds = []; const steps = []; const info = {};
+    let yesLabel = ''; let noLabel = '';
+    (procs || []).forEach((proc) => {
+        const r = resolve(proc, data, { T: opts.T, pathOf: opts.pathOf, D: opts.D, view: opts.view, personId: opts.personId, accessHref: opts.accessHref });
+        if (!yesLabel) { yesLabel = r.def.yesLabel; noLabel = r.def.noLabel; }
+        r.def.lanes.forEach((l) => { if (!laneDefs.has(l.id)) { laneDefs.set(l.id, l); if (isPosLane(l.id)) posIds.push(l.id); } });
+        const pre = (id) => `${proc.id}~${id}`;
+        r.def.steps.forEach((s, i) => {
+            const c = { ...s, id: pre(s.id) };
+            if (s.side) c.side = pre(s.side);
+            if (s.noTo) c.noTo = pre(s.noTo);
+            if (i === 0) { c.group = opts.titleOf ? opts.titleOf(proc.id) : proc.id; if (steps.length) c.brk = true; }
+            steps.push(c);
+        });
+        Object.keys(r.info).forEach((id) => { info[pre(id)] = { ...r.info[id], procId: proc.id, stepId: id }; });
+    });
+    const all = resolveAll(procs, data, opts);
+    if (opts.showIdle) all.columns.filter((c) => c.kind === 'pos' && !posIds.includes(c.id)).forEach((c) => { posIds.push(c.id); laneDefs.set(c.id, { id: c.id, tone: c.tone, name: c.name, sub: c.sub }); });
+    const lanes = [...posIds, ...FIXED.filter((f) => laneDefs.has(f))].map((id) => { const l = laneDefs.get(id); return { id, tone: l.tone, name: l.name, sub: l.sub || '' }; });
+    // encabezados: la misma cuenta que en un solo proceso (nombre del puesto + renglón de personas)
+    const maxName = Math.max(8, ...lanes.map((l) => String(l.name).length));
+    const headRows = Math.max(132, Math.min(190, Math.ceil((maxName * 7.6) / 2) + 18));
+    const headCols = Math.max(46, ...lanes.map((l) => (D.wrap(l.name, Math.max(8, Math.floor((190 - 24) / 7.6))).length + (l.sub ? D.wrap(l.sub, Math.max(8, Math.floor((190 - 24) / 6.6))).length : 0)) * 16 + 20));
+    return { def: { lanes, steps, yesLabel: yesLabel || tr('processes.yes', null, 'Sí'), noLabel: noLabel || tr('processes.no', null, 'No'), headCols, headRows }, info, personId: all.personId, personLaneId: all.personLaneId, stats: all.stats, empty: all.empty, configured: all.configured };
+}
+
 // Las rutas que se le piden al servidor: primero las de los pasos de los procesos, luego las demás pantallas del área (para «acceso sin proceso» y el filtro por acceso), sin pasar de 800
 function areaPaths(procs, screens, pathOf) {
     const out = new Set(pathsOf(procs, pathOf));
@@ -285,5 +317,5 @@ function pathsOf(procs, pathOf) {
     return [...out];
 }
 
-return { resolve, resolveAll, pathsOf, areaPaths, FIX, FIX_HREF, FIXED, KEYS };
+return { resolve, resolveAll, resolveAllDiagram, pathsOf, areaPaths, FIX, FIX_HREF, FIXED, KEYS };
 }));

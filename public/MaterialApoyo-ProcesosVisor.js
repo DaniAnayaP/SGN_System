@@ -27,7 +27,7 @@ const KIND_ICON = { start: 'bx-flag', physical: 'bx-walk', system: 'bx-window-al
 const NOTICE_ICON = { authorization: 'bx-check-shield', alert: 'bx-error-circle', aviso: 'bx-bell', support: 'bx-support' };
 const state = { q: '', procs: [], notices: [], screens: new Map(), sel: { type: 'start', id: '' }, view: 'pasos', orient: 'columns', hi: '', banner: '', zoom: 1, full: false,
     pos: { mode: 'puesto', person: '', access: '', step: '', data: null, status: 'idle', key: '', seq: 0 },
-    all: { mode: 'puesto', person: '', access: '', onlyAccess: true, showIdle: false } }; // «Todo el cliente»: comparte con «Por puesto» lo que pidió al servidor (state.pos.data), pero lleva su propia mirada y sus filtros
+    all: { mode: 'puesto', person: '', access: '', onlyAccess: true, showIdle: false, display: 'matrix', step: '' } }; // «Todo el cliente»: comparte con «Por puesto» lo que pidió al servidor (state.pos.data), pero lleva su propia mirada y sus filtros
 const ZOOM_MIN = 0.25, ZOOM_MAX = 2, ZOOM_STEP = 1.25;
 
 // El texto de i18n o '' si no está (Dashboard.t devuelve la clave cuando falta)
@@ -87,6 +87,7 @@ function hashOf(o) {
         if (a.mode === 'acceso' && a.access) p.set('acceso', a.access);
         if (!a.onlyAccess) p.set('solo', '0');
         if (a.showIdle) p.set('puestos', 'todos');
+        if (a.display === 'diagram') { p.set('ver', 'diagrama'); if (o.orient === 'rows') p.set('orient', 'filas'); }
     } else if (o.id) {
         p.set('proceso', o.id);
         if (o.view === 'diagrama' || o.view === 'puesto') {
@@ -264,7 +265,7 @@ function ensurePos() { const ps = state.pos; if (ps.status !== 'idle' && ps.key 
 // al volver a dibujar (tocar un paso, cambiar de mirada) el diagrama se queda donde estaba
 function keepFlowScroll(fn) { const f = flowBox(); const x = f ? f.scrollLeft : 0; const y = f ? f.scrollTop : 0; fn(); const g = flowBox(); if (g) { g.scrollLeft = x; g.scrollTop = y; } }
 const matBox = () => document.querySelector('#np-space .np-mwrap');
-function keepMatScroll(fn) { const f = matBox(); const x = f ? f.scrollLeft : 0; const y = f ? f.scrollTop : 0; fn(); const g = matBox(); if (g) { g.scrollLeft = x; g.scrollTop = y; } }
+function keepMatScroll(fn) { const f = matBox() || flowBox(); const x = f ? f.scrollLeft : 0; const y = f ? f.scrollTop : 0; fn(); const g = matBox() || flowBox(); if (g) { g.scrollLeft = x; g.scrollTop = y; } } // la matriz o, en «Todo el cliente» › Diagrama, el dibujo
 
 const posName = (id) => { const p = ((state.pos.data && state.pos.data.positions) || []).find((x) => x.id === id); return p ? p.name : String(id); };
 const personPill = (pe) => `<li class="np-pill${pe.extra ? ' extra' : ''}${pe.noAccount || pe.hasAccount === false ? ' noacc' : ''}"><i class="bx bx-user" aria-hidden="true"></i>${esc(pe.name)}${pe.extra ? ` <small>${esc(PS('stepExtra'))}</small>` : ''}${pe.noAccount || pe.hasAccount === false ? ` <small>${esc(PS('stepNoAccountTag'))}</small>` : ''}</li>`;
@@ -289,12 +290,7 @@ function posCardHtml(p, res) {
     const body = (() => {
         if (ps.step && res.info[ps.step]) {
             const it = res.info[ps.step];
-            const heads = `<h4>${esc(stepTitle(p, ps.step))}</h4>`;
-            const go = `<button type="button" class="btn btn-secondary" data-np-posgo="${esc(ps.step)}">${esc(PS('stepGo'))}</button>`;
-            if (it.cov === 'none' && !it.positions.length) return `${heads}<p>${esc(PS('stepNoAccess'))}</p>${go}`;
-            const posList = it.positions.length ? `<ul class="np-plist">${it.positions.map((id) => `<li class="np-pill"><i class="bx bx-id-card" aria-hidden="true"></i>${esc(posName(id))}</li>`).join('')}</ul>` : `<p>${esc(PS('stepNobody'))}</p>`;
-            const people = it.people.length ? `<ul class="np-plist">${it.people.map(personPill).join('')}</ul>` : `<p>${esc(PS('stepNobody'))}</p>`;
-            return `${heads}<h5>${esc(PS('stepPositions'))}</h5>${posList}<h5>${esc(PS('stepPeople'))}</h5>${people}<p>${go}</p>`;
+            return stepDetailBody(stepTitle(p, ps.step), it, `<button type="button" class="btn btn-secondary" data-np-posgo="${esc(ps.step)}">${esc(PS('stepGo'))}</button>`);
         }
         if (ps.mode === 'persona') {
             const me = ps.person ? d.workers.find((w) => String(w.id) === String(ps.person)) : null;
@@ -312,6 +308,14 @@ function posCardHtml(p, res) {
         return `<p>${esc(PS('stepHint'))}</p>`;
     })();
     return `<section class="np-pcard" data-help-key="npPuestoTarjeta" aria-live="polite">${body}</section>`;
+}
+// el detalle de un paso: qué puestos y qué personas lo pueden hacer; `go` es el botón que lleva a ese paso (cambia según desde dónde se mira)
+function stepDetailBody(title, it, go) {
+    const heads = `<h4>${esc(title)}</h4>`;
+    if (it.cov === 'none' && !it.positions.length) return `${heads}<p>${esc(PS('stepNoAccess'))}</p><p>${go}</p>`;
+    const posList = it.positions.length ? `<ul class="np-plist">${it.positions.map((id) => `<li class="np-pill"><i class="bx bx-id-card" aria-hidden="true"></i>${esc(posName(id))}</li>`).join('')}</ul>` : `<p>${esc(PS('stepNobody'))}</p>`;
+    const people = it.people.length ? `<ul class="np-plist">${it.people.map(personPill).join('')}</ul>` : `<p>${esc(PS('stepNobody'))}</p>`;
+    return `${heads}<h5>${esc(PS('stepPositions'))}</h5>${posList}<h5>${esc(PS('stepPeople'))}</h5>${people}<p>${go}</p>`;
 }
 // quién tiene una pantalla: los puestos y las personas (con «permiso extra» / «sin cuenta todavía»); `usage` es una frase de dónde se usa (solo Todo el cliente)
 function accessCardBody(scr, usage) {
@@ -387,8 +391,9 @@ function allTopHtml() {
         pick = `<label class="np-psel" data-help-key="npPuestoAcceso">${esc(PS('accessLabel'))}<select id="np-a-access"><option value="">${esc(PS('accessPh'))}</option>${groups}</select></label>`;
     }
     const chk = (id, on, label) => `<label class="np-mtoggle"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`;
-    return `<div class="np-pmodes"><div class="np-seg" role="group" aria-label="${esc(PS('modeLabel'))}" data-help-key="npTodoMiradas">${mode('puesto')}${mode('persona')}${mode('acceso')}</div>${pick}
-        <span class="np-mtoggles" data-help-key="npTodoFiltros">${chk('np-a-only', a.onlyAccess, PS('all_onlyAccess'))}${chk('np-a-idle', a.showIdle, PS('all_showIdle'))}</span>
+    const disp = (key) => `<button type="button" class="np-seg-btn${a.display === key ? ' on' : ''}" data-np-adisp="${key}" aria-pressed="${a.display === key ? 'true' : 'false'}">${esc(PS(`all_view_${key}`))}</button>`;
+    return `<div class="np-pmodes"><div class="np-seg" role="group" aria-label="${esc(PS('all_viewLabel'))}" data-help-key="npTodoVista">${disp('matrix')}${disp('diagram')}</div><div class="np-seg" role="group" aria-label="${esc(PS('modeLabel'))}" data-help-key="npTodoMiradas">${mode('puesto')}${mode('persona')}${mode('acceso')}</div>${pick}
+        <span class="np-mtoggles" data-help-key="npTodoFiltros">${a.display === 'diagram' ? '' : chk('np-a-only', a.onlyAccess, PS('all_onlyAccess'))}${chk('np-a-idle', a.showIdle, PS('all_showIdle'))}</span>
         <button type="button" class="np-prefresh" data-np-prefresh data-help-key="npPuestoActualizar"><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button></div>`;
 }
 function allMatrixHtml(res) {
@@ -468,11 +473,35 @@ function allHtml() {
         return `<div class="np-ppanel"><div class="np-pstate" role="status">${esc(U('diagramError'))} <button type="button" class="np-prefresh" data-np-prefresh><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button></div></div>`;
     }
     const sw = (k) => `<span class="np-lg"><i class="np-sw np-sw-cov-${k}" aria-hidden="true"></i>${esc(PS(`legend_${k}`))}</span>`;
+    if (state.all.display === 'diagram') return allDiagramHtml(res, sw);
     const legend = `<span class="np-lg"><i class="bx bxs-circle np-lg-own" aria-hidden="true"></i>${esc(PS('all_legOwn'))}</span><span class="np-lg"><i class="bx bx-circle np-lg-has" aria-hidden="true"></i>${esc(PS('all_legHas'))}</span>${sw('ok')}${sw('gap')}${sw('idle')}`;
     const card = allCardHtml(res);
     return `<div class="np-ppanel" data-help-key="npTodoMatriz"><p class="admin-hint np-pintro">${esc(res.empty ? PS('introEmpty') : PS('all_intro'))}</p>${allTopHtml()}${allSummaryHtml(res)}${allMatrixHtml(res)}
         <div class="np-legend" data-help-key="npTodoLeyenda">${legend}</div><div class="np-pgrid">${card}${allGapsHtml(res)}</div>${allUnusedHtml(res)}</div>`;
 }
+// «Todo el cliente» como DIAGRAMA: todos los procesos en un solo dibujo, uno tras otro, con carriles por puesto (el mismo marco que «Por puesto»: giro, zoom y pantalla completa)
+function allDiagramHtml(res, sw) {
+    const a = state.all; const ps = state.pos;
+    let rd; let svg;
+    try {
+        rd = PS_API().resolveAllDiagram(state.procs.map((p) => p.def), ps.data, { T: tp, pathOf: pathOfHref, titleOf: procTitleOf, view: a.mode, personId: a.person, accessHref: a.access, showIdle: a.showIdle });
+        if (!rd.def.steps.length) return `<div class="np-ppanel" data-help-key="npTodoDiagrama"><p class="admin-hint np-pintro">${esc(PS('all_intro_diagram'))}</p>${allTopHtml()}<p class="pp-empty">${esc(PS('all_noProcs'))}</p></div>`;
+        rd.def.steps.forEach((s) => { if (s.id === a.step) s.cls = `${s.cls} fl-sel`.trim(); });
+        svg = D.toSvg(D.layout(rd.def, { orientation: state.orient }), { uid: 'todo', ariaLabel: PS('all_ariaDiagram') });
+    } catch (err) {
+        console.error('Nuestros Procesos: no se pudo dibujar «Todo el cliente»', err);
+        return `<div class="np-ppanel"><div class="np-pstate" role="status">${esc(U('diagramError'))} <button type="button" class="np-prefresh" data-np-prefresh><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button></div></div>`;
+    }
+    const legend = `${sw('ok')}${sw('gap')}${sw('idle')}${sw('none')}<span class="np-lg"><i class="np-sw np-sw-dash" aria-hidden="true"></i>${esc(U('legend_dash'))}</span>`;
+    const picked = a.step && rd.info[a.step] ? rd.info[a.step] : null;
+    const card = picked
+        ? `<section class="np-pcard" data-help-key="npPuestoTarjeta" aria-live="polite">${stepDetailBody(`${procTitleOf(picked.procId)} · ${stepTitle({ id: picked.procId }, picked.stepId)}`, picked, `<button type="button" class="btn btn-secondary" data-np-allgo="${esc(picked.procId)}" data-np-allstep="${esc(picked.stepId)}">${esc(PS('all_goStep'))}</button>`)}</section>`
+        : (allCardHtml(res) || `<section class="np-pcard" data-help-key="npPuestoTarjeta" aria-live="polite"><p>${esc(PS('stepHint'))}</p></section>`);
+    return `<div class="np-ppanel" data-help-key="npTodoDiagrama"><p class="admin-hint np-pintro">${esc(res.empty ? PS('introEmpty') : PS('all_intro_diagram'))}</p>${allSummaryHtml(res)}
+        ${diagramFrame(svg, { top: allTopHtml(), legend, help: 'npTodoLeyendaDiagrama', hint: PS('stepHint'), aria: PS('all_ariaDiagram'), below: `<div class="np-pgrid">${card}${allGapsHtml(res)}</div>${allUnusedHtml(res)}` })}</div>`;
+}
+// tocar un cuadro del diagrama de todo el cliente: su detalle abajo (tocarlo otra vez lo cierra)
+function selectAllStep(id) { state.all.step = state.all.step === id ? '' : id; keepMatScroll(() => renderSpace(false)); }
 function allViewHtml() {
     return `<article class="mp-view np-proc np-all" data-help-key="npTodoMatriz">
         ${M.routeHtml([{ label: U('title'), attr: 'data-np-home' }, { label: PS('all_title') }])}
@@ -512,7 +541,7 @@ function renderSpace(scroll) {
     else if (state.sel.type === 'proc' && find(state.sel.id)) box.innerHTML = procHtml(find(state.sel.id));
     else { state.sel = { type: 'start', id: '' }; box.innerHTML = startHtml(); }
     if (wrap) wrap.classList.toggle('has-sel', state.sel.type !== 'start');
-    if (state.sel.type === 'proc' && (state.view === 'diagrama' || state.view === 'puesto')) applyZoom();
+    if ((state.sel.type === 'proc' && (state.view === 'diagrama' || state.view === 'puesto')) || (state.sel.type === 'all' && state.all.display === 'diagram')) applyZoom();
     if (state.sel.type === 'all' || (state.sel.type === 'proc' && state.view === 'puesto')) ensurePos();
     renderRail();
     if (scroll) {
@@ -563,7 +592,8 @@ document.addEventListener('click', (event) => {
     if (el('[data-np-all]')) { selectAll({ scroll: true }); return; }
     const proc = el('[data-np-proc]'); if (proc) { selectProc(proc.dataset.npProc, { scroll: true }); return; }
     const allgo = el('[data-np-allgo]'); if (allgo) { openFromAll(allgo.dataset.npAllgo, allgo.dataset.npAllstep); return; }
-    const amode = el('[data-np-amode]'); if (amode) { state.all.mode = amode.dataset.npAmode; redrawAll(); return; }
+    const amode = el('[data-np-amode]'); if (amode) { state.all.mode = amode.dataset.npAmode; state.all.step = ''; redrawAll(); return; }
+    const adisp = el('[data-np-adisp]'); if (adisp) { state.all.display = adisp.dataset.npAdisp; state.all.step = ''; state.full = false; state.zoom = 1; redrawAll(); return; }
     if (el('[data-np-askall]')) {
         const list = (state.pos.data && PS_API() ? allResolve().unused : []).map((u) => u.label);
         Dashboard.openSupportRequest({ summary: PS('all_askSummary', { names: list.slice(0, 20).join(', ') + (list.length > 20 ? ` +${list.length - 20}` : '') }) });
@@ -582,7 +612,7 @@ document.addEventListener('click', (event) => {
     const mode = el('[data-np-mode]'); if (mode) { state.pos.mode = mode.dataset.npMode; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); return; }
     if (el('[data-np-prefresh]')) { loadPos(true); if (state.sel.type === 'all') keepMatScroll(() => renderSpace(false)); else keepFlowScroll(() => renderSpace(false)); return; }
     const posgo = el('[data-np-posgo]'); if (posgo) { goStep(posgo.dataset.npPosgo); return; }
-    const node = el('[data-fl]'); if (node) { if (state.view === 'puesto') selectPosStep(node.dataset.fl); else goStep(node.dataset.fl); return; }
+    const node = el('[data-fl]'); if (node) { if (state.sel.type === 'all') selectAllStep(node.dataset.fl); else if (state.view === 'puesto') selectPosStep(node.dataset.fl); else goStep(node.dataset.fl); return; }
     const tourAll = el('[data-np-tour]');
     if (tourAll) { const p = find(tourAll.dataset.npTour); if (p) Dashboard.startScreenTour(tourItems(p), 0, { returnTo: SELF + hashOf(cur({ id: p.id, hi: '', vuelta: true })) }); return; }
     const tour1 = el('[data-np-tour1]');
@@ -595,14 +625,14 @@ document.addEventListener('keydown', (event) => {
     if ((event.key !== 'Enter' && event.key !== ' ') || !event.target || !event.target.closest) return;
     const node = event.target.closest('[data-fl]');
     if (!node || !$('np-root') || !$('np-root').contains(node)) return;
-    event.preventDefault(); if (state.view === 'puesto') selectPosStep(node.dataset.fl); else goStep(node.dataset.fl);
+    event.preventDefault(); if (state.sel.type === 'all') selectAllStep(node.dataset.fl); else if (state.view === 'puesto') selectPosStep(node.dataset.fl); else goStep(node.dataset.fl);
 });
 document.addEventListener('change', (event) => {
     const el = event.target; if (!el || !$('np-root') || !$('np-root').contains(el)) return;
     if (el.id === 'np-p-person') { state.pos.person = el.value; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); }
     else if (el.id === 'np-p-access') { state.pos.access = el.value; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); }
-    else if (el.id === 'np-a-person') { state.all.person = el.value; redrawAll('np-a-person'); }
-    else if (el.id === 'np-a-access') { state.all.access = el.value; redrawAll('np-a-access'); }
+    else if (el.id === 'np-a-person') { state.all.person = el.value; state.all.step = ''; redrawAll('np-a-person'); }
+    else if (el.id === 'np-a-access') { state.all.access = el.value; state.all.step = ''; redrawAll('np-a-access'); }
     else if (el.id === 'np-a-only') { state.all.onlyAccess = el.checked; redrawAll('np-a-only'); }
     else if (el.id === 'np-a-idle') { state.all.showIdle = el.checked; redrawAll('np-a-idle'); }
 });
@@ -623,7 +653,10 @@ async function init() {
         const id = p.get('proceso');
         const vista = p.get('vista') === 'diagrama' ? 'diagrama' : p.get('vista') === 'puesto' ? 'puesto' : 'pasos';
         const mirada = p.get('mirada') === 'persona' || p.get('mirada') === 'acceso' ? p.get('mirada') : 'puesto';
-        if (p.get('todo') && canAll()) selectAll({ scroll: false, set: { mode: mirada, person: mirada === 'persona' ? (p.get('persona') || '') : '', access: mirada === 'acceso' ? (p.get('acceso') || '') : '', onlyAccess: p.get('solo') !== '0', showIdle: p.get('puestos') === 'todos' } });
+        if (p.get('todo') && canAll()) {
+            if (p.get('ver') === 'diagrama') state.orient = p.get('orient') === 'filas' ? 'rows' : 'columns';
+            selectAll({ scroll: false, set: { mode: mirada, person: mirada === 'persona' ? (p.get('persona') || '') : '', access: mirada === 'acceso' ? (p.get('acceso') || '') : '', onlyAccess: p.get('solo') !== '0', showIdle: p.get('puestos') === 'todos', display: p.get('ver') === 'diagrama' ? 'diagram' : 'matrix', step: '' } });
+        }
         else if (id && find(id)) selectProc(id, { view: vista, orient: p.get('orient') === 'filas' ? 'rows' : 'columns', hi: p.get('paso') || '', mode: mirada, person: p.get('persona') || '', access: p.get('acceso') || '', scroll: !p.get('vuelta') && !!p.get('paso') });
         else selectStart(false); // también quita «vuelta» de la dirección: al recargar no vuelve a salir el aviso
         if (state.hi) { const el = $(`np-s-${state.hi}`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }

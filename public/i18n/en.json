@@ -12260,6 +12260,18 @@
       "what": "The screens in the area that none of the written processes use. It is not an error: it only tells you where there is no process yet explaining how they are used. The button lets you ask SGN to write them with you.",
       "example": "If «UDM» appears here, nobody has written a process that uses it yet."
     },
+    "npTodoVista": {
+      "what": "Switches between the matrix (one row per step and one column per position) and the diagram (the same processes drawn with their arrows and lanes by position). The view, person and access filters apply to both.",
+      "example": "Use the matrix to see at a glance where someone is missing and the diagram to follow how the work passes from one position to another."
+    },
+    "npTodoDiagrama": {
+      "what": "Every process in the area in a single diagram, one after another: each lane is a position with its people and each process opens with its title and a line (there is no arrow from one process to the next). Tapping a box shows below who can do it.",
+      "example": "If «Receive a new asset» passes from the Storekeeper to the Warehouse Manager you will see the arrow cross from one lane to the other, and below it the next process starts with its own title."
+    },
+    "npTodoLeyendaDiagrama": {
+      "what": "Green: someone can do the step. Dashed red: nobody can. Dotted gray: nobody has an account in any position yet. No color of its own: the step needs no menu access (something physical, the system).",
+      "example": "A dashed red box inside the «No one responsible» lane is a step no position has yet."
+    },
     "mpPuertas": {
       "what": "The other ways to see the support material: by screen, by access, by activity, by process and the system flow. Only the ones in your menu show up.",
       "example": "From “By Screen” you go to “By Activity” with one tap."
@@ -23084,6 +23096,11 @@
       "all_askSummary": "I would like the processes for these screens to be written: {names}",
       "all_legOwn": "Position that does the step",
       "all_legHas": "Another position with the same access",
+      "all_viewLabel": "How to view it",
+      "all_view_matrix": "Matrix",
+      "all_view_diagram": "Diagram",
+      "all_intro_diagram": "Every process in this area, one after another, in a single diagram: each lane is a job position with its people and each process opens with its title and a line. Green: someone can do the step; dashed red: nobody; dotted gray: not assigned yet.",
+      "all_ariaDiagram": "Position diagram of every process",
       "note": "It comes from each position's access and what each person has today (extra permissions and limits included); if you change access, tap «Refresh»."
     }
   }
