@@ -9919,6 +9919,49 @@ button.mp-rc:hover{ border-color: var(--color-accent, #d05bcd); }
 .np-gap-acts{ display: inline-flex; flex-wrap: wrap; gap: 0.4rem; }
 .np-gaps-ok{ margin: 0; font-size: 0.82rem; color: color-mix(in srgb, #0f9d3f 70%, var(--color-text-primary)); }
 .np-dwrap.np-full .np-pgrid{ display: none; }
+/* Nuestros Procesos › Todo el cliente: la matriz de pasos × puestos. Todo sale de los tokens del sistema (tema claro y oscuro); el color de cada círculo es el de su cobertura. */
+.np-mtoggles{ display: inline-flex; flex-wrap: wrap; gap: 0.3rem 0.9rem; align-items: center; }
+.np-mtoggle{ display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.76rem; color: var(--color-text-secondary); cursor: pointer; } .np-mtoggle input{ accent-color: var(--color-accent, #d05bcd); }
+.np-msum{ display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: center; margin: 0; font-size: 0.8rem; }
+.np-mwrap{ overflow: auto; max-width: 100%; max-height: 70vh; border: 1px solid var(--color-border); border-radius: 0.9rem; background: var(--color-surface); }
+.np-mwrap:focus-visible, .np-m-go:focus-visible, .np-m-open:focus-visible{ outline: 2px solid var(--color-accent, #d05bcd); outline-offset: 2px; }
+.np-matrix{ width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.8rem; }
+.np-matrix th, .np-matrix td{ padding: 0.4rem 0.6rem; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: middle; }
+.np-matrix thead th{ position: sticky; top: 0; z-index: 3; background: var(--color-surface); font-size: 0.74rem; }
+.np-matrix .np-m-step{ position: sticky; left: 0; z-index: 2; min-width: 11rem; max-width: 17rem; background: var(--color-surface); font-weight: 600; }
+.np-matrix thead .np-m-step{ z-index: 4; }
+.np-matrix .np-m-scr{ min-width: 8rem; color: var(--color-text-secondary); }
+.np-matrix .np-m-pos{ min-width: 6.5rem; max-width: 9rem; text-align: center; } .np-m-pos span{ display: block; } .np-m-pos small{ display: block; font-weight: 400; color: var(--color-text-secondary); }
+.np-m-pos.idle{ opacity: 0.65; } .np-m-pos.me{ box-shadow: inset 0 -3px 0 var(--color-accent, #d05bcd); }
+.np-matrix .np-m-c{ text-align: center; font-size: 1.15rem; line-height: 1; } .np-m-c.me{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 8%, var(--color-surface)); }
+.np-matrix .np-m-extra{ white-space: nowrap; text-align: center; }
+.np-mrow{ --np-c: var(--color-text-secondary, #76657d); cursor: pointer; }
+.np-mrow.cov-ok{ --np-c: #0f9d3f; } .np-mrow.cov-gap{ --np-c: #d92d20; } .np-mrow.cov-none{ --np-c: var(--color-border); }
+.np-m-c.own i{ color: var(--np-c); } .np-m-c.has i{ color: var(--color-text-secondary, #76657d); }
+.np-mrow.cov-gap .np-m-c.own i{ outline: 2px dashed var(--np-c); outline-offset: 2px; border-radius: 50%; }
+.np-mrow.cov-idle .np-m-c.own i{ outline: 2px dotted var(--np-c); outline-offset: 2px; border-radius: 50%; }
+.np-mrow:hover > td, .np-mrow:hover > th{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 7%, var(--color-surface)); }
+.np-mrow.hi > td, .np-mrow.hi > th{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 12%, var(--color-surface)); }
+.np-mrow.dim{ opacity: 0.4; }
+.np-m-go{ border: 0; padding: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.np-matrix .np-mgroup th{ padding: 0; background: color-mix(in srgb, var(--color-accent, #d05bcd) 7%, var(--color-surface)); font-size: 0.8rem; }
+.np-mg-in{ position: sticky; left: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; width: max-content; max-width: min(100%, 44rem); padding: 0.45rem 0.6rem; }
+.np-mg-in small{ font-weight: 400; color: var(--color-text-secondary); }
+.np-m-open{ margin-left: auto; padding: 0.1rem 0.6rem; border: 1px solid var(--color-border); border-radius: 999px; background: var(--color-surface); color: inherit; font: inherit; font-size: 0.72rem; cursor: pointer; } .np-m-open:hover{ border-color: var(--color-accent, #d05bcd); }
+.np-vh{ position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.np-lg-own, .np-lg-has{ font-size: 1.05rem; color: var(--color-text-secondary, #76657d); }
+.np-gap-proc{ font-weight: 600; }
+.np-unused{ padding: 0.7rem 0.85rem; border: 1px solid var(--color-border); border-radius: 0.7rem; background: var(--color-surface); }
+.np-unused summary{ cursor: pointer; font-weight: 600; font-size: 0.86rem; } .np-unused h4{ margin: 0 0 0.35rem; font-size: 0.86rem; }
+.np-unused .admin-hint{ margin: 0.5rem 0; } .np-unused .np-askall{ margin: 0 0 0.6rem; }
+.np-unused-list li{ list-style: none; } .np-unused-list .np-pill{ color: inherit; text-decoration: none; } .np-unused-list .np-pill:hover{ border-color: var(--color-accent, #d05bcd); } .np-unused-list small{ color: var(--color-text-secondary); }
+.np-all-item .bx{ color: var(--color-accent, #d05bcd); }
+.np-m-scr-s{ display: none; font-weight: 400; color: var(--color-text-secondary, #76657d); }
+@media (max-width: 760px){ /* en celular la pantalla pasa debajo del paso para que quepan las columnas de los puestos */
+    .np-matrix .np-m-scr{ display: none; } .np-m-scr-s{ display: block; }
+    .np-matrix .np-m-step{ min-width: 8.5rem; max-width: 11rem; } .np-matrix .np-m-pos{ min-width: 5.2rem; }
+    .np-mg-in{ max-width: 13rem; }
+}
 .np-docs-head{ margin: 1.6rem 0 0.7rem; } .np-docs-head h3{ margin: 0; font-size: 1rem; } .np-docs-head .admin-hint{ margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--color-text-secondary); }
 .np-step:focus-visible, .np-tab:focus-visible, .np-seg-btn:focus-visible, .np-notice:focus-visible, .np-flow:focus-visible{ outline: 2px solid var(--color-accent, #d05bcd); outline-offset: 2px; }
 /* El diagrama de flujo con carriles (SVG). Colores por clase de cuadro; todo sale de los tokens del sistema, así que sirve igual en tema claro y oscuro. */

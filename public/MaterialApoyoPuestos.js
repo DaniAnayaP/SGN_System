@@ -7,6 +7,7 @@
 //   · «Autoriza» y los avisos al jefe van al puesto del que depende el que hizo el paso anterior (Estructura Organizacional); si no tiene jefe, al administrador.
 //   · El sistema y Soporte SGN siguen siendo carriles propios. Lo que NADIE puede hacer cae en el carril «Sin responsable» (rojo punteado) y sale en la lista de huecos con qué hacer para arreglarlo.
 //   · Tres miradas del MISMO diagrama: por puesto (todo), por persona (se resalta lo que esa persona puede hacer) y por acceso (se resalta dónde se usa esa pantalla).
+//   · «Todo el cliente» (resolveAll): los pasos de TODOS los procesos contra TODOS los puestos en una matriz, con los mismos filtros, los huecos de todo el cliente y las pantallas que ningún proceso usa.
 // Este archivo no toca el DOM ni la red: recibe el proceso y los datos y devuelve el dibujo y los huecos. Sirve en el navegador (window.MaterialPuestos) y en node (pruebas).
 // ---------------------------------------------------------------------------
 (function (root, factory) {
@@ -210,6 +211,73 @@ function resolve(proc, data, o) {
     return { def, info, gaps, lanes, stats, configured, empty: !positionList.length, view, personId: me ? me.id : null };
 }
 
+// ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+// TODO EL CLIENTE (pieza 6b): los pasos de TODOS los procesos del área contra TODOS los puestos, en una matriz; lo mismo por persona y por acceso, los huecos de todo el cliente y las pantallas que ningún proceso usa.
+//   procs = los procesos (support-processes.json) · data = lo del servidor · o = { T, pathOf, titleOf(procId, stepId), screens: [{ href, path, label, catLabel, allowed }], view, personId, accessHref }
+//   columns: los puestos que participan (hacen un paso o tienen su acceso) + Administrador + Sin responsable (si se usaron) + los demás puestos (participates: false; el visor los esconde o los muestra)
+//   groups: por proceso, sus pasos: { cov, n, laneId (quién lo hace), positions (quién TIENE el acceso), people, extraN (por permiso extra), mine }
+//   unused: pantallas del área, con acceso, que ningún proceso usa · gaps: los huecos de cada proceso (y cada persona sin puesto, una sola vez)
+function resolveAll(procs, data, o) {
+    const opts = o || {};
+    const T = opts.T || (() => '');
+    const tr = (key, params, fallback) => T(key, params) || fallback || '';
+    const positionList = (data && data.positions) || [];
+    const positions = new Map(positionList.map((p, i) => [p.id, { ...p, order: i }]));
+    const workers = (data && data.workers) || [];
+    const byPos = new Map();
+    workers.forEach((w) => { if (w.positionId != null && positions.has(w.positionId)) { if (!byPos.has(w.positionId)) byPos.set(w.positionId, []); byPos.get(w.positionId).push(w); } });
+    const subOf = (id) => {
+        const all = byPos.get(id) || []; const n = all.filter((w) => w.hasAccount).length;
+        return !all.length ? tr('processes.pos.sub_vacant', null, '—') : !n ? tr('processes.pos.sub_noaccount', null, '—') : n === 1 ? tr('processes.pos.sub_one', null, '1') : tr('processes.pos.sub_many', { n }, String(n));
+    };
+
+    const groups = []; const gaps = []; const seenNoPos = new Set(); let configured = false;
+    const ownerOrder = []; // puestos en el orden en que aparecen como dueños de un paso
+    const used = new Set();
+    const usedHref = new Set();
+    (procs || []).forEach((proc) => {
+        const r = resolve(proc, data, { T: opts.T, pathOf: opts.pathOf, D: opts.D, view: opts.view, personId: opts.personId, accessHref: opts.accessHref });
+        configured = r.configured;
+        const rows = proc.steps.map((st) => {
+            const it = r.info[st.id];
+            if (st.screen) usedHref.add(st.screen); if (st.altScreen) usedHref.add(st.altScreen);
+            if (isPosLane(it.lane) && !ownerOrder.includes(it.lane)) ownerOrder.push(it.lane);
+            used.add(it.lane); it.positions.forEach((id) => used.add(lid(id)));
+            const counted = it.people.filter((p) => !p.noAccount && p.hasAccount !== false);
+            return { key: `${proc.id}:${st.id}`, procId: proc.id, stepId: st.id, kind: st.kind, title: opts.titleOf ? opts.titleOf(proc.id, st.id) : st.id, href: it.href, path: it.path, cov: it.cov, reason: it.reason, n: it.n,
+                laneId: it.lane, positions: it.positions.slice(), people: it.people, extraN: counted.filter((p) => p.extra).length, mine: it.mine === true, boss: !!it.boss };
+        });
+        groups.push({ procId: proc.id, rows });
+        r.gaps.forEach((g) => {
+            if (g.kind === 'personNoPosition') { if (seenNoPos.has(g.personId)) return; seenNoPos.add(g.personId); gaps.push({ ...g, procId: '' }); } else gaps.push({ ...g, procId: proc.id });
+        });
+    });
+    // columnas
+    const cols = [];
+    const mk = (pid, participates) => { const p = positions.get(pid); return { id: lid(pid), kind: 'pos', positionId: pid, name: p.name, sub: subOf(pid), tone: (byPos.get(pid) || []).length ? 'pos' : 'vac', participates }; };
+    const seenCol = new Set();
+    ownerOrder.forEach((l) => { const pid = Number(l.slice(1)); if (positions.has(pid)) { cols.push(mk(pid, true)); seenCol.add(l); } });
+    positionList.filter((p) => used.has(lid(p.id)) && !seenCol.has(lid(p.id))).forEach((p) => { cols.push(mk(p.id, true)); seenCol.add(lid(p.id)); });
+    if (used.has('adm')) cols.push({ id: 'adm', kind: 'adm', name: tr('processes.pos.lane_adm', null, 'Admin'), sub: tr('processes.pos.sub_adm', null, ''), tone: 'adm', participates: true });
+    if (used.has('gap')) cols.push({ id: 'gap', kind: 'gap', name: tr('processes.pos.lane_gap', null, '—'), sub: tr('processes.pos.sub_gap', null, ''), tone: 'gap', participates: true });
+    positionList.filter((p) => !seenCol.has(lid(p.id))).forEach((p) => cols.push(mk(p.id, false)));
+
+    const screens = opts.screens || [];
+    const unused = screens.filter((s) => s.allowed && !usedHref.has(s.href)).map((s) => ({ href: s.href, path: s.path, label: s.label, catLabel: s.catLabel }));
+    const stats = { procs: groups.length, rows: 0, ok: 0, gap: 0, idle: 0, none: 0, extraOnly: gaps.filter((g) => g.kind === 'extraOnly').length };
+    groups.forEach((g) => g.rows.forEach((r) => { stats.rows += 1; stats[r.cov] += 1; }));
+    let me = null;
+    if (opts.view === 'persona' && opts.personId != null && opts.personId !== '') me = workers.find((w) => String(w.id) === String(opts.personId)) || null;
+    return { columns: cols, groups, gaps, unused, stats, configured, empty: !positionList.length, personId: me ? me.id : null, personLaneId: me && me.positionId != null && positions.has(me.positionId) ? lid(me.positionId) : '' };
+}
+
+// Las rutas que se le piden al servidor: primero las de los pasos de los procesos, luego las demás pantallas del área (para «acceso sin proceso» y el filtro por acceso), sin pasar de 800
+function areaPaths(procs, screens, pathOf) {
+    const out = new Set(pathsOf(procs, pathOf));
+    (screens || []).forEach((s) => { if (s && s.path && s.allowed) out.add(s.path); });
+    return [...out].slice(0, 800);
+}
+
 // Todas las rutas de pantalla (apartado/pantalla) que usan los procesos dados: lo que se le pide al servidor
 function pathsOf(procs, pathOf) {
     const out = new Set();
@@ -217,5 +285,5 @@ function pathsOf(procs, pathOf) {
     return [...out];
 }
 
-return { resolve, pathsOf, FIX, FIX_HREF, FIXED, KEYS };
+return { resolve, resolveAll, pathsOf, areaPaths, FIX, FIX_HREF, FIXED, KEYS };
 }));

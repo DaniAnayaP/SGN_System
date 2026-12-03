@@ -12236,6 +12236,30 @@
       "what": "El detalle de lo que tocaste: de un paso, qué puestos y personas pueden hacerlo; de una persona, cuántos pasos puede hacer; de un acceso, quién lo tiene.",
       "example": "Toca el cuadro «Capturar en Alta de activos» y verás los puestos que tienen esa pantalla y sus personas."
     },
+    "npTodoRail": {
+      "what": "Abre una matriz con los pasos de TODOS los procesos del área contra TODOS los puestos de trabajo. Es solo para el administrador del cliente, porque deja ver quién tiene qué acceso.",
+      "example": "Aquí ves de un vistazo que «Capturar en Alta de activos» lo hace el Almacenista y que nadie hace «Revisar temperaturas» todavía."
+    },
+    "npTodoMatriz": {
+      "what": "Cada fila es un paso de un proceso que pide una pantalla del menú; cada columna, un puesto de trabajo. El círculo lleno marca el puesto que hace el paso (verde: alguien puede; rojo punteado: nadie; gris: aún sin asignar) y el círculo vacío, otros puestos que también tienen ese acceso. Al tocar una fila se abre ese proceso por puesto.",
+      "example": "Si el Jefe de Almacén y el Auxiliar tienen «Activos», verás el círculo lleno en el que opera el paso y uno vacío en el otro."
+    },
+    "npTodoMiradas": {
+      "what": "Tres maneras de mirar la misma matriz: por puesto (todo), por persona (se resaltan los pasos que esa persona puede hacer y su columna) o por acceso (se resaltan los pasos donde se usa esa pantalla).",
+      "example": "Elige «Por acceso» y «Layout»: se encienden solo los pasos que usan Layout, y abajo ves quién lo tiene."
+    },
+    "npTodoFiltros": {
+      "what": "«Solo pasos que piden acceso» esconde los pasos físicos y los avisos que no necesitan una pantalla. «Mostrar puestos que no participan» agrega las columnas de puestos que no hacen ningún paso.",
+      "example": "Quita «Solo pasos que piden acceso» si quieres ver también quién hace lo físico, como recibir la caja."
+    },
+    "npTodoLeyenda": {
+      "what": "Círculo lleno: el puesto que hace el paso. Círculo vacío: otro puesto con el mismo acceso. Los colores son los de «Por puesto»: verde alguien puede, rojo punteado nadie, gris punteado sin asignar todavía.",
+      "example": "Una fila con círculo rojo es un paso que hoy nadie puede hacer: mira los huecos de abajo para arreglarlo."
+    },
+    "npTodoSinProceso": {
+      "what": "Las pantallas del área que ninguno de los procesos escritos usa. No es un error: solo avisa dónde todavía no hay un proceso que explique cómo se usan. Con el botón puedes pedir a SGN que los escriban contigo.",
+      "example": "Si «UDM» sale aquí, nadie ha escrito todavía un proceso que la use."
+    },
     "mpPuertas": {
       "what": "Las otras formas de ver el material de apoyo: por pantalla, por acceso, por actividad, por proceso y el flujo del sistema. Solo salen las que tienes en tu menú.",
       "example": "De «Por Pantalla» pasas a «Por Actividad» con un toque."
@@ -23024,6 +23048,42 @@
       "accessNone": "Nadie tiene este acceso.",
       "pickPerson": "Elige una persona para ver lo que puede hacer.",
       "pickAccess": "Elige una pantalla para ver dónde se usa y quién la tiene.",
+      "all_title": "Todo el cliente",
+      "all_rail": "Todos los procesos contra todos los puestos",
+      "all_startTitle": "Para el administrador",
+      "all_startText": "Una matriz con los pasos de todos los procesos y los puestos que los hacen: dónde falta alguien y qué pantallas ningún proceso usa.",
+      "all_sub": "Todos los procesos de esta área contra todos los puestos",
+      "all_intro": "Cada fila es un paso que pide una pantalla del menú y cada columna es un puesto de trabajo. El círculo lleno está en el puesto que hace el paso (su color dice si alguien puede) y el vacío en otros puestos que también tienen ese acceso.",
+      "all_note": "Sale de los accesos de cada puesto y de lo que cada persona tiene hoy (permisos extra y límites incluidos); si cambias accesos, toca «Actualizar». Toca un paso para abrir su diagrama por puesto.",
+      "all_aria": "Matriz de pasos y puestos de todos los procesos",
+      "all_onlyAccess": "Solo pasos que piden acceso",
+      "all_showIdle": "Mostrar puestos que no participan",
+      "all_noProcessTag": "ningún proceso la usa",
+      "all_colStep": "Paso",
+      "all_colScreen": "Pantalla",
+      "all_colExtra": "Permiso extra",
+      "all_own": "Hace este paso",
+      "all_has": "También tiene este acceso",
+      "all_goStep": "Ver este paso en su diagrama por puesto",
+      "all_groupCount": "Pasos: {n}",
+      "all_openProcess": "Ver proceso",
+      "all_noRows": "Ningún paso de estos procesos pide acceso. Quita «Solo pasos que piden acceso» para verlos todos.",
+      "all_noProcs": "Todavía no hay procesos escritos para esta área.",
+      "all_summary": "Procesos: {procs} · Pasos que piden acceso: {rows}",
+      "all_sum_ok": "Con quién los haga: {n}",
+      "all_sum_gap": "Sin nadie: {n}",
+      "all_sum_idle": "Sin asignar: {n}",
+      "all_usedIn": "Pasos que la usan: {n} · Procesos: {m}",
+      "all_notUsed": "Ningún proceso usa esta pantalla todavía.",
+      "all_gapsTitle": "Huecos de todos los procesos ({n})",
+      "all_gapsNone": "Sin huecos: todos los pasos con acceso tienen quién los haga.",
+      "all_unusedTitle": "Pantallas que ningún proceso usa ({n})",
+      "all_unusedNone": "Todas las pantallas del área salen en algún proceso.",
+      "all_unusedHint": "Son pantallas del área que ninguno de los procesos escritos menciona. No es un error: puede que solo falte escribir cómo se usan.",
+      "all_unusedAsk": "Pedir que escriban su proceso",
+      "all_askSummary": "Quiero que se escriban los procesos de estas pantallas: {names}",
+      "all_legOwn": "Puesto que hace el paso",
+      "all_legHas": "Otro puesto con el mismo acceso",
       "note": "Sale de los accesos de cada puesto y de lo que cada persona tiene hoy (permisos extra y límites incluidos); si cambias accesos, toca «Actualizar»."
     }
   }

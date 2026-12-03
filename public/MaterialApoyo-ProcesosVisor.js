@@ -26,7 +26,8 @@ const PS = (k, p) => t(`processes.pos.${k}`, p);
 const KIND_ICON = { start: 'bx-flag', physical: 'bx-walk', system: 'bx-window-alt', phone: 'bx-mobile-alt', decision: 'bx-help-circle', notice: 'bx-bell', auto: 'bx-cog', person: 'bx-user' };
 const NOTICE_ICON = { authorization: 'bx-check-shield', alert: 'bx-error-circle', aviso: 'bx-bell', support: 'bx-support' };
 const state = { q: '', procs: [], notices: [], screens: new Map(), sel: { type: 'start', id: '' }, view: 'pasos', orient: 'columns', hi: '', banner: '', zoom: 1, full: false,
-    pos: { mode: 'puesto', person: '', access: '', step: '', data: null, status: 'idle', key: '', seq: 0 } };
+    pos: { mode: 'puesto', person: '', access: '', step: '', data: null, status: 'idle', key: '', seq: 0 },
+    all: { mode: 'puesto', person: '', access: '', onlyAccess: true, showIdle: false } }; // «Todo el cliente»: comparte con «Por puesto» lo que pidió al servidor (state.pos.data), pero lleva su propia mirada y sus filtros
 const ZOOM_MIN = 0.25, ZOOM_MAX = 2, ZOOM_STEP = 1.25;
 
 // El texto de i18n o '' si no está (Dashboard.t devuelve la clave cuando falta)
@@ -78,7 +79,15 @@ const tourItems = (p) => { const seen = new Set(); return p.steps.filter((s) => 
 // ---- la dirección: #proceso=…&vista=diagrama&orient=filas&paso=… ----------------------------------------------------------------------------------------------------
 function hashOf(o) {
     const p = new URLSearchParams();
-    if (o.id) {
+    if (o.all) { // «Todo el cliente»: #todo=1&mirada=persona&persona=ID&acceso=href&solo=0&puestos=todos
+        p.set('todo', '1');
+        const a = o.all;
+        if (a.mode && a.mode !== 'puesto') p.set('mirada', a.mode);
+        if (a.mode === 'persona' && a.person) p.set('persona', a.person);
+        if (a.mode === 'acceso' && a.access) p.set('acceso', a.access);
+        if (!a.onlyAccess) p.set('solo', '0');
+        if (a.showIdle) p.set('puestos', 'todos');
+    } else if (o.id) {
         p.set('proceso', o.id);
         if (o.view === 'diagrama' || o.view === 'puesto') {
             p.set('vista', o.view); if (o.orient === 'rows') p.set('orient', 'filas');
@@ -90,7 +99,7 @@ function hashOf(o) {
     const s = p.toString();
     return s ? `#${s}` : '';
 }
-const cur = (extra) => ({ id: state.sel.type === 'proc' ? state.sel.id : '', view: state.view, orient: state.orient, hi: state.hi, mode: state.pos.mode, person: state.pos.person, access: state.pos.access, ...(extra || {}) });
+const cur = (extra) => ({ id: state.sel.type === 'proc' ? state.sel.id : '', all: state.sel.type === 'all' ? state.all : null, view: state.view, orient: state.orient, hi: state.hi, mode: state.pos.mode, person: state.pos.person, access: state.pos.access, ...(extra || {}) });
 const here = () => hashOf(cur());
 const syncHash = () => M.setHash(here());
 
@@ -107,7 +116,8 @@ function railHtml() {
     const home = `<button type="button" class="mp-home${state.sel.type === 'start' ? ' on' : ''}" data-np-home data-help-key="mpInicio"><i class="bx bx-home-alt" aria-hidden="true"></i><span>${esc(U('startTitle'))}</span></button>`;
     const block = (titleKey, list) => (list.length ? `<section class="mp-cat open np-group"><div class="np-group-title">${esc(U(titleKey))}</div>${list.map(railItem).join('')}</section>` : '');
     const body = block('railProcesses', procs) + block('railNotices', notices);
-    return home + (body || `<p class="pp-empty">${esc(U(q ? 'noMatch' : 'noneHere'))}</p>`);
+    const everyone = canAll() ? `<button type="button" class="mp-screen np-item np-all-item${state.sel.type === 'all' ? ' on' : ''}" data-np-all data-help-key="npTodoRail"${state.sel.type === 'all' ? ' aria-current="true"' : ''}><i class="bx bx-grid-alt" aria-hidden="true"></i><span>${esc(PS('all_title'))}</span><small class="np-sub">${esc(PS('all_rail'))}</small></button>` : '';
+    return home + everyone + (body || `<p class="pp-empty">${esc(U(q ? 'noMatch' : 'noneHere'))}</p>`);
 }
 function renderRail() { const box = $('np-rail-list'); if (box) box.innerHTML = railHtml(); }
 
@@ -121,7 +131,8 @@ function startHtml() {
         ? `<div class="mp-block"><h4>${esc(U('railProcesses'))}</h4><div class="mp-cards">${state.procs.map(cardHtml).join('')}</div></div>`
         : `<div class="mp-block"><h4>${esc(U('railProcesses'))}</h4><p class="pp-empty">${esc(U('noneHere'))}</p></div>`;
     const notices = `<div class="mp-block"><h4>${esc(U('railNotices'))}</h4><p class="admin-hint">${esc(U('noticesLead'))}</p><div class="mp-cards">${state.notices.map(cardHtml).join('')}</div></div>`;
-    return `<section class="mp-start" data-help-key="npInicio"><h3>${esc(U('startTitle'))}</h3><p class="admin-hint">${esc(U('startLead'))}</p><div class="mp-startgrid np-startgrid">${procs}${notices}</div></section>`;
+    const everyone = canAll() ? `<div class="mp-block"><h4>${esc(PS('all_startTitle'))}</h4><div class="mp-cards"><button type="button" class="mp-card" data-np-all data-help-key="npTodoRail"><b><i class="bx bx-grid-alt" aria-hidden="true"></i><span>${esc(PS('all_title'))}</span></b><small>${esc(PS('all_startText'))}</small><span class="mp-tag">${esc(PS('tabHint'))}</span></button></div></div>` : '';
+    return `<section class="mp-start" data-help-key="npInicio"><h3>${esc(U('startTitle'))}</h3><p class="admin-hint">${esc(U('startLead'))}</p><div class="mp-startgrid np-startgrid">${procs}${notices}${everyone}</div></section>`;
 }
 
 // ---- el espacio: un proceso, paso a paso -----------------------------------------------------------------------------------------------------------------------------
@@ -221,6 +232,9 @@ function setFull(on) {
 
 // ---- el diagrama POR PUESTO (solo el administrador del cliente) -----------------------------------------------------------------------------------------------------
 const canPos = (p) => !!p && !p.isNotice && !!Dashboard.isClientAdmin && !!PS_API();
+const canAll = () => !!Dashboard.isClientAdmin && !!PS_API(); // «Todo el cliente»: la misma regla que «Por puesto» (el servidor vuelve a revisarla)
+// las pantallas del área SIN las entradas «＋ Agregar nuevo …» del menú (son una acción, no una pantalla: ?nuevo=1); no cuentan como «pantalla que ningún proceso usa»
+const realScreens = () => [...state.screens.values()].filter((s) => !/[?&]nuevo=1(&|$)/.test(String(s.href || '')));
 const tp = (key, params) => { const v = t(key, params); return v === key ? '' : v; }; // el texto o '' si no está (el resolutor trae sus propios respaldos)
 const pathOfHref = (href) => (state.screens.get(href) || {}).path || '';
 const posScopeKey = () => { const sc = Dashboard.currentDepartmentArea(); return `${sc.department}|${sc.area}`; };
@@ -233,7 +247,7 @@ async function loadPos(force) {
     ps.seq += 1; const seq = ps.seq;
     ps.status = 'loading'; ps.key = key;
     const sc = Dashboard.currentDepartmentArea();
-    const paths = PS_API().pathsOf(state.procs.map((p) => p.def), pathOfHref);
+    const paths = PS_API().areaPaths(state.procs.map((p) => p.def), realScreens(), pathOfHref); // las de los procesos y, después, las demás pantallas con acceso (para «Todo el cliente»)
     try {
         const res = await fetch('/api/business/process-positions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ department: sc.department, area: sc.area, paths }) });
         if (seq !== ps.seq) return; // llegó una respuesta más nueva
@@ -242,26 +256,31 @@ async function loadPos(force) {
         if (seq !== ps.seq) return;
         console.error('Nuestros Procesos: no se pudo revisar quién puede hacer cada paso', err); ps.status = 'error'; ps.data = null;
     }
-    if (state.view === 'puesto') keepFlowScroll(() => renderSpace(false));
+    if (state.sel.type === 'all') keepMatScroll(() => renderSpace(false));
+    else if (state.view === 'puesto') keepFlowScroll(() => renderSpace(false));
 }
 // solo se pide al abrir la vista o al cambiar de departamento/área; si falló (o no es administrador) NO se reintenta sola: eso lo hace «Actualizar»
 function ensurePos() { const ps = state.pos; if (ps.status !== 'idle' && ps.key === posScopeKey()) return; loadPos(false); }
 // al volver a dibujar (tocar un paso, cambiar de mirada) el diagrama se queda donde estaba
 function keepFlowScroll(fn) { const f = flowBox(); const x = f ? f.scrollLeft : 0; const y = f ? f.scrollTop : 0; fn(); const g = flowBox(); if (g) { g.scrollLeft = x; g.scrollTop = y; } }
+const matBox = () => document.querySelector('#np-space .np-mwrap');
+function keepMatScroll(fn) { const f = matBox(); const x = f ? f.scrollLeft : 0; const y = f ? f.scrollTop : 0; fn(); const g = matBox(); if (g) { g.scrollLeft = x; g.scrollTop = y; } }
 
 const posName = (id) => { const p = ((state.pos.data && state.pos.data.positions) || []).find((x) => x.id === id); return p ? p.name : String(id); };
 const personPill = (pe) => `<li class="np-pill${pe.extra ? ' extra' : ''}${pe.noAccount || pe.hasAccount === false ? ' noacc' : ''}"><i class="bx bx-user" aria-hidden="true"></i>${esc(pe.name)}${pe.extra ? ` <small>${esc(PS('stepExtra'))}</small>` : ''}${pe.noAccount || pe.hasAccount === false ? ` <small>${esc(PS('stepNoAccountTag'))}</small>` : ''}</li>`;
 const stepTitle = (p, id) => tx(p.id, id, 'title') || id;
 
-function posGapText(p, g) {
+function gapText(procId, g) {
     const scr = g.href ? ((state.screens.get(g.href) || {}).label || g.href) : '';
-    return PS(`gap_${g.kind}`, { step: g.stepId ? stepTitle(p, g.stepId) : '', screen: scr, positions: (g.positionIds || []).map(posName).join(', '), name: g.personName || '', n: g.n || 0 });
+    return PS(`gap_${g.kind}`, { step: g.stepId ? (tx(procId, g.stepId, 'title') || g.stepId) : '', screen: scr, positions: (g.positionIds || []).map(posName).join(', '), name: g.personName || '', n: g.n || 0 });
+}
+// un hueco con su texto y los botones que llevan a donde se arregla; con `procTitle` (Todo el cliente) el texto empieza con el nombre del proceso
+function gapRowHtml(procId, g, procTitle) {
+    const fixes = ((PS_API().FIX || {})[g.kind] || []).map((f) => `<a class="btn btn-secondary" href="${esc(PS_API().FIX_HREF[f])}">${esc(PS(`fix_${f}`))}</a>`).join('');
+    return `<div class="np-gap" data-help-key="npPuestoHuecos"><i class="bx bx-error-circle" aria-hidden="true"></i><p>${procTitle ? `<b class="np-gap-proc">${esc(procTitle)}</b> · ` : ''}${esc(gapText(procId, g))}</p>${fixes ? `<span class="np-gap-acts" aria-label="${esc(PS('fixLabel'))}">${fixes}</span>` : ''}</div>`;
 }
 function posGapsHtml(p, res) {
-    const rows = res.gaps.map((g) => {
-        const fixes = ((PS_API().FIX || {})[g.kind] || []).map((f) => `<a class="btn btn-secondary" href="${esc(PS_API().FIX_HREF[f])}">${esc(PS(`fix_${f}`))}</a>`).join('');
-        return `<div class="np-gap" data-help-key="npPuestoHuecos"><i class="bx bx-error-circle" aria-hidden="true"></i><p>${esc(posGapText(p, g))}</p>${fixes ? `<span class="np-gap-acts" aria-label="${esc(PS('fixLabel'))}">${fixes}</span>` : ''}</div>`;
-    }).join('');
+    const rows = res.gaps.map((g) => gapRowHtml(p.id, g, '')).join('');
     const idle = !res.configured ? `<p class="admin-hint">${esc(PS('gapsIdle'))}</p>` : '';
     return `<section class="np-gaps" data-help-key="npPuestoHuecos"><h4>${esc(PS('gapsTitle', { n: res.gaps.length }))}</h4>${idle}${rows || `<p class="np-gaps-ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(PS('gapsNone'))}</p>`}</section>`;
 }
@@ -288,14 +307,19 @@ function posCardHtml(p, res) {
         if (ps.mode === 'acceso') {
             const scr = ps.access ? state.screens.get(ps.access) : null;
             if (!scr) return `<p>${esc(PS('pickAccess'))}</p>`;
-            const a = (d.access && d.access[scr.path]) || { positions: [], people: [] };
-            const people = a.people.map((x) => { const w = d.workers.find((q) => q.id === x.id); return w ? { ...w, extra: x.extra, noAccount: x.noAccount } : null; }).filter(Boolean);
-            const none = !a.positions.length && !people.length;
-            return `<h4>${esc(PS('accessCard', { screen: scr.label }))}</h4>${none ? `<p>${esc(PS('accessNone'))}</p>` : `<h5>${esc(PS('accessPositions'))}</h5><ul class="np-plist">${a.positions.map((id) => `<li class="np-pill"><i class="bx bx-id-card" aria-hidden="true"></i>${esc(posName(id))}</li>`).join('')}</ul><h5>${esc(PS('accessPeople', { n: people.length }))}</h5><ul class="np-plist">${people.map(personPill).join('')}</ul>`}`;
+            return accessCardBody(scr, '');
         }
         return `<p>${esc(PS('stepHint'))}</p>`;
     })();
     return `<section class="np-pcard" data-help-key="npPuestoTarjeta" aria-live="polite">${body}</section>`;
+}
+// quién tiene una pantalla: los puestos y las personas (con «permiso extra» / «sin cuenta todavía»); `usage` es una frase de dónde se usa (solo Todo el cliente)
+function accessCardBody(scr, usage) {
+    const d = state.pos.data;
+    const a = (d.access && d.access[scr.path]) || { positions: [], people: [] };
+    const people = a.people.map((x) => { const w = d.workers.find((q) => q.id === x.id); return w ? { ...w, extra: x.extra, noAccount: x.noAccount } : null; }).filter(Boolean);
+    const none = !a.positions.length && !people.length;
+    return `<h4>${esc(PS('accessCard', { screen: scr.label }))}</h4>${usage ? `<p>${esc(usage)}</p>` : ''}${none ? `<p>${esc(PS('accessNone'))}</p>` : `<h5>${esc(PS('accessPositions'))}</h5><ul class="np-plist">${a.positions.map((id) => `<li class="np-pill"><i class="bx bx-id-card" aria-hidden="true"></i>${esc(posName(id))}</li>`).join('')}</ul><h5>${esc(PS('accessPeople', { n: people.length }))}</h5><ul class="np-plist">${people.map(personPill).join('')}</ul>`}`;
 }
 function posTopHtml(p) {
     const ps = state.pos; const d = ps.data;
@@ -311,13 +335,21 @@ function posTopHtml(p) {
     }
     return `<div class="np-pmodes"><div class="np-seg" role="group" aria-label="${esc(PS('modeLabel'))}" data-help-key="npPuestoMiradas">${mode('puesto')}${mode('persona')}${mode('acceso')}</div>${pick}<button type="button" class="np-prefresh" data-np-prefresh data-help-key="npPuestoActualizar"><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button></div>`;
 }
+// lo que se ve mientras no hay datos (revisando / no se pudo / solo administrador); lo comparten «Por puesto» y «Todo el cliente»
+function posStateBox(introKey, help) {
+    const ps = state.pos;
+    const msg = (text, retry) => `<div class="np-ppanel" data-help-key="${help}"><p class="admin-hint np-pintro">${esc(PS(introKey))}</p><div class="np-pstate" role="status">${esc(text)}${retry ? ` <button type="button" class="np-prefresh" data-np-prefresh><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button>` : ''}</div></div>`;
+    if (ps.key !== posScopeKey()) return msg(PS('loading'), false); // son datos de otro departamento/área: se vuelven a pedir
+    if (ps.status === 'forbidden') return msg(PS('forbidden'), false);
+    if (ps.status === 'error') return msg(PS('errorLoad'), true);
+    if (ps.status !== 'ready' || !ps.data) return msg(PS('loading'), false);
+    return '';
+}
 function posHtml(p) {
     const ps = state.pos;
     const intro = `<p class="admin-hint np-pintro">${esc(PS('intro'))}</p>`;
     const msgBox = (msg, retry) => `<div class="np-ppanel" data-help-key="npPuestoTab">${intro}<div class="np-pstate" role="status">${esc(msg)}${retry ? ` <button type="button" class="np-prefresh" data-np-prefresh><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button>` : ''}</div></div>`;
-    if (ps.status === 'forbidden') return msgBox(PS('forbidden'), false);
-    if (ps.status === 'error') return msgBox(PS('errorLoad'), true);
-    if (ps.status !== 'ready' || !ps.data) return msgBox(PS('loading'), false);
+    const waiting = posStateBox('intro', 'npPuestoTab'); if (waiting) return waiting;
     let res; let svg;
     try {
         res = PS_API().resolve(p.def, ps.data, { T: tp, pathOf: pathOfHref, view: ps.mode, personId: ps.person, accessHref: ps.access });
@@ -330,6 +362,132 @@ function posHtml(p) {
     return `<div class="np-ppanel" data-help-key="npPuestoTab">${intro2}${diagramFrame(svg, { top: posTopHtml(p), legend, help: 'npPuestoLeyenda', hint: PS('stepHint'), aria: PS('ariaDiagram', { name: p.title }), below: `<div class="np-pgrid">${posCardHtml(p, res)}${posGapsHtml(p, res)}</div>` })}</div>`;
 }
 function selectPosStep(id) { state.pos.step = state.pos.step === id ? '' : id; keepFlowScroll(() => renderSpace(false)); }
+
+// ---- «TODO EL CLIENTE»: los pasos de TODOS los procesos del área contra TODOS los puestos, en una matriz (solo el administrador del cliente) -------------------------
+// Daniel, 2026-12-02: «Sí, empieza con Todo el cliente». Una fila por paso, una columna por puesto; ● = quien lo hace (el color dice si alguien puede) y ○ = otro puesto que también tiene el acceso.
+// Mirada por puesto / persona / acceso, huecos de todo el cliente y las pantallas que ningún proceso usa. Todo lo decide MaterialApoyoPuestos.resolveAll; aquí solo se dibuja. No guarda nada.
+const procTitleOf = (id) => { const p = state.procs.find((x) => x.id === id); return p ? p.title : id; };
+const usedHrefs = () => { const s = new Set(); state.procs.forEach((p) => p.def.steps.forEach((st) => { if (st.screen) s.add(st.screen); if (st.altScreen) s.add(st.altScreen); })); return s; };
+function allResolve() {
+    const a = state.all;
+    const screens = realScreens().map((s) => ({ href: s.href, path: s.path, label: s.label, catLabel: s.catLabel, allowed: s.allowed }));
+    return PS_API().resolveAll(state.procs.map((p) => p.def), state.pos.data, { T: tp, pathOf: pathOfHref, titleOf: (pid, sid) => tx(pid, sid, 'title') || sid, screens, view: a.mode, personId: a.person, accessHref: a.access });
+}
+function allTopHtml() {
+    const a = state.all; const d = state.pos.data;
+    const mode = (key) => `<button type="button" class="np-seg-btn${a.mode === key ? ' on' : ''}" data-np-amode="${key}" aria-pressed="${a.mode === key ? 'true' : 'false'}">${esc(PS(`mode_${key}`))}</button>`;
+    let pick = '';
+    if (a.mode === 'persona') {
+        const opts = d.workers.slice().sort((x, y) => x.name.localeCompare(y.name)).map((w) => `<option value="${esc(w.id)}"${String(w.id) === String(a.person) ? ' selected' : ''}>${esc(w.name)}${w.positionId != null ? ` — ${esc(posName(w.positionId))}` : ''}</option>`).join('');
+        pick = `<label class="np-psel" data-help-key="npPuestoPersona">${esc(PS('personLabel'))}<select id="np-a-person"><option value="">${esc(PS('personPh'))}</option>${opts}</select></label>`;
+    } else if (a.mode === 'acceso') {
+        const used = usedHrefs(); const cats = new Map();
+        realScreens().filter((s) => s.allowed && s.path).forEach((s) => { if (!cats.has(s.catLabel)) cats.set(s.catLabel, []); cats.get(s.catLabel).push(s); });
+        const groups = [...cats.entries()].map(([cat, list]) => `<optgroup label="${esc(cat)}">${list.map((s) => `<option value="${esc(s.href)}"${s.href === a.access ? ' selected' : ''}>${esc(s.label)}${used.has(s.href) ? '' : ` — ${esc(PS('all_noProcessTag'))}`}</option>`).join('')}</optgroup>`).join('');
+        pick = `<label class="np-psel" data-help-key="npPuestoAcceso">${esc(PS('accessLabel'))}<select id="np-a-access"><option value="">${esc(PS('accessPh'))}</option>${groups}</select></label>`;
+    }
+    const chk = (id, on, label) => `<label class="np-mtoggle"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`;
+    return `<div class="np-pmodes"><div class="np-seg" role="group" aria-label="${esc(PS('modeLabel'))}" data-help-key="npTodoMiradas">${mode('puesto')}${mode('persona')}${mode('acceso')}</div>${pick}
+        <span class="np-mtoggles" data-help-key="npTodoFiltros">${chk('np-a-only', a.onlyAccess, PS('all_onlyAccess'))}${chk('np-a-idle', a.showIdle, PS('all_showIdle'))}</span>
+        <button type="button" class="np-prefresh" data-np-prefresh data-help-key="npPuestoActualizar"><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button></div>`;
+}
+function allMatrixHtml(res) {
+    const a = state.all;
+    const cols = res.columns.filter((c) => c.participates || a.showIdle);
+    const filterOn = (a.mode === 'persona' && res.personId != null) || (a.mode === 'acceso' && !!a.access);
+    const colHead = (c) => `<th scope="col" class="np-m-pos tone-${esc(c.tone)}${c.id === res.personLaneId ? ' me' : ''}${c.participates ? '' : ' idle'}"><span>${esc(c.name)}</span><small>${esc(c.sub || '')}</small></th>`;
+    const head = `<tr><th scope="col" class="np-m-step">${esc(PS('all_colStep'))}</th><th scope="col" class="np-m-scr">${esc(PS('all_colScreen'))}</th>${cols.map(colHead).join('')}<th scope="col" class="np-m-extra">${esc(PS('all_colExtra'))}</th></tr>`;
+    const span = cols.length + 3;
+    const cell = (r, c) => {
+        const me = c.id === res.personLaneId ? ' me' : '';
+        if (r.laneId === c.id) return `<td class="np-m-c own${me}" title="${esc(PS('all_own'))}"><i class="bx bxs-circle" aria-hidden="true"></i><span class="np-vh">${esc(PS('all_own'))}</span></td>`;
+        if (c.kind === 'pos' && r.positions.includes(c.positionId)) return `<td class="np-m-c has${me}" title="${esc(PS('all_has'))}"><i class="bx bx-circle" aria-hidden="true"></i><span class="np-vh">${esc(PS('all_has'))}</span></td>`;
+        return `<td class="np-m-c${me}"></td>`;
+    };
+    const rowHtml = (r) => {
+        const scr = r.href ? state.screens.get(r.href) : null;
+        const cls = `np-mrow cov-${r.cov}${filterOn ? (r.mine ? ' hi' : ' dim') : ''}`;
+        const extraNames = r.people.filter((x) => x.extra && !x.noAccount).map((x) => x.name).join(', ');
+        const extra = r.extraN ? `<span class="np-pill extra" title="${esc(extraNames)}">+${r.extraN}</span>` : '';
+        return `<tr class="${cls}" data-np-allgo="${esc(r.procId)}" data-np-allstep="${esc(r.stepId)}"><th scope="row" class="np-m-step"><button type="button" class="np-m-go" title="${esc(PS('all_goStep'))}">${esc(r.title)}</button>${scr ? `<small class="np-m-scr-s">${esc(scr.label)}</small>` : ''}</th><td class="np-m-scr">${scr ? esc(scr.label) : ''}</td>${cols.map((c) => cell(r, c)).join('')}<td class="np-m-extra">${extra}</td></tr>`;
+    };
+    let shown = 0;
+    const body = res.groups.map((g) => {
+        const rows = a.onlyAccess ? g.rows.filter((r) => r.cov !== 'none') : g.rows;
+        if (!rows.length) return '';
+        shown += rows.length;
+        const p = find(g.procId);
+        return `<tr class="np-mgroup"><th scope="colgroup" colspan="${span}"><div class="np-mg-in"><i class="bx ${esc(p ? p.icon : 'bx-git-compare')}" aria-hidden="true"></i><span>${esc(procTitleOf(g.procId))}</span><small>${esc(PS('all_groupCount', { n: rows.length }))}</small><button type="button" class="np-m-open" data-np-proc="${esc(g.procId)}">${esc(PS('all_openProcess'))} ›</button></div></th></tr>${rows.map(rowHtml).join('')}`;
+    }).join('');
+    if (!shown) return `<p class="pp-empty">${esc(PS(res.stats.procs ? 'all_noRows' : 'all_noProcs'))}</p>`;
+    return `<div class="np-mwrap" tabindex="0" role="region" aria-label="${esc(PS('all_aria'))}" data-help-key="npTodoMatriz"><table class="np-matrix"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+}
+function allSummaryHtml(res) {
+    const st = res.stats; const need = st.ok + st.gap + st.idle;
+    const chip = (k, n) => (n ? `<span class="np-lg"><i class="np-sw np-sw-cov-${k}" aria-hidden="true"></i>${esc(PS(`all_sum_${k}`, { n }))}</span>` : '');
+    return `<p class="np-msum"><b>${esc(PS('all_summary', { procs: st.procs, rows: need }))}</b>${chip('ok', st.ok)}${chip('gap', st.gap)}${chip('idle', st.idle)}</p>`;
+}
+function allCardHtml(res) {
+    const a = state.all; const d = state.pos.data;
+    const rows = res.groups.flatMap((g) => g.rows);
+    const card = (inner) => `<section class="np-pcard" data-help-key="npPuestoTarjeta" aria-live="polite">${inner}</section>`;
+    if (a.mode === 'persona') {
+        const me = a.person ? d.workers.find((w) => String(w.id) === String(a.person)) : null;
+        if (!me) return card(`<p>${esc(PS('pickPerson'))}</p>`);
+        const req = rows.filter((r) => r.cov !== 'none' && r.path);
+        const mine = req.filter((r) => r.people.some((x) => String(x.id) === String(me.id)));
+        const pos = me.positionId != null ? PS('personPosition', { position: posName(me.positionId) }) : PS('personNoPosition');
+        return card(`<h4>${esc(PS('personCard', { name: me.name }))}</h4><p>${esc(pos)}</p><p>${esc(PS('personCount', { n: mine.length, m: req.length }))}</p>${mine.length ? `<ul class="np-plist">${mine.map((r) => `<li class="np-pill">${esc(procTitleOf(r.procId))} · ${esc(r.title)}</li>`).join('')}</ul>` : ''}`);
+    }
+    if (a.mode === 'acceso') {
+        const scr = a.access ? state.screens.get(a.access) : null;
+        if (!scr) return card(`<p>${esc(PS('pickAccess'))}</p>`);
+        const where = rows.filter((r) => r.href === a.access);
+        const nProcs = new Set(where.map((r) => r.procId)).size;
+        return card(accessCardBody(scr, where.length ? PS('all_usedIn', { n: where.length, m: nProcs }) : PS('all_notUsed')));
+    }
+    return '';
+}
+function allGapsHtml(res) {
+    const rows = res.gaps.map((g) => gapRowHtml(g.procId, g, g.procId ? procTitleOf(g.procId) : '')).join('');
+    const idle = !res.configured ? `<p class="admin-hint">${esc(PS('gapsIdle'))}</p>` : '';
+    return `<section class="np-gaps" data-help-key="npPuestoHuecos"><h4>${esc(PS('all_gapsTitle', { n: res.gaps.length }))}</h4>${idle}${rows || `<p class="np-gaps-ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(PS('all_gapsNone'))}</p>`}</section>`;
+}
+function allUnusedHtml(res) {
+    const n = res.unused.length;
+    if (!n) return `<section class="np-unused" data-help-key="npTodoSinProceso"><h4>${esc(PS('all_unusedTitle', { n: 0 }))}</h4><p class="np-gaps-ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(PS('all_unusedNone'))}</p></section>`;
+    const pills = res.unused.map((u) => { const s = state.screens.get(u.href); return `<li><a class="np-pill" href="${esc(u.href)}"><i class="bx ${esc(s ? s.icon : 'bx-window-alt')}" aria-hidden="true"></i>${esc(u.label)} <small>${esc(u.catLabel)}</small></a></li>`; }).join('');
+    const ask = canAsk() ? `<button type="button" class="btn btn-secondary np-askall" data-np-askall>${esc(PS('all_unusedAsk'))}</button>` : '';
+    return `<details class="np-unused" data-help-key="npTodoSinProceso"><summary>${esc(PS('all_unusedTitle', { n }))}</summary><p class="admin-hint">${esc(PS('all_unusedHint'))}</p>${ask}<ul class="np-plist np-unused-list">${pills}</ul></details>`;
+}
+function allHtml() {
+    const waiting = posStateBox('all_intro', 'npTodoMatriz'); if (waiting) return waiting;
+    let res;
+    try { res = allResolve(); } catch (err) {
+        console.error('Nuestros Procesos: no se pudo armar «Todo el cliente»', err);
+        return `<div class="np-ppanel"><div class="np-pstate" role="status">${esc(U('diagramError'))} <button type="button" class="np-prefresh" data-np-prefresh><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button></div></div>`;
+    }
+    const sw = (k) => `<span class="np-lg"><i class="np-sw np-sw-cov-${k}" aria-hidden="true"></i>${esc(PS(`legend_${k}`))}</span>`;
+    const legend = `<span class="np-lg"><i class="bx bxs-circle np-lg-own" aria-hidden="true"></i>${esc(PS('all_legOwn'))}</span><span class="np-lg"><i class="bx bx-circle np-lg-has" aria-hidden="true"></i>${esc(PS('all_legHas'))}</span>${sw('ok')}${sw('gap')}${sw('idle')}`;
+    const card = allCardHtml(res);
+    return `<div class="np-ppanel" data-help-key="npTodoMatriz"><p class="admin-hint np-pintro">${esc(res.empty ? PS('introEmpty') : PS('all_intro'))}</p>${allTopHtml()}${allSummaryHtml(res)}${allMatrixHtml(res)}
+        <div class="np-legend" data-help-key="npTodoLeyenda">${legend}</div><div class="np-pgrid">${card}${allGapsHtml(res)}</div>${allUnusedHtml(res)}</div>`;
+}
+function allViewHtml() {
+    return `<article class="mp-view np-proc np-all" data-help-key="npTodoMatriz">
+        ${M.routeHtml([{ label: U('title'), attr: 'data-np-home' }, { label: PS('all_title') }])}
+        <header class="mp-fhead"><span class="mp-badge" aria-hidden="true"><i class="bx bx-grid-alt"></i></span><div class="mp-ftitle"><h3>${esc(PS('all_title'))}</h3><span class="mp-sub">${esc(PS('all_sub'))}</span></div></header>
+        <div class="np-view">${allHtml()}</div><p class="admin-hint np-note">${esc(PS('all_note'))}</p></article>`;
+}
+// desde una fila de la matriz: ese proceso, por puesto, con la misma mirada y el paso ya tocado (si el acceso elegido no lo usa ese proceso, se mira por puesto)
+function openFromAll(procId, stepId) {
+    const p = find(procId); if (!p) return;
+    const a = state.all; let mode = a.mode; let access = a.access;
+    if (mode === 'acceso' && !p.def.steps.some((s) => s.screen === access || s.altScreen === access)) { mode = 'puesto'; access = ''; }
+    selectProc(procId, { view: 'puesto', mode, person: a.person, access, step: stepId, scroll: true });
+}
+// al rehacer la matriz el foco no se pierde (quien usa teclado sigue en el mismo control)
+function redrawAll(focusId) { keepMatScroll(() => renderSpace(false)); syncHash(); if (focusId) { const el = $(focusId); if (el && el.focus) el.focus(); } }
 
 function procHtml(p) {
     const items = tourItems(p);
@@ -350,11 +508,12 @@ function procHtml(p) {
 function renderSpace(scroll) {
     const box = $('np-space'); if (!box) return;
     const wrap = $('np-wrap');
-    if (state.sel.type === 'proc' && find(state.sel.id)) box.innerHTML = procHtml(find(state.sel.id));
+    if (state.sel.type === 'all' && canAll()) box.innerHTML = allViewHtml();
+    else if (state.sel.type === 'proc' && find(state.sel.id)) box.innerHTML = procHtml(find(state.sel.id));
     else { state.sel = { type: 'start', id: '' }; box.innerHTML = startHtml(); }
     if (wrap) wrap.classList.toggle('has-sel', state.sel.type !== 'start');
     if (state.sel.type === 'proc' && (state.view === 'diagrama' || state.view === 'puesto')) applyZoom();
-    if (state.sel.type === 'proc' && state.view === 'puesto') ensurePos();
+    if (state.sel.type === 'all' || (state.sel.type === 'proc' && state.view === 'puesto')) ensurePos();
     renderRail();
     if (scroll) {
         const el = state.hi ? $(`np-s-${state.hi}`) : box;
@@ -367,7 +526,15 @@ function selectProc(id, o = {}) {
     state.sel = { type: 'proc', id };
     state.view = o.view === 'puesto' && !canPos(find(id)) ? 'pasos' : (o.view || 'pasos'); state.hi = o.hi || ''; state.zoom = 1; state.full = false;
     if (o.orient) state.orient = o.orient;
-    if (state.view === 'puesto') Object.assign(state.pos, { mode: o.mode || 'puesto', person: o.person || '', access: o.access || '', step: '' });
+    if (state.view === 'puesto') Object.assign(state.pos, { mode: o.mode || 'puesto', person: o.person || '', access: o.access || '', step: o.step || '' });
+    renderSpace(o.scroll !== false);
+    syncHash();
+}
+// «Todo el cliente»: o.set cambia la mirada y los filtros (al entrar por la dirección); sin o.set se conservan los de la última vez
+function selectAll(o = {}) {
+    if (!canAll()) { selectStart(false); return; }
+    state.sel = { type: 'all', id: '' }; state.hi = ''; state.full = false; state.zoom = 1;
+    if (o.set) Object.assign(state.all, o.set);
     renderSpace(o.scroll !== false);
     syncHash();
 }
@@ -393,7 +560,15 @@ document.addEventListener('click', (event) => {
     const el = (sel) => event.target.closest(sel);
     if (el('[data-mp-close-banner]')) { state.banner = ''; const slot = $('np-banner-slot'); if (slot) slot.innerHTML = ''; return; }
     if (el('[data-np-home]')) { selectStart(true); return; }
+    if (el('[data-np-all]')) { selectAll({ scroll: true }); return; }
     const proc = el('[data-np-proc]'); if (proc) { selectProc(proc.dataset.npProc, { scroll: true }); return; }
+    const allgo = el('[data-np-allgo]'); if (allgo) { openFromAll(allgo.dataset.npAllgo, allgo.dataset.npAllstep); return; }
+    const amode = el('[data-np-amode]'); if (amode) { state.all.mode = amode.dataset.npAmode; redrawAll(); return; }
+    if (el('[data-np-askall]')) {
+        const list = (state.pos.data && PS_API() ? allResolve().unused : []).map((u) => u.label);
+        Dashboard.openSupportRequest({ summary: PS('all_askSummary', { names: list.slice(0, 20).join(', ') + (list.length > 20 ? ` +${list.length - 20}` : '') }) });
+        return;
+    }
     const notice = el('[data-np-notice]'); if (notice) { selectProc(notice.dataset.npNotice, { scroll: true }); return; }
     const view = el('[data-np-view]'); if (view) { state.view = view.dataset.npView; state.hi = ''; state.zoom = 1; state.full = false; renderSpace(false); syncHash(); return; }
     const orient = el('[data-np-orient]');
@@ -405,7 +580,7 @@ document.addEventListener('click', (event) => {
     const zoom = el('[data-np-zoom]'); if (zoom) { setZoom(zoom.dataset.npZoom); return; }
     if (el('[data-np-full]')) { setFull(!state.full); return; }
     const mode = el('[data-np-mode]'); if (mode) { state.pos.mode = mode.dataset.npMode; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); return; }
-    if (el('[data-np-prefresh]')) { loadPos(true); keepFlowScroll(() => renderSpace(false)); return; }
+    if (el('[data-np-prefresh]')) { loadPos(true); if (state.sel.type === 'all') keepMatScroll(() => renderSpace(false)); else keepFlowScroll(() => renderSpace(false)); return; }
     const posgo = el('[data-np-posgo]'); if (posgo) { goStep(posgo.dataset.npPosgo); return; }
     const node = el('[data-fl]'); if (node) { if (state.view === 'puesto') selectPosStep(node.dataset.fl); else goStep(node.dataset.fl); return; }
     const tourAll = el('[data-np-tour]');
@@ -426,6 +601,10 @@ document.addEventListener('change', (event) => {
     const el = event.target; if (!el || !$('np-root') || !$('np-root').contains(el)) return;
     if (el.id === 'np-p-person') { state.pos.person = el.value; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); }
     else if (el.id === 'np-p-access') { state.pos.access = el.value; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); }
+    else if (el.id === 'np-a-person') { state.all.person = el.value; redrawAll('np-a-person'); }
+    else if (el.id === 'np-a-access') { state.all.access = el.value; redrawAll('np-a-access'); }
+    else if (el.id === 'np-a-only') { state.all.onlyAccess = el.checked; redrawAll('np-a-only'); }
+    else if (el.id === 'np-a-idle') { state.all.showIdle = el.checked; redrawAll('np-a-idle'); }
 });
 document.addEventListener('input', (event) => { if (event.target && event.target.id === 'np-q') { state.q = event.target.value; renderRail(); } });
 document.addEventListener('dashboard:area-changed', () => { if (!$('np-root') || !$('np-root').innerHTML) return; buildAll(); render(); renderSpace(false); });
@@ -444,7 +623,8 @@ async function init() {
         const id = p.get('proceso');
         const vista = p.get('vista') === 'diagrama' ? 'diagrama' : p.get('vista') === 'puesto' ? 'puesto' : 'pasos';
         const mirada = p.get('mirada') === 'persona' || p.get('mirada') === 'acceso' ? p.get('mirada') : 'puesto';
-        if (id && find(id)) selectProc(id, { view: vista, orient: p.get('orient') === 'filas' ? 'rows' : 'columns', hi: p.get('paso') || '', mode: mirada, person: p.get('persona') || '', access: p.get('acceso') || '', scroll: !p.get('vuelta') && !!p.get('paso') });
+        if (p.get('todo') && canAll()) selectAll({ scroll: false, set: { mode: mirada, person: mirada === 'persona' ? (p.get('persona') || '') : '', access: mirada === 'acceso' ? (p.get('acceso') || '') : '', onlyAccess: p.get('solo') !== '0', showIdle: p.get('puestos') === 'todos' } });
+        else if (id && find(id)) selectProc(id, { view: vista, orient: p.get('orient') === 'filas' ? 'rows' : 'columns', hi: p.get('paso') || '', mode: mirada, person: p.get('persona') || '', access: p.get('acceso') || '', scroll: !p.get('vuelta') && !!p.get('paso') });
         else selectStart(false); // también quita «vuelta» de la dirección: al recargar no vuelve a salir el aviso
         if (state.hi) { const el = $(`np-s-${state.hi}`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
     } catch (err) {
