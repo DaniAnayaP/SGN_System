@@ -38,6 +38,7 @@ function detailText(e) {
     const d = String(e.detail || '');
     if (e.event === 'dates') return d.split(' → ').map(dateText).join(' → ');
     if (e.event === 'finish_confirmed') return sideText(d);
+    if (e.event === 'pending_accepted' || e.event === 'pending_reopened') { const i = d.indexOf(': '); const rule = i > 0 ? d.slice(0, i) : d; const name = tOr('main.imodRule_' + rule, rule); return i > 0 ? name + ': ' + d.slice(i + 2) : name; }
     if (e.event === 'finish_rejected') { const i = d.indexOf(': '); return i > 0 ? `${sideText(d.slice(0, i))}: ${d.slice(i + 2)}` : d; }
     return d;
 }

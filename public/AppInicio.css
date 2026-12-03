@@ -646,6 +646,9 @@ body.futuristic-mode .home-menu-user-card .user-card-badge{
 .home-tile{ position: relative; }
 .home-tile.soon{ opacity: 0.55; }
 .home-tile.soon .home-tile-icon{ background: var(--home-surface-2); color: var(--home-text-muted); }
+/* Compañía «en implementación» (Modelo vivo, pieza 2b): Operaciones y Gestión con candado hasta liberarla */
+.home-tile.locked .home-tile-soon-tag i,
+.home-category-list-row.locked .home-category-list-tag i{ font-size: 0.8rem; vertical-align: middle; }
 /* A Giro's own "Desactivar" tile (see renderSectorDetail in
    AppAdminInicio.js) -- same card, red icon square instead of the accent
    gradient so it reads as the one different, harder-to-undo action. */

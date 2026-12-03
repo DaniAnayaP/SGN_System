@@ -52,6 +52,15 @@ function buildTab(item, { active, isCategory }) {
         el.appendChild(badge);
     }
     el.title = Dashboard.t(item.labelKey, item.labelParams || {});
+    if (!isCategory && item.locked) {
+        // compañía en implementación: la pantalla se ve con candado y no abre hasta liberarla (Dashboard.js › implementationLockApplies)
+        el.classList.add('panel-subtab-locked');
+        el.setAttribute('aria-disabled', 'true');
+        const lock = document.createElement('i');
+        lock.className = 'bx bx-lock-alt';
+        lock.setAttribute('aria-hidden', 'true');
+        el.appendChild(lock);
+    }
     return el;
 }
 
@@ -71,6 +80,7 @@ function renderSubTabs(category) {
     screens.forEach((screen) => {
         const tab = buildTab(screen, { active: false, isCategory: false });
         tab.addEventListener('click', () => {
+            if (screen.locked) { Dashboard.showToast(Dashboard.t('main.implLockedToast'), 'info'); return; }
             window.location.href = screen.href;
         });
         subTabsEl.appendChild(tab);

@@ -544,6 +544,22 @@ function workerDepartments(worker) {
 function buildUserStatusCell(worker) {
     const td = document.createElement('td');
     td.dataset.col = 'colHrUserStatus';
+    // En espera (Modelo vivo, pieza 2c): se dio de alta con la compañía en implementación y recibe su acceso al liberarla; mientras tanto no se activa
+    if (worker.accessWaiting) {
+        const waiting = document.createElement('span');
+        waiting.className = 'admin-badge admin-badge-suspendido';
+        waiting.textContent = Dashboard.t('main.hrAccessWaiting');
+        const hint = document.createElement('button');
+        hint.type = 'button';
+        hint.className = 'admin-icon-btn';
+        hint.disabled = true;
+        hint.innerHTML = '<i class="bx bx-time-five" aria-hidden="true"></i>';
+        hint.setAttribute('aria-label', Dashboard.t('main.hrAccessWaitingHint'));
+        hint.title = Dashboard.t('main.hrAccessWaitingHint');
+        hint.setAttribute('data-help-key', 'hrAccessWaiting');
+        td.append(waiting, hint);
+        return td;
+    }
     const badge = document.createElement('span');
     badge.className = `admin-badge admin-badge-${worker.userActive ? 'activo' : 'inactivo'}`;
     badge.textContent = Dashboard.t(worker.userActive ? 'main.filterActive' : 'main.filterInactive');
@@ -940,7 +956,7 @@ async function activateWorkerUser(workerId) {
         const res = await fetch(`/api/business/hr-workers/${workerId}/activate-user`, { method: 'POST', credentials: 'include' });
         if (!res.ok) {
             const body = await res.json().catch(() => ({}));
-            Dashboard.showToast(body.message || Dashboard.t('admin.saveError'), 'error');
+            Dashboard.showToast(body.code === 'WAITING' ? Dashboard.t('main.hrAccessWaitingHint') : (body.message || Dashboard.t('admin.saveError')), 'error');
             return;
         }
         const { generated } = await res.json();

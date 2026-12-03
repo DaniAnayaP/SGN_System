@@ -248,6 +248,39 @@ function isAppScreenGrantedForTile(screen) {
     });
 }
 
+// Compañía «en implementación» (Modelo vivo, pieza 2b; Daniel, 2026-12-03): igual que en la Web (Dashboard.js › implementationLock), Operaciones y Gestión se ven con candado hasta liberarla y no abren. Siguen abiertas las pantallas con las que se arma
+// la compañía (exceptHrefs, las manda el servidor en el perfil, por el archivo de la pantalla en la Web) y todo Tecnologías de la Información. Es solo de la vista. Una compañía que ya operaba no trae candado.
+let companyLock = null;
+const IMPLEMENTATION_LOCKED_CATS = new Set(['cat-operaciones', 'cat-gestion']);
+let pantallaHrefIndex = null;
+function pantallaWebHref(pantallaId) {
+    if (!pantallaHrefIndex || pantallaHrefIndex.menu !== menuData) {
+        const byId = new Map();
+        const walk = (node) => {
+            if (Array.isArray(node)) { node.forEach(walk); return; }
+            if (node && typeof node === 'object') {
+                if (typeof node.id === 'string' && typeof node.href === 'string' && node.href !== '#' && !byId.has(node.id)) byId.set(node.id, node.href);
+                Object.values(node).forEach(walk);
+            }
+        };
+        walk(menuData?.areaCategories);
+        walk(menuData?.areaOverrides);
+        pantallaHrefIndex = { menu: menuData, byId };
+    }
+    return pantallaHrefIndex.byId.get(pantallaId) || null;
+}
+function lockedByImplementation(sectionId, categoryId, pantallaId) {
+    if (!companyLock || !companyLock.locked || sectionId === 'information-technology' || !IMPLEMENTATION_LOCKED_CATS.has(categoryId)) return false;
+    const href = pantallaWebHref(pantallaId);
+    if (!href) return false; // una pantalla sin dirección todavía no abre nada: queda como está
+    return !companyLock.exceptHrefs.includes(String(href).split(/[?#]/)[0].split('/').pop());
+}
+// un acceso rápido trae su pantalla como «cat-operaciones/cat-operaciones-…» (submenuPrefix)
+function tileLockedByImplementation(screen) {
+    const [categoryId, pantallaId] = String(screen.submenuPrefix || '').split('/');
+    return !!pantallaId && lockedByImplementation(screen.sectionId, categoryId, pantallaId);
+}
+
 function renderTiles(screens) {
     const tilesEl = document.getElementById('home-tiles');
     const emptyEl = document.getElementById('home-empty');
@@ -263,17 +296,21 @@ function renderTiles(screens) {
     emptyEl.hidden = true;
     visibleScreens.forEach((screen) => {
         const page = WEB_SCREEN_PAGES[screen.webScreenKey];
+        const locked = tileLockedByImplementation(screen);
         const tile = document.createElement('button');
         tile.type = 'button';
-        tile.className = 'home-tile';
+        tile.className = `home-tile${locked ? ' soon locked' : ''}`;
         tile.innerHTML = `
+            ${locked ? '<span class="home-tile-soon-tag"><i class="bx bx-lock-alt" aria-hidden="true"></i></span>' : ''}
             <span class="home-tile-icon">
                 <i class="bx ${page ? page.icon : 'bx-mobile-alt'}" aria-hidden="true"></i>
             </span>
             <span>${screen.name}</span>
         `;
         tile.addEventListener('click', () => {
-            if (page) {
+            if (locked) {
+                showToast(t('main.implLockedToast'));
+            } else if (page) {
                 window.location.href = page.href;
             } else {
                 showToast(t('home.screenUnavailable'));
@@ -2461,18 +2498,24 @@ const categoryViewGridBtn = document.getElementById('home-category-view-grid');
 const categoryViewListBtn = document.getElementById('home-category-view-list');
 
 function onCategoryScreenTap(pantalla, catId) {
+    if (lockedByImplementation(selectedDepartment, catId, pantalla.id)) {
+        showToast(t('main.implLockedToast'));
+        return;
+    }
     const destination = resolvePantallaDestination(pantalla, catId);
     if (destination) window.location.href = destination;
     else showToast(t('home.screenComingSoon', { label: t(pantalla.labelKey, pantalla.labelParams || {}) }));
 }
 
 function buildCategoryTile(pantalla, catId) {
-    const soon = !resolvePantallaDestination(pantalla, catId);
+    const locked = lockedByImplementation(selectedDepartment, catId, pantalla.id);
+    const soon = !locked && !resolvePantallaDestination(pantalla, catId);
     const info = pantallaTileInfo(pantalla);
     const tile = document.createElement('button');
     tile.type = 'button';
-    tile.className = `home-tile${soon ? ' soon' : ''}`;
+    tile.className = `home-tile${soon || locked ? ' soon' : ''}${locked ? ' locked' : ''}`;
     tile.innerHTML = `
+        ${locked ? '<span class="home-tile-soon-tag"><i class="bx bx-lock-alt" aria-hidden="true"></i></span>' : ''}
         ${soon ? `<span class="home-tile-soon-tag">${t('home.categorySoonTag')}</span>` : ''}
         <span class="home-tile-icon"><i class="bx ${(!soon && info?.icon) || pantalla.icon || 'bx-window'}" aria-hidden="true"></i></span>
         <span>${t(pantalla.labelKey, pantalla.labelParams || {})}</span>
@@ -2481,15 +2524,16 @@ function buildCategoryTile(pantalla, catId) {
     return tile;
 }
 function buildCategoryListRow(pantalla, catId) {
-    const soon = !resolvePantallaDestination(pantalla, catId);
+    const locked = lockedByImplementation(selectedDepartment, catId, pantalla.id);
+    const soon = !locked && !resolvePantallaDestination(pantalla, catId);
     const info = pantallaTileInfo(pantalla);
     const row = document.createElement('button');
     row.type = 'button';
-    row.className = `home-category-list-row${soon ? ' soon' : ''}`;
+    row.className = `home-category-list-row${soon || locked ? ' soon' : ''}${locked ? ' locked' : ''}`;
     row.innerHTML = `
-        <span class="home-category-list-icon"><i class="bx ${(!soon && info?.icon) || pantalla.icon || 'bx-window'}" aria-hidden="true"></i></span>
+        <span class="home-category-list-icon"><i class="bx ${(!soon && !locked && info?.icon) || pantalla.icon || 'bx-window'}" aria-hidden="true"></i></span>
         <span class="home-category-list-label">${t(pantalla.labelKey, pantalla.labelParams || {})}</span>
-        ${soon ? `<span class="home-category-list-tag">${t('home.categorySoonTag')}</span>` : `<span class="home-category-list-chevron"><i class="bx bx-chevron-right" aria-hidden="true"></i></span>`}
+        ${locked ? '<span class="home-category-list-tag"><i class="bx bx-lock-alt" aria-hidden="true"></i></span>' : (soon ? `<span class="home-category-list-tag">${t('home.categorySoonTag')}</span>` : `<span class="home-category-list-chevron"><i class="bx bx-chevron-right" aria-hidden="true"></i></span>`)}
     `;
     row.addEventListener('click', () => onCategoryScreenTap(pantalla, catId));
     return row;
@@ -2580,8 +2624,9 @@ function updateTabBarVisibility() {
 // tiles now that effectiveGrants is real). Pulled out of initDeptAreaCc so
 // the offline path below can run the exact same logic against cached
 // values instead of re-deriving a second, easily-drifting copy of it.
-function applyDeptAreaCcData(rawMenuData, rawContractedModuleKeys, rawEffectiveGrants, rawCostCenters, rawContractGrants) {
+function applyDeptAreaCcData(rawMenuData, rawContractedModuleKeys, rawEffectiveGrants, rawCostCenters, rawContractGrants, rawCompanyLock) {
     menuData = rawMenuData;
+    companyLock = rawCompanyLock && rawCompanyLock.locked ? rawCompanyLock : null;
     contractedModuleKeys = rawContractedModuleKeys || [];
     effectiveGrants = rawEffectiveGrants || [];
     contractGrantsList = Array.isArray(rawContractGrants) ? rawContractGrants : [];
@@ -2660,10 +2705,11 @@ async function initDeptAreaCc() {
         const profileData = profileRes.ok ? await profileRes.json() : {};
         const rawEffectiveGrants = profileData.profile?.effectiveGrants || [];
         const rawContractGrants = profileData.profile?.contractGrants || [];
+        const rawCompanyLock = profileData.profile?.companyLock || null;
         const ccData = ccRes.ok ? await ccRes.json() : { costCenters: [] };
-        applyDeptAreaCcData(rawMenuData, modules.moduleKeys, rawEffectiveGrants, ccData.costCenters, rawContractGrants);
+        applyDeptAreaCcData(rawMenuData, modules.moduleKeys, rawEffectiveGrants, ccData.costCenters, rawContractGrants, rawCompanyLock);
         saveAppDataCache({
-            deptAreaCc: { menuData: rawMenuData, contractedModuleKeys: modules.moduleKeys, effectiveGrants: rawEffectiveGrants, costCenters: ccData.costCenters, contractGrants: rawContractGrants },
+            deptAreaCc: { menuData: rawMenuData, contractedModuleKeys: modules.moduleKeys, effectiveGrants: rawEffectiveGrants, costCenters: ccData.costCenters, contractGrants: rawContractGrants, companyLock: rawCompanyLock },
         });
     } catch (err) {
         console.error('AppInicio: failed to load department/area/cost-center data:', err);
@@ -2677,7 +2723,7 @@ async function initDeptAreaCc() {
         // un-gated markup default.
         const cached = loadAppDataCache().deptAreaCc;
         if (cached) {
-            applyDeptAreaCcData(cached.menuData, cached.contractedModuleKeys, cached.effectiveGrants, cached.costCenters, cached.contractGrants);
+            applyDeptAreaCcData(cached.menuData, cached.contractedModuleKeys, cached.effectiveGrants, cached.costCenters, cached.contractGrants, cached.companyLock);
         }
     }
 }

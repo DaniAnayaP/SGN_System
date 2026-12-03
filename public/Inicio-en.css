@@ -4880,3 +4880,10 @@
 .sub-menu .sub-menu-off .sub-menu-link{
     opacity: 0.55;
 }
+/* Compañía «en implementación» (Modelo vivo, pieza 2b): Operaciones y Gestión se ven con candado, atenuadas, hasta liberarla; el grupo con todas sus pantallas bloqueadas sí se despliega */
+.sub-menu .sub-menu-locked > .sub-menu-link{
+    opacity: 0.6;
+}
+.sub-menu .sub-menu-locked:not(.sub-menu-item-dropdown) > .sub-menu-link{
+    cursor: not-allowed;
+}

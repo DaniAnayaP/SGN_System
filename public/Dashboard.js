@@ -1500,6 +1500,38 @@ function sidebarScreenAllowed(cat, pantalla) {
     if (pantalla.grantFrom) return hasScreenGrant(pantalla.grantFrom.dept, pantalla.grantFrom.area, pantalla.grantFrom.path);
     return hasScreenGrant(selectedDepartment, selectedArea, `${cat.id}/${pantalla.grantAs || pantalla.id}`);
 }
+// Compañía «en implementación» (Modelo vivo, pieza 2b; Daniel, 2026-12-03): hasta que se libere, Operaciones y Gestión se ven en el menú CON CANDADO (no ocultas) y no abren. Quedan abiertas las pantallas con las que se arma la compañía
+// (exceptHrefs, las manda el servidor en el perfil: Sitios, Centros de costo, Puestos, Mi Recurso Humano, Layout, Alta Activos…) y todo el departamento de Tecnologías de la Información, donde vive Implementación. Es solo de la vista: el servidor
+// todavía no revisa el candado. La cuenta de GEIPSA no lo tiene (su perfil no lo trae). Una compañía que ya operaba (o ya liberada) no trae candado.
+const IMPLEMENTATION_LOCKED_CATS = new Set(['cat-operaciones', 'cat-gestion']);
+function implementationLock() {
+    const lock = currentRole === 'admin' ? null : cachedBusinessProfile?.companyLock;
+    return lock && lock.locked ? lock : null;
+}
+function implementationLockApplies(sectionId, categoryId) {
+    return !!implementationLock() && sectionId !== 'information-technology' && IMPLEMENTATION_LOCKED_CATS.has(categoryId);
+}
+const hrefFile = (href) => String(href || '').split(/[?#]/)[0].split('/').pop();
+// Marca `locked` en una pantalla del menú (o, si es un grupo, en la que tiene TODAS sus pantallas con candado) salvo las que siguen abiertas.
+function lockScreenForImplementation(pantalla) {
+    const lock = implementationLock();
+    if (!lock) return pantalla;
+    // un grupo es el que tiene pantallas de verdad dentro; las columnas y las franjas de clasificación (Control Interno…) que traen casi todas las pantallas no cuentan (hasNavigableChildren)
+    if (hasNavigableChildren(pantalla.submenu)) {
+        const submenu = pantalla.submenu.map((s) => (s.permissionOnly || s.isClassification ? s : lockScreenForImplementation(s)));
+        const real = submenu.filter((s) => !s.permissionOnly && !s.isClassification);
+        return { ...pantalla, submenu, locked: real.length > 0 && real.every((s) => s.locked) };
+    }
+    const open = !pantalla.href || pantalla.href === '#' || lock.exceptHrefs.includes(hrefFile(pantalla.href));
+    return open ? pantalla : { ...pantalla, locked: true };
+}
+// ¿Esta pantalla (abierta por su dirección) es de Operaciones o Gestión y su compañía sigue en implementación? Solo vale para las pantallas que SCREEN_GRANT_PATHS conoce, como el resto del bloqueo por dirección.
+function implementationLockedPage(activePage) {
+    const lock = implementationLock();
+    const path = lock ? SCREEN_GRANT_PATHS[activePage] : null;
+    if (!path || !implementationLockApplies(path.sectionId, String(path.submenuPrefix || '').split('/')[0])) return false;
+    return !lock.exceptHrefs.includes(hrefFile(location.pathname));
+}
 function applyScreenGrantFilter(data) {
     if (!selectedDepartment || !selectedArea) return data;
     return {
@@ -1515,7 +1547,9 @@ function applyScreenGrantFilter(data) {
                         const submenu = groupSidebarScreens((cat.submenu || []).filter((pantalla) => !pantalla.sidebarHidden && (
                             pantalla.permissionOnly || sidebarScreenAllowed(cat, pantalla)
                         )), cat.id);
-                        return { ...cat, submenu, empty: !submenu.some((p) => !p.permissionOnly) };
+                        // Compañía en implementación: Operaciones y Gestión salen con candado (ver implementationLockApplies)
+                        const shown = implementationLockApplies(s.id, cat.id) ? submenu.map(lockScreenForImplementation) : submenu;
+                        return { ...cat, submenu: shown, empty: !shown.some((p) => !p.permissionOnly) };
                     })
                     .filter((cat) => !cat.empty),
             };
@@ -1609,7 +1643,7 @@ function getPanelCategories() {
         submenu: (cat.submenu || []).filter((s) => (
             !s.permissionOnly && s.href && s.href !== '#'
             && sidebarScreenAllowed(cat, s)
-        )),
+        )).map((s) => (implementationLockApplies(selectedDepartment, cat.id) ? lockScreenForImplementation(s) : s)),
     }));
     return HIDE_EMPTY_CATEGORIES_IN.has(selectedDepartment) ? categories.filter((cat) => cat.submenu.length) : categories;
 }
@@ -1722,6 +1756,7 @@ function buildSubmenu(items) {
         const li = document.createElement('li');
         if (item.addNew) li.classList.add('sub-menu-add'); // «＋ Agregar nuevo …»: opción con borde punteado dentro del desplegable
         if (item.dimmed) li.classList.add('sub-menu-off'); // un registro desactivado (solo lo ve quien puede crear): atenuado
+        if (item.locked) li.classList.add('sub-menu-locked'); // compañía en implementación: se ve con candado y no abre (implementationLockApplies)
         const a = document.createElement('a');
         a.href = item.href || '#';
         a.className = 'sub-menu-link';
@@ -1754,6 +1789,19 @@ function buildSubmenu(items) {
             span.dataset.abbrLadder = JSON.stringify([fullLabel, ...item.abbrKeys.map((k) => t(k))]);
         }
         a.appendChild(span);
+        if (item.locked) {
+            const lockIcon = document.createElement('i');
+            lockIcon.className = 'bx bx-lock-alt sub-menu-lock';
+            lockIcon.setAttribute('aria-hidden', 'true');
+            a.appendChild(lockIcon);
+            a.setAttribute('aria-disabled', 'true');
+            a.setAttribute('data-help-key', 'sidebarLocked');
+            // una pantalla suelta no abre y explica por qué; un grupo con todas sus pantallas bloqueadas sí se despliega (cada pantalla trae su propio candado)
+            if (!hasNavigableChildren(item.submenu)) {
+                a.href = '#';
+                a.addEventListener('click', (event) => { event.preventDefault(); showToast(t('main.implLockedToast'), 'info'); });
+            }
+        }
         li.appendChild(a);
         // A sub-menu item can itself hold its own nested submenu (e.g.
         // Reportes > Personalizados > each saved report) — same
@@ -18150,6 +18198,8 @@ const SHELL_ALERT_TEXTS = {
         noSiteBody: 'Toda operación va ligada a un centro de costos. Créalo en Nuestros Centros Costos, con todos sus datos y sus códigos, y vuelve a esta pantalla.',
         noSiteBodyUser: 'Toda operación va ligada a un centro de costos. Pídele a quien administra tu cuenta que cree el primero, con todos sus datos y sus códigos.',
         goCostCenters: 'Ir a Centros Costos',
+        lockedTitle: 'Esta pantalla se abre al liberar tu compañía',
+        lockedBody: 'Tu compañía sigue en implementación. Operaciones y Gestión se abren cuando SGN y tú confirmen la liberación; mientras tanto, lo demás se arma en Implementación.',
     },
     en: {
         waiting: 'Checking your access…',
@@ -18159,13 +18209,15 @@ const SHELL_ALERT_TEXTS = {
         noSiteBody: 'Every operation is tied to a cost center. Create it in Our Cost Centers, with all its data and codes, then come back to this screen.',
         noSiteBodyUser: 'Every operation is tied to a cost center. Ask whoever manages your account to create the first one, with all its data and codes.',
         goCostCenters: 'Go to Cost Centers',
+        lockedTitle: 'This screen opens once your company is released',
+        lockedBody: 'Your company is still being implemented. Operations and Management open when SGN and you confirm the release; meanwhile, everything else is set up under Implementation.',
     },
 };
 function clearShellAlert() {
     document.getElementById('sgn-shell-alert')?.remove();
     document.body.classList.remove('sgn-alert');
 }
-// kind: 'waiting' (tarda más de lo normal) | 'verify' (no se pudo leer qué tiene la cuenta) | 'noAccess' (la cuenta no tiene esta pantalla) | 'noSite' (el cliente todavía no tiene un centro de costos completo).
+// kind: 'waiting' (tarda más de lo normal) | 'verify' (no se pudo leer qué tiene la cuenta) | 'noAccess' (la cuenta no tiene esta pantalla) | 'locked' (la compañía sigue en implementación: Operaciones y Gestión se abren al liberarla) | 'noSite' (el cliente todavía no tiene un centro de costos completo).
 function showShellAlert(kind) {
     clearShellAlert();
     const lang = typeof getStoredLang === 'function' ? getStoredLang() : 'es';
@@ -18199,6 +18251,10 @@ function showShellAlert(kind) {
     } else if (kind === 'noAccess') {
         addText('h2', text.noAccessTitle);
         addText('p', text.noAccessBody);
+        focusTarget = addButton(text.home, () => window.location.replace('Inicio-en.html'), true, 'goHome');
+    } else if (kind === 'locked') {
+        addText('h2', text.lockedTitle);
+        addText('p', text.lockedBody);
         focusTarget = addButton(text.home, () => window.location.replace('Inicio-en.html'), true, 'goHome');
     } else if (kind === 'noSite') {
         // Solo el administrador del cliente puede crear centros de costos; los demás ven a quién pedírselo.
@@ -18346,6 +18402,11 @@ async function initDashboardInner({ activePage } = {}) {
             // Las pantallas de GEIPSA (activePage "admin-...") no son para cuentas de un cliente.
             reportScreenAccessDenied();
             showShellAlert('noAccess');
+            return null;
+        }
+        // Compañía en implementación (pieza 2b): una pantalla de Operaciones o Gestión abierta por su dirección tampoco abre hasta liberarla.
+        if (activePage && implementationLockedPage(activePage)) {
+            showShellAlert('locked');
             return null;
         }
         availableDepartments = DEPARTMENTS.filter((d) => contractedModuleKeys.includes(d.key) && isEstatusVisible(d.key, null, null));

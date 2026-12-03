@@ -277,6 +277,7 @@ async function openDetail(row) {
         }).join('')}</div>` : ''}${ImplActivities.block(l)}${ImplActivities.notesBlock(l)}${ImplActivities.commentsBlock(l)}</td></tr>`;
         // el cierre: lo confirman las dos partes con todos los niveles completos; la segunda confirmación finaliza la implementación
         const f = impl.finish;
+        const modelBlocked = !!(detail.review && !detail.review.release.ready && f.status !== 'blocked' && f.status !== 'closed'); // con pendientes del Modelo sin resolver no se confirma
         const sideName = (side) => t(side === 'client' ? 'main.implSideClient' : 'main.implSideSaas');
         const party = (side) => t(side === 'client' ? 'main.implPartyClient' : 'main.implPartySaas');
         const confirmation = (side) => {
@@ -287,11 +288,12 @@ async function openDetail(row) {
         let finishStatus;
         if (f.status === 'closed') finishStatus = t('main.implFinishClosed', { date: stampDay(f.closedAt) });
         else if (f.status === 'blocked') finishStatus = t('main.implFinishBlocked');
+        else if (modelBlocked) finishStatus = t('main.implFinishModel');
         else if (f.missing.length === 2) finishStatus = `${t('main.implFinishReady')} · ${t('main.implFinishAwaitingBoth')}`;
         else finishStatus = t(f.missing[0] === 'client' ? 'main.implFinishAwaitingClient' : 'main.implFinishAwaitingSaas');
         const finishTone = { closed: 'approved', blocked: 'cancelled', ready: 'negotiating', awaiting: 'negotiating' }[f.status] || 'cancelled';
         const finishButtons = [
-            f.canFinalize && detail.can.finish && !f.saasConfirmedAt ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplFinish" data-fin="confirm">${esc(t('admin.saasImplFinishConfirm'))}</button>` : '',
+            f.canFinalize && detail.can.finish && !f.saasConfirmedAt ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplFinish" data-fin="confirm"${modelBlocked ? ' disabled' : ''}>${esc(t('admin.saasImplFinishConfirm'))}</button>` : '',
             f.canFinalize && detail.can.rejectFinish ? `<button type="button" class="btn btn-secondary sc-mini" data-help-key="saasImplFinish" data-fin="reject">${esc(t('admin.saasImplFinishReject'))}</button>` : '',
         ].join('');
         const finishRejection = f.rejection && f.status !== 'closed' ? `<span class="impl-sub impl-rejected">${esc(t('main.implFinishRejected', { who: sideName(f.rejection.side), date: stampDay(f.rejection.at), note: f.rejection.note }))}</span>` : '';
@@ -317,7 +319,7 @@ async function openDetail(row) {
         body().innerHTML = `<div class="admin-field impl-implementer" data-help-key="saasImplStart"><label for="impl-implementer">${esc(t('admin.saasImplField'))}</label>
             <div class="impl-inline"><select id="impl-implementer" data-help-key="saasImpl_implementer"${open && detail.can.edit ? '' : ' disabled'}>${implementerOptions(impl.implementerUserId)}</select>
             ${open && detail.can.edit ? `<button type="button" class="btn btn-secondary sc-mini" id="impl-save-implementer" data-help-key="saasImpl_saveImplementer">${esc(t('admin.saasImplSaveImplementer'))}</button>` : ''}</div></div>
-            ${finishHtml}
+            ${ImplRelease.card(detail.review, { links: false })}${finishHtml}
             <div class="impl-table-wrap" data-help-key="saasImplDates"><table class="impl-table"><thead><tr><th>${esc(t('admin.saasImplLevel'))}</th><th>${esc(t('admin.saasImplStartDate'))}</th><th>${esc(t('admin.saasImplEndDate'))}</th><th data-help-key="saasImplMark">${esc(t('admin.saasImplState'))}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
             <p class="admin-error" id="impl-error" hidden></p>
             <div class="admin-form-actions">${canDates ? `<button type="button" class="btn" id="impl-save-dates" data-help-key="saasImpl_saveDates">${esc(t('admin.saasImplSaveDates'))}</button>` : ''}<button type="button" class="btn btn-secondary" id="impl-x">${esc(t('admin.saasImplClose'))}</button></div>`;
@@ -328,11 +330,18 @@ async function openDetail(row) {
     const guard = async (fn) => {
         try { await fn(); } catch (err) {
             showError(explain(err));
-            if (err.body && ['ORDER', 'ORDER_LATER', 'ALREADY', 'CLOSED', 'LOCKED', 'LEVEL_CLOSED', 'TASKS_PENDING', 'NO_SESSION', 'NOT_READY', 'ALREADY_CONFIRMED'].includes(err.body.code)) { await reload().catch(() => {}); showError(explain(err)); }
+            if (err.body && ['ORDER', 'ORDER_LATER', 'ALREADY', 'CLOSED', 'LOCKED', 'LEVEL_CLOSED', 'TASKS_PENDING', 'NO_SESSION', 'NOT_READY', 'ALREADY_CONFIRMED', 'MODEL_PENDING'].includes(err.body.code)) { await reload().catch(() => {}); showError(explain(err)); }
         }
     };
     try { await reload(); } catch (err) { body().innerHTML = `<p class="admin-error">${esc(explain(err))}</p>`; return; }
     ImplActivities.bind(modal.overlay);
+    // la revisión del Modelo para liberar: aceptar un pendiente menor con nota o deshacerlo (misma respuesta que el detalle)
+    ImplRelease.configure({
+        accept: async (rule, note) => { detail = await call('POST', `${API}/${row.clientId}/model/accept`, { rule, note }); draw(); },
+        withdraw: async (rule) => { detail = await call('POST', `${API}/${row.clientId}/model/withdraw`, { rule }); draw(); },
+        after: async () => { await reload().catch(() => {}); await load().catch(() => {}); }, explain,
+    });
+    ImplRelease.bind(modal.overlay);
     modal.overlay.addEventListener('input', (event) => {
         const el = event.target;
         if (!el.dataset || !el.dataset.date) return;
@@ -349,6 +358,8 @@ async function openDetail(row) {
                 detail = await call('POST', `${API}/${row.clientId}/finish/confirm`, {});
                 draw();
                 Dashboard.showToast(t('admin.saasImplDone'), 'success');
+                const peopleText = ImplRelease.peopleNote(detail.people);
+                if (peopleText) Dashboard.showToast(peopleText, 'info', { duration: 12000 });
                 await load();
             });
         } else if (btn.dataset.fin === 'reject') {

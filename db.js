@@ -2595,6 +2595,9 @@ ensureColumn('users', 'visible_statuses', "TEXT NOT NULL DEFAULT 'habilitado'");
 const ALL_ESTATUS_VALUES = ['habilitado', 'inhabilitado', 'construccion', 'mejoras'];
 ensureColumn('clients', 'is_test', 'INTEGER NOT NULL DEFAULT 0');
 ensureColumn('clients', 'training_user_id', 'INTEGER REFERENCES users(id)');
+// Etapa de la compañía (Modelo vivo, pieza 2; Daniel, 2026-12-03): 'implementing' = recién contratada, todavía en obra (Operaciones y Gestión con candado, personas «en espera») hasta que se LIBERA; 'released' = opera con normalidad. Lo que ya
+// existía queda 'released' (no se les cierra nada); solo las compañías nuevas (y no de prueba) nacen 'implementing'. Pasa a 'released' cuando la implementación se finaliza (las dos partes confirman, con el Modelo sin críticos).
+ensureColumn('clients', 'stage', "TEXT NOT NULL DEFAULT 'released'");
 ensureColumn('business_sectors', 'status', "TEXT NOT NULL DEFAULT 'active'");
 ensureColumn('business_sectors', 'icon', "TEXT NOT NULL DEFAULT 'bx-briefcase'");
 ensureColumn('business_sectors', 'type_id', 'INTEGER REFERENCES business_sector_types(id)');
@@ -2744,6 +2747,8 @@ ensureColumn('hr_workers', 'assigned_sites', "TEXT NOT NULL DEFAULT ''");
 ensureColumn('hr_workers', 'assigned_cost_centers', "TEXT NOT NULL DEFAULT ''");
 // Áreas de los departamentos elegidos ('' = todavía sin elegir = sin límite de áreas, 'all' o un arreglo JSON de «departamento/área»).
 ensureColumn('hr_workers', 'assigned_areas', "TEXT NOT NULL DEFAULT ''");
+// Modelo vivo, pieza 2c (Daniel, 2026-12-03): mientras la compañía está «en implementación» (clients.stage = 'implementing') las personas dadas de alta quedan «en espera» (1): no se les emite acceso hasta liberarla. Al liberar se les entrega (releaseWaitingAccess).
+ensureColumn('hr_workers', 'access_waiting', 'INTEGER NOT NULL DEFAULT 0');
 // Mi Recurso Humano pasa a dos clasificaciones: «Lo que hace» (Departamentos y Áreas) y «Dónde trabaja» (Sitios y Centros; conserva el id class-asignacion-laborar). La columna Departamentos cambia de clasificación y
 // la llave de cada permiso guardado lleva la clasificación en su ruta: se reescribe en todas las tablas que guardan llaves (permisos, costos, estatus, historial) para que nadie pierda lo ya dado. Se puede repetir sin efecto.
 {
@@ -3628,8 +3633,10 @@ function createClient({
     rfc, companyNickname, companyAbbreviation, ownerName, billingEmail, razonSocial,
     contractStartDate, contractRegisteredDate, contractEndDate, contractFileDataUrl, contractFileName,
     contractWordDataUrl, contractWordFileName,
-    contractedCost, monthlyPayment, initialPayment, sectorNegocio, isTest, equipmentRecommendations, timeZone,
+    contractedCost, monthlyPayment, initialPayment, sectorNegocio, isTest, equipmentRecommendations, timeZone, stage,
 }) {
+    // Una compañía nueva nace «en implementación» (con candado hasta liberarla); una de prueba, o la que pide otra etapa explícita, no.
+    const startStage = stage === 'implementing' || stage === 'released' ? stage : (isTest ? 'released' : 'implementing');
     const create = db.transaction(() => {
         const accountNumber = db.prepare('SELECT COALESCE(MAX(account_number), 0) + 1 AS n FROM clients').get().n;
         return db
@@ -3640,7 +3647,7 @@ function createClient({
                     rfc, company_nickname, company_abbreviation, owner_name, billing_email, razon_social, big_date_number, account_number,
                     contract_start_date, contract_registered_date, contract_end_date, contract_file_data_url, contract_file_name,
                     contract_word_data_url, contract_word_file_name,
-                    contracted_cost, monthly_payment, initial_payment, sector_negocio, is_test, equipment_recommendations, time_zone
+                    contracted_cost, monthly_payment, initial_payment, sector_negocio, is_test, equipment_recommendations, time_zone, stage
                 )
                 VALUES (
                     @companyName, @contactName, @email, @phone, @plan, @status, @logoDataUrl, @logoDarkDataUrl, @logoInstitutionalDataUrl, @primaryColor, @secondaryColor, @seedColor, @colorPalette,
@@ -3648,7 +3655,7 @@ function createClient({
                     @rfc, @companyNickname, @companyAbbreviation, @ownerName, @billingEmail, @razonSocial, @bigDateNumber, @accountNumber,
                     @contractStartDate, @contractRegisteredDate, @contractEndDate, @contractFileDataUrl, @contractFileName,
                     @contractWordDataUrl, @contractWordFileName,
-                    @contractedCost, @monthlyPayment, @initialPayment, @sectorNegocio, @isTest, @equipmentRecommendations, @timeZone
+                    @contractedCost, @monthlyPayment, @initialPayment, @sectorNegocio, @isTest, @equipmentRecommendations, @timeZone, @stage
                 )
             `)
             .run({
@@ -3664,7 +3671,7 @@ function createClient({
                 contractWordDataUrl: contractWordDataUrl || null, contractWordFileName: contractWordFileName || null,
                 contractedCost: contractedCost || 0, monthlyPayment: monthlyPayment || 0, initialPayment: initialPayment || 0,
                 sectorNegocio: sectorNegocio || '', isTest: isTest ? 1 : 0, equipmentRecommendations: equipmentRecommendations || '',
-                timeZone: timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_CLIENT_TIME_ZONE,
+                timeZone: timeZone && isValidTimeZone(timeZone) ? timeZone : DEFAULT_CLIENT_TIME_ZONE, stage: startStage,
             }).lastInsertRowid;
     });
     const created = getClientById(create());
@@ -10953,6 +10960,8 @@ async function createHrWorker({ clientId, givenNames, surnames, position, jobPos
     // write to) hr_status_catalog on this client's very first worker.
     const activeHrStatusId = getDefaultActiveHrStatusId(clientId, isTestData);
 
+    // «En espera»: una persona nueva de una compañía que sigue en implementación (no las de prueba) no recibe acceso hasta liberarla
+    const waiting = !isTestData && (getClientById(clientId) || {}).stage === 'implementing';
     const create = db.transaction(() => {
         const user = createUser({
             username, email: accountEmail, passwordHash, name: fullName,
@@ -10963,12 +10972,12 @@ async function createHrWorker({ clientId, givenNames, surnames, position, jobPos
                 INSERT INTO hr_workers (
                     client_id, db_id, record_number, record_code, given_names, surnames, full_name,
                     position, job_position_id, start_date, department, departments, cost_center_id, email, personal_email, user_id, hr_status_id, is_test_data,
-                    assigned_departments, assigned_sites, assigned_cost_centers
+                    assigned_departments, assigned_sites, assigned_cost_centers, access_waiting
                 )
                 VALUES (
                     @clientId, @dbId, @recordNumber, @recordCode, @givenNames, @surnames, @fullName,
                     @position, @jobPositionId, @startDate, @department, @departments, @costCenterId, @email, @personalEmail, @userId, @hrStatusId, @isTestData,
-                    @assignedDepartments, @assignedSites, @assignedCostCenters
+                    @assignedDepartments, @assignedSites, @assignedCostCenters, @accessWaiting
                 )
             `)
             .run({
@@ -10987,6 +10996,7 @@ async function createHrWorker({ clientId, givenNames, surnames, position, jobPos
                 assignedDepartments: serializeHrAssignment(assignment && assignment.departments),
                 assignedSites: serializeHrAssignment(assignment && assignment.sites),
                 assignedCostCenters: serializeHrAssignment(assignment && assignment.costCenters),
+                accessWaiting: waiting ? 1 : 0,
             });
         return result.lastInsertRowid;
     });
@@ -11009,6 +11019,36 @@ async function activateHrWorkerUser(workerId, clientId, forTestAccount = false) 
     db.prepare('UPDATE users SET password_hash = ?, active = 1 WHERE id = ?').run(passwordHash, worker.user_id);
     const user = db.prepare('SELECT username FROM users WHERE id = ?').get(worker.user_id);
     return { username: user.username, password };
+}
+
+// Personas «en espera» (pieza 2c): las que se dieron de alta con la compañía todavía en implementación. Al liberarla, cada una recibe su acceso: se le emite su contraseña (la misma que emite «Activar») y deliver(person, generated) la entrega por correo.
+// Se quita la marca de espera ANTES de emitir (si algo falla a medias, la persona queda inactiva con su botón «Activar» de siempre, no atorada). Sin correo personal, o con un Estatus RH que no es «Activo», no se emite nada. Regresa cuántas se entregaron y cuántas no.
+function listWaitingHrWorkers(clientId) {
+    return db.prepare(`
+        SELECT hw.id, hw.full_name AS name, hw.personal_email AS email, hr_status_catalog.operational_effect AS effect
+        FROM hr_workers hw
+        LEFT JOIN hr_status_catalog ON hr_status_catalog.id = hw.hr_status_id
+        WHERE hw.client_id = ? AND hw.is_test_data = 0 AND hw.access_waiting = 1
+        ORDER BY hw.record_number ASC
+    `).all(clientId);
+}
+function clearHrWorkerWaiting(workerId) {
+    db.prepare('UPDATE hr_workers SET access_waiting = 0 WHERE id = ?').run(workerId);
+}
+async function releaseWaitingAccess(clientId, deliver) {
+    const summary = { sent: 0, noEmail: 0, failed: 0, skipped: 0 };
+    for (const person of listWaitingHrWorkers(clientId)) {
+        clearHrWorkerWaiting(person.id);
+        if (person.effect && person.effect !== 'active') { summary.skipped += 1; continue; }
+        if (!String(person.email || '').trim()) { summary.noEmail += 1; continue; }
+        let ok = false;
+        try {
+            const generated = await activateHrWorkerUser(person.id, clientId, false);
+            ok = !!generated && !!(await deliver(person, generated));
+        } catch (err) { console.error('Liberación: no se pudo entregar el acceso de una persona', err && err.message); }
+        if (ok) summary.sent += 1; else summary.failed += 1;
+    }
+    return summary;
 }
 
 // --- Asignación a laborar ----------------------------------------------------------------------------------------------------------------------------
@@ -16971,7 +17011,7 @@ function listBusinessUsers(clientId) {
             SELECT users.id, users.username, users.email, users.name, users.role, users.active,
                    users.is_client_admin, users.created_at,
                    hr_status_catalog.name AS hrStatusName, hr_status_catalog.operational_effect AS hrStatusEffect,
-                   hr_workers.position AS jobPositionLabel
+                   hr_workers.position AS jobPositionLabel, hr_workers.access_waiting AS accessWaiting
             FROM users
             LEFT JOIN hr_workers ON hr_workers.user_id = users.id
             LEFT JOIN hr_status_catalog ON hr_status_catalog.id = hr_workers.hr_status_id
@@ -17957,7 +17997,7 @@ function listImplementationsSummary() {
     return listClients().filter((c) => c.status !== 'inactivo').map((c) => {
         const impl = getImplementation(c.id);
         return {
-            clientId: c.id, client: c.company_name, createdAt: impl ? impl.startedAt : c.created_at, started: !!impl, status: impl ? impl.status : 'none', implementer: impl ? impl.implementer : '',
+            clientId: c.id, client: c.company_name, createdAt: impl ? impl.startedAt : c.created_at, started: !!impl, status: impl ? impl.status : 'none', implementer: impl ? impl.implementer : '', locked: c.stage === 'implementing',
             startDate: impl ? impl.startDate : '', endDate: impl ? impl.endDate : '', currentKey: impl ? impl.currentKey : '', progress: impl ? impl.progress : 0, done: impl ? impl.done : 0, total: impl ? impl.total : 0,
             late: impl ? impl.levels.some((l) => l.late) : false, finishStatus: impl ? impl.finish.status : '', finishMissing: impl ? impl.finish.missing : [],
         };
@@ -18091,6 +18131,9 @@ function confirmImplementationFinish(clientId, side, byLabel) {
     if (impl.status !== 'active') return { error: 'CLOSED' };
     if (!impl.finish.canFinalize) return { error: 'NOT_READY' };
     if (side === 'client' ? impl.finish.clientConfirmedAt : impl.finish.saasConfirmedAt) return { error: 'ALREADY_CONFIRMED' };
+    // Modelo vivo (pieza 2): no se libera con piezas sueltas críticas ni con menores sin resolver o aceptar con nota. Se revisa en CADA confirmación (el Modelo pudo cambiar después de que confirmó la otra parte).
+    const review = getImplementationRelease(clientId);
+    if (!review || review.criticals > 0 || review.minorsOpen > 0) return { error: 'MODEL_PENDING', criticals: review ? review.criticals : 0, minorsOpen: review ? review.minorsOpen : 0 };
     const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
     const other = side === 'client' ? impl.finish.saasConfirmedAt : impl.finish.clientConfirmedAt;
     db.transaction(() => {
@@ -18099,6 +18142,8 @@ function confirmImplementationFinish(clientId, side, byLabel) {
         if (other) {
             db.prepare("UPDATE implementations SET status = 'closed', closed_at = ?, updated_at = datetime('now') WHERE id = ?").run(now, impl.id);
             logImplementationEvent(impl.id, '', 'closed', '', byLabel);
+            // la compañía queda LIBERADA: se abren Operaciones y Gestión (se acaba el candado)
+            db.prepare("UPDATE clients SET stage = 'released' WHERE id = ?").run(clientId);
         }
     })();
     return { implementation: getImplementation(clientId), closed: !!other };
@@ -22367,9 +22412,26 @@ const MODEL_RULES = [
 ];
 const MODEL_FICHA_CAP = 150; // fichas que se mandan por tipo (primero las que traen pendientes); el total real va aparte
 const MODEL_PENDING_ITEMS = 8; // nombres que se muestran por cada regla en la lista de pendientes
-function getImplementationModel(clientId) {
+// Pieza 2 (Etapa y Liberar): para liberar la compañía los pendientes CRÍTICOS deben quedar en cero y los MENORES se resuelven o se ACEPTAN con una nota («Pendiente aceptado», con quién y cuándo). Se acepta una regla completa con las piezas que traía en ese
+// momento (item_ids): si después aparece una pieza suelta nueva de esa regla, la aceptación ya no la cubre y el pendiente vuelve a quedar abierto.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS implementation_accepted_pendings (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id   INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        rule_key    TEXT NOT NULL,
+        item_ids    TEXT NOT NULL DEFAULT '[]',
+        count       INTEGER NOT NULL DEFAULT 0,
+        note        TEXT NOT NULL DEFAULT '',
+        accepted_by TEXT NOT NULL DEFAULT '',
+        accepted_at TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (client_id, rule_key)
+    );
+`);
+const MODEL_ACCEPT_NOTE_MAX = 300;
+function getImplementationModel(clientId, options) {
     const client = getClientById(clientId);
     if (!client) return null;
+    const acceptedByRule = new Map(db.prepare('SELECT rule_key, item_ids, count, note, accepted_by, accepted_at FROM implementation_accepted_pendings WHERE client_id = ?').all(clientId).map((r) => [r.rule_key, r]));
     const all = (sql, ...args) => db.prepare(sql).all(...args);
     const sites = all("SELECT id, code, sucursal FROM client_sites WHERE client_id = ? AND is_test_data = 0 AND status = 'active' ORDER BY code", clientId);
     const centers = all("SELECT id, code, name, site_code AS siteCode FROM cost_centers WHERE client_id = ? AND is_test_data = 0 AND status = 'active' ORDER BY code", clientId);
@@ -22441,10 +22503,25 @@ function getImplementationModel(clientId) {
     const pending = [];
     MODEL_RULES.forEach((rule) => {
         const hits = fichas[rule.type].filter((f) => f.issues.includes(rule.key));
-        if (hits.length) pending.push({ rule: rule.key, type: rule.type, severity: rule.severity, level: rule.level, href: rule.href, count: hits.length, items: hits.slice(0, MODEL_PENDING_ITEMS).map((f) => ({ id: f.id, name: f.name })) });
+        if (!hits.length) return;
+        // «Pendiente aceptado» (solo los menores): vale mientras todas las piezas sueltas de hoy ya estaban en lo que se aceptó
+        let accepted = null;
+        const acc = rule.severity === 'minor' ? acceptedByRule.get(rule.key) : null;
+        if (acc) {
+            let known = [];
+            try { known = JSON.parse(acc.item_ids); } catch { known = []; }
+            const knownIds = new Set(known);
+            if (hits.every((f) => knownIds.has(f.id))) accepted = { note: acc.note, by: acc.accepted_by, at: acc.accepted_at };
+        }
+        const group = { rule: rule.key, type: rule.type, severity: rule.severity, level: rule.level, href: rule.href, count: hits.length, accepted, items: hits.slice(0, MODEL_PENDING_ITEMS).map((f) => ({ id: f.id, name: f.name })) };
+        if (options && options.withIds) group.ids = hits.map((f) => f.id);
+        pending.push(group);
     });
-    const totals = { critical: 0, minor: 0, groups: pending.length };
-    pending.forEach((g) => { totals[g.severity] += g.count; });
+    const totals = { critical: 0, minor: 0, minorOpen: 0, minorAccepted: 0, groups: pending.length };
+    pending.forEach((g) => {
+        totals[g.severity] += g.count;
+        if (g.severity === 'minor') totals[g.accepted ? 'minorAccepted' : 'minorOpen'] += g.count;
+    });
     // lo que se manda de cada tipo: primero las fichas con pendientes
     const counts = {}; const shown = {}; const out = {};
     Object.keys(fichas).forEach((type) => {
@@ -22457,13 +22534,75 @@ function getImplementationModel(clientId) {
     const impl = getImplementation(clientId);
     const warnings = {};
     pending.forEach((g) => { warnings[g.level] = (warnings[g.level] || 0) + g.count; });
+    // Etapa: contracted = nació «en implementación» y SGN todavía no inicia el cronograma; implementing = implementación en curso; released = finalizada (liberada); operating = ya operaba cuando llegó el Modelo (no se le cerró nada)
+    const locked = client.stage === 'implementing';
+    const stage = impl ? (impl.status === 'closed' ? 'released' : 'implementing') : (locked ? 'contracted' : 'operating');
+    // Revisión para liberar: todos los niveles completos, críticos en cero y los menores resueltos o aceptados con nota. Con esto se habilitan las confirmaciones de las dos partes.
+    const open = !!impl && impl.status === 'active';
+    const levelsDone = open && impl.finish.canFinalize;
+    const release = {
+        open, levelsDone, criticals: totals.critical, minorsOpen: totals.minorOpen, minorsAccepted: totals.minorAccepted,
+        ready: levelsDone && totals.critical === 0 && totals.minorOpen === 0,
+        releasedAt: impl && impl.status === 'closed' ? impl.finish.closedAt : null,
+    };
     return {
-        clientName: client.company_name,
-        stage: !impl ? 'operating' : (impl.status === 'closed' ? 'released' : 'implementing'),
+        clientName: client.company_name, stage, locked,
         implementation: impl ? { progress: impl.progress, currentKey: impl.currentKey, done: impl.done, total: impl.total, status: impl.status } : null,
         levels: impl ? impl.levels.map((l) => ({ key: l.key, state: l.state, warnings: warnings[l.key] || 0 })) : [],
-        counts, shown, fichasTotal: Object.values(counts).reduce((a, b) => a + b, 0), totals, pending, fichas: out,
+        counts, shown, fichasTotal: Object.values(counts).reduce((a, b) => a + b, 0), totals, release, pending, fichas: out,
     };
+}
+// La revisión para liberar (solo la parte de `release` del Modelo): la usan el cierre de la implementación y los dos lados que lo confirman.
+function getImplementationRelease(clientId) {
+    const model = getImplementationModel(clientId);
+    return model ? model.release : null;
+}
+// El CANDADO de una compañía «en implementación» (Modelo vivo, pieza 2b; Daniel, 2026-12-03): hasta liberarla, Operaciones y Gestión se ven en el menú con candado (no ocultas) y no abren. Quedan abiertas las pantallas con las que se arma la
+// compañía (las de IMPLEMENTATION_TASKS y las de MODEL_RULES: Sitios, Centros de costo, Puestos, Mi Recurso Humano, Layout, Alta Activos…); el área de Tecnologías de la Información la decide el navegador (Dashboard.js), porque ahí vive Implementación.
+// Lo que ya operaba (clients.stage = 'released') regresa locked:false y nada cambia.
+function getCompanyLock(clientId) {
+    const client = clientId ? getClientById(clientId) : null;
+    if (!client || client.stage !== 'implementing') return { locked: false, exceptHrefs: [] };
+    const hrefs = new Set();
+    Object.values(IMPLEMENTATION_TASKS).forEach((tasks) => tasks.forEach((task) => { if (task.href) hrefs.add(task.href); }));
+    MODEL_RULES.forEach((rule) => { if (rule.href) hrefs.add(rule.href); });
+    return { locked: true, exceptHrefs: [...hrefs].sort() };
+}
+// Aceptar un pendiente MENOR del Modelo con una nota (queda «Pendiente aceptado» con quién y cuándo) y deshacerlo. Solo con la implementación en curso; lo críticos no se aceptan, se resuelven.
+function acceptModelPending(clientId, ruleKey, note, byLabel) {
+    const impl = getImplementation(clientId);
+    if (!impl) return { error: 'NOT_STARTED' };
+    if (impl.status !== 'active') return { error: 'CLOSED' };
+    const rule = MODEL_RULES.find((r) => r.key === ruleKey);
+    if (!rule || rule.severity !== 'minor') return { error: 'RULE' };
+    const text = String(note || '').replace(/\s+/g, ' ').trim().slice(0, MODEL_ACCEPT_NOTE_MAX);
+    if (!text) return { error: 'ACCEPT_NOTE' };
+    const group = getImplementationModel(clientId, { withIds: true }).pending.find((g) => g.rule === ruleKey);
+    if (!group) return { error: 'NOTHING_PENDING' };
+    db.transaction(() => {
+        db.prepare(`INSERT INTO implementation_accepted_pendings (client_id, rule_key, item_ids, count, note, accepted_by) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT (client_id, rule_key) DO UPDATE SET item_ids = excluded.item_ids, count = excluded.count, note = excluded.note, accepted_by = excluded.accepted_by, accepted_at = datetime('now')`)
+            .run(clientId, ruleKey, JSON.stringify(group.ids), group.count, text, String(byLabel || '').slice(0, 120));
+        logImplementationEvent(impl.id, rule.level, 'pending_accepted', `${ruleKey}: ${text}`, byLabel);
+    })();
+    return { release: getImplementationRelease(clientId) };
+}
+function withdrawModelAcceptance(clientId, ruleKey, byLabel) {
+    const impl = getImplementation(clientId);
+    if (!impl) return { error: 'NOT_STARTED' };
+    if (impl.status !== 'active') return { error: 'CLOSED' };
+    const rule = MODEL_RULES.find((r) => r.key === ruleKey);
+    if (!rule) return { error: 'RULE' };
+    const removed = db.transaction(() => {
+        const gone = db.prepare('DELETE FROM implementation_accepted_pendings WHERE client_id = ? AND rule_key = ?').run(clientId, ruleKey).changes;
+        if (gone) {
+            logImplementationEvent(impl.id, rule.level, 'pending_reopened', ruleKey, byLabel);
+            clearImplementationFinishConfirmations(impl.id, byLabel); // la base de la revisión cambió: hay que volver a confirmar
+        }
+        return gone;
+    })();
+    if (!removed) return { error: 'NOTHING_PENDING' };
+    return { release: getImplementationRelease(clientId) };
 }
 
 // --- Apps Nuestros Clientes (SaaS): el inicio de sesión PERSONALIZADO de cada cliente (Daniel, 2026-11-18) ----------------------------------------------------------------------------------------------
@@ -25622,6 +25761,8 @@ module.exports = {
     setHrWorkerJobPosition,
     computeHrUsername,
     activateHrWorkerUser,
+    releaseWaitingAccess,
+    listWaitingHrWorkers,
     updateHrWorker,
     HR_DEPARTMENT_KEYS,
     parseHrAssignment,
@@ -25886,7 +26027,7 @@ module.exports = {
     EXPANSION_TRANSITIONS, listAllExpansionRequests, getExpansionRequestAny, moveExpansionRequest, setExpansionFinalCost, listSaasUserIdsForScreen, publishExpansionNotice,
     LOGIN_RESERVED_SLUGS, defaultLoginDraft, getClientLogin, getClientLoginBySlug, getClientLoginSlugForAlias, listClientLogins, getClientLoginCompany, createClientLogin, saveClientLoginDraft, publishClientLogin, publishClientLoginByClient, restoreClientLoginInitial, getClientLoginIconPng, STORE_STATUSES, loginBundleId, getClientStoreApp, getClientStoreAppBySlug, setClientStoreApp, requestClientStoreApp, removeClientLogin, setClientLoginSlug,
     IMPLEMENTATION_LEVELS, IMPLEMENTATION_TASKS, confirmImplementationFinish, rejectImplementationFinish, publishImplementationNotice, countImplementationUnreadComments, markImplementationTask,
-    listImplementationEventsForClient, addImplementationActivity, updateImplementationActivity, setImplementationActivityStatus, removeImplementationActivity, findImplementationActivity, addImplementationNote, updateImplementationNote, removeImplementationNote, findImplementationNote, logImplementationEvent, IMPLEMENTATION_LEVEL_THREAD, IMPLEMENTATION_NOTE_MAX, listImplementationPeople, getImplementationContracted, getImplementationModel, getImplementationTrainingStats, getImplementation, listImplementationsSummary, listImplementerCandidates, startImplementation, setImplementationImplementer, setImplementationDates, markImplementationLevel,
+    listImplementationEventsForClient, addImplementationActivity, updateImplementationActivity, setImplementationActivityStatus, removeImplementationActivity, findImplementationActivity, addImplementationNote, updateImplementationNote, removeImplementationNote, findImplementationNote, logImplementationEvent, IMPLEMENTATION_LEVEL_THREAD, IMPLEMENTATION_NOTE_MAX, listImplementationPeople, getImplementationContracted, getImplementationModel, getImplementationRelease, getCompanyLock, acceptModelPending, withdrawModelAcceptance, getImplementationTrainingStats, getImplementation, listImplementationsSummary, listImplementerCandidates, startImplementation, setImplementationImplementer, setImplementationDates, markImplementationLevel,
     TRAINING_MODALITIES, TRAINING_STATUSES, listTrainingSessions, listAllTrainingSessions, getTrainingSessionAny, listClientUsersForTraining, listContractedDepartmentKeys, formatClientDateTime, createTrainingSession, updateTrainingSession, setTrainingAttendance, cancelTrainingSession, publishTrainingNotice,
     setUserDefaults,
     getUserUiScale,

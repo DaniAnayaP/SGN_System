@@ -15,7 +15,19 @@ const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': 
 const TYPES = ['site', 'costCenter', 'position', 'person', 'asset'];
 let data = null;
 const view = { type: 'site', issuesOnly: false, selected: '' };
+const day = (at) => { const d = new Date(`${String(at).replace(' ', 'T')}Z`); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX', { day: 'numeric', month: 'short', year: 'numeric' }); };
 
+async function post(path, body) {
+    const res = await fetch(path, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) { const err = new Error(out.message || 'failed'); err.body = out; throw err; }
+    return out;
+}
+function explain(err) {
+    const key = `main.implFinishErr_${err.body && err.body.code}`;
+    const text = Dashboard.t(key);
+    return text !== key ? text : t('main.implFinishErr_default');
+}
 async function getJson(path) {
     const res = await fetch(path, { credentials: 'include', cache: 'no-store' });
     const body = await res.json().catch(() => ({}));
@@ -34,8 +46,8 @@ const dependText = (d) => `${kind(d.type)}: ${dependName(d)}`;
 function head() {
     const stage = data.stage;
     return `<div class="impl-head"><div><h3>${esc(t('main.imodTitle', { client: data.clientName || '' }))}</h3>
-        <span class="impl-sub">${esc(t('main.imodSub'))}</span><span class="impl-sub">${esc(t(`main.imodStageHint_${stage}`))}</span></div>
-        <div><span class="exp-chip exp-chip-${stage === 'released' ? 'approved' : (stage === 'implementing' ? 'negotiating' : 'cancelled')}">${esc(t(`main.imodStage_${stage}`))}</span></div></div>`;
+        <span class="impl-sub">${esc(t('main.imodSub'))}</span><span class="impl-sub">${esc(t(`main.imodStageHint_${stage}`))}</span>${data.release && data.release.releasedAt ? `<span class="impl-sub">${esc(t('main.relReleasedOn', { date: day(data.release.releasedAt) }))}</span>` : ''}</div>
+        <div><span class="exp-chip exp-chip-${stage === 'released' ? 'approved' : (stage === 'implementing' || stage === 'contracted' ? 'negotiating' : 'cancelled')}">${esc(t(`main.imodStage_${stage}`))}</span></div></div>`;
 }
 function kpis() {
     const impl = data.implementation;
@@ -93,17 +105,25 @@ function fichaPanel() {
         ${issues ? `<h5>${esc(t('main.imodIssues'))}</h5><ul class="imod-list imod-issues">${issues}</ul>` : ''}</div>`;
 }
 function pending() {
+    const canAccept = !!(data.release && data.release.open && data.canAccept);
     const groups = data.pending.map((g) => {
         const more = g.count > g.items.length ? `<span class="impl-sub">${esc(t('main.imodMoreN', { n: g.count - g.items.length }))}</span>` : '';
-        return `<li class="imod-pend"><div class="imod-pend-main">${sevChip(g.severity)}<b>${esc(t(`main.imodRule_${g.rule}`))}: ${g.count}</b>
+        const note = g.accepted ? `<span class="impl-sub rel-accepted-note">${esc(t('main.relAcceptedBy', { by: g.accepted.by || '—', date: day(g.accepted.at), note: g.accepted.note }))}</span>` : '';
+        const acting = canAccept ? ImplRelease.actions(g, true) : '';
+        return `<li class="imod-pend"><div class="imod-pend-main">${g.accepted ? `<span class="exp-chip exp-chip-approved">${esc(t('main.relAccepted'))}</span>` : sevChip(g.severity)}<b>${esc(t(`main.imodRule_${g.rule}`))}: ${g.count}</b>
             <span class="impl-sub">${esc(t(`main.imodRuleHint_${g.rule}`))}</span>
-            <span class="imod-pend-items">${g.items.map((i) => `<button type="button" class="imod-link" data-imod-go="${esc(`${g.type}:${i.id}`)}">${esc(i.name)}</button>`).join('')}${more}</span></div>
-            <a class="btn imod-open" href="${esc(g.href)}">${esc(t('main.imodOpen'))}</a></li>`;
+            <span class="imod-pend-items">${g.items.map((i) => `<button type="button" class="imod-link" data-imod-go="${esc(`${g.type}:${i.id}`)}">${esc(i.name)}</button>`).join('')}${more}</span>${note}</div>
+            <div class="rel-actions">${acting}<a class="btn imod-open" href="${esc(g.href)}">${esc(t('main.imodOpen'))}</a></div></li>`;
     }).join('');
     return `<div class="impl-card" data-help-key="imodPending"><h4>${esc(t('main.imodPendingTitle'))}</h4>${groups ? `<ul class="imod-pends">${groups}</ul>` : `<p class="impl-empty">${esc(t('main.imodNoPending'))}</p>`}</div>`;
 }
+// La revisión para liberar (solo mientras la implementación está en curso): los pendientes con sus botones de aceptar están en la lista de abajo.
+function releaseCard() {
+    if (!data.release || !data.release.open) return '';
+    return ImplRelease.card({ release: data.release, pending: data.pending, canAccept: data.canAccept }, { groups: false });
+}
 function render() {
-    $('impl-root').innerHTML = `${head()}${kpis()}<div class="imod-grid">${levels()}${fichasList()}${fichaPanel()}</div>${pending()}`;
+    $('impl-root').innerHTML = `${head()}${kpis()}${releaseCard()}<div class="imod-grid">${levels()}${fichasList()}${fichaPanel()}</div>${pending()}`;
 }
 async function load(quiet) {
     try {
@@ -129,6 +149,11 @@ $('impl-root').addEventListener('click', (event) => {
 $('impl-root').addEventListener('change', (event) => {
     if (event.target && event.target.id === 'imod-issues') { view.issuesOnly = event.target.checked; render(); }
 });
+ImplRelease.configure({
+    accept: (rule, note) => post(`${API}/accept`, { rule, note }), withdraw: (rule) => post(`${API}/withdraw`, { rule }),
+    after: () => load(false), explain,
+});
+ImplRelease.bind($('impl-root'));
 document.addEventListener('dashboard:language-changed', () => { if (data) render(); });
 (async function init() {
     try {

@@ -135,6 +135,7 @@ function plannedLevels(levels) {
 function finishPanel(impl) {
     const f = impl.finish;
     if (!f) return '';
+    const modelBlocked = !!(state.review && !state.review.release.ready && f.status !== 'blocked' && f.status !== 'closed'); // con pendientes del Modelo sin resolver no se confirma
     const sideName = (side) => t(side === 'client' ? 'main.implSideClient' : 'main.implSideSaas');
     const party = (side) => t(side === 'client' ? 'main.implPartyClient' : 'main.implPartySaas');
     const confirmation = (side) => {
@@ -145,6 +146,7 @@ function finishPanel(impl) {
     let status;
     if (f.status === 'closed') status = t('main.implFinishClosed', { date: stampDay(f.closedAt) });
     else if (f.status === 'blocked') status = t('main.implFinishBlocked');
+    else if (modelBlocked) status = t('main.implFinishModel');
     else if (f.missing.length === 2) status = `${t('main.implFinishReady')} · ${t('main.implFinishAwaitingBoth')}`;
     else status = t(f.missing[0] === 'client' ? 'main.implFinishAwaitingClient' : 'main.implFinishAwaitingSaas');
     const tone = { closed: 'approved', blocked: 'cancelled', ready: 'negotiating', awaiting: 'negotiating' }[f.status] || 'cancelled';
@@ -153,7 +155,7 @@ function finishPanel(impl) {
     let buttons = '';
     if (state.canFinalize && f.status !== 'closed') {
         if (f.status === 'blocked') buttons = `<button type="button" class="btn" disabled data-help-key="tiImpl_finBloqueado">${esc(t('main.implFinishTitle'))}</button>`;
-        else buttons = `${f.clientConfirmedAt ? '' : `<button type="button" class="btn" data-impl-fin="confirm" data-help-key="tiImpl_finConfirmar">${esc(t('main.implFinishConfirm'))}</button>`}<button type="button" class="btn btn-secondary" data-impl-fin="reject" data-help-key="tiImpl_finRechazar">${esc(t('main.implFinishReject'))}</button>`;
+        else buttons = `${f.clientConfirmedAt ? '' : `<button type="button" class="btn" data-impl-fin="confirm"${modelBlocked ? ' disabled' : ''} data-help-key="${modelBlocked ? 'tiImpl_finModelo' : 'tiImpl_finConfirmar'}">${esc(t('main.implFinishConfirm'))}</button>`}<button type="button" class="btn btn-secondary" data-impl-fin="reject" data-help-key="tiImpl_finRechazar">${esc(t('main.implFinishReject'))}</button>`;
     }
     return `<div class="impl-card impl-finish" data-help-key="implFinish"><div class="impl-finish-head"><h4>${esc(t('main.implFinishTitle'))}</h4><span class="exp-chip exp-chip-${tone}">${esc(status)}</span></div>${lines}${rejection}${buttons ? `<div class="admin-form-actions">${buttons}</div>` : ''}</div>`;
 }
@@ -165,7 +167,7 @@ function render() {
     const frame = root.querySelector('.impl-frame');
     const scrolled = frame ? frame.scrollLeft : 0; // al abrir o cerrar un nivel el cronograma no se corre de lugar
     root.innerHTML = `<div class="impl-head"><div><h3>${esc(state.clientName)}</h3><span class="impl-sub">${esc(range)}</span><span class="impl-sub">${esc(impl.implementer ? t('main.implImplementer', { name: impl.implementer }) : t('main.implNoImplementer'))}</span></div>${kpis(impl, state.clientName)}</div>
-        <div class="impl-frame" data-help-key="implGantt">${gantt(impl)}</div>${finishPanel(impl)}`;
+        <div class="impl-frame" data-help-key="implGantt">${gantt(impl)}</div>${ImplRelease.card(state.review, { links: true, modelHref: 'OpTIImplModelo.html' })}${finishPanel(impl)}`;
     const framed = root.querySelector('.impl-frame');
     if (framed && scrolled) framed.scrollLeft = scrolled;
     ImplActivities.afterRender(root);
@@ -244,15 +246,22 @@ document.addEventListener('click', async (event) => {
     if (btn.dataset.implFin === 'reject') { openReject(); return; }
     btn.disabled = true;
     try {
-        await post('/api/business/implementation/finish/confirm');
+        const done = await post('/api/business/implementation/finish/confirm');
         Dashboard.showToast(t('main.implFinishDone'), 'success');
+        const peopleText = ImplRelease.peopleNote(done.people);
+        if (peopleText) Dashboard.showToast(peopleText, 'info', { duration: 12000 });
         await refresh(true);
     } catch (err) {
         Dashboard.showToast(finishError(err), 'error');
         btn.disabled = false;
-        if (err.body && ['NOT_READY', 'ALREADY_CONFIRMED', 'CLOSED'].includes(err.body.code)) refresh(true);
+        if (err.body && ['NOT_READY', 'ALREADY_CONFIRMED', 'CLOSED', 'MODEL_PENDING'].includes(err.body.code)) refresh(true);
     }
 });
+ImplRelease.configure({
+    accept: (rule, note) => post('/api/business/implementation/model/accept', { rule, note }), withdraw: (rule) => post('/api/business/implementation/model/withdraw', { rule }),
+    after: () => refresh(true), explain: finishError,
+});
+ImplRelease.bind($('impl-root'));
 async function refresh(quiet) {
     try {
         state = await load();

@@ -341,6 +341,7 @@ const {
     createHrWorker,
     setHrWorkerJobPosition,
     activateHrWorkerUser,
+    releaseWaitingAccess,
     updateHrWorker,
     parseHrAssignment,
     serializeHrAssignment,
@@ -631,7 +632,7 @@ const {
     EXPANSION_TRANSITIONS, listAllExpansionRequests, getExpansionRequestAny, moveExpansionRequest, setExpansionFinalCost, listSaasUserIdsForScreen, publishExpansionNotice,
     LOGIN_RESERVED_SLUGS, defaultLoginDraft, getClientLogin, getClientLoginBySlug, getClientLoginSlugForAlias, listClientLogins, getClientLoginCompany, createClientLogin, saveClientLoginDraft, publishClientLogin, publishClientLoginByClient, restoreClientLoginInitial, getClientLoginIconPng, STORE_STATUSES, loginBundleId, getClientStoreApp, getClientStoreAppBySlug, setClientStoreApp, requestClientStoreApp, removeClientLogin, setClientLoginSlug,
     IMPLEMENTATION_LEVELS, IMPLEMENTATION_TASKS, confirmImplementationFinish, rejectImplementationFinish, publishImplementationNotice, countImplementationUnreadComments, markImplementationTask,
-    listImplementationEventsForClient, addImplementationActivity, updateImplementationActivity, setImplementationActivityStatus, removeImplementationActivity, findImplementationActivity, addImplementationNote, updateImplementationNote, removeImplementationNote, findImplementationNote, logImplementationEvent, IMPLEMENTATION_LEVEL_THREAD, IMPLEMENTATION_NOTE_MAX, listImplementationPeople, getImplementationContracted, getImplementationModel, getImplementationTrainingStats, getImplementation, listImplementationsSummary, listImplementerCandidates, startImplementation, setImplementationImplementer, setImplementationDates, markImplementationLevel,
+    listImplementationEventsForClient, addImplementationActivity, updateImplementationActivity, setImplementationActivityStatus, removeImplementationActivity, findImplementationActivity, addImplementationNote, updateImplementationNote, removeImplementationNote, findImplementationNote, logImplementationEvent, IMPLEMENTATION_LEVEL_THREAD, IMPLEMENTATION_NOTE_MAX, listImplementationPeople, getImplementationContracted, getImplementationModel, getImplementationRelease, getCompanyLock, acceptModelPending, withdrawModelAcceptance, getImplementationTrainingStats, getImplementation, listImplementationsSummary, listImplementerCandidates, startImplementation, setImplementationImplementer, setImplementationDates, markImplementationLevel,
     TRAINING_MODALITIES, TRAINING_STATUSES, listTrainingSessions, listAllTrainingSessions, getTrainingSessionAny, listClientUsersForTraining, listContractedDepartmentKeys, formatClientDateTime, createTrainingSession, updateTrainingSession, setTrainingAttendance, cancelTrainingSession, publishTrainingNotice,
     setUserDefaults,
     getUserUiScale,
@@ -1277,6 +1278,8 @@ app.get('/api/me/business-profile', requireAuth, (req, res) => {
     if (!profile) return res.status(404).json({ message: 'User not found.' });
     // Las columnas que el árbol conoce en cada tabla: la tabla solo revisa los permisos de Opciones de Búsqueda de esas (ver hasColumnSearchGrant en Dashboard.js).
     profile.searchGatedColumns = getSearchGatedColumns();
+    // Compañía «en implementación» (Modelo vivo, pieza 2b): Operaciones y Gestión salen con candado en el menú hasta liberarla; exceptHrefs son las pantallas con las que se arma la compañía y siguen abiertas.
+    profile.companyLock = getCompanyLock(req.user.clientId);
     res.json({ profile });
 });
 
@@ -1896,12 +1899,22 @@ const IMPL_ERRORS = {
     RANGE: [400, 'El fin no puede ir antes del inicio.'], LEVEL_NA: [409, 'Ese nivel quedó «No aplica»: ya no se le agregan actividades, notas ni comentarios.'],
     // notas de cada nivel
     NOTE_REQUIRED: [400, 'Escribe la nota.'], NOTE_TOO_LONG: [400, `La nota no puede pasar de ${IMPLEMENTATION_NOTE_MAX} letras.`], NOTE_NOT_FOUND: [404, 'Esa nota no existe.'],
+    // liberar la compañía (Modelo vivo, pieza 2): la revisión del Modelo y los pendientes menores aceptados con nota
+    MODEL_PENDING: [409, 'Todavía hay pendientes del Modelo: los críticos se resuelven y los menores se resuelven o se aceptan con una nota.'],
+    RULE: [400, 'Ese pendiente no se puede aceptar: solo los menores.'], ACCEPT_NOTE: [400, 'Escribe por qué se acepta este pendiente.'], NOTHING_PENDING: [409, 'Ese pendiente ya no está.'],
 };
 const implFail = (res, result) => { const [status, message] = IMPL_ERRORS[result.error] || [400, 'No se pudo hacer.']; return res.status(status).json({ message, code: result.error, key: result.key }); };
 const saasImplHasScreen = (req) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === SAAS_IMPL_ITEM);
 const saasImplCan = (req, key) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), SAAS_IMPL_ITEM, SAAS_IMPL_LEAVES[key]);
 const implLevelEs = (impl, key) => { const l = impl.levels.find((x) => x.key === key); return `Nivel ${l ? l.position : '?'} · ${IMPL_LEVEL_ES[key] || key}`; };
 const implDatesEs = (level) => (level.startDate ? `${level.startDate} → ${level.endDate}` : 'Sin fechas');
+// La revisión del Modelo para liberar (Modelo vivo, pieza 2): los pendientes críticos y menores, y cuáles menores ya se aceptaron con nota. Solo se calcula cuando todos los niveles están completos (es cuando importa) para no leer el Modelo de más.
+// canAccept = quien pregunta puede aceptar menores con nota (en el cliente, quien finaliza la implementación; en SaaS, quien confirma la finalización).
+function implReviewPayload(impl, clientId, canAccept) {
+    if (!impl || impl.status !== 'active' || !impl.finish || !impl.finish.canFinalize) return null;
+    const model = getImplementationModel(clientId);
+    return model ? { release: model.release, pending: model.pending, canAccept: !!canAccept } : null;
+}
 // La implementación con lo que ESTA cuenta puede hacer en cada nivel (completar, «No aplica» o reabrir) según el orden y sus botones.
 function saasImplDetail(req, clientId) {
     const impl = getImplementation(clientId);
@@ -1927,7 +1940,7 @@ function saasImplDetail(req, clientId) {
         implDecorateActivities(impl, { side: 'saas', canAdd: can.mark, isAdmin: false, userId: req.user.sub });
         implDecorateUnread(impl, clientId, req.user.sub);
     }
-    return { client: { id: clientId, name: client ? client.company_name : '' }, implementation: impl, can, implementers: can.start || can.edit ? listImplementerCandidates(SAAS_IMPL_ITEM) : [], people: impl ? listImplementationPeople(clientId) : [] };
+    return { client: { id: clientId, name: client ? client.company_name : '' }, implementation: impl, review: implReviewPayload(impl, clientId, !!can.finish), can, implementers: can.start || can.edit ? listImplementerCandidates(SAAS_IMPL_ITEM) : [], people: impl ? listImplementationPeople(clientId) : [] };
 }
 function implLog(req, clientId, action, fieldKey, oldText, newText) {
     const client = getClientById(clientId);
@@ -2096,12 +2109,37 @@ function implFinishApply(req, res, clientId, side, kind, note) {
     }
     return result;
 }
-app.post('/api/business/implementation/finish/confirm', requireAuth, (req, res) => {
+// Al liberar la compañía (Modelo vivo, pieza 2c), las personas que estaban «en espera» reciben su acceso: se les emite su contraseña y se manda a su correo personal, igual que «Activar» en Mi Recurso Humano. Las que no tienen correo personal (o cuyo envío falla)
+// quedan inactivas con su botón «Activar» de siempre. Queda en el historial de SaaS (una línea con las cuentas) y de Mi Recurso Humano (cada persona). Regresa las cuentas { sent, noEmail, failed, skipped } o null si nadie estaba en espera.
+async function releaseWaitingPeople(req, clientId) {
+    try {
+        const companyName = (getClientById(clientId) || {}).company_name || '';
+        const summary = await releaseWaitingAccess(clientId, async (person, generated) => {
+            const emailSent = await sendMail({
+                to: person.email,
+                subject: `Acceso a SGN — ${person.name}`,
+                text: `Tu compañía${companyName ? ` (${companyName})` : ''} ya está liberada y se activó tu cuenta en SGN.\n\nUsuario: ${generated.username}\nContraseña: ${generated.password}\n\n`
+                    + 'Guarda esta contraseña en un lugar seguro — no se puede recuperar después de este correo.',
+            });
+            logTableChange({
+                clientId, tableKey: 'mi-recurso-humano', recordId: person.id, recordLabel: person.name, action: 'update', fieldKey: 'main.colHrUserActivated',
+                oldValue: '—', newValue: generated.username, changedBy: changedByLabel(req),
+            });
+            return emailSent;
+        });
+        const total = summary.sent + summary.noEmail + summary.failed + summary.skipped;
+        if (!total) return null;
+        implLog(req, clientId, 'update', 'main.implHistPeople', '', `Accesos entregados: ${summary.sent} · sin correo personal: ${summary.noEmail} · no se pudieron enviar: ${summary.failed}${summary.skipped ? ` · sin estatus activo: ${summary.skipped}` : ''}`);
+        return summary;
+    } catch (err) { console.error('Liberación: no se pudieron entregar los accesos en espera', err && err.message); return null; }
+}
+app.post('/api/business/implementation/finish/confirm', requireAuth, async (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     if (!implFinishCan(req)) return res.status(403).json({ message: 'No tienes permiso para finalizar la implementación.', code: 'FORBIDDEN' });
     const result = implFinishApply(req, res, req.user.clientId, 'client', 'confirm');
     if (result.error) return;
-    res.json({ implementation: result.implementation, closed: result.closed, canFinalize: true });
+    const people = result.closed ? await releaseWaitingPeople(req, req.user.clientId) : null;
+    res.json({ implementation: result.implementation, closed: result.closed, canFinalize: true, people });
 });
 app.post('/api/business/implementation/finish/reject', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
@@ -2110,12 +2148,13 @@ app.post('/api/business/implementation/finish/reject', requireAuth, (req, res) =
     if (result.error) return;
     res.json({ implementation: result.implementation, canFinalize: true });
 });
-app.post('/api/admin/implementations/:clientId/finish/confirm', requireAuth, requireAdmin, (req, res) => {
+app.post('/api/admin/implementations/:clientId/finish/confirm', requireAuth, requireAdmin, async (req, res) => {
     const client = implGate(req, res, 'finish');
     if (!client) return;
     const result = implFinishApply(req, res, client.id, 'saas', 'confirm');
     if (result.error) return;
-    res.json(saasImplDetail(req, client.id));
+    const people = result.closed ? await releaseWaitingPeople(req, client.id) : null;
+    res.json({ ...saasImplDetail(req, client.id), people });
 });
 app.post('/api/admin/implementations/:clientId/finish/reject', requireAuth, requireAdmin, (req, res) => {
     const client = implGate(req, res, 'rejectFinish');
@@ -2132,7 +2171,7 @@ function implClientPayload(req) {
     const impl = getImplementation(clientId);
     const who = implActivityWho(req);
     if (impl) { implDecorateActivities(impl, who); implDecorateUnread(impl, clientId, req.user.sub); }
-    const out = { clientName: client ? client.company_name : '', implementation: impl, canFinalize: implFinishCan(req), canAddActivities: who.canAdd, people: impl ? listImplementationPeople(clientId) : [] };
+    const out = { clientName: client ? client.company_name : '', implementation: impl, canFinalize: implFinishCan(req), review: implReviewPayload(impl, clientId, implFinishCan(req)), canAddActivities: who.canAdd, people: impl ? listImplementationPeople(clientId) : [] };
     // Sin implementación iniciada, el Cronograma muestra los niveles de la plantilla en gris (nada de ninguna compañía): su orden y cuáles son opcionales.
     if (!impl) out.plannedLevels = IMPLEMENTATION_LEVELS.map((l, i) => ({ position: i + 1, key: l.key, optional: !!l.optional }));
     return out;
@@ -2170,7 +2209,39 @@ app.get('/api/business/implementation/contracted', requireAuth, (req, res) => {
 app.get('/api/business/implementation/model', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
-    res.json(getImplementationModel(req.user.clientId));
+    res.json({ ...getImplementationModel(req.user.clientId), canAccept: implFinishCan(req) });
+});
+// Aceptar un pendiente MENOR con una nota («Pendiente aceptado») o deshacerlo (pieza 2, Liberar). Lo hace quien puede finalizar la implementación (administrador de la compañía o quien tenga «Finalizar implementación»); SaaS lo hace desde su pantalla.
+function implModelAcceptApply(req, res, clientId, kind, rule, note, side) {
+    const by = changedByLabel(req);
+    const result = kind === 'accept' ? acceptModelPending(clientId, String(rule || ''), note, by) : withdrawModelAcceptance(clientId, String(rule || ''), by);
+    if (result.error) { implFail(res, result); return null; }
+    implLog(req, clientId, 'update', kind === 'accept' ? 'main.implHistModelAccept' : 'main.implHistModelWithdraw', '', kind === 'accept' ? `${rule}: ${String(note).replace(/\s+/g, ' ').trim().slice(0, 200)} (${IMPL_SIDE_ES[side]})` : `${rule} (${IMPL_SIDE_ES[side]})`);
+    return result;
+}
+app.post('/api/business/implementation/model/accept', requireAuth, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    if (!implFinishCan(req)) return res.status(403).json({ message: 'No tienes permiso para aceptar pendientes.', code: 'FORBIDDEN' });
+    const result = implModelAcceptApply(req, res, req.user.clientId, 'accept', (req.body || {}).rule, (req.body || {}).note, 'client');
+    if (result) res.json(result);
+});
+app.post('/api/business/implementation/model/withdraw', requireAuth, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    if (!implFinishCan(req)) return res.status(403).json({ message: 'No tienes permiso para aceptar pendientes.', code: 'FORBIDDEN' });
+    const result = implModelAcceptApply(req, res, req.user.clientId, 'withdraw', (req.body || {}).rule, '', 'client');
+    if (result) res.json(result);
+});
+app.post('/api/admin/implementations/:clientId/model/accept', requireAuth, requireAdmin, (req, res) => {
+    const client = implGate(req, res, 'finish');
+    if (!client) return;
+    const result = implModelAcceptApply(req, res, client.id, 'accept', (req.body || {}).rule, (req.body || {}).note, 'saas');
+    if (result) res.json(saasImplDetail(req, client.id));
+});
+app.post('/api/admin/implementations/:clientId/model/withdraw', requireAuth, requireAdmin, (req, res) => {
+    const client = implGate(req, res, 'finish');
+    if (!client) return;
+    const result = implModelAcceptApply(req, res, client.id, 'withdraw', (req.body || {}).rule, '', 'saas');
+    if (result) res.json(saasImplDetail(req, client.id));
 });
 // Historial de la implementación (pieza 3b del Cronograma, solo consulta): lo que pasó en la implementación de la compañía, del más nuevo al más viejo, con las 13 columnas de Control Interno que lleva toda tabla (la fecha y la hora son
 // las del evento, en la zona de la compañía). Cualquier usuario de la compañía con la pantalla lo consulta.
@@ -6917,6 +6988,9 @@ app.patch('/api/business/users/:id', requireAuth, requireClientAdmin, (req, res)
     if (typeof active !== 'boolean') {
         return res.status(400).json({ message: 'active must be a boolean.' });
     }
+    // una persona «en espera» (pieza 2c) no se habilita a mano: recibe su acceso al liberar la compañía
+    const waitingRow = active ? listBusinessUsers(req.user.clientId).find((u) => u.id === user.id) : null;
+    if (waitingRow && waitingRow.accessWaiting) return res.status(409).json({ message: 'Esta persona está en espera: recibirá su acceso cuando se libere la compañía.', code: 'WAITING' });
     setUserActive(req.params.id, active);
     if (!!user.active !== active) {
         logBusinessChange(req, 'usuarios', user.id, user.name || user.username, 'business.accesosOperationalStatusCol', user.active ? 'Activo' : 'Inactivo', active ? 'Activo' : 'Inactivo');
@@ -23091,6 +23165,8 @@ function mapHrWorker(row, pendingByRecord, companyName) {
         // NULL (no linked account, shouldn't happen for anything created
         // after this feature shipped) reads as false, same as inactive.
         userActive: !!row.userActive,
+        // «En espera» (pieza 2c): se dio de alta con la compañía en implementación; recibe su acceso al liberarla
+        accessWaiting: !!row.access_waiting,
         pendingFields: pendingByRecord?.get(row.id) || [],
         ...getSystemColumnsForRecord({
             companyName,
@@ -23270,6 +23346,8 @@ app.patch('/api/business/hr-workers/:id', requireAuth, (req, res) => {
 app.post('/api/business/hr-workers/:id/activate-user', requireAuth, requireClientAdmin, async (req, res) => {
     const existing = getHrWorkerById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Worker not found.' });
+    // En espera (Modelo vivo, pieza 2c): la compañía sigue en implementación; la persona recibe su acceso cuando se libere
+    if (existing.access_waiting) return res.status(409).json({ message: 'Esta persona está en espera: recibirá su acceso cuando se libere la compañía.', code: 'WAITING' });
     const generated = await activateHrWorkerUser(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!generated) return res.status(409).json({ message: 'This worker has no linked account.' });
     const emailSent = await sendMail({
@@ -23305,6 +23383,7 @@ app.post('/api/business/hr-workers/:id/activate-user', requireAuth, requireClien
 app.post('/api/business/hr-workers/:id/resend-credentials-email', requireAuth, requireClientAdmin, async (req, res) => {
     const existing = getHrWorkerById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Worker not found.' });
+    if (existing.access_waiting) return res.status(409).json({ message: 'Esta persona está en espera: recibirá su acceso cuando se libere la compañía.', code: 'WAITING' }); // resend-waiting-guard
     const generated = await activateHrWorkerUser(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!generated) return res.status(409).json({ message: 'This worker has no linked account.' });
     const emailSent = await sendMail({

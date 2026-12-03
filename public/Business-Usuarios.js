@@ -676,7 +676,14 @@ function renderUsersTable() {
         opToggleBtn.type = 'button';
         opToggleBtn.className = 'admin-icon-btn';
         const isForcedByHr = user.hrStatusEffect === 'suspended' || user.hrStatusEffect === 'inactive';
-        if (isForcedByHr) {
+        if (user.accessWaiting) {
+            // En espera (Modelo vivo, pieza 2c): recibe su acceso al liberar la compañía, no se habilita a mano
+            opToggleBtn.disabled = true;
+            opToggleBtn.innerHTML = '<i class="bx bx-time-five" aria-hidden="true"></i>';
+            opToggleBtn.setAttribute('aria-label', Dashboard.t('main.hrAccessWaitingHint'));
+            opToggleBtn.title = Dashboard.t('main.hrAccessWaitingHint');
+            opToggleBtn.setAttribute('data-help-key', 'hrAccessWaiting');
+        } else if (isForcedByHr) {
             opToggleBtn.disabled = true;
             opToggleBtn.innerHTML = '<i class="bx bx-lock-alt" aria-hidden="true"></i>';
             opToggleBtn.setAttribute('aria-label', Dashboard.t('business.accesosOperationalLocked'));
