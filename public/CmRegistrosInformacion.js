@@ -419,14 +419,17 @@ function dataColumns(periods) {
 // ---- el formato de cada columna en pantalla (menú ⋮ del encabezado; ver FlexFormat.js): vale para todas las cargas de esa columna (se empareja por el nombre) y el Excel que se descarga sale igual ----
 const fmtKey = (name) => String(name == null ? '' : name).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim().slice(0, 80);
 const fmtSaveTimers = new Map();
-function saveColumnFormat(col, f) {
+const fmtNeedsReload = new Set(); // columnas cuyo tipo de dato cambió y esperan a guardarse para volver a leer los datos
+function saveColumnFormat(col, f, typeChanged) {
     const key = fmtKey(col.name);
+    if (typeChanged) fmtNeedsReload.add(key);
     clearTimeout(fmtSaveTimers.get(key));
     fmtSaveTimers.set(key, setTimeout(async () => {
         try {
             const res = await fetch(`${API}/${encodeURIComponent(st.key)}/format/column`, { method: window.FlexFormat.hasFormat(f) ? 'PUT' : 'DELETE', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: col.name, format: f }) });
             if (!res.ok) throw new Error('save failed');
-        } catch (err) { Dashboard.showToast(t('main.fmtSaveError'), 'error'); }
+            if (fmtNeedsReload.delete(key)) refreshData(); // el tipo cambió: los datos se leen con el tipo nuevo
+        } catch (err) { fmtNeedsReload.delete(key); Dashboard.showToast(t('main.fmtSaveError'), 'error'); }
     }, 350));
 }
 // ---- el CONTORNO de cada clasificación (Daniel, 2026-11-30, «igual por categoría»): el ⋮ de su franja abre el panel de bordes del bloque completo (con «Aplicar también a…» otras clasificaciones); se guarda con el formato del registro y baja al Excel ----
@@ -517,15 +520,22 @@ function setupFlexFormat(table, body) {
         btn.addEventListener('click', (event) => {
             event.stopPropagation();
             const current = (st.data && st.data.columns.find((x) => x.key === c.key)) || c;
+            const boxCtl = {}; // lo que el cuadro le da al recuadro propio (cambiar el formato, leer el de ahora)
+            const box = current.id ? columnBoxNode(current, boxCtl) : null; // «Esta columna»: clasificación, papel y tipo de dato (Daniel, 2026-12-03)
             FF.openMenu({
                 anchor: btn,
                 title: t('main.fmtTitle', { name: current.label }),
+                subtitle: box ? [t(`main.flexRoleS_${current.group === 'key' ? 'key' : (current.group === 'data' ? 'data' : 'value')}`), current.cls || ''].filter(Boolean).join(' · ') : '',
+                extra: box ? (ctl) => { Object.assign(boxCtl, ctl); return box.node; } : null,
+                onClose: box ? box.release : null,
                 f: current.fmt,
+                typed: true, // «Número» pasa a «Formato» y sus opciones siguen al tipo de dato de la columna
                 onCollapse: Dashboard.collapseColumn ? () => Dashboard.collapseColumn(DATA_TABLE, c.key) : null, // «Contraer columna»: la tira angosta (Dashboard.js)
                 onChange: (f) => {
                     const key = fmtKey(current.name);
+                    const typeWas = (st.data.columns.find((x) => fmtKey(x.name) === key && x.fmt) || { fmt: {} }).fmt.type || '';
                     st.data.columns.forEach((x) => { if (fmtKey(x.name) === key) { if (FF.hasFormat(f)) x.fmt = { ...f }; else delete x.fmt; FF.restyleColumn(table, x, lang()); } });
-                    saveColumnFormat(current, f);
+                    saveColumnFormat(current, f, (f.type || '') !== typeWas);
                 },
             });
         });
@@ -1054,6 +1064,189 @@ function errorTextOf(err) {
     if (body.code === 'DISK_FULL' && Number.isFinite(body.freeMb)) return t('main.regErr_DISK_FULL_N', { free: body.freeMb, reusable: body.reusableMb || 0 });
     return ['IMPORT_FILE', 'IMPORT_EMPTY', 'IMPORT_TOO_BIG', 'IMPORT_DAY', 'IMPORT_DAY_FUTURE', 'REG_FORBIDDEN', 'REG_BUSY', 'COST_CENTER_REQUIRED', 'IMPORT_ERROR', 'DISK_FULL', 'FLEX_CONFIG', 'FLEX_DUP_NAME', 'FLEX_NO_KEY', 'IMPORT_STAMP', 'IMPORT_TOO_MANY_COLUMNS'].includes(body.code) ? t(`main.regErr_${body.code}`) : t('admin.saveError');
 }
+// ---- El panel que REVISA un cambio de papel (llave o dato) lo comparten la ventana «Columnas del registro» y el ⋮ de la columna (Daniel, 2026-12-03). c = { id, name, role }, r = { to, step, chk, err }. No cambia nada: solo cuenta lo que pasaría. ----
+const roleNameOf = (r) => t(r === 'key' ? 'main.regRoleKey' : 'main.regRoleData');
+const plural = (key, n, params) => t(n === 1 ? `${key}1` : key, params); // singular («1 renglón») o plural
+function roleReviewHtml(c, r) {
+    const toKey = r.to === 'key';
+    const head = `<h4>${esc(t('main.regRoleTitle', { name: c.name, from: roleNameOf(c.role), to: roleNameOf(r.to) }))}</h4>`;
+    const box = (kind, title, text) => `<div class="reg-cm-res${kind ? ` is-${kind}` : ''}"><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
+    const cancel = `<button type="button" class="btn btn-secondary" data-cm="role-cancel">${esc(t('main.regCancel'))}</button>`;
+    let inner;
+    if (r.step === 'check') inner = box('', t('main.regRoleChecking'), t('main.regRoleCheckingNote'));
+    else if (r.step === 'work') inner = `${box('', t('main.regRoleWorking'), t('main.regRoleWorkingNote'))}<div class="reg-cm-prog" aria-hidden="true"><i></i></div>`;
+    else if (r.step === 'error') inner = `${box('bad', r.err, '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel" data-help-key="regInfo_understood">${esc(t('main.regRoleUnderstood'))}</button></div>`;
+    else {
+        const k = r.chk;
+        const lines = `<ul><li>${esc(plural(toKey ? 'main.regRoleRowsKey' : 'main.regRoleRowsData', k.changing, { n: num(k.changing), name: c.name }))}</li><li>${esc(t('main.regRoleNoMerge'))}</li>${k.analyses && k.analyses.length ? `<li>${esc(t(k.analyses.length === 1 ? 'main.regRoleAnalyses1' : 'main.regRoleAnalyses', { n: num(k.analyses.length), names: k.analyses.slice(0, 4).join(', ') }))}</li>` : ''}</ul>`;
+        if (k.clash > 0) {
+            const exRows = (k.examples || []).map((x) => `<tr><td class="reg-cm-mono">${esc(x.key)}</td><td>${esc(x.values.map((v) => (v === '' ? '—' : v)).join(' · '))}</td></tr>`).join('');
+            inner = `<div class="reg-cm-res is-bad"><b>${esc(plural('main.regRoleClashTitle', k.clash, { n: num(k.clash) }))}</b><span>${esc(t('main.regRoleClashText', { name: c.name }))}</span></div>`
+                + `<table class="reg-cm-ex"><thead><tr><th>${esc(t('main.regRoleClashKey'))}</th><th>${esc(t('main.regRoleClashVals', { name: c.name }))}</th></tr></thead><tbody>${exRows}</tbody></table>`
+                + `<p class="reg-cm-note">${esc(t('main.regRoleClashNote', { shown: num((k.examples || []).length), n: num(k.clash) }))}</p>`
+                + `<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-xl" data-help-key="regInfo_roleXl">${esc(t('main.regRoleDownload'))}</button>${cancel}</div>`;
+        } else if (k.noKey > 0) inner = `${box('bad', t('main.regRoleErr_FLEX_LAST_KEY'), '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel" data-help-key="regInfo_understood">${esc(t('main.regRoleUnderstood'))}</button></div>`;
+        else if (k.empty > 0) inner = `<div class="reg-cm-res is-warn"><b>${esc(plural('main.regRoleEmptyTitle', k.empty, { n: num(k.empty), name: c.name }))}</b><span>${esc(t('main.regRoleEmptyText'))}</span>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go-anyway" data-help-key="regInfo_roleGoAnyway">${esc(t('main.regRoleGoAnyway'))}</button>${cancel}</div>`;
+        else inner = `<div class="reg-cm-res is-ok"><b>${esc(t('main.regRoleOkTitle'))}</b>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go" data-help-key="regInfo_roleGo">${esc(t(toKey ? 'main.regRoleGoKey' : 'main.regRoleGoData'))}</button>${cancel}<span class="reg-cm-note">${esc(t('main.regRoleTakes'))}</span></div>`;
+    }
+    return `<div class="reg-cm-rev" id="reg-cm-rev" role="region" aria-label="${esc(t('main.regRoleRegion'))}">${head}${inner}</div>`;
+}
+const roleErrorText = (e) => { const code = e && e.body && e.body.code; return ['FLEX_LAST_KEY', 'FLEX_ROLE_LOCKED', 'FLEX_ROLE_SAME', 'FLEX_KEY_CLASH', 'REG_BUSY', 'BAD_COLUMN'].includes(code) ? t(`main.regRoleErr_${code}`) : t('admin.saveError'); };
+
+// ---- «Esta columna» en el ⋮ del encabezado (Daniel, 2026-12-03, «Sí a las recomendaciones»): cambiar la CLASIFICACIÓN y el PAPEL (llave o dato) de una columna sin salir de la tabla. Es lo mismo que ya hace «Columnas del registro»
+// (mismas rutas, mismo revisor del cambio de papel, mismo permiso: quien puede cargar un Excel); aquí solo se llama desde el ⋮. Vale para todos y en todas las cargas; no toca ningún dato. Una clasificación o un papel nuevos cambian
+// la estructura de la tabla (bandas, llaves): al guardar, la pantalla se arma de nuevo, como al cerrar «Columnas del registro». Las columnas de valor (Columna nueva) no cambian de papel: se define al cargar. ----
+function regBoxClassCtx(box) {
+    const body = st.data;
+    const reserved = {};
+    const known = () => (body && body.classes) || [];
+    const stats = () => {
+        const m = new Map();
+        known().forEach((x) => { const f = foldClassName(x.name); if (f) m.set(f, { name: String(x.name).trim(), n: 0, color: CLASS_COLORS[x.color] || null }); });
+        ((body && body.columns) || []).forEach((c) => { const g = c.kind === 'carga' || !c.cls ? null : m.get(foldClassName(c.cls)); if (g) g.n += 1; });
+        return [...m.values()];
+    };
+    const nextColor = () => { const used = new Set([...known().map((x) => x.color), ...Object.values(reserved)]); for (let i = 0; i < CLASS_COLORS.length; i += 1) if (!used.has(i)) return i; return 0; };
+    const colorOf = (name) => { const f = foldClassName(name); if (!f) return null; const k = known().find((x) => foldClassName(x.name) === f); if (k && Number.isInteger(k.color)) return k.color; return reserved[f] !== undefined ? reserved[f] : nextColor(); };
+    return { ctx: { t, esc, CLASS_COLORS, classStats: stats, nextClassColor: nextColor, reserveClassColor: (name, idx) => { if (Number.isInteger(idx)) reserved[foldClassName(name)] = idx; } }, colorOf, el: box };
+}
+function columnBoxNode(current, ctl) {
+    const canEdit = !!st.canExcel;
+    const FT = window.FlexTypes;
+    const typeList = FT ? FT.typesFor(current.kind) : [];
+    const typeNow = () => (ctl && ctl.get && ctl.get().type) || (current.fmt && current.fmt.type) || '';
+    const group = current.group === 'key' ? 'key' : (current.group === 'data' ? 'data' : 'value');
+    const roleBtn = canEdit && String(current.id).startsWith('c:') && group !== 'value';
+    const wrap = document.createElement('div');
+    wrap.className = 'reg-fm-g reg-colbox';
+    wrap.setAttribute('data-help-key', 'regColumnaEsta');
+    const roleLabel = t(`main.flexRoleS_${group}`);
+    const roleCell = roleBtn
+        ? `<button type="button" class="reg-cm-role reg-cm-role-${group}" data-cb="role" title="${esc(t('main.regRoleBtnTitle'))}" data-help-key="regColumnasPapel">${esc(roleLabel)} ▾</button>`
+        : `<span class="reg-tb-role" data-help-key="regColumnasPapel">${esc(roleLabel)}</span>${group === 'value' ? `<span class="reg-colbox-note">${esc(t('main.regBoxRoleValue'))}</span>` : ''}`;
+    wrap.innerHTML = `<small>${esc(t('main.regBoxTitle'))}</small>
+        <div class="reg-colbox-r"><label for="reg-cb-cls">${esc(t('main.regColClass'))}</label><div class="reg-colbox-cl"><input type="text" id="reg-cb-cls" class="reg-cm-in" list="reg-cb-cls-list" maxlength="40" value="${esc(current.cls || '')}" placeholder="${esc(t('main.flexClsNone'))}" data-help-key="regColumnasClasificacion"${canEdit ? '' : ' disabled'}><span class="reg-colbox-dot" aria-hidden="true"></span></div></div>
+        <div class="reg-colbox-r"><span class="reg-colbox-lab">${esc(t('main.regBoxRole'))}</span><div class="reg-colbox-cl">${roleCell}</div></div>
+        ${typeList.length ? `<div class="reg-colbox-r"><label for="reg-cb-type">${esc(t('main.regBoxType'))}</label><div class="reg-colbox-cl"><select id="reg-cb-type" class="reg-cm-in" data-help-key="regColumnaTipo">${['', ...typeList].map((x) => `<option value="${x}"${typeNow() === x ? ' selected' : ''}>${esc(t(x ? `main.regType_${x}` : 'main.regType_auto'))}</option>`).join('')}</select></div></div><p class="reg-colbox-note reg-colbox-typenote" role="status" hidden></p>` : ''}
+        ${canEdit ? '' : `<p class="reg-colbox-note">${esc(t('main.regBoxNoEdit'))}</p>`}<p class="reg-colbox-note reg-colbox-state" role="status" hidden></p>`;
+    const input = wrap.querySelector('#reg-cb-cls');
+    const dot = wrap.querySelector('.reg-colbox-dot');
+    const state = wrap.querySelector('.reg-colbox-state');
+    const picker = regBoxClassCtx(wrap);
+    const paintDot = () => { const idx = picker.colorOf(input.value); dot.style.background = idx === null || idx === undefined ? 'transparent' : CLASS_COLORS[idx]; dot.hidden = idx === null || idx === undefined; };
+    paintDot();
+    if (window.AnClassPicker && canEdit) window.AnClassPicker.setContext(picker.ctx, wrap);
+    const say = (text) => { state.textContent = text; state.hidden = !text; };
+    input.addEventListener('change', async () => {
+        const cls = input.value.trim();
+        if ((current.cls || '') === cls) { paintDot(); return; }
+        const color = cls ? picker.colorOf(cls) : null;
+        paintDot();
+        wrap.classList.add('reg-colbox-busy'); say(t('main.regBoxSaving'));
+        try {
+            await sendRegistry('PUT', `${API}/${encodeURIComponent(st.key)}/columns`, { changes: [{ id: current.id, cls, color }] });
+            location.reload(); // las bandas y los colores se arman de nuevo
+        } catch (e) {
+            const code = e && e.body && e.body.code;
+            input.value = current.cls || ''; paintDot();
+            wrap.classList.remove('reg-colbox-busy');
+            say(['FLEX_DUP_NAME', 'FLEX_NO_NAME', 'FLEX_NAME_LOCKED', 'REG_BUSY'].includes(code) ? t(`main.regColsErr_${code}`) : t('admin.saveError'));
+        }
+    });
+    const rb = wrap.querySelector('[data-cb="role"]');
+    if (rb) rb.addEventListener('click', () => { if (window.FlexFormat) window.FlexFormat.closeMenu(); openRoleDialog(current); });
+    // «Tipo de dato» (Daniel, 2026-12-03): cómo se LEE lo que trae la columna (Automático, Texto, Número, Fecha, Fecha y hora, Hora). No reescribe nada de lo guardado; lo que no se puede leer queda como venía, en gris y sin sumarse.
+    // Se guarda con el formato de la columna (para todos, y el Excel lo respeta); aquí se revisa cuántas celdas no se leen con el tipo elegido.
+    const typeSel = wrap.querySelector('#reg-cb-type');
+    const typeNote = wrap.querySelector('.reg-colbox-typenote');
+    let typeSeq = 0;
+    const checkType = async (type) => {
+        const seq = ++typeSeq;
+        if (!typeNote) return;
+        if (!type) { typeNote.hidden = true; return; }
+        typeNote.hidden = false; typeNote.textContent = t('main.regTypeChecking');
+        try {
+            const res = await fetch(`${API}/${encodeURIComponent(st.key)}/columns/type-check?col=${encodeURIComponent(current.key)}&type=${encodeURIComponent(type)}&lang=${lang()}&tz=${tzOffset()}`, { credentials: 'include' });
+            if (!res.ok) throw new Error('check failed');
+            const out = await res.json();
+            if (seq !== typeSeq) return;
+            const typeName = t(`main.regType_${type}`);
+            typeNote.classList.toggle('reg-colbox-warn', out.unreadable > 0);
+            typeNote.textContent = out.unreadable > 0
+                ? `${plural('main.regTypeUnreadable', out.unreadable, { n: num(out.unreadable), type: typeName })}${out.samples && out.samples.length ? ` ${t('main.regTypeExamples', { list: out.samples.map((x) => `«${x}»`).join(', ') })}` : ''}`
+                : (out.filled ? t('main.regTypeAllRead', { type: typeName }) : t('main.regTypeNoData'));
+        } catch (err) { if (seq === typeSeq) typeNote.hidden = true; }
+    };
+    if (typeSel) {
+        if (typeNow()) checkType(typeNow());
+        typeSel.addEventListener('change', () => {
+            const type = typeSel.value;
+            const f = ctl && ctl.get ? ctl.get() : (current.fmt || {});
+            // los formatos de número que no valen para el tipo nuevo se quitan (un «Moneda» sobre una fecha no tiene sentido); el color, la letra y los bordes se quedan
+            const keep = !type || !window.FlexFormat || !window.FlexFormat.NF_BY_TYPE[type] || !f.nf || window.FlexFormat.NF_BY_TYPE[type].includes(f.nf);
+            const patch = { type: type || null };
+            if (!keep || type === 'text') Object.assign(patch, { nf: null, dec: null, miles: null, cur: null, neg: null });
+            if (ctl && ctl.patch) ctl.patch(patch);
+            checkType(type);
+        });
+    }
+    return { node: wrap, release: () => { if (window.AnClassPicker) window.AnClassPicker.clearContext(picker.ctx); } };
+}
+// El cambio de papel desde el ⋮: una ventana con la MISMA revisión de «Columnas del registro» (revisa primero, se bloquea si dos renglones quedarían iguales, siempre queda una llave) y, con confirmación, lo cambia.
+function openRoleDialog(col) {
+    const url = `${API}/${encodeURIComponent(st.key)}/columns`;
+    const c = { id: col.id, name: col.name, role: col.group };
+    const s = { r: { to: col.group === 'key' ? 'data' : 'key', step: 'check', chk: null, err: '' }, changed: false, busy: false, flash: '' };
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay exp-overlay';
+    document.body.appendChild(overlay);
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); if (s.changed) location.reload(); };
+    const onKey = (event) => { if (event.key === 'Escape' && !s.busy) close(); };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('mousedown', (event) => { if (event.target === overlay && !s.busy) close(); });
+    const paint = () => {
+        overlay.innerHTML = `<div class="modal-panel exp-panel wp-modal wp-imp reg-cm" role="dialog" aria-modal="true" aria-labelledby="reg-rd-title" data-help-key="regColumnasPapel"><h3 id="reg-rd-title">${esc(t('main.regBoxRoleTitle', { name: c.name }))}</h3>${s.flash ? `<p class="reg-cm-flash" role="status">${esc(s.flash)}</p>` : roleReviewHtml(c, s.r)}${s.flash || s.r.step === 'check' ? `<div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-cm="close">${esc(t(s.changed ? 'main.regColsClose' : 'main.regCancel'))}</button></div>` : ''}</div>`;
+    };
+    const apply = async (acceptEmpty) => {
+        const r = s.r;
+        if (r.step !== 'result') return;
+        r.step = 'work'; s.busy = true; paint();
+        try {
+            const res = await sendRegistry('POST', `${url}/role`, { id: c.id, to: r.to, apply: true, acceptEmpty: !!acceptEmpty });
+            s.changed = true; s.flash = plural('main.regRoleDone', res.changing, { n: num(res.changing), name: res.column.name, role: roleNameOf(res.column.to) });
+        } catch (e) {
+            if (e.body && e.body.rows !== undefined) { r.chk = e.body; r.step = 'result'; } // la revisión de ahora ya no dice lo mismo (algo cambió): se muestra de nuevo
+            else { r.step = 'error'; r.err = roleErrorText(e); }
+        }
+        s.busy = false; paint();
+    };
+    const downloadClashes = async (btn) => {
+        btn.disabled = true;
+        try {
+            const res = await fetch(`${url}/role/clashes?lang=${lang()}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: c.id, to: s.r.to }) });
+            if (!res.ok) throw new Error('failed');
+            const blob = await res.blob();
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob); a.download = `${t('main.regRoleXlFile')}-${c.name}.xlsx`.replace(/[\\/:*?"<>|]+/g, ' ');
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+        } catch (e) { s.r.step = 'error'; s.r.err = t('admin.saveError'); paint(); return; }
+        btn.disabled = false;
+    };
+    overlay.addEventListener('click', (event) => {
+        const el = event.target.closest('[data-cm]');
+        if (!el) return;
+        const op = el.dataset.cm;
+        if (op === 'close' || op === 'role-cancel') { if (!s.busy) close(); return; }
+        if (s.busy) return;
+        if (op === 'role-go') apply(false);
+        else if (op === 'role-go-anyway') apply(true);
+        else if (op === 'role-xl') downloadClashes(el);
+    });
+    paint();
+    sendRegistry('POST', `${url}/role`, { id: c.id, to: s.r.to }).then((chk) => { s.r.chk = chk; s.r.step = 'result'; }).catch((e) => { s.r.step = 'error'; s.r.err = roleErrorText(e); }).then(() => { if (document.body.contains(overlay)) paint(); });
+}
+
 // ---- Registros de TABLA LIBRE: cada carga lleva su propia elección de columnas (no se recuerda de una carga a otra) ------------------------------------------------------------------------------
 // «Guardar tal cual» (todas las columnas del Excel, con su orden y nombres) o «Elegir el papel de cada columna»: llave (va hacia abajo), dato del renglón, columna nueva en cada carga (se suma o se toma uno) o no se carga.
 // Cada columna se puede renombrar. El día y la hora de la carga se eligen aquí (el archivo no los trae); cada carga es su propia columna aunque tenga el mismo día y hora.
@@ -1116,32 +1309,7 @@ function openFlexColumnsModal() {
     const roleName = (r) => t(r === 'key' ? 'main.regRoleKey' : 'main.regRoleData');
     const pl = (key, n, params) => t(n === 1 ? `${key}1` : key, params); // singular («1 renglón») o plural
     // el panel de revisión del cambio de papel, justo debajo de la columna (Daniel, 2026-11-28, «Sí a las recomendadas»)
-    const rolePanel = (c) => {
-        const r = s.role;
-        if (!r) return '';
-        const toKey = r.to === 'key';
-        const head = `<h4>${esc(t('main.regRoleTitle', { name: c.name, from: roleName(c.role), to: roleName(r.to) }))}</h4>`;
-        const box = (kind, title, text) => `<div class="reg-cm-res${kind ? ` is-${kind}` : ''}"><b>${esc(title)}</b>${text ? `<span>${esc(text)}</span>` : ''}</div>`;
-        const cancel = `<button type="button" class="btn btn-secondary" data-cm="role-cancel">${esc(t('main.regCancel'))}</button>`;
-        let inner;
-        if (r.step === 'check') inner = box('', t('main.regRoleChecking'), t('main.regRoleCheckingNote'));
-        else if (r.step === 'work') inner = `${box('', t('main.regRoleWorking'), t('main.regRoleWorkingNote'))}<div class="reg-cm-prog" aria-hidden="true"><i></i></div>`;
-        else if (r.step === 'error') inner = `${box('bad', r.err, '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel" data-help-key="regInfo_understood">${esc(t('main.regRoleUnderstood'))}</button></div>`;
-        else {
-            const k = r.chk;
-            const lines = `<ul><li>${esc(pl(toKey ? 'main.regRoleRowsKey' : 'main.regRoleRowsData', k.changing, { n: num(k.changing), name: c.name }))}</li><li>${esc(t('main.regRoleNoMerge'))}</li>${k.analyses && k.analyses.length ? `<li>${esc(t(k.analyses.length === 1 ? 'main.regRoleAnalyses1' : 'main.regRoleAnalyses', { n: num(k.analyses.length), names: k.analyses.slice(0, 4).join(', ') }))}</li>` : ''}</ul>`;
-            if (k.clash > 0) {
-                const exRows = (k.examples || []).map((x) => `<tr><td class="reg-cm-mono">${esc(x.key)}</td><td>${esc(x.values.map((v) => (v === '' ? '—' : v)).join(' · '))}</td></tr>`).join('');
-                inner = `<div class="reg-cm-res is-bad"><b>${esc(pl('main.regRoleClashTitle', k.clash, { n: num(k.clash) }))}</b><span>${esc(t('main.regRoleClashText', { name: c.name }))}</span></div>`
-                    + `<table class="reg-cm-ex"><thead><tr><th>${esc(t('main.regRoleClashKey'))}</th><th>${esc(t('main.regRoleClashVals', { name: c.name }))}</th></tr></thead><tbody>${exRows}</tbody></table>`
-                    + `<p class="reg-cm-note">${esc(t('main.regRoleClashNote', { shown: num((k.examples || []).length), n: num(k.clash) }))}</p>`
-                    + `<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-xl" data-help-key="regInfo_roleXl">${esc(t('main.regRoleDownload'))}</button>${cancel}</div>`;
-            } else if (k.noKey > 0) inner = `${box('bad', t('main.regRoleErr_FLEX_LAST_KEY'), '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel" data-help-key="regInfo_understood">${esc(t('main.regRoleUnderstood'))}</button></div>`;
-            else if (k.empty > 0) inner = `<div class="reg-cm-res is-warn"><b>${esc(pl('main.regRoleEmptyTitle', k.empty, { n: num(k.empty), name: c.name }))}</b><span>${esc(t('main.regRoleEmptyText'))}</span>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go-anyway" data-help-key="regInfo_roleGoAnyway">${esc(t('main.regRoleGoAnyway'))}</button>${cancel}</div>`;
-            else inner = `<div class="reg-cm-res is-ok"><b>${esc(t('main.regRoleOkTitle'))}</b>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go" data-help-key="regInfo_roleGo">${esc(t(toKey ? 'main.regRoleGoKey' : 'main.regRoleGoData'))}</button>${cancel}<span class="reg-cm-note">${esc(t('main.regRoleTakes'))}</span></div>`;
-        }
-        return `<div class="reg-cm-rev" id="reg-cm-rev" role="region" aria-label="${esc(t('main.regRoleRegion'))}">${head}${inner}</div>`;
-    };
+    const rolePanel = (c) => (s.role ? roleReviewHtml(c, s.role) : '');
     // «Quitar la fecha de los nombres» (Daniel, 2026-11-28, «Sí a las recomendadas»): un aviso arriba de la lista cuando hay columnas de valor con la fecha escrita en el nombre, y la revisión «Antes → Después» antes de cambiar nada
     const datedCols = () => (s.data ? s.data.columns.filter((c) => c.id.startsWith('v:') && c.nameNoDate) : []);
     const stripTop = () => {

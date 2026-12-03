@@ -6823,6 +6823,26 @@
     "regColHow": "Cómo se carga",
     "regColIn": "En",
     "regColClass": "Clasificación",
+    "regBoxTitle": "Esta columna",
+    "regBoxRole": "Papel",
+    "regBoxRoleValue": "se define al cargar",
+    "regBoxNoEdit": "Solo quien carga registros puede cambiar la clasificación y el papel.",
+    "regBoxSaving": "Guardando…",
+    "regBoxType": "Tipo de dato",
+    "regType_auto": "Automático",
+    "regType_text": "Texto",
+    "regType_number": "Número",
+    "regType_date": "Fecha",
+    "regType_datetime": "Fecha y hora",
+    "regType_time": "Hora",
+    "regTypeChecking": "Revisando la columna…",
+    "regTypeUnreadable1": "1 celda no se pudo leer como {type}: se queda como venía, en gris, y no se suma.",
+    "regTypeUnreadable": "{n} celdas no se pudieron leer como {type}: se quedan como venían, en gris, y no se suman.",
+    "regTypeExamples": "Por ejemplo: {list}.",
+    "regTypeAllRead": "Todas las celdas se leen como {type}.",
+    "regTypeNoData": "La columna todavía no trae datos.",
+    "regTypeCellTip": "No se pudo leer como {type}: se deja como venía.",
+    "regBoxRoleTitle": "Papel de «{name}»",
     "regColLoads": "{n} cargas",
     "regColLoad1": "1 carga",
     "regColFixed": "fijo",
@@ -6963,13 +6983,13 @@
     "regMigrateWhy_DIFF": "el resultado no salió igual",
     "regMigrateWhy_DESIGN": "su diseño no es válido",
     "regMigrateWhy_ERROR": "no se pudo revisar",
+    "regMigrateWhy_BASE_FILES": "sus llaves salen de varios archivos",
     "regMigrateOpen": "Abrir la tabla nueva",
     "regMigrateErr_INTERRUPTED": "La copia se interrumpió (el servidor se reinició). Descártala y vuelve a intentar.",
     "regMigrateErr_DISK_FULL": "El servidor se quedó sin espacio para la copia. No se agregó nada: descártala.",
     "regMigrateErr_NO_DATA": "Ese registro no tiene datos que copiar.",
     "regMigrateErr_ERROR": "La copia no se pudo completar. Lo anterior no se tocó: descártala y vuelve a intentar.",
     "regClose": "Cerrar",
-    "regMigrateWhy_BASE_FILES": "sus llaves salen de varios archivos",
     "regErr_REG_MIGRATE_KIND": "Ese registro ya es de tabla libre.",
     "regErr_REG_NO_DATA": "Ese registro no tiene datos: conviértelo a tabla libre.",
     "regErr_REG_MIGRATION_EXISTS": "Ese registro ya tiene una copia en curso o sin confirmar.",
@@ -6991,6 +7011,7 @@
     "regFormatoDescarga": "Formato de la descarga",
     "regPersonalizacionDescarga": "Personalización de la descarga",
     "regFormatoColumna": "Formato de columna",
+    "regTipoDato": "Tipo de dato de la columna",
     "fmtOpen": "Formato de la columna «{name}»",
     "fmtTitle": "Formato de «{name}»",
     "fmtNumber": "Número",
@@ -7058,6 +7079,8 @@
     "fmtNf_fcorta": "Fecha corta",
     "fmtNf_flarga": "Fecha larga",
     "fmtNf_hora": "Hora",
+    "fmtNf_fhora": "Fecha y hora",
+    "fmtFormat": "Formato",
     "fmtNf_porcentaje": "Porcentaje",
     "fmtNf_fraccion": "Fracción",
     "fmtNf_cientifica": "Científica",
@@ -19772,6 +19795,14 @@
       "what": "El papel de una columna que ya existe (Llave o Dato) se puede cambiar. La llave identifica cada renglón: dato → llave la hace más específica y nunca junta renglones; llave → dato la hace menos específica y, si dos renglones solo se distinguían por esa columna, se juntarían, así que NO se deja: se dice cuántos son, cuáles (con ejemplos y una lista en Excel) y no se cambia nada. Antes de cambiar siempre se revisa y solo se escribe cuando confirmas; si hay renglones sin valor en esa columna, se avisa. Siempre debe quedar al menos una llave, y el papel de las columnas de valor se define al cargar. Lo hace quien puede cargar un Excel.",
       "example": "Sitio: Dato → Llave: 122,429 renglones se vuelven a identificar, ninguno se junta"
     },
+    "regColumnaEsta": {
+      "what": "Lo que define a esta columna del registro: su clasificación (el título de color de arriba) y su papel (llave o dato). Cambiarlos aquí es lo mismo que hacerlo en «Columnas del registro»: vale para todos y en todas las cargas, y no cambia ningún dato. El papel (de dato a llave o al revés) primero se revisa: no cambia nada hasta que confirmes, y se bloquea si dos renglones quedarían iguales. Las columnas nuevas de una carga no cambian de papel: se define al cargar. Solo lo cambia quien puede cargar registros.",
+      "example": "Sitio › ⋮ › Clasificación «Datos principales» · Papel: Dato → Llave"
+    },
+    "regColumnaTipo": {
+      "what": "El tipo de dato dice CÓMO SE LEE lo que trae la columna. «Automático» deja que el sistema lo detecte, como siempre. «Texto» lee todo como texto (un código 00123 sigue siendo 00123, no un número). «Número» lee «$1,234.50», «1.234,50», «(12)» o «12%» como número: se puede sumar, filtrar por rango y ordenar por valor. «Fecha», «Fecha y hora» y «Hora» leen 18/11/2026, 18-nov-2026 o 2:30 PM (el día va primero) y los escriben siempre igual; se filtran por rango y ordenan por fecha. El tipo NO reescribe lo guardado: si vuelves a «Automático» todo queda como antes. Lo que no se puede leer se queda como venía, en gris, no se suma, y aquí se dice cuántas celdas son. Se guarda con el formato de la columna, vale para todos y el Excel sale igual. Las columnas de valor solo admiten Automático o Número.",
+      "example": "«Fecha de vencimiento» › Tipo de dato: Fecha → 18/11/2026 y 18-nov-2026 se leen como la misma fecha y el filtro «del 1 al 30 de noviembre» ya funciona"
+    },
     "regColumnasFecha": {
       "what": "Si los nombres de tus columnas de valor traen la fecha escrita («Exist 25-Nov 06:00», «Exist 27 Nov 2026 06:00»), el sistema las toma por columnas distintas y «La más reciente» de un análisis te ofrece una opción por fecha. Este botón la quita de TODAS de una vez para que las cargas se junten en una sola columna («Exist») y el nombre salga con el día y la hora de cada carga, puestos por el sistema. Primero muestra el «Antes → Después», los análisis que usan en vivo una de esas columnas (pasarán a traer la más reciente de toda la columna) y las columnas cuyo formato no se entiende (no se tocan: escríbeles el nombre a mano). Solo cambia al confirmar y los datos no se tocan. Lo hace quien puede cargar un Excel y queda en el historial.",
       "example": "Exist 25-Nov 06:00 · Exist 26-Nov 06:00 · Exist 27 Nov 2026 06:00 → Exist"
@@ -19920,16 +19951,6 @@
       "what": "Tú cargas solo los renglones que quieres revisar (pegados desde Excel o de un archivo) y esos son los únicos que entran al análisis; los datos de los archivos se traen después por la llave.",
       "example": "pegas 100 códigos y el análisis revisa solo esos."
     },
-    "analisis_newBack": {
-      "what": "Regresa al paso anterior sin perder lo que ya elegiste.",
-      "example": "vuelves a Datos de relación para marcar otra llave."
-    },
-    "analisis_newNext": {
-      "what": "Pasa al siguiente paso. En «Datos de relación» se apaga si todavía no hay ninguna llave (o no cargaste la lista).",
-      "example": "marcas Código como llave y tocas Siguiente."
-    },
-    "anLlPaste": {
-      "what": "Muestra el cuadro para pegar las celdas copiadas de Excel.",
     "analisis_newSourceMulti": {
       "what": "Los renglones salen de la suma de varios archivos que ya tienes cargados; si una llave está en más de un archivo, entra un solo renglón. El primer archivo que marques es el principal.",
       "example": "juntas Existencias, Consumos y Compras: salen todas las llaves de los tres, cada una una sola vez."
@@ -19962,6 +19983,16 @@
       "what": "Este análisis toma sus llaves de varios archivos. Para agregar o quitar archivos usa «Columnas base».",
       "example": "tocas Columnas base, marcas Compras Abiertas y se suman sus llaves."
     },
+    "analisis_newBack": {
+      "what": "Regresa al paso anterior sin perder lo que ya elegiste.",
+      "example": "vuelves a Datos de relación para marcar otra llave."
+    },
+    "analisis_newNext": {
+      "what": "Pasa al siguiente paso. En «Datos de relación» se apaga si todavía no hay ninguna llave (o no cargaste la lista).",
+      "example": "marcas Código como llave y tocas Siguiente."
+    },
+    "anLlPaste": {
+      "what": "Muestra el cuadro para pegar las celdas copiadas de Excel.",
       "example": "copias A1:G101 en Excel y las pegas aquí."
     },
     "anLlFile": {

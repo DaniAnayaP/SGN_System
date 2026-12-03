@@ -9,6 +9,7 @@ const SearchSyntax = require('./public/SearchSyntax.js');
 const db = require('./db');
 const analysisSources = require('./analysisSources');
 const totalsCalc = require('./public/TotalsCalc.js');
+const FlexTypes = require('./public/FlexTypes.js'); // «Tipo de dato» de cada columna: cómo se lee (Daniel, 2026-12-03)
 
 const PAGE = 2000;
 const CELL_BUDGET = 20000; // celdas (renglones x columnas) que se mandan para dibujar de una vez
@@ -17,7 +18,7 @@ const MESSAGES = {
     FLEX_CONFIG: 'La elección de columnas no es válida.', FLEX_DUP_NAME: 'Dos columnas se llaman igual: cambia el nombre de una.', FLEX_NO_KEY: 'Elige al menos una columna como llave (va hacia abajo).',
     IMPORT_TOO_MANY_COLUMNS: 'El archivo trae demasiadas columnas.', IMPORT_STAMP: 'El día y la hora no son válidos.', BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.', FLEX_NO_NAME: 'La columna necesita un nombre.', FLEX_NAME_LOCKED: 'El nombre de una llave o de un dato no se puede cambiar.',
     FLEX_ROLE_LOCKED: 'El papel de una columna de valor se define al cargar.', FLEX_ROLE_SAME: 'La columna ya tiene ese papel.', FLEX_LAST_KEY: 'Debe quedar al menos una columna llave en cada carga.',
-    FLEX_NO_DATES: 'Ninguna columna trae la fecha escrita en el nombre.', FLEX_KEY_CLASH: 'Hay renglones que se juntarían: no se cambió nada.', FLEX_ROLE_EMPTY: 'Hay renglones sin valor en esa columna: confirma para seguir.',
+    BAD_TYPE: 'Ese tipo de dato no es para esta columna.', FLEX_NO_DATES: 'Ninguna columna trae la fecha escrita en el nombre.', FLEX_KEY_CLASH: 'Hay renglones que se juntarían: no se cambió nada.', FLEX_ROLE_EMPTY: 'Hay renglones sin valor en esa columna: confirma para seguir.',
 };
 const compareText = (a, b) => String(a).localeCompare(String(b), undefined, { numeric: true, sensitivity: 'base' });
 const stampToDb = (iso) => {
@@ -38,6 +39,11 @@ module.exports = function createFlexApi(deps) {
         const tz = Number.isFinite(Number(query.tz)) ? Number(query.tz) : 0;
         const loads = db.flexVigenteLoads(clientId, isTestAccount, registry.key);
         const built = flex.buildColumns(loads, { tz, lang });
+        // el TIPO de cada columna (lo que la persona dejó guardado en su ⋮): decide cómo se lee cada celda; las de valor ya son números
+        const savedFmt = db.getRegistryFormat(clientId, isTestAccount, registry.key);
+        const types = flexExcel.typesOf(built.columns, savedFmt && savedFmt.format);
+        built.columns.forEach((c, i) => { c.type = types[i]; }); // el Excel también lo lee de aquí
+        const readers = built.columns.map((c, i) => (c.kind === 'cell' && types[i] ? FlexTypes.reader(types[i]) : null));
         const parsed = flex.parseFilter(query.cf, built.columns);
         if (parsed.error) return { error: parsed.error };
         const rolesLoads = loads.filter((l) => l.config.mode === 'roles');
@@ -49,7 +55,7 @@ module.exports = function createFlexApi(deps) {
         if (cargaCond) scopeAsis = asisLoads.filter((l) => cargaCond.set.has(built.labels.get(l.id)));
         const text = String(query.text || '').trim().slice(0, 200);
         const textTest = text && SearchSyntax.ready('contains', text) ? SearchSyntax.compile('contains', text) : null;
-        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, textTest, cargaIdx, registry };
+        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null };
     }
     // Recorre los renglones que cumplen el filtro: los que tienen llave (en el orden en que se agregaron) y luego los de las cargas «tal cual» elegidas. onMatch(get) con get(columna) → texto, número o null.
     // Si onMatch devuelve false, se detiene. Con `count` en false no se sigue contando después de parar.
@@ -57,6 +63,8 @@ module.exports = function createFlexApi(deps) {
         const { columns, filter } = ctx;
         const colByName = new Map();
         columns.forEach((c, i) => { if (c.kind === 'cell') colByName.set(c.srcKey.slice(2), i); });
+        // con tipos de dato guardados, cada celda se lee con el tipo de su columna ANTES de filtrar, buscar, sumar o bajar a Excel (lo que no se puede leer se queda como venía)
+        const typed = (raw) => { const rd = ctx.readers; return rd ? (i) => { const v = raw(i); return rd[i] ? rd[i](v) : v; } : raw; };
         const loadIds = ctx.rolesLoads.map((l) => l.id);
         // renglones con llave
         if (loadIds.length) {
@@ -70,7 +78,7 @@ module.exports = function createFlexApi(deps) {
                 afterId = batch[batch.length - 1].id;
                 let vals = null; // los valores de las columnas que el filtro no usa se leen solo de las tandas de las que se arma un renglón para mostrar
                 for (const r of batch) {
-                    const get = (i) => {
+                    const rawGet = (i) => {
                         const c = columns[i];
                         if (c.kind === 'cell') { const v = r.cells[c.srcKey.slice(2)]; return v === undefined || v === '' ? null : v; }
                         if (c.kind === 'value') {
@@ -81,6 +89,7 @@ module.exports = function createFlexApi(deps) {
                         }
                         return null;
                     };
+                    const get = typed(rawGet);
                     if (filter && !filter.matches(get)) continue;
                     if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
                     if (onMatch(get) === false) return;
@@ -97,7 +106,7 @@ module.exports = function createFlexApi(deps) {
                 const cells = new Array(columns.length).fill(null);
                 map.forEach((ci, k) => { if (ci !== undefined) cells[ci] = row[k] === undefined ? null : row[k]; });
                 if (ctx.cargaIdx >= 0) cells[ctx.cargaIdx] = label;
-                const get = (i) => cells[i];
+                const get = typed((i) => cells[i]);
                 if (filter && !filter.matches(get)) continue;
                 if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
                 if (onMatch(get) === false) return;
@@ -123,17 +132,21 @@ module.exports = function createFlexApi(deps) {
         } else {
             scan(ctx, (get) => { total += 1; if (rows.length < pageRows) rows.push(rowArray(ctx, get)); return true; });
         }
-        const num = ctx.columns.map((c, i) => c.kind === 'value' || (rows.length > 0 && rows.every((r) => r[i] === null || typeof r[i] === 'number') && rows.some((r) => typeof r[i] === 'number')));
+        const num = ctx.columns.map((c, i) => {
+            if (c.kind === 'value' || ctx.types[i] === 'number') return true;
+            if (ctx.types[i]) return false; // Texto, Fecha, Fecha y hora u Hora: no se suman
+            return rows.length > 0 && rows.every((r) => r[i] === null || typeof r[i] === 'number') && rows.some((r) => typeof r[i] === 'number');
+        });
         const lastLoad = ctx.loads.length ? ctx.loads[ctx.loads.length - 1] : null;
         // el formato que la persona dejó guardado para cada columna (número, sombreado, letra, encabezado): la tabla lo aplica y el Excel sale igual
-        const savedFmt = db.getRegistryFormat(ctx.clientId, ctx.isTestAccount, registry.key);
+        const savedFmt = ctx.savedFmt;
         const screenFmts = flexExcel.screenFormats(ctx.columns, savedFmt && savedFmt.format);
         res.set('Cache-Control', 'no-store');
         res.json({
             registry: { key: registry.key, kind: registry.kind, name: registry.name, custom: registry.custom, status: registry.status },
             classBorders: flexExcel.mergeFormat(savedFmt && savedFmt.format).classBd, // el contorno de cada clasificación (la pantalla lo dibuja y el Excel sale igual)
             periods: [], lastLoad: lastLoad ? { id: lastLoad.id, createdAt: lastLoad.createdAt, stamp: lastLoad.stamp, fileName: lastLoad.fileName, loadedBy: lastLoad.loadedBy } : null,
-            columns: ctx.columns.map((c, i) => ({ key: c.key, sid: c.sid, label: c.label, name: c.name, group: c.group, kind: c.kind, cls: c.cls, color: c.color, num: num[i], ...(screenFmts[i] ? { fmt: screenFmts[i] } : {}) })), classes: ctx.classes,
+            columns: ctx.columns.map((c, i) => ({ key: c.key, sid: c.sid, ...(c.kind === 'carga' ? {} : { id: flex.listIdOf(c) }), label: c.label, name: c.name, group: c.group, kind: c.kind, cls: c.cls, color: c.color, num: num[i], ...(ctx.types[i] ? { type: ctx.types[i] } : {}), ...(screenFmts[i] ? { fmt: screenFmts[i] } : {}) })), classes: ctx.classes,
             // sid: la llave ESTABLE de cada columna (key es la posición: cambia si llegan columnas nuevas); el acomodo original se guarda con ella
             layout: db.getRegistryLayout(ctx.clientId, ctx.isTestAccount, registry.key),
             rows, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
@@ -362,12 +375,41 @@ module.exports = function createFlexApi(deps) {
         const key = flexExcel.columnKey(name);
         if (!key) return fail(res, 400, 'BAD_COLUMN');
         const ctx = context(req, registry, {});
-        if (!ctx.columns.some((c) => c.kind !== 'carga' && flexExcel.columnKey(c.name) === key)) return fail(res, 400, 'BAD_COLUMN');
+        const matching = ctx.columns.filter((c) => c.kind !== 'carga' && flexExcel.columnKey(c.name) === key);
+        if (!matching.length) return fail(res, 400, 'BAD_COLUMN');
+        const wantedType = req.method === 'DELETE' ? '' : (flexExcel.cleanColumnFormat(body.format).type || '');
+        if (wantedType && matching.some((c) => !FlexTypes.typesFor(c.kind).includes(wantedType))) return fail(res, 400, 'BAD_TYPE'); // las columnas de valor solo admiten Automático o Número
         const before = db.getRegistryFormat(clientId, isTestAccount, registry.key);
+        const typeBefore = (before && before.format && before.format.columns && before.format.columns[key] && before.format.columns[key].type) || '';
         const out = flexExcel.setColumnFormat(before && before.format, name, req.method === 'DELETE' ? {} : body.format);
         db.setRegistryFormat(clientId, isTestAccount, registry.key, out.format, changedByLabel(req));
         logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoColumna', oldValue: name, newValue: out.fmt ? 'con formato' : 'sin formato', changedBy: changedByLabel(req) });
+        const typeAfter = (out.fmt && out.fmt.type) || '';
+        if (typeBefore !== typeAfter) logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regTipoDato', oldValue: `${name}: ${typeBefore || 'automático'}`, newValue: typeAfter || 'automático', changedBy: changedByLabel(req) });
         return res.json({ name, key, fmt: out.fmt });
+    }
+    // «¿Cuántas celdas no se pueden leer con ese tipo?» (Daniel, 2026-12-03): GET ?col=<llave>&type=<tipo> revisa TODA la columna (sin filtro ni búsqueda) con el tipo pedido y dice cuántas celdas con algo escrito no se leen así,
+    // con algunos ejemplos. No cambia nada: la pantalla lo muestra en el ⋮ de la columna (el tipo no reescribe lo guardado; lo ilegible se queda como venía, en gris, y no se suma).
+    function typeCheckRoute(req, res, registry) {
+        if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+        res.set('Cache-Control', 'no-store');
+        const ctx = context(req, registry, { lang: req.query.lang, tz: req.query.tz });
+        if (ctx.error) return fail(res, 400, ctx.error);
+        const idx = ctx.columns.findIndex((c) => c.key === String(req.query.col || ''));
+        if (idx < 0 || ctx.columns[idx].kind === 'carga') return fail(res, 400, 'BAD_COLUMN');
+        const type = String(req.query.type || '');
+        if (!FlexTypes.typesFor(ctx.columns[idx].kind).includes(type)) return fail(res, 400, 'BAD_TYPE');
+        ctx.readers = null; // se revisa lo que viene guardado, no lo que el tipo de ahora ya leyó
+        let filled = 0; let unreadable = 0;
+        const samples = new Set();
+        scan(ctx, (get) => {
+            const v = get(idx);
+            if (v === null || v === undefined || v === '') return true;
+            filled += 1;
+            if (!FlexTypes.read(type, v).ok) { unreadable += 1; if (samples.size < 5) samples.add(String(v).slice(0, 40)); }
+            return true;
+        });
+        return res.json({ col: ctx.columns[idx].key, type, filled, unreadable, samples: [...samples] });
     }
     // El contorno de UNA clasificación (el ⋮ de su franja, Daniel, 2026-11-30): PUT { name, bd } lo pone (bd = { t, b, l, r, i, st, co } o { clear: true }) y DELETE { name } lo quita. Vale para todas las columnas de esa clasificación
     // (el borde es del bloque completo), se guarda con el formato del registro y baja al Excel. Lo puede hacer quien puede modificar registros (igual que el formato de una columna).
@@ -558,5 +600,5 @@ module.exports = function createFlexApi(deps) {
             regLoading.delete(lockKey);
         }
     }
-    return { dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, classFormatRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
+    return { dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

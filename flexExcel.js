@@ -13,6 +13,7 @@ const ExcelJS = require('exceljs');
 const manual = require('./manualRegistries.js');
 const DL = require('./public/DownloadLines.js');
 const xlsxBrand = require('./xlsxStreamBrand');
+const FlexTypes = require('./public/FlexTypes.js'); // «Tipo de dato» de cada columna (Daniel, 2026-12-03): cómo se LEE lo que trae
 
 const FONTS = ['Aptos Narrow', 'Calibri', 'Arial', 'Cambria', 'Times New Roman', 'Verdana', 'Courier New', 'Consolas'];
 const NUMBER_FORMATS = ['general', 'numero', 'moneda', 'contabilidad', 'fcorta', 'flarga', 'hora', 'porcentaje', 'fraccion', 'cientifica'];
@@ -66,7 +67,9 @@ function cleanColumnFormat(raw) {
     if (ALIGNS.includes(raw.hal)) f.hal = raw.hal;
     if (VALIGNS.includes(raw.hva)) f.hva = raw.hva;
     if (raw.hwrap === true) f.hwrap = true;
-    if (NUMBER_FORMATS.includes(raw.nf) && raw.nf !== 'general') f.nf = raw.nf;
+    if ((NUMBER_FORMATS.includes(raw.nf) && raw.nf !== 'general') || raw.nf === 'fhora') f.nf = raw.nf; // «Fecha y hora» solo la ofrece el tipo «Fecha y hora» de Registros
+    // el TIPO de dato de la columna (Daniel, 2026-12-03): Texto, Número, Fecha, Fecha y hora u Hora; sin tipo = Automático (como siempre). Se guarda con el formato y vale para todas las cargas y para el Excel
+    if (FlexTypes.TYPES.includes(raw.type)) f.type = raw.type;
     if (Number.isInteger(raw.dec) && raw.dec >= 0 && raw.dec <= 6) f.dec = raw.dec;
     if (CURRENCIES[raw.cur]) f.cur = raw.cur;
     if (raw.neg === 'rojo' || raw.neg === 'par') f.neg = raw.neg;
@@ -127,6 +130,11 @@ function screenFormats(columns, savedFormat) {
     const fmt = mergeFormat(savedFormat);
     return columns.map((c) => { const f = fmt.columns[columnKey(c.name)]; return f && Object.keys(f).length ? { ...f } : null; });
 }
+// El tipo de dato de cada columna (arreglo del mismo largo que `columns`, null = Automático): el que la persona dejó guardado, si su clase lo admite.
+function typesOf(columns, savedFormat) {
+    const fmt = mergeFormat(savedFormat);
+    return columns.map((c) => { const f = fmt.columns[columnKey(c.name)]; const t = f && f.type; return t && FlexTypes.typesFor(c.kind).includes(t) ? t : null; });
+}
 // Guarda (o borra, con un formato vacío) el formato de UNA columna dentro del formato completo del registro. Devuelve { format, key, fmt } con lo que de verdad quedó.
 function setColumnFormat(savedFormat, name, rawColumnFormat) {
     const full = mergeFormat(savedFormat);
@@ -171,6 +179,7 @@ function numFmtOf(f) {
             return `_("${sym}"* #,##0${d}_);_("${sym}"* (#,##0${d});_("${sym}"* "-"??_);_(@_)`;
         }
         case 'fcorta': return 'dd/mm/yyyy';
+        case 'fhora': return 'dd/mm/yyyy hh:mm';
         case 'flarga': return 'dddd, d "de" mmmm "de" yyyy';
         case 'hora': return 'hh:mm:ss';
         case 'porcentaje': return `0${zeros(dec === null ? 2 : dec)}%`;
@@ -229,8 +238,15 @@ function whenText(value, tz, lang) {
     return `${pad2(local.getUTCDate())}/${MONTHS[lang][local.getUTCMonth()]}/${local.getUTCFullYear()} ${pad2(local.getUTCHours())}:${pad2(local.getUTCMinutes())}`;
 }
 const daysInMonth = (period) => { const m = /^(\d{4})-(\d{2})$/.exec(period || ''); return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate() : null; };
-const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?$/;
-const toDate = (text) => { const m = ISO_DATE.exec(text); return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0))) : null; };
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2})(?::(\d{2}))?)?$/;
+const TIME_ONLY = /^(\d{2}):(\d{2})(?::(\d{2}))?$/;
+// una hora suelta (tipo «Hora») se escribe como la parte del día que es (Excel la guarda como fracción de día)
+const toDate = (text) => {
+    const m = ISO_DATE.exec(text);
+    if (m) return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0), Number(m[6] || 0)));
+    const h = TIME_ONLY.exec(text);
+    return h ? new Date(Date.UTC(1899, 11, 30, Number(h[1]), Number(h[2]), Number(h[3] || 0))) : null;
+};
 const MONEY_NAME = /(costo|cost|precio|price|importe|monto|amount|valor total)/;
 
 // El formato que de verdad se aplica a cada columna del libro: lo de siempre (llave en lila, montos como Moneda, fechas como Fecha corta, meses a la derecha) y, encima, lo que la persona dejó guardado.
@@ -240,17 +256,20 @@ function effectiveColumns(columns, format, sampleRows, decOverride = null, numbe
         const base = {};
         if (format.keyFill && c.group === 'key') base.fill = format.keyFill;
         let dateLike = false;
-        if (c.group !== 'value') {
+        // con un TIPO de dato guardado ya no se adivina: Texto y Número se quedan como vienen; Fecha, Fecha y hora y Hora se escriben como fecha u hora de Excel
+        const typedNf = c.group === 'value' ? null : ({ date: 'fcorta', datetime: 'fhora', time: 'hora' })[c.type] || null;
+        if (c.group !== 'value' && !typedNf && c.type !== 'text' && c.type !== 'number') {
             let seen = 0; let ok = 0;
             for (const r of sampleRows) { const v = r[i]; if (v === null || v === undefined || v === '') continue; seen += 1; if (typeof v === 'string' && ISO_DATE.test(v)) ok += 1; }
             dateLike = seen > 0 && ok / seen >= 0.9;
         }
         if (dateLike) base.nf = 'fcorta';
+        if (typedNf) base.nf = typedNf;
         if (c.group === 'value' && MONEY_NAME.test(fold(c.name))) { base.nf = 'moneda'; base.dec = 2; }
         const mine = format.columns[fold(c.name)] || {};
         const f = { ...base, ...mine };
         // un formato de número guardado «General» no existe (se borra); si la persona dejó la columna sin tipo se queda lo automático
-        const isDate = f.nf === 'fcorta' || f.nf === 'flarga' || f.nf === 'hora';
+        const isDate = f.nf === 'fcorta' || f.nf === 'flarga' || f.nf === 'hora' || f.nf === 'fhora';
         if (Number.isInteger(decOverride) && decOverride >= 0 && decOverride <= 6 && !(isDate && c.group !== 'value')) {
             let seen = 0; let numbers = 0;
             for (const r of sampleRows) { const v = r[i]; if (v === null || v === undefined || v === '') continue; seen += 1; if (typeof v === 'number') numbers += 1; }
@@ -356,7 +375,7 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     const approxLen = (c, e, v) => {
         if (v === null || v === undefined || v === '') return 0;
         if (typeof v === 'number') { const dec = Number.isInteger(e.f.dec) ? e.f.dec : 0; const t = e.f.nf === 'porcentaje' ? `${(v * 100).toFixed(dec)}%` : v.toFixed(Math.max(dec, Number.isInteger(v) ? 0 : Math.min(4, String(v).split('.')[1] ? String(v).split('.')[1].length : 0))); return t.length + (e.f.nf === 'moneda' || e.f.nf === 'contabilidad' ? 3 : 0) + (e.f.miles || e.f.nf === 'moneda' || e.f.nf === 'contabilidad' ? Math.floor(t.length / 3) : 0); }
-        if (e.isDate) return e.f.nf === 'flarga' ? 30 : 10;
+        if (e.isDate) return e.f.nf === 'flarga' ? 30 : (e.f.nf === 'fhora' ? 17 : 10);
         return String(v).length;
     };
     const look = fmt.look || null; // colores de letra y renglones alternos y ancho de columnas de la personalización de la descarga (null = como siempre)
@@ -470,4 +489,4 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     await wb.commit();
 }
 
-module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, cleanClassFormat, mergeFormat, columnKey, screenFormats, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, writeWorkbook, addTotalsRow, daysInMonth, effectiveColumns };
+module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, cleanClassFormat, mergeFormat, columnKey, screenFormats, typesOf, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, writeWorkbook, addTotalsRow, daysInMonth, effectiveColumns };

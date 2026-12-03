@@ -44,16 +44,26 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
         return `${m.toUpperCase()}E${e[0] === '-' ? '-' : '+'}${String(Math.abs(Number(e))).padStart(2, '0')}`;
     }
     const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/;
+    const TIME_ONLY = /^(\d{2}):(\d{2})(?::(\d{2}))?$/; // una hora suelta (tipo «Hora»)
+    // Los formatos que ofrece el ⋮ de Registros según el TIPO de dato de la columna (sin tipo = Automático: todos, como siempre). «Texto» no lleva formato.
+    const NF_BY_TYPE = {
+        number: ['general', 'numero', 'moneda', 'contabilidad', 'porcentaje', 'fraccion', 'cientifica'],
+        date: ['general', 'fcorta', 'flarga'],
+        datetime: ['general', 'fhora', 'fcorta', 'flarga', 'hora'],
+        time: ['general', 'hora'],
+    };
     // Cómo se escribe un valor con ese formato: { text, neg } o null si no se cambia (sin formato de número, o el valor no es de ese tipo: un texto con formato de moneda se queda como viene).
     function formatValue(v, f, lang) {
         if (v === null || v === undefined || v === '' || !f || !f.nf) return null;
         const L = lang === 'en' ? 'en' : 'es';
         const nf = f.nf;
-        if (nf === 'fcorta' || nf === 'flarga' || nf === 'hora') {
+        if (nf === 'fcorta' || nf === 'flarga' || nf === 'hora' || nf === 'fhora') {
             const m = typeof v === 'string' ? ISO.exec(v) : null;
+            if (!m && nf === 'hora' && typeof v === 'string') { const tm = TIME_ONLY.exec(v); if (tm) return { text: `${pad(Number(tm[1]))}:${pad(Number(tm[2]))}:${pad(Number(tm[3] || 0))}`, neg: false }; }
             if (!m) return null;
             const y = Number(m[1]); const mo = Number(m[2]); const d = Number(m[3]);
             if (nf === 'fcorta') return { text: `${pad(d)}/${pad(mo)}/${y}`, neg: false };
+            if (nf === 'fhora') return { text: `${pad(d)}/${pad(mo)}/${y} ${pad(Number(m[4] || 0))}:${pad(Number(m[5] || 0))}`, neg: false };
             if (nf === 'hora') return { text: `${pad(Number(m[4] || 0))}:${pad(Number(m[5] || 0))}:${pad(Number(m[6] || 0))}`, neg: false };
             const dow = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
             return { text: L === 'en' ? `${DAYS.en[dow]}, ${MONTHS.en[mo - 1]} ${d}, ${y}` : `${DAYS.es[dow]}, ${d} de ${MONTHS.es[mo - 1]} de ${y}`, neg: false };
@@ -115,6 +125,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         let text = empty ? '—' : e(value);
         let cls = baseCls || '';
         let attrs = '';
+        const FT = col.type ? window.FlexTypes : null; // «Tipo de dato» de la columna (Daniel, 2026-12-03)
         if (hasFormat(f)) {
             const out = empty ? null : formatValue(value, f, lang);
             if (out) {
@@ -125,6 +136,10 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
             }
             const css = cellCss(f);
             if (css) attrs += ` style="${e(css)}"`;
+        }
+        if (FT && !empty) {
+            if (FT.isReadable(col.type, value)) { const sv = FT.sortValue(col.type, value); if (sv !== null && sv !== undefined && !/data-sort-value/.test(attrs)) attrs += ` data-sort-value="${sv}"`; }
+            else { cls += ' reg-unreadable'; attrs += ` title="${e(T('main.regTypeCellTip', { type: T(`main.regType_${col.type}`) }))}"`; }
         }
         return `<td data-col="${col.key}"${cls.trim() ? ` class="${cls.trim()}"` : ''}${attrs}>${text}</td>`;
     }
@@ -141,6 +156,11 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
                 else { delete td.dataset.v; delete td.dataset.sortValue; td.textContent = raw; td.classList.remove('reg-fm-neg'); }
             }
             applyProps(td, cellProps(f), CELL_KEYS);
+            if (col.type && window.FlexTypes && raw !== '' && raw !== '—') { // el orden por tipo (fechas por fecha, números por valor)
+                const value = col.type === 'number' && Number.isFinite(Number(raw)) ? Number(raw) : raw;
+                const sv = window.FlexTypes.isReadable(col.type, value) ? window.FlexTypes.sortValue(col.type, value) : null;
+                if (sv !== null && sv !== undefined) td.dataset.sortValue = String(sv); else delete td.dataset.sortValue;
+            }
         });
         const th = table.querySelector(`thead th[data-col="${col.key}"]`);
         if (th) applyHeader(th, f);
@@ -326,7 +346,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
             const allOn = a.items.every((it) => it.on);
             return `<div class="reg-fm-also" role="group" aria-label="${esc(T('main.fmtBdAlso'))}" data-help-key="flexFormato_bdAlso"><span class="reg-fm-lab">${esc(T('main.fmtBdAlso'))}</span><div class="reg-fm-r">${a.items.map((it) => `<button type="button" class="reg-fm-ch" data-fm="also:${esc(it.key)}" data-help-key="flexFormato_bdAlso" aria-pressed="${!!it.on}"><span class="reg-fm-cdot" style="background:${esc(it.color || '#8a3590')};display:inline-block;margin-right:.3rem"></span>${esc(it.label)}</button>`).join('')}<button type="button" class="reg-fm-ch" data-fm="also-all" data-help-key="flexFormato_bdAlso" aria-pressed="${allOn}">${esc(T('main.fmtBdAlsoAll'))}</button></div></div>`;
         };
-        const extraNode = opts.extra ? opts.extra({ close: closeMenu }) : null; // secciones propias de la pantalla (se arman una vez y se vuelven a poner en cada dibujo)
+        const extraNode = opts.extra ? opts.extra({ close: closeMenu, patch: (p) => change(p), get: () => ({ ...state.f }) }) : null; // secciones propias de la pantalla (se arman una vez y se vuelven a poner en cada dibujo)
         const draw = () => {
             const f = state.f;
             if (isCls) { // el de una CLASIFICACIÓN: solo sus bordes (del bloque completo)
@@ -337,8 +357,8 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
             }
             // opts.noNumber: las tablas de las pantallas (TableFormat.js) dan estilo a sus columnas pero no cambian cómo se escribe un dato: sin la sección «Número»
             box.innerHTML = `<div class="reg-fm-head"><div class="reg-fm-ttl"><b>${esc(opts.title)}</b>${opts.subtitle ? `<small class="reg-fm-sub">${esc(opts.subtitle)}</small>` : ""}</div><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ?'<div data-fm-extra></div>' : ''}
-            ${opts.noNumber ? '' : `<div class="reg-fm-g"><small>${esc(T('main.fmtNumber'))}</small><div class="reg-fm-r"><select data-fm="nf" data-help-key="flexFormato_numberFormat" aria-label="${esc(T('main.fmtNumber'))}">${NUMBER_FORMATS.map((n) => `<option value="${n}"${(f.nf || 'general') === n ? ' selected' : ''}>${esc(T(`main.fmtNf_${n}`))}</option>`).join('')}</select>
-                ${toggle('dec-', false, T('main.fmtDecLess'), '−.0')}${toggle('dec+', false, T('main.fmtDecMore'), '+.0')}${toggle('miles', !!f.miles, T('main.fmtThousands'), '000')}</div></div>`}
+            ${opts.noNumber || (opts.typed && f.type === 'text') ? '' : `<div class="reg-fm-g"><small>${esc(T(opts.typed ? 'main.fmtFormat' : 'main.fmtNumber'))}</small><div class="reg-fm-r"><select data-fm="nf" data-help-key="flexFormato_numberFormat" aria-label="${esc(T(opts.typed ? 'main.fmtFormat' : 'main.fmtNumber'))}">${((opts.typed && NF_BY_TYPE[f.type]) || NUMBER_FORMATS).map((n) => `<option value="${n}"${(f.nf || 'general') === n ? ' selected' : ''}>${esc(T(`main.fmtNf_${n}`))}</option>`).join('')}</select>
+                ${opts.typed && f.type && f.type !== 'number' ? '' : `${toggle('dec-', false, T('main.fmtDecLess'), '−.0')}${toggle('dec+', false, T('main.fmtDecMore'), '+.0')}${toggle('miles', !!f.miles, T('main.fmtThousands'), '000')}`}</div></div>`}
             <div class="reg-fm-g"><small>${esc(T('main.fmtCells'))}</small><div class="reg-fm-r">${toggle('b', !!f.b, T('main.fmtBold'), '<b>N</b>')}${toggle('i', !!f.i, T('main.fmtItalic'), '<i>K</i>')}${toggle('u', !!f.u, T('main.fmtUnderline'), '<u>S</u>')}<button type="button" class="reg-fm-ic" data-fm="bd-open" data-help-key="flexFormato_borders" aria-pressed="${!!(f.bd && !(f.bd.clear))}" aria-expanded="${state.bdOpen}" aria-haspopup="true" title="${esc(T('main.fmtBorders'))}" aria-label="${esc(T('main.fmtBorders'))}">▦ <span class="reg-fm-cv">▾</span></button></div>
                 ${state.bdOpen ? bdPanel() : ''}
                 <div class="reg-fm-r">${aligns('', f)}</div>
@@ -370,7 +390,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
             }
             if (act.startsWith('bd-')) { bdAct(act); return; }
             if (act === 'close') { closeMenu(); return; }
-            if (act === 'clear') { state.f = {}; opts.onChange({}); draw(); return; }
+            if (act === 'clear') { state.f = opts.typed && f.type ? { type: f.type } : {}; opts.onChange({ ...state.f }); draw(); return; } // «Quitar formato» no quita el tipo de dato: el tipo es cómo se lee, no cómo se ve
             if (act === 'collapse') { closeMenu(); if (opts.onCollapse) opts.onCollapse(); return; }
             if (act === 'dec+' || act === 'dec-') { const d = Number.isInteger(f.dec) ? f.dec : 2; change({ nf: f.nf || 'numero', dec: Math.max(0, Math.min(6, d + (act === 'dec+' ? 1 : -1))) }); return; }
             if (act === 'miles') { change({ miles: f.miles ? null : true, nf: f.nf || 'numero' }); return; }
@@ -389,5 +409,5 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         setTimeout(() => { document.addEventListener('mousedown', onOutside, true); document.addEventListener('keydown', onKey, true); }, 0);
         return { close: closeMenu };
     }
-    window.FlexFormat = { NUMBER_FORMATS, formatValue, cellCss, headCss, cellHtml, restyleColumn, applyHeader, openMenu, closeMenu, hasFormat, applyBorders, watchBorders };
+    window.FlexFormat = { NUMBER_FORMATS, NF_BY_TYPE, formatValue, cellCss, headCss, cellHtml, restyleColumn, applyHeader, openMenu, closeMenu, hasFormat, applyBorders, watchBorders };
 }());

@@ -6824,6 +6824,26 @@
     "regColHow": "How it loads",
     "regColIn": "In",
     "regColClass": "Classification",
+    "regBoxTitle": "This column",
+    "regBoxRole": "Role",
+    "regBoxRoleValue": "set when loading",
+    "regBoxNoEdit": "Only people who load records can change the classification and the role.",
+    "regBoxSaving": "Saving…",
+    "regBoxType": "Data type",
+    "regType_auto": "Automatic",
+    "regType_text": "Text",
+    "regType_number": "Number",
+    "regType_date": "Date",
+    "regType_datetime": "Date and time",
+    "regType_time": "Time",
+    "regTypeChecking": "Checking the column…",
+    "regTypeUnreadable1": "1 cell could not be read as {type}: it stays as it came, in gray, and is not added up.",
+    "regTypeUnreadable": "{n} cells could not be read as {type}: they stay as they came, in gray, and are not added up.",
+    "regTypeExamples": "For example: {list}.",
+    "regTypeAllRead": "Every cell reads as {type}.",
+    "regTypeNoData": "The column has no data yet.",
+    "regTypeCellTip": "Could not be read as {type}: left as it came.",
+    "regBoxRoleTitle": "Role of “{name}”",
     "regColLoads": "{n} loads",
     "regColLoad1": "1 load",
     "regColFixed": "fixed",
@@ -6964,13 +6984,13 @@
     "regMigrateWhy_DIFF": "the result did not come out the same",
     "regMigrateWhy_DESIGN": "its design is not valid",
     "regMigrateWhy_ERROR": "could not be checked",
+    "regMigrateWhy_BASE_FILES": "its keys come from several files",
     "regMigrateOpen": "Open the new table",
     "regMigrateErr_INTERRUPTED": "The copy was interrupted (the server restarted). Discard it and try again.",
     "regMigrateErr_DISK_FULL": "The server ran out of space for the copy. Nothing was added: discard it.",
     "regMigrateErr_NO_DATA": "That record set has no data to copy.",
     "regMigrateErr_ERROR": "The copy could not be completed. The original was not touched: discard it and try again.",
     "regClose": "Close",
-    "regMigrateWhy_BASE_FILES": "its keys come from several files",
     "regErr_REG_MIGRATE_KIND": "That record set is already a free table.",
     "regErr_REG_NO_DATA": "That record set has no data: convert it to a free table.",
     "regErr_REG_MIGRATION_EXISTS": "That record set already has a copy in progress or not confirmed.",
@@ -6992,6 +7012,7 @@
     "regFormatoDescarga": "Download format",
     "regPersonalizacionDescarga": "Download personalization",
     "regFormatoColumna": "Column format",
+    "regTipoDato": "Column data type",
     "fmtOpen": "Format of column {name}",
     "fmtTitle": "Format of {name}",
     "fmtNumber": "Number",
@@ -7059,6 +7080,8 @@
     "fmtNf_fcorta": "Short date",
     "fmtNf_flarga": "Long date",
     "fmtNf_hora": "Time",
+    "fmtNf_fhora": "Date and time",
+    "fmtFormat": "Format",
     "fmtNf_porcentaje": "Percentage",
     "fmtNf_fraccion": "Fraction",
     "fmtNf_cientifica": "Scientific",
@@ -19772,6 +19795,14 @@
       "what": "The role of an existing column (Key or Data) can be changed. The key identifies each row: data → key makes it more specific and never merges rows; key → data makes it less specific and, if two rows differed only by that column, they would merge, so it is NOT allowed: it tells you how many and which (with examples and an Excel list) and nothing is changed. Before changing it is always reviewed and only written when you confirm; if some rows have no value in that column, you are warned. At least one key must always remain, and the role of value columns is defined when loading. Whoever can load an Excel can do it.",
       "example": "Site: Data → Key: 122,429 rows are identified again, none merges"
     },
+    "regColumnaEsta": {
+      "what": "What defines this column of the record: its classification (the colored title above) and its role (key or data). Changing them here is the same as doing it in “Record columns”: it applies to everyone and to all loads, and no data changes. The role (data to key or the other way round) is reviewed first: nothing changes until you confirm, and it is blocked if two rows would end up identical. New columns of a load do not change role: it is set when loading. Only people who can load records can change it.",
+      "example": "Site › ⋮ › Classification “Main data” · Role: Data → Key"
+    },
+    "regColumnaTipo": {
+      "what": "The data type says HOW what the column holds is READ. “Automatic” lets the system detect it, as always. “Text” reads everything as text (a code 00123 stays 00123, not a number). “Number” reads “$1,234.50”, “1.234,50”, “(12)” or “12%” as a number: it can be added up, filtered by range and sorted by value. “Date”, “Date and time” and “Time” read 18/11/2026, 18-nov-2026 or 2:30 PM (the day goes first) and always write them the same way; they are filtered by range and sorted by date. The type does NOT rewrite what is saved: go back to “Automatic” and everything is as before. What cannot be read stays as it came, in gray, is not added up, and here it says how many cells that is. It is saved with the column format, applies to everyone and the Excel comes out the same. Value columns only allow Automatic or Number.",
+      "example": "“Expiry date” › Data type: Date → 18/11/2026 and 18-nov-2026 read as the same date and the filter “from the 1st to the 30th of November” now works"
+    },
     "regColumnasFecha": {
       "what": "If the names of your value columns carry the date (\"Stock 25-Nov 06:00\", \"Stock 27 Nov 2026 06:00\"), the system treats them as different columns and an analysis's \"The latest\" offers one option per date. This button removes it from ALL of them at once so the loads merge into one column (\"Stock\") and the name shows each load's day and time, added by the system. It first shows the \"Before → After\", the analyses that use one of those columns live (they will bring the latest of the whole column) and the columns whose format is not understood (they are left alone: type the name by hand). It only changes when you confirm and the data is not touched. Whoever can load an Excel can do it, and it is kept in the history.",
       "example": "Stock 25-Nov 06:00 · Stock 26-Nov 06:00 · Stock 27 Nov 2026 06:00 → Stock"
@@ -19920,16 +19951,6 @@
       "what": "You load only the rows you want to review (pasted from Excel or from a file) and those are the only ones that enter the analysis; the data from the files is brought in afterwards through the key.",
       "example": "you paste 100 codes and the analysis reviews only those."
     },
-    "analisis_newBack": {
-      "what": "Goes back to the previous step without losing what you already chose.",
-      "example": "you go back to Relation data to mark another key."
-    },
-    "analisis_newNext": {
-      "what": "Moves to the next step. In “Relation data” it turns off if there is no key yet (or you have not loaded the list).",
-      "example": "you mark Code as the key and tap Next."
-    },
-    "anLlPaste": {
-      "what": "Shows the box to paste the cells copied from Excel.",
     "analisis_newSourceMulti": {
       "what": "The rows come from adding up several files you already loaded; if a key is in more than one file, it enters as a single row. The first file you tick is the main one.",
       "example": "you put Stock, Consumption and Purchases together: you get every key from the three, each one only once."
@@ -19962,6 +19983,16 @@
       "what": "This analysis takes its keys from several files. To add or remove files use “Base columns”.",
       "example": "you tap Base columns, tick Open Purchases and its keys are added."
     },
+    "analisis_newBack": {
+      "what": "Goes back to the previous step without losing what you already chose.",
+      "example": "you go back to Relation data to mark another key."
+    },
+    "analisis_newNext": {
+      "what": "Moves to the next step. In “Relation data” it turns off if there is no key yet (or you have not loaded the list).",
+      "example": "you mark Code as the key and tap Next."
+    },
+    "anLlPaste": {
+      "what": "Shows the box to paste the cells copied from Excel.",
       "example": "you copy A1:G101 in Excel and paste them here."
     },
     "anLlFile": {

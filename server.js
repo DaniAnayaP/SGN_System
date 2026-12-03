@@ -8423,6 +8423,13 @@ app.delete('/api/business/download-presets/:id', requireAuth, dlApi.deleteRoute)
         return flexApi.columnFormatRoute(req, res, registry);
     });
 });
+// «Tipo de dato» de una columna (el ⋮ del encabezado): cuántas celdas no se pueden leer con el tipo que se pide (no cambia nada).
+app.get('/api/business/manual-registries/:key/columns/type-check', requireAuth, (req, res) => {
+    const registry = regRegistry(req, res);
+    if (!registry) return;
+    if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El tipo de dato es de los registros de tabla libre.' });
+    return flexApi.typeCheckRoute(req, res, registry);
+});
 // El contorno de UNA clasificación de un registro de tabla libre (el ⋮ de su franja): se guarda con el formato del registro y baja al Excel.
 ['put', 'delete'].forEach((method) => {
     app[method]('/api/business/manual-registries/:key/format/class', requireAuth, (req, res) => {

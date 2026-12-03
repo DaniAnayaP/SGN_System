@@ -505,6 +505,8 @@ function stripNameDate(name) {
     out = trim(out);
     return out && out !== text && !nameHasDate(out) ? out : null;
 }
+// El id de una columna en «Columnas del registro» (y en el ⋮ de la tabla, que lo recibe en /data): c:<nombre> (llave o dato), v:<nombre> (valor con día y hora) o n:<nombre> (valor de nombre fijo). La columna «Carga» no tiene.
+const listIdOf = (c) => (c.kind === 'carga' ? '' : (c.kind === 'cell' ? c.srcKey : (String(c.srcKey).startsWith('m:') ? `v:${foldText(c.name)}` : c.srcKey)));
 // La lista de la ventana: las columnas de la tabla (lo vigente), cada una con su papel, cuántas cargas la traen, su clasificación y color, y si su nombre se puede cambiar.
 function registryColumns(loads, opts) {
     const built = buildColumns(loads, opts);
@@ -519,7 +521,7 @@ function registryColumns(loads, opts) {
     const byId = new Map();
     built.columns.forEach((c) => {
         if (c.kind === 'carga') return;
-        const id = c.kind === 'cell' ? c.srcKey : (c.srcKey.startsWith('m:') ? `v:${foldText(c.name)}` : c.srcKey);
+        const id = listIdOf(c);
         let g = byId.get(id);
         if (!g) { g = { id, name: c.name, role: c.group, agg: c.kind === 'value' ? c.agg : '', editName: id.startsWith('v:'), cls: '', color: null, loads: counts.get(id) || 0 }; byId.set(id, g); order.push(g); }
         g.name = c.name; g.cls = c.cls || ''; g.color = c.color; // la más reciente manda, igual que en la tabla
@@ -616,11 +618,24 @@ function planRoleChange(loads, listing, { id, to }) {
 
 // ---- el filtro por columna de la pantalla (cf = { f: { columna: [valores] }, r: { columna: regla } }), aplicado a TODOS los renglones: la misma regla de la pantalla (SearchSyntax) sobre lo que se ve ----
 const SearchSyntax = require('./public/SearchSyntax.js');
+const FlexTypes = require('./public/FlexTypes.js');
 const MAX_FILTER_VALUES = 400;
 const MAX_FILTER_TEXT = 200;
 const MAX_FILTER_JSON = 60000;
 const ruleNumber = (value) => { const s = String(value ?? '').trim().replace(/[$,\s%]/g, ''); return s === '' || !/^-?\d+(\.\d+)?$/.test(s) ? null : Number(s); };
 const shownOf = (v) => (v === null || v === undefined || v === '' ? '—' : String(v));
+// Lo que se compara en un rango «Desde–Hasta» según lo que la pantalla pide (rtype): un número, una fecha (en días) o una hora (en segundos). null = no es un valor de ese tipo (no entra al rango).
+function rangeKey(rtype, raw) {
+    if (rtype === 'number') return ruleNumber(raw);
+    if (rtype === 'time') { const p = FlexTypes.parseTime(raw); return p ? p.hh * 3600 + p.mm * 60 + p.ss : null; }
+    if (rtype === 'date' || !rtype) {
+        const n = rtype ? null : ruleNumber(raw); // un rango sin tipo se leía como número: se respeta
+        if (n !== null) return n;
+        const p = FlexTypes.parseDate(raw);
+        return p ? Date.UTC(p.y, p.m - 1, p.d) / 86400000 : null;
+    }
+    return null;
+}
 // La búsqueda en la lista de valores de una columna (Daniel, 2026-11-27): de los valores distintos (como los muestra el filtro) devuelve los que cumplen lo escrito, con la misma regla del filtro (Contiene / Inicia con / Igual que, con
 // las mismas reglas de escritura), ordenados, hasta `cap`. { values, more (hay más que no se mandan), total (cuántos cumplen) }.
 const SEARCH_VALUES_CAP = 300;
@@ -667,9 +682,10 @@ function parseFilter(raw, columns) {
                 const text = String(rule.text || '').slice(0, MAX_FILTER_TEXT);
                 if (SearchSyntax.split(text).length) cond.test = SearchSyntax.compile(['startsWith', 'endsWith', 'equals'].includes(rule.mode) ? rule.mode : 'contains', text);
             } else if (rule.kind === 'range') {
-                const lo = ruleNumber(rule.from);
-                const hi = ruleNumber(rule.to);
-                if (lo !== null || hi !== null) cond.range = { lo, hi };
+                const rtype = typeof rule.rtype === 'string' ? rule.rtype : '';
+                const lo = rangeKey(rtype, rule.from);
+                const hi = rangeKey(rtype, rule.to);
+                if (lo !== null || hi !== null) cond.range = { lo, hi, rtype };
             }
         }
         if (cond.set || cond.not || cond.test || cond.range) conds.push(cond);
@@ -682,7 +698,7 @@ function parseFilter(raw, columns) {
             if (c.not && c.not.has(shown)) return false;
             if (c.test && !c.test(shown)) return false;
             if (c.range) {
-                const n = ruleNumber(shown);
+                const n = rangeKey(c.range.rtype, shown);
                 if (n === null) return false;
                 if ((c.range.lo !== null && n < c.range.lo) || (c.range.hi !== null && n > c.range.hi)) return false;
             }
@@ -693,4 +709,4 @@ function parseFilter(raw, columns) {
 }
 
 const foldName = (name) => foldText(name);
-module.exports = { nameHasDate, suggestLinks, nameScore, packValues, unpackValues, unpackSlot, valueSlotKeys, prefillHeaders, MAX_CLASS, CLASS_COLORS, inspect, parseConfig, run, readRows, displayCell, textOf, periodNameKey, keyTextOf, foldName, stampLabel, buildColumns, stableColumnId, registryColumns, planColumnChanges, planRoleChange, stripNameDate, parseFilter, shownOf, searchValues, SEARCH_VALUES_CAP, MAX_COLUMNS, MAX_NAME, MAX_ISSUES };
+module.exports = { nameHasDate, suggestLinks, nameScore, packValues, unpackValues, unpackSlot, valueSlotKeys, prefillHeaders, MAX_CLASS, CLASS_COLORS, inspect, parseConfig, run, readRows, displayCell, textOf, periodNameKey, keyTextOf, foldName, stampLabel, buildColumns, stableColumnId, registryColumns, listIdOf, planColumnChanges, planRoleChange, stripNameDate, parseFilter, shownOf, searchValues, SEARCH_VALUES_CAP, MAX_COLUMNS, MAX_NAME, MAX_ISSUES };
