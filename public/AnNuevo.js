@@ -41,6 +41,7 @@ const num = (n, kit) => Number(n).toLocaleString(kit.lang() === 'en' ? 'en-US' :
 async function open({ analyses, modal, errorText }) {
     const kit = window.AnalysisKit;
     const sources = (await kit.loadSources()).registries || [];
+    const copyable = (analyses || []).filter((a) => a.status === 'active'); // un análisis desactivado ya no se ofrece para copiar (igual que un registro desactivado para uno nuevo)
     const regs = sources.filter((r) => r.status === 'active' && !r.obsolete); // un registro desactivado u obsoleto ya no se ofrece para análisis nuevos
     const tabBtn = (n, cls, label, extra = '') => `<button type="button" class="an-ftab${cls}" role="tab" data-nw-tab="${n}" data-help-key="analisis_newTab${n}"><span class="an-fnm">${esc(label)}</span>${extra}</button>`;
     const dedupeBox = (name, dupHint) => `<div class="an-opts" data-nw-dedupe="${name}">
@@ -53,8 +54,8 @@ async function open({ analyses, modal, errorText }) {
             <label for="nw-name">${esc(t('main.anName'))}</label><input type="text" id="nw-name" data-help-key="analisis_newName" maxlength="80" autocomplete="off">
             <p class="reg-field-label">${esc(t('main.anStart'))}</p>
             <div class="an-start"><label data-help-key="analisis_newStartBlank"><input type="radio" name="nw-start" value="blank" checked> <span>${esc(t('main.anStartBlank'))}</span></label>
-            <label data-help-key="analisis_newStartCopy"><input type="radio" name="nw-start" value="copy"${analyses.length ? '' : ' disabled'}> <span>${esc(t('main.anStartCopy'))}</span></label>
-            <select id="nw-copy" data-help-key="analisis_newCopy" aria-label="${esc(t('main.anStartCopy'))}"${analyses.length ? '' : ' disabled'}>${analyses.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
+            <label data-help-key="analisis_newStartCopy"><input type="radio" name="nw-start" value="copy"${copyable.length ? '' : ' disabled'}> <span>${esc(t('main.anStartCopy'))}</span></label>
+            <select id="nw-copy" data-help-key="analisis_newCopy" aria-label="${esc(t('main.anStartCopy'))}" hidden${copyable.length ? '' : ' disabled'}>${copyable.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
             <p class="admin-hint" data-nw-copynote hidden>${esc(t('main.anNwCopyNote'))}</p>
         </div>
         <div class="an-nw-pane" data-nw-pane="1" hidden>
@@ -192,7 +193,7 @@ async function open({ analyses, modal, errorText }) {
         $$('[data-nw-tab]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.nwTab); if (n === S.step || b.disabled) return; if (n < S.step || guard(n)) show(n); }));
         $('[data-nw-next]').addEventListener('click', () => { const n = S.step + 1; if (guard(n)) show(n); });
         $('[data-nw-back]').addEventListener('click', () => show(S.step - 1));
-        $$('input[name="nw-start"]').forEach((r) => r.addEventListener('change', () => { $('[data-nw-copynote]').hidden = !copying(); show(S.step); }));
+        $$('input[name="nw-start"]').forEach((r) => r.addEventListener('change', () => { $('[data-nw-copynote]').hidden = !copying(); $('#nw-copy').hidden = !copying(); show(S.step); }));
         $$('input[name="nw-src"]').forEach((r) => r.addEventListener('change', () => {
             S.source = $('input[name="nw-src"]:checked').value;
             $$('[data-nw-group]').forEach((g) => { g.hidden = g.dataset.nwGroup !== S.source; });

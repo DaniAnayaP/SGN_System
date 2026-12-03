@@ -8772,6 +8772,7 @@ app.post('/api/business/manual-analyses', requireAuth, (req, res) => {
     if (body.copyFrom) {
         const from = getAnalysis(Number(body.copyFrom) || 0, clientId, isTestAccount);
         if (!from) return res.status(404).json({ code: 'AN_NOT_FOUND', message: 'Ese análisis no existe.' });
+        if (from.status !== 'active') return anFail(res, 'AN_INACTIVE', 409); // un análisis desactivado no se copia (la ventana de alta ya no lo ofrece)
         source = from.design;
         if (analysisList.isListDesign(from.design)) {
             const fromList = getAnalysisList(from.id);
