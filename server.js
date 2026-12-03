@@ -411,6 +411,7 @@ const {
     markAccessDeniedAlertsSeen,
     resolveDirectSupervisorUserId,
     getOrgChartPositions,
+    getProcessAccessData,
     setJobPositionReportsTo,
     wouldCreateReportsToCycle,
     getAltSupervisorIds,
@@ -7236,6 +7237,15 @@ app.put('/api/business/job-positions/:id/alt-supervisors', requireAuth, requireC
 app.get('/api/business/org-chart', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.json({ positions: getOrgChartPositions(req.user.clientId) });
+});
+
+// Diagrama por puesto (Material de apoyo › Nuestros Procesos › «Por puesto»): quién PUEDE hacer cada pantalla, por puesto y por persona. Es la configuración de accesos de la empresa
+// (qué tiene cada puesto y cada persona), así que solo la ve el administrador del cliente, igual que las pantallas de Roles y Usuarios de donde sale. Solo lee.
+app.post('/api/business/process-positions', requireAuth, requireClientAdmin, (req, res) => {
+    const { department, area, paths } = req.body || {};
+    if (typeof department !== 'string' || !department || typeof area !== 'string' || !area) return res.status(400).json({ message: 'department y area son requeridos.' });
+    if (!Array.isArray(paths) || paths.length > 800 || paths.some((p) => typeof p !== 'string' || !p || p.length > 240)) return res.status(400).json({ message: 'paths debe ser una lista de rutas de pantalla.' });
+    res.json(getProcessAccessData(req.user.clientId, !!req.user.isTestAccount, department, area, [...new Set(paths)]));
 });
 
 // --- Column-level permission enforcement (Solo Ver / Ver y Operar / -------

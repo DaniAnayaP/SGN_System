@@ -12204,6 +12204,38 @@
       "what": "Opens in a chain, with each screen's walkthrough, the screens of this process that you DO have. When it ends you come back here, to the same process.",
       "example": "Walk through the screens of this process (4)."
     },
+    "npPuestoTab": {
+      "what": "Shows the SAME process, but with the lanes turned into job positions and the people who hold them today. It is for the client administrator only, because it reveals who has which access.",
+      "example": "If only the Storekeeper has «Asset registration», the step that records the asset lands in the Storekeeper lane; if nobody has it, it lands in «No one responsible»."
+    },
+    "npPuestoMiradas": {
+      "what": "Three ways to look at the same diagram: by position (everything), by person (what that person can do is highlighted) or by access (the steps that use that screen are highlighted).",
+      "example": "Choose «By person» and Ana: the steps she can do stay lit and the rest fade."
+    },
+    "npPuestoPersona": {
+      "what": "The people from My Human Resources who have not been removed. Choosing one highlights what they can do through their position and their extra permissions.",
+      "example": "If you gave Luis an extra «Layout» permission, the placing steps are lit for him even if his position does not have it."
+    },
+    "npPuestoAcceso": {
+      "what": "The screens this process uses. Choosing one highlights the steps that use it and, on the side, shows which positions and people have it.",
+      "example": "Choose «Asset registration» to see who can record a new asset."
+    },
+    "npPuestoLeyenda": {
+      "what": "Green: someone can do the step. Dashed red: nobody can. Dotted gray: nobody has an account in any position yet. No color of its own: the step needs no menu access (something physical, the system).",
+      "example": "A dashed red step almost always means that access still has to be given to a position, or someone put in the position."
+    },
+    "npPuestoHuecos": {
+      "what": "The list of what is missing for the process to work with the people you have today: steps with nobody responsible, vacant positions, people without an account or position. Each gap has a button that goes to the screen where it is fixed.",
+      "example": "«The Storekeeper position has the access but has no people»: the «Assign people» button opens My Human Resources."
+    },
+    "npPuestoActualizar": {
+      "what": "Checks the access again. The view is calculated when you open it; if you changed access, positions or people on another screen, tap here to see the result.",
+      "example": "You just gave the Storekeeper the access: tap «Refresh» and the step turns from red to green."
+    },
+    "npPuestoTarjeta": {
+      "what": "The detail of what you tapped: for a step, which positions and people can do it; for a person, how many steps they can do; for an access, who has it.",
+      "example": "Tap the «Record in Asset registration» box to see the positions that have that screen and their people."
+    },
     "mpPuertas": {
       "what": "The other ways to see the support material: by screen, by access, by activity, by process and the system flow. Only the ones in your menu show up.",
       "example": "From “By Screen” you go to “By Activity” with one tap."
@@ -22923,6 +22955,76 @@
       "exampleNote": "Example process: the physical steps and the field decisions belong to the client and are adjusted with SGN. What the system says (screens and notices) comes from what already exists.",
       "docsTitle": "Documents",
       "docsLead": "The files your operation uploads to support its processes (field sheets, formats, photos)."
+    },
+    "pos": {
+      "tab": "By role",
+      "tabHint": "Administrator only",
+      "intro": "The same process, but each lane is a JOB POSITION with the people who hold it today. Each step lands on the position that has that access; green means someone can do it, dashed red means nobody can yet.",
+      "introEmpty": "No job positions have been created yet. Create the positions and give them access, and you will see who does each step here.",
+      "modeLabel": "How to look at it",
+      "mode_puesto": "By position",
+      "mode_persona": "By person",
+      "mode_acceso": "By access",
+      "personLabel": "Person",
+      "personPh": "Choose a person…",
+      "accessLabel": "Access (screen)",
+      "accessPh": "Choose a screen…",
+      "refresh": "Refresh",
+      "loading": "Checking who can do each step…",
+      "errorLoad": "The access check could not be done. Please try again.",
+      "forbidden": "This view is only for the client administrator.",
+      "ariaDiagram": "Position diagram of {name}",
+      "lane_adm": "Administrator",
+      "sub_adm": "Approves if there is no direct manager",
+      "lane_gap": "No one responsible",
+      "sub_gap": "No position has these steps",
+      "sub_one": "1 person",
+      "sub_many": "{n} people",
+      "sub_vacant": "Vacant",
+      "sub_noaccount": "No account yet",
+      "tag_one": "1 person",
+      "tag_many": "{n} people",
+      "tag_nobody": "nobody",
+      "tag_unassigned": "unassigned",
+      "legend_ok": "Someone can do it",
+      "legend_gap": "Nobody can do it",
+      "legend_idle": "Not assigned yet",
+      "legend_none": "Needs no access",
+      "gapsTitle": "Gaps in this process ({n})",
+      "gapsNone": "No gaps: every step that needs access has someone to do it.",
+      "gapsIdle": "Nobody has an account in any position yet, so the steps show as «unassigned».",
+      "gap_noPuesto": "No position has the access «{screen}»: nobody can do «{step}».",
+      "gap_extraOnly": "No position with people has the access «{screen}»: «{step}» can only be done by people with an extra permission ({n}).",
+      "gap_vacant": "The position {positions} has the access «{screen}» but has no people: nobody does «{step}».",
+      "gap_noAccount": "Whoever would do «{step}» does not have an account to sign in yet.",
+      "gap_bossVacant": "«{step}» falls to the direct manager ({positions}), but that position has no people.",
+      "gap_noBoss": "«{step}» needs the direct manager of {positions}, but that position has no manager defined: today the administrator covers it.",
+      "gap_personNoPosition": "{name} can do steps in this process but has no job position.",
+      "fixLabel": "What to do",
+      "fix_roles": "Give the access to a position",
+      "fix_people": "Assign people to a position",
+      "fix_users": "Create the account",
+      "fix_org": "Define the direct manager",
+      "stepCardTitle": "{step}",
+      "stepNoAccess": "This step does not need a menu access.",
+      "stepPositions": "Positions with the access",
+      "stepPeople": "People who can do it",
+      "stepNobody": "Nobody for now.",
+      "stepExtra": "through an extra permission",
+      "stepNoAccountTag": "no account yet",
+      "stepHint": "Tap a box in the diagram to see who can do it.",
+      "stepGo": "See this step",
+      "personCard": "What {name} can do",
+      "personCount": "Can do {n} of {m} steps that need access.",
+      "personNoPosition": "Has no job position.",
+      "personPosition": "Position: {position}",
+      "accessCard": "Who has «{screen}»",
+      "accessPositions": "Positions",
+      "accessPeople": "People ({n})",
+      "accessNone": "Nobody has this access.",
+      "pickPerson": "Choose a person to see what they can do.",
+      "pickAccess": "Choose a screen to see where it is used and who has it.",
+      "note": "It comes from each position's access and what each person has today (extra permissions and limits included); if you change access, tap «Refresh»."
     }
   }
 }

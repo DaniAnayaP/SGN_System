@@ -60,7 +60,8 @@ function layout(def, opts) {
     const cols = !opts || opts.orientation !== 'rows';
     const yesLabel = def.yesLabel || 'Sí';
     const noLabel = def.noLabel || 'No';
-    const lanes = def.lanes.map((l) => ({ id: l.id, tone: l.tone || l.id, name: l.name || '' }));
+    const headCols = def.headCols || HEAD_COLS; const headRows = def.headRows || HEAD_ROWS; // un diagrama con encabezados más altos (por puesto: nombre + personas) los pide
+    const lanes = def.lanes.map((l) => ({ id: l.id, tone: l.tone || l.id, name: l.name || '', sub: l.sub || '' }));
     const laneIdx = new Map(lanes.map((l, i) => [l.id, i]));
     const mains = def.steps.filter((s) => !s.side);
     const laterals = def.steps.filter((s) => s.side);
@@ -79,7 +80,7 @@ function layout(def, opts) {
     mains.forEach((s) => {
         const shape = s.kind === 'decision' ? 'decision' : s.kind === 'start' ? 'pill' : 'step';
         const b = boxOf(shape, s.label);
-        const n = addNode({ id: s.id, shape, tone: s.tone || (shape === 'decision' ? 'dec' : s.lane), lane: s.lane, lines: b.lines, w: b.w, h: b.h, step: s, role: 'main' });
+        const n = addNode({ id: s.id, shape, tone: s.tone || (shape === 'decision' ? 'dec' : s.lane), cls: s.cls || '', lane: s.lane, lines: b.lines, w: b.w, h: b.h, step: s, role: 'main' });
         if (shape === 'decision') {
             const mainNo = s.main === 'no';
             const ob = boxOf('out', s.sideText || (mainNo ? yesLabel : noLabel));
@@ -88,7 +89,7 @@ function layout(def, opts) {
     });
     laterals.forEach((s) => {
         const b = boxOf('step', s.label);
-        addNode({ id: s.id, shape: 'step', tone: s.tone || s.lane, lane: s.lane, lines: b.lines, w: b.w, h: b.h, step: s, role: 'side', host: s.side });
+        addNode({ id: s.id, shape: 'step', tone: s.tone || s.lane, cls: s.cls || '', lane: s.lane, lines: b.lines, w: b.w, h: b.h, step: s, role: 'side', host: s.side });
     });
 
     // ---- carriles: su grosor y dónde cae el centro de los pasos y el cuadro lateral -------------------------------------------------------------------
@@ -102,14 +103,33 @@ function layout(def, opts) {
         const thick = Math.max(PADV + mainSpan + (noSpan ? GAPNO + noSpan : 0) + PADV, cols ? 190 : 84);
         return { mainSpan, noSpan, thick };
     });
-    let acc = 0;
-    geo.forEach((g) => { g.start = acc; acc += g.thick; g.vMain = g.start + PADV + g.mainSpan / 2; g.vNoNear = g.start + PADV + g.mainSpan + GAPNO; });
-    const vTotal = acc;
+    const relayout = () => { let acc = 0; geo.forEach((g) => { g.start = acc; acc += g.thick; g.vMain = g.start + PADV + g.mainSpan / 2; g.vNoNear = g.start + PADV + g.mainSpan + GAPNO; }); return acc; };
+    let vTotal = relayout();
     const vMainOf = (laneId) => geo[laneIdx.get(laneId)].vMain;
+    // Una línea que pasa de un carril a otro lleva su etiqueta sobre la corrida «a través de los carriles»; si dos carriles quedan tan juntos que el texto no cabe, el carril de antes se hace más grueso (nunca se acorta un texto de verdad).
+    // Solo crece cuando hace falta, así que un diagrama que ya cabía queda igual.
+    const runs = [];
+    mains.forEach((s, i) => { const nx = mains[i + 1]; if (nx && nx.lane !== s.lane && nx.via) runs.push({ a: laneIdx.get(s.lane), b: laneIdx.get(nx.lane), len: String(nx.via).length, clear: 0 }); });
+    laterals.forEach((s) => {
+        if (!s.sideLabel) return;
+        const h = byId.get(s.side); const l = byId.get(s.id);
+        runs.push({ a: laneIdx.get(h.lane), b: laneIdx.get(l.lane), len: String(s.sideLabel).length, clear: (dv(h) + dv(l)) / 2 });
+    });
+    for (let pass = 0; pass < 12; pass += 1) {
+        let changed = false;
+        runs.forEach((r) => {
+            const lo = Math.min(r.a, r.b); const hi = Math.max(r.a, r.b);
+            if (lo === hi) return;
+            const have = Math.abs(geo[hi].vMain - geo[lo].vMain) - r.clear;
+            const need = Math.ceil(r.len * LAB_CHAR) + 12;
+            if (have < need) { geo[lo].thick += need - have; vTotal = relayout(); changed = true; }
+        });
+        if (!changed) break;
+    }
 
     // ---- el eje del proceso: una casilla por paso del camino principal -------------------------------------------------------------------------------
     const GAP = cols ? 56 : 72;
-    const uStart = cols ? HEAD_COLS : HEAD_ROWS;
+    const uStart = cols ? headCols : headRows;
     const slots = mains.map((s) => {
         const sizes = [du(byId.get(s.id))];
         const n = byId.get(s.id);
@@ -225,9 +245,10 @@ function layout(def, opts) {
         const lw = cols ? g.thick : width;
         const lh = cols ? height : g.thick;
         const x = cols ? g.start : 0; const y = cols ? 0 : g.start;
-        const headW = cols ? g.thick : HEAD_ROWS; const headH = cols ? HEAD_COLS : g.thick;
+        const headW = cols ? g.thick : headRows; const headH = cols ? headCols : g.thick;
         const hl = wrap(l.name, Math.max(8, Math.floor((cols ? headW - 24 : headW - 18) / 7.6)));
-        return { id: l.id, tone: l.tone, name: l.name, x, y, w: lw, h: lh, head: { x, y, w: headW, h: headH, lines: hl } };
+        const hs = l.sub ? wrap(l.sub, Math.max(8, Math.floor((cols ? headW - 24 : headW - 18) / 6.6))) : [];
+        return { id: l.id, tone: l.tone, name: l.name, sub: l.sub, x, y, w: lw, h: lh, head: { x, y, w: headW, h: headH, lines: hl, subLines: hs } };
     });
     // Las etiquetas de nodo se centran: a x,y finales
     nodes.forEach((n) => { n.x = Math.round(n.x * 10) / 10; n.y = Math.round(n.y * 10) / 10; });
@@ -253,7 +274,7 @@ function nodeSvg(n) {
     const text = `<text class="fl-txt${n.shape === 'decision' ? ' fl-txt-dec' : ''}" text-anchor="middle">${n.lines.map((l, i) => `<tspan x="${n.x}" y="${Math.round((first + i * LINE_H) * 10) / 10}">${esc(l)}</tspan>`).join('')}</text>`;
     const interactive = n.role === 'main' || n.role === 'side';
     const attrs = interactive ? ` data-fl="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(n.lines.join(' '))}"` : '';
-    return `<g class="fl-g${interactive ? ' fl-click' : ''}"${attrs}>${shape}${text}</g>`;
+    return `<g class="fl-g${interactive ? ' fl-click' : ''}${n.cls ? ` ${esc(n.cls)}` : ''}"${attrs}>${shape}${text}</g>`;
 }
 function toSvg(lay, opts) {
     const o = opts || {};
@@ -264,8 +285,9 @@ function toSvg(lay, opts) {
         s += `<rect class="fl-lane fl-lane-${esc(l.tone)}" x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}"/>`;
         s += `<rect class="fl-head fl-head-${esc(l.tone)}" x="${l.head.x}" y="${l.head.y}" width="${l.head.w}" height="${l.head.h}"/>`;
         const cx = l.head.x + l.head.w / 2; const cy = l.head.y + l.head.h / 2;
-        const first = cy - ((l.head.lines.length - 1) * 16) / 2 + 5;
-        s += `<text class="fl-headtxt fl-headtxt-${esc(l.tone)}" text-anchor="middle">${l.head.lines.map((t, k) => `<tspan x="${cx}" y="${first + k * 16}">${esc(t)}</tspan>`).join('')}</text>`;
+        const sub = l.head.subLines || [];
+        const first = cy - ((l.head.lines.length + sub.length - 1) * 16) / 2 + 5;
+        s += `<text class="fl-headtxt fl-headtxt-${esc(l.tone)}" text-anchor="middle">${l.head.lines.map((t, k) => `<tspan x="${cx}" y="${first + k * 16}">${esc(t)}</tspan>`).join('')}${sub.map((t, k) => `<tspan class="fl-headsub" x="${cx}" y="${first + (l.head.lines.length + k) * 16}">${esc(t)}</tspan>`).join('')}</text>`;
         if (i) s += lay.orientation === 'columns'
             ? `<line class="fl-sep" x1="${l.x}" y1="0" x2="${l.x}" y2="${lay.height}"/>`
             : `<line class="fl-sep" x1="0" y1="${l.y}" x2="${lay.width}" y2="${l.y}"/>`;

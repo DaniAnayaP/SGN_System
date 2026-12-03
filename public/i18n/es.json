@@ -12204,6 +12204,38 @@
       "what": "Abre en cadena, con el recorrido de cada pantalla, las pantallas de este proceso que SÍ tienes. Al terminar regresas aquí, al mismo proceso.",
       "example": "Recorrer las pantallas de este proceso (4)."
     },
+    "npPuestoTab": {
+      "what": "Muestra el MISMO proceso, pero con los carriles convertidos en puestos de trabajo y las personas que hoy los ocupan. Es solo para el administrador del cliente, porque deja ver quién tiene qué acceso.",
+      "example": "Si «Alta de activos» solo la tiene el Almacenista, el paso de capturar el activo cae en el carril del Almacenista; si nadie la tiene, cae en «Sin responsable»."
+    },
+    "npPuestoMiradas": {
+      "what": "Tres maneras de mirar el mismo diagrama: por puesto (todo), por persona (se resalta lo que esa persona puede hacer) o por acceso (se resalta en qué pasos se usa esa pantalla).",
+      "example": "Elige «Por persona» y a Ana: los pasos que ella puede hacer se quedan encendidos y el resto se atenúa."
+    },
+    "npPuestoPersona": {
+      "what": "La lista de personas de Mi Recurso Humano que no están dadas de baja. Al elegir una, el diagrama resalta lo que puede hacer por su puesto y por sus permisos extra.",
+      "example": "Si a Luis le diste un permiso extra de «Layout», los pasos de colocar aparecen encendidos para él aunque su puesto no lo tenga."
+    },
+    "npPuestoAcceso": {
+      "what": "Las pantallas que usa este proceso. Al elegir una, se resaltan los pasos donde se usa y a un lado ves qué puestos y personas la tienen.",
+      "example": "Elige «Alta de activos» y verás quién puede capturar un activo nuevo."
+    },
+    "npPuestoLeyenda": {
+      "what": "Verde: alguien puede hacer el paso. Rojo punteado: nadie puede. Gris punteado: todavía no hay nadie con cuenta en ningún puesto. Sin color propio: el paso no necesita un acceso del menú (algo físico, el sistema).",
+      "example": "Un paso en rojo punteado casi siempre significa que falta darle ese acceso a un puesto o poner a alguien en el puesto."
+    },
+    "npPuestoHuecos": {
+      "what": "La lista de lo que falta para que el proceso funcione con la gente que tienes hoy: pasos sin responsable, puestos vacantes, personas sin cuenta o sin puesto. Cada hueco trae el botón que lleva a la pantalla donde se arregla.",
+      "example": "«El puesto Almacenista tiene el acceso pero no tiene personas»: el botón «Asignar personas» abre Mi Recurso Humano."
+    },
+    "npPuestoActualizar": {
+      "what": "Vuelve a revisar los accesos. La vista se calcula al abrirla; si cambiaste accesos, puestos o personas en otra pantalla, toca aquí para ver el resultado.",
+      "example": "Acabas de dar el acceso al Almacenista: toca «Actualizar» y el paso pasa de rojo a verde."
+    },
+    "npPuestoTarjeta": {
+      "what": "El detalle de lo que tocaste: de un paso, qué puestos y personas pueden hacerlo; de una persona, cuántos pasos puede hacer; de un acceso, quién lo tiene.",
+      "example": "Toca el cuadro «Capturar en Alta de activos» y verás los puestos que tienen esa pantalla y sus personas."
+    },
     "mpPuertas": {
       "what": "Las otras formas de ver el material de apoyo: por pantalla, por acceso, por actividad, por proceso y el flujo del sistema. Solo salen las que tienes en tu menú.",
       "example": "De «Por Pantalla» pasas a «Por Actividad» con un toque."
@@ -22923,6 +22955,76 @@
       "exampleNote": "Proceso de ejemplo: los pasos físicos y las decisiones de campo son del cliente y se ajustan con SGN. Lo que dice el sistema (pantallas y avisos) sale de lo que ya existe.",
       "docsTitle": "Documentos",
       "docsLead": "Los archivos que tu operación sube para apoyar sus procesos (hojas de campo, formatos, fotos)."
+    },
+    "pos": {
+      "tab": "Por puesto",
+      "tabHint": "Solo para el administrador",
+      "intro": "El mismo proceso, pero cada carril es un PUESTO con las personas que hoy lo ocupan. Cada paso cae en el puesto que tiene ese acceso; en verde lo que alguien puede hacer, en rojo punteado lo que nadie puede hacer todavía.",
+      "introEmpty": "Todavía no hay puestos de trabajo creados. Crea los puestos y dales accesos, y aquí verás quién hace cada paso.",
+      "modeLabel": "Cómo mirarlo",
+      "mode_puesto": "Por puesto",
+      "mode_persona": "Por persona",
+      "mode_acceso": "Por acceso",
+      "personLabel": "Persona",
+      "personPh": "Elige una persona…",
+      "accessLabel": "Acceso (pantalla)",
+      "accessPh": "Elige una pantalla…",
+      "refresh": "Actualizar",
+      "loading": "Revisando quién puede hacer cada paso…",
+      "errorLoad": "No se pudo revisar los accesos. Intenta de nuevo.",
+      "forbidden": "Esta vista es solo para el administrador del cliente.",
+      "ariaDiagram": "Diagrama por puesto de {name}",
+      "lane_adm": "Administrador",
+      "sub_adm": "Autoriza si no hay jefe directo",
+      "lane_gap": "Sin responsable",
+      "sub_gap": "Ningún puesto tiene estos pasos",
+      "sub_one": "1 persona",
+      "sub_many": "{n} personas",
+      "sub_vacant": "Vacante",
+      "sub_noaccount": "Sin cuenta todavía",
+      "tag_one": "1 persona",
+      "tag_many": "{n} personas",
+      "tag_nobody": "nadie",
+      "tag_unassigned": "sin asignar",
+      "legend_ok": "Alguien puede hacerlo",
+      "legend_gap": "Nadie puede hacerlo",
+      "legend_idle": "Sin asignar todavía",
+      "legend_none": "No necesita acceso",
+      "gapsTitle": "Huecos de este proceso ({n})",
+      "gapsNone": "Sin huecos: todos los pasos con acceso tienen quién los haga.",
+      "gapsIdle": "Todavía no hay nadie con cuenta en ningún puesto: por eso los pasos salen «sin asignar».",
+      "gap_noPuesto": "Ningún puesto tiene el acceso «{screen}»: nadie puede hacer «{step}».",
+      "gap_extraOnly": "Ningún puesto con personas tiene el acceso «{screen}»: «{step}» solo lo pueden hacer personas con permiso extra ({n}).",
+      "gap_vacant": "El puesto {positions} tiene el acceso «{screen}», pero no tiene personas: nadie hace «{step}».",
+      "gap_noAccount": "Quien haría «{step}» todavía no tiene cuenta para entrar al sistema.",
+      "gap_bossVacant": "«{step}» le toca al jefe directo ({positions}), pero ese puesto no tiene personas.",
+      "gap_noBoss": "«{step}» necesita al jefe directo de {positions}, pero ese puesto no tiene jefe definido: hoy lo resuelve el administrador.",
+      "gap_personNoPosition": "{name} puede hacer pasos de este proceso, pero no tiene puesto de trabajo.",
+      "fixLabel": "Qué hacer",
+      "fix_roles": "Dar el acceso a un puesto",
+      "fix_people": "Asignar personas a un puesto",
+      "fix_users": "Crear la cuenta",
+      "fix_org": "Definir el jefe directo",
+      "stepCardTitle": "{step}",
+      "stepNoAccess": "Este paso no necesita un acceso del menú.",
+      "stepPositions": "Puestos con el acceso",
+      "stepPeople": "Personas que pueden hacerlo",
+      "stepNobody": "Nadie por ahora.",
+      "stepExtra": "por permiso extra",
+      "stepNoAccountTag": "sin cuenta todavía",
+      "stepHint": "Toca un cuadro del diagrama para ver quién puede hacerlo.",
+      "stepGo": "Ver este paso",
+      "personCard": "Lo que puede hacer {name}",
+      "personCount": "Puede hacer {n} de {m} pasos que piden acceso.",
+      "personNoPosition": "No tiene puesto de trabajo.",
+      "personPosition": "Puesto: {position}",
+      "accessCard": "Quién tiene «{screen}»",
+      "accessPositions": "Puestos",
+      "accessPeople": "Personas ({n})",
+      "accessNone": "Nadie tiene este acceso.",
+      "pickPerson": "Elige una persona para ver lo que puede hacer.",
+      "pickAccess": "Elige una pantalla para ver dónde se usa y quién la tiene.",
+      "note": "Sale de los accesos de cada puesto y de lo que cada persona tiene hoy (permisos extra y límites incluidos); si cambias accesos, toca «Actualizar»."
     }
   }
 }

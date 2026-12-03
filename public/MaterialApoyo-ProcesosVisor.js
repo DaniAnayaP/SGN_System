@@ -9,18 +9,24 @@
 //     cuatro avisos que el sistema ya hace. Los del cliente (que él mismo escriba) NO están todavía. No guarda nada.
 //   · Solo salen los procesos que usan alguna pantalla del departamento/área elegido; los avisos del sistema salen siempre.
 //   · Es el MISMO marco de Por Pantalla y Por Acceso (MaterialApoyoMarco.js): puertas, riel, ruta, aviso verde de regreso de un recorrido. Debajo queda la biblioteca de archivos, ahora llamada «Documentos».
+//   · Una tercera pestaña, «Por puesto», SOLO para el administrador del cliente (Daniel, 2026-12-02: «Sí, empieza con el diagrama por puesto»): el mismo proceso con el carril = el puesto y las personas que lo ocupan, con lo que cada
+//     puesto y cada persona TIENE de verdad (lo pide al servidor al abrirla: POST /api/business/process-positions). Se mira por puesto, por persona o por acceso; los huecos («nadie puede hacer este paso») salen en una lista con el botón
+//     que lleva a donde se arregla. Todo lo decide MaterialApoyoPuestos.js; aquí solo se dibuja y se guarda en qué estado va la vista. No guarda nada.
 // ---------------------------------------------------------------------------
 (function () {
 const t = (key, params) => Dashboard.t(key, params);
 const M = window.MaterialMarco;
 const D = window.MaterialDiagrama;
+const PS_API = () => window.MaterialPuestos;
 const esc = M.esc;
 const $ = (id) => document.getElementById(id);
 const SELF = 'MaterialApoyo-Procesos.html';
 const U = (k, p) => t(`processes.ui.${k}`, p);
+const PS = (k, p) => t(`processes.pos.${k}`, p);
 const KIND_ICON = { start: 'bx-flag', physical: 'bx-walk', system: 'bx-window-alt', phone: 'bx-mobile-alt', decision: 'bx-help-circle', notice: 'bx-bell', auto: 'bx-cog', person: 'bx-user' };
 const NOTICE_ICON = { authorization: 'bx-check-shield', alert: 'bx-error-circle', aviso: 'bx-bell', support: 'bx-support' };
-const state = { q: '', procs: [], notices: [], screens: new Map(), sel: { type: 'start', id: '' }, view: 'pasos', orient: 'columns', hi: '', banner: '', zoom: 1, full: false };
+const state = { q: '', procs: [], notices: [], screens: new Map(), sel: { type: 'start', id: '' }, view: 'pasos', orient: 'columns', hi: '', banner: '', zoom: 1, full: false,
+    pos: { mode: 'puesto', person: '', access: '', step: '', data: null, status: 'idle', key: '', seq: 0 } };
 const ZOOM_MIN = 0.25, ZOOM_MAX = 2, ZOOM_STEP = 1.25;
 
 // El texto de i18n o '' si no está (Dashboard.t devuelve la clave cuando falta)
@@ -28,7 +34,7 @@ const opt = (key) => { const v = t(key); return v === key ? '' : v; };
 const tx = (pid, sid, k) => opt(`processes.${pid}.${sid}.${k}`);
 
 // ---- lo que la persona tiene -----------------------------------------------------------------------------------------------------------------------------------------
-// href → { href, label, icon, allowed, catLabel }: todas las pantallas del departamento/área elegido, con si esta persona las tiene (si una está repetida, gana la que sí tiene)
+// href → { href, label, icon, allowed, catLabel, path }: todas las pantallas del departamento/área elegido, con si esta persona las tiene (si una está repetida, gana la que sí tiene)
 function loadScreens() {
     const map = new Map();
     (Dashboard.getAreaAccessTree() || []).forEach((cat) => {
@@ -36,7 +42,7 @@ function loadScreens() {
         (cat.submenu || []).forEach((s) => {
             const prev = map.get(s.href);
             if (prev && (prev.allowed || !s.allowed)) return;
-            map.set(s.href, { href: s.href, label: s.label || t(s.labelKey, s.labelParams || {}), icon: s.icon || 'bx-window-alt', allowed: !!s.allowed, catLabel });
+            map.set(s.href, { href: s.href, label: s.label || t(s.labelKey, s.labelParams || {}), icon: s.icon || 'bx-window-alt', allowed: !!s.allowed, catLabel, path: `${cat.id}/${s.id}` }); // path = la ruta que usan los permisos (apartado/pantalla)
         });
     });
     return map;
@@ -74,14 +80,18 @@ function hashOf(o) {
     const p = new URLSearchParams();
     if (o.id) {
         p.set('proceso', o.id);
-        if (o.view === 'diagrama') { p.set('vista', 'diagrama'); if (o.orient === 'rows') p.set('orient', 'filas'); }
+        if (o.view === 'diagrama' || o.view === 'puesto') {
+            p.set('vista', o.view); if (o.orient === 'rows') p.set('orient', 'filas');
+            if (o.view === 'puesto') { if (o.mode && o.mode !== 'puesto') p.set('mirada', o.mode); if (o.mode === 'persona' && o.person) p.set('persona', o.person); if (o.mode === 'acceso' && o.access) p.set('acceso', o.access); }
+        }
         if (o.hi) p.set('paso', o.hi);
     }
     if (o.vuelta) p.set('vuelta', '1');
     const s = p.toString();
     return s ? `#${s}` : '';
 }
-const here = () => hashOf({ id: state.sel.type === 'proc' ? state.sel.id : '', view: state.view, orient: state.orient, hi: state.hi });
+const cur = (extra) => ({ id: state.sel.type === 'proc' ? state.sel.id : '', view: state.view, orient: state.orient, hi: state.hi, mode: state.pos.mode, person: state.pos.person, access: state.pos.access, ...(extra || {}) });
+const here = () => hashOf(cur());
 const syncHash = () => M.setHash(here());
 
 // ---- el riel ------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -162,15 +172,19 @@ function diagramHtml(p) {
         const lay = D.layout(D.fromProcess(p.def, opt), { orientation: state.orient });
         svg = D.toSvg(lay, { uid: p.id, ariaLabel: U('diagramAria', { name: p.title }) });
     } catch (err) { console.error('Nuestros Procesos: no se pudo dibujar', p.id, err); svg = `<p class="pp-empty">${esc(U('diagramError'))}</p>`; }
-    const seg = (key, label) => `<button type="button" class="np-seg-btn${state.orient === key ? ' on' : ''}" data-np-orient="${key}" aria-pressed="${state.orient === key ? 'true' : 'false'}" data-help-key="npOrientacion">${esc(label)}</button>`;
     const legend = ['phys', 'sys', 'auth', 'alert', 'sup', 'dec'].map((k) => `<span class="np-lg"><i class="np-sw np-sw-${k}" aria-hidden="true"></i>${esc(U(`legend_${k}`))}</span>`).join('') + `<span class="np-lg"><i class="np-sw np-sw-dash" aria-hidden="true"></i>${esc(U('legend_dash'))}</span>`;
+    return diagramFrame(svg, { legend, help: 'npLeyenda', aria: U('diagramAria', { name: p.title }) });
+}
+// El marco que comparten el diagrama de flujo y el diagrama por puesto: giro, zoom, pantalla completa, el dibujo y su leyenda. o.top y o.below van arriba y abajo del dibujo (solo por puesto).
+function diagramFrame(svg, o) {
+    const seg = (key, label) => `<button type="button" class="np-seg-btn${state.orient === key ? ' on' : ''}" data-np-orient="${key}" aria-pressed="${state.orient === key ? 'true' : 'false'}" data-help-key="npOrientacion">${esc(label)}</button>`;
     const zb = (act, icon, label) => `<button type="button" class="np-zbtn" data-np-zoom="${act}" aria-label="${esc(label)}" title="${esc(label)}"><i class="bx ${icon}" aria-hidden="true"></i></button>`;
     const zoom = `<div class="np-zoom" role="group" aria-label="${esc(U('zoomLabel'))}" data-help-key="npZoom">${zb('out', 'bx-minus', U('zoomOut'))}<output class="np-zpct" aria-live="polite">${Math.round(state.zoom * 100)}%</output>${zb('in', 'bx-plus', U('zoomIn'))}<button type="button" class="np-zfit" data-np-zoom="fit">${esc(U('zoomFit'))}</button></div>`;
     const fullBtn = `<button type="button" class="np-fullbtn" data-np-full aria-pressed="${state.full ? 'true' : 'false'}" data-help-key="npPantalla"><i class="bx ${state.full ? 'bx-exit-fullscreen' : 'bx-fullscreen'}" aria-hidden="true"></i><span>${esc(U(state.full ? 'fullClose' : 'fullOpen'))}</span></button>`;
-    return `<div class="np-dwrap${state.full ? ' np-full' : ''}"${state.full ? ` role="dialog" aria-modal="true" aria-label="${esc(U('diagramAria', { name: p.title }))}"` : ''}>
-        <div class="np-dtools"><div class="np-seg" role="group" aria-label="${esc(U('orientLabel'))}">${seg('columns', U('orientCols'))}${seg('rows', U('orientRows'))}</div>${zoom}${fullBtn}<p class="admin-hint np-dhint">${esc(U('orientHint'))}</p></div>
-        <div class="np-flow" data-help-key="npDiagrama" tabindex="0" role="region" aria-label="${esc(U('diagramAria', { name: p.title }))}">${svg}</div>
-        <div class="np-legend" data-help-key="npLeyenda">${legend}</div></div>`;
+    return `<div class="np-dwrap${state.full ? ' np-full' : ''}"${state.full ? ` role="dialog" aria-modal="true" aria-label="${esc(o.aria)}"` : ''}>
+        ${o.top || ''}<div class="np-dtools"><div class="np-seg" role="group" aria-label="${esc(U('orientLabel'))}">${seg('columns', U('orientCols'))}${seg('rows', U('orientRows'))}</div>${zoom}${fullBtn}<p class="admin-hint np-dhint">${esc(o.hint || U('orientHint'))}</p></div>
+        <div class="np-flow" data-help-key="npDiagrama" tabindex="0" role="region" aria-label="${esc(o.aria)}">${svg}</div>
+        <div class="np-legend" data-help-key="${esc(o.help)}">${o.legend}</div>${o.below || ''}</div>`;
 }
 
 // ---- zoom y pantalla completa del diagrama ---------------------------------------------------------------------------------------------------------------------------
@@ -205,18 +219,131 @@ function setFull(on) {
     const b = document.querySelector('#np-space .np-fullbtn'); if (b) b.focus();
 }
 
+// ---- el diagrama POR PUESTO (solo el administrador del cliente) -----------------------------------------------------------------------------------------------------
+const canPos = (p) => !!p && !p.isNotice && !!Dashboard.isClientAdmin && !!PS_API();
+const tp = (key, params) => { const v = t(key, params); return v === key ? '' : v; }; // el texto o '' si no está (el resolutor trae sus propios respaldos)
+const pathOfHref = (href) => (state.screens.get(href) || {}).path || '';
+const posScopeKey = () => { const sc = Dashboard.currentDepartmentArea(); return `${sc.department}|${sc.area}`; };
+
+// Pide al servidor quién puede hacer cada pantalla que usan los procesos de esta área (una sola vez por departamento/área; «Actualizar» lo repite)
+async function loadPos(force) {
+    const ps = state.pos; const key = posScopeKey();
+    if (!force && ps.data && ps.key === key && ps.status === 'ready') return;
+    if (ps.status === 'loading' && ps.key === key && !force) return;
+    ps.seq += 1; const seq = ps.seq;
+    ps.status = 'loading'; ps.key = key;
+    const sc = Dashboard.currentDepartmentArea();
+    const paths = PS_API().pathsOf(state.procs.map((p) => p.def), pathOfHref);
+    try {
+        const res = await fetch('/api/business/process-positions', { method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include', body: JSON.stringify({ department: sc.department, area: sc.area, paths }) });
+        if (seq !== ps.seq) return; // llegó una respuesta más nueva
+        if (res.status === 403) { ps.status = 'forbidden'; ps.data = null; } else if (!res.ok) { ps.status = 'error'; ps.data = null; } else { ps.data = await res.json(); ps.status = 'ready'; }
+    } catch (err) {
+        if (seq !== ps.seq) return;
+        console.error('Nuestros Procesos: no se pudo revisar quién puede hacer cada paso', err); ps.status = 'error'; ps.data = null;
+    }
+    if (state.view === 'puesto') keepFlowScroll(() => renderSpace(false));
+}
+// solo se pide al abrir la vista o al cambiar de departamento/área; si falló (o no es administrador) NO se reintenta sola: eso lo hace «Actualizar»
+function ensurePos() { const ps = state.pos; if (ps.status !== 'idle' && ps.key === posScopeKey()) return; loadPos(false); }
+// al volver a dibujar (tocar un paso, cambiar de mirada) el diagrama se queda donde estaba
+function keepFlowScroll(fn) { const f = flowBox(); const x = f ? f.scrollLeft : 0; const y = f ? f.scrollTop : 0; fn(); const g = flowBox(); if (g) { g.scrollLeft = x; g.scrollTop = y; } }
+
+const posName = (id) => { const p = ((state.pos.data && state.pos.data.positions) || []).find((x) => x.id === id); return p ? p.name : String(id); };
+const personPill = (pe) => `<li class="np-pill${pe.extra ? ' extra' : ''}${pe.noAccount || pe.hasAccount === false ? ' noacc' : ''}"><i class="bx bx-user" aria-hidden="true"></i>${esc(pe.name)}${pe.extra ? ` <small>${esc(PS('stepExtra'))}</small>` : ''}${pe.noAccount || pe.hasAccount === false ? ` <small>${esc(PS('stepNoAccountTag'))}</small>` : ''}</li>`;
+const stepTitle = (p, id) => tx(p.id, id, 'title') || id;
+
+function posGapText(p, g) {
+    const scr = g.href ? ((state.screens.get(g.href) || {}).label || g.href) : '';
+    return PS(`gap_${g.kind}`, { step: g.stepId ? stepTitle(p, g.stepId) : '', screen: scr, positions: (g.positionIds || []).map(posName).join(', '), name: g.personName || '', n: g.n || 0 });
+}
+function posGapsHtml(p, res) {
+    const rows = res.gaps.map((g) => {
+        const fixes = ((PS_API().FIX || {})[g.kind] || []).map((f) => `<a class="btn btn-secondary" href="${esc(PS_API().FIX_HREF[f])}">${esc(PS(`fix_${f}`))}</a>`).join('');
+        return `<div class="np-gap" data-help-key="npPuestoHuecos"><i class="bx bx-error-circle" aria-hidden="true"></i><p>${esc(posGapText(p, g))}</p>${fixes ? `<span class="np-gap-acts" aria-label="${esc(PS('fixLabel'))}">${fixes}</span>` : ''}</div>`;
+    }).join('');
+    const idle = !res.configured ? `<p class="admin-hint">${esc(PS('gapsIdle'))}</p>` : '';
+    return `<section class="np-gaps" data-help-key="npPuestoHuecos"><h4>${esc(PS('gapsTitle', { n: res.gaps.length }))}</h4>${idle}${rows || `<p class="np-gaps-ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(PS('gapsNone'))}</p>`}</section>`;
+}
+function posCardHtml(p, res) {
+    const ps = state.pos; const d = ps.data;
+    const body = (() => {
+        if (ps.step && res.info[ps.step]) {
+            const it = res.info[ps.step];
+            const heads = `<h4>${esc(stepTitle(p, ps.step))}</h4>`;
+            const go = `<button type="button" class="btn btn-secondary" data-np-posgo="${esc(ps.step)}">${esc(PS('stepGo'))}</button>`;
+            if (it.cov === 'none' && !it.positions.length) return `${heads}<p>${esc(PS('stepNoAccess'))}</p>${go}`;
+            const posList = it.positions.length ? `<ul class="np-plist">${it.positions.map((id) => `<li class="np-pill"><i class="bx bx-id-card" aria-hidden="true"></i>${esc(posName(id))}</li>`).join('')}</ul>` : `<p>${esc(PS('stepNobody'))}</p>`;
+            const people = it.people.length ? `<ul class="np-plist">${it.people.map(personPill).join('')}</ul>` : `<p>${esc(PS('stepNobody'))}</p>`;
+            return `${heads}<h5>${esc(PS('stepPositions'))}</h5>${posList}<h5>${esc(PS('stepPeople'))}</h5>${people}<p>${go}</p>`;
+        }
+        if (ps.mode === 'persona') {
+            const me = ps.person ? d.workers.find((w) => String(w.id) === String(ps.person)) : null;
+            if (!me) return `<p>${esc(PS('pickPerson'))}</p>`;
+            const req = Object.values(res.info).filter((it) => it.cov !== 'none' && it.path);
+            const mine = req.filter((it) => it.people.some((x) => String(x.id) === String(me.id)));
+            const pos = me.positionId != null ? PS('personPosition', { position: posName(me.positionId) }) : PS('personNoPosition');
+            return `<h4>${esc(PS('personCard', { name: me.name }))}</h4><p>${esc(pos)}</p><p>${esc(PS('personCount', { n: mine.length, m: req.length }))}</p>${mine.length ? `<ul class="np-plist">${mine.map((it) => `<li class="np-pill">${esc(stepTitle(p, it.id))}</li>`).join('')}</ul>` : ''}`;
+        }
+        if (ps.mode === 'acceso') {
+            const scr = ps.access ? state.screens.get(ps.access) : null;
+            if (!scr) return `<p>${esc(PS('pickAccess'))}</p>`;
+            const a = (d.access && d.access[scr.path]) || { positions: [], people: [] };
+            const people = a.people.map((x) => { const w = d.workers.find((q) => q.id === x.id); return w ? { ...w, extra: x.extra, noAccount: x.noAccount } : null; }).filter(Boolean);
+            const none = !a.positions.length && !people.length;
+            return `<h4>${esc(PS('accessCard', { screen: scr.label }))}</h4>${none ? `<p>${esc(PS('accessNone'))}</p>` : `<h5>${esc(PS('accessPositions'))}</h5><ul class="np-plist">${a.positions.map((id) => `<li class="np-pill"><i class="bx bx-id-card" aria-hidden="true"></i>${esc(posName(id))}</li>`).join('')}</ul><h5>${esc(PS('accessPeople', { n: people.length }))}</h5><ul class="np-plist">${people.map(personPill).join('')}</ul>`}`;
+        }
+        return `<p>${esc(PS('stepHint'))}</p>`;
+    })();
+    return `<section class="np-pcard" data-help-key="npPuestoTarjeta" aria-live="polite">${body}</section>`;
+}
+function posTopHtml(p) {
+    const ps = state.pos; const d = ps.data;
+    const mode = (key) => `<button type="button" class="np-seg-btn${ps.mode === key ? ' on' : ''}" data-np-mode="${key}" aria-pressed="${ps.mode === key ? 'true' : 'false'}">${esc(PS(`mode_${key}`))}</button>`;
+    let pick = '';
+    if (ps.mode === 'persona' && d) {
+        const opts = d.workers.slice().sort((a, b) => a.name.localeCompare(b.name)).map((w) => `<option value="${esc(w.id)}"${String(w.id) === String(ps.person) ? ' selected' : ''}>${esc(w.name)}${w.positionId != null ? ` — ${esc(posName(w.positionId))}` : ''}</option>`).join('');
+        pick = `<label class="np-psel" data-help-key="npPuestoPersona">${esc(PS('personLabel'))}<select id="np-p-person"><option value="">${esc(PS('personPh'))}</option>${opts}</select></label>`;
+    } else if (ps.mode === 'acceso') {
+        const seen = new Set(); const opts = [];
+        p.def.steps.forEach((st) => { [st.screen, st.altScreen].forEach((h) => { const scr = h ? state.screens.get(h) : null; if (scr && !seen.has(h)) { seen.add(h); opts.push(`<option value="${esc(h)}"${h === ps.access ? ' selected' : ''}>${esc(scr.label)}</option>`); } }); });
+        pick = `<label class="np-psel" data-help-key="npPuestoAcceso">${esc(PS('accessLabel'))}<select id="np-p-access"><option value="">${esc(PS('accessPh'))}</option>${opts.join('')}</select></label>`;
+    }
+    return `<div class="np-pmodes"><div class="np-seg" role="group" aria-label="${esc(PS('modeLabel'))}" data-help-key="npPuestoMiradas">${mode('puesto')}${mode('persona')}${mode('acceso')}</div>${pick}<button type="button" class="np-prefresh" data-np-prefresh data-help-key="npPuestoActualizar"><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button></div>`;
+}
+function posHtml(p) {
+    const ps = state.pos;
+    const intro = `<p class="admin-hint np-pintro">${esc(PS('intro'))}</p>`;
+    const msgBox = (msg, retry) => `<div class="np-ppanel" data-help-key="npPuestoTab">${intro}<div class="np-pstate" role="status">${esc(msg)}${retry ? ` <button type="button" class="np-prefresh" data-np-prefresh><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button>` : ''}</div></div>`;
+    if (ps.status === 'forbidden') return msgBox(PS('forbidden'), false);
+    if (ps.status === 'error') return msgBox(PS('errorLoad'), true);
+    if (ps.status !== 'ready' || !ps.data) return msgBox(PS('loading'), false);
+    let res; let svg;
+    try {
+        res = PS_API().resolve(p.def, ps.data, { T: tp, pathOf: pathOfHref, view: ps.mode, personId: ps.person, accessHref: ps.access });
+        res.def.steps.forEach((s) => { if (s.id === ps.step) s.cls = `${s.cls} fl-sel`.trim(); });
+        svg = D.toSvg(D.layout(res.def, { orientation: state.orient }), { uid: `${p.id}-pos`, ariaLabel: PS('ariaDiagram', { name: p.title }) });
+    } catch (err) { console.error('Nuestros Procesos: no se pudo dibujar el diagrama por puesto', p.id, err); return msgBox(U('diagramError'), true); }
+    const sw = (k) => `<span class="np-lg"><i class="np-sw np-sw-cov-${k}" aria-hidden="true"></i>${esc(PS(`legend_${k}`))}</span>`;
+    const legend = `${sw('ok')}${sw('gap')}${sw('idle')}${sw('none')}<span class="np-lg"><i class="np-sw np-sw-dash" aria-hidden="true"></i>${esc(U('legend_dash'))}</span>`;
+    const intro2 = res.empty ? `<p class="admin-hint np-pintro">${esc(PS('introEmpty'))}</p>` : intro;
+    return `<div class="np-ppanel" data-help-key="npPuestoTab">${intro2}${diagramFrame(svg, { top: posTopHtml(p), legend, help: 'npPuestoLeyenda', hint: PS('stepHint'), aria: PS('ariaDiagram', { name: p.title }), below: `<div class="np-pgrid">${posCardHtml(p, res)}${posGapsHtml(p, res)}</div>` })}</div>`;
+}
+function selectPosStep(id) { state.pos.step = state.pos.step === id ? '' : id; keepFlowScroll(() => renderSpace(false)); }
+
 function procHtml(p) {
     const items = tourItems(p);
     const tour = items.length ? `<button type="button" class="btn" data-np-tour="${esc(p.id)}" data-help-key="npRecorrer">${esc(U('tourAll', { n: items.length }))}</button>` : '';
     const sub = [p.isNotice ? p.sub : p.where, U('stepsN', { n: p.steps.length }), !p.isNotice && p.total ? U('accessOf', { n: p.have, m: p.total }) : ''].filter(Boolean).join(' · ');
-    const tab = (v, label) => `<button type="button" class="np-tab${state.view === v ? ' on' : ''}" role="tab" aria-selected="${state.view === v ? 'true' : 'false'}" data-np-view="${v}" data-help-key="npVista">${esc(label)}</button>`;
-    const note = p.isNotice ? U('noticeNote') : U('exampleNote');
+    const tab = (v, label, help) => `<button type="button" class="np-tab${state.view === v ? ' on' : ''}" role="tab" aria-selected="${state.view === v ? 'true' : 'false'}" data-np-view="${v}" data-help-key="${help || 'npVista'}">${esc(label)}</button>`;
+    const pos = canPos(p);
+    const note = p.isNotice ? U('noticeNote') : (state.view === 'puesto' && pos ? PS('note') : U('exampleNote'));
     return `<article class="mp-view np-proc" data-help-key="npProceso">
         ${M.routeHtml([{ label: U('title'), attr: 'data-np-home' }, { label: p.title }])}
         <header class="mp-fhead"><span class="mp-badge" aria-hidden="true"><i class="bx ${esc(p.icon)}"></i></span><div class="mp-ftitle"><h3>${esc(p.title)}</h3><span class="mp-sub">${esc(sub)}</span></div>${tour ? `<div class="mp-fact">${tour}</div>` : ''}</header>
         ${p.lead ? `<p class="mp-lead">${esc(p.lead)}</p>` : ''}
-        <div class="np-tabs" role="tablist" aria-label="${esc(U('viewLabel'))}">${tab('pasos', U('tabSteps'))}${tab('diagrama', U('tabDiagram'))}</div>
-        <div class="np-view">${state.view === 'diagrama' ? diagramHtml(p) : stepsHtml(p)}</div>
+        <div class="np-tabs" role="tablist" aria-label="${esc(U('viewLabel'))}">${tab('pasos', U('tabSteps'))}${tab('diagrama', U('tabDiagram'))}${pos ? tab('puesto', PS('tab'), 'npPuestoTab') : ''}</div>
+        <div class="np-view">${state.view === 'puesto' && pos ? posHtml(p) : state.view === 'diagrama' ? diagramHtml(p) : stepsHtml(p)}</div>
         <p class="admin-hint np-note">${esc(note)}</p></article>`;
 }
 
@@ -226,7 +353,8 @@ function renderSpace(scroll) {
     if (state.sel.type === 'proc' && find(state.sel.id)) box.innerHTML = procHtml(find(state.sel.id));
     else { state.sel = { type: 'start', id: '' }; box.innerHTML = startHtml(); }
     if (wrap) wrap.classList.toggle('has-sel', state.sel.type !== 'start');
-    if (state.sel.type === 'proc' && state.view === 'diagrama') applyZoom();
+    if (state.sel.type === 'proc' && (state.view === 'diagrama' || state.view === 'puesto')) applyZoom();
+    if (state.sel.type === 'proc' && state.view === 'puesto') ensurePos();
     renderRail();
     if (scroll) {
         const el = state.hi ? $(`np-s-${state.hi}`) : box;
@@ -237,8 +365,9 @@ function selectStart(scroll) { state.sel = { type: 'start', id: '' }; state.hi =
 function selectProc(id, o = {}) {
     if (!find(id)) { selectStart(false); return; }
     state.sel = { type: 'proc', id };
-    state.view = o.view || 'pasos'; state.hi = o.hi || ''; state.zoom = 1; state.full = false;
+    state.view = o.view === 'puesto' && !canPos(find(id)) ? 'pasos' : (o.view || 'pasos'); state.hi = o.hi || ''; state.zoom = 1; state.full = false;
     if (o.orient) state.orient = o.orient;
+    if (state.view === 'puesto') Object.assign(state.pos, { mode: o.mode || 'puesto', person: o.person || '', access: o.access || '', step: '' });
     renderSpace(o.scroll !== false);
     syncHash();
 }
@@ -275,11 +404,14 @@ document.addEventListener('click', (event) => {
     }
     const zoom = el('[data-np-zoom]'); if (zoom) { setZoom(zoom.dataset.npZoom); return; }
     if (el('[data-np-full]')) { setFull(!state.full); return; }
-    const node = el('[data-fl]'); if (node) { goStep(node.dataset.fl); return; }
+    const mode = el('[data-np-mode]'); if (mode) { state.pos.mode = mode.dataset.npMode; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); return; }
+    if (el('[data-np-prefresh]')) { loadPos(true); keepFlowScroll(() => renderSpace(false)); return; }
+    const posgo = el('[data-np-posgo]'); if (posgo) { goStep(posgo.dataset.npPosgo); return; }
+    const node = el('[data-fl]'); if (node) { if (state.view === 'puesto') selectPosStep(node.dataset.fl); else goStep(node.dataset.fl); return; }
     const tourAll = el('[data-np-tour]');
-    if (tourAll) { const p = find(tourAll.dataset.npTour); if (p) Dashboard.startScreenTour(tourItems(p), 0, { returnTo: SELF + hashOf({ id: p.id, view: state.view, orient: state.orient, vuelta: true }) }); return; }
+    if (tourAll) { const p = find(tourAll.dataset.npTour); if (p) Dashboard.startScreenTour(tourItems(p), 0, { returnTo: SELF + hashOf(cur({ id: p.id, hi: '', vuelta: true })) }); return; }
     const tour1 = el('[data-np-tour1]');
-    if (tour1) { const s = state.screens.get(tour1.dataset.npTour1); if (s) Dashboard.startScreenTour([{ href: s.href, label: s.label, catLabel: s.catLabel }], 0, { returnTo: SELF + hashOf({ id: state.sel.id, view: state.view, orient: state.orient, hi: state.hi, vuelta: true }) }); return; }
+    if (tour1) { const s = state.screens.get(tour1.dataset.npTour1); if (s) Dashboard.startScreenTour([{ href: s.href, label: s.label, catLabel: s.catLabel }], 0, { returnTo: SELF + hashOf(cur({ vuelta: true })) }); return; }
     const ask = el('[data-np-ask]');
     if (ask) { const s = state.screens.get(ask.dataset.npAsk); const p = find(ask.dataset.npFor); if (s) Dashboard.openSupportRequest({ summary: U('askSummary', { name: s.label, process: p ? p.title : '' }) }); }
 });
@@ -288,7 +420,12 @@ document.addEventListener('keydown', (event) => {
     if ((event.key !== 'Enter' && event.key !== ' ') || !event.target || !event.target.closest) return;
     const node = event.target.closest('[data-fl]');
     if (!node || !$('np-root') || !$('np-root').contains(node)) return;
-    event.preventDefault(); goStep(node.dataset.fl);
+    event.preventDefault(); if (state.view === 'puesto') selectPosStep(node.dataset.fl); else goStep(node.dataset.fl);
+});
+document.addEventListener('change', (event) => {
+    const el = event.target; if (!el || !$('np-root') || !$('np-root').contains(el)) return;
+    if (el.id === 'np-p-person') { state.pos.person = el.value; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); }
+    else if (el.id === 'np-p-access') { state.pos.access = el.value; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); }
 });
 document.addEventListener('input', (event) => { if (event.target && event.target.id === 'np-q') { state.q = event.target.value; renderRail(); } });
 document.addEventListener('dashboard:area-changed', () => { if (!$('np-root') || !$('np-root').innerHTML) return; buildAll(); render(); renderSpace(false); });
@@ -305,7 +442,9 @@ async function init() {
         if (p.get('vuelta')) { const f = find(p.get('proceso')); if (f) state.banner = f.title; }
         render();
         const id = p.get('proceso');
-        if (id && find(id)) selectProc(id, { view: p.get('vista') === 'diagrama' ? 'diagrama' : 'pasos', orient: p.get('orient') === 'filas' ? 'rows' : 'columns', hi: p.get('paso') || '', scroll: !p.get('vuelta') && !!p.get('paso') });
+        const vista = p.get('vista') === 'diagrama' ? 'diagrama' : p.get('vista') === 'puesto' ? 'puesto' : 'pasos';
+        const mirada = p.get('mirada') === 'persona' || p.get('mirada') === 'acceso' ? p.get('mirada') : 'puesto';
+        if (id && find(id)) selectProc(id, { view: vista, orient: p.get('orient') === 'filas' ? 'rows' : 'columns', hi: p.get('paso') || '', mode: mirada, person: p.get('persona') || '', access: p.get('acceso') || '', scroll: !p.get('vuelta') && !!p.get('paso') });
         else selectStart(false); // también quita «vuelta» de la dirección: al recargar no vuelve a salir el aviso
         if (state.hi) { const el = $(`np-s-${state.hi}`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
     } catch (err) {

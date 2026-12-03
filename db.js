@@ -6671,6 +6671,46 @@ function getOrgChartPositions(clientId) {
     }));
 }
 
+// Diagrama por puesto (Material de apoyo › Nuestros Procesos › «Por puesto», 2026-12-02): quién PUEDE hacer cada acceso, por puesto y por persona, para las pantallas (rutas del árbol «apartado/pantalla») de UN departamento y área.
+//   positions: los puestos activos con sus personas (las de Mi Recurso Humano que no están dadas de baja); workers: todas esas personas, con su puesto y si ya tienen cuenta;
+//   access[ruta] = { positions: puestos cuyo árbol trae la pantalla, people: quién puede de verdad (lo del puesto + sus extras − lo que se le quitó − los límites, o, si todavía no tiene cuenta, lo que heredará de su puesto) }.
+// Solo lee. Mismo criterio de «lo cubre» que el resto del sistema (isTupleGranted: la pantalla, su área o su departamento completos).
+function getProcessAccessData(clientId, isTestData, department, area, paths) {
+    const flag = isTestData ? 1 : 0;
+    const positions = db.prepare("SELECT id, name, abbreviation, reports_to_job_position_id AS reportsToId FROM job_positions WHERE client_id = ? AND is_test_data = ? AND status = 'active' ORDER BY name ASC").all(clientId, flag);
+    const workers = db.prepare(`
+        SELECT w.id, w.full_name AS name, w.user_id AS userId, w.job_position_id AS positionId
+        FROM hr_workers w
+        LEFT JOIN hr_status_catalog s ON s.id = w.hr_status_id
+        WHERE w.client_id = ? AND w.is_test_data = ? AND COALESCE(s.operational_effect, 'active') <> 'inactive'
+        ORDER BY w.full_name ASC
+    `).all(clientId, flag);
+    const activeIds = new Set(positions.map((p) => p.id));
+    const grantsOf = new Map(positions.map((p) => [p.id, getJobPositionGrants(p.id)]));
+    const effective = new Map(); // userId → permisos reales (se calculan una vez por persona)
+    const effectiveOf = (userId) => { if (!effective.has(userId)) effective.set(userId, getUserEffectiveGrants(userId)); return effective.get(userId); };
+    const people = workers.map((w) => ({ id: w.id, name: w.name, positionId: activeIds.has(w.positionId) ? w.positionId : null, hasAccount: !!w.userId, userId: w.userId || null }));
+    const access = {};
+    (paths || []).forEach((path) => {
+        const withPositions = positions.filter((p) => isTupleGranted(grantsOf.get(p.id), department, area, path)).map((p) => p.id);
+        const can = [];
+        people.forEach((w) => {
+            const fromPosition = w.positionId ? withPositions.includes(w.positionId) : false;
+            if (w.hasAccount) {
+                if (isTupleGranted(effectiveOf(w.userId), department, area, path)) can.push({ id: w.id, extra: !fromPosition });
+            } else if (fromPosition) {
+                can.push({ id: w.id, noAccount: true }); // todavía sin cuenta: lo heredará de su puesto
+            }
+        });
+        access[path] = { positions: withPositions, people: can };
+    });
+    return {
+        positions: positions.map((p) => ({ id: p.id, name: p.name, abbreviation: p.abbreviation || '', reportsToId: activeIds.has(p.reportsToId) ? p.reportsToId : null })),
+        workers: people.map(({ userId, ...rest }) => rest),
+        access,
+    };
+}
+
 function setJobPositionReportsTo(id, clientId, reportsToJobPositionId) {
     db.prepare('UPDATE job_positions SET reports_to_job_position_id = ? WHERE id = ? AND client_id = ?')
         .run(reportsToJobPositionId || null, id, clientId);
@@ -25296,6 +25336,7 @@ module.exports = {
     resolveDirectSupervisorUserId,
     getJobPositionIdForUser,
     getOrgChartPositions,
+    getProcessAccessData,
     setJobPositionReportsTo,
     wouldCreateReportsToCycle,
     getAltSupervisorIds,
