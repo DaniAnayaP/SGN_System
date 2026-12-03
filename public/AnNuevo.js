@@ -100,6 +100,9 @@ async function open({ analyses, modal, errorText }) {
         const $ = (sel) => overlay.querySelector(sel);
         const $$ = (sel) => [...overlay.querySelectorAll(sel)];
         $('.modal-panel').classList.add('an-nw-panel'); // más ancha que las ventanas de un solo campo: lleva pestañas, la lista y la tabla de ejemplo
+        // las pestañas quedan fijas justo debajo del título (también fijo) al bajar por la ventana: su «top» es la altura del título menos el relleno de la ventana (1.5rem)
+        const head = $('.modal-panel h3'); const strip = $('.an-nw-tabs');
+        if (head && strip) { const fit = () => { strip.style.top = `calc(${head.offsetHeight}px - 1.5rem)`; }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(head); }
         // el estado de la ventana
         const S = { step: 0, source: 'file', fileBase: [], listBase: [], multiBase: [], dedupe: 'sin', loaded: null, listCols: [], listKeysSig: '', preview: null, va: null };
         const copying = () => $('input[name="nw-start"]:checked').value === 'copy';

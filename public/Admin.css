@@ -12060,7 +12060,9 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
 .an-prev-nums b{ font-size: 1.2rem; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .an-prev-nums span{ font-size: 0.74rem; opacity: 0.7; }
 /* «＋ Agregar nuevo análisis» en tres pestañas y análisis con llave propia (Daniel, 2026-12-03): pestañas de carpeta como las de los archivos del Análisis, cargar la lista y fichas de columnas de relación (fuera / columna / llave). */
-.an-nw-tabs{ flex: none; margin: 0.2rem 0 0.8rem; padding-left: 0.2rem; border-bottom: 1px solid var(--color-border); }
+/* Las pestañas (Crear · Datos de relación · Previsualización) quedan FIJAS, justo debajo del título (que ya es fijo), mientras se baja por el contenido de la ventana (Daniel, 2026-12-03, «Esto debe quedar fijo»);
+   la sombra del mismo color tapa el hueco de abajo para que el contenido no se vea pasar. Su «top» es la altura del título menos el relleno de la ventana (AnNuevo.js lo mide al abrir; 1.9rem es lo normal). */
+.an-nw-tabs{ flex: none; position: sticky; top: 1.9rem; z-index: 3; margin: 0.2rem 0 0.8rem; padding: 0.3rem 0 0 0.2rem; border-bottom: 1px solid var(--color-border); background-color: var(--color-surface); box-shadow: 0 0.8rem 0 0 var(--color-surface); }
 .an-nw-tabs .an-ftab:disabled{ opacity: 0.45; cursor: not-allowed; }
 .an-nw-tabs .an-ftab small{ font-size: 0.68rem; font-weight: 700; vertical-align: super; }
 .an-nw-pane[hidden]{ display: none; }
