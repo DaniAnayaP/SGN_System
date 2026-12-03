@@ -10709,6 +10709,9 @@
     "pactAskSummary": "I need access to “{name}” to be able to do this activity: {activity}.",
     "pactNote": "An activity brings together what you do by hand and what you do in the system. What you do not have shows with a lock: ask for it with “Ask for this access”.",
     "pactNoMatch": "No activity matches what you are looking for.",
+    "pactStartLead": "You have accesses for {n} of {m} activities in this area. Pick one and I will explain how it is done, step by step.",
+    "pactCoverTitle": "What you can do",
+    "pactDone": "Done: pick another activity",
     "tourEndTextMat": "You now know your screen. Whenever you want to review it, it is in Support Material › System Tour; and if something is not clear, turn on Help Mode.",
     "mnNoAccess": "You have no notification tab enabled.",
     "noticeFullScreen": "Open full screen",
@@ -12147,6 +12150,26 @@
     "pactMostrar": {
       "what": "Tick the box to also see the activities you cannot do with your accesses in this department and area. Unticked, only those that use one of your accesses show.",
       "example": "Also show the ones I cannot do with my accesses."
+    },
+    "pactInicio": {
+      "what": "The entrance of this sheet: the activities of your job that you can do with your accesses, each with a bar showing how many of its accesses you have.",
+      "example": "Take the temperature of a refrigerator · 4 of 5."
+    },
+    "pactRuta": {
+      "what": "Where you are: By Activity › the activity. The first button takes you back to the entrance.",
+      "example": "By Activity › Report an incident."
+    },
+    "pactPasos": {
+      "what": "The steps of the activity, in order: what you do by hand, on your phone, in the system or in the bell. The tick means you already saw it.",
+      "example": "Go to the equipment ✓ · Capture the reading · Check your reading."
+    },
+    "pactAnterior": {
+      "what": "Goes back to the previous step of this activity.",
+      "example": "From step 3 to step 2."
+    },
+    "pactSiguiente": {
+      "what": "Moves on to the next step. On the last one it lets you pick another activity.",
+      "example": "From step 2 to step 3."
     },
     "mpPagina": {
       "what": "It explains the system screen by screen: pick a section and a screen and I explain it right here, in steps (what it is, toolbar, filters, buttons, fields, columns), only with what you have active.",

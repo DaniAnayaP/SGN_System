@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // El marco que comparten las hojas de Material de apoyo que explican el sistema (Daniel, 2026-12-02: «Me gusta la Opción B… me vaya apareciendo en el espacio lo que voy seleccionando y me vaya explicando como si fuera recorrido
-// en el espacio… ya si le pongo ver recorrido completo… al finalizar el recorrido me regrese a esta misma pantalla»; «Sí a las recomendaciones, empieza con Por Pantalla»). Hoy lo usa Por Pantalla; Por Acceso, Por Actividad y
-// Nuestros Procesos lo usarán después con el mismo aspecto:
+// en el espacio… ya si le pongo ver recorrido completo… al finalizar el recorrido me regrese a esta misma pantalla»; «Sí a las recomendaciones, empieza con Por Pantalla»). Lo usan Por Pantalla, Por Acceso, Por Actividad y
+// Nuestros Procesos con el mismo aspecto:
 //   · la barra de «puertas» (Por Pantalla · Por Acceso · Por Actividad · Nuestros Procesos · Flujo de Sistema): solo las hojas que la persona tiene en su menú;
 //   · la ruta clicable (hoja › apartado › pantalla), el aviso verde de regreso («Terminaste el recorrido de X. Seguimos donde estabas.») y el # de la dirección (apartado / pantalla / paso / vuelta);
 //   · «lo último que viste»: se guarda SOLO en este navegador (localStorage), por persona y por departamento/área, y solo las direcciones: los nombres se leen del menú de ahora (cambian con el idioma y no sobreviven a un acceso quitado);
@@ -28,11 +28,11 @@ function doorsHtml(activeId) {
 // ---- la dirección (#apartado=…, #pantalla=…&paso=2, &vuelta=1) -----------------------------------------------------------------------------------------------------------------------------------
 function parseHash() {
     const p = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
-    return { apartado: p.get('apartado') || '', pantalla: p.get('pantalla') || '', paso: Math.max(1, parseInt(p.get('paso') || '1', 10) || 1), vuelta: p.get('vuelta') || '' };
+    return { apartado: p.get('apartado') || '', pantalla: p.get('pantalla') || '', actividad: p.get('actividad') || '', paso: Math.max(1, parseInt(p.get('paso') || '1', 10) || 1), vuelta: p.get('vuelta') || '' };
 }
-function buildHash({ apartado = '', pantalla = '', paso = 1, vuelta = '' } = {}) {
+function buildHash({ apartado = '', pantalla = '', actividad = '', paso = 1, vuelta = '' } = {}) {
     const p = new URLSearchParams();
-    if (pantalla) { p.set('pantalla', pantalla); if (paso > 1) p.set('paso', String(paso)); } else if (apartado) p.set('apartado', apartado);
+    if (pantalla) { p.set('pantalla', pantalla); if (paso > 1) p.set('paso', String(paso)); } else if (actividad) { p.set('actividad', actividad); if (paso > 1) p.set('paso', String(paso)); } else if (apartado) p.set('apartado', apartado);
     if (vuelta) p.set('vuelta', vuelta);
     const s = p.toString();
     return s ? `#${s}` : '';
@@ -40,9 +40,9 @@ function buildHash({ apartado = '', pantalla = '', paso = 1, vuelta = '' } = {})
 function setHash(h) { try { history.replaceState(null, '', `${location.pathname}${location.search}${h}`); } catch { /* sin historial */ } }
 
 // ---- la ruta y el aviso ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// parts: [{ label, attr }] — attr = atributos del botón (ya escapados); la última parte es donde estás y no es botón.
-function routeHtml(parts) {
-    return `<nav class="mp-route" aria-label="${esc(t('main.mpRoute'))}" data-help-key="mpRuta">${parts.map((p, i) => (i === parts.length - 1
+// parts: [{ label, attr }] — attr = atributos del botón (ya escapados); la última parte es donde estás y no es botón. help = la clave del Modo ayuda de la ruta (cada hoja explica la suya).
+function routeHtml(parts, help = 'mpRuta') {
+    return `<nav class="mp-route" aria-label="${esc(t('main.mpRoute'))}" data-help-key="${esc(help)}">${parts.map((p, i) => (i === parts.length - 1
         ? `<span class="mp-rc on" aria-current="page">${esc(p.label)}</span>`
         : `<button type="button" class="mp-rc" ${p.attr}>${esc(p.label)}</button>`)).join('<span class="mp-rsep" aria-hidden="true">›</span>')}</nav>`;
 }
@@ -91,23 +91,36 @@ function stepBodyHtml(key, info, moreOpen) {
         ${rest > 0 ? `<button type="button" class="mp-more" data-mp-more aria-expanded="${moreOpen ? 'true' : 'false'}" data-help-key="mpMas">${esc(moreOpen ? t('main.mpLess') : t('main.mpMore', { n: rest }))}</button>` : ''}
         ${names.length ? `<div class="mp-chips"><span class="mp-q">${esc(t(key === 'columns' ? 'main.ppOtherColumns' : 'main.ppOtherNames'))}</span>${names.map((n) => `<span class="mp-chip">${esc(n.name)}</span>`).join('')}</div>` : ''}`;
 }
-// La barra de pasos + la tarjeta del paso + Anterior/Siguiente. i = paso actual (0 = «Qué es»); visited = pasos ya vistos (llevan palomita).
-function stepBoxHtml({ info, steps, i, visited, moreOpen }) {
-    const key = steps[i];
-    const last = i === steps.length - 1;
-    const pills = steps.map((k, n) => `<button type="button" class="mp-stp${n === i ? ' on' : ''}${n !== i && visited.has(n) ? ' done' : ''}" data-mp-step="${n}"${n === i ? ' aria-current="step"' : ''} data-help-key="mpPasos"><span class="mp-n" aria-hidden="true">${n !== i && visited.has(n) ? '✓' : n + 1}</span><span>${esc(t(`main.mpStep_${k}`))}</span></button>`).join('');
-    const count = key === 'what' ? '' : `<span class="mp-count">${(info.groups[key] || []).length}</span>`;
-    return `<div class="mp-stepper" role="group" aria-label="${esc(t('main.mpStepOf', { i: i + 1, n: steps.length }))}">${pills}</div>
-        <article class="mp-stepcard" data-help-key="mpPaso">
-            <div class="mp-kicker">${esc(t('main.mpStepOf', { i: i + 1, n: steps.length }))}</div>
-            <h4>${esc(key === 'what' ? t('main.mpStepWhatTitle') : t(`main.ppGroup_${key}`))} ${count}</h4>
-            ${stepBodyHtml(key, info, moreOpen)}
+// El marco de pasos, para cualquier lista de pasos: la barra (cada paso con su palomita si ya se vio), la tarjeta del paso elegido y Anterior/Siguiente (en el último, el botón de «Listo»).
+//   pills: [{ label, title? }]; i = paso actual (0 = el primero); visited = pasos ya vistos; kicker = «Paso 2 de 5»; titleHtml y bodyHtml ya vienen escapados; done = { label, attr } del último paso;
+//   help = las claves del Modo ayuda de la barra, la tarjeta y los dos botones (cada hoja explica los suyos).
+function stepFrameHtml({ pills, i, visited, kicker, titleHtml, bodyHtml, done, help }) {
+    const last = i === pills.length - 1;
+    const bar = pills.map((p, n) => `<button type="button" class="mp-stp${n === i ? ' on' : ''}${n !== i && visited.has(n) ? ' done' : ''}" data-mp-step="${n}"${n === i ? ' aria-current="step"' : ''}${p.title ? ` title="${esc(p.title)}"` : ''} data-help-key="${esc(help.pills)}"><span class="mp-n" aria-hidden="true">${n !== i && visited.has(n) ? '✓' : n + 1}</span><span>${esc(p.label)}</span></button>`).join('');
+    return `<div class="mp-stepper" role="group" aria-label="${esc(kicker)}">${bar}</div>
+        <article class="mp-stepcard" data-help-key="${esc(help.card)}">
+            <div class="mp-kicker">${esc(kicker)}</div>
+            <h4>${titleHtml}</h4>
+            ${bodyHtml}
             <div class="mp-navrow">
-                <button type="button" class="btn btn-secondary"${i === 0 ? ' disabled' : ''} data-mp-prev data-help-key="mpAnterior">${esc(t('main.mpPrev'))}</button>
-                ${last ? `<button type="button" class="btn" data-mp-done data-help-key="mpSiguiente">${esc(t('main.mpDone'))}</button>` : `<button type="button" class="btn" data-mp-next data-help-key="mpSiguiente">${esc(t('main.mpNext'))}</button>`}
+                <button type="button" class="btn btn-secondary"${i === 0 ? ' disabled' : ''} data-mp-prev data-help-key="${esc(help.prev)}">${esc(t('main.mpPrev'))}</button>
+                ${last ? `<button type="button" class="btn" ${done.attr} data-help-key="${esc(help.next)}">${esc(done.label)}</button>` : `<button type="button" class="btn" data-mp-next data-help-key="${esc(help.next)}">${esc(t('main.mpNext'))}</button>`}
             </div>
         </article>`;
 }
+// Los pasos de una pantalla: la barra de pasos + la tarjeta del paso (qué es, o un grupo de elementos). i = paso actual (0 = «Qué es»); visited = pasos ya vistos (llevan palomita).
+function stepBoxHtml({ info, steps, i, visited, moreOpen }) {
+    const key = steps[i];
+    const count = key === 'what' ? '' : `<span class="mp-count">${(info.groups[key] || []).length}</span>`;
+    return stepFrameHtml({
+        pills: steps.map((k) => ({ label: t(`main.mpStep_${k}`) })), i, visited,
+        kicker: t('main.mpStepOf', { i: i + 1, n: steps.length }),
+        titleHtml: `${esc(key === 'what' ? t('main.mpStepWhatTitle') : t(`main.ppGroup_${key}`))} ${count}`,
+        bodyHtml: stepBodyHtml(key, info, moreOpen),
+        done: { label: t('main.mpDone'), attr: 'data-mp-done' },
+        help: { pills: 'mpPasos', card: 'mpPaso', prev: 'mpAnterior', next: 'mpSiguiente' },
+    });
+}
 
-window.MaterialMarco = { doorsHtml, parseHash, buildHash, setHash, routeHtml, bannerHtml, recentsGet, recentsPush, stepsOf, stepBoxHtml, esc };
+window.MaterialMarco = { doorsHtml, parseHash, buildHash, setHash, routeHtml, bannerHtml, recentsGet, recentsPush, stepsOf, stepBoxHtml, stepFrameHtml, esc };
 })();
