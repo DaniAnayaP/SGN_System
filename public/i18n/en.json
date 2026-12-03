@@ -6441,6 +6441,7 @@
     "an2Line_thick": "Thick",
     "an2LineColor": "Line color",
     "an2Preview": "Preview",
+    "an2WillMake": "{n} columns will be created: {names}.",
     "an2PickValue": "Choose which column to take.",
     "an2PickKey": "Link each base column to one from the file.",
     "an2PrevOf": "of",
@@ -20148,8 +20149,12 @@
       "what": "The file the column is taken from. It can be the base file or another one.",
       "example": "Daily current stock."
     },
+    "anFdWillMake": {
+      "what": "With several chips marked in “Value of which column”, each one becomes a new Analysis column; before adding them, this says how many are created and what each will be called (the name you typed + the chip). If it says more columns than you wanted, unmark the extra ones. What comes marked when the window opens (usually “The latest”) is only a suggestion: it unmarks itself as soon as you mark another chip.",
+      "example": "Name “Category” + chips “Code” and “⟳ The last period” → 2 columns will be created: “Category Code”, “Category The last period”."
+    },
     "anFdValue": {
-      "what": "The column of the file whose value is taken. If you mark several, each one becomes a new column of the Analysis. In fixed-format files (like Daily current stock or Monthly charges by site) each loaded date or month is a column; in a Free table every column of the report appears.",
+      "what": "The column of the file whose value is taken. What comes marked when the window opens is only a suggestion: it unmarks itself as soon as you mark another chip (to keep both, mark it again). If you mark several, each one becomes a new column of the Analysis. In fixed-format files (like Daily current stock or Monthly charges by site) each loaded date or month is a column; in a Free table every column of the report appears.",
       "example": "Stock."
     },
     "anFdKey": {

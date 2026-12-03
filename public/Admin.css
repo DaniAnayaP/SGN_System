@@ -12198,6 +12198,9 @@ td.an-sd{ color: var(--color-text-secondary); }
 /* «Aviso al cambiar el tipo de dato» (Daniel, 2026-12-03): el tipo de dato que la columna tiene en Registros Información, en una etiqueta chica (solo si no es Automático) */
 .an-ty{ display: inline-block; margin-left: 0.4rem; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.03em; line-height: 1.5; border-radius: 999px; padding: 0 0.45rem; white-space: nowrap; vertical-align: middle; color: var(--color-text-primary); background: color-mix(in srgb, var(--color-accent) 20%, var(--color-surface)); }
 .an-ty[hidden]{ display: none; }
+/* «Se crearán N columnas: …» al agregar una columna de un archivo con varias fichas marcadas (Daniel, 2026-12-03) */
+.an-fd-willmake{ margin: 0.5rem 0 0.2rem; padding: 0.4rem 0.7rem; border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: 0.7rem; background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); font-size: 0.8rem; line-height: 1.35; overflow-wrap: anywhere; }
+.an-fd-willmake[hidden]{ display: none; }
 .an-keysel{ display: flex; align-items: center; gap: 0.1rem; min-width: 0; }
 .an-keysel select{ flex: 1 1 0; min-width: 0; }
 .an-kept{ margin: 0.2rem 0; padding: 0.3rem 0.7rem; border-radius: 0.6rem; background: color-mix(in srgb, #2a7a48 16%, var(--color-surface)); color: #2a7a48; font-size: 0.78rem; font-weight: 500; }

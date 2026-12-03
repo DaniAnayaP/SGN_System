@@ -58,9 +58,15 @@ function initialState(design, editId) {
     const regKey = other ? other.key : design.baseRegistry;
     const km = suggestKeyMap(design, regKey, null);
     const pick = defaultPick(regKey);
-    return { editing: null, registry: regKey, valueCols: pick.valueCols, live: pick.live, agg: 'sum', keyMap: km.map, kept: km.kept, conds: [], label: '', labelTouched: false, cls: '', color: null, colorTouched: false, fmt: 'general', pat: '', style: {} };
+    return { editing: null, registry: regKey, valueCols: pick.valueCols, live: pick.live, dflt: { valueCols: [...pick.valueCols], live: [...pick.live] }, agg: 'sum', keyMap: km.map, kept: km.kept, conds: [], label: '', labelTouched: false, cls: '', color: null, colorTouched: false, fmt: 'general', pat: '', style: {} };
 }
 const labelOfCol = (regKey, colKey) => { const c = colsOf(sourceOf(regKey)).find((x) => x.key === colKey); return c ? c.label : colKey; };
+// Las columnas que se crean al agregar (Daniel, 2026-12-03): cada ficha marcada (una carga o periodo, o «la más reciente») es una columna nueva; con varias, cada una se llama «tu nombre + la ficha» (name). Con una sola, name queda vacío.
+const pickedColumns = (d) => {
+    const picks = [...d.valueCols.map((v) => ({ v })), ...(d.live || []).map((l) => ({ l }))];
+    const many = picks.length > 1;
+    return picks.map((p) => ({ ...p, name: many ? `${(d.label || '').trim() ? `${d.label.trim()} ` : ''}${p.v ? labelOfCol(d.registry, p.v) : liveName(liveOpts(d.registry).find((o) => o.id === p.l) || { id: p.l })}`.slice(0, 80) : '' }));
+};
 function defaultLabel(d) {
     if (d.valueCols.length) return labelOfCol(d.registry, d.valueCols[0]);
     const o = liveOpts(d.registry).find((x) => x.id === (d.live || [])[0]);
@@ -158,12 +164,21 @@ function openFileColumn(editId) {
     if (!design || !design.baseRegistry) return;
     const d = initialState(design, editId);
     const html = `<h3>${esc(d.editing ? t('main.an2EditFileColTitle') : t('main.an2AddFileColTitle'))}</h3><div id="fd-body" class="an-fd"></div>
+        <p class="admin-hint an-fd-willmake" id="fd-willmake" role="status" data-help-key="anFdWillMake" hidden></p>
         <p class="admin-error" id="fd-error" role="alert" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_fdGo">${esc(d.editing ? t('main.an2Save') : t('main.anAddColumnFile'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
         overlay.querySelector('.exp-panel').classList.add('an-fd-panel');
         const host = overlay.querySelector('#fd-body');
         const err = (text) => { const el = overlay.querySelector('#fd-error'); el.textContent = text; el.hidden = !text; };
+        // «Se crearán N columnas: …» (Daniel, 2026-12-03): con varias fichas marcadas, antes de agregar se dice cuántas columnas salen y cómo se llamará cada una (cada ficha marcada es una columna nueva)
+        const paintWill = () => {
+            const el = overlay.querySelector('#fd-willmake');
+            if (!el) return;
+            const cols = d.editing ? [] : pickedColumns(d);
+            el.hidden = cols.length < 2;
+            if (cols.length > 1) el.textContent = t('main.an2WillMake', { n: numOf(cols.length), names: cols.map((c) => `«${c.name}»`).join(', ') });
+        };
         const numOf = (n) => Number(n).toLocaleString(kit.lang() === 'en' ? 'en-US' : 'es-MX');
         const runPreview = debounce(async () => {
             const box = host.querySelector('#fd-prev');
@@ -187,6 +202,7 @@ function openFileColumn(editId) {
                 const cond = d.conds[i];
                 kit.multiSelect(el, { selected: cond.values, getOptions: (q) => kit.sourceValues(cond.b ? design.baseRegistry : d.registry, cond.col, q), onChange: (arr) => { cond.values = arr; runPreview(); } });
             });
+            paintWill();
             runPreview();
         };
         const refreshKeys = () => { const km = suggestKeyMap(design, d.registry, d.editing); d.keyMap = km.map; d.kept = km.kept; };
@@ -195,11 +211,29 @@ function openFileColumn(editId) {
             if (el.id === 'fd-reg') {
                 d.registry = el.value; refreshKeys(); d.conds = [];
                 const pick = defaultPick(d.registry); d.valueCols = pick.valueCols; d.live = pick.live;
+                if (!d.editing) d.dflt = { valueCols: [...pick.valueCols], live: [...pick.live] };
                 if (!d.labelTouched) d.label = '';
                 draw(); return;
             }
-            if (el.dataset.fdLive !== undefined) { d.live = el.checked ? [...(d.live || []), el.dataset.fdLive] : (d.live || []).filter((v) => v !== el.dataset.fdLive); draw(); return; }
-            if (el.dataset.fdVal !== undefined) { d.valueCols = el.checked ? [...d.valueCols, el.dataset.fdVal] : d.valueCols.filter((v) => v !== el.dataset.fdVal); if (!d.labelTouched) { const ph = host.querySelector('#fd-label'); if (ph) ph.placeholder = defaultLabel(d); } runPreview(); return; }
+            // Lo marcado de entrada («la más reciente», o la primera carga) es solo una propuesta (Daniel, 2026-12-03): al marcar OTRA ficha cede su lugar —si de verdad quiere las dos, la vuelve a marcar—; si la quita, ya no se propone más.
+            // Así no se crea una columna que nadie pidió (cada ficha marcada es una columna nueva).
+            const settleDefault = (kind, id, checked) => {
+                const dflt = d.dflt;
+                if (!dflt) return false;
+                d.dflt = null;
+                if (!checked || dflt[kind].includes(id)) return false;
+                d.valueCols = d.valueCols.filter((v) => !dflt.valueCols.includes(v));
+                d.live = (d.live || []).filter((v) => !dflt.live.includes(v));
+                return dflt.valueCols.length > 0 || dflt.live.length > 0;
+            };
+            if (el.dataset.fdLive !== undefined) { settleDefault('live', el.dataset.fdLive, el.checked); d.live = el.checked ? [...(d.live || []), el.dataset.fdLive] : (d.live || []).filter((v) => v !== el.dataset.fdLive); draw(); return; }
+            if (el.dataset.fdVal !== undefined) {
+                const yielded = settleDefault('valueCols', el.dataset.fdVal, el.checked);
+                d.valueCols = el.checked ? [...d.valueCols, el.dataset.fdVal] : d.valueCols.filter((v) => v !== el.dataset.fdVal);
+                if (yielded) { draw(); return; } // la propuesta se desmarca: se vuelve a pintar el formulario
+                if (!d.labelTouched) { const ph = host.querySelector('#fd-label'); if (ph) ph.placeholder = defaultLabel(d); }
+                paintWill(); runPreview(); return;
+            }
             if (el.dataset.fdKey !== undefined) {
                 d.keyMap[el.dataset.fdKey] = el.value; d.kept = false;
                 host.querySelectorAll('[data-fd-keyty]').forEach((tag) => { if (tag.dataset.fdKeyty === el.dataset.fdKey) paintTypeTag(tag, typeOfCol(sourceOf(d.registry), el.value)); }); // la etiqueta del tipo sigue a la columna elegida
@@ -216,7 +250,7 @@ function openFileColumn(editId) {
         });
         host.addEventListener('input', (event) => {
             const el = event.target;
-            if (el.id === 'fd-label') { d.label = el.value; d.labelTouched = true; return; }
+            if (el.id === 'fd-label') { d.label = el.value; d.labelTouched = true; paintWill(); return; }
             if (el.id === 'fd-cls') {
                 d.cls = el.value; if (!d.colorTouched) d.color = el.value.trim() ? P.colorOfClass(el.value.trim(), d.editing) : null;
                 host.querySelectorAll('[data-fd-clscolor]').forEach((b) => { const on = Number(b.dataset.fdClscolor) === d.color; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -255,12 +289,11 @@ function openFileColumn(editId) {
                     list = (design.columns || []).map((c) => (c.id === d.editing.id ? entry : c));
                 } else {
                     // cada columna de valor elegida (una carga concreta o «la más reciente») es una columna nueva
-                    const picks = [...d.valueCols.map((v) => ({ v })), ...(d.live || []).map((l) => ({ l }))];
-                    if (!picks.length) picks.push({});
-                    const many = picks.length > 1;
+                    const picks = pickedColumns(d);
+                    if (!picks.length) picks.push({ name: '' });
                     const added = picks.map((p, k) => {
                         const entry = columnFrom(d, `f${stamp}${k}`, p.v ? [p.v] : [], p.l ? [p.l] : []);
-                        if (many) entry.label = `${(d.label || '').trim() ? `${d.label.trim()} ` : ''}${p.v ? labelOfCol(d.registry, p.v) : liveName(liveOpts(d.registry).find((o) => o.id === p.l) || { id: p.l })}`.slice(0, 80);
+                        if (p.name) entry.label = p.name;
                         return entry;
                     });
                     list = [...(design.columns || []), ...added];

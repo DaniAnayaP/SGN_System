@@ -6441,6 +6441,7 @@
     "an2LineColor": "Color de línea",
     "an2Preview": "Vista previa",
     "an2PickValue": "Elige qué columna se trae.",
+    "an2WillMake": "Se crearán {n} columnas: {names}.",
     "an2PickKey": "Liga cada columna base con una del archivo.",
     "an2PrevOf": "de",
     "an2PrevWithValue": "renglones tendrán valor",
@@ -20148,8 +20149,12 @@
       "what": "El archivo de donde se trae la columna. Puede ser el mismo archivo base u otro.",
       "example": "Existencias actuales diarias."
     },
+    "anFdWillMake": {
+      "what": "Con varias fichas marcadas en «Valor de qué columna», cada una es una columna nueva del Análisis; antes de agregarlas, aquí se dice cuántas se crean y cómo se llamará cada una (tu nombre escrito + la ficha). Si dice más columnas de las que querías, desmarca las que sobran. Lo que ya viene marcado al abrir (por lo general «La más reciente») es solo una propuesta: se desmarca sola en cuanto marcas otra ficha.",
+      "example": "Nombre «Categoría» + fichas «Código» y «⟳ El último periodo» → Se crearán 2 columnas: «Categoría Código», «Categoría El último periodo»."
+    },
     "anFdValue": {
-      "what": "La columna del archivo cuyo valor se trae. Si marcas varias, cada una es una columna nueva del Análisis. En los archivos de formato fijo (como Existencias actuales diarias o Cargos por sitio mensuales) cada fecha o mes cargado es una columna; en una Tabla libre salen todas las columnas del reporte.",
+      "what": "La columna del archivo cuyo valor se trae. Lo que ya viene marcado al abrir es solo una propuesta: en cuanto marcas otra ficha se desmarca sola (si quieres las dos, vuelve a marcarla). Si marcas varias, cada una es una columna nueva del Análisis. En los archivos de formato fijo (como Existencias actuales diarias o Cargos por sitio mensuales) cada fecha o mes cargado es una columna; en una Tabla libre salen todas las columnas del reporte.",
       "example": "Existencia."
     },
     "anFdKey": {
