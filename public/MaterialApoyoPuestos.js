@@ -216,7 +216,7 @@ function resolve(proc, data, o) {
 //   procs = los procesos (support-processes.json) · data = lo del servidor · o = { T, pathOf, titleOf(procId, stepId), screens: [{ href, path, label, catLabel, allowed }], view, personId, accessHref }
 //   columns: los puestos que participan (hacen un paso o tienen su acceso) + Administrador + Sin responsable (si se usaron) + los demás puestos (participates: false; el visor los esconde o los muestra)
 //   groups: por proceso, sus pasos: { cov, n, laneId (quién lo hace), positions (quién TIENE el acceso), people, extraN (por permiso extra), mine }
-//   unused: pantallas del área, con acceso, que ningún proceso usa · gaps: los huecos de cada proceso (y cada persona sin puesto, una sola vez)
+//   unused: pantallas del área, con acceso, que ningún proceso usa (contra o.usedProcs = TODOS los procesos si se pide: el filtro por proceso) · gaps: los huecos de cada proceso (y cada persona sin puesto, una sola vez)
 function resolveAll(procs, data, o) {
     const opts = o || {};
     const T = opts.T || (() => '');
@@ -263,6 +263,8 @@ function resolveAll(procs, data, o) {
     positionList.filter((p) => !seenCol.has(lid(p.id))).forEach((p) => cols.push(mk(p.id, false)));
 
     const screens = opts.screens || [];
+    // «pantallas que ningún proceso usa»: contra TODOS los procesos (o.usedProcs) aunque aquí solo se pida uno (el filtro por proceso del visor); sin o.usedProcs, contra los que se pasaron
+    if (opts.usedProcs) { usedHref.clear(); opts.usedProcs.forEach((proc) => proc.steps.forEach((st) => { if (st.screen) usedHref.add(st.screen); if (st.altScreen) usedHref.add(st.altScreen); })); }
     const unused = screens.filter((s) => s.allowed && !usedHref.has(s.href)).map((s) => ({ href: s.href, path: s.path, label: s.label, catLabel: s.catLabel }));
     const stats = { procs: groups.length, rows: 0, ok: 0, gap: 0, idle: 0, none: 0, extraOnly: gaps.filter((g) => g.kind === 'extraOnly').length };
     groups.forEach((g) => g.rows.forEach((r) => { stats.rows += 1; stats[r.cov] += 1; }));

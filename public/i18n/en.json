@@ -12272,6 +12272,10 @@
       "what": "Green: someone can do the step. Dashed red: nobody can. Dotted gray: nobody has an account in any position yet. No color of its own: the step needs no menu access (something physical, the system).",
       "example": "A dashed red box inside the «No one responsible» lane is a step no position has yet."
     },
+    "npTodoFiltroProceso": {
+      "what": "Shows just one process in the matrix or the diagram. The summary and the gaps follow that process; the list of screens that no process uses still counts against all processes.",
+      "example": "If the diagram with every process gets too long, choose «Receive a new asset» to see only that one and go back to «All processes» whenever you like."
+    },
     "mpPuertas": {
       "what": "The other ways to see the support material: by screen, by access, by activity, by process and the system flow. Only the ones in your menu show up.",
       "example": "From “By Screen” you go to “By Activity” with one tap."
@@ -23101,6 +23105,9 @@
       "all_view_diagram": "Diagram",
       "all_intro_diagram": "Every process in this area, one after another, in a single diagram: each lane is a job position with its people and each process opens with its title and a line. Green: someone can do the step; dashed red: nobody; dotted gray: not assigned yet.",
       "all_ariaDiagram": "Position diagram of every process",
+      "all_procLabel": "Process",
+      "all_procAll": "All processes",
+      "all_gapsTitleOne": "Gaps in «{name}» ({n})",
       "note": "It comes from each position's access and what each person has today (extra permissions and limits included); if you change access, tap «Refresh»."
     }
   }

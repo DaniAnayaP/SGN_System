@@ -27,7 +27,7 @@ const KIND_ICON = { start: 'bx-flag', physical: 'bx-walk', system: 'bx-window-al
 const NOTICE_ICON = { authorization: 'bx-check-shield', alert: 'bx-error-circle', aviso: 'bx-bell', support: 'bx-support' };
 const state = { q: '', procs: [], notices: [], screens: new Map(), sel: { type: 'start', id: '' }, view: 'pasos', orient: 'columns', hi: '', banner: '', zoom: 1, full: false,
     pos: { mode: 'puesto', person: '', access: '', step: '', data: null, status: 'idle', key: '', seq: 0 },
-    all: { mode: 'puesto', person: '', access: '', onlyAccess: true, showIdle: false, display: 'matrix', step: '' } }; // «Todo el cliente»: comparte con «Por puesto» lo que pidió al servidor (state.pos.data), pero lleva su propia mirada y sus filtros
+    all: { mode: 'puesto', person: '', access: '', onlyAccess: true, showIdle: false, display: 'matrix', step: '', proc: '' } }; // proc = el único proceso que se muestra ('' = todos) // «Todo el cliente»: comparte con «Por puesto» lo que pidió al servidor (state.pos.data), pero lleva su propia mirada y sus filtros
 const ZOOM_MIN = 0.25, ZOOM_MAX = 2, ZOOM_STEP = 1.25;
 
 // El texto de i18n o '' si no está (Dashboard.t devuelve la clave cuando falta)
@@ -88,6 +88,7 @@ function hashOf(o) {
         if (!a.onlyAccess) p.set('solo', '0');
         if (a.showIdle) p.set('puestos', 'todos');
         if (a.display === 'diagram') { p.set('ver', 'diagrama'); if (o.orient === 'rows') p.set('orient', 'filas'); }
+        if (a.proc) p.set('filtro', a.proc);
     } else if (o.id) {
         p.set('proceso', o.id);
         if (o.view === 'diagrama' || o.view === 'puesto') {
@@ -372,10 +373,12 @@ function selectPosStep(id) { state.pos.step = state.pos.step === id ? '' : id; k
 // Mirada por puesto / persona / acceso, huecos de todo el cliente y las pantallas que ningún proceso usa. Todo lo decide MaterialApoyoPuestos.resolveAll; aquí solo se dibuja. No guarda nada.
 const procTitleOf = (id) => { const p = state.procs.find((x) => x.id === id); return p ? p.title : id; };
 const usedHrefs = () => { const s = new Set(); state.procs.forEach((p) => p.def.steps.forEach((st) => { if (st.screen) s.add(st.screen); if (st.altScreen) s.add(st.altScreen); })); return s; };
+// los procesos que se muestran: el elegido en el filtro o, si no hay (o ya no existe en esta área), todos
+const shownProcs = () => { const one = state.all.proc ? state.procs.find((p) => p.id === state.all.proc) : null; return one ? [one] : state.procs; };
 function allResolve() {
     const a = state.all;
     const screens = realScreens().map((s) => ({ href: s.href, path: s.path, label: s.label, catLabel: s.catLabel, allowed: s.allowed }));
-    return PS_API().resolveAll(state.procs.map((p) => p.def), state.pos.data, { T: tp, pathOf: pathOfHref, titleOf: (pid, sid) => tx(pid, sid, 'title') || sid, screens, view: a.mode, personId: a.person, accessHref: a.access });
+    return PS_API().resolveAll(shownProcs().map((p) => p.def), state.pos.data, { T: tp, pathOf: pathOfHref, titleOf: (pid, sid) => tx(pid, sid, 'title') || sid, screens, usedProcs: state.procs.map((p) => p.def), view: a.mode, personId: a.person, accessHref: a.access });
 }
 function allTopHtml() {
     const a = state.all; const d = state.pos.data;
@@ -392,7 +395,9 @@ function allTopHtml() {
     }
     const chk = (id, on, label) => `<label class="np-mtoggle"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span>${esc(label)}</span></label>`;
     const disp = (key) => `<button type="button" class="np-seg-btn${a.display === key ? ' on' : ''}" data-np-adisp="${key}" aria-pressed="${a.display === key ? 'true' : 'false'}">${esc(PS(`all_view_${key}`))}</button>`;
-    return `<div class="np-pmodes"><div class="np-seg" role="group" aria-label="${esc(PS('all_viewLabel'))}" data-help-key="npTodoVista">${disp('matrix')}${disp('diagram')}</div><div class="np-seg" role="group" aria-label="${esc(PS('modeLabel'))}" data-help-key="npTodoMiradas">${mode('puesto')}${mode('persona')}${mode('acceso')}</div>${pick}
+    const chosen = shownProcs().length === 1 && state.procs.length > 1 ? shownProcs()[0].id : '';
+    const procPick = state.procs.length > 1 ? `<label class="np-psel" data-help-key="npTodoFiltroProceso">${esc(PS('all_procLabel'))}<select id="np-a-proc"><option value="">${esc(PS('all_procAll'))}</option>${state.procs.map((p) => `<option value="${esc(p.id)}"${p.id === chosen ? ' selected' : ''}>${esc(p.title)}</option>`).join('')}</select></label>` : '';
+    return `<div class="np-pmodes"><div class="np-seg" role="group" aria-label="${esc(PS('all_viewLabel'))}" data-help-key="npTodoVista">${disp('matrix')}${disp('diagram')}</div>${procPick}<div class="np-seg" role="group" aria-label="${esc(PS('modeLabel'))}" data-help-key="npTodoMiradas">${mode('puesto')}${mode('persona')}${mode('acceso')}</div>${pick}
         <span class="np-mtoggles" data-help-key="npTodoFiltros">${a.display === 'diagram' ? '' : chk('np-a-only', a.onlyAccess, PS('all_onlyAccess'))}${chk('np-a-idle', a.showIdle, PS('all_showIdle'))}</span>
         <button type="button" class="np-prefresh" data-np-prefresh data-help-key="npPuestoActualizar"><i class="bx bx-refresh" aria-hidden="true"></i><span>${esc(PS('refresh'))}</span></button></div>`;
 }
@@ -447,8 +452,9 @@ function allCardHtml(res) {
     if (a.mode === 'acceso') {
         const scr = a.access ? state.screens.get(a.access) : null;
         if (!scr) return card(`<p>${esc(PS('pickAccess'))}</p>`);
-        const where = rows.filter((r) => r.href === a.access);
-        const nProcs = new Set(where.map((r) => r.procId)).size;
+        // dónde se usa: contra TODOS los procesos (no solo el que deja ver el filtro)
+        const where = state.procs.flatMap((p) => p.def.steps.filter((s) => s.screen === a.access || s.altScreen === a.access).map(() => p.id));
+        const nProcs = new Set(where).size;
         return card(accessCardBody(scr, where.length ? PS('all_usedIn', { n: where.length, m: nProcs }) : PS('all_notUsed')));
     }
     return '';
@@ -456,7 +462,8 @@ function allCardHtml(res) {
 function allGapsHtml(res) {
     const rows = res.gaps.map((g) => gapRowHtml(g.procId, g, g.procId ? procTitleOf(g.procId) : '')).join('');
     const idle = !res.configured ? `<p class="admin-hint">${esc(PS('gapsIdle'))}</p>` : '';
-    return `<section class="np-gaps" data-help-key="npPuestoHuecos"><h4>${esc(PS('all_gapsTitle', { n: res.gaps.length }))}</h4>${idle}${rows || `<p class="np-gaps-ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(PS('all_gapsNone'))}</p>`}</section>`;
+    const one = shownProcs().length === 1 && state.procs.length > 1 ? shownProcs()[0] : null;
+    return `<section class="np-gaps" data-help-key="npPuestoHuecos"><h4>${esc(one ? PS('all_gapsTitleOne', { name: one.title, n: res.gaps.length }) : PS('all_gapsTitle', { n: res.gaps.length }))}</h4>${idle}${rows || `<p class="np-gaps-ok"><i class="bx bx-check-circle" aria-hidden="true"></i> ${esc(PS('all_gapsNone'))}</p>`}</section>`;
 }
 function allUnusedHtml(res) {
     const n = res.unused.length;
@@ -484,7 +491,7 @@ function allDiagramHtml(res, sw) {
     const a = state.all; const ps = state.pos;
     let rd; let svg;
     try {
-        rd = PS_API().resolveAllDiagram(state.procs.map((p) => p.def), ps.data, { T: tp, pathOf: pathOfHref, titleOf: procTitleOf, view: a.mode, personId: a.person, accessHref: a.access, showIdle: a.showIdle });
+        rd = PS_API().resolveAllDiagram(shownProcs().map((p) => p.def), ps.data, { T: tp, pathOf: pathOfHref, titleOf: procTitleOf, view: a.mode, personId: a.person, accessHref: a.access, showIdle: a.showIdle });
         if (!rd.def.steps.length) return `<div class="np-ppanel" data-help-key="npTodoDiagrama"><p class="admin-hint np-pintro">${esc(PS('all_intro_diagram'))}</p>${allTopHtml()}<p class="pp-empty">${esc(PS('all_noProcs'))}</p></div>`;
         rd.def.steps.forEach((s) => { if (s.id === a.step) s.cls = `${s.cls} fl-sel`.trim(); });
         svg = D.toSvg(D.layout(rd.def, { orientation: state.orient }), { uid: 'todo', ariaLabel: PS('all_ariaDiagram') });
@@ -633,6 +640,7 @@ document.addEventListener('change', (event) => {
     else if (el.id === 'np-p-access') { state.pos.access = el.value; state.pos.step = ''; keepFlowScroll(() => renderSpace(false)); syncHash(); }
     else if (el.id === 'np-a-person') { state.all.person = el.value; state.all.step = ''; redrawAll('np-a-person'); }
     else if (el.id === 'np-a-access') { state.all.access = el.value; state.all.step = ''; redrawAll('np-a-access'); }
+    else if (el.id === 'np-a-proc') { state.all.proc = el.value; state.all.step = ''; redrawAll('np-a-proc'); }
     else if (el.id === 'np-a-only') { state.all.onlyAccess = el.checked; redrawAll('np-a-only'); }
     else if (el.id === 'np-a-idle') { state.all.showIdle = el.checked; redrawAll('np-a-idle'); }
 });
@@ -655,7 +663,7 @@ async function init() {
         const mirada = p.get('mirada') === 'persona' || p.get('mirada') === 'acceso' ? p.get('mirada') : 'puesto';
         if (p.get('todo') && canAll()) {
             if (p.get('ver') === 'diagrama') state.orient = p.get('orient') === 'filas' ? 'rows' : 'columns';
-            selectAll({ scroll: false, set: { mode: mirada, person: mirada === 'persona' ? (p.get('persona') || '') : '', access: mirada === 'acceso' ? (p.get('acceso') || '') : '', onlyAccess: p.get('solo') !== '0', showIdle: p.get('puestos') === 'todos', display: p.get('ver') === 'diagrama' ? 'diagram' : 'matrix', step: '' } });
+            selectAll({ scroll: false, set: { mode: mirada, person: mirada === 'persona' ? (p.get('persona') || '') : '', access: mirada === 'acceso' ? (p.get('acceso') || '') : '', onlyAccess: p.get('solo') !== '0', showIdle: p.get('puestos') === 'todos', display: p.get('ver') === 'diagrama' ? 'diagram' : 'matrix', step: '', proc: find(p.get('filtro')) && !find(p.get('filtro')).isNotice ? p.get('filtro') : '' } });
         }
         else if (id && find(id)) selectProc(id, { view: vista, orient: p.get('orient') === 'filas' ? 'rows' : 'columns', hi: p.get('paso') || '', mode: mirada, person: p.get('persona') || '', access: p.get('acceso') || '', scroll: !p.get('vuelta') && !!p.get('paso') });
         else selectStart(false); // también quita «vuelta» de la dirección: al recargar no vuelve a salir el aviso

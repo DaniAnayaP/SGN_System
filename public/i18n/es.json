@@ -12272,6 +12272,10 @@
       "what": "Verde: alguien puede hacer el paso. Rojo punteado: nadie puede. Gris punteado: todavía no hay nadie con cuenta en ningún puesto. Sin color propio: el paso no necesita un acceso del menú (algo físico, el sistema).",
       "example": "Un cuadro en rojo punteado dentro del carril «Sin responsable» es un paso que ningún puesto tiene todavía."
     },
+    "npTodoFiltroProceso": {
+      "what": "Muestra solo un proceso en la matriz o en el diagrama. El resumen y los huecos siguen a ese proceso; la lista de pantallas que ningún proceso usa sigue contando contra todos los procesos.",
+      "example": "Si el diagrama con todos los procesos queda muy largo, elige «Recibir un activo nuevo» para ver solo ése y vuelve a «Todos los procesos» cuando quieras."
+    },
     "mpPuertas": {
       "what": "Las otras formas de ver el material de apoyo: por pantalla, por acceso, por actividad, por proceso y el flujo del sistema. Solo salen las que tienes en tu menú.",
       "example": "De «Por Pantalla» pasas a «Por Actividad» con un toque."
@@ -23101,6 +23105,9 @@
       "all_view_diagram": "Diagrama",
       "all_intro_diagram": "Todos los procesos de esta área, uno tras otro, en un solo diagrama: cada carril es un puesto de trabajo con sus personas y cada proceso abre con su título y una raya. Verde: alguien puede hacer el paso; rojo punteado: nadie; gris punteado: todavía sin asignar.",
       "all_ariaDiagram": "Diagrama por puesto de todos los procesos",
+      "all_procLabel": "Proceso",
+      "all_procAll": "Todos los procesos",
+      "all_gapsTitleOne": "Huecos de «{name}» ({n})",
       "note": "Sale de los accesos de cada puesto y de lo que cada persona tiene hoy (permisos extra y límites incluidos); si cambias accesos, toca «Actualizar»."
     }
   }
