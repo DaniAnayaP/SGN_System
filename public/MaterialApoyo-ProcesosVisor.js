@@ -5,6 +5,8 @@
 //     o quien está en el lugar) y los avisos del sistema que ocurren en el camino (autorización, alerta, aviso, soporte), que se ELIGEN de una lista y llevan a su propio recorrido.
 //   · Dos vistas del mismo proceso: «Paso a paso» (de arriba hacia abajo, con ✓/🔒 por pantalla y «Pedir este acceso») y «Diagrama de flujo» con carriles (quién ejecuta / qué hace), en columnas o en filas.
 //     El diagrama sale SOLO de los pasos (MaterialApoyoDiagrama.js): quien escribe un proceso no dibuja nada. Tocar un cuadro del diagrama lleva a ese paso.
+//   · «Paso a paso» se ve de dos maneras (Daniel, 2026-12-02: «Sí, sigue con Nuestros Procesos» → «Un paso a la vez + Todos los pasos»): UN PASO A LA VEZ (lo normal: el mismo marco de Por Actividad, con la barra de pasos con palomita, la tarjeta
+//     del paso y Anterior / Siguiente; en el último, «Listo: elegir otro proceso») o TODOS LOS PASOS (la línea de tiempo de siempre). El regreso de un recorrido vuelve al MISMO paso y a la misma manera de verlo (#…&paso=…&lista=1).
 //   · Los procesos los escribe SGN con el cliente en public/data/support-processes.json (los textos, en i18n: processes.*). Hoy hay dos de ejemplo («Recibir un activo nuevo» y «Levantar la temperatura de un refrigerador») y los
 //     cuatro avisos que el sistema ya hace. Los del cliente (que él mismo escriba) NO están todavía. No guarda nada.
 //   · Solo salen los procesos que usan alguna pantalla del departamento/área elegido; los avisos del sistema salen siempre.
@@ -25,7 +27,7 @@ const U = (k, p) => t(`processes.ui.${k}`, p);
 const PS = (k, p) => t(`processes.pos.${k}`, p);
 const KIND_ICON = { start: 'bx-flag', physical: 'bx-walk', system: 'bx-window-alt', phone: 'bx-mobile-alt', decision: 'bx-help-circle', notice: 'bx-bell', auto: 'bx-cog', person: 'bx-user' };
 const NOTICE_ICON = { authorization: 'bx-check-shield', alert: 'bx-error-circle', aviso: 'bx-bell', support: 'bx-support' };
-const state = { q: '', procs: [], notices: [], screens: new Map(), sel: { type: 'start', id: '' }, view: 'pasos', orient: 'columns', hi: '', banner: '', zoom: 1, full: false,
+const state = { q: '', procs: [], notices: [], screens: new Map(), sel: { type: 'start', id: '' }, view: 'pasos', orient: 'columns', hi: '', list: false, seen: new Set(), memo: null, banner: '', zoom: 1, full: false,
     pos: { mode: 'puesto', person: '', access: '', step: '', data: null, status: 'idle', key: '', seq: 0 },
     all: { mode: 'puesto', person: '', access: '', onlyAccess: true, showIdle: false, display: 'matrix', step: '', proc: '' } }; // proc = el único proceso que se muestra ('' = todos) // «Todo el cliente»: comparte con «Por puesto» lo que pidió al servidor (state.pos.data), pero lleva su propia mirada y sus filtros
 const ZOOM_MIN = 0.25, ZOOM_MAX = 2, ZOOM_STEP = 1.25;
@@ -96,12 +98,13 @@ function hashOf(o) {
             if (o.view === 'puesto') { if (o.mode && o.mode !== 'puesto') p.set('mirada', o.mode); if (o.mode === 'persona' && o.person) p.set('persona', o.person); if (o.mode === 'acceso' && o.access) p.set('acceso', o.access); }
         }
         if (o.hi) p.set('paso', o.hi);
+        if (o.list && (!o.view || o.view === 'pasos')) p.set('lista', '1'); // «Todos los pasos»; sin esto es «Un paso a la vez»
     }
     if (o.vuelta) p.set('vuelta', '1');
     const s = p.toString();
     return s ? `#${s}` : '';
 }
-const cur = (extra) => ({ id: state.sel.type === 'proc' ? state.sel.id : '', all: state.sel.type === 'all' ? state.all : null, view: state.view, orient: state.orient, hi: state.hi, mode: state.pos.mode, person: state.pos.person, access: state.pos.access, ...(extra || {}) });
+const cur = (extra) => ({ id: state.sel.type === 'proc' ? state.sel.id : '', all: state.sel.type === 'all' ? state.all : null, view: state.view, orient: state.orient, hi: state.hi, list: state.list, mode: state.pos.mode, person: state.pos.person, access: state.pos.access, ...(extra || {}) });
 const here = () => hashOf(cur());
 const syncHash = () => M.setHash(here());
 
@@ -115,7 +118,7 @@ function railHtml() {
     const q = state.q.trim().toLowerCase();
     const match = (p) => !q || `${p.title} ${p.where} ${p.sub}`.toLowerCase().includes(q);
     const procs = state.procs.filter(match); const notices = state.notices.filter(match);
-    const home = `<button type="button" class="mp-home${state.sel.type === 'start' ? ' on' : ''}" data-np-home data-help-key="mpInicio"><i class="bx bx-home-alt" aria-hidden="true"></i><span>${esc(U('startTitle'))}</span></button>`;
+    const home = `<button type="button" class="mp-home${state.sel.type === 'start' ? ' on' : ''}" data-np-home data-help-key="npInicio"><i class="bx bx-home-alt" aria-hidden="true"></i><span>${esc(U('startTitle'))}</span></button>`;
     const block = (titleKey, list) => (list.length ? `<section class="mp-cat open np-group"><div class="np-group-title">${esc(U(titleKey))}</div>${list.map(railItem).join('')}</section>` : '');
     const body = block('railProcesses', procs) + block('railNotices', notices);
     const everyone = canAll() ? `<button type="button" class="mp-screen np-item np-all-item${state.sel.type === 'all' ? ' on' : ''}" data-np-all data-help-key="npTodoRail"${state.sel.type === 'all' ? ' aria-current="true"' : ''}><i class="bx bx-grid-alt" aria-hidden="true"></i><span>${esc(PS('all_title'))}</span><small class="np-sub">${esc(PS('all_rail'))}</small></button>` : '';
@@ -163,20 +166,55 @@ function stepExtra(p, st) {
     if (st.alt) extra += `<div class="np-access np-alt"><span class="np-also">${esc(U('alsoDesktop'))}</span>${chipHtml(st.alt)}${accessTag(st.alt.allowed ? 'yes' : 'no')}${st.alt.allowed ? `<a class="pa-link" href="${esc(st.alt.href)}">${esc(t('main.ppOpen'))}</a>` : ''}</div>`;
     if (st.kind === 'notice') {
         const list = Array.isArray(st.notice) ? st.notice : [st.notice];
-        const btns = list.map((k) => { const f = noticeFlow(k); return f ? `<button type="button" class="np-notice" data-np-notice="${esc(f.id)}" data-help-key="npAviso"><i class="bx ${esc(NOTICE_ICON[k] || 'bx-bell')}" aria-hidden="true"></i><span>${esc(U(`notice_${k}`))}</span><em>${esc(U('noticeSee'))} ›</em></button>` : ''; }).join('');
+        const btns = list.map((k) => { const f = noticeFlow(k); return f ? `<button type="button" class="np-notice" data-np-notice="${esc(f.id)}" data-help-key="npAviso"><i class="bx ${esc(NOTICE_ICON[k] || 'bx-bell')}" aria-hidden="true"></i><span>${esc(U(`notice_${k}`))}</span><em>${esc(U('noticeSee'))}&nbsp;›</em></button>` : ''; }).join('');
         if (btns) extra += `<div class="np-notices">${btns}</div>`;
     }
     return extra;
 }
+// el color del círculo: cada aviso del sistema con el suyo
+function toneOf(st) {
+    const first = Array.isArray(st.notice) ? st.notice[0] : st.notice;
+    return st.kind === 'notice' ? (D.NOTICE_TONE[first] || 'sup') : (st.tone || (st.kind === 'person' ? st.lane : ''));
+}
 function stepHtml(p, st) {
     const kind = st.side ? 'lateral' : st.kind;
-    const first = Array.isArray(st.notice) ? st.notice[0] : st.notice;
-    const tone = st.kind === 'notice' ? (D.NOTICE_TONE[first] || 'sup') : (st.tone || (st.kind === 'person' ? st.lane : '')); // el color del círculo: cada aviso del sistema con el suyo
+    const tone = toneOf(st);
     return `<li class="np-step np-k-${esc(st.kind)}${st.side ? ' np-lateral' : ''}${state.hi === st.id ? ' on' : ''}" id="np-s-${esc(st.id)}" data-help-key="npPaso"${tone ? ` data-tone="${esc(tone)}"` : ''}>
         <span class="np-dot" aria-hidden="true"><i class="bx ${esc(KIND_ICON[st.kind] || 'bx-circle')}"></i></span>
         <div class="np-body"><div class="np-title"><span class="np-num">${st.n}</span><b>${esc(st.title)}</b><span class="mp-tag np-kind">${esc(U(`kind_${kind}`))}</span></div>${st.text ? `<p>${esc(st.text)}</p>` : ''}${stepExtra(p, st)}</div></li>`;
 }
 function stepsHtml(p) { return `<ol class="np-steps">${p.steps.map((st) => stepHtml(p, st)).join('')}</ol>`; }
+
+// «Un paso a la vez» (el marco de Por Actividad): la barra de pasos con palomita + la tarjeta del paso + Anterior / Siguiente. Es lo normal de «Paso a paso»; «Todos los pasos» es la línea de tiempo de arriba.
+const oneMode = () => state.view === 'pasos' && !state.list;
+const stepIndex = (p) => Math.max(0, p.steps.findIndex((s) => s.id === state.hi)); // el paso elegido (el primero si no hay o ya no existe)
+// En «un paso a la vez» siempre hay un paso elegido. Los de antes ya se vieron (llegar al 3 por la dirección o al regresar de un recorrido); keep = no empezar de cero.
+function settleStep(p, keep) {
+    const i = stepIndex(p);
+    if (!keep) state.seen = new Set();
+    for (let k = keep ? i : 0; k <= i; k += 1) state.seen.add(k);
+    if (oneMode()) state.hi = p.steps[i].id;
+}
+function oneStepHtml(p) {
+    const i = stepIndex(p), st = p.steps[i];
+    const kind = st.side ? 'lateral' : st.kind;
+    const tone = toneOf(st);
+    const toneAttr = tone ? ` data-tone="${esc(tone)}"` : '';
+    return M.stepFrameHtml({
+        pills: p.steps.map((s) => ({ label: s.title, title: s.title })), i, visited: state.seen,
+        kicker: t('main.mpStepOf', { i: i + 1, n: p.steps.length }),
+        titleHtml: `<span class="np-hd np-k-${esc(st.kind)}"${toneAttr} aria-hidden="true"><i class="bx ${esc(KIND_ICON[st.kind] || 'bx-circle')}"></i></span><span class="np-stitle">${esc(st.title)}</span><span class="mp-tag np-kind np-k-${esc(st.kind)}"${toneAttr}>${esc(U(`kind_${kind}`))}</span>`,
+        bodyHtml: `${st.text ? `<p class="mp-lead">${esc(st.text)}</p>` : ''}${stepExtra(p, st)}`,
+        done: { label: U('oneDone'), attr: 'data-np-done' },
+        help: { pills: 'npPasos', card: 'npPasoUno', prev: 'npAnterior', next: 'npSiguiente' },
+    });
+}
+// El interruptor «Cómo ver los pasos»: Un paso a la vez | Todos los pasos
+function modeBarHtml() {
+    const b = (list, label) => `<button type="button" class="np-seg-btn${state.list === list ? ' on' : ''}" data-np-lista="${list ? '1' : '0'}" aria-pressed="${state.list === list ? 'true' : 'false'}">${esc(label)}</button>`;
+    return `<div class="np-modebar" data-help-key="npModoPasos"><span class="np-modelbl">${esc(U('modeLabel'))}</span><div class="np-seg" role="group" aria-label="${esc(U('modeLabel'))}">${b(false, U('modeOne'))}${b(true, U('modeAll'))}</div></div>`;
+}
+const stepsViewHtml = (p) => modeBarHtml() + (state.list ? stepsHtml(p) : `<div class="mp-stepbox np-onebox" id="np-onebox" aria-live="polite">${oneStepHtml(p)}</div>`);
 
 // ---- el espacio: un proceso, diagrama de flujo -----------------------------------------------------------------------------------------------------------------------
 function diagramHtml(p) {
@@ -511,7 +549,7 @@ function allDiagramHtml(res, sw) {
 function selectAllStep(id) { state.all.step = state.all.step === id ? '' : id; keepMatScroll(() => renderSpace(false)); }
 function allViewHtml() {
     return `<article class="mp-view np-proc np-all" data-help-key="npTodoMatriz">
-        ${M.routeHtml([{ label: U('title'), attr: 'data-np-home' }, { label: PS('all_title') }])}
+        ${M.routeHtml([{ label: U('title'), attr: 'data-np-home' }, { label: PS('all_title') }], 'npRuta')}
         <header class="mp-fhead"><span class="mp-badge" aria-hidden="true"><i class="bx bx-grid-alt"></i></span><div class="mp-ftitle"><h3>${esc(PS('all_title'))}</h3><span class="mp-sub">${esc(PS('all_sub'))}</span></div></header>
         <div class="np-view">${allHtml()}</div><p class="admin-hint np-note">${esc(PS('all_note'))}</p></article>`;
 }
@@ -533,11 +571,11 @@ function procHtml(p) {
     const pos = canPos(p);
     const note = p.isNotice ? U('noticeNote') : (state.view === 'puesto' && pos ? PS('note') : U('exampleNote'));
     return `<article class="mp-view np-proc" data-help-key="npProceso">
-        ${M.routeHtml([{ label: U('title'), attr: 'data-np-home' }, { label: p.title }])}
+        ${M.routeHtml([{ label: U('title'), attr: 'data-np-home' }, { label: p.title }], 'npRuta')}
         <header class="mp-fhead"><span class="mp-badge" aria-hidden="true"><i class="bx ${esc(p.icon)}"></i></span><div class="mp-ftitle"><h3>${esc(p.title)}</h3><span class="mp-sub">${esc(sub)}</span></div>${tour ? `<div class="mp-fact">${tour}</div>` : ''}</header>
         ${p.lead ? `<p class="mp-lead">${esc(p.lead)}</p>` : ''}
         <div class="np-tabs" role="tablist" aria-label="${esc(U('viewLabel'))}">${tab('pasos', U('tabSteps'))}${tab('diagrama', U('tabDiagram'))}${pos ? tab('puesto', PS('tab'), 'npPuestoTab') : ''}</div>
-        <div class="np-view">${state.view === 'puesto' && pos ? posHtml(p) : state.view === 'diagrama' ? diagramHtml(p) : stepsHtml(p)}</div>
+        <div class="np-view">${state.view === 'puesto' && pos ? posHtml(p) : state.view === 'diagrama' ? diagramHtml(p) : stepsViewHtml(p)}</div>
         <p class="admin-hint np-note">${esc(note)}</p></article>`;
 }
 
@@ -552,8 +590,9 @@ function renderSpace(scroll) {
     if (state.sel.type === 'all' || (state.sel.type === 'proc' && state.view === 'puesto')) ensurePos();
     renderRail();
     if (scroll) {
-        const el = state.hi ? $(`np-s-${state.hi}`) : box;
-        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: state.hi ? 'center' : 'nearest' });
+        const one = oneMode() && state.sel.type === 'proc'; // 'step' = vengo de tocar un paso (del diagrama): la tarjeta del paso, o ese paso en la línea de tiempo
+        const el = scroll === 'step' && one ? $('np-onebox') : (state.hi && !one ? $(`np-s-${state.hi}`) : box);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: state.hi && !one ? 'center' : 'nearest' });
     }
 }
 function selectStart(scroll) { state.sel = { type: 'start', id: '' }; state.hi = ''; state.full = false; renderSpace(scroll); syncHash(); }
@@ -562,6 +601,8 @@ function selectProc(id, o = {}) {
     state.sel = { type: 'proc', id };
     state.view = o.view === 'puesto' && !canPos(find(id)) ? 'pasos' : (o.view || 'pasos'); state.hi = o.hi || ''; state.zoom = 1; state.full = false;
     if (o.orient) state.orient = o.orient;
+    if (o.list !== undefined) state.list = !!o.list; // sin esto se queda como la persona lo venía viendo
+    settleStep(find(id));
     if (state.view === 'puesto') Object.assign(state.pos, { mode: o.mode || 'puesto', person: o.person || '', access: o.access || '', step: o.step || '' });
     renderSpace(o.scroll !== false);
     syncHash();
@@ -574,7 +615,33 @@ function selectAll(o = {}) {
     renderSpace(o.scroll !== false);
     syncHash();
 }
-function goStep(stepId) { if (state.sel.type !== 'proc') return; state.view = 'pasos'; state.hi = stepId; state.full = false; state.zoom = 1; renderSpace(true); syncHash(); }
+function goStep(stepId) {
+    const p = state.sel.type === 'proc' ? find(state.sel.id) : null; if (!p) return;
+    state.view = 'pasos'; state.hi = stepId; state.full = false; state.zoom = 1;
+    settleStep(p, true);
+    renderSpace('step'); syncHash();
+}
+// Un paso a la vez: ir al paso n (la barra, Anterior, Siguiente). Solo se redibuja la tarjeta y el foco sigue en el mismo botón.
+function goOne(n, how) {
+    const p = state.sel.type === 'proc' ? find(state.sel.id) : null; if (!p || !oneMode()) return;
+    const i = Math.min(Math.max(n, 0), p.steps.length - 1);
+    state.hi = p.steps[i].id; state.seen.add(i);
+    const box = $('np-onebox');
+    if (!box) { renderSpace(false); syncHash(); return; }
+    box.innerHTML = oneStepHtml(p);
+    syncHash();
+    const f = box.querySelector(how === 'prev' ? '[data-mp-prev]:not([disabled]), [data-mp-next]' : how === 'next' ? '[data-mp-next], [data-np-done]' : `[data-mp-step="${i}"]`);
+    if (f && f.focus) f.focus();
+}
+// «Cómo ver los pasos»: de un paso a todos (se queda en el paso que miraba: sale marcado) y de todos a uno (empieza en el marcado, o en el primero)
+function setList(on) {
+    const p = state.sel.type === 'proc' ? find(state.sel.id) : null; if (!p || state.view !== 'pasos') return;
+    state.list = !!on;
+    settleStep(p, true);
+    renderSpace(false); syncHash();
+    if (state.list && state.hi) { const el = $(`np-s-${state.hi}`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
+    const b = document.querySelector(`#np-space [data-np-lista="${state.list ? '1' : '0'}"]`); if (b && b.focus) b.focus({ preventScroll: true });
+}
 
 // ---- la pantalla ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 function render() {
@@ -607,7 +674,19 @@ document.addEventListener('click', (event) => {
         return;
     }
     const notice = el('[data-np-notice]'); if (notice) { selectProc(notice.dataset.npNotice, { scroll: true }); return; }
-    const view = el('[data-np-view]'); if (view) { state.view = view.dataset.npView; state.hi = ''; state.zoom = 1; state.full = false; renderSpace(false); syncHash(); return; }
+    const view = el('[data-np-view]');
+    if (view) {
+        const v = view.dataset.npView, pr = state.sel.type === 'proc' ? find(state.sel.id) : null;
+        if (state.view === 'pasos' && v !== 'pasos') state.memo = { id: state.sel.id, hi: state.hi }; // al volver a «Paso a paso» sigue donde iba
+        state.view = v; state.hi = v === 'pasos' && state.memo && state.memo.id === state.sel.id ? state.memo.hi : ''; state.zoom = 1; state.full = false;
+        if (pr && v === 'pasos') settleStep(pr, true);
+        renderSpace(false); syncHash(); return;
+    }
+    const lista = el('[data-np-lista]'); if (lista) { setList(lista.dataset.npLista === '1'); return; }
+    const mstep = el('[data-mp-step]'); if (mstep) { goOne(Number(mstep.dataset.mpStep), 'step'); return; }
+    if (el('[data-mp-prev]')) { const pr = find(state.sel.id); if (pr) goOne(stepIndex(pr) - 1, 'prev'); return; }
+    if (el('[data-mp-next]')) { const pr = find(state.sel.id); if (pr) goOne(stepIndex(pr) + 1, 'next'); return; }
+    if (el('[data-np-done]')) { selectStart(true); return; } // «Listo: elegir otro proceso» = la entrada
     const orient = el('[data-np-orient]');
     if (orient) {
         state.orient = orient.dataset.npOrient; state.zoom = 1; renderSpace(false); syncHash();
@@ -621,7 +700,7 @@ document.addEventListener('click', (event) => {
     const posgo = el('[data-np-posgo]'); if (posgo) { goStep(posgo.dataset.npPosgo); return; }
     const node = el('[data-fl]'); if (node) { if (state.sel.type === 'all') selectAllStep(node.dataset.fl); else if (state.view === 'puesto') selectPosStep(node.dataset.fl); else goStep(node.dataset.fl); return; }
     const tourAll = el('[data-np-tour]');
-    if (tourAll) { const p = find(tourAll.dataset.npTour); if (p) Dashboard.startScreenTour(tourItems(p), 0, { returnTo: SELF + hashOf(cur({ id: p.id, hi: '', vuelta: true })) }); return; }
+    if (tourAll) { const p = find(tourAll.dataset.npTour); if (p) Dashboard.startScreenTour(tourItems(p), 0, { returnTo: SELF + hashOf(cur({ id: p.id, vuelta: true })) }); return; }
     const tour1 = el('[data-np-tour1]');
     if (tour1) { const s = state.screens.get(tour1.dataset.npTour1); if (s) Dashboard.startScreenTour([{ href: s.href, label: s.label, catLabel: s.catLabel }], 0, { returnTo: SELF + hashOf(cur({ vuelta: true })) }); return; }
     const ask = el('[data-np-ask]');
@@ -665,9 +744,9 @@ async function init() {
             if (p.get('ver') === 'diagrama') state.orient = p.get('orient') === 'filas' ? 'rows' : 'columns';
             selectAll({ scroll: false, set: { mode: mirada, person: mirada === 'persona' ? (p.get('persona') || '') : '', access: mirada === 'acceso' ? (p.get('acceso') || '') : '', onlyAccess: p.get('solo') !== '0', showIdle: p.get('puestos') === 'todos', display: p.get('ver') === 'diagrama' ? 'diagram' : 'matrix', step: '', proc: find(p.get('filtro')) && !find(p.get('filtro')).isNotice ? p.get('filtro') : '' } });
         }
-        else if (id && find(id)) selectProc(id, { view: vista, orient: p.get('orient') === 'filas' ? 'rows' : 'columns', hi: p.get('paso') || '', mode: mirada, person: p.get('persona') || '', access: p.get('acceso') || '', scroll: !p.get('vuelta') && !!p.get('paso') });
+        else if (id && find(id)) selectProc(id, { view: vista, orient: p.get('orient') === 'filas' ? 'rows' : 'columns', hi: p.get('paso') || '', mode: mirada, person: p.get('persona') || '', access: p.get('acceso') || '', list: p.get('lista') === '1', scroll: !p.get('vuelta') && !!p.get('paso') });
         else selectStart(false); // también quita «vuelta» de la dirección: al recargar no vuelve a salir el aviso
-        if (state.hi) { const el = $(`np-s-${state.hi}`); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center' }); }
+        if (state.hi && state.sel.type === 'proc') { const one = oneMode(); const el = one ? $('np-onebox') : $(`np-s-${state.hi}`); if (el && el.scrollIntoView) el.scrollIntoView({ block: one ? 'nearest' : 'center' }); }
     } catch (err) {
         console.error('Nuestros Procesos failed to initialize:', err);
     }

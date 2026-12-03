@@ -12192,7 +12192,7 @@
       "example": "One card per process, with how many of its accesses you have."
     },
     "npVista": {
-      "what": "Switch between seeing the process step by step (top to bottom) or as a flowchart with lanes. It is the same process in both.",
+      "what": "Switch between seeing the process step by step (one step at a time or all together), as a flowchart with lanes or, if you are the client administrator, by position. It is the same process in all of them.",
       "example": "Step by step to read it calmly; Flowchart to see who does each thing at a glance."
     },
     "npOrientacion": {
@@ -12219,12 +12219,36 @@
       "what": "A step of the process, in order. It says what is done and what kind it is (the physical part, the system, the phone, a decision or a system notice). If it uses a screen, it tells you whether you have the access and lets you walk through it, open it or ask for it.",
       "example": "Step 5 · Enter it in the system · Asset Registration · «You have it»."
     },
+    "npModoPasos": {
+      "what": "Choose how to see «Step by step»: one step at a time (with the step bar and Previous / Next) or all the steps together, top to bottom.",
+      "example": "One step at a time so I explain it calmly; All steps to read the whole process in one go."
+    },
+    "npPasos": {
+      "what": "The steps of the process, in order. Tap one to go to it; the tick means you already saw it.",
+      "example": "Go to the equipment ✓ · Capture the reading · Check your reading."
+    },
+    "npPasoUno": {
+      "what": "The chosen step: what is done and what kind it is (the physical part, the system, the phone, a decision or a system notice). A decision shows its Yes and its No and who decides; a step that uses a screen shows whether you have the access and lets you walk through it, open it or ask for it.",
+      "example": "Step 5 of 8 · Enter it in the system · Asset Registration · «You have the access»."
+    },
+    "npAnterior": {
+      "what": "Goes back to the previous step of this process.",
+      "example": "From step 4 to step 3."
+    },
+    "npSiguiente": {
+      "what": "Moves on to the next step. On the last one it lets you pick another process.",
+      "example": "From step 3 to step 4."
+    },
+    "npRuta": {
+      "what": "Where you are: Our Processes › the process you are looking at (or «Whole client»). The first button takes you back to the entrance.",
+      "example": "Our Processes › Take a refrigerator temperature."
+    },
     "npAviso": {
       "what": "A notice the system sends on its own at this step (authorization, alert, notice or support). Tapping it opens its own walkthrough, with its decisions.",
       "example": "At «Authorization for use is requested» you tap «Authorization · See how it works» and see who it reaches and who decides."
     },
     "npRecorrer": {
-      "what": "Opens in a chain, with each screen's walkthrough, the screens of this process that you DO have. When it ends you come back here, to the same process.",
+      "what": "Opens in a chain, with each screen's walkthrough, the screens of this process that you DO have. When it ends you come back here, to the same process and the same step.",
       "example": "Walk through the screens of this process (4)."
     },
     "npPuestoTab": {
@@ -22995,6 +23019,10 @@
       "tabSteps": "Step by step",
       "tabDiagram": "Flowchart",
       "viewLabel": "How to view the process",
+      "modeLabel": "How to see the steps",
+      "modeOne": "One step at a time",
+      "modeAll": "All steps",
+      "oneDone": "Done: pick another process",
       "orientLabel": "Lane orientation",
       "orientCols": "Lanes as columns",
       "orientRows": "Lanes as rows",

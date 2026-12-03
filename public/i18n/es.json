@@ -12192,7 +12192,7 @@
       "example": "Una tarjeta por proceso, con cuántos de sus accesos tienes."
     },
     "npVista": {
-      "what": "Cambia entre ver el proceso paso a paso (de arriba hacia abajo) o como diagrama de flujo con carriles. Es el mismo proceso en las dos.",
+      "what": "Cambia entre ver el proceso paso a paso (un paso a la vez o todos juntos), como diagrama de flujo con carriles o, si eres administrador del cliente, por puesto. Es el mismo proceso en todas.",
       "example": "Paso a paso para leerlo con calma; Diagrama de flujo para ver quién hace cada cosa de un vistazo."
     },
     "npOrientacion": {
@@ -12219,12 +12219,36 @@
       "what": "Un paso del proceso, en orden. Dice qué se hace y de qué clase es (lo físico, el sistema, el celular, una decisión o un aviso del sistema). Si usa una pantalla, te dice si tienes el acceso y te deja recorrerla, abrirla o pedirlo.",
       "example": "Paso 5 · Capturarlo en el sistema · Alta Activos · «Lo tienes»."
     },
+    "npModoPasos": {
+      "what": "Elige cómo ver «Paso a paso»: un paso a la vez (con la barra de pasos y Anterior / Siguiente) o todos los pasos juntos, de arriba hacia abajo.",
+      "example": "Un paso a la vez para que te lo explique con calma; Todos los pasos para leer el proceso completo de corrido."
+    },
+    "npPasos": {
+      "what": "Los pasos del proceso, en orden. Toca uno para ir a él; la palomita es que ya lo viste.",
+      "example": "Ve al equipo ✓ · Captura la lectura · Revisa tu lectura."
+    },
+    "npPasoUno": {
+      "what": "El paso elegido: qué se hace y de qué clase es (lo físico, el sistema, el celular, una decisión o un aviso del sistema). Si es una decisión, ves su Sí y su No y quién decide; si usa una pantalla, si tienes el acceso y puedes recorrerla, abrirla o pedirlo.",
+      "example": "Paso 5 de 8 · Capturarlo en el sistema · Alta Activos · «Tienes el acceso»."
+    },
+    "npAnterior": {
+      "what": "Vuelve al paso anterior de este proceso.",
+      "example": "Del paso 4 al paso 3."
+    },
+    "npSiguiente": {
+      "what": "Pasa al siguiente paso. En el último te deja elegir otro proceso.",
+      "example": "Del paso 3 al paso 4."
+    },
+    "npRuta": {
+      "what": "Dónde estás: Nuestros Procesos › el proceso que miras (o «Todo el cliente»). El primer botón te regresa a la entrada.",
+      "example": "Nuestros Procesos › Levantar la temperatura de un refrigerador."
+    },
     "npAviso": {
       "what": "Un aviso que el sistema hace solo en este paso (autorización, alerta, aviso o soporte). Al tocarlo se abre su propio recorrido, con sus decisiones.",
       "example": "En «Se pide la autorización de uso» tocas «Autorización · Ver cómo funciona» y ves a quién le llega y quién decide."
     },
     "npRecorrer": {
-      "what": "Abre en cadena, con el recorrido de cada pantalla, las pantallas de este proceso que SÍ tienes. Al terminar regresas aquí, al mismo proceso.",
+      "what": "Abre en cadena, con el recorrido de cada pantalla, las pantallas de este proceso que SÍ tienes. Al terminar regresas aquí, al mismo proceso y al mismo paso.",
       "example": "Recorrer las pantallas de este proceso (4)."
     },
     "npPuestoTab": {
@@ -22995,6 +23019,10 @@
       "tabSteps": "Paso a paso",
       "tabDiagram": "Diagrama de flujo",
       "viewLabel": "Cómo ver el proceso",
+      "modeLabel": "Cómo ver los pasos",
+      "modeOne": "Un paso a la vez",
+      "modeAll": "Todos los pasos",
+      "oneDone": "Listo: elegir otro proceso",
       "orientLabel": "Orientación de los carriles",
       "orientCols": "Carriles en columnas",
       "orientRows": "Carriles en filas",

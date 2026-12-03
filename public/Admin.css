@@ -9859,6 +9859,15 @@ button.mp-rc:hover{ border-color: var(--color-accent, #d05bcd); }
 .np-title{ display: flex; flex-wrap: wrap; gap: 0.3rem 0.5rem; align-items: center; } .np-title b{ font-size: 0.9rem; }
 .np-num{ min-width: 1.4rem; height: 1.4rem; padding: 0 0.3rem; box-sizing: border-box; display: inline-grid; place-items: center; border-radius: 999px; background: color-mix(in srgb, var(--color-text-secondary, #76657d) 16%, var(--color-surface)); font-size: 0.68rem; font-weight: 700; }
 .np-kind{ background: color-mix(in srgb, var(--np-c) 14%, var(--color-surface)); color: color-mix(in srgb, var(--np-c) 75%, var(--color-text-primary)); }
+/* «Un paso a la vez» (Daniel, 2026-12-02): la barra de pasos y la tarjeta del marco `.mp-*`, con el círculo de color y la etiqueta de la línea de tiempo. */
+.np-modebar{ display: flex; flex-wrap: wrap; gap: 0.35rem 0.7rem; align-items: center; margin: 0.15rem 0 0.7rem; } .np-modelbl{ font-size: 0.74rem; color: var(--color-text-secondary); }
+.np-onebox{ --np-c: var(--color-accent, #d05bcd); }
+.np-hd{ flex: none; width: 1.9rem; height: 1.9rem; box-sizing: border-box; display: inline-grid; place-items: center; border-radius: 50%; font-size: 1.05rem; background: color-mix(in srgb, var(--np-c) 16%, var(--color-surface)); color: var(--np-c); }
+.np-hd[data-tone="auth"], .np-onebox .np-kind[data-tone="auth"]{ --np-c: #0f9d3f; } .np-hd[data-tone="alert"], .np-onebox .np-kind[data-tone="alert"]{ --np-c: #d92d20; } .np-hd[data-tone="sup"], .np-onebox .np-kind[data-tone="sup"]{ --np-c: #4a5a8a; }
+.np-onebox .mp-stp > span:last-child{ max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* los nombres de los pasos son largos: cada paso de la barra cabe en una línea */
+.np-onebox .mp-stepcard h4{ flex-wrap: wrap; row-gap: 0.3rem; } /* en celular el nombre del paso no se aprieta entre el círculo y la etiqueta: la etiqueta baja */
+.np-stitle{ flex: 1 1 9rem; min-width: 0; overflow-wrap: break-word; }
+.np-onebox .np-answers, .np-onebox .np-access, .np-onebox .np-notices, .np-onebox .np-who{ margin: 0; }
 .np-answers{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 0.5rem; }
 .np-ans{ display: grid; gap: 0.15rem; padding: 0.45rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.75rem; font-size: 0.78rem; }
 .np-ans b{ font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; }
