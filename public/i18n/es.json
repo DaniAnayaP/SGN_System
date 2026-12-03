@@ -6050,16 +6050,27 @@
     "anNwSourceMulti": "De varios archivos",
     "anNwSourceMultiHint": "Los renglones salen de la suma de varios archivos que ya tienes cargados: cada llave entra una sola vez",
     "anVaFilesTitle": "Archivos de donde salen las llaves",
-    "anVaFilesHint": "el primero que marques es el principal",
-    "anVaFilesHintFixed": "el principal no se puede quitar; marca los demás",
-    "anVaMain": "Principal",
+    "anVaFilesHint": "marca los que quieras; con ↑ ↓ eliges de cuál salen las descripciones",
+    "anVaFilesHintFixed": "el primero del análisis no se mueve ni se quita; marca los demás",
+    "anVaKeyHead": "Llave",
+    "anVaKeyName": "Cómo se llama",
+    "anVaInFile": "Archivo",
+    "anVaMissing": "falta",
+    "anVaKeyNameAria": "Nombre de la llave {n}",
+    "anVaDelKey": "Quitar esta llave",
+    "anVaAddKey": "＋ Agregar otra llave",
+    "anVaKeyNote": "Dos llaves no pueden usar la misma columna de un archivo. «Cómo se llama» es el nombre de la llave en el análisis.",
+    "anVaOrderNote": "Con ↑ ↓ cambias el orden: el primer archivo de la lista es de donde salen las descripciones cuando una llave está en varios.",
+    "anVaMoveUp": "Subir «{file}»",
+    "anVaMoveDown": "Bajar «{file}»",
+    "anVaColsHelp": "Aquí eliges las demás columnas, que salen del primer archivo de la lista. Las llaves se eligen en la tabla de abajo, una columna por archivo.",
     "anVaFileN": "Archivo {n}",
     "anVaFileCounts": "{rows} renglones · {keys} llaves",
     "anVaMaxFiles": "Pueden ser hasta {n} archivos.",
     "anVaNeedTwo": "Marca al menos dos archivos para tomar las llaves de varios.",
-    "anVaNeedLinks": "Falta ligar una llave con una columna de cada archivo.",
+    "anVaNeedLinks": "Falta elegir, en cada archivo, la columna de cada llave.",
     "anVaLinksTitle": "Con qué columna de cada archivo se liga",
-    "anVaLinksHint": "la llave se marca en el principal; en los demás te propongo la de nombre igual o parecido",
+    "anVaLinksHint": "elige la columna llave en cada archivo; te propongo la de nombre igual o parecido",
     "anVaLinkAria": "Columna de «{file}» que se liga con «{key}»",
     "anVaPick": "— elige —",
     "anVaCheck": "revisa",
@@ -6081,7 +6092,7 @@
     "anVaCallout": "Las columnas descriptivas (Descripción, Categoría…) se toman del primer archivo de la lista que tenga esa llave. Si ninguno la trae, queda en blanco.",
     "anVaOriginHead": "Archivo de origen",
     "anVaFrom": "de {file}",
-    "anVaPrevNote": "Una raya a la izquierda marca las llaves que están en un solo archivo; la etiqueta ámbar, una descripción que no estaba en el archivo principal.",
+    "anVaPrevNote": "Una raya a la izquierda marca las llaves que están en un solo archivo; la etiqueta ámbar, una descripción que no estaba en el primer archivo de la lista.",
     "anVaPrevTotal": "Total: {n} renglones.",
     "anVaPill": "Llaves de {n} archivos",
     "anVaDropNote": "Al quitar «{files}», las llaves que solo estaban ahí dejan de entrar al análisis en las próximas extracciones (las versiones ya guardadas no cambian). Si estás de acuerdo, toca el botón otra vez.",
@@ -19800,7 +19811,7 @@
       "example": "Sitio › ⋮ › Clasificación «Datos principales» · Papel: Dato → Llave"
     },
     "regColumnaTipo": {
-      "what": "El tipo de dato dice CÓMO SE LEE lo que trae la columna. «Automático» deja que el sistema lo detecte, como siempre. «Texto» lee todo como texto (un código 00123 sigue siendo 00123, no un número). «Número» lee «$1,234.50», «1.234,50», «(12)» o «12%» como número: se puede sumar, filtrar por rango y ordenar por valor. «Fecha», «Fecha y hora» y «Hora» leen 18/11/2026, 18-nov-2026 o 2:30 PM (el día va primero) y los escriben siempre igual; se filtran por rango y ordenan por fecha. El tipo NO reescribe lo guardado: si vuelves a «Automático» todo queda como antes. Lo que no se puede leer se queda como venía, en gris, no se suma, y aquí se dice cuántas celdas son. Se guarda con el formato de la columna, vale para todos y el Excel sale igual. Las columnas de valor solo admiten Automático o Número.",
+      "what": "El tipo de dato dice CÓMO SE LEE lo que trae la columna. «Automático» deja que el sistema lo detecte, como siempre. «Texto» lee todo como texto (un código 00123 sigue siendo 00123, no un número). «Número» lee «$1,234.50», «1.234,50», «(12)» o «12%» como número: se puede sumar, filtrar por rango y ordenar por valor. «Fecha», «Fecha y hora» y «Hora» leen 18/11/2026, 18-nov-2026 o 2:30 PM (el día va primero) y los escriben siempre igual; se filtran por rango y ordenan por fecha. El tipo NO reescribe lo guardado: si vuelves a «Automático» todo queda como antes. Lo que no se puede leer se queda como venía, en gris, no se suma, y aquí se dice cuántas celdas son. Se guarda con el formato de la columna, vale para todos y el Excel sale igual. Las columnas de valor solo admiten Automático o Número. Los análisis que usan esta columna la leen con este mismo tipo: una fecha escrita de varias maneras sí liga con la de otro archivo y un monto escrito como texto sí se suma (los análisis que ya tienen versiones guardadas las conservan como estaban; la próxima extracción lee con el tipo nuevo).",
       "example": "«Fecha de vencimiento» › Tipo de dato: Fecha → 18/11/2026 y 18-nov-2026 se leen como la misma fecha y el filtro «del 1 al 30 de noviembre» ya funciona"
     },
     "regColumnasFecha": {
@@ -19952,16 +19963,16 @@
       "example": "pegas 100 códigos y el análisis revisa solo esos."
     },
     "analisis_newSourceMulti": {
-      "what": "Los renglones salen de la suma de varios archivos que ya tienes cargados; si una llave está en más de un archivo, entra un solo renglón. El primer archivo que marques es el principal.",
+      "what": "Los renglones salen de la suma de varios archivos que ya tienes cargados; si una llave está en más de un archivo, entra un solo renglón. Ningún archivo manda: en cada uno eliges cuál es su columna llave.",
       "example": "juntas Existencias, Consumos y Compras: salen todas las llaves de los tres, cada una una sola vez."
     },
     "anVaFiles": {
-      "what": "Marca los archivos de donde salen las llaves. El primero es el principal: en él marcas las columnas llave y de él se toman las descripciones; si una llave no está ahí, se toman del siguiente archivo que la tenga (en el orden en que los marcaste).",
+      "what": "Marca los archivos de donde salen las llaves. Con ↑ ↓ ordenas la lista: de arriba hacia abajo se toman las descripciones (si una llave no está en el primero, se toman del siguiente archivo que la tenga).",
       "example": "marcas Existencias y luego Consumos: una llave que solo está en Consumos trae su descripción de Consumos."
     },
     "anVaLinks": {
-      "what": "Para cada llave del principal, dice con qué columna de cada otro archivo se compara. Te propongo la que se llama igual o parecido; «revisa» te recuerda confirmarla (al elegirla ya no sale).",
-      "example": "Sitio del principal se liga con Planta de Compras Abiertas."
+      "what": "Una fila por llave y un selector en cada archivo: ahí eliges cuál columna de ese archivo es la llave. Te propongo la que se llama igual o parecido; «revisa» te recuerda confirmarla (al elegirla ya no sale) y «falta» dice que aún no hay columna. «Cómo se llama» es el nombre de la llave en el análisis.",
+      "example": "Sitio de Existencias se liga con Planta de Compras Abiertas."
     },
     "anVaMode": {
       "what": "«Todas las llaves de cualquier archivo» junta las llaves de todos los archivos sin repetir. «Solo las que están en todos» deja únicamente las llaves que aparecen en cada archivo marcado.",

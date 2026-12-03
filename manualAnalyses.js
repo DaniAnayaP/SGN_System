@@ -155,7 +155,9 @@ function normalizeV2(src, registryKeys) {
         const col = cleanText(b && b.col, 40);
         if (!COL_KEY_RE.test(col) || seenBase.has(col)) continue;
         seenBase.add(col);
-        base.push({ col, key: !!b && b.key === true });
+        const isKey = !!b && b.key === true;
+        const label = isKey ? cleanText(b.label, 60) : ''; // «De varios archivos»: el nombre que la persona le puso a la llave («Cómo se llama»); vacío = el de su columna
+        base.push({ col, key: isKey, ...(label ? { label } : {}) });
     }
     if (!base.some((b) => b.key)) return { error: 'BASE_KEY', field: 'base' };
     const baseCols = new Set(base.map((b) => b.col));

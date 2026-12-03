@@ -362,7 +362,7 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS } = {}) {
             rows.push({ vals: base.map((b) => cellOf(r[idx.get(b.col)])), tuple: tk });
         }
     }
-    const columns = base.map((b) => ({ key: `ref_${b.col}`, group: 'reference', ...(DIM_KEYS.includes(b.col) ? { dim: b.col } : {}), label: baseTable.columns[idx.get(b.col)].label, isKey: true === b.key, srcCol: b.col }));
+    const columns = base.map((b) => ({ key: `ref_${b.col}`, group: 'reference', ...(DIM_KEYS.includes(b.col) && !b.label ? { dim: b.col } : {}), label: b.label || baseTable.columns[idx.get(b.col)].label, isKey: true === b.key, srcCol: b.col })); // b.label = el nombre que la persona le puso a la llave (De varios archivos)
     if (multi && design.baseOrigin !== false) columns.push({ key: 'ref_@origen', group: 'reference', label: 'Archivo de origen', isKey: false, srcCol: '@origen', origin: true }); // dice en cuáles archivos está cada llave (la pantalla lo traduce)
     const extra = [];
     const ctx = { base: new Map(), baseKeys: base.map((b) => b.col) }; // lo que comparten las columnas de esta versión (y qué columna base es cada una de rows[].vals)

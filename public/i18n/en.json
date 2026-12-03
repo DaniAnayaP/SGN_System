@@ -6051,16 +6051,27 @@
     "anNwSourceMulti": "From several files",
     "anNwSourceMultiHint": "The rows come from adding up several files you already loaded: each key enters only once",
     "anVaFilesTitle": "Files the keys come from",
-    "anVaFilesHint": "the first one you tick is the main one",
-    "anVaFilesHintFixed": "the main file cannot be removed; tick the others",
-    "anVaMain": "Main",
+    "anVaFilesHint": "tick as many as you want; use ↑ ↓ to choose which one the descriptions come from",
+    "anVaFilesHintFixed": "the analysis’ first file cannot be moved or removed; tick the others",
+    "anVaKeyHead": "Key",
+    "anVaKeyName": "Called",
+    "anVaInFile": "File",
+    "anVaMissing": "missing",
+    "anVaKeyNameAria": "Name of key {n}",
+    "anVaDelKey": "Remove this key",
+    "anVaAddKey": "＋ Add another key",
+    "anVaKeyNote": "Two keys cannot use the same column of a file. “Called” is the name of the key in the analysis.",
+    "anVaOrderNote": "Use ↑ ↓ to change the order: the first file of the list is where the descriptions come from when a key is in several.",
+    "anVaMoveUp": "Move “{file}” up",
+    "anVaMoveDown": "Move “{file}” down",
+    "anVaColsHelp": "Here you choose the other columns, which come from the first file of the list. The keys are chosen in the table below, one column per file.",
     "anVaFileN": "File {n}",
     "anVaFileCounts": "{rows} rows · {keys} keys",
     "anVaMaxFiles": "Up to {n} files.",
     "anVaNeedTwo": "Tick at least two files to take the keys from several.",
-    "anVaNeedLinks": "A key still needs to be linked to a column of each file.",
+    "anVaNeedLinks": "Each key still needs a column chosen in every file.",
     "anVaLinksTitle": "Which column of each file it links with",
-    "anVaLinksHint": "you mark the key in the main file; in the others I suggest the one with the same or a similar name",
+    "anVaLinksHint": "choose the key column in each file; I suggest the one with the same or a similar name",
     "anVaLinkAria": "Column of “{file}” that links with “{key}”",
     "anVaPick": "— choose —",
     "anVaCheck": "check",
@@ -6082,7 +6093,7 @@
     "anVaCallout": "The descriptive columns (Description, Category…) are taken from the first file in the list that has that key. If none has it, it stays blank.",
     "anVaOriginHead": "Source file",
     "anVaFrom": "from {file}",
-    "anVaPrevNote": "A stripe on the left marks the keys that are in a single file; the amber tag, a description that was not in the main file.",
+    "anVaPrevNote": "A stripe on the left marks the keys that are in a single file; the amber tag, a description that was not in the first file of the list.",
     "anVaPrevTotal": "Total: {n} rows.",
     "anVaPill": "Keys from {n} files",
     "anVaDropNote": "When “{files}” is removed, the keys that were only there stop coming into the analysis in the next extractions (saved versions do not change). If you agree, tap the button again.",
@@ -19800,7 +19811,7 @@
       "example": "Site › ⋮ › Classification “Main data” · Role: Data → Key"
     },
     "regColumnaTipo": {
-      "what": "The data type says HOW what the column holds is READ. “Automatic” lets the system detect it, as always. “Text” reads everything as text (a code 00123 stays 00123, not a number). “Number” reads “$1,234.50”, “1.234,50”, “(12)” or “12%” as a number: it can be added up, filtered by range and sorted by value. “Date”, “Date and time” and “Time” read 18/11/2026, 18-nov-2026 or 2:30 PM (the day goes first) and always write them the same way; they are filtered by range and sorted by date. The type does NOT rewrite what is saved: go back to “Automatic” and everything is as before. What cannot be read stays as it came, in gray, is not added up, and here it says how many cells that is. It is saved with the column format, applies to everyone and the Excel comes out the same. Value columns only allow Automatic or Number.",
+      "what": "The data type says HOW what the column holds is READ. “Automatic” lets the system detect it, as always. “Text” reads everything as text (a code 00123 stays 00123, not a number). “Number” reads “$1,234.50”, “1.234,50”, “(12)” or “12%” as a number: it can be added up, filtered by range and sorted by value. “Date”, “Date and time” and “Time” read 18/11/2026, 18-nov-2026 or 2:30 PM (the day goes first) and always write them the same way; they are filtered by range and sorted by date. The type does NOT rewrite what is saved: go back to “Automatic” and everything is as before. What cannot be read stays as it came, in gray, is not added up, and here it says how many cells that is. It is saved with the column format, applies to everyone and the Excel comes out the same. Value columns only allow Automatic or Number. Analyses that use this column read it with the same type: a date written in several ways does match one from another file, and an amount written as text does add up (saved versions of an analysis stay as they were; the next extraction reads with the new type).",
       "example": "“Expiry date” › Data type: Date → 18/11/2026 and 18-nov-2026 read as the same date and the filter “from the 1st to the 30th of November” now works"
     },
     "regColumnasFecha": {
@@ -19952,16 +19963,16 @@
       "example": "you paste 100 codes and the analysis reviews only those."
     },
     "analisis_newSourceMulti": {
-      "what": "The rows come from adding up several files you already loaded; if a key is in more than one file, it enters as a single row. The first file you tick is the main one.",
+      "what": "The rows come from adding up several files you already loaded; if a key is in more than one file, it enters as a single row. No file is in charge: in each one you choose which column is its key.",
       "example": "you put Stock, Consumption and Purchases together: you get every key from the three, each one only once."
     },
     "anVaFiles": {
-      "what": "Tick the files the keys come from. The first one is the main one: you mark the key columns in it and the descriptions are taken from it; if a key is not there, they are taken from the next file that has it (in the order you ticked them).",
+      "what": "Tick the files the keys come from. Use ↑ ↓ to order the list: descriptions are taken from top to bottom (if a key is not in the first file, they come from the next file that has it).",
       "example": "you tick Stock and then Consumption: a key that is only in Consumption brings its description from Consumption."
     },
     "anVaLinks": {
-      "what": "For each key of the main file, says which column of each other file it is compared with. I suggest the one with the same or a similar name; “check” reminds you to confirm it (once you pick it, it goes away).",
-      "example": "Site in the main file links with Plant in Open Purchases."
+      "what": "One row per key and a selector in every file: there you choose which column of that file is the key. I suggest the one with the same or a similar name; “check” reminds you to confirm it (once you pick it, it goes away) and “missing” says there is no column yet. “Called” is the name of the key in the analysis.",
+      "example": "Site in Stock links with Plant in Open Purchases."
     },
     "anVaMode": {
       "what": "“Every key from any file” puts the keys of all the files together without repeating. “Only the ones in all the files” keeps just the keys that appear in every ticked file.",

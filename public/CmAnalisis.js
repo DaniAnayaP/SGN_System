@@ -526,7 +526,7 @@ const fmtCell = (v, decimals) => {
     if (typeof v === 'string') return v; // el resultado de un criterio puede ser un texto
     return decimals === null || decimals === undefined ? num(v) : Number(v).toLocaleString(lang() === 'en' ? 'en-US' : 'es-MX', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 };
-const columnTitle = (c) => (c.origin ? t('main.anVaOriginHead') : c.group === 'reference' ? t(`main.regDim_${c.dim}`) : c.label);
+const columnTitle = (c) => (c.origin ? t('main.anVaOriginHead') : c.group === 'reference' ? (c.dim ? t(`main.regDim_${c.dim}`) : c.label) : c.label);
 
 // ---- los cambios de columnas esperan al «Actualizar» (Daniel, 2026-11-27) --------------------------------------------------------------------------------------------------------
 // Agregar, quitar o cambiar una columna (o las columnas base) ya no vuelve a armar el análisis en cada cambio: queda como «cambio sin aplicar» sobre la copia de trabajo (st.design) y todo se guarda junto, una sola vez, al dar «Actualizar».

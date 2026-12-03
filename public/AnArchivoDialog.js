@@ -292,7 +292,7 @@ function openBase() {
         <div data-bd-step="0">
             <p class="admin-hint">${esc(kit.regName(src) || '')}</p>
             <p class="reg-field-label">${esc(t(isList ? 'main.anNwKeyTitle' : 'main.an2BaseCols'))}</p><div class="an-basecols" id="bd-cols"></div>
-            <p class="admin-hint">${esc(t('main.anNwKeyHelp'))}</p>
+            <p class="admin-hint" id="bd-keyhelp">${esc(t('main.anNwKeyHelp'))}</p>
             ${canMulti ? '<div id="bd-va"></div>' : ''}<div id="bd-dedupe"><p class="reg-field-label">${esc(t('main.an2RowsOfKey'))}</p>
             <div class="an-opts"><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="sin"><span><b>${esc(t('main.an2NoDup'))}</b></span></label><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="con"><span><b>${esc(t('main.an2Dup'))}</b><small>${esc(t(isList ? 'main.anNwDupListHint' : 'main.an2DupHint'))}</small></span></label></div>
             </div><p class="an-bs-warn" id="bd-drop" role="alert" hidden></p>
@@ -304,7 +304,16 @@ function openBase() {
         const $ = (sel) => overlay.querySelector(sel);
         const err = (text) => { const el = $('#bd-error'); el.textContent = text; el.hidden = !text; };
         overlay.querySelectorAll('input[name="bd-dedupe"]').forEach((r) => { r.checked = r.value === dedupe; r.addEventListener('change', () => { dedupe = r.value; }); });
-        const chips = L.mountChips($('#bd-cols'), { t, mode: isList ? 'list' : 'file', getCols: () => all, getBase: () => base, onChange: (b) => { base = b; err(''); chips.draw(); if (va) { va.refresh(); syncDedupe(); resetAck(); } } });
+        // Con varios archivos las llaves se eligen en la tabla de llaves (AnVarios.js); estas fichas solo ponen las demás columnas del primer archivo, sin marcar llave.
+        const multi = () => !!(va && va.isMulti());
+        const keyCols = () => new Set(base.filter((b) => b.key).map((b) => b.col));
+        const chips = L.mountChips($('#bd-cols'), {
+            t, mode: () => (isList ? 'list' : (multi() ? 'cols' : 'file')),
+            getCols: () => (multi() ? all.filter((c) => !keyCols().has(c.key)) : all),
+            getBase: () => (multi() ? base.filter((b) => !b.key) : base),
+            onChange: (b) => { base = multi() ? window.AnVarios.withNonKeys(base, b) : b; err(''); chips.draw(); if (va) { va.refresh(); syncDedupe(); resetAck(); } },
+        });
+        const drawKeyHelp = () => { const el = $('#bd-keyhelp'); if (el) el.textContent = t(multi() ? 'main.anVaColsHelp' : 'main.anNwKeyHelp'); };
         chips.draw();
         const goBtn = () => $('[data-an-go]');
         const resetAck = () => { dropAck = false; const w = $('#bd-drop'); if (w) w.hidden = true; if (goBtn()) goBtn().textContent = t('main.an2Save'); };
@@ -318,9 +327,11 @@ function openBase() {
                 getRegs: () => (st.sources || []).filter((r) => r.key !== '@lista' && ((r.status === 'active' && !r.obsolete) || files.includes(r.key))),
                 getBase: () => base,
                 initial: { files, links, mode: design.baseMode, origin: design.baseOrigin !== false },
-                onChange: () => { err(''); syncDedupe(); resetAck(); },
+                onKeys: (keys) => { base = window.AnVarios.withKeys(base, keys); }, // las llaves salen de la tabla; las fichas de arriba solo tienen las demás columnas
+                onChange: () => { err(''); chips.draw(); drawKeyHelp(); syncDedupe(); resetAck(); },
             });
             va.mid.hidden = true; // las columnas base ya están arriba, en las fichas de esta ventana
+            chips.draw(); drawKeyHelp();
             syncDedupe();
         }
         const step = (n) => { overlay.querySelectorAll('[data-bd-step]').forEach((el) => { el.hidden = Number(el.dataset.bdStep) !== n; }); };

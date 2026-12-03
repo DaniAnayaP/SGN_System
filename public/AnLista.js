@@ -159,9 +159,11 @@
     //   mode 'list': todas las columnas de la lista se ven, cada una en uno de tres estados: fuera / columna / llave (tocar la ficha la marca o quita como llave; la × la saca; una que está fuera se vuelve a poner con un toque).
     //   mode 'file': solo las del análisis (llave / columna) y «＋ Otra columna» con las demás del archivo.
     // onChange(base nueva). Devuelve { draw() } (llamar draw() cuando cambie `base` o `cols` desde fuera).
-    function mountChips(host, { t, getCols, getBase, mode, onChange }) {
+    function mountChips(host, { t, getCols, getBase, mode: modeOpt, onChange }) {
+        const modeNow = () => (typeof modeOpt === 'function' ? modeOpt() : modeOpt);
         const labelOf = (key) => { const c = getCols().find((x) => x.key === key); return c ? c.label : key; };
         function draw() {
+            const mode = modeNow();
             const cols = getCols();
             const base = getBase();
             const inBase = new Map(base.map((b) => [b.col, b]));
@@ -174,7 +176,11 @@
                 return;
             }
             const rest = cols.filter((c) => !inBase.has(c.key));
-            host.innerHTML = `${base.map((b) => `<span class="an-chipg ${b.key ? 'is-key' : 'is-col'}"><button type="button" class="an-chip${b.key ? ' an-chip-key' : ''}" data-ac="toggle" data-col="${esc(b.col)}" aria-pressed="${b.key ? 'true' : 'false'}" data-help-key="analisis_baseKey" title="${esc(t(b.key ? 'main.anChipUnkey' : 'main.anChipKey'))}">${esc(labelOf(b.col))}<em>${esc(t(b.key ? 'main.an2Key' : 'main.anChipPlusKey'))}</em></button><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`).join('')}${rest.length ? `<span class="an-addwrap"><button type="button" class="an-bchip an-bchip-add" data-ac="more" data-help-key="analisis_baseAdd" aria-haspopup="true">${esc(t('main.an2AddCol'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-bmenu" hidden>${rest.map((c) => `<button type="button" data-ac="pick" data-col="${esc(c.key)}" data-help-key="analisis_basePick">${esc(c.label)}</button>`).join('')}</span></span>` : ''}`;
+            // modo 'cols' (De varios archivos): las llaves salen de la tabla de llaves; aquí solo se eligen las demás columnas, sin marcar llave
+            const chip = (b) => (mode === 'cols'
+                ? `<span class="an-chipg is-col"><span class="an-chip an-chip-plain">${esc(labelOf(b.col))}</span><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`
+                : null);
+            host.innerHTML = `${base.map((b) => chip(b) || `<span class="an-chipg ${b.key ? 'is-key' : 'is-col'}"><button type="button" class="an-chip${b.key ? ' an-chip-key' : ''}" data-ac="toggle" data-col="${esc(b.col)}" aria-pressed="${b.key ? 'true' : 'false'}" data-help-key="analisis_baseKey" title="${esc(t(b.key ? 'main.anChipUnkey' : 'main.anChipKey'))}">${esc(labelOf(b.col))}<em>${esc(t(b.key ? 'main.an2Key' : 'main.anChipPlusKey'))}</em></button><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`).join('')}${rest.length ? `<span class="an-addwrap"><button type="button" class="an-bchip an-bchip-add" data-ac="more" data-help-key="analisis_baseAdd" aria-haspopup="true">${esc(t('main.an2AddCol'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-bmenu" hidden>${rest.map((c) => `<button type="button" data-ac="pick" data-col="${esc(c.key)}" data-help-key="analisis_basePick">${esc(c.label)}</button>`).join('')}</span></span>` : ''}`;
         }
         host.addEventListener('click', (event) => {
             const btn = event.target.closest('[data-ac]');
@@ -183,6 +189,7 @@
             if (!btn) return;
             const act = btn.dataset.ac;
             const col = btn.dataset.col;
+            const mode = modeNow();
             let base = getBase().map((b) => ({ ...b }));
             if (act === 'more') { if (menu) { menu.hidden = !menu.hidden; event.stopPropagation(); } return; }
             if (act === 'toggle') { const b = base.find((x) => x.col === col); if (b) b.key = !b.key; }

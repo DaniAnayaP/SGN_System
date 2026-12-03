@@ -107,7 +107,8 @@ async function open({ analyses, modal, errorText }) {
         const keyCount = () => base().filter((b) => b.key).length;
         const src = () => regs.find((r) => r.key === $('#nw-base').value);
         const fileCols = () => (src() ? src().columns.filter((c) => c.kind !== 'load') : []);
-        const principalCols = () => { const r = regs.find((x) => x.key === (S.va && S.va.files[0])); return r ? r.columns.filter((c) => c.kind !== 'load') : []; }; // «De varios archivos»: las columnas del archivo principal (el primero que se marca)
+        const principalCols = () => { const r = regs.find((x) => x.key === (S.va && S.va.files[0])); return r ? r.columns.filter((c) => c.kind !== 'load') : []; }; // «De varios archivos»: las columnas del primer archivo de la lista (de él salen las descripciones)
+        const keyName = (b) => b.label || labelOf(b.col); // «De varios archivos»: la llave lleva el nombre que la persona le puso (si no, el de su columna)
         const colsNow = () => (S.source === 'list' ? S.listCols : (S.source === 'multi' ? principalCols() : fileCols()));
         const labelOf = (key) => { const c = colsNow().find((x) => x.key === key); return c ? c.label : key; };
         const err = (text) => { const el = $('#nw-error'); el.textContent = text; el.hidden = !text; };
@@ -126,9 +127,9 @@ async function open({ analyses, modal, errorText }) {
         }
         function refresh() {
             const keys = base().filter((b) => b.key);
-            const llave = keys.length ? keys.map((b) => esc(labelOf(b.col))).join(' + ') : `<span class="admin-error">${esc(t('main.an2NeedKey'))}</span>`;
+            const llave = keys.length ? keys.map((b) => esc(keyName(b))).join(' + ') : `<span class="admin-error">${esc(t('main.an2NeedKey'))}</span>`;
             $$(`[data-nw-group="${S.source}"] [data-nw-llave]`).forEach((el) => { el.innerHTML = `<span>${esc(t('main.anNwFullKey'))}</span><b>${llave}</b>`; });
-            const hint = keys.length ? t('main.an2NoDupHint', { keys: keys.map((b) => labelOf(b.col)).join(' + ') }) : t('main.an2NeedKey');
+            const hint = keys.length ? t('main.an2NoDupHint', { keys: keys.map((b) => keyName(b)).join(' + ') }) : t('main.an2NeedKey');
             $$(`[data-nw-group="${S.source}"] [data-nw-nodup]`).forEach((el) => { el.textContent = hint; });
             $('[data-nw-keyn]').textContent = String(keys.length);
             if (S.step === 1) $('[data-nw-next]').disabled = !canLeaveRelation(); // «Siguiente» se apaga si no hay ninguna llave (o todavía no hay lista)
@@ -153,15 +154,24 @@ async function open({ analyses, modal, errorText }) {
                 }, 250);
             }
         }
-        // ---- «De varios archivos»: casillas de archivos, ligas, qué renglones entran y cuentas (AnVarios.js); las fichas de columnas base son las del archivo principal
+        // ---- «De varios archivos»: casillas de archivos, tabla de llaves (un selector en CADA archivo, sin «principal»), qué renglones entran y cuentas (AnVarios.js).
+        // Las llaves salen de la tabla (onKeys); las fichas de abajo solo ponen las demás columnas (las descripciones salen del primer archivo de la lista).
+        const keyCols = () => new Set(S.multiBase.filter((b) => b.key).map((b) => b.col));
         S.va = window.AnVarios.mount($('[data-nw-va]'), {
-            t, kit, getRegs: () => regs, getBase: () => S.multiBase, labelOf, errorText,
-            onPrincipal: (key) => { S.multiBase = key ? suggestBase(regs.find((r) => r.key === key)) : []; },
-            onChange: () => { S.preview = null; refresh(); },
+            t, kit, getRegs: () => regs, getBase: () => S.multiBase, labelOf, errorText, keysFromOne: true,
+            onKeys: (keys) => { S.multiBase = window.AnVarios.withKeys(S.multiBase, keys); },
+            onPrincipal: (key, opt) => { // el primero de la lista es otro archivo: sus demás columnas se vuelven a proponer (y sus llaves, si las de antes no existen en él)
+                const sug = key ? suggestBase(regs.find((r) => r.key === key)) : [];
+                S.multiBase = opt && opt.keepKeys ? window.AnVarios.withNonKeys(S.multiBase, sug.filter((b) => !b.key)) : sug;
+            },
+            onChange: () => { S.preview = null; refresh(); }, // refresh() también vuelve a dibujar las fichas
         });
         S.va.mid.hidden = true; S.va.mid.setAttribute('data-nw-multi-mid', '');
-        S.va.mid.innerHTML = `<p class="reg-field-label" data-help-key="anBaseCols">${esc(t('main.an2BaseCols'))}</p><div class="an-basecols" data-nw-chips="multi"></div><div class="an-llave" data-nw-llave></div>`;
-        chips.multi = L.mountChips($('[data-nw-chips="multi"]'), { t, mode: 'file', getCols: principalCols, getBase: () => S.multiBase, onChange: (b) => { S.multiBase = b; S.va.refresh(); refresh(); } });
+        S.va.mid.innerHTML = `<p class="reg-field-label" data-help-key="anBaseCols">${esc(t('main.an2BaseCols'))}</p><div class="an-basecols" data-nw-chips="multi"></div><p class="admin-hint">${esc(t('main.anVaColsHelp'))}</p><div class="an-llave" data-nw-llave></div>`;
+        chips.multi = L.mountChips($('[data-nw-chips="multi"]'), {
+            t, mode: 'cols', getCols: () => principalCols().filter((c) => !keyCols().has(c.key)), getBase: () => S.multiBase.filter((b) => !b.key),
+            onChange: (b) => { S.multiBase = window.AnVarios.withNonKeys(S.multiBase, b); S.va.refresh(); refresh(); },
+        });
         const resetFileBase = () => { S.fileBase = suggestBase(src()); refresh(); };
 
         // ---- la lista cargada: sus columnas y qué llaves se marcan solas
