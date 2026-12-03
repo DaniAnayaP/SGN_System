@@ -6242,6 +6242,13 @@
           ]
         },
         {
+          "id": "cat-operaciones-ti-impl-model",
+          "labelKey": "menu.implModelo",
+          "abbrKeys": ["menu.implModeloAbbr1", "menu.implModeloAbbr2"],
+          "href": "OpTIImplModelo.html",
+          "icon": "bx-network-chart"
+        },
+        {
           "id": "cat-operaciones-ti-impl-contracted",
           "labelKey": "menu.implLevel_contracted",
           "href": "OpTIImplContratado.html",

@@ -10453,6 +10453,43 @@ body.dark-mode .impl-tag-added{ color: #b99cf2; }
 .impl-gantt-off .impl-n{ background: var(--color-border); color: var(--color-text-secondary); }
 .impl-gantt-off .impl-n-opt{ background: transparent; box-shadow: inset 0 0 0 1.5px var(--color-border); }
 
+/* Implementación › Modelo de la compañía (pieza 1, solo consulta): niveles + fichas + detalle de la ficha + pendientes del modelo */
+.imod-kpis{ margin-bottom: 1rem; }
+.imod-grid{ display: grid; grid-template-columns: minmax(11rem, 14rem) minmax(0, 1fr) minmax(14rem, 20rem); gap: 1rem; align-items: start; }
+.imod-grid > .impl-card{ margin-bottom: 0; min-width: 0; }
+@media (max-width: 64rem){ .imod-grid{ grid-template-columns: minmax(0, 1fr); } }
+.imod-levels{ list-style: none; margin: 0 0 0.5rem; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.imod-level{ display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; font-size: 0.8rem; padding: 0.35rem 0.5rem; border-radius: 0.5rem; background: var(--color-bg); }
+.imod-level-current{ box-shadow: inset 0 0 0 1.5px var(--color-accent); }
+.imod-level-locked, .imod-level-na{ opacity: 0.7; }
+.imod-level-chips{ display: inline-flex; gap: 0.3rem; flex-wrap: wrap; }
+.imod-tabs{ display: flex; gap: 0.35rem; flex-wrap: wrap; margin-bottom: 0.6rem; }
+.imod-tab{ border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text-primary); border-radius: 1rem; padding: 0.3rem 0.7rem; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+.imod-tab small{ opacity: 0.7; font-weight: 700; font-variant-numeric: tabular-nums; }
+.imod-tab:hover{ border-color: var(--color-accent); }
+.imod-tab.is-active{ border-color: var(--color-accent); color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.imod-only{ display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.78rem; margin-bottom: 0.6rem; cursor: pointer; }
+.imod-rows{ display: flex; flex-direction: column; gap: 0.35rem; }
+.imod-row{ display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 0.6rem; align-items: center; width: 100%; text-align: left; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-bg); color: var(--color-text-primary); padding: 0.45rem 0.65rem; font-size: 0.8rem; cursor: pointer; }
+.imod-row:hover{ border-color: var(--color-accent); }
+.imod-row.is-selected{ border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
+.imod-name{ font-weight: 600; overflow-wrap: anywhere; }
+.imod-dep{ font-size: 0.72rem; opacity: 0.75; overflow-wrap: anywhere; }
+@media (max-width: 40rem){ .imod-row{ grid-template-columns: minmax(0, 1fr) auto; } .imod-dep{ grid-column: 1 / -1; grid-row: 2; } }
+.imod-panel h4{ margin: 0.15rem 0 0.5rem; overflow-wrap: anywhere; }
+.imod-panel h5{ margin: 0.7rem 0 0.3rem; font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase; opacity: 0.75; }
+.imod-kind{ font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-accent); font-weight: 700; }
+.imod-list{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; }
+.imod-list li{ overflow-wrap: anywhere; }
+.imod-issues li{ display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+.imod-pends{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.imod-pend{ display: flex; align-items: flex-start; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-bg); }
+.imod-pend-main{ display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; flex: 1 1 18rem; min-width: 0; font-size: 0.82rem; }
+.imod-pend-items{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.6rem; }
+.imod-link{ border: 0; background: none; padding: 0; color: var(--color-accent); font-size: 0.78rem; font-weight: 600; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.imod-link:hover{ text-decoration: underline; }
+.imod-open{ white-space: nowrap; align-self: center; }
+
 /* Apps Nuestros Clientes: el editor del inicio de sesión personalizado (controles + vista previa de computadora y celular) */
 .cli-head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .cli-head h3{ margin: 0.2rem 0 0.3rem; }

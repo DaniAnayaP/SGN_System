@@ -11685,6 +11685,13 @@ function seedImplementacionHistorialGrants() {
     if (!path) return;
     seedLeavesForScreenHolders(IMPL_HISTORIAL_SEED_KEY, path, ['cat-gestion/cat-gestion-ti-impl-historial'], 'the Implementation history screen');
 }
+// Implementación Inicial > Modelo de la compañía (2026-12-03): la pantalla (solo consulta) la reciben, una sola vez, quienes ya tienen el Cronograma; si no, no la verían en una compañía que ya está implementando.
+const IMPL_MODELO_SEED_KEY = 'seed-implementacion-modelo-screen-v1';
+function seedImplementacionModeloGrants() {
+    const path = TABLE_GRANT_PATHS.implementacion;
+    if (!path) return;
+    seedLeavesForScreenHolders(IMPL_MODELO_SEED_KEY, path, ['cat-operaciones/cat-operaciones-ti-impl-model'], 'the Implementation model screen');
+}
 // Equipo de Trabajo › Registro (tabla estándar, 2026-11-19): quien YA tiene la pantalla recibe, una sola vez, la hoja de la tabla y sus iconos (menos Historial y Reglas de llenado: el Registro ya es un historial y no tiene campos que llenar) y, en cada columna,
 // las tres opciones de búsqueda (filtrar, reordenar, ordenar); sin esto los iconos y los embudos de la tabla desaparecerían para quien no es administrador del cliente. Las columnas no necesitan hoja (por omisión «Solo ver»).
 const EQUIPO_REGISTRO_SEED_KEY = 'seed-equipo-registro-table-v1';
@@ -22321,6 +22328,121 @@ function getImplementationContracted(clientId) {
     };
 }
 
+// --- Implementación Inicial · Modelo de la compañía (pieza 1, solo lectura) ----------------------------------------------------------------------------------------------------------------------------
+// Daniel (2026-12-03, idea del BIM): la compañía es un modelo de FICHAS conectadas (sitio, centro de costos, puesto, persona, activo) y el sistema detecta las PIEZAS SUELTAS. Esta primera pieza solo LEE: no cierra ni cambia nada, y sirve
+// igual para una compañía que ya opera (solo lectura, para ver sus huecos), una que se está implementando y una ya liberada. Las reglas están en MODEL_RULES (datos): qué ficha mira, qué tan grave es (critical = impediría operar; minor = se puede
+// aceptar con una nota al liberar, pieza siguiente) y de qué nivel de Implementación es (el aviso se suma a ese nivel). Solo cuentan los datos reales (no de prueba) y activos.
+const MODEL_RULES = [
+    { key: 'siteNoCenter', type: 'site', severity: 'critical', level: 'structure', href: 'Business-CentrosCosto.html' },
+    { key: 'centerNoSite', type: 'costCenter', severity: 'critical', level: 'structure', href: 'Business-CentrosCosto.html' },
+    { key: 'positionNoPeople', type: 'position', severity: 'minor', level: 'orgchart', href: 'Business-PuestosTrabajo.html' },
+    { key: 'personNoPosition', type: 'person', severity: 'critical', level: 'orgchart', href: 'OpRRHHMiRecursoHumano.html' },
+    { key: 'siteNoLayout', type: 'site', severity: 'minor', level: 'layout', href: 'OpCentroDistLayout.html' },
+    { key: 'assetNotInLayout', type: 'asset', severity: 'minor', level: 'layout', href: 'OpCentroDistLayout.html' },
+    { key: 'assetNoCenter', type: 'asset', severity: 'critical', level: 'codes', href: 'OpCentroDistAltaActivos.html' },
+    { key: 'positionNoAccess', type: 'position', severity: 'critical', level: 'access', href: 'Business-Roles.html' },
+];
+const MODEL_FICHA_CAP = 150; // fichas que se mandan por tipo (primero las que traen pendientes); el total real va aparte
+const MODEL_PENDING_ITEMS = 8; // nombres que se muestran por cada regla en la lista de pendientes
+function getImplementationModel(clientId) {
+    const client = getClientById(clientId);
+    if (!client) return null;
+    const all = (sql, ...args) => db.prepare(sql).all(...args);
+    const sites = all("SELECT id, code, sucursal FROM client_sites WHERE client_id = ? AND is_test_data = 0 AND status = 'active' ORDER BY code", clientId);
+    const centers = all("SELECT id, code, name, site_code AS siteCode FROM cost_centers WHERE client_id = ? AND is_test_data = 0 AND status = 'active' ORDER BY code", clientId);
+    const positions = all("SELECT id, name, reports_to_job_position_id AS reportsTo FROM job_positions WHERE client_id = ? AND is_test_data = 0 AND status = 'active' ORDER BY name", clientId);
+    const people = all("SELECT id, full_name AS name, job_position_id AS positionId, cost_center_id AS centerId FROM hr_workers WHERE client_id = ? AND is_test_data = 0 AND status = 'active' ORDER BY full_name", clientId);
+    const assets = all("SELECT id, code_letter AS letter, code_number AS num, custom_name AS customName, purchase_name AS purchaseName, cost_center_id AS centerId, show_in_layout AS inLayout FROM fixed_assets WHERE client_id = ? AND is_test_data = 0 AND status = 'active' ORDER BY cost_center_id, code_letter, code_number", clientId);
+    const count = (list, keyOf) => { const m = new Map(); list.forEach((x) => { const k = keyOf(x); if (k != null) m.set(k, (m.get(k) || 0) + 1); }); return m; };
+    const grantsByPosition = new Map(all('SELECT job_position_id AS id, COUNT(*) AS n FROM job_position_grants WHERE job_position_id IN (SELECT id FROM job_positions WHERE client_id = ?) GROUP BY job_position_id', clientId).map((r) => [r.id, r.n]));
+    const peopleByPosition = count(people, (p) => p.positionId || null);
+    const peopleByCenter = count(people, (p) => p.centerId || null);
+    const assetsByCenter = count(assets, (a) => a.centerId || null);
+    const centersBySite = new Map();
+    centers.forEach((c) => { if (!centersBySite.has(c.siteCode)) centersBySite.set(c.siteCode, []); centersBySite.get(c.siteCode).push(c); });
+    const siteByCode = new Map(sites.map((s) => [s.code, s]));
+    const centerById = new Map(centers.map((c) => [c.id, c]));
+    const positionById = new Map(positions.map((p) => [p.id, p]));
+    // El Layout: una fila por centro (el del sitio); un activo está «colocado» si algún espacio o sensor del Layout lo apunta (assetRef).
+    const layouts = listRawClientLayouts(clientId).filter((l) => (Array.isArray(l.layout.spaces) && l.layout.spaces.length) || (Array.isArray(l.layout.sensors) && l.layout.sensors.length));
+    const placed = new Set();
+    layouts.forEach((l) => [...(l.layout.spaces || []), ...(l.layout.sensors || [])].forEach((s) => { if (s && s.assetRef) placed.add(Number(s.assetRef)); }));
+    const layoutCenters = new Set(layouts.map((l) => l.costCenterId));
+    const siteHasLayout = (site) => (centersBySite.get(site.code) || []).some((c) => layoutCenters.has(c.id));
+    const siteLabel = (s) => (s.sucursal ? `${s.code} · ${s.sucursal}` : s.code);
+    const centerLabel = (c) => `${c.code} · ${c.name}`;
+    const assetLabel = (a) => `${a.letter}${String(a.num).padStart(3, '0')} · ${a.customName || a.purchaseName || ''}`.replace(/ · $/, '');
+    // fichas (cada una con sus pendientes y de qué depende / a qué afecta)
+    const fichas = { site: [], costCenter: [], position: [], person: [], asset: [] };
+    const push = (type, id, name, dependsOn, affects, ruleKeys) => fichas[type].push({ id, name, dependsOn, affects, issues: ruleKeys });
+    sites.forEach((s) => {
+        const mine = centersBySite.get(s.code) || [];
+        const rules = [];
+        if (!mine.length) rules.push('siteNoCenter');
+        if (layouts.length && mine.length && !siteHasLayout(s)) rules.push('siteNoLayout');
+        const nAssets = mine.reduce((n, c) => n + (assetsByCenter.get(c.id) || 0), 0);
+        push('site', s.id, siteLabel(s), [], [{ type: 'costCenter', n: mine.length }, { type: 'asset', n: nAssets }], rules);
+    });
+    centers.forEach((c) => {
+        const site = c.siteCode ? siteByCode.get(c.siteCode) : null;
+        push('costCenter', c.id, centerLabel(c), [{ type: 'site', name: site ? siteLabel(site) : '', missing: !site }], [{ type: 'asset', n: assetsByCenter.get(c.id) || 0 }, { type: 'person', n: peopleByCenter.get(c.id) || 0 }], site ? [] : ['centerNoSite']);
+    });
+    positions.forEach((p) => {
+        const n = peopleByPosition.get(p.id) || 0;
+        const grants = grantsByPosition.get(p.id) || 0;
+        const rules = [];
+        if (!n) rules.push('positionNoPeople');
+        if (n && !grants) rules.push('positionNoAccess');
+        const boss = p.reportsTo ? positionById.get(p.reportsTo) : null;
+        push('position', p.id, p.name, boss ? [{ type: 'position', name: boss.name, missing: false }] : [], [{ type: 'person', n }, { type: 'access', n: grants }], rules);
+    });
+    people.forEach((p) => {
+        const pos = p.positionId ? positionById.get(p.positionId) : null;
+        const center = p.centerId ? centerById.get(p.centerId) : null;
+        const depends = [{ type: 'position', name: pos ? pos.name : '', missing: !pos }];
+        if (center) depends.push({ type: 'costCenter', name: centerLabel(center), missing: false });
+        push('person', p.id, p.name, depends, pos ? [{ type: 'access', n: grantsByPosition.get(pos.id) || 0 }] : [], pos ? [] : ['personNoPosition']);
+    });
+    assets.forEach((a) => {
+        const center = a.centerId ? centerById.get(a.centerId) : null;
+        const depends = [{ type: 'costCenter', name: center ? centerLabel(center) : '', missing: !center }];
+        const rules = center ? [] : ['assetNoCenter'];
+        if (a.inLayout) {
+            const isPlaced = placed.has(a.id);
+            depends.push({ type: 'layout', name: '', missing: !isPlaced });
+            if (!isPlaced) rules.push('assetNotInLayout');
+        }
+        push('asset', a.id, assetLabel(a), depends, [], rules);
+    });
+    // pendientes agrupados por regla (en el orden de MODEL_RULES)
+    const pending = [];
+    MODEL_RULES.forEach((rule) => {
+        const hits = fichas[rule.type].filter((f) => f.issues.includes(rule.key));
+        if (hits.length) pending.push({ rule: rule.key, type: rule.type, severity: rule.severity, level: rule.level, href: rule.href, count: hits.length, items: hits.slice(0, MODEL_PENDING_ITEMS).map((f) => ({ id: f.id, name: f.name })) });
+    });
+    const totals = { critical: 0, minor: 0, groups: pending.length };
+    pending.forEach((g) => { totals[g.severity] += g.count; });
+    // lo que se manda de cada tipo: primero las fichas con pendientes
+    const counts = {}; const shown = {}; const out = {};
+    Object.keys(fichas).forEach((type) => {
+        const list = fichas[type];
+        counts[type] = list.length;
+        const sorted = [...list.filter((f) => f.issues.length), ...list.filter((f) => !f.issues.length)].slice(0, MODEL_FICHA_CAP);
+        out[type] = sorted; shown[type] = sorted.length;
+    });
+    // la implementación (si la hay): el avance, el nivel actual y los avisos de cada nivel
+    const impl = getImplementation(clientId);
+    const warnings = {};
+    pending.forEach((g) => { warnings[g.level] = (warnings[g.level] || 0) + g.count; });
+    return {
+        clientName: client.company_name,
+        stage: !impl ? 'operating' : (impl.status === 'closed' ? 'released' : 'implementing'),
+        implementation: impl ? { progress: impl.progress, currentKey: impl.currentKey, done: impl.done, total: impl.total, status: impl.status } : null,
+        levels: impl ? impl.levels.map((l) => ({ key: l.key, state: l.state, warnings: warnings[l.key] || 0 })) : [],
+        counts, shown, fichasTotal: Object.values(counts).reduce((a, b) => a + b, 0), totals, pending, fichas: out,
+    };
+}
+
 // --- Apps Nuestros Clientes (SaaS): el inicio de sesión PERSONALIZADO de cada cliente (Daniel, 2026-11-18) ----------------------------------------------------------------------------------------------
 // Cada cliente puede tener su propio inicio para computadora y para el celular (marca, fondo, saludo, frase de bienvenida y qué se muestra). Decidido: en computadora, una dirección por cliente (…/c/<clave>); en el celular, una sola app que
 // pide el «código de empresa» la primera vez. La CLAVE del cliente (slug) sirve de las dos cosas. Una fila por cliente: `draft` es lo que se edita y `live` lo publicado (una foto del borrador al publicar; vacío = nada publicado, se usa el inicio de
@@ -24920,6 +25042,7 @@ seedPresentacionesCatalogGrants();
 seedRelacionEnvioGrants();
 seedAltaActivosGrants();
 seedImplementacionHistorialGrants();
+seedImplementacionModeloGrants();
 seedCodigosTiAccessRelations();
 seedEquipoRegistroGrants();
 seedEquipoRegistroHistoryIcon();
@@ -25740,7 +25863,7 @@ module.exports = {
     EXPANSION_TRANSITIONS, listAllExpansionRequests, getExpansionRequestAny, moveExpansionRequest, setExpansionFinalCost, listSaasUserIdsForScreen, publishExpansionNotice,
     LOGIN_RESERVED_SLUGS, defaultLoginDraft, getClientLogin, getClientLoginBySlug, getClientLoginSlugForAlias, listClientLogins, getClientLoginCompany, createClientLogin, saveClientLoginDraft, publishClientLogin, publishClientLoginByClient, restoreClientLoginInitial, getClientLoginIconPng, STORE_STATUSES, loginBundleId, getClientStoreApp, getClientStoreAppBySlug, setClientStoreApp, requestClientStoreApp, removeClientLogin, setClientLoginSlug,
     IMPLEMENTATION_LEVELS, IMPLEMENTATION_TASKS, confirmImplementationFinish, rejectImplementationFinish, publishImplementationNotice, countImplementationUnreadComments, markImplementationTask,
-    listImplementationEventsForClient, addImplementationActivity, updateImplementationActivity, setImplementationActivityStatus, removeImplementationActivity, findImplementationActivity, addImplementationNote, updateImplementationNote, removeImplementationNote, findImplementationNote, logImplementationEvent, IMPLEMENTATION_LEVEL_THREAD, IMPLEMENTATION_NOTE_MAX, listImplementationPeople, getImplementationContracted, getImplementationTrainingStats, getImplementation, listImplementationsSummary, listImplementerCandidates, startImplementation, setImplementationImplementer, setImplementationDates, markImplementationLevel,
+    listImplementationEventsForClient, addImplementationActivity, updateImplementationActivity, setImplementationActivityStatus, removeImplementationActivity, findImplementationActivity, addImplementationNote, updateImplementationNote, removeImplementationNote, findImplementationNote, logImplementationEvent, IMPLEMENTATION_LEVEL_THREAD, IMPLEMENTATION_NOTE_MAX, listImplementationPeople, getImplementationContracted, getImplementationModel, getImplementationTrainingStats, getImplementation, listImplementationsSummary, listImplementerCandidates, startImplementation, setImplementationImplementer, setImplementationDates, markImplementationLevel,
     TRAINING_MODALITIES, TRAINING_STATUSES, listTrainingSessions, listAllTrainingSessions, getTrainingSessionAny, listClientUsersForTraining, listContractedDepartmentKeys, formatClientDateTime, createTrainingSession, updateTrainingSession, setTrainingAttendance, cancelTrainingSession, publishTrainingNotice,
     setUserDefaults,
     getUserUiScale,

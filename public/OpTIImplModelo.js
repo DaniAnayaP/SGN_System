@@ -1,0 +1,143 @@
+// ---------------------------------------------------------------------------
+// TI › Implementación Inicial › Modelo de la compañía (pieza 1, solo consulta). La compañía vista como un MODELO de fichas conectadas (sitios, centros de costos, puestos, personas y activos): de qué depende cada ficha, a qué afecta y qué piezas
+// sueltas detecta el sistema (con su gravedad: crítico = impediría operar, menor = se puede aceptar con una nota). No cambia nada: sirve igual para una compañía que ya opera, una que se implementa y una ya liberada. Se vuelve a calcular en cada lectura.
+// Datos: GET /api/business/implementation/model (server.js → getImplementationModel en db.js; las reglas están en MODEL_RULES). La idea completa: maqueta «Modelo vivo de la compañía» (Daniel, 2026-12-03).
+// ---------------------------------------------------------------------------
+(function () {
+const API = '/api/business/implementation/model';
+const $ = (id) => document.getElementById(id);
+const t = (key, params) => {
+    let text = Dashboard.t(key);
+    Object.entries(params || {}).forEach(([name, value]) => { text = text.split(`{${name}}`).join(String(value)); });
+    return text;
+};
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const TYPES = ['site', 'costCenter', 'position', 'person', 'asset'];
+let data = null;
+const view = { type: 'site', issuesOnly: false, selected: '' };
+
+async function getJson(path) {
+    const res = await fetch(path, { credentials: 'include', cache: 'no-store' });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(body.message || 'request failed');
+    return body;
+}
+const ruleSeverity = (rule) => ((data.pending.find((g) => g.rule === rule) || {}).severity) || 'minor';
+const fichaSeverity = (f) => (f.issues.some((r) => ruleSeverity(r) === 'critical') ? 'critical' : (f.issues.length ? 'minor' : 'ok'));
+const SEV_CHIP = { critical: 'rejected', minor: 'pending', ok: 'approved' };
+const sevChip = (sev) => `<span class="exp-chip exp-chip-${SEV_CHIP[sev]}">${esc(t(sev === 'ok' ? 'main.imodStateOk' : `main.imodSev_${sev}`))}</span>`;
+const kind = (type) => t(`main.imodKind_${type}`);
+const keyOf = (type, f) => `${type}:${f.id}`;
+const dependName = (d) => (d.missing ? t('main.imodMissing') : (d.name || t('main.imodPlaced'))); // el lugar del Layout no trae nombre: si está, se dice «colocado»
+const dependText = (d) => `${kind(d.type)}: ${dependName(d)}`;
+
+function head() {
+    const stage = data.stage;
+    return `<div class="impl-head"><div><h3>${esc(t('main.imodTitle', { client: data.clientName || '' }))}</h3>
+        <span class="impl-sub">${esc(t('main.imodSub'))}</span><span class="impl-sub">${esc(t(`main.imodStageHint_${stage}`))}</span></div>
+        <div><span class="exp-chip exp-chip-${stage === 'released' ? 'approved' : (stage === 'implementing' ? 'negotiating' : 'cancelled')}">${esc(t(`main.imodStage_${stage}`))}</span></div></div>`;
+}
+function kpis() {
+    const impl = data.implementation;
+    const levelName = impl && impl.currentKey ? t(`menu.implLevel_${impl.currentKey}`) : '—';
+    const tot = data.totals;
+    return `<div class="impl-kpis imod-kpis" data-help-key="imodKpis">
+        <div class="impl-kpi"><b>${impl ? `${impl.progress}%` : '—'}</b><span>${esc(t('main.imodKpiProgress'))}</span></div>
+        <div class="impl-kpi"><b>${esc(levelName)}</b><span>${esc(t('main.imodKpiLevel'))}</span></div>
+        <div class="impl-kpi"><b>${tot.critical + tot.minor}</b><span>${esc(t('main.imodKpiPending'))} · ${esc(t('main.imodCritical', { n: tot.critical }))} · ${esc(t('main.imodMinor', { n: tot.minor }))}</span></div>
+        <div class="impl-kpi"><b>${data.fichasTotal}</b><span>${esc(t('main.imodKpiFichas'))}</span></div></div>`;
+}
+function levels() {
+    const rows = data.levels.map((l) => {
+        const warn = l.warnings ? `<span class="exp-chip exp-chip-pending">${esc(t(l.warnings === 1 ? 'main.imodWarn1' : 'main.imodWarnN', { n: l.warnings }))}</span>` : '';
+        const tone = { done: 'approved', current: 'negotiating', locked: 'cancelled', na: 'cancelled' }[l.state];
+        return `<li class="imod-level imod-level-${l.state}"><span>${esc(t(`menu.implLevel_${l.key}`))}</span><span class="imod-level-chips"><span class="exp-chip exp-chip-${tone}">${esc(t(`main.implState_${l.state}`))}</span>${warn}</span></li>`;
+    }).join('');
+    return `<div class="impl-card" data-help-key="imodLevels"><h4>${esc(t('main.imodLevelsTitle'))}</h4>${rows ? `<ul class="imod-levels">${rows}</ul><p class="impl-sub">${esc(t('main.imodLevelsNote'))}</p>` : `<p class="impl-empty">${esc(t('main.imodLevelsNone'))}</p>`}</div>`;
+}
+function fichasList() {
+    const all = data.fichas[view.type] || [];
+    const list = view.issuesOnly ? all.filter((f) => f.issues.length) : all;
+    const total = data.counts[view.type];
+    const tabs = TYPES.map((type) => `<button type="button" class="imod-tab${type === view.type ? ' is-active' : ''}" data-imod-type="${type}">${esc(t(`main.imodType_${type}`))} <small>${data.counts[type]}</small></button>`).join('');
+    const rows = list.map((f) => {
+        const sev = fichaSeverity(f);
+        const key = keyOf(view.type, f);
+        const deps = f.dependsOn.slice(0, 2).map(dependText).join(' · ');
+        return `<button type="button" class="imod-row${key === view.selected ? ' is-selected' : ''}" data-imod-id="${esc(key)}"><span class="imod-name">${esc(f.name)}</span><span class="imod-dep">${esc(deps)}</span>${sevChip(sev)}</button>`;
+    }).join('');
+    const shownNote = data.shown[view.type] < total ? `<p class="impl-sub">${esc(t('main.imodShown', { shown: data.shown[view.type], total }))}</p>` : '';
+    return `<div class="impl-card" data-help-key="imodFichas"><h4>${esc(t('main.imodFichasTitle'))}</h4>
+        <div class="imod-tabs">${tabs}</div>
+        <label class="imod-only"><input type="checkbox" id="imod-issues"${view.issuesOnly ? ' checked' : ''}> <span>${esc(t('main.imodFilterIssues'))}</span></label>
+        <div class="imod-rows">${rows || `<p class="impl-empty">${esc(t(view.issuesOnly ? 'main.imodNoIssues' : 'main.imodNoFichas'))}</p>`}</div>${shownNote}</div>`;
+}
+function findSelected() {
+    const [type, id] = String(view.selected).split(':');
+    const f = type && (data.fichas[type] || []).find((x) => String(x.id) === id);
+    return f ? { type, f } : null;
+}
+function fichaPanel() {
+    const sel = findSelected();
+    if (!sel) return `<div class="impl-card imod-panel" data-help-key="imodFicha"><h4>${esc(t('main.imodFichaTitle'))}</h4><p class="impl-empty">${esc(t('main.imodPickFicha'))}</p></div>`;
+    const { type, f } = sel;
+    const deps = f.dependsOn.length
+        ? f.dependsOn.map((d) => `<li>${d.missing ? `<span class="exp-chip exp-chip-rejected">${esc(kind(d.type))}: ${esc(t('main.imodMissing'))}</span>` : `${esc(kind(d.type))}: <b>${esc(dependName(d))}</b>`}</li>`).join('')
+        : `<li class="impl-sub">${esc(t('main.imodNoDepends'))}</li>`;
+    const aff = f.affects.filter((a) => a.n > 0);
+    const affHtml = aff.length ? aff.map((a) => `<li>${esc(t(`main.imodAff_${a.type}`, { n: a.n }))}</li>`).join('') : `<li class="impl-sub">${esc(t('main.imodNothing'))}</li>`;
+    const issues = f.issues.map((r) => `<li>${sevChip(ruleSeverity(r))} ${esc(t(`main.imodRule_${r}`))}<span class="impl-sub">${esc(t(`main.imodRuleHint_${r}`))}</span></li>`).join('');
+    return `<div class="impl-card imod-panel" data-help-key="imodFicha"><span class="imod-kind">${esc(kind(type))}</span><h4>${esc(f.name)}</h4>
+        <h5>${esc(t('main.imodDependsOn'))}</h5><ul class="imod-list">${deps}</ul>
+        <h5>${esc(t('main.imodAffects'))}</h5><ul class="imod-list">${affHtml}</ul>
+        ${issues ? `<h5>${esc(t('main.imodIssues'))}</h5><ul class="imod-list imod-issues">${issues}</ul>` : ''}</div>`;
+}
+function pending() {
+    const groups = data.pending.map((g) => {
+        const more = g.count > g.items.length ? `<span class="impl-sub">${esc(t('main.imodMoreN', { n: g.count - g.items.length }))}</span>` : '';
+        return `<li class="imod-pend"><div class="imod-pend-main">${sevChip(g.severity)}<b>${esc(t(`main.imodRule_${g.rule}`))}: ${g.count}</b>
+            <span class="impl-sub">${esc(t(`main.imodRuleHint_${g.rule}`))}</span>
+            <span class="imod-pend-items">${g.items.map((i) => `<button type="button" class="imod-link" data-imod-go="${esc(`${g.type}:${i.id}`)}">${esc(i.name)}</button>`).join('')}${more}</span></div>
+            <a class="btn imod-open" href="${esc(g.href)}">${esc(t('main.imodOpen'))}</a></li>`;
+    }).join('');
+    return `<div class="impl-card" data-help-key="imodPending"><h4>${esc(t('main.imodPendingTitle'))}</h4>${groups ? `<ul class="imod-pends">${groups}</ul>` : `<p class="impl-empty">${esc(t('main.imodNoPending'))}</p>`}</div>`;
+}
+function render() {
+    $('impl-root').innerHTML = `${head()}${kpis()}<div class="imod-grid">${levels()}${fichasList()}${fichaPanel()}</div>${pending()}`;
+}
+async function load(quiet) {
+    try {
+        const next = await getJson(API);
+        $('impl-error').hidden = true;
+        if (quiet && data && JSON.stringify(next) === JSON.stringify(data)) return; // sin cambios: no se vuelve a dibujar
+        data = next;
+        if (!findSelected()) view.selected = '';
+        render();
+    } catch (err) {
+        console.error('Implementación Inicial (modelo): failed to load', err);
+        if (!quiet) { $('impl-error').textContent = t('main.imodLoadError'); $('impl-error').hidden = false; }
+    }
+}
+$('impl-root').addEventListener('click', (event) => {
+    const tab = event.target.closest('[data-imod-type]');
+    if (tab) { view.type = tab.dataset.imodType; render(); return; }
+    const row = event.target.closest('[data-imod-id]');
+    if (row) { view.selected = row.dataset.imodId; render(); return; }
+    const go = event.target.closest('[data-imod-go]');
+    if (go) { const [type] = go.dataset.imodGo.split(':'); view.type = type; view.selected = go.dataset.imodGo; view.issuesOnly = false; render(); const panel = document.querySelector('.imod-panel'); if (panel) panel.scrollIntoView({ block: 'nearest' }); }
+});
+$('impl-root').addEventListener('change', (event) => {
+    if (event.target && event.target.id === 'imod-issues') { view.issuesOnly = event.target.checked; render(); }
+});
+document.addEventListener('dashboard:language-changed', () => { if (data) render(); });
+(async function init() {
+    try {
+        const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
+        if (!role) return;
+        await load(false);
+        setInterval(() => { if (!document.hidden) load(true); }, 60000); // se actualiza solo mientras se trabajan los demás niveles
+    } catch (err) {
+        console.error('Implementación Inicial (modelo) failed to initialize:', err);
+    }
+})();
+})();
