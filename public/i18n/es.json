@@ -6152,6 +6152,8 @@
     "an2File": "Archivo",
     "an2IsBase": "archivo base",
     "an2NoDataTag": "sin datos",
+    "an2ObsoleteTag": "obsoleto",
+    "an2InactiveTag": "desactivado",
     "an2NoDataNotice": "Este archivo todavía no tiene datos cargados.",
     "an2ValueCols": "Valor de qué columna",
     "an2ValueColsHint": "una o varias del archivo; cada una es una columna nueva",
@@ -20269,7 +20271,7 @@
       "example": "En vivo, v1, v2."
     },
     "anFdFile": {
-      "what": "El archivo de donde se trae la columna. Puede ser el mismo archivo base u otro.",
+      "what": "El archivo de donde se trae la columna. Puede ser el mismo archivo base u otro. Solo salen los archivos en uso: los que pasaste a obsoletos o desactivaste no se ofrecen. Se quedan en la lista, con su etiqueta, el archivo base y los que este análisis ya usa, para que lo ya hecho siga leyéndose y se pueda editar.",
       "example": "Existencias actuales diarias."
     },
     "analisis_fdTab0": {

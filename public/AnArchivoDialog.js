@@ -18,6 +18,10 @@ const colsOf = (reg) => (reg ? reg.columns : []).filter((c) => c.kind !== 'load'
 const isAn = (key) => P.isAnKey(key);
 const anIdOf = (key) => { const m = /^@an:(\d+)(?::(\d+))?$/.exec(String(key || '')); return m ? { id: Number(m[1]), eid: m[2] ? Number(m[2]) : 0 } : null; };
 const fileSources = () => (st.sources || []).filter((r) => r.key !== '@lista' && r.kind !== 'analisis');
+// Los archivos que se ofrecen en «Archivo» (Daniel, 2026-12-04, «¿por qué me aparecen los obsoletos?»): para una columna NUEVA solo los activos y no obsoletos, como en «Agregar nuevo análisis». Se conservan, con su etiqueta, el archivo base, el de la columna que se edita y los que ya usa alguna columna del análisis: así un análisis ya hecho con un obsoleto sigue leyéndolo y editándose.
+const usedFiles = (design) => new Set([design.baseRegistry, ...(design.baseFiles || []).map((f) => f.registry), ...(design.columns || []).map((c) => c.registry)].filter(Boolean));
+const offeredFiles = (design, current) => { const used = usedFiles(design); return fileSources().filter((r) => (r.status === 'active' && !r.obsolete) || used.has(r.key) || r.key === current); };
+const stateTag = (r) => (r.obsolete ? 'main.an2ObsoleteTag' : r.status !== 'active' ? 'main.an2InactiveTag' : '');
 const anSources = () => (st.sources || []).filter((r) => r.kind === 'analisis' && !r.version); // un renglón por análisis; sus versiones se eligen en «Qué datos»
 const anVersions = (anId) => (st.sources || []).filter((r) => r.kind === 'analisis' && r.anId === anId && r.version);
 const stampText = (value) => { try { const date = Dashboard.parseUtcStamp(value); return date ? Dashboard.formatLocalStamp(date).slice(0, 17) : ''; } catch { return ''; } }; // «03/dic/2026 14:12» en la zona de quien mira
@@ -62,7 +66,7 @@ function suggestKeyMap(design, regKey, editing) {
 }
 function initialState(design, editId, mode) {
     const editing = editId ? (design.columns || []).find((c) => c.id === editId) : null;
-    const regs = fileSources();
+    const regs = offeredFiles(design, editing ? editing.registry : '');
     if (editing) {
         const keyMap = {};
         (design.base || []).filter((b) => b.key).forEach((b) => { const m = (editing.keyMap || []).find((k) => k.base === b.col); keyMap[b.col] = m ? m.file : (editing.registry === design.baseRegistry ? b.col : ''); });
@@ -76,7 +80,7 @@ function initialState(design, editId, mode) {
         return { editing, registry: editing.registry, valueCols: keptValues, live: [...(editing.live || [])], agg: editing.agg || 'sum', aggTouched: !aggAuto, keyMap, kept: false, conds: (editing.conds || []).map((c) => ({ col: c.col, b: c.b === true, values: [...(c.values || [])], vs: !!c.other, other: c.other || '', ob: c.ob === true, not: c.not === true, join: c.join === 'or' ? 'or' : 'and' })),
             label: editing.label, labelTouched: true, cls: editing.cls || '', color: kit.hasClassColor(editing.color) ? editing.color : null, colorTouched: false, fmt: editing.fmt || 'general', pat: editing.pat || '', style: JSON.parse(JSON.stringify(editing.style || {})) };
     }
-    const other = mode === 'analysis' ? anSources().find((r) => !r.blocked) : (regs.find((r) => r.key !== design.baseRegistry && r.status === 'active') || regs.find((r) => r.key === design.baseRegistry) || regs[0]);
+    const other = mode === 'analysis' ? anSources().find((r) => !r.blocked) : (regs.find((r) => r.key !== design.baseRegistry && r.status === 'active' && !r.obsolete) || regs.find((r) => r.key === design.baseRegistry) || regs[0]);
     const regKey = other ? other.key : design.baseRegistry;
     const km = suggestKeyMap(design, regKey, null);
     const pick = defaultPick(regKey);
@@ -141,7 +145,7 @@ function analysisPicker(d) {
     <p class="admin-hint" data-help-key="anRelData">${esc(t(cur.eid ? 'main.an2RelDataHintVersion' : 'main.an2RelDataHintLive'))}</p>`;
 }
 function formHtml(d, design) {
-    const regs = fileSources();
+    const regs = offeredFiles(design, d.registry);
     const reg = sourceOf(d.registry);
     const anMode = isAn(d.registry);
     const cols = colsOf(reg);
@@ -167,7 +171,7 @@ function formHtml(d, design) {
     };
     return [`
     ${anMode ? analysisPicker(d) : `<label for="fd-reg" data-help-key="anFdFile">${esc(t('main.an2File'))}</label>
-    <select id="fd-reg" data-help-key="anFdFile">${regs.map((r) => `<option value="${esc(r.key)}"${r.key === d.registry ? ' selected' : ''}>${esc(kit.regName(r))}${r.key === design.baseRegistry ? ` · ${esc(t('main.an2IsBase'))}` : ''}${noData(r) ? ` · ${esc(t('main.an2NoDataTag'))}` : ''}</option>`).join('')}</select>`}
+    <select id="fd-reg" data-help-key="anFdFile">${regs.map((r) => `<option value="${esc(r.key)}"${r.key === d.registry ? ' selected' : ''}>${esc(kit.regName(r))}${r.key === design.baseRegistry ? ` · ${esc(t('main.an2IsBase'))}` : ''}${stateTag(r) ? ` · ${esc(t(stateTag(r)))}` : ''}${noData(r) ? ` · ${esc(t('main.an2NoDataTag'))}` : ''}</option>`).join('')}</select>`}
     <p class="reg-field-label" data-help-key="anFdValue">${esc(t('main.an2ValueCols'))} <small>${esc(t(anMode ? 'main.an2RelValueColsHint' : 'main.an2ValueColsHint'))}</small></p>
     ${liveBlock(d)}<div class="an-valcols">${chipsFor('v', dataFirst.map((c) => ({ value: c.key, label: c.label, type: c.type })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>
     ${keyChips.length ? `<span class="an-live-title" data-help-key="anRelKeyCols">${esc(t('main.an2RelKeyCols'))}</span><div class="an-valcols">${chipsFor('v', keyChips.map((c) => ({ value: c.key, label: c.label })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>` : ''}

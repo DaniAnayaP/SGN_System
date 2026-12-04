@@ -6153,6 +6153,8 @@
     "an2File": "File",
     "an2IsBase": "base file",
     "an2NoDataTag": "no data",
+    "an2ObsoleteTag": "obsolete",
+    "an2InactiveTag": "deactivated",
     "an2NoDataNotice": "This file has no data loaded yet.",
     "an2ValueCols": "Value of which column",
     "an2ValueColsHint": "one or more from the file; each one is a new column",
@@ -20269,7 +20271,7 @@
       "example": "Live, v1, v2."
     },
     "anFdFile": {
-      "what": "The file the column is taken from. It can be the base file or another one.",
+      "what": "The file the column is taken from. It can be the base file or another one. Only files in use are listed: the ones you made obsolete or deactivated are not offered. The base file and the ones this analysis already uses stay in the list, with their tag, so what is already built keeps reading them and can be edited.",
       "example": "Daily current stock."
     },
     "analisis_fdTab0": {
