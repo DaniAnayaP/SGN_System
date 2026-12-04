@@ -2393,6 +2393,8 @@
     "bandCollapse": "Contraer «{name}»",
     "bandExpand": "Abrir «{name}»",
     "colCollapse": "Contraer columna",
+    "colRemove": "Eliminar columna",
+    "anColRemoveStaged": "«{name}» se quitará del análisis al dar «Actualizar». Mientras tanto puedes recuperarla con «deshacer» o «Descartar».",
     "colCollapseBtn": "Contraer «{name}»",
     "colStripTitle": "{name} (contraída): toca para abrir",
     "dlIconTitle": "Mi personalización de Descarga",
@@ -18552,6 +18554,10 @@
     "flexFormato_close": {
       "what": "Cierra este cuadro. Lo que ya cambiaste se queda guardado.",
       "example": "pusiste negritas y tocas la X: el cuadro se cierra y las negritas siguen."
+    },
+    "flexFormato_remove": {
+      "what": "Quita esta columna del análisis. Hace lo mismo que la ✕ de su ficha: si otras fórmulas la usan te avisa antes, y la baja espera al botón «Actualizar» (hasta entonces la puedes recuperar con «deshacer» o «Descartar»). Solo sale en las columnas que agregaste o consultaste; las llaves y las columnas base se quitan desde «Columnas base».",
+      "example": "agregaste «Categoria El último periodo» por error: abres su ⋮, tocas Eliminar columna y, al dar Actualizar, ya no está."
     },
     "flexFormato_collapse": {
       "what": "Cierra este cuadro y reduce la columna a una tira angosta para que las demás tengan más lugar.",

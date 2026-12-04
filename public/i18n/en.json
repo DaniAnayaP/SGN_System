@@ -2394,6 +2394,8 @@
     "bandCollapse": "Collapse “{name}”",
     "bandExpand": "Open “{name}”",
     "colCollapse": "Collapse column",
+    "colRemove": "Delete column",
+    "anColRemoveStaged": "«{name}» will be removed from the analysis when you press «Refresh». Until then you can get it back with «undo» or «Discard».",
     "colCollapseBtn": "Collapse “{name}”",
     "colStripTitle": "{name} (collapsed): tap to open",
     "dlIconTitle": "My download customization",
@@ -18552,6 +18554,10 @@
     "flexFormato_close": {
       "what": "Closes this box. What you already changed stays saved.",
       "example": "you set bold and tap the X: the box closes and the bold stays."
+    },
+    "flexFormato_remove": {
+      "what": "Removes this column from the analysis. It does the same as the ✕ on its chip: if other formulas use it you are warned first, and the removal waits for the «Refresh» button (until then you can get it back with «undo» or «Discard»). It only shows on columns you added or consulted; keys and base columns are removed from «Base columns».",
+      "example": "you added «Category Latest period» by mistake: open its ⋮, tap Delete column and, once you press Refresh, it is gone."
     },
     "flexFormato_collapse": {
       "what": "Closes this box and shrinks the column to a narrow strip so the others have more room.",

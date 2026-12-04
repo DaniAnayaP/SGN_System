@@ -621,6 +621,19 @@ async function confirmRemoval(keys) {
 }
 async function removeFileColumn(id) { const k = `f:${id}`; if (await confirmRemoval([k])) stageRemove([k]); }
 async function removeAdded(id) { const k = `a:${id}`; if (await confirmRemoval([k])) stageRemove([k]); }
+// «Eliminar columna» del ⋮ del encabezado (Daniel, 2026-12-04): hace lo mismo que la ✕ de su ficha (avisa si otras fórmulas la usan y espera al «Actualizar», con «deshacer» y «Descartar»).
+// Solo las columnas que tienen ficha (consultadas ⊞ y agregadas ƒ), igual que el nombre y la clasificación del panel; las llaves y columnas base se quitan desde «Columnas base».
+function panelRemovableKey(col) {
+    if (!st.canCreate || !(st.extraction && st.extraction.live) || !st.design || col.group === 'reference') return null;
+    const isFile = col.group === 'consulted'; const id = String(col.key).slice(2);
+    return ((isFile ? st.design.columns : st.design.added) || []).some((x) => x.id === id) ? `${isFile ? 'f' : 'a'}:${id}` : null;
+}
+async function removeFromPanel(col) {
+    const k = panelRemovableKey(col);
+    if (!k || !(await confirmRemoval([k]))) return;
+    stageRemove([k]);
+    Dashboard.showToast(t('main.anColRemoveStaged', { name: col.label }), 'info');
+}
 // El acomodo original de las columnas (layout = { order, hidden, pinned, widths } o null para quitarlo): lo guarda el servidor en el análisis y lo ve quien lo abra.
 async function saveOriginalLayout(layout) {
     const res = await fetch(`${API}/${st.id}/layout`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layout }) });
@@ -2162,6 +2175,7 @@ function setupFileFormat(table, cols) {
                 f: current.ff,
                 extra: (menu) => buildMetaExtra(current, menu),
                 onCollapse: Dashboard.collapseColumn ? () => Dashboard.collapseColumn(FILE_TABLE, colKeyOf(current.key)) : null, // «Contraer columna»: la tira angosta (Dashboard.js)
+                onRemove: panelRemovableKey(current) ? () => removeFromPanel(current) : null, // «Eliminar columna» (Daniel, 2026-12-04): lo mismo que la ✕ de su ficha
                 onChange: (f) => {
                     if (FF.hasFormat(f)) current.ff = { ...f }; else delete current.ff;
                     st.filePlan = fileCellPlan(st.data.columns); // los renglones que se dibujen después ya traen el formato nuevo

@@ -12292,6 +12292,7 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .reg-fm-custom input{ position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 .reg-fm-foot{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.8rem; padding-top: 0.5rem; border-top: 1px dashed var(--color-border, #e3d4e6); }
 .reg-fm-clear{ border: 0; background: transparent; color: var(--color-accent, #b23fb8); text-decoration: underline; cursor: pointer; font: inherit; font-size: 0.78rem; padding: 0; }
+.reg-fm-del{ color: var(--color-danger, #c0392b); }
 .reg-fm-note{ font-size: 0.72rem; opacity: 0.7; }
 /* «Para todos / Solo para mí» (TableFormat.js, el ⋮ de cualquier tabla): dos fichas arriba del cuadro y, debajo, una línea que dice a quién le llega lo que se cambie */
 .reg-fm-scope{ display: flex; flex-direction: column; gap: 0.3rem; padding: 0.15rem 0 0.5rem; }
