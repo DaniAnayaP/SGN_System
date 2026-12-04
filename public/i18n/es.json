@@ -6980,6 +6980,18 @@
     "regRoleGoData": "Sí, cambiar a dato",
     "regRoleGoAnyway": "Seguir de todos modos",
     "regRoleTakes": "Tarda unos segundos.",
+    "regRoleUseHeadNote": "· cambiar el papel no los modifica",
+    "regRoleUseSame": "Sin cambio: la lee igual",
+    "regRoleUseNoteKey": "Un análisis lee la misma columna con los mismos valores: nada de lo que muestran o suman cambia. Solo en un análisis nuevo, «{name}» ya se propondrá como llave.",
+    "regRoleUseNoteData": "Un análisis lee la misma columna con los mismos valores: nada de lo que muestran o suman cambia. Solo en un análisis nuevo, «{name}» ya no se propondrá como llave.",
+    "regRoleUseNoNames": "Tu cuenta no tiene acceso al Análisis, por eso no se muestran sus nombres. Cambiar el papel no los modifica.",
+    "regRoleNextTitle": "Antes de la próxima carga",
+    "regRoleNextKeys": "La llave de este registro quedará:",
+    "regRoleNextGone": "Ya no es parte de la llave",
+    "regRoleNextTextKey": "Cuando cargues un Excel, marca como Llave todas las de arriba. Si «{name}» va como Dato, esos renglones no empatan con los {n} que ya hay y se agregan como renglones nuevos.",
+    "regRoleNextTextKey1": "Cuando cargues un Excel, marca como Llave todas las de arriba. Si «{name}» va como Dato, ese renglón no empata con el que ya hay y se agrega como renglón nuevo.",
+    "regRoleNextTextData": "Cuando cargues un Excel, marca como Llave solo las de arriba y «{name}» como Dato. Si «{name}» va como Llave, esos renglones no empatan con los {n} que ya hay y se agregan como renglones nuevos.",
+    "regRoleNextTextData1": "Cuando cargues un Excel, marca como Llave solo las de arriba y «{name}» como Dato. Si «{name}» va como Llave, ese renglón no empata con el que ya hay y se agrega como renglón nuevo.",
     "regRoleUnderstood": "Entendido",
     "regRoleClashTitle": "No se puede todavía: {n} renglones quedarían con la misma llave que otro.",
     "regRoleClashText": "Hoy se distinguen solo por «{name}». Si «{name}» deja de ser llave, se juntarían y se perdería uno de cada par. No se cambió nada.",
@@ -19939,6 +19951,14 @@
     "regColumnaUso": {
       "what": "Cuando una columna de llave o de dato la usa algún análisis ACTIVO, aquí se dice cuáles (si tu cuenta tiene el Análisis) y cómo la usan: como llave del análisis, ligada con una llave de otro archivo, en una condición («Y solo los renglones donde…»), como el valor que se suma o como descripción en las columnas base. La etiqueta ámbar avisa que cambiar el tipo PUEDE cambiar qué llaves ligan, qué renglones se suman o lo que se suma; la verde, que solo cambia cómo se ve u ordena. El aviso sale al abrir el menú, antes de cambiar nada, y es solo informativo: el tipo se guarda como siempre. Un análisis desactivado no cuenta; si nadie la usa no sale nada. Quien no tiene el Análisis en su árbol ve solo cuántos son. Los análisis leen con el tipo nuevo desde su próxima extracción (los «En vivo», desde que se guarda); las versiones ya guardadas no cambian, y para deshacerlo basta volver a poner el tipo de antes.",
       "example": "«Fecha de vencimiento» › Tipo de dato: Fecha → «La usan 2 análisis»: «Vencimientos por sitio · Condición de la columna «Vence» · Puede cambiar qué renglones se suman»"
+    },
+    "regRoleUso": {
+      "what": "Al cambiar el papel de una columna (Llave o Dato), aquí se dice qué análisis ACTIVOS la usan y cómo: como llave del análisis, ligada con otro archivo, en una condición, como el valor que se suma o como descripción. Cambiar el papel NO los modifica: leen la misma columna con los mismos valores. Lo único que sigue al papel es la propuesta de llaves de un análisis NUEVO. Los nombres solo los ve quien tiene el Análisis en su árbol; los demás ven cuántos son.",
+      "example": "«Lote» pasa de Dato a Llave → «La usan 2 análisis»: «Varios VA · Se liga con la llave «Lote» · Sin cambio: la lee igual»."
+    },
+    "regRoleProxima": {
+      "what": "La llave de cada renglón son las columnas marcadas como Llave al cargarlo. Esta línea dice cuál será la llave del registro después del cambio. Al cargar un Excel marca como Llave las mismas columnas: con otras, los renglones no empatan con los que ya hay y se agregan como renglones nuevos (la revisión de la carga lo dice en «Renglones nuevos» antes de confirmar). No sale si el registro todavía no tiene renglones.",
+      "example": "La llave queda Sitio · Código · Lote: en el próximo Excel marca las tres como Llave; si «Lote» va como Dato, se agregan renglones nuevos."
     },
     "anTipoEtiqueta": {
       "what": "La etiqueta chica junto al nombre de una columna dice el tipo de dato que tiene puesto en Registros Información (Número, Texto, Fecha, Fecha y hora u Hora): así el Análisis la lee al ligar una llave, al poner una condición o al sumar su valor. Una columna en Automático no lleva etiqueta. Es solo informativa: el tipo se cambia en Registros Información, en el menú ⋮ de la columna.",

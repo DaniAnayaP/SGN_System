@@ -530,13 +530,28 @@ module.exports = function createFlexApi(deps) {
             const apply = body.apply === true;
             const check = db.flexRoleRows(clientId, isTestAccount, registry.key, plan, { apply: false });
             const column = { id: body.id, name: plan.name, from: plan.from, to: plan.to };
+            // «Aviso al cambiar el papel» (Daniel, 2026-12-04, «Sí a las recomendaciones»): además de lo de arriba, la revisión dice qué análisis ACTIVOS usan ESA columna (nombres solo para quien tiene el Análisis; ver server.regColumnUsage) y cómo
+            // quedaría la llave del registro (las columnas llave, en el orden de la tabla, con el cambio hecho) para que la próxima carga marque las mismas. Solo informa: no cambia lo que se guarda.
+            const keyAfter = listing.columns.filter((c) => c.id.startsWith('c:') && (c.id === body.id ? plan.to : c.role) === 'key').map((c) => c.name);
+            // `analyses` (los nombres de todos los análisis que leen el registro) ya no lo usa la Web, pero la App móvil (AppRegistros.js) todavía lo muestra: se conserva hasta que la App estrene el aviso nuevo.
             const analyses = db.listAnalyses(clientId, isTestAccount).filter((a) => { const d = a.design || {}; return d.baseRegistry === registry.key || (Array.isArray(d.registries) && d.registries.includes(registry.key)) || (Array.isArray(d.columns) && d.columns.some((c) => c && c.registry === registry.key)); }).map((a) => a.name);
             const summary = { rows: check.rows, changing: check.changing, empty: check.empty, clash: check.clash, noKey: check.noKey, examples: check.examples, analyses };
-            if (!apply) return res.json({ column, ...summary });
-            if (check.clash || check.noKey) return res.status(409).json({ code: check.noKey && !check.clash ? 'FLEX_LAST_KEY' : 'FLEX_KEY_CLASH', message: MESSAGES[check.noKey && !check.clash ? 'FLEX_LAST_KEY' : 'FLEX_KEY_CLASH'], column, ...summary });
-            if (check.empty && body.acceptEmpty !== true) return res.status(409).json({ code: 'FLEX_ROLE_EMPTY', message: MESSAGES.FLEX_ROLE_EMPTY, column, ...summary });
+            const review = () => {
+                let usage = null;
+                if (deps.columnUsage) {
+                    try {
+                        const sid = (flex.buildColumns(loads, { tz: 0, lang }).columns.find((c) => c.srcKey === `c:${plan.fold}`) || {}).sid;
+                        const col = sid ? analysisSources.describe(clientId, isTestAccount, registry, lang).find((c) => c.key === sid) : null;
+                        if (col) { const out = deps.columnUsage(req, registry, col, lang); usage = { count: out.count, names: out.names, analyses: out.analyses }; }
+                    } catch (e) { usage = null; } // si no se pudo revisar, la ventana sale sin ese bloque
+                }
+                return { ...summary, usage, keyAfter };
+            };
+            if (!apply) return res.json({ column, ...review() });
+            if (check.clash || check.noKey) return res.status(409).json({ code: check.noKey && !check.clash ? 'FLEX_LAST_KEY' : 'FLEX_KEY_CLASH', message: MESSAGES[check.noKey && !check.clash ? 'FLEX_LAST_KEY' : 'FLEX_KEY_CLASH'], column, ...review() });
+            if (check.empty && body.acceptEmpty !== true) return res.status(409).json({ code: 'FLEX_ROLE_EMPTY', message: MESSAGES.FLEX_ROLE_EMPTY, column, ...review() });
             const done = db.flexRoleRows(clientId, isTestAccount, registry.key, plan, { apply: true });
-            if (!done.applied) return res.status(409).json({ code: 'FLEX_KEY_CLASH', message: MESSAGES.FLEX_KEY_CLASH, column, ...summary, clash: Math.max(done.clash, 1) });
+            if (!done.applied) return res.status(409).json({ code: 'FLEX_KEY_CLASH', message: MESSAGES.FLEX_KEY_CLASH, column, ...review(), clash: Math.max(done.clash, 1) });
             logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${plan.name}`, action: 'update', fieldKey: 'main.regColumnaPapel', oldValue: plan.from === 'key' ? 'llave' : 'dato', newValue: plan.to === 'key' ? 'llave' : 'dato', changedBy: changedByLabel(req) });
             const after = flex.registryColumns(db.flexVigenteLoads(clientId, isTestAccount, registry.key), { tz: 0, lang });
             return res.json({ ok: true, column, ...summary, columns: after.columns, classes: after.classes });

@@ -7995,7 +7995,7 @@ function regForbidden(res) { res.status(403).json({ code: 'REG_FORBIDDEN', messa
 const dlApi = require('./downloadPresetsApi')({ regAbilities, regForbidden, regRegistry, changedByLabel, logTableChange, REG_TABLE, brandColors: (clientId) => { const c = getClientById(clientId); const seed = c && typeof c.seed_color === 'string' ? c.seed_color.trim() : ''; return brandScale(/^#[0-9a-fA-F]{6}$/.test(seed) ? seed : '#7d3f8f'); } });
 const downloadPresets = require('./downloadPresets');
 const DownloadLines = require('./public/DownloadLines.js');
-const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo });
+const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang) });
 app.get('/api/business/manual-registries', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
@@ -8446,8 +8446,14 @@ app.get('/api/business/manual-registries/:key/columns/usage', requireAuth, (req,
     const lang = req.query.lang === 'en' ? 'en' : 'es';
     const col = analysisSources.describe(clientId, isTestAccount, registry, lang).find((c) => c.key === String(req.query.col || ''));
     if (!col) return res.status(400).json({ code: 'BAD_COLUMN', message: 'Esa columna no existe en el registro.' });
+    res.json(regColumnUsage(req, registry, col, lang));
+});
+// Los análisis ACTIVOS que usan una columna de un registro y cómo (lo comparten el aviso del tipo de dato y el del cambio de papel). col = una columna de analysisSources.describe (su `key` es la clave estable, `sid`).
+// Los nombres los ve quien tiene el Análisis en su árbol o es administrador del cliente; los demás reciben solo cuántos son. Devuelve { col, count, names, analyses }.
+function regColumnUsage(req, registry, col, lang) {
+    const { clientId, isTestAccount } = req.user;
     const sees = !!req.user.isClientAdmin || isTupleGranted(getUserEffectiveGrants(req.user.sub), 'analysis', 'an-area-supply-chain', 'cat-analisis-manuales/cat-analisis-manuales-lista');
-    if (col.kind !== 'text') return res.json({ col: col.key, count: 0, names: sees, analyses: [] });
+    if (col.kind !== 'text') return { col: col.key, count: 0, names: sees, analyses: [] };
     const regs = regClientRegistries(clientId, isTestAccount);
     const registryKeys = regs.map((r) => r.key);
     const labels = new Map(); // el nombre de las columnas de cada archivo, solo de los archivos que hacen falta
@@ -8462,8 +8468,8 @@ app.get('/api/business/manual-registries/:key/columns/usage', requireAuth, (req,
         analyses.push({ id: a.id, name: a.name, design: checked.design });
     }
     const used = analysisUsage.findUsage(analyses, registry.key, col.key, labelOf);
-    res.json({ col: col.key, count: used.length, names: sees, analyses: sees ? used : [] });
-});
+    return { col: col.key, count: used.length, names: sees, analyses: sees ? used : [] };
+}
 // El contorno de UNA clasificación de un registro de tabla libre (el ⋮ de su franja): se guarda con el formato del registro y baja al Excel.
 ['put', 'delete'].forEach((method) => {
     app[method]('/api/business/manual-registries/:key/format/class', requireAuth, (req, res) => {

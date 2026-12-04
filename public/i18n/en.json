@@ -6981,6 +6981,18 @@
     "regRoleGoData": "Yes, change to data",
     "regRoleGoAnyway": "Continue anyway",
     "regRoleTakes": "It takes a few seconds.",
+    "regRoleUseHeadNote": "· changing the role does not modify them",
+    "regRoleUseSame": "No change: it reads it the same",
+    "regRoleUseNoteKey": "An analysis reads the same column with the same values: nothing it shows or adds up changes. Only in a new analysis will “{name}” now be suggested as a key.",
+    "regRoleUseNoteData": "An analysis reads the same column with the same values: nothing it shows or adds up changes. Only in a new analysis will “{name}” no longer be suggested as a key.",
+    "regRoleUseNoNames": "Your account has no access to Analysis, so their names are not shown. Changing the role does not modify them.",
+    "regRoleNextTitle": "Before the next load",
+    "regRoleNextKeys": "The key of this record will be:",
+    "regRoleNextGone": "No longer part of the key",
+    "regRoleNextTextKey": "When you load an Excel file, mark all of the above as Key. If “{name}” goes as Data, those rows do not match the {n} that are already there and are added as new rows.",
+    "regRoleNextTextKey1": "When you load an Excel file, mark all of the above as Key. If “{name}” goes as Data, that row does not match the one that is already there and is added as a new row.",
+    "regRoleNextTextData": "When you load an Excel file, mark only the ones above as Key and “{name}” as Data. If “{name}” goes as Key, those rows do not match the {n} that are already there and are added as new rows.",
+    "regRoleNextTextData1": "When you load an Excel file, mark only the ones above as Key and “{name}” as Data. If “{name}” goes as Key, that row does not match the one that is already there and is added as a new row.",
     "regRoleUnderstood": "Got it",
     "regRoleClashTitle": "Not yet: {n} rows would end up with the same key as another.",
     "regRoleClashText": "Today they differ only by “{name}”. If “{name}” stops being a key, they would merge and one of each pair would be lost. Nothing was changed.",
@@ -19939,6 +19951,14 @@
     "regColumnaUso": {
       "what": "When a key or data column is used by an ACTIVE analysis, this says which ones (if your account has Analysis) and how they use it: as the analysis key, linked with a key from another file, in a condition (“And only the rows where…”), as the value that is added up, or as a description in the base columns. The amber label warns that changing the type MAY change which keys link, which rows are added up or what is added up; the green one, that it only changes how it looks or is sorted. The notice shows when the menu opens, before anything is changed, and is informational only: the type is saved as always. A deactivated analysis does not count; if nobody uses the column nothing shows. Anyone without Analysis in their tree sees only how many there are. Analyses read with the new type from their next extraction (“Live” ones, from the moment it is saved); versions already saved do not change, and to undo it just set the previous type again.",
       "example": "“Expiry date” › Data type: Date → “2 analyses use it”: “Expiries by site · Condition on the column “Expires” · May change which rows are added up”"
+    },
+    "regRoleUso": {
+      "what": "When you change the role of a column (Key or Data), this says which ACTIVE analyses use it and how: as the analysis key, linked to another file, in a condition, as the value that is added up or as a description. Changing the role does NOT modify them: they read the same column with the same values. The only thing that follows the role is the key suggestion of a NEW analysis. Names are shown only to people who have Analysis in their tree; everyone else sees how many there are.",
+      "example": "“Lot” goes from Data to Key → “2 analyses use it”: “Several VA · Linked with the key “Lot” · No change: it reads it the same”."
+    },
+    "regRoleProxima": {
+      "what": "The key of each row is the columns marked as Key when it was loaded. This line says what the key of the record will be after the change. When you load an Excel file, mark the same columns as Key: with others, the rows do not match the ones already there and are added as new rows (the load review says so under “New rows” before you confirm). It does not show if the record has no rows yet.",
+      "example": "The key becomes Site · Code · Lot: in the next Excel mark all three as Key; if “Lot” goes as Data, new rows are added."
     },
     "anTipoEtiqueta": {
       "what": "The small label next to a column name says the data type it has in Registros Información (Number, Text, Date, Date and time or Time): that is how the Analysis reads it when linking a key, setting a condition or adding up its value. A column on Automatic has no label. It is informational only: the type is changed in Registros Información, in the column’s ⋮ menu.",

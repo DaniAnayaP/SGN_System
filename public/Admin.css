@@ -12410,6 +12410,19 @@ body.dark-mode .reg-colbox-typenote.reg-colbox-warn{ color: #f1d08a; background:
 /* «Aviso al cambiar el tipo de dato» (Daniel, 2026-12-03): los análisis activos que usan la columna, debajo de la nota del tipo. Etiqueta ámbar = puede cambiar qué llaves ligan / qué renglones se suman; verde = solo cómo se ve u ordena */
 .reg-colbox-use{ display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; border: 1px dashed var(--color-border, #e3d4e6); border-radius: 0.6rem; padding: 0.45rem 0.6rem; font-size: 0.72rem; line-height: 1.3; }
 .reg-colbox-use[hidden]{ display: none; }
+/* «Aviso al cambiar el papel» (2026-12-04): en la revisión del papel el bloque de análisis es el mismo del ⋮ pero a tamaño de ventana, y «Antes de la próxima carga» es un aviso ámbar con la llave que quedará */
+.reg-role-use{ font-size: 0.8rem; margin-top: 0.1rem; }
+.reg-role-use .reg-use-head b{ font-size: 0.82rem; } .reg-role-use .reg-use-a b{ font-size: 0.8rem; } .reg-role-use .reg-use-eff{ font-size: 0.66rem; }
+.reg-role-next{ display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; padding: 0.55rem 0.7rem; border-radius: 0.7rem; font-size: 0.8rem; line-height: 1.35; border: 1.5px solid #b57a05; background: color-mix(in srgb, #b57a05 14%, var(--color-surface, #fff)); }
+.reg-role-next > b{ font-size: 0.82rem; color: #8a5a00; }
+.reg-role-keys{ display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.reg-role-key{ display: inline-block; max-width: 100%; border-radius: 999px; padding: 0.05rem 0.65rem; font-size: 0.76rem; font-weight: 600; overflow-wrap: anywhere; color: #1f6f78; background: #d8eef0; }
+.reg-role-key.is-new{ outline: 2px solid var(--color-accent, #d96ecf); outline-offset: 1px; }
+.reg-role-key.is-gone{ color: #66707f; background: #e6e9f0; text-decoration: line-through; }
+body.dark-mode .reg-role-next > b{ color: #f1d08a; }
+body.dark-mode .reg-role-next{ background: color-mix(in srgb, #b57a05 22%, var(--color-surface, #271e30)); }
+body.dark-mode .reg-role-key{ color: #8fd6de; background: #1d3b3f; }
+body.dark-mode .reg-role-key.is-gone{ color: #b6bfd1; background: #33384a; }
 .reg-use-head{ display: flex; align-items: baseline; gap: 0.35rem; flex-wrap: wrap; }
 .reg-use-head b{ font-size: 0.76rem; }
 .reg-use-head span{ opacity: 0.75; }

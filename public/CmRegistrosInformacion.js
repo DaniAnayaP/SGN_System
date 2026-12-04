@@ -1070,6 +1070,36 @@ function errorTextOf(err) {
 // ---- El panel que REVISA un cambio de papel (llave o dato) lo comparten la ventana «Columnas del registro» y el ⋮ de la columna (Daniel, 2026-12-03). c = { id, name, role }, r = { to, step, chk, err }. No cambia nada: solo cuenta lo que pasaría. ----
 const roleNameOf = (r) => t(r === 'key' ? 'main.regRoleKey' : 'main.regRoleData');
 const plural = (key, n, params) => t(n === 1 ? `${key}1` : key, params); // singular («1 renglón») o plural
+// «Cómo la usa» un análisis una columna: lo comparten el aviso del tipo de dato (el ⋮) y el del cambio de papel (la revisión de abajo).
+const USE_NAMES_MAX = 3;
+const useQuoted = (names) => { const list = names.slice(0, USE_NAMES_MAX).map((x) => `«${x}»`).join(', '); return names.length > USE_NAMES_MAX ? `${list} ${t('main.regUseMore', { n: names.length - USE_NAMES_MAX })}` : list; };
+const useText = (u) => {
+    if (u.kind === 'desc') return t('main.regUseK_desc');
+    const names = u.names || [];
+    return t(u.kind === 'cond' ? (names.length === 1 ? 'main.regUseK_cond1' : 'main.regUseK_cond') : `main.regUseK_${u.kind}`, { names: useQuoted(names) });
+};
+// «Aviso al cambiar el papel» (Daniel, 2026-12-04, «Sí a las recomendaciones»): dos bloques de la revisión, antes del botón de confirmar. Solo informan; no cambian lo que se guarda.
+// 1) los análisis ACTIVOS que usan ESA columna (k.usage; sin nombres si la cuenta no tiene el Análisis): leen la misma columna con los mismos valores, así que no cambian; solo la propuesta de un análisis NUEVO sigue al papel.
+function roleUseHtml(c, k, toKey) {
+    const u = k.usage;
+    if (!u || !u.count) return '';
+    const head = `<div class="reg-use-head"><b>${esc(plural('main.regUseHead', u.count, { n: num(u.count) }))}</b><span>${esc(t('main.regRoleUseHeadNote'))}</span></div>`;
+    const wrap = (inner) => `<div class="reg-colbox-use reg-role-use" role="status" aria-label="${esc(t('main.regUseAria'))}" data-help-key="regRoleUso">${head}${inner}</div>`;
+    if (!u.names) return wrap(`<p class="reg-use-note reg-use-alone">${esc(t('main.regRoleUseNoNames'))}</p>`);
+    const name = (k.column && k.column.name) || c.name;
+    const items = (u.analyses || []).map((a) => `<div class="reg-use-a"><b>${esc(a.name)}</b>${a.uses.map((x) => `<span>${esc(useText(x))}</span>`).join('')}<div class="reg-use-effs"><span class="reg-use-eff e-lo">${esc(t('main.regRoleUseSame'))}</span></div></div>`).join('');
+    return wrap(`${items}<p class="reg-use-note">${esc(t(toKey ? 'main.regRoleUseNoteKey' : 'main.regRoleUseNoteData', { name }))}</p>`);
+}
+// 2) «Antes de la próxima carga»: la llave que quedará en el registro (k.keyAfter, en el orden de la tabla). Una carga con otras columnas de llave no empata con los renglones de hoy y los agrega como nuevos.
+// Si el registro no tiene renglones todavía no hay nada que empatar y no sale.
+function roleNextHtml(c, k, toKey) {
+    const n = Number(k.rows) || 0;
+    const keys = Array.isArray(k.keyAfter) ? k.keyAfter : [];
+    if (!n || !keys.length) return '';
+    const name = (k.column && k.column.name) || c.name;
+    const chips = keys.map((x) => `<span class="reg-role-key${toKey && x === name ? ' is-new' : ''}">${esc(x)}</span>`).join('') + (toKey ? '' : `<span class="reg-role-key is-gone" title="${esc(t('main.regRoleNextGone'))}">${esc(name)}</span>`);
+    return `<div class="reg-role-next" role="note" data-help-key="regRoleProxima"><b>${esc(t('main.regRoleNextTitle'))}</b><span>${esc(t('main.regRoleNextKeys'))}</span><div class="reg-role-keys">${chips}</div><span>${esc(plural(toKey ? 'main.regRoleNextTextKey' : 'main.regRoleNextTextData', n, { name, n: num(n) }))}</span></div>`;
+}
 function roleReviewHtml(c, r) {
     const toKey = r.to === 'key';
     const head = `<h4>${esc(t('main.regRoleTitle', { name: c.name, from: roleNameOf(c.role), to: roleNameOf(r.to) }))}</h4>`;
@@ -1081,7 +1111,8 @@ function roleReviewHtml(c, r) {
     else if (r.step === 'error') inner = `${box('bad', r.err, '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel" data-help-key="regInfo_understood">${esc(t('main.regRoleUnderstood'))}</button></div>`;
     else {
         const k = r.chk;
-        const lines = `<ul><li>${esc(plural(toKey ? 'main.regRoleRowsKey' : 'main.regRoleRowsData', k.changing, { n: num(k.changing), name: c.name }))}</li><li>${esc(t('main.regRoleNoMerge'))}</li>${k.analyses && k.analyses.length ? `<li>${esc(t(k.analyses.length === 1 ? 'main.regRoleAnalyses1' : 'main.regRoleAnalyses', { n: num(k.analyses.length), names: k.analyses.slice(0, 4).join(', ') }))}</li>` : ''}</ul>`;
+        const lines = `<ul><li>${esc(plural(toKey ? 'main.regRoleRowsKey' : 'main.regRoleRowsData', k.changing, { n: num(k.changing), name: c.name }))}</li><li>${esc(t('main.regRoleNoMerge'))}</li></ul>`;
+        const aviso = `${roleUseHtml(c, k, toKey)}${roleNextHtml(c, k, toKey)}`; // «Aviso al cambiar el papel»: solo cuando se puede cambiar (si se bloquea no hay nada que avisar)
         if (k.clash > 0) {
             const exRows = (k.examples || []).map((x) => `<tr><td class="reg-cm-mono">${esc(x.key)}</td><td>${esc(x.values.map((v) => (v === '' ? '—' : v)).join(' · '))}</td></tr>`).join('');
             inner = `<div class="reg-cm-res is-bad"><b>${esc(plural('main.regRoleClashTitle', k.clash, { n: num(k.clash) }))}</b><span>${esc(t('main.regRoleClashText', { name: c.name }))}</span></div>`
@@ -1089,8 +1120,8 @@ function roleReviewHtml(c, r) {
                 + `<p class="reg-cm-note">${esc(t('main.regRoleClashNote', { shown: num((k.examples || []).length), n: num(k.clash) }))}</p>`
                 + `<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-xl" data-help-key="regInfo_roleXl">${esc(t('main.regRoleDownload'))}</button>${cancel}</div>`;
         } else if (k.noKey > 0) inner = `${box('bad', t('main.regRoleErr_FLEX_LAST_KEY'), '')}<div class="reg-cm-rev-act"><button type="button" class="btn btn-secondary" data-cm="role-cancel" data-help-key="regInfo_understood">${esc(t('main.regRoleUnderstood'))}</button></div>`;
-        else if (k.empty > 0) inner = `<div class="reg-cm-res is-warn"><b>${esc(plural('main.regRoleEmptyTitle', k.empty, { n: num(k.empty), name: c.name }))}</b><span>${esc(t('main.regRoleEmptyText'))}</span>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go-anyway" data-help-key="regInfo_roleGoAnyway">${esc(t('main.regRoleGoAnyway'))}</button>${cancel}</div>`;
-        else inner = `<div class="reg-cm-res is-ok"><b>${esc(t('main.regRoleOkTitle'))}</b>${lines}</div><div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go" data-help-key="regInfo_roleGo">${esc(t(toKey ? 'main.regRoleGoKey' : 'main.regRoleGoData'))}</button>${cancel}<span class="reg-cm-note">${esc(t('main.regRoleTakes'))}</span></div>`;
+        else if (k.empty > 0) inner = `<div class="reg-cm-res is-warn"><b>${esc(plural('main.regRoleEmptyTitle', k.empty, { n: num(k.empty), name: c.name }))}</b><span>${esc(t('main.regRoleEmptyText'))}</span>${lines}</div>${aviso}<div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go-anyway" data-help-key="regInfo_roleGoAnyway">${esc(t('main.regRoleGoAnyway'))}</button>${cancel}</div>`;
+        else inner = `<div class="reg-cm-res is-ok"><b>${esc(t('main.regRoleOkTitle'))}</b>${lines}</div>${aviso}<div class="reg-cm-rev-act"><button type="button" class="btn" data-cm="role-go" data-help-key="regInfo_roleGo">${esc(t(toKey ? 'main.regRoleGoKey' : 'main.regRoleGoData'))}</button>${cancel}<span class="reg-cm-note">${esc(t('main.regRoleTakes'))}</span></div>`;
     }
     return `<div class="reg-cm-rev" id="reg-cm-rev" role="region" aria-label="${esc(t('main.regRoleRegion'))}">${head}${inner}</div>`;
 }
@@ -1199,13 +1230,6 @@ function columnBoxNode(current, ctl) {
     const useBox = wrap.querySelector('.reg-colbox-use');
     if (useBox) {
         const EFF = { key: 'keys', link: 'keys', cond: 'rows', value: 'sum', desc: 'look' };
-        const NAMES_MAX = 3;
-        const quoted = (names) => { const list = names.slice(0, NAMES_MAX).map((x) => `«${x}»`).join(', '); return names.length > NAMES_MAX ? `${list} ${t('main.regUseMore', { n: names.length - NAMES_MAX })}` : list; };
-        const useText = (u) => {
-            if (u.kind === 'desc') return t('main.regUseK_desc');
-            const names = u.names || [];
-            return t(u.kind === 'cond' ? (names.length === 1 ? 'main.regUseK_cond1' : 'main.regUseK_cond') : `main.regUseK_${u.kind}`, { names: quoted(names) });
-        };
         const paintUsage = (out) => {
             const n = Number(out && out.count) || 0;
             if (!n) { useBox.hidden = true; return; }
