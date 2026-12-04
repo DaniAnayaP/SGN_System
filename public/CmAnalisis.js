@@ -2442,6 +2442,7 @@ async function queryRows(sameRows) {
         ensureEmpty(FILE_TABLE, body.columns.length);
         if (wrapper) wrapper.scrollTop = 0;
         updateFileNote();
+        if (Dashboard.refreshColumnFilterIndicators) Dashboard.refreshColumnFilterIndicators(FILE_TABLE, { fresh: true }); // llegaron los renglones: la franja de filtros vuelve a decir cuántos son
         if (!sameRows && Dashboard.refreshTotalsRow) Dashboard.refreshTotalsRow(FILE_TABLE);
     } catch (err) {
         console.error('Análisis: failed to query the rows', err);
@@ -2828,7 +2829,7 @@ async function loadFile() {
         if (first && Dashboard.initDataTableColumns) Dashboard.initDataTableColumns(wrapper, 1);
         if (first && Dashboard.registerPartialTable) Dashboard.registerPartialTable(FILE_TABLE, { isComplete: () => !st.data || !st.view || st.drawn >= st.view.length, loadAll: drawAllFileRows, dataMode: true, sortRows: setFileSort, rowIndexes: () => (st.view || []).slice() });
         // el filtro por columna y sus listas de valores los resuelve el servidor sobre todos los renglones (queryRows, fileColumnValues)
-        if (first && Dashboard.registerServerFilteredTable) Dashboard.registerServerFilteredTable(FILE_TABLE, { onChange: (spec) => { st.cf = spec; queryRows(); }, getValues: fileColumnValues });
+        if (first && Dashboard.registerServerFilteredTable) Dashboard.registerServerFilteredTable(FILE_TABLE, { onChange: (spec) => { st.cf = spec; queryRows(); }, getValues: fileColumnValues, counts: () => ({ shown: st.data ? st.data.total : null }) }); // counts: lo que dice la franja «Filtros activos» (cuántos renglones dejan los filtros)
         // la fila de totales (Daniel, 2026-11-27): el servidor suma y cuenta TODOS los renglones que pasan el filtro y la búsqueda
         if (first && Dashboard.registerTotalsRow) Dashboard.registerTotalsRow(FILE_TABLE, { scope: () => String(st.id), canUse: () => !!st.canTotals, isNumeric: (key) => st.numCols.has(key), rowsInfo: fileTotalsInfo, compute: computeFileTotals });
         watchFileScroll(wrapper);

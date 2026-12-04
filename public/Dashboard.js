@@ -5932,7 +5932,7 @@ function serverFilterSpec(state) {
 function registerServerFilteredTable(tableId, opts) {
     const state = dataTableColumnState.get(tableId);
     if (!state) return;
-    state.serverFilter = { onChange: opts.onChange, getValues: opts.getValues, lastKey: JSON.stringify(serverFilterSpec(state)), values: new Map(), excl: new Map(), avail: new Map(), pending: new Set(), timer: null };
+    state.serverFilter = { onChange: opts.onChange, getValues: opts.getValues, counts: opts.counts, countStale: false, lastKey: JSON.stringify(serverFilterSpec(state)), values: new Map(), excl: new Map(), avail: new Map(), pending: new Set(), timer: null };
 }
 // Filtros encadenados de una tabla con filtros del servidor: los filtros de LAS DEMÁS columnas (el mismo formato que serverFilterSpec) o null si no hay ninguno. getValues(key, { cf }) pide solo los valores que quedan con ellos.
 function otherColumnsSpec(state, key) {
@@ -5984,9 +5984,11 @@ function applyServerColumnFilters(tableId, state) {
         const empty = !Object.keys(spec.f).length && !Object.keys(spec.r).length && !spec.x;
         clearTimeout(sf.timer);
         sf.timer = setTimeout(() => sf.onChange(empty ? null : spec), empty ? 0 : 300); // quitar los filtros es de un toque; al escribir se espera a que termine
+        sf.countStale = true; // la franja no dice cuántos renglones hasta que lleguen los nuevos (la pantalla avisa con refreshColumnFilterIndicators(tableId, { fresh: true }))
     }
     refreshSavedSearchPillForTable(tableId);
     refreshPanelColumnFilters(tableId);
+    refreshColumnFilterIndicators(tableId);
 }
 function applyColumnValueFilters(tableId) {
     const state = dataTableColumnState.get(tableId);
@@ -6003,6 +6005,7 @@ function applyColumnValueFilters(tableId) {
         rows.forEach((tr) => tr.classList.remove('data-table-row-col-filtered'));
         refreshSavedSearchPillForTable(tableId);
         refreshPanelColumnFilters(tableId);
+        refreshColumnFilterIndicators(tableId);
         return;
     }
     rows.forEach((tr) => {
@@ -6010,10 +6013,212 @@ function applyColumnValueFilters(tableId) {
     });
     refreshSavedSearchPillForTable(tableId);
     refreshPanelColumnFilters(tableId);
+    refreshColumnFilterIndicators(tableId);
 }
 
 function updateColumnFilterIndicator(th, active) {
     th.classList.toggle('data-table-col-filter-active', active);
+}
+
+// ---------------------------------------------------------------------------
+// Indicador de filtro activo (Daniel, 2026-12-04, «Sí a las recomendaciones»): tres señales que solo aparecen con un filtro de columna puesto.
+//   A. En la columna: el embudo va relleno dentro de un círculo de color, el encabezado se tiñe y, al pasar el cursor, dice qué filtra («Filtrada: GCDCH (1 de 2 valores)»).
+//   B. La franja «Filtros activos» arriba de la tabla (dentro de su marco): «X de Y renglones», un botón por filtro con su × y «Quitar todos».
+//   C. El número de columnas filtradas en la palabra «Búsqueda» de la barra (donde antes solo había un puntito).
+// La × y «Quitar todos» solo quitan filtros de COLUMNA: no tocan el orden, las columnas ocultas, el panel de «Filtro» de arriba ni la búsqueda guardada.
+// Todo sale de lo que ya guarda el motor (state.columnFilters / state.columnRules), así que sirve igual a las tablas del cliente, a las del servidor y a las externas, y se vuelve a calcular en cada applyColumnValueFilters.
+// Una tabla con filtros del servidor dice «N renglones» (los que dejan los filtros): la pantalla lo da con registerServerFilteredTable({ counts }) y avisa que llegaron datos con refreshColumnFilterIndicators(tableId, { fresh: true }).
+// ---------------------------------------------------------------------------
+// Las columnas con un filtro puesto (casillas o regla), en el orden de los encabezados.
+function activeColumnFilters(state) {
+    const active = new Set(state.columnFilters.keys());
+    state.columnRules.forEach((rule, key) => { if (isColumnRuleActive(rule)) active.add(key); });
+    const ordered = [];
+    Array.from(getHeaderRow(state.table)?.cells || []).forEach((th) => {
+        const key = th.dataset.col;
+        if (key && active.has(key)) { ordered.push(key); active.delete(key); }
+    });
+    return [...ordered, ...active]; // las que ya no tienen encabezado (columna quitada) van al final
+}
+// Una lista corta para un botón: los dos primeros y «+N» de los demás («GCDCH, GPA +2»).
+function shortValueList(values) {
+    const shown = values.map((v) => (v === '' ? '—' : v));
+    return `${shown.slice(0, 2).join(', ')}${shown.length > 2 ? ` +${shown.length - 2}` : ''}`;
+}
+// Si lo marcado es «casi todo» (faltan uno o dos valores y son menos que los marcados), dice cuáles se dejaron fuera: «todos menos Cadena X» dice más que una lista de los que se ven. null = no aplica o no se conoce la lista completa.
+function excludedColumnValues(tableId, state, key, set) {
+    let all = null;
+    if (state.serverFilter) { const served = state.serverFilter.values.get(key); if (served && served.complete !== false) all = served.values; } // sin la lista del servidor no se adivina
+    else all = getColumnDistinctValues(tableId, key);
+    if (!all || !all.length) return null;
+    const missing = all.filter((v) => !set.has(v));
+    return missing.length && missing.length <= 2 && missing.length < set.size ? missing : null;
+}
+// Lo que filtra una columna, en una frase corta: «contiene «109»», «GCDCH», «GCDCH, GPA +2», «todos menos Cadena X».
+function describeColumnFilter(tableId, state, key) {
+    const bits = [];
+    const rule = state.columnRules.get(key);
+    if (isColumnRuleActive(rule)) bits.push(describeRuleLine(rule));
+    const set = state.columnFilters.get(key);
+    if (set) {
+        const except = set.size > 2 ? excludedColumnValues(tableId, state, key, set) : null;
+        if (!set.size) bits.push(t('main.filterStripNone'));
+        else bits.push(except ? t('main.filterStripExcept', { values: shortValueList(except) }) : shortValueList(Array.from(set)));
+    }
+    return bits.join(', ');
+}
+// El texto del embudo filtrado. withTotal = agrega «(1 de 2 valores)», que cuesta leer todos los valores de la columna: solo al pasar el cursor.
+function columnFilterTipText(tableId, state, key, withTotal) {
+    const text = describeColumnFilter(tableId, state, key);
+    const set = state.columnFilters.get(key);
+    let total = 0;
+    if (withTotal && set && !isColumnRuleActive(state.columnRules.get(key))) {
+        if (state.serverFilter) { const served = state.serverFilter.values.get(key); total = served && served.complete !== false ? served.values.length : 0; } // sin lista cargada no se inventa el total
+        else total = getColumnDistinctValues(tableId, key).length;
+    }
+    return t('main.colFilterTip', { text: total ? t('main.colFilterTipOf', { text, count: String(set.size), total: String(total) }) : text });
+}
+// El embudo de un encabezado: relleno (bxs) y con su texto cuando la columna está filtrada; el de siempre cuando no. El `title` que pone esta función no lo toca HoverNames.js (le quitamos su data-auto-title).
+function syncColumnFilterTrigger(th, tableId, state, active, withTotal) {
+    const btn = th.querySelector('.data-table-col-filter-trigger');
+    if (!btn) return;
+    const icon = btn.querySelector('i');
+    if (icon) { icon.classList.toggle('bxs-filter-alt', active); icon.classList.toggle('bx-filter-alt', !active); }
+    const base = t('main.filterColumn');
+    if (active) {
+        const tip = columnFilterTipText(tableId, state, th.dataset.col, withTotal);
+        btn.removeAttribute('data-auto-title');
+        btn.title = tip;
+        btn.setAttribute('aria-label', `${base}. ${tip}`);
+        btn.dataset.filterTip = '1';
+    } else if (btn.dataset.filterTip) {
+        btn.removeAttribute('title');
+        btn.setAttribute('aria-label', base);
+        delete btn.dataset.filterTip;
+    }
+}
+// Cuántos renglones se ven de los que hay: en una tabla del cliente se cuentan las filas dibujadas (sin las que esconde el panel de «Filtro» de la pantalla); en una del servidor la pantalla dice cuántos dejan los filtros (o null si no lo sabe).
+function columnFilterRowCounts(state) {
+    const sf = state.serverFilter;
+    if (sf) {
+        if (sf.countStale) return null; // ya se pidieron renglones nuevos: el número de antes ya no vale
+        const c = typeof sf.counts === 'function' ? sf.counts() : null;
+        return c && Number.isFinite(c.shown) ? { shown: c.shown, total: Number.isFinite(c.total) ? c.total : null } : null;
+    }
+    let shown = 0;
+    let total = 0;
+    Array.from(state.table?.tBodies[0]?.rows || []).forEach((tr) => {
+        if (tr.hidden || (tr.cells.length === 1 && tr.cells[0].classList.contains('data-table-empty-cell'))) return;
+        total += 1;
+        if (!tr.classList.contains('data-table-row-col-filtered')) shown += 1;
+    });
+    return { shown, total };
+}
+// Quita el filtro de UNA columna (la × de su botón en la franja): lo mismo que hace «Todos» en su menú.
+function clearColumnFilter(tableId, key) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state) return;
+    state.columnFilters.delete(key);
+    state.columnRules.delete(key);
+    state.panelDrafts?.delete(key);
+    state.serverFilter?.excl.delete(key);
+    closeColumnFilterMenu();
+    applyColumnValueFilters(tableId);
+}
+// «Quitar todos»: los filtros de TODAS las columnas (no el panel de «Filtro» de arriba, el orden ni la búsqueda guardada).
+function clearAllColumnFilters(tableId) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state) return;
+    state.columnFilters.clear();
+    state.columnRules.clear();
+    state.panelDrafts?.clear();
+    state.serverFilter?.excl.clear();
+    closeColumnFilterMenu();
+    applyColumnValueFilters(tableId);
+}
+// La franja «Filtros activos»: primer hijo del marco de la tabla (así no mueve la barra de iconos, que otras pantallas acomodan a su manera) y solo existe mientras hay un filtro.
+function drawColumnFilterStrip(tableId, state, keys) {
+    const wrapper = state.wrapper;
+    if (!wrapper || !wrapper.classList.contains('data-table-wrapper')) return;
+    let strip = wrapper.querySelector(':scope > .data-table-filterstrip');
+    if (!keys.length) { strip?.remove(); return; }
+    if (!strip) {
+        strip = document.createElement('div');
+        strip.className = 'data-table-filterstrip';
+        strip.dataset.helpKey = 'filterStrip';
+        strip.setAttribute('role', 'group');
+        wrapper.insertBefore(strip, wrapper.firstChild);
+    }
+    strip.setAttribute('aria-label', t('main.filterStripTitle'));
+    strip.textContent = '';
+    const title = document.createElement('span');
+    title.className = 'data-table-filterstrip-title';
+    const icon = document.createElement('i');
+    icon.className = 'bx bxs-filter-alt';
+    icon.setAttribute('aria-hidden', 'true');
+    const titleText = document.createElement('span');
+    titleText.textContent = t('main.filterStripTitle');
+    title.append(icon, titleText);
+    strip.appendChild(title);
+    const counts = columnFilterRowCounts(state);
+    if (counts) {
+        const fmt = (n) => Number(n).toLocaleString('en-US');
+        const count = document.createElement('span');
+        count.className = 'data-table-filterstrip-count';
+        count.textContent = counts.total == null
+            ? (counts.shown === 1 ? t('main.filterStripOne') : t('main.filterStripOnly', { shown: fmt(counts.shown) }))
+            : t('main.filterStripOf', { shown: fmt(counts.shown), total: fmt(counts.total) });
+        strip.appendChild(count);
+    }
+    const chips = document.createElement('span');
+    chips.className = 'data-table-filterstrip-chips';
+    keys.forEach((key) => {
+        const label = columnLabelOf(state, key);
+        const text = describeColumnFilter(tableId, state, key);
+        const chip = document.createElement('span');
+        chip.className = 'data-table-fchip';
+        chip.dataset.helpKey = 'filterStripChip';
+        chip.title = `${label}: ${text}`;
+        const name = document.createElement('small');
+        name.textContent = label;
+        const value = document.createElement('b');
+        value.textContent = text;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'data-table-fchip-x';
+        remove.dataset.helpKey = 'filterStripRemove';
+        remove.textContent = '×';
+        remove.title = t('main.filterStripRemove', { label });
+        remove.setAttribute('aria-label', t('main.filterStripRemove', { label }));
+        remove.addEventListener('click', () => clearColumnFilter(tableId, key));
+        chip.append(name, value, remove);
+        chips.appendChild(chip);
+    });
+    strip.appendChild(chips);
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.className = 'data-table-filterstrip-clear';
+    clear.dataset.helpKey = 'filterStripClear';
+    clear.textContent = t('main.filterStripClearAll');
+    clear.addEventListener('click', () => clearAllColumnFilters(tableId));
+    strip.appendChild(clear);
+}
+// Pone al día las tres señales de una tabla. fresh = la pantalla del servidor ya recibió los renglones nuevos (el número de la franja vuelve a valer).
+function refreshColumnFilterIndicators(tableId, opts) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state || !state.table) return;
+    if (opts && opts.fresh && state.serverFilter) state.serverFilter.countStale = false;
+    const keys = activeColumnFilters(state);
+    const on = new Set(keys);
+    Array.from(getHeaderRow(state.table)?.cells || []).forEach((th) => {
+        const key = th.dataset.col;
+        if (!key) return;
+        updateColumnFilterIndicator(th, on.has(key));
+        syncColumnFilterTrigger(th, tableId, state, on.has(key), false);
+    });
+    drawColumnFilterStrip(tableId, state, keys);
+    const zoom = state.wrapper?.previousElementSibling;
+    if (zoom?.classList?.contains('data-table-zoom')) refreshToolbarDots(zoom);
 }
 
 function closeColumnFilterMenu() {
@@ -6768,6 +6973,10 @@ function attachColumnFilterTrigger(th, tableId) {
     btn.setAttribute('aria-label', t('main.filterColumn'));
     btn.setAttribute('data-help-key', 'filterColumn');
     btn.innerHTML = '<i class="bx bx-filter-alt" aria-hidden="true"></i>';
+    // filtrada: el texto del cursor trae también «(1 de 2 valores)», que cuesta leer los valores de la columna, por eso solo al llegar (y con el teclado)
+    const refreshTip = () => { if (btn.dataset.filterTip) syncColumnFilterTrigger(th, tableId, dataTableColumnState.get(tableId), true, true); };
+    btn.addEventListener('pointerenter', refreshTip);
+    btn.addEventListener('focus', refreshTip);
     btn.addEventListener('click', (event) => {
         event.stopPropagation();
         // los valores del menú salen de las filas dibujadas: con una tabla parcial (registerPartialTable) se dibuja primero el resto
@@ -6781,6 +6990,7 @@ function attachColumnFilterTrigger(th, tableId) {
 document.addEventListener('dashboard:language-changed', () => {
     dataTableColumnState.forEach((state, tableId) => {
         Array.from(getHeaderRow(state.table)?.cells || []).forEach((th) => { attachColumnFilterTrigger(th, tableId); syncColumnCollapseButton(th, state); syncColumnFormatButton(th, state); });
+        refreshColumnFilterIndicators(tableId); // la franja y el texto del embudo siguen al idioma
     });
 });
 
@@ -11843,7 +12053,21 @@ function refreshToolbarDots(zoom) {
     zoom.querySelectorAll(`:scope > .${TOOLBAR_WORD_CLASS}`).forEach((word) => {
         const on = toolbarGroupActive(zoom, word.dataset.group);
         if (word.classList.contains('has-active') !== on) word.classList.toggle('has-active', on);
+        if (word.dataset.group === 'search') syncToolbarFilterCount(zoom, word);
     });
+}
+// «Búsqueda» dice con un número cuántas columnas tienen filtro (donde otros grupos solo llevan el puntito): Admin.css lo dibuja con data-filter-count.
+function syncToolbarFilterCount(zoom, word) {
+    const tableId = toolbarTableIdOf(zoom);
+    const state = tableId ? dataTableColumnState.get(tableId) : null;
+    const count = state && state.table ? activeColumnFilters(state).length : 0;
+    if (count) {
+        word.dataset.filterCount = String(count);
+        word.title = t(count === 1 ? 'main.filterBadgeOne' : 'main.filterBadgeMany', { count: String(count) });
+    } else if (word.dataset.filterCount) {
+        delete word.dataset.filterCount;
+        word.removeAttribute('title');
+    }
 }
 // Un solo vigilante para todas las tablas: cuando cambia un icono de una barra o el encabezado de una tabla (un filtro de columna), se vuelve a ver qué grupos llevan su puntito.
 let toolbarDotObserver = null;
@@ -19999,6 +20223,7 @@ window.Dashboard = {
     renderTableRowsInChunks,
     registerPartialTable,
     registerServerFilteredTable,
+    refreshColumnFilterIndicators,
     registerOriginalLayout,
     resetServerFilterValues,
     setColumnClassMeta,

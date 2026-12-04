@@ -11950,6 +11950,32 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
 .data-table-zoom-word:hover, .data-table-zoom-word:focus-visible{ background: var(--color-bg); color: var(--color-text-primary); }
 .data-table-zoom-word .bx{ font-size: 0.95rem; opacity: 0.7; }
 .data-table-zoom-word.has-active::after{ content: ""; position: absolute; top: -0.1rem; right: 0.15rem; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--color-accent, #d96ecf); border: 2px solid var(--color-surface); box-sizing: content-box; }
+/* Indicador de filtro activo (Daniel, 2026-12-04, «Sí a las recomendaciones»; ver Dashboard.js: refreshColumnFilterIndicators). Solo se ve con un filtro de columna puesto.
+   A. columna filtrada: el embudo va relleno (bxs) dentro de un círculo de color y el encabezado lleva una línea de color abajo (sin teñir el fondo: ahí van los colores de la clasificación de cada columna).
+   B. franja «Filtros activos» (primer hijo del marco de la tabla, pegada a la izquierda si la tabla es más ancha). C. el número en «Búsqueda», en lugar del puntito. */
+.data-table th.data-table-col-filter-active{ box-shadow: inset 0 -3px 0 var(--color-accent, #d96ecf); }
+.data-table th.data-table-col-filter-active .data-table-col-filter-trigger{ background: var(--color-accent, #d96ecf); color: #fff; border-radius: 50%; }
+.data-table th.data-table-col-filter-active .data-table-col-filter-trigger:hover{ filter: brightness(1.12); }
+.data-table-filterstrip{ position: sticky; left: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem 0.6rem; padding: 0.4rem 0.7rem; background: color-mix(in srgb, var(--color-accent, #d96ecf) 12%, var(--color-surface, #fff)); border-bottom: 1px solid color-mix(in srgb, var(--color-accent, #d96ecf) 40%, var(--color-border)); font-size: 0.78rem; color: var(--color-text-primary); }
+.data-table-filterstrip-title{ display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 700; white-space: nowrap; }
+.data-table-filterstrip-title .bx{ font-size: 1rem; color: var(--color-accent, #d96ecf); }
+.data-table-filterstrip-count{ padding-right: 0.6rem; border-right: 1px solid color-mix(in srgb, var(--color-accent, #d96ecf) 40%, var(--color-border)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.data-table-filterstrip-chips{ display: flex; flex-wrap: wrap; gap: 0.35rem; min-width: 0; flex: 1 1 auto; }
+.data-table-fchip{ display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; max-width: 24rem; padding: 0.1rem 0.25rem 0.1rem 0.6rem; border: 1px solid color-mix(in srgb, var(--color-accent, #d96ecf) 40%, var(--color-border)); border-radius: 999px; background: var(--color-surface, #fff); }
+.data-table-fchip small{ flex: none; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-secondary); }
+.data-table-fchip b{ min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.data-table-fchip-x{ flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.15rem; height: 1.15rem; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--color-accent, #d96ecf) 14%, var(--color-surface, #fff)); color: var(--color-text-secondary); font: inherit; font-size: 0.85rem; line-height: 1; cursor: pointer; }
+.data-table-fchip-x:hover, .data-table-fchip-x:focus-visible{ background: var(--color-accent, #d96ecf); color: #fff; }
+.data-table-filterstrip-clear{ margin-left: auto; padding: 0.1rem 0.25rem; border: 0; background: none; color: var(--color-text-primary); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; cursor: pointer; }
+.data-table-filterstrip-clear:hover, .data-table-filterstrip-clear:focus-visible{ color: var(--color-accent, #d96ecf); }
+.data-table-zoom-word.has-active[data-filter-count]::after{ content: attr(data-filter-count); display: flex; align-items: center; justify-content: center; top: -0.45rem; right: -0.3rem; box-sizing: border-box; width: auto; min-width: 1.1rem; height: 1.1rem; padding: 0 0.25rem; border-radius: 999px; color: #fff; font-size: 0.62rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px){
+    /* en el celular la franja baja a dos renglones: el título y el número arriba, los botones de cada filtro en su renglón y se desplazan de lado */
+    .data-table-filterstrip-chips{ order: 3; flex: 0 0 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.15rem; }
+    .data-table-fchip{ flex: none; }
+    .data-table-filterstrip-title span{ display: none; } /* queda el embudo (el grupo sigue llamándose «Filtros activos» para el lector de pantalla) y «Quitar todos» cabe en el primer renglón */
+    .data-table-filterstrip-count{ border-right: 0; padding-right: 0; }
+}
 .data-table-zoom-back{ flex: none; display: flex; align-items: center; justify-content: center; width: 1.7rem; height: 1.7rem; padding: 0; border: 1px dashed var(--color-border); border-radius: 50%; background: color-mix(in srgb, var(--color-accent, #d96ecf) 8%, var(--color-surface)); color: var(--color-text-secondary); font-size: 0.95rem; cursor: pointer; }
 .data-table-zoom-back:hover, .data-table-zoom-back:focus-visible{ border-style: solid; color: var(--color-text-primary); }
 .data-table-zoom-word[hidden], .data-table-zoom-back[hidden]{ display: none; }

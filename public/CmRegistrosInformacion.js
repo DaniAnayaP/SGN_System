@@ -586,7 +586,7 @@ function drawData() {
     }
     if (first && Dashboard.initDataTableColumns) Dashboard.initDataTableColumns(wrapper, 0);
     // el tipo de columna (Llave, Dato, Columna nueva) va ARRIBA y la clasificación que puso la persona (nombre y color) debajo, pegada al encabezado (Daniel, 2026-11-28; antes era al revés): es el orden natural de las dos bandas del motor de tablas
-    if (first && Dashboard.registerServerFilteredTable) Dashboard.registerServerFilteredTable(DATA_TABLE, { onChange: (spec) => { st.cf = spec; refreshData(); }, getValues: fetchColumnValues });
+    if (first && Dashboard.registerServerFilteredTable) Dashboard.registerServerFilteredTable(DATA_TABLE, { onChange: (spec) => { st.cf = spec; refreshData(); }, getValues: fetchColumnValues, counts: () => ({ shown: st.data ? st.data.total : null }) }); // counts: lo que dice la franja «Filtros activos» (cuántos renglones dejan los filtros)
     if (first && Dashboard.registerPartialTable) Dashboard.registerPartialTable(DATA_TABLE, { isComplete: () => !st.data || st.drawn >= st.data.rows.length, loadAll: drawAllRows });
     // la fila de totales (Daniel, 2026-11-27): el servidor suma y cuenta TODOS los renglones que pasan el texto y el filtro, no solo los dibujados
     if (first && Dashboard.registerTotalsRow) Dashboard.registerTotalsRow(DATA_TABLE, { scope: () => st.key || '', canUse: () => !!(st.data && st.data.canTotals), isNumeric: (key) => st.numCols.has(key), rowsInfo: () => { const n = st.data ? st.data.total : 0; return { count: n, total: n, filtered: !!(st.cf || st.text) }; }, compute: fetchTotals });
@@ -907,6 +907,7 @@ async function refreshData() {
         renderManage();
         renderUpdated();
         drawData();
+        if (Dashboard.refreshColumnFilterIndicators) Dashboard.refreshColumnFilterIndicators(DATA_TABLE, { fresh: true }); // llegaron los renglones: la franja de filtros vuelve a decir cuántos son
     } catch (err) {
         console.error('Registros: failed to load data', err);
         Dashboard.showToast(t('main.regLoadError'), 'error');
