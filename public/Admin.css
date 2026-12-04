@@ -11653,7 +11653,8 @@ th.data-table-col-filter-loading, .filter-col-ctl.data-table-col-filter-loading{
 .an-added-bar{ display: flex; flex-direction: column; gap: 0.6rem; margin: 0.4rem 0 0.7rem; }
 .an-added-bar:empty, .an-added-bar[hidden], .an-tools[hidden]{ display: none; }
 /* Análisis, pestaña Archivo: la barra de iconos de la tabla va en la MISMA fila que los botones (Daniel, 2026-11-27): la página es una fila que envuelve; los botones (#an-tools) y los iconos comparten el renglón y todo lo demás ocupa su propio renglón en su orden de siempre */
-body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout{ display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.6rem; }
+/* Los botones (#an-tools) y la barra de iconos (Diseño · Búsqueda · Generales) se alinean por ARRIBA (Daniel, 2026-12-04, «¿por qué estos botones no están alineados?»): con «center» la barra de iconos, que trae 0.75rem de margen abajo, quedaba más alta que los botones, que no lo traen. */
+body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout{ display: flex; flex-wrap: wrap; align-items: flex-start; column-gap: 0.6rem; }
 body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > *{ flex: 0 0 100%; min-width: 0; order: 10; }
 body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > .an-head{ order: 1; }
 body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > .reg-tabs{ order: 2; }
@@ -12234,8 +12235,24 @@ td.an-sd{ color: var(--color-text-secondary); }
 .an-viewsel{ width: auto; max-width: 11rem; padding-block: 0.15rem; font-size: 0.78rem; }
 .an-filechip small{ opacity: 0.6; }
 th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
-.an-fd > label[for], #an-c-blank > label[for]{ display: block; margin: 0.55rem 0 0.2rem; font-size: 0.78rem; font-weight: 600; }
-.an-fd > select, .an-fd > input[type="text"], #an-c-blank > select{ width: 100%; }
+.an-fd > label[for], .an-fd > .an-nw-pane > label[for], #an-c-blank > label[for]{ display: block; margin: 0.55rem 0 0.2rem; font-size: 0.78rem; font-weight: 600; }
+.an-fd > select, .an-fd > input[type="text"], .an-fd > .an-nw-pane > select, .an-fd > .an-nw-pane > input[type="text"], #an-c-blank > select{ width: 100%; }
+/* «Agregar columna de un archivo» en cuatro pestañas fijas (Daniel, 2026-12-04): Crear · Datos de relación · Formato · Previsualización. El título y las pestañas quedan arriba (como en «Agregar nuevo análisis», que ya usa .an-nw-tabs)
+   y los botones abajo (con el aviso de lo que falta) mientras se baja por el contenido de la ventana; el relleno de la ventana es 1.5rem, por eso el -1.5rem. */
+.an-fd-panel .an-nw-pane > :first-child{ margin-top: 0; }
+/* con cuatro pestañas en una ventana angosta (celular) la tira no cabía: pestañas más compactas y, si aun así no caben, se desplaza de lado */
+.an-fd-panel .an-nw-tabs{ overflow-x: auto; scrollbar-width: none; }
+.an-fd-panel .an-nw-tabs::-webkit-scrollbar{ display: none; }
+@media (max-width: 640px){ .an-fd-panel .an-nw-tabs{ gap: 0.2rem; } .an-fd-panel .an-nw-tabs .an-ftab{ padding: 0.22rem 0.5rem; font-size: 0.74rem; } }
+.an-fd-foot{ position: sticky; bottom: -1.5rem; z-index: 3; margin: 0.8rem -1.5rem -1.5rem; padding: 0.6rem 1.5rem 1rem; background-color: var(--color-surface); border-top: 1px solid var(--color-border); display: flex; flex-direction: column; gap: 0.4rem; }
+.an-fd-foot .admin-error{ margin: 0; }
+.an-fd-foot .admin-form-actions{ flex-wrap: wrap; }
+.an-nw-tabs .an-ftab.is-warn::after{ content: "!"; display: inline-flex; align-items: center; justify-content: center; min-width: 1rem; height: 1rem; border-radius: 999px; background: var(--color-danger, #c0392b); color: #fff; font-size: 0.66rem; font-weight: 700; }
+.an-fd-sum{ margin-top: 0.7rem; }
+.an-fd-sumlist{ display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 0.25rem 0.7rem; margin: 0.3rem 0 0; padding: 0.5rem 0.8rem; border: 1px dashed color-mix(in srgb, var(--color-accent) 40%, transparent); border-radius: 0.8rem; font-size: 0.8rem; }
+.an-fd-sumlist dt{ font-size: 0.68rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--color-text-secondary); padding-top: 0.12rem; }
+.an-fd-sumlist dd{ margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 520px){ .an-fd-sumlist{ grid-template-columns: minmax(0, 1fr); } }
 .an-fd .reg-field-label, #an-c-blank .reg-field-label{ margin: 0.6rem 0 0.2rem; font-size: 0.78rem; font-weight: 600; opacity: 1; }
 
 /* El formato de cada columna en pantalla (Daniel, 2026-11-26, menú ⋮ en el encabezado): el botón y el cuadro de opciones */
@@ -12414,6 +12431,8 @@ body.dark-mode .reg-use-eff.e-lo{ color: #9be0b4; background: #17321f; border-co
 .an-tools{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.45rem; align-items: center; }
 .an-tools-sp{ flex: 1 1 1rem; }
 .an-tools .btn.an-sm, .an-added-bar .btn.an-sm{ padding: 0.22rem 0.8rem; font-size: 0.76rem; }
+/* «Extraer análisis» (el botón lleno) no traía borde y quedaba 1.6px más bajito que «Actualizar»: se le da un borde transparente del mismo grosor */
+.an-tools .btn.an-sm:not(.btn-secondary), .an-added-bar .btn.an-sm:not(.btn-secondary){ border: 1px solid transparent; }
 .an-tools .btn.an-ghost{ border-color: transparent; background: transparent; color: var(--color-text-secondary); font-weight: 500; }
 .an-tools .btn.an-ghost:hover{ background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
 .an-panel{ display: flex; flex-direction: column; gap: 0.45rem; }

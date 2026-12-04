@@ -124,12 +124,19 @@ function formHtml(d, design) {
         const baseOpts = (design.base || []).filter((x) => !skip(true, x.col)).map((x) => mk(true, x.col, baseLabel(x.col))).join('');
         return `<optgroup label="${esc(t('main.an2CondFileCols'))}">${fileOpts}</optgroup>${baseOpts ? `<optgroup label="${esc(t('main.an2CondBaseCols'))}">${baseOpts}</optgroup>` : ''}`;
     };
-    return `
+    return [`
     <label for="fd-reg" data-help-key="anFdFile">${esc(t('main.an2File'))}</label>
     <select id="fd-reg" data-help-key="anFdFile">${regs.map((r) => `<option value="${esc(r.key)}"${r.key === d.registry ? ' selected' : ''}>${esc(kit.regName(r))}${r.key === design.baseRegistry ? ` · ${esc(t('main.an2IsBase'))}` : ''}${noData(r) ? ` · ${esc(t('main.an2NoDataTag'))}` : ''}</option>`).join('')}</select>
     <p class="reg-field-label" data-help-key="anFdValue">${esc(t('main.an2ValueCols'))} <small>${esc(t('main.an2ValueColsHint'))}</small></p>
     ${liveBlock(d)}<div class="an-valcols">${chipsFor('v', valueFirst.map((c) => ({ value: c.key, label: c.label, type: c.type })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>
     ${noData(reg) ? `<p class="admin-hint">${esc(t('main.an2NoDataNotice'))}</p>` : ''}
+    <p class="admin-hint an-fd-willmake" data-fd-will data-help-key="anFdWillMake" hidden></p>
+    <label for="fd-label">${esc(t('main.anColLabel'))}</label><input type="text" id="fd-label" data-help-key="analisis_fdLabel" maxlength="80" autocomplete="off" value="${esc(d.label)}" placeholder="${esc(defaultLabel(d))}">
+    <label for="fd-cls" data-help-key="anColClass">${esc(t('main.anColClass'))} <small>${esc(t('main.an2ClassHint'))}</small></label>
+    <input type="text" id="fd-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="fd-cls-list" value="${esc(d.cls)}" placeholder="${esc(t('main.anColClassNone'))}"><datalist id="fd-cls-list">${known.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>
+    <div class="an-swrow">${known.length ? `<span class="an-dim">${esc(t('main.an2UsedClasses'))}</span>${known.map((x) => `<button type="button" class="an-vchip-btn" data-fd-usedcls="${esc(x)}" data-help-key="analisis_fdUsedCls">${esc(x)}</button>`).join('')}` : ''}<span class="an-swatches">${PALETTE.map((c, i) => swatch('data-fd-clscolor', i, c, d.color === i, `${t('main.anColClassColor')} ${i + 1}`)).join('')}<label class="an-sw custom${typeof d.color === 'string' ? ' on' : ''}" data-help-key="analisis_fdClsColor" data-fd-clscustomwrap${typeof d.color === 'string' ? ` style="background:${esc(d.color)}"` : ''} title="${esc(t('main.an2OtherColor'))}"><input type="color" data-fd-clscustom data-help-key="analisis_fdClsColor" value="${typeof d.color === 'string' ? esc(d.color) : '#8a3590'}" aria-label="${esc(t('main.an2OtherColor'))}"></label></span></div>
+    `,
+    `
     <p class="reg-field-label" data-help-key="anFdKey">${esc(t('main.an2KeyTitle'))} <small>${esc(t('main.an2KeyHint'))}</small></p>
     <div class="an-keymap">${keyBase.map((b) => `<span class="an-kb">${esc(baseLabel(b.col))}</span><span class="an-arrow">←</span><span class="an-keysel"><select data-fd-key="${esc(b.col)}" data-help-key="anFdKey" aria-label="${esc(baseLabel(b.col))}"><option value="">${esc(t('main.an2PickCol'))}</option>${cols.map((c) => `<option value="${esc(c.key)}"${d.keyMap[b.col] === c.key ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>${typeTag(typeOfCol(reg, d.keyMap[b.col]), ` data-fd-keyty="${esc(b.col)}"`)}</span>`).join('')}</div>
     ${d.kept ? `<p class="an-kept">${esc(t('main.an2KeyKept'))}</p>` : ''}
@@ -141,10 +148,8 @@ function formHtml(d, design) {
     <p><button type="button" class="btn btn-secondary btn-small" data-fd-addcond data-help-key="analisis_fdAddCond"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.an2AddCond'))}</button></p>
     <label for="fd-agg" data-help-key="anFdAgg">${esc(t('main.an2AggTitle'))} <small>${esc(t('main.an2AggHint'))}</small></label>
     <select id="fd-agg" data-help-key="anFdAgg">${kit.AGGS.map((a) => `<option value="${a}"${d.agg === a ? ' selected' : ''}>${esc(AGG_LABEL(a))}</option>`).join('')}</select>
-    <label for="fd-label">${esc(t('main.anColLabel'))}</label><input type="text" id="fd-label" data-help-key="analisis_fdLabel" maxlength="80" autocomplete="off" value="${esc(d.label)}" placeholder="${esc(defaultLabel(d))}">
-    <label for="fd-cls" data-help-key="anColClass">${esc(t('main.anColClass'))} <small>${esc(t('main.an2ClassHint'))}</small></label>
-    <input type="text" id="fd-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="fd-cls-list" value="${esc(d.cls)}" placeholder="${esc(t('main.anColClassNone'))}"><datalist id="fd-cls-list">${known.map((x) => `<option value="${esc(x)}"></option>`).join('')}</datalist>
-    <div class="an-swrow">${known.length ? `<span class="an-dim">${esc(t('main.an2UsedClasses'))}</span>${known.map((x) => `<button type="button" class="an-vchip-btn" data-fd-usedcls="${esc(x)}" data-help-key="analisis_fdUsedCls">${esc(x)}</button>`).join('')}` : ''}<span class="an-swatches">${PALETTE.map((c, i) => swatch('data-fd-clscolor', i, c, d.color === i, `${t('main.anColClassColor')} ${i + 1}`)).join('')}<label class="an-sw custom${typeof d.color === 'string' ? ' on' : ''}" data-help-key="analisis_fdClsColor" data-fd-clscustomwrap${typeof d.color === 'string' ? ` style="background:${esc(d.color)}"` : ''} title="${esc(t('main.an2OtherColor'))}"><input type="color" data-fd-clscustom data-help-key="analisis_fdClsColor" value="${typeof d.color === 'string' ? esc(d.color) : '#8a3590'}" aria-label="${esc(t('main.an2OtherColor'))}"></label></span></div>
+    `,
+    `
     <p class="reg-field-label" data-help-key="anColFormat">${esc(t('main.anColFormat'))}</p>
     <div class="an-fmtrow">${FORMAT_ALL.map((f) => `<button type="button" class="an-vchip-btn${d.fmt === f ? ' on' : ''}" data-fd-fmt="${f}" data-help-key="anColFormat">${esc(t(`main.anFmt_${f}`))}</button>`).join('')}
         <select id="fd-fmt-more" data-help-key="anColFormat" aria-label="${esc(t('main.an2OtherFormat'))}"><option value="">${esc(t('main.an2OtherFormat'))}</option>${kit.FORMATS_MORE.map(([g, ids]) => `<optgroup label="${esc(t(`main.an2FmtGroup_${g === 'Número' ? 'num' : (g === 'Fecha y hora' ? 'date' : 'other')}`))}">${ids.map((f) => `<option value="${f}"${d.fmt === f ? ' selected' : ''}>${esc(t(`main.anFmt_${f}`))}</option>`).join('')}</optgroup>`).join('')}</select></div>
@@ -156,30 +161,86 @@ function formHtml(d, design) {
     <div class="an-swrow"><span class="an-dim an-swlab">${esc(t('main.an2Borders'))}</span><div class="an-fxbar">${[['all', '▦'], ['t', '▔'], ['b', '▁'], ['l', '▏'], ['r', '▕']].map(([k, ch]) => `<button type="button" class="an-fxb${bd.has(k) ? ' on' : ''}" data-fd-bd="${k}" data-help-key="anFdLook" title="${esc(t(`main.an2Bd_${k}`))}">${ch}</button>`).join('')}</div></div>
     <div class="an-swrow"><span class="an-dim an-swlab">${esc(t('main.an2Line'))}</span>${['solid', 'dotted', 'dashed', 'double', 'thick'].map((l) => `<button type="button" class="an-vchip-btn${(s.line || 'solid') === l ? ' on' : ''}" data-fd-line="${l}" data-help-key="anFdLook">${esc(t(`main.an2Line_${l}`))}</button>`).join('')}</div>
     <div class="an-swrow"><span class="an-dim an-swlab">${esc(t('main.an2LineColor'))}</span>${swatch('data-fd-color="lc" data-v', 0, null, s.lc === undefined, t('main.an2NoColor'))}${[1, 2, 3, 4].map((i) => swatch('data-fd-color="lc" data-v', i, PALETTE[i - 1], isPalette(s.lc, i), `${t('main.an2LineColor')} ${i}`)).join('')}<label class="an-sw custom" title="${esc(t('main.an2OtherColor'))}"><input type="color" data-fd-custom="lc" data-help-key="anFdLook" value="${hexOf(s.lc)}" aria-label="${esc(t('main.an2OtherColor'))}"></label></div>
-    <p class="reg-field-label">${esc(t('main.an2Preview'))}</p><div class="an-fdprev" id="fd-prev"><span class="an-dim">…</span></div>`;
+    `,
+    `<p class="admin-hint an-fd-willmake" data-fd-will data-help-key="anFdWillMake" hidden></p>
+    <p class="reg-field-label">${esc(t('main.an2Preview'))}</p><div class="an-fdprev" id="fd-prev"><span class="an-dim">…</span></div>
+    <div class="an-fd-sum" id="fd-sum" data-help-key="anFdSummary"></div>`];
 }
 
 function openFileColumn(editId) {
     const design = st.design;
     if (!design || !design.baseRegistry) return;
     const d = initialState(design, editId);
-    const html = `<h3>${esc(d.editing ? t('main.an2EditFileColTitle') : t('main.an2AddFileColTitle'))}</h3><div id="fd-body" class="an-fd"></div>
-        <p class="admin-hint an-fd-willmake" id="fd-willmake" role="status" data-help-key="anFdWillMake" hidden></p>
-        <p class="admin-error" id="fd-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_fdGo">${esc(d.editing ? t('main.an2Save') : t('main.anAddColumnFile'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+    // La ventana va en cuatro pestañas fijas como «Agregar nuevo análisis» (Daniel, 2026-12-04): Crear · Datos de relación · Formato · Previsualización.
+    // El título y las pestañas quedan arriba y los botones abajo mientras se baja por el contenido.
+    const tabBtn = (n, label, extra = '') => `<button type="button" class="an-ftab${n === 0 ? ' is-fixed is-on' : ''}" role="tab" data-fd-tab="${n}" data-help-key="analisis_fdTab${n}"><span class="an-fnm">${esc(label)}</span>${extra}</button>`;
+    const html = `<h3>${esc(d.editing ? t('main.an2EditFileColTitle') : t('main.an2AddFileColTitle'))}</h3>
+        <div class="an-ftabs an-nw-tabs" role="tablist">${tabBtn(0, t('main.anFdTabCreate'))}<span class="an-ftabs-sep"></span>${tabBtn(1, t('main.anFdTabRelation'), '<small data-fd-keyn>0</small>')}${tabBtn(2, t('main.anFdTabFormat'))}${tabBtn(3, t('main.anFdTabPreview'))}</div>
+        <div id="fd-body" class="an-fd">${[0, 1, 2, 3].map((i) => `<div class="an-nw-pane" data-fd-pane="${i}"${i ? ' hidden' : ''}></div>`).join('')}</div>
+        <div class="an-fd-foot"><p class="admin-error" id="fd-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-fd-back data-help-key="analisis_fdBack" hidden>${esc(t('main.anNwBack'))}</button><button type="button" class="btn" data-fd-next data-help-key="analisis_fdNext"${d.editing ? ' hidden' : ''}>${esc(t('main.anNwNext'))}</button><button type="button" class="btn" data-an-go data-help-key="analisis_fdGo"${d.editing ? '' : ' hidden'}>${esc(d.editing ? t('main.an2Save') : t('main.anAddColumnFile'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div></div>`;
     modal(html, (overlay, close) => {
         overlay.querySelector('.exp-panel').classList.add('an-fd-panel');
         const host = overlay.querySelector('#fd-body');
+        const $$ = (sel) => [...overlay.querySelectorAll(sel)];
+        // el título y las pestañas quedan fijos arriba al bajar por la ventana: el «top» de las pestañas es la altura del título menos el relleno de la ventana (1.5rem), igual que en «Agregar nuevo análisis»
+        const head = overlay.querySelector('.exp-panel > h3'); const strip = overlay.querySelector('.an-nw-tabs');
+        if (head && strip) { const fit = () => { strip.style.top = `calc(${head.offsetHeight}px - 1.5rem)`; }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(head); }
+        let step = 0;
+        const TAB_LAST = 3;
         const err = (text) => { const el = overlay.querySelector('#fd-error'); el.textContent = text; el.hidden = !text; };
-        // «Se crearán N columnas: …» (Daniel, 2026-12-03): con varias fichas marcadas, antes de agregar se dice cuántas columnas salen y cómo se llamará cada una (cada ficha marcada es una columna nueva)
+        // «Se creará 1 columna» / «Se crearán N columnas: …» (Daniel, 2026-12-03 y 2026-12-04): antes de agregar se dice cuántas columnas salen y cómo se llamará cada una (cada ficha marcada es una columna nueva); sale en «Crear» y otra vez en «Previsualización»
         const paintWill = () => {
-            const el = overlay.querySelector('#fd-willmake');
-            if (!el) return;
             const cols = d.editing ? [] : pickedColumns(d);
-            el.hidden = cols.length < 2;
-            if (cols.length > 1) el.textContent = t('main.an2WillMake', { n: numOf(cols.length), names: cols.map((c) => `«${c.name}»`).join(', ') });
+            const text = cols.length > 1 ? t('main.an2WillMake', { n: numOf(cols.length), names: cols.map((c) => `«${c.name}»`).join(', ') })
+                : (cols.length === 1 ? t('main.an2WillMake1', { name: (d.label || '').trim() || defaultLabel(d) }) : '');
+            $$('[data-fd-will]').forEach((el) => { el.hidden = !text; el.textContent = text; });
         };
         const numOf = (n) => Number(n).toLocaleString(kit.lang() === 'en' ? 'en-US' : 'es-MX');
+        const needValue = () => !d.valueCols.length && !(d.live || []).length && d.agg !== 'count';
+        const needKey = () => Object.values(d.keyMap).some((v) => !v);
+        // el numerito de «Datos de relación»: cuántas llaves están ligadas; la pestaña lleva un «!» cuando falta algo
+        const paintKeyN = () => { const el = overlay.querySelector('[data-fd-keyn]'); if (el) el.textContent = String(Object.values(d.keyMap).filter(Boolean).length); };
+        const warn = (n, on) => { const b = overlay.querySelector(`[data-fd-tab="${n}"]`); if (b) b.classList.toggle('is-warn', !!on); };
+        const syncWarns = () => { if (!needValue()) warn(0, false); if (!needKey()) warn(1, false); };
+        // «Resumen» de Previsualización (solo lectura): lo que se va a agregar, para confirmar antes de «Agregar columna»
+        const paintSummary = () => {
+            const box = overlay.querySelector('#fd-sum');
+            if (!box) return;
+            const reg = sourceOf(d.registry);
+            const baseReg = sourceOf(design.baseRegistry);
+            const baseLabel = (col) => ((baseReg ? baseReg.columns : []).find((c) => c.key === col) || {}).label || col;
+            const colName = (b, key) => (b ? baseLabel(key) : labelOfCol(d.registry, key));
+            const live = (d.live || []).map((id) => { const o = liveOpts(d.registry).find((x) => x.id === id) || { id }; return `⟳ ${liveName(o)}${o.today ? ` (${o.today})` : ''}`; });
+            const value = [...live, ...d.valueCols.map((v) => labelOfCol(d.registry, v))].join(' · ') || t('main.anFdSumNone');
+            const keys = Object.entries(d.keyMap).filter(([, file]) => file).map(([base, file]) => `${baseLabel(base)} ← ${labelOfCol(d.registry, file)}`).join(' · ') || t('main.anFdSumNone');
+            const conds = d.conds.filter((c) => c.col && (c.vs ? c.other : c.values.length)).map((c, i) => `${i ? ` ${t(c.join === 'or' ? 'main.an2Or' : 'main.an2And')} ` : ''}${colName(c.b, c.col)} ${t(c.vs ? (c.not ? 'main.an2IsNotSameCol' : 'main.an2IsSameCol') : (c.not ? 'main.an2IsNot' : 'main.an2Is'))} ${c.vs ? colName(c.ob, c.other) : c.values.join(', ')}`).join('') || t('main.anFdSumNone');
+            const fmt = `${t(`main.anFmt_${d.fmt || 'general'}`)}${d.cls.trim() ? ` · ${d.cls.trim()}` : ''}`;
+            const rows = [[t('main.an2File'), reg ? kit.regName(reg) : ''], [t('main.anFdSumValue'), value], [t('main.anFdSumKey'), keys], [t('main.anFdSumConds'), conds], [t('main.anFdSumAgg'), AGG_LABEL(d.agg)], [t('main.anFdSumFormat'), fmt]];
+            box.innerHTML = `<p class="reg-field-label">${esc(t('main.anFdSumTitle'))} <small>${esc(t('main.anFdSumHint'))}</small></p><dl class="an-fd-sumlist">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+        };
+        // las pestañas y los botones: «Atrás» / «Siguiente» y «Agregar columna» solo en la última; al editar la columna ya existe, así que «Guardar» está en todas y no hay Atrás/Siguiente
+        function show(n) {
+            step = n;
+            $$('[data-fd-pane]').forEach((p) => { p.hidden = Number(p.dataset.fdPane) !== n; });
+            $$('[data-fd-tab]').forEach((b) => { const on = Number(b.dataset.fdTab) === n; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+            const on = strip && strip.querySelector('.an-ftab.is-on'); // en una pantalla angosta la tira se desplaza de lado: la pestaña de ahora se deja a la vista
+            if (on && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = Math.max(0, on.offsetLeft - 24);
+            overlay.querySelector('[data-fd-back]').hidden = !!d.editing || n === 0;
+            overlay.querySelector('[data-fd-next]').hidden = !!d.editing || n === TAB_LAST;
+            overlay.querySelector('[data-an-go]').hidden = !d.editing && n !== TAB_LAST;
+            err('');
+            if (n === TAB_LAST) paintSummary();
+        }
+        // no se avanza sin el valor (para pasar de «Crear») ni sin las llaves ligadas (para pasar de «Datos de relación»): se queda en la pestaña que falta y lo dice
+        function guard(n) {
+            if (n >= 1 && needValue()) { warn(0, true); show(0); err(t('main.anErr_COL_VALUE')); return false; }
+            if (n >= 2 && needKey()) { warn(1, true); show(1); err(t('main.anErr_COL_KEY')); return false; }
+            return true;
+        }
+        $$('[data-fd-tab]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.fdTab); if (n === step) return; if (n < step || guard(n)) show(n); }));
+        overlay.querySelector('[data-fd-next]').addEventListener('click', () => { const n = step + 1; if (guard(n)) show(n); });
+        overlay.querySelector('[data-fd-back]').addEventListener('click', () => show(step - 1));
         const runPreview = debounce(async () => {
             const box = host.querySelector('#fd-prev');
             if (!box) return;
@@ -196,13 +257,15 @@ function openFileColumn(editId) {
             } catch { box.innerHTML = ''; }
         }, 400);
         const draw = () => {
-            host.innerHTML = formHtml(d, design);
+            const parts = formHtml(d, design); // un trozo por pestaña; las pestañas (los contenedores) no se tocan, solo su contenido
+            host.querySelectorAll('[data-fd-pane]').forEach((pane) => { pane.innerHTML = parts[Number(pane.dataset.fdPane)] || ''; });
             host.querySelectorAll('[data-fd-cval]').forEach((el) => {
                 const i = Number(el.dataset.fdCval);
                 const cond = d.conds[i];
                 kit.multiSelect(el, { selected: cond.values, getOptions: (q) => kit.sourceValues(cond.b ? design.baseRegistry : d.registry, cond.col, q), onChange: (arr) => { cond.values = arr; runPreview(); } });
             });
-            paintWill();
+            paintWill(); paintKeyN(); syncWarns();
+            if (step === TAB_LAST) paintSummary();
             runPreview();
         };
         const refreshKeys = () => { const km = suggestKeyMap(design, d.registry, d.editing); d.keyMap = km.map; d.kept = km.kept; };
@@ -232,10 +295,10 @@ function openFileColumn(editId) {
                 d.valueCols = el.checked ? [...d.valueCols, el.dataset.fdVal] : d.valueCols.filter((v) => v !== el.dataset.fdVal);
                 if (yielded) { draw(); return; } // la propuesta se desmarca: se vuelve a pintar el formulario
                 if (!d.labelTouched) { const ph = host.querySelector('#fd-label'); if (ph) ph.placeholder = defaultLabel(d); }
-                paintWill(); runPreview(); return;
+                paintWill(); syncWarns(); runPreview(); return;
             }
             if (el.dataset.fdKey !== undefined) {
-                d.keyMap[el.dataset.fdKey] = el.value; d.kept = false;
+                d.keyMap[el.dataset.fdKey] = el.value; d.kept = false; paintKeyN(); syncWarns();
                 host.querySelectorAll('[data-fd-keyty]').forEach((tag) => { if (tag.dataset.fdKeyty === el.dataset.fdKey) paintTypeTag(tag, typeOfCol(sourceOf(d.registry), el.value)); }); // la etiqueta del tipo sigue a la columna elegida
                 runPreview(); return;
             }
@@ -243,7 +306,7 @@ function openFileColumn(editId) {
             if (el.dataset.fdCnot !== undefined) { const c = d.conds[Number(el.dataset.fdCnot)]; c.not = el.value === 'not' || el.value === 'necol'; c.vs = el.value === 'eqcol' || el.value === 'necol'; if (c.vs && c.other === c.col && !!c.ob === !!c.b) c.other = ''; draw(); return; }
             if (el.dataset.fdCother !== undefined) { const c = d.conds[Number(el.dataset.fdCother)]; const p = parseRef(el.value); c.other = p.key; c.ob = p.b; runPreview(); return; }
             if (el.dataset.fdCcol !== undefined) { const c = d.conds[Number(el.dataset.fdCcol)]; const p = parseRef(el.value); c.col = p.key; c.b = p.b; c.values = []; if (c.other === c.col && !!c.ob === !!c.b) c.other = ''; draw(); return; }
-            if (el.id === 'fd-agg') { d.agg = el.value; runPreview(); return; }
+            if (el.id === 'fd-agg') { d.agg = el.value; syncWarns(); runPreview(); return; }
             if (el.id === 'fd-fmt-more') { if (el.value) { d.fmt = el.value; draw(); } return; }
             if (el.dataset.fdCustom) { d.style[el.dataset.fdCustom] = el.value.toLowerCase(); draw(); return; }
             if (el.dataset.fdClscustom !== undefined) { d.color = el.value.toLowerCase(); d.colorTouched = true; draw(); } // cualquier color para la clasificación
@@ -278,8 +341,7 @@ function openFileColumn(editId) {
         overlay.querySelector('[data-an-go]').addEventListener('click', async (event) => {
             const btn = event.currentTarget;
             err('');
-            if (!d.valueCols.length && !(d.live || []).length && d.agg !== 'count') { err(t('main.anErr_COL_VALUE')); return; }
-            if (Object.values(d.keyMap).some((v) => !v)) { err(t('main.anErr_COL_KEY')); return; }
+            if (!guard(TAB_LAST)) return; // falta el valor o una llave: se va a la pestaña que falta y lo dice
             btn.disabled = true;
             try {
                 const stamp = Date.now().toString(36);

@@ -6445,6 +6445,19 @@
     "an2Preview": "Vista previa",
     "an2PickValue": "Elige qué columna se trae.",
     "an2WillMake": "Se crearán {n} columnas: {names}.",
+    "an2WillMake1": "Se creará 1 columna: «{name}».",
+    "anFdTabCreate": "Crear",
+    "anFdTabRelation": "Datos de relación",
+    "anFdTabFormat": "Formato",
+    "anFdTabPreview": "Previsualización",
+    "anFdSumTitle": "Resumen",
+    "anFdSumHint": "solo lectura; toca una pestaña para cambiar algo",
+    "anFdSumValue": "Valor",
+    "anFdSumKey": "Llave",
+    "anFdSumConds": "Condiciones",
+    "anFdSumAgg": "Si se repite",
+    "anFdSumFormat": "Formato",
+    "anFdSumNone": "ninguna",
     "an2PickKey": "Liga cada columna base con una del archivo.",
     "an2PrevOf": "de",
     "an2PrevWithValue": "renglones tendrán valor",
@@ -18292,7 +18305,7 @@
       "example": "ya no quieres filtrar por sitio: quitas la condición."
     },
     "analisis_fdGo": {
-      "what": "Deja la columna lista en el análisis como cambio sin aplicar; se arma de verdad con «Actualizar». Si elegiste varias columnas del archivo, se agrega una por cada una. Si falta el valor o la llave, avisa y no la agrega.",
+      "what": "Deja la columna lista en el análisis como cambio sin aplicar; se arma de verdad con «Actualizar». Si elegiste varias columnas del archivo, se agrega una por cada una. Si falta el valor o la llave, te lleva a la pestaña que falta, avisa y no la agrega. Está en la última pestaña (Previsualización); al editar una columna se llama «Guardar» y está en todas.",
       "example": "eliges «Existencia» y «Costo» del archivo y tocas Agregar columna: quedan dos columnas nuevas por aplicar."
     },
     "analisis_fdJoin": {
@@ -20159,6 +20172,34 @@
     "anFdFile": {
       "what": "El archivo de donde se trae la columna. Puede ser el mismo archivo base u otro.",
       "example": "Existencias actuales diarias."
+    },
+    "analisis_fdTab0": {
+      "what": "Primera pestaña: qué columna nace. Eliges el archivo, de qué columna toma el valor («La más reciente» o una carga en particular), el nombre y la clasificación. Si marcas varias fichas, aquí mismo dice cuántas columnas se crean.",
+      "example": "eliges «Cargos Totales Mensuales por Sitios», «⟳ El último periodo», la nombras «Cargo total» y tocas Siguiente."
+    },
+    "analisis_fdTab1": {
+      "what": "Segunda pestaña: cómo se liga con el análisis. La llave (con qué columna del archivo se liga cada columna base), las condiciones y qué hacer si la llave se repite. El numerito dice cuántas llaves están ligadas; un «!» avisa que falta una.",
+      "example": "ligas Sitio con «Unidad» y Código con «Codigo», pones la condición «Estatus es Activo» y juntas con «La suma»."
+    },
+    "analisis_fdTab2": {
+      "what": "Tercera pestaña: cómo se ve la columna. El formato del número (moneda, porcentaje, fecha…) y el aspecto como en Excel (negrita, colores, bordes).",
+      "example": "eliges «Moneda» y le pones el encabezado en rosa."
+    },
+    "analisis_fdTab3": {
+      "what": "Cuarta pestaña: la vista previa con los primeros renglones, cuántos renglones tendrán valor y un resumen de lo que se va a agregar. Aquí está el botón «Agregar columna».",
+      "example": "ves «1,980 de 117,498 renglones tendrán valor», revisas el resumen y tocas Agregar columna."
+    },
+    "analisis_fdBack": {
+      "what": "Regresa a la pestaña anterior sin perder lo que ya elegiste.",
+      "example": "vuelves a Datos de relación para cambiar la llave."
+    },
+    "analisis_fdNext": {
+      "what": "Pasa a la siguiente pestaña. No avanza si falta el valor (al salir de «Crear») o alguna llave (al salir de «Datos de relación»): se queda en esa pestaña y lo dice.",
+      "example": "ligaste las dos llaves y tocas Siguiente para ver el formato."
+    },
+    "anFdSummary": {
+      "what": "Un resumen de solo lectura de lo que se va a agregar: el archivo, el valor, la llave, las condiciones, cómo se juntan los valores si la llave se repite, y el formato y la clasificación. Para cambiar algo, toca la pestaña que corresponde.",
+      "example": "Llave: Sitio ← Unidad · Codigo ← Codigo; Si se repite: La suma."
     },
     "anFdWillMake": {
       "what": "Con varias fichas marcadas en «Valor de qué columna», cada una es una columna nueva del Análisis; antes de agregarlas, aquí se dice cuántas se crean y cómo se llamará cada una (tu nombre escrito + la ficha). Si dice más columnas de las que querías, desmarca las que sobran. Lo que ya viene marcado al abrir (por lo general «La más reciente») es solo una propuesta: se desmarca sola en cuanto marcas otra ficha.",

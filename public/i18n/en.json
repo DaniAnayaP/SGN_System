@@ -6445,6 +6445,19 @@
     "an2LineColor": "Line color",
     "an2Preview": "Preview",
     "an2WillMake": "{n} columns will be created: {names}.",
+    "an2WillMake1": "1 column will be created: “{name}”.",
+    "anFdTabCreate": "Create",
+    "anFdTabRelation": "Relation data",
+    "anFdTabFormat": "Format",
+    "anFdTabPreview": "Preview",
+    "anFdSumTitle": "Summary",
+    "anFdSumHint": "read only; tap a tab to change something",
+    "anFdSumValue": "Value",
+    "anFdSumKey": "Key",
+    "anFdSumConds": "Conditions",
+    "anFdSumAgg": "If repeated",
+    "anFdSumFormat": "Format",
+    "anFdSumNone": "none",
     "an2PickValue": "Choose which column to take.",
     "an2PickKey": "Link each base column to one from the file.",
     "an2PrevOf": "of",
@@ -18292,7 +18305,7 @@
       "example": "you no longer want to filter by site: you remove the condition."
     },
     "analisis_fdGo": {
-      "what": "Leaves the column ready in the analysis as a change not yet applied; it is really built with «Refresh». If you picked several file columns, one is added for each. If the value or key is missing, it warns you and does not add it.",
+      "what": "Leaves the column ready in the analysis as a change not yet applied; it is really built with «Refresh». If you picked several file columns, one is added for each. If the value or key is missing, it takes you to the tab that is missing, warns you and does not add it. It is on the last tab (Preview); when editing a column it is called «Save» and is on every tab.",
       "example": "you pick «Stock» and «Cost» from the file and tap Add column: two new columns are left to apply."
     },
     "analisis_fdJoin": {
@@ -20159,6 +20172,34 @@
     "anFdFile": {
       "what": "The file the column is taken from. It can be the base file or another one.",
       "example": "Daily current stock."
+    },
+    "analisis_fdTab0": {
+      "what": "First tab: which column is born. You pick the file, which column the value comes from (“The latest” or one particular load), the name and the classification. If you mark several chips, it says here how many columns will be created.",
+      "example": "you pick “Total Monthly Charges by Site”, “⟳ The last period”, name it “Total charge” and tap Next."
+    },
+    "analisis_fdTab1": {
+      "what": "Second tab: how it links to the analysis. The key (which file column each base column links to), the conditions and what to do if the key repeats. The little number says how many keys are linked; a “!” warns that one is missing.",
+      "example": "you link Site with “Unit” and Code with “Code”, add the condition “Status is Active” and join with “The sum”."
+    },
+    "analisis_fdTab2": {
+      "what": "Third tab: how the column looks. The number format (currency, percentage, date…) and the look as in Excel (bold, colors, borders).",
+      "example": "you pick “Currency” and give the header a pink color."
+    },
+    "analisis_fdTab3": {
+      "what": "Fourth tab: the preview with the first rows, how many rows will have a value and a summary of what will be added. The “Add column” button is here.",
+      "example": "you see “1,980 of 117,498 rows will have a value”, check the summary and tap Add column."
+    },
+    "analisis_fdBack": {
+      "what": "Goes back to the previous tab without losing what you already chose.",
+      "example": "you go back to Relation data to change the key."
+    },
+    "analisis_fdNext": {
+      "what": "Moves to the next tab. It does not move on if the value is missing (leaving “Create”) or a key is missing (leaving “Relation data”): it stays on that tab and says so.",
+      "example": "you linked both keys and tap Next to see the format."
+    },
+    "anFdSummary": {
+      "what": "A read-only summary of what will be added: the file, the value, the key, the conditions, how values are joined if the key repeats, and the format and classification. To change something, tap the matching tab.",
+      "example": "Key: Site ← Unit · Code ← Code; If repeated: The sum."
     },
     "anFdWillMake": {
       "what": "With several chips marked in “Value of which column”, each one becomes a new Analysis column; before adding them, this says how many are created and what each will be called (the name you typed + the chip). If it says more columns than you wanted, unmark the extra ones. What comes marked when the window opens (usually “The latest”) is only a suggestion: it unmarks itself as soon as you mark another chip.",
