@@ -21,17 +21,17 @@ function guessBase(cols) {
     if (!keyCols.size && cols.length) keyCols.add(cols[0].key);
     return cols.map((c) => ({ col: c.key, key: keyCols.has(c.key) }));
 }
-// Las columnas base que se ofrecen de un archivo: unidad/sitio y código como llave en los mensuales y diarios; en una tabla libre, las que se cargaron como llave.
+// Las columnas base que se ofrecen de un archivo: SOLO las llaves (Daniel, 2026-12-04, «que la propuesta traiga solo las llaves»): unidad/sitio y código en los mensuales y diarios; en una tabla libre, las que se cargaron como llave (o, si no hay, la primera de texto).
+// Las demás columnas (Descripción, Categoría…) se agregan a mano con «Otra columna».
 function suggestBase(source) {
     const cols = source ? source.columns : [];
     const isPeriodic = cols.some((c) => c.kind === 'dim');
     let picked;
-    if (isPeriodic) picked = [['unidad', true], ['codigo', true], ['descripcion', false], ['categoria', false]];
+    if (isPeriodic) picked = [['unidad', true], ['codigo', true]];
     else {
         const keys = cols.filter((c) => c.group === 'key');
-        const data = cols.filter((c) => c.group === 'data');
         const loose = cols.filter((c) => c.kind === 'text');
-        picked = keys.length ? [...keys.map((c) => [c.key, true]), ...data.slice(0, 2).map((c) => [c.key, false])] : loose.slice(0, 3).map((c, i) => [c.key, i === 0]);
+        picked = keys.length ? keys.map((c) => [c.key, true]) : loose.slice(0, 1).map((c) => [c.key, true]);
     }
     return picked.filter(([key]) => cols.some((c) => c.key === key)).map(([col, key]) => ({ col, key }));
 }
