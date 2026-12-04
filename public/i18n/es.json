@@ -6400,6 +6400,11 @@
     "an2AddCond": "Agregar condición",
     "an2AggTitle": "Si la llave se repite en el archivo",
     "an2AggHint": "cómo juntar los valores",
+    "an2KeyHintAn": "cada columna base se liga con una del análisis de origen",
+    "an2KeyKeptAn": "✓ Llave puesta: la de la última columna que sacaste de este análisis. Puedes cambiarla.",
+    "an2NoCondsAn": "Sin condiciones: se toman todos los renglones del análisis de origen.",
+    "an2AggTitleAn": "Si la llave se repite en el análisis de origen",
+    "an2CondAnCols": "Columnas del análisis de origen",
     "an2ClassHint": "escribe el nombre que quieras o elige una ya usada",
     "an2UsedClasses": "Ya usadas:",
     "an2OtherFormat": "＋ Otro formato",
@@ -6463,6 +6468,37 @@
     "an2PrevWithValue": "renglones tendrán valor",
     "an2EditFileColTitle": "Editar columna de un archivo",
     "an2AddFileColTitle": "Agregar columna de un archivo",
+    "an2KindAnalysis": "De otro análisis",
+    "anMetaAnalysis": "Análisis",
+    "anRelGone": "Un análisis que ya no está disponible",
+    "an2AddAnalysisColTitle": "Agregar columna de otro análisis",
+    "an2EditAnalysisColTitle": "Cambiar la columna de otro análisis",
+    "an2RelAnalysis": "Análisis de origen",
+    "an2RelAnalysisHint": "el que ya tiene la columna que quieres",
+    "an2RelData": "Qué datos del análisis",
+    "an2RelLive": "En vivo (lo de hoy)",
+    "an2RelVersion": "Versión {n} · {at}",
+    "an2RelDataHintLive": "En vivo: la columna se actualiza sola cada vez que el análisis de origen cambia.",
+    "an2RelDataHintVersion": "Una versión guardada es una copia con fecha: no cambia aunque el análisis de origen sí cambie.",
+    "an2RelValueColsHint": "una o varias; cada una es una columna nueva (trae lo que ese análisis ya calculó)",
+    "an2RelKeyCols": "Llaves del análisis de origen (también se pueden traer)",
+    "an2RelKeyTag": "llave",
+    "an2RelBlocked_self": "es este mismo",
+    "an2RelBlocked_cycle": "daría vuelta (ya usa a este)",
+    "an2RelBlocked_depth": "la cadena pasaría de 3 análisis",
+    "an2RelNone": "No hay otro análisis al que se pueda ligar este: crea otro, o los que hay ya dependen de este.",
+    "anErr_AN_REL_MISSING": "El análisis de donde se trae esta columna ya no existe (o esa versión ya no está vigente).",
+    "anErr_AN_REL_SELF": "Un análisis no puede traer columnas de sí mismo.",
+    "anErr_AN_REL_CYCLE": "Esa columna daría una vuelta: el otro análisis ya usa, directo o por medio de otro, a este.",
+    "anErr_AN_REL_DEPTH": "Se pueden encadenar hasta 3 análisis (uno que usa a otro que usa a otro). Con esa columna la cadena pasaría de 3.",
+    "anErr_AN_REL_BROKEN": "El análisis de donde se trae esta columna tiene un problema. Ábrelo para ver cuál.",
+    "anBrokenTitle": "La columna «{name}» ya no se puede leer",
+    "anBrokenFrom": "Viene de: {from}",
+    "anBrokenChange": "Cambiarla",
+    "anBrokenRemove": "Quitarla",
+    "anBrokenHint": "Cámbiala para que traiga datos de otro lugar o quítala del análisis.",
+    "anBrokenAsk": "Pídele a quien administra este análisis que la cambie o la quite.",
+    "anBrokenRemoveConfirm": "¿Quitar la columna «{name}» del análisis? Las demás columnas se quedan como están.",
     "an2Save": "Guardar",
     "an2ColumnN": "Columna",
     "an2BaseTitle": "Columnas base",
@@ -6474,6 +6510,9 @@
     "anErr_COL_COND": "Una condición usa una columna que el archivo no tiene.",
     "anErr_COL_COND_BASE": "Una condición usa una columna del análisis que ya no es una de sus columnas base. Cámbiala o quita esa condición.",
     "anErr_COL_NOT_FOUND": "Esa columna no existe en el archivo.",
+    "anErr_COL_NOT_FOUND_AN": "Esa columna ya no existe en el análisis de origen.",
+    "anErr_COL_COND_AN": "Una condición usa una columna que el análisis de origen ya no tiene.",
+    "anErr_COL_KEY_AN": "Falta ligar la llave con una columna del análisis de origen.",
     "anColClass": "Clasificación",
     "anColClassNone": "Sin clasificación",
     "anColClassColor": "Color de la clasificación",
@@ -17253,8 +17292,8 @@
       "example": "te avisan que un caso va a tu área: tocas Enterado y soporte sabe que lo leíste."
     },
     "tabla_filterMenu": {
-      "what": "Es el filtro de esta columna: eliges qué valores quieres ver o escribes lo que buscas, y la tabla se acomoda al instante. No hay botón de aplicar: cada cambio se ve de una vez. Para quitarlo, marca «Todos» o borra lo escrito.",
-      "example": "en la columna «Estatus» marcas solo «Activo» y la tabla muestra solo esos renglones."
+      "what": "Es el filtro de esta columna: eliges qué valores quieres ver o escribes lo que buscas, y la tabla se acomoda al instante. No hay botón de aplicar: cada cambio se ve de una vez. Para quitarlo, marca «Todos» o borra lo escrito. Si ya filtraste otras columnas, la lista solo ofrece los valores que quedan con esos filtros (como en Excel), no los que ya quedaron fuera.",
+      "example": "en la columna «Estatus» marcas solo «Activo» y la tabla muestra solo esos renglones; si antes filtraste «Sucursal» = Norte, la lista de «Estatus» trae solo los estatus que hay en Norte."
     },
     "tabla_filterModeCurrent": {
       "what": "Dice con qué tipo de filtro se está buscando ahora en esta columna (Inicia con, Termina con, Contiene, Igual que o Desde–Hasta). Para cambiarlo usa el botón de al lado.",
@@ -18331,6 +18370,34 @@
     "analisis_kindCriterion": {
       "what": "Agrega una columna que decide qué poner según reglas del tipo «si… entonces…»: gana la primera regla que se cumple y hay un resultado por si ninguna se cumple.",
       "example": "si la existencia es menor que 10, escribir «Pedir»; si no, dejarlo vacío."
+    },
+    "analisis_kindAnalysis": {
+      "what": "Agrega una columna que se trae de OTRO análisis: eliges el análisis, qué columna suya, con qué llave se une y las condiciones; igual que «De un archivo», pero el origen es lo que ese análisis ya calculó.",
+      "example": "traes «Cant prev 02-dic» del análisis «Concentrado de Previsiones» a «Revisión de compras»."
+    },
+    "anBroken": {
+      "what": "Aviso de que una columna que se trae de otro análisis o de un archivo ya no se puede leer: el análisis o el archivo de origen se borró, ya no tiene esa columna, o la columna daría una vuelta. Mientras esté el aviso, el análisis no muestra datos.",
+      "example": "se borró el análisis «Concentrado de Previsiones» del que venía «Cant prev 02-dic»."
+    },
+    "anBrokenFix": {
+      "what": "Abre la ventana de la columna para que traiga sus datos de otro análisis o archivo, otra columna o con otra llave. Al guardar, el análisis se abre otra vez con los datos de hoy.",
+      "example": "elegir otro análisis de origen para «Cant prev 02-dic»."
+    },
+    "anBrokenDel": {
+      "what": "Quita del análisis la columna que ya no se puede leer (antes avisa si otras columnas la usan) y lo abre otra vez. Las demás columnas se quedan como están.",
+      "example": "quitar «Cant prev 02-dic» porque ya no hay de dónde traerla."
+    },
+    "anRelAnalysis": {
+      "what": "El análisis de donde se trae la columna. Salen en gris, con su motivo, los que no se pueden elegir: este mismo, uno que ya usa a este (daría vuelta) o si la cadena pasaría de 3 análisis (A usa a B y B usa a C).",
+      "example": "«Concentrado de Previsiones»."
+    },
+    "anRelData": {
+      "what": "Qué datos del análisis de origen se leen. «En vivo» toma lo de hoy y la columna se actualiza sola; una versión guardada es una copia con fecha que no cambia.",
+      "example": "⟳ En vivo, o «Versión 3 · 03/dic/2026 14:12»."
+    },
+    "anRelKeyCols": {
+      "what": "Las columnas llave del análisis de origen también se pueden traer como valor (se juntan con «El primero»). Al ligar, sus llaves se ofrecen primero.",
+      "example": "traer «Sitio nuevo» del otro análisis."
     },
     "analisis_kindFile": {
       "what": "Agrega una columna que se trae de un archivo (registro): eliges el archivo, la columna, con qué llave se une y cómo se juntan los valores.",

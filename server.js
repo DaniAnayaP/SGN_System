@@ -8214,14 +8214,17 @@ app.get('/api/business/manual-registries/:key/values', requireAuth, (req, res) =
     const lang = req.query.lang === 'en' ? 'en' : 'es';
     const info = manualRegistries.columnInfo(String(req.query.col || ''));
     if (!info) return res.status(400).json({ code: 'BAD_COLUMN', message: 'Esa columna no existe.' });
+    // Filtros encadenados (Daniel, 2026-12-04): cf = los filtros de LAS DEMÁS columnas; la lista ofrece solo los valores que quedan en los renglones que los pasan
+    const parsedCf = manualRegistries.parseColumnFilter(req.query.cf, lang);
+    if (parsedCf.error) return res.status(400).json({ code: parsedCf.error, message: 'El filtro no es válido.' });
     const typed = String(req.query.q || '').slice(0, 200);
     if (typed) { // lo escrito en el buscador del filtro: se busca entre TODOS los valores de la columna, sin el tope de la lista completa
-        const all = registryColumnValues(clientId, isTestAccount, registry.key, info, Number.MAX_SAFE_INTEGER).raw;
+        const all = registryColumnValues(clientId, isTestAccount, registry.key, info, Number.MAX_SAFE_INTEGER, parsedCf.filter).raw;
         const names = new Set(all.map((v) => (info.period ? manualRegistries.shownPeriod(v, lang) : manualRegistries.shownDim(v))));
         res.set('Cache-Control', 'no-store');
         return res.json({ col: info.key, ...require('./flexRegistries').searchValues(names, String(req.query.mode || ''), typed, lang), query: true });
     }
-    const { raw, complete } = registryColumnValues(clientId, isTestAccount, registry.key, info);
+    const { raw, complete } = registryColumnValues(clientId, isTestAccount, registry.key, info, 5000, parsedCf.filter);
     const shown = [...new Set(raw.map((v) => (info.period ? manualRegistries.shownPeriod(v, lang) : manualRegistries.shownDim(v))))];
     shown.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
     res.set('Cache-Control', 'no-store');
@@ -8644,6 +8647,7 @@ const AN_MESSAGES = {
     LIST_EMPTY: 'Tu lista no trae renglones. Pega o sube las celdas con la primera fila de nombres de columna.', LIST_TOO_MANY_ROWS: 'Tu lista tiene demasiados renglones (máximo 20,000).', LIST_TOO_MANY_COLS: 'Tu lista tiene demasiadas columnas (máximo 30).',
     BASEFILE_KEY: 'Falta ligar la llave de uno de los archivos de las llaves con una de sus columnas.', BASEFILE_MISSING: 'Uno de los archivos de las llaves ya no existe.',
     LIST_KEY_MISSING: 'Lo que cargaste no trae una columna de relación (llave) del análisis.', LIST_CHANGED: 'La lista cambió mientras la mirabas. Ábrela de nuevo.', LIST_NOT_FOUND: 'Este análisis no tiene una lista propia.', LIST_MODE: 'Esa acción sobre la lista no existe.',
+    AN_REL_MISSING: 'El análisis de donde se trae esta columna ya no existe (o esa versión ya no está vigente).', AN_REL_SELF: 'Un análisis no puede traer columnas de sí mismo.', AN_REL_CYCLE: 'Esa columna daría una vuelta: el otro análisis ya usa, directo o por medio de otro, a este.', AN_REL_DEPTH: 'Se pueden encadenar hasta 3 análisis (uno que usa a otro que usa a otro). Con esa columna la cadena pasaría de 3.', AN_REL_BROKEN: 'El análisis de donde se trae esta columna tiene un problema. Ábrelo para ver cuál.',
 };
 const anExtracting = new Set();
 const analysisAdded = require('./analysisAdded');
@@ -8652,6 +8656,7 @@ const analysisUsage = require('./analysisUsage');
 const analysisBuild = require('./analysisBuild');
 const changeImpact = require('./changeImpact');
 const analysisList = require('./analysisList');
+const analysisLinks = require('./analysisLinks');
 const flexExcelFormat = require('./flexExcel');
 const analysisExcel = require('./analysisExcel');
 const xlsxStreamBrand = require('./xlsxStreamBrand');
@@ -8667,17 +8672,43 @@ function anAbilities(req) {
 // Cualquier registro sirve para un análisis (mensual, diario o de tabla libre); el diseño anterior solo usa los mensuales y diarios.
 const anRegistryKeys = (req) => regClientRegistries(req.user.clientId, req.user.isTestAccount).map((r) => r.key);
 // Revisa el diseño nuevo contra las columnas que de verdad tienen los archivos: columnas base, columnas de valor, llave y condiciones. Devuelve null si está bien o { error, field }.
-function anCheckDesign(req, design) {
+// selfId = el análisis cuyo diseño es (0 = uno nuevo); depth = cuántos análisis hay arriba revisando (solo para no revisar sin fin las columnas «De otro análisis»).
+function anCheckDesign(req, design, selfId = 0, depth = 0) {
     if (!manualAnalyses.isV2(design)) return null;
     const { clientId, isTestAccount } = req.user;
     analysisSources.upgradeDesign(clientId, isTestAccount, design); // una pantalla abierta con claves viejas (c0, c1…) se convierte aquí al guardar
     const regs = regClientRegistries(clientId, isTestAccount);
+    // «De otro análisis» (Daniel, 2026-12-04): que cada análisis de origen exista, que no dé vuelta, que la cadena no pase de 3 y que sea válido él mismo
+    let relDesigns = null;
+    if (analysisLinks.keysOf(design).length) {
+        relDesigns = anAllDesigns(req);
+        const chain = analysisLinks.checkChain(selfId, design, (id) => relDesigns.get(id) || null, [...relDesigns.keys()]);
+        if (chain) return chain;
+    }
     const colsOf = new Map();
     const colsFor = (key) => {
         if (key === analysisList.LIST_KEY) return design.list ? new Set(design.list.columns.map((c) => c.key)) : null; // la lista propia: sus columnas están en el diseño
+        if (analysisLinks.isKey(key)) {
+            if (!colsOf.has(key)) {
+                const p = analysisLinks.parseKey(key);
+                const origin = p && getAnalysis(p.id, clientId, isTestAccount);
+                const cols = origin ? anRelColumns(req, origin, p.eid) : null;
+                colsOf.set(key, cols ? new Set(cols.map((c) => c.key)) : null);
+            }
+            return colsOf.get(key);
+        }
         if (!colsOf.has(key)) { const reg = regs.find((r) => r.key === key); colsOf.set(key, reg ? new Set(analysisSources.describe(clientId, isTestAccount, reg).map((c) => c.key)) : null); }
         return colsOf.get(key);
     };
+    if (relDesigns && depth < analysisLinks.MAX_CHAIN) {
+        // el análisis de origen también tiene que estar bien (si no, no se puede armar su tabla)
+        for (const key of analysisLinks.keysOf(design)) {
+            const p = analysisLinks.parseKey(key);
+            const originDesign = relDesigns.get(p.id);
+            if (!originDesign) { const col = design.columns.find((c) => c.registry === key); return { error: 'AN_REL_MISSING', field: col ? col.id : 'columns' }; }
+            if (anCheckDesign(req, originDesign, p.id, depth + 1)) { const col = design.columns.find((c) => c.registry === key); return { error: 'AN_REL_BROKEN', field: col ? col.id : 'columns' }; }
+        }
+    }
     const baseCols = colsFor(design.baseRegistry);
     if (!baseCols) return { error: 'BASE_MISSING', field: 'baseRegistry' };
     if (design.base.some((b) => !baseCols.has(b.col))) return { error: 'COL_NOT_FOUND', field: 'base' };
@@ -8690,7 +8721,7 @@ function anCheckDesign(req, design) {
     }
     for (const c of design.columns) {
         const cols = colsFor(c.registry);
-        if (!cols) return { error: 'COL_REGISTRY', field: c.id };
+        if (!cols) return { error: analysisLinks.isKey(c.registry) ? 'AN_REL_MISSING' : 'COL_REGISTRY', field: c.id };
         if (c.valueCols.some((v) => !cols.has(v))) return { error: 'COL_NOT_FOUND', field: c.id };
         if ((c.live || []).length) { const reg = regs.find((r) => r.key === c.registry); const have = new Set(reg ? analysisSources.liveOptions(clientId, isTestAccount, reg).map((o) => o.id) : []); if (c.live.some((id) => !have.has(id))) return { error: 'COL_NOT_FOUND', field: c.id }; }
         if (c.conds.some((x) => (!x.b && !cols.has(x.col)) || (x.other && !x.ob && !cols.has(x.other)))) return { error: 'COL_COND', field: c.id }; // las columnas del análisis (b / ob) ya se revisaron con las columnas base
@@ -8705,7 +8736,8 @@ function anCheckDesign(req, design) {
 }
 // Las tablas (archivos) que usa un diseño nuevo, listas para armar la versión.
 // listSource (solo con llave propia): { analysisId } = la lista guardada de ese análisis, o { list } = la que se acaba de cargar y todavía no se guarda (vista previa del alta).
-function anTablesFor(req, design, listSource) {
+// opts (solo con columnas «De otro análisis»): { reuse: sirve lo armado hace unos segundos, stack: los análisis que se están armando (el de este diseño y los que lo usan) }. Si un análisis de origen no se puede armar, lanza un error con anCode y field (ver anTablesSafe).
+function anTablesFor(req, design, listSource, opts = {}) {
     const { clientId, isTestAccount } = req.user;
     const regs = regClientRegistries(clientId, isTestAccount);
     const tables = {};
@@ -8715,7 +8747,91 @@ function anTablesFor(req, design, listSource) {
         const table = listSource && listSource.list ? analysisList.toTable(listSource.list) : anListTableOf(listSource && listSource.analysisId, design.list && design.list.rev);
         tables[analysisList.LIST_KEY] = table || { columns: [], rows: [] };
     }
+    // «De otro análisis» (Daniel, 2026-12-04): cada análisis de origen (sus datos de hoy o una versión guardada) se arma como una tabla más
+    const stack = opts.stack || (listSource && listSource.analysisId ? [Number(listSource.analysisId)] : []);
+    analysisLinks.keysOf(design).forEach((key) => {
+        try { tables[key] = anRelTable(req, key, { reuse: !!opts.reuse, stack }); } catch (err) {
+            if (err && err.anCode) { const col = (design.columns || []).find((c) => c.registry === key); err.field = col ? col.id : err.field; }
+            throw err;
+        }
+    });
     return tables;
+}
+// Igual que anTablesFor, pero un análisis de origen que no se puede armar vuelve como { error, field } en vez de lanzar el error.
+function anTablesSafe(req, design, listSource, opts) {
+    try { return { tables: anTablesFor(req, design, listSource, opts) }; } catch (err) {
+        if (err && err.anCode) return { error: err.anCode, field: err.field };
+        throw err;
+    }
+}
+
+// ---- «De otro análisis» (Daniel, 2026-12-04, «Sí a las recomendaciones») ----
+// Otro análisis hace de «archivo»: `@an:<id>` = sus datos de hoy (En vivo) y `@an:<id>:<versión>` = una extracción guardada (una copia con fecha). Su tabla es lo que se ve en su pantalla
+// (columnas base con llave, columnas de archivos y columnas agregadas: Operación, Criterio…), así que una columna nueva trae «lo que ya calculó» el otro análisis. Reglas en analysisLinks.js (sin vueltas, hasta 3 análisis encadenados).
+// Todos los análisis del cliente con su diseño ya normalizado, por id (se recuerda durante la petición: revisar una cadena los pide varias veces).
+function anAllDesigns(req) {
+    if (req.anAllDesigns) return req.anAllDesigns;
+    const { clientId, isTestAccount } = req.user;
+    const keys = anRegistryKeys(req);
+    const map = new Map();
+    listAnalyses(clientId, isTestAccount).forEach((a) => { const checked = manualAnalyses.normalizeDesign(a.design, keys); map.set(a.id, checked.design || a.design || {}); });
+    req.anAllDesigns = map;
+    return map;
+}
+// Las columnas de la tabla de un análisis cuyas filas todavía no se arman (el diseño de hoy: llaves ref_…, columnas de archivos c_…); null si su archivo base ya no existe.
+function anDesignColumns(req, design) {
+    const { clientId, isTestAccount } = req.user;
+    let baseCols;
+    if (design.baseRegistry === analysisList.LIST_KEY) baseCols = design.list ? design.list.columns : null;
+    else { const reg = regClientRegistries(clientId, isTestAccount).find((r) => r.key === design.baseRegistry); baseCols = reg ? analysisSources.describe(clientId, isTestAccount, reg) : null; }
+    if (!baseCols) return null;
+    const cols = [];
+    (design.base || []).forEach((b) => { const c = baseCols.find((x) => x.key === b.col); if (c) cols.push({ key: `ref_${b.col}`, group: 'reference', label: b.label || c.label, isKey: b.key === true, srcCol: b.col }); });
+    (design.columns || []).forEach((c) => cols.push({ key: `c_${c.id}`, group: 'consulted', id: c.id, label: c.label, registry: c.registry, agg: c.agg }));
+    return cols;
+}
+// Cómo se ve cada columna de un análisis como origen: las llaves son 'dim' (con isKey), lo que calcula o trae es 'value' y lo que escribe la persona (comentarios, selección) es 'text'.
+const anRelKind = (c) => (c.group === 'reference' ? (c.isKey ? 'dim' : 'text') : (c.group === 'added' && (c.kind === 'comment' || c.kind === 'select') ? 'text' : 'value'));
+const anRelColumnOf = (c) => ({ key: c.key, label: c.label || c.key, kind: anRelKind(c), ...(c.isKey ? { isKey: true } : {}) });
+// Las columnas que un análisis (o una de sus versiones, eid) ofrece como origen, con el nombre de hoy. null si ya no se puede usar (no hay archivo base, la versión no existe o está anulada).
+function anRelColumns(req, analysis, eid = 0) {
+    const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
+    const design = checked.design;
+    if (!design) return null;
+    let base;
+    if (eid) { const ex = getExtraction(eid, analysis.id); if (!ex || ex.status !== 'vigente') return null; base = ex.columns; } else base = anDesignColumns(req, design);
+    if (!base) return null;
+    return anPresent({ ...analysis, design }, base, [], eid ? { extractionId: eid } : {}).columns.filter((c) => !c.origin).map(anRelColumnOf);
+}
+const anRelTables = new Map(); // 'cliente|prueba|análisis|versión' → { at, table }: lo armado hace unos segundos (filtrar, ordenar y los totales no arman de nuevo el análisis de origen)
+const AN_REL_TTL = 20000;
+// La tabla (para el motor) del análisis de origen `ref` (@an:…). Lanza un error con anCode si no se puede (no existe, da vuelta, la cadena es muy larga o tiene un problema).
+function anRelTable(req, ref, { reuse = false, stack = [] } = {}) {
+    const { clientId, isTestAccount } = req.user;
+    const fail = (code) => { throw Object.assign(new Error(code), { anCode: code }); };
+    const p = analysisLinks.parseKey(ref);
+    if (!p) fail('AN_REL_MISSING');
+    if (stack.includes(p.id)) fail('AN_REL_CYCLE');
+    if (stack.length >= analysisLinks.MAX_CHAIN) fail('AN_REL_DEPTH');
+    const analysis = getAnalysis(p.id, clientId, isTestAccount);
+    if (!analysis) fail('AN_REL_MISSING');
+    const cacheKey = `${clientId}|${isTestAccount ? 1 : 0}|${p.id}|${p.eid}`;
+    if (reuse) { const hit = anRelTables.get(cacheKey); if (hit && Date.now() - hit.at < AN_REL_TTL) return hit.table; }
+    let presented;
+    if (p.eid) {
+        const ex = getExtraction(p.eid, p.id);
+        if (!ex || ex.status !== 'vigente') fail('AN_REL_MISSING');
+        presented = anPresent(analysis, ex.columns, listExtractionRows(ex.id, { limit: 2147483647 }).rows, { extractionId: ex.id });
+    } else {
+        const live = anLiveBuilt(req, analysis, { reuse, stack: [...stack, p.id] });
+        if (live.error) fail(['AN_REL_CYCLE', 'AN_REL_DEPTH', 'AN_REL_MISSING'].includes(live.error) ? live.error : 'AN_REL_BROKEN');
+        presented = anPresent({ ...analysis, design: live.design }, live.built.columns, live.built.rows, {});
+    }
+    const keep = presented.columns.map((c, i) => (c.origin ? -1 : i)).filter((i) => i >= 0);
+    const table = { name: analysis.name, columns: keep.map((i) => anRelColumnOf(presented.columns[i])), rows: keep.length === presented.columns.length ? presented.rows : presented.rows.map((r) => keep.map((i) => r[i])) };
+    anRelTables.set(cacheKey, { at: Date.now(), table });
+    while (anRelTables.size > 4) anRelTables.delete(anRelTables.keys().next().value);
+    return table;
 }
 // La tabla (para el motor) de la lista guardada de un análisis con llave propia. Se recuerda por análisis y número de cambio (rev): leerla de la base y volver a agrupar sus renglones en cada pantalla sería desperdicio.
 const anListTables = new Map();
@@ -8766,11 +8882,40 @@ app.get('/api/business/manual-analyses/sources', requireAuth, (req, res) => {
     const lang = req.query.lang === 'en' ? 'en' : 'es';
     res.json({ registries: regClientRegistries(clientId, isTestAccount).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, name: r.name, custom: r.custom, status: r.status, obsolete: !!r.obsolete, columns: analysisSources.describe(clientId, isTestAccount, r, lang), live: analysisSources.liveOptions(clientId, isTestAccount, r, lang) })), ...anAbilities(req) });
 });
+// «De otro análisis» (Daniel, 2026-12-04): los análisis de donde se puede traer una columna al análisis :id — sus columnas de hoy, sus versiones vigentes (con sus columnas si cambiaron) y, si no se puede elegir, por qué:
+// 'self' (es este mismo), 'cycle' (ya usa, directo o por medio de otro, a este: daría vuelta) o 'depth' (la cadena pasaría de 3 análisis). Los desactivados solo salen si este análisis ya los usa.
+app.get('/api/business/manual-analyses/:id/relatable', requireAuth, (req, res) => {
+    const analysis = anLoad(req, res);
+    if (!analysis) return;
+    const { clientId, isTestAccount } = req.user;
+    const all = anAllDesigns(req);
+    const designOf = (id) => all.get(id) || null;
+    const ids = [...all.keys()];
+    const using = new Set(analysisLinks.idsOf(anOut(analysis, req).design));
+    const sig = (cols) => JSON.stringify((cols || []).map((c) => [c.key, c.label]));
+    const analyses = listAnalyses(clientId, isTestAccount).filter((a) => a.status === 'active' || using.has(a.id)).map((a) => {
+        const columns = anRelColumns(req, a, 0) || [];
+        const live = sig(columns);
+        const extractions = listExtractions(a.id).filter((e) => e.status === 'vigente').map((e) => { const cols = anRelColumns(req, a, e.id); return { id: e.id, version: e.version, createdAt: e.createdAt, rowsCount: e.rowsCount, ...(cols && sig(cols) !== live ? { columns: cols } : {}) }; });
+        return { id: a.id, key: analysisLinks.liveKey(a.id), name: a.name, status: a.status, columns, extractions, blocked: analysisLinks.blockedReason(analysis.id, a.id, designOf, ids), inUse: using.has(a.id) };
+    });
+    res.set('Cache-Control', 'no-store');
+    res.json({ analyses });
+});
 app.get('/api/business/manual-analyses/source-values', requireAuth, (req, res) => {
     if (!anClient(req, res)) return;
+    const lang = req.query.lang === 'en' ? 'en' : 'es';
+    // «De otro análisis»: los valores de una columna de la tabla de ese análisis (o de una versión suya)
+    if (analysisLinks.isKey(req.query.registry)) {
+        let table;
+        try { table = anRelTable(req, String(req.query.registry), { reuse: true, stack: [] }); } catch (err) { if (err && err.anCode) return anFail(res, err.anCode, 404); throw err; }
+        const out = analysisSources.distinctValues(table, String(req.query.col || ''), { limit: Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000), query: String(req.query.q || '') });
+        if (!out) return anFail(res, 'COL_NOT_FOUND', 404);
+        res.set('Cache-Control', 'no-store');
+        return res.json(out);
+    }
     const registry = anRegistryOf(req, req.query.registry);
     if (!registry) return res.status(404).json({ code: 'REGISTRY_NOT_FOUND', message: 'Ese archivo no existe.' });
-    const lang = req.query.lang === 'en' ? 'en' : 'es';
     const table = analysisSources.loadTable(req.user.clientId, req.user.isTestAccount, registry, lang);
     const out = analysisSources.distinctValues(table, String(req.query.col || ''), { limit: Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000), query: String(req.query.q || '') });
     if (!out) return anFail(res, 'COL_NOT_FOUND', 404);
@@ -8890,7 +9035,7 @@ app.patch('/api/business/manual-analyses/:id', requireAuth, (req, res) => {
         }
         const checked = manualAnalyses.normalizeDesign(sent, anRegistryKeys(req));
         if (checked.error) return anFail(res, checked.error);
-        const bad = anCheckDesign(req, checked.design);
+        const bad = anCheckDesign(req, checked.design, analysis.id);
         if (bad) return anFail(res, bad.error, 400, { field: bad.field });
         patch.design = checked.design;
     }
@@ -8926,9 +9071,11 @@ app.post('/api/business/manual-analyses/:id/extract', requireAuth, async (req, r
         let built;
         if (v2) {
             // el análisis sin Diseño: archivo base + columnas base + columnas de archivos (analysisBuild.js)
-            const bad = anCheckDesign(req, design);
+            const bad = anCheckDesign(req, design, analysis.id);
             if (bad) return anFail(res, bad.error, 400, { field: bad.field });
-            built = analysisBuild.buildExtractionV2(design, anTablesFor(req, design, { analysisId: analysis.id }));
+            const made = anTablesSafe(req, design, { analysisId: analysis.id }, { stack: [analysis.id] });
+            if (made.error) return anFail(res, made.error, 400, { field: made.field });
+            built = analysisBuild.buildExtractionV2(design, made.tables);
             if (built.error) return anFail(res, built.error, 400, { field: built.field });
         } else {
             needed = manualAnalyses.periodsNeeded(design);
@@ -9098,7 +9245,8 @@ const AN_LIVE_LIMIT = 5000;
 // El Análisis armado con el diseño y los datos de hoy: { built, design } o { error, field, status }. Lo armado se recuerda unos segundos: filtrar, ordenar y los totales (reuse) lo reutilizan; abrir o «Actualizar» siempre arma de nuevo.
 const anBuiltCache = new Map();
 const AN_BUILT_TTL = 20000;
-function anLiveBuilt(req, analysis, { reuse = false } = {}) {
+// stack (solo con columnas «De otro análisis»): los análisis que se están armando, el primero el de más arriba; sirve para no dar vueltas ni pasar de 3 análisis encadenados.
+function anLiveBuilt(req, analysis, { reuse = false, stack = null } = {}) {
     const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
     if (checked.error) return { error: checked.error, status: 400 };
     const design = checked.design;
@@ -9107,9 +9255,11 @@ function anLiveBuilt(req, analysis, { reuse = false } = {}) {
     if (reuse) { const hit = anBuiltCache.get(cacheKey); if (hit && Date.now() - hit.at < AN_BUILT_TTL) return hit.value; }
     let built;
     if (manualAnalyses.isV2(design)) {
-        const bad = anCheckDesign(req, design);
+        const bad = anCheckDesign(req, design, analysis.id);
         if (bad) return { error: bad.error, field: bad.field, status: 400 };
-        built = analysisBuild.buildExtractionV2(design, anTablesFor(req, design, { analysisId: analysis.id }), { maxRows: Infinity }); // En vivo y la descarga no tienen tope (solo guardar una versión: 300,000)
+        const made = anTablesSafe(req, design, { analysisId: analysis.id }, { reuse, stack: stack || [analysis.id] });
+        if (made.error) return { error: made.error, field: made.field, status: 400 };
+        built = analysisBuild.buildExtractionV2(design, made.tables, { maxRows: Infinity }); // En vivo y la descarga no tienen tope (solo guardar una versión: 300,000)
         if (built.error) return { error: built.error, field: built.field, status: 400 };
     } else {
         if (!design.consulted.length) return { error: 'AN_NO_COLUMNS', status: 400 };
@@ -9145,7 +9295,13 @@ app.get('/api/business/manual-analyses/:id/column-values', requireAuth, (req, re
     const head = anPresent(src.analysis, src.columns, [], src.opts);
     const at = head.columns.findIndex((c) => c.key === String(req.query.col || ''));
     if (at < 0) return anFail(res, 'BAD_COLUMN');
-    const rows = at >= head.baseColumns ? anPresent(src.analysis, src.columns, src.rows, src.opts).rows : src.rows;
+    // Filtros encadenados (Daniel, 2026-12-04): con cf (los filtros de LAS DEMÁS columnas) la lista ofrece solo los valores que quedan en los renglones que pasan esos filtros, como en Excel.
+    const parsedCf = analysisQuery.parse(head.columns, { cf: q.cf });
+    if (parsedCf.error) return anFail(res, parsedCf.error);
+    const needAdded = at >= head.baseColumns || [...analysisQuery.touched(parsedCf)].some((i) => i >= head.baseColumns);
+    const allRows = needAdded ? anPresent(src.analysis, src.columns, src.rows, src.opts).rows : src.rows;
+    const keep = analysisQuery.select(allRows, parsedCf, q.lang);
+    const rows = keep ? keep.map((i) => allRows[i]) : allRows;
     res.set('Cache-Control', 'no-store');
     const typed = String(req.query.q || '').slice(0, 200);
     if (typed) return res.json({ col: head.columns[at].key, ...analysisQuery.search(rows, at, String(req.query.mode || ''), typed, q.lang), query: true }); // lo escrito en el buscador del filtro: entre TODOS los valores
@@ -9194,7 +9350,7 @@ app.put('/api/business/manual-analyses/:id/columns', requireAuth, (req, res) => 
         const wanted = foldClass(paint.cls);
         (next.design.added || []).forEach((a) => { if (a.cls && foldClass(a.cls) === wanted) a.color = paintColor; });
     }
-    const bad = anCheckDesign(req, next.design);
+    const bad = anCheckDesign(req, next.design, analysis.id);
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
     const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
     const before = ((current && current.columns) || []).length;
@@ -9249,7 +9405,7 @@ app.put('/api/business/manual-analyses/:id/list', requireAuth, (req, res) => {
     const rev = stored.rev + 1;
     const checked = manualAnalyses.normalizeDesign({ ...design, legacy: false, base, list: analysisList.metaOf(next, rev) }, anRegistryKeys(req));
     if (checked.error) return anFail(res, checked.error);
-    const bad = anCheckDesign(req, checked.design);
+    const bad = anCheckDesign(req, checked.design, analysis.id);
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
     saveAnalysisList(analysis.id, next, rev);
     const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: checked.design });
@@ -9264,9 +9420,11 @@ app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, (req, 
     const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, columns: [{ ...((req.body && req.body.column) || {}), id: 'preview' }] }, anRegistryKeys(req));
     if (next.error) return anFail(res, next.error);
     if (!next.design.columns.length) return anFail(res, 'COL_VALUE');
-    const bad = anCheckDesign(req, next.design);
+    const bad = anCheckDesign(req, next.design, analysis.id);
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
-    const built = analysisBuild.buildExtractionV2(next.design, anTablesFor(req, next.design, { analysisId: analysis.id }));
+    const made = anTablesSafe(req, next.design, { analysisId: analysis.id }, { stack: [analysis.id], reuse: true });
+    if (made.error) return anFail(res, made.error, 400, { field: made.field });
+    const built = analysisBuild.buildExtractionV2(next.design, made.tables);
     if (built.error) return anFail(res, built.error, 400, { field: built.field });
     const at = built.columns.length - 1;
     const withValue = built.rows.filter((r) => r[at] !== null && r[at] !== undefined).length;
@@ -9504,7 +9662,7 @@ app.put('/api/business/manual-analyses/:id/columns-meta', requireAuth, (req, res
     }
     const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, columns, added }, anRegistryKeys(req));
     if (next.error) return anFail(res, next.error);
-    const bad = anCheckDesign(req, next.design);
+    const bad = anCheckDesign(req, next.design, analysis.id);
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
     const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anColumnasNombreClasif', oldValue: '', newValue: String(items.length), changedBy: changedByLabel(req) });

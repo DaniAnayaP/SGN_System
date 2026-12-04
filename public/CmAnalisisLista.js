@@ -11,7 +11,9 @@ const t = (key, params) => Dashboard.t(key, params);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const regName = (r) => r.name || t(r.nameKey);
 // los archivos que consulta el análisis; con lista propia (Daniel, 2026-12-03) va primero «Mi lista»
-const regsOf = (a) => [...(a.design.baseRegistry === '@lista' ? [t('main.anLlListMenu')] : []), ...(a.design.registries || []).map((k) => { const r = st.registries.find((x) => x.key === k); return r ? regName(r) : k; })];
+// «De otro análisis» (Daniel, 2026-12-04): los análisis de donde trae columnas (@an:<id> o @an:<id>:<versión>) salen al final, con su nombre
+const anNamesOf = (a) => [...new Set(((a.design && a.design.columns) || []).map((c) => /^@an:(\d+)/.exec(String(c.registry || ''))).filter(Boolean).map((m) => Number(m[1])))].map((id) => { const o = st.analyses.find((x) => x.id === id); return o ? o.name : t('main.anRelGone'); });
+const regsOf = (a) => [...(a.design.baseRegistry === '@lista' ? [t('main.anLlListMenu')] : []), ...(a.design.registries || []).map((k) => { const r = st.registries.find((x) => x.key === k); return r ? regName(r) : k; }), ...anNamesOf(a)];
 
 const st = { analyses: [], registries: [], canCreate: false, text: '' };
 const wrapper = () => document.querySelector(`[data-table-id="${TABLE}"]`);

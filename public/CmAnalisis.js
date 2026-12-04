@@ -58,6 +58,22 @@ function syncTabTools(show, canAdd, hasPanel) {
 }
 const tableOf = (id) => wrapperOf(id)?.querySelector('table.data-table');
 const registryByKey = (k) => st.registries.find((r) => r.key === k) || (st.sources || []).find((r) => r.key === k);
+// «De otro análisis» (Daniel, 2026-12-04): los análisis de donde se puede traer una columna se ven como archivos más: @an:<id> = sus datos de hoy (En vivo) y @an:<id>:<versión> = una versión guardada.
+// Llegan de GET /:id/relatable (con sus columnas y por qué alguno no se puede elegir: él mismo, daría vuelta o la cadena pasaría de 3) y se meten en st.sources; se piden al abrir la ventana o, si el análisis ya trae columnas de otro, al abrirlo.
+const isAnKey = (k) => /^@an:\d+(?::\d+)?$/.test(String(k || ''));
+const hasAnLinks = () => ((st.design && st.design.columns) || []).some((c) => isAnKey(c.registry));
+function relSources(a) {
+    const base = { kind: 'analisis', custom: true, anId: a.id, blocked: a.blocked || null, inUse: !!a.inUse, status: 'active', live: [] };
+    return [{ ...base, key: a.key, name: a.name, columns: a.columns || [], versions: (a.extractions || []).length },
+        ...(a.extractions || []).map((e) => ({ ...base, key: `${a.key}:${e.id}`, name: `${a.name} · v${e.version}`, version: e.version, at: e.createdAt, rows: e.rowsCount, columns: e.columns || a.columns || [] }))];
+}
+async function loadRelatable() {
+    let list = [];
+    try { const res = await fetch(`${API}/${st.id}/relatable`, { credentials: 'include', cache: 'no-store' }); if (res.ok) list = (await res.json()).analyses || []; } catch { list = []; }
+    st.relatable = list;
+    st.sources = [...(st.sources || []).filter((r) => r.kind !== 'analisis'), ...list.flatMap(relSources)];
+    return list;
+}
 // Análisis con lista propia (Daniel, 2026-12-03): los renglones y las llaves salen de la lista que la persona cargó. Para las ventanas la lista es un archivo más (@lista) con sus columnas.
 const isListAn = () => !!(st.analysis && st.analysis.design && st.analysis.design.baseRegistry === '@lista');
 const listSource = (design) => ({ key: '@lista', kind: 'lista', status: 'active', nameKey: 'main.anLlListMenu', columns: ((design.list && design.list.columns) || []).map((c) => ({ key: c.key, label: c.label, kind: 'text' })), live: [] });
@@ -96,6 +112,8 @@ async function load() {
     restoreWork(); // los cambios de columnas que quedaron sin aplicar en esta pestaña
     try { st.sources = (await window.AnalysisKit.loadSources()).registries || []; } catch { st.sources = []; }
     if (isListAn()) st.sources = [...st.sources, listSource(st.analysis.design)];
+    st.relatable = null;
+    if (hasAnLinks()) await loadRelatable(); // las columnas «De otro análisis» necesitan el nombre y las columnas de su origen
     renderHead();
 }
 const liveExtraction = () => ({ id: 0, version: 0, live: true, status: 'vigente', createdAt: '', createdBy: '' });
@@ -165,7 +183,7 @@ function showTab(tab) {
     // en la pestaña Archivo los iconos de la tabla van en la misma fila que los botones (ver Admin.css: .an-file-layout)
     const pageContent = document.querySelector('.page-content'); if (pageContent) pageContent.classList.toggle('an-file-layout', tab === 'file');
     if (fileBar && fileBar.classList.contains('data-table-zoom')) fileBar.classList.add('an-file-toolbar');
-    ['an-selbar', 'an-editpanel', 'an-pending'].forEach((id) => { const el = document.getElementById(id); if (el && tab !== 'file') el.hidden = true; });
+    ['an-selbar', 'an-editpanel', 'an-pending', 'an-broken'].forEach((id) => { const el = document.getElementById(id); if (el && tab !== 'file') el.hidden = true; });
     renderFileInfo();
     if (tab === 'design') renderDesign();
     else if (tab === 'file') loadFile();
@@ -209,7 +227,12 @@ function setDirty() {
 function showError(text) { const el = document.getElementById('an-d-error'); if (el) { el.textContent = text; el.hidden = !text; } }
 function errorText(body) {
     const code = body && body.code;
-    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'DESIGN_REGISTRIES', 'DESIGN_COLUMN_REGISTRY', 'DESIGN_COLUMN_PERIODS', 'ADDED_NAME', 'ADDED_STEPS', 'ADDED_RULES', 'ADDED_KIND', 'ADDED_OPTIONS', 'SELECT_COLUMN', 'SELECT_KEY', 'SELECT_OPTION', 'ADDED_TOO_MANY', 'BASE_KEY', 'BASE_MISSING', 'COL_REGISTRY', 'COL_KEY', 'COL_VALUE', 'COL_COND', 'COL_NOT_FOUND', 'AN_NO_COLUMNS', 'AN_EMPTY', 'AN_INACTIVE', 'AN_BUSY', 'AN_FORBIDDEN', 'AN_ERROR', 'LIST_EMPTY', 'LIST_TOO_MANY_ROWS', 'LIST_TOO_MANY_COLS', 'LIST_KEY_MISSING', 'LIST_CHANGED', 'LIST_NOT_FOUND', 'LIST_MODE'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
+    // la columna que falla viene de otro análisis: el mismo aviso, pero hablando del análisis (no del archivo)
+    if (['COL_NOT_FOUND', 'COL_COND', 'COL_KEY'].includes(code) && body.field) {
+        const col = [st.design, st.analysis && st.analysis.design].reduce((found, d) => found || ((d && d.columns) || []).find((c) => c.id === body.field), null);
+        if (col && isAnKey(col.registry)) return t(`main.anErr_${code}_AN`);
+    }
+    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'DESIGN_REGISTRIES', 'DESIGN_COLUMN_REGISTRY', 'DESIGN_COLUMN_PERIODS', 'ADDED_NAME', 'ADDED_STEPS', 'ADDED_RULES', 'ADDED_KIND', 'ADDED_OPTIONS', 'SELECT_COLUMN', 'SELECT_KEY', 'SELECT_OPTION', 'ADDED_TOO_MANY', 'BASE_KEY', 'BASE_MISSING', 'COL_REGISTRY', 'COL_KEY', 'COL_VALUE', 'COL_COND', 'COL_NOT_FOUND', 'AN_NO_COLUMNS', 'AN_EMPTY', 'AN_INACTIVE', 'AN_BUSY', 'AN_FORBIDDEN', 'AN_ERROR', 'LIST_EMPTY', 'LIST_TOO_MANY_ROWS', 'LIST_TOO_MANY_COLS', 'LIST_KEY_MISSING', 'LIST_CHANGED', 'LIST_NOT_FOUND', 'LIST_MODE', 'AN_REL_MISSING', 'AN_REL_SELF', 'AN_REL_CYCLE', 'AN_REL_DEPTH', 'AN_REL_BROKEN'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
 }
 function readFilters() {
     document.querySelectorAll('[data-an-filter]').forEach((input) => {
@@ -386,6 +409,8 @@ async function refreshAnalysis() {
 }
 document.addEventListener('click', (event) => {
     if (event.target.closest('[data-an-refresh]')) { refreshAnalysis(); return; }
+    if (event.target.closest('[data-an-brokenfix]')) { fixBrokenColumn(); return; } // el aviso de «columna que ya no se puede leer»
+    if (event.target.closest('[data-an-brokendel]')) { removeBrokenColumn(); return; }
     // los menús «Columnas base ⌄» y «Mi lista ⌄» (solo con lista propia): se abren con su botón y se cierran con cualquier otro clic
     const lmBtn = event.target.closest('[data-an-lmenu]'); const lAct = event.target.closest('[data-an-lact]');
     document.querySelectorAll('.an-lmenu').forEach((m) => { if (!lmBtn || m !== lmBtn.nextElementSibling) m.hidden = true; });
@@ -433,6 +458,7 @@ document.addEventListener('click', (event) => {
     else if (editFile) window.AnalysisPage.openFileColumn(editFile.dataset.anEditfile);
     else if (delFile) window.AnalysisPage.removeFileColumn(delFile.dataset.anDelfile);
     else if (addKind && addKind.dataset.anAddkind === 'file') window.AnalysisPage.openFileColumn(null);
+    else if (addKind && addKind.dataset.anAddkind === 'analysis') window.AnalysisPage.openFileColumn(null, 'analysis');
     else if (addKind) { if (addKind.dataset.anAddkind === 'criterion') openCriterionDialog(null); else if (addKind.dataset.anAddkind === 'block') openBlockDialog(null); else if (addKind.dataset.anAddkind === 'comment') openCommentColumnDialog(null); else if (addKind.dataset.anAddkind === 'select') openSelectColumnDialog(null); else openAddedDialog(null); }
     else if (editCol) openAddedDialog(editCol.dataset.anEditcol);
     else if (delCol) removeAdded(delCol.dataset.anDelcol);
@@ -653,6 +679,7 @@ async function saveColumns(columns, extra = {}) {
     }
     // el mismo nombre lleva el mismo color: también en las columnas de Operación y Criterio (antes lo hacía el servidor al guardar; ahora se guardan juntas al Actualizar)
     if (extra.paint && extra.paint.cls) (st.design.added || []).forEach((a) => { if (a.cls && foldCls(a.cls) === foldCls(extra.paint.cls)) a.color = extra.paint.color; });
+    if (st.broken && !st.data) { repairApply(); return; } // arreglando una columna que ya no se podía leer: no hay barra de fichas ni «Actualizar», así que se guarda y se vuelve a abrir
     afterStage();
 }
 // «Actualizar»: guarda juntos los cambios sin aplicar (columnas y columnas base, luego las agregadas) y vuelve a abrir el análisis con todo.
@@ -787,7 +814,7 @@ function buildMetaExtra(col, menu) {
         // Daniel, 2026-12-01: «que me diga de dónde viene»: el archivo, la columna del archivo (la más reciente o una carga concreta), los periodos y cómo junta los valores (antes solo decía el archivo y «la más reciente»)
         const reg = (st.sources || []).find((x) => x.key === item.registry);
         const got = reg && reg.kind === 'tabla' && window.AnOrigen ? window.AnOrigen.describe(item, reg) : [];
-        const rows = [[t('main.anMetaFile'), regName(registryByKey(item.registry)) || item.registry]];
+        const rows = [[t(isAnKey(item.registry) ? 'main.anMetaAnalysis' : 'main.anMetaFile'), regName(registryByKey(item.registry)) || (isAnKey(item.registry) ? t('main.anRelGone') : item.registry)]];
         if (got.length) got.forEach((g) => rows.push([t('main.anMetaColumn'), g.live ? `«${g.fam}» · ⟳ ${t('main.anMetaSourceLive')}` : `«${g.fam}» · ${g.text}`]));
         else if ((item.live || []).length) rows.push([t('main.anMetaColumn'), `⟳ ${t('main.anMetaSourceLive')}`]);
         if (Array.isArray(item.periods) && item.periods.length) rows.push([t('main.anMetaPeriods'), periodsText(item.periods)]);
@@ -856,7 +883,7 @@ function groupFiles(list) {
     const order = []; const map = new Map();
     list.forEach((e) => {
         const fk = String(e.item.registry || '');
-        if (!map.has(fk)) { map.set(fk, { key: fk, name: (window.AnalysisPage && regName(registryByKey(fk))) || fk, list: [], cats: [], catMap: new Map() }); order.push(fk); }
+        if (!map.has(fk)) { map.set(fk, { key: fk, name: (window.AnalysisPage && regName(registryByKey(fk))) || (isAnKey(fk) ? t('main.anRelGone') : fk), list: [], cats: [], catMap: new Map() }); order.push(fk); }
         const f = map.get(fk); f.list.push(e);
         pushCat(f.cats, f.catMap, fk, e);
     });
@@ -1059,7 +1086,7 @@ function renderAddedBar() {
         else if (editable && !pick) tail = `<button type="button" ${isFile ? 'data-an-delfile' : 'data-an-delcol'}="${esc(e.id)}" data-help-key="analisis_chipDel" aria-label="${esc(t(isFile ? 'main.an2RemoveFileCol' : 'main.anAddedRemove'))}" title="${esc(t(isFile ? 'main.an2RemoveFileCol' : 'main.anAddedRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
         return `<span class="${cls}">${head}${tail}</span>`;
     };
-    const addMenu = st.canCreate ? `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-addcol aria-haspopup="true" data-help-key="anAddedBar"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddColumnFile'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu" hidden>${live ? `<button type="button" data-an-addkind="file" data-help-key="analisis_kindFile">${esc(t('main.an2KindFile'))}</button>` : ''}<button type="button" data-an-addkind="op" data-help-key="analisis_kindOp">${esc(t('main.anAddKindOp'))}</button><button type="button" data-an-addkind="criterion" data-help-key="analisis_kindCriterion">${esc(t('main.anAddKindCriterion'))}</button><button type="button" data-an-addkind="block" data-help-key="anBloque">${esc(t('main.anAddKindBlock'))}</button><button type="button" data-an-addkind="comment" data-help-key="anComentarios">${esc(t('main.anAddKindComment'))}</button><button type="button" data-an-addkind="select" data-help-key="anSeleccion">${esc(t('main.anAddKindSelect'))}</button></span></span>` : '';
+    const addMenu = st.canCreate ? `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-addcol aria-haspopup="true" data-help-key="anAddedBar"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddColumnFile'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu" hidden>${live ? `<button type="button" data-an-addkind="file" data-help-key="analisis_kindFile">${esc(t('main.an2KindFile'))}</button><button type="button" data-an-addkind="analysis" data-help-key="analisis_kindAnalysis">${esc(t('main.an2KindAnalysis'))}</button>` : ''}<button type="button" data-an-addkind="op" data-help-key="analisis_kindOp">${esc(t('main.anAddKindOp'))}</button><button type="button" data-an-addkind="criterion" data-help-key="analisis_kindCriterion">${esc(t('main.anAddKindCriterion'))}</button><button type="button" data-an-addkind="block" data-help-key="anBloque">${esc(t('main.anAddKindBlock'))}</button><button type="button" data-an-addkind="comment" data-help-key="anComentarios">${esc(t('main.anAddKindComment'))}</button><button type="button" data-an-addkind="select" data-help-key="anSeleccion">${esc(t('main.anAddKindSelect'))}</button></span></span>` : '';
     // con lista propia (Daniel, 2026-12-03): «Columnas base ⌄» (llaves y columnas de la lista) y «Mi lista ⌄» (agregar, reemplazar o quitar códigos), junto a «＋ Agregar columna»
     const lmenu = (labelKey, help, items) => `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-lmenu aria-haspopup="true" data-help-key="${help}">${esc(t(labelKey))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-lmenu" hidden>${items.map(([act, key, hint, hk]) => `<button type="button" data-an-lact="${act}" data-help-key="${hk}">${esc(t(key))}<small>${esc(t(hint))}</small></button>`).join('')}</span></span>`;
     const listMenus = isListAn() && editable
@@ -2445,6 +2472,8 @@ async function computeFileTotals(specs) {
 async function fileColumnValues(key, opts) {
     const p = new URLSearchParams({ col: dataKeyOf(key), lang: lang() });
     if (opts && opts.q) { p.set('q', opts.q); p.set('mode', opts.mode || 'contains'); } // lo escrito en el buscador del filtro: los valores que coinciden de TODO el análisis
+    const others = opts && opts.cf ? serverCf(opts.cf) : null; // filtros encadenados: los filtros de LAS DEMÁS columnas (con las llaves del servidor); la lista ofrece solo lo que queda con ellos
+    if (others) p.set('cf', JSON.stringify(others));
     if (st.text) p.set('text', st.text);
     if (fileVersion()) p.set('v', String(fileVersion()));
     const res = await fetch(`${API}/${st.id}/column-values?${p}`, { credentials: 'include' });
@@ -2710,6 +2739,49 @@ function setFileBusy(wrapper, on) {
     note.innerHTML = '<i class="bx bx-loader-alt bx-spin" aria-hidden="true"></i> ';
     note.append(t('main.anLoading'));
 }
+// ---- una columna de archivo (o «De otro análisis») que ya no se puede leer (Daniel, 2026-12-04): el análisis En vivo no se arma y no hay barra de fichas desde donde arreglarla, así que sale un aviso rojizo con la columna y dos botones ----
+// Los errores del servidor que señalan UNA columna del diseño guardado (body.field = su id): el archivo o el análisis de origen ya no existe, le falta una columna, la condición o la llave, o daría vuelta / pasaría de 3 análisis.
+const BROKEN_CODES = ['AN_REL_MISSING', 'AN_REL_BROKEN', 'AN_REL_CYCLE', 'AN_REL_DEPTH', 'AN_REL_SELF', 'COL_REGISTRY', 'COL_NOT_FOUND', 'COL_COND', 'COL_KEY'];
+function brokenColumn(body) {
+    if (!body || !body.field || !BROKEN_CODES.includes(body.code)) return null;
+    const col = (((st.analysis || {}).design || {}).columns || []).find((c) => c.id === body.field);
+    return col ? { id: col.id, code: body.code, label: col.label, registry: col.registry } : null;
+}
+function renderBrokenBar() {
+    const el = document.getElementById('an-broken');
+    if (!el) return;
+    const b = st.broken;
+    if (!b || st.tab !== 'file') { el.hidden = true; el.innerHTML = ''; return; }
+    const src = (st.sources || []).find((r) => r.key === b.registry);
+    const from = src ? regName(src) : (isAnKey(b.registry) ? t('main.anRelGone') : '');
+    const buttons = st.canCreate
+        ? `<button type="button" class="btn btn-secondary" data-an-brokenfix data-help-key="anBrokenFix"><i class="bx bx-edit" aria-hidden="true"></i> ${esc(t('main.anBrokenChange'))}</button><button type="button" class="btn" data-an-brokendel data-help-key="anBrokenDel"><i class="bx bx-trash" aria-hidden="true"></i> ${esc(t('main.anBrokenRemove'))}</button>`
+        : '';
+    el.innerHTML = `<span data-help-key="anBroken"><i class="bx bx-error-circle" aria-hidden="true"></i> <b>${esc(t('main.anBrokenTitle', { name: b.label }))}</b>${from ? ` <span class="an-dim">${esc(t('main.anBrokenFrom', { from }))}</span>` : ''}</span><span class="an-broken-sp"></span>${buttons}<p class="an-broken-why">${esc(errorText({ code: b.code, field: b.id }))} ${esc(t(st.canCreate ? 'main.anBrokenHint' : 'main.anBrokenAsk'))}</p>`;
+    el.hidden = false;
+}
+// Guardar el arreglo (la columna cambiada o quitada) y abrir otra vez el análisis En vivo; si el servidor aún no la acepta, se avisa y el aviso sigue ahí.
+async function repairApply() {
+    if (st.repairing) return;
+    st.repairing = true;
+    try {
+        await commitPending();
+        st.leaving = true;
+        reloadFile();
+    } catch (err) {
+        st.repairing = false;
+        Dashboard.showToast(errorText(err.body), 'error');
+    }
+}
+function fixBrokenColumn() { if (st.broken && st.canCreate) window.AnalysisPage.openFileColumn(st.broken.id); }
+async function removeBrokenColumn() {
+    const b = st.broken;
+    if (!b || !st.canCreate) return;
+    if (!(await Dashboard.confirm(t('main.anBrokenRemoveConfirm', { name: b.label })))) return;
+    if (!(await confirmRemoval([`f:${b.id}`]))) return; // si otras columnas usan esta, antes se avisa cuáles quedarán vacías
+    st.design.columns = (st.design.columns || []).filter((c) => c.id !== b.id);
+    repairApply();
+}
 async function loadFile() {
     const e = st.extraction;
     const wrapper = wrapperOf(FILE_TABLE);
@@ -2718,8 +2790,9 @@ async function loadFile() {
     try {
         const qs = `?${fileQuery()}`; // el filtro y el orden que ya estaban puestos se conservan al volver a leer
         const res = await fetch(e.live ? `${API}/${st.id}/live${qs}` : `${API}/${st.id}/extractions/${e.id}/data${qs}`, { credentials: 'include' });
-        if (!res.ok) throw new Error('load failed');
+        if (!res.ok) throw Object.assign(new Error('load failed'), { body: await res.json().catch(() => null) });
         st.data = await res.json();
+        st.broken = null; renderBrokenBar(); // si antes salía el aviso de una columna que no se podía leer, ya no
         const cols = st.data.columns;
         st.classGroups = new Map(); // la franja de cada clasificación (su llave) → su nombre, para el ⋮ de los bordes
         const columns = [
@@ -2773,7 +2846,9 @@ async function loadFile() {
         window.dispatchEvent(new Event('resize'));
     } catch (err) {
         console.error('Análisis: failed to load the file', err);
-        Dashboard.showToast(t('main.anLoadError'), 'error');
+        st.broken = brokenColumn(err.body); // una columna de archivo / de otro análisis que ya no se puede leer: aviso con «Cambiarla» y «Quitarla» (si no, el aviso de siempre)
+        renderBrokenBar();
+        if (!st.broken) Dashboard.showToast(t('main.anLoadError'), 'error');
     } finally {
         setFileBusy(wrapper, false);
     }
@@ -2825,5 +2900,5 @@ function openAnnul(e) {
 }
 
 // ---- lo que las ventanas «De un archivo» y «Columnas base» (AnArchivoDialog.js) usan de esta pantalla ----
-window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, pendingInfo, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit };
+window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, loadRelatable, isAnKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, pendingInfo, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit };
 })();

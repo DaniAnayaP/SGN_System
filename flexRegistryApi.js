@@ -153,7 +153,9 @@ module.exports = function createFlexApi(deps) {
         });
     }
     function valuesRoute(req, res, registry) {
-        const ctx = context(req, registry, { ...(req.query || {}), cf: undefined });
+        // Filtros encadenados (Daniel, 2026-12-04): cf trae los filtros de LAS DEMÁS columnas (nunca el de esta) y la lista ofrece solo los valores que quedan en los renglones que los pasan; sin cf, todos los del registro
+        const ctx = context(req, registry, req.query || {});
+        if (ctx.error) return fail(res, 400, ctx.error);
         const idx = ctx.columns.findIndex((c) => c.key === String(req.query.col || ''));
         if (idx < 0) return fail(res, 400, 'BAD_COLUMN');
         const seen = new Set();

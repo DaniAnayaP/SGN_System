@@ -5431,14 +5431,26 @@ function registryRowsCached(clientId, forTestAccount, registryKey) {
 }
 // Los valores distintos de UNA columna de la tabla de datos (los de TODO el registro, no los 2,000 dibujados), para la lista del filtro de esa columna. info = { column } o { period } (de manualRegistries.columnInfo, nunca de lo que
 // escribe el usuario). Si hay más de `limit` (5,000) valores no se manda la lista (complete: false): ahí solo se ofrece escribir lo buscado.
-function registryColumnValues(clientId, forTestAccount, registryKey, info, limit = 5000) {
+// columnFilter (manualRegistries.parseColumnFilter): los filtros de LAS DEMÁS columnas (filtros encadenados, Daniel 2026-12-04); con él solo cuentan los renglones que lo pasan.
+function registryColumnValues(clientId, forTestAccount, registryKey, info, limit = 5000, columnFilter = null) {
     const entry = registryRowsCached(clientId, forTestAccount, registryKey);
     const seen = new Set();
+    let pass = null;
+    if (columnFilter) {
+        const periodValues = {};
+        columnFilter.periods.forEach((p) => { periodValues[p] = registryPeriodValues(clientId, forTestAccount, registryKey, p, entry); });
+        pass = new Set();
+        for (const r of entry.rows) if (columnFilter.matches(r, periodValues)) pass.add(r.id);
+    }
     if (info.period) {
-        for (const v of registryPeriodValues(clientId, forTestAccount, registryKey, info.period, entry).values()) { seen.add(v); if (seen.size > limit) break; }
+        for (const [rowId, v] of registryPeriodValues(clientId, forTestAccount, registryKey, info.period, entry)) {
+            if (pass && !pass.has(rowId)) continue;
+            seen.add(v);
+            if (seen.size > limit) break;
+        }
     } else {
         const col = info.column; // viene de una lista fija: nunca de lo que escribe el usuario
-        for (const r of entry.rows) { seen.add(r[col]); if (seen.size > limit) break; }
+        for (const r of entry.rows) { if (pass && !pass.has(r.id)) continue; seen.add(r[col]); if (seen.size > limit) break; }
     }
     const raw = [...seen];
     return { raw: raw.slice(0, limit), complete: raw.length <= limit };

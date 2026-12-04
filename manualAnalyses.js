@@ -26,7 +26,8 @@ const MAX_BASE_FILES = 5; // archivos extra de las llaves (además del principal
 const MAX_CONDS = 8;
 const MAX_COND_VALUES = 1000;
 const MAX_VALUE_COLS = 130;
-const COL_KEY_RE = /^[A-Za-z0-9_]{1,40}$/;
+const COL_KEY_RE = /^[A-Za-z0-9_]{1,64}$/; // 64: las columnas de un análisis usado como origen se llaman ref_<columna>, c_<id>, a_<id> (hasta 4 letras más que una columna de archivo)
+const analysisLinks = require('./analysisLinks');
 const flexExcel = require('./flexExcel');
 const LOOK_KEY_RE = /^(ref_[A-Za-z0-9_]{1,60}|c_[A-Za-z0-9_]{1,40}|a_[A-Za-z0-9_]{1,40})$/; // la clave de una columna del análisis: de referencia (ref_…), de un archivo (c_…) o agregada (a_…)
 const MAX_LOOKS = 200;
@@ -183,21 +184,23 @@ function normalizeV2(src, registryKeys) {
     for (const c of (Array.isArray(src.columns) ? src.columns : []).slice(0, MAX_COLUMNS)) {
         if (!c || typeof c !== 'object') continue;
         const registry = String(c.registry || '');
-        if (!registryKeys.includes(registry)) return { error: 'DESIGN_COLUMN_REGISTRY', field: 'columns' };
-        const valueCols = [...new Set((Array.isArray(c.valueCols) ? c.valueCols : []).map((v) => cleanText(v, 40)).filter((v) => COL_KEY_RE.test(v)))].slice(0, MAX_VALUE_COLS);
+        // «De otro análisis» (Daniel, 2026-12-04): la columna puede traer sus datos de otro análisis (`@an:<id>` o `@an:<id>:<versión>`); que exista, que no dé vuelta y la cadena se revisan al guardar (server.js anCheckDesign)
+        const fromAnalysis = analysisLinks.isKey(registry);
+        if (fromAnalysis ? !analysisLinks.parseKey(registry) : !registryKeys.includes(registry)) return { error: 'DESIGN_COLUMN_REGISTRY', field: 'columns' };
+        const valueCols = [...new Set((Array.isArray(c.valueCols) ? c.valueCols : []).map((v) => cleanText(v, 64)).filter((v) => COL_KEY_RE.test(v)))].slice(0, MAX_VALUE_COLS);
         const agg = AGGS2.includes(c.agg) ? c.agg : 'sum';
-        const live = [...new Set((Array.isArray(c.live) ? c.live : []).map((v) => cleanText(v, 90)).filter((v) => LIVE_RE.test(v)))].slice(0, MAX_VALUE_COLS);
+        const live = fromAnalysis ? [] : [...new Set((Array.isArray(c.live) ? c.live : []).map((v) => cleanText(v, 90)).filter((v) => LIVE_RE.test(v)))].slice(0, MAX_VALUE_COLS); // «la más reciente» es de los archivos: un análisis no la tiene
         if (!valueCols.length && !live.length && agg !== 'count') return { error: 'COL_VALUE', field: 'columns' };
-        const keyMap = (Array.isArray(c.keyMap) ? c.keyMap : []).slice(0, MAX_BASE).map((k) => ({ base: cleanText(k && k.base, 40), file: cleanText(k && k.file, 40) })).filter((k) => COL_KEY_RE.test(k.base) && COL_KEY_RE.test(k.file));
+        const keyMap = (Array.isArray(c.keyMap) ? c.keyMap : []).slice(0, MAX_BASE).map((k) => ({ base: cleanText(k && k.base, 40), file: cleanText(k && k.file, 64) })).filter((k) => COL_KEY_RE.test(k.base) && COL_KEY_RE.test(k.file));
         const conds = [];
         for (const cond of (Array.isArray(c.conds) ? c.conds : []).slice(0, MAX_CONDS)) {
-            const col = cleanText(cond && cond.col, 40);
+            const col = cleanText(cond && cond.col, 64);
             if (!COL_KEY_RE.test(col)) continue;
             // Una condición mira una columna del archivo o, con b: true, una columna del ANÁLISIS (una de sus columnas base; «sumar.si.conjunto» entre los dos archivos, Daniel 2026-12-01).
             const b = !!cond && cond.b === true;
             if (b && !baseCols.has(col)) return { error: 'COL_COND_BASE', field: 'columns' };
             // «es igual a otra columna» (Daniel, 2026-12-01): en vez de opciones, compara con otra columna (other; ob: true si esa es del análisis)
-            const other = cond && cond.other ? cleanText(cond.other, 40) : '';
+            const other = cond && cond.other ? cleanText(cond.other, 64) : '';
             if (other) {
                 const ob = cond.ob === true;
                 if (!COL_KEY_RE.test(other) || (other === col && ob === b)) return { error: 'COL_COND', field: 'columns' }; // una columna contra sí misma no dice nada
@@ -219,7 +222,7 @@ function normalizeV2(src, registryKeys) {
     }
     const addedChecked = analysisAdded.normalizeAdded(src.added);
     if (addedChecked.error) return { error: addedChecked.error, field: 'added' };
-    const registries = [...new Set([baseRegistry, ...baseFiles.map((f) => f.registry), ...columns.map((c) => c.registry)])].filter((k) => k !== analysisList.LIST_KEY); // la lista no es un registro: no se lee de la base ni cuenta como «archivo que usa el análisis»
+    const registries = [...new Set([baseRegistry, ...baseFiles.map((f) => f.registry), ...columns.map((c) => c.registry)])].filter((k) => k !== analysisList.LIST_KEY && !analysisLinks.isKey(k)); // la lista no es un registro: no se lee de la base ni cuenta como «archivo que usa el análisis»; tampoco otro análisis (eso se ve con analysisLinks.idsOf)
     return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(multi ? { baseFiles, baseMode: src.baseMode === 'intersect' ? 'intersect' : 'union', baseOrigin: src.baseOrigin !== false } : {}), ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), filters: { unidades: [], categorias: [], codigos: [] } } };
 }
 // El diseño que manda la pantalla, revisado y limpio. registryKeys = los registros que se pueden usar. Devuelve { design } o { error, field }.

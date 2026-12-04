@@ -14,13 +14,21 @@ const AGG_LABEL = (a) => t(`main.an2Agg_${a}`);
 const FORMAT_ALL = ['general', ...kit.FORMATS_COMMON];
 const sourceOf = (key) => (st.sources || []).find((r) => r.key === key);
 const colsOf = (reg) => (reg ? reg.columns : []).filter((c) => c.kind !== 'load');
+// «De otro análisis» (Daniel, 2026-12-04): otro análisis hace de «archivo» (@an:<id> = En vivo, @an:<id>:<versión> = una versión guardada; ver CmAnalisis.js loadRelatable). Los archivos de «De un archivo» y de las llaves no incluyen análisis.
+const isAn = (key) => P.isAnKey(key);
+const anIdOf = (key) => { const m = /^@an:(\d+)(?::(\d+))?$/.exec(String(key || '')); return m ? { id: Number(m[1]), eid: m[2] ? Number(m[2]) : 0 } : null; };
+const fileSources = () => (st.sources || []).filter((r) => r.key !== '@lista' && r.kind !== 'analisis');
+const anSources = () => (st.sources || []).filter((r) => r.kind === 'analisis' && !r.version); // un renglón por análisis; sus versiones se eligen en «Qué datos»
+const anVersions = (anId) => (st.sources || []).filter((r) => r.kind === 'analisis' && r.anId === anId && r.version);
+const stampText = (value) => { try { const date = Dashboard.parseUtcStamp(value); return date ? Dashboard.formatLocalStamp(date).slice(0, 17) : ''; } catch { return ''; } }; // «03/dic/2026 14:12» en la zona de quien mira
+const blockedText = (b) => (b ? t(`main.an2RelBlocked_${b}`) : '');
 // «La más reciente» (⟳): lo que el archivo ofrece ({ id, name?, today }); en una tabla libre cada familia de columnas con día y hora, en un registro mensual o diario el último periodo.
 const liveOpts = (regKey) => ((sourceOf(regKey) || {}).live || []);
 const liveName = (o) => (o.id === 'last' ? t('main.an2LiveLast') : (o.name || o.id));
 // al agregar una columna de una tabla libre, lo normal es que sea la más reciente (se actualiza sola); en los demás archivos, el primer periodo de siempre
 const defaultPick = (regKey) => { const reg = sourceOf(regKey); const live = liveOpts(regKey); const firstValue = colsOf(reg).find((c) => c.kind === 'value'); return reg && reg.kind === 'tabla' && live.length ? { valueCols: [], live: [live[0].id] } : { valueCols: firstValue ? [firstValue.key] : [], live: [] }; };
 // Un archivo «sin datos» (Daniel, 2026-11-26): uno de formato fijo (mensual o diario) sin ninguna fecha cargada, o una tabla libre sin cargas vigentes. Solo trae sus columnas de referencia: no hay nada que elegir como valor.
-const noData = (reg) => { if (!reg) return false; const cols = colsOf(reg); return reg.columns.some((c) => c.kind === 'dim') ? !cols.some((c) => c.kind === 'value') : !cols.length; };
+const noData = (reg) => { if (!reg || reg.kind === 'analisis') return false; const cols = colsOf(reg); return reg.columns.some((c) => c.kind === 'dim') ? !cols.some((c) => c.kind === 'value') : !cols.length; };
 const SYN = kit.SYN; // los nombres que significan lo mismo viven en AnalysisKit (los usa también «De varios archivos»)
 const synKey = kit.synKey;
 const parseRef = (v) => { const s = String(v || ''); return { b: s.startsWith('b:'), key: s.slice(2) }; }; // el valor de un selector de columna: «f:clave» (del archivo) o «b:clave» (del análisis)
@@ -40,25 +48,39 @@ function suggestKeyMap(design, regKey, editing) {
         if (fromLast && cols.some((c) => c.key === fromLast.file)) { map[b.col] = fromLast.file; return; }
         if (regKey === design.baseRegistry) { map[b.col] = b.col; return; }
         const baseLabel = ((baseReg ? baseReg.columns : []).find((c) => c.key === b.col) || {}).label || b.col;
-        const same = cols.find((c) => kit.fold(c.label) === kit.fold(baseLabel)) || cols.find((c) => synKey(c.label) && synKey(c.label) === (synKey(baseLabel) || (SYN[b.col] ? b.col : null)));
+        let same = cols.find((c) => kit.fold(c.label) === kit.fold(baseLabel)) || cols.find((c) => synKey(c.label) && synKey(c.label) === (synKey(baseLabel) || (SYN[b.col] ? b.col : null)));
+        if (!same && reg && reg.kind === 'analisis') {
+            // de otro análisis se ligan primero sus columnas llave: «Sitio» ← «Sitio nuevo»; si no se parecen en el nombre pero hay las mismas llaves, van en orden
+            const keys = cols.filter((c) => c.isKey);
+            const bl = kit.fold(baseLabel);
+            const at = (design.base || []).filter((x) => x.key).findIndex((x) => x.col === b.col);
+            same = keys.find((c) => { const f = kit.fold(c.label); return f && bl && (f.includes(bl) || bl.includes(f)); }) || (keys.length === (design.base || []).filter((x) => x.key).length ? keys[at] : null);
+        }
         map[b.col] = same ? same.key : '';
     });
     return { map, kept: !!last && regKey !== design.baseRegistry };
 }
-function initialState(design, editId) {
+function initialState(design, editId, mode) {
     const editing = editId ? (design.columns || []).find((c) => c.id === editId) : null;
-    const regs = (st.sources || []).filter((r) => r.key !== '@lista');
+    const regs = fileSources();
     if (editing) {
         const keyMap = {};
         (design.base || []).filter((b) => b.key).forEach((b) => { const m = (editing.keyMap || []).find((k) => k.base === b.col); keyMap[b.col] = m ? m.file : (editing.registry === design.baseRegistry ? b.col : ''); });
-        return { editing, registry: editing.registry, valueCols: [...editing.valueCols], live: [...(editing.live || [])], agg: editing.agg || 'sum', keyMap, kept: false, conds: (editing.conds || []).map((c) => ({ col: c.col, b: c.b === true, values: [...(c.values || [])], vs: !!c.other, other: c.other || '', ob: c.ob === true, not: c.not === true, join: c.join === 'or' ? 'or' : 'and' })),
+        // de otro análisis: los valores que el análisis de origen ya no tiene se sueltan (no se ven en la lista y el servidor rechazaría guardar la columna con ellos)
+        const regNow = isAn(editing.registry) ? sourceOf(editing.registry) : null;
+        const haveCols = regNow ? new Set(colsOf(regNow).map((c) => c.key)) : null;
+        const keptValues = haveCols ? editing.valueCols.filter((v) => haveCols.has(v)) : [...editing.valueCols];
+        // «Cómo juntar» sigue el tipo de la columna (syncAgg) mientras sea el que se puso solo: si la persona lo cambió a mano, se respeta
+        const autoAgg = regNow ? (editing.valueCols.some((v) => { const c = colsOf(regNow).find((x) => x.key === v); return !!c && c.kind !== 'value'; }) ? 'first' : 'sum') : '';
+        const aggAuto = !!regNow && (editing.agg || 'sum') === autoAgg;
+        return { editing, registry: editing.registry, valueCols: keptValues, live: [...(editing.live || [])], agg: editing.agg || 'sum', aggTouched: !aggAuto, keyMap, kept: false, conds: (editing.conds || []).map((c) => ({ col: c.col, b: c.b === true, values: [...(c.values || [])], vs: !!c.other, other: c.other || '', ob: c.ob === true, not: c.not === true, join: c.join === 'or' ? 'or' : 'and' })),
             label: editing.label, labelTouched: true, cls: editing.cls || '', color: kit.hasClassColor(editing.color) ? editing.color : null, colorTouched: false, fmt: editing.fmt || 'general', pat: editing.pat || '', style: JSON.parse(JSON.stringify(editing.style || {})) };
     }
-    const other = regs.find((r) => r.key !== design.baseRegistry && r.status === 'active') || regs.find((r) => r.key === design.baseRegistry) || regs[0];
+    const other = mode === 'analysis' ? anSources().find((r) => !r.blocked) : (regs.find((r) => r.key !== design.baseRegistry && r.status === 'active') || regs.find((r) => r.key === design.baseRegistry) || regs[0]);
     const regKey = other ? other.key : design.baseRegistry;
     const km = suggestKeyMap(design, regKey, null);
     const pick = defaultPick(regKey);
-    return { editing: null, registry: regKey, valueCols: pick.valueCols, live: pick.live, dflt: { valueCols: [...pick.valueCols], live: [...pick.live] }, agg: 'sum', keyMap: km.map, kept: km.kept, conds: [], label: '', labelTouched: false, cls: '', color: null, colorTouched: false, fmt: 'general', pat: '', style: {} };
+    return { editing: null, registry: regKey, valueCols: pick.valueCols, live: pick.live, dflt: { valueCols: [...pick.valueCols], live: [...pick.live] }, agg: 'sum', aggTouched: false, keyMap: km.map, kept: km.kept, conds: [], label: '', labelTouched: false, cls: '', color: null, colorTouched: false, fmt: 'general', pat: '', style: {} };
 }
 const labelOfCol = (regKey, colKey) => { const c = colsOf(sourceOf(regKey)).find((x) => x.key === colKey); return c ? c.label : colKey; };
 // Las columnas que se crean al agregar (Daniel, 2026-12-03): cada ficha marcada (una carga o periodo, o «la más reciente») es una columna nueva; con varias, cada una se llama «tu nombre + la ficha» (name). Con una sola, name queda vacío.
@@ -104,11 +126,30 @@ function liveBlock(d) {
     const today = picked.map((id) => (live.find((o) => o.id === id) || {}).today).filter(Boolean).join(' · ');
     return `<div class="an-live-group" data-help-key="anFdLive"><span class="an-live-title">${esc(t('main.an2LiveTitle'))}</span><div class="an-valcols">${chipsFor('l', live.map((o) => ({ value: o.id, label: `⟳ ${liveName(o)}` })), (v) => picked.includes(v), 'data-fd-live')}</div>${picked.length ? `<span class="an-live-today">${esc(t('main.an2LiveToday', { label: today }))}</span><span class="an-dim">${esc(t('main.an2LiveHint'))}</span>` : ''}</div><span class="an-live-title">${esc(t('main.an2FixedTitle'))}</span>`;
 }
+// «De otro análisis»: en vez del archivo se elige el análisis y, aparte, qué datos suyos (sus datos de hoy, En vivo, o una versión guardada).
+function analysisPicker(d) {
+    const cur = anIdOf(d.registry) || { id: 0, eid: 0 };
+    const list = anSources();
+    const here = list.find((r) => r.anId === cur.id);
+    const options = list.map((r) => `<option value="${esc(r.key)}"${r.anId === cur.id ? ' selected' : ''}${r.blocked && r.anId !== cur.id ? ' disabled' : ''}>${esc(r.name)}${r.blocked ? ` · ${esc(blockedText(r.blocked))}` : ''}</option>`).join('');
+    const gone = here ? '' : `<option value="${esc(d.registry)}" selected>${esc(t('main.anRelGone'))}</option>`;
+    const versions = here ? anVersions(here.anId) : [];
+    return `<label for="fd-reg" data-help-key="anRelAnalysis">${esc(t('main.an2RelAnalysis'))} <small>${esc(t('main.an2RelAnalysisHint'))}</small></label>
+    <select id="fd-reg" data-help-key="anRelAnalysis">${gone}${options}</select>
+    <label for="fd-ver" data-help-key="anRelData">${esc(t('main.an2RelData'))}</label>
+    <select id="fd-ver" data-help-key="anRelData"${here ? '' : ' disabled'}><option value="${here ? esc(here.key) : ''}"${cur.eid ? '' : ' selected'}>⟳ ${esc(t('main.an2RelLive'))}</option>${versions.map((v) => `<option value="${esc(v.key)}"${v.key === d.registry ? ' selected' : ''}>${esc(t('main.an2RelVersion', { n: v.version, at: stampText(v.at) }))}</option>`).join('')}</select>
+    <p class="admin-hint" data-help-key="anRelData">${esc(t(cur.eid ? 'main.an2RelDataHintVersion' : 'main.an2RelDataHintLive'))}</p>`;
+}
 function formHtml(d, design) {
-    const regs = (st.sources || []).filter((r) => r.key !== '@lista');
+    const regs = fileSources();
     const reg = sourceOf(d.registry);
+    const anMode = isAn(d.registry);
     const cols = colsOf(reg);
     const valueFirst = [...cols.filter((c) => c.kind === 'value'), ...cols.filter((c) => c.kind !== 'value')];
+    // las columnas llave del análisis de origen se ofrecen primero al ligar (Sitio ← Sitio nuevo) y, como valor, al final y aparte
+    const keyCols = anMode ? [...cols.filter((c) => c.isKey), ...cols.filter((c) => !c.isKey)] : cols;
+    const dataFirst = anMode ? valueFirst.filter((c) => !c.isKey) : valueFirst;
+    const keyChips = anMode ? valueFirst.filter((c) => c.isKey) : [];
     const keyBase = (design.base || []).filter((b) => b.key);
     const baseReg = sourceOf(design.baseRegistry);
     const baseLabel = (col) => ((baseReg ? baseReg.columns : []).find((c) => c.key === col) || {}).label || col;
@@ -122,13 +163,14 @@ function formHtml(d, design) {
         const skip = (b, key) => skipKey !== undefined && skipB === b && skipKey === key;
         const fileOpts = cols.filter((x) => !skip(false, x.key)).map((x) => mk(false, x.key, x.label)).join('');
         const baseOpts = (design.base || []).filter((x) => !skip(true, x.col)).map((x) => mk(true, x.col, baseLabel(x.col))).join('');
-        return `<optgroup label="${esc(t('main.an2CondFileCols'))}">${fileOpts}</optgroup>${baseOpts ? `<optgroup label="${esc(t('main.an2CondBaseCols'))}">${baseOpts}</optgroup>` : ''}`;
+        return `<optgroup label="${esc(t(anMode ? 'main.an2CondAnCols' : 'main.an2CondFileCols'))}">${fileOpts}</optgroup>${baseOpts ? `<optgroup label="${esc(t('main.an2CondBaseCols'))}">${baseOpts}</optgroup>` : ''}`;
     };
     return [`
-    <label for="fd-reg" data-help-key="anFdFile">${esc(t('main.an2File'))}</label>
-    <select id="fd-reg" data-help-key="anFdFile">${regs.map((r) => `<option value="${esc(r.key)}"${r.key === d.registry ? ' selected' : ''}>${esc(kit.regName(r))}${r.key === design.baseRegistry ? ` · ${esc(t('main.an2IsBase'))}` : ''}${noData(r) ? ` · ${esc(t('main.an2NoDataTag'))}` : ''}</option>`).join('')}</select>
-    <p class="reg-field-label" data-help-key="anFdValue">${esc(t('main.an2ValueCols'))} <small>${esc(t('main.an2ValueColsHint'))}</small></p>
-    ${liveBlock(d)}<div class="an-valcols">${chipsFor('v', valueFirst.map((c) => ({ value: c.key, label: c.label, type: c.type })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>
+    ${anMode ? analysisPicker(d) : `<label for="fd-reg" data-help-key="anFdFile">${esc(t('main.an2File'))}</label>
+    <select id="fd-reg" data-help-key="anFdFile">${regs.map((r) => `<option value="${esc(r.key)}"${r.key === d.registry ? ' selected' : ''}>${esc(kit.regName(r))}${r.key === design.baseRegistry ? ` · ${esc(t('main.an2IsBase'))}` : ''}${noData(r) ? ` · ${esc(t('main.an2NoDataTag'))}` : ''}</option>`).join('')}</select>`}
+    <p class="reg-field-label" data-help-key="anFdValue">${esc(t('main.an2ValueCols'))} <small>${esc(t(anMode ? 'main.an2RelValueColsHint' : 'main.an2ValueColsHint'))}</small></p>
+    ${liveBlock(d)}<div class="an-valcols">${chipsFor('v', dataFirst.map((c) => ({ value: c.key, label: c.label, type: c.type })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>
+    ${keyChips.length ? `<span class="an-live-title" data-help-key="anRelKeyCols">${esc(t('main.an2RelKeyCols'))}</span><div class="an-valcols">${chipsFor('v', keyChips.map((c) => ({ value: c.key, label: c.label })), (v) => d.valueCols.includes(v), 'data-fd-val')}</div>` : ''}
     ${noData(reg) ? `<p class="admin-hint">${esc(t('main.an2NoDataNotice'))}</p>` : ''}
     <p class="admin-hint an-fd-willmake" data-fd-will data-help-key="anFdWillMake" hidden></p>
     <label for="fd-label">${esc(t('main.anColLabel'))}</label><input type="text" id="fd-label" data-help-key="analisis_fdLabel" maxlength="80" autocomplete="off" value="${esc(d.label)}" placeholder="${esc(defaultLabel(d))}">
@@ -137,16 +179,16 @@ function formHtml(d, design) {
     <div class="an-swrow">${known.length ? `<span class="an-dim">${esc(t('main.an2UsedClasses'))}</span>${known.map((x) => `<button type="button" class="an-vchip-btn" data-fd-usedcls="${esc(x)}" data-help-key="analisis_fdUsedCls">${esc(x)}</button>`).join('')}` : ''}<span class="an-swatches">${PALETTE.map((c, i) => swatch('data-fd-clscolor', i, c, d.color === i, `${t('main.anColClassColor')} ${i + 1}`)).join('')}<label class="an-sw custom${typeof d.color === 'string' ? ' on' : ''}" data-help-key="analisis_fdClsColor" data-fd-clscustomwrap${typeof d.color === 'string' ? ` style="background:${esc(d.color)}"` : ''} title="${esc(t('main.an2OtherColor'))}"><input type="color" data-fd-clscustom data-help-key="analisis_fdClsColor" value="${typeof d.color === 'string' ? esc(d.color) : '#8a3590'}" aria-label="${esc(t('main.an2OtherColor'))}"></label></span></div>
     `,
     `
-    <p class="reg-field-label" data-help-key="anFdKey">${esc(t('main.an2KeyTitle'))} <small>${esc(t('main.an2KeyHint'))}</small></p>
-    <div class="an-keymap">${keyBase.map((b) => `<span class="an-kb">${esc(baseLabel(b.col))}</span><span class="an-arrow">←</span><span class="an-keysel"><select data-fd-key="${esc(b.col)}" data-help-key="anFdKey" aria-label="${esc(baseLabel(b.col))}"><option value="">${esc(t('main.an2PickCol'))}</option>${cols.map((c) => `<option value="${esc(c.key)}"${d.keyMap[b.col] === c.key ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>${typeTag(typeOfCol(reg, d.keyMap[b.col]), ` data-fd-keyty="${esc(b.col)}"`)}</span>`).join('')}</div>
-    ${d.kept ? `<p class="an-kept">${esc(t('main.an2KeyKept'))}</p>` : ''}
+    <p class="reg-field-label" data-help-key="anFdKey">${esc(t('main.an2KeyTitle'))} <small>${esc(t(anMode ? 'main.an2KeyHintAn' : 'main.an2KeyHint'))}</small></p>
+    <div class="an-keymap">${keyBase.map((b) => `<span class="an-kb">${esc(baseLabel(b.col))}</span><span class="an-arrow">←</span><span class="an-keysel"><select data-fd-key="${esc(b.col)}" data-help-key="anFdKey" aria-label="${esc(baseLabel(b.col))}"><option value="">${esc(t('main.an2PickCol'))}</option>${keyCols.map((c) => `<option value="${esc(c.key)}"${d.keyMap[b.col] === c.key ? ' selected' : ''}>${esc(c.label)}${anMode && c.isKey ? ` · ${esc(t('main.an2RelKeyTag'))}` : ''}</option>`).join('')}</select>${typeTag(typeOfCol(reg, d.keyMap[b.col]), ` data-fd-keyty="${esc(b.col)}"`)}</span>`).join('')}</div>
+    ${d.kept ? `<p class="an-kept">${esc(t(anMode ? 'main.an2KeyKeptAn' : 'main.an2KeyKept'))}</p>` : ''}
     <p class="reg-field-label" data-help-key="anFdConds">${esc(t('main.an2CondsTitle'))} <small>${esc(t('main.an2CondsHint'))}</small></p>
     <div class="an-conds">${d.conds.length ? d.conds.map((c, i) => `${i ? `<div class="an-conn"><span>${esc(t('main.an2Between'))}</span><button type="button" class="an-conn-btn${c.join !== 'or' ? ' on' : ''}" data-fd-join="${i}" data-v="and" data-help-key="analisis_fdJoin">${esc(t('main.an2And'))}</button><button type="button" class="an-conn-btn${c.join === 'or' ? ' on' : ''}" data-fd-join="${i}" data-v="or" data-help-key="analisis_fdJoin">${esc(t('main.an2Or'))}</button></div>` : ''}
         <div class="an-cond2"><select data-fd-ccol="${i}" data-help-key="analisis_fdCondCol" aria-label="${esc(t('main.an2CondCol'))}">${refOpts(c.b, c.col)}</select><select data-fd-cnot="${i}" data-help-key="analisis_fdCondNot" aria-label="${esc(t('main.an2IsOrNot'))}"><option value="is"${!c.vs && !c.not ? ' selected' : ''}>${esc(t('main.an2Is'))}</option><option value="not"${!c.vs && c.not ? ' selected' : ''}>${esc(t('main.an2IsNot'))}</option><option value="eqcol"${c.vs && !c.not ? ' selected' : ''}>${esc(t('main.an2IsSameCol'))}</option><option value="necol"${c.vs && c.not ? ' selected' : ''}>${esc(t('main.an2IsNotSameCol'))}</option></select>${c.vs
             ? `<select data-fd-cother="${i}" data-help-key="analisis_fdCondOther" aria-label="${esc(t('main.an2OtherCol'))}"><option value="">${esc(t('main.an2PickCol'))}</option>${refOpts(c.ob, c.other, !!c.b, c.col)}</select>`
-            : `<div class="an-msh" data-fd-cval="${i}"></div>`}<button type="button" class="admin-icon-btn" data-fd-delcond="${i}" data-help-key="analisis_fdDelCond" aria-label="${esc(t('main.an2RemoveCond'))}" title="${esc(t('main.an2RemoveCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button></div>`).join('') : `<p class="admin-hint">${esc(t('main.an2NoConds'))}</p>`}</div>
+            : `<div class="an-msh" data-fd-cval="${i}"></div>`}<button type="button" class="admin-icon-btn" data-fd-delcond="${i}" data-help-key="analisis_fdDelCond" aria-label="${esc(t('main.an2RemoveCond'))}" title="${esc(t('main.an2RemoveCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button></div>`).join('') : `<p class="admin-hint">${esc(t(anMode ? 'main.an2NoCondsAn' : 'main.an2NoConds'))}</p>`}</div>
     <p><button type="button" class="btn btn-secondary btn-small" data-fd-addcond data-help-key="analisis_fdAddCond"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.an2AddCond'))}</button></p>
-    <label for="fd-agg" data-help-key="anFdAgg">${esc(t('main.an2AggTitle'))} <small>${esc(t('main.an2AggHint'))}</small></label>
+    <label for="fd-agg" data-help-key="anFdAgg">${esc(t(anMode ? 'main.an2AggTitleAn' : 'main.an2AggTitle'))} <small>${esc(t('main.an2AggHint'))}</small></label>
     <select id="fd-agg" data-help-key="anFdAgg">${kit.AGGS.map((a) => `<option value="${a}"${d.agg === a ? ' selected' : ''}>${esc(AGG_LABEL(a))}</option>`).join('')}</select>
     `,
     `
@@ -167,14 +209,20 @@ function formHtml(d, design) {
     <div class="an-fd-sum" id="fd-sum" data-help-key="anFdSummary"></div>`];
 }
 
-function openFileColumn(editId) {
+async function openFileColumn(editId, mode) {
     const design = st.design;
     if (!design || !design.baseRegistry) return;
-    const d = initialState(design, editId);
+    const editingCol = editId ? (design.columns || []).find((c) => c.id === editId) : null;
+    const anWanted = mode === 'analysis' || (!!editingCol && isAn(editingCol.registry));
+    if (anWanted) {
+        await P.loadRelatable(); // los análisis de donde se puede traer, con sus columnas y por qué alguno no se puede elegir
+        if (!editingCol && !anSources().some((r) => !r.blocked)) { Dashboard.showToast(t('main.an2RelNone'), 'error'); return; }
+    }
+    const d = initialState(design, editId, anWanted ? 'analysis' : '');
     // La ventana va en cuatro pestañas fijas como «Agregar nuevo análisis» (Daniel, 2026-12-04): Crear · Datos de relación · Formato · Previsualización.
     // El título y las pestañas quedan arriba y los botones abajo mientras se baja por el contenido.
     const tabBtn = (n, label, extra = '') => `<button type="button" class="an-ftab${n === 0 ? ' is-fixed is-on' : ''}" role="tab" data-fd-tab="${n}" data-help-key="analisis_fdTab${n}"><span class="an-fnm">${esc(label)}</span>${extra}</button>`;
-    const html = `<h3>${esc(d.editing ? t('main.an2EditFileColTitle') : t('main.an2AddFileColTitle'))}</h3>
+    const html = `<h3>${esc(anWanted ? t(d.editing ? 'main.an2EditAnalysisColTitle' : 'main.an2AddAnalysisColTitle') : t(d.editing ? 'main.an2EditFileColTitle' : 'main.an2AddFileColTitle'))}</h3>
         <div class="an-ftabs an-nw-tabs" role="tablist">${tabBtn(0, t('main.anFdTabCreate'))}<span class="an-ftabs-sep"></span>${tabBtn(1, t('main.anFdTabRelation'), '<small data-fd-keyn>0</small>')}${tabBtn(2, t('main.anFdTabFormat'))}${tabBtn(3, t('main.anFdTabPreview'))}</div>
         <div id="fd-body" class="an-fd">${[0, 1, 2, 3].map((i) => `<div class="an-nw-pane" data-fd-pane="${i}"${i ? ' hidden' : ''}></div>`).join('')}</div>
         <div class="an-fd-foot"><p class="admin-error" id="fd-error" role="alert" hidden></p>
@@ -216,7 +264,7 @@ function openFileColumn(editId) {
             const keys = Object.entries(d.keyMap).filter(([, file]) => file).map(([base, file]) => `${baseLabel(base)} ← ${labelOfCol(d.registry, file)}`).join(' · ') || t('main.anFdSumNone');
             const conds = d.conds.filter((c) => c.col && (c.vs ? c.other : c.values.length)).map((c, i) => `${i ? ` ${t(c.join === 'or' ? 'main.an2Or' : 'main.an2And')} ` : ''}${colName(c.b, c.col)} ${t(c.vs ? (c.not ? 'main.an2IsNotSameCol' : 'main.an2IsSameCol') : (c.not ? 'main.an2IsNot' : 'main.an2Is'))} ${c.vs ? colName(c.ob, c.other) : c.values.join(', ')}`).join('') || t('main.anFdSumNone');
             const fmt = `${t(`main.anFmt_${d.fmt || 'general'}`)}${d.cls.trim() ? ` · ${d.cls.trim()}` : ''}`;
-            const rows = [[t('main.an2File'), reg ? kit.regName(reg) : ''], [t('main.anFdSumValue'), value], [t('main.anFdSumKey'), keys], [t('main.anFdSumConds'), conds], [t('main.anFdSumAgg'), AGG_LABEL(d.agg)], [t('main.anFdSumFormat'), fmt]];
+            const rows = [[t(isAn(d.registry) ? 'main.an2RelAnalysis' : 'main.an2File'), reg ? kit.regName(reg) : ''], [t('main.anFdSumValue'), value], [t('main.anFdSumKey'), keys], [t('main.anFdSumConds'), conds], [t('main.anFdSumAgg'), AGG_LABEL(d.agg)], [t('main.anFdSumFormat'), fmt]];
             box.innerHTML = `<p class="reg-field-label">${esc(t('main.anFdSumTitle'))} <small>${esc(t('main.anFdSumHint'))}</small></p><dl class="an-fd-sumlist">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
         };
         // las pestañas y los botones: «Atrás» / «Siguiente» y «Agregar columna» solo en la última; al editar la columna ya existe, así que «Guardar» está en todas y no hay Atrás/Siguiente
@@ -269,6 +317,12 @@ function openFileColumn(editId) {
             runPreview();
         };
         const refreshKeys = () => { const km = suggestKeyMap(design, d.registry, d.editing); d.keyMap = km.map; d.kept = km.kept; };
+        // de otro análisis, una columna que no es número (una llave, un texto) se trae con «El primero»; si hay números, con la suma; mientras la persona no elija otra cosa
+        const syncAgg = () => {
+            if (!isAn(d.registry) || d.aggTouched) return;
+            const cols = colsOf(sourceOf(d.registry));
+            d.agg = d.valueCols.some((v) => { const c = cols.find((x) => x.key === v); return !!c && c.kind !== 'value'; }) ? 'first' : 'sum';
+        };
         host.addEventListener('change', (event) => {
             const el = event.target;
             if (el.id === 'fd-reg') {
@@ -276,7 +330,17 @@ function openFileColumn(editId) {
                 const pick = defaultPick(d.registry); d.valueCols = pick.valueCols; d.live = pick.live;
                 if (!d.editing) d.dflt = { valueCols: [...pick.valueCols], live: [...pick.live] };
                 if (!d.labelTouched) d.label = '';
-                draw(); return;
+                syncAgg(); draw(); return;
+            }
+            // «Qué datos del análisis»: de hoy (En vivo) o una versión guardada del MISMO análisis; lo que ya se eligió se queda si esa versión también lo tiene
+            if (el.id === 'fd-ver') {
+                d.registry = el.value;
+                const have = new Set(colsOf(sourceOf(d.registry)).map((c) => c.key));
+                d.valueCols = d.valueCols.filter((v) => have.has(v));
+                d.conds = d.conds.filter((c) => (c.b || have.has(c.col)) && (!c.vs || c.ob || have.has(c.other)));
+                if (Object.values(d.keyMap).some((v) => v && !have.has(v))) refreshKeys();
+                if (!d.valueCols.length) d.valueCols = defaultPick(d.registry).valueCols;
+                syncAgg(); draw(); return;
             }
             // Lo marcado de entrada («la más reciente», o la primera carga) es solo una propuesta (Daniel, 2026-12-03): al marcar OTRA ficha cede su lugar —si de verdad quiere las dos, la vuelve a marcar—; si la quita, ya no se propone más.
             // Así no se crea una columna que nadie pidió (cada ficha marcada es una columna nueva).
@@ -293,6 +357,7 @@ function openFileColumn(editId) {
             if (el.dataset.fdVal !== undefined) {
                 const yielded = settleDefault('valueCols', el.dataset.fdVal, el.checked);
                 d.valueCols = el.checked ? [...d.valueCols, el.dataset.fdVal] : d.valueCols.filter((v) => v !== el.dataset.fdVal);
+                syncAgg(); const aggSel = host.querySelector('#fd-agg'); if (aggSel) aggSel.value = d.agg;
                 if (yielded) { draw(); return; } // la propuesta se desmarca: se vuelve a pintar el formulario
                 if (!d.labelTouched) { const ph = host.querySelector('#fd-label'); if (ph) ph.placeholder = defaultLabel(d); }
                 paintWill(); syncWarns(); runPreview(); return;
@@ -306,7 +371,7 @@ function openFileColumn(editId) {
             if (el.dataset.fdCnot !== undefined) { const c = d.conds[Number(el.dataset.fdCnot)]; c.not = el.value === 'not' || el.value === 'necol'; c.vs = el.value === 'eqcol' || el.value === 'necol'; if (c.vs && c.other === c.col && !!c.ob === !!c.b) c.other = ''; draw(); return; }
             if (el.dataset.fdCother !== undefined) { const c = d.conds[Number(el.dataset.fdCother)]; const p = parseRef(el.value); c.other = p.key; c.ob = p.b; runPreview(); return; }
             if (el.dataset.fdCcol !== undefined) { const c = d.conds[Number(el.dataset.fdCcol)]; const p = parseRef(el.value); c.col = p.key; c.b = p.b; c.values = []; if (c.other === c.col && !!c.ob === !!c.b) c.other = ''; draw(); return; }
-            if (el.id === 'fd-agg') { d.agg = el.value; syncWarns(); runPreview(); return; }
+            if (el.id === 'fd-agg') { d.agg = el.value; d.aggTouched = true; syncWarns(); runPreview(); return; }
             if (el.id === 'fd-fmt-more') { if (el.value) { d.fmt = el.value; draw(); } return; }
             if (el.dataset.fdCustom) { d.style[el.dataset.fdCustom] = el.value.toLowerCase(); draw(); return; }
             if (el.dataset.fdClscustom !== undefined) { d.color = el.value.toLowerCase(); d.colorTouched = true; draw(); } // cualquier color para la clasificación
@@ -427,7 +492,7 @@ function openBase() {
             (design.baseFiles || []).forEach((f) => { links[f.registry] = {}; (f.keyMap || []).forEach((k) => { links[f.registry][k.base] = k.file; }); });
             va = window.AnVarios.mount($('#bd-va'), {
                 t, kit, fixedPrincipal: design.baseRegistry, labelOf, errorText: P.errorText,
-                getRegs: () => (st.sources || []).filter((r) => r.key !== '@lista' && ((r.status === 'active' && !r.obsolete) || files.includes(r.key))),
+                getRegs: () => fileSources().filter((r) => (r.status === 'active' && !r.obsolete) || files.includes(r.key)),
                 getBase: () => base,
                 initial: { files, links, mode: design.baseMode, origin: design.baseOrigin !== false },
                 onKeys: (keys) => { base = window.AnVarios.withKeys(base, keys); }, // las llaves salen de la tabla; las fichas de arriba solo tienen las demás columnas

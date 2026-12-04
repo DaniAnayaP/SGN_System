@@ -926,7 +926,9 @@ async function fetchTotals(specs) {
 }
 async function fetchColumnValues(col, opts) {
     const typed = opts && opts.q ? `&q=${encodeURIComponent(opts.q)}&mode=${encodeURIComponent(opts.mode || 'contains')}` : ''; // lo escrito en el buscador del filtro: los valores que coinciden de TODO el registro
-    const res = await fetch(`${API}/${encodeURIComponent(st.key)}/values?col=${encodeURIComponent(col)}&lang=${lang()}&tz=${tzOffset()}${typed}`, { credentials: 'include' });
+    // filtros encadenados: cf = los filtros de LAS DEMÁS columnas (la lista ofrece solo lo que queda con ellos) y, con ellos, también el texto de la búsqueda de arriba
+    const chained = opts && opts.cf ? `&cf=${encodeURIComponent(JSON.stringify(opts.cf))}${st.text ? `&text=${encodeURIComponent(st.text)}` : ''}` : '';
+    const res = await fetch(`${API}/${encodeURIComponent(st.key)}/values?col=${encodeURIComponent(col)}&lang=${lang()}&tz=${tzOffset()}${typed}${chained}`, { credentials: 'include' });
     if (!res.ok) throw new Error('values failed');
     return res.json();
 }

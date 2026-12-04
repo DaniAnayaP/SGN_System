@@ -5441,6 +5441,36 @@ function getColumnDistinctValues(tableId, key) {
     return Array.from(values).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
 }
 
+// Si un renglón dibujado pasa los filtros por columna (casillas y reglas) de TODAS las columnas menos exceptKey (null = de todas): lo comparten el filtro de la tabla y la lista encadenada de un filtro.
+function rowPassesColumnFilters(state, tr, exceptKey) {
+    for (const [key, selectedSet] of state.columnFilters) {
+        if (key === exceptKey) continue;
+        const td = tr.querySelector(`[data-col="${key}"]`);
+        if (!selectedSet.has(td ? cellFilterValue(td) : '')) return false;
+    }
+    for (const [key, rule] of state.columnRules) {
+        if (key === exceptKey) continue;
+        const td = tr.querySelector(`[data-col="${key}"]`);
+        if (!columnRuleMatches(rule, td ? cellFilterValue(td) : '')) return false;
+    }
+    return true;
+}
+// Filtros encadenados (Daniel, 2026-12-04: «si tengo un filtro y agrego otro en otra columna, me aparecen cosas que no están»): la lista de valores de un filtro ofrece solo los que quedan en los renglones que pasan los filtros de
+// LAS DEMÁS columnas, como en Excel (el filtro de la propia columna no cuenta: así se ven también los valores que ella misma está quitando). Sin otros filtros es la lista de siempre (el mismo arreglo).
+// Una tabla con filtros del servidor no pasa por aquí: su lista la pide el servidor con los filtros de las demás (ver loadServerFilterLists).
+function getColumnAvailableValues(tableId, key) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state || state.serverFilter || (!state.columnFilters.size && !state.columnRules.size)) return getColumnDistinctValues(tableId, key);
+    const values = new Set();
+    Array.from(state.table.tBodies[0]?.rows || []).forEach((tr) => {
+        if (tr.querySelector('td.data-table-empty-cell')) return;
+        if (!rowPassesColumnFilters(state, tr, key)) return;
+        const td = tr.querySelector(`[data-col="${key}"]`);
+        if (td) values.add(cellFilterValue(td));
+    });
+    return Array.from(values).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+}
+
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 // Every date column in this app renders as a plain ISO string (YYYY-MM-DD)
 // with no separate formatting step (see Admin-Planes.js's own formatDate,
@@ -5902,7 +5932,31 @@ function serverFilterSpec(state) {
 function registerServerFilteredTable(tableId, opts) {
     const state = dataTableColumnState.get(tableId);
     if (!state) return;
-    state.serverFilter = { onChange: opts.onChange, getValues: opts.getValues, lastKey: JSON.stringify(serverFilterSpec(state)), values: new Map(), excl: new Map(), pending: new Set(), timer: null };
+    state.serverFilter = { onChange: opts.onChange, getValues: opts.getValues, lastKey: JSON.stringify(serverFilterSpec(state)), values: new Map(), excl: new Map(), avail: new Map(), pending: new Set(), timer: null };
+}
+// Filtros encadenados de una tabla con filtros del servidor: los filtros de LAS DEMÁS columnas (el mismo formato que serverFilterSpec) o null si no hay ninguno. getValues(key, { cf }) pide solo los valores que quedan con ellos.
+function otherColumnsSpec(state, key) {
+    const spec = serverFilterSpec(state);
+    delete spec.f[key];
+    delete spec.r[key];
+    if (spec.x) { delete spec.x[key]; if (!Object.keys(spec.x).length) delete spec.x; }
+    return Object.keys(spec.f).length || Object.keys(spec.r).length || spec.x ? spec : null;
+}
+// Pide al servidor las listas que el menú de una columna necesita: la de TODOS sus valores (si no estaba) y, si hay filtros en otras columnas, la de los que quedan con ellos (sf.avail; se pide de nuevo cada vez que se abre el menú: los datos o la búsqueda de arriba pudieron cambiar).
+// Una columna con demasiados valores (sin lista) no la pide: ahí solo se busca escribiendo, y esa búsqueda ya manda los filtros de las demás. Si la petición falla se sigue con la lista completa.
+function loadServerFilterLists(tableId, state, key) {
+    const sf = state.serverFilter;
+    sf.avail.delete(key);
+    const first = sf.values.has(key) ? Promise.resolve() : fetchServerColumnValues(tableId, state, key);
+    return first.then(() => {
+        const others = otherColumnsSpec(state, key);
+        if (!others || sf.values.get(key)?.complete === false) return null;
+        sf.pending.add(key);
+        return Promise.resolve().then(() => sf.getValues(key, { cf: others }))
+            .then((info) => { if (info && Array.isArray(info.values) && info.complete !== false) sf.avail.set(key, info.values); })
+            .catch(() => { /* sin la lista encadenada: se ofrece la completa */ })
+            .finally(() => { sf.pending.delete(key); });
+    });
 }
 // Las listas de valores guardadas ya no valen (llegaron datos nuevos): la próxima vez que se abra un filtro se vuelven a pedir.
 // Pide al servidor la lista de valores de una columna (todos los renglones) y la guarda; si falla se guarda «sin lista» para no pedirla en bucle (se vuelve a pedir cuando lleguen datos nuevos).
@@ -5919,7 +5973,7 @@ function fetchServerColumnValues(tableId, state, key) {
             if (draft && !draft.touched && !state.columnFilters.has(key)) draft.selected = new Set(getColumnDistinctValues(tableId, key));
         });
 }
-function resetServerFilterValues(tableId) { dataTableColumnState.get(tableId)?.serverFilter?.values.clear(); }
+function resetServerFilterValues(tableId) { const sf = dataTableColumnState.get(tableId)?.serverFilter; if (sf) { sf.values.clear(); sf.avail.clear(); } }
 function applyServerColumnFilters(tableId, state) {
     const sf = state.serverFilter;
     state.table.tBodies[0]?.querySelectorAll('tr.data-table-row-col-filtered').forEach((tr) => tr.classList.remove('data-table-row-col-filtered'));
@@ -5952,16 +6006,7 @@ function applyColumnValueFilters(tableId) {
         return;
     }
     rows.forEach((tr) => {
-        let visible = true;
-        state.columnFilters.forEach((selectedSet, key) => {
-            const td = tr.querySelector(`[data-col="${key}"]`);
-            if (!selectedSet.has(td ? cellFilterValue(td) : '')) visible = false;
-        });
-        state.columnRules.forEach((rule, key) => {
-            const td = tr.querySelector(`[data-col="${key}"]`);
-            if (!columnRuleMatches(rule, td ? cellFilterValue(td) : '')) visible = false;
-        });
-        tr.classList.toggle('data-table-row-col-filtered', !visible);
+        tr.classList.toggle('data-table-row-col-filtered', !rowPassesColumnFilters(state, tr, null));
     });
     refreshSavedSearchPillForTable(tableId);
     refreshPanelColumnFilters(tableId);
@@ -6202,7 +6247,7 @@ function udmChainHtml(rows, opts) {
     return `<div class="udm-chain-title">${esc(t('main.udmChainTitle', { sku: list[0].description }))}</div><div class="udm-tree-scroll">${roots.map(branch).join('')}</div>`;
 }
 
-function openColumnFilterMenu(th, tableId, key) {
+function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
     const reopening = dataTableFilterMenuTableId === tableId && dataTableFilterMenuEl?.dataset.col === key;
     closeColumnFilterMenu();
     if (reopening) return; // clicking the same trigger again just closes it
@@ -6210,23 +6255,31 @@ function openColumnFilterMenu(th, tableId, key) {
     const state = dataTableColumnState.get(tableId);
     if (!state) return;
     const sf = state.serverFilter;
-    if (sf && !sf.values.has(key)) {
-        // los valores de esta columna salen del servidor (los de todo el registro, no los de las filas dibujadas): se piden antes de abrir el menú
+    if (sf && (!sf.values.has(key) || (!listsLoaded && otherColumnsSpec(state, key)))) {
+        // los valores de esta columna salen del servidor (los de todo el registro, no los de las filas dibujadas, y los que quedan con los filtros de las demás columnas): se piden antes de abrir el menú
         if (sf.pending.has(key)) return;
         th.classList.add('data-table-col-filter-loading');
-        fetchServerColumnValues(tableId, state, key)
-            .finally(() => { th.classList.remove('data-table-col-filter-loading'); if (th.isConnected) openColumnFilterMenu(th, tableId, key); });
+        loadServerFilterLists(tableId, state, key)
+            .finally(() => { th.classList.remove('data-table-col-filter-loading'); if (th.isConnected) openColumnFilterMenu(th, tableId, key, true); });
         return;
     }
     const distinctValues = getColumnDistinctValues(tableId, key);
     const listHidden = !!(sf && sf.values.get(key)?.complete === false); // demasiados valores: sin casillas, solo se escribe lo buscado
+    // Filtros encadenados: las casillas ofrecen solo los valores que quedan con los filtros de LAS DEMÁS columnas (shownValues; sin otros filtros es la misma lista completa, distinctValues). distinctValues sigue siendo la lista
+    // de TODOS los valores: de ella se saca el tipo de la columna (fechas, números) y lo que el servidor acepta mandar.
+    const otherFilters = sf ? otherColumnsSpec(state, key) : null; // solo una tabla con filtros del servidor; su búsqueda por escrito también manda los filtros de las demás
+    const availValues = listHidden ? distinctValues : (sf ? (otherFilters && sf.avail.get(key)) || distinctValues : getColumnAvailableValues(tableId, key));
+    const chained = !listHidden && availValues.length !== distinctValues.length; // el menú ofrece menos valores que la columna completa
+    const shownValues = chained ? availValues : distinctValues;
+    const shownSet = new Set(shownValues);
     // Una regla de Búsqueda Guardada ("contiene GRUPO") se ve aquí como los
     // valores que la cumplen hoy; al tocar cualquier casilla pasa a ser esa
     // selección (ver más abajo, columnRules.delete).
     const currentSelection = () => {
         const picked = state.columnFilters.get(key);
         const rule = state.columnRules.get(key);
-        const base = picked ? [...picked] : distinctValues;
+        // encadenado: lo marcado antes que ya no está en la lista (los otros filtros lo dejaron fuera) no cuenta aquí
+        const base = picked ? (chained ? [...picked].filter((v) => shownSet.has(v)) : [...picked]) : shownValues;
         return new Set(rule ? base.filter((v) => columnRuleMatches(rule, v)) : base);
     };
     const selected = currentSelection();
@@ -6399,8 +6452,8 @@ function openColumnFilterMenu(th, tableId, key) {
     allRow.dataset.helpKey = 'tabla_filterAll';
     const allCheckbox = document.createElement('input');
     allCheckbox.type = 'checkbox';
-    allCheckbox.checked = selected.size === distinctValues.length;
-    allCheckbox.indeterminate = selected.size > 0 && selected.size < distinctValues.length;
+    allCheckbox.checked = selected.size === shownValues.length;
+    allCheckbox.indeterminate = selected.size > 0 && selected.size < shownValues.length;
     const allLabel = document.createElement('span');
     allLabel.textContent = t('main.filterAll');
     allRow.append(allCheckbox, allLabel);
@@ -6414,13 +6467,13 @@ function openColumnFilterMenu(th, tableId, key) {
     function syncAllCheckbox() {
         const current = currentSelection();
         const rule = state.columnRules.get(key);
-        const pool = rule ? distinctValues.filter((v) => columnRuleMatches(rule, v)).length : distinctValues.length;
+        const pool = rule ? shownValues.filter((v) => columnRuleMatches(rule, v)).length : shownValues.length;
         allCheckbox.checked = pool > 0 && current.size === pool;
         allCheckbox.indeterminate = current.size > 0 && current.size < pool;
     }
 
     // con demasiados valores (listHidden) los que llegaron son solo una parte (sirven para saber si es una columna de números): no se dibujan como casillas, la lista sale de lo que se busca
-    (listHidden ? [] : distinctValues).forEach((value) => {
+    (listHidden ? [] : shownValues).forEach((value) => {
         const row = document.createElement('label');
         row.className = 'data-table-col-filter-option';
         row.dataset.helpKey = 'tabla_filterValue';
@@ -6433,7 +6486,7 @@ function openColumnFilterMenu(th, tableId, key) {
             if (cb.checked) current.add(value); else current.delete(value);
             if (sf && !canSendSelection(current)) { cb.checked = !cb.checked; showToast(t('main.filterTooMany'), 'error'); return; } // una selección que el servidor no acepta no se arma
             state.columnRules.delete(key);
-            if (current.size === distinctValues.length) { state.columnFilters.delete(key); sf?.excl.delete(key); }
+            if (current.size === shownValues.length) { state.columnFilters.delete(key); sf?.excl.delete(key); } // todo lo que se ofrece marcado = sin filtro en esta columna
             else { state.columnFilters.set(key, current); rememberExcluded(current); }
             applyColumnValueFilters(tableId);
             updateColumnFilterIndicator(th, state.columnFilters.has(key));
@@ -6532,7 +6585,7 @@ function openColumnFilterMenu(th, tableId, key) {
         candTimer = setTimeout(async () => {
             list.classList.add('is-loading');
             try {
-                const info = await sf.getValues(key, { q: typed.trim(), mode: searchMode });
+                const info = await sf.getValues(key, { q: typed.trim(), mode: searchMode, ...(otherFilters ? { cf: otherFilters } : {}) }); // con filtros en otras columnas, solo busca entre lo que queda con ellos
                 if (mine === candSeq && menu.isConnected) renderCandidates(info, typed);
             } catch {
                 if (mine === candSeq && menu.isConnected) renderCandidates(null, typed, true);
@@ -6581,7 +6634,7 @@ function openColumnFilterMenu(th, tableId, key) {
     function clearRangeRule() {
         if (state.columnRules.get(key)?.kind === 'range') state.columnRules.delete(key);
         const sel = currentSelection();
-        checkboxes.forEach((cb, i) => { cb.checked = sel.has(distinctValues[i]); });
+        checkboxes.forEach((cb, i) => { cb.checked = sel.has(shownValues[i]); });
         syncAllCheckbox();
         applyColumnValueFilters(tableId);
         updateColumnFilterIndicator(th, state.columnFilters.has(key) || state.columnRules.has(key));
@@ -6601,7 +6654,7 @@ function openColumnFilterMenu(th, tableId, key) {
         applyColumnValueFilters(tableId);
         updateColumnFilterIndicator(th, state.columnFilters.has(key) || state.columnRules.has(key));
         const sel = currentSelection();
-        checkboxes.forEach((cb, i) => { cb.checked = sel.has(distinctValues[i]); });
+        checkboxes.forEach((cb, i) => { cb.checked = sel.has(shownValues[i]); });
         syncAllCheckbox();
     }
     function refreshTextInfo() {
@@ -6666,7 +6719,7 @@ function openColumnFilterMenu(th, tableId, key) {
         applyColumnValueFilters(tableId);
         updateColumnFilterIndicator(th, state.columnFilters.has(key) || state.columnRules.has(key));
         const sel = currentSelection();
-        checkboxes.forEach((cb, i) => { cb.checked = sel.has(distinctValues[i]); });
+        checkboxes.forEach((cb, i) => { cb.checked = sel.has(shownValues[i]); });
         syncAllCheckbox();
         refreshTextInfo();
     });

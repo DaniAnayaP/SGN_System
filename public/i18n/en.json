@@ -6401,6 +6401,11 @@
     "an2AddCond": "Add condition",
     "an2AggTitle": "If the key repeats in the file",
     "an2AggHint": "how to combine the values",
+    "an2KeyHintAn": "each base column is linked to one of the source analysis",
+    "an2KeyKeptAn": "✓ Key set: the one from the last column you took from this analysis. You can change it.",
+    "an2NoCondsAn": "No conditions: all the rows of the source analysis are used.",
+    "an2AggTitleAn": "If the key repeats in the source analysis",
+    "an2CondAnCols": "Columns of the source analysis",
     "an2ClassHint": "type any name you like or pick one already used",
     "an2UsedClasses": "Already used:",
     "an2OtherFormat": "＋ Other format",
@@ -6464,6 +6469,37 @@
     "an2PrevWithValue": "rows will have a value",
     "an2EditFileColTitle": "Edit column from a file",
     "an2AddFileColTitle": "Add column from a file",
+    "an2KindAnalysis": "From another analysis",
+    "anMetaAnalysis": "Analysis",
+    "anRelGone": "An analysis that is no longer available",
+    "an2AddAnalysisColTitle": "Add a column from another analysis",
+    "an2EditAnalysisColTitle": "Change the column from another analysis",
+    "an2RelAnalysis": "Source analysis",
+    "an2RelAnalysisHint": "the one that already has the column you want",
+    "an2RelData": "Which data of the analysis",
+    "an2RelLive": "Live (today)",
+    "an2RelVersion": "Version {n} · {at}",
+    "an2RelDataHintLive": "Live: the column updates by itself every time the source analysis changes.",
+    "an2RelDataHintVersion": "A saved version is a dated copy: it does not change even if the source analysis does.",
+    "an2RelValueColsHint": "one or several; each one is a new column (it brings what that analysis already calculated)",
+    "an2RelKeyCols": "Key columns of the source analysis (they can be brought too)",
+    "an2RelKeyTag": "key",
+    "an2RelBlocked_self": "this same one",
+    "an2RelBlocked_cycle": "would loop (it already uses this one)",
+    "an2RelBlocked_depth": "the chain would pass 3 analyses",
+    "an2RelNone": "There is no other analysis this one can be linked to: create another one, or the existing ones already depend on this one.",
+    "anErr_AN_REL_MISSING": "The analysis this column comes from no longer exists (or that version is no longer valid).",
+    "anErr_AN_REL_SELF": "An analysis cannot bring columns from itself.",
+    "anErr_AN_REL_CYCLE": "That column would loop: the other analysis already uses this one, directly or through another.",
+    "anErr_AN_REL_DEPTH": "Up to 3 analyses can be chained (one that uses another that uses another). With that column the chain would pass 3.",
+    "anErr_AN_REL_BROKEN": "The analysis this column comes from has a problem. Open it to see which.",
+    "anBrokenTitle": "The column «{name}» can no longer be read",
+    "anBrokenFrom": "It comes from: {from}",
+    "anBrokenChange": "Change it",
+    "anBrokenRemove": "Remove it",
+    "anBrokenHint": "Change it so it brings data from somewhere else, or remove it from the analysis.",
+    "anBrokenAsk": "Ask whoever manages this analysis to change or remove it.",
+    "anBrokenRemoveConfirm": "Remove the column «{name}» from the analysis? The other columns stay as they are.",
     "an2Save": "Save",
     "an2ColumnN": "Column",
     "an2BaseTitle": "Base columns",
@@ -6475,6 +6511,9 @@
     "anErr_COL_COND": "A condition uses a column the file does not have.",
     "anErr_COL_COND_BASE": "A condition uses a column of the analysis that is no longer one of its base columns. Change it or remove that condition.",
     "anErr_COL_NOT_FOUND": "That column does not exist in the file.",
+    "anErr_COL_NOT_FOUND_AN": "That column no longer exists in the source analysis.",
+    "anErr_COL_COND_AN": "A condition uses a column that the source analysis no longer has.",
+    "anErr_COL_KEY_AN": "The key is not linked to a column of the source analysis.",
     "anColClass": "Classification",
     "anColClassNone": "No classification",
     "anColClassColor": "Classification color",
@@ -17253,8 +17292,8 @@
       "example": "you are told a case goes to your area: you tap Noted and support knows you read it."
     },
     "tabla_filterMenu": {
-      "what": "This is the filter for this column: you choose which values to see or type what you look for, and the table rearranges at once. There is no apply button: every change shows right away. To remove it, tick «All» or erase what you typed.",
-      "example": "in the «Status» column you tick only «Active» and the table shows only those rows."
+      "what": "This is the filter for this column: you choose which values to see or type what you look for, and the table rearranges at once. There is no apply button: every change shows right away. To remove it, tick «All» or erase what you typed. If you already filtered other columns, the list only offers the values that are left with those filters (like in Excel), not the ones that were already left out.",
+      "example": "in the «Status» column you tick only «Active» and the table shows only those rows; if you filtered «Branch» = North first, the «Status» list only has the statuses found in North."
     },
     "tabla_filterModeCurrent": {
       "what": "Says which type of filter is being used now in this column (Starts with, Ends with, Contains, Equals or From–To). To change it use the button next to it.",
@@ -18331,6 +18370,34 @@
     "analisis_kindCriterion": {
       "what": "Adds a column that decides what to show based on «if… then…» rules: the first rule that is met wins, and there is a result in case none is met.",
       "example": "if stock is below 10, write «Order»; otherwise leave it empty."
+    },
+    "analisis_kindAnalysis": {
+      "what": "Adds a column brought from ANOTHER analysis: you choose the analysis, which of its columns, which key links them and the conditions; like «From a file», but the source is what that analysis already calculated.",
+      "example": "you bring «Cant prev 02-dic» from the analysis «Concentrado de Previsiones» into «Revisión de compras»."
+    },
+    "anBroken": {
+      "what": "Notice that a column brought from another analysis or a file can no longer be read: the source analysis or file was deleted, no longer has that column, or the column would loop. While the notice is up, the analysis shows no data.",
+      "example": "the analysis «Concentrado de Previsiones» that «Cant prev 02-dic» came from was deleted."
+    },
+    "anBrokenFix": {
+      "what": "Opens the column window so it brings its data from another analysis or file, another column or with another key. When saved, the analysis opens again with today's data.",
+      "example": "choose another source analysis for «Cant prev 02-dic»."
+    },
+    "anBrokenDel": {
+      "what": "Removes from the analysis the column that can no longer be read (it first warns if other columns use it) and opens it again. The other columns stay as they are.",
+      "example": "remove «Cant prev 02-dic» because there is nowhere to bring it from."
+    },
+    "anRelAnalysis": {
+      "what": "The analysis the column comes from. Grayed out, with the reason, are those that cannot be chosen: this same one, one that already uses this one (it would loop) or if the chain would pass 3 analyses (A uses B and B uses C).",
+      "example": "«Concentrado de Previsiones»."
+    },
+    "anRelData": {
+      "what": "Which data of the source analysis is read. «Live» takes today's data and the column updates by itself; a saved version is a dated copy that does not change.",
+      "example": "⟳ Live, or «Version 3 · 03/dic/2026 14:12»."
+    },
+    "anRelKeyCols": {
+      "what": "The key columns of the source analysis can also be brought as a value (joined with «The first»). When linking, its keys are offered first.",
+      "example": "bring «Sitio nuevo» from the other analysis."
     },
     "analisis_kindFile": {
       "what": "Adds a column taken from a file (registry): you choose the file, the column, which key joins it and how the values are combined.",

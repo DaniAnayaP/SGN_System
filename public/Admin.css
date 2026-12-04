@@ -11663,7 +11663,7 @@ body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layou
 body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > .filter-bar{ order: 5; }
 body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > #an-tools{ order: 6; flex: 1 1 22rem; margin-top: 0.5rem; }
 body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > .an-file-toolbar{ order: 6; flex: 0 0 auto; border-bottom: 0; padding-bottom: 0; margin-top: 0.5rem; }
-body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > #an-selbar, body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > #an-editpanel, body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > #an-pending{ order: 7; }
+body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > #an-selbar, body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > #an-editpanel, body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > #an-pending, body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > #an-broken{ order: 7; }
 body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > .data-table-wrapper{ margin-top: 0.4rem; }
 body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > [hidden]{ display: none; }
 .an-addedchip{ display: inline-flex; align-items: stretch; border: 1px dashed color-mix(in srgb, var(--color-accent) 55%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 8%, var(--color-surface)); overflow: hidden; }
@@ -12497,9 +12497,13 @@ body.dark-mode .reg-use-eff.e-lo{ color: #9be0b4; background: #17321f; border-co
 .an-catbd.is-edited{ background: color-mix(in srgb, #b57a05 24%, var(--color-surface)); }
 .an-catchips{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; min-width: 0; }
 .an-badge{ background: var(--color-accent); color: #fff; border-radius: 999px; font-size: 0.68rem; padding: 0 0.45rem; margin-left: 0.2rem; }
-.an-selbar, .an-pending{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; border-radius: 0.8rem; padding: 0.5rem 0.8rem; margin: 0 0 0.6rem; font-size: 0.84rem; }
+.an-selbar, .an-pending, .an-broken{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; border-radius: 0.8rem; padding: 0.5rem 0.8rem; margin: 0 0 0.6rem; font-size: 0.84rem; }
 .an-selbar{ background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); }
 .an-pending{ background: color-mix(in srgb, #b57a05 18%, var(--color-surface)); }
+/* una columna «De otro análisis» (o de un archivo) que ya no se puede leer: aviso rojizo con «Cambiarla» y «Quitarla» (Daniel, 2026-12-04) */
+.an-broken{ background: color-mix(in srgb, #c0392b 16%, var(--color-surface)); border: 1px solid color-mix(in srgb, #c0392b 45%, transparent); }
+.an-broken-sp{ flex: 1; }
+.an-broken-why{ flex: 1 0 100%; margin: 0; font-size: 0.8rem; opacity: 0.85; }
 .an-selbar-sp, .an-pending-sp{ flex: 1; }
 /* «Cambiar de dónde salen…» (Daniel, 2026-11-28): la línea del archivo dentro de su pestaña, la lista de cambios en la barra de pendientes y el cuadro */
 .an-tbhead{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; padding: 0.45rem 0 0.1rem; }
@@ -12548,7 +12552,7 @@ body.dark-mode .reg-use-eff.e-lo{ color: #9be0b4; background: #17321f; border-co
 .an-cp-sw button[disabled]{ opacity: 0.4; cursor: not-allowed; }
 .an-cp-dim{ font-size: 0.76rem; opacity: 0.72; } .an-cp-row{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.5rem; align-items: center; }
 .an-selbar .an-danger{ color: #c4473a; }
-.an-selbar[hidden], .an-pending[hidden], .an-editpanel[hidden]{ display: none; }
+.an-selbar[hidden], .an-pending[hidden], .an-broken[hidden], .an-editpanel[hidden]{ display: none; }
 .an-editpanel{ border: 1px solid color-mix(in srgb, var(--color-accent) 30%, transparent); border-radius: 0.8rem; padding: 0.7rem 0.9rem; margin: 0 0 0.6rem; background: color-mix(in srgb, var(--color-accent) 6%, var(--color-surface)); }
 .an-editpanel h4{ margin: 0 0 0.5rem; font-size: 0.9rem; }
 .an-bk-row{ display: flex; gap: 0.4rem; flex-wrap: wrap; }
