@@ -2238,6 +2238,7 @@
     "filterOthersHidden": "The other {count} values are left out of the list",
     "filterOthersHiddenOne": "The other value is left out of the list",
     "filterSearchPlaceholderMany": "Type to see the values...",
+    "filterManyHint": "This column has more than {max} values, so the list is not shown: type to search and pick the ones that match.",
     "filterFoundNone": "No value matches what you typed",
     "filterFoundMore": "Showing {shown} of {total} matching values: type more to narrow them down",
     "filterFoundError": "The search failed. Try again",
@@ -17283,6 +17284,10 @@
     "tabla_filterNote": {
       "what": "A notice about the list: it says how many values were left out because of what you typed, how many match or whether there were none. It only informs, you do not tap it.",
       "example": "it says «The other 12 values are left out of the list»: you typed something and those 12 do not have it."
+    },
+    "tabla_filterManyHint": {
+      "what": "A notice under the search box when the column has more than 5,000 different values: there are too many to show the list of tick boxes. Type what you are looking for and the matching values (up to 300) show up to tick. The notice goes away as soon as you type. It only informs, you do not tap it.",
+      "example": "in a code column with thousands of values it says «This column has more than 5,000 values…»: you type «MED» and the codes that contain it show up so you can tick the ones you want."
     },
     "tabla_filterPicked": {
       "what": "Counts how many values you ticked in a column that has too many values to show them all. What you tick wins over what you type (the text only helps you search).",

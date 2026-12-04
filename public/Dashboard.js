@@ -5883,6 +5883,8 @@ function countRuleRows(tableId, key, rule, selected) {
 // Las casillas que el filtro puede mandar al servidor por columna (flexRegistries.parseFilter, MAX_FILTER_VALUES): hasta 400 marcadas o, si son más, «todos menos estos» (x) con hasta 400 sin marcar. El menú no deja armar una selección
 // que no se pueda mandar (con la lista de hasta 5,000 valores, marcar casi todos reventaba la petición).
 const SERVER_FILTER_MAX_VALUES = 400;
+// Desde cuántos valores distintos una columna ya no ofrece la lista de casillas (el servidor corta ahí: db.js registryColumnValues, analysisQuery.MAX_VALUES); solo es para decirlo en el aviso del menú
+const FILTER_LIST_MAX_SHOWN = 5000;
 function serverFilterSpec(state) {
     const f = {};
     const x = {};
@@ -6340,6 +6342,19 @@ function openColumnFilterMenu(th, tableId, key) {
     searchRow.insertBefore(signPicker.btn, searchInput);
     searchRow.appendChild(signPicker.menu);
 
+    // Una columna con demasiados valores (listHidden) no muestra casillas: esta línea, pegada al cuadro, dice por qué y qué hacer mientras no se haya escrito nada
+    const manyHint = document.createElement('div');
+    manyHint.className = 'data-table-col-filter-many-hint';
+    manyHint.dataset.helpKey = 'tabla_filterManyHint';
+    manyHint.setAttribute('role', 'status');
+    const manyHintIcon = document.createElement('i');
+    manyHintIcon.className = 'bx bx-info-circle';
+    manyHintIcon.setAttribute('aria-hidden', 'true');
+    const manyHintText = document.createElement('span');
+    manyHintText.textContent = t('main.filterManyHint', { max: FILTER_LIST_MAX_SHOWN.toLocaleString('en-US') });
+    manyHint.append(manyHintIcon, manyHintText);
+    manyHint.hidden = true;
+
     modeBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         modeMenu.hidden = !modeMenu.hidden;
@@ -6359,6 +6374,7 @@ function openColumnFilterMenu(th, tableId, key) {
     };
     searchInput.addEventListener('input', () => textInputChanged());
     menu.appendChild(searchRow);
+    menu.appendChild(manyHint);
 
     // Cómo se leyó lo escrito: una pastilla por palabra, y el filtro con cuántas
     // filas lo cumplen. Escribir ya filtra la tabla (ver applyTextRule).
@@ -6627,6 +6643,7 @@ function openColumnFilterMenu(th, tableId, key) {
         });
         scheduleCandidates(250); // columna con demasiados valores: busca los que coinciden en todo el registro
         const searching = searchMode !== 'range' && splitRuleTerms(searchInput.value).length > 0;
+        manyHint.hidden = !listHidden || searchMode === 'range' || searching; // el aviso se queda hasta que se escribe algo (o se pasa a Desde–Hasta, que no usa la lista)
         hiddenNote.hidden = !searching || hiddenCount === 0 || listHidden;
         if (!hiddenNote.hidden) {
             hiddenNote.textContent = hiddenCount === 1

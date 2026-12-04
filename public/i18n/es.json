@@ -2237,6 +2237,7 @@
     "filterOthersHidden": "Los otros {count} valores quedan fuera de la lista",
     "filterOthersHiddenOne": "El otro valor queda fuera de la lista",
     "filterSearchPlaceholderMany": "Escribe para ver los valores...",
+    "filterManyHint": "Esta columna tiene más de {max} valores, así que no se muestra la lista: escribe para buscar y elige los que coinciden.",
     "filterFoundNone": "Ningún valor coincide con lo escrito",
     "filterFoundMore": "Se muestran {shown} de {total} valores que coinciden: escribe más para acotar",
     "filterFoundError": "No se pudo buscar. Intenta de nuevo",
@@ -17283,6 +17284,10 @@
     "tabla_filterNote": {
       "what": "Es un aviso sobre la lista: dice cuántos valores quedaron fuera por lo que escribiste, cuántos coinciden o si no hubo ninguno. Solo informa, no se toca.",
       "example": "dice «Los otros 12 valores quedan fuera de la lista»: escribiste algo y esos 12 no lo llevan."
+    },
+    "tabla_filterManyHint": {
+      "what": "Es un aviso que sale debajo del cuadro de búsqueda cuando la columna tiene más de 5,000 valores distintos: por ser tantos no se muestra la lista de casillas. Escribe lo que buscas y salen los valores que coinciden (hasta 300) para marcarlos. El aviso se quita en cuanto escribes. Solo informa, no se toca.",
+      "example": "en una columna de códigos con miles de valores dice «Esta columna tiene más de 5,000 valores…»: escribes «MED» y salen los códigos que lo llevan para marcar los que quieres."
     },
     "tabla_filterPicked": {
       "what": "Cuenta cuántos valores marcaste en una columna que tiene demasiados valores para mostrarlos todos. Lo que marcas manda sobre lo que escribes (el texto solo ayuda a buscar).",

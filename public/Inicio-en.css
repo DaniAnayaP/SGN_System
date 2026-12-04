@@ -3489,6 +3489,26 @@
     .data-table-col-filter-menu .data-table-search-rule{
         margin-top: 0.4rem;
     }
+    .data-table-col-filter-many-hint{
+        display: flex;
+        align-items: flex-start;
+        gap: 0.35rem;
+        margin: 0.4rem 0 0.2rem;
+        padding: 0.35rem 0.5rem;
+        border-radius: 0.4rem;
+        background: color-mix(in srgb, var(--color-text-secondary) 10%, transparent);
+        font-size: 0.72rem;
+        line-height: 1.35;
+        color: var(--color-text-secondary);
+    }
+    .data-table-col-filter-many-hint[hidden]{
+        display: none;
+    }
+    .data-table-col-filter-many-hint i{
+        flex: none;
+        margin-top: 0.08rem;
+        font-size: 0.9rem;
+    }
     .data-table-legend-ico{
         display: flex;
         align-items: center;
