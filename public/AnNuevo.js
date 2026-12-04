@@ -129,6 +129,7 @@ async function open({ analyses, modal, errorText }) {
             box.innerHTML = `<div class="an-prev-nums"><div><b>${esc(num(counts.distinct, kit))}</b><span>${esc(t('main.an2PrevDistinct'))}</span></div><div><b>${esc(num(counts.total, kit))}</b><span>${esc(t('main.an2PrevTotal'))}</span></div></div>`;
         }
         function refresh() {
+            S.preview = null; // cambió el archivo, las llaves o las columnas: la Previsualización que ya estaba dibujada ya no vale (Daniel, 2026-12-04: seguía mostrando columnas que había quitado)
             const keys = base().filter((b) => b.key);
             const llave = keys.length ? keys.map((b) => esc(keyName(b))).join(' + ') : `<span class="admin-error">${esc(t('main.an2NeedKey'))}</span>`;
             $$(`[data-nw-group="${S.source}"] [data-nw-llave]`).forEach((el) => { el.innerHTML = `<span>${esc(t('main.anNwFullKey'))}</span><b>${llave}</b>`; });
