@@ -198,13 +198,22 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
     const table = tables[col.registry];
     if (!table) return { error: 'COL_REGISTRY', field: col.id };
     const idx = indexOf(table);
+    // «Ligar solo las llaves que ocupas» (Daniel, 2026-12-04): con keysOnly la columna busca SOLO con las llaves de su keyMap y las demás no cuentan
+    // (la descripción del Maestro con solo el código, sin el sitio); sin keysOnly busca con todas las llaves, como siempre. pos = qué llaves del análisis (en orden) se usan.
+    const keysOnly = col.keysOnly === true;
     const keyIdx = [];
-    for (const b of keyBase) {
+    const pos = [];
+    for (let n = 0; n < keyBase.length; n += 1) {
+        const b = keyBase[n];
         const mapped = (col.keyMap || []).find((k) => k.base === b.col);
+        if (keysOnly && !mapped) continue;
         const fileCol = mapped ? mapped.file : (col.registry === baseRegistry ? b.col : null);
         if (!fileCol || !idx.has(fileCol)) return { error: 'COL_KEY', field: col.id };
         keyIdx.push(idx.get(fileCol));
+        pos.push(n);
     }
+    if (keysOnly && !keyIdx.length) return { error: 'COL_KEY', field: col.id };
+    const partial = pos.length < keyBase.length;
     const valueIdx = valueIndexes(col, table, idx);
     if (!valueIdx.length && col.agg !== 'count') return { error: 'COL_VALUE', field: col.id };
     // Cada condición mira una columna del ARCHIVO (b ausente) o una columna del ANÁLISIS, la del renglón que se está armando (b: true); y la compara con opciones (values) o con otra columna (other, y ob: true si esa es del análisis).
@@ -222,14 +231,28 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
     }
     const agg = AGGS2.includes(col.agg) ? col.agg : 'sum';
     const g = groupsOf(table, keyIdx);
-    // a qué grupo de la tabla corresponde cada renglón del análisis (una vez por tabla y llave, no por columna)
-    let at = ctx ? ctx.base.get(g) : null;
+    // a qué grupo de la tabla corresponde cada renglón del análisis (una vez por tabla, llave y llaves usadas, no por columna)
+    // con solo algunas llaves, el renglón se busca con la llave armada solo con ellas; si todas vienen vacías no se busca (un código vacío no empata con los renglones vacíos del archivo)
+    const posSig = partial ? pos.join(',') : '*';
+    let perGroup = ctx ? ctx.base.get(g) : null;
+    let at = perGroup ? perGroup.get(posSig) : null;
     if (!at) {
         at = new Int32Array(rows.length);
-        for (let i = 0; i < rows.length; i += 1) { const id = g.map.get(rows[i].tuple); at[i] = id === undefined ? -1 : id; }
-        if (ctx) ctx.base.set(g, at);
+        if (!partial) {
+            for (let i = 0; i < rows.length; i += 1) { const id = g.map.get(rows[i].tuple); at[i] = id === undefined ? -1 : id; }
+        } else {
+            for (let i = 0; i < rows.length; i += 1) {
+                const parts = rows[i].tuple.split('\u0001');
+                let tk = parts[pos[0]];
+                let empty = tk === '';
+                for (let k = 1; k < pos.length; k += 1) { const part = parts[pos[k]]; tk += '\u0001' + part; if (part !== '') empty = false; }
+                const id = empty ? undefined : g.map.get(tk);
+                at[i] = id === undefined ? -1 : id;
+            }
+        }
+        if (ctx) { if (!perGroup) { perGroup = new Map(); ctx.base.set(g, perGroup); } perGroup.set(posSig, at); }
     }
-    if (withBase) return { values: pairValues(conds, table, valueIdx, agg, g, at, rows) }; // alguna condición mira al renglón del análisis: se revisa renglón por renglón del análisis
+    if (withBase) return { values: pairValues(conds, table, valueIdx, agg, g, at, rows), stats: null }; // alguna condición mira al renglón del análisis: se revisa renglón por renglón del análisis
     const mask = conds.length ? maskOf(table, conds) : null;
     const src = table.rows;
     const gid = g.gid;
@@ -239,6 +262,8 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
     const min = agg === 'min' ? new Float64Array(g.count).fill(Infinity) : null;
     const max = agg === 'max' ? new Float64Array(g.count).fill(-Infinity) : null;
     const first = agg === 'first' ? new Array(g.count) : null;
+    // con solo algunas llaves y «El primero» de UNA columna: qué grupos tienen más de una versión del dato (para avisarlo en la Previsualización)
+    const diffs = first && partial && valueIdx.length === 1 ? new Uint8Array(g.count) : null;
     for (let i = 0; i < src.length; i += 1) {
         if (mask !== null && mask[i] === 0) continue;
         const id = gid[i];
@@ -247,7 +272,11 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
         const r = src[i];
         for (let k = 0; k < valueIdx.length; k += 1) {
             const raw = r[valueIdx[k]];
-            if (first) { if (first[id] === undefined && raw !== null && raw !== undefined && raw !== '') first[id] = raw; continue; }
+            if (first) {
+                const has = raw !== null && raw !== undefined && raw !== '';
+                if (first[id] === undefined) { if (has) first[id] = raw; } else if (diffs && has && norm(raw) !== norm(first[id])) diffs[id] = 1;
+                continue;
+            }
             const x = parseNum(raw);
             if (x === null) continue;
             n[id] += 1; sum[id] += x;
@@ -256,9 +285,12 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
         }
     }
     const values = new Array(rows.length);
+    // lo que la Previsualización cuenta: cuántos renglones del análisis no encuentran nada en el archivo, cuántos encuentran más de un renglón (y hasta cuántos) y, con «El primero» y solo algunas llaves, en cuántos hay datos distintos
+    const stats = { partial, noMatch: 0, repeated: 0, maxRepeat: 0, differing: 0 };
     for (let i = 0; i < rows.length; i += 1) {
         const id = at[i];
-        if (id < 0 || cnt[id] === 0) { values[i] = null; continue; }
+        if (id < 0 || cnt[id] === 0) { values[i] = null; stats.noMatch += 1; continue; }
+        if (cnt[id] > 1) { stats.repeated += 1; if (cnt[id] > stats.maxRepeat) stats.maxRepeat = cnt[id]; if (diffs && diffs[id]) stats.differing += 1; }
         if (agg === 'count') values[i] = cnt[id];
         else if (agg === 'first') values[i] = first[id] === undefined ? null : first[id];
         else if (!n[id]) values[i] = null;
@@ -266,7 +298,7 @@ function columnValues(col, tables, baseRegistry, keyBase, rows, ctx) {
         else if (agg === 'avg') values[i] = round6(sum[id] / n[id]);
         else values[i] = agg === 'min' ? min[id] : max[id];
     }
-    return { values };
+    return { values, stats };
 }
 
 // «De varios archivos» (Daniel, 2026-12-03): los renglones del análisis salen de la unión (o de la intersección) de las llaves de varios archivos. Cada archivo extra trae la columna suya que se liga a cada columna llave del principal (keyMap);
@@ -323,7 +355,8 @@ function multiCounts(design, tables) {
 
 // Arma la versión: { columns, rows, truncated } (el mismo formato que usan la pantalla y las columnas agregadas) o { error, field }.
 // maxRows: cuántos renglones se arman como máximo (por omisión MAX_ROWS, que es lo que cabe en una versión guardada); En vivo y la descarga piden Infinity.
-function buildExtractionV2(design, tables, { maxRows = MAX_ROWS } = {}) {
+// stats (opcional) = una lista a la que se agrega, por cada columna de archivo, lo que contó columnValues (la Previsualización de «Agregar columna» la usa).
+function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null } = {}) {
     const baseTable = tables[design.baseRegistry];
     if (!baseTable) return { error: 'BASE_MISSING', field: 'baseRegistry' };
     const idx = indexOf(baseTable);
@@ -369,6 +402,7 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS } = {}) {
     for (const col of design.columns || []) {
         const out = columnValues(col, tables, design.baseRegistry, keyBase, rows, ctx);
         if (out.error) return out;
+        if (stats) stats.push(out.stats || null);
         const table = tables[col.registry];
         const vIdx = valueIndexes(col, table, indexOf(table));
         const def = { key: `c_${col.id}`, group: 'consulted', id: col.id, label: col.label, registry: col.registry, agg: col.agg, valueCols: vIdx.map((i) => table.columns[i].key) };

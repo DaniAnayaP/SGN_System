@@ -191,7 +191,17 @@ function normalizeV2(src, registryKeys) {
         const agg = AGGS2.includes(c.agg) ? c.agg : 'sum';
         const live = fromAnalysis ? [] : [...new Set((Array.isArray(c.live) ? c.live : []).map((v) => cleanText(v, 90)).filter((v) => LIVE_RE.test(v)))].slice(0, MAX_VALUE_COLS); // «la más reciente» es de los archivos: un análisis no la tiene
         if (!valueCols.length && !live.length && agg !== 'count') return { error: 'COL_VALUE', field: 'columns' };
-        const keyMap = (Array.isArray(c.keyMap) ? c.keyMap : []).slice(0, MAX_BASE).map((k) => ({ base: cleanText(k && k.base, 40), file: cleanText(k && k.file, 64) })).filter((k) => COL_KEY_RE.test(k.base) && COL_KEY_RE.test(k.file));
+        let keyMap = (Array.isArray(c.keyMap) ? c.keyMap : []).slice(0, MAX_BASE).map((k) => ({ base: cleanText(k && k.base, 40), file: cleanText(k && k.file, 64) })).filter((k) => COL_KEY_RE.test(k.base) && COL_KEY_RE.test(k.file));
+        // «Ligar solo las llaves que ocupas» (Daniel, 2026-12-04): keysOnly = la columna busca SOLO con las llaves de su keyMap (las demás no cuentan); sin ninguna no hay con qué buscar (COL_KEY).
+        // Si el keyMap ya trae todas las llaves es lo de siempre y la marca no se guarda; sin la marca, una columna de otro archivo sigue pidiendo todas (analysisBuild.columnValues y server.js anCheckDesign).
+        let keysOnly = false;
+        if (c.keysOnly === true) {
+            const seenKey = new Set();
+            const used = keyMap.filter((k) => keyCols.has(k.base) && !seenKey.has(k.base) && seenKey.add(k.base));
+            if (!used.length) return { error: 'COL_KEY', field: 'columns' };
+            keysOnly = used.length < keyCols.size;
+            if (keysOnly) keyMap = used;
+        }
         const conds = [];
         for (const cond of (Array.isArray(c.conds) ? c.conds : []).slice(0, MAX_CONDS)) {
             const col = cleanText(cond && cond.col, 64);
@@ -216,7 +226,7 @@ function normalizeV2(src, registryKeys) {
         if (!id || ids.has(id)) id = `c${columns.length + 1}`;
         while (ids.has(id)) id += '_';
         ids.add(id);
-        const entry = { id, label: cleanText(c.label, 80) || id, registry, valueCols, agg, keyMap, conds, ...(live.length ? { live } : {}) };
+        const entry = { id, label: cleanText(c.label, 80) || id, registry, valueCols, agg, keyMap, ...(keysOnly ? { keysOnly: true } : {}), conds, ...(live.length ? { live } : {}) };
         applyLook(entry, c);
         columns.push(entry);
     }

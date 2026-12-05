@@ -46,9 +46,11 @@ function suggestKeyMap(design, regKey, editing) {
     const baseReg = sourceOf(design.baseRegistry);
     const last = [...(design.columns || [])].reverse().find((c) => c.registry === regKey && (!editing || c.id !== editing.id) && (c.keyMap || []).length);
     const map = {};
+    const on = {}; // «Ligar solo las llaves que ocupas» (Daniel, 2026-12-04): qué llaves cuentan; la última columna de este archivo que ligó solo algunas deja el mismo acomodo (el Maestro con solo el código)
     const cols = colsOf(reg);
     (design.base || []).filter((b) => b.key).forEach((b) => {
         const fromLast = last && last.keyMap.find((k) => k.base === b.col);
+        on[b.col] = !(last && last.keysOnly === true && !fromLast);
         if (fromLast && cols.some((c) => c.key === fromLast.file)) { map[b.col] = fromLast.file; return; }
         if (regKey === design.baseRegistry) { map[b.col] = b.col; return; }
         const baseLabel = ((baseReg ? baseReg.columns : []).find((c) => c.key === b.col) || {}).label || b.col;
@@ -62,14 +64,15 @@ function suggestKeyMap(design, regKey, editing) {
         }
         map[b.col] = same ? same.key : '';
     });
-    return { map, kept: !!last && regKey !== design.baseRegistry };
+    return { map, on, kept: !!last && regKey !== design.baseRegistry };
 }
 function initialState(design, editId, mode) {
     const editing = editId ? (design.columns || []).find((c) => c.id === editId) : null;
     const regs = offeredFiles(design, editing ? editing.registry : '');
     if (editing) {
         const keyMap = {};
-        (design.base || []).filter((b) => b.key).forEach((b) => { const m = (editing.keyMap || []).find((k) => k.base === b.col); keyMap[b.col] = m ? m.file : (editing.registry === design.baseRegistry ? b.col : ''); });
+        const keyOn = {}; // una columna con keysOnly solo usa las llaves que están en su keyMap; las demás quedan sin marcar
+        (design.base || []).filter((b) => b.key).forEach((b) => { const m = (editing.keyMap || []).find((k) => k.base === b.col); keyMap[b.col] = m ? m.file : (editing.registry === design.baseRegistry ? b.col : ''); keyOn[b.col] = editing.keysOnly === true ? !!m : true; });
         // de otro análisis: los valores que el análisis de origen ya no tiene se sueltan (no se ven en la lista y el servidor rechazaría guardar la columna con ellos)
         const regNow = isAn(editing.registry) ? sourceOf(editing.registry) : null;
         const haveCols = regNow ? new Set(colsOf(regNow).map((c) => c.key)) : null;
@@ -77,14 +80,14 @@ function initialState(design, editId, mode) {
         // «Cómo juntar» sigue el tipo de la columna (syncAgg) mientras sea el que se puso solo: si la persona lo cambió a mano, se respeta
         const autoAgg = regNow ? (editing.valueCols.some((v) => { const c = colsOf(regNow).find((x) => x.key === v); return !!c && c.kind !== 'value'; }) ? 'first' : 'sum') : '';
         const aggAuto = !!regNow && (editing.agg || 'sum') === autoAgg;
-        return { editing, registry: editing.registry, valueCols: keptValues, live: [...(editing.live || [])], agg: editing.agg || 'sum', aggTouched: !aggAuto, keyMap, kept: false, conds: (editing.conds || []).map((c) => ({ col: c.col, b: c.b === true, values: [...(c.values || [])], vs: !!c.other, other: c.other || '', ob: c.ob === true, not: c.not === true, join: c.join === 'or' ? 'or' : 'and' })),
+        return { editing, registry: editing.registry, valueCols: keptValues, live: [...(editing.live || [])], agg: editing.agg || 'sum', aggTouched: !aggAuto, keyMap, keyOn, kept: false, conds: (editing.conds || []).map((c) => ({ col: c.col, b: c.b === true, values: [...(c.values || [])], vs: !!c.other, other: c.other || '', ob: c.ob === true, not: c.not === true, join: c.join === 'or' ? 'or' : 'and' })),
             label: editing.label, labelTouched: true, cls: editing.cls || '', color: kit.hasClassColor(editing.color) ? editing.color : null, colorTouched: false, fmt: editing.fmt || 'general', pat: editing.pat || '', style: JSON.parse(JSON.stringify(editing.style || {})) };
     }
     const other = mode === 'analysis' ? anSources().find((r) => !r.blocked) : (regs.find((r) => r.key !== design.baseRegistry && r.status === 'active' && !r.obsolete) || regs.find((r) => r.key === design.baseRegistry) || regs[0]);
     const regKey = other ? other.key : design.baseRegistry;
     const km = suggestKeyMap(design, regKey, null);
     const pick = defaultPick(regKey);
-    return { editing: null, registry: regKey, valueCols: pick.valueCols, live: pick.live, dflt: { valueCols: [...pick.valueCols], live: [...pick.live] }, agg: 'sum', aggTouched: false, keyMap: km.map, kept: km.kept, conds: [], label: '', labelTouched: false, cls: '', color: null, colorTouched: false, fmt: 'general', pat: '', style: {} };
+    return { editing: null, registry: regKey, valueCols: pick.valueCols, live: pick.live, dflt: { valueCols: [...pick.valueCols], live: [...pick.live] }, agg: 'sum', aggTouched: false, aggAuto: false, keyMap: km.map, keyOn: km.on, kept: km.kept, conds: [], label: '', labelTouched: false, cls: '', color: null, colorTouched: false, fmt: 'general', pat: '', style: {} };
 }
 const labelOfCol = (regKey, colKey) => { const c = colsOf(sourceOf(regKey)).find((x) => x.key === colKey); return c ? c.label : colKey; };
 // Las columnas que se crean al agregar (Daniel, 2026-12-03): cada ficha marcada (una carga o periodo, o «la más reciente») es una columna nueva; con varias, cada una se llama «tu nombre + la ficha» (name). Con una sola, name queda vacío.
@@ -100,11 +103,12 @@ function defaultLabel(d) {
 }
 function columnFrom(d, id, valueCols, live = []) {
     const entry = { id, label: (d.label || '').trim() || (valueCols.length ? labelOfCol(d.registry, valueCols[0]) : t('main.an2ColumnN')), registry: d.registry, valueCols, agg: d.agg,
-        keyMap: Object.entries(d.keyMap).filter(([, file]) => file).map(([base, file]) => ({ base, file })),
+        keyMap: Object.entries(d.keyMap).filter(([base, file]) => file && d.keyOn[base] !== false).map(([base, file]) => ({ base, file })),
         // una condición es «la columna es alguna de estas opciones» o, con vs, «la columna es igual a OTRA columna del mismo renglón» (other)
         // b = la columna de la condición es del ANÁLISIS (una columna base) y no del archivo; ob = lo mismo para la otra columna con la que se compara
         conds: d.conds.filter((c) => c.col && (c.vs ? c.other && !(c.other === c.col && !!c.ob === !!c.b) : c.values.length)).map((c, i) => ({ col: c.col, ...(c.b ? { b: true } : {}), ...(c.vs ? { other: c.other, ...(c.ob ? { ob: true } : {}) } : { values: c.values }), ...(c.not ? { not: true } : {}), join: i && c.join === 'or' ? 'or' : 'and' })) };
     if (live.length) entry.live = live;
+    if (Object.keys(d.keyMap).some((k) => d.keyOn[k] === false)) entry.keysOnly = true; // «Ligar solo las llaves que ocupas»: busca solo con las llaves marcadas
     if (d.cls.trim()) { entry.cls = d.cls.trim(); if (kit.hasClassColor(d.color)) entry.color = d.color; }
     if (d.fmt && d.fmt !== 'general') { entry.fmt = d.fmt; if (d.fmt === 'pers' && d.pat) entry.pat = d.pat; }
     if (Object.keys(d.style).length) entry.style = d.style;
@@ -144,6 +148,18 @@ function analysisPicker(d) {
     <select id="fd-ver" data-help-key="anRelData"${here ? '' : ' disabled'}><option value="${here ? esc(here.key) : ''}"${cur.eid ? '' : ' selected'}>⟳ ${esc(t('main.an2RelLive'))}</option>${versions.map((v) => `<option value="${esc(v.key)}"${v.key === d.registry ? ' selected' : ''}>${esc(t('main.an2RelVersion', { n: v.version, at: stampText(v.at) }))}</option>`).join('')}</select>
     <p class="admin-hint" data-help-key="anRelData">${esc(t(cur.eid ? 'main.an2RelDataHintVersion' : 'main.an2RelDataHintLive'))}</p>`;
 }
+// Lo que se dice bajo las llaves cuando alguna no se usa: con cuáles busca, cuáles no se miran y el aviso de sumar sin ligar todas (se repinta solo al cambiar la casilla o «Si la llave se repite»).
+function keyNotesHtml(d, design) {
+    const baseReg = sourceOf(design.baseRegistry);
+    const nameOf = (col) => ((baseReg ? baseReg.columns : []).find((c) => c.key === col) || {}).label || col;
+    const keys = (design.base || []).filter((b) => b.key);
+    const on = keys.filter((b) => d.keyOn[b.col] !== false).map((b) => nameOf(b.col));
+    const off = keys.filter((b) => d.keyOn[b.col] === false).map((b) => nameOf(b.col));
+    if (!off.length) return '';
+    if (!on.length) return `<p class="an-keynote is-bad" role="status">${esc(t('main.an2KeyNone'))}</p>`;
+    const warn = ['sum', 'avg', 'min', 'max'].includes(d.agg) ? `<p class="an-keynote is-warn" role="status">${esc(t('main.an2KeySumWarn', { agg: AGG_LABEL(d.agg), keys: off.join(', ') }))}</p>` : '';
+    return `<p class="an-keynote" role="status" data-help-key="anFdKeyUse">${esc(t('main.an2KeyOnly', { keys: on.join(', ') }))} ${esc(t('main.an2KeyNoLook', { keys: off.join(', ') }))}</p>${warn}`;
+}
 function formHtml(d, design) {
     const regs = offeredFiles(design, d.registry);
     const reg = sourceOf(d.registry);
@@ -169,6 +185,12 @@ function formHtml(d, design) {
         const baseOpts = (design.base || []).filter((x) => !skip(true, x.col)).map((x) => mk(true, x.col, baseLabel(x.col))).join('');
         return `<optgroup label="${esc(t(anMode ? 'main.an2CondAnCols' : 'main.an2CondFileCols'))}">${fileOpts}</optgroup>${baseOpts ? `<optgroup label="${esc(t('main.an2CondBaseCols'))}">${baseOpts}</optgroup>` : ''}`;
     };
+    // «Ligar solo las llaves que ocupas» (Daniel, 2026-12-04): cada llave del análisis lleva su casilla «Usar»; la que no se marca no cuenta para esta columna y su selector queda apagado
+    const keyRow = (b) => {
+        const off = d.keyOn[b.col] === false;
+        const sel = `<select data-fd-key="${esc(b.col)}" data-help-key="anFdKey" aria-label="${esc(baseLabel(b.col))}"${off ? ' disabled' : ''}><option value="">${esc(t('main.an2PickCol'))}</option>${keyCols.map((c) => `<option value="${esc(c.key)}"${d.keyMap[b.col] === c.key ? ' selected' : ''}>${esc(c.label)}${anMode && c.isKey ? ` · ${esc(t('main.an2RelKeyTag'))}` : ''}</option>`).join('')}</select>`;
+        return `<label class="an-kb an-kuse${off ? ' is-off' : ''}" data-help-key="anFdKeyUse"><input type="checkbox" data-fd-keyon="${esc(b.col)}" data-help-key="anFdKeyUse"${off ? '' : ' checked'} aria-label="${esc(t('main.an2KeyUse', { key: baseLabel(b.col) }))}"><span>${esc(baseLabel(b.col))}</span></label><span class="an-arrow${off ? ' is-off' : ''}">←</span><span class="an-keysel${off ? ' is-off' : ''}">${sel}${typeTag(typeOfCol(reg, d.keyMap[b.col]), ` data-fd-keyty="${esc(b.col)}"`)}</span>`;
+    };
     return [`
     ${anMode ? analysisPicker(d) : `<label for="fd-reg" data-help-key="anFdFile">${esc(t('main.an2File'))}</label>
     <select id="fd-reg" data-help-key="anFdFile">${regs.map((r) => `<option value="${esc(r.key)}"${r.key === d.registry ? ' selected' : ''}>${esc(kit.regName(r))}${r.key === design.baseRegistry ? ` · ${esc(t('main.an2IsBase'))}` : ''}${stateTag(r) ? ` · ${esc(t(stateTag(r)))}` : ''}${noData(r) ? ` · ${esc(t('main.an2NoDataTag'))}` : ''}</option>`).join('')}</select>`}
@@ -184,8 +206,9 @@ function formHtml(d, design) {
     `,
     `
     <p class="reg-field-label" data-help-key="anFdKey">${esc(t('main.an2KeyTitle'))} <small>${esc(t(anMode ? 'main.an2KeyHintAn' : 'main.an2KeyHint'))}</small></p>
-    <div class="an-keymap">${keyBase.map((b) => `<span class="an-kb">${esc(baseLabel(b.col))}</span><span class="an-arrow">←</span><span class="an-keysel"><select data-fd-key="${esc(b.col)}" data-help-key="anFdKey" aria-label="${esc(baseLabel(b.col))}"><option value="">${esc(t('main.an2PickCol'))}</option>${keyCols.map((c) => `<option value="${esc(c.key)}"${d.keyMap[b.col] === c.key ? ' selected' : ''}>${esc(c.label)}${anMode && c.isKey ? ` · ${esc(t('main.an2RelKeyTag'))}` : ''}</option>`).join('')}</select>${typeTag(typeOfCol(reg, d.keyMap[b.col]), ` data-fd-keyty="${esc(b.col)}"`)}</span>`).join('')}</div>
+    <div class="an-keymap">${keyBase.map(keyRow).join('')}</div>
     ${d.kept ? `<p class="an-kept">${esc(t(anMode ? 'main.an2KeyKeptAn' : 'main.an2KeyKept'))}</p>` : ''}
+    <div data-fd-keynotes>${keyNotesHtml(d, design)}</div>
     <p class="reg-field-label" data-help-key="anFdConds">${esc(t('main.an2CondsTitle'))} <small>${esc(t('main.an2CondsHint'))}</small></p>
     <div class="an-conds">${d.conds.length ? d.conds.map((c, i) => `${i ? `<div class="an-conn"><span>${esc(t('main.an2Between'))}</span><button type="button" class="an-conn-btn${c.join !== 'or' ? ' on' : ''}" data-fd-join="${i}" data-v="and" data-help-key="analisis_fdJoin">${esc(t('main.an2And'))}</button><button type="button" class="an-conn-btn${c.join === 'or' ? ' on' : ''}" data-fd-join="${i}" data-v="or" data-help-key="analisis_fdJoin">${esc(t('main.an2Or'))}</button></div>` : ''}
         <div class="an-cond2"><select data-fd-ccol="${i}" data-help-key="analisis_fdCondCol" aria-label="${esc(t('main.an2CondCol'))}">${refOpts(c.b, c.col)}</select><select data-fd-cnot="${i}" data-help-key="analisis_fdCondNot" aria-label="${esc(t('main.an2IsOrNot'))}"><option value="is"${!c.vs && !c.not ? ' selected' : ''}>${esc(t('main.an2Is'))}</option><option value="not"${!c.vs && c.not ? ' selected' : ''}>${esc(t('main.an2IsNot'))}</option><option value="eqcol"${c.vs && !c.not ? ' selected' : ''}>${esc(t('main.an2IsSameCol'))}</option><option value="necol"${c.vs && c.not ? ' selected' : ''}>${esc(t('main.an2IsNotSameCol'))}</option></select>${c.vs
@@ -250,9 +273,20 @@ async function openFileColumn(editId, mode) {
         };
         const numOf = (n) => Number(n).toLocaleString(kit.lang() === 'en' ? 'en-US' : 'es-MX');
         const needValue = () => !d.valueCols.length && !(d.live || []).length && d.agg !== 'count';
-        const needKey = () => Object.values(d.keyMap).some((v) => !v);
+        // «Ligar solo las llaves que ocupas» (Daniel, 2026-12-04): cuentan solo las llaves marcadas (casilla «Usar»); falta algo si no hay ninguna marcada o a una marcada le falta su columna del archivo
+        const keysOn = () => Object.keys(d.keyMap).filter((k) => d.keyOn[k] !== false);
+        const needKey = () => !keysOn().length || keysOn().some((k) => !d.keyMap[k]);
         // el numerito de «Datos de relación»: cuántas llaves están ligadas; la pestaña lleva un «!» cuando falta algo
-        const paintKeyN = () => { const el = overlay.querySelector('[data-fd-keyn]'); if (el) el.textContent = String(Object.values(d.keyMap).filter(Boolean).length); };
+        const paintKeyN = () => { const el = overlay.querySelector('[data-fd-keyn]'); if (el) el.textContent = String(keysOn().filter((k) => d.keyMap[k]).length); };
+        const paintKeyNotes = () => { const box = overlay.querySelector('[data-fd-keynotes]'); if (box) box.innerHTML = keyNotesHtml(d, design); };
+        // lo que cuenta la Previsualización cuando solo se ligan algunas llaves: cuántos renglones encuentran más de uno en el archivo y cuántos tienen datos distintos
+        const prevNotes = (s) => {
+            if (!s || !s.partial) return '';
+            const lines = [];
+            if (s.repeated > 0 && d.agg !== 'count') lines.push(`<p class="an-keynote">${esc(t('main.an2PrevRepeated', { n: numOf(s.repeated), max: numOf(s.maxRepeat), agg: AGG_LABEL(d.agg) }))}</p>`);
+            if (s.differing > 0) lines.push(`<p class="an-keynote is-warn">${esc(t('main.an2PrevDiffers', { n: numOf(s.differing) }))}</p>`);
+            return lines.join('');
+        };
         const warn = (n, on) => { const b = overlay.querySelector(`[data-fd-tab="${n}"]`); if (b) b.classList.toggle('is-warn', !!on); };
         const syncWarns = () => { if (!needValue()) warn(0, false); if (!needKey()) warn(1, false); };
         // «Resumen» de Previsualización (solo lectura): lo que se va a agregar, para confirmar antes de «Agregar columna»
@@ -265,7 +299,7 @@ async function openFileColumn(editId, mode) {
             const colName = (b, key) => (b ? baseLabel(key) : labelOfCol(d.registry, key));
             const live = (d.live || []).map((id) => { const o = liveOpts(d.registry).find((x) => x.id === id) || { id }; return `⟳ ${liveName(o)}${o.today ? ` (${o.today})` : ''}`; });
             const value = [...live, ...d.valueCols.map((v) => labelOfCol(d.registry, v))].join(' · ') || t('main.anFdSumNone');
-            const keys = Object.entries(d.keyMap).filter(([, file]) => file).map(([base, file]) => `${baseLabel(base)} ← ${labelOfCol(d.registry, file)}`).join(' · ') || t('main.anFdSumNone');
+            const keys = Object.entries(d.keyMap).map(([base, file]) => (d.keyOn[base] === false ? t('main.anFdKeyNoCount', { name: baseLabel(base) }) : (file ? `${baseLabel(base)} ← ${labelOfCol(d.registry, file)}` : ''))).filter(Boolean).join(' · ') || t('main.anFdSumNone');
             const conds = d.conds.filter((c) => c.col && (c.vs ? c.other : c.values.length)).map((c, i) => `${i ? ` ${t(c.join === 'or' ? 'main.an2Or' : 'main.an2And')} ` : ''}${colName(c.b, c.col)} ${t(c.vs ? (c.not ? 'main.an2IsNotSameCol' : 'main.an2IsSameCol') : (c.not ? 'main.an2IsNot' : 'main.an2Is'))} ${c.vs ? colName(c.ob, c.other) : c.values.join(', ')}`).join('') || t('main.anFdSumNone');
             const fmt = `${t(`main.anFmt_${d.fmt || 'general'}`)}${d.cls.trim() ? ` · ${d.cls.trim()}` : ''}`;
             const rows = [[t(isAn(d.registry) ? 'main.an2RelAnalysis' : 'main.an2File'), reg ? kit.regName(reg) : ''], [t('main.anFdSumValue'), value], [t('main.anFdSumKey'), keys], [t('main.anFdSumConds'), conds], [t('main.anFdSumAgg'), AGG_LABEL(d.agg)], [t('main.anFdSumFormat'), fmt]];
@@ -287,7 +321,7 @@ async function openFileColumn(editId, mode) {
         // no se avanza sin el valor (para pasar de «Crear») ni sin las llaves ligadas (para pasar de «Datos de relación»): se queda en la pestaña que falta y lo dice
         function guard(n) {
             if (n >= 1 && needValue()) { warn(0, true); show(0); err(t('main.anErr_COL_VALUE')); return false; }
-            if (n >= 2 && needKey()) { warn(1, true); show(1); err(t('main.anErr_COL_KEY')); return false; }
+            if (n >= 2 && needKey()) { warn(1, true); show(1); err(t(keysOn().length ? 'main.anErr_COL_KEY' : 'main.an2KeyNone')); return false; }
             return true;
         }
         $$('[data-fd-tab]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.fdTab); if (n === step) return; if (n < step || guard(n)) show(n); }));
@@ -299,13 +333,13 @@ async function openFileColumn(editId, mode) {
             const vals = d.valueCols.length ? d.valueCols : [];
             const lives = d.live || [];
             if (!vals.length && !lives.length && d.agg !== 'count') { box.innerHTML = `<span class="an-dim">${esc(t('main.an2PickValue'))}</span>`; return; }
-            if (Object.values(d.keyMap).some((v) => !v)) { box.innerHTML = `<span class="an-dim">${esc(t('main.an2PickKey'))}</span>`; return; }
+            if (needKey()) { box.innerHTML = `<span class="an-dim">${esc(t('main.an2PickKey'))}</span>`; return; }
             try {
                 const res = await fetch(`${API}/${st.id}/column-preview`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ column: columnFrom(d, 'preview', vals.slice(0, 1), vals.length ? [] : lives.slice(0, 1)) }) });
                 const out = await res.json().catch(() => ({}));
                 if (!res.ok) { box.innerHTML = `<span class="admin-error">${esc(P.errorText(out))}</span>`; return; }
                 const rows = (out.sample || []).slice(0, 6);
-                box.innerHTML = `<p><b>${esc(numOf(out.withValue))}</b> ${esc(t('main.an2PrevOf'))} <b>${esc(numOf(out.total))}</b> ${esc(t('main.an2PrevWithValue'))}</p>${rows.length ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr>${(out.columns || []).map((c) => `<th>${esc(c.label)}</th>`).join('')}<th>${esc(d.label || defaultLabel(d))}</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.base.map((v) => `<td>${esc(v)}</td>`).join('')}<td class="col-num">${esc(kit.fmtValue(r.value, d.fmt, d.pat))}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+                box.innerHTML = `<p><b>${esc(numOf(out.withValue))}</b> ${esc(t('main.an2PrevOf'))} <b>${esc(numOf(out.total))}</b> ${esc(t('main.an2PrevWithValue'))}</p>${prevNotes(out.stats)}${rows.length ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr>${(out.columns || []).map((c) => `<th>${esc(c.label)}</th>`).join('')}<th>${esc(d.label || defaultLabel(d))}</th></tr></thead><tbody>${rows.map((r) => `<tr>${r.base.map((v) => `<td>${esc(v)}</td>`).join('')}<td class="col-num">${esc(kit.fmtValue(r.value, d.fmt, d.pat))}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
             } catch { box.innerHTML = ''; }
         }, 400);
         const draw = () => {
@@ -320,12 +354,22 @@ async function openFileColumn(editId, mode) {
             if (step === TAB_LAST) paintSummary();
             runPreview();
         };
-        const refreshKeys = () => { const km = suggestKeyMap(design, d.registry, d.editing); d.keyMap = km.map; d.kept = km.kept; };
+        const refreshKeys = () => { const km = suggestKeyMap(design, d.registry, d.editing); d.keyMap = km.map; d.keyOn = km.on; d.kept = km.kept; };
         // de otro análisis, una columna que no es número (una llave, un texto) se trae con «El primero»; si hay números, con la suma; mientras la persona no elija otra cosa
+        // de un archivo: solo cuando se ligan algunas llaves y TODO lo que se trae es texto, «Si la llave se repite» se pone solo en «El primero» (con todas las llaves sigue como siempre); si la persona marca otra vez todas las llaves, vuelve a la suma
         const syncAgg = () => {
-            if (!isAn(d.registry) || d.aggTouched) return;
-            const cols = colsOf(sourceOf(d.registry));
-            d.agg = d.valueCols.some((v) => { const c = cols.find((x) => x.key === v); return !!c && c.kind !== 'value'; }) ? 'first' : 'sum';
+            if (isAn(d.registry)) {
+                if (!d.aggTouched) {
+                    const cols = colsOf(sourceOf(d.registry));
+                    d.agg = d.valueCols.some((v) => { const c = cols.find((x) => x.key === v); return !!c && c.kind !== 'value'; }) ? 'first' : 'sum';
+                }
+            } else if (!d.aggTouched) {
+                const cols = colsOf(sourceOf(d.registry));
+                const partial = Object.keys(d.keyMap).some((k) => d.keyOn[k] === false);
+                const textOnly = d.valueCols.length > 0 && d.valueCols.every((v) => { const c = cols.find((x) => x.key === v); return !!c && c.kind !== 'value'; });
+                if (partial && textOnly) { d.agg = 'first'; d.aggAuto = true; } else if (d.aggAuto) { d.agg = 'sum'; d.aggAuto = false; }
+            }
+            paintKeyNotes();
         };
         host.addEventListener('change', (event) => {
             const el = event.target;
@@ -366,6 +410,8 @@ async function openFileColumn(editId, mode) {
                 if (!d.labelTouched) { const ph = host.querySelector('#fd-label'); if (ph) ph.placeholder = defaultLabel(d); }
                 paintWill(); syncWarns(); runPreview(); return;
             }
+            // la casilla «Usar» de una llave: la que no se marca no cuenta para esta columna (se vuelve a pintar el formulario con su selector apagado)
+            if (el.dataset.fdKeyon !== undefined) { d.keyOn[el.dataset.fdKeyon] = el.checked; d.kept = false; syncAgg(); draw(); return; }
             if (el.dataset.fdKey !== undefined) {
                 d.keyMap[el.dataset.fdKey] = el.value; d.kept = false; paintKeyN(); syncWarns();
                 host.querySelectorAll('[data-fd-keyty]').forEach((tag) => { if (tag.dataset.fdKeyty === el.dataset.fdKey) paintTypeTag(tag, typeOfCol(sourceOf(d.registry), el.value)); }); // la etiqueta del tipo sigue a la columna elegida
@@ -375,7 +421,7 @@ async function openFileColumn(editId, mode) {
             if (el.dataset.fdCnot !== undefined) { const c = d.conds[Number(el.dataset.fdCnot)]; c.not = el.value === 'not' || el.value === 'necol'; c.vs = el.value === 'eqcol' || el.value === 'necol'; if (c.vs && c.other === c.col && !!c.ob === !!c.b) c.other = ''; draw(); return; }
             if (el.dataset.fdCother !== undefined) { const c = d.conds[Number(el.dataset.fdCother)]; const p = parseRef(el.value); c.other = p.key; c.ob = p.b; runPreview(); return; }
             if (el.dataset.fdCcol !== undefined) { const c = d.conds[Number(el.dataset.fdCcol)]; const p = parseRef(el.value); c.col = p.key; c.b = p.b; c.values = []; if (c.other === c.col && !!c.ob === !!c.b) c.other = ''; draw(); return; }
-            if (el.id === 'fd-agg') { d.agg = el.value; d.aggTouched = true; syncWarns(); runPreview(); return; }
+            if (el.id === 'fd-agg') { d.agg = el.value; d.aggTouched = true; paintKeyNotes(); syncWarns(); runPreview(); return; }
             if (el.id === 'fd-fmt-more') { if (el.value) { d.fmt = el.value; draw(); } return; }
             if (el.dataset.fdCustom) { d.style[el.dataset.fdCustom] = el.value.toLowerCase(); draw(); return; }
             if (el.dataset.fdClscustom !== undefined) { d.color = el.value.toLowerCase(); d.colorTouched = true; draw(); } // cualquier color para la clasificación
@@ -536,13 +582,15 @@ function openBase() {
             const dropped = oldKeys.filter((k) => !keys.includes(k));
             const cols = design.columns || [];
             const sameFile = (c) => c.registry === design.baseRegistry; // las columnas del mismo archivo base se ligan solas, con la misma columna
-            const external = cols.filter((c) => !sameFile(c));
+            const partialCol = (c) => c.keysOnly === true; // «Ligar solo las llaves que ocupas»: una columna que liga solo algunas llaves no recibe llaves nuevas (siguen sin contar) y solo pierde las que se quitan
+            const keepPartial = (c) => ({ ...c, keyMap: (c.keyMap || []).filter((k) => keys.includes(k.base)) });
+            const external = cols.filter((c) => !sameFile(c) && !partialCol(c));
             const groups = [...new Set(external.map((c) => c.registry))];
             const hurt = dropped.length ? cols.filter((c) => (c.keyMap || []).some((k) => dropped.includes(k.base))) : [];
             if (!added.length && !dropped.length) { save(cols, btn); return; } // las llaves no cambiaron (solo columnas o duplicados): las columnas «De un archivo» quedan como están
             if (!cols.length || ((!added.length || !external.length) && !hurt.length)) {
                 // nada que ligar ni que avisar: se guarda tal cual (las columnas del mismo archivo base se ajustan solas)
-                const next = cols.map((c) => (sameFile(c) ? { ...c, keyMap: keys.map((k) => ({ base: k, file: k })) } : { ...c, keyMap: (c.keyMap || []).filter((k) => keys.includes(k.base)) }));
+                const next = cols.map((c) => (partialCol(c) ? keepPartial(c) : (sameFile(c) ? { ...c, keyMap: keys.map((k) => ({ base: k, file: k })) } : { ...c, keyMap: (c.keyMap || []).filter((k) => keys.includes(k.base)) })));
                 save(next, btn);
                 return;
             }
@@ -568,6 +616,7 @@ function openBase() {
             stepEl.querySelector('[data-bs-back]').addEventListener('click', () => step(0));
             apply.addEventListener('click', () => {
                 const next = cols.map((c) => {
+                    if (partialCol(c)) return keepPartial(c);
                     if (sameFile(c)) return { ...c, keyMap: keys.map((k) => ({ base: k, file: k })) };
                     const kept = (c.keyMap || []).filter((k) => keys.includes(k.base));
                     return { ...c, keyMap: keys.map((k) => kept.find((x) => x.base === k) || { base: k, file: (picks[c.registry] || {})[k] || '' }) };

@@ -8731,12 +8731,16 @@ function anCheckDesign(req, design, selfId = 0, depth = 0) {
         if (c.valueCols.some((v) => !cols.has(v))) return { error: 'COL_NOT_FOUND', field: c.id };
         if ((c.live || []).length) { const reg = regs.find((r) => r.key === c.registry); const have = new Set(reg ? analysisSources.liveOptions(clientId, isTestAccount, reg).map((o) => o.id) : []); if (c.live.some((id) => !have.has(id))) return { error: 'COL_NOT_FOUND', field: c.id }; }
         if (c.conds.some((x) => (!x.b && !cols.has(x.col)) || (x.other && !x.ob && !cols.has(x.other)))) return { error: 'COL_COND', field: c.id }; // las columnas del análisis (b / ob) ya se revisaron con las columnas base
+        let usedKeys = 0;
         for (const b of keyBase) {
             const mapped = c.keyMap.find((k) => k.base === b.col);
+            if (c.keysOnly === true && !mapped) continue; // «Ligar solo las llaves que ocupas»: esa llave no cuenta para esta columna
             const fileCol = mapped ? mapped.file : (c.registry === design.baseRegistry ? b.col : null);
             if (!fileCol) return { error: 'COL_KEY', field: c.id };
             if (!cols.has(fileCol)) return { error: 'COL_NOT_FOUND', field: c.id };
+            usedKeys += 1;
         }
+        if (c.keysOnly === true && !usedKeys) return { error: 'COL_KEY', field: c.id };
     }
     return null;
 }
@@ -9430,12 +9434,13 @@ app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, (req, 
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
     const made = anTablesSafe(req, next.design, { analysisId: analysis.id }, { stack: [analysis.id], reuse: true });
     if (made.error) return anFail(res, made.error, 400, { field: made.field });
-    const built = analysisBuild.buildExtractionV2(next.design, made.tables);
+    const colStats = [];
+    const built = analysisBuild.buildExtractionV2(next.design, made.tables, { stats: colStats });
     if (built.error) return anFail(res, built.error, 400, { field: built.field });
     const at = built.columns.length - 1;
     const withValue = built.rows.filter((r) => r[at] !== null && r[at] !== undefined).length;
     res.set('Cache-Control', 'no-store');
-    res.json({ total: built.rows.length, withValue, columns: built.columns.slice(0, -1).map((c) => ({ key: c.key, label: c.label })), sample: built.rows.filter((r) => r[at] !== null && r[at] !== undefined).slice(0, 8).map((r) => ({ base: r.slice(0, at), value: r[at] })), truncated: !!built.truncated });
+    res.json({ total: built.rows.length, withValue, stats: colStats[0] || null, columns: built.columns.slice(0, -1).map((c) => ({ key: c.key, label: c.label })), sample: built.rows.filter((r) => r[at] !== null && r[at] !== undefined).slice(0, 8).map((r) => ({ base: r.slice(0, at), value: r[at] })), truncated: !!built.truncated });
 });
 // Guardar la lista de columnas agregadas (la lista completa, en orden). Es parte del diseño: se repite sola en cada versión.
 // La descarga del Análisis en Excel con el formato de pantalla (Daniel, 2026-11-26): la pantalla manda lo que se ve (las columnas visibles, los renglones que pasan los filtros, en su orden) y el formato de cada columna;

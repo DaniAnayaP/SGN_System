@@ -6154,6 +6154,14 @@
     "an2NoDataTag": "sin datos",
     "an2ObsoleteTag": "obsoleto",
     "an2InactiveTag": "desactivado",
+    "an2KeyUse": "Usar la llave {key}",
+    "an2KeyOnly": "Cada renglón busca solo con: {keys}.",
+    "an2KeyNoLook": "No se mira: {keys}.",
+    "an2KeyNone": "Marca al menos una llave: sin ninguna, el renglón no sabe qué buscar en el archivo.",
+    "an2KeySumWarn": "Con «{agg}» se juntan los renglones de todos los valores de {keys}: el resultado se repite en cada uno. Si quieres el de cada uno, marca también {keys}.",
+    "anFdKeyNoCount": "{name}: no cuenta",
+    "an2PrevRepeated": "Renglones del análisis que encuentran más de uno en el archivo: {n} (hasta {max} renglones del archivo cada uno). Se juntan con «{agg}».",
+    "an2PrevDiffers": "Con datos distintos en el archivo: {n}. Se usa el primero que no está vacío.",
     "an2NoDataNotice": "Este archivo todavía no tiene datos cargados.",
     "an2ValueCols": "Valor de qué columna",
     "an2ValueColsHint": "una o varias del archivo; cada una es una columna nueva",
@@ -6392,7 +6400,7 @@
     "anMetaFormulaEdit": "Editar columna…",
     "anMetaFormulaStale": "Es la fórmula de la última vez que se armó el análisis: esta columna tiene un cambio sin aplicar.",
     "an2KeyTitle": "Llave",
-    "an2KeyHint": "cada columna base se liga con una del archivo",
+    "an2KeyHint": "marca las llaves que se ligan con una columna del archivo",
     "an2PickCol": "Elige la columna…",
     "an2KeyKept": "✓ Llave puesta: la de la última columna que sacaste de este archivo. Puedes cambiarla.",
     "an2CondsTitle": "Y solo los renglones donde",
@@ -6414,7 +6422,7 @@
     "an2AddCond": "Agregar condición",
     "an2AggTitle": "Si la llave se repite en el archivo",
     "an2AggHint": "cómo juntar los valores",
-    "an2KeyHintAn": "cada columna base se liga con una del análisis de origen",
+    "an2KeyHintAn": "marca las llaves que se ligan con una columna del análisis de origen",
     "an2KeyKeptAn": "✓ Llave puesta: la de la última columna que sacaste de este análisis. Puedes cambiarla.",
     "an2NoCondsAn": "Sin condiciones: se toman todos los renglones del análisis de origen.",
     "an2AggTitleAn": "Si la llave se repite en el análisis de origen",
@@ -6477,7 +6485,7 @@
     "anFdSumAgg": "Si se repite",
     "anFdSumFormat": "Formato",
     "anFdSumNone": "ninguna",
-    "an2PickKey": "Liga cada columna base con una del archivo.",
+    "an2PickKey": "Marca al menos una llave y elige su columna del archivo.",
     "an2PrevOf": "de",
     "an2PrevWithValue": "renglones tendrán valor",
     "an2EditFileColTitle": "Editar columna de un archivo",
@@ -20311,8 +20319,12 @@
       "example": "Existencia."
     },
     "anFdKey": {
-      "what": "Con qué columna del archivo se liga cada columna base llave. Si ya sacaste una columna de este archivo, la llave viene puesta de la última.",
-      "example": "Sitio ← Sitio, Código ← Código."
+      "what": "Con qué columna del archivo se liga cada columna base llave. Marca solo las llaves que ocupas: las que no marcas no cuentan para esta columna. Si ya sacaste una columna de este archivo, el acomodo viene puesto de la última.",
+      "example": "Para traer la descripción del Maestro: marca solo Código (Código ← Código_Cloud) y deja Sitio sin marcar."
+    },
+    "anFdKeyUse": {
+      "what": "Casilla «Usar»: la llave marcada se busca en el archivo; la que no marcas no cuenta para esta columna. Con todas marcadas es como siempre. Con solo algunas, varios renglones del archivo pueden coincidir con el mismo renglón del análisis: se juntan con «Si la llave se repite en el archivo». Se decide por columna.",
+      "example": "Código marcado y Sitio sin marcar: cada renglón trae el dato de su código, sin importar el sitio."
     },
     "anFdConds": {
       "what": "Condiciones para tomar solo algunos renglones del archivo: «columna es alguna de estas opciones» o «columna NO es ninguna de ellas» (todo menos lo elegido: si después llega un valor nuevo, entra solo). También puedes comparar una columna con OTRA del mismo renglón: «es igual a» / «no es igual a». Y las condiciones pueden mirar columnas del ANÁLISIS (como un SUMAR.SI.CONJUNTO entre los dos archivos): el renglón del análisis solo trae valor si las cumple, o el archivo solo suma lo que coincide con lo que trae ese renglón. Entre dos condiciones eliges «y» u «o» (de izquierda a derecha). Puede haber ninguna.",

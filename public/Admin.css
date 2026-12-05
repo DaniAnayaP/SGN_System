@@ -12231,6 +12231,18 @@ td.an-sd{ color: var(--color-text-secondary); }
 .an-keysel{ display: flex; align-items: center; gap: 0.1rem; min-width: 0; }
 .an-keysel select{ flex: 1 1 0; min-width: 0; }
 .an-kept{ margin: 0.2rem 0; padding: 0.3rem 0.7rem; border-radius: 0.6rem; background: color-mix(in srgb, #2a7a48 16%, var(--color-surface)); color: #2a7a48; font-size: 0.78rem; font-weight: 500; }
+/* «Ligar solo las llaves que ocupas» (Daniel, 2026-12-04): cada llave lleva su casilla «Usar»; la que no se marca no cuenta para la columna y se ve apagada */
+.an-kuse{ display: inline-flex; align-items: center; gap: 0.45rem; cursor: pointer; min-width: 0; overflow-wrap: anywhere; }
+.an-kuse input{ width: 1rem; height: 1rem; margin: 0; flex: none; accent-color: var(--color-accent); cursor: pointer; }
+.an-kuse.is-off, .an-arrow.is-off{ color: var(--color-text-secondary); }
+.an-kuse.is-off span{ font-weight: 500; }
+.an-keysel.is-off{ opacity: 0.55; }
+.an-keynote{ margin: 0.25rem 0; padding: 0.35rem 0.7rem; border-radius: 0.6rem; background: color-mix(in srgb, #2f6aa5 14%, var(--color-surface)); color: #2f6aa5; font-size: 0.78rem; line-height: 1.35; overflow-wrap: anywhere; }
+.an-keynote.is-warn{ background: color-mix(in srgb, #b57a05 16%, var(--color-surface)); color: #8a5a00; }
+.an-keynote.is-bad{ background: color-mix(in srgb, #a3322b 14%, var(--color-surface)); color: #a3322b; }
+body.dark-mode .an-keynote{ color: #8fb8e6; }
+body.dark-mode .an-keynote.is-warn{ color: #f0c46a; }
+body.dark-mode .an-keynote.is-bad{ color: #f2a29c; }
 .an-conds{ display: flex; flex-direction: column; gap: 0.35rem; margin: 0.3rem 0; }
 /* Una condición en dos renglones (Daniel, 2026-12-01): arriba la columna con su nombre completo; abajo «es / no es / es igual a…», lo que se compara (opciones u otra columna) y quitar. Antes todo iba en uno y la columna quedaba en «Codi». */
 .an-cond2{ display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.4rem 0.6rem; align-items: start; font-size: 0.82rem; }

@@ -6155,6 +6155,14 @@
     "an2NoDataTag": "no data",
     "an2ObsoleteTag": "obsolete",
     "an2InactiveTag": "deactivated",
+    "an2KeyUse": "Use the key {key}",
+    "an2KeyOnly": "Each row looks up using only: {keys}.",
+    "an2KeyNoLook": "Not used: {keys}.",
+    "an2KeyNone": "Tick at least one key: without one, the row has nothing to look up in the file.",
+    "an2KeySumWarn": "With “{agg}” the rows of every value of {keys} are combined: the result repeats on each one. If you want each one’s own, tick {keys} too.",
+    "anFdKeyNoCount": "{name}: not used",
+    "an2PrevRepeated": "Analysis rows that find more than one in the file: {n} (up to {max} file rows each). They are combined with “{agg}”.",
+    "an2PrevDiffers": "With different data in the file: {n}. The first one that is not empty is used.",
     "an2NoDataNotice": "This file has no data loaded yet.",
     "an2ValueCols": "Value of which column",
     "an2ValueColsHint": "one or more from the file; each one is a new column",
@@ -6393,7 +6401,7 @@
     "anMetaFormulaEdit": "Edit column…",
     "anMetaFormulaStale": "This is the formula from the last time the analysis was built: this column has a change that is not applied yet.",
     "an2KeyTitle": "Key",
-    "an2KeyHint": "each base column links to one from the file",
+    "an2KeyHint": "tick the base columns that link to a column of the file",
     "an2PickCol": "Choose the column…",
     "an2KeyKept": "✓ Key set: the one from the last column you took from this file. You can change it.",
     "an2CondsTitle": "And only the rows where",
@@ -6415,7 +6423,7 @@
     "an2AddCond": "Add condition",
     "an2AggTitle": "If the key repeats in the file",
     "an2AggHint": "how to combine the values",
-    "an2KeyHintAn": "each base column is linked to one of the source analysis",
+    "an2KeyHintAn": "tick the keys that link to a column of the source analysis",
     "an2KeyKeptAn": "✓ Key set: the one from the last column you took from this analysis. You can change it.",
     "an2NoCondsAn": "No conditions: all the rows of the source analysis are used.",
     "an2AggTitleAn": "If the key repeats in the source analysis",
@@ -6478,7 +6486,7 @@
     "anFdSumFormat": "Format",
     "anFdSumNone": "none",
     "an2PickValue": "Choose which column to take.",
-    "an2PickKey": "Link each base column to one from the file.",
+    "an2PickKey": "Tick at least one key and choose its column from the file.",
     "an2PrevOf": "of",
     "an2PrevWithValue": "rows will have a value",
     "an2EditFileColTitle": "Edit column from a file",
@@ -20311,8 +20319,12 @@
       "example": "Stock."
     },
     "anFdKey": {
-      "what": "Which column of the file each key base column links to. If you already took a column from this file, the key comes set from the last one.",
-      "example": "Site ← Site, Code ← Code."
+      "what": "Which column of the file each key base column links to. Tick only the keys you need: the ones you leave unticked do not count for this column. If you already took a column from this file, the setup comes from the last one.",
+      "example": "To bring the description from the Master: tick only Code (Code ← Code_Cloud) and leave Site unticked."
+    },
+    "anFdKeyUse": {
+      "what": "The “Use” box: a ticked key is looked up in the file; an unticked one does not count for this column. With all of them ticked it works as always. With only some, several rows of the file can match the same row of the analysis: they are combined with “If the key repeats in the file”. It is decided per column.",
+      "example": "Code ticked and Site unticked: each row brings the data of its code, whatever the site."
     },
     "anFdConds": {
       "what": "Conditions to take only some rows of the file: “column is any of these options” or “column is NOT any of them” (everything except what you chose: a new value that arrives later is included on its own). You can also compare a column with ANOTHER one of the same row: “equals” / “does not equal”. And conditions can look at columns of the ANALYSIS (like a SUMIFS between the two files): the analysis row only gets a value if it meets them, or the file only adds up what matches what that row carries. Between two conditions you choose “and” or “or” (left to right). There can be none.",
