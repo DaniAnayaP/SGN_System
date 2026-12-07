@@ -254,6 +254,8 @@
       "itOperations": "IT Operations",
       "itCompanyConfig": "Company Configuration",
       "itImplementation": "Initial Implementation",
+      "anCentralizados": "Centralized",
+      "anEspecificos": "Specific",
       "iso9001Abbr": "QMS 9001:2015",
       "recruitment": "Recruitment and Selection",
       "personnelAdmin": "Personnel Administration",
@@ -19143,6 +19145,14 @@
     "areaPicker": {
       "what": "After the department, here you choose the area (a part of that department). The menu on the left adjusts to that area.",
       "example": "inside Supply Chain you choose Distribution Center."
+    },
+    "areaAnCentralizados": {
+      "what": "Analyses that bring together the data of all sites and are read through the system filters: each person sees only the sites and cost centers assigned to them, even if the analysis has all of them. Today “Orders by site” is here.",
+      "example": "you are assigned 2 sites and see only those 2, even if the analysis has 10."
+    },
+    "areaAnEspecificos": {
+      "what": "The analyses that are built by hand (for example “Record Analysis”), with their list, ＋ New analysis and “All analyses”. Anyone with this area’s permission in the access tree sees them.",
+      "example": "you open “Previsiones Concentrado 2026” from the sidebar, with no sections in between."
     },
     "ccPicker": {
       "what": "Here you tick the sites and cost centers you will work with. What you see on the screens is limited to what you tick; «All» ticks everything.",

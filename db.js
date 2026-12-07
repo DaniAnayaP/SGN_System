@@ -4246,10 +4246,10 @@ const TABLE_GRANT_PATHS = {
     'ventas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-ventas' },
     'registros': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' },
     'registros-cargas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' },
-    'analisis': { sectionId: 'analysis', itemId: 'an-area-supply-chain', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
-    'analisis-extracciones': { sectionId: 'analysis', itemId: 'an-area-supply-chain', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
-    'analisis-archivo': { sectionId: 'analysis', itemId: 'an-area-supply-chain', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
-    'pedidos-por-sitio': { sectionId: 'analysis', itemId: 'an-area-supply-chain', submenuPrefix: 'cat-analisis-fijos/cat-analisis-fijos-pedidos-sitio' },
+    'analisis': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    'analisis-extracciones': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    'analisis-archivo': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    'pedidos-por-sitio': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-analisis-fijos/cat-analisis-fijos-pedidos-sitio' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
     'registro-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-combustible' },
     'carga-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-carga-combustible' },
@@ -4368,13 +4368,9 @@ function categoryPantallasFor(sectionId, areaId, apartadoId) {
     return (generic && generic.submenu) || [];
 }
 
-// Una pantalla que sale en DOS áreas con permiso PROPIO en cada una (Registros Información: Centro de Distribución y Análisis › Cadena de Suministro › Análisis Manuales, Daniel 2026-11-26): son dos nodos del árbol, y vale el
-// permiso que se tenga en cualquiera de los dos (los permisos que dan los dos se suman). La ruta principal es la de TABLE_GRANT_PATHS; estas son las otras (mantener igual que TABLE_GRANT_ALT_PATHS de Dashboard.js).
-const REGISTROS_ANALISIS_PATH = { sectionId: 'analysis', itemId: 'an-area-supply-chain', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-registros' };
-const TABLE_GRANT_ALT_PATHS = {
-    registros: [REGISTROS_ANALISIS_PATH],
-    'registros-cargas': [REGISTROS_ANALISIS_PATH],
-};
+// Una pantalla que sale en DOS áreas con permiso PROPIO en cada una: son dos nodos del árbol y vale el permiso de cualquiera de los dos (los permisos que dan los dos se suman). La ruta principal es la de TABLE_GRANT_PATHS; estas son las otras
+// (mantener igual que TABLE_GRANT_ALT_PATHS de Dashboard.js). Hoy no hay ninguna: «Registros Información» salió de Análisis (Daniel, 2026-12-07) y solo vive en Centro de Distribución › Cargas Manuales.
+const TABLE_GRANT_ALT_PATHS = {};
 const grantPathsOf = (tableKey, pathOverride) => (pathOverride ? [pathOverride] : [TABLE_GRANT_PATHS[tableKey], ...(TABLE_GRANT_ALT_PATHS[tableKey] || [])].filter(Boolean));
 // Walks a TABLE_GRANT_PATHS entry's own {sectionId, itemId, submenuPrefix}
 // down to the real Pantalla node in menu.json. 'main' items nest
@@ -5234,6 +5230,73 @@ function removeControlInternoFromPedidosSitioOnce() {
     dropControlInternoGrantsOnce(CI_PEDIDOS_KEY, 'Pedidos por sitio', [
         { sectionId: 'analysis', itemId: 'an-area-supply-chain', prefix: 'cat-analisis-fijos/cat-analisis-fijos-pedidos-sitio/class-control-interno' },
     ]);
+}
+// Análisis › áreas «Centralizados» y «Específicos» (Daniel, 2026-12-07, «Sí a las recomendaciones»): el área «Cadena de Suministro» de Análisis (an-area-supply-chain) se parte en dos y «Registros Información» sale de Análisis.
+// Una sola vez, sin que nadie gane ni pierda nada de lo que ya veía: Pedidos por sitio y todo «Análisis fijos» pasa a Centralizados; la lista de análisis y todo «Análisis manuales» pasa a Específicos; lo que se tenía por toda el área se copia a las dos.
+// «Registros Información» deja de ser un nodo de Análisis (solo vive en Centro de Distribución › Cargas Manuales): lo que alguien tuviera ahí se pasa al nodo de Cargas Manuales si todavía no lo tenía (si ya lo tenía, el de Análisis sobra).
+// Las llaves de orden, estatus y costos del árbol que nombran la ruta vieja se renombran igual (las de Registros en Análisis se borran).
+const ANALYSIS_AREAS_KEY = 'seed-analisis-areas-v1';
+function splitAnalysisAreasOnce() {
+    if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(ANALYSIS_AREAS_KEY)) return;
+    const OLD = 'an-area-supply-chain';
+    const FIJOS = 'cat-analisis-fijos';
+    const MANUALES = 'cat-analisis-manuales';
+    const REG = 'cat-analisis-manuales/cat-analisis-manuales-registros';
+    const CM = { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', prefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' };
+    const under = (sub, prefix) => sub === prefix || sub.startsWith(`${prefix}/`);
+    // solo los permisos de alguien (plan, cliente, giro, perfil, puesto, persona) se pasan a Cargas Manuales; lo que es del nodo mismo (estatus, costos) ya lo tiene el de Cargas Manuales y el de Análisis sobra
+    const MOVE_REG = new Set(['plan_grants', 'client_permission_grants', 'sector_grants', 'profile_grants', 'user_grants', 'job_position_grants', 'user_grant_exclusions']);
+    const stats = {};
+    const bump = (key, n) => { if (n) stats[key] = (stats[key] || 0) + n; };
+    db.transaction(() => {
+        const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map((r) => r.name);
+        tables.forEach((table) => {
+            const cols = db.prepare(`PRAGMA table_info(${table})`).all().map((c) => c.name);
+            if (cols.includes('section_id') && cols.includes('item_id') && cols.includes('submenu_id')) {
+                const skip = new Set(['id', 'section_id', 'item_id', 'submenu_id', 'created_at', 'updated_at', 'granted_at']);
+                const others = cols.filter((c) => !skip.has(c));
+                const exists = db.prepare(`SELECT 1 FROM ${table} WHERE section_id = ? AND item_id = ? AND submenu_id IS ?${others.map((c) => ` AND ${c} IS ?`).join('')}`);
+                const insert = db.prepare(`INSERT INTO ${table} (section_id, item_id, submenu_id${others.map((c) => `, ${c}`).join('')}) VALUES (?, ?, ?${others.map(() => ', ?').join('')})`);
+                const drop = db.prepare(`DELETE FROM ${table} WHERE rowid = ?`);
+                db.prepare(`SELECT rowid AS _rid, * FROM ${table} WHERE section_id = 'analysis' AND item_id = ?`).all(OLD).forEach((row) => {
+                    const sub = row.submenu_id || '';
+                    let targets;
+                    if (under(sub, REG)) {
+                        // Registros Información: al nodo de Cargas Manuales (Control Interno ya no es parte de Registros)
+                        targets = (sub.includes('/class-control-interno') || !MOVE_REG.has(table)) ? [] : [{ sectionId: CM.sectionId, itemId: CM.itemId, submenuId: CM.prefix + sub.slice(REG.length) }];
+                    } else if (sub && under(sub, FIJOS)) targets = [{ sectionId: 'analysis', itemId: 'an-centralizados', submenuId: row.submenu_id }];
+                    else if (sub && under(sub, MANUALES)) targets = [{ sectionId: 'analysis', itemId: 'an-especificos', submenuId: row.submenu_id }];
+                    else targets = ['an-centralizados', 'an-especificos'].map((itemId) => ({ sectionId: 'analysis', itemId, submenuId: row.submenu_id })); // toda el área (o una ruta que no es de ninguna de las dos)
+                    targets.forEach((tg) => {
+                        const rest = others.map((c) => row[c]);
+                        if (exists.get(tg.sectionId, tg.itemId, tg.submenuId, ...rest)) return;
+                        try { insert.run(tg.sectionId, tg.itemId, tg.submenuId, ...rest); bump(table, 1); } catch { /* una restricción de la tabla: ese renglón se omite */ }
+                    });
+                    drop.run(row._rid);
+                });
+            }
+            // llaves de texto («sección::área::ruta…»): orden, estatus y costos del árbol
+            ['node_key', 'parent_key'].filter((col) => cols.includes(col)).forEach((col) => {
+                const base = `analysis::${OLD}`;
+                const del = db.prepare(`DELETE FROM ${table} WHERE ${col} LIKE ?`);
+                const update = db.prepare(`UPDATE OR IGNORE ${table} SET ${col} = ? WHERE id = ?`);
+                // Registros Información en Análisis ya no existe: se borran sus excepciones de clasificación; el historial de cambios (bitácoras) NO se borra
+                if (!/change_log|saas_user_changes/.test(table)) bump(`${table}.${col}`, del.run(`${base}::${REG}%`).changes);
+                db.prepare(`SELECT id, ${col} AS k FROM ${table} WHERE ${col} LIKE ?`).all(`%${base}%`).forEach((row) => {
+                    if (row.k.includes(`${base}::${REG}`)) return; // el historial de Registros Información en Análisis se queda como estaba
+                    const toArea = row.k.includes(`${base}::${FIJOS}`) ? 'an-centralizados' : 'an-especificos';
+                    const key = row.k.split(base).join(`analysis::${toArea}`);
+                    if (key === row.k) return;
+                    if (update.run(key, row.id).changes) bump(`${table}.${col}`, 1);
+                    else db.prepare(`DELETE FROM ${table} WHERE id = ?`).run(row.id);
+                });
+            });
+        });
+        db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(ANALYSIS_AREAS_KEY);
+    })();
+    // los planes que ahora traen algo de Análisis abren su departamento (como en la primera mudanza)
+    db.prepare("SELECT DISTINCT plan_id AS id FROM plan_grants WHERE section_id = 'analysis'").all().forEach(({ id }) => { try { syncPlanModulesFromGrants(id); } catch (err) { console.error('[db] Análisis: no se pudo abrir el departamento en el plan', id, err.message); } });
+    console.log(`[db] Análisis en dos áreas, Centralizados y Específicos (una vez): ${JSON.stringify(stats)}.`);
 }
 // El botón «Crear registro» (colRegCrearAuth) es nuevo: quien ya tiene la pantalla Registros Información lo recibe en lo contratado (Solo ver + Ver y operar); quien lo use en su puesto o usuario lo decide el administrador desde el árbol.
 const REG_CREATE_BUTTON_SEED_KEY = 'seed-registros-crear-boton-v1';
@@ -16840,24 +16903,8 @@ function contractKeyForGrant(submenuId) {
 function isCostCenterGrant(g) {
     return g.itemId === 'cc-list' || String(g.submenuId || '').startsWith('cc-');
 }
-// «Registros Información» sale en dos lugares del árbol (Centro de Distribución y Análisis › Cadena de Suministro › Análisis Manuales): es la MISMA pantalla, no una venta aparte. Si la empresa tiene contratada la de Centro de Distribución
-// (en su plan o como adicional) y tiene algo de Análisis, la de Análisis también cuenta como contratada, con los mismos renglones (la migración seed-registros-en-analisis-v1 solo copia lo que estaba en la misma tabla de permisos).
-function withRegistrosAnalisisAlias(list) {
-    const FROM = { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', prefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' };
-    const TO = { sectionId: 'analysis', itemId: 'an-area-supply-chain', prefix: 'cat-analisis-manuales/cat-analisis-manuales-registros' };
-    if (!Array.isArray(list) || !list.some((g) => g.sectionId === TO.sectionId)) return list;
-    const keyOf = (g) => `${g.sectionId}::${g.itemId || ''}::${g.submenuId || ''}`;
-    const have = new Set(list.map(keyOf));
-    const extra = [];
-    list.forEach((g) => {
-        if (g.sectionId !== FROM.sectionId || g.itemId !== FROM.itemId || !g.submenuId) return;
-        if (g.submenuId !== FROM.prefix && !String(g.submenuId).startsWith(`${FROM.prefix}/`)) return;
-        const copy = { ...g, sectionId: TO.sectionId, itemId: TO.itemId, submenuId: TO.prefix + String(g.submenuId).slice(FROM.prefix.length) };
-        const key = keyOf(copy);
-        if (!have.has(key)) { have.add(key); extra.push(copy); }
-    });
-    return extra.length ? [...list, ...extra] : list;
-}
+// «Registros Información» ya no sale en Análisis (Daniel, 2026-12-07): solo en Centro de Distribución › Cargas Manuales. Se deja el paso directo porque dos funciones de abajo todavía llaman a esta.
+function withRegistrosAnalisisAlias(list) { return list; }
 // Lo que una empresa tiene contratado: el árbol de su plan más los adicionales que compró. null si no tiene plan (no hay con qué comparar).
 function getClientContractGrants(clientId) {
     const client = clientId ? getClientById(clientId) : null;
@@ -25248,6 +25295,7 @@ try { moveAnalysisToDepartmentOnce(); } catch (err) { console.error('[db] Análi
 try { copyRegistrosGrantsToAnalisisOnce(); } catch (err) { console.error('[db] Registros Información en Análisis: no se pudieron copiar los permisos (se reintentará al arrancar):', err.message); }
 try { removeControlInternoFromCargasManualesOnce(); } catch (err) { console.error('[db] Cargas Manuales: no se pudo limpiar Control Interno (se reintentará al arrancar):', err.message); }
 try { removeControlInternoFromPedidosSitioOnce(); } catch (err) { console.error('[db] Pedidos por sitio: no se pudo limpiar Control Interno (se reintentará al arrancar):', err.message); }
+try { splitAnalysisAreasOnce(); } catch (err) { console.error('[db] Análisis: no se pudo partir en Centralizados y Específicos (se reintentará al arrancar):', err.message); }
 try { seedRegistrosCreateButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Crear registro (se reintentará al arrancar):', err.message); }
 try { backfillPosSalePublic(); } catch (err) { console.error('[db] Ventas: no se pudo rellenar el código de los tickets (se reintentará al arrancar):', err.message); }
 try { seedSitesFromCostCentersOnce(); } catch (err) { console.error('[db] Sitios propios: no se pudo crear desde los centros (se reintentará al arrancar):', err.message); }

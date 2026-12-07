@@ -254,6 +254,8 @@
       "itOperations": "Operaciones TI",
       "itCompanyConfig": "Configuración Compañía",
       "itImplementation": "Implementación Inicial",
+      "anCentralizados": "Centralizados",
+      "anEspecificos": "Específicos",
       "iso9001Abbr": "SGC 9001:2015",
       "recruitment": "Reclutamiento y Selección",
       "personnelAdmin": "Administración de Personal",
@@ -19143,6 +19145,14 @@
     "areaPicker": {
       "what": "Después del departamento, aquí eliges el área (una parte de ese departamento). El menú de la izquierda se ajusta a esa área.",
       "example": "dentro de Cadena de Suministro eliges C. Distribución."
+    },
+    "areaAnCentralizados": {
+      "what": "Análisis que juntan los datos de todos los sitios y se leen con los filtros del sistema: cada persona ve solo lo de los sitios y centros de costos que tiene asignados, aunque el análisis traiga todos. Hoy aquí está «Pedidos por sitio».",
+      "example": "tienes asignados 2 sitios y ves solo esos 2, aunque el análisis tenga 10."
+    },
+    "areaAnEspecificos": {
+      "what": "Los análisis que se arman a mano (por ejemplo «Análisis Registros Manuales»), con su lista, su ＋ Nuevo análisis y «Todos los análisis». Los ve quien tenga el permiso de esta área en el árbol de accesos.",
+      "example": "abres «Previsiones Concentrado 2026» desde la barra lateral, sin apartados en medio."
     },
     "ccPicker": {
       "what": "Aquí marcas los sitios y los centros de costos con los que vas a trabajar. Lo que ves en las pantallas se limita a lo que marques; «Todos» marca todos.",

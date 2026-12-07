@@ -8452,7 +8452,7 @@ app.get('/api/business/manual-registries/:key/columns/usage', requireAuth, (req,
 // Los nombres los ve quien tiene el Análisis en su árbol o es administrador del cliente; los demás reciben solo cuántos son. Devuelve { col, count, names, analyses }.
 function regColumnUsage(req, registry, col, lang) {
     const { clientId, isTestAccount } = req.user;
-    const sees = !!req.user.isClientAdmin || isTupleGranted(getUserEffectiveGrants(req.user.sub), 'analysis', 'an-area-supply-chain', 'cat-analisis-manuales/cat-analisis-manuales-lista');
+    const sees = !!req.user.isClientAdmin || isTupleGranted(getUserEffectiveGrants(req.user.sub), 'analysis', 'an-especificos', 'cat-analisis-manuales/cat-analisis-manuales-lista');
     if (col.kind !== 'text') return { col: col.key, count: 0, names: sees, analyses: [] };
     const regs = regClientRegistries(clientId, isTestAccount);
     const registryKeys = regs.map((r) => r.key);

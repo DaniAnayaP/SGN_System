@@ -33,7 +33,9 @@ function buildTab(item, { active, isCategory }) {
     }
     const full = document.createElement('span');
     full.className = 'full';
-    full.textContent = Dashboard.t(item.labelKey, item.labelParams || {});
+    // un nombre libre (el de un análisis o un registro que creó el cliente) viene en `label`, sin `labelKey`
+    const itemName = item.label || Dashboard.t(item.labelKey, item.labelParams || {});
+    full.textContent = itemName;
     // las abreviaturas que el menú ya trae van primero cuando el nombre no cabe en su pestaña (Dashboard.watchLabelFit)
     const given = [item.abbrKey, ...(item.abbrKeys || [])].filter(Boolean).map((key) => Dashboard.t(key, item.labelParams || {}));
     if (given.length) full.dataset.abbrSteps = JSON.stringify(given);
@@ -51,7 +53,7 @@ function buildTab(item, { active, isCategory }) {
         badge.textContent = String((item.submenu || []).length);
         el.appendChild(badge);
     }
-    el.title = Dashboard.t(item.labelKey, item.labelParams || {});
+    el.title = itemName;
     if (!isCategory && item.locked) {
         // compañía en implementación: la pantalla se ve con candado y no abre hasta liberarla (Dashboard.js › implementationLockApplies)
         el.classList.add('panel-subtab-locked');
