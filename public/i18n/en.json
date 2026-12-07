@@ -6853,6 +6853,8 @@
     "anOpFmtHint": "How many decimals the result of this operation shows. It only changes how it looks, not the calculation.",
     "anCrDataTab": "Rules",
     "anCrFmtHint": "How many decimals show when a rule's result is a number. A text shows exactly as you type it.",
+    "anBkDataTab": "Calculation",
+    "anBkFmtHint": "How many decimals the result of this group of columns shows. It only changes how it looks, not the calculation.",
     "anCgPrevLater": "The rows are filled in later, in the Live analysis.",
     "anCgSumType": "Type",
     "anCgSumName": "Name",
@@ -20488,6 +20490,10 @@
     "analisis_crTab1": {
       "what": "Second tab of the rules column: the “if… then…” rules from top to bottom (the first one that is met wins) and what happens if none is met. The little number says how many rules there are; a “!” warns that a rule is missing its condition, its value or its result.",
       "example": "if Stock is less than 10, “Order”; if none is met, it is left empty."
+    },
+    "analisis_bkTab1": {
+      "what": "Second tab of the group-of-columns column: the calculation rows (sum, average, how many meet…) with the columns each one covers, “said in words” and the Excel formula, which you can also type. The little number says how many rows there are; a “!” warns that a row is missing something or that the typed formula is not understood.",
+      "example": "you average from “jun-24” to the latest month there is, and the name becomes “Block average”."
     },
     "analisis_fdNext": {
       "what": "Moves to the next tab. It does not move on if the value is missing (leaving “Create”) or a key is missing (leaving “Relation data”): it stays on that tab and says so.",

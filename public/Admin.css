@@ -12332,7 +12332,7 @@ td.an-sd{ color: var(--color-text-secondary); }
 .an-ms-list{ max-height: 11rem; overflow: auto; }
 .an-ms-more{ margin: 0.3rem 0 0; font-size: 0.74rem; opacity: 0.7; }
 /* la ventana «De un archivo» */
-.exp-panel.an-fd-panel{ width: min(46rem, 96vw); }
+.exp-panel.an-fd-panel{ width: min(46rem, 96vw); color: var(--color-text-primary); }
 .an-fd{ display: block; }
 .an-fd .reg-field-label small, .an-fd label small{ font-weight: 400; opacity: 0.7; margin-left: 0.3rem; }
 .an-valcols{ display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; margin: 0.3rem 0 0.5rem; max-height: 8rem; overflow: auto; }

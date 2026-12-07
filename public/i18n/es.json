@@ -6852,6 +6852,8 @@
     "anOpFmtHint": "Cuántos decimales se ven en el resultado de esta operación. Solo cambia cómo se ve, no el cálculo.",
     "anCrDataTab": "Reglas",
     "anCrFmtHint": "Cuántos decimales se ven cuando el resultado de una regla es un número. Un texto se ve tal como lo escribes.",
+    "anBkDataTab": "Cálculo",
+    "anBkFmtHint": "Cuántos decimales se ven en el resultado de este grupo de columnas. Solo cambia cómo se ve, no el cálculo.",
     "anCgPrevLater": "Los renglones se llenan después, en el análisis En vivo.",
     "anCgSumType": "Tipo",
     "anCgSumName": "Nombre",
@@ -20488,6 +20490,10 @@
     "analisis_crTab1": {
       "what": "Segunda pestaña de la columna de reglas: las reglas «si… entonces…» de arriba abajo (gana la primera que se cumple) y qué pasa si ninguna se cumple. El numerito dice cuántas reglas hay; un «!» avisa que a alguna le falta su condición, su valor o su resultado.",
       "example": "si Existencia es menor que 10, «Pedir»; si no se cumple ninguna, se deja vacío."
+    },
+    "analisis_bkTab1": {
+      "what": "Segunda pestaña del grupo de columnas: las filas del cálculo (suma, promedio, cuántas cumplen…) con las columnas que cubre cada una, «dicho en palabras» y la fórmula de Excel, que también puedes escribir. El numerito dice cuántas filas lleva; un «!» avisa que falta algo en una fila o que la fórmula escrita no se entiende.",
+      "example": "promedias de «jun-24» al último mes que haya, y el nombre queda «Promedio del bloque»."
     },
     "analisis_fdNext": {
       "what": "Pasa a la siguiente pestaña. No avanza si falta el valor (al salir de «Crear») o alguna llave (al salir de «Datos de relación»): se queda en esa pestaña y lo dice.",

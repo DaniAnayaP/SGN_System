@@ -280,11 +280,8 @@ function modal(html, onReady) {
     overlay.querySelectorAll('[data-an-close]').forEach((b) => b.addEventListener('click', close));
     onReady(overlay, close);
 }
-// «‹ Atrás» de las ventanas que se abren desde «＋ Agregar columna» (AnAgregarColumna.js): al crear una columna (no al editarla) vuelve a las dos preguntas con lo ya elegido
-const backBtn = (opts, editing) => (!editing && opts && typeof opts.onBack === 'function' ? `<button type="button" class="btn btn-secondary" data-an-back data-help-key="analisis_addBack">${esc(t('main.anNwBack'))}</button>` : '');
-const wireBack = (overlay, close, opts) => { const b = overlay.querySelector('[data-an-back]'); if (b && opts && typeof opts.onBack === 'function') b.addEventListener('click', () => { close(); opts.onBack(); }); };
 // La ventana de 4 pestañas del diseño B (Daniel, 2026-12-07, «＋ Agregar columna»): Crear · <datos del tipo> · Formato · Previsualización, la misma para cada tipo de columna agregada
-// (la usan comentarios y selección; operación, reglas y grupo de columnas pasan después). Es el mismo armazón de «De un archivo» (AnArchivoDialog.js): título y pestañas fijos arriba, botones abajo.
+// (la usan comentarios, selección, operación, reglas y grupo de columnas). Es el mismo armazón de «De un archivo» (AnArchivoDialog.js): título y pestañas fijos arriba, botones abajo.
 //   · Al CREAR: «‹ Atrás» (en la primera pestaña vuelve a las dos preguntas de «＋ Agregar columna»), «Siguiente ›» y «Agregar columna» solo en la última pestaña.
 //   · Al EDITAR: se abre en la pestaña de datos, el tipo ya no se cambia y «Guardar cambios» está en todas las pestañas.
 // cfg: title, dataLabel (nombre de la pestaña de datos), dataHelp (su ayuda), panes (4 trozos de HTML), editing, opts ({ onBack }), guard(n) → { tab, msg } | null (se llama al pasar a la pestaña n; con n = 3 es la revisión
@@ -1697,13 +1694,14 @@ function openBlockDialog(editId, opts) {
     Object.assign(S, { open: -1, xlBad: false, xlPos: null, last: '', sr: null });
     const draft = { name: editing ? editing.name : t('main.anBlockName_sum'), cls: editing ? editing.cls || '' : '', decimals: editing ? editing.decimals : null };
     let touchedName = !!editing;
-    const html = `<h3>${esc(t(editing ? 'main.anBlockEditTitle' : 'main.anBlockTitle'))}</h3>
+    const hooks = {}; // lo arma setup() cuando la ventana ya existe: toDef (la columna lista para guardar o null), formula (el texto de la fórmula de Excel) y sum (vuelve a dibujar el resumen)
+    // Las 4 pestañas del diseño B (Daniel, 2026-12-07, etapa 2d): Crear · Cálculo · Formato · Previsualización (el marco es frameModal, el mismo de comentarios, selección, operación y reglas)
+    const pane0 = `${frameTypeLine('calc', 'block')}
         <div class="an-f2">
             <div><label for="an-bk-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-bk-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
             <div><label for="an-bk-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-bk-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-bk-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-bk-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
-            <div><label for="an-bk-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-bk-dec" data-help-key="analisis_addDec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
-        </div>
-        <p class="reg-field-label">${esc(t('main.anBkPiecesTitle'))}</p>
+        </div>`;
+    const pane1 = `<p class="reg-field-label">${esc(t('main.anBkPiecesTitle'))}</p>
         <div class="an-pcs" id="an-bk-pieces"></div>
         <p><button type="button" class="btn btn-secondary an-sm" data-bk="add" data-help-key="analisis_bkAddPiece"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anBkAddPiece'))}</button> <span class="an-bk-note">${esc(t('main.anBkOrderNote'))}</span></p>
         <p class="reg-field-label">${esc(t('main.anBkWordsTitle'))}</p>
@@ -1714,13 +1712,18 @@ function openBlockDialog(editId, opts) {
         <div class="an-tools an-bk-xltools"><button type="button" class="btn btn-secondary an-sm" data-bk="srchopen" data-help-key="analisis_bkSearch"><i class="bx bx-search" aria-hidden="true"></i> ${esc(t('main.anBkSearchCol'))}</button><button type="button" class="btn btn-secondary an-sm" data-bk="markxl" data-help-key="analisis_bkMark">⌖ ${esc(t('main.anBlockMark'))}</button><span class="an-bk-note">${esc(t('main.anBkInsertNote'))}</span></div>
         <div class="an-sr" id="an-bk-sr" hidden></div>
         <div class="an-legend" id="an-bk-leg"></div>
-        <div class="an-xlmsg" id="an-bk-xlmsg" role="status"></div>
+        <div class="an-xlmsg" id="an-bk-xlmsg" role="status"></div>`;
+    const pane2 = `<div class="an-f2">
+            <div><label for="an-bk-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-bk-dec" data-help-key="analisis_addDec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
+        </div>
+        <p class="admin-hint an-fd-willmake" data-help-key="analisis_addDec">${esc(t('main.anBkFmtHint'))}</p>`;
+    const pane3 = `<p class="reg-field-label">${esc(t('main.an2Preview'))}</p>
         <div id="an-bk-preview"></div>
-        <p class="admin-error" id="an-bk-error" role="alert" hidden></p>
-        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
-    modal(html, (overlay, close) => {
-        wireBack(overlay, close, opts);
-        const $ = (sel) => overlay.querySelector(sel);
+        <div class="an-fd-sum" id="an-bk-sum" data-help-key="anFdSummary"></div>`;
+    const setup = (api) => {
+        const overlay = api.overlay;
+        const $ = api.$;
+        const pieceBadge = () => api.badge(S.pieces.length); // el numerito de la pestaña «Cálculo»: cuántas filas lleva
         $('#an-bk-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
         const nameOf = (key) => (byKey.has(key) ? byKey.get(key).title : key);
         const posOf = new Map(cols.map((c, i) => [c.key, i]));
@@ -1841,6 +1844,15 @@ function openBlockDialog(editId, opts) {
         // ---- vista previa y fórmula de Excel (la que escribe el servidor es la buena; la caja se rellena con ella cuando nadie la está escribiendo) ----
         let timer = null; let seq = 0;
         const xl = () => $('#an-bk-xl');
+        hooks.toDef = toDef;
+        hooks.xlPending = () => { const typed = xl().value.trim(); return !!typed && typed !== '='; }; // hay una fórmula escrita a medias que aún no se entiende
+        hooks.formula = () => { const typed = xl().value.trim(); return S.last || (typed && typed !== '=' ? typed : '—'); };
+        // el «Resumen» de la última pestaña (solo lectura): lo que se va a agregar, con el cálculo dicho en palabras y la fórmula de Excel
+        hooks.sum = () => {
+            const decimals = draft.decimals === null || draft.decimals === undefined ? t('main.anFmtAuto') : t('main.anFmtDecimals', { n: draft.decimals });
+            const rows = [[t('main.anCgSumType'), `${t('main.anAcG_calc')} › ${t('main.anAcK_block')}`], [t('main.anCgSumName'), draft.name.trim() || '—'], [t('main.anAddedClass'), draft.cls.trim() || t('main.anAddedClassNone')], [t('main.anAddedFormat'), decimals], [t('main.anBkDataTab'), $('#an-bk-words').textContent.trim() || '—'], [t('main.anAdTabFx'), hooks.formula()]];
+            $('#an-bk-sum').innerHTML = `<p class="reg-field-label">${esc(t('main.anFdSumTitle'))} <small>${esc(t('main.anFdSumHint'))}</small></p><dl class="an-fd-sumlist">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+        };
         const preview = () => {
             clearTimeout(timer);
             const def = toDef(); const box = $('#an-bk-preview');
@@ -1855,10 +1867,11 @@ function openBlockDialog(editId, opts) {
                     S.last = out.formula;
                     if (document.activeElement !== xl() && !S.xlBad) xl().value = out.formula;
                     box.innerHTML = `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regDim_codigo'))}</th><th class="col-num">${esc(newLetter)} · ${esc(def.name || t('main.anBlockTitle'))}</th></tr></thead><tbody>${(out.rows || []).map((r) => `<tr><td>${esc(r.label)}</td><td class="col-num">${r.value === null ? '—' : esc(fmtCell(r.value, def.decimals))}</td></tr>`).join('')}</tbody></table></div>`;
+                    if (api.step() === 3) hooks.sum(); // el resumen lleva la fórmula del servidor: si ya se está viendo, se actualiza
                 } catch { /* sin vista previa */ }
             }, 250);
         };
-        const redraw = () => { drawPieces(); drawWords(); drawLegend(); preview(); };
+        const redraw = () => { drawPieces(); drawWords(); drawLegend(); preview(); pieceBadge(); };
         // ---- escribir la fórmula: se lee y las filas se acomodan (y al revés) ----
         const msg = (kind, text) => { const el = $('#an-bk-xlmsg'); el.className = `an-xlmsg${kind ? ` is-${kind}` : ''}`; el.textContent = text || ''; };
         const errText = (e) => t(`main.anBkErr_${e[0]}`, { a: e[1] === undefined || e[1] === null ? '' : e[1], b: e[2] === undefined || e[2] === null ? '' : e[2] });
@@ -1938,7 +1951,7 @@ function openBlockDialog(editId, opts) {
             if (S.pieces[i].type !== 'fn') S.open = -1;
             suggestName();
         };
-        drawPieces(); drawWords(); drawLegend(); drawFnChips();
+        drawPieces(); drawWords(); drawLegend(); drawFnChips(); pieceBadge();
         msg('', t('main.anBkXlHint'));
         preview();
         overlay.addEventListener('click', (event) => {
@@ -2032,17 +2045,28 @@ function openBlockDialog(editId, opts) {
         }, true);
         overlay.addEventListener('keyup', (event) => { if (event.target === xl()) { S.xlPos = xl().selectionStart; drawFnChips(); } });
         overlay.addEventListener('focusout', (event) => { if (event.target === xl() && !S.xlBad && S.last) xl().value = S.last; }); // al salir de la caja, la fórmula queda como la escribe el servidor
-        $('[data-an-go]').addEventListener('click', async () => {
-            const err = (text) => { const el = $('#an-bk-error'); el.textContent = text; el.hidden = !text; };
-            const def = toDef();
-            if (!draft.name.trim()) return err(t('main.anErr_ADDED_NAME'));
-            if (S.xlBad && xl().value.trim() && xl().value.trim() !== '=') return err(t('main.anBkXlPending'));
-            if (!def) return err(t('main.anErr_ADDED_BLOCK'));
-            if (!editing && added.length >= 40) return err(t('main.anErr_ADDED_TOO_MANY'));
+        if (!editing) setTimeout(() => { const box = $('#an-bk-name'); box.focus(); box.select(); }, 0);
+    };
+    frameModal({
+        title: t(editing ? 'main.anBlockEditTitle' : 'main.anBlockTitle'),
+        dataLabel: t('main.anBkDataTab'), dataHelp: 'analisis_bkTab1',
+        panes: [pane0, pane1, pane2, pane3],
+        editing, opts,
+        // no se pasa de pestaña (ni se guarda) si falta el nombre, si hay una fórmula escrita a medias o si alguna fila no está completa (columnas, número o condición)
+        guard: (n) => {
+            if (n >= 1 && !draft.name.trim()) return { tab: 0, msg: t('main.anErr_ADDED_NAME') };
+            if (n >= 2 && S.xlBad && hooks.xlPending && hooks.xlPending()) return { tab: 1, msg: t('main.anBkXlPending') };
+            if (n >= 2 && !hooks.toDef()) return { tab: 1, msg: t('main.anErr_ADDED_BLOCK') };
+            if (n >= 3 && !editing && added.length >= 40) return { tab: 0, msg: t('main.anErr_ADDED_TOO_MANY') };
+            return null;
+        },
+        onShow: (n) => { if (n === 3 && hooks.sum) hooks.sum(); },
+        ready: setup,
+        save: async () => {
+            const def = hooks.toDef();
             const next = editing ? added.map((a) => (a.id === editing.id ? def : a)) : [...added, { ...def, id: `a${Date.now().toString(36)}` }];
-            try { await saveAdded(next); close(); } catch (e) { err(errorText(e.body)); }
-        });
-        setTimeout(() => { if (!draft.name) $('#an-bk-name').focus(); }, 0);
+            await saveAdded(next);
+        }
     });
 }
 
