@@ -2076,24 +2076,29 @@ function openCriterionDialog(editId, opts) {
     const draft = editing
         ? { name: editing.name, cls: editing.cls || '', decimals: editing.decimals, rules: editing.rules.map((r) => (r.scan ? scanFromRule(r) : ({ conds: r.conds.map((c) => ({ col: c.col, op: c.op, value: c.value === undefined ? '' : String(c.value), value2: c.value2 === undefined ? '' : String(c.value2) })), join: r.join === 'or' ? 'or' : 'and', res: fromResult(r.result) }))), otherwise: fromResult(editing.otherwise) }
         : { name: '', cls: '', decimals: null, rules: [{ conds: [blankCond()], join: 'and', res: blankRes('text') }], otherwise: blankRes('empty') };
-    const html = `<h3>${esc(t(editing ? 'main.anCriterionEditTitle' : 'main.anCriterionTitle'))}</h3>
+    const hooks = {}; // lo arma setup() cuando la ventana ya existe: toDef (la columna lista para guardar o null) y formula (el texto de la fórmula de Excel)
+    // Las 4 pestañas del diseño B (Daniel, 2026-12-07, etapa 2c): Crear · Reglas · Formato · Previsualización (el marco es frameModal, el mismo de comentarios, selección y operación)
+    const pane0 = `${frameTypeLine('calc', 'criterion')}
         <div class="an-f2">
             <div><label for="an-cr-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-cr-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
             <div><label for="an-cr-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-cr-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-cr-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-cr-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
-            <div><label for="an-cr-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-cr-dec" data-help-key="analisis_addDec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
-        </div>
-        <p class="reg-field-label">${esc(t('main.anRules'))}</p>
+        </div>`;
+    const pane1 = `<p class="reg-field-label">${esc(t('main.anRules'))}</p>
         <div class="an-rules" id="an-cr-rules"></div>
         <p><button type="button" class="btn btn-secondary" data-an-addrule data-help-key="analisis_crAddRule"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddRule'))}</button> <button type="button" class="btn btn-secondary" data-an-addscan data-help-key="anReglaBloque"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddScanRule'))}</button></p>
         <div class="an-step" id="an-cr-other"></div>
         <p class="reg-field-label">${esc(t('main.anFormulaExcel'))}</p>
-        <div class="an-formula" id="an-cr-formula">—</div>
+        <div class="an-formula" id="an-cr-formula">—</div>`;
+    const pane2 = `<div class="an-f2">
+            <div><label for="an-cr-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-cr-dec" data-help-key="analisis_addDec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
+        </div>
+        <p class="admin-hint an-fd-willmake" data-help-key="analisis_addDec">${esc(t('main.anCrFmtHint'))}</p>`;
+    const pane3 = `<p class="reg-field-label">${esc(t('main.an2Preview'))}</p>
         <div id="an-cr-preview"></div>
-        <p class="admin-error" id="an-cr-error" role="alert" hidden></p>
-        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
-    modal(html, (overlay, close) => {
-        wireBack(overlay, close, opts);
-        const $ = (sel) => overlay.querySelector(sel);
+        <div class="an-fd-sum" id="an-cr-sum" data-help-key="anFdSummary"></div>`;
+    const setup = (api) => {
+        const overlay = api.overlay;
+        const $ = api.$;
         $('#an-cr-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
         const colSel = (value, attrs) => `<select ${attrs}>${pickable.map((c) => `<option value="${esc(c.key)}"${value === c.key ? ' selected' : ''}>${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}</select>`;
         const resultEditor = (res, scope, types = RESULT_TYPES) => {
@@ -2119,6 +2124,7 @@ function openCriterionDialog(editId, opts) {
                 <div class="an-cond"><span class="an-lead">${esc(t('main.anThen'))}</span>${resultEditor(rule.res, `r${i}`, SCAN_RESULT_TYPES)}</div></div>`;
         };
         const draw = () => {
+            api.badge(draft.rules.length); // el numerito de la pestaña «Reglas»: cuántas lleva
             $('#an-cr-rules').innerHTML = draft.rules.map((rule, i) => {
                 if (rule.scan) return scanCard(rule, i);
                 const conds = rule.conds.map((c, j) => {
@@ -2178,6 +2184,8 @@ function openCriterionDialog(editId, opts) {
             if (draft.otherwise.type !== 'empty' && !otherwise) return null;
             return { id: editing ? editing.id : undefined, kind: 'criterion', name: draft.name.trim(), cls: draft.cls.trim(), color: colorFor(draft.cls.trim()), decimals: draft.decimals, rules, otherwise };
         };
+        hooks.toDef = toDef;
+        hooks.formula = () => ($('#an-cr-formula').textContent || '—');
         let timer = null; let seq = 0;
         const preview = () => {
             clearTimeout(timer);
@@ -2252,16 +2260,32 @@ function openCriterionDialog(editId, opts) {
             else return;
             draw(); preview();
         });
-        $('[data-an-go]').addEventListener('click', async () => {
-            const err = (text) => { const el = $('#an-cr-error'); el.textContent = text; el.hidden = !text; };
-            const def = toDef();
-            if (!draft.name.trim()) return err(t('main.anErr_ADDED_NAME'));
-            if (!def) return err(t('main.anErr_ADDED_RULES'));
-            if (!editing && added.length >= 40) return err(t('main.anErr_ADDED_TOO_MANY'));
+        if (!editing) setTimeout(() => $('#an-cr-name').focus(), 0);
+    };
+    frameModal({
+        title: t(editing ? 'main.anCriterionEditTitle' : 'main.anCriterionTitle'),
+        dataLabel: t('main.anCrDataTab'), dataHelp: 'analisis_crTab1',
+        panes: [pane0, pane1, pane2, pane3],
+        editing, opts,
+        // no se pasa de pestaña (ni se guarda) si falta el nombre o si alguna regla no está completa (condición, valor o resultado)
+        guard: (n) => {
+            if (n >= 1 && !draft.name.trim()) return { tab: 0, msg: t('main.anErr_ADDED_NAME') };
+            if (n >= 2 && !hooks.toDef()) return { tab: 1, msg: t('main.anErr_ADDED_RULES') };
+            if (n >= 3 && !editing && added.length >= 40) return { tab: 0, msg: t('main.anErr_ADDED_TOO_MANY') };
+            return null;
+        },
+        onShow: (n, api) => {
+            if (n !== 3 || !hooks.toDef) return;
+            const decimals = draft.decimals === null || draft.decimals === undefined ? t('main.anFmtAuto') : t('main.anFmtDecimals', { n: draft.decimals });
+            const rows = [[t('main.anCgSumType'), `${t('main.anAcG_calc')} › ${t('main.anAcK_criterion')}`], [t('main.anCgSumName'), draft.name.trim() || '—'], [t('main.anAddedClass'), draft.cls.trim() || t('main.anAddedClassNone')], [t('main.anAddedFormat'), decimals], [t('main.anCrDataTab'), String(draft.rules.length)], [t('main.anAdTabFx'), hooks.formula()]];
+            api.$('#an-cr-sum').innerHTML = `<p class="reg-field-label">${esc(t('main.anFdSumTitle'))} <small>${esc(t('main.anFdSumHint'))}</small></p><dl class="an-fd-sumlist">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+        },
+        ready: setup,
+        save: async () => {
+            const def = hooks.toDef();
             const next = editing ? added.map((a) => (a.id === editing.id ? def : a)) : [...added, { ...def, id: `a${Date.now().toString(36)}` }];
-            try { await saveAdded(next); close(); } catch (e) { err(errorText(e.body)); }
-        });
-        setTimeout(() => { if (!draft.name) $('#an-cr-name').focus(); }, 0);
+            await saveAdded(next);
+        }
     });
 }
 

@@ -6803,6 +6803,8 @@
     "anCgNoFmtHint": "It shows exactly as it is typed or chosen.",
     "anOpDataTab": "Steps",
     "anOpFmtHint": "How many decimals the result of this operation shows. It only changes how it looks, not the calculation.",
+    "anCrDataTab": "Rules",
+    "anCrFmtHint": "How many decimals show when a rule's result is a number. A text shows exactly as you type it.",
     "anCgPrevLater": "The rows are filled in later, in the Live analysis.",
     "anCgSumType": "Type",
     "anCgSumName": "Name",
@@ -20402,6 +20404,10 @@
     "analisis_opTab1": {
       "what": "Second tab of the operation: the steps from top to bottom (or the formula typed as in Excel). The little number says how many steps there are; a “!” warns that a column or number is missing, or that the formula is not understood.",
       "example": "you start with the Consumption column and add the step × 12."
+    },
+    "analisis_crTab1": {
+      "what": "Second tab of the rules column: the “if… then…” rules from top to bottom (the first one that is met wins) and what happens if none is met. The little number says how many rules there are; a “!” warns that a rule is missing its condition, its value or its result.",
+      "example": "if Stock is less than 10, “Order”; if none is met, it is left empty."
     },
     "analisis_fdNext": {
       "what": "Moves to the next tab. It does not move on if the value is missing (leaving “Create”) or a key is missing (leaving “Relation data”): it stays on that tab and says so.",

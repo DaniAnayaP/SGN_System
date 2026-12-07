@@ -6802,6 +6802,8 @@
     "anCgNoFmtHint": "Se ve tal como se escribe o se elige.",
     "anOpDataTab": "Pasos",
     "anOpFmtHint": "Cuántos decimales se ven en el resultado de esta operación. Solo cambia cómo se ve, no el cálculo.",
+    "anCrDataTab": "Reglas",
+    "anCrFmtHint": "Cuántos decimales se ven cuando el resultado de una regla es un número. Un texto se ve tal como lo escribes.",
     "anCgPrevLater": "Los renglones se llenan después, en el análisis En vivo.",
     "anCgSumType": "Tipo",
     "anCgSumName": "Nombre",
@@ -20402,6 +20404,10 @@
     "analisis_opTab1": {
       "what": "Segunda pestaña de la operación: los pasos de arriba abajo (o la fórmula escrita como en Excel). El numerito dice cuántos pasos lleva; un «!» avisa que falta una columna o un número, o que la fórmula no se entiende.",
       "example": "empiezas con la columna Consumo y le agregas el paso × 12."
+    },
+    "analisis_crTab1": {
+      "what": "Segunda pestaña de la columna de reglas: las reglas «si… entonces…» de arriba abajo (gana la primera que se cumple) y qué pasa si ninguna se cumple. El numerito dice cuántas reglas hay; un «!» avisa que a alguna le falta su condición, su valor o su resultado.",
+      "example": "si Existencia es menor que 10, «Pedir»; si no se cumple ninguna, se deja vacío."
     },
     "analisis_fdNext": {
       "what": "Pasa a la siguiente pestaña. No avanza si falta el valor (al salir de «Crear») o alguna llave (al salir de «Datos de relación»): se queda en esa pestaña y lo dice.",
