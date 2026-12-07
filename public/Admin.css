@@ -11632,6 +11632,12 @@ th.data-table-col-filter-loading, .filter-col-ctl.data-table-col-filter-loading{
 /* Análisis Registros Manuales: la cabecera de un análisis, su diseño y los colores de los grupos de columnas (referencia azul grisáceo, consultadas rosa) */
 .an-head{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin: 0 0 0.8rem; }
 .an-title{ margin: 0; font-size: 1.15rem; }
+/* «Cambiar nombre» junto al título del análisis (Daniel, 2026-12-07): en celular queda solo el icono (el nombre completo sigue en title y aria-label) */
+.an-head .an-rename-btn{ white-space: nowrap; }
+@media (max-width: 560px){
+    .an-head .an-rename-btn{ padding-inline: 0.65rem; gap: 0; }
+    .an-head .an-rename-lbl{ display: none; }
+}
 .an-chips{ display: inline-flex; gap: 0.35rem; flex-wrap: wrap; }
 .an-chip{ font-size: 0.72rem; font-weight: 600; border-radius: 1rem; padding: 0.05rem 0.65rem; background: color-mix(in srgb, var(--color-accent) 16%, transparent); }
 .an-file-info{ font-size: 0.78rem; opacity: 0.85; margin-left: auto; }

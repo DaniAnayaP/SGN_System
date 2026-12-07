@@ -124,10 +124,14 @@ function renderHead() {
     const viewOpts = [`<option value="0"${!st.extraction || st.extraction.live ? ' selected' : ''}>${esc(t('main.an2Live'))}</option>`, ...st.extractions.filter((e) => e.status === 'vigente').map((e) => `<option value="${e.id}"${st.extraction && st.extraction.id === e.id ? ' selected' : ''}>v${e.version}</option>`)].join('');
     const multiPill = (st.analysis.design.baseFiles || []).length ? `<span class="reg-pill an-keypill" data-help-key="anVaPill">${esc(t('main.anVaPill', { n: st.analysis.design.baseFiles.length + 1 }))}</span>` : '';
     const keyPill = isListAn() ? `<span class="reg-pill an-keypill" data-help-key="anLlKeyPill">${esc(t('main.anLlKeyPill', { keys: listKeysText() }))}</span>` : '';
-    head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>${keyPill}${multiPill}
+    // «Cambiar nombre» junto al título (Daniel, 2026-12-07): antes solo se podía desde «Todos los análisis». Mismas reglas que la lista: solo con el botón «Crear análisis».
+    const renameBtn = st.canCreate ? `<button type="button" class="btn btn-secondary reg-manage-btn an-rename-btn" data-an-rename data-help-key="anRename" aria-label="${esc(t('main.regRename'))}" title="${esc(t('main.regRename'))}"><i class="bx bx-edit" aria-hidden="true"></i><span class="an-rename-lbl">${esc(t('main.regRename'))}</span></button>` : '';
+    head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>${renameBtn}${keyPill}${multiPill}
         <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate && !isListAn() ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}<span class="an-list-count" id="an-list-count" data-help-key="anLlCount"></span><span class="an-file-info" id="an-file-info"></span>`;
     const sel = head.querySelector('#an-view');
     if (sel) sel.addEventListener('change', () => { location.href = `CmAnalisis.html?id=${st.id}&v=${sel.value}&tab=file`; });
+    const rename = head.querySelector('[data-an-rename]');
+    if (rename) rename.addEventListener('click', openRename);
     renderListCount();
     renderFileInfo();
 }
@@ -272,6 +276,33 @@ function modal(html, onReady) {
     overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) close(); });
     overlay.querySelectorAll('[data-an-close]').forEach((b) => b.addEventListener('click', close));
     onReady(overlay, close);
+}
+// «Cambiar nombre» (la misma ventana y el mismo PATCH que el lápiz de «Todos los análisis»): el nombre es obligatorio, hasta 80 letras y no puede repetirse. Se recarga la página para que el menú y la ruta traigan el nombre nuevo; los cambios de columnas sin aplicar se recuerdan en esta pestaña (restoreWork).
+function openRename() {
+    if (!st.canCreate || !st.analysis) return;
+    modal(`<h3>${esc(t('main.regRename'))}</h3><label for="an-r-name">${esc(t('main.anName'))}</label><input type="text" id="an-r-name" data-help-key="analisis_renameName" maxlength="80" value="${esc(st.analysis.name)}" autocomplete="off">
+        <p class="admin-error" id="an-r-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_renameGo">${esc(t('main.regRename'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`, (overlay, close) => {
+        const input = overlay.querySelector('#an-r-name');
+        const go = overlay.querySelector('[data-an-go]');
+        const err = overlay.querySelector('#an-r-error');
+        const save = async () => {
+            if (go.disabled) return;
+            const name = input.value.trim();
+            if (name === st.analysis.name) { close(); return; } // sin cambio no hay nada que guardar
+            go.disabled = true; err.hidden = true;
+            try {
+                const res = await fetch(`${API}/${st.id}`, { method: 'PATCH', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+                const out = await res.json().catch(() => ({}));
+                if (!res.ok) throw Object.assign(new Error('failed'), { body: out });
+                st.leaving = true;
+                location.reload();
+            } catch (e) { go.disabled = false; err.textContent = errorText(e.body); err.hidden = false; }
+        };
+        go.addEventListener('click', save);
+        input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); save(); } });
+        input.focus(); input.select();
+    });
 }
 function openAddColumn() {
     const regs = (st.design.registries || []).map(registryByKey).filter(Boolean);
