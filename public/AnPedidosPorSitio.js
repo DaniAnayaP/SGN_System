@@ -54,6 +54,7 @@ async function load() {
         const body = await res.json();
         if (token !== loadToken) return;
         st.rows = body.rows || [];
+        if (window.AnScope) window.AnScope.render(document.getElementById('an-scope'), body.scope); // Centralizado: lo recortado por tus sitios asignados
         draw();
     } catch (err) {
         if (token !== loadToken) return;

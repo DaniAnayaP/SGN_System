@@ -517,6 +517,7 @@ const {
     getClientMainContractGrants,
     clampNewGrantsToLimits,
     getHrAssignedCenterIds,
+    getUserPlaceScope,
     getHrWorkerAccessStatus,
     getHrAssignedCenterGrants,
     getOrderTreeForTarget,
@@ -8652,6 +8653,7 @@ const AN_MESSAGES = {
     COMMENT_COLUMN: 'Esa columna de comentarios no existe.', COMMENT_KEY: 'No se sabe a qué renglón va el comentario.', COMMENT_EMPTY: 'Escribe el comentario.', COMMENT_TOO_LONG: 'El comentario es muy largo (máximo 1,000 letras).',
     BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.',
     AN_AREA: 'Elige cómo se comparte el análisis: Centralizado o Específico.',
+    AN_NOT_CENTRAL: 'Solo los análisis Centralizados ligan los filtros del sistema.', AN_SITE_REQUIRED: 'Elige la columna que trae el Sitio.', AN_FILTER_COLUMN: 'Esa columna no es una columna base del análisis.', AN_FILTER_SAME: 'El Sitio y el Centro de costos no pueden ser la misma columna.',
     AN_INACTIVE: 'El análisis está desactivado.', AN_BUSY: 'Ya se está extrayendo este análisis. Espera a que termine.', AN_FORBIDDEN: 'No tienes permiso para esto.',
     LIST_EMPTY: 'Tu lista no trae renglones. Pega o sube las celdas con la primera fila de nombres de columna.', LIST_TOO_MANY_ROWS: 'Tu lista tiene demasiados renglones (máximo 20,000).', LIST_TOO_MANY_COLS: 'Tu lista tiene demasiadas columnas (máximo 30).',
     BASEFILE_KEY: 'Falta ligar la llave de uno de los archivos de las llaves con una de sus columnas.', BASEFILE_MISSING: 'Uno de los archivos de las llaves ya no existe.',
@@ -9200,13 +9202,77 @@ function anSource(req, res, analysis, eid, { text, full = false, reuse = false }
         if (live.error) { anFail(res, live.error, live.status, { field: live.field }); return null; }
         const { built, design } = live;
         const refCount = built.columns.filter((c) => c.group === 'reference').length;
-        const rows = needle ? built.rows.filter((r) => r.slice(0, refCount).join(' ').toLowerCase().includes(needle)) : built.rows;
-        return { analysis: { ...analysis, design }, columns: built.columns, rows, opts: {}, built };
+        // Análisis Centralizado: el recorte por Sitio (y Centro de costos) va ANTES de todo lo demás (búsqueda, filtros, totales, Excel): lo que la persona no puede ver nunca sale del servidor. Lo armado (built) se comparte y no se toca: se recorta una copia.
+        const clipped = anClip(req, { ...analysis, design }, built.columns, built.rows);
+        const shownBuilt = clipped.rows === built.rows ? built : { ...built, rows: clipped.rows };
+        const rows = needle ? clipped.rows.filter((r) => r.slice(0, refCount).join(' ').toLowerCase().includes(needle)) : clipped.rows;
+        return { analysis: { ...analysis, design }, columns: built.columns, rows, opts: {}, built: shownBuilt, ...(clipped.scope ? { scope: clipped.scope } : {}) };
     }
     const extraction = getExtraction(eid, analysis.id);
     if (!extraction || extraction.status === 'en_proceso') { res.status(404).json({ code: 'EXTRACTION_NOT_FOUND', message: 'Esa versión no existe.' }); return null; }
+    if (anClipper(req, analysis, extraction.columns)) {
+        // la versión guardada es una copia COMPLETA; el recorte se hace al leerla (se leen todos los renglones, se recortan y después se corta al tope de siempre)
+        const refCount = extraction.columns.filter((c) => c.group === 'reference').length;
+        const all = listExtractionRows(extraction.id, { limit: 2147483647 }).rows;
+        const clipped = anClip(req, analysis, extraction.columns, all);
+        const found = needle ? clipped.rows.filter((r) => r.slice(0, refCount).join(' ').toLowerCase().includes(needle)) : clipped.rows;
+        return { analysis, columns: extraction.columns, rows: full ? found : found.slice(0, 2000), total: found.length, opts: { extractionId: extraction.id }, extraction, ...(clipped.scope ? { scope: clipped.scope } : {}) };
+    }
     const listed = listExtractionRows(extraction.id, { text: needle, ...(full ? { limit: 2147483647 } : {}) });
     return { analysis, columns: extraction.columns, rows: listed.rows, total: listed.total, opts: { extractionId: extraction.id }, extraction };
+}
+// ---- Análisis CENTRALIZADOS: recorte por Sitio y Centro de costos (Daniel, 2026-12-07, pieza 3 de las áreas) ----
+// Un análisis Centralizado liga (en «Filtros del sistema») cuál de sus columnas base es el Sitio (obligatorio) y cuál el Centro de costos (opcional). Cada persona ve solo los renglones de los sitios (y centros) de su «Asignación a laborar»;
+// el administrador del cliente y quien no tiene asignación no tienen recorte. Reglas (las mismas de toda la plataforma: lo que no se eligió es «ninguno»):
+//   · «Todos mis sitios» (asignación 'todos') ve TAMBIÉN los renglones sin Sitio o con un Sitio que el sistema no conoce; con sitios elegidos, un renglón sin Sitio o con otro Sitio no se ve.
+//   · con el Centro de costos ligado, un renglón se ve si su Centro está entre los de la persona; si tiene todos los centros del cliente, también ve los que no traen Centro.
+//   · un Centralizado al que todavía no se le liga el Sitio no se puede recortar: quien tiene recorte no ve ningún renglón (el administrador sí, con el aviso de que falta ligarlo).
+// El Sitio se compara por su código (sin importar mayúsculas ni espacios) y el Centro de costos por su código.
+const anFoldPlace = (v) => String(v === null || v === undefined ? '' : v).trim().toUpperCase();
+function anPlaceScope(req) { if (!req.anPlaceScope) req.anPlaceScope = getUserPlaceScope(req.user.sub); return req.anPlaceScope; }
+// null si el análisis no es Centralizado (no hay recorte); si lo es: { place, linked, siteAt, ccAt, ccLinked, keep }
+function anClipper(req, analysis, columns) {
+    if (!analysis || analysis.area !== 'centralizado') return null;
+    const sf = (analysis.design && analysis.design.systemFilters) || null;
+    const place = anPlaceScope(req);
+    const siteAt = sf ? columns.findIndex((c) => c.key === sf.site) : -1;
+    const ccLinked = !!(sf && sf.costCenter);
+    const ccAt = ccLinked ? columns.findIndex((c) => c.key === sf.costCenter) : -1;
+    const linked = siteAt >= 0 && (!ccLinked || ccAt >= 0);
+    let keep = () => true;
+    if (place.limited) {
+        if (!linked) keep = () => false;
+        else {
+            const sites = new Set(place.sites); const centers = new Set(place.centerCodes);
+            keep = (row) => (place.allSites || sites.has(anFoldPlace(row[siteAt]))) && (!ccLinked || place.allCenters || centers.has(anFoldPlace(row[ccAt])));
+        }
+    }
+    return { place, linked, siteAt, ccLinked, keep };
+}
+// Los renglones que la persona puede ver y lo que dice la franja de arriba: { rows, scope } (scope = null si el análisis no es Centralizado).
+// scope: linked (ya tiene ligado el Sitio), limited (hay recorte para esta persona), all («Todos mis sitios» o sin recorte), cc (también liga el Centro de costos), sites (los sitios del análisis que sí ve, hasta 40), sitesTotal (los sitios distintos que trae),
+// locked (los que trae y no tiene asignados, hasta 40) y hidden (cuántos renglones se quedaron fuera).
+function anClip(req, analysis, columns, rows) {
+    const c = anClipper(req, analysis, columns);
+    if (!c) return { rows, scope: null };
+    const scope = { central: true, linked: c.linked, limited: c.place.limited, all: !c.place.limited || c.place.allSites, cc: c.ccLinked, sites: [], sitesTotal: 0, locked: [], hidden: 0 };
+    if (!c.linked) { if (c.place.limited) scope.hidden = rows.length; return { rows: c.place.limited ? [] : rows, scope }; }
+    const allowed = new Set(c.place.limited ? c.place.sites : []);
+    const seen = new Map(); // código en mayúsculas → cómo viene escrito en el análisis
+    const out = [];
+    for (const row of rows) {
+        const key = anFoldPlace(row[c.siteAt]);
+        if (key && !seen.has(key)) seen.set(key, String(row[c.siteAt]).trim());
+        if (c.keep(row)) out.push(row);
+    }
+    scope.hidden = rows.length - out.length;
+    scope.sitesTotal = seen.size;
+    [...seen.entries()].forEach(([key, shown]) => {
+        const visible = !c.place.limited || c.place.allSites || allowed.has(key);
+        (visible ? scope.sites : scope.locked).push(shown);
+    });
+    scope.sites = scope.sites.sort().slice(0, 40); scope.locked = scope.locked.sort().slice(0, 40);
+    return { rows: c.place.limited ? out : rows, scope };
 }
 // Los renglones ya presentados que se quedan: positions = sus lugares (null = todos)
 function anSubset(presented, positions) {
@@ -9255,7 +9321,7 @@ app.get('/api/business/manual-analyses/:id/extractions/:eid/data', requireAuth, 
     if (run.error) return anFail(res, run.error);
     const shown = run.shown;
     res.set('Cache-Control', 'no-store');
-    res.json({ extraction: src.extraction, columns: shown.columns, rows: shown.rows, total: run.total, ...(run.withData !== undefined ? { withData: run.withData } : {}), truncated: run.total > shown.rows.length, baseColumns: shown.baseColumns, ...(shown.keys ? { keys: shown.keys } : {}), ...(shown.cm ? { cm: shown.cm } : {}) });
+    res.json({ extraction: src.extraction, columns: shown.columns, rows: shown.rows, total: run.total, ...(run.withData !== undefined ? { withData: run.withData } : {}), truncated: run.total > shown.rows.length, baseColumns: shown.baseColumns, ...(shown.keys ? { keys: shown.keys } : {}), ...(shown.cm ? { cm: shown.cm } : {}), ...(src.scope ? { scope: src.scope } : {}) });
 });
 // «En vivo» (Daniel, 2026-11-26): el Análisis con el diseño de hoy y los datos de hoy, sin guardar una versión; «Extraer análisis» guarda una copia con fecha.
 const AN_LIVE_LIMIT = 5000;
@@ -9300,7 +9366,7 @@ app.get('/api/business/manual-analyses/:id/live', requireAuth, (req, res) => {
     if (run.error) return anFail(res, run.error);
     const shown = run.shown;
     res.set('Cache-Control', 'no-store');
-    res.json({ extraction: { id: 0, version: 0, live: true, status: 'vigente', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '), createdBy: '', rowsCount: src.built.rows.length }, columns: shown.columns, rows: shown.rows, total: run.total, ...(run.withData !== undefined ? { withData: run.withData } : {}), truncated: run.total > shown.rows.length || !!src.built.truncated, baseColumns: shown.baseColumns, ...(shown.keys ? { keys: shown.keys } : {}), ...(shown.cm ? { cm: shown.cm } : {}) });
+    res.json({ extraction: { id: 0, version: 0, live: true, status: 'vigente', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '), createdBy: '', rowsCount: src.built.rows.length }, columns: shown.columns, rows: shown.rows, total: run.total, ...(run.withData !== undefined ? { withData: run.withData } : {}), truncated: run.total > shown.rows.length || !!src.built.truncated, baseColumns: shown.baseColumns, ...(shown.keys ? { keys: shown.keys } : {}), ...(shown.cm ? { cm: shown.cm } : {}), ...(src.scope ? { scope: src.scope } : {}) });
 });
 // La lista de casillas del filtro de una columna: los valores distintos de TODOS los renglones (con la búsqueda de arriba); con demasiados solo se avisa (complete: false).
 app.get('/api/business/manual-analyses/:id/column-values', requireAuth, (req, res) => {
@@ -9445,9 +9511,10 @@ app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, (req, 
     const built = analysisBuild.buildExtractionV2(next.design, made.tables, { stats: colStats });
     if (built.error) return anFail(res, built.error, 400, { field: built.field });
     const at = built.columns.length - 1;
-    const withValue = built.rows.filter((r) => r[at] !== null && r[at] !== undefined).length;
+    const seenRows = anClip(req, { ...analysis, design: next.design }, built.columns, built.rows).rows; // en un Centralizado, la vista previa también va recortada
+    const withValue = seenRows.filter((r) => r[at] !== null && r[at] !== undefined).length;
     res.set('Cache-Control', 'no-store');
-    res.json({ total: built.rows.length, withValue, stats: colStats[0] || null, columns: built.columns.slice(0, -1).map((c) => ({ key: c.key, label: c.label })), sample: built.rows.filter((r) => r[at] !== null && r[at] !== undefined).slice(0, 8).map((r) => ({ base: r.slice(0, at), value: r[at] })), truncated: !!built.truncated });
+    res.json({ total: seenRows.length, withValue, stats: colStats[0] || null, columns: built.columns.slice(0, -1).map((c) => ({ key: c.key, label: c.label })), sample: seenRows.filter((r) => r[at] !== null && r[at] !== undefined).slice(0, 8).map((r) => ({ base: r.slice(0, at), value: r[at] })), truncated: !!built.truncated });
 });
 // Guardar la lista de columnas agregadas (la lista completa, en orden). Es parte del diseño: se repite sola en cada versión.
 // La descarga del Análisis en Excel con el formato de pantalla (Daniel, 2026-11-26): la pantalla manda lo que se ve (las columnas visibles, los renglones que pasan los filtros, en su orden) y el formato de cada columna;
@@ -9718,6 +9785,33 @@ app.put('/api/business/manual-analyses/:id/layout', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ layout: layout || null });
 });
+// «Filtros del sistema» (Daniel, 2026-12-07, pieza 3 de las áreas Centralizados): cuál de las columnas BASE del análisis es el Sitio (obligatorio) y cuál el Centro de costos (opcional, o '' = este análisis no lo trae).
+// Con ellos el servidor recorta lo que ve cada persona (anClip). Lo cambia quien puede cambiar el análisis («Crear análisis») y queda en el registro de cambios.
+app.put('/api/business/manual-analyses/:id/system-filters', requireAuth, (req, res) => {
+    const analysis = anLoad(req, res);
+    if (!analysis) return;
+    if (!anAbilities(req).canCreate) return anForbidden(res);
+    if (analysis.area !== 'centralizado') return anFail(res, 'AN_NOT_CENTRAL', 409);
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const current = anOut(analysis, req).design;
+    if (!manualAnalyses.isV2(current)) return anFail(res, 'AN_FILTER_COLUMN');
+    const baseKeys = new Set((current.base || []).map((b) => `ref_${b.col}`));
+    const site = typeof body.site === 'string' ? body.site : '';
+    const costCenter = typeof body.costCenter === 'string' ? body.costCenter : '';
+    if (!site) return anFail(res, 'AN_SITE_REQUIRED');
+    if (!baseKeys.has(site) || (costCenter && !baseKeys.has(costCenter))) return anFail(res, 'AN_FILTER_COLUMN');
+    if (costCenter && costCenter === site) return anFail(res, 'AN_FILTER_SAME');
+    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, systemFilters: { site, ...(costCenter ? { costCenter } : {}) } }, anRegistryKeys(req));
+    if (next.error) return anFail(res, next.error);
+    const named = anDesignColumns(req, next.design) || [];
+    const nameOf = (key) => { const c = named.find((x) => x.key === key); return c ? (c.label || key) : ''; };
+    const describe = (sf) => (sf ? `Sitio: ${nameOf(sf.site)}${sf.costCenter ? ` · Centro de costos: ${nameOf(sf.costCenter)}` : ''}` : '');
+    const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
+    logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anFiltrosSistema', oldValue: describe(current.systemFilters), newValue: describe(next.design.systemFilters), changedBy: changedByLabel(req) });
+    res.set('Cache-Control', 'no-store');
+    res.json({ analysis: anOut(updated, req) });
+});
 // Vista previa de UNA columna agregada (sin guardar): su fórmula de Excel y lo que daría en los primeros renglones de esa versión.
 app.post('/api/business/manual-analyses/:id/extractions/:eid/added-preview', requireAuth, (req, res) => {
     const analysis = anLoad(req, res);
@@ -9728,7 +9822,7 @@ app.post('/api/business/manual-analyses/:id/extractions/:eid/added-preview', req
         const live = anLiveBuilt(req, analysis);
         if (live.error) return anFail(res, live.error, live.status, { field: live.field });
         extraction = { id: 0, status: 'vigente', columns: live.built.columns };
-        liveRows = live.built.rows.slice(0, 5);
+        liveRows = anClip(req, { ...analysis, design: live.design }, live.built.columns, live.built.rows).rows.slice(0, 5);
     }
     if (!extraction || extraction.status === 'en_proceso') return res.status(404).json({ code: 'EXTRACTION_NOT_FOUND', message: 'Esa versión no existe.' });
     const rawDef = { ...((req.body && req.body.def) || {}), id: (req.body && req.body.def && req.body.def.id) || 'preview_tmp' };
@@ -9739,7 +9833,7 @@ app.post('/api/business/manual-analyses/:id/extractions/:eid/added-preview', req
     const current = ((analysis.design && analysis.design.added) || []).filter((c) => c.id !== def.id);
     const before = current.length;
     const all = [...current, def];
-    const { rows } = liveRows ? { rows: liveRows } : listExtractionRows(extraction.id, { limit: 5 });
+    const { rows } = liveRows ? { rows: liveRows } : (anClipper(req, analysis, extraction.columns) ? { rows: anClip(req, analysis, extraction.columns, listExtractionRows(extraction.id, { limit: 2147483647 }).rows).rows.slice(0, 5) } : listExtractionRows(extraction.id, { limit: 5 }));
     const nowColumns = anPresent({ ...analysis, design: { ...(analysis.design || {}), added: [] } }, extraction.columns, []).columns; // con los nombres de hoy (renombrar una columna con el ⋮ cambia lo que ve «el nombre de esa columna»)
     const computed = analysisAdded.applyAdded(all, nowColumns, rows);
     const defs = analysisAdded.addedColumnDefs(all, nowColumns);
@@ -13976,12 +14070,16 @@ app.get('/api/business/analisis-fijos/pedidos-por-sitio', requireAuth, (req, res
     const cc = String(req.query.cc === undefined ? 'all' : req.query.cc);
     const centerIds = cc === 'all' ? null : cc.split(',').map((x) => Number(x)).filter((x) => Number.isInteger(x) && x > 0);
     const day = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value) : '');
-    const rows = analysisOrdersBySite(clientId, isTestAccount, { centerIds, fromDay: day(req.query.from), toDay: day(req.query.to), timeZone: client.time_zone });
+    // Análisis Centralizado (pieza 3 de las áreas): quien tiene sitios asignados ve solo esos; «Todos mis sitios», el administrador y quien no tiene asignación ven los de siempre (lo marcado en la barra de arriba).
+    const place = anPlaceScope(req);
+    const rows = analysisOrdersBySite(clientId, isTestAccount, { centerIds, fromDay: day(req.query.from), toDay: day(req.query.to), timeZone: client.time_zone, siteCodes: place.limited && !place.allSites ? place.sites : null });
     res.set('Cache-Control', 'no-store');
+    const shownSites = rows.filter((r) => r.siteCode).map((r) => r.siteCode);
     res.json({
         rows: rows.map((r) => ({
             ...r, firstAt: r.firstAt ? sqlUtcIso(r.firstAt) : '', lastAt: r.lastAt ? sqlUtcIso(r.lastAt) : '',
         })),
+        scope: { central: true, linked: true, limited: place.limited, all: !place.limited || place.allSites, cc: false, sites: shownSites.sort().slice(0, 40), sitesTotal: place.limited ? place.siteTotal : shownSites.length, locked: [], hidden: 0 },
     });
 });
 // ---- Surtido Pedido Manual (Operaciones > QR's) -----------------------------------------------------------------------------------------------------

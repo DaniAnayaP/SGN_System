@@ -63,6 +63,12 @@ function visible() {
     if (!st.text) return st.analyses;
     return st.analyses.filter((a) => `${a.name} ${t(`main.anArea_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)} ${regsOf(a).join(' ')}`.toLowerCase().includes(st.text));
 }
+// «Quién lo ve»: un Centralizado se recorta por el Sitio (y el Centro de costos si lo liga); mientras no tenga el Sitio ligado, falta ligarlo
+function seesText(a) {
+    if (a.area !== 'centralizado') return t('main.anSees_especifico');
+    const sf = a.design && a.design.systemFilters;
+    return t(!sf ? 'main.anSees_centralUnlinked' : (sf.costCenter ? 'main.anSees_centralSiteCc' : 'main.anSees_centralSite'));
+}
 function draw() {
     const tbl = table();
     if (!tbl.dataset.colInit) {
@@ -99,11 +105,11 @@ function draw() {
             actions.appendChild(iconBtn('bx-edit', 'main.anRename', 'anRename', () => openRename(a)));
             actions.appendChild(iconBtn(a.status === 'active' ? 'bx-hide' : 'bx-show', a.status === 'active' ? 'main.anDeactivate' : 'main.anActivate', 'anToggle', () => toggle(a)));
         }
-        // «Área» y «Quién lo ve» (Daniel, 2026-12-07, pieza 2): hoy dicen lo que de verdad pasa; el recorte por Sitio y la lista de personas llegan en las piezas 3 y 4
+        // «Área» y «Quién lo ve» (Daniel, 2026-12-07, piezas 2 y 3): Centralizado dice por qué se recorta (Sitio, Sitio y Centro de costos, o que falta ligarlo); Específico todavía dice lo de siempre (la lista de personas llega en la pieza 4)
         tr.append(
             name,
             cell('colAnArea', t(`main.anArea_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)),
-            cell('colAnQuienVe', t(`main.anSees_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)),
+            cell('colAnQuienVe', seesText(a)),
             cell('colAnRegistros', regsOf(a).join(' · ')),
             cell('colAnColumnas', ((a.design.legacy === false || !(a.design.consulted || []).length) && a.design.columns ? a.design.columns : (a.design.consulted || [])).length, 'col-num'), lastCell, cell('colAnVersiones', a.extractionsCount, 'col-num'), status, actions,
         );

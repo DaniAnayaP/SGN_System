@@ -5859,9 +5859,36 @@
     "anArea_especifico": "Specific",
     "anAreaCentralHint": "Each person will see only what belongs to their sites and cost centers.",
     "anAreaSpecificHint": "You choose who it is shared with; they will see all of it.",
-    "anAreaNote": "For now, anyone who has the area in their access tree sees the whole analysis; filtering by Site and the list of people come later.",
-    "anSees_centralizado": "By Site and Cost center (to be linked)",
+    "anAreaNote": "Centralized: each person sees only the rows of their sites (and cost centers); after creating it you say which column is the Site, in «System filters». Specific: anyone who has the area in their access tree sees all of it; the list of people comes later.",
     "anSees_especifico": "Anyone with the area in their tree",
+    "anSees_centralSite": "By Site",
+    "anSees_centralSiteCc": "By Site and Cost center",
+    "anSees_centralUnlinked": "Site not linked yet",
+    "anFiltrosSistema": "System filters",
+    "anSfSite": "Site",
+    "anSfSiteHint": "required",
+    "anSfCc": "Cost center",
+    "anSfCcHint": "optional",
+    "anSfNone": "— this analysis does not have it —",
+    "anSfPick": "— choose a column —",
+    "anSfIntro": "To limit what each person sees, the analysis needs to know which of its base columns is the Site and, if it has one, which is the Cost center.",
+    "anSfValues": "The Site column must hold the site code and the Cost center column its code (compared regardless of capitals or spaces).",
+    "anSfNote": "Rows with an empty or unknown Site are seen only by people who have «All my sites».",
+    "anSfNoCols": "This analysis has no base columns to link yet.",
+    "anSfSave": "Save",
+    "anSfOpen": "System filters: link the Site and the Cost center",
+    "anErr_AN_NOT_CENTRAL": "Only Centralized analyses link the system filters.",
+    "anErr_AN_SITE_REQUIRED": "Choose the column that holds the Site.",
+    "anErr_AN_FILTER_COLUMN": "That column is not a base column of the analysis.",
+    "anErr_AN_FILTER_SAME": "The Site and the Cost center cannot be the same column.",
+    "anScopeLimited": "Filtered by your access: Site {sites} ({n} of {total} sites)",
+    "anScopeCc": " · and by your Cost centers",
+    "anScopeNone": "Filtered by your access: none of the {total} sites in this analysis is assigned to you.",
+    "anScopeAll": "All my sites ({n} of {total})",
+    "anScopeAllNoCount": "All my sites",
+    "anScopeLocked": "{sites} not assigned",
+    "anScopeUnlinkedLimited": "This analysis is Centralized and its Site is not linked yet, so what belongs to you cannot be shown. Ask whoever manages it to link it in «System filters».",
+    "anScopeUnlinkedAdmin": "The Site of this Centralized analysis is not linked yet: until then, people with assigned sites see no rows (you see all of it). Link it in «System filters».",
     "anStartBlank": "Blank",
     "anStartCopy": "Copying another analysis",
     "anCreate": "Create and open",
@@ -18564,12 +18591,32 @@
       "example": "“Orders by site for the region” is Centralized; “Waste by supplier”, which you review with two colleagues, is Specific."
     },
     "analisis_newAreaCentral": {
-      "what": "Centralized: the analysis is tied to the system filters (Site and, if there is one, Cost center). A person will see only the rows of the sites assigned to them. The filtering arrives in a later stage.",
+      "what": "Centralized: the analysis is tied to the system filters (Site and, if there is one, Cost center). A person will see only the rows of the sites (and cost centers) assigned to them. After creating it, in «System filters» you say which column is the Site.",
       "example": "a person with 2 assigned sites will see only those 2 even if the analysis brings all of them."
     },
     "analisis_newAreaSpecific": {
       "what": "Specific: the analysis is yours and you share it with whoever you choose, with no tie to the system filters; whoever receives it sees all of it. It is the option that has always existed. The list of people arrives in a later stage.",
       "example": "a waste analysis that only you and two colleagues review."
+    },
+    "anSysFilters": {
+      "what": "Says which column of the analysis is the Site (required) and which is the Cost center (optional). With that the system limits what each person sees: only the rows of the sites and cost centers assigned to them in My Human Resources.",
+      "example": "if the «Site» column holds GAE, GAG, GCDCH and GCDPUE and Ana was only assigned GAE and GAG, she sees only the rows of those two."
+    },
+    "anScopeBar": {
+      "what": "Tells you how this analysis was limited by your access: which sites you see, how many they are out of those the analysis has and which are assigned to someone else (with a lock). «All my sites» means nothing is taken away from you.",
+      "example": "«Filtered by your access: Site GAE · GAG (2 of 4 sites)» and the rows of GCDCH and GCDPUE never reach your screen."
+    },
+    "analisis_sfSite": {
+      "what": "The base column of the analysis that holds the Site of each row. It is required: without it the system does not know which site each row belongs to. It must hold the site code.",
+      "example": "the «SITE» column with values such as GAE or GCDCH."
+    },
+    "analisis_sfCc": {
+      "what": "If the analysis also holds the Cost center of each row, choose its column: besides the site, the rows are limited by the cost centers assigned to the person. If it does not, leave it on «this analysis does not have it».",
+      "example": "a «Center» column with the cost center code of each row."
+    },
+    "analisis_sfSave": {
+      "what": "Saves the linked columns. From that moment each person sees only what belongs to them; the change is recorded in the analysis change history.",
+      "example": "when you link «SITE», someone with 2 assigned sites stops seeing the rows of the others."
     },
     "analisis_opAddStep": {
       "what": "Adds another step at the end: one more operation on the result of the steps above.",

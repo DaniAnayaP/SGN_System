@@ -126,8 +126,10 @@ function renderHead() {
     const keyPill = isListAn() ? `<span class="reg-pill an-keypill" data-help-key="anLlKeyPill">${esc(t('main.anLlKeyPill', { keys: listKeysText() }))}</span>` : '';
     // «Cambiar nombre» junto al título (Daniel, 2026-12-07): antes solo se podía desde «Todos los análisis». Mismas reglas que la lista: solo con el botón «Crear análisis».
     const renameBtn = st.canCreate ? `<button type="button" class="btn btn-secondary reg-manage-btn an-rename-btn" data-an-rename data-help-key="anRename" aria-label="${esc(t('main.regRename'))}" title="${esc(t('main.regRename'))}"><i class="bx bx-edit" aria-hidden="true"></i><span class="an-rename-lbl">${esc(t('main.regRename'))}</span></button>` : '';
+    // «Filtros del sistema» (Daniel, 2026-12-07, pieza 3 de las áreas): solo en un análisis Centralizado del diseño nuevo, para quien puede cambiar el análisis; abre AnFiltrosSistema.js
+    const sysBtn = st.canCreate && st.analysis.area === 'centralizado' && st.analysis.design.baseRegistry && st.analysis.design.legacy !== true ? `<button type="button" class="admin-icon-btn an-sf-btn${st.analysis.design.systemFilters ? '' : ' an-sf-btn-todo'}" data-an-sysfilters aria-label="${esc(t('main.anSfOpen'))}" title="${esc(t('main.anSfOpen'))}" data-help-key="anSysFilters"><i class="bx bx-map-pin" aria-hidden="true"></i></button>` : '';
     head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>${renameBtn}${keyPill}${multiPill}
-        <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate && !isListAn() ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}<span class="an-list-count" id="an-list-count" data-help-key="anLlCount"></span><span class="an-file-info" id="an-file-info"></span>`;
+        <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate && !isListAn() ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}${sysBtn}<span class="an-list-count" id="an-list-count" data-help-key="anLlCount"></span><span class="an-file-info" id="an-file-info"></span>`;
     const sel = head.querySelector('#an-view');
     if (sel) sel.addEventListener('change', () => { location.href = `CmAnalisis.html?id=${st.id}&v=${sel.value}&tab=file`; });
     const rename = head.querySelector('[data-an-rename]');
@@ -182,6 +184,7 @@ function showTab(tab) {
     if (fileBar && fileBar.classList.contains('data-table-zoom')) fileBar.hidden = tab !== 'file';
     if (verBar && verBar.classList.contains('data-table-zoom')) verBar.hidden = tab !== 'versions';
     const note = document.getElementById('an-truncated'); if (note) note.hidden = tab !== 'file';
+    const scopeBar = document.getElementById('an-scope'); if (scopeBar && tab !== 'file') scopeBar.hidden = true;
     const addedBar = document.getElementById('an-added-bar'); if (addedBar && tab !== 'file') addedBar.hidden = true;
     const toolsRow = document.getElementById('an-tools'); if (toolsRow && tab !== 'file') toolsRow.hidden = true;
     // en la pestaña Archivo los iconos de la tabla van en la misma fila que los botones (ver Admin.css: .an-file-layout)
@@ -2978,6 +2981,11 @@ async function removeBrokenColumn() {
     st.design.columns = (st.design.columns || []).filter((c) => c.id !== b.id);
     repairApply();
 }
+// La franja de arriba de la tabla de un análisis Centralizado (AnScope.js); en cualquier otro análisis no sale.
+function renderScope() {
+    const el = document.getElementById('an-scope');
+    if (el && window.AnScope) window.AnScope.render(el, st.data && st.data.scope);
+}
 async function loadFile() {
     const e = st.extraction;
     const wrapper = wrapperOf(FILE_TABLE);
@@ -2988,6 +2996,7 @@ async function loadFile() {
         const res = await fetch(e.live ? `${API}/${st.id}/live${qs}` : `${API}/${st.id}/extractions/${e.id}/data${qs}`, { credentials: 'include' });
         if (!res.ok) throw Object.assign(new Error('load failed'), { body: await res.json().catch(() => null) });
         st.data = await res.json();
+        renderScope(); // Centralizado: «Filtrado por tus accesos…» / «Todos mis sitios» / «falta ligar el Sitio»
         st.broken = null; renderBrokenBar(); // si antes salía el aviso de una columna que no se podía leer, ya no
         const cols = st.data.columns;
         st.classGroups = new Map(); // la franja de cada clasificación (su llave) → su nombre, para el ⋮ de los bordes
@@ -3096,7 +3105,7 @@ function openAnnul(e) {
 }
 
 // ---- lo que las ventanas «De un archivo» y «Columnas base» (AnArchivoDialog.js) usan de esta pantalla ----
-window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, loadRelatable, isAnKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, pendingInfo, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit,
+window.AnalysisPage = { st, t, esc, modal, renderHead, reloadFile: loadFile, regName, registryByKey, loadRelatable, isAnKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, pendingInfo, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit,
     // las ventanas de cada tipo de columna nueva, para «＋ Agregar columna» (AnAgregarColumna.js); cada una acepta { onBack } y entonces muestra «‹ Atrás» para volver a las dos preguntas
     openKind: { op: openAddedDialog, criterion: openCriterionDialog, block: openBlockDialog, comment: openCommentColumnDialog, select: openSelectColumnDialog } };
 })();

@@ -12195,6 +12195,19 @@ td.an-cons, th.an-cons{ background: color-mix(in srgb, #f7d9f5 45%, transparent)
 .an-keypill{ background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); color: var(--color-accent); font-weight: 600; }
 .an-list-count{ font-size: 0.82rem; font-variant-numeric: tabular-nums; color: var(--color-text-secondary); margin-left: 0.4rem; }
 .an-list-count[hidden]{ display: none; }
+/* Análisis CENTRALIZADOS (Daniel, 2026-12-07, pieza 3): la franja «Filtrado por tus accesos…» (AnScope.js) y el botón «Filtros del sistema» de la cabecera */
+.an-scope{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.9rem; margin: 0 0 0.7rem; padding: 0.5rem 0.9rem; border-radius: 0.8rem; font-size: 0.84rem; background: color-mix(in srgb, #3f78ad 14%, var(--color-surface)); color: var(--color-text-primary); }
+.an-scope[hidden]{ display: none; }
+.an-scope-all{ background: color-mix(in srgb, #2b8456 14%, var(--color-surface)); }
+.an-scope-warn{ background: color-mix(in srgb, #b57a05 18%, var(--color-surface)); }
+.an-scope-lock{ display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 600; padding: 0.05rem 0.6rem; border-radius: 999px; background: color-mix(in srgb, #b57a05 20%, var(--color-surface)); }
+body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layout > .an-scope{ order: 1; }
+.an-sf-btn-todo{ color: #b57a05; }
+.an-sf{ display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: 0.6rem 0.9rem; align-items: center; margin: 0.4rem 0 0.6rem; }
+.an-sf label small{ color: var(--color-text-secondary); font-weight: 400; }
+.an-sf select{ min-width: 0; width: 100%; }
+.an-sf-note{ font-size: 0.82rem; padding: 0.5rem 0.8rem; border-radius: 0.7rem; background: color-mix(in srgb, #b57a05 14%, var(--color-surface)); }
+@media (max-width: 560px){ .an-sf{ grid-template-columns: 1fr; } }
 .an-nodata{ display: inline-block; font-size: 0.68rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, #b4690e 14%, var(--color-surface)); color: #b4690e; white-space: nowrap; }
 td.an-sd{ color: var(--color-text-secondary); }
 .an-lmenu{ min-width: 18rem; max-width: calc(100vw - 1.5rem); }

@@ -69,6 +69,16 @@ function cleanLayout(raw) {
     }
     return { order, hidden: keys(raw.hidden), pinned: keys(raw.pinned).slice(0, 4), widths };
 }
+// «Filtros del sistema» de un análisis Centralizado (Daniel, 2026-12-07, pieza 3 de las áreas): cuál de las columnas BASE del análisis es el Sitio (obligatorio) y cuál el Centro de costos (opcional).
+// Se guardan como la clave de la columna en la tabla (ref_<columna>). Sin Sitio no hay filtro ligado (un Centro de costos solo no sirve); si la columna ya no es una columna base del análisis, el enlace se pierde (y el análisis vuelve a decir «falta ligar el Sitio»).
+function cleanSystemFilters(raw, baseCols) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+    const pick = (v) => { const col = typeof v === 'string' && v.startsWith('ref_') ? v.slice(4) : ''; return col && col !== '@origen' && baseCols.has(col) ? `ref_${col}` : ''; };
+    const site = pick(raw.site);
+    if (!site) return undefined;
+    const costCenter = pick(raw.costCenter);
+    return { site, ...(costCenter && costCenter !== site ? { costCenter } : {}) };
+}
 const LIVE_RE = /^(last|v:[a-z0-9 _.\-]{1,80})$/; // «la más reciente»: el último periodo o la familia de columnas de una tabla libre (su nombre sin mayúsculas ni acentos)
 const LINES = ['solid', 'dotted', 'dashed', 'double', 'thick'];
 
@@ -233,7 +243,7 @@ function normalizeV2(src, registryKeys) {
     const addedChecked = analysisAdded.normalizeAdded(src.added);
     if (addedChecked.error) return { error: addedChecked.error, field: 'added' };
     const registries = [...new Set([baseRegistry, ...baseFiles.map((f) => f.registry), ...columns.map((c) => c.registry)])].filter((k) => k !== analysisList.LIST_KEY && !analysisLinks.isKey(k)); // la lista no es un registro: no se lee de la base ni cuenta como «archivo que usa el análisis»; tampoco otro análisis (eso se ve con analysisLinks.idsOf)
-    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(multi ? { baseFiles, baseMode: src.baseMode === 'intersect' ? 'intersect' : 'union', baseOrigin: src.baseOrigin !== false } : {}), ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), filters: { unidades: [], categorias: [], codigos: [] } } };
+    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(multi ? { baseFiles, baseMode: src.baseMode === 'intersect' ? 'intersect' : 'union', baseOrigin: src.baseOrigin !== false } : {}), ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), ...(cleanSystemFilters(src.systemFilters, baseCols) ? { systemFilters: cleanSystemFilters(src.systemFilters, baseCols) } : {}), filters: { unidades: [], categorias: [], codigos: [] } } };
 }
 // El diseño que manda la pantalla, revisado y limpio. registryKeys = los registros que se pueden usar. Devuelve { design } o { error, field }.
 function normalizeDesign(raw, registryKeys) {
@@ -285,4 +295,4 @@ function buildExtraction(design, sources, { maxRows = MAX_ROWS } = {}) {
     ]);
     return { columns, rows, truncated };
 }
-module.exports = { cleanClassBorders, classFold, cleanLayout, FORMATS, CLASS_COLOR_COUNT, REFERENCE_DIMS, KEY_DIMS, AGGS, AGGS2, MAX_ROWS, MAX_CONSULTED, MAX_COLUMNS, normalizeDesign, normalizeStyle, isV2, periodsNeeded, buildExtraction, aggregate, keyOf, cleanText, periodColKey, cleanLooks, LOOK_KEY_RE };
+module.exports = { cleanSystemFilters, cleanClassBorders, classFold, cleanLayout, FORMATS, CLASS_COLOR_COUNT, REFERENCE_DIMS, KEY_DIMS, AGGS, AGGS2, MAX_ROWS, MAX_CONSULTED, MAX_COLUMNS, normalizeDesign, normalizeStyle, isV2, periodsNeeded, buildExtraction, aggregate, keyOf, cleanText, periodColKey, cleanLooks, LOOK_KEY_RE };

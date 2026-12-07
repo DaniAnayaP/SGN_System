@@ -5858,9 +5858,36 @@
     "anArea_especifico": "Específico",
     "anAreaCentralHint": "Cada persona verá solo lo de sus sitios y centros de costos.",
     "anAreaSpecificHint": "Tú eliges con quién se comparte; lo verá completo.",
-    "anAreaNote": "Por ahora lo ve completo quien tenga el área en su árbol de accesos; el recorte por Sitio y la lista de personas llegan después.",
-    "anSees_centralizado": "Por Sitio y Centro de costos (por ligar)",
+    "anAreaNote": "Centralizado: cada persona ve solo los renglones de sus sitios (y centros de costos); después de crearlo dices cuál columna es el Sitio, en «Filtros del sistema». Específico: lo ve completo quien tenga el área en su árbol de accesos; la lista de personas llega después.",
     "anSees_especifico": "Quien tenga el área en su árbol",
+    "anSees_centralSite": "Por Sitio",
+    "anSees_centralSiteCc": "Por Sitio y Centro de costos",
+    "anSees_centralUnlinked": "Falta ligar el Sitio",
+    "anFiltrosSistema": "Filtros del sistema",
+    "anSfSite": "Sitio",
+    "anSfSiteHint": "obligatorio",
+    "anSfCc": "Centro de costos",
+    "anSfCcHint": "opcional",
+    "anSfNone": "— este análisis no lo trae —",
+    "anSfPick": "— elige una columna —",
+    "anSfIntro": "Para recortar lo que ve cada persona, el análisis necesita saber cuál de sus columnas base es el Sitio y, si la tiene, cuál es el Centro de costos.",
+    "anSfValues": "La columna del Sitio debe traer el código del sitio y la del Centro de costos, su código (se comparan sin importar mayúsculas ni espacios).",
+    "anSfNote": "Los renglones con el Sitio vacío o desconocido solo los ve quien tiene «Todos mis sitios».",
+    "anSfNoCols": "Este análisis todavía no tiene columnas base que ligar.",
+    "anSfSave": "Guardar",
+    "anSfOpen": "Filtros del sistema: ligar el Sitio y el Centro de costos",
+    "anErr_AN_NOT_CENTRAL": "Solo los análisis Centralizados ligan los filtros del sistema.",
+    "anErr_AN_SITE_REQUIRED": "Elige la columna que trae el Sitio.",
+    "anErr_AN_FILTER_COLUMN": "Esa columna no es una columna base del análisis.",
+    "anErr_AN_FILTER_SAME": "El Sitio y el Centro de costos no pueden ser la misma columna.",
+    "anScopeLimited": "Filtrado por tus accesos: Sitio {sites} ({n} de {total} sitios)",
+    "anScopeCc": " · y por tus Centros de costos",
+    "anScopeNone": "Filtrado por tus accesos: ninguno de los {total} sitios de este análisis está asignado a ti.",
+    "anScopeAll": "Todos mis sitios ({n} de {total})",
+    "anScopeAllNoCount": "Todos mis sitios",
+    "anScopeLocked": "{sites} sin asignar",
+    "anScopeUnlinkedLimited": "Este análisis es Centralizado y todavía no tiene ligado el Sitio, así que no se puede mostrar lo que te toca. Pide a quien lo administra que lo ligue en «Filtros del sistema».",
+    "anScopeUnlinkedAdmin": "Falta ligar el Sitio de este análisis Centralizado: mientras tanto, las personas con sitios asignados no ven ningún renglón (tú lo ves completo). Lígalo en «Filtros del sistema».",
     "anStartBlank": "En blanco",
     "anStartCopy": "Copiando otro análisis",
     "anCreate": "Crear y abrir",
@@ -18564,12 +18591,32 @@
       "example": "«Pedidos por sitio de la región» va Centralizado; «Mermas por proveedor» que revisas con dos compañeros va Específico."
     },
     "analisis_newAreaCentral": {
-      "what": "Centralizado: el análisis se relaciona con los filtros del sistema (Sitio y, si lo hay, Centro de costos). La persona verá solo los renglones de los sitios que tiene asignados. El recorte llega en una etapa siguiente.",
+      "what": "Centralizado: el análisis se relaciona con los filtros del sistema (Sitio y, si lo hay, Centro de costos). La persona verá solo los renglones de los sitios (y centros de costos) que tiene asignados. Después de crearlo, en «Filtros del sistema» dices cuál columna es el Sitio.",
       "example": "una persona con 2 sitios asignados verá solo esos 2 aunque el análisis traiga todos."
     },
     "analisis_newAreaSpecific": {
       "what": "Específico: el análisis es tuyo y lo compartes con quien elijas, sin relación con los filtros del sistema; quien lo recibe lo ve completo. Es la opción de siempre. La lista de personas llega en una etapa siguiente.",
       "example": "un análisis de mermas que solo revisan tú y dos compañeros."
+    },
+    "anSysFilters": {
+      "what": "Dice cuál columna del análisis es el Sitio (obligatorio) y cuál el Centro de costos (opcional). Con eso el sistema recorta lo que ve cada persona: solo los renglones de los sitios y centros de costos que tiene asignados en Mi Recurso Humano.",
+      "example": "si la columna «Sitio» trae GAE, GAG, GCDCH y GCDPUE y a Ana solo le asignaron GAE y GAG, ve solo los renglones de esos dos."
+    },
+    "anScopeBar": {
+      "what": "Te dice cómo se recortó este análisis con tus accesos: qué sitios ves, cuántos son de los que trae el análisis y cuáles tiene asignados otra persona (con candado). «Todos mis sitios» quiere decir que no se te quita nada.",
+      "example": "«Filtrado por tus accesos: Sitio GAE · GAG (2 de 4 sitios)» y los renglones de GCDCH y GCDPUE ni llegan a tu pantalla."
+    },
+    "analisis_sfSite": {
+      "what": "La columna base del análisis que trae el Sitio de cada renglón. Es obligatoria: sin ella el sistema no sabe de qué sitio es cada renglón. Debe traer el código del sitio.",
+      "example": "la columna «SITIO» con valores como GAE o GCDCH."
+    },
+    "analisis_sfCc": {
+      "what": "Si el análisis trae también el Centro de costos de cada renglón, elige la columna: además del sitio se recorta por los centros de costos que tiene asignados la persona. Si no lo trae, déjalo en «este análisis no lo trae».",
+      "example": "una columna «Centro» con el código del centro de costos de cada renglón."
+    },
+    "analisis_sfSave": {
+      "what": "Guarda las columnas ligadas. Desde ese momento cada persona ve solo lo que le toca; el cambio queda en el registro de cambios del análisis.",
+      "example": "al ligar «SITIO», quien tiene 2 sitios asignados deja de ver los renglones de los demás."
     },
     "analisis_opAddStep": {
       "what": "Agrega otro paso al final: una operación más sobre el resultado de los pasos de arriba.",

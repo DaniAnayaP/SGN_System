@@ -6311,8 +6311,9 @@ function localDayToUtcSql(day, timeZone, addDays = 0) {
     const offset = wallClockInZone(new Date(guess), timeZone || 'UTC').getTime() - guess;
     return new Date(guess - offset).toISOString().slice(0, 19).replace('T', ' ');
 }
-function analysisOrdersBySite(clientId, isTest, { centerIds = null, fromDay = '', toDay = '', timeZone = '' } = {}) {
-    const centers = listCostCenters(clientId, isTest).filter((c) => !centerIds || centerIds.includes(c.id));
+// siteCodes (Análisis Centralizados, Daniel 2026-12-07, pieza 3): solo los centros de esos sitios (lo que la persona tiene asignado); null = sin límite de sitios (quien tiene «Todos mis sitios» o un administrador).
+function analysisOrdersBySite(clientId, isTest, { centerIds = null, fromDay = '', toDay = '', timeZone = '', siteCodes = null } = {}) {
+    const centers = listCostCenters(clientId, isTest).filter((c) => (!centerIds || centerIds.includes(c.id)) && (!siteCodes || siteCodes.includes(String(c.site_code || '').trim().toUpperCase())));
     const siteOfCenter = new Map(centers.map((c) => [c.id, c.site_code || '']));
     const sites = new Map(listSites(clientId, isTest).map((s) => [s.code, s]));
     const where = ['l.client_id = ?'];
@@ -23246,6 +23247,30 @@ function getHrAssignedCenterIds(userId) {
     const assignment = hrWorkerAssignmentOf(userId);
     return assignment ? [...assignment.allowedCenters] : null;
 }
+// Dónde puede ver datos una persona en los análisis CENTRALIZADOS (Daniel, 2026-12-07, pieza 3 de las áreas): los sitios y centros de costos de su «Asignación a laborar». Devuelve
+//   { limited: false }  → sin recorte: administrador del cliente, o una cuenta que no es de Mi Recurso Humano / todavía sin asignación (igual que en el resto del sistema: sin asignación no hay límite);
+//   { limited: true, allSites, sites, siteTotal, allCenters, centerCodes, centerIds } → con asignación. allSites = «Todos mis sitios» (asignación 'all'): ve también los renglones sin Sitio o con un Sitio que el sistema no conoce.
+// sites = los códigos de sus sitios ACTIVOS en mayúsculas (con 'all', todos); centerCodes = los códigos (mayúsculas) de sus centros de costos; allCenters = tiene todos los centros activos del cliente (entonces un renglón sin Centro tampoco se le oculta).
+// Lo que quedó sin elegir es «ninguno» (sin sitios no ve ningún renglón; sin centros, ninguno si el análisis liga el Centro de costos).
+function getUserPlaceScope(userId) {
+    const account = db.prepare('SELECT client_id AS clientId, is_client_admin AS isClientAdmin FROM users WHERE id = ?').get(userId);
+    if (!account || !account.clientId || account.isClientAdmin) return { limited: false };
+    const assignment = hrWorkerAssignmentOf(userId);
+    if (!assignment) return { limited: false };
+    const options = hrAssignmentOptions(assignment.clientId, assignment.isTest);
+    const allSites = assignment.sites === 'all';
+    const siteList = hrAssignedSiteList(assignment);
+    const allowed = options.centers.filter((cc) => assignment.allowedCenters.has(cc.id));
+    return {
+        limited: true,
+        allSites,
+        sites: siteList.map((s) => String(s.code).trim().toUpperCase()),
+        siteTotal: options.siteList.length,
+        allCenters: options.centers.every((cc) => assignment.allowedCenters.has(cc.id)),
+        centerCodes: allowed.map((cc) => String(cc.code).trim().toUpperCase()),
+        centerIds: allowed.map((cc) => cc.id),
+    };
+}
 // Lo asignado HABILITA: cada centro de costos de su asignación cuenta como permiso dado (main / cc-list / cc-<id>) aunque el Rol no lo traiga. Sin esto, con la asignación completa y un Rol sin ese centro la persona no tendría ninguno y no vería nada.
 function hrAssignedCenterGrants(assignment) {
     return [...assignment.allowedCenters].map((id) => ({ sectionId: 'main', itemId: 'cc-list', submenuId: `cc-${id}` }));
@@ -25835,6 +25860,7 @@ module.exports = {
     describeHrAssignment,
     applyHrAssignmentLimits,
     getHrAssignedCenterIds,
+    getUserPlaceScope,
     getHrWorkerAccessStatus,
     getHrAssignedCenterGrants,
     listPlans,
