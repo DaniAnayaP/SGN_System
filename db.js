@@ -1425,6 +1425,8 @@ db.exec(`
         PRIMARY KEY (extraction_id, row_no)
     ) WITHOUT ROWID;
 `);
+// Análisis › áreas «Centralizado» / «Específico» (Daniel, 2026-12-07, pieza 2): el área de CADA análisis se guarda aquí. Los que ya existían quedan «especifico» (como los dejó la mudanza: nadie gana ni pierde acceso).
+if (!db.prepare('PRAGMA table_info(manual_analyses)').all().some((c) => c.name === 'area')) db.exec("ALTER TABLE manual_analyses ADD COLUMN area TEXT NOT NULL DEFAULT 'especifico'");
 // Análisis con LLAVE PROPIA (Daniel, 2026-12-03): la lista de códigos que la persona cargó al crear el análisis (pegada desde Excel o subida de un .xlsx/.csv). Es el «archivo base» de ese análisis: sus columnas y sus renglones.
 // rev sube cada vez que la lista cambia (agregar, reemplazar o quitar códigos): así lo armado de antes no se confunde con lo de hoy. Las versiones ya extraídas son copias y no cambian.
 db.exec(`
@@ -6096,7 +6098,7 @@ function updateRegistryDef(clientId, forTestAccount, key, patch) {
 // ---- Cargas Manuales › Análisis Registros Manuales (la lógica de juntar registros vive en manualAnalyses.js) ----
 const AN_SCREEN = { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' };
 function mapAnalysis(row) {
-    return { id: row.id, name: row.name, design: parseJsonObject(row.design_json), status: row.status, createdBy: row.created_by, createdAt: row.created_at, updatedAt: row.updated_at };
+    return { id: row.id, name: row.name, area: row.area === 'centralizado' ? 'centralizado' : 'especifico', design: parseJsonObject(row.design_json), status: row.status, createdBy: row.created_by, createdAt: row.created_at, updatedAt: row.updated_at };
 }
 const parseJsonObject = (text) => { try { const v = JSON.parse(text || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 function mapExtraction(row) {
@@ -6111,9 +6113,9 @@ function analysisNameTaken(clientId, forTestAccount, name, exceptId = 0) {
     const wanted = foldAnalysisName(name);
     return db.prepare('SELECT name FROM manual_analyses WHERE client_id = ? AND is_test_data = ? AND id <> ?').all(clientId, forTestAccount ? 1 : 0, exceptId).some((r) => foldAnalysisName(r.name) === wanted);
 }
-function createAnalysis({ clientId, isTestData = false, name, design, createdBy, createdByUserId }) {
-    return db.prepare('INSERT INTO manual_analyses (client_id, is_test_data, name, design_json, created_by, created_by_user_id) VALUES (?, ?, ?, ?, ?, ?)')
-        .run(clientId, isTestData ? 1 : 0, name, JSON.stringify(design || {}), createdBy || '', createdByUserId || null).lastInsertRowid;
+function createAnalysis({ clientId, isTestData = false, name, design, createdBy, createdByUserId, area = 'especifico' }) {
+    return db.prepare('INSERT INTO manual_analyses (client_id, is_test_data, name, area, design_json, created_by, created_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
+        .run(clientId, isTestData ? 1 : 0, name, area === 'centralizado' ? 'centralizado' : 'especifico', JSON.stringify(design || {}), createdBy || '', createdByUserId || null).lastInsertRowid;
 }
 function getAnalysis(id, clientId, forTestAccount = false) {
     const row = db.prepare('SELECT * FROM manual_analyses WHERE id = ? AND client_id = ? AND is_test_data = ?').get(id, clientId, forTestAccount ? 1 : 0);

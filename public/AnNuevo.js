@@ -57,6 +57,12 @@ async function open({ analyses, modal, errorText }) {
             <label data-help-key="analisis_newStartCopy"><input type="radio" name="nw-start" value="copy"${copyable.length ? '' : ' disabled'}> <span>${esc(t('main.anStartCopy'))}</span></label>
             <select id="nw-copy" data-help-key="analisis_newCopy" aria-label="${esc(t('main.anStartCopy'))}" hidden${copyable.length ? '' : ' disabled'}>${copyable.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
             <p class="admin-hint" data-nw-copynote hidden>${esc(t('main.anNwCopyNote'))}</p>
+            <p class="reg-field-label" data-help-key="analisis_newArea">${esc(t('main.anAreaQ'))}</p>
+            <div class="an-opts an-nw-area" role="radiogroup" aria-label="${esc(t('main.anAreaQ'))}">
+                <label class="an-opt" data-help-key="analisis_newAreaCentral"><input type="radio" name="nw-area" value="centralizado"><span><b>${esc(t('main.anArea_centralizado'))}</b><small>${esc(t('main.anAreaCentralHint'))}</small></span></label>
+                <label class="an-opt" data-help-key="analisis_newAreaSpecific"><input type="radio" name="nw-area" value="especifico" checked><span><b>${esc(t('main.anArea_especifico'))}</b><small>${esc(t('main.anAreaSpecificHint'))}</small></span><em>${esc(t('main.an2Default'))}</em></label>
+            </div>
+            <p class="admin-hint">${esc(t('main.anAreaNote'))}</p>
         </div>
         <div class="an-nw-pane" data-nw-pane="1" hidden>
             <p class="reg-field-label">${esc(t('main.anNwSourceTitle'))}</p>
@@ -225,7 +231,10 @@ async function open({ analyses, modal, errorText }) {
         $$('[data-nw-tab]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.nwTab); if (n === S.step || b.disabled) return; if (n < S.step || guard(n)) show(n); }));
         $('[data-nw-next]').addEventListener('click', () => { const n = S.step + 1; if (guard(n)) show(n); });
         $('[data-nw-back]').addEventListener('click', () => show(S.step - 1));
-        $$('input[name="nw-start"]').forEach((r) => r.addEventListener('change', () => { $('[data-nw-copynote]').hidden = !copying(); $('#nw-copy').hidden = !copying(); show(S.step); }));
+        // al copiar otro análisis, la pregunta «¿Cómo se comparte?» empieza en el área de ese análisis (se puede cambiar)
+        const areaOfCopy = () => { if (!copying()) return; const from = copyable.find((a) => a.id === Number($('#nw-copy').value)); const r = $(`input[name="nw-area"][value="${from && from.area === 'centralizado' ? 'centralizado' : 'especifico'}"]`); if (r) r.checked = true; };
+        $$('input[name="nw-start"]').forEach((r) => r.addEventListener('change', () => { $('[data-nw-copynote]').hidden = !copying(); $('#nw-copy').hidden = !copying(); areaOfCopy(); show(S.step); }));
+        $('#nw-copy').addEventListener('change', areaOfCopy);
         $$('input[name="nw-src"]').forEach((r) => r.addEventListener('change', () => {
             S.source = $('input[name="nw-src"]:checked').value;
             if (S.source === 'multi' && !S.va.files.length && $('#nw-base').value) S.va.add($('#nw-base').value);
@@ -291,7 +300,7 @@ async function open({ analyses, modal, errorText }) {
             if (!guard(copying() ? 1 : 3)) return;
             btn.disabled = true; err('');
             try {
-                const body = { name: $('#nw-name').value };
+                const body = { name: $('#nw-name').value, area: $('input[name="nw-area"]:checked').value };
                 if (copying()) body.copyFrom = Number($('#nw-copy').value);
                 else if (S.source === 'multi') Object.assign(body, { ...S.va.design(), base: S.multiBase, dedupe: 'sin' });
                 else if (S.source === 'list') Object.assign(body, { baseRegistry: LIST_KEY, base: S.listBase, dedupe: S.dedupe, list: { columns: S.loaded.columns, rows: S.loaded.rows } });

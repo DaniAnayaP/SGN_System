@@ -653,6 +653,8 @@
           "id": "cat-analisis-manuales-lista", "labelKey": "menu.cmAnalisisRegistros", "abbrKeys": ["menu.cmAnalisisRegistrosAbbr1", "menu.cmAnalisisRegistrosAbbr2"], "icon": "bx-analyse", "href": "CmAnalisisLista.html",
           "submenu": [
             { "id": "colAnNombre", "labelKey": "main.colAnNombre", "permissionOnly": true },
+            { "id": "colAnArea", "labelKey": "main.colAnArea", "permissionOnly": true },
+            { "id": "colAnQuienVe", "labelKey": "main.colAnQuienVe", "permissionOnly": true },
             { "id": "colAnRegistros", "labelKey": "main.colAnRegistros", "permissionOnly": true },
             { "id": "colAnColumnas", "labelKey": "main.colAnColumnas", "permissionOnly": true },
             { "id": "colAnUltimaVersion", "labelKey": "main.colAnUltimaVersion", "permissionOnly": true },

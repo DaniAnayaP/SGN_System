@@ -5827,6 +5827,8 @@
     "regCargosValor": "Consumo",
     "regExistenciasValor": "Existencia",
     "colAnNombre": "Análisis",
+    "colAnArea": "Área",
+    "colAnQuienVe": "Quién lo ve",
     "colAnRegistros": "Registros",
     "colAnColumnas": "Columnas consultadas",
     "colAnUltimaVersion": "Última versión",
@@ -5851,6 +5853,14 @@
     "anName": "Nombre de la pantalla",
     "anRegistriesLabel": "¿De qué registros toma datos?",
     "anStart": "¿Cómo empieza?",
+    "anAreaQ": "¿Cómo se comparte este análisis?",
+    "anArea_centralizado": "Centralizado",
+    "anArea_especifico": "Específico",
+    "anAreaCentralHint": "Cada persona verá solo lo de sus sitios y centros de costos.",
+    "anAreaSpecificHint": "Tú eliges con quién se comparte; lo verá completo.",
+    "anAreaNote": "Por ahora lo ve completo quien tenga el área en su árbol de accesos; el recorte por Sitio y la lista de personas llegan después.",
+    "anSees_centralizado": "Por Sitio y Centro de costos (por ligar)",
+    "anSees_especifico": "Quien tenga el área en su árbol",
     "anStartBlank": "En blanco",
     "anStartCopy": "Copiando otro análisis",
     "anCreate": "Crear y abrir",
@@ -5864,6 +5874,7 @@
     "anStatusExt_anulada": "Anulada",
     "anErr_AN_NAME_REQUIRED": "Ponle un nombre al análisis.",
     "anErr_AN_NAME_TAKEN": "Ya hay un análisis con ese nombre.",
+    "anErr_AN_AREA": "Elige cómo se comparte el análisis: Centralizado o Específico.",
     "anErr_DESIGN_REGISTRIES": "Elige al menos un registro.",
     "anErr_DESIGN_COLUMN_REGISTRY": "Una columna usa un registro que el análisis no tiene.",
     "anErr_DESIGN_COLUMN_PERIODS": "Elige al menos un periodo.",
@@ -18548,6 +18559,18 @@
       "what": "Empezar copiando el diseño de otro análisis que ya tienes (sus columnas y ajustes), para cambiarlo después. Solo se puede si ya hay algún análisis.",
       "example": "tu análisis de enero sirve de molde para el de febrero."
     },
+    "analisis_newArea": {
+      "what": "La pregunta de cómo se comparte el análisis: Centralizado (cada persona ve solo lo de sus sitios y centros de costos) o Específico (tú eliges con quién se comparte y lo ven completo). Queda guardada como el Área del análisis.",
+      "example": "«Pedidos por sitio de la región» va Centralizado; «Mermas por proveedor» que revisas con dos compañeros va Específico."
+    },
+    "analisis_newAreaCentral": {
+      "what": "Centralizado: el análisis se relaciona con los filtros del sistema (Sitio y, si lo hay, Centro de costos). La persona verá solo los renglones de los sitios que tiene asignados. El recorte llega en una etapa siguiente.",
+      "example": "una persona con 2 sitios asignados verá solo esos 2 aunque el análisis traiga todos."
+    },
+    "analisis_newAreaSpecific": {
+      "what": "Específico: el análisis es tuyo y lo compartes con quien elijas, sin relación con los filtros del sistema; quien lo recibe lo ve completo. Es la opción de siempre. La lista de personas llega en una etapa siguiente.",
+      "example": "un análisis de mermas que solo revisan tú y dos compañeros."
+    },
     "analisis_opAddStep": {
       "what": "Agrega otro paso al final: una operación más sobre el resultado de los pasos de arriba.",
       "example": "después de multiplicar por el costo, agregas un paso «Le resto» el descuento."
@@ -20110,7 +20133,7 @@
       "example": "oct-26: 106,122 valores se agregan; 17 valores distintos no se cambian; 12 con error."
     },
     "anTable": {
-      "what": "La lista de análisis. Cada análisis nuevo se agrega como una pantalla más del menú, debajo de esta. Un análisis no se borra: se desactiva.",
+      "what": "La lista de análisis. Cada análisis nuevo se agrega como una pantalla más del menú, debajo de esta. Un análisis no se borra: se desactiva. «Área» dice si es Centralizado o Específico y «Quién lo ve» lo resume.",
       "example": "Días de inventario por unidad: 3 versiones; la última, v3."
     },
     "anNew": {

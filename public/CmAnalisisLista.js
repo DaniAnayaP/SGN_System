@@ -6,7 +6,7 @@
 (function () {
 const API = '/api/business/manual-analyses';
 const TABLE = 'analisis';
-const COLUMNS = ['colAnNombre', 'colAnRegistros', 'colAnColumnas', 'colAnUltimaVersion', 'colAnVersiones', 'colAnEstado'];
+const COLUMNS = ['colAnNombre', 'colAnArea', 'colAnQuienVe', 'colAnRegistros', 'colAnColumnas', 'colAnUltimaVersion', 'colAnVersiones', 'colAnEstado'];
 const t = (key, params) => Dashboard.t(key, params);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const regName = (r) => r.name || t(r.nameKey);
@@ -61,7 +61,7 @@ function iconBtn(icon, key, helpKey, onClick) {
 }
 function visible() {
     if (!st.text) return st.analyses;
-    return st.analyses.filter((a) => `${a.name} ${regsOf(a).join(' ')}`.toLowerCase().includes(st.text));
+    return st.analyses.filter((a) => `${a.name} ${t(`main.anArea_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)} ${regsOf(a).join(' ')}`.toLowerCase().includes(st.text));
 }
 function draw() {
     const tbl = table();
@@ -99,8 +99,11 @@ function draw() {
             actions.appendChild(iconBtn('bx-edit', 'main.anRename', 'anRename', () => openRename(a)));
             actions.appendChild(iconBtn(a.status === 'active' ? 'bx-hide' : 'bx-show', a.status === 'active' ? 'main.anDeactivate' : 'main.anActivate', 'anToggle', () => toggle(a)));
         }
+        // «Área» y «Quién lo ve» (Daniel, 2026-12-07, pieza 2): hoy dicen lo que de verdad pasa; el recorte por Sitio y la lista de personas llegan en las piezas 3 y 4
         tr.append(
             name,
+            cell('colAnArea', t(`main.anArea_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)),
+            cell('colAnQuienVe', t(`main.anSees_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)),
             cell('colAnRegistros', regsOf(a).join(' · ')),
             cell('colAnColumnas', ((a.design.legacy === false || !(a.design.consulted || []).length) && a.design.columns ? a.design.columns : (a.design.consulted || [])).length, 'col-num'), lastCell, cell('colAnVersiones', a.extractionsCount, 'col-num'), status, actions,
         );
@@ -126,7 +129,7 @@ function openNewFromMenu() {
 }
 function errorText(body) {
     const code = body && body.code;
-    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'DESIGN_REGISTRIES', 'AN_FORBIDDEN', 'AN_INACTIVE', 'BASE_KEY', 'COL_NOT_FOUND', 'LIST_EMPTY', 'LIST_TOO_MANY_ROWS', 'LIST_TOO_MANY_COLS'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
+    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'AN_AREA', 'DESIGN_REGISTRIES', 'AN_FORBIDDEN', 'AN_INACTIVE', 'BASE_KEY', 'COL_NOT_FOUND', 'LIST_EMPTY', 'LIST_TOO_MANY_ROWS', 'LIST_TOO_MANY_COLS'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
 }
 function modal(html, onReady) {
     const overlay = document.createElement('div');

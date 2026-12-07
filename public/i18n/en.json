@@ -5828,6 +5828,8 @@
     "regCargosValor": "Consumption",
     "regExistenciasValor": "Stock",
     "colAnNombre": "Analysis",
+    "colAnArea": "Area",
+    "colAnQuienVe": "Who sees it",
     "colAnRegistros": "Records",
     "colAnColumnas": "Queried columns",
     "colAnUltimaVersion": "Latest version",
@@ -5852,6 +5854,14 @@
     "anName": "Screen name",
     "anRegistriesLabel": "Which records does it take data from?",
     "anStart": "How does it start?",
+    "anAreaQ": "How is this analysis shared?",
+    "anArea_centralizado": "Centralized",
+    "anArea_especifico": "Specific",
+    "anAreaCentralHint": "Each person will see only what belongs to their sites and cost centers.",
+    "anAreaSpecificHint": "You choose who it is shared with; they will see all of it.",
+    "anAreaNote": "For now, anyone who has the area in their access tree sees the whole analysis; filtering by Site and the list of people come later.",
+    "anSees_centralizado": "By Site and Cost center (to be linked)",
+    "anSees_especifico": "Anyone with the area in their tree",
     "anStartBlank": "Blank",
     "anStartCopy": "Copying another analysis",
     "anCreate": "Create and open",
@@ -5865,6 +5875,7 @@
     "anStatusExt_anulada": "Voided",
     "anErr_AN_NAME_REQUIRED": "Give the analysis a name.",
     "anErr_AN_NAME_TAKEN": "There is already an analysis with that name.",
+    "anErr_AN_AREA": "Choose how the analysis is shared: Centralized or Specific.",
     "anErr_DESIGN_REGISTRIES": "Choose at least one record.",
     "anErr_DESIGN_COLUMN_REGISTRY": "A column uses a record the analysis does not have.",
     "anErr_DESIGN_COLUMN_PERIODS": "Choose at least one period.",
@@ -18548,6 +18559,18 @@
       "what": "Start by copying the design of another analysis you already have (its columns and settings), to change afterwards. It is only possible when there is already an analysis.",
       "example": "your January analysis serves as a mold for February's."
     },
+    "analisis_newArea": {
+      "what": "The question of how the analysis is shared: Centralized (each person sees only what belongs to their sites and cost centers) or Specific (you choose who it is shared with and they see all of it). It is saved as the analysis' Area.",
+      "example": "“Orders by site for the region” is Centralized; “Waste by supplier”, which you review with two colleagues, is Specific."
+    },
+    "analisis_newAreaCentral": {
+      "what": "Centralized: the analysis is tied to the system filters (Site and, if there is one, Cost center). A person will see only the rows of the sites assigned to them. The filtering arrives in a later stage.",
+      "example": "a person with 2 assigned sites will see only those 2 even if the analysis brings all of them."
+    },
+    "analisis_newAreaSpecific": {
+      "what": "Specific: the analysis is yours and you share it with whoever you choose, with no tie to the system filters; whoever receives it sees all of it. It is the option that has always existed. The list of people arrives in a later stage.",
+      "example": "a waste analysis that only you and two colleagues review."
+    },
     "analisis_opAddStep": {
       "what": "Adds another step at the end: one more operation on the result of the steps above.",
       "example": "after multiplying by the cost, you add a «Subtract» step for the discount."
@@ -20110,7 +20133,7 @@
       "example": "oct-26: 106,122 values are added; 17 different values are not changed; 12 with an error."
     },
     "anTable": {
-      "what": "The list of analyses. Each new analysis is added as one more screen of the menu, below this one. An analysis is not deleted: it is deactivated.",
+      "what": "The list of analyses. Each new analysis is added as one more screen of the menu, below this one. An analysis is not deleted: it is deactivated. “Area” says whether it is Centralized or Specific and “Who sees it” summarizes that.",
       "example": "Inventory days by unit: 3 versions; the latest, v3."
     },
     "anNew": {

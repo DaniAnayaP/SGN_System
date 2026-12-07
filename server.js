@@ -8639,6 +8639,8 @@ app.post('/api/business/manual-registries/:key/loads/:id/annul', requireAuth, (r
 // y «Anular extracción» (colAnAnularAuth). Cada análisis nuevo sale en el menú como una pantalla más, debajo de «Análisis Registros Manuales»; ve todos quien tenga esa pantalla.
 const manualAnalyses = require('./manualAnalyses');
 const AN_TABLE = 'analisis';
+// Las dos áreas de Análisis (Daniel, 2026-12-07): Centralizado = cada persona ve lo de sus sitios y centros de costos; Específico = se comparte con quien elija el creador. Aquí solo se GUARDA (pieza 2); el recorte y la lista de personas llegan en las piezas 3 y 4.
+const AN_AREAS = ['centralizado', 'especifico'];
 const AN_EXT_TABLE = 'analisis-extracciones';
 const AN_COLS = { create: 'colAnCrearAuth', extract: 'colAnExtraerAuth', annul: 'colAnAnularAuth', comment: 'colAnComentarAuth', totals: 'colAnTotalesAuth' };
 const AN_MESSAGES = {
@@ -8649,6 +8651,7 @@ const AN_MESSAGES = {
     ADDED_OPTIONS: 'Escribe de 1 a 12 opciones, cada una con su texto y sin repetirse.', SELECT_COLUMN: 'Esa columna de selección no existe.', SELECT_KEY: 'No se sabe a qué renglón va la elección.', SELECT_OPTION: 'Esa opción ya no existe en la columna.',
     COMMENT_COLUMN: 'Esa columna de comentarios no existe.', COMMENT_KEY: 'No se sabe a qué renglón va el comentario.', COMMENT_EMPTY: 'Escribe el comentario.', COMMENT_TOO_LONG: 'El comentario es muy largo (máximo 1,000 letras).',
     BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.',
+    AN_AREA: 'Elige cómo se comparte el análisis: Centralizado o Específico.',
     AN_INACTIVE: 'El análisis está desactivado.', AN_BUSY: 'Ya se está extrayendo este análisis. Espera a que termine.', AN_FORBIDDEN: 'No tienes permiso para esto.',
     LIST_EMPTY: 'Tu lista no trae renglones. Pega o sube las celdas con la primera fila de nombres de columna.', LIST_TOO_MANY_ROWS: 'Tu lista tiene demasiados renglones (máximo 20,000).', LIST_TOO_MANY_COLS: 'Tu lista tiene demasiadas columnas (máximo 30).',
     BASEFILE_KEY: 'Falta ligar la llave de uno de los archivos de las llaves con una de sus columnas.', BASEFILE_MISSING: 'Uno de los archivos de las llaves ya no existe.',
@@ -8980,10 +8983,14 @@ app.post('/api/business/manual-analyses', requireAuth, (req, res) => {
     if (analysisNameTaken(clientId, isTestAccount, name)) return anFail(res, 'AN_NAME_TAKEN', 409);
     let source = body;
     let listToSave = null; // llave propia: la lista que se guarda junto con el análisis (la que se cargó, o una copia de la del análisis que se copia)
+    // el área: la que manda la pantalla (la pregunta «¿Cómo se comparte?»); sin ella (llamadas de antes) queda Específico, como hasta hoy, o la del análisis que se copia
+    if (body.area !== undefined && !AN_AREAS.includes(body.area)) return anFail(res, 'AN_AREA');
+    let area = body.area !== undefined ? body.area : 'especifico';
     if (body.copyFrom) {
         const from = getAnalysis(Number(body.copyFrom) || 0, clientId, isTestAccount);
         if (!from) return res.status(404).json({ code: 'AN_NOT_FOUND', message: 'Ese análisis no existe.' });
         if (from.status !== 'active') return anFail(res, 'AN_INACTIVE', 409); // un análisis desactivado no se copia (la ventana de alta ya no lo ofrece)
+        if (body.area === undefined) area = from.area;
         source = from.design;
         if (analysisList.isListDesign(from.design)) {
             const fromList = getAnalysisList(from.id);
@@ -9001,7 +9008,7 @@ app.post('/api/business/manual-analyses', requireAuth, (req, res) => {
     if (checked.error) return anFail(res, checked.error);
     const bad = anCheckDesign(req, checked.design);
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
-    const id = createAnalysis({ clientId, isTestData: isTestAccount, name, design: checked.design, createdBy: changedByLabel(req), createdByUserId: req.user.sub });
+    const id = createAnalysis({ clientId, isTestData: isTestAccount, name, design: checked.design, createdBy: changedByLabel(req), createdByUserId: req.user.sub, area });
     if (listToSave) saveAnalysisList(id, listToSave, 1);
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.anNombre', newValue: name, changedBy: changedByLabel(req) });
     notifyButtonAction(req, AN_TABLE, 'create', name);
