@@ -1193,6 +1193,20 @@
     "masterTreeColScreenApartadoColumn": "Pantalla / Apartado / Columna",
     "masterTreeColStatus": "Estatus",
     "masterTreeColPlatforms": "Web · App",
+    "masterTreeColWeb": "En Web",
+    "masterTreeColApp": "En App",
+    "masterTreePfOnLeaf": "{platform}: prendido. Un toque lo apaga.",
+    "masterTreePfOffLeaf": "{platform}: apagado. Un toque lo prende.",
+    "masterTreePfOnGroup": "{platform}: prendido en todo lo de abajo. Un toque lo apaga en todo.",
+    "masterTreePfOffGroup": "{platform}: apagado en todo lo de abajo. Un toque lo prende en todo.",
+    "masterTreePfMix": "{platform}: a medias, unos de abajo sí y otros no. Un toque prende todo.",
+    "masterTreePfLockStatus": "{platform}: bloqueado porque el Estatus es Inhabilitado.",
+    "masterTreePfLockAllStatus": "Todo lo de abajo está inhabilitado.",
+    "masterTreePfLockNoWeb": "App necesita Web: prende primero Web en esta fila.",
+    "masterTreePfLockNoWebGroup": "Nada de lo de abajo tiene Web prendido: App necesita Web.",
+    "masterTreePfPendAdd": " Se prende al guardar.",
+    "masterTreePfPendDel": " Se apaga al guardar.",
+    "masterTreePfPendMix": " Al guardar, algo se prende y algo se apaga.",
     "masterTreeColCostWeb": "$ Web",
     "masterTreeColCostApp": "$ App",
     "masterTreeColNavigate": "Navegar",
@@ -21084,6 +21098,14 @@
     "masterTreeApp": {
       "what": "Prende o apaga esta pantalla o función para la aplicación móvil, sin afectar la versión de escritorio.",
       "example": "una pantalla puede estar lista en Web pero aún no en la App, hasta que actives este switch."
+    },
+    "masterTreeWebMarker": {
+      "what": "Prende o apaga Web en esta fila y en todo lo anidado debajo con un solo toque. En un nivel de arriba, la palomita es todo prendido, el ⊕ punteado es nada y el «−» es a medias. Un toque en «−» prende todo; el siguiente lo apaga.",
+      "example": "tocas el círculo de Web de un departamento y se prenden o apagan todas sus pantallas; tocas el de una sola pantalla y el departamento queda en «−»."
+    },
+    "masterTreeAppMarker": {
+      "what": "Prende o apaga la App móvil en esta fila y en todo lo anidado debajo. App necesita Web: en un nivel solo se prende en lo de abajo que ya tiene Web, y apagar Web apaga la App de esa fila.",
+      "example": "prendes la App de un área y quedan con App todas sus pantallas que ya tenían Web; las que no, se omiten."
     },
     "masterTreeApplyNestedPlatform": {
       "what": "Copia este mismo valor de Web o App hacia todo lo que está anidado debajo, sin tener que marcarlo uno por uno.",

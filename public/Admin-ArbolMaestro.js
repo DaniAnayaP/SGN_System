@@ -553,6 +553,7 @@ async function loadMasterTree() {
         currencySelect.value = currentCurrency;
         masterTree = window.PermissionTree.create(masterTreeContainer, {
             statusMode: true,
+            platformStyle: 'markers', // «En Web» y «En App» como círculos (tocar un nivel selecciona todo lo anidado); los otros árboles siguen igual hasta que se les pase esta opción
             controlGrants: {
                 status: canUse('status'), platform: canUse('platform'), costs: canUse('costs'), classify: canUse('classify'),
                 colors: canUse('colors'), reorder: canUse('reorder'), navigate: canUse('navigate'), history: canUse('history'),

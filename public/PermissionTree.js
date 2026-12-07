@@ -281,7 +281,7 @@
     // alone by every other caller (undefined here, unchanged behavior).
     // 'main' (Inicio/Tablero/Administración del Negocio -- core navigation,
     // not a Giro/Plan-facing "Departamento") is never reordered by this.
-    function create(container, { allowedSectionIds = null, costCenters = [], readOnly = false, enabledModuleKeys = null, showAppTab = false, statusMode = false, order = null, classOverrides = null, grantMode = null, masterGate = null, masterCosts = null, grantOrderMode = false, departmentOrder = null, areaOrder = null, apartadoOrder = null, pantallaOrder = null, columnOrder = null, costCurrency = 'MXN', controlGrants = null, onColorRequested = null, describeColorId = null, classificationEditor = null, grantLimits = null, accessRules = null, personAccessRules = null } = {}) {
+    function create(container, { allowedSectionIds = null, costCenters = [], readOnly = false, enabledModuleKeys = null, showAppTab = false, statusMode = false, order = null, classOverrides = null, grantMode = null, masterGate = null, masterCosts = null, grantOrderMode = false, departmentOrder = null, areaOrder = null, apartadoOrder = null, pantallaOrder = null, columnOrder = null, costCurrency = 'MXN', controlGrants = null, onColorRequested = null, describeColorId = null, classificationEditor = null, grantLimits = null, accessRules = null, personAccessRules = null, platformStyle = 'checkbox' } = {}) {
         // Shown inside every $ Web/$ App input (see buildCostInput below) --
         // purely a label, never affects the number stored/sent; the caller
         // (Admin-ArbolMaestro.js) is the one that actually knows/persists
@@ -448,6 +448,8 @@
         // Pantalla/Columna all have their own selector), so cascading it
         // needs every intermediate node's key too, not just leaves.
         let statusChildrenMap = new Map();
+        // child key -> parent key (the reverse of statusChildrenMap, rebuilt with it on every render). Only platformStyle 'markers' reads it.
+        let statusParentMap = new Map();
         // grantMode 'giro' only -- key -> {status,webEnabled,appEnabled}
         // read from master_permission_status (passed in as the masterGate
         // option), same sparse convention as statusMap but READ-ONLY here:
@@ -2291,6 +2293,9 @@
         // (Admin-ArbolMaestro.js, según el árbol de accesos de la cuenta). Sin el mapa (cualquier otro uso) todo
         // queda permitido, igual que siempre.
         const canControl = (name) => !controlGrants || controlGrants[name] !== false;
+        // platformStyle 'markers' (Daniel, 2026-12-07): «En Web» y «En App» como círculos, igual que Otorgar Accesos; solo en el Árbol Maestro (statusMode).
+        // Tocar el círculo de un nivel prende o apaga ese nivel y todo lo anidado; los demás árboles siguen con sus cuadritos mientras no se les pase esta opción.
+        const markerStyle = platformStyle === 'markers' && !!statusMode && !grantMode;
 
         function statusRow(labelText, depth, key, toggle, rollup, leafKeys, ancestorLocked, dragCtx, previewInfo, classificationCtx, tint) {
             const row = document.createElement('div');
@@ -2410,7 +2415,7 @@
             // (Departamento/Área, the ones with a toggle) get one. Sits
             // right before the label (not its own column) -- the same
             // spot a row's own checkbox would sit in an ordinary tree.
-            if (rollup) {
+            if (rollup && !markerStyle) {
                 const rollupEl = document.createElement('span');
                 rollupEl.className = 'perm-tree-mstatus-rollup';
                 rollupEl.append(buildRollupIcon('web', rollup.web), buildRollupIcon('app', rollup.app));
@@ -2695,6 +2700,9 @@
                 if (grantMode) {
                     platformsCell.appendChild(buildGateIcon('web', key, computeGateNodeState(key, 'web')));
                     platformsCell.appendChild(buildGateIcon('app', key, computeGateNodeState(key, 'app')));
+                } else if (markerStyle) {
+                    platformsCell.classList.add('perm-tree-pf-cell');
+                    buildPlatformMarkers(key).forEach((col) => platformsCell.appendChild(col));
                 } else {
                     // Una fila que no recibió su lista de hojas (la pantalla con detalle, la Tabla, la Columna) pero sí tiene cosas debajo usa lo que de verdad
                     // cuelga de ella, igual que su botón de Estatus (hasStatusChildren): antes sus botones de aplicar WEB/APP a lo anidado quedaban apagados
@@ -3344,6 +3352,146 @@
                 group.appendChild(btn);
             }
             return group;
+        }
+
+        // ── «En Web» / «En App» como círculos (platformStyle 'markers') ───────────────────────────────────────────────────────────────────────
+        // Mismo estilo de Otorgar Accesos: ✓ / celular = prendido, ⊕ / celular punteado = apagado, «−» = a medias, candado = bloqueado.
+        // Tocar el círculo de una fila prende o apaga ESA fila y TODO lo anidado debajo (los botones de copiar Web/App ya no hacen falta); el círculo de un
+        // nivel de arriba es el resumen de sus pantallas (hojas), no un valor propio. Un toque en «−» prende todo; el siguiente lo apaga.
+        // Se conservan las reglas de siempre: apagar Web apaga App en esa fila, App necesita Web (en un nivel solo se prende en lo de abajo que ya tiene Web),
+        // y un Estatus Inhabilitado bloquea (la fila y todo lo de abajo). Desaparece el candado por «un nivel de arriba tiene Web apagado»: ahora apagar
+        // un nivel apaga todo lo de abajo, y se puede prender una pantalla suelta (el nivel de arriba queda en «−»).
+        // Qué se guarda: cada nodo sigue con su propio {webEnabled, appEnabled} (el esquema no cambia); al tocar, los niveles de arriba se recalculan desde sus hojas
+        // para que lo que se guarda diga lo mismo que el círculo (Web de un nivel = alguna hoja con Web; App = alguna hoja con Web y App).
+        const MARKER_ICONS = {
+            check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+            plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>',
+            minus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h12"/></svg>',
+            phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg>',
+            lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+        };
+        // La primera clave, de esta hacia arriba, cuyo Estatus es Inhabilitado (null si ninguna): esa fila y todo lo de abajo quedan bloqueados.
+        function statusLockedKey(key) {
+            for (let k = key; k; k = statusParentMap.get(k)) {
+                if (getNodeState(k).status === 'inhabilitado') return k;
+            }
+            return null;
+        }
+        // Las pantallas (hojas) que este círculo gobierna: las de esta fila hacia abajo, sin las bloqueadas por Estatus.
+        function markerLeaves(key) {
+            const all = hasStatusChildren(key) ? collectLeafStatusKeys(key) : [key];
+            return all.filter((k) => !statusLockedKey(k));
+        }
+        // { s: 'on' | 'off' | 'mix' | 'lock', why, group, targets } -- targets son las hojas que el toque cambia (en App, solo las que ya tienen Web).
+        function platformMarkerInfo(key, platform) {
+            const group = hasStatusChildren(key);
+            if (statusLockedKey(key)) return { s: 'lock', why: 'status', group, targets: [] };
+            const leaves = markerLeaves(key);
+            const targets = platform === 'app' ? leaves.filter((k) => getNodeState(k).webEnabled) : leaves;
+            if (!targets.length) return { s: 'lock', why: leaves.length ? 'noWeb' : 'statusBelow', group, targets };
+            const on = targets.filter((k) => {
+                const state = getNodeState(k);
+                return platform === 'web' ? state.webEnabled : state.appEnabled;
+            }).length;
+            return { s: on === targets.length ? 'on' : (on === 0 ? 'off' : 'mix'), why: null, group, targets };
+        }
+        // Lo cambiado sin guardar en esta fila y todo lo de abajo, contra baselineMap: cuántos se prenden y cuántos se apagan.
+        function platformMarkerPending(key, platform) {
+            let adds = 0;
+            let dels = 0;
+            [key].concat(collectDescendantStatusKeys(key)).forEach((k) => {
+                const now = getNodeState(k);
+                const was = getBaselineState(k);
+                const a = platform === 'web' ? now.webEnabled : now.appEnabled;
+                const b = platform === 'web' ? was.webEnabled : was.appEnabled;
+                if (a && !b) adds += 1;
+                else if (!a && b) dels += 1;
+            });
+            return { adds, dels };
+        }
+        // Los niveles de arriba de `key` se recalculan desde sus hojas (ver el comentario de arriba). Un nivel Inhabilitado no se toca.
+        function reconcileMarkerAncestors(key) {
+            for (let k = statusParentMap.get(key); k; k = statusParentMap.get(k)) {
+                if (statusLockedKey(k)) continue;
+                const leaves = markerLeaves(k);
+                if (!leaves.length) continue;
+                const anyWeb = leaves.some((l) => getNodeState(l).webEnabled);
+                const anyApp = anyWeb && leaves.some((l) => {
+                    const state = getNodeState(l);
+                    return state.webEnabled && state.appEnabled;
+                });
+                const current = getNodeState(k);
+                if (current.webEnabled !== anyWeb || current.appEnabled !== anyApp) setNodeState(k, { ...current, webEnabled: anyWeb, appEnabled: anyApp });
+            }
+        }
+        function toggleMarkerPlatform(key, platform) {
+            const info = platformMarkerInfo(key, platform);
+            if (info.s === 'lock') return;
+            const value = info.s !== 'on'; // apagado o a medias: prende todo; prendido: apaga todo
+            [key].concat(collectDescendantStatusKeys(key)).filter((k) => !statusLockedKey(k)).forEach((k) => {
+                const current = getNodeState(k);
+                const next = { ...current };
+                if (platform === 'web') {
+                    next.webEnabled = value;
+                    if (!value) next.appEnabled = false; // App no puede quedarse prendida sin Web
+                } else if (!value) {
+                    next.appEnabled = false;
+                } else if (current.webEnabled) {
+                    next.appEnabled = true; // App solo se prende donde Web ya está prendido
+                }
+                setNodeState(k, next);
+            });
+            reconcileMarkerAncestors(key);
+            renderStatusTree();
+        }
+        function buildPlatformMarker(key, platform) {
+            const info = platformMarkerInfo(key, platform);
+            const platformName = t(platform === 'web' ? 'admin.masterTreePlatformWeb' : 'admin.masterTreePlatformApp');
+            const params = { platform: platformName };
+            let title;
+            if (info.s === 'lock') {
+                if (info.why === 'status') title = t('admin.masterTreePfLockStatus', params);
+                else if (info.why === 'statusBelow') title = t('admin.masterTreePfLockAllStatus');
+                else title = t(info.group ? 'admin.masterTreePfLockNoWebGroup' : 'admin.masterTreePfLockNoWeb');
+            } else if (info.s === 'mix') {
+                title = t('admin.masterTreePfMix', params);
+            } else {
+                title = t(`admin.masterTreePf${info.s === 'on' ? 'On' : 'Off'}${info.group ? 'Group' : 'Leaf'}`, params);
+            }
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `perm-tree-pf-mk perm-tree-pf-mk-${info.s}`;
+            if (info.s !== 'lock') {
+                const { adds, dels } = platformMarkerPending(key, platform);
+                if (adds && dels) { btn.classList.add('perm-tree-pf-pend-mixed'); title += t('admin.masterTreePfPendMix'); }
+                else if (adds) { btn.classList.add('perm-tree-pf-pend-added'); title += t('admin.masterTreePfPendAdd'); }
+                else if (dels) { btn.classList.add('perm-tree-pf-pend-removed'); title += t('admin.masterTreePfPendDel'); }
+            }
+            let icon;
+            if (info.s === 'lock') icon = MARKER_ICONS.lock;
+            else if (info.s === 'mix') icon = MARKER_ICONS.minus;
+            else if (platform === 'web') icon = info.s === 'on' ? MARKER_ICONS.check : MARKER_ICONS.plus;
+            else icon = MARKER_ICONS.phone;
+            btn.innerHTML = icon;
+            btn.title = title;
+            btn.setAttribute('aria-label', title);
+            btn.setAttribute('role', 'checkbox');
+            btn.setAttribute('aria-checked', info.s === 'on' ? 'true' : (info.s === 'mix' ? 'mixed' : 'false'));
+            btn.setAttribute('data-help-key', platform === 'web' ? 'masterTreeWebMarker' : 'masterTreeAppMarker');
+            btn.setAttribute('data-pf-platform', platform);
+            btn.setAttribute('data-pf-key', key);
+            btn.disabled = readOnly || info.s === 'lock' || !canControl('platform');
+            btn.addEventListener('click', () => toggleMarkerPlatform(key, platform));
+            return btn;
+        }
+        // Las dos columnas de la fila (En Web, En App), listas para la celda de plataformas.
+        function buildPlatformMarkers(key) {
+            return ['web', 'app'].map((platform) => {
+                const col = document.createElement('div');
+                col.className = `perm-tree-pf-col perm-tree-pf-col-${platform}`;
+                col.appendChild(buildPlatformMarker(key, platform));
+                return col;
+            });
         }
 
         // 'full' (every leaf key has this platform on) / 'partial' (some
@@ -4594,6 +4742,19 @@
             const platforms = document.createElement('span');
             platforms.className = 'perm-tree-mstatus-header-col perm-tree-mstatus-header-platforms';
             platforms.textContent = t('admin.masterTreeColPlatforms');
+            if (markerStyle) {
+                // Dos columnas, «En Web» y «En App», con su propia ayuda (el mismo ancho fijo que la celda de cada fila: ver .perm-tree-pf-cell)
+                platforms.textContent = '';
+                platforms.classList.add('perm-tree-pf-head');
+                [['web', 'admin.masterTreeColWeb', 'masterTreeWebMarker'], ['app', 'admin.masterTreeColApp', 'masterTreeAppMarker']].forEach(([platform, labelKey, helpKey]) => {
+                    const col = document.createElement('span');
+                    col.className = `perm-tree-pf-head-col perm-tree-pf-head-${platform}`;
+                    col.textContent = t(labelKey);
+                    col.title = t(labelKey);
+                    col.setAttribute('data-help-key', helpKey);
+                    platforms.appendChild(col);
+                });
+            }
             // $ Web / $ App -- suggested/base cost, see the showCost param
             // note on statusRow above.
             const costWeb = document.createElement('span');
@@ -5113,6 +5274,8 @@
         // un-locks everything under it back to whatever was already there.
         function renderStatusTree() {
             statusChildrenMap = buildStatusChildrenMap();
+            statusParentMap = new Map();
+            statusChildrenMap.forEach((children, parentKey) => children.forEach((childKey) => statusParentMap.set(childKey, parentKey)));
             // grantMode 'giro' -- re-derive which keys are blocked (cascaded
             // down from Árbol Maestro's own Estatus/Web/App, see
             // buildGiroGateBlockMap) on every render, same as

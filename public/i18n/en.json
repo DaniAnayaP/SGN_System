@@ -1194,6 +1194,20 @@
     "masterTreeColScreenApartadoColumn": "Screen / Apartado / Column",
     "masterTreeColStatus": "Status",
     "masterTreeColPlatforms": "Web · App",
+    "masterTreeColWeb": "On Web",
+    "masterTreeColApp": "On App",
+    "masterTreePfOnLeaf": "{platform}: on. Tap to turn it off.",
+    "masterTreePfOffLeaf": "{platform}: off. Tap to turn it on.",
+    "masterTreePfOnGroup": "{platform}: on for everything below. Tap to turn it all off.",
+    "masterTreePfOffGroup": "{platform}: off for everything below. Tap to turn it all on.",
+    "masterTreePfMix": "{platform}: partly on, some below are on and some are off. Tap to turn it all on.",
+    "masterTreePfLockStatus": "{platform}: locked because the Status is Disabled.",
+    "masterTreePfLockAllStatus": "Everything below is disabled.",
+    "masterTreePfLockNoWeb": "App needs Web: turn Web on first in this row.",
+    "masterTreePfLockNoWebGroup": "Nothing below has Web on: App needs Web.",
+    "masterTreePfPendAdd": " Will turn on when saved.",
+    "masterTreePfPendDel": " Will turn off when saved.",
+    "masterTreePfPendMix": " When saved, some will turn on and some off.",
     "masterTreeColCostWeb": "$ Web",
     "masterTreeColCostApp": "$ App",
     "masterTreeColNavigate": "Navigate",
@@ -21084,6 +21098,14 @@
     "masterTreeApp": {
       "what": "Turns this screen or feature on or off for the mobile app, without affecting the desktop version.",
       "example": "a screen can be ready on Web but not yet on the App, until you turn on this switch."
+    },
+    "masterTreeWebMarker": {
+      "what": "Turns Web on or off for this row and everything nested below it with one tap. On a higher level, the check means everything is on, the dashed ⊕ means nothing is, and the \"−\" means partly. One tap on \"−\" turns everything on; the next turns it all off.",
+      "example": "you tap the Web circle of a department and all its screens turn on or off; you tap the circle of a single screen and the department shows \"−\"."
+    },
+    "masterTreeAppMarker": {
+      "what": "Turns the mobile App on or off for this row and everything nested below it. App needs Web: on a higher level it only turns on for the items below that already have Web, and turning Web off turns that row's App off.",
+      "example": "you turn on the App of an area and every screen in it that already had Web gets the App; the ones without Web are skipped."
     },
     "masterTreeApplyNestedPlatform": {
       "what": "Copies this same Web or App value to everything nested underneath, instead of checking each one by hand.",
