@@ -6756,6 +6756,29 @@
     "anErr_ADDED_RULES": "Revisa las reglas: cada una necesita su condición y su resultado.",
     "anErr_ADDED_BLOCK": "Revisa el bloque: elige qué calcular, las columnas de inicio y fin y, en «Cuántas cumplen…», el número de la condición.",
     "anAddColumnFile": "Agregar columna",
+    "anAcQ1": "¿De dónde sale el dato de esta columna?",
+    "anAcQ2": "¿Cómo?",
+    "anAcG_traer": "Traer un dato",
+    "anAcGH_traer": "Ya existe en otro archivo o en otro análisis",
+    "anAcG_calc": "Calcular",
+    "anAcGH_calc": "Sale de otras columnas de este análisis",
+    "anAcG_gente": "Que la gente lo llene",
+    "anAcGH_gente": "Cada renglón lo escribe o lo elige una persona",
+    "anAcK_file": "De un archivo",
+    "anAcKH_file": "Eliges el archivo, la columna y con qué llaves se une.",
+    "anAcK_analysis": "De otro análisis",
+    "anAcKH_analysis": "Lo que otro análisis ya calculó.",
+    "anAcK_op": "Una operación, paso a paso",
+    "anAcKH_op": "Sumas, restas, multiplicaciones o divisiones entre columnas y valores.",
+    "anAcK_criterion": "Reglas «si… entonces…»",
+    "anAcKH_criterion": "Pone un resultado según reglas; gana la primera que se cumple.",
+    "anAcK_block": "Un grupo de columnas a la vez",
+    "anAcKH_block": "Cuenta, suma o promedia un rango de columnas, como en Excel.",
+    "anAcK_comment": "Comentarios que tú escribes",
+    "anAcKH_comment": "Cada renglón puede tener varios, con nombre y hora.",
+    "anAcK_select": "Una lista para elegir",
+    "anAcKH_select": "Escribes las opciones y cada renglón elige una.",
+    "anAcPick": "Elige cómo se arma la columna.",
     "anAddedTitle": "Agregar columna › Operación",
     "anAddedEditTitle": "Editar columna agregada",
     "anAddedClass": "Clasificación",
@@ -20091,7 +20114,7 @@
       "example": "Consumo de jun-24, jul-24 y ago-24 (tres columnas, en ese orden); Existencia del 24/nov."
     },
     "anAddedBar": {
-      "what": "Aquí agregas columnas nuevas al archivo ya extraído. «Operación» calcula con otras columnas y un valor, paso a paso: sumas, restas, multiplicaciones, divisiones, potencias, raíces y logaritmos. «Criterio» pone un resultado según reglas «si… entonces…» (se revisan de arriba abajo y gana la primera que se cumple). Abajo ves la fórmula de Excel que resulta y los primeros renglones. Las columnas agregadas se repiten solas en cada extracción y se recalculan con los datos de esa versión; un clic en una de ellas la edita.",
+      "what": "Aquí agregas columnas nuevas al análisis. «＋ Agregar columna» te hace dos preguntas: de dónde sale el dato (traerlo de un archivo o de otro análisis, calcularlo con otras columnas o que la gente lo llene) y cómo se arma (de un archivo, de otro análisis, una operación paso a paso, reglas «si… entonces…», un grupo de columnas, comentarios o una lista para elegir). Abajo de cada tipo ves la fórmula de Excel que resulta y los primeros renglones. Las columnas agregadas se repiten solas en cada extracción y se recalculan con los datos de esa versión; un clic en una de ellas la edita.",
       "example": "Variación = consumo de oct ÷ consumo de sep × 100; o el logaritmo base 10 del promedio + 1."
     },
     "anColClass": {
@@ -20301,6 +20324,18 @@
     "analisis_fdBack": {
       "what": "Regresa a la pestaña anterior sin perder lo que ya elegiste.",
       "example": "vuelves a Datos de relación para cambiar la llave."
+    },
+    "analisis_addGroup": {
+      "what": "Primera pregunta de la ventana: ¿de dónde sale el dato de la columna? «Traer un dato» lo toma de otro archivo o de otro análisis; «Calcular» lo saca de otras columnas de este análisis; «Que la gente lo llene» deja que cada renglón lo escriba o lo elija una persona. Según el camino que elijas, abajo aparece la segunda pregunta («¿Cómo?»). «Traer un dato» solo aparece con los datos de hoy (En vivo).",
+      "example": "quieres la descripción del artículo: eliges «Traer un dato» y luego «De un archivo»."
+    },
+    "analisis_addNext": {
+      "what": "Abre la ventana del tipo de columna que elegiste. No avanza si falta elegir cómo se arma la columna (la segunda pregunta). En esa ventana, «‹ Atrás» regresa a estas dos preguntas con lo que ya elegiste.",
+      "example": "eliges «Calcular» y «Una operación, paso a paso» y tocas Siguiente."
+    },
+    "analisis_addBack": {
+      "what": "Regresa a las dos preguntas («¿De dónde sale el dato?» y «¿Cómo?») sin cerrar nada, por si quieres otro tipo de columna.",
+      "example": "elegiste «Reglas» y mejor quieres una operación: tocas Atrás y cambias de idea."
     },
     "analisis_fdNext": {
       "what": "Pasa a la siguiente pestaña. No avanza si falta el valor (al salir de «Crear») o alguna llave (al salir de «Datos de relación»): se queda en esa pestaña y lo dice.",

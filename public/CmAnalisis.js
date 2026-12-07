@@ -277,6 +277,9 @@ function modal(html, onReady) {
     overlay.querySelectorAll('[data-an-close]').forEach((b) => b.addEventListener('click', close));
     onReady(overlay, close);
 }
+// «‹ Atrás» de las ventanas que se abren desde «＋ Agregar columna» (AnAgregarColumna.js): al crear una columna (no al editarla) vuelve a las dos preguntas con lo ya elegido
+const backBtn = (opts, editing) => (!editing && opts && typeof opts.onBack === 'function' ? `<button type="button" class="btn btn-secondary" data-an-back data-help-key="analisis_addBack">${esc(t('main.anNwBack'))}</button>` : '');
+const wireBack = (overlay, close, opts) => { const b = overlay.querySelector('[data-an-back]'); if (b && opts && typeof opts.onBack === 'function') b.addEventListener('click', () => { close(); opts.onBack(); }); };
 // «Cambiar nombre» (la misma ventana y el mismo PATCH que el lápiz de «Todos los análisis»): el nombre es obligatorio, hasta 80 letras y no puede repetirse. Se recarga la página para que el menú y la ruta traigan el nombre nuevo; los cambios de columnas sin aplicar se recuerdan en esta pestaña (restoreWork).
 function openRename() {
     if (!st.canCreate || !st.analysis) return;
@@ -481,16 +484,13 @@ document.addEventListener('click', (event) => {
         else if (q('[data-an-catexpand]')) setAllCats(true);
         return;
     }
-    const addCol = event.target.closest('[data-an-addcol]'); const addKind = event.target.closest('[data-an-addkind]'); const editCol = event.target.closest('[data-an-editcol]'); const delCol = event.target.closest('[data-an-delcol]');
-    const menu = document.querySelector('.an-addmenu');
-    if (menu) menu.hidden = addCol ? !menu.hidden : true; // «＋ Agregar columna» abre o cierra el menú; cualquier otro clic lo cierra
+    const addCol = event.target.closest('[data-an-addcol]'); const editCol = event.target.closest('[data-an-editcol]'); const delCol = event.target.closest('[data-an-delcol]');
+    document.querySelectorAll('.an-addmenu').forEach((m) => { m.hidden = true; }); // los menús «Columnas base» y «Mi lista» se cierran con cualquier otro clic
     const editFile = event.target.closest('[data-an-editfile]'); const delFile = event.target.closest('[data-an-delfile]'); const editBase = event.target.closest('[data-an-editbase]');
     if (editBase) window.AnalysisPage.openBase();
     else if (editFile) window.AnalysisPage.openFileColumn(editFile.dataset.anEditfile);
     else if (delFile) window.AnalysisPage.removeFileColumn(delFile.dataset.anDelfile);
-    else if (addKind && addKind.dataset.anAddkind === 'file') window.AnalysisPage.openFileColumn(null);
-    else if (addKind && addKind.dataset.anAddkind === 'analysis') window.AnalysisPage.openFileColumn(null, 'analysis');
-    else if (addKind) { if (addKind.dataset.anAddkind === 'criterion') openCriterionDialog(null); else if (addKind.dataset.anAddkind === 'block') openBlockDialog(null); else if (addKind.dataset.anAddkind === 'comment') openCommentColumnDialog(null); else if (addKind.dataset.anAddkind === 'select') openSelectColumnDialog(null); else openAddedDialog(null); }
+    else if (addCol) window.AnalysisPage.openAddColumn();
     else if (editCol) openAddedDialog(editCol.dataset.anEditcol);
     else if (delCol) removeAdded(delCol.dataset.anDelcol);
 });
@@ -1117,7 +1117,8 @@ function renderAddedBar() {
         else if (editable && !pick) tail = `<button type="button" ${isFile ? 'data-an-delfile' : 'data-an-delcol'}="${esc(e.id)}" data-help-key="analisis_chipDel" aria-label="${esc(t(isFile ? 'main.an2RemoveFileCol' : 'main.anAddedRemove'))}" title="${esc(t(isFile ? 'main.an2RemoveFileCol' : 'main.anAddedRemove'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
         return `<span class="${cls}">${head}${tail}</span>`;
     };
-    const addMenu = st.canCreate ? `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-addcol aria-haspopup="true" data-help-key="anAddedBar"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddColumnFile'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu" hidden>${live ? `<button type="button" data-an-addkind="file" data-help-key="analisis_kindFile">${esc(t('main.an2KindFile'))}</button><button type="button" data-an-addkind="analysis" data-help-key="analisis_kindAnalysis">${esc(t('main.an2KindAnalysis'))}</button>` : ''}<button type="button" data-an-addkind="op" data-help-key="analisis_kindOp">${esc(t('main.anAddKindOp'))}</button><button type="button" data-an-addkind="criterion" data-help-key="analisis_kindCriterion">${esc(t('main.anAddKindCriterion'))}</button><button type="button" data-an-addkind="block" data-help-key="anBloque">${esc(t('main.anAddKindBlock'))}</button><button type="button" data-an-addkind="comment" data-help-key="anComentarios">${esc(t('main.anAddKindComment'))}</button><button type="button" data-an-addkind="select" data-help-key="anSeleccion">${esc(t('main.anAddKindSelect'))}</button></span></span>` : '';
+    // «＋ Agregar columna» (Daniel, 2026-12-07, diseño B): un solo botón sin menú; las dos preguntas («¿De dónde sale el dato?» y «¿Cómo?») se contestan en la ventana (AnAgregarColumna.js)
+    const addMenu = st.canCreate ? `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-addcol data-help-key="anAddedBar"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddColumnFile'))}</button></span>` : '';
     // con lista propia (Daniel, 2026-12-03): «Columnas base ⌄» (llaves y columnas de la lista) y «Mi lista ⌄» (agregar, reemplazar o quitar códigos), junto a «＋ Agregar columna»
     const lmenu = (labelKey, help, items) => `<span class="an-addwrap"><button type="button" class="btn btn-secondary an-sm" data-an-lmenu aria-haspopup="true" data-help-key="${help}">${esc(t(labelKey))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-lmenu" hidden>${items.map(([act, key, hint, hk]) => `<button type="button" data-an-lact="${act}" data-help-key="${hk}">${esc(t(key))}<small>${esc(t(hint))}</small></button>`).join('')}</span></span>`;
     const listMenus = isListAn() && editable
@@ -1281,7 +1282,7 @@ function parseFormula(text, letters) {
         throw e;
     }
 }
-function openAddedDialog(editId) {
+function openAddedDialog(editId, opts) {
     const allCols = (st.data && st.data.columns) || [];
     const added = (st.design.added || []);
     const editing = editId ? added.find((a) => a.id === editId) : null;
@@ -1328,8 +1329,9 @@ function openAddedDialog(editId) {
         <div class="an-formula" id="an-ad-formula">—</div>
         <div id="an-ad-preview"></div>
         <p class="admin-error" id="an-ad-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
+        wireBack(overlay, close, opts);
         const $ = (sel) => overlay.querySelector(sel);
         $('#an-ad-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
         let mode = 'steps'; let fxError = ''; // «Paso a paso» o «Fórmula»: la pestaña que está puesta es la que manda; fxError = lo que no se entendió de la fórmula escrita
@@ -1563,7 +1565,7 @@ const bkPieceFromDef = (p) => {
 const bkDraftOf = (def) => (Array.isArray(def.pieces)
     ? { pieces: def.pieces.map(bkPieceFromDef), ops: def.ops.slice() }
     : { pieces: [bkPieceFromDef({ type: 'fn', fn: def.fn, blocks: def.blocks, cond: def.cond, fromFirst: def.fromFirst })], ops: [] });
-function openBlockDialog(editId) {
+function openBlockDialog(editId, opts) {
     const allCols = (st.data && st.data.columns) || [];
     const added = (st.design.added || []);
     const editing = editId ? added.find((a) => a.id === editId) : null;
@@ -1606,8 +1608,9 @@ function openBlockDialog(editId) {
         <div class="an-xlmsg" id="an-bk-xlmsg" role="status"></div>
         <div id="an-bk-preview"></div>
         <p class="admin-error" id="an-bk-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
+        wireBack(overlay, close, opts);
         const $ = (sel) => overlay.querySelector(sel);
         $('#an-bk-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
         const nameOf = (key) => (byKey.has(key) ? byKey.get(key).title : key);
@@ -1943,7 +1946,7 @@ const RESULT_TYPES = ['text', 'value', 'col', 'empty'];
 const SCAN_RESULT_TYPES = ['name', 'found', 'text', 'value', 'col', 'empty']; // una regla de bloque también puede poner el nombre o el valor de la columna que cumplió
 const numOf = (v) => { const s = String(v === null || v === undefined ? '' : v).trim(); if (s === '') return null; const n = Number(s.replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
-function openCriterionDialog(editId) {
+function openCriterionDialog(editId, opts) {
     const allCols = (st.data && st.data.columns) || [];
     const added = (st.design.added || []);
     const editing = editId ? added.find((a) => a.id === editId) : null;
@@ -1981,8 +1984,9 @@ function openCriterionDialog(editId) {
         <div class="an-formula" id="an-cr-formula">—</div>
         <div id="an-cr-preview"></div>
         <p class="admin-error" id="an-cr-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
+        wireBack(overlay, close, opts);
         const $ = (sel) => overlay.querySelector(sel);
         $('#an-cr-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
         const colSel = (value, attrs) => `<select ${attrs}>${pickable.map((c) => `<option value="${esc(c.key)}"${value === c.key ? ' selected' : ''}>${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}</select>`;
@@ -2572,7 +2576,7 @@ function openSelectMenu(td) {
     const first = el.querySelector('button'); if (first) first.focus();
 }
 // La ventana de una columna de selección: nombre, clasificación y sus opciones (de 1 a 12, cada una con su color). Lo que se elige en cada renglón no va aquí.
-function openSelectColumnDialog(editId) {
+function openSelectColumnDialog(editId, opts) {
     const added = (st.design.added || []);
     const editing = editId ? added.find((a) => a.id === editId) : null;
     const COLORS = ['gris', 'azul', 'verde', 'ambar', 'rojo', 'morado'];
@@ -2585,8 +2589,9 @@ function openSelectColumnDialog(editId) {
         <div class="an-sl-opts-box"><label>${esc(t('main.anSelOptions'))}</label><div class="an-sl-opts" id="an-sl-opts"></div>
             <div class="an-sl-add"><input type="text" id="an-sl-new" data-help-key="analisis_slNew" maxlength="30" autocomplete="off" placeholder="${esc(t('main.anSelOptionPh'))}" aria-label="${esc(t('main.anSelOptionPh'))}"><button type="button" class="btn btn-secondary an-sm" id="an-sl-addb" data-help-key="analisis_slAdd">${esc(t('main.anSelAdd'))}</button></div></div>
         <p class="admin-error" id="an-sl-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
+        wireBack(overlay, close, opts);
         const $ = (sel) => overlay.querySelector(sel);
         const err = (text) => { const el = $('#an-sl-error'); el.textContent = text; el.hidden = !text; };
         const draw = () => {
@@ -2695,7 +2700,7 @@ function openCommentsPanel(td) {
     });
 }
 // La ventana de una columna de comentarios (nombre y clasificación): lo que se escribe en cada renglón no va aquí.
-function openCommentColumnDialog(editId) {
+function openCommentColumnDialog(editId, opts) {
     const added = (st.design.added || []);
     const editing = editId ? added.find((a) => a.id === editId) : null;
     const draft = { name: editing ? editing.name : '', cls: editing ? (editing.cls || '') : '' };
@@ -2707,8 +2712,9 @@ function openCommentColumnDialog(editId) {
             <div><label for="an-cm-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-cm-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-cm-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-cm-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
         </div>
         <p class="admin-error" id="an-cm-cerror" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
     modal(html, (overlay, close) => {
+        wireBack(overlay, close, opts);
         const $ = (sel) => overlay.querySelector(sel);
         setTimeout(() => $('#an-cm-name').focus(), 0);
         $('[data-an-go]').addEventListener('click', async () => {
@@ -2932,5 +2938,7 @@ function openAnnul(e) {
 }
 
 // ---- lo que las ventanas «De un archivo» y «Columnas base» (AnArchivoDialog.js) usan de esta pantalla ----
-window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, loadRelatable, isAnKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, pendingInfo, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit };
+window.AnalysisPage = { st, t, esc, modal, regName, registryByKey, loadRelatable, isAnKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, pendingInfo, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit,
+    // las ventanas de cada tipo de columna nueva, para «＋ Agregar columna» (AnAgregarColumna.js); cada una acepta { onBack } y entonces muestra «‹ Atrás» para volver a las dos preguntas
+    openKind: { op: openAddedDialog, criterion: openCriterionDialog, block: openBlockDialog, comment: openCommentColumnDialog, select: openSelectColumnDialog } };
 })();

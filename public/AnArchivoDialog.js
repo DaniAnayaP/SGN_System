@@ -236,14 +236,16 @@ function formHtml(d, design) {
     <div class="an-fd-sum" id="fd-sum" data-help-key="anFdSummary"></div>`];
 }
 
-async function openFileColumn(editId, mode) {
+async function openFileColumn(editId, mode, opts) {
     const design = st.design;
     if (!design || !design.baseRegistry) return;
+    // «＋ Agregar columna» (AnAgregarColumna.js, Daniel, 2026-12-07): al crear desde sus dos preguntas, «‹ Atrás» en la primera pestaña vuelve a ellas con lo ya elegido
+    const onBack = !editId && opts && typeof opts.onBack === 'function' ? opts.onBack : null;
     const editingCol = editId ? (design.columns || []).find((c) => c.id === editId) : null;
     const anWanted = mode === 'analysis' || (!!editingCol && isAn(editingCol.registry));
     if (anWanted) {
         await P.loadRelatable(); // los análisis de donde se puede traer, con sus columnas y por qué alguno no se puede elegir
-        if (!editingCol && !anSources().some((r) => !r.blocked)) { Dashboard.showToast(t('main.an2RelNone'), 'error'); return; }
+        if (!editingCol && !anSources().some((r) => !r.blocked)) { Dashboard.showToast(t('main.an2RelNone'), 'error'); if (onBack) onBack(); return; }
     }
     const d = initialState(design, editId, anWanted ? 'analysis' : '');
     // La ventana va en cuatro pestañas fijas como «Agregar nuevo análisis» (Daniel, 2026-12-04): Crear · Datos de relación · Formato · Previsualización.
@@ -253,7 +255,7 @@ async function openFileColumn(editId, mode) {
         <div class="an-ftabs an-nw-tabs" role="tablist">${tabBtn(0, t('main.anFdTabCreate'))}<span class="an-ftabs-sep"></span>${tabBtn(1, t('main.anFdTabRelation'), '<small data-fd-keyn>0</small>')}${tabBtn(2, t('main.anFdTabFormat'))}${tabBtn(3, t('main.anFdTabPreview'))}</div>
         <div id="fd-body" class="an-fd">${[0, 1, 2, 3].map((i) => `<div class="an-nw-pane" data-fd-pane="${i}"${i ? ' hidden' : ''}></div>`).join('')}</div>
         <div class="an-fd-foot"><p class="admin-error" id="fd-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-fd-back data-help-key="analisis_fdBack" hidden>${esc(t('main.anNwBack'))}</button><button type="button" class="btn" data-fd-next data-help-key="analisis_fdNext"${d.editing ? ' hidden' : ''}>${esc(t('main.anNwNext'))}</button><button type="button" class="btn" data-an-go data-help-key="analisis_fdGo"${d.editing ? '' : ' hidden'}>${esc(d.editing ? t('main.an2Save') : t('main.anAddColumnFile'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div></div>`;
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-fd-back data-help-key="analisis_fdBack"${onBack ? '' : ' hidden'}>${esc(t('main.anNwBack'))}</button><button type="button" class="btn" data-fd-next data-help-key="analisis_fdNext"${d.editing ? ' hidden' : ''}>${esc(t('main.anNwNext'))}</button><button type="button" class="btn" data-an-go data-help-key="analisis_fdGo"${d.editing ? '' : ' hidden'}>${esc(d.editing ? t('main.an2Save') : t('main.anAddColumnFile'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div></div>`;
     modal(html, (overlay, close) => {
         overlay.querySelector('.exp-panel').classList.add('an-fd-panel');
         const host = overlay.querySelector('#fd-body');
@@ -312,7 +314,7 @@ async function openFileColumn(editId, mode) {
             $$('[data-fd-tab]').forEach((b) => { const on = Number(b.dataset.fdTab) === n; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
             const on = strip && strip.querySelector('.an-ftab.is-on'); // en una pantalla angosta la tira se desplaza de lado: la pestaña de ahora se deja a la vista
             if (on && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = Math.max(0, on.offsetLeft - 24);
-            overlay.querySelector('[data-fd-back]').hidden = !!d.editing || n === 0;
+            overlay.querySelector('[data-fd-back]').hidden = !!d.editing || (n === 0 && !onBack);
             overlay.querySelector('[data-fd-next]').hidden = !!d.editing || n === TAB_LAST;
             overlay.querySelector('[data-an-go]').hidden = !d.editing && n !== TAB_LAST;
             err('');
@@ -326,7 +328,7 @@ async function openFileColumn(editId, mode) {
         }
         $$('[data-fd-tab]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.fdTab); if (n === step) return; if (n < step || guard(n)) show(n); }));
         overlay.querySelector('[data-fd-next]').addEventListener('click', () => { const n = step + 1; if (guard(n)) show(n); });
-        overlay.querySelector('[data-fd-back]').addEventListener('click', () => show(step - 1));
+        overlay.querySelector('[data-fd-back]').addEventListener('click', () => { if (step === 0 && onBack) { close(); onBack(); } else show(step - 1); });
         const runPreview = debounce(async () => {
             const box = host.querySelector('#fd-prev');
             if (!box) return;

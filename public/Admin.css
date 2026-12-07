@@ -11692,6 +11692,19 @@ td.an-added, th.an-added{ background: color-mix(in srgb, var(--color-accent) 7%,
 .an-addmenu[hidden]{ display: none; }
 .an-addmenu button{ border: 0; background: transparent; color: inherit; font: inherit; font-size: 0.85rem; text-align: left; padding: 0.5rem 0.7rem; border-radius: 0.5rem; cursor: pointer; }
 .an-addmenu button:hover{ background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); }
+/* «＋ Agregar columna» (Daniel, 2026-12-07, diseño B): un botón sin menú; la ventana hace dos preguntas (AnAgregarColumna.js): tres tarjetas de camino y, debajo, los tipos de ese camino */
+.exp-panel.an-ac-panel{ width: min(38rem, 96vw); max-width: none; color: var(--color-text-primary); }
+.an-ac-q{ margin: 0.9rem 0 0.35rem; font-weight: 600; font-size: 0.88rem; }
+.an-ac-panel > h3 + .an-ac-q{ margin-top: 0.2rem; }
+.an-ac-cards{ display: grid; grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)); gap: 0.5rem; }
+.an-ac-card{ position: relative; display: flex; flex-direction: column; gap: 0.15rem; padding: 0.6rem 0.75rem; border: 1px solid var(--color-border); border-radius: 0.7rem; background: var(--color-surface); font-size: 0.84rem; cursor: pointer; }
+.an-ac-card input{ position: absolute; opacity: 0; pointer-events: none; }
+.an-ac-card span{ font-size: 0.74rem; opacity: 0.7; }
+.an-ac-card:hover{ border-color: color-mix(in srgb, var(--color-accent) 60%, var(--color-border)); }
+.an-ac-card:has(input:checked){ border-color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); box-shadow: 0 0 0 1px var(--color-accent) inset; }
+.an-ac-card:has(input:focus-visible){ outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.an-ac-panel .admin-form-actions{ margin-top: 1rem; }
+@media (max-width: 560px){ .an-ac-cards{ grid-template-columns: 1fr; } }
 .an-rules{ display: flex; flex-direction: column; gap: 0.6rem; margin: 0.3rem 0 0.4rem; }
 .an-rule{ display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0.7rem; border-radius: 0.8rem; border: 1px solid var(--color-border); background: color-mix(in srgb, var(--color-accent) 4%, var(--color-surface)); }
 .an-rulehead{ display: flex; align-items: center; justify-content: space-between; font-size: 0.85rem; }

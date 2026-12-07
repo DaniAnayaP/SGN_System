@@ -6757,6 +6757,29 @@
     "anErr_ADDED_RULES": "Check the rules: each one needs its condition and its result.",
     "anErr_ADDED_BLOCK": "Check the block: choose what to calculate, the first and last columns and, for “How many meet…”, the number of the condition.",
     "anAddColumnFile": "Add column",
+    "anAcQ1": "Where does the data for this column come from?",
+    "anAcQ2": "How?",
+    "anAcG_traer": "Bring in data",
+    "anAcGH_traer": "It already exists in another file or in another analysis",
+    "anAcG_calc": "Calculate",
+    "anAcGH_calc": "It comes from other columns of this analysis",
+    "anAcG_gente": "Let people fill it in",
+    "anAcGH_gente": "Each row is typed or chosen by a person",
+    "anAcK_file": "From a file",
+    "anAcKH_file": "You choose the file, the column and which keys join them.",
+    "anAcK_analysis": "From another analysis",
+    "anAcKH_analysis": "What another analysis has already calculated.",
+    "anAcK_op": "An operation, step by step",
+    "anAcKH_op": "Additions, subtractions, multiplications or divisions between columns and values.",
+    "anAcK_criterion": "“If… then…” rules",
+    "anAcKH_criterion": "Sets a result according to rules; the first one that is met wins.",
+    "anAcK_block": "A group of columns at once",
+    "anAcKH_block": "Counts, adds or averages a range of columns, as in Excel.",
+    "anAcK_comment": "Comments you write",
+    "anAcKH_comment": "Each row can have several, with name and time.",
+    "anAcK_select": "A list to choose from",
+    "anAcKH_select": "You write the options and each row picks one.",
+    "anAcPick": "Choose how the column is built.",
     "anAddedTitle": "Add column › Operation",
     "anAddedEditTitle": "Edit added column",
     "anAddedClass": "Classification",
@@ -20091,7 +20114,7 @@
       "example": "Consumption of jun-24, jul-24 and aug-24 (three columns, in that order); Stock of 24/nov."
     },
     "anAddedBar": {
-      "what": "Here you add new columns to the extracted file. “Operation” calculates with other columns and a value, step by step: additions, subtractions, multiplications, divisions, powers, roots and logarithms. “Criterion” sets a result according to “if… then…” rules (checked top to bottom; the first one that is met wins). Below you see the resulting Excel formula and the first rows. Added columns repeat on their own in every extraction and are recalculated with that version's data; one click on one of them edits it.",
+      "what": "Here you add new columns to the analysis. “＋ Add column” asks you two questions: where the data comes from (bring it from a file or another analysis, calculate it with other columns, or let people fill it in) and how it is built (from a file, from another analysis, an operation step by step, “if… then…” rules, a group of columns, comments or a list to choose from). Each type shows the resulting Excel formula and the first rows. Added columns repeat on their own in every extraction and are recalculated with that version’s data; one click on one of them edits it.",
       "example": "Change = October consumption ÷ September consumption × 100; or the base 10 logarithm of the average + 1."
     },
     "anColClass": {
@@ -20301,6 +20324,18 @@
     "analisis_fdBack": {
       "what": "Goes back to the previous tab without losing what you already chose.",
       "example": "you go back to Relation data to change the key."
+    },
+    "analisis_addGroup": {
+      "what": "First question of the window: where does the column’s data come from? “Bring in data” takes it from another file or another analysis; “Calculate” gets it from other columns of this analysis; “Let people fill it in” lets each row be typed or chosen by a person. Depending on the path you choose, the second question (“How?”) appears below. “Bring in data” only appears with today’s data (Live).",
+      "example": "you want the item description: you pick “Bring in data” and then “From a file”."
+    },
+    "analisis_addNext": {
+      "what": "Opens the window for the type of column you chose. It does not move on if you have not chosen how the column is built (the second question). In that window, “‹ Back” returns to these two questions with what you already chose.",
+      "example": "you pick “Calculate” and “An operation, step by step” and tap Next."
+    },
+    "analisis_addBack": {
+      "what": "Goes back to the two questions (“Where does the data come from?” and “How?”) without closing anything, in case you want another type of column.",
+      "example": "you chose “Rules” and would rather have an operation: you tap Back and change your mind."
     },
     "analisis_fdNext": {
       "what": "Moves to the next tab. It does not move on if the value is missing (leaving “Create”) or a key is missing (leaving “Relation data”): it stays on that tab and says so.",
