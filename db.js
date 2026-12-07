@@ -13263,8 +13263,13 @@ function resolveMasterNodeStatusSource(sectionId, itemId, submenuId, overridesBy
     }
     return { status: 'habilitado', key: '' };
 }
+// Solo entran los Estatus distintos de Habilitado: una fila guardada como «habilitado» existe únicamente por su Web/App (ver setMasterPermissionStatuses) y
+// NO decide el Estatus de nadie. Antes entraba al mapa y, al ser la primera de la cadena (p. ej. un departamento con App prendida), tapaba el «Inhabilitado»
+// o «En construcción» de lo que tiene debajo en la resolución del servidor (límites, auditoría); Dashboard.js y los otros llamados de server.js ya la descartaban.
 function buildMasterStatusOverrideMap(overrides) {
-    return new Map(overrides.map((r) => [masterTreeNodeKey(r.sectionId, r.itemId, r.submenuId), r.status]));
+    return new Map(overrides
+        .filter((r) => r && r.status && r.status !== 'habilitado')
+        .map((r) => [masterTreeNodeKey(r.sectionId, r.itemId, r.submenuId), r.status]));
 }
 
 // --- Per-user Estatus visibility ------------------------------------------

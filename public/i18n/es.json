@@ -1181,6 +1181,16 @@
     "masterTreeStatusMejoras": "En mejoras",
     "masterTreeStatusMejorasShort": "Mejoras",
     "masterTreeStatusMejorasIcon": "⬆",
+    "masterTreeStatusMixto": "Mixto",
+    "masterTreeStatusMixtoShort": "Mixto",
+    "masterTreeStatusMixtoIcon": "−",
+    "masterTreeNestedMixTitle": "Mixto: lo de adentro tiene varios Estatus ({detail}). Para dejar todo igual elige uno de los cuatro.",
+    "masterTreeNestedConfirmTitle": "¿Cambiar el Estatus de lo que está adentro?",
+    "masterTreeNestedConfirmBody": "Vas a poner {status} en {name} y en todo lo anidado: {count} elementos.",
+    "masterTreeNestedConfirmToday": "Hoy hay (contando este nivel):",
+    "masterTreeNestedConfirmGo": "Cambiar {count} elementos",
+    "masterTreeNestedAnnounce": "{name} y lo de adentro: {status}. {count} elementos.",
+    "masterTreeNestedPending": "Cambio sin guardar",
     "visibleStatusesLabel": "¿Qué Estatus puede ver?",
     "visibleStatusesNotAllowed": "No puedes dar este Estatus: tu propia cuenta no lo ve.",
     "visibleStatusesHint": "Lo que no esté encendido aquí queda invisible para esta persona, aunque tenga el permiso arriba. Solo el Usuario de Pruebas necesita los 4.",
@@ -21166,6 +21176,10 @@
     "masterTreeStatus": {
       "what": "Dice si esta pantalla, columna o botón está listo para usarse (Habilitado), apagado (Inhabilitado), o todavía en desarrollo (Construcción/Mejoras).",
       "example": "pones \"Inhabilitado\" en una pantalla nueva mientras la terminas, para que nadie la vea hasta que esté lista."
+    },
+    "masterTreeStatusNested": {
+      "what": "El Estatus de un nivel cambia también todo lo que tiene adentro (si adentro hay algo, antes te pregunta cuántos elementos son). Si lo de adentro tiene Estatus distintos, el nivel dice \"Mixto\" y debajo muestra cuántos hay de cada uno; \"Mixto\" solo se muestra, para dejar todo igual elige uno de los cuatro.",
+      "example": "pones \"Inhabilitado\" en un Área y todas sus pantallas quedan Inhabilitadas; si luego pones \"Habilitado\" en una sola pantalla, el Área pasa a \"Mixto\" y las demás pantallas siguen Inhabilitadas."
     },
     "masterTreeWeb": {
       "what": "Prende o apaga esta pantalla o función para la versión de escritorio (navegador) del sistema.",

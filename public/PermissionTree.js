@@ -87,6 +87,8 @@
         inhabilitado: ['admin.masterTreeStatusInhabilitado', 'admin.masterTreeStatusInhabilitadoShort', 'admin.masterTreeStatusInhabilitadoIcon'],
         construccion: ['admin.masterTreeStatusConstruccion', 'admin.masterTreeStatusConstruccionMed', 'admin.masterTreeStatusConstruccionShort', 'admin.masterTreeStatusConstruccionIcon'],
         mejoras: ['admin.masterTreeStatusMejoras', 'admin.masterTreeStatusMejorasShort', 'admin.masterTreeStatusMejorasIcon'],
+        // Solo el árbol con Estatus anidado lo usa (el nivel cuyo contenido tiene varios Estatus).
+        mixto: ['admin.masterTreeStatusMixto', 'admin.masterTreeStatusMixtoShort', 'admin.masterTreeStatusMixtoIcon'],
     };
 
     // Cached at module scope (not per create() instance) -- menu.json is a
@@ -281,7 +283,7 @@
     // alone by every other caller (undefined here, unchanged behavior).
     // 'main' (Inicio/Tablero/Administración del Negocio -- core navigation,
     // not a Giro/Plan-facing "Departamento") is never reordered by this.
-    function create(container, { allowedSectionIds = null, costCenters = [], readOnly = false, enabledModuleKeys = null, showAppTab = false, statusMode = false, order = null, classOverrides = null, grantMode = null, masterGate = null, masterCosts = null, grantOrderMode = false, departmentOrder = null, areaOrder = null, apartadoOrder = null, pantallaOrder = null, columnOrder = null, costCurrency = 'MXN', controlGrants = null, onColorRequested = null, describeColorId = null, classificationEditor = null, grantLimits = null, accessRules = null, personAccessRules = null, platformStyle = 'checkbox' } = {}) {
+    function create(container, { allowedSectionIds = null, costCenters = [], readOnly = false, enabledModuleKeys = null, showAppTab = false, statusMode = false, order = null, classOverrides = null, grantMode = null, masterGate = null, masterCosts = null, grantOrderMode = false, departmentOrder = null, areaOrder = null, apartadoOrder = null, pantallaOrder = null, columnOrder = null, costCurrency = 'MXN', controlGrants = null, onColorRequested = null, describeColorId = null, classificationEditor = null, grantLimits = null, accessRules = null, personAccessRules = null, platformStyle = 'checkbox', statusNested = false } = {}) {
         // Shown inside every $ Web/$ App input (see buildCostInput below) --
         // purely a label, never affects the number stored/sent; the caller
         // (Admin-ArbolMaestro.js) is the one that actually knows/persists
@@ -450,6 +452,8 @@
         let statusChildrenMap = new Map();
         // child key -> parent key (the reverse of statusChildrenMap, rebuilt with it on every render). Only platformStyle 'markers' reads it.
         let statusParentMap = new Map();
+        // statusNested only: Estatus efectivo de cada fila y conteo por Estatus de lo que tiene adentro, calculados una vez por render (ver getStatusView).
+        let statusViewCache = null;
         // grantMode 'giro' only -- key -> {status,webEnabled,appEnabled}
         // read from master_permission_status (passed in as the masterGate
         // option), same sparse convention as statusMap but READ-ONLY here:
@@ -2296,6 +2300,9 @@
         // platformStyle 'markers' (Daniel, 2026-12-07): «En Web» y «En App» como círculos, igual que Otorgar Accesos; solo en el Árbol Maestro (statusMode).
         // Tocar el círculo de un nivel prende o apaga ese nivel y todo lo anidado; los demás árboles siguen con sus cuadritos mientras no se les pase esta opción.
         const markerStyle = platformStyle === 'markers' && !!statusMode && !grantMode;
+        // statusNested (Daniel, 2026-12-07): el Estatus también anidado, como Web/App; solo el Árbol Maestro Web lo pide (los demás árboles siguen con su select suelto
+        // y su botón «Aplicar a anidados»). Ver el bloque «Estatus anidado» junto a getBaselineState.
+        const nestedStatusStyle = statusNested === true && !!statusMode && !grantMode;
 
         function statusRow(labelText, depth, key, toggle, rollup, leafKeys, ancestorLocked, dragCtx, previewInfo, classificationCtx, tint) {
             const row = document.createElement('div');
@@ -2645,7 +2652,7 @@
                 controls.appendChild(classificationCell);
                 const statusCell = document.createElement('div');
                 statusCell.className = 'perm-tree-mstatus-status-cell';
-                statusCell.appendChild(buildStatusBadgeSelect(key));
+                statusCell.appendChild(nestedStatusStyle ? buildNestedStatusControl(key) : buildStatusBadgeSelect(key));
                 controls.appendChild(statusCell);
                 // "Aplicar Estatus a anidados" -- own fixed-width cell
                 // (never inside statusCell itself, which applyStatusAbbreviations
@@ -2677,7 +2684,8 @@
                     statusNestBtn.addEventListener('click', () => applyNestedStatus(key));
                     statusNestCell.appendChild(statusNestBtn);
                 }
-                controls.appendChild(statusNestCell);
+                // statusNested: ya no hace falta «Aplicar a anidados»; tocar el Estatus de un nivel cambia todo lo de adentro (ver el bloque «Estatus anidado»).
+                if (!nestedStatusStyle) controls.appendChild(statusNestCell);
                 // Fixed-width cell (matches perm-tree-mstatus-header-
                 // platforms exactly) instead of letting the two platform
                 // groups just sit at whatever width their own content
@@ -2834,6 +2842,7 @@
             return statusMap.get(key) || { status: DEFAULT_STATUS, webEnabled: true, appEnabled: false };
         }
         function setNodeState(key, next) {
+            statusViewCache = null;
             if (next.status === DEFAULT_STATUS && next.webEnabled && !next.appEnabled) statusMap.delete(key);
             else statusMap.set(key, next);
         }
@@ -2903,6 +2912,302 @@
         }
         function getBaselineState(key) {
             return baselineMap.get(key) || { status: DEFAULT_STATUS, webEnabled: true, appEnabled: false };
+        }
+        // ── Estatus anidado (opción statusNested; Daniel, 2026-12-07) ──────────────────────────────────────────────────────────────────────
+        // Igual que Web/App en este mismo árbol: tocar el Estatus de un nivel cambia ese nivel y TODO lo que tiene adentro, y el nivel de arriba RESUME lo de
+        // abajo (todo igual = ese Estatus; varios = «Mixto», que solo se muestra, no se elige). Lo que se guarda no cambia de forma: cada fila conserva su
+        // propio Estatus en statusMap, y un nivel «Mixto» no guarda uno propio (queda Habilitado).
+        // El servidor (db.js resolveMasterNodeStatus) y Dashboard.js resuelven de ARRIBA hacia ABAJO por la cadena de llaves (Departamento, Área, cada prefijo del
+        // apartado/pantalla): el primer Estatus distinto de Habilitado gana sobre lo de abajo. Por eso cada fila muestra ESE resultado (resolvedStatusOf) y no
+        // su valor suelto, y por eso un nivel con Estatus propio distinto de Habilitado obliga a todo lo de abajo a ser igual: si una pantalla de abajo se
+        // cambia a otra cosa, ese nivel pasa a Habilitado («Mixto») y sus demás hijas conservan el Estatus que ya tenían.
+        const STATUS_ORDER = STATUS_OPTIONS.map((opt) => opt.value);
+        // La cadena de llaves que recorre el servidor para una fila: su Departamento, su Área y cada prefijo "/" del apartado/pantalla (la última es la fila misma).
+        function statusKeyChain(key) {
+            const [sectionId, itemId, submenuId] = key.split('::');
+            const chain = [keyOf(sectionId, null, null)];
+            if (itemId) chain.push(keyOf(sectionId, itemId, null));
+            if (submenuId) {
+                const parts = submenuId.split('/');
+                for (let i = 1; i <= parts.length; i += 1) chain.push(keyOf(sectionId, itemId, parts.slice(0, i).join('/')));
+            }
+            return chain;
+        }
+        // Estatus que de verdad rige a esta fila: el primero distinto de Habilitado de su cadena, de arriba hacia abajo (Habilitado si ninguno).
+        function resolvedStatusOf(key) {
+            const chain = statusKeyChain(key);
+            for (let i = 0; i < chain.length; i += 1) {
+                const entry = statusMap.get(chain[i]);
+                if (entry && entry.status && entry.status !== DEFAULT_STATUS) return entry.status;
+            }
+            return DEFAULT_STATUS;
+        }
+        // { eff: key -> Estatus efectivo, counts: key -> [cuántas filas hay en cada Estatus (orden STATUS_ORDER), contando la fila misma y todo lo de abajo] }
+        function getStatusView() {
+            if (statusViewCache) return statusViewCache;
+            const eff = new Map();
+            const counts = new Map();
+            // pending: ¿esta fila o algo de lo que tiene adentro cambió de Estatus desde lo último guardado? (se calcula aquí, en la misma pasada, para no
+            // recorrer lo de abajo una vez por cada fila pintada).
+            const pending = new Map();
+            const visit = (key) => {
+                if (counts.has(key)) return counts.get(key);
+                const own = resolvedStatusOf(key);
+                eff.set(key, own);
+                const total = STATUS_ORDER.map(() => 0);
+                total[STATUS_ORDER.indexOf(own)] += 1;
+                counts.set(key, total);
+                let changed = getNodeState(key).status !== getBaselineState(key).status;
+                (statusChildrenMap.get(key) || []).forEach((childKey) => {
+                    const childCounts = visit(childKey);
+                    for (let i = 0; i < total.length; i += 1) total[i] += childCounts[i];
+                    if (pending.get(childKey)) changed = true;
+                });
+                pending.set(key, changed);
+                return total;
+            };
+            sectionsData.forEach((section) => visit(keyOf(section.id, null, null)));
+            statusViewCache = { eff, counts, pending };
+            return statusViewCache;
+        }
+        // Lo que muestra una fila: el Estatus único de ella y todo lo de abajo, o 'mixto' si hay varios.
+        function nestedStatusSummary(key) {
+            const counts = getStatusView().counts.get(key);
+            if (!counts) return { status: resolvedStatusOf(key), counts: null, total: 1 };
+            const present = STATUS_ORDER.filter((_, i) => counts[i] > 0);
+            return { status: present.length === 1 ? present[0] : 'mixto', counts, total: counts.reduce((a, b) => a + b, 0) };
+        }
+        const NESTED_STATUS_NAME_KEYS = {
+            habilitado: 'admin.masterTreeStatusHabilitadoMed',
+            inhabilitado: 'admin.masterTreeStatusInhabilitado',
+            construccion: 'admin.masterTreeStatusConstruccion',
+            mejoras: 'admin.masterTreeStatusMejoras',
+        };
+        // «833 Inhabilitado · 5 Habilitado», de más a menos.
+        function nestedStatusBreakdown(counts) {
+            return STATUS_ORDER
+                .map((status, i) => ({ status, n: counts[i] }))
+                .filter((entry) => entry.n > 0)
+                .sort((a, b) => b.n - a.n)
+                .map((entry) => `${entry.n.toLocaleString()} ${t(NESTED_STATUS_NAME_KEYS[entry.status])}`)
+                .join(' · ');
+        }
+        // ¿Hay algo sin guardar en esta fila o en lo de abajo? (Estatus propio contra lo último cargado/guardado.)
+        function nestedStatusPending(key) {
+            return getStatusView().pending.get(key) === true;
+        }
+        // Pone `value` en esta fila y en todo lo de abajo, y deja guardado lo mínimo para que el servidor resuelva EXACTAMENTE lo que la tabla muestra.
+        function setNestedStatus(key, value) {
+            const view = getStatusView();
+            const subtree = new Set([key, ...collectDescendantStatusKeys(key)]);
+            // 1) Lo que cada fila debe mostrar después del cambio.
+            const want = new Map(view.eff);
+            subtree.forEach((k) => want.set(k, value));
+            // 2) Un nivel con Estatus propio distinto de Habilitado manda sobre todo lo de abajo; si lo de abajo ya no queda igual, ese nivel pasa a Habilitado
+            //    (es el «Mixto») y cada hija conserva el Estatus que ya tenía. Se revisa de abajo hacia arriba; devuelve el Estatus común o null si hay varios.
+            //    Al revés, un nivel de ARRIBA de la fila tocada cuyos hijos quedaron todos iguales toma ese Estatus («igual → ese»), para que no se quede en
+            //    «Mixto» por contarse a sí mismo (solo los que están en el camino de lo tocado; el resto del árbol no se mueve).
+            const ancestors = new Set();
+            for (let a = statusParentMap.get(key); a; a = statusParentMap.get(a)) ancestors.add(a);
+            const settle = (k) => {
+                const kids = statusChildrenMap.get(k) || [];
+                let own = want.get(k) || DEFAULT_STATUS;
+                if (!kids.length) return own;
+                const kidResults = kids.map(settle);
+                const kidsStatus = kidResults.every((r) => r !== null && r === kidResults[0]) ? kidResults[0] : null;
+                if (kidsStatus !== null && own !== kidsStatus && ancestors.has(k)) {
+                    own = kidsStatus;
+                    want.set(k, own);
+                } else if (own !== DEFAULT_STATUS && kidsStatus !== own) {
+                    own = DEFAULT_STATUS;
+                    want.set(k, own);
+                }
+                return kidsStatus === own ? own : null;
+            };
+            sectionsData.forEach((section) => settle(keyOf(section.id, null, null)));
+            // 3) De arriba hacia abajo, se escribe el Estatus propio solo donde lo que rige hoy no es lo que debe mostrarse; lo de abajo del nivel tocado se escribe
+            //    siempre (como hacía «Aplicar a anidados»), para que ningún valor suelto viejo contradiga lo que se ve. Los Web/App de cada fila no se tocan.
+            const write = (k) => {
+                const target = want.get(k) || DEFAULT_STATUS;
+                const current = getNodeState(k);
+                const needs = subtree.has(k) ? current.status !== target : resolvedStatusOf(k) !== target;
+                if (needs) setNodeState(k, { ...current, status: target });
+                (statusChildrenMap.get(k) || []).forEach(write);
+            };
+            sectionsData.forEach((section) => write(keyOf(section.id, null, null)));
+            statusViewCache = null;
+        }
+        // Una sola región «aria-live» para todo el árbol (renderStatusTree vacía el contenedor en cada cambio, así que no puede vivir dentro de él).
+        let nestedStatusLive = null;
+        function announceNestedStatus(message) {
+            if (!nestedStatusLive) {
+                nestedStatusLive = document.createElement('div');
+                nestedStatusLive.className = 'perm-tree-sr-live';
+                nestedStatusLive.setAttribute('role', 'status');
+                nestedStatusLive.setAttribute('aria-live', 'polite');
+                document.body.appendChild(nestedStatusLive);
+            }
+            nestedStatusLive.textContent = '';
+            // Un instante después, para que el lector de pantalla note que el texto cambió aunque sea el mismo mensaje.
+            window.setTimeout(() => { nestedStatusLive.textContent = message; }, 30);
+        }
+        function focusNestedStatusSelect(key) {
+            const row = Array.from(treeRoot.querySelectorAll('[data-node-key]')).find((el) => el.dataset.nodeKey === key);
+            const select = row && row.querySelector('select.perm-tree-mstatus-select');
+            if (select) select.focus();
+        }
+        // Texto con {marcas} sacado de i18n: cada marca va en negritas (el texto lo escribe quien traduce; lo de las marcas es nombre de fila, número o Estatus).
+        function appendMarkedText(el, template, values) {
+            String(template).split(/(\{\w+\})/).forEach((part) => {
+                const match = part.match(/^\{(\w+)\}$/);
+                if (match && Object.prototype.hasOwnProperty.call(values, match[1])) {
+                    const strong = document.createElement('strong');
+                    strong.textContent = String(values[match[1]]);
+                    el.appendChild(strong);
+                } else if (part) {
+                    el.appendChild(document.createTextNode(part));
+                }
+            });
+        }
+        // Pregunta antes de cambiar un nivel con cosas adentro: cuántos elementos son y cómo están hoy. Resuelve true si se confirma.
+        function confirmNestedStatus(key, value) {
+            return new Promise((resolve) => {
+                const summary = nestedStatusSummary(key);
+                const nestedCount = collectDescendantStatusKeys(key).length;
+                const name = statusLabelMap.get(key) || resolveNodeLabel(...key.split('::').map((p) => p || null));
+                const returnFocus = document.activeElement;
+                const overlay = document.createElement('div');
+                overlay.className = 'modal-overlay';
+                const panel = document.createElement('div');
+                panel.className = 'modal-panel perm-tree-nested-confirm';
+                panel.style.maxWidth = '30rem';
+                panel.setAttribute('role', 'dialog');
+                panel.setAttribute('aria-modal', 'true');
+                const titleEl = document.createElement('h3');
+                titleEl.id = `perm-tree-nested-confirm-title-${Date.now()}`;
+                titleEl.textContent = t('admin.masterTreeNestedConfirmTitle');
+                panel.setAttribute('aria-labelledby', titleEl.id);
+                const bodyEl = document.createElement('p');
+                appendMarkedText(bodyEl, t('admin.masterTreeNestedConfirmBody', { status: '{status}', name: '{name}', count: '{count}' }), { status: t(`admin.masterTreeStatus${value.charAt(0).toUpperCase()}${value.slice(1)}`), name, count: nestedCount.toLocaleString() });
+                const todayEl = document.createElement('p');
+                todayEl.className = 'admin-hint';
+                todayEl.textContent = t('admin.masterTreeNestedConfirmToday');
+                const chips = document.createElement('div');
+                chips.className = 'perm-tree-nested-chips';
+                STATUS_ORDER.forEach((status, i) => {
+                    const n = summary.counts ? summary.counts[i] : 0;
+                    if (!n) return;
+                    const chip = document.createElement('span');
+                    chip.className = `perm-tree-nested-chip perm-tree-mstatus-select-${status}`;
+                    chip.textContent = `${n.toLocaleString()} ${t(NESTED_STATUS_NAME_KEYS[status])}`;
+                    chips.appendChild(chip);
+                });
+                const actions = document.createElement('div');
+                actions.className = 'admin-form-actions';
+                const goBtn = document.createElement('button');
+                goBtn.type = 'button';
+                goBtn.className = 'btn';
+                goBtn.textContent = t('admin.masterTreeNestedConfirmGo', { count: nestedCount.toLocaleString() });
+                const cancelBtn = document.createElement('button');
+                cancelBtn.type = 'button';
+                cancelBtn.className = 'btn btn-secondary';
+                cancelBtn.textContent = t('admin.cancel');
+                actions.append(goBtn, cancelBtn);
+                panel.append(titleEl, bodyEl, todayEl, chips, actions);
+                overlay.appendChild(panel);
+                document.body.appendChild(overlay);
+                const finish = (answer) => {
+                    document.removeEventListener('keydown', onKey, true);
+                    overlay.remove();
+                    if (!answer && returnFocus && typeof returnFocus.focus === 'function' && document.contains(returnFocus)) returnFocus.focus();
+                    resolve(answer);
+                };
+                function onKey(event) {
+                    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(false); return; }
+                    if (event.key === 'Tab') {
+                        // Foco atrapado entre los dos botones mientras el aviso está abierto.
+                        const order = [cancelBtn, goBtn];
+                        const at = order.indexOf(document.activeElement);
+                        event.preventDefault();
+                        order[(at + (event.shiftKey ? order.length - 1 : 1)) % order.length].focus();
+                    }
+                }
+                document.addEventListener('keydown', onKey, true);
+                goBtn.addEventListener('click', () => finish(true));
+                cancelBtn.addEventListener('click', () => finish(false));
+                overlay.addEventListener('click', (event) => { if (event.target === overlay) finish(false); });
+                cancelBtn.focus();
+            });
+        }
+        // El cambio de un select de Estatus en el árbol anidado: una fila sin nada adentro cambia directo; con algo adentro pregunta antes.
+        async function requestNestedStatusChange(key, value) {
+            const summary = nestedStatusSummary(key);
+            // Ya está así (nivel uniforme con ese Estatus): no hay nada que cambiar; se vuelve a pintar para que el select no se quede en otro valor.
+            if (summary.status === value) { renderStatusTree(); focusNestedStatusSelect(key); return; }
+            const nestedCount = collectDescendantStatusKeys(key).length;
+            if (nestedCount > 0 && !(await confirmNestedStatus(key, value))) { renderStatusTree(); focusNestedStatusSelect(key); return; }
+            setNestedStatus(key, value);
+            renderStatusTree();
+            focusNestedStatusSelect(key);
+            const name = statusLabelMap.get(key) || '';
+            announceNestedStatus(t('admin.masterTreeNestedAnnounce', { name, status: t(`admin.masterTreeStatus${value.charAt(0).toUpperCase()}${value.slice(1)}`), count: String(nestedCount) }));
+        }
+        // El select de Estatus de una fila en el árbol anidado, con la barrita y el conteo cuando lo de abajo es «Mixto».
+        function buildNestedStatusControl(key) {
+            const summary = nestedStatusSummary(key);
+            const mixed = summary.status === 'mixto';
+            const detail = summary.counts ? nestedStatusBreakdown(summary.counts) : '';
+            const wrap = document.createElement('div');
+            wrap.className = 'perm-tree-mstatus-nested';
+            const select = document.createElement('select');
+            select.disabled = readOnly || !!grantMode || !canControl('status');
+            if (mixed) {
+                const mixOption = document.createElement('option');
+                mixOption.value = 'mixto';
+                mixOption.textContent = t('admin.masterTreeStatusMixto');
+                mixOption.className = 'perm-tree-mstatus-select-mixto';
+                // Solo se muestra: no se puede elegir (para dejar todo igual se elige uno de los cuatro).
+                mixOption.disabled = true;
+                select.appendChild(mixOption);
+            }
+            STATUS_OPTIONS.forEach((opt) => {
+                const optionEl = document.createElement('option');
+                optionEl.value = opt.value;
+                optionEl.textContent = t(opt.labelKey);
+                optionEl.className = `perm-tree-mstatus-select-${opt.value}`;
+                select.appendChild(optionEl);
+            });
+            select.value = summary.status;
+            select.className = `perm-tree-mstatus-select perm-tree-mstatus-select-${summary.status}`;
+            const label = statusLabelMap.get(key) || '';
+            select.title = mixed ? t('admin.masterTreeNestedMixTitle', { detail }) : t(STATUS_OPTIONS.find((opt) => opt.value === summary.status).labelKey);
+            select.setAttribute('aria-label', `${t('admin.masterTreeColStatus')}: ${label}${mixed ? ` — ${t('admin.masterTreeStatusMixto')} (${detail})` : ''}`);
+            select.setAttribute('data-help-key', 'masterTreeStatusNested');
+            select.addEventListener('change', () => { requestNestedStatusChange(key, select.value); });
+            if (!readOnly && nestedStatusPending(key)) {
+                const dot = document.createElement('span');
+                dot.className = 'perm-tree-mstatus-pending-dot';
+                dot.title = t('admin.masterTreeNestedPending');
+                wrap.appendChild(dot);
+            }
+            wrap.appendChild(select);
+            if (mixed && summary.counts) {
+                const bar = document.createElement('div');
+                bar.className = 'perm-tree-mstatus-mixbar';
+                bar.setAttribute('aria-hidden', 'true');
+                STATUS_ORDER.forEach((status, i) => {
+                    if (!summary.counts[i]) return;
+                    const seg = document.createElement('i');
+                    seg.className = `perm-tree-mstatus-mixseg perm-tree-mstatus-mixseg-${status}`;
+                    seg.style.flexGrow = String(summary.counts[i]);
+                    bar.appendChild(seg);
+                });
+                const caption = document.createElement('div');
+                caption.className = 'perm-tree-mstatus-mixcap';
+                caption.textContent = detail;
+                wrap.append(bar, caption);
+            }
+            return wrap;
         }
         // Rebuilds baselineMap from a rows list in the exact same shape/
         // filtering as the statusMap population in init() below -- called
@@ -3041,7 +3346,7 @@
             // reasoning) + ~3rem of slack for gaps/padding/the select's own
             // native dropdown arrow -- everything Estatus always shares its
             // line with.
-            const fixedNeighbors = labelColWidth + (13 * rootFontPx) + (2.2 * rootFontPx) + (1.4 * rootFontPx) + (3 * rootFontPx);
+            const fixedNeighbors = labelColWidth + (13 * rootFontPx) + (2.2 * rootFontPx) + ((nestedStatusStyle ? 0 : 1.4) * rootFontPx) + (3 * rootFontPx);
             const available = Math.max(treeRoot.clientWidth - fixedNeighbors, 0);
 
             let step = 0;
@@ -3050,7 +3355,8 @@
                 widestAtStep = 0;
                 selects.forEach((select) => {
                     Array.from(select.options).forEach((optionEl, i) => {
-                        const ladder = ladders[i];
+                        // Por el valor de la opción, no por su lugar: un nivel «Mixto» trae una opción más al principio.
+                        const ladder = STATUS_LADDER_KEYS[optionEl.value] || ladders[i];
                         optionEl.textContent = t(ladder[Math.min(step, ladder.length - 1)]);
                     });
                     const selectedText = select.options[select.selectedIndex].textContent;
@@ -4786,7 +5092,8 @@
             // (often much wider) available width on their own.
             const controls = document.createElement('div');
             controls.className = 'perm-tree-mstatus-header-controls';
-            controls.append(classificationHeader, status, applyNestedStatusHeader, platforms, costWeb, costApp, navigate, history);
+            if (nestedStatusStyle) controls.append(classificationHeader, status, platforms, costWeb, costApp, navigate, history);
+            else controls.append(classificationHeader, status, applyNestedStatusHeader, platforms, costWeb, costApp, navigate, history);
             header.append(spacer, label, controls);
             return header;
         }
@@ -5273,6 +5580,7 @@
         // down, never mutated, so re-enabling an ancestor's Web instantly
         // un-locks everything under it back to whatever was already there.
         function renderStatusTree() {
+            statusViewCache = null;
             statusChildrenMap = buildStatusChildrenMap();
             statusParentMap = new Map();
             statusChildrenMap.forEach((children, parentKey) => children.forEach((childKey) => statusParentMap.set(childKey, parentKey)));

@@ -1182,6 +1182,16 @@
     "masterTreeStatusMejoras": "Being improved",
     "masterTreeStatusMejorasShort": "Improving",
     "masterTreeStatusMejorasIcon": "⬆",
+    "masterTreeStatusMixto": "Mixed",
+    "masterTreeStatusMixtoShort": "Mixed",
+    "masterTreeStatusMixtoIcon": "−",
+    "masterTreeNestedMixTitle": "Mixed: what is inside has several Statuses ({detail}). To make everything the same, pick one of the four.",
+    "masterTreeNestedConfirmTitle": "Change the Status of everything inside?",
+    "masterTreeNestedConfirmBody": "You are about to set {status} on {name} and everything nested in it: {count} items.",
+    "masterTreeNestedConfirmToday": "Today there are (counting this level):",
+    "masterTreeNestedConfirmGo": "Change {count} items",
+    "masterTreeNestedAnnounce": "{name} and everything inside: {status}. {count} items.",
+    "masterTreeNestedPending": "Unsaved change",
     "visibleStatusesLabel": "Which Estatus can they see?",
     "visibleStatusesNotAllowed": "You can't give this Status: your own account can't see it.",
     "visibleStatusesHint": "Anything not turned on here stays invisible to this person, even if they have the permission above. Only the Usuario de Pruebas needs all 4.",
@@ -21166,6 +21176,10 @@
     "masterTreeStatus": {
       "what": "Says whether this screen, column or button is ready to use (Enabled), turned off (Disabled), or still being built (Under construction/Being improved).",
       "example": "you set a new screen to \"Disabled\" while you finish it, so nobody sees it until it's ready."
+    },
+    "masterTreeStatusNested": {
+      "what": "A level's Status also changes everything inside it (if there is something inside, it first asks you how many items that is). If what is inside has different Statuses, the level says \"Mixed\" and shows below how many there are of each; \"Mixed\" is only shown, to make everything the same pick one of the four.",
+      "example": "you set \"Disabled\" on an Area and all its screens become Disabled; if you then set \"Enabled\" on a single screen, the Area becomes \"Mixed\" and the other screens stay Disabled."
     },
     "masterTreeWeb": {
       "what": "Turns this screen or feature on or off for the desktop (browser) version of the system.",

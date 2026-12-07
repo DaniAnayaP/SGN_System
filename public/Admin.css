@@ -3633,6 +3633,95 @@ body.dark-mode .perm-tree-mstatus-select-inhabilitado{ background-color: #332020
 body.dark-mode .perm-tree-mstatus-select-construccion{ background-color: #3a2e10; color: #f0c463; }
 body.dark-mode .perm-tree-mstatus-select-mejoras{ background-color: #1e2a3a; color: #8fb8ea; }
 
+/* Estatus anidado (Árbol Maestro Web, opción statusNested de PermissionTree.js): el select de cada fila resume lo de abajo; «Mixto» es solo un resumen
+   (rayado, no se elige) con una barrita de colores y el conteo debajo. */
+.perm-tree-mstatus-nested{
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    max-width: 100%;
+}
+.perm-tree-mstatus-select-mixto{
+    background-color: #f1f1f1;
+    background-image: repeating-linear-gradient(135deg, rgba(0, 0, 0, 0.06) 0 4px, transparent 4px 8px);
+    color: #55606b;
+    border: 1px dashed #98a2ad;
+}
+body.dark-mode .perm-tree-mstatus-select-mixto{
+    background-color: #262b30;
+    background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0 4px, transparent 4px 8px);
+    color: #c2cad2;
+    border-color: #6b7580;
+}
+.perm-tree-mstatus-mixbar{
+    display: flex;
+    width: 100%;
+    min-width: 4rem;
+    height: 5px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: rgba(128, 128, 128, 0.25);
+}
+.perm-tree-mstatus-mixseg{ display: block; min-width: 3px; height: 100%; }
+.perm-tree-mstatus-mixseg-habilitado{ background: #2e9e4f; }
+.perm-tree-mstatus-mixseg-inhabilitado{ background: #b06a6a; }
+.perm-tree-mstatus-mixseg-construccion{ background: #d99a00; }
+.perm-tree-mstatus-mixseg-mejoras{ background: #3b78c9; }
+body.dark-mode .perm-tree-mstatus-mixseg-habilitado{ background: #4fc277; }
+body.dark-mode .perm-tree-mstatus-mixseg-inhabilitado{ background: #cf8d8d; }
+body.dark-mode .perm-tree-mstatus-mixseg-construccion{ background: #e9b53a; }
+body.dark-mode .perm-tree-mstatus-mixseg-mejoras{ background: #6aa0e6; }
+.perm-tree-mstatus-mixcap{
+    font-size: 0.66rem;
+    line-height: 1.15;
+    text-align: center;
+    color: var(--color-text-muted, #6b7580);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+/* Pantalla angosta: el Estatus se abrevia (✓ ✕ −) y la columna queda de unos 50px; ahí el conteo escrito no cabe, así que se oculta y el detalle queda en
+   la barrita de colores y en el texto emergente del selector («Mixto: …»). */
+.perm-tree-mstatus-status-cell:has(> .perm-tree-mstatus-nested){ container-type: inline-size; }
+@container (max-width: 9rem){
+    .perm-tree-mstatus-mixcap{ display: none; }
+}
+.perm-tree-mstatus-pending-dot{
+    position: absolute;
+    left: -0.55rem;
+    top: 0.45rem;
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: 50%;
+    background: #e08a00;
+}
+/* Aviso antes de cambiar un nivel con cosas adentro. */
+.perm-tree-nested-chips{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.4rem 0 1rem;
+}
+.perm-tree-nested-chip{
+    padding: 0.2rem 0.6rem;
+    border-radius: 1rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+/* Texto solo para lectores de pantalla (anuncia el cambio hecho). */
+.perm-tree-sr-live{
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+}
+
 /* "¿Qué Estatus puede ver?" chip row -- see VisibleStatusesChips.js. Same 4
    colors as .perm-tree-mstatus-select-* right above (this IS that same
    Estatus vocabulary, just answering "who sees it" instead of "what is
