@@ -1381,14 +1381,14 @@ function openAddedDialog(editId, opts) {
     const draft = editing
         ? { name: editing.name, cls: editing.cls || '', decimals: editing.decimals, steps: editing.steps ? editing.steps.map(toDraftStep) : [], expr: editing.expr || null }
         : { name: '', cls: '', decimals: 1, steps: [{ op: 'start', kind: 'col', col: first ? first.key : '', value: '' }], expr: null }; // expr: la fórmula libre (no cabe en pasos); si hay, manda sobre los pasos
-    let touchedName = !!editing;
-    const html = `<h3>${esc(t(editing ? 'main.anAddedEditTitle' : 'main.anAddedTitle'))}</h3>
+    const hooks = {}; // lo arma setup() cuando la ventana ya existe: toDef (la columna lista para guardar o null), fxMsg (lo que no se entendió de la fórmula escrita) y formula (el texto de la fórmula de Excel)
+    // Las 4 pestañas del diseño B (Daniel, 2026-12-07, etapa 2b): Crear · Pasos · Formato · Previsualización (el marco es frameModal, el mismo de comentarios y selección)
+    const pane0 = `${frameTypeLine('calc', 'op')}
         <div class="an-f2">
             <div><label for="an-ad-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-ad-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
             <div><label for="an-ad-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-ad-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-ad-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-ad-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
-            <div><label for="an-ad-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-ad-dec" data-help-key="analisis_addDec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
-        </div>
-        <div class="reg-tabs an-ad-tabs" role="tablist" aria-label="${esc(t('main.anAdModeLabel'))}" data-help-key="anFormulaTab">
+        </div>`;
+    const pane1 = `<div class="reg-tabs an-ad-tabs" role="tablist" aria-label="${esc(t('main.anAdModeLabel'))}" data-help-key="anFormulaTab">
             <button type="button" class="reg-tab reg-tab-on" role="tab" id="an-ad-tab-steps" data-an-adtab="steps" data-help-key="anFormulaTab" aria-selected="true" aria-controls="an-ad-pane-steps">${esc(t('main.anAdTabSteps'))}</button>
             <button type="button" class="reg-tab" role="tab" id="an-ad-tab-fx" data-an-adtab="fx" data-help-key="anFormulaTab" aria-selected="false" aria-controls="an-ad-pane-fx">${esc(t('main.anAdTabFx'))}</button>
         </div>
@@ -1406,13 +1406,17 @@ function openAddedDialog(editId, opts) {
             </div>
         </div>
         <p class="reg-field-label">${esc(t('main.anFormulaExcel'))}</p>
-        <div class="an-formula" id="an-ad-formula">—</div>
+        <div class="an-formula" id="an-ad-formula">—</div>`;
+    const pane2 = `<div class="an-f2">
+            <div><label for="an-ad-dec">${esc(t('main.anAddedFormat'))}</label><select id="an-ad-dec" data-help-key="analisis_addDec"><option value="">${esc(t('main.anFmtAuto'))}</option>${[0, 1, 2, 3, 4].map((n) => `<option value="${n}">${esc(t('main.anFmtDecimals', { n }))}</option>`).join('')}</select></div>
+        </div>
+        <p class="admin-hint an-fd-willmake" data-help-key="analisis_addDec">${esc(t('main.anOpFmtHint'))}</p>`;
+    const pane3 = `<p class="reg-field-label">${esc(t('main.an2Preview'))}</p>
         <div id="an-ad-preview"></div>
-        <p class="admin-error" id="an-ad-error" role="alert" hidden></p>
-        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
-    modal(html, (overlay, close) => {
-        wireBack(overlay, close, opts);
-        const $ = (sel) => overlay.querySelector(sel);
+        <div class="an-fd-sum" id="an-ad-sum" data-help-key="anFdSummary"></div>`;
+    const setup = (api) => {
+        const overlay = api.overlay;
+        const $ = api.$;
         $('#an-ad-dec').value = draft.decimals === null || draft.decimals === undefined ? '' : String(draft.decimals);
         let mode = 'steps'; let fxError = ''; // «Paso a paso» o «Fórmula»: la pestaña que está puesta es la que manda; fxError = lo que no se entendió de la fórmula escrita
         const letterKeys = new Map(pickable.map((c) => [c.letter, c.key]));
@@ -1458,6 +1462,7 @@ function openAddedDialog(editId, opts) {
             if (r.err) { fxError = fxErrorText(r.err); msg.textContent = fxError; box.classList.add('an-fx-bad'); box.setAttribute('aria-invalid', 'true'); return; }
             fxError = ''; msg.textContent = ''; box.classList.remove('an-fx-bad'); box.removeAttribute('aria-invalid');
             if (r.expr) draft.expr = r.expr; else { draft.expr = null; draft.steps = r.steps.map(toDraftStep); } // cabe en pasos → pasos de siempre; si no → fórmula libre
+            stepsBadge();
         };
         const setMode = (next) => {
             if (next === mode) return;
@@ -1468,7 +1473,9 @@ function openAddedDialog(editId, opts) {
             if (mode === 'fx') $('#an-ad-fx').focus();
         };
         const colSelect = (value, field, stepIndex, withValue) => `<select data-st="${stepIndex}" data-f="${field}" data-help-key="analisis_opStepPick" aria-label="${esc(t('main.anBkColumn'))}">${pickable.map((c) => `<option value="${esc(c.key)}"${value === c.key ? ' selected' : ''}>${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}${withValue ? `<option value="__value"${value === '__value' ? ' selected' : ''}>${esc(t('main.anArgValue'))}</option>` : ''}</select>`;
+        const stepsBadge = () => api.badge(draft.expr ? null : draft.steps.length); // el numerito de la pestaña «Pasos»: cuántos pasos lleva (nada si es una fórmula libre)
         const drawSteps = () => {
+            stepsBadge();
             $('[data-an-addstep]').parentElement.hidden = !!draft.expr;
             if (draft.expr) { $('#an-ad-steps').innerHTML = `<p class="an-fx-note">${esc(t('main.anFxNoStepsView'))}</p>`; return; }
             $('#an-ad-steps').innerHTML = draft.steps.map((s, i) => {
@@ -1497,6 +1504,9 @@ function openAddedDialog(editId, opts) {
             }
             return { id: editing ? editing.id : undefined, kind: 'op', name: draft.name.trim(), cls: draft.cls.trim(), color: colorFor(draft.cls.trim()), decimals: draft.decimals, steps };
         };
+        hooks.toDef = toDef;
+        hooks.fxMsg = () => (mode === 'fx' && fxError ? fxError : '');
+        hooks.formula = () => ($('#an-ad-formula').textContent || '—');
         // la fórmula y los primeros renglones los calcula el servidor (el mismo cálculo de siempre): se pide un momento después del último cambio
         let timer = null; let seq = 0;
         const preview = () => {
@@ -1520,14 +1530,14 @@ function openAddedDialog(editId, opts) {
         if (draft.expr) setMode('fx'); // una fórmula libre guardada se abre en «Fórmula»: no se ve en pasos
         overlay.addEventListener('input', (event) => {
             const el = event.target;
-            if (el.id === 'an-ad-name') { draft.name = el.value; touchedName = true; return; }
+            if (el.id === 'an-ad-name') { draft.name = el.value; preview(); return; } // la vista previa lleva el nombre en su encabezado
             if (el.id === 'an-ad-cls') { draft.cls = el.value; return; }
             if (el.id === 'an-ad-fx') { applyFx(el.value); preview(); return; }
             if (el.dataset && el.dataset.f === 'value') { draft.steps[Number(el.dataset.st)].value = el.value; preview(); }
         });
         overlay.addEventListener('change', (event) => {
             const el = event.target;
-            if (el.id === 'an-ad-dec') { draft.decimals = el.value === '' ? null : Number(el.value); return; }
+            if (el.id === 'an-ad-dec') { draft.decimals = el.value === '' ? null : Number(el.value); preview(); return; } // la vista previa se ve con esos decimales
             if (el.id === 'an-ad-cls') { draft.cls = el.value; return; }
             if (el.id === 'an-ad-fx-col' || el.id === 'an-ad-fx-fn') { // «Insertar columna / función»: se escribe en la fórmula donde está el cursor
                 const box = $('#an-ad-fx'); const text = el.id === 'an-ad-fx-fn' ? `${el.value}(` : el.value; el.value = '';
@@ -1550,16 +1560,32 @@ function openAddedDialog(editId, opts) {
             if (event.target.closest('[data-an-addstep]')) { draft.steps.push({ op: 'add', kind: 'value', col: '', value: '' }); drawSteps(); preview(); return; }
             if (del) { draft.steps.splice(Number(del.dataset.anDelstep), 1); drawSteps(); preview(); }
         });
-        $('[data-an-go]').addEventListener('click', async () => {
-            const err = (text) => { const el = $('#an-ad-error'); el.textContent = text; el.hidden = !text; };
-            const def = toDef();
-            if (!draft.name.trim()) return err(t('main.anErr_ADDED_NAME'));
-            if (!def) return err(mode === 'fx' && fxError ? fxError : t('main.anErr_ADDED_STEPS'));
-            if (!editing && added.length >= 40) return err(t('main.anErr_ADDED_TOO_MANY'));
+        if (!editing) setTimeout(() => $('#an-ad-name').focus(), 0);
+    };
+    frameModal({
+        title: t(editing ? 'main.anAddedEditTitle' : 'main.anAddedTitle'),
+        dataLabel: t('main.anOpDataTab'), dataHelp: 'analisis_opTab1',
+        panes: [pane0, pane1, pane2, pane3],
+        editing, opts,
+        // no se pasa de pestaña (ni se guarda) si falta el nombre, si los pasos no están completos o si la fórmula escrita no se entiende
+        guard: (n) => {
+            if (n >= 1 && !draft.name.trim()) return { tab: 0, msg: t('main.anErr_ADDED_NAME') };
+            if (n >= 2 && !hooks.toDef()) return { tab: 1, msg: hooks.fxMsg() || t('main.anErr_ADDED_STEPS') };
+            if (n >= 3 && !editing && added.length >= 40) return { tab: 0, msg: t('main.anErr_ADDED_TOO_MANY') };
+            return null;
+        },
+        onShow: (n, api) => {
+            if (n !== 3 || !hooks.toDef) return;
+            const decimals = draft.decimals === null || draft.decimals === undefined ? t('main.anFmtAuto') : t('main.anFmtDecimals', { n: draft.decimals });
+            const rows = [[t('main.anCgSumType'), `${t('main.anAcG_calc')} › ${t('main.anAcK_op')}`], [t('main.anCgSumName'), draft.name.trim() || '—'], [t('main.anAddedClass'), draft.cls.trim() || t('main.anAddedClassNone')], [t('main.anAddedFormat'), decimals], [t('main.anAdTabFx'), hooks.formula()]];
+            api.$('#an-ad-sum').innerHTML = `<p class="reg-field-label">${esc(t('main.anFdSumTitle'))} <small>${esc(t('main.anFdSumHint'))}</small></p><dl class="an-fd-sumlist">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
+        },
+        ready: setup,
+        save: async () => {
+            const def = hooks.toDef();
             const next = editing ? added.map((a) => (a.id === editing.id ? def : a)) : [...added, { ...def, id: `a${Date.now().toString(36)}` }];
-            try { await saveAdded(next); close(); } catch (e) { err(errorText(e.body)); }
-        });
-        if (!touchedName) setTimeout(() => $('#an-ad-name').focus(), 0);
+            await saveAdded(next);
+        }
     });
 }
 

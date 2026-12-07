@@ -6786,6 +6786,8 @@
     "anCmWho": "Quien tenga el permiso «Comentar en el análisis» del árbol.",
     "anCgNoFmt": "Esta columna no lleva formato",
     "anCgNoFmtHint": "Se ve tal como se escribe o se elige.",
+    "anOpDataTab": "Pasos",
+    "anOpFmtHint": "Cuántos decimales se ven en el resultado de esta operación. Solo cambia cómo se ve, no el cálculo.",
     "anCgPrevLater": "Los renglones se llenan después, en el análisis En vivo.",
     "anCgSumType": "Tipo",
     "anCgSumName": "Nombre",
@@ -20382,6 +20384,10 @@
     "analisis_slTab1": {
       "what": "Segunda pestaña de la lista para elegir: las opciones (de 1 a 12), cada una con su color. El numerito dice cuántas hay; un «!» avisa que falta una o que dos se llaman igual.",
       "example": "escribes Pendiente, En proceso y Listo."
+    },
+    "analisis_opTab1": {
+      "what": "Segunda pestaña de la operación: los pasos de arriba abajo (o la fórmula escrita como en Excel). El numerito dice cuántos pasos lleva; un «!» avisa que falta una columna o un número, o que la fórmula no se entiende.",
+      "example": "empiezas con la columna Consumo y le agregas el paso × 12."
     },
     "analisis_fdNext": {
       "what": "Pasa a la siguiente pestaña. No avanza si falta el valor (al salir de «Crear») o alguna llave (al salir de «Datos de relación»): se queda en esa pestaña y lo dice.",

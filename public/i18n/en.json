@@ -6787,6 +6787,8 @@
     "anCmWho": "Anyone with the “Comment on the analysis” permission in the tree.",
     "anCgNoFmt": "This column has no format",
     "anCgNoFmtHint": "It shows exactly as it is typed or chosen.",
+    "anOpDataTab": "Steps",
+    "anOpFmtHint": "How many decimals the result of this operation shows. It only changes how it looks, not the calculation.",
     "anCgPrevLater": "The rows are filled in later, in the Live analysis.",
     "anCgSumType": "Type",
     "anCgSumName": "Name",
@@ -20382,6 +20384,10 @@
     "analisis_slTab1": {
       "what": "Second tab of the pick list: the options (1 to 12), each with its own color. The little number says how many there are; a “!” warns that one is missing or that two have the same name.",
       "example": "you type Pending, In progress and Done."
+    },
+    "analisis_opTab1": {
+      "what": "Second tab of the operation: the steps from top to bottom (or the formula typed as in Excel). The little number says how many steps there are; a “!” warns that a column or number is missing, or that the formula is not understood.",
+      "example": "you start with the Consumption column and add the step × 12."
     },
     "analisis_fdNext": {
       "what": "Moves to the next tab. It does not move on if the value is missing (leaving “Create”) or a key is missing (leaving “Relation data”): it stays on that tab and says so.",
