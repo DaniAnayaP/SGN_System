@@ -6779,6 +6779,14 @@
     "anAcK_select": "Una lista para elegir",
     "anAcKH_select": "Escribes las opciones y cada renglón elige una.",
     "anAcPick": "Elige cómo se arma la columna.",
+    "anAcType": "Tipo: {type}",
+    "anCmTabWho": "Quién escribe",
+    "anCmWho": "Quien tenga el permiso «Comentar en el análisis» del árbol.",
+    "anCgNoFmt": "Esta columna no lleva formato",
+    "anCgNoFmtHint": "Se ve tal como se escribe o se elige.",
+    "anCgPrevLater": "Los renglones se llenan después, en el análisis En vivo.",
+    "anCgSumType": "Tipo",
+    "anCgSumName": "Nombre",
     "anAddedTitle": "Agregar columna › Operación",
     "anAddedEditTitle": "Editar columna agregada",
     "anAddedClass": "Clasificación",
@@ -20336,6 +20344,34 @@
     "analisis_addBack": {
       "what": "Regresa a las dos preguntas («¿De dónde sale el dato?» y «¿Cómo?») sin cerrar nada, por si quieres otro tipo de columna.",
       "example": "elegiste «Reglas» y mejor quieres una operación: tocas Atrás y cambias de idea."
+    },
+    "analisis_cgTab0": {
+      "what": "Primera pestaña: el nombre de la columna (obligatorio) y su clasificación, que la agrupa bajo una banda de color. Arriba dice qué tipo de columna estás creando; con «‹ Atrás» cambias de idea y eliges otro tipo.",
+      "example": "la llamas «Prioridad» y tocas Siguiente."
+    },
+    "analisis_cgTab2": {
+      "what": "Tercera pestaña: cómo se ve la columna. Las columnas que escribe o elige la gente (comentarios y listas para elegir) no llevan formato: se ven tal como se escriben o se eligen.",
+      "example": "en una lista para elegir ves «Esta columna no lleva formato» y sigues a Previsualización."
+    },
+    "analisis_cgTab3": {
+      "what": "Cuarta pestaña: los primeros renglones del análisis con la columna nueva y un resumen de lo que se va a agregar. Aquí está el botón «Agregar columna»; al editar se llama «Guardar cambios» y está en todas las pestañas.",
+      "example": "revisas el resumen y tocas Agregar columna."
+    },
+    "analisis_cgBack": {
+      "what": "Regresa a la pestaña anterior sin perder lo que escribiste. En la primera pestaña regresa a las dos preguntas de «＋ Agregar columna» con lo que ya habías elegido.",
+      "example": "estás en Previsualización y vuelves a Opciones para agregar una más."
+    },
+    "analisis_cgNext": {
+      "what": "Pasa a la siguiente pestaña. No avanza si falta el nombre de la columna o, en una lista para elegir, si no hay al menos una opción o dos se llaman igual: se queda en esa pestaña, la marca con un «!» y lo dice.",
+      "example": "escribiste el nombre y tocas Siguiente para ver las opciones."
+    },
+    "analisis_cmTab1": {
+      "what": "Segunda pestaña de la columna de comentarios: explica cómo funciona (varios comentarios por renglón, con tu nombre y la hora, ligados a la llave del renglón) y quién puede escribir. No hay nada que llenar aquí.",
+      "example": "ves que escribe quien tenga el permiso «Comentar en el análisis»."
+    },
+    "analisis_slTab1": {
+      "what": "Segunda pestaña de la lista para elegir: las opciones (de 1 a 12), cada una con su color. El numerito dice cuántas hay; un «!» avisa que falta una o que dos se llaman igual.",
+      "example": "escribes Pendiente, En proceso y Listo."
     },
     "analisis_fdNext": {
       "what": "Pasa a la siguiente pestaña. No avanza si falta el valor (al salir de «Crear») o alguna llave (al salir de «Datos de relación»): se queda en esa pestaña y lo dice.",

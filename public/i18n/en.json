@@ -6780,6 +6780,14 @@
     "anAcK_select": "A list to choose from",
     "anAcKH_select": "You write the options and each row picks one.",
     "anAcPick": "Choose how the column is built.",
+    "anAcType": "Type: {type}",
+    "anCmTabWho": "Who writes",
+    "anCmWho": "Anyone with the “Comment on the analysis” permission in the tree.",
+    "anCgNoFmt": "This column has no format",
+    "anCgNoFmtHint": "It shows exactly as it is typed or chosen.",
+    "anCgPrevLater": "The rows are filled in later, in the Live analysis.",
+    "anCgSumType": "Type",
+    "anCgSumName": "Name",
     "anAddedTitle": "Add column › Operation",
     "anAddedEditTitle": "Edit added column",
     "anAddedClass": "Classification",
@@ -20336,6 +20344,34 @@
     "analisis_addBack": {
       "what": "Goes back to the two questions (“Where does the data come from?” and “How?”) without closing anything, in case you want another type of column.",
       "example": "you chose “Rules” and would rather have an operation: you tap Back and change your mind."
+    },
+    "analisis_cgTab0": {
+      "what": "First tab: the column name (required) and its classification, which groups it under a colored band. At the top it says which type of column you are creating; with “‹ Back” you change your mind and pick another type.",
+      "example": "you call it “Priority” and tap Next."
+    },
+    "analisis_cgTab2": {
+      "what": "Third tab: how the column looks. Columns that people type or choose (comments and pick lists) have no format: they show exactly as they are typed or chosen.",
+      "example": "on a pick list you see “This column has no format” and go on to Preview."
+    },
+    "analisis_cgTab3": {
+      "what": "Fourth tab: the first rows of the analysis with the new column and a summary of what will be added. The “Add column” button is here; when editing it is called “Save changes” and is on every tab.",
+      "example": "you review the summary and tap Add column."
+    },
+    "analisis_cgBack": {
+      "what": "Goes back to the previous tab without losing what you typed. On the first tab it goes back to the two questions of “＋ Add column” with what you had already chosen.",
+      "example": "you are on Preview and go back to Options to add one more."
+    },
+    "analisis_cgNext": {
+      "what": "Moves to the next tab. It does not move on if the column name is missing or, on a pick list, if there is not at least one option or two have the same name: it stays on that tab, marks it with a “!” and says so.",
+      "example": "you typed the name and tap Next to see the options."
+    },
+    "analisis_cmTab1": {
+      "what": "Second tab of the comments column: it explains how it works (several comments per row, with your name and the time, tied to the row key) and who can write. There is nothing to fill in here.",
+      "example": "you see that anyone with the “Comment on the analysis” permission can write."
+    },
+    "analisis_slTab1": {
+      "what": "Second tab of the pick list: the options (1 to 12), each with its own color. The little number says how many there are; a “!” warns that one is missing or that two have the same name.",
+      "example": "you type Pending, In progress and Done."
     },
     "analisis_fdNext": {
       "what": "Moves to the next tab. It does not move on if the value is missing (leaving “Create”) or a key is missing (leaving “Relation data”): it stays on that tab and says so.",

@@ -280,6 +280,86 @@ function modal(html, onReady) {
 // «‹ Atrás» de las ventanas que se abren desde «＋ Agregar columna» (AnAgregarColumna.js): al crear una columna (no al editarla) vuelve a las dos preguntas con lo ya elegido
 const backBtn = (opts, editing) => (!editing && opts && typeof opts.onBack === 'function' ? `<button type="button" class="btn btn-secondary" data-an-back data-help-key="analisis_addBack">${esc(t('main.anNwBack'))}</button>` : '');
 const wireBack = (overlay, close, opts) => { const b = overlay.querySelector('[data-an-back]'); if (b && opts && typeof opts.onBack === 'function') b.addEventListener('click', () => { close(); opts.onBack(); }); };
+// La ventana de 4 pestañas del diseño B (Daniel, 2026-12-07, «＋ Agregar columna»): Crear · <datos del tipo> · Formato · Previsualización, la misma para cada tipo de columna agregada
+// (la usan comentarios y selección; operación, reglas y grupo de columnas pasan después). Es el mismo armazón de «De un archivo» (AnArchivoDialog.js): título y pestañas fijos arriba, botones abajo.
+//   · Al CREAR: «‹ Atrás» (en la primera pestaña vuelve a las dos preguntas de «＋ Agregar columna»), «Siguiente ›» y «Agregar columna» solo en la última pestaña.
+//   · Al EDITAR: se abre en la pestaña de datos, el tipo ya no se cambia y «Guardar cambios» está en todas las pestañas.
+// cfg: title, dataLabel (nombre de la pestaña de datos), dataHelp (su ayuda), panes (4 trozos de HTML), editing, opts ({ onBack }), guard(n) → { tab, msg } | null (se llama al pasar a la pestaña n; con n = 3 es la revisión
+// final antes de guardar), onShow(n), ready(api) (api: overlay, close, $, $$, err, show, warn, badge, step), save() (async: guarda; la ventana se cierra si no lanza).
+function frameModal(cfg) {
+    const { editing, opts } = cfg;
+    const onBack = !editing && opts && typeof opts.onBack === 'function' ? opts.onBack : null;
+    const tabBtn = (n, label, help, extra = '') => `<button type="button" class="an-ftab${n === 0 ? ' is-fixed' : ''}" role="tab" data-fd-tab="${n}" data-help-key="${help}"><span class="an-fnm">${esc(label)}</span>${extra}</button>`;
+    const html = `<h3>${esc(cfg.title)}</h3>
+        <div class="an-ftabs an-nw-tabs" role="tablist">${tabBtn(0, t('main.anFdTabCreate'), 'analisis_cgTab0')}<span class="an-ftabs-sep"></span>${tabBtn(1, cfg.dataLabel, cfg.dataHelp, '<small data-fd-keyn hidden></small>')}${tabBtn(2, t('main.anFdTabFormat'), 'analisis_cgTab2')}${tabBtn(3, t('main.anFdTabPreview'), 'analisis_cgTab3')}</div>
+        <div id="fd-body" class="an-fd">${cfg.panes.map((p, i) => `<div class="an-nw-pane" data-fd-pane="${i}" hidden>${p}</div>`).join('')}</div>
+        <div class="an-fd-foot"><p class="admin-error" id="fd-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-fd-back data-help-key="analisis_cgBack" hidden>${esc(t('main.anNwBack'))}</button><button type="button" class="btn" data-fd-next data-help-key="analisis_cgNext" hidden>${esc(t('main.anNwNext'))}</button><button type="button" class="btn" data-an-go data-help-key="analisis_addGo" hidden>${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div></div>`;
+    modal(html, (overlay, close) => {
+        overlay.querySelector('.exp-panel').classList.add('an-fd-panel');
+        const $ = (sel) => overlay.querySelector(sel);
+        const $$ = (sel) => [...overlay.querySelectorAll(sel)];
+        // el título y las pestañas quedan fijos arriba al bajar por la ventana: el «top» de las pestañas es la altura del título menos el relleno de la ventana (1.5rem)
+        const head = $('.exp-panel > h3'); const strip = $('.an-nw-tabs');
+        if (head && strip) { const fit = () => { strip.style.top = `calc(${head.offsetHeight}px - 1.5rem)`; }; fit(); if (window.ResizeObserver) new ResizeObserver(fit).observe(head); }
+        let step = 0;
+        const err = (text) => { const el = $('#fd-error'); el.textContent = text; el.hidden = !text; };
+        const warn = (n, on) => { const b = $(`[data-fd-tab="${n}"]`); if (b) b.classList.toggle('is-warn', !!on); }; // el «!» de la pestaña donde falta algo
+        const badge = (value) => { const el = $('[data-fd-keyn]'); if (!el) return; el.textContent = value === null || value === undefined ? '' : String(value); el.hidden = el.textContent === ''; }; // el numerito de la pestaña de datos
+        const api = { overlay, close, $, $$, err, warn, badge, show: null, step: () => step };
+        function show(n) {
+            step = n;
+            $$('[data-fd-pane]').forEach((p) => { p.hidden = Number(p.dataset.fdPane) !== n; });
+            $$('[data-fd-tab]').forEach((b) => { const on = Number(b.dataset.fdTab) === n; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+            const on = strip && strip.querySelector('.an-ftab.is-on'); // en una pantalla angosta la tira se desplaza de lado: la pestaña de ahora se deja a la vista
+            if (on && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = Math.max(0, on.offsetLeft - 24);
+            $('[data-fd-back]').hidden = !!editing || (n === 0 && !onBack);
+            $('[data-fd-next]').hidden = !!editing || n === 3;
+            $('[data-an-go]').hidden = !editing && n !== 3;
+            err('');
+            if (cfg.onShow) cfg.onShow(n, api);
+        }
+        api.show = show;
+        // no se pasa a otra pestaña (ni se guarda) si falta algo: se va a la pestaña que falta y lo dice
+        const check = (n) => {
+            const bad = cfg.guard ? cfg.guard(n) : null;
+            if (!bad) return true;
+            warn(bad.tab, true); show(bad.tab); err(bad.msg);
+            return false;
+        };
+        $$('[data-fd-tab]').forEach((b) => b.addEventListener('click', () => { const n = Number(b.dataset.fdTab); if (n === step) return; if (n < step || check(n)) show(n); }));
+        $('[data-fd-next]').addEventListener('click', () => { const n = step + 1; if (check(n)) show(n); });
+        $('[data-fd-back]').addEventListener('click', () => { if (step === 0 && onBack) { close(); onBack(); } else show(step - 1); });
+        const clearWarn = (event) => { const pane = event.target.closest && event.target.closest('[data-fd-pane]'); if (pane) warn(Number(pane.dataset.fdPane), false); };
+        overlay.addEventListener('input', clearWarn);
+        overlay.addEventListener('click', clearWarn);
+        $('[data-an-go]').addEventListener('click', async (event) => {
+            const btn = event.currentTarget;
+            err('');
+            if (!check(3)) return;
+            btn.disabled = true;
+            try { await cfg.save(); close(); } catch (e) { btn.disabled = false; err(errorText(e.body)); }
+        });
+        show(editing ? 1 : 0);
+        if (cfg.ready) cfg.ready(api);
+    });
+}
+// «Previsualización» de un tipo que se llena después (comentarios, selección): los primeros renglones del análisis con la columna nueva aún vacía y el «Resumen» (solo lectura) de lo que se va a agregar
+function framePreview({ name, cell, rows }) {
+    const d = st.data;
+    const keyIdx = [];
+    if (d && d.columns && d.rows) d.columns.forEach((c, i) => { if (c.group === 'reference' && c.isKey && keyIdx.length < 2) keyIdx.push(i); });
+    const table = keyIdx.length
+        ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr>${keyIdx.map((i) => `<th>${esc(columnTitle(d.columns[i]))}</th>`).join('')}<th>${esc(name)}</th></tr></thead><tbody>${d.rows.slice(0, 3).map((r) => `<tr>${keyIdx.map((i) => `<td>${esc(r[i] === null || r[i] === undefined ? '' : String(r[i]))}</td>`).join('')}<td>${cell}</td></tr>`).join('')}</tbody></table></div>`
+        : '';
+    return `<p class="admin-hint an-fd-willmake" data-help-key="analisis_cgTab3">${esc(t('main.anCgPrevLater'))}</p>
+        <p class="reg-field-label">${esc(t('main.an2Preview'))}</p>${table}
+        <div class="an-fd-sum"><p class="reg-field-label">${esc(t('main.anFdSumTitle'))} <small>${esc(t('main.anFdSumHint'))}</small></p><dl class="an-fd-sumlist">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`;
+}
+// «Formato» de los tipos que no llevan (comentarios, selección)
+const frameNoFormat = () => `<p class="admin-hint an-fd-willmake" data-help-key="analisis_cgTab2"><b>${esc(t('main.anCgNoFmt'))}</b><br>${esc(t('main.anCgNoFmtHint'))}</p>`;
+// la línea «Tipo: Que la gente lo llene › Comentarios que tú escribes» de la primera pestaña (el tipo se cambia con «‹ Atrás»)
+const frameTypeLine = (group, kind) => `<p class="admin-hint" data-help-key="analisis_cgTab0">${esc(t('main.anAcType', { type: `${t(`main.anAcG_${group}`)} › ${t(`main.anAcK_${kind}`)}` }))}</p>`;
 // «Cambiar nombre» (la misma ventana y el mismo PATCH que el lápiz de «Todos los análisis»): el nombre es obligatorio, hasta 80 letras y no puede repetirse. Se recarga la página para que el menú y la ruta traigan el nombre nuevo; los cambios de columnas sin aplicar se recuerdan en esta pestaña (restoreWork).
 function openRename() {
     if (!st.canCreate || !st.analysis) return;
@@ -2581,52 +2661,67 @@ function openSelectColumnDialog(editId, opts) {
     const editing = editId ? added.find((a) => a.id === editId) : null;
     const COLORS = ['gris', 'azul', 'verde', 'ambar', 'rojo', 'morado'];
     const draft = { name: editing ? editing.name : '', cls: editing ? (editing.cls || '') : '', options: (editing ? editing.options : []).map((o) => ({ ...o })) };
-    const html = `<h3>${esc(t(editing ? 'main.anSelEditTitle' : 'main.anSelTitle'))}</h3>
+    let ov = null;
+    const nameNow = () => (ov ? ov.querySelector('#an-sl-name').value.trim() : draft.name);
+    const clsNow = () => (ov ? ov.querySelector('#an-sl-cls').value.trim() : draft.cls);
+    const cleanOptions = () => draft.options.map((o) => ({ id: o.id, t: o.t.trim(), c: o.c })).filter((o) => o.t);
+    const optionsProblem = () => { const options = cleanOptions(); if (!options.length) return t('main.anErr_ADDED_OPTIONS'); return new Set(options.map((o) => o.t.toLowerCase())).size !== options.length ? t('main.anSelDup') : ''; };
+    const pane0 = `${frameTypeLine('gente', 'select')}
         <div class="an-f2">
             <div><label for="an-sl-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-sl-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
             <div><label for="an-sl-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-sl-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-sl-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-sl-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
-        </div>
-        <div class="an-sl-opts-box"><label>${esc(t('main.anSelOptions'))}</label><div class="an-sl-opts" id="an-sl-opts"></div>
-            <div class="an-sl-add"><input type="text" id="an-sl-new" data-help-key="analisis_slNew" maxlength="30" autocomplete="off" placeholder="${esc(t('main.anSelOptionPh'))}" aria-label="${esc(t('main.anSelOptionPh'))}"><button type="button" class="btn btn-secondary an-sm" id="an-sl-addb" data-help-key="analisis_slAdd">${esc(t('main.anSelAdd'))}</button></div></div>
-        <p class="admin-error" id="an-sl-error" role="alert" hidden></p>
-        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
-    modal(html, (overlay, close) => {
-        wireBack(overlay, close, opts);
-        const $ = (sel) => overlay.querySelector(sel);
-        const err = (text) => { const el = $('#an-sl-error'); el.textContent = text; el.hidden = !text; };
-        const draw = () => {
-            $('#an-sl-opts').innerHTML = draft.options.map((o, i) => `<div class="an-sl-opt"><button type="button" class="an-sl-dot" data-sl-color="${i}" data-help-key="analisis_slColor" style="background:${SELECT_HEX[o.c] || SELECT_HEX.gris}" title="${esc(t('main.anSelColor'))}" aria-label="${esc(t('main.anSelColor'))}"></button><input type="text" data-sl-text="${i}" data-help-key="analisis_slText" maxlength="30" value="${esc(o.t)}" aria-label="${esc(t('main.anSelOptionN', { n: i + 1 }))}"><button type="button" class="an-sl-x" data-sl-del="${i}" data-help-key="analisis_slDel" aria-label="${esc(t('main.anSelRemove'))}" title="${esc(t('main.anSelRemove'))}">×</button></div>`).join('');
-        };
-        const addOption = () => {
-            const input = $('#an-sl-new'); const text = input.value.trim();
-            if (!text) return;
-            if (draft.options.length >= 12) return err(t('main.anErr_ADDED_OPTIONS'));
-            if (draft.options.some((o) => o.t.toLowerCase() === text.toLowerCase())) return err(t('main.anSelDup'));
-            let id; do { id = `o${Math.random().toString(36).slice(2, 7)}`; } while (draft.options.some((o) => o.id === id));
-            draft.options.push({ id, t: text, c: COLORS[draft.options.length % COLORS.length] });
-            input.value = ''; err(''); draw(); input.focus();
-        };
-        overlay.addEventListener('click', (event) => {
-            const dot = event.target.closest('[data-sl-color]'); const del = event.target.closest('[data-sl-del]');
-            if (dot) { const o = draft.options[Number(dot.dataset.slColor)]; o.c = COLORS[(COLORS.indexOf(o.c) + 1) % COLORS.length]; draw(); }
-            else if (del) { draft.options.splice(Number(del.dataset.slDel), 1); draw(); }
-        });
-        overlay.addEventListener('input', (event) => { const i = event.target.dataset && event.target.dataset.slText; if (i !== undefined && draft.options[Number(i)]) draft.options[Number(i)].t = event.target.value; });
-        $('#an-sl-addb').addEventListener('click', addOption);
-        $('#an-sl-new').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); addOption(); } });
-        draw();
-        setTimeout(() => $('#an-sl-name').focus(), 0);
-        $('[data-an-go]').addEventListener('click', async () => {
-            const name = $('#an-sl-name').value.trim(); const cls = $('#an-sl-cls').value.trim();
-            if (!name) return err(t('main.anErr_ADDED_NAME'));
-            if (!editing && added.length >= 40) return err(t('main.anErr_ADDED_TOO_MANY'));
-            const options = draft.options.map((o) => ({ id: o.id, t: o.t.trim(), c: o.c })).filter((o) => o.t);
-            if (!options.length) return err(t('main.anErr_ADDED_OPTIONS'));
-            if (new Set(options.map((o) => o.t.toLowerCase())).size !== options.length) return err(t('main.anSelDup'));
-            const def = { id: editing ? editing.id : `a${Date.now().toString(36)}`, kind: 'select', name, cls, color: cls ? colorOfClass(cls, editing) : null, decimals: null, options };
+        </div>`;
+    const pane1 = `<div class="an-sl-opts-box"><label>${esc(t('main.anSelOptions'))}</label><div class="an-sl-opts" id="an-sl-opts"></div>
+            <div class="an-sl-add"><input type="text" id="an-sl-new" data-help-key="analisis_slNew" maxlength="30" autocomplete="off" placeholder="${esc(t('main.anSelOptionPh'))}" aria-label="${esc(t('main.anSelOptionPh'))}"><button type="button" class="btn btn-secondary an-sm" id="an-sl-addb" data-help-key="analisis_slAdd">${esc(t('main.anSelAdd'))}</button></div></div>`;
+    frameModal({
+        title: t(editing ? 'main.anSelEditTitle' : 'main.anSelTitle'),
+        dataLabel: t('main.anSelOptions'), dataHelp: 'analisis_slTab1',
+        panes: [pane0, pane1, frameNoFormat(), '<div id="an-cg-prev"></div>'],
+        editing, opts,
+        guard: (n) => {
+            if (n >= 1 && !nameNow()) return { tab: 0, msg: t('main.anErr_ADDED_NAME') };
+            if (n >= 2 && optionsProblem()) return { tab: 1, msg: optionsProblem() };
+            if (n >= 3 && !editing && added.length >= 40) return { tab: 0, msg: t('main.anErr_ADDED_TOO_MANY') };
+            return null;
+        },
+        onShow: (n, api) => {
+            if (n !== 3 || !ov) return;
+            const options = cleanOptions();
+            api.$('#an-cg-prev').innerHTML = framePreview({ name: nameNow() || t('main.anColLabel'), cell: `<span class="an-dim">${esc(t('main.anSelPick'))}</span>`, rows: [[t('main.anCgSumType'), `${t('main.anAcG_gente')} › ${t('main.anAcK_select')}`], [t('main.anCgSumName'), nameNow() || '—'], [t('main.anAddedClass'), clsNow() || t('main.anAddedClassNone')], [t('main.anSelOptions'), options.map((o) => o.t).join(' · ') || '—']] });
+        },
+        ready: (api) => {
+            ov = api.overlay;
+            const { $, err, badge } = api;
+            const draw = () => {
+                $('#an-sl-opts').innerHTML = draft.options.map((o, i) => `<div class="an-sl-opt"><button type="button" class="an-sl-dot" data-sl-color="${i}" data-help-key="analisis_slColor" style="background:${SELECT_HEX[o.c] || SELECT_HEX.gris}" title="${esc(t('main.anSelColor'))}" aria-label="${esc(t('main.anSelColor'))}"></button><input type="text" data-sl-text="${i}" data-help-key="analisis_slText" maxlength="30" value="${esc(o.t)}" aria-label="${esc(t('main.anSelOptionN', { n: i + 1 }))}"><button type="button" class="an-sl-x" data-sl-del="${i}" data-help-key="analisis_slDel" aria-label="${esc(t('main.anSelRemove'))}" title="${esc(t('main.anSelRemove'))}">×</button></div>`).join('');
+                badge(draft.options.length || null);
+            };
+            const addOption = () => {
+                const input = $('#an-sl-new'); const text = input.value.trim();
+                if (!text) return;
+                if (draft.options.length >= 12) return err(t('main.anErr_ADDED_OPTIONS'));
+                if (draft.options.some((o) => o.t.toLowerCase() === text.toLowerCase())) return err(t('main.anSelDup'));
+                let id; do { id = `o${Math.random().toString(36).slice(2, 7)}`; } while (draft.options.some((o) => o.id === id));
+                draft.options.push({ id, t: text, c: COLORS[draft.options.length % COLORS.length] });
+                input.value = ''; err(''); draw(); input.focus();
+            };
+            api.overlay.addEventListener('click', (event) => {
+                const dot = event.target.closest('[data-sl-color]'); const del = event.target.closest('[data-sl-del]');
+                if (dot) { const o = draft.options[Number(dot.dataset.slColor)]; o.c = COLORS[(COLORS.indexOf(o.c) + 1) % COLORS.length]; draw(); }
+                else if (del) { draft.options.splice(Number(del.dataset.slDel), 1); draw(); }
+            });
+            api.overlay.addEventListener('input', (event) => { const i = event.target.dataset && event.target.dataset.slText; if (i !== undefined && draft.options[Number(i)]) draft.options[Number(i)].t = event.target.value; });
+            $('#an-sl-addb').addEventListener('click', addOption);
+            $('#an-sl-new').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); addOption(); } });
+            draw();
+            setTimeout(() => (editing ? $('#an-sl-new') : $('#an-sl-name')).focus(), 0);
+        },
+        save: async () => {
+            const name = nameNow(); const cls = clsNow();
+            const def = { id: editing ? editing.id : `a${Date.now().toString(36)}`, kind: 'select', name, cls, color: cls ? colorOfClass(cls, editing) : null, decimals: null, options: cleanOptions() };
             const next = editing ? added.map((a) => (a.id === editing.id ? def : a)) : [...added, def];
-            try { await saveAdded(next); close(); } catch (e) { err(errorText(e.body)); }
-        });
+            await saveAdded(next);
+        }
     });
 }
 function commentCellHtml(p, at, raw) {
@@ -2705,27 +2800,40 @@ function openCommentColumnDialog(editId, opts) {
     const editing = editId ? added.find((a) => a.id === editId) : null;
     const draft = { name: editing ? editing.name : '', cls: editing ? (editing.cls || '') : '' };
     const dup = st.design.dedupe === 'con';
-    const html = `<h3>${esc(t(editing ? 'main.anCmEditTitle' : 'main.anCmTitle'))}</h3>
-        <p class="admin-hint">${esc(t('main.anCmHint'))}</p>${dup ? `<p class="admin-hint an-cm-warn">${esc(t('main.anCmDupWarn'))}</p>` : ''}
+    let ov = null;
+    const nameNow = () => (ov ? ov.querySelector('#an-cm-name').value.trim() : draft.name);
+    const clsNow = () => (ov ? ov.querySelector('#an-cm-cls').value.trim() : draft.cls);
+    const pane0 = `${frameTypeLine('gente', 'comment')}
         <div class="an-f2">
             <div><label for="an-cm-name">${esc(t('main.anColLabel'))}</label><input type="text" id="an-cm-name" data-help-key="analisis_addName" maxlength="80" autocomplete="off" value="${esc(draft.name)}"></div>
             <div><label for="an-cm-cls">${esc(t('main.anAddedClass'))}</label><input type="text" id="an-cm-cls" data-help-key="anColClass" maxlength="40" autocomplete="off" list="an-cm-cls-list" placeholder="${esc(t('main.anAddedClassNone'))}" value="${esc(draft.cls)}"><datalist id="an-cm-cls-list">${classKnown().map((c) => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
-        </div>
-        <p class="admin-error" id="an-cm-cerror" role="alert" hidden></p>
-        <div class="admin-form-actions">${backBtn(opts, editing)}<button type="button" class="btn" data-an-go data-help-key="analisis_addGo">${esc(t(editing ? 'main.anAddedSave' : 'main.anAddedGo'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
-    modal(html, (overlay, close) => {
-        wireBack(overlay, close, opts);
-        const $ = (sel) => overlay.querySelector(sel);
-        setTimeout(() => $('#an-cm-name').focus(), 0);
-        $('[data-an-go]').addEventListener('click', async () => {
-            const err = (text) => { const el = $('#an-cm-cerror'); el.textContent = text; el.hidden = !text; };
-            const name = $('#an-cm-name').value.trim(); const cls = $('#an-cm-cls').value.trim();
-            if (!name) return err(t('main.anErr_ADDED_NAME'));
-            if (!editing && added.length >= 40) return err(t('main.anErr_ADDED_TOO_MANY'));
+        </div>`;
+    const pane1 = `<p class="admin-hint" data-help-key="analisis_cmTab1">${esc(t('main.anCmHint'))}</p>${dup ? `<p class="admin-hint an-cm-warn">${esc(t('main.anCmDupWarn'))}</p>` : ''}
+        <p class="reg-field-label" data-help-key="analisis_cmTab1">${esc(t('main.anCmTabWho'))}</p><p class="admin-hint">${esc(t('main.anCmWho'))}</p>`;
+    frameModal({
+        title: t(editing ? 'main.anCmEditTitle' : 'main.anCmTitle'),
+        dataLabel: t('main.anCmTabWho'), dataHelp: 'analisis_cmTab1',
+        panes: [pane0, pane1, frameNoFormat(), '<div id="an-cg-prev"></div>'],
+        editing, opts,
+        guard: (n) => {
+            if (n >= 1 && !nameNow()) return { tab: 0, msg: t('main.anErr_ADDED_NAME') };
+            if (n >= 3 && !editing && added.length >= 40) return { tab: 0, msg: t('main.anErr_ADDED_TOO_MANY') };
+            return null;
+        },
+        onShow: (n, api) => {
+            if (n !== 3 || !ov) return;
+            api.$('#an-cg-prev').innerHTML = framePreview({ name: nameNow() || t('main.anColLabel'), cell: `<span class="an-dim">${esc(t('main.anCmCount', { n: 0 }))}</span>`, rows: [[t('main.anCgSumType'), `${t('main.anAcG_gente')} › ${t('main.anAcK_comment')}`], [t('main.anCgSumName'), nameNow() || '—'], [t('main.anAddedClass'), clsNow() || t('main.anAddedClassNone')], [t('main.anCmTabWho'), t('main.anCmWho')]] });
+        },
+        ready: (api) => {
+            ov = api.overlay;
+            setTimeout(() => api.$('#an-cm-name').focus(), 0);
+        },
+        save: async () => {
+            const name = nameNow(); const cls = clsNow();
             const def = { id: editing ? editing.id : `a${Date.now().toString(36)}`, kind: 'comment', name, cls, color: cls ? colorOfClass(cls, editing) : null, decimals: null };
             const next = editing ? added.map((a) => (a.id === editing.id ? def : a)) : [...added, def];
-            try { await saveAdded(next); close(); } catch (e) { err(errorText(e.body)); }
-        });
+            await saveAdded(next);
+        }
     });
 }
 function drawAllFileRows() { drawFileRows(Infinity); return Promise.resolve(true); }
