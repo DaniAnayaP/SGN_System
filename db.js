@@ -11551,45 +11551,49 @@ function seedColumnSearchOptionGrants() {
 // screenPath = { sectionId, itemId, submenuPrefix } de la pantalla que se toma como "ya la tiene"; leafSubmenuIds = lo que se da (las hojas pueden estar en otra pantalla).
 // contractOnly = true: solo se agrega a lo contratado (planes, adicionales del cliente y giros), no a puestos ni usuarios. Sirve para una hoja que ESCRIBE datos: queda disponible para el cliente, pero
 // quien la reciba en su puesto o usuario lo decide el administrador desde el árbol.
-function seedLeavesForScreenHolders(seedKey, screenPath, leafSubmenuIds, label, { contractOnly = false } = {}) {
+// El cuerpo de la siembra para UNA pantalla, sin llave ni transacción (quien lo llama las pone): suma en `counts` lo insertado por tabla. Lo comparten seedLeavesForScreenHolders (una pantalla) y las siembras de varias pantallas con UNA sola llave.
+function giveLeavesToScreenHolders(path, leafSubmenuIds, counts, { contractOnly = false } = {}) {
+    const under = `${path.submenuPrefix}/`;
+    // [tabla, columna del dueño, ¿es lo contratado?]
+    for (const [table, ownerColumn, contract] of [
+        ['job_position_grants', 'job_position_id', false], ['user_grants', 'user_id', false],
+        ['plan_grants', 'plan_id', true], ['client_permission_grants', 'client_id', true], ['sector_grants', 'business_sector_id', true],
+    ]) {
+        if (contractOnly && !contract) continue;
+        const hasGrant = db.prepare(`SELECT 1 FROM ${table} WHERE ${ownerColumn} = ? AND section_id = ? AND item_id = ? AND submenu_id = ?`);
+        const insertGrant = db.prepare(`INSERT INTO ${table} (${ownerColumn}, section_id, item_id, submenu_id) VALUES (?, ?, ?, ?)`);
+        const withScreen = db.prepare(`
+            SELECT DISTINCT ${ownerColumn} AS ownerId FROM ${table}
+            WHERE section_id = ? AND (
+                (item_id = ? AND (submenu_id = ? OR substr(submenu_id, 1, ?) = ?))
+                ${contract ? '' : 'OR (item_id = ? AND submenu_id IS NULL) OR (item_id IS NULL AND submenu_id IS NULL)'}
+            )
+        `);
+        const owners = contract
+            ? withScreen.all(path.sectionId, path.itemId, path.submenuPrefix, under.length, under)
+            : withScreen.all(path.sectionId, path.itemId, path.submenuPrefix, under.length, under, path.itemId);
+        // Lo contratado que ya cubre toda el área o todo el departamento no necesita el permiso suelto (isTupleGranted lo da por incluido).
+        const broad = contract ? db.prepare(`SELECT 1 FROM ${table} WHERE ${ownerColumn} = ? AND section_id = ? AND ((item_id = ? AND submenu_id IS NULL) OR (item_id IS NULL AND submenu_id IS NULL))`) : null;
+        let inserted = 0;
+        owners.forEach(({ ownerId }) => {
+            if (broad && broad.get(ownerId, path.sectionId, path.itemId)) return;
+            leafSubmenuIds.forEach((submenuId) => {
+                if (!hasGrant.get(ownerId, path.sectionId, path.itemId, submenuId)) {
+                    insertGrant.run(ownerId, path.sectionId, path.itemId, submenuId);
+                    inserted += 1;
+                }
+            });
+        });
+        counts[table] = (counts[table] || 0) + inserted;
+    }
+}
+function seedLeavesForScreenHolders(seedKey, screenPath, leafSubmenuIds, label, opts = {}) {
     if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(seedKey)) return;
     const path = screenPath;
     if (!path) return;
-    const under = `${path.submenuPrefix}/`;
     const counts = {};
     const seed = db.transaction(() => {
-        // [tabla, columna del dueño, ¿es lo contratado?]
-        for (const [table, ownerColumn, contract] of [
-            ['job_position_grants', 'job_position_id', false], ['user_grants', 'user_id', false],
-            ['plan_grants', 'plan_id', true], ['client_permission_grants', 'client_id', true], ['sector_grants', 'business_sector_id', true],
-        ]) {
-            if (contractOnly && !contract) continue;
-            const hasGrant = db.prepare(`SELECT 1 FROM ${table} WHERE ${ownerColumn} = ? AND section_id = ? AND item_id = ? AND submenu_id = ?`);
-            const insertGrant = db.prepare(`INSERT INTO ${table} (${ownerColumn}, section_id, item_id, submenu_id) VALUES (?, ?, ?, ?)`);
-            const withScreen = db.prepare(`
-                SELECT DISTINCT ${ownerColumn} AS ownerId FROM ${table}
-                WHERE section_id = ? AND (
-                    (item_id = ? AND (submenu_id = ? OR substr(submenu_id, 1, ?) = ?))
-                    ${contract ? '' : 'OR (item_id = ? AND submenu_id IS NULL) OR (item_id IS NULL AND submenu_id IS NULL)'}
-                )
-            `);
-            const owners = contract
-                ? withScreen.all(path.sectionId, path.itemId, path.submenuPrefix, under.length, under)
-                : withScreen.all(path.sectionId, path.itemId, path.submenuPrefix, under.length, under, path.itemId);
-            // Lo contratado que ya cubre toda el área o todo el departamento no necesita el permiso suelto (isTupleGranted lo da por incluido).
-            const broad = contract ? db.prepare(`SELECT 1 FROM ${table} WHERE ${ownerColumn} = ? AND section_id = ? AND ((item_id = ? AND submenu_id IS NULL) OR (item_id IS NULL AND submenu_id IS NULL))`) : null;
-            let inserted = 0;
-            owners.forEach(({ ownerId }) => {
-                if (broad && broad.get(ownerId, path.sectionId, path.itemId)) return;
-                leafSubmenuIds.forEach((submenuId) => {
-                    if (!hasGrant.get(ownerId, path.sectionId, path.itemId, submenuId)) {
-                        insertGrant.run(ownerId, path.sectionId, path.itemId, submenuId);
-                        inserted += 1;
-                    }
-                });
-            });
-            counts[table] = inserted;
-        }
+        giveLeavesToScreenHolders(path, leafSubmenuIds, counts, opts);
         db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(seedKey);
     });
     seed();
@@ -12436,6 +12440,26 @@ function seedTableFormatLeafGrants() {
     const path = TABLE_GRANT_PATHS.usuarios;
     if (!path) return;
     seedLeavesForScreenHolders(TABLE_FORMAT_LEAF_SEED_KEY, path, [`${path.submenuPrefix}/iconTableFormat`], 'the Usuarios column-format leaf (contract only)', { contractOnly: true });
+}
+// Tanda 1 de la fila de herramientas (Daniel, 2026-12-08: «Tanda 1: 13 catálogos de Centro de Distribución»): los 13 catálogos que ya traen data-header-tools="row" reciben la misma hoja <pantalla>/iconTableFormat en lo contratado de quien ya tiene
+// esa pantalla. UNA sola llave para las 13 (una transacción); una tanda nueva usa otra llave y otra lista, y las pantallas que ya trae una tanda anterior no se vuelven a sembrar. Solo lo contratado (no puestos ni usuarios): quien la use lo decide el administrador desde el árbol.
+const TABLE_FORMAT_CATALOGS_SEED_KEY = 'seed-table-format-leaf-catalogos-v1';
+const TABLE_FORMAT_CATALOGS_TABLES = [
+    'marcas', 'unidad-medida', 'almacenes', 'sub-almacenes', 'clasificaciones',
+    'categorias-inventario', 'categorias-compra', 'categorias-almacenamiento', 'categorias-rotacion', 'categorias-manejo', 'categorias-riesgo', 'categorias-vidautil', 'categorias-tipocodigo',
+];
+function seedTableFormatCatalogLeafGrants() {
+    if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(TABLE_FORMAT_CATALOGS_SEED_KEY)) return;
+    const counts = {};
+    db.transaction(() => {
+        TABLE_FORMAT_CATALOGS_TABLES.forEach((tableKey) => {
+            const path = TABLE_GRANT_PATHS[tableKey];
+            if (!path) return;
+            giveLeavesToScreenHolders(path, [`${path.submenuPrefix}/iconTableFormat`], counts, { contractOnly: true });
+        });
+        db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(TABLE_FORMAT_CATALOGS_SEED_KEY);
+    })();
+    console.log(`[db] Seeded the column-format leaf on ${TABLE_FORMAT_CATALOGS_TABLES.length} catalog screens for pre-existing contracts (one-time migration): ${JSON.stringify(counts)}.`);
 }
 const CODIGOS_SCREENS_SEED_KEY = 'seed-codigos-edicion-screens-v1';
 function seedCodigosScreensGrants() {
@@ -25376,6 +25400,7 @@ seedColumnSearchOptionGrants();
 seedLayoutNewIconGrants();
 seedCodigosScreensGrants();
 try { seedTableFormatLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
+try { seedTableFormatCatalogLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja en los catálogos (se reintentará al arrancar):', err.message); }
 seedUdmDistribucionScreenGrants();
 seedLayoutCodesIconGrants();
 seedLayoutRoofIconGrants();
