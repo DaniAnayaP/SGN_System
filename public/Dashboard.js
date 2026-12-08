@@ -4272,8 +4272,9 @@ const COLLAPSED_W = 34;
 const COLLAPSED_COL_W = 22;
 const colCollapseId = (key) => 'c|' + key;
 const stripWidth = (strips, key) => (strips.get(key) && strips.get(key).single ? COLLAPSED_COL_W : COLLAPSED_W);
-// El ancho con el que una columna FIJA ocupa su lugar a la izquierda: el suyo, o el de su tira si está contraída (de ahí salen el `left` de las demás fijas y el scroll-padding)
-const pinnedColumnWidth = (state, key) => (state.collapsedStrips && state.collapsedStrips.has(key) ? stripWidth(state.collapsedStrips, key) : (state.config.widths[key] || DATA_TABLE_COL_MIN_WIDTH));
+// El ancho con el que una columna ocupa su lugar EN PANTALLA: el de su tira si está contraída, el que le dejó el tope de un tercio si es fija y se pasaba (state.pinnedDisplay, ver capPinnedWidths) o el suyo (config.widths). Todo lo que
+// reparte el ancho lee de aquí (el `left` de las demás fijas, el scroll-padding, el <col> y el reparto de las normales) para que vean el mismo número.
+const shownColumnWidth = (state, key) => (state.collapsedStrips && state.collapsedStrips.has(key) ? stripWidth(state.collapsedStrips, key) : (state.pinnedDisplay && state.pinnedDisplay[key] !== undefined ? state.pinnedDisplay[key] : (state.config.widths[key] || DATA_TABLE_COL_MIN_WIDTH)));
 const collapsedKey = (tableId) => `dataTableCollapsed:${layoutKeyOf(tableId)}`;
 function readCollapsed(tableId) {
     try {
@@ -4513,7 +4514,7 @@ function distributeDataTableColumnWidths(tableId) {
     const strips = state.collapsedStrips || new Map();
     const visible = getVisualColumnOrder(config).filter((k) => !hiddenSet.has(k) && !collapsedHidden.has(k));
     const pinnedSet = new Set([...state.visiblePinned, ...strips.keys()]); // la tira de un grupo contraído tiene su ancho fijo: no se estira
-    const baseOf = (k) => (strips.has(k) ? stripWidth(strips, k) : (config.widths[k] || DATA_TABLE_COL_MIN_WIDTH));
+    const baseOf = (k) => shownColumnWidth(state, k);
     const sumOf = (keys) => keys.reduce((total, k) => total + baseOf(k), 0);
     const normals = visible.filter((k) => !pinnedSet.has(k));
     const normalSum = sumOf(normals);
@@ -4561,13 +4562,13 @@ function applyDataTableColumnLayout(tableId) {
     state.visiblePinned = visiblePinned;
     const collapsedNow = computeCollapsed(state); // los grupos contraídos: todas sus columnas se colapsan menos la primera, que queda como tira
     state.collapsedHidden = collapsedNow.hidden; state.collapsedStrips = collapsedNow.strips;
-    capPinnedWidths(state); // con «Ajustar al encabezado» / «Contraer al mínimo» puesto, las fijas siguen sin pasar de un tercio (también al contraer una, soltarla o fijar otra)
+    capPinnedWidths(state); // las fijas nunca pasan de un tercio del ancho (con o sin «Ajustar al encabezado» / «Contraer al mínimo»; también al contraer una, soltarla, fijar otra o cambiar la ventana)
 
     visualOrder.forEach((key) => {
         const col = Array.from(colgroup.children).find((c) => c.dataset.col === key);
         if (col) {
             colgroup.appendChild(col);
-            col.style.width = `${collapsedNow.strips.has(key) ? stripWidth(collapsedNow.strips, key) : (config.widths[key] || DATA_TABLE_COL_MIN_WIDTH)}px`;
+            col.style.width = `${shownColumnWidth(state, key)}px`;
             // visibility:collapse, not display:none — <col display:none>
             // doesn't reliably collapse the column's rendered width under
             // border-collapse:separate (confirmed live: cells kept their
@@ -4583,7 +4584,7 @@ function applyDataTableColumnLayout(tableId) {
     let cumulative = 0;
     visiblePinned.forEach((key) => {
         pinnedLeft[key] = cumulative;
-        cumulative += pinnedColumnWidth(state, key);
+        cumulative += shownColumnWidth(state, key);
     });
     state.pinnedLeft = pinnedLeft;
     // scroll-snap-align on tbody td (see Inicio-en.css) stops the resting
@@ -4945,10 +4946,9 @@ function readWidthMode(tableId) {
         return v && (v.mode === 'min' || v.mode === 'fit') ? { mode: v.mode, before: v.before && typeof v.before === 'object' ? v.before : null, fit: v.fit && typeof v.fit === 'object' ? v.fit : null } : null;
     } catch { return null; }
 }
-// fit: el ancho completo de las columnas fijas antes del tope de un tercio (ver capPinnedWidths), para recalcularlo si cambia la ventana
-function saveWidthMode(tableId, mode, before, fit) {
+function saveWidthMode(tableId, mode, before) {
     try {
-        if (mode) localStorage.setItem(widthModeKey(tableId), JSON.stringify({ mode, before: before || null, fit: fit || null }));
+        if (mode) localStorage.setItem(widthModeKey(tableId), JSON.stringify({ mode, before: before || null }));
         else localStorage.removeItem(widthModeKey(tableId));
     } catch { /* sin almacenamiento */ }
 }
@@ -4985,7 +4985,7 @@ function refreshWidthButtons(tableId) {
 function clearWidthMode(tableId) {
     const state = dataTableColumnState.get(tableId);
     if (!state || (!state.widthMode && !state.noStretch)) return;
-    state.widthMode = null; state.widthsBefore = null; state.noStretch = false; state.pinnedFit = null; state.pinnedCapFor = null;
+    state.widthMode = null; state.widthsBefore = null; state.noStretch = false;
     saveWidthMode(tableId, null);
     refreshWidthButtons(tableId);
 }
@@ -5015,14 +5015,12 @@ function headerFitWidth(th, wrap = false, short = false) {
     }
     return Math.ceil(textWidth + (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + reserved + 4);
 }
-// Los anchos de «Ajustar al encabezado» (fit) o «Contraer al mínimo» (min) para TODAS las columnas visibles, también las fijas (Daniel, 2026-12-08). De las fijas se guarda el ancho «de verdad» (state.pinnedFit) porque el
-// tope de un tercio (capPinnedWidths) las puede angostar según el tamaño de la pantalla, y al agrandarla o al soltar una fija deben poder volver a su ancho completo.
+// Los anchos de «Ajustar al encabezado» (fit) o «Contraer al mínimo» (min) para TODAS las columnas visibles, también las fijas (Daniel, 2026-12-08). Las fijas guardan aquí su ancho completo: el tope de un tercio (capPinnedWidths)
+// solo cambia cómo se ven, así que al agrandar la pantalla o al soltar una fija vuelven a su ancho completo.
 function setFitWidths(state, mode) {
     const headerRow = getHeaderRow(state.table);
     const hidden = new Set(state.config.hidden);
-    const pinned = new Set(state.config.pinned);
     const strips = state.collapsedStrips || new Map();
-    const fit = {};
     state.columnKeys.forEach((key) => {
         if (hidden.has(key)) return;
         const th = Array.from(headerRow.cells).find((c) => c.dataset.col === key);
@@ -5030,53 +5028,56 @@ function setFitWidths(state, mode) {
         const measurable = mode !== 'min' && th && !strips.has(key);
         const w = mode === 'min' ? DATA_TABLE_COL_MIN_WIDTH : (measurable ? Math.max(DATA_TABLE_COL_MIN_WIDTH, headerFitWidth(th, !!(state.look && state.look.hwrap), !!(state.look && state.look.habr))) : (state.config.widths[key] || DATA_TABLE_COL_MIN_WIDTH));
         state.config.widths[key] = w;
-        if (pinned.has(key)) fit[key] = w;
     });
-    state.pinnedFit = fit;
 }
-// El tope de las fijas: con «Ajustar al encabezado» o «Contraer al mínimo» las columnas fijas, todas juntas, no pasan de la tercera parte del ancho útil de la tabla (clientWidth: sin la barra de desplazamiento; Daniel, 2026-12-08).
-// Las contraídas cuentan con su tira; si se pasan, el tercio se reparte en proporción a su ancho, con DATA_TABLE_COL_MIN_WIDTH de piso (el título se corta solo con «…» o se abrevia, ver abbreviateDataTableTexts). Si ni con los pisos caben, se quedan en el mínimo.
-// Solo corre con uno de esos dos modos puestos: arrastrar un borde a mano o fijar una columna no tiene tope.
+// EL TOPE DE LAS FIJAS (Daniel, 2026-12-08, «las fijas no deben superar 1/3 parte del tamaño de la pantalla, sin contar la barra desplazante»; y otra vez al quitar «Contraer al mínimo» y verlas muy anchas): las columnas fijas, todas
+// juntas, NUNCA pasan de la tercera parte del ancho útil de la tabla (clientWidth: sin la barra de desplazamiento), pase lo que pase: con o sin «Ajustar al encabezado» / «Contraer al mínimo», al quitar su botón, al fijar una columna ancha, con un acomodo
+// guardado, al contraer o abrir una fija y al cambiar el tamaño de la ventana. Esta es la ÚNICA regla: el tope solo cambia cómo SE VEN. config.widths conserva el ancho completo de cada fija (el que se guarda en el acomodo y al que vuelve al agrandar la
+// pantalla o al soltarla); lo que se ve queda en state.pinnedDisplay y de ahí lee todo el reparto (shownColumnWidth). Las contraídas cuentan con su tira; si se pasan, el tercio se reparte en proporción a su ancho completo, con DATA_TABLE_COL_MIN_WIDTH de piso
+// (el título se corta solo con «…» o se abrevia, ver abbreviateDataTableTexts). Si ni con los pisos caben, se quedan en el mínimo. Arrastrar el borde de una fija se detiene en el tope (ver pinnedDragLimit).
 function capPinnedWidths(state) {
-    const fit = state.pinnedFit;
     const wrapper = state.wrapper;
-    if (!state.widthMode || !fit || !wrapper || !(wrapper.clientWidth > 0)) return;
+    const pinned = (state.visiblePinned || []).slice();
+    state.pinnedDisplay = null;
+    if (!pinned.length || !wrapper || !(wrapper.clientWidth > 0)) return;
     const cap = Math.floor(wrapper.clientWidth / 3);
     state.pinnedCapFor = cap;
-    const pinned = (state.visiblePinned || []).slice();
-    // una fija que se soltó (o se ocultó) vuelve a su ancho completo; una que se fijó con el modo puesto parte del ancho que tiene
-    Object.keys(fit).forEach((k) => { if (!pinned.includes(k)) { state.config.widths[k] = fit[k]; delete fit[k]; } });
-    pinned.forEach((k) => { if (fit[k] === undefined) fit[k] = state.config.widths[k] || DATA_TABLE_COL_MIN_WIDTH; });
+    const full = (k) => state.config.widths[k] || DATA_TABLE_COL_MIN_WIDTH;
     const strips = state.collapsedStrips || new Map();
     const flex = pinned.filter((k) => !strips.has(k));
     let left = cap - pinned.filter((k) => strips.has(k)).reduce((sum, k) => sum + stripWidth(strips, k), 0);
     let free = flex.slice();
     const out = {};
     while (free.length) {
-        const sum = free.reduce((total, k) => total + fit[k], 0);
-        if (sum <= left) { free.forEach((k) => { out[k] = fit[k]; }); break; }
-        const under = free.filter((k) => Math.floor((fit[k] * left) / sum) < DATA_TABLE_COL_MIN_WIDTH);
-        if (!under.length) { free.forEach((k) => { out[k] = Math.floor((fit[k] * left) / sum); }); break; }
+        const sum = free.reduce((total, k) => total + full(k), 0);
+        if (sum <= left) { free.forEach((k) => { out[k] = full(k); }); break; }
+        const under = free.filter((k) => Math.floor((full(k) * left) / sum) < DATA_TABLE_COL_MIN_WIDTH);
+        if (!under.length) { free.forEach((k) => { out[k] = Math.floor((full(k) * left) / sum); }); break; }
         under.forEach((k) => { out[k] = DATA_TABLE_COL_MIN_WIDTH; left -= DATA_TABLE_COL_MIN_WIDTH; });
         free = free.filter((k) => !under.includes(k));
     }
-    flex.forEach((k) => { state.config.widths[k] = out[k]; });
+    state.pinnedDisplay = out;
+}
+// Lo más ancho que puede quedar una fija al arrastrar su borde: el tercio menos lo que ocupan las otras fijas (sin bajar de su piso). null si la columna no es fija.
+function pinnedDragLimit(state, key) {
+    if (!state.visiblePinned || !state.visiblePinned.includes(key) || !(state.wrapper.clientWidth > 0)) return null;
+    const others = state.visiblePinned.filter((k) => k !== key).reduce((sum, k) => sum + shownColumnWidth(state, k), 0);
+    return Math.max(DATA_TABLE_COL_MIN_WIDTH, Math.floor(state.wrapper.clientWidth / 3) - others);
 }
 function setDataTableWidthMode(tableId, mode) {
     const state = dataTableColumnState.get(tableId);
     if (!state) return;
     if (state.widthMode === mode) {
-        // otro clic en el mismo icono: vuelven los anchos que tenía la tabla antes
+        // otro clic en el mismo icono: vuelven los anchos que tenía la tabla antes (las fijas, con su tope de un tercio al verse)
         if (state.widthsBefore) Object.assign(state.config.widths, state.widthsBefore);
-        state.widthMode = null; state.widthsBefore = null; state.noStretch = false; state.pinnedFit = null; state.pinnedCapFor = null;
+        state.widthMode = null; state.widthsBefore = null; state.noStretch = false;
     } else {
         if (!state.widthMode) state.widthsBefore = { ...state.config.widths };
         setFitWidths(state, mode);
         state.widthMode = mode; state.noStretch = true;
-        capPinnedWidths(state);
     }
     saveDataTableConfig(tableId, state.config);
-    saveWidthMode(tableId, state.widthMode, state.widthsBefore, state.pinnedFit);
+    saveWidthMode(tableId, state.widthMode, state.widthsBefore);
     applyDataTableColumnLayout(tableId);
     refreshWidthButtons(tableId);
 }
@@ -5314,10 +5315,9 @@ function openDataTableLookMenu(tableId, anchor) {
         applyDataTableLook(tableId);
         // con «Ajustar al encabezado» puesto, el ancho sigue al título en uno o en dos renglones
         if ((k === 'hwrap' || k === 'habr') && state.widthMode === 'fit') {
-            setFitWidths(state, 'fit'); // también las fijas, con su tope de un tercio
-            capPinnedWidths(state);
+            setFitWidths(state, 'fit'); // también las fijas (con su tope de un tercio al verse)
             saveDataTableConfig(tableId, state.config);
-            saveWidthMode(tableId, state.widthMode, state.widthsBefore, state.pinnedFit);
+            saveWidthMode(tableId, state.widthMode, state.widthsBefore);
             applyDataTableColumnLayout(tableId);
         }
         paint();
@@ -5596,6 +5596,7 @@ function liveResizeColumn(tableId, key, widthPx) {
     const previousWidth = state.config.widths[key] || DATA_TABLE_COL_MIN_WIDTH;
     const delta = widthPx - previousWidth;
     state.config.widths[key] = widthPx;
+    if (state.pinnedDisplay && state.pinnedDisplay[key] !== undefined) state.pinnedDisplay[key] = widthPx; // una fija que se arrastra: lo que se ve sigue al borde (ya viene recortado al tope, ver pinnedDragLimit)
     const currentTotal = parseFloat(state.table.style.width) || 0;
     state.table.style.width = `${currentTotal + delta}px`;
     state.table.style.minWidth = state.table.style.width;
@@ -5609,7 +5610,7 @@ function liveResizeColumn(tableId, key, widthPx) {
         const pinnedLeft = {};
         state.visiblePinned.forEach((k) => {
             pinnedLeft[k] = cumulative;
-            cumulative += pinnedColumnWidth(state, k); // una fija contraída cuenta con el ancho de su tira
+            cumulative += shownColumnWidth(state, k); // una fija contraída cuenta con el ancho de su tira
         });
         state.pinnedLeft = pinnedLeft;
         state.table.querySelectorAll('[data-col]').forEach((cell) => {
@@ -5651,6 +5652,8 @@ function attachResizeHandle(th, tableId) {
                 Object.entries(state.displayWidths || {}).forEach(([k, w]) => { state.config.widths[k] = w; });
             }
             pendingWidth = Math.max(DATA_TABLE_COL_MIN_WIDTH, startWidth + (moveEvent.clientX - startX));
+            const pinnedLimit = pinnedDragLimit(state, key); // una fija no pasa del tercio de la tabla (menos lo que ocupan las otras fijas)
+            if (pinnedLimit !== null) pendingWidth = Math.min(pendingWidth, pinnedLimit);
             if (rafId == null) rafId = requestAnimationFrame(applyPending);
         };
         const onUp = () => {
@@ -7501,9 +7504,14 @@ function initDataTableColumns(wrapper, index) {
         if (config.widths[key] == null) config.widths[key] = naturalWidths[key] || DATA_TABLE_COL_MIN_WIDTH;
     });
     const savedWidthMode = readWidthMode(tableId);
+    // Lo guardado con la versión anterior traía las fijas ya angostadas por el tope y su ancho completo aparte (fit): el ancho completo vuelve a config.widths y se reescribe el modo sin él (hoy el tope solo cambia cómo se ven)
+    if (savedWidthMode && savedWidthMode.fit) {
+        Object.keys(savedWidthMode.fit).forEach((k) => { if (columnKeys.includes(k) && Number(savedWidthMode.fit[k]) > 0) config.widths[k] = Number(savedWidthMode.fit[k]); });
+        saveWidthMode(tableId, savedWidthMode.mode, savedWidthMode.before);
+    }
     dataTableColumnState.set(tableId, {
         table, wrapper, colgroup, columnKeys, labels, config, groupKeys, groupTableKeys, typeKeys, naturalWidths,
-        widthMode: savedWidthMode ? savedWidthMode.mode : null, widthsBefore: savedWidthMode ? savedWidthMode.before : null, noStretch: !!savedWidthMode, pinnedFit: savedWidthMode ? savedWidthMode.fit : null,
+        widthMode: savedWidthMode ? savedWidthMode.mode : null, widthsBefore: savedWidthMode ? savedWidthMode.before : null, noStretch: !!savedWidthMode,
         sized: !hadNoStoredLayout && readSized(tableId), // sin acomodo guardado ya no hay anchos «a mano» que respetar
         collapsed: readCollapsed(tableId), // los grupos que la persona dejó contraídos (ver collapsibleGroups)
         look: readLook(tableId),
@@ -7533,8 +7541,8 @@ function initDataTableColumns(wrapper, index) {
     new ResizeObserver(() => {
         const current = dataTableColumnState.get(tableId);
         if (!current) return;
-        // con «Ajustar al encabezado» / «Contraer al mínimo» puesto, el tope de un tercio de las fijas sigue al ancho de la tabla: se recalcula y, cuando el ancho deja de cambiar, se acomodan sus posiciones (la ventana se arrastra con muchos avisos seguidos)
-        if (current.widthMode && current.pinnedFit && wrapper.clientWidth > 0 && Math.floor(wrapper.clientWidth / 3) !== current.pinnedCapFor) {
+        // el tope de un tercio de las fijas sigue al ancho de la tabla: se recalcula y, cuando el ancho deja de cambiar, se acomodan sus posiciones (la ventana se arrastra con muchos avisos seguidos)
+        if (current.visiblePinned && current.visiblePinned.length && wrapper.clientWidth > 0 && Math.floor(wrapper.clientWidth / 3) !== current.pinnedCapFor) {
             capPinnedWidths(current);
             clearTimeout(current.pinnedCapTimer);
             current.pinnedCapTimer = setTimeout(() => { if (dataTableColumnState.get(tableId) === current) applyDataTableColumnLayout(tableId); }, 120);
