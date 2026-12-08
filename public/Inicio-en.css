@@ -5021,6 +5021,47 @@
     color: var(--color-accent);
     font-weight: 600;
 }
+/* Análisis por secciones (2026-12-08): el encabezado es un botón con la misma forma que cualquier renglón de la barra (.menu-link); el punto «aquí estás» y el contador son los de los subgrupos de SaaS */
+.menu-section-toggle{
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.menu-section-toggle:focus-visible,
+.menu-section .sub-menu-link:focus-visible{
+    outline: 2px solid var(--color-accent, var(--color-text-primary));
+    outline-offset: -2px;
+}
+.menu-section-toggle .sub-menu-group-here,
+.menu-section-toggle .sub-menu-group-count{
+    flex: none;
+    overflow: visible;
+}
+.menu-section-toggle .sub-menu-group-count{
+    margin-right: 0.2rem;
+    font-size: 0.64rem;
+    font-weight: 600;
+}
+.menu-section.has-current:not(.sub-menu-toggle) .sub-menu-group-here{
+    display: inline-block;
+    margin-right: 0.35rem;
+}
+.Sidebar.minimize .menu-section-toggle .sub-menu-group-here,
+.Sidebar.minimize .menu-section-toggle .sub-menu-group-count{
+    display: none;
+}
+/* La pantalla abierta, dentro de su sección */
+.menu-section .sub-menu-link[aria-current="page"]{
+    background-color: var(--color-bg);
+    color: var(--color-text-primary);
+    font-weight: 700;
+}
+.menu-section .sub-menu-add .sub-menu-link[aria-current="page"]{
+    font-weight: 600;
+}
 .sub-menu .sub-menu-off .sub-menu-link{
     opacity: 0.55;
 }

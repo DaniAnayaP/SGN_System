@@ -604,6 +604,12 @@
     }
   ],
   "areaOverrides": {
+    "analysis/an-registros": {
+      "cat-catalogos": [],
+      "cat-operaciones": [],
+      "cat-gestion": [],
+      "cat-admin": []
+    },
     "analysis/an-centralizados": {
       "cat-catalogos": [],
       "cat-operaciones": [],
@@ -6993,6 +6999,7 @@
       { "id": "it-area-implementation", "labelKey": "menu.area.itImplementation" }
     ],
     "analysis": [
+      { "id": "an-registros", "labelKey": "menu.area.anRegistros" },
       { "id": "an-centralizados", "labelKey": "menu.area.anCentralizados" },
       { "id": "an-especificos", "labelKey": "menu.area.anEspecificos" }
     ]

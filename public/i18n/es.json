@@ -256,6 +256,7 @@
       "itOperations": "Operaciones TI",
       "itCompanyConfig": "Configuración Compañía",
       "itImplementation": "Implementación Inicial",
+      "anRegistros": "Registros",
       "anCentralizados": "Centralizados",
       "anEspecificos": "Específicos",
       "iso9001Abbr": "SGC 9001:2015",
@@ -446,6 +447,8 @@
     "catAnalisisManualesAbbr": "Aná. manuales",
     "catAnalisisManualesAbbr1": "Aná. manuales",
     "catAnalisisManualesAbbr2": "Manuales",
+    "anSecRegistros": "Registros",
+    "anSecAnalisis": "Análisis",
     "cmRegistrosObsoletos": "Obsoletos",
     "cmRegistrosObsoletosAbbr1": "Obsol.",
     "cmRegistrosInformacion": "Registros Información",
@@ -19392,13 +19395,17 @@
       "what": "Después del departamento, aquí eliges el área (una parte de ese departamento). El menú de la izquierda se ajusta a esa área.",
       "example": "dentro de Cadena de Suministro eliges C. Distribución."
     },
+    "areaAnRegistros": {
+      "what": "Los datos que se cargan al sistema: «＋ Agregar nuevo registro» y cada registro (los de siempre y los que agrega tu compañía), cada uno con sus pestañas Datos y Cargas. Son las mismas pantallas y el mismo permiso que «Registros Información» de Cargas Manuales: quien ya lo tiene allá lo ve aquí, sin que nadie le asigne nada nuevo.",
+      "example": "abres «Cargos por sitio mensuales» desde la sección «Registros» de la barra lateral, igual que desde Cargas Manuales."
+    },
     "areaAnCentralizados": {
       "what": "Análisis que juntan los datos de todos los sitios y se leen con los filtros del sistema: cada persona ve solo lo de los sitios y centros de costos que tiene asignados, aunque el análisis traiga todos. Hoy aquí está «Pedidos por sitio».",
       "example": "tienes asignados 2 sitios y ves solo esos 2, aunque el análisis tenga 10."
     },
     "areaAnEspecificos": {
       "what": "Los análisis que se arman a mano (por ejemplo «Análisis Registros Manuales»), con su lista, su ＋ Nuevo análisis y «Todos los análisis». Los ve quien tenga el permiso de esta área en el árbol de accesos.",
-      "example": "abres «Previsiones Concentrado 2026» desde la barra lateral, sin apartados en medio."
+      "example": "abres «Previsiones Concentrado 2026» desde la sección «Análisis» de la barra lateral, sin apartados en medio."
     },
     "ccPicker": {
       "what": "Aquí marcas los sitios y los centros de costos con los que vas a trabajar. Lo que ves en las pantallas se limita a lo que marques; «Todos» marca todos.",
@@ -23642,6 +23649,10 @@
     "sidebarFlyoutSection": {
       "what": "Es el nombre de la sección sobre la que pasaste el mouse. Al llegar aquí se despliegan sus opciones; con clic se abre la barra con la sección desplegada.",
       "example": "con la barra cerrada pasas el mouse por el icono de Servicio a Cliente, llegas a su nombre y eliges Nuestros Clientes sin abrir la barra."
+    },
+    "sidebarSection": {
+      "what": "Es la sección de la barra lateral que junta lo propio de esta área (en Análisis: «Registros» o «Análisis»). Un clic, Enter o Espacio la abre o la cierra; viene abierta de fábrica y el menú se acuerda de lo que dejaste. El número es cuántas pantallas tienes dentro; si está cerrada y aparece un punto de color, la pantalla que tienes abierta está ahí. La sección no tiene permisos propios: sale cuando tienes al menos una pantalla adentro.",
+      "example": "en Específicos cierras la sección «Análisis» para despejar la barra y la abres de nuevo cuando necesitas elegir un análisis."
     },
     "sidebarSubgroup": {
       "what": "Es un grupo de pantallas dentro de la sección. Un clic lo abre o lo cierra; puedes dejar varios abiertos a la vez y el menú se acuerda de cuáles dejaste abiertos. El número es cuántas pantallas tienes dentro; si el grupo está cerrado y un punto de color aparece, la pantalla que tienes abierta está ahí.",

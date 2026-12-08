@@ -256,6 +256,7 @@
       "itOperations": "IT Operations",
       "itCompanyConfig": "Company Configuration",
       "itImplementation": "Initial Implementation",
+      "anRegistros": "Records",
       "anCentralizados": "Centralized",
       "anEspecificos": "Specific",
       "iso9001Abbr": "QMS 9001:2015",
@@ -446,6 +447,8 @@
     "catAnalisisManualesAbbr": "Manual anal.",
     "catAnalisisManualesAbbr1": "Manual anal.",
     "catAnalisisManualesAbbr2": "Manual",
+    "anSecRegistros": "Records",
+    "anSecAnalisis": "Analyses",
     "cmRegistrosObsoletos": "Obsolete",
     "cmRegistrosObsoletosAbbr1": "Obsol.",
     "cmRegistrosInformacion": "Information Records",
@@ -19392,13 +19395,17 @@
       "what": "After the department, here you choose the area (a part of that department). The menu on the left adjusts to that area.",
       "example": "inside Supply Chain you choose Distribution Center."
     },
+    "areaAnRegistros": {
+      "what": "The data that is loaded into the system: “＋ Add new record set” and each record set (the original ones and those your company adds), each with its Data and Loads tabs. They are the same screens and the same permission as “Information Records” in Manual Loads: whoever already has it there sees it here, with nobody assigning anything new.",
+      "example": "you open “Monthly charges by site” from the “Records” section of the sidebar, just like from Manual Loads."
+    },
     "areaAnCentralizados": {
       "what": "Analyses that bring together the data of all sites and are read through the system filters: each person sees only the sites and cost centers assigned to them, even if the analysis has all of them. Today “Orders by site” is here.",
       "example": "you are assigned 2 sites and see only those 2, even if the analysis has 10."
     },
     "areaAnEspecificos": {
       "what": "The analyses that are built by hand (for example “Record Analysis”), with their list, ＋ New analysis and “All analyses”. Anyone with this area’s permission in the access tree sees them.",
-      "example": "you open “Previsiones Concentrado 2026” from the sidebar, with no sections in between."
+      "example": "you open “Previsiones Concentrado 2026” from the “Analyses” section of the sidebar, with no sections in between."
     },
     "ccPicker": {
       "what": "Here you tick the sites and cost centers you will work with. What you see on the screens is limited to what you tick; «All» ticks everything.",
@@ -23642,6 +23649,10 @@
     "sidebarFlyoutSection": {
       "what": "This is the name of the section you hovered over. Its options unfold once you reach it; a click opens the sidebar with the section expanded.",
       "example": "with the sidebar closed you hover the Customer Service icon, reach its name and pick Our Customers without opening the sidebar."
+    },
+    "sidebarSection": {
+      "what": "This is the sidebar section that gathers what belongs to this area (in Analysis: “Records” or “Analyses”). One click, Enter or Space opens or closes it; it starts open and the menu remembers what you left. The number is how many screens you have inside; if it is closed and a colored dot shows, the screen you have open is in there. The section has no permissions of its own: it shows when you have at least one screen inside.",
+      "example": "in Specific you close the “Analyses” section to clear the sidebar and open it again when you need to pick an analysis."
     },
     "sidebarSubgroup": {
       "what": "This is a group of screens inside the section. One click opens or closes it; you can leave several open at once and the menu remembers which ones you left open. The number is how many screens it holds; if the group is closed and a colored dot shows, the screen you have open is inside it.",

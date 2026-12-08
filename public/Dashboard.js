@@ -1165,6 +1165,17 @@ function groupSaasSidebarSubgroups(groupId, items, idToCatalogItemId, activePage
     const loose = applySaasSidebarOrder(items.filter((item) => !placed.has(item.id)), groupId, idToCatalogItemId);
     return [...groups, ...loose];
 }
+// Análisis por secciones (Daniel, 2026-12-08): bajo «Tablero», UNA sección que abre y cierra con las pantallas propias de cada área (category = el apartado de menu.json/del menú que las trae). La sección no tiene permisos:
+// sale cuando hay al menos una pantalla visible adentro. Lo demás del área (Reportes, Material de apoyo…) queda suelto debajo de ella.
+const ANALYSIS_AREA_SECTIONS = {
+    'an-registros': { id: 'an-sec-registros', category: 'cat-cargas-manuales', labelKey: 'menu.anSecRegistros', icon: 'bx-data' },
+    'an-centralizados': { id: 'an-sec-centralizados', category: 'cat-analisis-fijos', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
+    'an-especificos': { id: 'an-sec-especificos', category: 'cat-analisis-manuales', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
+};
+// Las secciones vienen ABIERTAS de fábrica: en el almacén de subgrupos (que solo guardaba los abiertos) su id significa «la dejó cerrada».
+const SIDEBAR_DEFAULT_OPEN_IDS = new Set(Object.values(ANALYSIS_AREA_SECTIONS).map((def) => def.id));
+// «Registros Información» (Cargas Manuales de C. Distribución) es la pantalla y el permiso de origen de Análisis › Registros: se ve con ese mismo permiso, sin hojas nuevas en el árbol (grantFrom).
+const REGISTROS_GRANT = { dept: 'supply-chain', area: 'sc-area-distribution-center', path: 'cat-cargas-manuales/cat-cargas-manuales-registros' };
 // Qué subgrupos tiene abiertos esta cuenta en este navegador (se recuerda por cuenta; sin almacenamiento, todos cerrados).
 let sidebarOpenSubgroups = null;
 function sidebarSubgroupsStorageKey() {
@@ -1176,16 +1187,21 @@ function getSidebarOpenSubgroups() {
     try {
         const raw = JSON.parse(localStorage.getItem(sidebarSubgroupsStorageKey()) || '[]');
         // Solo los ids que existen hoy: los de subgrupos que ya no existen (p. ej. los tres de antes de las etapas) se descartan en vez de quedarse guardados para siempre.
-        const known = new Set(Object.values(SAAS_SIDEBAR_SUBGROUPS).flat().map((def) => def.id));
+        const known = new Set([...Object.values(SAAS_SIDEBAR_SUBGROUPS).flat().map((def) => def.id), ...SIDEBAR_DEFAULT_OPEN_IDS]);
         if (Array.isArray(raw)) ids = raw.filter((id) => typeof id === 'string' && known.has(id));
     } catch { /* sin almacenamiento o dato dañado: todos cerrados */ }
     sidebarOpenSubgroups = new Set(ids);
     return sidebarOpenSubgroups;
 }
+// ¿Está abierta esta sección? (de fábrica sí; el almacén guarda solo las que la persona dejó cerradas)
+function sidebarSectionIsOpen(id) {
+    return SIDEBAR_DEFAULT_OPEN_IDS.has(id) ? !getSidebarOpenSubgroups().has(id) : getSidebarOpenSubgroups().has(id);
+}
 function rememberSidebarSubgroup(id, open) {
     const set = getSidebarOpenSubgroups();
-    if (set.has(id) === open) return;
-    if (open) set.add(id); else set.delete(id);
+    const marked = SIDEBAR_DEFAULT_OPEN_IDS.has(id) ? !open : open; // en una sección abierta de fábrica se marca la que se cierra
+    if (set.has(id) === marked) return;
+    if (marked) set.add(id); else set.delete(id);
     try {
         if (set.size) localStorage.setItem(sidebarSubgroupsStorageKey(), JSON.stringify([...set]));
         else localStorage.removeItem(sidebarSubgroupsStorageKey());
@@ -1455,8 +1471,9 @@ const AREAS_BY_DEPARTMENT = {
         { key: 'it-area-company-config', labelKey: 'menu.area.itCompanyConfig', icon: 'bx-cog' },
         { key: 'it-area-implementation', labelKey: 'menu.area.itImplementation', icon: 'bx-rocket' }
     ],
-    // Análisis (Daniel, 2026-12-07): dos áreas según quién decide qué ve cada persona. Centralizados = los filtros del sistema recortan lo que ves (Sitio, Centro de costos); Específicos = quien lo crea elige con quién se comparte.
+    // Análisis (Daniel, 2026-12-07 y 2026-12-08): tres áreas. Registros = los datos que se cargan (las mismas pantallas y el mismo permiso que «Registros Información» de Cargas Manuales: grantFrom, sin hojas nuevas en el árbol). Las otras dos, según quién decide qué ve cada persona. Centralizados = los filtros del sistema recortan lo que ves (Sitio, Centro de costos); Específicos = quien lo crea elige con quién se comparte.
     analysis: [
+        { key: 'an-registros', labelKey: 'menu.area.anRegistros', icon: 'bx-data', helpKey: 'areaAnRegistros', grantFrom: REGISTROS_GRANT },
         { key: 'an-centralizados', labelKey: 'menu.area.anCentralizados', icon: 'bx-git-merge', helpKey: 'areaAnCentralizados' },
         { key: 'an-especificos', labelKey: 'menu.area.anEspecificos', icon: 'bx-share-alt', helpKey: 'areaAnEspecificos' }
     ]
@@ -1709,7 +1726,9 @@ function leaveScreenIfOutOfArea() {
     const grant = page && typeof SCREEN_GRANT_PATHS !== 'undefined' ? SCREEN_GRANT_PATHS[page] : null;
     if (grant) {
         if (grant.sectionId === 'main') return;
-        if (grant.sectionId === selectedDepartment && grant.itemId === selectedArea) return;
+        // la pantalla puede vivir también en otra área con el mismo permiso (SCREEN_EXTRA_HOMES: Registros Información en Análisis › Registros)
+        const homes = [grant, ...((typeof SCREEN_EXTRA_HOMES !== 'undefined' && SCREEN_EXTRA_HOMES[page]) || [])];
+        if (homes.some((home) => home.sectionId === selectedDepartment && home.itemId === selectedArea)) return;
         location.href = 'Panel.html';
         return;
     }
@@ -2001,6 +2020,96 @@ function setSidebarSubgroupOpen(li, open, { remember = true } = {}) {
     setTimeout(applySubmenuAbbreviations, 380);
 }
 
+// Análisis por secciones: reparte las pantallas YA filtradas por permiso del área elegida. Las del apartado propio del área van dentro de UNA sección (abierta/cerrada); las demás, sueltas debajo.
+// Sin ninguna pantalla visible no hay sección. Marca la pantalla abierta (aria-current) y si la sección la contiene (punto «aquí estás»).
+function markCurrentInSection(screens, page) {
+    let has = false;
+    const items = screens.map((s) => {
+        if (hasNavigableChildren(s.submenu)) {
+            const inner = markCurrentInSection(s.submenu, page);
+            if (inner.has) has = true;
+            return inner.has ? { ...s, submenu: inner.items } : s;
+        }
+        const here = !s.addNew && !!s.href && s.href !== '#' && hrefMatchesPage(s.href, page);
+        if (here) has = true;
+        return here ? { ...s, current: true } : s;
+    });
+    return { items, has };
+}
+function countSectionScreens(screens) {
+    return (screens || []).filter((s) => !s.permissionOnly).reduce((sum, s) => sum + (s.addNew ? 0 : (hasNavigableChildren(s.submenu) ? countSectionScreens(s.submenu) : 1)), 0);
+}
+function buildAnalysisSidebarItems(categories) {
+    const def = ANALYSIS_AREA_SECTIONS[selectedArea];
+    const screensOf = (cat) => (cat.submenu || []).filter((p) => !p.permissionOnly);
+    if (!def) return categories.flatMap(screensOf);
+    const own = categories.filter((cat) => cat.id === def.category).flatMap(screensOf);
+    const rest = categories.filter((cat) => cat.id !== def.category).flatMap(screensOf);
+    if (!own.length) return rest;
+    const { items, has } = markCurrentInSection(own, currentPageFile());
+    return [{ id: def.id, labelKey: def.labelKey, icon: def.icon, menuSection: true, submenu: items, containsCurrent: has }, ...rest];
+}
+// La sección: un renglón de la barra (icono, nombre, punto «aquí estás» cuando está cerrada y la pantalla abierta es de ella, cuántas pantallas tiene y la flecha) que abre y cierra su lista. Es un botón (Enter y Espacio
+// funcionan solos) con aria-expanded/aria-controls. NO es un acordeón: abrirla no cierra a las demás y se recuerda por cuenta (como los subgrupos de SaaS). La lista es un .sub-menu de siempre, así la barra cerrada
+// (wireSidebarFlyouts), las abreviaturas, el buscador y Modo ayuda la tratan igual que a cualquier otro menú desplegable.
+function buildMenuSection(item) {
+    const fullLabel = item.label || t(item.labelKey);
+    const li = document.createElement('li');
+    li.className = 'menu-item menu-item-dropdown menu-section';
+    li.dataset.groupId = item.id;
+    li.dataset.groupLabel = fullLabel;
+    li.dataset.groupCount = String(countSectionScreens(item.submenu));
+    if (item.containsCurrent) li.classList.add('has-current');
+    const bodyId = `sidebar-section-${item.id}`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'menu-link menu-section-toggle';
+    btn.id = `${bodyId}-toggle`;
+    btn.setAttribute('aria-controls', bodyId);
+    btn.setAttribute('data-help-key', 'sidebarSection');
+    const icon = document.createElement('i');
+    icon.className = `bx ${item.icon}`;
+    icon.setAttribute('aria-hidden', 'true');
+    const name = document.createElement('span');
+    name.textContent = fullLabel;
+    const here = document.createElement('span');
+    here.className = 'sub-menu-group-here';
+    here.setAttribute('aria-hidden', 'true');
+    here.title = t('sidebar.subgroupHere');
+    const count = document.createElement('span');
+    count.className = 'sub-menu-group-count';
+    count.setAttribute('aria-hidden', 'true');
+    count.textContent = li.dataset.groupCount;
+    const chevron = document.createElement('i');
+    chevron.className = 'bx bx-chevron-down';
+    chevron.setAttribute('aria-hidden', 'true');
+    btn.append(icon, name, here, count, chevron);
+    const body = buildSubmenu(item.submenu);
+    body.id = bodyId;
+    body.setAttribute('aria-labelledby', btn.id);
+    li.append(btn, body);
+    // la sección que tiene la pantalla abierta se abre sola (y se recuerda abierta); si no, como la dejó la persona (de fábrica, abierta)
+    const wasOpen = sidebarSectionIsOpen(item.id);
+    if (item.containsCurrent && !wasOpen) rememberSidebarSubgroup(item.id, true);
+    setMenuSectionOpen(li, wasOpen || !!item.containsCurrent, { remember: false });
+    return li;
+}
+function setMenuSectionOpen(li, open, { remember = true } = {}) {
+    const btn = li.querySelector(':scope > .menu-section-toggle');
+    const body = li.querySelector(':scope > .sub-menu');
+    if (!btn || !body) return;
+    li.classList.toggle('sub-menu-toggle', open);
+    btn.setAttribute('aria-expanded', String(open));
+    body.hidden = !open; // cerrada: sus pantallas ni se ven ni reciben el teclado
+    body.style.height = open ? 'auto' : '';
+    body.style.padding = open ? '0.2rem 0' : '';
+    const label = t('sidebar.subgroupAria', { name: li.dataset.groupLabel || '', count: li.dataset.groupCount || '0' });
+    btn.setAttribute('aria-label', li.classList.contains('has-current') && !open ? `${label} · ${t('sidebar.subgroupHere')}` : label);
+    if (remember && li.dataset.groupId) rememberSidebarSubgroup(li.dataset.groupId, open);
+    if (!li.isConnected) return; // el primer dibujo: todavía no hay nada que medir
+    applySubmenuAbbreviations();
+    setTimeout(applySubmenuAbbreviations, 380);
+}
 function buildMenuItem(item) {
     const li = document.createElement('li');
     const navigable = hasNavigableChildren(item.submenu);
@@ -2182,8 +2291,8 @@ function renderMenu(data) {
         // in Accesos y Permisos — they're not real navigation, so they never
         // render here even though PermissionTree.js still lists them.
         let items = (section.items || []).filter((i) => !i.permissionOnly);
-        // Análisis (Daniel, 2026-12-07): sin apartados en la barra lateral; las pantallas de cada área (Centralizados, Específicos) salen sueltas. Los apartados siguen en el árbol, en Panel y en los permisos.
-        if (section.id === 'analysis') items = items.flatMap((cat) => (cat.submenu || []).filter((p) => !p.permissionOnly));
+        // Análisis (Daniel, 2026-12-07 y 2026-12-08): sin apartados en la barra lateral; bajo «Tablero», UNA sección que abre y cierra con las pantallas propias de cada área (Registros, Centralizados, Específicos). Los apartados siguen en el árbol, en Panel y en los permisos.
+        if (section.id === 'analysis') items = buildAnalysisSidebarItems(items);
         // "Administración del Negocio" no longer gets its own sidebar
         // shortcut — it's reachable from the top-bar Settings dropdown
         // instead (renderBusinessAdminSettingsMenu below), so just drop it
@@ -2198,7 +2307,7 @@ function renderMenu(data) {
         const ul = document.createElement('ul');
         ul.className = 'menu';
         ul.dataset.sectionId = section.id;
-        items.forEach((item) => ul.appendChild(buildMenuItem(item)));
+        items.forEach((item) => ul.appendChild(item.menuSection ? buildMenuSection(item) : buildMenuItem(item)));
         mount.appendChild(ul);
     });
 
@@ -2610,6 +2719,14 @@ function wireMenuInteractions() {
                 menuBtn.click();
                 if (menuItem.classList.contains('sub-menu-toggle')) return;
             }
+            // Una sección (Análisis por secciones) no es un acordeón: solo su botón la abre o la cierra (un clic en una de sus pantallas, no), se recuerda por cuenta y no cierra a las demás.
+            if (menuItem.classList.contains('menu-section')) {
+                if (event.target.closest('.menu-section-toggle') === menuItem.querySelector(':scope > .menu-section-toggle')) {
+                    event.preventDefault();
+                    setMenuSectionOpen(menuItem, !menuItem.classList.contains('sub-menu-toggle'));
+                }
+                return;
+            }
             const subMenu = menuItem.querySelector(':scope > .sub-menu');
             const isActive = menuItem.classList.toggle('sub-menu-toggle');
             if (subMenu) {
@@ -2626,7 +2743,7 @@ function wireMenuInteractions() {
                 // (that would hide the very item the user just opened) —
                 // only true siblings/unrelated dropdowns close, same
                 // accordion behavior as before this nesting existed.
-                if (item === menuItem || item.contains(menuItem)) return;
+                if (item === menuItem || item.contains(menuItem) || item.classList.contains('menu-section')) return; // las secciones no se cierran con el acordeón
                 const otherSubmenu = item.querySelector(':scope > .sub-menu');
                 if (otherSubmenu) {
                     item.classList.remove('sub-menu-toggle');
@@ -2680,6 +2797,7 @@ function wireMenuInteractions() {
         menuItem.addEventListener('mouseenter', () => {
             if (!Sidebar.classList.contains('minimize')) return;
             menuItemsDropdown.forEach((item) => {
+                if (item.classList.contains('menu-section')) return; // la sección conserva lo que la persona dejó
                 const otherSubmenu = item.querySelector(':scope > .sub-menu');
                 if (otherSubmenu) {
                     item.classList.remove('sub-menu-toggle');
@@ -2817,7 +2935,7 @@ function openSidebarMenuPath(sourceLi) {
     const chain = [];
     for (let el = sourceLi; el; el = el.parentElement ? el.parentElement.closest('.menu-item-dropdown') : null) chain.unshift(el);
     chain.forEach((li) => {
-        if (!li.classList.contains('sub-menu-toggle')) li.querySelector(':scope > a')?.click();
+        if (!li.classList.contains('sub-menu-toggle')) li.querySelector(':scope > a, :scope > .menu-section-toggle')?.click();
     });
 }
 
@@ -16429,7 +16547,7 @@ function normalizeSearchText(str) {
 function getSearchableLinks() {
     return Array.from(document.querySelectorAll(
         '#menu-mount .menu-link, #menu-mount .sub-menu-link, #business-admin-submenu a'
-    )).filter((a) => a.textContent.trim().length > 0);
+    )).filter((a) => a.textContent.trim().length > 0 && !a.classList.contains('menu-section-toggle'));
 }
 
 // El nombre completo de la opción: la barra abierta dibuja una abreviatura ("Cat. Invent.") y buscar "Inventarios" no la encontraría.
@@ -17188,15 +17306,16 @@ function isEstatusVisible(sectionId, itemId, submenuId) {
 // department's own sectionId).
 function availableAreasForDepartment(deptKey) {
     const areas = orderByIds((deptKey && AREAS_BY_DEPARTMENT[deptKey]) || [], cascadedOrder && (cascadedOrder.areaOrders || {})[deptKey], (a) => a.key);
-    const visible = areas.filter((a) => isEstatusVisible(deptKey, a.key, null));
+    // Un área que muestra pantallas de otra (grantFrom: Análisis › Registros) no lleva permisos propios: sale con cualquier asignación del departamento Y el permiso de la pantalla de origen (Estatus incluido).
+    const visible = areas.filter((a) => isEstatusVisible(deptKey, a.key, null) && (!a.grantFrom || hasScreenGrant(a.grantFrom.dept, a.grantFrom.area, a.grantFrom.path)));
     if (isUnrestrictedClientAdmin()) {
         // El administrador del cliente solo ve las áreas donde se le asignó algo (o todo el departamento).
         const contract = adminContractGrants();
         if (!contract) return visible;
-        return visible.filter((a) => contract.some((g) => g.sectionId === deptKey && (!g.itemId || g.itemId === a.key)));
+        return visible.filter((a) => contract.some((g) => g.sectionId === deptKey && (!g.itemId || g.itemId === a.key || !!a.grantFrom)));
     }
     const grants = cachedBusinessProfile?.effectiveGrants || [];
-    return visible.filter((a) => grants.some((g) => g.sectionId === deptKey && g.itemId === a.key));
+    return visible.filter((a) => grants.some((g) => g.sectionId === deptKey && (g.itemId === a.key || !!a.grantFrom)));
 }
 
 // "Pantalla habilitada" — whether this specific {sectionId, itemId,
@@ -17985,6 +18104,16 @@ function updateDatabaseMenuLabel(branding) {
 // Los registros (los de siempre y los agregados) son pantallas anidadas dentro de «Registros Información» en Cargas Manuales de Centro de Distribución (ya no salen en Análisis, 2026-12-07);
 // los análisis agregados salen en Análisis › Específicos. El nombre de los agregados es dato del cliente, así que va en item.label. Se quita lo anterior antes de poner la lista, así que se puede llamar de nuevo.
 // Lo que no se pudo leer esta vez se arma con la última lectura buena.
+const ANALYSIS_REGISTROS_KEY = 'analysis/an-registros';
+// La lista de Registros Información dentro de Análisis › Registros: la misma pantalla y el mismo permiso que en Cargas Manuales (grantFrom). Mientras no llegan los registros del servidor es la única entrada visible.
+function registrosAreaListScreen(hidden) {
+    return { id: 'cat-an-registros-lista', labelKey: 'menu.cmRegistrosInformacion', abbrKeys: ['menu.cmRegistrosInformacionAbbr1', 'menu.cmRegistrosInformacionAbbr2'], icon: 'bx-data', href: 'CmRegistrosInformacion.html', grantFrom: REGISTROS_GRANT, dynamicRegistry: true, ...(hidden ? { sidebarHidden: true } : {}) };
+}
+function seedRegistrosAreaMenu(data) {
+    const overrides = data && data.areaOverrides;
+    if (!overrides || !overrides[ANALYSIS_REGISTROS_KEY]) return;
+    if (!overrides[ANALYSIS_REGISTROS_KEY]['cat-cargas-manuales']) overrides[ANALYSIS_REGISTROS_KEY]['cat-cargas-manuales'] = [registrosAreaListScreen(false)];
+}
 const manualMenuBodies = { an: null, reg: null };
 async function loadManualAnalysesMenu() {
     try {
@@ -17996,8 +18125,9 @@ async function loadManualAnalysesMenu() {
         const overrides = menuData && menuData.areaOverrides;
         if (!overrides) return;
         // «＋ Agregar nuevo registro» (solo para quien tiene el botón «Crear registro»; abre la pantalla con la ventana de alta) y cada registro, anidados en «Registros Información»
-        const registryItems = (idPrefix, gate) => {
-            const nested = { sidebarGroup: 'registros', dynamicRegistry: true, ...gate };
+        const registryItems = (idPrefix, gate, flat) => {
+            // flat: sin el grupo «Registros Información» alrededor (Análisis › Registros: la sección ya es el contenedor); los obsoletos siguen en su grupo «Obsoletos»
+            const nested = { ...(flat ? {} : { sidebarGroup: 'registros' }), dynamicRegistry: true, ...gate };
             const addNew = reg.canCreateRegistry ? [{ id: `${idPrefix}-nuevo`, labelKey: 'main.regNew', abbrKeys: ['main.regNewAbbr1', 'main.regNewAbbr2'], icon: 'bx-plus', href: 'CmRegistrosInformacion.html?nuevo=1', addNew: true, ...nested }] : [];
             // los obsoletos van al final y en su propio grupo «Obsoletos»
             const registries = (reg.registries || []).slice().sort((a, b) => Number(!!a.obsolete) - Number(!!b.obsolete)).map((r) => ({ id: `${idPrefix}-${r.key}`, ...(r.custom ? { label: r.name } : { labelKey: r.nameKey }), icon: r.obsolete ? 'bx-archive' : 'bx-data', href: `CmRegistrosInformacion.html?registry=${encodeURIComponent(r.key)}`, ...(r.status === 'active' ? {} : { dimmed: true }), ...nested, ...(r.obsolete ? { sidebarGroup: 'registrosObsoletos' } : {}) }));
@@ -18016,6 +18146,9 @@ async function loadManualAnalysesMenu() {
                 }
             }
         }
+        // Análisis › Registros (Daniel, 2026-12-08): las MISMAS pantallas de «Registros Información» que en Cargas Manuales y con el MISMO permiso (grantFrom); sin copias ni hojas nuevas en el árbol. Se arman aquí porque
+        // cada registro es dato del cliente; la pantalla de lista sola queda para Panel (como en Cargas Manuales) y el menú muestra «＋ Agregar nuevo registro» y cada registro dentro de la sección «Registros».
+        if (reg && overrides[ANALYSIS_REGISTROS_KEY]) overrides[ANALYSIS_REGISTROS_KEY]['cat-cargas-manuales'] = [registrosAreaListScreen(true), ...registryItems('an-registros-reg', { grantFrom: REGISTROS_GRANT }, true)];
         // Análisis › Específicos (Daniel, 2026-12-07): sin apartados ni grupos en la barra lateral; «＋ Nuevo análisis», cada análisis y «Todos los análisis» salen sueltos bajo el área. «Registros Información» ya no está en Análisis (se queda en Cargas Manuales).
         if (an) {
             const key = 'analysis/an-especificos';
@@ -18971,6 +19104,7 @@ async function initDashboardInner({ activePage } = {}) {
     areaOnlyPages = computeAreaOnlyPages(menuData);
     menuData = buildSidebarData(menuData, role, activePage);
     if (role !== 'admin') labelMiAppNode(menuData, readMiAppNameCache());
+    seedRegistrosAreaMenu(menuData); // Análisis › Registros ya tiene su pantalla desde el primer dibujo (sin parpadeo mientras llega la lista de registros)
     // loadBusinessProfile() above already rendered the "Datos de Usuario del
     // Negocio" summary once, but at that point menuData was still null —
     // any department-level grant's resolveGrantLabel() call degraded to
@@ -19274,6 +19408,8 @@ function columnSubmenuBase(path, colKey) {
 
 // Una pantalla que sale en DOS áreas con permiso propio en cada una vale el permiso de cualquiera de los dos nodos (espejo de TABLE_GRANT_ALT_PATHS de db.js; mantener igual). Hoy no hay ninguna: «Registros Información» salió de Análisis
 // (Daniel, 2026-12-07) y solo vive en Centro de Distribución › Cargas Manuales.
+// Pantallas que, además del área de su permiso (SCREEN_GRANT_PATHS), se ven en otra área con ESE MISMO permiso (grantFrom del menú): ahí se quedan abiertas al cambiar el selector. Es solo de la vista: el permiso sigue siendo uno.
+const SCREEN_EXTRA_HOMES = { 'cat-cargas-manuales-registros': [{ sectionId: 'analysis', itemId: 'an-registros' }] };
 const TABLE_GRANT_ALT_PATHS = {};
 const SCREEN_GRANT_ALT_PATHS = {};
 const grantPathsOf = (tableKey) => [TABLE_GRANT_PATHS[tableKey], ...(TABLE_GRANT_ALT_PATHS[tableKey] || [])].filter(Boolean);
