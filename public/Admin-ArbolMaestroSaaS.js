@@ -249,6 +249,8 @@ const SAAS_LEVEL_BADGES = {
     // treats it (buildLevelBadgeCtx('icono'), never
     // buildFixedClassificationCtx).
     icono: { labelKey: 'admin.masterTreeLevelIcono', color: '#B3261E' },
+    // Menú por grupos: un subgrupo de la barra lateral (Clasificación de clientes…) entre el grupo y sus pantallas; solo agrupa, no tiene Estatus ni permisos propios.
+    subgrupo: { labelKey: 'admin.saasLevelSubgroup', color: '#0F766E' },
 };
 // The real 13 Control Interno columns every "class-control-interno" block
 // in menu.json already lists (same ids/labelKeys, e.g.
@@ -479,8 +481,9 @@ let classificationTextColors = new Map(); // classificationId -> hex
 const recentColors = [];
 const recentTextColors = [];
 // order: { groups, screensByGroup: {groupId:[itemId]}, apartadosByScreen:
-// {itemId:[apartadoId]}, leavesByApartado: {"screenId::apartadoId":[suffix]} }
-let order = { groups: CATALOG.map((g) => g.groupId), screensByGroup: {}, apartadosByScreen: {}, leavesByApartado: {} };
+// {itemId:[apartadoId]}, leavesByApartado: {"screenId::apartadoId":[suffix]},
+// subgroupsByGroup: {groupId:[subgrupoId]} -- el orden de los subgrupos de la barra lateral (Menú por grupos, Dashboard.saasSidebarSubgroups); opcional: sin él, el de esa lista }
+let order = { groups: CATALOG.map((g) => g.groupId), screensByGroup: {}, apartadosByScreen: {}, leavesByApartado: {}, subgroupsByGroup: {} };
 CATALOG.forEach((g) => { order.screensByGroup[g.groupId] = g.screens.map((s) => s.itemId); });
 let draggedId = null;
 // Only apartado/screen/group collapse state lives here -- "General" is a
@@ -671,6 +674,15 @@ function orderedScreens(group) {
     const rest = group.screens.map((s) => s.itemId).filter((id) => !saved.includes(id));
     return [...saved, ...rest].map((id) => group.screens.find((s) => s.itemId === id));
 }
+// Menú por grupos: los subgrupos de la barra lateral de este grupo (Dashboard.saasSidebarSubgroups) en el orden guardado, cada uno con sus pantallas en el orden de `screensByGroup`
+// (el mismo orden de siempre, filtrado por subgrupo). Un subgrupo sin ninguna pantalla en el catálogo no se dibuja. Vacío = el grupo no tiene subgrupos (Configuración SaaS).
+function orderedSubgroups(group) {
+    if (!Dashboard.orderSaasSubgroupDefs) return [];
+    const screens = orderedScreens(group);
+    return Dashboard.orderSaasSubgroupDefs(group.groupId, order.subgroupsByGroup[group.groupId])
+        .map((def) => ({ def, screens: screens.filter((s) => def.screens.includes(s.itemId)) }))
+        .filter((sg) => sg.screens.length);
+}
 function orderedApartados(screen) {
     const allIds = screen.apartados.map((a) => a.id);
     const saved = (order.apartadosByScreen[screen.itemId] || []).filter((id) => allIds.includes(id));
@@ -693,6 +705,8 @@ function currentOrderLists() {
     lists.set('groups', { label: Dashboard.t('admin.saasOrderGroups'), ids: orderedGroups().map((g) => g.groupId) });
     orderedGroups().forEach((group) => {
         lists.set(`screens:${group.groupId}`, { label: Dashboard.t('admin.saasOrderScreens', { name: Dashboard.t(group.labelKey) }), ids: orderedScreens(group).map((s) => s.itemId) });
+        const subgroups = orderedSubgroups(group);
+        if (subgroups.length) lists.set(`subgroups:${group.groupId}`, { label: Dashboard.t('admin.saasOrderSubgroups', { name: Dashboard.t(group.labelKey) }), ids: subgroups.map((sg) => sg.def.id) });
         orderedScreens(group).forEach((screen) => {
             const screenName = Dashboard.t(screen.labelKey);
             lists.set(`apartados:${screen.itemId}`, { label: Dashboard.t('admin.saasOrderApartados', { name: screenName }), ids: orderedApartados(screen).map((a) => a.id) });
@@ -2019,6 +2033,56 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
     return controls;
 }
 
+// Los controles de la fila de un SUBGRUPO de la barra lateral (Menú por grupos). Solo agrupa pantallas: no guarda Estatus, Web/App ni permisos (cada pantalla conserva los suyos),
+// así que no lleva selector de Estatus ni de Web/App; sus celdas quedan vacías con su ancho de siempre para que las columnas sigan alineadas con las demás filas. Sí lleva Navegar (a su primera pantalla).
+function buildSubgroupControls(navigateHref) {
+    const makeCell = (className) => {
+        const cell = document.createElement('div');
+        cell.className = className;
+        return cell;
+    };
+    const controls = makeCell('perm-tree-mstatus-controls');
+
+    const classificationCell = makeCell('perm-tree-mstatus-class-cell');
+    const levelCtx = buildLevelBadgeCtx('subgrupo');
+    const classBadge = document.createElement('span');
+    classBadge.className = 'perm-tree-mstatus-class-badge';
+    classBadge.style.color = levelCtx.readOnlyColor;
+    classBadge.style.borderColor = levelCtx.readOnlyColor;
+    classBadge.style.backgroundColor = `color-mix(in srgb, ${levelCtx.readOnlyColor} 14%, var(--color-bg))`;
+    classBadge.textContent = levelCtx.readOnlyLabel;
+    classificationCell.appendChild(classBadge);
+    controls.appendChild(classificationCell);
+
+    const statusCell = makeCell('perm-tree-mstatus-status-cell');
+    const note = document.createElement('span');
+    note.className = 'perm-tree-mstatus-subgroup-note';
+    note.textContent = Dashboard.t('admin.saasSubgroupNote');
+    note.title = Dashboard.t('admin.saasSubgroupNoteTitle');
+    note.setAttribute('data-help-key', 'saasSubgroupRow');
+    statusCell.appendChild(note);
+    controls.appendChild(statusCell);
+
+    controls.appendChild(makeCell('perm-tree-mstatus-status-nest-cell'));
+    controls.appendChild(makeCell('perm-tree-mstatus-platforms-cell'));
+
+    const navCell = makeCell('perm-tree-mstatus-navigate-cell');
+    if (navigateHref && canUse('navigate')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'perm-tree-mstatus-nest-btn';
+        btn.title = 'Navegar';
+        btn.setAttribute('aria-label', 'Navegar');
+        btn.setAttribute('data-help-key', 'masterTreePreview');
+        btn.innerHTML = '<i class="bx bx-link-external" aria-hidden="true"></i>';
+        btn.addEventListener('click', () => { window.location.href = navigateHref; });
+        navCell.appendChild(btn);
+    }
+    controls.appendChild(navCell);
+    controls.appendChild(makeCell('perm-tree-mstatus-history-cell'));
+    return controls;
+}
+
 // Dashed vertical guides connecting an expanded row to the full block of
 // descendants directly under it -- same purely-decorative, computed-from-
 // real-positions idea as drawNestGuides in PermissionTree.js. Derived from
@@ -2039,9 +2103,14 @@ function drawGuides() {
         if (!toggle) return;
         const depth = depthOf(row);
         let last = null;
-        for (let j = i + 1; j < rows.length; j++) {
-            if (depthOf(rows[j]) <= depth) break;
-            last = rows[j];
+        if (row.classList.contains('perm-tree-row-subgroup')) {
+            // Un subgrupo y sus pantallas comparten el nivel (las pantallas solo van más a la derecha): su bloque son las filas marcadas como suyas, no las de nivel más profundo.
+            for (let j = i + 1; j < rows.length && rows[j].dataset.sgOwner === row.dataset.subgroup; j++) last = rows[j];
+        } else {
+            for (let j = i + 1; j < rows.length; j++) {
+                if (depthOf(rows[j]) <= depth) break;
+                last = rows[j];
+            }
         }
         if (!last) return;
         // Anchored to THIS row's own drag handle when it has one, not the
@@ -2712,13 +2781,15 @@ function renderList() {
         listEl.appendChild(groupRow);
         if (!isExpanded(`g:${group.groupId}`)) return;
 
-        orderedScreens(group).forEach((screen) => {
+        // Las filas de UNA pantalla (y todo lo que cuelga de ella). `dragList` es la lista donde se puede arrastrar: la de su subgrupo (o la del grupo, si no tiene subgrupos), así una pantalla se
+        // reordena solo entre las de su mismo subgrupo. El orden guardado sigue siendo uno solo por grupo (screensByGroup): mover una pantalla solo cambia su lugar frente a otra.
+        const renderScreenRows = (screen, dragList) => {
             const screenLeafKeys = collectLeafKeysForScreens([screen]);
             const screenRow = document.createElement('div');
             screenRow.className = 'perm-tree-row perm-tree-depth-1';
             makeDraggable(screenRow, {
-                list: `screens:${group.groupId}`, id: screen.itemId,
-                onReorder: (fromId, toId) => { order.screensByGroup[group.groupId] = reorderList(order.screensByGroup[group.groupId] || group.screens.map((s) => s.itemId), fromId, toId); },
+                list: dragList, id: screen.itemId,
+                onReorder: (fromId, toId) => { order.screensByGroup[group.groupId] = reorderList(orderedScreens(group).map((s) => s.itemId), fromId, toId); },
             });
             screenRow.appendChild(dragHandle());
             screenRow.appendChild(toggleBtn(`s:${screen.itemId}`, isExpanded(`s:${screen.itemId}`)));
@@ -2804,7 +2875,44 @@ function renderList() {
                 if (apartado.presentacion && !buildLeaves(apartado).length && !statuses.some((s) => s.itemId === apartadoKey(screen, apartado))) return;
                 renderApartadoNode(screen, apartado, 2, { draggable: true });
             });
+        };
+
+        // Menú por grupos: Servicio a Cliente trae sus subgrupos de la barra lateral entre su fila y sus pantallas (un renglón por subgrupo, en el orden en que salen en la barra). Configuración SaaS, sin
+        // subgrupos, se dibuja como siempre. Una pantalla que ningún subgrupo nombra (una nueva) queda suelta después de ellos, igual que en la barra.
+        const subgroups = orderedSubgroups(group);
+        if (!subgroups.length) {
+            orderedScreens(group).forEach((screen) => renderScreenRows(screen, `screens:${group.groupId}`));
+            return;
+        }
+        const placedScreenIds = new Set();
+        subgroups.forEach(({ def, screens: subgroupScreens }) => {
+            subgroupScreens.forEach((screen) => placedScreenIds.add(screen.itemId));
+            const subgroupKey = `sg:${group.groupId}:${def.id}`;
+            const subgroupLeafKeys = collectLeafKeysForScreens(subgroupScreens);
+            const subgroupRow = document.createElement('div');
+            subgroupRow.className = 'perm-tree-row perm-tree-depth-1 perm-tree-row-subgroup';
+            subgroupRow.dataset.subgroup = def.id;
+            makeDraggable(subgroupRow, {
+                list: `subgroups:${group.groupId}`, id: def.id,
+                onReorder: (fromId, toId) => { order.subgroupsByGroup[group.groupId] = reorderList(orderedSubgroups(group).map((sg) => sg.def.id), fromId, toId); },
+            });
+            subgroupRow.appendChild(dragHandle());
+            subgroupRow.appendChild(toggleBtn(subgroupKey, isExpanded(subgroupKey)));
+            subgroupRow.appendChild(rollupEl(computeRollup(subgroupLeafKeys, 'web'), computeRollup(subgroupLeafKeys, 'app')));
+            subgroupRow.appendChild(labelEl(Dashboard.t(def.labelKey)));
+            subgroupRow.appendChild(countBadge(screensItemCount(subgroupScreens)));
+            subgroupRow.appendChild(buildSubgroupControls(subgroupScreens[0].href));
+            listEl.appendChild(subgroupRow);
+            if (!isExpanded(subgroupKey)) return;
+            // Sus pantallas van un nivel a la derecha del subgrupo (todas sus filas llevan la marca para sangrarlas y para la guía punteada).
+            const firstRow = listEl.children.length;
+            subgroupScreens.forEach((screen) => renderScreenRows(screen, `screens:${group.groupId}:${def.id}`));
+            Array.from(listEl.children).slice(firstRow).forEach((row) => {
+                row.classList.add('perm-tree-in-subgroup');
+                row.dataset.sgOwner = def.id;
+            });
         });
+        orderedScreens(group).filter((screen) => !placedScreenIds.has(screen.itemId)).forEach((screen) => renderScreenRows(screen, `screens:${group.groupId}`));
     });
 
     labelTreeToggles();
@@ -2838,7 +2946,7 @@ async function load() {
         statuses = statusData.statuses || [];
         const saved = orderData.order;
         if (saved && typeof saved === 'object' && !Array.isArray(saved) && saved.groups) {
-            order = { groups: saved.groups || order.groups, screensByGroup: saved.screensByGroup || {}, apartadosByScreen: saved.apartadosByScreen || {}, leavesByApartado: saved.leavesByApartado || {} };
+            order = { groups: saved.groups || order.groups, screensByGroup: saved.screensByGroup || {}, apartadosByScreen: saved.apartadosByScreen || {}, leavesByApartado: saved.leavesByApartado || {}, subgroupsByGroup: saved.subgroupsByGroup || {} };
         }
         classificationOverrides = new Map();
         (overridesData.overrides || []).forEach((o) => {

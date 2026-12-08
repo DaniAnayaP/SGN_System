@@ -1093,6 +1093,88 @@ function applySaasSidebarOrder(items, groupId, idToCatalogItemId) {
     return ordered;
 }
 
+// Menú por grupos (Daniel, 2026-12-07): dentro de «Servicio a Cliente» las pantallas se reparten en subgrupos que se abren y se cierran, para que la lista no sea tan larga.
+// El reparto es fijo (aquí) y el subgrupo NO lleva permisos propios: cada pantalla sigue pidiendo su saasItemId, y un subgrupo sale solo si tiene al menos una pantalla visible para la cuenta.
+// `screens` usa los ids del catálogo (saasItemId, SaasAdminCatalog.js). El orden de los subgrupos se guarda en saas_master_order.subgroupsByGroup[grupo] (opcional: sin él, el de esta lista); el de las pantallas
+// de cada uno sale de saas_master_order.screensByGroup[grupo] (el mismo orden de siempre, filtrado por subgrupo), así lo que ya estaba guardado sigue valiendo. Árbol Maestro SaaS usa esta misma lista (Dashboard.saasSidebarSubgroups).
+const SAAS_SIDEBAR_SUBGROUPS = {
+    customerService: [
+        {
+            id: 'sg-classification', labelKey: 'menu.saasSgClassification',
+            abbrKeys: ['menu.saasSgClassificationAbbr1', 'menu.saasSgClassificationAbbr2', 'menu.saasSgClassificationAbbr3'],
+            screens: ['saas-clients', 'saas-plans', 'saas-business-sectors'],
+        },
+        {
+            id: 'sg-config', labelKey: 'menu.saasSgConfig',
+            abbrKeys: ['menu.saasSgConfigAbbr1', 'menu.saasSgConfigAbbr2'],
+            screens: ['saas-apps', 'saas-master-permissions-tree', 'saas-client-logins'],
+        },
+        {
+            id: 'sg-implementation', labelKey: 'menu.saasSgImplementation',
+            abbrKeys: ['menu.saasSgImplementationAbbr1', 'menu.saasSgImplementationAbbr2', 'menu.saasSgImplementationAbbr3'],
+            screens: ['saas-support', 'saas-expansions', 'saas-training', 'saas-implementations'],
+        },
+    ],
+};
+// Los subgrupos de un grupo en el orden guardado (ids que ya no existen se ignoran; los que el orden no menciona van al final, en el orden de la lista de arriba).
+function orderSaasSubgroupDefs(groupId, savedIds) {
+    const defs = SAAS_SIDEBAR_SUBGROUPS[groupId] || [];
+    const byId = new Map(defs.map((def) => [def.id, def]));
+    const ordered = [];
+    (Array.isArray(savedIds) ? savedIds : []).forEach((id) => {
+        const def = byId.get(id);
+        if (def && !ordered.includes(def)) ordered.push(def);
+    });
+    defs.forEach((def) => { if (!ordered.includes(def)) ordered.push(def); });
+    return ordered;
+}
+// Reparte las pantallas YA filtradas por permiso (items) en sus subgrupos. Una pantalla que ningún subgrupo nombra (una nueva) queda suelta después de los subgrupos, como antes.
+// Cada subgrupo conserva el orden guardado de sus pantallas (screensByGroup) y, sin orden guardado, el de su definición. `current` marca la pantalla abierta (para el punto «aquí estás»).
+function groupSaasSidebarSubgroups(groupId, items, idToCatalogItemId, activePage) {
+    const defs = SAAS_SIDEBAR_SUBGROUPS[groupId];
+    if (!defs || !defs.length) return applySaasSidebarOrder(items, groupId, idToCatalogItemId);
+    const page = currentPageFile();
+    const isCurrent = (item) => item.id === activePage || (!!item.href && hrefMatchesPage(item.href, page));
+    const placed = new Set();
+    const groups = [];
+    orderSaasSubgroupDefs(groupId, cachedSaasMasterOrder?.subgroupsByGroup?.[groupId]).forEach((def) => {
+        const own = items
+            .filter((item) => def.screens.includes(item.saasItemId))
+            .sort((a, b) => def.screens.indexOf(a.saasItemId) - def.screens.indexOf(b.saasItemId))
+            .map((item) => (isCurrent(item) ? { ...item, current: true } : item));
+        if (!own.length) return; // sin pantallas visibles para esta cuenta: el subgrupo no sale
+        own.forEach((item) => placed.add(item.id));
+        const submenu = applySaasSidebarOrder(own, groupId, idToCatalogItemId);
+        groups.push({ id: def.id, labelKey: def.labelKey, abbrKeys: def.abbrKeys, subgroup: true, submenu, containsCurrent: submenu.some((item) => item.current) });
+    });
+    const loose = applySaasSidebarOrder(items.filter((item) => !placed.has(item.id)), groupId, idToCatalogItemId);
+    return [...groups, ...loose];
+}
+// Qué subgrupos tiene abiertos esta cuenta en este navegador (se recuerda por cuenta; sin almacenamiento, todos cerrados).
+let sidebarOpenSubgroups = null;
+function sidebarSubgroupsStorageKey() {
+    return `sgn.sidebarSubgroups:${currentUser ? String(currentUser.sub ?? currentUser.username ?? '') : ''}`;
+}
+function getSidebarOpenSubgroups() {
+    if (sidebarOpenSubgroups) return sidebarOpenSubgroups;
+    let ids = [];
+    try {
+        const raw = JSON.parse(localStorage.getItem(sidebarSubgroupsStorageKey()) || '[]');
+        if (Array.isArray(raw)) ids = raw.filter((id) => typeof id === 'string');
+    } catch { /* sin almacenamiento o dato dañado: todos cerrados */ }
+    sidebarOpenSubgroups = new Set(ids);
+    return sidebarOpenSubgroups;
+}
+function rememberSidebarSubgroup(id, open) {
+    const set = getSidebarOpenSubgroups();
+    if (set.has(id) === open) return;
+    if (open) set.add(id); else set.delete(id);
+    try {
+        if (set.size) localStorage.setItem(sidebarSubgroupsStorageKey(), JSON.stringify([...set]));
+        else localStorage.removeItem(sidebarSubgroupsStorageKey());
+    } catch { /* sin almacenamiento: queda abierto solo en esta pantalla */ }
+}
+
 function buildSidebarData(data, role, activePage) {
     // Split in two (was one "Administración de Clientes" dropdown) --
     // Servicio a Cliente is working a real client account; Configuración
@@ -1146,7 +1228,8 @@ function buildSidebarData(data, role, activePage) {
         // Implementaciones: el implementador inicia la implementación de cada compañía, fija fechas por nivel y marca lo terminado.
         { id: 'admin-implementaciones-saas', labelKey: 'menu.saasImplementations', href: 'Admin-Implementaciones.html', icon: 'bx-rocket', saasItemId: 'saas-implementations' },
     ].filter((item) => !item.saasItemId || hasSaasScreenGrant(item.saasItemId));
-    const customerServiceSubmenuOrdered = applySaasSidebarOrder(customerServiceSubmenu, 'customerService', CUSTOMER_SERVICE_SAAS_ORDER_IDS);
+    // Menú por grupos: las pantallas de Servicio a Cliente salen repartidas en subgrupos (SAAS_SIDEBAR_SUBGROUPS); los permisos siguen siendo por pantalla.
+    const customerServiceSubmenuOrdered = groupSaasSidebarSubgroups('customerService', customerServiceSubmenu, CUSTOMER_SERVICE_SAAS_ORDER_IDS, activePage);
     const saasConfigSubmenu = [
         // Upstream of Equipo SaaS/Nuestros Respaldos/Material de Apoyo below
         // -- same "readiness gate before per-person grants" relationship
@@ -1180,6 +1263,9 @@ function buildSidebarData(data, role, activePage) {
         abbrKeys: ['menu.saasConfigAbbr1', 'menu.saasConfigAbbr2'], saasGroupId: 'saasConfig',
     };
     if (role !== 'admin') return data;
+
+    // Al entrar a una pantalla se abre (y se recuerda abierto) SOLO el subgrupo que la contiene; los demás quedan como estaban.
+    customerServiceSubmenuOrdered.filter((item) => item.subgroup && item.containsCurrent).forEach((item) => rememberSidebarSubgroup(item.id, true));
 
     const mainSection = data.sections.find((s) => s.id === 'main');
     // Inicio/Tablero themselves have real Estatus rows too (saas-home/
@@ -1755,6 +1841,8 @@ function buildSubmenu(items) {
     const ul = document.createElement('ul');
     ul.className = 'sub-menu';
     items.forEach((item) => {
+        // Un subgrupo (Servicio a Cliente › Clasificación de clientes…): botón que abre y cierra sus pantallas.
+        if (item.subgroup) { ul.appendChild(buildSubmenuGroup(item)); return; }
         const li = document.createElement('li');
         if (item.addNew) li.classList.add('sub-menu-add'); // «＋ Agregar nuevo …»: opción con borde punteado dentro del desplegable
         if (item.dimmed) li.classList.add('sub-menu-off'); // un registro desactivado (solo lo ve quien puede crear): atenuado
@@ -1762,6 +1850,7 @@ function buildSubmenu(items) {
         const a = document.createElement('a');
         a.href = item.href || '#';
         a.className = 'sub-menu-link';
+        if (item.current) a.setAttribute('aria-current', 'page'); // la pantalla abierta, dentro de un subgrupo
         if (item.icon) {
             const icon = document.createElement('i');
             icon.className = `bx ${item.icon}`;
@@ -1822,6 +1911,76 @@ function buildSubmenu(items) {
         ul.appendChild(li);
     });
     return ul;
+}
+
+// Menú por grupos: un subgrupo es un botón (flecha, nombre, punto «aquí estás» y cuántas pantallas tiene) que abre y cierra la lista de sus pantallas. NO es un `menu-item-dropdown`: ese
+// cierra a los demás al abrirse (acordeón) y aquí pueden estar varios abiertos a la vez; por eso lleva su propio cableado (wireMenuInteractions) y se recuerda por cuenta.
+function buildSubmenuGroup(item) {
+    const screens = (item.submenu || []).filter((s) => !s.permissionOnly);
+    const fullLabel = item.label || t(item.labelKey);
+    const li = document.createElement('li');
+    li.className = 'sub-menu-group';
+    li.dataset.groupId = item.id;
+    li.dataset.groupLabel = fullLabel;
+    if (item.containsCurrent) li.classList.add('has-current');
+    const bodyId = `sidebar-group-${item.id}`;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sub-menu-group-toggle';
+    btn.id = `${bodyId}-toggle`;
+    btn.setAttribute('aria-controls', bodyId);
+    btn.setAttribute('data-help-key', 'sidebarSubgroup');
+    const chevron = document.createElement('i');
+    chevron.className = 'bx bx-chevron-down sub-menu-group-chevron';
+    chevron.setAttribute('aria-hidden', 'true');
+    // Mismo recurso que las demás etiquetas de la barra: si el nombre no cabe, baja por su escalera de abreviaturas (applySubmenuAbbreviations); el nombre completo queda en aria-label y en Modo ayuda.
+    const name = document.createElement('span');
+    name.className = 'sub-menu-group-name';
+    name.textContent = fullLabel;
+    if (item.abbrKeys?.length) name.dataset.abbrLadder = JSON.stringify([fullLabel, ...item.abbrKeys.map((k) => t(k))]);
+    const here = document.createElement('span');
+    here.className = 'sub-menu-group-here';
+    here.setAttribute('aria-hidden', 'true');
+    here.title = t('sidebar.subgroupHere');
+    const count = document.createElement('span');
+    count.className = 'sub-menu-group-count';
+    count.setAttribute('aria-hidden', 'true');
+    count.textContent = String(screens.length);
+    btn.append(chevron, name, here, count);
+    const body = document.createElement('ul');
+    body.className = 'sub-menu-group-body';
+    body.id = bodyId;
+    body.setAttribute('aria-labelledby', btn.id);
+    const inner = buildSubmenu(screens);
+    while (inner.firstChild) body.appendChild(inner.firstChild);
+    li.append(btn, body);
+    setSidebarSubgroupOpen(li, getSidebarOpenSubgroups().has(item.id), { remember: false });
+    return li;
+}
+// Abre o cierra un subgrupo. Al abrir/cerrar uno ya dibujado, la lista de arriba (Servicio a Cliente) tiene su altura fija en píxeles de cuando se abrió: se vuelve a medir, igual que con
+// los desplegables anidados (wireMenuInteractions), y las abreviaturas se miden otra vez con el ancho de ese momento (una ahora y otra al terminar la animación).
+function setSidebarSubgroupOpen(li, open, { remember = true } = {}) {
+    const btn = li.querySelector(':scope > .sub-menu-group-toggle');
+    const body = li.querySelector(':scope > .sub-menu-group-body');
+    if (!btn || !body) return;
+    li.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    body.hidden = !open;
+    const label = t('sidebar.subgroupAria', { name: li.dataset.groupLabel || '', count: body.children.length });
+    btn.setAttribute('aria-label', li.classList.contains('has-current') && !open ? `${label} · ${t('sidebar.subgroupHere')}` : label);
+    if (remember && li.dataset.groupId) rememberSidebarSubgroup(li.dataset.groupId, open);
+    if (!li.isConnected) return; // el primer dibujo: todavía no hay nada que medir
+    let ancestor = li.parentElement?.closest('.menu-item-dropdown.sub-menu-toggle');
+    while (ancestor) {
+        const ancestorSubMenu = ancestor.querySelector(':scope > .sub-menu');
+        if (ancestorSubMenu) {
+            ancestorSubMenu.style.height = 'auto';
+            ancestorSubMenu.style.height = `${ancestorSubMenu.scrollHeight + 6}px`;
+        }
+        ancestor = ancestor.parentElement?.closest('.menu-item-dropdown.sub-menu-toggle');
+    }
+    applySubmenuAbbreviations();
+    setTimeout(applySubmenuAbbreviations, 380);
 }
 
 function buildMenuItem(item) {
@@ -2143,12 +2302,12 @@ async function syncMiAppLabel() {
 }
 function applySubmenuAbbreviations() {
     // los nombres sin escalera propia que no caben reciben la automática (se guarda para que el redibujo al cambiar el ancho la siga usando)
-    document.querySelectorAll('.sub-menu-link > span:first-of-type:not([data-abbr-ladder]), .menu-link > span:first-of-type:not([data-abbr-ladder])').forEach((span) => {
+    document.querySelectorAll('.sub-menu-link > span:first-of-type:not([data-abbr-ladder]), .menu-link > span:first-of-type:not([data-abbr-ladder]), .sub-menu-group-name:not([data-abbr-ladder])').forEach((span) => {
         if (!span.textContent || submenuSpanFits(span)) return;
         const ladder = autoAbbrLadder(span.textContent);
         if (ladder.length > 1) span.dataset.abbrLadder = JSON.stringify(ladder);
     });
-    document.querySelectorAll('.sub-menu-link span[data-abbr-ladder], .menu-link span[data-abbr-ladder]').forEach((span) => {
+    document.querySelectorAll('.sub-menu-link span[data-abbr-ladder], .menu-link span[data-abbr-ladder], .sub-menu-group-name[data-abbr-ladder]').forEach((span) => {
         const ladder = JSON.parse(span.dataset.abbrLadder);
         for (const text of ladder) {
             span.textContent = text;
@@ -2489,6 +2648,16 @@ function wireMenuInteractions() {
         });
     });
 
+    // Subgrupos (Servicio a Cliente › Clasificación de clientes…): cada uno abre y cierra solo; pueden quedar varios abiertos. stopPropagation: el clic NO debe llegar a Servicio a Cliente
+    // (su clic cierra el desplegable entero ni al acordeón de los demás).
+    document.querySelectorAll('#menu-mount .sub-menu-group-toggle').forEach((btn) => {
+        btn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const groupLi = btn.closest('.sub-menu-group');
+            if (groupLi) setSidebarSubgroupOpen(groupLi, !groupLi.classList.contains('open'));
+        });
+    });
+
     menuItemsStatic.forEach((menuItem) => {
         menuItem.addEventListener('mouseenter', () => {
             if (!Sidebar.classList.contains('minimize')) return;
@@ -2714,7 +2883,27 @@ function buildSidebarFlyoutPanel(title, subMenuEl, depth, anchorRect, gap, secti
     const currentPage = window.location.pathname.split('/').pop();
     const ul = document.createElement('ul');
     ul.className = 'sidebar-flyout-list';
+    // Subgrupos (Servicio a Cliente › Clasificación de clientes…): en la lista de la barra cerrada salen como un encabezado con una línea fina encima y sus pantallas debajo (estén abiertos o cerrados en
+    // la barra abierta); al pasar el mouse por una pantalla, el tooltip dice «pantalla · subgrupo».
+    const flyoutEntries = [];
     [...subMenuEl.children].forEach((sourceLi) => {
+        if (sourceLi.classList.contains('sub-menu-group')) {
+            const groupName = sourceLi.dataset.groupLabel || '';
+            flyoutEntries.push({ heading: groupName });
+            [...sourceLi.querySelectorAll(':scope > .sub-menu-group-body > li')].forEach((screenLi) => flyoutEntries.push({ sourceLi: screenLi, groupName }));
+        } else {
+            flyoutEntries.push({ sourceLi });
+        }
+    });
+    flyoutEntries.forEach(({ heading, sourceLi, groupName }) => {
+        if (heading !== undefined) {
+            const headingLi = document.createElement('li');
+            headingLi.className = 'sidebar-flyout-group';
+            headingLi.setAttribute('role', 'presentation');
+            headingLi.textContent = heading;
+            ul.appendChild(headingLi);
+            return;
+        }
         const sourceLink = sourceLi.querySelector(':scope > a');
         if (!sourceLink) return;
         const childMenu = sourceLi.querySelector(':scope > .sub-menu');
@@ -2726,6 +2915,7 @@ function buildSidebarFlyoutPanel(title, subMenuEl, depth, anchorRect, gap, secti
         a.setAttribute('role', 'menuitem');
         a.setAttribute('aria-label', label);
         a.setAttribute('data-help-key', 'sidebarNavigation');
+        if (groupName) a.title = `${label} · ${groupName}`;
         const text = document.createElement('span');
         text.textContent = label;
         a.appendChild(text);
@@ -20193,6 +20383,9 @@ function tourStepAllowed(id) {
 }
 
 window.Dashboard = {
+    // Menú por grupos de la barra SaaS: la misma lista de subgrupos que dibuja la barra la usa Árbol Maestro SaaS para ordenarlos
+    saasSidebarSubgroups: SAAS_SIDEBAR_SUBGROUPS,
+    orderSaasSubgroupDefs,
     maybeStartTour,
     tourStepAllowed,
     tourScreenList,

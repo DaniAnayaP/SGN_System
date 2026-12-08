@@ -70,6 +70,8 @@
     "expandMenu": "Expand sidebar",
     "searchPlaceholder": "Search",
     "searchNoResults": "No matches found.",
+    "subgroupHere": "You are here",
+    "subgroupAria": "{name} ({count})",
     "notifications": "Notifications",
     "settings": "Settings",
     "logout": "Log out",
@@ -276,6 +278,17 @@
     "customerService": "Customer Service",
     "customerServiceAbbr1": "Cust. Service",
     "customerServiceAbbr2": "Service",
+    "saasSgClassification": "Client classification",
+    "saasSgClassificationAbbr1": "Client classif.",
+    "saasSgClassificationAbbr2": "Classification",
+    "saasSgClassificationAbbr3": "Classif.",
+    "saasSgConfig": "Client setup",
+    "saasSgConfigAbbr1": "Cl. setup",
+    "saasSgConfigAbbr2": "Setup",
+    "saasSgImplementation": "Client implementation",
+    "saasSgImplementationAbbr1": "Client implem.",
+    "saasSgImplementationAbbr2": "Implementation",
+    "saasSgImplementationAbbr3": "Implem.",
     "saasConfig": "SaaS Configuration",
     "saasConfigAbbr1": "SaaS Config.",
     "saasConfigAbbr2": "Config.",
@@ -1302,6 +1315,10 @@
     "saasOrderGroups": "SaaS menu groups",
     "saasOrderScreens": "Screens of {name}",
     "saasOrderApartados": "Sections of {name}",
+    "saasOrderSubgroups": "Subgroups of {name}",
+    "saasLevelSubgroup": "Subgroup",
+    "saasSubgroupNote": "Groups only",
+    "saasSubgroupNoteTitle": "A subgroup only groups screens in the sidebar: it has no Status or permissions of its own (each screen keeps its own). Drag it here to change its order.",
     "saasOrderLeaves": "Columns and actions of {name}",
     "colorRequestError": "The request could not be completed",
     "systemResetSubtitle": "Deletes the usage records (clients, client users, captures and histories) and leaves the configuration untouched.",
@@ -23554,6 +23571,14 @@
     "sidebarFlyoutSection": {
       "what": "This is the name of the section you hovered over. Its options unfold once you reach it; a click opens the sidebar with the section expanded.",
       "example": "with the sidebar closed you hover the Customer Service icon, reach its name and pick Our Customers without opening the sidebar."
+    },
+    "sidebarSubgroup": {
+      "what": "This is a group of screens inside the section. One click opens or closes it; you can leave several open at once and the menu remembers which ones you left open. The number is how many screens it holds; if the group is closed and a colored dot shows, the screen you have open is inside it.",
+      "example": "in Customer Service you open \"Client implementation\" to see Support, Expansions, Training sessions and Implementations, and close it when you no longer need it."
+    },
+    "saasSubgroupRow": {
+      "what": "This is a group of sidebar screens. It only groups them: it has no Status or permissions of its own, each screen inside keeps its own. Drag it to change the order of the groups; drag the screens inside to order them within their group.",
+      "example": "you move \"Client setup\" above \"Client classification\" and, once saved, the sidebar shows them in that order."
     },
     "genericActions": {
       "what": "This is where the buttons to edit, delete, or do something else with this record live.",

@@ -3612,6 +3612,29 @@ body:has(.saas-master-tree-panel) main{
     text-transform: none;
     letter-spacing: normal;
 }
+/* Menú por grupos (Árbol Maestro SaaS): el renglón de un SUBGRUPO de la barra lateral va entre el grupo (Servicio a Cliente) y sus pantallas. Comparte el nivel de las pantallas (depth-1), así que
+   lo que cuelga de él se sangra una vez con perm-tree-in-subgroup en vez de cambiar el nivel de cada fila (los estilos por nivel de las filas de adentro no se mueven). */
+.saas-master-status-list .perm-tree-row-subgroup{
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #0F766E;
+}
+body.dark-mode .saas-master-status-list .perm-tree-row-subgroup{
+    color: #5EEAD4;
+}
+.saas-master-status-list .perm-tree-in-subgroup{
+    margin-left: 1.5rem;
+}
+.perm-tree-mstatus-subgroup-note{
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.7rem;
+    font-style: italic;
+    color: var(--color-text-secondary);
+}
 /* This page's own label/count-badge column is now measured and aligned
    dynamically by alignLabelColumnWidth in Admin-ArbolMaestroSaaS.js --
    same --perm-tree-label-col-width custom property + per-row inline width

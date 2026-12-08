@@ -997,6 +997,124 @@
     .Sidebar.minimize .sub-menu a{
         margin: 0 0.5rem;
     }
+    /* Menú por grupos (SaaS › Servicio a Cliente): un subgrupo es un botón (flecha, nombre en mayúsculas, punto «aquí estás» y cuántas pantallas tiene) que abre y cierra la lista de
+       sus pantallas; pueden quedar varios abiertos. Es un <li> propio, no un .menu-item-dropdown (ese es un acordeón). Todo sale de los colores del tema (claro, oscuro, institucional). */
+    .sub-menu .sub-menu-group{
+        list-style: none;
+        margin-top: 0.1rem;
+    }
+    .sub-menu-group-toggle{
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        width: calc(100% - 1.9rem);
+        margin-left: 1.9rem;
+        padding: 0.5rem 0.4rem 0.5rem 0.2rem;
+        border: 0;
+        border-radius: 0.3rem;
+        background: transparent;
+        color: var(--color-text-secondary);
+        font: inherit;
+        font-size: 0.66rem;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        text-align: left;
+        text-transform: uppercase;
+        white-space: nowrap;
+        cursor: pointer;
+    }
+    .sub-menu-group-toggle:hover,
+    .sub-menu-group.open > .sub-menu-group-toggle{
+        color: var(--color-text-primary);
+    }
+    .sub-menu-group-toggle:hover{
+        background-color: var(--color-bg);
+    }
+    .sub-menu-group-toggle:focus-visible,
+    .sub-menu-group-body .sub-menu-link:focus-visible{
+        outline: 2px solid var(--color-accent, var(--color-text-primary));
+        outline-offset: -2px;
+    }
+    .sub-menu-group-chevron{
+        flex: none;
+        font-size: 0.95rem;
+        transform: rotate(-90deg);
+        transition: transform 0.15s ease;
+    }
+    .sub-menu-group.open > .sub-menu-group-toggle .sub-menu-group-chevron{
+        transform: none;
+    }
+    .sub-menu-group-name{
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sub-menu-group-here{
+        display: none;
+        flex: none;
+        width: 0.45rem;
+        height: 0.45rem;
+        border-radius: 50%;
+        background-color: var(--color-accent, var(--color-text-primary));
+    }
+    .sub-menu-group.has-current:not(.open) .sub-menu-group-here{
+        display: inline-block;
+    }
+    .sub-menu-group-count{
+        flex: none;
+        min-width: 1.15rem;
+        padding: 0 0.35rem;
+        border-radius: 999px;
+        background-color: var(--color-bg);
+        color: var(--color-text-secondary);
+        font-size: 0.64rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        line-height: 1.5;
+        text-align: center;
+    }
+    .sub-menu-group-body{
+        margin: 0 0 0.15rem 2.55rem;
+        padding: 0 0 0 0.1rem;
+        list-style: none;
+        border-left: 1.5px solid var(--color-border);
+    }
+    .sub-menu-group-body[hidden]{
+        display: none;
+    }
+    .sub-menu .sub-menu-group-body .sub-menu-link{
+        margin-left: 0;
+    }
+    /* La pantalla abierta, dentro de su subgrupo */
+    .sub-menu-group-body .sub-menu-link[aria-current="page"]{
+        background-color: var(--color-bg);
+        color: var(--color-text-primary);
+        font-weight: 700;
+    }
+    /* Barra cerrada: en la lista que sale al pasar el mouse, cada subgrupo es un encabezado con una línea fina encima (el primero, sin línea) */
+    .sidebar-flyout-group{
+        margin-top: 0.3rem;
+        padding: 0.55rem 0.65rem 0.2rem;
+        border-top: 1px solid var(--color-border);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.07em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+        list-style: none;
+        white-space: nowrap;
+    }
+    .sidebar-flyout-list > .sidebar-flyout-group:first-child{
+        margin-top: 0;
+        padding-top: 0.2rem;
+        border-top: 0;
+    }
+    @media (prefers-reduced-motion: reduce){
+        .sub-menu-group-chevron{
+            transition: none;
+        }
+    }
     /* Footer */
     .footer{
         width: 100%;
@@ -4796,6 +4914,7 @@
     }
     .menu .menu-link,
     .sub-menu .sub-menu-link,
+    .sub-menu-group-toggle,
     .user .menu-link{
         border-radius: 0.85rem;
     }

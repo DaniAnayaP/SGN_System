@@ -70,6 +70,8 @@
     "expandMenu": "Expandir menú lateral",
     "searchPlaceholder": "Buscar",
     "searchNoResults": "Sin resultados.",
+    "subgroupHere": "Aquí estás",
+    "subgroupAria": "{name} ({count})",
     "notifications": "Notificaciones",
     "settings": "Configuración",
     "logout": "Cerrar sesión",
@@ -276,6 +278,17 @@
     "customerService": "Servicio a Cliente",
     "customerServiceAbbr1": "Serv. Cliente",
     "customerServiceAbbr2": "Servicio",
+    "saasSgClassification": "Clasificación de clientes",
+    "saasSgClassificationAbbr1": "Clasif. de clientes",
+    "saasSgClassificationAbbr2": "Clasificación",
+    "saasSgClassificationAbbr3": "Clasif.",
+    "saasSgConfig": "Config de clientes",
+    "saasSgConfigAbbr1": "Config. clientes",
+    "saasSgConfigAbbr2": "Config.",
+    "saasSgImplementation": "Implementación de clientes",
+    "saasSgImplementationAbbr1": "Implem. de clientes",
+    "saasSgImplementationAbbr2": "Implementación",
+    "saasSgImplementationAbbr3": "Implem.",
     "saasConfig": "Configuración SaaS",
     "saasConfigAbbr1": "Config. SaaS",
     "saasConfigAbbr2": "Config.",
@@ -1301,6 +1314,10 @@
     "saasOrderGroups": "Grupos del menú SaaS",
     "saasOrderScreens": "Pantallas de {name}",
     "saasOrderApartados": "Apartados de {name}",
+    "saasOrderSubgroups": "Subgrupos de {name}",
+    "saasLevelSubgroup": "Subgrupo",
+    "saasSubgroupNote": "Solo agrupa",
+    "saasSubgroupNoteTitle": "Un subgrupo solo agrupa pantallas en la barra lateral: no tiene Estatus ni permisos propios (cada pantalla conserva los suyos). Aquí se arrastra para cambiar su orden.",
     "saasOrderLeaves": "Columnas y acciones de {name}",
     "colorRequestError": "No se pudo completar la solicitud",
     "systemResetSubtitle": "Borra los registros de uso (clientes, usuarios de clientes, capturas e historiales) y deja la configuración intacta.",
@@ -23554,6 +23571,14 @@
     "sidebarFlyoutSection": {
       "what": "Es el nombre de la sección sobre la que pasaste el mouse. Al llegar aquí se despliegan sus opciones; con clic se abre la barra con la sección desplegada.",
       "example": "con la barra cerrada pasas el mouse por el icono de Servicio a Cliente, llegas a su nombre y eliges Nuestros Clientes sin abrir la barra."
+    },
+    "sidebarSubgroup": {
+      "what": "Es un grupo de pantallas dentro de la sección. Un clic lo abre o lo cierra; puedes dejar varios abiertos a la vez y el menú se acuerda de cuáles dejaste abiertos. El número es cuántas pantallas tienes dentro; si el grupo está cerrado y un punto de color aparece, la pantalla que tienes abierta está ahí.",
+      "example": "en Servicio a Cliente abres «Implementación de clientes» para ver Soporte, Expansiones, Sesiones de capacitación e Implementaciones, y lo cierras cuando ya no lo necesitas."
+    },
+    "saasSubgroupRow": {
+      "what": "Es un grupo de pantallas de la barra lateral. Solo las agrupa: no tiene Estatus ni permisos propios, cada pantalla de adentro conserva los suyos. Arrástralo para cambiar el orden de los grupos; arrastra las pantallas de adentro para ordenarlas dentro de su grupo.",
+      "example": "subes «Config de clientes» por encima de «Clasificación de clientes» y, al guardar, la barra lateral los muestra en ese orden."
     },
     "genericActions": {
       "what": "Aquí están los botones para editar, eliminar o hacer otra acción con este registro.",
