@@ -5896,6 +5896,8 @@
     "anAreaQ": "¿Cómo se comparte este análisis?",
     "anArea_centralizado": "Centralizado",
     "anArea_especifico": "Específico",
+    "anEmpty_centralizado": "Todavía no hay análisis Centralizados en esta área.",
+    "anEmpty_especifico": "Todavía no hay análisis Específicos en esta área.",
     "anAreaCentralHint": "Cada persona verá solo lo de sus sitios y centros de costos.",
     "anAreaSpecificHint": "Tú eliges con quién se comparte; lo verá completo.",
     "anAreaFixed_centralizado": "Se creará como análisis Centralizado: cada persona ve solo lo de sus sitios y centros de costos. Después indicas cuál columna es el Sitio, en «Filtros del sistema».",
@@ -5974,7 +5976,7 @@
     "anAreaConfirm": "Entiendo a quiénes afecta y quiero cambiar el área.",
     "anAreaGo_centralizado": "Pasar a Centralizado",
     "anAreaGo_especifico": "Pasar a Específico",
-    "anAreaChanged": "El análisis pasó a {area}.",
+    "anAreaChanged": "Ahora está en Análisis › {area}.",
     "anAreaLoadError": "No se pudo cargar la ventana. Vuelve a intentarlo.",
     "anAreaRecalc": "El aviso se calculó otra vez: revisa los números y vuelve a confirmar.",
     "anErr_AN_AREA_FORBIDDEN": "Solo quien creó el análisis o los administradores pueden cambiarlo de área.",
@@ -20387,7 +20389,7 @@
       "example": "oct-26: 106,122 valores se agregan; 17 valores distintos no se cambian; 12 con error."
     },
     "anTable": {
-      "what": "La lista de análisis. Cada análisis nuevo se agrega como una pantalla más del menú, debajo de esta. Un análisis no se borra: se desactiva. «Área» dice si es Centralizado o Específico y «Quién lo ve» lo resume.",
+      "what": "La lista de análisis de esta área: Centralizados y Específicos tienen cada uno la suya y no se mezclan. Cada análisis nuevo se agrega como una pantalla más del menú, debajo de esta. Un análisis no se borra: se desactiva. «Área» dice si es Centralizado o Específico y «Quién lo ve» lo resume.",
       "example": "Días de inventario por unidad: 3 versiones; la última, v3."
     },
     "anNew": {

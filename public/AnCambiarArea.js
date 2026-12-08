@@ -152,7 +152,7 @@ function build(root, close, analysis, data, onSaved) {
             if (!res.ok) throw Object.assign(new Error('failed'), { body: out });
             close();
             if (typeof onSaved === 'function') onSaved(out.analysis);
-            Dashboard.showToast(t('main.anAreaChanged', { area: t(`main.anArea_${to}`) }), 'success');
+            Dashboard.showToast(t('main.anAreaChanged', { area: t(to === 'centralizado' ? 'menu.area.anCentralizados' : 'menu.area.anEspecificos') }), 'success');
         } catch (err) {
             const out = err && err.body;
             const code = out && out.code;

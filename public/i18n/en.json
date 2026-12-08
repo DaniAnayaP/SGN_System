@@ -5897,6 +5897,8 @@
     "anAreaQ": "How is this analysis shared?",
     "anArea_centralizado": "Centralized",
     "anArea_especifico": "Specific",
+    "anEmpty_centralizado": "There are no Centralized analyses in this area yet.",
+    "anEmpty_especifico": "There are no Specific analyses in this area yet.",
     "anAreaCentralHint": "Each person will see only what belongs to their sites and cost centers.",
     "anAreaSpecificHint": "You choose who it is shared with; they will see all of it.",
     "anAreaFixed_centralizado": "It will be created as a Centralized analysis: each person sees only what belongs to their sites and cost centers. After creating it you say which column is the Site, in «System filters».",
@@ -5975,7 +5977,7 @@
     "anAreaConfirm": "I understand who this affects and I want to change the area.",
     "anAreaGo_centralizado": "Change to Centralized",
     "anAreaGo_especifico": "Change to Specific",
-    "anAreaChanged": "The analysis is now {area}.",
+    "anAreaChanged": "It is now in Analysis › {area}.",
     "anAreaLoadError": "The window could not be loaded. Try again.",
     "anAreaRecalc": "The notice was worked out again: check the numbers and confirm again.",
     "anErr_AN_AREA_FORBIDDEN": "Only whoever created the analysis or the administrators can change its area.",
@@ -20387,7 +20389,7 @@
       "example": "oct-26: 106,122 values are added; 17 different values are not changed; 12 with an error."
     },
     "anTable": {
-      "what": "The list of analyses. Each new analysis is added as one more screen of the menu, below this one. An analysis is not deleted: it is deactivated. “Area” says whether it is Centralized or Specific and “Who sees it” summarizes that.",
+      "what": "The list of analyses of this area: Centralized and Specific each have their own and they are not mixed. Each new analysis is added as one more screen of the menu, below this one. An analysis is not deleted: it is deactivated. “Area” says whether it is Centralized or Specific and “Who sees it” summarizes that.",
       "example": "Inventory days by unit: 3 versions; the latest, v3."
     },
     "anNew": {

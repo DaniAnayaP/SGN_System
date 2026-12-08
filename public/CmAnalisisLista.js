@@ -15,7 +15,9 @@ const regName = (r) => r.name || t(r.nameKey);
 const anNamesOf = (a) => [...new Set(((a.design && a.design.columns) || []).map((c) => /^@an:(\d+)/.exec(String(c.registry || ''))).filter(Boolean).map((m) => Number(m[1])))].map((id) => { const o = st.analyses.find((x) => x.id === id); return o ? o.name : t('main.anRelGone'); });
 const regsOf = (a) => [...(a.design.baseRegistry === '@lista' ? [t('main.anLlListMenu')] : []), ...(a.design.registries || []).map((k) => { const r = st.registries.find((x) => x.key === k); return r ? regName(r) : k; }), ...anNamesOf(a)];
 
-const st = { analyses: [], registries: [], canCreate: false, text: '' };
+// area: 'centralizado' | 'especifico' = la lista trae SOLO los análisis de esa área; '' = todos (st.analyses siempre trae todos: «De otro análisis», copiar y los nombres necesitan verlos aunque sean de la otra área)
+const AREAS = ['centralizado', 'especifico'];
+const st = { analyses: [], registries: [], canCreate: false, text: '', area: '' };
 const wrapper = () => document.querySelector(`[data-table-id="${TABLE}"]`);
 const table = () => wrapper().querySelector('table.data-table');
 
@@ -23,8 +25,11 @@ const table = () => wrapper().querySelector('table.data-table');
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
         if (!role) return;
+        const opened = new URLSearchParams(location.search); // la dirección con que se abrió (syncUrl la acomoda enseguida)
+        st.area = resolveArea(opened);
+        syncUrl();
         await load();
-        openNewFromMenu();
+        openNewFromMenu(opened);
         document.getElementById('filter-bar')?.addEventListener('data-table:filter-apply', () => { st.text = (document.getElementById('filter-search-text')?.value || '').trim().toLowerCase(); draw(); });
         document.getElementById('filter-bar')?.addEventListener('data-table:filter-clear', () => { st.text = ''; draw(); });
     } catch (err) {
@@ -59,9 +64,31 @@ function iconBtn(icon, key, helpKey, onClick) {
     btn.addEventListener('click', onClick);
     return btn;
 }
+// Cada área lista SOLO sus análisis (Daniel, 2026-12-08, «¿por qué en Centralizados me aparece Análisis si no tengo ninguno ahí?»). El área llega en la dirección (?area=: la ponen «Todos los análisis» y «＋ Nuevo análisis» de cada área);
+// sin ella, la que esté elegida en la barra de arriba (Panel, accesos viejos); sin ninguna de las dos (otra sección), la lista trae todos como antes.
+function resolveArea(params) {
+    const fromUrl = params.get('area');
+    if (AREAS.includes(fromUrl)) return fromUrl;
+    const active = Dashboard.activeAnalysisArea ? Dashboard.activeAnalysisArea() : '';
+    return AREAS.includes(active) ? active : '';
+}
+// La dirección queda con ?area= del área que se ve (así recargar o volver a esta página mantiene el área, y el menú marca «Todos los análisis» de esa área) y sin ?nuevo=1 (la ventana de alta ya se pidió).
+function syncUrl() {
+    const params = new URLSearchParams(location.search);
+    params.delete('nuevo');
+    if (st.area) params.set('area', st.area); else params.delete('area');
+    const query = params.toString();
+    const next = `${location.pathname}${query ? `?${query}` : ''}`;
+    if (next === `${location.pathname}${location.search}`) return;
+    history.replaceState(null, '', next);
+    if (Dashboard.refreshPageChrome) Dashboard.refreshPageChrome(); // el menú lateral marca su opción y la ruta de acceso se calcula con la dirección nueva
+}
+const areaOf = (a) => (a.area === 'centralizado' ? 'centralizado' : 'especifico');
+const inArea = (a) => !st.area || areaOf(a) === st.area;
 function visible() {
-    if (!st.text) return st.analyses;
-    return st.analyses.filter((a) => `${a.name} ${t(`main.anArea_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)} ${seesText(a)} ${regsOf(a).join(' ')}`.toLowerCase().includes(st.text));
+    const own = st.analyses.filter(inArea);
+    if (!st.text) return own;
+    return own.filter((a) => `${a.name} ${t(`main.anArea_${areaOf(a)}`)} ${seesText(a)} ${regsOf(a).join(' ')}`.toLowerCase().includes(st.text));
 }
 // «Quién lo ve»: un Centralizado se recorta por el Sitio (y el Centro de costos si lo liga); mientras no tenga el Sitio ligado, falta ligarlo.
 // Un Específico (pieza 4) lo ve quien tenga el área en su árbol o, si se compartió con personas y puestos, solo ellos (AnCompartir.js arma el texto).
@@ -123,7 +150,16 @@ function draw() {
     if (!tbody.querySelector('tr')) {
         const tr = document.createElement('tr'); const td = document.createElement('td');
         td.className = 'data-table-empty-cell'; td.colSpan = COLUMNS.length + 1;
-        const inner = document.createElement('div'); inner.className = 'data-table-empty-inner'; inner.textContent = t('main.emptyStateText');
+        const inner = document.createElement('div'); inner.className = 'data-table-empty-inner';
+        // el área no tiene ningún análisis (no es que la búsqueda no encontró): lo dice y, con el botón «Crear análisis», deja a un clic el alta de su primer análisis
+        const areaEmpty = !!st.area && !st.text && !st.analyses.some(inArea);
+        inner.textContent = t(areaEmpty ? `main.anEmpty_${st.area}` : 'main.emptyStateText');
+        if (areaEmpty && st.canCreate) {
+            const add = document.createElement('button'); add.type = 'button'; add.className = 'btn'; add.dataset.helpKey = 'anNew'; add.style.marginTop = '12px';
+            add.textContent = `＋ ${t('main.anNew')}`;
+            add.addEventListener('click', () => openCreate(st.area));
+            inner.appendChild(document.createElement('br')); inner.appendChild(add);
+        }
         td.appendChild(inner); tr.appendChild(td); tbody.appendChild(tr);
     }
     if (!tbl.dataset.colInit && Dashboard.initDataTableColumns) Dashboard.initDataTableColumns(wrapper(), 0);
@@ -131,13 +167,11 @@ function draw() {
     wrapper().setAttribute('data-help-key', 'anTable');
     if (Dashboard.attachTableDownloadButton) Dashboard.attachTableDownloadButton(TABLE, { getTitle: () => `${t('menu.cmAnalisisRegistros')}_${new Date().toISOString().slice(0, 10)}` });
 }
-// La opción «＋ Agregar nuevo análisis» del menú lateral abre esta pantalla con ?nuevo=1: se muestra la ventana de alta (solo con el botón «Crear análisis») y se limpia la dirección.
-function openNewFromMenu() {
-    const params = new URLSearchParams(location.search);
+// La opción «＋ Agregar nuevo análisis» del menú lateral abre esta pantalla con ?nuevo=1: se muestra la ventana de alta (solo con el botón «Crear análisis»); syncUrl ya quitó ?nuevo=1 de la dirección y dejó el ?area= del área.
+function openNewFromMenu(params) {
     if (params.get('nuevo') !== '1') return;
     const area = params.get('area');
-    history.replaceState(null, '', location.pathname);
-    if (st.canCreate) openCreate(area === 'centralizado' || area === 'especifico' ? area : '');
+    if (st.canCreate) openCreate(AREAS.includes(area) ? area : '');
 }
 function errorText(body) {
     const code = body && body.code;

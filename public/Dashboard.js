@@ -18176,7 +18176,7 @@ function centralAnalysisItems(an) {
     const items = [];
     if (an && an.canCreate) items.push({ id: 'cat-analisis-fijos-nuevo', labelKey: 'main.anNew', abbrKeys: ['main.anNewAbbr1', 'main.anNewAbbr2'], icon: 'bx-plus', href: 'CmAnalisisLista.html?nuevo=1&area=centralizado', ...gate, addNew: true });
     ((an && an.analyses) || []).filter((x) => x.area === 'centralizado').forEach((x) => items.push({ id: `cat-analisis-fijos-an-${x.id}`, label: x.name, icon: 'bx-line-chart', href: `CmAnalisis.html?id=${x.id}`, ...gate }));
-    items.push({ id: 'cat-analisis-fijos-todos', labelKey: 'main.anAll', abbrKeys: ['main.anAllAbbr1'], icon: 'bx-table', href: 'CmAnalisisLista.html', ...gate });
+    items.push({ id: 'cat-analisis-fijos-todos', labelKey: 'main.anAll', abbrKeys: ['main.anAllAbbr1'], icon: 'bx-table', href: 'CmAnalisisLista.html?area=centralizado', ...gate }); // ?area=: la lista de esta área trae SOLO sus análisis (CmAnalisisLista.js)
     return items;
 }
 function seedAnalysisCentralMenu(data) {
@@ -18231,7 +18231,7 @@ async function loadManualAnalysesMenu() {
                     if (an.canCreate) items.push({ id: 'cat-analisis-manuales-nuevo', labelKey: 'main.anNew', abbrKeys: ['main.anNewAbbr1', 'main.anNewAbbr2'], icon: 'bx-plus', href: 'CmAnalisisLista.html?nuevo=1&area=especifico', grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true, addNew: true });
                     (an.analyses || []).filter((x) => x.area !== 'centralizado').forEach((x) => items.push({ id: `cat-analisis-manuales-an-${x.id}`, label: x.name, icon: 'bx-line-chart', href: `CmAnalisis.html?id=${x.id}`, grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true }));
                     // «Todos los análisis»: la tabla de la lista (filtros, descarga, historial, cambiar nombre y desactivar). La pantalla de lista con su nombre queda para los permisos y Panel.
-                    items.push({ id: 'cat-analisis-manuales-todos', labelKey: 'main.anAll', abbrKeys: ['main.anAllAbbr1'], icon: 'bx-table', href: 'CmAnalisisLista.html', grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true });
+                    items.push({ id: 'cat-analisis-manuales-todos', labelKey: 'main.anAll', abbrKeys: ['main.anAllAbbr1'], icon: 'bx-table', href: 'CmAnalisisLista.html?area=especifico', grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true }); // ?area=: la lista de esta área trae SOLO sus análisis (CmAnalisisLista.js)
                     base.splice(at + 1, 0, ...items);
                     base[at] = { ...base[at], sidebarHidden: true };
                     overrides[key]['cat-analisis-manuales'] = base;
@@ -20606,7 +20606,16 @@ function tourStepAllowed(id) {
     return true;
 }
 
+// El área de Análisis que está elegida en la barra de arriba ('centralizado' | 'especifico'), o '' si no es una de esas dos: la lista de análisis la usa cuando se abre sin ?area= (Panel, accesos viejos).
+const activeAnalysisArea = () => (selectedDepartment === 'analysis' ? ({ 'an-centralizados': 'centralizado', 'an-especificos': 'especifico' })[selectedArea] || '' : '');
+// La dirección de la pantalla cambió sin recargar (la lista agrega ?area= o quita ?nuevo=1): el menú lateral vuelve a marcar su opción y la ruta de acceso se vuelve a calcular con la dirección nueva.
+function refreshPageChrome() {
+    renderFilteredMenu();
+    if (chromeLabelsReady) renderBreadcrumbBar();
+}
 window.Dashboard = {
+    activeAnalysisArea,
+    refreshPageChrome,
     refreshAnalysesMenu: loadManualAnalysesMenu, // vuelve a leer los análisis del menú (cambiar de área mueve un análisis de Centralizados a Específicos y al revés)
     // Menú por grupos de la barra SaaS: la misma lista de subgrupos que dibuja la barra la usa Árbol Maestro SaaS para ordenarlos
     saasSidebarSubgroups: SAAS_SIDEBAR_SUBGROUPS,
