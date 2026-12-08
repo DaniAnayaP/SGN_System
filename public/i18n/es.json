@@ -20751,7 +20751,7 @@
       "example": "Descargar › Excel › Encabezado azul, 0 decimales › Guardar como «Reporte de dirección»"
     },
     "colCollapse": {
-      "what": "El [−] de la fila de herramientas de cada encabezado (entre el embudo y el ⋮) contrae esa columna a una tira angosta; el [+] de la tira, o tocar cualquier parte de ella, la abre, y al pasar el ratón por la tira sale el nombre. Contraer no oculta: la columna sigue en la descarga, en los totales y en los filtros. Se recuerda por persona y tabla. Una columna fija no se contrae, y «Expandir todo» abre también las columnas contraídas. El [−] solo sale en computadora; en el celular las columnas no se contraen.",
+      "what": "El [−] de la fila de herramientas de cada encabezado (entre el embudo y el ⋮) contrae esa columna a una tira angosta; el [+] de la tira, o tocar cualquier parte de ella, la abre, y al pasar el ratón por la tira sale el nombre. Contraer no oculta: la columna sigue en la descarga, en los totales y en los filtros. Se recuerda por persona y tabla. También se contrae una columna fija: su tira se queda fija a la izquierda y las otras fijas se recorren. «Expandir todo» abre también las columnas contraídas. El [−] solo sale en computadora; en el celular las columnas no se contraen.",
       "example": "Existencia total [−] → una tira «+»"
     },
     "collapseGroups": {
@@ -20867,11 +20867,11 @@
       "example": "Copiar › revisar las cifras › Confirmar y dejar el anterior en Obsoletos"
     },
     "widthMinBtn": {
-      "what": "Deja todas las columnas (menos las fijas) en el ancho más angosto, para ver muchas a la vez. El nombre completo de cada una sale al sobreponer el ratón. Otro clic regresa los anchos que tenía la tabla.",
+      "what": "Deja todas las columnas, también las fijas, en el ancho más angosto, para ver muchas a la vez. Las fijas juntas nunca pasan de la tercera parte del ancho de la tabla (sin contar la barra de desplazamiento). El nombre completo de cada una sale al sobreponer el ratón. Otro clic regresa los anchos que tenía la tabla.",
       "example": "Contraer una tabla de 30 columnas para verla casi completa"
     },
     "widthFitBtn": {
-      "what": "Da a cada columna (menos las fijas) el ancho justo para leer su encabezado completo, en un renglón. Los datos de abajo se abrevian como siempre. Otro clic regresa los anchos que tenía la tabla.",
+      "what": "Da a cada columna, también a las fijas, el ancho justo para leer su encabezado completo, en un renglón. Las fijas juntas nunca pasan de la tercera parte del ancho de la tabla (sin contar la barra de desplazamiento): si se pasan, se angostan en proporción y su título se corta con «…». Los datos de abajo se abrevian como siempre. Otro clic regresa los anchos que tenía la tabla.",
       "example": "Ajustar para leer «CONSUMO PROMEDIO MENSUAL» sin cortarse"
     },
     "lookBtn": {

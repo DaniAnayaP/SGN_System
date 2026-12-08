@@ -20751,7 +20751,7 @@
       "example": "Download › Excel › Blue header, 0 decimals › Save as “Management report”"
     },
     "colCollapse": {
-      "what": "The [−] on the tools row of each header (between the funnel and the ⋮) collapses that column into a narrow strip; the strip's [+], or tapping anywhere on it, opens it again, and hovering the strip shows the name. Collapsing does not hide: the column stays in the download, in the totals and in the filters. It is remembered per person and table. A pinned column does not collapse, and “Expand all” also opens collapsed columns. The [−] only appears on a computer; on a phone columns do not collapse.",
+      "what": "The [−] on the tools row of each header (between the funnel and the ⋮) collapses that column into a narrow strip; the strip's [+], or tapping anywhere on it, opens it again, and hovering the strip shows the name. Collapsing does not hide: the column stays in the download, in the totals and in the filters. It is remembered per person and table. A pinned column collapses too: its strip stays pinned on the left and the other pinned columns shift over. “Expand all” also opens collapsed columns. The [−] only appears on a computer; on a phone columns do not collapse.",
       "example": "Total stock [−] → a “+” strip"
     },
     "collapseGroups": {
@@ -20867,11 +20867,11 @@
       "example": "Copy › check the figures › Confirm and send the original to Obsolete"
     },
     "widthMinBtn": {
-      "what": "Sets all columns (except the pinned ones) to the narrowest width, to see many at once. Each full name shows when you hover. Another click brings back the table's previous widths.",
+      "what": "Sets all columns, the pinned ones too, to the narrowest width, to see many at once. Together the pinned columns never take more than a third of the table's width (not counting the scrollbar). Each full name shows when you hover. Another click brings back the table's previous widths.",
       "example": "Collapse a 30-column table to see almost all of it"
     },
     "widthFitBtn": {
-      "what": "Gives each column (except the pinned ones) the width needed to read its whole header on one line. The data below is shortened as usual. Another click brings back the table's previous widths.",
+      "what": "Gives each column, the pinned ones too, the width needed to read its whole header on one line. Together the pinned columns never take more than a third of the table's width (not counting the scrollbar): if they go over, they narrow proportionally and their title is cut with “…”. The data below is shortened as usual. Another click brings back the table's previous widths.",
       "example": "Fit to read “AVERAGE MONTHLY CONSUMPTION” without cutting it"
     },
     "lookBtn": {
