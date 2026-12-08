@@ -35,10 +35,12 @@
     const monthText = (period) => { const m = /^(\d{4})-(\d{2})$/.exec(String(period)); return m ? `${MONTH_SHORT[Number(m[2]) - 1]}-${m[1].slice(2)}` : String(period); };
     const LAST_WORDS = new Set(['ultimo', 'ultima', 'ultimo mes', 'ultima fecha', 'last']);
     // función de Excel → cálculo del análisis
-    const FUNCS = { SUMA: 'sum', PROMEDIO: 'avg', MIN: 'min', MAX: 'max', MEDIANA: 'median', MODA: 'mode', 'MODA.UNO': 'mode', CONTARA: 'filled', 'CONTAR.BLANCO': 'blank', 'CONTAR.SI': 'cs', 'SUMAR.SI': 'sumsi', 'PROMEDIO.SI': 'avgsi', 'MIN.SI.CONJUNTO': 'minsi', 'MAX.SI.CONJUNTO': 'maxsi' };
+    const FUNCS = { SUMA: 'sum', PROMEDIO: 'avg', MIN: 'min', MAX: 'max', MEDIANA: 'median', MODA: 'mode', 'MODA.UNO': 'mode', 'PRIMER.CONSUMO.MES': 'pcMes', 'PRIMER.CONSUMO.COLUMNA': 'pcCol', 'PRIMER.CONSUMO.VALOR': 'pcVal', CONTARA: 'filled', 'CONTAR.BLANCO': 'blank', 'CONTAR.SI': 'cs', 'SUMAR.SI': 'sumsi', 'PROMEDIO.SI': 'avgsi', 'MIN.SI.CONJUNTO': 'minsi', 'MAX.SI.CONJUNTO': 'maxsi' };
     const OP_NAME = { '+': 'add', '-': 'sub', '*': 'mul', '/': 'div' };
     const CRIT_OPS = { '>=': 'gte', '<=': 'lte', '<>': 'neq', '>': 'gt', '<': 'lt', '=': 'eq' };
     const fail = (code, a, b) => { throw { code, a, b }; };
+    // ¿la pieza da un TEXTO? (el mes o la columna del primer consumo, o un texto cuando queda vacía)
+    const isTextPiece = (p) => p && p.type === 'fn' && (p.fn === 'pcMes' || p.fn === 'pcCol' || (p.ifEmpty && p.ifEmpty.kind === 'text'));
 
     function tokenize(src) {
         const toks = [];
@@ -46,7 +48,11 @@
         while (i < src.length) {
             const c = src[i];
             if (/\s/.test(c)) { i += 1; continue; }
-            if (c === '"') { const j = src.indexOf('"', i + 1); if (j < 0) fail('QUOTE'); toks.push({ k: 'str', v: src.slice(i + 1, j) }); i = j + 1; continue; }
+            if (c === '"') { // el texto entre comillas; dentro, dos comillas seguidas son una comilla (como en Excel)
+                let j = i + 1; let v = '';
+                for (;;) { const k = src.indexOf('"', j); if (k < 0) fail('QUOTE'); v += src.slice(j, k); if (src[k + 1] === '"') { v += '"'; j = k + 2; } else { j = k + 1; break; } }
+                toks.push({ k: 'str', v }); i = j; continue;
+            }
             const rest = src.slice(i);
             let m;
             if (c === '[') { const j = src.indexOf(']', i + 1); if (j < 0) fail('BRACKET'); toks.push({ k: 'name', v: src.slice(i + 1, j).trim() }); i = j + 1; continue; }
@@ -164,6 +170,20 @@
                 if (n.args.length !== 1 || !isFrom(n.args[0])) fail('COLSFROM');
                 return { type: 'fn', fn: 'months', blocks: unwrapFrom(n.args[0]).map(blockOf) };
             }
+            // SI.VACIO(cálculo; alterno): lo que se pone cuando el cálculo queda vacío; el alterno es un número, un texto entre comillas o una celda del renglón 2 (otra columna)
+            if (n.name === 'SI.VACIO') {
+                if (n.args.length !== 2) fail('IFEMPTY', n.name);
+                const inner = toPiece(n.args[0]);
+                if (inner.type !== 'fn') fail('IFEMPTY', n.name);
+                const alt = n.args[1];
+                let ifEmpty;
+                if (alt.t === 'num') ifEmpty = { kind: 'num', value: alt.v };
+                else if (alt.t === 'str') { if (!alt.v.trim()) fail('IFEMPTY', n.name); ifEmpty = { kind: 'text', value: alt.v }; }
+                else if (alt.t === 'ref') ifEmpty = { kind: 'col', col: refCol(alt.v) };
+                else fail('IFEMPTY', n.name);
+                if (inner.ifEmpty) fail('IFEMPTY', n.name);
+                return { ...inner, ifEmpty };
+            }
             const kind = FUNCS[n.name];
             if (!kind) fail('FN', n.name);
             const a = n.args;
@@ -184,6 +204,7 @@
             }
             if (a.some(isFrom)) {
                 if (a.length !== 1) fail('FROMMIX');
+                if (kind === 'pcMes' || kind === 'pcCol' || kind === 'pcVal') fail('FROMFIRSTFN', n.name); // ya buscan el primer consumo: no llevan DESDE.CONSUMO
                 return { type: 'fn', fn: kind, blocks: unwrapFrom(a[0]).map(blockOf), fromFirst: true };
             }
             return { type: 'fn', fn: kind, blocks: a.map(blockOf) };
@@ -197,7 +218,7 @@
             if (leaves.length < 2 || leaves.some((l) => l.t !== 'fn')) return null;
             const ps = leaves.map(toPiece);
             const first = ps[0];
-            if (!MERGE_FNS.includes(first.fn) || !ps.every((p) => p.type === 'fn' && p.fn === first.fn && !p.fromFirst && !first.fromFirst && JSON.stringify(p.cond || null) === JSON.stringify(first.cond || null))) return null;
+            if (!MERGE_FNS.includes(first.fn) || !ps.every((p) => p.type === 'fn' && p.fn === first.fn && !p.fromFirst && !first.fromFirst && !p.ifEmpty && !first.ifEmpty && JSON.stringify(p.cond || null) === JSON.stringify(first.cond || null))) return null;
             return { ...first, blocks: ps.flatMap((p) => p.blocks) };
         };
         // el promedio con condición de varios bloques: (SUMAR.SI(a)+SUMAR.SI(b))/(CONTAR.SI(a)+CONTAR.SI(b)) con la misma condición
@@ -205,7 +226,7 @@
             if (n.t !== 'bin' || n.op !== '/') return null;
             const side = (x) => (x.t === 'bin' ? mergeAdd(x) : (x.t === 'fn' ? toPiece(x) : null));
             const top = side(n.l); const bottom = side(n.r);
-            if (!top || !bottom || top.fromFirst || bottom.fromFirst || top.fn !== 'sum' || bottom.fn !== 'meet' || !top.cond || JSON.stringify(top.cond) !== JSON.stringify(bottom.cond) || JSON.stringify(top.blocks) !== JSON.stringify(bottom.blocks)) return null;
+            if (!top || !bottom || top.fromFirst || bottom.fromFirst || top.ifEmpty || bottom.ifEmpty || top.fn !== 'sum' || bottom.fn !== 'meet' || !top.cond || JSON.stringify(top.cond) !== JSON.stringify(bottom.cond) || JSON.stringify(top.blocks) !== JSON.stringify(bottom.blocks)) return null;
             return { type: 'fn', fn: 'avg', blocks: top.blocks, cond: top.cond };
         };
         // una cadena de izquierda a derecha: cada operación usa lo que ya se hizo (la izquierda) y una pieza suelta (la derecha)
@@ -222,6 +243,7 @@
         try {
             const chain = chainOf(parseTree(tokenize(src)));
             if (chain.pieces.length > MAX_PIECES) fail('TOOMANY', MAX_PIECES);
+            if (chain.pieces.length > 1 && chain.pieces.some(isTextPiece)) fail('TEXTALONE'); // el mes, la columna o un texto de «si queda vacío» van solos en la columna
             return chain;
         } catch (e) {
             if (e && e.code) return { err: [e.code, e.a, e.b] };

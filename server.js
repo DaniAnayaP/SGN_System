@@ -8819,7 +8819,7 @@ function anDesignColumns(req, design) {
     return cols;
 }
 // Cómo se ve cada columna de un análisis como origen: las llaves son 'dim' (con isKey), lo que calcula o trae es 'value' y lo que escribe la persona (comentarios, selección) es 'text'.
-const anRelKind = (c) => (c.group === 'reference' ? (c.isKey ? 'dim' : 'text') : (c.group === 'added' && (c.kind === 'comment' || c.kind === 'select') ? 'text' : 'value'));
+const anRelKind = (c) => (c.group === 'reference' ? (c.isKey ? 'dim' : 'text') : (c.group === 'added' && (c.kind === 'comment' || c.kind === 'select' || c.text) ? 'text' : 'value'));
 const anRelColumnOf = (c) => ({ key: c.key, label: c.label || c.key, kind: anRelKind(c), ...(c.isKey ? { isKey: true } : {}) });
 // Las columnas que un análisis (o una de sus versiones, eid) ofrece como origen, con el nombre de hoy. null si ya no se puede usar (no hay archivo base, la versión no existe o está anulada).
 function anRelColumns(req, analysis, eid = 0) {

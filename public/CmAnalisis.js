@@ -1597,10 +1597,17 @@ function openAddedDialog(editId, opts) {
 
 // ---- «Varias columnas (bloque)» (Daniel, 2026-11-27, «Sí a las recomendadas»): una función sobre un grupo de columnas, como el rango de Excel (F2:AM2) ------------------------------------------------------
 // El bloque se guarda por sus dos puntas (Desde–hasta): lo que quede entre ellas, en el orden del archivo, entra solo. Se escoge con las listas o con «Marcar en la tabla» (clic en la primera columna y clic en la última, o Mayús + clic).
-const BLOCK_FNS = ['blank', 'filled', 'zero', 'meet', 'months', 'sum', 'avg', 'min', 'max', 'median', 'mode'];
+const BLOCK_FNS = ['blank', 'filled', 'zero', 'meet', 'months', 'sum', 'avg', 'min', 'max', 'median', 'mode', 'pcMes', 'pcCol', 'pcVal'];
 // los cálculos por tipo, como la Biblioteca de funciones de Excel (Daniel, 2026-11-27): Contar y Estadística. «Cuántas cumplen…» lleva su condición; la suma, el promedio, el menor y el mayor la aceptan opcional («Solo las que…»)
-const BLOCK_FN_GROUPS = [['count', ['filled', 'blank', 'zero', 'meet', 'months']], ['stat', ['sum', 'avg', 'min', 'max', 'median', 'mode']]]; // «months» = cuántos meses desde su primer consumo (Daniel, 2026-11-30)
+// Dos FAMILIAS (Daniel, 2026-12-08): las GENÉRICAS son las de Excel (sello «Excel») y las ESPECÍFICAS las creó SGN para el análisis (sello «SGN»; Excel no las reconoce): hoy, las del primer consumo.
+const BLOCK_FN_GROUPS = [['count', 'gen', ['filled', 'blank', 'zero', 'meet']], ['stat', 'gen', ['sum', 'avg', 'min', 'max', 'median', 'mode']], ['first', 'sgn', ['months', 'pcMes', 'pcCol', 'pcVal']]]; // «months» = cuántos meses desde su primer consumo (Daniel, 2026-11-30)
 const BLOCK_COND_FNS = new Set(['meet', 'sum', 'avg', 'min', 'max']);
+const BLOCK_FIRST_FNS = new Set(['pcMes', 'pcCol', 'pcVal']); // traen el mes, la columna o el valor del primer consumo: ya buscan el primer consumo, no llevan «desde su primer consumo» ni condición
+const BLOCK_EMPTY_FNS = new Set(['sum', 'avg', 'min', 'max', 'median', 'mode', 'pcMes', 'pcCol', 'pcVal']); // las que pueden quedar vacías: llevan «Si queda vacío» (las de contar nunca quedan vacías)
+const BLOCK_TEXT_FNS = new Set(['pcMes', 'pcCol']); // las que dan un texto («mar-26», «Consumo mar-26»)
+const BLOCK_IE_KINDS = ['num', 'text', 'col'];
+const BLOCK_IE_TEXT_MAX = 60;
+const blockFamilyOfFn = (fn) => (BLOCK_FIRST_FNS.has(fn) || fn === 'months' ? 'sgn' : 'gen');
 const BLOCK_CONDS = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'];
 const blockCountText = (n) => (n === 1 ? t('main.anBlockCount1') : t('main.anBlockCount', { n }));
 // cuántas columnas hay entre dos puntas; cols = solo las que cuentan en un bloque (sin las de referencia ni las de comentarios), en el orden del archivo
@@ -1664,19 +1671,24 @@ function markOnTable({ cols, from, to, overlay, onDone }) {
 const BK_OPS = ['add', 'sub', 'mul', 'div'];
 const BK_SIGN = { add: '+', sub: '−', mul: '×', div: '÷' };
 const BK_MAX_PIECES = 10;
-const BK_FORMULA_FNS = [['SUMA', 'sum'], ['PROMEDIO', 'avg'], ['MIN', 'min'], ['MAX', 'max'], ['MEDIANA', 'median'], ['MODA', 'mode'], ['CONTARA', 'filled'], ['CONTAR.BLANCO', 'blank'], ['CONTAR.SI', 'cs'], ['SUMAR.SI', 'sumsi'], ['PROMEDIO.SI', 'avgsi'], ['DESDE.CONSUMO', 'from'], ['COLUMNAS', 'cols']];
+const BK_FORMULA_FNS = [['SUMA', 'sum'], ['PROMEDIO', 'avg'], ['MIN', 'min'], ['MAX', 'max'], ['MEDIANA', 'median'], ['MODA', 'mode'], ['CONTARA', 'filled'], ['CONTAR.BLANCO', 'blank'], ['CONTAR.SI', 'cs'], ['SUMAR.SI', 'sumsi'], ['PROMEDIO.SI', 'avgsi'], ['DESDE.CONSUMO', 'from'], ['COLUMNAS', 'cols'], ['PRIMER.CONSUMO.MES', 'pcMes'], ['PRIMER.CONSUMO.COLUMNA', 'pcCol'], ['PRIMER.CONSUMO.VALOR', 'pcVal'], ['SI.VACIO', 'ifEmpty']];
+const BK_SGN_FNS = new Set(['from', 'cols', 'pcMes', 'pcCol', 'pcVal', 'ifEmpty']); // las funciones de la fórmula que creó SGN (Excel no las reconoce): sus botones llevan su propio color
 const bkFold = (s) => String(s === null || s === undefined ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const bkPieceFromDef = (p) => {
     if (p.type === 'col') return { type: 'col', col: p.col };
     if (p.type === 'num') return { type: 'num', num: String(p.value) };
     // cada bloque guarda CÓMO se buscan sus columnas: por posición (como siempre), por MESES (de «jun-24» al último mes) o por NOMBRE
     const ranges = p.blocks.map((b) => (b.mode === 'months' ? { mode: 'months', from: b.from, to: b.to === undefined ? null : b.to } : (b.mode === 'names' ? { mode: 'names', keys: b.keys.slice() } : { mode: 'pos', from: b.from, to: b.to })));
-    return { type: 'fn', fn: p.fn, ranges, withCond: !!p.cond, cop: p.cond ? p.cond.op : 'gt', cv: p.cond ? String(p.cond.value) : '0', fromFirst: !!p.fromFirst };
+    return { type: 'fn', fn: p.fn, ranges, withCond: !!p.cond, cop: p.cond ? p.cond.op : 'gt', cv: p.cond ? String(p.cond.value) : '0', fromFirst: !!p.fromFirst, ie: bkIeFromDef(p.ifEmpty) };
 };
+// «Si queda vacío» (Daniel, 2026-12-08): lo que se pone cuando el cálculo no tiene resultado: un número, un texto u otra columna (null = se deja vacío, como siempre)
+const bkIeFromDef = (ie) => (ie ? { kind: ie.kind, num: ie.kind === 'num' ? String(ie.value) : '0', text: ie.kind === 'text' ? ie.value : '', col: ie.kind === 'col' ? ie.col : '' } : null);
 // las filas de una columna guardada: la de piezas, o la de siempre (un solo cálculo = una sola fila)
 const bkDraftOf = (def) => (Array.isArray(def.pieces)
     ? { pieces: def.pieces.map(bkPieceFromDef), ops: def.ops.slice() }
-    : { pieces: [bkPieceFromDef({ type: 'fn', fn: def.fn, blocks: def.blocks, cond: def.cond, fromFirst: def.fromFirst })], ops: [] });
+    : { pieces: [bkPieceFromDef({ type: 'fn', fn: def.fn, blocks: def.blocks, cond: def.cond, fromFirst: def.fromFirst, ifEmpty: def.ifEmpty })], ops: [] });
+// ¿la fila da un TEXTO (el mes o la columna del primer consumo, o un texto de «si queda vacío»)? Una columna de texto va sola: no se combina con + − × ÷
+const bkIsText = (p) => p.type === 'fn' && (BLOCK_TEXT_FNS.has(p.fn) || (!!p.ie && p.ie.kind === 'text' && BLOCK_EMPTY_FNS.has(p.fn)));
 function openBlockDialog(editId, opts) {
     const allCols = (st.data && st.data.columns) || [];
     const added = (st.design.added || []);
@@ -1695,7 +1707,7 @@ function openBlockDialog(editId, opts) {
     const monthList = [...new Set(monthCols.map((c) => c.month))].sort();
     const hasMonths = monthList.length >= 2;
     const newRange = () => (hasMonths ? { mode: 'months', from: monthList[0], to: null } : { mode: 'pos', from: ends.from, to: ends.to });
-    const newFn = () => ({ type: 'fn', fn: 'sum', ranges: [newRange()], withCond: false, cop: 'gt', cv: '0', fromFirst: false });
+    const newFn = () => ({ type: 'fn', fn: 'sum', ranges: [newRange()], withCond: false, cop: 'gt', cv: '0', fromFirst: false, ie: null });
     const S = editing ? bkDraftOf(editing) : { pieces: [newFn()], ops: [] };
     Object.assign(S, { open: -1, xlBad: false, xlPos: null, last: '', sr: null });
     const draft = { name: editing ? editing.name : t('main.anBlockName_sum'), cls: editing ? editing.cls || '' : '', decimals: editing ? editing.decimals : null };
@@ -1709,6 +1721,7 @@ function openBlockDialog(editId, opts) {
         </div>`;
     const pane1 = `<p class="reg-field-label">${esc(t('main.anBkPiecesTitle'))}</p>
         <div class="an-pcs" id="an-bk-pieces"></div>
+        <p class="an-bk-warn" id="an-bk-textnote" role="status" style="display:none">${esc(t('main.anBkTextAlone'))}</p>
         <p><button type="button" class="btn btn-secondary an-sm" data-bk="add" data-help-key="analisis_bkAddPiece"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anBkAddPiece'))}</button> <span class="an-bk-note">${esc(t('main.anBkOrderNote'))}</span></p>
         <p class="reg-field-label">${esc(t('main.anBkWordsTitle'))}</p>
         <div class="an-words" id="an-bk-words"></div>
@@ -1771,8 +1784,20 @@ function openBlockDialog(editId, opts) {
         // ---- las filas ----
         const typeSelect = (p, i) => {
             const cur = p.type === 'fn' ? p.fn : p.type;
-            const group = (g, list) => `<optgroup label="${esc(t(`main.anBlockGroup_${g}`))}">${list.map((k) => `<option value="${k}"${cur === k ? ' selected' : ''}>${esc(t(k === 'col' || k === 'num' ? `main.anBkType_${k}` : `main.anBlockFn_${k}`))}</option>`).join('')}</optgroup>`;
-            return `<select data-bk="type" data-pi="${i}" data-help-key="analisis_bkType" aria-label="${esc(t('main.anBkTypeLabel', { n: i + 1 }))}">${BLOCK_FN_GROUPS.map(([g, list]) => group(g, list)).join('')}${group('other', ['col', 'num'])}</select>`;
+            // dos familias (2026-12-08): «Genéricas (como en Excel)» y «Específicas de SGN»; cada opción lleva su sello (· Excel / · SGN)
+            const group = (g, fam, list) => `<optgroup label="${esc(t(`main.anBlockGroup_${g}`))}">${list.map((k) => `<option value="${k}"${cur === k ? ' selected' : ''}>${esc(t(k === 'col' || k === 'num' ? `main.anBkType_${k}` : `main.anBlockFn_${k}`))}${fam ? ` · ${esc(t(`main.anBkSeal_${fam}`))}` : ''}</option>`).join('')}</optgroup>`;
+            return `<select data-bk="type" data-pi="${i}" data-help-key="analisis_bkType" aria-label="${esc(t('main.anBkTypeLabel', { n: i + 1 }))}">${BLOCK_FN_GROUPS.map(([g, fam, list]) => group(g, fam, list)).join('')}${group('other', '', ['col', 'num'])}</select>`;
+        };
+        // el sello de la fila: «Excel» si Excel la entiende; «SGN» si es de las específicas, o si lleva «desde su primer consumo» o «si queda vacío» (Excel no las reconoce)
+        const sealOf = (p) => (p.type !== 'fn' ? '' : (blockFamilyOfFn(p.fn) === 'sgn' || p.fromFirst || p.ie ? 'sgn' : 'gen'));
+        const sealChip = (p) => { const f = sealOf(p); return f ? `<span class="an-seal an-seal-${f}" title="${esc(t(`main.anBkSealTip_${f}`))}">${esc(t(`main.anBkSeal_${f}`))}</span>` : ''; };
+        // «Si queda vacío»: opcional; lo que se pone cuando el cálculo no tiene resultado (un número, un texto u otra columna)
+        const ieRow = (p, i) => {
+            if (!p.ie) return `<button type="button" class="an-link" data-bk="ie" data-pi="${i}" data-help-key="analisis_bkIfEmpty">＋ ${esc(t('main.anBkIfEmptyAdd'))}</button>`;
+            const val = p.ie.kind === 'num' ? `<input type="text" inputmode="decimal" autocomplete="off" class="an-pc-num" data-bk="ienum" data-pi="${i}" data-help-key="analisis_bkIfEmptyValue" value="${esc(p.ie.num)}" aria-label="${esc(t('main.anBkIfEmptyNumber'))}">`
+                : (p.ie.kind === 'text' ? `<input type="text" autocomplete="off" maxlength="${BLOCK_IE_TEXT_MAX}" data-bk="ietext" data-pi="${i}" data-help-key="analisis_bkIfEmptyValue" value="${esc(p.ie.text)}" aria-label="${esc(t('main.anBkIfEmptyText'))}" placeholder="${esc(t('main.anBkIfEmptyTextPh'))}">`
+                    : blockSelect(cols, `data-bk="iecol" data-pi="${i}" data-help-key="analisis_bkIfEmptyValue" aria-label="${esc(t('main.anBkIfEmptyCol'))}"`, p.ie.col));
+            return `<span class="an-ie"><span>${esc(t('main.anBkIfEmptyOn'))}</span><select data-bk="iekind" data-pi="${i}" data-help-key="analisis_bkIfEmptyKind" aria-label="${esc(t('main.anBkIfEmptyKind'))}">${BLOCK_IE_KINDS.map((k) => `<option value="${k}"${p.ie.kind === k ? ' selected' : ''}>${esc(t(`main.anBkIfEmptyK_${k}`))}</option>`).join('')}</select>${val}<button type="button" class="admin-icon-btn" data-bk="noie" data-pi="${i}" data-help-key="analisis_bkIfEmpty" aria-label="${esc(t('main.anBkIfEmptyNone'))}" title="${esc(t('main.anBkIfEmptyNone'))}"><i class="bx bx-x" aria-hidden="true"></i></button></span>`;
         };
         const condRow = (p, i) => `<span class="an-bk-cond2"><select data-bk="cop" data-pi="${i}" data-help-key="analisis_bkCondOp" aria-label="${esc(t('main.anBlockCondLead'))}">${BLOCK_CONDS.map((o) => `<option value="${o}"${p.cop === o ? ' selected' : ''}>${esc(t(`main.anCond_${o}`))}</option>`).join('')}</select><input type="text" inputmode="decimal" autocomplete="off" data-bk="cv" data-pi="${i}" data-help-key="analisis_bkCondValue" value="${esc(p.cv)}" aria-label="${esc(t('main.anBlockCondValue'))}" placeholder="${esc(t('main.anBlockCondValue'))}"></span>`;
         const monthOpts = (value, withLast) => `${withLast ? `<option value=""${value === null || value === undefined ? ' selected' : ''}>${esc(t('main.anBkToLast'))}</option>` : ''}${monthList.map((m) => `<option value="${m}"${value === m ? ' selected' : ''}>${esc(monthWord(m))}</option>`).join('')}`;
@@ -1788,14 +1813,15 @@ function openBlockDialog(editId, opts) {
         const drawPieces = () => {
             $('#an-bk-pieces').innerHTML = S.pieces.map((p, i) => {
                 const opRow = i > 0 ? `<div class="an-opsrow"><span class="an-ops" role="group" aria-label="${esc(t('main.anBkOpLabel'))}">${BK_OPS.map((o) => `<button type="button" class="an-op${S.ops[i - 1] === o ? ' is-on' : ''}" data-bk="op" data-pi="${i - 1}" data-v="${o}" data-help-key="analisis_bkOp" aria-pressed="${S.ops[i - 1] === o ? 'true' : 'false'}" aria-label="${esc(t(`main.anBkOp_${o}`))}" title="${esc(t(`main.anBkOp_${o}`))}">${BK_SIGN[o]}</button>`).join('')}</span></div>` : '';
-                let head = `<span class="an-pn" aria-hidden="true">${i + 1}</span>${typeSelect(p, i)}`;
+                let head = `<span class="an-pn" aria-hidden="true">${i + 1}</span>${typeSelect(p, i)}${sealChip(p)}`;
                 if (p.type === 'num') head += `<input type="text" inputmode="decimal" autocomplete="off" class="an-pc-num" data-bk="num" data-pi="${i}" data-help-key="analisis_bkNum" value="${esc(p.num)}" aria-label="${esc(t('main.anBkNumber'))}">`;
                 else if (p.type === 'col') head += `${blockSelect(cols, `data-bk="pcol" data-pi="${i}" data-help-key="analisis_bkPcol" aria-label="${esc(t('main.anBkColumn'))}"`, p.col)}<button type="button" class="btn btn-secondary an-sm" data-bk="markcol" data-pi="${i}" data-help-key="analisis_bkMark">⌖ ${esc(t('main.anBlockMark'))}</button>`;
                 else {
                     head += `<span>${esc(t('main.anBkOf'))}</span><button type="button" class="an-pc-range" data-bk="ropen" data-pi="${i}" data-help-key="analisis_bkRangeOpen" aria-expanded="${S.open === i ? 'true' : 'false'}" title="${esc(p.ranges.map((r) => `${rangeModeName(r)}${rangeLetters(r) ? ` · ${t('main.anBkToday')} ${rangeLetters(r)}` : ''}`).join(' + '))}">${esc(p.ranges.map(rangeLabel).join(' + '))}<small>${esc(blockCountText(countOf(p)))}${p.ranges.every((r) => r.mode === 'months') ? ` · ${esc(t('main.anBkMode_months').toLowerCase())}` : ''}</small></button>`;
-                    if (p.fn !== 'months') head += p.fromFirst ? `<span class="an-mod">✓ ${esc(t('main.anBkFromFirstOn'))}<button type="button" class="admin-icon-btn" data-bk="nofrom" data-pi="${i}" data-help-key="analisis_bkFrom" aria-label="${esc(t('main.anBkNoFrom'))}" title="${esc(t('main.anBkNoFrom'))}"><i class="bx bx-x" aria-hidden="true"></i></button></span>` : `<button type="button" class="an-link" data-bk="from" data-pi="${i}" data-help-key="analisis_bkFrom">＋ ${esc(t('main.anBkFromFirstAdd'))}</button>`;
+                    if (p.fn !== 'months' && !BLOCK_FIRST_FNS.has(p.fn)) head += p.fromFirst ? `<span class="an-mod">✓ ${esc(t('main.anBkFromFirstOn'))}<button type="button" class="admin-icon-btn" data-bk="nofrom" data-pi="${i}" data-help-key="analisis_bkFrom" aria-label="${esc(t('main.anBkNoFrom'))}" title="${esc(t('main.anBkNoFrom'))}"><i class="bx bx-x" aria-hidden="true"></i></button></span>` : `<button type="button" class="an-link" data-bk="from" data-pi="${i}" data-help-key="analisis_bkFrom">＋ ${esc(t('main.anBkFromFirstAdd'))}</button>`;
                     if (p.fn === 'meet') head += condRow(p, i);
                     else if (BLOCK_COND_FNS.has(p.fn)) head += p.withCond ? `<span>${esc(t('main.anBkOnlyThose'))}</span>${condRow(p, i)}<button type="button" class="admin-icon-btn" data-bk="nocond" data-pi="${i}" data-help-key="analisis_bkNoCond" aria-label="${esc(t('main.anBkNoCond'))}" title="${esc(t('main.anBkNoCond'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : `<button type="button" class="an-link" data-bk="cond" data-pi="${i}" data-help-key="analisis_bkCond">＋ ${esc(t('main.anBkOnlyThoseAdd'))}</button>`;
+                    if (BLOCK_EMPTY_FNS.has(p.fn)) head += ieRow(p, i);
                 }
                 if (S.pieces.length > 1) head += `<button type="button" class="admin-icon-btn an-pc-del" data-bk="del" data-pi="${i}" data-help-key="analisis_bkDelPiece" aria-label="${esc(t('main.anBkDelPiece', { n: i + 1 }))}" title="${esc(t('main.anBkDelPiece', { n: i + 1 }))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
                 return `${opRow}<div class="an-pc"><div class="an-pc-h">${head}</div>${S.open === i && p.type === 'fn' ? rangeEditor(p, i) : ''}</div>`;
@@ -1809,10 +1835,12 @@ function openBlockDialog(editId, opts) {
             return r.from === r.to ? `«${nameOf(r.from)}»` : `«${nameOf(r.from)}» ${t('main.anBkWTo')} «${nameOf(r.to)}»`;
         }).join(` ${t('main.anBkAnd')} `))}</em>`;
         const condWords = (p) => em(t(`main.anBkCW_${p.cop}`, { v: p.cv }));
+        // «y si queda vacío, pone 0 / el texto «…» / la columna «…»»
+        const ieWords = (p) => (p.ie && BLOCK_EMPTY_FNS.has(p.fn) ? t(`main.anBkWIfEmpty_${p.ie.kind}`, { v: em(p.ie.kind === 'num' ? p.ie.num : (p.ie.kind === 'text' ? p.ie.text : `«${nameOf(p.ie.col)}»`)) }) : '');
         const pieceWords = (p) => {
             if (p.type === 'num') return em(p.num);
             if (p.type === 'col') return t('main.anBkWCol', { col: em(`«${nameOf(p.col)}»`) });
-            return t(`main.anBkW_${p.fn}`, { cols: colsWords(p), cond: condWords(p) }) + (p.withCond && BLOCK_COND_FNS.has(p.fn) && p.fn !== 'meet' ? t('main.anBkWCondSuffix', { cond: condWords(p) }) : '') + (p.fromFirst && p.fn !== 'months' ? t('main.anBkWFromFirst') : '');
+            return t(`main.anBkW_${p.fn}`, { cols: colsWords(p), cond: condWords(p) }) + (p.withCond && BLOCK_COND_FNS.has(p.fn) && p.fn !== 'meet' ? t('main.anBkWCondSuffix', { cond: condWords(p) }) : '') + (p.fromFirst && p.fn !== 'months' && !BLOCK_FIRST_FNS.has(p.fn) ? t('main.anBkWFromFirst') : '') + ieWords(p);
         };
         const drawWords = () => {
             const text = S.pieces.map((p, i) => `${i > 0 ? ` <b>${esc(BK_SIGN[S.ops[i - 1]])}</b> ` : ''}${pieceWords(p)}`).join('');
@@ -1822,7 +1850,10 @@ function openBlockDialog(editId, opts) {
             const used = new Set(); const lines = [];
             S.pieces.forEach((p) => {
                 if (p.type === 'col') used.add(p.col);
-                else if (p.type === 'fn') p.ranges.forEach((r) => { if (r.mode === 'months' || r.mode === 'names') { const l = rangeLetters(r); if (l) lines.push(`${rangeLabel(r)}: ${t('main.anBkToday')} ${l}`); } else { used.add(r.from); used.add(r.to); } });
+                else if (p.type === 'fn') {
+                    p.ranges.forEach((r) => { if (r.mode === 'months' || r.mode === 'names') { const l = rangeLetters(r); if (l) lines.push(`${rangeLabel(r)}: ${t('main.anBkToday')} ${l}`); } else { used.add(r.from); used.add(r.to); } });
+                    if (p.ie && p.ie.kind === 'col' && BLOCK_EMPTY_FNS.has(p.fn)) used.add(p.ie.col); // la columna que se pone si queda vacío también lleva su letra
+                }
             });
             const list = cols.filter((c) => used.has(c.key)).map((c) => `${c.letter} = ${c.title}`);
             $('#an-bk-leg').textContent = [list.length ? t('main.anBkLegend', { list: list.join(' · ') }) : '', lines.length ? t('main.anBkLegendNames', { list: lines.join(' · ') }) : ''].filter(Boolean).join(' · ');
@@ -1843,8 +1874,15 @@ function openBlockDialog(editId, opts) {
                 }
                 let cond = null;
                 if (p.fn === 'meet' || (p.withCond && BLOCK_COND_FNS.has(p.fn))) { const n = numOf(p.cv); if (n === null) return null; cond = { op: p.cop, value: n }; } // sin número no hay condición: en «cuántas cumplen» es obligatoria
-                pieces.push({ type: 'fn', fn: p.fn, blocks, ...(cond ? { cond } : {}), ...(p.fromFirst && p.fn !== 'months' ? { fromFirst: true } : {}) });
+                let ifEmpty = null; // «si queda vacío»: número, texto (hasta 60 letras) u otra columna; sin lo que falte, la fila no está completa
+                if (p.ie && BLOCK_EMPTY_FNS.has(p.fn)) {
+                    if (p.ie.kind === 'num') { const n = numOf(p.ie.num); if (n === null) return null; ifEmpty = { kind: 'num', value: n }; }
+                    else if (p.ie.kind === 'text') { const tx = String(p.ie.text || '').trim().slice(0, BLOCK_IE_TEXT_MAX); if (!tx) return null; ifEmpty = { kind: 'text', value: tx }; }
+                    else { if (!byKey.has(p.ie.col)) return null; ifEmpty = { kind: 'col', col: p.ie.col }; }
+                }
+                pieces.push({ type: 'fn', fn: p.fn, blocks, ...(cond ? { cond } : {}), ...(p.fromFirst && p.fn !== 'months' && !BLOCK_FIRST_FNS.has(p.fn) ? { fromFirst: true } : {}), ...(ifEmpty ? { ifEmpty } : {}) });
             }
+            if (pieces.length > 1 && S.pieces.some(bkIsText)) return null; // un resultado de texto va solo en la columna
             return { id: editing ? editing.id : undefined, kind: 'block', name: draft.name.trim(), cls: draft.cls.trim(), color: colorFor(draft.cls.trim()), decimals: draft.decimals, pieces, ops: S.ops.slice() };
         };
         // ---- vista previa y fórmula de Excel (la que escribe el servidor es la buena; la caja se rellena con ella cuando nadie la está escribiendo) ----
@@ -1872,12 +1910,14 @@ function openBlockDialog(editId, opts) {
                     if (!res.ok) { S.last = ''; box.innerHTML = ''; return; }
                     S.last = out.formula;
                     if (document.activeElement !== xl() && !S.xlBad) xl().value = out.formula;
-                    box.innerHTML = `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regDim_codigo'))}</th><th class="col-num">${esc(newLetter)} · ${esc(def.name || t('main.anBlockTitle'))}</th></tr></thead><tbody>${(out.rows || []).map((r) => `<tr><td>${esc(r.label)}</td><td class="col-num">${r.value === null ? '—' : esc(fmtCell(r.value, def.decimals))}</td></tr>`).join('')}</tbody></table></div>`;
+                    const numCls = (out.rows || []).some((r) => typeof r.value === 'string') ? '' : ' class="col-num"'; // un resultado de texto va a la izquierda
+                    box.innerHTML = `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regDim_codigo'))}</th><th${numCls}>${esc(newLetter)} · ${esc(def.name || t('main.anBlockTitle'))}</th></tr></thead><tbody>${(out.rows || []).map((r) => `<tr><td>${esc(r.label)}</td><td${numCls}>${r.value === null ? '—' : esc(fmtCell(r.value, def.decimals))}</td></tr>`).join('')}</tbody></table></div>`;
                     if (api.step() === 3) hooks.sum(); // el resumen lleva la fórmula del servidor: si ya se está viendo, se actualiza
                 } catch { /* sin vista previa */ }
             }, 250);
         };
-        const redraw = () => { drawPieces(); drawWords(); drawLegend(); preview(); pieceBadge(); };
+        const textNote = () => { const el = $('#an-bk-textnote'); if (el) el.style.display = S.pieces.length > 1 && S.pieces.some(bkIsText) ? '' : 'none'; }; // el aviso de que un texto va solo en la columna (inline: el hidden lo pisa el CSS)
+        const redraw = () => { drawPieces(); drawWords(); drawLegend(); preview(); pieceBadge(); textNote(); };
         // ---- escribir la fórmula: se lee y las filas se acomodan (y al revés) ----
         const msg = (kind, text) => { const el = $('#an-bk-xlmsg'); el.className = `an-xlmsg${kind ? ` is-${kind}` : ''}`; el.textContent = text || ''; };
         const errText = (e) => t(`main.anBkErr_${e[0]}`, { a: e[1] === undefined || e[1] === null ? '' : e[1], b: e[2] === undefined || e[2] === null ? '' : e[2] });
@@ -1897,7 +1937,7 @@ function openBlockDialog(editId, opts) {
             const names = BK_FORMULA_FNS.filter(([n]) => !pre || n.startsWith(pre));
             const letters = /^[A-Z]{1,2}\d*$/.test(pre) ? pre.replace(/\d+$/, '') : '';
             const near = letters ? cols.filter((c) => c.letter.startsWith(letters)).slice(0, 6) : [];
-            $('#an-bk-fnrow').innerHTML = `<span class="an-bk-note">${esc(pre ? t('main.anBkFnStarts', { pre }) : t('main.anBkFnAll'))}</span>${names.map(([n, id]) => `<button type="button" class="an-chipbtn" data-bk="fnins" data-v="${n}" data-help-key="analisis_bkFnIns" title="${esc(t(`main.anBkTip_${id}`))}">${n}</button>`).join('')}${names.length ? '' : `<span class="an-bk-note">${esc(t('main.anBkFnNone'))}</span>`}${near.length ? `<span class="an-bk-note an-fnrow-full">${esc(t('main.anBkColsStarts', { pre: letters }))}</span>${near.map((c) => `<button type="button" class="an-chipbtn" data-bk="refins" data-v="${esc(c.key)}" data-help-key="analisis_bkRefIns" title="${esc(c.title)}">${esc(c.letter)} · ${esc(c.title)}</button>`).join('')}` : ''}`;
+            $('#an-bk-fnrow').innerHTML = `<span class="an-bk-note">${esc(pre ? t('main.anBkFnStarts', { pre }) : t('main.anBkFnAll'))}</span>${names.map(([n, id]) => `<button type="button" class="an-chipbtn${BK_SGN_FNS.has(id) ? ' an-chip-sgn' : ''}" data-bk="fnins" data-v="${n}" data-help-key="analisis_bkFnIns" title="${esc(t(`main.anBkTip_${id}`))}${BK_SGN_FNS.has(id) ? ` · ${esc(t('main.anBkSealTip_sgn'))}` : ''}">${n}</button>`).join('')}${names.length ? '' : `<span class="an-bk-note">${esc(t('main.anBkFnNone'))}</span>`}${near.length ? `<span class="an-bk-note an-fnrow-full">${esc(t('main.anBkColsStarts', { pre: letters }))}</span>${near.map((c) => `<button type="button" class="an-chipbtn" data-bk="refins" data-v="${esc(c.key)}" data-help-key="analisis_bkRefIns" title="${esc(c.title)}">${esc(c.letter)} · ${esc(c.title)}</button>`).join('')}` : ''}`;
         };
         const insertFn = (name) => {
             const el = xl(); const { pre, pos } = prefixAt();
@@ -1953,11 +1993,11 @@ function openBlockDialog(editId, opts) {
             const old = S.pieces[i];
             if (v === 'col') S.pieces[i] = { type: 'col', col: old.type === 'col' ? old.col : (cols[0] ? cols[0].key : '') };
             else if (v === 'num') S.pieces[i] = { type: 'num', num: old.type === 'num' ? old.num : '100' };
-            else { const keep = old.type === 'fn' ? old : null; S.pieces[i] = { type: 'fn', fn: v, ranges: keep ? keep.ranges : [newRange()], withCond: !!keep && keep.withCond && BLOCK_COND_FNS.has(v) && v !== 'meet', cop: keep ? keep.cop : 'gt', cv: keep ? keep.cv : '0', fromFirst: !!keep && !!keep.fromFirst && v !== 'months' }; }
+            else { const keep = old.type === 'fn' ? old : null; S.pieces[i] = { type: 'fn', fn: v, ranges: keep ? keep.ranges : [newRange()], withCond: !!keep && keep.withCond && BLOCK_COND_FNS.has(v) && v !== 'meet', cop: keep ? keep.cop : 'gt', cv: keep ? keep.cv : '0', fromFirst: !!keep && !!keep.fromFirst && v !== 'months' && !BLOCK_FIRST_FNS.has(v), ie: keep && keep.ie && BLOCK_EMPTY_FNS.has(v) ? keep.ie : null }; }
             if (S.pieces[i].type !== 'fn') S.open = -1;
             suggestName();
         };
-        drawPieces(); drawWords(); drawLegend(); drawFnChips(); pieceBadge();
+        drawPieces(); drawWords(); drawLegend(); drawFnChips(); pieceBadge(); textNote();
         msg('', t('main.anBkXlHint'));
         preview();
         overlay.addEventListener('click', (event) => {
@@ -2002,6 +2042,8 @@ function openBlockDialog(editId, opts) {
                 else if (k === 'nocond') S.pieces[i].withCond = false;
                 else if (k === 'from') S.pieces[i].fromFirst = true; // «desde su primer consumo»
                 else if (k === 'nofrom') S.pieces[i].fromFirst = false;
+                else if (k === 'ie') S.pieces[i].ie = { kind: 'num', num: '0', text: '', col: cols[0] ? cols[0].key : '' }; // «Si queda vacío»: empieza poniendo un 0
+                else if (k === 'noie') S.pieces[i].ie = null;
                 else if (k === 'rmode') { const r = S.pieces[i].ranges[j]; if (r && (r.mode || 'pos') !== b.dataset.v && (b.dataset.v !== 'months' || hasMonths)) S.pieces[i].ranges[j] = switchMode(r, b.dataset.v); }
                 else return;
                 redraw();
@@ -2025,6 +2067,8 @@ function openBlockDialog(editId, opts) {
             else if (k === 'rmto') S.pieces[i].ranges[j].to = el.value === '' ? null : el.value;
             else if (k === 'rname') { const r = S.pieces[i].ranges[j]; if (el.checked) { if (r.keys.length < 60) r.keys = [...new Set([...r.keys, el.value])]; else el.checked = false; } else r.keys = r.keys.filter((x) => x !== el.value); }
             else if (k === 'pcol') S.pieces[i].col = el.value;
+            else if (k === 'iekind') { const ie = S.pieces[i].ie; if (ie) { ie.kind = el.value; if (ie.kind === 'col' && !ie.col) ie.col = cols[0] ? cols[0].key : ''; } }
+            else if (k === 'iecol') { if (S.pieces[i].ie) S.pieces[i].ie.col = el.value; }
             else return;
             const names = overlay.querySelector('.an-names'); const keepTop = names ? names.scrollTop : 0; // marcar una casilla no manda la lista de nombres al principio
             redraw();
@@ -2039,6 +2083,7 @@ function openBlockDialog(editId, opts) {
             const k = el.dataset && el.dataset.bk;
             if (k === 'cv') { S.pieces[Number(el.dataset.pi)].cv = el.value; S.xlBad = false; drawWords(); preview(); }
             else if (k === 'num') { S.pieces[Number(el.dataset.pi)].num = el.value; S.xlBad = false; drawWords(); preview(); }
+            else if (k === 'ienum' || k === 'ietext') { const ie = S.pieces[Number(el.dataset.pi)].ie; if (ie) { ie[k === 'ienum' ? 'num' : 'text'] = el.value; S.xlBad = false; drawWords(); preview(); } }
         });
         overlay.addEventListener('keydown', (event) => {
             if (event.target.id === 'an-bk-srq' && S.sr) {
@@ -2062,6 +2107,7 @@ function openBlockDialog(editId, opts) {
         guard: (n) => {
             if (n >= 1 && !draft.name.trim()) return { tab: 0, msg: t('main.anErr_ADDED_NAME') };
             if (n >= 2 && S.xlBad && hooks.xlPending && hooks.xlPending()) return { tab: 1, msg: t('main.anBkXlPending') };
+            if (n >= 2 && S.pieces.length > 1 && S.pieces.some(bkIsText)) return { tab: 1, msg: t('main.anBkErr_TEXTALONE') };
             if (n >= 2 && !hooks.toDef()) return { tab: 1, msg: t('main.anErr_ADDED_BLOCK') };
             if (n >= 3 && !editing && added.length >= 40) return { tab: 0, msg: t('main.anErr_ADDED_TOO_MANY') };
             return null;
@@ -2536,7 +2582,7 @@ function fileCellPlan(cols) {
     return cols.map((c, i) => {
         const key = esc(colKeyOf(c.key));
         let cls = 'an-ref'; let fmt = (v) => v;
-        if (c.group === 'added') { cls = c.kind === 'criterion' || c.kind === 'comment' || c.kind === 'select' ? `an-added${c.kind === 'comment' ? ' an-cm' : (c.kind === 'select' ? ' an-sel' : '')}` : 'an-added col-num'; fmt = (v) => (v === null ? '' : fmtCell(v, c.decimals)); }
+        if (c.group === 'added') { cls = c.kind === 'criterion' || c.kind === 'comment' || c.kind === 'select' || c.text ? `an-added${c.kind === 'comment' ? ' an-cm' : (c.kind === 'select' ? ' an-sel' : '')}` : 'an-added col-num'; fmt = (v) => (v === null ? '' : fmtCell(v, c.decimals)); }
         else if (c.group !== 'reference') { cls = 'an-cons col-num'; fmt = (v) => (v === null ? '' : window.AnalysisKit.fmtValue(v, c.fmt, c.pat)); }
         const look = c.group === 'consulted' && c.style ? window.AnalysisKit.lookCss(c.style).cell : null; // el aspecto va en cada celda: los renglones que se dibujan después también lo traen
         let style = look && Object.keys(look).length ? ` style="${esc(Object.entries(look).map(([k, v]) => `${k}:${v}`).join(';'))}"` : '';
@@ -3038,7 +3084,7 @@ async function loadFile() {
                     let groupTable;
                     if (c.cls) { groupTable = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, window.AnalysisKit.classColor(c.color)); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }
                     // el tipo de la columna ya no va como una letra pegada al nombre: sube a la franja de arriba con su palabra (Daniel, 2026-11-27, «la A»)
-                    return { col: colKeyOf(c.key), group: 'main.anGroupAdded', groupTable, label: c.label, typeBand: `main.anBand${c.kind === 'criterion' ? 'Criterion' : (c.kind === 'comment' ? 'Comment' : (c.kind === 'select' ? 'Select' : (c.kind === 'block' ? 'Block' : 'Fx')))}`, cls: c.kind === 'criterion' ? 'an-added' : 'an-added col-num' };
+                    return { col: colKeyOf(c.key), group: 'main.anGroupAdded', groupTable, label: c.label, typeBand: `main.anBand${c.kind === 'criterion' ? 'Criterion' : (c.kind === 'comment' ? 'Comment' : (c.kind === 'select' ? 'Select' : (c.kind === 'block' ? 'Block' : 'Fx')))}`, cls: c.kind === 'criterion' || c.text ? 'an-added' : 'an-added col-num' };
                 }
                 // una columna consultada con clasificación va bajo su propia banda (nombre y color de la persona); sin clasificación, bajo «Consultadas» como siempre
                 let consBand;

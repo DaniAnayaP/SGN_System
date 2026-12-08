@@ -37,9 +37,15 @@ const MAX_RULES = 20;
 const MAX_CONDS = 5;
 const MAX_TEXT = 80;
 const COND_OPS = new Set(['lt', 'lte', 'gt', 'gte', 'between', 'eq', 'neq', 'contains', 'empty', 'notEmpty', 'blankZero']);
-const BLOCK_FNS = new Set(['blank', 'filled', 'zero', 'meet', 'sum', 'avg', 'min', 'max', 'median', 'mode', 'months']); // 'months' = cuántos meses (columnas) hay desde su primer consumo hasta el final del bloque
+const BLOCK_FNS = new Set(['blank', 'filled', 'zero', 'meet', 'sum', 'avg', 'min', 'max', 'median', 'mode', 'months', 'pcMes', 'pcCol', 'pcVal']); // 'months' = cuántos meses (columnas) hay desde su primer consumo hasta el final del bloque
 // «Cuántas cumplen…» necesita su condición; la suma, el promedio, el menor y el mayor la aceptan opcional («solo las que…»); el resto no la lleva (Daniel, 2026-11-27)
 const BLOCK_COND_FNS = new Set(['meet', 'sum', 'avg', 'min', 'max']);
+// Fórmulas ESPECÍFICAS de SGN del «primer consumo» (Daniel, 2026-12-08): el primer mes con valor mayor que 0 sobre las celdas COMPLETAS del bloque. pcMes = el mes («mar-26», texto), pcCol = el nombre de la columna (texto), pcVal = el valor de ese mes (número).
+// No llevan «solo desde su primer consumo» ni condición.
+const FIRST_FNS = new Set(['pcMes', 'pcCol', 'pcVal']);
+// Las que pueden quedar VACÍAS (las de contar siempre dan un número): llevan la condición opcional «si queda vacío» (ifEmpty): un número, un texto o el número de otra columna.
+const BLOCK_EMPTY_FNS = new Set(['sum', 'avg', 'min', 'max', 'median', 'mode', 'pcMes', 'pcCol', 'pcVal']);
+const MAX_ALT_TEXT = 60;
 const BLOCK_COND_OPS = new Set(['eq', 'neq', 'lt', 'lte', 'gt', 'gte']);
 const MAX_BLOCKS = 10;
 const NUMERIC_COND_OPS = new Set(['lt', 'lte', 'gt', 'gte']);
@@ -202,6 +208,16 @@ function normalizeBlockCond(raw) {
 // Una columna de UN solo cálculo (la de siempre) se sigue guardando como { fn, blocks, cond? }: nada de lo guardado cambia. piecesOf() las lee de las dos formas.
 const MAX_PIECES = 10;
 const PIECE_OPS = new Set(['add', 'sub', 'mul', 'div']);
+// «Si queda vacío» (Daniel, 2026-12-08): { kind: 'num', value } | { kind: 'text', value } | { kind: 'col', col }; null si no es válida
+function normalizeIfEmpty(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    if (raw.kind === 'num') return typeof raw.value === 'number' && Number.isFinite(raw.value) && Math.abs(raw.value) <= 1e12 ? { kind: 'num', value: raw.value } : null;
+    if (raw.kind === 'text') { const value = typeof raw.value === 'string' ? cleanText(raw.value, MAX_ALT_TEXT) : ''; return value ? { kind: 'text', value } : null; }
+    if (raw.kind === 'col') return typeof raw.col === 'string' && COLUMN_KEY.test(raw.col) ? { kind: 'col', col: raw.col } : null;
+    return null;
+}
+// ¿la pieza da un TEXTO? (el mes o la columna del primer consumo, o un texto cuando queda vacía): una columna de texto no se combina con + − × ÷
+const isTextPiece = (p) => p && p.type === 'fn' && (p.fn === 'pcMes' || p.fn === 'pcCol' || (p.ifEmpty && p.ifEmpty.kind === 'text'));
 function normalizeFnPiece(raw) {
     const blocks = normalizeBlocks(raw.blocks);
     if (!blocks || !BLOCK_FNS.has(raw.fn)) return null;
@@ -209,7 +225,12 @@ function normalizeFnPiece(raw) {
     if (raw.cond !== undefined && raw.cond !== null) { cond = BLOCK_COND_FNS.has(raw.fn) ? normalizeBlockCond(raw.cond) : null; if (!cond) return null; }
     if (raw.fn === 'meet' && !cond) return null;
     const out = cond ? { type: 'fn', fn: raw.fn, blocks, cond } : { type: 'fn', fn: raw.fn, blocks };
-    if (raw.fromFirst === true && raw.fn !== 'months') out.fromFirst = true; // «desde su primer consumo»: cada renglón empieza en su primer mes mayor que 0 (los de antes no cuentan)
+    if (raw.fromFirst === true && raw.fn !== 'months' && !FIRST_FNS.has(raw.fn)) out.fromFirst = true; // «desde su primer consumo»: cada renglón empieza en su primer mes mayor que 0 (los de antes no cuentan)
+    if (raw.ifEmpty !== undefined && raw.ifEmpty !== null) { // «si queda vacío»: solo en las que pueden quedar vacías
+        const alt = BLOCK_EMPTY_FNS.has(raw.fn) ? normalizeIfEmpty(raw.ifEmpty) : null;
+        if (!alt) return null;
+        out.ifEmpty = alt;
+    }
     return out;
 }
 function normalizePieces(rawPieces, rawOps) {
@@ -225,13 +246,16 @@ function normalizePieces(rawPieces, rawOps) {
         if (!fp) return null;
         pieces.push(fp);
     }
+    if (pieces.length > 1 && pieces.some(isTextPiece)) return null; // un resultado de texto va solo en la columna
     return { pieces, ops: rawOps.slice() };
 }
 // { pieces, ops } de cualquier columna de bloque: la de un cálculo (fn + blocks + cond) es una sola pieza
 function piecesOf(def) {
     if (Array.isArray(def.pieces)) return { pieces: def.pieces, ops: def.ops || [] };
-    return { pieces: [{ type: 'fn', fn: def.fn, blocks: def.blocks, ...(def.cond ? { cond: def.cond } : {}), ...(def.fromFirst ? { fromFirst: true } : {}) }], ops: [] };
+    return { pieces: [{ type: 'fn', fn: def.fn, blocks: def.blocks, ...(def.cond ? { cond: def.cond } : {}), ...(def.fromFirst ? { fromFirst: true } : {}), ...(def.ifEmpty ? { ifEmpty: def.ifEmpty } : {}) }], ops: [] };
 }
+// ¿la columna de bloque da un TEXTO (el mes o la columna del primer consumo, o un texto de «si queda vacío»)? Entonces no es numérica: sin totales, a la izquierda y como texto en las relaciones.
+const blockIsText = (c) => c.kind === 'block' && piecesOf(c).pieces.some(isTextPiece);
 // Devuelve { added } o { error }. Los ids no se repiten; el color es el de la paleta de clasificaciones (0 a 5) o vacío.
 // Las opciones de una columna de «Selección»: de 1 a 12, cada una con su texto (sin repetirse), su color y un id corto que no cambia aunque se le cambie el nombre.
 const SELECT_COLORS = ['gris', 'azul', 'verde', 'ambar', 'rojo', 'morado'];
@@ -504,19 +528,19 @@ function blockPartsOf(ctx, limit, b) {
     const rg = rangeFormulaOf(ctx, limit, b.from, b.to);
     return [rg ? rg.row : '#REF!'];
 }
-const BLOCK_FORMULA = { blank: 'CONTAR.BLANCO', filled: 'CONTARA', zero: 'CONTAR.SI', sum: 'SUMA', avg: 'PROMEDIO', min: 'MIN', max: 'MAX', median: 'MEDIANA', mode: 'MODA' };
+const BLOCK_FORMULA = { blank: 'CONTAR.BLANCO', filled: 'CONTARA', zero: 'CONTAR.SI', sum: 'SUMA', avg: 'PROMEDIO', min: 'MIN', max: 'MAX', median: 'MEDIANA', mode: 'MODA', pcMes: 'PRIMER.CONSUMO.MES', pcCol: 'PRIMER.CONSUMO.COLUMNA', pcVal: 'PRIMER.CONSUMO.VALOR' };
 const CRIT_SYMBOL = { eq: '', neq: '<>', lt: '<', lte: '<=', gt: '>', gte: '>=' };
 // el criterio como lo escribe Excel: el número solo si es «igual a»; si no, entre comillas con su signo
 const critText = (cond) => (cond.op === 'eq' ? numText(cond.value) : `"${CRIT_SYMBOL[cond.op]}${numText(cond.value)}"`);
 // «Fórmulas por filas»: cada pieza como texto de Excel y se van uniendo de arriba hacia abajo. Va entre paréntesis lo que lo necesita para que Excel haga LO MISMO que las filas: lo ya acumulado si trae una suma o resta
 // y sigue × o ÷, y una pieza que trae su propia cuenta (varios bloques, un promedio con condición) cuando va a la derecha de un operador.
 function formulaOfBlock(def, ctx, limit, letterOf) {
-    if (!Array.isArray(def.pieces)) return formulaOfFnPiece(def, ctx, limit);
+    if (!Array.isArray(def.pieces)) return formulaOfFnPiece(def, ctx, limit, letterOf);
     const SIGN = { add: '+', sub: '-', mul: '*', div: '/' };
     const textOf = (p) => {
         if (p.type === 'num') return numText(p.value);
         if (p.type === 'col') { const l = letterOf ? letterOf(p.col) : ''; return l ? `${l}2` : '#REF!'; }
-        return formulaOfFnPiece(p, ctx, limit).slice(1);
+        return formulaOfFnPiece(p, ctx, limit, letterOf).slice(1);
     };
     const hasOperator = (expr) => { let depth = 0; for (let i = 0; i < expr.length; i += 1) { const ch = expr[i]; if (ch === '(') depth += 1; else if (ch === ')') depth -= 1; else if (depth === 0 && i > 0 && '+-*/'.includes(ch)) return true; } return false; };
     let expr = textOf(def.pieces[0]);
@@ -529,7 +553,18 @@ function formulaOfBlock(def, ctx, limit, letterOf) {
     }
     return `=${expr}`;
 }
-function formulaOfFnPiece(def, ctx, limit) {
+// «Si queda vacío»: =SI.VACIO(<fórmula>;<alterno>) (función de SGN, no de Excel); el texto va entre comillas (las comillas dobles se doblan) y otra columna como su letra y el renglón 2
+function formulaOfFnPiece(def, ctx, limit, letterOf) {
+    const base = formulaOfFnPieceBase(def, ctx, limit);
+    if (!def.ifEmpty) return base;
+    const alt = def.ifEmpty;
+    let text;
+    if (alt.kind === 'num') text = numText(alt.value);
+    else if (alt.kind === 'text') text = `"${String(alt.value).replace(/"/g, '""')}"`;
+    else { const l = letterOf ? letterOf(alt.col) : ''; text = l ? `${l}2` : '#REF!'; }
+    return `=SI.VACIO(${base.slice(1)};${text})`;
+}
+function formulaOfFnPieceBase(def, ctx, limit) {
     let parts = def.blocks.flatMap((b) => blockPartsOf(ctx, limit, b));
     // «desde su primer consumo» recorta UNA secuencia (todas las columnas de la pieza, en orden): DESDE.CONSUMO(a;b) y la función se aplica una sola vez
     if (def.fromFirst || def.fn === 'months') parts = [`DESDE.CONSUMO(${parts.join(';')})`];
@@ -680,12 +715,29 @@ function runCriterion(def, get, ctx, limit) {
     return def.otherwise ? resultOf(def.otherwise, get) : null;
 }
 // La columna de bloque: junta las celdas de todos sus bloques (como en Excel) y aplica la función. Vacías/con dato/ceros cuentan celdas; suma, promedio, menor y mayor usan solo las que son número (y quedan vacías si no hay ninguna).
+// «Si queda vacío» (ifEmpty): lo que se pone cuando el cálculo no dio nada; la otra columna cuenta solo si trae un número (si no, sigue vacío)
+const ifEmptyValue = (alt, get) => (alt.kind === 'col' ? toNumber(get(alt.col)) : alt.value);
 function runFnPiece(def, get, ctx, limit) {
-    let cells = [];
+    const cells = [];
+    const items = [];
     for (const b of def.blocks) {
         const r = ctx ? ctx.blockItems(b, limit) : null;
-        if (!r) return null;
-        r.items.forEach((o) => cells.push(get(o.key)));
+        if (!r) return null; // un bloque que ya no se puede leer sigue vacío: «si queda vacío» solo vale cuando el cálculo SÍ se hizo
+        r.items.forEach((o) => { cells.push(get(o.key)); items.push(o); });
+    }
+    const out = fnPieceValue(def, cells, items);
+    return out === null && def.ifEmpty ? ifEmptyValue(def.ifEmpty, get) : out;
+}
+function fnPieceValue(def, allCells, items) {
+    let cells = allCells;
+    // el primer consumo (específicas de SGN): el primer mes con valor mayor que 0 sobre las celdas COMPLETAS del bloque; sin consumo queda vacío. El mes sale del nombre de la columna («Consumo mar-26» → «mar-26»); si el nombre no trae mes, queda vacío.
+    if (FIRST_FNS.has(def.fn)) {
+        const at = cells.findIndex((v) => { const n = toNumber(v); return n !== null && n > 0; });
+        if (at < 0) return null;
+        if (def.fn === 'pcVal') return toNumber(cells[at]);
+        const o = items[at];
+        if (def.fn === 'pcMes') return o && o.month ? BlockFormula.monthText(o.month) : null;
+        return o && o.label ? String(o.label) : null;
     }
     // «desde su primer consumo»: cada renglón empieza en su primer mes mayor que 0 (los ceros y vacíos de antes no cuentan; los de en medio y los del final sí) y llega hasta el último
     if (def.fromFirst || def.fn === 'months') {
@@ -731,9 +783,9 @@ function runBlock(def, get, ctx, limit) {
     if (!Array.isArray(def.pieces)) return runFnPiece(def, get, ctx, limit);
     let acc = runPiece(def.pieces[0], get, ctx, limit);
     for (let i = 1; i < def.pieces.length; i += 1) {
-        if (acc === null) return null;
+        if (typeof acc !== 'number') return null; // vacío o un texto: no se opera
         const v = runPiece(def.pieces[i], get, ctx, limit);
-        if (v === null) return null;
+        if (typeof v !== 'number') return null;
         switch (def.ops[i - 1]) {
             case 'add': acc += v; break;
             case 'sub': acc -= v; break;
@@ -765,7 +817,7 @@ function addedColumnDefs(added, baseColumns) {
     const letterOf = (key) => { const i = all.indexOf(key); return i < 0 ? '' : columnLetter(i); };
     const ctx = makeContext(added, baseColumns);
     return added.map((c, i) => ({
-        key: addedKey(c), group: 'added', id: c.id, kind: c.kind, label: c.name, cls: c.cls || '', color: c.cls ? c.color : null, decimals: c.decimals, ...(c.kind === 'select' ? { options: c.options } : {}),
+        key: addedKey(c), group: 'added', id: c.id, kind: c.kind, label: c.name, cls: c.cls || '', color: c.cls ? c.color : null, decimals: c.decimals, ...(c.kind === 'select' ? { options: c.options } : {}), ...(blockIsText(c) ? { text: true } : {}),
         letter: columnLetter(baseColumns.length + i), formula: formulaOfColumn(c, (key) => (all.indexOf(key) < i + baseColumns.length ? letterOf(key) : ''), ctx, baseColumns.length + i),
     }));
 }

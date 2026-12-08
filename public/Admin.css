@@ -12839,6 +12839,13 @@ body.dark-mode .reg-use-eff.e-lo{ color: #9be0b4; background: #17321f; border-co
 /* «Bloque por meses» (Daniel, 2026-11-30): la marca «desde su primer consumo», cómo se buscan las columnas (meses, nombre, posición) y la lista de nombres */
 .an-mod{ display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.76rem; font-weight: 600; border: 1px solid var(--color-accent); background: color-mix(in srgb, var(--color-accent) 12%, var(--color-surface)); color: var(--color-accent); border-radius: 999px; padding: 0.1rem 0.2rem 0.1rem 0.7rem; }
 .an-mod .admin-icon-btn{ width: 1.3rem; height: 1.3rem; min-width: 0; padding: 0; font-size: 0.9rem; }
+/* Fórmulas genéricas (como en Excel) y específicas (de SGN) (Daniel, 2026-12-08): el sello de cada fila, los botones de la fórmula que solo existen en SGN y «Si queda vacío» */
+.an-seal{ display: inline-flex; align-items: center; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.02em; border-radius: 999px; padding: 0.05rem 0.5rem; white-space: nowrap; cursor: help; }
+.an-seal-gen{ color: #2a7a48; background: color-mix(in srgb, #2a7a48 16%, var(--color-surface)); }
+.an-seal-sgn{ color: #7a4fb0; background: color-mix(in srgb, #7a4fb0 16%, var(--color-surface)); }
+.an-chipbtn.an-chip-sgn{ border-color: color-mix(in srgb, #7a4fb0 60%, transparent); color: #7a4fb0; }
+.an-ie{ display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.78rem; }
+.an-ie input[type="text"]:not(.an-pc-num){ width: 9rem; }
 .an-modes{ gap: 0.4rem; }
 .an-chipbtn.is-on{ background: color-mix(in srgb, var(--color-accent) 16%, var(--color-surface)); border-color: var(--color-accent); color: var(--color-accent); font-weight: 600; }
 .an-chipbtn:disabled{ opacity: 0.45; cursor: not-allowed; }
