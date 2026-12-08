@@ -63,6 +63,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 2 commits (no toda la historia, que trae cada APK que se ha subido): el paso "Guard against edits made only in mobile-app/www" compara el push contra el commit anterior.
+          fetch-depth: 2
 
       - uses: actions/setup-node@v4
         with:
@@ -70,6 +73,12 @@ jobs:
           # The Capacitor CLI requires NodeJS >=22.0.0" -- cap sync android
           # exits 1 immediately under 20, before touching anything else).
           node-version: 22
+
+      # Falla el build (antes de tocar nada) si el push dejó un archivo de mobile-app/www que el sync de abajo copia de public/ distinto a su copia en
+      # public/: ese cambio lo borraría el sync y desaparecería del APK (así se perdieron el filtro de Estatus, la redirección de GEIPSA, los estilos del
+      # árbol y el marco fijo, 2026-10-01). Ver mobile-app/check-www-edits.js. Va ANTES del sync a propósito.
+      - name: Guard against edits made only in mobile-app/www
+        run: node mobile-app/check-www-edits.js "${{ github.event.before }}"
 
       # Refreshes the client-only App pages mobile-app/www copies from
       # public/ (see mobile-app/sync-web-assets.js's own comment for why

@@ -66,12 +66,17 @@ const FILES = [
     path.join('i18n', 'es.json'),
 ];
 
-for (const rel of FILES) {
-    const src = path.join(PUBLIC_DIR, rel);
-    const dest = path.join(WWW_DIR, rel);
-    fs.mkdirSync(path.dirname(dest), { recursive: true });
-    fs.copyFileSync(src, dest);
-    console.log('copied', rel);
+// check-www-edits.js (la protección del build) lee FILES desde aquí sin copiar nada: por eso la copia solo corre cuando este archivo se ejecuta directamente.
+module.exports = { FILES };
+
+if (require.main === module) {
+    for (const rel of FILES) {
+        const src = path.join(PUBLIC_DIR, rel);
+        const dest = path.join(WWW_DIR, rel);
+        fs.mkdirSync(path.dirname(dest), { recursive: true });
+        fs.copyFileSync(src, dest);
+        console.log('copied', rel);
+    }
+    console.log(`\nDone -- ${FILES.length} files copied into mobile-app/www.`);
+    console.log('Next: npx cap sync android, then rebuild the app in Android Studio.');
 }
-console.log(`\nDone -- ${FILES.length} files copied into mobile-app/www.`);
-console.log('Next: npx cap sync android, then rebuild the app in Android Studio.');
