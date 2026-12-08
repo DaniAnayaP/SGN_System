@@ -52,7 +52,10 @@ function groupOf(el, key) {
 // Los elementos de la pantalla con su «nombre / qué es / ejemplo» (los del Modo ayuda), sin lo del marco del sistema (barra de arriba, menú, ruta).
 // keepEl = guardar también el elemento (`el`): el recorrido por dentro de la pantalla (RecorridoPantalla.js) lo resalta en la pantalla de verdad; la lectura escondida no lo guarda (queda en memoria por pantalla).
 function collectDoc(w, d, keepEl) {
-    const root = d.querySelector('main') || d.body;
+    // En el recorrido por dentro (keepEl) una ventana abierta es lo que la persona está viendo (por ejemplo «＋ Agregar nuevo análisis» abre la pantalla con su ventana de alta): se explica ella y no la tabla que queda detrás.
+    // (la pantalla trae otras ventanas escondidas en el DOM: solo cuenta la que se ve, y si hay varias, la de encima)
+    const dialog = keepEl ? Array.from(d.querySelectorAll('[role="dialog"][aria-modal="true"]')).filter((m) => !m.closest('.sgn-tour') && m.getClientRects().length > 0).pop() || null : null;
+    const root = dialog || d.querySelector('main') || d.body;
     const nodes = Array.from(root.querySelectorAll('[data-help-key], th, button, input:not([type="hidden"]), select, textarea, a.btn, [role="tab"]'));
     const seen = new Set();
     const groups = Object.fromEntries(GROUPS.map((g) => [g, []]));
@@ -62,6 +65,7 @@ function collectDoc(w, d, keepEl) {
         if (!inToolbar && el.getClientRects().length === 0) continue;
         const key = el.getAttribute('data-help-key') || '';
         if (SHELL_KEYS.includes(key)) continue;
+        if (keepEl && !key && el.tagName === 'INPUT' && /^(radio|checkbox)$/.test(el.type) && el.closest('label[data-help-key]')) continue; // en el recorrido, la casilla o el círculo de una etiqueta con explicación no va dos veces: lo explica su etiqueta
         let c = null;
         try { c = w.Dashboard.describeHelpElement(el); } catch { c = null; }
         // el nombre de una columna con su botón de contraer lleva un «−» delante; un contenedor entero (una tabla) trae todo su texto como nombre y no es un elemento que se explique

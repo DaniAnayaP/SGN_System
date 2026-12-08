@@ -17,8 +17,12 @@ const ORDER = ['actions', 'fields', 'filters', 'columns', 'other', 'toolbar'];
 const INDIVIDUAL = new Set(['actions', 'fields', 'filters', 'other']);
 const MAX_INDIVIDUAL = 8;
 
-const here = () => location.pathname.split('/').pop().toLowerCase() + location.search.toLowerCase();
-const pageOf = (href) => { try { const u = new URL(href, location.href); return u.pathname.split('/').pop().toLowerCase() + u.search.toLowerCase(); } catch { return ''; } };
+// Parámetros «de una sola vez»: la pantalla los lee al abrir y los quita de su dirección (por ejemplo «＋ Agregar nuevo análisis» abre con ?nuevo=1 y la lista lo borra). No cuentan al decidir si esta es la pantalla del recorrido;
+// si contaran, la dirección que ya limpió la pantalla nunca coincidiría con la del paso y el recorrido no arrancaría (Daniel, 2026-12-08: «al dar clic en Recorrer lo nuevo solo me arroja la pantalla»).
+const ONE_SHOT = ['nuevo'];
+const searchOf = (search) => { const p = new URLSearchParams(search); ONE_SHOT.forEach((k) => p.delete(k)); const s = p.toString(); return s ? `?${s}` : ''; };
+const here = () => location.pathname.split('/').pop().toLowerCase() + searchOf(location.search).toLowerCase();
+const pageOf = (href) => { try { const u = new URL(href, location.href); return u.pathname.split('/').pop().toLowerCase() + searchOf(u.search).toLowerCase(); } catch { return ''; } };
 const readState = () => { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch { return null; } };
 const saveState = (st) => { try { sessionStorage.setItem(KEY, JSON.stringify(st)); } catch { /* sin almacenamiento */ } };
 const clearState = () => { try { sessionStorage.removeItem(KEY); } catch { /* sin almacenamiento */ } };
