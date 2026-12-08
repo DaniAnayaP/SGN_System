@@ -675,7 +675,7 @@ function orderedScreens(group) {
     return [...saved, ...rest].map((id) => group.screens.find((s) => s.itemId === id));
 }
 // Menú por grupos: los subgrupos de la barra lateral de este grupo (Dashboard.saasSidebarSubgroups) en el orden guardado, cada uno con sus pantallas en el orden de `screensByGroup`
-// (el mismo orden de siempre, filtrado por subgrupo). Un subgrupo sin ninguna pantalla en el catálogo no se dibuja. Vacío = el grupo no tiene subgrupos (Configuración SaaS).
+// (el mismo orden de siempre, filtrado por subgrupo). Un subgrupo sin ninguna pantalla en el catálogo no se dibuja. Vacío = el grupo no tiene subgrupos (hoy los dos grupos los tienen).
 function orderedSubgroups(group) {
     if (!Dashboard.orderSaasSubgroupDefs) return [];
     const screens = orderedScreens(group);
@@ -2877,8 +2877,8 @@ function renderList() {
             });
         };
 
-        // Menú por grupos: Servicio a Cliente trae sus subgrupos de la barra lateral entre su fila y sus pantallas (un renglón por subgrupo, en el orden en que salen en la barra). Configuración SaaS, sin
-        // subgrupos, se dibuja como siempre. Una pantalla que ningún subgrupo nombra (una nueva) queda suelta después de ellos, igual que en la barra.
+        // Menú por grupos: Servicio a Cliente y Configuración SaaS traen sus subgrupos de la barra lateral entre su fila y sus pantallas (un renglón por subgrupo, en el orden en que salen en la barra). Un grupo
+        // sin subgrupos se dibuja como siempre. Una pantalla que ningún subgrupo nombra (una nueva) queda suelta después de ellos, igual que en la barra.
         const subgroups = orderedSubgroups(group);
         if (!subgroups.length) {
             orderedScreens(group).forEach((screen) => renderScreenRows(screen, `screens:${group.groupId}`));

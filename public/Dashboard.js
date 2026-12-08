@@ -1093,7 +1093,7 @@ function applySaasSidebarOrder(items, groupId, idToCatalogItemId) {
     return ordered;
 }
 
-// Menú por grupos (Daniel, 2026-12-07): dentro de «Servicio a Cliente» las pantallas se reparten en subgrupos que se abren y se cierran, para que la lista no sea tan larga.
+// Menú por grupos (Daniel, 2026-12-07): dentro de «Servicio a Cliente» y de «Configuración SaaS» las pantallas se reparten en subgrupos que se abren y se cierran, para que la lista no sea tan larga.
 // El reparto es fijo (aquí) y el subgrupo NO lleva permisos propios: cada pantalla sigue pidiendo su saasItemId, y un subgrupo sale solo si tiene al menos una pantalla visible para la cuenta.
 // `screens` usa los ids del catálogo (saasItemId, SaasAdminCatalog.js). El orden de los subgrupos se guarda en saas_master_order.subgroupsByGroup[grupo] (opcional: sin él, el de esta lista); el de las pantallas
 // de cada uno sale de saas_master_order.screensByGroup[grupo] (el mismo orden de siempre, filtrado por subgrupo), así lo que ya estaba guardado sigue valiendo. Árbol Maestro SaaS usa esta misma lista (Dashboard.saasSidebarSubgroups).
@@ -1113,6 +1113,19 @@ const SAAS_SIDEBAR_SUBGROUPS = {
             id: 'sg-implementation', labelKey: 'menu.saasSgImplementation',
             abbrKeys: ['menu.saasSgImplementationAbbr1', 'menu.saasSgImplementationAbbr2', 'menu.saasSgImplementationAbbr3'],
             screens: ['saas-support', 'saas-expansions', 'saas-training', 'saas-implementations'],
+        },
+    ],
+    // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
+    saasConfig: [
+        {
+            id: 'sg-access', labelKey: 'menu.saasSgAccess',
+            abbrKeys: ['menu.saasSgAccessAbbr1', 'menu.saasSgAccessAbbr2'],
+            screens: ['saas-master-tree', 'saas-team', 'saas-limits-audit', 'saas-access-relations'],
+        },
+        {
+            id: 'sg-platform', labelKey: 'menu.saasSgPlatform',
+            abbrKeys: ['menu.saasSgPlatformAbbr1'],
+            screens: ['saas-backups', 'saas-material-apoyo', 'saas-system-reset'],
         },
     ],
 };
@@ -1253,7 +1266,8 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-access-relations', labelKey: 'menu.accessRelations', href: 'Admin-RelacionAccesos.html', icon: 'bx-git-compare', saasItemId: 'saas-access-relations', abbrKeys: ['menu.accessRelationsAbbr1', 'menu.accessRelationsAbbr2'] },
         { id: 'admin-system-reset', labelKey: 'menu.systemReset', href: 'Admin-ReinicioSistema.html', icon: 'bx-reset', saasItemId: 'saas-system-reset' },
     ].filter((item) => !item.saasItemId || hasSaasScreenGrant(item.saasItemId));
-    const saasConfigSubmenuOrdered = applySaasSidebarOrder(saasConfigSubmenu, 'saasConfig', SAAS_CONFIG_SAAS_ORDER_IDS);
+    // Menú por grupos, también en Configuración SaaS: «Accesos y equipo» y «Plataforma»; mismos permisos por pantalla y mismo orden guardado en el Árbol Maestro SaaS.
+    const saasConfigSubmenuOrdered = groupSaasSidebarSubgroups('saasConfig', saasConfigSubmenu, SAAS_CONFIG_SAAS_ORDER_IDS, activePage);
     const customerServiceItem = {
         id: 'admin-servicio-cliente', labelKey: 'menu.customerService', icon: 'bx-support', submenu: customerServiceSubmenuOrdered,
         abbrKeys: ['menu.customerServiceAbbr1', 'menu.customerServiceAbbr2'], saasGroupId: 'customerService',
@@ -1265,7 +1279,7 @@ function buildSidebarData(data, role, activePage) {
     if (role !== 'admin') return data;
 
     // Al entrar a una pantalla se abre (y se recuerda abierto) SOLO el subgrupo que la contiene; los demás quedan como estaban.
-    customerServiceSubmenuOrdered.filter((item) => item.subgroup && item.containsCurrent).forEach((item) => rememberSidebarSubgroup(item.id, true));
+    [...customerServiceSubmenuOrdered, ...saasConfigSubmenuOrdered].filter((item) => item.subgroup && item.containsCurrent).forEach((item) => rememberSidebarSubgroup(item.id, true));
 
     const mainSection = data.sections.find((s) => s.id === 'main');
     // Inicio/Tablero themselves have real Estatus rows too (saas-home/

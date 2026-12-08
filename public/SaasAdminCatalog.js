@@ -191,6 +191,31 @@ window.SAAS_ADMIN_CATALOG = [
             // see db.js's resolveCostAdjustment). Its own $ icon now lives on
             // Nuestras Giros/Nuestros Planes themselves (saas-business-sectors/
             // saas-plans), not a separate catalog entry.
+            // Primera de Configuración SaaS (Daniel, 2026-12-07: «Árbol Maestro SaaS sigue primera» en «Accesos y equipo»): es el orden de fábrica, el que usa la barra lateral sin orden guardado;
+            // así un Guardar sin reordenar no la baja. Con un orden guardado en el Árbol Maestro SaaS manda ese orden, como siempre.
+            // "Árbol Maestro SaaS" describing itself -- same self-referential
+            // pattern the client tree's own "Árbol de Permisos Maestro" uses
+            // above (saas-master-permissions-tree). Moved here from a
+            // GENERAL_ITEMS leaf, confirmed live, 2026-09-30: "porque en el
+            // árbol del saas no se ve el árbol Maestro del saas?" -- it needs
+            // to sit alongside its REAL sidebar siblings (Costo Accesos-
+            // Permisos, Equipo SaaS, Nuestros Respaldos, Material de Apoyo,
+            // see saasConfigSubmenu in Dashboard.js), not under Accesos
+            // Generales next to Inicio/Panel/Tablero, which is a different
+            // grouping than the real sidebar ever had.
+            {
+                itemId: 'saas-master-tree', labelKey: 'menu.saasMasterTree', href: 'Admin-ArbolMaestroSaaS.html',
+                apartados: [
+                    // Los controles reales del Árbol Maestro SaaS, uno por acceso. El ORDEN no debe cambiar una vez
+                    // guardado en producción (cada posición es el id a0..a7 que usan las cuentas): Guardar
+                    // ya era a0, lo nuevo va al final. Admin-ArbolMaestroSaaS.js los revisa en pantalla
+                    // (canUse) y server.js en cada ruta (requireSaasMasterTreeControl).
+                    { id: 'controles', label: 'Controles del árbol', acciones: [
+                        'Guardar', 'Cambiar estatus', 'Cambiar Web y App', 'Cambiar clasificación',
+                        'Personalizar colores', 'Reordenar', 'Navegar', 'Ver cambios', 'Autorizar colores',
+                    ] },
+                ],
+            },
             {
                 itemId: 'saas-team', labelKey: 'menu.saasTeam', href: 'Admin-EquipoSaaS.html',
                 apartados: [
@@ -227,29 +252,6 @@ window.SAAS_ADMIN_CATALOG = [
                 itemId: 'saas-material-apoyo', labelKey: 'menu.ourSupportMaterial', href: 'Admin-MaterialApoyo.html',
                 apartados: [
                     tablaApartado('tabla', ['Título', 'Nombre de archivo', 'Subido por', 'Fecha de subida'], ['Filtros en cascada (Cliente/Depto/Área/Categoría)', '+ Subir archivo', 'Descargar', 'Eliminar']),
-                ],
-            },
-            // "Árbol Maestro SaaS" describing itself -- same self-referential
-            // pattern the client tree's own "Árbol de Permisos Maestro" uses
-            // above (saas-master-permissions-tree). Moved here from a
-            // GENERAL_ITEMS leaf, confirmed live, 2026-09-30: "porque en el
-            // árbol del saas no se ve el árbol Maestro del saas?" -- it needs
-            // to sit alongside its REAL sidebar siblings (Costo Accesos-
-            // Permisos, Equipo SaaS, Nuestros Respaldos, Material de Apoyo,
-            // see saasConfigSubmenu in Dashboard.js), not under Accesos
-            // Generales next to Inicio/Panel/Tablero, which is a different
-            // grouping than the real sidebar ever had.
-            {
-                itemId: 'saas-master-tree', labelKey: 'menu.saasMasterTree', href: 'Admin-ArbolMaestroSaaS.html',
-                apartados: [
-                    // Los controles reales del Árbol Maestro SaaS, uno por acceso. El ORDEN no debe cambiar una vez
-                    // guardado en producción (cada posición es el id a0..a7 que usan las cuentas): Guardar
-                    // ya era a0, lo nuevo va al final. Admin-ArbolMaestroSaaS.js los revisa en pantalla
-                    // (canUse) y server.js en cada ruta (requireSaasMasterTreeControl).
-                    { id: 'controles', label: 'Controles del árbol', acciones: [
-                        'Guardar', 'Cambiar estatus', 'Cambiar Web y App', 'Cambiar clasificación',
-                        'Personalizar colores', 'Reordenar', 'Navegar', 'Ver cambios', 'Autorizar colores',
-                    ] },
                 ],
             },
             {
