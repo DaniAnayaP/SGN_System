@@ -617,6 +617,13 @@
         // touches grantSet, so it can't change what's actually saved.
         let expandedSections = new Set();
         let expandedItems = new Set();
+        // La App móvil (MobileTreeNav.js, buscador de todo el árbol) la enciende con setForceExpandAll() para ver todas las
+        // pantallas en un solo render(), en vez de abrir cada flecha una por una (cada clic redibuja todo el árbol visible: con
+        // miles de nodos se congeló la pestaña minutos). Salta SOLO las comprobaciones de expandido de Departamento / Área /
+        // Apartado / Pantalla (no toca expandedSections ni expandedItems, así que al apagarla vuelve exacto el estado que tenía
+        // la persona) y NO las de Tabla / Columna / Clasificación / Iconos / Botones: un departamento llega a miles de pantallas
+        // y bajar además a todo su detalle volvió a congelar. En la Web nadie la llama: queda en false y nada cambia.
+        let forceExpandAll = false;
         // { app: {id,name,sector,icon,colorFrom,colorTo} | null, screens: [...] }
         // — this client's assigned App (see GET /api/business/app-screens),
         // fetched once in init() when showAppTab is on. screens carry the
@@ -5593,7 +5600,7 @@
             treeRoot.innerHTML = '';
             treeRoot.appendChild(buildStatusTreeHeader());
             sectionsData.forEach((section) => {
-                const sectionExpanded = expandedSections.has(section.id);
+                const sectionExpanded = (forceExpandAll || expandedSections.has(section.id));
                 const sectionLeafKeys = section.items.flatMap((item) => leafKeysUnder(section, item));
                 const sectionStateKey = keyOf(section.id, null, null);
                 // grantOrderMode ("Reorden Personalizado") -- skip this
@@ -5654,7 +5661,7 @@
                 const generalTreeKey = `general::${section.id}`;
                 let generalChildrenVisible = false;
                 if (generalKey && !(grantOrderMode && !subtreeHasGrant(generalKey))) {
-                    const generalExpanded = expandedItems.has(generalTreeKey);
+                    const generalExpanded = (forceExpandAll || expandedItems.has(generalTreeKey));
                     treeRoot.appendChild(statusRow(t('sidebar.generalAccess'), 1, generalKey, {
                         expanded: generalExpanded,
                         onToggle: () => {
@@ -5679,7 +5686,7 @@
                 const navIconsTreeKey = `nav-icons::${section.id}`;
                 let navIconsChildrenVisible = false;
                 if (navIconsKey && generalChildrenVisible && !(grantOrderMode && !subtreeHasGrant(navIconsKey))) {
-                    const navIconsExpanded = expandedItems.has(navIconsTreeKey);
+                    const navIconsExpanded = (forceExpandAll || expandedItems.has(navIconsTreeKey));
                     const navIconsRow = statusRow(t('menu.navIcons'), 2, navIconsKey, {
                         expanded: navIconsExpanded,
                         onToggle: () => {
@@ -5704,7 +5711,7 @@
                     if (isNavIconItem && !navIconsChildrenVisible) return;
                     const hasSubmenu = !!(item.submenu && item.submenu.length);
                     const itemKey = `${section.id}::${item.id}`;
-                    const itemExpanded = expandedItems.has(itemKey);
+                    const itemExpanded = (forceExpandAll || expandedItems.has(itemKey));
                     const itemLeafKeys = hasSubmenu ? leafKeysUnder(section, item) : [];
                     const itemStateKey = keyOf(section.id, item.id, null);
                     if (grantOrderMode && !subtreeHasGrant(itemStateKey)) return;
@@ -5797,7 +5804,7 @@
                         }
 
                         const smKey = `${section.id}::${item.id}::${sm.id}`;
-                        const smExpandedNow = expandedItems.has(smKey);
+                        const smExpandedNow = (forceExpandAll || expandedItems.has(smKey));
                         const smLeafKeys = leafKeysUnderSm(section, item, sm);
                         treeRoot.appendChild(statusRow(t(sm.labelKey, sm.labelParams), smDepth, smStateKey, {
                             expanded: smExpandedNow,
@@ -5868,9 +5875,15 @@
                     });
                 });
             });
-            alignLabelColumnWidth();
-            applyStatusAbbreviations();
-            drawNestGuides();
+            // forceExpandAll (buscador de la App, ver su declaración arriba): ese render solo sirve para leer los nombres de todas las
+            // filas y el árbol está fuera de pantalla, así que se saltan las pasadas de medición y las líneas guía. drawNestGuides lee
+            // getBoundingClientRect de cada fila tras escribir estilos (un reflujo por fila): con ~1 400 filas tardaba ~100 s.
+            // Al apagar la bandera, setForceExpandAll() vuelve a dibujar con todo normal.
+            if (!forceExpandAll) {
+                alignLabelColumnWidth();
+                applyStatusAbbreviations();
+                drawNestGuides();
+            }
             // Defensive reset -- seen live scrolled to a non-zero position
             // on load in Chrome's device-toolbar responsive mode (label
             // start hidden, Estatus/Web·App fully visible instead), not
@@ -5909,7 +5922,7 @@
                 // inside it are gated one at a time below instead).
                 const sectionBlocked = readOnly && section.id !== 'main' && !isModuleEnabled(section.id);
                 const sectionLeafKeys = section.items.flatMap((item) => leafKeysUnder(section, item));
-                const sectionExpanded = expandedSections.has(section.id);
+                const sectionExpanded = (forceExpandAll || expandedSections.has(section.id));
                 const sectionRow = buildRow(t(sectionLabelKey(section)), 0, section.items.length ? {
                     expanded: sectionExpanded,
                     onToggle: () => {
@@ -5948,7 +5961,7 @@
                     const itemLeafKeys = leafKeysUnder(section, item);
                     const hasSubmenu = !!(item.submenu && item.submenu.length);
                     const itemKey = `${section.id}::${item.id}`;
-                    const itemExpanded = expandedItems.has(itemKey);
+                    const itemExpanded = (forceExpandAll || expandedItems.has(itemKey));
                     const itemRow = buildRow(t(item.labelKey, item.labelParams), 1, hasSubmenu ? {
                         expanded: itemExpanded,
                         onToggle: () => {
@@ -6003,7 +6016,7 @@
                             subSm.standalone ? keyOf(section.id, subSm.id, null) : keyOf(section.id, item.id, `${sm.id}/${subSm.id}`)
                         ));
                         const smKey = `${section.id}::${item.id}::${sm.id}`;
-                        const smExpandedNow = expandedItems.has(smKey);
+                        const smExpandedNow = (forceExpandAll || expandedItems.has(smKey));
                         const smRow = buildRow(t(sm.labelKey, sm.labelParams), 2, {
                             expanded: smExpandedNow,
                             onToggle: () => {
@@ -6754,6 +6767,12 @@
             setBaseline(rows) {
                 applyBaseline(rows);
                 if (statusMode) renderStatusTree();
+            },
+            // Buscador de todo el árbol de la App (MobileTreeNav.js): abre o cierra todo de un solo render(), que ya manda a
+            // renderStatusTree() cuando toca; al apagarlo vuelve el estado real de la persona (nada se mutó).
+            setForceExpandAll(flag) {
+                forceExpandAll = !!flag;
+                render();
             },
         };
     }
