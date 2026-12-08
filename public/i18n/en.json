@@ -6739,8 +6739,10 @@
     "anBlockName_max": "Block maximum",
     "anBlockFn_meet": "How many meet…",
     "anBlockFn_median": "The median",
+    "anBlockFn_mode": "The mode",
     "anBlockName_meet": "Cells that meet",
     "anBlockName_median": "Block median",
+    "anBlockName_mode": "Block mode",
     "anBlockGroup_count": "Count",
     "anBlockGroup_stat": "Statistics",
     "anBlockCondLeadMeet": "Count the ones that",
@@ -6790,6 +6792,7 @@
     "anBkW_min": "the smallest of {cols}",
     "anBkW_max": "the largest of {cols}",
     "anBkW_median": "the median of {cols}",
+    "anBkW_mode": "the mode of {cols}",
     "anBkWCondSuffix": " (only those that {cond})",
     "anBkCW_eq": "are equal to {v}",
     "anBkCW_neq": "are different from {v}",
@@ -6810,6 +6813,7 @@
     "anBkTip_min": "The smallest",
     "anBkTip_max": "The largest",
     "anBkTip_median": "The median",
+    "anBkTip_mode": "The mode (the number that repeats most)",
     "anBkTip_filled": "How many have data",
     "anBkTip_blank": "How many are empty",
     "anBkTip_cs": "How many meet… (or are zero)",
@@ -6841,7 +6845,7 @@
     "anBkErr_RANGEONLY": "A range of columns goes here, for example C2:H2.",
     "anBkErr_RANGEOUT": "A range is only used inside a function: SUMA({a}).",
     "anBkErr_UNKNOWN": "I do not understand that part of the formula.",
-    "anBkErr_FN": "I do not know the function {a}. Use SUMA, PROMEDIO, MIN, MAX, MEDIANA, CONTARA, CONTAR.BLANCO, CONTAR.SI, SUMAR.SI or PROMEDIO.SI.",
+    "anBkErr_FN": "I do not know the function {a}. Use SUMA, PROMEDIO, MIN, MAX, MEDIANA, MODA, CONTARA, CONTAR.BLANCO, CONTAR.SI, SUMAR.SI or PROMEDIO.SI.",
     "anBkErr_FNARGS": "{a} needs columns, for example {a}(C2:H2).",
     "anBkErr_FNCOND": "{a} takes a range and a condition: {a}(C2:H2;\">100\").",
     "anBkErr_FNCOND3": "{a} takes the range, the same range again and the condition: {a}(C2:H2;C2:H2;\">0\").",
@@ -18297,7 +18301,7 @@
       "example": "to «the sum from January to June» you add «divided by» the number of months."
     },
     "analisis_bkFrom": {
-      "what": "Mark this row so each row starts counting at its first month with consumption (the first one above 0). The zeros and blanks before it do not count; the ones in the middle and at the end do, because they are months without consumption. It works with sum, average, minimum, maximum, median and for counting; in the formula it is written DESDE.CONSUMO(columns).",
+      "what": "Mark this row so each row starts counting at its first month with consumption (the first one above 0). The zeros and blanks before it do not count; the ones in the middle and at the end do, because they are months without consumption. It works with sum, average, minimum, maximum, median, mode and for counting; in the formula it is written DESDE.CONSUMO(columns).",
       "example": "the average of Jun-24 to Oct-26 of an item that started to be consumed in Aug-24 is calculated from Aug-24, not from Jun-24."
     },
     "analisis_bkMode": {
@@ -18401,7 +18405,7 @@
       "example": "you tap «AK · Oct-26» and AK2 is typed into the formula."
     },
     "analisis_bkType": {
-      "what": "This row's type: a calculation over a group of columns (sum, average, lowest, highest, median, how many have data, are empty, are zero or meet something), another column, or a number.",
+      "what": "This row's type: a calculation over a group of columns (sum, average, lowest, highest, median, mode, how many have data, are empty, are zero or meet something), another column, or a number.",
       "example": "you pick «The average» of the January to June columns."
     },
     "analisis_bkXl": {
@@ -20778,7 +20782,7 @@
       "example": "Daniel puts STOCK next to consumption and marks it as the original → Luis opens the analysis and sees it that way"
     },
     "anBloque": {
-      "what": "A column that calculates with a group of columns at once, like an Excel range (F2:AM2), built from ROWS: each row has a type, a calculation over columns (how many are empty, how many have data, how many are zero, how many meet a condition, the sum, the average, the smallest, the largest or the median), another column or a number, and you join them with + − × ÷. They are done from top to bottom, without Excel's precedence: what you read is what is calculated (if a row has no value or you divide by zero, the row stays empty). For how many meet the condition is required and for the sum, average, smallest and largest it is optional (“only those that…”): an empty cell never meets it. The columns of each calculation are chosen with “From–to” or with “Mark on the table” (click the first and then the last); whatever lies between the two ends is included automatically, so a column you add in the middle counts, and “another block” adds more. “In words” and the Excel formula are always shown, and the formula can also be TYPED (=SUMA(H2:AK2)+PROMEDIO(P2:AA2)): the rows arrange themselves and, the other way around, changing a row rewrites the formula; if you type something that mixes precedence (A + B × C) or groups something on the right, it tells you. “Find column” inserts the letter of the column you pick by name, and so does “Mark on the table”. An empty cell is not zero: “how many are zero” is separate.",
+      "what": "A column that calculates with a group of columns at once, like an Excel range (F2:AM2), built from ROWS: each row has a type, a calculation over columns (how many are empty, how many have data, how many are zero, how many meet a condition, the sum, the average, the smallest, the largest, the median or the mode), another column or a number, and you join them with + − × ÷. They are done from top to bottom, without Excel's precedence: what you read is what is calculated (if a row has no value or you divide by zero, the row stays empty). For how many meet the condition is required and for the sum, average, smallest and largest it is optional (“only those that…”): an empty cell never meets it. The columns of each calculation are chosen with “From–to” or with “Mark on the table” (click the first and then the last); whatever lies between the two ends is included automatically, so a column you add in the middle counts, and “another block” adds more. “In words” and the Excel formula are always shown, and the formula can also be TYPED (=SUMA(H2:AK2)+PROMEDIO(P2:AA2)): the rows arrange themselves and, the other way around, changing a row rewrites the formula; if you type something that mixes precedence (A + B × C) or groups something on the right, it tells you. “Find column” inserts the letter of the column you pick by name, and so does “Mark on the table”. An empty cell is not zero: “how many are zero” is separate.",
       "example": "Months without consumption = how many are empty from Jan-24 to Oct-26 → =CONTAR.BLANCO(F2:AM2)"
     },
     "anReglaBloque": {

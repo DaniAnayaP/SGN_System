@@ -6738,8 +6738,10 @@
     "anBlockName_max": "Mayor del bloque",
     "anBlockFn_meet": "Cuántas cumplen…",
     "anBlockFn_median": "La mediana",
+    "anBlockFn_mode": "La moda",
     "anBlockName_meet": "Celdas que cumplen",
     "anBlockName_median": "Mediana del bloque",
+    "anBlockName_mode": "Moda del bloque",
     "anBlockGroup_count": "Contar",
     "anBlockGroup_stat": "Estadística",
     "anBlockCondLeadMeet": "Cuentan las que",
@@ -6789,6 +6791,7 @@
     "anBkW_min": "el menor de {cols}",
     "anBkW_max": "el mayor de {cols}",
     "anBkW_median": "la mediana de {cols}",
+    "anBkW_mode": "la moda de {cols}",
     "anBkWCondSuffix": " (solo las que {cond})",
     "anBkCW_eq": "son iguales a {v}",
     "anBkCW_neq": "son distintas de {v}",
@@ -6809,6 +6812,7 @@
     "anBkTip_min": "El menor",
     "anBkTip_max": "El mayor",
     "anBkTip_median": "La mediana",
+    "anBkTip_mode": "La moda (el número que más se repite)",
     "anBkTip_filled": "Cuántas tienen dato",
     "anBkTip_blank": "Cuántas están vacías",
     "anBkTip_cs": "Cuántas cumplen… (o valen cero)",
@@ -6840,7 +6844,7 @@
     "anBkErr_RANGEONLY": "Aquí va un rango de columnas, por ejemplo C2:H2.",
     "anBkErr_RANGEOUT": "Un rango solo se usa dentro de una función: SUMA({a}).",
     "anBkErr_UNKNOWN": "No entiendo esa parte de la fórmula.",
-    "anBkErr_FN": "No conozco la función {a}. Usa SUMA, PROMEDIO, MIN, MAX, MEDIANA, CONTARA, CONTAR.BLANCO, CONTAR.SI, SUMAR.SI o PROMEDIO.SI.",
+    "anBkErr_FN": "No conozco la función {a}. Usa SUMA, PROMEDIO, MIN, MAX, MEDIANA, MODA, CONTARA, CONTAR.BLANCO, CONTAR.SI, SUMAR.SI o PROMEDIO.SI.",
     "anBkErr_FNARGS": "{a} necesita columnas, por ejemplo {a}(C2:H2).",
     "anBkErr_FNCOND": "{a} lleva un rango y una condición: {a}(C2:H2;\">100\").",
     "anBkErr_FNCOND3": "{a} lleva el rango, otra vez el mismo rango y la condición: {a}(C2:H2;C2:H2;\">0\").",
@@ -18297,7 +18301,7 @@
       "example": "a «la suma de enero a junio» le agregas «entre» el número de meses."
     },
     "analisis_bkFrom": {
-      "what": "Marca esta fila para que cada renglón empiece a contar en su primer mes con consumo (el primero mayor que 0). Los ceros y vacíos de antes no cuentan; los de en medio y los del final sí, porque son meses sin consumo. Sirve con suma, promedio, menor, mayor, mediana y para contar; en la fórmula se escribe DESDE.CONSUMO(columnas).",
+      "what": "Marca esta fila para que cada renglón empiece a contar en su primer mes con consumo (el primero mayor que 0). Los ceros y vacíos de antes no cuentan; los de en medio y los del final sí, porque son meses sin consumo. Sirve con suma, promedio, menor, mayor, mediana, moda y para contar; en la fórmula se escribe DESDE.CONSUMO(columnas).",
       "example": "el promedio de jun-24 a oct-26 de un artículo que empezó a consumirse en ago-24 se calcula desde ago-24, no desde jun-24."
     },
     "analisis_bkMode": {
@@ -18401,7 +18405,7 @@
       "example": "tocas «AK · oct-26» y se escribe AK2 en la fórmula."
     },
     "analisis_bkType": {
-      "what": "El tipo de esta fila: un cálculo sobre un grupo de columnas (la suma, el promedio, el menor, el mayor, la mediana, cuántas tienen dato, están vacías, valen cero o cumplen algo), otra columna, o un número.",
+      "what": "El tipo de esta fila: un cálculo sobre un grupo de columnas (la suma, el promedio, el menor, el mayor, la mediana, la moda, cuántas tienen dato, están vacías, valen cero o cumplen algo), otra columna, o un número.",
       "example": "eliges «El promedio» de las columnas de enero a junio."
     },
     "analisis_bkXl": {
@@ -20778,7 +20782,7 @@
       "example": "Daniel deja EXISTENCIA junto al consumo y lo marca como original → Luis abre el análisis y lo ve así"
     },
     "anBloque": {
-      "what": "Una columna que calcula con un grupo de columnas a la vez, como el rango de Excel (F2:AM2), armada por FILAS: cada fila es de un tipo, un cálculo sobre columnas (cuántas están vacías, cuántas tienen dato, cuántas valen cero, cuántas cumplen una condición, la suma, el promedio, el menor, el mayor o la mediana), otra columna o un número, y las unes con + − × ÷. Se hacen de arriba hacia abajo, sin la prioridad de Excel: lo que lees es lo que se calcula (si una fila no tiene valor o se divide entre cero, el renglón queda vacío). En «cuántas cumplen» la condición es obligatoria y en la suma, el promedio, el menor y el mayor es opcional («solo las que…»): una celda vacía nunca cumple. Las columnas de cada cálculo se eligen con «Desde–hasta» o con «Marcar en la tabla» (clic en la primera y clic en la última); lo que quede entre las dos puntas entra solo, así que si agregas una columna en medio, cuenta, y «otro bloque» suma más. «Dicho en palabras» y la fórmula de Excel siempre se ven, y la fórmula también se puede ESCRIBIR (=SUMA(H2:AK2)+PROMEDIO(P2:AA2)): las filas se acomodan solas y, al revés, al cambiar una fila la fórmula se reescribe; si escribes algo que mezcla prioridades (A + B × C) o agrupa algo a la derecha, avisa. «Buscar columna» inserta la letra de la columna que elijas por nombre, y «Marcar en la tabla» también. Una celda vacía no es cero: «cuántas valen cero» va aparte.",
+      "what": "Una columna que calcula con un grupo de columnas a la vez, como el rango de Excel (F2:AM2), armada por FILAS: cada fila es de un tipo, un cálculo sobre columnas (cuántas están vacías, cuántas tienen dato, cuántas valen cero, cuántas cumplen una condición, la suma, el promedio, el menor, el mayor, la mediana o la moda), otra columna o un número, y las unes con + − × ÷. Se hacen de arriba hacia abajo, sin la prioridad de Excel: lo que lees es lo que se calcula (si una fila no tiene valor o se divide entre cero, el renglón queda vacío). En «cuántas cumplen» la condición es obligatoria y en la suma, el promedio, el menor y el mayor es opcional («solo las que…»): una celda vacía nunca cumple. Las columnas de cada cálculo se eligen con «Desde–hasta» o con «Marcar en la tabla» (clic en la primera y clic en la última); lo que quede entre las dos puntas entra solo, así que si agregas una columna en medio, cuenta, y «otro bloque» suma más. «Dicho en palabras» y la fórmula de Excel siempre se ven, y la fórmula también se puede ESCRIBIR (=SUMA(H2:AK2)+PROMEDIO(P2:AA2)): las filas se acomodan solas y, al revés, al cambiar una fila la fórmula se reescribe; si escribes algo que mezcla prioridades (A + B × C) o agrupa algo a la derecha, avisa. «Buscar columna» inserta la letra de la columna que elijas por nombre, y «Marcar en la tabla» también. Una celda vacía no es cero: «cuántas valen cero» va aparte.",
       "example": "Meses sin consumo = cuántas vacías de ene-24 a oct-26 → =CONTAR.BLANCO(F2:AM2)"
     },
     "anReglaBloque": {

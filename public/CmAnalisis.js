@@ -1597,9 +1597,9 @@ function openAddedDialog(editId, opts) {
 
 // ---- «Varias columnas (bloque)» (Daniel, 2026-11-27, «Sí a las recomendadas»): una función sobre un grupo de columnas, como el rango de Excel (F2:AM2) ------------------------------------------------------
 // El bloque se guarda por sus dos puntas (Desde–hasta): lo que quede entre ellas, en el orden del archivo, entra solo. Se escoge con las listas o con «Marcar en la tabla» (clic en la primera columna y clic en la última, o Mayús + clic).
-const BLOCK_FNS = ['blank', 'filled', 'zero', 'meet', 'months', 'sum', 'avg', 'min', 'max', 'median'];
+const BLOCK_FNS = ['blank', 'filled', 'zero', 'meet', 'months', 'sum', 'avg', 'min', 'max', 'median', 'mode'];
 // los cálculos por tipo, como la Biblioteca de funciones de Excel (Daniel, 2026-11-27): Contar y Estadística. «Cuántas cumplen…» lleva su condición; la suma, el promedio, el menor y el mayor la aceptan opcional («Solo las que…»)
-const BLOCK_FN_GROUPS = [['count', ['filled', 'blank', 'zero', 'meet', 'months']], ['stat', ['sum', 'avg', 'min', 'max', 'median']]]; // «months» = cuántos meses desde su primer consumo (Daniel, 2026-11-30)
+const BLOCK_FN_GROUPS = [['count', ['filled', 'blank', 'zero', 'meet', 'months']], ['stat', ['sum', 'avg', 'min', 'max', 'median', 'mode']]]; // «months» = cuántos meses desde su primer consumo (Daniel, 2026-11-30)
 const BLOCK_COND_FNS = new Set(['meet', 'sum', 'avg', 'min', 'max']);
 const BLOCK_CONDS = ['eq', 'neq', 'lt', 'lte', 'gt', 'gte'];
 const blockCountText = (n) => (n === 1 ? t('main.anBlockCount1') : t('main.anBlockCount', { n }));
@@ -1664,7 +1664,7 @@ function markOnTable({ cols, from, to, overlay, onDone }) {
 const BK_OPS = ['add', 'sub', 'mul', 'div'];
 const BK_SIGN = { add: '+', sub: '−', mul: '×', div: '÷' };
 const BK_MAX_PIECES = 10;
-const BK_FORMULA_FNS = [['SUMA', 'sum'], ['PROMEDIO', 'avg'], ['MIN', 'min'], ['MAX', 'max'], ['MEDIANA', 'median'], ['CONTARA', 'filled'], ['CONTAR.BLANCO', 'blank'], ['CONTAR.SI', 'cs'], ['SUMAR.SI', 'sumsi'], ['PROMEDIO.SI', 'avgsi'], ['DESDE.CONSUMO', 'from'], ['COLUMNAS', 'cols']];
+const BK_FORMULA_FNS = [['SUMA', 'sum'], ['PROMEDIO', 'avg'], ['MIN', 'min'], ['MAX', 'max'], ['MEDIANA', 'median'], ['MODA', 'mode'], ['CONTARA', 'filled'], ['CONTAR.BLANCO', 'blank'], ['CONTAR.SI', 'cs'], ['SUMAR.SI', 'sumsi'], ['PROMEDIO.SI', 'avgsi'], ['DESDE.CONSUMO', 'from'], ['COLUMNAS', 'cols']];
 const bkFold = (s) => String(s === null || s === undefined ? '' : s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 const bkPieceFromDef = (p) => {
     if (p.type === 'col') return { type: 'col', col: p.col };

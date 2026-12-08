@@ -37,7 +37,7 @@ const MAX_RULES = 20;
 const MAX_CONDS = 5;
 const MAX_TEXT = 80;
 const COND_OPS = new Set(['lt', 'lte', 'gt', 'gte', 'between', 'eq', 'neq', 'contains', 'empty', 'notEmpty', 'blankZero']);
-const BLOCK_FNS = new Set(['blank', 'filled', 'zero', 'meet', 'sum', 'avg', 'min', 'max', 'median', 'months']); // 'months' = cuántos meses (columnas) hay desde su primer consumo hasta el final del bloque
+const BLOCK_FNS = new Set(['blank', 'filled', 'zero', 'meet', 'sum', 'avg', 'min', 'max', 'median', 'mode', 'months']); // 'months' = cuántos meses (columnas) hay desde su primer consumo hasta el final del bloque
 // «Cuántas cumplen…» necesita su condición; la suma, el promedio, el menor y el mayor la aceptan opcional («solo las que…»); el resto no la lleva (Daniel, 2026-11-27)
 const BLOCK_COND_FNS = new Set(['meet', 'sum', 'avg', 'min', 'max']);
 const BLOCK_COND_OPS = new Set(['eq', 'neq', 'lt', 'lte', 'gt', 'gte']);
@@ -504,7 +504,7 @@ function blockPartsOf(ctx, limit, b) {
     const rg = rangeFormulaOf(ctx, limit, b.from, b.to);
     return [rg ? rg.row : '#REF!'];
 }
-const BLOCK_FORMULA = { blank: 'CONTAR.BLANCO', filled: 'CONTARA', zero: 'CONTAR.SI', sum: 'SUMA', avg: 'PROMEDIO', min: 'MIN', max: 'MAX', median: 'MEDIANA' };
+const BLOCK_FORMULA = { blank: 'CONTAR.BLANCO', filled: 'CONTARA', zero: 'CONTAR.SI', sum: 'SUMA', avg: 'PROMEDIO', min: 'MIN', max: 'MAX', median: 'MEDIANA', mode: 'MODA' };
 const CRIT_SYMBOL = { eq: '', neq: '<>', lt: '<', lte: '<=', gt: '>', gte: '>=' };
 // el criterio como lo escribe Excel: el número solo si es «igual a»; si no, entre comillas con su signo
 const critText = (cond) => (cond.op === 'eq' ? numText(cond.value) : `"${CRIT_SYMBOL[cond.op]}${numText(cond.value)}"`);
@@ -708,6 +708,14 @@ function runFnPiece(def, get, ctx, limit) {
     const nums = (def.cond ? cells.filter(meets) : cells).map(toNumber).filter((n) => n !== null);
     if (!nums.length) return null;
     if (def.fn === 'median') { const sorted = nums.slice().sort((a, b) => a - b); const mid = sorted.length >> 1; return sorted.length % 2 ? sorted[mid] : round6((sorted[mid - 1] + sorted[mid]) / 2); }
+    // la moda (como MODA de Excel): el número que más se repite; si dos se repiten igual, el que sale primero; si ninguno se repite, queda vacía
+    if (def.fn === 'mode') {
+        const counts = new Map();
+        nums.forEach((n) => counts.set(n, (counts.get(n) || 0) + 1));
+        let best = null; let top = 1;
+        counts.forEach((c, n) => { if (c > top) { top = c; best = n; } });
+        return best;
+    }
     if (def.fn === 'sum') return round6(nums.reduce((a, b) => a + b, 0));
     if (def.fn === 'avg') return round6(nums.reduce((a, b) => a + b, 0) / nums.length);
     return def.fn === 'min' ? Math.min(...nums) : Math.max(...nums);

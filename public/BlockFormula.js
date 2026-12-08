@@ -35,7 +35,7 @@
     const monthText = (period) => { const m = /^(\d{4})-(\d{2})$/.exec(String(period)); return m ? `${MONTH_SHORT[Number(m[2]) - 1]}-${m[1].slice(2)}` : String(period); };
     const LAST_WORDS = new Set(['ultimo', 'ultima', 'ultimo mes', 'ultima fecha', 'last']);
     // función de Excel → cálculo del análisis
-    const FUNCS = { SUMA: 'sum', PROMEDIO: 'avg', MIN: 'min', MAX: 'max', MEDIANA: 'median', CONTARA: 'filled', 'CONTAR.BLANCO': 'blank', 'CONTAR.SI': 'cs', 'SUMAR.SI': 'sumsi', 'PROMEDIO.SI': 'avgsi', 'MIN.SI.CONJUNTO': 'minsi', 'MAX.SI.CONJUNTO': 'maxsi' };
+    const FUNCS = { SUMA: 'sum', PROMEDIO: 'avg', MIN: 'min', MAX: 'max', MEDIANA: 'median', MODA: 'mode', 'MODA.UNO': 'mode', CONTARA: 'filled', 'CONTAR.BLANCO': 'blank', 'CONTAR.SI': 'cs', 'SUMAR.SI': 'sumsi', 'PROMEDIO.SI': 'avgsi', 'MIN.SI.CONJUNTO': 'minsi', 'MAX.SI.CONJUNTO': 'maxsi' };
     const OP_NAME = { '+': 'add', '-': 'sub', '*': 'mul', '/': 'div' };
     const CRIT_OPS = { '>=': 'gte', '<=': 'lte', '<>': 'neq', '>': 'gt', '<': 'lt', '=': 'eq' };
     const fail = (code, a, b) => { throw { code, a, b }; };
