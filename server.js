@@ -9671,15 +9671,18 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
     });
 });
 // ---- Formato de las columnas de cualquier tabla (el ⋮ del encabezado, Herramientas en todas las tablas pieza 2) ----
-// GET trae lo de todos y lo mío; PUT { scope: 'all' | 'mine', format } guarda el de UNA columna (format vacío = quitarlo). «Para todos» lo guarda la administración del cliente (la hoja del árbol «Formato de columnas» llega con la pieza de permisos);
-// «Solo para mí» cualquier persona que vea la tabla. El formato se revisa con la misma lista de lo permitido que el de Registros y Análisis (flexExcel.cleanColumnFormat).
+// GET trae lo de todos y lo mío; PUT { scope: 'all' | 'mine', format } guarda el de UNA columna (format vacío = quitarlo). «Para todos» lo guarda la administración del cliente o quien tenga en su árbol la hoja «Formato de columnas»
+// de esa pantalla (<pantalla>/iconTableFormat; Daniel, 2026-12-08: «Sí a las recomendaciones de Herramientas de Registros»); «Solo para mí» cualquier persona que vea la tabla.
+// El formato se revisa con la misma lista de lo permitido que el de Registros y Análisis (flexExcel.cleanColumnFormat).
+// Una tabla nueva con la fila de herramientas (data-header-tools="row") necesita su ruta en TABLE_GRANT_PATHS (db.js) y la hoja iconTableFormat en su iconsSubmenu de menu.json; sin eso solo la administración guarda «Para todos».
 const TABLE_FMT_KEY_RE = /^[A-Za-z0-9._:-]{1,80}$/;
-const tableFormatCanEditAll = (req) => !!req.user.isClientAdmin || req.user.role === 'admin';
+const tableFormatCanEditAll = (req, tableKey) => !!req.user.isClientAdmin || req.user.role === 'admin'
+    || (!!req.user.clientId && hasTableIconGrant(getUserEffectiveGrants(req.user.sub), tableKey, 'iconTableFormat'));
 app.get('/api/business/table-formats/:tableKey', requireAuth, (req, res) => {
     if (!TABLE_FMT_KEY_RE.test(req.params.tableKey)) return res.status(400).json({ message: 'La tabla no es válida.', code: 'TABLE_KEY' });
     const formats = getTableColumnFormats(req.user.clientId, !!req.user.isTestAccount, req.params.tableKey, req.user.sub);
     res.set('Cache-Control', 'no-store');
-    res.json({ all: formats.all, mine: formats.mine, canEditAll: tableFormatCanEditAll(req) });
+    res.json({ all: formats.all, mine: formats.mine, canEditAll: tableFormatCanEditAll(req, req.params.tableKey) });
 });
 ['put', 'delete'].forEach((method) => {
     app[method]('/api/business/table-formats/:tableKey/:columnKey', requireAuth, (req, res) => {
@@ -9689,7 +9692,7 @@ app.get('/api/business/table-formats/:tableKey', requireAuth, (req, res) => {
         const wanted = body.scope || req.query.scope; // quitar un formato (DELETE) manda el alcance en la dirección, porque ese método casi nunca lleva cuerpo
         const scope = wanted === 'all' ? 'all' : (wanted === 'mine' ? 'mine' : null);
         if (!scope) return res.status(400).json({ message: 'Elige si el formato es para todos o solo para ti.', code: 'SCOPE' });
-        if (scope === 'all' && !tableFormatCanEditAll(req)) return res.status(403).json({ message: 'Solo la administración del cliente guarda un formato para todos.', code: 'FORMAT_FORBIDDEN' });
+        if (scope === 'all' && !tableFormatCanEditAll(req, tableKey)) return res.status(403).json({ message: 'Para guardar un formato para todos necesitas el permiso «Formato de columnas (para todos)» de esta pantalla.', code: 'FORMAT_FORBIDDEN' });
         // «cls:…» es el CONTORNO de una clasificación (Daniel, 2026-11-30, «regla para todas las tablas»): solo lleva bordes; lo demás es el formato de una columna
         const clean = method === 'delete' ? {} : (columnKey.startsWith('cls:') ? flexExcelFormat.cleanClassFormat(body.format) : flexExcelFormat.cleanColumnFormat(body.format));
         const saved = setTableColumnFormat(req.user.clientId, !!req.user.isTestAccount, tableKey, columnKey, scope === 'all' ? 'all' : 'user', req.user.sub, clean, changedByLabel(req));
@@ -11170,21 +11173,9 @@ function exportSectionsFrom(raw) {
     }
     return parts;
 }
-app.post('/api/business/export/xlsx', requireAuth, async (req, res) => {
-    const payload = validateExportPayload(req, res);
-    if (!payload) return;
-    const { columns, rows } = payload;
-    const sections = exportSectionsFrom(req.body.sections);
-    if (sections === false) return res.status(400).json({ message: 'sections are not valid.' });
-    const title = String(req.body.title || 'Reporte').trim() || 'Reporte';
-    const fileBase = String(req.body.filename || title).trim() || title;
-    const header = exportHeaderPairs(req.body.header); // datos que van ARRIBA de la tabla (por ejemplo, los del pedido): [[etiqueta, valor], ...]
-    // Mi personalización de Descarga: solo si la descarga la manda (?p= o ?preset=): las demás pantallas que bajan por aquí no cambian solas
-    const chosen = dlApi.resolve(req, { explicitOnly: true }).preset;
-    // el logo de la compañía arriba solo si la personalización lo pide (brand) y la cuenta es de una compañía
-    if (req.user && req.user.clientId && ((chosen && chosen.brand) || (req.body && req.body.brand))) await warmBrandLogo(req.user.clientId); // el logo ya convertido (SVG, WebP, GIF…)
-    const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: 'Reporte', docTitle: chosen.title || title }) : null;
-    // El formato de las columnas de la pantalla («Para todos», el ⋮ del encabezado) sale igual en el Excel (Daniel, 2026-11-30): la tabla se identifica con tableKey y las columnas con su key
+// El formato «Para todos» (el de la compañía) de las columnas de una descarga de tabla: { colFormats: { <posición de la columna>: formato }, classBoxes: [contornos de clasificación] }. La tabla se identifica con tableKey y cada columna con su key;
+// el formato de una persona («Solo para mí») nunca sale en lo que se descarga. Sin tableKey o sin compañía no hay nada que aplicar.
+function exportColumnFormats(req, columns) {
     let colFormats = null;
     let classBoxes = null;
     const fmtTable = typeof req.body.tableKey === 'string' && TABLE_FMT_KEY_RE.test(req.body.tableKey) ? req.body.tableKey : '';
@@ -11202,6 +11193,24 @@ app.post('/api/business/export/xlsx', requireAuth, async (req, res) => {
         });
         if (boxes.size) classBoxes = Array.from(boxes.values());
     }
+    return { colFormats, classBoxes };
+}
+app.post('/api/business/export/xlsx', requireAuth, async (req, res) => {
+    const payload = validateExportPayload(req, res);
+    if (!payload) return;
+    const { columns, rows } = payload;
+    const sections = exportSectionsFrom(req.body.sections);
+    if (sections === false) return res.status(400).json({ message: 'sections are not valid.' });
+    const title = String(req.body.title || 'Reporte').trim() || 'Reporte';
+    const fileBase = String(req.body.filename || title).trim() || title;
+    const header = exportHeaderPairs(req.body.header); // datos que van ARRIBA de la tabla (por ejemplo, los del pedido): [[etiqueta, valor], ...]
+    // Mi personalización de Descarga: solo si la descarga la manda (?p= o ?preset=): las demás pantallas que bajan por aquí no cambian solas
+    const chosen = dlApi.resolve(req, { explicitOnly: true }).preset;
+    // el logo de la compañía arriba solo si la personalización lo pide (brand) y la cuenta es de una compañía
+    if (req.user && req.user.clientId && ((chosen && chosen.brand) || (req.body && req.body.brand))) await warmBrandLogo(req.user.clientId); // el logo ya convertido (SVG, WebP, GIF…)
+    const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: 'Reporte', docTitle: chosen.title || title }) : null;
+    // El formato de las columnas de la pantalla («Para todos», el ⋮ del encabezado) sale igual en el Excel y en el PDF (Daniel, 2026-11-30 y 2026-12-08): la tabla se identifica con tableKey y las columnas con su key
+    const { colFormats, classBoxes } = exportColumnFormats(req, columns);
     await sendXlsxExport(res, { title, fileBase, header, columns, rows, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen, colFormats, classBoxes, totalsRow: req.body.totalsRow === true });
 });
 
@@ -11226,7 +11235,9 @@ function pdfEdge(doc, x1, y1, x2, y2, spec) {
     }
     doc.restore();
 }
-function drawPdfTable(doc, columns, rows, style = null) {
+// colFormats (opcional): el formato «Para todos» de las columnas de la pantalla { posición → formato } (ver exportColumnFormats). Aquí sale lo que un PDF puede llevar: relleno y color de letra, negritas, cursiva y alineación de las celdas y del
+// encabezado de cada columna; los bordes, el tipo de letra, el tamaño y el formato de número solo salen en el Excel. Lo de una columna manda sobre la personalización de la descarga.
+function drawPdfTable(doc, columns, rows, style = null, colFormats = null) {
     const grid = style && style.lines && style.lines.length ? DownloadLines.createGrid(style.lines, { rows: rows.length, cols: columns.length, colIndex: (name) => columns.findIndex((c) => DownloadLines.fold(c && c.label) === DownloadLines.fold(name)) }) : null;
     let gridRow = 0;
     const startX = doc.page.margins.left;
@@ -11242,13 +11253,22 @@ function drawPdfTable(doc, columns, rows, style = null) {
         }
         const thisRow = isHeader ? 0 : (gridRow += 1);
         let x = startX;
-        doc.font(isHeader && (!style || style.bold) ? 'Helvetica-Bold' : 'Helvetica').fontSize(8);
-        values.forEach((val) => {
-            if (isHeader && style && style.fill) doc.rect(x, y, colWidth, rowHeight).fillAndStroke(style.fill, '#CCCCCC'); // el encabezado de la personalización
+        const baseBold = isHeader && (!style || style.bold);
+        doc.font(baseBold ? 'Helvetica-Bold' : 'Helvetica').fontSize(8);
+        values.forEach((val, idx) => {
+            const cf = (colFormats && colFormats[idx]) || null;
+            const cellFill = cf && (isHeader ? cf.hfill : cf.fill);
+            const cellInk = cf && (isHeader ? cf.hink : cf.ink);
+            const cellBold = baseBold || !!(cf && (isHeader ? cf.hb : cf.b));
+            const cellItalic = !!(cf && !isHeader && cf.i);
+            const cellAlign = cf && (isHeader ? cf.hal : cf.al);
+            if (cf) doc.font(cellBold ? (cellItalic ? 'Helvetica-BoldOblique' : 'Helvetica-Bold') : (cellItalic ? 'Helvetica-Oblique' : 'Helvetica'));
+            if (cellFill) doc.rect(x, y, colWidth, rowHeight).fillAndStroke(cellFill, '#CCCCCC'); // el relleno que la compañía le puso a esta columna
+            else if (isHeader && style && style.fill) doc.rect(x, y, colWidth, rowHeight).fillAndStroke(style.fill, '#CCCCCC'); // el encabezado de la personalización
             else if (!isHeader && style && style.look && style.look.zebra && thisRow % 2 === 0) doc.rect(x, y, colWidth, rowHeight).fillAndStroke(style.look.zebra, '#CCCCCC'); // renglones alternos (cebra)
             else doc.rect(x, y, colWidth, rowHeight).stroke('#CCCCCC');
-            doc.fillColor(isHeader && style ? style.ink : (style && style.look && style.look.bodyInk) || '#000000').text(String(val ?? ''), x + 3, y + 5, {
-                width: colWidth - 6, height: rowHeight - 6, ellipsis: true, lineBreak: false,
+            doc.fillColor(cellInk || (isHeader && style ? style.ink : (style && style.look && style.look.bodyInk) || '#000000')).text(String(val ?? ''), x + 3, y + 5, {
+                width: colWidth - 6, height: rowHeight - 6, ellipsis: true, lineBreak: false, ...(cellAlign ? { align: cellAlign } : {}),
             });
             if (grid) {
                 const ci = Math.round((x - startX) / colWidth);
@@ -11363,7 +11383,7 @@ function drawPdfTableWrapped(doc, columns, rows, weights, headFill, groupFirst =
 
 // Escribe un PDF (título, datos de arriba opcionales y una tabla) como respuesta; lo usan la ruta de exportar de siempre y el QR del Pedido Manual.
 // sections (opcional): varias tablas una debajo de otra, cada una con su subtítulo ({ title, columns, rows, widths }).
-function sendPdfExport(res, { title, fileBase, header, columns, rows, wrap, widths, brand, sections, preset = null }) {
+function sendPdfExport(res, { title, fileBase, header, columns, rows, wrap, widths, brand, sections, preset = null, colFormats = null }) {
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', buildContentDisposition(`${fileBase}.pdf`));
     const parts = Array.isArray(sections) && sections.length ? sections : null;
@@ -11399,7 +11419,7 @@ function sendPdfExport(res, { title, fileBase, header, columns, rows, wrap, widt
             else drawPdfTable(doc, part.columns, part.rows, headStyle);
         });
     } else if (wrap) drawPdfTableWrapped(doc, columns, rows, Array.isArray(widths) ? widths : null, brand ? brand.scale[1] : undefined);
-    else drawPdfTable(doc, columns, rows, headStyle);
+    else drawPdfTable(doc, columns, rows, headStyle, colFormats);
     if (pdfOpt && pdfOpt.footer) {
         // el pie: la fecha a la izquierda y «Página x de y» a la derecha, en cada hoja (se escribe debajo del margen sin abrir hojas nuevas)
         const range = doc.bufferedPageRange();
@@ -11431,7 +11451,9 @@ app.post('/api/business/export/pdf', requireAuth, async (req, res) => {
     const chosen = dlApi.resolve(req, { explicitOnly: true }).preset; // Mi personalización de Descarga: solo si la descarga la manda
     if (req.user && req.user.clientId && ((chosen && chosen.brand) || (req.body && req.body.brand))) await warmBrandLogo(req.user.clientId); // el logo ya convertido (SVG, WebP, GIF…)
     const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: 'Reporte', docTitle: chosen.title || title }) : null; // el logo de la compañía arriba
-    sendPdfExport(res, { title, fileBase, header, columns, rows, wrap: !!req.body.wrap, widths: Array.isArray(req.body.widths) ? req.body.widths : null, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen });
+    // el formato «Para todos» de las columnas también sale en el PDF de una tabla (la rejilla sencilla, no la de texto largo): letra, relleno, negritas, cursiva, alineación y el encabezado de cada columna
+    const { colFormats } = req.body.wrap ? { colFormats: null } : exportColumnFormats(req, columns);
+    sendPdfExport(res, { title, fileBase, header, columns, rows, wrap: !!req.body.wrap, widths: Array.isArray(req.body.widths) ? req.body.widths : null, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen, colFormats });
 });
 
 app.post('/api/business/intelligent-reports', requireAuth, (req, res) => {

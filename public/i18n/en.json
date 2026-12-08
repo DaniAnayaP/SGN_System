@@ -7387,7 +7387,8 @@
     "tblFmtScope": "Who gets this format?",
     "tblFmtMine": "Only for me",
     "tblFmtAll": "For everyone",
-    "tblFmtForbidden": "Only the client administration can set a format for everyone.",
+    "tblFmtForbidden": "To set a format for everyone you need the “Column format (for everyone)” permission for this screen. “Only for me” is always available.",
+    "tblFmtLeaf": "Column format (for everyone)",
     "tblFmtNoteAll": "Everyone in the company will see what you change in this column.",
     "tblFmtNoteMine": "Only you will see what you change.",
     "tblFmtNoteMineOver": "This column has a format for everyone; yours covers it. “Remove format” gives you the shared one back.",
@@ -12672,7 +12673,7 @@
       "example": "See what amber means"
     },
     "tablaFormatoColumna": {
-      "what": "Tap the ⋮ in a column header to format it: bold, italic, underline, text and background colour, alignment (top, middle, bottom, left, centre, right), “Wrap text” and borders, for that column's cells and its header. You can also collapse it from there. You see it right away and it is saved: you choose whether it is “For everyone” or “Only for me”. What you set on a column overrides “Headers and cells” for the whole table.",
+      "what": "Tap the ⋮ in a column header to format it: bold, italic, underline, text and background colour, alignment (top, middle, bottom, left, centre, right), “Wrap text” and borders, for that column's cells and its header. You can also collapse it from there. You see it right away and it is saved: you choose whether it is “For everyone” or “Only for me”. “Only for me” is available to anyone who sees the table; “For everyone” only to whoever has this screen's “Column format (for everyone)” permission in the tree (the client administration always): without it that button is greyed out with its notice. What is “For everyone” also comes out in the Excel you download. On a phone the ⋮ opens a sheet from the bottom. What you set on a column overrides “Headers and cells” for the whole table.",
       "example": "Users › Job position › ⋮ › Bold and yellow background › Only for me"
     },
     "tablaFormatoClase": {
@@ -20717,7 +20718,7 @@
       "example": "Download › Excel › Blue header, 0 decimals › Save as “Management report”"
     },
     "colCollapse": {
-      "what": "The [−] on the tools row of each header (between the funnel and the ⋮) collapses that column into a narrow strip; the strip's [+], or tapping anywhere on it, opens it again, and hovering the strip shows the name. Collapsing does not hide: the column stays in the download, in the totals and in the filters. It is remembered per person and table. A pinned column does not collapse, and “Expand all” also opens collapsed columns.",
+      "what": "The [−] on the tools row of each header (between the funnel and the ⋮) collapses that column into a narrow strip; the strip's [+], or tapping anywhere on it, opens it again, and hovering the strip shows the name. Collapsing does not hide: the column stays in the download, in the totals and in the filters. It is remembered per person and table. A pinned column does not collapse, and “Expand all” also opens collapsed columns. The [−] only appears on a computer; on a phone columns do not collapse.",
       "example": "Total stock [−] → a “+” strip"
     },
     "collapseGroups": {

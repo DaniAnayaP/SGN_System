@@ -167,7 +167,7 @@
             noNumber: true,
             f: start,
             note: T('main.tblFmtSaveNote'),
-            onCollapse: D().collapseColumn ? () => D().collapseColumn(tableId, key) : null,
+            onCollapse: D().collapseColumn && !(window.matchMedia && window.matchMedia('(max-width: 640px)').matches) ? () => D().collapseColumn(tableId, key) : null, // en el celular no se contraen columnas (sin [−] ni «Contraer columna»)
             extra: () => scopeNode(tableId, key, sc, (id) => open(tableId, key, anchor, label, id), false),
             onChange: (f) => change(tableId, key, sc, f),
         });

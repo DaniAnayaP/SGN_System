@@ -7386,7 +7386,8 @@
     "tblFmtScope": "¿A quién le llega este formato?",
     "tblFmtMine": "Solo para mí",
     "tblFmtAll": "Para todos",
-    "tblFmtForbidden": "Solo la administración del cliente puede dar un formato para todos.",
+    "tblFmtForbidden": "Para dar un formato para todos necesitas el permiso «Formato de columnas (para todos)» de esta pantalla. «Solo para mí» sí puedes.",
+    "tblFmtLeaf": "Formato de columnas (para todos)",
     "tblFmtNoteAll": "Lo que cambies lo verá toda la compañía en esta columna.",
     "tblFmtNoteMine": "Lo que cambies solo lo verás tú.",
     "tblFmtNoteMineOver": "Esta columna tiene un formato para todos; el tuyo lo cubre. «Quitar formato» te devuelve el de todos.",
@@ -12672,7 +12673,7 @@
       "example": "Ver qué significa el ámbar"
     },
     "tablaFormatoColumna": {
-      "what": "Toca el ⋮ del encabezado de una columna para darle formato: negritas, cursiva, subrayado, color de letra y de fondo, alineación (arriba, en medio, abajo, izquierda, centro, derecha), «Ajustar texto» y bordes, para las celdas y para el encabezado de esa columna. También puedes contraerla desde ahí. Se ve al momento y se guarda: tú eliges si es «Para todos» o «Solo para mí». Lo que le pongas a una columna manda sobre «Encabezados y celdas» de toda la tabla.",
+      "what": "Toca el ⋮ del encabezado de una columna para darle formato: negritas, cursiva, subrayado, color de letra y de fondo, alineación (arriba, en medio, abajo, izquierda, centro, derecha), «Ajustar texto» y bordes, para las celdas y para el encabezado de esa columna. También puedes contraerla desde ahí. Se ve al momento y se guarda: tú eliges si es «Para todos» o «Solo para mí». «Solo para mí» lo puede usar quien vea la tabla; «Para todos» solo quien tenga el permiso «Formato de columnas (para todos)» de esta pantalla en el árbol (la administración del cliente siempre): sin él, ese botón sale en gris con su aviso. Lo de «Para todos» sale también en el Excel que descargas. En el celular el ⋮ abre una hoja desde abajo. Lo que le pongas a una columna manda sobre «Encabezados y celdas» de toda la tabla.",
       "example": "Usuarios › Puesto › ⋮ › Negritas y fondo amarillo › Solo para mí"
     },
     "tablaFormatoClase": {
@@ -20717,7 +20718,7 @@
       "example": "Descargar › Excel › Encabezado azul, 0 decimales › Guardar como «Reporte de dirección»"
     },
     "colCollapse": {
-      "what": "El [−] de la fila de herramientas de cada encabezado (entre el embudo y el ⋮) contrae esa columna a una tira angosta; el [+] de la tira, o tocar cualquier parte de ella, la abre, y al pasar el ratón por la tira sale el nombre. Contraer no oculta: la columna sigue en la descarga, en los totales y en los filtros. Se recuerda por persona y tabla. Una columna fija no se contrae, y «Expandir todo» abre también las columnas contraídas.",
+      "what": "El [−] de la fila de herramientas de cada encabezado (entre el embudo y el ⋮) contrae esa columna a una tira angosta; el [+] de la tira, o tocar cualquier parte de ella, la abre, y al pasar el ratón por la tira sale el nombre. Contraer no oculta: la columna sigue en la descarga, en los totales y en los filtros. Se recuerda por persona y tabla. Una columna fija no se contrae, y «Expandir todo» abre también las columnas contraídas. El [−] solo sale en computadora; en el celular las columnas no se contraen.",
       "example": "Existencia total [−] → una tira «+»"
     },
     "collapseGroups": {

@@ -1936,6 +1936,7 @@
             iconFilter: 'bx-filter-alt',
             iconFilterClear: 'bx-x-circle',
             iconFieldRules: 'bx-link',
+            iconTableFormat: 'bx-dots-vertical-rounded',
             iconLayoutFormatoZona: 'bx-palette',
             iconLayoutFormatoHuella: 'bx-palette',
             iconLayoutFormatoPiso: 'bx-palette',

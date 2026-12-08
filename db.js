@@ -12428,6 +12428,15 @@ function seedLayoutRoofIconGrants() {
     if (!path) return;
     seedLeavesForScreenHolders(LAYOUT_ROOF_SEED_KEY, path, [`${path.submenuPrefix}/iconLayoutTecho`], 'the Layout roof icon');
 }
+// «Formato de columnas (para todos)» (Daniel, 2026-12-08, «Sí a las recomendaciones de Herramientas de Registros»): la hoja <pantalla>/iconTableFormat decide quién guarda el formato «Para todos» del ⋮ de las columnas
+// (la administración del cliente siempre; «Solo para mí» lo usa cualquiera que vea la tabla). ESCRIBE algo que ve toda la compañía, así que queda disponible en lo contratado de quien ya tiene Usuarios (la única tabla
+// con el ⋮ genérico hoy) y quien la use en su puesto o usuario lo decide el administrador desde el árbol. Una tabla nueva con data-header-tools="row" necesita su iconsSubmenu con esta hoja y su ruta en TABLE_GRANT_PATHS.
+const TABLE_FORMAT_LEAF_SEED_KEY = 'seed-table-format-leaf-usuarios-v1';
+function seedTableFormatLeafGrants() {
+    const path = TABLE_GRANT_PATHS.usuarios;
+    if (!path) return;
+    seedLeavesForScreenHolders(TABLE_FORMAT_LEAF_SEED_KEY, path, [`${path.submenuPrefix}/iconTableFormat`], 'the Usuarios column-format leaf (contract only)', { contractOnly: true });
+}
 const CODIGOS_SCREENS_SEED_KEY = 'seed-codigos-edicion-screens-v1';
 function seedCodigosScreensGrants() {
     const path = TABLE_GRANT_PATHS['nuestros-articulos'];
@@ -25366,6 +25375,7 @@ function seedSurtidoPedidoManualButtons() {
 seedColumnSearchOptionGrants();
 seedLayoutNewIconGrants();
 seedCodigosScreensGrants();
+try { seedTableFormatLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
 seedUdmDistribucionScreenGrants();
 seedLayoutCodesIconGrants();
 seedLayoutRoofIconGrants();
