@@ -1427,6 +1427,19 @@ db.exec(`
 `);
 // Análisis › áreas «Centralizado» / «Específico» (Daniel, 2026-12-07, pieza 2): el área de CADA análisis se guarda aquí. Los que ya existían quedan «especifico» (como los dejó la mudanza: nadie gana ni pierde acceso).
 if (!db.prepare('PRAGMA table_info(manual_analyses)').all().some((c) => c.name === 'area')) db.exec("ALTER TABLE manual_analyses ADD COLUMN area TEXT NOT NULL DEFAULT 'especifico'");
+// Análisis ESPECÍFICOS › «Compartir» (Daniel, 2026-12-07, pieza 4 de las áreas): con quién se comparte. share_mode 'area' = quien tenga el área en su árbol (como hasta hoy: TODOS los que ya existen quedan así, nadie gana ni pierde);
+// 'personas' = solo quien lo creó, los administradores del cliente y las personas y puestos de manual_analysis_shares (siempre que además tengan el área en su árbol). kind 'user' (users.id) o 'position' (job_positions.id).
+if (!db.prepare('PRAGMA table_info(manual_analyses)').all().some((c) => c.name === 'share_mode')) db.exec("ALTER TABLE manual_analyses ADD COLUMN share_mode TEXT NOT NULL DEFAULT 'area'");
+db.exec(`
+    CREATE TABLE IF NOT EXISTS manual_analysis_shares (
+        analysis_id INTEGER NOT NULL REFERENCES manual_analyses(id) ON DELETE CASCADE,
+        kind        TEXT NOT NULL,
+        target_id   INTEGER NOT NULL,
+        added_by    TEXT NOT NULL DEFAULT '',
+        added_at    TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (analysis_id, kind, target_id)
+    ) WITHOUT ROWID;
+`);
 // Análisis con LLAVE PROPIA (Daniel, 2026-12-03): la lista de códigos que la persona cargó al crear el análisis (pegada desde Excel o subida de un .xlsx/.csv). Es el «archivo base» de ese análisis: sus columnas y sus renglones.
 // rev sube cada vez que la lista cambia (agregar, reemplazar o quitar códigos): así lo armado de antes no se confunde con lo de hoy. Las versiones ya extraídas son copias y no cambian.
 db.exec(`
@@ -6098,7 +6111,65 @@ function updateRegistryDef(clientId, forTestAccount, key, patch) {
 // ---- Cargas Manuales › Análisis Registros Manuales (la lógica de juntar registros vive en manualAnalyses.js) ----
 const AN_SCREEN = { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' };
 function mapAnalysis(row) {
-    return { id: row.id, name: row.name, area: row.area === 'centralizado' ? 'centralizado' : 'especifico', design: parseJsonObject(row.design_json), status: row.status, createdBy: row.created_by, createdAt: row.created_at, updatedAt: row.updated_at };
+    return { id: row.id, name: row.name, area: row.area === 'centralizado' ? 'centralizado' : 'especifico', shareMode: row.share_mode === 'personas' ? 'personas' : 'area', createdByUserId: row.created_by_user_id || 0, design: parseJsonObject(row.design_json), status: row.status, createdBy: row.created_by, createdAt: row.created_at, updatedAt: row.updated_at };
+}
+// ---- Análisis ESPECÍFICOS › «Compartir» (pieza 4 de las áreas) ----
+// Las personas y los puestos elegidos de un análisis: { users: Set(users.id), positions: Set(job_positions.id) }.
+function getAnalysisShares(analysisId) {
+    const out = { users: new Set(), positions: new Set() };
+    db.prepare('SELECT kind, target_id FROM manual_analysis_shares WHERE analysis_id = ?').all(analysisId).forEach((r) => { (r.kind === 'position' ? out.positions : out.users).add(r.target_id); });
+    return out;
+}
+// Lo mismo para todos los análisis de un cliente de una sola vez (la lista, el menú): Map(id del análisis → { users, positions }).
+function analysisSharesIndex(clientId, forTestAccount = false) {
+    const map = new Map();
+    db.prepare('SELECT s.analysis_id, s.kind, s.target_id FROM manual_analysis_shares s JOIN manual_analyses a ON a.id = s.analysis_id WHERE a.client_id = ? AND a.is_test_data = ?')
+        .all(clientId, forTestAccount ? 1 : 0).forEach((r) => {
+            if (!map.has(r.analysis_id)) map.set(r.analysis_id, { users: new Set(), positions: new Set() });
+            (r.kind === 'position' ? map.get(r.analysis_id).positions : map.get(r.analysis_id).users).add(r.target_id);
+        });
+    return map;
+}
+// Cambia con quién se comparte un análisis (todo junto: el modo y la lista; lo de antes se reemplaza). userIds / positionIds ya vienen revisados.
+function setAnalysisShare(analysisId, mode, userIds, positionIds, addedBy) {
+    db.transaction(() => {
+        db.prepare('DELETE FROM manual_analysis_shares WHERE analysis_id = ?').run(analysisId);
+        const ins = db.prepare('INSERT INTO manual_analysis_shares (analysis_id, kind, target_id, added_by) VALUES (?, ?, ?, ?)');
+        if (mode === 'personas') {
+            (userIds || []).forEach((id) => ins.run(analysisId, 'user', id, addedBy || ''));
+            (positionIds || []).forEach((id) => ins.run(analysisId, 'position', id, addedBy || ''));
+        }
+        db.prepare("UPDATE manual_analyses SET share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(mode === 'personas' ? 'personas' : 'area', analysisId);
+    })();
+}
+// Los puestos de una persona (hoy cada persona de Mi Recurso Humano trae uno, pero se lee como lista).
+function userJobPositionIds(userId) {
+    return db.prepare('SELECT DISTINCT job_position_id AS id FROM hr_workers WHERE user_id = ? AND job_position_id IS NOT NULL').all(userId).map((r) => r.id);
+}
+// Lo que se puede elegir en la ventana «Compartir»: las personas del cliente (sin el administrador, que ve todo) con su puesto, y los puestos activos con cuántas personas activas tienen hoy.
+function analysisShareTargets(clientId, forTestAccount = false) {
+    const users = db.prepare(`
+        SELECT u.id, u.name, u.username, u.active, hw.job_position_id AS positionId, COALESCE(jp.name, hw.position, '') AS positionName, COALESCE(hw.access_waiting, 0) AS waiting
+        FROM users u LEFT JOIN hr_workers hw ON hw.user_id = u.id LEFT JOIN job_positions jp ON jp.id = hw.job_position_id
+        WHERE u.client_id = ? AND u.is_client_admin = 0 AND u.is_test_account = ?
+        ORDER BY u.name COLLATE NOCASE
+    `).all(clientId, forTestAccount ? 1 : 0);
+    const positions = db.prepare(`
+        SELECT jp.id, jp.name, jp.status,
+               (SELECT COUNT(*) FROM hr_workers hw JOIN users u ON u.id = hw.user_id WHERE hw.job_position_id = jp.id AND u.active = 1) AS people
+        FROM job_positions jp WHERE jp.client_id = ? AND jp.is_test_data = ?
+        ORDER BY jp.name COLLATE NOCASE
+    `).all(clientId, forTestAccount ? 1 : 0);
+    return {
+        users: users.map((u) => ({ id: u.id, name: u.name || u.username, positionId: u.positionId || 0, positionName: u.positionName || '', active: !!u.active, waiting: !!u.waiting })),
+        positions: positions.map((p) => ({ id: p.id, name: p.name, active: p.status === 'active', people: p.people })),
+    };
+}
+// Cuántas personas y puestos eligió un análisis (para «Quién lo ve»).
+function analysisShareCounts(analysisId) {
+    const out = { users: 0, positions: 0 };
+    db.prepare('SELECT kind, COUNT(*) AS n FROM manual_analysis_shares WHERE analysis_id = ? GROUP BY kind').all(analysisId).forEach((r) => { out[r.kind === 'position' ? 'positions' : 'users'] = r.n; });
+    return out;
 }
 const parseJsonObject = (text) => { try { const v = JSON.parse(text || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 function mapExtraction(row) {
@@ -6119,7 +6190,7 @@ function createAnalysis({ clientId, isTestData = false, name, design, createdBy,
 }
 function getAnalysis(id, clientId, forTestAccount = false) {
     const row = db.prepare('SELECT * FROM manual_analyses WHERE id = ? AND client_id = ? AND is_test_data = ?').get(id, clientId, forTestAccount ? 1 : 0);
-    return row ? mapAnalysis(row) : null;
+    return row ? { ...mapAnalysis(row), share: analysisShareCounts(row.id) } : null;
 }
 // La lista de análisis, con su última versión vigente y cuántas versiones tienen.
 function listAnalyses(clientId, forTestAccount = false, { onlyActive = false } = {}) {
@@ -6128,7 +6199,7 @@ function listAnalyses(clientId, forTestAccount = false, { onlyActive = false } =
     const count = db.prepare("SELECT COUNT(*) AS n FROM manual_analysis_extractions WHERE analysis_id = ? AND status <> 'en_proceso'");
     return rows.map((row) => {
         const l = last.get(row.id);
-        return { ...mapAnalysis(row), lastExtraction: l ? { id: l.id, version: l.version, createdAt: l.created_at, createdBy: l.created_by, rowsCount: l.rows_count } : null, extractionsCount: count.get(row.id).n };
+        return { ...mapAnalysis(row), share: analysisShareCounts(row.id), lastExtraction: l ? { id: l.id, version: l.version, createdAt: l.created_at, createdBy: l.created_by, rowsCount: l.rows_count } : null, extractionsCount: count.get(row.id).n };
     });
 }
 function updateAnalysis(id, clientId, forTestAccount, patch) {
@@ -25750,7 +25821,7 @@ module.exports = {
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     analysisOrdersBySite,
-    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
+    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,

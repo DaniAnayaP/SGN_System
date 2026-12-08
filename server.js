@@ -85,7 +85,7 @@ const {
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     analysisOrdersBySite,
-    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
+    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
@@ -7996,7 +7996,7 @@ function regForbidden(res) { res.status(403).json({ code: 'REG_FORBIDDEN', messa
 const dlApi = require('./downloadPresetsApi')({ regAbilities, regForbidden, regRegistry, changedByLabel, logTableChange, REG_TABLE, brandColors: (clientId) => { const c = getClientById(clientId); const seed = c && typeof c.seed_color === 'string' ? c.seed_color.trim() : ''; return brandScale(/^#[0-9a-fA-F]{6}$/.test(seed) ? seed : '#7d3f8f'); } });
 const downloadPresets = require('./downloadPresets');
 const DownloadLines = require('./public/DownloadLines.js');
-const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang) });
+const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang), analysisVisible: (req, analysis) => anCanView(req, analysis, anSharesIndex(req)) });
 app.get('/api/business/manual-registries', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
@@ -8462,14 +8462,17 @@ function regColumnUsage(req, registry, col, lang) {
         if (!labels.has(regKey)) { const reg = regs.find((r) => r.key === regKey); labels.set(regKey, new Map(reg ? analysisSources.describe(clientId, isTestAccount, reg, lang).map((c) => [c.key, c.label]) : [])); }
         return labels.get(regKey).get(colKey) || '';
     };
+    // El conteo es de TODOS los análisis activos (el aviso tiene que ser honesto aunque la persona no pueda ver alguno); los nombres y el detalle, solo de los que esta persona ve (un Específico compartido con otras personas no se nombra).
+    const active = listAnalyses(clientId, isTestAccount, { onlyActive: true });
+    const visibleIds = new Set(anVisibleList(req, active).map((a) => a.id));
     const analyses = [];
-    for (const a of listAnalyses(clientId, isTestAccount, { onlyActive: true })) {
+    for (const a of active) {
         const checked = manualAnalyses.normalizeDesign(a.design, registryKeys);
         if (checked.error) continue;
         analyses.push({ id: a.id, name: a.name, design: checked.design });
     }
     const used = analysisUsage.findUsage(analyses, registry.key, col.key, labelOf);
-    return { col: col.key, count: used.length, names: sees, analyses: sees ? used : [] };
+    return { col: col.key, count: used.length, names: sees, analyses: sees ? used.filter((u) => visibleIds.has(u.id)) : [] };
 }
 // El contorno de UNA clasificación de un registro de tabla libre (el ⋮ de su franja): se guarda con el formato del registro y baja al Excel.
 ['put', 'delete'].forEach((method) => {
@@ -8653,6 +8656,7 @@ const AN_MESSAGES = {
     COMMENT_COLUMN: 'Esa columna de comentarios no existe.', COMMENT_KEY: 'No se sabe a qué renglón va el comentario.', COMMENT_EMPTY: 'Escribe el comentario.', COMMENT_TOO_LONG: 'El comentario es muy largo (máximo 1,000 letras).',
     BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.',
     AN_AREA: 'Elige cómo se comparte el análisis: Centralizado o Específico.',
+    AN_SHARE_FORBIDDEN: 'Solo quien creó el análisis o los administradores pueden cambiar con quién se comparte.', AN_NOT_SPECIFIC: 'Solo los análisis Específicos se comparten con personas y puestos.', AN_SHARE_MODE: 'Elige cómo se comparte el análisis.', AN_SHARE_TARGET: 'Hay una persona o un puesto que ya no existe. Abre la ventana de nuevo.', AN_SHARE_LIMIT: 'Se pueden elegir hasta 200 personas y 100 puestos. Para más gente, elige un puesto.',
     AN_NOT_CENTRAL: 'Solo los análisis Centralizados ligan los filtros del sistema.', AN_SITE_REQUIRED: 'Elige la columna que trae el Sitio.', AN_FILTER_COLUMN: 'Esa columna no es una columna base del análisis.', AN_FILTER_SAME: 'El Sitio y el Centro de costos no pueden ser la misma columna.',
     AN_INACTIVE: 'El análisis está desactivado.', AN_BUSY: 'Ya se está extrayendo este análisis. Espera a que termine.', AN_FORBIDDEN: 'No tienes permiso para esto.',
     LIST_EMPTY: 'Tu lista no trae renglones. Pega o sube las celdas con la primera fila de nombres de columna.', LIST_TOO_MANY_ROWS: 'Tu lista tiene demasiados renglones (máximo 20,000).', LIST_TOO_MANY_COLS: 'Tu lista tiene demasiadas columnas (máximo 30).',
@@ -8692,6 +8696,15 @@ function anCheckDesign(req, design, selfId = 0, depth = 0) {
     // «De otro análisis» (Daniel, 2026-12-04): que cada análisis de origen exista, que no dé vuelta, que la cadena no pase de 3 y que sea válido él mismo
     let relDesigns = null;
     if (analysisLinks.keysOf(design).length) {
+        // un análisis que no puedes ver no se puede ligar de nuevo (los que ya estaban ligados antes se respetan: otra persona pudo haberlos ligado)
+        const stored = selfId ? getAnalysis(selfId, clientId, isTestAccount) : null;
+        const already = new Set(stored ? analysisLinks.keysOf(stored.design || {}) : []);
+        for (const key of analysisLinks.keysOf(design)) {
+            if (already.has(key)) continue;
+            const p = analysisLinks.parseKey(key);
+            const origin = p && getAnalysis(p.id, clientId, isTestAccount);
+            if (origin && !anCanView(req, origin)) { const col = design.columns.find((c) => c.registry === key); return { error: 'AN_REL_MISSING', field: col ? col.id : 'columns' }; }
+        }
         relDesigns = anAllDesigns(req);
         const chain = analysisLinks.checkChain(selfId, design, (id) => relDesigns.get(id) || null, [...relDesigns.keys()]);
         if (chain) return chain;
@@ -8865,7 +8878,8 @@ function anListTableOf(analysisId, rev) {
 function anOut(analysis, req) {
     if (!analysis) return analysis;
     const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
-    return checked.design ? { ...analysis, design: checked.design } : analysis;
+    const shown = checked.design ? { ...analysis, design: checked.design } : analysis;
+    return { ...shown, canShare: anCanShare(req, analysis) };
 }
 function anClient(req, res) {
     if (!req.user.clientId) { res.status(404).json({ message: 'No client for this account.' }); return false; }
@@ -8873,10 +8887,42 @@ function anClient(req, res) {
 }
 function anForbidden(res) { res.status(403).json({ code: 'AN_FORBIDDEN', message: AN_MESSAGES.AN_FORBIDDEN }); }
 function anFail(res, code, status = 400, extra = {}) { return res.status(status).json({ code, message: AN_MESSAGES[code] || code, ...extra }); }
+// ---- Análisis ESPECÍFICOS › «Compartir» (Daniel, 2026-12-07, pieza 4 de las áreas) ----
+// Un Específico se comparte de dos maneras (analysis.shareMode): 'area' = quien tenga el área en su árbol (como hasta hoy; así quedan TODOS los que ya existían: nadie gana ni pierde) y 'personas' = solo quien lo creó, los administradores del cliente y
+// las personas y puestos elegidos (manual_analysis_shares), siempre que además tengan el área en su árbol (la hoja de «Todos los análisis»: el árbol sigue mandando). Un puesto elegido incluye a quien llegue después a ese puesto.
+// Lo que una persona no puede ver NO EXISTE para ella en el servidor: el menú y la lista no lo traen y cualquier ruta del análisis contesta «no existe» (404 AN_NOT_FOUND). Un Centralizado no usa la lista (lo recorta el Sitio, pieza 3).
+// Cambiar la lista (y el modo) solo lo hace quien creó el análisis o un administrador del cliente; cada cambio queda en el registro de cambios del análisis.
+const AN_SHARE_MAX_USERS = 200;
+const AN_SHARE_MAX_POSITIONS = 100;
+function anTreeOk(req) {
+    if (req.anTree === undefined) req.anTree = !!req.user.isClientAdmin || isTupleGranted(getUserEffectiveGrants(req.user.sub), 'analysis', 'an-especificos', 'cat-analisis-manuales/cat-analisis-manuales-lista');
+    return req.anTree;
+}
+function anSharesIndex(req) { if (!req.anSharesIdx) req.anSharesIdx = analysisSharesIndex(req.user.clientId, req.user.isTestAccount); return req.anSharesIdx; }
+function anMyPositions(req) { if (!req.anPositions) req.anPositions = userJobPositionIds(req.user.sub); return req.anPositions; }
+// ¿Esta persona puede ver este análisis? (index = anSharesIndex, para las listas; sin él se lee la lista de ese análisis)
+function anCanView(req, analysis, index) {
+    if (!analysis || analysis.area !== 'especifico' || analysis.shareMode !== 'personas') return true;
+    if (req.user.isClientAdmin) return true;
+    if (!anTreeOk(req)) return false;
+    if (analysis.createdByUserId && Number(analysis.createdByUserId) === Number(req.user.sub)) return true;
+    const shares = index ? index.get(analysis.id) : getAnalysisShares(analysis.id);
+    if (!shares) return false;
+    return shares.users.has(Number(req.user.sub)) || anMyPositions(req).some((p) => shares.positions.has(p));
+}
+// Solo un Específico se comparte; lo cambian quien lo creó y los administradores del cliente.
+function anCanShare(req, analysis) {
+    return !!analysis && analysis.area === 'especifico' && (!!req.user.isClientAdmin || (!!analysis.createdByUserId && Number(analysis.createdByUserId) === Number(req.user.sub)));
+}
+// Los análisis que esta persona puede ver, cada uno con `canShare` (para el botón «Compartir»).
+function anVisibleList(req, analyses) {
+    const index = anSharesIndex(req);
+    return analyses.filter((a) => anCanView(req, a, index)).map((a) => ({ ...a, canShare: anCanShare(req, a) }));
+}
 function anLoad(req, res) {
     if (!anClient(req, res)) return null;
     const analysis = getAnalysis(Number(req.params.id) || 0, req.user.clientId, req.user.isTestAccount);
-    if (!analysis) { res.status(404).json({ code: 'AN_NOT_FOUND', message: 'Ese análisis no existe.' }); return null; }
+    if (!analysis || !anCanView(req, analysis)) { res.status(404).json({ code: 'AN_NOT_FOUND', message: 'Ese análisis no existe.' }); return null; }
     return analysisSources.upgradeAnalysis(analysis, req.user.clientId, req.user.isTestAccount);
 }
 const anRegistriesInfo = (req) => regClientRegistries(req.user.clientId, req.user.isTestAccount).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, valueNameKey: r.valueNameKey, name: r.name, valueName: r.valueName, custom: r.custom, status: r.status, periods: registryPeriods(req.user.clientId, req.user.isTestAccount, r.key) }));
@@ -8884,7 +8930,7 @@ const anRegistriesInfo = (req) => regClientRegistries(req.user.clientId, req.use
 app.get('/api/business/manual-analyses/menu', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!req.user.clientId) return res.json({ analyses: [], canCreate: false });
-    res.json({ analyses: listAnalyses(req.user.clientId, req.user.isTestAccount, { onlyActive: true }).map((a) => ({ id: a.id, name: a.name })), canCreate: anAbilities(req).canCreate });
+    res.json({ analyses: anVisibleList(req, listAnalyses(req.user.clientId, req.user.isTestAccount, { onlyActive: true })).map((a) => ({ id: a.id, name: a.name })), canCreate: anAbilities(req).canCreate });
 });
 // ---- Análisis sin Diseño (Daniel, 2026-11-26): los archivos que se pueden usar, sus columnas, los valores de una columna y la vista previa de la llave ----
 // el nombre del archivo como lo ve la persona (en español): los de siempre por su nameKey, los agregados por el nombre que les puso el cliente
@@ -8908,7 +8954,8 @@ app.get('/api/business/manual-analyses/:id/relatable', requireAuth, (req, res) =
     const ids = [...all.keys()];
     const using = new Set(analysisLinks.idsOf(anOut(analysis, req).design));
     const sig = (cols) => JSON.stringify((cols || []).map((c) => [c.key, c.label]));
-    const analyses = listAnalyses(clientId, isTestAccount).filter((a) => a.status === 'active' || using.has(a.id)).map((a) => {
+    const shareIdx = anSharesIndex(req);
+    const analyses = listAnalyses(clientId, isTestAccount).filter((a) => (a.status === 'active' || using.has(a.id)) && (using.has(a.id) || anCanView(req, a, shareIdx))).map((a) => {
         const columns = anRelColumns(req, a, 0) || [];
         const live = sig(columns);
         const extractions = listExtractions(a.id).filter((e) => e.status === 'vigente').map((e) => { const cols = anRelColumns(req, a, e.id); return { id: e.id, version: e.version, createdAt: e.createdAt, rowsCount: e.rowsCount, ...(cols && sig(cols) !== live ? { columns: cols } : {}) }; });
@@ -8923,6 +8970,9 @@ app.get('/api/business/manual-analyses/source-values', requireAuth, (req, res) =
     // «De otro análisis»: los valores de una columna de la tabla de ese análisis (o de una versión suya)
     if (analysisLinks.isKey(req.query.registry)) {
         let table;
+        const originKey = analysisLinks.parseKey(String(req.query.registry));
+        const origin = originKey && getAnalysis(originKey.id, req.user.clientId, req.user.isTestAccount);
+        if (origin && !anCanView(req, origin)) return anFail(res, 'AN_REL_MISSING', 404); // un análisis que no puedes ver no se puede consultar por aquí
         try { table = anRelTable(req, String(req.query.registry), { reuse: true, stack: [] }); } catch (err) { if (err && err.anCode) return anFail(res, err.anCode, 404); throw err; }
         const out = analysisSources.distinctValues(table, String(req.query.col || ''), { limit: Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000), query: String(req.query.q || '') });
         if (!out) return anFail(res, 'COL_NOT_FOUND', 404);
@@ -8973,7 +9023,7 @@ app.post('/api/business/manual-analyses/base-preview', requireAuth, (req, res) =
 app.get('/api/business/manual-analyses', requireAuth, (req, res) => {
     if (!anClient(req, res)) return;
     res.set('Cache-Control', 'no-store');
-    res.json({ analyses: listAnalyses(req.user.clientId, req.user.isTestAccount), registries: anRegistriesInfo(req), ...anAbilities(req) });
+    res.json({ analyses: anVisibleList(req, listAnalyses(req.user.clientId, req.user.isTestAccount)), registries: anRegistriesInfo(req), ...anAbilities(req) });
 });
 app.post('/api/business/manual-analyses', requireAuth, (req, res) => {
     if (!anClient(req, res)) return;
@@ -8988,11 +9038,13 @@ app.post('/api/business/manual-analyses', requireAuth, (req, res) => {
     // el área: la que manda la pantalla (la pregunta «¿Cómo se comparte?»); sin ella (llamadas de antes) queda Específico, como hasta hoy, o la del análisis que se copia
     if (body.area !== undefined && !AN_AREAS.includes(body.area)) return anFail(res, 'AN_AREA');
     let area = body.area !== undefined ? body.area : 'especifico';
+    let copiedPrivate = false;
     if (body.copyFrom) {
         const from = getAnalysis(Number(body.copyFrom) || 0, clientId, isTestAccount);
-        if (!from) return res.status(404).json({ code: 'AN_NOT_FOUND', message: 'Ese análisis no existe.' });
+        if (!from || !anCanView(req, from)) return res.status(404).json({ code: 'AN_NOT_FOUND', message: 'Ese análisis no existe.' });
         if (from.status !== 'active') return anFail(res, 'AN_INACTIVE', 409); // un análisis desactivado no se copia (la ventana de alta ya no lo ofrece)
         if (body.area === undefined) area = from.area;
+        copiedPrivate = from.area === 'especifico' && from.shareMode === 'personas';
         source = from.design;
         if (analysisList.isListDesign(from.design)) {
             const fromList = getAnalysisList(from.id);
@@ -9012,6 +9064,8 @@ app.post('/api/business/manual-analyses', requireAuth, (req, res) => {
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
     const id = createAnalysis({ clientId, isTestData: isTestAccount, name, design: checked.design, createdBy: changedByLabel(req), createdByUserId: req.user.sub, area });
     if (listToSave) saveAnalysisList(id, listToSave, 1);
+    // copiar un análisis que se comparte con personas elegidas NO lo abre a todos: la copia nace solo para quien la crea (y los administradores); después se comparte con quien quiera
+    if (copiedPrivate && area === 'especifico') setAnalysisShare(id, 'personas', [], [], changedByLabel(req));
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.anNombre', newValue: name, changedBy: changedByLabel(req) });
     notifyButtonAction(req, AN_TABLE, 'create', name);
     res.status(201).json({ analysis: anOut(getAnalysis(id, clientId, isTestAccount), req) });
@@ -9811,6 +9865,62 @@ app.put('/api/business/manual-analyses/:id/system-filters', requireAuth, (req, r
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anFiltrosSistema', oldValue: describe(current.systemFilters), newValue: describe(next.design.systemFilters), changedBy: changedByLabel(req) });
     res.set('Cache-Control', 'no-store');
     res.json({ analysis: anOut(updated, req) });
+});
+// «Compartir» (Daniel, 2026-12-07, pieza 4 de las áreas Específicos): con quién se comparte el análisis. GET trae todo lo que se puede elegir (personas con su puesto y si no tienen el área en su árbol, puestos con cuántas personas tienen hoy) y lo elegido;
+// PUT guarda el modo ('area' = quien tenga el área en su árbol, 'personas' = solo las personas y puestos elegidos + quien lo creó + los administradores) y la lista. Solo quien creó el análisis y los administradores (403 AN_SHARE_FORBIDDEN).
+const anUserHasArea = (userId) => isTupleGranted(getUserEffectiveGrants(userId), 'analysis', 'an-especificos', 'cat-analisis-manuales/cat-analisis-manuales-lista');
+function anShareGate(req, res) {
+    const analysis = anLoad(req, res);
+    if (!analysis) return null;
+    if (analysis.area !== 'especifico') { anFail(res, 'AN_NOT_SPECIFIC', 409); return null; }
+    if (!anCanShare(req, analysis)) { anFail(res, 'AN_SHARE_FORBIDDEN', 403); return null; }
+    return analysis;
+}
+app.get('/api/business/manual-analyses/:id/share', requireAuth, (req, res) => {
+    const analysis = anShareGate(req, res);
+    if (!analysis) return;
+    const { clientId, isTestAccount } = req.user;
+    const targets = analysisShareTargets(clientId, isTestAccount);
+    const shares = getAnalysisShares(analysis.id);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        mode: analysis.shareMode,
+        users: targets.users.map((u) => ({ ...u, locked: u.active && !u.waiting ? !anUserHasArea(u.id) : false })),
+        positions: targets.positions.filter((p) => p.active || shares.positions.has(p.id)),
+        selected: { users: [...shares.users], positions: [...shares.positions] },
+        creatorId: analysis.createdByUserId || 0,
+        limits: { users: AN_SHARE_MAX_USERS, positions: AN_SHARE_MAX_POSITIONS },
+    });
+});
+app.put('/api/business/manual-analyses/:id/share', requireAuth, (req, res) => {
+    const analysis = anShareGate(req, res);
+    if (!analysis) return;
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (!['area', 'personas'].includes(body.mode)) return anFail(res, 'AN_SHARE_MODE');
+    const ids = (list) => [...new Set((Array.isArray(list) ? list : []).map((v) => Number(v)))].filter((n) => Number.isInteger(n) && n > 0);
+    const userIds = body.mode === 'personas' ? ids(body.users) : [];
+    const positionIds = body.mode === 'personas' ? ids(body.positions) : [];
+    if (userIds.length > AN_SHARE_MAX_USERS || positionIds.length > AN_SHARE_MAX_POSITIONS) return anFail(res, 'AN_SHARE_LIMIT');
+    const targets = analysisShareTargets(clientId, isTestAccount);
+    const userName = new Map(targets.users.map((u) => [u.id, u.name]));
+    const positionName = new Map(targets.positions.map((p) => [p.id, p.name]));
+    if (userIds.some((id) => !userName.has(id)) || positionIds.some((id) => !positionName.has(id))) return anFail(res, 'AN_SHARE_TARGET');
+    const describe = (mode, users, positions) => {
+        if (mode !== 'personas') return 'Quien tenga el área en su árbol';
+        if (!users.length && !positions.length) return 'Solo quien lo creó y los administradores';
+        const parts = [];
+        if (users.length) parts.push(`Personas: ${users.map((id) => userName.get(id) || `#${id}`).join(', ')}`);
+        if (positions.length) parts.push(`Puestos: ${positions.map((id) => positionName.get(id) || `#${id}`).join(', ')}`);
+        return parts.join(' · ');
+    };
+    const before = getAnalysisShares(analysis.id);
+    const oldText = describe(analysis.shareMode, [...before.users], [...before.positions]);
+    const newText = describe(body.mode, userIds, positionIds);
+    setAnalysisShare(analysis.id, body.mode, userIds, positionIds, changedByLabel(req));
+    if (oldText !== newText) logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anCompartir', oldValue: oldText, newValue: newText, changedBy: changedByLabel(req) });
+    res.set('Cache-Control', 'no-store');
+    res.json({ analysis: anOut(getAnalysis(analysis.id, clientId, isTestAccount), req) });
 });
 // Vista previa de UNA columna agregada (sin guardar): su fórmula de Excel y lo que daría en los primeros renglones de esa versión.
 app.post('/api/business/manual-analyses/:id/extractions/:eid/added-preview', requireAuth, (req, res) => {

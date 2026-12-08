@@ -495,7 +495,7 @@ module.exports = function createFlexApi(deps) {
         plan.entries.forEach((e) => { const k = flex.foldName(e.name); if (!groups.has(k)) groups.set(k, { name: e.name, from: [] }); groups.get(k).from.push(e.now.name); });
         const already = new Set(valueCols.filter((c) => !c.nameNoDate && !flex.nameHasDate(c.name)).map((c) => flex.foldName(c.name))); // ya existía una columna con ese nombre sin fecha: se les suma
         const analysisIds = analysisSources.liveUsers(clientId, isTestAccount, registry.key, strippable.map((c) => c.id));
-        const analyses = db.listAnalyses(clientId, isTestAccount).filter((a) => analysisIds.has(a.id)).map((a) => a.name);
+        const analyses = db.listAnalyses(clientId, isTestAccount).filter((a) => analysisIds.has(a.id) && (!deps.analysisVisible || deps.analysisVisible(req, a))).map((a) => a.name); // un Específico compartido con otras personas no se nombra a quien no lo ve
         const renamed = new Set(plan.entries.map((e) => e.id));
         const idsAfter = new Set(valueCols.filter((c) => !renamed.has(c.id)).map((c) => c.id));
         groups.forEach((g, k) => idsAfter.add(`v:${k}`));
@@ -534,7 +534,7 @@ module.exports = function createFlexApi(deps) {
             // quedaría la llave del registro (las columnas llave, en el orden de la tabla, con el cambio hecho) para que la próxima carga marque las mismas. Solo informa: no cambia lo que se guarda.
             const keyAfter = listing.columns.filter((c) => c.id.startsWith('c:') && (c.id === body.id ? plan.to : c.role) === 'key').map((c) => c.name);
             // `analyses` (los nombres de todos los análisis que leen el registro) ya no lo usa la Web, pero la App móvil (AppRegistros.js) todavía lo muestra: se conserva hasta que la App estrene el aviso nuevo.
-            const analyses = db.listAnalyses(clientId, isTestAccount).filter((a) => { const d = a.design || {}; return d.baseRegistry === registry.key || (Array.isArray(d.registries) && d.registries.includes(registry.key)) || (Array.isArray(d.columns) && d.columns.some((c) => c && c.registry === registry.key)); }).map((a) => a.name);
+            const analyses = db.listAnalyses(clientId, isTestAccount).filter((a) => { if (deps.analysisVisible && !deps.analysisVisible(req, a)) return false; const d = a.design || {}; return d.baseRegistry === registry.key || (Array.isArray(d.registries) && d.registries.includes(registry.key)) || (Array.isArray(d.columns) && d.columns.some((c) => c && c.registry === registry.key)); }).map((a) => a.name);
             const summary = { rows: check.rows, changing: check.changing, empty: check.empty, clash: check.clash, noKey: check.noKey, examples: check.examples, analyses };
             const review = () => {
                 let usage = null;

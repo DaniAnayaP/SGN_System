@@ -61,11 +61,12 @@ function iconBtn(icon, key, helpKey, onClick) {
 }
 function visible() {
     if (!st.text) return st.analyses;
-    return st.analyses.filter((a) => `${a.name} ${t(`main.anArea_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)} ${regsOf(a).join(' ')}`.toLowerCase().includes(st.text));
+    return st.analyses.filter((a) => `${a.name} ${t(`main.anArea_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)} ${seesText(a)} ${regsOf(a).join(' ')}`.toLowerCase().includes(st.text));
 }
-// «Quién lo ve»: un Centralizado se recorta por el Sitio (y el Centro de costos si lo liga); mientras no tenga el Sitio ligado, falta ligarlo
+// «Quién lo ve»: un Centralizado se recorta por el Sitio (y el Centro de costos si lo liga); mientras no tenga el Sitio ligado, falta ligarlo.
+// Un Específico (pieza 4) lo ve quien tenga el área en su árbol o, si se compartió con personas y puestos, solo ellos (AnCompartir.js arma el texto).
 function seesText(a) {
-    if (a.area !== 'centralizado') return t('main.anSees_especifico');
+    if (a.area !== 'centralizado') return window.AnCompartir ? window.AnCompartir.seesText(a) : t('main.anSees_especifico');
     const sf = a.design && a.design.systemFilters;
     return t(!sf ? 'main.anSees_centralUnlinked' : (sf.costCenter ? 'main.anSees_centralSiteCc' : 'main.anSees_centralSite'));
 }
@@ -101,11 +102,13 @@ function draw() {
         actions.appendChild(iconBtn('bx-right-arrow-alt', 'main.anOpen', 'anOpen', () => { location.href = `CmAnalisis.html?id=${a.id}`; }));
         const history = iconBtn('bx-history', 'main.changeHistoryTitleRecord', 'changeHistory', () => Dashboard.openChangeHistory(TABLE, a.id));
         actions.appendChild(history);
+        // «Compartir» (pieza 4): solo para quien creó el análisis o un administrador, y solo en los Específicos (el servidor manda `canShare`)
+        if (a.canShare && window.AnCompartir) actions.appendChild(iconBtn('bx-share-alt', 'main.anShareOpen', 'anShareBtn', () => openShare(a)));
         if (st.canCreate) {
             actions.appendChild(iconBtn('bx-edit', 'main.anRename', 'anRename', () => openRename(a)));
             actions.appendChild(iconBtn(a.status === 'active' ? 'bx-hide' : 'bx-show', a.status === 'active' ? 'main.anDeactivate' : 'main.anActivate', 'anToggle', () => toggle(a)));
         }
-        // «Área» y «Quién lo ve» (Daniel, 2026-12-07, piezas 2 y 3): Centralizado dice por qué se recorta (Sitio, Sitio y Centro de costos, o que falta ligarlo); Específico todavía dice lo de siempre (la lista de personas llega en la pieza 4)
+        // «Área» y «Quién lo ve» (Daniel, 2026-12-07, piezas 2, 3 y 4): Centralizado dice por qué se recorta (Sitio, Sitio y Centro de costos, o que falta ligarlo); Específico dice quien tenga el área o con cuántas personas y puestos se compartió
         tr.append(
             name,
             cell('colAnArea', t(`main.anArea_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)),
@@ -151,6 +154,17 @@ function modal(html, onReady) {
 }
 // «＋ Agregar nuevo análisis»: la ventana de alta en tres pestañas (Crear · Datos de relación · Previsualización) vive en AnNuevo.js (Daniel, 2026-12-03). Las llaves salen de un archivo (como desde 2026-11-26) o de una lista propia que la persona carga.
 function openCreate() { return window.AnNuevo.open({ analyses: st.analyses, modal, errorText }); }
+function openShare(a) {
+    window.AnCompartir.open({
+        analysis: a,
+        modal,
+        onSaved: (saved) => {
+            if (!saved) return;
+            a.shareMode = saved.shareMode; a.share = saved.share; a.canShare = saved.canShare;
+            draw();
+        },
+    });
+}
 function openRename(a) {
     modal(`<h3>${esc(t('main.anRename'))}</h3><label for="an-r-name">${esc(t('main.anName'))}</label><input type="text" id="an-r-name" data-help-key="analisis_renameName" maxlength="80" value="${esc(a.name)}" autocomplete="off">
         <p class="admin-error" id="an-r-error" role="alert" hidden></p>

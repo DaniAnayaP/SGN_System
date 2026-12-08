@@ -5868,11 +5868,49 @@
     "anArea_especifico": "Específico",
     "anAreaCentralHint": "Cada persona verá solo lo de sus sitios y centros de costos.",
     "anAreaSpecificHint": "Tú eliges con quién se comparte; lo verá completo.",
-    "anAreaNote": "Centralizado: cada persona ve solo los renglones de sus sitios (y centros de costos); después de crearlo dices cuál columna es el Sitio, en «Filtros del sistema». Específico: lo ve completo quien tenga el área en su árbol de accesos; la lista de personas llega después.",
+    "anAreaNote": "Centralizado: cada persona ve solo los renglones de sus sitios (y centros de costos); después de crearlo dices cuál columna es el Sitio, en «Filtros del sistema». Específico: por omisión lo ve completo quien tenga el área en su árbol de accesos; con «Compartir» eliges solo a las personas y puestos que lo verán.",
     "anSees_especifico": "Quien tenga el área en su árbol",
     "anSees_centralSite": "Por Sitio",
     "anSees_centralSiteCc": "Por Sitio y Centro de costos",
     "anSees_centralUnlinked": "Falta ligar el Sitio",
+    "anSees_soloCreador": "Solo quien lo creó y los administradores",
+    "anSees_u1": "1 persona",
+    "anSees_uN": "{n} personas",
+    "anSees_p1": "1 puesto",
+    "anSees_pN": "{n} puestos",
+    "anCompartir": "Con quién se comparte",
+    "anShareOpen": "Compartir: elegir quién ve este análisis",
+    "anShareTitle": "Compartir «{name}»",
+    "anShareModeArea": "Quien tenga el área en su árbol",
+    "anShareModeAreaHint": "Como hasta hoy: lo ve quien tenga el área «Específicos» en su árbol de accesos.",
+    "anShareModePeople": "Solo quien yo elija",
+    "anShareModePeopleHint": "Lo ven solo las personas y los puestos que elijas, además de quien lo creó y los administradores.",
+    "anShareSearch": "Buscar persona o puesto…",
+    "anSharePositions": "Puestos",
+    "anSharePeople": "Personas",
+    "anSharePosPeople1": "1 persona hoy",
+    "anSharePosPeopleN": "{n} personas hoy",
+    "anShareLocked": "Sin acceso al área Específicos",
+    "anShareLockedHint": "No lo verá hasta que el administrador le dé el área Específicos.",
+    "anShareInactive": "Inactiva",
+    "anShareWaiting": "En espera",
+    "anShareCreator": "Lo creó: siempre lo ve",
+    "anShareChosen": "Elegidos",
+    "anShareNobody": "Nadie más lo verá: solo quien lo creó y los administradores.",
+    "anShareSeesAll": "Quien recibe el análisis lo ve completo, aunque no tenga asignados esos sitios.",
+    "anShareNoMatch": "No hay personas ni puestos con ese texto.",
+    "anShareRemove": "Quitar a {name}",
+    "anShareSave": "Guardar",
+    "anShareLoadError": "No se pudo cargar la lista de personas y puestos.",
+    "anShareMore": "Hay {n} más: escribe en el buscador para encontrarlos.",
+    "anShareWiden": "Al guardar, lo verá todo el que tenga el área Específicos en su árbol y se borra la lista de personas y puestos elegidos.",
+    "anShareGone": "Se quitó de la lista a quien ya no se puede elegir (por ejemplo, un administrador, que ve todo).",
+    "anShareSaved": "Se guardó con quién se comparte.",
+    "anErr_AN_SHARE_FORBIDDEN": "Solo quien creó el análisis o los administradores pueden cambiar con quién se comparte.",
+    "anErr_AN_NOT_SPECIFIC": "Solo los análisis Específicos se comparten con personas y puestos.",
+    "anErr_AN_SHARE_MODE": "Elige cómo se comparte el análisis.",
+    "anErr_AN_SHARE_TARGET": "Hay una persona o un puesto que ya no existe. Abre la ventana de nuevo.",
+    "anErr_AN_SHARE_LIMIT": "Se pueden elegir hasta {users} personas y {positions} puestos. Para más gente, elige un puesto.",
     "anFiltrosSistema": "Filtros del sistema",
     "anSfSite": "Sitio",
     "anSfSiteHint": "obligatorio",
@@ -18607,12 +18645,32 @@
       "example": "una persona con 2 sitios asignados verá solo esos 2 aunque el análisis traiga todos."
     },
     "analisis_newAreaSpecific": {
-      "what": "Específico: el análisis es tuyo y lo compartes con quien elijas, sin relación con los filtros del sistema; quien lo recibe lo ve completo. Es la opción de siempre. La lista de personas llega en una etapa siguiente.",
+      "what": "Específico: el análisis es tuyo y lo compartes con quien elijas, sin relación con los filtros del sistema; quien lo recibe lo ve completo. Es la opción de siempre. Con el botón «Compartir» eliges las personas y los puestos; mientras no lo hagas, lo ve quien tenga el área en su árbol de accesos.",
       "example": "un análisis de mermas que solo revisan tú y dos compañeros."
     },
     "anSysFilters": {
       "what": "Dice cuál columna del análisis es el Sitio (obligatorio) y cuál el Centro de costos (opcional). Con eso el sistema recorta lo que ve cada persona: solo los renglones de los sitios y centros de costos que tiene asignados en Mi Recurso Humano.",
       "example": "si la columna «Sitio» trae GAE, GAG, GCDCH y GCDPUE y a Ana solo le asignaron GAE y GAG, ve solo los renglones de esos dos."
+    },
+    "anShareBtn": {
+      "what": "Abre la ventana para elegir con quién se comparte este análisis. Solo la ve quien lo creó y los administradores.",
+      "example": "compartes «Mermas por proveedor» con el puesto Gerente de Compras y con Ana Torres."
+    },
+    "analisis_shareMode": {
+      "what": "Quien tenga el área: lo ve todo el que tenga «Específicos» en su árbol de accesos (así funcionan hoy los análisis). Solo quien yo elija: lo ven únicamente las personas y puestos que marques, además de quien lo creó y los administradores.",
+      "example": "un análisis de costos que solo debe ver Compras: eliges «Solo quien yo elija» y marcas el puesto Gerente de Compras."
+    },
+    "analisis_shareSearch": {
+      "what": "Escribe parte del nombre de una persona o de un puesto para encontrarlo en la lista. Con el puesto elegido lo ve también quien llegue después a ese puesto.",
+      "example": "escribes «comp» y salen el puesto Gerente de Compras y las personas de Compras."
+    },
+    "analisis_shareList": {
+      "what": "Marca los puestos y las personas que podrán ver el análisis completo. Quien tiene el candado todavía no tiene el área Específicos en su árbol: el administrador se la da y entonces lo verá.",
+      "example": "marcas a Ana Torres; Pedro Salas tiene candado porque no tiene el área."
+    },
+    "analisis_shareSave": {
+      "what": "Guarda con quién se comparte. Quien se quita deja de verlo en su menú desde ese momento y el cambio queda en el registro de cambios del análisis.",
+      "example": "quitas a Luis y Luis ya no ve el análisis en su menú."
     },
     "anScopeBar": {
       "what": "Te dice cómo se recortó este análisis con tus accesos: qué sitios ves, cuántos son de los que trae el análisis y cuáles tiene asignados otra persona (con candado). «Todos mis sitios» quiere decir que no se te quita nada.",

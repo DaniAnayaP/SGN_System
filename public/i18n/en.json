@@ -5869,11 +5869,49 @@
     "anArea_especifico": "Specific",
     "anAreaCentralHint": "Each person will see only what belongs to their sites and cost centers.",
     "anAreaSpecificHint": "You choose who it is shared with; they will see all of it.",
-    "anAreaNote": "Centralized: each person sees only the rows of their sites (and cost centers); after creating it you say which column is the Site, in «System filters». Specific: anyone who has the area in their access tree sees all of it; the list of people comes later.",
+    "anAreaNote": "Centralized: each person sees only the rows of their sites (and cost centers); after creating it you say which column is the Site, in «System filters». Specific: by default anyone who has the area in their access tree sees all of it; with «Share» you pick only the people and positions who will see it.",
     "anSees_especifico": "Anyone with the area in their tree",
     "anSees_centralSite": "By Site",
     "anSees_centralSiteCc": "By Site and Cost center",
     "anSees_centralUnlinked": "Site not linked yet",
+    "anSees_soloCreador": "Only its creator and the administrators",
+    "anSees_u1": "1 person",
+    "anSees_uN": "{n} people",
+    "anSees_p1": "1 position",
+    "anSees_pN": "{n} positions",
+    "anCompartir": "Who it is shared with",
+    "anShareOpen": "Share: choose who sees this analysis",
+    "anShareTitle": "Share «{name}»",
+    "anShareModeArea": "Anyone with the area in their tree",
+    "anShareModeAreaHint": "As until now: anyone who has the «Specific» area in their access tree sees it.",
+    "anShareModePeople": "Only who I choose",
+    "anShareModePeopleHint": "Only the people and positions you choose see it, plus whoever created it and the administrators.",
+    "anShareSearch": "Search person or position…",
+    "anSharePositions": "Positions",
+    "anSharePeople": "People",
+    "anSharePosPeople1": "1 person today",
+    "anSharePosPeopleN": "{n} people today",
+    "anShareLocked": "No access to the Specific area",
+    "anShareLockedHint": "They will not see it until the administrator gives them the Specific area.",
+    "anShareInactive": "Inactive",
+    "anShareWaiting": "Waiting",
+    "anShareCreator": "Created it: always sees it",
+    "anShareChosen": "Chosen",
+    "anShareNobody": "Nobody else will see it: only whoever created it and the administrators.",
+    "anShareSeesAll": "Whoever receives the analysis sees all of it, even without those sites assigned.",
+    "anShareNoMatch": "No people or positions match that text.",
+    "anShareRemove": "Remove {name}",
+    "anShareSave": "Save",
+    "anShareLoadError": "The list of people and positions could not be loaded.",
+    "anShareMore": "{n} more: type in the search box to find them.",
+    "anShareWiden": "When you save, everyone who has the Specific area in their tree will see it and the list of chosen people and positions is cleared.",
+    "anShareGone": "Anyone who can no longer be chosen was removed from the list (for example an administrator, who sees everything).",
+    "anShareSaved": "Who it is shared with was saved.",
+    "anErr_AN_SHARE_FORBIDDEN": "Only whoever created the analysis or the administrators can change who it is shared with.",
+    "anErr_AN_NOT_SPECIFIC": "Only Specific analyses are shared with people and positions.",
+    "anErr_AN_SHARE_MODE": "Choose how the analysis is shared.",
+    "anErr_AN_SHARE_TARGET": "A person or position no longer exists. Open the window again.",
+    "anErr_AN_SHARE_LIMIT": "You can choose up to {users} people and {positions} positions. For more people, choose a position.",
     "anFiltrosSistema": "System filters",
     "anSfSite": "Site",
     "anSfSiteHint": "required",
@@ -18607,12 +18645,32 @@
       "example": "a person with 2 assigned sites will see only those 2 even if the analysis brings all of them."
     },
     "analisis_newAreaSpecific": {
-      "what": "Specific: the analysis is yours and you share it with whoever you choose, with no tie to the system filters; whoever receives it sees all of it. It is the option that has always existed. The list of people arrives in a later stage.",
+      "what": "Specific: the analysis is yours and you share it with whoever you choose, with no tie to the system filters; whoever receives it sees all of it. It is the option that has always existed. With the «Share» button you choose the people and positions; until you do, anyone who has the area in their access tree sees it.",
       "example": "a waste analysis that only you and two colleagues review."
     },
     "anSysFilters": {
       "what": "Says which column of the analysis is the Site (required) and which is the Cost center (optional). With that the system limits what each person sees: only the rows of the sites and cost centers assigned to them in My Human Resources.",
       "example": "if the «Site» column holds GAE, GAG, GCDCH and GCDPUE and Ana was only assigned GAE and GAG, she sees only the rows of those two."
+    },
+    "anShareBtn": {
+      "what": "Opens the window to choose who this analysis is shared with. Only whoever created it and the administrators see it.",
+      "example": "you share «Supplier shrinkage» with the Purchasing Manager position and with Ana Torres."
+    },
+    "analisis_shareMode": {
+      "what": "Anyone with the area: everyone who has «Specific» in their access tree sees it (how analyses work today). Only who I choose: only the people and positions you tick see it, plus whoever created it and the administrators.",
+      "example": "a cost analysis that only Purchasing should see: you pick «Only who I choose» and tick the Purchasing Manager position."
+    },
+    "analisis_shareSearch": {
+      "what": "Type part of a person’s or a position’s name to find it in the list. With a position chosen, whoever joins that position later sees it too.",
+      "example": "you type «purch» and the Purchasing Manager position and the Purchasing people appear."
+    },
+    "analisis_shareList": {
+      "what": "Tick the positions and people who will see the whole analysis. Someone with the lock does not have the Specific area in their tree yet: the administrator gives it to them and then they will see it.",
+      "example": "you tick Ana Torres; Pedro Salas has a lock because he does not have the area."
+    },
+    "analisis_shareSave": {
+      "what": "Saves who it is shared with. Whoever is removed stops seeing it in their menu from that moment and the change is kept in the analysis change history.",
+      "example": "you remove Luis and Luis no longer sees the analysis in his menu."
     },
     "anScopeBar": {
       "what": "Tells you how this analysis was limited by your access: which sites you see, how many they are out of those the analysis has and which are assigned to someone else (with a lock). «All my sites» means nothing is taken away from you.",
