@@ -104,6 +104,8 @@ function draw() {
         actions.appendChild(history);
         // «Compartir» (pieza 4): solo para quien creó el análisis o un administrador, y solo en los Específicos (el servidor manda `canShare`)
         if (a.canShare && window.AnCompartir) actions.appendChild(iconBtn('bx-share-alt', 'main.anShareOpen', 'anShareBtn', () => openShare(a)));
+        // «Cambiar de área» (pieza 5): solo para quien creó el análisis o un administrador; antes de guardar avisa a cuántas personas les cambia lo que ven
+        if (a.canChangeArea && window.AnCambiarArea && window.AnCompartir) actions.appendChild(iconBtn('bx-transfer', 'main.anAreaOpen', 'anAreaBtn', () => openArea(a)));
         if (st.canCreate) {
             actions.appendChild(iconBtn('bx-edit', 'main.anRename', 'anRename', () => openRename(a)));
             actions.appendChild(iconBtn(a.status === 'active' ? 'bx-hide' : 'bx-show', a.status === 'active' ? 'main.anDeactivate' : 'main.anActivate', 'anToggle', () => toggle(a)));
@@ -161,6 +163,17 @@ function openShare(a) {
         onSaved: (saved) => {
             if (!saved) return;
             a.shareMode = saved.shareMode; a.share = saved.share; a.canShare = saved.canShare;
+            draw();
+        },
+    });
+}
+function openArea(a) {
+    window.AnCambiarArea.open({
+        analysis: a,
+        modal,
+        onSaved: (saved) => {
+            if (!saved) return;
+            a.area = saved.area; a.shareMode = saved.shareMode; a.share = saved.share; a.canShare = saved.canShare; a.canChangeArea = saved.canChangeArea;
             draw();
         },
     });

@@ -85,7 +85,7 @@ const {
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     analysisOrdersBySite,
-    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
+    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
@@ -8657,6 +8657,7 @@ const AN_MESSAGES = {
     BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.',
     AN_AREA: 'Elige cómo se comparte el análisis: Centralizado o Específico.',
     AN_SHARE_FORBIDDEN: 'Solo quien creó el análisis o los administradores pueden cambiar con quién se comparte.', AN_NOT_SPECIFIC: 'Solo los análisis Específicos se comparten con personas y puestos.', AN_SHARE_MODE: 'Elige cómo se comparte el análisis.', AN_SHARE_TARGET: 'Hay una persona o un puesto que ya no existe. Abre la ventana de nuevo.', AN_SHARE_LIMIT: 'Se pueden elegir hasta 200 personas y 100 puestos. Para más gente, elige un puesto.',
+    AN_AREA_FORBIDDEN: 'Solo quien creó el análisis o los administradores pueden cambiarlo de área.', AN_AREA_SAME: 'El análisis ya está en esa área.', AN_AREA_CONFIRM: 'Confirma el cambio de área: revisa a cuántas personas afecta.', AN_AREA_STALE: 'Mientras revisabas, cambió a quiénes afecta. Revisa el aviso de nuevo y confirma.',
     AN_NOT_CENTRAL: 'Solo los análisis Centralizados ligan los filtros del sistema.', AN_SITE_REQUIRED: 'Elige la columna que trae el Sitio.', AN_FILTER_COLUMN: 'Esa columna no es una columna base del análisis.', AN_FILTER_SAME: 'El Sitio y el Centro de costos no pueden ser la misma columna.',
     AN_INACTIVE: 'El análisis está desactivado.', AN_BUSY: 'Ya se está extrayendo este análisis. Espera a que termine.', AN_FORBIDDEN: 'No tienes permiso para esto.',
     LIST_EMPTY: 'Tu lista no trae renglones. Pega o sube las celdas con la primera fila de nombres de columna.', LIST_TOO_MANY_ROWS: 'Tu lista tiene demasiados renglones (máximo 20,000).', LIST_TOO_MANY_COLS: 'Tu lista tiene demasiadas columnas (máximo 30).',
@@ -8879,7 +8880,7 @@ function anOut(analysis, req) {
     if (!analysis) return analysis;
     const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
     const shown = checked.design ? { ...analysis, design: checked.design } : analysis;
-    return { ...shown, canShare: anCanShare(req, analysis) };
+    return { ...shown, canShare: anCanShare(req, analysis), canChangeArea: anCanChangeArea(req, analysis) && anTreeOk(req) };
 }
 function anClient(req, res) {
     if (!req.user.clientId) { res.status(404).json({ message: 'No client for this account.' }); return false; }
@@ -8917,7 +8918,7 @@ function anCanShare(req, analysis) {
 // Los análisis que esta persona puede ver, cada uno con `canShare` (para el botón «Compartir»).
 function anVisibleList(req, analyses) {
     const index = anSharesIndex(req);
-    return analyses.filter((a) => anCanView(req, a, index)).map((a) => ({ ...a, canShare: anCanShare(req, a) }));
+    return analyses.filter((a) => anCanView(req, a, index)).map((a) => ({ ...a, canShare: anCanShare(req, a), canChangeArea: anCanChangeArea(req, a) && anTreeOk(req) }));
 }
 function anLoad(req, res) {
     if (!anClient(req, res)) return null;
@@ -9285,10 +9286,11 @@ function anSource(req, res, analysis, eid, { text, full = false, reuse = false }
 const anFoldPlace = (v) => String(v === null || v === undefined ? '' : v).trim().toUpperCase();
 function anPlaceScope(req) { if (!req.anPlaceScope) req.anPlaceScope = getUserPlaceScope(req.user.sub); return req.anPlaceScope; }
 // null si el análisis no es Centralizado (no hay recorte); si lo es: { place, linked, siteAt, ccAt, ccLinked, keep }
-function anClipper(req, analysis, columns) {
+// placeOverride (pieza 5, solo el aviso de «Cambiar de área»): el recorte de OTRA persona; sin él es el de quien hace la petición.
+function anClipper(req, analysis, columns, placeOverride) {
     if (!analysis || analysis.area !== 'centralizado') return null;
     const sf = (analysis.design && analysis.design.systemFilters) || null;
-    const place = anPlaceScope(req);
+    const place = placeOverride || anPlaceScope(req);
     const siteAt = sf ? columns.findIndex((c) => c.key === sf.site) : -1;
     const ccLinked = !!(sf && sf.costCenter);
     const ccAt = ccLinked ? columns.findIndex((c) => c.key === sf.costCenter) : -1;
@@ -9921,6 +9923,191 @@ app.put('/api/business/manual-analyses/:id/share', requireAuth, (req, res) => {
     if (oldText !== newText) logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anCompartir', oldValue: oldText, newValue: newText, changedBy: changedByLabel(req) });
     res.set('Cache-Control', 'no-store');
     res.json({ analysis: anOut(getAnalysis(analysis.id, clientId, isTestAccount), req) });
+});
+// ---- Análisis › «Cambiar de área» (Daniel, 2026-12-07, pieza 5 de las áreas) ----
+// Un análisis pasa de Centralizado a Específico (o al revés) desde «Todos los análisis» o desde su cabecera. Lo hace quien lo creó o un administrador del cliente (403 AN_AREA_FORBIDDEN) y que tenga el área en su árbol.
+// ANTES de guardar el servidor calcula a cuántas personas les cambia lo que ven («verían menos», «verían más», «no cambian») con una lista corta de nombres, y SIN la confirmación (confirm: true) no guarda: contesta 409 AN_AREA_CONFIRM
+// con ese aviso, así la API tampoco se salta el aviso. Cuentan las personas activas, ya con acceso y con el área en su árbol (las demás no ven nada ni antes ni después; los administradores ven todo en las dos áreas y no se cuentan).
+// Lo que ve cada persona: en un Centralizado, los renglones de sus sitios y centros (anClipper); en un Específico, todos los renglones a quien lo ve ('area': todos los del área; 'personas': quien lo creó y los elegidos).
+// «Menos» o «más» = pierde o gana el análisis, o ve menos o más renglones. Los nombres son los mismos que ya ve quien comparte (la lista de «Compartir»: personas no administradoras del cliente).
+// Reglas elegidas (las más conservadoras): hacia Específico se pide el modo y la lista (la ventana propone «Solo quien yo elija» con quienes hoy lo ven) y los Filtros del sistema se CONSERVAN sin efecto (volver a Centralizado los recupera);
+// hacia Centralizado se BORRA la lista de personas y puestos (queda escrita en el registro de cambios) y, mientras falte ligar el Sitio, quien tiene recorte no ve renglones (sale en el aviso). Cada cambio queda en el registro de cambios.
+const AN_AREA_NAMES_MAX = 10;
+function anCanChangeArea(req, analysis) {
+    return !!analysis && (!!req.user.isClientAdmin || (!!analysis.createdByUserId && Number(analysis.createdByUserId) === Number(req.user.sub)));
+}
+function anAreaGate(req, res) {
+    const analysis = anLoad(req, res);
+    if (!analysis) return null;
+    if (!anCanChangeArea(req, analysis) || !anTreeOk(req)) { anFail(res, 'AN_AREA_FORBIDDEN', 403); return null; }
+    return analysis;
+}
+function anHasArea(req, userId) {
+    if (!req.anHasAreaMemo) req.anHasAreaMemo = new Map();
+    if (!req.anHasAreaMemo.has(userId)) req.anHasAreaMemo.set(userId, anUserHasArea(userId));
+    return req.anHasAreaMemo.get(userId);
+}
+// Las personas del cliente (sin administradores): las que cuentan (activas, ya con acceso y con el área en su árbol) y cuántas no tienen el área.
+function anAreaPeople(req) {
+    const { clientId, isTestAccount } = req.user;
+    const targets = analysisShareTargets(clientId, isTestAccount);
+    const seen = new Set(); const counted = []; let noArea = 0;
+    for (const u of targets.users) {
+        if (seen.has(u.id)) continue;
+        seen.add(u.id);
+        if (!u.active || u.waiting) continue;
+        if (anHasArea(req, u.id)) counted.push(u); else noArea += 1;
+    }
+    return { targets, counted, noArea };
+}
+// El destino que manda la ventana: { dest } o { error, status }.
+function anAreaDest(analysis, body, targets) {
+    if (!AN_AREAS.includes(body.area)) return { error: 'AN_AREA', status: 400 };
+    if (body.area === analysis.area) return { error: 'AN_AREA_SAME', status: 409 };
+    if (body.area === 'centralizado') return { dest: { area: 'centralizado', mode: 'area', users: [], positions: [] } };
+    if (!['area', 'personas'].includes(body.mode)) return { error: 'AN_SHARE_MODE', status: 400 };
+    const ids = (list) => [...new Set((Array.isArray(list) ? list : []).map((v) => Number(v)))].filter((n) => Number.isInteger(n) && n > 0);
+    const users = body.mode === 'personas' ? ids(body.users) : [];
+    const positions = body.mode === 'personas' ? ids(body.positions) : [];
+    if (users.length > AN_SHARE_MAX_USERS || positions.length > AN_SHARE_MAX_POSITIONS) return { error: 'AN_SHARE_LIMIT', status: 400 };
+    const userIds = new Set(targets.users.map((u) => u.id)); const positionIds = new Set(targets.positions.map((p) => p.id));
+    if (users.some((id) => !userIds.has(id)) || positions.some((id) => !positionIds.has(id))) return { error: 'AN_SHARE_TARGET', status: 400 };
+    return { dest: { area: 'especifico', mode: body.mode, users, positions } };
+}
+// El aviso: a cuántas personas les cambia lo que ven (y cuáles, hasta 10 nombres por lado). people = anAreaPeople(req); dest = el destino ya revisado.
+function anAreaImpact(req, analysis, dest, people) {
+    const { counted, noArea } = people;
+    const me = Number(req.user.sub);
+    const creator = Number(analysis.createdByUserId) || 0;
+    const cfgOf = (area, mode, shares) => ({ area, personas: area === 'especifico' && mode === 'personas', shares });
+    const before = cfgOf(analysis.area, analysis.shareMode, getAnalysisShares(analysis.id));
+    const after = cfgOf(dest.area, dest.mode, { users: new Set(dest.users), positions: new Set(dest.positions) });
+    const positionMemo = new Map();
+    const positionsOf = (id) => { if (!positionMemo.has(id)) positionMemo.set(id, userJobPositionIds(id)); return positionMemo.get(id); };
+    const sees = (cfg, u) => {
+        if (!cfg.personas) return true;
+        if (creator && u.id === creator) return true;
+        return cfg.shares.users.has(u.id) || (cfg.shares.positions.size > 0 && positionsOf(u.id).some((p) => cfg.shares.positions.has(p)));
+    };
+    // el recorte por Sitio solo importa si alguno de los dos lados es Centralizado y hay personas con recorte
+    const clipNeeded = before.area === 'centralizado' || after.area === 'centralizado';
+    const places = new Map();
+    if (clipNeeded) counted.forEach((u) => places.set(u.id, getUserPlaceScope(u.id)));
+    const anyLimited = [...places.values()].some((p) => p.limited);
+    let design = (manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req)).design) || analysis.design || {};
+    let built = null;
+    if (clipNeeded && anyLimited) {
+        try { const live = anLiveBuilt(req, analysis, { reuse: true }); if (!live.error) { built = live.built; design = live.design; } } catch (err) { built = null; } // sin poder armar el análisis solo se sabe «más» o «menos», no cuántos renglones
+    }
+    const asCentral = { ...analysis, area: 'centralizado', design };
+    const named = built ? built.columns : ((manualAnalyses.isV2(design) ? anDesignColumns(req, design) : null) || []);
+    const linked = clipNeeded ? anClipper(req, asCentral, named, { limited: true, allSites: false, sites: [], allCenters: false, centerCodes: [] }).linked : true;
+    const totalRows = built ? built.rows.length : undefined;
+    const rowCounts = new Map();
+    const clipRows = (place) => {
+        if (!place.limited) return totalRows;
+        if (!linked) return 0; // sin el Sitio ligado, quien tiene recorte no ve ningún renglón
+        if (!built) return undefined;
+        const sig = JSON.stringify([place.allSites, place.sites, place.allCenters, place.centerCodes]);
+        if (!rowCounts.has(sig)) { const c = anClipper(req, asCentral, built.columns, place); rowCounts.set(sig, built.rows.reduce((n, row) => n + (c.keep(row) ? 1 : 0), 0)); }
+        return rowCounts.get(sig);
+    };
+    const view = (cfg, u) => {
+        if (!sees(cfg, u)) return { sees: false };
+        if (cfg.area !== 'centralizado') return { sees: true, clip: false, rows: totalRows };
+        const place = places.get(u.id);
+        return { sees: true, clip: place.limited, rows: clipRows(place) };
+    };
+    const amount = (v) => (v.rows !== undefined ? v.rows : (v.clip ? 1 : 2)); // sin contar renglones: con recorte = parte, sin recorte = todo
+    const delta = (a, b) => { if (a.sees !== b.sees) return b.sees ? 1 : -1; if (!a.sees) return 0; return Math.sign(amount(b) - amount(a)); };
+    const lessList = []; const moreList = []; let same = 0; let you = null;
+    for (const u of counted) {
+        const d = delta(view(before, u), view(after, u));
+        if (u.id === me) you = d < 0 ? 'less' : (d > 0 ? 'more' : 'same');
+        if (d < 0) lessList.push(u); else if (d > 0) moreList.push(u); else same += 1;
+    }
+    const pack = (list) => { const names = list.map((u) => u.name).sort((a, b) => String(a).localeCompare(String(b), 'es', { sensitivity: 'base' })); return { n: list.length, names: names.slice(0, AN_AREA_NAMES_MAX), rest: Math.max(0, names.length - AN_AREA_NAMES_MAX) }; };
+    const blind = dest.area === 'centralizado' && !linked ? counted.filter((u) => places.get(u.id).limited).length : 0;
+    return {
+        from: analysis.area, to: dest.area, ...(dest.area === 'especifico' ? { mode: dest.mode } : {}),
+        less: pack(lessList), more: pack(moreList), same, people: counted.length, noArea, you,
+        rowsKnown: !clipNeeded || !anyLimited || !!built || !linked, rows: totalRows === undefined ? null : totalRows,
+        needsSiteLink: dest.area === 'centralizado' && !linked, blind,
+    };
+}
+// Cómo se escribe un lado del cambio en el registro de cambios («Centralizado», «Específico · …»); con names se anotan los nombres de la lista (para que lo que se borra quede escrito).
+function anAreaText(area, mode, shares, targets, withNames) {
+    if (area === 'centralizado') return 'Centralizado';
+    if (mode !== 'personas') return 'Específico · Quien tenga el área en su árbol';
+    const users = [...shares.users]; const positions = [...shares.positions];
+    if (!users.length && !positions.length) return 'Específico · Solo quien lo creó y los administradores';
+    const userName = new Map(targets.users.map((u) => [u.id, u.name]));
+    const positionName = new Map(targets.positions.map((p) => [p.id, p.name]));
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    if (!withNames) return `Específico · Solo quien se elija (${[users.length ? plural(users.length, 'persona', 'personas') : '', positions.length ? plural(positions.length, 'puesto', 'puestos') : ''].filter(Boolean).join(', ')})`;
+    const parts = [];
+    if (users.length) parts.push(`Personas: ${users.map((id) => userName.get(id) || `#${id}`).join(', ')}`);
+    if (positions.length) parts.push(`Puestos: ${positions.map((id) => positionName.get(id) || `#${id}`).join(', ')}`);
+    return `Específico · Solo quien se elija (${parts.join(' · ')})`;
+}
+// GET: lo que necesita la ventana: el destino, el aviso del destino que se propone y, hacia Específico, a quién se puede elegir (los mismos datos de «Compartir») con quienes hoy lo ven ya elegidos.
+app.get('/api/business/manual-analyses/:id/area', requireAuth, (req, res) => {
+    const analysis = anAreaGate(req, res);
+    if (!analysis) return;
+    const people = anAreaPeople(req);
+    const to = analysis.area === 'centralizado' ? 'especifico' : 'centralizado';
+    const out = { area: analysis.area, to, creatorId: analysis.createdByUserId || 0, limits: { users: AN_SHARE_MAX_USERS, positions: AN_SHARE_MAX_POSITIONS } };
+    let dest = { area: 'centralizado', mode: 'area', users: [], positions: [] };
+    if (to === 'especifico') {
+        const seenIds = new Set();
+        out.users = people.targets.users.filter((u) => !seenIds.has(u.id) && seenIds.add(u.id)).map((u) => ({ ...u, locked: u.active && !u.waiting ? !anHasArea(req, u.id) : false }));
+        out.positions = people.targets.positions.filter((p) => p.active);
+        // quienes hoy lo ven (todos los que tienen el área; cada uno ve lo de sus sitios): la ventana los propone ya elegidos
+        const today = people.counted.map((u) => u.id).filter((id) => id !== Number(analysis.createdByUserId));
+        out.suggestion = { users: today.length <= AN_SHARE_MAX_USERS ? today : [], count: today.length, tooMany: today.length > AN_SHARE_MAX_USERS };
+        dest = { area: 'especifico', mode: 'personas', users: out.suggestion.users, positions: [] };
+    }
+    out.impact = anAreaImpact(req, analysis, dest, people);
+    res.set('Cache-Control', 'no-store');
+    res.json(out);
+});
+// Vista previa (no cambia nada, ni el análisis ni el registro de cambios): el aviso del destino que manda la ventana.
+app.post('/api/business/manual-analyses/:id/area-preview', requireAuth, (req, res) => {
+    const analysis = anAreaGate(req, res);
+    if (!analysis) return;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const people = anAreaPeople(req);
+    const d = anAreaDest(analysis, body, people.targets);
+    if (d.error) return anFail(res, d.error, d.status);
+    res.set('Cache-Control', 'no-store');
+    res.json({ impact: anAreaImpact(req, analysis, d.dest, people) });
+});
+// PUT: cambia el área. Sin confirm: true NO cambia nada y contesta 409 con el aviso; con `seen` ({ less, more }: lo que la persona leyó) y un aviso que ya cambió, también contesta 409 (que confirme lo nuevo).
+app.put('/api/business/manual-analyses/:id/area', requireAuth, (req, res) => {
+    const analysis = anAreaGate(req, res);
+    if (!analysis) return;
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const people = anAreaPeople(req);
+    const d = anAreaDest(analysis, body, people.targets);
+    if (d.error) return anFail(res, d.error, d.status);
+    const dest = d.dest;
+    const impact = anAreaImpact(req, analysis, dest, people);
+    if (body.confirm !== true) return anFail(res, 'AN_AREA_CONFIRM', 409, { impact });
+    const seenByPerson = body.seen && typeof body.seen === 'object' ? body.seen : null;
+    if (seenByPerson && (Number(seenByPerson.less) !== impact.less.n || Number(seenByPerson.more) !== impact.more.n)) return anFail(res, 'AN_AREA_STALE', 409, { impact });
+    const before = getAnalysisShares(analysis.id);
+    const oldText = anAreaText(analysis.area, analysis.shareMode, before, people.targets, dest.area === 'centralizado');
+    const by = changedByLabel(req);
+    setAnalysisArea(analysis.id, dest.area, dest.mode, dest.users, dest.positions, by);
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    const effect = impact.less.n || impact.more.n
+        ? ` — afecta a ${plural(impact.less.n + impact.more.n, 'persona', 'personas')}: ${impact.less.n} ${impact.less.n === 1 ? 'vería' : 'verían'} menos · ${impact.more.n} ${impact.more.n === 1 ? 'vería' : 'verían'} más`
+        : ' — no cambia lo que ve nadie';
+    const newText = anAreaText(dest.area, dest.mode, { users: new Set(dest.users), positions: new Set(dest.positions) }, people.targets, false) + effect;
+    logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anArea', oldValue: oldText, newValue: newText, changedBy: by });
+    res.set('Cache-Control', 'no-store');
+    res.json({ analysis: anOut(getAnalysis(analysis.id, clientId, isTestAccount), req), impact });
 });
 // Vista previa de UNA columna agregada (sin guardar): su fórmula de Excel y lo que daría en los primeros renglones de esa versión.
 app.post('/api/business/manual-analyses/:id/extractions/:eid/added-preview', requireAuth, (req, res) => {

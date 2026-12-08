@@ -5928,6 +5928,44 @@
     "anErr_AN_SHARE_MODE": "Elige cómo se comparte el análisis.",
     "anErr_AN_SHARE_TARGET": "Hay una persona o un puesto que ya no existe. Abre la ventana de nuevo.",
     "anErr_AN_SHARE_LIMIT": "Se pueden elegir hasta {users} personas y {positions} puestos. Para más gente, elige un puesto.",
+    "anArea": "Área",
+    "anAreaOpen": "Cambiar de área: pasar el análisis a Centralizado o a Específico",
+    "anAreaTitle": "Cambiar de área «{name}»",
+    "anAreaCurrent": "Actual",
+    "anAreaNext": "Pasará a",
+    "anAreaIntro": "Antes de guardar se calcula a cuántas personas les cambia lo que ven. Los administradores ven todo en las dos áreas y no se cuentan.",
+    "anAreaWho": "¿Con quién se comparte?",
+    "anAreaToSpecificWarn": "Un Específico ya no se recorta por Sitio ni por Centro de costos: quien lo vea, verá todos los renglones. Los Filtros del sistema se guardan por si vuelves a Centralizado.",
+    "anAreaToCentralWarn": "Un Centralizado no se comparte con personas y puestos: la lista se borra (queda escrita en el registro de cambios) y cada persona verá solo lo de sus sitios y centros de costos.",
+    "anAreaSuggested": "Ya vienen elegidas las {n} personas que hoy lo ven. Quita a quien no deba ver todos los renglones.",
+    "anAreaTooMany": "Hoy lo ven {n} personas, más de las {max} que se pueden elegir: elige puestos o la opción «Quien tenga el área en su árbol».",
+    "anAreaImpact": "A quiénes afecta",
+    "anAreaCalculating": "Calculando a quiénes afecta…",
+    "anAreaLess1": "1 persona vería menos",
+    "anAreaLessN": "{n} personas verían menos",
+    "anAreaMore1": "1 persona vería más",
+    "anAreaMoreN": "{n} personas verían más",
+    "anAreaSame1": "1 persona no cambia",
+    "anAreaSameN": "{n} personas no cambian",
+    "anAreaNobody": "No cambia lo que ve nadie.",
+    "anAreaNamesMore": "{names} y {n} más",
+    "anAreaYouLess": "Tú también verías menos.",
+    "anAreaYouMore": "Tú también verías más.",
+    "anAreaNoArea1": "1 persona no tiene el área Específicos en su árbol: no lo ve ni lo verá.",
+    "anAreaNoAreaN": "{n} personas no tienen el área Específicos en su árbol: no lo ven ni lo verán.",
+    "anAreaBlind1": "1 persona con recorte no verá ningún renglón hasta que se ligue el Sitio en «Filtros del sistema».",
+    "anAreaBlindN": "{n} personas con recorte no verán ningún renglón hasta que se ligue el Sitio en «Filtros del sistema».",
+    "anAreaRowsUnknown": "No se pudieron contar los renglones: el aviso solo dice quién gana o pierde el análisis o ve una parte o todo, no cuántos renglones.",
+    "anAreaConfirm": "Entiendo a quiénes afecta y quiero cambiar el área.",
+    "anAreaGo_centralizado": "Pasar a Centralizado",
+    "anAreaGo_especifico": "Pasar a Específico",
+    "anAreaChanged": "El análisis pasó a {area}.",
+    "anAreaLoadError": "No se pudo cargar la ventana. Vuelve a intentarlo.",
+    "anAreaRecalc": "El aviso se calculó otra vez: revisa los números y vuelve a confirmar.",
+    "anErr_AN_AREA_FORBIDDEN": "Solo quien creó el análisis o los administradores pueden cambiarlo de área.",
+    "anErr_AN_AREA_SAME": "El análisis ya está en esa área.",
+    "anErr_AN_AREA_CONFIRM": "Confirma el cambio de área: revisa a cuántas personas afecta.",
+    "anErr_AN_AREA_STALE": "Mientras revisabas, cambió a quiénes afecta. Revisa el aviso de nuevo y confirma.",
     "anFiltrosSistema": "Filtros del sistema",
     "anSfSite": "Sitio",
     "anSfSiteHint": "obligatorio",
@@ -18688,6 +18726,26 @@
     "analisis_shareSave": {
       "what": "Guarda con quién se comparte. Quien se quita deja de verlo en su menú desde ese momento y el cambio queda en el registro de cambios del análisis.",
       "example": "quitas a Luis y Luis ya no ve el análisis en su menú."
+    },
+    "anAreaBtn": {
+      "what": "Abre la ventana para pasar este análisis de Centralizado a Específico o al revés. Antes de guardar te dice a cuántas personas les cambia lo que ven (verían menos, verían más) y pide que lo confirmes. El cambio queda en el registro de cambios. Solo lo hace quien creó el análisis y los administradores.",
+      "example": "pasas «Previsiones» de Centralizado a Específico y la ventana avisa: «4 personas verían más»."
+    },
+    "analisis_areaWho": {
+      "what": "Al pasar a Específico eliges con quién se comparte: «Solo quien yo elija» (ya vienen elegidas las personas que hoy lo ven) o «Quien tenga el área en su árbol». Un Específico no se recorta por Sitio: quien lo vea, verá todos los renglones.",
+      "example": "Ana solo veía los renglones de GAE y GAG; en Específico verá todos. Si no quieres eso, quítala de la lista."
+    },
+    "analisis_areaImpact": {
+      "what": "El aviso de a quiénes afecta el cambio: cuántas personas verían menos, cuántas verían más y cuántas no cambian, con unos nombres. Se calcula en el servidor cada vez que cambias la lista. Los administradores no se cuentan porque ven todo en las dos áreas.",
+      "example": "«3 personas verían menos: Luis Ortega, Marta Ruiz y Pedro Salas»."
+    },
+    "analisis_areaConfirm": {
+      "what": "Marca la casilla para poder cambiar el área. Si cambias la lista de personas, el aviso se calcula otra vez y hay que marcarla de nuevo. El servidor tampoco cambia nada si esta confirmación no llega.",
+      "example": "lees «2 personas verían menos», marcas la casilla y se habilita el botón."
+    },
+    "analisis_areaGo": {
+      "what": "Cambia el área del análisis. Quien deje de verlo lo pierde de su menú desde ese momento. En el registro de cambios queda quién lo hizo, cuándo, cómo estaba, cómo quedó y a cuántas personas afectó.",
+      "example": "pasas a Centralizado: se borra la lista de personas y cada quien verá lo de sus sitios."
     },
     "anScopeBar": {
       "what": "Te dice cómo se recortó este análisis con tus accesos: qué sitios ves, cuántos son de los que trae el análisis y cuáles tiene asignados otra persona (con candado). «Todos mis sitios» quiere decir que no se te quita nada.",

@@ -4,6 +4,7 @@
 //   · «Solo quien yo elija»: lo ven únicamente las personas y los puestos elegidos, además de quien lo creó y los administradores (siempre que tengan el área en su árbol).
 // El servidor es quien manda: lo que una persona no puede ver no existe para ella (404). Esta ventana solo lee y guarda la lista (GET/PUT /api/business/manual-analyses/:id/share).
 // Se usa desde la lista «Todos los análisis» (CmAnalisisLista.js) y desde la cabecera de cada análisis (CmAnalisis.js, por medio de window.AnalysisPage).
+// El selector de personas y puestos (buscador, elegidos y las dos listas) también lo usa la ventana «Cambiar de área» (AnCambiarArea.js, pieza 5): por eso vive aparte, en mountPicker.
 // ---------------------------------------------------------------------------
 (function () {
 const API = '/api/business/manual-analyses';
@@ -47,47 +48,25 @@ function open({ analysis, modal, onSaved }) {
     });
 }
 
-function build(root, close, analysis, data, onSaved) {
-    const users = (data.users || []).slice().sort(byName);
-    const positions = (data.positions || []).slice().sort(byName);
-    const userById = new Map(users.map((u) => [u.id, u]));
-    const posById = new Map(positions.map((p) => [p.id, p]));
-    const creatorId = Number(data.creatorId) || 0;
-    const limits = data.limits || { users: 200, positions: 100 };
-    const picked = (data.selected && data.selected.users) || [];
-    const pickedPos = (data.selected && data.selected.positions) || [];
-    // lo elegido que ya no se puede elegir (p. ej. alguien que hoy es administrador) se quita de la lista; el creador no necesita estar: siempre lo ve
-    const sel = { users: new Set(picked.filter((id) => userById.has(id) && id !== creatorId)), positions: new Set(pickedPos.filter((id) => posById.has(id))) };
-    const dropped = sel.users.size + sel.positions.size < picked.length + pickedPos.length;
-    const initial = data.mode === 'personas' ? 'personas' : 'area';
-    let mode = initial;
-
-    const modeOpt = (value, label, hint) => `<label class="an-share-mode"><input type="radio" name="an-sh-mode" value="${value}"${mode === value ? ' checked' : ''}><span><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></span></label>`;
-    root.innerHTML = `<h3>${esc(t('main.anShareTitle', { name: analysis.name }))}</h3>
-        <div class="an-share-modes" role="radiogroup" aria-label="${esc(t('main.anCompartir'))}" data-help-key="analisis_shareMode">
-            ${modeOpt('area', 'main.anShareModeArea', 'main.anShareModeAreaHint')}
-            ${modeOpt('personas', 'main.anShareModePeople', 'main.anShareModePeopleHint')}
-        </div>
-        <p class="an-share-widen" data-an-sh-widen role="status" hidden>${esc(t('main.anShareWiden'))}</p>
-        <div class="an-share-body" data-an-sh-body hidden>
-            <input type="search" class="an-share-q" data-an-sh-q placeholder="${esc(t('main.anShareSearch'))}" aria-label="${esc(t('main.anShareSearch'))}" autocomplete="off" data-help-key="analisis_shareSearch">
+// El selector de personas y puestos: el buscador, los elegidos (con su ✕) y las dos listas. Se dibuja dentro de `host` (con pickerHtml) y trabaja sobre `sel` = { users: Set, positions: Set }.
+// data = { users, positions, creatorId, limits }; onChange (opcional) avisa cada vez que cambia lo elegido. Devuelve { paint, focus }.
+function pickerHtml(dropped) {
+    return `<input type="search" class="an-share-q" data-an-sh-q placeholder="${esc(t('main.anShareSearch'))}" aria-label="${esc(t('main.anShareSearch'))}" autocomplete="off" data-help-key="analisis_shareSearch">
             <div class="an-share-chosen" data-an-sh-chosen aria-live="polite"></div>
             <div class="an-share-lists" data-an-sh-lists data-help-key="analisis_shareList"></div>
             <p class="admin-hint an-share-note" data-an-sh-note></p>
-            ${dropped ? `<p class="admin-hint an-share-note">${esc(t('main.anShareGone'))}</p>` : ''}
-        </div>
-        <p class="admin-error" data-an-sh-error role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-sh-save data-help-key="analisis_shareSave">${esc(t('main.anShareSave'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
-    const $ = (selector) => root.querySelector(selector);
-    root.querySelectorAll('[data-an-close]').forEach((b) => b.addEventListener('click', close));
-    const bodyEl = $('[data-an-sh-body]');
-    const widenEl = $('[data-an-sh-widen]');
+            ${dropped ? `<p class="admin-hint an-share-note">${esc(t('main.anShareGone'))}</p>` : ''}`;
+}
+function mountPicker(host, data, sel, onChange) {
+    const users = (data.users || []).slice().sort(byName);
+    const positions = (data.positions || []).slice().sort(byName);
+    const creatorId = Number(data.creatorId) || 0;
+    const limits = data.limits || { users: 200, positions: 100 };
+    const $ = (selector) => host.querySelector(selector);
     const input = $('[data-an-sh-q]');
     const chosenEl = $('[data-an-sh-chosen]');
     const listsEl = $('[data-an-sh-lists]');
     const noteEl = $('[data-an-sh-note]');
-    const errEl = $('[data-an-sh-error]');
-    const saveBtn = $('[data-an-sh-save]');
 
     const chip = (kind, id, name) => `<span class="an-chip an-share-chip"><i class="bx ${kind === 'position' ? 'bx-id-card' : 'bx-user'}" aria-hidden="true"></i><span>${esc(name)}</span><button type="button" class="an-share-x" data-an-sh-rm="${kind}:${id}" aria-label="${esc(t('main.anShareRemove', { name }))}" title="${esc(t('main.anShareRemove', { name }))}"><i class="bx bx-x" aria-hidden="true"></i></button></span>`;
     const pill = (text, cls) => `<span class="reg-pill reg-pill-${cls || 'off'}">${esc(text)}</span>`;
@@ -129,12 +108,6 @@ function build(root, close, analysis, data, onSaved) {
         const full = posFull || userFull;
         noteEl.textContent = full ? t('main.anErr_AN_SHARE_LIMIT', { users: limits.users, positions: limits.positions }) : t('main.anShareSeesAll');
     }
-    function sync() {
-        bodyEl.hidden = mode !== 'personas';
-        widenEl.hidden = !(initial === 'personas' && mode === 'area' && (sel.users.size || sel.positions.size));
-        if (mode === 'personas') paint();
-    }
-    root.querySelectorAll('input[name="an-sh-mode"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { mode = r.value; sync(); if (mode === 'personas') input.focus(); } }));
     input.addEventListener('input', paint);
     listsEl.addEventListener('change', (event) => {
         const box = event.target.closest('input[type="checkbox"]');
@@ -146,6 +119,7 @@ function build(root, close, analysis, data, onSaved) {
         paint();
         const again = listsEl.querySelector(`[data-an-sh-${kind}="${id}"]`);
         if (again) again.focus();
+        if (typeof onChange === 'function') onChange();
     });
     chosenEl.addEventListener('click', (event) => {
         const btn = event.target.closest('[data-an-sh-rm]');
@@ -154,7 +128,50 @@ function build(root, close, analysis, data, onSaved) {
         (kind === 'position' ? sel.positions : sel.users).delete(Number(id));
         paint();
         input.focus();
+        if (typeof onChange === 'function') onChange();
     });
+    return { paint, focus: () => input.focus() };
+}
+
+function build(root, close, analysis, data, onSaved) {
+    const users = (data.users || []).slice().sort(byName);
+    const positions = (data.positions || []).slice().sort(byName);
+    const userById = new Map(users.map((u) => [u.id, u]));
+    const posById = new Map(positions.map((p) => [p.id, p]));
+    const creatorId = Number(data.creatorId) || 0;
+    const limits = data.limits || { users: 200, positions: 100 };
+    const picked = (data.selected && data.selected.users) || [];
+    const pickedPos = (data.selected && data.selected.positions) || [];
+    // lo elegido que ya no se puede elegir (p. ej. alguien que hoy es administrador) se quita de la lista; el creador no necesita estar: siempre lo ve
+    const sel = { users: new Set(picked.filter((id) => userById.has(id) && id !== creatorId)), positions: new Set(pickedPos.filter((id) => posById.has(id))) };
+    const dropped = sel.users.size + sel.positions.size < picked.length + pickedPos.length;
+    const initial = data.mode === 'personas' ? 'personas' : 'area';
+    let mode = initial;
+
+    const modeOpt = (value, label, hint) => `<label class="an-share-mode"><input type="radio" name="an-sh-mode" value="${value}"${mode === value ? ' checked' : ''}><span><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></span></label>`;
+    root.innerHTML = `<h3>${esc(t('main.anShareTitle', { name: analysis.name }))}</h3>
+        <div class="an-share-modes" role="radiogroup" aria-label="${esc(t('main.anCompartir'))}" data-help-key="analisis_shareMode">
+            ${modeOpt('area', 'main.anShareModeArea', 'main.anShareModeAreaHint')}
+            ${modeOpt('personas', 'main.anShareModePeople', 'main.anShareModePeopleHint')}
+        </div>
+        <p class="an-share-widen" data-an-sh-widen role="status" hidden>${esc(t('main.anShareWiden'))}</p>
+        <div class="an-share-body" data-an-sh-body hidden>${pickerHtml(dropped)}</div>
+        <p class="admin-error" data-an-sh-error role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-sh-save data-help-key="analisis_shareSave">${esc(t('main.anShareSave'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`;
+    const $ = (selector) => root.querySelector(selector);
+    root.querySelectorAll('[data-an-close]').forEach((b) => b.addEventListener('click', close));
+    const bodyEl = $('[data-an-sh-body]');
+    const widenEl = $('[data-an-sh-widen]');
+    const errEl = $('[data-an-sh-error]');
+    const saveBtn = $('[data-an-sh-save]');
+    const picker = mountPicker(bodyEl, { users, positions, creatorId, limits }, sel);
+
+    function sync() {
+        bodyEl.hidden = mode !== 'personas';
+        widenEl.hidden = !(initial === 'personas' && mode === 'area' && (sel.users.size || sel.positions.size));
+        if (mode === 'personas') picker.paint();
+    }
+    root.querySelectorAll('input[name="an-sh-mode"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { mode = r.value; sync(); if (mode === 'personas') picker.focus(); } }));
     saveBtn.addEventListener('click', async () => {
         if (saveBtn.disabled) return;
         saveBtn.disabled = true; errEl.hidden = true;
@@ -195,5 +212,5 @@ document.addEventListener('click', (event) => {
         },
     });
 });
-window.AnCompartir = { open, seesText };
+window.AnCompartir = { open, seesText, pickerHtml, mountPicker };
 })();

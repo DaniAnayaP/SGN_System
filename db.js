@@ -6142,6 +6142,20 @@ function setAnalysisShare(analysisId, mode, userIds, positionIds, addedBy) {
         db.prepare("UPDATE manual_analyses SET share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(mode === 'personas' ? 'personas' : 'area', analysisId);
     })();
 }
+// Cambia el ÁREA de un análisis (pieza 5 de las áreas; todo junto, en una sola transacción). Hacia Específico guarda el modo y la lista que se le pasan (ya revisados);
+// hacia Centralizado BORRA la lista de personas y puestos y deja el modo en 'area' (un Centralizado no se comparte: lo recorta el Sitio). El diseño (Filtros del sistema) no se toca.
+function setAnalysisArea(analysisId, area, mode, userIds, positionIds, addedBy) {
+    db.transaction(() => {
+        db.prepare('DELETE FROM manual_analysis_shares WHERE analysis_id = ?').run(analysisId);
+        const toSpecific = area !== 'centralizado';
+        if (toSpecific && mode === 'personas') {
+            const ins = db.prepare('INSERT INTO manual_analysis_shares (analysis_id, kind, target_id, added_by) VALUES (?, ?, ?, ?)');
+            (userIds || []).forEach((id) => ins.run(analysisId, 'user', id, addedBy || ''));
+            (positionIds || []).forEach((id) => ins.run(analysisId, 'position', id, addedBy || ''));
+        }
+        db.prepare("UPDATE manual_analyses SET area = ?, share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(toSpecific ? 'especifico' : 'centralizado', toSpecific && mode === 'personas' ? 'personas' : 'area', analysisId);
+    })();
+}
 // Los puestos de una persona (hoy cada persona de Mi Recurso Humano trae uno, pero se lee como lista).
 function userJobPositionIds(userId) {
     return db.prepare('SELECT DISTINCT job_position_id AS id FROM hr_workers WHERE user_id = ? AND job_position_id IS NOT NULL').all(userId).map((r) => r.id);
@@ -25821,7 +25835,7 @@ module.exports = {
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     analysisOrdersBySite,
-    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
+    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
