@@ -39,6 +39,7 @@ on:
       - 'public/LayoutCalc.js'
       - 'public/LayoutScene3D.js'
       - 'public/HelpMode.js'
+      - 'public/HoverNames.js'
       - 'public/SearchSyntax.js'
       - 'public/AssetSchedule.js'
       - 'public/vendor/three/**'
