@@ -37,8 +37,9 @@ function suggestBase(source) {
 }
 const num = (n, kit) => Number(n).toLocaleString(kit.lang() === 'en' ? 'en-US' : 'es-MX');
 
-// opts: { analyses (los que ya hay, para copiar), modal(html, onReady), errorText(body) } — los pone CmAnalisisLista.js.
-async function open({ analyses, modal, errorText }) {
+// opts: { analyses (los que ya hay, para copiar), modal(html, onReady), errorText(body), area? } — los pone CmAnalisisLista.js. area ('centralizado' | 'especifico', del «＋ Agregar nuevo análisis» de cada área del menú): el análisis nace en esa área y no se pregunta cómo se comparte.
+async function open({ analyses, modal, errorText, area }) {
+    const fixedArea = area === 'centralizado' || area === 'especifico' ? area : '';
     const kit = window.AnalysisKit;
     const sources = (await kit.loadSources()).registries || [];
     const copyable = (analyses || []).filter((a) => a.status === 'active'); // un análisis desactivado ya no se ofrece para copiar (igual que un registro desactivado para uno nuevo)
@@ -57,12 +58,13 @@ async function open({ analyses, modal, errorText }) {
             <label data-help-key="analisis_newStartCopy"><input type="radio" name="nw-start" value="copy"${copyable.length ? '' : ' disabled'}> <span>${esc(t('main.anStartCopy'))}</span></label>
             <select id="nw-copy" data-help-key="analisis_newCopy" aria-label="${esc(t('main.anStartCopy'))}" hidden${copyable.length ? '' : ' disabled'}>${copyable.map((a) => `<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div>
             <p class="admin-hint" data-nw-copynote hidden>${esc(t('main.anNwCopyNote'))}</p>
-            <p class="reg-field-label" data-help-key="analisis_newArea">${esc(t('main.anAreaQ'))}</p>
-            <div class="an-opts an-nw-area" role="radiogroup" aria-label="${esc(t('main.anAreaQ'))}">
-                <label class="an-opt" data-help-key="analisis_newAreaCentral"><input type="radio" name="nw-area" value="centralizado"><span><b>${esc(t('main.anArea_centralizado'))}</b><small>${esc(t('main.anAreaCentralHint'))}</small></span></label>
-                <label class="an-opt" data-help-key="analisis_newAreaSpecific"><input type="radio" name="nw-area" value="especifico" checked><span><b>${esc(t('main.anArea_especifico'))}</b><small>${esc(t('main.anAreaSpecificHint'))}</small></span><em>${esc(t('main.an2Default'))}</em></label>
+            ${fixedArea ? `<p class="admin-hint" data-help-key="analisis_newAreaFixed">${esc(t(`main.anAreaFixed_${fixedArea}`))}</p>` : ''}
+            <p class="reg-field-label" data-help-key="analisis_newArea"${fixedArea ? ' hidden style="display:none"' : ''}>${esc(t('main.anAreaQ'))}</p>
+            <div class="an-opts an-nw-area" role="radiogroup" aria-label="${esc(t('main.anAreaQ'))}"${fixedArea ? ' hidden style="display:none"' : ''}>
+                <label class="an-opt" data-help-key="analisis_newAreaCentral"><input type="radio" name="nw-area" value="centralizado"${fixedArea === 'centralizado' ? ' checked' : ''}><span><b>${esc(t('main.anArea_centralizado'))}</b><small>${esc(t('main.anAreaCentralHint'))}</small></span></label>
+                <label class="an-opt" data-help-key="analisis_newAreaSpecific"><input type="radio" name="nw-area" value="especifico"${fixedArea === 'centralizado' ? '' : ' checked'}><span><b>${esc(t('main.anArea_especifico'))}</b><small>${esc(t('main.anAreaSpecificHint'))}</small></span><em>${esc(t('main.an2Default'))}</em></label>
             </div>
-            <p class="admin-hint">${esc(t('main.anAreaNote'))}</p>
+            <p class="admin-hint"${fixedArea ? ' hidden style="display:none"' : ''}>${esc(t('main.anAreaNote'))}</p>
         </div>
         <div class="an-nw-pane" data-nw-pane="1" hidden>
             <p class="reg-field-label">${esc(t('main.anNwSourceTitle'))}</p>
@@ -232,7 +234,7 @@ async function open({ analyses, modal, errorText }) {
         $('[data-nw-next]').addEventListener('click', () => { const n = S.step + 1; if (guard(n)) show(n); });
         $('[data-nw-back]').addEventListener('click', () => show(S.step - 1));
         // al copiar otro análisis, la pregunta «¿Cómo se comparte?» empieza en el área de ese análisis (se puede cambiar)
-        const areaOfCopy = () => { if (!copying()) return; const from = copyable.find((a) => a.id === Number($('#nw-copy').value)); const r = $(`input[name="nw-area"][value="${from && from.area === 'centralizado' ? 'centralizado' : 'especifico'}"]`); if (r) r.checked = true; };
+        const areaOfCopy = () => { if (fixedArea || !copying()) return; const from = copyable.find((a) => a.id === Number($('#nw-copy').value)); const r = $(`input[name="nw-area"][value="${from && from.area === 'centralizado' ? 'centralizado' : 'especifico'}"]`); if (r) r.checked = true; };
         $$('input[name="nw-start"]').forEach((r) => r.addEventListener('change', () => { $('[data-nw-copynote]').hidden = !copying(); $('#nw-copy').hidden = !copying(); areaOfCopy(); show(S.step); }));
         $('#nw-copy').addEventListener('change', areaOfCopy);
         $$('input[name="nw-src"]').forEach((r) => r.addEventListener('change', () => {

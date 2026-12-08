@@ -84,7 +84,6 @@ const {
     getPosSaleById,
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
-    analysisOrdersBySite,
     AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, MR_SCREEN,
     getPosSaleByToken,
@@ -8931,7 +8930,7 @@ const anRegistriesInfo = (req) => regClientRegistries(req.user.clientId, req.use
 app.get('/api/business/manual-analyses/menu', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!req.user.clientId) return res.json({ analyses: [], canCreate: false });
-    res.json({ analyses: anVisibleList(req, listAnalyses(req.user.clientId, req.user.isTestAccount, { onlyActive: true })).map((a) => ({ id: a.id, name: a.name })), canCreate: anAbilities(req).canCreate });
+    res.json({ analyses: anVisibleList(req, listAnalyses(req.user.clientId, req.user.isTestAccount, { onlyActive: true })).map((a) => ({ id: a.id, name: a.name, area: a.area === 'centralizado' ? 'centralizado' : 'especifico' })), canCreate: anAbilities(req).canCreate });
 });
 // ---- Análisis sin Diseño (Daniel, 2026-11-26): los archivos que se pueden usar, sus columnas, los valores de una columna y la vista previa de la llave ----
 // el nombre del archivo como lo ve la persona (en español): los de siempre por su nameKey, los agregados por el nombre que les puso el cliente
@@ -14379,27 +14378,6 @@ app.post('/api/business/pedido-manual/:id/status', requireAuth, (req, res) => {
     if (!rec) return res.status(404).json({ message: 'Ese registro no existe.' });
     // 2026-11-12 (Surtido Pedido Manual): el estatus ya NO se cambia a mano; sale de lo que se va surtiendo en Operaciones > QR's > Surtido Pedido Manual (cantidad, lote, caducidad, quién recibe).
     return res.status(403).json({ message: 'El estatus ya no se cambia a mano: sale de lo que se surte en Surtido Pedido Manual.', code: 'STATUS_BY_SURTIDO' });
-});
-// ---- Análisis fijo «Pedidos por sitio» (Análisis › Cadena de Suministro › Análisis fijos › Distribución) -------------------------------------------------
-// Un renglón por sitio con lo pedido en Pedido Manual. cc = «all» o «3,5» (los centros de costos marcados arriba, como en las demás pantallas); from / to = días (AAAA-MM-DD) de la zona del cliente.
-app.get('/api/business/analisis-fijos/pedidos-por-sitio', requireAuth, (req, res) => {
-    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
-    const { clientId, isTestAccount } = req.user;
-    const client = getClientById(clientId);
-    const cc = String(req.query.cc === undefined ? 'all' : req.query.cc);
-    const centerIds = cc === 'all' ? null : cc.split(',').map((x) => Number(x)).filter((x) => Number.isInteger(x) && x > 0);
-    const day = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(String(value || '')) ? String(value) : '');
-    // Análisis Centralizado (pieza 3 de las áreas): quien tiene sitios asignados ve solo esos; «Todos mis sitios», el administrador y quien no tiene asignación ven los de siempre (lo marcado en la barra de arriba).
-    const place = anPlaceScope(req);
-    const rows = analysisOrdersBySite(clientId, isTestAccount, { centerIds, fromDay: day(req.query.from), toDay: day(req.query.to), timeZone: client.time_zone, siteCodes: place.limited && !place.allSites ? place.sites : null });
-    res.set('Cache-Control', 'no-store');
-    const shownSites = rows.filter((r) => r.siteCode).map((r) => r.siteCode);
-    res.json({
-        rows: rows.map((r) => ({
-            ...r, firstAt: r.firstAt ? sqlUtcIso(r.firstAt) : '', lastAt: r.lastAt ? sqlUtcIso(r.lastAt) : '',
-        })),
-        scope: { central: true, linked: true, limited: place.limited, all: !place.limited || place.allSites, cc: false, sites: shownSites.sort().slice(0, 40), sitesTotal: place.limited ? place.siteTotal : shownSites.length, locked: [], hidden: 0 },
-    });
 });
 // ---- Surtido Pedido Manual (Operaciones > QR's) -----------------------------------------------------------------------------------------------------
 // Quien surte anota cada ENTREGA de un renglón (cuánto, lote, caducidad, quién recibe, observaciones); lo surtido (sin las anuladas) da el estatus del renglón: Pendiente, Parcial o Surtido. Solo se marca: no mueve existencias.

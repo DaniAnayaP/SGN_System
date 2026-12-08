@@ -135,8 +135,9 @@ function draw() {
 function openNewFromMenu() {
     const params = new URLSearchParams(location.search);
     if (params.get('nuevo') !== '1') return;
+    const area = params.get('area');
     history.replaceState(null, '', location.pathname);
-    if (st.canCreate) openCreate();
+    if (st.canCreate) openCreate(area === 'centralizado' || area === 'especifico' ? area : '');
 }
 function errorText(body) {
     const code = body && body.code;
@@ -155,7 +156,7 @@ function modal(html, onReady) {
     onReady(overlay, close);
 }
 // «＋ Agregar nuevo análisis»: la ventana de alta en tres pestañas (Crear · Datos de relación · Previsualización) vive en AnNuevo.js (Daniel, 2026-12-03). Las llaves salen de un archivo (como desde 2026-11-26) o de una lista propia que la persona carga.
-function openCreate() { return window.AnNuevo.open({ analyses: st.analyses, modal, errorText }); }
+function openCreate(area) { return window.AnNuevo.open({ analyses: st.analyses, modal, errorText, area }); }
 function openShare(a) {
     window.AnCompartir.open({
         analysis: a,
@@ -175,6 +176,7 @@ function openArea(a) {
             if (!saved) return;
             a.area = saved.area; a.shareMode = saved.shareMode; a.share = saved.share; a.canShare = saved.canShare; a.canChangeArea = saved.canChangeArea;
             draw();
+            if (Dashboard.refreshAnalysesMenu) Dashboard.refreshAnalysesMenu(); // el análisis pasa de una área del menú a la otra
         },
     });
 }

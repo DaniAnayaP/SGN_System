@@ -457,10 +457,6 @@
     "cmAnalisisRegistros": "Análisis Registros Manuales",
     "cmAnalisisRegistrosAbbr1": "Análisis Registros",
     "cmAnalisisRegistrosAbbr2": "Análisis",
-    "anGrupoDistribucion": "Distribución",
-    "anPedidosPorSitio": "Pedidos por sitio",
-    "anPedidosPorSitioAbbr1": "Pedidos/sitio",
-    "anPedidosPorSitioAbbr2": "Pedidos",
     "cmVentasManuales": "Ventas Manuales",
     "cmVentasManualesAbbr1": "Ventas Man.",
     "cmVentasManualesAbbr2": "Ventas",
@@ -5898,6 +5894,8 @@
     "anArea_especifico": "Específico",
     "anAreaCentralHint": "Cada persona verá solo lo de sus sitios y centros de costos.",
     "anAreaSpecificHint": "Tú eliges con quién se comparte; lo verá completo.",
+    "anAreaFixed_centralizado": "Se creará como análisis Centralizado: cada persona ve solo lo de sus sitios y centros de costos. Después indicas cuál columna es el Sitio, en «Filtros del sistema».",
+    "anAreaFixed_especifico": "Se creará como análisis Específico: tú eliges con quién se comparte, con «Compartir».",
     "anAreaNote": "Centralizado: cada persona ve solo los renglones de sus sitios (y centros de costos); después de crearlo dices cuál columna es el Sitio, en «Filtros del sistema». Específico: por omisión lo ve completo quien tenga el área en su árbol de accesos; con «Compartir» eliges solo a las personas y puestos que lo verán.",
     "anSees_especifico": "Quien tenga el área en su árbol",
     "anSees_centralSite": "Por Sitio",
@@ -7639,20 +7637,6 @@
     "anNewAbbr2": "Nuevo aná.",
     "anAll": "Todos los análisis",
     "anAllAbbr1": "Todos",
-    "colAnpSitio": "Sitio",
-    "colAnpPedidos": "Pedidos",
-    "colAnpRenglones": "Renglones",
-    "colAnpCodigos": "Códigos",
-    "colAnpPendientes": "Pendientes",
-    "colAnpParciales": "Parciales",
-    "colAnpSurtidos": "Surtidos",
-    "colAnpPctSurtido": "% surtido",
-    "colAnpAntesPosible": "Lo antes posible",
-    "colAnpPrimero": "Primer pedido",
-    "colAnpUltimo": "Último pedido",
-    "filterAnpSearchHint": "Sitio...",
-    "anpNoSite": "Sin sitio",
-    "anpLoadError": "No se pudieron cargar los pedidos.",
     "regNewTitle": "Agregar nuevo registro",
     "regNewName": "Nombre del registro",
     "regNewKind": "Cada cuánto se carga",
@@ -18716,6 +18700,10 @@
       "what": "La pregunta de cómo se comparte el análisis: Centralizado (cada persona ve solo lo de sus sitios y centros de costos) o Específico (tú eliges con quién se comparte y lo ven completo). Queda guardada como el Área del análisis.",
       "example": "«Pedidos por sitio de la región» va Centralizado; «Mermas por proveedor» que revisas con dos compañeros va Específico."
     },
+    "analisis_newAreaFixed": {
+      "what": "La línea que dice en qué área se crea el análisis. Sale cuando entras con «＋ Agregar nuevo análisis» desde Centralizados o desde Específicos: el análisis nace en esa área y ya no se pregunta cómo se comparte. Después se puede cambiar con «Cambiar de área».",
+      "example": "entras desde Centralizados: la ventana dice «Se creará como análisis Centralizado» y sigues con el nombre y los datos."
+    },
     "analisis_newAreaCentral": {
       "what": "Centralizado: el análisis se relaciona con los filtros del sistema (Sitio y, si lo hay, Centro de costos). La persona verá solo los renglones de los sitios (y centros de costos) que tiene asignados. Después de crearlo, en «Filtros del sistema» dices cuál columna es el Sitio.",
       "example": "una persona con 2 sitios asignados verá solo esos 2 aunque el análisis traiga todos."
@@ -19405,7 +19393,7 @@
       "example": "abres «Cargos por sitio mensuales» desde la sección «Registros» de la barra lateral, igual que desde Cargas Manuales."
     },
     "areaAnCentralizados": {
-      "what": "Análisis que juntan los datos de todos los sitios y se leen con los filtros del sistema: cada persona ve solo lo de los sitios y centros de costos que tiene asignados, aunque el análisis traiga todos. Hoy aquí está «Pedidos por sitio».",
+      "what": "Aquí salen los análisis que creas como Centralizados: cada persona ve solo lo de los sitios y centros de costos que tiene asignados, aunque el análisis traiga todos. Se crean con «＋ Agregar nuevo análisis» de esta área; «Todos los análisis» muestra también los Específicos.",
       "example": "tienes asignados 2 sitios y ves solo esos 2, aunque el análisis tenga 10."
     },
     "areaAnEspecificos": {
@@ -20324,14 +20312,6 @@
     "regRenameDialog": {
       "what": "Cambia el nombre del registro en el menú y en sus tarjetas. Los datos cargados no se tocan.",
       "example": "Consumos mensuales → Consumo mensual por código."
-    },
-    "anpTable": {
-      "what": "Un renglón por sitio con lo que se ha pedido en Pedido Manual: pedidos, renglones, códigos distintos, cuántos renglones están pendientes, parciales o surtidos y qué porcentaje se ha surtido. Suma los sitios marcados en la barra de arriba; un sitio sin pedidos sale con ceros.",
-      "example": "CEDIS Norte: 12 pedidos, 40 renglones, 25 surtidos (62.5 %)."
-    },
-    "anpPeriod": {
-      "what": "Limita el análisis a los pedidos hechos entre dos días, en tu hora local, los dos incluidos. Vacío = todos los pedidos.",
-      "example": "Desde 01/nov/2026 hasta 30/nov/2026."
     },
     "regImport": {
       "what": "Abre la carga de este registro: con la plantilla o con tu propio Excel. Siempre pasa por una revisión antes de guardar, y solo agrega.",

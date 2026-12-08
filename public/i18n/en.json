@@ -457,10 +457,6 @@
     "cmAnalisisRegistros": "Record Analysis",
     "cmAnalisisRegistrosAbbr1": "Rec. Analysis",
     "cmAnalisisRegistrosAbbr2": "Analysis",
-    "anGrupoDistribucion": "Distribution",
-    "anPedidosPorSitio": "Orders by site",
-    "anPedidosPorSitioAbbr1": "Orders/site",
-    "anPedidosPorSitioAbbr2": "Orders",
     "cmVentasManuales": "Manual Sales",
     "cmVentasManualesAbbr1": "Manual Sales",
     "cmVentasManualesAbbr2": "Sales",
@@ -5899,6 +5895,8 @@
     "anArea_especifico": "Specific",
     "anAreaCentralHint": "Each person will see only what belongs to their sites and cost centers.",
     "anAreaSpecificHint": "You choose who it is shared with; they will see all of it.",
+    "anAreaFixed_centralizado": "It will be created as a Centralized analysis: each person sees only what belongs to their sites and cost centers. After creating it you say which column is the Site, in «System filters».",
+    "anAreaFixed_especifico": "It will be created as a Specific analysis: you choose who it is shared with, using «Share».",
     "anAreaNote": "Centralized: each person sees only the rows of their sites (and cost centers); after creating it you say which column is the Site, in «System filters». Specific: by default anyone who has the area in their access tree sees all of it; with «Share» you pick only the people and positions who will see it.",
     "anSees_especifico": "Anyone with the area in their tree",
     "anSees_centralSite": "By Site",
@@ -7640,20 +7638,6 @@
     "anNewAbbr2": "New anal.",
     "anAll": "All analyses",
     "anAllAbbr1": "All",
-    "colAnpSitio": "Site",
-    "colAnpPedidos": "Orders",
-    "colAnpRenglones": "Lines",
-    "colAnpCodigos": "Codes",
-    "colAnpPendientes": "Pending",
-    "colAnpParciales": "Partial",
-    "colAnpSurtidos": "Supplied",
-    "colAnpPctSurtido": "% supplied",
-    "colAnpAntesPosible": "As soon as possible",
-    "colAnpPrimero": "First order",
-    "colAnpUltimo": "Last order",
-    "filterAnpSearchHint": "Site...",
-    "anpNoSite": "No site",
-    "anpLoadError": "Orders could not be loaded.",
     "regNewTitle": "Add new record set",
     "regNewName": "Record set name",
     "regNewKind": "How often it is loaded",
@@ -18716,6 +18700,10 @@
       "what": "The question of how the analysis is shared: Centralized (each person sees only what belongs to their sites and cost centers) or Specific (you choose who it is shared with and they see all of it). It is saved as the analysis' Area.",
       "example": "“Orders by site for the region” is Centralized; “Waste by supplier”, which you review with two colleagues, is Specific."
     },
+    "analisis_newAreaFixed": {
+      "what": "The line that says which area the analysis is created in. It appears when you come in with «＋ Add new analysis» from Centralized or from Specific: the analysis is born in that area and you are no longer asked how it is shared. You can change it later with «Change area».",
+      "example": "you come in from Centralized: the window says «It will be created as a Centralized analysis» and you continue with the name and the data."
+    },
     "analisis_newAreaCentral": {
       "what": "Centralized: the analysis is tied to the system filters (Site and, if there is one, Cost center). A person will see only the rows of the sites (and cost centers) assigned to them. After creating it, in «System filters» you say which column is the Site.",
       "example": "a person with 2 assigned sites will see only those 2 even if the analysis brings all of them."
@@ -19405,7 +19393,7 @@
       "example": "you open “Monthly charges by site” from the “Records” section of the sidebar, just like from Manual Loads."
     },
     "areaAnCentralizados": {
-      "what": "Analyses that bring together the data of all sites and are read through the system filters: each person sees only the sites and cost centers assigned to them, even if the analysis has all of them. Today “Orders by site” is here.",
+      "what": "Here are the analyses you create as Centralized: each person sees only the sites and cost centers assigned to them, even if the analysis has all of them. You create them with «＋ Add new analysis» in this area; «All analyses» also shows the Specific ones.",
       "example": "you are assigned 2 sites and see only those 2, even if the analysis has 10."
     },
     "areaAnEspecificos": {
@@ -20324,14 +20312,6 @@
     "regRenameDialog": {
       "what": "Changes the record set name in the menu and on its cards. Loaded data is not touched.",
       "example": "Monthly consumption → Monthly consumption by code."
-    },
-    "anpTable": {
-      "what": "One row per site with what has been ordered in Manual Order: orders, lines, distinct codes, how many lines are pending, partial or supplied and what percentage has been supplied. It adds up the sites checked in the top bar; a site without orders shows zeros.",
-      "example": "CEDIS Norte: 12 orders, 40 lines, 25 supplied (62.5 %)."
-    },
-    "anpPeriod": {
-      "what": "Limits the analysis to orders placed between two days, in your local time, both included. Empty = all orders.",
-      "example": "From 01/Nov/2026 to 30/Nov/2026."
     },
     "regImport": {
       "what": "Opens the load of this record: with the template or with your own Excel. It always goes through a review before saving, and it only adds.",

@@ -618,39 +618,7 @@
       "cat-operaciones": [],
       "cat-gestion": [],
       "cat-admin": [],
-      "cat-analisis-fijos": [
-        {
-          "id": "cat-analisis-fijos-pedidos-sitio", "labelKey": "menu.anPedidosPorSitio", "abbrKeys": ["menu.anPedidosPorSitioAbbr1", "menu.anPedidosPorSitioAbbr2"], "icon": "bx-cart-alt", "href": "AnPedidosPorSitio.html",
-          "submenu": [
-            { "id": "colAnpSitio", "labelKey": "main.colAnpSitio", "permissionOnly": true },
-            { "id": "colAnpPedidos", "labelKey": "main.colAnpPedidos", "permissionOnly": true },
-            { "id": "colAnpRenglones", "labelKey": "main.colAnpRenglones", "permissionOnly": true },
-            { "id": "colAnpCodigos", "labelKey": "main.colAnpCodigos", "permissionOnly": true },
-            { "id": "colAnpPendientes", "labelKey": "main.colAnpPendientes", "permissionOnly": true },
-            { "id": "colAnpParciales", "labelKey": "main.colAnpParciales", "permissionOnly": true },
-            { "id": "colAnpSurtidos", "labelKey": "main.colAnpSurtidos", "permissionOnly": true },
-            { "id": "colAnpPctSurtido", "labelKey": "main.colAnpPctSurtido", "permissionOnly": true },
-            { "id": "colAnpAntesPosible", "labelKey": "main.colAnpAntesPosible", "permissionOnly": true },
-            { "id": "colAnpPrimero", "labelKey": "main.colAnpPrimero", "permissionOnly": true },
-            { "id": "colAnpUltimo", "labelKey": "main.colAnpUltimo", "permissionOnly": true }
-          ],
-          "iconsSubmenu": [
-            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
-            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
-            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
-            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
-            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
-            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
-            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
-            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
-            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
-            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
-            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
-            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
-          ]
-        }
-      ]
+      "cat-analisis-fijos": []
     },
     "analysis/an-especificos": {
       "cat-catalogos": [],

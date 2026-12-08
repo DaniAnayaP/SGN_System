@@ -1176,6 +1176,8 @@ const ANALYSIS_AREA_SECTIONS = {
 const SIDEBAR_DEFAULT_OPEN_IDS = new Set(Object.values(ANALYSIS_AREA_SECTIONS).map((def) => def.id));
 // «Registros Información» (Cargas Manuales de C. Distribución) es la pantalla y el permiso de origen de Análisis › Registros: se ve con ese mismo permiso, sin hojas nuevas en el árbol (grantFrom).
 const REGISTROS_GRANT = { dept: 'supply-chain', area: 'sc-area-distribution-center', path: 'cat-cargas-manuales/cat-cargas-manuales-registros' };
+// Análisis › Centralizados (Daniel, 2026-12-08): «＋ Agregar nuevo análisis», cada análisis centralizado y «Todos los análisis» se ven con el permiso de la lista de Análisis › Específicos (grantFrom): las MISMAS pantallas y el mismo permiso, sin hojas nuevas en el árbol.
+const ANALYSIS_LIST_GRANT = { dept: 'analysis', area: 'an-especificos', path: 'cat-analisis-manuales/cat-analisis-manuales-lista' };
 // Qué subgrupos tiene abiertos esta cuenta en este navegador (se recuerda por cuenta; sin almacenamiento, todos cerrados).
 let sidebarOpenSubgroups = null;
 function sidebarSubgroupsStorageKey() {
@@ -1474,7 +1476,7 @@ const AREAS_BY_DEPARTMENT = {
     // Análisis (Daniel, 2026-12-07 y 2026-12-08): tres áreas. Registros = los datos que se cargan (las mismas pantallas y el mismo permiso que «Registros Información» de Cargas Manuales: grantFrom, sin hojas nuevas en el árbol). Las otras dos, según quién decide qué ve cada persona. Centralizados = los filtros del sistema recortan lo que ves (Sitio, Centro de costos); Específicos = quien lo crea elige con quién se comparte.
     analysis: [
         { key: 'an-registros', labelKey: 'menu.area.anRegistros', icon: 'bx-data', helpKey: 'areaAnRegistros', grantFrom: REGISTROS_GRANT },
-        { key: 'an-centralizados', labelKey: 'menu.area.anCentralizados', icon: 'bx-git-merge', helpKey: 'areaAnCentralizados' },
+        { key: 'an-centralizados', labelKey: 'menu.area.anCentralizados', icon: 'bx-git-merge', helpKey: 'areaAnCentralizados', grantFrom: ANALYSIS_LIST_GRANT },
         { key: 'an-especificos', labelKey: 'menu.area.anEspecificos', icon: 'bx-share-alt', helpKey: 'areaAnEspecificos' }
     ]
 };
@@ -1588,8 +1590,6 @@ const SIDEBAR_GROUPS = {
     // Operaciones > Mtto. de activos (2026-11-13): Preventivo y Correctivo. Sale desde la primera pantalla que se ve.
     mtto: { labelKey: 'menu.opCentroDistMtto', icon: 'bx-wrench', minItems: 1, abbrKeys: ['menu.opCentroDistMttoAbbr1', 'menu.opCentroDistMttoAbbr2'] },
     // Cargas Manuales > Registros Información (2026-11-25): cada registro (los de siempre y los que agrega el cliente) es una pantalla anidada aquí, con «＋ Agregar nuevo registro» al inicio.
-    // Análisis › Análisis fijos: un menú por proceso (hoy Distribución, con Pedidos por sitio).
-    anDistribucion: { labelKey: 'menu.anGrupoDistribucion', icon: 'bx-package', minItems: 1 },
     // Análisis › Manuales: el segundo desglose, junto a «Registros Información»: «＋ Nuevo análisis», los análisis y «Todos los análisis».
     analisisReg: { labelKey: 'menu.cmAnalisisRegistros', icon: 'bx-analyse', minItems: 1, abbrKeys: ['menu.cmAnalisisRegistrosAbbr1', 'menu.cmAnalisisRegistrosAbbr2'] },
     registros: { labelKey: 'menu.cmRegistrosInformacion', icon: 'bx-data', minItems: 1, abbrKeys: ['menu.cmRegistrosInformacionAbbr1', 'menu.cmRegistrosInformacionAbbr2'] },
@@ -18114,6 +18114,20 @@ function seedRegistrosAreaMenu(data) {
     if (!overrides || !overrides[ANALYSIS_REGISTROS_KEY]) return;
     if (!overrides[ANALYSIS_REGISTROS_KEY]['cat-cargas-manuales']) overrides[ANALYSIS_REGISTROS_KEY]['cat-cargas-manuales'] = [registrosAreaListScreen(false)];
 }
+// Análisis › Centralizados: las pantallas del área. Sin la lectura del servidor (an = null) solo está «Todos los análisis», así el área no sale vacía mientras llega la lista.
+const ANALYSIS_CENTRAL_KEY = 'analysis/an-centralizados';
+function centralAnalysisItems(an) {
+    const gate = { grantFrom: ANALYSIS_LIST_GRANT, dynamicAnalysis: true };
+    const items = [];
+    if (an && an.canCreate) items.push({ id: 'cat-analisis-fijos-nuevo', labelKey: 'main.anNew', abbrKeys: ['main.anNewAbbr1', 'main.anNewAbbr2'], icon: 'bx-plus', href: 'CmAnalisisLista.html?nuevo=1&area=centralizado', ...gate, addNew: true });
+    ((an && an.analyses) || []).filter((x) => x.area === 'centralizado').forEach((x) => items.push({ id: `cat-analisis-fijos-an-${x.id}`, label: x.name, icon: 'bx-line-chart', href: `CmAnalisis.html?id=${x.id}`, ...gate }));
+    items.push({ id: 'cat-analisis-fijos-todos', labelKey: 'main.anAll', abbrKeys: ['main.anAllAbbr1'], icon: 'bx-table', href: 'CmAnalisisLista.html', ...gate });
+    return items;
+}
+function seedAnalysisCentralMenu(data) {
+    const overrides = data && data.areaOverrides;
+    if (overrides && overrides[ANALYSIS_CENTRAL_KEY] && !(overrides[ANALYSIS_CENTRAL_KEY]['cat-analisis-fijos'] || []).length) overrides[ANALYSIS_CENTRAL_KEY]['cat-analisis-fijos'] = centralAnalysisItems(null);
+}
 const manualMenuBodies = { an: null, reg: null };
 async function loadManualAnalysesMenu() {
     try {
@@ -18159,8 +18173,8 @@ async function loadManualAnalysesMenu() {
                 if (at >= 0) {
                     const items = [];
                     // «＋ Agregar nuevo análisis»: solo para quien tiene el botón «Crear análisis»; abre la lista con la ventana de alta
-                    if (an.canCreate) items.push({ id: 'cat-analisis-manuales-nuevo', labelKey: 'main.anNew', abbrKeys: ['main.anNewAbbr1', 'main.anNewAbbr2'], icon: 'bx-plus', href: 'CmAnalisisLista.html?nuevo=1', grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true, addNew: true });
-                    (an.analyses || []).forEach((x) => items.push({ id: `cat-analisis-manuales-an-${x.id}`, label: x.name, icon: 'bx-line-chart', href: `CmAnalisis.html?id=${x.id}`, grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true }));
+                    if (an.canCreate) items.push({ id: 'cat-analisis-manuales-nuevo', labelKey: 'main.anNew', abbrKeys: ['main.anNewAbbr1', 'main.anNewAbbr2'], icon: 'bx-plus', href: 'CmAnalisisLista.html?nuevo=1&area=especifico', grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true, addNew: true });
+                    (an.analyses || []).filter((x) => x.area !== 'centralizado').forEach((x) => items.push({ id: `cat-analisis-manuales-an-${x.id}`, label: x.name, icon: 'bx-line-chart', href: `CmAnalisis.html?id=${x.id}`, grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true }));
                     // «Todos los análisis»: la tabla de la lista (filtros, descarga, historial, cambiar nombre y desactivar). La pantalla de lista con su nombre queda para los permisos y Panel.
                     items.push({ id: 'cat-analisis-manuales-todos', labelKey: 'main.anAll', abbrKeys: ['main.anAllAbbr1'], icon: 'bx-table', href: 'CmAnalisisLista.html', grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true });
                     base.splice(at + 1, 0, ...items);
@@ -18169,6 +18183,8 @@ async function loadManualAnalysesMenu() {
                 }
             }
         }
+        // Análisis › Centralizados (Daniel, 2026-12-08): «＋ Agregar nuevo análisis» (nace Centralizado, sin preguntar), cada análisis centralizado y «Todos los análisis», con el permiso de la lista de Específicos (grantFrom).
+        if (an && overrides[ANALYSIS_CENTRAL_KEY]) overrides[ANALYSIS_CENTRAL_KEY]['cat-analisis-fijos'] = centralAnalysisItems(an);
         renderFilteredMenu();
     } catch (err) {
         console.error('Análisis Registros Manuales: no se pudieron cargar en el menú', err);
@@ -19105,6 +19121,7 @@ async function initDashboardInner({ activePage } = {}) {
     menuData = buildSidebarData(menuData, role, activePage);
     if (role !== 'admin') labelMiAppNode(menuData, readMiAppNameCache());
     seedRegistrosAreaMenu(menuData); // Análisis › Registros ya tiene su pantalla desde el primer dibujo (sin parpadeo mientras llega la lista de registros)
+    seedAnalysisCentralMenu(menuData); // y Análisis › Centralizados su «Todos los análisis»
     // loadBusinessProfile() above already rendered the "Datos de Usuario del
     // Negocio" summary once, but at that point menuData was still null —
     // any department-level grant's resolveGrantLabel() call degraded to
@@ -19201,7 +19218,6 @@ const TABLE_GRANT_PATHS = {
     'analisis': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-extracciones': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-archivo': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
-    'pedidos-por-sitio': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-analisis-fijos/cat-analisis-fijos-pedidos-sitio' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
     'equipo-registro': { sectionId: 'main', itemId: 'equipo-trabajo', submenuPrefix: 'et-registro/et-registro-tabla' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -19364,7 +19380,6 @@ const SCREEN_GRANT_PATHS = {
     'cat-cargas-manuales-ventas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-ventas' },
     'cat-cargas-manuales-registros': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' },
     'cat-analisis-manuales-lista': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
-    'cat-analisis-fijos-pedidos-sitio': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-analisis-fijos/cat-analisis-fijos-pedidos-sitio' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },
     'cat-catalogos-ti-soporte-ayuda': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-catalogos/cat-catalogos-ti-soporte-ayuda' },
@@ -19409,7 +19424,7 @@ function columnSubmenuBase(path, colKey) {
 // Una pantalla que sale en DOS áreas con permiso propio en cada una vale el permiso de cualquiera de los dos nodos (espejo de TABLE_GRANT_ALT_PATHS de db.js; mantener igual). Hoy no hay ninguna: «Registros Información» salió de Análisis
 // (Daniel, 2026-12-07) y solo vive en Centro de Distribución › Cargas Manuales.
 // Pantallas que, además del área de su permiso (SCREEN_GRANT_PATHS), se ven en otra área con ESE MISMO permiso (grantFrom del menú): ahí se quedan abiertas al cambiar el selector. Es solo de la vista: el permiso sigue siendo uno.
-const SCREEN_EXTRA_HOMES = { 'cat-cargas-manuales-registros': [{ sectionId: 'analysis', itemId: 'an-registros' }] };
+const SCREEN_EXTRA_HOMES = { 'cat-cargas-manuales-registros': [{ sectionId: 'analysis', itemId: 'an-registros' }], 'cat-analisis-manuales-lista': [{ sectionId: 'analysis', itemId: 'an-centralizados' }] }; // Análisis: la lista y cada análisis se abren desde Específicos y desde Centralizados
 const TABLE_GRANT_ALT_PATHS = {};
 const SCREEN_GRANT_ALT_PATHS = {};
 const grantPathsOf = (tableKey) => [TABLE_GRANT_PATHS[tableKey], ...(TABLE_GRANT_ALT_PATHS[tableKey] || [])].filter(Boolean);
@@ -20537,6 +20552,7 @@ function tourStepAllowed(id) {
 }
 
 window.Dashboard = {
+    refreshAnalysesMenu: loadManualAnalysesMenu, // vuelve a leer los análisis del menú (cambiar de área mueve un análisis de Centralizados a Específicos y al revés)
     // Menú por grupos de la barra SaaS: la misma lista de subgrupos que dibuja la barra la usa Árbol Maestro SaaS para ordenarlos
     saasSidebarSubgroups: SAAS_SIDEBAR_SUBGROUPS,
     orderSaasSubgroupDefs,
