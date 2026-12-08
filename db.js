@@ -12410,6 +12410,26 @@ function seedTableFormatCatalogLeafGrants() {
     })();
     console.log(`[db] Seeded the column-format leaf on ${TABLE_FORMAT_CATALOGS_TABLES.length} catalog screens for pre-existing contracts (one-time migration): ${JSON.stringify(counts)}.`);
 }
+// Icono Descargar en los 13 catálogos de la Tanda 1 (Daniel, 2026-12-08: «Hoja “Descargar” en 14 pantallas»; Usuarios quedó fuera, ver abajo): estos catálogos tienen ruta en TABLE_GRANT_PATHS (db.js y Dashboard.js) pero no traían la hoja
+// <pantalla>/iconDownload en su iconsSubmenu, así que solo la administración del cliente veía el icono (el resto no tenía dónde recibirlo). La hoja nace en menu.json y se siembra, UNA vez y con UNA llave, en lo contratado de quien ya tiene
+// cada pantalla (planes, adicionales del cliente y giros); a puestos y usuarios no se les da nada: quien deba descargar lo decide el administrador desde el árbol. Una tanda siguiente usa otra llave y otra lista.
+// USUARIOS NO ENTRA: su ruta solo existe en db.js (el espejo TABLE_GRANT_PATHS de Dashboard.js no la trae), así que en pantalla Descargar lo ve cualquiera que abra Usuarios y la hoja no serviría; y darle ruta al espejo le quitaría a quien no es
+// administrador los demás iconos (Usuarios no tiene el resto de hojas de icono en su iconsSubmenu).
+const TABLE_DOWNLOAD_LEAF_SEED_KEY = 'seed-table-download-leaf-v1';
+const TABLE_DOWNLOAD_LEAF_TABLES = [...TABLE_FORMAT_CATALOGS_TABLES];
+function seedTableDownloadLeafGrants() {
+    if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(TABLE_DOWNLOAD_LEAF_SEED_KEY)) return;
+    const counts = {};
+    db.transaction(() => {
+        TABLE_DOWNLOAD_LEAF_TABLES.forEach((tableKey) => {
+            const path = TABLE_GRANT_PATHS[tableKey];
+            if (!path) return;
+            giveLeavesToScreenHolders(path, [`${path.submenuPrefix}/iconDownload`], counts, { contractOnly: true });
+        });
+        db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(TABLE_DOWNLOAD_LEAF_SEED_KEY);
+    })();
+    console.log(`[db] Seeded the Descargar leaf on ${TABLE_DOWNLOAD_LEAF_TABLES.length} table screens for pre-existing contracts (one-time migration): ${JSON.stringify(counts)}.`);
+}
 const CODIGOS_SCREENS_SEED_KEY = 'seed-codigos-edicion-screens-v1';
 function seedCodigosScreensGrants() {
     const path = TABLE_GRANT_PATHS['nuestros-articulos'];
@@ -25350,6 +25370,7 @@ seedLayoutNewIconGrants();
 seedCodigosScreensGrants();
 try { seedTableFormatLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
 try { seedTableFormatCatalogLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja en los catálogos (se reintentará al arrancar):', err.message); }
+try { seedTableDownloadLeafGrants(); } catch (err) { console.error('[db] Descargar: no se pudo sembrar la hoja en los 13 catálogos (se reintentará al arrancar):', err.message); }
 seedUdmDistribucionScreenGrants();
 seedLayoutCodesIconGrants();
 seedLayoutRoofIconGrants();
