@@ -28,6 +28,7 @@ const LINE_COLORS = { gris: '#6b7280', negro: '#111111', morado: '#9a3cc2', azul
 const PATTERNS = ['inferior', 'superior', 'izq', 'der', 'sin', 'todos', 'externos', 'ext_grueso', 'doble_inf', 'inf_grueso', 'sup_inf', 'sup_inf_grueso', 'sup_inf_doble', 'custom'];
 const LINE_STYLES = ['fina', 'media', 'gruesa', 'punteada', 'doble'];
 const NEG_MODES = ['normal', 'rojo', 'par'];
+const EMPTY_MODES = ['dash', 'blank', 'zero']; // las celdas sin dato: guion «—» (como la pantalla), vacías o cero
 const CW_MODES = ['content', 'header', 'min'];
 const MIN_COL_WIDTH = 8; // «lo más angosto posible» (en caracteres de Excel): con menos, ni el filtro del encabezado cabe
 const SEPARATORS = [',', ';', '\t', '|'];
@@ -40,7 +41,7 @@ const FACTORY = Object.freeze({
     fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true,
     titleInk: null, bodyInk: null, zebra: null, cw: 'content', // colores y ancho de columnas (Daniel, 2026-11-30): null = como siempre
     keyFill: true, freeze: true, frozenHeader: true,
-    dec: 'screen', miles: null, neg: 'normal', // miles: null = como siempre (cada tabla con lo suyo: unas ya traen coma de miles y otras no), true = con coma, false = sin coma
+    dec: 'screen', miles: null, neg: 'normal', empty: 'dash', // empty: las celdas sin dato del Excel de Análisis ('dash' = «—» como la pantalla, 'blank' = vacías, 'zero' = 0 en las columnas de números); miles: null = como siempre (cada tabla con lo suyo: unas ya traen coma de miles y otras no), true = con coma, false = sin coma
     sep: ',', enc: 'bom', csvTitle: false,
     orient: 'v', paper: 'carta', foot: false,
     lines: [],
@@ -98,6 +99,7 @@ function cleanPreset(raw) {
     out.cw = oneOf(r.cw, CW_MODES, 'content'); // ancho de las columnas: 'content' (lo más largo del encabezado o los datos, como siempre), 'header' (al tamaño del encabezado) o 'min' (lo más angosto posible)
     out.dec = r.dec === 'screen' || r.dec === undefined || r.dec === null || r.dec === '' ? 'screen' : (int(r.dec, 0, 6) === null ? 'screen' : int(r.dec, 0, 6));
     out.neg = oneOf(r.neg, NEG_MODES, 'normal');
+    out.empty = oneOf(r.empty, EMPTY_MODES, 'dash'); // una personalización guardada antes de existir esta opción no la trae: sale con guion, como la pantalla
     out.sep = oneOf(r.sep, SEPARATORS, ',');
     out.enc = oneOf(r.enc, ['bom', 'plain'], 'bom');
     out.orient = oneOf(r.orient, ['v', 'h'], 'v');
@@ -154,11 +156,11 @@ function flexFormatFor(preset, savedFormat) {
     return out;
 }
 
-// Lo que usa el Excel del Análisis (analysisExcel.writeWorkbook): el encabezado, los números y si el encabezado queda fijo. Sin personalización, null (sale como siempre).
+// Lo que usa el Excel del Análisis (analysisExcel.writeWorkbook): el encabezado, los números, si el encabezado queda fijo y qué va en las celdas sin dato (empty). Sin personalización, null (sale como siempre; las celdas sin dato con guion).
 function analysisOptionsFor(preset) {
     if (!preset) return null;
     const p = cleanPreset(preset);
-    return { header: { fill: p.fill, ink: p.ink, bold: p.bold, filter: p.filter }, numbers: numbersOf(p), freezeHeader: p.frozenHeader, title: p.title, lines: p.lines, look: lookOf(p) };
+    return { header: { fill: p.fill, ink: p.ink, bold: p.bold, filter: p.filter }, numbers: numbersOf(p), freezeHeader: p.frozenHeader, title: p.title, lines: p.lines, look: lookOf(p), empty: p.empty };
 }
 
 module.exports = { analysisOptionsFor, lookOf, colWidth, CW_MODES, FACTORY, MAX_NAME, MAX_PRESETS, PATTERNS, LINE_STYLES, LINE_COLORS, FILL_NAMES, cleanPreset, cleanLine, isFactory, cleanName, nameKey, numbersOf, csvOptions, pdfOptions, flexFormatFor };

@@ -8,7 +8,7 @@
     // La de fábrica «Como siempre» (la misma de downloadPresets.js)
     const FACTORY = {
         v: 1, title: '', date: true, logo: true, brand: false, general: true, kpis: true, fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true, titleInk: null, bodyInk: null, zebra: null, cw: 'content', keyFill: true, freeze: true, frozenHeader: true,
-        dec: 'screen', miles: null, neg: 'normal', sep: ',', enc: 'bom', csvTitle: false, orient: 'v', paper: 'carta', foot: false, lines: [],
+        dec: 'screen', miles: null, neg: 'normal', empty: 'dash', sep: ',', enc: 'bom', csvTitle: false, orient: 'v', paper: 'carta', foot: false, lines: [],
     };
     const FILLS = [['#9a3cc2', 'dlFillPurple'], ['#2f6fb0', 'dlFillBlue'], ['#2b8456', 'dlFillGreen'], ['#6b7280', 'dlFillGray'], [null, 'dlFillNone']];
     // los renglones alternos con nombre (tonos suaves) y la paleta tipo Excel (grises y estándar); los de la compañía los manda el servidor (brandColors)
@@ -80,6 +80,7 @@
             case 'filter': case 'frozenHeader': return format === 'xlsx';
             case 'dec': return (format === 'xlsx' && numeric) || (format === 'csv' && (kind === 'flex' || kind === 'fixed'));
             case 'miles': case 'neg': return format === 'xlsx' && numeric;
+            case 'empty': return format === 'xlsx' && kind === 'analysis'; // las celdas sin dato (guion, vacía o cero): solo el Excel de Análisis, que es donde la pantalla las pinta con «—»
             case 'sep': case 'enc': case 'csvTitle': return format === 'csv';
             case 'orient': case 'paper': case 'foot': return format === 'pdf';
             default: return false;
@@ -91,7 +92,7 @@
         { id: 'd', name: 'dlSecBody', fields: ['bodyInk', 'zebra'] },
         { id: 'c', name: 'dlSecColumns', fields: ['cw', 'keyFill', 'freeze', 'frozenHeader'] },
         { id: 'l', name: 'dlSecLines', fields: ['lines'] },
-        { id: 'n', name: 'dlSecNumbers', fields: ['dec', 'miles', 'neg'] },
+        { id: 'n', name: 'dlSecNumbers', fields: ['dec', 'miles', 'neg', 'empty'] },
         { id: 'a', name: 'dlSecFile', fields: ['sep', 'enc', 'csvTitle'] },
         { id: 'p', name: 'dlSecSheet', fields: ['orient', 'paper', 'foot'] },
     ];
@@ -152,7 +153,7 @@
         const edgeCss = (r, k) => { if (!grid) return ''; const e = grid.cell(r, idx[k]); let o = ''; ['top', 'right', 'bottom', 'left'].forEach((s) => { if (e[s]) o += `border-${s}:${CSS_LINE[e[s].st]} ${e[s].co};`; }); return o; };
         const selCls = (r, k) => (ui.sel && ui.sel(r, idx[k], rows.length) ? 'dl-sel' : '');
         const head = cols.map((c, i) => `<th data-r="0" data-c="${idx[i]}" class="${selCls(0, i)}" style="${P.fill ? `background:${P.fill};` : ''}color:${P.ink};font-weight:${P.bold ? 700 : 400};${cwStyle(i)}${edgeCss(0, i)}">${esc(c.label)}${format === 'xlsx' && P.filter ? '<b>▾</b>' : ''}</th>`).join('');
-        const body = rows.map((r, ri) => `<tr>${cols.map((c, i) => { const v = cols[i].num ? numberView(r[i], P) : { text: String(r[i] == null ? '' : r[i]), neg: false }; const cls = [format === 'xlsx' && kind === 'flex' && P.keyFill && i === 0 ? 'dl-key' : '', selCls(ri + 1, i)].filter(Boolean).join(' '); return `<td data-r="${ri + 1}" data-c="${idx[i]}"${cls ? ` class="${cls}"` : ''} style="${v.neg ? 'color:#c00000;' : (P.bodyInk ? `color:${P.bodyInk};` : '')}${P.zebra && ri % 2 === 1 ? `background:${P.zebra};` : ''}${cwStyle(i)}${edgeCss(ri + 1, i)}">${esc(v.text)}</td>`; }).join('')}</tr>`).join('');
+        const body = rows.map((r, ri) => `<tr>${cols.map((c, i) => { const shown = kind === 'analysis' && format === 'xlsx' && (r[i] === '—' || r[i] === '') ? (P.empty === 'blank' ? '' : (P.empty === 'zero' ? (cols[i].num ? '0' : '') : '—')) : r[i]; const v = cols[i].num ? numberView(shown, P) : { text: String(shown == null ? '' : shown), neg: false }; const cls = [format === 'xlsx' && kind === 'flex' && P.keyFill && i === 0 ? 'dl-key' : '', selCls(ri + 1, i)].filter(Boolean).join(' '); return `<td data-r="${ri + 1}" data-c="${idx[i]}"${cls ? ` class="${cls}"` : ''} style="${v.neg ? 'color:#c00000;' : (P.bodyInk ? `color:${P.bodyInk};` : '')}${P.zebra && ri % 2 === 1 ? `background:${P.zebra};` : ''}${cwStyle(i)}${edgeCss(ri + 1, i)}">${esc(v.text)}</td>`; }).join('')}</tr>`).join('');
         const titleRow = title ? `<tr><td class="dl-ttl" colspan="${cols.length || 1}"${P.titleInk ? ` style="color:${P.titleInk}"` : ''}>${esc(title)}</td></tr>` : '';
         if (format === 'pdf') {
             const ratio = P.orient === 'h' ? 'landscape' : 'portrait';
@@ -255,6 +256,7 @@
             dec: () => field('dec', T('dlDec'), seg('dec', [['screen', T('dlDecScreen')], [0, '0'], [1, '1'], [2, '2']])),
             miles: () => field('miles', T('dlMiles'), seg('miles', [[null, T('dlMilesAuto')], [true, T('dlMilesYes')], [false, T('dlMilesNo')]])),
             neg: () => field('neg', T('dlNeg'), seg('neg', [['normal', T('dlNegNormal')], ['rojo', T('dlNegRed')], ['par', T('dlNegPar')]])),
+            empty: () => field('empty', T('dlEmpty'), seg('empty', [['dash', T('dlEmptyDash')], ['blank', T('dlEmptyBlank')], ['zero', T('dlEmptyZero')]])),
             sep: () => field('sep', T('dlSep'), seg('sep', [[',', T('dlSepComma')], [';', T('dlSepSemi')], ['\t', T('dlSepTab')], ['|', T('dlSepPipe')]])),
             enc: () => field('enc', T('dlEnc'), seg('enc', [['bom', T('dlEncBom')], ['plain', T('dlEncPlain')]])),
             csvTitle: () => '',

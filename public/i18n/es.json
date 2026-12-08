@@ -2538,6 +2538,10 @@
     "dlNegNormal": "Normal",
     "dlNegRed": "En rojo",
     "dlNegPar": "Entre paréntesis",
+    "dlEmpty": "Celdas sin dato",
+    "dlEmptyDash": "Guion (—)",
+    "dlEmptyBlank": "Vacía",
+    "dlEmptyZero": "Cero",
     "dlSep": "Separador",
     "dlSepComma": "Coma",
     "dlSepSemi": "Punto y coma",
@@ -18084,6 +18088,10 @@
     "tabla_dl_miles": {
       "what": "Si los números llevan coma de miles: «Como siempre» los deja como vienen, «Con coma» siempre la pone y «Sin coma» la quita.",
       "example": "eliges Con coma y 12500 sale como 12,500."
+    },
+    "tabla_dl_empty": {
+      "what": "Qué lleva el Excel donde la pantalla muestra «—» (no hay dato): «Guion» pone «—» igual que la pantalla, «Vacía» deja la celda en blanco y «Cero» pone 0 en las columnas de números. Un guion es texto y no se puede sumar con «+» (SUMA y PROMEDIO lo ignoran): para fórmulas conviene «Vacía» o «Cero».",
+      "example": "vas a hacer cuentas con las columnas en Excel: eliges Vacía y las celdas sin dato quedan en blanco."
     },
     "tabla_dl_neg": {
       "what": "Cómo se ven los números negativos: normal (con signo menos), en rojo o entre paréntesis.",

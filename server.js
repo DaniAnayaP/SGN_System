@@ -9606,6 +9606,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         // columnas de comentarios: la pantalla manda cuáles son (commentCols = [{ at, col }]) y la llave de cada renglón (rowKeys); en el Excel va cada comentario completo (fecha, autor y texto)
         const cc = Array.isArray(body.commentCols) ? body.commentCols.slice(0, 20) : [];
         const rowKeys = Array.isArray(body.rowKeys) ? body.rowKeys : [];
+        cc.forEach((c) => { if (c && Number.isInteger(c.at) && c.at >= 0 && c.at < payload.columns.length) payload.columns[c.at].own = true; }); // la columna de comentarios tiene su propia celda en pantalla: sin guion en el Excel (aunque la pantalla no mande su clase)
         if (cc.length && rowKeys.length === payload.rows.length) {
             const valid = cc.map((c) => String(c && c.col)).filter((id) => anCommentColumn(analysis, id));
             const eid = Number(body.v) || 0;

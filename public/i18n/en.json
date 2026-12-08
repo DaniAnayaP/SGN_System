@@ -2539,6 +2539,10 @@
     "dlNegNormal": "Normal",
     "dlNegRed": "In red",
     "dlNegPar": "In parentheses",
+    "dlEmpty": "Cells with no data",
+    "dlEmptyDash": "Dash (—)",
+    "dlEmptyBlank": "Blank",
+    "dlEmptyZero": "Zero",
     "dlSep": "Separator",
     "dlSepComma": "Comma",
     "dlSepSemi": "Semicolon",
@@ -18084,6 +18088,10 @@
     "tabla_dl_miles": {
       "what": "Whether numbers carry a thousands comma: «As usual» leaves them as they come, «With comma» always adds it and «Without comma» removes it.",
       "example": "you choose With comma and 12500 comes out as 12,500."
+    },
+    "tabla_dl_empty": {
+      "what": "What the Excel holds where the screen shows «—» (no data): «Dash» writes «—» just like the screen, «Blank» leaves the cell empty and «Zero» writes 0 in number columns. A dash is text and cannot be added with «+» (SUM and AVERAGE ignore it): for formulas, «Blank» or «Zero» works better.",
+      "example": "you will do calculations on the columns in Excel: pick Blank and the cells with no data stay empty."
     },
     "tabla_dl_neg": {
       "what": "How negative numbers look: normal (with a minus sign), in red or in parentheses.",

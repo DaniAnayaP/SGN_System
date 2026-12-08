@@ -48,6 +48,20 @@ const ISO = /^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/;
 const toDate = (text) => { const m = ISO.exec(String(text)); return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4] || 0), Number(m[5] || 0))) : null; };
 const isDateFormat = (f) => f.nf === 'fcorta' || f.nf === 'flarga' || f.nf === 'hora';
 const nextTurn = () => new Promise((resolve) => setImmediate(resolve));
+// Las celdas sin dato (Daniel, 2026-12-08, «¿por qué el Excel trae celdas vacías si en el sistema aparece un guion?»): la pantalla pinta «—» donde no hay valor, y el Excel hace lo mismo por omisión.
+// «Mi personalización de Descarga» › «Celdas sin dato»: 'dash' = «—» (la omisión), 'blank' = vacías (como salía antes), 'zero' = 0 en las columnas de números (las de texto quedan vacías).
+// Las columnas de comentarios y de selección no llevan guion: tienen su propia celda en pantalla («＋ Agregar», «▾ Elegir») y en el Excel siguen como siempre.
+const EMPTY_MODES = ['dash', 'blank', 'zero'];
+const DASH = '—';
+const isEmptyCell = (v) => v === null || v === undefined || v === '';
+// ¿Es una columna de números? Lo que traen los datos (al menos 9 de cada 10 valores con dato son números) y, si ningún renglón trae dato, el tipo de la columna (consultada o agregada que no es de texto).
+function numericColumn(col, f, rows, i) {
+    if (col.own || col.text || col.group === 'reference' || col.fmt === 'texto' || isDateFormat(f)) return false;
+    let seen = 0; let numbers = 0;
+    for (let r = 0; r < rows.length && r < 200; r += 1) { const v = rows[r][i]; if (isEmptyCell(v)) continue; seen += 1; if (typeof v === 'number') numbers += 1; }
+    if (seen > 0) return numbers / seen >= 0.9;
+    return col.group === 'consulted' || col.group === 'added';
+}
 
 // Excel guarda 1,048,576 renglones por hoja (uno es el encabezado): si el análisis trae más, sigue en otra hoja («Análisis», «Análisis 2»…), cada una con su encabezado, su filtro y su formato.
 const MAX_SHEET_ROWS = 1048575;
@@ -87,6 +101,14 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
     const head0 = preset && preset.header ? preset.header : null; // el encabezado de la personalización (sin ella, el de siempre)
     const titleRows = brand ? xlsxBrand.rowsAbove(brand) : (preset && preset.title ? 1 : 0); // renglones arriba del encabezado: la marca de la compañía (con su título) o solo el título de la personalización
     const dateAt = fmts.map(isDateFormat);
+    // qué se escribe en la celda sin dato de cada columna (undefined = se deja vacía) y cuáles guiones van a la derecha (como los números de su columna, cuando la columna no trae alineación propia)
+    const emptyMode = preset && EMPTY_MODES.includes(preset.empty) ? preset.empty : 'dash';
+    const fillAt = columns.map((c, i) => {
+        if (emptyMode === 'blank' || c.own) return undefined;
+        if (emptyMode === 'dash') return DASH;
+        return numericColumn(c, fmts[i], rows, i) ? 0 : undefined;
+    });
+    const dashRightAt = columns.map((c, i) => fillAt[i] === DASH && !fmts[i].al && (dateAt[i] || numericColumn(c, fmts[i], rows, i)));
     // «Selección»: la celda de cada renglón lleva el color de la opción elegida (relleno suave y letra del color)
     const selCols = columns.map((c, i) => (c.opts && c.opts.length ? { i, byText: new Map(c.opts.map((o) => [o.t, SELECT_HEX[o.c]])) } : null)).filter(Boolean);
     const look = preset && preset.look ? preset.look : null; // colores de letra y renglones y ancho de columnas de la personalización de la descarga (null = como siempre)
@@ -141,7 +163,8 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         const from = p * sheetRows;
         const to = Math.min(rows.length, from + sheetRows);
         for (let n = from; n < to; n += 1) {
-            const row = sheet.addRow(rows[n].map((v, i) => (dateAt[i] && typeof v === 'string' ? toDate(v) || v : v)));
+            const row = sheet.addRow(rows[n].map((v, i) => (dateAt[i] && typeof v === 'string' ? toDate(v) || v : (fillAt[i] !== undefined && isEmptyCell(v) ? fillAt[i] : v))));
+            for (let i = 0; i < columns.length; i += 1) if (dashRightAt[i] && isEmptyCell(rows[n][i])) row.getCell(i + 1).alignment = { ...((sheetColumns[i].style && sheetColumns[i].style.alignment) || {}), horizontal: 'right' }; // el guion queda a la derecha, como los números de su columna
             if (look && look.zebra && (n - from) % 2 === 1) for (let i = 0; i < columns.length; i += 1) row.getCell(i + 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(look.zebra) } }; // renglones alternos (cebra)
             selCols.forEach(({ i, byText }) => { const hex = byText.get(rows[n][i]); if (hex) { const cell = row.getCell(i + 1); cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(soft(hex)) } }; cell.font = { bold: true, color: { argb: argb(hex) } }; } });
             if (grid) for (let i = 0; i < columns.length; i += 1) { const bd = DL.excelBorder(grid.cell(n - from + 1, i)); if (bd) row.getCell(i + 1).border = bd; }
@@ -173,7 +196,7 @@ const cleanClassBd = (raw) => {
 };
 const cleanColumn = (c) => {
     const x = c && typeof c === 'object' ? c : {};
-    return { cls: classKey(x.cls), ccolor: x.cls ? (classHex(x.color) || classHex(x.ccolor)) : null, label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options) };
+    return { cls: classKey(x.cls), ccolor: x.cls ? (classHex(x.color) || classHex(x.ccolor)) : null, label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options), group: ['reference', 'consulted', 'added'].includes(x.group) ? x.group : '', text: x.text === true, own: x.kind === 'comment' || x.kind === 'select' || x.own === true || (Array.isArray(x.opts || x.options) && (x.opts || x.options).length > 0) }; // group, text y own (comentarios y selección) dicen qué clase de columna es, para las celdas sin dato
 };
 // Lo que manda la pantalla, revisado: { columns, rows, title } o { error }.
 function cleanPayload(body) {

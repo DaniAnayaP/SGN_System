@@ -2562,7 +2562,7 @@ function buildAnalysisXlsx({ columns, trs }) {
     idx.forEach((i, pos) => { if (defs[i].kind === 'comment') commentCols.push({ at: pos, col: defs[i].id }); });
     const commentExtra = commentCols.length ? { commentCols, rowKeys: trs.map((tr) => (st.data.keys || [])[Number(tr.dataset.r)] || ''), v: st.extraction && !st.extraction.live ? st.extraction.id : 0, tz: new Date().getTimezoneOffset() } : {};
     const labelOf = (c) => c.label || (c.dim ? t(`main.regDim_${c.dim}`) : c.key);
-    return { url: `${API}/${st.id}/export-xlsx`, body: { ...lookDecBody(), columns: idx.map((i) => ({ label: labelOf(defs[i]), ff: defs[i].ff || null, fmt: defs[i].fmt || '', style: defs[i].style || null, decimals: Number.isInteger(defs[i].decimals) ? defs[i].decimals : null, opts: defs[i].options || null, cls: defs[i].cls || '', color: defs[i].color })), classBd: classBorders(), rows, ...totalsCalcsBody(columns.map((c) => c.key), columns.map((c, n) => String(n))), lang: lang(), ...commentExtra } };
+    return { url: `${API}/${st.id}/export-xlsx`, body: { ...lookDecBody(), columns: idx.map((i) => ({ label: labelOf(defs[i]), ff: defs[i].ff || null, fmt: defs[i].fmt || '', style: defs[i].style || null, decimals: Number.isInteger(defs[i].decimals) ? defs[i].decimals : null, opts: defs[i].options || null, cls: defs[i].cls || '', color: defs[i].color, group: defs[i].group || '', kind: defs[i].kind || '', text: defs[i].text === true })), classBd: classBorders(), rows, ...totalsCalcsBody(columns.map((c) => c.key), columns.map((c, n) => String(n))), lang: lang(), ...commentExtra } };
 }
 function ensureEmpty(tableId, span, key) {
     const tbody = tableOf(tableId).tBodies[0];
