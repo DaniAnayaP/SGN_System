@@ -1093,26 +1093,28 @@ function applySaasSidebarOrder(items, groupId, idToCatalogItemId) {
     return ordered;
 }
 
-// Menú por grupos (Daniel, 2026-12-07): dentro de «Servicio a Cliente» y de «Configuración SaaS» las pantallas se reparten en subgrupos que se abren y se cierran, para que la lista no sea tan larga.
+// Menú por grupos (Daniel, 2026-12-07): dentro de «Servicio a Cliente» (por etapas del cliente) y de «Configuración SaaS» las pantallas se reparten en subgrupos que se abren y se cierran, para que la lista no sea tan larga.
 // El reparto es fijo (aquí) y el subgrupo NO lleva permisos propios: cada pantalla sigue pidiendo su saasItemId, y un subgrupo sale solo si tiene al menos una pantalla visible para la cuenta.
 // `screens` usa los ids del catálogo (saasItemId, SaasAdminCatalog.js). El orden de los subgrupos se guarda en saas_master_order.subgroupsByGroup[grupo] (opcional: sin él, el de esta lista); el de las pantallas
 // de cada uno sale de saas_master_order.screensByGroup[grupo] (el mismo orden de siempre, filtrado por subgrupo), así lo que ya estaba guardado sigue valiendo. Árbol Maestro SaaS usa esta misma lista (Dashboard.saasSidebarSubgroups).
 const SAAS_SIDEBAR_SUBGROUPS = {
+    // Servicio a Cliente (Daniel, 2026-12-07): tres ETAPAS en el orden en que se trabaja a un cliente: preparar lo que se necesita antes de crearlo, configurarlo y darle seguimiento. Reemplazan a los tres subgrupos
+    // de ejemplo (sg-classification / sg-config / sg-implementation): sus ids ya no existen, así que un orden de subgrupos o un «abierto» guardado con ellos se ignora y la barra arranca en este orden de fábrica.
     customerService: [
         {
-            id: 'sg-classification', labelKey: 'menu.saasSgClassification',
-            abbrKeys: ['menu.saasSgClassificationAbbr1', 'menu.saasSgClassificationAbbr2', 'menu.saasSgClassificationAbbr3'],
-            screens: ['saas-clients', 'saas-plans', 'saas-business-sectors'],
+            id: 'sg-preparation', labelKey: 'menu.saasSgPreparation',
+            abbrKeys: ['menu.saasSgPreparationAbbr1'],
+            screens: ['saas-plans', 'saas-apps', 'saas-business-sectors', 'saas-master-permissions-tree'],
         },
         {
-            id: 'sg-config', labelKey: 'menu.saasSgConfig',
-            abbrKeys: ['menu.saasSgConfigAbbr1', 'menu.saasSgConfigAbbr2'],
-            screens: ['saas-apps', 'saas-master-permissions-tree', 'saas-client-logins'],
+            id: 'sg-client-config', labelKey: 'menu.saasSgClientConfig',
+            abbrKeys: ['menu.saasSgClientConfigAbbr1', 'menu.saasSgClientConfigAbbr2'],
+            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-training'],
         },
         {
-            id: 'sg-implementation', labelKey: 'menu.saasSgImplementation',
-            abbrKeys: ['menu.saasSgImplementationAbbr1', 'menu.saasSgImplementationAbbr2', 'menu.saasSgImplementationAbbr3'],
-            screens: ['saas-support', 'saas-expansions', 'saas-training', 'saas-implementations'],
+            id: 'sg-followup', labelKey: 'menu.saasSgFollowup',
+            abbrKeys: ['menu.saasSgFollowupAbbr1', 'menu.saasSgFollowupAbbr2'],
+            screens: ['saas-support', 'saas-expansions'],
         },
     ],
     // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
@@ -1173,7 +1175,9 @@ function getSidebarOpenSubgroups() {
     let ids = [];
     try {
         const raw = JSON.parse(localStorage.getItem(sidebarSubgroupsStorageKey()) || '[]');
-        if (Array.isArray(raw)) ids = raw.filter((id) => typeof id === 'string');
+        // Solo los ids que existen hoy: los de subgrupos que ya no existen (p. ej. los tres de antes de las etapas) se descartan en vez de quedarse guardados para siempre.
+        const known = new Set(Object.values(SAAS_SIDEBAR_SUBGROUPS).flat().map((def) => def.id));
+        if (Array.isArray(raw)) ids = raw.filter((id) => typeof id === 'string' && known.has(id));
     } catch { /* sin almacenamiento o dato dañado: todos cerrados */ }
     sidebarOpenSubgroups = new Set(ids);
     return sidebarOpenSubgroups;
@@ -1855,7 +1859,7 @@ function buildSubmenu(items) {
     const ul = document.createElement('ul');
     ul.className = 'sub-menu';
     items.forEach((item) => {
-        // Un subgrupo (Servicio a Cliente › Clasificación de clientes…): botón que abre y cierra sus pantallas.
+        // Un subgrupo (Servicio a Cliente › Preparación de clientes…): botón que abre y cierra sus pantallas.
         if (item.subgroup) { ul.appendChild(buildSubmenuGroup(item)); return; }
         const li = document.createElement('li');
         if (item.addNew) li.classList.add('sub-menu-add'); // «＋ Agregar nuevo …»: opción con borde punteado dentro del desplegable
@@ -2662,7 +2666,7 @@ function wireMenuInteractions() {
         });
     });
 
-    // Subgrupos (Servicio a Cliente › Clasificación de clientes…): cada uno abre y cierra solo; pueden quedar varios abiertos. stopPropagation: el clic NO debe llegar a Servicio a Cliente
+    // Subgrupos (Servicio a Cliente › Preparación de clientes…): cada uno abre y cierra solo; pueden quedar varios abiertos. stopPropagation: el clic NO debe llegar a Servicio a Cliente
     // (su clic cierra el desplegable entero ni al acordeón de los demás).
     document.querySelectorAll('#menu-mount .sub-menu-group-toggle').forEach((btn) => {
         btn.addEventListener('click', (event) => {
@@ -2897,7 +2901,7 @@ function buildSidebarFlyoutPanel(title, subMenuEl, depth, anchorRect, gap, secti
     const currentPage = window.location.pathname.split('/').pop();
     const ul = document.createElement('ul');
     ul.className = 'sidebar-flyout-list';
-    // Subgrupos (Servicio a Cliente › Clasificación de clientes…): en la lista de la barra cerrada salen como un encabezado con una línea fina encima y sus pantallas debajo (estén abiertos o cerrados en
+    // Subgrupos (Servicio a Cliente › Preparación de clientes…): en la lista de la barra cerrada salen como un encabezado con una línea fina encima y sus pantallas debajo (estén abiertos o cerrados en
     // la barra abierta); al pasar el mouse por una pantalla, el tooltip dice «pantalla · subgrupo».
     const flyoutEntries = [];
     [...subMenuEl.children].forEach((sourceLi) => {

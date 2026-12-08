@@ -278,17 +278,14 @@
     "customerService": "Customer Service",
     "customerServiceAbbr1": "Cust. Service",
     "customerServiceAbbr2": "Service",
-    "saasSgClassification": "Client classification",
-    "saasSgClassificationAbbr1": "Client classif.",
-    "saasSgClassificationAbbr2": "Classification",
-    "saasSgClassificationAbbr3": "Classif.",
-    "saasSgConfig": "Client setup",
-    "saasSgConfigAbbr1": "Cl. setup",
-    "saasSgConfigAbbr2": "Setup",
-    "saasSgImplementation": "Client implementation",
-    "saasSgImplementationAbbr1": "Client implem.",
-    "saasSgImplementationAbbr2": "Implementation",
-    "saasSgImplementationAbbr3": "Implem.",
+    "saasSgPreparation": "Client preparation",
+    "saasSgPreparationAbbr1": "Preparation",
+    "saasSgClientConfig": "Client setup",
+    "saasSgClientConfigAbbr1": "Cl. setup",
+    "saasSgClientConfigAbbr2": "Setup",
+    "saasSgFollowup": "Client follow-up",
+    "saasSgFollowupAbbr1": "Follow-up",
+    "saasSgFollowupAbbr2": "Follow.",
     "saasSgAccess": "Access and team",
     "saasSgAccessAbbr1": "Access & team",
     "saasSgAccessAbbr2": "Access",
@@ -23637,11 +23634,11 @@
     },
     "sidebarSubgroup": {
       "what": "This is a group of screens inside the section. One click opens or closes it; you can leave several open at once and the menu remembers which ones you left open. The number is how many screens it holds; if the group is closed and a colored dot shows, the screen you have open is inside it.",
-      "example": "in Customer Service you open \"Client implementation\" to see Support, Expansions, Training sessions and Implementations, and close it when you no longer need it."
+      "example": "in Customer Service you open \"Follow-up\" to see Support and Expansions, and close it when you no longer need it."
     },
     "saasSubgroupRow": {
       "what": "This is a group of sidebar screens. It only groups them: it has no Status or permissions of its own, each screen inside keeps its own. Drag it to change the order of the groups; drag the screens inside to order them within their group.",
-      "example": "you move \"Client setup\" above \"Client classification\" and, once saved, the sidebar shows them in that order."
+      "example": "you move \"Client follow-up\" above \"Client preparation\" and, once saved, the sidebar shows them in that order."
     },
     "genericActions": {
       "what": "This is where the buttons to edit, delete, or do something else with this record live.",

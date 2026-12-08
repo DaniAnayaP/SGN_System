@@ -249,7 +249,7 @@ const SAAS_LEVEL_BADGES = {
     // treats it (buildLevelBadgeCtx('icono'), never
     // buildFixedClassificationCtx).
     icono: { labelKey: 'admin.masterTreeLevelIcono', color: '#B3261E' },
-    // Menú por grupos: un subgrupo de la barra lateral (Clasificación de clientes…) entre el grupo y sus pantallas; solo agrupa, no tiene Estatus ni permisos propios.
+    // Menú por grupos: un subgrupo de la barra lateral (Preparación de clientes…) entre el grupo y sus pantallas; solo agrupa, no tiene Estatus ni permisos propios.
     subgrupo: { labelKey: 'admin.saasLevelSubgroup', color: '#0F766E' },
 };
 // The real 13 Control Interno columns every "class-control-interno" block
