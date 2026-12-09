@@ -40,6 +40,7 @@ const TABLES = {
     // Organización de cada cliente
     cost_centers: { action: WIPE, group: 'organization' },
     client_sites: { action: WIPE, group: 'organization' },
+    client_site_aliases: { action: WIPE, group: 'organization' }, // la Relación de Sitios (abreviaturas de los reportes de cada cliente, 2026-12-08)
     // Punto Venta: los tickets cargados y sus renglones son datos de captura del cliente
     pos_sales: { action: WIPE, group: 'captures' },
     pos_sale_lines: { action: WIPE, group: 'captures' },
