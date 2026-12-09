@@ -44,6 +44,16 @@ function cleanClassBorders(raw) {
     });
     return out;
 }
+// El color de la LETRA de la franja de cada clasificación (Daniel, 2026-12-09, «el color de la clasificación, la letra de la clasificación»): { nombre → #rrggbb }; sin entrada = automática (el mismo color de la clasificación).
+function cleanClassText(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    Object.keys(raw).slice(0, 100).forEach((k) => {
+        const name = classFold(k); const hex = String(raw[k] == null ? '' : raw[k]);
+        if (name && /^#[0-9a-fA-F]{6}$/.test(hex)) out[name] = hex.toLowerCase();
+    });
+    return out;
+}
 // El formato que la persona le dio a cada columna (número, estilo de celdas, encabezado: el mismo de Registros Información), revisado.
 function cleanLooks(raw) {
     const out = {};
@@ -255,7 +265,7 @@ function normalizeV2(src, registryKeys) {
     const registries = [...new Set([baseRegistry, ...baseFiles.map((f) => f.registry), ...columns.map((c) => c.registry)])].filter((k) => k !== analysisList.LIST_KEY && !analysisLinks.isKey(k)); // la lista no es un registro: no se lee de la base ni cuenta como «archivo que usa el análisis»; tampoco otro análisis (eso se ve con analysisLinks.idsOf)
     const siteSystem = cleanSiteSystem(src.siteSystem, [baseRegistry, ...baseFiles.map((f) => f.registry)]);
     const systemFilters = cleanSystemFilters(src.systemFilters, baseCols, !!siteSystem);
-    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(multi ? { baseFiles, baseMode: src.baseMode === 'intersect' ? 'intersect' : 'union', baseOrigin: src.baseOrigin !== false } : {}), ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), ...(siteSystem ? { siteSystem } : {}), ...(systemFilters ? { systemFilters } : {}), filters: { unidades: [], categorias: [], codigos: [] } } };
+    return { design: { legacy: false, baseRegistry, base, dedupe, columns, registries, ...(multi ? { baseFiles, baseMode: src.baseMode === 'intersect' ? 'intersect' : 'union', baseOrigin: src.baseOrigin !== false } : {}), ...(list ? { list } : {}), reference: [], consulted: [], added: addedChecked.added, looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), classText: cleanClassText(src.classText), layout: cleanLayout(src.layout), ...(siteSystem ? { siteSystem } : {}), ...(systemFilters ? { systemFilters } : {}), filters: { unidades: [], categorias: [], codigos: [] } } };
 }
 // El diseño que manda la pantalla, revisado y limpio. registryKeys = los registros que se pueden usar. Devuelve { design } o { error, field }.
 function normalizeDesign(raw, registryKeys) {
@@ -264,7 +274,7 @@ function normalizeDesign(raw, registryKeys) {
     if (src.baseRegistry && src.legacy !== true) return normalizeV2(src, registryKeys);
     const legacy = normalizeLegacy(src, registryKeys);
     if (legacy.error) return legacy;
-    return { design: { ...legacy.design, ...legacyAsV2(legacy.design), looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), layout: cleanLayout(src.layout), legacy: true } };
+    return { design: { ...legacy.design, ...legacyAsV2(legacy.design), looks: cleanLooks(src.looks), classBorders: cleanClassBorders(src.classBorders), classText: cleanClassText(src.classText), layout: cleanLayout(src.layout), legacy: true } };
 }
 const isV2 = (design) => !!(design && design.baseRegistry && design.legacy !== true);
 
@@ -307,4 +317,4 @@ function buildExtraction(design, sources, { maxRows = MAX_ROWS } = {}) {
     ]);
     return { columns, rows, truncated };
 }
-module.exports = { SITE_SYSTEM_KEY, cleanSiteSystem, cleanSystemFilters, cleanClassBorders, classFold, cleanLayout, FORMATS, CLASS_COLOR_COUNT, REFERENCE_DIMS, KEY_DIMS, AGGS, AGGS2, MAX_ROWS, MAX_CONSULTED, MAX_COLUMNS, normalizeDesign, normalizeStyle, isV2, periodsNeeded, buildExtraction, aggregate, keyOf, cleanText, periodColKey, cleanLooks, LOOK_KEY_RE };
+module.exports = { SITE_SYSTEM_KEY, cleanSiteSystem, cleanSystemFilters, cleanClassBorders, cleanClassText, classFold, cleanLayout, FORMATS, CLASS_COLOR_COUNT, REFERENCE_DIMS, KEY_DIMS, AGGS, AGGS2, MAX_ROWS, MAX_CONSULTED, MAX_COLUMNS, normalizeDesign, normalizeStyle, isV2, periodsNeeded, buildExtraction, aggregate, keyOf, cleanText, periodColKey, cleanLooks, LOOK_KEY_RE };

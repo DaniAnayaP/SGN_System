@@ -7841,6 +7841,16 @@
     "fmtBdClsNote": "Vale para sus {n} columnas: el borde es del bloque completo.",
     "fmtBdAlso": "Aplicar también a",
     "fmtBdAlsoAll": "Todas",
+    "fmtLookClsTitle": "Colores y bordes de la clasificación «{name}»",
+    "fmtOpenClassLook": "Colores y bordes de la clasificación «{name}»",
+    "fmtLookClsNote": "Vale para sus {n} columnas y para todos los que ven el análisis. El borde es del bloque completo.",
+    "fmtLookTitle": "Colores de la clasificación",
+    "fmtLookColor": "Color",
+    "fmtLookInk": "Letra",
+    "fmtLookAuto": "Automática (el color de la clasificación)",
+    "anBordesClasificacion": "Bordes de la clasificación",
+    "anColorClasificacion": "Color de la clasificación",
+    "anLetraClasificacion": "Letra de la clasificación",
     "regBordesClasificacion": "Contorno de la clasificación",
     "fmtBdClear": "Quitar bordes",
     "fmtOpenClass": "Bordes de la clasificación «{name}»",
@@ -19478,6 +19488,22 @@
     "flexFormato_bdColor": {
       "what": "El color de la línea del borde. En una clasificación, «Color de la clasificación» usa el mismo color de su banda.",
       "example": "bordes en rojo para resaltar una columna importante."
+    },
+    "regFormatoClaseLook": {
+      "what": "Los colores y los bordes de toda una clasificación, desde su franja. «Color» cambia el color de la clasificación (su franja y el punto que ves en el selector de clasificación); «Letra» cambia solo el color del nombre en la franja, y en «Automática» usa el mismo color de la clasificación. Más abajo están los bordes del bloque completo. Lo que marques en «Aplicar también a» recibe lo mismo que cambies. Se guarda para todos los que ven el análisis y baja así al Excel.",
+      "example": "Franja «GBT» › ⋮ › Letra › blanca"
+    },
+    "flexFormato_look": {
+      "what": "El color de la clasificación y el color de la letra de su franja.",
+      "example": "franja azul con letra blanca para que resalte."
+    },
+    "flexFormato_lookColor": {
+      "what": "El color de la clasificación: pinta su franja, el color de sus bordes «Color de la clasificación» y su punto en el selector. Elige uno de la paleta o el círculo de colores para otro.",
+      "example": "cambiar una clasificación de morado a verde."
+    },
+    "flexFormato_lookInk": {
+      "what": "El color de la letra con que se escribe el nombre en la franja. «Automática» (el círculo rayado) usa el mismo color de la clasificación; elige negro, blanco, gris u otro.",
+      "example": "letra negra sobre una franja de color claro."
     },
     "flexFormato_bdMore": {
       "what": "Muestra u oculta las opciones de estilo y color de la línea del borde.",

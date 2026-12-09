@@ -31,7 +31,7 @@ const fold = (v) => manual.fold(v);
 const classFold = (v) => String(v == null ? '' : v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').slice(0, 80);
 const CLASS_PALETTE = ['#3f78ad', '#b23fb8', '#2b8456', '#b57a05', '#4f58c2', '#c4473a'];
 // La franja de clasificación (Daniel, 2026-12-09, «que baje la franja»): los tramos de columnas seguidas de una misma clasificación { key, c1, c2, label, hex } (columnas desde 0); las que no tienen clasificación quedan fuera.
-function classBandsOf(columns, labelOf, hexOf) {
+function classBandsOf(columns, labelOf, hexOf, textOf) {
     const bands = [];
     columns.forEach((c, i) => {
         const label = String(labelOf(c) || '').trim().slice(0, 80);
@@ -39,7 +39,7 @@ function classBandsOf(columns, labelOf, hexOf) {
         const key = classFold(label);
         const last = bands[bands.length - 1];
         if (last && last.key === key && last.c2 === i - 1) last.c2 = i;
-        else bands.push({ key, c1: i, c2: i, label, hex: hexOf(c) });
+        else bands.push({ key, c1: i, c2: i, label, hex: hexOf(c), tc: textOf ? textOf(c) : null });
     });
     return bands;
 }
@@ -51,7 +51,7 @@ function writeClassBand(sheet, ncols, bands) {
         const rgb = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
         const dark = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 160;
         for (let c = b.c1; c <= b.c2; c += 1) {
-            row.getCell(c + 1).style = { font: { bold: true, color: { argb: dark ? 'FFFFFFFF' : 'FF1F1F1F' } }, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${hex.slice(1).toUpperCase()}` } }, alignment: { horizontal: 'center', vertical: 'middle' } };
+            row.getCell(c + 1).style = { font: { bold: true, color: { argb: /^#[0-9a-f]{6}$/i.test(b.tc || '') ? `FF${b.tc.slice(1).toUpperCase()}` : (dark ? 'FFFFFFFF' : 'FF1F1F1F') } }, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${hex.slice(1).toUpperCase()}` } }, alignment: { horizontal: 'center', vertical: 'middle' } };
         }
         row.getCell(b.c1 + 1).value = b.label;
         if (b.c2 > b.c1) sheet.mergeCells(row.number, b.c1 + 1, row.number, b.c2 + 1);

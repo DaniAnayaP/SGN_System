@@ -100,7 +100,7 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
     }
     const head0 = preset && preset.header ? preset.header : null; // el encabezado de la personalización (sin ella, el de siempre)
     const titleRows = brand ? xlsxBrand.rowsAbove(brand) : (preset && preset.title ? 1 : 0); // renglones arriba del encabezado: la marca de la compañía (con su título) o solo el título de la personalización
-    const classBands = !preset || preset.cband !== false ? flexExcel.classBandsOf(columns, (c) => c.clsName || c.cls, (c) => c.ccolor) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
+    const classBands = !preset || preset.cband !== false ? flexExcel.classBandsOf(columns, (c) => c.clsName || c.cls, (c) => c.ccolor, (c) => c.ctc) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
     const bandRows = classBands.length ? 1 : 0;
     const dateAt = fmts.map(isDateFormat);
     // qué se escribe en la celda sin dato de cada columna (undefined = se deja vacía) y cuáles guiones van a la derecha (como los números de su columna, cuando la columna no trae alineación propia)
@@ -199,7 +199,7 @@ const cleanClassBd = (raw) => {
 };
 const cleanColumn = (c) => {
     const x = c && typeof c === 'object' ? c : {};
-    return { cls: classKey(x.cls), clsName: x.cls ? String(x.cls).trim().slice(0, 80) : '', ccolor: x.cls ? (classHex(x.color) || classHex(x.ccolor)) : null, label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options), group: ['reference', 'consulted', 'added'].includes(x.group) ? x.group : '', text: x.text === true, own: x.kind === 'comment' || x.kind === 'select' || x.own === true || (Array.isArray(x.opts || x.options) && (x.opts || x.options).length > 0) }; // group, text y own (comentarios y selección) dicen qué clase de columna es, para las celdas sin dato
+    return { cls: classKey(x.cls), clsName: x.cls ? String(x.cls).trim().slice(0, 80) : '', ccolor: x.cls ? (classHex(x.color) || classHex(x.ccolor)) : null, ctc: x.cls && typeof x.ctc === 'string' && HEX.test(x.ctc) ? x.ctc.toLowerCase() : null, label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options), group: ['reference', 'consulted', 'added'].includes(x.group) ? x.group : '', text: x.text === true, own: x.kind === 'comment' || x.kind === 'select' || x.own === true || (Array.isArray(x.opts || x.options) && (x.opts || x.options).length > 0) }; // group, text y own (comentarios y selección) dicen qué clase de columna es, para las celdas sin dato
 };
 // Lo que manda la pantalla, revisado: { columns, rows, title } o { error }.
 function cleanPayload(body) {

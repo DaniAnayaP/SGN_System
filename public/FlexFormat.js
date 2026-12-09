@@ -276,7 +276,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         const esc = escDefault;
         // Modo ayuda: cada botón del cuadro se explica solo (si no, todos dirían lo mismo que el cuadro entero); la clave sale de la acción del botón
         const HELP_BY_ACT = [[/^(b|i|u|hb)$/, 'fontStyle'], [/^dec[+-]$/, 'decimals'], [/^miles$/, 'thousands'], [/^h?va-/, 'alignV'], [/^h?wrap$/, 'wrap'], [/^h?al-/, 'alignH'], [/^bd-open$/, 'borders'], [/^bd-q-/, 'bdQuick'], [/^bd-s-/, 'bdSide'],
-            [/^bd-st-/, 'bdStyle'], [/^bd-co-/, 'bdColor'], [/^bd-more$/, 'bdMore'], [/^(fill|ink|hfill|hink)(-c)?$/, null], [/^close$/, 'close'], [/^clear$/, 'clear'], [/^collapse$/, 'collapse'], [/^nf$/, 'numberFormat']];
+            [/^bd-st-/, 'bdStyle'], [/^lk-cc/, 'lookColor'], [/^lk-tc/, 'lookInk'], [/^bd-co-/, 'bdColor'], [/^bd-more$/, 'bdMore'], [/^(fill|ink|hfill|hink)(-c)?$/, null], [/^close$/, 'close'], [/^clear$/, 'clear'], [/^collapse$/, 'collapse'], [/^nf$/, 'numberFormat']];
         const hk = (act) => {
             const hit = HELP_BY_ACT.find(([re]) => re.test(act));
             if (!hit) return '';
@@ -289,7 +289,7 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
         };
         // «Otro color» (Daniel, 2026-11-28): un círculo arcoíris como los demás (el selector del navegador va escondido adentro); si el color elegido no es de la paleta, el círculo se pinta de ese color y queda marcado
         const isCustomColor = (list, cur) => !!cur && !list.some((c) => String(c).toLowerCase() === String(cur).toLowerCase());
-        const swatches = (act, list, cur, label) => `<span class="reg-fm-sw"><span class="reg-fm-lab">${esc(label)}</span><button type="button" class="reg-fm-none" data-fm="${act}" data-v=""${hk(act)} aria-pressed="${!cur}" title="${esc(T('main.fmtNone'))}" aria-label="${esc(label)}: ${esc(T('main.fmtNone'))}"></button>${list.map((c) => `<button type="button" data-fm="${act}" data-v="${c}"${hk(act)} style="background:${c}" aria-pressed="${cur === c}" aria-label="${esc(label)}: ${c}"></button>`).join('')}<label class="reg-fm-custom${isCustomColor(list, cur) ? ' is-on' : ''}"${hk(act)}${isCustomColor(list, cur) ? ` style="background:${esc(cur)}"` : ''} title="${esc(label)}: ${esc(T('main.fmtMoreColors'))}"><input type="color" data-fm="${act}-c"${hk(act)} value="${cur || '#d96ecf'}" aria-label="${esc(label)}: ${esc(T('main.fmtMoreColors'))}"></label></span>`;
+        const swatches = (act, list, cur, label, noNone, noneLabel) => `<span class="reg-fm-sw"><span class="reg-fm-lab">${esc(label)}</span>${noNone ? '' : `<button type="button" class="reg-fm-none" data-fm="${act}" data-v=""${hk(act)} aria-pressed="${!cur}" title="${esc(noneLabel || T('main.fmtNone'))}" aria-label="${esc(label)}: ${esc(noneLabel || T('main.fmtNone'))}"></button>`}${list.map((c) => `<button type="button" data-fm="${act}" data-v="${c}"${hk(act)} style="background:${c}" aria-pressed="${cur === c}" aria-label="${esc(label)}: ${c}"></button>`).join('')}<label class="reg-fm-custom${isCustomColor(list, cur) ? ' is-on' : ''}"${hk(act)}${isCustomColor(list, cur) ? ` style="background:${esc(cur)}"` : ''} title="${esc(label)}: ${esc(T('main.fmtMoreColors'))}"><input type="color" data-fm="${act}-c"${hk(act)} value="${cur || '#d96ecf'}" aria-label="${esc(label)}: ${esc(T('main.fmtMoreColors'))}"></label></span>`;
         const toggle = (act, on, label, inner) => `<button type="button" class="reg-fm-ic" data-fm="${act}"${hk(act)} aria-pressed="${on}" title="${esc(label)}" aria-label="${esc(label)}">${inner}</button>`;
         // ---- el menú de bordes (el ▦ de «Celdas», o el de una clasificación): lados, todo el cuadro, interior y, en «Más bordes…», estilo y color ----
         const isCls = opts.mode === 'borders';
@@ -346,11 +346,20 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
             const allOn = a.items.every((it) => it.on);
             return `<div class="reg-fm-also" role="group" aria-label="${esc(T('main.fmtBdAlso'))}" data-help-key="flexFormato_bdAlso"><span class="reg-fm-lab">${esc(T('main.fmtBdAlso'))}</span><div class="reg-fm-r">${a.items.map((it) => `<button type="button" class="reg-fm-ch" data-fm="also:${esc(it.key)}" data-help-key="flexFormato_bdAlso" aria-pressed="${!!it.on}"><span class="reg-fm-cdot" style="background:${esc(it.color || '#8a3590')};display:inline-block;margin-right:.3rem"></span>${esc(it.label)}</button>`).join('')}<button type="button" class="reg-fm-ch" data-fm="also-all" data-help-key="flexFormato_bdAlso" aria-pressed="${allOn}">${esc(T('main.fmtBdAlsoAll'))}</button></div></div>`;
         };
+        // «Colores» de una CLASIFICACIÓN (Daniel, 2026-12-09, «el color de la clasificación, la letra de la clasificación»): su color y el de la letra de su franja.
+        // opts.look = { color: '#rrggbb', tc: '#rrggbb' | null, palette: [...], onColor(hex), onText(hex | null) }; el que abre el cuadro guarda y repinta la franja al momento.
+        const LK_INKS = ['#111111', '#ffffff', '#6b7280'];
+        const lookPanel = () => {
+            const k = opts.look;
+            if (!isCls || !k) return '';
+            const cc = String(k.color || '').toLowerCase(); const tc = k.tc ? String(k.tc).toLowerCase() : '';
+            return `<div class="reg-fm-look" role="group" aria-label="${esc(T('main.fmtLookTitle'))}" data-help-key="flexFormato_look">${swatches('lk-cc', k.palette || [], cc, T('main.fmtLookColor'), true)}${swatches('lk-tc', LK_INKS, tc, T('main.fmtLookInk'), false, T('main.fmtLookAuto'))}</div>`;
+        };
         const extraNode = opts.extra ? opts.extra({ close: closeMenu, patch: (p) => change(p), get: () => ({ ...state.f }) }) : null; // secciones propias de la pantalla (se arman una vez y se vuelven a poner en cada dibujo)
         const draw = () => {
             const f = state.f;
             if (isCls) { // el de una CLASIFICACIÓN: solo sus bordes (del bloque completo)
-                box.innerHTML = `<div class="reg-fm-head"><div class="reg-fm-ttl"><b>${esc(opts.title)}</b>${opts.subtitle ? `<small class="reg-fm-sub">${esc(opts.subtitle)}</small>` : ""}</div><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ? '<div data-fm-extra></div>' : ''}${bdPanel()}${alsoRow()}
+                box.innerHTML = `<div class="reg-fm-head"><div class="reg-fm-ttl"><b>${esc(opts.title)}</b>${opts.subtitle ? `<small class="reg-fm-sub">${esc(opts.subtitle)}</small>` : ""}</div><button type="button" class="reg-fm-x" data-fm="close" data-help-key="flexFormato_close" aria-label="${esc(T('main.regCancel'))}">×</button></div>${extraNode ? '<div data-fm-extra></div>' : ''}${lookPanel()}${bdPanel()}${alsoRow()}
                 <div class="reg-fm-foot"><button type="button" class="reg-fm-clear" data-fm="clear" data-help-key="flexFormato_bdClear">${esc(T('main.fmtBdClear'))}</button><span class="reg-fm-note">${esc(opts.note || '')}</span></div>`;
                 if (extraNode) { const slot = box.querySelector('[data-fm-extra]'); if (slot) slot.appendChild(extraNode); } // «Para todos / Solo para mí» de las tablas de las pantallas
                 return;
@@ -388,6 +397,14 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
                 draw();
                 return;
             }
+            if (act === 'lk-cc' || act === 'lk-tc') { // el color de la clasificación o el de su letra («Automática» = sin color propio)
+                const k = opts.look; if (!k) return;
+                const v = b.dataset.v || '';
+                if (act === 'lk-cc') { if (!v) return; k.color = v; opts.clsColor = v; if (k.onColor) k.onColor(v); }
+                else { k.tc = v || null; if (k.onText) k.onText(k.tc); }
+                draw();
+                return;
+            }
             if (act.startsWith('bd-')) { bdAct(act); return; }
             if (act === 'close') { closeMenu(); return; }
             if (act === 'clear') { state.f = opts.typed && f.type ? { type: f.type } : {}; opts.onChange({ ...state.f }); draw(); return; } // «Quitar formato» no quita el tipo de dato: el tipo es cómo se lee, no cómo se ve
@@ -405,6 +422,13 @@ const HEAD_KEYS = ['background-color', 'color', 'font-weight', 'vertical-align',
             const el = event.target;
             if (!el.dataset || !el.dataset.fm) return;
             if (el.dataset.fm === 'nf') { const v = el.value; change({ nf: v === 'general' ? null : v, dec: v === 'general' || ['fcorta', 'flarga', 'hora', 'fraccion'].includes(v) ? null : (v === 'porcentaje' ? 0 : 2), miles: v === 'numero' ? (state.f.miles || null) : null }); return; }
+            if (el.dataset.fm === 'lk-cc-c' || el.dataset.fm === 'lk-tc-c') { // «Otro color» de la clasificación o de su letra
+                const k = opts.look; if (!k) return;
+                const v = String(el.value || '').toLowerCase();
+                if (el.dataset.fm === 'lk-cc-c') { k.color = v; opts.clsColor = v; if (k.onColor) k.onColor(v); } else { k.tc = v; if (k.onText) k.onText(v); }
+                draw();
+                return;
+            }
             if (/-c$/.test(el.dataset.fm)) change({ [el.dataset.fm.slice(0, -2)]: el.value });
         });
         setTimeout(() => { document.addEventListener('mousedown', onOutside, true); document.addEventListener('keydown', onKey, true); }, 0);

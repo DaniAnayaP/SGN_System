@@ -2457,6 +2457,43 @@ function saveClassBorders(name, bd) {
         } catch (err) { Dashboard.showToast(t('main.fmtSaveError'), 'error'); }
     }, 350));
 }
+// ---- el COLOR y la LETRA de cada clasificación (Daniel, 2026-12-09, «Sí a las recomendaciones»): desde el ⋮ de su franja. El color va en las columnas del diseño (la franja y el selector de clasificación lo leen de ahí) y la letra en design.classText ----
+const classText = () => { const d = st.analysis && st.analysis.design; if (d && !d.classText) d.classText = {}; return (d && d.classText) || {}; };
+const designColumnLists = (d) => (d ? ['columns', 'consulted', 'added'].flatMap((k) => (Array.isArray(d[k]) ? d[k] : [])) : []);
+// el color VIGENTE de una clasificación: el del diseño de hoy (así una versión vieja también lo muestra); si el diseño ya no la trae, el que traía la columna
+const bandColorOf = (cls, own) => {
+    const key = foldCls(cls);
+    const hit = key ? designColumnLists(st.analysis && st.analysis.design).find((c) => c && c.cls && foldCls(c.cls) === key && window.AnalysisKit.hasClassColor(c.color)) : null;
+    return hit ? hit.color : own;
+};
+const bandTextOf = (cls) => classText()[foldCls(cls)] || null;
+// pone el color y/o la letra en lo que ya está en pantalla (columnas, diseño que se está editando, franja) sin volver a leer el análisis
+function setClassLookLocal(name, patch) {
+    const key = foldCls(name);
+    if (patch.color !== undefined) [...designColumnLists(st.analysis && st.analysis.design), ...designColumnLists(st.design), ...((st.data && st.data.columns) || [])].forEach((c) => { if (c && c.cls && foldCls(c.cls) === key) c.color = patch.color; });
+    if (patch.tc !== undefined) [st.analysis && st.analysis.design, st.design].forEach((d) => { if (!d) return; d.classText = d.classText || {}; if (patch.tc) d.classText[key] = patch.tc; else delete d.classText[key]; });
+    (st.classGroups || new Map()).forEach((n, groupKey) => {
+        if (foldCls(n) !== key || !Dashboard.setColumnClassMeta) return;
+        const own = ((st.data && st.data.columns) || []).find((c) => c.cls && foldCls(c.cls) === key);
+        Dashboard.setColumnClassMeta(groupKey, n, window.AnalysisKit.classColor(bandColorOf(n, own ? own.color : 0)), bandTextOf(n));
+    });
+    if (Dashboard.restyleClassBands) Dashboard.restyleClassBands(tableOf(FILE_TABLE));
+    if (patch.color !== undefined && typeof renderDesign === 'function') renderDesign(); // los puntos de color de «Relación de Consultas» siguen al color nuevo
+}
+const clTimers = new Map();
+function saveClassLook(name, patch) {
+    const key = foldCls(name);
+    const prev = clTimers.get(key);
+    if (prev) clearTimeout(prev.timer);
+    const merged = { ...((prev && prev.patch) || {}), ...patch }; // varios cambios seguidos (color y letra) viajan juntos
+    clTimers.set(key, { patch: merged, timer: setTimeout(async () => {
+        clTimers.delete(key);
+        try {
+            const res = await fetch(`${API}/${st.id}/format/class-look`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, ...merged }) });
+            if (!res.ok) throw new Error('save failed');
+        } catch (err) { Dashboard.showToast(t('main.fmtSaveError'), 'error'); }
+    }, 350) });
+}
 function openClassBorders(anchor, name) {
     const FF = window.FlexFormat; const key = foldCls(name);
     const cols = (st.data && st.data.columns) || [];
@@ -2469,9 +2506,23 @@ function openClassBorders(anchor, name) {
     const refresh = () => { const tb = tableOf(FILE_TABLE); if (tb && tb.__fmBd) tb.__fmBd.refresh(); };
     const apply = (n, bd) => { const cb = classBorders(); if (bd) cb[foldCls(n)] = bd; else delete cb[foldCls(n)]; saveClassBorders(n, bd); };
     let latest = classBorders()[key] || null;
+    const asColor = (hex) => { const i = CLASS_COLORS.indexOf(String(hex).toLowerCase()); return i >= 0 ? i : String(hex).toLowerCase(); }; // un color de la paleta se guarda como su número, otro como #rrggbb
+    const targets = () => [name, ...items.filter((i) => i.on).map((i) => i.name)]; // esta clasificación y las marcadas en «Aplicar también a…»
+    const look = {
+        color: window.AnalysisKit.classColor(bandColorOf(name, members.length ? members[0].color : 0)),
+        tc: bandTextOf(name),
+        palette: CLASS_COLORS,
+        onColor: (hex) => {
+            const v = asColor(hex);
+            targets().forEach((n) => { setClassLookLocal(n, { color: v }); saveClassLook(n, { color: v }); });
+            items.forEach((it) => { if (it.on) it.color = window.AnalysisKit.classColor(v); });
+            refresh(); // los bordes «Color de la clasificación» siguen al color nuevo
+        },
+        onText: (hex) => { targets().forEach((n) => { setClassLookLocal(n, { tc: hex }); saveClassLook(n, { tc: hex }); }); },
+    };
     FF.openMenu({
-        mode: 'borders', anchor, title: t('main.fmtBdClsTitle', { name }), note: t('main.fmtBdClsNote', { n: members.length }),
-        f: latest ? { bd: latest } : {}, clsColor: members.length ? window.AnalysisKit.classColor(members[0].color) : '#8a3590',
+        mode: 'borders', anchor, helpKey: 'regFormatoClaseLook', title: t('main.fmtLookClsTitle', { name }), note: t('main.fmtLookClsNote', { n: members.length }),
+        f: latest ? { bd: latest } : {}, clsColor: look.color, look,
         also: items.length ? { items, onToggle: (k, on) => { const it = items.find((i) => i.key === k); if (on && it && latest) { apply(it.name, latest); refresh(); } } } : null, // al marcar otra clasificación recibe lo que ya está puesto; después, cada cambio va a todas las marcadas
         onChange: (f) => {
             latest = f && f.bd ? f.bd : null;
@@ -2493,8 +2544,8 @@ function setupFileBorders(table) {
             if (!name || th.querySelector('.reg-fm-band')) return;
             const btn = document.createElement('button');
             btn.type = 'button'; btn.className = 'reg-fm-btn reg-fm-band'; btn.textContent = '⋮';
-            btn.dataset.helpKey = 'regFormatoClase';
-            btn.title = t('main.fmtOpenClass', { name }); btn.setAttribute('aria-label', t('main.fmtOpenClass', { name }));
+            btn.dataset.helpKey = 'regFormatoClaseLook';
+            btn.title = t('main.fmtOpenClassLook', { name }); btn.setAttribute('aria-label', t('main.fmtOpenClassLook', { name }));
             ['mousedown', 'mouseup', 'pointerdown', 'pointerup'].forEach((ev) => btn.addEventListener(ev, (event) => event.stopPropagation()));
             btn.addEventListener('click', (event) => { event.stopPropagation(); openClassBorders(btn, name); });
             th.appendChild(btn);
@@ -2536,7 +2587,7 @@ function buildAnalysisXlsx({ columns, trs }) {
     idx.forEach((i, pos) => { if (defs[i].kind === 'comment') commentCols.push({ at: pos, col: defs[i].id }); });
     const commentExtra = commentCols.length ? { commentCols, rowKeys: trs.map((tr) => (st.data.keys || [])[Number(tr.dataset.r)] || ''), v: st.extraction && !st.extraction.live ? st.extraction.id : 0, tz: new Date().getTimezoneOffset() } : {};
     const labelOf = (c) => c.label || (c.dim ? t(`main.regDim_${c.dim}`) : c.key);
-    return { url: `${API}/${st.id}/export-xlsx`, body: { ...lookDecBody(), columns: idx.map((i) => ({ label: labelOf(defs[i]), ff: defs[i].ff || null, fmt: defs[i].fmt || '', style: defs[i].style || null, decimals: Number.isInteger(defs[i].decimals) ? defs[i].decimals : null, opts: defs[i].options || null, cls: defs[i].cls || '', color: defs[i].color, group: defs[i].group || '', kind: defs[i].kind || '', text: defs[i].text === true })), classBd: classBorders(), rows, ...totalsCalcsBody(columns.map((c) => c.key), columns.map((c, n) => String(n))), lang: lang(), ...commentExtra } };
+    return { url: `${API}/${st.id}/export-xlsx`, body: { ...lookDecBody(), columns: idx.map((i) => ({ label: labelOf(defs[i]), ff: defs[i].ff || null, fmt: defs[i].fmt || '', style: defs[i].style || null, decimals: Number.isInteger(defs[i].decimals) ? defs[i].decimals : null, opts: defs[i].options || null, cls: defs[i].cls || '', color: bandColorOf(defs[i].cls, defs[i].color), ctc: defs[i].cls ? bandTextOf(defs[i].cls) : null, group: defs[i].group || '', kind: defs[i].kind || '', text: defs[i].text === true })), classBd: classBorders(), rows, ...totalsCalcsBody(columns.map((c) => c.key), columns.map((c, n) => String(n))), lang: lang(), ...commentExtra } };
 }
 function ensureEmpty(tableId, span, key) {
     const tbody = tableOf(tableId).tBodies[0];
@@ -3058,13 +3109,13 @@ async function loadFile() {
                 if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, label: c.origin ? t('main.anVaOriginHead') : (c.siteSystem ? t('main.anSsHead') : c.label), cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
                 if (c.group === 'added') {
                     let groupTable;
-                    if (c.cls) { groupTable = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, window.AnalysisKit.classColor(c.color)); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }
+                    if (c.cls) { groupTable = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, window.AnalysisKit.classColor(bandColorOf(c.cls, c.color)), bandTextOf(c.cls)); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }
                     // el tipo de la columna ya no va como una letra pegada al nombre: sube a la franja de arriba con su palabra (Daniel, 2026-11-27, «la A»)
                     return { col: colKeyOf(c.key), group: 'main.anGroupAdded', groupTable, label: c.label, typeBand: `main.anBand${c.kind === 'criterion' ? 'Criterion' : (c.kind === 'comment' ? 'Comment' : (c.kind === 'select' ? 'Select' : (c.kind === 'block' ? 'Block' : 'Fx')))}`, cls: c.kind === 'criterion' || c.text ? 'an-added' : 'an-added col-num' };
                 }
                 // una columna consultada con clasificación va bajo su propia banda (nombre y color de la persona); sin clasificación, bajo «Consultadas» como siempre
                 let consBand;
-                if (c.cls) { consBand = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(consBand, c.cls, window.AnalysisKit.classColor(c.color)); if (!st.classGroups.has(consBand)) st.classGroups.set(consBand, c.cls); }
+                if (c.cls) { consBand = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(consBand, c.cls, window.AnalysisKit.classColor(bandColorOf(c.cls, c.color)), bandTextOf(c.cls)); if (!st.classGroups.has(consBand)) st.classGroups.set(consBand, c.cls); }
                 return { col: colKeyOf(c.key), group: 'main.anGroupCons', groupTable: consBand, typeBand: 'main.anBandCons', label: c.label, cls: 'an-cons col-num', title: c.liveTitle ? t('main.an2LiveToday', { label: c.liveTitle }) : '' };
             }),
         ];

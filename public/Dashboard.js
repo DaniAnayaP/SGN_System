@@ -7783,13 +7783,7 @@ function fillBandRow(bandRow, visualOrder, keyMap, emptyLabelKey, state, applyOw
             // classification otherwise keeps sharing the one static CSS
             // look .data-table-group-band-classification already gives
             // every band cell, same as before this existed.
-            if (applyOwnColor) {
-                const ownColor = columnGroupColor(s.groupKey);
-                if (ownColor && ownColor !== 'var(--color-border)' && !ownColor.startsWith('var(')) {
-                    th.style.backgroundColor = `color-mix(in srgb, ${ownColor} 16%, var(--color-surface))`;
-                    th.style.color = ownColor;
-                }
-            }
+            if (applyOwnColor) paintClassBandCell(th, s.groupKey);
         } else if (allUngrouped && emptyLabelKey) {
             th.textContent = t(emptyLabelKey);
             th.className = 'data-table-group-band-cell-empty';
@@ -10248,7 +10242,21 @@ function applyCascadedColumnOrder(tableId, groups) {
     applyDataTableColumnLayout(tableId);
 }
 // Una pantalla con columnas que la persona clasifica (nombre y color, como las tablas libres de Registros Información) registra aquí cada clasificación para que la banda de su tabla la dibuje.
-function setColumnClassMeta(key, label, color) { classificationMetaById.set(key, { label, color: color || null }); }
+function setColumnClassMeta(key, label, color, textColor) { classificationMetaById.set(key, { label, color: color || null, textColor: textColor || null }); }
+// La celda de una franja con el color propio de su clasificación y, si la persona eligió una (Daniel, 2026-12-09, «la letra de la clasificación»), con SU letra; sin ella, la letra es del mismo color de la clasificación.
+function paintClassBandCell(th, groupKey) {
+    const ownColor = columnGroupColor(groupKey);
+    if (ownColor && ownColor !== 'var(--color-border)' && !ownColor.startsWith('var(')) {
+        th.style.backgroundColor = `color-mix(in srgb, ${ownColor} 16%, var(--color-surface))`;
+        const meta = classificationMetaById.get(groupKey);
+        th.style.color = (meta && meta.textColor) || ownColor;
+    }
+}
+// Vuelve a pintar las franjas de una tabla ya dibujada (cambió el color o la letra de una clasificación) sin armar la tabla otra vez.
+function restyleClassBands(table) {
+    if (!table || !table.tHead) return;
+    table.tHead.querySelectorAll('th.data-table-group-band-cell[data-group-key]').forEach((th) => paintClassBandCell(th, th.dataset.groupKey));
+}
 // Las clasificaciones de las tablas de SaaS (Herramientas en todas las tablas, pieza H, 2026-12-09): solo traen su color (el nombre sale del idioma, menu.classSaas*); el mismo sentido lleva el mismo color en todas las pantallas.
 // Identidad azul, estado y avance verde, fechas ámbar, costos violeta, evidencia y contacto verde azulado, contrato naranja, creación gris.
 [
@@ -21053,6 +21061,7 @@ window.Dashboard = {
     registerOriginalLayout,
     resetServerFilterValues,
     setColumnClassMeta,
+    restyleClassBands,
     reapplyColumnFilters,
     stashTableFilters,
     takeStashedTableFilters,

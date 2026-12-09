@@ -9568,6 +9568,7 @@ app.patch('/api/business/manual-analyses/:id', requireAuth, (req, res) => {
         if (sent && typeof sent === 'object' && sent.added === undefined) sent.added = (analysis.design && analysis.design.added) || [];
         if (sent && typeof sent === 'object' && sent.looks === undefined) sent.looks = (analysis.design && analysis.design.looks) || {};
         if (sent && typeof sent === 'object' && sent.classBorders === undefined) sent.classBorders = (analysis.design && analysis.design.classBorders) || {};
+        if (sent && typeof sent === 'object' && sent.classText === undefined) sent.classText = (analysis.design && analysis.design.classText) || {};
         if (sent && typeof sent === 'object' && sent.layout === undefined && analysis.design && analysis.design.layout) sent.layout = analysis.design.layout; // el acomodo original no se pierde al guardar las columnas
         if (sent && typeof sent === 'object' && sent.baseFiles === undefined && analysis.design && Array.isArray(analysis.design.baseFiles) && analysis.design.baseFiles.length) { sent.baseFiles = analysis.design.baseFiles; sent.baseMode = analysis.design.baseMode; sent.baseOrigin = analysis.design.baseOrigin; } // las llaves de varios archivos no se pierden al guardar las columnas
         // la lista propia no se cambia por aquí: un análisis con lista sigue con SU lista y los demás no pueden pasarse a una (la lista se cambia en PUT …/list)
@@ -10152,7 +10153,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         const idx = (keys.length ? keys.map((k) => at.get(k)) : shown.columns.map((c, i) => i)).filter((i) => i !== undefined);
         if (!idx.length) return res.status(400).json({ message: 'columns are required.' });
         calcKeys = idx.map((i) => shown.columns[i].key); // los cálculos de la franja Σ viajan con la llave de la columna
-        payload = { classBd: (analysis.design && analysis.design.classBorders) || {}, columns: idx.map((i) => analysisExcel.cleanColumn({ ...shown.columns[i], label: shown.columns[i].siteSystem ? (q.lang === 'en' ? 'System Site' : 'Sitio Sistema') : (shown.columns[i].label || shown.columns[i].dim || shown.columns[i].key) })), rows: shown.rows.map((r, ri) => idx.map((i) => { const cmAt = shown.cm && shown.cm[shown.columns[i].key]; if (cmAt) return cmAt.all[ri]; return r[i] === undefined ? null : r[i]; })), title: String(body.title || '').slice(0, 100) };
+        payload = { classBd: (analysis.design && analysis.design.classBorders) || {}, columns: idx.map((i) => analysisExcel.cleanColumn({ ...shown.columns[i], color: anDesignClassColor(analysis.design, shown.columns[i].cls) ?? shown.columns[i].color, ctc: ((analysis.design && analysis.design.classText) || {})[manualAnalyses.classFold(shown.columns[i].cls)] || null, label: shown.columns[i].siteSystem ? (q.lang === 'en' ? 'System Site' : 'Sitio Sistema') : (shown.columns[i].label || shown.columns[i].dim || shown.columns[i].key) })), rows: shown.rows.map((r, ri) => idx.map((i) => { const cmAt = shown.cm && shown.cm[shown.columns[i].key]; if (cmAt) return cmAt.all[ri]; return r[i] === undefined ? null : r[i]; })), title: String(body.title || '').slice(0, 100) };
     } else {
         payload = analysisExcel.cleanPayload(body);
         if (payload.error) return res.status(400).json({ message: payload.error });
@@ -10277,6 +10278,47 @@ app.get('/api/business/table-formats/:tableKey', requireAuth, (req, res) => {
         res.set('Cache-Control', 'no-store');
         return res.json({ name, bd: next[name] || null, classBorders: next });
     });
+});
+// El color que HOY tiene una clasificación en el diseño (el de sus columnas): así una versión vieja del análisis también lo muestra y lo baja al Excel.
+function anDesignClassColor(design, cls) {
+    const key = manualAnalyses.classFold(cls);
+    if (!key || !design) return null;
+    for (const k of ['columns', 'consulted', 'added']) {
+        for (const c of (Array.isArray(design[k]) ? design[k] : [])) {
+            if (c && c.cls && manualAnalyses.classFold(c.cls) === key && analysisAdded.normalizeClassColor(c.color) !== null) return analysisAdded.normalizeClassColor(c.color);
+        }
+    }
+    return null;
+}
+// El COLOR y la LETRA de una clasificación (Daniel, 2026-12-09, «Sí a las recomendaciones»): PUT { name, color?, tc? } desde el ⋮ de su franja.
+//   color = número de la paleta (0 a 5) o #rrggbb: se pone en TODAS las columnas de esa clasificación (la franja y el selector de clasificación leen el color de sus columnas).
+//   tc    = #rrggbb de la letra de la franja, o null para volver a «Automática» (el mismo color de la clasificación). Se guarda con el diseño: vale para todos y para todas las versiones.
+app.put('/api/business/manual-analyses/:id/format/class-look', requireAuth, (req, res) => {
+    const analysis = anLoad(req, res);
+    if (!analysis) return;
+    if (!anAbilities(req).canCreate) return anForbidden(res);
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const name = manualAnalyses.classFold(body.name);
+    if (!name) return anFail(res, 'COL_NOT_FOUND', 400);
+    const design = { ...(analysis.design || {}) };
+    const wantsColor = body.color !== undefined && body.color !== null;
+    const color = wantsColor ? analysisAdded.normalizeClassColor(body.color) : null;
+    if (wantsColor && color === null) return res.status(400).json({ message: 'El color no es válido.', code: 'CLASS_COLOR' });
+    const wantsText = Object.prototype.hasOwnProperty.call(body, 'tc');
+    const tc = wantsText && body.tc ? manualAnalyses.cleanClassText({ [name]: body.tc })[name] || null : null;
+    if (wantsText && body.tc && !tc) return res.status(400).json({ message: 'El color de la letra no es válido.', code: 'CLASS_TEXT_COLOR' });
+    let touched = 0;
+    if (wantsColor) ['columns', 'consulted', 'added'].forEach((k) => { if (Array.isArray(design[k])) design[k] = design[k].map((c) => { if (c && c.cls && manualAnalyses.classFold(c.cls) === name) { touched += 1; return { ...c, color }; } return c; }); });
+    const text = { ...manualAnalyses.cleanClassText(design.classText) };
+    const hadText = text[name] || null;
+    if (wantsText) { if (tc) text[name] = tc; else delete text[name]; }
+    design.classText = text;
+    const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design });
+    if (wantsColor) logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anColorClasificacion', oldValue: String(body.name || '').slice(0, 80), newValue: String(color), changedBy: changedByLabel(req) });
+    if (wantsText) logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anLetraClasificacion', oldValue: hadText || 'automática', newValue: tc || 'automática', changedBy: changedByLabel(req) });
+    res.set('Cache-Control', 'no-store');
+    return res.json({ name, color: wantsColor ? color : undefined, tc: wantsText ? tc : undefined, columns: touched, classText: text });
 });
 // ---- Comentarios (Daniel, 2026-11-27): leer los de un renglón y agregar uno ----
 const anCommentColumn = (analysis, id) => ((analysis.design && analysis.design.added) || []).find((a) => a.id === id && a.kind === 'comment') || null;

@@ -7842,6 +7842,16 @@
     "fmtBdClsNote": "Applies to its {n} columns: the border belongs to the whole block.",
     "fmtBdAlso": "Also apply to",
     "fmtBdAlsoAll": "All",
+    "fmtLookClsTitle": "Colors and borders of the classification “{name}”",
+    "fmtOpenClassLook": "Colors and borders of the classification “{name}”",
+    "fmtLookClsNote": "Applies to its {n} columns and to everyone who sees the analysis. The border belongs to the whole block.",
+    "fmtLookTitle": "Classification colors",
+    "fmtLookColor": "Color",
+    "fmtLookInk": "Text",
+    "fmtLookAuto": "Automatic (the classification color)",
+    "anBordesClasificacion": "Classification borders",
+    "anColorClasificacion": "Classification color",
+    "anLetraClasificacion": "Classification text color",
     "regBordesClasificacion": "Classification outline",
     "fmtBdClear": "Remove borders",
     "fmtOpenClass": "Borders of the classification “{name}”",
@@ -19478,6 +19488,22 @@
     "flexFormato_bdColor": {
       "what": "The border line's color. On a classification, «Classification color» uses the same color as its band.",
       "example": "red borders to highlight an important column."
+    },
+    "regFormatoClaseLook": {
+      "what": "The colors and borders of a whole classification, from its band. «Color» changes the classification color (its band and the dot you see in the classification picker); «Text» changes only the color of the name on the band, and on «Automatic» it uses the classification color. Further down are the borders of the whole block. Whatever you tick in «Also apply to» receives the same changes. It is saved for everyone who sees the analysis and goes the same way to Excel.",
+      "example": "Band «GBT» › ⋮ › Text › white"
+    },
+    "flexFormato_look": {
+      "what": "The classification color and the text color of its band.",
+      "example": "a blue band with white text so it stands out."
+    },
+    "flexFormato_lookColor": {
+      "what": "The classification color: it paints its band, the color of its «Classification color» borders and its dot in the picker. Pick one from the palette or the color circle for another.",
+      "example": "change a classification from purple to green."
+    },
+    "flexFormato_lookInk": {
+      "what": "The color of the text the name is written in on the band. «Automatic» (the striped circle) uses the classification color; pick black, white, gray or another.",
+      "example": "black text on a light-colored band."
     },
     "flexFormato_bdMore": {
       "what": "Shows or hides the options for the border line's style and color.",

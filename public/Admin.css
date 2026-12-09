@@ -12693,6 +12693,7 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .reg-fm-cdot{ width: 1.1rem; height: 1.1rem; padding: 0; border-radius: 50%; border: 1px solid var(--color-border, #cdbfd2); cursor: pointer; flex: none; }
 .reg-fm-cdot[aria-pressed="true"]{ outline: 2px solid var(--color-text-primary, #1d1a24); outline-offset: 1px; }
 .reg-fm-band{ margin-left: 0.3rem; }
+.reg-fm-look{ display: flex; flex-direction: column; gap: 0.45rem; padding: 0.15rem 0 0.55rem; margin-bottom: 0.45rem; border-bottom: 1px solid var(--color-border, #cdbfd2); } /* «Color» y «Letra» de la clasificación, arriba de sus bordes (Daniel, 2026-12-09) */
 .reg-fm-also{ display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px solid var(--color-border, #cdbfd2); }
 .reg-fm-ic[aria-pressed="true"]{ background: var(--color-accent-soft, #f7d9f5); border-style: solid; font-weight: 700; }
 .reg-fm-ic svg{ display: block; }
