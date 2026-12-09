@@ -177,6 +177,7 @@ const qtyText = (n) => Number(n).toLocaleString(currentLang() === 'es' ? 'es-MX'
 // ---- Para cuándo: cada cantidad lleva su fecha (desde mañana y hasta 14 días, o «lo antes posible» = ''); los días son los de la empresa, aunque el celular esté sin señal (dayShift) ----
 const pad2 = (n) => String(n).padStart(2, '0');
 const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; // el día del reloj del celular
+const stampOf = (d) => `${isoOf(d)}_${pad2(d.getHours())}-${pad2(d.getMinutes())}-${pad2(d.getSeconds())}`; // día y hora del reloj del celular, para el nombre de un archivo que se baja
 const dayDate = (iso) => new Date(`${iso}T00:00:00Z`);
 const addDaysIso = (iso, n) => { const d = dayDate(iso); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const appToday = () => addDaysIso(isoOf(new Date()), dayShift);
@@ -916,7 +917,7 @@ function exportDataset({ folio, lines, name, placeName, centroCostos, at, costCe
         // el formato de la compañía (logo o iniciales, «Pedido Manual», sitio y empresa) lo pone el servidor arriba del archivo, como en los QR
         brand: { kind: t('menu.opCentroDistPedidoManual'), docTitle: `${t('home.pmFilePrefix')} ${folio || t('home.pmDraft')}`, costCenterId },
         title: t('menu.opCentroDistPedidoManual'),
-        filename: `${t('home.pmFilePrefix')}-${folio || t('home.pmDraftFile')}_${isoOf(new Date())}`,
+        filename: `${t('home.pmFilePrefix')}-${folio || t('home.pmDraftFile')}_${stampOf(new Date())}`,
         header: [[t('main.pmQrCentro'), centroCostos], [t('main.colPmLugar'), placeName], [t('home.pmRequestedBy'), name], [t('home.pmWhen'), formatTime(at)], [t('home.pmListTitle'), itemsText(new Set(lines.map((l) => l.code)).size)]].filter(([, v]) => v),
         // con presentaciones en el pedido el archivo agrega «Presentación» y «Equivale a» (un código sin presentaciones lleva — y su misma cantidad); sin ellas queda como siempre
         columns: [t('home.pmFCode'), t('home.pmFDesc'), t('home.pmFUom'), t('home.pmNeedBy'), ...(lines.some((l) => l.packName) ? [t('home.pmPack')] : []), t('home.pmQuantity'), ...(lines.some((l) => l.packName) ? [t('main.colPmEquivale')] : [])].map((label) => ({ label })),

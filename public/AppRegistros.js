@@ -891,12 +891,14 @@ async function submitAnnul(l, noteText, okBtn, close) {
 // Mismas rutas y mismas reglas de la Web (inspect, import en modo preview y commit): el servidor decide. Todo esto necesita señal.
 const MAX_FILE_BYTES = 60 * 1024 * 1024;       // el servidor acepta hasta 60 MB
 const ISSUES_SHOWN = 200;
+const CHANGES_SHOWN = 30; // los datos que cambian que se enseñan antes de cargar (el resto solo se cuenta)
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const XLSX_ACCEPT = `.xlsx,${XLSX_MIME}`;
 const DIM_KEYS = ['unidad', 'unidadNombre', 'codigo', 'descripcion', 'categoria', 'udm'];
 let wiz = null;
 let siteBlocked = false;
 const todayText = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const stampText = () => { const d = new Date(); const p2 = (x) => String(x).padStart(2, '0'); return `${todayText()}_${p2(d.getHours())}-${p2(d.getMinutes())}-${p2(d.getSeconds())}`; }; // día y hora del reloj del celular, para el nombre de un archivo que se baja
 const abilities = () => { const d = currentData() || {}; const reg = currentReg(); return { template: !!d.canTemplate, excel: !!d.canExcel, active: !!reg && reg.status === 'active' && !reg.obsolete }; };
 const progTrack = document.getElementById('carga-progress-track');
 const progFill = document.getElementById('carga-progress-fill');
@@ -1341,7 +1343,7 @@ async function inspect(sheet) {
             if (p && p.cls && Number.isInteger(p.color) && wiz.classColors[foldCls(p.cls)] === undefined) wiz.classColors[foldCls(p.cls)] = p.color;
             const c = { i: h.index, text: h.text, example: wiz.info.sample[0] ? wiz.info.sample[0].values[k] : '', st: 'new', link: '', sug: '', sugState: '', isNew: !!wiz.info.prevMode, sel: false,
                 role: p && prevRoles ? p.role : (prevRoles && h.suggest.role === 'key' ? 'data' : h.suggest.role), agg: p && prevRoles && p.agg ? p.agg : h.suggest.agg, stampName: p && prevRoles ? p.stampName !== false : h.suggest.stampName !== false,
-                name: (p && p.name) || h.text, cls: (p && p.cls) || '' };
+                name: (p && p.name) || h.text, cls: (p && p.cls) || '', upd: p && prevRoles ? p.upd !== false : true }; // «ya existe»: Actualizar la que ya existe (omisión) o Agregar una nueva con día y hora si así se eligió la última vez
             if (prevRoles && p && p.role === 'skip') { c.st = 'skip'; c.isNew = false; c.role = h.suggest.role; c.name = h.text; }
             else if (prevRoles && p && known.has(p.name)) { c.st = 'exist'; c.link = p.name; c.isNew = false; }
             else if (prevRoles && p) c.isNew = false;
@@ -1435,7 +1437,7 @@ async function downloadIssues() {
     const heads = L === 'en' ? ['Row', 'Unit', 'Code', 'Period', 'In the file', 'Saved', 'What happens'] : ['Fila', 'Unidad', 'Código', 'Periodo', 'En el archivo', 'Guardado', 'Qué pasa'];
     const rows = wiz.preview.issues.map((i) => [i.line, i.unidad, i.codigo, i.period ? periodLabel(i.period) : '', i.file === undefined ? '' : i.file, i.saved === undefined ? '' : i.saved, problemText(i)]);
     try {
-        const filename = `${t('main.regIssuesFile')}_${todayText()}`;
+        const filename = `${t('main.regIssuesFile')}_${stampText()}`;
         const res = await fetch(apiUrl('/api/business/export/xlsx'), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: t('main.regIssuesFile'), filename, columns: heads.map((label) => ({ label })), rows }) });
         if (!res.ok) throw new Error('export failed');
         await shareFile(new File([await res.blob()], `${filename}.xlsx`, { type: XLSX_MIME }));
@@ -1643,13 +1645,15 @@ const nowTime = () => { const d = new Date(); return `${String(d.getHours()).pad
 const foldName = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const exMap = () => new Map(((wiz.info && wiz.info.existing) || []).map((e) => [e.name, e]));
 const hasExisting = () => !!(wiz.info && wiz.info.existing && wiz.info.existing.length);
+// ¿esta columna que «ya existe» actualiza la que hay? Valor con día y hora: lo que se eligió (omisión: actualizar); Valor de nombre fijo o Dato: siempre; Llave: no aplica (Daniel, 2026-12-09)
+const flexUpdOf = (c, e) => (e.role === 'value' ? (e.stampName ? c.upd !== false : true) : (e.role === 'data' ? true : undefined));
 // lo que de verdad se manda de una columna: lo ya definido si «ya existe», lo que se escribió si es nueva
 const flexEffective = (c) => {
     if (wiz.fmode === 'asis') return { name: c.name, role: 'data', agg: 'sum', stampName: true, cls: c.cls || '', color: c.cls ? wiz.classColors[foldCls(c.cls)] : null };
     if (c.st === 'skip') return { name: c.text, role: 'skip', agg: 'sum', stampName: true, cls: '', color: null };
     if (c.st === 'exist') {
         const e = exMap().get(c.link);
-        if (e) return { name: e.name, role: e.role, agg: e.agg, stampName: e.stampName, cls: e.cls || '', color: Number.isInteger(e.color) ? e.color : null };
+        if (e) return { name: e.name, role: e.role, agg: e.agg, stampName: e.stampName, cls: e.cls || '', color: Number.isInteger(e.color) ? e.color : null, upd: flexUpdOf(c, e) };
     }
     return { name: c.name, role: c.role, agg: c.agg, stampName: c.stampName, cls: c.cls || '', color: c.cls ? wiz.classColors[foldCls(c.cls)] : null };
 };
@@ -1671,7 +1675,7 @@ function flexProblem() {
     for (const c of used) { const f = foldName(c.name); if (seen.has(f)) return t('main.regErr_FLEX_DUP_NAME'); seen.add(f); }
     return '';
 }
-const flexConfig = () => ({ mode: wiz.fmode, columns: wiz.cols.map((c) => { const e = flexEffective(c); return { i: c.i, src: c.text, name: e.name, role: e.role, agg: e.agg, stampName: e.stampName, cls: e.cls, color: e.color }; }) });
+const flexConfig = () => ({ mode: wiz.fmode, columns: wiz.cols.map((c) => { const e = flexEffective(c); return { i: c.i, src: c.text, name: e.name, role: e.role, agg: e.agg, stampName: e.stampName, cls: e.cls, color: e.color, ...(wiz.fmode === 'roles' && typeof e.upd === 'boolean' ? { upd: e.upd } : {}) }; }) });
 const flexStampIso = () => { const d = new Date(`${wiz.day}T${wiz.time || '00:00'}`); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); };
 function stepMapFlex(body, bar) {
     const info = wiz.info;
@@ -1795,6 +1799,13 @@ function stepMapFlex(body, bar) {
                 const cur = ex.get(c.link);
                 if (cur) { const chip = el('span', 'rg-app-role', `${t(`main.flexRoleS_${cur.role}`)}${cur.role === 'value' && cur.agg ? ` · ${t(`main.flexAgg_${cur.agg}`)}` : ''}`); chip.title = t(`main.flexRole_${cur.role}`); link.appendChild(chip); }
                 choice.appendChild(link);
+                // Valor con día y hora que ya existe: «Actualizar la que ya existe» (omisión) o «Agregar una nueva con día y hora»; Valor de nombre fijo y Dato siempre actualizan lo que cambió (Daniel, 2026-12-09)
+                if (cur && cur.role === 'value' && cur.stampName) {
+                    const updRow = el('div', 'rg-app-upd');
+                    updRow.setAttribute('data-help-key', 'appRegFlexActualizar');
+                    updRow.append(el('b', '', t('main.flexUpdTitle')), seg([segBtn(t('main.flexUpd_yes'), c.upd !== false, () => { c.upd = true; wiz.error = ''; rerender(); }, null, t('main.flexUpd_yes_tip')), segBtn(t('main.flexUpd_no'), c.upd === false, () => { c.upd = false; wiz.error = ''; rerender(); }, null, t('main.flexUpd_no_tip'))], true));
+                    choice.appendChild(updRow);
+                } else if (cur && (cur.role === 'value' || cur.role === 'data')) choice.appendChild(el('small', 'rg-app-updnote', t('main.flexUpdNote')));
                 // la clasificación de lo que ya existe, siempre a la vista (solo para leer)
                 const ro = el('div', 'rg-app-cdro');
                 ro.appendChild(el('span', '', t('main.flexColClass')));
@@ -1925,11 +1936,48 @@ function stepReviewFlex(body, bar) {
     grid.setAttribute('data-help-key', 'appRegWizRevision');
     const cnt = (value, label, cls) => { const box = el('div', `rg-app-cnt${cls ? ` rg-app-cnt-${cls}` : ''}`); box.append(el('b', '', num(value)), el('span', '', label)); return box; };
     grid.append(cnt(sum.newRows, t('main.colRegCargaNuevos'), sum.newRows ? 'ok' : ''));
-    if (roles) grid.append(cnt(sum.valuesAdded, t('home.regToAdd'), sum.valuesAdded ? 'ok' : ''), cnt(sum.merged, t('home.flexMerged')), cnt(sum.untouched, t('main.colRegCargaYaEstaba')), cnt(sum.different, t('main.colRegCargaDistintos'), sum.different ? 'warn' : ''), cnt(sum.filledCells || 0, t('home.flexFilled'), sum.filledCells ? 'ok' : ''));
+    const updatedCells = (sum.valuesUpdated || 0) + (sum.cellsUpdated || 0);
+    if (roles) grid.append(cnt(sum.valuesAdded, t('home.regToAdd'), sum.valuesAdded ? 'ok' : ''), cnt(updatedCells, t('main.flexByColUpd'), updatedCells ? 'ok' : ''), cnt(sum.merged, t('home.flexMerged')), cnt((sum.untouched || 0) + (sum.cellsSame || 0), t('main.colRegCargaYaEstaba')), cnt(sum.different, t('main.colRegCargaDistintos'), sum.different ? 'warn' : ''), cnt(sum.filledCells || 0, t('home.flexFilled'), sum.filledCells ? 'ok' : ''));
     grid.append(cnt(sum.errors, t('main.colRegCargaErrores'), sum.errors ? 'bad' : 'ok'));
     body.appendChild(grid);
     if (sum.blank) body.appendChild(el('p', 'rg-app-sub', t('main.flexSumBlank', { n: num(sum.blank) })));
     if (!sum.added) body.appendChild(el('p', 'rg-app-note', t('main.regSumNothing')));
+    // ¿se crean columnas nuevas? (una columna «ya existe» con «Actualizar» no crea ninguna)
+    if (roles && sum.newColumns && sum.newColumns.length) body.appendChild(el('p', 'rg-app-note', t('main.flexSumNewCols', { n: num(sum.newColumns.length), list: sum.newColumns.join(', ') })));
+    else if (roles && sum.newColumns && (sum.byColumn || []).some((c) => c.mode === 'into')) body.appendChild(el('p', 'rg-app-sub', t('main.flexSumNoNewCols')));
+    // qué pasa con cada columna: cuántas celdas se actualizan, se agregan o se llenan y cuántas ya estaban igual
+    const perColumn = roles && Array.isArray(sum.byColumn) ? sum.byColumn.filter((c) => c.mode === 'into' || c.mode === 'update' || c.updated || c.added || c.same) : [];
+    if (perColumn.length) {
+        const det = el('details', 'aa-app-control');
+        det.setAttribute('open', '');
+        det.setAttribute('data-help-key', 'appRegFlexPorColumna');
+        det.appendChild(el('summary', '', t('main.flexByColTitle')));
+        perColumn.forEach((c) => {
+            const card = el('div', 'rg-app-issue');
+            card.appendChild(el('b', '', c.name));
+            card.appendChild(el('small', '', t(`main.flexByColMode_${c.mode}`)));
+            card.appendChild(el('span', '', `${t('main.flexByColUpd')}: ${num(c.updated)} · ${t('main.flexByColAdd')}: ${num(c.added)} · ${t('main.flexByColSame')}: ${num(c.same)}`));
+            det.appendChild(card);
+        });
+        body.appendChild(det);
+    }
+    // los datos que cambian (antes y ahora), con la llave para encontrarlos
+    const changes = wiz.preview.changes || [];
+    if (changes.length) {
+        const det = el('details', 'aa-app-control');
+        det.setAttribute('open', '');
+        det.setAttribute('data-help-key', 'appRegFlexCambian');
+        det.appendChild(el('summary', '', t('main.flexChangesTitle')));
+        changes.slice(0, CHANGES_SHOWN).forEach((c) => {
+            const card = el('div', 'rg-app-issue');
+            card.appendChild(el('b', '', [`${t('main.regIssueRow')} ${c.line}`, c.column].filter(Boolean).join(' · ')));
+            if (Array.isArray(c.key) && c.key.length) card.appendChild(el('small', '', `${t('main.flexIssueKey')}: ${c.key.map((v) => (v === '' ? '—' : v)).join(' · ')}`));
+            card.appendChild(el('span', '', `${t('main.flexChangeBefore')}: ${typeof c.before === 'number' ? num(c.before) : c.before} → ${t('main.flexChangeAfter')}: ${typeof c.after === 'number' ? num(c.after) : c.after}`));
+            det.appendChild(card);
+        });
+        if ((sum.changesTotal || 0) > CHANGES_SHOWN) det.appendChild(el('p', 'rg-app-sub', t('main.flexChangesMore', { shown: CHANGES_SHOWN, total: num(sum.changesTotal) })));
+        body.appendChild(det);
+    }
     if (issues.length) {
         const det = el('details', 'aa-app-control');
         det.setAttribute('open', '');
@@ -2004,6 +2052,7 @@ function stepDone(body, bar) {
     big.innerHTML = '<i class="bx bx-check" aria-hidden="true"></i>';
     body.append(big, el('h3', 'rg-app-center', t('main.regDoneTitle')), el('p', 'rg-app-sub rg-app-center', (currentReg().kind === 'tabla' ? t('main.flexDoneText', { rows: num(sum.newRows), values: num(sum.mode === 'roles' ? sum.valuesAdded : 0) }) : t('main.regDoneText', { n: num(sum.valuesAdded), rows: num(sum.newRows) }))));
     if (sum.filledCells) body.appendChild(el('p', 'rg-app-sub rg-app-center', t('main.flexDoneFilled', { cells: num(sum.filledCells), rows: num(sum.filledRows) })));
+    if ((sum.valuesUpdated || 0) + (sum.cellsUpdated || 0)) body.appendChild(el('p', 'rg-app-sub rg-app-center', t('main.flexDoneUpdated', { n: num((sum.valuesUpdated || 0) + (sum.cellsUpdated || 0)) })));
     if (sum.newPeriods && sum.newPeriods.length) body.appendChild(el('p', 'rg-app-sub rg-app-center', t('main.regDoneNewPeriods', { periods: sum.newPeriods.map(periodLabel).join(', ') })));
     if (sum.different || sum.errors) body.appendChild(el('p', 'rg-app-sub rg-app-center', t('main.regDoneKept', { n: num(sum.different + sum.errors) })));
     const loadId = wiz.result.loadId;

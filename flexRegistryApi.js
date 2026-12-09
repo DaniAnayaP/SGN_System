@@ -213,6 +213,10 @@ module.exports = function createFlexApi(deps) {
         const decOverride = pickedNumbers && pickedNumbers.dec !== null ? pickedNumbers.dec : decFromScreen;
         const csvOpt = chosenPreset ? downloadPresets.csvOptions(chosenPreset) : { sep: ',', bom: true, title: false, titleText: '' };
         const headers = (only || ctx.columns.map((c, i) => i)).map((i) => ctx.columns[i].label);
+        // Las celdas sin dato (Daniel, 2026-12-09: «si en sistema aparece la línea, así debe bajar»): el CSV las baja como la pantalla, con guion «—»; la personalización de Descarga puede dejarlas vacías o con cero en las columnas de valor
+        const emptyMode = chosenPreset && ['dash', 'blank', 'zero'].includes(chosenPreset.empty) ? chosenPreset.empty : 'dash';
+        const csvCols = (only || ctx.columns.map((c, i) => i)).map((i) => ctx.columns[i]);
+        const csvFill = (v, i) => (v === null || v === undefined || v === '' ? (emptyMode === 'dash' ? '—' : (emptyMode === 'zero' && csvCols[i] && csvCols[i].group === 'value' ? 0 : '')) : v);
         const exportRow = (get) => { const full = rowArray(ctx, get); const row = only ? only.map((i) => full[i]) : full; return format === 'csv' && decOverride !== null ? row.map((v) => (typeof v === 'number' ? v.toFixed(decOverride) : v)) : row; };
         res.set('Cache-Control', 'no-store');
         res.setHeader('Content-Type', format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=utf-8');
@@ -230,7 +234,7 @@ module.exports = function createFlexApi(deps) {
                 await send(`${csvOpt.bom ? '\ufeff' : ''}${csvOpt.title ? `${csv(csvOpt.titleText || registry.name || registry.key)}\r\n` : ''}${headers.map(csv).join(csvOpt.sep)}\r\n`);
                 while (batches.length) {
                     if (res.destroyed) return;
-                    await send(`${batches.shift().map((r) => r.map(csv).join(csvOpt.sep)).join('\r\n')}\r\n`);
+                    await send(`${batches.shift().map((r) => r.map((v, k) => csv(csvFill(v, k))).join(csvOpt.sep)).join('\r\n')}\r\n`);
                     await yieldToOthers();
                 }
                 res.end();
@@ -274,6 +278,26 @@ module.exports = function createFlexApi(deps) {
         }
         res.json(info);
     }
+    // Las celdas que una carga «ya existe» con «Actualizar la que ya existe» CAMBIÓ quedan en el Registro de cambios (Daniel, 2026-12-09): una línea por celda (llave · columna, antes → ahora) hasta CELL_LOG_MAX y, de ahí en adelante,
+    // una línea por columna con cuántas celdas cambiaron. Si se borra o se deja de considerar la carga, la celda vuelve a su valor de antes (el cambio vive con la carga).
+    const CELL_LOG_MAX = 300;
+    function logCellUpdates(req, registry, loadId, fileName, result) {
+        const total = (result.summary.valuesUpdated || 0) + (result.summary.cellsUpdated || 0);
+        if (!total) return;
+        const { clientId } = req.user;
+        const who = changedByLabel(req);
+        const reg = registry.name || registry.key;
+        const keyOf = (c) => (Array.isArray(c.key) ? c.key.map((v) => (v === '' ? '—' : v)).join(' · ') : '');
+        const logged = new Map();
+        (result.changes || []).slice(0, CELL_LOG_MAX).forEach((c) => {
+            logged.set(c.column, (logged.get(c.column) || 0) + 1);
+            logTableChange({ clientId, tableKey: REG_TABLE, recordId: loadId, recordLabel: `${reg} · ${c.column} · ${keyOf(c)}`, action: 'update', fieldKey: 'main.regCeldaActualizada', oldValue: c.before, newValue: c.after, changedBy: who });
+        });
+        (result.summary.byColumn || []).forEach((col) => {
+            const rest = (col.updated || 0) - (logged.get(col.name) || 0);
+            if (rest > 0) logTableChange({ clientId, tableKey: REG_TABLE, recordId: loadId, recordLabel: `${reg} · ${col.name} · ${fileName || ''}`.trim(), action: 'update', fieldKey: 'main.regCeldasActualizadas', oldValue: '', newValue: String(rest), changedBy: who });
+        });
+    }
     async function importRoute(req, res, registry) {
         if (!regAbilities(req).canExcel) return regForbidden(res);
         const { clientId, isTestAccount } = req.user;
@@ -297,14 +321,16 @@ module.exports = function createFlexApi(deps) {
         res.set('Cache-Control', 'no-store');
         let loadId = null;
         try {
+            // las columnas «ya existe» con «Actualizar la que ya existe» (upd) escriben en la columna que ya hay (la más reciente de ese nombre): el servidor decide cuál (Daniel, 2026-12-09)
+            flex.resolveInto(parsed.cfg, db.flexVigenteLoads(clientId, isTestAccount, registry.key));
             if (!commit) {
                 const store = db.flexStore({ clientId, isTestData: isTestAccount, registryKey: registry.key, loadId: 0 });
                 const result = await flex.run(req.body, options, parsed.cfg, store, 0, { dryRun: true });
                 if (result.error) return res.status(result.error === 'IMPORT_TOO_BIG' ? 413 : 400).json({ code: result.error, message: MESSAGES[result.error] || REG_MESSAGES[result.error] || REG_MESSAGES.IMPORT_FILE });
-                return res.json({ mode: 'preview', sheet, headerRow, summary: result.summary, issues: result.issues });
+                return res.json({ mode: 'preview', sheet, headerRow, summary: result.summary, issues: result.issues, changes: result.changes || [] });
             }
             loadId = db.createRegistryLoad({ clientId, isTestData: isTestAccount, registryKey: registry.key, source: 'excel', fileName, sheet, day: '', loadedBy: changedByLabel(req), loadedByUserId: req.user.sub });
-            db.setFlexLoadInfo(loadId, stamp, { mode: parsed.cfg.mode, columns: parsed.cfg.columns.filter((c) => c.role !== 'skip').map((c) => ({ src: c.src, name: c.name, role: c.role, agg: c.agg, stampName: c.stampName, cls: c.cls, color: c.color })), skipped: parsed.cfg.columns.filter((c) => c.role === 'skip').map((c) => c.src || c.name) });
+            db.setFlexLoadInfo(loadId, stamp, { mode: parsed.cfg.mode, columns: parsed.cfg.columns.filter((c) => c.role !== 'skip').map((c) => ({ src: c.src, name: c.name, role: c.role, agg: c.agg, stampName: c.stampName, cls: c.cls, color: c.color, ...(c.upd === undefined ? {} : { upd: c.upd }), ...(c.into ? { into: c.into } : {}) })), skipped: parsed.cfg.columns.filter((c) => c.role === 'skip').map((c) => c.src || c.name) });
             const store = db.flexStore({ clientId, isTestData: isTestAccount, registryKey: registry.key, loadId });
             const result = await flex.run(req.body, options, parsed.cfg, store, loadId, { dryRun: false });
             if (result.error) {
@@ -316,10 +342,11 @@ module.exports = function createFlexApi(deps) {
                 return res.json({ mode: 'commit', loadId: null, sheet, headerRow, summary: result.summary, issues: result.issues });
             }
             // en el historial, «Agregados» cuenta también los datos que la carga completó en renglones que ya existían (si no, una carga que solo completa saldría con 0)
-            db.finishRegistryLoad(loadId, { ...result.summary, valuesAdded: (result.summary.valuesAdded || 0) + (result.summary.filledCells || 0), periods: [], newPeriods: [] });
+            db.finishRegistryLoad(loadId, { ...result.summary, valuesAdded: (result.summary.valuesAdded || 0) + (result.summary.filledCells || 0) + (result.summary.valuesUpdated || 0) + (result.summary.cellsUpdated || 0), periods: [], newPeriods: [] });
             logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: loadId, recordLabel: fileName || registry.key, action: 'create', fieldKey: 'main.regCargaArchivo', newValue: fileName, changedBy: changedByLabel(req) });
+            logCellUpdates(req, registry, loadId, fileName, result);
             notifyButtonAction(req, REG_TABLE, 'importExcel', `${result.summary.added} renglones y valores`);
-            return res.json({ mode: 'commit', loadId, sheet, headerRow, summary: result.summary, issues: result.issues });
+            return res.json({ mode: 'commit', loadId, sheet, headerRow, summary: result.summary, issues: result.issues, changes: result.changes || [] });
         } catch (err) {
             console.error('Registros (tabla libre): la carga falló:', err);
             // lo que alcanzó a escribir se quita: «no se agregó nada» tiene que ser cierto (y el reintento parte de cero)

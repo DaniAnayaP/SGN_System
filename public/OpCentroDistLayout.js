@@ -6626,7 +6626,7 @@ function ensureCardModal() {
             try {
                 const svg = cardSvg();
                 const blob = pdf ? await window.LayoutSheet.renderPdf(svg) : await window.LayoutSheet.renderPng(svg);
-                window.LayoutSheet.saveBlob(blob, `${cardState.cls ? 'Clasificaciones' : 'Categorias'}_${slug(cardState.zoneName)}_${new Date().toISOString().slice(0, 10)}.${pdf ? 'pdf' : 'png'}`);
+                window.LayoutSheet.saveBlob(blob, `${cardState.cls ? 'Clasificaciones' : 'Categorias'}_${slug(cardState.zoneName)}_${Dashboard.fileStamp()}.${pdf ? 'pdf' : 'png'}`);
                 Dashboard.showToast(t('main.layoutDescargaLista'), 'success');
             } catch (err) {
                 console.error('Layout: la tarjeta no se pudo descargar', err);
@@ -8121,7 +8121,7 @@ function ensureAssetQrModal() {
             const btn = pdf ? $('layout-aq-pdf') : $('layout-aq-png');
             const label = btn.textContent;
             const { ctx, index } = assetQr;
-            const day = new Date().toISOString().slice(0, 10);
+            const day = Dashboard.fileStamp();
             btn.disabled = true;
             btn.textContent = t('main.layoutQrAssetPreparando');
             try {
@@ -8501,7 +8501,7 @@ async function downloadSheet(kind) {
         const { loaded } = sheetDialog;
         const svg = buildSheetSvgFrom(loaded);
         const blob = kind === 'pdf' ? await window.LayoutSheet.renderPdf(svg) : await window.LayoutSheet.renderPng(svg);
-        const day = new Date().toISOString().slice(0, 10);
+        const day = Dashboard.fileStamp();
         window.LayoutSheet.saveBlob(blob, `Layout_${slug(loaded.data.companyName)}_v${loaded.data.version}_${day}.${kind === 'pdf' ? 'pdf' : 'png'}`);
         Dashboard.showToast(t('main.layoutDescargaLista'), 'success');
     } catch (err) {
@@ -8525,7 +8525,7 @@ async function downloadPositionsSheet() {
     const labels = sheetLabels();
     const svgs = spaces.map((sp) => window.LayoutSheet.buildPositionsPageSvg(sheetData, sp, labels, Dashboard.lang, { cut: false }));
     const blob = await window.LayoutSheet.renderPdfPages(svgs);
-    const day = new Date().toISOString().slice(0, 10);
+    const day = Dashboard.fileStamp();
     window.LayoutSheet.saveBlob(blob, `Posiciones_${slug(data.companyName)}_v${data.version}_${day}.pdf`);
     Dashboard.showToast(t('main.layoutDescargaLista'), 'success');
 }

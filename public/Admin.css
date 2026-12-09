@@ -11664,6 +11664,14 @@ th.data-table-col-filter-loading, .filter-col-ctl.data-table-col-filter-loading{
 .reg-tb-how, .reg-tb-nm, .reg-tb-cl{ min-width: 0; font-size: 0.8rem; }
 .reg-tb-stack{ display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; }
 .reg-tb-stack .reg-fx-stamp{ margin-top: 0; }
+/* «Ya existe» en una columna de Valor con día y hora: Actualizar la que ya existe / Agregar una nueva con día y hora (Daniel, 2026-12-09); los textos son largos, así que se apilan y se parten en renglones */
+.reg-fx-upd{ display: flex; flex-direction: column; align-items: stretch; width: 100%; border-radius: 0.7rem; }
+.reg-fx-upd button{ white-space: normal; text-align: left; line-height: 1.2; padding: 0.3rem 0.65rem; }
+.reg-fx-updnote{ font-size: 0.72rem; color: var(--color-text-secondary); line-height: 1.2; }
+.reg-fx-bycol, .reg-fx-changes{ margin: 0.5rem 0; }
+.reg-fx-bycol .wp-imp-table-wrap, .reg-fx-changes .wp-imp-table-wrap{ max-height: 14rem; overflow: auto; }
+/* en el tema oscuro el diálogo no fija color de texto (queda negro sobre fondo oscuro): las tablas y las etiquetas de la revisión toman el color principal */
+body.dark-mode .reg-fx-bycol .wp-imp-table, body.dark-mode .reg-fx-changes .wp-imp-table, body.dark-mode .reg-fx-bycol .wp-imp-table th, body.dark-mode .reg-fx-changes .wp-imp-table th, body.dark-mode .wp-imp-sum .wp-imp-pv:not(.wp-imp-pv-keep){ color: var(--color-text-primary, #fff); }
 .reg-tb-ro{ display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; padding: 0.2rem 0.6rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 7%, var(--color-surface, #fff)); font-size: 0.78rem; }
 .reg-tb-ro > span{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .reg-tb-ro-none{ opacity: 0.65; }

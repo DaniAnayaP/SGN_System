@@ -801,7 +801,7 @@ document.addEventListener('dashboard:language-changed', () => {
         if (!role) return;
         await Promise.all([loadUsers(), loadContractedModules(), loadCostCentersForTree()]);
         // Descargar (Excel, CSV o PDF): baja SOLO lo que se ve, o sea los renglones que pasan los filtros y las columnas que no están ocultas (Daniel, 2026-11-30: «solo lo filtrado»).
-        if (Dashboard.attachTableDownloadButton) Dashboard.attachTableDownloadButton('usuarios', { getTitle: () => `${Dashboard.t('business.usersTitle')}_${new Date().toISOString().slice(0, 10)}` });
+        if (Dashboard.attachTableDownloadButton) Dashboard.attachTableDownloadButton('usuarios', { getTitle: () => `${Dashboard.t('business.usersTitle')}_${Dashboard.fileStamp()}` });
     } catch (err) {
         console.error('Business (Usuarios) failed to initialize:', err);
     }

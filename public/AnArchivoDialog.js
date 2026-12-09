@@ -511,8 +511,8 @@ function openBase() {
     const html = `<h3>${esc(t('main.an2BaseTitle'))}</h3>
         <div data-bd-step="0">
             <p class="admin-hint">${esc(kit.regName(src) || '')}</p>
-            <p class="reg-field-label">${esc(t(isList ? 'main.anNwKeyTitle' : 'main.an2BaseCols'))}</p><div class="an-basecols" id="bd-cols"></div>
-            <p class="admin-hint" id="bd-keyhelp">${esc(t('main.anNwKeyHelp'))}</p>
+            <div id="bd-basebox"><p class="reg-field-label" id="bd-baselabel">${esc(t(isList ? 'main.anNwKeyTitle' : 'main.an2BaseCols'))}</p><div class="an-basecols" id="bd-cols"></div>
+            <p class="admin-hint" id="bd-keyhelp">${esc(t('main.anNwKeyHelp'))}</p></div>
             ${canMulti ? '<div id="bd-va"></div>' : ''}<div id="bd-dedupe"><p class="reg-field-label">${esc(t('main.an2RowsOfKey'))}</p>
             <div class="an-opts"><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="sin"><span><b>${esc(t('main.an2NoDup'))}</b></span></label><label class="an-opt" data-help-key="anDedupe"><input type="radio" name="bd-dedupe" value="con"><span><b>${esc(t('main.an2Dup'))}</b><small>${esc(t(isList ? 'main.anNwDupListHint' : 'main.an2DupHint'))}</small></span></label></div>
             </div><p class="an-bs-warn" id="bd-drop" role="alert" hidden></p>
@@ -527,16 +527,30 @@ function openBase() {
         // Con varios archivos las llaves se eligen en la tabla de llaves (AnVarios.js); estas fichas solo ponen las demás columnas del primer archivo, sin marcar llave.
         const multi = () => !!(va && va.isMulti());
         const keyCols = () => new Set(base.filter((b) => b.key).map((b) => b.col));
+        // «Del sistema › Sitio Sistema» (Daniel, 2026-12-08): solo en un análisis Centralizado y para quien puede cambiarlo; se liga y se quita al momento desde su ventana (AnLigarSitio.js), no con «Guardar» de esta
+        const sysOpt = st.canCreate && st.analysis && st.analysis.area === 'centralizado' && window.AnLigarSitio ? { linked: () => !!(st.analysis.design && st.analysis.design.siteSystem), open: () => window.AnLigarSitio.open({ onDone: () => paintBase() }), remove: () => window.AnLigarSitio.remove({ onDone: () => paintBase() }) } : null;
         const chips = L.mountChips($('#bd-cols'), {
-            t, mode: () => (isList ? 'list' : (multi() ? 'cols' : 'file')),
+            t, mode: () => (isList ? 'list' : (multi() ? 'cols' : 'file')), noAdd: () => multi(), // con varios archivos ya no se ofrecen más columnas aquí: se agregan con «＋ Agregar columna» (Daniel, 2026-12-09)
             getCols: () => (multi() ? all.filter((c) => !keyCols().has(c.key)) : all),
             getBase: () => (multi() ? base.filter((b) => !b.key) : base),
-            onChange: (b) => { base = multi() ? window.AnVarios.withNonKeys(base, b) : b; err(''); chips.draw(); if (va) { va.refresh(); syncDedupe(); resetAck(); } },
-            // «Del sistema › Sitio Sistema» (Daniel, 2026-12-08): solo en un análisis Centralizado y para quien puede cambiarlo; se liga y se quita al momento desde su ventana (AnLigarSitio.js), no con «Guardar» de esta
-            system: st.canCreate && st.analysis && st.analysis.area === 'centralizado' && window.AnLigarSitio ? { linked: () => !!(st.analysis.design && st.analysis.design.siteSystem), open: () => window.AnLigarSitio.open({ onDone: () => chips.draw() }), remove: () => window.AnLigarSitio.remove({ onDone: () => chips.draw() }) } : null,
+            onChange: (b) => { base = multi() ? window.AnVarios.withNonKeys(base, b) : b; err(''); chips.draw(); drawKeyHelp(); if (va) { va.refresh(); syncDedupe(); resetAck(); } },
+            system: sysOpt,
         });
-        const drawKeyHelp = () => { const el = $('#bd-keyhelp'); if (el) el.textContent = t(multi() ? 'main.anVaColsHelp' : 'main.anNwKeyHelp'); };
-        chips.draw();
+        // El bloque de fichas: con una sola fuente son las llaves y columnas (como siempre); con varios archivos las llaves salen de la tabla y aquí solo quedan las columnas que el análisis ya traía y «Del sistema › Sitio Sistema» (si no hay ninguna, el bloque no se muestra).
+        function drawKeyHelp() {
+            const lbl = $('#bd-baselabel'); const help = $('#bd-keyhelp'); const box = $('#bd-basebox');
+            if (multi()) {
+                if (lbl) lbl.textContent = t('main.anVaBaseExtras');
+                if (help) help.textContent = t('main.anVaBaseExtrasHelp');
+                if (box) box.hidden = !(base.some((b) => !b.key) || sysOpt);
+            } else {
+                if (lbl) lbl.textContent = t(isList ? 'main.anNwKeyTitle' : 'main.an2BaseCols');
+                if (help) help.textContent = t('main.anNwKeyHelp');
+                if (box) box.hidden = false;
+            }
+        }
+        function paintBase() { chips.draw(); drawKeyHelp(); }
+        paintBase();
         const goBtn = () => $('[data-an-go]');
         const resetAck = () => { dropAck = false; const w = $('#bd-drop'); if (w) w.hidden = true; if (goBtn()) goBtn().textContent = t('main.an2Save'); };
         const syncDedupe = () => { const box = $('#bd-dedupe'); if (box) box.hidden = !!(va && va.isMulti()); }; // con varios archivos cada llave entra una sola vez

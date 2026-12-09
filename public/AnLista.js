@@ -161,8 +161,11 @@
     // onChange(base nueva). Devuelve { draw() } (llamar draw() cuando cambie `base` o `cols` desde fuera).
     // system (opcional, Daniel 2026-12-08, «Sitio Sistema»): { linked() → ¿ya la lleva?, open() → abre «Ligar con los Sitios del sistema», remove() → la quita }. Con él, «＋ Otra columna» trae el grupo «Del sistema» con «Sitio Sistema» y,
     // si ya está ligada, una ficha de solo lectura (tocarla vuelve a abrir la ventana; la × la quita).
-    function mountChips(host, { t, getCols, getBase, mode: modeOpt, onChange, system = null }) {
+    // noAdd (opcional, Daniel 2026-12-09, «ya yo la agrego más adelante agregando columnas»): con true (o una función que lo diga) ya no se ofrecen más columnas del archivo en «＋ Otra columna»: quedan las fichas que ya había (con su ×) y,
+    // si hay `system`, solo su grupo «Del sistema». Lo usa «Columnas base» de un análisis de varios archivos; las columnas nuevas se agregan con «＋ Agregar columna».
+    function mountChips(host, { t, getCols, getBase, mode: modeOpt, onChange, system = null, noAdd = false }) {
         const modeNow = () => (typeof modeOpt === 'function' ? modeOpt() : modeOpt);
+        const noAddNow = () => (typeof noAdd === 'function' ? !!noAdd() : !!noAdd);
         const labelOf = (key) => { const c = getCols().find((x) => x.key === key); return c ? c.label : key; };
         // el tipo de dato de la columna (Registros Información › ⋮), en una etiqueta chica: cómo la va a leer el Análisis (Daniel, 2026-12-03); sin tipo (Automático) no lleva
         const tyTag = (key) => { const c = getCols().find((x) => x.key === key); const name = c && c.type ? t(`main.regType_${c.type}`) : ''; return name ? `<small class="an-ty" title="${esc(t('main.anTypeTip', { type: name }))}" data-help-key="anTipoEtiqueta">${esc(name)}</small>` : ''; };
@@ -179,7 +182,7 @@
                 }).join('');
                 return;
             }
-            const rest = cols.filter((c) => !inBase.has(c.key));
+            const rest = noAddNow() ? [] : cols.filter((c) => !inBase.has(c.key));
             const sysLinked = !!(system && system.linked());
             // la ficha de «Sitio Sistema» (solo lectura) y su entrada en el grupo «Del sistema» del menú
             const sysChip = sysLinked ? `<span class="an-chipg is-sys"><button type="button" class="an-chip an-chip-sys" data-ac="sysopen" data-help-key="analisis_ssChip" title="${esc(t('main.anSsChipTip'))}">${esc(t('main.anSsHead'))}<em>${esc(t('main.anSsReadOnly'))}</em></button><button type="button" class="an-chip-x" data-ac="sysoff" data-help-key="analisis_ssOff" aria-label="${esc(t('main.anSsRemove'))}" title="${esc(t('main.anSsRemove'))}">×</button></span>` : '';
@@ -188,7 +191,7 @@
             const chip = (b) => (mode === 'cols'
                 ? `<span class="an-chipg is-col"><span class="an-chip an-chip-plain">${esc(labelOf(b.col))}${tyTag(b.col)}</span><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`
                 : null);
-            host.innerHTML = `${base.map((b) => chip(b) || `<span class="an-chipg ${b.key ? 'is-key' : 'is-col'}"><button type="button" class="an-chip${b.key ? ' an-chip-key' : ''}" data-ac="toggle" data-col="${esc(b.col)}" aria-pressed="${b.key ? 'true' : 'false'}" data-help-key="analisis_baseKey" title="${esc(t(b.key ? 'main.anChipUnkey' : 'main.anChipKey'))}">${esc(labelOf(b.col))}${tyTag(b.col)}<em>${esc(t(b.key ? 'main.an2Key' : 'main.anChipPlusKey'))}</em></button><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`).join('')}${sysChip}${rest.length || sysMenu ? `<span class="an-addwrap"><button type="button" class="an-bchip an-bchip-add" data-ac="more" data-help-key="analisis_baseAdd" aria-haspopup="true">${esc(t('main.an2AddCol'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-bmenu" hidden>${rest.map((c) => `<button type="button" data-ac="pick" data-col="${esc(c.key)}" data-help-key="analisis_basePick">${esc(c.label)}${tyTag(c.key)}</button>`).join('')}${sysMenu}</span></span>` : ''}`;
+            host.innerHTML = `${base.map((b) => chip(b) || `<span class="an-chipg ${b.key ? 'is-key' : 'is-col'}"><button type="button" class="an-chip${b.key ? ' an-chip-key' : ''}" data-ac="toggle" data-col="${esc(b.col)}" aria-pressed="${b.key ? 'true' : 'false'}" data-help-key="analisis_baseKey" title="${esc(t(b.key ? 'main.anChipUnkey' : 'main.anChipKey'))}">${esc(labelOf(b.col))}${tyTag(b.col)}<em>${esc(t(b.key ? 'main.an2Key' : 'main.anChipPlusKey'))}</em></button><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`).join('')}${sysChip}${rest.length || sysMenu ? `<span class="an-addwrap"><button type="button" class="an-bchip an-bchip-add" data-ac="more" data-help-key="analisis_baseAdd" aria-haspopup="true">${esc(t(rest.length ? 'main.an2AddCol' : 'main.an2AddSystem'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-bmenu" hidden>${rest.map((c) => `<button type="button" data-ac="pick" data-col="${esc(c.key)}" data-help-key="analisis_basePick">${esc(c.label)}${tyTag(c.key)}</button>`).join('')}${sysMenu}</span></span>` : ''}`;
         }
         host.addEventListener('click', (event) => {
             const btn = event.target.closest('[data-ac]');

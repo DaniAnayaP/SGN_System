@@ -1119,7 +1119,7 @@ function downloadAnnList() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${a.title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'comunicado'}.csv`;
+    link.download = `${a.title.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'comunicado'}_${Dashboard.fileStamp()}.csv`;
     document.body.appendChild(link);
     link.click();
     link.remove();

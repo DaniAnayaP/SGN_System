@@ -1311,6 +1311,9 @@ db.exec(`
     ) WITHOUT ROWID;
     CREATE INDEX IF NOT EXISTS idx_mf_fills_load ON manual_flex_fills(load_id, row_id);
 `);
+// upd = 1: no es un dato que se completó en una celda vacía, sino un dato que CAMBIÓ una carga «ya existe» con «Actualizar la que ya existe» (Daniel, 2026-12-09): se lee en orden de carga y el más reciente gana. Es de la carga: si se deja de considerar o se eliminan
+// sus datos, la celda vuelve a lo que tenía antes (no se borra ni se pisa nada del renglón).
+ensureColumn('manual_flex_fills', 'upd', 'INTEGER NOT NULL DEFAULT 0');
 
 // PASAR un registro Mensual o Diaria al tipo único (la tabla libre; Daniel, 2026-11-27, «tú pasa los datos y pégalos como deben de estar»): se COPIA a un registro nuevo (lo anterior no se toca), se COMPRUEBA que las cifras
 // salgan iguales y solo al confirmar el anterior pasa a «Obsoletos». status: copiando | copiado | confirmado | descartado | error.
@@ -5621,7 +5624,7 @@ function flexStore({ clientId, isTestData = false, registryKey, loadId }) {
     const insRow = db.prepare('INSERT INTO manual_flex_rows (client_id, is_test_data, registry_key, load_id, key_text, cells) VALUES (?, ?, ?, ?, ?, ?)');
     const insVal = db.prepare('INSERT OR IGNORE INTO manual_flex_values (row_id, load_id, col, value) VALUES (?, ?, ?, ?)');
     const insPacked = db.prepare('INSERT OR REPLACE INTO manual_flex_packed (row_id, load_id, data) VALUES (?, ?, ?)');
-    const insFill = db.prepare('INSERT OR IGNORE INTO manual_flex_fills (row_id, load_id, col, value) VALUES (?, ?, ?, ?)');
+    const insFill = db.prepare('INSERT OR IGNORE INTO manual_flex_fills (row_id, load_id, col, value, upd) VALUES (?, ?, ?, ?, ?)');
     // los valores de nombre fijo (p. ej. un mes) que ya hay en bloques empaquetados de cargas vigentes: Map(columna → Map(renglón → valor)); se arma una sola vez, de un solo recorrido
     let packedNamed = null;
     const buildPackedNamed = () => {
@@ -5656,6 +5659,24 @@ function flexStore({ clientId, isTestData = false, registryKey, loadId }) {
             if (packed) packed.forEach((v, rowId) => m.set(rowId, v));
             return m;
         },
+        // Lo vigente de varias columnas de valor a la vez (las que una carga «ya existe» con «Actualizar» compara): Map(columna → Map(renglón → valor)). Se lee en orden de carga, así que si dos cargas traen la misma celda manda la más reciente;
+        // una carga que se dejó de considerar no cuenta. Es lo mismo que ve la tabla (flexValuesFor / flexColumnMap).
+        currentValues: (colKeys) => {
+            const wanted = new Set(colKeys);
+            const out = new Map(colKeys.map((k) => [k, new Map()]));
+            if (!wanted.size) return out;
+            flexVigenteLoads(clientId, isTestData, registryKey).filter((l) => l.config.mode === 'roles').forEach((l) => {
+                db.prepare(`SELECT row_id, col, value FROM manual_flex_values WHERE load_id = ? AND col IN (${flexIn([...wanted])})`).all(l.id, ...wanted).forEach((v) => out.get(v.col).set(v.row_id, v.value));
+                const keys = flexSlotKeys(l.id);
+                const slots = keys.map((k, i) => (wanted.has(k) ? i : -1)).filter((i) => i >= 0);
+                if (!slots.length) return;
+                for (const r of db.prepare('SELECT row_id, data FROM manual_flex_packed WHERE load_id = ?').iterate(l.id)) {
+                    const vals = flexLogic().unpackValues(r.data);
+                    slots.forEach((i) => { if (vals[i] !== null && vals[i] !== undefined) out.get(keys[i]).set(r.row_id, vals[i]); });
+                }
+            });
+            return out;
+        },
         addRows: (list) => db.transaction((items) => items.map((it) => Number(insRow.run(clientId, lane, registryKey, loadId, it.keyText, JSON.stringify(it.cells)).lastInsertRowid)))(list),
         addValues: (ops) => { db.transaction((items) => { items.forEach(([rowId, col, value]) => insVal.run(rowId, loadId, col, value)); })(ops); },
         addPacked: (ops) => { db.transaction((items) => { items.forEach(([rowId, data]) => insPacked.run(rowId, loadId, data)); })(ops); },
@@ -5665,14 +5686,16 @@ function flexStore({ clientId, isTestData = false, registryKey, loadId }) {
             for (let at = 0; at < rowIds.length; at += 500) {
                 const part = rowIds.slice(at, at + 500);
                 db.prepare(`SELECT id, cells FROM manual_flex_rows WHERE id IN (${flexIn(part)})`).all(...part).forEach((r) => out.set(r.id, parseJsonObject(r.cells)));
-                db.prepare(`SELECT f.row_id, f.col, f.value FROM manual_flex_fills f JOIN manual_registry_loads l ON l.id = f.load_id WHERE l.status = 'vigente' AND f.row_id IN (${flexIn(part)}) ORDER BY f.load_id`).all(...part).forEach((f) => {
+                db.prepare(`SELECT f.row_id, f.col, f.value, f.upd FROM manual_flex_fills f JOIN manual_registry_loads l ON l.id = f.load_id WHERE l.status = 'vigente' AND f.row_id IN (${flexIn(part)}) ORDER BY f.load_id`).all(...part).forEach((f) => {
                     const cells = out.get(f.row_id);
-                    if (cells && (cells[f.col] === undefined || cells[f.col] === '')) cells[f.col] = f.value;
+                    if (!cells) return;
+                    if (f.upd) cells[f.col] = f.value; // un dato que cambió una carga «ya existe»: en orden de carga, el más reciente gana
+                    else if (cells[f.col] === undefined || cells[f.col] === '') cells[f.col] = f.value;
                 });
             }
             return out;
         },
-        addFills: (ops) => { db.transaction((items) => { items.forEach(([rowId, col, value]) => insFill.run(rowId, loadId, col, value)); })(ops); },
+        addFills: (ops) => { db.transaction((items) => { items.forEach(([rowId, col, value, upd]) => insFill.run(rowId, loadId, col, value, upd ? 1 : 0)); })(ops); },
         saveBlock: (rows, columns) => {
             const gz = zlib.gzipSync(Buffer.from(JSON.stringify({ c: columns, r: rows })), { level: 6 });
             db.prepare('INSERT OR REPLACE INTO manual_flex_blocks (load_id, n, data) VALUES (?, ?, ?)').run(loadId, rows.length, gz);
@@ -5852,9 +5875,10 @@ function flexRoleRows(clientId, forTestAccount, registryKey, plan, { apply = fal
     const logic = flexLogic();
     const { fold, name, to } = plan;
     const fills = new Map();
-    const fillSql = "SELECT f.row_id, f.value FROM manual_flex_fills f JOIN manual_registry_loads l ON l.id = f.load_id WHERE l.client_id = ? AND l.is_test_data = ? AND l.registry_key = ? AND l.status = 'vigente' AND f.col = ? ORDER BY f.load_id DESC";
-    db.prepare(fillSql).all(clientId, lane, registryKey, fold).forEach((r) => fills.set(r.row_id, r.value)); // la carga más vieja es la última que se escribe: manda
-    const valueOf = (id, cells) => { const v = cells[fold]; return v === undefined || v === null || v === '' ? (fills.has(id) ? String(fills.get(id)) : '') : String(v); };
+    const fillSql = "SELECT f.row_id, f.value, f.upd FROM manual_flex_fills f JOIN manual_registry_loads l ON l.id = f.load_id WHERE l.client_id = ? AND l.is_test_data = ? AND l.registry_key = ? AND l.status = 'vigente' AND f.col = ? ORDER BY f.load_id DESC";
+    const changed = new Map(); // los datos que cambió una carga «ya existe» con «Actualizar»: manda la más reciente (la primera que sale en este orden)
+    db.prepare(fillSql).all(clientId, lane, registryKey, fold).forEach((r) => { if (r.upd) { if (!changed.has(r.row_id)) changed.set(r.row_id, r.value); } else fills.set(r.row_id, r.value); }); // la carga más vieja es la última que se escribe: manda
+    const valueOf = (id, cells) => { if (changed.has(id)) return String(changed.get(id)); const v = cells[fold]; return v === undefined || v === null || v === '' ? (fills.has(id) ? String(fills.get(id)) : '') : String(v); };
     const out = { rows: 0, changing: 0, empty: 0, clash: 0, noKey: 0, examples: [] };
     const seen = new Map(); // llave nueva → primer renglón que la lleva
     const groups = new Map(); // llave nueva → renglones que chocan (solo los primeros 3 grupos, para dar ejemplos)
@@ -5950,10 +5974,11 @@ function flexListRows(clientId, forTestAccount, registryKey, loadIds, { afterId 
         .all(clientId, forTestAccount ? 1 : 0, registryKey, afterId, ...alive.params, limit).map((r) => ({ id: r.id, cells: parseJsonObject(r.cells) }));
     // los datos que otras cargas VIGENTES completaron en renglones que ya existían (solo donde la celda está vacía; si dos cargas completan lo mismo manda la más vieja)
     if (rows.length && loadIds.length) {
-        const fills = db.prepare(`SELECT row_id, col, value FROM manual_flex_fills WHERE load_id IN (${flexIn(loadIds)}) AND row_id BETWEEN ? AND ? ORDER BY load_id`).all(...loadIds, rows[0].id, rows[rows.length - 1].id);
+        const fills = db.prepare(`SELECT row_id, col, value, upd FROM manual_flex_fills WHERE load_id IN (${flexIn(loadIds)}) AND row_id BETWEEN ? AND ? ORDER BY load_id`).all(...loadIds, rows[0].id, rows[rows.length - 1].id);
         if (fills.length) {
             const byId = new Map(rows.map((r) => [r.id, r]));
-            fills.forEach((f) => { const row = byId.get(f.row_id); if (row && (row.cells[f.col] === undefined || row.cells[f.col] === '')) row.cells[f.col] = f.value; });
+            // los datos que una carga «ya existe» con «Actualizar» CAMBIÓ (upd) se aplican en orden de carga y el más reciente gana (Daniel, 2026-12-09)
+            fills.forEach((f) => { const row = byId.get(f.row_id); if (!row) return; if (f.upd) row.cells[f.col] = f.value; else if (row.cells[f.col] === undefined || row.cells[f.col] === '') row.cells[f.col] = f.value; });
         }
     }
     return rows;
@@ -5971,7 +5996,7 @@ function flexValuesFor(rowIds, loadIds) {
             out.get(v.row_id).set(v.col, v.value);
         });
         // los empaquetados: un bloque por (renglón, carga); la posición de cada valor dice qué columna es
-        db.prepare(`SELECT row_id, load_id, data FROM manual_flex_packed WHERE row_id IN (${flexIn(part)})`).all(...part).forEach((p) => {
+        db.prepare(`SELECT row_id, load_id, data FROM manual_flex_packed WHERE row_id IN (${flexIn(part)}) ORDER BY row_id, load_id`).all(...part).forEach((p) => {
             if (!alive.has(p.load_id)) return;
             const keys = flexSlotKeys(p.load_id);
             const vals = flexLogic().unpackValues(p.data);

@@ -516,7 +516,7 @@ function orderTxt(o, lines = o.lines) {
 // lines: los renglones que van en la lista (los que se ven en la ventana con el filtro de estatus; todos si no se pasa)
 function orderDataset(o, lines = o.lines) {
     return {
-        title: `${t('main.pmPedidoTitulo')} ${o.folio}`, filename: `Pedido-${o.folio}_${today()}`, header: orderHeader(o, lines),
+        title: `${t('main.pmPedidoTitulo')} ${o.folio}`, filename: `Pedido-${o.folio}_${Dashboard.fileStamp()}`, header: orderHeader(o, lines),
         columns: lineColumns(), rows: lines.map((l) => lineValues(l, o.lines.indexOf(l))), widths: [0.35, 1.0, 3.0, 0.7, 1.5, 1.5, 0.8, 1.1, 1.2, 1.0],
         flat: { columns: flatColumns(), rows: lines.map((l) => flatValues(o, l)) }, json: orderJson(o, lines), txt: orderTxt(o, lines),
     };
@@ -535,14 +535,14 @@ function ordersDataset() {
     const textOf = { colPmEstatus: (o) => statusText(orderStatus(o)), colPmOrigen: (o) => originText(o.source) };
     const rows = snap.rows.map((row, r) => keep.map((i) => (textOf[snap.columns[i].key] && orders[r] ? textOf[snap.columns[i].key](orders[r]) : row[i])));
     const objects = rows.map((row) => Object.fromEntries(columns.map((c, i) => [c, row[i]])));
-    return { title: t('main.pmListaBarra'), filename: `Lista-de-pedidos_${today()}`, columns, rows, flat: { columns, rows }, json: objects, txt: [columns.join(' | '), ...rows.map((r) => r.join(' | '))].join('\r\n') };
+    return { title: t('main.pmListaBarra'), filename: `Lista-de-pedidos_${Dashboard.fileStamp()}`, columns, rows, flat: { columns, rows }, json: objects, txt: [columns.join(' | '), ...rows.map((r) => r.join(' | '))].join('\r\n') };
 }
 // Todo el material y el día que pidió, un renglón por SKU, de los pedidos que se ven.
 function materialDataset() {
     const orders = visibleOrders();
     const columns = flatColumns();
     const rows = orders.flatMap((o) => o.lines.map((l) => flatValues(o, l)));
-    return { title: t('main.pmBajarMaterial'), filename: `Material-solicitado_${today()}`, columns, rows, widths: [0.9, 1.4, 1.2, 1.3, 0.9, 3, 0.7, 1.4, 1.3, 0.8, 1.1, 1.1, 0.9], flat: { columns, rows }, json: orders.map(orderJson), txt: orders.map(orderTxt).join('\r\n\r\n') };
+    return { title: t('main.pmBajarMaterial'), filename: `Material-solicitado_${Dashboard.fileStamp()}`, columns, rows, widths: [0.9, 1.4, 1.2, 1.3, 0.9, 3, 0.7, 1.4, 1.3, 0.8, 1.1, 1.1, 0.9], flat: { columns, rows }, json: orders.map(orderJson), txt: orders.map(orderTxt).join('\r\n\r\n') };
 }
 async function exportToFile(format, ds) {
     const base = ds.filename;
@@ -646,7 +646,7 @@ function qrCardSvg() {
         categories: [{ name: costCenter.name, desc: costCenter.code || '', icon: 'cart', color: '#D9527F', qrRows: rows }],
     }, { cardArea: t('main.layoutTarjetaArea'), cardCategory: t('main.pmQrCategoria').toUpperCase(), cardReview: t('main.pmQrEscanea'), cardEmpty: '', cardFooter: '', cutCaption: t('main.layoutHojaRecorte') }, cardOptions());
 }
-const cardFile = (ext) => `QR-Pedido-Manual_${(qrState.costCenter.code || qrState.costCenter.name || 'centro').replace(/[^A-Za-z0-9_-]+/g, '-')}_${new Date().toISOString().slice(0, 10)}.${ext}`;
+const cardFile = (ext) => `QR-Pedido-Manual_${(qrState.costCenter.code || qrState.costCenter.name || 'centro').replace(/[^A-Za-z0-9_-]+/g, '-')}_${Dashboard.fileStamp()}.${ext}`;
 async function downloadQrCard(pdf) {
     if (!qrState) return;
     const btn = qrOverlay.querySelector(pdf ? '#pm-qr-pdf' : '#pm-qr-download');

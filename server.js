@@ -8439,7 +8439,11 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
     const decFromScreen = Number.isInteger(decAsked) && decAsked >= 0 && decAsked <= 6 ? decAsked : null;
     const decOverride = pickedNumbers && pickedNumbers.dec !== null ? pickedNumbers.dec : decFromScreen;
     const csvOpt = picked ? downloadPresets.csvOptions(picked) : { sep: ',', bom: true, title: false, titleText: '' };
-    const cells = (row) => [row.unidad, row.unidadNombre, row.codigo, row.descripcion, row.categoria, row.udm, ...periods.map((p) => { const v = row.values[p]; if (v === undefined) return ''; return decOverride !== null && format === 'csv' && typeof v === 'number' ? v.toFixed(decOverride) : v; })];
+    const rawCells = (row) => [row.unidad, row.unidadNombre, row.codigo, row.descripcion, row.categoria, row.udm, ...periods.map((p) => { const v = row.values[p]; if (v === undefined) return ''; return decOverride !== null && format === 'csv' && typeof v === 'number' ? v.toFixed(decOverride) : v; })];
+    // Las celdas sin dato (Daniel, 2026-12-09: «si en sistema aparece la línea, así debe bajar»): como la pantalla, un guion «—»; la personalización de Descarga puede dejarlas vacías o con cero en las columnas de periodos (de la 7 en adelante)
+    const emptyMode = picked && ['dash', 'blank', 'zero'].includes(picked.empty) ? picked.empty : 'dash';
+    const emptyFill = (i) => (emptyMode === 'dash' ? '—' : (emptyMode === 'zero' && i >= 6 ? 0 : ''));
+    const cells = (row) => rawCells(row).map((v, i) => (v === undefined || v === null || v === '' ? emptyFill(i) : v));
     const yieldToOthers = () => new Promise((resolve) => setImmediate(resolve));
     try {
         if (format === 'csv') {
@@ -8454,7 +8458,7 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
             }
             res.end();
         } else {
-            const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: decOverride !== null || !!picked || !!parsedTotals, useSharedStrings: false });
+            const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: res, useStyles: decOverride !== null || !!picked || !!parsedTotals || emptyMode === 'dash', useSharedStrings: false });
             // con «Logo de la compañía»: el logo y el nombre de la compañía (con el título) arriba; si no, solo el título de la personalización
             if (picked && picked.brand) await warmBrandLogo(clientId);
             const registryBrand = picked && picked.brand ? exportBrandFor(clientId, { kind: lang === 'en' ? 'Record set' : 'Registro', docTitle: picked.title || registry.name || registry.key }) : null;
@@ -8493,6 +8497,7 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
                 if (res.destroyed) return;
                 batch.forEach((row) => {
                     const added = sheet.addRow(cells(row));
+                    if (emptyMode === 'dash') { const mine = added.values; for (let i = 6; i < headers.length; i += 1) if (mine[i + 1] === '—') added.getCell(i + 1).alignment = { horizontal: 'right' }; } // el guion de una columna de periodo va a la derecha, como sus números
                     if (lineGrid) { lineRow += 1; for (let i = 0; i < headers.length; i += 1) { const bd = DownloadLines.excelBorder(lineGrid.cell(lineRow, i)); if (bd) added.getCell(i + 1).border = bd; } }
                     added.commit();
                 });
@@ -11216,6 +11221,15 @@ app.get('/api/business/intelligent-reports/:id/results', requireAuth, (req, res)
     const rows = computeIntelligentReportRows(report, records);
     res.json({ report: { name: report.name, columns: report.columns }, rows });
 });
+
+// El día y la hora (AAAA-MM-DD_HH-mm-ss) de AHORA en la zona horaria de la compañía, para el nombre de un archivo que se baja (Daniel, 2026-12-09: para saber cuál fue cuál)
+function clientFileStamp(clientId, now = new Date()) {
+    const client = getClientById(clientId);
+    const zone = client && client.time_zone && isValidTimeZone(client.time_zone) ? client.time_zone : 'America/Mexico_City';
+    const parts = {};
+    new Intl.DateTimeFormat('en-CA', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(now).forEach((p) => { parts[p.type] = p.value; });
+    return `${parts.year}-${parts.month}-${parts.day}_${parts.hour}-${parts.minute}-${parts.second}`;
+}
 
 // Filename for Content-Disposition -- strips CR/LF and quotes (header
 // injection) regardless of source, then offers both a plain ASCII fallback
@@ -14745,7 +14759,7 @@ app.post('/api/public/pedido-manual/:token/export', publicManualOrderLimiter, as
         const eq = quantity * (pack ? pack.pieces : 1);
         return [it.code, it.unique || it.description, it.uom, dayText(needBy), ...(withPacks ? [pack ? pack.name : (hasPacks ? it.uom : '—')] : []), String(quantity), ...(withPacks ? [`${Math.round(eq * 1000) / 1000}${it.uom ? ` ${it.uom}` : ''}`] : [])];
     });
-    const fileBase = `${L.filePrefix}-${folio || L.fileDraft}_${clientLocalDay(row.clientId)}`;
+    const fileBase = `${L.filePrefix}-${folio || L.fileDraft}_${clientFileStamp(row.clientId)}`;
     res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow' });
     try {
         const title = `${L.title} · ${folio || L.draft}`;

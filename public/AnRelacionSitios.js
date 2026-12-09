@@ -184,7 +184,7 @@ function draw() {
     if (!tbl.dataset.colInit && Dashboard.initDataTableColumns) Dashboard.initDataTableColumns(wrapper(), 0);
     if (Dashboard.reapplyColumnFilters) Dashboard.reapplyColumnFilters(TABLE);
     wrapper().setAttribute('data-help-key', 'rsTable');
-    if (Dashboard.attachTableDownloadButton) Dashboard.attachTableDownloadButton(TABLE, { getTitle: () => `${t('menu.catRelaciones')}_${t('menu.cmRelacionSitios')}_${new Date().toISOString().slice(0, 10)}` });
+    if (Dashboard.attachTableDownloadButton) Dashboard.attachTableDownloadButton(TABLE, { getTitle: () => `${t('menu.catRelaciones')}_${t('menu.cmRelacionSitios')}_${Dashboard.fileStamp()}` });
 }
 // Cuando la revisión de análisis termina con una abreviatura a medio escribir, no se vuelve a armar la tabla (se perdería lo escrito): solo se rellena la columna «Análisis que la usan».
 function drawDetected() {

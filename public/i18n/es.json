@@ -6290,6 +6290,7 @@
     "an2BaseFileHint": "de donde salen las llaves",
     "an2BaseCols": "Columnas base",
     "an2AddCol": "＋ Otra columna",
+    "an2AddSystem": "＋ Del sistema",
     "an2Key": "llave",
     "an2RowsOfKey": "Renglones de la llave",
     "an2NoDup": "Sin duplicados",
@@ -6478,7 +6479,8 @@
     "anVaOrderNote": "Con ↑ ↓ cambias el orden: el primer archivo de la lista es de donde salen las descripciones cuando una llave está en varios.",
     "anVaMoveUp": "Subir «{file}»",
     "anVaMoveDown": "Bajar «{file}»",
-    "anVaColsHelp": "Aquí eliges las demás columnas, que salen del primer archivo de la lista. Las llaves se eligen en la tabla de abajo, una columna por archivo.",
+    "anVaBaseExtras": "Otras columnas base",
+    "anVaBaseExtrasHelp": "Aquí solo quedan las columnas que el análisis ya traía (se quitan con la ×) y «Sitio Sistema». Las llaves se eligen en la tabla de abajo; las columnas nuevas se agregan con «＋ Agregar columna».",
     "anVaFileN": "Archivo {n}",
     "anVaFileCounts": "{rows} renglones · {keys} llaves",
     "anVaMaxFiles": "Pueden ser hasta {n} archivos.",
@@ -7382,6 +7384,30 @@
     "flexSumNewRows": "Renglones nuevos: {n}",
     "flexSumFilled": "{cells} datos completados en {rows} renglones que ya existían",
     "flexDoneFilled": "Además se completaron {cells} datos en {rows} renglones que ya existían (donde estaban vacíos).",
+    "flexDoneUpdated": "Además se actualizaron {n} datos que habían cambiado; quedaron en el Registro de cambios.",
+    "flexUpdTitle": "Qué hacer con esta columna",
+    "flexUpd_yes": "Actualizar la que ya existe",
+    "flexUpd_no": "Agregar una nueva con día y hora",
+    "flexUpd_yes_tip": "No se crea otra columna: lo del archivo va en la columna que ya existe (la más reciente con ese nombre). Si el dato de una celda cambió, se actualiza; si es el mismo, no se toca.",
+    "flexUpd_no_tip": "Foto del día: se crea otra columna con el día y la hora de esta carga y la de antes se queda como estaba.",
+    "flexUpdNote": "Se actualiza si el dato cambió",
+    "flexSumUpdated": "Datos que se actualizan: {n}",
+    "flexSumNewCols": "Columnas nuevas que se crean ({n}): {list}",
+    "flexSumNoNewCols": "No se crea ninguna columna nueva",
+    "flexByColTitle": "Qué pasa con cada columna",
+    "flexByColDo": "Qué se hace",
+    "flexByColUpd": "Se actualizan",
+    "flexByColAdd": "Se agregan o se llenan",
+    "flexByColSame": "Sin cambios",
+    "flexByColMode_into": "Va en la columna que ya existe",
+    "flexByColMode_update": "Se actualiza si el dato cambió",
+    "flexByColMode_newcol": "Columna nueva con día y hora",
+    "flexByColMode_keep": "Se queda lo ya guardado",
+    "flexByColMode_fill": "Solo se llenan las celdas vacías",
+    "flexChangesTitle": "Datos que cambian",
+    "flexChangeBefore": "Antes",
+    "flexChangeAfter": "Ahora",
+    "flexChangesMore": "Se muestran {shown} de {total} datos que cambian.",
     "regColsBtn": "Columnas del registro",
     "regColsTitle": "Columnas del registro · {name}",
     "regColsMeta": "{loads} cargas · {rows} renglones",
@@ -7540,6 +7566,8 @@
     "regColumnaPapel": "Papel de columna (llave o dato)",
     "regColumnaNombre": "Nombre de columna",
     "regColumnaClasificacion": "Clasificación de columna",
+    "regCeldaActualizada": "Dato actualizado por una carga",
+    "regCeldasActualizadas": "Datos actualizados por una carga (cantidad)",
     "regToTabla": "Convertir a tabla libre",
     "regMigrate": "Pasar a tabla única",
     "regMigrateTitle": "Pasar «{name}» a la tabla única",
@@ -19361,6 +19389,14 @@
       "what": "Quita la marca de todas las cargas elegidas. No cambia nada en los datos.",
       "example": "elegiste varias por error: tocas Ninguna y empiezas de nuevo."
     },
+    "regInfo_byColumn": {
+      "what": "Dice, columna por columna, qué se hace: cuántas celdas se actualizan, cuántas se agregan o se llenan y cuántas ya estaban igual. Una columna «Ya existe» no crea otra columna nueva.",
+      "example": "«Sitio nuevo»: 4 se actualizan, 0 se llenan, 12 sin cambios."
+    },
+    "regInfo_changes": {
+      "what": "Los datos que cambiarían, con su llave, lo que había (antes) y lo que trae el archivo (ahora). Al cargar quedan en el Registro de cambios; si después dejas de considerar esa carga, la celda vuelve a como estaba.",
+      "example": "el renglón GAG · 100 pasa de GCDCPUE a GCDPUE."
+    },
     "regInfo_colPick": {
       "what": "Elige qué es esta columna de tu Excel dentro del registro (Unidad, Código, Descripción…) o «No se carga» para ignorarla. El sistema ya propone una; cámbiala si no es esa.",
       "example": "la columna «Material» de tu archivo la marcas como «Código»."
@@ -19454,11 +19490,11 @@
       "example": "marcas «Unidad» y «Código» como llave: juntas identifican cada renglón."
     },
     "regInfo_fxRole_value": {
-      "what": "Valor: esta columna se vuelve una columna nueva en cada carga (por ejemplo, la existencia de ese día). Abajo eliges cómo se juntan si varios renglones caen en la misma llave.",
+      "what": "Valor: esta columna se vuelve una columna nueva en cada carga (por ejemplo, la existencia de ese día). Abajo eliges cómo se juntan si varios renglones caen en la misma llave. Si la columna ya existe («Ya existe»), eliges si se actualiza la que hay o se agrega una nueva con día y hora.",
       "example": "la existencia del 26/nov es un valor: cada carga agrega su propia columna."
     },
     "regInfo_fxSt_exist": {
-      "what": "Esta columna del Excel es una que el registro ya tiene: se une a ella (abajo eliges a cuál) y toma su papel, nombre y clasificación ya definidos.",
+      "what": "Esta columna del Excel es una que el registro ya tiene: se une a ella (abajo eliges a cuál) y toma su papel, nombre y clasificación ya definidos. Si es de Valor o de Dato, lo que cambió se ACTUALIZA en esa misma columna (no se crea otra) y lo que ya estaba igual no se toca.",
       "example": "la columna «Sitio» del archivo se une a la «Sitio» que ya existe, para no duplicarla."
     },
     "regInfo_fxSt_new": {
@@ -19470,7 +19506,7 @@
       "example": "el archivo trae una columna de notas que no te sirve: la dejas en «No se carga»."
     },
     "regInfo_fxStamp": {
-      "what": "Si está marcada, el nombre de esta columna lleva el día y la hora de la carga (puestos por el sistema), así cada carga queda en su propia columna.",
+      "what": "Solo para columnas nuevas. Si está marcada, el nombre de esta columna lleva el día y la hora de la carga (puestos por el sistema), así cada carga queda en su propia columna.",
       "example": "con la casilla marcada, «Existencia» se guarda como «Existencia 26/nov 06:00»."
     },
     "regInfo_fxSugNo": {
@@ -19480,6 +19516,18 @@
     "regInfo_fxSugYes": {
       "what": "Confirma que esta columna del Excel es la que ya existe con nombre parecido: se une a ella y no se duplica.",
       "example": "el archivo trae «Exist.», que es la «Existencia» que ya tenías: tocas Sí, es esa."
+    },
+    "regInfo_fxUpdNote": {
+      "what": "Esta columna no crea otra: si el dato de una celda cambió se actualiza; si está igual no se toca, y una celda vacía en el archivo no borra lo que ya estaba guardado.",
+      "example": "«Sitio nuevo» pasa de GCDCPUE a GCDPUE: se cambia esa celda y no se duplica la columna."
+    },
+    "regInfo_fxUpd_no": {
+      "what": "Foto del día: se crea una columna nueva con el día y la hora de esta carga y la de antes se queda como estaba. Úsalo cuando cada carga es una existencia distinta (la de hoy, la de mañana).",
+      "example": "cargas el cierre del día 27: sale «Exist 27/nov 06:00» junto a la del 26."
+    },
+    "regInfo_fxUpd_yes": {
+      "what": "La carga no crea otra columna: lo del archivo va en la columna que ya existe (la más reciente con ese nombre). Si el dato de una celda cambió, se actualiza (y queda en el Registro de cambios); si es el mismo, no se toca; si la llave es nueva, se agrega su renglón.",
+      "example": "cargas otra vez el reporte de existencias con un dato corregido: solo cambia esa celda y no se duplica «Exist»."
     },
     "regInfo_fxView": {
       "what": "Cambia qué columnas se ven en la lista: todas, solo las nuevas o solo las que no se cargan. No cambia lo que se va a cargar.",
@@ -19494,7 +19542,7 @@
       "example": "si 12 renglones traen error, bajas la lista, los arreglas en tu archivo y lo cargas otra vez."
     },
     "regInfo_load": {
-      "what": "Guarda en el registro lo nuevo que mostró la revisión. Solo agrega: lo que ya estaba cargado no se modifica. Si no hay nada nuevo, está apagado.",
+      "what": "Guarda en el registro lo que mostró la revisión: agrega lo nuevo y actualiza los datos que cambiaron en las columnas «Ya existe» (quedan en el Registro de cambios). Lo que ya estaba igual no se toca. Si no hay nada que agregar ni actualizar, está apagado.",
       "example": "la revisión dice «106,122 valores se agregan»: tocas Agregar lo nuevo y quedan cargados."
     },
     "regInfo_migConfirm": {
@@ -19542,7 +19590,7 @@
       "example": "cambias «Consumos» por «Consumos mensuales» y tocas Cambiar nombre: el menú ya lo dice así."
     },
     "regInfo_review": {
-      "what": "Revisa el archivo sin guardar nada y te enseña qué se agregaría, qué ya estaba y qué trae errores. Si algo falta (una llave, un nombre, el día) te lo avisa antes.",
+      "what": "Revisa el archivo sin guardar nada y te enseña qué se agregaría, qué se actualizaría (antes y ahora), qué ya estaba igual y qué trae errores. Si algo falta (una llave, un nombre, el día) te lo avisa antes.",
       "example": "terminas de emparejar las columnas y tocas Revisar: ves 106,122 valores nuevos y 12 con error."
     },
     "regInfo_roleGo": {
@@ -20095,8 +20143,20 @@
       "example": "Guardar tal cual"
     },
     "appRegFlexMapeo": {
-      "what": "Cada columna de tu archivo: su papel (Llave, Dato del renglón, Columna nueva en cada carga o No se carga), si varios renglones caen juntos se suman o se toma uno (por ejemplo el costo), el nombre que le quieres poner y su clasificación (un nombre y un color para agrupar columnas; con el mismo nombre se usa el mismo color). Todas las columnas salen en una lista, en el orden de tu Excel; en cada una eliges «Ya existe», «Nueva adicional» o «No se carga». De las que ya existen ves su clasificación; si quieres otro nombre para una, elige «＋ Escribir otro nombre» al final de su lista (pasa a «Nueva adicional»). Desde la segunda carga viene ya llenado con lo de la carga anterior y las columnas que no estaban llevan la marca «Nueva».",
+      "what": "Cada columna de tu archivo: su papel (Llave, Dato del renglón, Columna nueva en cada carga o No se carga), si varios renglones caen juntos se suman o se toma uno (por ejemplo el costo), el nombre que le quieres poner y su clasificación (un nombre y un color para agrupar columnas; con el mismo nombre se usa el mismo color). Todas las columnas salen en una lista, en el orden de tu Excel; en cada una eliges «Ya existe», «Nueva adicional» o «No se carga». De las que ya existen ves su clasificación y, si son de Valor con día y hora, eliges «Actualizar la que ya existe» (no se crea otra columna: se cambia lo que cambió) o «Agregar una nueva con día y hora»; si quieres otro nombre para una, elige «＋ Escribir otro nombre» al final de su lista (pasa a «Nueva adicional»). Desde la segunda carga viene ya llenado con lo de la carga anterior y las columnas que no estaban llevan la marca «Nueva».",
       "example": "ON_HAND_QTY → Columna nueva · Sumar · «Existencia» · Clasificación «Existencias» (azul)"
+    },
+    "appRegFlexActualizar": {
+      "what": "Qué hacer con esta columna que ya existe: «Actualizar la que ya existe» carga en la columna de siempre (la más reciente con ese nombre) y solo cambia las celdas cuyo dato cambió; «Agregar una nueva con día y hora» crea otra columna con el día y la hora de esta carga.",
+      "example": "Exist: Actualizar la que ya existe."
+    },
+    "appRegFlexPorColumna": {
+      "what": "Por cada columna: cuántas celdas se actualizan, cuántas se agregan o se llenan y cuántas ya estaban igual.",
+      "example": "Sitio nuevo: se actualizan 4 · se agregan 0 · sin cambios 12."
+    },
+    "appRegFlexCambian": {
+      "what": "Los datos que cambiarían, con su llave, lo que había (antes) y lo que trae el archivo (ahora). Al cargar quedan en el Registro de cambios.",
+      "example": "GAG · 100: antes GCDCPUE → ahora GCDPUE."
     },
     "appRegFlexCuando": {
       "what": "El día y la hora a los que corresponde esta carga (el archivo no los trae). Cada carga es su propia columna, aunque tenga el mismo día y hora.",
@@ -20111,7 +20171,7 @@
       "example": "Columna «Sucursal» → Unidad · «Ene-26» → Mes ene-26."
     },
     "appRegWizRevision": {
-      "what": "Lo que haría la carga, sin guardar nada: periodos y renglones nuevos, valores por agregar, los que ya estaban y los distintos (no se cambian) y los errores. «Confirmar carga» la guarda.",
+      "what": "Lo que haría la carga, sin guardar nada: periodos y renglones nuevos, valores por agregar, los que ya estaban y los distintos (no se cambian) y los errores. En una tabla libre también ves, por columna, cuántos datos se actualizan (antes y ahora), cuántos se agregan y cuántos ya estaban igual. «Confirmar carga» la guarda.",
       "example": "1 periodo nuevo · 18 renglones nuevos · 120 valores por agregar · 0 errores."
     },
     "appRegTabs": {

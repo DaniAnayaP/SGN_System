@@ -18,6 +18,7 @@ const MAX_NAME = 60;
 const MAX_CLASS = 40; // el nombre de una clasificación de columnas
 const CLASS_COLORS = 6; // los colores de la paleta (0 a 5)
 const MAX_ISSUES = 2000;
+const CHANGES_KEPT = 500; // los cambios (celdas que se actualizan) que se detallan antes de cargar y en el Registro de cambios; el resto solo se cuenta
 const BATCH = 2000;
 
 const trim = (v) => String(v == null ? '' : v).trim();
@@ -134,7 +135,10 @@ function parseConfig(raw, headerCount = MAX_COLUMNS) {
         const color = cls && Number.isInteger(col.color) && col.color >= 0 && col.color < CLASS_COLORS ? col.color : null;
         // el título que traía la columna en el Excel (se guarda con la carga para emparejar la siguiente por ese título, aunque la columna se haya renombrado)
         const src = trim(col.src).replace(/\s+/g, ' ').slice(0, 120);
-        columns.push({ i: col.i, name, role, agg: col.agg === 'one' ? 'one' : 'sum', stampName: col.stampName !== false, cls, color, src });
+        // upd (Daniel, 2026-12-09): la columna marcada «ya existe» NO crea otra; escribe en la que ya hay y, si el dato cambió, lo actualiza. true = «Actualizar la que ya existe»; false = «Agregar una nueva con día y hora» (se recuerda para la próxima carga);
+        // sin ella (una columna nueva o una elección vieja) todo se comporta como siempre. `into` (la columna que recibe) la calcula el servidor (resolveInto), nunca se acepta del navegador.
+        const upd = (role === 'value' || role === 'data') && typeof col.upd === 'boolean' ? col.upd : undefined;
+        columns.push({ i: col.i, name, role, agg: col.agg === 'one' ? 'one' : 'sum', stampName: col.stampName !== false, cls, color, src, ...(upd === undefined ? {} : { upd }) });
     }
     columns.sort((a, b) => a.i - b.i);
     if (mode === 'roles' && !columns.some((x) => x.role === 'key')) return { error: 'FLEX_NO_KEY' };
@@ -305,9 +309,40 @@ function unpackSlot(buf, idx) {
     return buf.readDoubleLE(3 + Math.ceil(k / 8) + before * 8);
 }
 // La columna de la tabla que es cada posición de una carga: «m:<carga>:<posición>» (columna nueva con día y hora) o «n:<nombre>» (de nombre fijo, p. ej. un mes). Sale de la elección guardada con la carga.
+// Una columna de valor «ya existe» con «Actualizar la que ya existe» (upd) lleva en `into` la columna que recibe sus valores (la más reciente de ese nombre): la carga no crea otra, sus valores se guardan EN LA MISMA columna y,
+// como se lee la carga más reciente de cada celda, borrar o dejar de considerar esa carga devuelve el valor de antes (Daniel, 2026-12-09).
+const isInto = (c) => c && c.role === 'value' && c.stampName && typeof c.into === 'string' && /^m:\d+:\d+$/.test(c.into);
 function valueSlotKeys(loadId, config) {
     const cols = (config && Array.isArray(config.columns) ? config.columns : []).filter((c) => c.role === 'value');
-    return cols.map((c, k) => (c.stampName ? `m:${loadId}:${k}` : periodNameKey(c.name)));
+    return cols.map((c, k) => (isInto(c) ? c.into : (c.stampName ? `m:${loadId}:${k}` : periodNameKey(c.name))));
+}
+// La columna con día y hora MÁS RECIENTE de cada nombre (la que recibe a las «ya existe»): { nombre plegado → 'm:<carga>:<posición>' }. Gana la de la carga con el día y hora más nuevo (si empatan, la última que se cargó);
+// las columnas que ya van «dentro» de otra (into) no cuentan: son la misma. loads = las cargas vigentes [{ id, stamp, config }].
+function latestStampedColumns(loads) {
+    const best = new Map();
+    (loads || []).forEach((load) => {
+        const cfg = load.config;
+        if (!cfg || cfg.mode !== 'roles' || !Array.isArray(cfg.columns)) return;
+        let k = 0;
+        cfg.columns.forEach((c) => {
+            if (c.role !== 'value') return;
+            const myK = k; k += 1;
+            if (!c.stampName || isInto(c)) return;
+            const f = foldText(c.name);
+            const cur = best.get(f);
+            if (!cur || String(load.stamp || '') > cur.at || (String(load.stamp || '') === cur.at && load.id > cur.id)) best.set(f, { at: String(load.stamp || ''), id: load.id, key: `m:${load.id}:${myK}` });
+        });
+    });
+    return new Map([...best].map(([f, v]) => [f, v.key]));
+}
+// Antes de correr (o ensayar) una carga: a cada columna de valor con día y hora marcada «ya existe» (upd) se le pone en `into` la columna más reciente de ese nombre; si no hay ninguna, sigue siendo una columna nueva.
+function resolveInto(cfg, loads) {
+    const latest = latestStampedColumns(loads);
+    cfg.columns.forEach((c) => {
+        delete c.into;
+        if (c.role === 'value' && c.stampName && c.upd) { const key = latest.get(foldText(c.name)); if (key) c.into = key; }
+    });
+    return cfg;
 }
 
 // El cuadro de columnas ya llenado: cada título del Excel nuevo se empareja (sin importar mayúsculas, acentos ni el orden) con el que traía en la última carga del registro y toma lo que se eligió ahí
@@ -321,7 +356,8 @@ function prefillHeaders(headers, prev) {
     headers.forEach((h) => {
         const k = foldText(h.text);
         const c = byTitle.get(k);
-        if (c) h.prefill = { role: c.role, agg: c.agg === 'one' ? 'one' : 'sum', stampName: c.stampName !== false, name: trim(c.name) || h.text, cls: trim(c.cls), color: Number.isInteger(c.color) ? c.color : null };
+        // upd: «Actualizar la que ya existe» salvo que la última vez la persona haya elegido «Agregar una nueva con día y hora» (upd false); las cargas viejas, que no lo traen, también se actualizan (Daniel, 2026-12-09)
+        if (c) h.prefill = { role: c.role, agg: c.agg === 'one' ? 'one' : 'sum', stampName: c.stampName !== false, name: trim(c.name) || h.text, cls: trim(c.cls), color: Number.isInteger(c.color) ? c.color : null, upd: c.upd !== false };
         else if (skipped.has(k)) h.prefill = { role: 'skip' };
     });
 }
@@ -341,15 +377,35 @@ async function run(buffer, options, cfg, store, loadId, { dryRun = false } = {})
         return { summary, issues: [] };
     }
     const existing = store.existingKeys();
+    // La columna de la tabla que recibe cada valor (la misma regla de valueSlotKeys): una «ya existe» con «Actualizar» (into) escribe en la columna que ya hay
+    const colKeyOf = (c, k) => (isInto(c) ? c.into : (c.stampName ? `m:${loadId}:${k}` : periodNameKey(c.name)));
+    // Las columnas de valor que ACTUALIZAN (Daniel, 2026-12-09): «ya existe» con «Actualizar la que ya existe»: la de día y hora que ya tiene una columna que recibe (into) o la de nombre fijo (un mes); si el renglón ya tenía valor y el archivo trae otro, gana el nuevo.
+    // Las demás se comportan como siempre: la de nombre fijo conserva lo guardado y avisa (kept_other) y la de día y hora siempre agrega una columna nueva.
+    const updates = new Set();
+    read.valueCols.forEach((c, k) => { if (c.upd === true && (isInto(c) || !c.stampName)) updates.add(k); });
     const named = new Map();
-    read.valueCols.forEach((c) => { if (!c.stampName) named.set(c.name, store.namedValues(periodNameKey(c.name))); });
-    let newRows = 0; let valuesAdded = 0; let untouched = 0; let different = read.different;
-    // «Dato del renglón» completa los renglones que ya existían (la llave coincide) cuando su celda está vacía; nunca cambia lo ya cargado
-    const dataFolds = read.cellCols.filter((c) => c.role === 'data').map((c) => foldText(c.name));
-    let filledCells = 0; const filledRows = new Set();
+    read.valueCols.forEach((c, k) => { if (!c.stampName && !updates.has(k)) named.set(c.name, store.namedValues(periodNameKey(c.name))); });
+    const current = new Map(); // posición → Map(renglón → valor vigente) de las columnas que actualizan
+    if (updates.size) {
+        const keys = [...new Set([...updates].map((k) => colKeyOf(read.valueCols[k], k)))];
+        const maps = typeof store.currentValues === 'function' ? store.currentValues(keys) : new Map(keys.map((key) => [key, store.namedValues(key)]));
+        updates.forEach((k) => current.set(k, maps.get(colKeyOf(read.valueCols[k], k)) || new Map()));
+    }
+    let newRows = 0; let valuesAdded = 0; let untouched = 0; let different = read.different; let valuesUpdated = 0;
+    // «Dato del renglón» completa los renglones que ya existían (la llave coincide) cuando su celda está vacía; las «ya existe» con «Actualizar» (upd) además cambian lo ya cargado si el archivo trae otro dato (nunca lo borran: una celda vacía del archivo es «no hay dato»)
+    const dataCols = read.cellCols.filter((c) => c.role === 'data').map((c) => ({ fold: foldText(c.name), name: c.name, upd: c.upd === true }));
+    const dataFolds = dataCols.map((d) => d.fold);
+    let filledCells = 0; const filledRows = new Set(); let cellsUpdated = 0; let cellsSame = 0;
     const issues = read.issues.slice();
     let issuesTotal = read.issuesTotal;
-    const colKeyOf = (c, k) => (c.stampName ? `m:${loadId}:${k}` : periodNameKey(c.name));
+    // lo que cambia (para decirlo antes de cargar y dejarlo en el Registro de cambios): hasta CHANGES_KEPT, con el total aparte
+    const changes = []; let changesTotal = 0;
+    const noteChange = (line, kind, column, before, after, key) => { changesTotal += 1; if (changes.length < CHANGES_KEPT) changes.push({ line, kind, column, before, after, key }); };
+    // el resultado de cada columna (lo que la pantalla cuenta antes de cargar): added = valores que no había, updated = cambiaron, same = ya estaban igual
+    const colStat = new Map();
+    const statOf = (name, role, mode) => { const id = `${role}:${foldText(name)}`; if (!colStat.has(id)) colStat.set(id, { name, role, mode, added: 0, updated: 0, same: 0 }); return colStat.get(id); };
+    read.valueCols.forEach((c, k) => { statOf(c.name, 'value', updates.has(k) ? (isInto(c) ? 'into' : 'update') : (c.stampName ? 'newcol' : 'keep')); });
+    dataCols.forEach((d) => { statOf(d.name, 'data', d.upd ? 'update' : 'fill'); });
     const pendingRows = [];
     const packedOps = []; // [rowId, bloque] (la base empaqueta los valores de un renglón en una sola fila)
     const valueOps = []; // solo para una base que no empaqueta
@@ -372,11 +428,20 @@ async function run(buffer, options, cfg, store, loadId, { dryRun = false } = {})
         if (dataFolds.length && typeof store.cellsOf === 'function') {
             const matched = slice.filter(([, g]) => g.existed && dataFolds.some((f) => g.cells[f] !== undefined && g.cells[f] !== ''));
             if (matched.length) {
-                const current = store.cellsOf(matched.map(([, g]) => g.rowId));
+                const nowCells = store.cellsOf(matched.map(([, g]) => g.rowId));
                 const fills = [];
                 matched.forEach(([, g]) => {
-                    const cur = current.get(g.rowId) || {};
-                    dataFolds.forEach((f) => { const v = g.cells[f]; if (v === undefined || v === '') return; if (cur[f] === undefined || cur[f] === '') { fills.push([g.rowId, f, v]); filledCells += 1; filledRows.add(g.rowId); } });
+                    const cur = nowCells.get(g.rowId) || {};
+                    dataCols.forEach((d) => {
+                        const v = g.cells[d.fold];
+                        if (v === undefined || v === '') return; // vacío en el archivo = no hay dato: nunca borra lo guardado
+                        const stat = statOf(d.name, 'data');
+                        if (cur[d.fold] === undefined || cur[d.fold] === '') { fills.push([g.rowId, d.fold, v, 0]); filledCells += 1; filledRows.add(g.rowId); stat.added += 1; return; }
+                        if (!d.upd) return; // sin «Actualizar»: lo ya cargado no se toca
+                        if (String(cur[d.fold]) === String(v)) { cellsSame += 1; stat.same += 1; return; }
+                        fills.push([g.rowId, d.fold, v, 1]); cellsUpdated += 1; stat.updated += 1;
+                        noteChange(g.line, 'data', d.name, String(cur[d.fold]), String(v), g.keyVals);
+                    });
                 });
                 if (!dryRun && fills.length) store.addFills(fills);
             }
@@ -387,6 +452,19 @@ async function run(buffer, options, cfg, store, loadId, { dryRun = false } = {})
             read.valueCols.forEach((c, k) => {
                 const v = g.values[k];
                 if (v === null) return;
+                const stat = statOf(c.name, 'value');
+                if (updates.has(k)) {
+                    // «Actualizar la que ya existe»: igual = no se hace nada; distinto = gana el valor nuevo (queda en el Registro de cambios); sin valor = se agrega
+                    const saved = g.rowId === undefined ? undefined : current.get(k).get(g.rowId);
+                    if (saved !== undefined) {
+                        if (sameNumber(saved, v)) { untouched += 1; stat.same += 1; return; }
+                        valuesUpdated += 1; stat.updated += 1;
+                        noteChange(g.line, 'value', c.name, saved, v, g.keyVals);
+                    } else { valuesAdded += 1; stat.added += 1; }
+                    mine[k] = v;
+                    any = true;
+                    return;
+                }
                 if (!c.stampName) {
                     const saved = g.rowId === undefined ? undefined : named.get(c.name).get(g.rowId);
                     if (saved !== undefined) {
@@ -395,7 +473,7 @@ async function run(buffer, options, cfg, store, loadId, { dryRun = false } = {})
                         return;
                     }
                 }
-                valuesAdded += 1;
+                valuesAdded += 1; stat.added += 1;
                 mine[k] = v;
                 any = true;
             });
@@ -406,9 +484,16 @@ async function run(buffer, options, cfg, store, loadId, { dryRun = false } = {})
         if (!dryRun && packedOps.length) store.addPacked(packedOps.splice(0, packedOps.length));
         if (!dryRun && valueOps.length) store.addValues(valueOps.splice(0, valueOps.length));
     }
-    Object.assign(summary, { newRows, valuesAdded, filledCells, filledRows: filledRows.size, added: newRows + valuesAdded + filledCells, untouched, different, errors: read.errors, merged: read.merged, groups: groups.length, columns: read.cellCols.map((c) => c.name), valueColumns: read.valueCols.map((c) => c.name), keyColumns: read.keyNames || [], issuesTotal });
-    return { summary, issues };
+    // newColumns: las columnas con día y hora que esta carga CREA (una «ya existe» con «Actualizar» no crea ninguna)
+    const newColumns = read.valueCols.filter((c, k) => c.stampName && !isInto(c) && g0HasValue(groups, k)).map((c) => c.name);
+    Object.assign(summary, {
+        newRows, valuesAdded, valuesUpdated, cellsUpdated, cellsSame, filledCells, filledRows: filledRows.size, added: newRows + valuesAdded + valuesUpdated + filledCells + cellsUpdated, untouched, different, errors: read.errors, merged: read.merged, groups: groups.length,
+        columns: read.cellCols.map((c) => c.name), valueColumns: read.valueCols.map((c) => c.name), keyColumns: read.keyNames || [], issuesTotal, byColumn: [...colStat.values()], newColumns, changesTotal,
+    });
+    return { summary, issues, changes };
 }
+// ¿Alguna llave trae valor en la columna de valor k? (una columna con día y hora sin ningún valor no se crea)
+function g0HasValue(groups, k) { return groups.some(([, g]) => g.values[k] !== null); }
 
 // ---- la tabla que se ve: las columnas salen de las cargas vigentes ----------------------------------------------------------------------------------------------
 const MONTHS = { es: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'], en: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'] };
@@ -440,6 +525,7 @@ function buildColumns(loads, { tz = 0, lang = 'es' } = {}) {
     const cellAt = new Map();
     const valueCols = [];
     const namedPlaced = new Set();
+    const stampedAt = new Map(); // clave de columna (m:<carga>:<posición>) → la columna con día y hora ya puesta
     const labelsSeen = new Map();
     const loadLabels = new Map();
     const classOrder = [];
@@ -467,7 +553,12 @@ function buildColumns(loads, { tz = 0, lang = 'es' } = {}) {
             const clsF = noteClass(c);
             if (c.role === 'value') {
                 const myK = k; k += 1;
-                if (c.stampName) valueCols.push({ kind: 'value', group: 'value', name: c.name, agg: c.agg === 'one' ? 'one' : 'sum', liveId: `v:${f}`, at: load.stamp || '', loadId: load.id, srcKey: `m:${load.id}:${myK}`, label: uniqueLabel(nameHasDate(c.name) ? c.name : `${c.name} ${loadStamp}`), clsF });
+                // «ya existe» con «Actualizar» (into): sus valores van EN la columna que ya había y no se crea otra. Si esa columna ya no está (su carga dejó de considerarse) esta carga la sigue mostrando, con la misma clave (los análisis no la pierden)
+                if (isInto(c) && stampedAt.has(c.into)) { const target = stampedAt.get(c.into); if (clsF) target.clsF = clsF; } else if (c.stampName) {
+                    const made = { kind: 'value', group: 'value', name: c.name, agg: c.agg === 'one' ? 'one' : 'sum', liveId: `v:${f}`, at: load.stamp || '', loadId: load.id, srcKey: isInto(c) ? c.into : `m:${load.id}:${myK}`, label: uniqueLabel(nameHasDate(c.name) ? c.name : `${c.name} ${loadStamp}`), clsF };
+                    valueCols.push(made);
+                    stampedAt.set(made.srcKey, made);
+                }
                 else if (!namedPlaced.has(f)) { namedPlaced.add(f); valueCols.push({ kind: 'value', group: 'value', name: c.name, agg: c.agg === 'one' ? 'one' : 'sum', srcKey: periodNameKey(c.name), label: c.name, clsF }); }
             } else {
                 const slot = cellAt.get(f);
@@ -709,4 +800,4 @@ function parseFilter(raw, columns) {
 }
 
 const foldName = (name) => foldText(name);
-module.exports = { nameHasDate, suggestLinks, nameScore, packValues, unpackValues, unpackSlot, valueSlotKeys, prefillHeaders, MAX_CLASS, CLASS_COLORS, inspect, parseConfig, run, readRows, displayCell, textOf, periodNameKey, keyTextOf, foldName, stampLabel, buildColumns, stableColumnId, registryColumns, listIdOf, planColumnChanges, planRoleChange, stripNameDate, parseFilter, shownOf, searchValues, SEARCH_VALUES_CAP, MAX_COLUMNS, MAX_NAME, MAX_ISSUES };
+module.exports = { nameHasDate, suggestLinks, nameScore, packValues, unpackValues, unpackSlot, valueSlotKeys, resolveInto, latestStampedColumns, isInto, prefillHeaders, MAX_CLASS, CLASS_COLORS, inspect, parseConfig, run, readRows, displayCell, textOf, periodNameKey, keyTextOf, foldName, stampLabel, buildColumns, stableColumnId, registryColumns, listIdOf, planColumnChanges, planRoleChange, stripNameDate, parseFilter, shownOf, searchValues, SEARCH_VALUES_CAP, MAX_COLUMNS, MAX_NAME, MAX_ISSUES };

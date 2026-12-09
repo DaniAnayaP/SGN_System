@@ -903,7 +903,8 @@ async function openReportModal(planId) {
     const counts = window.PlanReport.countByWhich(items, meId);
     const lang = localStorage.getItem('lang') === 'en' ? 'en' : 'es';
     const today = todayYmd();
-    const baseName = `${window.PlanReport.slug(plan.title)}_${today}`;
+    const stamp = Dashboard.fileStamp(); // el día y la hora del archivo, los mismos que ve la persona en el nombre
+    const baseName = `${window.PlanReport.slug(plan.title)}_${stamp}`;
     const whichRow = (key) => `<label class="wp-rep-opt"><input type="radio" name="wp-rp-which" value="${key}"${key === 'all' ? ' checked' : ''}${counts[key] ? '' : ' disabled'}><span>${esc(t(`main.wpRepWhich_${key}`, { n: counts[key] }))}</span></label>`;
     const colChip = (key) => `<label class="wp-rep-chip"><input type="checkbox" name="wp-rp-col" value="${key}"${window.PlanReport.DEFAULT_COLUMNS.includes(key) ? ' checked' : ''}><span>${esc(t(`main.wpRepCol_${key}`))}</span></label>`;
     const overlay = document.createElement('div');
@@ -943,7 +944,7 @@ async function openReportModal(planId) {
         btn.disabled = true;
         try {
             const comments = wantComments ? ((await api('GET', `/${planId}/report-data?comments=1`)).comments || []) : [];
-            const report = window.PlanReport.buildReport({ plan, items, options: { which, columns, comments: wantComments }, meId, comments, t, lang, today, weekLabel: weekText(plan.startDate, plan.endDate) });
+            const report = window.PlanReport.buildReport({ plan, items, options: { which, columns, comments: wantComments }, meId, comments, t, lang, today, fileStamp: stamp, weekLabel: weekText(plan.startDate, plan.endDate) });
             const first = report.sections[0];
             const body = { title: plan.title, filename: report.filename, header: report.header, columns: first.columns, rows: first.rows, sections: report.sections, wrap: true };
             const res = await fetch(`/api/business/export/${format}`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -1051,7 +1052,7 @@ async function openImportModal(planId) {
             return [...levels, r.raw.responsible, r.raw.executor, r.raw.start, r.raw.end, r.raw.status, r.raw.note, r.messages.map(msgText).join(' ')];
         });
         try {
-            const filename = `${t('main.wpImportErrorsFile')}_${PlanReport.slug(plan.title)}_${todayYmd()}`;
+            const filename = `${t('main.wpImportErrorsFile')}_${PlanReport.slug(plan.title)}_${Dashboard.fileStamp()}`;
             const res = await fetch('/api/business/export/xlsx', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: t('main.wpImportErrorsFile'), filename, columns: head.map((label) => ({ label })), rows }) });
             if (!res.ok) throw new Error('export failed');
             saveFile(await res.blob(), `${filename}.xlsx`);

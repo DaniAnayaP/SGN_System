@@ -2727,6 +2727,12 @@ button.pm-app-pill-btn i{ font-size: 0.9rem; }
 .rg-app-cdviews{ align-self: flex-start; }
 .rg-app-cddet .rg-app-seg{ width: 100%; }
 .rg-app-cddet .rg-app-seg button{ text-align: center; white-space: normal; }
+/* «Ya existe» en una columna de Valor con día y hora: Actualizar la que ya existe / Agregar una nueva con día y hora; los textos son largos, así que se apilan (Daniel, 2026-12-09) */
+.rg-app-upd{ display: flex; flex-direction: column; align-self: stretch; gap: 0.3rem; }
+.rg-app-upd > b{ font-size: 0.74rem; }
+.rg-app-upd .rg-app-seg{ display: flex; flex-direction: column; width: 100%; }
+.rg-app-upd .rg-app-seg button{ white-space: normal; text-align: left; line-height: 1.2; padding: 0.4rem 0.75rem; }
+.rg-app-updnote{ font-size: 0.72rem; color: var(--home-text-muted); line-height: 1.25; }
 .rg-app-cdbulk{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.7rem; padding: 0.45rem 0.7rem; border: 1px solid var(--home-border); border-radius: 0.8rem; background: var(--home-neutral-soft); font-size: 0.8rem; }
 .rg-app-cdlinkbtn{ border: 0; background: transparent; color: var(--home-accent); font: inherit; font-size: 0.78rem; text-decoration: underline; padding: 0; }
 .rg-app-cdbulkcls{ display: inline-flex; gap: 0.3rem; align-items: center; flex-wrap: wrap; }

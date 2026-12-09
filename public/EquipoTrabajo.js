@@ -679,7 +679,7 @@ function downloadModal() {
     };
     const built = kind === 'log' ? snap.built : window.TeamTimeline.buildLine(source, fmt, Date.now());
     const range = (kind === 'log' ? logData : lineData).range;
-    const baseName = `${window.TeamTimeline.slug(t(kind === 'log' ? 'main.twTab_log' : 'main.twTab_line'))}_${todayYmd()}`;
+    const baseName = `${window.TeamTimeline.slug(t(kind === 'log' ? 'main.twTab_log' : 'main.twTab_line'))}_${Dashboard.fileStamp()}`;
     const count = kind === 'log' ? source.length : built.sections[0].rows.length;
     const ov = openModal(`<h3 data-help-key="twDownload">${esc(t('main.twDlTitle'))}</h3><p class="admin-hint">${esc(t(kind === 'log' ? 'main.twDlLog' : 'main.twDlLine', { n: count }))} · ${esc(`${dateText(range.from)} – ${dateText(new Date(range.toMs - 1))}`)}</p>
         <fieldset class="wp-rep-set"><legend>${esc(t('main.twDlFormat'))}</legend><div class="wp-rep-seg" role="radiogroup" aria-label="${esc(t('main.twDlFormat'))}"><label><input type="radio" name="tw-dl-format" value="xlsx" checked><span>Excel (.xlsx)</span></label><label><input type="radio" name="tw-dl-format" value="pdf"><span>PDF</span></label></div></fieldset>

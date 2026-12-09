@@ -71,7 +71,7 @@ function countByWhich(items, meId) {
 }
 // plan, items = lo que trae el plan abierto; options = { which, columns: [claves], comments: true|false }; meId = quién descarga; comments = [{ itemId|null, authorName, body, createdAt }]; t(clave, { n }) = los textos del idioma;
 // weekLabel = «Semana 1 de 3»; today = AAAA-MM-DD. Devuelve { filename, header: [[etiqueta, valor]], sections: [{ title, columns: [{ label }], rows, widths }], counts }.
-function buildReport({ plan, items, options, meId, comments, t, lang, today, weekLabel }) {
+function buildReport({ plan, items, options, meId, comments, t, lang, today, weekLabel, fileStamp }) {
     const language = lang === 'en' ? 'en' : 'es';
     const opts = options || {};
     const which = WHICH.includes(opts.which) ? opts.which : 'all';
@@ -150,7 +150,8 @@ function buildReport({ plan, items, options, meId, comments, t, lang, today, wee
             rows, widths: [3, 1.5, 1.5, 5],
         });
     }
-    return { filename: `${slug(plan.title)}_${today}`, header, sections, counts: { activities: shown.length, comments: commentRows } };
+    // fileStamp: el día y la hora del archivo (Dashboard.fileStamp); sin él, solo el día
+    return { filename: `${slug(plan.title)}_${fileStamp || today}`, header, sections, counts: { activities: shown.length, comments: commentRows } };
 }
 const api = { COLUMNS, DEFAULT_COLUMNS, WHICH, buildReport, countByWhich, dateText, dateTimeText, slug };
 if (typeof module !== 'undefined' && module.exports) module.exports = api;

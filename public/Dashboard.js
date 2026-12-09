@@ -7803,7 +7803,12 @@ function getTableSnapshotSample(tableId, limit = 6) {
 // Las opciones de descarga de cada tabla viven aquí y no en el cierre del botón: TODAS las tablas arman su icono Descargar solas (con el título de la pantalla y lo que se ve) y la pantalla que tiene lo suyo (Registros, Análisis, Pedidos por sitio…)
 // pone sus opciones con otra llamada, antes o después, sin que el icono se arme dos veces. Baja siempre SOLO lo que se ve: los renglones que pasan los filtros y las columnas que no están ocultas (Daniel, 2026-11-30, «solo lo filtrado»).
 const downloadOptionsByTable = new Map();
-const autoDownloadTitle = () => `${String(document.title || '').split(' — ').pop().trim() || 'Tabla'}_${new Date().toISOString().slice(0, 10)}`;
+// El sello de un archivo que se baja: día y hora LOCALES de quien lo baja, 2026-12-09_14-35-07 (Daniel, 2026-12-09: para saber cuál fue cuál). Dos puntos no caben en un nombre de archivo: van guiones.
+function fileStamp(date = new Date()) {
+    const p = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}_${p(date.getHours())}-${p(date.getMinutes())}-${p(date.getSeconds())}`;
+}
+const autoDownloadTitle = () => `${String(document.title || '').split(' — ').pop().trim() || 'Tabla'}_${fileStamp()}`;
 function attachTableDownloadButton(tableId, options = {}) {
     const auto = !!(options && options.auto);
     if (!auto) downloadOptionsByTable.set(tableId, { ...options });
@@ -16281,7 +16286,7 @@ async function openMyNotices() {
                 const url = URL.createObjectURL(await res.blob());
                 const link = document.createElement('a');
                 link.href = url;
-                link.download = `${t('main.noticeHistTitle')}.xlsx`;
+                link.download = `${t('main.noticeHistTitle')}_${fileStamp()}.xlsx`;
                 document.body.appendChild(link); link.click(); link.remove();
                 setTimeout(() => URL.revokeObjectURL(url), 4000);
             } catch { showToast(t('main.downloadError'), 'error'); }
@@ -20840,6 +20845,7 @@ window.Dashboard = {
     collapseColumn,
     getTableSnapshotSample,
     attachTableDownloadButton,
+    fileStamp,
     getVisibleColumnKeys,
     showToast,
     setMessagesBadge,

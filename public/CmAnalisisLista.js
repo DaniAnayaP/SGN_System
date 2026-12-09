@@ -175,7 +175,7 @@ function draw() {
     if (!tbl.dataset.colInit && Dashboard.initDataTableColumns) Dashboard.initDataTableColumns(wrapper(), 0);
     if (Dashboard.reapplyColumnFilters) Dashboard.reapplyColumnFilters(TABLE);
     wrapper().setAttribute('data-help-key', 'anTable');
-    if (Dashboard.attachTableDownloadButton) Dashboard.attachTableDownloadButton(TABLE, { getTitle: () => `${t('menu.cmAnalisisRegistros')}_${new Date().toISOString().slice(0, 10)}` });
+    if (Dashboard.attachTableDownloadButton) Dashboard.attachTableDownloadButton(TABLE, { getTitle: () => `${t('menu.cmAnalisisRegistros')}_${Dashboard.fileStamp()}` });
 }
 // La opción «＋ Agregar nuevo análisis» del menú lateral abre esta pantalla con ?nuevo=1: se muestra la ventana de alta (solo con el botón «Crear análisis»); syncUrl ya quitó ?nuevo=1 de la dirección y dejó el ?area= del área.
 function openNewFromMenu(params) {

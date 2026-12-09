@@ -151,6 +151,7 @@ function flexFormatFor(preset, savedFormat) {
     out.freeze = { cols: p.freeze ? 'auto' : 0, header: p.frozenHeader };
     out.cover = { on: !!p.title || p.date || p.general || p.kpis, kpis: p.kpis ? (base.cover.kpis.length ? base.cover.kpis : flexExcel.DEFAULTS.cover.kpis.slice()) : [], general: p.general, date: p.date, title: p.title };
     out.numbers = numbersOf(p);
+    out.empty = p.empty; // las celdas sin dato (guion, vacías o cero), igual que en el Excel de Análisis
     out.lines = p.lines;
     out.look = lookOf(p);
     return out;

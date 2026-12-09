@@ -476,7 +476,7 @@ async function download(format) {
     // el formato de la compañía (logo o iniciales, «Pedido Manual», sitio y empresa) lo pone el servidor arriba del archivo, como en los demás reportes; con un solo centro de costos sale también su sitio
     const centers = [...new Set(list.flatMap((o) => o.lines.map((l) => l.cc)).filter(Boolean))];
     const brand = { kind: t('menu.opCentroDistPedidoManual'), docTitle: t('menu.opCentroDistCompraPedidoManual'), costCenterId: centers.length === 1 ? centers[0] : 0 };
-    const base = `${t('menu.opCentroDistCompraPedidoManual').replace(/[^\p{L}\p{N}]+/gu, '-')}_${today()}`;
+    const base = `${t('menu.opCentroDistCompraPedidoManual').replace(/[^\p{L}\p{N}]+/gu, '-')}_${Dashboard.fileStamp()}`;
     const btn = format === 'pdf' ? pdfBtn : excelBtn;
     btn.disabled = true;
     try {

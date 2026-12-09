@@ -358,7 +358,7 @@ function openImportModal() {
         st.preview.tickets.filter((tk) => tk.status === 'error').forEach((tk) => tk.rows.forEach((r) => rows.push([...heads.map((h) => (r.raw && r.raw[h.key]) || ''), r.messages.map(messageText).join(' ')])));
         try {
             const d = new Date();
-            const filename = `${t('main.venErrorsFile')}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const filename = `${t('main.venErrorsFile')}_${Dashboard.fileStamp(d)}`;
             const res = await fetch('/api/business/export/xlsx', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: t('main.venErrorsFile'), filename, columns: [...heads.map((h) => ({ label: h.label })), { label: t('main.venErrCol') }], rows }) });
             if (!res.ok) throw new Error('export failed');
             saveFile(await res.blob(), `${filename}.xlsx`);

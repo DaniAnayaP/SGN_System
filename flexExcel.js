@@ -23,7 +23,9 @@ const KPI_KEYS = ['rows', 'distinct', 'last', 'change'];
 const ALIGNS = ['left', 'center', 'right'];
 const VALIGNS = ['top', 'middle', 'bottom'];
 const MAX_COLUMN_FORMATS = 500;
-const HEX = /^#[0-9a-fA-F]{6}$/;
+const EMPTY_MODES = ['dash', 'blank', 'zero']; // las celdas sin dato del Excel: guion «—» (como la pantalla), vacías o cero (la personalización de Descarga lo elige; sin ella, guion)
+const EMPTY_DASH = '—';
+const HEX =/^#[0-9a-fA-F]{6}$/;
 const fold = (v) => manual.fold(v);
 // El nombre de una clasificación sin mayúsculas, acentos ni espacios de más (la llave de sus bordes; igual que manualAnalyses.classFold y foldCls de la pantalla) y los colores de las clasificaciones (los mismos de la pantalla)
 const classFold = (v) => String(v == null ? '' : v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').slice(0, 80);
@@ -422,10 +424,24 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     if (fmt.header.filter) sheet.autoFilter = { from: { row: headerRow, column: 1 }, to: { row: hasTotals ? headerRow + rowCount : headerRow, column: columns.length } };
     let gridRow = 0;
     let dataRow = 0;
+    // Las celdas sin dato (Daniel, 2026-12-09: «si en sistema aparece la línea, así debe bajar»): como la pantalla, un guion «—»; la personalización de Descarga puede dejarlas vacías o con cero en las columnas de números
+    const emptyMode = EMPTY_MODES.includes(fmt.empty) ? fmt.empty : 'dash';
+    const numericAt = columns.map((c, i) => {
+        if (eff[i].isDate) return false;
+        if (c.group === 'value') return true;
+        let seen = 0; let nums = 0;
+        for (const r of sample) { const v = r[i]; if (v === null || v === undefined || v === '') continue; seen += 1; if (typeof v === 'number') nums += 1; }
+        return seen > 0 && nums / seen >= 0.9;
+    });
+    const fillAt = columns.map((c, i) => (emptyMode === 'blank' ? undefined : (emptyMode === 'dash' ? EMPTY_DASH : (numericAt[i] ? 0 : undefined))));
+    // el guion va a la derecha en las columnas de números y fechas (como sus datos) cuando la columna no trae su propia alineación
+    const dashRightAt = columns.map((c, i) => fillAt[i] === EMPTY_DASH && !eff[i].f.al && (numericAt[i] || eff[i].isDate));
+    const hasFill = fillAt.some((x) => x !== undefined);
     for (const b of batches) {
         for (const r of b) {
-            const values = r.map((v, i) => (eff[i].isDate && typeof v === 'string' ? toDate(v) || v : v));
+            const values = r.map((v, i) => (eff[i].isDate && typeof v === 'string' ? toDate(v) || v : (fillAt[i] !== undefined && (v === null || v === undefined || v === '') ? fillAt[i] : v)));
             const row = sheet.addRow(values);
+            if (hasFill) for (let i = 0; i < columns.length; i += 1) if (dashRightAt[i] && (r[i] === null || r[i] === undefined || r[i] === '')) row.getCell(i + 1).alignment = { vertical: eff[i].f.va || 'middle', horizontal: 'right' };
             if (look && look.zebra && dataRow++ % 2 === 1) for (let i = 0; i < columns.length; i += 1) row.getCell(i + 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lookArgb(look.zebra) } }; // renglones alternos (cebra)
             if (grid) { gridRow += 1; for (let i = 0; i < columns.length; i += 1) { const bd = DL.excelBorder(grid.cell(gridRow, i)); if (bd) row.getCell(i + 1).border = bd; } }
             row.commit();

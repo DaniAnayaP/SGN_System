@@ -456,7 +456,7 @@ function qrCardSvg() {
         categories: [{ name: costCenter.name, desc: costCenter.code || '', icon: 'alert', color: '#D9443A', qrRows: rows }],
     }, { cardArea: t('main.layoutTarjetaArea'), cardCategory: t('main.incQrCategoria').toUpperCase(), cardReview: t('main.incQrEscanea'), cardEmpty: '', cardFooter: '', cutCaption: t('main.layoutHojaRecorte') }, cardOptions());
 }
-const cardFile = (ext) => `QR-Incidentes_${(qrState.costCenter.code || qrState.costCenter.name || 'centro').replace(/[^A-Za-z0-9_-]+/g, '-')}_${new Date().toISOString().slice(0, 10)}.${ext}`;
+const cardFile = (ext) => `QR-Incidentes_${(qrState.costCenter.code || qrState.costCenter.name || 'centro').replace(/[^A-Za-z0-9_-]+/g, '-')}_${Dashboard.fileStamp()}.${ext}`;
 async function downloadQrCard(pdf) {
     if (!qrState) return;
     const btn = qrOverlay.querySelector(pdf ? '#inc-qr-pdf' : '#inc-qr-download');

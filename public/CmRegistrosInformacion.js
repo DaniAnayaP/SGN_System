@@ -15,6 +15,7 @@ const DIM_COLUMNS = [
 ];
 const LOAD_COLUMNS = ['colRegCargaArchivo', 'colRegCargaOrigen', 'colRegCargaFechaHora', 'colRegCargaPor', 'colRegCargaPeriodos', 'colRegCargaRenglones', 'colRegCargaNuevos', 'colRegCargaAgregados', 'colRegCargaYaEstaba', 'colRegCargaDistintos', 'colRegCargaErrores', 'colRegCargaEstado'];
 const ISSUES_SHOWN = 200;
+const CHANGES_SHOWN = 50; // los datos que cambian que se enseñan antes de cargar (el resto solo se cuenta)
 // la paleta de las clasificaciones de columnas (el color de la banda de cada clasificación y los círculos de la ventana de cargar)
 const CLASS_COLORS = ['#3f78ad', '#b23fb8', '#2b8456', '#b57a05', '#4f58c2', '#c4473a'];
 const FIRST_ROWS = 100; // los renglones que se dibujan al entrar
@@ -36,7 +37,7 @@ function periodLabel(period) {
     return m[3] ? `${m[3]}/${abbr}/${m[1]}` : `${abbr}-${m[1].slice(2)}`;
 }
 const periodKey = (period) => `p_${String(period).replace(/-/g, '_')}`;
-const todayStamp = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const todayStamp = () => { const d = new Date(); return `${Dashboard.fileStamp(d)}`; };
 
 const st = { drawn: 0, cf: null, seq: 0, lastLoadId: null, registries: [], key: null, tab: 'data', data: null, loads: null, canTemplate: false, canExcel: false, canAnnul: false, canCreateRegistry: false, text: '', loadsInit: false, loadPick: new Set(), numCols: new Set() };
 // El nombre de un registro: los dos de siempre se traducen; los que agregó el cliente llevan el nombre que él les puso.
@@ -1646,13 +1647,16 @@ function openFlexLoadModal() {
     // Una columna que era Llave en las cargas anteriores y en esta ya no lo es (se pone «No se carga» o pasa a Dato o Valor): renglones distintos pueden juntarse en uno (Daniel, 2026-11-27). Solo se avisa.
     const wasKey = (c) => { if (c.wasKey) return true; const e = c.link ? exMap().get(c.link) : null; return !!(e && e.role === 'key'); };
     const keyLost = (c) => s.mode === 'roles' && wasKey(c) && (c.st === 'skip' || (c.st === 'new' && c.role !== 'key'));
+    // ¿esta columna que «ya existe» actualiza la que hay? (undefined = no aplica: la llave no se actualiza)
+    const updOf = (c, e) => (e.role === 'value' ? (e.stampName ? c.upd !== false : true) : (e.role === 'data' ? true : undefined));
     // lo que de verdad se manda de una columna: lo ya definido si «ya existe», lo que se escribió si es nueva
     const effective = (c) => {
         if (s.mode === 'asis') return { name: c.name, role: 'data', agg: 'sum', stampName: true, cls: c.cls || '', color: c.cls ? s.classColors[foldCls(c.cls)] : null };
         if (c.st === 'skip') return { name: c.text, role: 'skip', agg: 'sum', stampName: true, cls: '', color: null };
         if (c.st === 'exist') {
             const e = exMap().get(c.link);
-            if (e) return { name: e.name, role: e.role, agg: e.agg, stampName: e.stampName, cls: e.cls || '', color: Number.isInteger(e.color) ? e.color : null };
+            // upd (Daniel, 2026-12-09): una columna de Valor con día y hora que ya existe puede ACTUALIZAR la que hay (omisión) o AGREGAR una nueva con día y hora (upd falso); una de Valor de nombre fijo o de Dato siempre actualiza lo que cambió
+            if (e) return { name: e.name, role: e.role, agg: e.agg, stampName: e.stampName, cls: e.cls || '', color: Number.isInteger(e.color) ? e.color : null, upd: updOf(c, e) };
         }
         return { name: c.name, role: c.role, agg: c.agg, stampName: c.stampName, cls: c.cls || '', color: c.cls ? s.classColors[foldCls(c.cls)] : null };
     };
@@ -1683,7 +1687,12 @@ function openFlexLoadModal() {
         if (c.st === 'exist') {
             const opts = [...ex.values()].map((e) => `<option value="${esc(e.name)}"${e.name === c.link ? ' selected' : ''}>${esc(e.name)}</option>`).join('');
             const cur = ex.get(c.link);
-            how = cur ? `<span class="reg-tb-role" title="${esc(t(`main.flexRole_${cur.role}`))}">${esc(t(`main.flexRoleS_${cur.role}`))}${cur.role === 'value' && cur.agg ? ` · ${esc(t(`main.flexAgg_${cur.agg}`))}` : ''}</span>` : '<span class="reg-fx-dash">—</span>';
+            // Una columna de Valor con día y hora que ya existe: «Actualizar la que ya existe» (omisión) o «Agregar una nueva con día y hora (foto del día)». Las demás (Valor de nombre fijo, Dato) siempre actualizan lo que cambió; la Llave no se toca (Daniel, 2026-12-09).
+            const roleSpan = cur ? `<span class="reg-tb-role" title="${esc(t(`main.flexRole_${cur.role}`))}">${esc(t(`main.flexRoleS_${cur.role}`))}${cur.role === 'value' && cur.agg ? ` · ${esc(t(`main.flexAgg_${cur.agg}`))}` : ''}</span>` : '';
+            const updSeg = cur && cur.role === 'value' && cur.stampName
+                ? `<span class="reg-seg reg-fx-upd" role="group" aria-label="${esc(t('main.flexUpdTitle'))}">${[['1', 'yes'], ['0', 'no']].map(([v, k]) => `<button type="button" data-fx-upd="${v}" data-fx-for="${c.i}" data-help-key="regInfo_fxUpd_${k}" title="${esc(t(`main.flexUpd_${k}_tip`))}" aria-pressed="${(c.upd !== false) === (v === '1') ? 'true' : 'false'}">${esc(t(`main.flexUpd_${k}`))}</button>`).join('')}</span>`
+                : (cur && (cur.role === 'value' || cur.role === 'data') ? `<small class="reg-fx-updnote" data-help-key="regInfo_fxUpdNote">${esc(t('main.flexUpdNote'))}</small>` : '');
+            how = cur ? `<div class="reg-tb-stack">${roleSpan}${updSeg}</div>` : '<span class="reg-fx-dash">—</span>';
             nm = `<select data-fx-link="${c.i}" data-help-key="regInfo_fxLink" aria-label="${esc(t('main.flexLinkTo'))}">${c.link ? '' : `<option value="" selected>${esc(t('main.flexLinkPick'))}</option>`}${opts}<option value="__new">${esc(t('main.flexWriteName'))}</option></select>`;
             const dot = cur && Number.isInteger(cur.color) ? CLASS_COLORS[cur.color] : '';
             cl = cur && cur.cls ? `<span class="reg-tb-ro">${dot ? `<i class="reg-tb-dot" style="background:${dot}"></i>` : ''}<span>${esc(cur.cls)}</span></span>` : `<span class="reg-tb-ro reg-tb-ro-none">${esc(t('main.flexClsNone'))}</span>`;
@@ -1727,19 +1736,39 @@ function openFlexLoadModal() {
             ${errBox()}<div class="admin-form-actions"><button type="button" class="btn" data-reg-i="review" data-help-key="regInfo_review"${s.busy ? ' disabled' : ''}>${esc(t('main.regReview'))}</button><button type="button" class="btn btn-secondary" data-reg-i="again" data-help-key="regInfo_again"${s.busy ? ' disabled' : ''}>${esc(t('main.regChooseAnother'))}</button><button type="button" class="btn btn-secondary" data-reg-i="cancel"${s.busy ? ' disabled' : ''}>${esc(t('main.regCancel'))}</button></div>`;
     };
     const pill = (cls, text) => `<span class="wp-imp-pv wp-imp-pv-${cls}">${esc(text)}</span>`;
+    // Qué pasa con cada columna ANTES de cargar (Daniel, 2026-12-09): a cuáles se actualiza lo que cambió, cuáles agregan o llenan y cuántas celdas ya estaban igual
+    const byColumnHtml = (sum) => {
+        const list = sum.mode === 'roles' && Array.isArray(sum.byColumn) ? sum.byColumn.filter((c) => c.mode === 'into' || c.mode === 'update' || c.updated || c.added || c.same) : [];
+        if (!list.length) return '';
+        const rows = list.map((c) => `<tr><td><b>${esc(c.name)}</b></td><td>${esc(t(`main.flexByColMode_${c.mode}`))}</td><td class="wp-imp-num">${num(c.updated)}</td><td class="wp-imp-num">${num(c.added)}</td><td class="wp-imp-num">${num(c.same)}</td></tr>`).join('');
+        return `<div class="reg-fx-bycol" data-help-key="regInfo_byColumn"><p class="admin-hint"><b>${esc(t('main.flexByColTitle'))}</b></p><div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.flexIssueCol'))}</th><th>${esc(t('main.flexByColDo'))}</th><th>${esc(t('main.flexByColUpd'))}</th><th>${esc(t('main.flexByColAdd'))}</th><th>${esc(t('main.flexByColSame'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+    };
+    // Los datos que cambian (antes → ahora), con la llave para encontrarlos; se muestran los primeros y se dice cuántos más hay
+    const changesHtml = (sum, changes) => {
+        if (!changes.length) return '';
+        const keyNames = Array.isArray(sum.keyColumns) ? sum.keyColumns : [];
+        const shown = changes.slice(0, CHANGES_SHOWN);
+        const rows = shown.map((c) => { const k = (Array.isArray(c.key) ? c.key : []).map((v) => (v === '' ? '—' : v)); return `<tr><td class="wp-imp-num">${c.line}</td><td class="wp-imp-key" title="${esc(k.map((v, n) => `${keyNames[n] || ''}: ${v}`).join('\n'))}">${esc(k.join(' · '))}</td><td>${esc(c.column)}</td><td class="wp-imp-num">${esc(c.before)}</td><td class="wp-imp-num">${esc(c.after)}</td></tr>`; }).join('');
+        const total = sum.changesTotal || changes.length;
+        return `<div class="reg-fx-changes" data-help-key="regInfo_changes"><p class="admin-hint"><b>${esc(t('main.flexChangesTitle'))}</b></p><div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regIssueRow'))}</th><th>${esc(t('main.flexIssueKey'))}</th><th>${esc(t('main.flexIssueCol'))}</th><th>${esc(t('main.flexChangeBefore'))}</th><th>${esc(t('main.flexChangeAfter'))}</th></tr></thead><tbody>${rows}</tbody></table></div>${total > shown.length ? `<p class="admin-hint">${esc(t('main.flexChangesMore', { shown: shown.length, total: num(total) }))}</p>` : ''}</div>`;
+    };
     const previewHtml = () => {
         const sum = s.preview.summary;
         const issues = s.preview.issues || [];
         const shown = issues.slice(0, ISSUES_SHOWN);
         const nothing = !sum.added;
         const roles = sum.mode === 'roles';
+        const updatedCells = (sum.valuesUpdated || 0) + (sum.cellsUpdated || 0);
         const pills = [
             nothing ? pill('warn', t('main.regSumNothing')) : '',
             sum.newRows ? pill('ok', t('main.flexSumNewRows', { n: num(sum.newRows) })) : '',
             roles && sum.filledCells ? pill('ok', t('main.flexSumFilled', { cells: num(sum.filledCells), rows: num(sum.filledRows) })) : '',
             roles && sum.valuesAdded ? pill('ok', t('main.regSumAdded', { n: num(sum.valuesAdded) })) : '',
+            roles && updatedCells ? pill('ok', t('main.flexSumUpdated', { n: num(updatedCells) })) : '',
             roles && sum.merged ? pill('keep', t('main.flexSumMerged', { n: num(sum.merged) })) : '',
-            sum.untouched ? pill('keep', t('main.regSumUntouched', { n: num(sum.untouched) })) : '',
+            sum.untouched || sum.cellsSame ? pill('keep', t('main.regSumUntouched', { n: num((sum.untouched || 0) + (sum.cellsSame || 0)) })) : '',
+            roles && sum.newColumns && sum.newColumns.length ? pill('warn', t('main.flexSumNewCols', { n: num(sum.newColumns.length), list: sum.newColumns.join(', ') })) : '',
+            roles && sum.newColumns && !sum.newColumns.length && (sum.byColumn || []).some((c) => c.mode === 'into') ? pill('ok', t('main.flexSumNoNewCols')) : '',
             sum.different ? pill('warn', t('main.regSumDifferent', { n: num(sum.different) })) : '',
             sum.errors ? pill('error', t(sum.errors === 1 ? 'main.regSumErrorOne' : 'main.regSumError', { n: num(sum.errors) })) : '',
             sum.blank ? pill('keep', t('main.flexSumBlank', { n: num(sum.blank) })) : '',
@@ -1752,7 +1781,7 @@ function openFlexLoadModal() {
         const mergedWarn = roles && sum.merged >= 5 && sum.rowsInFile > 0 && sum.merged / sum.rowsInFile >= 0.5 ? `<p class="reg-fx-mergedwarn" role="alert"><b>${esc(t('main.flexMergedTitle'))}</b> ${esc(t('main.flexMergedText', { merged: num(sum.merged), rows: num(sum.rowsInFile), groups: num(sum.groups || (sum.rowsInFile - sum.merged)), back: t('main.flexBack') }))}</p>` : '';
         return `<h3 id="reg-i-title">${esc(s.file ? s.file.name : t('main.flexImpTitle', { name: regName(reg) }))}</h3>
             <p class="admin-hint">${esc(t('main.regRowsRead', { rows: num(sum.rowsInFile), sheet: sum.sheet || '' }))}</p>
-            <div class="wp-imp-sum" data-help-key="regPreview">${pills}</div>${mergedWarn}
+            <div class="wp-imp-sum" data-help-key="regPreview">${pills}</div>${mergedWarn}${byColumnHtml(sum)}${changesHtml(sum, s.preview.changes || [])}
             ${shown.length && keyNames.length ? `<p class="admin-hint reg-fx-keyis" data-help-key="regInfo_issueKey">${esc(t('main.flexKeyIs', { cols: keyNames.join(' · ') }))}</p>` : ''}
             ${shown.length ? `<div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regIssueRow'))}</th>${keyNames.length ? `<th>${esc(t('main.flexIssueKey'))}</th>` : ''}<th>${esc(t('main.flexIssueCol'))}</th><th>${esc(t('main.regIssueFile'))}</th><th>${esc(t('main.flexIssueStays'))}</th><th>${esc(t('main.regIssueWhat'))}</th></tr></thead><tbody>${issueRows}</tbody></table></div>
             ${sum.issuesTotal > shown.length ? `<p class="admin-hint">${esc(t('main.regIssuesMore', { shown: shown.length, total: num(sum.issuesTotal) }))}</p>` : ''}` : ''}
@@ -1765,6 +1794,7 @@ function openFlexLoadModal() {
         return `<h3 id="reg-i-title">${esc(t('main.regDoneTitle'))}</h3>
             <p>${esc(t('main.flexDoneText', { rows: num(sum.newRows), values: num(sum.mode === 'roles' ? sum.valuesAdded : 0) }))}</p>
             ${sum.filledCells ? `<p>${esc(t('main.flexDoneFilled', { cells: num(sum.filledCells), rows: num(sum.filledRows) }))}</p>` : ''}
+            ${(sum.valuesUpdated || 0) + (sum.cellsUpdated || 0) ? `<p>${esc(t('main.flexDoneUpdated', { n: num((sum.valuesUpdated || 0) + (sum.cellsUpdated || 0)) }))}</p>` : ''}
             ${sum.different || sum.errors ? `<p class="admin-hint">${esc(t('main.regDoneKept', { n: num(sum.different + sum.errors) }))}</p>` : ''}
             <div class="admin-form-actions"><button type="button" class="btn" data-reg-i="done">${esc(t('main.regDone'))}</button></div>`;
     };
@@ -1813,7 +1843,8 @@ function openFlexLoadModal() {
             if (p && p.cls && Number.isInteger(p.color) && s.classColors[foldCls(p.cls)] === undefined) s.classColors[foldCls(p.cls)] = p.color;
             const c = { i: h.index, text: h.text, example: s.info.sample[0] ? s.info.sample[0].values[k] : '', st: 'new', link: '', sug: '', sugState: '', isNew: !!s.info.prevMode,
                 role: p && prevRoles ? p.role : (prevRoles && h.suggest.role === 'key' ? 'data' : h.suggest.role), agg: p && prevRoles && p.agg ? p.agg : h.suggest.agg, stampName: p && prevRoles ? p.stampName !== false : h.suggest.stampName === true,
-                name: (p && p.name) || h.text, cls: (p && p.cls) || '', wasKey: !!(prevRoles && p && p.role === 'key') };
+                name: (p && p.name) || h.text, cls: (p && p.cls) || '', wasKey: !!(prevRoles && p && p.role === 'key'),
+                upd: p && prevRoles ? p.upd !== false : true }; // «ya existe»: Actualizar la que ya existe (omisión), o Agregar una nueva con día y hora si así se eligió la última vez
             if (prevRoles && p && p.role === 'skip') { c.st = 'skip'; c.isNew = false; c.role = h.suggest.role; c.name = h.text; }
             else if (prevRoles && p && known.has(p.name)) { c.st = 'exist'; c.link = p.name; c.isNew = false; }
             else if (prevRoles && p) c.isNew = false;
@@ -1827,7 +1858,7 @@ function openFlexLoadModal() {
     const stampIso = () => { const d = new Date(`${s.day}T${s.time || '00:00'}`); return Number.isNaN(d.getTime()) ? '' : d.toISOString(); };
     const readWhen = () => { const d = overlay.querySelector('#fx-day'); const tm = overlay.querySelector('#fx-time'); if (d) s.day = d.value; if (tm) s.time = tm.value; };
     // la elección de esta carga: «tal cual» lleva todas las columnas; con papeles, lo ya definido si «ya existe», lo que se escribió si es nueva, y las que no se cargan van marcadas
-    const config = () => ({ mode: s.mode, columns: s.cols.map((c) => { const e = effective(c); return { i: c.i, src: c.text, name: e.name, role: e.role, agg: e.agg, stampName: e.stampName, cls: e.cls, color: e.color }; }) });
+    const config = () => ({ mode: s.mode, columns: s.cols.map((c) => { const e = effective(c); return { i: c.i, src: c.text, name: e.name, role: e.role, agg: e.agg, stampName: e.stampName, cls: e.cls, color: e.color, ...(s.mode === 'roles' && typeof e.upd === 'boolean' ? { upd: e.upd } : {}) }; }) });
     const importQuery = (mode) => ({ mode, header: String(s.info.headerRow), sheet: s.sheet || '', file: s.file ? s.file.name : '', cfg: JSON.stringify(config()), stamp: stampIso() });
     // lo que se puede revisar sin ir al servidor: columnas por confirmar, una llave al menos, nombres sin repetir y un día válido
     const problem = () => {
@@ -1886,7 +1917,7 @@ function openFlexLoadModal() {
         const rows = (s.preview ? s.preview.issues : []).map((i) => [i.line, ...keys.map((_, n) => (Array.isArray(i.key) && i.key[n] !== undefined && i.key[n] !== null ? i.key[n] : '')), i.column || '', i.file === undefined ? '' : i.file, i.saved === undefined ? '' : i.saved, (() => { const x = flexIssueTexts(i); return `${x.title}. ${x.detail}`; })()]);
         try {
             const d = new Date();
-            const filename = `${t('main.regIssuesFile')}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const filename = `${t('main.regIssuesFile')}_${Dashboard.fileStamp(d)}`;
             const res = await fetch('/api/business/export/xlsx', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: t('main.regIssuesFile'), filename, columns: heads.map((label) => ({ label })), rows }) });
             if (!res.ok) throw new Error('export failed');
             saveFile(await res.blob(), `${filename}.xlsx`);
@@ -1951,6 +1982,8 @@ function openFlexLoadModal() {
         if (roleBtn && !s.busy) { const c = col(roleBtn.dataset.fxFor); if (c) { readWhen(); c.role = roleBtn.dataset.fxRolebtn; paint(); } return; }
         const aggBtn = event.target.closest('[data-fx-aggbtn]');
         if (aggBtn && !s.busy) { const c = col(aggBtn.dataset.fxFor); if (c) { readWhen(); c.agg = aggBtn.dataset.fxAggbtn; paint(); } return; }
+        const updBtn = event.target.closest('[data-fx-upd]');
+        if (updBtn && !s.busy) { const c = col(updBtn.dataset.fxFor); if (c) { readWhen(); c.upd = updBtn.dataset.fxUpd === '1'; s.error = ''; paint(); } return; }
         const viewBtn = event.target.closest('[data-fx-view]');
         if (viewBtn && !s.busy) { readWhen(); s.view = viewBtn.dataset.fxView; paint(); return; }
         const btn = event.target.closest('[data-reg-i]');
@@ -2184,7 +2217,7 @@ function openLoadModal() {
         const rows = s.preview.issues.map((i) => [i.line, i.unidad, i.codigo, i.period ? periodLabel(i.period) : '', i.file === undefined ? '' : i.file, i.saved === undefined ? '' : i.saved, problemText(i)]);
         try {
             const d = new Date();
-            const filename = `${t('main.regIssuesFile')}_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const filename = `${t('main.regIssuesFile')}_${Dashboard.fileStamp(d)}`;
             const res = await fetch('/api/business/export/xlsx', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: t('main.regIssuesFile'), filename, columns: heads.map((label) => ({ label })), rows }) });
             if (!res.ok) throw new Error('export failed');
             saveFile(await res.blob(), `${filename}.xlsx`);

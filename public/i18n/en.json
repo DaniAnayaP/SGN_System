@@ -6291,6 +6291,7 @@
     "an2BaseFileHint": "where the keys come from",
     "an2BaseCols": "Base columns",
     "an2AddCol": "＋ Another column",
+    "an2AddSystem": "＋ From the system",
     "an2Key": "key",
     "an2RowsOfKey": "Rows of the key",
     "an2NoDup": "No duplicates",
@@ -6479,7 +6480,8 @@
     "anVaOrderNote": "Use ↑ ↓ to change the order: the first file of the list is where the descriptions come from when a key is in several.",
     "anVaMoveUp": "Move “{file}” up",
     "anVaMoveDown": "Move “{file}” down",
-    "anVaColsHelp": "Here you choose the other columns, which come from the first file of the list. The keys are chosen in the table below, one column per file.",
+    "anVaBaseExtras": "Other base columns",
+    "anVaBaseExtrasHelp": "Only the columns the analysis already had (remove them with the ×) and “System Site” stay here. The keys are chosen in the table below; new columns are added with “＋ Add column”.",
     "anVaFileN": "File {n}",
     "anVaFileCounts": "{rows} rows · {keys} keys",
     "anVaMaxFiles": "Up to {n} files.",
@@ -7383,6 +7385,30 @@
     "flexSumNewRows": "New rows: {n}",
     "flexSumFilled": "{cells} values completed in {rows} rows that already existed",
     "flexDoneFilled": "Also {cells} values were completed in {rows} rows that already existed (where they were empty).",
+    "flexDoneUpdated": "Also {n} values that had changed were updated; they were left in the Change history.",
+    "flexUpdTitle": "What to do with this column",
+    "flexUpd_yes": "Update the one that already exists",
+    "flexUpd_no": "Add a new one with day and time",
+    "flexUpd_yes_tip": "No other column is created: what is in the file goes into the column that already exists (the most recent one with that name). If a cell's value changed it is updated; if it is the same, it is left alone.",
+    "flexUpd_no_tip": "Snapshot of the day: another column is created with this load's day and time, and the earlier one stays as it was.",
+    "flexUpdNote": "Updated if the value changed",
+    "flexSumUpdated": "Values that are updated: {n}",
+    "flexSumNewCols": "New columns that are created ({n}): {list}",
+    "flexSumNoNewCols": "No new column is created",
+    "flexByColTitle": "What happens to each column",
+    "flexByColDo": "What is done",
+    "flexByColUpd": "Updated",
+    "flexByColAdd": "Added or filled in",
+    "flexByColSame": "No change",
+    "flexByColMode_into": "Goes into the column that already exists",
+    "flexByColMode_update": "Updated if the value changed",
+    "flexByColMode_newcol": "New column with day and time",
+    "flexByColMode_keep": "What is already saved stays",
+    "flexByColMode_fill": "Only empty cells are filled in",
+    "flexChangesTitle": "Values that change",
+    "flexChangeBefore": "Before",
+    "flexChangeAfter": "Now",
+    "flexChangesMore": "Showing {shown} of {total} values that change.",
     "regColsBtn": "Record columns",
     "regColsTitle": "Record columns · {name}",
     "regColsMeta": "{loads} loads · {rows} rows",
@@ -7541,6 +7567,8 @@
     "regColumnaPapel": "Column role (key or data)",
     "regColumnaNombre": "Column name",
     "regColumnaClasificacion": "Column classification",
+    "regCeldaActualizada": "Value updated by a load",
+    "regCeldasActualizadas": "Values updated by a load (count)",
     "regToTabla": "Convert to free table",
     "regMigrate": "Move to single table",
     "regMigrateTitle": "Move “{name}” to the single table",
@@ -19361,6 +19389,14 @@
       "what": "Clears the tick from every chosen load. It changes nothing in the data.",
       "example": "you picked several by mistake: you tap None and start over."
     },
+    "regInfo_byColumn": {
+      "what": "Says, column by column, what is done: how many cells are updated, how many are added or filled in and how many were already the same. An «Already exists» column does not create another new column.",
+      "example": "«New site»: 4 are updated, 0 are filled in, 12 have no change."
+    },
+    "regInfo_changes": {
+      "what": "The values that would change, with their key, what was there (before) and what the file brings (now). When you load, they are left in the Change history; if you later stop considering that load, the cell goes back to how it was.",
+      "example": "row GAG · 100 goes from GCDCPUE to GCDPUE."
+    },
     "regInfo_colPick": {
       "what": "Choose what this column of your Excel is inside the registry (Unit, Code, Description…) or «Not loaded» to ignore it. The system already proposes one; change it if it is wrong.",
       "example": "you mark the file's «Material» column as «Code»."
@@ -19454,11 +19490,11 @@
       "example": "you mark «Unit» and «Code» as keys: together they identify each row."
     },
     "regInfo_fxRole_value": {
-      "what": "Value: this column becomes a new column on every load (for example, that day's stock). Below you choose how they combine if several rows fall on the same key.",
+      "what": "Value: this column becomes a new column on every load (for example, that day's stock). Below you choose how they combine if several rows fall on the same key. If the column already exists («Already exists»), you choose whether to update the one that is there or add a new one with day and time.",
       "example": "the stock of 26 Nov is a value: each load adds its own column."
     },
     "regInfo_fxSt_exist": {
-      "what": "This Excel column is one the registry already has: it is joined to it (below you choose which) and takes its role, name and classification already defined.",
+      "what": "This Excel column is one the registry already has: it is joined to it (below you choose which) and takes its role, name and classification already defined. If it is a Value or a Data column, what changed is UPDATED in that same column (no other one is created) and what was already the same is not touched.",
       "example": "the file's «Site» column joins the existing «Site», so it is not duplicated."
     },
     "regInfo_fxSt_new": {
@@ -19470,7 +19506,7 @@
       "example": "the file has a notes column you do not need: you leave it as «Not loaded»."
     },
     "regInfo_fxStamp": {
-      "what": "When ticked, this column's name carries the load's day and time (added by the system), so each load stays in its own column.",
+      "what": "Only for new columns. When ticked, this column's name carries the load's day and time (added by the system), so each load stays in its own column.",
       "example": "with the box ticked, «On hand» is saved as «On hand 26 Nov 06:00»."
     },
     "regInfo_fxSugNo": {
@@ -19480,6 +19516,18 @@
     "regInfo_fxSugYes": {
       "what": "Confirms that this Excel column is the one that already exists with a similar name: it joins it and is not duplicated.",
       "example": "the file has «Stk.», which is the «Stock» you already had: you tap Yes, it is that one."
+    },
+    "regInfo_fxUpdNote": {
+      "what": "This column does not create another one: if a cell's value changed it is updated; if it is the same it is not touched, and an empty cell in the file does not erase what was already saved.",
+      "example": "«New site» goes from GCDCPUE to GCDPUE: that cell is changed and the column is not duplicated."
+    },
+    "regInfo_fxUpd_no": {
+      "what": "Snapshot of the day: a new column is created with this load's day and time and the earlier one stays as it was. Use it when every load is a different stock (today's, tomorrow's).",
+      "example": "you load the close of day 27: «On hand 27 Nov 06:00» appears next to the one of the 26th."
+    },
+    "regInfo_fxUpd_yes": {
+      "what": "The load does not create another column: what is in the file goes into the column that already exists (the most recent one with that name). If a cell's value changed it is updated (and left in the Change history); if it is the same it is not touched; if the key is new, its row is added.",
+      "example": "you load the stock report again with a corrected value: only that cell changes and «On hand» is not duplicated."
     },
     "regInfo_fxView": {
       "what": "Changes which columns show in the list: all, only the new ones or only the ones not loaded. It does not change what will be loaded.",
@@ -19494,7 +19542,7 @@
       "example": "if 12 rows have errors, you download the list, fix them in your file and load again."
     },
     "regInfo_load": {
-      "what": "Saves into the registry the new data the review showed. It only adds: what was already loaded is not changed. If there is nothing new, it is off.",
+      "what": "Saves into the registry what the review showed: it adds what is new and updates the values that changed in the «Already exists» columns (they are left in the Change history). What was already the same is not touched. If there is nothing to add or update, it is off.",
       "example": "the review says «106,122 values will be added»: you tap Add what is new and they are loaded."
     },
     "regInfo_migConfirm": {
@@ -19542,7 +19590,7 @@
       "example": "you change «Consumption» to «Monthly consumption» and tap Rename: the menu already shows it that way."
     },
     "regInfo_review": {
-      "what": "Checks the file without saving anything and shows what would be added, what was already there and what has errors. If something is missing (a key, a name, the day) it warns you first.",
+      "what": "Checks the file without saving anything and shows what would be added, what would be updated (before and now), what was already the same and what has errors. If something is missing (a key, a name, the day) it warns you first.",
       "example": "you finish matching the columns and tap Review: you see 106,122 new values and 12 with errors."
     },
     "regInfo_roleGo": {
@@ -20095,8 +20143,20 @@
       "example": "Save as is"
     },
     "appRegFlexMapeo": {
-      "what": "Each column of your file: its role (Key, Row data, New column on every load or Not loaded), whether rows that land together are added up or one is taken (for example the cost), the name you want to give it and its classification (a name and a color to group columns; the same name keeps the same color). All columns appear in one list, in the order of your Excel; on each one you pick \"Already exists\", \"New additional\" or \"Not loaded\". For the ones that already exist you see their classification; if you want another name for one, pick \"＋ Write another name\" at the end of its list (it becomes \"New additional\"). From the second load on it comes already filled in with the previous load and columns that were not there carry a \"New\" tag.",
+      "what": "Each column of your file: its role (Key, Row data, New column on every load or Not loaded), whether rows that land together are added up or one is taken (for example the cost), the name you want to give it and its classification (a name and a color to group columns; the same name keeps the same color). All columns appear in one list, in the order of your Excel; on each one you pick \"Already exists\", \"New additional\" or \"Not loaded\". For the ones that already exist you see their classification and, if they are Value columns with day and time, you choose \"Update the one that already exists\" (no other column is created: only what changed is changed) or \"Add a new one with day and time\"; if you want another name for one, pick \"＋ Write another name\" at the end of its list (it becomes \"New additional\"). From the second load on it comes already filled in with the previous load and columns that were not there carry a \"New\" tag.",
       "example": "ON_HAND_QTY → New column · Add up · \"Stock\" · Classification \"Stock levels\" (blue)"
+    },
+    "appRegFlexActualizar": {
+      "what": "What to do with this column that already exists: \"Update the one that already exists\" loads into the usual column (the most recent one with that name) and only changes the cells whose value changed; \"Add a new one with day and time\" creates another column with the day and time of this load.",
+      "example": "On hand: Update the one that already exists."
+    },
+    "appRegFlexPorColumna": {
+      "what": "For each column: how many cells are updated, how many are added or filled in and how many were already the same.",
+      "example": "New site: 4 updated · 0 added · 12 no change."
+    },
+    "appRegFlexCambian": {
+      "what": "The values that would change, with their key, what was there (before) and what the file brings (now). When you load, they are left in the Change history.",
+      "example": "GAG · 100: before GCDCPUE → now GCDPUE."
     },
     "appRegFlexCuando": {
       "what": "The day and time this load belongs to (the file doesn't carry them). Every load is its own column, even with the same day and time.",
@@ -20111,7 +20171,7 @@
       "example": "Column \"Branch\" → Unit · \"Jan-26\" → Month jan-26."
     },
     "appRegWizRevision": {
-      "what": "What the load would do, saving nothing: new periods and rows, values to add, the ones already there and the different ones (not changed) and the errors. \"Confirm load\" saves it.",
+      "what": "What the load would do, saving nothing: new periods and rows, values to add, the ones already there and the different ones (not changed) and the errors. In a free table you also see, per column, how many values are updated (before and now), how many are added and how many were already the same. \"Confirm load\" saves it.",
       "example": "1 new period · 18 new rows · 120 values to add · 0 errors."
     },
     "appRegTabs": {
