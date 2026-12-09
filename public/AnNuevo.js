@@ -145,7 +145,7 @@ async function open({ analyses, modal, errorText, area }) {
             $$(`[data-nw-group="${S.source}"] [data-nw-nodup]`).forEach((el) => { el.textContent = hint; });
             $('[data-nw-keyn]').textContent = String(keys.length);
             if (S.step === 1) $('[data-nw-next]').disabled = !canLeaveRelation(); // «Siguiente» se apaga si no hay ninguna llave (o todavía no hay lista)
-            chips[S.source].draw();
+            if (chips[S.source]) chips[S.source].draw(); // «De varios archivos» ya no tiene fichas
             if (S.source === 'multi') { const mid = $('[data-nw-multi-mid]'); if (mid) mid.hidden = !(S.va && S.va.files.length); return; }
             if (S.source === 'list') {
                 const cur = S.loaded ? L.preview({ columns: S.listCols, rows: S.loaded.rows }, S.listBase, 0) : null;
@@ -167,10 +167,10 @@ async function open({ analyses, modal, errorText, area }) {
             }
         }
         // ---- «De varios archivos»: casillas de archivos, tabla de llaves (un selector en CADA archivo, sin «principal»), qué renglones entran y cuentas (AnVarios.js).
-        // Las llaves salen de la tabla (onKeys); las fichas de abajo solo ponen las demás columnas (las descripciones salen del primer archivo de la lista).
-        const keyCols = () => new Set(S.multiBase.filter((b) => b.key).map((b) => b.col));
+        // Las llaves salen de la tabla (onKeys). Aquí SOLO se crea la llave (Daniel, 2026-12-09, «aquí solo se crea la llave principal… ya yo la agrego más adelante agregando columnas»): ya no hay fichas de «Columnas base» (solo ofrecían columnas del
+        // primer archivo); las demás columnas se traen después con «＋ Agregar columna», de cada registro o análisis.
         S.va = window.AnVarios.mount($('[data-nw-va]'), {
-            t, kit, getRegs: () => regs, getBase: () => S.multiBase, labelOf, errorText, keysFromOne: true,
+            t, kit, getRegs: () => regs, getBase: () => S.multiBase, labelOf, errorText, keysFromOne: true, filesHintKey: 'main.anVaFilesHintKeys', orderNoteKey: 'main.anVaOrderNoteKeys', // aquí ya no se eligen descripciones: el orden solo decide el nombre de las llaves
             onKeys: (keys) => { S.multiBase = window.AnVarios.withKeys(S.multiBase, keys); },
             onPrincipal: (key, opt) => { // el primero de la lista es otro archivo: sus demás columnas se vuelven a proponer (y sus llaves, si las de antes no existen en él)
                 const sug = key ? suggestBase(regs.find((r) => r.key === key)) : [];
@@ -179,11 +179,7 @@ async function open({ analyses, modal, errorText, area }) {
             onChange: () => { S.preview = null; refresh(); }, // refresh() también vuelve a dibujar las fichas
         });
         S.va.mid.hidden = true; S.va.mid.setAttribute('data-nw-multi-mid', '');
-        S.va.mid.innerHTML = `<p class="reg-field-label" data-help-key="anBaseCols">${esc(t('main.an2BaseCols'))}</p><div class="an-basecols" data-nw-chips="multi"></div><p class="admin-hint">${esc(t('main.anVaColsHelp'))}</p><div class="an-llave" data-nw-llave></div>`;
-        chips.multi = L.mountChips($('[data-nw-chips="multi"]'), {
-            t, mode: 'cols', getCols: () => principalCols().filter((c) => !keyCols().has(c.key)), getBase: () => S.multiBase.filter((b) => !b.key),
-            onChange: (b) => { S.multiBase = window.AnVarios.withNonKeys(S.multiBase, b); S.va.refresh(); refresh(); },
-        });
+        S.va.mid.innerHTML = '<div class="an-llave" data-nw-llave></div>';
         const resetFileBase = () => { S.fileBase = suggestBase(src()); refresh(); };
 
         // ---- la lista cargada: sus columnas y qué llaves se marcan solas

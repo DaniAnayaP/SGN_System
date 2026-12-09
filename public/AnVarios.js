@@ -131,7 +131,7 @@ function mount(root, o) {
         const regs = [...V.files.map((k) => all.find((r) => r.key === k)).filter(Boolean), ...all.filter((r) => !V.files.includes(r.key))]; // los marcados arriba, en el orden de la lista (↑ ↓ los mueve de verdad); los demás debajo
         const full = V.files.length >= MAX_FILES;
         const box = $('[data-va="files"]');
-        box.innerHTML = `<p class="reg-field-label" data-help-key="anVaFiles">${esc(t('main.anVaFilesTitle'))} <small>${esc(t(o.fixedPrincipal ? 'main.anVaFilesHintFixed' : 'main.anVaFilesHint'))}</small></p>
+        box.innerHTML = `<p class="reg-field-label" data-help-key="anVaFiles">${esc(t('main.anVaFilesTitle'))} <small>${esc(t(o.fixedPrincipal ? 'main.anVaFilesHintFixed' : (o.filesHintKey || 'main.anVaFilesHint')))}</small></p>
             <div class="an-va-files">${regs.map((r) => {
         const i = V.files.indexOf(r.key);
         const on = i >= 0;
@@ -143,7 +143,7 @@ function mount(root, o) {
         return `<label class="an-va-file${on ? ' is-on' : ''}"><input type="checkbox" value="${esc(r.key)}"${on ? ' checked' : ''}${pinned || (!on && full) ? ' disabled' : ''}>
                 <span class="an-va-dot" style="background:${on ? DOTS[i % DOTS.length] : 'transparent'}"></span>
                 <span class="an-va-nm"><b>${esc(kit.regName(r))}</b>${on && info ? `<small>${esc(t('main.anVaFileCounts', { rows: num(info.rows), keys: num(info.keys) }))}</small>` : ''}</span>${mv}</label>`;
-    }).join('')}</div>${full ? `<p class="admin-hint">${esc(t('main.anVaMaxFiles', { n: MAX_FILES }))}</p>` : ''}${V.files.length > 1 ? `<p class="admin-hint">${esc(t('main.anVaOrderNote'))}</p>` : ''}`;
+    }).join('')}</div>${full ? `<p class="admin-hint">${esc(t('main.anVaMaxFiles', { n: MAX_FILES }))}</p>` : ''}${V.files.length > 1 ? `<p class="admin-hint">${esc(t(o.orderNoteKey || 'main.anVaOrderNote'))}</p>` : ''}`;
         box.querySelectorAll('input[type="checkbox"]').forEach((cb) => cb.addEventListener('change', () => {
             const before = first();
             if (cb.checked) { if (!V.files.includes(cb.value)) V.files.push(cb.value); } else V.files = V.files.filter((k) => k !== cb.value);
