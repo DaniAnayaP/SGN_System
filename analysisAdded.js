@@ -36,7 +36,7 @@ const VALUE_ONLY = new Set(['logbase', 'round']); // la base y los decimales son
 const MAX_RULES = 20;
 const MAX_CONDS = 5;
 const MAX_TEXT = 80;
-const COND_OPS = new Set(['lt', 'lte', 'gt', 'gte', 'between', 'eq', 'neq', 'contains', 'empty', 'notEmpty', 'blankZero']);
+const COND_OPS = new Set(['lt', 'lte', 'gt', 'gte', 'between', 'notBetween', 'eq', 'neq', 'contains', 'empty', 'notEmpty', 'blankZero']); // notBetween = «está fuera de» (Daniel, 2026-12-09)
 const BLOCK_FNS = new Set(['blank', 'filled', 'zero', 'meet', 'sum', 'avg', 'min', 'max', 'median', 'mode', 'months', 'pcMes', 'pcCol', 'pcVal']); // 'months' = cuántos meses (columnas) hay desde su primer consumo hasta el final del bloque
 // «Cuántas cumplen…» necesita su condición; la suma, el promedio, el menor y el mayor la aceptan opcional («solo las que…»); el resto no la lleva (Daniel, 2026-11-27)
 const BLOCK_COND_FNS = new Set(['meet', 'sum', 'avg', 'min', 'max']);
@@ -87,29 +87,77 @@ function normalizeSteps(raw) {
 // ---- fórmula libre (Daniel, 2026-11-27, «haz las fórmulas libres»): una operación puede guardarse como un árbol de cuenta en vez de pasos cuando la fórmula escrita no cabe en pasos (=H*(I+J), =H*I+J*K).
 // Nodos: { value } · { col } · { op: add|sub|mul|div, l, r } · { fn: pow|min|max|logbase|round|sqrt|ln|log10|exp|abs, args }. Las columnas van por su llave (no por letra): mover o quitar columnas no la desordena; "col" se escribe así a propósito
 // para que el aviso de «la usan estas fórmulas» (que busca "col":"…") también la encuentre.
-const MAX_EXPR_NODES = 60;
-const MAX_EXPR_DEPTH = 12;
+// «SI con muchas condiciones» (Daniel, 2026-12-09, «Sí a las recomendaciones»): el árbol también lleva textos, comparaciones, Y/O/NO, entre / fuera del rango, vacío y el SI:
+//   { text } · { bool } · { cmp: lt|lte|gt|gte|eq|neq, l, r } · { and: [..] } · { or: [..] } · { not } · { between: [x, a, b] } · { outside: [x, a, b] } · { blank } · { when: condición, then, else }
+// SI.CONJUNTO se escribe en la pantalla pero se guarda como SI dentro de SI. Una celda vacía no cumple ninguna comparación (como en las Reglas); solo «blank» (ESBLANCO) la atrapa. La fórmula no puede dar una condición sola: da un número o un texto.
+const MAX_EXPR_NODES = 400;
+const MAX_EXPR_DEPTH = 40;
+const MAX_EXPR_CONDS = 20; // cuántos SI (condiciones) lleva una fórmula, igual que las reglas
+const MAX_EXPR_LIST = 10; // cuántas condiciones caben dentro de un Y(…) / O(…)
 const EXPR_OPS = new Set(['add', 'sub', 'mul', 'div']);
+const EXPR_CMPS = new Set(['lt', 'lte', 'gt', 'gte', 'eq', 'neq']);
 const EXPR_FNS = { pow: 2, min: 2, max: 2, logbase: 2, round: 2, sqrt: 1, ln: 1, log10: 1, exp: 1, abs: 1 };
+const isBoolNode = (n) => !!n && (n.bool !== undefined || n.cmp !== undefined || n.and !== undefined || n.or !== undefined || n.not !== undefined || n.between !== undefined || n.outside !== undefined || n.blank !== undefined);
 function normalizeExpr(raw) {
-    let count = 0;
+    let count = 0; let conds = 0;
     const walk = (node, depth) => {
         count += 1;
         if (!node || typeof node !== 'object' || count > MAX_EXPR_NODES || depth > MAX_EXPR_DEPTH) return null;
         if (typeof node.col === 'string') return COLUMN_KEY.test(node.col) ? { col: node.col } : null;
+        if (typeof node.text === 'string') return { text: cleanText(node.text, MAX_TEXT) };
+        if (node.bool === true || node.bool === false) return { bool: node.bool };
+        if (typeof node.cmp === 'string') {
+            if (!EXPR_CMPS.has(node.cmp)) return null;
+            const l = walk(node.l, depth + 1); const r = walk(node.r, depth + 1);
+            return l && r && !isBoolNode(l) && !isBoolNode(r) ? { cmp: node.cmp, l, r } : null;
+        }
+        if (Array.isArray(node.and) || Array.isArray(node.or)) {
+            const key = Array.isArray(node.and) ? 'and' : 'or';
+            if (node[key].length < 2 || node[key].length > MAX_EXPR_LIST) return null;
+            const items = node[key].map((x) => walk(x, depth + 1));
+            return items.every((x) => x && isBoolNode(x)) ? { [key]: items } : null;
+        }
+        if (node.not !== undefined) { const x = walk(node.not, depth + 1); return x && isBoolNode(x) ? { not: x } : null; }
+        if (Array.isArray(node.between) || Array.isArray(node.outside)) {
+            const key = Array.isArray(node.between) ? 'between' : 'outside';
+            if (node[key].length !== 3) return null;
+            const items = node[key].map((x) => walk(x, depth + 1));
+            return items.every((x) => x && !isBoolNode(x)) ? { [key]: items } : null;
+        }
+        if (node.blank !== undefined) { const x = walk(node.blank, depth + 1); return x && !isBoolNode(x) ? { blank: x } : null; }
+        if (node.when !== undefined) {
+            conds += 1;
+            if (conds > MAX_EXPR_CONDS) return null;
+            const c = walk(node.when, depth + 1); const t = walk(node.then, depth + 1); const e = walk(node.else, depth + 1);
+            return c && t && e && isBoolNode(c) && !isBoolNode(t) && !isBoolNode(e) ? { when: c, then: t, else: e } : null;
+        }
         if (node.op === undefined && node.fn === undefined) return typeof node.value === 'number' && Number.isFinite(node.value) && Math.abs(node.value) <= 1e12 ? { value: node.value } : null;
         if (typeof node.op === 'string') {
             if (!EXPR_OPS.has(node.op)) return null;
             const l = walk(node.l, depth + 1); const r = walk(node.r, depth + 1);
-            return l && r ? { op: node.op, l, r } : null;
+            return l && r && !isBoolNode(l) && !isBoolNode(r) ? { op: node.op, l, r } : null;
         }
         if (typeof node.fn === 'string' && EXPR_FNS[node.fn] !== undefined && Array.isArray(node.args) && node.args.length === EXPR_FNS[node.fn]) {
             const args = node.args.map((a) => walk(a, depth + 1));
-            return args.every(Boolean) ? { fn: node.fn, args } : null;
+            return args.every((a) => a && !isBoolNode(a)) ? { fn: node.fn, args } : null;
         }
         return null;
     };
-    return walk(raw, 0);
+    const tree = walk(raw, 0);
+    return tree && !isBoolNode(tree) ? tree : null; // la fórmula da un número o un texto, nunca una condición sola
+}
+// ¿la fórmula puede dar un TEXTO? (lleva algún texto escrito): su columna es de texto (a la izquierda, sin totales de números)
+function exprIsText(node) {
+    if (!node || typeof node !== 'object') return false;
+    if (node.text !== undefined) return node.text !== ''; // el texto vacío ("") es «sin resultado», no vuelve de texto la columna
+    return [node.l, node.r, node.when, node.then, node.else, node.not, node.blank, ...(node.args || []), ...(node.and || []), ...(node.or || []), ...(node.between || []), ...(node.outside || [])].some(exprIsText);
+}
+// ¿lleva SI o textos? Entonces el resultado pasa tal cual (texto o número); sin eso es la cuenta de siempre (solo número, o vacío)
+const rawExprCache = new WeakMap();
+function exprIsRaw(node) {
+    let known = rawExprCache.get(node);
+    if (known === undefined) { known = (function scan(n) { return !!n && typeof n === 'object' && (n.when !== undefined || n.text !== undefined || [n.l, n.r, ...(n.args || [])].some(scan)); }(node)); rawExprCache.set(node, known); }
+    return known;
 }
 const numericOf = (v) => {
     if (v === null || v === undefined || (typeof v === 'string' && v.trim() === '')) return null;
@@ -124,6 +172,11 @@ function normalizeCond(raw) {
         const a = numericOf(raw.value); const b = numericOf(raw.value2);
         if (a === null || b === null) return null;
         return { ...cond, value: a, value2: b };
+    }
+    if (raw.op === 'notBetween') { // «está fuera de»: se guarda con el menor primero para que la fórmula de Excel (O(x<a;x>b)) diga lo mismo que el cálculo
+        const a = numericOf(raw.value); const b = numericOf(raw.value2);
+        if (a === null || b === null) return null;
+        return { ...cond, value: Math.min(a, b), value2: Math.max(a, b) };
     }
     if (NUMERIC_COND_OPS.has(raw.op)) {
         const n = numericOf(raw.value);
@@ -434,13 +487,29 @@ function formulaOfSteps(steps, letterOf) {
 
 const EXPR_PREC = { add: 1, sub: 1, mul: 2, div: 2 };
 const EXPR_SIGN = { add: '+', sub: '-', mul: '*', div: '/' };
+const EXPR_CMP_SIGN = { lt: '<', lte: '<=', gt: '>', gte: '>=', eq: '=', neq: '<>' };
 const EXPR_FN_NAME = { pow: 'POTENCIA', min: 'MIN', max: 'MAX', logbase: 'LOG', round: 'REDONDEAR', sqrt: 'RAIZ', ln: 'LN', log10: 'LOG10', exp: 'EXP', abs: 'ABS' };
 // El árbol como fórmula de Excel (la misma forma que formulaOfSteps: letra + 2, funciones en español, argumentos con ;). Va entre paréntesis solo lo que lo necesita para no cambiar la cuenta.
 function formulaOfExpr(expr, letterOf) {
     const text = (node, parentOp, side) => {
         if (node.col !== undefined) { const l = letterOf(node.col); return l ? `${l}2` : '#REF!'; }
         if (node.value !== undefined) return numText(node.value);
+        if (node.text !== undefined) return quote(node.text);
+        if (node.bool !== undefined) return node.bool ? 'VERDADERO' : 'FALSO';
         if (node.fn) return `${EXPR_FN_NAME[node.fn]}(${node.args.map((a) => text(a, null, null)).join(';')})`;
+        // el SI y las condiciones (Daniel, 2026-12-09): ENTRE y FUERA.DE no existen en Excel, así que se escriben como Y(x>=a;x<=b) y O(x<a;x>b); si los extremos no son números escritos, con MIN y MAX para que dé lo mismo que el cálculo
+        if (node.when !== undefined) return `SI(${text(node.when, null, null)};${text(node.then, null, null)};${text(node.else, null, null)})`;
+        if (node.cmp) { const cmp = `${text(node.l, 'cmp', 'l')}${EXPR_CMP_SIGN[node.cmp]}${text(node.r, 'cmp', 'r')}`; return parentOp ? `(${cmp})` : cmp; }
+        if (node.and || node.or) return `${node.and ? 'Y' : 'O'}(${(node.and || node.or).map((a) => text(a, null, null)).join(';')})`;
+        if (node.not !== undefined) return `NO(${text(node.not, null, null)})`;
+        if (node.blank !== undefined) return `ESBLANCO(${text(node.blank, null, null)})`;
+        if (node.between || node.outside) {
+            const [x, a, b] = node.between || node.outside;
+            const lo = a.value !== undefined && b.value !== undefined ? numText(Math.min(a.value, b.value)) : `MIN(${text(a, null, null)};${text(b, null, null)})`;
+            const hi = a.value !== undefined && b.value !== undefined ? numText(Math.max(a.value, b.value)) : `MAX(${text(a, null, null)};${text(b, null, null)})`;
+            const xt = text(x, 'cmp', 'l');
+            return node.between ? `Y(${xt}>=${lo};${xt}<=${hi})` : `O(${xt}<${lo};${xt}>${hi})`;
+        }
         const out = `${text(node.l, node.op, 'l')}${EXPR_SIGN[node.op]}${text(node.r, node.op, 'r')}`;
         if (!parentOp) return out;
         const mine = EXPR_PREC[node.op]; const theirs = EXPR_PREC[parentOp];
@@ -462,6 +531,7 @@ function formulaOfCriterion(def, letterOf, ctx, limit) {
             case 'gt': return `${r}>${numText(c.value)}`;
             case 'gte': return `${r}>=${numText(c.value)}`;
             case 'between': return `Y(${r}>=${numText(c.value)};${r}<=${numText(c.value2)})`;
+            case 'notBetween': return `O(${r}<${numText(c.value)};${r}>${numText(c.value2)})`;
             case 'eq': return `${r}=${valueText(c.value)}`;
             case 'neq': return `${r}<>${valueText(c.value)}`;
             case 'contains': return `ESNUMERO(HALLAR(${quote(c.value)};${r}))`;
@@ -484,6 +554,7 @@ function formulaOfCriterion(def, letterOf, ctx, limit) {
             case 'gt': bool = `${q}>${numText(c.value)}`; break;
             case 'gte': bool = `${q}>=${numText(c.value)}`; break;
             case 'between': bool = `((${q}>=${numText(c.value)})*(${q}<=${numText(c.value2)}))=1`; break;
+            case 'notBetween': bool = `((${q}<${numText(c.value)})+(${q}>${numText(c.value2)}))>0`; break;
             case 'eq': bool = `${q}=${valueText(c.value)}`; break;
             case 'neq': bool = `${q}<>${valueText(c.value)}`; break;
             case 'contains': bool = `ESNUMERO(HALLAR(${quote(c.value)};${q}))`; break;
@@ -626,13 +697,46 @@ function runSteps(steps, get) {
 }
 
 // Lo mismo que runSteps pero sobre el árbol: vacío si falta algún dato, si se divide entre cero o si el resultado no es un número (raíz de un negativo, logaritmo de cero…).
+// Con SI o textos (exprIsRaw) el resultado puede ser un texto: las columnas pasan tal cual y solo se vuelven número donde se hace una cuenta o se compara con < > <= >=.
 function runExpr(expr, get) {
+    const raw = exprIsRaw(expr);
+    const num = (v) => (typeof v === 'number' ? (Number.isFinite(v) ? v : null) : (typeof v === 'string' ? toNumber(v) : null));
+    const same = (l, r) => { // = y <>: dos números se comparan como números; lo demás como texto sin mayúsculas ni acentos (igual que las Reglas)
+        const a = num(l); const b = num(r);
+        if (a !== null && b !== null) return a === b;
+        return foldText(l) === foldText(r);
+    };
     const go = (node) => {
-        if (node.col !== undefined) return toNumber(get(node.col));
+        if (node.col !== undefined) { if (raw) { const v = get(node.col); return isBlank(v) ? null : v; } return toNumber(get(node.col)); }
         if (node.value !== undefined) return node.value;
+        if (node.text !== undefined) return node.text;
+        if (node.bool !== undefined) return node.bool;
+        if (node.cmp) { // una celda vacía no cumple ninguna comparación: solo «es distinto de» (y vacío = vacío)
+            const l = go(node.l); const r = go(node.r);
+            if (typeof l === 'boolean' || typeof r === 'boolean') return false;
+            const lb = l === null || l === ''; const rb = r === null || r === '';
+            if (lb || rb) return node.cmp === 'neq' ? lb !== rb : (node.cmp === 'eq' && lb && rb);
+            if (node.cmp === 'eq') return same(l, r);
+            if (node.cmp === 'neq') return !same(l, r);
+            const a = num(l); const b = num(r);
+            if (a === null || b === null) return false;
+            return node.cmp === 'lt' ? a < b : (node.cmp === 'lte' ? a <= b : (node.cmp === 'gt' ? a > b : a >= b));
+        }
+        if (node.and) return node.and.every((x) => go(x) === true);
+        if (node.or) return node.or.some((x) => go(x) === true);
+        if (node.not !== undefined) return go(node.not) !== true;
+        if (node.between || node.outside) {
+            const list = node.between || node.outside;
+            const x = num(go(list[0])); const a = num(go(list[1])); const b = num(go(list[2]));
+            if (x === null || a === null || b === null) return false; // sin dato no está ni dentro ni fuera
+            const lo = Math.min(a, b); const hi = Math.max(a, b);
+            return node.between ? x >= lo && x <= hi : x < lo || x > hi;
+        }
+        if (node.blank !== undefined) { const v = go(node.blank); return v === null || v === ''; }
+        if (node.when !== undefined) return go(go(node.when) === true ? node.then : node.else);
         let out;
         if (node.fn) {
-            const a = node.args.map(go);
+            const a = node.args.map((x) => num(go(x)));
             if (a.some((x) => x === null)) return null;
             const x = a[0]; const y = a[1];
             switch (node.fn) {
@@ -649,8 +753,8 @@ function runExpr(expr, get) {
                 default: return null;
             }
         } else {
-            const l = go(node.l); if (l === null) return null;
-            const r = go(node.r); if (r === null) return null;
+            const l = num(go(node.l)); if (l === null) return null;
+            const r = num(go(node.r)); if (r === null) return null;
             switch (node.op) {
                 case 'add': out = l + r; break;
                 case 'sub': out = l - r; break;
@@ -661,7 +765,9 @@ function runExpr(expr, get) {
         return Number.isFinite(out) ? out : null;
     };
     const result = go(expr);
-    return result === null ? null : round6(result);
+    if (result === null || typeof result === 'boolean') return null;
+    if (typeof result === 'string') return result !== '' ? result : null; // un texto vacío ("") es una celda vacía
+    return Number.isFinite(result) ? round6(result) : null;
 }
 
 const isBlank = (v) => v === null || v === undefined || (typeof v === 'string' && v.trim() === '');
@@ -674,8 +780,9 @@ function testCond(c, v) {
     if (empty) return c.op === 'neq'; // una celda vacía no cumple una comparación; solo «es distinto de»
     if (c.op === 'contains') return foldText(v).includes(foldText(c.value));
     const n = toNumber(v);
-    if (NUMERIC_COND_OPS.has(c.op) || c.op === 'between') {
+    if (NUMERIC_COND_OPS.has(c.op) || c.op === 'between' || c.op === 'notBetween') {
         if (n === null) return false;
+        if (c.op === 'notBetween') return n < Math.min(c.value, c.value2) || n > Math.max(c.value, c.value2); // fuera del rango (sin dato no está ni dentro ni fuera)
         if (c.op === 'lt') return n < c.value;
         if (c.op === 'lte') return n <= c.value;
         if (c.op === 'gt') return n > c.value;
@@ -817,7 +924,7 @@ function addedColumnDefs(added, baseColumns) {
     const letterOf = (key) => { const i = all.indexOf(key); return i < 0 ? '' : columnLetter(i); };
     const ctx = makeContext(added, baseColumns);
     return added.map((c, i) => ({
-        key: addedKey(c), group: 'added', id: c.id, kind: c.kind, label: c.name, cls: c.cls || '', color: c.cls ? c.color : null, decimals: c.decimals, ...(c.kind === 'select' ? { options: c.options } : {}), ...(blockIsText(c) ? { text: true } : {}),
+        key: addedKey(c), group: 'added', id: c.id, kind: c.kind, label: c.name, cls: c.cls || '', color: c.cls ? c.color : null, decimals: c.decimals, ...(c.kind === 'select' ? { options: c.options } : {}), ...(blockIsText(c) || (c.kind === 'op' && c.expr && exprIsText(c.expr)) ? { text: true } : {}),
         letter: columnLetter(baseColumns.length + i), formula: formulaOfColumn(c, (key) => (all.indexOf(key) < i + baseColumns.length ? letterOf(key) : ''), ctx, baseColumns.length + i),
     }));
 }
@@ -838,4 +945,4 @@ function applyAdded(added, baseColumns, rows) {
     });
 }
 
-module.exports = { SELECT_COLORS, MAX_OPTIONS, normalizeOptions, normalizeExpr, runExpr, formulaOfExpr, MAX_ADDED, MAX_STEPS, MAX_RULES, MAX_BLOCKS, MAX_PIECES, BLOCK_FNS, normalizePieces, piecesOf, normalizeClassColor, normalizeAdded, columnLetter, formulaOfSteps, formulaOfCriterion, formulaOfBlock, runSteps, runCriterion, runBlock, makeContext, addedColumnDefs, applyAdded, addedKey };
+module.exports = { SELECT_COLORS, MAX_OPTIONS, normalizeOptions, normalizeExpr, exprIsText, MAX_EXPR_CONDS, runExpr, formulaOfExpr, MAX_ADDED, MAX_STEPS, MAX_RULES, MAX_BLOCKS, MAX_PIECES, BLOCK_FNS, normalizePieces, piecesOf, normalizeClassColor, normalizeAdded, columnLetter, formulaOfSteps, formulaOfCriterion, formulaOfBlock, runSteps, runCriterion, runBlock, makeContext, addedColumnDefs, applyAdded, addedKey };

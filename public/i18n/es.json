@@ -7245,6 +7245,7 @@
     "anCond_gt": "es mayor que",
     "anCond_gte": "es mayor o igual a",
     "anCond_between": "está entre",
+    "anCond_notBetween": "está fuera de",
     "anCond_eq": "es igual a",
     "anCond_neq": "es distinto de",
     "anCond_contains": "contiene",
@@ -7350,6 +7351,27 @@
     "anFxErr_ARGS": "La función {x} necesita {n} dato(s), separados con ;",
     "anFxErr_SYNTAX": "La fórmula está incompleta o tiene un paréntesis de más.",
     "anFxErr_TOOBIG": "La fórmula es demasiado larga o tiene demasiados paréntesis anidados.",
+    "anFxErr_WORDS": "No entiendo «{x}». Usa el signo (>, <, >=, <=, <>, =) o la función ENTRE / FUERA.DE: elige «Comparar» en «Insertar función…». Por ejemplo AM > 180.",
+    "anFxErr_QUOTE": "Falta cerrar unas comillas (\").",
+    "anFxErr_SI3": "El SI necesita 3 datos: la condición, lo que pongo si se cumple y lo que pongo si no.",
+    "anFxErr_PAIRS": "SI.CONJUNTO lleva parejas «condición; resultado». Te falta el resultado de la última condición.",
+    "anFxErr_ARGSMIN": "La función {x} necesita al menos {n} datos, separados con ;",
+    "anFxErr_ARGSMAX": "La función {x} admite hasta {n} datos.",
+    "anFxErr_NEEDBOOL": "En {x} va una condición (una comparación como AM > 180, o Y, O, NO, ENTRE, FUERA.DE, ESBLANCO), no un número ni un texto.",
+    "anFxErr_NEEDVAL": "Aquí va un número, un texto o una columna, no una condición.",
+    "anFxErr_NEEDNUM": "Aquí va un número o una columna con números, no un texto ni una condición.",
+    "anFxErr_TOPBOOL": "La fórmula tiene que dar un número o un texto. Para una condición usa SI(condición; lo que pongo si se cumple; lo que pongo si no).",
+    "anFxErr_TOOMANYCOND": "Una fórmula admite hasta {n} condiciones (SI). Para más, parte el cálculo en dos columnas.",
+    "anFxGroup_cond": "Condicionales",
+    "anFxGroup_cmp": "Comparar",
+    "anFxFn_SI": "Si se cumple esto, pongo aquello; si no, lo otro",
+    "anFxFn_SICONJUNTO": "Varias condiciones seguidas, sin anidar",
+    "anFxFn_Y": "Se cumplen todas",
+    "anFxFn_O": "Se cumple alguna",
+    "anFxFn_NO": "Lo contrario",
+    "anFxFn_ENTRE": "Está entre este y este (con los extremos)",
+    "anFxFn_FUERADE": "Está fuera de este rango",
+    "anFxFn_ESBLANCO": "No tiene dato",
     "anFxNoStepsView": "Esta fórmula no se puede ver paso a paso (lleva paréntesis o varias columnas mezcladas). Está guardada como fórmula: edítala en la pestaña «Fórmula».",
     "anErr_ADDED_NAME": "Ponle un nombre a la columna.",
     "anErr_ADDED_STEPS": "Revisa los pasos: cada uno necesita su columna o su valor.",
@@ -19201,16 +19223,16 @@
       "example": "el paso 3 sobra: lo quitas y el resto queda igual."
     },
     "analisis_opFx": {
-      "what": "Escribe la fórmula como en Excel, con las letras de las columnas (por ejemplo =H*I). Si no se entiende, debajo dice por qué. La vista previa de abajo se actualiza sola.",
-      "example": "escribes =H*I para multiplicar la columna H por la I."
+      "what": "Escribe la fórmula como en Excel, con las letras de las columnas (por ejemplo =H*I). También entiende SI con varias condiciones: =SI(AM>180;\"Mayor a 180 D\";SI(ENTRE(AM;100;180);\"De 100 a 180\";\"Menos de 100\")), o en fila con SI.CONJUNTO. Signos: > >= < <= <> = (también => =< !=); Y, O, NO, ENTRE, FUERA.DE y ESBLANCO. Los datos se separan con ; o con coma (con coma, los decimales llevan punto). Una celda vacía no cumple ninguna comparación: se atrapa con ESBLANCO. Hasta 20 condiciones. Si no se entiende, debajo dice por qué. La vista previa se actualiza sola.",
+      "example": "=SI(AM>180;\"Mayor a 180 D\";\"Menor o igual\")"
     },
     "analisis_opFxCol": {
       "what": "Elige una columna y su letra se escribe en la fórmula donde está el cursor.",
       "example": "te falta la columna de costo: la eliges en la lista y se inserta."
     },
     "analisis_opFxFn": {
-      "what": "Elige una función (por ejemplo REDONDEAR o RAIZ) y se escribe en la fórmula donde está el cursor, con el paréntesis abierto.",
-      "example": "eliges REDONDEAR y completas el número de decimales."
+      "what": "Elige una función (por ejemplo REDONDEAR, SI o ENTRE) y se escribe en la fórmula donde está el cursor, con el paréntesis abierto. «Condicionales» y «Comparar» traen SI, SI.CONJUNTO, Y, O, NO, ENTRE, FUERA.DE y ESBLANCO.",
+      "example": "eliges SI y completas: condición; lo que pongo si se cumple; lo que pongo si no."
     },
     "analisis_opStepOp": {
       "what": "Qué hace este paso con el resultado anterior: sumar, restar, multiplicar, dividir, potencias y logaritmos, redondear, valor absoluto, menor o mayor.",
@@ -21254,7 +21276,7 @@
       "example": "Filtro Sub inventario = FAR → en la columna Exist toco «Suma» y veo el total de existencias de FAR."
     },
     "anFormulaTab": {
-      "what": "La operación se arma de dos formas que se llenan una a la otra: «Paso a paso» (eliges cada paso) o «Fórmula» (la escribes como en Excel, con las letras de las columnas). Si la fórmula cabe en pasos de izquierda a derecha (una columna o un número en cada uno), se guarda como pasos; si lleva paréntesis o varias columnas mezcladas (=H*(I+J)), se guarda como fórmula libre y solo se ve en «Fórmula». Funciones: REDONDEAR, RAIZ, ABS, MIN, MAX, POTENCIA, LN, LOG10, LOG, EXP, separando los datos con ;",
+      "what": "La operación se arma de dos formas que se llenan una a la otra: «Paso a paso» (eliges cada paso) o «Fórmula» (la escribes como en Excel, con las letras de las columnas). Si la fórmula cabe en pasos de izquierda a derecha (una columna o un número en cada uno), se guarda como pasos; si lleva paréntesis, varias columnas mezcladas (=H*(I+J)) o un SI, se guarda como fórmula libre y solo se ve en «Fórmula». Funciones: REDONDEAR, RAIZ, ABS, MIN, MAX, POTENCIA, LN, LOG10, LOG, EXP y, para condiciones, SI, SI.CONJUNTO, Y, O, NO, ENTRE, FUERA.DE, ESBLANCO, separando los datos con ; (o con coma).",
       "example": "=REDONDEAR(H*I;0) → costo × existencia, sin decimales."
     },
     "downloadLines": {

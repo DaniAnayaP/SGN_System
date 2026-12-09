@@ -7246,6 +7246,7 @@
     "anCond_gt": "is greater than",
     "anCond_gte": "is greater than or equal to",
     "anCond_between": "is between",
+    "anCond_notBetween": "is outside",
     "anCond_eq": "equals",
     "anCond_neq": "is different from",
     "anCond_contains": "contains",
@@ -7351,6 +7352,27 @@
     "anFxErr_ARGS": "The function {x} needs {n} value(s), separated with ;",
     "anFxErr_SYNTAX": "The formula is incomplete or has an extra parenthesis.",
     "anFxErr_TOOBIG": "The formula is too long or has too many nested parentheses.",
+    "anFxErr_WORDS": "I do not understand \"{x}\". Use the sign (>, <, >=, <=, <>, =) or the BETWEEN / OUTSIDE functions: pick \"Compare\" in \"Insert function…\". For example AM > 180.",
+    "anFxErr_QUOTE": "A quotation mark (\") is not closed.",
+    "anFxErr_SI3": "SI needs 3 values: the condition, what I put if it is met and what I put if not.",
+    "anFxErr_PAIRS": "SI.CONJUNTO takes pairs \"condition; result\". The last condition is missing its result.",
+    "anFxErr_ARGSMIN": "The function {x} needs at least {n} values, separated with ;",
+    "anFxErr_ARGSMAX": "The function {x} takes up to {n} values.",
+    "anFxErr_NEEDBOOL": "{x} takes a condition (a comparison like AM > 180, or Y, O, NO, ENTRE, FUERA.DE, ESBLANCO), not a number or a text.",
+    "anFxErr_NEEDVAL": "A number, a text or a column goes here, not a condition.",
+    "anFxErr_NEEDNUM": "A number or a column with numbers goes here, not a text or a condition.",
+    "anFxErr_TOPBOOL": "The formula has to give a number or a text. For a condition use SI(condition; what I put if met; what I put if not).",
+    "anFxErr_TOOMANYCOND": "A formula takes up to {n} conditions (SI). For more, split the calculation into two columns.",
+    "anFxGroup_cond": "Conditionals",
+    "anFxGroup_cmp": "Compare",
+    "anFxFn_SI": "If this is met I put that; if not, the other",
+    "anFxFn_SICONJUNTO": "Several conditions in a row, without nesting",
+    "anFxFn_Y": "All are met",
+    "anFxFn_O": "Any is met",
+    "anFxFn_NO": "The opposite",
+    "anFxFn_ENTRE": "Is between this and this (ends included)",
+    "anFxFn_FUERADE": "Is outside this range",
+    "anFxFn_ESBLANCO": "Has no data",
     "anFxNoStepsView": "This formula cannot be shown step by step (it has parentheses or several columns mixed). It is saved as a formula: edit it in the “Formula” tab.",
     "anErr_ADDED_NAME": "Give the column a name.",
     "anErr_ADDED_STEPS": "Check the steps: each one needs its column or its value.",
@@ -19201,16 +19223,16 @@
       "example": "step 3 is not needed: you remove it and the rest stays the same."
     },
     "analisis_opFx": {
-      "what": "Type the formula as in Excel, using the columns' letters (for example =H*I). If it is not understood, it says why below. The preview below updates by itself.",
-      "example": "you type =H*I to multiply column H by column I."
+      "what": "Write the formula as in Excel, with the column letters (for example =H*I). It also understands SI with several conditions: =SI(AM>180;\"Over 180 D\";SI(ENTRE(AM;100;180);\"100 to 180\";\"Under 100\")), or in a row with SI.CONJUNTO. Signs: > >= < <= <> = (also => =< !=); Y, O, NO, ENTRE, FUERA.DE and ESBLANCO. Values are separated with ; or with a comma (with a comma, decimals use a point). An empty cell meets no comparison: catch it with ESBLANCO. Up to 20 conditions. If it is not understood, the line below says why. The preview updates by itself.",
+      "example": "=SI(AM>180;\"Over 180 D\";\"180 or less\")"
     },
     "analisis_opFxCol": {
       "what": "Pick a column and its letter is typed into the formula where the cursor is.",
       "example": "you need the cost column: you pick it from the list and it is inserted."
     },
     "analisis_opFxFn": {
-      "what": "Pick a function (for example ROUND or SQRT) and it is typed into the formula where the cursor is, with the parenthesis open.",
-      "example": "you pick ROUND and fill in the number of decimals."
+      "what": "Pick a function (for example REDONDEAR, SI or ENTRE) and it is written into the formula where the cursor is, with the parenthesis open. \"Conditionals\" and \"Compare\" bring SI, SI.CONJUNTO, Y, O, NO, ENTRE, FUERA.DE and ESBLANCO.",
+      "example": "you pick SI and fill in: condition; what I put if met; what I put if not."
     },
     "analisis_opStepOp": {
       "what": "What this step does with the previous result: add, subtract, multiply, divide, powers and logarithms, round, absolute value, lowest or highest.",
@@ -21254,7 +21276,7 @@
       "example": "Filter Sub inventory = FAR → in the Exist column I tap \"Sum\" and see the total stock of FAR."
     },
     "anFormulaTab": {
-      "what": "The operation is built in two ways that fill each other in: “Step by step” (you pick each step) or “Formula” (you write it like in Excel, with the column letters). If the formula fits in steps from left to right (one column or a number in each), it is saved as steps; if it has parentheses or several columns mixed (=H*(I+J)), it is saved as a free formula and only shows in “Formula”. Functions: REDONDEAR, RAIZ, ABS, MIN, MAX, POTENCIA, LN, LOG10, LOG, EXP, separating the values with ;",
+      "what": "The operation is built in two ways that fill each other: \"Step by step\" (you pick each step) or \"Formula\" (you write it as in Excel, with the column letters). If the formula fits in steps from left to right (a column or a number in each), it is saved as steps; if it has parentheses, several columns mixed (=H*(I+J)) or an SI, it is saved as a free formula and is only seen in \"Formula\". Functions: REDONDEAR, RAIZ, ABS, MIN, MAX, POTENCIA, LN, LOG10, LOG, EXP and, for conditions, SI, SI.CONJUNTO, Y, O, NO, ENTRE, FUERA.DE, ESBLANCO, separating the values with ; (or with a comma).",
       "example": "=REDONDEAR(H*I;0) → cost × stock, no decimals."
     },
     "downloadLines": {
