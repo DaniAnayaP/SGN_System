@@ -366,16 +366,16 @@
 
         <section class="admin-panel" id="apps-catalog-view">
             <p class="admin-subtitle" data-i18n="admin.appsSubtitle">Each App belongs to one Sector de Negocio — a client's own Sector (Nuestros Clientes) is what decides which App its phones show.</p>
-            <div class="data-table-wrapper" data-table-id="nuestras-apps">
+            <div class="data-table-wrapper" data-table-id="nuestras-apps" data-header-tools="row">
                 <table class="data-table">
                     <thead>
                         <tr>
-                            <th data-i18n="admin.appName" data-col="name">App name</th>
-                            <th data-i18n="menu.appSector" data-col="sector">Business sector</th>
-                            <th data-i18n="menu.appScreenAssignment" data-col="screens">Screen assignment</th>
-                            <th data-i18n="admin.planStatus" data-col="status">Status</th>
-                            <th data-i18n="admin.planCreatedAt" data-col="createdAt">Creation date</th>
-                            <th data-i18n="admin.planCreatedBy" data-col="createdBy">Created by</th>
+                            <th data-group="menu.classSaasApp" data-fill-type="captured" data-i18n="admin.appName" data-col="name">App name</th>
+                            <th data-group="menu.classSaasApp" data-fill-type="select" data-i18n="menu.appSector" data-col="sector">Business sector</th>
+                            <th data-group="menu.classSaasApp" data-fill-type="select" data-i18n="menu.appScreenAssignment" data-col="screens">Screen assignment</th>
+                            <th data-group="menu.classSaasApp" data-fill-type="select" data-i18n="admin.planStatus" data-col="status">Status</th>
+                            <th data-group="menu.classSaasCreacion" data-fill-type="auto" data-i18n="admin.planCreatedAt" data-col="createdAt">Creation date</th>
+                            <th data-group="menu.classSaasCreacion" data-fill-type="auto" data-i18n="admin.planCreatedBy" data-col="createdBy">Created by</th>
                             <th class="col-system" data-group="menu.classControlInterno" data-i18n="main.colSysEmpresa" data-col="colSysEmpresa">Company</th>
                             <th class="col-system" data-group="menu.classControlInterno" data-i18n="main.colSysArea" data-col="colSysArea">Area</th>
                             <th class="col-system" data-group="menu.classControlInterno" data-i18n="main.colSysModulo" data-col="colSysModulo">Module</th>

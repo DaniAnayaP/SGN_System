@@ -371,7 +371,7 @@
                 <button type="button" class="ss-tab" role="tab" aria-selected="false" data-ss-tab="all"><span data-i18n="admin.saasExpTabAll">All</span> <b class="ss-count" id="ss-count-all">0</b></button>
             </div>
             <div id="ss-error" class="admin-error" role="alert" hidden></div>
-            <div class="data-table-wrapper" data-table-id="expansiones-saas" data-help-key="saasExpTable">
+            <div class="data-table-wrapper" data-table-id="expansiones-saas" data-header-tools="row" data-help-key="saasExpTable">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -388,13 +388,13 @@
                             <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group-table="menu.classControlInterno" class="col-system">Year (yyyy)</th>
                             <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group-table="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
                             <th data-i18n="main.colSysHora" data-col="colSysHora" data-group-table="menu.classControlInterno" class="col-system">Time (hh:mm:ss)</th>
-                            <th data-i18n="main.colExpFolio" data-col="folio">Folio</th>
-                            <th data-i18n="admin.saasExpColClient" data-col="client">Client</th>
-                            <th data-i18n="main.colExpQue" data-col="what">What is requested</th>
-                            <th data-fill-type="auto" data-i18n="main.colExpEstatus" data-col="status">Status</th>
-                            <th data-i18n="main.colExpEstimado" data-col="estimated">Estimated cost</th>
-                            <th data-i18n="main.colExpFinal" data-col="final">Final cost</th>
-                            <th data-i18n="main.colExpNota" data-col="note">SaaS note</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colExpFolio" data-col="folio">Folio</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="admin.saasExpColClient" data-col="client">Client</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="captured" data-i18n="main.colExpQue" data-col="what">What is requested</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colExpEstatus" data-col="status">Status</th>
+                            <th data-group="menu.classSaasRespuesta" data-fill-type="calc" data-i18n="main.colExpEstimado" data-col="estimated">Estimated cost</th>
+                            <th data-group="menu.classSaasRespuesta" data-fill-type="captured" data-i18n="main.colExpFinal" data-col="final">Final cost</th>
+                            <th data-group="menu.classSaasRespuesta" data-fill-type="captured" data-i18n="main.colExpNota" data-col="note">SaaS note</th>
                             <th data-i18n="main.colActions" data-col="actions">Actions</th>
                         </tr>
                     </thead>

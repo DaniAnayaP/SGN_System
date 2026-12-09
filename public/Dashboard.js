@@ -9948,6 +9948,17 @@ function applyCascadedColumnOrder(tableId, groups) {
 }
 // Una pantalla con columnas que la persona clasifica (nombre y color, como las tablas libres de Registros Información) registra aquí cada clasificación para que la banda de su tabla la dibuje.
 function setColumnClassMeta(key, label, color) { classificationMetaById.set(key, { label, color: color || null }); }
+// Las clasificaciones de las tablas de SaaS (Herramientas en todas las tablas, pieza H, 2026-12-09): solo traen su color (el nombre sale del idioma, menu.classSaas*); el mismo sentido lleva el mismo color en todas las pantallas.
+// Identidad azul, estado y avance verde, fechas ámbar, costos violeta, evidencia y contacto verde azulado, contrato naranja, creación gris.
+[
+    ['#2f6aa5', ['GiroDel', 'DelCliente', 'Sesion', 'Solicitud', 'Implementacion', 'Caso', 'Material', 'App', 'Respaldo', 'Plan', 'Persona', 'CliIdentificacion', 'AnexoCambio']],
+    ['#2a7a48', ['Estado', 'GiroAccesos', 'SuAcceso', 'Avance', 'VigenciaEstado', 'Cuenta', 'CliCuenta']],
+    ['#9a6b00', ['Fechas', 'CuandoComo', 'CliVigencia']],
+    ['#4f58c2', ['Respuesta', 'PlanCostos', 'CliPagos', 'CliCentros', 'CliPermisos']],
+    ['#0e7c86', ['EvidenciaChat', 'Alcance', 'CliContacto', 'AnexoQuien']],
+    ['#c2571a', ['CliContrato', 'CliPlanGiro']],
+    ['#6b7280', ['Creacion']],
+].forEach(([color, names]) => names.forEach((name) => setColumnClassMeta(`menu.classSaas${name}`, '', color)));
 function resolveGroupLabel(groupKey) {
     if (!groupKey) return '';
     const meta = classificationMetaById.get(groupKey);

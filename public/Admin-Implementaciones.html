@@ -372,7 +372,7 @@
                 <button type="button" class="ss-tab" role="tab" aria-selected="false" data-ss-tab="all"><span data-i18n="admin.saasImplTabAll">All</span> <b class="ss-count" id="ss-count-all">0</b></button>
             </div>
             <div id="ss-error" class="admin-error" role="alert" hidden></div>
-            <div class="data-table-wrapper" data-table-id="implementaciones-saas" data-help-key="saasImplTable">
+            <div class="data-table-wrapper" data-table-id="implementaciones-saas" data-header-tools="row" data-help-key="saasImplTable">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -389,13 +389,13 @@
                             <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group-table="menu.classControlInterno" class="col-system">Year (yyyy)</th>
                             <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group-table="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
                             <th data-i18n="main.colSysHora" data-col="colSysHora" data-group-table="menu.classControlInterno" class="col-system">Time (hh:mm:ss)</th>
-                            <th data-i18n="admin.saasImplColClient" data-col="client">Client</th>
-                            <th data-fill-type="auto" data-i18n="main.colImplEstatus" data-col="status">Status</th>
-                            <th data-i18n="main.colImplImplementador" data-col="implementer">Implementer</th>
-                            <th data-i18n="main.colImplInicio" data-col="start">Start</th>
-                            <th data-i18n="main.colImplFin" data-col="end">End</th>
-                            <th data-i18n="main.colImplNivel" data-col="level">Current level</th>
-                            <th data-i18n="main.colImplAvance" data-col="progress">Progress</th>
+                            <th data-group="menu.classSaasImplementacion" data-fill-type="auto" data-i18n="admin.saasImplColClient" data-col="client">Client</th>
+                            <th data-group="menu.classSaasImplementacion" data-fill-type="auto" data-i18n="main.colImplEstatus" data-col="status">Status</th>
+                            <th data-group="menu.classSaasImplementacion" data-fill-type="select" data-i18n="main.colImplImplementador" data-col="implementer">Implementer</th>
+                            <th data-group="menu.classSaasFechas" data-fill-type="captured" data-i18n="main.colImplInicio" data-col="start">Start</th>
+                            <th data-group="menu.classSaasFechas" data-fill-type="captured" data-i18n="main.colImplFin" data-col="end">End</th>
+                            <th data-group="menu.classSaasAvance" data-fill-type="calc" data-i18n="main.colImplNivel" data-col="level">Current level</th>
+                            <th data-group="menu.classSaasAvance" data-fill-type="calc" data-i18n="main.colImplAvance" data-col="progress">Progress</th>
                             <th data-i18n="main.colActions" data-col="actions">Actions</th>
                         </tr>
                     </thead>

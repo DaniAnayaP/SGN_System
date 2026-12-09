@@ -377,7 +377,7 @@
             <div id="ss-error" class="admin-error" role="alert" hidden></div>
             <div id="ss-kpi" hidden></div>
             <div id="ss-rules" hidden></div>
-            <div class="data-table-wrapper" data-table-id="soporte-saas" data-help-key="saasSpTable">
+            <div class="data-table-wrapper" data-table-id="soporte-saas" data-header-tools="row" data-help-key="saasSpTable">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -394,17 +394,17 @@
                             <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group-table="menu.classControlInterno" class="col-system">Year (yyyy)</th>
                             <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group-table="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
                             <th data-i18n="main.colSysHora" data-col="colSysHora" data-group-table="menu.classControlInterno" class="col-system">Time (hh:mm:ss)</th>
-                            <th data-i18n="main.colSpFolio" data-col="folio">Folio</th>
-                            <th data-i18n="admin.saasSpColClient" data-col="client">Client</th>
-                            <th data-i18n="admin.saasSpColSector" data-col="sector">Business sector</th>
-                            <th data-i18n="main.colSpTipo" data-col="type">Type</th>
-                            <th data-i18n="admin.saasSpColFrom" data-col="from">Comes from</th>
-                            <th data-i18n="admin.saasSpColReason" data-col="reason">Reason for the handoff</th>
-                            <th data-i18n="main.colSpPrioridad" data-col="priority">Priority</th>
-                            <th data-fill-type="auto" data-i18n="main.colSpEstatus" data-col="status">Status</th>
-                            <th data-i18n="main.colSpAtiende" data-col="assignee">Handled by</th>
-                            <th data-i18n="main.colSpEvidencias" data-col="evidence">Evidence</th>
-                            <th data-i18n="admin.saasSpColChat" data-col="chat">Chat and path</th>
+                            <th data-group="menu.classSaasCaso" data-fill-type="auto" data-i18n="main.colSpFolio" data-col="folio">Folio</th>
+                            <th data-group="menu.classSaasCaso" data-fill-type="auto" data-i18n="admin.saasSpColClient" data-col="client">Client</th>
+                            <th data-group="menu.classSaasCaso" data-fill-type="auto" data-i18n="admin.saasSpColSector" data-col="sector">Business sector</th>
+                            <th data-group="menu.classSaasCaso" data-fill-type="select" data-i18n="main.colSpTipo" data-col="type">Type</th>
+                            <th data-group="menu.classSaasCaso" data-fill-type="auto" data-i18n="admin.saasSpColFrom" data-col="from">Comes from</th>
+                            <th data-group="menu.classSaasCaso" data-fill-type="captured" data-i18n="admin.saasSpColReason" data-col="reason">Reason for the handoff</th>
+                            <th data-group="menu.classSaasEstado" data-fill-type="select" data-i18n="main.colSpPrioridad" data-col="priority">Priority</th>
+                            <th data-group="menu.classSaasEstado" data-fill-type="auto" data-i18n="main.colSpEstatus" data-col="status">Status</th>
+                            <th data-group="menu.classSaasEstado" data-fill-type="select" data-i18n="main.colSpAtiende" data-col="assignee">Handled by</th>
+                            <th data-group="menu.classSaasEvidenciaChat" data-fill-type="calc" data-i18n="main.colSpEvidencias" data-col="evidence">Evidence</th>
+                            <th data-group="menu.classSaasEvidenciaChat" data-fill-type="captured" data-i18n="admin.saasSpColChat" data-col="chat">Chat and path</th>
                         </tr>
                     </thead>
                     <tbody id="ss-body"></tbody>

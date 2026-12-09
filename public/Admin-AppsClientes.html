@@ -366,7 +366,7 @@
 
         <section class="admin-panel" id="cli-list">
             <div id="ss-error" class="admin-error" role="alert" hidden></div>
-            <div class="data-table-wrapper" data-table-id="apps-clientes-saas" data-help-key="cliTable">
+            <div class="data-table-wrapper" data-table-id="apps-clientes-saas" data-header-tools="row" data-help-key="cliTable">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -383,11 +383,11 @@
                             <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group-table="menu.classControlInterno" class="col-system">Year (yyyy)</th>
                             <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group-table="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
                             <th data-i18n="main.colSysHora" data-col="colSysHora" data-group-table="menu.classControlInterno" class="col-system">Time (hh:mm:ss)</th>
-                            <th data-i18n="admin.saasImplColClient" data-col="client">Client</th>
-                            <th data-i18n="main.colCliWeb" data-col="web">Login on computer</th>
-                            <th data-i18n="main.colCliApp" data-col="app">Login on phone</th>
-                            <th data-i18n="main.colCliSlug" data-col="slug">Client key</th>
-                            <th data-fill-type="auto" data-i18n="main.colCliEstado" data-col="status">Status</th>
+                            <th data-group="menu.classSaasDelCliente" data-fill-type="auto" data-i18n="admin.saasImplColClient" data-col="client">Client</th>
+                            <th data-group="menu.classSaasSuAcceso" data-fill-type="calc" data-i18n="main.colCliWeb" data-col="web">Login on computer</th>
+                            <th data-group="menu.classSaasSuAcceso" data-fill-type="calc" data-i18n="main.colCliApp" data-col="app">Login on phone</th>
+                            <th data-group="menu.classSaasSuAcceso" data-fill-type="auto" data-i18n="main.colCliSlug" data-col="slug">Client key</th>
+                            <th data-group="menu.classSaasEstado" data-fill-type="calc" data-i18n="main.colCliEstado" data-col="status">Status</th>
                             <th data-i18n="main.colActions" data-col="actions">Actions</th>
                         </tr>
                     </thead>

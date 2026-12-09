@@ -372,7 +372,7 @@
                 <button type="button" class="ss-tab" role="tab" aria-selected="false" data-ss-tab="all"><span data-i18n="admin.saasCapTabAll">All</span> <b class="ss-count" id="ss-count-all">0</b></button>
             </div>
             <div id="ss-error" class="admin-error" role="alert" hidden></div>
-            <div class="data-table-wrapper" data-table-id="capacitacion-saas" data-help-key="saasCapTable">
+            <div class="data-table-wrapper" data-table-id="capacitacion-saas" data-header-tools="row" data-help-key="saasCapTable">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -389,17 +389,17 @@
                             <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group-table="menu.classControlInterno" class="col-system">Year (yyyy)</th>
                             <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group-table="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
                             <th data-i18n="main.colSysHora" data-col="colSysHora" data-group-table="menu.classControlInterno" class="col-system">Time (hh:mm:ss)</th>
-                            <th data-i18n="main.colCapFolio" data-col="folio">Folio</th>
-                            <th data-i18n="admin.saasCapColClient" data-col="client">Client</th>
-                            <th data-i18n="main.colCapModulo" data-col="module">Module</th>
-                            <th data-i18n="main.colCapTema" data-col="topic">Topic</th>
-                            <th data-i18n="main.colCapCuando" data-col="when">Date and time</th>
-                            <th data-i18n="main.colCapDuracion" data-col="duration">Duration</th>
-                            <th data-i18n="main.colCapModalidad" data-col="modality">Modality</th>
-                            <th data-i18n="main.colCapCapacita" data-col="trainer">Trainer</th>
-                            <th data-fill-type="auto" data-i18n="main.colCapEstatus" data-col="status">Status</th>
-                            <th data-i18n="main.colCapAsistentes" data-col="attendees">Attendees</th>
-                            <th data-i18n="main.colCapNotas" data-col="notes">Notes</th>
+                            <th data-group="menu.classSaasSesion" data-fill-type="auto" data-i18n="main.colCapFolio" data-col="folio">Folio</th>
+                            <th data-group="menu.classSaasSesion" data-fill-type="select" data-i18n="admin.saasCapColClient" data-col="client">Client</th>
+                            <th data-group="menu.classSaasSesion" data-fill-type="select" data-i18n="main.colCapModulo" data-col="module">Module</th>
+                            <th data-group="menu.classSaasSesion" data-fill-type="captured" data-i18n="main.colCapTema" data-col="topic">Topic</th>
+                            <th data-group="menu.classSaasCuandoComo" data-fill-type="captured" data-i18n="main.colCapCuando" data-col="when">Date and time</th>
+                            <th data-group="menu.classSaasCuandoComo" data-fill-type="captured" data-i18n="main.colCapDuracion" data-col="duration">Duration</th>
+                            <th data-group="menu.classSaasCuandoComo" data-fill-type="select" data-i18n="main.colCapModalidad" data-col="modality">Modality</th>
+                            <th data-group="menu.classSaasCuandoComo" data-fill-type="select" data-i18n="main.colCapCapacita" data-col="trainer">Trainer</th>
+                            <th data-group="menu.classSaasEstado" data-fill-type="auto" data-i18n="main.colCapEstatus" data-col="status">Status</th>
+                            <th data-group="menu.classSaasEstado" data-fill-type="calc" data-i18n="main.colCapAsistentes" data-col="attendees">Attendees</th>
+                            <th data-group="menu.classSaasEstado" data-fill-type="captured" data-i18n="main.colCapNotas" data-col="notes">Notes</th>
                             <th data-i18n="main.colActions" data-col="actions">Actions</th>
                         </tr>
                     </thead>

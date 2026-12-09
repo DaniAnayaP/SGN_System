@@ -406,7 +406,7 @@
                 <input type="file" id="material-file-input" hidden>
             </div>
 
-            <div class="data-table-wrapper" data-table-id="admin-material-apoyo">
+            <div class="data-table-wrapper" data-table-id="admin-material-apoyo" data-header-tools="row">
                 <table class="data-table">
                     <thead>
                         <tr>
@@ -423,10 +423,10 @@
                             <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group-table="menu.classControlInterno" class="col-system">Year (yyyy)</th>
                             <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group-table="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
                             <th data-i18n="main.colSysHora" data-col="colSysHora" data-group-table="menu.classControlInterno" class="col-system">Time (hh:mm:ss)</th>
-                            <th data-i18n="main.materialApoyoTitleCol" data-col="materialTitle">Title</th>
-                            <th data-i18n="main.materialApoyoFileNameCol" data-col="materialFileName">File Name</th>
-                            <th data-i18n="main.materialApoyoUploadedByCol" data-col="materialUploadedBy">Uploaded By</th>
-                            <th data-i18n="main.materialApoyoUploadDateCol" data-col="materialUploadDate">Upload Date</th>
+                            <th data-group="menu.classSaasMaterial" data-fill-type="captured" data-i18n="main.materialApoyoTitleCol" data-col="materialTitle">Title</th>
+                            <th data-group="menu.classSaasMaterial" data-fill-type="auto" data-i18n="main.materialApoyoFileNameCol" data-col="materialFileName">File Name</th>
+                            <th data-group="menu.classSaasCreacion" data-fill-type="auto" data-i18n="main.materialApoyoUploadedByCol" data-col="materialUploadedBy">Uploaded By</th>
+                            <th data-group="menu.classSaasCreacion" data-fill-type="auto" data-i18n="main.materialApoyoUploadDateCol" data-col="materialUploadDate">Upload Date</th>
                             <th data-i18n="main.colActions" data-col="actions">Actions</th>
                         </tr>
                     </thead>
