@@ -20772,6 +20772,8 @@ window.Dashboard = {
     get lang() { return currentLang; },
     get role() { return currentRole; },
     get isClientAdmin() { return !!currentUser?.isClientAdmin; },
+    // Quién es la persona de esta sesión, para guardar «lo que dejó así» en el navegador por persona (p. ej. el bloque de Giros plegado en el Árbol Maestro).
+    get userStorageId() { return currentUser ? String(currentUser.sub ?? currentUser.username ?? '') : ''; },
     get selectedDepartment() { return selectedDepartment; },
     get selectedArea() { return selectedArea; },
     getPanelCategories,

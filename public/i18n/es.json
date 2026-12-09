@@ -1477,6 +1477,86 @@
     "limitsAuditKind_status": "Estatus no visible",
     "limitsAuditKind_contract": "fuera del contrato",
     "masterTreeHistoryFieldStatus": "Estatus",
+    "giroColToolbar": "Herramientas de giros",
+    "giroColViewLabel": "Ver solo el giro:",
+    "giroColViewAll": "Todos",
+    "giroColUnassigned": "Ver acceso sin giro",
+    "giroColCollapseBlock": "Contraer bloque de giros",
+    "giroColExpandBlock": "Expandir bloque de giros",
+    "giroColExpand": "Mostrar las columnas de giros",
+    "giroColArrowPrev": "Giros anteriores",
+    "giroColArrowNext": "Giros siguientes",
+    "giroColMenuMark": "Marcar todo lo de abajo",
+    "giroColMenuMarkCount": "{count} accesos por marcar",
+    "giroColMenuClear": "Quitar todo lo de abajo",
+    "giroColMenuClearCount": "{count} accesos marcados",
+    "giroColSkippedOff": "{count} accesos inhabilitados no se marcaron (se pueden marcar uno por uno).",
+    "giroColLeafOn": "{giro}: este acceso es del giro. Un toque lo quita.",
+    "giroColLeafOff": "{giro}: este acceso no es del giro. Un toque lo agrega.",
+    "giroColLock": "{giro}: no hay accesos habilitados debajo para marcar.",
+    "giroColGroupOn": "{giro}: todo lo de abajo ({total}) es del giro. Toca para quitar.",
+    "giroColGroupMix": "{giro}: {done} de {total} accesos de abajo son del giro. Toca para marcar o quitar todo.",
+    "giroColGroupMixDirect": "{giro}: solo una parte de los niveles es del giro. Un toque marca todos.",
+    "giroColGroupOff": "{giro}: nada de lo de abajo es del giro. Toca para marcar todo.",
+    "giroColHeld": "Marcado, pero su Estatus ({status}) no lo habilita: no se entrega al giro mientras no esté habilitado.",
+    "giroColReadOnly": "Solo lectura: no tienes permiso para cambiar los accesos de los giros.",
+    "giroColSaveError": "No se pudieron guardar las columnas de giros.",
+    "giroColPartialSaved": "El Estatus, el orden y los costos sí se guardaron.",
+    "giroColNoPermission": "No tienes permiso para cambiar los accesos de los giros.",
+    "giroColLinkMissing": "Ese giro ya no está entre los giros activos.",
+    "giroConfirmHead": "Cambian los accesos de {count} giro(s)",
+    "giroConfirmPlansNote": "Los Planes ya creados y los clientes NO cambian: solo los Planes nuevos de cada giro copiarán estos accesos al crearse.",
+    "giroConfirmGiroName": "Giro «{giro}»",
+    "giroConfirmAdded": "Entran {count} accesos",
+    "giroConfirmAuto": "Entran {count} más solos, porque son mínimos indispensables de lo que se habilitó: {list}",
+    "giroConfirmRemoved": "Salen {count} accesos",
+    "giroConfirmBlocked": "No se pudieron agregar {count} mínimos porque no están habilitados para servicio en el Árbol Maestro: {list}",
+    "masterTreeHistoryFieldGiro": "Giro",
+    "masterTreeHistoryGiroAdded": "Se agregó al giro «{giro}»",
+    "masterTreeHistoryGiroRemoved": "Se quitó del giro «{giro}»",
+    "businessSectorGrants": "Accesos del giro (Árbol Maestro)",
+    "businessSectorGrantsCopy": "Accesos copiados de otro giro",
+    "giroCompareBtn": "Comparar giros",
+    "giroCompareTitle": "Comparar giros",
+    "giroCompareHint": "Elige de 2 a 4 giros para ver qué accesos tienen en común y cuáles solo tiene uno. Solo se lee: aquí no se cambia nada.",
+    "giroComparePick": "Giros a comparar",
+    "giroCompareMax": "Máximo {max} giros",
+    "giroCompareInactive": "desactivado",
+    "giroCompareNeedTwo": "Elige al menos 2 giros.",
+    "giroCompareFilterLabel": "Qué filas ver",
+    "giroCompareFilterDiff": "Solo diferencias",
+    "giroCompareFilterCommon": "Solo lo común",
+    "giroCompareFilterAll": "Todo",
+    "giroCompareCommon": "En común",
+    "giroCompareOnly": "Solo {giro}",
+    "giroCompareShared": "En algunos",
+    "giroCompareCellAll": "{giro}: lo tiene completo ({total}).",
+    "giroCompareCellPart": "{giro}: tiene {have} de {total}.",
+    "giroCompareCellNone": "{giro}: no lo tiene.",
+    "giroCompareShowing": "Mostrando {count} de {total} pantallas",
+    "giroCompareNoCommon": "Ninguna pantalla es común a todos estos giros.",
+    "giroCompareNoDiff": "Estos giros tienen exactamente las mismas pantallas.",
+    "giroCompareColAccess": "Pantalla",
+    "giroCompareMore": "Mostrar más ({count} restantes)",
+    "giroCompareLoading": "Comparando…",
+    "giroCompareError": "No se pudo comparar. Intenta de nuevo.",
+    "giroErrGIRO_COLUMNS_EMPTY": "No hay giros que guardar.",
+    "giroErrGIRO_NOT_FOUND": "Ese giro ya no existe.",
+    "giroErrGIRO_INACTIVE": "Uno de los giros está desactivado: reactívalo para cambiar sus accesos.",
+    "giroErrGIRO_KEYS_INVALID": "Los accesos del giro no son válidos.",
+    "giroErrGIRO_KEYS_TOO_MANY": "Son demasiados accesos para guardar de una vez.",
+    "giroErrGIRO_COMPARE_RANGE": "Elige de 2 a 4 giros para compararlos.",
+    "giroErrGIRO_COPY_SOURCE_NOT_FOUND": "El giro del que se quiere copiar ya no existe.",
+    "giroErrGIRO_HAS_GRANTS": "Este giro ya tiene accesos marcados: se cambian en el Árbol Maestro.",
+    "giroEditInMasterTree": "Editar en el Árbol Maestro →",
+    "giroEditInMasterTreeLocked": "No tienes acceso al Árbol Maestro.",
+    "giroPermsCount": "{assigned} de {total} accesos",
+    "giroPermsCountDetail": "Lo marcado para este giro en el Árbol Maestro: {assigned} de {total} accesos habilitados. Aquí solo se lee.",
+    "giroCopyLabel": "Empezar copiando de otro giro",
+    "giroCopyHint": "Copia los accesos que ya tiene ese giro. Después, cada giro se ajusta por su cuenta en el Árbol Maestro.",
+    "giroCopyLocked": "Copiar accesos pide el permiso de «Accesos globales» del giro.",
+    "giroCopyNone": "No copiar (empezar vacío)",
+    "giroCopyDone": "Se copiaron {count} accesos de «{from}».",
     "masterTreeHistoryFieldClassification": "Clasificación",
     "masterTreeHistoryFieldColor": "Color",
     "masterTreeHistoryFieldTextColor": "Color de letra",
@@ -16145,12 +16225,12 @@
       "example": "escribes «Empresas que reparten medicamentos a farmacias»."
     },
     "saasSectores_perms": {
-      "what": "Resumen de los permisos que tiene este giro, contados por estatus: punto verde = habilitados, amarillo = en construcción o en mejoras, rojo = inhabilitados. Al tocarlo se abre el detalle.",
-      "example": "ves un punto verde con 120: tocas y ves cuántos hay de cada estatus."
+      "what": "Lo marcado para este giro en el Árbol Maestro, como «N de M accesos». Solo se lee: para cambiarlo se usa el enlace «Editar en el Árbol Maestro →». Al tocar el número se abre el detalle por Estatus.",
+      "example": "ves «6.463 de 23.954 accesos»: tocas el enlace y el árbol abre ese giro para ajustarlo."
     },
     "saasSectores_goTree": {
-      "what": "Cierra este resumen y abre el árbol completo de Accesos Globales de este giro, donde puedes ver y cambiar sus permisos.",
-      "example": "en el resumen ves pocos habilitados: tocas Ver árbol completo para revisar cuáles."
+      "what": "Abre el Árbol Maestro con este giro ya elegido en «Ver solo el giro», donde se marcan o quitan sus accesos.",
+      "example": "en el resumen ves pocos habilitados: tocas Editar en el Árbol Maestro para revisar cuáles."
     },
     "saasSectores_costDefaultType": {
       "what": "Cómo se calcula el ajuste por default de todo el árbol: «Porcentaje» (sube o baja el costo base en %) o «Monto fijo» (suma o resta una cantidad). Los negativos son descuento. Nunca baja de cero.",
@@ -21608,6 +21688,38 @@
     "masterTreeWebMarker": {
       "what": "Prende o apaga Web en esta fila y en todo lo anidado debajo con un solo toque. En un nivel de arriba, la palomita es todo prendido, el ⊕ punteado es nada y el «−» es a medias. Un toque en «−» prende todo; el siguiente lo apaga.",
       "example": "tocas el círculo de Web de un departamento y se prenden o apagan todas sus pantallas; tocas el de una sola pantalla y el departamento queda en «−»."
+    },
+    "masterTreeGiroBlock": {
+      "what": "Una columna por cada giro de negocio activo. Cada círculo dice si ese acceso es parte del giro; en un Departamento, Área o Apartado resume lo que tiene debajo (palomita = todo, «−» = una parte, vacío = nada). Con muchos giros el bloque se desplaza por dentro.",
+      "example": "marcas Pedidos en la columna de Hospitales y ese giro lo trae; lo que ya tenga un Plan ya creado no cambia."
+    },
+    "masterTreeGiroDot": {
+      "what": "Marca o quita este acceso para ese giro. En un Departamento, Área o Apartado ofrece «Marcar todo lo de abajo» o «Quitar todo lo de abajo». Se guarda con el botón Guardar del árbol, que antes muestra qué giros cambian. Los Planes ya creados y los clientes no cambian: solo los Planes nuevos copian los accesos del giro al crearse.",
+      "example": "tocas el círculo de un Área en la columna de Transporte, eliges «Marcar todo lo de abajo» y todas sus pantallas quedan marcadas para ese giro."
+    },
+    "masterTreeGiroView": {
+      "what": "Deja en el árbol solo lo marcado para el giro que elijas, junto con las ramas que lo llevan. «Todos» vuelve a mostrar todo.",
+      "example": "eliges Restaurantes y ves solo los accesos de ese giro para revisarlos."
+    },
+    "masterTreeGiroUnassigned": {
+      "what": "Muestra los accesos habilitados que ningún giro tiene marcado; entre paréntesis dice cuántos son. Sirve para encontrar lo que se agregó nuevo y todavía no es de ningún giro.",
+      "example": "se agregó una pantalla nueva: aquí la encuentras y la marcas para los giros que la usan."
+    },
+    "masterTreeGiroCollapse": {
+      "what": "Esconde las columnas de giros para dar más espacio al resto de la tabla. Se recuerda para tu cuenta en este navegador.",
+      "example": "contraes el bloque cuando solo vas a cambiar costos o Estatus."
+    },
+    "giroCompare": {
+      "what": "Pone de 2 a 4 giros lado a lado: cuántos accesos tienen en común y cuáles solo tiene uno, con el camino Departamento › Área › Apartado. Solo se lee; no cambia nada.",
+      "example": "comparas Hospitales con Transporte y ves en una tabla qué pantallas solo tiene Hospitales."
+    },
+    "giroEditInMasterTree": {
+      "what": "Abre el Árbol Maestro con este giro ya elegido en «Ver solo el giro»; ahí se marcan o quitan sus accesos.",
+      "example": "tocas el enlace de Hospitales y el árbol se abre mostrando solo lo que ese giro trae."
+    },
+    "giroCopyFrom": {
+      "what": "Copia al giro los accesos que ya tiene otro giro. Se copia una sola vez: después este giro se ajusta por su cuenta en el Árbol Maestro y ya no depende del otro.",
+      "example": "creas «Clínicas» copiando de «Hospitales» y solo quitas lo que no usa."
     },
     "masterTreeAppMarker": {
       "what": "Prende o apaga la App móvil en esta fila y en todo lo anidado debajo. App necesita Web: en un nivel solo se prende en lo de abajo que ya tiene Web, y apagar Web apaga la App de esa fila.",

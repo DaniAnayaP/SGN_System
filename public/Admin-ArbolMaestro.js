@@ -43,6 +43,133 @@ function applyControlAccess() {
     viewResumenBtn.hidden = !canUse('tabSummary');
 }
 
+// --- Columnas de GIROS (pieza G, Daniel 2026-12-09, «Sí a las recomendaciones») ------------------------------------------------------------------------------------
+// Entre «Estatus» y «En Web» el árbol trae una columna por giro ACTIVO: ahí se marca de qué giro es cada acceso. La verdad sigue siendo sector_grants (la misma que el árbol «Accesos Globales»
+// de cada giro y la que copia un Plan nuevo al crearse); los Planes ya creados y los clientes NO cambian al marcar aquí. Guardar manda primero el Estatus/orden/costos y después los giros
+// (así el mínimo indispensable que entra solo se calcula con el Estatus que acaba de quedar). Editar las columnas pide poder guardar este árbol y también el permiso de «Accesos globales del giro».
+const GIRO_SCREEN_ID = 'saas-business-sectors';
+const giroToolbar = document.getElementById('master-giro-toolbar');
+const giroViewSelect = document.getElementById('master-giro-view-select');
+const giroUnassignedBtn = document.getElementById('master-giro-unassigned-btn');
+const giroUnassignedCount = document.getElementById('master-giro-unassigned-count');
+const giroCompareBtn = document.getElementById('master-giro-compare-btn');
+const giroCollapseBtn = document.getElementById('master-giro-collapse-btn');
+function canEditGiroColumns() {
+    return canUse('save') && Dashboard.hasSaasScreenGrant(GIRO_SCREEN_ID, 'tabla::ta0');
+}
+// Los mensajes con `code` del servidor llegan en español fijo; aquí se ponen en el idioma de la interfaz (admin.giroErr<CÓDIGO>).
+function giroErrorText(body, fallbackKey, status) {
+    if (status === 403) return Dashboard.t('admin.giroColNoPermission');
+    const code = body && body.code;
+    if (code) {
+        const key = `admin.giroErr${code}`;
+        const text = Dashboard.t(key);
+        if (text && text !== key) return text;
+    }
+    return Dashboard.t(fallbackKey || 'admin.giroColSaveError');
+}
+function giroToolbarRefresh() {
+    if (!masterTree || !giroToolbar) return;
+    const giros = masterTree.getGiroList();
+    giroToolbar.hidden = !giros.length;
+    if (!giros.length) return;
+    const summary = masterTree.getGiroSummary() || { unassigned: 0, collapsed: false };
+    const view = masterTree.getGiroView();
+    giroUnassignedCount.textContent = String(summary.unassigned);
+    giroUnassignedBtn.setAttribute('aria-pressed', view.unassigned ? 'true' : 'false');
+    giroUnassignedBtn.classList.toggle('is-on', !!view.unassigned);
+    giroUnassignedBtn.disabled = !summary.unassigned && !view.unassigned;
+    giroCollapseBtn.setAttribute('aria-pressed', summary.collapsed ? 'true' : 'false');
+    giroCollapseBtn.querySelector('span').textContent = Dashboard.t(summary.collapsed ? 'admin.giroColExpandBlock' : 'admin.giroColCollapseBlock');
+    giroCollapseBtn.querySelector('i').className = `bx ${summary.collapsed ? 'bx-expand-horizontal' : 'bx-collapse-horizontal'}`;
+    if (giroViewSelect.value !== String(view.onlyGiroId == null ? '' : view.onlyGiroId)) giroViewSelect.value = view.onlyGiroId == null ? '' : String(view.onlyGiroId);
+}
+function giroToolbarFill() {
+    if (!masterTree) return;
+    giroViewSelect.innerHTML = '';
+    const all = document.createElement('option');
+    all.value = '';
+    all.textContent = Dashboard.t('admin.giroColViewAll');
+    giroViewSelect.appendChild(all);
+    masterTree.getGiroList().forEach((giro) => {
+        const option = document.createElement('option');
+        option.value = String(giro.id);
+        option.textContent = giro.name;
+        giroViewSelect.appendChild(option);
+    });
+    giroToolbarRefresh();
+}
+function setGiroViewFromToolbar(view) {
+    if (!masterTree) return;
+    masterTree.setGiroView(view, { expand: true });
+    giroToolbarRefresh();
+}
+if (giroViewSelect) {
+    giroViewSelect.addEventListener('change', () => {
+        const value = giroViewSelect.value;
+        setGiroViewFromToolbar({ onlyGiroId: value === '' ? null : Number(value), unassigned: false });
+    });
+    giroUnassignedBtn.addEventListener('click', () => {
+        const view = masterTree ? masterTree.getGiroView() : { unassigned: false };
+        setGiroViewFromToolbar({ onlyGiroId: null, unassigned: !view.unassigned });
+    });
+    giroCollapseBtn.addEventListener('click', () => {
+        if (!masterTree) return;
+        const summary = masterTree.getGiroSummary();
+        masterTree.setGiroCollapsed(!(summary && summary.collapsed));
+    });
+    giroCompareBtn.addEventListener('click', () => {
+        if (!masterTree || !window.GiroCompare) return;
+        const view = masterTree.getGiroView();
+        const list = masterTree.getGiroList();
+        const first = view.onlyGiroId != null ? [view.onlyGiroId] : [];
+        const rest = list.map((g) => g.id).filter((id) => !first.includes(id));
+        window.GiroCompare.open({ giros: list, selectedIds: [...first, ...rest].slice(0, 2) });
+    });
+}
+// Lo de giros que se va a guardar, tal como lo calcularía el servidor al guardar (sin guardar nada): por giro cuántos accesos entran, cuántos salen, lo que entra solo por «Relación de Accesos» y lo que no se pudo agregar.
+async function previewGiroChanges() {
+    const changed = masterTree.getGiroChanges();
+    if (!changed.length) return [];
+    const keys = masterTree.getGiroKeys();
+    const res = await fetch('/api/admin/master-permission-giros', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ dryRun: true, giros: changed.map((g) => ({ id: g.id, keys: keys[g.id] || [] })) }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        Dashboard.showToast(giroErrorText(body, 'admin.giroColSaveError', res.status), 'error');
+        return null;
+    }
+    return body.giros || [];
+}
+// Guarda las columnas de giros (después de lo demás) y deja lo que el servidor de verdad dejó como «sin cambios».
+async function saveGiroColumns() {
+    const changed = masterTree.getGiroChanges();
+    if (!changed.length) return;
+    const keys = masterTree.getGiroKeys();
+    const res = await fetch('/api/admin/master-permission-giros', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ giros: changed.map((g) => ({ id: g.id, keys: keys[g.id] || [] })) }),
+    });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) {
+        const error = new Error('giro save failed');
+        error.giroMessage = giroErrorText(body, 'admin.giroColSaveError', res.status);
+        throw error;
+    }
+    // las llaves ya guardadas de TODOS los giros (con lo que entró solo) pasan a ser el nuevo punto de partida
+    // (el servidor devuelve solo los giros que se mandaron; los demás conservan lo que ya tenían)
+    masterTree.setGiroBaseline({ ...keys, ...(body.keys || {}) });
+    const combined = { autoEnabled: [], blocked: [] };
+    (body.giros || []).forEach((g) => { combined.autoEnabled.push(...(g.autoEnabled || [])); combined.blocked.push(...(g.blocked || [])); });
+    Dashboard.showMinimumAutoEnabledNotice(combined);
+}
+
 let masterTree = null;
 // Snapshot from the last successful load/save -- the baseline
 // describeChanges() diffs the tree's current in-memory state against.
@@ -473,7 +600,8 @@ function describeChangeLines(change) {
 // every Giro/Plan/client downstream, so it never saves directly from the
 // tree's own Guardar button. Built fresh each time (not static markup)
 // since its content is entirely the diff computed above.
-function openConfirmModal(changes, orderChanges, onConfirm) {
+// giroPreview (pieza G): lo que el servidor dice que pasaría con cada giro cuyas columnas cambiaron ([] si no cambió ninguna).
+function openConfirmModal(changes, orderChanges, onConfirm, giroPreview = []) {
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
     const panel = document.createElement('div');
@@ -522,6 +650,46 @@ function openConfirmModal(changes, orderChanges, onConfirm) {
         row.appendChild(lineEl);
         list.appendChild(row);
     });
+    // Columnas de giros (pieza G): cuántos giros cambian y, de cada uno, lo que entra, lo que sale, lo que entra solo por «Relación de Accesos» y lo que no se pudo agregar.
+    if (giroPreview.length) {
+        const head = document.createElement('div');
+        head.className = 'master-tree-confirm-row master-tree-confirm-giro-head';
+        const headName = document.createElement('div');
+        headName.className = 'master-tree-confirm-name';
+        headName.textContent = Dashboard.t('admin.giroConfirmHead', { count: String(giroPreview.length) });
+        head.appendChild(headName);
+        const headNote = document.createElement('div');
+        headNote.className = 'master-tree-confirm-line';
+        headNote.textContent = Dashboard.t('admin.giroConfirmPlansNote');
+        head.appendChild(headNote);
+        list.appendChild(head);
+        const brief = (names) => `${names.slice(0, 4).join(', ')}${names.length > 4 ? ` +${names.length - 4}` : ''}`;
+        const related = (entries) => [...new Set((entries || []).map((p) => p.related).filter(Boolean))];
+        giroPreview.forEach((giro) => {
+            const row = document.createElement('div');
+            row.className = 'master-tree-confirm-row';
+            const nameEl = document.createElement('div');
+            nameEl.className = 'master-tree-confirm-name';
+            nameEl.textContent = Dashboard.t('admin.giroConfirmGiroName', { giro: giro.name });
+            row.appendChild(nameEl);
+            const addLine = (text, cls) => {
+                const lineEl = document.createElement('div');
+                lineEl.className = `master-tree-confirm-line${cls ? ` ${cls}` : ''}`;
+                lineEl.textContent = text;
+                row.appendChild(lineEl);
+            };
+            const own = Math.max(0, giro.added - giro.addedByRules);
+            if (own) addLine(Dashboard.t('admin.giroConfirmAdded', { count: String(own) }));
+            if (giro.addedByRules) {
+                const names = related(giro.autoEnabled);
+                addLine(Dashboard.t('admin.giroConfirmAuto', { count: String(giro.addedByRules), list: names.length ? brief(names) : '—' }), 'master-tree-confirm-line-auto');
+            }
+            if (giro.removed) addLine(Dashboard.t('admin.giroConfirmRemoved', { count: String(giro.removed) }));
+            const blockedNames = related(giro.blocked);
+            if (blockedNames.length) addLine(Dashboard.t('admin.giroConfirmBlocked', { count: String(blockedNames.length), list: brief(blockedNames) }), 'master-tree-confirm-line-warn');
+            list.appendChild(row);
+        });
+    }
     document.body.appendChild(overlay);
     overlay.appendChild(panel);
     function close() { overlay.remove(); }
@@ -537,16 +705,32 @@ async function loadMasterTree() {
     masterTreeError.hidden = true;
     masterTreeContainer.innerHTML = '';
     try {
-        const [statusRes, orderRes, costRes, classificationsRes] = await Promise.all([
+        const [statusRes, orderRes, costRes, classificationsRes, girosRes] = await Promise.all([
             fetch('/api/admin/master-permission-status', { credentials: 'include' }),
             fetch('/api/admin/master-permission-order', { credentials: 'include' }),
             fetch('/api/admin/master-permission-costs', { credentials: 'include' }),
             fetch('/api/admin/master-permission-classifications', { credentials: 'include' }),
+            // Las columnas de giros: si esta lectura falla (o no hay giros activos) el árbol sale como siempre, sin ese bloque.
+            fetch('/api/admin/master-permission-giros', { credentials: 'include', cache: 'no-store' }).catch(() => null),
         ]);
         if (!statusRes.ok || !orderRes.ok || !costRes.ok || !classificationsRes.ok) throw new Error('load failed');
         const [statusData, orderData, costData, classificationsData] = await Promise.all([
             statusRes.json(), orderRes.json(), costRes.json(), classificationsRes.json(),
         ]);
+        let giroData = null;
+        if (girosRes && girosRes.ok) {
+            try { giroData = await girosRes.json(); } catch { giroData = null; }
+        }
+        const giroColumns = giroData && Array.isArray(giroData.giros) && giroData.giros.length
+            ? {
+                giros: giroData.giros,
+                keys: giroData.keys || {},
+                editable: canEditGiroColumns(),
+                // el bloque plegado se recuerda por persona (en este navegador)
+                storageKey: `sgn.masterTree.giroBlockCollapsed:${Dashboard.userStorageId}`,
+                onChange: giroToolbarRefresh,
+            }
+            : null;
         originalStatuses = statusData.statuses || [];
         currentCurrency = costData.currency || 'MXN';
         lastExchangeRate = costData.lastExchangeRate || 1;
@@ -567,8 +751,10 @@ async function loadMasterTree() {
             pantallaOrder: orderData.pantallaOrders || {},
             columnOrder: orderData.columnOrders || {},
             costCurrency: currentCurrency,
+            giroColumns, // Pieza G: una columna por giro activo entre Estatus y «En Web» (null = sin bloque)
         });
         await masterTree.init(originalStatuses, costData.costs || [], classificationsData.overrides || []);
+        giroToolbarFill();
         // The baseline is what the tree actually ends up SHOWING, not the
         // raw (possibly empty) server response -- when nothing has ever
         // been saved, the tree still renders menu.json's own natural order,
@@ -642,6 +828,16 @@ async function saveMasterTree() {
         // changed and saved would keep showing yellow/gray forever,
         // compared against the now-stale pre-save snapshot.
         masterTree.setBaseline(originalStatuses);
+        // Columnas de giros (pieza G): después de lo demás, para que el mínimo que entra solo se calcule con el Estatus que acaba de quedar.
+        if (masterTree.getGiroChanges().length) {
+            try {
+                await saveGiroColumns();
+            } catch (error) {
+                // lo anterior (Estatus, orden, costos) ya quedó guardado; solo faltaron los giros, y siguen marcados como pendientes
+                Dashboard.showToast(error && error.giroMessage ? `${Dashboard.t('admin.giroColPartialSaved')} ${error.giroMessage}` : Dashboard.t('admin.giroColSaveError'), 'error');
+                return;
+            }
+        }
         Dashboard.showToast(Dashboard.t('main.changeSaved'), 'success');
     } catch {
         Dashboard.showToast(Dashboard.t('admin.saveError'), 'error');
@@ -650,15 +846,31 @@ async function saveMasterTree() {
     }
 }
 
-masterTreeSaveBtn.addEventListener('click', () => {
+masterTreeSaveBtn.addEventListener('click', async () => {
     if (!masterTree || !canUse('save')) return;
     const changes = describeChanges();
     const extraChanges = [...collectOrderChanges(), ...collectCostChanges()];
-    if (!changes.length && !extraChanges.length) {
+    const giroPending = masterTree.getGiroChanges().length > 0;
+    if (!changes.length && !extraChanges.length && !giroPending) {
         Dashboard.showToast(Dashboard.t('admin.masterTreeNoChanges'), 'info');
         return;
     }
-    openConfirmModal(changes, extraChanges, saveMasterTree);
+    // Quien no puede cambiar los accesos de los giros no los guarda desde aquí (las columnas ya salen de solo lectura para esa cuenta).
+    if (giroPending && !canEditGiroColumns()) {
+        Dashboard.showToast(Dashboard.t('admin.giroColNoPermission'), 'error');
+        return;
+    }
+    let giroPreview = [];
+    if (giroPending) {
+        masterTreeSaveBtn.disabled = true;
+        try { giroPreview = await previewGiroChanges(); } finally { masterTreeSaveBtn.disabled = false; }
+        if (giroPreview === null) return; // el aviso del error ya salió
+        if (!changes.length && !extraChanges.length && !giroPreview.length) {
+            Dashboard.showToast(Dashboard.t('admin.masterTreeNoChanges'), 'info');
+            return;
+        }
+    }
+    openConfirmModal(changes, extraChanges, saveMasterTree, giroPreview);
 });
 
 // --- Currency (see master_permission_cost/master_cost_settings in db.js)
@@ -756,6 +968,13 @@ function describeColorId(colorId) {
         }
         applyControlAccess();
         await loadMasterTree();
+        // «Editar en el Árbol Maestro →» de Giros de Negocio abre esta pantalla con ese giro ya elegido en «Ver solo el giro» (?giro=ID).
+        const wantedGiro = new URLSearchParams(window.location.search).get('giro');
+        if (wantedGiro && masterTree) {
+            const found = masterTree.getGiroList().find((giro) => String(giro.id) === String(wantedGiro));
+            if (found) setGiroViewFromToolbar({ onlyGiroId: found.id, unassigned: false });
+            else if (masterTree.getGiroList().length) Dashboard.showToast(Dashboard.t('admin.giroColLinkMissing'), 'info');
+        }
         // Sin la pestaña del árbol pero con la del resumen: se abre el resumen (ya con los datos cargados).
         if (viewTreeBtn.hidden && !viewResumenBtn.hidden) showResumenView();
     } catch (err) {

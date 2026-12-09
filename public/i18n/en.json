@@ -1478,6 +1478,86 @@
     "limitsAuditKind_status": "Status not visible",
     "limitsAuditKind_contract": "outside the contract",
     "masterTreeHistoryFieldStatus": "Status",
+    "giroColToolbar": "Giro tools",
+    "giroColViewLabel": "View only the giro:",
+    "giroColViewAll": "All",
+    "giroColUnassigned": "Access with no giro",
+    "giroColCollapseBlock": "Collapse giros block",
+    "giroColExpandBlock": "Expand giros block",
+    "giroColExpand": "Show the giro columns",
+    "giroColArrowPrev": "Previous giros",
+    "giroColArrowNext": "Next giros",
+    "giroColMenuMark": "Mark everything below",
+    "giroColMenuMarkCount": "{count} accesses to mark",
+    "giroColMenuClear": "Remove everything below",
+    "giroColMenuClearCount": "{count} accesses marked",
+    "giroColSkippedOff": "{count} disabled accesses were not marked (you can mark them one by one).",
+    "giroColLeafOn": "{giro}: this access belongs to the giro. One tap removes it.",
+    "giroColLeafOff": "{giro}: this access does not belong to the giro. One tap adds it.",
+    "giroColLock": "{giro}: there are no enabled accesses below to mark.",
+    "giroColGroupOn": "{giro}: everything below ({total}) belongs to the giro. Tap to remove.",
+    "giroColGroupMix": "{giro}: {done} of {total} accesses below belong to the giro. Tap to mark or remove all.",
+    "giroColGroupMixDirect": "{giro}: only some of the levels belong to the giro. One tap marks them all.",
+    "giroColGroupOff": "{giro}: nothing below belongs to the giro. Tap to mark everything.",
+    "giroColHeld": "Marked, but its Status ({status}) does not enable it: it is not delivered to the giro until it is enabled.",
+    "giroColReadOnly": "Read-only: you do not have permission to change the giros’ accesses.",
+    "giroColSaveError": "The giro columns could not be saved.",
+    "giroColPartialSaved": "Status, order and costs were saved.",
+    "giroColNoPermission": "You do not have permission to change the giros’ accesses.",
+    "giroColLinkMissing": "That giro is no longer among the active giros.",
+    "giroConfirmHead": "The accesses of {count} giro(s) will change",
+    "giroConfirmPlansNote": "Plans already created and clients do NOT change: only the new Plans of each giro will copy these accesses when they are created.",
+    "giroConfirmGiroName": "Giro “{giro}”",
+    "giroConfirmAdded": "{count} accesses added",
+    "giroConfirmAuto": "{count} more are added automatically, as indispensable minimums of what was enabled: {list}",
+    "giroConfirmRemoved": "{count} accesses removed",
+    "giroConfirmBlocked": "{count} minimums could not be added because they are not enabled for service in the Master Tree: {list}",
+    "masterTreeHistoryFieldGiro": "Giro",
+    "masterTreeHistoryGiroAdded": "Added to giro “{giro}”",
+    "masterTreeHistoryGiroRemoved": "Removed from giro “{giro}”",
+    "businessSectorGrants": "Giro accesses (Master Tree)",
+    "businessSectorGrantsCopy": "Accesses copied from another giro",
+    "giroCompareBtn": "Compare giros",
+    "giroCompareTitle": "Compare giros",
+    "giroCompareHint": "Pick 2 to 4 giros to see which accesses they share and which only one has. Read-only: nothing is changed here.",
+    "giroComparePick": "Giros to compare",
+    "giroCompareMax": "At most {max} giros",
+    "giroCompareInactive": "inactive",
+    "giroCompareNeedTwo": "Pick at least 2 giros.",
+    "giroCompareFilterLabel": "Which rows to show",
+    "giroCompareFilterDiff": "Differences only",
+    "giroCompareFilterCommon": "Common only",
+    "giroCompareFilterAll": "All",
+    "giroCompareCommon": "In common",
+    "giroCompareOnly": "Only {giro}",
+    "giroCompareShared": "In some",
+    "giroCompareCellAll": "{giro}: has all of it ({total}).",
+    "giroCompareCellPart": "{giro}: has {have} of {total}.",
+    "giroCompareCellNone": "{giro}: does not have it.",
+    "giroCompareShowing": "Showing {count} of {total} screens",
+    "giroCompareNoCommon": "No screen is common to all these giros.",
+    "giroCompareNoDiff": "These giros have exactly the same screens.",
+    "giroCompareColAccess": "Screen",
+    "giroCompareMore": "Show more ({count} left)",
+    "giroCompareLoading": "Comparing…",
+    "giroCompareError": "Could not compare. Try again.",
+    "giroErrGIRO_COLUMNS_EMPTY": "There are no giros to save.",
+    "giroErrGIRO_NOT_FOUND": "That giro no longer exists.",
+    "giroErrGIRO_INACTIVE": "One of the giros is deactivated: reactivate it to change its accesses.",
+    "giroErrGIRO_KEYS_INVALID": "The giro’s accesses are not valid.",
+    "giroErrGIRO_KEYS_TOO_MANY": "Too many accesses to save at once.",
+    "giroErrGIRO_COMPARE_RANGE": "Pick 2 to 4 giros to compare them.",
+    "giroErrGIRO_COPY_SOURCE_NOT_FOUND": "The giro you want to copy from no longer exists.",
+    "giroErrGIRO_HAS_GRANTS": "This giro already has accesses marked: they are changed in the Master Tree.",
+    "giroEditInMasterTree": "Edit in the Master Tree →",
+    "giroEditInMasterTreeLocked": "You do not have access to the Master Tree.",
+    "giroPermsCount": "{assigned} of {total} accesses",
+    "giroPermsCountDetail": "What is marked for this giro in the Master Tree: {assigned} of {total} enabled accesses. Read-only here.",
+    "giroCopyLabel": "Start by copying from another giro",
+    "giroCopyHint": "Copies the accesses that giro already has. After that, each giro is adjusted on its own in the Master Tree.",
+    "giroCopyLocked": "Copying accesses needs the giro’s “Global accesses” permission.",
+    "giroCopyNone": "Do not copy (start empty)",
+    "giroCopyDone": "{count} accesses were copied from “{from}”.",
     "masterTreeHistoryFieldClassification": "Classification",
     "masterTreeHistoryFieldColor": "Color",
     "masterTreeHistoryFieldTextColor": "Text color",
@@ -16145,12 +16225,12 @@
       "example": "you write \"Companies that deliver medicine to pharmacies\"."
     },
     "saasSectores_perms": {
-      "what": "Summary of the permissions this sector has, counted by status: green dot = enabled, yellow = under construction or improving, red = disabled. Tapping it opens the detail.",
-      "example": "you see a green dot with 120: tap it and see how many there are of each status."
+      "what": "What is marked for this giro in the Master Tree, as “N of M accesses”. Read-only: to change it use the “Edit in the Master Tree →” link. Tapping the number opens the breakdown by Status.",
+      "example": "you see “6,463 of 23,954 accesses”: you tap the link and the tree opens that giro so you can adjust it."
     },
     "saasSectores_goTree": {
-      "what": "Closes this summary and opens this sector's full Global Access tree, where you can see and change its permissions.",
-      "example": "the summary shows few enabled: you tap See full tree to check which ones."
+      "what": "Opens the Master Tree with this giro already chosen in “View only the giro”, where its accesses are marked or removed.",
+      "example": "in the summary you see few enabled: you tap Edit in the Master Tree to check which ones."
     },
     "saasSectores_costDefaultType": {
       "what": "How the default adjustment for the whole tree is worked out: \"Percent\" (raises or lowers the base cost by %) or \"Flat amount\" (adds or subtracts an amount). Negatives are a discount. It never goes below zero.",
@@ -21608,6 +21688,38 @@
     "masterTreeWebMarker": {
       "what": "Turns Web on or off for this row and everything nested below it with one tap. On a higher level, the check means everything is on, the dashed ⊕ means nothing is, and the \"−\" means partly. One tap on \"−\" turns everything on; the next turns it all off.",
       "example": "you tap the Web circle of a department and all its screens turn on or off; you tap the circle of a single screen and the department shows \"−\"."
+    },
+    "masterTreeGiroBlock": {
+      "what": "One column for each active business giro. Each circle says whether that access is part of the giro; on a Department, Area or Section it sums up what is below (check = all, “−” = some, empty = none). With many giros the block scrolls inside.",
+      "example": "you mark Orders in the Hospitals column and that giro includes it; what an already-created Plan has does not change."
+    },
+    "masterTreeGiroDot": {
+      "what": "Marks or removes this access for that giro. On a Department, Area or Section it offers “Mark everything below” or “Remove everything below”. It is saved with the tree’s Save button, which first shows which giros change. Plans already created and clients do not change: only new Plans copy the giro’s accesses when they are created.",
+      "example": "you tap an Area’s circle in the Transport column, choose “Mark everything below” and all its screens are marked for that giro."
+    },
+    "masterTreeGiroView": {
+      "what": "Leaves in the tree only what is marked for the giro you choose, together with the branches that lead to it. “All” shows everything again.",
+      "example": "you choose Restaurants and see only that giro’s accesses to review them."
+    },
+    "masterTreeGiroUnassigned": {
+      "what": "Shows the enabled accesses that no giro has marked; the number in parentheses says how many. Useful to find what was newly added and does not belong to any giro yet.",
+      "example": "a new screen was added: here you find it and mark it for the giros that use it."
+    },
+    "masterTreeGiroCollapse": {
+      "what": "Hides the giro columns to give the rest of the table more room. It is remembered for your account in this browser.",
+      "example": "you collapse the block when you are only going to change costs or Status."
+    },
+    "giroCompare": {
+      "what": "Puts 2 to 4 giros side by side: how many accesses they share and which only one has, with the Department › Area › Section path. Read-only; it changes nothing.",
+      "example": "you compare Hospitals with Transport and see in one table which screens only Hospitals has."
+    },
+    "giroEditInMasterTree": {
+      "what": "Opens the Master Tree with this giro already chosen in “View only the giro”; that is where its accesses are marked or removed.",
+      "example": "you tap the Hospitals link and the tree opens showing only what that giro includes."
+    },
+    "giroCopyFrom": {
+      "what": "Copies to the giro the accesses another giro already has. It is copied only once: after that this giro is adjusted on its own in the Master Tree and no longer depends on the other.",
+      "example": "you create “Clinics” copying from “Hospitals” and only remove what it does not use."
     },
     "masterTreeAppMarker": {
       "what": "Turns the mobile App on or off for this row and everything nested below it. App needs Web: on a higher level it only turns on for the items below that already have Web, and turning Web off turns that row's App off.",

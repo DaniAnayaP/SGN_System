@@ -585,6 +585,9 @@ const {
     getSaasTableChanges,
     logSaasTableChange,
     buildAccessCatalog,
+    getGiroAssignedCounts,
+    compareGiroGrants,
+    applyGiroColumnChanges,
     listAccessRelations,
     validateAccessRelations,
     setAccessRelations,
@@ -5336,17 +5339,50 @@ app.put('/api/admin/saas-apps/:id/screens/:screenId/fields', requireAuth, requir
 // picks from — see business_sectors in db.js) ---------------------------------
 app.get('/api/admin/business-sectors', requireAuth, requireAdmin, (req, res) => {
     if (denySaasScreen(req, res, ['saas-business-sectors','saas-apps','saas-plans','saas-clients'])) return;
-    res.json({ sectors: listBusinessSectors() });
+    const sectors = listBusinessSectors();
+    // «N de M accesos» (lo marcado en el Árbol Maestro): solo lo pide Giros de Negocio, porque contar las hojas de todo el árbol no hace falta en las demás pantallas
+    if (req.query.withCounts === '1') {
+        const counts = getGiroAssignedCounts(sectors.map((s) => s.id));
+        sectors.forEach((s) => { s.giroAccess = counts[s.id]; });
+    }
+    res.json({ sectors });
 });
+
+// «Empezar copiando de otro giro» (pieza G): copia los accesos (sector_grants) de otro giro al que se acaba de crear, o al que todavía no tiene ninguno. Es lo mismo que marcarlos uno por uno en su columna del Árbol Maestro.
+// Solo lo hace quien puede cambiar los accesos globales de un giro (tabla::ta0). Orden, clasificación y ajustes de costo del giro de origen NO se copian.
+function copyGiroGrantsFrom(req, res, targetId, sourceId, { requireEmpty }) {
+    const source = getBusinessSectorById(sourceId);
+    if (!source || Number(sourceId) === Number(targetId)) {
+        res.status(404).json({ code: 'GIRO_COPY_SOURCE_NOT_FOUND', message: 'El giro del que se quiere copiar ya no existe.' });
+        return null;
+    }
+    if (denySaasLeaf(req, res, 'saas-business-sectors', ['tabla::ta0'], 'No tienes permiso para cambiar los accesos globales del giro.')) return null;
+    if (requireEmpty && getSectorGrants(targetId).length) {
+        res.status(409).json({ code: 'GIRO_HAS_GRANTS', message: 'Este giro ya tiene accesos marcados: se cambian en el Árbol Maestro.' });
+        return null;
+    }
+    const grants = getSectorGrants(sourceId);
+    const target = getBusinessSectorById(targetId);
+    const result = applyGiroColumnChanges([{ sectorId: Number(targetId), sectorName: target.name, grants }], changedByLabel(req));
+    logBusinessSectorChange({ businessSectorId: Number(targetId), action: 'update', fieldKey: 'admin.businessSectorGrantsCopy', oldValue: '', newValue: source.name, changedBy: changedByLabel(req) });
+    return { source, count: grants.length, result: result[0] };
+}
 
 app.post('/api/admin/business-sectors', requireAuth, requireAdmin, (req, res) => {
     if (denySaasLeaf(req, res, 'saas-business-sectors', ['tabla::a0'], 'No tienes permiso para crear giros.')) return;
-    const { name, icon, typeId, description } = req.body || {};
+    const { name, icon, typeId, description, copyGrantsFromId } = req.body || {};
     if (!name || !name.trim()) return res.status(400).json({ message: 'El nombre es requerido.' });
+    // quien no puede cambiar los accesos globales no puede copiarlos: se avisa ANTES de crear el giro, para no dejar uno a medias
+    if (copyGrantsFromId) {
+        if (!getBusinessSectorById(copyGrantsFromId)) return res.status(404).json({ code: 'GIRO_COPY_SOURCE_NOT_FOUND', message: 'El giro del que se quiere copiar ya no existe.' });
+        if (denySaasLeaf(req, res, 'saas-business-sectors', ['tabla::ta0'], 'No tienes permiso para cambiar los accesos globales del giro.')) return;
+    }
     try {
         const sector = createBusinessSector({ name: name.trim(), icon, typeId, description, createdBy: req.user.name });
         logBusinessSectorChange({ businessSectorId: sector.id, action: 'create', changedBy: changedByLabel(req) });
-        res.status(201).json({ sector });
+        const copied = copyGrantsFromId ? copyGiroGrantsFrom(req, res, sector.id, copyGrantsFromId, { requireEmpty: true }) : null;
+        if (copyGrantsFromId && !copied) return;
+        res.status(201).json({ sector: getBusinessSectorById(sector.id), copied: copied ? { from: copied.source.name, count: copied.count } : null });
     } catch (err) {
         if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
             return res.status(409).json({ message: 'Ya existe ese sector de negocio.' });
@@ -5365,8 +5401,14 @@ app.patch('/api/admin/business-sectors/:id', requireAuth, requireAdmin, (req, re
     if (denySaasLeaf(req, res, 'saas-business-sectors', ['tabla::ta3'], 'No tienes permiso para editar giros.')) return;
     const existing = getBusinessSectorById(req.params.id);
     if (!existing) return res.status(404).json({ message: 'Sector not found.' });
-    const { name, icon, typeId, description } = req.body || {};
+    const { name, icon, typeId, description, copyGrantsFromId } = req.body || {};
     if (name !== undefined && !name.trim()) return res.status(400).json({ message: 'El nombre es requerido.' });
+    // copiar los accesos de otro giro solo se permite mientras este no tenga ninguno marcado (su columna del Árbol Maestro está vacía); se revisa todo ANTES de guardar nada
+    if (copyGrantsFromId) {
+        if (!getBusinessSectorById(copyGrantsFromId) || Number(copyGrantsFromId) === Number(existing.id)) return res.status(404).json({ code: 'GIRO_COPY_SOURCE_NOT_FOUND', message: 'El giro del que se quiere copiar ya no existe.' });
+        if (denySaasLeaf(req, res, 'saas-business-sectors', ['tabla::ta0'], 'No tienes permiso para cambiar los accesos globales del giro.')) return;
+        if (getSectorGrants(existing.id).length) return res.status(409).json({ code: 'GIRO_HAS_GRANTS', message: 'Este giro ya tiene accesos marcados: se cambian en el Árbol Maestro.' });
+    }
     try {
         const patch = {};
         if (name !== undefined) patch.name = name.trim();
@@ -5384,7 +5426,9 @@ app.patch('/api/admin/business-sectors/:id', requireAuth, requireAdmin, (req, re
                 oldValue: existing[key], newValue: patch[key], changedBy: changedByLabel(req),
             });
         });
-        res.json({ sector });
+        const copied = copyGrantsFromId ? copyGiroGrantsFrom(req, res, existing.id, copyGrantsFromId, { requireEmpty: true }) : null;
+        if (copyGrantsFromId && !copied) return;
+        res.json({ sector: getBusinessSectorById(sector.id), copied: copied ? { from: copied.source.name, count: copied.count } : null });
     } catch (err) {
         if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
             return res.status(409).json({ message: 'Ya existe ese sector de negocio.' });
@@ -5493,6 +5537,99 @@ app.put('/api/admin/business-sectors/:id/grants', requireAuth, requireAdmin, (re
     // el mínimo indispensable de lo que se habilitó entra solo (pieza 5b)
     const expanded = autoEnableMinimums(grants);
     res.json({ grants: setSectorGrants(req.params.id, expanded.grants), autoEnabled: expanded.autoEnabled, blocked: expanded.blocked });
+});
+
+// --- Columnas de GIROS en el Árbol Maestro (pieza G, Daniel 2026-12-09) -------------------------------------------------------------------------------------------
+// Marcar de qué giro es cada acceso, directo en el Árbol Maestro. La verdad SIGUE en sector_grants (no hay otra tabla): estas rutas solo leen y escriben lo mismo que GET/PUT .../grants de un giro, con la misma lógica de
+// «mínimo indispensable» (autoEnableMinimums). Los Planes ya creados y los clientes NO cambian: un Plan nuevo copia los accesos de su giro una sola vez. Los mensajes con `code` los traduce la pantalla.
+// Lo que viaja son llaves «departamento::área::ruta» (la misma que usa el árbol), con el sufijo #app en las de App.
+const GIRO_COLUMN_MAX_KEYS = 120000;
+function parseGiroKey(key) {
+    if (typeof key !== 'string') return null;
+    const parts = key.split('::');
+    if (parts.length !== 3 || !parts[0]) return null;
+    return { sectionId: parts[0], itemId: parts[1] || null, submenuId: parts[2] || null };
+}
+const giroKeyOf = (g) => `${g.sectionId}::${g.itemId || ''}::${g.submenuId || ''}`;
+// Quien edita las columnas: el que puede GUARDAR el Árbol Maestro y, además, cambiar los accesos globales de un giro (la misma hoja que protege el PUT de un giro): así esta ruta no abre un hueco que la de Giros de Negocio cierra.
+function denyGiroColumnEdit(req, res) {
+    if (denyMasterPermissionsTreeControl(req, res, 'save')) return true;
+    return denySaasLeaf(req, res, 'saas-business-sectors', ['tabla::ta0'], 'No tienes permiso para cambiar los accesos globales del giro.');
+}
+app.get('/api/admin/master-permission-giros', requireAuth, requireAdmin, (req, res) => {
+    if (denySaasScreen(req, res, ['saas-master-permissions-tree', 'saas-business-sectors'])) return;
+    const giros = listBusinessSectors().filter((s) => s.status === 'active');
+    const keys = {};
+    giros.forEach((s) => { keys[s.id] = getSectorGrants(s.id).map(giroKeyOf); });
+    res.set('Cache-Control', 'no-store');
+    res.json({ giros: giros.map((s) => ({ id: s.id, name: s.name, icon: s.icon, typeName: s.typeName || '' })), keys });
+});
+// body: { giros: [{ id, keys: [llaves] }], dryRun?: true }. Con dryRun no se guarda nada: dice qué cambiaría en cada giro (incluido lo que «Relación de Accesos» agregaría solo) para la pantalla de confirmación.
+app.put('/api/admin/master-permission-giros', requireAuth, requireAdmin, (req, res) => {
+    if (denyGiroColumnEdit(req, res)) return;
+    const { giros, dryRun } = req.body || {};
+    if (!Array.isArray(giros) || !giros.length) return res.status(400).json({ code: 'GIRO_COLUMNS_EMPTY', message: 'No hay giros que guardar.' });
+    let totalKeys = 0;
+    const plan = [];
+    for (const entry of giros) {
+        const id = Number(entry && entry.id);
+        const sector = Number.isInteger(id) ? getBusinessSectorById(id) : null;
+        if (!sector) return res.status(404).json({ code: 'GIRO_NOT_FOUND', message: 'Ese giro ya no existe.' });
+        if (sector.status !== 'active') return res.status(409).json({ code: 'GIRO_INACTIVE', message: `El giro «${sector.name}» está desactivado: reactívalo para cambiar sus accesos.` });
+        if (!Array.isArray(entry.keys)) return res.status(400).json({ code: 'GIRO_KEYS_INVALID', message: 'Los accesos del giro no son válidos.' });
+        totalKeys += entry.keys.length;
+        if (totalKeys > GIRO_COLUMN_MAX_KEYS) return res.status(413).json({ code: 'GIRO_KEYS_TOO_MANY', message: 'Son demasiados accesos para guardar de una vez.' });
+        const grants = [];
+        for (const key of entry.keys) {
+            const grant = parseGiroKey(key);
+            if (!grant) return res.status(400).json({ code: 'GIRO_KEYS_INVALID', message: 'Los accesos del giro no son válidos.' });
+            grants.push(grant);
+        }
+        // el mismo cálculo del PUT de grants de un giro: el mínimo indispensable de lo que quedó habilitado entra solo; lo que el Estatus no deja agregar sale en «blocked»
+        const expanded = autoEnableMinimums(grants);
+        const before = new Set(getSectorGrants(id).map(giroKeyOf));
+        const after = new Set(expanded.grants.map(giroKeyOf));
+        const asked = new Set(grants.map(giroKeyOf));
+        plan.push({
+            sector, grants: expanded.grants, autoEnabled: expanded.autoEnabled, blocked: expanded.blocked,
+            added: [...after].filter((k) => !before.has(k)).length,
+            removed: [...before].filter((k) => !after.has(k)).length,
+            addedByRules: [...after].filter((k) => !asked.has(k) && !before.has(k)).length,
+        });
+    }
+    const summary = plan.map((p) => ({
+        id: p.sector.id, name: p.sector.name, added: p.added, removed: p.removed, addedByRules: p.addedByRules, autoEnabled: p.autoEnabled, blocked: p.blocked,
+    }));
+    const changedSummary = summary.filter((s) => s.added || s.removed);
+    if (dryRun === true) return res.json({ dryRun: true, giros: changedSummary });
+    const applied = applyGiroColumnChanges(
+        plan.filter((p) => p.added || p.removed).map((p) => ({ sectorId: p.sector.id, sectorName: p.sector.name, grants: p.grants })),
+        changedByLabel(req),
+    );
+    const keys = {};
+    plan.forEach((p) => { keys[p.sector.id] = getSectorGrants(p.sector.id).map(giroKeyOf); });
+    res.json({ giros: changedSummary, applied, keys });
+});
+// «Comparar giros»: de 2 a 4 giros, qué pantallas tiene cada uno. Los nombres viajan como llaves de traducción (la pantalla los pone en su idioma).
+app.get('/api/admin/giro-compare', requireAuth, requireAdmin, (req, res) => {
+    if (denySaasScreen(req, res, ['saas-master-permissions-tree', 'saas-business-sectors'])) return;
+    const ids = [...new Set(String(req.query.ids || '').split(',').map((v) => Number(v)).filter((v) => Number.isInteger(v) && v > 0))];
+    if (ids.length < 2 || ids.length > 4) return res.status(400).json({ code: 'GIRO_COMPARE_RANGE', message: 'Elige de 2 a 4 giros para compararlos.' });
+    const sectors = ids.map((id) => getBusinessSectorById(id));
+    if (sectors.some((s) => !s)) return res.status(404).json({ code: 'GIRO_NOT_FOUND', message: 'Ese giro ya no existe.' });
+    const rows = compareGiroGrants(ids).map((r) => ({
+        k: r.k, labelKey: r.l, labelParams: r.lp, total: r.total, have: r.have, states: r.states,
+        path: r.path.map((p) => ({ labelKey: p.ty === 'department' ? (DEPARTMENT_LABEL_KEYS[p.sectionId] || '') : p.l, labelParams: p.lp })),
+    }));
+    const summary = { rows: rows.length, common: 0, only: ids.map(() => 0), shared: 0 };
+    rows.forEach((r) => {
+        const has = r.states.map((s) => s > 0);
+        const count = has.filter(Boolean).length;
+        if (count === ids.length) summary.common += 1;
+        else if (count === 1) summary.only[has.indexOf(true)] += 1;
+        else if (count > 1) summary.shared += 1;
+    });
+    res.json({ giros: sectors.map((s) => ({ id: s.id, name: s.name, icon: s.icon, status: s.status })), rows, summary });
 });
 
 // Departamento/Área display order (see master_permission_order/

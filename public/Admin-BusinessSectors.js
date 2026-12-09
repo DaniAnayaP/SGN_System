@@ -190,19 +190,37 @@ function statusLabelKey(status) {
     return `admin.masterTreeStatus${status.charAt(0).toUpperCase()}${status.slice(1)}`;
 }
 
+// Pieza G (Daniel 2026-12-09): «Permisos asignados» ya NO se arma aquí, solo se lee. Lo marcado para el giro se ve como «N de M accesos» (el detalle por Estatus sigue en el botón de puntos) y
+// el enlace «Editar en el Árbol Maestro →» abre esa pantalla con este giro ya elegido en «Ver solo el giro».
+const MASTER_TREE_SCREEN_ID = 'saas-master-permissions-tree';
+function masterTreeLinkFor(sector) {
+    const link = document.createElement('a');
+    link.className = 'giro-perms-link';
+    link.textContent = Dashboard.t('admin.giroEditInMasterTree');
+    link.setAttribute('data-help-key', 'giroEditInMasterTree');
+    // Bloqueado, no oculto: sin acceso a la pantalla del Árbol Maestro el enlace se ve, pero apagado y con su motivo.
+    if (Dashboard.hasSaasScreenGrant(MASTER_TREE_SCREEN_ID)) {
+        link.href = `Admin-ArbolMaestro.html?giro=${encodeURIComponent(sector.id)}`;
+    } else {
+        link.setAttribute('aria-disabled', 'true');
+        link.title = Dashboard.t('admin.giroEditInMasterTreeLocked');
+        link.classList.add('is-locked');
+        link.addEventListener('click', (event) => event.preventDefault());
+    }
+    return link;
+}
 function renderPermSummary(sector) {
-    const wrap = document.createElement('button');
-    wrap.type = 'button';
-    wrap.className = 'perm-dot-summary';
-    wrap.setAttribute('aria-label', Dashboard.t('admin.businessSectorPermsAssigned'));
+    const wrap = document.createElement('div');
+    wrap.className = 'giro-perms-readonly';
     wrap.setAttribute('data-help-key', 'saasSectores_perms');
-    const s = sector.permSummary || {};
-    const parts = [];
-    if (s.habilitado) parts.push(`<span class="perm-dot perm-dot-good"></span>${s.habilitado}`);
-    if ((s.construccion || 0) + (s.mejoras || 0) > 0) parts.push(`<span class="perm-dot perm-dot-warn"></span>${(s.construccion || 0) + (s.mejoras || 0)}`);
-    if (s.inhabilitado) parts.push(`<span class="perm-dot perm-dot-bad"></span>${s.inhabilitado}`);
-    wrap.innerHTML = parts.length ? parts.join(' ') : '—';
-    wrap.addEventListener('click', () => openSectorPermsModal(sector));
+    const access = sector.giroAccess;
+    const count = document.createElement('button');
+    count.type = 'button';
+    count.className = 'perm-dot-summary giro-perms-count';
+    count.setAttribute('aria-label', Dashboard.t('admin.businessSectorPermsAssigned'));
+    count.textContent = access ? Dashboard.t('admin.giroPermsCount', { assigned: access.assigned.toLocaleString(), total: access.total.toLocaleString() }) : '—';
+    count.addEventListener('click', () => openSectorPermsModal(sector));
+    wrap.append(count, masterTreeLinkFor(sector));
     return wrap;
 }
 
@@ -332,7 +350,7 @@ function renderSectors() {
 
 async function loadSectors() {
     try {
-        const res = await fetch('/api/admin/business-sectors', { credentials: 'include' });
+        const res = await fetch('/api/admin/business-sectors?withCounts=1', { credentials: 'include', cache: 'no-store' });
         if (!res.ok) throw new Error('load failed');
         const data = await res.json();
         sectors = data.sectors || [];
@@ -360,12 +378,54 @@ async function toggleSectorStatus(sector) {
     }
 }
 
+// --- «Empezar copiando de otro giro» (pieza G) ------------------------------------------------------------------------------------------------------------------
+// Un giro nuevo nace con su columna VACÍA en el Árbol Maestro; aquí se puede arrancar con los accesos de otro giro (se copian una sola vez y después cada uno se ajusta por su cuenta). En la edición solo
+// se ofrece mientras el giro no tenga ningún acceso marcado; con accesos, se cambian en el Árbol Maestro. Copiar pide el mismo permiso que cambiar los accesos globales del giro (bloqueado, no oculto).
+const copyField = document.getElementById('sector-copy-field');
+const copySelect = document.getElementById('sector-copy-from');
+const copyHint = document.getElementById('sector-copy-hint');
+function canCopyGiroGrants() {
+    return Dashboard.hasSaasScreenGrant('saas-business-sectors', 'tabla::ta0');
+}
+function renderCopyOptions(editingSector) {
+    copySelect.innerHTML = '';
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = Dashboard.t('admin.giroCopyNone');
+    copySelect.appendChild(none);
+    sectors.filter((s) => !editingSector || s.id !== editingSector.id).forEach((s) => {
+        const option = document.createElement('option');
+        option.value = String(s.id);
+        const count = s.giroAccess ? ` — ${Dashboard.t('admin.giroPermsCount', { assigned: s.giroAccess.assigned.toLocaleString(), total: s.giroAccess.total.toLocaleString() })}` : '';
+        option.textContent = `${s.name}${count}`;
+        copySelect.appendChild(option);
+    });
+    const hasGrants = !!(editingSector && editingSector.giroAccess && editingSector.giroAccess.any);
+    // en la edición de un giro que ya tiene accesos no se ofrece copiar (se cambia en el Árbol Maestro); con la lista vacía tampoco hay de dónde copiar
+    copyField.hidden = hasGrants || copySelect.options.length < 2;
+    const allowed = canCopyGiroGrants();
+    copySelect.disabled = !allowed;
+    copyHint.textContent = Dashboard.t(allowed ? 'admin.giroCopyHint' : 'admin.giroCopyLocked');
+    copySelect.value = '';
+}
+// Lo que se copió (o por qué no): los mensajes con `code` del servidor se ponen en el idioma de la interfaz.
+function giroServerMessage(body, fallbackKey) {
+    const code = body && body.code;
+    if (code) {
+        const key = `admin.giroErr${code}`;
+        const text = Dashboard.t(key);
+        if (text && text !== key) return text;
+    }
+    return (body && body.message) || Dashboard.t(fallbackKey);
+}
+
 // --- Create / Edit modal (same modal doubles as both) -----------------------
 function openAddModal() {
     editingSectorId = null;
     addModalTitle.textContent = Dashboard.t('menu.addBusinessSectorNew');
     form.reset();
     renderTypeSelect(null);
+    renderCopyOptions(null);
     sectorIconPicker = window.BusinessSectorIcons.create(iconPickerContainer, { t: Dashboard.t });
     clearError();
     addModal.hidden = false;
@@ -376,6 +436,7 @@ function openEditModal(sector) {
     addModalTitle.textContent = Dashboard.t('admin.businessSectorEditTitle');
     nameField.value = sector.name;
     renderTypeSelect(sector.typeId);
+    renderCopyOptions(sector);
     sectorIconPicker = window.BusinessSectorIcons.create(iconPickerContainer, {
         t: Dashboard.t,
         selected: sector.icon || null,
@@ -406,6 +467,8 @@ form.addEventListener('submit', async (event) => {
         typeId: typeSelect.value ? Number(typeSelect.value) : null,
         description: descriptionField.value.trim(),
     };
+    // «Empezar copiando de otro giro»: solo viaja si se eligió uno (y el campo está a la vista y permitido)
+    if (!copyField.hidden && !copySelect.disabled && copySelect.value) payload.copyGrantsFromId = Number(copySelect.value);
     submitBtn.disabled = true;
     try {
         const url = editingSectorId ? `/api/admin/business-sectors/${editingSectorId}` : '/api/admin/business-sectors';
@@ -417,16 +480,19 @@ form.addEventListener('submit', async (event) => {
         });
         if (!res.ok) {
             const body = await res.json().catch(() => ({}));
-            showError(body.message || Dashboard.t('admin.saveError'));
+            showError(giroServerMessage(body, 'admin.saveError'));
             return;
         }
-        const { sector } = await res.json();
+        const { sector, copied } = await res.json();
         sectors = editingSectorId
             ? sectors.map((s) => (s.id === sector.id ? sector : s))
             : [...sectors, sector].sort((a, b) => a.name.localeCompare(b.name));
         renderSectors();
         closeAddModal();
         Dashboard.showToast(Dashboard.t('main.recordSaved'), 'success');
+        if (copied) Dashboard.showToast(Dashboard.t('admin.giroCopyDone', { count: String(copied.count), from: copied.from }), 'info');
+        // la cuenta «N de M accesos» (y la copia de accesos, si hubo) se vuelve a leer del servidor
+        await loadSectors();
     } catch {
         showError(Dashboard.t('admin.saveError'));
     } finally {
@@ -447,6 +513,25 @@ function renderNewSectorButton() {
     btn.innerHTML = `<i class="bx bx-plus" aria-hidden="true"></i><span data-i18n="menu.addBusinessSectorNew">${Dashboard.t('menu.addBusinessSectorNew')}</span>`;
     btn.addEventListener('click', openAddModal);
     toolbar.prepend(btn);
+}
+// «Comparar giros» (pieza G): junto a «Crear Nuevo Giro»; elige de 2 a 4 giros y los pone lado a lado (GiroCompare.js).
+function renderCompareButton() {
+    const wrapper = document.querySelector('[data-table-id="business-sectors"]');
+    const toolbar = wrapper?.previousElementSibling;
+    if (!toolbar || !toolbar.classList.contains('data-table-zoom')) return;
+    if (toolbar.querySelector('.giro-compare-open-btn')) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'data-table-new-record-btn giro-compare-open-btn';
+    btn.setAttribute('data-help-key', 'giroCompare');
+    btn.innerHTML = `<i class="bx bx-git-compare" aria-hidden="true"></i><span data-i18n="admin.giroCompareBtn">${Dashboard.t('admin.giroCompareBtn')}</span>`;
+    btn.addEventListener('click', () => {
+        if (!window.GiroCompare) return;
+        window.GiroCompare.open({ giros: sectors.map((s) => ({ id: s.id, name: s.name, icon: s.icon, status: s.status })) });
+    });
+    const first = toolbar.querySelector('.data-table-new-record-btn');
+    if (first && first.nextSibling) toolbar.insertBefore(btn, first.nextSibling);
+    else toolbar.prepend(btn);
 }
 
 // --- Accesos Globales -- a réplica of Árbol de Permisos Maestro's own
@@ -680,16 +765,18 @@ function openSectorPermsModal(sector) {
             sectorPermsList.appendChild(row);
         });
     }
-    const goToTree = document.createElement('button');
-    goToTree.type = 'button';
-    goToTree.className = 'btn btn-secondary';
+    // Pieza G: esta ventana es de solo lectura; para cambiar lo marcado se va al Árbol Maestro (columna de este giro).
+    const countLine = document.getElementById('sector-perms-count-line');
+    if (countLine) {
+        countLine.textContent = sector.giroAccess
+            ? Dashboard.t('admin.giroPermsCountDetail', { assigned: sector.giroAccess.assigned.toLocaleString(), total: sector.giroAccess.total.toLocaleString() })
+            : '';
+    }
+    const goToTree = masterTreeLinkFor(sector);
+    goToTree.classList.remove('giro-perms-link');
+    goToTree.classList.add('btn', 'btn-secondary');
     goToTree.style.marginTop = '1rem';
-    goToTree.setAttribute('data-help-key', 'saasSectores_goTree');
-    goToTree.textContent = Dashboard.t('admin.businessSectorGoToTree');
-    goToTree.addEventListener('click', () => {
-        sectorPermsModal.hidden = true;
-        openSectorTreeModal(sector);
-    });
+    goToTree.style.display = 'inline-block';
     sectorPermsList.appendChild(goToTree);
     sectorPermsModal.hidden = false;
 }
@@ -722,6 +809,7 @@ document.addEventListener('dashboard:language-changed', renderSectors);
             return;
         }
         renderNewSectorButton();
+        renderCompareButton();
         await Promise.all([loadSectors(), loadSectorTypes()]);
     } catch (err) {
         console.error('Admin (Business Sectors) failed to initialize:', err);

@@ -15980,6 +15980,135 @@ function expandAccessMinimums(grants, options = {}) {
     return { grants: all, added, autoEnabled: [...pairs.values()], blocked: [...blocked.values()] };
 }
 // ---------------------------------------------------------------------------
+// Columnas de GIROS en el Árbol Maestro (pieza G; Daniel, 2026-12-09, «Sí a las recomendaciones»). La pertenencia de un acceso a un giro SIGUE siendo `sector_grants` (no hay otra tabla): el Árbol Maestro solo la marca y la lee
+// por columnas, con las MISMAS hojas que el árbol «Accesos Globales» del giro (los nodos sin hijos de PermissionTree.js: niveles de cada columna y de cada botón, iconos —o su «notificar»—, pantallas sin nada adentro...). Las hojas se
+// arman aquí del catálogo de accesos (buildAccessCatalog) con las mismas reglas de accessLeafLevels; «solo-ver» no es hoja del giro (lo usan el Plan y el cliente). Lo que cuenta como «acceso» para el contador «N de M» y para «sin giro»
+// son las hojas cuyo Estatus (el primero distinto de Habilitado de su cadena) no es Inhabilitado.
+// ---------------------------------------------------------------------------
+let giroLeafIndexCache = null;
+function buildGiroLeafIndex() {
+    if (giroLeafIndexCache) return giroLeafIndexCache;
+    const catalog = buildAccessCatalog();
+    const own = new Map(); // llave del nodo -> las hojas que el nodo mismo aporta
+    catalog.nodes.forEach((n) => {
+        const submenuId = String(parseAccessKey(n.k).submenuId || '');
+        if (n.ty === 'button' && !/(^|\/)class-botones\//.test(submenuId)) {
+            // un botón de General que solo da permiso (msg-chats, bd-global...) no lleva niveles: el árbol lo muestra como una hoja y el giro lo guarda con su propia llave
+            own.set(n.k, [n.k]);
+        } else if (n.ty === 'column' || n.ty === 'button') {
+            own.set(n.k, accessLeafLevels(submenuId).filter((level) => level !== 'solo-ver').map((level) => `${n.k}/${level}`));
+        } else if (n.ty === 'icon') {
+            own.set(n.k, NOTIFY_ICON_IDS.includes(submenuId.split('/').pop()) ? [`${n.k}/notificar`] : [n.k]);
+        } else if (!accessChildrenOf(n.k).length) {
+            own.set(n.k, [n.k]);
+        }
+    });
+    const leavesUnder = (key, out) => {
+        (own.get(key) || []).forEach((k) => out.push(k));
+        accessChildrenOf(key).forEach((child) => leavesUnder(child.k, out));
+        return out;
+    };
+    // Una fila por pantalla (la de más afuera: las anidadas cuentan dentro de su pantalla) con su camino Departamento › Área › Apartado, para «Comparar giros».
+    const rows = [];
+    catalog.nodes.forEach((n) => {
+        if (n.ty !== 'pantalla') return;
+        for (let k = n.p; k; k = (catalog.index.get(k) || {}).p) {
+            if ((catalog.index.get(k) || {}).ty === 'pantalla') return;
+        }
+        const path = [];
+        for (let k = n.p; k; k = (catalog.index.get(k) || {}).p) {
+            const parent = catalog.index.get(k);
+            if (!parent) break;
+            if (parent.ty === 'department' || parent.ty === 'area' || parent.ty === 'apartado') path.unshift({ ty: parent.ty, sectionId: parseAccessKey(k).sectionId, l: parent.l || '', lp: parent.lp || null });
+        }
+        rows.push({ k: n.k, l: n.l || '', lp: n.lp || null, path, leaves: leavesUnder(n.k, []) });
+    });
+    const allLeaves = [];
+    own.forEach((leaves) => leaves.forEach((k) => allLeaves.push(k)));
+    giroLeafIndexCache = { rows, allLeaves, leafSet: new Set(allLeaves) };
+    return giroLeafIndexCache;
+}
+// Las hojas que cuentan (Estatus distinto de Inhabilitado) según los Estatus del Árbol Maestro de este momento. Se recuerda la última respuesta mientras los Estatus no cambien.
+let giroUniverseCache = { signature: null, set: null };
+function getGiroUniverse() {
+    const statuses = getMasterPermissionStatuses().filter((r) => r.status && r.status !== 'habilitado');
+    const signature = JSON.stringify(statuses.map((r) => [r.sectionId, r.itemId, r.submenuId, r.status]).sort());
+    if (giroUniverseCache.signature === signature) return giroUniverseCache.set;
+    const overrides = buildMasterStatusOverrideMap(statuses);
+    const set = new Set();
+    buildGiroLeafIndex().allLeaves.forEach((k) => {
+        const t = parseAccessKey(k);
+        if (resolveMasterNodeStatus(t.sectionId, t.itemId, t.submenuId, overrides) !== 'inhabilitado') set.add(k);
+    });
+    giroUniverseCache = { signature, set };
+    return set;
+}
+// Las hojas de Web que un giro tiene marcadas (las de App, con el sufijo #app, se guardan junto a ellas pero no son una columna aparte).
+function giroWebLeafSet(sectorId) {
+    const leafSet = buildGiroLeafIndex().leafSet;
+    const out = new Set();
+    getSectorGrants(sectorId).forEach((g) => {
+        const key = `${g.sectionId}::${g.itemId || ''}::${g.submenuId || ''}`;
+        if (leafSet.has(key)) out.add(key);
+    });
+    return out;
+}
+// { [id]: { assigned, total } } -- «N de M accesos» de cada giro: las hojas con Estatus que cuentan que el giro tiene marcadas, contra todas las que cuentan.
+function getGiroAssignedCounts(sectorIds) {
+    const universe = getGiroUniverse();
+    const out = {};
+    (sectorIds || []).forEach((id) => {
+        let assigned = 0;
+        giroWebLeafSet(id).forEach((k) => { if (universe.has(k)) assigned += 1; });
+        // any: ¿tiene el giro ALGO marcado (aunque ya no cuente por Estatus)? Decide si todavía se puede «empezar copiando de otro giro».
+        out[id] = { assigned, total: universe.size, any: getSectorGrants(id).length > 0 };
+    });
+    return out;
+}
+const giroGrantKey = (g) => `${g.sectionId}::${g.itemId || ''}::${g.submenuId || ''}`;
+// Guarda de una sola vez lo que el Árbol Maestro cambió en las columnas de varios giros: por cada giro reemplaza sus grants (ya con el mínimo de «Relación de Accesos» agregado por quien llama), deja un renglón en el historial del giro
+// (business_sector_changes) y, por cada hoja de Web que entró o salió, un renglón en el historial de esa fila del Árbol Maestro (campo «giro»). Todo en una sola transacción: o entran todos los giros o ninguno.
+// changes: [{ sectorId, sectorName, grants: [{ sectionId, itemId, submenuId }] }]. Regresa, por giro, cuántos accesos entraron y salieron.
+function applyGiroColumnChanges(changes, changedBy) {
+    const leafSet = buildGiroLeafIndex().leafSet;
+    const apply = db.transaction((list) => list.map((change) => {
+        const beforeKeys = new Set(getSectorGrants(change.sectorId).map(giroGrantKey));
+        const afterGrants = [];
+        const seen = new Set();
+        change.grants.forEach((g) => { const key = giroGrantKey(g); if (!seen.has(key)) { seen.add(key); afterGrants.push(g); } });
+        const added = [...seen].filter((k) => !beforeKeys.has(k));
+        const removed = [...beforeKeys].filter((k) => !seen.has(k));
+        if (!added.length && !removed.length) return { sectorId: change.sectorId, added: 0, removed: 0 };
+        setSectorGrants(change.sectorId, afterGrants);
+        const webLeaves = (keys) => keys.filter((k) => leafSet.has(k));
+        const beforeLeafCount = webLeaves([...beforeKeys]).length;
+        const afterLeafCount = webLeaves([...seen]).length;
+        const addedLeaves = webLeaves(added);
+        const removedLeaves = webLeaves(removed);
+        logBusinessSectorChange({
+            businessSectorId: change.sectorId, action: 'update', fieldKey: 'admin.businessSectorGrants',
+            oldValue: String(beforeLeafCount), newValue: `${afterLeafCount} (+${addedLeaves.length} −${removedLeaves.length})`, changedBy,
+        });
+        addedLeaves.forEach((k) => logMasterPermissionChange(k, 'giro', null, change.sectorName, changedBy));
+        removedLeaves.forEach((k) => logMasterPermissionChange(k, 'giro', change.sectorName, null, changedBy));
+        return { sectorId: change.sectorId, added: added.length, removed: removed.length, addedLeaves: addedLeaves.length, removedLeaves: removedLeaves.length };
+    }));
+    return apply(changes);
+}
+// «Comparar giros»: por cada pantalla con hojas que cuentan, cuántas de ellas tiene cada giro. state 0 = ninguna, 1 = una parte, 2 = todas.
+function compareGiroGrants(sectorIds) {
+    const universe = getGiroUniverse();
+    const sets = sectorIds.map((id) => giroWebLeafSet(id));
+    const rows = [];
+    buildGiroLeafIndex().rows.forEach((row) => {
+        const leaves = row.leaves.filter((k) => universe.has(k));
+        if (!leaves.length) return;
+        const have = sets.map((set) => leaves.reduce((n, k) => n + (set.has(k) ? 1 : 0), 0));
+        rows.push({ k: row.k, l: row.l, lp: row.lp, path: row.path, total: leaves.length, have, states: have.map((n) => (n === 0 ? 0 : (n === leaves.length ? 2 : 1))) });
+    });
+    return rows;
+}
+// ---------------------------------------------------------------------------
 // Relación de Accesos para PERSONAS (puestos y usuarios; Daniel, 2026-11-19, «Sí a las recomendaciones»). En el Giro y el Plan lo mínimo entra con todos los niveles porque ahí solo se define qué se puede contratar; a una PERSONA no se le da de más:
 //   · solo cuenta el mínimo que está en la MISMA pantalla del acceso (su botón, su columna): lo de otra pantalla (p. ej. la bandeja de TI de «Pedir alta») se queda como recomendación, no se le da a la persona sola;
 //   · una columna o botón marcado como mínimo entra con «Ver y operar» (nunca Autorizar, Eliminar ni Notificar: esos los marca el administrador a mano); un contenedor (grupo, pantalla) marcado como mínimo entra solo con «Solo ver» en cada columna y botón;
@@ -26241,6 +26370,12 @@ module.exports = {
     getSaasTableChanges,
     logSaasTableChange,
     buildAccessCatalog,
+    buildGiroLeafIndex,
+    getGiroUniverse,
+    getGiroAssignedCounts,
+    compareGiroGrants,
+    applyGiroColumnChanges,
+    logMasterPermissionChange,
     listAccessRelations,
     validateAccessRelations,
     setAccessRelations,

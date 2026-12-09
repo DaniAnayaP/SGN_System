@@ -283,7 +283,7 @@
     // alone by every other caller (undefined here, unchanged behavior).
     // 'main' (Inicio/Tablero/Administración del Negocio -- core navigation,
     // not a Giro/Plan-facing "Departamento") is never reordered by this.
-    function create(container, { allowedSectionIds = null, costCenters = [], readOnly = false, enabledModuleKeys = null, showAppTab = false, statusMode = false, order = null, classOverrides = null, grantMode = null, masterGate = null, masterCosts = null, grantOrderMode = false, departmentOrder = null, areaOrder = null, apartadoOrder = null, pantallaOrder = null, columnOrder = null, costCurrency = 'MXN', controlGrants = null, onColorRequested = null, describeColorId = null, classificationEditor = null, grantLimits = null, accessRules = null, personAccessRules = null, platformStyle = 'checkbox', statusNested = false } = {}) {
+    function create(container, { allowedSectionIds = null, costCenters = [], readOnly = false, enabledModuleKeys = null, showAppTab = false, statusMode = false, order = null, classOverrides = null, grantMode = null, masterGate = null, masterCosts = null, grantOrderMode = false, departmentOrder = null, areaOrder = null, apartadoOrder = null, pantallaOrder = null, columnOrder = null, costCurrency = 'MXN', controlGrants = null, onColorRequested = null, describeColorId = null, classificationEditor = null, grantLimits = null, accessRules = null, personAccessRules = null, platformStyle = 'checkbox', statusNested = false, giroColumns = null } = {}) {
         // Shown inside every $ Web/$ App input (see buildCostInput below) --
         // purely a label, never affects the number stored/sent; the caller
         // (Admin-ArbolMaestro.js) is the one that actually knows/persists
@@ -2694,6 +2694,8 @@
                 }
                 // statusNested: ya no hace falta «Aplicar a anidados»; tocar el Estatus de un nivel cambia todo lo de adentro (ver el bloque «Estatus anidado»).
                 if (!nestedStatusStyle) controls.appendChild(statusNestCell);
+                // Columnas de Giros (pieza G): un círculo por giro activo, entre Estatus y «En Web» (solo el Árbol Maestro Web las pide).
+                if (giroState && nestedStatusStyle) controls.appendChild(buildGiroCells(key));
                 // Fixed-width cell (matches perm-tree-mstatus-header-
                 // platforms exactly) instead of letting the two platform
                 // groups just sit at whatever width their own content
@@ -3354,7 +3356,7 @@
             // reasoning) + ~3rem of slack for gaps/padding/the select's own
             // native dropdown arrow -- everything Estatus always shares its
             // line with.
-            const fixedNeighbors = labelColWidth + (13 * rootFontPx) + (2.2 * rootFontPx) + ((nestedStatusStyle ? 0 : 1.4) * rootFontPx) + (3 * rootFontPx);
+            const fixedNeighbors = labelColWidth + (13 * rootFontPx) + (2.2 * rootFontPx) + ((nestedStatusStyle ? 0 : 1.4) * rootFontPx) + (3 * rootFontPx) + (giroBlockWidthRem() * rootFontPx);
             const available = Math.max(treeRoot.clientWidth - fixedNeighbors, 0);
 
             let step = 0;
@@ -3492,17 +3494,23 @@
             const rows = Array.from(treeRoot.querySelectorAll('.perm-tree-row'));
             if (!rows.length) return;
             const treeRect = treeRoot.getBoundingClientRect();
+            const scrollLeft = treeRoot.scrollLeft;
+            const scrollTop = treeRoot.scrollTop;
             const depthOf = (row) => {
                 const cls = Array.from(row.classList).find((c) => c.startsWith('perm-tree-depth-'));
                 return cls ? parseInt(cls.replace('perm-tree-depth-', ''), 10) : 0;
             };
+            // Primero se LEE todo (posiciones de las filas y de sus anclas) y después se dibujan las líneas: intercalar lecturas con cada línea nueva obligaba al navegador a
+            // recalcular el diseño una vez por línea (con ~350 filas abiertas tardaba ~17 s y con ~1 400, más de 2 minutos). Mismo resultado, un solo cálculo.
+            const depths = rows.map(depthOf);
+            const guides = [];
             rows.forEach((row, i) => {
                 const toggle = row.querySelector('.perm-tree-toggle');
                 if (!toggle || toggle.getAttribute('aria-expanded') !== 'true') return;
-                const depth = depthOf(row);
+                const depth = depths[i];
                 let lastChild = null;
                 for (let j = i + 1; j < rows.length; j += 1) {
-                    if (depthOf(rows[j]) <= depth) break;
+                    if (depths[j] <= depth) break;
                     lastChild = rows[j];
                 }
                 if (!lastChild) return;
@@ -3516,12 +3524,19 @@
                 // one whole depth's own indent step). Falls back to the
                 // toggle when there's no grip (Departamento/'main' rows).
                 const anchor = row.querySelector('.perm-tree-drag-handle') || toggle;
-                const anchorRect = anchor.getBoundingClientRect();
+                const rowBottom = row.getBoundingClientRect().bottom;
+                guides.push({
+                    left: `${anchor.getBoundingClientRect().left - treeRect.left - 4 + scrollLeft}px`,
+                    top: `${rowBottom - treeRect.top + scrollTop}px`,
+                    height: `${lastChild.getBoundingClientRect().bottom - rowBottom}px`,
+                });
+            });
+            guides.forEach((spec) => {
                 const guide = document.createElement('div');
                 guide.className = 'perm-tree-nest-guide';
-                guide.style.left = `${anchorRect.left - treeRect.left - 4 + treeRoot.scrollLeft}px`;
-                guide.style.top = `${row.getBoundingClientRect().bottom - treeRect.top + treeRoot.scrollTop}px`;
-                guide.style.height = `${lastChild.getBoundingClientRect().bottom - row.getBoundingClientRect().bottom}px`;
+                guide.style.left = spec.left;
+                guide.style.top = spec.top;
+                guide.style.height = spec.height;
                 treeRoot.appendChild(guide);
             });
         }
@@ -3805,6 +3820,402 @@
                 col.className = `perm-tree-pf-col perm-tree-pf-col-${platform}`;
                 col.appendChild(buildPlatformMarker(key, platform));
                 return col;
+            });
+        }
+
+        // ── Columnas de GIROS (opción giroColumns; pieza G, Daniel 2026-12-09, «Sí a las recomendaciones») ────────────────────────────────────
+        // Solo el Árbol Maestro la pide. Entre Estatus y «En Web» aparece un bloque con una columna por giro ACTIVO: un círculo en cada acceso (hoja) que dice si ese giro lo trae y, en
+        // Departamento, Área, Apartado, Pantalla..., el resumen de lo que hay debajo (✓ todo, − una parte, vacío nada); tocar uno de esos ofrece «Marcar todo lo de abajo» o «Quitar todo lo de abajo».
+        // La pertenencia NO es un dato nuevo: vive en sector_grants (la misma que el árbol «Accesos Globales» del giro), así que las hojas son las MISMAS de ese árbol (los nodos sin hijos de
+        // statusChildrenMap: niveles de cada columna y botón, iconos, pantallas sin nada adentro) y las llaves de App (#app) se conservan junto a su hoja. Un acceso Inhabilitado no cuenta en los
+        // resúmenes ni en «sin giro» (se puede marcar suelto, no con «todo lo de abajo»); el Estatus del Maestro sigue mandando: marcado pero no habilitado se ve punteado y no se entrega.
+        // giroColumns = { giros: [{ id, name, icon }], keys: { [id]: ['sección::área::ruta', ...] }, editable, storageKey, onChange(resumen) }
+        let giroState = null;
+        const GIRO_CELL_REM = 2.4; // ancho de la columna de cada giro, igual en el encabezado y en cada fila
+        const GIRO_WINDOW_MAX = 5; // giros que se ven a la vez; con más, el bloque se desplaza por dentro (flechas) y el encabezado queda fijo
+        const GIRO_COLLAPSED_REM = 2.2;
+        const GIRO_LEVEL_IDS = new Set(ALL_COLUMN_STATUS_LEVELS.map((level) => level.id));
+        function initGiroState(options) {
+            const giros = ((options && options.giros) || []).filter((giro) => giro && giro.id != null);
+            if (!giros.length) { giroState = null; return; }
+            const sets = new Map();
+            const baseline = new Map();
+            giros.forEach((giro) => {
+                const keys = (options.keys && options.keys[giro.id]) || [];
+                sets.set(giro.id, new Set(keys));
+                baseline.set(giro.id, new Set(keys));
+            });
+            let collapsed = false;
+            try { collapsed = !!(options.storageKey && window.localStorage.getItem(options.storageKey) === '1'); } catch { /* sin almacenamiento: queda abierto */ }
+            giroState = {
+                giros, sets, baseline, collapsed, offset: 0, rollup: null, arrows: [],
+                editable: options.editable !== false && !readOnly,
+                storageKey: options.storageKey || null,
+                onChange: typeof options.onChange === 'function' ? options.onChange : null,
+                view: { onlyGiroId: null, unassigned: false },
+            };
+        }
+        // Lo sintético del Maestro (Empresa > Sucursal > Centro de Costos) no es un acceso que se entregue: no lleva círculos.
+        function giroApplies(key) { return !key.startsWith('org-empresa::'); }
+        // Una columna, un botón o un icono con «notificar»: sus hijos son solo niveles; tocar su círculo marca o quita todos de un solo toque (como el semáforo del árbol del giro).
+        function isGiroLevelParent(key) {
+            const kids = statusChildrenMap.get(key) || [];
+            return kids.length > 0 && kids.every((childKey) => GIRO_LEVEL_IDS.has(childKey.split('/').pop()));
+        }
+        function giroBlockWidthRem() {
+            if (!giroState) return 0;
+            return giroState.collapsed ? GIRO_COLLAPSED_REM : Math.min(giroState.giros.length, GIRO_WINDOW_MAX) * GIRO_CELL_REM;
+        }
+        // Una pasada por todo el árbol (en cada render) que deja, por fila y por giro, [con giro (cuentan), con giro (todas), por marcar, por quitar] y por fila: cuántas hojas cuentan y cuántas no
+        // tienen ningún giro. Así pintar cada círculo es leer un número, sin recorrer lo de abajo una vez por fila.
+        function rebuildGiroRollup() {
+            if (!giroState) return;
+            const eff = getStatusView().eff;
+            const giros = giroState.giros;
+            const sets = giros.map((giro) => giroState.sets.get(giro.id));
+            const bases = giros.map((giro) => giroState.baseline.get(giro.id));
+            const total = new Map();
+            const unassigned = new Map();
+            const per = giros.map(() => new Map());
+            const visit = (key) => {
+                const kids = statusChildrenMap.get(key) || [];
+                const out = { t: 0, u: 0, acc: giros.map(() => [0, 0, 0, 0]) };
+                if (!kids.length) {
+                    const counts = eff.get(key) !== 'inhabilitado';
+                    let any = false;
+                    for (let i = 0; i < giros.length; i += 1) {
+                        const has = sets[i].has(key);
+                        const was = bases[i].has(key);
+                        if (has) { any = true; out.acc[i][1] = 1; if (counts) out.acc[i][0] = 1; }
+                        if (has && !was) out.acc[i][2] = 1;
+                        if (!has && was) out.acc[i][3] = 1;
+                    }
+                    if (counts) { out.t = 1; if (!any) out.u = 1; }
+                } else {
+                    kids.forEach((childKey) => {
+                        const child = visit(childKey);
+                        out.t += child.t;
+                        out.u += child.u;
+                        for (let i = 0; i < giros.length; i += 1) for (let j = 0; j < 4; j += 1) out.acc[i][j] += child.acc[i][j];
+                    });
+                }
+                total.set(key, out.t);
+                unassigned.set(key, out.u);
+                for (let i = 0; i < giros.length; i += 1) per[i].set(key, out.acc[i]);
+                return out;
+            };
+            let unassignedTotal = 0;
+            sectionsData.forEach((section) => {
+                const sectionKey = keyOf(section.id, null, null);
+                if (giroApplies(sectionKey)) unassignedTotal += visit(sectionKey).u;
+            });
+            giroState.rollup = { total, unassigned, per, unassignedTotal };
+            if (giroState.onChange) giroState.onChange(giroSummary());
+        }
+        function giroChangedIds() {
+            if (!giroState) return [];
+            return giroState.giros.filter((giro) => {
+                const now = giroState.sets.get(giro.id);
+                const was = giroState.baseline.get(giro.id);
+                return now.size !== was.size || Array.from(now).some((k) => !was.has(k));
+            }).map((giro) => giro.id);
+        }
+        function giroSummary() {
+            return { unassigned: giroState && giroState.rollup ? giroState.rollup.unassignedTotal : 0, changedGiros: giroChangedIds().length, collapsed: !!(giroState && giroState.collapsed) };
+        }
+        // Qué dice el círculo de ese giro en esa fila: s = 'on' | 'off' | 'mix' | 'lock', y los conteos de lo de abajo.
+        function giroCellInfo(key, i) {
+            const rollup = giroState.rollup;
+            const acc = (rollup && rollup.per[i].get(key)) || [0, 0, 0, 0];
+            const total = (rollup && rollup.total.get(key)) || 0;
+            const group = hasStatusChildren(key);
+            const info = { group, total, done: acc[0], any: acc[1], adds: acc[2], dels: acc[3], s: 'off' };
+            if (!group) {
+                info.s = acc[1] > 0 ? 'on' : 'off';
+                info.status = getStatusView().eff.get(key) || DEFAULT_STATUS;
+            } else if (!total) {
+                info.s = acc[1] > 0 ? 'mix' : 'lock';
+            } else if (acc[0] === total) {
+                info.s = 'on';
+            } else {
+                info.s = acc[0] > 0 || acc[1] > 0 ? 'mix' : 'off';
+            }
+            return info;
+        }
+        function giroViewHides(key) {
+            if (!giroState || !giroState.rollup) return false;
+            const { view, rollup, giros } = giroState;
+            if (!rollup.total.has(key)) return false; // una llave que el árbol no conoce (contenedor sin fila propia) no se esconde: sus hijas se filtran solas
+            if (view.onlyGiroId != null) {
+                const i = giros.findIndex((giro) => giro.id === view.onlyGiroId);
+                return i >= 0 ? !((rollup.per[i].get(key) || [0, 0])[1] > 0) : false;
+            }
+            if (view.unassigned) return !(rollup.unassigned.get(key) > 0);
+            return false;
+        }
+        // ¿Esta fila no se pinta? Reorden Personalizado deja solo lo que el giro ya usa; las vistas de giros («Ver solo el giro», «sin giro») dejan solo lo que toca. Mismo lugar, mismo mecanismo.
+        function rowFilteredOut(key) {
+            if (grantOrderMode) return !subtreeHasGrant(key);
+            return giroViewHides(key);
+        }
+        function notifyGiroChange() {
+            renderStatusTree();
+        }
+        // Abre los Departamentos, Áreas y Apartados (sin dibujar): el detalle de cada pantalla (columnas, botones, iconos) se queda cerrado.
+        function expandToApartados() {
+            sectionsData.forEach((section) => {
+                expandedSections.add(section.id);
+                expandedItems.add(`general::${section.id}`);
+                expandedItems.add(`nav-icons::${section.id}`);
+                section.items.forEach((item) => {
+                    expandedItems.add(`${section.id}::${item.id}`);
+                    (item.submenu || []).forEach((sm) => expandedItems.add(`${section.id}::${item.id}::${sm.id}`));
+                });
+            });
+        }
+        // Marca o quita hojas en la columna de un giro. Al quitar una rama también se van las llaves sueltas de adentro que no son hoja (la tupla de la pantalla, los «solo ver»); al marcarla no se agrega
+        // lo Inhabilitado (se puede marcar suelto, no con «todo lo de abajo»). Devuelve cuántos Inhabilitados se dejaron sin marcar.
+        function setGiroLeaves(i, rootKey, leaves, turnOn, fromGroup) {
+            const set = giroState.sets.get(giroState.giros[i].id);
+            const eff = getStatusView().eff;
+            let skipped = 0;
+            leaves.forEach((leaf) => {
+                if (turnOn) {
+                    if (fromGroup && eff.get(leaf) === 'inhabilitado') { skipped += 1; return; }
+                    set.add(leaf);
+                } else {
+                    set.delete(leaf);
+                    set.delete(leaf + APP_SUFFIX);
+                }
+            });
+            if (!turnOn && fromGroup) {
+                const nodes = new Set([rootKey, ...collectDescendantStatusKeys(rootKey)]);
+                Array.from(set).forEach((k) => {
+                    const base = k.endsWith(APP_SUFFIX) ? k.slice(0, -APP_SUFFIX.length) : k;
+                    if (nodes.has(base) || (base.endsWith('/solo-ver') && nodes.has(base.slice(0, -'/solo-ver'.length)))) set.delete(k);
+                });
+            }
+            return skipped;
+        }
+        function applyGiroToggle(i, key, turnOn, fromGroup) {
+            const leaves = hasStatusChildren(key) ? collectLeafStatusKeys(key) : [key];
+            const skipped = setGiroLeaves(i, key, leaves, turnOn, fromGroup);
+            notifyGiroChange();
+            if (skipped) showGiroToast(t('admin.giroColSkippedOff', { count: String(skipped) }));
+        }
+        let giroMenuEl = null;
+        let giroMenuCleanup = null;
+        function closeGiroMenu() {
+            if (giroMenuEl) giroMenuEl.remove();
+            giroMenuEl = null;
+            if (giroMenuCleanup) giroMenuCleanup();
+            giroMenuCleanup = null;
+        }
+        // «Marcar todo lo de abajo» / «Quitar todo lo de abajo» de un Departamento, Área, Apartado, Pantalla o grupo, para ese giro.
+        function openGiroMenu(anchor, i, key) {
+            closeGiroMenu();
+            const giro = giroState.giros[i];
+            const info = giroCellInfo(key, i);
+            const menu = document.createElement('div');
+            menu.className = 'perm-tree-giro-menu';
+            menu.setAttribute('role', 'menu');
+            const title = document.createElement('div');
+            title.className = 'perm-tree-giro-menu-title';
+            title.textContent = giro.name;
+            menu.appendChild(title);
+            const addOption = (labelKey, countKey, count, turnOn) => {
+                const option = document.createElement('button');
+                option.type = 'button';
+                option.className = 'perm-tree-giro-menu-option';
+                option.setAttribute('role', 'menuitem');
+                option.disabled = count <= 0;
+                const label = document.createElement('span');
+                label.textContent = t(labelKey);
+                const hint = document.createElement('small');
+                hint.textContent = t(countKey, { count: String(count) });
+                option.append(label, hint);
+                option.addEventListener('click', () => { closeGiroMenu(); applyGiroToggle(i, key, turnOn, true); });
+                menu.appendChild(option);
+            };
+            addOption('admin.giroColMenuMark', 'admin.giroColMenuMarkCount', Math.max(0, info.total - info.done), true);
+            addOption('admin.giroColMenuClear', 'admin.giroColMenuClearCount', info.any, false);
+            document.body.appendChild(menu);
+            const rect = anchor.getBoundingClientRect();
+            const width = menu.offsetWidth;
+            menu.style.left = `${Math.max(8, Math.min(rect.left + (rect.width / 2) - (width / 2), window.innerWidth - width - 8))}px`;
+            const below = rect.bottom + 6;
+            menu.style.top = `${below + menu.offsetHeight > window.innerHeight - 8 ? Math.max(8, rect.top - menu.offsetHeight - 6) : below}px`;
+            giroMenuEl = menu;
+            const onOutside = (event) => { if (!menu.contains(event.target)) closeGiroMenu(); };
+            const onKey = (event) => { if (event.key === 'Escape') closeGiroMenu(); };
+            // el clic que abrió el menú todavía está subiendo: se escucha desde el siguiente turno
+            const timer = setTimeout(() => document.addEventListener('mousedown', onOutside, true), 0);
+            document.addEventListener('keydown', onKey, true);
+            window.addEventListener('scroll', closeGiroMenu, true);
+            giroMenuCleanup = () => {
+                clearTimeout(timer);
+                document.removeEventListener('mousedown', onOutside, true);
+                document.removeEventListener('keydown', onKey, true);
+                window.removeEventListener('scroll', closeGiroMenu, true);
+            };
+            const first = menu.querySelector('button:not(:disabled)');
+            if (first) first.focus();
+        }
+        function onGiroDotClick(btn, i, key) {
+            if (!giroState.editable) return;
+            if (!hasStatusChildren(key)) {
+                applyGiroToggle(i, key, !giroState.sets.get(giroState.giros[i].id).has(key), false);
+                return;
+            }
+            if (isGiroLevelParent(key)) {
+                applyGiroToggle(i, key, giroCellInfo(key, i).s !== 'on', true);
+                return;
+            }
+            openGiroMenu(btn, i, key);
+        }
+        function buildGiroDot(key, i) {
+            const giro = giroState.giros[i];
+            const info = giroCellInfo(key, i);
+            const params = { giro: giro.name, done: String(info.done), total: String(info.total), count: String(info.total) };
+            let title;
+            if (!info.group) title = t(info.s === 'on' ? 'admin.giroColLeafOn' : 'admin.giroColLeafOff', params);
+            else if (info.s === 'lock') title = t('admin.giroColLock', params);
+            else if (info.s === 'on') title = t('admin.giroColGroupOn', params);
+            else if (info.s === 'mix') title = t(isGiroLevelParent(key) ? 'admin.giroColGroupMixDirect' : 'admin.giroColGroupMix', params);
+            else title = t('admin.giroColGroupOff', params);
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `perm-tree-pf-mk perm-tree-pf-mk-${info.s} perm-tree-giro-dot`;
+            if (!info.group && info.status && info.status !== DEFAULT_STATUS) {
+                btn.classList.add('perm-tree-giro-held');
+                const opt = STATUS_OPTIONS.find((o) => o.value === info.status);
+                title += ` ${t('admin.giroColHeld', { status: opt ? t(opt.labelKey) : info.status })}`;
+            }
+            if (info.adds && info.dels) { btn.classList.add('perm-tree-pf-pend-mixed'); title += ` ${t('admin.masterTreePfPendMix')}`; }
+            else if (info.adds) { btn.classList.add('perm-tree-pf-pend-added'); title += ` ${t('admin.masterTreePfPendAdd')}`; }
+            else if (info.dels) { btn.classList.add('perm-tree-pf-pend-removed'); title += ` ${t('admin.masterTreePfPendDel')}`; }
+            if (!giroState.editable) title += ` ${t('admin.giroColReadOnly')}`;
+            let icon = MARKER_ICONS.plus;
+            if (info.s === 'lock') icon = MARKER_ICONS.lock;
+            else if (info.s === 'mix') icon = MARKER_ICONS.minus;
+            else if (info.s === 'on') icon = MARKER_ICONS.check;
+            btn.innerHTML = icon;
+            btn.title = title;
+            btn.setAttribute('aria-label', title);
+            btn.setAttribute('role', 'checkbox');
+            btn.setAttribute('aria-checked', info.s === 'on' ? 'true' : (info.s === 'mix' ? 'mixed' : 'false'));
+            btn.setAttribute('data-help-key', 'masterTreeGiroDot');
+            btn.setAttribute('data-giro-id', String(giro.id));
+            btn.setAttribute('data-giro-key', key);
+            btn.disabled = !giroState.editable || info.s === 'lock';
+            btn.addEventListener('click', () => onGiroDotClick(btn, i, key));
+            return btn;
+        }
+        function giroTrackTransform() { return `translateX(${-giroState.offset * GIRO_CELL_REM}rem)`; }
+        // La celda de giros de una fila (mismo ancho que el encabezado). Plegado: una celda vacía del ancho del botón del encabezado.
+        function buildGiroCells(key) {
+            const wrap = document.createElement('div');
+            wrap.className = 'perm-tree-giro-cells';
+            wrap.style.width = `${giroBlockWidthRem()}rem`;
+            if (giroState.collapsed) {
+                wrap.classList.add('perm-tree-giro-cells-collapsed');
+                return wrap;
+            }
+            const track = document.createElement('div');
+            track.className = 'perm-tree-giro-track';
+            track.style.transform = giroTrackTransform();
+            giroState.giros.forEach((giro, i) => {
+                const cell = document.createElement('div');
+                cell.className = 'perm-tree-giro-cell';
+                if (giroApplies(key)) cell.appendChild(buildGiroDot(key, i));
+                track.appendChild(cell);
+            });
+            wrap.appendChild(track);
+            return wrap;
+        }
+        function updateGiroArrows() {
+            if (!giroState) return;
+            const max = Math.max(0, giroState.giros.length - GIRO_WINDOW_MAX);
+            giroState.arrows.forEach((arrow) => { arrow.disabled = arrow.dataset.dir === 'prev' ? giroState.offset <= 0 : giroState.offset >= max; });
+        }
+        function shiftGiroWindow(delta) {
+            const max = Math.max(0, giroState.giros.length - GIRO_WINDOW_MAX);
+            giroState.offset = Math.min(max, Math.max(0, giroState.offset + delta));
+            treeRoot.querySelectorAll('.perm-tree-giro-track').forEach((el) => { el.style.transform = giroTrackTransform(); });
+            updateGiroArrows();
+        }
+        function setGiroCollapsed(value) {
+            if (!giroState) return;
+            giroState.collapsed = !!value;
+            closeGiroMenu();
+            try { if (giroState.storageKey) window.localStorage.setItem(giroState.storageKey, giroState.collapsed ? '1' : '0'); } catch { /* sin almacenamiento: solo vale en esta pantalla */ }
+            renderStatusTree();
+        }
+        // El encabezado del bloque: ícono + nombre corto de cada giro (el nombre completo en el tooltip), fijos arriba mientras la tabla se desplaza. Plegado: un solo botón para volver a abrirlo.
+        function buildGiroHeadBlock() {
+            const block = document.createElement('div');
+            block.className = 'perm-tree-mstatus-header-col perm-tree-giro-head';
+            block.style.width = `${giroBlockWidthRem()}rem`;
+            block.setAttribute('data-help-key', 'masterTreeGiroBlock');
+            giroState.arrows = [];
+            if (giroState.collapsed) {
+                block.classList.add('perm-tree-giro-head-collapsed');
+                const open = document.createElement('button');
+                open.type = 'button';
+                open.className = 'perm-tree-giro-head-expand';
+                open.title = t('admin.giroColExpand');
+                open.setAttribute('aria-label', t('admin.giroColExpand'));
+                open.innerHTML = '<i class="bx bx-briefcase-alt-2" aria-hidden="true"></i><i class="bx bx-chevron-right" aria-hidden="true"></i>';
+                open.addEventListener('click', () => setGiroCollapsed(false));
+                block.appendChild(open);
+                return block;
+            }
+            const viewport = document.createElement('div');
+            viewport.className = 'perm-tree-giro-viewport';
+            const track = document.createElement('div');
+            track.className = 'perm-tree-giro-track';
+            track.style.transform = giroTrackTransform();
+            giroState.giros.forEach((giro) => {
+                const cell = document.createElement('span');
+                cell.className = 'perm-tree-giro-head-cell';
+                const full = giro.typeName ? `${giro.name} · ${giro.typeName}` : giro.name;
+                cell.title = full;
+                cell.setAttribute('aria-label', full);
+                const icon = document.createElement('i');
+                icon.className = `bx ${giro.icon || 'bx-briefcase'}`;
+                icon.setAttribute('aria-hidden', 'true');
+                const name = document.createElement('span');
+                name.className = 'perm-tree-giro-head-name';
+                name.textContent = giro.name;
+                cell.append(icon, name);
+                track.appendChild(cell);
+            });
+            viewport.appendChild(track);
+            block.appendChild(viewport);
+            if (giroState.giros.length > GIRO_WINDOW_MAX) {
+                [['prev', 'bx-chevron-left', 'admin.giroColArrowPrev'], ['next', 'bx-chevron-right', 'admin.giroColArrowNext']].forEach(([dir, iconClass, labelKey]) => {
+                    const arrow = document.createElement('button');
+                    arrow.type = 'button';
+                    arrow.className = `perm-tree-giro-arrow perm-tree-giro-arrow-${dir}`;
+                    arrow.dataset.dir = dir;
+                    arrow.title = t(labelKey);
+                    arrow.setAttribute('aria-label', t(labelKey));
+                    arrow.innerHTML = `<i class="bx ${iconClass}" aria-hidden="true"></i>`;
+                    arrow.addEventListener('click', () => shiftGiroWindow(dir === 'prev' ? -1 : 1));
+                    giroState.arrows.push(arrow);
+                    block.appendChild(arrow);
+                });
+                updateGiroArrows();
+            }
+            return block;
+        }
+        // Lo que cambió en las columnas desde lo último cargado o guardado: por giro, las llaves que entraron y las que salieron (todas, también las de App y las sueltas).
+        function getGiroChanges() {
+            if (!giroState) return [];
+            return giroState.giros.filter((giro) => giroChangedIds().includes(giro.id)).map((giro) => {
+                const now = giroState.sets.get(giro.id);
+                const was = giroState.baseline.get(giro.id);
+                return { id: giro.id, name: giro.name, added: Array.from(now).filter((k) => !was.has(k)), removed: Array.from(was).filter((k) => !now.has(k)) };
             });
         }
 
@@ -4444,6 +4855,7 @@
             if (field === 'clasificacion') return t('admin.masterTreeHistoryFieldClassification');
             if (field === 'color') return t('admin.masterTreeHistoryFieldColor');
             if (field === 'textColor') return t('admin.masterTreeHistoryFieldTextColor');
+            if (field === 'giro') return t('admin.masterTreeHistoryFieldGiro');
             // A columna/acción row's own color pairs, "own"/"nested"
             // prefixed by the server (see getColumnColorChangeRows in
             // db.js): Encabezado vs Filas, then which of its two colors
@@ -4464,6 +4876,13 @@
                 return label && label !== key ? label : (v || t('menu.classNone'));
             };
             const none = t('menu.classNone');
+            if (entry.field === 'giro') {
+                // Pieza G: el acceso entró a (o salió de) un giro. La columna se pinta como HTML, así que el nombre del giro se escapa.
+                const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+                if (entry.newValue && !entry.oldValue) return esc(t('admin.masterTreeHistoryGiroAdded', { giro: entry.newValue }));
+                if (entry.oldValue && !entry.newValue) return esc(t('admin.masterTreeHistoryGiroRemoved', { giro: entry.oldValue }));
+                return `${esc(entry.oldValue || none)} → ${esc(entry.newValue || none)}`;
+            }
             if (entry.field === 'estatus') return `${statusLabel(entry.oldValue)} → ${statusLabel(entry.newValue)}`;
             if (entry.field === 'web' || entry.field === 'app') return `${bool(entry.oldValue)} → ${bool(entry.newValue)}`;
             if (/(^|\.)(color|textColor)$/.test(entry.field)) {
@@ -4856,7 +5275,7 @@
             const nestedTint = nestedColorTint(colKey);
             levels.forEach((level) => {
                 const levelKey = keyOf(section.id, item.id, `${base}/${level.id}`);
-                if (grantOrderMode && !subtreeHasGrant(levelKey)) return;
+                if (rowFilteredOut(levelKey)) return;
                 container.appendChild(statusRow(t(level.labelKey), depth + 1, levelKey, null, selfStateRollup(levelKey), null, ancestorLocked, null, null, levelClassificationCtx, nestedTint));
             });
         }
@@ -4889,7 +5308,7 @@
             if (!classExpanded) return;
             columns.forEach(({ col, base, structuralClsId }) => {
                 const colKey = keyOf(section.id, item.id, base);
-                if (grantOrderMode && !subtreeHasGrant(colKey)) return;
+                if (rowFilteredOut(colKey)) return;
                 renderStatusColumn(container, section, item, base, col, 6 + depthOffset, ancestorLocked, sm, subSm, cls, structuralClsId);
             });
         }
@@ -4922,7 +5341,7 @@
             botonesNode.submenu.forEach((btn) => {
                 const base = `${sm.id}/${subSm.id}/${botonesNode.id}/${btn.id}`;
                 const btnKey = keyOf(section.id, item.id, base);
-                if (grantOrderMode && !subtreeHasGrant(btnKey)) return;
+                if (rowFilteredOut(btnKey)) return;
                 renderStatusColumn(container, section, item, base, btn, 5 + depthOffset, ancestorLocked, sm, subSm, botonesNode, botonesNode.id);
             });
         }
@@ -4953,7 +5372,7 @@
                 }
                 group.columns.forEach(({ col: entry, base, structuralClsId }) => {
                     const entryKey = keyOf(section.id, item.id, base);
-                    if (grantOrderMode && !subtreeHasGrant(entryKey)) return;
+                    if (rowFilteredOut(entryKey)) return;
                     renderStatusColumn(container, section, item, base, entry, 5 + depthOffset, ancestorLocked, sm, subSm, null, structuralClsId);
                 });
             });
@@ -4978,7 +5397,7 @@
             if (!iconsExpanded) return;
             subSm.iconsSubmenu.forEach((icon) => {
                 const iconKey = keyOf(section.id, item.id, `${sm.id}/${subSm.id}/${icon.id}`);
-                if (grantOrderMode && !subtreeHasGrant(iconKey)) return;
+                if (rowFilteredOut(iconKey)) return;
                 // Vista Previa here shows the SAME real table this
                 // pantalla's own preview has, with only this one icon's
                 // toolbar -- see buildPreviewIconDemoWeb -- gated on the
@@ -4994,7 +5413,7 @@
                 container.appendChild(statusRow(t(icon.labelKey), 5 + depthOffset, iconKey, null, selfStateRollup(iconKey), null, ancestorLocked, null, previewInfo, buildLevelBadgeCtx('icono')));
                 if (ICON_NOTIFY_IDS.has(icon.id)) {
                     const iconNotifyKey = `${iconKey}/${ICON_NOTIFY.id}`;
-                    if (!(grantOrderMode && !subtreeHasGrant(iconNotifyKey))) {
+                    if (!rowFilteredOut(iconNotifyKey)) {
                         container.appendChild(statusRow(t(ICON_NOTIFY.labelKey), 6 + depthOffset, iconNotifyKey, null, selfStateRollup(iconNotifyKey), null, ancestorLocked, null, null, buildLevelBadgeCtx('icono')));
                     }
                 }
@@ -5100,7 +5519,8 @@
             // (often much wider) available width on their own.
             const controls = document.createElement('div');
             controls.className = 'perm-tree-mstatus-header-controls';
-            if (nestedStatusStyle) controls.append(classificationHeader, status, platforms, costWeb, costApp, navigate, history);
+            if (nestedStatusStyle && giroState) controls.append(classificationHeader, status, buildGiroHeadBlock(), platforms, costWeb, costApp, navigate, history);
+            else if (nestedStatusStyle) controls.append(classificationHeader, status, platforms, costWeb, costApp, navigate, history);
             else controls.append(classificationHeader, status, applyNestedStatusHeader, platforms, costWeb, costApp, navigate, history);
             header.append(spacer, label, controls);
             return header;
@@ -5598,6 +6018,8 @@
             // statusChildrenMap above; a no-op map read by nothing when
             // grantMode is off.
             if (grantMode) { giroGateBlockMap = buildGiroGateBlockMap(); recomputeAccessRules(false); }
+            // Columnas de Giros (pieza G): lo que dice cada círculo de resumen se calcula una vez por dibujo, de abajo hacia arriba.
+            if (giroState && nestedStatusStyle) rebuildGiroRollup();
             treeRoot.innerHTML = '';
             treeRoot.appendChild(buildStatusTreeHeader());
             sectionsData.forEach((section) => {
@@ -5611,7 +6033,7 @@
                 // subtreeHasGrant checks further down this same function
                 // and in renderStatusTableColumns/renderStatusClassification/
                 // renderStatusColumn/renderStatusIcons).
-                if (grantOrderMode && !subtreeHasGrant(sectionStateKey)) return;
+                if (rowFilteredOut(sectionStateKey)) return;
                 // Departamento has no screen of its own to try -- 'nav'
                 // preview instead shows how it looks as a navigation point
                 // (its own Áreas, see buildPreviewNavWeb/App), always
@@ -5661,7 +6083,7 @@
                 const generalKey = hasGeneralItems ? keyOf(section.id, '__general__', null) : null;
                 const generalTreeKey = `general::${section.id}`;
                 let generalChildrenVisible = false;
-                if (generalKey && !(grantOrderMode && !subtreeHasGrant(generalKey))) {
+                if (generalKey && !rowFilteredOut(generalKey)) {
                     const generalExpanded = (forceExpandAll || expandedItems.has(generalTreeKey));
                     treeRoot.appendChild(statusRow(t('sidebar.generalAccess'), 1, generalKey, {
                         expanded: generalExpanded,
@@ -5686,7 +6108,7 @@
                 const navIconsKey = hasNavIconItems ? keyOf(section.id, '__nav_icons__', null) : null;
                 const navIconsTreeKey = `nav-icons::${section.id}`;
                 let navIconsChildrenVisible = false;
-                if (navIconsKey && generalChildrenVisible && !(grantOrderMode && !subtreeHasGrant(navIconsKey))) {
+                if (navIconsKey && generalChildrenVisible && !rowFilteredOut(navIconsKey)) {
                     const navIconsExpanded = (forceExpandAll || expandedItems.has(navIconsTreeKey));
                     const navIconsRow = statusRow(t('menu.navIcons'), 2, navIconsKey, {
                         expanded: navIconsExpanded,
@@ -5715,7 +6137,7 @@
                     const itemExpanded = (forceExpandAll || expandedItems.has(itemKey));
                     const itemLeafKeys = hasSubmenu ? leafKeysUnder(section, item) : [];
                     const itemStateKey = keyOf(section.id, item.id, null);
-                    if (grantOrderMode && !subtreeHasGrant(itemStateKey)) return;
+                    if (rowFilteredOut(itemStateKey)) return;
                     // Only real áreas reorder (never Inicio/Panel/Tablero,
                     // and never anything under 'main' -- same GENERAL_ITEM_IDS
                     // exclusion sectionsData's own construction already
@@ -5785,7 +6207,7 @@
                     item.submenu.forEach((sm) => {
                         const hasSubSubmenu = !!(sm.submenu && sm.submenu.length);
                         const smStateKey = keyOf(section.id, item.id, sm.id);
-                        if (grantOrderMode && !subtreeHasGrant(smStateKey)) return;
+                        if (rowFilteredOut(smStateKey)) return;
                         const apartadoDragCtx = isRealArea ? { kind: 'apartado', id: sm.id, scope: apartadoScope, onDrop: (draggedId, targetId) => reorderApartados(section.id, item.id, draggedId, targetId) } : null;
                         // Same 'nav' idea one level deeper still -- an
                         // Apartado's own children are its Pantallas (a
@@ -5826,7 +6248,7 @@
                             const key = subSm.standalone
                                 ? keyOf(section.id, subSm.id, null)
                                 : keyOf(section.id, item.id, `${sm.id}/${subSm.id}`);
-                            if (grantOrderMode && !subtreeHasGrant(key)) return;
+                            if (rowFilteredOut(key)) return;
                             const subHasDetail = subSmHasDetail(subSm);
                             const subDetailKey = `subdetail::${section.id}::${item.id}::${sm.id}::${subSm.id}`;
                             const subDetailExpanded = expandedItems.has(subDetailKey);
@@ -5860,15 +6282,15 @@
                                 // comment for why Botones moved out of Tabla).
                                 const botonesNode = (subSm.submenu || []).find((e) => e.isClassification && e.id === 'class-botones');
                                 if (botonesNode && botonesNode.submenu && botonesNode.submenu.length
-                                    && (!grantOrderMode || subtreeHasGrant(keyOf(section.id, item.id, `${sm.id}/${subSm.id}/${botonesNode.id}`)))) {
+                                    && !rowFilteredOut(keyOf(section.id, item.id, `${sm.id}/${subSm.id}/${botonesNode.id}`))) {
                                     renderStatusButtons(treeRoot, section, item, sm, subSm, detailAncestorLocked, depthOffset);
                                 }
                                 if (subSm.iconsSubmenu && subSm.iconsSubmenu.length
-                                    && (!grantOrderMode || subtreeHasGrant(keyOf(section.id, item.id, `${sm.id}/${subSm.id}/__icons__`)))) {
+                                    && !rowFilteredOut(keyOf(section.id, item.id, `${sm.id}/${subSm.id}/__icons__`))) {
                                     renderStatusIcons(treeRoot, section, item, sm, subSm, detailAncestorLocked, depthOffset);
                                 }
                                 if (subSm.submenu && subSm.submenu.length
-                                    && (!grantOrderMode || subtreeHasGrant(keyOf(section.id, item.id, `${sm.id}/${subSm.id}/__table__`)))) {
+                                    && !rowFilteredOut(keyOf(section.id, item.id, `${sm.id}/${subSm.id}/__table__`))) {
                                     renderStatusTableColumns(treeRoot, section, item, sm, subSm, detailAncestorLocked, depthOffset);
                                 }
                             }
@@ -6388,6 +6810,9 @@
                     applyBaseline(initialGrants);
                     expandedSections = new Set();
                     expandedItems = new Set();
+                    // Columnas de Giros (pieza G): solo el Árbol Maestro Web las pide (opción giroColumns); sin ella, todo sigue exactamente igual.
+                    if (nestedStatusStyle && giroColumns) initGiroState(giroColumns);
+                    else giroState = null;
                     render();
                     // alignLabelColumnWidth measures each label on a canvas
                     // using getComputedStyle's OWN font string (e.g.
@@ -6767,6 +7192,62 @@
             // statusMode).
             setBaseline(rows) {
                 applyBaseline(rows);
+                if (statusMode) renderStatusTree();
+            },
+            // ── Columnas de Giros (pieza G) ─────────────────────────────────────────────────────────────────────────────────────────────────────
+            // Lo cambiado en las columnas de giros desde lo último cargado o guardado: [{ id, name, added: [llaves], removed: [llaves] }]. [] si no hay columnas.
+            getGiroChanges() { return getGiroChanges(); },
+            // Las llaves completas de cada giro ahora mismo ({ [id]: [llaves] }): lo que se manda a guardar.
+            getGiroKeys() {
+                const out = {};
+                if (giroState) giroState.giros.forEach((giro) => { out[giro.id] = Array.from(giroState.sets.get(giro.id)); });
+                return out;
+            },
+            // Después de guardar: las llaves que el servidor dejó de verdad (con lo auto-agregado) pasan a ser el «sin cambios».
+            setGiroBaseline(keys, giros) {
+                if (!giroState) return;
+                const list = Array.isArray(giros) && giros.length ? giros : giroState.giros;
+                const next = { ...giroColumns, giros: list, keys: keys || {}, editable: giroState.editable, storageKey: giroState.storageKey, onChange: giroState.onChange };
+                const { view, offset, collapsed } = giroState;
+                initGiroState(next);
+                if (giroState) {
+                    giroState.view = view;
+                    giroState.collapsed = collapsed;
+                    giroState.offset = Math.min(offset, Math.max(0, giroState.giros.length - GIRO_WINDOW_MAX));
+                }
+                renderStatusTree();
+            },
+            // Quita o pone la edición de las columnas (permiso del Maestro + permiso de Giros de Negocio).
+            setGiroEditable(value) {
+                if (!giroState) return;
+                giroState.editable = !!value && !readOnly;
+                renderStatusTree();
+            },
+            // Vistas: { onlyGiroId: id | null, unassigned: bool }. Una a la vez; las dos se pueden dejar apagadas.
+            setGiroView(view, options) {
+                if (!giroState) return;
+                const only = view && view.onlyGiroId != null && view.onlyGiroId !== '' ? view.onlyGiroId : null;
+                giroState.view = { onlyGiroId: only, unassigned: only == null && !!(view && view.unassigned) };
+                // con muchos giros, la ventana del bloque se corre para que la columna del giro elegido se vea
+                if (only != null) {
+                    const index = giroState.giros.findIndex((giro) => giro.id === only);
+                    if (index >= 0) {
+                        if (index < giroState.offset) giroState.offset = index;
+                        else if (index >= giroState.offset + GIRO_WINDOW_MAX) giroState.offset = index - GIRO_WINDOW_MAX + 1;
+                        updateGiroArrows();
+                    }
+                }
+                // al entrar a una vista de giros se abren Departamentos, Áreas y Apartados para que se vea el resultado (un solo dibujo)
+                if (options && options.expand && (giroState.view.onlyGiroId != null || giroState.view.unassigned)) expandToApartados();
+                renderStatusTree();
+            },
+            getGiroView() { return giroState ? { ...giroState.view } : { onlyGiroId: null, unassigned: false }; },
+            setGiroCollapsed(value) { setGiroCollapsed(value); },
+            getGiroSummary() { return giroState ? giroSummary() : null; },
+            getGiroList() { return giroState ? giroState.giros.slice() : []; },
+            // Abre los Departamentos, Áreas y Apartados (no el detalle de cada pantalla: columnas, botones, iconos), para que las vistas de giros dejen ver el resultado sin ir abriendo nivel por nivel.
+            expandEverything() {
+                expandToApartados();
                 if (statusMode) renderStatusTree();
             },
             // Buscador de todo el árbol de la App (MobileTreeNav.js): abre o cierra todo de un solo render(), que ya manda a

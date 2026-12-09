@@ -388,6 +388,25 @@
                 <span class="currency-hint" data-i18n="admin.masterCostCurrencyHint">Every cost in this tree (Web and App, at every level) is in this currency.</span>
             </div>
             <div id="master-tree-view" class="master-tree-subview">
+                <!-- Columnas de Giros (pieza G): solo se ve cuando hay giros activos; Admin-ArbolMaestro.js lo llena. -->
+                <div class="giro-toolbar" id="master-giro-toolbar" role="toolbar" aria-label="Giros" data-i18n-aria="admin.giroColToolbar" hidden>
+                    <label class="giro-toolbar-field" data-help-key="masterTreeGiroView">
+                        <span data-i18n="admin.giroColViewLabel">View only the giro:</span>
+                        <select id="master-giro-view-select" class="currency-select"></select>
+                    </label>
+                    <button type="button" class="btn btn-secondary giro-toolbar-btn" id="master-giro-unassigned-btn" aria-pressed="false" data-help-key="masterTreeGiroUnassigned">
+                        <i class="bx bx-filter-alt" aria-hidden="true"></i>
+                        <span><span data-i18n="admin.giroColUnassigned">Access with no giro</span> (<span id="master-giro-unassigned-count">0</span>)</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary giro-toolbar-btn" id="master-giro-compare-btn" data-help-key="giroCompare">
+                        <i class="bx bx-git-compare" aria-hidden="true"></i>
+                        <span data-i18n="admin.giroCompareBtn">Compare giros</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary giro-toolbar-btn" id="master-giro-collapse-btn" aria-pressed="false" data-help-key="masterTreeGiroCollapse">
+                        <i class="bx bx-collapse-horizontal" aria-hidden="true"></i>
+                        <span data-i18n="admin.giroColCollapseBlock">Collapse giros block</span>
+                    </button>
+                </div>
                 <div id="master-tree-container" class="perm-tree"></div>
                 <div id="master-tree-error" class="admin-error" role="alert" hidden></div>
                 <p class="admin-subtitle" data-i18n="admin.masterTreeSubtitle">Set the status of every node in the system here — independent of any Giro, Plan or client.</p>
@@ -485,6 +504,7 @@
     <script src="AppConfig.js"></script>
     <script src="ColorDialog.js"></script>
     <script src="PermissionTree.js"></script>
+    <script src="GiroCompare.js"></script>
     <script src="Admin-ArbolMaestro.js"></script>
 </body>
 </html>

@@ -431,6 +431,12 @@
                         <label for="sector-description" data-i18n="admin.businessSectorDescription">Description</label>
                         <textarea id="sector-description" rows="3" data-help-key="saasSectores_description"></textarea>
                     </div>
+                    <!-- Pieza G: un giro nuevo (o uno que aún no tiene accesos marcados) puede empezar copiando los accesos de otro giro; después se ajusta en el Árbol Maestro. -->
+                    <div class="admin-field admin-field-full giro-copy-field" id="sector-copy-field">
+                        <label for="sector-copy-from" data-i18n="admin.giroCopyLabel">Start by copying from another giro</label>
+                        <select id="sector-copy-from" data-help-key="giroCopyFrom"></select>
+                        <p class="admin-hint" id="sector-copy-hint" data-i18n="admin.giroCopyHint">Copies the access already marked for that giro. After that, each one is changed on its own in the Master Tree.</p>
+                    </div>
                 </div>
                 <div id="sector-form-error" class="admin-error" role="alert" hidden></div>
                 <div class="admin-form-actions">
@@ -473,6 +479,7 @@
         <div class="modal-panel" style="max-width: 36rem;" role="dialog" aria-modal="true" aria-labelledby="sector-perms-modal-title">
             <h3 id="sector-perms-modal-title" data-i18n="admin.businessSectorPermsAssigned">Assigned permissions</h3>
             <p class="admin-hint" data-i18n="admin.businessSectorPermsHint">Read-only — grouped by the same Estatus as Árbol de Permisos Maestro.</p>
+            <p class="admin-hint" id="sector-perms-count-line"></p>
             <div id="sector-perms-list"></div>
             <div class="admin-form-actions" style="margin-top: 1.25rem;">
                 <button type="button" class="btn btn-secondary" id="sector-perms-close" data-i18n="admin.cancel">Close</button>
@@ -592,6 +599,7 @@
     <script src="LevelLayoutModal.js"></script>
     <script src="PermissionCostAdjustTree.js"></script>
     <script src="BusinessSectorIcons.js"></script>
+    <script src="GiroCompare.js"></script>
     <script src="Admin-BusinessSectors.js"></script>
 </body>
 </html>

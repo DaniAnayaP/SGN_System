@@ -13090,3 +13090,272 @@ body.dark-mode .perm-tree-pf-pend-mixed{ box-shadow: 0 0 0 2px var(--color-surfa
 .rs-mini td.col-num{ text-align: right; font-variant-numeric: tabular-nums; }
 .rs-mini select{ min-width: 9rem; }
 @media (max-width: 600px){ .rs-notice{ align-items: flex-start; } .rs-notice .btn{ width: 100%; } }
+
+/* ==========================================================================================================================================
+   Columnas de GIROS en el Árbol Maestro (pieza G, Daniel 2026-12-09). Un bloque entre «Estatus» y «En Web» con una columna por giro activo.
+   Los círculos son los mismos de «En Web»/«En App» (.perm-tree-pf-mk): tocar una hoja la marca; tocar un nivel abre «Marcar / Quitar todo lo de abajo».
+   ========================================================================================================================================== */
+.perm-tree-giro-cells{
+    flex-shrink: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    /* un respiro arriba y abajo para que el aro de «pendiente» (box-shadow del círculo) no se corte con overflow:hidden */
+    padding: 0.25rem 0;
+}
+.perm-tree-giro-track{
+    display: flex;
+    align-items: center;
+    transition: transform .18s ease;
+}
+.perm-tree-giro-cell{
+    flex: 0 0 2.4rem;
+    width: 2.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+/* Un círculo vacío se ve como aro punteado; el «+» solo aparece al pasar el cursor (si no, una columna entera de «+» cansa la vista). */
+.perm-tree-giro-dot.perm-tree-pf-mk-off svg{ opacity: 0; transition: opacity .12s ease; }
+.perm-tree-giro-dot.perm-tree-pf-mk-off:hover:not(:disabled) svg,
+.perm-tree-giro-dot.perm-tree-pf-mk-off:focus-visible svg{ opacity: 0.8; }
+/* Marcado para el giro pero el Estatus del Maestro NO lo habilita (construcción, mejoras, inhabilitado): sigue marcado, pero no se entrega; se ve punteado y pálido. */
+.perm-tree-giro-dot.perm-tree-giro-held{ border-style: dashed; opacity: 0.75; }
+.perm-tree-giro-dot:disabled{ cursor: default; }
+.perm-tree-giro-dot.perm-tree-pf-mk-lock:disabled{ cursor: not-allowed; }
+
+/* Encabezado del bloque: ícono + nombre corto de cada giro. El bloque queda fijo arriba (el encabezado ya es sticky) y, con más de 5 giros, se desplaza por dentro con las flechas. */
+.perm-tree-giro-head{
+    position: relative;
+    flex-shrink: 0;
+    text-align: center;
+    text-transform: none;
+    letter-spacing: 0;
+}
+.perm-tree-giro-viewport{ overflow: hidden; width: 100%; }
+.perm-tree-giro-head-cell{
+    flex: 0 0 2.4rem;
+    width: 2.4rem;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0 0.1rem;
+    min-width: 0;
+}
+.perm-tree-giro-head-cell > i{ font-size: 1.05rem; line-height: 1; color: var(--color-accent); }
+.perm-tree-giro-head-name{
+    display: block;
+    max-width: 100%;
+    font-size: 0.52rem;
+    font-weight: 700;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+}
+.perm-tree-giro-arrow{
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0.95rem;
+    height: 1.6rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--color-border);
+    border-radius: 0.3rem;
+    background-color: var(--color-surface, #fff);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    font-size: 0.85rem;
+    line-height: 1;
+}
+.perm-tree-giro-arrow-prev{ left: -0.2rem; }
+.perm-tree-giro-arrow-next{ right: -0.2rem; }
+.perm-tree-giro-arrow:disabled{ opacity: 0.35; cursor: default; }
+.perm-tree-giro-arrow:hover:not(:disabled){ color: var(--color-accent); border-color: var(--color-accent); }
+body.dark-mode .perm-tree-giro-arrow{ background-color: #1f2030; }
+/* Bloque plegado: un solo botón del ancho de la celda plegada (las filas llevan una celda vacía igual de ancha). */
+.perm-tree-giro-head-collapsed{ display: flex; align-items: center; justify-content: center; }
+.perm-tree-giro-head-expand{
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    padding: 0.15rem 0.25rem;
+    border: 1px dashed var(--color-border);
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--color-accent);
+    cursor: pointer;
+    font-size: 0.95rem;
+}
+.perm-tree-giro-head-expand:hover{ background-color: color-mix(in srgb, var(--color-accent) 12%, transparent); }
+
+/* «Marcar todo lo de abajo» / «Quitar todo lo de abajo» */
+.perm-tree-giro-menu{
+    position: fixed;
+    z-index: 1200;
+    min-width: 13rem;
+    max-width: 18rem;
+    padding: 0.35rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.6rem;
+    background-color: var(--color-surface, #fff);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+body.dark-mode .perm-tree-giro-menu{ background-color: #1f2030; }
+.perm-tree-giro-menu-title{
+    padding: 0.3rem 0.55rem 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: var(--color-text-secondary);
+    border-bottom: 1px solid var(--color-border);
+    margin-bottom: 0.25rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.perm-tree-giro-menu-option{
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    gap: 0.05rem;
+    padding: 0.4rem 0.55rem;
+    border: 0;
+    border-radius: 0.4rem;
+    background: transparent;
+    color: var(--color-text-primary, inherit);
+    font: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.perm-tree-giro-menu-option small{ font-size: 0.68rem; font-weight: 500; color: var(--color-text-secondary); }
+.perm-tree-giro-menu-option:hover:not(:disabled),
+.perm-tree-giro-menu-option:focus-visible{ background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); outline: none; }
+.perm-tree-giro-menu-option:disabled{ opacity: 0.45; cursor: not-allowed; }
+
+/* Barra de herramientas de giros (arriba del árbol) */
+.giro-toolbar{
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem 0.9rem;
+    margin: 0 0 0.7rem;
+}
+.giro-toolbar[hidden]{ display: none; }
+.giro-toolbar-field{ display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.4rem; font-size: 0.8rem; font-weight: 600; max-width: 100%; }
+.giro-toolbar-field > span{ white-space: nowrap; }
+.giro-toolbar-field select{ max-width: 14rem; min-width: 0; }
+.giro-toolbar-btn{ display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.8rem; padding: 0.4rem 0.75rem; }
+.giro-toolbar-btn.is-on{ background-color: color-mix(in srgb, var(--color-accent) 18%, transparent); border-color: var(--color-accent); color: var(--color-accent); }
+.giro-toolbar-btn:disabled{ opacity: 0.55; cursor: not-allowed; }
+
+/* Confirmación de guardado: la parte de giros */
+.master-tree-confirm-giro-head{ background-color: color-mix(in srgb, var(--color-accent) 8%, transparent); border-radius: 0.5rem; }
+.master-tree-confirm-line-auto{ color: var(--color-accent); }
+.master-tree-confirm-line-warn{ color: #b26a00; }
+body.dark-mode .master-tree-confirm-line-warn{ color: #e0a030; }
+
+/* «Comparar giros» */
+.giro-compare-panel{
+    width: min(64rem, 96vw);
+    max-width: 96vw;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    overflow: hidden;
+}
+.giro-compare-title{ margin: 0; }
+.giro-compare-hint{ margin: 0; }
+.giro-compare-picker{ display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.giro-compare-chip{
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 14rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--color-border);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+.giro-compare-chip i{ color: var(--color-text-secondary); }
+.giro-compare-chip-name{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.giro-compare-chip-note{ font-size: 0.65rem; color: var(--color-text-secondary); }
+.giro-compare-chip.is-on{ border-color: var(--color-accent); background-color: color-mix(in srgb, var(--color-accent) 16%, transparent); color: var(--color-accent); font-weight: 700; }
+.giro-compare-chip.is-on i{ color: var(--color-accent); }
+.giro-compare-chip:disabled{ opacity: 0.45; cursor: not-allowed; }
+.giro-compare-summary{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.giro-compare-card{
+    display: flex;
+    flex-direction: column;
+    min-width: 7.5rem;
+    padding: 0.5rem 0.8rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.6rem;
+    background-color: var(--color-surface-alt, #f2f2f5);
+}
+body.dark-mode .giro-compare-card{ background-color: #1f2030; }
+.giro-compare-card-num{ font-size: 1.3rem; line-height: 1.1; }
+.giro-compare-card-label{ font-size: 0.72rem; color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.giro-compare-card-common .giro-compare-card-num{ color: #2c8f4a; }
+body.dark-mode .giro-compare-card-common .giro-compare-card-num{ color: #5fd08a; }
+.giro-compare-filters{ display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; }
+.giro-compare-filter{ display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; cursor: pointer; }
+.giro-compare-filter.is-on{ font-weight: 700; }
+.giro-compare-status{ margin: 0; }
+.giro-compare-table-wrap{ overflow: auto; min-height: 6rem; border: 1px solid var(--color-border); border-radius: 0.5rem; flex: 1 1 auto; }
+.giro-compare-table-wrap:empty{ display: none; }
+.giro-compare-table{ width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.giro-compare-table thead th{
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 0.45rem 0.5rem;
+    background-color: var(--color-surface-alt, #f2f2f5);
+    border-bottom: 2px solid var(--color-border);
+    font-size: 0.7rem;
+    text-align: center;
+    max-width: 9rem;
+}
+body.dark-mode .giro-compare-table thead th{ background-color: #1f2030; }
+.giro-compare-table thead th > span{ display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.giro-compare-table thead th > i{ color: var(--color-accent); font-size: 1rem; }
+.giro-compare-table thead .giro-compare-th-access{ text-align: left; min-width: 14rem; }
+.giro-compare-table tbody th, .giro-compare-table tbody td{ padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--color-border); }
+.giro-compare-access{ text-align: left; font-weight: 600; }
+.giro-compare-access-name{ display: block; }
+.giro-compare-access-path{ display: block; font-weight: 400; font-size: 0.68rem; color: var(--color-text-secondary); }
+.giro-compare-cell{ text-align: center; font-weight: 800; }
+.giro-compare-cell-all{ color: #2c8f4a; }
+.giro-compare-cell-part{ color: #b26a00; }
+.giro-compare-cell-none{ color: var(--color-text-secondary); opacity: 0.55; }
+body.dark-mode .giro-compare-cell-all{ color: #5fd08a; }
+body.dark-mode .giro-compare-cell-part{ color: #e0a030; }
+.giro-compare-more{ align-self: center; }
+@media (max-width: 40rem){
+    .giro-compare-panel{ max-height: 96vh; }
+    .giro-compare-table thead .giro-compare-th-access{ min-width: 9rem; }
+}
+@media (prefers-reduced-motion: reduce){ .perm-tree-giro-track{ transition: none; } }
+
+/* «Permisos asignados» de Giros de Negocio: ahora solo se LEE (se edita en el Árbol Maestro) */
+.giro-perms-readonly{ display: inline-flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+.giro-perms-count{ font-size: 0.8rem; font-weight: 700; }
+.giro-perms-count small{ font-weight: 500; color: var(--color-text-secondary); }
+.giro-perms-link{ font-size: 0.74rem; color: var(--color-accent); text-decoration: none; white-space: nowrap; }
+.giro-perms-link:hover, .giro-perms-link:focus-visible{ text-decoration: underline; }
+.giro-copy-field{ display: flex; flex-direction: column; gap: 0.25rem; }
+.giro-perms-link.is-locked{ opacity: 0.5; cursor: not-allowed; text-decoration: none; color: var(--color-text-secondary); }
+a.btn.is-locked{ opacity: 0.55; cursor: not-allowed; pointer-events: auto; }
