@@ -1701,6 +1701,8 @@ function applyMainNavGrantFilter(data) {
 //     cada área): se abrieron «para» el departamento y el área de ese momento (areaOpenedWith, se anota al abrir la página) y se cierran en cuanto cambia cualquiera de los dos. Antes solo cerraban las de (1) y el resto se quedaba abierta.
 let areaOpenedWith = null;
 let areaOnlyPages = new Set();
+// Un análisis (CmAnalisis.html) se abre desde Centralizados Y desde Específicos, pero es de UNA sola: la pantalla avisa cuál con setScreenArea (itemId del área: 'an-centralizados' | 'an-especificos') y, al cambiar de área arriba, se sale a Panel como las demás (Daniel, 2026-12-08).
+let screenOwnArea = null;
 function computeAreaOnlyPages(rawMenu) {
     const collect = (node, into) => {
         if (Array.isArray(node)) { node.forEach((n) => collect(n, into)); return; }
@@ -1727,7 +1729,9 @@ function leaveScreenIfOutOfArea() {
     if (grant) {
         if (grant.sectionId === 'main') return;
         // la pantalla puede vivir también en otra área con el mismo permiso (SCREEN_EXTRA_HOMES: Registros Información en Análisis › Registros)
-        const homes = [grant, ...((typeof SCREEN_EXTRA_HOMES !== 'undefined' && SCREEN_EXTRA_HOMES[page]) || [])];
+        const allHomes = [grant, ...((typeof SCREEN_EXTRA_HOMES !== 'undefined' && SCREEN_EXTRA_HOMES[page]) || [])];
+        const ownHome = screenOwnArea ? allHomes.find((home) => home.itemId === screenOwnArea) : null;
+        const homes = ownHome ? [ownHome] : allHomes; // un análisis solo va en el área que es suya, no en las dos
         if (homes.some((home) => home.sectionId === selectedDepartment && home.itemId === selectedArea)) return;
         location.href = 'Panel.html';
         return;
@@ -20615,6 +20619,7 @@ function refreshPageChrome() {
 }
 window.Dashboard = {
     activeAnalysisArea,
+    setScreenArea: (itemId) => { screenOwnArea = itemId || null; },
     refreshPageChrome,
     refreshAnalysesMenu: loadManualAnalysesMenu, // vuelve a leer los análisis del menú (cambiar de área mueve un análisis de Centralizados a Específicos y al revés)
     // Menú por grupos de la barra SaaS: la misma lista de subgrupos que dibuja la barra la usa Árbol Maestro SaaS para ordenarlos

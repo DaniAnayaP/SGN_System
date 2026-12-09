@@ -30,6 +30,16 @@ const table = () => wrapper().querySelector('table.data-table');
         syncUrl();
         await load();
         openNewFromMenu(opened);
+        // al cambiar de área arriba (Centralizados ⇄ Específicos) la lista se actualiza al momento, sin tener que elegir otra opción del menú
+        // (solo cuenta un cambio de verdad del área de arriba: el evento sale también al cambiar el idioma o releer el menú, y no debe pisar el ?area= con que se abrió la pantalla)
+        let topArea = Dashboard.activeAnalysisArea ? Dashboard.activeAnalysisArea() : '';
+        document.addEventListener('dashboard:area-changed', () => {
+            const active = Dashboard.activeAnalysisArea ? Dashboard.activeAnalysisArea() : '';
+            if (active === topArea) return;
+            topArea = active;
+            if (!AREAS.includes(active) || active === st.area) return;
+            st.area = active; syncUrl(); draw();
+        });
         document.getElementById('filter-bar')?.addEventListener('data-table:filter-apply', () => { st.text = (document.getElementById('filter-search-text')?.value || '').trim().toLowerCase(); draw(); });
         document.getElementById('filter-bar')?.addEventListener('data-table:filter-clear', () => { st.text = ''; draw(); });
     } catch (err) {

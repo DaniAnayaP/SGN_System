@@ -86,6 +86,7 @@ const listKeysText = () => { const d = (st.analysis && st.analysis.design) || {}
         if (!st.id) { location.replace('CmAnalisisLista.html'); return; }
         await load();
         if (!st.analysis) return;
+        if (Dashboard.setScreenArea) Dashboard.setScreenArea(st.analysis.area === 'centralizado' ? 'an-centralizados' : 'an-especificos'); // al cambiar de área arriba, un análisis de la otra área se cierra (a Panel) como las demás pantallas
         document.querySelectorAll('[data-an-tab]').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.anTab)));
         const bar = document.getElementById('filter-bar');
         bar?.addEventListener('data-table:filter-apply', () => { st.text = (document.getElementById('filter-search-text')?.value || '').trim(); loadFile(); });
