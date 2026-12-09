@@ -653,6 +653,36 @@
             { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
             { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
           ]
+        },
+        {
+          "id": "cat-relaciones-centros", "labelKey": "menu.cmRelacionCentros", "abbrKeys": ["menu.cmRelacionCentrosAbbr1", "menu.cmRelacionCentrosAbbr2"], "icon": "bx-purchase-tag-alt", "href": "AnRelacionCentros.html",
+          "submenu": [
+            { "id": "colCcrCentro", "labelKey": "main.colCcrCentro", "permissionOnly": true },
+            { "id": "colCcrAbreviaturas", "labelKey": "main.colCcrAbreviaturas", "permissionOnly": true },
+            { "id": "colCcrAnalisis", "labelKey": "main.colCcrAnalisis", "permissionOnly": true },
+            { "id": "colCcrCambio", "labelKey": "main.colCcrCambio", "permissionOnly": true },
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colCcrAgregarAuth", "labelKey": "main.colCcrAgregarAuth", "permissionOnly": true }
+              ]
+            }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
         }
       ]
     },

@@ -457,6 +457,9 @@
     "cmRelacionSitios": "Sitios",
     "cmRelacionSitiosAbbr1": "Sitios",
     "cmRelacionSitiosAbbr2": "Sit.",
+    "cmRelacionCentros": "Centro Costos",
+    "cmRelacionCentrosAbbr1": "Centro Cost.",
+    "cmRelacionCentrosAbbr2": "C. Costos",
     "cmRegistrosObsoletos": "Obsoletos",
     "cmRegistrosObsoletosAbbr1": "Obsol.",
     "cmRegistrosInformacion": "Registros Información",
@@ -6245,6 +6248,49 @@
     "rsErr_SR_ALIAS_DUPLICATE": "Esa abreviatura ya está en este sitio.",
     "rsErr_SR_ALIAS_NOT_FOUND": "Esa abreviatura ya no existe.",
     "rsErr_SR_NOTHING_TO_ADD": "Elige a qué sitio va al menos uno de los códigos.",
+    "colCcrCentro": "Centro de costos del sistema",
+    "colCcrAbreviaturas": "Como aparece en los reportes",
+    "colCcrAnalisis": "Análisis que la usan",
+    "colCcrCambio": "Último cambio",
+    "colCcrAgregarAuth": "Agregar y quitar abreviaturas",
+    "ccrFilterHint": "Centro de costos o abreviatura...",
+    "ccrLoadError": "No se pudo cargar la Relación de Centros de costos.",
+    "ccrNoCenters": "Todavía no hay centros de costos dados de alta. Se crean en Administración del Negocio › Nuestros Centros Costos.",
+    "ccrCenterInactive": "Inactivo",
+    "ccrUsageLoading": "Revisando qué análisis usan esta relación…",
+    "ccrUsageFailed": "No se pudo revisar qué análisis usan esta relación.",
+    "ccrUsageNoScan": "Esta lista solo se arma para quien ve todos los sitios y todos los centros de costos.",
+    "ccrChipRemove": "Quitar «{alias}»",
+    "ccrAddAlias": "Agregar una abreviatura a {center}",
+    "ccrChipPlaceholder": "Ej. CD",
+    "ccrAdded": "«{alias}» ahora es de {center}.",
+    "ccrRemoveConfirm": "¿Quitar «{alias}» de {center}? Los renglones que traigan esa abreviatura dejan de ser de este centro de costos y quedan «sin centro».",
+    "ccrRemoved": "«{alias}» ya no es de {center}.",
+    "ccrNew": "Agregar relación",
+    "ccrNewHint": "Elige el centro de costos del sistema y escribe cómo lo nombran tus reportes. Una abreviatura es de un solo centro de costos.",
+    "ccrNewAlias": "Como aparece en los reportes",
+    "ccrNewGo": "Agregar",
+    "ccrNotice": "Códigos de centro de costos de tus análisis que no están en la relación ({n}): {codes}. Los renglones con esos códigos quedan «sin centro» y solo los ve quien tiene todos los centros de costos.",
+    "ccrNoticePartial": "Se revisaron {scanned} de {total} análisis.",
+    "ccrRelate": "Relacionarlos",
+    "ccrRelateHint": "Elige a qué centro de costos del sistema pertenece cada código. Los que dejes sin elegir no se tocan.",
+    "ccrRelateCenterFor": "Centro de costos de «{code}»",
+    "ccrRelateSkip": "— No relacionar —",
+    "ccrRelateCode": "Código en los reportes",
+    "ccrRelateRows": "Renglones",
+    "ccrRelateAnalyses": "Análisis",
+    "ccrRelateGo": "Relacionar",
+    "ccrRelated": "Códigos relacionados: {n}.",
+    "ccrRelatedSome": "Códigos relacionados: {n}. No se relacionaron {skipped} (alguien los relacionó antes).",
+    "ccrErr_CR_FORBIDDEN": "No tienes permiso para esto en la Relación de Centros de costos.",
+    "ccrErr_CR_CENTER_NOT_FOUND": "Elige un centro de costos del sistema.",
+    "ccrErr_CR_ALIAS_EMPTY": "Escribe la abreviatura.",
+    "ccrErr_CR_ALIAS_TOO_LONG": "La abreviatura no puede pasar de {max} caracteres.",
+    "ccrErr_CR_ALIAS_IS_CODE": "Esa abreviatura es el código de un centro de costos del sistema: ya se reconoce sola.",
+    "ccrErr_CR_ALIAS_TAKEN": "Esa abreviatura ya es de otro centro de costos. Una abreviatura es de un solo centro.",
+    "ccrErr_CR_ALIAS_DUPLICATE": "Esa abreviatura ya está en este centro de costos.",
+    "ccrErr_CR_ALIAS_NOT_FOUND": "Esa abreviatura ya no existe.",
+    "ccrErr_CR_NOTHING_TO_ADD": "Elige a qué centro de costos va al menos uno de los códigos.",
     "anErr_AN_NAME_TAKEN": "Ya hay un análisis con ese nombre.",
     "anErr_AN_AREA": "Elige cómo se comparte el análisis: Centralizado o Específico.",
     "anErr_DESIGN_REGISTRIES": "Elige al menos un registro.",
@@ -20784,6 +20830,62 @@
       "example": "HAESP"
     },
     "rsRelateGo": {
+      "what": "Guarda todas las relaciones que elegiste.",
+      "example": "3 códigos relacionados."
+    },
+    "ccrTable": {
+      "what": "La Relación de Centros de costos: cada centro de costos del sistema con las abreviaturas con que tus reportes lo nombran. Los análisis Centralizados que ligaron su Centro de costos la usan para saber de qué centro es cada renglón: el código del sistema se reconoce solo; si no, se busca aquí; si tampoco está, el renglón queda «sin centro».",
+      "example": "HAESPCDI ← CD, CEDIS: un renglón que diga CD se trata como de HAESPCDI."
+    },
+    "ccrNotice": {
+      "what": "Códigos de centro de costos que traen tus análisis Centralizados y que no son ni un código del sistema ni una abreviatura de esta relación. Esos renglones quedan «sin centro»: solo los ve quien tiene todos los centros de costos y la administración.",
+      "example": "CD aparece en 120 renglones y no está relacionado."
+    },
+    "ccrNew": {
+      "what": "Agrega una abreviatura a un centro de costos: eliges el centro y escribes cómo lo nombran tus reportes.",
+      "example": "Centro HAESPCDI, abreviatura CD."
+    },
+    "ccrChip": {
+      "what": "Una abreviatura de este centro de costos. Cualquier renglón de un análisis Centralizado que la traiga en su columna del Centro de costos se trata como de este centro.",
+      "example": "CD"
+    },
+    "ccrChipRemove": {
+      "what": "Quita la abreviatura de este centro. Los renglones que la traigan dejan de ser de este centro y quedan «sin centro».",
+      "example": "Quitar «CD» de HAESPCDI."
+    },
+    "ccrChipAdd": {
+      "what": "Agrega una abreviatura a este centro: escríbela y presiona Enter. Una abreviatura es de un solo centro y no puede ser el código de ningún centro de costos del sistema.",
+      "example": "CD"
+    },
+    "ccrChipInput": {
+      "what": "Escribe cómo nombran tus reportes a este centro de costos y presiona Enter (Esc cancela).",
+      "example": "CD"
+    },
+    "ccrUsage": {
+      "what": "Los análisis Centralizados donde esta relación sí se usa: tienen al menos un renglón que solo se reconoce por ella. Se arma revisando los análisis que ya ligaron su Centro de costos (hasta 15) y solo para quien ve todos los sitios y todos los centros.",
+      "example": "Existencias por centro."
+    },
+    "ccrRelate": {
+      "what": "Abre la lista de códigos detectados sin relación para que elijas a qué centro de costos del sistema pertenece cada uno.",
+      "example": "CD → HAESPCDI."
+    },
+    "ccrNewCenter": {
+      "what": "El centro de costos del sistema al que pertenece la abreviatura.",
+      "example": "HAESPCDI"
+    },
+    "ccrNewAlias": {
+      "what": "Como aparece el centro de costos en tus reportes. No importan las mayúsculas ni los espacios de más.",
+      "example": "CD"
+    },
+    "ccrNewGo": {
+      "what": "Guarda la abreviatura en el centro de costos.",
+      "example": "CD → HAESPCDI."
+    },
+    "ccrRelateCenter": {
+      "what": "El centro de costos del sistema al que pertenece este código; si lo dejas sin elegir, no se toca.",
+      "example": "HAESPCDI"
+    },
+    "ccrRelateGo": {
       "what": "Guarda todas las relaciones que elegiste.",
       "example": "3 códigos relacionados."
     },

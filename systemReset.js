@@ -41,6 +41,7 @@ const TABLES = {
     cost_centers: { action: WIPE, group: 'organization' },
     client_sites: { action: WIPE, group: 'organization' },
     client_site_aliases: { action: WIPE, group: 'organization' }, // la Relación de Sitios (abreviaturas de los reportes de cada cliente, 2026-12-08)
+    client_cost_center_aliases: { action: WIPE, group: 'organization' }, // la Relación de Centros de costos (abreviaturas de los reportes de cada cliente, 2026-12-09)
     // Punto Venta: los tickets cargados y sus renglones son datos de captura del cliente
     pos_sales: { action: WIPE, group: 'captures' },
     pos_sale_lines: { action: WIPE, group: 'captures' },
@@ -63,6 +64,7 @@ const TABLES = {
     manual_analysis_extractions: { action: WIPE, group: 'captures' },
     manual_analysis_rows: { action: WIPE, group: 'captures' },
     manual_analysis_lists: { action: WIPE, group: 'captures' }, // Análisis con llave propia: la lista de códigos que cargó la persona
+    manual_analysis_shares: { action: WIPE, group: 'captures' }, // con quién se comparte cada análisis Específico (cuelga de manual_analyses: se va con él; sin clasificar desde 2026-12-07)
     analysis_comments: { action: WIPE, group: 'captures' },
     analysis_comment_versions: { action: WIPE, group: 'captures' },
     analysis_selections: { action: WIPE, group: 'captures' }, // Análisis › columna «Selección»: la opción elegida de cada renglón
@@ -90,6 +92,7 @@ const TABLES = {
     implementation_tasks: { action: WIPE, group: 'captures' },
     implementation_activities: { action: WIPE, group: 'captures' }, // las actividades que se agregan a cada nivel del Cronograma
     implementation_notes: { action: WIPE, group: 'captures' }, // las notas de cada nivel del Cronograma (pieza 2; los comentarios son thread_comments)
+    implementation_accepted_pendings: { action: WIPE, group: 'captures' }, // los pendientes menores que se aceptaron al liberar una compañía (por client_id; sin clasificar desde la pieza 2 de Etapa y Liberar)
     work_plans: { action: WIPE, group: 'captures' }, // Planes de trabajo: los planes privados de cada persona (2026-11-19)
     work_plan_items: { action: WIPE, group: 'captures' }, // y sus renglones (niveles, actividades y subactividades)
     work_plan_templates: { action: WIPE, group: 'captures' }, // Planes de trabajo › Plantillas: los moldes privados de cada persona (3c)

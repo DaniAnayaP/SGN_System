@@ -80,6 +80,12 @@ const {
     addSiteAlias,
     removeSiteAlias,
     addSiteAliasesBulk,
+    listCostCenterAliases,
+    buildCostCenterResolver,
+    getCostCenterByCode,
+    addCostCenterAlias,
+    removeCostCenterAlias,
+    addCostCenterAliasesBulk,
     countActiveCentersOfSite,
     abbreviationTakenInSite,
     localPartsToUtc,
@@ -699,7 +705,7 @@ function changedByLabel(req) {
 }
 
 // Las pantallas que no están en la lista de las APPs (WEB_SCREEN_CATALOG) también necesitan su nombre en los avisos y en el historial de cambios.
-const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans' };
+const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
 const app = express();
@@ -9193,6 +9199,163 @@ app.post('/api/business/site-relations/aliases/bulk', requireAuth, (req, res) =>
     srScanCache.delete(srScanKey(req));
     res.json({ added: out.added.length, skipped: out.skipped });
 });
+// ---- Análisis CENTRALIZADOS › Relaciones › Centro Costos (Daniel, 2026-12-09, pieza C de «Sitio Sistema y Relaciones»; espejo de la Relación de Sitios de arriba) ----
+// La Relación de Centros de costos del cliente: cada centro del sistema (HAESPCDI) con las abreviaturas con que sus reportes lo nombran (CD). La usan los análisis Centralizados que ligaron su Centro de costos para saber de qué centro es cada renglón (ver anClipper).
+// Se llena a mano o con «Relacionarlos» (los códigos que los análisis traen y no se conocen). Las reglas (una abreviatura es de UN solo centro y no puede ser el código de ningún centro) viven en costCenterRelations.js.
+// Quién entra: la administración del cliente siempre; los demás con la hoja de la pantalla en el árbol (analysis › an-centralizados › cat-relaciones/cat-relaciones-centros). Agregar y quitar abreviaturas pide el botón colCcrAgregarAuth.
+// Cada cambio queda en el registro de cambios del centro (tabla «relacion-centros», columna colCcrAbreviaturas: antes y después de la lista). Sin columnas de Control Interno, igual que Sitios.
+const costCenterRelations = require('./costCenterRelations');
+const CR_TABLE = 'relacion-centros';
+const CR_SCREEN_LEAF = 'cat-relaciones/cat-relaciones-centros';
+const CR_COLS = { add: 'colCcrAgregarAuth' };
+const CR_MESSAGES = {
+    CR_FORBIDDEN: 'No tienes permiso para esto en la Relación de Centros de costos.',
+    CR_CENTER_NOT_FOUND: 'Ese centro de costos no existe.',
+    CR_ALIAS_EMPTY: 'Escribe la abreviatura.',
+    CR_ALIAS_TOO_LONG: `La abreviatura no puede pasar de ${costCenterRelations.MAX_ALIAS_LENGTH} caracteres.`,
+    CR_ALIAS_IS_CODE: 'Esa abreviatura es el código de un centro de costos del sistema: ya se reconoce sola.',
+    CR_ALIAS_TAKEN: 'Esa abreviatura ya es de otro centro de costos. Una abreviatura es de un solo centro.',
+    CR_ALIAS_DUPLICATE: 'Esa abreviatura ya está en este centro de costos.',
+    CR_ALIAS_NOT_FOUND: 'Esa abreviatura ya no existe.',
+    CR_NOTHING_TO_ADD: 'Elige a qué centro de costos va cada código que quieras relacionar.',
+};
+function crFail(res, code, status = 400, extra = {}) { return res.status(status).json({ code, message: CR_MESSAGES[code] || code, ...extra }); }
+const CR_MAX_IMPORT = 2000;   // abreviaturas que entran de una sola vez (Relacionarlos)
+const CR_SCAN_MAX = 15;       // análisis que se revisan para buscar códigos sin relación
+const CR_SCAN_BUDGET_MS = 6000; // el servidor no se detiene más que esto armando análisis para la revisión
+const CR_SCAN_TTL_MS = 30000;
+const CR_SCAN_LIST_MAX = 100; // códigos sin relación que se devuelven (los de más renglones primero)
+function crAbilities(req) {
+    const admin = !!req.user.isClientAdmin;
+    const grants = admin ? null : getUserEffectiveGrants(req.user.sub);
+    const place = getUserPlaceScope(req.user.sub);
+    return {
+        admin,
+        canView: admin || isTupleGranted(grants, 'analysis', 'an-centralizados', CR_SCREEN_LEAF),
+        canAdd: admin || canCreateColumn(grants, CR_TABLE, CR_COLS.add),
+        // la revisión arma los análisis completos: solo quien ve TODOS los renglones (sin recorte, o con «Todos mis sitios» y todos sus centros) puede pedirla
+        canScan: !place.limited || (!!place.allSites && !!place.allCenters),
+    };
+}
+// null si ya se contestó el error
+function crGate(req, res, need) {
+    if (!anClient(req, res)) return null;
+    const ab = crAbilities(req);
+    if (!ab.canView || (need && !ab[need])) { crFail(res, 'CR_FORBIDDEN', 403); return null; }
+    return ab;
+}
+const crLane = (req) => ({ clientId: req.user.clientId, isTest: !!req.user.isTestAccount });
+const crScanCache = new Map();
+const crScanKey = (req) => { const { clientId, isTest } = crLane(req); return `${clientId}|${isTest ? 1 : 0}`; };
+function crAliasNames(req, centerCode) {
+    const { clientId, isTest } = crLane(req);
+    return listCostCenterAliases(clientId, isTest).filter((a) => a.centerCode === centerCode).map((a) => a.alias);
+}
+function crLog(req, center, before, after) {
+    crScanCache.delete(crScanKey(req));
+    if (before.join(', ') === after.join(', ')) return;
+    logTableChange({ clientId: req.user.clientId, tableKey: CR_TABLE, recordId: center.id, recordLabel: center.code, action: 'update', fieldKey: 'main.colCcrAbreviaturas', oldValue: before.join(', '), newValue: after.join(', '), changedBy: changedByLabel(req) });
+}
+function crCenterEntry(req, center) {
+    const { clientId, isTest } = crLane(req);
+    const aliases = listCostCenterAliases(clientId, isTest).filter((a) => a.centerCode === center.code).map((a) => ({ id: a.id, alias: a.alias, createdBy: a.createdBy, createdAt: a.createdAt }));
+    return { id: center.id, code: center.code, name: center.name || '', siteCode: center.site_code || '', status: center.status || 'active', aliases };
+}
+app.get('/api/business/cost-center-relations', requireAuth, (req, res) => {
+    const ab = crGate(req, res);
+    if (!ab) return;
+    const { clientId, isTest } = crLane(req);
+    const byCode = new Map();
+    listCostCenterAliases(clientId, isTest).forEach((a) => { if (!byCode.has(a.centerCode)) byCode.set(a.centerCode, []); byCode.get(a.centerCode).push({ id: a.id, alias: a.alias, createdBy: a.createdBy, createdAt: a.createdAt }); });
+    const last = new Map(); // getTableChanges ya viene de lo más nuevo a lo más viejo: el primero de cada centro es su último cambio
+    getTableChanges(clientId, CR_TABLE).forEach((c) => { if (!last.has(c.record_id)) last.set(c.record_id, { at: c.changed_at, by: c.changed_by }); });
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        centers: listCostCenters(clientId, isTest).map((c) => ({ id: c.id, code: c.code, name: c.name || '', siteCode: c.site_code || '', status: c.status || 'active', aliases: byCode.get(c.code) || [], lastChange: last.get(c.id) || null })),
+        abilities: { canAdd: ab.canAdd, canScan: ab.canScan }, maxAlias: costCenterRelations.MAX_ALIAS_LENGTH,
+    });
+});
+app.post('/api/business/cost-center-relations/aliases', requireAuth, (req, res) => {
+    if (!crGate(req, res, 'canAdd')) return;
+    const { clientId, isTest } = crLane(req);
+    const centerCode = String((req.body || {}).centerCode || '').trim().toUpperCase();
+    const before = crAliasNames(req, centerCode);
+    const out = addCostCenterAlias({ clientId, forTestAccount: isTest, centerCode, alias: (req.body || {}).alias, createdBy: changedByLabel(req) });
+    if (!out.ok) return crFail(res, out.code);
+    crLog(req, out.center, before, crAliasNames(req, out.center.code));
+    res.status(201).json({ center: crCenterEntry(req, out.center) });
+});
+app.delete('/api/business/cost-center-relations/aliases/:id', requireAuth, (req, res) => {
+    if (!crGate(req, res, 'canAdd')) return;
+    const { clientId, isTest } = crLane(req);
+    const id = Number(req.params.id);
+    const found = Number.isInteger(id) ? listCostCenterAliases(clientId, isTest).find((a) => a.id === id) : null;
+    if (!found) return crFail(res, 'CR_ALIAS_NOT_FOUND', 404);
+    const center = getCostCenterByCode(clientId, isTest, found.centerCode);
+    const before = crAliasNames(req, found.centerCode);
+    removeCostCenterAlias(id, clientId, isTest);
+    if (center) crLog(req, center, before, crAliasNames(req, found.centerCode));
+    res.json({ center: center ? crCenterEntry(req, center) : null });
+});
+// «Códigos detectados sin relación» y «Análisis que la usan»: se leen de los análisis Centralizados activos que ya tienen ligado su Centro de costos en «Filtros del sistema» (hasta CR_SCAN_MAX y CR_SCAN_BUDGET_MS de trabajo; lo demás se dice en `truncated`).
+// Los distintos valores de la columna del Centro de costos de cada uno que no son código del sistema ni abreviatura de la relación; y, por centro, los análisis donde la relación sí se usa (hay al menos un renglón que se reconoce por ella).
+// Solo para quien ve TODOS los renglones (crAbilities.canScan): la revisión arma los análisis completos. Se recuerda 30 segundos y cualquier cambio de la relación la suelta.
+app.get('/api/business/cost-center-relations/detected', requireAuth, (req, res) => {
+    const ab = crGate(req, res);
+    if (!ab) return;
+    res.set('Cache-Control', 'no-store');
+    if (!ab.canScan) return res.json({ available: false, unrelated: [], usage: {}, scanned: 0, total: 0, truncated: false });
+    const key = crScanKey(req);
+    const hit = crScanCache.get(key);
+    if (hit && Date.now() - hit.at < CR_SCAN_TTL_MS && req.query.refresh !== '1') return res.json(hit.value);
+    const { clientId, isTest } = crLane(req);
+    const resolver = buildCostCenterResolver(clientId, isTest);
+    const linked = listAnalyses(clientId, isTest, { onlyActive: true }).filter((a) => a.area === 'centralizado' && a.design && a.design.systemFilters && a.design.systemFilters.costCenter);
+    const started = Date.now();
+    const unrelated = new Map(); // llave → { code, rows, analyses: Map(id → nombre) }
+    const usage = {};            // código del centro → { id: nombre }
+    let scanned = 0;
+    for (const analysis of linked.slice(0, CR_SCAN_MAX)) {
+        if (scanned > 0 && Date.now() - started > CR_SCAN_BUDGET_MS) break;
+        let live;
+        try { live = anLiveBuilt(req, analysis, { reuse: true }); } catch (err) { live = null; }
+        scanned += 1;
+        if (!live || live.error) continue;
+        const at = live.built.columns.findIndex((c) => c.key === ((live.design.systemFilters || {}).costCenter));
+        if (at < 0) continue;
+        const seen = new Map(); // valor tal cual viene → cuántos renglones
+        for (const row of live.built.rows) { const raw = row[at]; if (raw === null || raw === undefined) continue; const text = String(raw); seen.set(text, (seen.get(text) || 0) + 1); }
+        seen.forEach((rows, text) => {
+            const r = resolver.resolve(text);
+            if (!r.key) return;
+            if (r.via === 'relation') { if (!usage[r.center]) usage[r.center] = {}; usage[r.center][analysis.id] = analysis.name; return; }
+            if (r.via !== 'none') return;
+            if (!unrelated.has(r.key)) unrelated.set(r.key, { code: costCenterRelations.cleanAlias(text), rows: 0, analyses: new Map() });
+            const entry = unrelated.get(r.key);
+            entry.rows += rows; entry.analyses.set(analysis.id, analysis.name);
+        });
+    }
+    const value = {
+        available: true, scanned, total: linked.length, truncated: scanned < linked.length,
+        unrelated: [...unrelated.values()].sort((a, b) => b.rows - a.rows || a.code.localeCompare(b.code)).slice(0, CR_SCAN_LIST_MAX).map((u) => ({ code: u.code, rows: u.rows, analyses: [...u.analyses].map(([id, name]) => ({ id, name })) })),
+        unrelatedTotal: unrelated.size,
+        usage: Object.fromEntries(Object.entries(usage).map(([code, ids]) => [code, Object.entries(ids).map(([id, name]) => ({ id: Number(id), name }))])),
+    };
+    crScanCache.set(key, { at: Date.now(), value });
+    res.json(value);
+});
+// «Relacionarlos»: varios códigos detectados a la vez, cada uno al centro que se eligió → [{ alias, centerCode }]. Lo que ya no cabe (otra persona lo relacionó antes, etc.) se cuenta en `skipped`.
+app.post('/api/business/cost-center-relations/aliases/bulk', requireAuth, (req, res) => {
+    if (!crGate(req, res, 'canAdd')) return;
+    const { clientId, isTest } = crLane(req);
+    const items = (Array.isArray((req.body || {}).items) ? req.body.items : []).slice(0, CR_MAX_IMPORT).map((i) => ({ alias: i && i.alias, centerCode: String((i && i.centerCode) || '').trim().toUpperCase() })).filter((i) => i.centerCode && costCenterRelations.cleanAlias(i.alias));
+    if (!items.length) return crFail(res, 'CR_NOTHING_TO_ADD');
+    const before = new Map(); [...new Set(items.map((i) => i.centerCode))].forEach((code) => before.set(code, crAliasNames(req, code)));
+    const out = addCostCenterAliasesBulk({ clientId, forTestAccount: isTest, items, createdBy: changedByLabel(req) });
+    before.forEach((names, code) => { const center = getCostCenterByCode(clientId, isTest, code); if (center) crLog(req, center, names, crAliasNames(req, code)); });
+    crScanCache.delete(crScanKey(req));
+    res.json({ added: out.added.length, skipped: out.skipped });
+});
 // ---- Análisis ESPECÍFICOS › «Compartir» (Daniel, 2026-12-07, pieza 4 de las áreas) ----
 // Un Específico se comparte de dos maneras (analysis.shareMode): 'area' = quien tenga el área en su árbol (como hasta hoy; así quedan TODOS los que ya existían: nadie gana ni pierde) y 'personas' = solo quien lo creó, los administradores del cliente y
 // las personas y puestos elegidos (manual_analysis_shares), siempre que además tengan el área en su árbol (la hoja de «Todos los análisis»: el árbol sigue mandando). Un puesto elegido incluye a quien llegue después a ese puesto.
@@ -9603,6 +9766,14 @@ function anSiteResolver(req, place) {
     if (!req.anSiteResolvers.has(key)) req.anSiteResolvers.set(key, buildSiteResolver(clientId, isTest));
     return req.anSiteResolvers.get(key);
 }
+// Lo mismo con la Relación de Centros de costos (Daniel, 2026-12-09, pieza C): se lee una sola vez por petición y solo cuando un renglón trae un código de centro que no es de los de la persona (el código del sistema siempre va primero).
+function anCostCenterResolver(req, place) {
+    const clientId = place.clientId || req.user.clientId; const isTest = place.clientId ? !!place.isTest : !!req.user.isTestAccount;
+    if (!req.anCostCenterResolvers) req.anCostCenterResolvers = new Map();
+    const key = `${clientId}|${isTest ? 1 : 0}`;
+    if (!req.anCostCenterResolvers.has(key)) req.anCostCenterResolvers.set(key, buildCostCenterResolver(clientId, isTest));
+    return req.anCostCenterResolvers.get(key);
+}
 // La columna «Sitio Sistema» (Daniel, 2026-12-08, pieza B) se arma con la Relación de Sitios del cliente de quien pide; sin esa columna no se toca la base (la relación solo se lee cuando el diseño la usa).
 function anSiteOpts(req, design) { return design && design.siteSystem ? { siteResolver: anSiteResolver(req, {}) } : {}; }
 // null si el análisis no es Centralizado (no hay recorte); si lo es: { place, linked, siteAt, ccAt, ccLinked, keep }
@@ -9631,7 +9802,17 @@ function anClipper(req, analysis, columns, placeOverride) {
                 }
                 return seen;
             };
-            keep = (row) => (place.allSites || siteVisible(row[siteAt])) && (!ccLinked || place.allCenters || centers.has(anFoldPlace(row[ccAt])));
+            const centerMemo = new Map(); // igual: cada código de centro distinto se decide una vez
+            const centerVisible = (raw) => {
+                let seen = centerMemo.get(raw);
+                if (seen === undefined) {
+                    seen = centers.has(anFoldPlace(raw)); // 1.º el código del sistema, igual que siempre
+                    if (!seen) { const center = anCostCenterResolver(req, place).centerOf(raw); seen = !!center && centers.has(center); } // 2.º la abreviatura de la Relación de Centros de costos
+                    centerMemo.set(raw, seen);
+                }
+                return seen;
+            };
+            keep = (row) => (place.allSites || siteVisible(row[siteAt])) && (!ccLinked || place.allCenters || centerVisible(row[ccAt]));
         }
     }
     return { place, linked, siteAt, ccLinked, keep, siteVisible };

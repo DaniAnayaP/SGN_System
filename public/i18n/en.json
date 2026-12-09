@@ -457,6 +457,9 @@
     "cmRelacionSitios": "Sites",
     "cmRelacionSitiosAbbr1": "Sites",
     "cmRelacionSitiosAbbr2": "Sites",
+    "cmRelacionCentros": "Cost Centers",
+    "cmRelacionCentrosAbbr1": "Cost Centers",
+    "cmRelacionCentrosAbbr2": "Cost Ctr.",
     "cmRegistrosObsoletos": "Obsolete",
     "cmRegistrosObsoletosAbbr1": "Obsol.",
     "cmRegistrosInformacion": "Information Records",
@@ -6246,6 +6249,49 @@
     "rsErr_SR_ALIAS_DUPLICATE": "That abbreviation is already in this site.",
     "rsErr_SR_ALIAS_NOT_FOUND": "That abbreviation no longer exists.",
     "rsErr_SR_NOTHING_TO_ADD": "Choose the site for at least one of the codes.",
+    "colCcrCentro": "System cost center",
+    "colCcrAbreviaturas": "As it appears in reports",
+    "colCcrAnalisis": "Analyses that use it",
+    "colCcrCambio": "Last change",
+    "colCcrAgregarAuth": "Add and remove abbreviations",
+    "ccrFilterHint": "Cost center or abbreviation...",
+    "ccrLoadError": "The Cost Center Relation could not be loaded.",
+    "ccrNoCenters": "There are no cost centers yet. They are created in Business Administration › Our Cost Centers.",
+    "ccrCenterInactive": "Inactive",
+    "ccrUsageLoading": "Checking which analyses use this relation…",
+    "ccrUsageFailed": "Could not check which analyses use this relation.",
+    "ccrUsageNoScan": "This list is only built for people who see all sites and all cost centers.",
+    "ccrChipRemove": "Remove “{alias}”",
+    "ccrAddAlias": "Add an abbreviation to {center}",
+    "ccrChipPlaceholder": "E.g. CD",
+    "ccrAdded": "“{alias}” now belongs to {center}.",
+    "ccrRemoveConfirm": "Remove “{alias}” from {center}? Rows that carry that abbreviation stop belonging to this cost center and become “no center”.",
+    "ccrRemoved": "“{alias}” no longer belongs to {center}.",
+    "ccrNew": "Add relation",
+    "ccrNewHint": "Choose the system cost center and type how your reports name it. An abbreviation belongs to one cost center only.",
+    "ccrNewAlias": "As it appears in reports",
+    "ccrNewGo": "Add",
+    "ccrNotice": "Cost center codes in your analyses that are not in the relation ({n}): {codes}. Rows with those codes become “no center” and only people with all cost centers see them.",
+    "ccrNoticePartial": "{scanned} of {total} analyses were checked.",
+    "ccrRelate": "Relate them",
+    "ccrRelateHint": "Choose which system cost center each code belongs to. Codes you leave unchosen are not touched.",
+    "ccrRelateCenterFor": "Cost center for “{code}”",
+    "ccrRelateSkip": "— Do not relate —",
+    "ccrRelateCode": "Code in the reports",
+    "ccrRelateRows": "Rows",
+    "ccrRelateAnalyses": "Analyses",
+    "ccrRelateGo": "Relate",
+    "ccrRelated": "Codes related: {n}.",
+    "ccrRelatedSome": "Codes related: {n}. Not related: {skipped} (someone related them first).",
+    "ccrErr_CR_FORBIDDEN": "You do not have permission for this in the Cost Center Relation.",
+    "ccrErr_CR_CENTER_NOT_FOUND": "Choose a system cost center.",
+    "ccrErr_CR_ALIAS_EMPTY": "Type the abbreviation.",
+    "ccrErr_CR_ALIAS_TOO_LONG": "The abbreviation cannot be longer than {max} characters.",
+    "ccrErr_CR_ALIAS_IS_CODE": "That abbreviation is the code of a system cost center: it is already recognized by itself.",
+    "ccrErr_CR_ALIAS_TAKEN": "That abbreviation already belongs to another cost center. An abbreviation belongs to one cost center only.",
+    "ccrErr_CR_ALIAS_DUPLICATE": "That abbreviation is already in this cost center.",
+    "ccrErr_CR_ALIAS_NOT_FOUND": "That abbreviation no longer exists.",
+    "ccrErr_CR_NOTHING_TO_ADD": "Choose the cost center for at least one of the codes.",
     "anErr_AN_NAME_TAKEN": "There is already an analysis with that name.",
     "anErr_AN_AREA": "Choose how the analysis is shared: Centralized or Specific.",
     "anErr_DESIGN_REGISTRIES": "Choose at least one record.",
@@ -20784,6 +20830,62 @@
       "example": "HAESP"
     },
     "rsRelateGo": {
+      "what": "Saves all the relations you chose.",
+      "example": "3 codes related."
+    },
+    "ccrTable": {
+      "what": "The Cost Center Relation: each system cost center with the abbreviations your reports use for it. Centralized analyses that linked their Cost center use it to know which cost center each row belongs to: the system code is recognized by itself; if not, it is looked up here; if it is not here either, the row becomes “no center”.",
+      "example": "HAESPCDI ← CD, CEDIS: a row that says CD is treated as HAESPCDI."
+    },
+    "ccrNotice": {
+      "what": "Cost center codes that your Centralized analyses carry that are neither a system code nor an abbreviation of this relation. Those rows are “no center”: only people with all cost centers and the administration see them.",
+      "example": "CD appears in 120 rows and is not related."
+    },
+    "ccrNew": {
+      "what": "Adds an abbreviation to a cost center: you choose the center and type how your reports name it.",
+      "example": "Center HAESPCDI, abbreviation CD."
+    },
+    "ccrChip": {
+      "what": "An abbreviation of this cost center. Any row of a Centralized analysis that carries it in its Cost center column is treated as belonging to this center.",
+      "example": "CD"
+    },
+    "ccrChipRemove": {
+      "what": "Removes the abbreviation from this center. Rows that carry it stop belonging to this center and become “no center”.",
+      "example": "Remove “CD” from HAESPCDI."
+    },
+    "ccrChipAdd": {
+      "what": "Adds an abbreviation to this center: type it and press Enter. An abbreviation belongs to one center only and cannot be the code of any system cost center.",
+      "example": "CD"
+    },
+    "ccrChipInput": {
+      "what": "Type how your reports name this cost center and press Enter (Esc cancels).",
+      "example": "CD"
+    },
+    "ccrUsage": {
+      "what": "The Centralized analyses where this relation is actually used: they have at least one row that is only recognized through it. It is built by checking the analyses that already linked their Cost center (up to 15) and only for people who see all sites and all cost centers.",
+      "example": "Stock by center."
+    },
+    "ccrRelate": {
+      "what": "Opens the list of detected codes without a relation so you can choose which system cost center each one belongs to.",
+      "example": "CD → HAESPCDI."
+    },
+    "ccrNewCenter": {
+      "what": "The system cost center the abbreviation belongs to.",
+      "example": "HAESPCDI"
+    },
+    "ccrNewAlias": {
+      "what": "How the cost center appears in your reports. Upper/lower case and extra spaces do not matter.",
+      "example": "CD"
+    },
+    "ccrNewGo": {
+      "what": "Saves the abbreviation in the cost center.",
+      "example": "CD → HAESPCDI."
+    },
+    "ccrRelateCenter": {
+      "what": "The system cost center this code belongs to; if you leave it unchosen, it is not touched.",
+      "example": "HAESPCDI"
+    },
+    "ccrRelateGo": {
       "what": "Saves all the relations you chose.",
       "example": "3 codes related."
     },

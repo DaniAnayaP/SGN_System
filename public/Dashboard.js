@@ -1172,7 +1172,7 @@ const ANALYSIS_AREA_SECTIONS = {
     'an-centralizados': { id: 'an-sec-centralizados', category: 'cat-analisis-fijos', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
     'an-especificos': { id: 'an-sec-especificos', category: 'cat-analisis-manuales', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
 };
-// Secciones de más de un área, debajo de la primera (Daniel, 2026-12-08, «Relaciones»): Análisis › Centralizados lleva, además de «Análisis», la sección «Relaciones» con una pantalla por relación (hoy «Sitios»; «Centro Costos» vendrá después).
+// Secciones de más de un área, debajo de la primera (Daniel, 2026-12-08, «Relaciones»): Análisis › Centralizados lleva, además de «Análisis», la sección «Relaciones» con una pantalla por relación («Sitios» y «Centro Costos»).
 const ANALYSIS_EXTRA_SECTIONS = {
     'an-centralizados': [{ id: 'an-sec-relaciones', category: 'cat-relaciones', labelKey: 'menu.anSecRelaciones', icon: 'bx-link' }],
 };
@@ -19377,6 +19377,8 @@ const TABLE_GRANT_PATHS = {
     'analisis-archivo': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     // Análisis › Centralizados › Relaciones › Sitios (Daniel, 2026-12-08); mismo prefijo que db.js
     'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
+    // Análisis › Centralizados › Relaciones › Centro Costos (Daniel, 2026-12-09); mismo prefijo que db.js
+    'relacion-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
     'equipo-registro': { sectionId: 'main', itemId: 'equipo-trabajo', submenuPrefix: 'et-registro/et-registro-tabla' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -19540,6 +19542,7 @@ const SCREEN_GRANT_PATHS = {
     'cat-cargas-manuales-registros': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' },
     'cat-analisis-manuales-lista': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'cat-relaciones-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
+    'cat-relaciones-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },
     'cat-catalogos-ti-soporte-ayuda': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-catalogos/cat-catalogos-ti-soporte-ayuda' },
@@ -20755,12 +20758,12 @@ window.Dashboard = {
     resetServerFilterValues,
     setColumnClassMeta,
     reapplyColumnFilters,
-    getSingleSelectedCostCenterId,
-    // Mis Notificaciones (pantalla completa de la campana, MisNotificaciones.js) arma sus renglones con los mismos de la campana
-    renderTreeNoticeRow,
     stashTableFilters,
     takeStashedTableFilters,
     restoreStashedTableFilters,
+    getSingleSelectedCostCenterId,
+    // Mis Notificaciones (pantalla completa de la campana, MisNotificaciones.js) arma sus renglones con los mismos de la campana
+    renderTreeNoticeRow,
     renderAlertRow,
     // Solicitudes y Autorizar en pantalla completa: los mismos renglones (y botones) de la campana
     renderRequestRow,

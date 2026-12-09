@@ -1127,6 +1127,23 @@ db.exec(`
     )
 `);
 db.exec('CREATE INDEX IF NOT EXISTS idx_client_site_aliases_site ON client_site_aliases(client_id, is_test_data, site_code)');
+// La Relación de Centros de costos (Daniel, 2026-12-09, Análisis › Centralizados › Relaciones › Centro Costos; espejo de la de Sitios): las abreviaturas con que los reportes del cliente nombran a sus centros de costos (CD para HAESPCDI).
+// Una abreviatura es de UN solo centro (alias_key = la abreviatura en mayúsculas y sin espacios de más: la comparación no distingue mayúsculas); center_code es el código del centro del sistema (cost_centers.code, nunca cambia).
+// Las reglas (no ser el código de ningún centro, no repetirse) viven en costCenterRelations.js. Va por cliente y por carril (real / pruebas), igual que los centros.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS client_cost_center_aliases (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id    INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test_data INTEGER NOT NULL DEFAULT 0,
+        center_code  TEXT NOT NULL,
+        alias        TEXT NOT NULL,
+        alias_key    TEXT NOT NULL,
+        created_by   TEXT NOT NULL DEFAULT '',
+        created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (client_id, is_test_data, alias_key)
+    )
+`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_client_cc_aliases_center ON client_cost_center_aliases(client_id, is_test_data, center_code)');
 // Punto Venta › Operaciones › Ventas: los tickets que se cargan por plantilla (un renglón por folio) y sus renglones de artículos. El folio no se repite DENTRO de un sitio (dos cajas de sitios distintos pueden tener el mismo número).
 // sold_at es la hora de la venta en UTC (la plantilla trae la hora del lugar y se convierte con la zona del cliente); subtotal, IVA y total los calcula el sistema (precios con IVA incluido).
 db.exec(`
@@ -3929,6 +3946,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'analisis-extracciones': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' },
     'analisis-archivo': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' },
     'relacion-sitios': { area: 'Centralizados', modulo: 'Análisis', pantalla: 'Relaciones › Sitios' },
+    'relacion-centros': { area: 'Centralizados', modulo: 'Análisis', pantalla: 'Relaciones › Centro Costos' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
     'registro-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Registro Combustible' },
     'carga-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Carga Combustible' },
@@ -4285,6 +4303,8 @@ const TABLE_GRANT_PATHS = {
     'analisis-archivo': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     // Análisis › Centralizados › Relaciones › Sitios (Daniel, 2026-12-08): la Relación de Sitios del cliente; su hoja y sus columnas son propias (no comparte la lista de análisis).
     'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
+    // Análisis › Centralizados › Relaciones › Centro Costos (Daniel, 2026-12-09): la Relación de Centros de costos del cliente; hoja y columnas propias, igual que Sitios.
+    'relacion-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
     'registro-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-combustible' },
     'carga-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-carga-combustible' },
@@ -4957,6 +4977,52 @@ function addSiteAliasesBulk({ clientId, forTestAccount = false, items, createdBy
         for (const item of items) {
             const out = addSiteAlias({ clientId, forTestAccount, siteCode: item.siteCode, alias: item.alias, createdBy });
             if (out.ok) added.push({ id: out.alias.id, alias: out.alias.alias, siteCode: out.alias.siteCode }); else skipped += 1;
+        }
+        return { added, skipped };
+    })();
+}
+// --- Relación de Centros de costos (Daniel, 2026-12-09, pieza C): las abreviaturas de cada centro de costos ----------------------------------------------
+// Igual que la de Sitios: las reglas puras (comparar, validar) viven en costCenterRelations.js y aquí solo se lee y se escribe. Un código de centro nunca cambia, así que la relación guarda el código (no el id del centro).
+const costCenterRelations = require('./costCenterRelations');
+function listCostCenterAliases(clientId, forTestAccount = false) {
+    return db.prepare('SELECT id, center_code AS centerCode, alias, alias_key AS aliasKey, created_by AS createdBy, created_at AS createdAt FROM client_cost_center_aliases WHERE client_id = ? AND is_test_data = ? ORDER BY alias_key').all(clientId, forTestAccount ? 1 : 0);
+}
+function getCostCenterByCode(clientId, forTestAccount, code) {
+    return db.prepare('SELECT * FROM cost_centers WHERE client_id = ? AND is_test_data = ? AND UPPER(TRIM(code)) = ?').get(clientId, forTestAccount ? 1 : 0, String(code || '').trim().toUpperCase());
+}
+// Lo que decide de qué centro es un renglón: el código del sistema se vale solo; si no, la relación; si no, «sin centro». Es lo mismo en el servidor (recorte de los Centralizados) y en la pantalla de Relaciones.
+function buildCostCenterResolver(clientId, forTestAccount = false) {
+    return costCenterRelations.buildResolver(listCostCenters(clientId, forTestAccount).map((c) => c.code), listCostCenterAliases(clientId, forTestAccount));
+}
+// De qué centro de costos del cliente es un valor tal cual viene en un reporte (CD → HAESPCDI): { center (el registro de cost_centers o null), via ('direct' | 'relation' | 'none'), key }.
+function resolveCostCenter(clientId, forTestAccount, raw) {
+    const r = buildCostCenterResolver(clientId, forTestAccount).resolve(raw);
+    return { center: r.center ? getCostCenterByCode(clientId, forTestAccount, r.center) || null : null, via: r.via, key: r.key };
+}
+// Agrega UNA abreviatura a un centro. → { ok: true, alias, center } o { ok: false, code } (CR_CENTER_NOT_FOUND o los de costCenterRelations.checkAlias). Todo en una transacción: la revisión y el guardado ven lo mismo.
+function addCostCenterAlias({ clientId, forTestAccount = false, centerCode, alias, createdBy = '' }) {
+    return db.transaction(() => {
+        const center = getCostCenterByCode(clientId, forTestAccount, centerCode);
+        if (!center) return { ok: false, code: 'CR_CENTER_NOT_FOUND' };
+        const checked = costCenterRelations.checkAlias(alias, center.code, buildCostCenterResolver(clientId, forTestAccount));
+        if (!checked.ok) return checked;
+        const info = db.prepare('INSERT INTO client_cost_center_aliases (client_id, is_test_data, center_code, alias, alias_key, created_by) VALUES (?, ?, ?, ?, ?, ?)').run(clientId, forTestAccount ? 1 : 0, center.code, checked.alias, checked.key, createdBy || '');
+        return { ok: true, alias: db.prepare('SELECT id, center_code AS centerCode, alias, alias_key AS aliasKey, created_by AS createdBy, created_at AS createdAt FROM client_cost_center_aliases WHERE id = ?').get(info.lastInsertRowid), center };
+    })();
+}
+function removeCostCenterAlias(id, clientId, forTestAccount = false) {
+    const row = db.prepare('SELECT id, center_code AS centerCode, alias, alias_key AS aliasKey FROM client_cost_center_aliases WHERE id = ? AND client_id = ? AND is_test_data = ?').get(id, clientId, forTestAccount ? 1 : 0);
+    if (!row) return null;
+    db.prepare('DELETE FROM client_cost_center_aliases WHERE id = ?').run(row.id);
+    return row;
+}
+// «Relacionarlos»: muchas a la vez; cada una se vuelve a revisar contra lo guardado y contra las que ya entraron en esta misma tanda. → { added: [{ id, alias, centerCode }], skipped: cuántas ya no cupieron }
+function addCostCenterAliasesBulk({ clientId, forTestAccount = false, items, createdBy = '' }) {
+    return db.transaction(() => {
+        const added = []; let skipped = 0;
+        for (const item of items) {
+            const out = addCostCenterAlias({ clientId, forTestAccount, centerCode: item.centerCode, alias: item.alias, createdBy });
+            if (out.ok) added.push({ id: out.alias.id, alias: out.alias.alias, centerCode: out.alias.centerCode }); else skipped += 1;
         }
         return { added, skipped };
     })();
@@ -12532,6 +12598,16 @@ function seedRelacionSitiosGrants() {
     if (!holder || !own) return;
     const icons = ['iconZoomOut', 'iconZoomIn', 'iconPin', 'iconVisibility', 'iconHistory', 'iconLegend', 'iconFilter', 'iconFilterClear', 'iconFilterAdvanced', 'iconSavedSearch', 'iconSavedLayout', 'iconTableFormat', 'iconDownload'];
     seedLeavesForScreenHolders(RELACION_SITIOS_SEED_KEY, holder, [own.submenuPrefix, ...icons.map((icon) => `${own.submenuPrefix}/${icon}`)], 'the Relaciones › Sitios screen (contract only)', { contractOnly: true, toItemId: own.itemId, broadHolders: true });
+}
+// Análisis › Centralizados › Relaciones › Centro Costos (Daniel, 2026-12-09, pieza C): lo mismo que Sitios para la segunda pantalla de «Relaciones». Su hoja y sus iconos estándar se dan UNA vez a lo contratado de quien ya tiene la lista
+// de análisis de Específicos; a puestos y usuarios no se les da nada (el administrador lo decide desde el árbol).
+const RELACION_CENTROS_SEED_KEY = 'seed-relacion-centros-screen-v1';
+function seedRelacionCentrosGrants() {
+    const holder = TABLE_GRANT_PATHS.analisis;
+    const own = TABLE_GRANT_PATHS['relacion-centros'];
+    if (!holder || !own) return;
+    const icons = ['iconZoomOut', 'iconZoomIn', 'iconPin', 'iconVisibility', 'iconHistory', 'iconLegend', 'iconFilter', 'iconFilterClear', 'iconFilterAdvanced', 'iconSavedSearch', 'iconSavedLayout', 'iconTableFormat', 'iconDownload'];
+    seedLeavesForScreenHolders(RELACION_CENTROS_SEED_KEY, holder, [own.submenuPrefix, ...icons.map((icon) => `${own.submenuPrefix}/${icon}`)], 'the Relaciones › Centro Costos screen (contract only)', { contractOnly: true, toItemId: own.itemId, broadHolders: true });
 }
 const CODIGOS_SCREENS_SEED_KEY = 'seed-codigos-edicion-screens-v1';
 function seedCodigosScreensGrants() {
@@ -25607,6 +25683,7 @@ try { seedTableFormatLeafGrants(); } catch (err) { console.error('[db] Formato d
 try { seedTableFormatCatalogLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja en los catálogos (se reintentará al arrancar):', err.message); }
 try { seedTableDownloadLeafGrants(); } catch (err) { console.error('[db] Descargar: no se pudo sembrar la hoja en los 13 catálogos (se reintentará al arrancar):', err.message); }
 try { seedRelacionSitiosGrants(); } catch (err) { console.error('[db] Relaciones › Sitios: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
+try { seedRelacionCentrosGrants(); } catch (err) { console.error('[db] Relaciones › Centro Costos: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
 seedUdmDistribucionScreenGrants();
 seedLayoutCodesIconGrants();
 seedLayoutRoofIconGrants();
@@ -26072,6 +26149,13 @@ module.exports = {
     addSiteAlias,
     removeSiteAlias,
     addSiteAliasesBulk,
+    listCostCenterAliases,
+    buildCostCenterResolver,
+    resolveCostCenter,
+    getCostCenterByCode,
+    addCostCenterAlias,
+    removeCostCenterAlias,
+    addCostCenterAliasesBulk,
     countActiveCentersOfSite,
     abbreviationTakenInSite,
     localPartsToUtc,
