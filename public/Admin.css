@@ -11969,6 +11969,19 @@ tr.data-table-group-band[hidden]{ display: none; }
 .data-table-bands-swatch-type{ background: #f1dcf3; }
 .data-table-bands-swatch-origin{ background: #dde7ee; }
 .data-table-bands-swatch-class{ background: #dcefde; }
+/* «Celda de enfoque» (Daniel, 2026-12-09): la cruz de fila y columna. Se pinta con una capa (background-image) encima del color propio de cada celda, así no se pierden los colores de las columnas; el color sale de --fc-* (lo pone Dashboard.js). La regla de la columna la escribe Dashboard.js (setFocusColumnRule) con su data-col. */
+.data-table-focus-on tbody tr.data-table-focus-row > td{ background-image: linear-gradient(var(--fc-tint), var(--fc-tint)); }
+.data-table-focus-on tbody tr.data-table-focus-row > td.data-table-col-pinned{ background-image: linear-gradient(var(--fc-x), var(--fc-x)); font-weight: 700; }
+.data-table-focus-on tbody tr.data-table-focus-row > td:first-child{ background-image: linear-gradient(var(--fc-ink), var(--fc-ink)), linear-gradient(var(--fc-x), var(--fc-x)); background-size: 4px 100%, 100% 100%; background-repeat: no-repeat; background-position: left top, left top; }
+.data-table-wrapper.data-table-focus-on tbody tr td.data-table-focus-cell[data-col]{ background-image: none; background-color: var(--color-surface, #fff); outline: 2.5px solid var(--fc-ink); outline-offset: -2.5px; font-weight: 700; }
+.data-table-focus-menu{ min-width: 18rem; }
+.data-table-focus-menu .data-table-bands-row{ align-items: flex-start; }
+.data-table-focus-menu .data-table-bands-row > span{ display: flex; flex-direction: column; gap: 0.05rem; }
+.data-table-focus-hint{ color: var(--color-text-secondary, #6b7280); font-size: 0.72rem; font-weight: 400; margin: 0; }
+.data-table-focus-colortitle{ font-size: 0.78rem; font-weight: 700; margin-top: 0.15rem; }
+.data-table-focus-colors{ display: grid; grid-template-columns: repeat(10, 1fr); gap: 0.3rem; }
+.data-table-focus-swatch{ aspect-ratio: 1; border-radius: 0.3rem; border: 1px solid var(--color-border); cursor: pointer; padding: 0; }
+.data-table-focus-swatch.is-sel{ outline: 2.5px solid var(--color-primary, #8f3a95); outline-offset: 1px; }
 /* Columna «Selección» de Análisis (CmAnalisis.js): la celda con su pastilla, el menú de opciones y el editor de opciones */
 .an-pill{ display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.72rem; font-weight: 700; border-radius: 999px; padding: 0.05rem 0.6rem; color: var(--pc, #6b7280); background: color-mix(in srgb, var(--pc, #6b7280) 16%, var(--color-surface)); border: 1px solid color-mix(in srgb, var(--pc, #6b7280) 40%, transparent); white-space: nowrap; }
 .an-pill::before{ content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--pc, #6b7280); flex: none; }

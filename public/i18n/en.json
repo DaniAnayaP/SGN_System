@@ -2718,6 +2718,14 @@
     "anBandDescComment": "Typed by hand and saved with the row.",
     "bandsBtn": "Header bands",
     "bandsMenuTitle": "Show bands",
+    "focusBtn": "Focus cell",
+    "focusMenuTitle": "Focus cell",
+    "focusOn": "Focus cell",
+    "focusOnHint": "Highlights the row and column of the cell you click",
+    "focusColor": "Color",
+    "focusAuto": "Automatic highlighting",
+    "focusAutoHint": "The cross also follows the cursor, without clicking",
+    "focusPickHint": "Click a cell in the table to see the cross. It is remembered per table.",
     "bandsRowType": "Fill type",
     "bandsRowOrigin": "Origin",
     "bandsRowClass": "Classification",
@@ -21288,6 +21296,10 @@
     "bandsToggle": {
       "what": "Hides or shows the bands above the header (fill type, origin and classification), one by one. It is remembered per person and table. Hiding a band does not change the order, filters, totals or the download.",
       "example": "Show bands › clear “Origin” → only fill type and classification stay"
+    },
+    "focusCell": {
+      "what": "Highlights with a color the row and the column of the cell you click (like Excel's «Focus Cell»), so you do not lose track of where you are in a wide, long table: the column header, its totals-row cell and the pinned columns of that row are highlighted too. The menu has the switch, the color and «Automatic highlighting» (the cross also follows the cursor, without clicking). It starts off; it is remembered per person and table. It only highlights: it does not change data, filters, order or downloads.",
+      "example": "Focus cell › turn on › click the cost of GAE · 177057 → its row and the «Unit cost» column stay highlighted even if you scroll right."
     },
     "anMarkAll": {
       "what": "It shows up when you tap “Select”, next to that button, with the count of marked columns (“N of M marked”). It checks every column of the analysis at once (the added ones and those of each file, across all tabs; columns removed but not yet applied are not checked). With all checked it says “Clear marks” and releases them. Then you can edit or remove them together from the bar below.",

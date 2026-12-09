@@ -2717,6 +2717,14 @@
     "anBandDescComment": "Se escribe a mano y se guarda con la fila.",
     "bandsBtn": "Franjas del encabezado",
     "bandsMenuTitle": "Mostrar franjas",
+    "focusBtn": "Celda de enfoque",
+    "focusMenuTitle": "Celda de enfoque",
+    "focusOn": "Celda de enfoque",
+    "focusOnHint": "Marca la fila y la columna de la celda en la que das clic",
+    "focusColor": "Color",
+    "focusAuto": "Resaltado automático",
+    "focusAutoHint": "La cruz sigue también al cursor, sin dar clic",
+    "focusPickHint": "Da clic en una celda de la tabla para ver la cruz. Se recuerda por tabla.",
     "bandsRowType": "Tipo de llenado",
     "bandsRowOrigin": "Origen",
     "bandsRowClass": "Clasificación",
@@ -21288,6 +21296,10 @@
     "bandsToggle": {
       "what": "Oculta o muestra las franjas de arriba del encabezado (tipo de llenado, origen y clasificación), una por una. Se recuerda por persona y tabla. Ocultar una franja no cambia el orden, los filtros, los totales ni la descarga.",
       "example": "Mostrar franjas › quitar «Origen» → solo quedan el tipo de llenado y la clasificación"
+    },
+    "focusCell": {
+      "what": "Marca con un color la fila y la columna de la celda en la que das clic (como la «Celda de enfoque» de Excel), para no perder de vista dónde estás al recorrer una tabla ancha y larga: se marcan también el encabezado de la columna y su celda del pie de totales, y las columnas fijas de esa fila. El menú trae el interruptor, el color y el «Resaltado automático» (la cruz sigue también al cursor, sin dar clic). Viene apagada; se recuerda por persona y tabla. Solo resalta: no cambia datos, filtros, orden ni descargas.",
+      "example": "Celda de enfoque › encender › clic en el costo de GAE · 177057 → su renglón y la columna «Costo unitario» quedan marcados aunque te vayas a la derecha."
     },
     "anMarkAll": {
       "what": "Aparece al tocar «Seleccionar», junto a ese botón, con la cuenta de columnas marcadas («N marcadas de M»). Marca de una vez todas las columnas del análisis (las agregadas y las de cada archivo, de todas las pestañas; las quitadas sin aplicar no se marcan). Con todas marcadas dice «Quitar marcas» y las suelta. Después puedes editarlas o quitarlas juntas desde la barra de abajo.",

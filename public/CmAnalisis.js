@@ -3111,6 +3111,7 @@ async function loadFile() {
         // el acomodo de columnas es POR ANÁLISIS y hay un acomodo ORIGINAL que ve quien lo abra sin haberse acomodado nada (Daniel, 2026-11-27, «Sí a las recomendadas»)
         if (first) {
             wrapper.dataset.layoutScope = String(st.id);
+            wrapper.dataset.focusCell = '1'; // «Celda de enfoque»: la cruz de fila y columna al dar clic en una celda (icono en Generales)
             if (Dashboard.registerOriginalLayout) Dashboard.registerOriginalLayout(FILE_TABLE, { get: () => (st.analysis.design && st.analysis.design.layout) || null, canEdit: () => !!st.canCreate, save: saveOriginalLayout });
         }
         if (first && Dashboard.initDataTableColumns) Dashboard.initDataTableColumns(wrapper, 1);

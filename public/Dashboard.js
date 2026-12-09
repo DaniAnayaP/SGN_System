@@ -8008,6 +8008,7 @@ function renderColumnGroupBand(tableId) {
     if (typeBandRow) fillTypeBandRow(typeBandRow, visualOrder, state.typeKeys || new Map(), state);
     ensureBandsButton(tableId);
     applyBandsVisibility(tableId);
+    ensureFocusCellButton(tableId);
 }
 // La franja del tipo de columna: UNA celda por columna (no se juntan las vecinas del mismo tipo), con la palabra de su tipo (clave de idioma en data-type-band del encabezado); las que no traen tipo quedan vacías.
 // Las columnas fijas llevan su celda fija también, igual que el encabezado de abajo.
@@ -8178,6 +8179,193 @@ function ensureBandsButton(tableId) {
     btn.addEventListener('click', (event) => { event.stopPropagation(); openBandsMenu(tableId, btn); });
     zoom.appendChild(btn);
     groupDataTableToolbar(zoom);
+}
+
+// ---- «Celda de enfoque» (Daniel, 2026-12-09, «como en Excel, que hace como la cruz»): al dar clic en una celda se marcan su fila y su columna, y se quedan marcadas al recorrer las barras para no perder de vista dónde se está.
+// Un icono en Generales (solo en las tablas que lo piden con data-focus-cell="1": por ahora la del Análisis) abre el menú: encender, color y «Resaltado automático» (la cruz sigue también al cursor). Apagada de fábrica; se recuerda por persona y tabla.
+// Es solo un resaltado: no cambia datos, filtros, orden ni descargas. La columna se marca por su data-col (también su encabezado y la celda del pie de totales) con una regla propia, así sirve aunque lleguen más filas o se acomoden las columnas.
+const FOCUS_COLORS = ['#fde68a', '#bfdbfe', '#bbf7d0', '#fbcfe8', '#fed7aa', '#ddd6fe', '#a5f3fc', '#e5e7eb', '#fecaca', '#d9f99d', '#facc15', '#60a5fa', '#4ade80', '#f472b6', '#fb923c', '#a78bfa', '#22d3ee', '#9ca3af', '#f87171', '#a3e635'];
+const focusKey = (tableId) => `dataTableFocusCell:${layoutKeyOf(tableId)}`;
+function readFocusSettings(tableId) {
+    try {
+        const v = JSON.parse(localStorage.getItem(focusKey(tableId)) || 'null');
+        return { on: !!(v && v.on), auto: !!(v && v.auto), color: v && FOCUS_COLORS.includes(v.color) ? v.color : FOCUS_COLORS[0] };
+    } catch { return { on: false, auto: false, color: FOCUS_COLORS[0] }; }
+}
+function saveFocusSettings(tableId, f) {
+    try {
+        if (f.on || f.auto || f.color !== FOCUS_COLORS[0]) localStorage.setItem(focusKey(tableId), JSON.stringify({ on: f.on, auto: f.auto, color: f.color }));
+        else localStorage.removeItem(focusKey(tableId));
+    } catch { /* sin almacenamiento: no se recuerda */ }
+}
+const focusRgba = (hex, alpha) => { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`; };
+const focusInk = (hex) => { const n = parseInt(hex.slice(1), 16); return `rgb(${Math.round(((n >> 16) & 255) * 0.55)}, ${Math.round(((n >> 8) & 255) * 0.55)}, ${Math.round((n & 255) * 0.55)})`; };
+function setFocusColumnRule(f, wrapper, col) {
+    if (!f.styleEl) { f.styleEl = document.createElement('style'); f.styleEl.dataset.focusStyle = wrapper.dataset.focusId; document.head.appendChild(f.styleEl); }
+    if (!col) { f.styleEl.textContent = ''; return; }
+    const base = `[data-focus-id=${JSON.stringify(wrapper.dataset.focusId)}].data-table-focus-on`;
+    const attr = `[data-col=${JSON.stringify(col)}]`;
+    f.styleEl.textContent = `${base} tbody td${attr}{ background-image: linear-gradient(var(--fc-tint), var(--fc-tint)); }`
+        + `${base} thead tr.data-table-header-row th${attr}{ background-image: linear-gradient(var(--fc-head), var(--fc-head)); box-shadow: inset 0 -4px 0 var(--fc-ink); }`
+        + `${base} tfoot td${attr}{ background-image: linear-gradient(var(--fc-head), var(--fc-head)); }`;
+}
+function paintFocusCell(tableId) {
+    const state = dataTableColumnState.get(tableId);
+    const f = state && state.focus;
+    if (!f) return;
+    const w = state.wrapper;
+    w.classList.toggle('data-table-focus-on', f.on);
+    w.style.setProperty('--fc-tint', focusRgba(f.color, 0.4));
+    w.style.setProperty('--fc-x', focusRgba(f.color, 0.75));
+    w.style.setProperty('--fc-head', f.color);
+    w.style.setProperty('--fc-ink', focusInk(f.color));
+    if (f.rowEl) f.rowEl.classList.remove('data-table-focus-row');
+    if (f.cellEl) f.cellEl.classList.remove('data-table-focus-cell');
+    f.rowEl = null; f.cellEl = null;
+    const target = f.on ? ((f.auto && f.hover) || f.cell) : null;
+    if (!target) { setFocusColumnRule(f, w, ''); return; }
+    const row = target.tr && target.tr.isConnected && w.contains(target.tr) ? target.tr : null; // si la tabla se volvió a dibujar, el renglón ya no existe: queda solo la columna
+    if (row) {
+        row.classList.add('data-table-focus-row');
+        f.rowEl = row;
+        const cell = Array.from(row.cells).find((c) => c.dataset.col === target.col);
+        if (cell) { cell.classList.add('data-table-focus-cell'); f.cellEl = cell; }
+    }
+    setFocusColumnRule(f, w, target.col);
+}
+function wireFocusCell(tableId, state) {
+    const w = state.wrapper;
+    const f = state.focus;
+    const cellOf = (event) => {
+        const td = event.target && event.target.closest ? event.target.closest('tbody td[data-col]') : null;
+        return td && w.contains(td) && !td.classList.contains('data-table-empty-cell') ? td : null;
+    };
+    w.addEventListener('click', (event) => {
+        if (!f.on) return;
+        const td = cellOf(event);
+        if (!td) return;
+        f.cell = { tr: td.parentElement, col: td.dataset.col };
+        paintFocusCell(tableId);
+    });
+    w.addEventListener('mouseover', (event) => {
+        if (!f.on || !f.auto) return;
+        const td = cellOf(event);
+        if (!td) return;
+        if (f.hover && f.hover.tr === td.parentElement && f.hover.col === td.dataset.col) return;
+        f.hover = { tr: td.parentElement, col: td.dataset.col };
+        clearTimeout(f.raf); // junta los cambios rápidos del cursor en un solo pintado
+        f.raf = setTimeout(() => paintFocusCell(tableId), 16);
+    });
+    w.addEventListener('mouseleave', () => { if (!f.hover) return; f.hover = null; paintFocusCell(tableId); });
+}
+let focusMenu = null;
+function closeFocusMenu() {
+    if (!focusMenu) return;
+    document.removeEventListener('click', focusMenu.onDoc, true);
+    document.removeEventListener('keydown', focusMenu.onKey, true);
+    focusMenu.el.remove();
+    focusMenu = null;
+}
+function openFocusMenu(tableId, anchor) {
+    const reopening = focusMenu && focusMenu.tableId === tableId;
+    closeFocusMenu();
+    if (reopening) return;
+    const state = dataTableColumnState.get(tableId);
+    const f = state && state.focus;
+    if (!f) return;
+    const el = document.createElement('div');
+    el.className = 'data-table-hidden-menu data-table-bands-menu data-table-focus-menu';
+    el.dataset.helpKey = 'focusCell';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', t('main.focusMenuTitle'));
+    const title = document.createElement('b');
+    title.textContent = t('main.focusMenuTitle');
+    el.appendChild(title);
+    const apply = () => { saveFocusSettings(tableId, f); paintFocusCell(tableId); anchor.classList.toggle('active', f.on); anchor.setAttribute('aria-pressed', f.on ? 'true' : 'false'); };
+    const toggleRow = (labelKey, hintKey, checked, onChange) => {
+        const label = document.createElement('label');
+        label.className = 'data-table-bands-row';
+        label.dataset.helpKey = 'focusCell';
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = checked;
+        box.addEventListener('change', () => onChange(box.checked));
+        const text = document.createElement('span');
+        const strong = document.createElement('b');
+        strong.textContent = t(labelKey);
+        const hint = document.createElement('small');
+        hint.className = 'data-table-focus-hint';
+        hint.textContent = t(hintKey);
+        text.append(strong, hint);
+        label.append(box, text);
+        return label;
+    };
+    el.appendChild(toggleRow('main.focusOn', 'main.focusOnHint', f.on, (on) => { f.on = on; if (!on) f.hover = null; apply(); }));
+    const colorTitle = document.createElement('span');
+    colorTitle.className = 'data-table-focus-colortitle';
+    colorTitle.textContent = t('main.focusColor');
+    el.appendChild(colorTitle);
+    const grid = document.createElement('div');
+    grid.className = 'data-table-focus-colors';
+    FOCUS_COLORS.forEach((hex) => {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'data-table-focus-swatch';
+        sw.style.backgroundColor = hex;
+        sw.setAttribute('aria-label', `${t('main.focusColor')} ${hex}`);
+        sw.title = hex;
+        sw.classList.toggle('is-sel', hex === f.color);
+        sw.addEventListener('click', () => {
+            f.color = hex;
+            grid.querySelectorAll('.data-table-focus-swatch').forEach((b) => b.classList.toggle('is-sel', b === sw));
+            apply();
+        });
+        grid.appendChild(sw);
+    });
+    el.appendChild(grid);
+    el.appendChild(toggleRow('main.focusAuto', 'main.focusAutoHint', f.auto, (on) => { f.auto = on; if (!on) f.hover = null; apply(); }));
+    const pick = document.createElement('p');
+    pick.className = 'data-table-focus-hint';
+    pick.textContent = t('main.focusPickHint');
+    el.appendChild(pick);
+    document.body.appendChild(el);
+    const r = anchor.getBoundingClientRect();
+    el.style.left = String(Math.max(8, Math.min(r.left, window.innerWidth - el.offsetWidth - 8))) + 'px';
+    el.style.top = String(Math.max(8, Math.min(r.bottom + 6, window.innerHeight - el.offsetHeight - 8))) + 'px';
+    const onDoc = (event) => { if (!el.contains(event.target) && !anchor.contains(event.target)) closeFocusMenu(); };
+    const onKey = (event) => { if (event.key === 'Escape') closeFocusMenu(); };
+    document.addEventListener('click', onDoc, true);
+    document.addEventListener('keydown', onKey, true);
+    focusMenu = { el, tableId, onDoc, onKey };
+}
+// Solo las tablas que lo piden (data-focus-cell="1"); el icono va en Generales, junto a los demás.
+function ensureFocusCellButton(tableId) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state || state.external || state.wrapper.dataset.focusCell !== '1') return;
+    const zoom = state.wrapper.previousElementSibling;
+    if (!zoom?.classList?.contains('data-table-zoom')) return;
+    if (!state.focus) {
+        state.wrapper.dataset.focusId = tableId;
+        state.focus = { ...readFocusSettings(tableId), cell: null, hover: null, raf: 0, rowEl: null, cellEl: null, styleEl: null };
+        wireFocusCell(tableId, state);
+    }
+    let btn = zoom.querySelector(':scope > [data-col-action="focus-cell"]');
+    if (!btn) {
+        btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'data-table-zoom-btn';
+        btn.dataset.colAction = 'focus-cell';
+        btn.dataset.helpKey = 'focusCell';
+        btn.setAttribute('aria-label', t('main.focusBtn'));
+        btn.title = t('main.focusBtn');
+        btn.innerHTML = '<i class="bx bx-crosshair" aria-hidden="true"></i>';
+        btn.addEventListener('click', (event) => { event.stopPropagation(); openFocusMenu(tableId, btn); });
+        zoom.appendChild(btn);
+        groupDataTableToolbar(zoom);
+    }
+    btn.classList.toggle('active', state.focus.on);
+    btn.setAttribute('aria-pressed', state.focus.on ? 'true' : 'false');
+    paintFocusCell(tableId);
 }
 
 function wireModalDismiss(overlay, onClose) {
@@ -12422,7 +12610,7 @@ const TOOLBAR_GROUPS = ['design', 'search', 'general'];
 const TOOLBAR_ICONS = {
     'zoom-out': ['design', 'zoomOut'], 'zoom-in': ['design', 'zoomIn'], 'width-min': ['design', 'widthMinBtn'], 'width-fit': ['design', 'widthFitBtn'], look: ['design', 'lookBtn'], columns: ['design', 'columnsEditor'], 'saved-layout': ['design', 'savedLayout'], bands: ['design', 'bandsToggle'], 'collapse-all': ['design', 'collapseGroups'],
     filter: ['search', 'filterToggle'], 'filter-clear': ['search', 'filterClear'], 'saved-search': ['search', 'savedSearch'],
-    history: ['general', 'changeHistory'], legend: ['general', 'columnLegend'], 'field-rules': ['general', 'fieldRules'], download: ['general', 'download'], 'download-preset': ['general', 'downloadPreset'],
+    history: ['general', 'changeHistory'], legend: ['general', 'columnLegend'], 'field-rules': ['general', 'fieldRules'], download: ['general', 'download'], 'download-preset': ['general', 'downloadPreset'], 'focus-cell': ['general', 'focusCell'],
 };
 const TOOLBAR_WORD_CLASS = 'data-table-zoom-word';
 const TOOLBAR_BACK_CLASS = 'data-table-zoom-back';
