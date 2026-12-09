@@ -13028,3 +13028,40 @@ body.dark-mode .perm-tree-pf-pend-removed{ box-shadow: 0 0 0 2px var(--color-sur
 body.dark-mode .perm-tree-pf-pend-mixed{ box-shadow: 0 0 0 2px var(--color-surface, #12141a), 0 0 0 3.5px #e0a030; }
 @media (pointer: coarse){ .perm-tree-pf-mk{ position: relative; } .perm-tree-pf-mk::after{ content: ''; position: absolute; inset: -0.55rem -0.8rem; } }
 @media (prefers-reduced-motion: reduce){ .perm-tree-pf-mk{ transition: none; } }
+/* Análisis › Centralizados › Relaciones › Sitios (Daniel, 2026-12-08): la Relación de Sitios. Los botones de la barra no parten su texto y, si no caben, la barra baja a otro renglón. */
+.rs-toolbar{ flex-wrap: wrap; row-gap: 0.4rem; }
+.rs-toolbar .data-table-new-record-btn{ flex: 0 0 auto; white-space: nowrap; }
+/* el aviso de «códigos detectados sin relación»: arriba de la tabla, con su botón «Relacionarlos» */
+.rs-notice{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem 0.9rem; margin: 0 0 0.8rem; padding: 0.65rem 0.9rem; border-radius: 0.5rem; font-size: 0.86rem; line-height: 1.35; background-color: color-mix(in srgb, #c9860b 14%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, #c9860b 40%, transparent); color: var(--color-text-primary); }
+.rs-notice[hidden]{ display: none; }
+.rs-notice > i{ font-size: 1.2rem; color: #a4410a; flex: 0 0 auto; }
+.rs-notice > span{ flex: 1 1 18rem; min-width: 0; }
+.rs-notice .btn{ flex: 0 0 auto; white-space: nowrap; }
+/* las abreviaturas de cada sitio: chips con su × y un ＋ al final; el separador no se ve pero sí se copia y se descarga («GAE, HAE») */
+.rs-chips{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.rs-chip{ display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.25rem 0.1rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent); }
+.rs-chip:not(:has(.rs-chip-x)){ padding-right: 0.6rem; }
+.rs-chip-x, .rs-chip-add{ display: inline-flex; align-items: center; justify-content: center; width: 1.3rem; height: 1.3rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
+.rs-chip-x:hover{ background-color: color-mix(in srgb, #b3261e 18%, transparent); color: #b3261e; }
+.rs-chip-add{ border: 1px dashed var(--color-text-secondary); color: var(--color-text-secondary); }
+.rs-chip-add:hover{ color: var(--color-accent); border-color: var(--color-accent); }
+.rs-chip-x:focus-visible, .rs-chip-add:focus-visible{ outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.rs-chip-input{ width: 8rem; max-width: 100%; padding: 0.2rem 0.5rem; font: inherit; font-size: 0.82rem; border-radius: 999px; border: 1px solid var(--color-accent); background: var(--color-surface); color: var(--color-text-primary); }
+.rs-sep{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: pre; }
+.rs-muted{ color: var(--color-text-secondary); font-size: 0.85em; }
+.rs-none{ color: var(--color-text-secondary); }
+/* las ventanas: Agregar relación, Relacionarlos e Importar */
+.rs-panel select, .rs-panel input[type="text"]{ width: 100%; }
+.rs-scroll{ max-height: 16rem; overflow: auto; margin: 0.4rem 0; border-radius: 0.4rem; box-shadow: 0 0 0 1px var(--color-border); }
+.rs-mini{ width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.rs-mini th, .rs-mini td{ padding: 0.35rem 0.6rem; text-align: left; border-bottom: 1px solid var(--color-border); vertical-align: middle; }
+.rs-mini th{ position: sticky; top: 0; background: var(--color-surface); font-weight: 700; }
+.rs-mini td.col-num{ text-align: right; font-variant-numeric: tabular-nums; }
+.rs-mini select{ min-width: 9rem; }
+.rs-two{ display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; }
+.rs-two label{ display: block; margin: 0.55rem 0 0.2rem; font-size: 0.78rem; font-weight: 600; }
+.rs-result{ margin-top: 0.5rem; }
+.rs-summary{ list-style: none; margin: 0 0 0.5rem; padding: 0; font-size: 0.86rem; }
+.rs-summary li{ padding: 0.1rem 0; }
+.rs-summary .rs-warn{ color: #a4410a; font-weight: 600; }
+@media (max-width: 600px){ .rs-two{ grid-template-columns: 1fr; } .rs-notice{ align-items: flex-start; } .rs-notice .btn{ width: 100%; } }

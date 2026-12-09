@@ -1111,6 +1111,22 @@ db.exec(`
         UNIQUE (client_id, is_test_data, code)
     )
 `);
+// La Relación de Sitios (Daniel, 2026-12-08, Análisis › Centralizados › Relaciones › Sitios): las abreviaturas con que los reportes del cliente nombran a sus sitios (GAE para HAESP). Una abreviatura es de UN solo sitio por cliente
+// (alias_key = la abreviatura en mayúsculas y sin espacios de más: la comparación no distingue mayúsculas); site_code es el código del sitio del sistema (nunca cambia). Las reglas (no ser el código de un sitio, no repetirse) las revisa siteRelations.js.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS client_site_aliases (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id    INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test_data INTEGER NOT NULL DEFAULT 0,
+        site_code    TEXT NOT NULL,
+        alias        TEXT NOT NULL,
+        alias_key    TEXT NOT NULL,
+        created_by   TEXT NOT NULL DEFAULT '',
+        created_at   TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (client_id, is_test_data, alias_key)
+    )
+`);
+db.exec('CREATE INDEX IF NOT EXISTS idx_client_site_aliases_site ON client_site_aliases(client_id, is_test_data, site_code)');
 // Punto Venta › Operaciones › Ventas: los tickets que se cargan por plantilla (un renglón por folio) y sus renglones de artículos. El folio no se repite DENTRO de un sitio (dos cajas de sitios distintos pueden tener el mismo número).
 // sold_at es la hora de la venta en UTC (la plantilla trae la hora del lugar y se convierte con la zona del cliente); subtotal, IVA y total los calcula el sistema (precios con IVA incluido).
 db.exec(`
@@ -3909,6 +3925,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'analisis': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' },
     'analisis-extracciones': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' },
     'analisis-archivo': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' },
+    'relacion-sitios': { area: 'Centralizados', modulo: 'Análisis', pantalla: 'Relaciones › Sitios' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
     'registro-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Registro Combustible' },
     'carga-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Carga Combustible' },
@@ -4263,6 +4280,8 @@ const TABLE_GRANT_PATHS = {
     'analisis': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-extracciones': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-archivo': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    // Análisis › Centralizados › Relaciones › Sitios (Daniel, 2026-12-08): la Relación de Sitios del cliente; su hoja y sus columnas son propias (no comparte la lista de análisis).
+    'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
     'registro-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-combustible' },
     'carga-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-carga-combustible' },
@@ -4900,6 +4919,44 @@ function updateSite(id, clientId, { sucursal, countryId, stateId, municipalityId
 function setSiteStatus(id, clientId, status, forTestAccount = false) {
     db.prepare('UPDATE client_sites SET status = @status WHERE id = @id AND client_id = @clientId AND is_test_data = @lane').run({ id, clientId, status, lane: forTestAccount ? 1 : 0 });
     return getSiteById(id, clientId, forTestAccount);
+}
+// --- Relación de Sitios (Daniel, 2026-12-08): las abreviaturas de cada sitio ------------------------------------------------------------------------------
+// Las reglas puras (comparar, validar, planear una importación) viven en siteRelations.js; aquí solo se lee y se escribe. Un código de sitio nunca cambia, así que la relación guarda el código (no el id del sitio).
+const siteRelations = require('./siteRelations');
+function listSiteAliases(clientId, forTestAccount = false) {
+    return db.prepare('SELECT id, site_code AS siteCode, alias, alias_key AS aliasKey, created_by AS createdBy, created_at AS createdAt FROM client_site_aliases WHERE client_id = ? AND is_test_data = ? ORDER BY alias_key').all(clientId, forTestAccount ? 1 : 0);
+}
+// Lo que decide de qué sitio es un renglón: el código del sistema se vale solo; si no, la relación; si no, «sin sitio». Es lo mismo en el servidor (recorte de los Centralizados) y en la pantalla de Relaciones.
+function buildSiteResolver(clientId, forTestAccount = false) {
+    return siteRelations.buildResolver(listSites(clientId, forTestAccount).map((s) => s.code), listSiteAliases(clientId, forTestAccount));
+}
+// Agrega UNA abreviatura a un sitio. → { ok: true, alias } o { ok: false, code } (SR_SITE_NOT_FOUND o los de siteRelations.checkAlias). Todo en una transacción: la revisión y el guardado ven lo mismo.
+function addSiteAlias({ clientId, forTestAccount = false, siteCode, alias, createdBy = '' }) {
+    return db.transaction(() => {
+        const site = getSiteByCode(clientId, forTestAccount, String(siteCode || '').trim().toUpperCase());
+        if (!site) return { ok: false, code: 'SR_SITE_NOT_FOUND' };
+        const checked = siteRelations.checkAlias(alias, site.code, buildSiteResolver(clientId, forTestAccount));
+        if (!checked.ok) return checked;
+        const info = db.prepare('INSERT INTO client_site_aliases (client_id, is_test_data, site_code, alias, alias_key, created_by) VALUES (?, ?, ?, ?, ?, ?)').run(clientId, forTestAccount ? 1 : 0, site.code, checked.alias, checked.key, createdBy || '');
+        return { ok: true, alias: db.prepare('SELECT id, site_code AS siteCode, alias, alias_key AS aliasKey, created_by AS createdBy, created_at AS createdAt FROM client_site_aliases WHERE id = ?').get(info.lastInsertRowid), site };
+    })();
+}
+function removeSiteAlias(id, clientId, forTestAccount = false) {
+    const row = db.prepare('SELECT id, site_code AS siteCode, alias, alias_key AS aliasKey FROM client_site_aliases WHERE id = ? AND client_id = ? AND is_test_data = ?').get(id, clientId, forTestAccount ? 1 : 0);
+    if (!row) return null;
+    db.prepare('DELETE FROM client_site_aliases WHERE id = ?').run(row.id);
+    return row;
+}
+// Importa muchas a la vez (la lista de planImport): cada una se vuelve a revisar contra lo guardado y contra las que ya entraron en esta misma importación. → { added: [{ alias, siteCode }], skipped: cuántas ya no cupieron }
+function addSiteAliasesBulk({ clientId, forTestAccount = false, items, createdBy = '' }) {
+    return db.transaction(() => {
+        const added = []; let skipped = 0;
+        for (const item of items) {
+            const out = addSiteAlias({ clientId, forTestAccount, siteCode: item.siteCode, alias: item.alias, createdBy });
+            if (out.ok) added.push({ id: out.alias.id, alias: out.alias.alias, siteCode: out.alias.siteCode }); else skipped += 1;
+        }
+        return { added, skipped };
+    })();
 }
 function countActiveCentersOfSite(clientId, forTestAccount, siteCode) {
     return db.prepare("SELECT COUNT(*) AS n FROM cost_centers WHERE client_id = ? AND is_test_data = ? AND site_code = ? AND status = 'active'").get(clientId, forTestAccount ? 1 : 0, siteCode || '').n;
@@ -11501,8 +11558,11 @@ function seedColumnSearchOptionGrants() {
 // contractOnly = true: solo se agrega a lo contratado (planes, adicionales del cliente y giros), no a puestos ni usuarios. Sirve para una hoja que ESCRIBE datos: queda disponible para el cliente, pero
 // quien la reciba en su puesto o usuario lo decide el administrador desde el árbol.
 // El cuerpo de la siembra para UNA pantalla, sin llave ni transacción (quien lo llama las pone): suma en `counts` lo insertado por tabla. Lo comparten seedLeavesForScreenHolders (una pantalla) y las siembras de varias pantallas con UNA sola llave.
-function giveLeavesToScreenHolders(path, leafSubmenuIds, counts, { contractOnly = false } = {}) {
+// toItemId: las hojas nuevas cuelgan de OTRA área que la pantalla que se toma como «ya la tiene» (Relaciones › Sitios: la hoja es de Centralizados y se da a quien ya tiene la lista de análisis de Específicos).
+// broadHolders (solo con toItemId y solo en lo contratado): también cuenta como «ya la tiene» quien tiene TODA el área de esa pantalla (un permiso del área completa, sin hoja): ese permiso amplio no cubre el área nueva de las hojas.
+function giveLeavesToScreenHolders(path, leafSubmenuIds, counts, { contractOnly = false, toItemId = null, broadHolders = false } = {}) {
     const under = `${path.submenuPrefix}/`;
+    const targetItemId = toItemId || path.itemId;
     // [tabla, columna del dueño, ¿es lo contratado?]
     for (const [table, ownerColumn, contract] of [
         ['job_position_grants', 'job_position_id', false], ['user_grants', 'user_id', false],
@@ -11515,20 +11575,20 @@ function giveLeavesToScreenHolders(path, leafSubmenuIds, counts, { contractOnly 
             SELECT DISTINCT ${ownerColumn} AS ownerId FROM ${table}
             WHERE section_id = ? AND (
                 (item_id = ? AND (submenu_id = ? OR substr(submenu_id, 1, ?) = ?))
-                ${contract ? '' : 'OR (item_id = ? AND submenu_id IS NULL) OR (item_id IS NULL AND submenu_id IS NULL)'}
+                ${contract ? (broadHolders ? 'OR (item_id = ? AND submenu_id IS NULL)' : '') : 'OR (item_id = ? AND submenu_id IS NULL) OR (item_id IS NULL AND submenu_id IS NULL)'}
             )
         `);
         const owners = contract
-            ? withScreen.all(path.sectionId, path.itemId, path.submenuPrefix, under.length, under)
+            ? (broadHolders ? withScreen.all(path.sectionId, path.itemId, path.submenuPrefix, under.length, under, path.itemId) : withScreen.all(path.sectionId, path.itemId, path.submenuPrefix, under.length, under))
             : withScreen.all(path.sectionId, path.itemId, path.submenuPrefix, under.length, under, path.itemId);
         // Lo contratado que ya cubre toda el área o todo el departamento no necesita el permiso suelto (isTupleGranted lo da por incluido).
         const broad = contract ? db.prepare(`SELECT 1 FROM ${table} WHERE ${ownerColumn} = ? AND section_id = ? AND ((item_id = ? AND submenu_id IS NULL) OR (item_id IS NULL AND submenu_id IS NULL))`) : null;
         let inserted = 0;
         owners.forEach(({ ownerId }) => {
-            if (broad && broad.get(ownerId, path.sectionId, path.itemId)) return;
+            if (broad && broad.get(ownerId, path.sectionId, targetItemId)) return;
             leafSubmenuIds.forEach((submenuId) => {
-                if (!hasGrant.get(ownerId, path.sectionId, path.itemId, submenuId)) {
-                    insertGrant.run(ownerId, path.sectionId, path.itemId, submenuId);
+                if (!hasGrant.get(ownerId, path.sectionId, targetItemId, submenuId)) {
+                    insertGrant.run(ownerId, path.sectionId, targetItemId, submenuId);
                     inserted += 1;
                 }
             });
@@ -12429,6 +12489,17 @@ function seedTableDownloadLeafGrants() {
         db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(TABLE_DOWNLOAD_LEAF_SEED_KEY);
     })();
     console.log(`[db] Seeded the Descargar leaf on ${TABLE_DOWNLOAD_LEAF_TABLES.length} table screens for pre-existing contracts (one-time migration): ${JSON.stringify(counts)}.`);
+}
+// Análisis › Centralizados › Relaciones › Sitios (Daniel, 2026-12-08, «Sí a las recomendaciones» de Sitio Sistema y Relaciones): la pantalla nueva tiene su propia hoja y sus iconos estándar (los de cualquier tabla). Hoy el área Centralizados se ve con
+// el permiso de la lista de análisis de Específicos (grantFrom), así que lo CONTRATADO (planes, adicionales del cliente y giros) de quien ya tiene esa lista recibe, UNA vez, la hoja de la pantalla y sus iconos; la administración del cliente
+// arma su menú con lo contratado y por eso la ve sin más. A puestos y usuarios no se les da nada: quien deba verla o cambiarla lo decide el administrador desde el árbol (las columnas se ven «Solo ver» por omisión; los dos botones se asignan allí).
+const RELACION_SITIOS_SEED_KEY = 'seed-relacion-sitios-screen-v1';
+function seedRelacionSitiosGrants() {
+    const holder = TABLE_GRANT_PATHS.analisis;
+    const own = TABLE_GRANT_PATHS['relacion-sitios'];
+    if (!holder || !own) return;
+    const icons = ['iconZoomOut', 'iconZoomIn', 'iconPin', 'iconVisibility', 'iconHistory', 'iconLegend', 'iconFilter', 'iconFilterClear', 'iconFilterAdvanced', 'iconSavedSearch', 'iconSavedLayout', 'iconTableFormat', 'iconDownload'];
+    seedLeavesForScreenHolders(RELACION_SITIOS_SEED_KEY, holder, [own.submenuPrefix, ...icons.map((icon) => `${own.submenuPrefix}/${icon}`)], 'the Relaciones › Sitios screen (contract only)', { contractOnly: true, toItemId: own.itemId, broadHolders: true });
 }
 const CODIGOS_SCREENS_SEED_KEY = 'seed-codigos-edicion-screens-v1';
 function seedCodigosScreensGrants() {
@@ -23355,6 +23426,9 @@ function getUserPlaceScope(userId) {
     const allowed = options.centers.filter((cc) => assignment.allowedCenters.has(cc.id));
     return {
         limited: true,
+        // a qué cliente (y a qué carril, real o de pruebas) pertenece la asignación: con eso el recorte de los Centralizados lee la Relación de Sitios (abreviaturas) de ese cliente
+        clientId: assignment.clientId,
+        isTest: !!assignment.isTest,
         allSites,
         sites: siteList.map((s) => String(s.code).trim().toUpperCase()),
         siteTotal: options.siteList.length,
@@ -25371,6 +25445,7 @@ seedCodigosScreensGrants();
 try { seedTableFormatLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
 try { seedTableFormatCatalogLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja en los catálogos (se reintentará al arrancar):', err.message); }
 try { seedTableDownloadLeafGrants(); } catch (err) { console.error('[db] Descargar: no se pudo sembrar la hoja en los 13 catálogos (se reintentará al arrancar):', err.message); }
+try { seedRelacionSitiosGrants(); } catch (err) { console.error('[db] Relaciones › Sitios: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
 seedUdmDistribucionScreenGrants();
 seedLayoutCodesIconGrants();
 seedLayoutRoofIconGrants();
@@ -25830,6 +25905,11 @@ module.exports = {
     createSite,
     updateSite,
     setSiteStatus,
+    listSiteAliases,
+    buildSiteResolver,
+    addSiteAlias,
+    removeSiteAlias,
+    addSiteAliasesBulk,
     countActiveCentersOfSite,
     abbreviationTakenInSite,
     localPartsToUtc,

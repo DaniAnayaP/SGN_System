@@ -75,6 +75,11 @@ const {
     createSite,
     updateSite,
     setSiteStatus,
+    listSiteAliases,
+    buildSiteResolver,
+    addSiteAlias,
+    removeSiteAlias,
+    addSiteAliasesBulk,
     countActiveCentersOfSite,
     abbreviationTakenInSite,
     localPartsToUtc,
@@ -691,7 +696,7 @@ function changedByLabel(req) {
 }
 
 // Las pantallas que no están en la lista de las APPs (WEB_SCREEN_CATALOG) también necesitan su nombre en los avisos y en el historial de cambios.
-const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans' };
+const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
 const app = express();
@@ -8887,6 +8892,209 @@ function anClient(req, res) {
 }
 function anForbidden(res) { res.status(403).json({ code: 'AN_FORBIDDEN', message: AN_MESSAGES.AN_FORBIDDEN }); }
 function anFail(res, code, status = 400, extra = {}) { return res.status(status).json({ code, message: AN_MESSAGES[code] || code, ...extra }); }
+// ---- Análisis CENTRALIZADOS › Relaciones › Sitios (Daniel, 2026-12-08, pieza A de «Sitio Sistema y Relaciones») ----
+// La Relación de Sitios del cliente: cada sitio del sistema (HAESP) con las abreviaturas con que sus reportes lo nombran (GAE). La usan todos los análisis Centralizados para saber de qué sitio es cada renglón (ver anClipper).
+// Se llena a mano, desde un registro ya cargado (Importar) o con «Relacionarlos» (los códigos que los análisis traen y no se conocen). Las reglas (una abreviatura es de UN solo sitio y no puede ser el código de ningún sitio) viven en siteRelations.js.
+// Quién entra: la administración del cliente siempre; los demás con la hoja de la pantalla en el árbol (analysis › an-centralizados › cat-relaciones/cat-relaciones-sitios). Agregar y quitar abreviaturas pide el botón colRsAgregarAuth; importar, colRsImportarAuth.
+// Cada cambio queda en el registro de cambios del sitio (tabla «relacion-sitios», columna colRsAbreviaturas: antes y después de la lista).
+const siteRelations = require('./siteRelations');
+const SR_TABLE = 'relacion-sitios';
+const SR_SCREEN_LEAF = 'cat-relaciones/cat-relaciones-sitios';
+const SR_COLS = { add: 'colRsAgregarAuth', import: 'colRsImportarAuth' };
+const SR_MESSAGES = {
+    SR_FORBIDDEN: 'No tienes permiso para esto en la Relación de Sitios.',
+    SR_SITE_NOT_FOUND: 'Ese sitio no existe.',
+    SR_ALIAS_EMPTY: 'Escribe la abreviatura.',
+    SR_ALIAS_TOO_LONG: `La abreviatura no puede pasar de ${siteRelations.MAX_ALIAS_LENGTH} caracteres.`,
+    SR_ALIAS_IS_CODE: 'Esa abreviatura es el código de un sitio del sistema: ya se reconoce sola.',
+    SR_ALIAS_TAKEN: 'Esa abreviatura ya es de otro sitio. Una abreviatura es de un solo sitio.',
+    SR_ALIAS_DUPLICATE: 'Esa abreviatura ya está en este sitio.',
+    SR_ALIAS_NOT_FOUND: 'Esa abreviatura ya no existe.',
+    SR_REGISTRY_NOT_FOUND: 'Ese registro no existe.',
+    SR_COLUMN_NOT_FOUND: 'Elige la columna de la abreviatura y la del sitio, distintas entre sí.',
+    SR_IMPORT_EMPTY: 'No hay nada nuevo que agregar con lo que elegiste.',
+    SR_IMPORT_TOO_MANY: 'Son demasiadas abreviaturas para agregar de una vez. Revisa que hayas elegido las columnas correctas.',
+    SR_NOTHING_TO_ADD: 'Elige a qué sitio va cada código que quieras relacionar.',
+};
+function srFail(res, code, status = 400, extra = {}) { return res.status(status).json({ code, message: SR_MESSAGES[code] || code, ...extra }); }
+const SR_MAX_IMPORT = 2000;   // abreviaturas que entran de una importación
+const SR_SCAN_MAX = 15;       // análisis que se revisan para buscar códigos sin relación
+const SR_SCAN_BUDGET_MS = 6000; // el servidor no se detiene más que esto armando análisis para la revisión
+const SR_SCAN_TTL_MS = 30000;
+const SR_SCAN_LIST_MAX = 100; // códigos sin relación que se devuelven (los de más renglones primero)
+function srAbilities(req) {
+    const admin = !!req.user.isClientAdmin;
+    const grants = admin ? null : getUserEffectiveGrants(req.user.sub);
+    const place = getUserPlaceScope(req.user.sub);
+    return {
+        admin,
+        canView: admin || isTupleGranted(grants, 'analysis', 'an-centralizados', SR_SCREEN_LEAF),
+        canAdd: admin || canCreateColumn(grants, SR_TABLE, SR_COLS.add),
+        canImport: admin || canCreateColumn(grants, SR_TABLE, SR_COLS.import),
+        // la revisión arma los análisis completos: solo quien ve TODOS los renglones (sin recorte o con «Todos mis sitios») puede pedirla
+        canScan: !place.limited || !!place.allSites,
+    };
+}
+// null si ya se contestó el error
+function srGate(req, res, need) {
+    if (!anClient(req, res)) return null;
+    const ab = srAbilities(req);
+    if (!ab.canView || (need && !ab[need])) { srFail(res, 'SR_FORBIDDEN', 403); return null; }
+    return ab;
+}
+const srLane = (req) => ({ clientId: req.user.clientId, isTest: !!req.user.isTestAccount });
+const srScanCache = new Map();
+const srScanKey = (req) => { const { clientId, isTest } = srLane(req); return `${clientId}|${isTest ? 1 : 0}`; };
+function srAliasNames(req, siteCode) {
+    const { clientId, isTest } = srLane(req);
+    return listSiteAliases(clientId, isTest).filter((a) => a.siteCode === siteCode).map((a) => a.alias);
+}
+function srLog(req, site, before, after) {
+    srScanCache.delete(srScanKey(req));
+    if (before.join(', ') === after.join(', ')) return;
+    logTableChange({ clientId: req.user.clientId, tableKey: SR_TABLE, recordId: site.id, recordLabel: site.code, action: 'update', fieldKey: 'main.colRsAbreviaturas', oldValue: before.join(', '), newValue: after.join(', '), changedBy: changedByLabel(req) });
+}
+function srSiteEntry(req, site) {
+    const { clientId, isTest } = srLane(req);
+    const aliases = listSiteAliases(clientId, isTest).filter((a) => a.siteCode === site.code).map((a) => ({ id: a.id, alias: a.alias, createdBy: a.createdBy, createdAt: a.createdAt }));
+    return { id: site.id, code: site.code, sucursal: site.sucursal, status: site.status, aliases };
+}
+app.get('/api/business/site-relations', requireAuth, (req, res) => {
+    const ab = srGate(req, res);
+    if (!ab) return;
+    const { clientId, isTest } = srLane(req);
+    const byCode = new Map();
+    listSiteAliases(clientId, isTest).forEach((a) => { if (!byCode.has(a.siteCode)) byCode.set(a.siteCode, []); byCode.get(a.siteCode).push({ id: a.id, alias: a.alias, createdBy: a.createdBy, createdAt: a.createdAt }); });
+    const last = new Map(); // getTableChanges ya viene de lo más nuevo a lo más viejo: el primero de cada sitio es su último cambio
+    getTableChanges(clientId, SR_TABLE).forEach((c) => { if (!last.has(c.record_id)) last.set(c.record_id, { at: c.changed_at, by: c.changed_by }); });
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        sites: listSites(clientId, isTest).map((s) => ({ id: s.id, code: s.code, sucursal: s.sucursal, status: s.status, aliases: byCode.get(s.code) || [], lastChange: last.get(s.id) || null })),
+        abilities: { canAdd: ab.canAdd, canImport: ab.canImport, canScan: ab.canScan }, maxAlias: siteRelations.MAX_ALIAS_LENGTH,
+    });
+});
+app.post('/api/business/site-relations/aliases', requireAuth, (req, res) => {
+    if (!srGate(req, res, 'canAdd')) return;
+    const { clientId, isTest } = srLane(req);
+    const siteCode = String((req.body || {}).siteCode || '').trim().toUpperCase();
+    const before = srAliasNames(req, siteCode);
+    const out = addSiteAlias({ clientId, forTestAccount: isTest, siteCode, alias: (req.body || {}).alias, createdBy: changedByLabel(req) });
+    if (!out.ok) return srFail(res, out.code);
+    srLog(req, out.site, before, srAliasNames(req, out.site.code));
+    res.status(201).json({ site: srSiteEntry(req, out.site) });
+});
+app.delete('/api/business/site-relations/aliases/:id', requireAuth, (req, res) => {
+    if (!srGate(req, res, 'canAdd')) return;
+    const { clientId, isTest } = srLane(req);
+    const id = Number(req.params.id);
+    const found = Number.isInteger(id) ? listSiteAliases(clientId, isTest).find((a) => a.id === id) : null;
+    if (!found) return srFail(res, 'SR_ALIAS_NOT_FOUND', 404);
+    const site = getSiteByCode(clientId, isTest, found.siteCode);
+    const before = srAliasNames(req, found.siteCode);
+    removeSiteAlias(id, clientId, isTest);
+    if (site) srLog(req, site, before, srAliasNames(req, found.siteCode));
+    res.json({ site: site ? srSiteEntry(req, site) : null });
+});
+// «Códigos detectados sin relación» y «Análisis que la usan»: se leen de los análisis Centralizados activos que ya tienen ligado su Sitio (hasta SR_SCAN_MAX y SR_SCAN_BUDGET_MS de trabajo; lo demás se dice en `truncated`).
+// Los distintos valores de la columna del Sitio de cada uno que no son código del sistema ni abreviatura de la relación; y, por sitio, los análisis donde la relación sí se usa (hay al menos un renglón que se reconoce por ella).
+// Solo para quien ve TODOS los renglones (srAbilities.canScan): la revisión arma los análisis completos. Se recuerda 30 segundos y cualquier cambio de la relación la suelta.
+app.get('/api/business/site-relations/detected', requireAuth, (req, res) => {
+    const ab = srGate(req, res);
+    if (!ab) return;
+    res.set('Cache-Control', 'no-store');
+    if (!ab.canScan) return res.json({ available: false, unrelated: [], usage: {}, scanned: 0, total: 0, truncated: false });
+    const key = srScanKey(req);
+    const hit = srScanCache.get(key);
+    if (hit && Date.now() - hit.at < SR_SCAN_TTL_MS && req.query.refresh !== '1') return res.json(hit.value);
+    const { clientId, isTest } = srLane(req);
+    const resolver = buildSiteResolver(clientId, isTest);
+    const linked = listAnalyses(clientId, isTest, { onlyActive: true }).filter((a) => a.area === 'centralizado' && a.design && a.design.systemFilters && a.design.systemFilters.site);
+    const started = Date.now();
+    const unrelated = new Map(); // llave → { code, rows, analyses: Map(id → nombre) }
+    const usage = {};            // código del sitio → { id: nombre }
+    let scanned = 0;
+    for (const analysis of linked.slice(0, SR_SCAN_MAX)) {
+        if (scanned > 0 && Date.now() - started > SR_SCAN_BUDGET_MS) break;
+        let live;
+        try { live = anLiveBuilt(req, analysis, { reuse: true }); } catch (err) { live = null; }
+        scanned += 1;
+        if (!live || live.error) continue;
+        const at = live.built.columns.findIndex((c) => c.key === ((live.design.systemFilters || {}).site));
+        if (at < 0) continue;
+        const seen = new Map(); // valor tal cual viene → cuántos renglones
+        for (const row of live.built.rows) { const raw = row[at]; if (raw === null || raw === undefined) continue; const text = String(raw); seen.set(text, (seen.get(text) || 0) + 1); }
+        seen.forEach((rows, text) => {
+            const r = resolver.resolve(text);
+            if (!r.key) return;
+            if (r.via === 'relation') { if (!usage[r.site]) usage[r.site] = {}; usage[r.site][analysis.id] = analysis.name; return; }
+            if (r.via !== 'none') return;
+            if (!unrelated.has(r.key)) unrelated.set(r.key, { code: siteRelations.cleanAlias(text), rows: 0, analyses: new Map() });
+            const entry = unrelated.get(r.key);
+            entry.rows += rows; entry.analyses.set(analysis.id, analysis.name);
+        });
+    }
+    const value = {
+        available: true, scanned, total: linked.length, truncated: scanned < linked.length,
+        unrelated: [...unrelated.values()].sort((a, b) => b.rows - a.rows || a.code.localeCompare(b.code)).slice(0, SR_SCAN_LIST_MAX).map((u) => ({ code: u.code, rows: u.rows, analyses: [...u.analyses].map(([id, name]) => ({ id, name })) })),
+        unrelatedTotal: unrelated.size,
+        usage: Object.fromEntries(Object.entries(usage).map(([code, ids]) => [code, Object.entries(ids).map(([id, name]) => ({ id: Number(id), name }))])),
+    };
+    srScanCache.set(key, { at: Date.now(), value });
+    res.json(value);
+});
+// «Relacionarlos»: varios códigos detectados a la vez, cada uno al sitio que se eligió → [{ alias, siteCode }]. Lo que ya no cabe (otra persona lo relacionó antes, etc.) se cuenta en `skipped`.
+app.post('/api/business/site-relations/aliases/bulk', requireAuth, (req, res) => {
+    if (!srGate(req, res, 'canAdd')) return;
+    const { clientId, isTest } = srLane(req);
+    const items = (Array.isArray((req.body || {}).items) ? req.body.items : []).slice(0, SR_MAX_IMPORT).map((i) => ({ alias: i && i.alias, siteCode: String((i && i.siteCode) || '').trim().toUpperCase() })).filter((i) => i.siteCode && siteRelations.cleanAlias(i.alias));
+    if (!items.length) return srFail(res, 'SR_NOTHING_TO_ADD');
+    const before = new Map(); [...new Set(items.map((i) => i.siteCode))].forEach((code) => before.set(code, srAliasNames(req, code)));
+    const out = addSiteAliasesBulk({ clientId, forTestAccount: isTest, items, createdBy: changedByLabel(req) });
+    before.forEach((names, code) => { const site = getSiteByCode(clientId, isTest, code); if (site) srLog(req, site, names, srAliasNames(req, code)); });
+    srScanCache.delete(srScanKey(req));
+    res.json({ added: out.added.length, skipped: out.skipped });
+});
+// Importar de un registro ya cargado («Relación Sitios»): los registros que se pueden usar y sus columnas de texto.
+app.get('/api/business/site-relations/import-sources', requireAuth, (req, res) => {
+    if (!srGate(req, res, 'canImport')) return;
+    const { clientId, isTest } = srLane(req);
+    const lang = req.query.lang === 'en' ? 'en' : 'es';
+    res.set('Cache-Control', 'no-store');
+    res.json({ registries: regClientRegistries(clientId, isTest).filter((r) => r.status === 'active' && !r.obsolete).map((r) => ({ key: r.key, name: anRegName(r), columns: analysisSources.describe(clientId, isTest, r, lang).filter((c) => c.kind === 'text').map((c) => ({ key: c.key, label: c.label })) })).filter((r) => r.columns.length >= 2) });
+});
+// Lo que daría importar el registro `registry` con la columna de la abreviatura y la del sitio: se calcula igual para la vista previa y para guardar (el servidor nunca toma la lista del navegador).
+function srImportPlan(req, res, body) {
+    const { clientId, isTest } = srLane(req);
+    const registry = regClientRegistries(clientId, isTest).find((r) => r.key === String(body.registry || ''));
+    if (!registry) { srFail(res, 'SR_REGISTRY_NOT_FOUND', 404); return null; }
+    const table = analysisSources.loadTable(clientId, isTest, registry, body.lang === 'en' ? 'en' : 'es');
+    const aliasAt = table.columns.findIndex((c) => c.key === String(body.aliasCol || ''));
+    const siteAt = table.columns.findIndex((c) => c.key === String(body.siteCol || ''));
+    if (aliasAt < 0 || siteAt < 0 || aliasAt === siteAt) { srFail(res, 'SR_COLUMN_NOT_FOUND'); return null; }
+    const sites = listSites(clientId, isTest);
+    return { plan: siteRelations.planImport(table.rows, aliasAt, siteAt, sites, buildSiteResolver(clientId, isTest)), rowsInFile: table.rows.length };
+}
+app.post('/api/business/site-relations/import/preview', requireAuth, (req, res) => {
+    if (!srGate(req, res, 'canImport')) return;
+    const out = srImportPlan(req, res, req.body || {});
+    if (!out) return;
+    const { plan } = out;
+    res.json({ total: plan.total, rowsInFile: out.rowsInFile, counts: plan.counts, willAdd: plan.items.length, sample: plan.items.slice(0, 50), problems: plan.problems, problemsTotal: plan.problemsTotal, truncated: plan.truncated });
+});
+app.post('/api/business/site-relations/import', requireAuth, (req, res) => {
+    if (!srGate(req, res, 'canImport')) return;
+    const out = srImportPlan(req, res, req.body || {});
+    if (!out) return;
+    const { clientId, isTest } = srLane(req);
+    const items = out.plan.items;
+    if (!items.length) return srFail(res, 'SR_IMPORT_EMPTY');
+    if (items.length > SR_MAX_IMPORT) return srFail(res, 'SR_IMPORT_TOO_MANY');
+    const before = new Map(); [...new Set(items.map((i) => i.siteCode))].forEach((code) => before.set(code, srAliasNames(req, code)));
+    const done = addSiteAliasesBulk({ clientId, forTestAccount: isTest, items: items.map((i) => ({ alias: i.alias, siteCode: i.siteCode })), createdBy: changedByLabel(req) });
+    before.forEach((names, code) => { const site = getSiteByCode(clientId, isTest, code); if (site) srLog(req, site, names, srAliasNames(req, code)); });
+    srScanCache.delete(srScanKey(req));
+    res.json({ added: done.added.length, skipped: done.skipped, notAdded: out.plan.problemsTotal });
+});
 // ---- Análisis ESPECÍFICOS › «Compartir» (Daniel, 2026-12-07, pieza 4 de las áreas) ----
 // Un Específico se comparte de dos maneras (analysis.shareMode): 'area' = quien tenga el área en su árbol (como hasta hoy; así quedan TODOS los que ya existían: nadie gana ni pierde) y 'personas' = solo quien lo creó, los administradores del cliente y
 // las personas y puestos elegidos (manual_analysis_shares), siempre que además tengan el área en su árbol (la hoja de «Todos los análisis»: el árbol sigue mandando). Un puesto elegido incluye a quien llegue después a ese puesto.
@@ -9282,8 +9490,18 @@ function anSource(req, res, analysis, eid, { text, full = false, reuse = false }
 //   · con el Centro de costos ligado, un renglón se ve si su Centro está entre los de la persona; si tiene todos los centros del cliente, también ve los que no traen Centro.
 //   · un Centralizado al que todavía no se le liga el Sitio no se puede recortar: quien tiene recorte no ve ningún renglón (el administrador sí, con el aviso de que falta ligarlo).
 // El Sitio se compara por su código (sin importar mayúsculas ni espacios) y el Centro de costos por su código.
+// La Relación de Sitios (Daniel, 2026-12-08, Análisis › Centralizados › Relaciones › Sitios): un renglón con la abreviatura de un sitio (GAE) cuenta como de ese sitio (HAESP). Primero se compara el código del sistema, tal como siempre
+// (así lo que ya se veía se sigue viendo igual) y solo si no coincide se busca la abreviatura en la relación del cliente. Un código con valor que no es ni código ni abreviatura sigue como hasta hoy: solo «Todos mis sitios» lo ve.
 const anFoldPlace = (v) => String(v === null || v === undefined ? '' : v).trim().toUpperCase();
 function anPlaceScope(req) { if (!req.anPlaceScope) req.anPlaceScope = getUserPlaceScope(req.user.sub); return req.anPlaceScope; }
+// La relación del cliente de esta asignación (de quien pide o, en «Cambiar de área», de la otra persona), leída una vez por petición.
+function anSiteResolver(req, place) {
+    const clientId = place.clientId || req.user.clientId; const isTest = place.clientId ? !!place.isTest : !!req.user.isTestAccount;
+    if (!req.anSiteResolvers) req.anSiteResolvers = new Map();
+    const key = `${clientId}|${isTest ? 1 : 0}`;
+    if (!req.anSiteResolvers.has(key)) req.anSiteResolvers.set(key, buildSiteResolver(clientId, isTest));
+    return req.anSiteResolvers.get(key);
+}
 // null si el análisis no es Centralizado (no hay recorte); si lo es: { place, linked, siteAt, ccAt, ccLinked, keep }
 // placeOverride (pieza 5, solo el aviso de «Cambiar de área»): el recorte de OTRA persona; sin él es el de quien hace la petición.
 function anClipper(req, analysis, columns, placeOverride) {
@@ -9295,14 +9513,25 @@ function anClipper(req, analysis, columns, placeOverride) {
     const ccAt = ccLinked ? columns.findIndex((c) => c.key === sf.costCenter) : -1;
     const linked = siteAt >= 0 && (!ccLinked || ccAt >= 0);
     let keep = () => true;
+    let siteVisible = () => true;
     if (place.limited) {
         if (!linked) keep = () => false;
         else {
             const sites = new Set(place.sites); const centers = new Set(place.centerCodes);
-            keep = (row) => (place.allSites || sites.has(anFoldPlace(row[siteAt]))) && (!ccLinked || place.allCenters || centers.has(anFoldPlace(row[ccAt])));
+            const memo = new Map(); // los códigos distintos son pocos y los renglones muchos: cada uno se decide una vez
+            siteVisible = (raw) => {
+                let seen = memo.get(raw);
+                if (seen === undefined) {
+                    seen = sites.has(anFoldPlace(raw)); // 1.º el código del sistema, igual que siempre
+                    if (!seen && !place.allSites) { const site = anSiteResolver(req, place).siteOf(raw); seen = !!site && sites.has(site); } // 2.º la abreviatura de la relación
+                    memo.set(raw, seen);
+                }
+                return seen;
+            };
+            keep = (row) => (place.allSites || siteVisible(row[siteAt])) && (!ccLinked || place.allCenters || centers.has(anFoldPlace(row[ccAt])));
         }
     }
-    return { place, linked, siteAt, ccLinked, keep };
+    return { place, linked, siteAt, ccLinked, keep, siteVisible };
 }
 // Los renglones que la persona puede ver y lo que dice la franja de arriba: { rows, scope } (scope = null si el análisis no es Centralizado).
 // scope: linked (ya tiene ligado el Sitio), limited (hay recorte para esta persona), all («Todos mis sitios» o sin recorte), cc (también liga el Centro de costos), sites (los sitios del análisis que sí ve, hasta 40), sitesTotal (los sitios distintos que trae),
@@ -9312,7 +9541,6 @@ function anClip(req, analysis, columns, rows) {
     if (!c) return { rows, scope: null };
     const scope = { central: true, linked: c.linked, limited: c.place.limited, all: !c.place.limited || c.place.allSites, cc: c.ccLinked, sites: [], sitesTotal: 0, locked: [], hidden: 0 };
     if (!c.linked) { if (c.place.limited) scope.hidden = rows.length; return { rows: c.place.limited ? [] : rows, scope }; }
-    const allowed = new Set(c.place.limited ? c.place.sites : []);
     const seen = new Map(); // código en mayúsculas → cómo viene escrito en el análisis
     const out = [];
     for (const row of rows) {
@@ -9323,7 +9551,7 @@ function anClip(req, analysis, columns, rows) {
     scope.hidden = rows.length - out.length;
     scope.sitesTotal = seen.size;
     [...seen.entries()].forEach(([key, shown]) => {
-        const visible = !c.place.limited || c.place.allSites || allowed.has(key);
+        const visible = !c.place.limited || c.place.allSites || c.siteVisible(shown);
         (visible ? scope.sites : scope.locked).push(shown);
     });
     scope.sites = scope.sites.sort().slice(0, 40); scope.locked = scope.locked.sort().slice(0, 40);

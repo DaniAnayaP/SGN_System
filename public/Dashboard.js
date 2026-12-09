@@ -1172,8 +1172,12 @@ const ANALYSIS_AREA_SECTIONS = {
     'an-centralizados': { id: 'an-sec-centralizados', category: 'cat-analisis-fijos', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
     'an-especificos': { id: 'an-sec-especificos', category: 'cat-analisis-manuales', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
 };
+// Secciones de más de un área, debajo de la primera (Daniel, 2026-12-08, «Relaciones»): Análisis › Centralizados lleva, además de «Análisis», la sección «Relaciones» con una pantalla por relación (hoy «Sitios»; «Centro Costos» vendrá después).
+const ANALYSIS_EXTRA_SECTIONS = {
+    'an-centralizados': [{ id: 'an-sec-relaciones', category: 'cat-relaciones', labelKey: 'menu.anSecRelaciones', icon: 'bx-link' }],
+};
 // Las secciones vienen ABIERTAS de fábrica: en el almacén de subgrupos (que solo guardaba los abiertos) su id significa «la dejó cerrada».
-const SIDEBAR_DEFAULT_OPEN_IDS = new Set(Object.values(ANALYSIS_AREA_SECTIONS).map((def) => def.id));
+const SIDEBAR_DEFAULT_OPEN_IDS = new Set([...Object.values(ANALYSIS_AREA_SECTIONS), ...Object.values(ANALYSIS_EXTRA_SECTIONS).flat()].map((def) => def.id));
 // «Registros Información» (Cargas Manuales de C. Distribución) es la pantalla y el permiso de origen de Análisis › Registros: se ve con ese mismo permiso, sin hojas nuevas en el árbol (grantFrom).
 const REGISTROS_GRANT = { dept: 'supply-chain', area: 'sc-area-distribution-center', path: 'cat-cargas-manuales/cat-cargas-manuales-registros' };
 // Análisis › Centralizados (Daniel, 2026-12-08): «＋ Agregar nuevo análisis», cada análisis centralizado y «Todos los análisis» se ven con el permiso de la lista de Análisis › Específicos (grantFrom): las MISMAS pantallas y el mismo permiso, sin hojas nuevas en el árbol.
@@ -2047,11 +2051,16 @@ function buildAnalysisSidebarItems(categories) {
     const def = ANALYSIS_AREA_SECTIONS[selectedArea];
     const screensOf = (cat) => (cat.submenu || []).filter((p) => !p.permissionOnly);
     if (!def) return categories.flatMap(screensOf);
-    const own = categories.filter((cat) => cat.id === def.category).flatMap(screensOf);
-    const rest = categories.filter((cat) => cat.id !== def.category).flatMap(screensOf);
-    if (!own.length) return rest;
-    const { items, has } = markCurrentInSection(own, currentPageFile());
-    return [{ id: def.id, labelKey: def.labelKey, icon: def.icon, menuSection: true, submenu: items, containsCurrent: has }, ...rest];
+    const defs = [def, ...(ANALYSIS_EXTRA_SECTIONS[selectedArea] || [])];
+    const taken = new Set(defs.map((d) => d.category));
+    const rest = categories.filter((cat) => !taken.has(cat.id)).flatMap(screensOf);
+    const sections = defs.map((d) => {
+        const own = categories.filter((cat) => cat.id === d.category).flatMap(screensOf);
+        if (!own.length) return null;
+        const { items, has } = markCurrentInSection(own, currentPageFile());
+        return { id: d.id, labelKey: d.labelKey, icon: d.icon, menuSection: true, submenu: items, containsCurrent: has };
+    }).filter(Boolean);
+    return [...sections, ...rest];
 }
 // La sección: un renglón de la barra (icono, nombre, punto «aquí estás» cuando está cerrada y la pantalla abierta es de ella, cuántas pantallas tiene y la flecha) que abre y cierra su lista. Es un botón (Enter y Espacio
 // funcionan solos) con aria-expanded/aria-controls. NO es un acordeón: abrirla no cierra a las demás y se recuerda por cuenta (como los subgrupos de SaaS). La lista es un .sub-menu de siempre, así la barra cerrada
@@ -18374,8 +18383,8 @@ function findAreaCategoryTrail(targetFile) {
     if (deptDef) crumbs.push({ label: t(deptDef.labelKey), href: null });
     const areaDef = availableAreasForDepartment(dept).find((a) => a.key === area);
     if (areaDef) crumbs.push({ label: t(areaDef.labelKey, areaDef.labelParams || {}), href: null });
-    // En Análisis el apartado («Análisis fijos» / «Análisis manuales») ya no existe en la barra lateral: la ruta salta del área a la pantalla.
-    const trail = dept === 'analysis' && catTrail.length > 1 ? catTrail.slice(1) : catTrail;
+    // En Análisis el apartado («Análisis fijos» / «Análisis manuales») ya no existe en la barra lateral: la ruta salta del área a la pantalla. «Relaciones» sí es una sección de la barra (Centralizados) y su nombre se queda: Relaciones › Sitios.
+    const trail = dept === 'analysis' && catTrail.length > 1 && !(catTrail[0] && catTrail[0].id === 'cat-relaciones') ? catTrail.slice(1) : catTrail;
     trail.forEach((item) => crumbs.push(crumbFromItem(item)));
     return crumbs;
 }
@@ -19277,6 +19286,8 @@ const TABLE_GRANT_PATHS = {
     'analisis': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-extracciones': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-archivo': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    // Análisis › Centralizados › Relaciones › Sitios (Daniel, 2026-12-08); mismo prefijo que db.js
+    'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
     'equipo-registro': { sectionId: 'main', itemId: 'equipo-trabajo', submenuPrefix: 'et-registro/et-registro-tabla' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -19439,6 +19450,7 @@ const SCREEN_GRANT_PATHS = {
     'cat-cargas-manuales-ventas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-ventas' },
     'cat-cargas-manuales-registros': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' },
     'cat-analisis-manuales-lista': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    'cat-relaciones-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },
     'cat-catalogos-ti-soporte-ayuda': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-catalogos/cat-catalogos-ti-soporte-ayuda' },

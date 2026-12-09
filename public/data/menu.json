@@ -604,6 +604,10 @@
     {
       "id": "cat-analisis-manuales", "labelKey": "menu.catAnalisisManuales", "abbrKey": "menu.catAnalisisManualesAbbr", "abbrKeys": ["menu.catAnalisisManualesAbbr1", "menu.catAnalisisManualesAbbr2"], "icon": "bx-line-chart", "hideWhenEmpty": true,
       "submenu": []
+    },
+    {
+      "id": "cat-relaciones", "labelKey": "menu.catRelaciones", "abbrKey": "menu.catRelacionesAbbr", "abbrKeys": ["menu.catRelacionesAbbr1", "menu.catRelacionesAbbr2"], "icon": "bx-link", "hideWhenEmpty": true,
+      "submenu": []
     }
   ],
   "areaOverrides": {
@@ -618,7 +622,40 @@
       "cat-operaciones": [],
       "cat-gestion": [],
       "cat-admin": [],
-      "cat-analisis-fijos": []
+      "cat-analisis-fijos": [],
+      "cat-relaciones": [
+        {
+          "id": "cat-relaciones-sitios", "labelKey": "menu.cmRelacionSitios", "abbrKeys": ["menu.cmRelacionSitiosAbbr1", "menu.cmRelacionSitiosAbbr2"], "icon": "bx-map-pin", "href": "AnRelacionSitios.html",
+          "submenu": [
+            { "id": "colRsSitio", "labelKey": "main.colRsSitio", "permissionOnly": true },
+            { "id": "colRsAbreviaturas", "labelKey": "main.colRsAbreviaturas", "permissionOnly": true },
+            { "id": "colRsAnalisis", "labelKey": "main.colRsAnalisis", "permissionOnly": true },
+            { "id": "colRsCambio", "labelKey": "main.colRsCambio", "permissionOnly": true },
+            {
+              "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
+              "submenu": [
+                { "id": "colRsAgregarAuth", "labelKey": "main.colRsAgregarAuth", "permissionOnly": true },
+                { "id": "colRsImportarAuth", "labelKey": "main.colRsImportarAuth", "permissionOnly": true }
+              ]
+            }
+          ],
+          "iconsSubmenu": [
+            { "id": "iconZoomOut", "labelKey": "main.decreaseFontSize", "permissionOnly": true },
+            { "id": "iconZoomIn", "labelKey": "main.increaseFontSize", "permissionOnly": true },
+            { "id": "iconPin", "labelKey": "main.pinColumns", "permissionOnly": true },
+            { "id": "iconVisibility", "labelKey": "main.columnVisibility", "permissionOnly": true },
+            { "id": "iconHistory", "labelKey": "main.changeHistory", "permissionOnly": true },
+            { "id": "iconLegend", "labelKey": "main.columnLegendBtn", "permissionOnly": true },
+            { "id": "iconFilter", "labelKey": "main.filterToggle", "permissionOnly": true },
+            { "id": "iconFilterClear", "labelKey": "main.filterClearBtn", "permissionOnly": true },
+            { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
+            { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
+            { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true },
+            { "id": "iconDownload", "labelKey": "main.downloadReport", "permissionOnly": true }
+          ]
+        }
+      ]
     },
     "analysis/an-especificos": {
       "cat-catalogos": [],
