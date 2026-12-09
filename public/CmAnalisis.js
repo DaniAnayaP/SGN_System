@@ -1269,207 +1269,10 @@ async function bulkRemove() {
 }
 // ---- «Fórmula» en la ventana de Operación (Daniel, 2026-11-27, «la A»): escribir =H*I en vez de armar los pasos. La fórmula se convierte en los MISMOS pasos de siempre (de izquierda a derecha, cada uno con una columna o un número), así que lo guardado,
 // la fórmula de Excel que se muestra y el cálculo del servidor no cambian. Las funciones llevan su nombre de Excel en español (el mismo que escribe formulaOfSteps en el servidor). ----
-const FX_FUNCS = { ABS: ['abs', 1], RAIZ: ['sqrt', 1], LN: ['ln', 1], LOG10: ['log10', 1], EXP: ['exp', 1], REDONDEAR: ['round', 2], POTENCIA: ['pow', 2], MIN: ['min', 2], MAX: ['max', 2], LOG: ['logbase', 2] };
-const FX_NAME_OF = Object.fromEntries(Object.entries(FX_FUNCS).map(([name, [op]]) => [op, name]));
-// «SI con muchas condiciones» (Daniel, 2026-12-09, «Sí a las recomendaciones»): la fórmula también entiende SI, SI.CONJUNTO (se guarda como SI dentro de SI), Y, O, NO, ENTRE, FUERA.DE, ESBLANCO, textos entre comillas, VERDADERO/FALSO y los signos
-// > >= (también =>) < <= (también =<) <> (también !=) =. Los datos se separan con «;» o con coma: si la fórmula trae «;», la coma es decimal (como siempre); si no, la coma separa y los decimales llevan punto.
-// Cada pieza lleva su tipo (num, text, val = número o texto de una columna, bool = condición) para avisar de lo que no cuadra («en el SI la condición tiene que ser una comparación»). Hasta 20 SI por fórmula, igual que las Reglas.
-const FX_LOGIC = new Set(['SI', 'SI.CONJUNTO', 'Y', 'O', 'NO', 'ENTRE', 'FUERA.DE', 'ESBLANCO']);
-const FX_CMP = { '>': 'gt', '>=': 'gte', '=>': 'gte', '<': 'lt', '<=': 'lte', '=<': 'lte', '<>': 'neq', '!=': 'neq', '=': 'eq' };
+// El cálculo de la fórmula (leer lo escrito → pasos o fórmula libre, el lugar exacto de lo que no cuadra, los avisos de rangos) vive en AnFormula.js, sin pantalla y probado en Node; lo que se ve (colores de paréntesis, «Estás en…», avisos y el selector) en AnFxUi.js.
+// Funciones: ABS, RAIZ, LN, LOG10, EXP, REDONDEAR, POTENCIA, MIN, MAX, LOG + SI, SI.CONJUNTO, Y, O, NO, ENTRE, FUERA.DE y ESBLANCO, con el nombre de Excel en español (el mismo que escribe formulaOfSteps en el servidor).
+const { parseFormula, FX_FUNCS, FX_NAME_OF } = window.AnFormula;
 const FX_LOGIC_GROUPS = [['cond', [['SI', 'SI'], ['SI.CONJUNTO', 'SICONJUNTO'], ['Y', 'Y'], ['O', 'O'], ['NO', 'NO']]], ['cmp', [['ENTRE', 'ENTRE'], ['FUERA.DE', 'FUERADE'], ['ESBLANCO', 'ESBLANCO']]]]; // el menú «Insertar función…»: [nombre que se escribe, clave de su texto]
-const FX_WORDS = new Set(['MAYOR', 'MENOR', 'IGUAL', 'DISTINTO', 'DIFERENTE', 'ENTRE', 'FUERA']); // palabras que se escriben en vez del signo (o de la función): se avisa cuál usar
-const FX_MAX_CONDS = 20;
-const FX_MAX_LIST = 10;
-const FX_MAX_NODES = 400;
-const FX_MAX_DEPTH = 40;
-// los hijos de cada pieza (para contar el tamaño y las condiciones)
-function fxKids(n) {
-    switch (n.t) {
-        case 'bin': case 'cmp': return [n.l, n.r];
-        case 'fn': return n.args;
-        case 'and': case 'or': case 'between': case 'outside': return n.list;
-        case 'not': case 'blank': return [n.x];
-        case 'when': return [n.c, n.a, n.b];
-        default: return [];
-    }
-}
-// letters: Map letra de Excel → llave de la columna. Devuelve { steps } (pasos como los guarda el análisis), { expr } (fórmula libre) o { err: [código, dato, número] }.
-function parseFormula(text, letters) {
-    const src = String(text || '').trim();
-    if (src[0] !== '=') return { err: ['START'] };
-    const body = src.slice(1);
-    if (!body.trim()) return { err: ['EMPTY'] };
-    const semi = /;/.test(body.replace(/"(?:[^"]|"")*"/g, '""'));
-    const toks = [];
-    const mkRe = (num) => new RegExp(`\\s*(?:(${num})|"((?:[^"]|"")*)"|([A-Za-zÑñ][A-Za-zÑñ0-9.]*)|(>=|<=|<>|!=|=>|=<|>|<|=)|([-+*/^();,]))`, 'y');
-    const reComma = mkRe('\\d+(?:[.,]\\d+)?'); const reDot = mkRe('\\d+(?:\\.\\d+)?');
-    const stack = []; // por cada «(» abierto: 'fn' si es de una función, 'grp' si solo agrupa
-    let pos = 0;
-    while (pos < body.length) {
-        if (!body.slice(pos).trim()) break;
-        const inFn = stack.length > 0 && stack[stack.length - 1] === 'fn';
-        const re = semi || !inFn ? reComma : reDot; // sin «;», dentro de una función la coma separa y los decimales llevan punto; fuera de ellas la coma sigue siendo decimal (=H*1,5)
-        re.lastIndex = pos;
-        const m = re.exec(body);
-        if (!m) { const rest = body.slice(pos).trim(); return { err: [rest[0] === '"' ? 'QUOTE' : 'CHAR', rest[0]] }; }
-        if (m[1] !== undefined) toks.push({ k: 'num', v: m[1] });
-        else if (m[2] !== undefined) toks.push({ k: 'str', v: m[2].replace(/""/g, '"') });
-        else if (m[3] !== undefined) toks.push({ k: 'id', v: m[3] });
-        else if (m[4] !== undefined) toks.push({ k: 'cmp', v: m[4] });
-        else if (m[5] === ',') {
-            if (semi || !inFn) return { err: ['CHAR', ','] };
-            toks.push({ k: 'op', v: ';' });
-        } else {
-            if (m[5] === '(') stack.push(toks.length && toks[toks.length - 1].k === 'id' ? 'fn' : 'grp'); else if (m[5] === ')') stack.pop();
-            toks.push({ k: 'op', v: m[5] });
-        }
-        pos = re.lastIndex;
-    }
-    for (let k = 0; k < toks.length; k += 1) { // «mayor a», «entre»…: palabras en vez de signos
-        const tk = toks[k];
-        if (tk.k === 'id' && FX_WORDS.has(tk.v.toUpperCase()) && !(toks[k + 1] && toks[k + 1].k === 'op' && toks[k + 1].v === '(')) return { err: ['WORDS', tk.v.toLowerCase()] };
-    }
-    let i = 0;
-    const peekIs = (v) => !!toks[i] && toks[i].k === 'op' && toks[i].v === v;
-    const fail = (code, x, n) => { throw { code, x, n }; };
-    const needBool = (n, who) => { if (n.ty !== 'bool') fail('NEEDBOOL', who); return n; };
-    const needVal = (n) => { if (n.ty === 'bool') fail('NEEDVAL'); return n; };
-    const needNum = (n) => { if (n.ty === 'bool' || n.ty === 'text') fail('NEEDNUM'); return n; };
-    const expr = () => {
-        const left = add();
-        if (toks[i] && toks[i].k === 'cmp') { const sign = toks[i].v; i += 1; const right = add(); return { t: 'cmp', op: FX_CMP[sign], l: needVal(left), r: needVal(right), ty: 'bool' }; }
-        return left;
-    };
-    const add = () => {
-        let left = term();
-        while (peekIs('+') || peekIs('-')) { const op = toks[i].v === '+' ? 'add' : 'sub'; i += 1; left = { t: 'bin', op, l: needNum(left), r: needNum(term()), ty: 'num' }; }
-        return left;
-    };
-    const term = () => {
-        let left = power();
-        while (peekIs('*') || peekIs('/')) { const op = toks[i].v === '*' ? 'mul' : 'div'; i += 1; left = { t: 'bin', op, l: needNum(left), r: needNum(power()), ty: 'num' }; }
-        return left;
-    };
-    const power = () => {
-        let left = unary();
-        while (peekIs('^')) { i += 1; left = { t: 'bin', op: 'pow', l: needNum(left), r: needNum(unary()), ty: 'num' }; }
-        return left;
-    };
-    const unary = () => {
-        if (peekIs('-')) { i += 1; const x = needNum(unary()); return x.t === 'num' ? { t: 'num', v: -x.v, ty: 'num' } : { t: 'bin', op: 'mul', l: x, r: { t: 'num', v: -1, ty: 'num' }, ty: 'num' }; }
-        if (peekIs('+')) { i += 1; return unary(); }
-        return primary();
-    };
-    const args = () => { // lo que va entre paréntesis (el «(» ya se leyó): datos separados con ; (o coma)
-        const list = [];
-        if (!peekIs(')')) { list.push(expr()); while (peekIs(';')) { i += 1; list.push(expr()); } }
-        if (!peekIs(')')) fail('SYNTAX');
-        i += 1;
-        return list;
-    };
-    const whenType = (a, b) => (a.ty === 'text' || b.ty === 'text' ? 'text' : 'val');
-    const logicCall = (id) => {
-        const a = args();
-        const exact = (n) => { if (a.length !== n) fail('ARGS', id, n); };
-        switch (id) {
-            case 'SI': if (a.length !== 3) fail('SI3'); return { t: 'when', c: needBool(a[0], 'SI'), a: needVal(a[1]), b: needVal(a[2]), ty: whenType(a[1], a[2]) };
-            case 'SI.CONJUNTO': {
-                if (a.length < 2 || a.length % 2 !== 0) fail('PAIRS');
-                let pairs = a.length / 2;
-                const last = a[a.length - 2];
-                let tail = { t: 'empty', ty: 'val' }; // sin ninguna que se cumpla: vacío
-                if (last.t === 'bool' && last.v === true) { tail = needVal(a[a.length - 1]); pairs -= 1; } // VERDADERO al final = «en cualquier otro caso»
-                if (pairs < 1) fail('PAIRS');
-                for (let k = pairs - 1; k >= 0; k -= 1) tail = { t: 'when', c: needBool(a[2 * k], 'SI.CONJUNTO'), a: needVal(a[2 * k + 1]), b: tail, ty: whenType(a[2 * k + 1], tail) };
-                return tail;
-            }
-            case 'Y': case 'O': if (a.length < 2) fail('ARGSMIN', id, 2); if (a.length > FX_MAX_LIST) fail('ARGSMAX', id, FX_MAX_LIST); return { t: id === 'Y' ? 'and' : 'or', list: a.map((x) => needBool(x, id)), ty: 'bool' };
-            case 'NO': exact(1); return { t: 'not', x: needBool(a[0], 'NO'), ty: 'bool' };
-            case 'ESBLANCO': exact(1); return { t: 'blank', x: needVal(a[0]), ty: 'bool' };
-            default: exact(3); return { t: id === 'ENTRE' ? 'between' : 'outside', list: [needVal(a[0]), needNum(a[1]), needNum(a[2])], ty: 'bool' };
-        }
-    };
-    const primary = () => {
-        const tk = toks[i]; i += 1;
-        if (!tk) fail('SYNTAX');
-        if (tk.k === 'num') return { t: 'num', v: Number(tk.v.replace(',', '.')), ty: 'num' };
-        if (tk.k === 'str') return { t: 'str', v: tk.v, ty: 'text' };
-        if (tk.k === 'op' && tk.v === '(') { const e = expr(); if (!peekIs(')')) fail('SYNTAX'); i += 1; return e; }
-        if (tk.k === 'id') {
-            const id = tk.v.toUpperCase();
-            if (peekIs('(')) {
-                i += 1;
-                if (FX_LOGIC.has(id)) return logicCall(id);
-                const def = FX_FUNCS[id];
-                if (!def) fail('FN', id);
-                if (peekIs(')')) fail('ARGS', id, def[1]);
-                const list = [expr()];
-                while (peekIs(';')) { i += 1; list.push(expr()); }
-                if (!peekIs(')')) fail('SYNTAX');
-                i += 1;
-                if (list.length !== def[1]) fail('ARGS', id, def[1]);
-                return { t: 'fn', op: def[0], name: id, args: list.map(needNum), ty: 'num' };
-            }
-            if (id === 'VERDADERO' || id === 'FALSO') return { t: 'bool', v: id === 'VERDADERO', ty: 'bool' };
-            const m = /^([A-Z]{1,3})(\d*)$/.exec(id);
-            if (!m) fail('COL', id);
-            if (m[2] && m[2] !== '2') fail('ROW');
-            const key = letters.get(m[1]);
-            if (!key) fail('COL', m[1]);
-            return { t: 'col', key, ty: 'val' };
-        }
-        return fail('SYNTAX');
-    };
-    const atomArg = (n) => (n.t === 'col' ? { col: n.key } : (n.t === 'num' ? { value: n.v } : null));
-    const stepsOf = (n) => {
-        if (n.t === 'col' || n.t === 'num') return [{ op: 'start', arg: atomArg(n) }];
-        if (n.t === 'bin') { const a = atomArg(n.r); if (!a) fail('NOSTEPS'); return [...stepsOf(n.l), { op: n.op, arg: a }]; }
-        if (n.t !== 'fn') fail('NOSTEPS'); // el SI, las condiciones y los textos no caben en pasos: se guardan como fórmula libre
-        const base = stepsOf(n.args[0]);
-        if (n.args.length === 1) return [...base, { op: n.op }];
-        const a = atomArg(n.args[1]);
-        if (!a) fail('NOSTEPS');
-        if (OPS_VALUE_ONLY.has(n.op) && a.value === undefined) fail('VALUEONLY', n.name);
-        return [...base, { op: n.op, arg: a }];
-    };
-    // la fórmula libre: el mismo árbol en la forma que guarda el servidor (una columna por su llave; el operador ^ es la función POTENCIA)
-    const exprOf = (n) => {
-        switch (n.t) {
-            case 'col': return { col: n.key };
-            case 'num': return { value: n.v };
-            case 'str': return { text: n.v };
-            case 'empty': return { text: '' };
-            case 'bool': return { bool: n.v };
-            case 'bin': return n.op === 'pow' ? { fn: 'pow', args: [exprOf(n.l), exprOf(n.r)] } : { op: n.op, l: exprOf(n.l), r: exprOf(n.r) };
-            case 'fn': return { fn: n.op, args: n.args.map(exprOf) };
-            case 'cmp': return { cmp: n.op, l: exprOf(n.l), r: exprOf(n.r) };
-            case 'and': return { and: n.list.map(exprOf) };
-            case 'or': return { or: n.list.map(exprOf) };
-            case 'not': return { not: exprOf(n.x) };
-            case 'blank': return { blank: exprOf(n.x) };
-            case 'between': return { between: n.list.map(exprOf) };
-            case 'outside': return { outside: n.list.map(exprOf) };
-            default: return { when: exprOf(n.c), then: exprOf(n.a), else: exprOf(n.b) };
-        }
-    };
-    const sizeOf = (n, depth) => fxKids(n).map((c) => sizeOf(c, depth + 1)).reduce((a, b) => ({ nodes: a.nodes + b.nodes, depth: Math.max(a.depth, b.depth), conds: a.conds + b.conds }), { nodes: 1, depth, conds: n.t === 'when' ? 1 : 0 });
-    try {
-        const tree = expr();
-        if (i < toks.length) fail('SYNTAX');
-        if (tree.ty === 'bool') fail('TOPBOOL');
-        // cabe en pasos (de izquierda a derecha, una columna o un número en cada uno) → pasos, como siempre; si no (=H*(I+J), =H*I+J*K, el SI…) → fórmula libre
-        let steps = null;
-        try { steps = stepsOf(tree); } catch (e) { if (!(e && (e.code === 'NOSTEPS' || e.code === 'VALUEONLY'))) throw e; }
-        if (steps && steps.length <= 20) return { steps };
-        const size = sizeOf(tree, 0);
-        if (size.conds > FX_MAX_CONDS) fail('TOOMANYCOND', '', FX_MAX_CONDS);
-        if (size.nodes > FX_MAX_NODES || size.depth > FX_MAX_DEPTH) fail('TOOBIG');
-        return { expr: exprOf(tree) };
-    } catch (e) {
-        if (e && e.code) return { err: [e.code, e.x, e.n] };
-        throw e;
-    }
-}
 function openAddedDialog(editId, opts) {
     const allCols = (st.data && st.data.columns) || [];
     const added = (st.design.added || []);
@@ -1480,7 +1283,7 @@ function openAddedDialog(editId, opts) {
     if (editing && editing.kind === 'select') { openSelectColumnDialog(editId); return; }
     // las columnas que se pueden usar: las consultadas y las agregadas ANTES de esta (cada una con su letra de Excel)
     const editAt = editing && allCols.some((c) => c.key === `a_${editing.id}`) ? allCols.findIndex((c) => c.key === `a_${editing.id}`) : allCols.length; // una columna agregada que aún no se arma (cambio sin aplicar) puede usar todas las que ya están
-    const pickable = allCols.map((c, i) => ({ key: c.key, title: columnTitle(c), letter: columnLetter(i), group: c.group })).filter((c, i) => c.group !== 'reference' && c.kind !== 'comment' && c.kind !== 'select' && i < editAt); // una columna de comentarios o de selección no entra en una fórmula
+    const pickable = allCols.map((c, i) => ({ key: c.key, title: columnTitle(c), letter: columnLetter(i), group: c.group, cls: c.cls || '' })).filter((c, i) => c.group !== 'reference' && c.kind !== 'comment' && c.kind !== 'select' && i < editAt); // una columna de comentarios o de selección no entra en una fórmula
     const newLetter = columnLetter(editing ? editAt : allCols.length);
     const toDraftStep = (s) => (s.op === 'start' || s.arg
         ? { op: s.op, kind: s.arg && s.arg.col !== undefined ? 'col' : 'value', col: s.arg && s.arg.col !== undefined ? s.arg.col : '', value: s.arg && s.arg.value !== undefined ? String(s.arg.value) : '' }
@@ -1506,11 +1309,12 @@ function openAddedDialog(editId, opts) {
             <p><button type="button" class="btn btn-secondary" data-an-addstep data-help-key="analisis_opAddStep"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddStep'))}</button></p>
         </div>
         <div id="an-ad-pane-fx" role="tabpanel" aria-labelledby="an-ad-tab-fx" hidden>
-            <textarea id="an-ad-fx" data-help-key="analisis_opFx" class="an-fx" rows="3" spellcheck="false" autocomplete="off" placeholder="=H*I" aria-label="${esc(t('main.anAdTabFx'))}" aria-describedby="an-ad-fx-err"></textarea>
-            <p class="an-fx-err" id="an-ad-fx-err" role="status"></p>
+            <div class="an-fx-wrap"><textarea id="an-ad-fx" data-help-key="analisis_opFx" class="an-fx" rows="3" spellcheck="false" autocomplete="off" placeholder="=H*I" aria-label="${esc(t('main.anAdTabFx'))}" aria-describedby="an-ad-fx-where an-ad-fx-err"></textarea><div class="an-fx-hl" aria-hidden="true"><div class="an-fx-hl-in"></div></div></div>
+            <div class="an-fx-where" id="an-ad-fx-where" data-help-key="analisis_opFxWhere" aria-live="polite"></div>
+            <div class="an-fx-notes" id="an-ad-fx-err" data-help-key="analisis_opFxNotes" role="status"></div>
             <div class="an-fx-ins">
-                <select id="an-ad-fx-col" data-help-key="analisis_opFxCol" aria-label="${esc(t('main.anFxInsertCol'))}"><option value="">${esc(t('main.anFxInsertCol'))}</option>${pickable.map((c) => `<option value="${esc(c.letter)}">${esc(c.letter)} · ${esc(c.title)}</option>`).join('')}</select>
-                <select id="an-ad-fx-fn" data-help-key="analisis_opFxFn" aria-label="${esc(t('main.anFxInsertFn'))}"><option value="">${esc(t('main.anFxInsertFn'))}</option>${FX_LOGIC_GROUPS.map(([g, list]) => `<optgroup label="${esc(t(`main.anFxGroup_${g}`))}">${list.map(([name, key]) => `<option value="${name}">${name} · ${esc(t(`main.anFxFn_${key}`))}</option>`).join('')}</optgroup>`).join('')}${OP_GROUPS.map(([g, list]) => { const fns = list.filter((o) => FX_NAME_OF[o]); return fns.length ? `<optgroup label="${esc(t(`main.anOpGroup_${g}`))}">${fns.map((o) => `<option value="${FX_NAME_OF[o]}">${FX_NAME_OF[o]} · ${esc(t(`main.anOp_${o}`))}</option>`).join('')}</optgroup>` : ''; }).join('')}</select>
+                <button type="button" class="an-fx-pk" id="an-ad-fx-col" data-help-key="analisis_opFxCol" aria-haspopup="dialog" aria-expanded="false"><i class="bx bx-columns" aria-hidden="true"></i><span>${esc(t('main.anFxInsertCol'))}</span><i class="bx bx-chevron-down" aria-hidden="true"></i></button>
+                <button type="button" class="an-fx-pk" id="an-ad-fx-fn" data-help-key="analisis_opFxFn" aria-haspopup="dialog" aria-expanded="false"><i class="bx bx-math" aria-hidden="true"></i><span>${esc(t('main.anFxInsertFn'))}</span><i class="bx bx-chevron-down" aria-hidden="true"></i></button>
             </div>
         </div>
         <p class="reg-field-label">${esc(t('main.anFormulaExcel'))}</p>
@@ -1580,19 +1384,47 @@ function openAddedDialog(editId, opts) {
             return `=${text(expr, null, null)}`;
         };
         const currentFormula = () => (draft.expr ? exprFormula(draft.expr) : draftFormula(draft.steps));
-        const fxErrorText = ([code, x, n]) => t(`main.anFxErr_${code}`, { x: x || '', n: n || '' });
+        // lo que la fórmula no puede usar, para explicarlo bien: las columnas de esta y las que van después (aún no existen para ella) y las de comentarios, selección o referencia
+        const fxLater = new Set([newLetter]); const fxSkipped = new Set();
+        allCols.forEach((c, i) => { if (i >= editAt) fxLater.add(columnLetter(i)); else if (c.group === 'reference' || c.kind === 'comment' || c.kind === 'select') fxSkipped.add(columnLetter(i)); });
+        const fxUi = window.AnFxUi.attach({ box: $('#an-ad-fx'), where: $('#an-ad-fx-where'), notes: $('#an-ad-fx-err'), t });
+        let fxFix = null; // el arreglo seguro que ofrece el error de ahora (un clic): { text, … } o null
         const applyFx = (text) => {
-            const box = $('#an-ad-fx'); const msg = $('#an-ad-fx-err');
-            const r = parseFormula(text, letterKeys);
-            if (r.err) { fxError = fxErrorText(r.err); msg.textContent = fxError; box.classList.add('an-fx-bad'); box.setAttribute('aria-invalid', 'true'); return; }
-            fxError = ''; msg.textContent = ''; box.classList.remove('an-fx-bad'); box.removeAttribute('aria-invalid');
+            const r = parseFormula(text, letterKeys, { later: fxLater, skipped: fxSkipped });
+            fxUi.update(r, text);
+            if (r.err) { fxError = window.AnFxUi.errorText(r, t); fxFix = r.fix || null; return; }
+            fxError = ''; fxFix = null;
             if (r.expr) draft.expr = r.expr; else { draft.expr = null; draft.steps = r.steps.map(toDraftStep); } // cabe en pasos → pasos de siempre; si no → fórmula libre
             stepsBadge();
         };
+        // «Insertar columna / función»: el menú propio (con buscador) y lo elegido se escribe en la fórmula donde está el cursor
+        const insertAtCaret = (text) => {
+            const box = $('#an-ad-fx');
+            const from = box.selectionStart == null ? box.value.length : box.selectionStart; const to = box.selectionEnd == null ? from : box.selectionEnd;
+            box.value = box.value.slice(0, from) + text + box.value.slice(to);
+            const at = from + text.length; box.focus(); try { box.setSelectionRange(at, at); } catch { /* sin cursor */ }
+            applyFx(box.value); preview();
+        };
+        const colItems = (list) => list.map((c) => ({ value: c.letter, name: c.letter, desc: c.title, tag: c.cls, foot: t('main.anFxPkFootCol', { letter: c.letter, title: c.title }) }));
+        const openColPicker = () => {
+            const own = pickable.filter((c) => !String(c.key).startsWith('a_')); const mine = pickable.filter((c) => String(c.key).startsWith('a_'));
+            const groups = [[t('main.anFxPkGroupFile'), own], [t('main.anFxPkGroupAdded'), mine]].filter(([, l]) => l.length).map(([label, l]) => ({ label, items: colItems(l) }));
+            window.AnFxUi.openPicker({ anchor: $('#an-ad-fx-col'), title: t('main.anFxPkCol'), searchPh: t('main.anFxPkSearchCol'), emptyText: t(groups.length ? 'main.anFxPkEmpty' : 'main.anFxErr_COLNONE'), groups, onPick: (letter) => insertAtCaret(letter) });
+        };
+        const sigFoot = (name) => { const sig = window.AnFormula.sigParts(name, -1); return sig ? `${sig.name}(${sig.parts.map((p) => p.text).join('; ')})` : ''; };
+        const openFnPicker = () => {
+            const fnItem = (name, desc) => ({ value: name, name, desc, foot: sigFoot(name) });
+            const groups = FX_LOGIC_GROUPS.map(([g, list]) => ({ label: t(`main.anFxGroup_${g}`), items: list.map(([name, key]) => fnItem(name, t(`main.anFxFn_${key}`))) }));
+            OP_GROUPS.forEach(([g, list]) => { const fns = list.filter((o) => FX_NAME_OF[o]); if (fns.length) groups.push({ label: t(`main.anOpGroup_${g}`), items: fns.map((o) => fnItem(FX_NAME_OF[o], t(`main.anOp_${o}`))) }); });
+            window.AnFxUi.openPicker({ anchor: $('#an-ad-fx-fn'), title: t('main.anFxPkFn'), searchPh: t('main.anFxPkSearchFn'), emptyText: t('main.anFxPkEmpty'), groups, onPick: (name) => insertAtCaret(`${name}(`) });
+        };
         const setMode = (next) => {
             if (next === mode) return;
-            if (next === 'fx') { const box = $('#an-ad-fx'); box.value = currentFormula() || '='; mode = 'fx'; applyFx(box.value); } else { mode = 'steps'; fxError = ''; drawSteps(); }
+            api.err(''); // el aviso rojo de abajo (de un intento de pasar de pestaña) no se queda al cambiar entre «Paso a paso» y «Fórmula»
+            window.AnFxUi.closePicker();
+            if (next === 'fx') { const box = $('#an-ad-fx'); box.value = currentFormula() || '='; mode = 'fx'; applyFx(box.value); } else { mode = 'steps'; fxError = ''; fxFix = null; drawSteps(); }
             $('#an-ad-pane-steps').hidden = mode !== 'steps'; $('#an-ad-pane-fx').hidden = mode !== 'fx';
+            if (mode === 'fx') fxUi.sync(); // el cuadro estaba oculto al armarse: se mide de nuevo ahora que se ve
             overlay.querySelectorAll('[data-an-adtab]').forEach((b) => { const on = b.dataset.anAdtab === mode; b.classList.toggle('reg-tab-on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
             preview();
             if (mode === 'fx') $('#an-ad-fx').focus();
@@ -1665,14 +1497,6 @@ function openAddedDialog(editId, opts) {
             const el = event.target;
             if (el.id === 'an-ad-dec') { draft.decimals = el.value === '' ? null : Number(el.value); preview(); return; } // la vista previa se ve con esos decimales
             if (el.id === 'an-ad-cls') { draft.cls = el.value; return; }
-            if (el.id === 'an-ad-fx-col' || el.id === 'an-ad-fx-fn') { // «Insertar columna / función»: se escribe en la fórmula donde está el cursor
-                const box = $('#an-ad-fx'); const text = el.id === 'an-ad-fx-fn' ? `${el.value}(` : el.value; el.value = '';
-                if (!text || text === '(') return;
-                const from = box.selectionStart == null ? box.value.length : box.selectionStart; const to = box.selectionEnd == null ? from : box.selectionEnd;
-                box.value = box.value.slice(0, from) + text + box.value.slice(to);
-                const at = from + text.length; box.focus(); try { box.setSelectionRange(at, at); } catch { /* sin cursor */ }
-                applyFx(box.value); preview(); return;
-            }
             if (!el.dataset || el.dataset.st === undefined) return;
             const s = draft.steps[Number(el.dataset.st)];
             if (el.dataset.f === 'op') { s.op = el.value; if (OPS_VALUE_ONLY.has(s.op)) s.kind = 'value'; }
@@ -1683,6 +1507,13 @@ function openAddedDialog(editId, opts) {
             const del = event.target.closest('[data-an-delstep]');
             const tab = event.target.closest('[data-an-adtab]');
             if (tab) { setMode(tab.dataset.anAdtab); return; }
+            if (event.target.closest('#an-ad-fx-col')) { openColPicker(); return; }
+            if (event.target.closest('#an-ad-fx-fn')) { openFnPicker(); return; }
+            if (event.target.closest('[data-an-fxfix]')) { // el arreglo seguro de un clic: quita los paréntesis que cierran antes de tiempo y cierra al final
+                if (!fxFix) return;
+                const box = $('#an-ad-fx'); box.value = fxFix.text; box.focus(); try { box.setSelectionRange(box.value.length, box.value.length); } catch { /* sin cursor */ }
+                applyFx(box.value); preview(); return;
+            }
             if (event.target.closest('[data-an-addstep]')) { draft.steps.push({ op: 'add', kind: 'value', col: '', value: '' }); drawSteps(); preview(); return; }
             if (del) { draft.steps.splice(Number(del.dataset.anDelstep), 1); drawSteps(); preview(); }
         });
@@ -2286,6 +2117,7 @@ function openCriterionDialog(editId, opts) {
         <div class="an-rules" id="an-cr-rules"></div>
         <p><button type="button" class="btn btn-secondary" data-an-addrule data-help-key="analisis_crAddRule"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddRule'))}</button> <button type="button" class="btn btn-secondary" data-an-addscan data-help-key="anReglaBloque"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddScanRule'))}</button></p>
         <div class="an-step" id="an-cr-other"></div>
+        <div class="an-fx-notes" id="an-cr-notes" data-help-key="analisis_crNotes" role="status"></div>
         <p class="reg-field-label">${esc(t('main.anFormulaExcel'))}</p>
         <div class="an-formula" id="an-cr-formula">—</div>`;
     const pane2 = `<div class="an-f2">
@@ -2340,6 +2172,28 @@ function openCriterionDialog(editId, opts) {
                 return `<div class="an-rule"><div class="an-rulehead"><b>${esc(t('main.anRuleN', { n: i + 1 }))}</b>${draft.rules.length > 1 ? `<button type="button" class="admin-icon-btn" data-an-delrule="${i}" data-help-key="analisis_crDelRule" aria-label="${esc(t('main.anRemoveRule'))}" title="${esc(t('main.anRemoveRule'))}"><i class="bx bx-x" aria-hidden="true"></i></button>` : ''}</div>${conds}${rule.conds.length < 5 ? `<div><button type="button" class="btn btn-secondary" data-an-addcond="${i}" data-help-key="analisis_crAddCond"><i class="bx bx-plus" aria-hidden="true"></i> ${esc(t('main.anAddCond'))}</button></div>` : ''}${join}<div class="an-cond"><span class="an-lead">${esc(t('main.anThen'))}</span>${resultEditor(rule.res, `r${i}`)}</div></div>`;
             }).join('');
             $('#an-cr-other').innerHTML = `<b>·</b><span>${esc(t('main.anNoneMatch'))}</span>${resultEditor(draft.otherwise, 'o')}`;
+            crNotes();
+        };
+        // avisos de rangos (Daniel, 2026-12-09): reglas que se empalman, rangos que ninguna considera y reglas que nunca se cumplen. Solo las reglas de números sobre UNA misma columna se analizan; si alguna regla es de otra forma, no se afirma nada de lo que ninguna recoge.
+        const crNotes = () => {
+            const box = $('#an-cr-notes');
+            if (!box) return;
+            const F = window.AnFormula;
+            const letterOf = new Map(pickable.map((c) => [c.key, c.letter]));
+            const resText = (res) => (res.type === 'text' ? res.text.trim() : res.type === 'value' ? String(res.value).trim() : res.type === 'col' ? (letterOf.get(res.col) || '') : '');
+            const snipOf = (rule) => { const txt = rule.conds.map((c) => `${letterOf.get(c.col) || ''} ${t(`main.anCond_${c.op}`)}${NO_VALUE_COND_OPS.has(c.op) ? '' : ` ${c.value}${c.op === 'between' || c.op === 'notBetween' ? ` ${t('main.anBetweenAnd')} ${c.value2}` : ''}`}`).join(rule.join === 'or' ? ' / ' : ` ${t('main.anFxAnd')} `); return txt.length > 44 ? `${txt.slice(0, 43)}…` : txt; };
+            const items = []; let all = true; let col = null;
+            draft.rules.forEach((rule, i) => {
+                const r = rule.scan ? null : F.ruleSet({ conds: rule.conds.map((c) => ({ col: c.col, op: c.op, value: c.value, value2: c.value2 })), join: rule.join }, numOf);
+                if (!r || r.col === null || (col !== null && col !== r.col)) { all = false; return; }
+                col = r.col;
+                items.push({ set: r.set, n: i + 1, spans: [], snip: snipOf(rule), label: resText(rule.res) || t('main.anRuleN', { n: i + 1 }) });
+            });
+            const o = draft.otherwise;
+            const a = items.length ? F.analyzeItems(items, o.type === 'empty' ? { empty: true, label: '' } : { label: resText(o) }) : { notes: [], map: null };
+            const only = new Set(['impossible', 'neverOne', 'neverMany', 'overlap']);
+            const notes = all ? a.notes : a.notes.filter((n) => only.has(n.code));
+            box.innerHTML = window.AnFxUi.notesHtml(notes, all && a.map ? [a.map] : [], t, 'r');
         };
         const colorFor = (cls) => colorOfClass(cls, editing); // el mismo nombre de clasificación lleva el mismo color en las columnas consultadas y en las agregadas
         const parseResult = (res) => {
@@ -2440,8 +2294,8 @@ function openCriterionDialog(editId, opts) {
             if (f === 'rtext') rule.res.text = el.value; else if (f === 'rvalue') rule.res.value = el.value; else if (f === 'rcol') rule.res.col = el.value;
             return false;
         };
-        overlay.addEventListener('input', (event) => { if (event.target.tagName === 'INPUT') { applyField(event.target); preview(); } });
-        overlay.addEventListener('change', (event) => { const redraw = applyField(event.target); if (redraw) draw(); preview(); });
+        overlay.addEventListener('input', (event) => { if (event.target.tagName === 'INPUT') { applyField(event.target); crNotes(); preview(); } });
+        overlay.addEventListener('change', (event) => { const redraw = applyField(event.target); if (redraw) draw(); else crNotes(); preview(); });
         overlay.addEventListener('click', (event) => {
             const addRule = event.target.closest('[data-an-addrule]'); const delRule = event.target.closest('[data-an-delrule]');
             const addCond = event.target.closest('[data-an-addcond]'); const delCond = event.target.closest('[data-an-delcond]');
