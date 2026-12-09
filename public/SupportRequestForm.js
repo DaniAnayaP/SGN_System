@@ -227,7 +227,7 @@ function slotHtml(e) {
             ? `<span class="sp-recbar"><span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(rec.seconds))} / ${esc(fmtClock(SupportRecorder.MAX_SECONDS))}</b><button type="button" class="btn" data-rec-stop="${e.id}" data-help-key="soporteTi_grabarParar">${esc(t('main.spFRecStop'))}</button></span>`
             : `${canRec ? `<button type="button" class="btn" data-rec-start="${e.id}" data-help-key="spGrabar"><i class="bx bx-radio-circle-marked" aria-hidden="true"></i> ${esc(t('main.spFRecord'))}</button>` : ''}
                <label class="btn btn-secondary" data-help-key="soporteTi_evidenciaVideo"><i class="bx bx-video" aria-hidden="true"></i> ${esc(t('main.spFPickVideo'))}<input type="file" accept="video/*" data-slot-file="${e.id}" hidden></label>`;
-        const preview = have ? `<video class="sp-preview" controls src="${URL.createObjectURL(have.blob)}"></video>` : '';
+        const preview = have ? `<video class="sp-preview" controls src="${URL.createObjectURL(have.blob)}#t=0.1"></video>` : '';
         return `<div class="sp-slot">${label}<div class="sp-slot-row">${recUi}${state}</div>${preview}${!canRec ? `<small class="sp-muted">${esc(t('main.spRecUnsupported'))}</small>` : ''}</div>`;
     }
     const accept = e.kind === 'capture' ? ' accept="image/*"' : '';
@@ -243,7 +243,7 @@ function errorBlockHtml() {
     let panel = '';
     if (form.errMode === 'image') {
         const have = form.errImage;
-        panel = `<div class="sp-slot-row"><label class="btn btn-secondary" data-help-key="soporteTi_errorImagen"><i class="bx bx-image-add" aria-hidden="true"></i> ${esc(t('main.spFPickImage'))}<input type="file" id="sp-f-err-image" accept="image/*" hidden></label><small class="sp-muted">${esc(t('main.spFPasteHint'))}</small>${have ? errFileState(have, 'image') : ''}</div>${have ? `<img class="sp-preview" alt="" src="${URL.createObjectURL(have.blob)}">` : ''}`;
+        panel = `<div class="sp-slot-row"><label class="btn btn-secondary" data-help-key="soporteTi_errorImagen"><i class="bx bx-image-add" aria-hidden="true"></i> ${esc(t('main.spFPickImage'))}<input type="file" id="sp-f-err-image" accept="image/*" hidden></label><small class="sp-muted">${esc(t('main.spFPasteHint'))}</small>${have ? errFileState(have, 'image') : ''}</div>${have ? `<img class="sp-preview" alt="" src="${URL.createObjectURL(have.blob)}#t=0.1">` : ''}`;
     } else if (form.errMode === 'record') {
         const rec = form.rec && form.rec.slot === 'error' ? form.rec : null;
         const canRec = window.SupportRecorder && SupportRecorder.canRecord();
@@ -251,7 +251,7 @@ function errorBlockHtml() {
         const recUi = rec
             ? `<span class="sp-recbar"><span class="sp-recdot"></span><b>${esc(t('main.spFRecording'))} · ${esc(fmtClock(rec.seconds))} / ${esc(fmtClock(SupportRecorder.MAX_SECONDS))}</b><button type="button" class="btn" data-rec-stop="error" data-help-key="soporteTi_grabarParar">${esc(t('main.spFRecStop'))}</button></span>`
             : `${canRec && !form.rec ? `<button type="button" class="btn" data-rec-start="error" data-help-key="spGrabar"><i class="bx bx-radio-circle-marked" aria-hidden="true"></i> ${esc(t('main.spFRecord'))}</button>` : ''}<label class="btn btn-secondary" data-help-key="soporteTi_errorVideo"><i class="bx bx-video" aria-hidden="true"></i> ${esc(t('main.spFPickVideo'))}<input type="file" id="sp-f-err-video" accept="video/*" hidden></label>`;
-        panel = `<div class="sp-slot-row">${recUi}${have ? errFileState(have, 'record') : ''}</div>${have ? `<video class="sp-preview" controls src="${URL.createObjectURL(have.blob)}"></video>` : ''}${!canRec ? `<small class="sp-muted">${esc(t('main.spRecUnsupported'))}</small>` : ''}`;
+        panel = `<div class="sp-slot-row">${recUi}${have ? errFileState(have, 'record') : ''}</div>${have ? `<video class="sp-preview" controls src="${URL.createObjectURL(have.blob)}#t=0.1"></video>` : ''}${!canRec ? `<small class="sp-muted">${esc(t('main.spRecUnsupported'))}</small>` : ''}`;
     } else if (form.errMode === 'text') {
         panel = `<textarea id="sp-f-error" data-help-key="soporteTi_errorTexto" rows="2" maxlength="${formOptions.limits.text}">${esc(form.errorText)}</textarea>`;
     }

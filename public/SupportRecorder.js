@@ -14,6 +14,90 @@ function pickMime() {
     const list = ['video/webm;codecs=vp8', 'video/webm;codecs=vp9', 'video/webm'];
     return list.find((m) => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) || '';
 }
+// ---- El video sale CON duración (Daniel, 2026-12-09: «grabé y al adjuntar aparece así»: reproductor en 0:00 y en negro) ---------------------------------------------------------------------------------------------
+// MediaRecorder escribe el WebM «en vivo» y no sabe cuánto va a durar, así que el archivo queda SIN duración: el reproductor marca 0:00, no deja mover la barra y no pinta el primer cuadro hasta darle «play» (también donde lo ve el personal
+// en la pantalla del caso). Al terminar de grabar se le escribe la duración en el encabezado (elemento Duration del bloque Info de EBML); si algo no cuadra, el video se devuelve tal cual venía.
+const EBML_HEADER = 0x1A45DFA3, EBML_SEGMENT = 0x18538067, EBML_INFO = 0x1549A966, EBML_CLUSTER = 0x1F43B675, EBML_DURATION = 0x4489, EBML_TIMESCALE = 0x2AD7B1;
+function ebmlId(bytes, pos) {
+    const first = bytes[pos];
+    if (!first) return null;
+    let len = 1;
+    while (len <= 4 && !(first & (0x80 >> (len - 1)))) len += 1;
+    if (len > 4 || pos + len > bytes.length) return null;
+    let id = 0;
+    for (let i = 0; i < len; i += 1) id = id * 256 + bytes[pos + i];
+    return { id, len };
+}
+function ebmlSize(bytes, pos) {
+    const first = bytes[pos];
+    if (!first) return null;
+    let len = 1;
+    while (len <= 8 && !(first & (0x80 >> (len - 1)))) len += 1;
+    if (len > 8 || pos + len > bytes.length) return null;
+    let value = first & (0xFF >> len);
+    let unknown = value === (0xFF >> len);
+    for (let i = 1; i < len; i += 1) { value = value * 256 + bytes[pos + i]; if (bytes[pos + i] !== 0xFF) unknown = false; }
+    return { size: unknown ? -1 : value, len };
+}
+function ebmlWriteSize(bytes, pos, len, value) {
+    if (!(value < Math.pow(2, 7 * len) - 1)) return false;
+    for (let i = len - 1; i >= 0; i -= 1) { bytes[pos + i] = value % 256; value = Math.floor(value / 256); }
+    bytes[pos] |= 0x80 >> (len - 1);
+    return true;
+}
+async function addWebmDuration(blob, ms) {
+    try {
+        if (!blob || !blob.size || !(ms > 0)) return blob;
+        const head = new Uint8Array(await blob.slice(0, 65536).arrayBuffer());
+        const view = new DataView(head.buffer);
+        const ebml = ebmlId(head, 0);
+        if (!ebml || ebml.id !== EBML_HEADER) return blob;
+        const ebmlLen = ebmlSize(head, ebml.len);
+        if (!ebmlLen || ebmlLen.size < 0) return blob;
+        let pos = ebml.len + ebmlLen.len + ebmlLen.size;
+        const seg = ebmlId(head, pos);
+        if (!seg || seg.id !== EBML_SEGMENT) return blob;
+        const segLen = ebmlSize(head, pos + seg.len);
+        if (!segLen) return blob;
+        const segSizePos = pos + seg.len;
+        pos = segSizePos + segLen.len; // aquí empieza lo de adentro del Segmento
+        while (pos < head.length) {
+            const el = ebmlId(head, pos);
+            if (!el || el.id === EBML_CLUSTER) return blob; // los datos del video empiezan sin haber hallado Info
+            const sz = ebmlSize(head, pos + el.len);
+            if (!sz || sz.size < 0) return blob;
+            const dataStart = pos + el.len + sz.len;
+            const end = dataStart + sz.size;
+            if (el.id !== EBML_INFO) { pos = end; continue; }
+            if (end > head.length) return blob;
+            let scale = 1000000;
+            let p = dataStart;
+            while (p < end) {
+                const child = ebmlId(head, p);
+                const childLen = child && ebmlSize(head, p + child.len);
+                if (!child || !childLen || childLen.size < 0) return blob;
+                const childData = p + child.len + childLen.len;
+                if (child.id === EBML_TIMESCALE) { scale = 0; for (let i = 0; i < childLen.size; i += 1) scale = scale * 256 + head[childData + i]; }
+                if (child.id === EBML_DURATION) {
+                    // ya trae una duración: solo se corrige si está en cero
+                    const current = childLen.size === 8 ? view.getFloat64(childData) : (childLen.size === 4 ? view.getFloat32(childData) : NaN);
+                    if (!(current === 0)) return blob;
+                    if (childLen.size === 8) view.setFloat64(childData, ms * 1e6 / scale); else view.setFloat32(childData, ms * 1e6 / scale);
+                    return new Blob([head.slice(0, Math.min(head.length, blob.size)), blob.slice(head.length)], { type: blob.type });
+                }
+                p = childData + childLen.size;
+            }
+            if (!scale) return blob;
+            const item = new Uint8Array(11); // Duration: id 0x4489, tamaño 8, número de 64 bits
+            item[0] = 0x44; item[1] = 0x89; item[2] = 0x88;
+            new DataView(item.buffer).setFloat64(3, ms * 1e6 / scale);
+            if (!ebmlWriteSize(head, pos + el.len, sz.len, sz.size + 11)) return blob;
+            if (segLen.size >= 0 && !ebmlWriteSize(head, segSizePos, segLen.len, segLen.size + 11)) return blob;
+            return new Blob([head.slice(0, end), item, blob.slice(end)], { type: blob.type });
+        }
+        return blob;
+    } catch (err) { return blob; }
+}
 function recordStream(stream, { maxSeconds = MAX_SECONDS, onTick } = {}) {
     const chunks = [];
     const mime = pickMime();
@@ -26,7 +110,8 @@ function recordStream(stream, { maxSeconds = MAX_SECONDS, onTick } = {}) {
     recorder.onstop = () => {
         clearInterval(timer);
         stream.getTracks().forEach((track) => track.stop());
-        finish({ blob: new Blob(chunks, { type: 'video/webm' }), seconds: Math.round((Date.now() - startedAt) / 1000) });
+        const ms = Date.now() - startedAt;
+        addWebmDuration(new Blob(chunks, { type: 'video/webm' }), ms).then((blob) => finish({ blob, seconds: Math.round(ms / 1000) }));
     };
     // si la persona toca «Dejar de compartir» del navegador, la grabación termina
     stream.getVideoTracks().forEach((track) => track.addEventListener('ended', () => { if (recorder.state !== 'inactive') recorder.stop(); }));
@@ -53,7 +138,8 @@ const REC_KEY = 'sgn_support_rec';
 const REC_CHANNEL = 'sgn-support-rec';
 const REC_STALE_MS = 4000;
 const canRecordDetached = () => canRecord() && typeof BroadcastChannel !== 'undefined' && !!window.indexedDB;
-const openRecorderWindow = () => window.open('SupportRecorder.html', 'sgn-support-recorder', 'popup=yes,width=400,height=270');
+// La ventana nace GRANDE a propósito: el selector de pantalla de Chrome/Edge se dibuja DENTRO de ella y en una de 400×270 solo se alcanzaba a ver una tira de la lista (Daniel, 2026-12-09); al empezar a grabar se encoge sola (SupportRecorderWindow.js)
+const openRecorderWindow = () => { const w = Math.min(760, (screen.availWidth || 760) - 40); const h = Math.min(600, (screen.availHeight || 600) - 80); const left = Math.max(0, Math.round((window.screenX || 0) + ((window.outerWidth || w) - w) / 2)); const top = Math.max(0, Math.round((window.screenY || 0) + ((window.outerHeight || h) - h) / 2)); return window.open('SupportRecorder.html', 'sgn-support-recorder', `popup=yes,width=${w},height=${h},left=${left},top=${top}`); };
 function readState() {
     try {
         const state = JSON.parse(localStorage.getItem(REC_KEY) || 'null');
@@ -96,5 +182,5 @@ async function takePending() {
         return value || null;
     } catch (err) { return null; }
 }
-window.SupportRecorder = { canRecord, start, recordStream, MAX_SECONDS, canRecordDetached, openRecorderWindow, readState, writeState, clearState, sendCommand, onCommand, savePending, takePending, REC_KEY };
+window.SupportRecorder = { canRecord, start, recordStream, addWebmDuration, MAX_SECONDS, canRecordDetached, openRecorderWindow, readState, writeState, clearState, sendCommand, onCommand, savePending, takePending, REC_KEY };
 })();

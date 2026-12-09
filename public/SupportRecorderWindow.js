@@ -58,13 +58,16 @@ function startBeat(state) {
     SR.writeState(state);
     beat = setInterval(() => { if (!recording) SR.writeState('choosing'); }, 1000);
 }
+// al empezar a grabar la ventana se encoge: el espacio del selector ya no hace falta y no debe estorbar (si el navegador no deja cambiarle el tamaño, se queda como está)
+function shrink() { try { window.resizeTo(400 + (window.outerWidth - window.innerWidth), 270 + (window.outerHeight - window.innerHeight)); } catch (err) { /* sin cambio */ } }
 function startWith(stream) {
     cancelled = false;
     recording = true;
     clearInterval(beat);
     SR.writeState('recording', { seconds: 0 });
     show('recording');
-    ctl = SR.recordStream(stream, { onTick: (seconds) => { $('rw-time').textContent = clock(seconds); SR.writeState('recording', { seconds }); } });
+    shrink();
+    ctl =SR.recordStream(stream, { onTick: (seconds) => { $('rw-time').textContent = clock(seconds); SR.writeState('recording', { seconds }); } });
     ctl.done.then(async ({ blob, seconds }) => {
         recording = false;
         if (cancelled || !blob.size) { SR.writeState('cancelled'); setTimeout(() => window.close(), 150); return; }
