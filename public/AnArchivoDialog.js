@@ -532,6 +532,8 @@ function openBase() {
             getCols: () => (multi() ? all.filter((c) => !keyCols().has(c.key)) : all),
             getBase: () => (multi() ? base.filter((b) => !b.key) : base),
             onChange: (b) => { base = multi() ? window.AnVarios.withNonKeys(base, b) : b; err(''); chips.draw(); if (va) { va.refresh(); syncDedupe(); resetAck(); } },
+            // «Del sistema › Sitio Sistema» (Daniel, 2026-12-08): solo en un análisis Centralizado y para quien puede cambiarlo; se liga y se quita al momento desde su ventana (AnLigarSitio.js), no con «Guardar» de esta
+            system: st.canCreate && st.analysis && st.analysis.area === 'centralizado' && window.AnLigarSitio ? { linked: () => !!(st.analysis.design && st.analysis.design.siteSystem), open: () => window.AnLigarSitio.open({ onDone: () => chips.draw() }), remove: () => window.AnLigarSitio.remove({ onDone: () => chips.draw() }) } : null,
         });
         const drawKeyHelp = () => { const el = $('#bd-keyhelp'); if (el) el.textContent = t(multi() ? 'main.anVaColsHelp' : 'main.anNwKeyHelp'); };
         chips.draw();

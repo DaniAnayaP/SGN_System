@@ -128,7 +128,7 @@ function renderHead() {
     // «Cambiar nombre» junto al título (Daniel, 2026-12-07): antes solo se podía desde «Todos los análisis». Mismas reglas que la lista: solo con el botón «Crear análisis».
     const renameBtn = st.canCreate ? `<button type="button" class="btn btn-secondary reg-manage-btn an-rename-btn" data-an-rename data-help-key="anRename" aria-label="${esc(t('main.regRename'))}" title="${esc(t('main.regRename'))}"><i class="bx bx-edit" aria-hidden="true"></i><span class="an-rename-lbl">${esc(t('main.regRename'))}</span></button>` : '';
     // «Filtros del sistema» (Daniel, 2026-12-07, pieza 3 de las áreas): solo en un análisis Centralizado del diseño nuevo, para quien puede cambiar el análisis; abre AnFiltrosSistema.js
-    const sysBtn = st.canCreate && st.analysis.area === 'centralizado' && st.analysis.design.baseRegistry && st.analysis.design.legacy !== true ? `<button type="button" class="admin-icon-btn an-sf-btn${st.analysis.design.systemFilters ? '' : ' an-sf-btn-todo'}" data-an-sysfilters aria-label="${esc(t('main.anSfOpen'))}" title="${esc(t('main.anSfOpen'))}" data-help-key="anSysFilters"><i class="bx bx-map-pin" aria-hidden="true"></i></button>` : '';
+    const sysBtn = st.canCreate && st.analysis.area === 'centralizado' && st.analysis.design.baseRegistry && st.analysis.design.legacy !== true ? `<button type="button" class="admin-icon-btn an-sf-btn${st.analysis.design.systemFilters ? (st.analysis.design.systemFilters.site === 'ref_@sitio' ? ' an-sf-btn-ok' : '') : ' an-sf-btn-todo'}" data-an-sysfilters aria-label="${esc(t('main.anSfOpen'))}" title="${esc(t('main.anSfOpen'))}" data-help-key="anSysFilters"><i class="bx bx-map-pin" aria-hidden="true"></i></button>` : '';
     // «Compartir» (Daniel, 2026-12-07, pieza 4 de las áreas): solo en un análisis Específico y solo para quien puede cambiar con quién se comparte (quien lo creó o un administrador); abre AnCompartir.js.
     // Cuando se comparte solo con personas y puestos elegidos, la cabecera lo dice (para quien lo ve y para quien lo comparte).
     const shareBtn = st.analysis.canShare && window.AnCompartir ? `<button type="button" class="admin-icon-btn an-share-btn" data-an-share aria-label="${esc(t('main.anShareOpen'))}" title="${esc(t('main.anShareOpen'))}" data-help-key="anShareBtn"><i class="bx bx-share-alt" aria-hidden="true"></i></button>` : '';
@@ -670,7 +670,7 @@ const fmtCell = (v, decimals) => {
     if (typeof v === 'string') return v; // el resultado de un criterio puede ser un texto
     return decimals === null || decimals === undefined ? num(v) : Number(v).toLocaleString(lang() === 'en' ? 'en-US' : 'es-MX', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 };
-const columnTitle = (c) => (c.origin ? t('main.anVaOriginHead') : c.group === 'reference' ? (c.dim ? t(`main.regDim_${c.dim}`) : c.label) : c.label);
+const columnTitle = (c) => (c.origin ? t('main.anVaOriginHead') : c.siteSystem ? t('main.anSsHead') : c.group === 'reference' ? (c.dim ? t(`main.regDim_${c.dim}`) : c.label) : c.label);
 
 // ---- los cambios de columnas esperan al «Actualizar» (Daniel, 2026-11-27) --------------------------------------------------------------------------------------------------------
 // Agregar, quitar o cambiar una columna (o las columnas base) ya no vuelve a armar el análisis en cada cambio: queda como «cambio sin aplicar» sobre la copia de trabajo (st.design) y todo se guarda junto, una sola vez, al dar «Actualizar».
@@ -2597,7 +2597,7 @@ function fileCellPlan(cols) {
             const css = FF.cellCss(ff);
             if (css) style = ` style="${esc(`${look && Object.keys(look).length ? `${Object.entries(look).map(([k, v]) => `${k}:${v}`).join(';')};` : ''}${css}`)}"`;
         }
-        return { i, key, cls, fmt, style, ff: !!ff, numeric, cons: c.group === 'consulted', comment: c.group === 'added' && c.kind === 'comment', select: c.group === 'added' && c.kind === 'select', options: c.options || null, dataKey: c.key };
+        return { i, key, cls, fmt, style, ff: !!ff, numeric, site: c.siteSystem === true, cons: c.group === 'consulted', comment: c.group === 'added' && c.kind === 'comment', select: c.group === 'added' && c.kind === 'select', options: c.options || null, dataKey: c.key };
     });
 }
 function fileRowsHtml(from, to) {
@@ -2615,7 +2615,9 @@ function fileRowsHtml(from, to) {
             if (p.comment) { tr += commentCellHtml(p, at, raw); continue; } // la columna de comentarios: el último comentario y cuántos hay
             if (p.select) { tr += selectCellHtml(p, raw); continue; } // la columna de selección: la opción elegida, con su color
             // el número tal cual (data-v) para poder volver a darle formato sin recargar; con formato, también para ordenar por el número y no por el texto
-            const extra = typeof raw === 'number' ? ` data-v="${raw}"${p.ff ? ` data-sort-value="${raw}"` : ''}` : '';
+            let extra = typeof raw === 'number' ? ` data-v="${raw}"${p.ff ? ` data-sort-value="${raw}"` : ''}` : '';
+            // «Sitio Sistema»: de dónde salió el sitio de este renglón (d directo · r por la Relación · n sin sitio). Va como atributo y la etiqueta la dibuja el CSS (::after): el TEXTO de la celda es solo el código, para filtros y descargas.
+            if (p.site && st.data.via && st.data.via[at]) { const via = st.data.via[at]; extra += ` data-via="${via}" data-via-tag="${esc(t(`main.anSsVia_${via}`))}" title="${esc(t(`main.anSsViaTip_${via}`))}"`; }
             tr += `<td data-col="${p.key}" class="${p.cls}"${p.style}${extra}>${v === null || v === undefined || v === '' ? '—' : esc(String(v))}</td>`;
         }
         html.push(`${tr}</tr>`);
@@ -3080,7 +3082,7 @@ async function loadFile() {
         const columns = [
             ...cols.map((c) => {
                 const baseBand = isListAn() ? 'main.anBandList' : 'main.anBandBase'; // con lista propia las columnas base son «De mi lista»
-                if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, label: c.origin ? t('main.anVaOriginHead') : c.label, cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
+                if (c.group === 'reference') return c.label ? { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, label: c.origin ? t('main.anVaOriginHead') : (c.siteSystem ? t('main.anSsHead') : c.label), cls: c.isKey ? 'an-ref an-ref-key' : 'an-ref' } : { col: colKeyOf(c.key), group: 'main.anGroupRef', typeBand: baseBand, labelKey: `main.regDim_${c.dim}`, cls: 'an-ref' };
                 if (c.group === 'added') {
                     let groupTable;
                     if (c.cls) { groupTable = `ancls:${foldCls(c.cls).replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, window.AnalysisKit.classColor(c.color)); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }

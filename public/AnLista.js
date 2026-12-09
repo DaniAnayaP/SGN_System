@@ -159,7 +159,9 @@
     //   mode 'list': todas las columnas de la lista se ven, cada una en uno de tres estados: fuera / columna / llave (tocar la ficha la marca o quita como llave; la × la saca; una que está fuera se vuelve a poner con un toque).
     //   mode 'file': solo las del análisis (llave / columna) y «＋ Otra columna» con las demás del archivo.
     // onChange(base nueva). Devuelve { draw() } (llamar draw() cuando cambie `base` o `cols` desde fuera).
-    function mountChips(host, { t, getCols, getBase, mode: modeOpt, onChange }) {
+    // system (opcional, Daniel 2026-12-08, «Sitio Sistema»): { linked() → ¿ya la lleva?, open() → abre «Ligar con los Sitios del sistema», remove() → la quita }. Con él, «＋ Otra columna» trae el grupo «Del sistema» con «Sitio Sistema» y,
+    // si ya está ligada, una ficha de solo lectura (tocarla vuelve a abrir la ventana; la × la quita).
+    function mountChips(host, { t, getCols, getBase, mode: modeOpt, onChange, system = null }) {
         const modeNow = () => (typeof modeOpt === 'function' ? modeOpt() : modeOpt);
         const labelOf = (key) => { const c = getCols().find((x) => x.key === key); return c ? c.label : key; };
         // el tipo de dato de la columna (Registros Información › ⋮), en una etiqueta chica: cómo la va a leer el Análisis (Daniel, 2026-12-03); sin tipo (Automático) no lleva
@@ -178,11 +180,15 @@
                 return;
             }
             const rest = cols.filter((c) => !inBase.has(c.key));
+            const sysLinked = !!(system && system.linked());
+            // la ficha de «Sitio Sistema» (solo lectura) y su entrada en el grupo «Del sistema» del menú
+            const sysChip = sysLinked ? `<span class="an-chipg is-sys"><button type="button" class="an-chip an-chip-sys" data-ac="sysopen" data-help-key="analisis_ssChip" title="${esc(t('main.anSsChipTip'))}">${esc(t('main.anSsHead'))}<em>${esc(t('main.anSsReadOnly'))}</em></button><button type="button" class="an-chip-x" data-ac="sysoff" data-help-key="analisis_ssOff" aria-label="${esc(t('main.anSsRemove'))}" title="${esc(t('main.anSsRemove'))}">×</button></span>` : '';
+            const sysMenu = system && !sysLinked ? `<span class="an-bmenu-group">${esc(t('main.anSsGroup'))}</span><button type="button" data-ac="sysopen" data-help-key="analisis_ssPick">${esc(t('main.anSsHead'))}<small class="an-bmenu-hint">${esc(t('main.anSsMenuHint'))}</small></button>` : '';
             // modo 'cols' (De varios archivos): las llaves salen de la tabla de llaves; aquí solo se eligen las demás columnas, sin marcar llave
             const chip = (b) => (mode === 'cols'
                 ? `<span class="an-chipg is-col"><span class="an-chip an-chip-plain">${esc(labelOf(b.col))}${tyTag(b.col)}</span><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`
                 : null);
-            host.innerHTML = `${base.map((b) => chip(b) || `<span class="an-chipg ${b.key ? 'is-key' : 'is-col'}"><button type="button" class="an-chip${b.key ? ' an-chip-key' : ''}" data-ac="toggle" data-col="${esc(b.col)}" aria-pressed="${b.key ? 'true' : 'false'}" data-help-key="analisis_baseKey" title="${esc(t(b.key ? 'main.anChipUnkey' : 'main.anChipKey'))}">${esc(labelOf(b.col))}${tyTag(b.col)}<em>${esc(t(b.key ? 'main.an2Key' : 'main.anChipPlusKey'))}</em></button><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`).join('')}${rest.length ? `<span class="an-addwrap"><button type="button" class="an-bchip an-bchip-add" data-ac="more" data-help-key="analisis_baseAdd" aria-haspopup="true">${esc(t('main.an2AddCol'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-bmenu" hidden>${rest.map((c) => `<button type="button" data-ac="pick" data-col="${esc(c.key)}" data-help-key="analisis_basePick">${esc(c.label)}${tyTag(c.key)}</button>`).join('')}</span></span>` : ''}`;
+            host.innerHTML = `${base.map((b) => chip(b) || `<span class="an-chipg ${b.key ? 'is-key' : 'is-col'}"><button type="button" class="an-chip${b.key ? ' an-chip-key' : ''}" data-ac="toggle" data-col="${esc(b.col)}" aria-pressed="${b.key ? 'true' : 'false'}" data-help-key="analisis_baseKey" title="${esc(t(b.key ? 'main.anChipUnkey' : 'main.anChipKey'))}">${esc(labelOf(b.col))}${tyTag(b.col)}<em>${esc(t(b.key ? 'main.an2Key' : 'main.anChipPlusKey'))}</em></button><button type="button" class="an-chip-x" data-ac="off" data-col="${esc(b.col)}" data-help-key="analisis_baseOff" aria-label="${esc(t('main.anChipOff'))}" title="${esc(t('main.anChipOff'))}">×</button></span>`).join('')}${sysChip}${rest.length || sysMenu ? `<span class="an-addwrap"><button type="button" class="an-bchip an-bchip-add" data-ac="more" data-help-key="analisis_baseAdd" aria-haspopup="true">${esc(t('main.an2AddCol'))} <i class="bx bx-chevron-down" aria-hidden="true"></i></button><span class="an-addmenu an-bmenu" hidden>${rest.map((c) => `<button type="button" data-ac="pick" data-col="${esc(c.key)}" data-help-key="analisis_basePick">${esc(c.label)}${tyTag(c.key)}</button>`).join('')}${sysMenu}</span></span>` : ''}`;
         }
         host.addEventListener('click', (event) => {
             const btn = event.target.closest('[data-ac]');
@@ -194,6 +200,7 @@
             const mode = modeNow();
             let base = getBase().map((b) => ({ ...b }));
             if (act === 'more') { if (menu) { menu.hidden = !menu.hidden; event.stopPropagation(); } return; }
+            if (act === 'sysopen' || act === 'sysoff') { if (system) (act === 'sysopen' ? system.open() : system.remove()); return; } // «Sitio Sistema» no es una columna del archivo: se liga o se quita desde su propia ventana
             if (act === 'toggle') { const b = base.find((x) => x.col === col); if (b) b.key = !b.key; }
             else if (act === 'off') base = base.filter((x) => x.col !== col);
             else if (act === 'on' || act === 'pick') {

@@ -93,4 +93,28 @@ function planImport(rows, aliasAt, siteAt, sites, resolver) {
     return { total: entries.length, counts, items, problems, problemsTotal, truncated: (rows || []).length > MAX_IMPORT_ROWS };
 }
 
-module.exports = { MAX_ALIAS_LENGTH, MAX_IMPORT_ROWS, keyOf, cleanAlias, buildResolver, checkAlias, planImport };
+// La columna «Sitio Sistema» de un análisis Centralizado (Daniel, 2026-12-08, pieza B): ¿qué pasa con los códigos que trae el archivo en su columna del sitio?
+// entries: [[texto tal cual viene, renglones, de qué archivo (opcional)]]; la misma llave escrita de distintos modos (GAE, « gae ») cuenta como UN código. resolver = buildResolver(...).
+// → { codes, rows, blank (renglones sin código), direct / relation / none: { codes, rows }, unknown: [{ code, rows, files }] (los de vía 'none', de más a menos renglones) }
+function summarizeCodes(entries, resolver) {
+    const byKey = new Map();
+    let blank = 0;
+    (entries || []).forEach(([text, rows, file]) => {
+        const r = resolver.resolve(text);
+        if (!r.key) { blank += rows; return; }
+        let e = byKey.get(r.key);
+        if (!e) { e = { code: cleanAlias(text), rows: 0, via: r.via, files: new Set() }; byKey.set(r.key, e); }
+        e.rows += rows;
+        if (file) e.files.add(file);
+    });
+    const out = { codes: byKey.size, rows: blank, blank, direct: { codes: 0, rows: 0 }, relation: { codes: 0, rows: 0 }, none: { codes: 0, rows: 0 }, unknown: [] };
+    byKey.forEach((e) => {
+        out.rows += e.rows;
+        out[e.via].codes += 1; out[e.via].rows += e.rows;
+        if (e.via === 'none') out.unknown.push({ code: e.code, rows: e.rows, files: [...e.files] });
+    });
+    out.unknown.sort((a, b) => b.rows - a.rows || a.code.localeCompare(b.code));
+    return out;
+}
+
+module.exports = { MAX_ALIAS_LENGTH, MAX_IMPORT_ROWS, keyOf, cleanAlias, buildResolver, checkAlias, planImport, summarizeCodes };

@@ -6004,6 +6004,64 @@
     "anSfNoCols": "Este análisis todavía no tiene columnas base que ligar.",
     "anSfSave": "Guardar",
     "anSfOpen": "Filtros del sistema: ligar el Sitio y el Centro de costos",
+    "anSsHead": "Sitio Sistema",
+    "anSsReadOnly": "solo lectura",
+    "anSsChipTip": "Sitio Sistema: toca para cambiar de qué columna sale el sitio de cada archivo",
+    "anSsRemove": "Quitar la columna Sitio Sistema",
+    "anSsGroup": "Del sistema",
+    "anSsMenuHint": "El sitio del sistema de cada renglón, con la Relación de Sitios",
+    "anSsTitle": "Ligar con los Sitios del sistema",
+    "anSsIntro": "Elige, en cada archivo, la columna que trae el sitio. El sistema lee sus códigos y los liga con los sitios del sistema: el código del sistema se reconoce solo y las abreviaturas de tus reportes (GAE) se reconocen con la Relación de Sitios.",
+    "anSsFileCol": "Columna que trae el sitio",
+    "anSsNoCol": "— este archivo no trae sitio —",
+    "anSsPick": "— elige una columna —",
+    "anSsPickFirst": "Elige la columna que trae el sitio para revisar sus códigos.",
+    "anSsChecking": "Revisando los códigos…",
+    "anSsResultAll": "{n} códigos distintos: los {known} se reconocen (por la relación {rel}, iguales a un código del sistema {dir}).",
+    "anSsResultSome": "{n} códigos distintos: {known} ya se reconocen (por la relación {rel}, iguales a un código del sistema {dir}) y {none} todavía no.",
+    "anSsNoCodes": "Esa columna no trae ningún código.",
+    "anSsBlank": "{n} renglones no traen código: quedan sin sitio.",
+    "anSsBlankOne": "1 renglón no trae código: queda sin sitio.",
+    "anSsRowsOne": "1 renglón",
+    "anSsTruncated": "Se revisaron los primeros {n} códigos distintos de un archivo; puede haber más.",
+    "anSsUnknownTitle": "Códigos que todavía no se reconocen",
+    "anSsUnknownNote": "Sin ligar quedan «sin sitio»: solo los ve quien tiene «Todos mis sitios» y la administración.",
+    "anSsRowsN": "{n} renglones",
+    "anSsWhich": "¿De cuál sitio?",
+    "anSsLeave": "Dejar sin sitio",
+    "anSsMore": "Se muestran los {shown} con más renglones de {total}.",
+    "anSsRemember": "Recordar en la Relación de Sitios (vale para todos los análisis)",
+    "anSsRememberOff": "Sin recordarlos en la Relación de Sitios, estos códigos quedan sin sitio.",
+    "anSsRememberNo": "No tienes permiso para guardar en la Relación de Sitios: estos códigos quedan sin sitio hasta que alguien los relacione.",
+    "anSsSeeRelations": "Ver la Relación de Sitios",
+    "anSsGo": "Ligar y agregar la columna",
+    "anSsGoSave": "Guardar cambios",
+    "anSsDone": "Sitio Sistema ligado: {known} códigos reconocidos, {none} sin sitio.",
+    "anSsDoneRem": "Se recordaron {n} abreviaturas en la Relación de Sitios.",
+    "anSsRemoveTitle": "Quitar la columna Sitio Sistema",
+    "anSsRemoveText": "El análisis deja de usar esta columna: sus celdas ya no se arman con la Relación de Sitios.",
+    "anSsRemoveCuts": "Este análisis recorta con ella: al quitarla vuelve a decir «Falta ligar el Sitio» y las personas con sitios asignados no verán renglones hasta que lo ligues otra vez.",
+    "anSsRemoveGo": "Quitar la columna",
+    "anSsRemoved": "Se quitó la columna Sitio Sistema.",
+    "anSsVia_d": "directo",
+    "anSsVia_r": "por relación",
+    "anSsVia_n": "sin sitio",
+    "anSsViaTip_d": "El archivo trae el código del sistema tal cual.",
+    "anSsViaTip_r": "El archivo trae una abreviatura y la Relación de Sitios la liga con este sitio.",
+    "anSsViaTip_n": "El código del archivo no se reconoce: este renglón solo lo ve quien tiene «Todos mis sitios».",
+    "anSitioSistema": "Sitio Sistema",
+    "anSfSsBanner": "Sitio ligado por la columna Sitio Sistema (con la Relación de Sitios): cada persona ve solo los renglones de los sitios de su «Asignación a laborar».",
+    "anSfSsChange": "Cambiar las columnas del sitio",
+    "anSfSsLink": "Ligar con los Sitios del sistema…",
+    "anSfSsLinkHint": "Recomendado: reconoce también las abreviaturas de tus reportes (GAE) con la Relación de Sitios.",
+    "anSfSsOr": "O elige una columna base que traiga el código del sitio:",
+    "anSfSsValues": "El Centro de costos debe traer su código (se compara sin importar mayúsculas ni espacios).",
+    "anErr_AN_SS_COLUMN": "Elige, en cada archivo, la columna que trae el sitio.",
+    "anErr_AN_SS_FILE": "Uno de esos archivos ya no forma parte de las llaves de este análisis. Abre la ventana de nuevo.",
+    "anErr_AN_SS_NOT_LINKED": "Este análisis no tiene la columna Sitio Sistema.",
+    "anErr_AN_SS_SITE": "Uno de los sitios elegidos ya no existe. Abre la ventana de nuevo.",
+    "anErr_AN_SS_REMEMBER_FORBIDDEN": "No tienes permiso para guardar abreviaturas en la Relación de Sitios.",
+    "anErr_AN_SS_CLASH": "Una de esas abreviaturas ya no se puede guardar: ya es de otro sitio o es el código de un sitio. Abre la ventana de nuevo.",
     "anErr_AN_NOT_CENTRAL": "Solo los análisis Centralizados ligan los filtros del sistema.",
     "anErr_AN_SITE_REQUIRED": "Elige la columna que trae el Sitio.",
     "anErr_AN_FILTER_COLUMN": "Esa columna no es una columna base del análisis.",
@@ -18911,6 +18969,54 @@
     "analisis_sfSave": {
       "what": "Guarda las columnas ligadas. Desde ese momento cada persona ve solo lo que le toca; el cambio queda en el registro de cambios del análisis.",
       "example": "al ligar «SITIO», quien tiene 2 sitios asignados deja de ver los renglones de los demás."
+    },
+    "analisis_ssChip": {
+      "what": "Es la columna «Sitio Sistema» de solo lectura: dice el sitio del sistema de cada renglón. Tócala para cambiar de qué columna de cada archivo sale el sitio.",
+      "example": "el reporte dice GAE y esta columna dice HAESP."
+    },
+    "analisis_ssOff": {
+      "what": "Quita la columna Sitio Sistema del análisis. Si el análisis recortaba con ella, vuelve a decir «Falta ligar el Sitio».",
+      "example": "dejas de usar la relación y ligas otra columna base como Sitio."
+    },
+    "analisis_ssPick": {
+      "what": "Agrega la columna «Sitio Sistema»: el sitio del sistema de cada renglón, reconocido con la Relación de Sitios aunque el reporte use otra abreviatura.",
+      "example": "el reporte dice GAE y el sistema lo reconoce como HAESP."
+    },
+    "analisis_ssFile": {
+      "what": "La columna de este archivo que trae el sitio de cada renglón. Si un archivo no trae sitio, déjalo sin columna: sus renglones quedan sin sitio.",
+      "example": "en el reporte la columna «SITIO» trae GAE, GCH…"
+    },
+    "analisis_ssResult": {
+      "what": "Lo que el sistema encontró en esa columna: cuántos códigos distintos trae y cuántos ya se reconocen (porque son un código del sistema o porque están en la Relación de Sitios). Se actualiza al elegir otra columna.",
+      "example": "44 códigos distintos: 41 ya se reconocen y 3 todavía no."
+    },
+    "analisis_ssUnknown": {
+      "what": "Los códigos que no son un sitio del sistema ni están en la Relación de Sitios, con cuántos renglones tiene cada uno. Cada uno queda «sin sitio» mientras no lo ligues.",
+      "example": "GZZ con 12 renglones: ¿de cuál sitio es?"
+    },
+    "analisis_ssWhich": {
+      "what": "Elige el sitio del sistema al que pertenece ese código, o déjalo sin sitio. Lo que dejes sin sitio solo lo ve quien tiene «Todos mis sitios» y la administración.",
+      "example": "GAE → HAESP."
+    },
+    "analisis_ssRemember": {
+      "what": "Guarda lo que ligaste en la Relación de Sitios: vale para todos los análisis y para los archivos nuevos, así no se vuelve a preguntar. Sin marcarla, esos códigos quedan sin sitio.",
+      "example": "ligas GAE con HAESP una vez y el próximo análisis ya lo reconoce."
+    },
+    "analisis_ssRelations": {
+      "what": "Abre la pantalla «Relaciones › Sitios» para ver, agregar o quitar abreviaturas de cada sitio.",
+      "example": "revisas que GAE esté en HAESP."
+    },
+    "analisis_ssGo": {
+      "what": "Liga la columna y la agrega al análisis. El recorte por sitio la toma sola: cada persona ve solo los renglones de los sitios de su «Asignación a laborar». El cambio queda en el registro de cambios.",
+      "example": "quien tiene HAESP asignado ve los renglones de GAE y de HAESP."
+    },
+    "analisis_sfSsBanner": {
+      "what": "El Sitio de este análisis lo da la columna «Sitio Sistema» (con la Relación de Sitios), así que solo falta elegir el Centro de costos si el análisis lo trae.",
+      "example": "el reporte dice GAE y se recorta como HAESP."
+    },
+    "analisis_sfSsLink": {
+      "what": "Liga el análisis con los sitios del sistema: reconoce el código del sistema y las abreviaturas de tus reportes con la Relación de Sitios. Es lo recomendado.",
+      "example": "en vez de elegir una columna, ligas «Sitio Sistema»."
     },
     "analisis_opAddStep": {
       "what": "Agrega otro paso al final: una operación más sobre el resultado de los pasos de arriba.",

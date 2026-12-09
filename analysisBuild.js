@@ -356,7 +356,9 @@ function multiCounts(design, tables) {
 // Arma la versión: { columns, rows, truncated } (el mismo formato que usan la pantalla y las columnas agregadas) o { error, field }.
 // maxRows: cuántos renglones se arman como máximo (por omisión MAX_ROWS, que es lo que cabe en una versión guardada); En vivo y la descarga piden Infinity.
 // stats (opcional) = una lista a la que se agrega, por cada columna de archivo, lo que contó columnValues (la Previsualización de «Agregar columna» la usa).
-function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null } = {}) {
+// siteResolver (opcional, de siteRelations.buildResolver): con él la columna «Sitio Sistema» (design.siteSystem) sale con el código del sitio del SISTEMA (HAESP) de cada renglón: el del archivo si ya es un código del sistema ('direct'),
+// el de la Relación de Sitios si es una abreviatura (GAE → HAESP, 'relation') o vacío si no se reconoce ('none'). El texto de la celda es solo el código; de dónde salió viaja aparte, en `via` de cada renglón (nunca en el texto).
+function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null, siteResolver = null } = {}) {
     const baseTable = tables[design.baseRegistry];
     if (!baseTable) return { error: 'BASE_MISSING', field: 'baseRegistry' };
     const idx = indexOf(baseTable);
@@ -367,11 +369,17 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null } 
     const seen = new Set();
     let truncated = false;
     const multi = (design.baseFiles || []).length > 0;
+    const siteCols = design.siteSystem && design.siteSystem.cols ? design.siteSystem.cols : null;
+    // sin Relación (revisar un diseño, repuntar columnas) el código del archivo se toma tal cual; el servidor siempre manda la del cliente
+    const resolveSite = siteResolver ? siteResolver.resolve : (raw) => { const key = String(raw === null || raw === undefined ? '' : raw).replace(/\s+/g, ' ').trim().toUpperCase(); return key ? { key, site: key, via: 'direct' } : { key: '', site: '', via: 'none' }; };
+    const siteOf = (raw) => { const r = resolveSite(raw); return { value: r.site || null, via: r.via }; };
+    const siteIdxOf = (registry, table) => { const col = siteCols && siteCols[registry]; const at = col && table ? indexOf(table).get(col) : undefined; return at === undefined ? -1 : at; };
     if (multi) {
         // varios archivos: unión (todas las llaves de cualquier archivo) o intersección (solo las que están en todos); el primer archivo que tenga la llave pone sus columnas
         const m = multiBase(design, tables, base, keyBase);
         if (m.error) return m;
         const names = m.files.map((f) => f.table.name || f.key);
+        const siteAtFile = siteCols ? m.files.map((f) => siteIdxOf(f.key, f.table)) : [];
         const inter = design.baseMode === 'intersect';
         for (const tk of m.order) {
             const have = [];
@@ -383,20 +391,31 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null } 
                 return '';
             });
             if (design.baseOrigin !== false) vals.push(have.map((i) => names[i]).join(' · '));
-            rows.push({ vals, tuple: tk });
+            let via = '';
+            if (siteCols) { // el sitio lo trae el primer archivo (de los que tienen esta llave) que lo tiene escrito en su columna
+                let raw = '';
+                for (const i of have) { const at = siteAtFile[i]; if (at < 0) continue; const v = m.firsts[i].get(tk)[at]; if (v !== null && v !== undefined && String(v).trim() !== '') { raw = v; break; } }
+                const s = siteOf(raw); vals.push(s.value); via = s.via;
+            }
+            rows.push({ vals, tuple: tk, via });
         }
     } else {
+        const siteAt = siteCols ? siteIdxOf(design.baseRegistry, baseTable) : -1;
         for (const r of baseTable.rows) {
             const tuple = keyBase.map((b) => norm(r[idx.get(b.col)]));
             if (tuple.every((t) => t === '')) continue;
             const tk = tuple.join('\u0001');
             if (design.dedupe !== 'con') { if (seen.has(tk)) continue; seen.add(tk); }
             if (rows.length >= maxRows) { truncated = true; break; }
-            rows.push({ vals: base.map((b) => cellOf(r[idx.get(b.col)])), tuple: tk });
+            const vals = base.map((b) => cellOf(r[idx.get(b.col)]));
+            let via = '';
+            if (siteCols) { const s = siteOf(siteAt >= 0 ? r[siteAt] : ''); vals.push(s.value); via = s.via; }
+            rows.push({ vals, tuple: tk, via });
         }
     }
     const columns = base.map((b) => ({ key: `ref_${b.col}`, group: 'reference', ...(DIM_KEYS.includes(b.col) && !b.label ? { dim: b.col } : {}), label: b.label || baseTable.columns[idx.get(b.col)].label, isKey: true === b.key, srcCol: b.col })); // b.label = el nombre que la persona le puso a la llave (De varios archivos)
     if (multi && design.baseOrigin !== false) columns.push({ key: 'ref_@origen', group: 'reference', label: 'Archivo de origen', isKey: false, srcCol: '@origen', origin: true }); // dice en cuáles archivos está cada llave (la pantalla lo traduce)
+    if (siteCols) columns.push({ key: 'ref_@sitio', group: 'reference', label: 'Sitio Sistema', isKey: false, srcCol: '@sitio', siteSystem: true }); // el sitio del sistema de cada renglón (solo lectura; la pantalla traduce su nombre)
     const extra = [];
     const ctx = { base: new Map(), baseKeys: base.map((b) => b.col) }; // lo que comparten las columnas de esta versión (y qué columna base es cada una de rows[].vals)
     for (const col of design.columns || []) {
@@ -411,7 +430,7 @@ function buildExtractionV2(design, tables, { maxRows = MAX_ROWS, stats = null } 
         columns.push(def);
         extra.push(out.values);
     }
-    const data = rows.map((row, i) => [...row.vals, ...extra.map((vals) => vals[i])]);
+    const data = rows.map((row, i) => { const out = [...row.vals, ...extra.map((vals) => vals[i])]; if (row.via) out.via = row.via; return out; }); // via: de dónde salió el sitio del renglón (no es parte de las celdas)
     return { columns, rows: data, truncated };
 }
 

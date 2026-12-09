@@ -6005,6 +6005,64 @@
     "anSfNoCols": "This analysis has no base columns to link yet.",
     "anSfSave": "Save",
     "anSfOpen": "System filters: link the Site and the Cost center",
+    "anSsHead": "System Site",
+    "anSsReadOnly": "read-only",
+    "anSsChipTip": "System Site: tap to change which column of each file brings the site",
+    "anSsRemove": "Remove the System Site column",
+    "anSsGroup": "From the system",
+    "anSsMenuHint": "The system site of each row, using the Site Relation",
+    "anSsTitle": "Link with the system Sites",
+    "anSsIntro": "Choose, in each file, the column that brings the site. The system reads its codes and links them with the system sites: the system code is recognized by itself and the abbreviations of your reports (GAE) are recognized with the Site Relation.",
+    "anSsFileCol": "Column that brings the site",
+    "anSsNoCol": "— this file has no site —",
+    "anSsPick": "— choose a column —",
+    "anSsPickFirst": "Choose the column that brings the site to check its codes.",
+    "anSsChecking": "Checking the codes…",
+    "anSsResultAll": "{n} distinct codes: all {known} are recognized (by the relation {rel}, equal to a system code {dir}).",
+    "anSsResultSome": "{n} distinct codes: {known} are already recognized (by the relation {rel}, equal to a system code {dir}) and {none} not yet.",
+    "anSsNoCodes": "That column has no codes.",
+    "anSsBlank": "{n} rows have no code: they stay without a site.",
+    "anSsBlankOne": "1 row has no code: it stays without a site.",
+    "anSsRowsOne": "1 row",
+    "anSsTruncated": "The first {n} distinct codes of a file were checked; there may be more.",
+    "anSsUnknownTitle": "Codes that are not recognized yet",
+    "anSsUnknownNote": "Unlinked, they stay «no site»: only people with «All my sites» and administrators see them.",
+    "anSsRowsN": "{n} rows",
+    "anSsWhich": "Which site?",
+    "anSsLeave": "Leave without a site",
+    "anSsMore": "Showing the {shown} with the most rows out of {total}.",
+    "anSsRemember": "Remember in the Site Relation (applies to every analysis)",
+    "anSsRememberOff": "If they are not remembered in the Site Relation, these codes stay without a site.",
+    "anSsRememberNo": "You do not have permission to save in the Site Relation: these codes stay without a site until someone relates them.",
+    "anSsSeeRelations": "See the Site Relation",
+    "anSsGo": "Link and add the column",
+    "anSsGoSave": "Save changes",
+    "anSsDone": "System Site linked: {known} codes recognized, {none} without a site.",
+    "anSsDoneRem": "{n} abbreviations were remembered in the Site Relation.",
+    "anSsRemoveTitle": "Remove the System Site column",
+    "anSsRemoveText": "The analysis stops using this column: its cells are no longer built with the Site Relation.",
+    "anSsRemoveCuts": "This analysis cuts rows with it: once removed it goes back to «The Site is not linked» and people with assigned sites will not see rows until you link it again.",
+    "anSsRemoveGo": "Remove the column",
+    "anSsRemoved": "The System Site column was removed.",
+    "anSsVia_d": "direct",
+    "anSsVia_r": "by relation",
+    "anSsVia_n": "no site",
+    "anSsViaTip_d": "The file brings the system code as it is.",
+    "anSsViaTip_r": "The file brings an abbreviation and the Site Relation links it with this site.",
+    "anSsViaTip_n": "The code in the file is not recognized: only people with «All my sites» see this row.",
+    "anSitioSistema": "System Site",
+    "anSfSsBanner": "Site linked by the System Site column (with the Site Relation): each person sees only the rows of the sites in their «Work assignment».",
+    "anSfSsChange": "Change the site columns",
+    "anSfSsLink": "Link with the system Sites…",
+    "anSfSsLinkHint": "Recommended: it also recognizes the abbreviations of your reports (GAE) with the Site Relation.",
+    "anSfSsOr": "Or choose a base column that brings the site code:",
+    "anSfSsValues": "The Cost center must bring its code (compared regardless of upper/lower case and spaces).",
+    "anErr_AN_SS_COLUMN": "Choose, in each file, the column that brings the site.",
+    "anErr_AN_SS_FILE": "One of those files is no longer part of this analysis keys. Open the window again.",
+    "anErr_AN_SS_NOT_LINKED": "This analysis does not have the System Site column.",
+    "anErr_AN_SS_SITE": "One of the chosen sites no longer exists. Open the window again.",
+    "anErr_AN_SS_REMEMBER_FORBIDDEN": "You do not have permission to save abbreviations in the Site Relation.",
+    "anErr_AN_SS_CLASH": "One of those abbreviations can no longer be saved: it already belongs to another site or it is a site code. Open the window again.",
     "anErr_AN_NOT_CENTRAL": "Only Centralized analyses link the system filters.",
     "anErr_AN_SITE_REQUIRED": "Choose the column that holds the Site.",
     "anErr_AN_FILTER_COLUMN": "That column is not a base column of the analysis.",
@@ -18911,6 +18969,54 @@
     "analisis_sfSave": {
       "what": "Saves the linked columns. From that moment each person sees only what belongs to them; the change is recorded in the analysis change history.",
       "example": "when you link «SITE», someone with 2 assigned sites stops seeing the rows of the others."
+    },
+    "analisis_ssChip": {
+      "what": "This is the read-only «System Site» column: it shows the system site of each row. Tap it to change which column of each file brings the site.",
+      "example": "the report says GAE and this column says HAESP."
+    },
+    "analisis_ssOff": {
+      "what": "Removes the System Site column from the analysis. If the analysis cut rows with it, it goes back to «The Site is not linked».",
+      "example": "you stop using the relation and link another base column as Site."
+    },
+    "analisis_ssPick": {
+      "what": "Adds the «System Site» column: the system site of each row, recognized with the Site Relation even if the report uses another abbreviation.",
+      "example": "the report says GAE and the system recognizes it as HAESP."
+    },
+    "analisis_ssFile": {
+      "what": "The column of this file that brings the site of each row. If a file brings no site, leave it without a column: its rows stay without a site.",
+      "example": "in the report the «SITE» column has GAE, GCH…"
+    },
+    "analisis_ssResult": {
+      "what": "What the system found in that column: how many distinct codes it brings and how many are already recognized (because they are a system code or because they are in the Site Relation). It updates when you choose another column.",
+      "example": "44 distinct codes: 41 are already recognized and 3 are not yet."
+    },
+    "analisis_ssUnknown": {
+      "what": "The codes that are neither a system site nor in the Site Relation, with how many rows each one has. Each one stays «no site» until you link it.",
+      "example": "GZZ with 12 rows: which site is it?"
+    },
+    "analisis_ssWhich": {
+      "what": "Choose the system site that code belongs to, or leave it without a site. What you leave without a site is seen only by people with «All my sites» and administrators.",
+      "example": "GAE → HAESP."
+    },
+    "analisis_ssRemember": {
+      "what": "Saves what you linked in the Site Relation: it applies to every analysis and to new files, so it is not asked again. Unchecked, those codes stay without a site.",
+      "example": "you link GAE with HAESP once and the next analysis already recognizes it."
+    },
+    "analisis_ssRelations": {
+      "what": "Opens the «Relations › Sites» screen to see, add or remove the abbreviations of each site.",
+      "example": "you check that GAE is under HAESP."
+    },
+    "analisis_ssGo": {
+      "what": "Links the column and adds it to the analysis. The site cut takes it by itself: each person sees only the rows of the sites in their «Work assignment». The change is recorded in the change history.",
+      "example": "someone with HAESP assigned sees the rows of GAE and HAESP."
+    },
+    "analisis_sfSsBanner": {
+      "what": "The Site of this analysis comes from the «System Site» column (with the Site Relation), so you only need to choose the Cost center if the analysis has one.",
+      "example": "the report says GAE and it is cut as HAESP."
+    },
+    "analisis_sfSsLink": {
+      "what": "Links the analysis with the system sites: it recognizes the system code and the abbreviations of your reports with the Site Relation. This is the recommended way.",
+      "example": "instead of choosing a column, you link «System Site»."
     },
     "analisis_opAddStep": {
       "what": "Adds another step at the end: one more operation on the result of the steps above.",

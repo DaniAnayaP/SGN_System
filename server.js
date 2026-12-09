@@ -8663,6 +8663,7 @@ const AN_MESSAGES = {
     AN_SHARE_FORBIDDEN: 'Solo quien creó el análisis o los administradores pueden cambiar con quién se comparte.', AN_NOT_SPECIFIC: 'Solo los análisis Específicos se comparten con personas y puestos.', AN_SHARE_MODE: 'Elige cómo se comparte el análisis.', AN_SHARE_TARGET: 'Hay una persona o un puesto que ya no existe. Abre la ventana de nuevo.', AN_SHARE_LIMIT: 'Se pueden elegir hasta 200 personas y 100 puestos. Para más gente, elige un puesto.',
     AN_AREA_FORBIDDEN: 'Solo quien creó el análisis o los administradores pueden cambiarlo de área.', AN_AREA_SAME: 'El análisis ya está en esa área.', AN_AREA_CONFIRM: 'Confirma el cambio de área: revisa a cuántas personas afecta.', AN_AREA_STALE: 'Mientras revisabas, cambió a quiénes afecta. Revisa el aviso de nuevo y confirma.',
     AN_NOT_CENTRAL: 'Solo los análisis Centralizados ligan los filtros del sistema.', AN_SITE_REQUIRED: 'Elige la columna que trae el Sitio.', AN_FILTER_COLUMN: 'Esa columna no es una columna base del análisis.', AN_FILTER_SAME: 'El Sitio y el Centro de costos no pueden ser la misma columna.',
+    AN_SS_COLUMN: 'Elige, en cada archivo, la columna que trae el sitio.', AN_SS_FILE: 'Uno de esos archivos no forma parte de las llaves de este análisis. Abre la ventana de nuevo.', AN_SS_NOT_LINKED: 'Este análisis no tiene la columna Sitio Sistema.', AN_SS_SITE: 'Uno de los sitios elegidos ya no existe. Abre la ventana de nuevo.', AN_SS_REMEMBER_FORBIDDEN: 'No tienes permiso para guardar abreviaturas en la Relación de Sitios.', AN_SS_CLASH: 'Una de esas abreviaturas ya no se puede guardar: ya es de otro sitio o es el código de un sitio. Abre la ventana de nuevo.',
     AN_INACTIVE: 'El análisis está desactivado.', AN_BUSY: 'Ya se está extrayendo este análisis. Espera a que termine.', AN_FORBIDDEN: 'No tienes permiso para esto.',
     LIST_EMPTY: 'Tu lista no trae renglones. Pega o sube las celdas con la primera fila de nombres de columna.', LIST_TOO_MANY_ROWS: 'Tu lista tiene demasiados renglones (máximo 20,000).', LIST_TOO_MANY_COLS: 'Tu lista tiene demasiadas columnas (máximo 30).',
     BASEFILE_KEY: 'Falta ligar la llave de uno de los archivos de las llaves con una de sus columnas.', BASEFILE_MISSING: 'Uno de los archivos de las llaves ya no existe.',
@@ -8820,6 +8821,7 @@ function anDesignColumns(req, design) {
     if (!baseCols) return null;
     const cols = [];
     (design.base || []).forEach((b) => { const c = baseCols.find((x) => x.key === b.col); if (c) cols.push({ key: `ref_${b.col}`, group: 'reference', label: b.label || c.label, isKey: b.key === true, srcCol: b.col }); });
+    if (design.siteSystem) cols.push({ key: manualAnalyses.SITE_SYSTEM_KEY, group: 'reference', label: 'Sitio Sistema', isKey: false, srcCol: '@sitio', siteSystem: true });
     (design.columns || []).forEach((c) => cols.push({ key: `c_${c.id}`, group: 'consulted', id: c.id, label: c.label, registry: c.registry, agg: c.agg }));
     return cols;
 }
@@ -8834,7 +8836,7 @@ function anRelColumns(req, analysis, eid = 0) {
     let base;
     if (eid) { const ex = getExtraction(eid, analysis.id); if (!ex || ex.status !== 'vigente') return null; base = ex.columns; } else base = anDesignColumns(req, design);
     if (!base) return null;
-    return anPresent({ ...analysis, design }, base, [], eid ? { extractionId: eid } : {}).columns.filter((c) => !c.origin).map(anRelColumnOf);
+    return anPresent({ ...analysis, design }, base, [], eid ? { extractionId: eid } : {}).columns.filter((c) => !c.origin && !c.siteSystem).map(anRelColumnOf);
 }
 const anRelTables = new Map(); // 'cliente|prueba|análisis|versión' → { at, table }: lo armado hace unos segundos (filtrar, ordenar y los totales no arman de nuevo el análisis de origen)
 const AN_REL_TTL = 20000;
@@ -8860,7 +8862,7 @@ function anRelTable(req, ref, { reuse = false, stack = [] } = {}) {
         if (live.error) fail(['AN_REL_CYCLE', 'AN_REL_DEPTH', 'AN_REL_MISSING'].includes(live.error) ? live.error : 'AN_REL_BROKEN');
         presented = anPresent({ ...analysis, design: live.design }, live.built.columns, live.built.rows, {});
     }
-    const keep = presented.columns.map((c, i) => (c.origin ? -1 : i)).filter((i) => i >= 0);
+    const keep = presented.columns.map((c, i) => (c.origin || c.siteSystem ? -1 : i)).filter((i) => i >= 0);
     const table = { name: analysis.name, columns: keep.map((i) => anRelColumnOf(presented.columns[i])), rows: keep.length === presented.columns.length ? presented.rows : presented.rows.map((r) => keep.map((i) => r[i])) };
     anRelTables.set(cacheKey, { at: Date.now(), table });
     while (anRelTables.size > 4) anRelTables.delete(anRelTables.keys().next().value);
@@ -9216,7 +9218,7 @@ app.post('/api/business/manual-analyses/base-preview', requireAuth, (req, res) =
     if (listSource) return res.json({ list: true, skipped: listSource.skipped, rows: listSource.list.rows.length, ...analysisList.preview(listSource.list, checked.design.base) });
     const tables = anTablesFor(req, checked.design);
     const counts = analysisBuild.baseCounts(tables[checked.design.baseRegistry], checked.design.base);
-    const built = analysisBuild.buildExtractionV2(checked.design, tables);
+    const built = analysisBuild.buildExtractionV2(checked.design, tables, anSiteOpts(req, checked.design));
     // varios archivos: cuántas llaves tiene cada uno, en cuántos archivos está cada llave y cuántas entran con cada modo
     let multi = null;
     if ((checked.design.baseFiles || []).length) {
@@ -9356,7 +9358,7 @@ app.post('/api/business/manual-analyses/:id/extract', requireAuth, async (req, r
             if (bad) return anFail(res, bad.error, 400, { field: bad.field });
             const made = anTablesSafe(req, design, { analysisId: analysis.id }, { stack: [analysis.id] });
             if (made.error) return anFail(res, made.error, 400, { field: made.field });
-            built = analysisBuild.buildExtractionV2(design, made.tables);
+            built = analysisBuild.buildExtractionV2(design, made.tables, anSiteOpts(req, design));
             if (built.error) return anFail(res, built.error, 400, { field: built.field });
         } else {
             needed = manualAnalyses.periodsNeeded(design);
@@ -9394,6 +9396,7 @@ app.post('/api/business/manual-analyses/:id/extract', requireAuth, async (req, r
 // Lo que se manda al Análisis: las columnas con su nombre, clasificación, formato y aspecto de ahora (valen también para las versiones ya extraídas: es solo presentación) y, al final, las columnas agregadas (Operación, Criterio) calculadas con los datos de ESA versión.
 // Comentarios (2026-11-27): la columna de comentarios muestra el ÚLTIMO comentario de cada renglón (así se ordena, se filtra y se busca como cualquier texto); `keys` = la llave de cada renglón (a qué renglón van los comentarios)
 // y `cm[columna] = { n: cuántos comentarios tiene cada renglón, all: todos juntos en un texto (solo para el Excel, con opts.joined) }. opts.extractionId = los de la copia de esa versión; sin él, los de hoy. opts.tz = minutos que la hora de quien mira va detrás de UTC.
+const AN_VIA_CODE = { direct: 'd', relation: 'r', none: 'n' };
 const pad2 = (n) => String(n).padStart(2, '0');
 const COMMENT_MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 function commentStamp(at, tz) { const d = new Date(`${String(at).replace(' ', 'T')}Z`); if (Number.isNaN(d.getTime())) return String(at); const l = new Date(d.getTime() - (Number(tz) || 0) * 60000); return `${l.getUTCDate()} ${COMMENT_MONTHS[l.getUTCMonth()]} ${l.getUTCFullYear()} ${pad2(l.getUTCHours())}:${pad2(l.getUTCMinutes())}`; }
@@ -9412,6 +9415,8 @@ function anPresent(analysis, extractionColumns, rows, opts = {}) {
     const withLook = (c) => (looks[c.key] ? { ...c, ff: looks[c.key] } : c);
     const shownRows = added.length ? analysisAdded.applyAdded(added, baseColumns, rows) : rows;
     const result = { columns: columns.map(withLook), rows: shownRows, baseColumns: extractionColumns.length };
+    // «Sitio Sistema»: de dónde salió el sitio de cada renglón ('d' directo · 'r' por la Relación · 'n' sin sitio), aparte de las celdas para que el texto (filtros, Excel, descargas) quede limpio; solo en En vivo (una versión guardada no lo guarda)
+    if (extractionColumns.some((c) => c.siteSystem) && rows.length && rows.some((r) => r && r.via)) result.via = shownRows.map((_, i) => AN_VIA_CODE[(rows[i] && rows[i].via) || ''] || '');
     const commentCols = added.filter((a) => a.kind === 'comment');
     const selectCols = added.filter((a) => a.kind === 'select');
     if (selectCols.length) {
@@ -9502,6 +9507,8 @@ function anSiteResolver(req, place) {
     if (!req.anSiteResolvers.has(key)) req.anSiteResolvers.set(key, buildSiteResolver(clientId, isTest));
     return req.anSiteResolvers.get(key);
 }
+// La columna «Sitio Sistema» (Daniel, 2026-12-08, pieza B) se arma con la Relación de Sitios del cliente de quien pide; sin esa columna no se toca la base (la relación solo se lee cuando el diseño la usa).
+function anSiteOpts(req, design) { return design && design.siteSystem ? { siteResolver: anSiteResolver(req, {}) } : {}; }
 // null si el análisis no es Centralizado (no hay recorte); si lo es: { place, linked, siteAt, ccAt, ccLinked, keep }
 // placeOverride (pieza 5, solo el aviso de «Cambiar de área»): el recorte de OTRA persona; sin él es el de quien hace la petición.
 function anClipper(req, analysis, columns, placeOverride) {
@@ -9562,6 +9569,7 @@ function anSubset(presented, positions) {
     if (!positions) return presented;
     const out = { ...presented, rows: positions.map((i) => presented.rows[i]) };
     if (presented.keys) out.keys = positions.map((i) => presented.keys[i]);
+    if (presented.via) out.via = positions.map((i) => presented.via[i]);
     if (presented.cm) { out.cm = {}; Object.keys(presented.cm).forEach((k) => { const c = presented.cm[k]; out.cm[k] = { n: positions.map((i) => c.n[i]), ...(c.all ? { all: positions.map((i) => c.all[i]) } : {}) }; }); }
     return out;
 }
@@ -9625,7 +9633,7 @@ function anLiveBuilt(req, analysis, { reuse = false, stack = null } = {}) {
         if (bad) return { error: bad.error, field: bad.field, status: 400 };
         const made = anTablesSafe(req, design, { analysisId: analysis.id }, { reuse, stack: stack || [analysis.id] });
         if (made.error) return { error: made.error, field: made.field, status: 400 };
-        built = analysisBuild.buildExtractionV2(design, made.tables, { maxRows: Infinity }); // En vivo y la descarga no tienen tope (solo guardar una versión: 300,000)
+        built = analysisBuild.buildExtractionV2(design, made.tables, { maxRows: Infinity, ...anSiteOpts(req, design) }); // En vivo y la descarga no tienen tope (solo guardar una versión: 300,000)
         if (built.error) return { error: built.error, field: built.field, status: 400 };
     } else {
         if (!design.consulted.length) return { error: 'AN_NO_COLUMNS', status: 400 };
@@ -9649,7 +9657,7 @@ app.get('/api/business/manual-analyses/:id/live', requireAuth, (req, res) => {
     if (run.error) return anFail(res, run.error);
     const shown = run.shown;
     res.set('Cache-Control', 'no-store');
-    res.json({ extraction: { id: 0, version: 0, live: true, status: 'vigente', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '), createdBy: '', rowsCount: src.built.rows.length }, columns: shown.columns, rows: shown.rows, total: run.total, ...(run.withData !== undefined ? { withData: run.withData } : {}), truncated: run.total > shown.rows.length || !!src.built.truncated, baseColumns: shown.baseColumns, ...(shown.keys ? { keys: shown.keys } : {}), ...(shown.cm ? { cm: shown.cm } : {}), ...(src.scope ? { scope: src.scope } : {}) });
+    res.json({ extraction: { id: 0, version: 0, live: true, status: 'vigente', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '), createdBy: '', rowsCount: src.built.rows.length }, columns: shown.columns, rows: shown.rows, total: run.total, ...(run.withData !== undefined ? { withData: run.withData } : {}), truncated: run.total > shown.rows.length || !!src.built.truncated, baseColumns: shown.baseColumns, ...(shown.keys ? { keys: shown.keys } : {}), ...(shown.via ? { via: shown.via } : {}), ...(shown.cm ? { cm: shown.cm } : {}), ...(src.scope ? { scope: src.scope } : {}) });
 });
 // La lista de casillas del filtro de una columna: los valores distintos de TODOS los renglones (con la búsqueda de arriba); con demasiados solo se avisa (complete: false).
 app.get('/api/business/manual-analyses/:id/column-values', requireAuth, (req, res) => {
@@ -9791,7 +9799,7 @@ app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, (req, 
     const made = anTablesSafe(req, next.design, { analysisId: analysis.id }, { stack: [analysis.id], reuse: true });
     if (made.error) return anFail(res, made.error, 400, { field: made.field });
     const colStats = [];
-    const built = analysisBuild.buildExtractionV2(next.design, made.tables, { stats: colStats });
+    const built = analysisBuild.buildExtractionV2(next.design, made.tables, { stats: colStats, ...anSiteOpts(req, next.design) });
     if (built.error) return anFail(res, built.error, 400, { field: built.field });
     const at = built.columns.length - 1;
     const seenRows = anClip(req, { ...analysis, design: next.design }, built.columns, built.rows).rows; // en un Centralizado, la vista previa también va recortada
@@ -9825,7 +9833,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
         const idx = (keys.length ? keys.map((k) => at.get(k)) : shown.columns.map((c, i) => i)).filter((i) => i !== undefined);
         if (!idx.length) return res.status(400).json({ message: 'columns are required.' });
         calcKeys = idx.map((i) => shown.columns[i].key); // los cálculos de la franja Σ viajan con la llave de la columna
-        payload = { classBd: (analysis.design && analysis.design.classBorders) || {}, columns: idx.map((i) => analysisExcel.cleanColumn({ ...shown.columns[i], label: shown.columns[i].label || shown.columns[i].dim || shown.columns[i].key })), rows: shown.rows.map((r, ri) => idx.map((i) => { const cmAt = shown.cm && shown.cm[shown.columns[i].key]; if (cmAt) return cmAt.all[ri]; return r[i] === undefined ? null : r[i]; })), title: String(body.title || '').slice(0, 100) };
+        payload = { classBd: (analysis.design && analysis.design.classBorders) || {}, columns: idx.map((i) => analysisExcel.cleanColumn({ ...shown.columns[i], label: shown.columns[i].siteSystem ? (q.lang === 'en' ? 'System Site' : 'Sitio Sistema') : (shown.columns[i].label || shown.columns[i].dim || shown.columns[i].key) })), rows: shown.rows.map((r, ri) => idx.map((i) => { const cmAt = shown.cm && shown.cm[shown.columns[i].key]; if (cmAt) return cmAt.all[ri]; return r[i] === undefined ? null : r[i]; })), title: String(body.title || '').slice(0, 100) };
     } else {
         payload = analysisExcel.cleanPayload(body);
         if (payload.error) return res.status(400).json({ message: payload.error });
@@ -10087,7 +10095,8 @@ app.put('/api/business/manual-analyses/:id/system-filters', requireAuth, (req, r
     const site = typeof body.site === 'string' ? body.site : '';
     const costCenter = typeof body.costCenter === 'string' ? body.costCenter : '';
     if (!site) return anFail(res, 'AN_SITE_REQUIRED');
-    if (!baseKeys.has(site) || (costCenter && !baseKeys.has(costCenter))) return anFail(res, 'AN_FILTER_COLUMN');
+    const siteOk = baseKeys.has(site) || (site === manualAnalyses.SITE_SYSTEM_KEY && !!current.siteSystem); // «Sitio Sistema» solo cuando el análisis la tiene
+    if (!siteOk || (costCenter && !baseKeys.has(costCenter))) return anFail(res, 'AN_FILTER_COLUMN');
     if (costCenter && costCenter === site) return anFail(res, 'AN_FILTER_SAME');
     const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, systemFilters: { site, ...(costCenter ? { costCenter } : {}) } }, anRegistryKeys(req));
     if (next.error) return anFail(res, next.error);
@@ -10096,6 +10105,130 @@ app.put('/api/business/manual-analyses/:id/system-filters', requireAuth, (req, r
     const describe = (sf) => (sf ? `Sitio: ${nameOf(sf.site)}${sf.costCenter ? ` · Centro de costos: ${nameOf(sf.costCenter)}` : ''}` : '');
     const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anFiltrosSistema', oldValue: describe(current.systemFilters), newValue: describe(next.design.systemFilters), changedBy: changedByLabel(req) });
+    res.set('Cache-Control', 'no-store');
+    res.json({ analysis: anOut(updated, req) });
+});
+// ---- «Sitio Sistema» (Daniel, 2026-12-08, «Sitio Sistema y Relaciones», pieza B) ----
+// Una columna base de solo lectura (ref_@sitio) que dice el sitio DEL SISTEMA (HAESP) de cada renglón. Cada archivo de las llaves del análisis dice cuál de sus columnas trae el sitio (design.siteSystem.cols); el servidor lee el código de cada renglón
+// y lo resuelve con la Relación de Sitios (analysisBuild.buildExtractionV2): el código del sistema se vale solo, una abreviatura de la relación (GAE) lleva a su sitio y lo demás queda «sin sitio». Al ligarla, el recorte por sitio la toma sola (systemFilters.site).
+//   · POST …/site-system/check  → la revisión en vivo de la ventana «Ligar con los Sitios del sistema»: cuántos códigos distintos trae la columna elegida de cada archivo y cuáles no se reconocen (no guarda nada);
+//   · PUT  …/site-system        → liga la columna (y, si se pide, recuerda en la Relación los códigos nuevos que la persona asignó a un sitio);
+//   · DELETE …/site-system      → la quita (el análisis vuelve a decir «Falta ligar el Sitio» si estaba recortando con ella).
+// Lo ve y lo cambia quien puede cambiar el análisis («Crear análisis»), solo en un Centralizado. Recordar abreviaturas pide además el permiso de agregar en la Relación de Sitios.
+const AN_SS_MAX_CODES = 5000; // códigos distintos que se leen de un archivo para la revisión (más no es una columna de sitios)
+const AN_SS_LIST_MAX = 200;   // códigos sin reconocer que se devuelven (los de más renglones primero); el total sí se cuenta
+// El análisis (Centralizado, diseño nuevo, que puede cambiar quien pide) y sus archivos de llaves. null si ya se contestó el error.
+function anSsLoad(req, res) {
+    const analysis = anLoad(req, res);
+    if (!analysis) return null;
+    if (!anAbilities(req).canCreate) { anForbidden(res); return null; }
+    if (analysis.area !== 'centralizado') { anFail(res, 'AN_NOT_CENTRAL', 409); return null; }
+    const current = anOut(analysis, req).design;
+    if (!manualAnalyses.isV2(current)) { anFail(res, 'AN_SS_COLUMN'); return null; }
+    return { analysis, current, files: [current.baseRegistry, ...(current.baseFiles || []).map((f) => f.registry)] };
+}
+// La tabla de un archivo de las llaves (los renglones que lee el análisis) con su nombre. null si ya no existe.
+function anSsTable(req, loaded, key) {
+    const { clientId, isTestAccount } = req.user;
+    if (key === analysisList.LIST_KEY) { const table = anListTableOf(loaded.analysis.id, loaded.current.list && loaded.current.list.rev); return table ? { ...table, name: loaded.analysis.name } : null; }
+    const reg = regClientRegistries(clientId, isTestAccount).find((r) => r.key === key);
+    return reg ? { ...analysisSources.loadTable(clientId, isTestAccount, reg), name: anRegName(reg) } : null;
+}
+// Lo que se pide: { archivo: columna } → [{ registry, col }] revisado (solo archivos de las llaves y columnas que existen) o { error }.
+function anSsPicked(req, loaded, raw) {
+    const body = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const picked = [];
+    for (const key of Object.keys(body)) {
+        if (!loaded.files.includes(key)) return { error: 'AN_SS_FILE' };
+        const col = String(body[key] || '');
+        if (!col) continue;
+        const table = anSsTable(req, loaded, key);
+        if (!table || !table.columns.some((c) => c.key === col)) return { error: 'AN_SS_COLUMN' };
+        picked.push({ registry: key, col, table });
+    }
+    return picked.length ? { picked } : { error: 'AN_SS_COLUMN' };
+}
+// La revisión: por archivo cuántos renglones y códigos distintos trae su columna del sitio y, entre todos, cuáles se reconocen y cuáles no.
+function anSsReport(picked, resolver) {
+    const entries = []; const files = [];
+    picked.forEach(({ registry, col, table }) => {
+        const at = table.columns.findIndex((c) => c.key === col);
+        const counts = new Map(); let truncated = false;
+        for (const row of table.rows) {
+            const v = row[at]; const text = v === null || v === undefined ? '' : String(v);
+            if (!counts.has(text)) { if (counts.size >= AN_SS_MAX_CODES) { truncated = true; continue; } counts.set(text, 0); }
+            counts.set(text, counts.get(text) + 1);
+        }
+        counts.forEach((rows, text) => entries.push([text, rows, table.name]));
+        files.push({ registry, name: table.name, column: col, columnLabel: table.columns[at].label || col, rows: table.rows.length, distinct: counts.size, truncated });
+    });
+    const summary = siteRelations.summarizeCodes(entries, resolver);
+    const unknown = summary.unknown; delete summary.unknown;
+    return { files, summary, unknown: unknown.slice(0, AN_SS_LIST_MAX), unknownTotal: unknown.length, truncated: files.some((f) => f.truncated) };
+}
+app.post('/api/business/manual-analyses/:id/site-system/check', requireAuth, (req, res) => {
+    const loaded = anSsLoad(req, res);
+    if (!loaded) return;
+    const { clientId, isTestAccount } = req.user;
+    const out = anSsPicked(req, loaded, (req.body || {}).cols);
+    if (out.error) return anFail(res, out.error);
+    const ab = srAbilities(req);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        ...anSsReport(out.picked, buildSiteResolver(clientId, isTestAccount)),
+        sites: listSites(clientId, isTestAccount).filter((s) => s.status === 'active').map((s) => ({ code: s.code, sucursal: s.sucursal || '' })),
+        canRemember: !!(ab.canView && ab.canAdd), canOpenRelations: !!ab.canView,
+    });
+});
+app.put('/api/business/manual-analyses/:id/site-system', requireAuth, (req, res) => {
+    const loaded = anSsLoad(req, res);
+    if (!loaded) return;
+    const { analysis, current } = loaded;
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const out = anSsPicked(req, loaded, body.cols);
+    if (out.error) return anFail(res, out.error);
+    const cols = Object.fromEntries(out.picked.map((p) => [p.registry, p.col]));
+    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, siteSystem: { cols }, systemFilters: { site: manualAnalyses.SITE_SYSTEM_KEY, ...(current.systemFilters && current.systemFilters.costCenter ? { costCenter: current.systemFilters.costCenter } : {}) } }, anRegistryKeys(req));
+    if (next.error) return anFail(res, next.error);
+    // lo que se recuerda en la Relación de Sitios: primero se revisa TODO (nada se guarda si una abreviatura ya no cabe) y después se agrega junto
+    const items = (Array.isArray(body.remember) ? body.remember : []).slice(0, SR_MAX_IMPORT).map((i) => ({ alias: siteRelations.cleanAlias(i && i.alias), siteCode: String((i && i.siteCode) || '').trim().toUpperCase() })).filter((i) => i.alias && i.siteCode);
+    let remembered = 0;
+    if (items.length) {
+        const ab = srAbilities(req);
+        if (!(ab.canView && ab.canAdd)) return anFail(res, 'AN_SS_REMEMBER_FORBIDDEN', 403);
+        const resolver = buildSiteResolver(clientId, isTestAccount);
+        const seen = new Set();
+        for (const item of items) {
+            const key = siteRelations.keyOf(item.alias);
+            if (seen.has(key)) return anFail(res, 'AN_SS_CLASH', 409, { alias: item.alias });
+            seen.add(key);
+            if (!getSiteByCode(clientId, isTestAccount, item.siteCode)) return anFail(res, 'AN_SS_SITE', 400);
+            const check = siteRelations.checkAlias(item.alias, item.siteCode, resolver);
+            if (!check.ok) return anFail(res, 'AN_SS_CLASH', 409, { alias: item.alias, reason: check.code });
+        }
+        const before = new Map(); [...new Set(items.map((i) => i.siteCode))].forEach((code) => before.set(code, srAliasNames(req, code)));
+        remembered = addSiteAliasesBulk({ clientId, forTestAccount: isTestAccount, items, createdBy: changedByLabel(req) }).added.length;
+        before.forEach((names, code) => { const site = getSiteByCode(clientId, isTestAccount, code); if (site) srLog(req, site, names, srAliasNames(req, code)); });
+    }
+    const report = anSsReport(out.picked, buildSiteResolver(clientId, isTestAccount));
+    const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
+    const known = report.summary.codes - report.summary.none.codes;
+    const how = out.picked.map((p) => `${p.table.name}: ${(p.table.columns.find((c) => c.key === p.col) || {}).label || p.col}`).join(' · ');
+    logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anSitioSistema', oldValue: current.siteSystem ? 'ligada' : '', newValue: `${how} · ${known} códigos ligados, ${report.summary.none.codes} sin sitio${remembered ? `, ${remembered} abreviaturas recordadas en la Relación de Sitios` : ''}`.slice(0, 480), changedBy: changedByLabel(req) });
+    res.set('Cache-Control', 'no-store');
+    res.json({ analysis: anOut(updated, req), remembered, summary: report.summary });
+});
+app.delete('/api/business/manual-analyses/:id/site-system', requireAuth, (req, res) => {
+    const loaded = anSsLoad(req, res);
+    if (!loaded) return;
+    const { analysis, current } = loaded;
+    if (!current.siteSystem) return anFail(res, 'AN_SS_NOT_LINKED', 409);
+    const { clientId, isTestAccount } = req.user;
+    const next = manualAnalyses.normalizeDesign({ ...current, legacy: false, siteSystem: undefined }, anRegistryKeys(req)); // si recortaba con ella, el Sitio queda sin ligar (cleanSystemFilters)
+    if (next.error) return anFail(res, next.error);
+    const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
+    logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anSitioSistema', oldValue: 'ligada', newValue: '', changedBy: changedByLabel(req) });
     res.set('Cache-Control', 'no-store');
     res.json({ analysis: anOut(updated, req) });
 });

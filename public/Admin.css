@@ -12322,6 +12322,37 @@ body[data-active-page="cat-analisis-manuales-lista"] .page-content.an-file-layou
 .an-sf select{ min-width: 0; width: 100%; }
 .an-sf-note{ font-size: 0.82rem; padding: 0.5rem 0.8rem; border-radius: 0.7rem; background: color-mix(in srgb, #b57a05 14%, var(--color-surface)); }
 @media (max-width: 560px){ .an-sf{ grid-template-columns: 1fr; } }
+/* Análisis CENTRALIZADOS › «Sitio Sistema» (Daniel, 2026-12-08, pieza B): la columna de solo lectura, su ventana «Ligar con los Sitios del sistema» y «Filtros del sistema» con ella */
+.an-sf-btn-ok{ color: #2b8456; }
+.an-sf-ss{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; min-width: 0; }
+.an-sf-ss-btn{ padding: 0.2rem 0.7rem; font-size: 0.8rem; }
+.an-sf-ok{ font-size: 0.82rem; padding: 0.5rem 0.8rem; border-radius: 0.7rem; background: color-mix(in srgb, #2b8456 14%, var(--color-surface)); display: flex; gap: 0.4rem; align-items: flex-start; }
+.an-sf-link{ display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.8rem; margin: 0.2rem 0 0.4rem; }
+.an-sf-link small{ color: var(--color-text-secondary); min-width: 0; flex: 1 1 14rem; }
+.an-chipg.is-sys{ border-style: solid; border-color: #2b8456; background: color-mix(in srgb, #2b8456 12%, var(--color-surface)); }
+.an-chip-sys em{ font-style: normal; font-size: 0.68rem; margin-left: 0.4rem; opacity: 0.75; }
+.an-bmenu-group{ display: block; padding: 0.35rem 0.7rem 0.15rem; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--color-text-secondary); border-top: 1px solid var(--color-border); margin-top: 0.2rem; }
+.an-bmenu-hint{ display: block; font-size: 0.7rem; font-weight: 400; color: var(--color-text-secondary); white-space: normal; }
+.an-ss-panel{ max-width: min(44rem, 96vw); }
+.an-ss-files{ display: grid; gap: 0.5rem; margin: 0.4rem 0 0.6rem; }
+.an-ss-file{ display: grid; grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr); gap: 0.5rem 0.9rem; align-items: center; }
+.an-ss-file small{ display: block; color: var(--color-text-secondary); font-weight: 400; }
+.an-ss-file select, .an-ss-unk select{ min-width: 0; width: 100%; }
+.an-ss-result{ font-size: 0.85rem; padding: 0.55rem 0.8rem; border-radius: 0.7rem; background: color-mix(in srgb, #2b8456 14%, var(--color-surface)); min-height: 1.2rem; }
+.an-ss-result.is-warn{ background: color-mix(in srgb, #b57a05 14%, var(--color-surface)); }
+.an-ss-unk{ display: grid; gap: 0.35rem; max-height: 14rem; overflow: auto; margin: 0.3rem 0; }
+.an-ss-unk-row{ display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, 1.4fr); gap: 0.5rem 0.8rem; align-items: center; padding: 0.3rem 0.5rem; border-radius: 0.6rem; border: 1px solid var(--color-border); }
+.an-ss-unk-row.is-open{ border-color: #b57a05; background: color-mix(in srgb, #b57a05 7%, var(--color-surface)); }
+.an-ss-code{ display: flex; flex-direction: column; min-width: 0; }
+.an-ss-code code{ overflow-wrap: anywhere; font-weight: 600; }
+.an-ss-code small{ color: var(--color-text-secondary); font-size: 0.74rem; }
+.an-ss-remember{ display: flex; align-items: flex-start; gap: 0.5rem; margin: 0.5rem 0 0.2rem; font-size: 0.85rem; }
+.an-ss-remember input{ margin-top: 0.2rem; }
+.an-ss-links{ margin: 0.3rem 0; font-size: 0.85rem; }
+td[data-via]::after{ content: attr(data-via-tag); display: inline-block; margin-left: 0.45rem; padding: 0 0.4rem; border-radius: 999px; font-size: 0.66rem; font-weight: 600; line-height: 1.35; vertical-align: middle; white-space: nowrap; color: var(--color-text-secondary); background: color-mix(in srgb, var(--color-text-secondary) 14%, transparent); }
+td[data-via="r"]::after{ color: #1f6a43; background: color-mix(in srgb, #2b8456 18%, transparent); }
+td[data-via="n"]::after{ color: #8a5c04; background: color-mix(in srgb, #b57a05 20%, transparent); }
+@media (max-width: 560px){ .an-ss-file, .an-ss-unk-row{ grid-template-columns: 1fr; } }
 /* Análisis ESPECÍFICOS › «Compartir» (Daniel, 2026-12-07, pieza 4 de las áreas): la ventana de AnCompartir.js y el aviso de la cabecera */
 .an-share-pill{ display: inline-flex; align-items: center; gap: 0.25rem; }
 .an-share{ color: var(--color-text-primary); }

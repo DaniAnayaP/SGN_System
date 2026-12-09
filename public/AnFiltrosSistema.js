@@ -2,6 +2,8 @@
 // Análisis Centralizados › «Filtros del sistema» (Daniel, 2026-12-07, pieza 3 de las áreas): la ventana donde se dice cuál columna base del análisis es el Sitio (obligatorio)
 // y cuál el Centro de costos (opcional). Con eso el servidor recorta lo que ve cada persona por los sitios y centros de su «Asignación a laborar».
 // Solo la ve quien puede cambiar el análisis («Crear análisis») y solo en un análisis Centralizado. Usa lo que expone CmAnalisis.js (window.AnalysisPage).
+// «Sitio Sistema» (Daniel, 2026-12-08, pieza B): si el análisis ya tiene esa columna, ella es el Sitio (se toma sola, con la Relación de Sitios) y aquí solo se elige el Centro de costos; si no la tiene, se puede ligar una columna base
+// con el código del sitio (como siempre) o, mejor, ligar con los Sitios del sistema (AnLigarSitio.js), que reconoce también las abreviaturas de los reportes.
 // ---------------------------------------------------------------------------
 (function () {
 const P = window.AnalysisPage;
@@ -9,11 +11,12 @@ if (!P) return;
 const { st, t, esc, modal } = P;
 const API = '/api/business/manual-analyses';
 const ERRORS = ['AN_NOT_CENTRAL', 'AN_SITE_REQUIRED', 'AN_FILTER_COLUMN', 'AN_FILTER_SAME'];
+const SS_KEY = 'ref_@sitio'; // la columna «Sitio Sistema» (la arma el servidor; no es una columna de ningún archivo)
 const fold = (v) => String(v || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
-// Las columnas BASE del análisis (las que traen el Sitio o el Centro de costos de cada renglón): las de la tabla que se está viendo o, si todavía no se leyó, las del diseño.
+// Las columnas BASE del análisis (las que traen el Sitio o el Centro de costos de cada renglón): las de la tabla que se está viendo o, si todavía no se leyó, las del diseño. «Sitio Sistema» no cuenta: no trae un código de archivo.
 function baseColumns() {
-    const fromData = ((st.data && st.data.columns) || []).filter((c) => c.group === 'reference' && !c.origin);
+    const fromData = ((st.data && st.data.columns) || []).filter((c) => c.group === 'reference' && !c.origin && !c.siteSystem);
     if (fromData.length) return fromData.map((c) => ({ key: c.key, label: c.label || (c.dim ? t(`main.regDim_${c.dim}`) : c.key) }));
     const reg = (st.sources || []).find((r) => r.key === st.design.baseRegistry);
     return (st.design.base || []).map((b) => ({ key: `ref_${b.col}`, label: b.label || (((reg && reg.columns) || []).find((c) => c.key === b.col) || {}).label || b.col }));
@@ -25,39 +28,49 @@ function open() {
     if (!st.canCreate || !st.analysis || st.analysis.area !== 'centralizado') return;
     const cols = baseColumns();
     const cur = st.analysis.design.systemFilters || {};
-    const site = cur.site || suggest(cols, /\b(sitio|site)\b/);
-    const cc = cur.costCenter || (site ? suggest(cols.filter((c) => c.key !== site), /(centro.*costo|cost.*cent|\bcc\b)/) : '');
+    const bySS = !!st.analysis.design.siteSystem; // con «Sitio Sistema» ella es el Sitio
+    const site = bySS ? SS_KEY : (cur.site || suggest(cols, /\b(sitio|site)\b/));
+    const cc = cur.costCenter || (site && !bySS ? suggest(cols.filter((c) => c.key !== site), /(centro.*costo|cost.*cent|\bcc\b)/) : (site ? suggest(cols, /(centro.*costo|cost.*cent|\bcc\b)/) : ''));
     const opts = (selected, empty) => `<option value=""${selected ? '' : ' selected'}>${esc(empty)}</option>${cols.map((c) => `<option value="${esc(c.key)}"${selected === c.key ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}`;
+    const canLink = !!(window.AnLigarSitio && window.AnLigarSitio.eligible());
+    const siteBlock = bySS
+        ? `<label data-help-key="analisis_sfSsBanner"><b>${esc(t('main.anSfSite'))}</b> <small>${esc(t('main.anSfSiteHint'))}</small></label>
+            <div class="an-sf-ss" data-help-key="analisis_sfSsBanner"><b>${esc(t('main.anSsHead'))}</b>${canLink ? ` <button type="button" class="btn btn-secondary an-sf-ss-btn" data-sf-link data-help-key="analisis_sfSsLink">${esc(t('main.anSfSsChange'))}</button>` : ''}</div>`
+        : `<label for="an-sf-site" data-help-key="analisis_sfSite"><b>${esc(t('main.anSfSite'))}</b> <small>${esc(t('main.anSfSiteHint'))}</small></label>
+            <select id="an-sf-site" data-help-key="analisis_sfSite">${opts(site, t('main.anSfPick'))}</select>`;
     modal(`<h3>${esc(t('main.anFiltrosSistema'))}</h3>
         <p class="admin-hint">${esc(t('main.anSfIntro'))}</p>
-        ${cols.length ? `<div class="an-sf">
-            <label for="an-sf-site" data-help-key="analisis_sfSite"><b>${esc(t('main.anSfSite'))}</b> <small>${esc(t('main.anSfSiteHint'))}</small></label>
-            <select id="an-sf-site" data-help-key="analisis_sfSite">${opts(site, t('main.anSfPick'))}</select>
+        ${bySS ? `<p class="an-sf-ok" data-help-key="analisis_sfSsBanner"><i class="bx bx-map-pin" aria-hidden="true"></i> ${esc(t('main.anSfSsBanner'))}</p>` : (canLink ? `<div class="an-sf-link" data-help-key="analisis_sfSsLink"><button type="button" class="btn" data-sf-link>${esc(t('main.anSfSsLink'))}</button><small>${esc(t('main.anSfSsLinkHint'))}</small></div><p class="admin-hint">${esc(t('main.anSfSsOr'))}</p>` : '')}
+        ${cols.length || bySS ? `<div class="an-sf">
+            ${siteBlock}
             <label for="an-sf-cc" data-help-key="analisis_sfCc"><b>${esc(t('main.anSfCc'))}</b> <small>${esc(t('main.anSfCcHint'))}</small></label>
             <select id="an-sf-cc" data-help-key="analisis_sfCc">${opts(cc, t('main.anSfNone'))}</select>
         </div>
-        <p class="admin-hint">${esc(t('main.anSfValues'))}</p>
+        <p class="admin-hint">${esc(t(bySS ? 'main.anSfSsValues' : 'main.anSfValues'))}</p>
         <p class="an-sf-note">${esc(t('main.anSfNote'))}</p>` : `<p class="admin-hint">${esc(t('main.anSfNoCols'))}</p>`}
         <p class="admin-error" id="an-sf-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_sfSave"${cols.length && site ? '' : ' disabled'}>${esc(t('main.anSfSave'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`, (overlay, close) => {
+        <div class="admin-form-actions"><button type="button" class="btn" data-an-go data-help-key="analisis_sfSave"${(cols.length || bySS) && site ? '' : ' disabled'}>${esc(t('main.anSfSave'))}</button><button type="button" class="btn btn-secondary" data-an-close>${esc(t('main.regCancel'))}</button></div>`, (overlay, close) => {
         const selSite = overlay.querySelector('#an-sf-site');
         const selCc = overlay.querySelector('#an-sf-cc');
         const go = overlay.querySelector('[data-an-go]');
         const err = overlay.querySelector('#an-sf-error');
-        if (!selSite) return;
+        overlay.querySelectorAll('[data-sf-link]').forEach((b) => b.addEventListener('click', () => { close(); window.AnLigarSitio.open(); })); // ligar (o cambiar) con los Sitios del sistema: su propia ventana
+        if (!selCc) return;
+        const siteValue = () => (bySS ? SS_KEY : (selSite ? selSite.value : ''));
         const sync = () => {
             // el Centro de costos no puede ser la misma columna que el Sitio
-            Array.from(selCc.options).forEach((o) => { o.disabled = !!o.value && o.value === selSite.value; });
-            if (selCc.value && selCc.value === selSite.value) selCc.value = '';
-            go.disabled = !selSite.value;
+            Array.from(selCc.options).forEach((o) => { o.disabled = !!o.value && o.value === siteValue(); });
+            if (selCc.value && selCc.value === siteValue()) selCc.value = '';
+            go.disabled = !siteValue();
         };
-        selSite.addEventListener('change', sync); selCc.addEventListener('change', sync);
+        if (selSite) selSite.addEventListener('change', sync);
+        selCc.addEventListener('change', sync);
         sync();
         go.addEventListener('click', async () => {
             if (go.disabled) return;
             go.disabled = true; err.hidden = true;
             try {
-                const res = await fetch(`${API}/${st.id}/system-filters`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ site: selSite.value, costCenter: selCc.value }) });
+                const res = await fetch(`${API}/${st.id}/system-filters`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ site: siteValue(), costCenter: selCc.value }) });
                 const out = await res.json().catch(() => ({}));
                 if (!res.ok) throw Object.assign(new Error('failed'), { body: out });
                 st.analysis = out.analysis;
