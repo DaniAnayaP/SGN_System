@@ -5266,7 +5266,7 @@ function copyRegistrosGrantsToAnalisisOnce() {
 // Cargas Manuales sin Control Interno (Daniel, 2026-11-25, «Aquí no vamos a poner lo de Control Interno» y eligió «En todo Cargas Manuales»; después «Sí» también para Pedidos por sitio): las 13 columnas de Control Interno
 // salieron de Ventas Manuales, Registros Información (Datos y Cargas), Análisis Registros Manuales y Pedidos por sitio, y de su árbol de permisos (menu.json). Una sola vez se borran los permisos que colgaban de ellas (de planes, giros,
 // clientes, perfiles, puestos y usuarios, y sus llaves de orden y costo): ya no apuntan a nada y, si se dejaran, quien solo tuviera una de esas columnas seguiría contando como dueño de la pantalla. Lo demás de la pantalla no se toca.
-function dropControlInternoGrantsOnce(migrationKey, label, TARGETS) {
+function dropControlInternoGrantsOnce(migrationKey, label, TARGETS, what = 'sin Control Interno') {
     if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(migrationKey)) return;
     const stats = {};
     const bump = (key, n) => { if (n) stats[key] = (stats[key] || 0) + n; };
@@ -5285,7 +5285,7 @@ function dropControlInternoGrantsOnce(migrationKey, label, TARGETS) {
         });
         db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(migrationKey);
     })();
-    console.log(`[db] ${label} sin Control Interno (una vez): permisos y llaves que colgaban de sus columnas, borrados: ${JSON.stringify(stats)}.`);
+    console.log(`[db] ${label} ${what} (una vez): permisos y llaves que colgaban de lo quitado, borrados: ${JSON.stringify(stats)}.`);
 }
 const CI_CARGAS_KEY = 'seed-quitar-control-interno-cargas-manuales-v1';
 const CI_PEDIDOS_KEY = 'seed-quitar-control-interno-pedidos-sitio-v1';
@@ -5300,6 +5300,13 @@ function removeControlInternoFromPedidosSitioOnce() {
     dropControlInternoGrantsOnce(CI_PEDIDOS_KEY, 'Pedidos por sitio', [
         { sectionId: 'analysis', itemId: 'an-area-supply-chain', prefix: 'cat-analisis-fijos/cat-analisis-fijos-pedidos-sitio/class-control-interno' },
     ]);
+}
+// Relaciones › Sitios sin «Importar» (Daniel, 2026-12-09, «Esto de importar no creo sea necesario»): el botón de importar un registro ya cargado y su hoja del árbol (colRsImportarAuth) se quitaron; una sola vez se borran los permisos que ya colgaban de esa hoja.
+const RS_IMPORT_KEY = 'seed-quitar-importar-relacion-sitios-v1';
+function removeImportFromRelacionSitiosOnce() {
+    dropControlInternoGrantsOnce(RS_IMPORT_KEY, 'Relaciones › Sitios', [
+        { sectionId: 'analysis', itemId: 'an-centralizados', prefix: 'cat-relaciones/cat-relaciones-sitios/class-botones/colRsImportarAuth' },
+    ], 'sin «Importar»');
 }
 // Análisis › áreas «Centralizados» y «Específicos» (Daniel, 2026-12-07, «Sí a las recomendaciones»): el área «Cadena de Suministro» de Análisis (an-area-supply-chain) se parte en dos y «Registros Información» sale de Análisis.
 // Una sola vez, sin que nadie gane ni pierda nada de lo que ya veía: Pedidos por sitio y todo «Análisis fijos» pasa a Centralizados; la lista de análisis y todo «Análisis manuales» pasa a Específicos; lo que se tenía por toda el área se copia a las dos.
@@ -25492,6 +25499,7 @@ try { moveAnalysisToDepartmentOnce(); } catch (err) { console.error('[db] Análi
 try { copyRegistrosGrantsToAnalisisOnce(); } catch (err) { console.error('[db] Registros Información en Análisis: no se pudieron copiar los permisos (se reintentará al arrancar):', err.message); }
 try { removeControlInternoFromCargasManualesOnce(); } catch (err) { console.error('[db] Cargas Manuales: no se pudo limpiar Control Interno (se reintentará al arrancar):', err.message); }
 try { removeControlInternoFromPedidosSitioOnce(); } catch (err) { console.error('[db] Pedidos por sitio: no se pudo limpiar Control Interno (se reintentará al arrancar):', err.message); }
+try { removeImportFromRelacionSitiosOnce(); } catch (err) { console.error('[db] Relaciones › Sitios: no se pudo limpiar «Importar» (se reintentará al arrancar):', err.message); }
 try { splitAnalysisAreasOnce(); } catch (err) { console.error('[db] Análisis: no se pudo partir en Centralizados y Específicos (se reintentará al arrancar):', err.message); }
 try { seedRegistrosCreateButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Crear registro (se reintentará al arrancar):', err.message); }
 try { backfillPosSalePublic(); } catch (err) { console.error('[db] Ventas: no se pudo rellenar el código de los tickets (se reintentará al arrancar):', err.message); }

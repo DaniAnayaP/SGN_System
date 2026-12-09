@@ -634,8 +634,7 @@
             {
               "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
               "submenu": [
-                { "id": "colRsAgregarAuth", "labelKey": "main.colRsAgregarAuth", "permissionOnly": true },
-                { "id": "colRsImportarAuth", "labelKey": "main.colRsImportarAuth", "permissionOnly": true }
+                { "id": "colRsAgregarAuth", "labelKey": "main.colRsAgregarAuth", "permissionOnly": true }
               ]
             }
           ],

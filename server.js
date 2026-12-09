@@ -8896,13 +8896,13 @@ function anForbidden(res) { res.status(403).json({ code: 'AN_FORBIDDEN', message
 function anFail(res, code, status = 400, extra = {}) { return res.status(status).json({ code, message: AN_MESSAGES[code] || code, ...extra }); }
 // ---- Análisis CENTRALIZADOS › Relaciones › Sitios (Daniel, 2026-12-08, pieza A de «Sitio Sistema y Relaciones») ----
 // La Relación de Sitios del cliente: cada sitio del sistema (HAESP) con las abreviaturas con que sus reportes lo nombran (GAE). La usan todos los análisis Centralizados para saber de qué sitio es cada renglón (ver anClipper).
-// Se llena a mano, desde un registro ya cargado (Importar) o con «Relacionarlos» (los códigos que los análisis traen y no se conocen). Las reglas (una abreviatura es de UN solo sitio y no puede ser el código de ningún sitio) viven en siteRelations.js.
-// Quién entra: la administración del cliente siempre; los demás con la hoja de la pantalla en el árbol (analysis › an-centralizados › cat-relaciones/cat-relaciones-sitios). Agregar y quitar abreviaturas pide el botón colRsAgregarAuth; importar, colRsImportarAuth.
+// Se llena a mano, con «Relacionarlos» (los códigos que los análisis traen y no se conocen) o con «Recordar» al ligar el Sitio de un análisis. (Importar un registro ya cargado se quitó: Daniel, 2026-12-09.) Las reglas (una abreviatura es de UN solo sitio y no puede ser el código de ningún sitio) viven en siteRelations.js.
+// Quién entra: la administración del cliente siempre; los demás con la hoja de la pantalla en el árbol (analysis › an-centralizados › cat-relaciones/cat-relaciones-sitios). Agregar y quitar abreviaturas pide el botón colRsAgregarAuth.
 // Cada cambio queda en el registro de cambios del sitio (tabla «relacion-sitios», columna colRsAbreviaturas: antes y después de la lista).
 const siteRelations = require('./siteRelations');
 const SR_TABLE = 'relacion-sitios';
 const SR_SCREEN_LEAF = 'cat-relaciones/cat-relaciones-sitios';
-const SR_COLS = { add: 'colRsAgregarAuth', import: 'colRsImportarAuth' };
+const SR_COLS = { add: 'colRsAgregarAuth' };
 const SR_MESSAGES = {
     SR_FORBIDDEN: 'No tienes permiso para esto en la Relación de Sitios.',
     SR_SITE_NOT_FOUND: 'Ese sitio no existe.',
@@ -8912,14 +8912,10 @@ const SR_MESSAGES = {
     SR_ALIAS_TAKEN: 'Esa abreviatura ya es de otro sitio. Una abreviatura es de un solo sitio.',
     SR_ALIAS_DUPLICATE: 'Esa abreviatura ya está en este sitio.',
     SR_ALIAS_NOT_FOUND: 'Esa abreviatura ya no existe.',
-    SR_REGISTRY_NOT_FOUND: 'Ese registro no existe.',
-    SR_COLUMN_NOT_FOUND: 'Elige la columna de la abreviatura y la del sitio, distintas entre sí.',
-    SR_IMPORT_EMPTY: 'No hay nada nuevo que agregar con lo que elegiste.',
-    SR_IMPORT_TOO_MANY: 'Son demasiadas abreviaturas para agregar de una vez. Revisa que hayas elegido las columnas correctas.',
     SR_NOTHING_TO_ADD: 'Elige a qué sitio va cada código que quieras relacionar.',
 };
 function srFail(res, code, status = 400, extra = {}) { return res.status(status).json({ code, message: SR_MESSAGES[code] || code, ...extra }); }
-const SR_MAX_IMPORT = 2000;   // abreviaturas que entran de una importación
+const SR_MAX_IMPORT = 2000;   // abreviaturas que entran de una sola vez (Relacionarlos, Recordar)
 const SR_SCAN_MAX = 15;       // análisis que se revisan para buscar códigos sin relación
 const SR_SCAN_BUDGET_MS = 6000; // el servidor no se detiene más que esto armando análisis para la revisión
 const SR_SCAN_TTL_MS = 30000;
@@ -8932,7 +8928,6 @@ function srAbilities(req) {
         admin,
         canView: admin || isTupleGranted(grants, 'analysis', 'an-centralizados', SR_SCREEN_LEAF),
         canAdd: admin || canCreateColumn(grants, SR_TABLE, SR_COLS.add),
-        canImport: admin || canCreateColumn(grants, SR_TABLE, SR_COLS.import),
         // la revisión arma los análisis completos: solo quien ve TODOS los renglones (sin recorte o con «Todos mis sitios») puede pedirla
         canScan: !place.limited || !!place.allSites,
     };
@@ -8972,7 +8967,7 @@ app.get('/api/business/site-relations', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({
         sites: listSites(clientId, isTest).map((s) => ({ id: s.id, code: s.code, sucursal: s.sucursal, status: s.status, aliases: byCode.get(s.code) || [], lastChange: last.get(s.id) || null })),
-        abilities: { canAdd: ab.canAdd, canImport: ab.canImport, canScan: ab.canScan }, maxAlias: siteRelations.MAX_ALIAS_LENGTH,
+        abilities: { canAdd: ab.canAdd, canScan: ab.canScan }, maxAlias: siteRelations.MAX_ALIAS_LENGTH,
     });
 });
 app.post('/api/business/site-relations/aliases', requireAuth, (req, res) => {
@@ -9055,47 +9050,6 @@ app.post('/api/business/site-relations/aliases/bulk', requireAuth, (req, res) =>
     before.forEach((names, code) => { const site = getSiteByCode(clientId, isTest, code); if (site) srLog(req, site, names, srAliasNames(req, code)); });
     srScanCache.delete(srScanKey(req));
     res.json({ added: out.added.length, skipped: out.skipped });
-});
-// Importar de un registro ya cargado («Relación Sitios»): los registros que se pueden usar y sus columnas de texto.
-app.get('/api/business/site-relations/import-sources', requireAuth, (req, res) => {
-    if (!srGate(req, res, 'canImport')) return;
-    const { clientId, isTest } = srLane(req);
-    const lang = req.query.lang === 'en' ? 'en' : 'es';
-    res.set('Cache-Control', 'no-store');
-    res.json({ registries: regClientRegistries(clientId, isTest).filter((r) => r.status === 'active' && !r.obsolete).map((r) => ({ key: r.key, name: anRegName(r), columns: analysisSources.describe(clientId, isTest, r, lang).filter((c) => c.kind === 'text').map((c) => ({ key: c.key, label: c.label })) })).filter((r) => r.columns.length >= 2) });
-});
-// Lo que daría importar el registro `registry` con la columna de la abreviatura y la del sitio: se calcula igual para la vista previa y para guardar (el servidor nunca toma la lista del navegador).
-function srImportPlan(req, res, body) {
-    const { clientId, isTest } = srLane(req);
-    const registry = regClientRegistries(clientId, isTest).find((r) => r.key === String(body.registry || ''));
-    if (!registry) { srFail(res, 'SR_REGISTRY_NOT_FOUND', 404); return null; }
-    const table = analysisSources.loadTable(clientId, isTest, registry, body.lang === 'en' ? 'en' : 'es');
-    const aliasAt = table.columns.findIndex((c) => c.key === String(body.aliasCol || ''));
-    const siteAt = table.columns.findIndex((c) => c.key === String(body.siteCol || ''));
-    if (aliasAt < 0 || siteAt < 0 || aliasAt === siteAt) { srFail(res, 'SR_COLUMN_NOT_FOUND'); return null; }
-    const sites = listSites(clientId, isTest);
-    return { plan: siteRelations.planImport(table.rows, aliasAt, siteAt, sites, buildSiteResolver(clientId, isTest)), rowsInFile: table.rows.length };
-}
-app.post('/api/business/site-relations/import/preview', requireAuth, (req, res) => {
-    if (!srGate(req, res, 'canImport')) return;
-    const out = srImportPlan(req, res, req.body || {});
-    if (!out) return;
-    const { plan } = out;
-    res.json({ total: plan.total, rowsInFile: out.rowsInFile, counts: plan.counts, willAdd: plan.items.length, sample: plan.items.slice(0, 50), problems: plan.problems, problemsTotal: plan.problemsTotal, truncated: plan.truncated });
-});
-app.post('/api/business/site-relations/import', requireAuth, (req, res) => {
-    if (!srGate(req, res, 'canImport')) return;
-    const out = srImportPlan(req, res, req.body || {});
-    if (!out) return;
-    const { clientId, isTest } = srLane(req);
-    const items = out.plan.items;
-    if (!items.length) return srFail(res, 'SR_IMPORT_EMPTY');
-    if (items.length > SR_MAX_IMPORT) return srFail(res, 'SR_IMPORT_TOO_MANY');
-    const before = new Map(); [...new Set(items.map((i) => i.siteCode))].forEach((code) => before.set(code, srAliasNames(req, code)));
-    const done = addSiteAliasesBulk({ clientId, forTestAccount: isTest, items: items.map((i) => ({ alias: i.alias, siteCode: i.siteCode })), createdBy: changedByLabel(req) });
-    before.forEach((names, code) => { const site = getSiteByCode(clientId, isTest, code); if (site) srLog(req, site, names, srAliasNames(req, code)); });
-    srScanCache.delete(srScanKey(req));
-    res.json({ added: done.added.length, skipped: done.skipped, notAdded: out.plan.problemsTotal });
 });
 // ---- Análisis ESPECÍFICOS › «Compartir» (Daniel, 2026-12-07, pieza 4 de las áreas) ----
 // Un Específico se comparte de dos maneras (analysis.shareMode): 'area' = quien tenga el área en su árbol (como hasta hoy; así quedan TODOS los que ya existían: nadie gana ni pierde) y 'personas' = solo quien lo creó, los administradores del cliente y

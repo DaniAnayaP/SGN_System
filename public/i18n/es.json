@@ -6091,7 +6091,6 @@
     "colRsAnalisis": "Análisis que la usan",
     "colRsCambio": "Último cambio",
     "colRsAgregarAuth": "Agregar y quitar abreviaturas",
-    "colRsImportarAuth": "Importar la relación",
     "rsFilterHint": "Sitio o abreviatura...",
     "rsLoadError": "No se pudo cargar la Relación de Sitios.",
     "rsNoSites": "Todavía no hay sitios dados de alta. Se crean en Administración del Negocio › Sitios Contratados.",
@@ -6109,7 +6108,6 @@
     "rsNewHint": "Elige el sitio del sistema y escribe cómo lo nombran tus reportes. Una abreviatura es de un solo sitio.",
     "rsNewAlias": "Como aparece en los reportes",
     "rsNewGo": "Agregar",
-    "rsImport": "Importar de «Relación Sitios»",
     "rsNotice": "Códigos de sitio de tus análisis que no están en la relación ({n}): {codes}. Los renglones con esos códigos quedan «sin sitio» y solo los ve quien tiene «Todos mis sitios».",
     "rsNoticePartial": "Se revisaron {scanned} de {total} análisis.",
     "rsRelate": "Relacionarlos",
@@ -6122,30 +6120,6 @@
     "rsRelateGo": "Relacionar",
     "rsRelated": "Códigos relacionados: {n}.",
     "rsRelatedSome": "Códigos relacionados: {n}. No se relacionaron {skipped} (alguien los relacionó antes).",
-    "rsImportNoSources": "No hay registros cargados con dos columnas de texto. Carga primero el archivo «Relación Sitios» en Análisis › Registros (una columna con la abreviatura y otra con el sitio) y vuelve aquí.",
-    "rsImportHint": "Elige el registro ya cargado y qué columna trae la abreviatura y cuál el sitio (su código del sistema o el nombre de su sucursal). Antes de guardar verás lo que NO coincide.",
-    "rsImportRegistry": "Registro",
-    "rsImportAliasCol": "Columna de la abreviatura",
-    "rsImportSiteCol": "Columna del sitio",
-    "rsImportPreview": "Ver qué pasaría",
-    "rsImportGo": "Importar {n}",
-    "rsImported": "Abreviaturas importadas: {n}. Renglones que no se agregaron: {notAdded}.",
-    "rsPreviewTotal": "Renglones con datos en el archivo: {n}.",
-    "rsPreviewAdd": "Abreviaturas que se agregan: {n}.",
-    "rsPreviewAlready": "Ya estaban igual en la relación: {n}.",
-    "rsPreviewProblems": "Renglones que NO se agregan: {n} (abajo está el motivo de cada uno).",
-    "rsPreviewTruncated": "El archivo trae más renglones de los que se leen de una vez; se revisaron los primeros.",
-    "rsPreviewNoMatchTitle": "Lo que no coincide (no se agrega):",
-    "rsPreviewRow": "Renglón",
-    "rsPreviewReason": "Motivo",
-    "rsPreviewMore": "Y {n} más con el mismo problema.",
-    "rsPreviewSample": "Se agregan, por ejemplo",
-    "rsReason_incomplete": "Le falta la abreviatura o el sitio",
-    "rsReason_tooLong": "La abreviatura es demasiado larga",
-    "rsReason_noSite": "El sitio no es ninguno del sistema",
-    "rsReason_isCode": "La abreviatura es el código de otro sitio",
-    "rsReason_taken": "La abreviatura ya es de otro sitio",
-    "rsReason_conflict": "El archivo manda la misma abreviatura a dos sitios",
     "rsErr_SR_FORBIDDEN": "No tienes permiso para esto en la Relación de Sitios.",
     "rsErr_SR_SITE_NOT_FOUND": "Elige un sitio del sistema.",
     "rsErr_SR_ALIAS_EMPTY": "Escribe la abreviatura.",
@@ -6154,10 +6128,6 @@
     "rsErr_SR_ALIAS_TAKEN": "Esa abreviatura ya es de otro sitio. Una abreviatura es de un solo sitio.",
     "rsErr_SR_ALIAS_DUPLICATE": "Esa abreviatura ya está en este sitio.",
     "rsErr_SR_ALIAS_NOT_FOUND": "Esa abreviatura ya no existe.",
-    "rsErr_SR_REGISTRY_NOT_FOUND": "Ese registro ya no existe.",
-    "rsErr_SR_COLUMN_NOT_FOUND": "Elige la columna de la abreviatura y la del sitio, distintas entre sí.",
-    "rsErr_SR_IMPORT_EMPTY": "No hay nada nuevo que agregar con lo que elegiste.",
-    "rsErr_SR_IMPORT_TOO_MANY": "Son demasiadas abreviaturas para agregar de una vez. Revisa que hayas elegido las columnas correctas.",
     "rsErr_SR_NOTHING_TO_ADD": "Elige a qué sitio va al menos uno de los códigos.",
     "anErr_AN_NAME_TAKEN": "Ya hay un análisis con ese nombre.",
     "anErr_AN_AREA": "Elige cómo se comparte el análisis: Centralizado o Específico.",
@@ -20591,10 +20561,6 @@
       "what": "Agrega una abreviatura a un sitio: eliges el sitio y escribes cómo lo nombran tus reportes.",
       "example": "Sitio HAESP, abreviatura GAE."
     },
-    "rsImport": {
-      "what": "Trae la relación de un registro que ya cargaste («Relación Sitios»): una columna con la abreviatura y otra con el sitio. Antes de guardar te enseña lo que NO coincide.",
-      "example": "Registro «Relación Sitios», abreviatura = columna A, sitio = columna B."
-    },
     "rsChip": {
       "what": "Una abreviatura de este sitio. Cualquier renglón de un análisis Centralizado que la traiga se trata como de este sitio.",
       "example": "GAE"
@@ -20638,26 +20604,6 @@
     "rsRelateGo": {
       "what": "Guarda todas las relaciones que elegiste.",
       "example": "3 códigos relacionados."
-    },
-    "rsImportRegistry": {
-      "what": "El registro ya cargado de donde se toma la relación.",
-      "example": "Relación Sitios"
-    },
-    "rsImportAlias": {
-      "what": "La columna del registro que trae la abreviatura.",
-      "example": "Abreviatura"
-    },
-    "rsImportSite": {
-      "what": "La columna del registro que trae el sitio: su código del sistema o el nombre de su sucursal.",
-      "example": "HAESP"
-    },
-    "rsImportPreview": {
-      "what": "Calcula qué se agregaría y qué NO coincide, sin guardar nada.",
-      "example": "12 se agregan; 2 no coinciden."
-    },
-    "rsImportGo": {
-      "what": "Agrega las abreviaturas de la vista previa. Lo que no coincide no se agrega.",
-      "example": "Importar 12."
     },
     "anNew": {
       "what": "Crea un análisis nuevo: le pones nombre, eliges de qué registros toma datos y si empieza en blanco o copiando otro. Se abre en su diseño y aparece en el menú.",

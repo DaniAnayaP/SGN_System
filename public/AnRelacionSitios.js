@@ -2,8 +2,8 @@
 // Análisis › Centralizados › Relaciones › Sitios (Daniel, 2026-12-08, «Sitio Sistema y Relaciones», pieza A).
 // La Relación de Sitios del cliente: cada sitio del sistema (HAESP) con las abreviaturas con que sus reportes lo nombran (GAE, HAE…). Todos los análisis Centralizados la usan para saber de qué sitio es cada renglón:
 // el código del sistema se reconoce solo; si no, se busca aquí; si tampoco está, el renglón queda «sin sitio» (solo lo ve quien tiene «Todos mis sitios» y la administración).
-// Se llena a mano (＋ en la columna de abreviaturas o «＋ Agregar relación»), con «Relacionarlos» (los códigos que los análisis traen y no están aquí) o importando un registro ya cargado («Relación Sitios»).
-// Tabla estándar (filtros, formato, descarga, columnas fijas, encabezados fijos); los botones son del árbol (colRsAgregarAuth, colRsImportarAuth). Cada cambio queda en el historial del sitio.
+// Se llena a mano (＋ en la columna de abreviaturas o «＋ Agregar relación»), con «Relacionarlos» (los códigos que los análisis traen y no están aquí) o con «Recordar» al ligar el Sitio de un análisis. (Importar un registro ya cargado se quitó: Daniel, 2026-12-09, «no creo sea necesario».)
+// Tabla estándar (filtros, formato, descarga, columnas fijas, encabezados fijos); el botón es del árbol (colRsAgregarAuth). Cada cambio queda en el historial del sitio.
 // ---------------------------------------------------------------------------
 (function () {
 const API = '/api/business/site-relations';
@@ -13,11 +13,10 @@ const COLUMNS = ['colRsSitio', 'colRsAbreviaturas', 'colRsAnalisis', 'colRsCambi
 const t = (key, params) => Dashboard.t(key, params);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // detected: null = todavía se está revisando; { available: false } = esta cuenta no ve todos los renglones (no puede pedir la revisión)
-const st = { sites: [], canAdd: false, canImport: false, canScan: false, maxAlias: 40, text: '', detected: null };
+const st = { sites: [], canAdd: false, canScan: false, maxAlias: 40, text: '', detected: null };
 const wrapper = () => document.querySelector(`[data-table-id="${TABLE}"]`);
 const table = () => wrapper().querySelector('table.data-table');
-const REASONS = ['incomplete', 'tooLong', 'noSite', 'isCode', 'taken', 'conflict'];
-const ERROR_CODES = ['SR_FORBIDDEN', 'SR_SITE_NOT_FOUND', 'SR_ALIAS_EMPTY', 'SR_ALIAS_TOO_LONG', 'SR_ALIAS_IS_CODE', 'SR_ALIAS_TAKEN', 'SR_ALIAS_DUPLICATE', 'SR_ALIAS_NOT_FOUND', 'SR_REGISTRY_NOT_FOUND', 'SR_COLUMN_NOT_FOUND', 'SR_IMPORT_EMPTY', 'SR_IMPORT_TOO_MANY', 'SR_NOTHING_TO_ADD'];
+const ERROR_CODES = ['SR_FORBIDDEN', 'SR_SITE_NOT_FOUND', 'SR_ALIAS_EMPTY', 'SR_ALIAS_TOO_LONG', 'SR_ALIAS_IS_CODE', 'SR_ALIAS_TAKEN', 'SR_ALIAS_DUPLICATE', 'SR_ALIAS_NOT_FOUND', 'SR_NOTHING_TO_ADD'];
 
 (async function init() {
     try {
@@ -46,7 +45,7 @@ async function load() {
     try {
         const body = await api('GET', API);
         st.sites = body.sites || [];
-        st.canAdd = !!(body.abilities && body.abilities.canAdd); st.canImport = !!(body.abilities && body.abilities.canImport); st.canScan = !!(body.abilities && body.abilities.canScan);
+        st.canAdd = !!(body.abilities && body.abilities.canAdd); st.canScan = !!(body.abilities && body.abilities.canScan);
         st.maxAlias = body.maxAlias || 40;
         draw();
         renderToolbar();
@@ -228,7 +227,7 @@ async function removeAlias(site, alias) {
     try { await api('DELETE', `${API}/aliases/${alias.id}`); Dashboard.showToast(t('main.rsRemoved', { alias: alias.alias, site: site.code }), 'success'); await refresh(); } catch (err) { Dashboard.showToast(errorText(err), 'error'); }
 }
 
-// ---- la barra de la tabla: «＋ Agregar relación» e «Importar» ----
+// ---- la barra de la tabla: «＋ Agregar relación» ----
 function renderToolbar() {
     const toolbar = wrapper()?.previousElementSibling;
     if (!toolbar || !toolbar.classList.contains('data-table-zoom')) return;
@@ -243,7 +242,6 @@ function renderToolbar() {
         }
         return btn;
     };
-    if (st.canImport && !toolbar.querySelector('#rs-import-btn')) toolbar.prepend(make('rs-import-btn', 'bx-import', 'main.rsImport', 'rsImport', openImport));
     if (st.canAdd && !toolbar.querySelector('#rs-new-btn')) toolbar.prepend(make('rs-new-btn', 'bx-plus', 'main.rsNew', 'rsNew', openNew));
 }
 
@@ -335,81 +333,4 @@ function openRelate() {
     });
 }
 
-// «Importar de «Relación Sitios»»: un registro ya cargado con una columna de abreviaturas y otra del sitio. Antes de guardar se ve qué se agrega y qué NO coincide.
-async function openImport() {
-    let sources = [];
-    try { sources = (await api('GET', `${API}/import-sources?lang=${Dashboard.lang === 'en' ? 'en' : 'es'}`)).registries || []; } catch (err) { Dashboard.showToast(errorText(err), 'error'); return; }
-    if (!sources.length) {
-        modal(`<h3>${esc(t('main.rsImport'))}</h3><p class="admin-hint">${esc(t('main.rsImportNoSources'))}</p><div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-rs-close>${esc(t('main.regCancel'))}</button></div>`, () => {});
-        return;
-    }
-    const regOptions = sources.map((r, i) => `<option value="${i}">${esc(r.name)}</option>`).join('');
-    modal(`<h3>${esc(t('main.rsImport'))}</h3>
-        <p class="admin-hint">${esc(t('main.rsImportHint'))}</p>
-        <label for="rs-i-reg">${esc(t('main.rsImportRegistry'))}</label>
-        <select id="rs-i-reg" data-help-key="rsImportRegistry">${regOptions}</select>
-        <div class="rs-two">
-            <div><label for="rs-i-alias">${esc(t('main.rsImportAliasCol'))}</label><select id="rs-i-alias" data-help-key="rsImportAlias"></select></div>
-            <div><label for="rs-i-site">${esc(t('main.rsImportSiteCol'))}</label><select id="rs-i-site" data-help-key="rsImportSite"></select></div>
-        </div>
-        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" data-rs-preview data-help-key="rsImportPreview">${esc(t('main.rsImportPreview'))}</button></div>
-        <div id="rs-i-result" class="rs-result" hidden></div>
-        <p class="admin-error" id="rs-i-error" role="alert" hidden></p>
-        <div class="admin-form-actions"><button type="button" class="btn" data-rs-go data-help-key="rsImportGo" disabled>${esc(t('main.rsImportGo', { n: 0 }))}</button><button type="button" class="btn btn-secondary" data-rs-close>${esc(t('main.regCancel'))}</button></div>`, (overlay, close) => {
-        const reg = overlay.querySelector('#rs-i-reg'); const aliasSel = overlay.querySelector('#rs-i-alias'); const siteSel = overlay.querySelector('#rs-i-site');
-        const result = overlay.querySelector('#rs-i-result'); const err = overlay.querySelector('#rs-i-error');
-        const go = overlay.querySelector('[data-rs-go]'); const previewBtn = overlay.querySelector('[data-rs-preview]');
-        const current = () => sources[Number(reg.value)];
-        const body = () => ({ registry: current().key, aliasCol: aliasSel.value, siteCol: siteSel.value, lang: Dashboard.lang === 'en' ? 'en' : 'es' });
-        const reset = () => { result.hidden = true; result.textContent = ''; err.hidden = true; go.disabled = true; go.textContent = t('main.rsImportGo', { n: 0 }); };
-        const fillColumns = () => {
-            const cols = current().columns.map((c) => `<option value="${esc(c.key)}">${esc(c.label)}</option>`).join('');
-            aliasSel.innerHTML = cols; siteSel.innerHTML = cols;
-            // por omisión: la primera columna es la abreviatura y la segunda el sitio (lo más común en un archivo de dos columnas); si una se llama «sitio», esa es la del sitio
-            const names = current().columns.map((c) => String(c.label).toLowerCase());
-            const siteAt = names.findIndex((n) => /sitio|site|c[oó]digo|code/.test(n));
-            siteSel.selectedIndex = siteAt >= 0 ? siteAt : Math.min(1, names.length - 1);
-            aliasSel.selectedIndex = siteSel.selectedIndex === 0 ? Math.min(1, names.length - 1) : 0;
-            reset();
-        };
-        reg.addEventListener('change', fillColumns); aliasSel.addEventListener('change', reset); siteSel.addEventListener('change', reset);
-        fillColumns();
-        previewBtn.addEventListener('click', async () => {
-            reset(); previewBtn.disabled = true;
-            try {
-                const out = await api('POST', `${API}/import/preview`, body());
-                renderPreview(result, out);
-                go.disabled = !out.willAdd; go.textContent = t('main.rsImportGo', { n: out.willAdd });
-            } catch (e) { err.textContent = errorText(e); err.hidden = false; } finally { previewBtn.disabled = false; }
-        });
-        go.addEventListener('click', async () => {
-            go.disabled = true;
-            try {
-                const out = await api('POST', `${API}/import`, body());
-                close();
-                Dashboard.showToast(t('main.rsImported', { n: out.added, notAdded: out.notAdded }), 'success');
-                await refresh();
-            } catch (e) { go.disabled = false; err.textContent = errorText(e); err.hidden = false; }
-        });
-    });
-}
-function renderPreview(box, out) {
-    const c = out.counts;
-    const lines = [
-        t('main.rsPreviewTotal', { n: out.total }),
-        t('main.rsPreviewAdd', { n: out.willAdd }),
-        c.already || c.ownCode ? t('main.rsPreviewAlready', { n: (c.already || 0) + (c.ownCode || 0) }) : '',
-        out.problemsTotal ? t('main.rsPreviewProblems', { n: out.problemsTotal }) : '',
-        out.truncated ? t('main.rsPreviewTruncated') : '',
-    ].filter(Boolean);
-    let html = `<ul class="rs-summary">${lines.map((l, i) => `<li${i === 3 ? ' class="rs-warn"' : ''}>${esc(l)}</li>`).join('')}</ul>`;
-    if (out.problems.length) {
-        html += `<p class="admin-hint">${esc(t('main.rsPreviewNoMatchTitle'))}</p><div class="rs-scroll"><table class="rs-mini"><thead><tr><th>${esc(t('main.rsPreviewRow'))}</th><th>${esc(t('main.rsImportAliasCol'))}</th><th>${esc(t('main.rsImportSiteCol'))}</th><th>${esc(t('main.rsPreviewReason'))}</th></tr></thead><tbody>`
-            + out.problems.map((p) => `<tr><td class="col-num">${esc(p.row)}</td><td>${esc(p.alias) || '—'}</td><td>${esc(p.site) || '—'}</td><td>${esc(REASONS.includes(p.reason) ? t(`main.rsReason_${p.reason}`) : p.reason)}</td></tr>`).join('')
-            + `</tbody></table></div>`;
-        if (out.problemsTotal > out.problems.length) html += `<p class="admin-hint">${esc(t('main.rsPreviewMore', { n: out.problemsTotal - out.problems.length }))}</p>`;
-    }
-    if (out.sample.length) html += `<p class="admin-hint">${esc(t('main.rsPreviewSample', { n: out.sample.length }))}: ${out.sample.slice(0, 12).map((s) => `<span class="rs-chip">${esc(s.alias)} → ${esc(s.siteCode)}</span>`).join(' ')}${out.sample.length > 12 ? '…' : ''}</p>`;
-    box.innerHTML = html; box.hidden = false;
-}
 })();
