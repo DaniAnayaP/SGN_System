@@ -23908,11 +23908,11 @@
       "example": "with the sidebar closed you hover the Customer Service icon, reach its name and pick Our Customers without opening the sidebar."
     },
     "sidebarSection": {
-      "what": "This is the sidebar section that gathers what belongs to this area (in Analysis: “Records” or “Analyses”). One click, Enter or Space opens or closes it; it starts open and the menu remembers what you left. The number is how many screens you have inside; if it is closed and a colored dot shows, the screen you have open is in there. The section has no permissions of its own: it shows when you have at least one screen inside.",
+      "what": "This is the sidebar section that gathers what belongs to this area (in Analysis: “Records” or “Analyses”). One click, Enter or Space opens or closes it; only one section is open at a time (opening one closes the other), the first one starts open, or the one holding your screen, and the menu remembers which one you left. The number is how many screens you have inside; if it is closed and a colored dot shows, the screen you have open is in there. The section has no permissions of its own: it shows when you have at least one screen inside.",
       "example": "in Specific you close the “Analyses” section to clear the sidebar and open it again when you need to pick an analysis."
     },
     "sidebarSubgroup": {
-      "what": "This is a group of screens inside the section. One click opens or closes it; you can leave several open at once and the menu remembers which ones you left open. The number is how many screens it holds; if the group is closed and a colored dot shows, the screen you have open is inside it.",
+      "what": "This is a group of screens inside the section. One click opens or closes it; only one is open at a time (opening one closes the other) and the menu remembers which one you left open. The number is how many screens it holds; if the group is closed and a colored dot shows, the screen you have open is inside it.",
       "example": "in Customer Service you open \"Follow-up\" to see Support and Expansions, and close it when you no longer need it."
     },
     "saasSubgroupRow": {

@@ -1959,7 +1959,7 @@ function buildSubmenu(items) {
 }
 
 // Menú por grupos: un subgrupo es un botón (flecha, nombre, punto «aquí estás» y cuántas pantallas tiene) que abre y cierra la lista de sus pantallas. NO es un `menu-item-dropdown`: ese
-// cierra a los demás al abrirse (acordeón) y aquí pueden estar varios abiertos a la vez; por eso lleva su propio cableado (wireMenuInteractions) y se recuerda por cuenta.
+// cierra a los demás al abrirse (acordeón) de TODA la barra; el subgrupo es un acordeón solo entre sus hermanos (closeSiblingGroups); por eso lleva su propio cableado (wireMenuInteractions) y se recuerda por cuenta.
 function buildSubmenuGroup(item) {
     const screens = (item.submenu || []).filter((s) => !s.permissionOnly);
     const fullLabel = item.label || t(item.labelKey);
@@ -2008,6 +2008,7 @@ function setSidebarSubgroupOpen(li, open, { remember = true } = {}) {
     const btn = li.querySelector(':scope > .sub-menu-group-toggle');
     const body = li.querySelector(':scope > .sub-menu-group-body');
     if (!btn || !body) return;
+    if (open && remember) closeSiblingGroups(li); // acordeón: abrir uno cierra el que estaba abierto en su lista
     li.classList.toggle('open', open);
     btn.setAttribute('aria-expanded', String(open));
     body.hidden = !open;
@@ -2026,6 +2027,32 @@ function setSidebarSubgroupOpen(li, open, { remember = true } = {}) {
     }
     applySubmenuAbbreviations();
     setTimeout(applySubmenuAbbreviations, 380);
+}
+
+// Acordeón de los grupos anidados (Daniel, 2026-12-09, «si abro uno y tengo uno abierto, se cierra»): las secciones de Análisis (Análisis, Relaciones, Registros) y los subgrupos de Servicio a Cliente y Configuración SaaS ya no dejan
+// varios abiertos a la vez: abrir uno cierra al otro de SU misma lista (hermanos del mismo tipo). Lo que queda abierto se sigue recordando por cuenta. Una sección no cierra a un subgrupo ni a un menú de primer nivel (esos tienen su propio acordeón).
+const SIDEBAR_GROUP_KINDS = ['menu-section', 'sub-menu-group'];
+function sidebarGroupKind(li) { return li.classList.contains('menu-section') ? 'menu-section' : 'sub-menu-group'; }
+function sidebarGroupIsOpen(li) { return li.classList.contains('menu-section') ? li.classList.contains('sub-menu-toggle') : li.classList.contains('open'); }
+function closeSidebarGroup(li) { if (li.classList.contains('menu-section')) setMenuSectionOpen(li, false); else setSidebarSubgroupOpen(li, false); }
+function sidebarOpenGroupSiblings(li) {
+    const kind = sidebarGroupKind(li);
+    return [...(li.parentElement ? li.parentElement.children : [])].filter((el) => el !== li && el.classList.contains(kind) && sidebarGroupIsOpen(el));
+}
+function closeSiblingGroups(li) { sidebarOpenGroupSiblings(li).forEach(closeSidebarGroup); }
+// Al dibujar la barra: de fábrica las secciones vienen abiertas y alguien pudo haber dejado varios subgrupos abiertos antes del acordeón. Donde hay más de un grupo abierto en la misma lista se queda el que tiene la pantalla
+// abierta (si no, el primero) y los demás se cierran (y así se recuerda).
+function settleSidebarAccordion(root) {
+    const lists = new Set();
+    root.querySelectorAll('.menu-section, .sub-menu-group').forEach((li) => { if (li.parentElement) lists.add(li.parentElement); });
+    lists.forEach((list) => {
+        SIDEBAR_GROUP_KINDS.forEach((kind) => {
+            const open = [...list.children].filter((el) => el.classList.contains(kind) && sidebarGroupIsOpen(el));
+            if (open.length < 2) return;
+            const keep = open.find((el) => el.classList.contains('has-current')) || open[0];
+            open.filter((el) => el !== keep).forEach(closeSidebarGroup);
+        });
+    });
 }
 
 // Análisis por secciones: reparte las pantallas YA filtradas por permiso del área elegida. Las del apartado propio del área van dentro de UNA sección (abierta/cerrada); las demás, sueltas debajo.
@@ -2063,7 +2090,7 @@ function buildAnalysisSidebarItems(categories) {
     return [...sections, ...rest];
 }
 // La sección: un renglón de la barra (icono, nombre, punto «aquí estás» cuando está cerrada y la pantalla abierta es de ella, cuántas pantallas tiene y la flecha) que abre y cierra su lista. Es un botón (Enter y Espacio
-// funcionan solos) con aria-expanded/aria-controls. NO es un acordeón: abrirla no cierra a las demás y se recuerda por cuenta (como los subgrupos de SaaS). La lista es un .sub-menu de siempre, así la barra cerrada
+// funcionan solos) con aria-expanded/aria-controls. Es un acordeón entre sus hermanas (abrir una cierra la otra: closeSiblingGroups) y se recuerda por cuenta (como los subgrupos de SaaS). La lista es un .sub-menu de siempre, así la barra cerrada
 // (wireSidebarFlyouts), las abreviaturas, el buscador y Modo ayuda la tratan igual que a cualquier otro menú desplegable.
 function buildMenuSection(item) {
     const fullLabel = item.label || t(item.labelKey);
@@ -2111,6 +2138,7 @@ function setMenuSectionOpen(li, open, { remember = true } = {}) {
     const btn = li.querySelector(':scope > .menu-section-toggle');
     const body = li.querySelector(':scope > .sub-menu');
     if (!btn || !body) return;
+    if (open && remember) closeSiblingGroups(li); // acordeón: abrir una sección cierra la que estaba abierta en su lista
     li.classList.toggle('sub-menu-toggle', open);
     btn.setAttribute('aria-expanded', String(open));
     body.hidden = !open; // cerrada: sus pantallas ni se ven ni reciben el teclado
@@ -2346,6 +2374,7 @@ function renderMenu(data) {
     const searchBox = document.querySelector('.menu-container .search');
     if (searchBox) searchBox.style.display = mount.querySelector('.menu-link, .sub-menu-link') ? '' : 'none';
 
+    settleSidebarAccordion(mount); // un solo grupo anidado abierto por lista (secciones de Análisis y subgrupos del SaaS)
     wireMenuInteractions();
     applySubmenuAbbreviations();
 }
@@ -2732,7 +2761,7 @@ function wireMenuInteractions() {
                 menuBtn.click();
                 if (menuItem.classList.contains('sub-menu-toggle')) return;
             }
-            // Una sección (Análisis por secciones) no es un acordeón: solo su botón la abre o la cierra (un clic en una de sus pantallas, no), se recuerda por cuenta y no cierra a las demás.
+            // Una sección (Análisis por secciones) no entra en el acordeón de la barra: solo su botón la abre o la cierra (un clic en una de sus pantallas, no) y se recuerda por cuenta; al abrirla se cierra solo su hermana (closeSiblingGroups).
             if (menuItem.classList.contains('menu-section')) {
                 if (event.target.closest('.menu-section-toggle') === menuItem.querySelector(':scope > .menu-section-toggle')) {
                     event.preventDefault();
@@ -2796,7 +2825,7 @@ function wireMenuInteractions() {
         });
     });
 
-    // Subgrupos (Servicio a Cliente › Preparación de clientes…): cada uno abre y cierra solo; pueden quedar varios abiertos. stopPropagation: el clic NO debe llegar a Servicio a Cliente
+    // Subgrupos (Servicio a Cliente › Preparación de clientes…): cada uno abre y cierra; al abrir uno se cierra el otro de su lista (closeSiblingGroups). stopPropagation: el clic NO debe llegar a Servicio a Cliente
     // (su clic cierra el desplegable entero ni al acordeón de los demás).
     document.querySelectorAll('#menu-mount .sub-menu-group-toggle').forEach((btn) => {
         btn.addEventListener('click', (event) => {

@@ -23908,11 +23908,11 @@
       "example": "con la barra cerrada pasas el mouse por el icono de Servicio a Cliente, llegas a su nombre y eliges Nuestros Clientes sin abrir la barra."
     },
     "sidebarSection": {
-      "what": "Es la sección de la barra lateral que junta lo propio de esta área (en Análisis: «Registros» o «Análisis»). Un clic, Enter o Espacio la abre o la cierra; viene abierta de fábrica y el menú se acuerda de lo que dejaste. El número es cuántas pantallas tienes dentro; si está cerrada y aparece un punto de color, la pantalla que tienes abierta está ahí. La sección no tiene permisos propios: sale cuando tienes al menos una pantalla adentro.",
+      "what": "Es la sección de la barra lateral que junta lo propio de esta área (en Análisis: «Registros» o «Análisis»). Un clic, Enter o Espacio la abre o la cierra; solo una sección está abierta a la vez (al abrir una se cierra la otra), viene abierta la primera o la que tiene tu pantalla, y el menú se acuerda de cuál dejaste. El número es cuántas pantallas tienes dentro; si está cerrada y aparece un punto de color, la pantalla que tienes abierta está ahí. La sección no tiene permisos propios: sale cuando tienes al menos una pantalla adentro.",
       "example": "en Específicos cierras la sección «Análisis» para despejar la barra y la abres de nuevo cuando necesitas elegir un análisis."
     },
     "sidebarSubgroup": {
-      "what": "Es un grupo de pantallas dentro de la sección. Un clic lo abre o lo cierra; puedes dejar varios abiertos a la vez y el menú se acuerda de cuáles dejaste abiertos. El número es cuántas pantallas tienes dentro; si el grupo está cerrado y un punto de color aparece, la pantalla que tienes abierta está ahí.",
+      "what": "Es un grupo de pantallas dentro de la sección. Un clic lo abre o lo cierra; solo uno está abierto a la vez (al abrir uno se cierra el otro) y el menú se acuerda de cuál dejaste abierto. El número es cuántas pantallas tienes dentro; si el grupo está cerrado y un punto de color aparece, la pantalla que tienes abierta está ahí.",
       "example": "en Servicio a Cliente abres «Seguimiento» para ver Soporte y Expansiones, y lo cierras cuando ya no lo necesitas."
     },
     "saasSubgroupRow": {
