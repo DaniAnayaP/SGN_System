@@ -7,7 +7,7 @@
     const LAST_KEY = 'sgn_dl_last';
     // La de fábrica «Como siempre» (la misma de downloadPresets.js)
     const FACTORY = {
-        v: 1, title: '', date: true, logo: true, brand: false, general: true, kpis: true, fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true, titleInk: null, bodyInk: null, zebra: null, cw: 'content', keyFill: true, freeze: true, frozenHeader: true,
+        v: 1, title: '', date: true, logo: true, brand: false, general: true, kpis: true, fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true, titleInk: null, bodyInk: null, zebra: null, cw: 'content', keyFill: true, freeze: true, frozenHeader: true, cband: false,
         dec: 'screen', miles: null, neg: 'normal', empty: 'dash', sep: ',', enc: 'bom', csvTitle: false, orient: 'v', paper: 'carta', foot: false, lines: [],
     };
     const FILLS = [['#9a3cc2', 'dlFillPurple'], ['#2f6fb0', 'dlFillBlue'], ['#2b8456', 'dlFillGreen'], ['#6b7280', 'dlFillGray'], [null, 'dlFillNone']];
@@ -78,6 +78,7 @@
             case 'titleInk': case 'bodyInk': case 'zebra': return format === 'xlsx' || format === 'pdf'; // colores: el Excel y el PDF
             case 'cw': return format === 'xlsx'; // ancho de columnas: solo el Excel
             case 'filter': case 'frozenHeader': return format === 'xlsx';
+            case 'cband': return format === 'xlsx' && (kind === 'analysis' || kind === 'flex'); // la franja de clasificación: el Excel de Análisis y el de las tablas libres de Registros
             case 'dec': return (format === 'xlsx' && numeric) || (format === 'csv' && (kind === 'flex' || kind === 'fixed'));
             case 'miles': case 'neg': return format === 'xlsx' && numeric;
             case 'empty': return (format === 'xlsx' && (kind === 'analysis' || kind === 'flex' || kind === 'fixed')) || (format === 'csv' && (kind === 'flex' || kind === 'fixed')); // las celdas sin dato (guion, vacía o cero): el Excel de Análisis y el Excel y CSV de Registros, que es donde la pantalla las pinta con «—»
@@ -88,7 +89,7 @@
     }
     const SECTIONS = [
         { id: 't', name: 'dlSecTitle', fields: ['title', 'titleInk', 'date', 'general', 'kpis'] },
-        { id: 'h', name: 'dlSecHeader', fields: ['fill', 'ink', 'bold', 'filter'] },
+        { id: 'h', name: 'dlSecHeader', fields: ['fill', 'ink', 'bold', 'filter', 'cband'] },
         { id: 'd', name: 'dlSecBody', fields: ['bodyInk', 'zebra'] },
         { id: 'c', name: 'dlSecColumns', fields: ['cw', 'keyFill', 'freeze', 'frozenHeader'] },
         { id: 'l', name: 'dlSecLines', fields: ['lines'] },
@@ -252,7 +253,7 @@
             bodyInk: () => field('bodyInk', T('dlBodyInk'), seg('bodyInk', [[null, T('dlAuto')], ['#111111', T('dlInkBlack')]]) + palBtn('bodyInk')),
             zebra: () => field('zebra', T('dlZebra'), seg('zebra', [[null, T('dlZebraNone')], ...ZEBRAS.map(([hex, key]) => [hex, T(key), `--sw:${hex}`])]) + palBtn('zebra')),
             cw: () => field('cw', T('dlCw'), seg('cw', [['content', T('dlCwContent')], ['header', T('dlCwHeader')], ['min', T('dlCwMin')]])),
-            bold: () => '', filter: () => '', keyFill: () => '', freeze: () => '', frozenHeader: () => '',
+            bold: () => '', filter: () => '', cband: () => '', keyFill: () => '', freeze: () => '', frozenHeader: () => '',
             dec: () => field('dec', T('dlDec'), seg('dec', [['screen', T('dlDecScreen')], [0, '0'], [1, '1'], [2, '2']])),
             miles: () => field('miles', T('dlMiles'), seg('miles', [[null, T('dlMilesAuto')], [true, T('dlMilesYes')], [false, T('dlMilesNo')]])),
             neg: () => field('neg', T('dlNeg'), seg('neg', [['normal', T('dlNegNormal')], ['rojo', T('dlNegRed')], ['par', T('dlNegPar')]])),
@@ -265,7 +266,7 @@
             foot: () => '',
         };
         // los casilleros van juntos en una sola fila por sección
-        const CHECKS = { t: [['brand', 'dlBrand'], ['date', 'dlDate'], ['general', 'dlGeneral'], ['kpis', 'dlKpis']], h: [['bold', 'dlBold'], ['filter', 'dlFilter']], c: [['keyFill', 'dlKeyFill'], ['freeze', 'dlFreeze'], ['frozenHeader', 'dlFrozenHeader']], a: [['csvTitle', 'dlCsvTitle']], p: [['foot', 'dlFoot']] };
+        const CHECKS = { t: [['brand', 'dlBrand'], ['date', 'dlDate'], ['general', 'dlGeneral'], ['kpis', 'dlKpis']], h: [['bold', 'dlBold'], ['filter', 'dlFilter'], ['cband', 'dlClassBand']], c: [['keyFill', 'dlKeyFill'], ['freeze', 'dlFreeze'], ['frozenHeader', 'dlFrozenHeader']], a: [['csvTitle', 'dlCsvTitle']], p: [['foot', 'dlFoot']] };
         let openSec = 'h';
         // Líneas: lo que la persona va armando (dónde, patrón, estilo y color); las capas ya aplicadas viven en P.lines
         const L = { scope: 'all', cols: {}, rect: null, anchor: null, pat: 'todos', st: 'fina', co: 'negro', more: false, mt: { t: true, b: true, l: true, r: true, ih: false, iv: false } };

@@ -30,6 +30,34 @@ const fold = (v) => manual.fold(v);
 // El nombre de una clasificación sin mayúsculas, acentos ni espacios de más (la llave de sus bordes; igual que manualAnalyses.classFold y foldCls de la pantalla) y los colores de las clasificaciones (los mismos de la pantalla)
 const classFold = (v) => String(v == null ? '' : v).trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').slice(0, 80);
 const CLASS_PALETTE = ['#3f78ad', '#b23fb8', '#2b8456', '#b57a05', '#4f58c2', '#c4473a'];
+// La franja de clasificación (Daniel, 2026-12-09, «que baje la franja»): los tramos de columnas seguidas de una misma clasificación { key, c1, c2, label, hex } (columnas desde 0); las que no tienen clasificación quedan fuera.
+function classBandsOf(columns, labelOf, hexOf) {
+    const bands = [];
+    columns.forEach((c, i) => {
+        const label = String(labelOf(c) || '').trim().slice(0, 80);
+        if (!label) return;
+        const key = classFold(label);
+        const last = bands[bands.length - 1];
+        if (last && last.key === key && last.c2 === i - 1) last.c2 = i;
+        else bands.push({ key, c1: i, c2: i, label, hex: hexOf(c) });
+    });
+    return bands;
+}
+// El renglón de la franja sobre el encabezado: el nombre de cada clasificación combinado por tramo y con el color de su franja en pantalla (letra blanca u oscura según el color). Lo escribe y lo cierra.
+function writeClassBand(sheet, ncols, bands) {
+    const row = sheet.addRow(new Array(ncols).fill(null));
+    bands.forEach((b) => {
+        const hex = /^#[0-9a-f]{6}$/i.test(b.hex || '') ? b.hex : CLASS_PALETTE[0];
+        const rgb = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+        const dark = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2] < 160;
+        for (let c = b.c1; c <= b.c2; c += 1) {
+            row.getCell(c + 1).style = { font: { bold: true, color: { argb: dark ? 'FFFFFFFF' : 'FF1F1F1F' } }, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: `FF${hex.slice(1).toUpperCase()}` } }, alignment: { horizontal: 'center', vertical: 'middle' } };
+        }
+        row.getCell(b.c1 + 1).value = b.label;
+        if (b.c2 > b.c1) sheet.mergeCells(row.number, b.c1 + 1, row.number, b.c2 + 1);
+    });
+    row.commit();
+}
 
 const DEFAULTS = {
     v: 1,
@@ -351,7 +379,8 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     if (supportKind === 'auto') supportKind = monthOf.some(Boolean) ? 'days' : 'none';
     const hasSupport = supportKind !== 'none';
     const brand = meta.brand || null; // el logo y el nombre de la compañía arriba de la hoja «Datos» (cuando la personalización lo pide)
-    const headerRow = (hasSupport ? 2 : 1) + (brand ? xlsxBrand.rowsAbove(brand) : 0);
+    const classBands = fmt.cband === true ? classBandsOf(columns, (c) => c.cls, (c) => CLASS_PALETTE[Number.isInteger(c.color) ? c.color : 0]) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
+    const headerRow = (hasSupport ? 2 : 1) + (classBands.length ? 1 : 0) + (brand ? xlsxBrand.rowsAbove(brand) : 0);
     const logo = xlsxBrand.prepareLogo(wb, brand);
 
     // ---- hoja «Datos»
@@ -413,6 +442,7 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
         label.style = { font: { italic: true, color: { argb: 'FF7A5F7D' } }, alignment: { horizontal: 'right' } };
         row.commit();
     }
+    if (classBands.length) writeClassBand(sheet, columns.length, classBands);
     const head = sheet.addRow(columns.map((c) => c.label));
     columns.forEach((c, i) => {
         const mine = eff[i].f; // el encabezado de esta columna (si la persona le puso uno) manda sobre el de todo el registro
@@ -505,4 +535,4 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     await wb.commit();
 }
 
-module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, cleanClassFormat, mergeFormat, columnKey, screenFormats, typesOf, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, writeWorkbook, addTotalsRow, daysInMonth, effectiveColumns };
+module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, cleanClassFormat, mergeFormat, columnKey, screenFormats, typesOf, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, classBandsOf, writeClassBand, writeWorkbook, addTotalsRow, daysInMonth, effectiveColumns };

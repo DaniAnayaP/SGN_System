@@ -100,6 +100,8 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
     }
     const head0 = preset && preset.header ? preset.header : null; // el encabezado de la personalización (sin ella, el de siempre)
     const titleRows = brand ? xlsxBrand.rowsAbove(brand) : (preset && preset.title ? 1 : 0); // renglones arriba del encabezado: la marca de la compañía (con su título) o solo el título de la personalización
+    const classBands = preset && preset.cband === true ? flexExcel.classBandsOf(columns, (c) => c.clsName || c.cls, (c) => c.ccolor) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
+    const bandRows = classBands.length ? 1 : 0;
     const dateAt = fmts.map(isDateFormat);
     // qué se escribe en la celda sin dato de cada columna (undefined = se deja vacía) y cuáles guiones van a la derecha (como los números de su columna, cuando la columna no trae alineación propia)
     const emptyMode = preset && EMPTY_MODES.includes(preset.empty) ? preset.empty : 'dash';
@@ -140,12 +142,13 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         }
         const allLines = bdLayers.concat(preset && preset.lines && preset.lines.length ? preset.lines : []);
         const grid = allLines.length ? DL.createGrid(allLines, { rows: gridTo - gridFrom + (hasTotals ? 1 : 0), cols: columns.length, colIndex: (name) => columns.findIndex((c) => DL.fold(c.label) === DL.fold(name)) }) : null;
-        const sheet = wb.addWorksheet(`${name.slice(0, 31 - suffix.length)}${suffix}`, { views: [{ state: 'frozen', ySplit: preset && preset.freezeHeader === false ? 0 : 1 + titleRows }] });
+        const sheet = wb.addWorksheet(`${name.slice(0, 31 - suffix.length)}${suffix}`, { views: [{ state: 'frozen', ySplit: preset && preset.freezeHeader === false ? 0 : 1 + titleRows + bandRows }] });
         sheet.columns = sheetColumns.map((c) => ({ ...c }));
         logo.attach(sheet);
         if (brand) xlsxBrand.writeBrandRows(sheet, brand, columns.length, sheetColumns.map((c) => c.width), look); // el logo y el nombre de la compañía arriba, con el título
         else if (titleRows) { const tr = sheet.addRow([preset.title]); tr.getCell(1).font = { bold: true, size: 14, ...(look && look.titleInk ? { color: { argb: argb(look.titleInk) } } : {}) }; tr.commit(); } // el título de la personalización, arriba del encabezado
         // el encabezado de cada columna: el de siempre del sistema y, encima, el que la persona le puso a esa columna
+        if (classBands.length) flexExcel.writeClassBand(sheet, columns.length, classBands);
         const head = sheet.addRow(columns.map((c) => String(c.label)));
         columns.forEach((c, i) => {
             const f = fmts[i];
@@ -159,7 +162,7 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         if (grid) columns.forEach((c, i) => { const bd = DL.excelBorder(grid.cell(0, i)); if (bd) head.getCell(i + 1).border = bd; });
         head.commit();
         // con renglón de totales el filtro abarca solo los datos: así ordenar o filtrar no revuelve los totales con los renglones
-        if (columns.length && (!head0 || head0.filter)) sheet.autoFilter = { from: { row: 1 + titleRows, column: 1 }, to: { row: 1 + titleRows + (hasTotals ? gridTo - gridFrom : 0), column: columns.length } };
+        if (columns.length && (!head0 || head0.filter)) sheet.autoFilter = { from: { row: 1 + titleRows + bandRows, column: 1 }, to: { row: 1 + titleRows + bandRows + (hasTotals ? gridTo - gridFrom : 0), column: columns.length } };
         const from = p * sheetRows;
         const to = Math.min(rows.length, from + sheetRows);
         for (let n = from; n < to; n += 1) {
@@ -196,7 +199,7 @@ const cleanClassBd = (raw) => {
 };
 const cleanColumn = (c) => {
     const x = c && typeof c === 'object' ? c : {};
-    return { cls: classKey(x.cls), ccolor: x.cls ? (classHex(x.color) || classHex(x.ccolor)) : null, label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options), group: ['reference', 'consulted', 'added'].includes(x.group) ? x.group : '', text: x.text === true, own: x.kind === 'comment' || x.kind === 'select' || x.own === true || (Array.isArray(x.opts || x.options) && (x.opts || x.options).length > 0) }; // group, text y own (comentarios y selección) dicen qué clase de columna es, para las celdas sin dato
+    return { cls: classKey(x.cls), clsName: x.cls ? String(x.cls).trim().slice(0, 80) : '', ccolor: x.cls ? (classHex(x.color) || classHex(x.ccolor)) : null, label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options), group: ['reference', 'consulted', 'added'].includes(x.group) ? x.group : '', text: x.text === true, own: x.kind === 'comment' || x.kind === 'select' || x.own === true || (Array.isArray(x.opts || x.options) && (x.opts || x.options).length > 0) }; // group, text y own (comentarios y selección) dicen qué clase de columna es, para las celdas sin dato
 };
 // Lo que manda la pantalla, revisado: { columns, rows, title } o { error }.
 function cleanPayload(body) {

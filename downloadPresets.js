@@ -40,7 +40,7 @@ const FACTORY = Object.freeze({
     title: '', date: true, logo: true, brand: false, general: true, kpis: true,
     fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true,
     titleInk: null, bodyInk: null, zebra: null, cw: 'content', // colores y ancho de columnas (Daniel, 2026-11-30): null = como siempre
-    keyFill: true, freeze: true, frozenHeader: true,
+    keyFill: true, freeze: true, frozenHeader: true, cband: false, // cband: la franja de clasificación sobre el encabezado del Excel (Daniel, 2026-12-09); apagada: un renglón extra estorba si el archivo se vuelve a cargar o a usar como tabla
     dec: 'screen', miles: null, neg: 'normal', empty: 'dash', // empty: las celdas sin dato del Excel de Análisis ('dash' = «—» como la pantalla, 'blank' = vacías, 'zero' = 0 en las columnas de números); miles: null = como siempre (cada tabla con lo suyo: unas ya traen coma de miles y otras no), true = con coma, false = sin coma
     sep: ',', enc: 'bom', csvTitle: false,
     orient: 'v', paper: 'carta', foot: false,
@@ -88,7 +88,7 @@ function cleanPreset(raw) {
     const r = isObj(raw) ? raw : {};
     const out = clone(FACTORY);
     out.title = text(r.title, MAX_TITLE);
-    ['date', 'logo', 'brand', 'general', 'kpis', 'bold', 'filter', 'keyFill', 'freeze', 'frozenHeader', 'csvTitle', 'foot'].forEach((k) => { out[k] = bool(r[k], FACTORY[k]); });
+    ['date', 'logo', 'brand', 'general', 'kpis', 'bold', 'filter', 'keyFill', 'freeze', 'frozenHeader', 'cband', 'csvTitle', 'foot'].forEach((k) => { out[k] = bool(r[k], FACTORY[k]); });
     out.miles = r.miles === true ? true : r.miles === false ? false : null;
     if (r.fill === null || r.fill === 'sin') out.fill = null;
     else out.fill = FILL_NAMES[r.fill] || pickHex(r.fill) || FACTORY.fill;
@@ -152,6 +152,7 @@ function flexFormatFor(preset, savedFormat) {
     out.cover = { on: !!p.title || p.date || p.general || p.kpis, kpis: p.kpis ? (base.cover.kpis.length ? base.cover.kpis : flexExcel.DEFAULTS.cover.kpis.slice()) : [], general: p.general, date: p.date, title: p.title };
     out.numbers = numbersOf(p);
     out.empty = p.empty; // las celdas sin dato (guion, vacías o cero), igual que en el Excel de Análisis
+    out.cband = p.cband === true; // la franja de clasificación sobre el encabezado
     out.lines = p.lines;
     out.look = lookOf(p);
     return out;
@@ -161,7 +162,7 @@ function flexFormatFor(preset, savedFormat) {
 function analysisOptionsFor(preset) {
     if (!preset) return null;
     const p = cleanPreset(preset);
-    return { header: { fill: p.fill, ink: p.ink, bold: p.bold, filter: p.filter }, numbers: numbersOf(p), freezeHeader: p.frozenHeader, title: p.title, lines: p.lines, look: lookOf(p), empty: p.empty };
+    return { header: { fill: p.fill, ink: p.ink, bold: p.bold, filter: p.filter }, numbers: numbersOf(p), freezeHeader: p.frozenHeader, title: p.title, lines: p.lines, look: lookOf(p), empty: p.empty, cband: p.cband === true };
 }
 
 module.exports = { analysisOptionsFor, lookOf, colWidth, CW_MODES, FACTORY, MAX_NAME, MAX_PRESETS, PATTERNS, LINE_STYLES, LINE_COLORS, FILL_NAMES, cleanPreset, cleanLine, isFactory, cleanName, nameKey, numbersOf, csvOptions, pdfOptions, flexFormatFor };
