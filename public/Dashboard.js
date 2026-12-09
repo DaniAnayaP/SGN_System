@@ -4175,7 +4175,8 @@ function reconcileDataTableConfig(raw, columnKeys) {
     columnKeys.forEach((k) => { if (!order.includes(k)) order.push(k); });
     const hidden = Array.isArray(raw?.hidden) ? raw.hidden.filter((k) => keySet.has(k)) : [];
     const widths = (raw?.widths && typeof raw.widths === 'object') ? { ...raw.widths } : {};
-    Object.keys(widths).forEach((k) => { if (!keySet.has(k)) delete widths[k]; });
+    // Ningún ancho guardado baja del mínimo (arrastrar, ajustar y medir ya lo respetan): uno menor es de las versiones que guardaban el ancho de una TIRA contraída (34 / 22 px) y dejaba la columna angosta al expandir; se descarta y la columna toma su ancho natural.
+    Object.keys(widths).forEach((k) => { if (!keySet.has(k) || !(Number(widths[k]) >= DATA_TABLE_COL_MIN_WIDTH)) delete widths[k]; });
     let pinned = Array.isArray(raw?.pinned) ? raw.pinned.filter((k) => keySet.has(k)) : null;
     // Default: pin just the first column, reproducing the old hardcoded
     // :first-child behavior until the user customizes it via the picker.
@@ -5691,7 +5692,10 @@ function attachResizeHandle(th, tableId) {
                 // Las demás columnas se quedan como se ven ahora: así soltar
                 // el borde no las reacomoda.
                 moved = true;
-                Object.entries(state.displayWidths || {}).forEach(([k, w]) => { state.config.widths[k] = w; });
+                // (Daniel, 2026-12-09, «al contraer y expandir, la primer columna de la contracción se queda angosta»): la tira de un grupo contraído mide 34 px (22 la de una columna suelta) EN PANTALLA, pero ese no es su ancho:
+                // si se guardara aquí, al expandir la columna se quedaba para siempre del ancho de la tira, con el nombre letra por letra. Las tiras conservan el ancho con que se abrirán.
+                const strips = state.collapsedStrips || new Map();
+                Object.entries(state.displayWidths || {}).forEach(([k, w]) => { if (!strips.has(k)) state.config.widths[k] = w; });
             }
             pendingWidth = Math.max(DATA_TABLE_COL_MIN_WIDTH, startWidth + (moveEvent.clientX - startX));
             const pinnedLimit = pinnedDragLimit(state, key); // una fija no pasa del tercio de la tabla (menos lo que ocupan las otras fijas)
