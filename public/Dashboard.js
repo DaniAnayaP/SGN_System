@@ -5830,6 +5830,22 @@ let dataTableFilterMenuEl = null;
 let dataTableFilterMenuTableId = null;
 let dataTableFilterMenuAnchor = null; // el encabezado del que cuelga el menú abierto
 
+// Aplicar los filtros de columna al instante o hasta dar «Aceptar» (Daniel, 2026-12-09: «que los filtros se apliquen hasta que le doy Aceptar; me gusta que se actualice solo, pero en ocasiones ocupo esperar a seleccionar todo»).
+// Se elige dentro del propio menú de filtro, vale para TODAS las tablas y se recuerda por persona en este equipo. «now» (lo de siempre) aplica cada casilla al instante; «ok» solo marca y aplica con el botón Aceptar.
+// Con cambios sin aplicar el menú no se cierra con un clic de afuera (parpadea la franja de Aceptar / Cancelar): se sale con Aceptar, Cancelar o Esc.
+const filterApplyModeKey = () => `sgn.filterApplyMode:${currentUser ? String(currentUser.sub ?? currentUser.username ?? '') : ''}`;
+function getFilterApplyMode() {
+    try { return localStorage.getItem(filterApplyModeKey()) === 'ok' ? 'ok' : 'now'; } catch { return 'now'; }
+}
+function setFilterApplyMode(mode) {
+    try { if (mode === 'ok') localStorage.setItem(filterApplyModeKey(), 'ok'); else localStorage.removeItem(filterApplyModeKey()); } catch { /* sin almacenamiento: se queda al instante */ }
+}
+// Cierra el menú descartando lo que quedó sin aceptar: lo marcado vuelve a como estaba al abrirlo (nunca llegó a la tabla).
+function cancelColumnFilterMenu() {
+    if (dataTableFilterMenuEl && typeof dataTableFilterMenuEl._discard === 'function') dataTableFilterMenuEl._discard();
+    closeColumnFilterMenu();
+}
+
 // El valor de una celda al filtrar: su texto. Una celda con data-filter-from dice de dónde sale en vez de eso: "control" = lo que tiene escrito o elegido el
 // campo (input o select) de adentro, o un selector = el texto de ese elemento de adentro. Así una tabla de captura (como la del Layout) filtra por lo que muestra.
 function cellFilterValue(td) {
@@ -6689,15 +6705,17 @@ function handleColumnFilterScroll(event) {
     if (event.target instanceof Node && dataTableFilterMenuEl.contains(event.target)) return; // la lista de valores del propio menú
     const th = dataTableFilterMenuAnchor;
     const rect = th && th.isConnected ? th.getBoundingClientRect() : null;
-    if (!rect || rect.bottom < 0 || rect.top > document.documentElement.clientHeight) { closeColumnFilterMenu(); return; }
+    if (!rect || rect.bottom < 0 || rect.top > document.documentElement.clientHeight) { cancelColumnFilterMenu(); return; }
     placeColumnFilterMenu(dataTableFilterMenuEl, th, false);
 }
 function handleColumnFilterResize() {
-    if (!dataTableFilterMenuEl || !dataTableFilterMenuAnchor || !dataTableFilterMenuAnchor.isConnected) { closeColumnFilterMenu(); return; }
+    if (!dataTableFilterMenuEl || !dataTableFilterMenuAnchor || !dataTableFilterMenuAnchor.isConnected) { cancelColumnFilterMenu(); return; }
     placeColumnFilterMenu(dataTableFilterMenuEl, dataTableFilterMenuAnchor, false);
 }
 function handleColumnFilterOutsideClick(event) {
     if (dataTableFilterMenuEl && !dataTableFilterMenuEl.contains(event.target) && !event.target.closest('.data-table-col-filter-trigger')) {
+        // con cambios sin aplicar (modo «con Aceptar») un clic de afuera no los tira: no hace nada más que avisar dónde están los botones
+        if (typeof dataTableFilterMenuEl._pending === 'function' && dataTableFilterMenuEl._pending()) { event.preventDefault(); event.stopPropagation(); dataTableFilterMenuEl._flash(); return; }
         closeColumnFilterMenu();
     }
 }
@@ -6870,6 +6888,7 @@ function udmChainHtml(rows, opts) {
 
 function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
     const reopening = dataTableFilterMenuTableId === tableId && dataTableFilterMenuEl?.dataset.col === key;
+    if (dataTableFilterMenuEl && typeof dataTableFilterMenuEl._pending === 'function' && dataTableFilterMenuEl._pending()) { dataTableFilterMenuEl._flash(); return; } // hay cambios sin aplicar: primero Aceptar o Cancelar
     closeColumnFilterMenu();
     if (reopening) return; // clicking the same trigger again just closes it
 
@@ -6908,6 +6927,34 @@ function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
     const picks = () => state.columnFilters.get(key) || new Set();
     const canSendSelection = (set) => set.size <= SERVER_FILTER_MAX_VALUES || distinctValues.length - set.size <= SERVER_FILTER_MAX_VALUES;
     const rememberExcluded = (set) => { if (!sf) return; if (set.size > SERVER_FILTER_MAX_VALUES) sf.excl.set(key, distinctValues.filter((v) => !set.has(v))); else sf.excl.delete(key); };
+    // Aplicar al instante o con «Aceptar»: el menú siempre mueve el estado de la columna (state.columnFilters / columnRules) para que sus casillas y avisos se vean al momento, pero en el modo «con Aceptar» NO se manda a la tabla
+    // (ni al servidor) hasta el botón Aceptar; Cancelar, Esc o un cierre sin aceptar devuelven la columna a como estaba al abrir (snap).
+    const snap = {
+        picked: state.columnFilters.has(key) ? new Set(state.columnFilters.get(key)) : null,
+        rule: state.columnRules.has(key) ? { ...state.columnRules.get(key) } : null,
+        excl: sf && sf.excl.has(key) ? [...sf.excl.get(key)] : null,
+    };
+    let dirty = false;
+    function sameAsSnap() {
+        const picked = state.columnFilters.has(key) ? state.columnFilters.get(key) : null;
+        const samePicked = (!picked && !snap.picked) || (picked && snap.picked && picked.size === snap.picked.size && [...picked].every((v) => snap.picked.has(v)));
+        const rule = state.columnRules.has(key) ? state.columnRules.get(key) : null;
+        return !!samePicked && JSON.stringify(rule) === JSON.stringify(snap.rule);
+    }
+    function commitFilter() {
+        applyColumnValueFilters(tableId);
+        updateColumnFilterIndicator(th, state.columnFilters.has(key) || state.columnRules.has(key));
+    }
+    function changed() {
+        if (getFilterApplyMode() === 'ok') { dirty = !sameAsSnap(); refreshApplyBar(); return; }
+        commitFilter();
+    }
+    function discardFilter() {
+        if (snap.picked) state.columnFilters.set(key, snap.picked); else state.columnFilters.delete(key);
+        if (snap.rule) state.columnRules.set(key, snap.rule); else state.columnRules.delete(key);
+        if (sf) { if (snap.excl) sf.excl.set(key, snap.excl); else sf.excl.delete(key); }
+        dirty = false;
+    }
 
     const menu = document.createElement('div');
     menu.className = 'data-table-col-filter-menu';
@@ -7109,8 +7156,7 @@ function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
             state.columnRules.delete(key);
             if (current.size === shownValues.length) { state.columnFilters.delete(key); sf?.excl.delete(key); } // todo lo que se ofrece marcado = sin filtro en esta columna
             else { state.columnFilters.set(key, current); rememberExcluded(current); }
-            applyColumnValueFilters(tableId);
-            updateColumnFilterIndicator(th, state.columnFilters.has(key));
+            changed();
             syncAllCheckbox();
             refreshTextInfo();
         });
@@ -7170,8 +7216,7 @@ function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
                 if (next.size) {
                     if (state.columnRules.get(key)?.kind === 'text') state.columnRules.delete(key); // lo elegido manda; lo escrito solo sigue buscando
                     state.columnFilters.set(key, next);
-                    applyColumnValueFilters(tableId);
-                    updateColumnFilterIndicator(th, true);
+                    changed();
                 } else {
                     state.columnFilters.delete(key);
                     applyTextRule(); // sin elegidos, lo escrito vuelve a filtrar la tabla
@@ -7247,8 +7292,7 @@ function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
         } else if (state.columnRules.get(key)?.kind === 'range') {
             state.columnRules.delete(key);
         }
-        applyColumnValueFilters(tableId);
-        updateColumnFilterIndicator(th, state.columnFilters.has(key) || state.columnRules.has(key));
+        changed();
     }
     // Al salir de Desde–Hasta su regla se quita y las casillas vuelven a mostrar
     // lo que de verdad está aplicado.
@@ -7257,8 +7301,7 @@ function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
         const sel = currentSelection();
         checkboxes.forEach((cb, i) => { cb.checked = sel.has(shownValues[i]); });
         syncAllCheckbox();
-        applyColumnValueFilters(tableId);
-        updateColumnFilterIndicator(th, state.columnFilters.has(key) || state.columnRules.has(key));
+        changed();
     }
     showMode();
 
@@ -7272,8 +7315,7 @@ function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
         const active = searchMode !== 'range' && splitRuleTerms(text).length > 0 && !(listHidden && picks().size); // con casillas elegidas en una columna de demasiados valores, lo escrito solo busca
         if (active) state.columnRules.set(key, { kind: 'text', mode: searchMode, text: text.trim() });
         else if (state.columnRules.get(key)?.kind === 'text') state.columnRules.delete(key);
-        applyColumnValueFilters(tableId);
-        updateColumnFilterIndicator(th, state.columnFilters.has(key) || state.columnRules.has(key));
+        changed();
         const sel = currentSelection();
         checkboxes.forEach((cb, i) => { cb.checked = sel.has(shownValues[i]); });
         syncAllCheckbox();
@@ -7337,8 +7379,7 @@ function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
         sf?.excl.delete(key);
         if (allCheckbox.checked) state.columnFilters.delete(key);
         else state.columnFilters.set(key, new Set());
-        applyColumnValueFilters(tableId);
-        updateColumnFilterIndicator(th, state.columnFilters.has(key) || state.columnRules.has(key));
+        changed();
         const sel = currentSelection();
         checkboxes.forEach((cb, i) => { cb.checked = sel.has(shownValues[i]); });
         syncAllCheckbox();
@@ -7349,6 +7390,73 @@ function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
     searchInputChanged();
     refreshPicked();
     scheduleCandidates(0); // si ya había algo escrito, la lista de lo que coincide sale de inmediato
+
+    // Pie del menú: «Aplicar con Aceptar» (interruptor que se recuerda) y, en ese modo, Cancelar y Aceptar. El pie queda pegado abajo aunque el menú se desplace.
+    const footer = document.createElement('div');
+    footer.className = 'data-table-col-filter-footer';
+    const modeLabel = document.createElement('label');
+    modeLabel.className = 'data-table-col-filter-applymode';
+    modeLabel.dataset.helpKey = 'tabla_filterApplyMode';
+    modeLabel.title = t('main.filterApplyModeTip');
+    const modeCb = document.createElement('input');
+    modeCb.type = 'checkbox';
+    modeCb.checked = getFilterApplyMode() === 'ok';
+    const modeText = document.createElement('span');
+    modeText.textContent = t('main.filterApplyMode');
+    modeLabel.append(modeCb, modeText);
+    const actions = document.createElement('div');
+    actions.className = 'data-table-col-filter-actions';
+    const cancelBtn = document.createElement('button');
+    cancelBtn.type = 'button';
+    cancelBtn.className = 'is-cancel';
+    cancelBtn.dataset.helpKey = 'tabla_filterApplyCancel';
+    cancelBtn.textContent = t('main.filterApplyCancel');
+    const okBtn = document.createElement('button');
+    okBtn.type = 'button';
+    okBtn.className = 'is-ok';
+    okBtn.dataset.helpKey = 'tabla_filterApplyOk';
+    okBtn.textContent = t('main.filterApplyOk');
+    actions.append(cancelBtn, okBtn);
+    footer.append(modeLabel, actions);
+    menu.appendChild(footer);
+    function refreshApplyBar() {
+        const manual = getFilterApplyMode() === 'ok';
+        actions.hidden = !manual;
+        menu.classList.toggle('is-pending', manual && dirty);
+        okBtn.title = t(manual && dirty ? 'main.filterApplyOkTipDirty' : 'main.filterApplyOkTip');
+    }
+    modeCb.addEventListener('change', () => {
+        const toManual = modeCb.checked;
+        if (!toManual && dirty) { commitFilter(); dirty = false; } // volver a «al instante» con cosas marcadas: se aplican
+        setFilterApplyMode(toManual ? 'ok' : 'now');
+        refreshApplyBar();
+    });
+    okBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (dirty) commitFilter();
+        dirty = false;
+        closeColumnFilterMenu();
+    });
+    cancelBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        cancelColumnFilterMenu();
+    });
+    // Enter en el menú = Aceptar (solo en el modo «con Aceptar» y sin estar sobre un botón)
+    menu.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' || getFilterApplyMode() !== 'ok' || event.target.closest('button') || event.isComposing) return;
+        event.preventDefault();
+        okBtn.click();
+    });
+    menu._pending = () => dirty && getFilterApplyMode() === 'ok';
+    menu._discard = () => { if (dirty) discardFilter(); };
+    menu._flash = () => {
+        footer.classList.remove('is-flash');
+        void footer.offsetWidth; // reinicia la animación si se vuelve a tocar afuera
+        footer.classList.add('is-flash');
+        okBtn.focus();
+        showToast(t('main.filterApplyPending'), 'info');
+    };
+    refreshApplyBar();
 
     document.body.appendChild(menu);
     menu.classList.add('has-resize-grip'); // su relleno de abajo (la esquina de ampliar) cuenta para saber si cabe
@@ -7365,7 +7473,7 @@ function openColumnFilterMenu(th, tableId, key, listsLoaded = false) {
     }, 0);
 }
 document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && dataTableFilterMenuEl) closeColumnFilterMenu();
+    if (event.key === 'Escape' && dataTableFilterMenuEl) cancelColumnFilterMenu();
 });
 
 // One small trigger per header, separate from the sortable header text

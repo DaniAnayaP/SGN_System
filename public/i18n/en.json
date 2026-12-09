@@ -2423,6 +2423,13 @@
     "filterPickedOne": "1 value picked",
     "filterPickedMany": "{count} values picked",
     "filterPickedClear": "Clear",
+    "filterApplyMode": "Apply with OK",
+    "filterApplyModeTip": "When on, what you tick or type in this filter is applied to the table only when you press OK. When off it applies instantly, as usual.",
+    "filterApplyOk": "OK",
+    "filterApplyCancel": "Cancel",
+    "filterApplyOkTip": "Apply the filter and close",
+    "filterApplyOkTipDirty": "Apply your filter changes and close",
+    "filterApplyPending": "You have filter changes that are not applied: press OK to apply them or Cancel to discard them.",
     "filterTooMany": "Too many boxes at once (at most 400 checked or 400 unchecked). Type what you are looking for to narrow the list.",
     "ruleTermsOr": "or",
     "ruleTermRemove": "Remove {term}",
@@ -18037,6 +18044,18 @@
     "tabla_filterPickedClear": {
       "what": "Removes all the values you ticked in this column. The table goes back to using only what is typed in the box (if nothing is typed, everything shows).",
       "example": "you ticked three values and no longer want them: you tap Remove."
+    },
+    "tabla_filterApplyMode": {
+      "what": "Chooses when this column's filter is applied. Off (as always), every tick or letter you type changes the table instantly. On, you can tick and type at your own pace and the table only changes when you press OK. It is remembered for you and applies to every table.",
+      "example": "you want 5 of 40 values: turn on \"Apply with OK\", tick the 5 without the table moving, then press OK."
+    },
+    "tabla_filterApplyOk": {
+      "what": "Applies to the table what you ticked or typed in this filter and closes the menu. It only shows with \"Apply with OK\" on. The Enter key does the same.",
+      "example": "you ticked three values: press OK and the table shows only those rows."
+    },
+    "tabla_filterApplyCancel": {
+      "what": "Discards what you ticked or typed since you opened this filter and closes it: the table stays as it was. The Esc key does the same. It only shows with \"Apply with OK\" on.",
+      "example": "you ticked values by mistake: press Cancel and the filter stays as before."
     },
     "tabla_filterRuleLine": {
       "what": "Sums up the filter that is on, with what you typed and how many rows meet it today.",

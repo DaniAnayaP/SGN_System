@@ -5400,6 +5400,21 @@ th.data-table-group-band-draggable:active{ cursor: grabbing; }
 .data-table-col-filter-picked[hidden]{ display: none; }
 .data-table-col-filter-picked button{ border: 0; background: none; color: var(--color-accent, #6d3fc0); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; padding: 0 0.3rem; }
 .data-table-col-filter-list.is-loading{ opacity: 0.55; }
+/* Aplicar con «Aceptar» (Daniel, 2026-12-09): el pie del menú de filtro de columna. El interruptor se recuerda por persona; con él encendido salen Cancelar y Aceptar, y la tabla solo cambia al pulsar Aceptar.
+   El pie queda pegado abajo aunque el menú (o la lista) se desplace. Con cambios sin aplicar, Aceptar se llena de color y, si se toca afuera, el pie parpadea una vez en vez de cerrar el menú. */
+.data-table-col-filter-footer{ position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 0.6rem; margin-top: 0.4rem; padding: 0.4rem 0.6rem 0.1rem; border-top: 1px solid var(--color-border); background-color: var(--color-surface); border-radius: 0 0 0.5rem 0.5rem; }
+.data-table-col-filter-applymode{ display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.72rem; font-weight: 600; color: var(--color-text-secondary); cursor: pointer; }
+.data-table-col-filter-applymode input{ margin: 0; accent-color: var(--color-accent, #6d3fc0); }
+.data-table-col-filter-actions{ display: inline-flex; gap: 0.35rem; margin-left: auto; }
+.data-table-col-filter-actions[hidden]{ display: none; }
+.data-table-col-filter-actions button{ font: inherit; font-size: 0.72rem; font-weight: 700; padding: 0.25rem 0.75rem; border-radius: 999px; border: 1px solid var(--color-border); background-color: var(--color-surface); color: var(--color-text-primary); cursor: pointer; }
+.data-table-col-filter-actions button:hover{ border-color: var(--color-accent, #6d3fc0); }
+.data-table-col-filter-actions button.is-ok{ border-color: var(--color-accent, #6d3fc0); color: var(--color-accent, #6d3fc0); }
+.data-table-col-filter-menu.is-pending .data-table-col-filter-actions button.is-ok{ background-color: var(--color-accent, #6d3fc0); color: var(--color-accent-text, #fff); }
+.data-table-col-filter-actions button:focus-visible{ outline: 2px solid var(--color-accent, #6d3fc0); outline-offset: 2px; }
+.data-table-col-filter-footer.is-flash{ animation: colFilterFooterFlash 0.7s ease 1; }
+@keyframes colFilterFooterFlash{ 0%, 100%{ box-shadow: none; } 30%{ box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent, #6d3fc0) 55%, transparent); } }
+@media (prefers-reduced-motion: reduce){ .data-table-col-filter-footer.is-flash{ animation: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent, #6d3fc0) 55%, transparent); } }
 .data-table-search-rule[hidden],
 .data-table-term-chips[hidden]{
     display: none;

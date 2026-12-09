@@ -2422,6 +2422,13 @@
     "filterPickedOne": "1 valor elegido",
     "filterPickedMany": "{count} valores elegidos",
     "filterPickedClear": "Quitar",
+    "filterApplyMode": "Aplicar con Aceptar",
+    "filterApplyModeTip": "Si lo activas, lo que marques o escribas en este filtro se aplica a la tabla hasta que pulses Aceptar. Apagado, se aplica al instante, como siempre.",
+    "filterApplyOk": "Aceptar",
+    "filterApplyCancel": "Cancelar",
+    "filterApplyOkTip": "Aplicar el filtro y cerrar",
+    "filterApplyOkTipDirty": "Aplicar tus cambios al filtro y cerrar",
+    "filterApplyPending": "Tienes cambios sin aplicar en el filtro: pulsa Aceptar para aplicarlos o Cancelar para descartarlos.",
     "filterTooMany": "Son demasiadas casillas a la vez (máximo 400 marcadas o 400 sin marcar). Escribe lo buscado para acotar la lista.",
     "ruleTermsOr": "o",
     "ruleTermRemove": "Quitar {term}",
@@ -18037,6 +18044,18 @@
     "tabla_filterPickedClear": {
       "what": "Quita todos los valores que marcaste en esta columna. La tabla vuelve a usar solo lo que esté escrito en la caja (si no hay nada escrito, se ve todo).",
       "example": "marcaste tres valores y ya no los quieres: tocas Quitar."
+    },
+    "tabla_filterApplyMode": {
+      "what": "Elige cuándo se aplica el filtro de esta columna. Apagado (como siempre), cada casilla o cada letra que escribes cambia la tabla al instante. Encendido, puedes marcar y escribir con calma y la tabla solo cambia cuando pulsas Aceptar. Se recuerda para ti y vale para todas las tablas.",
+      "example": "quieres ver 5 de 40 valores: enciendes «Aplicar con Aceptar», marcas los 5 sin que la tabla se mueva y al final pulsas Aceptar."
+    },
+    "tabla_filterApplyOk": {
+      "what": "Aplica a la tabla lo que marcaste o escribiste en este filtro y cierra el menú. Solo sale con «Aplicar con Aceptar» encendido. También funciona con la tecla Enter.",
+      "example": "marcaste tres valores: pulsas Aceptar y la tabla muestra solo esos renglones."
+    },
+    "tabla_filterApplyCancel": {
+      "what": "Descarta lo que marcaste o escribiste desde que abriste este filtro y lo cierra: la tabla se queda como estaba. También funciona con la tecla Esc. Solo sale con «Aplicar con Aceptar» encendido.",
+      "example": "marcaste valores por error: pulsas Cancelar y el filtro queda como antes."
     },
     "tabla_filterRuleLine": {
       "what": "Resume el filtro que está puesto con lo que escribiste y cuántos renglones lo cumplen hoy.",
