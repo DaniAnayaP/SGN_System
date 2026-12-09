@@ -379,7 +379,7 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     if (supportKind === 'auto') supportKind = monthOf.some(Boolean) ? 'days' : 'none';
     const hasSupport = supportKind !== 'none';
     const brand = meta.brand || null; // el logo y el nombre de la compañía arriba de la hoja «Datos» (cuando la personalización lo pide)
-    const classBands = fmt.cband === true ? classBandsOf(columns, (c) => c.cls, (c) => CLASS_PALETTE[Number.isInteger(c.color) ? c.color : 0]) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
+    const classBands = fmt.cband !== false ? classBandsOf(columns, (c) => c.cls, (c) => CLASS_PALETTE[Number.isInteger(c.color) ? c.color : 0]) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
     const headerRow = (hasSupport ? 2 : 1) + (classBands.length ? 1 : 0) + (brand ? xlsxBrand.rowsAbove(brand) : 0);
     const logo = xlsxBrand.prepareLogo(wb, brand);
 

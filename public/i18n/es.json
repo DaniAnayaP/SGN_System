@@ -18395,8 +18395,8 @@
       "example": "marcas Filtro automático y en Excel puedes filtrar sin hacer nada más."
     },
     "tabla_dl_chk_cband": {
-      "what": "Pone en el Excel, arriba de los títulos, un renglón con el nombre de cada clasificación (la franja de colores de la pantalla), combinado por tramo de columnas. Va apagado porque ese renglón extra estorba si el archivo se vuelve a cargar o se usa como tabla dinámica.",
-      "example": "marcas Franja de clasificación y el Excel trae «Datos búsqueda» sobre sus columnas, con el color de la pantalla."
+      "what": "Pone en el Excel, arriba de los títulos, un renglón con el nombre de cada clasificación (la franja de colores de la pantalla), combinado por tramo de columnas. Viene marcada; apágala si vas a volver a cargar el archivo o a usarlo como tabla dinámica, porque ese renglón extra estorba.",
+      "example": "con Franja de clasificación marcada el Excel trae «Datos búsqueda» sobre sus columnas, con el color de la pantalla."
     },
     "tabla_dl_chk_keyFill": {
       "what": "Pinta de color lila la columna llave (la primera) en el Excel de un registro, para distinguirla.",

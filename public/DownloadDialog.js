@@ -7,7 +7,7 @@
     const LAST_KEY = 'sgn_dl_last';
     // La de fábrica «Como siempre» (la misma de downloadPresets.js)
     const FACTORY = {
-        v: 1, title: '', date: true, logo: true, brand: false, general: true, kpis: true, fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true, titleInk: null, bodyInk: null, zebra: null, cw: 'content', keyFill: true, freeze: true, frozenHeader: true, cband: false,
+        v: 1, title: '', date: true, logo: true, brand: false, general: true, kpis: true, fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true, titleInk: null, bodyInk: null, zebra: null, cw: 'content', keyFill: true, freeze: true, frozenHeader: true, cband: true,
         dec: 'screen', miles: null, neg: 'normal', empty: 'dash', sep: ',', enc: 'bom', csvTitle: false, orient: 'v', paper: 'carta', foot: false, lines: [],
     };
     const FILLS = [['#9a3cc2', 'dlFillPurple'], ['#2f6fb0', 'dlFillBlue'], ['#2b8456', 'dlFillGreen'], ['#6b7280', 'dlFillGray'], [null, 'dlFillNone']];

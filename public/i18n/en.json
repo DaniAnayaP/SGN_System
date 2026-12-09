@@ -18395,8 +18395,8 @@
       "example": "you tick Auto filter and in Excel you can filter with nothing else to do."
     },
     "tabla_dl_chk_cband": {
-      "what": "Adds a row above the titles in the Excel with the name of each classification (the colored strip on screen), merged across its run of columns. It is off by default because that extra row gets in the way if the file is loaded again or used as a pivot table.",
-      "example": "you tick Classification band and the Excel shows «Search data» above its columns, in the screen color."
+      "what": "Adds a row above the titles in the Excel with the name of each classification (the colored strip on screen), merged across its run of columns. It comes ticked; untick it if you will load the file again or use it as a pivot table, because that extra row gets in the way.",
+      "example": "with Classification band ticked the Excel shows «Search data» above its columns, in the screen color."
     },
     "tabla_dl_chk_keyFill": {
       "what": "Paints the key column (the first one) lilac in a registry's Excel file, to tell it apart.",

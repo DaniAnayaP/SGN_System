@@ -100,7 +100,7 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
     }
     const head0 = preset && preset.header ? preset.header : null; // el encabezado de la personalización (sin ella, el de siempre)
     const titleRows = brand ? xlsxBrand.rowsAbove(brand) : (preset && preset.title ? 1 : 0); // renglones arriba del encabezado: la marca de la compañía (con su título) o solo el título de la personalización
-    const classBands = preset && preset.cband === true ? flexExcel.classBandsOf(columns, (c) => c.clsName || c.cls, (c) => c.ccolor) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
+    const classBands = !preset || preset.cband !== false ? flexExcel.classBandsOf(columns, (c) => c.clsName || c.cls, (c) => c.ccolor) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
     const bandRows = classBands.length ? 1 : 0;
     const dateAt = fmts.map(isDateFormat);
     // qué se escribe en la celda sin dato de cada columna (undefined = se deja vacía) y cuáles guiones van a la derecha (como los números de su columna, cuando la columna no trae alineación propia)

@@ -40,7 +40,7 @@ const FACTORY = Object.freeze({
     title: '', date: true, logo: true, brand: false, general: true, kpis: true,
     fill: '#9a3cc2', ink: '#ffffff', bold: true, filter: true,
     titleInk: null, bodyInk: null, zebra: null, cw: 'content', // colores y ancho de columnas (Daniel, 2026-11-30): null = como siempre
-    keyFill: true, freeze: true, frozenHeader: true, cband: false, // cband: la franja de clasificación sobre el encabezado del Excel (Daniel, 2026-12-09); apagada: un renglón extra estorba si el archivo se vuelve a cargar o a usar como tabla
+    keyFill: true, freeze: true, frozenHeader: true, cband: true, // cband: la franja de clasificación sobre el encabezado del Excel de Análisis y de tablas libres (Daniel, 2026-12-09: «sigue sin bajar» → encendida por omisión); quien no la quiere la apaga: un renglón extra estorba si el archivo se vuelve a cargar o a usar como tabla
     dec: 'screen', miles: null, neg: 'normal', empty: 'dash', // empty: las celdas sin dato del Excel de Análisis ('dash' = «—» como la pantalla, 'blank' = vacías, 'zero' = 0 en las columnas de números); miles: null = como siempre (cada tabla con lo suyo: unas ya traen coma de miles y otras no), true = con coma, false = sin coma
     sep: ',', enc: 'bom', csvTitle: false,
     orient: 'v', paper: 'carta', foot: false,
