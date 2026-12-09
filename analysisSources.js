@@ -322,4 +322,4 @@ function upgradeStoredKeys() {
     return n;
 }
 
-module.exports = { periodOfValueName, liveOptions, renameLive, liveUsers, refreshCached, warmUp, startBackground, upgradeDesign, upgradeAnalysis, upgradeStoredKeys, DIMS, periodColKey, periodOfColKey, isFlex, describe, loadTable, clearCache, distinctValues };
+module.exports = { signature: signatureOf, periodOfValueName, liveOptions, renameLive, liveUsers, refreshCached, warmUp, startBackground, upgradeDesign, upgradeAnalysis, upgradeStoredKeys, DIMS, periodColKey, periodOfColKey, isFlex, describe, loadTable, clearCache, distinctValues };

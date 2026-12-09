@@ -9895,7 +9895,34 @@ app.get('/api/business/manual-analyses/:id/extractions/:eid/data', requireAuth, 
 const AN_LIVE_LIMIT = 5000;
 // El Análisis armado con el diseño y los datos de hoy: { built, design } o { error, field, status }. Lo armado se recuerda unos segundos: filtrar, ordenar y los totales (reuse) lo reutilizan; abrir o «Actualizar» siempre arma de nuevo.
 const anBuiltCache = new Map();
-const AN_BUILT_TTL = 20000;
+const AN_BUILT_TTL = 20000; // los diseños anteriores (sin firma de datos) se recuerdan solo estos segundos
+// Daniel, 2026-12-09 («¿por qué al seleccionar un filtro tarda mucho?»): con 118 mil renglones, armar de nuevo el análisis pasados 20 segundos hacía lento el filtro. Un diseño nuevo se recuerda mientras NO cambien los datos de los que se arma
+// (la firma: lo mismo que ya usa analysisSources para saber si un archivo cambió, más los análisis de origen y la relación de sitios) y hasta AN_BUILT_MAX_AGE; abrir y «Actualizar» siempre arman de nuevo.
+const AN_BUILT_MAX_AGE = 15 * 60 * 1000;
+const AN_SLOW_BUILD_MS = 1500;
+// Lo que cambia cuando cambian los datos de los que se arma el diseño (sin contar el diseño mismo, que ya va en la llave): cada archivo (su firma), cada análisis de origen (su diseño, el estado de su versión y, a su vez, lo de sus datos) y, si lleva «Sitio Sistema», la relación de sitios.
+function anSourcesSignature(req, design, depth = 0) {
+    const { clientId, isTestAccount } = req.user;
+    const regs = regClientRegistries(clientId, isTestAccount);
+    const keys = new Set([design.baseRegistry, ...(design.registries || []), ...(design.baseFiles || []).map((f) => f.registry), ...(design.columns || []).map((c) => c.registry)].filter(Boolean));
+    const parts = [];
+    [...keys].sort().forEach((key) => {
+        if (key === analysisList.LIST_KEY) return; // la lista propia: su número de cambio (rev) ya va en el diseño
+        if (analysisLinks.isKey(key)) {
+            const p = analysisLinks.parseKey(key);
+            const origin = p ? getAnalysis(p.id, clientId, isTestAccount) : null;
+            if (!origin) { parts.push(`${key}=-`); return; }
+            const originDesign = manualAnalyses.normalizeDesign(origin.design, anRegistryKeys(req)).design || origin.design || {};
+            const version = p.eid ? getExtraction(p.eid, p.id) : null;
+            parts.push(`${key}=${JSON.stringify(originDesign)}#${version ? version.status : ''}#${depth < analysisLinks.MAX_CHAIN ? anSourcesSignature(req, originDesign, depth + 1) : 'hondo'}`);
+            return;
+        }
+        const reg = regs.find((r) => r.key === key);
+        parts.push(`${key}=${reg ? analysisSources.signature(clientId, isTestAccount, reg) : '-'}`);
+    });
+    if (design.siteSystem) parts.push(`sitios=${JSON.stringify([listSites(clientId, isTestAccount).map((s) => s.code), listSiteAliases(clientId, isTestAccount).map((a) => [a.id, a.siteCode, a.aliasKey])])}`);
+    return parts.join('|');
+}
 // stack (solo con columnas «De otro análisis»): los análisis que se están armando, el primero el de más arriba; sirve para no dar vueltas ni pasar de 3 análisis encadenados.
 function anLiveBuilt(req, analysis, { reuse = false, stack = null } = {}) {
     const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
@@ -9903,7 +9930,19 @@ function anLiveBuilt(req, analysis, { reuse = false, stack = null } = {}) {
     const design = checked.design;
     const { clientId, isTestAccount } = req.user;
     const cacheKey = `${clientId}|${isTestAccount ? 1 : 0}|${analysis.id}|${JSON.stringify(design)}`;
-    if (reuse) { const hit = anBuiltCache.get(cacheKey); if (hit && Date.now() - hit.at < AN_BUILT_TTL) return hit.value; }
+    let signature = null; // null = sin firma de datos (diseño anterior o no se pudo calcular): solo el recuerdo corto de siempre
+    if (manualAnalyses.isV2(design)) { try { signature = anSourcesSignature(req, design); } catch (err) { signature = null; } }
+    if (reuse) {
+        const hit = anBuiltCache.get(cacheKey);
+        if (hit) {
+            const age = Date.now() - hit.at;
+            const valid = signature !== null && hit.signature !== null ? hit.signature === signature && age < AN_BUILT_MAX_AGE : age < AN_BUILT_TTL;
+            if (valid) { anBuiltCache.delete(cacheKey); anBuiltCache.set(cacheKey, hit); return hit.value; } // el que se usa pasa al final: el que se suelta primero es el que hace más que no se abre
+        }
+    }
+    const startedAt = Date.now();
+    // con firma, lo que se arma ahora se va a recordar hasta 15 minutos: los análisis de origen se arman de nuevo (sin su recuerdo de 20 segundos) para no guardar algo viejo con una firma nueva
+    if (signature !== null) reuse = false;
     let built;
     if (manualAnalyses.isV2(design)) {
         const bad = anCheckDesign(req, design, analysis.id);
@@ -9920,7 +9959,10 @@ function anLiveBuilt(req, analysis, { reuse = false, stack = null } = {}) {
         built = manualAnalyses.buildExtraction(design, sources, { maxRows: Infinity });
     }
     const value = { built, design };
-    anBuiltCache.set(cacheKey, { at: Date.now(), value });
+    const tookMs = Date.now() - startedAt;
+    if (tookMs >= AN_SLOW_BUILD_MS) console.log(`[análisis] «${analysis.name}» (id ${analysis.id}) se armó en ${(tookMs / 1000).toFixed(1)} s: ${built.rows.length} renglones × ${built.columns.length} columnas`);
+    anBuiltCache.delete(cacheKey);
+    anBuiltCache.set(cacheKey, { at: Date.now(), value, signature });
     while (anBuiltCache.size > 3) anBuiltCache.delete(anBuiltCache.keys().next().value);
     return value;
 }
