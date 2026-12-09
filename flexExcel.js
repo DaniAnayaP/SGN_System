@@ -133,6 +133,13 @@ function cleanFormat(raw) {
         const bd = DL.bdOf(cbRaw[n], { cls: true });
         if (key && bd) out.classBd[key] = bd.clear ? { clear: true } : { t: bd.t, b: bd.b, l: bd.l, r: bd.r, i: bd.i, st: bd.st, co: bd.co };
     });
+    // La LETRA de la franja de cada clasificación (Daniel, 2026-12-09): { nombre sin acentos → #rrggbb }; sin entrada = automática (blanca u oscura según el color de la franja)
+    out.classTx = {};
+    const txRaw = r.classTx && typeof r.classTx === 'object' && !Array.isArray(r.classTx) ? r.classTx : {};
+    Object.keys(txRaw).slice(0, 200).forEach((n) => {
+        const key = classFold(n); const hex = String(txRaw[n] == null ? '' : txRaw[n]);
+        if (key && /^#[0-9a-fA-F]{6}$/.test(hex)) out.classTx[key] = hex.toLowerCase();
+    });
     out.widths = 'auto';
     out.columns = {};
     const cols = r.columns && typeof r.columns === 'object' ? r.columns : {};
@@ -152,6 +159,14 @@ function setClassBorders(savedFormat, name, rawBd) {
     if (key && bd) full.classBd[key] = bd; else delete full.classBd[key];
     const format = cleanFormat(full);
     return { format, key, bd: format.classBd[key] || null };
+}
+// La letra de la franja de UNA clasificación: se guarda con el formato del registro. hex vacío/inválido = automática. Devuelve { format (revisado, para guardar), key, tc (lo que quedó o null) }.
+function setClassText(savedFormat, name, hex) {
+    const full = mergeFormat(savedFormat);
+    const key = classFold(name);
+    if (key && /^#[0-9a-fA-F]{6}$/.test(String(hex || ''))) full.classTx[key] = String(hex).toLowerCase(); else delete full.classTx[key];
+    const format = cleanFormat(full);
+    return { format, key, tc: format.classTx[key] || null };
 }
 // El formato que se ve en la PANTALLA (Daniel, 2026-11-26, «menú en el encabezado»): solo lo que la persona dejó guardado para cada columna (las columnas se emparejan por el nombre sin mayúsculas ni acentos, como en el Excel).
 // Lo automático del Excel (montos como Moneda, fechas como Fecha corta, llave en lila) no se aplica en pantalla: así la tabla no cambia sola. Devuelve un arreglo del mismo largo que `columns`, con null donde no hay formato.
@@ -379,7 +394,7 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     if (supportKind === 'auto') supportKind = monthOf.some(Boolean) ? 'days' : 'none';
     const hasSupport = supportKind !== 'none';
     const brand = meta.brand || null; // el logo y el nombre de la compañía arriba de la hoja «Datos» (cuando la personalización lo pide)
-    const classBands = fmt.cband !== false ? classBandsOf(columns, (c) => c.cls, (c) => CLASS_PALETTE[Number.isInteger(c.color) ? c.color : 0]) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
+    const classBands = fmt.cband !== false ? classBandsOf(columns, (c) => c.cls, (c) => CLASS_PALETTE[Number.isInteger(c.color) ? c.color : 0], (c) => (fmt.classTx || {})[classFold(c.cls)] || null) : []; // la franja de clasificación sobre el encabezado (apagada por omisión)
     const headerRow = (hasSupport ? 2 : 1) + (classBands.length ? 1 : 0) + (brand ? xlsxBrand.rowsAbove(brand) : 0);
     const logo = xlsxBrand.prepareLogo(wb, brand);
 
@@ -535,4 +550,4 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     await wb.commit();
 }
 
-module.exports = { DEFAULTS, setClassBorders, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, cleanClassFormat, mergeFormat, columnKey, screenFormats, typesOf, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, classBandsOf, writeClassBand, writeWorkbook, addTotalsRow, daysInMonth, effectiveColumns };
+module.exports = { DEFAULTS, setClassBorders, setClassText, classFold, FONTS, NUMBER_FORMATS, CURRENCIES, cleanFormat, cleanColumnFormat, cleanClassFormat, mergeFormat, columnKey, screenFormats, typesOf, setColumnFormat, renameColumnFormat, numFmtOf, styleOf, headerAlignment, classBandsOf, writeClassBand, writeWorkbook, addTotalsRow, daysInMonth, effectiveColumns };

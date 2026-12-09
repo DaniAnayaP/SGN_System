@@ -7845,6 +7845,7 @@
     "fmtLookClsTitle": "Colors and borders of the classification “{name}”",
     "fmtOpenClassLook": "Colors and borders of the classification “{name}”",
     "fmtLookClsNote": "Applies to its {n} columns and to everyone who sees the analysis. The border belongs to the whole block.",
+    "fmtLookRegNote": "Applies to its {n} columns and to everyone who sees the record. The border belongs to the whole block.",
     "fmtLookTitle": "Classification colors",
     "fmtLookColor": "Color",
     "fmtLookInk": "Text",
@@ -19492,6 +19493,10 @@
     "regFormatoClaseLook": {
       "what": "The colors and borders of a whole classification, from its band. «Color» changes the classification color (its band and the dot you see in the classification picker); «Text» changes only the color of the name on the band, and on «Automatic» it uses the classification color. Further down are the borders of the whole block. Whatever you tick in «Also apply to» receives the same changes. It is saved for everyone who sees the analysis and goes the same way to Excel.",
       "example": "Band «GBT» › ⋮ › Text › white"
+    },
+    "regFormatoClaseRegLook": {
+      "what": "The colors and borders of a whole classification, from its band. «Color» changes the classification color in every upload (its band and the dot in the classification picker; here they are the six in the palette); «Text» changes only the color of the name on the band, and on «Automatic» it uses the classification color. Further down are the borders of the whole block. Whatever you tick in «Also apply to» receives the same changes. It is saved for everyone who sees the record and goes the same way to Excel.",
+      "example": "Band «Hospital total» › ⋮ › Color › green"
     },
     "flexFormato_look": {
       "what": "The classification color and the text color of its band.",

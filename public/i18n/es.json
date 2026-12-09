@@ -7844,6 +7844,7 @@
     "fmtLookClsTitle": "Colores y bordes de la clasificación «{name}»",
     "fmtOpenClassLook": "Colores y bordes de la clasificación «{name}»",
     "fmtLookClsNote": "Vale para sus {n} columnas y para todos los que ven el análisis. El borde es del bloque completo.",
+    "fmtLookRegNote": "Vale para sus {n} columnas y para todos los que ven el registro. El borde es del bloque completo.",
     "fmtLookTitle": "Colores de la clasificación",
     "fmtLookColor": "Color",
     "fmtLookInk": "Letra",
@@ -19492,6 +19493,10 @@
     "regFormatoClaseLook": {
       "what": "Los colores y los bordes de toda una clasificación, desde su franja. «Color» cambia el color de la clasificación (su franja y el punto que ves en el selector de clasificación); «Letra» cambia solo el color del nombre en la franja, y en «Automática» usa el mismo color de la clasificación. Más abajo están los bordes del bloque completo. Lo que marques en «Aplicar también a» recibe lo mismo que cambies. Se guarda para todos los que ven el análisis y baja así al Excel.",
       "example": "Franja «GBT» › ⋮ › Letra › blanca"
+    },
+    "regFormatoClaseRegLook": {
+      "what": "Los colores y los bordes de toda una clasificación, desde su franja. «Color» cambia el color de la clasificación en todas las cargas (su franja y el punto del selector de clasificación; aquí son los seis de la paleta); «Letra» cambia solo el color del nombre en la franja, y en «Automática» usa el mismo color de la clasificación. Más abajo están los bordes del bloque completo. Lo que marques en «Aplicar también a» recibe lo mismo que cambies. Se guarda para todos los que ven el registro y baja así al Excel.",
+      "example": "Franja «Total de Hospital» › ⋮ › Color › verde"
     },
     "flexFormato_look": {
       "what": "El color de la clasificación y el color de la letra de su franja.",

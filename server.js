@@ -8635,6 +8635,13 @@ function regColumnUsage(req, registry, col, lang) {
         return flexApi.classFormatRoute(req, res, registry);
     });
 });
+// El COLOR y la LETRA de una clasificación de un registro de tabla libre (el ⋮ de su franja; Daniel, 2026-12-09): ver flexRegistryApi.classLookRoute.
+app.put('/api/business/manual-registries/:key/format/class-look', requireAuth, (req, res) => {
+    const registry = regRegistry(req, res);
+    if (!registry) return;
+    if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El color de la clasificación es de los registros de tabla libre.' });
+    return flexApi.classLookRoute(req, res, registry);
+});
 // «Columnas del registro» (Daniel, 2026-11-26): la lista de columnas que ya existen en un registro de tabla libre y el cambio de su nombre (solo valores con día y hora) y su clasificación, para todas las cargas.
 ['get', 'put'].forEach((method) => {
     app[method]('/api/business/manual-registries/:key/columns', requireAuth, (req, res) => {

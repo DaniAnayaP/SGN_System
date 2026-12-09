@@ -405,9 +405,9 @@ function ensureEmpty(tableId, span) {
 // Un registro de tabla libre trae sus columnas del servidor (las de su Excel, en su orden, cada una con su papel); los demás tienen las de siempre.
 const isFlex = (body) => !!(body && Array.isArray(body.columns));
 const FLEX_GROUPS = { key: 'main.regGroupKey', data: 'main.regGroupData', value: 'main.regGroupNew', load: 'main.regGroupLoad' };
-const flexColumns = (body) => { st.classGroups = new Map(); return body.columns.map((c) => {
+const flexColumns = (body) => { st.classGroups = new Map(); st.classText = body.classText && typeof body.classText === 'object' ? { ...body.classText } : {}; return body.columns.map((c) => {
     let groupTable;
-    if (c.cls) { groupTable = `regcls:${c.cls.toLowerCase().replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, CLASS_COLORS[c.color] || CLASS_COLORS[0]); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }
+    if (c.cls) { groupTable = `regcls:${c.cls.toLowerCase().replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, CLASS_COLORS[c.color] || CLASS_COLORS[0], st.classText[foldClassName(c.cls)] || null); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }
     return { col: c.key, group: FLEX_GROUPS[c.group] || FLEX_GROUPS.data, groupTable, label: c.label, cls: c.num ? 'col-num' : '' };
 }); };
 const tzOffset = () => new Date().getTimezoneOffset(); // minutos que la hora de quien mira va detrás de UTC: las etiquetas de día y hora de las cargas salen en su hora
@@ -456,6 +456,37 @@ function saveClassBorders(name, bd) {
         } catch (err) { Dashboard.showToast(t('main.fmtSaveError'), 'error'); }
     }, 350));
 }
+// ---- el COLOR y la LETRA de cada clasificación (Daniel, 2026-12-09, «hazlo también en Registros Información»): desde el ⋮ de su franja. El color (de la paleta) va en las columnas de todas las cargas; la letra se guarda con el formato del registro ----
+const clsLookTimers = new Map();
+function saveClassLook(name, patch) {
+    const key = foldClassName(name);
+    const prev = clsLookTimers.get(key);
+    if (prev) clearTimeout(prev.timer);
+    const merged = { ...((prev && prev.patch) || {}), ...patch }; // varios cambios seguidos (color y letra) viajan juntos
+    clsLookTimers.set(key, { patch: merged, timer: setTimeout(async () => {
+        clsLookTimers.delete(key);
+        try {
+            const res = await fetch(`${API}/${encodeURIComponent(st.key)}/format/class-look`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, ...merged }) });
+            if (!res.ok) throw new Error('save failed');
+        } catch (err) { Dashboard.showToast(t('main.fmtSaveError'), 'error'); }
+    }, 350) });
+}
+// pone el color y/o la letra en lo que ya está en pantalla (columnas, lista de clasificaciones, franja) sin volver a leer el registro
+function setClassLookLocal(name, patch, table) {
+    const key = foldClassName(name);
+    const cols = (st.data && st.data.columns) || [];
+    if (patch.color !== undefined) {
+        cols.forEach((c) => { if (c.cls && foldClassName(c.cls) === key) c.color = patch.color; });
+        ((st.data && st.data.classes) || []).forEach((x) => { if (foldClassName(x.name) === key) x.color = patch.color; });
+    }
+    if (patch.tc !== undefined) { st.classText = st.classText || {}; if (patch.tc) st.classText[key] = patch.tc; else delete st.classText[key]; }
+    (st.classGroups || new Map()).forEach((n, groupKey) => {
+        if (foldClassName(n) !== key || !Dashboard.setColumnClassMeta) return;
+        const own = cols.find((c) => c.cls && foldClassName(c.cls) === key);
+        Dashboard.setColumnClassMeta(groupKey, n, CLASS_COLORS[own ? own.color : 0] || CLASS_COLORS[0], (st.classText || {})[key] || null);
+    });
+    if (Dashboard.restyleClassBands) Dashboard.restyleClassBands(table);
+}
 function openClassBorders(anchor, name, table) {
     const FF = window.FlexFormat;
     const key = foldClassName(name);
@@ -468,9 +499,24 @@ function openClassBorders(anchor, name, table) {
     const refresh = () => { if (table && table.__fmBd) table.__fmBd.refresh(); };
     const apply = (n, bd) => { st.classBorders = st.classBorders || {}; if (bd) st.classBorders[foldClassName(n)] = bd; else delete st.classBorders[foldClassName(n)]; saveClassBorders(n, bd); };
     let latest = st.classBorders && st.classBorders[key] ? st.classBorders[key] : null;
+    const targets = () => [name, ...items.filter((i) => i.on).map((i) => i.name)]; // esta clasificación y las marcadas en «Aplicar también a…»
+    const look = {
+        color: colorOf(name),
+        tc: (st.classText || {})[key] || null,
+        palette: CLASS_COLORS,
+        noCustom: true, // el color de una clasificación de un registro es de la paleta; «otro color» solo lo tiene la letra
+        onColor: (hex) => {
+            const idx = CLASS_COLORS.indexOf(String(hex).toLowerCase());
+            if (idx < 0) return;
+            targets().forEach((n) => { setClassLookLocal(n, { color: idx }, table); saveClassLook(n, { color: idx }); });
+            items.forEach((it) => { if (it.on) it.color = CLASS_COLORS[idx]; });
+            refresh(); // los bordes «Color de la clasificación» siguen al color nuevo
+        },
+        onText: (hex) => { targets().forEach((n) => { setClassLookLocal(n, { tc: hex }, table); saveClassLook(n, { tc: hex }); }); },
+    };
     FF.openMenu({
-        mode: 'borders', anchor, title: t('main.fmtBdClsTitle', { name }), note: t('main.fmtBdClsNote', { n: members.length }),
-        f: latest ? { bd: latest } : {}, clsColor: colorOf(name),
+        mode: 'borders', anchor, helpKey: 'regFormatoClaseRegLook', title: t('main.fmtLookClsTitle', { name }), note: t('main.fmtLookRegNote', { n: members.length }),
+        f: latest ? { bd: latest } : {}, clsColor: colorOf(name), look,
         also: items.length ? { items, onToggle: (k, on) => { const it = items.find((i) => i.key === k); if (on && it && latest) { apply(it.name, latest); refresh(); } } } : null, // al marcar otra clasificación recibe lo que ya está puesto; después, cada cambio va a todas las marcadas
         onChange: (f) => {
             latest = f && f.bd ? f.bd : null;
@@ -488,8 +534,8 @@ function setupClassBands(table) {
             if (!name || th.querySelector('.reg-fm-band')) return;
             const btn = document.createElement('button');
             btn.type = 'button'; btn.className = 'reg-fm-btn reg-fm-band'; btn.textContent = '⋮';
-            btn.dataset.helpKey = 'regFormatoClase';
-            btn.title = t('main.fmtOpenClass', { name }); btn.setAttribute('aria-label', t('main.fmtOpenClass', { name }));
+            btn.dataset.helpKey = 'regFormatoClaseRegLook';
+            btn.title = t('main.fmtOpenClassLook', { name }); btn.setAttribute('aria-label', t('main.fmtOpenClassLook', { name }));
             ['mousedown', 'mouseup', 'pointerdown', 'pointerup'].forEach((ev) => btn.addEventListener(ev, (event) => event.stopPropagation())); // tocar el ⋮ no mueve ni contrae la franja
             btn.addEventListener('click', (event) => { event.stopPropagation(); openClassBorders(btn, name, table); });
             th.appendChild(btn);
