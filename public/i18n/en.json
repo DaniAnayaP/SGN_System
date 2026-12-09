@@ -2430,6 +2430,8 @@
     "filterApplyOkTip": "Apply the filter and close",
     "filterApplyOkTipDirty": "Apply your filter changes and close",
     "filterApplyPending": "You have filter changes that are not applied: press OK to apply them or Cancel to discard them.",
+    "searchApplyMode": "Search only when OK is pressed",
+    "searchApplyModeTip": "On: what you type does not filter the list until you press OK or Enter. Off: it searches as you type.",
     "filterTooMany": "Too many boxes at once (at most 400 checked or 400 unchecked). Type what you are looking for to narrow the list.",
     "ruleTermsOr": "or",
     "ruleTermRemove": "Remove {term}",
@@ -18056,6 +18058,14 @@
     "tabla_filterApplyCancel": {
       "what": "Discards what you ticked or typed since you opened this filter and closes it: the table stays as it was. The Esc key does the same. It only shows with \"Apply with OK\" on.",
       "example": "you ticked values by mistake: press Cancel and the filter stays as before."
+    },
+    "searchApplyMode": {
+      "what": "The round button next to the search box chooses when the list is filtered. Off (as always), the list narrows as you type. On, you can type everything you are looking for at your own pace and the list only changes when you press OK or the Enter key. Emptying the box does remove the search right away. It is remembered for you and applies to every search box.",
+      "example": "you search \"rack, shelf\": turn the button on, type both words without the list moving, then press OK."
+    },
+    "searchApplyOk": {
+      "what": "Applies to the list what you typed in the search box. It only shows with the round button on; it fills with color when there is typed text not applied yet. The Enter key does the same.",
+      "example": "you typed \"medicine\" and the list is unchanged: press OK and only the rows that contain it remain."
     },
     "tabla_filterRuleLine": {
       "what": "Sums up the filter that is on, with what you typed and how many rows meet it today.",

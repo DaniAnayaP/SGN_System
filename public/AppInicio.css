@@ -2236,6 +2236,15 @@ button.pm-app-pill-btn i{ font-size: 0.9rem; }
 .seg-app-tab{ flex: 1; font-family: inherit; font-size: 0.78rem; font-weight: 700; padding: 0.6rem 0.4rem; border-radius: 0.8rem; border: 1px solid var(--home-border); background: var(--home-surface-2); color: var(--home-text-secondary); cursor: pointer; }
 .seg-app-tab[aria-pressed="true"]{ background: var(--home-accent); border-color: var(--home-accent); color: var(--home-on-accent); }
 .seg-app-search{ width: 100%; box-sizing: border-box; margin-bottom: 0.6rem; }
+/* Cajas «Buscar» de las listas: al instante o con «Aceptar» (SearchApply.js; Daniel, 2026-12-09). El botón redondo enciende/apaga el modo; con él encendido sale «Aceptar», que se llena de color cuando hay algo escrito sin aplicar. */
+.sa-box{ display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.6rem; }
+.sa-box > input{ flex: 1 1 auto; width: auto; min-width: 0; margin: 0; }
+.sa-go{ flex: none; font-family: inherit; font-size: 0.78rem; font-weight: 700; padding: 0.55rem 0.85rem; border-radius: 0.8rem; border: 1px solid var(--home-border); background: var(--home-surface-2); color: var(--home-text-primary); cursor: pointer; }
+.sa-go[hidden]{ display: none; }
+.sa-box.is-pending .sa-go{ background: var(--home-accent); border-color: var(--home-accent); color: var(--home-bg); }
+.sa-mode{ flex: none; width: 2.3rem; height: 2.3rem; padding: 0; border-radius: 50%; border: 1px solid var(--home-border); background: var(--home-surface-2); color: var(--home-text-muted); font-size: 1.2rem; display: grid; place-items: center; cursor: pointer; }
+.sa-mode[aria-pressed="true"]{ background: var(--home-accent); border-color: var(--home-accent); color: var(--home-bg); }
+.sa-go:focus-visible, .sa-mode:focus-visible{ outline: 2px solid var(--home-accent-strong-1); outline-offset: 2px; }
 .seg-app-last{ display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; flex: none; }
 .seg-app-last small{ font-size: 0.62rem; color: var(--home-text-muted); white-space: nowrap; }
 .seg-app-res-ok{ color: #1d7a46; background: rgba(40, 170, 100, 0.16); border-color: rgba(40, 170, 100, 0.45); }

@@ -139,6 +139,8 @@ const BAR_PERIODS = { month: 24, day: 30 };    // los periodos que dibujan las b
 const STRIP_DAYS = 45;                         // la tira de un registro diario cubre hasta los últimos 45 días
 const DAY_MS = 86400000;
 let currentUser = null;
+// la persona de la preferencia «Buscar con Aceptar» (SearchApply.js: una sola para todas las cajas de búsqueda)
+const searchUser = () => (currentUser ? String(currentUser.sub ?? currentUser.id ?? currentUser.username ?? '') : '');
 let registries = [];          // los registros de la empresa (con sus periodos y su última carga)
 let dataByKey = {};           // registro -> lo que el servidor contestó de sus datos
 let dataState = 'loading';    // 'online' | 'cached' | 'none'
@@ -448,7 +450,8 @@ function renderRegistry() {
     input.setAttribute('aria-label', t('main.aaBuscar'));
     input.setAttribute('data-help-key', 'appRegBuscar');
     input.value = search;
-    bodyEl.appendChild(input);
+    const box = SearchApply.attach(input, { t, user: searchUser(), delay: 150, onApply: (value) => { search = value; shown = MAX_ROWS; drawRows(listEl); } });
+    bodyEl.appendChild(box.el);
     const filters = el('div', 'rg-app-filters');
     filters.setAttribute('data-help-key', 'appRegFiltros');
     const filterSelect = (allKey, values, current, onChange) => {
@@ -470,8 +473,6 @@ function renderRegistry() {
     if (units.length > 1) filters.appendChild(filterSelect('home.regAllUnits', units, unitFilter, (v) => { unitFilter = v; shown = MAX_ROWS; drawRows(listEl); }));
     if (filters.childNodes.length) bodyEl.appendChild(filters);
     bodyEl.appendChild(listEl);
-    let timer = 0;
-    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { search = input.value; shown = MAX_ROWS; drawRows(listEl); }, 150); });
     drawRows(listEl);
 }
 function visibleRows() {
@@ -639,12 +640,11 @@ function renderFlexRegistry(reg, data) {
     input.setAttribute('aria-label', t('main.aaBuscar'));
     input.setAttribute('data-help-key', 'appRegBuscar');
     input.value = search;
-    bodyEl.appendChild(input);
+    const box = SearchApply.attach(input, { t, user: searchUser(), delay: 400, onApply: (value) => { search = value; shown = MAX_ROWS; flexSearch(search, listEl); } });
+    bodyEl.appendChild(box.el);
     const listEl = el('div', 'cal-app-list');
     listEl.setAttribute('data-help-key', 'appRegLista');
     bodyEl.appendChild(listEl);
-    let timer = 0;
-    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { search = input.value; shown = MAX_ROWS; flexSearch(search, listEl); }, 400); });
     if (search.trim()) flexSearch(search, listEl); else drawFlexRows(listEl);
 }
 function drawFlexRows(listEl) {
@@ -744,12 +744,11 @@ function renderLoadsTab() {
     input.setAttribute('aria-label', t('main.aaBuscar'));
     input.setAttribute('data-help-key', 'appRegBuscarCargas');
     input.value = loadSearch;
-    bodyEl.appendChild(input);
+    const box = SearchApply.attach(input, { t, user: searchUser(), delay: 150, onApply: (value) => { loadSearch = value; drawLoads(listEl); } });
+    bodyEl.appendChild(box.el);
     const listEl = el('div', 'cal-app-list');
     listEl.setAttribute('data-help-key', 'appRegCargas');
     bodyEl.appendChild(listEl);
-    let timer = 0;
-    input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { loadSearch = input.value; drawLoads(listEl); }, 150); });
     drawLoads(listEl);
 }
 function loadHaystack(l) {

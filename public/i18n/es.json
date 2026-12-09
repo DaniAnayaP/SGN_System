@@ -2429,6 +2429,8 @@
     "filterApplyOkTip": "Aplicar el filtro y cerrar",
     "filterApplyOkTipDirty": "Aplicar tus cambios al filtro y cerrar",
     "filterApplyPending": "Tienes cambios sin aplicar en el filtro: pulsa Aceptar para aplicarlos o Cancelar para descartarlos.",
+    "searchApplyMode": "Buscar solo al pulsar Aceptar",
+    "searchApplyModeTip": "Encendido: lo que escribas no filtra la lista hasta que pulses Aceptar o Enter. Apagado: busca mientras escribes.",
     "filterTooMany": "Son demasiadas casillas a la vez (máximo 400 marcadas o 400 sin marcar). Escribe lo buscado para acotar la lista.",
     "ruleTermsOr": "o",
     "ruleTermRemove": "Quitar {term}",
@@ -18056,6 +18058,14 @@
     "tabla_filterApplyCancel": {
       "what": "Descarta lo que marcaste o escribiste desde que abriste este filtro y lo cierra: la tabla se queda como estaba. También funciona con la tecla Esc. Solo sale con «Aplicar con Aceptar» encendido.",
       "example": "marcaste valores por error: pulsas Cancelar y el filtro queda como antes."
+    },
+    "searchApplyMode": {
+      "what": "El botón redondo junto a la caja de búsqueda elige cuándo se filtra la lista. Apagado (como siempre), la lista se recorta mientras escribes. Encendido, puedes escribir todo lo que buscas con calma y la lista solo cambia cuando pulsas Aceptar o la tecla Enter. Vaciar la caja sí quita la búsqueda al momento. Se recuerda para ti y vale para todas las cajas de búsqueda.",
+      "example": "buscas «rack, estante»: enciendes el botón, escribes las dos palabras sin que la lista se mueva y al final pulsas Aceptar."
+    },
+    "searchApplyOk": {
+      "what": "Aplica a la lista lo que escribiste en la caja de búsqueda. Solo sale con el botón redondo encendido; se llena de color cuando hay algo escrito sin aplicar. La tecla Enter hace lo mismo.",
+      "example": "escribiste «medicamento» y la lista sigue igual: pulsas Aceptar y solo quedan los renglones que lo llevan."
     },
     "tabla_filterRuleLine": {
       "what": "Resume el filtro que está puesto con lo que escribiste y cuántos renglones lo cumplen hoy.",
