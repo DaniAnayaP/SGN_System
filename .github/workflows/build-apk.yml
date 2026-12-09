@@ -129,6 +129,7 @@ jobs:
       # $HOME/.android/debug.keystore, so this always signs with the same
       # key and installs cleanly as an update over the previous build.
       # Reintentado el 2026-12-08: el run del push 05fb77d8 falló aquí (Gradle) sin causa visible; los seis anteriores habían salido bien.
+      # Reintentado el 2026-12-09: el run #783 (push 2be0a9a3) falló aquí otra vez, sin causa visible; el #782 había salido bien.
       - name: Build debug APK
         working-directory: mobile-app/android
         run: ./gradlew assembleDebug
