@@ -11669,7 +11669,11 @@ th.data-table-col-filter-loading, .filter-col-ctl.data-table-col-filter-loading{
 .reg-fx-upd button{ white-space: normal; text-align: left; line-height: 1.2; padding: 0.3rem 0.65rem; }
 .reg-fx-updnote{ font-size: 0.72rem; color: var(--color-text-secondary); line-height: 1.2; }
 .reg-fx-bycol, .reg-fx-changes{ margin: 0.5rem 0; }
-.reg-fx-bycol .wp-imp-table-wrap, .reg-fx-changes .wp-imp-table-wrap{ max-height: 14rem; overflow: auto; }
+.reg-fx-bycol .wp-imp-table-wrap, .reg-fx-changes .wp-imp-table-wrap{ max-height: 14rem; overflow: auto; width: fit-content; max-width: 100%; }
+/* las tablas de la revisión (qué pasa con cada columna / datos que cambian) se ajustan a lo que traen: al estirarse al 100% quedaban columnas de 170 px con una palabra pegada a la derecha (Daniel, 2026-12-09, «el ancho de la columna es demasiado») */
+.reg-fx-bycol .wp-imp-table, .reg-fx-changes .wp-imp-table{ width: auto; }
+.reg-fx-bycol .wp-imp-table td, .reg-fx-changes .wp-imp-table td, .reg-fx-bycol .wp-imp-table th, .reg-fx-changes .wp-imp-table th{ padding-right: 1.1rem; }
+.reg-fx-changes .wp-imp-table td:nth-child(4), .reg-fx-changes .wp-imp-table td:nth-child(5){ white-space: normal; max-width: 16rem; overflow-wrap: break-word; }
 /* en el tema oscuro el diálogo no fija color de texto (queda negro sobre fondo oscuro): las tablas y las etiquetas de la revisión toman el color principal */
 body.dark-mode .reg-fx-bycol .wp-imp-table, body.dark-mode .reg-fx-changes .wp-imp-table, body.dark-mode .reg-fx-bycol .wp-imp-table th, body.dark-mode .reg-fx-changes .wp-imp-table th, body.dark-mode .wp-imp-sum .wp-imp-pv:not(.wp-imp-pv-keep){ color: var(--color-text-primary, #fff); }
 .reg-tb-ro{ display: inline-flex; align-items: center; gap: 0.4rem; max-width: 100%; padding: 0.2rem 0.6rem; border-radius: 0.5rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 7%, var(--color-surface, #fff)); font-size: 0.78rem; }

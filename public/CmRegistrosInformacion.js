@@ -1748,7 +1748,7 @@ function openFlexLoadModal() {
         if (!changes.length) return '';
         const keyNames = Array.isArray(sum.keyColumns) ? sum.keyColumns : [];
         const shown = changes.slice(0, CHANGES_SHOWN);
-        const rows = shown.map((c) => { const k = (Array.isArray(c.key) ? c.key : []).map((v) => (v === '' ? '—' : v)); return `<tr><td class="wp-imp-num">${c.line}</td><td class="wp-imp-key" title="${esc(k.map((v, n) => `${keyNames[n] || ''}: ${v}`).join('\n'))}">${esc(k.join(' · '))}</td><td>${esc(c.column)}</td><td class="wp-imp-num">${esc(c.before)}</td><td class="wp-imp-num">${esc(c.after)}</td></tr>`; }).join('');
+        const rows = shown.map((c) => { const k = (Array.isArray(c.key) ? c.key : []).map((v) => (v === '' ? '—' : v)); return `<tr><td class="wp-imp-num">${c.line}</td><td class="wp-imp-key" title="${esc(k.map((v, n) => `${keyNames[n] || ''}: ${v}`).join('\n'))}">${esc(k.join(' · '))}</td><td>${esc(c.column)}</td><td>${esc(c.before)}</td><td>${esc(c.after)}</td></tr>`; }).join('');
         const total = sum.changesTotal || changes.length;
         return `<div class="reg-fx-changes" data-help-key="regInfo_changes"><p class="admin-hint"><b>${esc(t('main.flexChangesTitle'))}</b></p><div class="wp-imp-table-wrap"><table class="wp-imp-table"><thead><tr><th>${esc(t('main.regIssueRow'))}</th><th>${esc(t('main.flexIssueKey'))}</th><th>${esc(t('main.flexIssueCol'))}</th><th>${esc(t('main.flexChangeBefore'))}</th><th>${esc(t('main.flexChangeAfter'))}</th></tr></thead><tbody>${rows}</tbody></table></div>${total > shown.length ? `<p class="admin-hint">${esc(t('main.flexChangesMore', { shown: shown.length, total: num(total) }))}</p>` : ''}</div>`;
     };
