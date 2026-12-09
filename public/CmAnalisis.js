@@ -91,6 +91,9 @@ const listKeysText = () => { const d = (st.analysis && st.analysis.design) || {}
         const bar = document.getElementById('filter-bar');
         bar?.addEventListener('data-table:filter-apply', () => { st.text = (document.getElementById('filter-search-text')?.value || '').trim(); loadFile(); });
         bar?.addEventListener('data-table:filter-clear', () => { st.text = ''; loadFile(); });
+        // «Actualizar» vuelve a abrir la pantalla: los filtros por columna y la búsqueda que tenías puestos se vuelven a poner, no se borran (Daniel, 2026-12-09)
+        st.restore = Dashboard.takeStashedTableFilters ? Dashboard.takeStashedTableFilters(FILE_TABLE, st.id) : null;
+        if (st.restore && st.restore.extra && st.restore.extra.text) { st.text = String(st.restore.extra.text); const box = document.getElementById('filter-search-text'); if (box) box.value = st.text; }
         document.addEventListener('dashboard:language-changed', () => { renderHead(); });
         // sin Diseño (Daniel, 2026-11-26): el Análisis se ve «En vivo» (con los datos de hoy) o en una de sus versiones guardadas
         const wanted = Number(params.get('v')) || 0;
@@ -523,6 +526,7 @@ async function refreshAnalysis() {
     // los cambios de columnas sin aplicar se guardan juntos, una sola vez, y luego se arma todo
     try { if (pendingInfo().total) await commitPending(); } catch (err) { st.refreshing = false; busy(false); Dashboard.showToast(errorText(err.body), 'error'); return; }
     try { sessionStorage.setItem('anRefreshed', String(st.id)); } catch { /* sin memoria del navegador: solo no sale el aviso */ }
+    if (Dashboard.stashTableFilters) Dashboard.stashTableFilters(FILE_TABLE, st.id, { text: st.text }); // los filtros por columna y la búsqueda se guardan para volver a ponerlos al abrir
     // se abre otra vez el análisis En vivo: el servidor arma todo de nuevo con los datos de hoy (como al guardar una columna agregada)
     const search = `?id=${st.id}&v=0&tab=file`;
     st.leaving = true;
@@ -3113,6 +3117,7 @@ async function loadFile() {
         if (first && Dashboard.registerPartialTable) Dashboard.registerPartialTable(FILE_TABLE, { isComplete: () => !st.data || !st.view || st.drawn >= st.view.length, loadAll: drawAllFileRows, dataMode: true, sortRows: setFileSort, rowIndexes: () => (st.view || []).slice() });
         // el filtro por columna y sus listas de valores los resuelve el servidor sobre todos los renglones (queryRows, fileColumnValues)
         if (first && Dashboard.registerServerFilteredTable) Dashboard.registerServerFilteredTable(FILE_TABLE, { onChange: (spec) => { st.cf = spec; queryRows(); }, getValues: fileColumnValues, counts: () => ({ shown: st.data ? st.data.total : null }) }); // counts: lo que dice la franja «Filtros activos» (cuántos renglones dejan los filtros)
+        if (first && st.restore) { const snap = st.restore; st.restore = null; if (Dashboard.restoreStashedTableFilters) Dashboard.restoreStashedTableFilters(FILE_TABLE, snap); } // los filtros que tenías antes de «Actualizar»
         // la fila de totales (Daniel, 2026-11-27): el servidor suma y cuenta TODOS los renglones que pasan el filtro y la búsqueda
         if (first && Dashboard.registerTotalsRow) Dashboard.registerTotalsRow(FILE_TABLE, { scope: () => String(st.id), canUse: () => !!st.canTotals, isNumeric: (key) => st.numCols.has(key), rowsInfo: fileTotalsInfo, compute: computeFileTotals });
         watchFileScroll(wrapper);

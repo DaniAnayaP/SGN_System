@@ -11430,6 +11430,50 @@ function collectCurrentFilterSnapshot(tableId) {
     return { fields, columnFilters, columnRules };
 }
 
+// Una pantalla que se vuelve a abrir sola (el botón «Actualizar» del Análisis recarga la página para armar todo con los datos de hoy) NO debe borrar los filtros por columna que la persona tenía puestos
+// (Daniel, 2026-12-09, «al dar actualizar me borra los filtros… se debe actualizar y no borrar mis filtros»): antes de recargar se guardan en esta pestaña (stashTableFilters) y al abrir se vuelven a poner
+// (takeStashedTableFilters al arrancar, restoreStashedTableFilters cuando la tabla ya existe). Solo viven dos minutos y solo para esa tabla de esa pantalla (scope).
+const FILTER_STASH_MAX_AGE_MS = 120000;
+const filterStashKey = (tableId, scope) => `sgn_filters_stash:${tableId}:${scope}`;
+function stashTableFilters(tableId, scope, extra) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state) return;
+    const key = filterStashKey(tableId, scope);
+    try {
+        const snap = collectCurrentFilterSnapshot(tableId);
+        const excl = {};
+        state.serverFilter?.excl.forEach((list, col) => { excl[col] = [...list]; }); // una columna con muchas casillas marcadas viaja como «todo menos estas»
+        const hasFilters = Object.keys(snap.columnFilters).length || Object.keys(snap.columnRules).length;
+        const hasExtra = !!extra && Object.values(extra).some(Boolean);
+        if (!hasFilters && !hasExtra) { sessionStorage.removeItem(key); return; }
+        sessionStorage.setItem(key, JSON.stringify({ columnFilters: snap.columnFilters, columnRules: snap.columnRules, excl, extra: extra || {}, at: Date.now() }));
+    } catch { /* sin almacenamiento: la pantalla abre sin los filtros */ }
+}
+function takeStashedTableFilters(tableId, scope) {
+    const key = filterStashKey(tableId, scope);
+    try {
+        const raw = sessionStorage.getItem(key);
+        if (!raw) return null;
+        sessionStorage.removeItem(key);
+        const snap = JSON.parse(raw);
+        return snap && Date.now() - Number(snap.at || 0) < FILTER_STASH_MAX_AGE_MS ? snap : null;
+    } catch { return null; }
+}
+// Pone los filtros guardados en la tabla (los de una columna que ya no existe se ignoran) y, si es una tabla con filtros del servidor, le pide al momento sus renglones ya filtrados.
+function restoreStashedTableFilters(tableId, snap) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state || !snap) return;
+    const sf = state.serverFilter;
+    Object.entries(snap.excl || {}).forEach(([col, list]) => { if (sf && Array.isArray(list)) sf.excl.set(col, list); });
+    setTableColumnFilters(tableId, snap.columnFilters, snap.columnRules);
+    if (!sf) return;
+    clearTimeout(sf.timer);
+    const spec = serverFilterSpec(state);
+    sf.lastKey = JSON.stringify(spec);
+    sf.countStale = true;
+    if (Object.keys(spec.f).length || Object.keys(spec.r).length || spec.x) sf.onChange(spec);
+}
+
 // Replays a saved snapshot: sets each .filter-bar field by id (skipping
 // any that no longer exist) and dispatches the same data-table:filter-apply
 // event the page's own "Buscar" button fires, then rebuilds columnFilters
@@ -20714,6 +20758,9 @@ window.Dashboard = {
     getSingleSelectedCostCenterId,
     // Mis Notificaciones (pantalla completa de la campana, MisNotificaciones.js) arma sus renglones con los mismos de la campana
     renderTreeNoticeRow,
+    stashTableFilters,
+    takeStashedTableFilters,
+    restoreStashedTableFilters,
     renderAlertRow,
     // Solicitudes y Autorizar en pantalla completa: los mismos renglones (y botones) de la campana
     renderRequestRow,
