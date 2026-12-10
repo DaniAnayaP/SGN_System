@@ -8217,7 +8217,7 @@ app.post('/api/business/pos-sales/import', requireAuth, posSalesRaw, async (req,
 const manualRegistries = require('./manualRegistries');
 const REG_TABLE = 'registros';
 const REG_LOADS_TABLE = 'registros-cargas';
-const REG_COLS = { plantilla: 'colRegCargarPlantillaAuth', excel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', totals: 'colRegTotalesAuth', obsolete: 'colRegObsoletosAuth', viewObsolete: 'colRegVerObsoletosAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth' };
+const REG_COLS = { plantilla: 'colRegCargarPlantillaAuth', excel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', totals: 'colRegTotalesAuth', obsolete: 'colRegObsoletosAuth', viewObsolete: 'colRegVerObsoletosAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth', linkCols: 'colRegTraerColumnasAuth' };
 const regRaw = express.raw({ type: () => true, limit: '60mb' });
 const regLoading = new Set(); // una carga a la vez por registro y por cliente
 const REG_MESSAGES = {
@@ -8232,7 +8232,9 @@ function regAbilities(req) {
         canObsolete: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.obsolete),
         canViewObsolete: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.viewObsolete) || canCreateColumn(grants, REG_TABLE, REG_COLS.obsolete),
         // los renglones a mano (Daniel, 2026-12-10, «Sí a todo»): «Agregar renglón» da de alta; «Editar renglón» edita y da de baja
-        canAddRow: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.addRow), canEditRow: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.editRow) };
+        canAddRow: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.addRow), canEditRow: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.editRow),
+        // traer columnas de otros registros (Daniel, 2026-12-10, Registros pieza 2): una hoja propia del árbol
+        canLinkCols: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.linkCols) };
 }
 // Los registros de un cliente: los dos de siempre (nombre por idioma) y los que agregó él (nombre y lo que mide, tal como los escribió). Los desactivados siguen existiendo (sus datos se conservan).
 const regFoldName = (text) => String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -8258,7 +8260,9 @@ function regForbidden(res) { res.status(403).json({ code: 'REG_FORBIDDEN', messa
 const dlApi = require('./downloadPresetsApi')({ regAbilities, regForbidden, regRegistry, changedByLabel, logTableChange, REG_TABLE, brandColors: (clientId) => { const c = getClientById(clientId); const seed = c && typeof c.seed_color === 'string' ? c.seed_color.trim() : ''; return brandScale(/^#[0-9a-fA-F]{6}$/.test(seed) ? seed : '#7d3f8f'); } });
 const downloadPresets = require('./downloadPresets');
 const DownloadLines = require('./public/DownloadLines.js');
-const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang), analysisVisible: (req, analysis) => anCanView(req, analysis, anSharesIndex(req)) });
+const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang), analysisVisible: (req, analysis) => anCanView(req, analysis, anSharesIndex(req)),
+    // los registros que esta persona puede VER (los mismos que le salen en el menú): de ahí puede traer columnas; uno desactivado lo ve solo quien puede crear registros y uno obsoleto, quien puede verlos
+    visibleRegistries: (req) => { const ab = regAbilities(req); return regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => (r.status === 'active' || ab.canCreateRegistry) && (!r.obsolete || ab.canViewObsolete)); } });
 app.get('/api/business/manual-registries', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
@@ -8677,6 +8681,19 @@ app.get('/api/business/manual-registries/:key/rows/:rid', requireAuth, regManual
 app.patch('/api/business/manual-registries/:key/rows/:rid', requireAuth, regManualRow((req, res, registry) => flexApi.manualEditRoute(req, res, registry)));
 app.post('/api/business/manual-registries/:key/rows/:rid/baja', requireAuth, regManualRow((req, res, registry) => flexApi.manualBajaRoute(req, res, registry, 'baja')));
 app.post('/api/business/manual-registries/:key/rows/:rid/reactivate', requireAuth, regManualRow((req, res, registry) => flexApi.manualBajaRoute(req, res, registry, 'reactivar')));
+// Traer columnas de otros registros (Daniel, 2026-12-10, Registros pieza 2): solo los registros de tabla libre; la lógica vive en flexRegistryApi.js y flexLinks.js. Leer es de quien ve el registro; cambiar, de la hoja «Traer columnas de otros registros» (colRegTraerColumnasAuth).
+const regLinkRoute = (handler, { write = false } = {}) => (req, res) => {
+    const registry = regRegistry(req, res, { needActive: write });
+    if (!registry) return;
+    if (registry.kind !== 'tabla') return res.status(409).json({ code: 'REG_LINK_KIND', message: 'Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para traer columnas de otros registros.' });
+    return handler(req, res, registry);
+};
+app.get('/api/business/manual-registries/:key/links', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksListRoute(req, res, registry)));
+app.get('/api/business/manual-registries/:key/links/origin', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksOriginRoute(req, res, registry)));
+app.get('/api/business/manual-registries/:key/links/preview', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksPreviewRoute(req, res, registry)));
+app.post('/api/business/manual-registries/:key/links', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksAddRoute(req, res, registry), { write: true }));
+app.patch('/api/business/manual-registries/:key/links/:id', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksSetRoute(req, res, registry), { write: true }));
+app.delete('/api/business/manual-registries/:key/links/:id', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksRemoveRoute(req, res, registry), { write: true }));
 app.get('/api/business/manual-registries/:key/loads', requireAuth, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;

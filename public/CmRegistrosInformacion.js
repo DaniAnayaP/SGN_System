@@ -405,11 +405,11 @@ function ensureEmpty(tableId, span) {
 }
 // Un registro de tabla libre trae sus columnas del servidor (las de su Excel, en su orden, cada una con su papel); los demás tienen las de siempre.
 const isFlex = (body) => !!(body && Array.isArray(body.columns));
-const FLEX_GROUPS = { key: 'main.regGroupKey', data: 'main.regGroupData', value: 'main.regGroupNew', load: 'main.regGroupLoad' };
+const FLEX_GROUPS = { key: 'main.regGroupKey', data: 'main.regGroupData', value: 'main.regGroupNew', load: 'main.regGroupLoad', link: 'main.regGroupLink' };
 const flexColumns = (body) => { st.classGroups = new Map(); st.classText = body.classText && typeof body.classText === 'object' ? { ...body.classText } : {}; return body.columns.map((c) => {
     let groupTable;
     if (c.cls) { groupTable = `regcls:${c.cls.toLowerCase().replace(/\s+/g, '-')}`; if (Dashboard.setColumnClassMeta) Dashboard.setColumnClassMeta(groupTable, c.cls, CLASS_COLORS[c.color] || CLASS_COLORS[0], st.classText[foldClassName(c.cls)] || null); if (!st.classGroups.has(groupTable)) st.classGroups.set(groupTable, c.cls); }
-    return { col: c.key, group: FLEX_GROUPS[c.group] || FLEX_GROUPS.data, groupTable, label: c.label, cls: c.num ? 'col-num' : '' };
+    return { col: c.key, group: FLEX_GROUPS[c.group] || FLEX_GROUPS.data, groupTable, label: c.label, cls: [c.num ? 'col-num' : '', c.kind === 'link' ? 'reg-link-col' : ''].filter(Boolean).join(' ') };
 }); };
 const tzOffset = () => new Date().getTimezoneOffset(); // minutos que la hora de quien mira va detrás de UTC: las etiquetas de día y hora de las cargas salen en su hora
 function dataColumns(periods) {
@@ -549,7 +549,7 @@ function setupFlexFormat(table, body) {
     const FF = window.FlexFormat;
     if (!FF || !table || !table.tHead) return;
     st.classBorders = body.classBorders && typeof body.classBorders === 'object' ? { ...body.classBorders } : (st.classBorders || {});
-    body.columns.forEach((c) => { const th = table.querySelector(`thead th[data-col="${c.key}"]`); if (th) FF.applyHeader(th, c.fmt); });
+    body.columns.forEach((c) => { const th = table.querySelector(`thead th[data-col="${c.key}"]`); if (th) { FF.applyHeader(th, c.fmt); if (c.kind === 'link') th.setAttribute('data-help-key', 'regLinkColumna'); } });
     FF.watchBorders(table, () => flexBordersCfg(body)); // los bordes de cada columna y el contorno de cada clasificación
     if (!st.canCreateRegistry) return;
     setupClassBands(table);
@@ -572,20 +572,22 @@ function setupFlexFormat(table, body) {
             const box = current.id ? columnBoxNode(current, boxCtl) : null; // «Esta columna»: clasificación, papel y tipo de dato (Daniel, 2026-12-03)
             FF.openMenu({
                 anchor: btn,
-                title: t('main.fmtTitle', { name: current.label }),
+                title: current.kind === 'link' ? current.label : t('main.fmtTitle', { name: current.label }),
                 subtitle: box ? [t(`main.flexRoleS_${current.group === 'key' ? 'key' : (current.group === 'data' ? 'data' : 'value')}`), current.cls || ''].filter(Boolean).join(' · ') : '',
-                extra: box ? (ctl) => { Object.assign(boxCtl, ctl); return box.node; } : null,
+                extra: box ? (ctl) => { Object.assign(boxCtl, ctl); return box.node; } : (current.kind === 'link' && st.canLinkCols ? (ctl) => linkColumnMenuNode(current, ctl) : null),
                 onClose: box ? box.release : null,
                 f: current.fmt,
                 typed: true, // «Número» pasa a «Formato» y sus opciones siguen al tipo de dato de la columna
                 onCollapse: Dashboard.collapseColumn ? () => Dashboard.collapseColumn(DATA_TABLE, c.key) : null, // «Contraer columna»: la tira angosta (Dashboard.js)
                 onChange: (f) => {
+                    if (current.kind === 'link') return; // lo traído de otro registro no lleva formato propio (queda como lo ve el registro de origen)
                     const key = fmtKey(current.name);
                     const typeWas = (st.data.columns.find((x) => fmtKey(x.name) === key && x.fmt) || { fmt: {} }).fmt.type || '';
                     st.data.columns.forEach((x) => { if (fmtKey(x.name) === key) { if (FF.hasFormat(f)) x.fmt = { ...f }; else delete x.fmt; FF.restyleColumn(table, x, lang()); } });
                     saveColumnFormat(current, f, (f.type || '') !== typeWas);
                 },
             });
+            if (current.kind === 'link') { const pop = document.querySelector('.reg-fm-pop'); if (pop) pop.classList.add('reg-lk-pop'); } // esconde formato, sombreado y letra: solo «Quitar esta columna» y «Contraer»
         });
         th.appendChild(btn);
     });
@@ -650,6 +652,7 @@ function drawData() {
     }
     updateNote();
     renderButtons();
+    renderLinksNote();
 }
 // los cálculos de la franja Σ (suma, contar…): el Excel completo los lleva como último renglón (Daniel, 2026-11-30)
 function totalsParam() {
@@ -683,7 +686,7 @@ function rowsHtml(body, from, to) {
         for (let i = from; i < to; i += 1) {
             const row = body.rows[i];
             let tr = '<tr>';
-            body.columns.forEach((c, k) => { tr += window.FlexFormat ? window.FlexFormat.cellHtml(c, row[k], esc, c.num ? 'col-num' : '', lang()) : td(c.key, row[k], c.num ? 'col-num' : ''); }); // con el formato que la persona le puso a la columna
+            body.columns.forEach((c, k) => { const base = `${c.num ? 'col-num' : ''}${c.kind === 'link' ? ' reg-link-cell' : ''}`.trim(); tr += window.FlexFormat ? window.FlexFormat.cellHtml(c, row[k], esc, base, lang()) : td(c.key, row[k], base); }); // con el formato que la persona le puso a la columna
             html.push(`${tr}${rowHistoryCellHtml(i, true)}</tr>`);
         }
         return html.join('');
@@ -910,7 +913,7 @@ function drawLoads() {
         }
         actions.appendChild(iconBtn('bx-history', 'changeHistory', t('main.changeHistoryTitleRecord'), () => Dashboard.openChangeHistory(LOADS_TABLE, l.id)));
         if (isManual) {
-            if (state === 'on' && (st.canAnnul || (l.manual.action === 'alta' ? st.canAddRow : st.canEditRow))) actions.appendChild(iconBtn('bx-undo', 'regManualAnnul', t('main.regManualAnnul'), () => openManualAnnulModal(l)));
+            if (state === 'on' && (st.canAnnul || (l.manual.action === 'alta' ? st.canAddRow : (l.manual.action === 'cols' ? st.canLinkCols : st.canEditRow)))) actions.appendChild(iconBtn('bx-undo', 'regManualAnnul', t('main.regManualAnnul'), () => openManualAnnulModal(l)));
         } else if (flexReg && st.canAnnul) {
             if (state === 'on') actions.appendChild(iconBtn('bx-block', 'regNoConsider', t('main.regNoConsider'), () => openLoadActionModal({ loads: [l], kind: 'no' })));
             if (state === 'off') {
@@ -963,7 +966,7 @@ async function refreshData() {
         if (lastId !== st.lastLoadId) { st.lastLoadId = lastId; if (Dashboard.resetServerFilterValues) Dashboard.resetServerFilterValues(DATA_TABLE); } // llegaron datos nuevos: las listas de valores ya no valen
         const reg = currentRegistry();
         if (reg) { reg.periods = st.data.periods; reg.lastLoad = st.data.lastLoad; }
-        st.canTemplate = st.data.canTemplate; st.canExcel = st.data.canExcel; st.canAnnul = st.data.canAnnul; st.canAddRow = !!st.data.canAddRow; st.canEditRow = !!st.data.canEditRow;
+        st.canTemplate = st.data.canTemplate; st.canExcel = st.data.canExcel; st.canAnnul = st.data.canAnnul; st.canAddRow = !!st.data.canAddRow; st.canEditRow = !!st.data.canEditRow; st.canLinkCols = !!st.data.canLinkCols;
         renderManage();
         renderUpdated();
         drawData();
@@ -1011,7 +1014,7 @@ function showTab(tab) {
     document.querySelectorAll('[data-reg-tab]').forEach((btn) => { const on = btn.dataset.regTab === tab; btn.classList.toggle('reg-tab-on', on); btn.setAttribute('aria-selected', on ? 'true' : 'false'); });
     const dataWrapper = wrapperOf(DATA_TABLE); const loadsWrapper = wrapperOf(LOADS_TABLE);
     const dataBar = dataWrapper.previousElementSibling; const loadsBar = loadsWrapper.previousElementSibling;
-    [dataWrapper, document.getElementById('filter-bar'), document.getElementById('reg-truncated')].forEach((el) => { if (el) el.hidden = tab !== 'data'; });
+    [dataWrapper, document.getElementById('filter-bar'), document.getElementById('reg-truncated'), document.getElementById('reg-links-note')].forEach((el) => { if (el) el.hidden = tab !== 'data'; });
     if (dataBar && dataBar.classList.contains('data-table-zoom')) dataBar.hidden = tab !== 'data';
     loadsWrapper.hidden = tab !== 'loads';
     const bulkBar = document.getElementById('reg-loads-bulk'); if (bulkBar) bulkBar.hidden = tab !== 'loads';
@@ -1044,6 +1047,11 @@ function renderButtons() {
         const newRow = make('reg-newrow-btn', addWhy ? 'bx-lock-alt' : 'bx-plus', 'main.regNewRow', 'regNewRow', openNewRowModal);
         if (addWhy) { newRow.classList.add('reg-locked'); newRow.setAttribute('aria-disabled', 'true'); newRow.title = addWhy; }
         box.appendChild(newRow);
+        // «Columnas de otros registros» (Registros pieza 2): al lado de «Nuevo renglón»; sin la hoja del árbol sale BLOQUEADO con el motivo, no escondido
+        const linkWhyText = linkWhy();
+        const linkBtn = make('reg-links-btn', linkWhyText ? 'bx-lock-alt' : 'bx-link', 'main.regLinkBtn', 'regLinkCols', openLinksModal);
+        if (linkWhyText) { linkBtn.classList.add('reg-locked'); linkBtn.setAttribute('aria-disabled', 'true'); linkBtn.title = linkWhyText; }
+        box.appendChild(linkBtn);
     }
     if (!(st.canTemplate || st.canExcel)) return;
     if (!reg || reg.kind !== 'tabla') box.appendChild(make('reg-template-btn', 'bx-download', 'main.regTemplate', 'regTemplate', downloadTemplate)); // un registro libre no tiene plantilla: se carga tu propio Excel
@@ -1141,7 +1149,7 @@ async function downloadTemplate() {
 // ---- Captura a mano: agregar, editar y dar de baja renglones (Daniel, 2026-12-10, «Registros: captura manual», pieza 1) ----
 // Todo pasa por el servidor, que guarda cada acción como una «captura manual» en Cargas (quién, cuándo, antes → después) y en el reloj del renglón; «Anular» regresa lo de antes (solo lo último que le pasó al renglón).
 // Aquí: el botón «＋ Nuevo renglón», el lápiz y la baja de cada renglón (la edición es en la misma tabla) y «Anular captura» en Cargas. Sin la hoja del árbol (o sin llave en el registro) los botones salen BLOQUEADOS con el motivo, no escondidos.
-const MANUAL_CODES = ['REG_ROW_FORBIDDEN', 'REG_MANUAL_NO_KEY', 'REG_MANUAL_KIND', 'KEY_REQUIRED', 'ROW_EXISTS', 'ROW_DE_BAJA', 'ROW_NOT_DE_BAJA', 'ROW_NOT_FOUND', 'KEY_LOCKED', 'BAD_NUMBER', 'VALUE_CLEAR', 'CELL_TOO_LONG', 'BAD_BODY', 'MANUAL_NOT_LAST', 'MANUAL_ERROR', 'LOAD_NOT_ACTIVE', 'LOAD_MANUAL'];
+const MANUAL_CODES = ['REG_LINK_FORBIDDEN', 'REG_LINK_READONLY', 'REG_LINK_KIND', 'LINK_ORIGIN', 'LINK_BAD', 'LINK_NO_COLS', 'LINK_LIMIT', 'LINK_NOT_FOUND', 'LINK_ALREADY', 'LINK_NOT_LAST', 'LINK_ERROR', 'REG_ROW_FORBIDDEN', 'REG_MANUAL_NO_KEY', 'REG_MANUAL_KIND', 'KEY_REQUIRED', 'ROW_EXISTS', 'ROW_DE_BAJA', 'ROW_NOT_DE_BAJA', 'ROW_NOT_FOUND', 'KEY_LOCKED', 'BAD_NUMBER', 'VALUE_CLEAR', 'CELL_TOO_LONG', 'BAD_BODY', 'MANUAL_NOT_LAST', 'MANUAL_ERROR', 'LOAD_NOT_ACTIVE', 'LOAD_MANUAL'];
 function manualErrorText(err) {
     const body = (err && err.body) || {};
     if (MANUAL_CODES.includes(body.code)) return t(`main.regManualErr_${body.code}`, { column: body.column || '' });
@@ -1206,7 +1214,7 @@ async function startEdit(at) {
     const orig = new Map();
     let first = null;
     st.data.columns.forEach((c) => {
-        if (c.kind === 'carga' || c.group === 'key') return;
+        if (c.kind === 'carga' || c.kind === 'link' || c.group === 'key') return; // la llave, Carga y las columnas traídas de otro registro no se editan aquí
         const td = tr.querySelector(`td[data-col="${CSS.escape(c.key)}"]`);
         if (!td) return;
         orig.set(td, td.innerHTML);
@@ -1260,7 +1268,7 @@ function openNewRowModal() {
     const { addWhy } = manualState();
     if (addWhy) { Dashboard.showToast(addWhy, 'info'); return; }
     const reg = currentRegistry();
-    const cols = st.data.columns.filter((c) => c.kind !== 'carga');
+    const cols = st.data.columns.filter((c) => c.kind !== 'carga' && c.kind !== 'link');
     const ordered = [...cols.filter((c) => c.group === 'key'), ...cols.filter((c) => c.group !== 'key')];
     const field = (c, i) => `<label for="reg-nr-${i}">${esc(c.label)}${c.group === 'key' ? ' *' : ''}</label><input type="text" id="reg-nr-${i}" data-sid="${esc(c.sid)}" maxlength="500" autocomplete="off"${c.kind === 'value' ? ' inputmode="decimal"' : ''}>`;
     openModal(`<h3 id="reg-nr-title">${esc(t('main.regNewRowTitle', { name: regName(reg) }))}</h3>
@@ -1346,8 +1354,9 @@ function openBajaModal(at) {
 }
 // ---- «Anular captura» (en Cargas): vuelve el renglón a como estaba antes de esa captura; el servidor solo lo permite si es lo último que le pasó al renglón ----
 function openManualAnnulModal(load) {
-    openModal(`<h3 id="reg-ma-title">${esc(t('main.regManualAnnulTitle', { label: (load.manual && load.manual.label) || load.fileName || '' }))}</h3>
-        <p class="admin-hint">${esc(t('main.regManualAnnulHint'))}</p>
+    const isCols = !!(load.manual && load.manual.action === 'cols'); // un cambio de columnas traídas: vuelve a las de antes
+    openModal(`<h3 id="reg-ma-title">${esc(t(isCols ? 'main.regLinkAnnulTitle' : 'main.regManualAnnulTitle', { label: (load.manual && load.manual.label) || load.fileName || '' }))}</h3>
+        <p class="admin-hint">${esc(t(isCols ? 'main.regLinkAnnulHint' : 'main.regManualAnnulHint'))}</p>
         <label for="reg-ma-note">${esc(t('main.regAnnulNote'))}</label><textarea id="reg-ma-note" rows="3" maxlength="300" data-help-key="regInfo_noteBox"></textarea>
         <p class="admin-error" id="reg-ma-error" role="alert" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regManualAnnul">${esc(t('main.regManualAnnul'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regManualAnnul', (overlay, close) => {
@@ -1359,10 +1368,229 @@ function openManualAnnulModal(load) {
                 await postLoadAction(load.id, 'annul', { note: overlay.querySelector('#reg-ma-note').value });
                 close();
                 Dashboard.showToast(t('main.regManualAnnulled'), 'success');
+                if (isCols) { setTimeout(() => location.reload(), 500); return; } // las columnas de la tabla cambiaron: se arma de nuevo
                 await reloadAfterLoadAction();
             } catch (e) { go.disabled = false; err.textContent = manualErrorText(e); err.hidden = false; }
         });
     });
+}
+// ---- «Columnas de otros registros» (Daniel, 2026-12-10, «Sí a todo», Registros pieza 2) ----
+// Trae a esta tabla columnas de OTRO registro, unidas por una columna de cada lado (Código ↔ Código por omisión). Son vivas (siempre el valor de hoy del origen), de solo lectura y no tocan al origen; salen sombreadas y con la franja del registro de origen.
+// Si la llave se repite en el origen se trae el renglón más reciente y aquí se avisa. Cada cambio queda en Cargas como «cambio de columnas» y se anula ahí. Sin la hoja del árbol (o sin Excel cargado) el botón sale BLOQUEADO con el motivo, no escondido.
+function linkWhy() {
+    const reg = currentRegistry();
+    if (!reg || reg.kind !== 'tabla') return t('main.regLinkLockedKind');
+    if (!st.canLinkCols) return t('main.regManualLocked', { name: t('main.colRegTraerColumnasAuth') });
+    const m = st.data && st.data.manual;
+    return m && m.ok === false && m.reason === 'empty' ? t('main.regLinkLockedEmpty') : '';
+}
+const linkQuery = (extra) => new URLSearchParams({ lang: lang(), tz: String(tzOffset()), ...(extra || {}) }).toString();
+function linkDupText(l) {
+    if (!l.dupKeys) return '';
+    return t(l.dupKeys === 1 ? 'main.regLinkDupWarn1' : 'main.regLinkDupWarn', { source: l.sourceName, remote: (l.remote && l.remote.label) || '', n: num(l.dupKeys), examples: (l.dupExamples || []).map((x) => `«${x}»`).join(', ') });
+}
+const linkStateText = (l) => (l.state && l.state !== 'ok' ? t(`main.regLinkState_${l.state}`) : '');
+// El aviso de arriba de la tabla: llaves repetidas en un origen (se trae el renglón más reciente) o un origen que ya no se puede leer
+function renderLinksNote() {
+    const body = st.data;
+    const lines = [];
+    ((body && body.links) || []).forEach((l) => {
+        const state = linkStateText(l);
+        if (state) lines.push(['bx-error-circle', `«${l.sourceName || ''}»: ${state}`]);
+        const dup = linkDupText(l);
+        if (dup) lines.push(['bx-error', dup]);
+    });
+    let note = document.getElementById('reg-links-note');
+    if (!lines.length) { if (note) note.remove(); return; }
+    if (!note) {
+        const row = document.querySelector('.reg-row');
+        if (!row) return;
+        note = document.createElement('div');
+        note.id = 'reg-links-note'; note.className = 'reg-links-note'; note.setAttribute('role', 'status'); note.setAttribute('data-help-key', 'regLinkDupNote');
+        row.after(note);
+    }
+    note.hidden = st.tab !== 'data';
+    note.textContent = '';
+    lines.forEach(([icon, text]) => { const p = document.createElement('p'); const i = document.createElement('i'); i.className = `bx ${icon}`; i.setAttribute('aria-hidden', 'true'); p.append(i, ' ', text); note.appendChild(p); });
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn btn-secondary'; btn.setAttribute('data-help-key', 'regLinkCols');
+    btn.textContent = t('main.regLinkNoteBtn');
+    btn.addEventListener('click', openLinksModal);
+    note.appendChild(btn);
+}
+async function openLinksModal() {
+    const why = linkWhy();
+    if (why) { Dashboard.showToast(why, 'info'); return; }
+    let data;
+    try { data = await sendManual('GET', `/links?${linkQuery()}`); } catch (err) { Dashboard.showToast(manualErrorText(err), 'error'); return; }
+    const reg = currentRegistry();
+    const s = { data, origin: null, changed: false, seq: 0 };
+    openModal(`<h3 id="reg-lk-title">${esc(t('main.regLinkTitle', { name: regName(reg) }))}</h3>
+        <p class="admin-hint">${esc(t('main.regLinkHint'))}</p>
+        <h4 class="reg-lk-h">${esc(t('main.regLinkNowTitle'))}</h4>
+        <div id="reg-lk-now" data-help-key="regLinkNow"></div>
+        <h4 class="reg-lk-h">${esc(t('main.regLinkNewTitle'))}</h4>
+        <label for="reg-lk-source">${esc(t('main.regLinkSource'))}</label>
+        <select id="reg-lk-source" data-help-key="regLinkSource"></select>
+        <div id="reg-lk-new" hidden>
+            <label>${esc(t('main.regLinkJoin'))}</label>
+            <div class="reg-lk-join" data-help-key="regLinkJoin">
+                <div><small>${esc(t('main.regLinkJoinLocal'))}</small><select id="reg-lk-local" aria-label="${esc(t('main.regLinkJoinLocal'))}"></select></div>
+                <span class="reg-lk-arrow" aria-hidden="true">↔</span>
+                <div><small>${esc(t('main.regLinkJoinRemote'))}</small><select id="reg-lk-remote" aria-label="${esc(t('main.regLinkJoinRemote'))}"></select></div>
+            </div>
+            <p class="admin-hint" id="reg-lk-suggest"></p>
+            <p class="reg-lk-preview" id="reg-lk-preview" role="status"></p>
+            <div class="reg-lk-pick-h"><label>${esc(t('main.regLinkPickCols'))}</label><span><button type="button" class="btn btn-secondary" data-lk-all>${esc(t('main.regLinkPickAll'))}</button> <button type="button" class="btn btn-secondary" data-lk-none>${esc(t('main.regLinkPickNone'))}</button></span></div>
+            <div class="reg-lk-pick" id="reg-lk-cols" data-help-key="regLinkPickCols"></div>
+        </div>
+        <p class="admin-error" id="reg-lk-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regLinkCols" disabled>${esc(t('main.regLinkGo'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regLinkClose'))}</button></div>`, 'regLinkWindow', (overlay, close) => {
+        const $ = (sel) => overlay.querySelector(sel);
+        const go = $('[data-reg-go]');
+        const showError = (msg) => { const box = $('#reg-lk-error'); box.textContent = msg || ''; box.hidden = !msg; };
+        const option = (value, label, selected) => `<option value="${esc(value)}"${selected ? ' selected' : ''}>${esc(label)}</option>`;
+        const refreshGo = () => { go.disabled = !(s.origin && $('#reg-lk-local').value && $('#reg-lk-remote').value && overlay.querySelector('#reg-lk-cols input:checked')); };
+        // lo que ya se trae, por registro de origen: con ✕ se quita una columna y «Quitar todas» el bloque; quitar no toca al otro registro
+        function drawNow() {
+            const box = $('#reg-lk-now');
+            box.textContent = '';
+            if (!s.data.links.length) { const p = document.createElement('p'); p.className = 'admin-hint'; p.textContent = t('main.regLinkNone'); box.appendChild(p); return; }
+            s.data.links.forEach((l) => {
+                const block = document.createElement('div');
+                block.className = 'reg-lk-block';
+                const head = document.createElement('div');
+                head.className = 'reg-lk-block-h';
+                const title = document.createElement('span');
+                title.textContent = t('main.regLinkFrom', { source: l.sourceName, local: l.local.label, remote: l.remote.label });
+                head.appendChild(title);
+                const all = document.createElement('button');
+                all.type = 'button'; all.className = 'btn btn-secondary'; all.textContent = t('main.regLinkRemoveAll');
+                all.addEventListener('click', async () => {
+                    all.disabled = true; showError('');
+                    try { await sendManual('DELETE', `/links/${encodeURIComponent(l.id)}`); s.changed = true; Dashboard.showToast(t('main.regLinkRemoved'), 'success'); await reloadList(); } catch (e) { all.disabled = false; showError(manualErrorText(e)); }
+                });
+                head.appendChild(all);
+                block.appendChild(head);
+                const warn = (text) => { const p = document.createElement('p'); p.className = 'reg-lk-warn'; p.setAttribute('role', 'alert'); p.textContent = text; block.appendChild(p); };
+                if (l.state !== 'ok') warn(linkStateText(l));
+                if (l.dupKeys) warn(linkDupText(l));
+                if (l.missing && l.missing.length) warn(t('main.regLinkMissing', { list: l.missing.map((x) => `«${x}»`).join(', ') }));
+                const list = document.createElement('ul');
+                list.className = 'reg-lk-cols';
+                l.cols.forEach((c) => {
+                    const li = document.createElement('li');
+                    li.className = 'reg-lk-chip';
+                    li.append(c.label);
+                    const del = document.createElement('button');
+                    del.type = 'button'; del.className = 'admin-icon-btn'; del.title = t('main.regLinkRemoveCol', { label: c.label }); del.setAttribute('aria-label', del.title);
+                    del.innerHTML = '<i class="bx bx-x" aria-hidden="true"></i>';
+                    del.addEventListener('click', async () => {
+                        del.disabled = true; showError('');
+                        try { await sendManual('PATCH', `/links/${encodeURIComponent(l.id)}`, { cols: l.cols.map((x) => x.sid).filter((sid) => sid !== c.sid) }); s.changed = true; Dashboard.showToast(t('main.regLinkRemoved'), 'success'); await reloadList(); } catch (e) { del.disabled = false; showError(manualErrorText(e)); }
+                    });
+                    li.appendChild(del);
+                    list.appendChild(li);
+                });
+                block.appendChild(list);
+                box.appendChild(block);
+            });
+        }
+        async function reloadList() { s.data = await sendManual('GET', `/links?${linkQuery()}`); drawNow(); }
+        const sel = $('#reg-lk-source');
+        sel.innerHTML = option('', s.data.origins.length ? t('main.regLinkSourcePick') : t('main.regLinkNoOrigins'), true) + s.data.origins.map((o) => option(o.key, o.name)).join('');
+        sel.disabled = !s.data.origins.length;
+        // la vista previa: cuántos renglones de este registro encuentran pareja con esa unión y si la llave se repite en el origen
+        let timer = null;
+        function preview() {
+            clearTimeout(timer);
+            const box = $('#reg-lk-preview');
+            const local = $('#reg-lk-local').value;
+            const remote = $('#reg-lk-remote').value;
+            box.textContent = '';
+            if (!s.origin || !local || !remote) return;
+            box.textContent = t('main.regLinkPreviewLoading');
+            const seq = ++s.seq;
+            timer = setTimeout(async () => {
+                try {
+                    const p = await sendManual('GET', `/links/preview?${linkQuery({ source: s.origin.source.key, local, remote })}`);
+                    if (seq !== s.seq) return;
+                    box.textContent = `${t('main.regLinkPreview', { matched: num(p.matched), rows: num(p.rows) })}${p.capped ? ` ${t('main.regLinkPreviewCapped', { rows: num(p.rows) })}` : ''}`;
+                    if (p.dupKeys) {
+                        const warn = document.createElement('span');
+                        warn.className = 'reg-lk-warn';
+                        warn.textContent = ` ${linkDupText({ dupKeys: p.dupKeys, dupExamples: p.dupExamples, sourceName: s.origin.source.name, remote: { label: ($('#reg-lk-remote').selectedOptions[0] || {}).textContent || '' } })}`;
+                        box.appendChild(warn);
+                    }
+                } catch (e) { if (seq === s.seq) box.textContent = ''; }
+            }, 200);
+        }
+        async function pickOrigin(key) {
+            s.origin = null; s.seq += 1;
+            $('#reg-lk-new').hidden = !key;
+            showError('');
+            refreshGo();
+            if (!key) return;
+            let info;
+            try { info = await sendManual('GET', `/links/origin?${linkQuery({ source: key })}`); } catch (e) { $('#reg-lk-new').hidden = true; showError(manualErrorText(e)); return; }
+            if (sel.value !== key) return; // se eligió otro registro mientras llegaba
+            s.origin = info;
+            const locals = [...s.data.local].sort((a, b) => (b.group === 'key') - (a.group === 'key'));
+            const remotes = info.columns.filter((c) => c.kind === 'text').sort((a, b) => (b.group === 'key') - (a.group === 'key'));
+            $('#reg-lk-local').innerHTML = option('', '—', !info.suggest) + locals.map((c) => option(c.sid, `${c.label}${c.group === 'key' ? ' *' : ''}`, info.suggest && info.suggest.local === c.sid)).join('');
+            $('#reg-lk-remote').innerHTML = option('', '—', !info.suggest) + remotes.map((c) => option(c.sid, `${c.label}${c.group === 'key' ? ' *' : ''}`, info.suggest && info.suggest.remote === c.sid)).join('');
+            const sug = info.suggest ? remotes.find((c) => c.sid === info.suggest.remote) : null;
+            $('#reg-lk-suggest').textContent = sug ? t('main.regLinkSuggested', { label: sug.label }) : '';
+            $('#reg-lk-cols').innerHTML = info.columns.map((c, i) => `<label class="reg-lk-opt"><input type="checkbox" data-sid="${esc(c.sid)}" id="reg-lk-c${i}"> <span>${esc(c.label)}</span></label>`).join('');
+            refreshGo();
+            preview();
+        }
+        sel.addEventListener('change', () => pickOrigin(sel.value));
+        ['#reg-lk-local', '#reg-lk-remote'].forEach((id) => $(id).addEventListener('change', () => { $('#reg-lk-suggest').textContent = ''; refreshGo(); preview(); }));
+        $('#reg-lk-cols').addEventListener('change', refreshGo);
+        const markAll = (on) => { overlay.querySelectorAll('#reg-lk-cols input').forEach((i) => { i.checked = on; }); refreshGo(); };
+        $('[data-lk-all]').addEventListener('click', () => markAll(true));
+        $('[data-lk-none]').addEventListener('click', () => markAll(false));
+        go.addEventListener('click', async () => {
+            go.disabled = true; showError('');
+            const cols = [...overlay.querySelectorAll('#reg-lk-cols input:checked')].map((i) => i.dataset.sid);
+            try {
+                await sendManual('POST', '/links', { source: s.origin.source.key, local: $('#reg-lk-local').value, remote: $('#reg-lk-remote').value, cols, lang: lang() });
+                s.changed = true;
+                Dashboard.showToast(t('main.regLinkDone'), 'success');
+                await reloadList();
+                sel.value = '';
+                await pickOrigin('');
+            } catch (e) { showError(manualErrorText(e)); refreshGo(); }
+        });
+        drawNow();
+    }, () => { if (s.changed) location.reload(); }); // con algo cambiado, la tabla se arma de nuevo con las columnas nuevas
+}
+// «Quitar esta columna» en el ⋮ del encabezado de una columna traída (solo para quien tiene la hoja «Traer columnas de otros registros»)
+function linkColumnMenuNode(col, ctl) {
+    const wrap = document.createElement('div');
+    wrap.className = 'reg-lk-menu';
+    const hint = document.createElement('p');
+    hint.className = 'admin-hint';
+    hint.textContent = t('main.regLinkMenuHint', { source: col.cls || '' });
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'btn btn-secondary'; btn.setAttribute('data-help-key', 'regLinkNow');
+    btn.textContent = t('main.regLinkMenuRemove');
+    btn.addEventListener('click', () => { if (ctl && ctl.close) ctl.close(); removeLinkColumn(col); });
+    wrap.append(hint, btn);
+    return wrap;
+}
+async function removeLinkColumn(col) {
+    try {
+        const data = await sendManual('GET', `/links?${linkQuery()}`);
+        const link = data.links.find((l) => l.id === (col.link && col.link.id));
+        const prefix = `l_${col.link && col.link.id}_`;
+        const sid = String(col.sid || '').startsWith(prefix) ? col.sid.slice(prefix.length) : '';
+        if (!link || !sid) { Dashboard.showToast(t('main.regManualErr_LINK_NOT_FOUND'), 'error'); return; }
+        await sendManual('PATCH', `/links/${encodeURIComponent(link.id)}`, { cols: link.cols.map((c) => c.sid).filter((x) => x !== sid) });
+        Dashboard.showToast(t('main.regLinkRemoved'), 'success');
+        setTimeout(() => location.reload(), 500);
+    } catch (err) { Dashboard.showToast(manualErrorText(err), 'error'); }
 }
 // la celda «Archivo» de una captura: el renglón y, abajo en chico, qué cambió (antes → después)
 function manualFileCell(l) {
@@ -1374,6 +1602,13 @@ function manualFileCell(l) {
     td.appendChild(name);
     const line = (text) => { td.appendChild(document.createTextNode(' ')); const s = document.createElement('small'); s.className = 'reg-manual-line'; s.textContent = text; td.appendChild(s); };
     const shown = (v) => (v === '' || v === null || v === undefined ? '—' : String(v));
+    if (m.action === 'cols' && m.link) {
+        const lk = m.link;
+        if (lk.added && lk.added.length) line(t('main.regLinkLine_added', { list: lk.added.join(', ') }));
+        if (lk.removed && lk.removed.length) line(t('main.regLinkLine_removed', { list: lk.removed.join(', ') }));
+        line(t('main.regLinkLine_join', { local: lk.local, remote: lk.remote }));
+        return td;
+    }
     const items = (m.changes || []).slice(0, 4);
     items.forEach((c) => line(m.action === 'alta' ? `${c.col}: ${shown(c.after)}` : `${c.col}: ${shown(c.before)} → ${shown(c.after)}`));
     const more = Number(m.changesTotal || 0) - items.length;

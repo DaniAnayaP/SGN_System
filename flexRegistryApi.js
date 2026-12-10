@@ -10,6 +10,7 @@ const db = require('./db');
 const analysisSources = require('./analysisSources');
 const totalsCalc = require('./public/TotalsCalc.js');
 const manualReg = require('./manualRegistries');
+const flexLinks = require('./flexLinks'); // «Traer columnas de otros registros» (Daniel, 2026-12-10, Registros pieza 2)
 const FlexTypes = require('./public/FlexTypes.js'); // «Tipo de dato» de cada columna: cómo se lee (Daniel, 2026-12-03)
 
 const PAGE = 2000;
@@ -22,6 +23,9 @@ const MESSAGES = {
     KEY_REQUIRED: 'Escribe la llave del renglón (todas las columnas llave).', ROW_EXISTS: 'Ya existe un renglón con esa llave.', ROW_DE_BAJA: 'Ese renglón existe pero está dado de baja.', ROW_NOT_DE_BAJA: 'Ese renglón no está dado de baja.',
     KEY_LOCKED: 'La llave de un renglón no se cambia: agrega uno nuevo y da de baja el anterior.', BAD_NUMBER: 'Ese valor no es un número.', VALUE_CLEAR: 'Una columna de número no se puede dejar vacía.', CELL_TOO_LONG: 'Un dato es demasiado largo (máximo 500 letras).',
     BAD_BODY: 'Los datos del renglón no son válidos.', MANUAL_NOT_LAST: 'No se puede: ese renglón tiene un cambio más reciente. Anula primero el último.', MANUAL_ERROR: 'No se pudo guardar. No se cambió nada.', LOAD_MANUAL: 'Una captura a mano no se vuelve a considerar ni se eliminan sus datos: se anula o se captura de nuevo.',
+    REG_LINK_FORBIDDEN: 'No tienes permiso para traer columnas de otros registros.', REG_LINK_READONLY: 'Una columna traída de otro registro es de solo lectura: se cambia en su registro de origen.', LINK_ORIGIN: 'Ese registro no existe o no tienes permiso para verlo.',
+    LINK_BAD: 'La unión o las columnas elegidas no son válidas.', LINK_NO_COLS: 'Marca al menos una columna para traer.', LINK_LIMIT: 'Ya hay demasiadas columnas traídas en este registro.', LINK_NOT_FOUND: 'Ese vínculo ya no existe. Actualiza la pantalla.',
+    LINK_ALREADY: 'Esas columnas ya están traídas con esa unión.', LINK_NOT_LAST: 'No se puede: hay un cambio de columnas más reciente. Anula primero el último.', LINK_ERROR: 'No se pudo leer el registro de origen. No se cambió nada.',
     FLEX_ROLE_LOCKED: 'El papel de una columna de valor se define al cargar.', FLEX_ROLE_SAME: 'La columna ya tiene ese papel.', FLEX_LAST_KEY: 'Debe quedar al menos una columna llave en cada carga.',
     BAD_TYPE: 'Ese tipo de dato no es para esta columna.', FLEX_NO_DATES: 'Ninguna columna trae la fecha escrita en el nombre.', FLEX_KEY_CLASH: 'Hay renglones que se juntarían: no se cambió nada.', FLEX_ROLE_EMPTY: 'Hay renglones sin valor en esa columna: confirma para seguir.',
 };
@@ -38,7 +42,7 @@ module.exports = function createFlexApi(deps) {
 
     // ---- lo que se ve: las columnas y los renglones de lo vigente ------------------------------------------------------------------------------------------------
     // Devuelve el contexto de una consulta: columnas, cargas, filtro. tz = minutos que la hora de quien mira va detrás de UTC (Date.getTimezoneOffset()).
-    function context(req, registry, query) {
+    function context(req, registry, query, opts = {}) {
         const { clientId, isTestAccount } = req.user;
         const lang = query.lang === 'en' ? 'en' : 'es';
         const tz = Number.isFinite(Number(query.tz)) ? Number(query.tz) : 0;
@@ -49,6 +53,18 @@ module.exports = function createFlexApi(deps) {
         const types = flexExcel.typesOf(built.columns, savedFmt && savedFmt.format);
         built.columns.forEach((c, i) => { c.type = types[i]; }); // el Excel también lo lee de aquí
         const readers = built.columns.map((c, i) => (c.kind === 'cell' && types[i] ? FlexTypes.reader(types[i]) : null));
+        // las columnas traídas de otros registros (Daniel, 2026-12-10, Registros pieza 2) van al final y SOLO donde se piden (opts.links: ver, filtrar, sumar y descargar la tabla); se leen del origen con el valor de unión de cada renglón (ver flexLinks.js)
+        let linkAt = null;
+        let linkInfo = [];
+        if (opts.links) {
+            const originOf = (key) => { const r = (deps.visibleRegistries ? deps.visibleRegistries(req) : []).find((x) => x.key === key && x.key !== registry.key); return r ? { key: r.key, kind: r.kind, name: r.name || r.key } : null; };
+            const made = flexLinks.resolve({ clientId, isTest: isTestAccount, lang, columns: built.columns.slice(), links: flexLinks.currentLinks(loads), originOf });
+            linkInfo = made.info;
+            if (made.columns.length) {
+                linkAt = new Map();
+                made.columns.forEach((m) => { const idx = built.columns.length; m.column.key = `c${idx}`; built.columns.push(m.column); types.push(null); readers.push(null); linkAt.set(idx, m); });
+            }
+        }
         const parsed = flex.parseFilter(query.cf, built.columns);
         if (parsed.error) return { error: parsed.error };
         // las capturas a mano no traen columnas: si ya no queda ninguna carga de Excel que las defina (se anularon), no hay tabla que mostrar (al volver a considerar el Excel todo regresa)
@@ -62,7 +78,7 @@ module.exports = function createFlexApi(deps) {
         if (cargaCond) scopeAsis = asisLoads.filter((l) => cargaCond.set.has(built.labels.get(l.id)));
         const text = String(query.text || '').trim().slice(0, 200);
         const textTest = text && SearchSyntax.ready('contains', text) ? SearchSyntax.compile('contains', text) : null;
-        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null };
+        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null, linkAt, linkInfo };
     }
     // Recorre los renglones que cumplen el filtro: los que tienen llave (en el orden en que se agregaron) y luego los de las cargas «tal cual» elegidas. onMatch(get, meta) con get(columna) → texto, número o null;
     // meta.rid dice de qué renglón es: «r:<número>» el que tiene llave, «a:<carga>:<posición>» el de una carga «tal cual» (el registro de cambios de cada renglón lo usa).
@@ -73,6 +89,8 @@ module.exports = function createFlexApi(deps) {
         columns.forEach((c, i) => { if (c.kind === 'cell') colByName.set(c.srcKey.slice(2), i); });
         // con tipos de dato guardados, cada celda se lee con el tipo de su columna ANTES de filtrar, buscar, sumar o bajar a Excel (lo que no se puede leer se queda como venía)
         const typed = (raw) => { const rd = ctx.readers; return rd ? (i) => { const v = raw(i); return rd[i] ? rd[i](v) : v; } : raw; };
+        // las columnas traídas de otros registros se leen del origen con el valor de unión de este renglón (ya con su tipo de dato)
+        const linked = (get) => { const at = ctx.linkAt; return at ? (i) => { const lk = at.get(i); return lk ? flexLinks.valueOf(lk, get) : get(i); } : get; };
         const loadIds = ctx.rolesLoads.map((l) => l.id);
         // renglones con llave
         if (loadIds.length) {
@@ -97,7 +115,7 @@ module.exports = function createFlexApi(deps) {
                         }
                         return null;
                     };
-                    const get = typed(rawGet);
+                    const get = linked(typed(rawGet));
                     if (filter && !filter.matches(get)) continue;
                     if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
                     if (onMatch(get, { rid: `r:${r.id}` }) === false) return;
@@ -116,7 +134,7 @@ module.exports = function createFlexApi(deps) {
                 const cells = new Array(columns.length).fill(null);
                 map.forEach((ci, k) => { if (ci !== undefined) cells[ci] = row[k] === undefined ? null : row[k]; });
                 if (ctx.cargaIdx >= 0) cells[ctx.cargaIdx] = label;
-                const get = typed((i) => cells[i]);
+                const get = linked(typed((i) => cells[i]));
                 if (filter && !filter.matches(get)) continue;
                 if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
                 if (onMatch(get, { rid: `a:${load.id}:${at}` }) === false) return;
@@ -129,7 +147,7 @@ module.exports = function createFlexApi(deps) {
     const manualInfo = (ctx) => (ctx.rolesLoads.some((l) => !l.config.manual) && ctx.columns.some((c) => c.kind === 'cell' && c.group === 'key') ? { ok: true } : { ok: false, reason: ctx.rolesLoads.length ? 'no-key' : (ctx.asisLoads.length ? 'asis' : 'empty') });
     // ---- rutas ----------------------------------------------------------------------------------------------------------------------------------------------
     function dataRoute(req, res, registry) {
-        const ctx = context(req, registry, req.query || {});
+        const ctx = context(req, registry, req.query || {}, { links: true });
         if (ctx.error) return fail(res, 400, ctx.error);
         let total = 0;
         const rows = [];
@@ -160,15 +178,15 @@ module.exports = function createFlexApi(deps) {
             classBorders: flexExcel.mergeFormat(savedFmt && savedFmt.format).classBd, // el contorno de cada clasificación (la pantalla lo dibuja y el Excel sale igual)
             classText: flexExcel.mergeFormat(savedFmt && savedFmt.format).classTx, // la letra de la franja de cada clasificación (Daniel, 2026-12-09)
             periods: [], lastLoad: lastLoad ? { id: lastLoad.id, createdAt: lastLoad.createdAt, stamp: lastLoad.stamp, fileName: lastLoad.fileName, loadedBy: lastLoad.loadedBy } : null,
-            columns: ctx.columns.map((c, i) => ({ key: c.key, sid: c.sid, ...(c.kind === 'carga' ? {} : { id: flex.listIdOf(c) }), label: c.label, name: c.name, group: c.group, kind: c.kind, cls: c.cls, color: c.color, num: num[i], ...(ctx.types[i] ? { type: ctx.types[i] } : {}), ...(screenFmts[i] ? { fmt: screenFmts[i] } : {}) })), classes: ctx.classes,
+            columns: ctx.columns.map((c, i) => ({ key: c.key, sid: c.sid, ...(c.kind === 'carga' || c.kind === 'link' ? {} : { id: flex.listIdOf(c) }), label: c.label, name: c.name, group: c.group, kind: c.kind, cls: c.cls, color: c.color, num: num[i], ...(c.link ? { link: c.link } : {}), ...(ctx.types[i] ? { type: ctx.types[i] } : {}), ...(screenFmts[i] ? { fmt: screenFmts[i] } : {}) })), classes: ctx.classes,
             // sid: la llave ESTABLE de cada columna (key es la posición: cambia si llegan columnas nuevas); el acomodo original se guarda con ella
             layout: db.getRegistryLayout(ctx.clientId, ctx.isTestAccount, registry.key),
-            manual: manualInfo(ctx), rows, rowKeys, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
+            manual: manualInfo(ctx), links: ctx.linkInfo, rows, rowKeys, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
         });
     }
     function valuesRoute(req, res, registry) {
         // Filtros encadenados (Daniel, 2026-12-04): cf trae los filtros de LAS DEMÁS columnas (nunca el de esta) y la lista ofrece solo los valores que quedan en los renglones que los pasan; sin cf, todos los del registro
-        const ctx = context(req, registry, req.query || {});
+        const ctx = context(req, registry, req.query || {}, { links: true });
         if (ctx.error) return fail(res, 400, ctx.error);
         const idx = ctx.columns.findIndex((c) => c.key === String(req.query.col || ''));
         if (idx < 0) return fail(res, 400, 'BAD_COLUMN');
@@ -187,7 +205,7 @@ module.exports = function createFlexApi(deps) {
     }
     // La fila de totales (Daniel, 2026-11-27): suma o cuenta TODOS los renglones que pasan el filtro y el texto de la pantalla (no solo los que se dibujan). calcs = { columna: cálculo } (ver public/TotalsCalc.js).
     function totalsRoute(req, res, registry) {
-        const ctx = context(req, registry, req.query || {});
+        const ctx = context(req, registry, req.query || {}, { links: true });
         if (ctx.error) return fail(res, 400, ctx.error);
         const parsed = totalsCalc.parseCalcs(req.query.calcs);
         if (parsed.error) return fail(res, 400, parsed.error);
@@ -197,7 +215,7 @@ module.exports = function createFlexApi(deps) {
         res.json(out);
     }
     async function exportRoute(req, res, registry) {
-        const ctx = context(req, registry, req.query || {});
+        const ctx = context(req, registry, req.query || {}, { links: true });
         if (ctx.error) return fail(res, 400, ctx.error);
         const format = req.query.format === 'xlsx' ? 'xlsx' : 'csv';
         const base = String(req.query.file || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || `Registro-${registry.key}`;
@@ -789,6 +807,7 @@ module.exports = function createFlexApi(deps) {
         if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'BAD_BODY' };
         const cells = new Map();
         for (const [sid, v] of Object.entries(raw)) {
+            if (flexLinks.LINK_SID.test(sid)) return { error: 'REG_LINK_READONLY', column: sid }; // una columna traída de otro registro no se escribe aquí
             const col = ctx.bySid.get(sid);
             if (!col || col.kind === 'carga') return { error: 'BAD_COLUMN' };
             if (v !== null && typeof v === 'object') return { error: 'BAD_BODY' };
@@ -983,10 +1002,12 @@ module.exports = function createFlexApi(deps) {
     function manualAnnulRoute(req, res, registry, load) {
         const ability = regAbilities(req);
         const manual = load.manual || {};
-        if (!(ability.canAnnul || (manual.action === 'alta' ? ability.canAddRow : ability.canEditRow))) return manualForbidden(res);
+        if (manual.action === 'cols' ? !(ability.canAnnul || ability.canLinkCols) : !(ability.canAnnul || (manual.action === 'alta' ? ability.canAddRow : ability.canEditRow))) return manual.action === 'cols' ? fail(res, 403, 'REG_LINK_FORBIDDEN') : manualForbidden(res);
         const { clientId, isTestAccount } = req.user;
         if (load.status !== 'vigente') return res.status(409).json({ code: 'LOAD_NOT_ACTIVE', message: 'Esa carga ya no está vigente.' });
         if (regLoading.has(`${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`)) return res.status(409).json({ code: 'REG_BUSY', message: 'Ya hay una carga de este registro en curso. Espera a que termine.' });
+        // un «Cambio de columnas» solo se anula si es el último (los vínculos de hoy son los de la carga vigente más reciente: anular uno viejo no cambiaría nada)
+        if (manual.action === 'cols') { const newer = db.flexVigenteLoads(clientId, isTestAccount, registry.key).find((l) => l.id > load.id && flexLinks.isLinkLoad(l)); if (newer) return res.status(409).json({ code: 'LINK_NOT_LAST', message: MESSAGES.LINK_NOT_LAST, loadId: newer.id }); }
         const later = manual.rowId ? db.flexRowTouchedAfter(clientId, isTestAccount, registry.key, manual.rowId, load.id) : null;
         if (later) return res.status(409).json({ code: 'MANUAL_NOT_LAST', message: MESSAGES.MANUAL_NOT_LAST, by: later.fileName || `#${later.id}`, loadId: later.id });
         const note = String((req.body && req.body.note) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
@@ -997,5 +1018,150 @@ module.exports = function createFlexApi(deps) {
         res.set('Cache-Control', 'no-store');
         return res.json({ load: annulled });
     }
-    return { manualRowRoute, manualAddRoute, manualEditRoute, manualBajaRoute, manualAnnulRoute, rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
+    // ---- «Traer columnas de otros registros» (Daniel, 2026-12-10, «Sí a todo», Registros pieza 2) ----------------------------------------------------------------------
+    // Un registro de tabla libre muestra columnas de OTRO registro, unidas por una columna de cada lado (Código ↔ Código por omisión; la persona puede elegir otra). Son vivas (se leen del origen al abrir la tabla),
+    // de solo lectura y no tocan al origen. Cambiar la lista es de la hoja «Traer columnas de otros registros» (colRegTraerColumnasAuth) y de poder VER el registro de origen; cada cambio es una carga «Cambio de columnas» (ver flexLinks.js y db.flexLinksWrite).
+    const linkForbidden = (res) => fail(res, 403, 'REG_LINK_FORBIDDEN');
+    const visibleList = (req) => (deps.visibleRegistries ? deps.visibleRegistries(req) : []);
+    const visibleOrigin = (req, key, self) => visibleList(req).find((r) => r.key === key && r.key !== self && r.kind === 'tabla') || null;
+    const langOf = (req) => ((req.query && req.query.lang) === 'en' || (req.body && req.body.lang === 'en') ? 'en' : 'es');
+    const LINK_LOG_MAX = 60;
+    // GET: los vínculos de hoy (con lo que pasa con cada uno), los registros de donde se puede traer y las columnas de este registro con las que se puede unir
+    function linksListRoute(req, res, registry) {
+        const ctx = context(req, registry, { lang: langOf(req) }, { links: true });
+        if (ctx.error) return fail(res, 400, ctx.error);
+        const origins = visibleList(req).filter((r) => r.kind === 'tabla' && r.key !== registry.key).map((r) => ({ key: r.key, name: r.name || r.key }));
+        res.set('Cache-Control', 'no-store');
+        res.json({ links: ctx.linkInfo, origins, local: ctx.columns.filter((c) => c.kind === 'cell').map((c) => ({ sid: c.sid, label: c.label, group: c.group })), canLinkCols: regAbilities(req).canLinkCols, limits: { links: flexLinks.MAX_LINKS, cols: flexLinks.MAX_LINK_COLS } });
+    }
+    // GET ?source=: las columnas del registro de origen y la unión que se sugiere (la columna llave de este registro que se llama igual que una del origen)
+    function linksOriginRoute(req, res, registry) {
+        if (!regAbilities(req).canLinkCols) return linkForbidden(res);
+        const origin = visibleOrigin(req, String(req.query.source || ''), registry.key);
+        if (!origin) return fail(res, 404, 'LINK_ORIGIN');
+        const { clientId, isTestAccount } = req.user;
+        let table;
+        try { table = flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req)); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
+        const ctx = context(req, registry, { lang: langOf(req) });
+        const locals = ctx.columns.filter((c) => c.kind === 'cell').sort((a, b) => (b.group === 'key') - (a.group === 'key'));
+        let suggest = null;
+        for (const lc of locals) {
+            const same = table.columns.filter((c) => c.kind === 'text' && flex.foldName(c.label) === flex.foldName(lc.label));
+            const pick = same.find((c) => c.group === 'key') || same[0];
+            if (pick) { suggest = { local: lc.sid, remote: pick.key }; break; }
+        }
+        res.set('Cache-Control', 'no-store');
+        res.json({ source: { key: origin.key, name: origin.name || origin.key }, rows: table.rows.length, columns: table.columns.filter((c) => c.kind !== 'load').map((c) => ({ sid: c.key, label: c.label, kind: c.kind, group: c.group, cls: c.cls || '' })), suggest });
+    }
+    // GET ?source=&local=&remote=: antes de traer, cuántos renglones de este registro encuentran pareja con esa unión y cuántas llaves se repiten en el origen
+    function linksPreviewRoute(req, res, registry) {
+        if (!regAbilities(req).canLinkCols) return linkForbidden(res);
+        const origin = visibleOrigin(req, String(req.query.source || ''), registry.key);
+        if (!origin) return fail(res, 404, 'LINK_ORIGIN');
+        const { clientId, isTestAccount } = req.user;
+        let table;
+        try { table = flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req)); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
+        const ctx = context(req, registry, { lang: langOf(req) });
+        const localIdx = ctx.columns.findIndex((c) => c.sid === String(req.query.local || '') && c.kind === 'cell');
+        const remoteIdx = table.columns.findIndex((c) => c.key === String(req.query.remote || '') && c.kind === 'text');
+        if (localIdx < 0 || remoteIdx < 0) return fail(res, 400, 'LINK_BAD');
+        const { lookup, dup } = flexLinks.lookupOf(table, remoteIdx);
+        const CAP = 300000;
+        let rows = 0;
+        let matched = 0;
+        let capped = false;
+        scan(ctx, (get) => {
+            rows += 1;
+            const v = get(localIdx);
+            if (v !== null && v !== undefined && v !== '' && lookup.has(flexLinks.normKey(v))) matched += 1;
+            if (rows >= CAP) { capped = true; return false; }
+            return true;
+        });
+        res.set('Cache-Control', 'no-store');
+        res.json({ rows, matched, capped, dupKeys: dup.size, dupExamples: [...dup.values()].slice(0, 3) });
+    }
+    // Antes de escribir un cambio de columnas: centro de costos completo (toda operación va ligada a uno, igual que cargar un Excel) y que no haya una carga corriendo en este registro.
+    function linkGuard(req, res, registry) {
+        const { clientId, isTestAccount } = req.user;
+        if (!hasCompleteCostCenter(clientId, isTestAccount)) { res.status(409).json({ code: 'COST_CENTER_REQUIRED', message: 'Primero crea un centro de costos completo en Nuestros Centros Costos: toda operación va ligada a uno.' }); return false; }
+        if (regLoading.has(`${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`)) { res.status(409).json({ code: 'REG_BUSY', message: 'Ya hay una carga de este registro en curso. Espera a que termine.' }); return false; }
+        return true;
+    }
+    // Guarda la lista nueva de vínculos como UNA carga «Cambio de columnas» y la anota en el Registro de cambios: quién, cuándo, de qué registro y qué columnas entraron o salieron.
+    function linksCommit(req, res, registry, loads, next, change) {
+        const { clientId, isTestAccount } = req.user;
+        if (next.length > flexLinks.MAX_LINKS || next.reduce((n, l) => n + l.cols.length, 0) > flexLinks.MAX_LINK_COLS) return fail(res, 400, 'LINK_LIMIT');
+        const who = changedByLabel(req);
+        const reg = registry.name || registry.key;
+        try {
+            const result = db.flexLinksWrite({ clientId, isTestData: isTestAccount, registryKey: registry.key, loadedBy: who, loadedByUserId: req.user.sub, stamp: manualNow(), fileName: change.sourceName, label: change.sourceName, link: { source: change.source, sourceName: change.sourceName, local: change.localName, remote: change.remoteName, added: change.added, removed: change.removed }, links: next });
+            const summary = [change.added.length ? `＋ ${change.added.join(', ')}` : '', change.removed.length ? `－ ${change.removed.join(', ')}` : ''].filter(Boolean).join(' · ');
+            logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: result.loadId, recordLabel: change.sourceName, action: 'update', fieldKey: 'main.regManual_cols', newValue: summary.slice(0, 300), changedBy: who });
+            change.added.slice(0, LINK_LOG_MAX).forEach((label) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: result.loadId, recordLabel: `${reg} · ${change.sourceName}`, action: 'update', fieldKey: 'main.regColumnaTraida', oldValue: '', newValue: label, changedBy: who }));
+            change.removed.slice(0, LINK_LOG_MAX).forEach((label) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: result.loadId, recordLabel: `${reg} · ${change.sourceName}`, action: 'update', fieldKey: 'main.regColumnaTraida', oldValue: label, newValue: '', changedBy: who }));
+            notifyButtonAction(req, REG_TABLE, 'linkCols', change.sourceName);
+            res.set('Cache-Control', 'no-store');
+            return res.json({ ok: true, loadId: result.loadId, links: next.length, cols: next.reduce((n, l) => n + l.cols.length, 0) });
+        } catch (err) {
+            console.error('Registros (tabla libre): el cambio de columnas traídas falló:', err);
+            return res.status(500).json({ code: 'MANUAL_ERROR', message: MESSAGES.MANUAL_ERROR });
+        }
+    }
+    // POST { source, local, remote, cols: [sid] }: trae esas columnas del otro registro (si ya había un vínculo con la misma unión, se le suman)
+    function linksAddRoute(req, res, registry) {
+        if (!regAbilities(req).canLinkCols) return linkForbidden(res);
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const origin = visibleOrigin(req, String(body.source || ''), registry.key);
+        if (!origin) return fail(res, 404, 'LINK_ORIGIN');
+        if (!linkGuard(req, res, registry)) return;
+        const { clientId, isTestAccount } = req.user;
+        const ctx = context(req, registry, { lang: langOf(req) });
+        const localCol = ctx.columns.find((c) => c.sid === String(body.local || '') && c.kind === 'cell');
+        let table;
+        try { table = flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req)); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
+        const remoteCol = table.columns.find((c) => c.key === String(body.remote || '') && c.kind === 'text');
+        if (!localCol || !remoteCol) return fail(res, 400, 'LINK_BAD');
+        const wanted = [];
+        for (const sid of Array.isArray(body.cols) ? body.cols : []) {
+            const col = table.columns.find((c) => c.key === String(sid) && c.kind !== 'load');
+            if (!col) return fail(res, 400, 'LINK_BAD');
+            if (!wanted.some((w) => w.sid === col.key)) wanted.push({ sid: col.key, label: col.label || col.name });
+        }
+        if (!wanted.length) return fail(res, 400, 'LINK_NO_COLS');
+        const sourceName = origin.name || origin.key;
+        const next = flexLinks.currentLinks(ctx.loads);
+        let link = next.find((l) => l.source === origin.key && l.local === localCol.sid && l.remote === remoteCol.key);
+        let added;
+        if (link) {
+            added = wanted.filter((w) => !link.cols.some((c) => c.sid === w.sid));
+            if (!added.length) return fail(res, 409, 'LINK_ALREADY');
+            link.cols.push(...added);
+        } else {
+            added = wanted;
+            link = { id: flexLinks.newLinkId(), source: origin.key, sourceName, local: localCol.sid, localName: localCol.label, remote: remoteCol.key, remoteName: remoteCol.label || remoteCol.name, cols: wanted.slice() };
+            next.push(link);
+        }
+        return linksCommit(req, res, registry, ctx.loads, next, { source: origin.key, sourceName, localName: link.localName, remoteName: link.remoteName, added: added.map((c) => c.label), removed: [] });
+    }
+    // PATCH :id { cols: [sid] }: se quedan solo esas columnas (las que no vengan se quitan; sin ninguna, se quita el vínculo). DELETE :id quita todo el vínculo. Quitar una columna traída NO toca el otro registro.
+    function linksChange(req, res, registry, keep) {
+        if (!regAbilities(req).canLinkCols) return linkForbidden(res);
+        if (!linkGuard(req, res, registry)) return;
+        const ctx = context(req, registry, { lang: langOf(req) });
+        const all = flexLinks.currentLinks(ctx.loads);
+        const link = all.find((l) => l.id === String(req.params.id || ''));
+        if (!link) return fail(res, 404, 'LINK_NOT_FOUND');
+        const kept = keep === null ? [] : link.cols.filter((c) => keep.includes(c.sid));
+        if (keep !== null && kept.length === link.cols.length) { res.set('Cache-Control', 'no-store'); return res.json({ ok: true, unchanged: true }); }
+        const removed = link.cols.filter((c) => !kept.some((k) => k.sid === c.sid)).map((c) => c.label);
+        const next = all.map((l) => (l.id === link.id ? { ...l, cols: kept } : l)).filter((l) => l.cols.length);
+        return linksCommit(req, res, registry, ctx.loads, next, { source: link.source, sourceName: link.sourceName, localName: link.localName, remoteName: link.remoteName, added: [], removed });
+    }
+    function linksSetRoute(req, res, registry) {
+        const cols = req.body && Array.isArray(req.body.cols) ? req.body.cols.map((s) => String(s)) : null;
+        if (!cols) return fail(res, 400, 'LINK_BAD');
+        return linksChange(req, res, registry, cols);
+    }
+    const linksRemoveRoute = (req, res, registry) => linksChange(req, res, registry, null);
+    return { linksListRoute, linksOriginRoute, linksPreviewRoute, linksAddRoute, linksSetRoute, linksRemoveRoute, manualRowRoute, manualAddRoute, manualEditRoute, manualBajaRoute, manualAnnulRoute, rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

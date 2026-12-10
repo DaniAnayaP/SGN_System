@@ -11755,6 +11755,40 @@ tr.reg-row-flash > td{ animation: reg-row-flash 2.6s ease-out; }
 .reg-nr-dup[hidden]{ display: none; }
 .reg-manual-line{ display: block; font-size: 0.74rem; font-weight: 400; color: var(--color-text-secondary); }
 .data-table-wrapper[data-table-id="registros"] td[data-col="actions"] .admin-icon-btn{ vertical-align: middle; }
+/* Columnas traídas de otros registros (Daniel, 2026-12-10, Registros pieza 2): sombreadas, de solo lectura y con la franja del registro de origen; el aviso de llaves repetidas y la ventana para traerlas */
+.reg-fm-pop.reg-lk-pop .reg-fm-g, .reg-fm-pop.reg-lk-pop .reg-fm-clear[data-fm="clear"], .reg-fm-pop.reg-lk-pop .reg-fm-note{ display: none; }
+.data-table-wrapper[data-table-id="registros"] td.reg-link-cell{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 7%, transparent); }
+.data-table-wrapper[data-table-id="registros"] th.reg-link-col{ background-image: linear-gradient(color-mix(in srgb, var(--color-accent, #d05bcd) 9%, transparent), color-mix(in srgb, var(--color-accent, #d05bcd) 9%, transparent)); }
+.reg-links-note{ margin: 0 0 0.7rem; padding: 0.55rem 0.8rem; border-radius: 0.7rem; border: 1px solid color-mix(in srgb, #e6a23c 55%, transparent); background: color-mix(in srgb, #e6a23c 14%, transparent); font-size: 0.82rem; }
+.reg-links-note[hidden]{ display: none; }
+.reg-links-note p{ margin: 0.1rem 0; }
+.reg-links-note .btn{ margin-top: 0.4rem; padding: 0.25rem 0.85rem; font-size: 0.78rem; }
+.reg-lk-h{ margin: 0.9rem 0 0.35rem; font-size: 0.9rem; }
+.reg-lk-block{ border: 1px solid var(--color-border, #e4dbe8); border-radius: 0.7rem; padding: 0.55rem 0.7rem; margin: 0 0 0.55rem; }
+.reg-lk-block-h{ display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: center; justify-content: space-between; font-size: 0.82rem; font-weight: 600; }
+.reg-lk-block-h .btn{ padding: 0.2rem 0.75rem; font-size: 0.74rem; }
+.reg-lk-cols{ list-style: none; margin: 0.45rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 0.45rem; }
+.reg-lk-chip{ display: inline-flex; align-items: center; gap: 0.15rem; padding: 0.05rem 0.1rem 0.05rem 0.65rem; border-radius: 1rem; background: color-mix(in srgb, var(--color-accent, #d05bcd) 13%, transparent); font-size: 0.78rem; }
+.reg-lk-chip .admin-icon-btn{ min-width: 1.5rem; min-height: 1.5rem; padding: 0; }
+.reg-lk-warn{ margin: 0.35rem 0 0; font-size: 0.78rem; color: #8a5a00; }
+body.dark-mode .reg-lk-warn{ color: #e6b34d; }
+.reg-lk-preview{ margin: 0.2rem 0 0.5rem; font-size: 0.82rem; }
+.reg-lk-preview .reg-lk-warn{ display: block; }
+.reg-lk-join{ display: grid; grid-template-columns: 1fr auto 1fr; gap: 0.5rem; align-items: end; }
+.reg-lk-join select{ width: 100%; }
+.reg-lk-join small{ display: block; color: var(--color-text-secondary); font-size: 0.72rem; margin-bottom: 0.15rem; }
+.reg-lk-arrow{ padding-bottom: 0.45rem; font-weight: 700; }
+.reg-lk-pick-h{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 0.8rem; margin-top: 0.4rem; }
+.reg-lk-pick-h .btn{ padding: 0.15rem 0.7rem; font-size: 0.74rem; }
+.reg-lk-pick{ display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.25rem 0.8rem; max-height: 12rem; overflow: auto; margin: 0.3rem 0; padding: 0.4rem 0.6rem; border: 1px solid var(--color-border, #e4dbe8); border-radius: 0.6rem; }
+.reg-lk-opt{ display: flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; margin: 0; cursor: pointer; }
+.reg-lk-menu{ padding: 0.3rem 0; }
+@media (max-width: 480px){
+    .reg-lk-join{ grid-template-columns: 1fr; }
+    .reg-lk-arrow{ display: none; }
+    .reg-lk-join select, #reg-lk-source{ font-size: 16px; min-height: 2.6rem; }
+    .reg-lk-chip .admin-icon-btn{ min-width: 2.2rem; min-height: 2.2rem; }
+}
 @media (max-width: 480px){
     .reg-edit-input{ font-size: 16px; min-height: 2.4rem; min-width: 5.5rem; }
     .exp-panel > input[data-sid]{ font-size: 16px; min-height: 2.75rem; } /* 16 px: el iPhone no acerca la pantalla al escribir */

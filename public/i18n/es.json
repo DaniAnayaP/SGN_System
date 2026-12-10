@@ -8295,6 +8295,69 @@
     "regManualAction_edit": "edición",
     "regManualAction_baja": "baja",
     "regManualAction_reactivar": "reactivación",
+    "colRegTraerColumnasAuth": "Traer columnas de otros registros",
+    "regLinkBtn": "Columnas de otros registros",
+    "regLinkLockedKind": "Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para traer columnas de otros registros.",
+    "regLinkLockedEmpty": "Primero carga un Excel con «Cargar registro»: de ahí salen las columnas con las que se une.",
+    "regGroupLink": "De otro registro",
+    "regLinkTitle": "Columnas de otros registros en «{name}»",
+    "regLinkHint": "Trae a esta tabla columnas de otro registro, unidas por una columna que los dos tengan (por ejemplo, el Código). Son de solo lectura y muestran siempre lo que vale hoy en el otro registro: no se copian, y quitarlas no toca al otro registro.",
+    "regLinkNowTitle": "Ya traes",
+    "regLinkNone": "Todavía no traes columnas de otros registros.",
+    "regLinkFrom": "De «{source}» · unión: {local} ↔ {remote}",
+    "regLinkRemoveCol": "Quitar «{label}»",
+    "regLinkRemoveAll": "Quitar todas",
+    "regLinkDupWarn": "En «{source}» la llave «{remote}» se repite en {n} valores (por ejemplo: {examples}). De cada uno se trae el renglón más reciente.",
+    "regLinkDupWarn1": "En «{source}» la llave «{remote}» se repite en 1 valor ({examples}). Se trae el renglón más reciente.",
+    "regLinkState_no-origin": "Este registro de origen ya no está disponible para ti (se quitó, es obsoleto o no tienes permiso para verlo): sus columnas no se muestran.",
+    "regLinkState_no-local": "La columna de este registro con la que se unía ya no existe: sus columnas no se muestran.",
+    "regLinkState_no-remote": "La columna del origen con la que se unía ya no existe: sus columnas no se muestran.",
+    "regLinkState_error": "No se pudo leer el registro de origen: sus columnas no se muestran.",
+    "regLinkMissing": "Ya no existen en el origen: {list}.",
+    "regLinkNewTitle": "Traer columnas nuevas",
+    "regLinkSource": "Registro de origen",
+    "regLinkSourcePick": "Elige un registro…",
+    "regLinkNoOrigins": "No hay otros registros de tabla que puedas ver.",
+    "regLinkJoin": "Unir por",
+    "regLinkJoinLocal": "Columna de este registro",
+    "regLinkJoinRemote": "Columna del origen",
+    "regLinkSuggested": "Sugerida: las dos se llaman «{label}».",
+    "regLinkPreview": "{matched} de {rows} renglones de este registro encuentran pareja en el origen.",
+    "regLinkPreviewCapped": "(se revisaron los primeros {rows})",
+    "regLinkPreviewLoading": "Revisando…",
+    "regLinkPickCols": "Columnas que quieres traer",
+    "regLinkPickAll": "Todas",
+    "regLinkPickNone": "Ninguna",
+    "regLinkGo": "Traer columnas",
+    "regLinkDone": "Columnas traídas.",
+    "regLinkRemoved": "Columnas quitadas.",
+    "regLinkNoteBtn": "Ver columnas traídas",
+    "regLinkClose": "Cerrar",
+    "regLinkMenuHint": "Columna traída de «{source}»: de solo lectura.",
+    "regLinkMenuRemove": "Quitar esta columna",
+    "regManualAction_cols": "cambio de columnas",
+    "regLinkLine_added": "Trae: {list}",
+    "regLinkLine_removed": "Quita: {list}",
+    "regLinkLine_join": "Unión: {local} ↔ {remote}",
+    "regLinkAnnulTitle": "Anular el cambio de columnas de «{label}»",
+    "regLinkAnnulHint": "Vuelve a las columnas traídas que había antes de este cambio. Solo se puede anular el último cambio de columnas. No se borra nada: queda en el historial.",
+    "regManual_cols": "Cambio de columnas traídas de otros registros",
+    "regManual_alta": "Renglón agregado a mano",
+    "regManual_edit": "Renglón editado a mano",
+    "regManual_baja": "Renglón dado de baja a mano",
+    "regManual_reactivar": "Renglón reactivado a mano",
+    "regColumnaTraida": "Columna traída de otro registro",
+    "regManualErr_REG_LINK_FORBIDDEN": "No tienes permiso para traer columnas de otros registros.",
+    "regManualErr_REG_LINK_READONLY": "Una columna traída de otro registro es de solo lectura: se cambia en su registro de origen.",
+    "regManualErr_REG_LINK_KIND": "Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para traer columnas de otros registros.",
+    "regManualErr_LINK_ORIGIN": "Ese registro no existe o no tienes permiso para verlo.",
+    "regManualErr_LINK_BAD": "La unión o las columnas elegidas no son válidas. Actualiza la pantalla e inténtalo de nuevo.",
+    "regManualErr_LINK_NO_COLS": "Marca al menos una columna para traer.",
+    "regManualErr_LINK_LIMIT": "Ya hay demasiadas columnas traídas en este registro.",
+    "regManualErr_LINK_NOT_FOUND": "Ese vínculo ya no existe. Actualiza la pantalla.",
+    "regManualErr_LINK_ALREADY": "Esas columnas ya están traídas con esa unión.",
+    "regManualErr_LINK_NOT_LAST": "No se puede: hay un cambio de columnas más reciente. Anula primero el último.",
+    "regManualErr_LINK_ERROR": "No se pudo leer el registro de origen. No se cambió nada.",
     "regLoadState_manualOff": "Anulada",
     "regManualAnnul": "Anular captura",
     "regManualAnnulTitle": "Anular la captura de «{label}»",
@@ -19803,6 +19866,38 @@
     "regBajaDialog": {
       "what": "Confirma la baja del renglón. Puedes escribir el motivo; queda en el historial.",
       "example": "motivo: «ya no se ofrece»."
+    },
+    "regLinkCols": {
+      "what": "Abre la ventana para traer a esta tabla columnas de otro registro (por ejemplo, el precio y la descripción de un catálogo), unidas por una columna que los dos tengan. Las columnas traídas son de solo lectura, salen sombreadas con el nombre del registro de origen en una franja y muestran siempre lo que vale hoy en él; quitarlas no toca al otro registro. Cada cambio queda en la pestaña Cargas como «cambio de columnas». Si ves el candado, falta la hoja «Traer columnas de otros registros» del árbol: pídela a tu administrador.",
+      "example": "traes el «Precio» del registro «Lista de precios» a «Servicios», unido por el Código: si el precio cambia en la lista, aquí cambia solo."
+    },
+    "regLinkWindow": {
+      "what": "Elige el registro de origen, con qué columna se une y qué columnas traer. Antes de traer te dice cuántos renglones encuentran pareja y si la llave se repite en el origen (en ese caso se trae el renglón más reciente). Abajo ves lo que ya traes y puedes quitarlo.",
+      "example": "origen «Lista de precios», unión Código ↔ Código, columnas «Descripción» y «Precio»: «12 de 14 renglones encuentran pareja»."
+    },
+    "regLinkSource": {
+      "what": "El registro del que se traen las columnas. Solo salen los registros de tabla que tú puedes ver; si falta uno, pide su acceso a tu administrador.",
+      "example": "«Lista de precios»."
+    },
+    "regLinkJoin": {
+      "what": "Con qué columna se emparejan los renglones. Por omisión, la columna llave de este registro que se llama igual que una del origen (Código con Código); si en el origen se llama distinto, elige otra de cada lado. Se comparan sin importar mayúsculas, acentos ni espacios a los lados.",
+      "example": "aquí se llama «Código» y en el origen «Clave»: eliges Código ↔ Clave."
+    },
+    "regLinkPickCols": {
+      "what": "Marca las columnas del origen que quieres ver en esta tabla. Se traen de solo lectura y vivas: siempre muestran el valor de hoy del origen.",
+      "example": "marcas «Descripción» y «Precio»."
+    },
+    "regLinkNow": {
+      "what": "Lo que ya traes: cada bloque es un registro de origen con su unión. Con la ✕ quitas una columna; «Quitar todas» quita el bloque. Quitar no toca al otro registro y se puede deshacer con «Anular» en la pestaña Cargas.",
+      "example": "quitas «Descripción» del bloque de «Lista de precios» y queda solo «Precio»."
+    },
+    "regLinkDupNote": {
+      "what": "Aviso: en el registro de origen la columna de unión tiene valores repetidos. De cada uno se trae el renglón más reciente (el último que se agregó al origen). Si no es lo que quieres, une por otra columna o limpia el origen.",
+      "example": "el código «A-10» está dos veces en la lista de precios: aquí sale el precio del renglón que se agregó último."
+    },
+    "regLinkColumna": {
+      "what": "Columna traída de otro registro: sombreada, de solo lectura y viva (muestra lo que vale hoy en el origen; «—» si no hay pareja). La franja de arriba dice de qué registro viene. No se edita aquí ni se da de baja: se cambia en su registro de origen.",
+      "example": "«Precio» viene de «Lista de precios»; para cambiarlo, edita el renglón allá."
     },
     "regManualAnnul": {
       "what": "Anula esta captura a mano y devuelve el renglón a como estaba antes. Solo se puede anular lo último que le pasó al renglón (si después hubo otro cambio, a mano o por Excel, primero hay que resolver ese). No se borra nada: queda en el historial.",

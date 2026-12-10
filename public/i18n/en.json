@@ -8296,6 +8296,69 @@
     "regManualAction_edit": "edited",
     "regManualAction_baja": "removed",
     "regManualAction_reactivar": "reactivated",
+    "colRegTraerColumnasAuth": "Bring columns from other records",
+    "regLinkBtn": "Columns from other records",
+    "regLinkLockedKind": "This is one of the original records (Monthly or Daily): convert it to a single table to bring in columns from other records.",
+    "regLinkLockedEmpty": "First load an Excel file with “Load record”: the columns used to join come from it.",
+    "regGroupLink": "From another record",
+    "regLinkTitle": "Columns from other records in “{name}”",
+    "regLinkHint": "Bring columns from another record into this table, joined by a column both have (for example, the Code). They are read-only and always show what the other record holds today: they are not copied, and removing them does not touch the other record.",
+    "regLinkNowTitle": "Already brought in",
+    "regLinkNone": "You are not bringing in any columns from other records yet.",
+    "regLinkFrom": "From “{source}” · join: {local} ↔ {remote}",
+    "regLinkRemoveCol": "Remove “{label}”",
+    "regLinkRemoveAll": "Remove all",
+    "regLinkDupWarn": "In “{source}” the key “{remote}” repeats in {n} values (for example: {examples}). For each one, the most recent row is brought in.",
+    "regLinkDupWarn1": "In “{source}” the key “{remote}” repeats in 1 value ({examples}). The most recent row is brought in.",
+    "regLinkState_no-origin": "This source record is no longer available to you (it was removed, is obsolete, or you lack permission to view it): its columns are not shown.",
+    "regLinkState_no-local": "The column of this record it was joined by no longer exists: its columns are not shown.",
+    "regLinkState_no-remote": "The source column it was joined by no longer exists: its columns are not shown.",
+    "regLinkState_error": "The source record could not be read: its columns are not shown.",
+    "regLinkMissing": "No longer in the source: {list}.",
+    "regLinkNewTitle": "Bring in new columns",
+    "regLinkSource": "Source record",
+    "regLinkSourcePick": "Choose a record…",
+    "regLinkNoOrigins": "There are no other table records you can view.",
+    "regLinkJoin": "Join by",
+    "regLinkJoinLocal": "Column of this record",
+    "regLinkJoinRemote": "Source column",
+    "regLinkSuggested": "Suggested: both are called “{label}”.",
+    "regLinkPreview": "{matched} of {rows} rows of this record find a match in the source.",
+    "regLinkPreviewCapped": "(the first {rows} were checked)",
+    "regLinkPreviewLoading": "Checking…",
+    "regLinkPickCols": "Columns to bring in",
+    "regLinkPickAll": "All",
+    "regLinkPickNone": "None",
+    "regLinkGo": "Bring in columns",
+    "regLinkDone": "Columns brought in.",
+    "regLinkRemoved": "Columns removed.",
+    "regLinkNoteBtn": "See brought-in columns",
+    "regLinkClose": "Close",
+    "regLinkMenuHint": "Column brought in from “{source}”: read-only.",
+    "regLinkMenuRemove": "Remove this column",
+    "regManualAction_cols": "column change",
+    "regLinkLine_added": "Brings: {list}",
+    "regLinkLine_removed": "Removes: {list}",
+    "regLinkLine_join": "Join: {local} ↔ {remote}",
+    "regLinkAnnulTitle": "Undo the column change for “{label}”",
+    "regLinkAnnulHint": "Goes back to the brought-in columns that existed before this change. Only the latest column change can be undone. Nothing is deleted: it stays in the history.",
+    "regManual_cols": "Change of columns brought in from other records",
+    "regManual_alta": "Row added by hand",
+    "regManual_edit": "Row edited by hand",
+    "regManual_baja": "Row removed by hand",
+    "regManual_reactivar": "Row reactivated by hand",
+    "regColumnaTraida": "Column brought in from another record",
+    "regManualErr_REG_LINK_FORBIDDEN": "You do not have permission to bring in columns from other records.",
+    "regManualErr_REG_LINK_READONLY": "A column brought in from another record is read-only: change it in its source record.",
+    "regManualErr_REG_LINK_KIND": "This is one of the original records (Monthly or Daily): convert it to a single table to bring in columns from other records.",
+    "regManualErr_LINK_ORIGIN": "That record does not exist or you do not have permission to view it.",
+    "regManualErr_LINK_BAD": "The join or the chosen columns are not valid. Refresh the screen and try again.",
+    "regManualErr_LINK_NO_COLS": "Check at least one column to bring in.",
+    "regManualErr_LINK_LIMIT": "This record already has too many brought-in columns.",
+    "regManualErr_LINK_NOT_FOUND": "That link no longer exists. Refresh the screen.",
+    "regManualErr_LINK_ALREADY": "Those columns are already brought in with that join.",
+    "regManualErr_LINK_NOT_LAST": "Not possible: there is a more recent column change. Undo the latest one first.",
+    "regManualErr_LINK_ERROR": "The source record could not be read. Nothing was changed.",
     "regLoadState_manualOff": "Voided",
     "regManualAnnul": "Void entry",
     "regManualAnnulTitle": "Void the entry for “{label}”",
@@ -19803,6 +19866,38 @@
     "regBajaDialog": {
       "what": "Confirm removing the row. You can type the reason; it stays in the history.",
       "example": "reason: “no longer offered”."
+    },
+    "regLinkCols": {
+      "what": "Opens the window to bring columns from another record into this table (for example, the price and description from a catalog), joined by a column both have. Brought-in columns are read-only, shaded, with the source record name on a band, and always show what it holds today; removing them does not touch the other record. Every change is logged in the Loads tab as a “column change”. If you see the padlock, the “Bring columns from other records” sheet of the access tree is missing: ask your administrator.",
+      "example": "you bring “Price” from the “Price list” record into “Services”, joined by Code: if the price changes in the list, it changes here by itself."
+    },
+    "regLinkWindow": {
+      "what": "Choose the source record, which column to join by and which columns to bring in. Before bringing them it tells you how many rows find a match and whether the key repeats in the source (in that case the most recent row is brought in). Below you see what you already bring in and can remove it.",
+      "example": "source “Price list”, join Code ↔ Code, columns “Description” and “Price”: “12 of 14 rows find a match”."
+    },
+    "regLinkSource": {
+      "what": "The record the columns come from. Only table records you can view are listed; if one is missing, ask your administrator for access.",
+      "example": "“Price list”."
+    },
+    "regLinkJoin": {
+      "what": "Which column rows are matched by. By default, the key column of this record that has the same name as one in the source (Code with Code); if it is named differently in the source, choose another one on each side. They are compared ignoring case, accents and surrounding spaces.",
+      "example": "here it is called “Code” and in the source “Key”: you pick Code ↔ Key."
+    },
+    "regLinkPickCols": {
+      "what": "Check the source columns you want to see in this table. They come read-only and live: they always show the source value of today.",
+      "example": "you check “Description” and “Price”."
+    },
+    "regLinkNow": {
+      "what": "What you already bring in: each block is a source record with its join. The ✕ removes a column; “Remove all” removes the block. Removing does not touch the other record and can be undone with “Undo” in the Loads tab.",
+      "example": "you remove “Description” from the “Price list” block and only “Price” is left."
+    },
+    "regLinkDupNote": {
+      "what": "Warning: in the source record the join column has repeated values. For each one, the most recent row (the last one added to the source) is brought in. If that is not what you want, join by another column or clean the source.",
+      "example": "code “A-10” appears twice in the price list: the price of the row added last shows here."
+    },
+    "regLinkColumna": {
+      "what": "Column brought in from another record: shaded, read-only and live (shows what the source holds today; “—” if there is no match). The band above says which record it comes from. It is not edited or removed here: change it in its source record.",
+      "example": "“Price” comes from “Price list”; to change it, edit the row there."
     },
     "regManualAnnul": {
       "what": "Voids this manual entry and puts the row back as it was. Only the last thing that happened to the row can be voided (if there was a later change, by hand or by Excel, deal with that one first). Nothing is deleted: it stays in the history.",

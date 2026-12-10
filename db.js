@@ -4745,7 +4745,7 @@ const BUTTON_NOTIFY_COLUMNS = {
     'mtto-preventivo': { create: 'colMpCreateAuth', delete: 'colMpDeleteAuth' },
     'mtto-correctivo': { create: 'colMcCreateAuth' },
     'ventas': { import: 'colVenImportAuth' },
-    'registros': { import: 'colRegCargarPlantillaAuth', importExcel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth' },
+    'registros': { import: 'colRegCargarPlantillaAuth', importExcel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth', linkCols: 'colRegTraerColumnasAuth' },
     'analisis': { create: 'colAnCrearAuth', extract: 'colAnExtraerAuth', annul: 'colAnAnularAuth', comment: 'colAnComentarAuth' },
 };
 // Notificar actualizado de un ÍCONO que guarda algo (Búsqueda guardada, Acomodo guardado): hoja <pantalla>/<ícono>/notificar.
@@ -5588,6 +5588,14 @@ function seedRegistrosRowButtons() {
     const leaves = ['colRegAgregarRenglonAuth', 'colRegEditarRenglonAuth'].flatMap((leaf) => ['solo-ver', 'ver-y-operar'].map((level) => `${path.submenuPrefix}/class-botones/${leaf}/${level}`));
     seedLeavesForScreenHolders(REG_ROW_BUTTONS_SEED_KEY, path, leaves, 'the Agregar renglón and Editar renglón buttons', { contractOnly: true });
 }
+// La hoja «Traer columnas de otros registros» (colRegTraerColumnasAuth) es nueva (Daniel, 2026-12-10, Registros pieza 2): cambia lo que muestra el registro, así que, como las de renglón, solo se agrega a lo contratado
+// (Solo ver + Ver y operar) de quien ya tiene Registros Información; quien la use en su puesto o usuario lo decide el administrador desde el árbol. Apagada por omisión para todos los demás.
+const REG_LINK_BUTTON_SEED_KEY = 'seed-registros-traer-columnas-v1';
+function seedRegistrosLinkButton() {
+    const path = TABLE_GRANT_PATHS.registros;
+    const leaves = ['solo-ver', 'ver-y-operar'].map((level) => `${path.submenuPrefix}/class-botones/colRegTraerColumnasAuth/${level}`);
+    seedLeavesForScreenHolders(REG_LINK_BUTTON_SEED_KEY, path, leaves, 'the Traer columnas de otros registros button', { contractOnly: true });
+}
 // La franja de «última carga» de las pantallas de Cargas Manuales: cuándo se cargó lo último, quién y de qué archivo, y hasta qué día llegan los datos (la venta más reciente cargada).
 function getPosSalesLastLoad(clientId, forTestAccount = false) {
     const lane = forTestAccount ? 1 : 0;
@@ -6356,6 +6364,20 @@ function flexManualWrite(op) {
         setFlexLoadInfo(loadId, op.stamp, { mode: 'roles', manual, columns: [] });
         finishRegistryLoad(loadId, { rowsInFile: 1, newRows: op.newRow ? 1 : 0, valuesAdded: (op.manual.changes || []).length, untouched: 0, different: 0, errors: 0, periods: [], newPeriods: [] });
         return { loadId, rowId };
+    })();
+}
+// «Traer columnas de otros registros» (Daniel, 2026-12-10, Registros pieza 2): cada alta, cambio o quita de columnas traídas es UNA carga más del registro (source 'manual', acción 'cols') que lleva en su elección la lista COMPLETA de vínculos de ahí en adelante
+// (config.links, ver flexLinks.js): los vínculos de hoy son los de la carga vigente más reciente que la trae, así que anular esa carga devuelve los de antes. No toca renglones ni valores.
+//   op = { clientId, isTestData, registryKey, loadedBy, loadedByUserId, stamp, fileName, label, link: { source, sourceName, local, remote, added: [texto], removed: [texto] }, links: [vínculo] }
+function flexLinksWrite(op) {
+    return db.transaction(() => {
+        const loadId = Number(createRegistryLoad({ clientId: op.clientId, isTestData: op.isTestData, registryKey: op.registryKey, source: 'manual', fileName: clipText(op.fileName, 160), sheet: '', day: '', loadedBy: op.loadedBy, loadedByUserId: op.loadedByUserId }));
+        const list = (items) => (items || []).slice(0, FLEX_MANUAL_CHANGES_MAX).map((x) => clipText(x, 120));
+        const link = { source: clipText(op.link.source, 80), sourceName: clipText(op.link.sourceName, 120), local: clipText(op.link.local, 120), remote: clipText(op.link.remote, 120), added: list(op.link.added), removed: list(op.link.removed) };
+        const manual = { action: 'cols', rowId: 0, label: clipText(op.label, 160), changes: [], changesTotal: 0, link };
+        setFlexLoadInfo(loadId, op.stamp, { mode: 'roles', manual, columns: [], links: op.links });
+        finishRegistryLoad(loadId, { rowsInFile: 0, newRows: 0, valuesAdded: 0, untouched: 0, different: 0, errors: 0, periods: [], newPeriods: [] });
+        return { loadId };
     })();
 }
 // ¿Algún cambio MÁS NUEVO (de una carga vigente) tocó este renglón? { id, fileName, source } o null. «Anular» una captura a mano solo se puede si es lo último que le pasó al renglón.
@@ -26162,6 +26184,7 @@ try { removeImportFromRelacionSitiosOnce(); } catch (err) { console.error('[db] 
 try { splitAnalysisAreasOnce(); } catch (err) { console.error('[db] Análisis: no se pudo partir en Centralizados y Específicos (se reintentará al arrancar):', err.message); }
 try { seedRegistrosCreateButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Crear registro (se reintentará al arrancar):', err.message); }
 try { seedRegistrosRowButtons(); } catch (err) { console.error('[db] Registros: no se pudieron sembrar los botones Agregar y Editar renglón (se reintentará al arrancar):', err.message); }
+try { seedRegistrosLinkButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Traer columnas de otros registros (se reintentará al arrancar):', err.message); }
 try { backfillPosSalePublic(); } catch (err) { console.error('[db] Ventas: no se pudo rellenar el código de los tickets (se reintentará al arrancar):', err.message); }
 try { seedSitesFromCostCentersOnce(); } catch (err) { console.error('[db] Sitios propios: no se pudo crear desde los centros (se reintentará al arrancar):', err.message); }
 try { seedTiMinimumOnce(); } catch (err) { console.error('[db] TI por defecto: no se pudo abrir el mínimo (se reintentará al arrancar):', err.message); }
@@ -26250,7 +26273,7 @@ module.exports = {
     recordAnexoChange,
     getTableChanges,
     getRowChanges,
-    flexRowFacts, legacyRowFacts, registryLoadsById, registryLoadStateChanges, flexManualFindKey, flexManualRowRead, flexManualWrite, flexRowTouchedAfter, FLEX_MARK_ALTA, FLEX_MARK_BAJA,
+    flexRowFacts, legacyRowFacts, registryLoadsById, registryLoadStateChanges, flexManualFindKey, flexManualRowRead, flexManualWrite, flexLinksWrite, flexRowTouchedAfter, FLEX_MARK_ALTA, FLEX_MARK_BAJA,
     listAnalysisRowComments,
     listAnalysisRowSelections,
     getAllTableChanges,
