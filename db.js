@@ -735,7 +735,8 @@ if (!userColumns.some((c) => c.name === 'is_saas_super_admin')) {
 // Self-service profile fields shown in the top-bar "Datos de Usuario" /
 // "Datos Personales" panel — all optional (blank until someone fills them
 // in), so a plain '' default reads as "not set" without needing NULL checks.
-for (const col of ['nickname', 'business_email', 'phone', 'address', 'birth_date', 'id_number']) {
+// «sex» ('' | 'M' | 'F'): lo usa el saludo de la barra («Bienvenido Dany» / «Bienvenida Paty»). Recursos Humanos lo pedirá en el alta cuando ese formulario esté completo; mientras tanto la persona lo elige en su perfil.
+for (const col of ['nickname', 'business_email', 'phone', 'address', 'birth_date', 'id_number', 'sex']) {
     if (!userColumns.some((c) => c.name === col)) {
         db.exec(`ALTER TABLE users ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`);
     }
@@ -17850,11 +17851,18 @@ function setUserActive(id, active) {
 function getUserProfileById(id) {
     const profile = db
         .prepare(`
-            SELECT id, username, email, name, nickname, business_email, phone, address, birth_date, id_number
+            SELECT id, username, email, name, nickname, business_email, phone, address, birth_date, id_number, sex
             FROM users WHERE id = ?
         `)
         .get(id);
     return profile ? { ...profile, photoVer: getUserPhotoVer(id) } : profile;
+}
+// El apodo y el sexo de la propia persona (para el saludo de la barra). El apodo se limpia de espacios y de caracteres de control y se corta a 30; el sexo solo puede ser '' (sin indicar), 'M' o 'F'.
+function setUserGreetingProfile(id, { nickname, sex }) {
+    const nick = String(nickname == null ? '' : nickname).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30);
+    const gender = sex === 'M' || sex === 'F' ? sex : '';
+    db.prepare('UPDATE users SET nickname = ?, sex = ? WHERE id = ?').run(nick, gender, id);
+    return getUserProfileById(id);
 }
 
 // Backs the top-bar "Datos de Usuario del Negocio" panel — Rol is now this
@@ -26947,6 +26955,7 @@ module.exports = {
     getUserById,
     setUserActive,
     getUserProfileById,
+    setUserGreetingProfile,
     getUserBusinessProfileById,
     getUserEffectiveGrants,
     getUserJobPositionGrants,

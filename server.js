@@ -623,6 +623,7 @@ const {
     getUserById,
     setUserActive,
     getUserProfileById,
+    setUserGreetingProfile,
     getUserBusinessProfileById,
     getUserEffectiveGrants,
     getUserJobPositionGrants,
@@ -1312,6 +1313,20 @@ app.get('/api/me', requireAuth, (req, res) => {
 app.get('/api/me/profile', requireAuth, (req, res) => {
     const profile = getUserProfileById(req.user.sub);
     if (!profile) return res.status(404).json({ message: 'User not found.' });
+    res.json({ profile });
+});
+
+// El saludo de la barra («Bienvenido Dany» / «Bienvenida Paty»): la persona elige su apodo y su sexo desde «Datos de usuario». Solo toca su propia cuenta (el id sale de su sesión). Un apodo vacío borra el nombre del saludo.
+app.put('/api/me/profile', requireAuth, (req, res) => {
+    const body = req.body || {};
+    if (body.nickname !== undefined && typeof body.nickname !== 'string') return res.status(400).json({ message: 'El apodo no es válido.', code: 'NICKNAME' });
+    if (body.sex !== undefined && body.sex !== '' && body.sex !== 'M' && body.sex !== 'F') return res.status(400).json({ message: 'El sexo no es válido.', code: 'SEX' });
+    const current = getUserProfileById(req.user.sub);
+    if (!current) return res.status(404).json({ message: 'User not found.' });
+    const profile = setUserGreetingProfile(req.user.sub, {
+        nickname: body.nickname !== undefined ? body.nickname : current.nickname,
+        sex: body.sex !== undefined ? body.sex : current.sex,
+    });
     res.json({ profile });
 });
 

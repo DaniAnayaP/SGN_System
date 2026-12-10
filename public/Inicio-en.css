@@ -4991,6 +4991,58 @@
         font-size: 0.68rem;
         color: var(--color-text-secondary);
     }
+    /* Bloque «Saludo» del menú de usuario (2026-12-10): apodo y sexo para el saludo de la barra. Con «.user-greet-block» delante para ganarle a «.top-bar-actions button». */
+    .user-greet-block .user-greet-fields{
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 0.4rem 0.6rem;
+    }
+    .user-greet-block label{
+        font-size: 0.72rem;
+        color: var(--color-text-secondary);
+    }
+    .user-greet-block .user-greet-fields input,
+    .user-greet-block .user-greet-fields select{
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        padding: 0.3rem 0.5rem;
+        border: 1px solid var(--color-border);
+        border-radius: 0.5rem;
+        background-color: var(--color-surface);
+        color: var(--color-text-primary);
+        font-family: inherit;
+        font-size: 0.78rem;
+    }
+    .user-greet-block .user-greet-save{
+        display: inline-block;
+        width: auto;
+        height: auto;
+        margin-top: 0.5rem;
+        padding: 0.3rem 0.9rem;
+        border: 1px solid var(--color-accent);
+        border-radius: 1rem;
+        background-color: var(--color-accent);
+        color: var(--color-accent-text);
+        font-family: inherit;
+        font-size: 0.74rem;
+        font-weight: 600;
+        line-height: 1.4;
+        cursor: pointer;
+    }
+    .user-greet-block .user-greet-save:disabled{ opacity: 0.6; cursor: default; }
+    .user-greet-block .user-greet-preview{
+        margin: 0.5rem 0 0;
+        font-size: 0.68rem;
+        color: var(--color-text-secondary);
+    }
+    .user-greet-block .user-greet-status{
+        margin: 0.35rem 0 0;
+        font-size: 0.72rem;
+        color: var(--color-text-secondary);
+    }
+    .user-greet-block .user-greet-status.is-error{ color: #c0392b; }
     .user-photo-error{
         margin: 0.4rem 0 0;
         font-size: 0.72rem;

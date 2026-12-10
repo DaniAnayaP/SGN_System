@@ -9156,6 +9156,18 @@
     "userPhotoErr_SIZE": "The photo is too large.",
     "userPhotoErr": "The photo could not be saved. Try again.",
     "userPhotoHint": "JPG, PNG or WebP.",
+    "welcomeF": "Welcome",
+    "userGreetTitle": "Greeting",
+    "userGreetNick": "Nickname",
+    "userGreetNickPh": "What people call you",
+    "userGreetSex": "Sex",
+    "userGreetSexNone": "Not specified",
+    "userGreetSexM": "Male",
+    "userGreetSexF": "Female",
+    "userGreetSave": "Save",
+    "userGreetSaved": "Greeting saved",
+    "userGreetErr": "Could not be saved. Try again.",
+    "userGreetPreview": "It will read: \"{text}\"",
     "twF_repeat": "Repeats every",
     "twRepNone": "Does not repeat",
     "twRepUnit_day": "Day",
@@ -18380,6 +18392,18 @@
       "what": "One of the results of the menu search. Tapping it takes you to that screen.",
       "example": "you type «transfers» and tap the «Transfers Log» result: that screen opens."
     },
+    "dash_userGreetNick": {
+      "what": "What you want the system to call you in the greeting. 30 characters at most; if you leave it empty the greeting has no name.",
+      "example": "you type \"Dany\" and the bar says \"Welcome Dany\"."
+    },
+    "dash_userGreetSex": {
+      "what": "Decides whether the Spanish greeting says \"Bienvenido\" or \"Bienvenida\". Later Human Resources will ask for it at hiring; until then you choose it here. Not specified reads as \"Bienvenido\".",
+      "example": "you choose Female and the Spanish greeting becomes \"Bienvenida\"."
+    },
+    "dash_userGreetSave": {
+      "what": "Saves your nickname and sex and updates the greeting in the top bar right away.",
+      "example": "you change the nickname, tap Save and the bar already shows the new name."
+    },
     "dash_userPhotoPick": {
       "what": "Lets you pick a photo from your device (PNG, JPG or WebP) for your profile. It is saved as soon as you choose it; with no photo your initials are shown.",
       "example": "you tap Upload photo, pick an image and your circle in the menu now shows your face."
@@ -21374,6 +21398,7 @@
     "twDownload": {"what":"Downloads to Excel or PDF what you see with the filters and period on. The timeline comes with two sheets: Summary (one row per activity and person, with their times) and Steps (each step with who and when).","example":"Log_2026-11-19.xlsx with the 12 rows of November."},
     "twToday": {"what":"The people on your team (and those with something you can see), each with their photo, where they work today and which activity they are on now. The colored dot shows the day's site: green corporate, yellow at a site, gray home office, red absent. \"Free\" means having nothing in progress; someone absent does not receive assignments unless you confirm. Tap a person to filter the board to them; the pencil changes their day.","example":"Marco Ríos · At a site · Alta especialidad · Now: Materials audit."},
     "twDay": {"what":"Where the person works that day: corporate, one of your sites, home office or absent with a reason. They set it when starting the day or their direct boss does for them, and every day is kept. If it is your own day, here you also choose which of your in-progress activities you are on now (one at a time); starting or resuming one makes it the current one.","example":"Today at \"Alta especialidad\", working on \"Faro quarantine\"."},
+    "userGreet": {"what":"Your greeting in the top bar: with your nickname it says \"Welcome Dany\". With no nickname it just says \"Welcome\".","example":"you set the nickname \"Paty\": the bar says \"Welcome Paty\"."},
     "userPhoto": {"what":"Your photo, which people in your company will see on the Team Work board and on your sidebar card. It is cropped to the center and shrunk automatically; without a photo your initials show.","example":"You upload a JPG of yourself and it appears in the circle of \"The team today\"."},
     "planCostCompare": {"what":"Compares what each plan charges today with what it would cost counting only the accesses the plan does include (its permissions, with the minimums that come in on their own). \"Today\" is the cost you already see in Our Plans; \"By included accesses\" is the proposal; \"Difference\" is proposal minus today. Under each plan come its clients with their contracted cost (accesses plus cost centers) in both cases. It is read-only: nothing that is charged changes until you approve it.","example":"Basic plan: today $12,000, by included accesses $7,500, difference −$4,500; North Clinic goes from $12,500 to $8,000."},
     "twRepeat": {"what":"Only for Recurring activities. Choose how often it repeats (days, weeks or months): the next round is born on its own on the due day, with the same content and the same people (to confirm; if you assign or remove someone on the activity, the next ones change too); if it was unassigned, it is born unassigned with the same rule of who can take it. If the previous one is still open no other is created on top: it waits until it is finished or cancelled, and if several periods went by only one is born. To stop repeating it, choose \"Does not repeat\".","example":"\"Cycle count, zone B\" every 2 weeks: when this week's is finished, the next one appears on its own 2 weeks later, with the same people."},

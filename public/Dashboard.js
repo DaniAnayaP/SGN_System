@@ -3511,6 +3511,98 @@ function renderUserProfile() {
     setField('user-info-birth-date', cachedUserProfile.birth_date, 'main.notSet');
     setField('user-info-id-number', cachedUserProfile.id_number, 'main.notSet');
     renderUserPhotoBlock();
+    renderUserGreetBlock();
+    applyWelcomeGreeting();
+}
+
+// El saludo de la barra (Daniel, 2026-12-10): «Bienvenido Dany» / «Bienvenida Paty» con el apodo y el sexo del perfil. Sin apodo queda solo «Bienvenido» (o «Bienvenida» si la persona indicó Mujer).
+// Solo se escribe donde el título TODAVÍA es el saludo: si la pantalla ya puso su propio nombre (o el ajuste de la barra lo abrevió), no se toca.
+function welcomeGreetingText(nickname, sex) {
+    const nick = String(nickname || '').trim();
+    const base = t(sex === 'F' ? 'main.welcomeF' : 'main.welcome');
+    return nick ? `${base} ${nick}` : base;
+}
+function applyWelcomeGreeting() {
+    if (!cachedUserProfile) return;
+    const title = document.querySelector('.top-bar-title .welcome-text');
+    if (!title || title.children.length) return;
+    const current = title.textContent;
+    const mine = [t('main.welcome'), t('main.welcomeF'), title.dataset.greetLast].filter(Boolean);
+    const abbrOfMine = title.dataset.abbrShown !== undefined && current === title.dataset.abbrShown && mine.includes(title.dataset.abbrFull);
+    if (!mine.includes(current) && !abbrOfMine) return; // ya es el nombre de una pantalla: no es el saludo
+    const text = welcomeGreetingText(cachedUserProfile.nickname, cachedUserProfile.sex);
+    title.dataset.greetLast = text;
+    if (abbrOfMine) { delete title.dataset.abbrShown; delete title.dataset.abbrFull; if (title.dataset.abbrTitle) { title.removeAttribute('title'); delete title.dataset.abbrTitle; } }
+    if (title.textContent !== text) { title.textContent = text; scheduleTopBarFitCheck(); }
+}
+// El bloque «Saludo» del menú de usuario: la persona elige su apodo y su sexo (Recursos Humanos lo pedirá en el alta cuando ese formulario esté completo).
+function userGreetPreviewText() {
+    const nick = document.getElementById('user-greet-nick');
+    const sex = document.getElementById('user-greet-sex');
+    return welcomeGreetingText(nick ? nick.value : '', sex ? sex.value : '');
+}
+function updateUserGreetPreview() {
+    const el = document.getElementById('user-greet-preview');
+    if (el) el.textContent = t('main.userGreetPreview', { text: userGreetPreviewText() });
+}
+async function onUserGreetSave(event) {
+    const btn = event.target.closest('[data-greet="save"]');
+    if (!btn) return;
+    // se busca cada vez: al guardar se vuelve a dibujar el bloque y el renglón de estado es otro
+    const setStatus = (text, bad) => { const status = document.getElementById('user-greet-status'); if (status) { status.textContent = text || ''; status.hidden = !text; status.classList.toggle('is-error', !!bad); } };
+    setStatus('');
+    btn.disabled = true;
+    try {
+        const res = await fetch('/api/me/profile', {
+            method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nickname: document.getElementById('user-greet-nick').value, sex: document.getElementById('user-greet-sex').value }),
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok || !out.profile) throw new Error('failed');
+        cachedUserProfile = out.profile;
+        renderUserProfile();
+        setStatus(t('main.userGreetSaved'), false);
+    } catch (err) {
+        setStatus(t('main.userGreetErr'), true);
+    } finally {
+        btn.disabled = false;
+    }
+}
+function renderUserGreetBlock() {
+    const dropdown = document.getElementById('user-info-dropdown');
+    if (!dropdown || !cachedUserProfile || !currentUser) return;
+    let block = document.getElementById('user-greet-block');
+    if (!block) {
+        block = document.createElement('div');
+        block.id = 'user-greet-block';
+        block.className = 'user-info-group user-greet-block';
+        block.setAttribute('data-help-key', 'userGreet');
+        const photo = document.getElementById('user-photo-block');
+        if (photo && photo.parentNode === dropdown) dropdown.insertBefore(block, photo.nextSibling); else dropdown.insertBefore(block, dropdown.firstChild);
+        block.addEventListener('click', onUserGreetSave);
+        block.addEventListener('input', updateUserGreetPreview);
+        block.addEventListener('change', updateUserGreetPreview);
+    }
+    const mk = (tag, props) => Object.assign(document.createElement(tag), props);
+    const title = mk('h4', { textContent: t('main.userGreetTitle') });
+    const nickLabel = mk('label', { htmlFor: 'user-greet-nick', textContent: t('main.userGreetNick') });
+    const nick = mk('input', { type: 'text', id: 'user-greet-nick', maxLength: 30, value: cachedUserProfile.nickname || '', placeholder: t('main.userGreetNickPh'), autocomplete: 'off' });
+    nick.setAttribute('data-help-key', 'dash_userGreetNick');
+    const sexLabel = mk('label', { htmlFor: 'user-greet-sex', textContent: t('main.userGreetSex') });
+    const sex = mk('select', { id: 'user-greet-sex' });
+    [['', 'main.userGreetSexNone'], ['M', 'main.userGreetSexM'], ['F', 'main.userGreetSexF']].forEach(([value, key]) => sex.appendChild(mk('option', { value, textContent: t(key) })));
+    sex.value = cachedUserProfile.sex === 'M' || cachedUserProfile.sex === 'F' ? cachedUserProfile.sex : '';
+    sex.setAttribute('data-help-key', 'dash_userGreetSex');
+    const save = mk('button', { type: 'button', className: 'btn btn-secondary user-greet-save', textContent: t('main.userGreetSave') });
+    save.dataset.greet = 'save';
+    save.setAttribute('data-help-key', 'dash_userGreetSave');
+    const preview = mk('p', { id: 'user-greet-preview', className: 'user-greet-preview' });
+    const status = mk('p', { id: 'user-greet-status', className: 'user-greet-status', hidden: true });
+    status.setAttribute('role', 'status');
+    const fields = mk('div', { className: 'user-greet-fields' });
+    fields.append(nickLabel, nick, sexLabel, sex);
+    block.replaceChildren(title, fields, preview, save, status);
+    updateUserGreetPreview();
 }
 
 async function loadUserProfile() {
