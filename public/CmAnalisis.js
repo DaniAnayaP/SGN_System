@@ -2373,6 +2373,7 @@ function buildHeader(tableId, columns) {
         if (c.labelKey) { th.dataset.i18n = c.labelKey; th.textContent = t(c.labelKey); } else th.textContent = c.label;
         if (c.title) th.title = c.title; // en una columna «la más reciente»: de qué carga son los números de hoy
         if (c.cls) th.className = c.cls;
+        if (c.noDownload) th.setAttribute('data-no-download', ''); // solo trae íconos: no baja en las descargas (Dashboard.noDownloadColumnKeys)
         row.appendChild(th);
     });
     return true;
@@ -2607,7 +2608,9 @@ const NEXT_ROWS = 200; // los que se agregan al bajar o con «Mostrar más»
 function fileCellPlan(cols) {
     const FF = window.FlexFormat;
     const sample = (st.data && st.data.rows) || [];
-    return cols.map((c, i) => {
+    // al final va la columna «Acciones» (Daniel, 2026-12-10, «en todas las tablas debe haber una columna de registro de cambios»): no es un dato del análisis (i = -1), solo trae el ícono del registro de cambios de cada renglón
+    const actions = { hist: true, i: -1, key: 'actions', cls: 'admin-table-actions', style: '', fmt: (v) => v, numeric: false };
+    return [...cols.map((c, i) => {
         const key = esc(colKeyOf(c.key));
         let cls = 'an-ref'; let fmt = (v) => v;
         if (c.group === 'added') { cls = c.kind === 'criterion' || c.kind === 'comment' || c.kind === 'select' || c.text ? `an-added${c.kind === 'comment' ? ' an-cm' : (c.kind === 'select' ? ' an-sel' : '')}` : 'an-added col-num'; fmt = (v) => (v === null ? '' : fmtCell(v, c.decimals)); }
@@ -2625,7 +2628,13 @@ function fileCellPlan(cols) {
             if (css) style = ` style="${esc(`${look && Object.keys(look).length ? `${Object.entries(look).map(([k, v]) => `${k}:${v}`).join(';')};` : ''}${css}`)}"`;
         }
         return { i, key, cls, fmt, style, ff: !!ff, numeric, site: c.siteSystem === true, cons: c.group === 'consulted', comment: c.group === 'added' && c.kind === 'comment', select: c.group === 'added' && c.kind === 'select', options: c.options || null, dataKey: c.key };
-    });
+    }), actions];
+}
+// el ícono del registro de cambios de un renglón; sin llave del renglón (un análisis sin columnas que lo identifiquen) no hay a qué ligar los cambios y el ícono va apagado
+function rowHistoryCellHtml(at) {
+    const has = !!rowKeyAt(at);
+    const label = esc(t('main.anRowHistoryTitle'));
+    return `<td data-col="actions" class="admin-table-actions"><button type="button" class="admin-icon-btn" data-an-hist="${at}" data-help-key="anRowHistory" aria-label="${label}" title="${label}"${has ? '' : ' disabled'}><i class="bx bx-history" aria-hidden="true"></i></button></td>`;
 }
 function fileRowsHtml(from, to) {
     const rows = st.data.rows; const plan = st.filePlan; const view = st.view; const html = [];
@@ -2637,7 +2646,9 @@ function fileRowsHtml(from, to) {
         let tr = `<tr data-r="${at}">`; // el número del renglón de los datos: la descarga con formato toma de ahí el valor de cada celda
         const noData = consAt.length > 0 && consAt.every((i) => row[i] === null || row[i] === undefined || row[i] === '');
         for (let k = 0; k < plan.length; k += 1) {
-            const p = plan[k]; const raw = row[p.i]; const v = p.fmt(raw);
+            const p = plan[k];
+            if (p.hist) { tr += rowHistoryCellHtml(at); continue; } // la columna «Acciones»: el registro de cambios del renglón
+            const raw = row[p.i]; const v = p.fmt(raw);
             if (noData && p.cons) { tr += `<td data-col="${p.key}" class="${p.cls} an-sd"${p.style}>— ${noDataTag}</td>`; continue; }
             if (p.comment) { tr += commentCellHtml(p, at, raw); continue; } // la columna de comentarios: el último comentario y cuántos hay
             if (p.select) { tr += selectCellHtml(p, raw); continue; } // la columna de selección: la opción elegida, con su color
@@ -2713,7 +2724,7 @@ async function queryRows(sameRows) {
         table.tBodies[0].innerHTML = '';
         st.drawn = 0;
         drawFileRows(FIRST_ROWS);
-        ensureEmpty(FILE_TABLE, body.columns.length);
+        ensureEmpty(FILE_TABLE, body.columns.length + 1);
         if (wrapper) wrapper.scrollTop = 0;
         updateFileNote();
         if (Dashboard.refreshColumnFilterIndicators) Dashboard.refreshColumnFilterIndicators(FILE_TABLE, { fresh: true }); // llegaron los renglones: la franja de filtros vuelve a decir cuántos son
@@ -3122,6 +3133,7 @@ async function loadFile() {
                 return { col: colKeyOf(c.key), group: 'main.anGroupCons', groupTable: consBand, typeBand: 'main.anBandCons', label: c.label, cls: 'an-cons col-num', title: c.liveTitle ? t('main.an2LiveToday', { label: c.liveTitle }) : '' };
             }),
         ];
+        columns.push({ col: 'actions', labelKey: 'main.anColChanges', noDownload: true }); // «Acciones»: el registro de cambios de cada renglón (ver fileCellPlan)
         const first = buildHeader(FILE_TABLE, columns);
         const tbody = tableOf(FILE_TABLE).tBodies[0];
         tbody.innerHTML = '';
@@ -3211,6 +3223,35 @@ function openAnnul(e) {
         });
     });
 }
+
+// ---- «Registro de cambios» de cada renglón (Daniel, 2026-12-10): lo que se le ha escrito (comentarios) o elegido (selección) a ese renglón; el servidor manda los hechos y aquí se escriben con las palabras de la pantalla ----
+function rowEventText(ev) {
+    const column = ev.column || '—';
+    if (ev.kind === 'comment') return t('main.anRhComment', { column, text: ev.text });
+    if (ev.earlier) return t('main.anRhSelectEarlier', { column, to: ev.to || '—' });
+    return t('main.anRhSelect', { column, from: ev.from || '—', to: ev.to || '—' });
+}
+// el nombre del renglón en la historia: los valores de sus columnas llave tal como se ven (la llave guardada va en minúsculas y sin acentos)
+function rowLabelAt(r) {
+    const row = st.data && st.data.rows[r];
+    if (!row) return '';
+    return st.data.columns.map((c, i) => (c.isKey ? row[i] : null)).filter((v) => v !== null && v !== undefined && v !== '').join(' · ');
+}
+async function loadRowHistory(key, label) {
+    const res = await fetch(`${API}/${st.id}/row-history?key=${encodeURIComponent(key)}`, { credentials: 'include', cache: 'no-store' });
+    if (!res.ok) throw new Error('history failed');
+    const body = await res.json();
+    return (body.events || []).map((ev) => [ev.at, ev.by || '—', label || key.split('').filter(Boolean).join(' · ') || '—', rowEventText(ev), '—', '—']);
+}
+document.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-an-hist]');
+    if (!btn || btn.disabled) return;
+    const at = Number(btn.dataset.anHist);
+    const key = rowKeyAt(at);
+    if (!key || !Dashboard.openChangeHistoryWithRows) return;
+    const label = rowLabelAt(at);
+    Dashboard.openChangeHistoryWithRows(t('main.anRowHistoryTitle'), () => loadRowHistory(key, label));
+});
 
 // ---- lo que las ventanas «De un archivo» y «Columnas base» (AnArchivoDialog.js) usan de esta pantalla ----
 window.AnalysisPage = { st, t, esc, modal, renderHead, reloadFile: loadFile, regName, registryByKey, loadRelatable, isAnKey, colorOfClass, classKnown, classStats, nextClassColor, reserveClassColor, CLASS_COLORS, errorText, saveColumns, pendingInfo, removeFileColumn, confirmRemoval, endSelection, paintClass, kit: window.AnalysisKit,

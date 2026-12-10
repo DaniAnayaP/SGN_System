@@ -6121,6 +6121,11 @@
     "anExplainErr_EXPLAIN_RATE": "Demasiadas presentaciones seguidas. Espera unos minutos.",
     "anExplainErr_AN_FORBIDDEN": "No tienes permiso para explicar este análisis.",
     "anExplainErr_AN_NOT_FOUND": "Ese análisis ya no existe.",
+    "anColChanges": "Cambios",
+    "anRowHistoryTitle": "Registro de cambios del renglón",
+    "anRhComment": "Comentario en «{column}»: “{text}”",
+    "anRhSelect": "Selección en «{column}»: “{from}” → “{to}”",
+    "anRhSelectEarlier": "Selección en «{column}»: “{to}” (elegida antes de que el sistema llevara este registro)",
     "anAreaOpen": "Cambiar de área: pasar el análisis a Centralizado o a Específico",
     "anAreaTitle": "Cambiar de área «{name}»",
     "anAreaCurrent": "Actual",
@@ -19327,6 +19332,10 @@
     "analisis_explainGo": {
       "what": "Arma la presentación y la baja a tu computadora. Si hay mucho que explicar tarda unos segundos. No se guarda nada en el sistema.",
       "example": "das clic, esperas unos segundos y se baja «Distribución Stock entre Sitios - Cómo funciona.pptx»."
+    },
+    "anRowHistory": {
+      "what": "Abre el registro de cambios de este renglón: los comentarios que le escribieron y las veces que se cambió su selección, con quién lo hizo y cuándo (tu hora y, debajo, la hora base). Lo que el análisis calcula no se registra aquí: se vuelve a calcular con los datos de hoy y, si quieres compararlo, queda en las versiones.",
+      "example": "abres el renglón GAE · 174417 y ves «Selección en “Decisión tomada”: “Esperar” → “Distribuir”» con el nombre de quien la cambió."
     },
     "anAreaBtn": {
       "what": "Abre la ventana para pasar este análisis de Centralizado a Específico o al revés. Antes de guardar te dice a cuántas personas les cambia lo que ven (verían menos, verían más) y pide que lo confirmes. El cambio queda en el registro de cambios. Solo lo hace quien creó el análisis y los administradores.",

@@ -6122,6 +6122,11 @@
     "anExplainErr_EXPLAIN_RATE": "Too many presentations in a row. Wait a few minutes.",
     "anExplainErr_AN_FORBIDDEN": "You do not have permission to explain this analysis.",
     "anExplainErr_AN_NOT_FOUND": "That analysis no longer exists.",
+    "anColChanges": "Changes",
+    "anRowHistoryTitle": "Change history of the row",
+    "anRhComment": "Comment in “{column}”: “{text}”",
+    "anRhSelect": "Selection in “{column}”: “{from}” → “{to}”",
+    "anRhSelectEarlier": "Selection in “{column}”: “{to}” (chosen before the system started keeping this history)",
     "anAreaOpen": "Change area: move the analysis to Centralized or to Specific",
     "anAreaTitle": "Change the area of «{name}»",
     "anAreaCurrent": "Current",
@@ -19327,6 +19332,10 @@
     "analisis_explainGo": {
       "what": "Builds the presentation and downloads it to your computer. If there is a lot to explain it takes a few seconds. Nothing is saved in the system.",
       "example": "you click, wait a few seconds and “Stock Distribution between Sites - How it works.pptx” downloads."
+    },
+    "anRowHistory": {
+      "what": "Opens the change history of this row: the comments written on it and each time its selection was changed, with who did it and when (your time and, below, the base time). What the analysis calculates is not recorded here: it is recalculated with today’s data and, if you want to compare, it is kept in the versions.",
+      "example": "you open the row GAE · 174417 and see “Selection in “Decision made”: “Wait” → “Distribute”” with the name of whoever changed it."
     },
     "anAreaBtn": {
       "what": "Opens the window to move this analysis from Centralized to Specific or back. Before saving it tells you how many people will see something different (would see less, would see more) and asks you to confirm. The change is kept in the change history. Only whoever created the analysis and the administrators can do it.",

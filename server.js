@@ -95,7 +95,7 @@ const {
     getPosSaleById,
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
-    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
+    getRowChanges, listAnalysisRowComments, listAnalysisRowSelections, AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
@@ -8863,6 +8863,7 @@ const AN_MESSAGES = {
 };
 const anExtracting = new Set();
 Object.assign(AN_MESSAGES, {
+    ROW_KEY: 'Falta la llave del renglón.', ROW_NOT_VISIBLE: 'Ese renglón no está entre los que ves.',
     EXPLAIN_ROW_NOT_FOUND: 'No encontré ese renglón en el análisis. Escribe parte de su llave (por ejemplo el código) o déjalo vacío para que elija uno solo.', EXPLAIN_BUSY: 'Ya se está armando una explicación. Espera a que termine.',
     EXPLAIN_FAILED: 'No se pudo armar la explicación. Intenta de nuevo; si sigue igual, avisa a soporte.',
 });
@@ -9760,6 +9761,11 @@ function anPresent(analysis, extractionColumns, rows, opts = {}) {
         });
         result.keys = keys; result.cm = cm;
     }
+    // el ícono «Registro de cambios» de cada renglón necesita su llave aunque el análisis no tenga columnas de comentarios ni de selección (opts.keys: solo lo piden las lecturas de la pantalla)
+    if (opts.keys && !result.keys) {
+        const keyAt = extractionColumns.map((c, i) => (c.isKey ? i : -1)).filter((i) => i >= 0);
+        result.keys = shownRows.map((r) => keyAt.map((i) => analysisBuild.norm(r[i])).join(''));
+    }
     return result;
 }
 // Filtrar, ordenar y calcular totales en el SERVIDOR sobre TODOS los renglones (Daniel, 2026-11-27, «pasa el filtro del Análisis al servidor»): antes la pantalla solo traía los primeros 5,000 de En vivo (2,000 de una versión) y filtraba y ordenaba esos.
@@ -9900,8 +9906,8 @@ function anSubset(presented, positions) {
 }
 // Filtra, ordena, corta (limit; null = todos) y arma lo que contesta la pantalla. Si el filtro o el orden tocan una columna agregada, primero se arman las columnas agregadas de TODOS los renglones.
 // Devuelve { shown, total } (total = los que pasan el filtro) o { error }.
-function anRun(src, q, { limit = null, joined = false, tz = 0 } = {}) {
-    const popts = { ...src.opts, ...(joined ? { joined: true, tz } : {}) };
+function anRun(src, q, { limit = null, joined = false, tz = 0, keys = false } = {}) {
+    const popts = { ...src.opts, ...(joined ? { joined: true, tz } : {}), ...(keys ? { keys: true } : {}) };
     const head = anPresent(src.analysis, src.columns, [], popts);
     const parsed = analysisQuery.parse(head.columns, q);
     if (parsed.error) return { error: parsed.error };
@@ -9933,7 +9939,7 @@ app.get('/api/business/manual-analyses/:id/extractions/:eid/data', requireAuth, 
     const q = anQ(req.query);
     const src = anSource(req, res, analysis, Number(req.params.eid) || 0, { text: req.query.text, full: !!(q.cf || q.sort), reuse: true });
     if (!src) return;
-    const run = anRun(src, q, { limit: AN_VERSION_LIMIT });
+    const run = anRun(src, q, { limit: AN_VERSION_LIMIT, keys: true });
     if (run.error) return anFail(res, run.error);
     const shown = run.shown;
     res.set('Cache-Control', 'no-store');
@@ -10020,7 +10026,7 @@ app.get('/api/business/manual-analyses/:id/live', requireAuth, (req, res) => {
     const q = anQ(req.query);
     const src = anSource(req, res, analysis, 0, { text: req.query.text, reuse: req.query.cached === '1' });
     if (!src) return;
-    const run = anRun(src, q, { limit: AN_LIVE_LIMIT });
+    const run = anRun(src, q, { limit: AN_LIVE_LIMIT, keys: true });
     if (run.error) return anFail(res, run.error);
     const shown = run.shown;
     res.set('Cache-Control', 'no-store');
@@ -10484,7 +10490,7 @@ app.post('/api/business/manual-analyses/:id/comments', requireAuth, (req, res) =
     if (text.length > ANALYSIS_COMMENT_MAX) return anFail(res, 'COMMENT_TOO_LONG');
     const by = changedByLabel(req);
     addAnalysisComment({ analysisId: analysis.id, columnId: col, rowKey: key, author: by, userId: req.user.sub, body: text });
-    logTableChange({ clientId: req.user.clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anComentario', oldValue: '', newValue: text.slice(0, 200), changedBy: by });
+    logTableChange({ clientId: req.user.clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anComentario', oldValue: '', newValue: text.slice(0, 200), changedBy: by, rowKey: key, colKey: col });
     res.status(201).json({ comments: listAnalysisComments(analysis.id, col, key) });
 });
 // ---- Selección (Daniel, 2026-11-28): elegir la opción de un renglón (o quitarla). Quien tenga el permiso «Comentar» del árbol; solo en el En vivo de un análisis activo.
@@ -10508,9 +10514,39 @@ app.put('/api/business/manual-analyses/:id/selection', requireAuth, (req, res) =
     const by = changedByLabel(req);
     const beforeId = setAnalysisSelection({ analysisId: analysis.id, columnId: col, rowKey: key, optionId: option ? option.id : null, author: by, userId: req.user.sub });
     const before = (column.options || []).find((o) => o.id === beforeId);
-    logTableChange({ clientId: req.user.clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anSeleccion', oldValue: before ? before.t : '', newValue: option ? option.t : '', changedBy: by });
+    logTableChange({ clientId: req.user.clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anSeleccion', oldValue: before ? before.t : '', newValue: option ? option.t : '', changedBy: by, rowKey: key, colKey: col });
     res.set('Cache-Control', 'no-store');
     res.json({ text: option ? option.t : null, color: option ? option.c : null });
+});
+// ---- «Registro de cambios» de UN renglón (Daniel, 2026-12-10, «en todas las tablas debe haber una columna de registro de cambios»): lo que se le ha escrito o elegido a ese renglón, del más nuevo al más viejo ----
+// Los renglones del Análisis se calculan al abrirlo, así que lo único que se les cambia a mano son sus comentarios y su selección; de eso se arma la historia: los comentarios salen de la lista de comentarios del renglón y las elecciones del registro de cambios
+// (que desde hoy guarda la llave del renglón); una elección anterior al registro sale con lo que se sabe de ella (quién y cuándo). La pantalla pone el texto con las palabras del idioma de la persona: aquí solo van los hechos.
+// Un análisis Centralizado recorta por Sitio: quien no ve ese renglón tampoco ve su historia (se revisa con los mismos renglones recortados de la pantalla).
+const AN_ROW_HISTORY_MAX = 200;
+app.get('/api/business/manual-analyses/:id/row-history', requireAuth, (req, res) => {
+    const analysis = anLoad(req, res);
+    if (!analysis) return;
+    const key = String(req.query.key || '').slice(0, 400);
+    if (!key) return anFail(res, 'ROW_KEY');
+    if (analysis.area === 'centralizado' && anPlaceScope(req).limited) {
+        const src = anSource(req, res, analysis, 0, { reuse: true });
+        if (!src) return;
+        const keyAt = src.columns.map((c, i) => (c.isKey ? i : -1)).filter((i) => i >= 0);
+        const seen = src.rows.some((r) => keyAt.map((i) => analysisBuild.norm(r[i])).join('') === key);
+        if (!seen) return anFail(res, 'ROW_NOT_VISIBLE', 404);
+    }
+    const added = (analysis.design && Array.isArray(analysis.design.added)) ? analysis.design.added : [];
+    const nameOf = (id) => { const c = added.find((a) => a.id === id); return c ? c.name : ''; };
+    const optionText = (colId, optionId) => { const c = added.find((a) => a.id === colId && a.kind === 'select'); const o = c && (c.options || []).find((x) => x.id === optionId); return o ? o.t : ''; };
+    const events = [];
+    listAnalysisRowComments(analysis.id, key).forEach((c) => events.push({ kind: 'comment', at: c.at, by: c.by, column: nameOf(c.col), text: c.t }));
+    const logged = getRowChanges(req.user.clientId, AN_TABLE, analysis.id, key).filter((c) => c.field_key === 'main.anSeleccion');
+    const loggedCols = new Set();
+    logged.forEach((c) => { loggedCols.add(c.col_key); events.push({ kind: 'select', at: c.changed_at, by: c.changed_by, column: nameOf(c.col_key), from: c.old_value, to: c.new_value }); });
+    listAnalysisRowSelections(analysis.id, key).forEach((s) => { if (!loggedCols.has(s.col)) events.push({ kind: 'select', at: s.at, by: s.by, column: nameOf(s.col), from: '', to: optionText(s.col, s.optionId), earlier: true }); });
+    events.sort((a, b) => (a.at < b.at ? 1 : (a.at > b.at ? -1 : 0)));
+    res.set('Cache-Control', 'no-store');
+    res.json({ events: events.slice(0, AN_ROW_HISTORY_MAX), total: events.length });
 });
 // Nombre y clasificación de columnas del Archivo (Daniel, 2026-11-27): lo que solo cambia cómo se VE una columna se guarda al momento, sin esperar al «Actualizar» ni tocar lo demás del diseño.
 // PUT { items: [{ kind: 'f' (columna de archivo) | 'a' (agregada), id, label?, cls?, color? }] }: cls '' quita la clasificación.

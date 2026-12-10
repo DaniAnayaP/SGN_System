@@ -2948,6 +2948,15 @@ if (!dataTableChangesColumns.some((c) => c.name === 'requested_by')) {
 if (!dataTableChangesColumns.some((c) => c.name === 'authorized_by')) {
     db.exec('ALTER TABLE data_table_changes ADD COLUMN authorized_by TEXT');
 }
+// «Registro de cambios» por RENGLÓN (Daniel, 2026-12-10, «en todas las tablas debe haber una columna de registro de cambios»): una tabla cuyos renglones no son un registro con id (los del Análisis se calculan al abrirlo) liga cada cambio
+// a su renglón con la llave del renglón (row_key) y a su columna con col_key. Vacíos en todo lo anterior: nada cambia para las demás pantallas.
+if (!dataTableChangesColumns.some((c) => c.name === 'row_key')) {
+    db.exec("ALTER TABLE data_table_changes ADD COLUMN row_key TEXT NOT NULL DEFAULT ''");
+}
+if (!dataTableChangesColumns.some((c) => c.name === 'col_key')) {
+    db.exec("ALTER TABLE data_table_changes ADD COLUMN col_key TEXT NOT NULL DEFAULT ''");
+}
+db.exec("CREATE INDEX IF NOT EXISTS idx_data_table_changes_row ON data_table_changes(client_id, table_key, record_id, row_key) WHERE row_key <> ''");
 
 // Tipo Combustible on Carga Combustible — added after fuel_loading_records
 // already shipped once, same diesel/magna/premium values as fuel_records'
@@ -3931,6 +3940,12 @@ function recordAnexoChange(clientId, { moduleKey, action, requestedBy, requested
 // recordId is optional — pass it to scope the same query to a single row's
 // history (the per-row "control de cambios" icon), omit it for the
 // table-wide one (the toolbar icon).
+// Los cambios de UN renglón (los que se registraron con su llave), del más nuevo al más viejo.
+function getRowChanges(clientId, tableKey, recordId, rowKey) {
+    return db
+        .prepare("SELECT * FROM data_table_changes WHERE client_id = ? AND table_key = ? AND record_id = ? AND row_key = ? ORDER BY changed_at DESC, id DESC")
+        .all(clientId, tableKey, recordId, String(rowKey).slice(0, 400));
+}
 function getTableChanges(clientId, tableKey, recordId) {
     if (recordId != null) {
         return db
@@ -4026,11 +4041,13 @@ function getAllTableChanges(clientId) {
     }));
 }
 
-function logTableChange({ clientId, tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy, requestedBy, authorizedBy }) {
+function logTableChange({ clientId, tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy, requestedBy, authorizedBy, rowKey, colKey }) {
     db.prepare(`
-        INSERT INTO data_table_changes (client_id, table_key, record_id, record_label, action, field_key, old_value, new_value, changed_by, requested_by, authorized_by)
-        VALUES (@clientId, @tableKey, @recordId, @recordLabel, @action, @fieldKey, @oldValue, @newValue, @changedBy, @requestedBy, @authorizedBy)
+        INSERT INTO data_table_changes (client_id, table_key, record_id, record_label, action, field_key, old_value, new_value, changed_by, requested_by, authorized_by, row_key, col_key)
+        VALUES (@clientId, @tableKey, @recordId, @recordLabel, @action, @fieldKey, @oldValue, @newValue, @changedBy, @requestedBy, @authorizedBy, @rowKey, @colKey)
     `).run({
+        rowKey: rowKey == null ? '' : String(rowKey).slice(0, 400),
+        colKey: colKey == null ? '' : String(colKey).slice(0, 120),
         clientId, tableKey, recordId, recordLabel: recordLabel || '', action,
         fieldKey: fieldKey || '',
         oldValue: oldValue == null ? '' : String(oldValue),
@@ -6477,6 +6494,14 @@ function addAnalysisComment({ analysisId, columnId, rowKey, author, userId, body
 // Los comentarios de hoy de un renglón, del más viejo al más nuevo.
 function listAnalysisComments(analysisId, columnId, rowKey) {
     return db.prepare('SELECT author, body, created_at FROM analysis_comments WHERE analysis_id = ? AND column_id = ? AND row_key = ? ORDER BY id').all(analysisId, String(columnId), String(rowKey)).map(commentOf);
+}
+// Los comentarios de hoy de un renglón en TODAS sus columnas de comentarios, del más viejo al más nuevo: [{ col, by, at, t }].
+function listAnalysisRowComments(analysisId, rowKey) {
+    return db.prepare('SELECT column_id, author, body, created_at FROM analysis_comments WHERE analysis_id = ? AND row_key = ? ORDER BY id').all(analysisId, String(rowKey)).map((r) => ({ col: r.column_id, ...commentOf(r) }));
+}
+// La opción elegida hoy en cada columna de selección de un renglón, con quién la eligió y cuándo (UTC): [{ col, optionId, by, at }].
+function listAnalysisRowSelections(analysisId, rowKey) {
+    return db.prepare('SELECT column_id, option_id, author, updated_at FROM analysis_selections WHERE analysis_id = ? AND row_key = ?').all(analysisId, String(rowKey)).map((r) => ({ col: r.column_id, optionId: r.option_id, by: r.author, at: r.updated_at }));
 }
 // Todos los comentarios de unas columnas, agrupados: Map(columna → Map(llave del renglón → [{ by, at, t }])).
 function analysisCommentsMap(analysisId, columnIds) {
@@ -25869,6 +25894,9 @@ module.exports = {
     getAnexoChanges,
     recordAnexoChange,
     getTableChanges,
+    getRowChanges,
+    listAnalysisRowComments,
+    listAnalysisRowSelections,
     getAllTableChanges,
     logTableChange,
     getSavedSearchesForClientTable,

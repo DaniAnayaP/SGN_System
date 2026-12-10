@@ -20498,6 +20498,7 @@ function renderTotalsRow(tableId) {
         const name = state.labels[key] || key;
         const td = row.insertCell();
         td.dataset.col = key;
+        if (key === 'actions') return; // la columna «Acciones» (íconos por renglón) no es un dato: no se suma ni se cuenta
         if (entry.opts.isNumeric(key)) td.classList.add('col-num');
         const btn = document.createElement('button');
         btn.type = 'button';
