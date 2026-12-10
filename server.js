@@ -719,6 +719,61 @@ const app = express();
 // proxy), not arbitrary client-supplied headers.
 app.set('trust proxy', 1);
 
+// ---- Medidor de lentitud (2026-12-10) ---------------------------------------------------------------------------------------------------------------------------
+// SOLO registra, no cambia nada de lo que hace el sistema. Hay un solo proceso y SQLite es síncrono: una petición pesada (o la revisión de avisos del celular) detiene a todos los demás,
+// y desde fuera eso se ve como «tarda en cargar / en enviar». Aquí queda en el registro de Railway QUÉ tardó y CUÁNTO se detuvo el servidor:
+//  - «[lento] GET /api/ruta/:id 200 1234 ms»: toda petición que pasa de SGN_SLOW_MS (300 ms por omisión). La ruta es el PATRÓN de la ruta (nunca ids, llaves, tokens ni textos de la dirección) y, si no
+//    hay ruta (archivos estáticos), solo las primeras partes de la dirección con lo que parece llave tapado; sin cuerpo, sin consulta, sin personas. Máximo 30 líneas por minuto (el resto se cuenta
+//    en una línea de resumen). No cuenta las descargas de archivos ni las peticiones con Range: ahí manda la velocidad de quien descarga, no el servidor.
+//  - «[bucle] máx 850 ms, p99 120 ms (10 s)»: cada 10 s, solo si el servidor estuvo detenido más de SGN_LOOP_LAG_MS (200 ms por omisión) sin atender a nadie.
+// Si ves [bucle] sin [lento] alrededor, lo que detiene al servidor es un trabajo propio (como la revisión de avisos), no una petición.
+const { performance } = require('perf_hooks');
+const SLOW_REQUEST_MS = Math.max(50, Number(process.env.SGN_SLOW_MS) || 300);
+const SLOW_LOG_PER_MINUTE = 30;
+let slowWindowAt = 0;
+let slowWindowLines = 0;
+let slowWindowHidden = 0;
+function slowRouteLabel(req) {
+    if (req.route && typeof req.route.path === 'string') return `${req.baseUrl || ''}${req.route.path}`.slice(0, 120);
+    // sin ruta (archivos estáticos, 404): las primeras partes de la dirección, sin consulta, y lo que parece una llave (largo o mezcla de letras y números) tapado como «:x»
+    const plain = (part) => /^\d+$/.test(part) || (/^[A-Za-z][A-Za-z._-]{0,15}$/.test(part)) || (part.length <= 40 && /^[A-Za-z][A-Za-z0-9._-]*\.[A-Za-z0-9]{1,5}$/.test(part)); // un número, una palabra corta o un archivo con extensión
+    return String(req.path || req.url || '').split('?')[0].split('/').slice(0, 4).map((part) => (!part || plain(part) ? part : ':x')).join('/').slice(0, 120) || '/';
+}
+app.use((req, res, next) => {
+    const started = performance.now();
+    res.on('finish', () => {
+        const ms = performance.now() - started;
+        if (ms < SLOW_REQUEST_MS || req.headers.range || /^\/downloads\//i.test(req.path || '')) return;
+        const now = Date.now();
+        if (now - slowWindowAt >= 60000) {
+            if (slowWindowHidden > 0) console.log(`[lento] ${slowWindowHidden} peticiones lentas más en el minuto anterior (sin detallar)`);
+            slowWindowAt = now; slowWindowLines = 0; slowWindowHidden = 0;
+        }
+        if (slowWindowLines >= SLOW_LOG_PER_MINUTE) { slowWindowHidden++; return; }
+        slowWindowLines++;
+        console.log(`[lento] ${req.method} ${slowRouteLabel(req)} ${res.statusCode} ${Math.round(ms)} ms`);
+    });
+    next();
+});
+const LOOP_LAG_LOG_MS = Math.max(20, Number(process.env.SGN_LOOP_LAG_MS) || 200);
+const LOOP_TICK_MS = 100;
+const LOOP_WINDOW_MS = 10000;
+let loopLastTick = 0; // 0 = todavía no hay primer pulso: lo que tarda el arranque (migraciones, carga de archivos) no es una detención del servidor
+let loopWindowStart = 0;
+let loopLags = [];
+setInterval(() => {
+    const now = performance.now();
+    if (!loopLastTick) { loopLastTick = now; loopWindowStart = now; return; }
+    loopLags.push(Math.max(0, now - loopLastTick - LOOP_TICK_MS));
+    loopLastTick = now;
+    if (now - loopWindowStart < LOOP_WINDOW_MS) return;
+    const sorted = loopLags.sort((a, b) => a - b);
+    const max = sorted[sorted.length - 1];
+    if (max >= LOOP_LAG_LOG_MS) console.log(`[bucle] máx ${Math.round(max)} ms, p99 ${Math.round(sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.99))])} ms (${Math.round((now - loopWindowStart) / 1000)} s)`);
+    loopWindowStart = now;
+    loopLags = [];
+}, LOOP_TICK_MS).unref();
+
 // Compresión de las respuestas (gzip o brotli, lo que acepte el navegador): sin ella el script principal (Dashboard.js, ~720 KB), los textos (~250 KB) y las listas de las tablas (~1 MB
 // con 1,200 filas) viajaban completos en cada pantalla. Solo comprime lo que vale la pena (texto, JSON, JS, CSS, SVG); imágenes, PDFs y Excel ya vienen comprimidos y pasan igual.
 app.use(compression());
@@ -26400,23 +26455,93 @@ function pushPollUser(userId) {
     collectPushItems(acct).forEach((item) => push.notify(userId, item));
 }
 let pushLastPrune = 0;
-function runPushPoll() {
+// La revisión corre POR TANDAS (2026-12-10): antes recorría a todas las personas con aparato de un jalón y, con cientos, el servidor se detenía hasta ~2 s cada 30 s (nadie podía enviar ni cargar
+// nada mientras tanto). Ahora hace lo MISMO y en el MISMO orden, pero cada tanda gasta a lo más SGN_PUSH_BATCH_MS (20 ms) y cede el hilo (setImmediate) para que se atienda lo que haya llegado.
+// Cada «unidad» (una persona, una alerta de una compañía, las escalaciones de soporte) se hace ENTERA dentro de una tanda: nunca se parte una operación que antes era atómica. Entre dos unidades
+// pueden entrar peticiones; cada unidad vuelve a leer lo que necesita (preferencias, aparatos, cuenta), así que nada depende de que nadie más escriba mientras tanto.
+const PUSH_BATCH_MS = Math.max(5, Number(process.env.SGN_PUSH_BATCH_MS) || 20);
+let pushPollRunning = false;
+let pushPollSkipLogAt = 0;
+let pushPollLastLogAt = 0;
+function* pushPollUnits(stats) {
     try {
+        stats.phase = 'pendientes';
         push.flushPending();
+        yield;
+        stats.phase = 'aparatos';
         const users = push.usersWithDevices();
+        stats.users = users.length;
         if (!users.length) return;
+        yield;
         // los generadores de alertas de activos corren aquí también (máx. cada 5 minutos por compañía; antes solo corrían al abrir la campana)
         const scopes = new Map();
-        users.forEach((u) => { const a = pushAccountOf(u.userId); if (a) scopes.set(`${a.clientId}:${a.isTestAccount ? 1 : 0}`, { clientId: a.clientId, isTest: a.isTestAccount }); });
-        scopes.forEach(({ clientId, isTest }) => {
-            [() => generateMaintenanceAlerts(clientId), () => syncAssetAlerts(clientId, isTest), () => generateCalibrationAlerts(clientId)].forEach((run) => { try { run(); } catch (err) { console.error('[avisos celular] alertas:', err.message); } });
-        });
+        for (const u of users) {
+            stats.phase = 'compañías';
+            const a = pushAccountOf(u.userId);
+            if (a) scopes.set(`${a.clientId}:${a.isTestAccount ? 1 : 0}`, { clientId: a.clientId, isTest: a.isTestAccount });
+            yield;
+        }
+        for (const { clientId, isTest } of scopes.values()) {
+            for (const [name, run] of [['alertas de mantenimiento', () => generateMaintenanceAlerts(clientId)], ['alertas de activos', () => syncAssetAlerts(clientId, isTest)], ['alertas de calibración', () => generateCalibrationAlerts(clientId)]]) {
+                stats.phase = name;
+                try { run(); } catch (err) { console.error('[avisos celular] alertas:', err.message); }
+                yield;
+            }
+        }
+        stats.phase = 'soporte';
         try { processSupportEscalations(); } catch (err) { /* sin soporte */ }
-        users.forEach((u) => { try { pushPollUser(u.userId); } catch (err) { console.error('[avisos celular] persona', u.userId, err.message); } });
+        yield;
+        for (const u of users) {
+            stats.phase = 'personas';
+            try { pushPollUser(u.userId); } catch (err) { console.error('[avisos celular] persona', u.userId, err.message); }
+            yield;
+        }
+        stats.phase = 'limpieza';
         if (Date.now() - pushLastPrune > 6 * 3600 * 1000) { pushLastPrune = Date.now(); push.pruneSent(); }
     } catch (err) {
         console.error('[avisos celular] revisión:', err.message);
     }
+}
+function runPushPoll() {
+    if (pushPollRunning) { // la revisión anterior todavía no termina (el servidor está muy ocupado): no se encima otra
+        if (Date.now() - pushPollSkipLogAt > 300000) { pushPollSkipLogAt = Date.now(); console.warn('[avisos celular] la revisión anterior sigue en curso; este ciclo se omite'); }
+        return;
+    }
+    pushPollRunning = true;
+    const stats = { users: 0, tandas: 0, workMs: 0, maxTandaMs: 0, maxUnitMs: 0, maxUnitPhase: '', phase: '' };
+    const started = performance.now();
+    const units = pushPollUnits(stats);
+    const step = () => {
+        const tandaStart = performance.now();
+        let prev = tandaStart;
+        let done = false;
+        try {
+            for (;;) {
+                const result = units.next();
+                const now = performance.now();
+                if (now - prev > stats.maxUnitMs) { stats.maxUnitMs = now - prev; stats.maxUnitPhase = stats.phase; } // la unidad más lenta (y de qué parte era), para saber qué domina
+                prev = now;
+                if (result.done) { done = true; break; }
+                if (now - tandaStart >= PUSH_BATCH_MS) break;
+            }
+        } catch (err) {
+            console.error('[avisos celular] revisión:', err.message);
+            done = true;
+        }
+        const spent = performance.now() - tandaStart;
+        stats.tandas++;
+        stats.workMs += spent;
+        if (spent > stats.maxTandaMs) stats.maxTandaMs = spent;
+        if (!done) { setImmediate(step); return; }
+        pushPollRunning = false;
+        const total = performance.now() - started;
+        // una línea cuando la revisión es notable (>200 ms); a lo más una cada 5 min salvo que alguna tanda haya detenido al servidor >100 ms o todo haya tardado >5 s
+        if (total >= 200 && (stats.maxTandaMs >= 100 || total >= 5000 || Date.now() - pushPollLastLogAt > 300000)) {
+            pushPollLastLogAt = Date.now();
+            console.log(`[avisos celular] revisión: ${stats.users} usuarios, ${Math.round(total)} ms en total (${Math.round(stats.workMs)} ms de trabajo en ${stats.tandas} tandas, la mayor de ${Math.round(stats.maxTandaMs)} ms; lo más lento: ${Math.round(stats.maxUnitMs)} ms en «${stats.maxUnitPhase}»)`);
+        }
+    };
+    step();
 }
 setInterval(runPushPoll, Math.max(500, Number(process.env.SGN_PUSH_POLL_MS) || 30000)).unref();
 // Un mensaje nuevo de chat, grupo o canal: al instante a quien le toca. Con @mención (por nombre o @todos) va como mención; si esa persona apagó las menciones, como mensaje normal.
