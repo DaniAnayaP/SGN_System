@@ -4879,7 +4879,12 @@
         align-items: flex-start;
         gap: 0.3rem;
     }
-    .user-photo-btn{
+    /* Con «.user-photo-actions» delante (2026-12-10): estos botones viven dentro de «.top-bar-actions», cuya regla «.top-bar-actions button» (redondo de 2.2rem y letra de 1.2rem)
+       y «.btn» de Admin.css ganaban por especificidad y los dejaban enormes y encimados sobre el círculo de iniciales. */
+    .user-photo-actions .user-photo-btn{
+        display: inline-block;
+        width: auto;
+        height: auto;
         padding: 0.25rem 0.65rem;
         border: 1px solid var(--color-border);
         border-radius: 1rem;
@@ -4888,11 +4893,13 @@
         font-family: inherit;
         font-size: 0.7rem;
         font-weight: 600;
+        line-height: 1.4;
         white-space: nowrap;
         cursor: pointer;
     }
-    .user-photo-btn:hover{
+    .user-photo-actions .user-photo-btn:hover{
         background-color: var(--color-bg);
+        color: var(--color-text-primary);
     }
     .user-photo-error{
         margin: 0.4rem 0 0;
