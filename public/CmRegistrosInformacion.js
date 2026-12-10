@@ -372,13 +372,14 @@ function stampCell(col, value) {
     if (value) { const span = document.createElement('span'); Dashboard.renderTimeStamp(span, value); td.appendChild(span); } else td.textContent = '—';
     return td;
 }
-function headerCell(col, group, label, labelKey, extraClass, groupTable) {
+function headerCell(col, group, label, labelKey, extraClass, groupTable, noDownload) {
     const th = document.createElement('th');
     th.dataset.col = col;
     if (group) th.dataset.group = group;
     if (groupTable) th.dataset.groupTable = groupTable; // la clasificación que le puso la persona (banda de arriba, con su color)
     if (labelKey) { th.dataset.i18n = labelKey; th.textContent = t(labelKey); } else th.textContent = label;
     if (extraClass) th.className = extraClass;
+    if (noDownload) th.setAttribute('data-no-download', ''); // solo trae íconos: no baja en las descargas (Dashboard.noDownloadColumnKeys)
     return th;
 }
 // La fila de títulos se arma al cargar (los meses cambian con los datos) y recién entonces se le entrega al motor de tablas; una tabla que ya se inició no cambia sus columnas.
@@ -387,7 +388,7 @@ function buildHeader(tableId, columns) {
     if (!table || table.dataset.colInit) return false;
     const row = table.tHead.rows[0] || table.tHead.insertRow();
     row.textContent = '';
-    columns.forEach((c) => row.appendChild(headerCell(c.col, c.group, c.label, c.labelKey, c.cls, c.groupTable)));
+    columns.forEach((c) => row.appendChild(headerCell(c.col, c.group, c.label, c.labelKey, c.cls, c.groupTable, c.noDownload)));
     return true;
 }
 function ensureEmpty(tableId, span) {
@@ -619,13 +620,13 @@ function drawData() {
     const wrapper = wrapperOf(DATA_TABLE);
     const flex = isFlex(body);
     st.numCols = new Set(flex ? body.columns.filter((c) => c.num).map((c) => c.key) : body.periods.map(periodKey)); // las columnas con números (los cálculos de suma, promedio… de la fila de totales)
-    const first = buildHeader(DATA_TABLE, flex ? flexColumns(body) : dataColumns(body.periods));
+    const first = buildHeader(DATA_TABLE, [...(flex ? flexColumns(body) : dataColumns(body.periods)), HIST_COLUMN]);
     const table = tableOf(DATA_TABLE);
     const tbody = table.tBodies[0];
     tbody.innerHTML = '';
     st.drawn = 0;
     drawRows(FIRST_ROWS);
-    ensureEmpty(DATA_TABLE, flex ? body.columns.length : DIM_COLUMNS.length + body.periods.length);
+    ensureEmpty(DATA_TABLE, (flex ? body.columns.length : DIM_COLUMNS.length + body.periods.length) + 1);
     // el acomodo de columnas es POR REGISTRO (antes todos los registros compartían el mismo) y trae su acomodo ORIGINAL: va antes de iniciar las columnas, que es cuando se aplica
     if (first) {
         wrapper.dataset.layoutScope = String(st.key || '');
@@ -662,9 +663,16 @@ function decParam() {
 // las columnas que la persona dejó visibles (las ocultas o difuminadas no se bajan), para que la descarga completa del servidor traiga las mismas que la pantalla
 function visibleColsParam() {
     const keys = Dashboard.getVisibleColumnKeys ? Dashboard.getVisibleColumnKeys(DATA_TABLE) : null;
-    return keys && keys.length ? `&cols=${encodeURIComponent(keys.join(','))}` : '';
+    const real = keys ? keys.filter((k) => k !== HIST_COLUMN.col) : [];
+    return real.length ? `&cols=${encodeURIComponent(real.join(','))}` : '';
 }
 // Los renglones de la tabla de datos se dibujan por partes: dibujarlos todos de un golpe (hasta 2,000 x 36 columnas) congelaba el navegador varios segundos. Cada parte se arma como UN bloque de HTML.
+// «Registro de cambios» de cada renglón (Daniel, 2026-12-10, «en todas las tablas debe haber una columna de registro de cambios»): una columna final con el ícono; lo que le pasó al renglón sale de las cargas (ruta row-history)
+const HIST_COLUMN = { col: 'actions', labelKey: 'main.regColChanges', noDownload: true };
+function rowHistoryCellHtml(at) {
+    const label = esc(t('main.regRowHistoryTitle'));
+    return `<td data-col="actions" class="admin-table-actions"><button type="button" class="admin-icon-btn" data-reg-hist="${at}" data-help-key="regRowHistory" aria-label="${label}" title="${label}"><i class="bx bx-history" aria-hidden="true"></i></button></td>`;
+}
 function rowsHtml(body, from, to) {
     const periodKeys = body.periods.map(periodKey);
     const td = (col, value, cls) => `<td data-col="${col}"${cls ? ` class="${cls}"` : ''}>${value === null || value === undefined || value === '' ? '—' : esc(value)}</td>`;
@@ -675,7 +683,7 @@ function rowsHtml(body, from, to) {
             const row = body.rows[i];
             let tr = '<tr>';
             body.columns.forEach((c, k) => { tr += window.FlexFormat ? window.FlexFormat.cellHtml(c, row[k], esc, c.num ? 'col-num' : '', lang()) : td(c.key, row[k], c.num ? 'col-num' : ''); }); // con el formato que la persona le puso a la columna
-            html.push(`${tr}</tr>`);
+            html.push(`${tr}${rowHistoryCellHtml(i)}</tr>`);
         }
         return html.join('');
     }
@@ -684,7 +692,7 @@ function rowsHtml(body, from, to) {
         let tr = `<tr data-record-id="${row.id}">`;
         DIM_COLUMNS.forEach((c) => { tr += td(c.col, row[c.field]); });
         body.periods.forEach((p, k) => { tr += td(periodKeys[k], row.values[p] === undefined ? '' : num(row.values[p]), 'col-num'); });
-        html.push(`${tr}</tr>`);
+        html.push(`${tr}${rowHistoryCellHtml(i)}</tr>`);
     }
     return html.join('');
 }
@@ -1028,6 +1036,51 @@ function renderButtons() {
     if (!reg || reg.kind !== 'tabla') box.appendChild(make('reg-template-btn', 'bx-download', 'main.regTemplate', 'regTemplate', downloadTemplate)); // un registro libre no tiene plantilla: se carga tu propio Excel
     if (reg && reg.kind === 'tabla' && st.canExcel) box.appendChild(make('reg-columns-btn', 'bx-columns', 'main.regColsBtn', 'regColumnas', openFlexColumnsModal)); // las columnas que ya existen: nombre y clasificación
 }
+// ---- el registro de cambios de un renglón: el servidor manda los hechos (la carga que lo creó, lo que cada carga le puso o le completó, y si a una carga se le dejó de considerar) y aquí se escriben con las palabras de la pantalla ----
+function rowRefAt(i) {
+    const body = st.data;
+    if (!body) return '';
+    if (isFlex(body)) return (body.rowKeys && body.rowKeys[i]) || '';
+    return body.rows[i] ? `r:${body.rows[i].id}` : '';
+}
+// el nombre del renglón en la historia: los valores de sus columnas llave tal como se ven
+function rowLabelAt(i) {
+    const body = st.data;
+    const row = body && body.rows[i];
+    if (!row) return '';
+    if (isFlex(body)) return body.columns.map((c, k) => (c.group === 'key' ? row[k] : null)).filter((v) => v !== null && v !== undefined && v !== '').join(' · ');
+    return [row.unidad, row.codigo].filter(Boolean).join(' · ');
+}
+function rowEventText(ev) {
+    const file = ev.file || '—';
+    const shown = (v) => (typeof v === 'number' ? num(v) : String(v));
+    const list = () => {
+        const items = ev.items || [];
+        const named = items.map((it) => `“${ev.periods ? periodLabel(it.col) : it.col}” = ${shown(it.value)}`).join('; ');
+        return ev.n > items.length ? `${named}${t('main.regRhMore', { n: num(ev.n - items.length) })}` : named;
+    };
+    if (ev.kind === 'row') return t('main.regRhRow', { file });
+    if (ev.kind === 'asis') return t('main.regRhAsis', { file });
+    if (ev.kind === 'values') return t('main.regRhValues', { file, n: num(ev.n), list: list() });
+    if (ev.kind === 'fill') return t('main.regRhFill', { file, n: num(ev.n), list: list() });
+    if (ev.kind === 'update') return t('main.regRhUpdate', { file, n: num(ev.n), list: list() });
+    return t('main.regRhState', { file, from: ev.from || '—', to: ev.to || '—' });
+}
+async function loadRowHistory(ref, label) {
+    const res = await fetch(`${API}/${encodeURIComponent(st.key)}/row-history?row=${encodeURIComponent(ref)}&lang=${lang()}&tz=${tzOffset()}`, { credentials: 'include', cache: 'no-store' });
+    if (!res.ok) throw new Error('history failed');
+    const body = await res.json();
+    return (body.events || []).map((ev) => [ev.at, ev.by || '—', label || ref, rowEventText(ev), '—', '—']);
+}
+document.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-reg-hist]');
+    if (!btn || btn.disabled) return;
+    const at = Number(btn.dataset.regHist);
+    const ref = rowRefAt(at);
+    if (!ref || !Dashboard.openChangeHistoryWithRows) return;
+    const label = rowLabelAt(at);
+    Dashboard.openChangeHistoryWithRows(t('main.regRowHistoryTitle'), () => loadRowHistory(ref, label));
+});
 function wireStatic() {
     document.querySelectorAll('[data-reg-tab]').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.regTab)));
     const bar = document.getElementById('filter-bar');

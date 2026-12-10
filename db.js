@@ -6126,6 +6126,43 @@ function flexBlockCount(loadIds) {
     if (!loadIds.length) return 0;
     return db.prepare(`SELECT COALESCE(SUM(n), 0) AS n FROM manual_flex_blocks WHERE load_id IN (${flexIn(loadIds)})`).get(...loadIds).n;
 }
+// ---- «Registro de cambios» de UN renglón de Datos de Registros (Daniel, 2026-12-10, «en todas las tablas debe haber una columna de registro de cambios») ----
+// Lo que le pasó a un renglón sale de las CARGAS (no hace falta una tabla nueva): lo creó una carga, cada carga le puso valores o le completó / cambió datos, y a cada carga se le pudo dejar de considerar, volver a
+// considerar o eliminar sus datos (eso ya queda en la bitácora de las cargas, tabla 'registros-cargas'). Aquí solo se leen los hechos; las rutas arman el texto.
+// Los hechos de un renglón con llave de un registro de tabla libre: { rowLoadId, values: Map(carga → [{ col, value }]), fills: [{ loadId, col, value, upd }] } (col = la llave de la columna: 'm:<carga>:<n>', 'n:<nombre>' o, en los datos completados, el nombre de la celda).
+function flexRowFacts(clientId, forTestAccount, registryKey, rowId) {
+    const row = db.prepare('SELECT id, load_id FROM manual_flex_rows WHERE id = ? AND client_id = ? AND is_test_data = ? AND registry_key = ?').get(rowId, clientId, forTestAccount ? 1 : 0, registryKey);
+    if (!row) return null;
+    const values = new Map();
+    const add = (loadId, col, value) => { if (!values.has(loadId)) values.set(loadId, []); values.get(loadId).push({ col, value }); };
+    db.prepare('SELECT load_id, col, value FROM manual_flex_values WHERE row_id = ?').all(rowId).forEach((v) => add(v.load_id, v.col, v.value));
+    db.prepare('SELECT load_id, data FROM manual_flex_packed WHERE row_id = ?').all(rowId).forEach((p) => {
+        const keys = flexSlotKeys(p.load_id);
+        flexLogic().unpackValues(p.data).forEach((v, i) => { if (v !== null && keys[i] !== undefined) add(p.load_id, keys[i], v); });
+    });
+    const fills = db.prepare('SELECT load_id, col, value, upd FROM manual_flex_fills WHERE row_id = ? ORDER BY load_id').all(rowId).map((f) => ({ loadId: f.load_id, col: f.col, value: f.value, upd: !!f.upd }));
+    return { rowLoadId: row.load_id, values, fills };
+}
+// Lo mismo para un registro Mensual o Diaria (los de siempre): el renglón lo creó first_load_id y cada carga le puso valores por periodo.
+function legacyRowFacts(clientId, forTestAccount, registryKey, rowId) {
+    const row = db.prepare('SELECT id, first_load_id FROM manual_registry_rows WHERE id = ? AND client_id = ? AND is_test_data = ? AND registry_key = ?').get(rowId, clientId, forTestAccount ? 1 : 0, registryKey);
+    if (!row) return null;
+    const values = new Map();
+    db.prepare('SELECT period, value, load_id FROM manual_registry_values WHERE row_id = ? ORDER BY period').all(rowId).forEach((v) => { if (!values.has(v.load_id)) values.set(v.load_id, []); values.get(v.load_id).push({ col: v.period, value: v.value }); });
+    return { rowLoadId: row.first_load_id, values, fills: [] };
+}
+// Las cargas dadas (por número) de un registro, por número: Map(id → carga).
+function registryLoadsById(clientId, forTestAccount, registryKey, ids) {
+    const list = [...new Set(ids.filter((i) => Number.isInteger(i)))];
+    if (!list.length) return new Map();
+    return new Map(db.prepare(`SELECT * FROM manual_registry_loads WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND id IN (${flexIn(list)})`).all(clientId, forTestAccount ? 1 : 0, registryKey, ...list).map((r) => [r.id, mapRegistryLoad(r)]));
+}
+// Los cambios de estado de esas cargas (dejó de considerarse, se volvió a considerar, se eliminaron sus datos), del más viejo al más nuevo.
+function registryLoadStateChanges(clientId, tableKey, ids) {
+    const list = [...new Set(ids.filter((i) => Number.isInteger(i)))];
+    if (!list.length) return [];
+    return db.prepare(`SELECT record_id, changed_at, changed_by, old_value, new_value FROM data_table_changes WHERE client_id = ? AND table_key = ? AND field_key = 'main.regCargaEstado' AND record_id IN (${flexIn(list)}) ORDER BY changed_at, id`).all(clientId, tableKey, ...list);
+}
 // Todos los valores de UNA columna nueva: Map(rowId → valor) (para filtrar por ella).
 function flexColumnMap(col, loadIds) {
     const map = new Map();
@@ -25895,6 +25932,7 @@ module.exports = {
     recordAnexoChange,
     getTableChanges,
     getRowChanges,
+    flexRowFacts, legacyRowFacts, registryLoadsById, registryLoadStateChanges,
     listAnalysisRowComments,
     listAnalysisRowSelections,
     getAllTableChanges,

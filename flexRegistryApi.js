@@ -16,7 +16,7 @@ const CELL_BUDGET = 20000; // celdas (renglones x columnas) que se mandan para d
 const DISTINCT_LIMIT = 5000; // más valores distintos que esto: el filtro no ofrece la lista de casillas, solo escribir lo buscado (con 5,000 el menú abre en ~0.3 s)
 const MESSAGES = {
     FLEX_CONFIG: 'La elección de columnas no es válida.', FLEX_DUP_NAME: 'Dos columnas se llaman igual: cambia el nombre de una.', FLEX_NO_KEY: 'Elige al menos una columna como llave (va hacia abajo).',
-    IMPORT_TOO_MANY_COLUMNS: 'El archivo trae demasiadas columnas.', IMPORT_STAMP: 'El día y la hora no son válidos.', BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.', FLEX_NO_NAME: 'La columna necesita un nombre.', FLEX_NAME_LOCKED: 'El nombre de una llave o de un dato no se puede cambiar.',
+    IMPORT_TOO_MANY_COLUMNS: 'El archivo trae demasiadas columnas.', IMPORT_STAMP: 'El día y la hora no son válidos.', BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_ROW: 'El renglón no es válido.', ROW_NOT_FOUND: 'Ese renglón no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.', FLEX_NO_NAME: 'La columna necesita un nombre.', FLEX_NAME_LOCKED: 'El nombre de una llave o de un dato no se puede cambiar.',
     FLEX_ROLE_LOCKED: 'El papel de una columna de valor se define al cargar.', FLEX_ROLE_SAME: 'La columna ya tiene ese papel.', FLEX_LAST_KEY: 'Debe quedar al menos una columna llave en cada carga.',
     BAD_TYPE: 'Ese tipo de dato no es para esta columna.', FLEX_NO_DATES: 'Ninguna columna trae la fecha escrita en el nombre.', FLEX_KEY_CLASH: 'Hay renglones que se juntarían: no se cambió nada.', FLEX_ROLE_EMPTY: 'Hay renglones sin valor en esa columna: confirma para seguir.',
 };
@@ -57,7 +57,8 @@ module.exports = function createFlexApi(deps) {
         const textTest = text && SearchSyntax.ready('contains', text) ? SearchSyntax.compile('contains', text) : null;
         return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null };
     }
-    // Recorre los renglones que cumplen el filtro: los que tienen llave (en el orden en que se agregaron) y luego los de las cargas «tal cual» elegidas. onMatch(get) con get(columna) → texto, número o null.
+    // Recorre los renglones que cumplen el filtro: los que tienen llave (en el orden en que se agregaron) y luego los de las cargas «tal cual» elegidas. onMatch(get, meta) con get(columna) → texto, número o null;
+    // meta.rid dice de qué renglón es: «r:<número>» el que tiene llave, «a:<carga>:<posición>» el de una carga «tal cual» (el registro de cambios de cada renglón lo usa).
     // Si onMatch devuelve false, se detiene. Con `count` en false no se sigue contando después de parar.
     function scan(ctx, onMatch) {
         const { columns, filter } = ctx;
@@ -92,7 +93,7 @@ module.exports = function createFlexApi(deps) {
                     const get = typed(rawGet);
                     if (filter && !filter.matches(get)) continue;
                     if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
-                    if (onMatch(get) === false) return;
+                    if (onMatch(get, { rid: `r:${r.id}` }) === false) return;
                 }
             }
         }
@@ -102,14 +103,16 @@ module.exports = function createFlexApi(deps) {
             if (!block) continue;
             const label = ctx.labels.get(load.id);
             const map = block.columns.map((name) => colByName.get(flex.foldName(name)));
+            let at = -1;
             for (const row of block.rows) {
+                at += 1;
                 const cells = new Array(columns.length).fill(null);
                 map.forEach((ci, k) => { if (ci !== undefined) cells[ci] = row[k] === undefined ? null : row[k]; });
                 if (ctx.cargaIdx >= 0) cells[ctx.cargaIdx] = label;
                 const get = typed((i) => cells[i]);
                 if (filter && !filter.matches(get)) continue;
                 if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
-                if (onMatch(get) === false) return;
+                if (onMatch(get, { rid: `a:${load.id}:${at}` }) === false) return;
             }
         }
     }
@@ -121,6 +124,7 @@ module.exports = function createFlexApi(deps) {
         if (ctx.error) return fail(res, 400, ctx.error);
         let total = 0;
         const rows = [];
+        const rowKeys = []; // de qué renglón es cada fila (para su registro de cambios)
         // cuántos renglones se mandan para dibujar: máximo 2,000, y menos si la tabla es ancha (2,000 renglones x 35 columnas son 70 mil celdas y el navegador se traba al moverla); el resto se alcanza buscando, filtrando o descargando
         const pageRows = Math.max(200, Math.min(PAGE, Math.floor(CELL_BUDGET / Math.max(1, ctx.columns.length))));
         if (!ctx.filter && !ctx.textTest) {
@@ -128,9 +132,9 @@ module.exports = function createFlexApi(deps) {
             const loadIds = ctx.rolesLoads.map((l) => l.id);
             const keyed = loadIds.length ? db.flexCountRows(ctx.clientId, ctx.isTestAccount, registry.key, loadIds) : 0;
             total = keyed + db.flexBlockCount(ctx.scopeAsis.map((l) => l.id));
-            scan(ctx, (get) => { rows.push(rowArray(ctx, get)); return rows.length < pageRows; });
+            scan(ctx, (get, meta) => { rows.push(rowArray(ctx, get)); rowKeys.push(meta ? meta.rid : ''); return rows.length < pageRows; });
         } else {
-            scan(ctx, (get) => { total += 1; if (rows.length < pageRows) rows.push(rowArray(ctx, get)); return true; });
+            scan(ctx, (get, meta) => { total += 1; if (rows.length < pageRows) { rows.push(rowArray(ctx, get)); rowKeys.push(meta ? meta.rid : ''); } return true; });
         }
         const num = ctx.columns.map((c, i) => {
             if (c.kind === 'value' || ctx.types[i] === 'number') return true;
@@ -150,7 +154,7 @@ module.exports = function createFlexApi(deps) {
             columns: ctx.columns.map((c, i) => ({ key: c.key, sid: c.sid, ...(c.kind === 'carga' ? {} : { id: flex.listIdOf(c) }), label: c.label, name: c.name, group: c.group, kind: c.kind, cls: c.cls, color: c.color, num: num[i], ...(ctx.types[i] ? { type: ctx.types[i] } : {}), ...(screenFmts[i] ? { fmt: screenFmts[i] } : {}) })), classes: ctx.classes,
             // sid: la llave ESTABLE de cada columna (key es la posición: cambia si llegan columnas nuevas); el acomodo original se guarda con ella
             layout: db.getRegistryLayout(ctx.clientId, ctx.isTestAccount, registry.key),
-            rows, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
+            rows, rowKeys, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
         });
     }
     function valuesRoute(req, res, registry) {
@@ -691,5 +695,50 @@ module.exports = function createFlexApi(deps) {
             regLoading.delete(lockKey);
         }
     }
-    return { dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
+    // ---- «Registro de cambios» de UN renglón (Daniel, 2026-12-10): lo que le pasó, armado con los hechos de las cargas (ver db.flexRowFacts); la pantalla pone el texto con las palabras del idioma de la persona ----
+    // ?row=r:<número> (renglón con llave) o a:<carga>:<posición> (renglón de una carga «tal cual»). Del más nuevo al más viejo.
+    const ROW_HISTORY_MAX = 200;
+    const ROW_HISTORY_ITEMS = 5; // cuántos valores se nombran por carga; el resto se cuenta
+    function rowHistoryRoute(req, res, registry) {
+        const { clientId, isTestAccount } = req.user;
+        const m = /^(r|a):(\d+)(?::(\d+))?$/.exec(String(req.query.row || ''));
+        if (!m) return fail(res, 400, 'BAD_ROW');
+        const lang = req.query.lang === 'en' ? 'en' : 'es';
+        const tz = Number.isFinite(Number(req.query.tz)) ? Number(req.query.tz) : 0;
+        const events = [];
+        const loadIds = [];
+        let facts = null;
+        if (m[1] === 'r') {
+            facts = db.flexRowFacts(clientId, isTestAccount, registry.key, Number(m[2]));
+            if (!facts) return fail(res, 404, 'ROW_NOT_FOUND');
+            loadIds.push(facts.rowLoadId, ...facts.values.keys(), ...facts.fills.map((f) => f.loadId));
+        } else loadIds.push(Number(m[2]));
+        const loads = db.registryLoadsById(clientId, isTestAccount, registry.key, loadIds);
+        if (m[1] === 'a' && !loads.has(Number(m[2]))) return fail(res, 404, 'ROW_NOT_FOUND');
+        // el nombre de cada columna: como la ve la pantalla (cargas vigentes); las que ya no se ven, como las nombró su carga
+        const labelOf = new Map();
+        const addLabels = (list) => flex.buildColumns(list, { tz, lang }).columns.forEach((c) => { if (c.srcKey && !labelOf.has(c.srcKey)) labelOf.set(c.srcKey, c.label || c.name); });
+        addLabels(db.flexVigenteLoads(clientId, isTestAccount, registry.key));
+        addLabels(db.flexConfigLoads(clientId, isTestAccount, registry.key));
+        const nameOf = (key) => labelOf.get(key) || labelOf.get(`c:${key}`) || String(key).replace(/^[a-z]:/, '');
+        const file = (load) => (load && load.fileName) || (load ? `#${load.id}` : '—');
+        const items = (list) => list.slice(0, ROW_HISTORY_ITEMS).map((x) => ({ col: nameOf(x.col), value: x.value }));
+        const created = loads.get(m[1] === 'r' ? facts.rowLoadId : Number(m[2]));
+        if (created) events.push({ kind: m[1] === 'a' ? 'asis' : 'row', at: created.createdAt, by: created.loadedBy, file: file(created) });
+        if (facts) {
+            facts.values.forEach((list, loadId) => { const load = loads.get(loadId); if (load && load.annulledBy !== 'sistema') events.push({ kind: 'values', at: load.createdAt, by: load.loadedBy, file: file(load), n: list.length, items: items(list) }); });
+            [false, true].forEach((upd) => {
+                const byLoad = new Map();
+                facts.fills.filter((f) => f.upd === upd).forEach((f) => { if (!byLoad.has(f.loadId)) byLoad.set(f.loadId, []); byLoad.get(f.loadId).push(f); });
+                byLoad.forEach((list, loadId) => { const load = loads.get(loadId); if (load && load.annulledBy !== 'sistema') events.push({ kind: upd ? 'update' : 'fill', at: load.createdAt, by: load.loadedBy, file: file(load), n: list.length, items: items(list) }); });
+            });
+        }
+        db.registryLoadStateChanges(clientId, REG_LOADS_TABLE, [...loads.keys()]).forEach((c) => events.push({ kind: 'state', at: c.changed_at, by: c.changed_by, file: file(loads.get(c.record_id)), from: c.old_value, to: c.new_value }));
+        // del más nuevo al más viejo; a la misma hora, «lo creó» queda debajo de lo que esa carga le puso
+        const rank = (e) => (e.kind === 'row' || e.kind === 'asis' ? 0 : 1);
+        events.sort((a, b) => (a.at < b.at ? 1 : (a.at > b.at ? -1 : rank(b) - rank(a))));
+        res.set('Cache-Control', 'no-store');
+        res.json({ events: events.slice(0, ROW_HISTORY_MAX), total: events.length });
+    }
+    return { rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

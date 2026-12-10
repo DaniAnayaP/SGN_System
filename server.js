@@ -95,7 +95,7 @@ const {
     getPosSaleById,
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
-    getRowChanges, listAnalysisRowComments, listAnalysisRowSelections, AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
+    getRowChanges, legacyRowFacts, registryLoadsById, registryLoadStateChanges, listAnalysisRowComments, listAnalysisRowSelections, AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
@@ -8563,6 +8563,28 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
         console.error('Registros Información: la descarga completa falló:', err);
         if (!res.headersSent) res.status(500).json({ code: 'EXPORT_ERROR', message: 'No se pudo armar la descarga.' }); else res.destroy();
     }
+});
+// «Registro de cambios» de UN renglón de la tabla de datos (Daniel, 2026-12-10): lo que le pasó, armado con lo que hicieron las cargas (ver db.flexRowFacts). Los registros de tabla libre lo arman en flexRegistryApi; los Mensual y Diaria aquí.
+app.get('/api/business/manual-registries/:key/row-history', requireAuth, (req, res) => {
+    const registry = regRegistry(req, res);
+    if (!registry) return;
+    if (registry.kind === 'tabla') return flexApi.rowHistoryRoute(req, res, registry);
+    const { clientId, isTestAccount } = req.user;
+    const m = /^r:(\d+)$/.exec(String(req.query.row || ''));
+    if (!m) return res.status(400).json({ code: 'BAD_ROW', message: 'El renglón no es válido.' });
+    const facts = legacyRowFacts(clientId, isTestAccount, registry.key, Number(m[1]));
+    if (!facts) return res.status(404).json({ code: 'ROW_NOT_FOUND', message: 'Ese renglón no existe.' });
+    const loads = registryLoadsById(clientId, isTestAccount, registry.key, [facts.rowLoadId, ...facts.values.keys()]);
+    const file = (load) => (load && load.fileName) || (load ? `#${load.id}` : '—');
+    const events = [];
+    const created = loads.get(facts.rowLoadId);
+    if (created) events.push({ kind: 'row', at: created.createdAt, by: created.loadedBy, file: file(created) });
+    facts.values.forEach((list, loadId) => { const load = loads.get(loadId); if (load && load.annulledBy !== 'sistema') events.push({ kind: 'values', periods: true, at: load.createdAt, by: load.loadedBy, file: file(load), n: list.length, items: list.slice(0, 5) }); });
+    registryLoadStateChanges(clientId, REG_LOADS_TABLE, [...loads.keys()]).forEach((c) => events.push({ kind: 'state', at: c.changed_at, by: c.changed_by, file: file(loads.get(c.record_id)), from: c.old_value, to: c.new_value }));
+    const rank = (e) => (e.kind === 'row' ? 0 : 1); // a la misma hora, «lo creó» queda debajo de lo que esa carga le puso
+    events.sort((a, b) => (a.at < b.at ? 1 : (a.at > b.at ? -1 : rank(b) - rank(a))));
+    res.set('Cache-Control', 'no-store');
+    res.json({ events: events.slice(0, 200), total: events.length });
 });
 app.get('/api/business/manual-registries/:key/loads', requireAuth, (req, res) => {
     const registry = regRegistry(req, res);

@@ -6122,6 +6122,15 @@
     "anExplainErr_EXPLAIN_RATE": "Too many presentations in a row. Wait a few minutes.",
     "anExplainErr_AN_FORBIDDEN": "You do not have permission to explain this analysis.",
     "anExplainErr_AN_NOT_FOUND": "That analysis no longer exists.",
+    "regColChanges": "Changes",
+    "regRowHistoryTitle": "Change history of the row",
+    "regRhRow": "New row: created by the load “{file}”",
+    "regRhAsis": "Row loaded with “{file}” (shown just as it came in the file)",
+    "regRhValues": "Values the load “{file}” put on it ({n}): {list}",
+    "regRhFill": "Fields the load “{file}” filled in that were empty ({n}): {list}",
+    "regRhUpdate": "Fields the load “{file}” changed ({n}): {list}",
+    "regRhState": "The load “{file}” changed state: “{from}” → “{to}”",
+    "regRhMore": " … and {n} more",
     "anColChanges": "Changes",
     "anRowHistoryTitle": "Change history of the row",
     "anRhComment": "Comment in “{column}”: “{text}”",
@@ -19332,6 +19341,10 @@
     "analisis_explainGo": {
       "what": "Builds the presentation and downloads it to your computer. If there is a lot to explain it takes a few seconds. Nothing is saved in the system.",
       "example": "you click, wait a few seconds and “Stock Distribution between Sites - How it works.pptx” downloads."
+    },
+    "regRowHistory": {
+      "what": "Opens the change history of this row: the load that created it, the values and fields each load put on it, and the times one of those loads stopped being considered, was considered again or had its data deleted, with who did it and when (your time and, below it, the base time). When a load brings many values for the row, the first ones are named and the rest are counted.",
+      "example": "you open the “Gauze” row and see “The load “Existencias enero.xlsx” put 31 values on it: …” and, above it, “The load “Existencias febrero.xlsx” changed state: “vigente” → “anulada””."
     },
     "anRowHistory": {
       "what": "Opens the change history of this row: the comments written on it and each time its selection was changed, with who did it and when (your time and, below, the base time). What the analysis calculates is not recorded here: it is recalculated with today’s data and, if you want to compare, it is kept in the versions.",

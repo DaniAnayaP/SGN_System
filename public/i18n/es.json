@@ -6121,6 +6121,15 @@
     "anExplainErr_EXPLAIN_RATE": "Demasiadas presentaciones seguidas. Espera unos minutos.",
     "anExplainErr_AN_FORBIDDEN": "No tienes permiso para explicar este análisis.",
     "anExplainErr_AN_NOT_FOUND": "Ese análisis ya no existe.",
+    "regColChanges": "Cambios",
+    "regRowHistoryTitle": "Registro de cambios del renglón",
+    "regRhRow": "Renglón nuevo: lo creó la carga «{file}»",
+    "regRhAsis": "Renglón cargado con «{file}» (se ve tal cual venía en el archivo)",
+    "regRhValues": "Valores que le puso la carga «{file}» ({n}): {list}",
+    "regRhFill": "Datos que la carga «{file}» completó en celdas vacías ({n}): {list}",
+    "regRhUpdate": "Datos que la carga «{file}» cambió ({n}): {list}",
+    "regRhState": "La carga «{file}» cambió de estado: “{from}” → “{to}”",
+    "regRhMore": " … y {n} más",
     "anColChanges": "Cambios",
     "anRowHistoryTitle": "Registro de cambios del renglón",
     "anRhComment": "Comentario en «{column}»: “{text}”",
@@ -19332,6 +19341,10 @@
     "analisis_explainGo": {
       "what": "Arma la presentación y la baja a tu computadora. Si hay mucho que explicar tarda unos segundos. No se guarda nada en el sistema.",
       "example": "das clic, esperas unos segundos y se baja «Distribución Stock entre Sitios - Cómo funciona.pptx»."
+    },
+    "regRowHistory": {
+      "what": "Abre el registro de cambios de este renglón: la carga que lo creó, los valores y datos que le puso cada carga y las veces que a una de esas cargas se le dejó de considerar, se volvió a considerar o se eliminaron sus datos, con quién lo hizo y cuándo (tu hora y, debajo, la hora base). Cuando una carga trae muchos valores del renglón se nombran los primeros y se cuenta el resto.",
+      "example": "abres el renglón de «Gasa» y ves «La carga “Existencias enero.xlsx” le puso 31 valores: …» y, más arriba, «La carga “Existencias febrero.xlsx” cambió de estado: “vigente” → “anulada”»."
     },
     "anRowHistory": {
       "what": "Abre el registro de cambios de este renglón: los comentarios que le escribieron y las veces que se cambió su selección, con quién lo hizo y cuándo (tu hora y, debajo, la hora base). Lo que el análisis calcula no se registra aquí: se vuelve a calcular con los datos de hoy y, si quieres compararlo, queda en las versiones.",
