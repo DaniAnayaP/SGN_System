@@ -4325,7 +4325,7 @@ function loadDataTableConfig(tableId, columnKeys, keepOnGrow = false, keepAlways
 }
 
 function saveDataTableConfig(tableId, config) {
-    localStorage.setItem(dataTableConfigStorageKey(tableId), JSON.stringify(config));
+    localStorage.setItem(dataTableConfigStorageKey(tableId), JSON.stringify({ ...config, widths: cleanWidthMap(config.widths) })); // nunca se guarda un ancho de tira (menor al mínimo)
 }
 
 // Pinned columns always render as a leftmost prefix, in their own order —
@@ -4439,7 +4439,7 @@ const colCollapseId = (key) => 'c|' + key;
 const stripWidth = (strips, key) => (strips.get(key) && strips.get(key).single ? COLLAPSED_COL_W : COLLAPSED_W);
 // El ancho con el que una columna ocupa su lugar EN PANTALLA: el de su tira si está contraída, el que le dejó el tope de un tercio si es fija y se pasaba (state.pinnedDisplay, ver capPinnedWidths) o el suyo (config.widths). Todo lo que
 // reparte el ancho lee de aquí (el `left` de las demás fijas, el scroll-padding, el <col> y el reparto de las normales) para que vean el mismo número.
-const shownColumnWidth = (state, key) => (state.collapsedStrips && state.collapsedStrips.has(key) ? stripWidth(state.collapsedStrips, key) : (state.pinnedDisplay && state.pinnedDisplay[key] !== undefined ? state.pinnedDisplay[key] : (state.config.widths[key] || DATA_TABLE_COL_MIN_WIDTH)));
+const shownColumnWidth = (state, key) => (state.collapsedStrips && state.collapsedStrips.has(key) ? stripWidth(state.collapsedStrips, key) : (state.pinnedDisplay && state.pinnedDisplay[key] !== undefined ? state.pinnedDisplay[key] : Math.max(DATA_TABLE_COL_MIN_WIDTH, Number(state.config.widths[key]) || DATA_TABLE_COL_MIN_WIDTH)));
 const collapsedKey = (tableId) => `dataTableCollapsed:${layoutKeyOf(tableId)}`;
 function readCollapsed(tableId) {
     try {
@@ -5105,10 +5105,16 @@ function reorderColumnBlock(tableId, keys, targetKey, before) {
 // --- Ancho de columnas con un clic (Daniel, 2026-11-27): dos iconos de la barra de toda tabla. «Contraer» deja todas las columnas (menos las fijas) en el ancho mínimo; «Ajustar» da a cada una el ancho justo para leer su
 // encabezado completo en un renglón. Otro clic en el mismo icono devuelve los anchos de antes. Se recuerda por tabla (localStorage) y los anchos entran a config.widths, así que también van en el acomodo guardado.
 const widthModeKey = (tableId) => `dataTableWidthMode:${layoutKeyOf(tableId)}`;
+// Ningún ancho guardado baja del mínimo: uno menor es el ancho de una TIRA contraída (34 / 22 px) que una versión anterior guardó como si fuera de la columna (Daniel, 2026-12-10, «me sigue apareciendo»)
+function cleanWidthMap(map) {
+    const out = {};
+    Object.keys(map || {}).forEach((k) => { if (Number(map[k]) >= DATA_TABLE_COL_MIN_WIDTH) out[k] = Number(map[k]); });
+    return out;
+}
 function readWidthMode(tableId) {
     try {
         const v = JSON.parse(localStorage.getItem(widthModeKey(tableId)) || 'null');
-        return v && (v.mode === 'min' || v.mode === 'fit') ? { mode: v.mode, before: v.before && typeof v.before === 'object' ? v.before : null, fit: v.fit && typeof v.fit === 'object' ? v.fit : null } : null;
+        return v && (v.mode === 'min' || v.mode === 'fit') ? { mode: v.mode, before: v.before && typeof v.before === 'object' ? cleanWidthMap(v.before) : null, fit: v.fit && typeof v.fit === 'object' ? cleanWidthMap(v.fit) : null } : null;
     } catch { return null; }
 }
 function saveWidthMode(tableId, mode, before) {
@@ -5234,7 +5240,7 @@ function setDataTableWidthMode(tableId, mode) {
     if (!state) return;
     if (state.widthMode === mode) {
         // otro clic en el mismo icono: vuelven los anchos que tenía la tabla antes (las fijas, con su tope de un tercio al verse)
-        if (state.widthsBefore) Object.assign(state.config.widths, state.widthsBefore);
+        if (state.widthsBefore) Object.assign(state.config.widths, cleanWidthMap(state.widthsBefore));
         state.widthMode = null; state.widthsBefore = null; state.noStretch = false;
     } else {
         if (!state.widthMode) state.widthsBefore = { ...state.config.widths };
