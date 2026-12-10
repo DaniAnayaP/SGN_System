@@ -4700,8 +4700,9 @@ function distributeDataTableColumnWidths(tableId) {
     visible.forEach((k) => { widths[k] = baseOf(k); });
     // Un exceso de hasta 3px es ruido de redondeo, no "ya no caben": se
     // ajusta en vez de abrir un scroll horizontal de 1px.
-    if (normals.length && wrapper.clientWidth > 0 && normalSum < room + 3 && !state.cwWidths) { // con «Ancho de las columnas» la tabla mide lo que suman sus columnas: no se estiran para llenar la pantalla
-        if (state.noStretch) {
+    state.naturalTotal = sumOf(visible); // lo que suman las columnas tal como se pidieron (antes de que la última llene lo que sobra): es el «ancho de la tabla» que dice el panel de «Ancho de las columnas»
+    if (normals.length && wrapper.clientWidth > 0 && normalSum < room + 3) {
+        if (state.noStretch || state.cwWidths) { // «Ancho de las columnas» (Daniel, 2026-12-10, «que la última columna llene el hueco»): igual que «Contraer al mínimo», las columnas quedan como se pidieron y SOLO la última se estira
             // «Contraer al mínimo» / «Ajustar al encabezado» dejan las columnas como se pidieron y SOLO la última se estira para llenar lo que sobra: así no queda un hueco en blanco a la derecha (Daniel, 2026-11-27)
             const last = normals[normals.length - 1];
             widths[last] = Math.max(baseOf(last), room - (normalSum - baseOf(last)));
@@ -5728,7 +5729,7 @@ function openDataTableLookMenu(tableId, anchor) {
         box.append(label, steps, range, ends, pxRow, readout);
         const apply = (patch) => { setDataTableColumnWidthLook(tableId, patch); paint(); };
         const applyPx = (n) => { if (Number.isFinite(n)) apply({ cwp: n }); };
-        const shownWidths = () => Object.keys(state.displayWidths || {}).filter((k) => !(state.collapsedStrips && state.collapsedStrips.has(k))).map((k) => state.displayWidths[k]);
+        const shownWidths = () => Object.keys(state.displayWidths || {}).filter((k) => !(state.collapsedStrips && state.collapsedStrips.has(k))).map((k) => (state.cwWidths && state.cwWidths[k] !== undefined ? state.cwWidths[k] : state.displayWidths[k])); // con el control: el ancho pedido de cada columna, no el de la última estirada para llenar el hueco
         const typical = () => { const w = shownWidths().sort((a, b) => a - b); return w.length ? Math.round(w[Math.floor(w.length / 2)]) : DATA_TABLE_COL_MIN_WIDTH; };
         steps.addEventListener('click', (event) => {
             const b = event.target.closest('.data-table-look-cw-step');
@@ -5766,7 +5767,7 @@ function openDataTableLookMenu(tableId, anchor) {
             const hi = ws.length ? Math.round(Math.max(...ws)) : 0;
             px.value = pv ? String(pv) : '';
             px.placeholder = pv || !ws.length ? '' : (lo === hi ? String(lo) : `${lo}–${hi}`);
-            const total = Math.round(parseFloat(state.table.style.width) || 0);
+            const total = Math.round((state.cwWidths && state.naturalTotal) || parseFloat(state.table.style.width) || 0); // con el control: lo que suman las columnas, no el ancho al que la última se estira para llenar el hueco
             let text;
             if (pv) text = t('main.lookCwReadPx', { px: pv });
             else if (!tv) text = t('main.lookCwReadAsWas');
