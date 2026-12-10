@@ -839,6 +839,35 @@ if (!userColumns.some((c) => c.name === 'tour_done_at')) {
     db.exec('ALTER TABLE users ADD COLUMN tour_done_at TEXT');
     db.exec("UPDATE users SET tour_done_at = datetime('now')");
 }
+// «Voz en los recorridos» (Daniel, 2026-12-10, maqueta «Explicar todo el sistema, con voz»): cada burbuja de un recorrido se puede escuchar con una de tres voces. voice_pref = «Mi voz» de la persona
+// ('' = todavía no eligió: se usa la primera, Dalia). El audio se genera UNA vez por (voz + texto) y se guarda en el disco del servidor (voiceTts.js, carpeta `voice` junto a la base): voice_audio lleva el
+// registro de lo guardado y voice_audio_log una fila por cada vez que de verdad se pagó una síntesis (quién, de qué cliente y cuántos caracteres), para el tope diario por cliente y por si después se cobra como consumo.
+if (!userColumns.some((c) => c.name === 'voice_pref')) {
+    db.exec("ALTER TABLE users ADD COLUMN voice_pref TEXT NOT NULL DEFAULT ''");
+}
+db.exec(`
+    CREATE TABLE IF NOT EXISTS voice_audio (
+        hash       TEXT PRIMARY KEY,
+        voice      TEXT NOT NULL,
+        lang       TEXT NOT NULL,
+        chars      INTEGER NOT NULL,
+        bytes      INTEGER NOT NULL,
+        provider   TEXT NOT NULL,
+        mime       TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS voice_audio_log (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        hash       TEXT NOT NULL,
+        user_id    INTEGER,
+        client_id  INTEGER,
+        chars      INTEGER NOT NULL,
+        provider   TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_voice_audio_log_client_day ON voice_audio_log(client_id, created_at);
+`);
+const VOICE_DIR = path.join(DATA_DIR, 'voice');
 // Valores por defecto de TODA la compañía para lo que cada persona configura en «Configuración de botones» del engrane (Botón Salir, Departamento, Área, Centros de Costo y Tamaño del Sistema). Lo que la persona ya eligió
 // sigue mandando; lo de la compañía solo vale para quien todavía no eligió (ver getEffectiveUserDefaults / getEffectiveUiScale). Vacío = la compañía no fija ese valor (department/area '', cost_centers 'all', ui_scale 0, logout_mode '').
 db.exec(`
@@ -17793,6 +17822,30 @@ function getUserTourPending(userId) {
 function markUserTourDone(userId) {
     db.prepare("UPDATE users SET tour_done_at = COALESCE(tour_done_at, datetime('now')) WHERE id = ?").run(userId);
 }
+// ---- «Voz en los recorridos»: «Mi voz» de la persona y el registro del audio ya generado (ver voiceTts.js) ----------------------------------------------------------------------------------------------
+function getUserVoice(userId) {
+    const row = db.prepare('SELECT voice_pref FROM users WHERE id = ?').get(userId);
+    return row ? row.voice_pref || '' : '';
+}
+function setUserVoice(userId, voice) {
+    db.prepare('UPDATE users SET voice_pref = ? WHERE id = ?').run(String(voice || ''), userId);
+}
+function getVoiceAudio(hash) {
+    return db.prepare('SELECT hash, voice, lang, chars, bytes, provider, mime FROM voice_audio WHERE hash = ?').get(hash) || null;
+}
+// Guarda el registro del audio recién generado y la fila del consumo, en un solo paso.
+const saveVoiceAudioTx = db.transaction((row, who) => {
+    db.prepare('INSERT OR REPLACE INTO voice_audio (hash, voice, lang, chars, bytes, provider, mime) VALUES (?, ?, ?, ?, ?, ?, ?)').run(row.hash, row.voice, row.lang, row.chars, row.bytes, row.provider, row.mime);
+    db.prepare('INSERT INTO voice_audio_log (hash, user_id, client_id, chars, provider) VALUES (?, ?, ?, ?, ?)').run(row.hash, who.userId || null, who.clientId || null, row.chars, row.provider);
+});
+function saveVoiceAudio(row, who) { saveVoiceAudioTx(row, who || {}); }
+// Caracteres que ya se mandaron a sintetizar HOY (día UTC) por ese cliente (o por las cuentas sin cliente, el equipo SaaS): sirve para el tope diario.
+function voiceCharsToday(clientId) {
+    const row = clientId == null
+        ? db.prepare("SELECT COALESCE(SUM(chars), 0) AS n FROM voice_audio_log WHERE client_id IS NULL AND created_at >= date('now')").get()
+        : db.prepare("SELECT COALESCE(SUM(chars), 0) AS n FROM voice_audio_log WHERE client_id = ? AND created_at >= date('now')").get(clientId);
+    return row.n;
+}
 // ---- «Accesos nuevos»: lo que la persona ya conoce de cada departamento/área (ver la tabla user_access_seen y public/Dashboard.js checkAccessNews) --------------------------------------------------
 const ACCESS_SEEN_MAX_KEYS = 5000;
 const ACCESS_SEEN_MAX_KEY_LENGTH = 200;
@@ -26547,6 +26600,7 @@ module.exports = {
     getUserUiScale,
     getUserTourPending,
     markUserTourDone,
+    VOICE_DIR, getUserVoice, setUserVoice, getVoiceAudio, saveVoiceAudio, voiceCharsToday,
     getUserAccessSeen,
     setUserAccessSeen,
     setUserUiScale,

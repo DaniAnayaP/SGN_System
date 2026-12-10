@@ -784,6 +784,8 @@ app.use(helmet({
             'script-src': ["'self'", "'unsafe-inline'"],
             'style-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://fonts.googleapis.com'],
             'font-src': ["'self'", 'https://unpkg.com', 'https://fonts.gstatic.com', 'data:'],
+            // la voz de los recorridos (Recorrido.js) reproduce el audio que baja del servidor como un archivo en memoria (blob:)
+            'media-src': ["'self'", 'blob:'],
             'connect-src': ["'self'", 'https://*.r2.cloudflarestorage.com', 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net', 'wss://*.daily.co', 'wss://*.dailywebrtc.com', 'wss://*.dailywebrtc.net'],
             // Llamadas de Conecta (etapa 4): la sala de Daily se abre dentro de un marco
             'frame-src': ["'self'", 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net'],
@@ -1436,6 +1438,40 @@ app.get('/api/me/tour', requireAuth, (req, res) => {
 app.post('/api/me/tour/done', requireAuth, (req, res) => {
     markUserTourDone(req.user.sub);
     res.json({ ok: true });
+});
+
+// --- Voz en los recorridos (Daniel, 2026-12-10: «a los recorridos agregarles voz, y selección de cuál de las 3 escuchar») ------------------------------------------------------------------------------
+// voiceTts.js genera (una sola vez por voz + texto) el audio de cada bloque de una burbuja del recorrido y lo guarda en el disco del servidor. GET /api/voice/status dice si hay voz (si no hay proveedor configurado el
+// navegador no dibuja nada de voz) y cuál es «Mi voz»; POST /api/voice/speak devuelve el audio de un texto; PUT /api/me/voice guarda «Mi voz». Ver también public/Recorrido.js.
+const voiceDb = require('./db');
+const { createVoiceService, VoiceError } = require('./voiceTts');
+const voiceService = createVoiceService({ voiceDir: voiceDb.VOICE_DIR, getAudio: voiceDb.getVoiceAudio, saveAudio: voiceDb.saveVoiceAudio, charsToday: voiceDb.voiceCharsToday });
+const voiceLang = (raw) => (String(raw || '').toLowerCase() === 'en' ? 'en' : 'es');
+const voiceLimiter = rateLimit({ windowMs: 60 * 1000, max: 180, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => `voice:${req.user ? req.user.sub : 'anon'}`, message: { code: 'VOICE_RATE', message: 'Demasiadas peticiones de voz. Espera un momento.' } });
+app.get('/api/voice/status', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const lang = voiceLang(req.query.lang);
+    const st = voiceService.status(lang);
+    const mine = voiceDb.getUserVoice(req.user.sub);
+    res.json({ available: st.available, voices: st.available ? st.voices : [], mine: st.voices.some((v) => v.id === mine) ? mine : '' });
+});
+app.post('/api/voice/speak', requireAuth, voiceLimiter, async (req, res) => {
+    const body = req.body || {};
+    try {
+        const out = await voiceService.speak({ text: body.text, voiceId: String(body.voice || ''), lang: voiceLang(body.lang), who: { userId: req.user.sub, clientId: req.user.clientId == null ? null : req.user.clientId } });
+        res.set({ 'Content-Type': out.mime, 'Cache-Control': 'private, max-age=86400', 'Content-Length': String(out.buffer.length) });
+        res.send(out.buffer);
+    } catch (err) {
+        if (err instanceof VoiceError) return res.status(err.status).json({ code: err.code, message: err.message });
+        console.error('[voice] unexpected error:', err);
+        res.status(500).json({ code: 'VOICE_FAILED', message: 'No se pudo generar la voz.' });
+    }
+});
+app.put('/api/me/voice', requireAuth, (req, res) => {
+    const voice = String((req.body || {}).voice || '');
+    if (!voiceService.voicesFor('es').some((v) => v.id === voice)) return res.status(400).json({ code: 'VOICE_INVALID', message: 'Esa voz no existe.' });
+    voiceDb.setUserVoice(req.user.sub, voice);
+    res.json({ ok: true, mine: voice });
 });
 
 // --- Accesos nuevos (Daniel, 2026-12-02: «cada vez que se le agrega un acceso, le debe hacer ese recorrido… sin reiniciar sesión») ---------------------------------------------------------------------

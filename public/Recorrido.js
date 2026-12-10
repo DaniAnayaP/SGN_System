@@ -91,7 +91,25 @@
     .sgn-tour-bubble button{font:inherit}
     .sgn-tour-bubble .sgn-tour-go{display:inline-flex;align-items:center;border:1px solid var(--color-accent,#c64fc2);background:var(--color-accent,#c64fc2);color:var(--color-accent-text,#fff);border-radius:999px;font-size:0.8rem;font-weight:600;padding:0.42rem 1.15rem;cursor:pointer;width:auto;height:auto;text-align:left}
     .sgn-tour-bubble .sgn-tour-link{border:0;background:transparent;color:var(--color-text-secondary,#76657d);font-size:0.76rem;font-weight:600;cursor:pointer;padding:0.3rem 0.2rem;text-decoration:underline;width:auto;height:auto}
-    @media (prefers-reduced-motion:reduce){.sgn-tour-spot,.sgn-tour-bubble{transition:none}}
+    .sgn-tour-voice{border:1px solid var(--color-border,#e2cfe2);border-radius:0.8rem;padding:0.5rem 0.6rem;display:grid;gap:0.4rem;background:color-mix(in srgb,var(--color-accent,#c64fc2) 4%,var(--color-surface,#fff))}
+    .sgn-tour-voice-row{display:flex;gap:0.5rem;align-items:center}
+    .sgn-tour-bubble .sgn-tour-vplay{display:inline-flex;align-items:center;gap:0.35rem;border:1px solid var(--color-accent,#c64fc2);background:var(--color-accent,#c64fc2);color:var(--color-accent-text,#fff);border-radius:999px;font-size:0.76rem;font-weight:600;padding:0.3rem 0.8rem;cursor:pointer;width:auto;height:auto;min-width:5.6rem;justify-content:center}
+    .sgn-tour-vmeter{flex:1;height:0.3rem;border-radius:999px;background:var(--color-border,#e2cfe2);overflow:hidden}
+    .sgn-tour-vmeter i{display:block;height:100%;width:0;background:var(--color-accent,#c64fc2);transition:width .2s linear}
+    .sgn-tour-voices{display:flex;gap:0.3rem}
+    .sgn-tour-bubble .sgn-tour-vp{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:0;border:1px solid var(--color-border,#e2cfe2);background:var(--color-surface,#fff);color:inherit;border-radius:0.7rem;padding:0.2rem 0.5rem;cursor:pointer;width:auto;height:auto;text-align:left;font-size:0.76rem;line-height:1.25}
+    .sgn-tour-vp b{font-weight:700}
+    .sgn-tour-vp small{font-size:0.64rem;color:var(--color-text-secondary,#76657d);white-space:nowrap}
+    .sgn-tour-bubble .sgn-tour-vp[aria-pressed="true"]{background:color-mix(in srgb,var(--color-accent,#c64fc2) 16%,var(--color-surface,#fff));border-color:var(--color-accent,#c64fc2)}
+    .sgn-tour-bubble .sgn-tour-vsw{display:flex;align-items:center;gap:0.5rem;border:0;background:transparent;color:inherit;font-size:0.76rem;text-align:left;cursor:pointer;padding:0.1rem 0;width:auto;height:auto}
+    .sgn-tour-vsw i{flex:0 0 auto;width:1.9rem;height:1.05rem;border-radius:999px;background:var(--color-border,#d9c7d9);position:relative;transition:background .15s}
+    .sgn-tour-vsw i::after{content:"";position:absolute;left:0.14rem;top:0.14rem;width:0.77rem;height:0.77rem;border-radius:50%;background:#fff;transition:left .15s}
+    .sgn-tour-vsw[aria-checked="true"] i{background:var(--color-accent,#c64fc2)}
+    .sgn-tour-vsw[aria-checked="true"] i::after{left:0.99rem}
+    .sgn-tour-vmsg{color:var(--color-text-secondary,#76657d);font-size:0.72rem}
+    .sgn-tour-say{background:color-mix(in srgb,var(--color-accent,#c64fc2) 26%,transparent);border-radius:0.35rem}
+    .sgn-tour-voice button:focus-visible{outline:2px solid var(--color-accent,#c64fc2);outline-offset:2px}
+    @media (prefers-reduced-motion:reduce){.sgn-tour-spot,.sgn-tour-bubble,.sgn-tour-vmeter i,.sgn-tour-vsw i,.sgn-tour-vsw i::after{transition:none}}
     `;
     function ensureCss() {
         if (document.getElementById('sgn-tour-css')) return;
@@ -99,6 +117,32 @@
         style.id = 'sgn-tour-css';
         style.textContent = CSS;
         document.head.appendChild(style);
+    }
+
+    // ---- Voz en los recorridos (Daniel, 2026-12-10: «agregarles voz, y selección de cuál de las 3 escuchar») ---------------------------------------------------------------------------------------------
+    // El servidor (voiceTts.js) dice si hay voz para el idioma; si no la hay NO se dibuja nada de voz. Cada bloque de la burbuja (título, «Qué es», elementos de la lista, «Ejemplo») es un clip de audio que se baja y se
+    // reproduce en orden, resaltando el bloque que suena. «Mi voz» se guarda en el servidor (por persona); «Leer cada paso solo» solo en este navegador, por persona.
+    const VOICE_MAX_BLOCKS = 10;
+    const VOICE_MAX_LIST = 6; // de una lista larga (la barra de la tabla, las columnas) se leen los primeros elementos; el «Ejemplo» siempre se lee
+    const VOICE_MAX_CHARS = 2400;
+    const VOICE_CLIP_CHARS = 880;
+    const voiceCache = {};
+    const voiceLang = () => (window.Dashboard && window.Dashboard.lang === 'en' ? 'en' : 'es');
+    function voiceStatus() {
+        const lang = voiceLang();
+        if (!voiceCache[lang]) voiceCache[lang] = fetch(`/api/voice/status?lang=${lang}`, { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        return voiceCache[lang];
+    }
+    const autoKey = () => `sgn_tour_autoread:${(window.Dashboard && window.Dashboard.getUserKey && window.Dashboard.getUserKey()) || ''}`;
+    const readAuto = () => { try { return localStorage.getItem(autoKey()) === '1'; } catch { return false; } };
+    const saveAuto = (on) => { try { localStorage.setItem(autoKey(), on ? '1' : '0'); } catch { /* sin almacenamiento */ } };
+    // un texto largo se corta en el último punto que cabe en un clip
+    function clipText(value) {
+        const s = String(value || '').replace(/\s+/g, ' ').trim();
+        if (s.length <= VOICE_CLIP_CHARS) return s;
+        const cut = s.slice(0, VOICE_CLIP_CHARS);
+        const at = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('; '));
+        return at > 200 ? cut.slice(0, at + 1) : cut;
     }
 
     let running = null;
@@ -158,8 +202,158 @@
         }
         // las burbujas siguientes del mismo grupo (para «Saltar este grupo»): índice de la primera que ya no es de este grupo
         const groupEnd = () => { const g = screens[index].group; let k = index + 1; while (k < screens.length && g && screens[k].group === g) k += 1; return k; };
+        // ---- voz de la burbuja actual ----
+        let voice = null; // { voices, mine } cuando el servidor tiene voz para este idioma
+        let voiceHost = null; // el hueco de la burbuja actual donde va la franja de voz
+        let voiceUi = null;
+        let segs = []; // los bloques de texto de la burbuja actual: { el, text }
+        let auto = readAuto();
+        const player = { token: 0, audio: null, cancel: null, state: 'idle', urls: [], fill: 0 };
+        const sayOnly = (el) => { bubble.querySelectorAll('.sgn-tour-say').forEach((n) => n.classList.remove('sgn-tour-say')); if (el) el.classList.add('sgn-tour-say'); };
+        function paintVoice() {
+            if (!voiceUi) return;
+            const labels = { idle: 'main.tourVoiceListen', loading: 'main.tourVoicePause', playing: 'main.tourVoicePause', paused: 'main.tourVoiceResume' };
+            voiceUi.play.textContent = text(labels[player.state] || labels.idle);
+            voiceUi.play.setAttribute('aria-busy', player.state === 'loading' ? 'true' : 'false');
+            voiceUi.fill.style.width = `${Math.round(player.fill * 100)}%`;
+            const current = voice.mine || voice.voices[0].id; // sin elección guardada, la primera (Dalia) es la que suena
+            voiceUi.picks.forEach((b) => b.setAttribute('aria-pressed', b.dataset.voice === current ? 'true' : 'false'));
+            voiceUi.sw.setAttribute('aria-checked', auto ? 'true' : 'false');
+        }
+        function voiceMsg(key) { if (!voiceUi) return; voiceUi.msg.hidden = !key; voiceUi.msg.textContent = key ? text(key) : ''; }
+        function stopVoice() {
+            player.token += 1;
+            if (player.cancel) { const c = player.cancel; player.cancel = null; c(); }
+            if (player.audio) { try { player.audio.pause(); } catch { /* ya parado */ } player.audio = null; }
+            player.urls.forEach((u) => URL.revokeObjectURL(u));
+            player.urls = [];
+            player.state = 'idle';
+            player.fill = 0;
+            sayOnly(null);
+            paintVoice();
+        }
+        async function fetchClip(value, voiceId, lang, token) {
+            const res = await fetch('/api/voice/speak', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: value, voice: voiceId, lang }) });
+            if (!res.ok) throw new Error(String(res.status));
+            const blob = await res.blob();
+            if (player.token !== token) return null; // ya se paró o se cambió de burbuja: no se guarda el audio
+            const url = URL.createObjectURL(blob);
+            player.urls.push(url);
+            return url;
+        }
+        // Reproduce un clip y se cumple al terminar: 'ended' | 'cancel' (se paró) | 'blocked' (el navegador no deja sonar sin un clic) | 'error'
+        function playClip(url, onTime) {
+            return new Promise((resolve) => {
+                const a = new Audio(url);
+                player.audio = a;
+                player.cancel = () => resolve('cancel');
+                a.addEventListener('ended', () => resolve('ended'));
+                a.addEventListener('error', () => resolve('error'));
+                a.addEventListener('timeupdate', () => { if (a.duration > 0) onTime(a.currentTime / a.duration); });
+                a.play().then(() => { if (player.audio === a && player.state !== 'paused') { player.state = 'playing'; paintVoice(); } }).catch((err) => resolve(err && err.name === 'NotAllowedError' ? 'blocked' : 'error'));
+            });
+        }
+        function failVoice(err) {
+            player.state = 'idle'; player.fill = 0; sayOnly(null); paintVoice();
+            voiceMsg(err && err.message === '429' ? 'main.tourVoiceLimit' : 'main.tourVoiceError');
+        }
+        async function startVoice() {
+            if (!voice || !segs.length) return;
+            stopVoice();
+            voiceMsg('');
+            const my = player.token;
+            const lang = voiceLang();
+            const voiceId = voice.mine || voice.voices[0].id;
+            const idxAtStart = index;
+            player.state = 'loading'; paintVoice();
+            const jobs = segs.map((s) => fetchClip(s.text, voiceId, lang, my));
+            jobs.forEach((j) => j.catch(() => {})); // las fallas se atienden al llegar a ese bloque
+            const total = segs.reduce((n, s) => n + s.text.length, 0) || 1;
+            let done = 0;
+            for (let i = 0; i < segs.length; i += 1) {
+                let url;
+                try { url = await jobs[i]; } catch (err) { if (player.token === my) failVoice(err); return; }
+                if (player.token !== my || !url) return;
+                sayOnly(segs[i].el);
+                const r = await playClip(url, (frac) => { player.fill = (done + segs[i].text.length * frac) / total; paintVoice(); });
+                if (player.token !== my || r === 'cancel') return;
+                if (r === 'blocked') { player.state = 'idle'; player.fill = 0; sayOnly(null); paintVoice(); return; }
+                if (r === 'error') { failVoice(null); return; }
+                done += segs[i].text.length;
+                player.fill = done / total;
+            }
+            if (player.token !== my) return;
+            player.state = 'idle'; sayOnly(null); paintVoice();
+            // «Leer cada paso solo»: tras una pausa corta pasa a la siguiente burbuja (solo con «Aceptar»; la última y las de cierre no avanzan solas)
+            const cur = screens[idxAtStart];
+            if (auto && cur && cur.primary && cur.primary.act === 'next' && idxAtStart < screens.length - 1) {
+                await new Promise((r) => setTimeout(r, 700));
+                if (player.token === my && index === idxAtStart && auto) { index = Math.min(screens.length - 1, index + 1); render(); }
+            }
+        }
+        function toggleVoice() {
+            if (player.state === 'idle') startVoice();
+            else if (player.state === 'loading') stopVoice();
+            else if (player.state === 'playing' && player.audio) { player.audio.pause(); player.state = 'paused'; paintVoice(); }
+            else if (player.state === 'paused' && player.audio) { player.state = 'playing'; paintVoice(); player.audio.play().catch(() => stopVoice()); }
+        }
+        function pickVoice(id) {
+            if (!voice || !voice.voices.some((v) => v.id === id)) return;
+            if ((voice.mine || voice.voices[0].id) === id && (player.state === 'playing' || player.state === 'loading')) return;
+            voice.mine = id;
+            fetch('/api/me/voice', { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ voice: id }) }).catch(() => {});
+            startVoice();
+        }
+        function toggleAuto() {
+            auto = !auto;
+            saveAuto(auto);
+            paintVoice();
+            if (auto && player.state === 'idle') startVoice();
+        }
+        // La franja de voz de la burbuja actual (solo si el servidor tiene voz y la burbuja tiene qué leer)
+        function mountVoice() {
+            if (!voice || !voiceHost || !segs.length) return;
+            const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+            voiceHost.textContent = '';
+            const box = make('div', 'sgn-tour-voice');
+            box.setAttribute('role', 'group');
+            box.setAttribute('aria-label', text('main.tourVoiceGroup'));
+            const play = make('button', 'sgn-tour-vplay');
+            play.type = 'button'; play.dataset.act = 'voice-toggle';
+            const meter = make('span', 'sgn-tour-vmeter');
+            meter.setAttribute('aria-hidden', 'true');
+            const fill = make('i');
+            meter.appendChild(fill);
+            const row = make('div', 'sgn-tour-voice-row');
+            row.append(play, meter);
+            const label = make('div', 'sgn-tour-q', text('main.tourVoiceLabel'));
+            const voices = make('div', 'sgn-tour-voices');
+            const picks = voice.voices.map((v) => {
+                const b = make('button', 'sgn-tour-vp');
+                b.type = 'button'; b.dataset.act = 'voice-pick'; b.dataset.voice = v.id;
+                b.append(make('b', '', v.name), make('small', '', text(`main.tourVoiceSub${cap(v.id)}`)));
+                voices.appendChild(b);
+                return b;
+            });
+            const sw = make('button', 'sgn-tour-vsw');
+            sw.type = 'button'; sw.dataset.act = 'voice-auto'; sw.setAttribute('role', 'switch');
+            sw.append(make('i'), make('span', '', text('main.tourVoiceAuto')));
+            const msg = make('p', 'sgn-tour-vmsg');
+            msg.setAttribute('role', 'status'); msg.hidden = true;
+            box.append(row, label, voices, sw, msg);
+            voiceHost.appendChild(box);
+            voiceHost.hidden = false;
+            voiceUi = { play, fill, picks, sw, msg };
+            paintVoice();
+            place();
+        }
         function render() {
             const cur = screens[index];
+            stopVoice();
+            voiceUi = null;
+            segs = [];
+            let segChars = 0;
+            const addSeg = (el, value, force) => { const t = clipText(value); if (!t || (!force && (segs.length >= VOICE_MAX_BLOCKS || segChars + t.length > VOICE_MAX_CHARS))) return; segs.push({ el, text: t }); segChars += t.length; };
             bubble.textContent = '';
             const titleId = 'sgn-tour-title';
             if (cur.kicker) bubble.appendChild(make('span', 'sgn-tour-step', cur.kicker));
@@ -167,20 +361,22 @@
             title.id = titleId;
             root.setAttribute('aria-labelledby', titleId);
             bubble.appendChild(title);
+            addSeg(title, cur.title);
             const what = make('div');
             if (cur.whatLabel) what.appendChild(make('div', 'sgn-tour-q', text('main.tourWhat')));
-            if (cur.what) what.appendChild(make('p', '', cur.what));
-            if (cur.note) what.appendChild(make('p', 'sgn-tour-note', cur.note));
+            if (cur.what) { const wp = make('p', '', cur.what); what.appendChild(wp); addSeg(wp, `${cur.whatLabel ? `${text('main.tourWhat')}. ` : ''}${cur.what}`); }
+            if (cur.note) { const np = make('p', 'sgn-tour-note', cur.note); what.appendChild(np); addSeg(np, cur.note); }
             bubble.appendChild(what);
             if (cur.list && cur.list.length) {
                 const list = make('div', 'sgn-tour-list');
-                cur.list.forEach((it) => { const p = make('p'); p.append(make('b', '', it.name), document.createTextNode(it.what || '')); list.appendChild(p); });
+                cur.list.forEach((it, k) => { const p = make('p'); p.append(make('b', '', it.name), document.createTextNode(it.what || '')); list.appendChild(p); if (k < VOICE_MAX_LIST) addSeg(p, `${it.name}. ${it.what || ''}`); });
                 bubble.appendChild(list);
             }
             if (cur.example) {
                 const ex = make('div', 'sgn-tour-ex');
                 ex.append(make('div', 'sgn-tour-q', text('main.tourExample')), document.createTextNode(cur.example));
                 bubble.appendChild(ex);
+                addSeg(ex, `${text('main.tourExample')}. ${cur.example}`, true);
             }
             if (cur.chips && cur.chips.items.length) {
                 const chips = make('div', 'sgn-tour-chips');
@@ -188,6 +384,9 @@
                 cur.chips.items.forEach((name) => chips.appendChild(make('span', '', name)));
                 bubble.appendChild(chips);
             }
+            voiceHost = make('div');
+            voiceHost.hidden = true; // hasta que el servidor confirme que hay voz no ocupa lugar en la burbuja
+            bubble.appendChild(voiceHost);
             const bar = make('div', 'sgn-tour-bar');
             bar.setAttribute('aria-hidden', 'true');
             if (screens.length <= 24) screens.forEach((_, k) => bar.appendChild(make('i', k === index ? 'on' : k < index ? 'past' : '')));
@@ -210,12 +409,14 @@
             if (cur.scroll && cur.els) { const first = cur.els().find(shown); if (first) { try { first.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' }); } catch { /* sin scroll */ } } }
             place();
             go.focus({ preventScroll: true });
+            if (voice) { mountVoice(); if (auto) startVoice(); }
         }
 
         return new Promise((resolve) => {
             running = true;
             const onScroll = (event) => { if (!bubble.contains(event.target)) place(); };
             function close(done, act) {
+                stopVoice();
                 document.removeEventListener('keydown', onKey, true);
                 window.removeEventListener('resize', place);
                 window.removeEventListener('scroll', onScroll, true);
@@ -238,6 +439,9 @@
                 const btn = event.target.closest('[data-act]');
                 if (!btn) return;
                 const act = btn.dataset.act;
+                if (act === 'voice-toggle') { toggleVoice(); return; }
+                if (act === 'voice-pick') { pickVoice(btn.dataset.voice); return; }
+                if (act === 'voice-auto') { toggleAuto(); return; }
                 if (act === 'next') { index = Math.min(screens.length - 1, index + 1); render(); }
                 else if (act === 'prev') { index = Math.max(0, index - 1); render(); }
                 else if (act === 'skipgroup') { index = Math.min(screens.length - 1, groupEnd()); render(); }
@@ -247,6 +451,8 @@
             window.addEventListener('resize', place);
             window.addEventListener('scroll', onScroll, true);
             render();
+            // ¿hay voz? se pregunta sin hacer esperar a la burbuja; cuando llega la respuesta, la franja se agrega a la burbuja que esté a la vista
+            voiceStatus().then((info) => { if (!info || !info.available || !info.voices || !info.voices.length || !running) return; voice = { voices: info.voices, mine: info.mine || '' }; mountVoice(); if (auto) startVoice(); });
         });
     }
 

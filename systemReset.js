@@ -179,6 +179,8 @@ const TABLES = {
     user_favorite_views: { action: WIPE, group: 'clientSettings' }, // Vistas favoritas de cada persona (pantalla + filtros + acomodo)
     user_filter_usage: { action: WIPE, group: 'clientSettings' }, // Recurrentes: los filtros que cada persona repite (solo qué columnas filtró y con qué valores)
     user_filter_usage_hidden: { action: WIPE, group: 'clientSettings' }, // Recurrentes: los que cada persona ocultó
+    voice_audio: { action: KEEP, group: 'system' }, // el audio de las voces de los recorridos ya generado: es de la plataforma (se identifica por voz + texto, no por cliente) y no se vuelve a pagar
+    voice_audio_log: { action: WIPE, group: 'clientSettings' }, // cuántos caracteres sintetizó cada cliente (tope diario y posible cobro por consumo)
     user_access_seen: { action: WIPE, group: 'clientSettings' }, // Accesos nuevos: las pantallas que cada persona ya conoce en cada departamento/área
     column_color_level_overrides: { action: PARTIAL, group: 'clientSettings', where: CLIENT_LEVELS_WHERE },
     classification_level_overrides: { action: PARTIAL, group: 'clientSettings', where: CLIENT_LEVELS_WHERE },
