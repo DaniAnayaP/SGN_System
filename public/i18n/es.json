@@ -2989,6 +2989,28 @@
     "lookDecNone": "Sin decimales",
     "lookDecOne": "1 decimal",
     "lookDecN": "{n} decimales",
+    "lookCwLabel": "Ancho de las columnas",
+    "lookCwStep0": "Como estaba",
+    "lookCwStep1": "Ancho",
+    "lookCwStep2": "Medio",
+    "lookCwStep3": "Angosto",
+    "lookCwStep4": "Al dato",
+    "lookCwSlider": "Ancho de las columnas, de como estaba al dato más largo",
+    "lookCwEndL": "Como estaba",
+    "lookCwEndR": "Al tamaño de la letra",
+    "lookCwType": "o escribe el ancho:",
+    "lookCwPx": "Ancho en píxeles de todas las columnas",
+    "lookCwLess": "2 px menos",
+    "lookCwMore": "2 px más",
+    "lookCwReadAsWas": "Cada columna con su ancho de siempre.",
+    "lookCwReadStep": "{pct} % del camino al dato más largo · columnas de {min} a {max} px",
+    "lookCwReadFit": "Al dato más largo · letra {font} px · columnas de {min} a {max} px",
+    "lookCwReadPx": "{px} px en todas las columnas",
+    "lookCwReadTable": "La tabla mide {total} px.",
+    "cwMenuTitle": "Columna · {name}",
+    "cwMenuFilter": "Filtrar valores",
+    "cwMenuCollapse": "Contraer columna",
+    "cwMenuFormat": "Formato de la columna",
     "lookReset": "Como estaba",
     "lookTop": "Alinear arriba",
     "lookMiddle": "Alinear en el medio",
@@ -18854,6 +18876,26 @@
     "tabla_look_decp": {
       "what": "Agrega un decimal a los números de las celdas, como «Aumentar decimales» de Excel. La primera vez deja 2 decimales y cada toque agrega uno (hasta 6). Solo cambia lo que ves y lo que descargas.",
       "example": "ves 2 decimales y tocas este botón: pasas a 3."
+    },
+    "tabla_look_cw": {
+      "what": "Hace más angostas las columnas de toda la tabla, solo para ti. Cinco pasos: «Como estaba» (el ancho de siempre), «Ancho», «Medio», «Angosto» y «Al dato» (cada columna del ancho de su dato más largo con la letra de ahora, sin pasar del ancho de antes). La barrita lo mueve con más finura y la caja pone los mismos píxeles en todas (de 28 a 400). Escribir un número cancela el paso marcado, y marcar un paso borra el número. Si subes o bajas la letra, «Al dato» se mide otra vez. Arrastrar el borde de una columna sigue ganando, solo para esa columna.",
+      "example": "Celdas › Medio: las columnas de meses (solo «0» y «—») dejan de ocupar 100 px y la tabla cabe sin la barra de abajo."
+    },
+    "tabla_cwMenuFilter": {
+      "what": "Abre el filtro de esta columna: elegir qué valores se ven y cuáles no.",
+      "example": "Filtrar la columna SITIO para ver solo un sitio."
+    },
+    "tabla_cwMenuCollapse": {
+      "what": "Contrae esta columna a una tira delgada con un [+] para abrirla. No la oculta: sigue en la descarga y en los filtros.",
+      "example": "La columna JUN-24 no te hace falta hoy: la contraes."
+    },
+    "tabla_cwMenuFormat": {
+      "what": "Abre el formato de esta columna: cómo se ven sus datos (decimales, color, alineación…).",
+      "example": "Mostrar los números de esta columna con 2 decimales."
+    },
+    "headerNarrowMenu": {
+      "what": "En una columna angosta el filtro, contraer y el formato no caben juntos en su encabezado: se juntan en un solo ⋮ que abre las tres cosas.",
+      "example": "Toca el ⋮ de una columna angosta › Filtrar valores"
     },
     "tabla_pinUpTo": {
       "what": "Deja fijas esta columna y todas las de su izquierda, como «Inmovilizar paneles» de Excel: se quedan quietas cuando deslizas la tabla. Caben hasta 4; si hasta aquí son más, el botón se apaga.",

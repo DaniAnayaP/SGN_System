@@ -2628,7 +2628,7 @@ function scheduleDataTableAbbreviation(tableId) {
     // setTimeout y no requestAnimationFrame: una pestaña en segundo plano no dibuja cuadros y la revisión se quedaría esperando
     setTimeout(() => {
         dataTableAbbrQueued.delete(tableId);
-        try { abbreviateDataTableTexts(tableId); refreshHeaderAutoAlign(tableId); } catch (err) { console.warn('Abreviar tabla:', err); }
+        try { abbreviateDataTableTexts(tableId); refreshHeaderAutoAlign(tableId); { const st = dataTableColumnState.get(tableId); if (st && st.cwWidths) applyCwHeaders(st); } } catch (err) { console.warn('Abreviar tabla:', err); }
     }, 40);
 }
 // Una columna cambió su «Ajustar texto» o su alineación (FlexFormat.js): se vuelve a revisar lo que se abrevia y la alineación de «Como los datos».
@@ -2661,7 +2661,7 @@ document.addEventListener('dashboard:language-changed', () => setTimeout(schedul
 // Las medidas dependen de que la letra de la tabla ya esté cargada: cuando termina de cargar, lo medido antes se olvida y se revisa todo otra vez.
 function remeasureAllDataTableAbbreviations() {
     tableAbbrWidths.clear();
-    dataTableColumnState.forEach((state) => { if (state.abbrSigs) state.abbrSigs.clear(); });
+    dataTableColumnState.forEach((state, id) => { if (state.abbrSigs) state.abbrSigs.clear(); scheduleCwRefresh(id); });
     scheduleAllDataTableAbbreviations();
 }
 if (document.fonts) {
@@ -4122,6 +4122,7 @@ function setDataTableFontSize(size) {
     });
     sizeDataTableWrappers();
     scheduleAllDataTableAbbreviations();
+    dataTableColumnState.forEach((st, id) => { if (cwOn(st)) { st.cwFit = null; applyDataTableColumnLayout(id); } }); // «Al dato» sigue a la letra: A+ / A− lo miden otra vez
     return clamped;
 }
 
@@ -4230,6 +4231,14 @@ const DATA_TABLE_PIN_MAX = 4;
 const DATA_TABLE_COL_MIN_WIDTH = 80; // px floor — narrower risks clipping icon buttons/logos/swatches
 // tableId -> { table, wrapper, colgroup, columnKeys, labels, config, pinnedLeft, visiblePinned }
 const dataTableColumnState = new Map();
+// ANCHO DE LAS COLUMNAS (ver cwOn): el piso de 28 px vale SOLO para ese control; arrastrar, lo guardado y las tiras siguen con sus pisos de siempre.
+const CW_MIN = 28;
+const CW_PLAIN_MIN = 48; // en las tablas sin la fila de herramientas del encabezado (data-header-tools="row") el embudo va dentro del título: por debajo de esto no cabe
+const cwFloor = (state) => (state.wrapper && state.wrapper.dataset.headerTools === 'row' ? CW_MIN : CW_PLAIN_MIN);
+const CW_PX_MAX = 400;
+const CW_STEPS = [0, 0.25, 0.5, 0.75, 1];
+const CW_MEASURE_ROWS = 4000;
+const CW_RIGID_SEL = 'button, input, select, textarea, img, svg, canvas, video, iframe, i'; // una celda con esto no es texto: su columna no se angosta
 
 function getTableId(wrapper, index) {
     return wrapper.dataset.tableId || `auto:${location.pathname}:${index}`;
@@ -4439,7 +4448,7 @@ const colCollapseId = (key) => 'c|' + key;
 const stripWidth = (strips, key) => (strips.get(key) && strips.get(key).single ? COLLAPSED_COL_W : COLLAPSED_W);
 // El ancho con el que una columna ocupa su lugar EN PANTALLA: el de su tira si está contraída, el que le dejó el tope de un tercio si es fija y se pasaba (state.pinnedDisplay, ver capPinnedWidths) o el suyo (config.widths). Todo lo que
 // reparte el ancho lee de aquí (el `left` de las demás fijas, el scroll-padding, el <col> y el reparto de las normales) para que vean el mismo número.
-const shownColumnWidth = (state, key) => (state.collapsedStrips && state.collapsedStrips.has(key) ? stripWidth(state.collapsedStrips, key) : (state.pinnedDisplay && state.pinnedDisplay[key] !== undefined ? state.pinnedDisplay[key] : Math.max(DATA_TABLE_COL_MIN_WIDTH, Number(state.config.widths[key]) || DATA_TABLE_COL_MIN_WIDTH)));
+const shownColumnWidth = (state, key) => (state.collapsedStrips && state.collapsedStrips.has(key) ? stripWidth(state.collapsedStrips, key) : (state.pinnedDisplay && state.pinnedDisplay[key] !== undefined ? state.pinnedDisplay[key] : (state.cwWidths && state.cwWidths[key] !== undefined ? state.cwWidths[key] : Math.max(DATA_TABLE_COL_MIN_WIDTH, Number(state.config.widths[key]) || DATA_TABLE_COL_MIN_WIDTH))));
 const collapsedKey = (tableId) => `dataTableCollapsed:${layoutKeyOf(tableId)}`;
 function readCollapsed(tableId) {
     try {
@@ -4691,7 +4700,7 @@ function distributeDataTableColumnWidths(tableId) {
     visible.forEach((k) => { widths[k] = baseOf(k); });
     // Un exceso de hasta 3px es ruido de redondeo, no "ya no caben": se
     // ajusta en vez de abrir un scroll horizontal de 1px.
-    if (normals.length && wrapper.clientWidth > 0 && normalSum < room + 3) {
+    if (normals.length && wrapper.clientWidth > 0 && normalSum < room + 3 && !state.cwWidths) { // con «Ancho de las columnas» la tabla mide lo que suman sus columnas: no se estiran para llenar la pantalla
         if (state.noStretch) {
             // «Contraer al mínimo» / «Ajustar al encabezado» dejan las columnas como se pidieron y SOLO la última se estira para llenar lo que sobra: así no queda un hueco en blanco a la derecha (Daniel, 2026-11-27)
             const last = normals[normals.length - 1];
@@ -4727,6 +4736,8 @@ function applyDataTableColumnLayout(tableId) {
     state.visiblePinned = visiblePinned;
     const collapsedNow = computeCollapsed(state); // los grupos contraídos: todas sus columnas se colapsan menos la primera, que queda como tira
     state.collapsedHidden = collapsedNow.hidden; state.collapsedStrips = collapsedNow.strips;
+    if (cwOn(state)) state.wrapper.dataset.lookCw = '1'; // antes de medir: con el control las celdas llevan menos relleno a los lados (Admin.css)
+    state.cwWidths = computeCwWidths(state); // «Ancho de las columnas» (null si no está puesto): shownColumnWidth lo lee antes que config.widths
     capPinnedWidths(state); // las fijas nunca pasan de un tercio del ancho (con o sin «Ajustar al encabezado» / «Contraer al mínimo»; también al contraer una, soltarla, fijar otra o cambiar la ventana)
 
     visualOrder.forEach((key) => {
@@ -4791,6 +4802,7 @@ function applyDataTableColumnLayout(tableId) {
     // keep their width, normal ones fill the rest, scroll only starts once
     // the normal ones no longer fit. See distributeDataTableColumnWidths.
     distributeDataTableColumnWidths(tableId);
+    applyCwHeaders(state); // los títulos de las columnas angostas (un solo ⋮, título en renglones)
 
     // Con miles de renglones, mover las celdas una por una con la tabla a la vista hacía que el navegador recalculara el diseño a cada paso: se esconde el cuerpo mientras se acomoda y se vuelve a mostrar (sin ningún cálculo de por medio).
     const bodyEl = table.tBodies[0];
@@ -5018,6 +5030,7 @@ function observeTableBody(table, tableId) {
         if (addedRealRow) {
             refreshDataTableColumnWidths(tableId);
             applyFieldFillRules(tableId);
+            scheduleCwRefresh(tableId); // «Al dato» se mide con los renglones que ya llegaron
         }
         // A rebuild (PATCH-triggered refresh, filter re-render, etc.)
         // invalidates any remembered "before sorting" order — and if a sort
@@ -5213,7 +5226,8 @@ function capPinnedWidths(state) {
     if (!pinned.length || !wrapper || !(wrapper.clientWidth > 0)) return;
     const cap = Math.floor(wrapper.clientWidth / 3);
     state.pinnedCapFor = cap;
-    const full = (k) => state.config.widths[k] || DATA_TABLE_COL_MIN_WIDTH;
+    const floorW = state.cwWidths ? cwFloor(state) : DATA_TABLE_COL_MIN_WIDTH;
+    const full = (k) => (state.cwWidths && state.cwWidths[k] !== undefined ? state.cwWidths[k] : state.config.widths[k] || DATA_TABLE_COL_MIN_WIDTH);
     const strips = state.collapsedStrips || new Map();
     const flex = pinned.filter((k) => !strips.has(k));
     let left = cap - pinned.filter((k) => strips.has(k)).reduce((sum, k) => sum + stripWidth(strips, k), 0);
@@ -5222,9 +5236,9 @@ function capPinnedWidths(state) {
     while (free.length) {
         const sum = free.reduce((total, k) => total + full(k), 0);
         if (sum <= left) { free.forEach((k) => { out[k] = full(k); }); break; }
-        const under = free.filter((k) => Math.floor((full(k) * left) / sum) < DATA_TABLE_COL_MIN_WIDTH);
+        const under = free.filter((k) => Math.floor((full(k) * left) / sum) < floorW);
         if (!under.length) { free.forEach((k) => { out[k] = Math.floor((full(k) * left) / sum); }); break; }
-        under.forEach((k) => { out[k] = DATA_TABLE_COL_MIN_WIDTH; left -= DATA_TABLE_COL_MIN_WIDTH; });
+        under.forEach((k) => { out[k] = floorW; left -= floorW; });
         free = free.filter((k) => !under.includes(k));
     }
     state.pinnedDisplay = out;
@@ -5233,11 +5247,228 @@ function capPinnedWidths(state) {
 function pinnedDragLimit(state, key) {
     if (!state.visiblePinned || !state.visiblePinned.includes(key) || !(state.wrapper.clientWidth > 0)) return null;
     const others = state.visiblePinned.filter((k) => k !== key).reduce((sum, k) => sum + shownColumnWidth(state, k), 0);
-    return Math.max(DATA_TABLE_COL_MIN_WIDTH, Math.floor(state.wrapper.clientWidth / 3) - others);
+    return Math.max(state.cwWidths ? cwFloor(state) : DATA_TABLE_COL_MIN_WIDTH, Math.floor(state.wrapper.clientWidth / 3) - others);
+}
+// ---- ANCHO DE LAS COLUMNAS (Daniel, 2026-12-10, «reducir el ancho de las celdas, a lo mínimo, y gradualmente al tamaño de la letra o como yo decida»): una fila nueva en Celdas de «Encabezados y celdas».
+// Vale para TODA la tabla y solo para la persona (se guarda en su look, aparte de los anchos de las columnas: config.widths no se toca, así que «Como estaba» siempre regresa al ancho de siempre). Dos formas, que no se suman:
+//   · look.cw (0 a 1): qué tanto se avanza, columna por columna, del ancho que tenía (config.widths, nunca menos de 80) al ancho de su dato más largo con la letra de ahora (cada columna tiene el suyo, nunca más ancho que el de antes);
+//     los cinco pasos del panel son 0, ¼, ½, ¾ y 1 («Al dato»), y la barrita deslizable lo mueve con más finura.
+//   · look.cwp (28 a 400): los mismos píxeles para todas las columnas.
+// look.cwx { columna: px } son las columnas cuyo borde se arrastró DESPUÉS de elegir (arrastrar sigue ganando, solo para esa columna).
+// El piso de 28 px vale SOLO aquí: arrastrar un borde sin este control, los anchos guardados y las tiras contraídas siguen con sus pisos de siempre (80 / 34 / 22). Con el control puesto la tabla mide lo que suman sus columnas (no se estira a lo ancho de la pantalla),
+// y los iconos del encabezado se juntan en un solo ⋮ en las columnas angostas (applyCwHeaders, openNarrowHeaderMenu).
+const cwOn = (state) => !!(state.look && (state.look.cw || state.look.cwp));
+// El ancho de cada columna por su dato más largo, a la letra de ahora: texto medido con un canvas (sin tocar el diseño de la tabla), más el relleno de la celda. Una columna con botones, campos o imágenes (y «Acciones») no se angosta: su dato no es texto.
+// null si todavía no hay renglones (las columnas se quedan como estaban hasta que lleguen). Se guarda en state.cwFit y se vuelve a medir cuando llegan renglones, cambia la letra o los decimales (scheduleCwRefresh).
+const cwPseudoContent = (el, pseudo) => { const c = getComputedStyle(el, pseudo).content; return !!c && c !== 'none' && c !== 'normal' && c !== '""' && c !== "''"; };
+function measureCwFit(state) {
+    const rows = state.table.tBodies[0] ? state.table.tBodies[0].rows : [];
+    const specs = new Map();
+    const max = {};
+    const rigid = new Set();
+    let seen = 0;
+    for (let r = 0; r < rows.length && seen < CW_MEASURE_ROWS; r += 1) {
+        const tr = rows[r];
+        if (tr.firstElementChild && tr.firstElementChild.classList.contains('data-table-empty-cell')) continue;
+        seen += 1;
+        for (let c = 0; c < tr.cells.length; c += 1) {
+            const td = tr.cells[c];
+            const key = td.getAttribute('data-col');
+            if (!key || rigid.has(key)) continue;
+            let sp = specs.get(key);
+            if (!sp) {
+                const cs = getComputedStyle(td);
+                sp = {
+                    spec: { font: `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, spacing: parseFloat(cs.letterSpacing) || 0, upper: cs.textTransform === 'uppercase' },
+                    pad: (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0),
+                    fontPx: parseFloat(cs.fontSize) || 0,
+                    probed: 0,
+                };
+                specs.set(key, sp);
+                max[key] = 0;
+            }
+            if (td.childElementCount && td.querySelector(CW_RIGID_SEL)) { rigid.add(key); continue; }
+            // una celda con algo dibujado por CSS (una etiqueta «directo» en ::after, por ejemplo) no es solo su texto: su columna no se angosta (se revisan las primeras celdas de cada columna; la abreviación de las celdas no cuenta)
+            if (sp.probed < 12 && !td.hasAttribute('data-abbr')) {
+                sp.probed += 1;
+                if (cwPseudoContent(td, '::after') || cwPseudoContent(td, '::before')) { rigid.add(key); continue; }
+            }
+            const text = td.textContent.trim();
+            if (!text) continue;
+            const w = tableAbbrWidth(sp.spec, text);
+            if (w > max[key]) max[key] = w;
+        }
+    }
+    if (!seen) return null;
+    const fit = {};
+    let fontPx = 0;
+    specs.forEach((sp, key) => { fit[key] = Math.ceil(max[key] + sp.pad) + 2; if (!fontPx) fontPx = sp.fontPx; });
+    // la franja de totales (Σ) lleva su resultado en un botón: también tiene que caber, con el relleno de su celda y el del botón
+    const totalsRow = state.table.tFoot ? state.table.tFoot.querySelector('tr.data-table-totals-cells') : null;
+    if (totalsRow) Array.from(totalsRow.cells).forEach((td) => {
+        const key = td.getAttribute('data-col');
+        const btn = td.querySelector('button.data-table-totals-btn');
+        if (!key || !btn || rigid.has(key) || fit[key] === undefined) return;
+        const text = btn.textContent.trim();
+        if (!text) return;
+        const bs = getComputedStyle(btn);
+        const ts = getComputedStyle(td);
+        const spec = { font: `${bs.fontStyle} ${bs.fontWeight} ${bs.fontSize} ${bs.fontFamily}`, spacing: parseFloat(bs.letterSpacing) || 0, upper: false };
+        const extra = (parseFloat(bs.paddingLeft) || 0) + (parseFloat(bs.paddingRight) || 0) + (parseFloat(bs.borderLeftWidth) || 0) + (parseFloat(bs.borderRightWidth) || 0) + (parseFloat(ts.paddingLeft) || 0) + (parseFloat(ts.paddingRight) || 0) + (parseFloat(ts.borderLeftWidth) || 0) + (parseFloat(ts.borderRightWidth) || 0);
+        fit[key] = Math.max(fit[key], Math.ceil(tableAbbrWidth(spec, text) + extra) + 2);
+    });
+    return { fit, rigid, fontPx: Math.round(fontPx) };
+}
+// El ancho que le toca a cada columna con el control puesto { columna: px } (null si no está puesto). Las tiras contraídas no entran: siguen con su ancho de 34 / 22 px.
+function computeCwWidths(state) {
+    const look = state.look;
+    if (!look || !(look.cw || look.cwp)) return null;
+    const strips = state.collapsedStrips || new Map();
+    let info = null;
+    if (look.cw) { if (!state.cwFit) state.cwFit = measureCwFit(state); info = state.cwFit; }
+    const out = {};
+    const floor = cwFloor(state);
+    state.columnKeys.forEach((key) => {
+        if (strips.has(key)) return;
+        const was = Math.max(DATA_TABLE_COL_MIN_WIDTH, Number(state.config.widths[key]) || DATA_TABLE_COL_MIN_WIDTH); // el ancho de siempre de la columna
+        let w;
+        if (look.cwx && look.cwx[key]) w = look.cwx[key];
+        else if (look.cwp) w = key === 'actions' ? Math.max(look.cwp, was) : look.cwp; // «Acciones» (sus iconos) no baja de su ancho de siempre
+        else {
+            const toData = !info || key === 'actions' || info.rigid.has(key) ? was : Math.min(was, Math.max(floor, info.fit[key] === undefined ? floor : info.fit[key]));
+            w = was + (toData - was) * look.cw;
+        }
+        out[key] = Math.max(floor, Math.round(w));
+    });
+    return out;
+}
+// Llegaron renglones, cambió la letra o los decimales: «Al dato» se mide otra vez (con un respiro, para que una tabla que se llena por tandas no lo repita en cada tanda).
+function scheduleCwRefresh(tableId) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state || !cwOn(state)) return;
+    state.cwFit = null;
+    clearTimeout(state.cwTimer);
+    state.cwTimer = setTimeout(() => {
+        const current = dataTableColumnState.get(tableId);
+        if (current === state && cwOn(state)) applyDataTableColumnLayout(tableId);
+    }, 120);
+}
+// Quita del look lo del ancho (true si había algo).
+function dropCwLook(state, tableId) {
+    if (!state.look) return false;
+    const look = { ...state.look };
+    const had = !!(look.cw || look.cwp || look.cwx);
+    delete look.cw; delete look.cwp; delete look.cwx;
+    state.look = Object.keys(look).length ? look : null;
+    saveLook(tableId, state.look);
+    return had;
+}
+// Elige el ancho desde el panel: patch { cw } (0 a 1, avance hacia el dato), { cwp } (píxeles para todas) o {} («Como estaba»). Elegir un ancho aquí reemplaza el modo de «Contraer columnas al mínimo» / «Ajustar al encabezado» que estuviera puesto
+// (vuelven los anchos de antes), y una nueva elección borra las columnas que se habían arrastrado.
+function setDataTableColumnWidthLook(tableId, patch) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state) return;
+    if (state.widthMode) {
+        if (state.widthsBefore) Object.assign(state.config.widths, cleanWidthMap(state.widthsBefore));
+        state.widthMode = null; state.widthsBefore = null; state.noStretch = false;
+        saveDataTableConfig(tableId, state.config);
+        saveWidthMode(tableId, null);
+        refreshWidthButtons(tableId);
+    }
+    dropCwLook(state, tableId);
+    const look = { ...(state.look || {}) };
+    if (patch && patch.cw > 0) look.cw = Math.round(Math.min(1, patch.cw) * 100) / 100;
+    else if (patch && patch.cwp > 0) look.cwp = Math.round(Math.min(CW_PX_MAX, Math.max(cwFloor(state), patch.cwp)));
+    state.look = Object.keys(look).length ? look : null;
+    saveLook(tableId, state.look);
+    applyDataTableLook(tableId);
+    applyDataTableColumnLayout(tableId);
+}
+// Los títulos de las columnas angostas: por debajo de 70 px el filtro, contraer y el formato no caben juntos y se juntan en UN solo ⋮ (abre las tres cosas, openNarrowHeaderMenu); por debajo de 44 px el título se parte en renglones (Admin.css).
+// El nombre completo sale al pasar el ratón. Solo con el control puesto (sin él ninguna columna baja de 80 px).
+function applyCwHeaders(state) {
+    const on = !!state.cwWidths;
+    if (!on) delete state.wrapper.dataset.lookCw;
+    const headerRow = getHeaderRow(state.table);
+    if (!headerRow) return;
+    const strips = state.collapsedStrips || new Map();
+    Array.from(headerRow.cells).forEach((th) => {
+        const key = th.dataset.col;
+        if (!key) return;
+        const w = on && !strips.has(key) && state.displayWidths ? state.displayWidths[key] : 0;
+        const tier = w && w < 44 ? '2' : (w && w < 70 ? '1' : '');
+        if (tier) th.dataset.narrow = tier; else delete th.dataset.narrow;
+        const merged = tier && state.wrapper.dataset.headerTools === 'row' && th.querySelector(':scope > .reg-fm-btn:not(.reg-fm-band)');
+        if (merged) th.dataset.narrowMenu = '1'; else delete th.dataset.narrowMenu;
+        if (tier) { if (!th.title) { th.title = columnLabelOf(state, key); th.dataset.cwTitle = '1'; } } else if (th.dataset.cwTitle) { th.removeAttribute('title'); delete th.dataset.cwTitle; }
+    });
+}
+let narrowMenuEl = null;
+let narrowMenuOff = null;
+function closeNarrowHeaderMenu() {
+    if (narrowMenuOff) { narrowMenuOff(); narrowMenuOff = null; }
+    if (narrowMenuEl) { narrowMenuEl.remove(); narrowMenuEl = null; }
+}
+// El ⋮ de una columna angosta: abre las tres cosas que ya no caben en su encabezado (filtrar, contraer y el formato). Cada una hace lo mismo que su botón de siempre (el botón sigue en el encabezado, invisible: no se pierde ninguna función ni permiso).
+function openNarrowHeaderMenu(tableId, btn) {
+    const reopening = narrowMenuEl && narrowMenuEl.narrowFor === btn;
+    closeNarrowHeaderMenu();
+    if (reopening) return;
+    const state = dataTableColumnState.get(tableId);
+    const th = btn.closest('th');
+    if (!state || !th) return;
+    const key = th.dataset.col;
+    const funnel = th.querySelector(':scope > .data-table-col-filter-trigger');
+    const collapse = th.querySelector(':scope > .data-table-col-collapse-btn');
+    const items = [];
+    if (funnel) items.push({ help: 'tabla_cwMenuFilter', label: t('main.cwMenuFilter'), run: () => funnel.click() });
+    if (collapse && getComputedStyle(collapse).display !== 'none') items.push({ help: 'tabla_cwMenuCollapse', label: t('main.cwMenuCollapse'), run: () => collapse.click() });
+    items.push({ help: 'tabla_cwMenuFormat', label: t('main.cwMenuFormat'), run: () => { state.cwBypass = true; try { btn.click(); } finally { state.cwBypass = false; } } });
+    const menu = document.createElement('div');
+    menu.className = 'data-table-pin-menu data-table-narrow-menu';
+    menu.setAttribute('role', 'menu');
+    menu.dataset.helpKey = 'headerNarrowMenu';
+    menu.narrowFor = btn;
+    const title = document.createElement('div');
+    title.className = 'data-table-pin-menu-title';
+    title.textContent = t('main.cwMenuTitle', { name: columnLabelOf(state, key) });
+    menu.appendChild(title);
+    items.forEach((item) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'data-table-pin-menu-item';
+        b.setAttribute('role', 'menuitem');
+        b.dataset.helpKey = item.help;
+        b.textContent = item.label;
+        b.addEventListener('click', () => { closeNarrowHeaderMenu(); item.run(); });
+        menu.appendChild(b);
+    });
+    document.body.appendChild(menu);
+    const r = btn.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - menu.offsetWidth - 8))}px`;
+    menu.style.top = `${Math.max(8, Math.min(r.bottom + 4, window.innerHeight - menu.offsetHeight - 8))}px`;
+    narrowMenuEl = menu;
+    const onDown = (event) => { if (!menu.contains(event.target) && !btn.contains(event.target)) closeNarrowHeaderMenu(); };
+    const onKey = (event) => { if (event.key === 'Escape') closeNarrowHeaderMenu(); };
+    const onMove = () => closeNarrowHeaderMenu();
+    document.addEventListener('mousedown', onDown, true);
+    document.addEventListener('touchstart', onDown, true);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('scroll', onMove, true);
+    window.addEventListener('resize', onMove);
+    narrowMenuOff = () => {
+        document.removeEventListener('mousedown', onDown, true);
+        document.removeEventListener('touchstart', onDown, true);
+        document.removeEventListener('keydown', onKey, true);
+        window.removeEventListener('scroll', onMove, true);
+        window.removeEventListener('resize', onMove);
+    };
+    menu.querySelector('button')?.focus();
 }
 function setDataTableWidthMode(tableId, mode) {
     const state = dataTableColumnState.get(tableId);
     if (!state) return;
+    if (dropCwLook(state, tableId)) applyDataTableLook(tableId); // poner de nuevo «Contraer» / «Ajustar» reemplaza el «Ancho de las columnas» del panel
     if (state.widthMode === mode) {
         // otro clic en el mismo icono: vuelven los anchos que tenía la tabla antes (las fijas, con su tope de un tercio al verse)
         if (state.widthsBefore) Object.assign(state.config.widths, cleanWidthMap(state.widthsBefore));
@@ -5267,6 +5498,14 @@ function readLook(tableId) {
         Object.keys(LOOK_VALUES).forEach((k) => { if (LOOK_VALUES[k].includes(v[k])) out[k] = v[k]; }); // también el valor de siempre: elegirlo es pedirlo para TODAS las columnas (ver applyDataTableLook)
         ['hwrap', 'cwrap', 'habr'].forEach((k) => { if (v[k]) out[k] = 1; });
         if (Number.isInteger(v.dec) && v.dec >= 0 && v.dec <= 6) out.dec = v.dec;
+        // «Ancho de las columnas»: el avance hacia el dato (cw) o los píxeles de todas (cwp), y las columnas que se arrastraron después (cwx); ver cwOn
+        if (typeof v.cw === 'number' && v.cw > 0 && v.cw <= 1) out.cw = Math.round(v.cw * 100) / 100;
+        else if (Number.isFinite(v.cwp) && v.cwp >= CW_MIN && v.cwp <= CW_PX_MAX) out.cwp = Math.round(v.cwp);
+        if ((out.cw || out.cwp) && v.cwx && typeof v.cwx === 'object') {
+            const x = {};
+            Object.keys(v.cwx).slice(0, 300).forEach((k) => { const n = Number(v.cwx[k]); if (n >= CW_MIN && n <= 1200) x[k] = Math.round(n); });
+            if (Object.keys(x).length) out.cwx = x;
+        }
         return Object.keys(out).length ? out : null;
     } catch { return null; }
 }
@@ -5310,9 +5549,11 @@ function applyDataTableLook(tableId) {
 function resetDataTableLook(tableId) {
     const state = dataTableColumnState.get(tableId);
     if (!state || !state.look) return;
+    const hadCw = cwOn(state);
     state.look = null;
     saveLook(tableId, null);
     applyDataTableLook(tableId);
+    if (hadCw) applyDataTableColumnLayout(tableId); // «Como estaba» también devuelve el ancho de las columnas
 }
 function refreshLookButtons(tableId) {
     const state = dataTableColumnState.get(tableId);
@@ -5427,6 +5668,114 @@ function openDataTableLookMenu(tableId, anchor) {
     };
     // botones de texto (Ab., 0, ←.0, .00→): no llevan icono de líneas
     const mkText = (key, value, text, label) => { const b = mk(key, value, '', label); b.textContent = text; b.classList.add('data-table-look-btn-text'); return b; };
+    // ANCHO DE LAS COLUMNAS (Celdas): cinco pasos, la barrita deslizable y la caja de píxeles hacen lo mismo con distinta finura (ver setDataTableColumnWidthLook); escribir un número cancela el paso marcado y marcar un paso borra el número
+    let cwPaint = null;
+    const buildCwBlock = () => {
+        const box = document.createElement('div');
+        box.className = 'data-table-look-cw';
+        box.dataset.helpKey = 'tabla_look_cw';
+        const label = document.createElement('div');
+        label.className = 'data-table-look-sublabel';
+        label.textContent = t('main.lookCwLabel');
+        const steps = document.createElement('div');
+        steps.className = 'data-table-look-cw-steps';
+        steps.setAttribute('role', 'group');
+        steps.setAttribute('aria-label', t('main.lookCwLabel'));
+        const stepBtns = CW_STEPS.map((v, i) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'data-table-look-cw-step';
+            b.dataset.cw = String(v);
+            b.dataset.helpKey = 'tabla_look_cw';
+            b.textContent = t(`main.lookCwStep${i}`);
+            return b;
+        });
+        steps.append(...stepBtns);
+        const range = document.createElement('input');
+        range.type = 'range';
+        range.min = '0'; range.max = '100'; range.step = '1'; range.value = '0';
+        range.className = 'data-table-look-cw-range';
+        range.dataset.helpKey = 'tabla_look_cw';
+        range.setAttribute('aria-label', t('main.lookCwSlider'));
+        const ends = document.createElement('div');
+        ends.className = 'data-table-look-cw-ends';
+        const endL = document.createElement('span'); endL.textContent = t('main.lookCwEndL');
+        const endR = document.createElement('span'); endR.textContent = t('main.lookCwEndR');
+        ends.append(endL, endR);
+        const pxRow = document.createElement('div');
+        pxRow.className = 'data-table-look-row data-table-look-cw-pxrow';
+        const type = document.createElement('span');
+        type.className = 'data-table-look-cw-type';
+        type.textContent = t('main.lookCwType');
+        const less = document.createElement('button');
+        less.type = 'button'; less.className = 'data-table-look-cw-mini'; less.textContent = '−';
+        less.title = t('main.lookCwLess'); less.setAttribute('aria-label', t('main.lookCwLess')); less.dataset.helpKey = 'tabla_look_cw';
+        const px = document.createElement('input');
+        px.type = 'number'; px.min = String(cwFloor(state)); px.max = String(CW_PX_MAX); px.step = '1'; px.inputMode = 'numeric';
+        px.className = 'data-table-look-cw-px';
+        px.dataset.helpKey = 'tabla_look_cw';
+        px.setAttribute('aria-label', t('main.lookCwPx'));
+        const more = document.createElement('button');
+        more.type = 'button'; more.className = 'data-table-look-cw-mini'; more.textContent = '+';
+        more.title = t('main.lookCwMore'); more.setAttribute('aria-label', t('main.lookCwMore')); more.dataset.helpKey = 'tabla_look_cw';
+        const unit = document.createElement('span');
+        unit.className = 'data-table-look-cw-unit';
+        unit.textContent = 'px';
+        pxRow.append(type, less, px, unit, more);
+        const readout = document.createElement('div');
+        readout.className = 'data-table-look-cw-readout';
+        readout.setAttribute('aria-live', 'polite');
+        box.append(label, steps, range, ends, pxRow, readout);
+        const apply = (patch) => { setDataTableColumnWidthLook(tableId, patch); paint(); };
+        const applyPx = (n) => { if (Number.isFinite(n)) apply({ cwp: n }); };
+        const shownWidths = () => Object.keys(state.displayWidths || {}).filter((k) => !(state.collapsedStrips && state.collapsedStrips.has(k))).map((k) => state.displayWidths[k]);
+        const typical = () => { const w = shownWidths().sort((a, b) => a - b); return w.length ? Math.round(w[Math.floor(w.length / 2)]) : DATA_TABLE_COL_MIN_WIDTH; };
+        steps.addEventListener('click', (event) => {
+            const b = event.target.closest('.data-table-look-cw-step');
+            if (b) apply({ cw: Number(b.dataset.cw) });
+        });
+        let timer = null;
+        // la barrita se acomoda sola en los cinco pasos si se suelta cerca de uno; mientras se arrastra, la tabla se ajusta con un respiro para no recalcularla en cada pixel
+        range.addEventListener('input', () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                const v = Number(range.value);
+                const near = CW_STEPS.find((s) => Math.abs(s * 100 - v) <= 2);
+                apply({ cw: near !== undefined ? near : v / 100 });
+            }, 70);
+        });
+        px.addEventListener('change', () => {
+            if (px.value.trim() === '') { if (state.look && state.look.cwp) apply({}); return; }
+            applyPx(Math.min(CW_PX_MAX, Math.max(cwFloor(state), Math.round(Number(px.value)))));
+        });
+        less.addEventListener('click', () => applyPx(Math.max(cwFloor(state), ((state.look && state.look.cwp) || typical()) - 2)));
+        more.addEventListener('click', () => applyPx(Math.min(CW_PX_MAX, ((state.look && state.look.cwp) || typical()) + 2)));
+        cwPaint = () => {
+            const look = state.look || {};
+            const tv = look.cw || 0;
+            const pv = look.cwp || 0;
+            stepBtns.forEach((b, i) => {
+                const on = pv ? false : Math.abs(tv - CW_STEPS[i]) < 0.005;
+                b.classList.toggle('on', on);
+                b.setAttribute('aria-pressed', on ? 'true' : 'false');
+            });
+            range.value = String(Math.round(tv * 100));
+            range.classList.toggle('is-off', !!pv);
+            const ws = shownWidths();
+            const lo = ws.length ? Math.round(Math.min(...ws)) : 0;
+            const hi = ws.length ? Math.round(Math.max(...ws)) : 0;
+            px.value = pv ? String(pv) : '';
+            px.placeholder = pv || !ws.length ? '' : (lo === hi ? String(lo) : `${lo}–${hi}`);
+            const total = Math.round(parseFloat(state.table.style.width) || 0);
+            let text;
+            if (pv) text = t('main.lookCwReadPx', { px: pv });
+            else if (!tv) text = t('main.lookCwReadAsWas');
+            else if (tv >= 1) text = t('main.lookCwReadFit', { font: (state.cwFit && state.cwFit.fontPx) || Math.round(parseFloat(getComputedStyle(state.table).fontSize) || 0), min: lo, max: hi });
+            else text = t('main.lookCwReadStep', { pct: Math.round(tv * 100), min: lo, max: hi });
+            readout.textContent = `${text}${total ? ` · ${t('main.lookCwReadTable', { total: total.toLocaleString(currentLang) })}` : ''}`;
+        };
+        return box;
+    };
     const section = (p, titleKey, autoKey) => {
         const wrap = document.createElement('div');
         wrap.className = 'data-table-look-section';
@@ -5451,12 +5800,13 @@ function openDataTableLookMenu(tableId, anchor) {
             readout.className = 'data-table-look-readout';
             readout.setAttribute('aria-live', 'polite');
             rowD.append(mkText('dec0', 0, '0', t('main.lookDec0')), mkText('decm', -1, '←.0', t('main.lookDecLess')), mkText('decp', 1, '.00→', t('main.lookDecMore')), readout);
-            wrap.append(rowD);
+            wrap.append(rowD, buildCwBlock());
         }
         return wrap;
     };
     menu.append(section('h', 'main.lookTitles', 'main.lookAutoTitles'), section('c', 'main.lookCells', 'main.lookAutoCells'));
     const paint = () => {
+        if (cwPaint) cwPaint();
         menu.querySelectorAll('.data-table-look-btn').forEach((b) => {
             const k = b.dataset.look;
             let on;
@@ -5484,6 +5834,7 @@ function openDataTableLookMenu(tableId, anchor) {
         state.look = Object.keys(look).length ? look : null;
         saveLook(tableId, state.look);
         applyDataTableLook(tableId);
+        if (cwOn(state) && /^dec/.test(k)) { state.cwFit = null; applyDataTableColumnLayout(tableId); } // los decimales cambian el texto de las celdas: «Al dato» se mide otra vez
         // con «Ajustar al encabezado» puesto, el ancho sigue al título en uno o en dos renglones
         if ((k === 'hwrap' || k === 'habr') && state.widthMode === 'fit') {
             setFitWidths(state, 'fit'); // también las fijas (con su tope de un tercio al verse)
@@ -5764,9 +6115,10 @@ function liveResizeColumn(tableId, key, widthPx) {
     if (!state) return;
     const col = Array.from(state.colgroup.children).find((c) => c.dataset.col === key);
     if (col) col.style.width = `${widthPx}px`;
-    const previousWidth = state.config.widths[key] || DATA_TABLE_COL_MIN_WIDTH;
+    const cwMode = !!state.cwWidths; // con «Ancho de las columnas» puesto, el borde que se arrastra no toca los anchos guardados (config.widths): su ancho va aparte (look.cwx)
+    const previousWidth = cwMode ? ((state.displayWidths && state.displayWidths[key]) || state.cwWidths[key] || CW_MIN) : (state.config.widths[key] || DATA_TABLE_COL_MIN_WIDTH);
     const delta = widthPx - previousWidth;
-    state.config.widths[key] = widthPx;
+    if (cwMode) { state.cwWidths[key] = widthPx; if (state.displayWidths) state.displayWidths[key] = widthPx; } else state.config.widths[key] = widthPx;
     if (state.pinnedDisplay && state.pinnedDisplay[key] !== undefined) state.pinnedDisplay[key] = widthPx; // una fija que se arrastra: lo que se ve sigue al borde (ya viene recortado al tope, ver pinnedDragLimit)
     const currentTotal = parseFloat(state.table.style.width) || 0;
     state.table.style.width = `${currentTotal + delta}px`;
@@ -5807,6 +6159,7 @@ function attachResizeHandle(th, tableId) {
         // normal puede estar estirada para llenar la tabla), no del ancho
         // guardado.
         const startWidth = state.displayWidths?.[key] || state.config.widths[key] || DATA_TABLE_COL_MIN_WIDTH;
+        const cwMode = !!state.cwWidths; // con «Ancho de las columnas»: el piso es el de ese control y el ancho se guarda aparte (look.cwx)
         handle.classList.add('data-table-col-resizing');
         let pendingWidth = startWidth;
         let moved = false;
@@ -5823,9 +6176,9 @@ function attachResizeHandle(th, tableId) {
                 // (Daniel, 2026-12-09, «al contraer y expandir, la primer columna de la contracción se queda angosta»): la tira de un grupo contraído mide 34 px (22 la de una columna suelta) EN PANTALLA, pero ese no es su ancho:
                 // si se guardara aquí, al expandir la columna se quedaba para siempre del ancho de la tira, con el nombre letra por letra. Las tiras conservan el ancho con que se abrirán.
                 const strips = state.collapsedStrips || new Map();
-                Object.entries(state.displayWidths || {}).forEach(([k, w]) => { if (!strips.has(k)) state.config.widths[k] = w; });
+                if (!cwMode) Object.entries(state.displayWidths || {}).forEach(([k, w]) => { if (!strips.has(k)) state.config.widths[k] = w; });
             }
-            pendingWidth = Math.max(DATA_TABLE_COL_MIN_WIDTH, startWidth + (moveEvent.clientX - startX));
+            pendingWidth = Math.max(cwMode ? cwFloor(state) : DATA_TABLE_COL_MIN_WIDTH, startWidth + (moveEvent.clientX - startX));
             const pinnedLimit = pinnedDragLimit(state, key); // una fija no pasa del tercio de la tabla (menos lo que ocupan las otras fijas)
             if (pinnedLimit !== null) pendingWidth = Math.min(pendingWidth, pinnedLimit);
             if (rafId == null) rafId = requestAnimationFrame(applyPending);
@@ -5836,6 +6189,14 @@ function attachResizeHandle(th, tableId) {
             handle.classList.remove('data-table-col-resizing');
             if (rafId != null) cancelAnimationFrame(rafId);
             if (!moved) return;
+            if (cwMode) {
+                const look = { ...(state.look || {}) };
+                look.cwx = { ...(look.cwx || {}), [key]: Math.round(pendingWidth) };
+                state.look = look;
+                saveLook(tableId, look);
+                applyDataTableColumnLayout(tableId);
+                return;
+            }
             clearWidthMode(tableId);
             state.sized = true; saveSized(tableId, true);
             state.config.widths[key] = pendingWidth;
@@ -7838,6 +8199,15 @@ function initDataTableColumns(wrapper, index) {
         const strip = event.target.closest('th.data-table-col-strip, td.data-table-col-strip');
         const meta = strip && current.collapsedStrips ? current.collapsedStrips.get(strip.dataset.col) : null;
         if (meta) { event.stopPropagation(); event.preventDefault(); toggleCollapsedGroup(tableId, meta.id); }
+    }, true);
+    // en una columna angosta (ver applyCwHeaders) el ⋮ es uno solo y abre filtrar / contraer / formato; el formato lo vuelve a pedir con state.cwBypass
+    table.addEventListener('click', (event) => {
+        const current = dataTableColumnState.get(tableId);
+        if (!current || current.cwBypass) return;
+        const fm = event.target.closest && event.target.closest('thead th[data-narrow-menu] > .reg-fm-btn');
+        if (!fm) return;
+        event.stopPropagation(); event.preventDefault();
+        openNarrowHeaderMenu(tableId, fm);
     }, true);
     applyDataTableColumnLayout(tableId);
     refreshWidthButtons(tableId);
@@ -20841,6 +21211,7 @@ function renderTotalsRow(tableId) {
         td.appendChild(btn);
     });
     applyRowColumnState(row, tableId);
+    scheduleCwRefresh(tableId); // el resultado de un total también tiene que caber en «Ancho de las columnas»
 }
 // Pone (o quita, con spec = null) el cálculo de UNA columna y recalcula solo esa.
 function setTotalsCalc(tableId, key, spec) {

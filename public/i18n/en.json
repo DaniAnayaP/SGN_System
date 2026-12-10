@@ -2990,6 +2990,28 @@
     "lookDecNone": "No decimals",
     "lookDecOne": "1 decimal",
     "lookDecN": "{n} decimals",
+    "lookCwLabel": "Column width",
+    "lookCwStep0": "As it was",
+    "lookCwStep1": "Wide",
+    "lookCwStep2": "Medium",
+    "lookCwStep3": "Narrow",
+    "lookCwStep4": "To data",
+    "lookCwSlider": "Column width, from as it was to the longest value",
+    "lookCwEndL": "As it was",
+    "lookCwEndR": "To the font size",
+    "lookCwType": "or type the width:",
+    "lookCwPx": "Width in pixels for all columns",
+    "lookCwLess": "2 px less",
+    "lookCwMore": "2 px more",
+    "lookCwReadAsWas": "Each column keeps its usual width.",
+    "lookCwReadStep": "{pct} % of the way to the longest value · columns from {min} to {max} px",
+    "lookCwReadFit": "To the longest value · {font} px font · columns from {min} to {max} px",
+    "lookCwReadPx": "{px} px in every column",
+    "lookCwReadTable": "The table is {total} px wide.",
+    "cwMenuTitle": "Column · {name}",
+    "cwMenuFilter": "Filter values",
+    "cwMenuCollapse": "Collapse column",
+    "cwMenuFormat": "Column format",
     "lookReset": "Back to default",
     "lookTop": "Align top",
     "lookMiddle": "Align middle",
@@ -18854,6 +18876,26 @@
     "tabla_look_decp": {
       "what": "Adds one decimal to the numbers in the cells, like Excel's «Increase decimals». The first time it sets 2 decimals and each tap adds one (up to 6). It only changes what you see and download.",
       "example": "you see 2 decimals and tap this button: you go to 3."
+    },
+    "tabla_look_cw": {
+      "what": "Makes the columns of the whole table narrower, only for you. Five steps: “As it was” (the usual width), “Wide”, “Medium”, “Narrow” and “To data” (each column as wide as its longest value at the current font, never wider than before). The slider moves it more finely and the box sets the same pixels on every column (28 to 400). Typing a number cancels the marked step, and marking a step clears the number. If you raise or lower the font, “To data” is measured again. Dragging a column border still wins, only for that column.",
+      "example": "Cells › Medium: the month columns (just “0” and “—”) stop taking 100 px and the table fits without the bottom scrollbar."
+    },
+    "tabla_cwMenuFilter": {
+      "what": "Opens this column's filter: choose which values are shown and which are not.",
+      "example": "Filter the SITE column to see just one site."
+    },
+    "tabla_cwMenuCollapse": {
+      "what": "Collapses this column to a thin strip with a [+] to open it. It does not hide it: it stays in the download and in the filters.",
+      "example": "You do not need the JUN-24 column today: you collapse it."
+    },
+    "tabla_cwMenuFormat": {
+      "what": "Opens this column's format: how its data looks (decimals, color, alignment…).",
+      "example": "Show this column's numbers with 2 decimals."
+    },
+    "headerNarrowMenu": {
+      "what": "In a narrow column the filter, collapse and format do not fit together in its header: they are joined in a single ⋮ that opens the three.",
+      "example": "Tap the ⋮ of a narrow column › Filter values"
     },
     "tabla_pinUpTo": {
       "what": "Pins this column and all those to its left, like Excel's «Freeze panes»: they stay still when you slide the table. Up to 4 fit; if there are more up to here, the button turns off.",

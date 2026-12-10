@@ -5982,6 +5982,83 @@ th.data-table-group-band-draggable:active{ cursor: grabbing; }
     background: color-mix(in srgb, var(--color-accent, #6d3fc0) 16%, var(--color-surface));
     color: var(--color-accent, #6d3fc0);
 }
+/* ANCHO DE LAS COLUMNAS (Dashboard.js: buildCwBlock; Daniel, 2026-12-10): la fila nueva de Celdas en «Encabezados y celdas» — cinco pasos, la barrita deslizable y la caja de píxeles. */
+.data-table-look-menu{ max-width: calc(100vw - 1rem); box-sizing: border-box; }
+.data-table-look-cw{
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    width: 17rem;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin-top: 0.15rem;
+    padding: 0.4rem 0.45rem 0.45rem;
+    border: 1px dashed color-mix(in srgb, var(--color-accent, #6d3fc0) 55%, var(--color-border));
+    border-radius: 0.6rem;
+    background: color-mix(in srgb, var(--color-accent, #6d3fc0) 5%, var(--color-surface));
+}
+.data-table-look-sublabel{ font-size: 0.66rem; font-weight: 700; color: var(--color-accent, #6d3fc0); }
+.data-table-look-cw-steps{ display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.2rem; }
+.data-table-look-cw-step{
+    min-width: 0;
+    min-height: 1.95rem;
+    padding: 0.15rem 0.2rem;
+    border: 1px dashed var(--color-border);
+    border-radius: 0.5rem;
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 0.66rem;
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+}
+.data-table-look-cw-step:hover{ border-color: var(--color-accent, #6d3fc0); }
+.data-table-look-cw-step.on{
+    border-style: solid;
+    border-color: var(--color-accent, #6d3fc0);
+    background: color-mix(in srgb, var(--color-accent, #6d3fc0) 16%, var(--color-surface));
+    color: var(--color-accent, #6d3fc0);
+}
+.data-table-look-cw-range{ width: 100%; margin: 0.15rem 0 0; accent-color: var(--color-accent, #6d3fc0); }
+.data-table-look-cw-range.is-off{ opacity: 0.45; }
+.data-table-look-cw-ends{ display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.6rem; color: var(--color-text-secondary); }
+.data-table-look-cw-pxrow{ flex-wrap: wrap; gap: 0.25rem; }
+.data-table-look-cw-type{ font-size: 0.66rem; color: var(--color-text-secondary); margin-right: 0.15rem; }
+.data-table-look-cw-mini{
+    width: 1.6rem;
+    height: 1.6rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px dashed var(--color-border);
+    border-radius: 0.45rem;
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 0.9rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.data-table-look-cw-mini:hover{ border-color: var(--color-accent, #6d3fc0); }
+.data-table-look-cw-px{
+    width: 4.6rem;
+    height: 1.6rem;
+    padding: 0 0.3rem;
+    border: 1px solid var(--color-border);
+    border-radius: 0.45rem;
+    background: var(--color-bg);
+    color: var(--color-text-primary);
+    font: inherit;
+    font-size: 0.74rem;
+    font-weight: 600;
+    text-align: center;
+    box-sizing: border-box;
+}
+.data-table-look-cw-px:focus-visible{ outline: 2px solid var(--color-accent, #6d3fc0); outline-offset: 1px; }
+.data-table-look-cw-unit{ font-size: 0.66rem; color: var(--color-text-secondary); }
+.data-table-look-cw-readout{ font-size: 0.66rem; font-weight: 600; line-height: 1.3; color: var(--color-accent, #6d3fc0); }
 .data-table-pin-menu-item[disabled]{
     opacity: 0.55;
     cursor: not-allowed;
@@ -12764,6 +12841,19 @@ th.an-ref-key::after{ content: " ·"; opacity: 0.55; }
 .data-table-wrapper[data-header-tools="row"] .data-table thead th[data-col] > .reg-fm-btn{ position: absolute; right: 0.4rem; bottom: 0.2rem; margin: 0; height: 1.15rem; display: flex; align-items: center; }
 .data-table-wrapper[data-header-tools="row"] .data-table thead th[data-col].data-table-col-sort-asc::after,
 .data-table-wrapper[data-header-tools="row"] .data-table thead th[data-col].data-table-col-sort-desc::after{ top: calc((100% - 1.55rem) / 2); }
+/* ANCHO DE LAS COLUMNAS (Dashboard.js: applyCwHeaders; Daniel, 2026-12-10): con el control puesto una columna puede medir menos de 80 px. Por debajo de 70 px el filtro, contraer y el formato no caben juntos: el embudo y el [−] se quedan en su lugar pero invisibles
+   (siguen existiendo: el ⋮ único los abre, openNarrowHeaderMenu) y el ⋮ pasa al centro; por debajo de 44 px el título cede su relleno. El título se parte en renglones (el nombre completo sale al pasar el ratón). */
+/* con el control puesto las celdas llevan menos relleno a los lados (si no, 0.9rem por lado se comería casi todo el ancho de una columna de un dígito): «Al dato» mide el texto más ese relleno */
+.data-table-wrapper[data-look-cw="1"] .data-table tbody td[data-col]{ padding-left: 0.4rem; padding-right: 0.4rem; }
+.data-table-wrapper[data-look-cw="1"] .data-table tfoot.data-table-totals td{ padding-left: 0.15rem; padding-right: 0.15rem; }
+.data-table-wrapper[data-look-cw="1"] .data-table-totals-btn{ padding-left: 0.2rem; padding-right: 0.2rem; }
+.data-table-wrapper[data-look-cw="1"] .data-table thead th[data-col][data-narrow]{ white-space: normal; overflow-wrap: anywhere; line-height: 1.15; text-overflow: clip; }
+.data-table-wrapper[data-look-cw="1"][data-header-tools="row"] .data-table thead th[data-col][data-narrow]{ padding-left: 0.3rem; padding-right: 0.3rem; }
+.data-table-wrapper[data-look-cw="1"] .data-table thead th[data-col][data-narrow="2"]{ font-size: 0.78em; letter-spacing: 0; }
+.data-table-wrapper[data-look-cw="1"][data-header-tools="row"] .data-table thead th[data-col][data-narrow="2"]{ padding-left: 0.1rem; padding-right: 0.1rem; }
+.data-table-wrapper[data-header-tools="row"] .data-table thead th[data-col][data-narrow-menu] > .data-table-col-filter-trigger,
+.data-table-wrapper[data-header-tools="row"] .data-table thead th[data-col][data-narrow-menu] > .data-table-col-collapse-btn{ opacity: 0; pointer-events: none; }
+.data-table-wrapper[data-header-tools="row"] .data-table thead th[data-col][data-narrow-menu] > .reg-fm-btn:not(.reg-fm-band){ left: 50%; right: auto; transform: translateX(-50%); }
 .reg-fm-btn{ margin-left: 0.3rem; border: 0; background: transparent; color: inherit; opacity: 0.5; cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 0.2rem; border-radius: 0.3rem; }
 .reg-fm-btn:hover, .reg-fm-btn:focus-visible{ opacity: 1; background: color-mix(in srgb, var(--color-accent, #d05bcd) 18%, transparent); }
 .reg-fm-neg{ color: #c00000; }
