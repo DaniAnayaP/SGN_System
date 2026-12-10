@@ -2808,6 +2808,25 @@
     "regColorRenglon": "Row color",
     "regColorColumna": "Column color",
     "regColorSignificado": "Meaning of a color",
+    "colorFilterBtn": "Filter by color",
+    "colorFilterTitle": "Filter by color",
+    "colorFilterLabel": "Color",
+    "colorFilterHint": "Keeps only the rows that have cells with the colors you check. These are the colors you see: yours and everyone's. It only filters what you see: it changes no color or data.",
+    "colorFilterWhere": "Where to look",
+    "colorFilterAnyCol": "In any column",
+    "colorFilterInCol": "in “{col}”",
+    "colorFilterInUse": "Colors in use",
+    "colorFilterNone": "No color",
+    "colorFilterNoneHint": "Rows with no colored cell at all (or, if you picked a column, with that cell uncolored)",
+    "colorFilterRowOne": "1 row",
+    "colorFilterRowMany": "{n} rows",
+    "colorFilterLoading": "Counting the colors…",
+    "colorFilterErr": "The list of colors could not be read. Try again.",
+    "colorFilterEmpty": "No colors have been set in this record yet. Set them from Design › Cell colors.",
+    "colorFilterAccept": "OK",
+    "colorFilterRemove": "Remove filter",
+    "colorFilterCancel": "Cancel",
+    "colorFilterKindLocked": "Switch the record to a single table to filter by color.",
     "regRhColor_cell": "Color of cell “{col}”: {from} → {to}",
     "regRhColor_row": "Row color: {from} → {to}",
     "colRegColorTodosAuth": "Color cells for everyone",
@@ -22349,6 +22368,10 @@
     "cellColor": {
       "what": "Paints one cell, a whole row or a whole column with a color, to stand out what matters (for example, red for what needs review). Click a cell (or a column title), choose «Cell», «Row» or «Column», choose for whom (only you or everyone) and click a color; «Other color» lets you pick any color and keeps it in your palette. The most specific wins (cell, then row, then column) and, at the same level, yours over everyone's. It only changes how it looks: it does not change values, filters, search or totals. Coloring for everyone needs the «Color cells for everyone» leaf and is logged in the Change log; coloring only for yourself needs no leaf. The Excel download carries the same colors (the CSV does not).",
       "example": "Cell colors › click the cost of GAE · 177057 › «Row» › «Everyone» › red → that whole row turns red for the whole company."
+    },
+    "colorFilter": {
+      "what": "Shows only the rows that have cells with the colors you choose (the ones you set in «Cell colors», yours or everyone's). The panel lists the colors in use, with what they mean and how many rows have them, plus «No color» for rows with no painted cell at all. You pick whether to look in any column or in just one, check the colors and press «OK»: ALL the rows of the record are counted, not only the ones you see, and it combines with the other filters, the search, the totals and the download. It stays in the «Active filters» strip (with its ×), goes away with «Clear all» or «Clear», and is saved in saved searches and views. It only filters: it changes no color or data, and you do not see other people's personal colors.",
+      "example": "Filter by color › check «Red — To review» › OK → you only see the rows with a red cell; the total below adds up just those."
     },
     "regColorLegend": {
       "what": "Here you write, if you like, what each color means (for example, red = «to review»). What you write under «For me» only you see; what you write under «For everyone» the whole company sees (it needs the «Color cells for everyone» leaf). Hovering a colored cell shows its meaning. The own colors you added with «Other color» are listed here and can be removed from your palette.",

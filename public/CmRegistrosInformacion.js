@@ -60,6 +60,10 @@ const tableOf = (tableId) => wrapperOf(tableId)?.querySelector('table.data-table
             send: (method, path, body) => sendManual(method, path, body),
             openModal,
             toast: (text, kind) => Dashboard.showToast(text, kind),
+            lang: () => lang(),
+            tz: () => tzOffset(),
+            getFilter: () => (Dashboard.getTableColorFilter ? Dashboard.getTableColorFilter(DATA_TABLE) : null), // «Filtrar por color» (el filtro vive en el motor de tablas)
+            setFilter: (spec) => { if (Dashboard.setTableColorFilter) Dashboard.setTableColorFilter(DATA_TABLE, spec); },
         });
         await loadRegistries();
         // «＋ Agregar nuevo registro» (?nuevo=1): solo la ventana de alta, sin pedir ni dibujar otro registro detrás; al cancelar se abre el registro que se estaba viendo
@@ -649,6 +653,7 @@ function drawData() {
     }
     if (first && Dashboard.initDataTableColumns) Dashboard.initDataTableColumns(wrapper, 0);
     if (window.RegistryColorUi && Dashboard.registerCellColor) Dashboard.registerCellColor(DATA_TABLE, { open: (btn) => window.RegistryColorUi.toggle(btn) }); // «Color de celdas», en Diseño (pieza 3)
+    if (window.RegistryColorUi && Dashboard.registerColorFilter) Dashboard.registerColorFilter(DATA_TABLE, { open: (btn) => window.RegistryColorUi.toggleFilter(btn), describe: (spec) => window.RegistryColorUi.describeFilter(spec) }); // «Filtrar por color», en Búsqueda
     // el tipo de columna (Llave, Dato, Columna nueva) va ARRIBA y la clasificación que puso la persona (nombre y color) debajo, pegada al encabezado (Daniel, 2026-11-28; antes era al revés): es el orden natural de las dos bandas del motor de tablas
     if (first && Dashboard.registerServerFilteredTable) Dashboard.registerServerFilteredTable(DATA_TABLE, { onChange: (spec) => { st.cf = spec; refreshData(); }, getValues: fetchColumnValues, counts: () => ({ shown: st.data ? st.data.total : null }) }); // counts: lo que dice la franja «Filtros activos» (cuántos renglones dejan los filtros)
     if (first && Dashboard.registerPartialTable) Dashboard.registerPartialTable(DATA_TABLE, { isComplete: () => !st.data || st.drawn >= st.data.rows.length, loadAll: drawAllRows });

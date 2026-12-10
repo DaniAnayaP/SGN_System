@@ -42,6 +42,52 @@ module.exports = function createFlexApi(deps) {
     const { regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset } = deps;
     const fail = (res, status, code) => res.status(status).json({ code, message: MESSAGES[code] || REG_MESSAGES[code] || REG_MESSAGES.IMPORT_FILE });
 
+    // ---- Filtrar por color (Daniel, 2026-12-10, Registros: «Filtrar por color», en Búsqueda) ----
+    // El filtro viaja dentro de cf junto a los de columna: { f, r, x, c: { k: ['#rrggbb', …], n: true, col: '<llave estable (sid) de la columna>' } }. Filtra RENGLONES por el color EFECTIVO que quien mira ve en sus celdas
+    // (celda › renglón › columna; lo suyo sobre lo de todos; nunca lo de otra persona), sin importar de dónde sale ese color: así un color que se ponga solo, por regla, entra sin cambiar nada aquí.
+    // Sin columna: el renglón pasa si ALGUNA de sus celdas lleva uno de los colores elegidos; «Sin color» (n) = ninguna de sus celdas lleva color. Con columna: la celda de esa columna lleva el color (o no lleva ninguno).
+    const COLOR_FILTER_MAX = 40;
+    function parseColorFilter(raw, columns) {
+        if (typeof raw !== 'string' || !raw) return { filter: null };
+        let spec;
+        try { spec = JSON.parse(raw); } catch { return { filter: null }; } // un cf que no se lee ya lo rechaza parseFilter
+        const c = spec && typeof spec === 'object' ? spec.c : null;
+        if (!c || typeof c !== 'object' || Array.isArray(c)) return { filter: null };
+        const list = Array.isArray(c.k) ? c.k : [];
+        if (list.length > COLOR_FILTER_MAX) return { error: 'BAD_FILTER' };
+        const want = new Set();
+        for (const h of list) { const x = RegColors.clean(h); if (!x) return { error: 'BAD_FILTER' }; want.add(x); }
+        const none = c.n === true || c.n === 1;
+        if (!want.size && !none) return { filter: null };
+        let idx = null;
+        if (c.col !== undefined && c.col !== null && c.col !== '') {
+            const sid = String(c.col);
+            idx = columns.findIndex((x) => x.sid === sid);
+            if (idx < 0) return { filter: null }; // una columna que ya no está se ignora (igual que un filtro de columna que ya no existe)
+        }
+        return { filter: { want, none, idx } };
+    }
+    // Los colores que quien mira ve en las columnas elegidas (idx = una columna; null = todas): colorsAt(rid) = los colores distintos de ese renglón; painted = hay colores de celda o de renglón (si no, todos los renglones llevan lo mismo)
+    function colorScope(req, registry, columns, idx) {
+        const { clientId, isTestAccount } = req.user;
+        const set = db.listRegistryColors(clientId, isTestAccount, registry.key, req.user.sub);
+        const res = RegColors.resolver(set);
+        const sids = (idx === null ? columns.map((c) => c.sid) : [columns[idx].sid]).filter(Boolean);
+        const base = new Set();
+        sids.forEach((sid) => { const h = res.col(sid); if (h) base.add(h); });
+        const painted = [set.mine, set.all].some((s) => s.cells.length || s.rows.length);
+        const colorsAt = (rid) => {
+            if (!painted || (!res.row(rid) && !res.hasCells(rid))) return base;
+            const out = new Set();
+            for (const sid of sids) { const h = res.at(rid, sid); if (h) out.add(h); }
+            return out;
+        };
+        return { painted, base, colorsAt };
+    }
+    function colorTest(req, registry, columns, f) {
+        const scope = colorScope(req, registry, columns, f.idx);
+        return { test: (rid) => { const s = scope.colorsAt(rid); if (f.none && !s.size) return true; for (const h of s) if (f.want.has(h)) return true; return false; } };
+    }
     // ---- lo que se ve: las columnas y los renglones de lo vigente ------------------------------------------------------------------------------------------------
     // Devuelve el contexto de una consulta: columnas, cargas, filtro. tz = minutos que la hora de quien mira va detrás de UTC (Date.getTimezoneOffset()).
     function context(req, registry, query, opts = {}) {
@@ -69,6 +115,8 @@ module.exports = function createFlexApi(deps) {
         }
         const parsed = flex.parseFilter(query.cf, built.columns);
         if (parsed.error) return { error: parsed.error };
+        const colored = parseColorFilter(query.cf, built.columns);
+        if (colored.error) return { error: colored.error };
         // las capturas a mano no traen columnas: si ya no queda ninguna carga de Excel que las defina (se anularon), no hay tabla que mostrar (al volver a considerar el Excel todo regresa)
         const rolesAll = loads.filter((l) => l.config.mode === 'roles');
         const rolesLoads = rolesAll.some((l) => !l.config.manual) ? rolesAll : [];
@@ -80,7 +128,7 @@ module.exports = function createFlexApi(deps) {
         if (cargaCond) scopeAsis = asisLoads.filter((l) => cargaCond.set.has(built.labels.get(l.id)));
         const text = String(query.text || '').trim().slice(0, 200);
         const textTest = text && SearchSyntax.ready('contains', text) ? SearchSyntax.compile('contains', text) : null;
-        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null, linkAt, linkInfo };
+        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, colorFilter: colored.filter ? colorTest(req, registry, built.columns, colored.filter) : null, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null, linkAt, linkInfo };
     }
     // Recorre los renglones que cumplen el filtro: los que tienen llave (en el orden en que se agregaron) y luego los de las cargas «tal cual» elegidas. onMatch(get, meta) con get(columna) → texto, número o null;
     // meta.rid dice de qué renglón es: «r:<número>» el que tiene llave, «a:<carga>:<posición>» el de una carga «tal cual» (el registro de cambios de cada renglón lo usa).
@@ -117,6 +165,7 @@ module.exports = function createFlexApi(deps) {
                         }
                         return null;
                     };
+                    if (ctx.colorFilter && !ctx.colorFilter.test(`r:${r.id}`)) continue;
                     const get = linked(typed(rawGet));
                     if (filter && !filter.matches(get)) continue;
                     if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
@@ -136,6 +185,7 @@ module.exports = function createFlexApi(deps) {
                 const cells = new Array(columns.length).fill(null);
                 map.forEach((ci, k) => { if (ci !== undefined) cells[ci] = row[k] === undefined ? null : row[k]; });
                 if (ctx.cargaIdx >= 0) cells[ctx.cargaIdx] = label;
+                if (ctx.colorFilter && !ctx.colorFilter.test(`a:${load.id}:${at}`)) continue;
                 const get = linked(typed((i) => cells[i]));
                 if (filter && !filter.matches(get)) continue;
                 if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
@@ -156,7 +206,7 @@ module.exports = function createFlexApi(deps) {
         const rowKeys = []; // de qué renglón es cada fila (para su registro de cambios)
         // cuántos renglones se mandan para dibujar: máximo 2,000, y menos si la tabla es ancha (2,000 renglones x 35 columnas son 70 mil celdas y el navegador se traba al moverla); el resto se alcanza buscando, filtrando o descargando
         const pageRows = Math.max(200, Math.min(PAGE, Math.floor(CELL_BUDGET / Math.max(1, ctx.columns.length))));
-        if (!ctx.filter && !ctx.textTest) {
+        if (!ctx.filter && !ctx.textTest && !ctx.colorFilter) {
             // sin filtro: el total sale de contar y los primeros renglones de leer solo la primera página (no se recorren los 140 mil)
             const loadIds = ctx.rolesLoads.map((l) => l.id);
             const keyed = loadIds.length ? db.flexCountRows(ctx.clientId, ctx.isTestAccount, registry.key, loadIds) : 0;
@@ -1184,6 +1234,35 @@ module.exports = function createFlexApi(deps) {
         const made = RegColors.resolver(db.listRegistryColors(clientId, isTestAccount, registry.key, req.user.sub));
         return made.any ? made : null;
     }
+    // Los colores EN USO que ve quien pregunta y en cuántos renglones (de todo el registro, sin los filtros de la pantalla): para elegir qué colores filtrar. ?col=<sid> cuenta solo esa columna.
+    // { total, none (renglones sin color), colors: [{ color, rows }] }; sin colores de celda ni de renglón no se recorren los renglones: todos llevan los de las columnas.
+    function colorsUsedRoute(req, res, registry) {
+        const ctx = context(req, registry, { lang: req.query.lang, tz: req.query.tz }, { links: true });
+        if (ctx.error) return fail(res, 400, ctx.error);
+        const sid = String(req.query.col || '');
+        let idx = null;
+        if (sid) { idx = ctx.columns.findIndex((c) => c.sid === sid); if (idx < 0) return fail(res, 400, 'BAD_COLUMN'); }
+        const scope = colorScope(req, registry, ctx.columns, idx);
+        const counts = new Map();
+        let none = 0;
+        let total = 0;
+        if (!scope.painted) {
+            const loadIds = ctx.rolesLoads.map((l) => l.id);
+            total = (loadIds.length ? db.flexCountRows(ctx.clientId, ctx.isTestAccount, registry.key, loadIds) : 0) + db.flexBlockCount(ctx.scopeAsis.map((l) => l.id));
+            scope.base.forEach((h) => counts.set(h, total));
+            if (!scope.base.size) none = total;
+        } else {
+            scan(ctx, (get, meta) => {
+                const s = scope.colorsAt(meta ? meta.rid : '');
+                total += 1;
+                if (!s.size) none += 1;
+                s.forEach((h) => counts.set(h, (counts.get(h) || 0) + 1));
+                return true;
+            });
+        }
+        res.set('Cache-Control', 'no-store');
+        res.json({ total, none, col: sid, colors: [...counts.entries()].map(([color, rows]) => ({ color, rows })).sort((a, b) => b.rows - a.rows || (a.color < b.color ? -1 : 1)) });
+    }
     const colorKindLabel = { cell: 'main.regColorCelda', row: 'main.regColorRenglon', col: 'main.regColorColumna' };
     function colorsSetRoute(req, res, registry) {
         const b = req.body && typeof req.body === 'object' ? req.body : {};
@@ -1257,5 +1336,5 @@ module.exports = function createFlexApi(deps) {
         res.set('Cache-Control', 'no-store');
         res.json({ ok: true, legend: db.listRegistryColorLegend(clientId, isTestAccount, registry.key, req.user.sub) });
     }
-    return { colorsSetRoute, colorsLegendRoute, linksListRoute, linksOriginRoute, linksPreviewRoute, linksAddRoute, linksSetRoute, linksRemoveRoute, manualRowRoute, manualAddRoute, manualEditRoute, manualBajaRoute, manualAnnulRoute, rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
+    return { colorsSetRoute, colorsLegendRoute, colorsUsedRoute, linksListRoute, linksOriginRoute, linksPreviewRoute, linksAddRoute, linksSetRoute, linksRemoveRoute, manualRowRoute, manualAddRoute, manualEditRoute, manualBajaRoute, manualAnnulRoute, rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

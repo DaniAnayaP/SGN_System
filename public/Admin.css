@@ -13720,3 +13720,24 @@ table.reg-color-legend td input[type="text"]{ width: 100%; min-width: 7rem; }
     .reg-color-swatch{ width: 2.75rem; height: 2.75rem; min-height: 2.75rem; aspect-ratio: auto; }
     table.reg-color-legend td input[type="text"]{ font-size: 16px; min-height: 2.5rem; } /* 16 px: el iPhone no acerca la pantalla al escribir */
 }
+/* «Filtrar por color» (Daniel, 2026-12-10, Registros): el panel de Búsqueda usa el mismo marco flotante que el de color; aquí solo la lista de colores en uso. */
+.reg-cf-select{ width: 100%; min-height: 2.1rem; padding: 0.25rem 0.4rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); color: inherit; font: inherit; font-size: 0.82rem; }
+.reg-cf-list{ display: flex; flex-direction: column; gap: 0.1rem; max-height: 18rem; overflow-y: auto; }
+.reg-cf-item{ display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.35rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.82rem; }
+.reg-cf-item:hover{ background: color-mix(in srgb, var(--color-border) 45%, transparent); }
+.reg-cf-item:focus-within{ outline: 2px solid var(--color-primary, #8f3a95); outline-offset: -2px; }
+.reg-cf-item input{ flex: none; width: 1.05rem; height: 1.05rem; accent-color: var(--color-primary, #8f3a95); }
+.reg-cf-swatch{ flex: none; width: 1.3rem; height: 1.3rem; border-radius: 0.35rem; border: 1px solid var(--color-border); }
+.reg-cf-swatch.is-none{ background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in srgb, var(--color-border) 90%, transparent) 4px 5px); }
+.reg-cf-name{ flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.reg-cf-name small{ font-size: 0.68rem; color: var(--color-text-secondary, #6b7280); }
+.reg-cf-count{ flex: none; font-size: 0.72rem; color: var(--color-text-secondary, #6b7280); font-variant-numeric: tabular-nums; }
+.reg-cf-state{ padding: 0.3rem 0.1rem; }
+.reg-cf-panel .reg-color-actions{ position: sticky; bottom: 0; background: var(--color-surface); padding-top: 0.4rem; } /* los botones siempre a la vista aunque la lista sea larga */
+@media (max-width: 640px){
+    .reg-cf-panel{ max-height: 70vh; }
+    .reg-cf-item{ min-height: 2.75rem; }
+    .reg-cf-item input{ width: 1.35rem; height: 1.35rem; }
+    .reg-cf-select{ font-size: 16px; min-height: 2.75rem; } /* 16 px: el iPhone no acerca la pantalla al elegir */
+    .reg-cf-list{ max-height: none; overflow: visible; } /* en celular se mueve todo el panel, no una lista dentro de otra */
+}

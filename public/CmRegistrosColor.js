@@ -4,6 +4,7 @@
 // específico (celda › renglón › columna) y, a igual nivel, lo personal sobre lo de todos (ver public/RegColors.js, que también usa el servidor para el Excel).
 // La pantalla (CmRegistrosInformacion.js) le da el contexto con attach(), le pasa los datos con setData() y le avisa cuando dibuja renglones nuevos (paintNew); el icono del panel
 // lo pone el motor de tablas en Diseño (Dashboard.registerCellColor). Los colores de «Todos» pasan por la hoja «Dar color para todos»; sin ella el botón sale bloqueado, con su motivo.
+// «Filtrar por color» (Daniel, 2026-12-10) vive abajo en este mismo archivo: un icono en Búsqueda (Dashboard.registerColorFilter) que filtra los RENGLONES por el color que quien mira ve en sus celdas.
 // ---------------------------------------------------------------------------
 (function () {
     'use strict';
@@ -17,6 +18,8 @@
     let sidOfKey = new Map(); // la clave de posición de cada columna (data-col) → su llave estable (sid)
     let labelOfSid = new Map();
     let panel = null; // el panel abierto
+    let fpanel = null; // el panel de «Filtrar por color» abierto
+    let cols = []; // las columnas de la tabla: [{ sid, label }] (para «dónde buscar»)
     let pick = null; // lo que se eligió en la tabla: { rid, sid, tr, td, rowLabel, colLabel }
 
     const t = (key, params) => host.t(key, params);
@@ -71,10 +74,14 @@
     function setData(data) {
         colors = data && data.colors ? data.colors : null;
         sidOfKey = new Map(); labelOfSid = new Map();
-        if (data && Array.isArray(data.columns)) data.columns.forEach((c) => { if (c.sid) { sidOfKey.set(c.key, c.sid); labelOfSid.set(c.sid, c.label || c.name || c.sid); } });
+        cols = [];
+        if (data && Array.isArray(data.columns)) data.columns.forEach((c) => { if (c.sid) { sidOfKey.set(c.key, c.sid); labelOfSid.set(c.sid, c.label || c.name || c.sid); cols.push({ sid: c.sid, label: c.label || c.name || c.sid }); } });
         refresh();
         pick = null;
         if (panel) update();
+        // un filtro por color puesto en una columna que ya no existe (quitada desde que se guardó) se suelta solo
+        const active = host && host.getFilter ? host.getFilter() : null;
+        if (active && active.col && data && Array.isArray(data.columns) && data.columns.length && !labelOfSid.has(active.col)) host.setFilter(null);
     }
 
     // ---- guardar --------------------------------------------------------------------------------------------------------------------------------------------------
@@ -259,6 +266,7 @@
         head.appendChild(tools);
         const body = el('div', 'reg-color-body');
         root.append(head, body);
+        if (fpanel) closeFilter(); // un solo panel flotante a la vez
         document.body.appendChild(root);
         const onKey = (event) => {
             if (event.key !== 'Escape') return;
@@ -270,7 +278,10 @@
         panel = { el: root, body, anchor, onKey };
         if (anchor) { anchor.classList.add('active'); anchor.setAttribute('aria-pressed', 'true'); }
         update();
-        // debajo del icono; el encabezado del panel lo arrastra (para que no tape las celdas que se quieren elegir)
+        place(root, head, anchor);
+    }
+    // debajo del icono; el encabezado del panel lo arrastra (para que no tape las celdas que se quieren elegir)
+    function place(root, head, anchor) {
         const r = anchor ? anchor.getBoundingClientRect() : { left: 12, bottom: 60 };
         root.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - root.offsetWidth - 8))}px`;
         root.style.top = `${Math.max(8, Math.min(r.bottom + 6, window.innerHeight - root.offsetHeight - 8))}px`;
@@ -366,12 +377,160 @@
         }, () => { if (panel) { panel.el.hidden = false; update(); } });
     }
 
+    // ---- «Filtrar por color» (Daniel, 2026-12-10, Registros: «Filtrar por color», en Búsqueda) ----------------------------------------------------------------------
+    // El panel dice qué colores hay EN USO (los que ve esta persona: los suyos y los de todos, con lo que significan) y en cuántos renglones, más «Sin color», y dónde buscar (cualquier columna o una). «Aceptar» deja solo los
+    // RENGLONES que tengan al menos una celda (de esas columnas) con alguno de los colores elegidos. Lo resuelve el servidor sobre TODO el registro (viaja con los demás filtros, en cf; ver flexRegistryApi.js) y se combina con ellos;
+    // el filtro vive en el motor de tablas (Dashboard.setTableColorFilter): ahí salen su botón en la franja «Filtros activos», «Quitar todos», las búsquedas guardadas, las vistas ★ y «Actualizar».
+    const countText = (n) => t(n === 1 ? 'main.colorFilterRowOne' : 'main.colorFilterRowMany', { n: Number(n).toLocaleString('en-US') });
+    function describeFilter(spec) {
+        const names = (spec.k || []).map(nameOf);
+        const parts = [];
+        if (names.length) parts.push(names.length > 2 ? `${names.slice(0, 2).join(', ')} +${names.length - 2}` : names.join(', '));
+        if (spec.n) parts.push(t('main.colorFilterNone'));
+        let text = parts.join(', ');
+        if (spec.col) text += ` · ${t('main.colorFilterInCol', { col: labelOfSid.get(spec.col) || spec.col })}`;
+        return { label: t('main.colorFilterLabel'), text };
+    }
+    function closeFilter() {
+        if (!fpanel) return;
+        document.removeEventListener('keydown', fpanel.onKey);
+        fpanel.el.remove();
+        if (fpanel.anchor) { fpanel.anchor.removeAttribute('aria-expanded'); }
+        fpanel = null;
+    }
+    async function loadUsed() {
+        const p = fpanel;
+        if (!p) return;
+        const seq = ++p.seq;
+        p.loading = true; p.error = false;
+        renderFilter();
+        try {
+            const out = await host.send('GET', `/colors/used?lang=${encodeURIComponent(host.lang())}&tz=${host.tz()}${p.col ? `&col=${encodeURIComponent(p.col)}` : ''}`);
+            if (fpanel !== p || seq !== p.seq) return;
+            p.used = out;
+        } catch { if (fpanel !== p || seq !== p.seq) return; p.used = null; p.error = true; }
+        p.loading = false;
+        renderFilter();
+    }
+    // «Aceptar» se enciende con al menos un color elegido (o, si ya había filtro, para quitarlo dejando todo sin marcar)
+    function syncFilterButtons() {
+        const p = fpanel;
+        if (!p || !p.accept) return;
+        p.accept.disabled = !(p.sel.size > 0 || p.none) && !host.getFilter();
+    }
+    function renderFilter() {
+        const p = fpanel;
+        if (!p) return;
+        const box = p.body;
+        box.textContent = '';
+        box.appendChild(el('p', 'reg-color-hint', t('main.colorFilterHint')));
+        // dónde buscar
+        const whereLabel = el('label', 'reg-color-label', t('main.colorFilterWhere'));
+        whereLabel.htmlFor = 'reg-cf-col';
+        const select = el('select', 'reg-cf-select');
+        select.id = 'reg-cf-col';
+        const any = el('option', '', t('main.colorFilterAnyCol'));
+        any.value = '';
+        select.appendChild(any);
+        cols.forEach((c) => { const o = el('option', '', c.label); o.value = c.sid; select.appendChild(o); });
+        if (p.col && !cols.some((c) => c.sid === p.col)) p.col = '';
+        select.value = p.col;
+        select.addEventListener('change', () => { p.col = select.value; p.used = null; loadUsed(); });
+        box.append(whereLabel, select);
+        // los colores en uso
+        box.appendChild(el('span', 'reg-color-label', t('main.colorFilterInUse')));
+        const list = el('div', 'reg-cf-list');
+        list.setAttribute('role', 'group');
+        list.setAttribute('aria-label', t('main.colorFilterInUse'));
+        box.appendChild(list);
+        const used = p.used;
+        if (p.loading) list.appendChild(el('p', 'reg-color-hint reg-cf-state', t('main.colorFilterLoading')));
+        else if (p.error) { const err = el('p', 'reg-color-lockmsg reg-cf-state', t('main.colorFilterErr')); err.setAttribute('role', 'alert'); list.appendChild(err); }
+        else if (used) {
+            const rowsOf = new Map((used.colors || []).map((c) => [c.color, c.rows]));
+            const hexes = (used.colors || []).map((c) => c.color);
+            p.sel.forEach((h) => { if (!rowsOf.has(h)) { rowsOf.set(h, 0); hexes.push(h); } }); // un color elegido que ya no está en uso se puede soltar
+            if (!hexes.length && !p.none) list.appendChild(el('p', 'reg-color-hint reg-cf-state', t('main.colorFilterEmpty')));
+            else {
+                const item = (key, checked, swatchHex, name, note, count, onToggle) => {
+                    const row = el('label', 'reg-cf-item');
+                    const box2 = el('input');
+                    box2.type = 'checkbox';
+                    box2.checked = checked;
+                    box2.dataset.cf = key;
+                    box2.addEventListener('change', () => { onToggle(box2.checked); syncFilterButtons(); }); // sin volver a dibujar la lista: el foco del teclado se queda donde estaba
+                    const sw = el('span', `reg-cf-swatch${swatchHex ? '' : ' is-none'}`);
+                    if (swatchHex) sw.style.backgroundColor = swatchHex;
+                    const label = el('span', 'reg-cf-name', name);
+                    if (note) label.appendChild(el('small', '', note));
+                    row.append(box2, sw, label, el('span', 'reg-cf-count', countText(count)));
+                    return row;
+                };
+                hexes.forEach((hex) => list.appendChild(item(hex, p.sel.has(hex), hex, nameOf(hex), tips.get(hex) || '', rowsOf.get(hex) || 0, (on) => { if (on) p.sel.add(hex); else p.sel.delete(hex); })));
+                list.appendChild(item('none', p.none, null, t('main.colorFilterNone'), t('main.colorFilterNoneHint'), used.none || 0, (on) => { p.none = on; }));
+            }
+        }
+        // los botones
+        const hadFilter = !!host.getFilter();
+        const actions = el('div', 'reg-color-actions');
+        const accept = el('button', 'btn btn-primary reg-cf-accept', t('main.colorFilterAccept'));
+        accept.type = 'button';
+        p.accept = accept;
+        accept.addEventListener('click', () => { const picked = p.sel.size > 0 || p.none; host.setFilter(picked ? { k: [...p.sel], n: p.none, col: p.col } : null); closeFilter(); });
+        const clear = el('button', 'btn btn-secondary', t('main.colorFilterRemove'));
+        clear.type = 'button';
+        clear.disabled = !hadFilter;
+        clear.addEventListener('click', () => { host.setFilter(null); closeFilter(); });
+        const cancel = el('button', 'btn btn-secondary', t('main.colorFilterCancel'));
+        cancel.type = 'button';
+        cancel.addEventListener('click', closeFilter);
+        actions.append(accept, clear, cancel);
+        box.appendChild(actions);
+        syncFilterButtons();
+        // el panel crece cuando llega la lista (y al cambiar de columna): si se pasa del borde de abajo, se sube para que los botones queden a la vista
+        const r = p.el.getBoundingClientRect();
+        if (r.bottom > window.innerHeight - 8) p.el.style.top = `${Math.max(8, window.innerHeight - r.height - 8)}px`;
+    }
+    function openFilter(anchor) {
+        if (!host.usable()) { host.toast(t('main.colorFilterKindLocked'), 'info'); return; }
+        if (fpanel) { closeFilter(); return; }
+        if (panel) close(); // un solo panel flotante a la vez
+        const now = host.getFilter();
+        const root = el('div', 'reg-color-panel reg-cf-panel');
+        root.setAttribute('role', 'dialog');
+        root.setAttribute('aria-label', t('main.colorFilterTitle'));
+        root.dataset.helpKey = 'colorFilter';
+        const head = el('div', 'reg-color-head');
+        head.appendChild(el('b', '', t('main.colorFilterTitle')));
+        const x = el('button', 'reg-color-close');
+        x.type = 'button';
+        x.setAttribute('aria-label', t('main.regColorClose'));
+        x.title = t('main.regColorClose');
+        x.innerHTML = '<i class="bx bx-x" aria-hidden="true"></i>';
+        x.addEventListener('click', closeFilter);
+        const tools = el('span', 'reg-color-tools');
+        tools.appendChild(x);
+        head.appendChild(tools);
+        const body = el('div', 'reg-color-body');
+        root.append(head, body);
+        document.body.appendChild(root);
+        const onKey = (event) => { if (event.key === 'Escape') closeFilter(); };
+        document.addEventListener('keydown', onKey);
+        fpanel = { el: root, body, anchor, onKey, sel: new Set(now ? now.k : []), none: !!(now && now.n), col: now && now.col ? now.col : '', used: null, loading: true, error: false, seq: 0 };
+        if (anchor) anchor.setAttribute('aria-expanded', 'true');
+        renderFilter();
+        place(root, head, anchor);
+        loadUsed();
+    }
+
     window.RegistryColorUi = {
         attach(h) { host = h; },
         setData,
         paintNew,
         paintAll,
         toggle: open,
+        toggleFilter: openFilter,
+        describeFilter,
         isOpen: () => !!panel,
     };
 }());

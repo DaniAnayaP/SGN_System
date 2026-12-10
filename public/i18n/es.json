@@ -2807,6 +2807,25 @@
     "regColorRenglon": "Color de renglón",
     "regColorColumna": "Color de columna",
     "regColorSignificado": "Significado de un color",
+    "colorFilterBtn": "Filtrar por color",
+    "colorFilterTitle": "Filtrar por color",
+    "colorFilterLabel": "Color",
+    "colorFilterHint": "Deja solo los renglones que tengan celdas de los colores que marques. Son los colores que tú ves: los tuyos y los de todos. Solo filtra lo que se ve: no cambia ningún color ni dato.",
+    "colorFilterWhere": "Dónde buscar",
+    "colorFilterAnyCol": "En cualquier columna",
+    "colorFilterInCol": "en «{col}»",
+    "colorFilterInUse": "Colores en uso",
+    "colorFilterNone": "Sin color",
+    "colorFilterNoneHint": "Renglones sin ninguna celda con color (o, si elegiste una columna, con esa celda sin color)",
+    "colorFilterRowOne": "1 renglón",
+    "colorFilterRowMany": "{n} renglones",
+    "colorFilterLoading": "Contando los colores…",
+    "colorFilterErr": "No se pudo leer la lista de colores. Inténtalo de nuevo.",
+    "colorFilterEmpty": "Aún no hay colores puestos en este registro. Ponlos desde Diseño › Color de celdas.",
+    "colorFilterAccept": "Aceptar",
+    "colorFilterRemove": "Quitar filtro",
+    "colorFilterCancel": "Cancelar",
+    "colorFilterKindLocked": "Pasa el registro a tabla única para filtrar por color.",
     "regRhColor_cell": "Color de la celda “{col}”: {from} → {to}",
     "regRhColor_row": "Color del renglón: {from} → {to}",
     "colRegColorTodosAuth": "Dar color para todos",
@@ -22349,6 +22368,10 @@
     "cellColor": {
       "what": "Pinta una celda, un renglón completo o una columna completa con un color, para destacar lo importante (por ejemplo, rojo a lo que hay que revisar). Das clic en una celda (o en el título de una columna), eliges «Celda», «Renglón» o «Columna», eliges para quién (solo tú o todos) y das clic en un color; «Otro color» te deja elegir cualquiera y lo guarda en tu paleta. Gana lo más específico (celda, luego renglón, luego columna) y, a igual nivel, lo tuyo sobre lo de todos. Solo cambia cómo se ve: no cambia valores, filtros, búsqueda ni totales. Dar color para todos pide la hoja «Dar color para todos» y queda en el Registro de cambios; dar color solo para ti no pide hoja. La descarga a Excel lleva los mismos colores (el CSV no).",
       "example": "Color de celdas › clic en el costo de GAE · 177057 › «Renglón» › «Todos» › rojo → todo ese renglón queda en rojo para toda la compañía."
+    },
+    "colorFilter": {
+      "what": "Muestra solo los renglones que tengan celdas de los colores que elijas (los que pusiste en «Color de celdas», tuyos o de todos). El panel lista los colores en uso, con lo que significan y en cuántos renglones están, y «Sin color» para los renglones sin ninguna celda pintada. Eliges si buscar en cualquier columna o solo en una, marcas los colores y das «Aceptar»: se cuentan TODOS los renglones del registro, no solo los que se ven, y se combina con los demás filtros, la búsqueda, los totales y la descarga. Queda en la franja «Filtros activos» (con su ×), se quita con «Quitar todos» o «Limpiar», y se guarda en las búsquedas guardadas y las vistas. Solo filtra: no cambia ningún color ni dato, y no ves los colores personales de otras personas.",
+      "example": "Filtrar por color › marcas «Rojo — Por revisar» › Aceptar → solo ves los renglones con alguna celda en rojo; el total de abajo suma solo esos."
     },
     "regColorLegend": {
       "what": "Aquí escribes, si quieres, qué significa cada color (por ejemplo, rojo = «por revisar»). Lo que escribas en «Para mí» solo lo ves tú; lo de «Para todos» lo ve toda la compañía (se necesita la hoja «Dar color para todos»). Al pasar el cursor por una celda con color sale su significado. Los colores propios que sumaste con «Otro color» salen aquí y se pueden quitar de tu paleta.",

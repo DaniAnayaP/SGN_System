@@ -6491,7 +6491,9 @@ function serverFilterSpec(state) {
     });
     const r = {};
     state.columnRules.forEach((rule, key) => { if (isColumnRuleActive(rule)) r[key] = rule; });
-    return Object.keys(x).length ? { f, r, x } : { f, r };
+    const spec = Object.keys(x).length ? { f, r, x } : { f, r };
+    if (state.colorFilter) spec.c = state.colorFilter; // «Filtrar por color» (Registros): { k: [#hex…], n: «sin color», col: llave estable de la columna } (ver cleanColorFilter)
+    return spec;
 }
 function registerServerFilteredTable(tableId, opts) {
     const state = dataTableColumnState.get(tableId);
@@ -6504,7 +6506,7 @@ function otherColumnsSpec(state, key) {
     delete spec.f[key];
     delete spec.r[key];
     if (spec.x) { delete spec.x[key]; if (!Object.keys(spec.x).length) delete spec.x; }
-    return Object.keys(spec.f).length || Object.keys(spec.r).length || spec.x ? spec : null;
+    return Object.keys(spec.f).length || Object.keys(spec.r).length || spec.x || spec.c ? spec : null;
 }
 // Pide al servidor las listas que el menú de una columna necesita: la de TODOS sus valores (si no estaba) y, si hay filtros en otras columnas, la de los que quedan con ellos (sf.avail; se pide de nuevo cada vez que se abre el menú: los datos o la búsqueda de arriba pudieron cambiar).
 // Una columna con demasiados valores (sin lista) no la pide: ahí solo se busca escribiendo, y esa búsqueda ya manda los filtros de las demás. Si la petición falla se sigue con la lista completa.
@@ -6545,7 +6547,7 @@ function applyServerColumnFilters(tableId, state) {
     const key = JSON.stringify(spec);
     if (key !== sf.lastKey) {
         sf.lastKey = key;
-        const empty = !Object.keys(spec.f).length && !Object.keys(spec.r).length && !spec.x;
+        const empty = !Object.keys(spec.f).length && !Object.keys(spec.r).length && !spec.x && !spec.c;
         clearTimeout(sf.timer);
         sf.timer = setTimeout(() => sf.onChange(empty ? null : spec), empty ? 0 : 300); // quitar los filtros es de un toque; al escribir se espera a que termine
         sf.countStale = true; // la franja no dice cuántos renglones hasta que lleguen los nuevos (la pantalla avisa con refreshColumnFilterIndicators(tableId, { fresh: true }))
@@ -6697,6 +6699,7 @@ function clearAllColumnFilters(tableId) {
     state.columnRules.clear();
     state.panelDrafts?.clear();
     state.serverFilter?.excl.clear();
+    state.colorFilter = null;
     closeColumnFilterMenu();
     applyColumnValueFilters(tableId);
 }
@@ -6705,7 +6708,8 @@ function drawColumnFilterStrip(tableId, state, keys) {
     const wrapper = state.wrapper;
     if (!wrapper || !wrapper.classList.contains('data-table-wrapper')) return;
     let strip = wrapper.querySelector(':scope > .data-table-filterstrip');
-    if (!keys.length) { strip?.remove(); return; }
+    const colorInfo = state.colorFilter ? (colorFilterApis.get(tableId)?.describe?.(state.colorFilter) || { label: t('main.colorFilterLabel'), text: '' }) : null;
+    if (!keys.length && !colorInfo) { strip?.remove(); return; }
     if (!strip) {
         strip = document.createElement('div');
         strip.className = 'data-table-filterstrip';
@@ -6758,6 +6762,26 @@ function drawColumnFilterStrip(tableId, state, keys) {
         chip.append(name, value, remove);
         chips.appendChild(chip);
     });
+    if (colorInfo) {
+        const chip = document.createElement('span');
+        chip.className = 'data-table-fchip data-table-fchip-color';
+        chip.dataset.helpKey = 'filterStripChip';
+        chip.title = `${colorInfo.label}: ${colorInfo.text}`;
+        const name = document.createElement('small');
+        name.textContent = colorInfo.label;
+        const value = document.createElement('b');
+        value.textContent = colorInfo.text;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'data-table-fchip-x';
+        remove.dataset.helpKey = 'filterStripRemove';
+        remove.textContent = '×';
+        remove.title = t('main.filterStripRemove', { label: colorInfo.label });
+        remove.setAttribute('aria-label', t('main.filterStripRemove', { label: colorInfo.label }));
+        remove.addEventListener('click', () => setTableColorFilter(tableId, null));
+        chip.append(name, value, remove);
+        chips.appendChild(chip);
+    }
     strip.appendChild(chips);
     const clear = document.createElement('button');
     clear.type = 'button';
@@ -6782,6 +6806,8 @@ function refreshColumnFilterIndicators(tableId, opts) {
     });
     drawColumnFilterStrip(tableId, state, keys);
     const zoom = state.wrapper?.previousElementSibling;
+    const colorBtn = zoom?.querySelector?.(':scope > [data-col-action="color-filter"]');
+    if (colorBtn) { colorBtn.classList.toggle('active', !!state.colorFilter); colorBtn.setAttribute('aria-pressed', state.colorFilter ? 'true' : 'false'); }
     if (zoom?.classList?.contains('data-table-zoom')) refreshToolbarDots(zoom);
 }
 
@@ -8645,6 +8671,62 @@ function ensureCellColorButton(tableId) {
     btn.addEventListener('click', (event) => { event.stopPropagation(); const current = cellColorApis.get(tableId); if (current && current.open) current.open(btn); });
     zoom.appendChild(btn);
     groupDataTableToolbar(zoom);
+}
+
+// ---- «Filtrar por color» (Daniel, 2026-12-10, Registros): un icono en Búsqueda y un filtro más del servidor ----
+// El panel, qué colores hay y el texto del botón de la franja son de cada pantalla (Registros Información); aquí solo viven el icono, el filtro (state.colorFilter, que viaja con los de columna como spec.c) y su paso
+// por la franja «Filtros activos», «Quitar todos»/«Limpiar», las búsquedas guardadas, las vistas ★ y «Actualizar». La pantalla se registra con
+// registerColorFilter(tabla, { open(botón), describe(filtro) → { label, text } }) y el icono sale solo si la persona tiene algún otro icono de Búsqueda (va atado a ese grupo: sin Búsqueda no hay filtro por color).
+// Un filtro por color es { k: ['#rrggbb', …], n: true (renglones sin color), col: llave estable de la columna (sin ella, cualquier columna) }.
+const colorFilterApis = new Map();
+function cleanColorFilter(spec) {
+    if (!spec || typeof spec !== 'object') return null;
+    const k = Array.isArray(spec.k) ? spec.k.filter((h) => typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h)).map((h) => h.toLowerCase()) : [];
+    const n = spec.n === true || spec.n === 1;
+    if (!k.length && !n) return null;
+    const out = { k: [...new Set(k)] };
+    if (n) out.n = true;
+    if (typeof spec.col === 'string' && spec.col) out.col = spec.col;
+    return out;
+}
+function getTableColorFilter(tableId) {
+    const filter = dataTableColumnState.get(tableId)?.colorFilter;
+    return filter ? { ...filter, k: [...filter.k] } : null;
+}
+// Pone (o quita, con null) el filtro por color y vuelve a pedir los renglones al servidor.
+function setTableColorFilter(tableId, spec) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state) return;
+    state.colorFilter = cleanColorFilter(spec);
+    applyColumnValueFilters(tableId);
+}
+function registerColorFilter(tableId, api) {
+    if (api) colorFilterApis.set(tableId, api); else colorFilterApis.delete(tableId);
+    ensureColorFilterButton(tableId);
+}
+function ensureColorFilterButton(tableId) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state || state.external) return;
+    const zoom = state.wrapper.previousElementSibling;
+    if (!zoom?.classList?.contains('data-table-zoom')) return;
+    const api = colorFilterApis.get(tableId);
+    const hasSearch = Array.from(zoom.children).some((node) => { const action = toolbarActionOf(node); const meta = TOOLBAR_ICONS[action]; return meta && meta[0] === 'search' && action !== 'color-filter'; });
+    let btn = zoom.querySelector(':scope > [data-col-action="color-filter"]');
+    if (!api || !hasSearch) { if (btn) { btn.remove(); groupDataTableToolbar(zoom); } return; }
+    if (btn) return;
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'data-table-zoom-btn';
+    btn.dataset.colAction = 'color-filter';
+    btn.dataset.helpKey = 'colorFilter';
+    btn.setAttribute('aria-label', t('main.colorFilterBtn'));
+    btn.title = t('main.colorFilterBtn');
+    btn.innerHTML = '<i class="bx bx-color" aria-hidden="true"></i>';
+    btn.addEventListener('click', (event) => { event.stopPropagation(); const current = colorFilterApis.get(tableId); if (current && current.open) current.open(btn); });
+    zoom.appendChild(btn);
+    groupDataTableToolbar(zoom);
+    btn.classList.toggle('active', !!state.colorFilter);
+    btn.setAttribute('aria-pressed', state.colorFilter ? 'true' : 'false');
 }
 
 function wireModalDismiss(overlay, onClose) {
@@ -10725,7 +10807,10 @@ function normalizeSavedFilter(filter) {
             : ['text', rule.mode || 'contains', String(rule.text).trim().toLowerCase()]])
         .sort(([a], [b]) => a.localeCompare(b));
     // Sin reglas queda la misma firma de antes: lo ya aplicado no se pierde.
-    return JSON.stringify(rules.length ? [fields, columns, rules] : [fields, columns]);
+    const signature = rules.length ? [fields, columns, rules] : [fields, columns];
+    const color = cleanColorFilter(filter?.colorFilter);
+    if (color) signature.push(['color', [...color.k].sort(), !!color.n, color.col || '']);
+    return JSON.stringify(signature);
 }
 
 function activeSearchStorageKey(tableId) {
@@ -10788,6 +10873,7 @@ function resetTableFilters(tableId) {
         state.columnFilters.clear();
         state.columnRules.clear();
         state.panelDrafts?.clear();
+        state.colorFilter = null;
         applyColumnValueFilters(tableId);
         getHeaderRow(state.table).querySelectorAll('th.data-table-col-filter-active')
             .forEach((th) => th.classList.remove('data-table-col-filter-active'));
@@ -10822,6 +10908,8 @@ function summarizeSavedSearch(tableId, filter) {
     });
     const panelCount = Object.values(filter?.fields || {}).filter((v) => v !== '' && v != null).length;
     if (panelCount) parts.push(t('main.savedSearchPanelFilters', { count: String(panelCount) }));
+    const colorSaved = cleanColorFilter(filter?.colorFilter);
+    if (colorSaved) { const info = colorFilterApis.get(tableId)?.describe?.(colorSaved); parts.push(info ? `${info.label}: ${info.text}` : t('main.colorFilterLabel')); }
     return parts.join(' · ');
 }
 
@@ -11908,7 +11996,8 @@ function collectCurrentFilterSnapshot(tableId) {
     dataTableColumnState.get(tableId)?.columnFilters.forEach((set, key) => { columnFilters[key] = [...set]; });
     const columnRules = {};
     dataTableColumnState.get(tableId)?.columnRules.forEach((rule, key) => { columnRules[key] = { ...rule }; });
-    return { fields, columnFilters, columnRules };
+    const colorFilter = dataTableColumnState.get(tableId)?.colorFilter;
+    return colorFilter ? { fields, columnFilters, columnRules, colorFilter: { ...colorFilter, k: [...colorFilter.k] } } : { fields, columnFilters, columnRules }; // sin filtro por color queda igual que siempre (la firma de lo ya guardado no cambia)
 }
 
 // Una pantalla que se vuelve a abrir sola (el botón «Actualizar» del Análisis recarga la página para armar todo con los datos de hoy) NO debe borrar los filtros por columna que la persona tenía puestos
@@ -11924,10 +12013,10 @@ function stashTableFilters(tableId, scope, extra) {
         const snap = collectCurrentFilterSnapshot(tableId);
         const excl = {};
         state.serverFilter?.excl.forEach((list, col) => { excl[col] = [...list]; }); // una columna con muchas casillas marcadas viaja como «todo menos estas»
-        const hasFilters = Object.keys(snap.columnFilters).length || Object.keys(snap.columnRules).length;
+        const hasFilters = Object.keys(snap.columnFilters).length || Object.keys(snap.columnRules).length || snap.colorFilter;
         const hasExtra = !!extra && Object.values(extra).some(Boolean);
         if (!hasFilters && !hasExtra) { sessionStorage.removeItem(key); return; }
-        sessionStorage.setItem(key, JSON.stringify({ columnFilters: snap.columnFilters, columnRules: snap.columnRules, excl, extra: extra || {}, at: Date.now() }));
+        sessionStorage.setItem(key, JSON.stringify({ columnFilters: snap.columnFilters, columnRules: snap.columnRules, colorFilter: snap.colorFilter || null, excl, extra: extra || {}, at: Date.now() }));
     } catch { /* sin almacenamiento: la pantalla abre sin los filtros */ }
 }
 function takeStashedTableFilters(tableId, scope) {
@@ -11946,13 +12035,14 @@ function restoreStashedTableFilters(tableId, snap) {
     if (!state || !snap) return;
     const sf = state.serverFilter;
     Object.entries(snap.excl || {}).forEach(([col, list]) => { if (sf && Array.isArray(list)) sf.excl.set(col, list); });
+    state.colorFilter = cleanColorFilter(snap.colorFilter); // «Filtrar por color» también se conserva al «Actualizar»
     setTableColumnFilters(tableId, snap.columnFilters, snap.columnRules);
     if (!sf) return;
     clearTimeout(sf.timer);
     const spec = serverFilterSpec(state);
     sf.lastKey = JSON.stringify(spec);
     sf.countStale = true;
-    if (Object.keys(spec.f).length || Object.keys(spec.r).length || spec.x) sf.onChange(spec);
+    if (Object.keys(spec.f).length || Object.keys(spec.r).length || spec.x || spec.c) sf.onChange(spec);
 }
 
 // Replays a saved snapshot: sets each .filter-bar field by id (skipping
@@ -11978,6 +12068,7 @@ function applySavedSearch(tableId, search) {
     }
     const state = dataTableColumnState.get(tableId);
     if (state) {
+        state.colorFilter = cleanColorFilter(search.filter?.colorFilter); // una búsqueda guardada parte de cero: sin color si no lo trae
         setTableColumnFilters(tableId, search.filter?.columnFilters, search.filter?.columnRules);
         if (usesPanel) state.wrapper?.previousElementSibling?.querySelector('[data-col-action="filter"]')?.setAttribute('aria-expanded', 'true');
         if (usesPanel) renderPanelColumnFilters(tableId);
@@ -12902,7 +12993,7 @@ function buildLegendIconRow(iconHtml, name, desc) {
 const TOOLBAR_GROUPS = ['design', 'search', 'general'];
 const TOOLBAR_ICONS = {
     'zoom-out': ['design', 'zoomOut'], 'zoom-in': ['design', 'zoomIn'], 'width-min': ['design', 'widthMinBtn'], 'width-fit': ['design', 'widthFitBtn'], look: ['design', 'lookBtn'], columns: ['design', 'columnsEditor'], 'saved-layout': ['design', 'savedLayout'], bands: ['design', 'bandsToggle'], 'collapse-all': ['design', 'collapseGroups'], 'focus-cell': ['design', 'focusCell'], 'cell-color': ['design', 'cellColor'],
-    filter: ['search', 'filterToggle'], 'filter-clear': ['search', 'filterClear'], 'saved-search': ['search', 'savedSearch'],
+    filter: ['search', 'filterToggle'], 'color-filter': ['search', 'colorFilter'], 'filter-clear': ['search', 'filterClear'], 'saved-search': ['search', 'savedSearch'],
     history: ['general', 'changeHistory'], legend: ['general', 'columnLegend'], 'field-rules': ['general', 'fieldRules'], download: ['general', 'download'], 'download-preset': ['general', 'downloadPreset'],
 };
 const TOOLBAR_WORD_CLASS = 'data-table-zoom-word';
@@ -13020,7 +13111,7 @@ function toolbarGroupActive(zoom, group) {
 }
 function refreshToolbarDots(zoom) {
     zoom.querySelectorAll(`:scope > .${TOOLBAR_WORD_CLASS}`).forEach((word) => {
-        const on = toolbarGroupActive(zoom, word.dataset.group);
+        const on = toolbarGroupActive(zoom, word.dataset.group) || (word.dataset.group === 'search' && !!dataTableColumnState.get(toolbarTableIdOf(zoom))?.colorFilter);
         if (word.classList.contains('has-active') !== on) word.classList.toggle('has-active', on);
         if (word.dataset.group === 'search') syncToolbarFilterCount(zoom, word);
     });
@@ -13029,7 +13120,7 @@ function refreshToolbarDots(zoom) {
 function syncToolbarFilterCount(zoom, word) {
     const tableId = toolbarTableIdOf(zoom);
     const state = tableId ? dataTableColumnState.get(tableId) : null;
-    const count = state && state.table ? activeColumnFilters(state).length : 0;
+    const count = state && state.table ? activeColumnFilters(state).length + (state.colorFilter ? 1 : 0) : 0;
     if (count) {
         word.dataset.filterCount = String(count);
         word.title = t(count === 1 ? 'main.filterBadgeOne' : 'main.filterBadgeMany', { count: String(count) });
@@ -13416,6 +13507,7 @@ function renderDataTableColumnControls() {
                             colState.columnFilters.clear();
                             colState.columnRules.clear();
                             colState.panelDrafts?.clear();
+                            colState.colorFilter = null; // «Filtrar por color» también se limpia con este botón
                             applyColumnValueFilters(colTableId);
                             getHeaderRow(colState.table).querySelectorAll('th.data-table-col-filter-active')
                                 .forEach((th) => th.classList.remove('data-table-col-filter-active'));
@@ -21316,6 +21408,9 @@ window.Dashboard = {
     renderTableRowsInChunks,
     registerPartialTable,
     registerCellColor,
+    registerColorFilter,
+    getTableColorFilter,
+    setTableColorFilter,
     registerServerFilteredTable,
     refreshColumnFilterIndicators,
     registerOriginalLayout,
