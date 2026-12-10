@@ -6091,6 +6091,37 @@
     "anErr_AN_SHARE_TARGET": "A person or position no longer exists. Open the window again.",
     "anErr_AN_SHARE_LIMIT": "You can choose up to {users} people and {positions} positions. For more people, choose a position.",
     "anArea": "Area",
+    "colAnExplicarAuth": "Explain the analysis",
+    "anExplainOpen": "Explain this analysis: build a presentation of how it works",
+    "anExplainTitle": "Explain “{name}”",
+    "anExplainIntro": "Builds a PowerPoint presentation that explains how this analysis works: where its data comes from, what each column brings and how each formula and criterion is calculated. With a real row, the presentation walks through each calculation with its numbers.",
+    "anExplainWhatHow": "How it works",
+    "anExplainPptx": "PowerPoint presentation with the script in the notes",
+    "anExplainLive": "with today’s data (Live)",
+    "anExplainVersion": "from version v{v}",
+    "anExplainRow": "Example row",
+    "anExplainRowPh": "Part of its key, for example a code (empty = picks one by itself)",
+    "anExplainRowHint": "Only rows you already see on your screen are used.",
+    "anExplainHideMoney": "Hide costs and peso values",
+    "anExplainHideMoneyHint": "Money columns show as “hidden” and anything calculated from them shows no numbers either.",
+    "anExplainAlias": "Change sites and codes to example names",
+    "anExplainAliasHint": "So it can be shown outside the company without real names.",
+    "anExplainLang": "Presentation language",
+    "anExplainPurpose": "What it is for (optional)",
+    "anExplainPurposePh": "For example: decide what is surplus at one site to send to another.",
+    "anExplainPurposeHint": "Two lines at most; it goes on its own slide.",
+    "anExplainReading": "Reading example (optional)",
+    "anExplainReadingPh": "For example: if “Days of inventory” says 12, it covers 12 days of consumption.",
+    "anExplainReadingHint": "One sentence that helps read the result; it goes on the last slide.",
+    "anExplainGo": "Build presentation",
+    "anExplainBuilding": "Building the presentation…",
+    "anExplainDone": "Presentation ready: “{file}” ({n} slides).",
+    "anExplainErr_EXPLAIN_ROW_NOT_FOUND": "I could not find that row in the analysis. Type part of its key (for example the code) or leave it empty to pick one automatically.",
+    "anExplainErr_EXPLAIN_BUSY": "An explanation is already being built. Wait for it to finish.",
+    "anExplainErr_EXPLAIN_FAILED": "The presentation could not be built. Try again; if it keeps failing, tell support.",
+    "anExplainErr_EXPLAIN_RATE": "Too many presentations in a row. Wait a few minutes.",
+    "anExplainErr_AN_FORBIDDEN": "You do not have permission to explain this analysis.",
+    "anExplainErr_AN_NOT_FOUND": "That analysis no longer exists.",
     "anAreaOpen": "Change area: move the analysis to Centralized or to Specific",
     "anAreaTitle": "Change the area of «{name}»",
     "anAreaCurrent": "Current",
@@ -19260,6 +19291,42 @@
     "analisis_shareSave": {
       "what": "Saves who it is shared with. Whoever is removed stops seeing it in their menu from that moment and the change is kept in the analysis change history.",
       "example": "you remove Luis and Luis no longer sees the analysis in his menu."
+    },
+    "anExplainBtn": {
+      "what": "Opens the window to build a PowerPoint presentation that explains how this analysis works: where the data comes from, what each column brings and how each formula and criterion is calculated. You only see it if you have the “Explain the analysis” leaf in your tree.",
+      "example": "you build the presentation of “Stock Distribution between Sites” to show it to the purchasing team."
+    },
+    "analisis_explainWhat": {
+      "what": "What will be built: the “How it works” presentation, with today’s data or with the version you have open. It carries the script of what would be said in the notes of each slide.",
+      "example": "with “Live” open, the presentation uses today’s data; with “v3”, that saved copy’s."
+    },
+    "analisis_explainRow": {
+      "what": "The real row the presentation walks through calculation by calculation. Type part of its key (a code, a site…); if you leave it empty it picks one with all its calculations done. Only rows you already see on your screen are used.",
+      "example": "you type “174417” and the presentation explains how that code is calculated in each column."
+    },
+    "analisis_explainMoney": {
+      "what": "Replaces costs and peso values with “hidden” across the presentation, and also whatever is calculated from them. It comes checked so money is not shown by accident.",
+      "example": "“Global value” shows as “hidden” instead of 1,284,300."
+    },
+    "analisis_explainAlias": {
+      "what": "Replaces the example row’s codes and sites with example names (“Site A”, “Item 1”). It comes checked so the presentation can be shown outside the company.",
+      "example": "“GAE” shows as “Site A” and code 174417 as “Item 1”."
+    },
+    "analisis_explainLang": {
+      "what": "The language the presentation and its script are built in. It starts with your screen’s language.",
+      "example": "you pick English and the slides, the calculations and the notes come out in English."
+    },
+    "analisis_explainPurpose": {
+      "what": "Two lines saying what the analysis is for; they go on their own slide after the cover. If you leave it empty that slide is not added.",
+      "example": "“Decide what is surplus at one site to send to another before buying”."
+    },
+    "analisis_explainReading": {
+      "what": "One sentence to read the result; it goes on the last slide. If you leave it empty that slide is not added.",
+      "example": "“If “Days of inventory” says 12, it covers 12 days of consumption”."
+    },
+    "analisis_explainGo": {
+      "what": "Builds the presentation and downloads it to your computer. If there is a lot to explain it takes a few seconds. Nothing is saved in the system.",
+      "example": "you click, wait a few seconds and “Stock Distribution between Sites - How it works.pptx” downloads."
     },
     "anAreaBtn": {
       "what": "Opens the window to move this analysis from Centralized to Specific or back. Before saving it tells you how many people will see something different (would see less, would see more) and asks you to confirm. The change is kept in the change history. Only whoever created the analysis and the administrators can do it.",

@@ -945,4 +945,4 @@ function applyAdded(added, baseColumns, rows) {
     });
 }
 
-module.exports = { SELECT_COLORS, MAX_OPTIONS, normalizeOptions, normalizeExpr, exprIsText, MAX_EXPR_CONDS, runExpr, formulaOfExpr, MAX_ADDED, MAX_STEPS, MAX_RULES, MAX_BLOCKS, MAX_PIECES, BLOCK_FNS, normalizePieces, piecesOf, normalizeClassColor, normalizeAdded, columnLetter, formulaOfSteps, formulaOfCriterion, formulaOfBlock, runSteps, runCriterion, runBlock, makeContext, addedColumnDefs, applyAdded, addedKey };
+module.exports = { SELECT_COLORS, MAX_OPTIONS, normalizeOptions, normalizeExpr, exprIsText, MAX_EXPR_CONDS, runExpr, formulaOfExpr, MAX_ADDED, MAX_STEPS, MAX_RULES, MAX_BLOCKS, MAX_PIECES, BLOCK_FNS, normalizePieces, piecesOf, normalizeClassColor, normalizeAdded, columnLetter, formulaOfSteps, formulaOfCriterion, formulaOfBlock, runSteps, runCriterion, runBlock, makeContext, addedColumnDefs, applyAdded, addedKey, testCond };

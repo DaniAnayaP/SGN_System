@@ -111,7 +111,7 @@ async function load() {
     if (!res.ok) throw new Error('load failed');
     const body = await res.json();
     st.analysis = body.analysis; st.registries = body.registries || []; st.extractions = body.extractions || []; st.dataUpdatedAt = body.dataUpdatedAt || '';
-    st.canCreate = !!body.canCreate; st.canExtract = !!body.canExtract; st.canAnnul = !!body.canAnnul; st.canComment = !!body.canComment; st.canTotals = !!body.canTotals;
+    st.canCreate = !!body.canCreate; st.canExtract = !!body.canExtract; st.canAnnul = !!body.canAnnul; st.canComment = !!body.canComment; st.canTotals = !!body.canTotals; st.canExplain = !!body.canExplain;
     st.design = JSON.parse(JSON.stringify(st.analysis.design));
     restoreWork(); // los cambios de columnas que quedaron sin aplicar en esta pestaña
     try { st.sources = (await window.AnalysisKit.loadSources()).registries || []; } catch { st.sources = []; }
@@ -138,8 +138,10 @@ function renderHead() {
     const sharePill = st.analysis.area === 'especifico' && st.analysis.shareMode === 'personas' && window.AnCompartir ? `<span class="reg-pill an-keypill an-share-pill" title="${esc(t('main.anCompartir'))}" data-help-key="anShareBtn"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(window.AnCompartir.seesText(st.analysis))}</span>` : '';
     // «Cambiar de área» (pieza 5): solo para quien creó el análisis o un administrador; abre AnCambiarArea.js (avisa a cuántas personas les cambia lo que ven antes de guardar).
     const areaBtn = st.analysis.canChangeArea && window.AnCambiarArea && window.AnCompartir ? `<button type="button" class="admin-icon-btn an-area-btn" data-an-area aria-label="${esc(t('main.anAreaOpen'))}" title="${esc(t('main.anAreaOpen'))}" data-help-key="anAreaBtn"><i class="bx bx-transfer" aria-hidden="true"></i></button>` : '';
+    // «Explicar» (Daniel, 2026-12-10, pieza 2.1): arma la presentación de «Cómo funciona» del análisis; solo con la hoja «Explicar el análisis» del árbol (apagada por omisión); abre AnExplicar.js.
+    const explainBtn = st.canExplain && window.AnExplicar ? `<button type="button" class="admin-icon-btn an-explain-btn" data-an-explain aria-label="${esc(t('main.anExplainOpen'))}" title="${esc(t('main.anExplainOpen'))}" data-help-key="anExplainBtn"><i class="bx bx-slideshow" aria-hidden="true"></i></button>` : '';
     head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>${renameBtn}${keyPill}${multiPill}
-        <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate && !isListAn() ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}${sysBtn}${shareBtn}${areaBtn}${sharePill}<span class="an-list-count" id="an-list-count" data-help-key="anLlCount"></span><span class="an-file-info" id="an-file-info"></span>`;
+        <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate && !isListAn() ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}${sysBtn}${shareBtn}${areaBtn}${explainBtn}${sharePill}<span class="an-list-count" id="an-list-count" data-help-key="anLlCount"></span><span class="an-file-info" id="an-file-info"></span>`;
     const sel = head.querySelector('#an-view');
     if (sel) sel.addEventListener('change', () => { location.href = `CmAnalisis.html?id=${st.id}&v=${sel.value}&tab=file`; });
     const rename = head.querySelector('[data-an-rename]');

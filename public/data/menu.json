@@ -716,7 +716,8 @@
                 { "id": "colAnExtraerAuth", "labelKey": "main.colAnExtraerAuth", "permissionOnly": true },
                 { "id": "colAnAnularAuth", "labelKey": "main.colAnAnularAuth", "permissionOnly": true },
                 { "id": "colAnComentarAuth", "labelKey": "main.colAnComentarAuth", "permissionOnly": true },
-                { "id": "colAnTotalesAuth", "labelKey": "main.colAnTotalesAuth", "permissionOnly": true }
+                { "id": "colAnTotalesAuth", "labelKey": "main.colAnTotalesAuth", "permissionOnly": true },
+                { "id": "colAnExplicarAuth", "labelKey": "main.colAnExplicarAuth", "permissionOnly": true }
               ]
             }
           ],

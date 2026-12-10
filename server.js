@@ -8841,7 +8841,7 @@ const AN_TABLE = 'analisis';
 // Las dos áreas de Análisis (Daniel, 2026-12-07): Centralizado = cada persona ve lo de sus sitios y centros de costos; Específico = se comparte con quien elija el creador. Aquí solo se GUARDA (pieza 2); el recorte y la lista de personas llegan en las piezas 3 y 4.
 const AN_AREAS = ['centralizado', 'especifico'];
 const AN_EXT_TABLE = 'analisis-extracciones';
-const AN_COLS = { create: 'colAnCrearAuth', extract: 'colAnExtraerAuth', annul: 'colAnAnularAuth', comment: 'colAnComentarAuth', totals: 'colAnTotalesAuth' };
+const AN_COLS = { create: 'colAnCrearAuth', extract: 'colAnExtraerAuth', annul: 'colAnAnularAuth', comment: 'colAnComentarAuth', totals: 'colAnTotalesAuth', explain: 'colAnExplicarAuth' };
 const AN_MESSAGES = {
     AN_NAME_REQUIRED: 'Ponle un nombre al análisis.', AN_NAME_TAKEN: 'Ya hay un análisis con ese nombre.', DESIGN_REGISTRIES: 'Elige al menos un registro.', DESIGN_COLUMN_REGISTRY: 'Una columna usa un registro que el análisis no tiene.',
     DESIGN_COLUMN_PERIODS: 'Cada columna consultada necesita al menos un periodo.', AN_NO_COLUMNS: 'Agrega al menos una columna consultada antes de extraer.', AN_EMPTY: 'Con este diseño no sale ningún renglón: revisa los periodos y los filtros.',
@@ -8862,6 +8862,10 @@ const AN_MESSAGES = {
     AN_REL_MISSING: 'El análisis de donde se trae esta columna ya no existe (o esa versión ya no está vigente).', AN_REL_SELF: 'Un análisis no puede traer columnas de sí mismo.', AN_REL_CYCLE: 'Esa columna daría una vuelta: el otro análisis ya usa, directo o por medio de otro, a este.', AN_REL_DEPTH: 'Se pueden encadenar hasta 3 análisis (uno que usa a otro que usa a otro). Con esa columna la cadena pasaría de 3.', AN_REL_BROKEN: 'El análisis de donde se trae esta columna tiene un problema. Ábrelo para ver cuál.',
 };
 const anExtracting = new Set();
+Object.assign(AN_MESSAGES, {
+    EXPLAIN_ROW_NOT_FOUND: 'No encontré ese renglón en el análisis. Escribe parte de su llave (por ejemplo el código) o déjalo vacío para que elija uno solo.', EXPLAIN_BUSY: 'Ya se está armando una explicación. Espera a que termine.',
+    EXPLAIN_FAILED: 'No se pudo armar la explicación. Intenta de nuevo; si sigue igual, avisa a soporte.',
+});
 const analysisAdded = require('./analysisAdded');
 const analysisSources = require('./analysisSources');
 const analysisUsage = require('./analysisUsage');
@@ -8879,7 +8883,7 @@ analysisSources.startBackground();
 function anAbilities(req) {
     const admin = !!req.user.isClientAdmin;
     const grants = admin ? null : getUserEffectiveGrants(req.user.sub);
-    return { canCreate: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.create), canExtract: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.extract), canAnnul: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.annul), canComment: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.comment), canTotals: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.totals) };
+    return { canCreate: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.create), canExtract: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.extract), canAnnul: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.annul), canComment: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.comment), canTotals: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.totals), canExplain: admin || canCreateColumn(grants, AN_TABLE, AN_COLS.explain) };
 }
 // Cualquier registro sirve para un análisis (mensual, diario o de tabla libre); el diseño anterior solo usa los mensuales y diarios.
 const anRegistryKeys = (req) => regClientRegistries(req.user.clientId, req.user.isTestAccount).map((r) => r.key);
@@ -10175,6 +10179,91 @@ app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, (req, 
 // aquí se revisa y se escribe el Excel (analysisExcel.js): números como números con su formato real de Excel, estilos de celdas y encabezados.
 // Con `full: true` la pantalla NO manda los renglones: pide TODO el análisis (los renglones que trae la pantalla son solo los primeros 5,000 de En vivo o 2,000 de una versión): el servidor lo arma de nuevo con lo de hoy
 // (En vivo) o lo guardado (una versión), con las columnas que se ven (keys, en su orden) y la búsqueda de arriba (text); cada columna con su formato. SIN tope de renglones (si pasan de lo que cabe en una hoja de Excel, siguen en otra).
+// «Explicar este análisis» (Daniel, 2026-12-10, «Sí a las recomendaciones», pieza 2): arma la presentación de PowerPoint de «Cómo funciona» a partir de lo que el sistema ya guarda del análisis (archivos, columnas, fórmulas, criterios) y,
+// si se pide, de un renglón real con cada cuenta. Lo que se explica es lo que la persona ya ve en pantalla: el renglón de ejemplo sale por anSource (con el recorte de sitios de un Centralizado), así que nunca muestra algo que no podría ver.
+// Del botón «Explicar el análisis» del árbol (colAnExplicarAuth, apagado por omisión). Nada se guarda: la presentación sale directo.
+const analysisExplain = require('./analysisExplain');
+const analysisPptx = require('./analysisPptx');
+const EN_LABELS = require('./public/i18n/en.json');
+const anExplaining = new Set(); // quién está armando una explicación ahora (una a la vez por persona)
+const anExplainLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => `anexplain:${req.user ? req.user.sub : 'anon'}`, message: { code: 'EXPLAIN_RATE', message: 'Demasiadas explicaciones seguidas. Espera unos minutos.' } });
+const dictLabel = (dict, key) => { const v = String(key || '').split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), dict); return typeof v === 'string' ? v : ''; };
+// el nombre de cada archivo (registro, lista propia u otro análisis) en el idioma de la presentación
+function anExplainRegistryName(req, lang) {
+    const { clientId, isTestAccount } = req.user;
+    const byKey = new Map(regClientRegistries(clientId, isTestAccount).map((r) => [r.key, r]));
+    return (key) => {
+        if (key === analysisList.LIST_KEY) return lang === 'en' ? 'List' : 'Lista';
+        if (analysisLinks.isKey(key)) { const p = analysisLinks.parseKey(key); const a = p ? getAnalysis(p.id, clientId, isTestAccount) : null; return a ? a.name : String(key); }
+        const r = byKey.get(key);
+        return r ? (r.name || dictLabel(lang === 'en' ? EN_LABELS : ES_LABELS, r.nameKey) || String(key)) : String(key);
+    };
+}
+// el nombre de cada columna de un archivo (para decir «trae Existencia» y no su clave); de otro análisis, los nombres de sus columnas
+function anExplainFileColumns(req, lang) {
+    const { clientId, isTestAccount } = req.user;
+    const byKey = new Map(regClientRegistries(clientId, isTestAccount).map((r) => [r.key, r]));
+    const labelsOf = (regKey) => { const reg = byKey.get(regKey); if (!reg) return null; try { return new Map(analysisSources.describe(clientId, isTestAccount, reg, lang).map((c) => [c.key, c.label])); } catch (err) { return null; } };
+    return (key) => {
+        if (analysisLinks.isKey(key)) {
+            const p = analysisLinks.parseKey(key);
+            const origin = p ? getAnalysis(p.id, clientId, isTestAccount) : null;
+            const d = origin && origin.design;
+            if (!d) return null;
+            const out = new Map();
+            const baseLabels = d.baseRegistry && d.baseRegistry !== analysisList.LIST_KEY ? labelsOf(d.baseRegistry) : null;
+            (d.base || []).forEach((b) => { const l = b.label || (baseLabels && baseLabels.get(b.col)); if (l) out.set(`ref_${b.col}`, l); });
+            (d.columns || d.consulted || []).forEach((c) => { if (c.label) out.set(`c_${c.id}`, c.label); });
+            (d.added || []).forEach((a) => { if (a.name) out.set(`a_${a.id}`, a.name); });
+            return out;
+        }
+        return labelsOf(key);
+    };
+}
+// el renglón del ejemplo: uno con todas las cuentas hechas (sin celdas vacías en lo que se calcula); si ninguno, el primero
+function anExplainPickRow(columns, rows) {
+    if (!rows.length) return null;
+    const calc = columns.map((c, i) => (c.group === 'added' && ['op', 'criterion', 'block'].includes(c.kind) ? i : -1)).filter((i) => i >= 0);
+    const full = rows.find((r) => calc.every((i) => r[i] !== null && r[i] !== undefined && r[i] !== ''));
+    return full || rows[0];
+}
+app.post('/api/business/manual-analyses/:id/explain', requireAuth, anExplainLimiter, async (req, res) => {
+    const analysis = anLoad(req, res);
+    if (!analysis) return;
+    if (!anAbilities(req).canExplain) return anForbidden(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const lang = body.lang === 'en' ? 'en' : 'es';
+    const eid = Number(body.v) || 0;
+    const rowText = String(body.rowText || '').trim().slice(0, 120);
+    const lockKey = String(req.user.sub);
+    if (anExplaining.has(lockKey)) return anFail(res, 'EXPLAIN_BUSY', 409);
+    anExplaining.add(lockKey);
+    try {
+        const src = anSource(req, res, analysis, eid, { text: rowText, reuse: true });
+        if (!src) return;
+        const run = anRun(src, anQ({ lang }), { limit: 300 });
+        if (run.error) return anFail(res, run.error);
+        const shown = run.shown;
+        if (rowText && !shown.rows.length) return anFail(res, 'EXPLAIN_ROW_NOT_FOUND', 404);
+        const rowsCount = eid ? (src.extraction && Number.isInteger(src.extraction.rowsCount) ? src.extraction.rowsCount : null) : (src.built && src.built.rows ? src.built.rows.length : null);
+        const client = getClientById(req.user.clientId);
+        const model = analysisExplain.buildModel({
+            lang, analysis: { id: analysis.id, name: analysis.name, area: analysis.area, design: src.analysis.design || analysis.design }, columns: shown.columns, row: anExplainPickRow(shown.columns, shown.rows), rowsCount,
+            registryName: anExplainRegistryName(req, lang), fileColumns: anExplainFileColumns(req, lang), clientName: client ? client.company_name : '',
+            version: eid && src.extraction ? { live: false, version: src.extraction.version } : { live: true },
+            options: { purpose: body.purpose, reading: body.reading, hideMoney: body.hideMoney === true, alias: body.alias === true },
+        });
+        const { buffer, slides } = await analysisPptx.buildPptx(model);
+        const fileName = `${analysis.name} - ${lang === 'en' ? 'How it works' : 'Cómo funciona'}.pptx`.replace(/[\\/:*?"<>|]/g, ' ');
+        res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'Content-Disposition': buildContentDisposition(fileName), 'Cache-Control': 'no-store', 'X-Explain-Slides': String(slides), 'Access-Control-Expose-Headers': 'X-Explain-Slides, Content-Disposition' });
+        res.send(buffer);
+    } catch (err) {
+        console.error('Análisis: la explicación falló:', err);
+        if (!res.headersSent) anFail(res, 'EXPLAIN_FAILED', 500);
+    } finally {
+        anExplaining.delete(lockKey);
+    }
+});
 app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;

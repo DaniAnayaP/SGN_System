@@ -6090,6 +6090,37 @@
     "anErr_AN_SHARE_TARGET": "Hay una persona o un puesto que ya no existe. Abre la ventana de nuevo.",
     "anErr_AN_SHARE_LIMIT": "Se pueden elegir hasta {users} personas y {positions} puestos. Para más gente, elige un puesto.",
     "anArea": "Área",
+    "colAnExplicarAuth": "Explicar el análisis",
+    "anExplainOpen": "Explicar este análisis: armar una presentación de cómo funciona",
+    "anExplainTitle": "Explicar «{name}»",
+    "anExplainIntro": "Arma una presentación de PowerPoint que explica cómo funciona este análisis: de dónde salen sus datos, qué trae cada columna y cómo se calcula cada fórmula y cada criterio. Con un renglón real, la presentación recorre cada cuenta con sus números.",
+    "anExplainWhatHow": "Cómo funciona",
+    "anExplainPptx": "Presentación de PowerPoint con el guion en las notas",
+    "anExplainLive": "con los datos de hoy (En vivo)",
+    "anExplainVersion": "de la versión v{v}",
+    "anExplainRow": "Renglón de ejemplo",
+    "anExplainRowPh": "Parte de su llave, por ejemplo un código (vacío = elige uno solo)",
+    "anExplainRowHint": "Solo se usan renglones que ya ves en tu pantalla.",
+    "anExplainHideMoney": "Ocultar costos y valores en pesos",
+    "anExplainHideMoneyHint": "Las columnas de dinero salen como «oculto» y lo que se calcula con ellas tampoco muestra números.",
+    "anExplainAlias": "Cambiar sitios y códigos por nombres de ejemplo",
+    "anExplainAliasHint": "Para poder enseñarla fuera de la empresa sin mostrar nombres reales.",
+    "anExplainLang": "Idioma de la presentación",
+    "anExplainPurpose": "Para qué sirve (opcional)",
+    "anExplainPurposePh": "Por ejemplo: decidir qué sobra en un sitio para mandarlo a otro.",
+    "anExplainPurposeHint": "Dos líneas como máximo; sale en su propia lámina.",
+    "anExplainReading": "Ejemplo de lectura (opcional)",
+    "anExplainReadingPh": "Por ejemplo: si «Días inventario» dice 12, alcanza para 12 días de consumo.",
+    "anExplainReadingHint": "Una frase que ayude a leer el resultado; sale en la última lámina.",
+    "anExplainGo": "Armar presentación",
+    "anExplainBuilding": "Armando la presentación…",
+    "anExplainDone": "Presentación lista: «{file}» ({n} láminas).",
+    "anExplainErr_EXPLAIN_ROW_NOT_FOUND": "No encontré ese renglón en el análisis. Escribe parte de su llave (por ejemplo el código) o déjalo vacío para que elija uno solo.",
+    "anExplainErr_EXPLAIN_BUSY": "Ya se está armando una explicación. Espera a que termine.",
+    "anExplainErr_EXPLAIN_FAILED": "No se pudo armar la presentación. Intenta de nuevo; si sigue igual, avisa a soporte.",
+    "anExplainErr_EXPLAIN_RATE": "Demasiadas presentaciones seguidas. Espera unos minutos.",
+    "anExplainErr_AN_FORBIDDEN": "No tienes permiso para explicar este análisis.",
+    "anExplainErr_AN_NOT_FOUND": "Ese análisis ya no existe.",
     "anAreaOpen": "Cambiar de área: pasar el análisis a Centralizado o a Específico",
     "anAreaTitle": "Cambiar de área «{name}»",
     "anAreaCurrent": "Actual",
@@ -19260,6 +19291,42 @@
     "analisis_shareSave": {
       "what": "Guarda con quién se comparte. Quien se quita deja de verlo en su menú desde ese momento y el cambio queda en el registro de cambios del análisis.",
       "example": "quitas a Luis y Luis ya no ve el análisis en su menú."
+    },
+    "anExplainBtn": {
+      "what": "Abre la ventana para armar una presentación de PowerPoint que explica cómo funciona este análisis: de dónde salen los datos, qué trae cada columna y cómo se calcula cada fórmula y cada criterio. Solo la ves si tienes la hoja «Explicar el análisis» en tu árbol.",
+      "example": "armas la presentación de «Distribución Stock entre Sitios» para enseñársela al equipo de compras."
+    },
+    "analisis_explainWhat": {
+      "what": "Lo que se va a armar: la presentación de «Cómo funciona», con los datos de hoy o de la versión que tengas abierta. Lleva el guion de lo que se diría en las notas de cada lámina.",
+      "example": "con «En vivo» abierto, la presentación usa los datos de hoy; con «v3», los de esa copia guardada."
+    },
+    "analisis_explainRow": {
+      "what": "El renglón real que la presentación recorre cuenta por cuenta. Escribe parte de su llave (un código, un sitio…); si lo dejas vacío elige uno que tenga todas las cuentas hechas. Solo se usan renglones que ya ves en tu pantalla.",
+      "example": "escribes «174417» y la presentación explica cómo se calcula ese código en cada columna."
+    },
+    "analisis_explainMoney": {
+      "what": "Cambia los costos y los valores en pesos por «oculto» en toda la presentación, y también lo que se calcula con ellos. Viene marcado para que no se enseñe dinero sin querer.",
+      "example": "«Valor global» sale como «oculto» en vez de 1,284,300."
+    },
+    "analisis_explainAlias": {
+      "what": "Cambia los códigos y los sitios del renglón de ejemplo por nombres de ejemplo («Sitio A», «Artículo 1»). Viene marcado para poder enseñar la presentación fuera de la empresa.",
+      "example": "«GAE» sale como «Sitio A» y el código 174417 como «Artículo 1»."
+    },
+    "analisis_explainLang": {
+      "what": "El idioma en que se arma la presentación y su guion. Viene el de tu pantalla.",
+      "example": "eliges English y las láminas, las cuentas y las notas salen en inglés."
+    },
+    "analisis_explainPurpose": {
+      "what": "Dos líneas que dicen para qué sirve el análisis; salen en su propia lámina, después de la portada. Si lo dejas vacío no se agrega esa lámina.",
+      "example": "«Decidir qué sobra en un sitio para mandarlo a otro antes de comprar»."
+    },
+    "analisis_explainReading": {
+      "what": "Una frase para leer el resultado; sale en la última lámina. Si lo dejas vacío no se agrega esa lámina.",
+      "example": "«Si \"Días inventario\" dice 12, alcanza para 12 días de consumo»."
+    },
+    "analisis_explainGo": {
+      "what": "Arma la presentación y la baja a tu computadora. Si hay mucho que explicar tarda unos segundos. No se guarda nada en el sistema.",
+      "example": "das clic, esperas unos segundos y se baja «Distribución Stock entre Sitios - Cómo funciona.pptx»."
     },
     "anAreaBtn": {
       "what": "Abre la ventana para pasar este análisis de Centralizado a Específico o al revés. Antes de guardar te dice a cuántas personas les cambia lo que ven (verían menos, verían más) y pide que lo confirmes. El cambio queda en el registro de cambios. Solo lo hace quien creó el análisis y los administradores.",
