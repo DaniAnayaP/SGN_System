@@ -9,6 +9,7 @@ const SearchSyntax = require('./public/SearchSyntax.js');
 const db = require('./db');
 const analysisSources = require('./analysisSources');
 const totalsCalc = require('./public/TotalsCalc.js');
+const manualReg = require('./manualRegistries');
 const FlexTypes = require('./public/FlexTypes.js'); // «Tipo de dato» de cada columna: cómo se lee (Daniel, 2026-12-03)
 
 const PAGE = 2000;
@@ -17,6 +18,10 @@ const DISTINCT_LIMIT = 5000; // más valores distintos que esto: el filtro no of
 const MESSAGES = {
     FLEX_CONFIG: 'La elección de columnas no es válida.', FLEX_DUP_NAME: 'Dos columnas se llaman igual: cambia el nombre de una.', FLEX_NO_KEY: 'Elige al menos una columna como llave (va hacia abajo).',
     IMPORT_TOO_MANY_COLUMNS: 'El archivo trae demasiadas columnas.', IMPORT_STAMP: 'El día y la hora no son válidos.', BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_ROW: 'El renglón no es válido.', ROW_NOT_FOUND: 'Ese renglón no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.', FLEX_NO_NAME: 'La columna necesita un nombre.', FLEX_NAME_LOCKED: 'El nombre de una llave o de un dato no se puede cambiar.',
+    REG_ROW_FORBIDDEN: 'No tienes permiso para agregar o editar renglones.', REG_MANUAL_NO_KEY: 'Este registro no tiene columnas llave: cárgalo con «Elegir el papel de cada columna» y marca la llave para poder agregar y editar renglones a mano.',
+    KEY_REQUIRED: 'Escribe la llave del renglón (todas las columnas llave).', ROW_EXISTS: 'Ya existe un renglón con esa llave.', ROW_DE_BAJA: 'Ese renglón existe pero está dado de baja.', ROW_NOT_DE_BAJA: 'Ese renglón no está dado de baja.',
+    KEY_LOCKED: 'La llave de un renglón no se cambia: agrega uno nuevo y da de baja el anterior.', BAD_NUMBER: 'Ese valor no es un número.', VALUE_CLEAR: 'Una columna de número no se puede dejar vacía.', CELL_TOO_LONG: 'Un dato es demasiado largo (máximo 500 letras).',
+    BAD_BODY: 'Los datos del renglón no son válidos.', MANUAL_NOT_LAST: 'No se puede: ese renglón tiene un cambio más reciente. Anula primero el último.', MANUAL_ERROR: 'No se pudo guardar. No se cambió nada.', LOAD_MANUAL: 'Una captura a mano no se vuelve a considerar ni se eliminan sus datos: se anula o se captura de nuevo.',
     FLEX_ROLE_LOCKED: 'El papel de una columna de valor se define al cargar.', FLEX_ROLE_SAME: 'La columna ya tiene ese papel.', FLEX_LAST_KEY: 'Debe quedar al menos una columna llave en cada carga.',
     BAD_TYPE: 'Ese tipo de dato no es para esta columna.', FLEX_NO_DATES: 'Ninguna columna trae la fecha escrita en el nombre.', FLEX_KEY_CLASH: 'Hay renglones que se juntarían: no se cambió nada.', FLEX_ROLE_EMPTY: 'Hay renglones sin valor en esa columna: confirma para seguir.',
 };
@@ -46,7 +51,9 @@ module.exports = function createFlexApi(deps) {
         const readers = built.columns.map((c, i) => (c.kind === 'cell' && types[i] ? FlexTypes.reader(types[i]) : null));
         const parsed = flex.parseFilter(query.cf, built.columns);
         if (parsed.error) return { error: parsed.error };
-        const rolesLoads = loads.filter((l) => l.config.mode === 'roles');
+        // las capturas a mano no traen columnas: si ya no queda ninguna carga de Excel que las defina (se anularon), no hay tabla que mostrar (al volver a considerar el Excel todo regresa)
+        const rolesAll = loads.filter((l) => l.config.mode === 'roles');
+        const rolesLoads = rolesAll.some((l) => !l.config.manual) ? rolesAll : [];
         const asisLoads = loads.filter((l) => l.config.mode === 'asis');
         const cargaIdx = built.columns.findIndex((c) => c.kind === 'carga');
         // «tal cual»: sin elegir carga se ve la última; con el filtro de la columna Carga, las que se elijan
@@ -118,6 +125,8 @@ module.exports = function createFlexApi(deps) {
     }
     const rowArray = (ctx, get) => ctx.columns.map((c, i) => { const v = get(i); return v === undefined ? null : v; });
 
+    // ¿Se pueden agregar y editar renglones a mano en este registro? Hace falta al menos una columna llave (un registro cargado «tal cual» no tiene llave): la pantalla lo avisa en el botón bloqueado.
+    const manualInfo = (ctx) => (ctx.rolesLoads.some((l) => !l.config.manual) && ctx.columns.some((c) => c.kind === 'cell' && c.group === 'key') ? { ok: true } : { ok: false, reason: ctx.rolesLoads.length ? 'no-key' : (ctx.asisLoads.length ? 'asis' : 'empty') });
     // ---- rutas ----------------------------------------------------------------------------------------------------------------------------------------------
     function dataRoute(req, res, registry) {
         const ctx = context(req, registry, req.query || {});
@@ -154,7 +163,7 @@ module.exports = function createFlexApi(deps) {
             columns: ctx.columns.map((c, i) => ({ key: c.key, sid: c.sid, ...(c.kind === 'carga' ? {} : { id: flex.listIdOf(c) }), label: c.label, name: c.name, group: c.group, kind: c.kind, cls: c.cls, color: c.color, num: num[i], ...(ctx.types[i] ? { type: ctx.types[i] } : {}), ...(screenFmts[i] ? { fmt: screenFmts[i] } : {}) })), classes: ctx.classes,
             // sid: la llave ESTABLE de cada columna (key es la posición: cambia si llegan columnas nuevas); el acomodo original se guarda con ella
             layout: db.getRegistryLayout(ctx.clientId, ctx.isTestAccount, registry.key),
-            rows, rowKeys, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
+            manual: manualInfo(ctx), rows, rowKeys, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
         });
     }
     function valuesRoute(req, res, registry) {
@@ -518,7 +527,7 @@ module.exports = function createFlexApi(deps) {
         const lang = req.query && req.query.lang === 'en' ? 'en' : 'es';
         res.set('Cache-Control', 'no-store');
         const listing = () => { const loads = db.flexVigenteLoads(clientId, isTestAccount, registry.key); return { loads, ...flex.registryColumns(loads, { tz: 0, lang }) }; };
-        const view = (l) => { const roles = l.loads.filter((x) => x.config.mode === 'roles').map((x) => x.id); return { columns: l.columns, classes: l.classes, colors: flex.CLASS_COLORS, loads: l.loads.length, rows: roles.length ? db.flexCountRows(clientId, isTestAccount, registry.key, roles) : 0, canEdit: abilities.canExcel }; };
+        const view = (l) => { const roles = l.loads.filter((x) => x.config.mode === 'roles').map((x) => x.id); return { columns: l.columns, classes: l.classes, colors: flex.CLASS_COLORS, loads: l.loads.filter((x) => !x.config.manual).length, rows: roles.length ? db.flexCountRows(clientId, isTestAccount, registry.key, roles) : 0, canEdit: abilities.canExcel }; };
         if (req.method === 'GET') return res.json(view(listing()));
         if (!abilities.canExcel) return regForbidden(res);
         const lockKey = `${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`;
@@ -669,6 +678,7 @@ module.exports = function createFlexApi(deps) {
         if (!load || load.registryKey !== registry.key) return res.status(404).json({ code: 'LOAD_NOT_FOUND', message: 'Esa carga no existe.' });
         const lockKey = `${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`;
         if (regLoading.has(lockKey)) return res.status(409).json({ code: 'REG_BUSY', message: 'Ya hay una carga de este registro en curso. Espera a que termine.' });
+        if (load.source === 'manual') return fail(res, 409, 'LOAD_MANUAL');
         if (load.annulledBy === 'sistema') return res.status(409).json({ code: 'LOAD_FAILED', message: 'Esa carga falló: no tiene datos que considerar ni eliminar.' });
         if (load.dataDeleted) return res.status(409).json({ code: 'LOAD_DATA_DELETED', message: 'Los datos de esa carga ya se eliminaron.' });
         if (load.status === 'vigente') return res.status(409).json({ code: 'LOAD_ACTIVE', message: action === 'delete-data' ? 'Primero deja de considerar la carga.' : 'Esa carga ya se considera.' });
@@ -724,15 +734,17 @@ module.exports = function createFlexApi(deps) {
         const file = (load) => (load && load.fileName) || (load ? `#${load.id}` : '—');
         const items = (list) => list.slice(0, ROW_HISTORY_ITEMS).map((x) => ({ col: nameOf(x.col), value: x.value }));
         const created = loads.get(m[1] === 'r' ? facts.rowLoadId : Number(m[2]));
-        if (created) events.push({ kind: m[1] === 'a' ? 'asis' : 'row', at: created.createdAt, by: created.loadedBy, file: file(created) });
+        if (created && !created.manual) events.push({ kind: m[1] === 'a' ? 'asis' : 'row', at: created.createdAt, by: created.loadedBy, file: file(created) });
         if (facts) {
-            facts.values.forEach((list, loadId) => { const load = loads.get(loadId); if (load && load.annulledBy !== 'sistema') events.push({ kind: 'values', at: load.createdAt, by: load.loadedBy, file: file(load), n: list.length, items: items(list) }); });
+            facts.values.forEach((list, loadId) => { const load = loads.get(loadId); if (load && !load.manual && load.annulledBy !== 'sistema') events.push({ kind: 'values', at: load.createdAt, by: load.loadedBy, file: file(load), n: list.length, items: items(list) }); });
             [false, true].forEach((upd) => {
                 const byLoad = new Map();
                 facts.fills.filter((f) => f.upd === upd).forEach((f) => { if (!byLoad.has(f.loadId)) byLoad.set(f.loadId, []); byLoad.get(f.loadId).push(f); });
-                byLoad.forEach((list, loadId) => { const load = loads.get(loadId); if (load && load.annulledBy !== 'sistema') events.push({ kind: upd ? 'update' : 'fill', at: load.createdAt, by: load.loadedBy, file: file(load), n: list.length, items: items(list) }); });
+                byLoad.forEach((list, loadId) => { const load = loads.get(loadId); if (load && !load.manual && load.annulledBy !== 'sistema') events.push({ kind: upd ? 'update' : 'fill', at: load.createdAt, by: load.loadedBy, file: file(load), n: list.length, items: items(list) }); });
             });
         }
+        // lo que se capturó a mano (alta, edición, baja, reactivación): una línea por captura con lo que cambió (antes → después)
+        loads.forEach((load) => { if (load.manual && load.annulledBy !== 'sistema') events.push({ kind: 'manual', at: load.createdAt, by: load.loadedBy, file: file(load), action: load.manual.action, items: (load.manual.changes || []).slice(0, ROW_HISTORY_ITEMS), n: load.manual.changesTotal || (load.manual.changes || []).length, note: load.manual.note || '' }); });
         db.registryLoadStateChanges(clientId, REG_LOADS_TABLE, [...loads.keys()]).forEach((c) => events.push({ kind: 'state', at: c.changed_at, by: c.changed_by, file: file(loads.get(c.record_id)), from: c.old_value, to: c.new_value }));
         // del más nuevo al más viejo; a la misma hora, «lo creó» queda debajo de lo que esa carga le puso
         const rank = (e) => (e.kind === 'row' || e.kind === 'asis' ? 0 : 1);
@@ -740,5 +752,250 @@ module.exports = function createFlexApi(deps) {
         res.set('Cache-Control', 'no-store');
         res.json({ events: events.slice(0, ROW_HISTORY_MAX), total: events.length });
     }
-    return { rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
+    // ---- Captura a mano de renglones (Daniel, 2026-12-10, Registros pieza 1: alta, edición y baja) ----
+    // Cada captura es UNA carga más del registro (source 'manual'; ver db.flexManualWrite): el filtro, el Excel, los totales, el Análisis y el registro de cambios la leen igual que a un Excel. La llave NO se cambia (un cambio de llave
+    // es un alta nueva y la baja del renglón anterior). «Más reciente gana»: lo capturado a mano pisa lo cargado antes; un Excel posterior pisa solo las columnas que marque «Actualizar la que ya existe».
+    // Permisos: «Agregar renglón» (colRegAgregarRenglonAuth) para el alta y «Editar renglón» (colRegEditarRenglonAuth) para editar y dar de baja; el servidor los exige aunque la pantalla ya los muestre bloqueados.
+    const MANUAL_CELL_MAX = 500;
+    const MANUAL_NUMBER_MAX = 1e15;
+    const MANUAL_CANDIDATES_MAX = 24;
+    const manualNow = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
+    const cleanCell = (v) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const manualForbidden = (res) => fail(res, 403, 'REG_ROW_FORBIDDEN');
+    const sameNum = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b));
+    // Lo que hace falta para escribir: las columnas de la tabla como se ven hoy (clave estable `sid`), sin tocar la base. Responde { error } si el registro no tiene llave (todo «tal cual» o vacío).
+    function manualContext(req, registry, lang) {
+        const { clientId, isTestAccount } = req.user;
+        const loads = db.flexVigenteLoads(clientId, isTestAccount, registry.key);
+        const rolesLoads = loads.filter((l) => l.config.mode === 'roles');
+        const built = flex.buildColumns(loads, { tz: 0, lang });
+        const columns = built.columns;
+        const keyCols = columns.filter((c) => c.kind === 'cell' && c.group === 'key');
+        if (!rolesLoads.length || !keyCols.length) return { error: 'REG_MANUAL_NO_KEY' };
+        return { clientId, isTestAccount, lang, loads, rolesLoads, loadIds: rolesLoads.map((l) => l.id), columns, keyCols, cellCols: columns.filter((c) => c.kind === 'cell'), valueCols: columns.filter((c) => c.kind === 'value'), bySid: new Map(columns.map((c) => [c.sid, c])) };
+    }
+    // Antes de escribir: centro de costos completo (toda operación va ligada a uno, igual que cargar un Excel) y que no haya una carga corriendo en este registro.
+    function manualGuard(req, res, registry) {
+        const { clientId, isTestAccount } = req.user;
+        if (!hasCompleteCostCenter(clientId, isTestAccount)) { res.status(409).json({ code: 'COST_CENTER_REQUIRED', message: 'Primero crea un centro de costos completo en Nuestros Centros Costos: toda operación va ligada a uno.' }); return null; }
+        if (regLoading.has(`${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`)) { res.status(409).json({ code: 'REG_BUSY', message: 'Ya hay una carga de este registro en curso. Espera a que termine.' }); return null; }
+        const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const ctx = manualContext(req, registry, body.lang === 'en' ? 'en' : 'es');
+        if (ctx.error) { fail(res, 409, ctx.error); return null; }
+        return ctx;
+    }
+    // Lo que escribió la persona: { sid: texto } revisado (texto sin saltos ni caracteres de control, de hasta 500 letras). Devuelve { cells: Map(columna → texto) } o { error, column }.
+    function manualCells(ctx, raw) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { error: 'BAD_BODY' };
+        const cells = new Map();
+        for (const [sid, v] of Object.entries(raw)) {
+            const col = ctx.bySid.get(sid);
+            if (!col || col.kind === 'carga') return { error: 'BAD_COLUMN' };
+            if (v !== null && typeof v === 'object') return { error: 'BAD_BODY' };
+            const text = cleanCell(v);
+            if (text.length > MANUAL_CELL_MAX) return { error: 'CELL_TOO_LONG', column: col.label || col.name };
+            cells.set(col, text);
+        }
+        return { cells };
+    }
+    // Un número escrito a mano: undefined = vacío; { error } = no es un número.
+    function manualNumber(text) {
+        const n = manualReg.parseNumber(text);
+        if (n === undefined) return undefined;
+        if (n === null || !Number.isFinite(n) || Math.abs(n) > MANUAL_NUMBER_MAX) return { error: true };
+        return n;
+    }
+    // Los textos de llave que puede tener un renglón con esos valores. La llave guarda el NOMBRE de cada columna llave tal como lo escribió la carga que la creó (puede variar en mayúsculas o acentos entre cargas):
+    // `primary` es la que se escribe (los nombres de la carga más reciente) y `all` las que se buscan para saber si el renglón ya existe.
+    function manualKeyTexts(ctx, registry, keyValues) {
+        const configs = db.flexConfigLoads(ctx.clientId, ctx.isTestAccount, registry.key);
+        const variants = new Map();
+        configs.slice().reverse().forEach((l) => (Array.isArray(l.config.columns) ? l.config.columns : []).forEach((c) => {
+            if (c.role !== 'key') return;
+            const f = flex.foldName(c.name);
+            if (!variants.has(f)) variants.set(f, []);
+            if (!variants.get(f).includes(c.name)) variants.get(f).push(c.name);
+        }));
+        let combos = [[]];
+        ctx.keyCols.forEach((c) => {
+            const names = (variants.get(flex.foldName(c.name)) || [c.name]).slice(0, 4);
+            const next = [];
+            combos.forEach((combo) => names.forEach((name) => { if (next.length < MANUAL_CANDIDATES_MAX) next.push([...combo, [name, keyValues.get(c)]]); }));
+            combos = next;
+        });
+        const all = combos.map((pairs) => flex.keyTextOf(pairs));
+        return { primary: all[0], all };
+    }
+    const keyLabelOf = (ctx, valueOf) => ctx.keyCols.map((c) => valueOf(c)).filter((v) => v !== '' && v !== undefined && v !== null).join(' · ');
+    const labelOfCol = (c) => c.label || c.name;
+    // Deja la captura en el Registro de cambios: una línea de la carga («Renglón agregado a mano»…) y, en una edición, una por celda (antes → después), como las que deja un Excel que actualiza.
+    function logManual(req, registry, result, manual, keyLabel) {
+        const { clientId } = req.user;
+        const who = changedByLabel(req);
+        const reg = registry.name || registry.key;
+        logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: result.loadId, recordLabel: keyLabel || registry.key, action: manual.action === 'alta' ? 'create' : 'update', fieldKey: `main.regManual_${manual.action}`, newValue: keyLabel, changedBy: who });
+        if (manual.action === 'edit') (manual.changes || []).slice(0, CELL_LOG_MAX).forEach((c) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: result.loadId, recordLabel: `${reg} · ${c.col} · ${keyLabel}`, action: 'update', fieldKey: 'main.regCeldaActualizada', oldValue: c.before, newValue: c.after, changedBy: who }));
+    }
+    // GET: lo que vale hoy un renglón (para editarlo): los datos y los números tal como están guardados, sin el formato de la pantalla.
+    function manualRowRoute(req, res, registry) {
+        if (!regAbilities(req).canEditRow) return manualForbidden(res);
+        const m = /^r:(\d+)$/.exec(String(req.params.rid || ''));
+        if (!m) return fail(res, 400, 'BAD_ROW');
+        const ctx = manualContext(req, registry, req.query.lang === 'en' ? 'en' : 'es');
+        if (ctx.error) return fail(res, 409, ctx.error);
+        const cur = db.flexManualRowRead(ctx.clientId, ctx.isTestAccount, registry.key, Number(m[1]), ctx.loadIds);
+        if (!cur || cur.state === 'dead') return fail(res, 404, 'ROW_NOT_FOUND');
+        if (cur.state === 'baja') return res.status(409).json({ code: 'ROW_DE_BAJA', message: MESSAGES.ROW_DE_BAJA, rid: `r:${cur.id}` });
+        const cells = {};
+        const values = {};
+        ctx.cellCols.forEach((c) => { const v = cur.cells[c.srcKey.slice(2)]; cells[c.sid] = v === undefined || v === null ? '' : String(v); });
+        ctx.valueCols.forEach((c) => { const v = cur.values.get(c.srcKey); if (v !== undefined) values[c.sid] = v; });
+        res.set('Cache-Control', 'no-store');
+        res.json({ rid: `r:${cur.id}`, cells, values });
+    }
+    // POST: un renglón nuevo. Con la llave de uno que ya existe NO se escribe nada: se contesta con ese renglón para que la persona lo edite (o lo reactive si está de baja).
+    function manualAddRoute(req, res, registry) {
+        if (!regAbilities(req).canAddRow) return manualForbidden(res);
+        const ctx = manualGuard(req, res, registry);
+        if (!ctx) return;
+        const parsed = manualCells(ctx, (req.body || {}).cells);
+        if (parsed.error) return res.status(400).json({ code: parsed.error, message: MESSAGES[parsed.error], column: parsed.column });
+        const keyValues = new Map();
+        for (const c of ctx.keyCols) {
+            const v = parsed.cells.get(c) || '';
+            if (!v) return res.status(400).json({ code: 'KEY_REQUIRED', message: MESSAGES.KEY_REQUIRED, column: labelOfCol(c) });
+            keyValues.set(c, v);
+        }
+        const numbers = [];
+        for (const c of ctx.valueCols) {
+            const text = parsed.cells.get(c);
+            if (text === undefined) continue;
+            const n = manualNumber(text);
+            if (n === undefined) continue;
+            if (n && n.error) return res.status(400).json({ code: 'BAD_NUMBER', message: MESSAGES.BAD_NUMBER, column: labelOfCol(c) });
+            numbers.push([c, n]);
+        }
+        const keys = manualKeyTexts(ctx, registry, keyValues);
+        const hit = db.flexManualFindKey(ctx.clientId, ctx.isTestAccount, registry.key, keys.all);
+        let reviveId = 0;
+        if (hit) {
+            const cur = db.flexManualRowRead(ctx.clientId, ctx.isTestAccount, registry.key, hit.id, ctx.loadIds);
+            if (cur && cur.state === 'ok') return res.status(409).json({ code: 'ROW_EXISTS', message: MESSAGES.ROW_EXISTS, rid: `r:${hit.id}` });
+            if (cur && cur.state === 'baja') return res.status(409).json({ code: 'ROW_DE_BAJA', message: MESSAGES.ROW_DE_BAJA, rid: `r:${hit.id}` });
+            reviveId = hit.id; // existía pero ninguna carga vigente lo sostiene (su carga se anuló): se revive con lo que se escribió ahora
+        }
+        const keyLabel = keyLabelOf(ctx, (c) => keyValues.get(c));
+        const cellsOf = {};
+        ctx.cellCols.forEach((c) => { cellsOf[c.srcKey.slice(2)] = parsed.cells.get(c) || ''; });
+        const changes = [];
+        parsed.cells.forEach((text, c) => {
+            if (text === '') return;
+            const num = c.kind === 'value' ? numbers.find(([nc]) => nc === c) : null;
+            changes.push({ col: labelOfCol(c), before: '', after: num ? String(num[1]) : text });
+        });
+        const manual = { action: 'alta', label: keyLabel, changes };
+        try {
+            const result = db.flexManualWrite({
+                clientId: ctx.clientId, isTestData: ctx.isTestAccount, registryKey: registry.key, loadedBy: changedByLabel(req), loadedByUserId: req.user.sub, stamp: manualNow(), fileName: keyLabel, manual,
+                ...(reviveId ? { rowId: reviveId, fills: ctx.cellCols.filter((c) => c.group !== 'key').map((c) => [c.srcKey.slice(2), parsed.cells.get(c) || '']), marks: [[db.FLEX_MARK_ALTA, '1']] } : { newRow: { keyText: keys.primary, cells: cellsOf } }),
+                values: numbers.map(([c, n]) => [c.srcKey, n]),
+            });
+            logManual(req, registry, result, manual, keyLabel);
+            notifyButtonAction(req, REG_TABLE, 'addRow', keyLabel);
+            res.set('Cache-Control', 'no-store');
+            return res.json({ ok: true, action: 'alta', loadId: result.loadId, rid: `r:${result.rowId}`, revived: !!reviveId });
+        } catch (err) {
+            if (/UNIQUE/i.test(String(err && err.message))) return res.status(409).json({ code: 'ROW_EXISTS', message: MESSAGES.ROW_EXISTS });
+            console.error('Registros (tabla libre): el alta a mano falló:', err);
+            return res.status(500).json({ code: 'MANUAL_ERROR', message: MESSAGES.MANUAL_ERROR });
+        }
+    }
+    // PATCH: cambia datos y números de un renglón que existe. Solo se escribe lo que cambió; la llave no se cambia. Sin cambios no se guarda nada (no queda una carga vacía).
+    function manualEditRoute(req, res, registry) {
+        if (!regAbilities(req).canEditRow) return manualForbidden(res);
+        const m = /^r:(\d+)$/.exec(String(req.params.rid || ''));
+        if (!m) return fail(res, 400, 'BAD_ROW');
+        const ctx = manualGuard(req, res, registry);
+        if (!ctx) return;
+        const parsed = manualCells(ctx, (req.body || {}).cells);
+        if (parsed.error) return res.status(400).json({ code: parsed.error, message: MESSAGES[parsed.error], column: parsed.column });
+        const cur = db.flexManualRowRead(ctx.clientId, ctx.isTestAccount, registry.key, Number(m[1]), ctx.loadIds);
+        if (!cur || cur.state === 'dead') return fail(res, 404, 'ROW_NOT_FOUND');
+        if (cur.state === 'baja') return res.status(409).json({ code: 'ROW_DE_BAJA', message: MESSAGES.ROW_DE_BAJA, rid: `r:${cur.id}` });
+        const nowOf = (c) => { const v = cur.cells[c.srcKey.slice(2)]; return v === undefined || v === null ? '' : String(v); };
+        const fills = [];
+        const values = [];
+        const changes = [];
+        for (const [c, text] of parsed.cells) {
+            if (c.kind === 'cell' && c.group === 'key') { if (text !== cleanCell(nowOf(c))) return res.status(400).json({ code: 'KEY_LOCKED', message: MESSAGES.KEY_LOCKED, column: labelOfCol(c) }); continue; }
+            if (c.kind === 'cell') {
+                const before = nowOf(c);
+                if (text !== cleanCell(before)) { fills.push([c.srcKey.slice(2), text]); changes.push({ col: labelOfCol(c), before, after: text }); }
+                continue;
+            }
+            // número
+            const n = manualNumber(text);
+            const had = cur.values.get(c.srcKey);
+            if (n && n.error) return res.status(400).json({ code: 'BAD_NUMBER', message: MESSAGES.BAD_NUMBER, column: labelOfCol(c) });
+            if (n === undefined) { if (had !== undefined) return res.status(400).json({ code: 'VALUE_CLEAR', message: MESSAGES.VALUE_CLEAR, column: labelOfCol(c) }); continue; }
+            if (had === undefined || !sameNum(had, n)) { values.push([c.srcKey, n]); changes.push({ col: labelOfCol(c), before: had === undefined ? '' : String(had), after: String(n) }); }
+        }
+        res.set('Cache-Control', 'no-store');
+        if (!changes.length) return res.json({ ok: true, unchanged: true, rid: `r:${cur.id}` });
+        const keyLabel = keyLabelOf(ctx, (c) => nowOf(c));
+        const manual = { action: 'edit', label: keyLabel, changes };
+        try {
+            const result = db.flexManualWrite({ clientId: ctx.clientId, isTestData: ctx.isTestAccount, registryKey: registry.key, loadedBy: changedByLabel(req), loadedByUserId: req.user.sub, stamp: manualNow(), fileName: keyLabel, manual, rowId: cur.id, fills, values });
+            logManual(req, registry, result, manual, keyLabel);
+            notifyButtonAction(req, REG_TABLE, 'editRow', keyLabel);
+            return res.json({ ok: true, action: 'edit', loadId: result.loadId, rid: `r:${cur.id}`, changed: changes.length });
+        } catch (err) {
+            console.error('Registros (tabla libre): la edición a mano falló:', err);
+            return res.status(500).json({ code: 'MANUAL_ERROR', message: MESSAGES.MANUAL_ERROR });
+        }
+    }
+    // POST …/baja y …/reactivate: el renglón no se borra; se da de baja (deja de verse y de leerse en los análisis) y se puede reactivar. Todo queda en el historial.
+    function manualBajaRoute(req, res, registry, action) {
+        if (!regAbilities(req).canEditRow) return manualForbidden(res);
+        const m = /^r:(\d+)$/.exec(String(req.params.rid || ''));
+        if (!m) return fail(res, 400, 'BAD_ROW');
+        const ctx = manualGuard(req, res, registry);
+        if (!ctx) return;
+        const cur = db.flexManualRowRead(ctx.clientId, ctx.isTestAccount, registry.key, Number(m[1]), ctx.loadIds);
+        if (!cur || cur.state === 'dead') return fail(res, 404, 'ROW_NOT_FOUND');
+        if (action === 'baja' && cur.state === 'baja') return res.status(409).json({ code: 'ROW_DE_BAJA', message: MESSAGES.ROW_DE_BAJA, rid: `r:${cur.id}` });
+        if (action === 'reactivar' && cur.state !== 'baja') return fail(res, 409, 'ROW_NOT_DE_BAJA');
+        const keyLabel = keyLabelOf(ctx, (c) => { const v = cur.cells[c.srcKey.slice(2)]; return v === undefined || v === null ? '' : String(v); });
+        const note = cleanCell((req.body || {}).note).slice(0, 300);
+        const manual = { action, label: keyLabel, changes: [], ...(note ? { note } : {}) };
+        try {
+            const result = db.flexManualWrite({ clientId: ctx.clientId, isTestData: ctx.isTestAccount, registryKey: registry.key, loadedBy: changedByLabel(req), loadedByUserId: req.user.sub, stamp: manualNow(), fileName: keyLabel, manual, rowId: cur.id, marks: [[db.FLEX_MARK_BAJA, action === 'baja' ? '1' : '0']] });
+            logManual(req, registry, result, manual, keyLabel);
+            notifyButtonAction(req, REG_TABLE, 'editRow', keyLabel);
+            res.set('Cache-Control', 'no-store');
+            return res.json({ ok: true, action, loadId: result.loadId, rid: `r:${cur.id}` });
+        } catch (err) {
+            console.error('Registros (tabla libre): la baja a mano falló:', err);
+            return res.status(500).json({ code: 'MANUAL_ERROR', message: MESSAGES.MANUAL_ERROR });
+        }
+    }
+    // «Anular» una captura a mano: devuelve el renglón a como estaba. Solo si es lo ÚLTIMO que le pasó a ese renglón (ninguna carga vigente más nueva lo tocó, a mano o por Excel): si no, el valor de antes ya no sería el de antes.
+    function manualAnnulRoute(req, res, registry, load) {
+        const ability = regAbilities(req);
+        const manual = load.manual || {};
+        if (!(ability.canAnnul || (manual.action === 'alta' ? ability.canAddRow : ability.canEditRow))) return manualForbidden(res);
+        const { clientId, isTestAccount } = req.user;
+        if (load.status !== 'vigente') return res.status(409).json({ code: 'LOAD_NOT_ACTIVE', message: 'Esa carga ya no está vigente.' });
+        if (regLoading.has(`${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`)) return res.status(409).json({ code: 'REG_BUSY', message: 'Ya hay una carga de este registro en curso. Espera a que termine.' });
+        const later = manual.rowId ? db.flexRowTouchedAfter(clientId, isTestAccount, registry.key, manual.rowId, load.id) : null;
+        if (later) return res.status(409).json({ code: 'MANUAL_NOT_LAST', message: MESSAGES.MANUAL_NOT_LAST, by: later.fileName || `#${later.id}`, loadId: later.id });
+        const note = String((req.body && req.body.note) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
+        const annulled = db.annulRegistryLoad(load.id, clientId, isTestAccount, changedByLabel(req), note);
+        if (!annulled) return res.status(409).json({ code: 'LOAD_NOT_ACTIVE', message: 'Esa carga ya no está vigente.' });
+        logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: load.id, recordLabel: load.fileName || registry.key, action: 'update', fieldKey: 'main.regCargaEstado', oldValue: 'vigente', newValue: note ? `anulada · ${note}` : 'anulada', changedBy: changedByLabel(req) });
+        notifyButtonAction(req, REG_TABLE, 'annul', load.fileName || registry.key);
+        res.set('Cache-Control', 'no-store');
+        return res.json({ load: annulled });
+    }
+    return { manualRowRoute, manualAddRoute, manualEditRoute, manualBajaRoute, manualAnnulRoute, rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

@@ -11742,6 +11742,24 @@ body.dark-mode .reg-fx-bycol .wp-imp-table, body.dark-mode .reg-fx-changes .wp-i
 .reg-actions{ display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; align-items: center; margin-left: auto; }
 .reg-actions:empty{ display: none; }
 .reg-actions .data-table-new-record-btn{ margin-right: 0; flex: 0 0 auto; white-space: nowrap; }
+/* Captura a mano de renglones (Daniel, 2026-12-10): bloqueado (no escondido) sin la hoja del árbol; edición en la misma tabla; aviso de llave repetida; líneas «antes → después» de Cargas */
+.reg-actions .data-table-new-record-btn.reg-locked, .admin-icon-btn.reg-locked{ opacity: 0.55; cursor: not-allowed; }
+.reg-edit-cell{ padding-top: 0.2rem; padding-bottom: 0.2rem; }
+.reg-edit-input{ width: 100%; min-width: 4.5rem; box-sizing: border-box; font: inherit; padding: 0.25rem 0.45rem; border: 1px solid var(--color-accent, #d05bcd); border-radius: 0.45rem; background: var(--color-surface, #fff); color: inherit; }
+.reg-edit-input.col-num{ text-align: right; }
+.reg-edit-input:focus{ outline: 2px solid color-mix(in srgb, var(--color-accent, #d05bcd) 45%, transparent); outline-offset: 1px; }
+tr.reg-row-editing > td{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 9%, transparent); }
+tr.reg-row-flash > td{ animation: reg-row-flash 2.6s ease-out; }
+@keyframes reg-row-flash{ from{ background: color-mix(in srgb, var(--color-accent, #d05bcd) 38%, transparent); } to{ background: transparent; } }
+.reg-nr-dup{ display: flex; flex-wrap: wrap; gap: 0.5rem 0.8rem; align-items: center; margin: 0.6rem 0; padding: 0.55rem 0.75rem; border-radius: 0.7rem; border: 1px solid color-mix(in srgb, #e6a23c 55%, transparent); background: color-mix(in srgb, #e6a23c 16%, transparent); font-size: 0.85rem; }
+.reg-nr-dup[hidden]{ display: none; }
+.reg-manual-line{ display: block; font-size: 0.74rem; font-weight: 400; color: var(--color-text-secondary); }
+.data-table-wrapper[data-table-id="registros"] td[data-col="actions"] .admin-icon-btn{ vertical-align: middle; }
+@media (max-width: 480px){
+    .reg-edit-input{ font-size: 16px; min-height: 2.4rem; min-width: 5.5rem; }
+    .exp-panel > input[data-sid]{ font-size: 16px; min-height: 2.75rem; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+    .data-table-wrapper[data-table-id="registros"] td[data-col="actions"] .admin-icon-btn{ min-width: 2.75rem; min-height: 2.75rem; }
+}
 .reg-tab{ border: 1px solid var(--color-border); border-radius: 1rem; padding: 0.25rem 0.95rem; background: var(--color-surface); color: inherit; font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
 .reg-tab-on{ background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)); border-color: transparent; }
 .reg-pill{ display: inline-block; border-radius: 1rem; padding: 0 0.6rem; font-size: 0.72rem; font-weight: 600; }

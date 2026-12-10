@@ -39,7 +39,7 @@ function periodLabel(period) {
 const periodKey = (period) => `p_${String(period).replace(/-/g, '_')}`;
 const todayStamp = () => { const d = new Date(); return `${Dashboard.fileStamp(d)}`; };
 
-const st = { drawn: 0, cf: null, seq: 0, lastLoadId: null, registries: [], key: null, tab: 'data', data: null, loads: null, canTemplate: false, canExcel: false, canAnnul: false, canCreateRegistry: false, text: '', loadsInit: false, loadPick: new Set(), numCols: new Set() };
+const st = { drawn: 0, cf: null, seq: 0, lastLoadId: null, registries: [], key: null, tab: 'data', data: null, loads: null, canTemplate: false, canExcel: false, canAnnul: false, canAddRow: false, canEditRow: false, editing: null, canCreateRegistry: false, text: '', loadsInit: false, loadPick: new Set(), numCols: new Set() };
 // El nombre de un registro: los dos de siempre se traducen; los que agregó el cliente llevan el nombre que él les puso.
 const regName = (reg) => (reg && (reg.name || (reg.nameKey ? t(reg.nameKey) : ''))) || t('menu.cmRegistrosInformacion');
 const currentRegistry = () => st.registries.find((r) => r.key === st.key) || null;
@@ -616,6 +616,7 @@ async function saveOriginalLayout(layout) {
 function drawData() {
     const body = st.data;
     if (!body) return;
+    st.editing = null; // al volver a dibujar la tabla se cierra la edición que estuviera abierta
     st.layout = body.layout || null;
     const wrapper = wrapperOf(DATA_TABLE);
     const flex = isFlex(body);
@@ -669,9 +670,9 @@ function visibleColsParam() {
 // Los renglones de la tabla de datos se dibujan por partes: dibujarlos todos de un golpe (hasta 2,000 x 36 columnas) congelaba el navegador varios segundos. Cada parte se arma como UN bloque de HTML.
 // «Registro de cambios» de cada renglón (Daniel, 2026-12-10, «en todas las tablas debe haber una columna de registro de cambios»): una columna final con el ícono; lo que le pasó al renglón sale de las cargas (ruta row-history)
 const HIST_COLUMN = { col: 'actions', labelKey: 'main.regColChanges', noDownload: true };
-function rowHistoryCellHtml(at) {
+function rowHistoryCellHtml(at, flex) {
     const label = esc(t('main.regRowHistoryTitle'));
-    return `<td data-col="actions" class="admin-table-actions"><button type="button" class="admin-icon-btn" data-reg-hist="${at}" data-help-key="regRowHistory" aria-label="${label}" title="${label}"><i class="bx bx-history" aria-hidden="true"></i></button></td>`;
+    return `<td data-col="actions" class="admin-table-actions">${flex ? manualRowIconsHtml(at) : ''}<button type="button" class="admin-icon-btn" data-reg-hist="${at}" data-help-key="regRowHistory" aria-label="${label}" title="${label}"><i class="bx bx-history" aria-hidden="true"></i></button></td>`;
 }
 function rowsHtml(body, from, to) {
     const periodKeys = body.periods.map(periodKey);
@@ -683,7 +684,7 @@ function rowsHtml(body, from, to) {
             const row = body.rows[i];
             let tr = '<tr>';
             body.columns.forEach((c, k) => { tr += window.FlexFormat ? window.FlexFormat.cellHtml(c, row[k], esc, c.num ? 'col-num' : '', lang()) : td(c.key, row[k], c.num ? 'col-num' : ''); }); // con el formato que la persona le puso a la columna
-            html.push(`${tr}${rowHistoryCellHtml(i)}</tr>`);
+            html.push(`${tr}${rowHistoryCellHtml(i, true)}</tr>`);
         }
         return html.join('');
     }
@@ -817,12 +818,13 @@ function openLoadActionModal({ loads, kind }) {
         }
     });
 }
-// la barra de las cargas elegidas (arriba de la tabla de Cargas)
+// la barra de las cargas elegidas (arriba de la tabla de Cargas): una captura a mano no se elige en bloque (se anula de una en una, solo si es lo último de su renglón)
+const bulkOk = (l) => l.source !== 'manual' && ['on', 'off'].includes(loadState(l));
 function renderLoadsBulk() {
     const wrapper = wrapperOf(LOADS_TABLE);
     if (!wrapper) return;
     let bar = document.getElementById('reg-loads-bulk');
-    const usable = st.loads ? st.loads.loads.filter((l) => ['on', 'off'].includes(loadState(l))) : [];
+    const usable = st.loads ? st.loads.loads.filter(bulkOk) : [];
     if (!isFlexReg() || !st.canAnnul || !usable.length) { if (bar) bar.remove(); return; }
     const chosen = usable.filter((l) => st.loadPick.has(l.id));
     const on = chosen.filter((l) => loadState(l) === 'on');
@@ -837,7 +839,7 @@ function renderLoadsBulk() {
         bar.addEventListener('click', (event) => {
             const b = event.target.closest('[data-bulk]');
             if (!b) return;
-            const usableNow = st.loads ? st.loads.loads.filter((l) => ['on', 'off'].includes(loadState(l))) : [];
+            const usableNow = st.loads ? st.loads.loads.filter(bulkOk) : [];
             const pickedNow = usableNow.filter((l) => st.loadPick.has(l.id));
             const v = b.dataset.bulk;
             if (v === 'all') { usableNow.forEach((l) => st.loadPick.add(l.id)); drawLoads(); }
@@ -869,10 +871,11 @@ function drawLoads() {
         // en una tabla libre: «Sí se considera» / «No se considera» (sombreada) / «Falló» / «Datos eliminados»
         const flexReg = isFlexReg();
         const state = flexReg ? loadState(l) : null;
+        const isManual = l.source === 'manual' && !!l.manual; // una captura a mano: se ve con su renglón y su antes → después, y solo tiene «Anular»
         if (flexReg && state !== 'on') tr.classList.add('reg-load-off');
         const status = document.createElement('td');
         status.dataset.col = 'colRegCargaEstado';
-        if (flexReg) status.innerHTML = `<span class="reg-pill reg-pill-${state === 'on' ? 'ok' : 'off'}">${esc(t(`main.regLoadState_${state}`))}</span>${l.annulNote && state === 'off' ? ` <small>${esc(l.annulNote)}</small>` : ''}`;
+        if (flexReg) status.innerHTML = `<span class="reg-pill reg-pill-${state === 'on' ? 'ok' : 'off'}">${esc(t(`main.regLoadState_${isManual && state === 'off' ? 'manualOff' : state}`))}</span>${l.annulNote && state === 'off' ? ` <small>${esc(l.annulNote)}</small>` : ''}`;
         else status.innerHTML = `<span class="reg-pill reg-pill-${l.status === 'vigente' ? 'ok' : 'off'}">${esc(t(l.status === 'vigente' ? 'main.regStatus_vigente' : 'main.regStatus_anulada'))}</span>${l.annulNote ? ` <small>${esc(l.annulNote)}</small>` : ''}`;
         const actions = document.createElement('td');
         actions.dataset.col = 'actions';
@@ -888,7 +891,7 @@ function drawLoads() {
             b.addEventListener('click', onClick);
             return b;
         };
-        if (flexReg && st.canAnnul && (state === 'on' || state === 'off')) {
+        if (flexReg && st.canAnnul && !isManual && (state === 'on' || state === 'off')) {
             const pick = document.createElement('input');
             pick.type = 'checkbox';
             pick.className = 'reg-load-pick';
@@ -906,7 +909,9 @@ function drawLoads() {
             actions.appendChild(pickLabel);
         }
         actions.appendChild(iconBtn('bx-history', 'changeHistory', t('main.changeHistoryTitleRecord'), () => Dashboard.openChangeHistory(LOADS_TABLE, l.id)));
-        if (flexReg && st.canAnnul) {
+        if (isManual) {
+            if (state === 'on' && (st.canAnnul || (l.manual.action === 'alta' ? st.canAddRow : st.canEditRow))) actions.appendChild(iconBtn('bx-undo', 'regManualAnnul', t('main.regManualAnnul'), () => openManualAnnulModal(l)));
+        } else if (flexReg && st.canAnnul) {
             if (state === 'on') actions.appendChild(iconBtn('bx-block', 'regNoConsider', t('main.regNoConsider'), () => openLoadActionModal({ loads: [l], kind: 'no' })));
             if (state === 'off') {
                 actions.appendChild(iconBtn('bx-check-circle', 'regConsider', t('main.regConsider'), () => considerLoads([l])));
@@ -916,7 +921,7 @@ function drawLoads() {
             actions.appendChild(iconBtn('bx-block', 'regAnnul', t('main.regAnnul'), () => openAnnulModal(l)));
         }
         tr.append(
-            cell('colRegCargaArchivo', l.fileName), cell('colRegCargaOrigen', t(`main.regSource_${l.source}`)), stampCell('colRegCargaFechaHora', l.createdAt), cell('colRegCargaPor', l.loadedBy),
+            isManual ? manualFileCell(l) : cell('colRegCargaArchivo', l.fileName), cell('colRegCargaOrigen', isManual ? `${t('main.regSource_manual')} · ${t(`main.regManualAction_${l.manual.action}`)}` : t(`main.regSource_${l.source}`)), stampCell('colRegCargaFechaHora', l.createdAt), cell('colRegCargaPor', l.loadedBy),
             cell('colRegCargaPeriodos', l.newPeriods.map(periodLabel).join(', ')), cell('colRegCargaRenglones', num(l.rowsInFile), 'col-num'), cell('colRegCargaNuevos', num(l.newRows), 'col-num'),
             cell('colRegCargaAgregados', num(l.valuesAdded), 'col-num'), cell('colRegCargaYaEstaba', num(l.untouched), 'col-num'), cell('colRegCargaDistintos', num(l.different), 'col-num'), cell('colRegCargaErrores', num(l.errors), 'col-num'),
             status, actions,
@@ -958,7 +963,7 @@ async function refreshData() {
         if (lastId !== st.lastLoadId) { st.lastLoadId = lastId; if (Dashboard.resetServerFilterValues) Dashboard.resetServerFilterValues(DATA_TABLE); } // llegaron datos nuevos: las listas de valores ya no valen
         const reg = currentRegistry();
         if (reg) { reg.periods = st.data.periods; reg.lastLoad = st.data.lastLoad; }
-        st.canTemplate = st.data.canTemplate; st.canExcel = st.data.canExcel; st.canAnnul = st.data.canAnnul;
+        st.canTemplate = st.data.canTemplate; st.canExcel = st.data.canExcel; st.canAnnul = st.data.canAnnul; st.canAddRow = !!st.data.canAddRow; st.canEditRow = !!st.data.canEditRow;
         renderManage();
         renderUpdated();
         drawData();
@@ -1021,7 +1026,7 @@ function renderButtons() {
     if (!box) return;
     box.textContent = '';
     const reg = currentRegistry();
-    if (!(st.canTemplate || st.canExcel) || (reg && (reg.status !== 'active' || reg.obsolete))) return; // un obsoleto ya no recibe cargas
+    if (reg && (reg.status !== 'active' || reg.obsolete)) return; // un obsoleto ya no recibe cargas
     const make = (id, icon, key, helpKey, onClick) => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1032,7 +1037,15 @@ function renderButtons() {
         btn.addEventListener('click', onClick);
         return btn;
     };
-    box.appendChild(make('reg-import-btn', 'bx-upload', 'main.regImport', 'regImport', openLoadModal));
+    if (st.canTemplate || st.canExcel) box.appendChild(make('reg-import-btn', 'bx-upload', 'main.regImport', 'regImport', openLoadModal));
+    // «＋ Nuevo renglón» junto a «Cargar registro»: sin la hoja «Agregar renglón» (o si el registro no tiene llave) sale BLOQUEADO con el motivo, no escondido
+    if (reg && st.data) {
+        const { addWhy } = manualState();
+        const newRow = make('reg-newrow-btn', addWhy ? 'bx-lock-alt' : 'bx-plus', 'main.regNewRow', 'regNewRow', openNewRowModal);
+        if (addWhy) { newRow.classList.add('reg-locked'); newRow.setAttribute('aria-disabled', 'true'); newRow.title = addWhy; }
+        box.appendChild(newRow);
+    }
+    if (!(st.canTemplate || st.canExcel)) return;
     if (!reg || reg.kind !== 'tabla') box.appendChild(make('reg-template-btn', 'bx-download', 'main.regTemplate', 'regTemplate', downloadTemplate)); // un registro libre no tiene plantilla: se carga tu propio Excel
     if (reg && reg.kind === 'tabla' && st.canExcel) box.appendChild(make('reg-columns-btn', 'bx-columns', 'main.regColsBtn', 'regColumnas', openFlexColumnsModal)); // las columnas que ya existen: nombre y clasificación
 }
@@ -1059,6 +1072,13 @@ function rowEventText(ev) {
         const named = items.map((it) => `“${ev.periods ? periodLabel(it.col) : it.col}” = ${shown(it.value)}`).join('; ');
         return ev.n > items.length ? `${named}${t('main.regRhMore', { n: num(ev.n - items.length) })}` : named;
     };
+    if (ev.kind === 'manual') {
+        const blank = (v) => (v === '' || v === null || v === undefined ? '—' : String(v));
+        const named = (ev.items || []).map((it) => (ev.action === 'alta' ? `“${it.col}” = ${blank(it.after)}` : `“${it.col}”: ${blank(it.before)} → ${blank(it.after)}`)).join('; ');
+        const listText = ev.n > (ev.items || []).length ? `${named}${t('main.regRhMore', { n: num(ev.n - ev.items.length) })}` : named;
+        const noteText = ev.note ? ` · ${t('main.regManualNoteLabel')}: ${ev.note}` : '';
+        return t(`main.regRhManual_${['alta', 'edit', 'baja', 'reactivar'].includes(ev.action) ? ev.action : 'edit'}`, { n: num(ev.n), list: listText, note: noteText });
+    }
     if (ev.kind === 'row') return t('main.regRhRow', { file });
     if (ev.kind === 'asis') return t('main.regRhAsis', { file });
     if (ev.kind === 'values') return t('main.regRhValues', { file, n: num(ev.n), list: list() });
@@ -1088,7 +1108,7 @@ function wireStatic() {
     bar?.addEventListener('data-table:filter-apply', apply);
     bar?.addEventListener('data-table:filter-clear', () => { st.text = ''; refreshData(); });
     showTab('data');
-    document.addEventListener('dashboard:language-changed', () => { renderManage(); renderUpdated(); });
+    document.addEventListener('dashboard:language-changed', () => { renderManage(); renderUpdated(); if (st.data) renderButtons(); });
 }
 
 // Lo pegado de Excel (celdas separadas por tabulador) se vuelve un .xlsx de una hoja: el servidor lo lee igual que un archivo elegido.
@@ -1117,6 +1137,264 @@ async function downloadTemplate() {
         Dashboard.showToast(t('main.regTplError'), 'error');
     }
 }
+
+// ---- Captura a mano: agregar, editar y dar de baja renglones (Daniel, 2026-12-10, «Registros: captura manual», pieza 1) ----
+// Todo pasa por el servidor, que guarda cada acción como una «captura manual» en Cargas (quién, cuándo, antes → después) y en el reloj del renglón; «Anular» regresa lo de antes (solo lo último que le pasó al renglón).
+// Aquí: el botón «＋ Nuevo renglón», el lápiz y la baja de cada renglón (la edición es en la misma tabla) y «Anular captura» en Cargas. Sin la hoja del árbol (o sin llave en el registro) los botones salen BLOQUEADOS con el motivo, no escondidos.
+const MANUAL_CODES = ['REG_ROW_FORBIDDEN', 'REG_MANUAL_NO_KEY', 'REG_MANUAL_KIND', 'KEY_REQUIRED', 'ROW_EXISTS', 'ROW_DE_BAJA', 'ROW_NOT_DE_BAJA', 'ROW_NOT_FOUND', 'KEY_LOCKED', 'BAD_NUMBER', 'VALUE_CLEAR', 'CELL_TOO_LONG', 'BAD_BODY', 'MANUAL_NOT_LAST', 'MANUAL_ERROR', 'LOAD_NOT_ACTIVE', 'LOAD_MANUAL'];
+function manualErrorText(err) {
+    const body = (err && err.body) || {};
+    if (MANUAL_CODES.includes(body.code)) return t(`main.regManualErr_${body.code}`, { column: body.column || '' });
+    if (['REG_BUSY', 'COST_CENTER_REQUIRED'].includes(body.code)) return t(`main.regErr_${body.code}`);
+    return loadActionError(err);
+}
+async function sendManual(method, path, body) {
+    const res = await fetch(`${API}/${encodeURIComponent(st.key)}${path}`, { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' });
+    const out = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error('failed'), { body: out });
+    return out;
+}
+// Por qué está bloqueado agregar / editar (vacío = se puede): primero la hoja del árbol, luego lo que le falta al registro (ser tabla, tener llave)
+function manualState() {
+    const m = st.data && st.data.manual;
+    let why = '';
+    if (m && m.ok === false) why = t(m.reason === 'legacy' ? 'main.regManualLockedKind' : (m.reason === 'empty' ? 'main.regManualLockedEmpty' : 'main.regManualLockedAsis'));
+    return {
+        addWhy: !st.canAddRow ? t('main.regManualLocked', { name: t('main.colRegAgregarRenglonAuth') }) : why,
+        editWhy: !st.canEditRow ? t('main.regManualLocked', { name: t('main.colRegEditarRenglonAuth') }) : why,
+    };
+}
+// los íconos de cada renglón (lápiz y baja) van en la celda de «Cambios», antes del reloj; sin permiso sale UN candado con el motivo
+function manualRowIconsHtml(at) {
+    const { editWhy } = manualState();
+    if (editWhy) return `<button type="button" class="admin-icon-btn reg-locked" data-reg-locked="${esc(editWhy)}" data-help-key="regRowEdit" aria-disabled="true" aria-label="${esc(editWhy)}" title="${esc(editWhy)}"><i class="bx bx-lock-alt" aria-hidden="true"></i></button>`;
+    const one = (attr, icon, key, help, cls) => `<button type="button" class="admin-icon-btn${cls ? ` ${cls}` : ''}" ${attr}="${at}" data-help-key="${help}" aria-label="${esc(t(key))}" title="${esc(t(key))}"><i class="bx ${icon}" aria-hidden="true"></i></button>`;
+    return one('data-reg-edit', 'bx-pencil', 'main.regRowEdit', 'regRowEdit') + one('data-reg-baja', 'bx-minus-circle', 'main.regRowBaja', 'regRowBaja', 'reg-icon-danger');
+}
+const rowEl = (i) => { const b = document.querySelector(`[data-table-id="${DATA_TABLE}"] [data-reg-hist="${i}"]`); return b ? b.closest('tr') : null; };
+// Después de agregar o editar: se vuelve a leer todo y se lleva al renglón a la vista (si ya no sale en esta vista por un filtro, se avisa)
+async function afterManualChange(rid) {
+    await loadRegistries();
+    await Promise.all([refreshData(), st.loads || st.tab === 'loads' ? refreshLoads() : Promise.resolve()]);
+    if (rid) revealRow(rid, true);
+}
+function revealRow(rid, flash) {
+    const body = st.data;
+    const i = body && body.rowKeys ? body.rowKeys.indexOf(rid) : -1;
+    if (i < 0) { Dashboard.showToast(t('main.regManualFarRow'), 'info'); return null; }
+    if (i >= st.drawn) drawRows(i + 1 - st.drawn);
+    const tr = rowEl(i);
+    if (tr) {
+        tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        if (flash) { tr.classList.add('reg-row-flash'); setTimeout(() => tr.classList.remove('reg-row-flash'), 2600); }
+    }
+    return tr ? i : null;
+}
+// ---- editar en la misma tabla: lápiz → cajas en las celdas de dato y de número (la llave y Carga/Cambios no se tocan) → ✓ Guardar / ✕ Cancelar ----
+async function startEdit(at) {
+    if (st.editing) { Dashboard.showToast(t('main.regManualOneAtATime'), 'info'); return; }
+    const rid = rowRefAt(at);
+    const tr = rowEl(at);
+    if (!rid || !tr) return;
+    let raw;
+    try { raw = await sendManual('GET', `/rows/${encodeURIComponent(rid)}`); } catch (err) {
+        Dashboard.showToast(manualErrorText(err), 'error');
+        if (['ROW_DE_BAJA', 'ROW_NOT_FOUND'].includes(err.body && err.body.code)) await afterManualChange();
+        return;
+    }
+    if (st.editing || !tr.isConnected) return; // mientras llegaba, se abrió otro o se volvió a dibujar la tabla
+    const orig = new Map();
+    let first = null;
+    st.data.columns.forEach((c) => {
+        if (c.kind === 'carga' || c.group === 'key') return;
+        const td = tr.querySelector(`td[data-col="${CSS.escape(c.key)}"]`);
+        if (!td) return;
+        orig.set(td, td.innerHTML);
+        const isNum = c.kind === 'value';
+        const val = isNum ? (raw.values && raw.values[c.sid] !== undefined ? String(raw.values[c.sid]) : '') : String((raw.cells && raw.cells[c.sid]) || '');
+        td.innerHTML = `<input type="text" class="reg-edit-input${isNum ? ' col-num' : ''}" data-sid="${esc(c.sid)}" data-kind="${isNum ? 'value' : 'cell'}" value="${esc(val)}" maxlength="500" autocomplete="off" aria-label="${esc(c.label)}"${isNum ? ' inputmode="decimal"' : ''}>`;
+        td.classList.add('reg-edit-cell');
+        if (!first) first = td.querySelector('input');
+    });
+    const actions = tr.querySelector('td[data-col="actions"]');
+    const actionsHtml = actions ? actions.innerHTML : '';
+    if (actions) actions.innerHTML = `<button type="button" class="admin-icon-btn" data-reg-save data-help-key="regRowSaveBtn" aria-label="${esc(t('main.regRowSave'))}" title="${esc(t('main.regRowSave'))}"><i class="bx bx-check" aria-hidden="true"></i></button><button type="button" class="admin-icon-btn" data-reg-cancel data-help-key="regRowCancelBtn" aria-label="${esc(t('main.regRowCancelEdit'))}" title="${esc(t('main.regRowCancelEdit'))}"><i class="bx bx-x" aria-hidden="true"></i></button>`;
+    tr.classList.add('reg-row-editing');
+    st.editing = { at, rid, tr, orig, raw, actions, actionsHtml, busy: false };
+    if (first) first.focus();
+}
+function cancelEdit() {
+    const e = st.editing;
+    if (!e || e.busy) return;
+    e.orig.forEach((html, td) => { td.innerHTML = html; td.classList.remove('reg-edit-cell'); });
+    if (e.actions) e.actions.innerHTML = e.actionsHtml;
+    e.tr.classList.remove('reg-row-editing');
+    st.editing = null;
+}
+async function saveEdit() {
+    const e = st.editing;
+    if (!e || e.busy) return;
+    const cells = {};
+    e.tr.querySelectorAll('input.reg-edit-input').forEach((inp) => {
+        const sid = inp.dataset.sid;
+        const before = inp.dataset.kind === 'value' ? (e.raw.values && e.raw.values[sid] !== undefined ? String(e.raw.values[sid]) : '') : String((e.raw.cells && e.raw.cells[sid]) || '');
+        if (inp.value.trim() !== before.trim()) cells[sid] = inp.value;
+    });
+    if (!Object.keys(cells).length) { cancelEdit(); Dashboard.showToast(t('main.regManualNoChange'), 'info'); return; }
+    e.busy = true;
+    e.tr.querySelectorAll('[data-reg-save], [data-reg-cancel]').forEach((b) => { b.disabled = true; });
+    try {
+        const out = await sendManual('PATCH', `/rows/${encodeURIComponent(e.rid)}`, { cells });
+        st.editing = null;
+        Dashboard.showToast(t(out.unchanged ? 'main.regManualNoChange' : 'main.regManualEdited'), out.unchanged ? 'info' : 'success');
+        await afterManualChange(e.rid);
+    } catch (err) {
+        e.busy = false;
+        e.tr.querySelectorAll('[data-reg-save], [data-reg-cancel]').forEach((b) => { b.disabled = false; });
+        Dashboard.showToast(manualErrorText(err), 'error');
+        if (['ROW_DE_BAJA', 'ROW_NOT_FOUND'].includes(err.body && err.body.code)) { st.editing = null; await afterManualChange(); }
+    }
+}
+// ---- «＋ Nuevo renglón»: un formulario con las columnas del registro (la llave primero, obligatoria y sin repetirse) ----
+function openNewRowModal() {
+    const { addWhy } = manualState();
+    if (addWhy) { Dashboard.showToast(addWhy, 'info'); return; }
+    const reg = currentRegistry();
+    const cols = st.data.columns.filter((c) => c.kind !== 'carga');
+    const ordered = [...cols.filter((c) => c.group === 'key'), ...cols.filter((c) => c.group !== 'key')];
+    const field = (c, i) => `<label for="reg-nr-${i}">${esc(c.label)}${c.group === 'key' ? ' *' : ''}</label><input type="text" id="reg-nr-${i}" data-sid="${esc(c.sid)}" maxlength="500" autocomplete="off"${c.kind === 'value' ? ' inputmode="decimal"' : ''}>`;
+    openModal(`<h3 id="reg-nr-title">${esc(t('main.regNewRowTitle', { name: regName(reg) }))}</h3>
+        <p class="admin-hint">${esc(t('main.regNewRowHint'))}</p>
+        ${ordered.map(field).join('')}
+        <div class="reg-nr-dup" id="reg-nr-dup" role="alert" hidden></div>
+        <p class="admin-error" id="reg-nr-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regNewRowSave">${esc(t('main.regNewRowSave'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regNewRowForm', (overlay, close) => {
+        const go = overlay.querySelector('[data-reg-go]');
+        const errBox = overlay.querySelector('#reg-nr-error');
+        const dupBox = overlay.querySelector('#reg-nr-dup');
+        const first = overlay.querySelector('input[data-sid]');
+        if (first) first.focus();
+        overlay.addEventListener('keydown', (event) => { if (event.key === 'Enter' && event.target.matches('input[data-sid]')) { event.preventDefault(); go.click(); } });
+        const showDup = (code, rid) => {
+            dupBox.textContent = '';
+            const msg = document.createElement('span');
+            msg.textContent = t(code === 'ROW_EXISTS' ? 'main.regManualDup' : 'main.regManualDeBaja');
+            const btn = document.createElement('button');
+            btn.type = 'button'; btn.className = 'btn btn-secondary';
+            btn.textContent = t(code === 'ROW_EXISTS' ? 'main.regManualDupEdit' : 'main.regManualReactivate');
+            btn.addEventListener('click', async () => {
+                btn.disabled = true;
+                if (code === 'ROW_EXISTS') {
+                    close();
+                    const at = revealRow(rid, true);
+                    if (at !== null) startEdit(at);
+                    return;
+                }
+                try {
+                    await sendManual('POST', `/rows/${encodeURIComponent(rid)}/reactivate`, {});
+                    close();
+                    Dashboard.showToast(t('main.regManualReactivated'), 'success');
+                    await afterManualChange(rid);
+                } catch (err) { btn.disabled = false; errBox.textContent = manualErrorText(err); errBox.hidden = false; }
+            });
+            dupBox.append(msg, btn);
+            dupBox.hidden = false;
+        };
+        go.addEventListener('click', async () => {
+            const cells = {};
+            overlay.querySelectorAll('input[data-sid]').forEach((inp) => { if (inp.value.trim() !== '') cells[inp.dataset.sid] = inp.value; });
+            errBox.hidden = true; dupBox.hidden = true;
+            go.disabled = true;
+            try {
+                const out = await sendManual('POST', '/rows', { cells });
+                close();
+                Dashboard.showToast(t('main.regManualAdded'), 'success');
+                await afterManualChange(out.rid);
+            } catch (err) {
+                go.disabled = false;
+                const code = err.body && err.body.code;
+                if ((code === 'ROW_EXISTS' || code === 'ROW_DE_BAJA') && err.body.rid) showDup(code, err.body.rid);
+                else { errBox.textContent = manualErrorText(err); errBox.hidden = false; }
+            }
+        });
+    });
+}
+// ---- «Dar de baja»: el renglón no se borra; deja de verse en Datos y de leerse en los análisis, y queda en el historial ----
+function openBajaModal(at) {
+    const rid = rowRefAt(at);
+    if (!rid) return;
+    openModal(`<h3 id="reg-bj-title">${esc(t('main.regBajaTitle', { label: rowLabelAt(at) || rid }))}</h3>
+        <p class="admin-hint">${esc(t('main.regBajaHint'))}</p>
+        <label for="reg-bj-note">${esc(t('main.regBajaNote'))}</label><textarea id="reg-bj-note" rows="3" maxlength="300" data-help-key="regInfo_noteBox"></textarea>
+        <p class="admin-error" id="reg-bj-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn reg-btn-danger" data-reg-go>${esc(t('main.regBajaConfirm'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regBajaDialog', (overlay, close) => {
+        const go = overlay.querySelector('[data-reg-go]');
+        const err = overlay.querySelector('#reg-bj-error');
+        go.addEventListener('click', async () => {
+            go.disabled = true; err.hidden = true;
+            try {
+                await sendManual('POST', `/rows/${encodeURIComponent(rid)}/baja`, { note: overlay.querySelector('#reg-bj-note').value });
+                close();
+                Dashboard.showToast(t('main.regManualBajaDone'), 'success');
+                await afterManualChange();
+            } catch (e) {
+                go.disabled = false; err.textContent = manualErrorText(e); err.hidden = false;
+                if (['ROW_DE_BAJA', 'ROW_NOT_FOUND'].includes(e.body && e.body.code)) await afterManualChange();
+            }
+        });
+    });
+}
+// ---- «Anular captura» (en Cargas): vuelve el renglón a como estaba antes de esa captura; el servidor solo lo permite si es lo último que le pasó al renglón ----
+function openManualAnnulModal(load) {
+    openModal(`<h3 id="reg-ma-title">${esc(t('main.regManualAnnulTitle', { label: (load.manual && load.manual.label) || load.fileName || '' }))}</h3>
+        <p class="admin-hint">${esc(t('main.regManualAnnulHint'))}</p>
+        <label for="reg-ma-note">${esc(t('main.regAnnulNote'))}</label><textarea id="reg-ma-note" rows="3" maxlength="300" data-help-key="regInfo_noteBox"></textarea>
+        <p class="admin-error" id="reg-ma-error" role="alert" hidden></p>
+        <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regManualAnnul">${esc(t('main.regManualAnnul'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regManualAnnul', (overlay, close) => {
+        const go = overlay.querySelector('[data-reg-go]');
+        const err = overlay.querySelector('#reg-ma-error');
+        go.addEventListener('click', async () => {
+            go.disabled = true; err.hidden = true;
+            try {
+                await postLoadAction(load.id, 'annul', { note: overlay.querySelector('#reg-ma-note').value });
+                close();
+                Dashboard.showToast(t('main.regManualAnnulled'), 'success');
+                await reloadAfterLoadAction();
+            } catch (e) { go.disabled = false; err.textContent = manualErrorText(e); err.hidden = false; }
+        });
+    });
+}
+// la celda «Archivo» de una captura: el renglón y, abajo en chico, qué cambió (antes → después)
+function manualFileCell(l) {
+    const m = l.manual || {};
+    const td = document.createElement('td');
+    td.dataset.col = 'colRegCargaArchivo';
+    const name = document.createElement('strong');
+    name.textContent = m.label || l.fileName || '—';
+    td.appendChild(name);
+    const line = (text) => { td.appendChild(document.createTextNode(' ')); const s = document.createElement('small'); s.className = 'reg-manual-line'; s.textContent = text; td.appendChild(s); };
+    const shown = (v) => (v === '' || v === null || v === undefined ? '—' : String(v));
+    const items = (m.changes || []).slice(0, 4);
+    items.forEach((c) => line(m.action === 'alta' ? `${c.col}: ${shown(c.after)}` : `${c.col}: ${shown(c.before)} → ${shown(c.after)}`));
+    const more = Number(m.changesTotal || 0) - items.length;
+    if (more > 0) line(t('main.regRhMore', { n: num(more) }).trim());
+    if (m.note) line(`${t('main.regManualNoteLabel')}: ${m.note}`);
+    return td;
+}
+document.addEventListener('click', (event) => {
+    const lock = event.target.closest('[data-reg-locked]');
+    if (lock) { Dashboard.showToast(lock.dataset.regLocked, 'info'); return; }
+    const edit = event.target.closest('[data-reg-edit]');
+    if (edit && !edit.disabled) { startEdit(Number(edit.dataset.regEdit)); return; }
+    const baja = event.target.closest('[data-reg-baja]');
+    if (baja && !baja.disabled) { openBajaModal(Number(baja.dataset.regBaja)); return; }
+    if (event.target.closest('[data-reg-save]')) { saveEdit(); return; }
+    if (event.target.closest('[data-reg-cancel]')) cancelEdit();
+});
+document.addEventListener('keydown', (event) => {
+    if (!st.editing || !event.target.closest || !event.target.closest('input.reg-edit-input')) return;
+    if (event.key === 'Enter') { event.preventDefault(); saveEdit(); } else if (event.key === 'Escape') { event.preventDefault(); cancelEdit(); }
+});
 
 // ---- anular una carga -----------------------------------------------------------------------------------------------------------------------------
 function openAnnulModal(load) {

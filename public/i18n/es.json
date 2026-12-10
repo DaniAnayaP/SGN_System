@@ -8261,6 +8261,67 @@
     "regCancel": "Cancelar",
     "regSource_plantilla": "Plantilla",
     "regSource_excel": "Mi Excel",
+    "colRegAgregarRenglonAuth": "Agregar renglón",
+    "colRegEditarRenglonAuth": "Editar renglón",
+    "regNewRow": "Nuevo renglón",
+    "regNewRowTitle": "Nuevo renglón en «{name}»",
+    "regNewRowHint": "Escribe los datos del renglón. Las columnas con * son la llave: cada renglón tiene la suya y no se repite. Las columnas Carga y Cambios se llenan solas.",
+    "regNewRowSave": "Agregar renglón",
+    "regRowEdit": "Editar este renglón",
+    "regRowBaja": "Dar de baja este renglón",
+    "regRowSave": "Guardar cambios",
+    "regRowCancelEdit": "Cancelar la edición",
+    "regManualLocked": "Bloqueado: pide «{name}» a tu administrador.",
+    "regManualLockedKind": "Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para agregar y editar renglones a mano.",
+    "regManualLockedAsis": "Este registro se cargó «tal cual» y no tiene llave: cárgalo de nuevo eligiendo el papel de cada columna y marca la llave para poder agregar y editar renglones a mano.",
+    "regManualLockedEmpty": "Primero carga un Excel con «Cargar registro»: de ahí salen las columnas y la llave.",
+    "regManualAdded": "Renglón agregado.",
+    "regManualEdited": "Renglón guardado.",
+    "regManualNoChange": "No cambió nada.",
+    "regManualBajaDone": "Renglón dado de baja. Puedes anular la baja en la pestaña Cargas.",
+    "regManualReactivated": "Renglón reactivado.",
+    "regManualOneAtATime": "Termina o cancela la edición del renglón que tienes abierto.",
+    "regManualFarRow": "El renglón se guardó, pero no sale en esta vista (hay filtros o la tabla es muy larga): quita los filtros o búscalo con la búsqueda de arriba.",
+    "regBajaTitle": "¿Dar de baja el renglón «{label}»?",
+    "regBajaHint": "No se borra: deja de verse en Datos y los análisis dejan de leerlo, pero queda en el historial. Para recuperarlo, anula la baja en la pestaña Cargas.",
+    "regBajaNote": "Motivo (opcional)",
+    "regBajaConfirm": "Dar de baja",
+    "regManualDup": "Ya existe un renglón con esa llave.",
+    "regManualDupEdit": "Editar ese renglón",
+    "regManualDeBaja": "Ese renglón existe, pero está dado de baja.",
+    "regManualReactivate": "Reactivar ese renglón",
+    "regSource_manual": "Captura manual",
+    "regManualAction_alta": "alta",
+    "regManualAction_edit": "edición",
+    "regManualAction_baja": "baja",
+    "regManualAction_reactivar": "reactivación",
+    "regLoadState_manualOff": "Anulada",
+    "regManualAnnul": "Anular captura",
+    "regManualAnnulTitle": "Anular la captura de «{label}»",
+    "regManualAnnulHint": "Devuelve el renglón a como estaba antes de esta captura. Solo se puede anular lo último que le pasó al renglón. No se borra nada: queda en el historial.",
+    "regManualAnnulled": "Captura anulada.",
+    "regManualNoteLabel": "motivo",
+    "regRhManual_alta": "Captura manual · renglón agregado ({n}): {list}",
+    "regRhManual_edit": "Captura manual · datos cambiados ({n}): {list}",
+    "regRhManual_baja": "Captura manual · renglón dado de baja{note}",
+    "regRhManual_reactivar": "Captura manual · renglón reactivado{note}",
+    "regManualErr_REG_ROW_FORBIDDEN": "No tienes permiso para agregar o editar renglones.",
+    "regManualErr_REG_MANUAL_NO_KEY": "Este registro no tiene llave: cárgalo con el papel de cada columna y marca la llave para agregar y editar renglones a mano.",
+    "regManualErr_REG_MANUAL_KIND": "Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para agregar y editar renglones a mano.",
+    "regManualErr_KEY_REQUIRED": "Escribe la llave del renglón: falta «{column}».",
+    "regManualErr_ROW_EXISTS": "Ya existe un renglón con esa llave.",
+    "regManualErr_ROW_DE_BAJA": "Ese renglón existe, pero está dado de baja.",
+    "regManualErr_ROW_NOT_DE_BAJA": "Ese renglón no está dado de baja.",
+    "regManualErr_ROW_NOT_FOUND": "Ese renglón ya no existe. Actualiza la tabla.",
+    "regManualErr_KEY_LOCKED": "La llave de un renglón no se cambia: agrega uno nuevo y da de baja el anterior.",
+    "regManualErr_BAD_NUMBER": "«{column}» necesita un número (por ejemplo 1234.5).",
+    "regManualErr_VALUE_CLEAR": "«{column}» es un número: no se puede dejar vacío.",
+    "regManualErr_CELL_TOO_LONG": "Un dato es demasiado largo (máximo 500 letras).",
+    "regManualErr_BAD_BODY": "Los datos del renglón no son válidos. Actualiza la pantalla e inténtalo de nuevo.",
+    "regManualErr_MANUAL_NOT_LAST": "No se puede: ese renglón tiene un cambio más reciente. Anula primero el último.",
+    "regManualErr_MANUAL_ERROR": "No se pudo guardar. No se cambió nada.",
+    "regManualErr_LOAD_NOT_ACTIVE": "Esa captura ya no está vigente.",
+    "regManualErr_LOAD_MANUAL": "Una captura a mano no se vuelve a considerar: se anula o se captura de nuevo.",
     "regStatus_vigente": "Vigente",
     "regStatus_anulada": "Anulada",
     "regImpTitle": "Cargar «{name}»",
@@ -19690,6 +19751,38 @@
     "regRowHistory": {
       "what": "Abre el registro de cambios de este renglón: la carga que lo creó, los valores y datos que le puso cada carga y las veces que a una de esas cargas se le dejó de considerar, se volvió a considerar o se eliminaron sus datos, con quién lo hizo y cuándo (tu hora y, debajo, la hora base). Cuando una carga trae muchos valores del renglón se nombran los primeros y se cuenta el resto.",
       "example": "abres el renglón de «Gasa» y ves «La carga “Existencias enero.xlsx” le puso 31 valores: …» y, más arriba, «La carga “Existencias febrero.xlsx” cambió de estado: “vigente” → “anulada”»."
+    },
+    "regNewRow": {
+      "what": "Abre un formulario con las columnas de este registro para agregar un renglón a mano. La llave (las columnas con *) es obligatoria y no se puede repetir: si ya existe, te ofrece editar ese renglón. Queda en la pestaña Cargas como «Captura manual» y en el historial del renglón. Si ves el candado, tu administrador no te dio la hoja «Agregar renglón» en el árbol.",
+      "example": "agregas el servicio «Peinado» con su precio sin armar un Excel; en Cargas aparece «Captura manual · alta»."
+    },
+    "regNewRowForm": {
+      "what": "Escribe los datos del renglón nuevo. Las columnas con * son la llave: obligatorias y sin repetirse. Las columnas de número aceptan solo números. Carga y Cambios se llenan solas.",
+      "example": "llave = «COD-5»; descripción = «Peinado»; precio = 80."
+    },
+    "regRowEdit": {
+      "what": "Abre este renglón para editarlo aquí mismo en la tabla: cambias lo que necesites y confirmas con la palomita. La llave no se puede cambiar; si estaba mal, agrega un renglón nuevo y da de baja este. Cada cambio queda con quién, cuándo y el antes → después. Si ves el candado, falta la hoja «Editar renglón» en el árbol.",
+      "example": "cambias el precio de 80 a 90 y confirmas; en el historial del renglón sale «Precio: 80 → 90»."
+    },
+    "regRowSaveBtn": {
+      "what": "Guarda los cambios de este renglón. Solo se guarda lo que cambiaste; si no cambió nada, no se guarda nada.",
+      "example": "cambiaste solo la descripción: se guarda un cambio."
+    },
+    "regRowCancelBtn": {
+      "what": "Cierra la edición sin guardar: el renglón se queda como estaba.",
+      "example": "escribiste mal el precio y cancelas: sigue valiendo 80."
+    },
+    "regRowBaja": {
+      "what": "Da de baja este renglón: no se borra, deja de verse en Datos y los análisis dejan de leerlo, pero queda en el historial y en la pestaña Cargas. Para recuperarlo, anula la baja en Cargas. Va con la hoja «Editar renglón» del árbol.",
+      "example": "el servicio «Tinte» ya no se ofrece: lo das de baja y sale de la tabla, pero queda su historia."
+    },
+    "regBajaDialog": {
+      "what": "Confirma la baja del renglón. Puedes escribir el motivo; queda en el historial.",
+      "example": "motivo: «ya no se ofrece»."
+    },
+    "regManualAnnul": {
+      "what": "Anula esta captura a mano y devuelve el renglón a como estaba antes. Solo se puede anular lo último que le pasó al renglón (si después hubo otro cambio, a mano o por Excel, primero hay que resolver ese). No se borra nada: queda en el historial.",
+      "example": "te equivocaste de precio: anulas esa captura y vuelve el precio de antes."
     },
     "analisis_explainMode": {
       "what": "Elige qué presentación armar. «Cómo funciona» explica de dónde salen los datos y cómo se calcula cada columna. «Cómo se opera» explica qué hace cada botón y cada zona de esta pantalla, con su foto.",

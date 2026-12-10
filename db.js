@@ -4744,7 +4744,7 @@ const BUTTON_NOTIFY_COLUMNS = {
     'mtto-preventivo': { create: 'colMpCreateAuth', delete: 'colMpDeleteAuth' },
     'mtto-correctivo': { create: 'colMcCreateAuth' },
     'ventas': { import: 'colVenImportAuth' },
-    'registros': { import: 'colRegCargarPlantillaAuth', importExcel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth' },
+    'registros': { import: 'colRegCargarPlantillaAuth', importExcel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth' },
     'analisis': { create: 'colAnCrearAuth', extract: 'colAnExtraerAuth', annul: 'colAnAnularAuth', comment: 'colAnComentarAuth' },
 };
 // Notificar actualizado de un ÍCONO que guarda algo (Búsqueda guardada, Acomodo guardado): hoja <pantalla>/<ícono>/notificar.
@@ -5579,6 +5579,14 @@ function seedRegistrosCreateButton() {
     const path = TABLE_GRANT_PATHS.registros;
     seedLeavesForScreenHolders(REG_CREATE_BUTTON_SEED_KEY, path, ['solo-ver', 'ver-y-operar'].map((level) => `${path.submenuPrefix}/class-botones/colRegCrearAuth/${level}`), 'the Crear registro button', { contractOnly: true });
 }
+// Los botones «Agregar renglón» (colRegAgregarRenglonAuth) y «Editar renglón» (colRegEditarRenglonAuth; de él cuelga «Dar de baja») son nuevos (Daniel, 2026-12-10): ESCRIBEN datos, así que solo se agregan a lo contratado
+// (Solo ver + Ver y operar) de quien ya tiene Registros Información; quien los use en su puesto o usuario lo decide el administrador desde el árbol.
+const REG_ROW_BUTTONS_SEED_KEY = 'seed-registros-renglon-botones-v1';
+function seedRegistrosRowButtons() {
+    const path = TABLE_GRANT_PATHS.registros;
+    const leaves = ['colRegAgregarRenglonAuth', 'colRegEditarRenglonAuth'].flatMap((leaf) => ['solo-ver', 'ver-y-operar'].map((level) => `${path.submenuPrefix}/class-botones/${leaf}/${level}`));
+    seedLeavesForScreenHolders(REG_ROW_BUTTONS_SEED_KEY, path, leaves, 'the Agregar renglón and Editar renglón buttons', { contractOnly: true });
+}
 // La franja de «última carga» de las pantallas de Cargas Manuales: cuándo se cargó lo último, quién y de qué archivo, y hasta qué día llegan los datos (la venta más reciente cargada).
 function getPosSalesLastLoad(clientId, forTestAccount = false) {
     const lane = forTestAccount ? 1 : 0;
@@ -5592,15 +5600,18 @@ function getPosSalesLastLoad(clientId, forTestAccount = false) {
 const MR_SCREEN = { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Registros Información' };
 const parseJsonList = (text) => { try { const v = JSON.parse(text || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 function mapRegistryLoad(row) {
+    const cfg = row.config_json ? parseJsonObject(row.config_json) : null;
     return {
         id: row.id, registryKey: row.registry_key, source: row.source, fileName: row.file_name, sheet: row.sheet, day: row.day, rowsInFile: row.rows_in_file, newRows: row.new_rows, valuesAdded: row.values_added,
         untouched: row.untouched, different: row.different, errors: row.errors, periods: parseJsonList(row.periods_json), newPeriods: parseJsonList(row.new_periods_json), status: row.status,
-        loadedBy: row.loaded_by, createdAt: row.created_at, annulledAt: row.annulled_at, annulledBy: row.annulled_by, annulNote: row.annul_note, dataDeleted: !!row.data_deleted_at, dataDeletedAt: row.data_deleted_at || null, stamp: row.stamp || '', flexMode: row.config_json ? (parseJsonObject(row.config_json).mode || '') : '',
+        loadedBy: row.loaded_by, createdAt: row.created_at, annulledAt: row.annulled_at, annulledBy: row.annulled_by, annulNote: row.annul_note, dataDeleted: !!row.data_deleted_at, dataDeletedAt: row.data_deleted_at || null, stamp: row.stamp || '', flexMode: cfg ? (cfg.mode || '') : '',
+        // una captura a mano (Daniel, 2026-12-10): qué se hizo (alta, edición, baja, reactivar), a qué renglón y qué cambió (antes → después)
+        ...(cfg && cfg.manual ? { manual: cfg.manual } : {}),
     };
 }
 function createRegistryLoad({ clientId, isTestData = false, registryKey, source, fileName, sheet, day, loadedBy, loadedByUserId }) {
     return db.prepare(`INSERT INTO manual_registry_loads (client_id, is_test_data, registry_key, source, file_name, sheet, day, loaded_by, loaded_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(clientId, isTestData ? 1 : 0, registryKey, source === 'excel' ? 'excel' : 'plantilla', String(fileName || '').slice(0, 160), String(sheet || '').slice(0, 80), day || '', loadedBy || '', loadedByUserId || null).lastInsertRowid;
+        .run(clientId, isTestData ? 1 : 0, registryKey, source === 'excel' ? 'excel' : (source === 'manual' ? 'manual' : 'plantilla'), String(fileName || '').slice(0, 160), String(sheet || '').slice(0, 80), day || '', loadedBy || '', loadedByUserId || null).lastInsertRowid;
 }
 function finishRegistryLoad(id, summary) {
     const periods = (summary.periods || []).filter((p) => p.added > 0).map((p) => p.period);
@@ -5822,6 +5833,7 @@ function flexStore({ clientId, isTestData = false, registryKey, loadId }) {
     const insFill = db.prepare('INSERT OR IGNORE INTO manual_flex_fills (row_id, load_id, col, value, upd) VALUES (?, ?, ?, ?, ?)');
     // los valores de nombre fijo (p. ej. un mes) que ya hay en bloques empaquetados de cargas vigentes: Map(columna → Map(renglón → valor)); se arma una sola vez, de un solo recorrido
     let packedNamed = null;
+    const packedNamedLoad = new Map(); // columna → Map(renglón → carga de donde salió el valor empaquetado): para saber si un valor suelto (captura a mano) es más reciente
     const buildPackedNamed = () => {
         const out = new Map();
         flexVigenteLoads(clientId, isTestData, registryKey).filter((l) => l.config.mode === 'roles').forEach((l) => {
@@ -5832,8 +5844,9 @@ function flexStore({ clientId, isTestData = false, registryKey, loadId }) {
                 const vals = flexLogic().unpackValues(r.data);
                 wanted.forEach((i) => {
                     if (vals[i] === null || vals[i] === undefined) return;
-                    if (!out.has(keys[i])) out.set(keys[i], new Map());
+                    if (!out.has(keys[i])) { out.set(keys[i], new Map()); packedNamedLoad.set(keys[i], new Map()); }
                     out.get(keys[i]).set(r.row_id, vals[i]);
+                    packedNamedLoad.get(keys[i]).set(r.row_id, l.id);
                 });
             }
         });
@@ -5847,11 +5860,13 @@ function flexStore({ clientId, isTestData = false, registryKey, loadId }) {
         },
         namedValues: (col) => {
             const m = new Map();
-            db.prepare("SELECT v.row_id, v.value FROM manual_flex_values v JOIN manual_registry_loads l ON l.id = v.load_id WHERE l.client_id = ? AND l.is_test_data = ? AND l.registry_key = ? AND l.status = 'vigente' AND v.col = ?")
-                .all(clientId, lane, registryKey, col).forEach((r) => m.set(r.row_id, r.value));
+            const looseLoad = new Map(); // de qué carga vino cada valor suelto: el empaquetado solo lo pisa si su carga es más reciente
+            db.prepare("SELECT v.row_id, v.value, v.load_id FROM manual_flex_values v JOIN manual_registry_loads l ON l.id = v.load_id WHERE l.client_id = ? AND l.is_test_data = ? AND l.registry_key = ? AND l.status = 'vigente' AND v.col = ? ORDER BY v.load_id")
+                .all(clientId, lane, registryKey, col).forEach((r) => { m.set(r.row_id, r.value); looseLoad.set(r.row_id, r.load_id); });
             if (!packedNamed) packedNamed = buildPackedNamed();
             const packed = packedNamed.get(col);
-            if (packed) packed.forEach((v, rowId) => m.set(rowId, v));
+            const packedFrom = packedNamedLoad.get(col);
+            if (packed) packed.forEach((v, rowId) => { const was = looseLoad.get(rowId); if (was !== undefined && packedFrom && was > packedFrom.get(rowId)) return; m.set(rowId, v); });
             return m;
         },
         // Lo vigente de varias columnas de valor a la vez (las que una carga «ya existe» con «Actualizar» compara): Map(columna → Map(renglón → valor)). Se lee en orden de carga, así que si dos cargas traen la misma celda manda la más reciente;
@@ -6035,13 +6050,14 @@ function setTableColumnFormat(clientId, forTestAccount, tableKey, columnKey, sco
 }
 // La elección de la última carga de un registro libre (para traer el cuadro de columnas ya llenado): la última vigente; si no hay ninguna (todas se cayeron o se anularon), la del último intento.
 function flexLastConfig(clientId, forTestAccount, registryKey) {
-    const row = db.prepare("SELECT config_json FROM manual_registry_loads WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND config_json <> '' AND status IN ('vigente', 'anulada') ORDER BY (status = 'vigente') DESC, id DESC LIMIT 1")
+    // las capturas a mano (source 'manual') no traen columnas: no son «la última carga» para llenar el cuadro de un Excel nuevo
+    const row = db.prepare("SELECT config_json FROM manual_registry_loads WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND config_json <> '' AND source <> 'manual' AND status IN ('vigente', 'anulada') ORDER BY (status = 'vigente') DESC, id DESC LIMIT 1")
         .get(clientId, forTestAccount ? 1 : 0, registryKey);
     return row ? parseJsonObject(row.config_json) : null;
 }
 // Las elecciones de las cargas con papeles de un registro libre, de la más reciente a la más vieja: de ahí salen las columnas que el registro ya tiene. Si ninguna carga sigue vigente (todas se cayeron o se anularon), la del último intento.
 function flexConfigHistory(clientId, forTestAccount, registryKey) {
-    const loads = flexVigenteLoads(clientId, forTestAccount, registryKey).filter((l) => l.config && l.config.mode === 'roles' && Array.isArray(l.config.columns)).reverse();
+    const loads = flexVigenteLoads(clientId, forTestAccount, registryKey).filter((l) => l.config && l.config.mode === 'roles' && Array.isArray(l.config.columns) && !l.config.manual).reverse();
     if (loads.length) return loads.map((l) => l.config);
     const last = flexLastConfig(clientId, forTestAccount, registryKey);
     return last && last.mode === 'roles' && Array.isArray(last.columns) ? [last] : [];
@@ -6154,9 +6170,31 @@ function flexBlock(loadId) {
 }
 const flexIn = (ids) => (ids.length ? ids.map(() => '?').join(',') : 'NULL');
 // Un renglón con llave cuenta si lo creó una carga vigente o si tiene algún valor de una carga vigente.
-function flexAliveSql(loadIds) {
+function flexAliveSql(loadIds, { hideBaja = true } = {}) {
     const marks = flexIn(loadIds);
-    return { sql: `(r.load_id IN (${marks}) OR EXISTS (SELECT 1 FROM manual_flex_values v WHERE v.row_id = r.id AND v.load_id IN (${marks})) OR EXISTS (SELECT 1 FROM manual_flex_packed p WHERE p.row_id = r.id AND p.load_id IN (${marks})))`, params: [...loadIds, ...loadIds, ...loadIds] };
+    let sql = `r.load_id IN (${marks}) OR EXISTS (SELECT 1 FROM manual_flex_values v WHERE v.row_id = r.id AND v.load_id IN (${marks})) OR EXISTS (SELECT 1 FROM manual_flex_packed p WHERE p.row_id = r.id AND p.load_id IN (${marks}))`;
+    const params = [...loadIds, ...loadIds, ...loadIds];
+    // las capturas a mano (Daniel, 2026-12-10): un alta sobre un renglón que ya existía pero estaba muerto (su carga se anuló) lo revive con la marca «alta»; una baja lo oculta (gana la marca más reciente: «1» = de baja, «0» = reactivado)
+    const manual = flexManualMarks(loadIds);
+    if (manual.alta) { sql += ` OR EXISTS (SELECT 1 FROM manual_flex_fills a WHERE a.row_id = r.id AND a.col = ? AND a.load_id IN (${flexIn(manual.ids)}))`; params.push(FLEX_MARK_ALTA, ...manual.ids); }
+    sql = `(${sql})`;
+    if (manual.baja && hideBaja) {
+        sql += ` AND NOT EXISTS (SELECT 1 FROM manual_flex_fills b WHERE b.row_id = r.id AND b.col = ? AND b.value = '1' AND b.load_id = (SELECT MAX(b2.load_id) FROM manual_flex_fills b2 WHERE b2.row_id = r.id AND b2.col = ? AND b2.load_id IN (${flexIn(manual.ids)})))`;
+        params.push(FLEX_MARK_BAJA, FLEX_MARK_BAJA, ...manual.ids);
+    }
+    return { sql: `(${sql})`, params };
+}
+// Las marcas de las capturas a mano viven entre los datos completados (manual_flex_fills) con un nombre que ninguna columna puede tener (empieza con un carácter de control).
+const FLEX_MARK_ALTA = '\u0001alta';
+const FLEX_MARK_BAJA = '\u0001baja';
+// De las cargas dadas: cuáles son capturas a mano y si alguna trae marcas de alta o de baja (dos consultas chicas: solo miran las cargas a mano).
+function flexManualMarks(loadIds) {
+    const none = { ids: [], alta: false, baja: false };
+    if (!loadIds.length) return none;
+    const ids = db.prepare(`SELECT id FROM manual_registry_loads WHERE source = 'manual' AND id IN (${flexIn(loadIds)})`).all(...loadIds).map((r) => r.id);
+    if (!ids.length) return none;
+    const cols = new Set(db.prepare(`SELECT DISTINCT col FROM manual_flex_fills WHERE load_id IN (${flexIn(ids)}) AND col IN (?, ?)`).all(...ids, FLEX_MARK_ALTA, FLEX_MARK_BAJA).map((r) => r.col));
+    return { ids, alta: cols.has(FLEX_MARK_ALTA), baja: cols.has(FLEX_MARK_BAJA) };
 }
 function flexCountRows(clientId, forTestAccount, registryKey, loadIds) {
     const alive = flexAliveSql(loadIds);
@@ -6185,10 +6223,13 @@ function flexValuesFor(rowIds, loadIds) {
     for (let at = 0; at < rowIds.length; at += 500) {
         const part = rowIds.slice(at, at + 500);
         // se va por la llave primaria (renglón); las cargas vigentes se filtran aquí: con «load_id IN (…)» en la consulta la base prefería recorrer todos los valores de las cargas
-        db.prepare(`SELECT row_id, col, value, load_id FROM manual_flex_values WHERE row_id IN (${flexIn(part)})`).all(...part).forEach((v) => {
+        // gana la carga más reciente de cada celda (una captura a mano guarda su número aquí, sin empaquetar): de los valores sueltos se recuerda de qué carga vino cada uno para compararlo con los empaquetados
+        const looseLoad = new Map();
+        db.prepare(`SELECT row_id, col, value, load_id FROM manual_flex_values WHERE row_id IN (${flexIn(part)}) ORDER BY row_id, col, load_id`).all(...part).forEach((v) => {
             if (!alive.has(v.load_id)) return;
             if (!out.has(v.row_id)) out.set(v.row_id, new Map());
             out.get(v.row_id).set(v.col, v.value);
+            looseLoad.set(`${v.row_id}\u0000${v.col}`, v.load_id);
         });
         // los empaquetados: un bloque por (renglón, carga); la posición de cada valor dice qué columna es
         db.prepare(`SELECT row_id, load_id, data FROM manual_flex_packed WHERE row_id IN (${flexIn(part)}) ORDER BY row_id, load_id`).all(...part).forEach((p) => {
@@ -6197,6 +6238,7 @@ function flexValuesFor(rowIds, loadIds) {
             const vals = flexLogic().unpackValues(p.data);
             vals.forEach((v, i) => {
                 if (v === null || keys[i] === undefined) return;
+                if (looseLoad.size) { const was = looseLoad.get(`${p.row_id}\u0000${keys[i]}`); if (was !== undefined && was > p.load_id) return; }
                 if (!out.has(p.row_id)) out.set(p.row_id, new Map());
                 out.get(p.row_id).set(keys[i], v);
             });
@@ -6249,17 +6291,80 @@ function registryLoadStateChanges(clientId, tableKey, ids) {
 // Todos los valores de UNA columna nueva: Map(rowId → valor) (para filtrar por ella).
 function flexColumnMap(col, loadIds) {
     const map = new Map();
-    db.prepare(`SELECT row_id, value FROM manual_flex_values WHERE col = ? AND load_id IN (${flexIn(loadIds)})`).all(col, ...loadIds).forEach((v) => map.set(v.row_id, v.value));
+    const looseLoad = new Map(); // de qué carga vino cada valor suelto: gana la más reciente (una captura a mano guarda su número sin empaquetar)
+    db.prepare(`SELECT row_id, value, load_id FROM manual_flex_values WHERE col = ? AND load_id IN (${flexIn(loadIds)}) ORDER BY load_id`).all(col, ...loadIds).forEach((v) => { map.set(v.row_id, v.value); looseLoad.set(v.row_id, v.load_id); });
     // los empaquetados: cada carga que trae esa columna (una «m:» es de una sola; una «n:» puede estar en varias) y la posición que ocupa
     loadIds.forEach((id) => {
         const idx = flexSlotKeys(id).indexOf(col);
         if (idx < 0) return;
         for (const r of db.prepare('SELECT row_id, data FROM manual_flex_packed WHERE load_id = ?').iterate(id)) {
             const v = flexLogic().unpackSlot(r.data, idx);
-            if (v !== null) map.set(r.row_id, v);
+            if (v === null) continue;
+            if (looseLoad.size) { const was = looseLoad.get(r.row_id); if (was !== undefined && was > id) continue; }
+            map.set(r.row_id, v);
         }
     });
     return map;
+}
+
+// ---- Captura a mano de renglones (Daniel, 2026-12-10, Registros pieza 1: alta, edición y baja) ----
+// Cada alta, edición o baja es UNA carga más del registro (source 'manual'): así el filtro, el Excel, los totales, el Análisis, el registro de cambios y «Anular» siguen funcionando sin tablas nuevas.
+//   · alta: un renglón con llave nuevo (manual_flex_rows, de esa carga) con sus datos y sus números; si la llave existía pero estaba muerto (su carga se anuló) se revive con la marca «alta» y datos que cambian (upd = 1).
+//   · edición: los datos que cambiaron van como datos completados con upd = 1 (gana la carga más reciente) y los números como valores sueltos (manual_flex_values; gana la carga más reciente); la llave NO se cambia.
+//   · baja: la marca «baja» = '1' (con upd = 1); «reactivar» la pone en '0'. Un renglón cuya marca más reciente es '1' no sale en la tabla ni lo lee el Análisis (flexAliveSql).
+// La carga lleva en su elección { mode: 'roles', manual: { action, rowId, label, changes: [{ col, before, after }] }, columns: [] }: sin columnas, así que no crea ni mueve columnas de la tabla.
+const FLEX_MANUAL_CHANGES_MAX = 40;
+const clipText = (v, n) => { const t = String(v == null ? '' : v); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+// El renglón con una de esas llaves (varias por si la columna se escribió distinto en cargas viejas): { id, loadId, keyText, cells } o null. Vivo o muerto.
+function flexManualFindKey(clientId, forTestAccount, registryKey, keyTexts) {
+    const list = [...new Set(keyTexts)];
+    if (!list.length) return null;
+    const row = db.prepare(`SELECT id, load_id, key_text, cells FROM manual_flex_rows WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND key_text IN (${flexIn(list)}) ORDER BY id LIMIT 1`).get(clientId, forTestAccount ? 1 : 0, registryKey, ...list);
+    return row ? { id: row.id, loadId: row.load_id, keyText: row.key_text, cells: parseJsonObject(row.cells) } : null;
+}
+// El estado de un renglón con llave y lo que vale hoy: { id, state: 'ok' | 'baja' | 'dead', keyText, cells (con lo que completaron las cargas vigentes), values: Map(columna → número) } o null si no existe.
+// 'dead' = existe pero ninguna carga vigente lo sostiene; 'baja' = está dado de baja.
+function flexManualRowRead(clientId, forTestAccount, registryKey, rowId, loadIds) {
+    const lane = forTestAccount ? 1 : 0;
+    const row = db.prepare('SELECT id, key_text, cells FROM manual_flex_rows WHERE id = ? AND client_id = ? AND is_test_data = ? AND registry_key = ?').get(rowId, clientId, lane, registryKey);
+    if (!row) return null;
+    if (loadIds.length) {
+        const listed = flexListRows(clientId, forTestAccount, registryKey, loadIds, { afterId: rowId - 1, limit: 1 });
+        if (listed.length && listed[0].id === rowId) return { id: rowId, state: 'ok', keyText: row.key_text, cells: listed[0].cells, values: flexValuesFor([rowId], loadIds).get(rowId) || new Map() };
+        const alive = flexAliveSql(loadIds, { hideBaja: false });
+        if (db.prepare(`SELECT 1 FROM manual_flex_rows r WHERE r.id = ? AND ${alive.sql}`).get(rowId, ...alive.params)) return { id: rowId, state: 'baja', keyText: row.key_text, cells: parseJsonObject(row.cells), values: new Map() };
+    }
+    return { id: rowId, state: 'dead', keyText: row.key_text, cells: parseJsonObject(row.cells), values: new Map() };
+}
+// Escribe UNA captura a mano completa en una sola transacción (o no escribe nada). Devuelve el número de la carga y del renglón.
+//   op = { clientId, isTestData, registryKey, loadedBy, loadedByUserId, stamp, fileName, manual: { action, rowId?, label, changes },
+//          newRow?: { keyText, cells }, rowId? (renglón que ya existe), fills: [[col, texto]], values: [[col, número]], marks: [[col, '0'|'1']] }
+function flexManualWrite(op) {
+    const lane = op.isTestData ? 1 : 0;
+    return db.transaction(() => {
+        const loadId = Number(createRegistryLoad({ clientId: op.clientId, isTestData: op.isTestData, registryKey: op.registryKey, source: 'manual', fileName: clipText(op.fileName, 160), sheet: '', day: '', loadedBy: op.loadedBy, loadedByUserId: op.loadedByUserId }));
+        let rowId = op.rowId || 0;
+        if (op.newRow) rowId = Number(db.prepare('INSERT INTO manual_flex_rows (client_id, is_test_data, registry_key, load_id, key_text, cells) VALUES (?, ?, ?, ?, ?, ?)').run(op.clientId, lane, op.registryKey, loadId, op.newRow.keyText, JSON.stringify(op.newRow.cells)).lastInsertRowid);
+        const insFill = db.prepare('INSERT OR REPLACE INTO manual_flex_fills (row_id, load_id, col, value, upd) VALUES (?, ?, ?, ?, 1)');
+        (op.fills || []).forEach(([col, value]) => insFill.run(rowId, loadId, col, String(value)));
+        (op.marks || []).forEach(([col, value]) => insFill.run(rowId, loadId, col, String(value)));
+        const insVal = db.prepare('INSERT OR REPLACE INTO manual_flex_values (row_id, load_id, col, value) VALUES (?, ?, ?, ?)');
+        (op.values || []).forEach(([col, value]) => insVal.run(rowId, loadId, col, value));
+        const changes = (op.manual.changes || []).slice(0, FLEX_MANUAL_CHANGES_MAX).map((c) => ({ col: clipText(c.col, 120), before: clipText(c.before, 200), after: clipText(c.after, 200) }));
+        const manual = { action: op.manual.action, rowId, label: clipText(op.manual.label, 160), changes, changesTotal: (op.manual.changes || []).length, ...(op.manual.note ? { note: clipText(op.manual.note, 300) } : {}) };
+        setFlexLoadInfo(loadId, op.stamp, { mode: 'roles', manual, columns: [] });
+        finishRegistryLoad(loadId, { rowsInFile: 1, newRows: op.newRow ? 1 : 0, valuesAdded: (op.manual.changes || []).length, untouched: 0, different: 0, errors: 0, periods: [], newPeriods: [] });
+        return { loadId, rowId };
+    })();
+}
+// ¿Algún cambio MÁS NUEVO (de una carga vigente) tocó este renglón? { id, fileName, source } o null. «Anular» una captura a mano solo se puede si es lo último que le pasó al renglón.
+function flexRowTouchedAfter(clientId, forTestAccount, registryKey, rowId, loadId) {
+    const row = db.prepare(`SELECT l.id, l.file_name, l.source FROM manual_registry_loads l WHERE l.client_id = ? AND l.is_test_data = ? AND l.registry_key = ? AND l.status = 'vigente' AND l.id > ? AND (
+        EXISTS (SELECT 1 FROM manual_flex_fills f WHERE f.row_id = ? AND f.load_id = l.id)
+        OR EXISTS (SELECT 1 FROM manual_flex_values v WHERE v.row_id = ? AND v.load_id = l.id)
+        OR EXISTS (SELECT 1 FROM manual_flex_packed p WHERE p.row_id = ? AND p.load_id = l.id)) ORDER BY l.id DESC LIMIT 1`)
+        .get(clientId, forTestAccount ? 1 : 0, registryKey, loadId, rowId, rowId, rowId);
+    return row ? { id: row.id, fileName: row.file_name, source: row.source } : null;
 }
 
 // Todos los renglones de un registro, por tandas, para bajarlos completos sin tenerlos todos en memoria (la tabla de la pantalla solo trae los primeros 2,000). Mismo filtro de texto y mismo orden que listRegistryData;
@@ -26048,6 +26153,7 @@ try { removeControlInternoFromPedidosSitioOnce(); } catch (err) { console.error(
 try { removeImportFromRelacionSitiosOnce(); } catch (err) { console.error('[db] Relaciones › Sitios: no se pudo limpiar «Importar» (se reintentará al arrancar):', err.message); }
 try { splitAnalysisAreasOnce(); } catch (err) { console.error('[db] Análisis: no se pudo partir en Centralizados y Específicos (se reintentará al arrancar):', err.message); }
 try { seedRegistrosCreateButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Crear registro (se reintentará al arrancar):', err.message); }
+try { seedRegistrosRowButtons(); } catch (err) { console.error('[db] Registros: no se pudieron sembrar los botones Agregar y Editar renglón (se reintentará al arrancar):', err.message); }
 try { backfillPosSalePublic(); } catch (err) { console.error('[db] Ventas: no se pudo rellenar el código de los tickets (se reintentará al arrancar):', err.message); }
 try { seedSitesFromCostCentersOnce(); } catch (err) { console.error('[db] Sitios propios: no se pudo crear desde los centros (se reintentará al arrancar):', err.message); }
 try { seedTiMinimumOnce(); } catch (err) { console.error('[db] TI por defecto: no se pudo abrir el mínimo (se reintentará al arrancar):', err.message); }
@@ -26136,7 +26242,7 @@ module.exports = {
     recordAnexoChange,
     getTableChanges,
     getRowChanges,
-    flexRowFacts, legacyRowFacts, registryLoadsById, registryLoadStateChanges,
+    flexRowFacts, legacyRowFacts, registryLoadsById, registryLoadStateChanges, flexManualFindKey, flexManualRowRead, flexManualWrite, flexRowTouchedAfter, FLEX_MARK_ALTA, FLEX_MARK_BAJA,
     listAnalysisRowComments,
     listAnalysisRowSelections,
     getAllTableChanges,

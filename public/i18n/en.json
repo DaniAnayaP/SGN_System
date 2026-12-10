@@ -8262,6 +8262,67 @@
     "regCancel": "Cancel",
     "regSource_plantilla": "Template",
     "regSource_excel": "My Excel",
+    "colRegAgregarRenglonAuth": "Add row",
+    "colRegEditarRenglonAuth": "Edit row",
+    "regNewRow": "New row",
+    "regNewRowTitle": "New row in “{name}”",
+    "regNewRowHint": "Type the row’s data. Columns marked * are the key: every row has its own and it cannot repeat. The Load and Changes columns fill in by themselves.",
+    "regNewRowSave": "Add row",
+    "regRowEdit": "Edit this row",
+    "regRowBaja": "Remove this row",
+    "regRowSave": "Save changes",
+    "regRowCancelEdit": "Cancel editing",
+    "regManualLocked": "Locked: ask your administrator for “{name}”.",
+    "regManualLockedKind": "This is one of the original registries (Monthly or Daily): convert it to a single table to add and edit rows by hand.",
+    "regManualLockedAsis": "This registry was loaded “as is” and has no key: load it again choosing each column’s role and mark the key to add and edit rows by hand.",
+    "regManualLockedEmpty": "First load an Excel with “Load registry”: the columns and the key come from it.",
+    "regManualAdded": "Row added.",
+    "regManualEdited": "Row saved.",
+    "regManualNoChange": "Nothing changed.",
+    "regManualBajaDone": "Row removed. You can void the removal in the Loads tab.",
+    "regManualReactivated": "Row reactivated.",
+    "regManualOneAtATime": "Finish or cancel the row you already have open.",
+    "regManualFarRow": "The row was saved, but it does not show in this view (filters are on or the table is very long): clear the filters or find it with the search above.",
+    "regBajaTitle": "Remove the row “{label}”?",
+    "regBajaHint": "It is not deleted: it stops showing in Data and analyses stop reading it, but it stays in the history. To get it back, void the removal in the Loads tab.",
+    "regBajaNote": "Reason (optional)",
+    "regBajaConfirm": "Remove",
+    "regManualDup": "A row with that key already exists.",
+    "regManualDupEdit": "Edit that row",
+    "regManualDeBaja": "That row exists, but it has been removed.",
+    "regManualReactivate": "Reactivate that row",
+    "regSource_manual": "Manual entry",
+    "regManualAction_alta": "added",
+    "regManualAction_edit": "edited",
+    "regManualAction_baja": "removed",
+    "regManualAction_reactivar": "reactivated",
+    "regLoadState_manualOff": "Voided",
+    "regManualAnnul": "Void entry",
+    "regManualAnnulTitle": "Void the entry for “{label}”",
+    "regManualAnnulHint": "Puts the row back as it was before this entry. Only the last thing that happened to the row can be voided. Nothing is deleted: it stays in the history.",
+    "regManualAnnulled": "Entry voided.",
+    "regManualNoteLabel": "reason",
+    "regRhManual_alta": "Manual entry · row added ({n}): {list}",
+    "regRhManual_edit": "Manual entry · data changed ({n}): {list}",
+    "regRhManual_baja": "Manual entry · row removed{note}",
+    "regRhManual_reactivar": "Manual entry · row reactivated{note}",
+    "regManualErr_REG_ROW_FORBIDDEN": "You do not have permission to add or edit rows.",
+    "regManualErr_REG_MANUAL_NO_KEY": "This registry has no key: load it choosing each column’s role and mark the key to add and edit rows by hand.",
+    "regManualErr_REG_MANUAL_KIND": "This is one of the original registries (Monthly or Daily): convert it to a single table to add and edit rows by hand.",
+    "regManualErr_KEY_REQUIRED": "Type the row’s key: “{column}” is missing.",
+    "regManualErr_ROW_EXISTS": "A row with that key already exists.",
+    "regManualErr_ROW_DE_BAJA": "That row exists, but it has been removed.",
+    "regManualErr_ROW_NOT_DE_BAJA": "That row has not been removed.",
+    "regManualErr_ROW_NOT_FOUND": "That row no longer exists. Refresh the table.",
+    "regManualErr_KEY_LOCKED": "A row’s key cannot be changed: add a new row and remove the old one.",
+    "regManualErr_BAD_NUMBER": "“{column}” needs a number (for example 1234.5).",
+    "regManualErr_VALUE_CLEAR": "“{column}” is a number: it cannot be left empty.",
+    "regManualErr_CELL_TOO_LONG": "A value is too long (500 characters at most).",
+    "regManualErr_BAD_BODY": "The row’s data is not valid. Refresh the screen and try again.",
+    "regManualErr_MANUAL_NOT_LAST": "Not possible: that row has a more recent change. Void the latest one first.",
+    "regManualErr_MANUAL_ERROR": "It could not be saved. Nothing was changed.",
+    "regManualErr_LOAD_NOT_ACTIVE": "That entry is no longer in effect.",
+    "regManualErr_LOAD_MANUAL": "A manual entry is not reconsidered: void it or enter it again.",
     "regStatus_vigente": "Active",
     "regStatus_anulada": "Voided",
     "regImpTitle": "Load «{name}»",
@@ -19690,6 +19751,38 @@
     "regRowHistory": {
       "what": "Opens the change history of this row: the load that created it, the values and fields each load put on it, and the times one of those loads stopped being considered, was considered again or had its data deleted, with who did it and when (your time and, below it, the base time). When a load brings many values for the row, the first ones are named and the rest are counted.",
       "example": "you open the “Gauze” row and see “The load “Existencias enero.xlsx” put 31 values on it: …” and, above it, “The load “Existencias febrero.xlsx” changed state: “vigente” → “anulada””."
+    },
+    "regNewRow": {
+      "what": "Opens a form with this registry’s columns to add a row by hand. The key (the columns marked *) is required and cannot repeat: if it already exists you are offered to edit that row. It shows in the Loads tab as “Manual entry” and in the row’s history. If you see the padlock, your administrator has not given you the “Add row” leaf in the tree.",
+      "example": "you add the service “Haircut” with its price without building an Excel; Loads shows “Manual entry · added”."
+    },
+    "regNewRowForm": {
+      "what": "Type the new row’s data. Columns marked * are the key: required and unique. Number columns accept only numbers. Load and Changes fill in by themselves.",
+      "example": "key = “COD-5”; description = “Haircut”; price = 80."
+    },
+    "regRowEdit": {
+      "what": "Opens this row to edit right here in the table: change what you need and confirm with the check mark. The key cannot be changed; if it was wrong, add a new row and remove this one. Every change keeps who, when and the before → after. If you see the padlock, the “Edit row” leaf is missing in the tree.",
+      "example": "you change the price from 80 to 90 and confirm; the row history shows “Price: 80 → 90”."
+    },
+    "regRowSaveBtn": {
+      "what": "Saves this row’s changes. Only what you changed is saved; if nothing changed, nothing is saved.",
+      "example": "you changed only the description: one change is saved."
+    },
+    "regRowCancelBtn": {
+      "what": "Closes the editing without saving: the row stays as it was.",
+      "example": "you mistyped the price and cancel: it is still 80."
+    },
+    "regRowBaja": {
+      "what": "Removes this row: it is not deleted, it stops showing in Data and analyses stop reading it, but it stays in the history and in the Loads tab. To get it back, void the removal in Loads. It goes with the “Edit row” leaf of the tree.",
+      "example": "the “Dye” service is no longer offered: you remove it and it leaves the table, but its history stays."
+    },
+    "regBajaDialog": {
+      "what": "Confirm removing the row. You can type the reason; it stays in the history.",
+      "example": "reason: “no longer offered”."
+    },
+    "regManualAnnul": {
+      "what": "Voids this manual entry and puts the row back as it was. Only the last thing that happened to the row can be voided (if there was a later change, by hand or by Excel, deal with that one first). Nothing is deleted: it stays in the history.",
+      "example": "you got the price wrong: you void that entry and the previous price returns."
     },
     "analisis_explainMode": {
       "what": "Choose which presentation to build. “How it works” explains where the data comes from and how each column is calculated. “How to operate it” explains what each button and each area of this screen does, with its photo.",

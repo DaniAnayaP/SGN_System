@@ -3382,6 +3382,8 @@
                 { "id": "colRegTotalesAuth", "labelKey": "main.colRegTotalesAuth", "permissionOnly": true },
                 { "id": "colRegObsoletosAuth", "labelKey": "main.colRegObsoletosAuth", "permissionOnly": true },
                 { "id": "colRegVerObsoletosAuth", "labelKey": "main.colRegVerObsoletosAuth", "permissionOnly": true },
+                { "id": "colRegAgregarRenglonAuth", "labelKey": "main.colRegAgregarRenglonAuth", "permissionOnly": true },
+                { "id": "colRegEditarRenglonAuth", "labelKey": "main.colRegEditarRenglonAuth", "permissionOnly": true },
                 { "id": "colExplainScreenAuth", "labelKey": "main.colExplainScreenAuth", "permissionOnly": true },
                 { "id": "colExplainSectionAuth", "labelKey": "main.colExplainSectionAuth", "permissionOnly": true }
               ]

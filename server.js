@@ -8147,7 +8147,7 @@ app.post('/api/business/pos-sales/import', requireAuth, posSalesRaw, async (req,
 const manualRegistries = require('./manualRegistries');
 const REG_TABLE = 'registros';
 const REG_LOADS_TABLE = 'registros-cargas';
-const REG_COLS = { plantilla: 'colRegCargarPlantillaAuth', excel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', totals: 'colRegTotalesAuth', obsolete: 'colRegObsoletosAuth', viewObsolete: 'colRegVerObsoletosAuth' };
+const REG_COLS = { plantilla: 'colRegCargarPlantillaAuth', excel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', totals: 'colRegTotalesAuth', obsolete: 'colRegObsoletosAuth', viewObsolete: 'colRegVerObsoletosAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth' };
 const regRaw = express.raw({ type: () => true, limit: '60mb' });
 const regLoading = new Set(); // una carga a la vez por registro y por cliente
 const REG_MESSAGES = {
@@ -8160,7 +8160,9 @@ function regAbilities(req) {
     return { canTemplate: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.plantilla), canExcel: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.excel), canAnnul: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.annul), canCreateRegistry: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.create), canTotals: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.totals),
         // los obsoletos (Daniel, 2026-11-27, «las dos hojas»): «Pasar a obsoletos» es un botón propio, separado de «Agregar nuevo registro»; ver los registros obsoletos es otra hoja. Quien puede pasar a obsoletos también los ve (si no, no podría sacarlos de ahí).
         canObsolete: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.obsolete),
-        canViewObsolete: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.viewObsolete) || canCreateColumn(grants, REG_TABLE, REG_COLS.obsolete) };
+        canViewObsolete: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.viewObsolete) || canCreateColumn(grants, REG_TABLE, REG_COLS.obsolete),
+        // los renglones a mano (Daniel, 2026-12-10, «Sí a todo»): «Agregar renglón» da de alta; «Editar renglón» edita y da de baja
+        canAddRow: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.addRow), canEditRow: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.editRow) };
 }
 // Los registros de un cliente: los dos de siempre (nombre por idioma) y los que agregó él (nombre y lo que mide, tal como los escribió). Los desactivados siguen existiendo (sus datos se conservan).
 const regFoldName = (text) => String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -8393,7 +8395,7 @@ app.get('/api/business/manual-registries/:key/data', requireAuth, (req, res) => 
     res.set('Cache-Control', 'no-store');
     res.json({
         registry: { key: registry.key, kind: registry.kind, nameKey: registry.nameKey, name: registry.name, valueName: registry.valueName, custom: registry.custom, status: registry.status }, periods: registryPeriods(clientId, isTestAccount, registry.key), lastLoad: registryLastLoad(clientId, isTestAccount, registry.key),
-        rows, total, truncated: total > rows.length, layout: getRegistryLayout(clientId, isTestAccount, registry.key), ...regAbilities(req),
+        rows, total, truncated: total > rows.length, layout: getRegistryLayout(clientId, isTestAccount, registry.key), manual: { ok: false, reason: 'legacy' }, ...regAbilities(req),
     });
 });
 // Los valores distintos de una columna de la tabla de datos (los de TODO el registro) para la lista de su filtro; con demasiados valores solo se avisa (complete: false) y el filtro ofrece escribir.
@@ -8593,6 +8595,18 @@ app.get('/api/business/manual-registries/:key/row-history', requireAuth, (req, r
     res.set('Cache-Control', 'no-store');
     res.json({ events: events.slice(0, 200), total: events.length });
 });
+// Agregar, editar y dar de baja renglones a mano (Daniel, 2026-12-10, Registros pieza 1): solo los registros de tabla libre con llave; los de siempre (Mensual y Diaria) se pasan primero a tabla única. Ver flexRegistryApi.js.
+const regManualRow = (handler) => (req, res) => {
+    const registry = regRegistry(req, res, { needActive: true });
+    if (!registry) return;
+    if (registry.kind !== 'tabla') return res.status(409).json({ code: 'REG_MANUAL_KIND', message: 'Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para agregar y editar renglones a mano.' });
+    return handler(req, res, registry);
+};
+app.post('/api/business/manual-registries/:key/rows', requireAuth, regManualRow((req, res, registry) => flexApi.manualAddRoute(req, res, registry)));
+app.get('/api/business/manual-registries/:key/rows/:rid', requireAuth, regManualRow((req, res, registry) => flexApi.manualRowRoute(req, res, registry)));
+app.patch('/api/business/manual-registries/:key/rows/:rid', requireAuth, regManualRow((req, res, registry) => flexApi.manualEditRoute(req, res, registry)));
+app.post('/api/business/manual-registries/:key/rows/:rid/baja', requireAuth, regManualRow((req, res, registry) => flexApi.manualBajaRoute(req, res, registry, 'baja')));
+app.post('/api/business/manual-registries/:key/rows/:rid/reactivate', requireAuth, regManualRow((req, res, registry) => flexApi.manualBajaRoute(req, res, registry, 'reactivar')));
 app.get('/api/business/manual-registries/:key/loads', requireAuth, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
@@ -8838,9 +8852,11 @@ app.post('/api/business/manual-registries/:key/import', requireAuth, regRaw, asy
 app.post('/api/business/manual-registries/:key/loads/:id/annul', requireAuth, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
-    if (!regAbilities(req).canAnnul) return regForbidden(res);
     const { clientId, isTestAccount } = req.user;
     const load = getRegistryLoad(Number(req.params.id) || 0, clientId, isTestAccount);
+    // una captura a mano (renglón agregado, editado o dado de baja) se anula con su propia regla: solo si es lo último que le pasó a ese renglón (ver flexApi.manualAnnulRoute)
+    if (load && load.registryKey === registry.key && load.source === 'manual') return flexApi.manualAnnulRoute(req, res, registry, load);
+    if (!regAbilities(req).canAnnul) return regForbidden(res);
     if (!load || load.registryKey !== registry.key) return res.status(404).json({ code: 'LOAD_NOT_FOUND', message: 'Esa carga no existe.' });
     if (load.status !== 'vigente') return res.status(409).json({ code: 'LOAD_NOT_ACTIVE', message: 'Esa carga ya no está vigente.' });
     const note = String((req.body && req.body.note) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);

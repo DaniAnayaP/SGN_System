@@ -76,7 +76,9 @@ function* flexSteps(clientId, isTest, registry, lang, batchSize = 5000) {
     const cols = built.columns;
     // con un tipo de dato guardado, cada celda de llave o de dato se lee con el tipo de su columna (lo que no se puede leer se queda como venía): llaves, condiciones, sumas, filtros y orden ven lo mismo que Registros Información
     const readers = cols.map((c, i) => (c.kind === 'cell' && types[i] ? FlexTypes.reader(types[i]) : null));
-    const rolesLoads = loads.filter((l) => l.config && l.config.mode === 'roles');
+    // las capturas a mano no traen columnas: sin una carga de Excel vigente que las defina no hay tabla que leer (igual que la pantalla de Registros)
+    const rolesAll = loads.filter((l) => l.config && l.config.mode === 'roles');
+    const rolesLoads = rolesAll.some((l) => !l.config.manual) ? rolesAll : [];
     const asisLoads = loads.filter((l) => l.config && l.config.mode === 'asis');
     const scopeAsis = asisLoads.slice(-1);
     const rows = [];
