@@ -6153,6 +6153,39 @@
     "anExplainErr_NO_TARGETS": "No encontré botones con explicación en esta pantalla.",
     "anExplainErr_CAPTURE_FAILED": "No se pudieron tomar las fotos. Intenta de nuevo.",
     "anExplainErr_AN_NOT_FOUND": "Ese análisis ya no existe.",
+    "colExplainSectionAuth": "Explicar esta sección",
+    "exSecMenu": "Esta sección",
+    "exSecMenuHint": "Una presentación o un video con todas las pantallas de la sección",
+    "exSecTitle": "Explicar la sección «{name}»",
+    "exSecIntro": "Junta en UNA presentación de PowerPoint o en UN video con voz lo que ya se armó de «Cómo se opera» de cada pantalla de esta sección: portada, índice, un divisor por pantalla y las láminas de cada una. No toma fotos nuevas.",
+    "exSecScreensTitle": "Pantallas de esta sección",
+    "exSecState_ok": "Vigente · v{v}",
+    "exSecState_stale": "Desactualizada",
+    "exSecState_missing": "Falta armar",
+    "exSecState_noaccess": "Sin acceso",
+    "exSecHint_ok": "Se usa su documento más nuevo: {format} · {date}",
+    "exSecHint_stale": "Ábrela y vuelve a armarla con «Explicar» › «Cómo se opera».",
+    "exSecHint_missing": "Ábrela y usa «Explicar» › «Cómo se opera».",
+    "exSecHint_noaccess": "No tienes esta pantalla en tu árbol.",
+    "exSecLoading": "Revisando las pantallas…",
+    "exSecFailed": "No se pudo revisar la sección. Intenta de nuevo.",
+    "exSecNone": "Ninguna pantalla de esta sección tiene todavía un documento vigente. Ármalos primero, desde cada pantalla, con «Explicar» › «Cómo se opera».",
+    "exSecSome": "Se juntarán {n} de {total} pantallas. Las demás saldrán marcadas en el índice como «Falta armar».",
+    "exSecAll": "Se juntarán las {total} pantallas.",
+    "exSecGoPptx": "Armar la presentación de la sección",
+    "exSecGoVideo": "Armar el video de la sección",
+    "exSecWhoMeHint": "Queda en la lista «Documentos» de esta sección y solo tú lo ves.",
+    "exSecWhoCompanyHint": "La gente de tu empresa que tiene TODAS las pantallas que lleva lo ve y lo baja en su lista «Documentos». Pide que cada pantalla se haya armado con la tabla difuminada.",
+    "exSecShareNotice": "Antes de pasarlo a «Mi empresa»: lo verá y podrá bajarlo la gente de tu empresa que tiene todas las pantallas que lleva. Revisa que no lleve datos que no deban verse.",
+    "exSecShareItemAll": "Toda la gente de tu empresa que tiene todas las pantallas que lleva lo verá y podrá bajarlo desde «Explicar» › «Esta sección».",
+    "exSecCompanyNeedsBlur": "Alguna pantalla se armó con datos reales en las fotos. Para compartirlo con tu empresa, vuelve a armar esa pantalla con «Difuminar los datos de la tabla»: {names}.",
+    "exSecDocsHint": "Lo que se armó de esta sección (tuyo y lo que tu empresa compartió). Cada vez que armas algo queda con su número de versión. «Desactualizada» avisa si cambió algún texto del Modo ayuda o la lista de pantallas. Los videos se borran solos a los {days} días; el más nuevo compartido con la empresa se queda.",
+    "exSecDocsEmpty": "Todavía no hay documentos de esta sección.",
+    "expDocWhy_added_sectionScreen": "Se agregó la pantalla «{name}» a la sección",
+    "expDocWhy_removed_sectionScreen": "La pantalla «{name}» ya no es de esta sección",
+    "anExplainErr_EXPLAIN_SECTION_NOT_FOUND": "Esa sección todavía no tiene «Explicar».",
+    "anExplainErr_EXPLAIN_SECTION_EMPTY": "Ninguna pantalla de esta sección tiene un documento vigente de «Cómo se opera». Ármalo desde cada pantalla con «Explicar».",
+    "anExplainErr_EXPLAIN_SECTION_SHARE_REAL_DATA": "Alguna pantalla de esta sección se armó con datos reales. Para compartirlo con tu empresa, vuelve a armar esa pantalla con la tabla difuminada.",
     "colExplainScreenAuth": "Explicar esta pantalla",
     "exScrBtn": "Explicar",
     "exScrBtnTip": "Explicar esta pantalla",
@@ -19668,6 +19701,26 @@
     "analisis_explainBlur": {
       "what": "Difumina los datos de la tabla en las fotos: nombres, códigos y cifras reales no se leen. Los botones y los títulos de las columnas se ven claros. Quita la marca solo si la presentación se queda dentro de la empresa.",
       "example": "con la marca puesta, la tabla sale como una mancha con sus encabezados claros; sin ella, salen los renglones tal como los ves."
+    },
+    "explainSectionMenu": {
+      "what": "Abre la ventana de la sección: junta en una sola presentación o en un solo video las pantallas de este apartado que ya tienen su «Cómo se opera». Solo lo ve quien tiene la hoja «Explicar esta sección» en el árbol.",
+      "example": "la persona nueva del área recibe un solo video con todos los catálogos y los aprende en orden."
+    },
+    "explainSectionWhat": {
+      "what": "Resumen de lo que va a armar: portada, índice de las pantallas, un divisor por pantalla y las láminas de «Cómo se opera» de cada una, tal como ya se armaron. No toma fotos nuevas.",
+      "example": "la presentación de Catálogos trae Nuestras Marcas y cada catálogo de categorías, uno tras otro."
+    },
+    "explainSectionScreens": {
+      "what": "Cada pantalla de la sección con su estado: «Vigente» (se usa su documento más nuevo), «Desactualizada» (cambió lo que dice el Modo ayuda: hay que volver a armarla), «Falta armar» (todavía no hay documento) o «Sin acceso» (no la tienes en tu árbol).",
+      "example": "ves «Falta armar» en una pantalla, la abres, usas «Explicar» › «Cómo se opera» y regresas."
+    },
+    "explainSectionWho": {
+      "what": "Elige quién ve lo que armes: «Solo yo» o «Mi empresa» (la gente de tu empresa que tiene todas las pantallas que lleva). Para compartirlo con la empresa cada pantalla debe haberse armado con la tabla difuminada.",
+      "example": "armas la sección, la pasas a «Mi empresa» y el equipo la baja de su lista «Documentos»."
+    },
+    "explainSectionGo": {
+      "what": "Junta los documentos que ya existen de cada pantalla en una presentación (se baja al momento) o en un video con voz (se arma en segundo plano y te avisa la campana). No toma fotos nuevas.",
+      "example": "das clic en «Armar el video de la sección» y sigues trabajando mientras se arma."
     },
     "explainScreenBtn": {
       "what": "Abre el menú de «Explicar» de esta pantalla: arma una presentación o un video con voz de cómo se opera (una foto por cada botón, con lo que dice el Modo ayuda) o abre los documentos que ya se armaron. Solo lo ve quien tiene la hoja «Explicar esta pantalla» en el árbol.",

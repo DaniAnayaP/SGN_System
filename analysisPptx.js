@@ -444,7 +444,103 @@ function buildOperateScenes(model) {
     return scenes.map((s, i) => ({ ...s, ...s.make(i + 1), make: undefined }));
 }
 
+// ---- «Explicar esta sección» (pieza 4): portada de la sección, índice de sus pantallas, y por cada pantalla un divisor y sus láminas de «Cómo se opera» (las mismas de operateStep); al final, cómo seguir ----
+const NSEC = {
+    es: {
+        cover: 'Esta presentación explica cómo se opera la sección {name}: {n} pantallas, una tras otra, cada una con la foto de sus botones y lo que dice el Modo ayuda.',
+        index: 'Estas son las pantallas de la sección: {list}.',
+        divider: 'Pantalla {i} de {total}: {name}. Tiene {n} partes: {list}.',
+        dividerMissing: 'Pantalla {i} de {total}: {name}. {why}.',
+    },
+    en: {
+        cover: 'This presentation explains how to operate the section {name}: {n} screens, one after another, each with the photo of its buttons and what Help mode says.',
+        index: 'These are the screens of the section: {list}.',
+        divider: 'Screen {i} of {total}: {name}. It has {n} parts: {list}.',
+        dividerMissing: 'Screen {i} of {total}: {name}. {why}.',
+    },
+};
+const sectionWhy = (T, status) => (status === 'stale' ? T.secStale : (status === 'noaccess' ? T.secNoAccess : T.secMissing));
+function sectionCover(model) {
+    const T = model.T;
+    const done = model.screens.filter((s) => s.status === 'ok').length;
+    return {
+        id: 'portada', notes: fill(NSEC[model.lang].cover, { name: model.title, n: done }),
+        make: () => {
+            const p = [];
+            p.push(rect(0, 0, W, H, { fill: C.plum }));
+            p.push(text(0.9, 2.2, 11.5, 1.6, [clip(model.title, 90)], { size: model.title.length > 44 ? 38 : 46, bold: true, color: C.white, valign: 'top', lh: 1.08 }));
+            p.push(text(0.9, 3.95, 11.5, 0.6, [T.howToOperate], { size: 26, color: C.magSoft, valign: 'top' }));
+            p.push(rect(0.9, 4.75, 1.2, 0.05, { fill: C.mag }));
+            p.push(text(0.9, 5.0, 11.5, 0.4, [[model.client, model.date].filter(Boolean).join('  ·  ')], { size: 15, bold: true, color: C.white }));
+            p.push(text(0.9, 5.45, 11.5, 0.4, [fill(T.secCountScreens, { n: model.screens.length })], { size: 13, color: 'BFA9CC' }));
+            return { bg: C.plum, prims: p };
+        },
+    };
+}
+function sectionIndex(model) {
+    const T = model.T;
+    const names = model.screens.map((s) => s.name);
+    return {
+        id: 'pantallas', notes: fill(NSEC[model.lang].index, { list: names.join(', ') }),
+        make: (n) => {
+            const p = chrome(model, T.howToOperate.toUpperCase(), T.secIndexTitle, n);
+            const cols = model.screens.length > 7 ? 2 : 1;
+            const perCol = Math.ceil(model.screens.length / cols) || 1;
+            const colW = CW / cols;
+            model.screens.forEach((s, i) => {
+                const col = Math.floor(i / perCol);
+                const x = MARGIN + col * colW;
+                const y = 1.65 + (i % perCol) * 0.78;
+                p.push(ell(x, y, 0.46, 0.46, { fill: s.status === 'ok' ? C.mag : C.mute }));
+                p.push(text(x, y, 0.46, 0.46, [String(i + 1)], { size: 14, bold: true, color: C.white, align: 'center', valign: 'middle' }));
+                p.push(text(x + 0.65, y - 0.08, colW - 0.9, 0.36, [clip(s.name, cols === 1 ? 60 : 36)], { size: 16, bold: true, color: C.plum, valign: 'middle' }));
+                const sub = s.status === 'ok' ? fill(T.secParts, { n: s.steps.length }) : clip(sectionWhy(T, s.status), cols === 1 ? 110 : 52);
+                p.push(text(x + 0.65, y + 0.26, colW - 0.9, 0.3, [sub], { size: 11.5, color: s.status === 'ok' ? C.mute : C.mag }));
+            });
+            return { bg: C.paper, prims: p };
+        },
+    };
+}
+function sectionDivider(model, screen, i, total) {
+    const T = model.T;
+    const ok = screen.status === 'ok';
+    const names = screen.steps.map((s) => s.name);
+    const shown = names.slice(0, 8);
+    const list = shown.join(', ') + (names.length > shown.length ? `, ${fill(T.secMore, { n: names.length - shown.length })}` : '');
+    return {
+        id: `pantalla-${String(i + 1).padStart(2, '0')}`,
+        notes: ok ? fill(NSEC[model.lang].divider, { i: i + 1, total, name: screen.name, n: names.length, list }) : fill(NSEC[model.lang].dividerMissing, { i: i + 1, total, name: screen.name, why: sectionWhy(T, screen.status) }),
+        make: () => {
+            const p = [];
+            p.push(rect(0, 0, W, H, { fill: C.plum }));
+            p.push(text(0.9, 1.6, 11.5, 0.4, [fill(T.secScreenOf, { n: i + 1, total })], { size: 15, bold: true, color: C.magSoft }));
+            p.push(text(0.9, 2.2, 11.5, 1.6, [clip(screen.name, 90)], { size: screen.name.length > 44 ? 36 : 44, bold: true, color: C.white, valign: 'top', lh: 1.08 }));
+            p.push(rect(0.9, 3.95, 1.2, 0.05, { fill: C.mag }));
+            if (ok) {
+                p.push(text(0.9, 4.2, 11.5, 0.4, [fill(T.secParts, { n: names.length })], { size: 15, bold: true, color: C.white }));
+                p.push(text(0.9, 4.65, 11.5, 1.6, [list], { size: 14, color: 'BFA9CC', valign: 'top' }));
+            } else {
+                p.push(text(0.9, 4.2, 11.5, 1.2, [sectionWhy(T, screen.status)], { size: 20, bold: true, color: C.magSoft, valign: 'top' }));
+            }
+            return { bg: C.plum, prims: p };
+        },
+    };
+}
+function buildSectionScenes(model) {
+    const T = model.T;
+    const scenes = [sectionCover(model), sectionIndex(model)];
+    model.screens.forEach((screen, i) => {
+        scenes.push(sectionDivider(model, screen, i, model.screens.length));
+        // las láminas de cada pantalla son las de «Cómo se opera» de esa pantalla (el pie de página lleva su nombre)
+        const sub = { ...model, kind: 'operate', subject: 'screen', title: screen.name, steps: screen.steps };
+        screen.steps.forEach((step, j) => { const sc = operateStep(sub, step, j, screen.steps.length); scenes.push({ ...sc, id: `p${String(i + 1).padStart(2, '0')}-${sc.id}` }); });
+    });
+    scenes.push(messageScene(model, 'como-seguir', T.howToOperate.toUpperCase(), T.opCloseTitle, T.opCloseBody, T.opCloseBody));
+    return scenes.map((s, i) => ({ ...s, ...s.make(i + 1), make: undefined }));
+}
+
 function buildScenes(model) {
+    if (model.kind === 'section') return buildSectionScenes(model);
     if (model.kind === 'operate') return buildOperateScenes(model);
     const T = model.T;
     const scenes = [coverScene(model)];

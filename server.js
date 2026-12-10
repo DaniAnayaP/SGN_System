@@ -10295,6 +10295,7 @@ async function anExplainPhotos(list, lang) {
 // El modelo de la explicación (lo comparten la presentación y el video): «Cómo se opera» con las fotos de la pantalla o «Cómo funciona» con la definición del análisis. Si algo falla ya contestó y devuelve null.
 // Devuelve { model, lang, mode: 'operate' | 'funciona', baseName } (baseName = nombre del archivo sin extensión).
 async function anExplainBuildModel(req, res, analysis, body) {
+    if (analysis.sectionKey) return esBuildSectionModel(req, res, analysis, body); // pieza 4: «Explicar esta sección» junta los documentos ya armados de sus pantallas
     const lang = body.lang === 'en' ? 'en' : 'es';
     const eid = Number(body.v) || 0;
     const rowText = String(body.rowText || '').trim().slice(0, 120);
@@ -10334,6 +10335,8 @@ const explainScreens = require('./explainScreens'); // «Explicar esta pantalla�
 const AN_DOC_TABLE = 'explain-docs';
 const AN_DOC_PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const anDocFile = (id) => path.join(voiceDb.EXPLAIN_DOCS_DIR, `${id}.pptx`);
+const anModelFile = (id) => path.join(voiceDb.EXPLAIN_DOCS_DIR, `${id}.model.json`); // pieza 4: las fotos y los textos de un documento de PANTALLA, para juntarlos en el documento de su sección
+const anDocDropFiles = (doc) => { [anDocFile(doc.id), anModelFile(doc.id)].forEach((f) => { try { fs.rmSync(f, { force: true }); } catch (err) { /* sin archivo */ } }); };
 const anDocJson = (text, fallback) => { try { const v = JSON.parse(text); return v && typeof v === 'object' ? v : fallback; } catch (err) { return fallback; } };
 const anDocLabel = (doc) => `${doc.analysisName} · ${doc.mode === 'operate' ? 'Cómo se opera' : 'Cómo funciona'} · ${doc.format === 'video' ? 'Video' : 'Presentación'} · v${doc.version}`;
 function anDocLog(req, doc, action, fieldKey, oldValue, newValue) {
@@ -10345,14 +10348,15 @@ function anDocFingerprint(req, analysis) {
     return explainDocs.fingerprint(checked.design || analysis.design || {});
 }
 // la huella de un documento de PANTALLA (pieza 3): los textos del Modo ayuda de lo que sale en sus fotos (explainScreens.js); el de un análisis, la definición del análisis
-const anDocFingerprintOf = (req, analysis, built) => (analysis.screenKey ? explainScreens.fingerprint(built.model.steps) : anDocFingerprint(req, analysis));
+// (pieza 4) la de una SECCIÓN ya viene armada con el modelo: built.fingerprint
+const anDocFingerprintOf = (req, analysis, built) => (built.fingerprint ? built.fingerprint : (analysis.screenKey ? explainScreens.fingerprint(built.model.steps) : anDocFingerprint(req, analysis)));
 // «Quién lo ve» de lo que se va a armar: 'me' o 'company'; null si ya contestó con el motivo
 function anDocVisibility(res, analysis, body, built) {
     if (body.visibility !== 'company') return 'me';
     if (body.confirmShare !== true) { anFail(res, 'EXPLAIN_DOC_SHARE_CONFIRM', 400); return null; }
     const safe = built.mode === 'operate' ? built.options.blur === true : built.options.alias === true;
     // las fotos de una PANTALLA muestran datos reales de la compañía: para compartirlas con toda la empresa la tabla va difuminada (pieza 3)
-    if (analysis.screenKey && !safe) { anFail(res, 'EXPLAIN_SCREEN_SHARE_REAL_DATA', 400); return null; }
+    if (analysis.screenKey && !safe) { anFail(res, analysis.sectionKey ? 'EXPLAIN_SECTION_SHARE_REAL_DATA' : 'EXPLAIN_SCREEN_SHARE_REAL_DATA', 400); return null; }
     if (analysis.area === 'centralizado' && !safe) { anFail(res, 'EXPLAIN_DOC_SHARE_REAL_DATA', 400); return null; }
     return 'company';
 }
@@ -10372,6 +10376,7 @@ function anDocSave(req, analysis, built, { format, visibility, fileName, slides,
             try { fs.mkdirSync(voiceDb.EXPLAIN_DOCS_DIR, { recursive: true }); fs.writeFileSync(anDocFile(doc.id), buffer); } catch (err) { voiceDb.deleteExplainDoc(doc.id); throw err; }
             anDocPrune(req.user.clientId, analysis.id, built.mode, built.lang, analysis.screenKey || '');
         }
+        if (analysis.screenKey && !analysis.sectionKey && built.mode === 'operate') esStoreModel(doc, built); // pieza 4: sus fotos y textos quedan guardados para juntarlos en el documento de su sección
         anDocLog(req, doc, 'create', '', '', '');
         if (visibility === 'company') anDocLog(req, doc, 'update', 'main.expDocVisibility', 'Solo yo', 'Mi empresa');
         return doc;
@@ -10432,6 +10437,8 @@ Object.assign(AN_MESSAGES, {
     EXPLAIN_DOC_NOT_FOUND: 'Ese documento ya no existe.', EXPLAIN_DOC_NOT_READY: 'Ese documento todavía no está listo.', EXPLAIN_DOC_GONE: 'El archivo de ese documento ya no está. Vuelve a armarlo.',
     EXPLAIN_DOC_SHARE_CONFIRM: 'Confirma que lo verá toda tu empresa antes de compartirlo.', EXPLAIN_DOC_SHARE_REAL_DATA: 'Este análisis es Centralizado: cada persona ve solo sus sitios. Para compartirlo con la empresa, arma el documento con nombres de ejemplo (o con la tabla difuminada).',
     EXPLAIN_DOC_VISIBILITY: 'Elige quién lo ve: solo tú o toda tu empresa.', EXPLAIN_DOC_NEEDS_SCREEN: 'Este documento usa fotos de la pantalla: ábrelo desde la pantalla (o el análisis) y vuelve a tomarlas.',
+    EXPLAIN_SECTION_NOT_FOUND: 'Esa sección todavía no tiene «Explicar».', EXPLAIN_SECTION_EMPTY: 'Ninguna pantalla de esta sección tiene un documento vigente de «Cómo se opera». Ármalo desde cada pantalla con «Explicar».',
+    EXPLAIN_SECTION_SHARE_REAL_DATA: 'Alguna pantalla de esta sección se armó con datos reales. Para compartirlo con tu empresa, vuelve a armar esa pantalla con la tabla difuminada.',
     EXPLAIN_SCREEN_NOT_FOUND: 'Esa pantalla todavía no tiene «Explicar».', EXPLAIN_SCREEN_SHARE_REAL_DATA: 'Las fotos de esta pantalla muestran datos reales. Para compartirlo con tu empresa, arma el documento con la tabla difuminada.',
 });
 const anVideoJobOut = (job) => ({
@@ -10524,7 +10531,7 @@ app.delete('/api/business/explain-jobs/:id', requireAuth, (req, res) => {
         voiceDb.deleteExplainJob(job.id); // corriendo: el servicio ve que la fila ya no está y termina en el siguiente paso
     }
     const doc = voiceDb.explainDocByJob(job.id); // pieza 2.4: el video es un documento; si se borra el video, se borra el documento
-    if (doc) { voiceDb.deleteExplainDoc(doc.id); anDocLog(req, doc, 'delete', '', '', ''); }
+    if (doc) { voiceDb.deleteExplainDoc(doc.id); anDocDropFiles(doc); anDocLog(req, doc, 'delete', '', '', ''); }
     res.json({ ok: true });
 });
 // ---- Documentos de «Explicar» (pieza 2.4): la lista de un análisis, el archivo, «Quién lo ve», borrar y «Volver a armar» ----
@@ -10545,13 +10552,15 @@ function anDocOut(req, doc, ctx) {
     const state = anDocState(doc);
     const mine = doc.createdBy === req.user.sub;
     const canManage = mine || (!!req.user.isClientAdmin && doc.visibility === 'company');
-    const cmp = doc.screenKey ? explainScreens.compare(anDocJson(doc.fingerprint, null), anHelpDict(doc.lang)) : explainDocs.compare(anDocJson(doc.fingerprint, null), ctx.fingerprint);
+    const section = doc.screenKey ? explainScreens.sectionOfKey(doc.screenKey) : null; // pieza 4: el documento de una SECCIÓN se compara con el Modo ayuda de hoy y con la lista de pantallas de hoy
+    const cmp = section ? explainScreens.compareSection(anDocJson(doc.fingerprint, null), anHelpDict(doc.lang), explainScreens.sectionScreens(section), (s) => esName(s, doc.lang))
+        : (doc.screenKey ? explainScreens.compare(anDocJson(doc.fingerprint, null), anHelpDict(doc.lang)) : explainDocs.compare(anDocJson(doc.fingerprint, null), ctx.fingerprint));
     const options = anDocJson(doc.options, {});
     return {
         id: doc.id, analysisId: doc.analysisId, screenKey: doc.screenKey || '', analysisName: ctx.analysisName || doc.analysisName, mode: doc.mode, format: doc.format, lang: doc.lang, version: doc.version, extractionId: doc.extractionId, visibility: doc.visibility,
         status: state.status, progress: state.progress || 0, queued: !!state.queued, errorCode: state.errorCode || '', fileName: doc.fileName, bytes: state.bytes || doc.bytes, seconds: state.seconds || 0, slides: doc.slides,
         createdBy: doc.createdByLabel, mine, createdAt: sqlUtcIso(doc.createdAt), latest: ctx.latest.has(doc.id), stale: cmp.stale, known: cmp.known, reasons: cmp.reasons, reasonsMore: cmp.more, voice: options.voice || '', safe: { money: options.hideMoney === true, alias: options.alias === true, blur: options.blur === true },
-        canRebuild: ctx.canExplain && (mine || doc.visibility === 'company'), rebuildKind: doc.mode === 'funciona' ? 'server' : 'screen', canShare: ctx.canExplain && canManage, canDelete: canManage,
+        canRebuild: ctx.canExplain && (mine || doc.visibility === 'company'), rebuildKind: doc.mode === 'funciona' || section ? 'server' : 'screen', canShare: ctx.canExplain && canManage, canDelete: canManage,
     };
 }
 // El documento que pide la ruta: tiene que ser de esta compañía y de esta persona o compartido con la compañía; con needAnalysis, el análisis también tiene que ser visible para ella (un documento compartido de un análisis que no ve no existe para ella).
@@ -10559,6 +10568,11 @@ function anDocFor(req, res, { needAnalysis = true } = {}) {
     if (!anClient(req, res)) return null;
     const doc = voiceDb.getExplainDoc(Number(req.params.id) || 0);
     if (!doc || doc.clientId !== req.user.clientId || !(doc.createdBy === req.user.sub || doc.visibility === 'company')) { anFail(res, 'EXPLAIN_DOC_NOT_FOUND', 404); return null; }
+    const docSection = doc.screenKey ? explainScreens.sectionOfKey(doc.screenKey) : null;
+    if (docSection) { // de una SECCIÓN (pieza 4): la ve quien tiene todas las pantallas que lleva (la persona que la armó, siempre)
+        if (needAnalysis && !(doc.createdBy === req.user.sub || (esSectionAbilities(req, docSection).canSee && esSectionDocVisible(req, doc)))) { anFail(res, 'EXPLAIN_DOC_NOT_FOUND', 404); return null; }
+        return { doc, analysis: null, screen: null, section: docSection };
+    }
     if (doc.screenKey) { // de una PANTALLA (pieza 3): la ve quien tiene esa pantalla en su árbol
         const screen = explainScreens.get(doc.screenKey);
         if (!screen || (needAnalysis && !esAbilities(req, screen).canSee)) { anFail(res, 'EXPLAIN_DOC_NOT_FOUND', 404); return null; }
@@ -10601,8 +10615,8 @@ app.get('/api/business/explain-docs/:id/file', requireAuth, (req, res) => {
 app.patch('/api/business/explain-docs/:id', requireAuth, (req, res) => {
     const found = anDocFor(req, res);
     if (!found) return;
-    const { doc, analysis, screen } = found;
-    if (!(screen ? esAbilities(req, screen).canExplain : anAbilities(req).canExplain)) return anForbidden(res);
+    const { doc, analysis, screen, section } = found;
+    if (!(section ? esSectionAbilities(req, section).canExplain : (screen ? esAbilities(req, screen).canExplain : anAbilities(req).canExplain))) return anForbidden(res);
     if (!(doc.createdBy === req.user.sub || (req.user.isClientAdmin && doc.visibility === 'company'))) return anForbidden(res);
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const visibility = body.visibility === 'company' ? 'company' : (body.visibility === 'me' ? 'me' : '');
@@ -10612,10 +10626,11 @@ app.patch('/api/business/explain-docs/:id', requireAuth, (req, res) => {
         if (body.confirmShare !== true) return anFail(res, 'EXPLAIN_DOC_SHARE_CONFIRM', 400);
         const options = anDocJson(doc.options, {});
         const safe = doc.mode === 'operate' ? options.blur === true : options.alias === true;
-        if (screen && !safe) return anFail(res, 'EXPLAIN_SCREEN_SHARE_REAL_DATA', 400);
+        if ((screen || section) && !safe) return anFail(res, section ? 'EXPLAIN_SECTION_SHARE_REAL_DATA' : 'EXPLAIN_SCREEN_SHARE_REAL_DATA', 400);
         if (analysis && analysis.area === 'centralizado' && !safe) return anFail(res, 'EXPLAIN_DOC_SHARE_REAL_DATA', 400);
     }
     voiceDb.updateExplainDoc(doc.id, { visibility });
+    if (screen) esPruneModels(doc.clientId, doc.screenKey); // pieza 4: de cada persona se guarda el modelo de lo más nuevo suyo y de lo más nuevo que compartió
     anDocLog(req, doc, 'update', 'main.expDocVisibility', doc.visibility === 'company' ? 'Mi empresa' : 'Solo yo', visibility === 'company' ? 'Mi empresa' : 'Solo yo');
     res.json({ ok: true, visibility });
 });
@@ -10625,9 +10640,8 @@ app.delete('/api/business/explain-docs/:id', requireAuth, (req, res) => {
     if (!found) return;
     const { doc } = found;
     if (!(doc.createdBy === req.user.sub || (req.user.isClientAdmin && doc.visibility === 'company'))) return anForbidden(res);
-    if (doc.format === 'pptx') {
-        try { fs.rmSync(anDocFile(doc.id), { force: true }); } catch (err) { /* sin archivo */ }
-    } else if (doc.jobId) {
+    anDocDropFiles(doc);
+    if (doc.format !== 'pptx' && doc.jobId) {
         explainVideo.cancel(doc.jobId);
         if (!explainVideo.isActive(doc.jobId)) { try { fs.rmSync(explainVideo.filePath(doc.jobId), { force: true }); } catch (err) { /* sin archivo */ } }
         voiceDb.deleteExplainJob(doc.jobId); // si todavía corre, el servicio ve que la fila ya no está y termina en el siguiente paso
@@ -10641,8 +10655,9 @@ const anRebuildLimiter = rateLimit({ windowMs: 30 * 60 * 1000, max: 12, standard
 app.post('/api/business/explain-docs/:id/rebuild', requireAuth, anRebuildLimiter, async (req, res) => {
     const found = anDocFor(req, res);
     if (!found) return;
-    const { doc, screen } = found;
-    if (!(screen ? esAbilities(req, screen).canExplain : anAbilities(req).canExplain)) return anForbidden(res);
+    const { doc, screen, section } = found;
+    if (!(section ? esSectionAbilities(req, section).canExplain : (screen ? esAbilities(req, screen).canExplain : anAbilities(req).canExplain))) return anForbidden(res);
+    if (section) return esRebuildSection(req, res, doc, section); // pieza 4: se vuelve a juntar con lo más nuevo de cada pantalla, sin tomar fotos
     if (doc.mode !== 'funciona') return anFail(res, 'EXPLAIN_DOC_NEEDS_SCREEN', 409);
     const analysis = anLoadById(req, res, doc.analysisId);
     if (!analysis) return;
@@ -10676,9 +10691,9 @@ function explainDocChangeFilter(req) {
 // de explainScreens.js. La hoja del Árbol es «Explicar esta pantalla» (colExplainScreenAuth, clasificación Botones de CADA pantalla, apagada por omisión); armar, compartir y borrar piden esa hoja, y ver los documentos compartidos pide tener la pantalla.
 // Un documento de pantalla se guarda con su clave (screen_key) y analysis_id = 0; todo lo demás (versiones, «Desactualizada», videos, registro de cambios) es lo mismo que en un análisis. Compartirlo con «Mi empresa» exige la tabla difuminada.
 function esName(screen, lang) { return dictLabel(lang === 'en' ? EN_LABELS : ES_LABELS, screen.nameKey) || screen.key; }
-function esAbilities(req, screen) {
+const esGrantsOf = (req) => (req.user.isClientAdmin ? null : getUserEffectiveGrants(req.user.sub)); // los permisos de la persona (null = administración: todo); se piden una vez y se pasan a esAbilities
+function esAbilities(req, screen, grants = esGrantsOf(req)) {
     const admin = !!req.user.isClientAdmin;
-    const grants = admin ? null : getUserEffectiveGrants(req.user.sub);
     const canExplain = admin || canCreateColumn(grants, screen.tableKey, explainScreens.COLUMN);
     return { canExplain, canSee: admin || canExplain || voiceDb.userSeesScreen(grants, screen.tableKey) };
 }
@@ -10695,10 +10710,21 @@ app.get('/api/business/explain-screens', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     const screen = req.user.clientId ? explainScreens.byPage(String(req.query.page || '')) : null;
     if (!screen) return res.json({ screen: null, canExplain: false });
-    res.json({ screen: { key: screen.key, depth: screen.depth, family: screen.family, name: { es: esName(screen, 'es'), en: esName(screen, 'en') } }, canExplain: esAbilities(req, screen).canExplain });
+    const grants = esGrantsOf(req);
+    const out = { screen: { key: screen.key, depth: screen.depth, family: screen.family, name: { es: esName(screen, 'es'), en: esName(screen, 'en') } }, canExplain: esAbilities(req, screen, grants).canExplain };
+    const section = explainScreens.sectionOf(screen); // pieza 4: «Esta sección», solo si la sección tiene 2 o más pantallas con «Explicar»
+    if (section) {
+        out.section = {
+            key: section.key, name: { es: esSectionName(section, 'es'), en: esSectionName(section, 'en') }, canExplain: esSectionAbilities(req, section, grants).canExplain,
+            screens: explainScreens.sectionScreens(section).map((s) => ({ key: s.key, name: { es: esName(s, 'es'), en: esName(s, 'en') } })),
+        };
+    }
+    res.json(out);
 });
 function esListDocs(req, res) {
     if (!anClient(req, res)) return;
+    const asSection = explainScreens.sectionOfKey(String(req.query.screenKey || ''));
+    if (asSection) return esListSectionDocs(req, res, asSection);
     const screen = explainScreens.get(String(req.query.screenKey || ''));
     if (!screen) return anFail(res, 'EXPLAIN_SCREEN_NOT_FOUND', 404);
     const ability = esAbilities(req, screen);
@@ -10710,6 +10736,174 @@ function esListDocs(req, res) {
     const ctx = { analysisName: '', latest, canExplain: ability.canExplain };
     res.json({ docs: docs.map((d) => anDocOut(req, d, ctx)), canExplain: ability.canExplain, area: '', screen: true, retentionDays: explainVideo.RETENTION_DAYS, maxPptxVersions: explainDocs.MAX_PPTX_VERSIONS });
 }
+// ---- «Explicar esta sección» (Daniel, 2026-12-10, pieza 4 de «Explicar», «que sigue» después de la pieza 3) ----
+// Una SECCIÓN es el apartado del menú donde viven varias de las pantallas con «Explicar» (explainScreens.js: SECTIONS). «Esta sección» arma UNA presentación o UN video con todas ellas, una tras otra: portada, índice, un divisor por pantalla y
+// las láminas de «Cómo se opera» de cada una. NO toma fotos nuevas: junta los documentos de «Cómo se opera» que ya se armaron de cada pantalla (su modelo —fotos y textos— queda guardado junto al documento, ver esStoreModel).
+//   · De cada pantalla se usa el documento de «Cómo se opera» más nuevo que ESTA persona puede ver (suyo o compartido con la empresa), en el idioma pedido y vigente. Las que no tienen documento salen como «Falta armar: ábrela y usa Explicar › Cómo se opera»,
+//     las «Desactualizada» como «ábrela y vuelve a armarla» y las que la persona no tiene en su árbol como «Sin acceso»; la sección se arma con las que sí se pueden usar (al menos una).
+//   · La hoja del Árbol es «Explicar esta sección» (colExplainSectionAuth, clasificación Botones de cada pantalla de la sección, apagada por omisión). Quien la tenga en CUALQUIERA de sus pantallas arma, comparte y borra documentos de la sección.
+//   · El documento se guarda con screen_key = «section:<clave>», con versión, quién lo ve y «Desactualizada» (cambió lo que dice el Modo ayuda de algún paso, o cambió la lista de pantallas de la sección). «Volver a armar» lo junta otra vez en el servidor.
+//   · «Mi empresa» pide que TODAS las pantallas usadas se hayan armado con la tabla difuminada. Lo ve quien tiene todas las pantallas que lleva.
+function esSectionName(section, lang) {
+    const dict = lang === 'en' ? EN_LABELS : ES_LABELS;
+    return [dictLabel(dict, section.areaNameKey), dictLabel(dict, section.nameKey)].filter(Boolean).join(' › ') || section.key;
+}
+function esSectionAbilities(req, section, grants = esGrantsOf(req)) {
+    const screens = explainScreens.sectionScreens(section);
+    const canExplain = !!req.user.isClientAdmin || screens.some((s) => canCreateColumn(grants, s.tableKey, explainScreens.COLUMN_SECTION));
+    return { canExplain, canSee: canExplain || screens.some((s) => esAbilities(req, s, grants).canSee) };
+}
+// ¿Esta persona ve un documento de sección? Sí si lo armó o si tiene TODAS las pantallas que el documento lleva (las que salieron «falta armar» no cuentan).
+function esSectionDocVisible(req, doc, grants = esGrantsOf(req)) {
+    if (req.user.isClientAdmin || doc.createdBy === req.user.sub) return true;
+    const fp = anDocJson(doc.fingerprint, null);
+    const items = fp && Array.isArray(fp.items) ? fp.items.filter((i) => i && i.included) : [];
+    return items.every((i) => { const s = explainScreens.get(String(i.k)); return !s || esAbilities(req, s, grants).canSee; });
+}
+// Lo que se necesita de un documento de PANTALLA para juntarlo en el de su sección: sus fotos (JPEG) y los textos de cada paso, en un archivo junto al documento (explain/docs/<id>.model.json).
+// De cada persona (por idioma) solo se guarda el de sus 3 documentos más nuevos y el del más nuevo que compartió con la empresa (esPruneModels); se borra con el documento. Así el espacio no crece sin tope y,
+// si alguien borra el último que armó, todavía queda el anterior para juntar.
+const ES_MODEL_VERSION = 1;
+const ES_MODEL_KEEP = 3;
+function esStoreModel(doc, built) {
+    try {
+        const steps = (built.model.steps || []).map((s) => ({ key: s.key, name: s.name, what: s.what, example: s.example, w: s.w, h: s.h, img: Buffer.from(s.buf).toString('base64') }));
+        fs.mkdirSync(voiceDb.EXPLAIN_DOCS_DIR, { recursive: true });
+        fs.writeFileSync(anModelFile(doc.id), JSON.stringify({ v: ES_MODEL_VERSION, lang: built.lang, name: built.model.title, blur: built.options.blur === true, steps }));
+        esPruneModels(doc.clientId, doc.screenKey);
+    } catch (err) {
+        console.error('Explicar: no se pudo guardar el modelo del documento de la pantalla:', err && err.message);
+    }
+}
+function esLoadModel(docId) {
+    try {
+        const m = JSON.parse(fs.readFileSync(anModelFile(docId), 'utf8'));
+        if (!m || m.v !== ES_MODEL_VERSION || !Array.isArray(m.steps) || !m.steps.length) return null;
+        const steps = m.steps.filter((s) => s && /^[A-Za-z0-9_-]{1,80}$/.test(String(s.key)) && typeof s.img === 'string' && s.img).map((s) => ({ key: String(s.key), name: String(s.name || ''), what: String(s.what || ''), example: String(s.example || ''), buf: Buffer.from(s.img, 'base64'), w: Number(s.w) || 0, h: Number(s.h) || 0 }));
+        return steps.length ? { lang: m.lang === 'en' ? 'en' : 'es', name: String(m.name || ''), blur: m.blur === true, steps } : null;
+    } catch (err) { return null; }
+}
+function esPruneModels(clientId, screenKey) {
+    try {
+        const all = voiceDb.listExplainDocsByScreenKey(clientId, screenKey); // los más nuevos primero
+        const keep = new Set();
+        const count = new Map();
+        const sharedSeen = new Set();
+        all.forEach((d) => {
+            if (d.mode !== 'operate') return;
+            const mineKey = `${d.createdBy}|${d.lang}`;
+            const n = count.get(mineKey) || 0;
+            if (n < ES_MODEL_KEEP) keep.add(d.id);
+            count.set(mineKey, n + 1);
+            const sharedKey = `${mineKey}|company`;
+            if (d.visibility === 'company' && !sharedSeen.has(sharedKey)) { sharedSeen.add(sharedKey); keep.add(d.id); }
+        });
+        all.forEach((d) => { if (!keep.has(d.id)) { try { fs.rmSync(anModelFile(d.id), { force: true }); } catch (err) { /* sin archivo */ } } });
+    } catch (err) { console.error('Explicar: limpieza de modelos guardados:', err && err.message); }
+}
+// De cada pantalla de la sección, qué documento se puede usar para ESTA persona: 'ok' (hay uno vigente), 'stale' (el más nuevo quedó «Desactualizada»), 'missing' (no hay, o se armó antes de que se guardara su modelo) o 'noaccess' (no tiene la pantalla).
+function esSectionSources(req, section, lang) {
+    const dict = anHelpDict(lang);
+    const grants = esGrantsOf(req);
+    return explainScreens.sectionScreens(section).map((screen) => {
+        const out = { screen, name: esName(screen, lang), state: 'missing', doc: null };
+        if (!esAbilities(req, screen, grants).canSee) { out.state = 'noaccess'; return out; }
+        const doc = voiceDb.listExplainDocsForScreen(req.user.clientId, screen.key, req.user.sub, 200).find((d) => d.mode === 'operate' && d.lang === lang && fs.existsSync(anModelFile(d.id)));
+        if (!doc) return out;
+        out.doc = doc;
+        out.state = explainScreens.compare(anDocJson(doc.fingerprint, null), dict).stale ? 'stale' : 'ok';
+        return out;
+    });
+}
+const esSectionAnalysis = (section, lang) => ({ id: 0, name: esSectionName(section, lang), area: '', screenKey: explainScreens.sectionKey(section), sectionKey: section.key, section });
+// El modelo de la sección (lo usan la presentación y el video): lo mismo que anExplainBuildModel, pero con los documentos ya armados. Si algo falla ya contestó y devuelve null.
+async function esBuildSectionModel(req, res, analysis, body) {
+    const lang = body.lang === 'en' ? 'en' : 'es';
+    const section = analysis.section;
+    const sources = esSectionSources(req, section, lang);
+    const loaded = new Map();
+    sources.forEach((s) => { if (s.state === 'ok') { const m = esLoadModel(s.doc.id); if (m) loaded.set(s.screen.key, m); } });
+    if (!loaded.size) { anFail(res, 'EXPLAIN_SECTION_EMPTY', 400); return null; }
+    const client = getClientById(req.user.clientId);
+    const model = analysisExplain.buildSectionModel({
+        lang, sectionName: analysis.name, clientName: client ? client.company_name : '',
+        screens: sources.map((s) => { const m = loaded.get(s.screen.key); return { key: s.screen.key, name: s.name, status: m ? 'ok' : (s.state === 'ok' ? 'missing' : s.state), photos: m ? m.steps : [] }; }),
+    });
+    const fingerprint = explainScreens.sectionFingerprint(section, model.screens.map((sc) => ({ screen: { key: sc.key }, name: sc.name, included: sc.status === 'ok', steps: sc.steps })));
+    const used = sources.filter((s) => loaded.has(s.screen.key));
+    const options = { blur: used.every((s) => loaded.get(s.screen.key).blur === true), screens: model.screens.map((sc) => { const s = sources.find((x) => x.screen.key === sc.key); return { key: sc.key, status: sc.status, docId: sc.status === 'ok' ? s.doc.id : 0, version: sc.status === 'ok' ? s.doc.version : 0 }; }) };
+    const baseName = `${analysis.name} - ${lang === 'en' ? 'How to operate it' : 'Cómo se opera'}`.replace(/[\\/:*?"<>|]/g, ' ');
+    return { model, lang, mode: 'operate', baseName, extractionId: 0, options, fingerprint };
+}
+// «Volver a armar» el documento de una sección: lo junta otra vez con lo más nuevo de cada pantalla y con lo mismo que se eligió (formato, voz, quién lo ve)
+async function esRebuildSection(req, res, doc, section) {
+    const o = anDocJson(doc.options, {});
+    const lang = doc.lang === 'en' ? 'en' : 'es';
+    const analysis = esSectionAnalysis(section, lang);
+    const body = { kind: 'operate', lang, visibility: doc.visibility, confirmShare: true, voice: o.voice || '' };
+    if (doc.format === 'pptx') {
+        const made = await anExplainMakePptx(req, res, analysis, body);
+        if (!made) return;
+        return res.status(201).json({ doc: made.doc ? { id: made.doc.id, version: made.doc.version } : null, slides: made.slides });
+    }
+    const made = await anExplainMakeVideo(req, res, analysis, body);
+    if (!made) return;
+    res.status(202).json({ job: anVideoJobOut(made.job), doc: made.doc ? { id: made.doc.id, version: made.doc.version } : null });
+}
+// La sección de la ruta; need = 'explain' (la hoja de armar) o 'see' (verla o armarla). Si algo falla ya contestó y devuelve null.
+function esSectionOf(req, res, lang, need) {
+    if (!anClient(req, res)) return null;
+    const section = explainScreens.getSection(String(req.params.section || ''));
+    if (!section || explainScreens.sectionScreens(section).length < 2) { anFail(res, 'EXPLAIN_SECTION_NOT_FOUND', 404); return null; }
+    const ability = esSectionAbilities(req, section);
+    if (!(need === 'see' ? ability.canSee : ability.canExplain)) { anForbidden(res); return null; }
+    return { section, ability, analysis: esSectionAnalysis(section, lang) };
+}
+function esListSectionDocs(req, res, section) {
+    const grants = esGrantsOf(req);
+    const ability = esSectionAbilities(req, section, grants);
+    if (!ability.canSee) return anForbidden(res);
+    const docs = voiceDb.listExplainDocsForScreen(req.user.clientId, explainScreens.sectionKey(section), req.user.sub).filter((d) => esSectionDocVisible(req, d, grants));
+    const latest = new Set();
+    const seen = new Set();
+    docs.forEach((d) => { const k = `${d.mode}|${d.format}|${d.lang}`; if (!seen.has(k)) { seen.add(k); latest.add(d.id); } });
+    const ctx = { analysisName: '', latest, canExplain: ability.canExplain };
+    res.json({ docs: docs.map((d) => anDocOut(req, d, ctx)), canExplain: ability.canExplain, area: '', screen: true, section: true, retentionDays: explainVideo.RETENTION_DAYS, maxPptxVersions: explainDocs.MAX_PPTX_VERSIONS });
+}
+// Qué pantallas de la sección se pueden juntar hoy (la ventana de «Esta sección» lo muestra antes de armar)
+app.get('/api/business/explain-sections/:section', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const lang = req.query.lang === 'en' ? 'en' : 'es';
+    const found = esSectionOf(req, res, lang, 'see');
+    if (!found) return;
+    const sources = esSectionSources(req, found.section, lang);
+    res.json({
+        section: { key: found.section.key, name: { es: esSectionName(found.section, 'es'), en: esSectionName(found.section, 'en') } }, lang, canExplain: found.ability.canExplain,
+        screens: sources.map((s) => ({
+            key: s.screen.key, name: s.name, state: s.state,
+            doc: s.doc ? { id: s.doc.id, version: s.doc.version, format: s.doc.format, mine: s.doc.createdBy === req.user.sub, createdBy: s.doc.createdByLabel, createdAt: sqlUtcIso(s.doc.createdAt), visibility: s.doc.visibility, blur: anDocJson(s.doc.options, {}).blur === true } : null,
+        })),
+    });
+});
+app.post('/api/business/explain-sections/:section/explain', requireAuth, anExplainLimiter, async (req, res) => {
+    const body = { ...(req.body && typeof req.body === 'object' ? req.body : {}), kind: 'operate' };
+    const found = esSectionOf(req, res, body.lang === 'en' ? 'en' : 'es', 'explain');
+    if (!found) return;
+    const made = await anExplainMakePptx(req, res, found.analysis, body);
+    if (!made) return;
+    const headers = { 'Content-Type': AN_DOC_PPTX_MIME, 'Content-Disposition': buildContentDisposition(`${made.built.baseName}.pptx`), 'Cache-Control': 'no-store', 'X-Explain-Slides': String(made.slides) };
+    if (made.doc) { headers['X-Explain-Doc'] = String(made.doc.id); headers['X-Explain-Doc-Version'] = String(made.doc.version); }
+    res.set(headers);
+    res.send(made.buffer);
+});
+app.post('/api/business/explain-sections/:section/explain-video', requireAuth, anVideoLimiter, async (req, res) => {
+    const body = { ...(req.body && typeof req.body === 'object' ? req.body : {}), kind: 'operate' };
+    const found = esSectionOf(req, res, body.lang === 'en' ? 'en' : 'es', 'explain');
+    if (!found) return;
+    const made = await anExplainMakeVideo(req, res, found.analysis, body);
+    if (!made) return;
+    res.status(202).json({ job: anVideoJobOut(made.job), doc: made.doc ? { id: made.doc.id, version: made.doc.version } : null });
+});
 app.post('/api/business/explain-screens/:screen/explain', requireAuth, anExplainLimiter, async (req, res) => {
     const body = { ...(req.body && typeof req.body === 'object' ? req.body : {}), kind: 'operate' };
     const found = esScreenOf(req, res, body.lang === 'en' ? 'en' : 'es');
@@ -10734,7 +10928,7 @@ function anDocSweepFiles() {
     try {
         fs.mkdirSync(voiceDb.EXPLAIN_DOCS_DIR, { recursive: true });
         const known = new Set(voiceDb.allExplainDocIds().map(String));
-        fs.readdirSync(voiceDb.EXPLAIN_DOCS_DIR).forEach((name) => { const m = /^(\d+)\.pptx$/.exec(name); if (m && !known.has(m[1])) fs.rmSync(path.join(voiceDb.EXPLAIN_DOCS_DIR, name), { force: true }); });
+        fs.readdirSync(voiceDb.EXPLAIN_DOCS_DIR).forEach((name) => { const m = /^(\d+)\.(?:pptx|model\.json)$/.exec(name); if (m && !known.has(m[1])) fs.rmSync(path.join(voiceDb.EXPLAIN_DOCS_DIR, name), { force: true }); });
     } catch (err) { console.error('Análisis: limpieza de documentos de Explicar:', err && err.message); }
 }
 anDocSweepFiles();

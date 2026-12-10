@@ -13613,3 +13613,10 @@ body.dark-mode .cli-btn-danger{ color: #ff8f80; }
     .cli-sched-row{ grid-template-columns: 1fr 1fr; }
     .cli-sched-times{ grid-column: 1 / -1; }
 }
+/* «Explicar esta sección» (pieza 4): la lista de pantallas de la sección con su estado */
+.exs-list{ list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-border); border-radius: 0.7rem; }
+.exs-list li{ display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; padding: 0.5rem 0.7rem; border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent); }
+.exs-list li:last-child{ border-bottom: 0; }
+.exs-list b{ display: block; font-size: 0.88rem; }
+.exs-list small{ display: block; font-size: 0.76rem; color: var(--color-text-secondary); }
+.exs-list .exd-chip{ flex: none; }

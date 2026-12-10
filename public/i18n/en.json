@@ -6154,6 +6154,39 @@
     "anExplainErr_NO_TARGETS": "I found no buttons with an explanation on this screen.",
     "anExplainErr_CAPTURE_FAILED": "The photos could not be taken. Try again.",
     "anExplainErr_AN_NOT_FOUND": "That analysis no longer exists.",
+    "colExplainSectionAuth": "Explain this section",
+    "exSecMenu": "This section",
+    "exSecMenuHint": "One presentation or video with all the screens of the section",
+    "exSecTitle": "Explain the section \"{name}\"",
+    "exSecIntro": "Puts together, in ONE PowerPoint presentation or ONE video with voice, what was already built for \"How to operate it\" for each screen of this section: cover, index, a divider for each screen and the slides of each one. It does not take new photos.",
+    "exSecScreensTitle": "Screens in this section",
+    "exSecState_ok": "Up to date · v{v}",
+    "exSecState_stale": "Out of date",
+    "exSecState_missing": "Not built yet",
+    "exSecState_noaccess": "No access",
+    "exSecHint_ok": "Its newest document is used: {format} · {date}",
+    "exSecHint_stale": "Open it and build it again with \"Explain\" › \"How to operate it\".",
+    "exSecHint_missing": "Open it and use \"Explain\" › \"How to operate it\".",
+    "exSecHint_noaccess": "You do not have this screen in your tree.",
+    "exSecLoading": "Checking the screens…",
+    "exSecFailed": "The section could not be checked. Try again.",
+    "exSecNone": "No screen in this section has an up-to-date document yet. Build them first, from each screen, with \"Explain\" › \"How to operate it\".",
+    "exSecSome": "{n} of {total} screens will be put together. The others will show in the index as \"Not built yet\".",
+    "exSecAll": "All {total} screens will be put together.",
+    "exSecGoPptx": "Build the section presentation",
+    "exSecGoVideo": "Build the section video",
+    "exSecWhoMeHint": "It stays in the \"Documents\" list of this section and only you see it.",
+    "exSecWhoCompanyHint": "The people in your company who have ALL the screens it carries see it and download it in their \"Documents\" list. It requires each screen to have been built with the blurred table.",
+    "exSecShareNotice": "Before moving it to \"My company\": the people in your company who have all the screens it carries will see it and be able to download it. Check that it carries no data that should not be seen.",
+    "exSecShareItemAll": "Everyone in your company who has all the screens it carries will see it and be able to download it from \"Explain\" › \"This section\".",
+    "exSecCompanyNeedsBlur": "Some screen was built with real data in its photos. To share it with your company, build that screen again with \"Blur the table data\": {names}.",
+    "exSecDocsHint": "What was built for this section (yours and what your company shared). Everything you build is kept with its version number. \"Out of date\" warns when some Help mode text or the list of screens changed. Videos are deleted on their own after {days} days; the newest one shared with the company stays.",
+    "exSecDocsEmpty": "There are no documents for this section yet.",
+    "expDocWhy_added_sectionScreen": "The screen \"{name}\" was added to the section",
+    "expDocWhy_removed_sectionScreen": "The screen \"{name}\" is no longer part of this section",
+    "anExplainErr_EXPLAIN_SECTION_NOT_FOUND": "That section does not have \"Explain\" yet.",
+    "anExplainErr_EXPLAIN_SECTION_EMPTY": "No screen in this section has an up-to-date \"How to operate it\" document. Build it from each screen with \"Explain\".",
+    "anExplainErr_EXPLAIN_SECTION_SHARE_REAL_DATA": "Some screen in this section was built with real data. To share it with your company, build that screen again with the blurred table.",
     "colExplainScreenAuth": "Explain this screen",
     "exScrBtn": "Explain",
     "exScrBtnTip": "Explain this screen",
@@ -19668,6 +19701,26 @@
     "analisis_explainBlur": {
       "what": "Blurs the table data in the photos: real names, codes and figures cannot be read. Buttons and column titles stay clear. Untick it only if the presentation stays inside the company.",
       "example": "with it ticked, the table looks like a blur with clear headers; without it, the rows show just as you see them."
+    },
+    "explainSectionMenu": {
+      "what": "Opens the section window: it puts together, in a single presentation or a single video, the screens of this group that already have their \"How to operate it\". Only people who have the \"Explain this section\" leaf in the tree see it.",
+      "example": "the new person in the area gets one video with all the catalogs and learns them in order."
+    },
+    "explainSectionWhat": {
+      "what": "Summary of what it will build: cover, index of the screens, a divider for each screen and the \"How to operate it\" slides of each one, just as they were already built. It does not take new photos.",
+      "example": "the Catalogs presentation brings Our Brands and each category catalog, one after another."
+    },
+    "explainSectionScreens": {
+      "what": "Each screen of the section with its state: \"Up to date\" (its newest document is used), \"Out of date\" (what Help mode says changed: it must be built again), \"Not built yet\" (there is no document yet) or \"No access\" (you do not have it in your tree).",
+      "example": "you see \"Not built yet\" on a screen, open it, use \"Explain\" › \"How to operate it\" and come back."
+    },
+    "explainSectionWho": {
+      "what": "Choose who sees what you build: \"Only me\" or \"My company\" (the people in your company who have all the screens it carries). To share it with the company each screen must have been built with the blurred table.",
+      "example": "you build the section, move it to \"My company\" and the team downloads it from their \"Documents\" list."
+    },
+    "explainSectionGo": {
+      "what": "Puts together the documents that already exist for each screen into a presentation (downloaded right away) or a video with voice (built in the background; the bell tells you). It does not take new photos.",
+      "example": "you click \"Build the section video\" and keep working while it is built."
     },
     "explainScreenBtn": {
       "what": "Opens the \"Explain\" menu of this screen: build a presentation or a video with voice about how to operate it (one photo for each button, with what Help mode says) or open the documents already built. Only people with the \"Explain this screen\" sheet in the tree see it.",

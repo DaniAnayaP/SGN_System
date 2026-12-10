@@ -40,6 +40,8 @@ const S = {
         kindOp: 'Fórmula', kindCriterion: 'Criterio', kindBlock: 'Fórmula',
         howToOperate: 'Cómo se opera', opAgendaTitle: 'Qué vas a ver', opWhat: 'Para qué sirve', opExample: 'Ejemplo', opNoText: 'Esta parte todavía no tiene explicación.', opStepOf: '{n} de {total}',
         opCloseTitle: 'Cómo seguir', opCloseBody: 'Para recordar qué hace cualquier botón: activa el Modo ayuda (el signo de interrogación de arriba) y da clic en el botón. Aparece esta misma explicación, con su ejemplo.', footerOp: '{client}  ·  {name}  ·  Cómo se opera',
+        secIndexTitle: 'Pantallas de esta sección', secScreenOf: 'Pantalla {n} de {total}', secParts: '{n} partes', secMissing: 'Falta armar: ábrela y usa «Explicar» › «Cómo se opera»', secStale: 'Desactualizada: ábrela y vuelve a armarla desde «Explicar» › «Cómo se opera»', secNoAccess: 'Sin acceso a esta pantalla',
+        secMore: 'y {n} más', secCountScreens: '{n} pantallas',
         ifPrefix: 'Si', thenArrow: '→',
         fnPow: 'potencia', fnMin: 'mínimo', fnMax: 'máximo', fnLogbase: 'logaritmo base', fnRound: 'redondear', fnSqrt: 'raíz', fnLn: 'ln', fnLog10: 'log10', fnExp: 'exp', fnAbs: 'valor absoluto',
         whenIf: 'Si', whenThen: 'entonces', whenElse: 'si no', isBlank: 'está vacío', between: 'está entre {a} y {b}', outside: 'está fuera de {a} y {b}',
@@ -79,6 +81,8 @@ const S = {
         kindOp: 'Formula', kindCriterion: 'Criterion', kindBlock: 'Formula',
         howToOperate: 'How to operate it', opAgendaTitle: 'What you will see', opWhat: 'What it is for', opExample: 'Example', opNoText: 'This part has no explanation yet.', opStepOf: '{n} of {total}',
         opCloseTitle: 'What to do next', opCloseBody: 'To remember what any button does: turn on Help mode (the question mark at the top) and click the button. The same explanation appears, with its example.', footerOp: '{client}  ·  {name}  ·  How to operate it',
+        secIndexTitle: 'Screens in this section', secScreenOf: 'Screen {n} of {total}', secParts: '{n} parts', secMissing: 'Not built yet: open it and use "Explain" › "How to operate it"', secStale: 'Out of date: open it and build it again from "Explain" › "How to operate it"', secNoAccess: 'No access to this screen',
+        secMore: 'and {n} more', secCountScreens: '{n} screens',
         ifPrefix: 'If', thenArrow: '→',
         fnPow: 'power', fnMin: 'min', fnMax: 'max', fnLogbase: 'log base', fnRound: 'round', fnSqrt: 'sqrt', fnLn: 'ln', fnLog10: 'log10', fnExp: 'exp', fnAbs: 'absolute value',
         whenIf: 'If', whenThen: 'then', whenElse: 'otherwise', isBlank: 'is empty', between: 'is between {a} and {b}', outside: 'is outside {a} and {b}',
@@ -427,4 +431,20 @@ function buildOperateModel(input) {
     };
 }
 
-module.exports = { buildModel, buildOperateModel, S, fill, refsOf, cleanText };
+// «Explicar esta sección» (Daniel, 2026-12-10, pieza 4): una presentación o un video con las pantallas de una sección, una tras otra. No toma fotos nuevas: junta los documentos de «Cómo se opera» que ya se armaron de cada pantalla.
+// input = { lang, sectionName, clientName, now, screens: [{ key, name, status: 'ok' | 'missing' | 'stale' | 'noaccess', photos: [{ key, name, what, example, buf (JPEG), w, h }] }] }; solo las de status 'ok' traen fotos.
+function buildSectionModel(input) {
+    const lang = input.lang === 'en' ? 'en' : 'es';
+    const T = { ...S[lang], howItWorks: S[lang].howToOperate, footer: S[lang].footerOp };
+    const screens = (Array.isArray(input.screens) ? input.screens : []).map((s) => {
+        const status = ['ok', 'stale', 'noaccess'].includes(s.status) ? s.status : 'missing';
+        const steps = status === 'ok' ? (Array.isArray(s.photos) ? s.photos : []).map((p) => ({ key: p.key, name: cleanText(p.name, 80), what: cleanText(p.what, 520), example: cleanText(p.example, 360), buf: p.buf, w: p.w, h: p.h })) : [];
+        return { key: String(s.key), name: cleanText(s.name, 120) || String(s.key), status: status === 'ok' && !steps.length ? 'missing' : status, steps };
+    });
+    return {
+        kind: 'section', subject: 'section', lang, T, title: cleanText(input.sectionName, 120) || (lang === 'en' ? 'Section' : 'Sección'), client: cleanText(input.clientName, 80), when: '', date: (input.now instanceof Date ? input.now : new Date()).toISOString().slice(0, 10),
+        screens, t: (key, params) => fill(T[key] === undefined ? key : T[key], params),
+    };
+}
+
+module.exports = { buildModel, buildOperateModel, buildSectionModel, S, fill, refsOf, cleanText };

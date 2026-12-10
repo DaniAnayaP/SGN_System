@@ -20937,8 +20937,13 @@ async function maybeStartScreenTour() {
 }
 
 // ---- «Explicar esta pantalla» (Daniel, 2026-12-10, pieza 3 de «Explicar», MAQUETA 2): el botón «Explicar» a la izquierda de la barra de arriba de las pantallas de Registros y Catálogos que lo tienen (ExplainScreen.js). Solo si el servidor dice que esta
-// persona tiene la hoja «Explicar esta pantalla» (colExplainScreenAuth, apagada por omisión) se descargan los módulos y se dibuja el botón; sin la hoja no cuesta más que esa pregunta. Mantener la lista igual que SCREENS de explainScreens.js (su campo page).
-const EXPLAIN_SCREEN_PAGES = new Set(['cat-cargas-manuales-registros', 'cat-catalogos-centro-dist-marcas']);
+// persona tiene la hoja «Explicar esta pantalla» (colExplainScreenAuth) o «Explicar esta sección» (colExplainSectionAuth), ambas apagadas por omisión, se descargan los módulos y se dibuja el botón; sin la hoja no cuesta más que esa pregunta. Mantener la lista igual que SCREENS de explainScreens.js (su campo page).
+// Pieza 4: seis pantallas más de las mismas dos secciones («C. Distribución › Cargas Manuales» y «Operaciones TI › Catálogos»).
+const EXPLAIN_SCREEN_PAGES = new Set([
+    'cat-cargas-manuales-ventas', 'cat-cargas-manuales-registros',
+    'cat-catalogos-centro-dist-categorias-inventario', 'cat-catalogos-centro-dist-categorias-compra', 'cat-catalogos-centro-dist-categorias-almacenamiento',
+    'cat-catalogos-centro-dist-categorias-rotacion', 'cat-catalogos-centro-dist-categorias-manejo', 'cat-catalogos-centro-dist-marcas',
+]);
 async function maybeMountExplainScreen() {
     const page = document.body && document.body.dataset ? document.body.dataset.activePage : '';
     if (!EXPLAIN_SCREEN_PAGES.has(page) || window.self !== window.top) return; // la pantalla que Material de apoyo abre escondida no lleva el botón
@@ -20946,11 +20951,11 @@ async function maybeMountExplainScreen() {
         const res = await fetch(`/api/business/explain-screens?page=${encodeURIComponent(page)}`, { credentials: 'include' });
         if (!res.ok) return;
         const info = await res.json();
-        if (!info || !info.screen || !info.canExplain) return;
+        if (!info || !info.screen || !(info.canExplain || (info.section && info.section.canExplain))) return; // la hoja de la pantalla o la de la sección (pieza 4)
         await loadScriptOnce('AnExplicarFotos.js');
         await loadScriptOnce('ExplainDocs.js');
         await loadScriptOnce('ExplainScreen.js');
-        if (window.ExplainScreen) window.ExplainScreen.mount(info.screen);
+        if (window.ExplainScreen) window.ExplainScreen.mount(info.screen, info);
     } catch (err) { /* sin botón: no se pudo preguntar o cargar */ }
 }
 // ---- «Accesos nuevos» (Daniel, 2026-12-01 y 12-02: «cada vez que se le agrega un acceso, le debe hacer ese recorrido… si ya está dentro y se le activan accesos, le sale como prioridad, sin reiniciar sesión») ----------------------------

@@ -18068,6 +18068,11 @@ function listExplainDocsForScreen(clientId, screenKey, userId, limit = 80) {
     const n = Math.max(1, Math.min(200, Number(limit) || 80));
     return db.prepare(`SELECT ${EXPLAIN_DOC_COLS} FROM explain_docs WHERE client_id = ? AND screen_key = ? AND (created_by = ? OR visibility = 'company') ORDER BY id DESC LIMIT ?`).all(clientId, String(screenKey || ''), userId, n);
 }
+// TODOS los documentos de una pantalla (o de una sección) de la compañía, sin importar de quién son (pieza 4: para soltar los modelos guardados que ya no se necesitan); los más nuevos primero.
+function listExplainDocsByScreenKey(clientId, screenKey, limit = 400) {
+    const n = Math.max(1, Math.min(1000, Number(limit) || 400));
+    return db.prepare(`SELECT ${EXPLAIN_DOC_COLS} FROM explain_docs WHERE client_id = ? AND screen_key = ? ORDER BY id DESC LIMIT ?`).all(clientId, String(screenKey || ''), n);
+}
 function explainDocByJob(jobId) {
     return db.prepare(`SELECT ${EXPLAIN_DOC_COLS} FROM explain_docs WHERE job_id = ? ORDER BY id DESC LIMIT 1`).get(jobId) || null;
 }
@@ -26867,7 +26872,7 @@ module.exports = {
     markUserTourDone,
     VOICE_DIR, getUserVoice, setUserVoice, getVoiceAudio, saveVoiceAudio, voiceCharsToday,
     EXPLAIN_DIR, createExplainJob, getExplainJob, listExplainJobsForUser, countActiveExplainJobs, updateExplainJob, deleteExplainJob, listExpiredExplainJobs, interruptExplainJobs, allExplainJobIds, publishExplainNotice,
-    EXPLAIN_DOCS_DIR, createExplainDoc, getExplainDoc, listExplainDocsForAnalysis, listExplainDocsForScreen, userSeesScreen, explainDocByJob, updateExplainDoc, deleteExplainDoc, allExplainDocIds, listExplainPptxSeries,
+    EXPLAIN_DOCS_DIR, createExplainDoc, getExplainDoc, listExplainDocsForAnalysis, listExplainDocsForScreen, listExplainDocsByScreenKey, userSeesScreen, explainDocByJob, updateExplainDoc, deleteExplainDoc, allExplainDocIds, listExplainPptxSeries,
     getUserAccessSeen,
     setUserAccessSeen,
     setUserUiScale,
