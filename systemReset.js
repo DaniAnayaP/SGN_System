@@ -261,6 +261,8 @@ const TABLES = {
     schema_migrations_data: { action: KEEP, group: 'system' },
     system_state: { action: KEEP, group: 'system' },
     push_vapid: { action: KEEP, group: 'system' }, // Conecta etapa 3: las llaves del servidor para los avisos al celular (si se borraran, todos los celulares tendrían que activar de nuevo)
+    user_sessions: { action: WIPE, group: 'captures' }, // Sesión única por cuenta (2026-12-10): la sesión abierta de cada cuenta en la Web y en la App; tras un Reinicio todas las sesiones ya no valen (sessions_valid_after), así que no queda nada que conservar
+    user_session_events: { action: PARTIAL, group: 'history', where: 'client_id IS NOT NULL' }, // historial de inicios y cierres de sesión (retención 180 días, 500 por cuenta): se van los de las cuentas de clientes (esas cuentas ya no existen y no deben quedar direcciones de red de personas borradas); los del equipo SaaS, que sí siguen, se conservan como auditoría
     push_subscriptions: { action: WIPE, group: 'captures' }, // cada celular o navegador que activó avisos
     push_native_devices: { action: WIPE, group: 'captures' }, // Conecta etapa 6: cada celular con la App de Android que activó avisos (Firebase)
     push_prefs: { action: WIPE, group: 'captures' }, // qué avisos quiere cada persona y su horario silencioso

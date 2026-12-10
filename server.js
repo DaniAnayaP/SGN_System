@@ -688,6 +688,9 @@ const {
     listSupportScreens, listSupportScreensForUser, findSupportScreen, reviewSupportAccess, updateSupportCaseContext, setSupportAccessCheck, setSupportUnderstood, createSupportAccessRequest, listSupportAccessRequests, listPendingSupportAccessRequests, listSupportAccessResolvedBy, getSupportAccessRequest, resolveSupportAccessRequest, supportAccessGrantTuples, publishSupportNotice, listSupportAccessRecipients,
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread, threadPushAudience, pushAccountOf, listAnnouncementPushItems, THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
 } = require('./db');
+// Sesión única por cuenta (2026-12-10): las tablas y funciones viven en userSessionsDb.js (instancia creada en db.js); aquí solo las funciones puras del User-Agent y la dirección de red.
+const { userSessions, setUserPasswordHash } = require('./db');
+const { describeUserAgent, partialIp, hashIp } = require('./userSessionsDb');
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
 const { GROUPS_TO_DELETE, GROUPS_TO_KEEP, MAX_BACKUP_AGE_MS, FILE_PREFIXES } = require('./systemReset');
 const { buildEvidenceStorageKey, buildEvidenceDisplayName, extFromContentType } = require('./evidenceNaming');
@@ -821,6 +824,10 @@ const IS_PROD = process.env.NODE_ENV === 'production';
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 const SESSION_RENEW_AFTER_SECONDS = 10 * 60;
 const SESSION_MAX_SECONDS = 24 * 60 * 60;
+// La sesión única (userSessionsDb.js) decide si «la otra sesión sigue abierta» con estos mismos topes: si algún día se cambian aquí, hay que cambiarlos allá.
+if (userSessions.ttlSeconds !== SESSION_TTL_SECONDS || userSessions.maxSeconds !== SESSION_MAX_SECONDS) {
+    console.error('[user-sessions] Los topes de userSessionsDb.js no coinciden con SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js: la sesión única juzgará mal cuál sesión sigue abierta.');
+}
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 if (IS_PROD && JWT_SECRET === 'CHANGE_ME_IN_PRODUCTION') {
@@ -945,7 +952,7 @@ function issueCsrfCookie(res) {
 // bootstrap routes by path, the same way login/register were already exempt
 // in spirit (no session to forge yet) -- never gate the routes whose entire
 // job is to establish or tear down that session in the first place.
-const CSRF_EXEMPT_PATHS = new Set(['/api/auth/login', '/api/auth/register', '/api/auth/logout']);
+const CSRF_EXEMPT_PATHS = new Set(['/api/auth/login', '/api/auth/register', '/api/auth/logout', '/api/auth/change-password']);
 function requireCsrf(req, res, next) {
     if (CSRF_SAFE_METHODS.has(req.method)) return next();
     if (CSRF_EXEMPT_PATHS.has(req.path)) return next();
@@ -1113,8 +1120,25 @@ function maybeRenewSession(req, res, payload) {
     if (csrf) res.cookie(CSRF_COOKIE, csrf, options);
 }
 
+// --- Sesión única por cuenta (userSessionsDb.js) ---------------------------------------------------------------------------------
+// Web y App del equipo cuentan por separado. La App guarda sus pantallas dentro del APK, así que TODA petición suya es de otro origen (https://localhost en Android, capacitor://localhost en iPhone): ese
+// origen, que el navegador pone solo y una página web no puede falsificar, es lo que distingue una sesión de App de una de Web. Cada sesión lleva en su token el tipo (sk) y su identificador (sid).
+function sessionKindOf(req) {
+    return NATIVE_APP_ORIGINS.has(req.headers.origin) ? 'app' : 'web';
+}
+function sessionClientInfo(req, kind) {
+    const ua = describeUserAgent(req.headers['user-agent']);
+    const ip = req.ip || req.socket?.remoteAddress || '';
+    // En la App el «navegador» es la propia App (el WebView no dice nada útil): se muestra «App en Android».
+    return { browser: kind === 'app' ? '' : ua.browser, os: ua.os, ipPartial: partialIp(ip), ipHash: hashIp(JWT_SECRET, ip) };
+}
+const SESSION_REPLACED_MESSAGE = 'Tu sesión se cerró porque se inició sesión con tu cuenta en otro lugar.';
+const SESSION_REVOKED_MESSAGE = 'Tu sesión se cerró por seguridad: la contraseña de la cuenta cambió o se cerraron todas las sesiones.';
+
 // --- Auth middleware (protects any route that follows it) ------------------
-function requireAuth(req, res, next) {
+// passive: la revisión de sesión de las pantallas abiertas (GET /api/auth/session-status) solo pregunta: no renueva el token ni cuenta como actividad (si no, una pantalla olvidada abierta
+// mantendría la sesión viva hasta el tope de 24 h).
+function authenticateRequest(req, res, next, { passive = false } = {}) {
     const token = req.cookies?.sgn_session || req.headers.authorization?.replace('Bearer ', '');
     if (!token) return res.status(401).json({ message: 'Not authenticated.' });
     try {
@@ -1125,12 +1149,27 @@ function requireAuth(req, res, next) {
         // (administrador principal, administrador del cliente, rol) son los de AHORA, no los que tenía al iniciar sesión.
         const session = getSessionState(payload.sub);
         if (session.reason) return res.status(401).json({ message: 'Invalid or expired session.', code: 'ACCOUNT_BLOCKED' });
+        // Sesión única: un token con sid solo vale mientras siga siendo la sesión vigente de su cuenta y tipo. Los tokens sin sid (emitidos antes de esta pieza y los de las cuentas de prueba, exentas)
+        // siguen valiendo hasta que venzan, salvo que se hayan cerrado a la fuerza todas las sesiones de la cuenta (cambio de contraseña).
+        if (payload.sid) {
+            const kind = payload.sk === 'app' ? 'app' : 'web';
+            const check = userSessions.checkSession(payload.sub, kind, payload.sid);
+            if (!check.ok) {
+                return res.status(401).json({ message: check.code === 'SESSION_REPLACED' ? SESSION_REPLACED_MESSAGE : SESSION_REVOKED_MESSAGE, code: check.code, ...(check.by ? { by: check.by } : {}) });
+            }
+            if (!passive) userSessions.touchSession(payload.sub, kind, payload.sid);
+        } else if (session.revokedAt && payload.iat && payload.iat <= session.revokedAt) {
+            return res.status(401).json({ message: SESSION_REVOKED_MESSAGE, code: 'SESSION_REVOKED' });
+        }
         req.user = { ...payload, ...session.fresh };
-        maybeRenewSession(req, res, payload);
+        if (!passive) maybeRenewSession(req, res, payload);
         next();
     } catch {
         return res.status(401).json({ message: 'Invalid or expired session.' });
     }
+}
+function requireAuth(req, res, next) {
+    return authenticateRequest(req, res, next);
 }
 
 // --- Admin-only guard (SaaS control panel: clients, module entitlements) ---
@@ -1276,6 +1315,47 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         return res.status(403).json({ message: 'This account is temporarily suspended.', operationalStatus });
     }
 
+    // --- Sesión única por cuenta (Daniel, 2026-12-10) -----------------------------------------------------------------------------------------
+    // Hasta aquí ya se comprobaron usuario, contraseña y que la cuenta puede entrar: el aviso «ya tienes otra sesión abierta» solo sale DESPUÉS, así que nunca ayuda a adivinar una contraseña ni a saber si una cuenta
+    // existe. Si hay otra sesión viva del mismo tipo (Web o App) y la persona no confirmó (replaceSession: true, repitiendo usuario y contraseña), se responde 409 SIN cookie ni sesión nueva. Las cuentas de prueba
+    // quedan exentas (varias sesiones a la vez). Todo este bloque es síncrono (sin await): dos confirmaciones casi simultáneas se atienden una detrás de otra y gana la última.
+    const sessionKind = sessionKindOf(req);
+    const sessionClient = sessionClientInfo(req, sessionKind);
+    let sid = '';
+    let previousSession = null;
+    let replacedLive = false;
+    if (!user.is_test_account) {
+        try {
+            const other = userSessions.getLiveSession(user.id, sessionKind);
+            // sessionPrompt: true = «esta pantalla sabe enseñar el aviso» (SessionGuard.js lo manda siempre). Un cliente que no lo manda (un APK instalado antes de esta pieza, con su login.js / access-screen.js viejos) NO sabría
+            // qué hacer con un 409 y se quedaría sin poder entrar hasta que venciera la otra sesión (hasta 8 h): a ese la sesión nueva lo reemplaza directo (queda anotado igual como 'replace'). El aviso no es una barrera
+            // de seguridad (quien tiene usuario y contraseña también puede confirmar), solo un cuidado para la persona.
+            const canPrompt = !!(req.body && req.body.sessionPrompt === true);
+            if (other && canPrompt && !(req.body && req.body.replaceSession === true)) {
+                return res.status(409).json({
+                    code: 'SESSION_EXISTS',
+                    message: 'Tu cuenta ya tiene una sesión abierta en otro lugar.',
+                    other: userSessions.publicInfo(other),
+                });
+            }
+            replacedLive = !!other;
+            const newSid = crypto.randomBytes(16).toString('hex');
+            previousSession = userSessions.startSession({ userId: user.id, kind: sessionKind, sid: newSid, browser: sessionClient.browser, os: sessionClient.os, ipPartial: sessionClient.ipPartial });
+            sid = newSid;
+        } catch (err) {
+            // Si la base de sesiones falla, se entra sin identificador (no se bloquea a nadie por un error nuestro) y queda anotado en la consola.
+            console.error('[user-sessions] No se pudo abrir la sesión única; se entra sin ella:', err && err.message);
+            sid = '';
+        }
+    }
+    const sessionEvent = { userId: user.id, kind: sessionKind, sid, browser: sessionClient.browser, os: sessionClient.os, ipPartial: sessionClient.ipPartial, ipHash: sessionClient.ipHash };
+    if (replacedLive && previousSession) {
+        userSessions.recordEvent({ ...sessionEvent, event: 'replace', replacedSid: previousSession.sid });
+    } else {
+        if (previousSession) userSessions.recordEvent({ ...sessionEvent, event: 'expired_seen', replacedSid: previousSession.sid });
+        userSessions.recordEvent({ ...sessionEvent, event: 'login' });
+    }
+
     const token = jwt.sign(
         {
             sub: user.id,
@@ -1287,6 +1367,8 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
             isClientAdmin: !!user.is_client_admin,
             isTestAccount: !!user.is_test_account,
             isSaasSuperAdmin: !!user.is_saas_super_admin,
+            sk: sessionKind, // tipo de sesión (web / app)
+            ...(sid ? { sid } : {}), // identificador de la sesión única; sin él (cuentas de prueba) el token vale hasta que venza
             ses: Math.floor(Date.now() / 1000), // cuándo se inició la sesión (tope de 24 h de la sesión deslizante)
         },
         JWT_SECRET,
@@ -1348,14 +1430,76 @@ app.post('/api/auth/register', registerLimiter, async (req, res) => {
 
 // --- POST /api/auth/logout ----------------------------------------------------
 app.post('/api/auth/logout', (req, res) => {
+    // Sesión única: cerrar sesión libera el lugar (si no, el siguiente inicio de sesión vería «otra sesión» que ya no existe). Solo se toca la fila si sigue siendo la de ESTA sesión.
+    try {
+        const token = req.cookies?.sgn_session;
+        if (token) {
+            const payload = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true });
+            const kind = payload.sk === 'app' ? 'app' : 'web';
+            const client = sessionClientInfo(req, kind);
+            const closed = payload.sid ? userSessions.endSession(payload.sub, kind, payload.sid) : false;
+            if (closed || !payload.sid) {
+                userSessions.recordEvent({ userId: payload.sub, kind, event: 'logout', sid: payload.sid || '', browser: client.browser, os: client.os, ipPartial: client.ipPartial, ipHash: client.ipHash });
+            }
+        }
+    } catch { /* token ilegible o vencido: solo se limpian las cookies */ }
     res.clearCookie('sgn_session');
     res.clearCookie(CSRF_COOKIE);
     res.json({ message: 'Logged out.' });
 });
 
+// --- POST /api/auth/change-password -------------------------------------------
+// «¿No fuiste tú? Cambia tu contraseña» (sesión única, Daniel 2026-12-10). Antes no existía ninguna forma de que la persona cambiara su propia contraseña (solo la reponía un administrador). Pide usuario y contraseña ACTUAL
+// (los mismos topes y bloqueos que el inicio de sesión), guarda la nueva y cierra a la fuerza TODAS las sesiones de la cuenta, también la de quien la cambia. No necesita sesión: es justo para quien acaba de ver que otra
+// persona entró con su cuenta.
+// Mismas validaciones del cierre de seguridad que el inicio de sesión: todo tiene que ser texto y de largo razonable (AUTH_USERNAME_MAX / AUTH_PASSWORD_MAX) ANTES de buscar la cuenta o gastar un hash;
+// el contador de fallos y el bloqueo usan loginKey (lo hacen isUsernameLocked / recordLoginFailure por dentro).
+const MIN_PASSWORD_LENGTH = 8;
+app.post('/api/auth/change-password', loginLimiter, async (req, res) => {
+    const { username, password, newPassword } = req.body || {};
+    if (!username || !password || !isShortString(username, AUTH_USERNAME_MAX) || !isShortString(password, AUTH_PASSWORD_MAX) || typeof newPassword !== 'string') {
+        return res.status(400).json({ message: 'Faltan datos.', code: 'FIELDS' });
+    }
+    if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > AUTH_PASSWORD_MAX) {
+        return res.status(400).json({ message: 'La contraseña nueva debe tener al menos 8 caracteres.', code: 'PASSWORD_SHORT' });
+    }
+    if (isUsernameLocked(username)) {
+        return res.status(429).json({ message: 'Too many login attempts for this account. Try again later.' });
+    }
+    const user = findUserByUsername(username);
+    const dummyHash = '00000000000000000000000000000000:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000';
+    const passwordMatches = await verifyPassword(password, user?.password_hash || dummyHash);
+    if (!user || !passwordMatches) {
+        recordLoginFailure(username);
+        return res.status(401).json({ message: 'Usuario o contraseña actual incorrectos.', code: 'BAD_CREDENTIALS' });
+    }
+    clearLoginFailures(username);
+    if (!user.active) return res.status(403).json({ message: 'This account is inactive.' });
+    const operationalStatus = getUserOperationalStatus(user.id);
+    if (operationalStatus === 'inactive' || operationalStatus === 'suspended') {
+        return res.status(403).json({ message: 'This account cannot change its password right now.', operationalStatus });
+    }
+    if (newPassword === password) {
+        return res.status(400).json({ message: 'La contraseña nueva debe ser distinta de la actual.', code: 'PASSWORD_SAME' });
+    }
+    const closed = setUserPasswordHash(user.id, await hashPassword(newPassword));
+    res.clearCookie('sgn_session');
+    res.clearCookie(CSRF_COOKIE);
+    res.json({ ok: true, closedSessions: closed });
+});
+
+// --- GET /api/auth/session-status -----------------------------------------------
+// La revisión automática de las pantallas abiertas (SessionGuard.js, cada ~60 s con la pantalla a la vista): contesta 200 si la sesión sigue vigente, o 401 con el motivo (SESSION_REPLACED / SESSION_REVOKED).
+// Pasiva: no renueva el token ni cuenta como actividad.
+app.get('/api/auth/session-status', (req, res, next) => authenticateRequest(req, res, next, { passive: true }), (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ok: true });
+});
+
 // --- Example protected route --------------------------------------------------
 app.get('/api/me', requireAuth, (req, res) => {
-    res.json({ user: req.user });
+    const { sid, sk, ...user } = req.user; // el identificador de la sesión única no sale al navegador
+    res.json({ user });
 });
 
 // Top-bar "Datos de Usuario" / "Datos Personales" panel — always the

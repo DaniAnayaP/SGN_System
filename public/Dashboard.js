@@ -89,6 +89,20 @@
     };
 })();
 
+// --- Sesión única por cuenta (2026-12-10) -----------------------------------------------------------------------------------------------------------------
+// SessionGuard.js: «Tu sesión se cerró» cuando otra sesión de la misma cuenta la reemplazó (o cambió la contraseña) y la revisión de cada minuto. Si ya lo cargó AppConfig.js, no se vuelve a pedir.
+(function loadSessionGuard() {
+    if (window.SgnSessionReady) return;
+    const base = document.currentScript && document.currentScript.src ? document.currentScript.src.replace(/[^/]*$/, '') : '/';
+    window.SgnSessionReady = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = `${base}SessionGuard.js`;
+        script.onload = () => resolve(window.SgnSession || null);
+        script.onerror = () => resolve(null);
+        document.head.appendChild(script);
+    });
+})();
+
 // --- Toast notifications (Éxito/Error/Info/Advertencia) --------------------
 // Dashboard.showToast(message, type, { title, duration }) -- a lightweight
 // replacement for the ad-hoc alert()/inline-error-text patterns scattered

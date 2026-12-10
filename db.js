@@ -11782,6 +11782,7 @@ async function activateHrWorkerUser(workerId, clientId, forTestAccount = false) 
     const password = generateRandomPassword();
     const passwordHash = await hashPassword(password);
     db.prepare('UPDATE users SET password_hash = ?, active = 1 WHERE id = ?').run(passwordHash, worker.user_id);
+    userSessions.revokeAllSessions(worker.user_id); // una contraseña nueva cierra todas las sesiones abiertas de la cuenta
     const user = db.prepare('SELECT username FROM users WHERE id = ?').get(worker.user_id);
     return { username: user.username, password };
 }
@@ -17740,6 +17741,7 @@ async function resetSaasUserPassword(userId, changedBy) {
     const password = generateRandomPassword();
     const passwordHash = await hashPassword(password);
     db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, userId);
+    userSessions.revokeAllSessions(userId); // una contraseña nueva cierra todas las sesiones abiertas de la cuenta
     logSaasUserChange({
         userId, recordLabel: user?.username, action: 'update', fieldKey: 'business.saasUserPassword',
         oldValue: '', newValue: '', changedBy,
@@ -18012,7 +18014,7 @@ function getSessionState(userId) {
     if (!sessionStateStmt) {
         sessionStateStmt = db.prepare(`
             SELECT users.active, users.role, users.client_id AS clientId, users.is_client_admin AS isClientAdmin, users.is_test_account AS isTestAccount,
-                   users.is_saas_super_admin AS isSaasSuperAdmin, hr_status_catalog.operational_effect AS hrStatusEffect
+                   users.is_saas_super_admin AS isSaasSuperAdmin, users.sessions_revoked_at AS sessionsRevokedAt, hr_status_catalog.operational_effect AS hrStatusEffect
             FROM users
             LEFT JOIN hr_workers ON hr_workers.user_id = users.id
             LEFT JOIN hr_status_catalog ON hr_status_catalog.id = hr_workers.hr_status_id
@@ -18024,6 +18026,8 @@ function getSessionState(userId) {
     const status = computeOperationalStatus(row);
     return {
         reason: status === 'active' ? null : status,
+        // Sesión única (userSessionsDb.js): cuándo se cerraron a la fuerza todas las sesiones de la cuenta (0 = nunca); requireAuth rechaza los tokens sin sid emitidos en ese segundo o antes.
+        revokedAt: Number(row.sessionsRevokedAt) || 0,
         fresh: {
             role: row.role, clientId: row.clientId, isClientAdmin: !!row.isClientAdmin, isTestAccount: !!row.isTestAccount, isSaasSuperAdmin: !!row.isSaasSuperAdmin,
         },
@@ -18053,6 +18057,13 @@ function getUserById(id, clientId) {
             FROM users WHERE id = ? AND client_id = ?
         `)
         .get(id, clientId);
+}
+
+// «¿No fuiste tú? Cambia tu contraseña» (sesión única): la persona cambia su propia contraseña con la actual en la mano (POST /api/auth/change-password).
+// Quien llama la valida antes; aquí se guarda el hash nuevo y se cierran a la fuerza todas las sesiones de la cuenta.
+function setUserPasswordHash(userId, passwordHash) {
+    db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(passwordHash, userId);
+    return userSessions.revokeAllSessions(userId);
 }
 
 // The Habilitar/Deshabilitar toggle on Business-Usuarios.html — independent
@@ -26421,8 +26432,13 @@ seedSoporteEvidenceKindsOnce();
 // Mis clientes · la app del cliente final (Daniel, 2026-12-10): sus tablas ec_* y el acceso a ellas viven en endCustomersDb.js. Se arma aquí, al final, cuando `clients` y getClientById ya existen.
 const endCustomers = require('./endCustomersDb')(db, { getClientById });
 
+// Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
+// SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
+const userSessions = require('./userSessionsDb')(db);
+
 module.exports = {
     endCustomers,
+    userSessions, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,
     listSupportMoves, addSupportMove, usedSupportMoveFileIds, listSupportCasesForSaas, getSupportCaseForSaas, mapSupportLastMovesIntoN4, getSaasSupportScope, listSaasSupportScopes, listActiveBusinessSectorsBrief, setSaasSupportScope, listSaasSupportTakerIds, listSaasSuperAdminIds, listSaasSupportAccountNames, SUPPORT_SCOPE_DEPARTMENTS,

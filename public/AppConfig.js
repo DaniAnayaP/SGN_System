@@ -88,6 +88,21 @@ window.apiUrl = function apiUrl(path) {
     };
 })();
 
+// --- Sesión única por cuenta (2026-12-10) -----------------------------------------------------------------------------------------------------------------
+// SessionGuard.js enseña el aviso «Tu cuenta ya tiene una sesión abierta» al iniciar sesión (login.js / access-screen.js esperan a window.SgnSessionReady) y «Tu sesión se cerró» cuando otra sesión de la misma
+// cuenta la reemplazó. Se pide desde la misma carpeta que este archivo (en la App, desde dentro del APK).
+(function loadSessionGuard() {
+    if (window.SgnSessionReady) return;
+    const base = document.currentScript && document.currentScript.src ? document.currentScript.src.replace(/[^/]*$/, '') : '';
+    window.SgnSessionReady = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = `${base}SessionGuard.js`;
+        script.onload = () => resolve(window.SgnSession || null);
+        script.onerror = () => resolve(null);
+        document.head.appendChild(script);
+    });
+})();
+
 // --- Toda operación va ligada a un centro de costos completo (ver hasCompleteCostCenter en db.js) --------------------------------------------------
 // Las pantallas de la App que operan (Alta de artículos y Relación Código) preguntan aquí antes de mostrarse. Sin señal o sin respuesta NO se bloquea: lo que se capture se guarda en el celular y el
 // servidor lo vuelve a revisar al subirse.

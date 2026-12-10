@@ -194,14 +194,23 @@ loginForm?.addEventListener('submit', async (event) => {
     };
 
     try {
-        const res = await fetch(`${API_BASE}/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            // credentials: 'include' if the backend uses httpOnly session cookies
-            // (recommended over storing the token in JS-accessible storage).
-            credentials: 'include',
-            body: JSON.stringify(payload),
-        });
+        // Sesión única por cuenta (2026-12-10): si la cuenta ya tiene otra sesión abierta, SessionGuard.js enseña el aviso «continuar aquí» y repite el inicio de sesión al confirmar;
+        // devuelve null si la persona canceló o cambió su contraseña (no se entra y la otra sesión no se toca).
+        const guard = window.SgnSessionReady ? await window.SgnSessionReady : null;
+        const res = guard
+            ? await guard.login(`${API_BASE}/auth/login`, payload)
+            : await fetch(`${API_BASE}/auth/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                // credentials: 'include' if the backend uses httpOnly session cookies
+                // (recommended over storing the token in JS-accessible storage).
+                credentials: 'include',
+                body: JSON.stringify(payload),
+            });
+        if (!res) {
+            loginForm.password.value = '';
+            return;
+        }
 
         if (!res.ok) {
             // Estatus Operativo (derived from Estatus RH) blocks login even
@@ -214,6 +223,8 @@ loginForm?.addEventListener('submit', async (event) => {
                 showError(t('login.operationalSuspended'));
             } else if (res.status === 401) {
                 showError(t('login.invalidCredentials'));
+            } else if (res.status === 409) {
+                showError(t('main.sessionExistsTitle')); // el aviso de SessionGuard.js no pudo cargarse
             } else if (res.status === 429) {
                 // Two independent rate limits can produce this -- per-IP
                 // (loginLimiter) or per-username (isUsernameLocked), both in

@@ -287,12 +287,20 @@ function waitForCapacitor(timeoutMs = 800, intervalMs = 50) {
         }
         pwSubmitBtn.disabled = true;
         try {
-            const res = await fetch(apiUrl('/api/auth/login'), {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ username, password }),
-            });
+            // Sesión única por cuenta (2026-12-10): igual que login.js. null = la persona canceló el aviso «ya tienes otra sesión abierta en la App» o cambió su contraseña.
+            const guard = window.SgnSessionReady ? await window.SgnSessionReady : null;
+            const res = guard
+                ? await guard.login(apiUrl('/api/auth/login'), { username, password })
+                : await fetch(apiUrl('/api/auth/login'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ username, password }),
+                });
+            if (!res) {
+                pwPassword.value = '';
+                return;
+            }
             if (!res.ok) {
                 const body = res.status === 403 ? await res.json().catch(() => ({})) : {};
                 if (body.operationalStatus === 'inactive') {
@@ -301,6 +309,8 @@ function waitForCapacitor(timeoutMs = 800, intervalMs = 50) {
                     showPwError(t('login.operationalSuspended', 'Your account is temporarily suspended.'));
                 } else if (res.status === 401) {
                     showPwError(t('login.invalidCredentials', 'Incorrect username or password.'));
+                } else if (res.status === 409) {
+                    showPwError(t('main.sessionExistsTitle', 'Your account already has an open session.'));
                 } else if (res.status === 429) {
                     // Same fix as login.js -- this used to fall into the
                     // generic error branch below, which reads like a real
