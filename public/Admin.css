@@ -13516,3 +13516,54 @@ body.dark-mode .giro-compare-cell-part{ color: #e0a030; }
 .giro-copy-field{ display: flex; flex-direction: column; gap: 0.25rem; }
 .giro-perms-link.is-locked{ opacity: 0.5; cursor: not-allowed; text-decoration: none; color: var(--color-text-secondary); }
 a.btn.is-locked{ opacity: 0.55; cursor: not-allowed; pointer-events: auto; }
+/* «Explicar el análisis» · documentos con versión (ExplainDocs.js, pieza 2.4, 2026-12-10): la lista «Documentos» de la ventana «Explicar» y de Material de apoyo › Por Pantalla › el análisis; y «Quién lo ve» de la ventana */
+.exd{ display: grid; gap: 0.6rem; min-width: 0; }
+.exd-head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; flex-wrap: wrap; }
+.exd-head h4{ margin: 0; font-size: 0.95rem; }
+.exd-head p{ margin: 0.1rem 0 0; }
+.exd-new{ white-space: nowrap; text-decoration: none; }
+.exd-empty{ margin: 0; }
+.exd-scroll{ max-height: 22rem; overflow: auto; border: 1px solid var(--color-border); border-radius: 0.7rem; }
+.an-ex-jobs .exd-scroll{ max-height: 15rem; }
+.exd-table{ width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+.exd-table th{ position: sticky; top: 0; z-index: 1; text-align: left; padding: 0.4rem 0.6rem; background: var(--color-surface-muted, color-mix(in srgb, var(--color-accent) 8%, var(--color-surface))); border-bottom: 1px solid var(--color-border); font-size: 0.74rem; font-weight: 600; color: var(--color-text-secondary); white-space: nowrap; }
+.exd-table td{ padding: 0.5rem 0.6rem; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent); }
+.exd-table tr:last-child td{ border-bottom: 0; }
+.exd-table small{ display: block; margin: 0; font-size: 0.76rem; font-weight: 400; color: var(--color-text-secondary); }
+.exd-row-old{ opacity: 0.72; }
+.exd-ver{ font-weight: 700; font-variant-numeric: tabular-nums; }
+.exd-state{ display: grid; gap: 0.2rem; justify-items: start; }
+.exd-chip{ display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.74rem; font-weight: 600; border: 1px solid var(--color-border); background: color-mix(in srgb, var(--color-text-secondary) 8%, transparent); color: var(--color-text-secondary); white-space: nowrap; }
+.exd-chip-ok{ border-color: color-mix(in srgb, var(--color-success) 45%, transparent); background: color-mix(in srgb, var(--color-success) 12%, transparent); color: var(--color-success); }
+.exd-chip-warn{ border-color: color-mix(in srgb, var(--color-warning, #b7791f) 55%, transparent); background: color-mix(in srgb, var(--color-warning, #b7791f) 14%, transparent); color: var(--color-warning, #b7791f); }
+.exd-chip-err{ border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); background: color-mix(in srgb, var(--color-danger) 10%, transparent); color: var(--color-danger); }
+.exd-chip-run{ border-color: color-mix(in srgb, var(--color-accent) 45%, transparent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); color: var(--color-accent); }
+.exd ul.exd-why{ display: block; max-height: none; overflow: visible; margin: 0; padding: 0 0 0 1rem; list-style: disc; font-size: 0.78rem; color: var(--color-text-secondary); }
+.exd-state .an-ex-bar{ width: 9rem; }
+.exd-vis{ display: inline-flex; align-items: center; gap: 0.25rem; }
+.exd-vis-company{ color: var(--color-accent); font-weight: 600; }
+.exd-actions{ white-space: nowrap; text-align: right; }
+.exd-act{ display: inline-flex; align-items: center; justify-content: center; width: 1.9rem; height: 1.9rem; margin-left: 0.2rem; padding: 0; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); color: inherit; font-size: 1.05rem; text-decoration: none; cursor: pointer; }
+.exd-act:hover{ border-color: var(--color-accent); color: var(--color-accent); }
+.exd-act:focus-visible{ outline: 2px solid var(--color-accent); outline-offset: 2px; }
+.exd-act[disabled]{ opacity: 0.55; cursor: progress; }
+.exd-act-main{ border-color: color-mix(in srgb, var(--color-warning, #b7791f) 60%, transparent); color: var(--color-warning, #b7791f); }
+.exd-act-on{ border-color: var(--color-accent); color: var(--color-accent); background: color-mix(in srgb, var(--color-accent) 10%, transparent); }
+.mp-docs{ border-top: 1px solid var(--color-border); padding-top: 0.7rem; min-width: 0; }
+.an-ex-who{ border-top: 1px solid var(--color-border); padding-top: 0.6rem; }
+.an-ex-share{ display: flex; flex-direction: column; gap: 0.5rem; }
+.an-ex-share[hidden]{ display: none; }
+.an-ex-share .an-ex-scope i{ color: var(--color-warning, #b7791f); }
+.an-ex-warns{ margin: 0; padding-left: 1.2rem; font-size: 0.82rem; color: var(--color-warning, #b7791f); }
+.an-ex-warns:empty{ display: none; }
+.exd-compact .exd-table thead{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.exd-compact .exd-table, .exd-compact .exd-table tbody{ display: block; }
+.exd-compact .exd-table tr{ display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.3rem 0.6rem; padding: 0.55rem 0.7rem; border-bottom: 1px solid color-mix(in srgb, var(--color-border) 60%, transparent); }
+.exd-compact .exd-table tr:last-child{ border-bottom: 0; }
+.exd-compact .exd-table td{ display: block; padding: 0; border: 0; min-width: 0; }
+.exd-compact td[data-col="doc"]{ grid-column: 1; }
+.exd-compact td[data-col="version"]{ grid-column: 2; text-align: right; }
+.exd-compact td[data-col="state"], .exd-compact td[data-col="by"], .exd-compact td[data-col="actions"]{ grid-column: 1 / -1; }
+.exd-compact .exd-actions{ text-align: left; white-space: normal; }
+.exd-compact .exd-act{ margin: 0 0.25rem 0 0; }
+.an-ex-grouplabel{ font-size: 0.86rem; font-weight: 600; margin: 0; }

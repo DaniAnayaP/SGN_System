@@ -39,11 +39,25 @@ async function loadNews(x) {
     if (box) box.innerHTML = newsHtml(x);
 }
 
+// Pieza 2.4 de «Explicar el análisis» (2026-12-10): la ficha de un ANÁLISIS (CmAnalisis.html?id=N) trae debajo de los pasos sus «Documentos»: las presentaciones y videos que se armaron de él y se compartieron con «Mi empresa»
+// (más los propios de quien mira), con su versión, la marca «Desactualizada» y cómo bajarlos. Los permisos los decide el servidor; el botón «Armar o volver a armar» solo sale a quien tiene la hoja «Explicar el análisis».
+function docsOfAnalysis(s, box) {
+    const m = /^CmAnalisis\.html\?id=(\d+)/.exec(String(s.href || ''));
+    const view = box && box.querySelector('.mp-view');
+    if (!m || !view || !window.ExplainDocs) return;
+    const holder = document.createElement('section');
+    holder.className = 'mp-docs';
+    holder.id = 'mp-docs';
+    view.appendChild(holder);
+    window.ExplainDocs.mount(holder, { analysisId: Number(m[1]), context: 'ficha', analysisHref: s.href });
+}
+
 window.MaterialExplorador.create({
     rootId: 'pp-root', self: 'MaterialApoyo-PorPantalla.html', active: 'cat-material-apoyo-por-pantalla',
     titleKey: 'main.mpPpTitle', leadKey: 'main.mpPpLead', pageHelpKey: 'mpPagina',
     startHtml,
     onScreenShown: (s) => M.recentsPush(s.href),
+    onScreenRendered: docsOfAnalysis,
     onReady: loadNews,
 });
 })();

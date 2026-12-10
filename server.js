@@ -705,7 +705,7 @@ function changedByLabel(req) {
 }
 
 // Las pantallas que no están en la lista de las APPs (WEB_SCREEN_CATALOG) también necesitan su nombre en los avisos y en el historial de cambios.
-const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans' };
+const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
 const app = express();
@@ -3221,7 +3221,8 @@ app.get('/api/business/messages/notices', requireAuth, (req, res) => {
     res.json({ notices: listMessageNotices(req.user.clientId, req.user.sub, typeof req.query.today === 'string' ? req.query.today : '') });
 });
 // El historial de un plan lo ve cualquiera con acceso al plan (la dueña, las personas con quien se comparte y la jefa si la dueña lo encendió): los renglones de work_plans de planes a los que no se tiene acceso se quitan de cualquier lista de cambios.
-const workPlanChangeFilter = (req) => { const access = listAccessibleWorkPlanIds(req.user.clientId, req.user.sub); return (change) => change.table_key !== WORK_PLAN_TABLE || access.has(change.record_id); };
+// (pieza 2.4: lo mismo para los documentos de «Explicar»: el historial de un documento «Solo yo» solo lo ve quien lo armó; ver explainDocChangeFilter)
+const workPlanChangeFilter = (req) => { const access = listAccessibleWorkPlanIds(req.user.clientId, req.user.sub); const docs = explainDocChangeFilter(req); return (change) => (change.table_key !== WORK_PLAN_TABLE || access.has(change.record_id)) && docs(change); };
 app.get('/api/admin/implementations', requireAuth, requireAdmin, (req, res) => {
     if (!saasImplHasScreen(req)) return res.status(403).json({ message: 'No tienes permiso para ver las implementaciones.' });
     const rows = listImplementationsSummary();
@@ -9459,9 +9460,10 @@ function anVisibleList(req, analyses) {
     const index = anSharesIndex(req);
     return analyses.filter((a) => anCanView(req, a, index)).map((a) => ({ ...a, canShare: anCanShare(req, a), canChangeArea: anCanChangeArea(req, a) && anTreeOk(req) }));
 }
-function anLoad(req, res) {
+function anLoad(req, res) { return anLoadById(req, res, Number(req.params.id) || 0); }
+function anLoadById(req, res, id) {
     if (!anClient(req, res)) return null;
-    const analysis = getAnalysis(Number(req.params.id) || 0, req.user.clientId, req.user.isTestAccount);
+    const analysis = getAnalysis(Number(id) || 0, req.user.clientId, req.user.isTestAccount);
     if (!analysis || !anCanView(req, analysis)) { res.status(404).json({ code: 'AN_NOT_FOUND', message: 'Ese análisis no existe.' }); return null; }
     return analysisSources.upgradeAnalysis(analysis, req.user.clientId, req.user.isTestAccount);
 }
@@ -10297,7 +10299,7 @@ async function anExplainBuildModel(req, res, analysis, body) {
         if (!photos.length) { anFail(res, 'EXPLAIN_NO_PHOTOS', 400); return null; }
         const client = getClientById(req.user.clientId);
         const model = analysisExplain.buildOperateModel({ lang, analysis: { id: analysis.id, name: analysis.name }, clientName: client ? client.company_name : '', photos });
-        return { model, lang, mode: 'operate', baseName: safeName(lang === 'en' ? 'How to operate it' : 'Cómo se opera') };
+        return { model, lang, mode: 'operate', baseName: safeName(lang === 'en' ? 'How to operate it' : 'Cómo se opera'), extractionId: eid, options: { blur: body.blur !== false } }; // las fotos NO se guardan: «Volver a armar» las toma de nuevo en la pantalla
     }
     const src = anSource(req, res, analysis, eid, { text: rowText, reuse: true });
     if (!src) return null;
@@ -10313,30 +10315,93 @@ async function anExplainBuildModel(req, res, analysis, body) {
         version: eid && src.extraction ? { live: false, version: src.extraction.version } : { live: true },
         options: { purpose: body.purpose, reading: body.reading, hideMoney: body.hideMoney === true, alias: body.alias === true },
     });
-    return { model, lang, mode: 'funciona', baseName: safeName(lang === 'en' ? 'How it works' : 'Cómo funciona') };
+    // lo que se eligió, para «Volver a armar» sin preguntar de nuevo (pieza 2.4)
+    const options = { rowText, hideMoney: body.hideMoney === true, alias: body.alias === true, purpose: String(body.purpose || '').trim().slice(0, 240), reading: String(body.reading || '').trim().slice(0, 240) };
+    return { model, lang, mode: 'funciona', baseName: safeName(lang === 'en' ? 'How it works' : 'Cómo funciona'), extractionId: eid, options };
+}
+// ---- Documentos con versión (pieza 2.4, Daniel 2026-12-10, decisión 5): cada presentación o video que se arma queda como documento del análisis, con su número de versión y la huella de la definición con la que se armó (explainDocs.js);
+// si hoy la definición es otra (cambió una columna, fórmula o criterio) sale «Desactualizada» y «Volver a armar» crea la versión que sigue con lo mismo que se eligió; las anteriores se conservan.
+// «Quién lo ve»: «Solo yo» (por omisión) o «Mi empresa» (toda la compañía lo ve y lo baja en Material de apoyo › Por Pantalla › el análisis › Documentos; pide confirmar, y en un análisis Centralizado solo con nombres de ejemplo o la tabla difuminada,
+// porque cada persona ve solo sus sitios). Armar, compartir y volver a armar piden la hoja «Explicar el análisis»; cada cosa que se hace queda en el registro de cambios (tabla 'explain-docs', un renglón por documento).
+const explainDocs = require('./explainDocs');
+const AN_DOC_TABLE = 'explain-docs';
+const AN_DOC_PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+const anDocFile = (id) => path.join(voiceDb.EXPLAIN_DOCS_DIR, `${id}.pptx`);
+const anDocJson = (text, fallback) => { try { const v = JSON.parse(text); return v && typeof v === 'object' ? v : fallback; } catch (err) { return fallback; } };
+const anDocLabel = (doc) => `${doc.analysisName} · ${doc.mode === 'operate' ? 'Cómo se opera' : 'Cómo funciona'} · ${doc.format === 'video' ? 'Video' : 'Presentación'} · v${doc.version}`;
+function anDocLog(req, doc, action, fieldKey, oldValue, newValue) {
+    logTableChange({ clientId: req.user.clientId, tableKey: AN_DOC_TABLE, recordId: doc.id, recordLabel: anDocLabel(doc), action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
+}
+// la huella de la definición del análisis de hoy (el diseño ya revisado: lo mismo que se guardó al armar el documento)
+function anDocFingerprint(req, analysis) {
+    const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
+    return explainDocs.fingerprint(checked.design || analysis.design || {});
+}
+// «Quién lo ve» de lo que se va a armar: 'me' o 'company'; null si ya contestó con el motivo
+function anDocVisibility(res, analysis, body, built) {
+    if (body.visibility !== 'company') return 'me';
+    if (body.confirmShare !== true) { anFail(res, 'EXPLAIN_DOC_SHARE_CONFIRM', 400); return null; }
+    const safe = built.mode === 'operate' ? built.options.blur === true : built.options.alias === true;
+    if (analysis.area === 'centralizado' && !safe) { anFail(res, 'EXPLAIN_DOC_SHARE_REAL_DATA', 400); return null; }
+    return 'company';
+}
+// De una serie de presentaciones (análisis, modo, idioma) se conservan los archivos de las 10 versiones más nuevas; el renglón y su número se quedan siempre.
+function anDocPrune(clientId, analysisId, mode, lang) {
+    voiceDb.listExplainPptxSeries(clientId, analysisId, mode, lang).slice(explainDocs.MAX_PPTX_VERSIONS).forEach((d) => { try { fs.rmSync(anDocFile(d.id), { force: true }); } catch (err) { /* sin archivo */ } });
+}
+// Guarda lo armado como documento. Si guardar falla NO se pierde lo armado: se avisa en el servidor y sigue sin documento (null).
+function anDocSave(req, analysis, built, { format, visibility, fileName, slides, buffer, jobId, voice }) {
+    try {
+        const fp = anDocFingerprint(req, analysis);
+        const doc = voiceDb.createExplainDoc({
+            clientId: req.user.clientId, analysisId: analysis.id, analysisName: analysis.name, mode: built.mode, format, lang: built.lang, extractionId: built.extractionId, signature: fp.sig, fingerprint: JSON.stringify(fp),
+            options: JSON.stringify(voice !== undefined ? { ...built.options, voice } : built.options), visibility, jobId: jobId == null ? null : jobId, fileName, bytes: buffer ? buffer.length : 0, slides, createdBy: req.user.sub, createdByLabel: changedByLabel(req),
+        });
+        if (buffer) {
+            try { fs.mkdirSync(voiceDb.EXPLAIN_DOCS_DIR, { recursive: true }); fs.writeFileSync(anDocFile(doc.id), buffer); } catch (err) { voiceDb.deleteExplainDoc(doc.id); throw err; }
+            anDocPrune(req.user.clientId, analysis.id, built.mode, built.lang);
+        }
+        anDocLog(req, doc, 'create', '', '', '');
+        if (visibility === 'company') anDocLog(req, doc, 'update', 'main.expDocVisibility', 'Solo yo', 'Mi empresa');
+        return doc;
+    } catch (err) {
+        console.error('Análisis: no se pudo guardar el documento de la explicación:', err && err.message);
+        return null;
+    }
+}
+// Arma la presentación (y la guarda como documento). Devuelve { built, buffer, slides, doc } o null si ya contestó con el motivo.
+async function anExplainMakePptx(req, res, analysis, body) {
+    const lockKey = String(req.user.sub);
+    if (anExplaining.has(lockKey)) { anFail(res, 'EXPLAIN_BUSY', 409); return null; }
+    anExplaining.add(lockKey);
+    try {
+        const built = await anExplainBuildModel(req, res, analysis, body);
+        if (!built) return null;
+        const visibility = anDocVisibility(res, analysis, body, built);
+        if (!visibility) return null;
+        const { buffer, slides } = await analysisPptx.buildPptx(built.model);
+        const doc = anDocSave(req, analysis, built, { format: 'pptx', visibility, fileName: `${built.baseName}.pptx`, slides, buffer });
+        return { built, buffer, slides, doc };
+    } catch (err) {
+        console.error('Análisis: la explicación falló:', err);
+        if (!res.headersSent) anFail(res, 'EXPLAIN_FAILED', 500);
+        return null;
+    } finally {
+        anExplaining.delete(lockKey);
+    }
 }
 app.post('/api/business/manual-analyses/:id/explain', requireAuth, anExplainLimiter, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canExplain) return anForbidden(res);
     const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const lockKey = String(req.user.sub);
-    if (anExplaining.has(lockKey)) return anFail(res, 'EXPLAIN_BUSY', 409);
-    anExplaining.add(lockKey);
-    try {
-        const built = await anExplainBuildModel(req, res, analysis, body);
-        if (!built) return;
-        const { buffer, slides } = await analysisPptx.buildPptx(built.model);
-        const headers = { 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'Content-Disposition': buildContentDisposition(`${built.baseName}.pptx`), 'Cache-Control': 'no-store', 'X-Explain-Slides': String(slides) };
-        if (built.mode === 'funciona') headers['Access-Control-Expose-Headers'] = 'X-Explain-Slides, Content-Disposition';
-        res.set(headers);
-        res.send(buffer);
-    } catch (err) {
-        console.error('Análisis: la explicación falló:', err);
-        if (!res.headersSent) anFail(res, 'EXPLAIN_FAILED', 500);
-    } finally {
-        anExplaining.delete(lockKey);
-    }
+    const made = await anExplainMakePptx(req, res, analysis, body);
+    if (!made) return;
+    const headers = { 'Content-Type': AN_DOC_PPTX_MIME, 'Content-Disposition': buildContentDisposition(`${made.built.baseName}.pptx`), 'Cache-Control': 'no-store', 'X-Explain-Slides': String(made.slides) };
+    if (made.doc) { headers['X-Explain-Doc'] = String(made.doc.id); headers['X-Explain-Doc-Version'] = String(made.doc.version); }
+    if (made.built.mode === 'funciona') headers['Access-Control-Expose-Headers'] = 'X-Explain-Slides, X-Explain-Doc, X-Explain-Doc-Version, Content-Disposition';
+    res.set(headers);
+    res.send(made.buffer);
 });
 
 // «Explicar» en VIDEO con voz (pieza 2.3): el mismo modelo, pero en segundo plano (explainVideo.js) y con aviso en la campana al terminar. La voz sale de voiceTts.js (las mismas 3 voces de los recorridos); sin proveedor o en inglés
@@ -10353,6 +10418,9 @@ const anVideoLimiter = rateLimit({ windowMs: 30 * 60 * 1000, max: 6, standardHea
 Object.assign(AN_MESSAGES, {
     EXPLAIN_VIDEO_UNAVAILABLE: 'Este servidor todavía no puede armar videos.', EXPLAIN_VIDEO_BUSY: 'Ya tienes videos en proceso. Espera a que termine alguno.', EXPLAIN_VIDEO_QUEUE_FULL: 'Hay muchos videos en cola. Intenta en unos minutos.',
     EXPLAIN_VIDEO_VOICE_INVALID: 'Esa voz no existe o no está disponible.', EXPLAIN_VIDEO_NOT_FOUND: 'Ese video ya no existe.', EXPLAIN_VIDEO_NOT_READY: 'Ese video todavía no está listo.',
+    EXPLAIN_DOC_NOT_FOUND: 'Ese documento ya no existe.', EXPLAIN_DOC_NOT_READY: 'Ese documento todavía no está listo.', EXPLAIN_DOC_GONE: 'El archivo de ese documento ya no está. Vuelve a armarlo.',
+    EXPLAIN_DOC_SHARE_CONFIRM: 'Confirma que lo verá toda tu empresa antes de compartirlo.', EXPLAIN_DOC_SHARE_REAL_DATA: 'Este análisis es Centralizado: cada persona ve solo sus sitios. Para compartirlo con la empresa, arma el documento con nombres de ejemplo (o con la tabla difuminada).',
+    EXPLAIN_DOC_VISIBILITY: 'Elige quién lo ve: solo tú o toda tu empresa.', EXPLAIN_DOC_NEEDS_SCREEN: 'Este documento usa fotos de la pantalla: ábrelo desde el análisis y vuelve a tomarlas.',
 });
 const anVideoJobOut = (job) => ({
     id: job.id, analysisId: job.analysisId, analysisName: job.analysisName, mode: job.mode, lang: job.lang, voice: job.voice, status: job.status, progress: job.progress, step: job.step, errorCode: job.errorCode,
@@ -10367,37 +10435,49 @@ app.get('/api/business/explain-video/status', requireAuth, async (req, res) => {
     const mine = voiceDb.getUserVoice(req.user.sub);
     res.json({ available: st.available, reason: st.reason, voice: { available: st.voice.available, voices: st.voice.voices, mine: st.voice.voices.some((v) => v.id === mine) ? mine : '' }, retentionDays: st.retentionDays });
 });
-app.post('/api/business/manual-analyses/:id/explain-video', requireAuth, anVideoLimiter, async (req, res) => {
-    const analysis = anLoad(req, res);
-    if (!analysis) return;
-    if (!anAbilities(req).canExplain) return anForbidden(res);
-    const body = req.body && typeof req.body === 'object' ? req.body : {};
+// Arma el video en segundo plano (y lo guarda como documento ligado a su trabajo). Devuelve { job, doc } o null si ya contestó con el motivo.
+async function anExplainMakeVideo(req, res, analysis, body) {
     const lang = body.lang === 'en' ? 'en' : 'es';
-    if (!(await explainVideo.available()).ok) return anFail(res, 'EXPLAIN_VIDEO_UNAVAILABLE', 503);
+    if (!(await explainVideo.available()).ok) { anFail(res, 'EXPLAIN_VIDEO_UNAVAILABLE', 503); return null; }
     const voiceId = String(body.voice || '');
-    if (voiceId && (!voiceService.provider() || !voiceService.voicesFor(lang).some((v) => v.id === voiceId))) return anFail(res, 'EXPLAIN_VIDEO_VOICE_INVALID', 400);
-    if (voiceDb.countActiveExplainJobs(req.user.sub) >= AN_VIDEO_MAX_ACTIVE) return anFail(res, 'EXPLAIN_VIDEO_BUSY', 409);
-    if (explainVideo.queueLength() >= EXPLAIN_VIDEO_MAX_QUEUE) return anFail(res, 'EXPLAIN_VIDEO_QUEUE_FULL', 429);
+    if (voiceId && (!voiceService.provider() || !voiceService.voicesFor(lang).some((v) => v.id === voiceId))) { anFail(res, 'EXPLAIN_VIDEO_VOICE_INVALID', 400); return null; }
+    if (voiceDb.countActiveExplainJobs(req.user.sub) >= AN_VIDEO_MAX_ACTIVE) { anFail(res, 'EXPLAIN_VIDEO_BUSY', 409); return null; }
+    if (explainVideo.queueLength() >= EXPLAIN_VIDEO_MAX_QUEUE) { anFail(res, 'EXPLAIN_VIDEO_QUEUE_FULL', 429); return null; }
     const lockKey = String(req.user.sub);
-    if (anExplaining.has(lockKey)) return anFail(res, 'EXPLAIN_BUSY', 409);
+    if (anExplaining.has(lockKey)) { anFail(res, 'EXPLAIN_BUSY', 409); return null; }
     anExplaining.add(lockKey);
     try {
         const built = await anExplainBuildModel(req, res, analysis, body);
-        if (!built) return;
+        if (!built) return null;
+        const visibility = anDocVisibility(res, analysis, body, built);
+        if (!visibility) return null;
         const scenes = analysisPptx.buildScenes(built.model);
         const job = voiceDb.createExplainJob({ clientId: req.user.clientId, userId: req.user.sub, analysisId: analysis.id, analysisName: analysis.name, mode: built.mode, lang, voice: voiceId, slides: scenes.length });
         voiceDb.updateExplainJob(job.id, { fileName: `${built.baseName}.mp4` });
         if (!explainVideo.enqueue({ jobId: job.id, userId: req.user.sub, clientId: req.user.clientId, scenes, lang, voiceId })) {
             voiceDb.deleteExplainJob(job.id);
-            return anFail(res, 'EXPLAIN_VIDEO_QUEUE_FULL', 429);
+            anFail(res, 'EXPLAIN_VIDEO_QUEUE_FULL', 429);
+            return null;
         }
-        res.status(202).json({ job: anVideoJobOut(voiceDb.getExplainJob(job.id)) });
+        // el trabajo arranca en el siguiente turno del servidor: el documento queda guardado antes de que termine
+        const doc = anDocSave(req, analysis, built, { format: 'video', visibility, fileName: `${built.baseName}.mp4`, slides: scenes.length, jobId: job.id, voice: voiceId });
+        return { job: voiceDb.getExplainJob(job.id), doc };
     } catch (err) {
         console.error('Análisis: el video no se pudo encolar:', err);
         if (!res.headersSent) anFail(res, 'EXPLAIN_FAILED', 500);
+        return null;
     } finally {
         anExplaining.delete(lockKey);
     }
+}
+app.post('/api/business/manual-analyses/:id/explain-video', requireAuth, anVideoLimiter, async (req, res) => {
+    const analysis = anLoad(req, res);
+    if (!analysis) return;
+    if (!anAbilities(req).canExplain) return anForbidden(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const made = await anExplainMakeVideo(req, res, analysis, body);
+    if (!made) return;
+    res.status(202).json({ job: anVideoJobOut(made.job), doc: made.doc ? { id: made.doc.id, version: made.doc.version } : null });
 });
 // los videos de ESTA persona (todos, o los de un análisis)
 app.get('/api/business/explain-jobs', requireAuth, (req, res) => {
@@ -10431,8 +10511,159 @@ app.delete('/api/business/explain-jobs/:id', requireAuth, (req, res) => {
     } else {
         voiceDb.deleteExplainJob(job.id); // corriendo: el servicio ve que la fila ya no está y termina en el siguiente paso
     }
+    const doc = voiceDb.explainDocByJob(job.id); // pieza 2.4: el video es un documento; si se borra el video, se borra el documento
+    if (doc) { voiceDb.deleteExplainDoc(doc.id); anDocLog(req, doc, 'delete', '', '', ''); }
     res.json({ ok: true });
 });
+// ---- Documentos de «Explicar» (pieza 2.4): la lista de un análisis, el archivo, «Quién lo ve», borrar y «Volver a armar» ----
+// En qué va un documento: la presentación vive en explain/docs; el video es el archivo de su trabajo. 'building' | 'ready' | 'error' | 'gone' (el archivo ya no está: un video vence a los 14 días, salvo el vigente compartido).
+function anDocState(doc) {
+    if (doc.format === 'pptx') {
+        try { return { status: 'ready', bytes: fs.statSync(anDocFile(doc.id)).size }; } catch (err) { return { status: 'gone' }; }
+    }
+    const job = doc.jobId ? voiceDb.getExplainJob(doc.jobId) : null;
+    if (!job) return { status: 'gone' };
+    if (job.status === 'queued' || job.status === 'running') return { status: 'building', progress: job.progress, queued: job.status === 'queued' };
+    if (job.status === 'error') return { status: 'error', errorCode: job.errorCode };
+    if (!fs.existsSync(explainVideo.filePath(job.id))) return { status: 'gone' };
+    return { status: 'ready', bytes: job.bytes, seconds: job.seconds };
+}
+// ctx = { fingerprint (la de hoy), analysisName, latest (Set de ids: la versión más nueva de cada serie entre lo que esta persona ve), canExplain }
+function anDocOut(req, doc, ctx) {
+    const state = anDocState(doc);
+    const mine = doc.createdBy === req.user.sub;
+    const canManage = mine || (!!req.user.isClientAdmin && doc.visibility === 'company');
+    const cmp = explainDocs.compare(anDocJson(doc.fingerprint, null), ctx.fingerprint);
+    const options = anDocJson(doc.options, {});
+    return {
+        id: doc.id, analysisId: doc.analysisId, analysisName: ctx.analysisName, mode: doc.mode, format: doc.format, lang: doc.lang, version: doc.version, extractionId: doc.extractionId, visibility: doc.visibility,
+        status: state.status, progress: state.progress || 0, queued: !!state.queued, errorCode: state.errorCode || '', fileName: doc.fileName, bytes: state.bytes || doc.bytes, seconds: state.seconds || 0, slides: doc.slides,
+        createdBy: doc.createdByLabel, mine, createdAt: sqlUtcIso(doc.createdAt), latest: ctx.latest.has(doc.id), stale: cmp.stale, known: cmp.known, reasons: cmp.reasons, reasonsMore: cmp.more, voice: options.voice || '', safe: { money: options.hideMoney === true, alias: options.alias === true, blur: options.blur === true },
+        canRebuild: ctx.canExplain && (mine || doc.visibility === 'company'), rebuildKind: doc.mode === 'funciona' ? 'server' : 'screen', canShare: ctx.canExplain && canManage, canDelete: canManage,
+    };
+}
+// El documento que pide la ruta: tiene que ser de esta compañía y de esta persona o compartido con la compañía; con needAnalysis, el análisis también tiene que ser visible para ella (un documento compartido de un análisis que no ve no existe para ella).
+function anDocFor(req, res, { needAnalysis = true } = {}) {
+    if (!anClient(req, res)) return null;
+    const doc = voiceDb.getExplainDoc(Number(req.params.id) || 0);
+    if (!doc || doc.clientId !== req.user.clientId || !(doc.createdBy === req.user.sub || doc.visibility === 'company')) { anFail(res, 'EXPLAIN_DOC_NOT_FOUND', 404); return null; }
+    const analysis = getAnalysis(doc.analysisId, req.user.clientId, req.user.isTestAccount);
+    if (needAnalysis && (!analysis || !anCanView(req, analysis))) { anFail(res, 'EXPLAIN_DOC_NOT_FOUND', 404); return null; }
+    return { doc, analysis };
+}
+app.get('/api/business/explain-docs', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const analysis = anLoadById(req, res, Number(req.query.analysisId) || 0);
+    if (!analysis) return;
+    const docs = voiceDb.listExplainDocsForAnalysis(req.user.clientId, analysis.id, req.user.sub);
+    const latest = new Set();
+    const seen = new Set();
+    docs.forEach((d) => { const k = `${d.mode}|${d.format}|${d.lang}`; if (!seen.has(k)) { seen.add(k); latest.add(d.id); } }); // los más nuevos primero: el primero de cada serie es su versión más nueva
+    const canExplain = anAbilities(req).canExplain;
+    const ctx = { fingerprint: anDocFingerprint(req, analysis), analysisName: analysis.name, latest, canExplain };
+    res.json({ docs: docs.map((d) => anDocOut(req, d, ctx)), canExplain, area: analysis.area, retentionDays: explainVideo.RETENTION_DAYS, maxPptxVersions: explainDocs.MAX_PPTX_VERSIONS });
+});
+app.get('/api/business/explain-docs/:id/file', requireAuth, (req, res) => {
+    const found = anDocFor(req, res);
+    if (!found) return;
+    const { doc } = found;
+    const state = anDocState(doc);
+    if (state.status === 'building') return anFail(res, 'EXPLAIN_DOC_NOT_READY', 409);
+    if (state.status !== 'ready') return anFail(res, 'EXPLAIN_DOC_GONE', 404);
+    const name = doc.fileName || `${doc.analysisName}.${doc.format === 'video' ? 'mp4' : 'pptx'}`;
+    if (doc.format === 'pptx') {
+        res.set({ 'Content-Type': AN_DOC_PPTX_MIME, 'Cache-Control': 'private, no-store', 'Content-Disposition': buildContentDisposition(name) });
+        return res.sendFile(anDocFile(doc.id), { cacheControl: false, dotfiles: 'allow' });
+    }
+    const inline = req.query.inline === '1';
+    res.set({ 'Content-Type': 'video/mp4', 'Cache-Control': 'private, no-store', 'Content-Disposition': inline ? buildContentDisposition(name).replace(/^attachment/, 'inline') : buildContentDisposition(name) });
+    res.sendFile(explainVideo.filePath(doc.jobId), { acceptRanges: true, cacheControl: false, dotfiles: 'allow' });
+});
+// «Quién lo ve»: solo quien lo armó (o la administración, si ya es de la empresa) y con la hoja de armar; pasarlo a la empresa pide confirmar
+app.patch('/api/business/explain-docs/:id', requireAuth, (req, res) => {
+    const found = anDocFor(req, res);
+    if (!found) return;
+    const { doc, analysis } = found;
+    if (!anAbilities(req).canExplain) return anForbidden(res);
+    if (!(doc.createdBy === req.user.sub || (req.user.isClientAdmin && doc.visibility === 'company'))) return anForbidden(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const visibility = body.visibility === 'company' ? 'company' : (body.visibility === 'me' ? 'me' : '');
+    if (!visibility) return anFail(res, 'EXPLAIN_DOC_VISIBILITY', 400);
+    if (visibility === doc.visibility) return res.json({ ok: true, visibility });
+    if (visibility === 'company') {
+        if (body.confirmShare !== true) return anFail(res, 'EXPLAIN_DOC_SHARE_CONFIRM', 400);
+        const options = anDocJson(doc.options, {});
+        const safe = doc.mode === 'operate' ? options.blur === true : options.alias === true;
+        if (analysis.area === 'centralizado' && !safe) return anFail(res, 'EXPLAIN_DOC_SHARE_REAL_DATA', 400);
+    }
+    voiceDb.updateExplainDoc(doc.id, { visibility });
+    anDocLog(req, doc, 'update', 'main.expDocVisibility', doc.visibility === 'company' ? 'Mi empresa' : 'Solo yo', visibility === 'company' ? 'Mi empresa' : 'Solo yo');
+    res.json({ ok: true, visibility });
+});
+// Borrar: la presentación y su archivo, o el video (si todavía se arma, se cancela). Solo quien lo armó o, si es de la empresa, la administración.
+app.delete('/api/business/explain-docs/:id', requireAuth, (req, res) => {
+    const found = anDocFor(req, res, { needAnalysis: false });
+    if (!found) return;
+    const { doc } = found;
+    if (!(doc.createdBy === req.user.sub || (req.user.isClientAdmin && doc.visibility === 'company'))) return anForbidden(res);
+    if (doc.format === 'pptx') {
+        try { fs.rmSync(anDocFile(doc.id), { force: true }); } catch (err) { /* sin archivo */ }
+    } else if (doc.jobId) {
+        explainVideo.cancel(doc.jobId);
+        if (!explainVideo.isActive(doc.jobId)) { try { fs.rmSync(explainVideo.filePath(doc.jobId), { force: true }); } catch (err) { /* sin archivo */ } }
+        voiceDb.deleteExplainJob(doc.jobId); // si todavía corre, el servicio ve que la fila ya no está y termina en el siguiente paso
+    }
+    voiceDb.deleteExplainDoc(doc.id);
+    anDocLog(req, doc, 'delete', '', '', '');
+    res.json({ ok: true });
+});
+// «Volver a armar»: la versión que sigue, con lo mismo que se eligió (renglón, costos, nombres de ejemplo, textos, voz, quién lo ve). «Cómo se opera» usa fotos de la pantalla: se vuelve a armar desde el análisis.
+const anRebuildLimiter = rateLimit({ windowMs: 30 * 60 * 1000, max: 12, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => `anrebuild:${req.user ? req.user.sub : 'anon'}`, message: { code: 'EXPLAIN_RATE', message: 'Demasiadas explicaciones seguidas. Espera unos minutos.' } });
+app.post('/api/business/explain-docs/:id/rebuild', requireAuth, anRebuildLimiter, async (req, res) => {
+    const found = anDocFor(req, res);
+    if (!found) return;
+    const { doc } = found;
+    if (!anAbilities(req).canExplain) return anForbidden(res);
+    if (doc.mode !== 'funciona') return anFail(res, 'EXPLAIN_DOC_NEEDS_SCREEN', 409);
+    const analysis = anLoadById(req, res, doc.analysisId);
+    if (!analysis) return;
+    const o = anDocJson(doc.options, {});
+    const body = { kind: 'funciona', lang: doc.lang, v: doc.extractionId, rowText: o.rowText || '', hideMoney: o.hideMoney === true, alias: o.alias === true, purpose: o.purpose || '', reading: o.reading || '', visibility: doc.visibility, confirmShare: true, voice: o.voice || '' };
+    if (doc.format === 'pptx') {
+        const made = await anExplainMakePptx(req, res, analysis, body);
+        if (!made) return;
+        return res.status(201).json({ doc: made.doc ? { id: made.doc.id, version: made.doc.version } : null, slides: made.slides });
+    }
+    const made = await anExplainMakeVideo(req, res, analysis, body);
+    if (!made) return;
+    res.status(202).json({ job: anVideoJobOut(made.job), doc: made.doc ? { id: made.doc.id, version: made.doc.version } : null });
+});
+// El registro de cambios de un documento lo ve quien lo armó y, si es de la empresa, cualquiera que lo ve; los renglones de un documento «Solo yo» de otra persona se quitan de cualquier lista de cambios.
+// Los de un documento ya borrado (no se sabe de quién era) los ve la administración del cliente.
+function explainDocChangeFilter(req) {
+    const seen = new Map();
+    return (change) => {
+        if (change.table_key !== AN_DOC_TABLE) return true;
+        let ok = seen.get(change.record_id);
+        if (ok === undefined) {
+            const doc = voiceDb.getExplainDoc(Number(change.record_id) || 0);
+            ok = doc ? doc.clientId === req.user.clientId && (doc.createdBy === req.user.sub || doc.visibility === 'company') : !!req.user.isClientAdmin;
+            seen.set(change.record_id, ok);
+        }
+        return ok;
+    };
+}
+// los archivos de presentaciones que ya no tienen documento (por ejemplo tras un Reinicio del Sistema) se borran al arrancar y cada 6 horas
+function anDocSweepFiles() {
+    try {
+        fs.mkdirSync(voiceDb.EXPLAIN_DOCS_DIR, { recursive: true });
+        const known = new Set(voiceDb.allExplainDocIds().map(String));
+        fs.readdirSync(voiceDb.EXPLAIN_DOCS_DIR).forEach((name) => { const m = /^(\d+)\.pptx$/.exec(name); if (m && !known.has(m[1])) fs.rmSync(path.join(voiceDb.EXPLAIN_DOCS_DIR, name), { force: true }); });
+    } catch (err) { console.error('Análisis: limpieza de documentos de Explicar:', err && err.message); }
+}
+anDocSweepFiles();
+const anDocSweepTimer = setInterval(anDocSweepFiles, 6 * 60 * 60 * 1000);
+if (anDocSweepTimer.unref) anDocSweepTimer.unref();
 app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;

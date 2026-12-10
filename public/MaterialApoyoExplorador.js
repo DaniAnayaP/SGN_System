@@ -8,7 +8,7 @@
 //     pantalla/paso con un aviso verde (meta.returnTo de Dashboard.startScreenTour);
 //   · la dirección (#apartado=…, #pantalla=…&paso=2) guarda dónde está. No guarda nada en el servidor.
 // Configuración (cfg): rootId, self (el .html de la hoja), active (id de su hoja en el menú, para la barra de puertas), titleKey, leadKey, pageHelpKey, lockToggle (casilla «Mostrar también lo que no tengo»),
-//   startHtml(x) → la entrada, catBodyHtml(x, cat) → el cuerpo de un apartado (por omisión: una cuadrícula de tarjetas), onScreenShown(screen), onReady(x).
+//   startHtml(x) → la entrada, catBodyHtml(x, cat) → el cuerpo de un apartado (por omisión: una cuadrícula de tarjetas), onScreenShown(screen), onScreenRendered(screen, box) (ya dibujada la pantalla: agrega lo suyo debajo de los pasos), onReady(x).
 // x = { state, t, esc, M, cardHtml, findScreen, findCat, canAsk, askButton, visible(cat), tourN() } para los ganchos.
 // ---------------------------------------------------------------------------
 (function () {
@@ -151,6 +151,7 @@ function create(cfg) {
             if (cfg.onScreenShown) cfg.onScreenShown(s);
             M.setHash(M.buildHash({ pantalla: href, paso: state.paso + 1 }));
             box.innerHTML = screenHtml(s);
+            if (cfg.onScreenRendered) cfg.onScreenRendered(s, box); // lo propio de cada hoja debajo de los pasos (p. ej. los «Documentos» de un análisis)
         } catch (err) {
             if (token !== state.token) return;
             console.warn(`${cfg.titleKey}: no se pudo leer`, href, err);

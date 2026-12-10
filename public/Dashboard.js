@@ -19735,6 +19735,7 @@ const TABLE_GRANT_PATHS = {
     'analisis': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-extracciones': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-archivo': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    'explain-docs': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' }, // los documentos de «Explicar el análisis» (pieza 2.4)
     // Análisis › Centralizados › Relaciones › Sitios (Daniel, 2026-12-08); mismo prefijo que db.js
     'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     // Análisis › Centralizados › Relaciones › Centro Costos (Daniel, 2026-12-09); mismo prefijo que db.js

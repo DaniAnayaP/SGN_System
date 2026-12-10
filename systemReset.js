@@ -181,6 +181,7 @@ const TABLES = {
     user_filter_usage_hidden: { action: WIPE, group: 'clientSettings' }, // Recurrentes: los que cada persona ocultó
     voice_audio: { action: KEEP, group: 'system' }, // el audio de las voces de los recorridos ya generado: es de la plataforma (se identifica por voz + texto, no por cliente) y no se vuelve a pagar
     voice_audio_log: { action: WIPE, group: 'clientSettings' }, // cuántos caracteres sintetizó cada cliente (tope diario y posible cobro por consumo)
+    explain_docs: { action: WIPE, group: 'clientSettings' }, // los documentos con versión de «Explicar el análisis» (presentaciones y videos armados; los archivos huérfanos de la carpeta explain/docs los limpia el servidor al arrancar)
     explain_jobs: { action: WIPE, group: 'clientSettings' }, // los videos de «Explicar este análisis» que pidió cada persona (el .mp4 vive en la carpeta explain; se limpia solo si ya no tiene fila)
     user_access_seen: { action: WIPE, group: 'clientSettings' }, // Accesos nuevos: las pantallas que cada persona ya conoce en cada departamento/área
     column_color_level_overrides: { action: PARTIAL, group: 'clientSettings', where: CLIENT_LEVELS_WHERE },

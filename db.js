@@ -896,6 +896,40 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_explain_jobs_user ON explain_jobs(user_id, id);
 `);
 const EXPLAIN_DIR = path.join(DATA_DIR, 'explain');
+// «Explicar» · pieza 2.4 (Daniel, 2026-12-10, decisión 5 de «Sí a las recomendaciones»): cada presentación o video que se arma queda como DOCUMENTO de ese análisis, con su número de versión y la «huella» de la definición del análisis
+// con la que se armó (explainDocs.js): si hoy la huella es otra (cambió una columna, fórmula o criterio) el documento sale «Desactualizada» y se vuelve a armar con un clic; las versiones anteriores se quedan.
+//   · mode 'funciona' | 'operate' y format 'pptx' | 'video'; la versión cuenta dentro de (análisis, modo, formato, idioma) de toda la compañía.
+//   · visibility 'me' (solo quien lo armó) | 'company' (toda la compañía lo ve en Material de apoyo › Por Pantalla › el análisis › Documentos).
+//   · options guarda lo que se eligió al armarlo (renglón, ocultar costos, nombres de ejemplo, textos, voz…) para «Volver a armar» sin preguntar de nuevo; las fotos de «Cómo se opera» NO se guardan (se toman otra vez en la pantalla).
+//   · La presentación vive en la carpeta explain/docs (`<id>.pptx`); el video es el .mp4 de su trabajo (job_id → explain_jobs, que se borra a los 14 días salvo la versión más nueva compartida con la compañía).
+// Es captura de cada cliente: el Reinicio del Sistema la borra (los archivos huérfanos los limpia server.js al arrancar).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS explain_docs (
+        id               INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id        INTEGER NOT NULL,
+        analysis_id      INTEGER NOT NULL,
+        analysis_name    TEXT NOT NULL DEFAULT '',
+        mode             TEXT NOT NULL DEFAULT 'funciona',
+        format           TEXT NOT NULL DEFAULT 'pptx',
+        lang             TEXT NOT NULL DEFAULT 'es',
+        version          INTEGER NOT NULL DEFAULT 1,
+        extraction_id    INTEGER NOT NULL DEFAULT 0,
+        signature        TEXT NOT NULL DEFAULT '',
+        fingerprint      TEXT NOT NULL DEFAULT '',
+        options          TEXT NOT NULL DEFAULT '{}',
+        visibility       TEXT NOT NULL DEFAULT 'me',
+        job_id           INTEGER,
+        file_name        TEXT NOT NULL DEFAULT '',
+        bytes            INTEGER NOT NULL DEFAULT 0,
+        slides           INTEGER NOT NULL DEFAULT 0,
+        created_by       INTEGER NOT NULL,
+        created_by_label TEXT NOT NULL DEFAULT '',
+        created_at       TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_explain_docs_analysis ON explain_docs(client_id, analysis_id, id);
+    CREATE INDEX IF NOT EXISTS idx_explain_docs_job ON explain_docs(job_id);
+`);
+const EXPLAIN_DOCS_DIR = path.join(EXPLAIN_DIR, 'docs');
 // Valores por defecto de TODA la compañía para lo que cada persona configura en «Configuración de botones» del engrane (Botón Salir, Departamento, Área, Centros de Costo y Tamaño del Sistema). Lo que la persona ya eligió
 // sigue mandando; lo de la compañía solo vale para quien todavía no eligió (ver getEffectiveUserDefaults / getEffectiveUiScale). Vacío = la compañía no fija ese valor (department/area '', cost_centers 'all', ui_scale 0, logout_mode '').
 db.exec(`
@@ -4017,6 +4051,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'analisis': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' },
     'analisis-extracciones': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' },
     'analisis-archivo': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' },
+    'explain-docs': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' }, // los documentos de «Explicar el análisis» (pieza 2.4)
     'relacion-sitios': { area: 'Centralizados', modulo: 'Análisis', pantalla: 'Relaciones › Sitios' },
     'relacion-centros': { area: 'Centralizados', modulo: 'Análisis', pantalla: 'Relaciones › Centro Costos' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
@@ -4375,6 +4410,7 @@ const TABLE_GRANT_PATHS = {
     'analisis': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-extracciones': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'analisis-archivo': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    'explain-docs': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     // Análisis › Centralizados › Relaciones › Sitios (Daniel, 2026-12-08): la Relación de Sitios del cliente; su hoja y sus columnas son propias (no comparte la lista de análisis).
     'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     // Análisis › Centralizados › Relaciones › Centro Costos (Daniel, 2026-12-09): la Relación de Centros de costos del cliente; hoja y columnas propias, igual que Sitios.
@@ -17969,7 +18005,10 @@ function deleteExplainJob(id) { db.prepare('DELETE FROM explain_jobs WHERE id = 
 // Los pedidos más viejos que `days` días (el archivo y la fila se borran) y los que se quedaron «en curso» cuando el servidor se reinició (ya no hay quién los termine).
 function listExpiredExplainJobs(days) {
     const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
-    return db.prepare(`SELECT ${EXPLAIN_JOB_COLS} FROM explain_jobs WHERE created_at < ?`).all(cutoff);
+    // pieza 2.4: el video de la versión MÁS NUEVA de cada serie compartida con la compañía no vence (es el documento vigente de Material de apoyo); los demás sí
+    return db.prepare(`SELECT ${EXPLAIN_JOB_COLS} FROM explain_jobs WHERE created_at < ? AND NOT EXISTS (
+        SELECT 1 FROM explain_docs d WHERE d.job_id = explain_jobs.id AND d.visibility = 'company' AND d.version = (
+            SELECT MAX(d2.version) FROM explain_docs d2 WHERE d2.client_id = d.client_id AND d2.analysis_id = d.analysis_id AND d2.mode = d.mode AND d2.format = d.format AND d2.lang = d.lang AND d2.visibility = 'company'))`).all(cutoff);
 }
 function interruptExplainJobs() {
     return db.prepare("SELECT " + EXPLAIN_JOB_COLS + " FROM explain_jobs WHERE status IN ('queued', 'running')").all().map((job) => {
@@ -17978,6 +18017,57 @@ function interruptExplainJobs() {
     });
 }
 function allExplainJobIds() { return db.prepare('SELECT id FROM explain_jobs').all().map((r) => r.id); }
+// ---- «Explicar» · documentos con versión (pieza 2.4): ver el comentario de la tabla explain_docs ----
+const EXPLAIN_DOC_COLS = 'id, client_id AS clientId, analysis_id AS analysisId, analysis_name AS analysisName, mode, format, lang, version, extraction_id AS extractionId, signature, fingerprint, options, visibility, job_id AS jobId, file_name AS fileName, bytes, slides, created_by AS createdBy, created_by_label AS createdByLabel, created_at AS createdAt';
+// Crea el documento con la versión que sigue en su serie (análisis, modo, formato e idioma de toda la compañía): contar y guardar van juntos para que dos pedidos seguidos no repitan número.
+const createExplainDoc = db.transaction(({ clientId, analysisId, analysisName, mode, format, lang, extractionId, signature, fingerprint, options, visibility, jobId, fileName, bytes, slides, createdBy, createdByLabel }) => {
+    const m = mode === 'operate' ? 'operate' : 'funciona';
+    const f = format === 'video' ? 'video' : 'pptx';
+    const l = lang === 'en' ? 'en' : 'es';
+    const version = db.prepare('SELECT COALESCE(MAX(version), 0) + 1 AS v FROM explain_docs WHERE client_id = ? AND analysis_id = ? AND mode = ? AND format = ? AND lang = ?').get(clientId, analysisId, m, f, l).v;
+    const info = db.prepare(`INSERT INTO explain_docs (client_id, analysis_id, analysis_name, mode, format, lang, version, extraction_id, signature, fingerprint, options, visibility, job_id, file_name, bytes, slides, created_by, created_by_label)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(clientId, analysisId, String(analysisName || '').slice(0, 200), m, f, l, version, Number(extractionId) || 0, String(signature || ''), String(fingerprint || ''), String(options || '{}'), visibility === 'company' ? 'company' : 'me', jobId == null ? null : jobId,
+            String(fileName || '').slice(0, 300), Number(bytes) || 0, Number(slides) || 0, createdBy, String(createdByLabel || '').slice(0, 120));
+    return getExplainDoc(info.lastInsertRowid);
+});
+function getExplainDoc(id) {
+    return db.prepare(`SELECT ${EXPLAIN_DOC_COLS} FROM explain_docs WHERE id = ?`).get(id) || null;
+}
+// Los documentos de un análisis que ESTA persona puede ver: los suyos y los que se compartieron con la compañía; los más nuevos primero.
+function listExplainDocsForAnalysis(clientId, analysisId, userId, limit = 80) {
+    const n = Math.max(1, Math.min(200, Number(limit) || 80));
+    return db.prepare(`SELECT ${EXPLAIN_DOC_COLS} FROM explain_docs WHERE client_id = ? AND analysis_id = ? AND (created_by = ? OR visibility = 'company') ORDER BY id DESC LIMIT ?`).all(clientId, analysisId, userId, n);
+}
+function explainDocByJob(jobId) {
+    return db.prepare(`SELECT ${EXPLAIN_DOC_COLS} FROM explain_docs WHERE job_id = ? ORDER BY id DESC LIMIT 1`).get(jobId) || null;
+}
+const EXPLAIN_DOC_FIELDS = { visibility: 'visibility', jobId: 'job_id', fileName: 'file_name', bytes: 'bytes', slides: 'slides', analysisName: 'analysis_name' };
+function updateExplainDoc(id, patch) {
+    const sets = []; const values = [];
+    Object.entries(patch || {}).forEach(([k, v]) => { if (EXPLAIN_DOC_FIELDS[k]) { sets.push(`${EXPLAIN_DOC_FIELDS[k]} = ?`); values.push(v); } });
+    if (!sets.length) return;
+    db.prepare(`UPDATE explain_docs SET ${sets.join(', ')} WHERE id = ?`).run(...values, id);
+}
+function deleteExplainDoc(id) { db.prepare('DELETE FROM explain_docs WHERE id = ?').run(id); }
+function allExplainDocIds() { return db.prepare('SELECT id FROM explain_docs').all().map((r) => r.id); }
+// Los videos que se armaron ANTES de las versiones (pieza 2.3) no tienen documento: al arrancar se les crea uno «Solo yo», sin huella (no se sabe con qué definición se armaron, así que nunca salen «Desactualizada»)
+// para que no desaparezcan de la lista. Corre cada arranque pero solo toca los videos sin documento; un video que se borra se borra con su documento, así que no vuelve.
+const backfillExplainDocs = db.transaction(() => {
+    const jobs = db.prepare(`SELECT j.id, j.client_id AS clientId, j.user_id AS userId, j.analysis_id AS analysisId, j.analysis_name AS analysisName, j.mode, j.lang, j.voice, j.file_name AS fileName, j.bytes, j.slides, j.created_at AS createdAt,
+            COALESCE((SELECT name FROM users WHERE id = j.user_id), '') AS userName
+        FROM explain_jobs j WHERE j.client_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM explain_docs d WHERE d.job_id = j.id) ORDER BY j.id`).all();
+    jobs.forEach((j) => {
+        const doc = createExplainDoc({ clientId: j.clientId, analysisId: j.analysisId, analysisName: j.analysisName, mode: j.mode, format: 'video', lang: j.lang, extractionId: 0, signature: '', fingerprint: '', options: JSON.stringify({ voice: j.voice || '' }), visibility: 'me', jobId: j.id, fileName: j.fileName, bytes: j.bytes, slides: j.slides, createdBy: j.userId, createdByLabel: j.userName });
+        if (doc && j.createdAt) db.prepare('UPDATE explain_docs SET created_at = ? WHERE id = ?').run(j.createdAt, doc.id);
+    });
+    return jobs.length;
+});
+backfillExplainDocs();
+// Las presentaciones de una serie, la versión más nueva primero (para soltar los archivos de las más viejas).
+function listExplainPptxSeries(clientId, analysisId, mode, lang) {
+    return db.prepare("SELECT id, version FROM explain_docs WHERE client_id = ? AND analysis_id = ? AND mode = ? AND format = 'pptx' AND lang = ? ORDER BY version DESC").all(clientId, analysisId, mode, lang);
+}
 // Aviso de la campana (kind 'explain-ready', scope 'data'): una fila para quien lo pidió. payload = { jobId, analysisId, name, mode, event: 'done' | 'error', errorCode, seconds, bytes }. Sin quien lo hizo (lo armó el sistema).
 function publishExplainNotice({ userId, payload }) {
     if (!Number.isInteger(userId)) return [];
@@ -26744,6 +26834,7 @@ module.exports = {
     markUserTourDone,
     VOICE_DIR, getUserVoice, setUserVoice, getVoiceAudio, saveVoiceAudio, voiceCharsToday,
     EXPLAIN_DIR, createExplainJob, getExplainJob, listExplainJobsForUser, countActiveExplainJobs, updateExplainJob, deleteExplainJob, listExpiredExplainJobs, interruptExplainJobs, allExplainJobIds, publishExplainNotice,
+    EXPLAIN_DOCS_DIR, createExplainDoc, getExplainDoc, listExplainDocsForAnalysis, explainDocByJob, updateExplainDoc, deleteExplainDoc, allExplainDocIds, listExplainPptxSeries,
     getUserAccessSeen,
     setUserAccessSeen,
     setUserUiScale,

@@ -6,16 +6,17 @@
 // Pieza 2.2 (2026-12-10): además de «Cómo funciona», «Cómo se opera»: fotos de ESTA pantalla (AnExplicarFotos.js), una por botón o zona con su explicación del Modo ayuda; las fotos difuminan los datos de la tabla por omisión.
 // Pieza 2.3 (2026-12-10): además de la presentación, un VIDEO con voz (MP4) que se arma en segundo plano (POST …/:id/explain-video): se elige la voz (Dalia, Jorge o Elvira, con «Escuchar») o «sin voz» (subtítulos), la ventana
 //   muestra el avance, la persona puede seguir trabajando y recibe un aviso en la campana al terminar; «Mis videos» lista los de este análisis (ver, descargar, borrar). El video solo se ofrece si el servidor puede armarlo.
+// Pieza 2.4 (2026-12-10, decisión 5): lo que se arma queda como DOCUMENTO del análisis con su número de versión (ExplainDocs.js: la lista «Documentos» de abajo reemplaza a «Mis videos»; marca «Desactualizada» si cambió una columna, fórmula
+//   o criterio y «Volver a armar» crea la versión que sigue con un clic). «Quién lo ve»: «Solo yo» (por omisión) o «Mi empresa» (aparece en Material de apoyo › Por Pantalla); pasarlo a la empresa pide confirmar y avisa qué datos reales llevaría.
 // Solo para quien tiene la hoja «Explicar el análisis» (colAnExplicarAuth, apagada por omisión). Se abre con el botón de la cabecera (data-an-explain) que dibuja CmAnalisis.js.
 // ---------------------------------------------------------------------------
 (function () {
 const API = '/api/business/manual-analyses';
 const VIDEO_API = '/api/business/explain-video';
-const JOBS_API = '/api/business/explain-jobs';
 const ERRORS = ['EXPLAIN_ROW_NOT_FOUND', 'EXPLAIN_BUSY', 'EXPLAIN_FAILED', 'EXPLAIN_RATE', 'EXPLAIN_NO_PHOTOS', 'EXPLAIN_BAD_PHOTO', 'AN_FORBIDDEN', 'AN_NOT_FOUND',
-    'EXPLAIN_VIDEO_UNAVAILABLE', 'EXPLAIN_VIDEO_BUSY', 'EXPLAIN_VIDEO_QUEUE_FULL', 'EXPLAIN_VIDEO_RATE', 'EXPLAIN_VIDEO_VOICE_INVALID', 'EXPLAIN_VIDEO_VOICE', 'EXPLAIN_VIDEO_VOICE_LIMIT', 'EXPLAIN_VIDEO_FAILED', 'EXPLAIN_VIDEO_INTERRUPTED'];
+    'EXPLAIN_VIDEO_UNAVAILABLE', 'EXPLAIN_VIDEO_BUSY', 'EXPLAIN_VIDEO_QUEUE_FULL', 'EXPLAIN_VIDEO_RATE', 'EXPLAIN_VIDEO_VOICE_INVALID', 'EXPLAIN_VIDEO_VOICE', 'EXPLAIN_VIDEO_VOICE_LIMIT', 'EXPLAIN_VIDEO_FAILED', 'EXPLAIN_VIDEO_INTERRUPTED',
+    'EXPLAIN_DOC_SHARE_CONFIRM', 'EXPLAIN_DOC_SHARE_REAL_DATA'];
 const CAPTURE_ERRORS = ['CAPTURE_UNSUPPORTED', 'CAPTURE_DENIED', 'CAPTURE_WRONG', 'NO_TARGETS', 'CAPTURE_FAILED']; // los de AnExplicarFotos.js (las fotos de la pantalla)
-const POLL_MS = 4500;
 const t = (key, params) => Dashboard.t(key, params);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const MAX_TEXT = 240; // lo mismo que el servidor (dos líneas de lámina)
@@ -35,8 +36,6 @@ function saveBlob(blob, name) {
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
-const clock = (seconds) => { const s = Math.max(0, Math.round(Number(seconds) || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-const megabytes = (bytes) => `${(Math.max(0, Number(bytes) || 0) / (1024 * 1024)).toFixed(1)} MB`;
 const getJson = (url) => fetch(url, { credentials: 'include' }).then((res) => (res.ok ? res.json() : null)).catch(() => null);
 
 // open({ analysis, extraction, modal }): analysis = { id, name }; extraction = la vista abierta ({ id, live }); modal(html, onReady) es el de la pantalla donde se abre.
@@ -80,9 +79,21 @@ function open({ analysis, extraction, modal }) {
             <p class="an-ex-scope" data-an-ex-novoice hidden><i class="bx bx-captions" aria-hidden="true"></i><span>${esc(t('main.anExplainNoVoice'))}</span></p>
             <p class="admin-hint">${esc(t('main.anExplainVideoBell'))}</p>
         </div>
+        <div class="an-ex-pane an-ex-who" data-an-ex-who>
+            <p class="an-ex-grouplabel">${esc(t('main.expDocWhoLabel'))}</p>
+            <div class="an-ex-mode" role="radiogroup" aria-label="${esc(t('main.expDocWhoLabel'))}">
+                ${choice('an-ex-vis', 'me', 'main.expDocWhoMe', 'main.expDocWhoMeHint', true, 'analisis_explainWho')}
+                ${choice('an-ex-vis', 'company', 'main.expDocWhoCompany', 'main.expDocWhoCompanyHint', false, 'analisis_explainWho')}
+            </div>
+            <div class="an-ex-share" data-an-ex-share data-help-key="analisis_explainShareNotice" hidden>
+                <p class="an-ex-scope"><i class="bx bx-error" aria-hidden="true"></i><span>${esc(t('main.expDocShareNotice'))}</span></p>
+                <ul class="an-ex-warns" data-an-ex-warns></ul>
+                <label class="an-ex-check" for="an-ex-confirm"><input type="checkbox" id="an-ex-confirm"><span><b>${esc(t('main.expDocShareConfirm'))}</b><small data-an-ex-confirmhint></small></span></label>
+            </div>
+        </div>
         <p class="admin-error" data-an-ex-error role="alert" hidden></p>
         <p class="admin-hint" data-an-ex-status role="status" hidden></p>
-        <div class="an-ex-jobs" data-an-ex-jobs data-help-key="analisis_explainJobs" hidden></div>
+        <div class="an-ex-jobs" data-an-ex-jobs></div>
         <div class="admin-form-actions"><button type="button" class="btn" data-an-ex-go data-help-key="analisis_explainGo"><i class="bx bx-download" aria-hidden="true"></i> <span data-an-ex-golabel>${esc(t('main.anExplainGo'))}</span></button><button type="button" class="btn btn-secondary" data-an-close data-an-ex-closebtn>${esc(t('main.regCancel'))}</button></div>
     </div>`, (overlay, close) => {
         const $ = (selector) => overlay.querySelector(selector);
@@ -127,6 +138,7 @@ function open({ analysis, extraction, modal }) {
                 $('[data-an-ex-novoice]').hidden = !!voices.length;
             }
             showError('');
+            refreshShare();
         }
         overlay.querySelectorAll('input[name="an-ex-mode"], input[name="an-ex-format"]').forEach((radio) => radio.addEventListener('change', () => { stopAudio(); refresh(); }));
         $('#an-ex-lang').addEventListener('change', () => { stopAudio(); refresh(); });
@@ -150,55 +162,41 @@ function open({ analysis, extraction, modal }) {
             } catch (err) { stopAudio(); showError(t('main.anExplainErr_EXPLAIN_VIDEO_VOICE')); } finally { btn.disabled = false; }
         });
 
-        // ---- «Mis videos» de este análisis: estado, avance, ver, descargar y borrar ----
-        let jobs = [];
-        let retention = 14;
-        let timer = null;
-        const active = () => jobs.some((j) => j.status === 'queued' || j.status === 'running');
-        function jobRow(job) {
-            const kind = job.mode === 'operate' ? t('main.anExplainModeOpera') : t('main.anExplainWhatHow');
-            const when = job.createdAt ? new Date(job.createdAt).toLocaleString() : '';
-            let state;
-            if (job.status === 'queued') state = t('main.anExplainJobQueued');
-            else if (job.status === 'running') state = t('main.anExplainJobRunning', { p: job.progress });
-            else if (job.status === 'done') state = t('main.anExplainJobDone', { time: clock(job.seconds), size: megabytes(job.bytes) });
-            else state = t(`main.anExplainErr_${ERRORS.includes(job.errorCode) ? job.errorCode : 'EXPLAIN_VIDEO_FAILED'}`);
-            const bar = job.status === 'queued' || job.status === 'running'
-                ? `<div class="an-ex-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${job.progress}"><i style="width:${job.progress}%"></i></div>` : '';
-            const url = `${JOBS_API}/${job.id}/file`;
-            const links = job.status === 'done'
-                ? `<a class="btn btn-secondary" href="${url}?inline=1" target="_blank" rel="noopener" data-help-key="analisis_explainJobView"><i class="bx bx-play-circle" aria-hidden="true"></i> ${esc(t('main.anExplainJobView'))}</a>
-                   <a class="btn btn-secondary" href="${url}" download data-help-key="analisis_explainJobDownload"><i class="bx bx-download" aria-hidden="true"></i> ${esc(t('main.anExplainJobDownload'))}</a>` : '';
-            return `<li class="an-ex-job an-ex-job-${job.status}" data-job="${job.id}">
-                <div class="an-ex-job-head"><b>${esc(kind)}</b> <span class="admin-hint">${esc(when)}</span></div>
-                <div class="${job.status === 'error' ? 'admin-error' : 'admin-hint'} an-ex-job-state">${esc(state)}</div>${bar}
-                <div class="an-ex-job-actions">${links}<button type="button" class="btn btn-secondary" data-an-job-del="${job.id}" data-help-key="analisis_explainJobDelete"><i class="bx bx-trash" aria-hidden="true"></i> ${esc(t(job.status === 'queued' || job.status === 'running' ? 'main.anExplainJobCancel' : 'main.anExplainJobDelete'))}</button></div>
-            </li>`;
+        // ---- «Quién lo ve»: «Mi empresa» avisa qué datos reales llevaría y pide confirmar (en un análisis Centralizado, solo con nombres de ejemplo o la tabla difuminada) ----
+        const centralized = analysis.area === 'centralizado';
+        const visOf = () => (($('input[name="an-ex-vis"]:checked') || {}).value === 'company' ? 'company' : 'me');
+        function refreshShare() {
+            const company = visOf() === 'company';
+            $('[data-an-ex-share]').hidden = !company;
+            if (!company) return;
+            const warns = [];
+            if (modeOf() === 'opera') { if (!$('#an-ex-blur').checked) warns.push('main.expDocWarnPhotos'); } else { if (!$('#an-ex-alias').checked) warns.push('main.expDocWarnNames'); if (!$('#an-ex-money').checked) warns.push('main.expDocWarnMoney'); }
+            $('[data-an-ex-warns]').innerHTML = warns.map((key) => `<li>${esc(t(key))}</li>`).join('');
+            $('[data-an-ex-confirmhint]').textContent = centralized ? t('main.expDocShareCentralHint') : '';
         }
-        function paintJobs() {
-            jobsEl.hidden = !jobs.length;
-            jobsEl.innerHTML = jobs.length ? `<h4>${esc(t('main.anExplainJobsTitle'))}</h4><p class="admin-hint">${esc(t('main.anExplainJobsHint', { days: retention }))}</p><ul>${jobs.map(jobRow).join('')}</ul>` : '';
-            closeBtn.textContent = t(active() ? 'main.anExplainKeepWorking' : 'main.regCancel');
-        }
-        async function loadJobs() {
-            const out = await getJson(`${JOBS_API}?analysisId=${encodeURIComponent(analysis.id)}`);
-            if (!out || !overlay.isConnected) return;
-            jobs = out.jobs || [];
-            retention = out.retentionDays || retention;
-            paintJobs();
-            if (active() && !timer) timer = setInterval(() => { if (!overlay.isConnected) { clearInterval(timer); timer = null; return; } loadJobs(); }, POLL_MS);
-            if (!active() && timer) { clearInterval(timer); timer = null; }
-        }
-        jobsEl.addEventListener('click', async (event) => {
-            const del = event.target.closest('[data-an-job-del]');
-            if (!del) return;
-            del.disabled = true;
-            await fetch(`${JOBS_API}/${encodeURIComponent(del.dataset.anJobDel)}`, { method: 'DELETE', credentials: 'include' }).catch(() => null);
-            loadJobs();
-        });
-        const observer = new MutationObserver(() => { if (!overlay.isConnected) { stopAudio(); if (timer) { clearInterval(timer); timer = null; } observer.disconnect(); } });
+        overlay.querySelectorAll('input[name="an-ex-vis"], #an-ex-alias, #an-ex-money, #an-ex-blur').forEach((el) => el.addEventListener('change', refreshShare));
+
+        // ---- «Documentos» de este análisis (ExplainDocs.js): versión, «Desactualizada» y por qué, ver, descargar, volver a armar, quién lo ve, cambios y borrar ----
+        let docsBusy = false;
+        const docs = window.ExplainDocs ? window.ExplainDocs.mount(jobsEl, {
+            analysisId: analysis.id, context: 'dialog',
+            onChange: (list) => { docsBusy = list.some((d) => d.status === 'building'); closeBtn.textContent = t(docsBusy ? 'main.anExplainKeepWorking' : 'main.regCancel'); },
+            // «Cómo se opera» usa fotos de la pantalla: «Volver a armar» deja la ventana lista en ese modo, con lo mismo que tenía el documento, para tomar las fotos de nuevo
+            onRebuildScreen: (doc) => {
+                const pick = (name, value) => { const radio = overlay.querySelector(`input[name="${name}"][value="${value}"]`); if (radio) radio.checked = true; };
+                pick('an-ex-mode', 'opera');
+                if (!$('[data-an-ex-formats]').hidden) pick('an-ex-format', doc.format);
+                pick('an-ex-vis', doc.visibility);
+                if (doc.safe) $('#an-ex-blur').checked = !!doc.safe.blur;
+                refresh(); refreshShare();
+                statusEl.textContent = t('main.expDocRebuildScreenHint');
+                statusEl.hidden = false;
+                goBtn.scrollIntoView({ block: 'nearest' });
+                goBtn.focus();
+            },
+        }) : null;
+        const observer = new MutationObserver(() => { if (!overlay.isConnected) { stopAudio(); if (docs) docs.stop(); observer.disconnect(); } });
         observer.observe(document.body, { childList: true });
-        loadJobs();
 
         // ---- ¿el servidor puede armar videos? Solo entonces se ofrece (y con las voces de cada idioma) ----
         (async () => {
@@ -219,6 +217,10 @@ function open({ analysis, extraction, modal }) {
             statusEl.textContent = t('main.anExplainBuilding');
             statusEl.hidden = false;
             try {
+                // «Mi empresa»: confirmado, y en un análisis Centralizado solo con nombres de ejemplo (o la tabla difuminada): lo mismo que exige el servidor, dicho antes de tomar fotos o armar
+                const company = visOf() === 'company';
+                if (company && !$('#an-ex-confirm').checked) throw Object.assign(new Error('confirm'), { code: 'EXPLAIN_DOC_SHARE_CONFIRM' });
+                if (company && centralized && !(operate ? $('#an-ex-blur').checked : $('#an-ex-alias').checked)) throw Object.assign(new Error('real data'), { code: 'EXPLAIN_DOC_SHARE_REAL_DATA' });
                 let payload;
                 if (operate) {
                     // las fotos se toman con la ventana escondida (si no, saldría en todas); si no se pudo, vuelve a verse con su aviso
@@ -229,21 +231,24 @@ function open({ analysis, extraction, modal }) {
                         photos = await window.AnExplicarFotos.capture({ blur: $('#an-ex-blur').checked, progressText: (n, total) => t('main.anExplainOpBadge', { n, total }), onProgress: (n, total, name) => { statusEl.textContent = t('main.anExplainOpPhoto', { n, total, name }); } });
                     } finally { overlay.style.visibility = ''; }
                     statusEl.textContent = t('main.anExplainOpSending', { n: photos.length });
-                    payload = { kind: 'operate', lang, v: extraction && !extraction.live ? Number(extraction.id) || 0 : 0, photos };
+                    payload = { kind: 'operate', lang, v: extraction && !extraction.live ? Number(extraction.id) || 0 : 0, photos, blur: $('#an-ex-blur').checked };
                 } else {
                     payload = {
                         lang: $('#an-ex-lang').value, v: extraction && !extraction.live ? Number(extraction.id) || 0 : 0, rowText: $('#an-ex-row').value.trim(),
                         hideMoney: $('#an-ex-money').checked, alias: $('#an-ex-alias').checked, purpose: $('#an-ex-purpose').value.trim(), reading: $('#an-ex-reading').value.trim(),
                     };
                 }
+                payload.visibility = company ? 'company' : 'me';
+                payload.confirmShare = company;
                 if (video) {
                     // el video se arma en el servidor, en segundo plano: aquí solo se pide y se ve el avance
                     const voiceOn = !$('[data-an-ex-voicefield]').hidden;
                     payload.voice = voiceOn ? $('#an-ex-voice').value : '';
                     const res = await fetch(`${API}/${analysis.id}/explain-video`, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                     if (!res.ok) throw Object.assign(new Error('failed'), { body: await res.json().catch(() => ({})) });
-                    statusEl.textContent = t('main.anExplainVideoQueued');
-                    await loadJobs();
+                    const made = await res.json().catch(() => ({}));
+                    statusEl.textContent = made.doc ? t('main.expDocVideoQueued', { v: made.doc.version }) : t('main.anExplainVideoQueued');
+                    if (docs) await docs.reload();
                     goBtn.disabled = false;
                     return;
                 }
@@ -252,9 +257,10 @@ function open({ analysis, extraction, modal }) {
                 const blob = await res.blob();
                 const name = fileNameOf(res, `${analysis.name}.pptx`);
                 const slides = Number(res.headers.get('X-Explain-Slides')) || 0;
+                const docVersion = Number(res.headers.get('X-Explain-Doc-Version')) || 0;
                 saveBlob(blob, name);
                 close();
-                Dashboard.showToast(t('main.anExplainDone', { file: name, n: slides }), 'success');
+                Dashboard.showToast(docVersion ? t('main.expDocDone', { file: name, n: slides, v: docVersion }) : t('main.anExplainDone', { file: name, n: slides }), 'success');
             } catch (err) {
                 const code = (err && err.body && err.body.code) || (err && err.code);
                 showError(ERRORS.includes(code) || CAPTURE_ERRORS.includes(code) ? t(`main.anExplainErr_${code}`) : t('main.anExplainErr_EXPLAIN_FAILED'));
