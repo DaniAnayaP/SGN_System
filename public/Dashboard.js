@@ -19721,14 +19721,10 @@ async function initDashboardInner({ activePage } = {}) {
             }
         }
         availableDepartments = orderByIds(availableDepartments, cascadedOrder && cascadedOrder.departmentOrder, (d) => d.key);
-        // Los asignados a la persona que su Puesto todavía no le da (solo cuentas de usuario con asignación; el administrador del cliente no).
+        // Daniel, 2026-12-10: los departamentos «Sin permisos» (apagados y con candado) ya NO se muestran a los usuarios que se crean en el negocio del cliente (Janet los veía en el selector); lo bloqueado es solo
+        // para el Administrador, y él no tiene lista de asignados. Antes aquí se armaba la lista de los asignados a la persona que su Puesto todavía no le daba (5997a12); queda vacía para que el selector solo muestre lo que
+        // la persona SÍ tiene. El dibujo de los renglones bloqueados (renderDeptPickerOptions) se conserva por si el Administrador los llega a necesitar.
         lockedDepartments = [];
-        const assignedDepartments = isUnrestrictedClientAdmin() ? null : (cachedBusinessProfile?.hrAssignment || {}).departments;
-        if (assignedDepartments) {
-            const pool = DEPARTMENTS.filter((d) => contractedModuleKeys.includes(d.key) && isEstatusVisible(d.key, null, null)
-                && (assignedDepartments === 'all' || assignedDepartments.includes(d.key)) && !availableDepartments.some((a) => a.key === d.key));
-            lockedDepartments = orderByIds(pool, cascadedOrder && cascadedOrder.departmentOrder, (d) => d.key);
-        }
         if (!availableDepartments.some((d) => d.key === selectedDepartment)) {
             selectedDepartment = availableDepartments.length === 1 ? availableDepartments[0].key : null;
             localStorage.setItem('department', selectedDepartment || '');
