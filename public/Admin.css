@@ -8950,6 +8950,12 @@ body.sgn-scroll-shell > main > .page-scroll{ flex: 1 1 auto; min-height: 0; over
 body.sgn-scroll-shell > main > .page-scroll:has(> .master-tree-panel){ display: flex; flex-direction: column; padding-bottom: 1rem; }
 body.sgn-scroll-shell > main > .page-scroll > .master-tree-panel{ flex: 1 1 auto; min-height: 0; }
 body.sgn-scroll-shell > main > .page-scroll > .master-tree-panel .perm-tree{ min-height: 16rem; }
+/* La tabla llena la pantalla (Daniel, 2026-12-10, «solo debe de estar la barra de la tabla»): en Análisis y Registros Información (TableFill.js pone la clase «sgn-table-fills» en <body> y el alto en --fill-h de cada tabla)
+   la tabla mide exactamente lo que sobra debajo de lo de arriba y encima del aviso «Mostrando N de M» (que queda siempre a la vista), así que la página ya no se desplaza: la única barra es la de la tabla.
+   Sin la clase (celular de 600 px o menos, o si el script no corre) todo queda como antes. Si la ventana es tan baja que no cabe ni el alto mínimo de la tabla (220 px), la página vuelve a tener su barra, como respaldo. */
+body.sgn-table-fills.sgn-scroll-shell > main > .page-scroll{ padding-bottom: 0.5rem; }
+body.sgn-table-fills.sgn-scroll-shell > main > .page-scroll > .page-content{ padding-bottom: 0.4rem; }
+body.sgn-table-fills.sgn-scroll-shell > main > .page-scroll > .page-content > .data-table-wrapper{ max-height: var(--fill-h, 60vh) !important; } /* gana al alto en píxeles que Dashboard.js (sizeDataTableWrappers) pone en la propia tabla */
 
 /* ventana de descarga del Layout: iconos para imprimir con o sin medidas y m² */
 .layout-sheet-content[hidden], .layout-sheet-tgl[hidden]{ display: none; }

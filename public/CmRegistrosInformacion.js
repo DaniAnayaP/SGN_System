@@ -50,6 +50,7 @@ const tableOf = (tableId) => wrapperOf(tableId)?.querySelector('table.data-table
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
         if (!role) return;
+        if (window.TableFill) window.TableFill.start(); // la tabla llena el alto libre de la pantalla y la página no tiene barra propia (TableFill.js)
         if (window.RegistryColorUi) window.RegistryColorUi.attach({
             t: (key, params) => Dashboard.t(key, params),
             wrapper: () => wrapperOf(DATA_TABLE),

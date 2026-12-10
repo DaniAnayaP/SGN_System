@@ -83,6 +83,7 @@ const listKeysText = () => { const d = (st.analysis && st.analysis.design) || {}
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
         if (!role) return;
+        if (window.TableFill) window.TableFill.start(); // la tabla llena el alto libre de la pantalla y la página no tiene barra propia (TableFill.js)
         if (!st.id) { location.replace('CmAnalisisLista.html'); return; }
         await load();
         if (!st.analysis) return;
