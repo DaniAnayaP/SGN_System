@@ -8888,6 +8888,7 @@ Object.assign(AN_MESSAGES, {
     ROW_KEY: 'Falta la llave del renglón.', ROW_NOT_VISIBLE: 'Ese renglón no está entre los que ves.',
     EXPLAIN_ROW_NOT_FOUND: 'No encontré ese renglón en el análisis. Escribe parte de su llave (por ejemplo el código) o déjalo vacío para que elija uno solo.', EXPLAIN_BUSY: 'Ya se está armando una explicación. Espera a que termine.',
     EXPLAIN_FAILED: 'No se pudo armar la explicación. Intenta de nuevo; si sigue igual, avisa a soporte.',
+    EXPLAIN_NO_PHOTOS: 'No llegó ninguna foto de la pantalla.', EXPLAIN_BAD_PHOTO: 'Una de las fotos de la pantalla no es válida.',
 });
 const analysisAdded = require('./analysisAdded');
 const analysisSources = require('./analysisSources');
@@ -10255,6 +10256,34 @@ function anExplainPickRow(columns, rows) {
     const full = rows.find((r) => calc.every((i) => r[i] !== null && r[i] !== undefined && r[i] !== ''));
     return full || rows[0];
 }
+// «Cómo se opera» (Daniel, 2026-12-10, pieza 2.2): la pantalla manda las fotos que tomó de sí misma (una por botón o zona, con esa parte señalada) y la clave de ayuda de cada una; los textos («para qué sirve» y «ejemplo») salen
+// del Modo ayuda del idioma de la persona (public/i18n/<idioma>.json › help), nunca de lo que llegue en la petición. Cada foto se vuelve a codificar como JPEG de hasta 1600 px (así solo pasan imágenes de verdad).
+const anHelpDicts = {};
+function anHelpDict(lang) {
+    if (!anHelpDicts[lang]) {
+        try { anHelpDicts[lang] = JSON.parse(fs.readFileSync(path.join(__dirname, 'public', 'i18n', `${lang}.json`), 'utf8')).help || {}; } catch (err) { anHelpDicts[lang] = {}; }
+    }
+    return anHelpDicts[lang];
+}
+const AN_OPERATE_MAX = 16;
+const AN_PHOTO_PREFIXES = ['data:image/jpeg;base64,', 'data:image/png;base64,'];
+async function anExplainPhotos(list, lang) {
+    const sharp = require('sharp');
+    const help = anHelpDict(lang);
+    const out = [];
+    for (const item of (Array.isArray(list) ? list : []).slice(0, AN_OPERATE_MAX)) {
+        const key = String((item && item.key) || '');
+        const entry = /^[A-Za-z0-9_-]{1,80}$/.test(key) && Object.prototype.hasOwnProperty.call(help, key) ? help[key] : null;
+        if (!entry || typeof entry.what !== 'string') continue;
+        const text = String((item && item.img) || '');
+        const prefix = AN_PHOTO_PREFIXES.find((p) => text.startsWith(p));
+        if (!prefix || text.length > 1200000) throw Object.assign(new Error('bad photo'), { code: 'EXPLAIN_BAD_PHOTO' });
+        const buf = await sharp(Buffer.from(text.slice(prefix.length), 'base64')).rotate().resize({ width: 1600, withoutEnlargement: true }).jpeg({ quality: 82 }).toBuffer();
+        const meta = await sharp(buf).metadata();
+        out.push({ key, name: String(entry.name || item.name || '').slice(0, 80), what: entry.what, example: typeof entry.example === 'string' ? entry.example : '', buf, w: meta.width, h: meta.height });
+    }
+    return out;
+}
 app.post('/api/business/manual-analyses/:id/explain', requireAuth, anExplainLimiter, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
@@ -10267,6 +10296,17 @@ app.post('/api/business/manual-analyses/:id/explain', requireAuth, anExplainLimi
     if (anExplaining.has(lockKey)) return anFail(res, 'EXPLAIN_BUSY', 409);
     anExplaining.add(lockKey);
     try {
+        if (body.kind === 'operate') {
+            let photos;
+            try { photos = await anExplainPhotos(body.photos, lang); } catch (err) { return anFail(res, 'EXPLAIN_BAD_PHOTO', 400); }
+            if (!photos.length) return anFail(res, 'EXPLAIN_NO_PHOTOS', 400);
+            const client = getClientById(req.user.clientId);
+            const model = analysisExplain.buildOperateModel({ lang, analysis: { id: analysis.id, name: analysis.name }, clientName: client ? client.company_name : '', photos });
+            const made = await analysisPptx.buildPptx(model);
+            const operateName = `${analysis.name} - ${lang === 'en' ? 'How to operate it' : 'Cómo se opera'}.pptx`.replace(/[\\/:*?"<>|]/g, ' ');
+            res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'Content-Disposition': buildContentDisposition(operateName), 'Cache-Control': 'no-store', 'X-Explain-Slides': String(made.slides) });
+            return res.send(made.buffer);
+        }
         const src = anSource(req, res, analysis, eid, { text: rowText, reuse: true });
         if (!src) return;
         const run = anRun(src, anQ({ lang }), { limit: 300 });

@@ -38,6 +38,8 @@ const S = {
         insideNote: '«En vivo» siempre usa los datos y el diseño de hoy. «Extraer» guarda una copia con fecha que ya no cambia.',
         coverTag: 'Cómo funciona · {when}', versionLive: 'En vivo', versionN: 'Versión {n}', footer: '{client}  ·  {name}  ·  Cómo funciona', ofN: '{n}',
         kindOp: 'Fórmula', kindCriterion: 'Criterio', kindBlock: 'Fórmula',
+        howToOperate: 'Cómo se opera', opAgendaTitle: 'Qué vas a ver', opWhat: 'Para qué sirve', opExample: 'Ejemplo', opNoText: 'Esta parte todavía no tiene explicación.', opStepOf: '{n} de {total}',
+        opCloseTitle: 'Cómo seguir', opCloseBody: 'Para recordar qué hace cualquier botón: activa el Modo ayuda (el signo de interrogación de arriba) y da clic en el botón. Aparece esta misma explicación, con su ejemplo.', footerOp: '{client}  ·  {name}  ·  Cómo se opera',
         ifPrefix: 'Si', thenArrow: '→',
         fnPow: 'potencia', fnMin: 'mínimo', fnMax: 'máximo', fnLogbase: 'logaritmo base', fnRound: 'redondear', fnSqrt: 'raíz', fnLn: 'ln', fnLog10: 'log10', fnExp: 'exp', fnAbs: 'valor absoluto',
         whenIf: 'Si', whenThen: 'entonces', whenElse: 'si no', isBlank: 'está vacío', between: 'está entre {a} y {b}', outside: 'está fuera de {a} y {b}',
@@ -75,6 +77,8 @@ const S = {
         insideNote: '“Live” always uses today’s data and design. “Extract” saves a dated copy that never changes again.',
         coverTag: 'How it works · {when}', versionLive: 'Live', versionN: 'Version {n}', footer: '{client}  ·  {name}  ·  How it works', ofN: '{n}',
         kindOp: 'Formula', kindCriterion: 'Criterion', kindBlock: 'Formula',
+        howToOperate: 'How to operate it', opAgendaTitle: 'What you will see', opWhat: 'What it is for', opExample: 'Example', opNoText: 'This part has no explanation yet.', opStepOf: '{n} of {total}',
+        opCloseTitle: 'What to do next', opCloseBody: 'To remember what any button does: turn on Help mode (the question mark at the top) and click the button. The same explanation appears, with its example.', footerOp: '{client}  ·  {name}  ·  How to operate it',
         ifPrefix: 'If', thenArrow: '→',
         fnPow: 'power', fnMin: 'min', fnMax: 'max', fnLogbase: 'log base', fnRound: 'round', fnSqrt: 'sqrt', fnLn: 'ln', fnLog10: 'log10', fnExp: 'exp', fnAbs: 'absolute value',
         whenIf: 'If', whenThen: 'then', whenElse: 'otherwise', isBlank: 'is empty', between: 'is between {a} and {b}', outside: 'is outside {a} and {b}',
@@ -407,4 +411,19 @@ function firedRule(def, cell, lab, condText, fmt, T) {
     return T.exampleOtherwise;
 }
 
-module.exports = { buildModel, S, fill, refsOf, cleanText };
+// «Cómo se opera» (Daniel, 2026-12-10, pieza 2.2): una lámina por cada botón o zona de la pantalla del análisis, con su foto (la de la pantalla real, con esa parte señalada) y lo que dice el Modo ayuda.
+// photos = [{ key, name, what, example, buf (JPEG), w, h }] ya validadas por el servidor; los textos salen del Modo ayuda del idioma de la persona (nada se inventa).
+function buildOperateModel(input) {
+    const lang = input.lang === 'en' ? 'en' : 'es';
+    const T = { ...S[lang], howItWorks: S[lang].howToOperate, footer: S[lang].footerOp };
+    const analysis = input.analysis || {};
+    const steps = (Array.isArray(input.photos) ? input.photos : []).map((p) => ({
+        key: p.key, name: cleanText(p.name, 80), what: cleanText(p.what, 520), example: cleanText(p.example, 360), buf: p.buf, w: p.w, h: p.h,
+    }));
+    return {
+        kind: 'operate', lang, T, title: cleanText(analysis.name, 120) || 'Análisis', client: cleanText(input.clientName, 80), when: '', date: (input.now instanceof Date ? input.now : new Date()).toISOString().slice(0, 10),
+        steps, t: (key, params) => fill(T[key] === undefined ? key : T[key], params),
+    };
+}
+
+module.exports = { buildModel, buildOperateModel, S, fill, refsOf, cleanText };

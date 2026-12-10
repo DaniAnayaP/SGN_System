@@ -6121,6 +6121,24 @@
     "anExplainErr_EXPLAIN_FAILED": "The presentation could not be built. Try again; if it keeps failing, tell support.",
     "anExplainErr_EXPLAIN_RATE": "Too many presentations in a row. Wait a few minutes.",
     "anExplainErr_AN_FORBIDDEN": "You do not have permission to explain this analysis.",
+    "anExplainModeLabel": "What do you want to build",
+    "anExplainModeOpera": "How to operate it",
+    "anExplainModeFunHint": "Where the data comes from and how each column is calculated.",
+    "anExplainModeOpHint": "What each button and each area of this screen does, with its photo.",
+    "anExplainOpIntro": "Photos are taken of this very screen. The browser will ask for permission to share this tab: choose “This tab”. Each photo points at a button or an area and brings what Help mode says.",
+    "anExplainBlur": "Blur the table data",
+    "anExplainBlurHint": "The photos do not show real names, codes or figures. Untick it only if the presentation stays inside the company.",
+    "anExplainOpGo": "Take photos and build presentation",
+    "anExplainOpPhoto": "Photo {n} of {total}: {name}…",
+    "anExplainOpBadge": "Taking photo {n} of {total}… do not touch the screen",
+    "anExplainOpSending": "Building the presentation with {n} photos…",
+    "anExplainErr_EXPLAIN_NO_PHOTOS": "No photo of the screen arrived. Try again.",
+    "anExplainErr_EXPLAIN_BAD_PHOTO": "One of the photos of the screen is not valid. Try again.",
+    "anExplainErr_CAPTURE_UNSUPPORTED": "This browser cannot take photos of the screen. Use Chrome or Edge on a computer.",
+    "anExplainErr_CAPTURE_DENIED": "You did not give permission to share the tab. Try again and choose “This tab”.",
+    "anExplainErr_CAPTURE_WRONG": "You chose something that is not this tab. Try again and choose “This tab”.",
+    "anExplainErr_NO_TARGETS": "I found no buttons with an explanation on this screen.",
+    "anExplainErr_CAPTURE_FAILED": "The photos could not be taken. Try again.",
     "anExplainErr_AN_NOT_FOUND": "That analysis no longer exists.",
     "anNombre": "Analysis name",
     "anDiseno": "Analysis design",
@@ -19357,6 +19375,18 @@
       "what": "Opens the change history of this row: the load that created it, the values and fields each load put on it, and the times one of those loads stopped being considered, was considered again or had its data deleted, with who did it and when (your time and, below it, the base time). When a load brings many values for the row, the first ones are named and the rest are counted.",
       "example": "you open the “Gauze” row and see “The load “Existencias enero.xlsx” put 31 values on it: …” and, above it, “The load “Existencias febrero.xlsx” changed state: “vigente” → “anulada””."
     },
+    "analisis_explainMode": {
+      "what": "Choose which presentation to build. “How it works” explains where the data comes from and how each column is calculated. “How to operate it” explains what each button and each area of this screen does, with its photo.",
+      "example": "if whoever will use the analysis already knows where the data comes from but not what “Extract” does, you choose “How to operate it”."
+    },
+    "analisis_explainOpWhat": {
+      "what": "For “How to operate it” the browser takes photos of this very screen, one for each button or area that has an explanation in Help mode, and puts them in the presentation next to that explanation.",
+      "example": "you see a slide with the photo of the screen, the “Add column” button marked with number 3, and below it what it is for and an example."
+    },
+    "analisis_explainBlur": {
+      "what": "Blurs the table data in the photos: real names, codes and figures cannot be read. Buttons and column titles stay clear. Untick it only if the presentation stays inside the company.",
+      "example": "with it ticked, the table looks like a blur with clear headers; without it, the rows show just as you see them."
+    },
     "anRowHistory": {
       "what": "Opens the change history of this row: the comments written on it and each time its selection was changed, with who did it and when (your time and, below, the base time). What the analysis calculates is not recorded here: it is recalculated with today’s data and, if you want to compare, it is kept in the versions.",
       "example": "you open the row GAE · 174417 and see “Selection in “Decision made”: “Wait” → “Distribute”” with the name of whoever changed it."
@@ -21695,6 +21725,7 @@
       "example": "The v4 with today's data."
     },
     "anFile": {
+      "name": "Analysis table",
       "what": "The file table: the reference first and then the queried columns. The months or days of each column are in its title.",
       "example": "GAE 100013: 420, 380, average 400, stock 160."
     },
@@ -21863,6 +21894,7 @@
       "example": "Three columns were filtered: one tap and the table shows every row again."
     },
     "toolbarGroup": {
+      "name": "Table icons",
       "what": "The table's icons are in three groups: Layout (how it looks), Search (which rows you see) and General (history, legend and download). Tap a group's name to open its icons; the arrow on the left closes them again. Only one group is open at a time and the table remembers which one you left open. A dot on the name means something is set inside; on “Search” the dot is a number: how many columns have a filter.",
       "example": "Tap “Search” to see the filter, clear the filters and your saved searches."
     },

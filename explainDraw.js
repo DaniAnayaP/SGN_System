@@ -188,7 +188,7 @@ function addPrimsPptx(pres, slide, prims) {
             if (p.y2 < p.y1) o.flipV = true;
             slide.addShape(pres.shapes.LINE, o);
         } else if (p.k === 'img') {
-            slide.addImage({ path: p.path, x: p.x, y: p.y, w: p.w, h: p.h, altText: p.alt || 'Captura del sistema' });
+            slide.addImage({ ...(p.buf ? { data: `image/jpeg;base64,${p.buf.toString('base64')}` } : { path: p.path }), x: p.x, y: p.y, w: p.w, h: p.h, altText: p.alt || 'Captura del sistema' });
         } else if (p.k === 'text') {
             const runs = [];
             p.paras.forEach((para, pi) => {

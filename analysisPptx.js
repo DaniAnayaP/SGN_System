@@ -4,7 +4,7 @@
 // (los cuadros sirven para revisar el diseño y, en la siguiente pieza, para el video). El diseño es el de la presentación que se armó a mano para «Distribución Stock entre Sitios».
 // Cada lámina lleva su guion en las notas del orador (la misma frase que después narrará la voz).
 // ---------------------------------------------------------------------------
-const { W, H, C, rect, ell, line, text, textW, parasOf, wrapPara, addPrimsPptx, renderPng } = require('./explainDraw');
+const { W, H, PX, C, rect, ell, line, text, img, textW, parasOf, wrapPara, addPrimsPptx, renderPng } = require('./explainDraw');
 const { fill } = require('./analysisExplain');
 
 const MARGIN = 0.55;
@@ -361,7 +361,91 @@ function insideScene(model) {
 }
 
 // ---- todo el guion de láminas ---------------------------------------------------------------------------------------------------------------------------------
+// ---- «Cómo se opera» (pieza 2.2): portada, qué vas a ver, una lámina por cada botón o zona con su foto y lo que dice el Modo ayuda, y cómo seguir ---------------------------------
+const NOP = {
+    es: { cover: 'Esta presentación explica cómo se opera el análisis {name}: qué hace cada botón y cada zona de la pantalla, con su foto.', agenda: 'Estas son las {n} partes de la pantalla que vas a ver: {list}.' },
+    en: { cover: 'This presentation explains how to operate the analysis {name}: what each button and each area of the screen does, with its photo.', agenda: 'These are the {n} parts of the screen you will see: {list}.' },
+};
+function operateCover(model) {
+    return {
+        id: 'portada', notes: fill(NOP[model.lang].cover, { name: model.title }),
+        make: () => {
+            const p = [];
+            p.push(rect(0, 0, W, H, { fill: C.plum }));
+            p.push(text(0.9, 2.2, 11.5, 1.6, [clip(model.title, 90)], { size: model.title.length > 44 ? 38 : 46, bold: true, color: C.white, valign: 'top', lh: 1.08 }));
+            p.push(text(0.9, 3.95, 11.5, 0.6, [model.T.howToOperate], { size: 26, color: C.magSoft, valign: 'top' }));
+            p.push(rect(0.9, 4.75, 1.2, 0.05, { fill: C.mag }));
+            p.push(text(0.9, 5.0, 11.5, 0.4, [[model.client, model.date].filter(Boolean).join('  ·  ')], { size: 15, bold: true, color: C.white }));
+            return { bg: C.plum, prims: p };
+        },
+    };
+}
+function operateAgenda(model) {
+    const names = model.steps.map((s) => s.name);
+    return {
+        id: 'que-vas-a-ver', notes: fill(NOP[model.lang].agenda, { n: names.length, list: names.join(', ') }),
+        make: (n) => {
+            const p = chrome(model, model.T.howToOperate.toUpperCase(), model.T.opAgendaTitle, n);
+            const perCol = Math.ceil(names.length / 2) || 1;
+            names.forEach((name, i) => {
+                const col = Math.floor(i / perCol);
+                const x = MARGIN + col * (CW / 2);
+                const y = 1.7 + (i % perCol) * 0.72;
+                p.push(ell(x, y, 0.46, 0.46, { fill: C.mag }));
+                p.push(text(x, y, 0.46, 0.46, [String(i + 1)], { size: 14, bold: true, color: C.white, align: 'center', valign: 'middle' }));
+                p.push(text(x + 0.65, y, CW / 2 - 0.9, 0.46, [clip(name, 46)], { size: 16, color: C.plum, valign: 'middle' }));
+            });
+            return { bg: C.paper, prims: p };
+        },
+    };
+}
+// lo que mide un texto (pulgadas) al partirlo en renglones del ancho dado
+const measureIn = (str, size, w, lh = 1.18) => parasOf([str]).reduce((h, para) => h + wrapPara(para, w * PX, size, 0).length * size * 2 * lh / PX, 0);
+function operateStep(model, step, i, total) {
+    const T = model.T;
+    const what = step.what || T.opNoText;
+    return {
+        id: `paso-${String(i + 1).padStart(2, '0')}`, notes: [step.name + '.', what, step.example ? `${T.opExample}: ${step.example}` : ''].filter(Boolean).join(' '),
+        make: (n) => {
+            const p = chrome(model, fill(T.opStepOf, { n: i + 1, total }), step.name, n);
+            // la foto, completa y centrada en su recuadro
+            const bx = MARGIN; const by = 1.5; const bw = 8.0; const bh = 5.3;
+            const ratio = step.w && step.h ? step.w / step.h : 16 / 9;
+            const fw = Math.min(bw, bh * ratio); const fh = fw / ratio;
+            const fx = bx + (bw - fw) / 2; const fy = by + Math.min((bh - fh) / 2, 0.5);
+            p.push(rect(fx - 0.04, fy - 0.04, fw + 0.08, fh + 0.08, { fill: C.white, line: C.pinkLine, lw: 1, r: 0.06 }));
+            p.push(img(fx, fy, fw, fh, null, { buf: step.buf, alt: `${step.name}` }));
+            // el texto, a la derecha: número, para qué sirve y ejemplo (el tamaño baja hasta que cabe)
+            const tx = 8.85; const tw = W - MARGIN - tx;
+            p.push(ell(tx, 1.5, 0.62, 0.62, { fill: C.mag }));
+            p.push(text(tx, 1.5, 0.62, 0.62, [String(i + 1)], { size: 18, bold: true, color: C.white, align: 'center', valign: 'middle' }));
+            let size = 15;
+            const room = BOTTOM - 2.5;
+            const need = (sz) => 0.3 + measureIn(what, sz, tw) + (step.example ? 0.55 + measureIn(step.example, sz - 1.5, tw) : 0);
+            while (size > 10.5 && need(size) > room) size -= 0.5;
+            let y = 2.5;
+            p.push(text(tx, y, tw, 0.3, [T.opWhat], { size: 12, bold: true, color: C.mag }));
+            const wh = measureIn(what, size, tw) + 0.1;
+            p.push(text(tx, y + 0.3, tw, wh, [what], { size, color: C.ink }));
+            y += 0.3 + wh + 0.25;
+            if (step.example) {
+                p.push(text(tx, y, tw, 0.3, [T.opExample], { size: 12, bold: true, color: C.mag }));
+                p.push(text(tx, y + 0.3, tw, measureIn(step.example, size - 1.5, tw) + 0.1, [{ t: step.example, i: true }], { size: size - 1.5, color: C.mute }));
+            }
+            return { bg: C.paper, prims: p };
+        },
+    };
+}
+function buildOperateScenes(model) {
+    const T = model.T;
+    const scenes = [operateCover(model), operateAgenda(model)];
+    model.steps.forEach((s, i) => scenes.push(operateStep(model, s, i, model.steps.length)));
+    scenes.push(messageScene(model, 'como-seguir', T.howToOperate.toUpperCase(), T.opCloseTitle, T.opCloseBody, T.opCloseBody));
+    return scenes.map((s, i) => ({ ...s, ...s.make(i + 1), make: undefined }));
+}
+
 function buildScenes(model) {
+    if (model.kind === 'operate') return buildOperateScenes(model);
     const T = model.T;
     const scenes = [coverScene(model)];
     if (model.purpose) scenes.push(messageScene(model, 'para-que-sirve', T.howItWorks.toUpperCase(), T.purposeTitle, model.purpose, fill(N[model.lang].purpose, { text: model.purpose })));

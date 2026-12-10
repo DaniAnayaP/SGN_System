@@ -6120,6 +6120,24 @@
     "anExplainErr_EXPLAIN_FAILED": "No se pudo armar la presentación. Intenta de nuevo; si sigue igual, avisa a soporte.",
     "anExplainErr_EXPLAIN_RATE": "Demasiadas presentaciones seguidas. Espera unos minutos.",
     "anExplainErr_AN_FORBIDDEN": "No tienes permiso para explicar este análisis.",
+    "anExplainModeLabel": "Qué quieres armar",
+    "anExplainModeOpera": "Cómo se opera",
+    "anExplainModeFunHint": "De dónde salen los datos y cómo se calcula cada columna.",
+    "anExplainModeOpHint": "Qué hace cada botón y cada zona de esta pantalla, con su foto.",
+    "anExplainOpIntro": "Se toman fotos de esta misma pantalla. El navegador te pedirá permiso para compartir esta pestaña: elige «Esta pestaña». Cada foto señala un botón o una zona y trae lo que dice el Modo ayuda.",
+    "anExplainBlur": "Difuminar los datos de la tabla",
+    "anExplainBlurHint": "Las fotos no muestran nombres, códigos ni cifras reales. Quita la marca solo si la presentación se queda dentro de la empresa.",
+    "anExplainOpGo": "Tomar fotos y armar presentación",
+    "anExplainOpPhoto": "Foto {n} de {total}: {name}…",
+    "anExplainOpBadge": "Tomando foto {n} de {total}… no toques la pantalla",
+    "anExplainOpSending": "Armando la presentación con {n} fotos…",
+    "anExplainErr_EXPLAIN_NO_PHOTOS": "No llegó ninguna foto de la pantalla. Intenta de nuevo.",
+    "anExplainErr_EXPLAIN_BAD_PHOTO": "Una de las fotos de la pantalla no es válida. Intenta de nuevo.",
+    "anExplainErr_CAPTURE_UNSUPPORTED": "Este navegador no puede tomar fotos de la pantalla. Usa Chrome o Edge en una computadora.",
+    "anExplainErr_CAPTURE_DENIED": "No diste permiso para compartir la pestaña. Vuelve a intentarlo y elige «Esta pestaña».",
+    "anExplainErr_CAPTURE_WRONG": "Elegiste algo que no es esta pestaña. Vuelve a intentarlo y elige «Esta pestaña».",
+    "anExplainErr_NO_TARGETS": "No encontré botones con explicación en esta pantalla.",
+    "anExplainErr_CAPTURE_FAILED": "No se pudieron tomar las fotos. Intenta de nuevo.",
     "anExplainErr_AN_NOT_FOUND": "Ese análisis ya no existe.",
     "anNombre": "Nombre del análisis",
     "anDiseno": "Diseño del análisis",
@@ -19357,6 +19375,18 @@
       "what": "Abre el registro de cambios de este renglón: la carga que lo creó, los valores y datos que le puso cada carga y las veces que a una de esas cargas se le dejó de considerar, se volvió a considerar o se eliminaron sus datos, con quién lo hizo y cuándo (tu hora y, debajo, la hora base). Cuando una carga trae muchos valores del renglón se nombran los primeros y se cuenta el resto.",
       "example": "abres el renglón de «Gasa» y ves «La carga “Existencias enero.xlsx” le puso 31 valores: …» y, más arriba, «La carga “Existencias febrero.xlsx” cambió de estado: “vigente” → “anulada”»."
     },
+    "analisis_explainMode": {
+      "what": "Elige qué presentación armar. «Cómo funciona» explica de dónde salen los datos y cómo se calcula cada columna. «Cómo se opera» explica qué hace cada botón y cada zona de esta pantalla, con su foto.",
+      "example": "si quien va a usar el análisis ya sabe de dónde salen los datos pero no sabe qué hace «Extraer», eliges «Cómo se opera»."
+    },
+    "analisis_explainOpWhat": {
+      "what": "Para «Cómo se opera» el navegador toma fotos de esta misma pantalla, una por cada botón o zona que tiene explicación en el Modo ayuda, y las pone en la presentación junto con esa explicación.",
+      "example": "ves una lámina con la foto de la pantalla, el botón «Agregar columna» señalado con el número 3, y debajo para qué sirve y un ejemplo."
+    },
+    "analisis_explainBlur": {
+      "what": "Difumina los datos de la tabla en las fotos: nombres, códigos y cifras reales no se leen. Los botones y los títulos de las columnas se ven claros. Quita la marca solo si la presentación se queda dentro de la empresa.",
+      "example": "con la marca puesta, la tabla sale como una mancha con sus encabezados claros; sin ella, salen los renglones tal como los ves."
+    },
     "anRowHistory": {
       "what": "Abre el registro de cambios de este renglón: los comentarios que le escribieron y las veces que se cambió su selección, con quién lo hizo y cuándo (tu hora y, debajo, la hora base). Lo que el análisis calcula no se registra aquí: se vuelve a calcular con los datos de hoy y, si quieres compararlo, queda en las versiones.",
       "example": "abres el renglón GAE · 174417 y ves «Selección en “Decisión tomada”: “Esperar” → “Distribuir”» con el nombre de quien la cambió."
@@ -21695,6 +21725,7 @@
       "example": "La v4 con los datos de hoy."
     },
     "anFile": {
+      "name": "Tabla del análisis",
       "what": "La tabla del archivo: la referencia primero y luego las columnas consultadas. Los meses o días de cada columna están en su título.",
       "example": "GAE 100013: 420, 380, promedio 400, existencia 160."
     },
@@ -21863,6 +21894,7 @@
       "example": "Tenías tres columnas filtradas: un toque y la tabla vuelve a mostrar todos los renglones."
     },
     "toolbarGroup": {
+      "name": "Iconos de la tabla",
       "what": "Los iconos de la tabla están en tres grupos: Diseño (cómo se ve), Búsqueda (qué filas ves) y Generales (historial, simbología y descarga). Toca el nombre de un grupo para abrir sus iconos; la flecha de la izquierda los vuelve a cerrar. Se abre un solo grupo a la vez y la tabla recuerda cuál dejaste. Un puntito en el nombre avisa que hay algo puesto dentro; en «Búsqueda» el puntito es un número: cuántas columnas tienen filtro.",
       "example": "Toca «Búsqueda» para ver el filtro, quitar los filtros y tus búsquedas guardadas."
     },
