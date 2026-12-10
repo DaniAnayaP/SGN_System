@@ -1493,6 +1493,29 @@ db.exec(`
         PRIMARY KEY (client_id, is_test_data, registry_key, owner_user_id, color)
     );
 `);
+// REGLAS de color automático (Daniel, 2026-12-10, Registros: «Color automático por regla»): «si esta columna cumple esta condición, pinta la celda (o el renglón) de este color». El color NO se guarda en los renglones: se calcula al ver
+// (ver public/RegRules.js). owner_user_id 0 = regla «Para todos» (la pone quien tiene la hoja «Dar color para todos»); mayor que 0 = «Solo para mí». position = el orden dentro de su grupo (de arriba abajo gana la primera que se cumple).
+// col_ref = la llave ESTABLE de la columna (sid); op_a y op_b = los valores de la condición (JSON: número, texto, fecha, «hoy ± días» u otra columna). Las de «todos» dejan su rastro en data_table_changes; las personales no.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS manual_registry_color_rules (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test_data  INTEGER NOT NULL DEFAULT 0,
+        registry_key  TEXT NOT NULL,
+        owner_user_id INTEGER NOT NULL DEFAULT 0,
+        position      INTEGER NOT NULL DEFAULT 0,
+        col_ref       TEXT NOT NULL,
+        op            TEXT NOT NULL,
+        op_a          TEXT NOT NULL DEFAULT '',
+        op_b          TEXT NOT NULL DEFAULT '',
+        target        TEXT NOT NULL,
+        color         TEXT NOT NULL,
+        meaning       TEXT NOT NULL DEFAULT '',
+        updated_by    TEXT NOT NULL DEFAULT '',
+        updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_manual_registry_color_rules ON manual_registry_color_rules (client_id, is_test_data, registry_key, owner_user_id, position);
+`);
 
 // Registros OBSOLETOS (Daniel, 2026-11-26): un registro (de los de siempre o de los que agregó el cliente) que ya no se usa pasa al apartado «Obsoletos» del menú: sus datos y sus cargas se conservan, ya no recibe cargas y se puede sacar de ahí.
 db.exec(`
@@ -6116,6 +6139,47 @@ function setRegistryColorMeaning({ clientId, forTestAccount, registryKey, owner,
             .run(clientId, lane, registryKey, Number(owner) || 0, color, meaning || '', String(by || '').slice(0, 160));
     }
     return before;
+}
+// ---- Reglas de color automático (Daniel, 2026-12-10) ----
+const colorRuleOf = (r) => {
+    const parse = (text) => { try { return text ? JSON.parse(text) : null; } catch { return null; } };
+    return { id: r.id, owner: r.owner, pos: r.position, col: r.colRef, op: r.op, a: parse(r.opA), b: parse(r.opB), target: r.target, color: r.color, meaning: r.meaning };
+};
+// Lo que ve una persona: las reglas de todos (owner 0) y las suyas, cada grupo en su orden: { mine: [regla], all: [regla] } (ver public/RegRules.js).
+function listRegistryColorRules(clientId, forTestAccount, registryKey, userId) {
+    const out = { mine: [], all: [] };
+    const me = Number(userId) || 0;
+    db.prepare('SELECT id, owner_user_id AS owner, position, col_ref AS colRef, op, op_a AS opA, op_b AS opB, target, color, meaning FROM manual_registry_color_rules WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id IN (0, ?) ORDER BY position, id')
+        .all(clientId, forTestAccount ? 1 : 0, registryKey, me).forEach((r) => { const rule = colorRuleOf(r); if (r.owner === 0) out.all.push(rule); else if (r.owner === me) out.mine.push(rule); });
+    return out;
+}
+// UNA regla por su número (sin importar de quién es: quien llama decide si le toca); null si no existe en ese registro.
+function getRegistryColorRule(clientId, forTestAccount, registryKey, id) {
+    const r = db.prepare('SELECT id, owner_user_id AS owner, position, col_ref AS colRef, op, op_a AS opA, op_b AS opB, target, color, meaning FROM manual_registry_color_rules WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND id = ?')
+        .get(clientId, forTestAccount ? 1 : 0, registryKey, Number(id) || 0);
+    return r ? colorRuleOf(r) : null;
+}
+function countRegistryColorRules(clientId, forTestAccount, registryKey, owner) {
+    return db.prepare('SELECT COUNT(*) AS n FROM manual_registry_color_rules WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id = ?').get(clientId, forTestAccount ? 1 : 0, registryKey, Number(owner) || 0).n;
+}
+// Agrega una regla al final de su grupo; devuelve su número.
+function addRegistryColorRule({ clientId, forTestAccount, registryKey, owner, rule, by }) {
+    const lane = forTestAccount ? 1 : 0;
+    const last = db.prepare('SELECT COALESCE(MAX(position), 0) AS p FROM manual_registry_color_rules WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id = ?').get(clientId, lane, registryKey, Number(owner) || 0).p;
+    return Number(db.prepare("INSERT INTO manual_registry_color_rules (client_id, is_test_data, registry_key, owner_user_id, position, col_ref, op, op_a, op_b, target, color, meaning, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))")
+        .run(clientId, lane, registryKey, Number(owner) || 0, last + 1, rule.col, rule.op, rule.a ? JSON.stringify(rule.a) : '', rule.b ? JSON.stringify(rule.b) : '', rule.target, rule.color, rule.meaning || '', String(by || '').slice(0, 160)).lastInsertRowid);
+}
+function updateRegistryColorRule({ clientId, forTestAccount, registryKey, id, rule, by }) {
+    return db.prepare("UPDATE manual_registry_color_rules SET col_ref = ?, op = ?, op_a = ?, op_b = ?, target = ?, color = ?, meaning = ?, updated_by = ?, updated_at = datetime('now') WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND id = ?")
+        .run(rule.col, rule.op, rule.a ? JSON.stringify(rule.a) : '', rule.b ? JSON.stringify(rule.b) : '', rule.target, rule.color, rule.meaning || '', String(by || '').slice(0, 160), clientId, forTestAccount ? 1 : 0, registryKey, Number(id) || 0).changes > 0;
+}
+function deleteRegistryColorRule(clientId, forTestAccount, registryKey, id) {
+    return db.prepare('DELETE FROM manual_registry_color_rules WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND id = ?').run(clientId, forTestAccount ? 1 : 0, registryKey, Number(id) || 0).changes > 0;
+}
+// Pone en ese orden las reglas de UN grupo (ids = todos sus números, en el orden nuevo).
+function reorderRegistryColorRules({ clientId, forTestAccount, registryKey, owner, ids, by }) {
+    const stmt = db.prepare("UPDATE manual_registry_color_rules SET position = ?, updated_by = ?, updated_at = datetime('now') WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id = ? AND id = ?");
+    db.transaction(() => { ids.forEach((id, i) => stmt.run(i + 1, String(by || '').slice(0, 160), clientId, forTestAccount ? 1 : 0, registryKey, Number(owner) || 0, Number(id) || 0)); })();
 }
 // Los colores que «todos» le pusieron a UN renglón (el reloj de su Registro de cambios), del más nuevo al más viejo.
 function listRegistryRowColorEvents(clientId, tableKey, rowRef) {
@@ -26742,7 +26806,7 @@ module.exports = {
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
-    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
+    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryColorRules, getRegistryColorRule, countRegistryColorRules, addRegistryColorRule, updateRegistryColorRule, deleteRegistryColorRule, reorderRegistryColorRules, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
     posSaleLocalTime,

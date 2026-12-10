@@ -8705,6 +8705,12 @@ const regColorRoute = (handler) => (req, res) => {
 };
 app.put('/api/business/manual-registries/:key/colors', requireAuth, regColorRoute((req, res, registry) => flexApi.colorsSetRoute(req, res, registry)));
 app.put('/api/business/manual-registries/:key/colors/legend', requireAuth, regColorRoute((req, res, registry) => flexApi.colorsLegendRoute(req, res, registry)));
+// Color AUTOMÁTICO por regla (Daniel, 2026-12-10): alta, cambio, quita y orden de las reglas, y cuántos renglones cumple cada una. «Todos» pide la hoja «Dar color para todos» (la guardia está en flexRegistryApi.js).
+app.post('/api/business/manual-registries/:key/colors/rules', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRuleAddRoute(req, res, registry)));
+app.put('/api/business/manual-registries/:key/colors/rules/:id', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRuleEditRoute(req, res, registry)));
+app.delete('/api/business/manual-registries/:key/colors/rules/:id', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRuleDeleteRoute(req, res, registry)));
+app.put('/api/business/manual-registries/:key/colors/rules-order', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRulesOrderRoute(req, res, registry)));
+app.post('/api/business/manual-registries/:key/colors/rules-count', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRulesCountRoute(req, res, registry)));
 // «Filtrar por color» (Daniel, 2026-12-10): qué colores ve quien pregunta y en cuántos renglones; el filtro en sí viaja en cf (data, values, totals y export). Leer es de quien ve el registro.
 app.get('/api/business/manual-registries/:key/colors/used', requireAuth, regColorRoute((req, res, registry) => flexApi.colorsUsedRoute(req, res, registry)));
 app.get('/api/business/manual-registries/:key/loads', requireAuth, (req, res) => {

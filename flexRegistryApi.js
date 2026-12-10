@@ -12,6 +12,7 @@ const totalsCalc = require('./public/TotalsCalc.js');
 const manualReg = require('./manualRegistries');
 const flexLinks = require('./flexLinks'); // «Traer columnas de otros registros» (Daniel, 2026-12-10, Registros pieza 2)
 const RegColors = require('./public/RegColors.js'); // Color de celda, renglón y columna (Daniel, 2026-12-10, Registros pieza 3)
+const RegRules = require('./public/RegRules.js'); // Color AUTOMÁTICO por regla (Daniel, 2026-12-10): el mismo evaluador que usa la pantalla
 const FlexTypes = require('./public/FlexTypes.js'); // «Tipo de dato» de cada columna: cómo se lee (Daniel, 2026-12-03)
 
 const PAGE = 2000;
@@ -25,6 +26,7 @@ const MESSAGES = {
     KEY_LOCKED: 'La llave de un renglón no se cambia: agrega uno nuevo y da de baja el anterior.', BAD_NUMBER: 'Ese valor no es un número.', VALUE_CLEAR: 'Una columna de número no se puede dejar vacía.', CELL_TOO_LONG: 'Un dato es demasiado largo (máximo 500 letras).',
     BAD_BODY: 'Los datos del renglón no son válidos.', MANUAL_NOT_LAST: 'No se puede: ese renglón tiene un cambio más reciente. Anula primero el último.', MANUAL_ERROR: 'No se pudo guardar. No se cambió nada.', LOAD_MANUAL: 'Una captura a mano no se vuelve a considerar ni se eliminan sus datos: se anula o se captura de nuevo.',
     REG_COLOR_FORBIDDEN: 'No tienes permiso para dar color para todos: puedes dar color solo para ti.', COLOR_BAD: 'El color o lo que quieres colorear no es válido.', COLOR_LIMIT: 'Ya hay demasiados colores puestos en este registro: quita algunos.', COLOR_CUSTOM_LIMIT: 'Ya tienes demasiados colores propios: quita alguno.',
+    COLOR_RULE_BAD: 'La regla de color no es válida.', COLOR_RULE_COLUMN: 'Esa columna ya no existe.', COLOR_RULE_VALUE: 'El valor de la condición no es válido.', COLOR_RULE_LIMIT: 'Ya hay demasiadas reglas de color en este registro (máximo 20 tuyas y 20 de todos).', COLOR_RULE_NOT_FOUND: 'Esa regla ya no existe. Actualiza la pantalla.',
     REG_LINK_FORBIDDEN: 'No tienes permiso para traer columnas de otros registros.', REG_LINK_READONLY: 'Una columna traída de otro registro es de solo lectura: se cambia en su registro de origen.', LINK_ORIGIN: 'Ese registro no existe o no tienes permiso para verlo.',
     LINK_BAD: 'La unión o las columnas elegidas no son válidas.', LINK_NO_COLS: 'Marca al menos una columna para traer.', LINK_LIMIT: 'Ya hay demasiadas columnas traídas en este registro.', LINK_NOT_FOUND: 'Ese vínculo ya no existe. Actualiza la pantalla.',
     LINK_ALREADY: 'Esas columnas ya están traídas con esa unión.', LINK_NOT_LAST: 'No se puede: hay un cambio de columnas más reciente. Anula primero el último.', LINK_ERROR: 'No se pudo leer el registro de origen. No se cambió nada.',
@@ -67,26 +69,35 @@ module.exports = function createFlexApi(deps) {
         }
         return { filter: { want, none, idx } };
     }
-    // Los colores que quien mira ve en las columnas elegidas (idx = una columna; null = todas): colorsAt(rid) = los colores distintos de ese renglón; painted = hay colores de celda o de renglón (si no, todos los renglones llevan lo mismo)
-    function colorScope(req, registry, columns, idx) {
+    // Lo que pinta este registro para quien mira (Daniel, 2026-12-10): lo que puso a mano (suyo y de todos) y las REGLAS de color automático (public/RegRules.js), ya compiladas contra las columnas de la consulta; el mismo resolver
+    // (public/RegColors.js) que usa la pantalla. «hoy» de las fechas es el de quien mira (tz = minutos que su hora va detrás de UTC).
+    function colorPack(req, registry, columns, tz) {
         const { clientId, isTestAccount } = req.user;
-        const set = db.listRegistryColors(clientId, isTestAccount, registry.key, req.user.sub);
-        const res = RegColors.resolver(set);
+        const manual = db.listRegistryColors(clientId, isTestAccount, registry.key, req.user.sub);
+        const raw = db.listRegistryColorRules(clientId, isTestAccount, registry.key, req.user.sub);
+        const compiled = RegRules.compile(raw, columns, { today: RegRules.todayOf(tz) });
+        return { manual, raw, compiled, res: RegColors.resolver(manual, compiled) };
+    }
+    // Los colores que quien mira ve en las columnas elegidas (idx = una columna; null = todas): colorsAt(rid, get) = los colores distintos de ese renglón (get = sus valores); painted = hay colores de celda o de renglón o reglas (si no, todos los renglones llevan lo mismo)
+    function colorScope(pack, columns, idx) {
+        const { manual, compiled, res } = pack;
         const sids = (idx === null ? columns.map((c) => c.sid) : [columns[idx].sid]).filter(Boolean);
         const base = new Set();
         sids.forEach((sid) => { const h = res.col(sid); if (h) base.add(h); });
-        const painted = [set.mine, set.all].some((s) => s.cells.length || s.rows.length);
-        const colorsAt = (rid) => {
-            if (!painted || (!res.row(rid) && !res.hasCells(rid))) return base;
+        const hasRules = compiled.list.length > 0;
+        const painted = hasRules || [manual.mine, manual.all].some((s) => s.cells.length || s.rows.length);
+        const colorsAt = (rid, get) => {
+            if (!painted || (!hasRules && !res.row(rid) && !res.hasCells(rid))) return base;
+            const info = res.forRow(rid, get);
             const out = new Set();
-            for (const sid of sids) { const h = res.at(rid, sid); if (h) out.add(h); }
+            for (const sid of sids) { const h = info.at(sid); if (h) out.add(h); }
             return out;
         };
         return { painted, base, colorsAt };
     }
-    function colorTest(req, registry, columns, f) {
-        const scope = colorScope(req, registry, columns, f.idx);
-        return { test: (rid) => { const s = scope.colorsAt(rid); if (f.none && !s.size) return true; for (const h of s) if (f.want.has(h)) return true; return false; } };
+    function colorTest(pack, columns, f) {
+        const scope = colorScope(pack, columns, f.idx);
+        return { test: (rid, get) => { const s = scope.colorsAt(rid, get); if (f.none && !s.size) return true; for (const h of s) if (f.want.has(h)) return true; return false; } };
     }
     // ---- lo que se ve: las columnas y los renglones de lo vigente ------------------------------------------------------------------------------------------------
     // Devuelve el contexto de una consulta: columnas, cargas, filtro. tz = minutos que la hora de quien mira va detrás de UTC (Date.getTimezoneOffset()).
@@ -117,6 +128,8 @@ module.exports = function createFlexApi(deps) {
         if (parsed.error) return { error: parsed.error };
         const colored = parseColorFilter(query.cf, built.columns);
         if (colored.error) return { error: colored.error };
+        // con filtro por color (o si la ruta lo pide: opts.rules) se arman los colores de quien mira, con sus reglas; ruleUsed = las columnas que las reglas leen
+        const pack = colored.filter || opts.rules ? colorPack(req, registry, built.columns, tz) : null;
         // las capturas a mano no traen columnas: si ya no queda ninguna carga de Excel que las defina (se anularon), no hay tabla que mostrar (al volver a considerar el Excel todo regresa)
         const rolesAll = loads.filter((l) => l.config.mode === 'roles');
         const rolesLoads = rolesAll.some((l) => !l.config.manual) ? rolesAll : [];
@@ -128,7 +141,7 @@ module.exports = function createFlexApi(deps) {
         if (cargaCond) scopeAsis = asisLoads.filter((l) => cargaCond.set.has(built.labels.get(l.id)));
         const text = String(query.text || '').trim().slice(0, 200);
         const textTest = text && SearchSyntax.ready('contains', text) ? SearchSyntax.compile('contains', text) : null;
-        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, colorFilter: colored.filter ? colorTest(req, registry, built.columns, colored.filter) : null, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null, linkAt, linkInfo };
+        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, colorFilter: colored.filter ? colorTest(pack, built.columns, colored.filter) : null, colorPack: pack, ruleUsed: pack ? pack.compiled.used : null, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null, linkAt, linkInfo };
     }
     // Recorre los renglones que cumplen el filtro: los que tienen llave (en el orden en que se agregaron) y luego los de las cargas «tal cual» elegidas. onMatch(get, meta) con get(columna) → texto, número o null;
     // meta.rid dice de qué renglón es: «r:<número>» el que tiene llave, «a:<carga>:<posición>» el de una carga «tal cual» (el registro de cambios de cada renglón lo usa).
@@ -145,7 +158,7 @@ module.exports = function createFlexApi(deps) {
         // renglones con llave
         if (loadIds.length) {
             const valueMaps = new Map(); // solo las columnas de valor que el filtro usa se leen enteras; las demás se leen por tandas
-            const needCols = new Set(filter ? filter.conds.map((c) => c.idx).filter((i) => columns[i].kind === 'value') : []);
+            const needCols = new Set((filter ? filter.conds.map((c) => c.idx) : []).concat(ctx.ruleUsed ? [...ctx.ruleUsed] : []).filter((i) => columns[i] && columns[i].kind === 'value'));
             needCols.forEach((i) => valueMaps.set(i, db.flexColumnMap(columns[i].srcKey, loadIds)));
             let afterId = 0;
             for (;;) {
@@ -165,10 +178,10 @@ module.exports = function createFlexApi(deps) {
                         }
                         return null;
                     };
-                    if (ctx.colorFilter && !ctx.colorFilter.test(`r:${r.id}`)) continue;
                     const get = linked(typed(rawGet));
                     if (filter && !filter.matches(get)) continue;
                     if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
+                    if (ctx.colorFilter && !ctx.colorFilter.test(`r:${r.id}`, get)) continue; // el color (con las reglas) se lee de los valores ya leídos del renglón
                     if (onMatch(get, { rid: `r:${r.id}` }) === false) return;
                 }
             }
@@ -185,10 +198,10 @@ module.exports = function createFlexApi(deps) {
                 const cells = new Array(columns.length).fill(null);
                 map.forEach((ci, k) => { if (ci !== undefined) cells[ci] = row[k] === undefined ? null : row[k]; });
                 if (ctx.cargaIdx >= 0) cells[ctx.cargaIdx] = label;
-                if (ctx.colorFilter && !ctx.colorFilter.test(`a:${load.id}:${at}`)) continue;
                 const get = linked(typed((i) => cells[i]));
                 if (filter && !filter.matches(get)) continue;
                 if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
+                if (ctx.colorFilter && !ctx.colorFilter.test(`a:${load.id}:${at}`, get)) continue;
                 if (onMatch(get, { rid: `a:${load.id}:${at}` }) === false) return;
             }
         }
@@ -267,7 +280,7 @@ module.exports = function createFlexApi(deps) {
         res.json(out);
     }
     async function exportRoute(req, res, registry) {
-        const ctx = context(req, registry, req.query || {}, { links: true });
+        const ctx = context(req, registry, req.query || {}, { links: true, rules: req.query.format === 'xlsx' });
         if (ctx.error) return fail(res, 400, ctx.error);
         const format = req.query.format === 'xlsx' ? 'xlsx' : 'csv';
         const base = String(req.query.file || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || `Registro-${registry.key}`;
@@ -311,8 +324,9 @@ module.exports = function createFlexApi(deps) {
             const batches = [];
             let current = [];
             // con colores puestos (los de todos y los de quien descarga), cada renglón de la hoja lleva el suyo (rid) para pintar el relleno; el CSV no lleva color
-            const paint = format === 'xlsx' ? paintOf(req, registry) : null;
-            scan(ctx, (get, meta) => { const r = exportRow(get); if (paint) r.rid = meta ? meta.rid : ''; current.push(r); if (current.length >= PAGE) { batches.push(current); current = []; } return true; });
+            // el relleno de cada celda se resuelve AQUÍ con los valores del renglón (las reglas los necesitan) y viaja en r.hex, uno por columna que se baja
+            const paint = format === 'xlsx' ? paintOf(req, registry, ctx) : null;
+            scan(ctx, (get, meta) => { const r = exportRow(get); if (paint) { const info = paint.forRow(meta ? meta.rid : '', get); r.hex = csvCols.map((c) => (c.sid ? info.at(c.sid) : null)); } current.push(r); if (current.length >= PAGE) { batches.push(current); current = []; } return true; });
             if (current.length) batches.push(current);
             if (format === 'csv') {
                 const csv = (v) => { const text = String(v ?? ''); return text.includes(csvOpt.sep) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
@@ -331,7 +345,7 @@ module.exports = function createFlexApi(deps) {
                 const lastLoad = ctx.loads.length ? ctx.loads[ctx.loads.length - 1] : null;
                 if (chosenPreset && chosenPreset.brand && deps.brandReady) await deps.brandReady(ctx.clientId); // el logo ya convertido (SVG, WebP, GIF…)
                 await flexExcel.writeWorkbook({
-                    stream: res, batches, columns: columnsOut, format: downloadPresets.flexFormatFor(chosenPreset, saved && saved.format), decOverride, totals, paint: paint ? { res: paint, sids: columnsOut.map((c) => c.sid) } : null,
+                    stream: res, batches, columns: columnsOut, format: downloadPresets.flexFormatFor(chosenPreset, saved && saved.format), decOverride, totals, paint: !!paint,
                     meta: { brand: chosenPreset && chosenPreset.brand && deps.exportBrandFor ? deps.exportBrandFor(ctx.clientId, { kind: ctx.lang === 'en' ? 'Record set' : 'Registro', docTitle: chosenPreset.title || registry.name || registry.key }) : null, lang: ctx.lang, tz: ctx.tz, registryName: registry.name || registry.key, by: changedByLabel(req), lastLoad: lastLoad ? { fileName: lastLoad.fileName, loadedBy: lastLoad.loadedBy, createdAt: lastLoad.createdAt } : null, searchText: String(req.query.text || '').trim().slice(0, 100), hasColumnFilters: !!req.query.cf, totalColumns: ctx.columns.length },
                 });
             }
@@ -1226,23 +1240,23 @@ module.exports = function createFlexApi(deps) {
     function colorsOf(req, registry) {
         const { clientId, isTestAccount } = req.user;
         const me = req.user.sub;
-        return { ...db.listRegistryColors(clientId, isTestAccount, registry.key, me), legend: db.listRegistryColorLegend(clientId, isTestAccount, registry.key, me), max: RegColors.LIMITS.perScope, maxCustom: RegColors.LIMITS.customColors };
+        // rules: las reglas de color automático que ve quien mira ({ mine, all }); la pantalla las evalúa con public/RegRules.js
+        return { ...db.listRegistryColors(clientId, isTestAccount, registry.key, me), legend: db.listRegistryColorLegend(clientId, isTestAccount, registry.key, me), rules: db.listRegistryColorRules(clientId, isTestAccount, registry.key, me), max: RegColors.LIMITS.perScope, maxCustom: RegColors.LIMITS.customColors, maxRules: RegRules.LIMITS.perScope };
     }
-    // los colores que se pintan en el Excel: lo de todos y lo de quien descarga (null = no hay ninguno)
-    function paintOf(req, registry) {
-        const { clientId, isTestAccount } = req.user;
-        const made = RegColors.resolver(db.listRegistryColors(clientId, isTestAccount, registry.key, req.user.sub));
-        return made.any ? made : null;
+    // los colores que se pintan en el Excel: lo de todos y lo de quien descarga, con las reglas (null = no hay ninguno); ctx.colorPack ya los trae
+    function paintOf(req, registry, ctx) {
+        const pack = ctx.colorPack || colorPack(req, registry, ctx.columns, ctx.tz);
+        return pack.res.any ? pack.res : null;
     }
     // Los colores EN USO que ve quien pregunta y en cuántos renglones (de todo el registro, sin los filtros de la pantalla): para elegir qué colores filtrar. ?col=<sid> cuenta solo esa columna.
     // { total, none (renglones sin color), colors: [{ color, rows }] }; sin colores de celda ni de renglón no se recorren los renglones: todos llevan los de las columnas.
     function colorsUsedRoute(req, res, registry) {
-        const ctx = context(req, registry, { lang: req.query.lang, tz: req.query.tz }, { links: true });
+        const ctx = context(req, registry, { lang: req.query.lang, tz: req.query.tz }, { links: true, rules: true });
         if (ctx.error) return fail(res, 400, ctx.error);
         const sid = String(req.query.col || '');
         let idx = null;
         if (sid) { idx = ctx.columns.findIndex((c) => c.sid === sid); if (idx < 0) return fail(res, 400, 'BAD_COLUMN'); }
-        const scope = colorScope(req, registry, ctx.columns, idx);
+        const scope = colorScope(ctx.colorPack, ctx.columns, idx);
         const counts = new Map();
         let none = 0;
         let total = 0;
@@ -1253,7 +1267,7 @@ module.exports = function createFlexApi(deps) {
             if (!scope.base.size) none = total;
         } else {
             scan(ctx, (get, meta) => {
-                const s = scope.colorsAt(meta ? meta.rid : '');
+                const s = scope.colorsAt(meta ? meta.rid : '', get);
                 total += 1;
                 if (!s.size) none += 1;
                 s.forEach((h) => counts.set(h, (counts.get(h) || 0) + 1));
@@ -1336,5 +1350,120 @@ module.exports = function createFlexApi(deps) {
         res.set('Cache-Control', 'no-store');
         res.json({ ok: true, legend: db.listRegistryColorLegend(clientId, isTestAccount, registry.key, req.user.sub) });
     }
-    return { colorsSetRoute, colorsLegendRoute, colorsUsedRoute, linksListRoute, linksOriginRoute, linksPreviewRoute, linksAddRoute, linksSetRoute, linksRemoveRoute, manualRowRoute, manualAddRoute, manualEditRoute, manualBajaRoute, manualAnnulRoute, rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
+    // ---- Color AUTOMÁTICO por regla (Daniel, 2026-12-10, «Color automático por regla»: «Sí a las recomendaciones») ----
+    // Una regla pinta una celda (la de la columna que evalúa) o todo el renglón cuando se cumple su condición (public/RegRules.js). «Solo para mí» (scope 'me') es de quien la hizo; «Para todos» (scope 'all') pide la misma hoja que el color
+    // a mano para todos (colRegColorTodosAuth) y deja su rastro en el Registro de cambios (alta, cambio, quita y orden). Hasta 20 por grupo. Las personales de otra persona nunca se mandan ni se pueden tocar (para ella no existen: 404).
+    // El color NO se guarda en los renglones: se calcula al ver, al filtrar por color y al bajar el Excel con el mismo evaluador.
+    const ruleLabels = (columns) => { const m = new Map(columns.map((c) => [c.sid, c.label || c.name || c.sid])); return (sid) => m.get(sid) || sid; };
+    const rulesOf = (req, registry) => db.listRegistryColorRules(req.user.clientId, req.user.isTestAccount, registry.key, req.user.sub);
+    function logRule(req, registry, columns, before, after) {
+        const labelOf = ruleLabels(columns);
+        const lang = langOf(req);
+        const was = before ? RegRules.describe(before, labelOf, lang) : '';
+        const now = after ? RegRules.describe(after, labelOf, lang) : '';
+        if (was === now) return;
+        const rule = after || before;
+        const reg = registry.name || registry.key;
+        logTableChange({ clientId: req.user.clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${reg} · ${labelOf(rule.col)}`, action: 'update', fieldKey: 'main.regColorRegla', oldValue: was, newValue: now, changedBy: changedByLabel(req), colKey: rule.col });
+        notifyButtonAction(req, REG_TABLE, 'colorAll', reg);
+    }
+    // la regla del :id si quien llama la puede tocar; si no, ya respondió y devuelve null
+    function ruleFor(req, res, registry) {
+        const id = Number(req.params.id);
+        const found = Number.isInteger(id) && id > 0 ? db.getRegistryColorRule(req.user.clientId, req.user.isTestAccount, registry.key, id) : null;
+        const me = Number(req.user.sub) || 0;
+        if (!found || (found.owner !== 0 && found.owner !== me)) { fail(res, 404, 'COLOR_RULE_NOT_FOUND'); return null; }
+        if (found.owner === 0 && !regAbilities(req).canColorAll) { fail(res, 403, 'REG_COLOR_FORBIDDEN'); return null; }
+        return found;
+    }
+    const ruleBody = (req) => (req.body && typeof req.body === 'object' ? req.body : {});
+    function colorRuleAddRoute(req, res, registry) {
+        const b = ruleBody(req);
+        const scope = RegColors.SCOPES.includes(b.scope) ? b.scope : null;
+        if (!scope) return fail(res, 400, 'COLOR_RULE_BAD');
+        if (scope === 'all' && !regAbilities(req).canColorAll) return fail(res, 403, 'REG_COLOR_FORBIDDEN');
+        const ctx = context(req, registry, { lang: langOf(req), tz: b.tz }, { links: true });
+        if (ctx.error) return fail(res, 400, ctx.error);
+        const cleaned = RegRules.clean(b, ctx.columns);
+        if (cleaned.error) return fail(res, 400, cleaned.error);
+        const { clientId, isTestAccount } = req.user;
+        const owner = scope === 'all' ? 0 : Number(req.user.sub) || 0;
+        if (db.countRegistryColorRules(clientId, isTestAccount, registry.key, owner) >= RegRules.LIMITS.perScope) return fail(res, 409, 'COLOR_RULE_LIMIT');
+        const id = db.addRegistryColorRule({ clientId, forTestAccount: isTestAccount, registryKey: registry.key, owner, rule: cleaned.rule, by: changedByLabel(req) });
+        if (scope === 'all') logRule(req, registry, ctx.columns, null, cleaned.rule);
+        res.set('Cache-Control', 'no-store');
+        res.json({ ok: true, id, rules: rulesOf(req, registry) });
+    }
+    function colorRuleEditRoute(req, res, registry) {
+        const found = ruleFor(req, res, registry);
+        if (!found) return undefined;
+        const b = ruleBody(req);
+        const ctx = context(req, registry, { lang: langOf(req), tz: b.tz }, { links: true });
+        if (ctx.error) return fail(res, 400, ctx.error);
+        const cleaned = RegRules.clean(b, ctx.columns);
+        if (cleaned.error) return fail(res, 400, cleaned.error);
+        const { clientId, isTestAccount } = req.user;
+        db.updateRegistryColorRule({ clientId, forTestAccount: isTestAccount, registryKey: registry.key, id: found.id, rule: cleaned.rule, by: changedByLabel(req) });
+        if (found.owner === 0) logRule(req, registry, ctx.columns, found, cleaned.rule);
+        res.set('Cache-Control', 'no-store');
+        return res.json({ ok: true, id: found.id, rules: rulesOf(req, registry) });
+    }
+    function colorRuleDeleteRoute(req, res, registry) {
+        const found = ruleFor(req, res, registry);
+        if (!found) return undefined;
+        const { clientId, isTestAccount } = req.user;
+        db.deleteRegistryColorRule(clientId, isTestAccount, registry.key, found.id);
+        if (found.owner === 0) { const ctx = context(req, registry, { lang: langOf(req) }, { links: true }); logRule(req, registry, ctx.error ? [] : ctx.columns, found, null); }
+        res.set('Cache-Control', 'no-store');
+        return res.json({ ok: true, rules: rulesOf(req, registry) });
+    }
+    // ids = TODOS los números de las reglas de ese grupo, en el orden nuevo
+    function colorRulesOrderRoute(req, res, registry) {
+        const b = ruleBody(req);
+        const scope = RegColors.SCOPES.includes(b.scope) ? b.scope : null;
+        const ids = Array.isArray(b.ids) ? b.ids.map(Number) : null;
+        if (!scope || !ids || ids.some((n) => !Number.isInteger(n) || n <= 0)) return fail(res, 400, 'COLOR_RULE_BAD');
+        if (scope === 'all' && !regAbilities(req).canColorAll) return fail(res, 403, 'REG_COLOR_FORBIDDEN');
+        const current = rulesOf(req, registry)[scope === 'all' ? 'all' : 'mine'];
+        if (ids.length !== current.length || new Set(ids).size !== ids.length || current.some((r) => !ids.includes(r.id))) return fail(res, 409, 'COLOR_RULE_NOT_FOUND');
+        const { clientId, isTestAccount } = req.user;
+        if (!ids.every((id, i) => current[i].id === id)) {
+            db.reorderRegistryColorRules({ clientId, forTestAccount: isTestAccount, registryKey: registry.key, owner: scope === 'all' ? 0 : Number(req.user.sub) || 0, ids, by: changedByLabel(req) });
+            if (scope === 'all') {
+                const ctx = context(req, registry, { lang: langOf(req) }, { links: true });
+                const labelOf = ruleLabels(ctx.error ? [] : ctx.columns);
+                const lang = langOf(req);
+                const list = (rules) => rules.map((r, i) => `${i + 1}) ${RegRules.describe(r, labelOf, lang)}`).join(' | ').slice(0, 900);
+                const byId = new Map(current.map((r) => [r.id, r]));
+                const reg = registry.name || registry.key;
+                logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: reg, action: 'update', fieldKey: 'main.regColorReglaOrden', oldValue: list(current), newValue: list(ids.map((id) => byId.get(id))), changedBy: changedByLabel(req) });
+                notifyButtonAction(req, REG_TABLE, 'colorAll', reg);
+            }
+        }
+        res.set('Cache-Control', 'no-store');
+        return res.json({ ok: true, rules: rulesOf(req, registry) });
+    }
+    // Cuántos renglones cumple cada regla que quien pregunta ve (cada una por su cuenta, sin importar cuál gana), de TODO el registro; con draft, también cuántos cumpliría una regla sin guardar (la vista previa del editor).
+    // { total, counts: { <id>: n }, draft: n | null, broken: [ids de reglas cuya columna ya no existe] }
+    function colorRulesCountRoute(req, res, registry) {
+        const b = ruleBody(req);
+        const ctx = context(req, registry, { lang: langOf(req), tz: b.tz }, { links: true, rules: true });
+        if (ctx.error) return fail(res, 400, ctx.error);
+        let draftBuilt = null;
+        if (b.draft && typeof b.draft === 'object') {
+            const cleaned = RegRules.clean(b.draft, ctx.columns);
+            if (cleaned.error) return fail(res, 400, cleaned.error);
+            draftBuilt = RegRules.compile({ mine: [{ id: 'draft', ...cleaned.rule }], all: [] }, ctx.columns, { today: RegRules.todayOf(ctx.tz) });
+            draftBuilt.used.forEach((i) => ctx.ruleUsed.add(i)); // las columnas de la regla nueva también se leen
+        }
+        const list = ctx.colorPack.compiled.list.concat(draftBuilt ? draftBuilt.list : []);
+        const counts = new Map(list.map((r) => [r.id, 0]));
+        let total = 0;
+        scan(ctx, (get) => { total += 1; for (const r of list) if (r.test(get)) counts.set(r.id, counts.get(r.id) + 1); return true; });
+        const draft = draftBuilt ? (counts.get('draft') || 0) : null;
+        counts.delete('draft');
+        res.set('Cache-Control', 'no-store');
+        res.json({ total, counts: Object.fromEntries(counts), draft, broken: [...ctx.colorPack.compiled.broken] });
+    }
+    return { colorRuleAddRoute, colorRuleEditRoute, colorRuleDeleteRoute, colorRulesOrderRoute, colorRulesCountRoute, colorsSetRoute, colorsLegendRoute, colorsUsedRoute, linksListRoute, linksOriginRoute, linksPreviewRoute, linksAddRoute, linksSetRoute, linksRemoveRoute, manualRowRoute, manualAddRoute, manualEditRoute, manualBajaRoute, manualAnnulRoute, rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

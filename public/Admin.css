@@ -13741,3 +13741,33 @@ table.reg-color-legend td input[type="text"]{ width: 100%; min-width: 7rem; }
     .reg-cf-select{ font-size: 16px; min-height: 2.75rem; } /* 16 px: el iPhone no acerca la pantalla al elegir */
     .reg-cf-list{ max-height: none; overflow: visible; } /* en celular se mueve todo el panel, no una lista dentro de otra */
 }
+
+/* «Por regla» (Daniel, 2026-12-10, Registros: «Color automático por regla»): la pestaña del panel de color, la lista de reglas y la ventana donde se arma una. */
+.reg-color-panel[hidden]{ display: none; } /* con una ventana encima (significados, regla), el panel espera detrás: display:flex le ganaba al atributo hidden */
+.reg-color-panel.is-rules{ width: 26rem; }
+.reg-rule-tabs{ margin-bottom: 0.1rem; }
+.reg-rule-wrap{ display: flex; flex-direction: column; gap: 0.5rem; }
+.reg-rule-sec{ display: flex; flex-direction: column; gap: 0.25rem; }
+.reg-rule-sec-title{ font-size: 0.78rem; }
+.reg-rule-none{ margin: 0; font-size: 0.74rem; color: var(--color-text-secondary, #6b7280); }
+.reg-rule-list{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.reg-rule{ display: flex; align-items: flex-start; gap: 0.45rem; padding: 0.35rem 0.4rem; border: 1px solid var(--color-border); border-radius: 0.55rem; background: var(--color-surface); }
+.reg-rule.is-broken{ border-style: dashed; opacity: 0.85; }
+.reg-rule-pos{ flex: none; min-width: 1.2rem; height: 1.2rem; border-radius: 999px; background: color-mix(in srgb, var(--color-border) 70%, transparent); font-size: 0.68rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; margin-top: 0.1rem; }
+.reg-rule .reg-color-swatch.is-static{ margin-top: 0.1rem; }
+.reg-rule-text{ flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 0.05rem; font-size: 0.8rem; overflow-wrap: anywhere; }
+.reg-rule-text small{ font-size: 0.7rem; color: var(--color-text-secondary, #6b7280); }
+.reg-rule-text small.reg-rule-warn{ color: var(--color-warning-text, #b45309); font-weight: 600; }
+.reg-rule-tools{ flex: none; display: inline-flex; gap: 0.1rem; }
+.reg-rule-tools .admin-icon-btn:disabled{ opacity: 0.4; cursor: not-allowed; }
+.reg-rule-add{ align-self: flex-start; }
+.reg-rule-form{ display: flex; flex-direction: column; gap: 0.55rem; margin: 0.4rem 0; }
+.reg-rule-field{ display: flex; flex-direction: column; gap: 0.2rem; }
+.reg-rule-operand{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.reg-rule-operand .reg-cf-select{ flex: 1 1 8rem; width: auto; }
+.reg-rule-preview{ min-height: 1.1rem; }
+@media (max-width: 640px){
+    .reg-color-panel.is-rules{ width: auto; }
+    .reg-rule-tools .admin-icon-btn{ min-width: 2.5rem; min-height: 2.5rem; }
+    .reg-rule-form .reg-cf-select{ font-size: 16px; min-height: 2.75rem; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+}

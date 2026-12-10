@@ -5,12 +5,15 @@
 // La pantalla (CmRegistrosInformacion.js) le da el contexto con attach(), le pasa los datos con setData() y le avisa cuando dibuja renglones nuevos (paintNew); el icono del panel
 // lo pone el motor de tablas en Diseño (Dashboard.registerCellColor). Los colores de «Todos» pasan por la hoja «Dar color para todos»; sin ella el botón sale bloqueado, con su motivo.
 // «Filtrar por color» (Daniel, 2026-12-10) vive abajo en este mismo archivo: un icono en Búsqueda (Dashboard.registerColorFilter) que filtra los RENGLONES por el color que quien mira ve en sus celdas.
+// «Por regla» (Daniel, 2026-12-10, «Color automático por regla»): segunda pestaña del mismo panel (sin icono nuevo). Reglas «si esta columna cumple esto, pinta la celda o el renglón» (public/RegRules.js); el color no se guarda en los datos,
+// se calcula aquí con los valores de /data y en el servidor (filtro por color, Excel) con el mismo archivo. A igual nivel gana lo pintado a mano; ver RegColors.resolver.
 // ---------------------------------------------------------------------------
 (function () {
     'use strict';
     const RC = window.RegColors;
+    const RR = window.RegRules; // las reglas de color automático (Daniel, 2026-12-10): el mismo evaluador que usa el servidor
     const UI_KEY = 'regColorUi';
-    const COLOR_CODES = ['REG_COLOR_FORBIDDEN', 'COLOR_BAD', 'COLOR_LIMIT', 'COLOR_CUSTOM_LIMIT', 'ROW_NOT_FOUND', 'BAD_COLUMN', 'BAD_ROW', 'REG_COLOR_KIND'];
+    const COLOR_CODES = ['REG_COLOR_FORBIDDEN', 'COLOR_BAD', 'COLOR_LIMIT', 'COLOR_CUSTOM_LIMIT', 'ROW_NOT_FOUND', 'BAD_COLUMN', 'BAD_ROW', 'REG_COLOR_KIND', 'COLOR_RULE_BAD', 'COLOR_RULE_COLUMN', 'COLOR_RULE_VALUE', 'COLOR_RULE_LIMIT', 'COLOR_RULE_NOT_FOUND'];
     let host = null; // lo que da la pantalla (ver attach)
     let colors = null; // los colores del registro: { mine, all, legend } (los manda /data)
     let res = RC.resolver(null);
@@ -21,6 +24,15 @@
     let fpanel = null; // el panel de «Filtrar por color» abierto
     let cols = []; // las columnas de la tabla: [{ sid, label }] (para «dónde buscar»)
     let pick = null; // lo que se eligió en la tabla: { rid, sid, tr, td, rowLabel, colLabel }
+    let tab = 'hand'; // pestaña del panel: 'hand' (a mano) o 'rule' (por regla)
+    let compiled = null; // las reglas ya compiladas contra las columnas (RegRules.compile)
+    let dataRows = []; // los valores de /data (cada renglón, alineado con las columnas): lo que evalúan las reglas
+    let ridIndex = new Map(); // rid → posición en dataRows
+    let dataCols = []; // las columnas de /data
+    let colInfo = new Map(); // sid → { type, num }
+    let ruleTips = new Map(); // color → significado de la primera regla que lo usa (solo para el panel de «Filtrar por color»)
+    let counts = null; // cuántos renglones cumple cada regla (lo cuenta el servidor)
+    let countSeq = 0;
 
     const t = (key, params) => host.t(key, params);
     const readUi = () => { try { const v = JSON.parse(localStorage.getItem(UI_KEY) || 'null'); return { what: RC.TARGETS.includes(v && v.what) ? v.what : 'cell', who: v && v.who === 'all' ? 'all' : 'me' }; } catch { return { what: 'cell', who: 'me' }; } };
@@ -29,8 +41,13 @@
     const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text !== undefined && text !== null) n.textContent = text; return n; };
 
     // ---- lo que se ve en la tabla ------------------------------------------------------------------------------------------------------------------------------
-    function refresh() { res = RC.resolver(colors); tips = RC.meanings(colors && colors.legend); }
-    function setPaint(td, hex) {
+    function refresh() {
+        res = RC.resolver(colors, compiled);
+        tips = RC.meanings(colors && colors.legend);
+        ruleTips = new Map();
+        if (compiled) compiled.list.forEach((r) => { if (r.meaning && !ruleTips.has(r.hex)) ruleTips.set(r.hex, r.meaning); });
+    }
+    function setPaint(td, hex, ruleTip) {
         if (hex) {
             if (td.dataset.paint !== hex) {
                 td.dataset.paint = hex;
@@ -38,7 +55,7 @@
                 td.style.setProperty('--reg-ink', RC.inkFor(hex));
                 td.classList.add('reg-painted');
             }
-            const tip = tips.get(hex);
+            const tip = ruleTip || tips.get(hex); // el significado de la regla que la pintó; si no, el de la leyenda
             if (tip && (!td.title || td.dataset.ptip)) { td.title = tip; td.dataset.ptip = '1'; }
             else if (!tip && td.dataset.ptip) { td.removeAttribute('title'); delete td.dataset.ptip; }
         } else if (td.dataset.paint) {
@@ -49,12 +66,15 @@
             if (td.dataset.ptip) { td.removeAttribute('title'); delete td.dataset.ptip; }
         }
     }
+    // los valores de ese renglón tal como los trae /data (lo que evalúan las reglas); null si no se conoce
+    function rowGetter(rid) { const i = ridIndex.get(rid); const row = i === undefined ? null : dataRows[i]; return row ? (k) => row[k] : null; }
     function paintRow(tr) {
         const rid = tr.dataset.rid || '';
+        const info = rid ? res.forRow(rid, res.hasRules ? rowGetter(rid) : null) : null;
         for (let i = 0; i < tr.cells.length; i += 1) {
             const td = tr.cells[i];
             const sid = td.dataset.col ? sidOfKey.get(td.dataset.col) : null;
-            if (sid) setPaint(td, rid ? res.at(rid, sid) : res.col(sid));
+            if (sid) { if (info) setPaint(td, info.at(sid), info.tipAt(sid)); else setPaint(td, res.col(sid), ''); }
         }
         tr.dataset.pt = '1';
     }
@@ -76,6 +96,13 @@
         sidOfKey = new Map(); labelOfSid = new Map();
         cols = [];
         if (data && Array.isArray(data.columns)) data.columns.forEach((c) => { if (c.sid) { sidOfKey.set(c.key, c.sid); labelOfSid.set(c.sid, c.label || c.name || c.sid); cols.push({ sid: c.sid, label: c.label || c.name || c.sid }); } });
+        dataCols = data && Array.isArray(data.columns) ? data.columns : [];
+        colInfo = new Map(dataCols.filter((c) => c.sid).map((c) => [c.sid, { type: c.type || '', num: !!c.num }]));
+        dataRows = data && Array.isArray(data.rows) ? data.rows : [];
+        ridIndex = new Map();
+        if (data && Array.isArray(data.rowKeys)) data.rowKeys.forEach((rid, i) => { if (rid) ridIndex.set(rid, i); });
+        compileRules();
+        counts = null;
         refresh();
         pick = null;
         if (panel) update();
@@ -172,6 +199,17 @@
         if (!panel) return;
         const box = panel.body;
         box.textContent = '';
+        panel.el.classList.toggle('is-rules', tab === 'rule');
+        const tabs = segmented('tab', [{ value: 'hand', label: t('main.regRuleTabHand'), hint: t('main.regRuleTabHandHint') }, { value: 'rule', label: t('main.regRuleTabRule'), hint: t('main.regRuleTabRuleHint') }], tab, (v) => {
+            tab = v;
+            if (pick && pick.td) pick.td.classList.remove('reg-color-pick');
+            pick = null;
+            update();
+        });
+        tabs.classList.add('reg-rule-tabs');
+        tabs.dataset.helpKey = 'ruleTab';
+        box.appendChild(tabs);
+        if (tab === 'rule') { renderRules(box); return; }
         const canAll = host.canAll();
         const target = el('p', `reg-color-target${pick ? '' : ' is-empty'}`, targetText());
         target.setAttribute('role', 'status');
@@ -305,7 +343,7 @@
         update();
     }
     document.addEventListener('click', (event) => {
-        if (!panel || !host) return;
+        if (!panel || !host || tab === 'rule') return; // en «Por regla» un clic en la tabla no elige nada
         const wrap = host.wrapper();
         if (!wrap || !wrap.contains(event.target)) return;
         if (event.target.closest('button, a, input, select, textarea, [data-reg-hist], .data-table-filter-btn')) return; // un icono o un control no elige
@@ -373,6 +411,258 @@
                     tr.appendChild(td);
                 });
                 tbody.appendChild(tr);
+            });
+        }, () => { if (panel) { panel.el.hidden = false; update(); } });
+    }
+
+    // ---- «Por regla» (Daniel, 2026-12-10, «Color automático por regla») ----------------------------------------------------------------------------------------
+    // Una regla pinta sola la celda (o el renglón) cuando la columna cumple una condición. NO se guarda en los renglones: la pantalla la calcula con public/RegRules.js sobre los valores que ya trae /data (y el servidor con el mismo
+    // archivo para «Filtrar por color» y el Excel). Dos grupos: «Mis reglas» (solo yo) y «Reglas de todos» (hoja «Dar color para todos»); de arriba abajo gana la primera que se cumple.
+    const fmtN = (n) => Number(n).toLocaleString('en-US');
+    const typeOf = (sid) => { const c = colInfo.get(sid); return c ? (c.type || (c.num ? 'number' : '')) : ''; };
+    const ruleLabel = (sid) => labelOfSid.get(sid) || sid;
+    const isBroken = (rule) => !!(compiled && compiled.broken.has(rule.id));
+    function compileRules() {
+        compiled = RR && colors && colors.rules && dataCols.length ? RR.compile(colors.rules, dataCols, { today: RR.todayOf(host.tz()) }) : null;
+    }
+    function recompile() { compileRules(); counts = null; refresh(); paintAll(); }
+    async function ruleCall(method, path, body) {
+        try {
+            const out = await host.send(method, path, body);
+            if (out && out.rules && colors) colors.rules = out.rules;
+            recompile(); update();
+            return out;
+        } catch (err) { host.toast(errorText(err), 'error'); return null; }
+    }
+    // cuántos renglones cumple cada regla (el servidor cuenta todo el registro)
+    function fillCounts() {
+        if (!panel || !counts) return;
+        panel.body.querySelectorAll('.reg-rule-count').forEach((s) => { const n = counts.counts[s.dataset.id]; s.textContent = n === undefined ? '' : t('main.regRuleCount', { n: fmtN(n), total: fmtN(counts.total) }); });
+    }
+    async function loadCounts() {
+        if (!panel) return;
+        if (counts) { fillCounts(); return; }
+        const seq = ++countSeq;
+        try { const out = await host.send('POST', '/colors/rules-count', { tz: host.tz(), lang: host.lang() }); if (!panel || seq !== countSeq) return; counts = out; } catch { return; }
+        fillCounts();
+    }
+    function ruleItem(scope, rule, i, n) {
+        const locked = scope === 'all' && !host.canAll();
+        const why = locked ? t('main.regRuleAllLocked', { name: t('main.colRegColorTodosAuth') }) : '';
+        const li = el('li', `reg-rule${isBroken(rule) ? ' is-broken' : ''}`);
+        li.dataset.id = String(rule.id);
+        li.appendChild(el('span', 'reg-rule-pos', String(i + 1)));
+        const sw = el('span', 'reg-color-swatch is-static');
+        sw.style.backgroundColor = rule.color;
+        sw.title = nameOf(rule.color);
+        li.appendChild(sw);
+        const text = el('div', 'reg-rule-text');
+        text.appendChild(el('span', 'reg-rule-sentence', RR.condition(rule, ruleLabel, host.lang())));
+        const sub = [t(rule.target === 'row' ? 'main.regRulePaintsRow' : 'main.regRulePaintsCell')];
+        if (rule.meaning) sub.push(`«${rule.meaning}»`);
+        text.appendChild(el('small', '', sub.join(' · ')));
+        if (isBroken(rule)) text.appendChild(el('small', 'reg-rule-warn', t('main.regRuleBroken')));
+        const count = el('small', 'reg-rule-count');
+        count.dataset.id = String(rule.id);
+        text.appendChild(count);
+        li.appendChild(text);
+        const tools = el('span', 'reg-rule-tools');
+        const btn = (icon, key, disabled, fn) => { const b = el('button', 'admin-icon-btn'); b.type = 'button'; b.title = why || t(key); b.setAttribute('aria-label', t(key)); b.innerHTML = `<i class="bx ${icon}" aria-hidden="true"></i>`; b.disabled = disabled || locked; b.addEventListener('click', fn); return b; };
+        const move = (delta) => {
+            const ids = (scope === 'all' ? colors.rules.all : colors.rules.mine).map((r) => r.id);
+            const at = ids.indexOf(rule.id); const to = at + delta;
+            if (at < 0 || to < 0 || to >= ids.length) return;
+            ids.splice(to, 0, ids.splice(at, 1)[0]);
+            ruleCall('PUT', '/colors/rules-order', { scope, ids });
+        };
+        tools.append(
+            btn('bx-chevron-up', 'main.regRuleUp', i === 0, () => move(-1)),
+            btn('bx-chevron-down', 'main.regRuleDown', i === n - 1, () => move(1)),
+            btn('bx-pencil', 'main.regRuleEdit', false, () => openRuleEditor(rule, scope)),
+            btn('bx-trash', 'main.regRuleRemove', false, () => { ruleCall('DELETE', `/colors/rules/${rule.id}`); }),
+        );
+        li.appendChild(tools);
+        return li;
+    }
+    function renderRules(box) {
+        const rules = (colors && colors.rules) || { mine: [], all: [] };
+        const canAll = host.canAll();
+        const wrap = el('div', 'reg-rule-wrap');
+        wrap.dataset.helpKey = 'ruleList';
+        wrap.appendChild(el('p', 'reg-color-hint', t('main.regRuleHint')));
+        const section = (scope, list) => {
+            const sec = el('section', 'reg-rule-sec');
+            sec.appendChild(el('b', 'reg-rule-sec-title', t(scope === 'all' ? 'main.regRuleAll' : 'main.regRuleMine')));
+            if (!list.length) sec.appendChild(el('p', 'reg-rule-none', t(scope === 'all' ? 'main.regRuleEmptyAll' : 'main.regRuleEmpty')));
+            else { const ol = el('ol', 'reg-rule-list'); list.forEach((rule, i) => ol.appendChild(ruleItem(scope, rule, i, list.length))); sec.appendChild(ol); }
+            return sec;
+        };
+        wrap.append(section('me', rules.mine), section('all', rules.all));
+        if (!canAll) wrap.appendChild(el('p', 'reg-color-lockmsg', t('main.regRuleAllLocked', { name: t('main.colRegColorTodosAuth') })));
+        wrap.appendChild(el('p', 'reg-color-note', t('main.regRuleOrderNote')));
+        const add = el('button', 'btn btn-primary reg-rule-add', t('main.regRuleAdd'));
+        add.type = 'button';
+        add.disabled = !dataCols.length;
+        add.addEventListener('click', () => openRuleEditor(null, ui.who === 'all' && canAll ? 'all' : 'me'));
+        wrap.appendChild(add);
+        box.appendChild(wrap);
+        loadCounts();
+    }
+    // la ventana para crear o editar una regla (con vista previa de cuántos renglones pinta)
+    function openRuleEditor(existing, scope0) {
+        if (!dataCols.length || !cols.length) return;
+        const canAll = host.canAll();
+        const maxRules = (colors && colors.maxRules) || RR.LIMITS.perScope;
+        const fromOp = (o) => (!o ? null : { k: o.k, v: o.k === 'n' || o.k === 't' ? String(o.n) : (o.k === 's' ? o.s : (o.k === 'd' ? o.d : o.sid)) });
+        const d = existing
+            ? { scope: scope0, col: existing.col, op: existing.op, target: existing.target, color: existing.color, meaning: existing.meaning || '', a: fromOp(existing.a), b: fromOp(existing.b) }
+            : { scope: scope0 === 'all' && canAll ? 'all' : 'me', col: cols[0].sid, op: '', target: 'cell', color: RC.BASE[0].hex, meaning: '', a: null, b: null };
+        if (existing && !labelOfSid.has(d.col)) d.col = cols[0].sid; // la columna ya no existe: se elige otra
+        const defaults = (k) => (k === 'd' ? RR.todayOf(host.tz()) : (k === 't' ? '0' : (k === 'c' ? ((cols.find((c) => c.sid !== d.col) || {}).sid || '') : '')));
+        const fit = () => {
+            const ops = RR.opsFor(typeOf(d.col));
+            if (!ops.includes(d.op)) d.op = ops[0];
+            const spec = RR.OPS[d.op];
+            ['a', 'b'].forEach((slot, i) => {
+                if (i >= spec.args) { d[slot] = null; return; }
+                if (!d[slot] || !spec.kinds.includes(d[slot].k) || (d[slot].k === 'c' && !labelOfSid.has(d[slot].v))) d[slot] = { k: spec.kinds[0], v: defaults(spec.kinds[0]) };
+            });
+            return spec;
+        };
+        const operand = (o) => (o.k === 'n' || o.k === 't' ? { k: o.k, n: Number(o.v) } : (o.k === 's' ? { k: 's', s: o.v } : (o.k === 'd' ? { k: 'd', d: o.v } : { k: 'c', sid: o.v })));
+        const okOperand = (o) => !!o && String(o.v).trim() !== '' && (o.k === 't' ? Number.isInteger(Number(o.v)) : (o.k === 'n' ? Number.isFinite(Number(o.v)) : true));
+        const complete = () => { const spec = RR.OPS[d.op]; return [d.a, d.b].slice(0, spec.args).every(okOperand); };
+        const payload = () => { const spec = RR.OPS[d.op]; const out = { scope: d.scope, col: d.col, op: d.op, target: d.target, color: d.color, meaning: d.meaning, tz: host.tz(), lang: host.lang() }; if (spec.args > 0) out.a = operand(d.a); if (spec.args > 1) out.b = operand(d.b); return out; };
+        const html = '<h3 class="reg-rule-title"></h3><div class="reg-rule-form"></div><p class="reg-color-hint reg-rule-preview" role="status" aria-live="polite"></p><p class="admin-error reg-rule-error" role="alert" hidden></p><div class="admin-form-actions"><button type="button" class="btn btn-primary" data-rule-save></button><button type="button" class="btn btn-secondary" data-reg-close></button></div>';
+        if (panel) panel.el.hidden = true; // la ventana va encima: el panel espera detrás
+        host.openModal(html, 'ruleEditor', (overlay, close) => {
+            overlay.querySelector('.reg-rule-title').textContent = t(existing ? 'main.regRuleTitleEdit' : 'main.regRuleTitleNew');
+            const form = overlay.querySelector('.reg-rule-form');
+            const previewEl = overlay.querySelector('.reg-rule-preview');
+            const errEl = overlay.querySelector('.reg-rule-error');
+            const saveBtn = overlay.querySelector('[data-rule-save]');
+            saveBtn.textContent = t('main.regRuleSave');
+            overlay.querySelector('[data-reg-close]').textContent = t('main.regRuleCancel');
+            let timer = 0; let seq = 0;
+            const preview = () => {
+                clearTimeout(timer);
+                errEl.hidden = true;
+                saveBtn.disabled = !complete();
+                if (!complete()) { previewEl.textContent = t('main.regRulePreviewIncomplete'); return; }
+                previewEl.textContent = t('main.regRulePreviewLoading');
+                const mine = ++seq;
+                timer = setTimeout(async () => {
+                    try {
+                        const out = await host.send('POST', '/colors/rules-count', { tz: host.tz(), lang: host.lang(), draft: payload() });
+                        if (mine !== seq || !previewEl.isConnected) return;
+                        previewEl.textContent = t('main.regRulePreview', { n: fmtN(out.draft || 0), total: fmtN(out.total) });
+                    } catch (err) { if (mine === seq && previewEl.isConnected) previewEl.textContent = errorText(err); }
+                }, 350);
+            };
+            const field = (labelText, control, forId) => { const f = el('div', 'reg-rule-field'); const l = el('label', 'reg-color-label', labelText); if (forId) l.htmlFor = forId; f.append(l, control); return f; };
+            const operandField = (slot, spec, i) => {
+                const o = d[slot];
+                const row = el('div', 'reg-rule-operand');
+                if (spec.kinds.length > 1) {
+                    const ks = el('select', 'reg-cf-select');
+                    ks.setAttribute('aria-label', t('main.regRuleValueKind'));
+                    spec.kinds.forEach((k) => { const op = el('option', '', t(`main.regRuleVal_${k}`)); op.value = k; ks.appendChild(op); });
+                    ks.value = o.k;
+                    ks.addEventListener('change', () => { d[slot] = { k: ks.value, v: defaults(ks.value) }; draw(); preview(); });
+                    row.appendChild(ks);
+                }
+                let input;
+                if (o.k === 'c') {
+                    input = el('select', 'reg-cf-select');
+                    cols.filter((c) => c.sid !== d.col).forEach((c) => { const op = el('option', '', c.label); op.value = c.sid; input.appendChild(op); });
+                    input.value = o.v;
+                } else {
+                    input = el('input', 'reg-cf-select');
+                    input.type = o.k === 'n' || o.k === 't' ? 'number' : (o.k === 'd' ? 'date' : 'text');
+                    if (o.k === 'n') input.step = 'any';
+                    if (o.k === 't') input.step = '1';
+                    if (o.k === 's') input.maxLength = RR.LIMITS.text;
+                    input.value = o.v;
+                    if (o.k === 'n' || o.k === 't') input.inputMode = 'decimal';
+                }
+                input.setAttribute('aria-label', t(i === 0 ? 'main.regRuleValue' : 'main.regRuleValue2'));
+                input.addEventListener(o.k === 'c' || o.k === 'd' ? 'change' : 'input', () => { o.v = input.value; preview(); });
+                row.appendChild(input);
+                if (o.k === 't') row.appendChild(el('small', 'reg-color-note', t('main.regRuleDays')));
+                return field(t(i === 0 ? 'main.regRuleValue' : 'main.regRuleValue2'), row);
+            };
+            function draw() {
+                const spec = fit();
+                form.textContent = '';
+                const colSel = el('select', 'reg-cf-select');
+                colSel.id = 'reg-rule-col';
+                cols.forEach((c) => { const op = el('option', '', c.label); op.value = c.sid; colSel.appendChild(op); });
+                colSel.value = d.col;
+                colSel.addEventListener('change', () => { d.col = colSel.value; draw(); preview(); });
+                form.appendChild(field(t('main.regRuleCol'), colSel, 'reg-rule-col'));
+                const opSel = el('select', 'reg-cf-select');
+                opSel.id = 'reg-rule-op';
+                const ops = RR.opsFor(typeOf(d.col));
+                RR.GROUPS.forEach((g) => {
+                    const ids = ops.filter((id) => RR.OPS[id].group === g);
+                    if (!ids.length) return;
+                    const og = document.createElement('optgroup');
+                    og.label = t(`main.regRuleGroup_${g}`);
+                    ids.forEach((id) => { const op = el('option', '', t(`main.regRuleOp_${id}`)); op.value = id; og.appendChild(op); });
+                    opSel.appendChild(og);
+                });
+                opSel.value = d.op;
+                opSel.addEventListener('change', () => { d.op = opSel.value; draw(); preview(); });
+                form.appendChild(field(t('main.regRuleCond'), opSel, 'reg-rule-op'));
+                ['a', 'b'].slice(0, spec.args).forEach((slot, i) => form.appendChild(operandField(slot, spec, i)));
+                form.appendChild(field(t('main.regRulePaint'), segmented('target', RR.TARGETS.map((v) => ({ value: v, label: t(v === 'row' ? 'main.regRulePaintRow' : 'main.regRulePaintCell'), hint: t(v === 'row' ? 'main.regRulePaintsRow' : 'main.regRulePaintsCell') })), d.target, (v) => { d.target = v; draw(); preview(); })));
+                if (existing) form.appendChild(field(t('main.regColorWhoTitle'), el('p', 'reg-color-note', `${t(d.scope === 'all' ? 'main.regColorWho_all' : 'main.regColorWho_me')} · ${t('main.regRuleWhoFixed')}`)));
+                else form.appendChild(field(t('main.regColorWhoTitle'), segmented('who', RC.SCOPES.map((v) => ({ value: v, label: t(`main.regColorWho_${v}`), hint: v === 'all' && !canAll ? t('main.regRuleAllLocked', { name: t('main.colRegColorTodosAuth') }) : t(`main.regColorWhoHint_${v}`), locked: v === 'all' && !canAll })), d.scope, (v) => { d.scope = v; draw(); })));
+                const grid = el('div', 'reg-color-grid');
+                paletteHexes().concat(RC.isBase(d.color) || myPalette().includes(d.color) ? [] : [d.color]).forEach((hex) => {
+                    const sw = el('button', 'reg-color-swatch');
+                    sw.type = 'button';
+                    sw.style.backgroundColor = hex;
+                    sw.title = tipOf(hex);
+                    sw.setAttribute('aria-label', tipOf(hex));
+                    sw.classList.toggle('is-sel', hex === d.color);
+                    sw.setAttribute('aria-pressed', hex === d.color ? 'true' : 'false');
+                    sw.addEventListener('click', () => { d.color = hex; draw(); });
+                    grid.appendChild(sw);
+                });
+                if (window.ColorDialog) {
+                    const other = el('button', 'reg-color-swatch reg-color-other');
+                    other.type = 'button';
+                    other.title = t('main.regColorOtherTitle');
+                    other.setAttribute('aria-label', t('main.regColorOtherTitle'));
+                    other.innerHTML = '<i class="bx bx-plus" aria-hidden="true"></i>';
+                    other.addEventListener('click', () => window.ColorDialog.open({ title: t('main.regColorOtherTitle'), currentHex: d.color, onAccept: async (hex) => { const clean = RC.clean(hex); if (!clean) return; if (!RC.isBase(clean) && !myPalette().includes(clean) && !(await sendLegend({ scope: 'me', color: clean, meaning: '' }))) return; d.color = clean; draw(); } }));
+                    grid.appendChild(other);
+                }
+                form.appendChild(field(t('main.regColorPalette'), grid));
+                const meaning = el('input', 'reg-cf-select');
+                meaning.type = 'text';
+                meaning.id = 'reg-rule-meaning';
+                meaning.maxLength = RR.LIMITS.meaning;
+                meaning.placeholder = t('main.regRuleMeaningPlaceholder');
+                meaning.value = d.meaning;
+                meaning.addEventListener('input', () => { d.meaning = meaning.value; });
+                form.appendChild(field(t('main.regRuleMeaning'), meaning, 'reg-rule-meaning'));
+                form.appendChild(el('p', 'reg-color-note', t('main.regRuleKeepHand')));
+            }
+            draw();
+            preview();
+            saveBtn.addEventListener('click', async () => {
+                if (!complete()) return;
+                const list = d.scope === 'all' ? colors.rules.all : colors.rules.mine;
+                if (!existing && list.length >= maxRules) { errEl.textContent = t('main.regColorErr_COLOR_RULE_LIMIT'); errEl.hidden = false; return; }
+                saveBtn.disabled = true;
+                try {
+                    const out = existing ? await host.send('PUT', `/colors/rules/${existing.id}`, payload()) : await host.send('POST', '/colors/rules', payload());
+                    if (out && out.rules && colors) colors.rules = out.rules;
+                    recompile();
+                    close();
+                } catch (err) { errEl.textContent = errorText(err); errEl.hidden = false; saveBtn.disabled = !complete(); }
             });
         }, () => { if (panel) { panel.el.hidden = false; update(); } });
     }
@@ -466,7 +756,7 @@
                     row.append(box2, sw, label, el('span', 'reg-cf-count', countText(count)));
                     return row;
                 };
-                hexes.forEach((hex) => list.appendChild(item(hex, p.sel.has(hex), hex, nameOf(hex), tips.get(hex) || '', rowsOf.get(hex) || 0, (on) => { if (on) p.sel.add(hex); else p.sel.delete(hex); })));
+                hexes.forEach((hex) => list.appendChild(item(hex, p.sel.has(hex), hex, nameOf(hex), tips.get(hex) || ruleTips.get(hex) || '', rowsOf.get(hex) || 0, (on) => { if (on) p.sel.add(hex); else p.sel.delete(hex); })));
                 list.appendChild(item('none', p.none, null, t('main.colorFilterNone'), t('main.colorFilterNoneHint'), used.none || 0, (on) => { p.none = on; }));
             }
         }

@@ -362,7 +362,7 @@ function addTotalsRow(sheet, { totals, label, headStyle, formatAt, borderAt = nu
     tRow.commit();
 }
 // totals (opcional): una entrada por columna que se baja, { fn, v } (el cálculo que la persona eligió en la franja Σ y su resultado) o null; con alguno, el Excel lleva un último renglón de totales
-// paint (opcional, Registros pieza 3): { res: RegColors.resolver(...), sids: [llave estable de cada columna que se baja] }; cada renglón trae su `rid` y la celda sale con el relleno que lleva en pantalla (celda › renglón › columna) y letra clara u oscura
+// paint (opcional, Registros pieza 3): true = hay colores; cada renglón trae en `hex` el relleno de cada celda que se baja (uno por columna), ya resuelto con lo que se ve en pantalla (celda › renglón › columna, a mano y por regla) y la letra sale clara u oscura
 async function writeWorkbook({ stream, batches, columns, format, meta, decOverride = null, totals = null, paint = null }) {
     // decOverride también puede venir en la personalización (format.numbers.dec); lo que la persona ve en pantalla manda sobre ella
     const lang = meta.lang === 'en' ? 'en' : 'es';
@@ -484,24 +484,19 @@ async function writeWorkbook({ stream, batches, columns, format, meta, decOverri
     // el guion va a la derecha en las columnas de números y fechas (como sus datos) cuando la columna no trae su propia alineación
     const dashRightAt = columns.map((c, i) => fillAt[i] === EMPTY_DASH && !eff[i].f.al && (numericAt[i] || eff[i].isDate));
     const hasFill = fillAt.some((x) => x !== undefined);
-    const colPaint = paint ? columns.map((c, i) => paint.res.col(paint.sids[i])) : []; // el color de cada columna (el de un renglón o una celda manda sobre él)
     for (const b of batches) {
         for (const r of b) {
             const values = r.map((v, i) => (eff[i].isDate && typeof v === 'string' ? toDate(v) || v : (fillAt[i] !== undefined && (v === null || v === undefined || v === '') ? fillAt[i] : v)));
             const row = sheet.addRow(values);
             if (hasFill) for (let i = 0; i < columns.length; i += 1) if (dashRightAt[i] && (r[i] === null || r[i] === undefined || r[i] === '')) row.getCell(i + 1).alignment = { vertical: eff[i].f.va || 'middle', horizontal: 'right' };
-            if (paint) {
-                const rid = r.rid || '';
-                const rowHex = paint.res.row(rid);
-                const cellsHere = paint.res.hasCells(rid);
-                if (rowHex || cellsHere || colPaint.some(Boolean)) {
-                    for (let i = 0; i < columns.length; i += 1) {
-                        const hex = (cellsHere ? paint.res.cell(rid, paint.sids[i]) : null) || rowHex || colPaint[i];
-                        if (!hex) continue;
-                        const cell = row.getCell(i + 1);
-                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lookArgb(hex) } };
-                        cell.font = { ...(cell.font || {}), color: { argb: lookArgb(RegColors.inkFor(hex)) } };
-                    }
+            if (paint && r.hex) {
+                // r.hex = el relleno de cada celda de este renglón (uno por columna que se baja), ya resuelto con lo puesto a mano y las reglas de color automático (flexRegistryApi.js)
+                for (let i = 0; i < columns.length; i += 1) {
+                    const hex = r.hex[i];
+                    if (!hex) continue;
+                    const cell = row.getCell(i + 1);
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lookArgb(hex) } };
+                    cell.font = { ...(cell.font || {}), color: { argb: lookArgb(RegColors.inkFor(hex)) } };
                 }
             }
             if (look && look.zebra && dataRow++ % 2 === 1) for (let i = 0; i < columns.length; i += 1) row.getCell(i + 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lookArgb(look.zebra) } }; // renglones alternos (cebra)

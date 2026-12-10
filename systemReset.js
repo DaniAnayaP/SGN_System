@@ -59,6 +59,7 @@ const TABLES = {
     manual_registry_formats: { action: WIPE, group: 'captures' },
     manual_registry_colors: { action: WIPE, group: 'captures' }, // el color de celda, renglón y columna de Registros Información (Registros pieza 3, 2026-12-10)
     manual_registry_color_legend: { action: WIPE, group: 'captures' }, // lo que significa cada color y la paleta propia de cada persona
+    manual_registry_color_rules: { action: WIPE, group: 'captures' }, // las reglas de color automático de Registros Información (2026-12-10)
     manual_registry_presets: { action: WIPE, group: 'captures' }, // la personalización de descarga del registro (Mi personalización de Descarga, 2026-11-28)
     download_presets: { action: WIPE, group: 'clientSettings' }, // las personalizaciones de descarga de cada persona (Excel, CSV, PDF)
     manual_registry_migrations: { action: WIPE, group: 'captures' },
