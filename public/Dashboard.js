@@ -366,7 +366,7 @@ let currentUser = null;
 const EMBEDDED_TRANSLATIONS = {
     en: {
         meta: { loginTitle: "SGN by GEIPSA - Login", dashboardTitle: "SGN - Home" },
-        sidebar: { brand: "SGN", searchPlaceholder: "Search", searchNoResults: "No matches found.", notifications: "Notifications", settings: "Settings", logout: "Log out", logoutConfirm: "Are you sure you want to log out?", logoutConfirmGreeting: "{name}, are you sure you want to log out?", department: "Department", deptAbbr: { finance: "FIN", accounting: "ACC", humanResources: "HR", marketing: "MKT", commercial: "COM", purchasing: "PUR", supplyChain: "SCM", managementControl: "MC", generalManagement: "GM", steeringCommittee: "STC", certifications: "CERT", informationTechnology: "IT", analysis: "ANL" }, area: "Area", costCenters: "Cost Centers", costCentersAll: "All cost centers", costCentersAllCount: "All ({count})", costCentersNone: "None selected", costCentersSelectedCount: "Several ({count})" },
+        sidebar: { brand: "SGN", searchPlaceholder: "Search", searchNoResults: "No matches found.", notifications: "Notifications", settings: "Settings", logout: "Log out", logoutConfirm: "Are you sure you want to log out?", logoutConfirmGreeting: "{name}, are you sure you want to log out?", department: "Department", deptAbbr: { finance: "FIN", accounting: "ACC", humanResources: "HR", marketing: "MKT", commercial: "COM", purchasing: "PUR", supplyChain: "SCM", managementControl: "MC", generalManagement: "GM", steeringCommittee: "STC", certifications: "CERT", informationTechnology: "IT", analysis: "ANL", myCustomers: "CLI" }, area: "Area", costCenters: "Cost Centers", costCentersAll: "All cost centers", costCentersAllCount: "All ({count})", costCentersNone: "None selected", costCentersSelectedCount: "Several ({count})" },
         menu: {
             home: "Home", panel: "Panel", dashboard: "Dashboard", adminBusiness: "Admin Business",
             contractedService: "Contracted Service", expansions: "Expansions", businessConfig: "Business Style",
@@ -381,7 +381,7 @@ const EMBEDDED_TRANSLATIONS = {
             humanResources: "Human Resources", accounting: "Accounting", finance: "Finance",
             certifications: "Certifications",
             informationTechnology: "Information Technology",
-            analysis: "Analysis",
+            analysis: "Analysis", myCustomers: "My customers",
             deptArea: "Dept. Area {n}", option: "Option {n}",
             area: { generic: "Area {n}", rawMaterial: "Raw Material", production: "Production", transportVolume: "Volume Transport", transportLastMile: "Last-Mile Transport", distributionCenter: "Distribution Center", pointOfSale: "Point of Sale", delivery: "Delivery", endCustomer: "End Customer", customerComplaints: "Customer Complaints", iso9001: "ISO 9001:2015 Quality Management System", iso9001Abbr: "QMS 9001:2015", recruitment: "Recruitment and Selection", personnelAdmin: "Personnel Administration", trainingDevelopment: "Training and Development", compensationBenefits: "Compensation and Benefits", organizationalDevelopment: "Organizational Development", occupationalHealthSafety: "Occupational Health and Safety", hris: "HR Information System (HRIS)", hrAnalytics: "HR Analytics" },
             clientesRegistrados: "Our Clients", addClientNew: "Add New Client", contrataciones: "Contracted Modules", clientAdmin: "Client Administration", plansRegistered: "Our Plans", addPlanNew: "Add New Plan", moduleCosts: "Access & Permissions Cost", saasTeam: "SaaS Team", mainSection: "General",
@@ -514,7 +514,7 @@ const EMBEDDED_TRANSLATIONS = {
     },
     es: {
         meta: { loginTitle: "SGN by GEIPSA - Iniciar sesión", dashboardTitle: "SGN - Inicio" },
-        sidebar: { brand: "SGN", searchPlaceholder: "Buscar", searchNoResults: "Sin resultados.", notifications: "Notificaciones", settings: "Configuración", logout: "Cerrar sesión", logoutConfirm: "¿Seguro que deseas salir?", logoutConfirmGreeting: "{name}, ¿seguro que deseas salir?", department: "Departamento", deptAbbr: { finance: "FIN", accounting: "CONT", humanResources: "RRHH", marketing: "MKT", commercial: "COM", purchasing: "COMP", supplyChain: "CDS", managementControl: "CG", generalManagement: "DG", steeringCommittee: "CD", certifications: "CERT", informationTechnology: "TI", analysis: "ANA" }, area: "Área", costCenters: "Centros de Costo", costCentersAll: "Todos los centros de costo", costCentersAllCount: "Todos ({count})", costCentersNone: "Ninguno seleccionado", costCentersSelectedCount: "Varios ({count})" },
+        sidebar: { brand: "SGN", searchPlaceholder: "Buscar", searchNoResults: "Sin resultados.", notifications: "Notificaciones", settings: "Configuración", logout: "Cerrar sesión", logoutConfirm: "¿Seguro que deseas salir?", logoutConfirmGreeting: "{name}, ¿seguro que deseas salir?", department: "Departamento", deptAbbr: { finance: "FIN", accounting: "CONT", humanResources: "RRHH", marketing: "MKT", commercial: "COM", purchasing: "COMP", supplyChain: "CDS", managementControl: "CG", generalManagement: "DG", steeringCommittee: "CD", certifications: "CERT", informationTechnology: "TI", analysis: "ANA", myCustomers: "CLI" }, area: "Área", costCenters: "Centros de Costo", costCentersAll: "Todos los centros de costo", costCentersAllCount: "Todos ({count})", costCentersNone: "Ninguno seleccionado", costCentersSelectedCount: "Varios ({count})" },
         menu: {
             home: "Inicio", panel: "Panel", dashboard: "Tablero", adminBusiness: "Administración del Negocio",
             contractedService: "Servicio Contratado", expansions: "Expansiones", businessConfig: "Estilo del Negocio",
@@ -529,7 +529,7 @@ const EMBEDDED_TRANSLATIONS = {
             humanResources: "Recursos Humanos", accounting: "Contabilidad", finance: "Finanzas",
             certifications: "Certificaciones",
             informationTechnology: "Tecnologías de la Información",
-            analysis: "Análisis",
+            analysis: "Análisis", myCustomers: "Mis clientes",
             deptArea: "Área Dep. {n}", option: "Opción {n}",
             area: { generic: "Área {n}", rawMaterial: "M. Prima", production: "Producción", transportVolume: "Transporte Volumen", transportLastMile: "Transporte Última Milla", distributionCenter: "C. Distribución", pointOfSale: "Punto Venta", delivery: "Delivery", endCustomer: "Cliente Final", customerComplaints: "Quejas de Cliente", iso9001: "ISO 9001:2015 Sistema de Gestión de Calidad", iso9001Abbr: "SGC 9001:2015", recruitment: "Reclutamiento y Selección", personnelAdmin: "Administración de Personal", trainingDevelopment: "Formación y Desarrollo", compensationBenefits: "Compensaciones y Beneficios", organizationalDevelopment: "Desarrollo Organizacional", occupationalHealthSafety: "Seguridad y Salud Laboral", hris: "Sistema de Información de RRHH (SIRH)", hrAnalytics: "Analítica Recursos Humanos (RH Analytics)" },
             clientesRegistrados: "Nuestros Clientes", addClientNew: "Agregar Cliente Nuevo", contrataciones: "Contrataciones", clientAdmin: "Administración de Clientes", plansRegistered: "Nuestros Planes", addPlanNew: "Agregar Plan Nuevo", moduleCosts: "Costo Accesos-Permisos", saasTeam: "Equipo SaaS", mainSection: "General",
@@ -1371,7 +1371,9 @@ const DEPARTMENTS = [
     { key: 'certifications', labelKey: 'menu.certifications', abbrKey: 'sidebar.deptAbbr.certifications', icon: 'bx-certification' },
     { key: 'information-technology', labelKey: 'menu.informationTechnology', abbrKey: 'sidebar.deptAbbr.informationTechnology', icon: 'bx-chip' },
     // Análisis: sus áreas son los departamentos del cliente (ver availableAreasForDepartment); se vende aparte (adicional).
-    { key: 'analysis', labelKey: 'menu.analysis', abbrKey: 'sidebar.deptAbbr.analysis', icon: 'bx-analyse' }
+    { key: 'analysis', labelKey: 'menu.analysis', abbrKey: 'sidebar.deptAbbr.analysis', icon: 'bx-analyse' },
+    // Mis clientes: la app del cliente final del negocio (citas por QR); se vende aparte y no se asigna sola a nadie.
+    { key: 'my-customers', labelKey: 'menu.myCustomers', abbrKey: 'sidebar.deptAbbr.myCustomers', icon: 'bx-user-check' }
 ];
 const ALWAYS_VISIBLE_SECTIONS = ['main'];
 
@@ -1482,6 +1484,10 @@ const AREAS_BY_DEPARTMENT = {
         { key: 'an-registros', labelKey: 'menu.area.anRegistros', icon: 'bx-data', helpKey: 'areaAnRegistros', grantFrom: REGISTROS_GRANT },
         { key: 'an-centralizados', labelKey: 'menu.area.anCentralizados', icon: 'bx-git-merge', helpKey: 'areaAnCentralizados', grantFrom: ANALYSIS_LIST_GRANT },
         { key: 'an-especificos', labelKey: 'menu.area.anEspecificos', icon: 'bx-share-alt', helpKey: 'areaAnEspecificos' }
+    ],
+    // Mis clientes (Daniel, 2026-12-10): por ahora una sola área genérica; el giro (barbería…) solo cambia las palabras de la app del cliente final, no el menú.
+    'my-customers': [
+        { key: 'mc-atencion', labelKey: 'menu.area.mcAtencion', icon: 'bx-user-voice', helpKey: 'areaMcAtencion' }
     ]
 };
 
@@ -1525,7 +1531,7 @@ let sidebarClientSites = []; // los sitios activos del cliente (registros propio
 // Un apartado marcado hideWhenEmpty (menu.json: «Cargas Manuales») solo sale en las áreas que le tienen pantallas propias (areaOverrides); en las demás ni se dibuja.
 const isHiddenEmptyCategory = (cat) => !!cat.hideWhenEmpty && !(cat.submenu && cat.submenu.length);
 // Departamentos donde Panel.html no cuenta un apartado sin pantallas para esta persona (en los demás lo muestra con 0). La barra lateral ya no dibuja ningún apartado vacío (Daniel, 2026-11-30); Análisis solo tiene sus dos apartados (2026-11-25).
-const HIDE_EMPTY_CATEGORIES_IN = new Set(['analysis']);
+const HIDE_EMPTY_CATEGORIES_IN = new Set(['analysis', 'my-customers']);
 function effectiveAreaCategories(data) {
     const base = data.areaCategories || [];
     const overrides = (data.areaOverrides || {})[`${selectedDepartment}/${selectedArea}`];
@@ -3707,7 +3713,7 @@ const SECTION_LABEL_KEYS = {
     'general-management': 'menu.generalManagement',
     'steering-committee': 'menu.steeringCommittee',
     certifications: 'menu.certifications',
-    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis',
+    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers',
 };
 function sectionGrantLabel(sectionId) {
     if (sectionId === 'main') return t('menu.mainSection');
@@ -19741,6 +19747,12 @@ const TABLE_GRANT_PATHS = {
     'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     // Análisis › Centralizados › Relaciones › Centro Costos (Daniel, 2026-12-09); mismo prefijo que db.js
     'relacion-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
+    // Mis clientes › Atención a clientes (Daniel, 2026-12-10); mismos prefijos que db.js. ec-horario y ec-qr no son tablas: son los ajustes y el QR, con sus botones.
+    'ec-citas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-agenda/cat-clientes-agenda-citas' },
+    'ec-servicios': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
+    'ec-equipo': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
+    'ec-horario': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
+    'ec-qr': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-qr' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
     'equipo-registro': { sectionId: 'main', itemId: 'equipo-trabajo', submenuPrefix: 'et-registro/et-registro-tabla' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -19905,6 +19917,9 @@ const SCREEN_GRANT_PATHS = {
     'cat-analisis-manuales-lista': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'cat-relaciones-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     'cat-relaciones-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
+    'cat-clientes-agenda-citas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-agenda/cat-clientes-agenda-citas' },
+    'cat-clientes-negocio-servicios': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
+    'cat-clientes-negocio-qr': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-qr' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },
     'cat-catalogos-ti-soporte-ayuda': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-catalogos/cat-catalogos-ti-soporte-ayuda' },

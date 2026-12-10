@@ -2360,6 +2360,8 @@ const MODULE_CATALOG = [
     { key: 'information-technology', labelKey: 'menu.informationTechnology' },
     // Análisis: el departamento donde se concentra el análisis de información de varios sitios; sus áreas son los departamentos del cliente (Daniel, 2026-11-25). Se vende aparte (adicional).
     { key: 'analysis', labelKey: 'menu.analysis' },
+    // Mis clientes: la app del CLIENTE FINAL del negocio (citas por QR, etc.; Daniel, 2026-12-10). Se vende aparte; no se asigna sola a nadie.
+    { key: 'my-customers', labelKey: 'menu.myCustomers' },
     // Top-bar buttons — contracted at the client level same as departments;
     // a button only actually shows for a given user when it's BOTH
     // contracted here AND granted to them in Accesos y Permisos (see
@@ -4059,6 +4061,12 @@ const TABLE_CHANGES_SYSTEM_META = {
     'explain-docs': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' }, // los documentos de «Explicar el análisis» (pieza 2.4)
     'relacion-sitios': { area: 'Centralizados', modulo: 'Análisis', pantalla: 'Relaciones › Sitios' },
     'relacion-centros': { area: 'Centralizados', modulo: 'Análisis', pantalla: 'Relaciones › Centro Costos' },
+    // Mis clientes › Atención a clientes (Daniel, 2026-12-10): la agenda de citas, los servicios y el equipo, el horario y el código QR de la app del cliente final.
+    'ec-citas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Agenda de citas' },
+    'ec-servicios': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Servicios y equipo' },
+    'ec-equipo': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Servicios y equipo' },
+    'ec-horario': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Servicios y equipo' },
+    'ec-qr': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Código QR' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
     'registro-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Registro Combustible' },
     'carga-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Carga Combustible' },
@@ -4420,6 +4428,12 @@ const TABLE_GRANT_PATHS = {
     'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     // Análisis › Centralizados › Relaciones › Centro Costos (Daniel, 2026-12-09): la Relación de Centros de costos del cliente; hoja y columnas propias, igual que Sitios.
     'relacion-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
+    // Mis clientes › Atención a clientes (Daniel, 2026-12-10): Agenda de citas (ec-citas), Servicios y equipo (ec-servicios, ec-equipo y el horario ec-horario comparten la hoja) y Código QR (ec-qr, sin tabla: solo sus botones). Mantener igual que Dashboard.js.
+    'ec-citas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-agenda/cat-clientes-agenda-citas' },
+    'ec-servicios': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
+    'ec-equipo': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
+    'ec-horario': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
+    'ec-qr': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-qr' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
     'registro-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-combustible' },
     'carga-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-carga-combustible' },
@@ -11484,7 +11498,7 @@ async function releaseWaitingAccess(clientId, deliver) {
 const HR_DEPARTMENT_KEYS = MODULE_CATALOG.filter((m) => String(m.labelKey).startsWith('menu.')).map((m) => m.key);
 const HR_DEPARTMENT_NAMES_ES = {
     'steering-committee': 'Comité Directivo', 'general-management': 'Dirección General', 'management-control': 'Control de Gestión', 'supply-chain': 'Cadena de Suministro', purchasing: 'Compras', commercial: 'Comercial',
-    marketing: 'Mercadotecnia', 'human-resources': 'Recursos Humanos', accounting: 'Contabilidad', finance: 'Finanzas', certifications: 'Certificaciones', 'information-technology': 'Tecnologías de la Información', analysis: 'Análisis',
+    marketing: 'Mercadotecnia', 'human-resources': 'Recursos Humanos', accounting: 'Contabilidad', finance: 'Finanzas', certifications: 'Certificaciones', 'information-technology': 'Tecnologías de la Información', analysis: 'Análisis', 'my-customers': 'Mis clientes',
 };
 // Lo guardado: '' = sin asignar todavía (null), 'all' = todos, o un arreglo JSON (departamentos y sitios: sus claves; centros: sus ids).
 function parseHrAssignment(raw) {
@@ -14137,7 +14151,7 @@ function setLevelOrders(level, entityId, rows, updatedBy, clientId = null, defau
 // de las tablas del catálogo de colores, cada una con su orden de menu.json. Solo las de departamentos (no General): son las que
 // el Dashboard del cliente ordena (ver GET /api/business/permission-order).
 // Orden en que el Dashboard del cliente lista los departamentos cuando nadie guardó uno (DEPARTMENTS en public/Dashboard.js; mantener igual).
-const CLIENT_DEPARTMENT_DEFAULT_ORDER = ['finance', 'accounting', 'human-resources', 'marketing', 'commercial', 'purchasing', 'supply-chain', 'management-control', 'general-management', 'steering-committee', 'certifications', 'information-technology', 'analysis'];
+const CLIENT_DEPARTMENT_DEFAULT_ORDER = ['finance', 'accounting', 'human-resources', 'marketing', 'commercial', 'purchasing', 'supply-chain', 'management-control', 'general-management', 'steering-committee', 'certifications', 'information-technology', 'analysis', 'my-customers'];
 let cachedOrderListCatalog = null;
 function getOrderListCatalog() {
     if (cachedOrderListCatalog) return cachedOrderListCatalog;
@@ -15415,7 +15429,7 @@ const COLOR_TREE_SECTION_LABEL_KEYS = {
     'general-management': 'menu.generalManagement',
     'steering-committee': 'menu.steeringCommittee',
     certifications: 'menu.certifications',
-    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis',
+    'information-technology': 'menu.informationTechnology', analysis: 'menu.analysis', 'my-customers': 'menu.myCustomers',
 };
 
 function userCanAuthorizeClientColors(userId, clientId) {
@@ -26065,7 +26079,11 @@ seedIncidentesCriteriosValuesOnce();
 seedSoporteCatalogsValuesOnce();
 seedSoporteEvidenceKindsOnce();
 
+// Mis clientes · la app del cliente final (Daniel, 2026-12-10): sus tablas ec_* y el acceso a ellas viven en endCustomersDb.js. Se arma aquí, al final, cuando `clients` y getClientById ya existen.
+const endCustomers = require('./endCustomersDb')(db, { getClientById });
+
 module.exports = {
+    endCustomers,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,
     listSupportMoves, addSupportMove, usedSupportMoveFileIds, listSupportCasesForSaas, getSupportCaseForSaas, mapSupportLastMovesIntoN4, getSaasSupportScope, listSaasSupportScopes, listActiveBusinessSectorsBrief, setSaasSupportScope, listSaasSupportTakerIds, listSaasSuperAdminIds, listSaasSupportAccountNames, SUPPORT_SCOPE_DEPARTMENTS,

@@ -1,0 +1,382 @@
+// ---------------------------------------------------------------------------
+// App del cliente final (Mis clientes · giro barbería) — la página pública que abre el QR del negocio: /n/<clave> (Daniel, 2026-12-10).
+// Se instala en el celular (Android «Instalar», iPhone «Agregar a pantalla de inicio»). La persona se registra con su celular y un PIN de 4 a 6 números, agenda y cancela sus citas, y borra su cuenta cuando quiera.
+// El aparato guarda un token (localStorage) y lo manda como «Authorization: Bearer»; sin cookies. Todo lo que se muestra viene del servidor en el momento (servicios, equipo, horario, citas), así que un QR impreso nunca queda viejo.
+// Marca del negocio (logo y color) y vocabulario del giro vienen en #ec-config. Los textos de esta página están aquí mismo (es/en) porque no carga los diccionarios del sistema. Rutas en endCustomersRoutes.js (/api/public/ec/<clave>/…).
+// ---------------------------------------------------------------------------
+(function () {
+'use strict';
+const CFG = JSON.parse(document.getElementById('ec-config').textContent);
+const BASE = `/api/public/ec/${CFG.token}`;
+const KEY = `ec.${CFG.token}`;
+const root = document.getElementById('ec-root');
+
+// ---------- textos ----------
+const D = {
+    es: {
+        navHome: 'Inicio', navAppts: 'Citas', navAccount: 'Cuenta', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', yes: 'Sí', no: 'No', close: 'Cerrar',
+        brokenLink: 'Este enlace ya no funciona. Pídele al negocio su QR actual.', offline: 'No hay conexión. Revisa tu internet e intenta de nuevo.',
+        authSub: 'Agenda tu cita en un momento.', tabRegister: 'Crear cuenta', tabLogin: 'Entrar',
+        fName: 'Tu nombre', fPhone: 'Tu celular', fPhoneHint: 'Con lada, solo números.', fPin: 'Tu PIN', fPinHint: 'De 4 a 6 números. Con tu celular y tu PIN entras a tu cuenta; no lo compartas.',
+        btnRegister: 'Crear mi cuenta', btnLogin: 'Entrar', sessionEnded: 'Tu sesión terminó. Entra otra vez.',
+        hello: 'Hola, {name}', nextAppt: 'Tu próxima cita', noNext: 'No tienes citas próximas.', servicesTitle: 'Servicios', hoursTitle: 'Horario', closed: 'Cerrado', minutes: '{n} min',
+        installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar', installGeneric: 'En el menú de tu navegador elige «Instalar app» o «Agregar a pantalla de inicio».',
+        apptsTitle: 'Mis citas', upcoming: 'Próximas', past: 'Anteriores', noUpcoming: 'No tienes citas próximas.', noPast: 'Aún no tienes citas anteriores.', withStaff: 'con {staff}', cancelBtn: 'Cancelar cita',
+        cancelAsk: '¿Cancelar tu cita del {when}?', cancelYes: 'Sí, cancelar', cancelNo: 'No, conservarla', cancelledToast: 'Tu cita se canceló.',
+        st_pending: 'Por confirmar', st_confirmed: 'Confirmada', st_cancelled: 'Cancelada', st_done: 'Realizada',
+        pickService: 'Elige el servicio', pickStaff: 'Elige a tu {staffL}', pickWhen: 'Elige día y hora', review: 'Revisa y confirma', today: 'Hoy',
+        noHours: 'No hay horas libres ese día. Prueba con otro.', pickDayFirst: 'Elige un día para ver las horas libres.', loadingHours: 'Buscando horas libres…',
+        sService: 'Servicio', sStaff: 'Atiende', sDay: 'Día', sHour: 'Hora', sPrice: 'Precio', confirmBook: 'Confirmar y agendar', booked: 'Tu cita quedó agendada. El negocio la confirmará.',
+        noServices: 'Este negocio aún no tiene servicios disponibles. Intenta más tarde.', noStaff: 'Este negocio aún no tiene quién atienda. Intenta más tarde.', noDays: 'No hay días disponibles por ahora.',
+        accountTitle: 'Mi cuenta', aName: 'Nombre', aPhone: 'Celular', lang: 'Idioma', theme: 'Apariencia', themeAuto: 'Automático', themeLight: 'Claro', themeDark: 'Oscuro', logout: 'Cerrar sesión', loggedOut: 'Saliste de tu cuenta.',
+        deleteAcct: 'Borrar mi cuenta y mis datos', deleteAsk: 'Se cancelarán tus citas próximas y se borrarán tu nombre y tu celular de este negocio. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta y tus datos se borraron.',
+        e_NAME: 'Escribe tu nombre.', e_PHONE: 'Escribe tu celular completo, solo números (de 8 a 15 dígitos).', e_PIN: 'El PIN debe ser de 4 a 6 números.', e_PHONE_TAKEN: 'Ese celular ya tiene cuenta. Entra con tu PIN.',
+        e_BAD_CREDENTIALS: 'Celular o PIN incorrectos.', e_BAD_LEFT: 'Celular o PIN incorrectos. Te quedan {n} intentos.', e_LOCKED: 'Demasiados intentos. Vuelve a intentar en {n} min.', e_UNAUTHENTICATED: 'Tu sesión terminó. Entra otra vez.',
+        e_SLOT_TAKEN: 'Esa hora ya se ocupó. Elige otra.', e_LIMIT: 'Ya tienes el máximo de citas pendientes. Cancela una o espera a que pase.', e_CUSTOMER_BUSY: 'Ya tienes una cita a esa hora.',
+        e_SERVICE: 'Ese servicio ya no está disponible.', e_STAFF: 'Esa persona ya no está disponible.', e_DATE: 'Ese día no está disponible.', e_NO_STAFF: 'No hay quién atienda ese día. Elige otro.',
+        e_NOT_FOUND: 'Eso ya no existe.', e_NOT_CANCELLABLE: 'Esta cita ya no se puede cancelar.', e_RATE_LIMIT: 'Muchas solicitudes. Espera un momento e intenta de nuevo.', e_ERROR: 'Algo salió mal. Intenta de nuevo.',
+        days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+    },
+    en: {
+        navHome: 'Home', navAppts: 'Bookings', navAccount: 'Account', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', yes: 'Yes', no: 'No', close: 'Close',
+        brokenLink: 'This link no longer works. Ask the business for its current QR.', offline: 'No connection. Check your internet and try again.',
+        authSub: 'Book your appointment in a moment.', tabRegister: 'Sign up', tabLogin: 'Log in',
+        fName: 'Your name', fPhone: 'Your mobile number', fPhoneHint: 'Include area code, digits only.', fPin: 'Your PIN', fPinHint: '4 to 6 digits. You log in with your mobile number and PIN; do not share it.',
+        btnRegister: 'Create my account', btnLogin: 'Log in', sessionEnded: 'Your session ended. Please log in again.',
+        hello: 'Hi, {name}', nextAppt: 'Your next appointment', noNext: 'You have no upcoming appointments.', servicesTitle: 'Services', hoursTitle: 'Opening hours', closed: 'Closed', minutes: '{n} min',
+        installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install', installGeneric: 'In your browser menu choose “Install app” or “Add to Home Screen”.',
+        apptsTitle: 'My bookings', upcoming: 'Upcoming', past: 'Past', noUpcoming: 'You have no upcoming appointments.', noPast: 'You have no past appointments yet.', withStaff: 'with {staff}', cancelBtn: 'Cancel appointment',
+        cancelAsk: 'Cancel your appointment on {when}?', cancelYes: 'Yes, cancel', cancelNo: 'No, keep it', cancelledToast: 'Your appointment was cancelled.',
+        st_pending: 'To confirm', st_confirmed: 'Confirmed', st_cancelled: 'Cancelled', st_done: 'Done',
+        pickService: 'Choose the service', pickStaff: 'Pick your {staffL}', pickWhen: 'Choose day and time', review: 'Review and confirm', today: 'Today',
+        noHours: 'No free times that day. Try another one.', pickDayFirst: 'Pick a day to see the free times.', loadingHours: 'Looking for free times…',
+        sService: 'Service', sStaff: 'With', sDay: 'Day', sHour: 'Time', sPrice: 'Price', confirmBook: 'Confirm and book', booked: 'Your appointment is booked. The business will confirm it.',
+        noServices: 'This business has no services available yet. Please try later.', noStaff: 'This business has nobody to attend yet. Please try later.', noDays: 'There are no days available right now.',
+        accountTitle: 'My account', aName: 'Name', aPhone: 'Mobile number', lang: 'Language', theme: 'Appearance', themeAuto: 'Automatic', themeLight: 'Light', themeDark: 'Dark', logout: 'Log out', loggedOut: 'You logged out.',
+        deleteAcct: 'Delete my account and data', deleteAsk: 'Your upcoming appointments will be cancelled and your name and mobile number will be erased from this business. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account and data were deleted.',
+        e_NAME: 'Enter your name.', e_PHONE: 'Enter your full mobile number, digits only (8 to 15 digits).', e_PIN: 'The PIN must be 4 to 6 digits.', e_PHONE_TAKEN: 'That number already has an account. Log in with your PIN.',
+        e_BAD_CREDENTIALS: 'Wrong mobile number or PIN.', e_BAD_LEFT: 'Wrong mobile number or PIN. {n} attempts left.', e_LOCKED: 'Too many attempts. Try again in {n} min.', e_UNAUTHENTICATED: 'Your session ended. Please log in again.',
+        e_SLOT_TAKEN: 'That time was just taken. Pick another.', e_LIMIT: 'You already have the maximum of pending appointments. Cancel one or wait for it to pass.', e_CUSTOMER_BUSY: 'You already have an appointment at that time.',
+        e_SERVICE: 'That service is no longer available.', e_STAFF: 'That person is no longer available.', e_DATE: 'That day is not available.', e_NO_STAFF: 'Nobody is available that day. Pick another.',
+        e_NOT_FOUND: 'That no longer exists.', e_NOT_CANCELLABLE: 'This appointment can no longer be cancelled.', e_RATE_LIMIT: 'Too many requests. Wait a moment and try again.', e_ERROR: 'Something went wrong. Please try again.',
+        days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    },
+};
+const store = {
+    get(k, fallback) { try { const v = localStorage.getItem(`${KEY}.${k}`); return v === null ? fallback : v; } catch { return fallback; } },
+    set(k, v) { try { localStorage.setItem(`${KEY}.${k}`, v); } catch { /* sin almacenamiento: la app sigue sirviendo, solo no recuerda */ } },
+    del(k) { try { localStorage.removeItem(`${KEY}.${k}`); } catch { /* igual */ } },
+};
+// el idioma y la apariencia valen para toda la página del negocio; se recuerdan en este aparato
+let lang = store.get('lang', '') || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
+if (!D[lang]) lang = 'es';
+let themePref = store.get('theme', 'auto');
+const T = (key, params) => String((D[lang][key] ?? D.es[key] ?? key)).replace(/\{(\w+)\}/g, (_, n) => (params && params[n] !== undefined ? params[n] : `{${n}}`));
+const vocab = () => (CFG.vocab && (CFG.vocab[lang] || CFG.vocab.es)) || {};
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const locale = () => (lang === 'en' ? 'en-US' : 'es-MX');
+
+// ---------- apariencia ----------
+const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme() {
+    const dark = themePref === 'dark' || (themePref === 'auto' && darkQuery && darkQuery.matches);
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.lang = lang;
+}
+if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyTheme);
+applyTheme();
+
+// ---------- fechas y precios (el servidor manda día «2026-12-12» y hora «16:00» ya en la hora del negocio: se escriben tal cual, sin convertir) ----------
+const dateObj = (date) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
+const fmtDate = (date) => { const d = dateObj(date); return d ? d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''; };
+const fmtTime = (time) => {
+    const m = /^(\d{2}):(\d{2})$/.exec(time || '');
+    if (!m) return '';
+    if (lang !== 'en') return `${m[1]}:${m[2]}`;
+    const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+};
+const fmtPrice = (price) => `$${Number(price || 0).toLocaleString(locale(), { minimumFractionDigits: Number(price) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+const whenText = (a) => `${fmtDate(a.date)} · ${fmtTime(a.time)}`;
+
+// ---------- estado ----------
+const S = { info: null, broken: false, session: null, me: null, tab: 'home', authMode: 'register', booking: null, modal: null, loading: true, installEvent: null, notice: '' };
+try { const raw = store.get('session', ''); if (raw) S.session = JSON.parse(raw); } catch { S.session = null; }
+
+// ---------- red ----------
+async function api(method, path, body) {
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (S.session && S.session.token) headers.Authorization = `Bearer ${S.session.token}`;
+    let res;
+    try { res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign({ status: res.status }, data, { code: data.code || (res.status === 429 ? 'RATE_LIMIT' : 'ERROR') });
+    return data;
+}
+function errText(err) {
+    const code = (err && err.code) || 'ERROR';
+    if (code === 'OFFLINE') return T('offline');
+    if (code === 'LOCKED') { const mins = err.until ? Math.max(1, Math.ceil((Date.parse(err.until) - Date.now()) / 60000)) : 15; return T('e_LOCKED', { n: mins }); }
+    if (code === 'BAD_CREDENTIALS' && typeof err.attemptsLeft === 'number') return T('e_BAD_LEFT', { n: err.attemptsLeft });
+    const key = `e_${code}`;
+    return (D[lang][key] || D.es[key]) ? T(key) : T('e_ERROR');
+}
+function toast(text) {
+    const el = document.createElement('div');
+    el.className = 'ec-toast'; el.setAttribute('role', 'status'); el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3600);
+}
+function endSession(message) {
+    S.session = null; S.me = null; S.booking = null; S.modal = null; S.tab = 'home';
+    store.del('session');
+    S.notice = message || '';
+    render();
+}
+async function loadInfo() {
+    try { S.info = await api('GET', '/info'); S.broken = false; } catch (err) { if (err.status === 404) S.broken = true; return err; }
+    return null;
+}
+async function loadMe(quiet) {
+    if (!S.session) return;
+    try {
+        const me = await api('GET', '/me');
+        const changed = JSON.stringify(me) !== JSON.stringify(S.me);
+        S.me = me;
+        if (changed && (!quiet || canAutoRender())) render();
+    } catch (err) {
+        if (err.code === 'UNAUTHENTICATED') endSession(T('sessionEnded'));
+        else if (!quiet) toast(errText(err));
+    }
+}
+// no se repinta lo que la persona está llenando
+const canAutoRender = () => !S.modal && !S.booking && S.session && ['home', 'appts'].includes(S.tab);
+
+// ---------- piezas ----------
+const ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
+    appts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
+    account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>',
+};
+const header = () => `<header class="ec-top">${CFG.logoUrl ? `<img class="ec-logo" src="${esc(CFG.logoUrl)}" alt="">` : `<span class="ec-logo ec-logo-ph" aria-hidden="true">${esc(Array.from(CFG.shortName || CFG.name || '?')[0] || '?').toUpperCase()}</span>`}<div class="ec-brand"><strong>${esc(CFG.name)}</strong></div></header>`;
+const statusChip = (s) => `<span class="ec-status ${esc(s)}">${esc(T(`st_${s}`))}</span>`;
+function apptCard(a, withCancel) {
+    return `<article class="ec-appt"><div class="ec-appt-top"><div><div class="ec-appt-when">${esc(fmtDate(a.date))}</div><div class="ec-appt-when">${esc(fmtTime(a.time))}</div></div>${statusChip(a.status)}</div>
+        <div class="ec-appt-what">${esc(a.serviceName)} · ${esc(fmtPrice(a.price))}${a.staffName ? ` · ${esc(T('withStaff', { staff: a.staffName }))}` : ''}</div>
+        ${withCancel && a.cancellable ? `<div class="ec-appt-actions"><button type="button" class="ec-btn ghost small" data-act="cancel-ask" data-id="${a.id}">${esc(T('cancelBtn'))}</button></div>` : ''}</article>`;
+}
+const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function installCard() {
+    if (isStandalone()) return '';
+    if (S.installEvent) return `<section class="ec-card ec-install"><p><strong>${esc(T('installTitle'))}.</strong> ${esc(T('installAndroid'))}</p><button type="button" class="ec-btn small" data-act="install">${esc(T('installBtn'))}</button></section>`;
+    if (isIos()) return `<section class="ec-card"><h3>${esc(T('installTitle'))}</h3><p class="ec-muted" style="margin:0">${esc(T('installIos'))}</p></section>`;
+    return '';
+}
+
+// ---------- pantallas ----------
+function authView() {
+    const reg = S.authMode === 'register';
+    return `<main class="ec-main"><div class="ec-hero">${CFG.logoUrl ? `<img class="ec-logo" src="${esc(CFG.logoUrl)}" alt="">` : ''}<h1>${esc(CFG.name)}</h1><p class="ec-muted" style="margin:0">${esc(T('authSub'))}</p></div>
+        ${S.notice ? `<p class="ec-note" role="status">${esc(S.notice)}</p>` : ''}
+        <div class="ec-seg" role="group" style="justify-self:center"><button type="button" data-act="auth-mode" data-mode="register" aria-pressed="${reg}">${esc(T('tabRegister'))}</button><button type="button" data-act="auth-mode" data-mode="login" aria-pressed="${!reg}">${esc(T('tabLogin'))}</button></div>
+        <form class="ec-card ec-auth" id="ec-auth-form" novalidate>
+            ${reg ? `<div class="ec-field"><label for="ec-name">${esc(T('fName'))}</label><input id="ec-name" name="name" type="text" autocomplete="name" maxlength="60" required></div>` : ''}
+            <div class="ec-field"><label for="ec-phone">${esc(T('fPhone'))}</label><input id="ec-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required><span class="ec-muted">${esc(T('fPhoneHint'))}</span></div>
+            <div class="ec-field"><label for="ec-pin">${esc(T('fPin'))}</label><input id="ec-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="${reg ? 'new-password' : 'current-password'}" maxlength="6" required>${reg ? `<span class="ec-muted">${esc(T('fPinHint'))}</span>` : ''}</div>
+            <p class="ec-err" id="ec-auth-err" role="alert" hidden></p>
+            <button type="submit" class="ec-btn block" id="ec-auth-go">${esc(T(reg ? 'btnRegister' : 'btnLogin'))}</button>
+        </form>${langSwitch()}</main>`;
+}
+const langSwitch = () => `<div class="ec-seg" role="group" style="justify-self:center"><button type="button" data-act="lang" data-lang="es" aria-pressed="${lang === 'es'}">Español</button><button type="button" data-act="lang" data-lang="en" aria-pressed="${lang === 'en'}">English</button></div>`;
+
+function homeView() {
+    const v = vocab(); const info = S.info; const next = (S.me && S.me.upcoming && S.me.upcoming[0]) || null;
+    const hours = info.schedule || [];
+    const order = [1, 2, 3, 4, 5, 6, 0];
+    return `<main class="ec-main"><h1>${esc(T('hello', { name: (S.me && S.me.customer.name) || (S.session && S.session.name) || '' }))}</h1>
+        <section class="ec-card"><h2>${esc(T('nextAppt'))}</h2>${next ? apptCard(next, true) : `<p class="ec-muted" style="margin:0">${esc(T('noNext'))}</p>`}
+            <button type="button" class="ec-btn block" data-act="book-start">${esc(v.book || '')}</button></section>
+        ${installCard()}
+        ${info.services.length ? `<section class="ec-card"><h2>${esc(T('servicesTitle'))}</h2><div class="ec-sum">${info.services.map((s) => `<div><span>${esc(s.name)} <small>· ${esc(T('minutes', { n: s.durationMin }))}</small></span><b>${esc(fmtPrice(s.price))}</b></div>`).join('')}</div></section>` : ''}
+        <section class="ec-card"><h2>${esc(T('hoursTitle'))}</h2><div class="ec-sum">${order.map((d) => `<div><span>${esc(D[lang].days[d].replace(/^./, (c) => c.toUpperCase()))}</span><b>${hours[d] ? `${esc(fmtTime(hours[d].open))} – ${esc(fmtTime(hours[d].close))}` : esc(T('closed'))}</b></div>`).join('')}</div></section></main>`;
+}
+function apptsView() {
+    const me = S.me || { upcoming: [], past: [] };
+    return `<main class="ec-main"><h1>${esc(T('apptsTitle'))}</h1>
+        <button type="button" class="ec-btn block" data-act="book-start">${esc(vocab().book || '')}</button>
+        <section class="ec-list"><h2>${esc(T('upcoming'))}</h2>${me.upcoming.length ? me.upcoming.map((a) => apptCard(a, true)).join('') : `<p class="ec-empty">${esc(T('noUpcoming'))}</p>`}</section>
+        <section class="ec-list"><h2>${esc(T('past'))}</h2>${me.past.length ? me.past.map((a) => apptCard(a, false)).join('') : `<p class="ec-empty">${esc(T('noPast'))}</p>`}</section></main>`;
+}
+function accountView() {
+    const me = (S.me && S.me.customer) || S.session || {};
+    return `<main class="ec-main"><h1>${esc(T('accountTitle'))}</h1>
+        <section class="ec-card"><div class="ec-sum"><div><span>${esc(T('aName'))}</span><b>${esc(me.name)}</b></div><div><span>${esc(T('aPhone'))}</span><b>${esc(me.phone)}</b></div></div></section>
+        <section class="ec-card"><div class="ec-card-title"><h3>${esc(T('lang'))}</h3>${langSwitch().replace(' style="justify-self:center"', '')}</div>
+            <div class="ec-card-title"><h3>${esc(T('theme'))}</h3><div class="ec-seg" role="group">${['auto', 'light', 'dark'].map((m) => `<button type="button" data-act="theme" data-theme="${m}" aria-pressed="${themePref === m}">${esc(T(`theme${m[0].toUpperCase()}${m.slice(1)}`))}</button>`).join('')}</div></div></section>
+        ${installCard()}
+        <button type="button" class="ec-btn ghost block" data-act="logout">${esc(T('logout'))}</button>
+        <button type="button" class="ec-btn danger block" data-act="delete-ask">${esc(T('deleteAcct'))}</button></main>`;
+}
+// ---- agendar ----
+const bookingServices = () => S.info.services;
+const bookingStaff = () => S.info.staff;
+function bookStart() {
+    S.booking = { step: 1, service: null, staff: 0, staffName: '', date: '', time: '', slots: null, loadingSlots: false, error: '' };
+    S.tab = 'appts';
+    render();
+}
+const stepIndicator = (n) => `<div class="ec-steps" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+function bookingView() {
+    const b = S.booking; const v = vocab(); const staffL = String(v.staff || '').toLowerCase();
+    let body = '';
+    if (!S.info.services.length) body = `<p class="ec-empty">${esc(T('noServices'))}</p>`;
+    else if (!S.info.staff.length) body = `<p class="ec-empty">${esc(T('noStaff'))}</p>`;
+    else if (b.step === 1) body = `<h2>${esc(T('pickService'))}</h2><div class="ec-opts">${S.info.services.map((s) => `<button type="button" class="ec-opt" data-act="pick-service" data-id="${s.id}" aria-pressed="${b.service && b.service.id === s.id}"><span>${esc(s.name)}<small>${esc(T('minutes', { n: s.durationMin }))}</small></span><b>${esc(fmtPrice(s.price))}</b></button>`).join('')}</div>`;
+    else if (b.step === 2) body = `<h2>${esc(T('pickStaff', { staffL }))}</h2><div class="ec-opts"><button type="button" class="ec-opt" data-act="pick-staff" data-id="0" aria-pressed="${b.staff === 0}"><span>${esc(v.anyStaff || '')}</span></button>${S.info.staff.map((m) => `<button type="button" class="ec-opt" data-act="pick-staff" data-id="${m.id}" aria-pressed="${b.staff === m.id}"><span>${esc(m.name)}</span></button>`).join('')}</div>`;
+    else if (b.step === 3) {
+        const dates = S.info.dates || [];
+        body = `<h2>${esc(T('pickWhen'))}</h2>${dates.length ? `<div class="ec-chips" role="group">${dates.map((d) => { const o = dateObj(d); return `<button type="button" class="ec-chip" data-act="pick-date" data-date="${d}" aria-pressed="${b.date === d}"><small>${esc(d === S.info.today ? T('today') : o.toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' }))}</small><b>${o.getUTCDate()}</b><small>${esc(o.toLocaleDateString(locale(), { month: 'short', timeZone: 'UTC' }))}</small></button>`; }).join('')}</div>` : `<p class="ec-empty">${esc(T('noDays'))}</p>`}
+            ${!b.date ? `<p class="ec-muted">${esc(T('pickDayFirst'))}</p>` : b.loadingSlots ? `<p class="ec-muted">${esc(T('loadingHours'))}</p>` : (b.slots && b.slots.length) ? `<div class="ec-hours">${b.slots.map((s) => `<button type="button" class="ec-chip" data-act="pick-time" data-time="${s}" aria-pressed="${b.time === s}">${esc(fmtTime(s))}</button>`).join('')}</div>` : `<p class="ec-empty">${esc(T('noHours'))}</p>`}`;
+    } else body = `<h2>${esc(T('review'))}</h2><div class="ec-card"><div class="ec-sum">
+        <div><span>${esc(T('sService'))}</span><b>${esc(b.service.name)}</b></div><div><span>${esc(T('sStaff'))}</span><b>${esc(b.staff ? b.staffName : (v.anyStaff || ''))}</b></div>
+        <div><span>${esc(T('sDay'))}</span><b>${esc(fmtDate(b.date))}</b></div><div><span>${esc(T('sHour'))}</span><b>${esc(fmtTime(b.time))}</b></div><div><span>${esc(T('sPrice'))}</span><b>${esc(fmtPrice(b.service.price))}</b></div></div></div>`;
+    const canNext = (b.step === 1 && b.service) || b.step === 2 || (b.step === 3 && b.date && b.time);
+    const usable = S.info.services.length && S.info.staff.length;
+    return `<main class="ec-main"><div class="ec-card-title"><h1>${esc(v.book || '')}</h1><button type="button" class="ec-btn ghost small" data-act="book-cancel">${esc(T('close'))}</button></div>${stepIndicator(b.step)}${b.error ? `<p class="ec-err" role="alert">${esc(b.error)}</p>` : ''}${body}
+        ${usable ? `<div class="ec-actions">${b.step > 1 ? `<button type="button" class="ec-btn ghost" data-act="book-back">${esc(T('back'))}</button>` : ''}${b.step < 4 ? `<button type="button" class="ec-btn" data-act="book-next" ${canNext ? '' : 'disabled'}>${esc(T('next'))}</button>` : `<button type="button" class="ec-btn" data-act="book-confirm" id="ec-book-go">${esc(T('confirmBook'))}</button>`}</div>` : ''}</main>`;
+}
+function modalView() {
+    const m = S.modal;
+    if (!m) return '';
+    if (m.type === 'cancel') return `<div class="ec-modal-bg" role="presentation"><div class="ec-modal" role="dialog" aria-modal="true"><h2>${esc(T('cancelAsk', { when: m.when }))}</h2><div class="row"><button type="button" class="ec-btn ghost" data-act="modal-close">${esc(T('cancelNo'))}</button><button type="button" class="ec-btn danger" data-act="cancel-do" data-id="${m.id}">${esc(T('cancelYes'))}</button></div></div></div>`;
+    if (m.type === 'delete') return `<div class="ec-modal-bg" role="presentation"><form class="ec-modal" id="ec-del-form" role="dialog" aria-modal="true"><h2>${esc(T('deleteAcct'))}</h2><p class="ec-muted" style="margin:0">${esc(T('deleteAsk'))}</p><div class="ec-field"><label for="ec-del-pin">${esc(T('fPin'))}</label><input id="ec-del-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="ec-err" id="ec-del-err" role="alert" hidden></p><div class="row"><button type="button" class="ec-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="ec-btn danger">${esc(T('deleteBtn'))}</button></div></form></div>`;
+    return '';
+}
+function navView() {
+    const tab = (id, label) => `<button type="button" class="ec-tab" data-act="tab" data-tab="${id}" ${S.tab === id ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`;
+    return `<nav class="ec-nav" aria-label="Menu"><div class="ec-nav-in">${tab('home', T('navHome'))}${tab('appts', T('navAppts'))}${tab('account', T('navAccount'))}</div></nav>`;
+}
+
+function render() {
+    applyTheme();
+    const active = document.activeElement && document.activeElement.id;
+    if (S.loading) { root.innerHTML = `<div class="ec-shell no-nav">${header()}<div class="ec-loading"><div class="ec-spin" role="status" aria-label="${esc(T('loading'))}"></div></div></div>`; return; }
+    if (S.broken) { root.innerHTML = `<div class="ec-shell no-nav">${header()}<main class="ec-main"><p class="ec-empty">${esc(T('brokenLink'))}</p></main></div>`; return; }
+    if (!S.info) { root.innerHTML = `<div class="ec-shell no-nav">${header()}<main class="ec-main"><p class="ec-empty">${esc(T('offline'))}</p><button type="button" class="ec-btn block" data-act="reload">${esc(T('retry'))}</button></main></div>`; return; }
+    if (!S.session) { root.innerHTML = `<div class="ec-shell no-nav">${header()}${authView()}</div>`; S.notice = ''; return; }
+    const main = S.booking ? bookingView() : ({ home: homeView, appts: apptsView, account: accountView }[S.tab] || homeView)();
+    root.innerHTML = `<div class="ec-shell">${header()}${main}</div>${navView()}${modalView()}`;
+    if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('ec-del-pin'); if (el) el.focus(); }
+    else if (active && document.getElementById(active) && /^ec-/.test(active)) document.getElementById(active).focus();
+}
+
+// ---------- acciones ----------
+async function submitAuth(form) {
+    const reg = S.authMode === 'register';
+    const err = document.getElementById('ec-auth-err'); const go = document.getElementById('ec-auth-go');
+    const body = { phone: form.phone.value, pin: form.pin.value };
+    if (reg) body.name = form.name.value;
+    err.hidden = true; go.disabled = true;
+    try {
+        const out = await api('POST', reg ? '/register' : '/login', body);
+        S.session = { token: out.token, name: out.customer.name, phone: out.customer.phone };
+        store.set('session', JSON.stringify(S.session));
+        S.me = null; S.tab = 'home';
+        await loadMe(true);
+        render();
+    } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
+}
+async function loadSlots() {
+    const b = S.booking; if (!b || !b.date) return;
+    b.loadingSlots = true; b.slots = null; b.time = ''; render();
+    try {
+        const out = await api('GET', `/slots?serviceId=${b.service.id}&staffId=${b.staff}&date=${encodeURIComponent(b.date)}`);
+        if (S.booking === b) b.slots = out.slots || [];
+    } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); b.error = errText(e); b.slots = []; }
+    b.loadingSlots = false; render();
+}
+async function bookConfirm() {
+    const b = S.booking; const go = document.getElementById('ec-book-go'); if (go) go.disabled = true;
+    try {
+        await api('POST', '/appointments', { serviceId: b.service.id, staffId: b.staff, date: b.date, time: b.time });
+        S.booking = null; S.tab = 'appts';
+        toast(T('booked'));
+        await loadMe(true); render();
+    } catch (e) {
+        if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded'));
+        b.error = errText(e);
+        if (e.code === 'SLOT_TAKEN' || e.code === 'CUSTOMER_BUSY') { b.step = 3; await loadSlots(); return; }
+        if (e.code === 'LIMIT') { S.booking = null; S.tab = 'appts'; toast(errText(e)); render(); return; }
+        render();
+    }
+}
+async function cancelDo(id) {
+    S.modal = null;
+    try { await api('POST', `/appointments/${encodeURIComponent(id)}/cancel`); toast(T('cancelledToast')); } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); toast(errText(e)); }
+    await loadMe(true); render();
+}
+async function deleteDo(form) {
+    const err = document.getElementById('ec-del-err');
+    err.hidden = true;
+    try { await api('DELETE', '/me', { pin: document.getElementById('ec-del-pin').value }); S.modal = null; endSession(T('deleted')); } catch (e) { err.textContent = errText(e); err.hidden = false; }
+}
+async function logout() {
+    try { await api('POST', '/logout'); } catch { /* sin conexión: igual se sale de este aparato */ }
+    endSession(T('loggedOut'));
+}
+
+root.addEventListener('click', async (event) => {
+    const el = event.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.dataset.act; const b = S.booking;
+    switch (act) {
+        case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
+        case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
+        case 'theme': themePref = el.dataset.theme; store.set('theme', themePref); render(); break;
+        case 'tab': S.tab = el.dataset.tab; S.booking = null; render(); if (S.tab !== 'account') loadMe(true); break;
+        case 'book-start': bookStart(); break;
+        case 'book-cancel': S.booking = null; render(); break;
+        case 'pick-service': b.service = S.info.services.find((s) => s.id === Number(el.dataset.id)) || null; b.date = ''; b.time = ''; b.slots = null; render(); break;
+        case 'pick-staff': { b.staff = Number(el.dataset.id); const m = S.info.staff.find((x) => x.id === b.staff); b.staffName = m ? m.name : ''; b.date = ''; b.time = ''; b.slots = null; b.step = 3; b.error = ''; render(); break; }
+        case 'pick-date': b.date = el.dataset.date; b.error = ''; await loadSlots(); break;
+        case 'pick-time': b.time = el.dataset.time; render(); break;
+        case 'book-next': if (b.step === 1 && b.service) { b.step = S.info.staff.length === 1 ? 3 : 2; if (b.step === 3) { b.staff = S.info.staff[0].id; b.staffName = S.info.staff[0].name; } } else if (b.step === 2) b.step = 3; else if (b.step === 3 && b.date && b.time) b.step = 4; b.error = ''; render(); break;
+        case 'book-back': b.step = b.step === 3 && S.info.staff.length === 1 ? 1 : b.step - 1; b.error = ''; render(); break;
+        case 'book-confirm': await bookConfirm(); break;
+        case 'cancel-ask': { const a = ((S.me && S.me.upcoming) || []).find((x) => String(x.id) === el.dataset.id); S.modal = { type: 'cancel', id: el.dataset.id, when: a ? whenText(a) : '' }; render(); break; }
+        case 'cancel-do': await cancelDo(el.dataset.id); break;
+        case 'delete-ask': S.modal = { type: 'delete' }; render(); break;
+        case 'modal-close': S.modal = null; render(); break;
+        case 'logout': await logout(); break;
+        case 'reload': S.loading = true; render(); await boot(); break;
+        case 'install': if (S.installEvent) { S.installEvent.prompt(); try { await S.installEvent.userChoice; } catch { /* la persona decide */ } S.installEvent = null; render(); } break;
+        default: break;
+    }
+});
+root.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (event.target.id === 'ec-auth-form') submitAuth(event.target);
+    else if (event.target.id === 'ec-del-form') deleteDo(event.target);
+});
+// El PIN y el celular solo aceptan números
+root.addEventListener('input', (event) => {
+    const t = event.target;
+    if (t.id === 'ec-pin' || t.id === 'ec-del-pin') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
+    else if (t.id === 'ec-phone') t.value = t.value.replace(/[^\d+\s()-]/g, '');
+});
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && S.modal) { S.modal = null; render(); } });
+window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); S.installEvent = event; if (S.session && !S.booking && !S.modal) render(); });
+// Al volver a la app se lee de nuevo (la cita confirmada o cancelada por el negocio aparece sin hacer nada); y cada ~45 s si se queda abierta
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.info) { loadInfo().then(() => { if (canAutoRender() || !S.session) render(); }); loadMe(true); } });
+setInterval(() => { if (!document.hidden && S.session && canAutoRender()) loadMe(true); }, 45000);
+
+async function boot() {
+    const err = await loadInfo();
+    S.loading = false;
+    if (!err && S.session) await loadMe(true);
+    render();
+}
+render();
+boot();
+})();

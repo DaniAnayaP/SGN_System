@@ -84,6 +84,13 @@ const TABLES = {
     sku_enablements: { action: WIPE, group: 'captures' },
     expansion_requests: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Expansiones: lo que el cliente pide ampliar de su contrato
     expansion_request_events: { action: WIPE, group: 'captures' },
+    // Mis clientes · app del cliente final (Daniel, 2026-12-10): los ajustes y el QR de cada negocio, sus servicios y equipo, sus clientes finales con sus aparatos y las citas. Todo es de un cliente: se va con él.
+    ec_settings: { action: WIPE, group: 'captures' },
+    ec_services: { action: WIPE, group: 'captures' },
+    ec_staff: { action: WIPE, group: 'captures' },
+    ec_customers: { action: WIPE, group: 'captures' },
+    ec_sessions: { action: WIPE, group: 'captures' },
+    ec_appointments: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     training_session_attendees: { action: WIPE, group: 'captures' },
     implementations: { action: WIPE, group: 'captures' }, // TI › Implementación Inicial (la lleva el implementador de SaaS)
