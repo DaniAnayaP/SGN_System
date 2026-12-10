@@ -6140,6 +6140,49 @@
     "anExplainErr_NO_TARGETS": "I found no buttons with an explanation on this screen.",
     "anExplainErr_CAPTURE_FAILED": "The photos could not be taken. Try again.",
     "anExplainErr_AN_NOT_FOUND": "That analysis no longer exists.",
+    "anExplainFormatLabel": "Format",
+    "anExplainFormatPptx": "Presentation",
+    "anExplainFormatPptxHint": "A PowerPoint file with the script in the notes. Downloads right away.",
+    "anExplainFormatVideo": "Video with voice",
+    "anExplainFormatVideoHint": "A video (MP4) with the slides, the voice you pick and subtitles. It is built in the background and you get a bell notice.",
+    "anExplainVideoFmt": "MP4 video with voice and subtitles",
+    "anExplainVideoGo": "Build video",
+    "anExplainVideoOpGo": "Take photos and build video",
+    "anExplainVoice": "Voice",
+    "anExplainVoiceHint": "The narration uses this voice. With \"No voice\" the video has subtitles only.",
+    "anExplainListen": "Listen",
+    "anExplainSample": "Así sonará la explicación de tu análisis.",
+    "anExplainNoVoiceOpt": "No voice (subtitles only)",
+    "anExplainNoVoice": "No voice: the video will have subtitles and each slide lasts as long as it takes to read. Voice is offered in Spanish when the server has it set up.",
+    "anExplainVideoBell": "It is built in the background: you can close this window and keep working. You will get a bell notice when it is done.",
+    "anExplainMale": "male",
+    "anExplainFemale": "female",
+    "anExplainVideoQueued": "Your video is in the queue. You can keep working; we will notify you in the bell.",
+    "anExplainKeepWorking": "Keep working",
+    "anExplainJobsTitle": "My videos of this analysis",
+    "anExplainJobsHint": "Only you can see them. They are deleted automatically after {days} days.",
+    "anExplainJobQueued": "In the queue, waiting for its turn…",
+    "anExplainJobRunning": "Building the video… {p}%",
+    "anExplainJobDone": "Ready · {time} · {size}",
+    "anExplainJobView": "Watch",
+    "anExplainJobDownload": "Download",
+    "anExplainJobDelete": "Delete",
+    "anExplainJobCancel": "Cancel",
+    "anExplainErr_EXPLAIN_VIDEO_UNAVAILABLE": "This server cannot build videos yet. Download the presentation or tell support.",
+    "anExplainErr_EXPLAIN_VIDEO_BUSY": "You already have videos in progress. Wait for one to finish.",
+    "anExplainErr_EXPLAIN_VIDEO_QUEUE_FULL": "There are many videos in the queue. Try again in a few minutes.",
+    "anExplainErr_EXPLAIN_VIDEO_RATE": "Too many videos in a row. Wait a few minutes.",
+    "anExplainErr_EXPLAIN_VIDEO_VOICE_INVALID": "That voice does not exist or is not available. Pick another or build the video without voice.",
+    "anExplainErr_EXPLAIN_VIDEO_VOICE": "The voice could not be generated. Try again or build the video without voice.",
+    "anExplainErr_EXPLAIN_VIDEO_VOICE_LIMIT": "Today's voice limit has been reached. Build the video without voice or try tomorrow.",
+    "anExplainErr_EXPLAIN_VIDEO_FAILED": "The video could not be built. Try again; if it keeps happening, tell support.",
+    "anExplainErr_EXPLAIN_VIDEO_INTERRUPTED": "The server restarted while the video was being built. Ask for it again.",
+    "noticeExplain_done": "Your video is ready",
+    "noticeExplain_error": "Your video could not be built",
+    "noticeExplain_info": "{mode} · {time} · {size}",
+    "noticeExplain_view": "Watch",
+    "noticeExplain_download": "Download",
+    "noticeExplain_gone": "That video is no longer available (they are deleted after a few days). Build it again.",
     "anNombre": "Analysis name",
     "anDiseno": "Analysis design",
     "anEstado": "Analysis status",
@@ -19386,6 +19429,34 @@
     "analisis_explainBlur": {
       "what": "Blurs the table data in the photos: real names, codes and figures cannot be read. Buttons and column titles stay clear. Untick it only if the presentation stays inside the company.",
       "example": "with it ticked, the table looks like a blur with clear headers; without it, the rows show just as you see them."
+    },
+    "analisis_explainFormat": {
+      "what": "Choose how you want the explanation: \"Presentation\" is a PowerPoint file that downloads right away; \"Video with voice\" is an MP4 with the same slides, the voice you pick and subtitles. The video takes a few minutes and is built in the background. It only shows up if the server can build videos.",
+      "example": "you want to send the explanation by WhatsApp or play it on a meeting-room screen: you pick \"Video with voice\"."
+    },
+    "analisis_explainVoice": {
+      "what": "The voice that narrates the video: Dalia and Jorge (Mexico) or Elvira (Spain). The one you chose in \"My voice\" comes ticked. With \"No voice\" the video has subtitles only and each slide lasts as long as it takes to read.",
+      "example": "you pick Jorge, click \"Listen\" and hear a sample sentence before building the video."
+    },
+    "analisis_explainListen": {
+      "what": "Plays a short sentence with the chosen voice so you know how the video will sound. It builds nothing and saves nothing.",
+      "example": "you click and hear a sample sentence in Dalia's voice."
+    },
+    "analisis_explainJobs": {
+      "what": "The videos you have asked for from this analysis: whether they are still in the queue, how far along they are, or whether they are ready to watch and download. Only you can see them and they are deleted automatically after a few days.",
+      "example": "you ask for the video, close the window, keep working, and when you reopen it you see \"Ready · 11:29 · 18.4 MB\"."
+    },
+    "analisis_explainJobView": {
+      "what": "Opens the video in a new tab so you can watch it without downloading it.",
+      "example": "you click \"Watch\" and the video starts playing in another tab."
+    },
+    "analisis_explainJobDownload": {
+      "what": "Downloads the video (MP4) to your computer so you can keep or send it.",
+      "example": "\"Distribución Stock entre Sitios - How it works.mp4\" downloads."
+    },
+    "analisis_explainJobDelete": {
+      "what": "Deletes the video from the server. If it is still being built, it cancels it. This cannot be undone.",
+      "example": "you delete an old video you no longer need and it disappears from the list."
     },
     "anRowHistory": {
       "what": "Opens the change history of this row: the comments written on it and each time its selection was changed, with who did it and when (your time and, below, the base time). What the analysis calculates is not recorded here: it is recalculated with today’s data and, if you want to compare, it is kept in the versions.",

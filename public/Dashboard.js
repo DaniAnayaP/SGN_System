@@ -15505,6 +15505,57 @@ function renderSkuRequestNoticeRow(item) {
     return row;
 }
 
+// «Explicar este análisis» en video (kind 'explain-ready', ver publishExplainNotice en db.js y explainVideo.js): el video quedó listo (event 'done': duración y tamaño, con «Ver» y «Descargar») o no se pudo armar (event 'error': por qué).
+// Los archivos se guardan unos días; si ya no está, «Ver» y «Descargar» lo dicen en vez de abrir una página con un error.
+function renderExplainNoticeRow(item) {
+    const done = item.event === 'done';
+    const row = document.createElement('div');
+    row.className = item.seen_at ? 'notifications-item' : 'notifications-item notifications-item-unseen';
+    const tag = document.createElement('div');
+    tag.className = 'notifications-item-meta';
+    tag.style.fontWeight = '700';
+    tag.textContent = t(done ? 'main.noticeExplain_done' : 'main.noticeExplain_error');
+    const meta = document.createElement('div');
+    meta.className = 'notifications-item-meta';
+    meta.textContent = `${item.name || ''} · ${formatNotificationDate(item.createdAt)}`;
+    meta.title = timeStampTitle(item.createdAt);
+    const desc = document.createElement('div');
+    desc.className = 'notifications-item-desc';
+    const seconds = Math.max(0, Math.round(Number(item.seconds) || 0));
+    const errKey = `main.anExplainErr_${item.errorCode}`;
+    desc.textContent = done
+        ? t('main.noticeExplain_info', { mode: t(item.mode === 'operate' ? 'main.anExplainModeOpera' : 'main.anExplainWhatHow'), time: `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`, size: `${(Math.max(0, Number(item.bytes) || 0) / (1024 * 1024)).toFixed(1)} MB` })
+        : (String(item.errorCode || '').startsWith('EXPLAIN_VIDEO_') ? t(errKey) : t('main.anExplainErr_EXPLAIN_VIDEO_FAILED'));
+    row.append(tag, meta, desc);
+    if (done && item.jobId) {
+        const url = `/api/business/explain-jobs/${encodeURIComponent(item.jobId)}/file`;
+        const open = async (inline) => {
+            // primero se comprueba que el archivo siga ahí (se guarda unos días); si no, un aviso claro
+            const ok = await fetch(url, { method: 'HEAD', credentials: 'include' }).then((res) => res.ok).catch(() => false);
+            if (!ok) { showToast(t('main.noticeExplain_gone'), 'error'); return; }
+            const a = document.createElement('a');
+            a.href = inline ? `${url}?inline=1` : url;
+            if (inline) { a.target = '_blank'; a.rel = 'noopener'; } else a.download = '';
+            a.style.display = 'none';
+            document.body.appendChild(a); a.click(); a.remove();
+        };
+        const actions = document.createElement('div');
+        actions.className = 'notifications-item-meta';
+        [['view', true, 'main.noticeExplain_view'], ['download', false, 'main.noticeExplain_download']].forEach(([id, inline, key]) => {
+            const link = document.createElement('a');
+            link.href = '#';
+            link.className = 'notifications-item-meta';
+            link.dataset.explainAction = id;
+            link.style.marginRight = '14px';
+            link.textContent = t(key);
+            link.addEventListener('click', (event) => { event.preventDefault(); event.stopPropagation(); open(inline); });
+            actions.appendChild(link);
+        });
+        row.append(actions);
+    }
+    return row;
+}
+
 // Expansiones (kind 'expansion', ver publishExpansionNotice en db.js): a SaaS le avisa que entró una solicitud nueva y al cliente qué pasó con la suya (en negociación, costo final, aprobada, aplicada al contrato o rechazada).
 // Abre la pantalla que le toca a quien lo recibe: la bandeja de SaaS (toSaas) o «Expansiones» del cliente.
 function renderExpansionNoticeRow(item) {
@@ -15931,6 +15982,7 @@ function renderTreeNoticeRow(item) {
     if (item.kind === 'access-denied') return renderAccessDeniedNoticeRow(item);
     if (item.kind === 'data-change') return renderDataChangeNoticeRow(item);
     if (item.kind === 'sku-request') return renderSkuRequestNoticeRow(item);
+    if (item.kind === 'explain-ready') return renderExplainNoticeRow(item);
     if (item.kind === 'expansion') return renderExpansionNoticeRow(item);
     if (item.kind === 'training') return renderTrainingNoticeRow(item);
     if (item.kind === 'implementation') return renderImplementationNoticeRow(item);
@@ -16689,7 +16741,7 @@ function renderActiveNotificationTab() {
     } else {
         items.forEach((item) => {
             let row;
-            if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity') {
+            if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity' || item.kind === 'explain-ready') {
                 row = renderTreeNoticeRow(item);
                 // en Avisos, cada aviso llega contraído y se marca con «Ya lo revisé» (ver buildNoticeCard)
                 if (item.reviewable && activeNotificationTab === 'avisos') row = buildNoticeCard(row, item, { onReview: (it) => reviewNoticesFromBell([it.id]) });

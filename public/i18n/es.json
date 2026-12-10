@@ -6139,6 +6139,49 @@
     "anExplainErr_NO_TARGETS": "No encontré botones con explicación en esta pantalla.",
     "anExplainErr_CAPTURE_FAILED": "No se pudieron tomar las fotos. Intenta de nuevo.",
     "anExplainErr_AN_NOT_FOUND": "Ese análisis ya no existe.",
+    "anExplainFormatLabel": "En qué formato",
+    "anExplainFormatPptx": "Presentación",
+    "anExplainFormatPptxHint": "Un archivo de PowerPoint con el guion en las notas. Se baja al momento.",
+    "anExplainFormatVideo": "Video con voz",
+    "anExplainFormatVideoHint": "Un video (MP4) con las láminas, la voz que elijas y subtítulos. Se arma en segundo plano y te avisamos en la campana.",
+    "anExplainVideoFmt": "Video MP4 con voz y subtítulos",
+    "anExplainVideoGo": "Armar video",
+    "anExplainVideoOpGo": "Tomar fotos y armar video",
+    "anExplainVoice": "Voz",
+    "anExplainVoiceHint": "La narración usa esta voz. Con «Sin voz» el video sale solo con subtítulos.",
+    "anExplainListen": "Escuchar",
+    "anExplainSample": "Así sonará la explicación de tu análisis.",
+    "anExplainNoVoiceOpt": "Sin voz (solo subtítulos)",
+    "anExplainNoVoice": "Sin voz: el video saldrá con subtítulos y cada lámina durará lo que toma leerla. La voz se ofrece en español cuando el servidor la tiene configurada.",
+    "anExplainVideoBell": "Se arma en segundo plano: puedes cerrar esta ventana y seguir trabajando. Cuando termine te avisamos en la campana.",
+    "anExplainMale": "hombre",
+    "anExplainFemale": "mujer",
+    "anExplainVideoQueued": "Tu video quedó en la fila. Puedes seguir trabajando; te avisaremos en la campana.",
+    "anExplainKeepWorking": "Seguir trabajando",
+    "anExplainJobsTitle": "Mis videos de este análisis",
+    "anExplainJobsHint": "Solo tú los ves. Se borran solos a los {days} días.",
+    "anExplainJobQueued": "En la fila, esperando su turno…",
+    "anExplainJobRunning": "Armando el video… {p}%",
+    "anExplainJobDone": "Listo · {time} · {size}",
+    "anExplainJobView": "Ver",
+    "anExplainJobDownload": "Descargar",
+    "anExplainJobDelete": "Borrar",
+    "anExplainJobCancel": "Cancelar",
+    "anExplainErr_EXPLAIN_VIDEO_UNAVAILABLE": "Este servidor todavía no puede armar videos. Baja la presentación o avisa a soporte.",
+    "anExplainErr_EXPLAIN_VIDEO_BUSY": "Ya tienes videos en proceso. Espera a que termine alguno.",
+    "anExplainErr_EXPLAIN_VIDEO_QUEUE_FULL": "Hay muchos videos en fila. Intenta en unos minutos.",
+    "anExplainErr_EXPLAIN_VIDEO_RATE": "Demasiados videos seguidos. Espera unos minutos.",
+    "anExplainErr_EXPLAIN_VIDEO_VOICE_INVALID": "Esa voz no existe o no está disponible. Elige otra o arma el video sin voz.",
+    "anExplainErr_EXPLAIN_VIDEO_VOICE": "No se pudo generar la voz. Intenta de nuevo o arma el video sin voz.",
+    "anExplainErr_EXPLAIN_VIDEO_VOICE_LIMIT": "Se acabó el límite de voz de hoy. Arma el video sin voz o intenta mañana.",
+    "anExplainErr_EXPLAIN_VIDEO_FAILED": "No se pudo armar el video. Intenta de nuevo; si sigue igual, avisa a soporte.",
+    "anExplainErr_EXPLAIN_VIDEO_INTERRUPTED": "El servidor se reinició mientras se armaba el video. Vuelve a pedirlo.",
+    "noticeExplain_done": "Tu video está listo",
+    "noticeExplain_error": "No se pudo armar tu video",
+    "noticeExplain_info": "{mode} · {time} · {size}",
+    "noticeExplain_view": "Ver",
+    "noticeExplain_download": "Descargar",
+    "noticeExplain_gone": "Ese video ya no está disponible (se borran a los pocos días). Vuelve a armarlo.",
     "anNombre": "Nombre del análisis",
     "anDiseno": "Diseño del análisis",
     "anEstado": "Estado del análisis",
@@ -19386,6 +19429,34 @@
     "analisis_explainBlur": {
       "what": "Difumina los datos de la tabla en las fotos: nombres, códigos y cifras reales no se leen. Los botones y los títulos de las columnas se ven claros. Quita la marca solo si la presentación se queda dentro de la empresa.",
       "example": "con la marca puesta, la tabla sale como una mancha con sus encabezados claros; sin ella, salen los renglones tal como los ves."
+    },
+    "analisis_explainFormat": {
+      "what": "Elige cómo quieres la explicación: «Presentación» es un archivo de PowerPoint que se baja al momento; «Video con voz» es un MP4 con las mismas láminas, la voz que elijas y subtítulos. El video tarda unos minutos y se arma en segundo plano. Solo aparece si el servidor puede armar videos.",
+      "example": "quieres pasar la explicación por WhatsApp o ponerla en una pantalla de la sala: eliges «Video con voz»."
+    },
+    "analisis_explainVoice": {
+      "what": "La voz que narra el video: Dalia y Jorge (México) o Elvira (España). Viene marcada la que elegiste en «Mi voz». Con «Sin voz» el video sale solo con subtítulos y cada lámina dura lo que toma leerla.",
+      "example": "eliges Jorge, das clic en «Escuchar» y oyes una frase de muestra antes de armar el video."
+    },
+    "analisis_explainListen": {
+      "what": "Reproduce una frase corta con la voz elegida para que sepas cómo sonará el video. No arma nada ni se guarda.",
+      "example": "das clic y oyes «Así sonará la explicación de tu análisis.» con la voz de Dalia."
+    },
+    "analisis_explainJobs": {
+      "what": "Los videos que has pedido de este análisis: si siguen en la fila, cuánto llevan armado, o si ya están listos para ver y bajar. Solo tú los ves y se borran solos a los pocos días.",
+      "example": "pides el video, cierras la ventana, sigues trabajando y al abrirla de nuevo ves «Listo · 11:29 · 18.4 MB»."
+    },
+    "analisis_explainJobView": {
+      "what": "Abre el video en una pestaña nueva para verlo sin bajarlo.",
+      "example": "das clic en «Ver» y el video empieza a reproducirse en otra pestaña."
+    },
+    "analisis_explainJobDownload": {
+      "what": "Baja el video (MP4) a tu computadora para guardarlo o mandarlo.",
+      "example": "se baja «Distribución Stock entre Sitios - Cómo funciona.mp4»."
+    },
+    "analisis_explainJobDelete": {
+      "what": "Borra el video del servidor. Si todavía se está armando, lo cancela. Esto no se puede deshacer.",
+      "example": "borras un video viejo que ya no sirve y desaparece de la lista."
     },
     "anRowHistory": {
       "what": "Abre el registro de cambios de este renglón: los comentarios que le escribieron y las veces que se cambió su selección, con quién lo hizo y cuándo (tu hora y, debajo, la hora base). Lo que el análisis calcula no se registra aquí: se vuelve a calcular con los datos de hoy y, si quieres compararlo, queda en las versiones.",

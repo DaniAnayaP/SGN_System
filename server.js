@@ -10284,46 +10284,52 @@ async function anExplainPhotos(list, lang) {
     }
     return out;
 }
+// El modelo de la explicación (lo comparten la presentación y el video): «Cómo se opera» con las fotos de la pantalla o «Cómo funciona» con la definición del análisis. Si algo falla ya contestó y devuelve null.
+// Devuelve { model, lang, mode: 'operate' | 'funciona', baseName } (baseName = nombre del archivo sin extensión).
+async function anExplainBuildModel(req, res, analysis, body) {
+    const lang = body.lang === 'en' ? 'en' : 'es';
+    const eid = Number(body.v) || 0;
+    const rowText = String(body.rowText || '').trim().slice(0, 120);
+    const safeName = (suffix) => `${analysis.name} - ${suffix}`.replace(/[\\/:*?"<>|]/g, ' ');
+    if (body.kind === 'operate') {
+        let photos;
+        try { photos = await anExplainPhotos(body.photos, lang); } catch (err) { anFail(res, 'EXPLAIN_BAD_PHOTO', 400); return null; }
+        if (!photos.length) { anFail(res, 'EXPLAIN_NO_PHOTOS', 400); return null; }
+        const client = getClientById(req.user.clientId);
+        const model = analysisExplain.buildOperateModel({ lang, analysis: { id: analysis.id, name: analysis.name }, clientName: client ? client.company_name : '', photos });
+        return { model, lang, mode: 'operate', baseName: safeName(lang === 'en' ? 'How to operate it' : 'Cómo se opera') };
+    }
+    const src = anSource(req, res, analysis, eid, { text: rowText, reuse: true });
+    if (!src) return null;
+    const run = anRun(src, anQ({ lang }), { limit: 300 });
+    if (run.error) { anFail(res, run.error); return null; }
+    const shown = run.shown;
+    if (rowText && !shown.rows.length) { anFail(res, 'EXPLAIN_ROW_NOT_FOUND', 404); return null; }
+    const rowsCount = eid ? (src.extraction && Number.isInteger(src.extraction.rowsCount) ? src.extraction.rowsCount : null) : (src.built && src.built.rows ? src.built.rows.length : null);
+    const client = getClientById(req.user.clientId);
+    const model = analysisExplain.buildModel({
+        lang, analysis: { id: analysis.id, name: analysis.name, area: analysis.area, design: src.analysis.design || analysis.design }, columns: shown.columns, row: anExplainPickRow(shown.columns, shown.rows), rowsCount,
+        registryName: anExplainRegistryName(req, lang), fileColumns: anExplainFileColumns(req, lang), clientName: client ? client.company_name : '',
+        version: eid && src.extraction ? { live: false, version: src.extraction.version } : { live: true },
+        options: { purpose: body.purpose, reading: body.reading, hideMoney: body.hideMoney === true, alias: body.alias === true },
+    });
+    return { model, lang, mode: 'funciona', baseName: safeName(lang === 'en' ? 'How it works' : 'Cómo funciona') };
+}
 app.post('/api/business/manual-analyses/:id/explain', requireAuth, anExplainLimiter, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canExplain) return anForbidden(res);
     const body = req.body && typeof req.body === 'object' ? req.body : {};
-    const lang = body.lang === 'en' ? 'en' : 'es';
-    const eid = Number(body.v) || 0;
-    const rowText = String(body.rowText || '').trim().slice(0, 120);
     const lockKey = String(req.user.sub);
     if (anExplaining.has(lockKey)) return anFail(res, 'EXPLAIN_BUSY', 409);
     anExplaining.add(lockKey);
     try {
-        if (body.kind === 'operate') {
-            let photos;
-            try { photos = await anExplainPhotos(body.photos, lang); } catch (err) { return anFail(res, 'EXPLAIN_BAD_PHOTO', 400); }
-            if (!photos.length) return anFail(res, 'EXPLAIN_NO_PHOTOS', 400);
-            const client = getClientById(req.user.clientId);
-            const model = analysisExplain.buildOperateModel({ lang, analysis: { id: analysis.id, name: analysis.name }, clientName: client ? client.company_name : '', photos });
-            const made = await analysisPptx.buildPptx(model);
-            const operateName = `${analysis.name} - ${lang === 'en' ? 'How to operate it' : 'Cómo se opera'}.pptx`.replace(/[\\/:*?"<>|]/g, ' ');
-            res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'Content-Disposition': buildContentDisposition(operateName), 'Cache-Control': 'no-store', 'X-Explain-Slides': String(made.slides) });
-            return res.send(made.buffer);
-        }
-        const src = anSource(req, res, analysis, eid, { text: rowText, reuse: true });
-        if (!src) return;
-        const run = anRun(src, anQ({ lang }), { limit: 300 });
-        if (run.error) return anFail(res, run.error);
-        const shown = run.shown;
-        if (rowText && !shown.rows.length) return anFail(res, 'EXPLAIN_ROW_NOT_FOUND', 404);
-        const rowsCount = eid ? (src.extraction && Number.isInteger(src.extraction.rowsCount) ? src.extraction.rowsCount : null) : (src.built && src.built.rows ? src.built.rows.length : null);
-        const client = getClientById(req.user.clientId);
-        const model = analysisExplain.buildModel({
-            lang, analysis: { id: analysis.id, name: analysis.name, area: analysis.area, design: src.analysis.design || analysis.design }, columns: shown.columns, row: anExplainPickRow(shown.columns, shown.rows), rowsCount,
-            registryName: anExplainRegistryName(req, lang), fileColumns: anExplainFileColumns(req, lang), clientName: client ? client.company_name : '',
-            version: eid && src.extraction ? { live: false, version: src.extraction.version } : { live: true },
-            options: { purpose: body.purpose, reading: body.reading, hideMoney: body.hideMoney === true, alias: body.alias === true },
-        });
-        const { buffer, slides } = await analysisPptx.buildPptx(model);
-        const fileName = `${analysis.name} - ${lang === 'en' ? 'How it works' : 'Cómo funciona'}.pptx`.replace(/[\\/:*?"<>|]/g, ' ');
-        res.set({ 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'Content-Disposition': buildContentDisposition(fileName), 'Cache-Control': 'no-store', 'X-Explain-Slides': String(slides), 'Access-Control-Expose-Headers': 'X-Explain-Slides, Content-Disposition' });
+        const built = await anExplainBuildModel(req, res, analysis, body);
+        if (!built) return;
+        const { buffer, slides } = await analysisPptx.buildPptx(built.model);
+        const headers = { 'Content-Type': 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'Content-Disposition': buildContentDisposition(`${built.baseName}.pptx`), 'Cache-Control': 'no-store', 'X-Explain-Slides': String(slides) };
+        if (built.mode === 'funciona') headers['Access-Control-Expose-Headers'] = 'X-Explain-Slides, Content-Disposition';
+        res.set(headers);
         res.send(buffer);
     } catch (err) {
         console.error('Análisis: la explicación falló:', err);
@@ -10331,6 +10337,101 @@ app.post('/api/business/manual-analyses/:id/explain', requireAuth, anExplainLimi
     } finally {
         anExplaining.delete(lockKey);
     }
+});
+
+// «Explicar» en VIDEO con voz (pieza 2.3): el mismo modelo, pero en segundo plano (explainVideo.js) y con aviso en la campana al terminar. La voz sale de voiceTts.js (las mismas 3 voces de los recorridos); sin proveedor o en inglés
+// sale con subtítulos. Cada persona solo ve, baja y borra SUS videos. Si el servidor no tiene ffmpeg o no puede dibujar texto, el video NO se ofrece (status.available = false).
+require('./explainFonts').setup(); // las fuentes del video (Carlito + DejaVu de ./fonts) se le dicen a fontconfig al arrancar, antes de que sharp dibuje el primer texto
+const { createExplainVideoService, MAX_QUEUE: EXPLAIN_VIDEO_MAX_QUEUE } = require('./explainVideo');
+const explainVideo = createExplainVideoService({
+    dir: voiceDb.EXPLAIN_DIR, updateJob: voiceDb.updateExplainJob, getJob: voiceDb.getExplainJob, notify: voiceDb.publishExplainNotice, voice: voiceService,
+    allJobIds: voiceDb.allExplainJobIds, interrupted: voiceDb.interruptExplainJobs, listExpired: voiceDb.listExpiredExplainJobs, deleteJob: voiceDb.deleteExplainJob,
+});
+explainVideo.start();
+const AN_VIDEO_MAX_ACTIVE = 2; // por persona (en curso + en cola)
+const anVideoLimiter = rateLimit({ windowMs: 30 * 60 * 1000, max: 6, standardHeaders: true, legacyHeaders: false, keyGenerator: (req) => `anvideo:${req.user ? req.user.sub : 'anon'}`, message: { code: 'EXPLAIN_VIDEO_RATE', message: 'Demasiados videos seguidos. Espera unos minutos.' } });
+Object.assign(AN_MESSAGES, {
+    EXPLAIN_VIDEO_UNAVAILABLE: 'Este servidor todavía no puede armar videos.', EXPLAIN_VIDEO_BUSY: 'Ya tienes videos en proceso. Espera a que termine alguno.', EXPLAIN_VIDEO_QUEUE_FULL: 'Hay muchos videos en cola. Intenta en unos minutos.',
+    EXPLAIN_VIDEO_VOICE_INVALID: 'Esa voz no existe o no está disponible.', EXPLAIN_VIDEO_NOT_FOUND: 'Ese video ya no existe.', EXPLAIN_VIDEO_NOT_READY: 'Ese video todavía no está listo.',
+});
+const anVideoJobOut = (job) => ({
+    id: job.id, analysisId: job.analysisId, analysisName: job.analysisName, mode: job.mode, lang: job.lang, voice: job.voice, status: job.status, progress: job.progress, step: job.step, errorCode: job.errorCode,
+    fileName: job.fileName, bytes: job.bytes, seconds: job.seconds, slides: job.slides, createdAt: sqlUtcIso(job.createdAt), finishedAt: job.finishedAt ? sqlUtcIso(job.finishedAt) : null,
+});
+// ¿hay video y voces en este servidor? (la ventana de «Explicar» solo ofrece lo que sirve)
+app.get('/api/business/explain-video/status', requireAuth, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const lang = voiceLang(req.query.lang);
+    const st = await explainVideo.status(lang);
+    const mine = voiceDb.getUserVoice(req.user.sub);
+    res.json({ available: st.available, reason: st.reason, voice: { available: st.voice.available, voices: st.voice.voices, mine: st.voice.voices.some((v) => v.id === mine) ? mine : '' }, retentionDays: st.retentionDays });
+});
+app.post('/api/business/manual-analyses/:id/explain-video', requireAuth, anVideoLimiter, async (req, res) => {
+    const analysis = anLoad(req, res);
+    if (!analysis) return;
+    if (!anAbilities(req).canExplain) return anForbidden(res);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const lang = body.lang === 'en' ? 'en' : 'es';
+    if (!(await explainVideo.available()).ok) return anFail(res, 'EXPLAIN_VIDEO_UNAVAILABLE', 503);
+    const voiceId = String(body.voice || '');
+    if (voiceId && (!voiceService.provider() || !voiceService.voicesFor(lang).some((v) => v.id === voiceId))) return anFail(res, 'EXPLAIN_VIDEO_VOICE_INVALID', 400);
+    if (voiceDb.countActiveExplainJobs(req.user.sub) >= AN_VIDEO_MAX_ACTIVE) return anFail(res, 'EXPLAIN_VIDEO_BUSY', 409);
+    if (explainVideo.queueLength() >= EXPLAIN_VIDEO_MAX_QUEUE) return anFail(res, 'EXPLAIN_VIDEO_QUEUE_FULL', 429);
+    const lockKey = String(req.user.sub);
+    if (anExplaining.has(lockKey)) return anFail(res, 'EXPLAIN_BUSY', 409);
+    anExplaining.add(lockKey);
+    try {
+        const built = await anExplainBuildModel(req, res, analysis, body);
+        if (!built) return;
+        const scenes = analysisPptx.buildScenes(built.model);
+        const job = voiceDb.createExplainJob({ clientId: req.user.clientId, userId: req.user.sub, analysisId: analysis.id, analysisName: analysis.name, mode: built.mode, lang, voice: voiceId, slides: scenes.length });
+        voiceDb.updateExplainJob(job.id, { fileName: `${built.baseName}.mp4` });
+        if (!explainVideo.enqueue({ jobId: job.id, userId: req.user.sub, clientId: req.user.clientId, scenes, lang, voiceId })) {
+            voiceDb.deleteExplainJob(job.id);
+            return anFail(res, 'EXPLAIN_VIDEO_QUEUE_FULL', 429);
+        }
+        res.status(202).json({ job: anVideoJobOut(voiceDb.getExplainJob(job.id)) });
+    } catch (err) {
+        console.error('Análisis: el video no se pudo encolar:', err);
+        if (!res.headersSent) anFail(res, 'EXPLAIN_FAILED', 500);
+    } finally {
+        anExplaining.delete(lockKey);
+    }
+});
+// los videos de ESTA persona (todos, o los de un análisis)
+app.get('/api/business/explain-jobs', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const analysisId = Number(req.query.analysisId) || null;
+    res.json({ jobs: voiceDb.listExplainJobsForUser(req.user.sub, { analysisId }).map(anVideoJobOut), retentionDays: explainVideo.RETENTION_DAYS });
+});
+function anVideoJobOf(req, res) {
+    const job = voiceDb.getExplainJob(Number(req.params.id));
+    if (!job || job.userId !== req.user.sub) { anFail(res, 'EXPLAIN_VIDEO_NOT_FOUND', 404); return null; }
+    return job;
+}
+app.get('/api/business/explain-jobs/:id/file', requireAuth, (req, res) => {
+    const job = anVideoJobOf(req, res);
+    if (!job) return;
+    if (job.status !== 'done') return anFail(res, 'EXPLAIN_VIDEO_NOT_READY', 409);
+    const file = explainVideo.filePath(job.id);
+    if (!fs.existsSync(file)) return anFail(res, 'EXPLAIN_VIDEO_NOT_FOUND', 404);
+    const inline = req.query.inline === '1';
+    const name = job.fileName || `${job.analysisName}.mp4`;
+    res.set({ 'Content-Type': 'video/mp4', 'Cache-Control': 'private, no-store', 'Content-Disposition': inline ? buildContentDisposition(name).replace(/^attachment/, 'inline') : buildContentDisposition(name) });
+    res.sendFile(file, { acceptRanges: true, cacheControl: false, dotfiles: 'allow' });
+});
+app.delete('/api/business/explain-jobs/:id', requireAuth, (req, res) => {
+    const job = anVideoJobOf(req, res);
+    if (!job) return;
+    explainVideo.cancel(job.id);
+    if (!explainVideo.isActive(job.id)) {
+        try { fs.rmSync(explainVideo.filePath(job.id), { force: true }); } catch (err) { /* sin archivo */ }
+        voiceDb.deleteExplainJob(job.id);
+    } else {
+        voiceDb.deleteExplainJob(job.id); // corriendo: el servicio ve que la fila ya no está y termina en el siguiente paso
+    }
+    res.json({ ok: true });
 });
 app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (req, res) => {
     const analysis = anLoad(req, res);
@@ -25710,6 +25811,7 @@ function describeTreeNotice(n) {
     if (n.kind === 'data-change') return { category: 'notices', title: pushBi('Un dato que sigues cambió', 'Data you follow changed'), body: pushBi(pushShort(n.actorLabel || '', 80), pushShort(n.actorLabel || '', 80)) };
     if (n.kind === 'color-updated' || n.kind === 'order-updated') return { category: 'notices', title: pushBi('Se actualizó el árbol de permisos', 'The permission tree was updated'), body: pushBi('', '') };
     if (n.kind === 'support') return { category: 'notices', title: pushBi('Novedad en soporte', 'Support update'), body: pushBi('', '') };
+    if (n.kind === 'explain-ready') return n.event === 'done' ? { category: 'notices', title: pushBi('Tu video está listo', 'Your video is ready'), body: pushBi(pushShort(n.name || '', 80), pushShort(n.name || '', 80)) } : { category: 'notices', title: pushBi('Tu video no se pudo armar', 'Your video could not be built'), body: pushBi(pushShort(n.name || '', 80), pushShort(n.name || '', 80)) };
     return { category: 'notices', title: pushBi('Tienes un aviso nuevo', 'You have a new notice'), body: pushBi('', '') };
 }
 // Todo lo que HOY tiene esta persona para avisar (sin enviar nada): [{ key, category, title, body, url, urgent, tag }].

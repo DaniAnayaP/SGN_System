@@ -12558,6 +12558,22 @@ td[data-via="n"]::after{ color: #8a5c04; background: color-mix(in srgb, #b57a05 
 .an-ex-modeopt:focus-within{ outline: 2px solid var(--color-accent); outline-offset: 2px; }
 .an-ex-pane{ display: flex; flex-direction: column; gap: 0.7rem; }
 .an-ex-pane[hidden]{ display: none; }
+/* Pieza 2.3: el video con voz (formato, voz y «Mis videos» con su avance) */
+.an-ex-mode[hidden], .an-ex-field[hidden], .an-ex-scope[hidden], .an-ex-jobs[hidden]{ display: none; }
+.an-ex-voicerow{ display: flex; gap: 0.5rem; align-items: center; }
+.an-ex-voicerow select{ flex: 1 1 auto; min-width: 0; }
+.an-ex-voicerow .btn{ flex: none; white-space: nowrap; }
+.an-ex-jobs{ border-top: 1px solid var(--color-border); padding-top: 0.6rem; }
+.an-ex-jobs h4{ margin: 0 0 0.15rem; font-size: 0.92rem; }
+.an-ex-jobs p{ margin: 0 0 0.4rem; }
+.an-ex-jobs ul{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; max-height: 14rem; overflow-y: auto; }
+.an-ex-job{ border: 1px solid var(--color-border); border-radius: 0.7rem; padding: 0.5rem 0.7rem; display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.86rem; }
+.an-ex-job-head, .an-ex-job-state{ margin: 0; }
+.an-ex-job .admin-hint, .an-ex-job .admin-error{ margin: 0; }
+.an-ex-bar{ height: 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 14%, transparent); overflow: hidden; }
+.an-ex-bar i{ display: block; height: 100%; background: var(--color-accent); border-radius: 999px; transition: width 0.4s ease; }
+.an-ex-job-actions{ display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.an-ex-job-actions .btn{ padding: 0.25rem 0.6rem; font-size: 0.8rem; text-decoration: none; }
 @media (max-width: 560px){ .an-ex-mode{ grid-template-columns: 1fr; } }
 @media (max-width: 640px){ .an-area-flow{ grid-template-columns: 1fr; } .an-area-arrow{ transform: rotate(90deg); justify-self: center; } }
 .an-nodata{ display: inline-block; font-size: 0.68rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 999px; background: color-mix(in srgb, #b4690e 14%, var(--color-surface)); color: #b4690e; white-space: nowrap; }

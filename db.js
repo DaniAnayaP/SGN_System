@@ -868,6 +868,34 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_voice_audio_log_client_day ON voice_audio_log(client_id, created_at);
 `);
 const VOICE_DIR = path.join(DATA_DIR, 'voice');
+// «Explicar este análisis» en VIDEO (Daniel, 2026-12-10, pieza 2.3): armar el video con voz tarda minutos, así que corre en segundo plano y la persona recibe un aviso en la campana al terminar.
+// explain_jobs lleva cada pedido (quién, de qué análisis, qué tipo, en qué va y el archivo resultante). El .mp4 vive en el disco del servidor (carpeta `explain` junto a la base) y se borra a los 14 días.
+// Es captura de cada cliente: el Reinicio del Sistema la borra (los archivos de la carpeta los limpia explainVideo.js al arrancar si ya no tienen fila).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS explain_jobs (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id     INTEGER,
+        user_id       INTEGER NOT NULL,
+        analysis_id   INTEGER NOT NULL,
+        analysis_name TEXT NOT NULL DEFAULT '',
+        mode          TEXT NOT NULL DEFAULT 'funciona',
+        lang          TEXT NOT NULL DEFAULT 'es',
+        voice         TEXT NOT NULL DEFAULT '',
+        status        TEXT NOT NULL DEFAULT 'queued',
+        progress      INTEGER NOT NULL DEFAULT 0,
+        step          TEXT NOT NULL DEFAULT '',
+        error_code    TEXT NOT NULL DEFAULT '',
+        file_name     TEXT NOT NULL DEFAULT '',
+        bytes         INTEGER NOT NULL DEFAULT 0,
+        seconds       REAL NOT NULL DEFAULT 0,
+        slides        INTEGER NOT NULL DEFAULT 0,
+        created_at    TEXT NOT NULL DEFAULT (datetime('now')),
+        started_at    TEXT,
+        finished_at   TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_explain_jobs_user ON explain_jobs(user_id, id);
+`);
+const EXPLAIN_DIR = path.join(DATA_DIR, 'explain');
 // Valores por defecto de TODA la compañía para lo que cada persona configura en «Configuración de botones» del engrane (Botón Salir, Departamento, Área, Centros de Costo y Tamaño del Sistema). Lo que la persona ya eligió
 // sigue mandando; lo de la compañía solo vale para quien todavía no eligió (ver getEffectiveUserDefaults / getEffectiveUiScale). Vacío = la compañía no fija ese valor (department/area '', cost_centers 'all', ui_scale 0, logout_mode '').
 db.exec(`
@@ -17908,6 +17936,54 @@ function voiceCharsToday(clientId) {
         : db.prepare("SELECT COALESCE(SUM(chars), 0) AS n FROM voice_audio_log WHERE client_id = ? AND created_at >= date('now')").get(clientId);
     return row.n;
 }
+// ---- «Explicar» en video: los pedidos (explain_jobs) y el aviso de la campana ----
+const EXPLAIN_JOB_COLS = 'id, client_id AS clientId, user_id AS userId, analysis_id AS analysisId, analysis_name AS analysisName, mode, lang, voice, status, progress, step, error_code AS errorCode, file_name AS fileName, bytes, seconds, slides, created_at AS createdAt, started_at AS startedAt, finished_at AS finishedAt';
+function createExplainJob({ clientId, userId, analysisId, analysisName, mode, lang, voice, slides }) {
+    const info = db.prepare('INSERT INTO explain_jobs (client_id, user_id, analysis_id, analysis_name, mode, lang, voice, slides) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(clientId == null ? null : clientId, userId, analysisId, String(analysisName || '').slice(0, 200), mode === 'operate' ? 'operate' : 'funciona', lang === 'en' ? 'en' : 'es', String(voice || ''), Number(slides) || 0);
+    return getExplainJob(info.lastInsertRowid);
+}
+function getExplainJob(id) {
+    return db.prepare(`SELECT ${EXPLAIN_JOB_COLS} FROM explain_jobs WHERE id = ?`).get(id) || null;
+}
+// Los pedidos de UNA persona (solo ve los suyos), los más nuevos primero; analysisId opcional.
+function listExplainJobsForUser(userId, { analysisId = null, limit = 20 } = {}) {
+    const n = Math.max(1, Math.min(50, Number(limit) || 20));
+    return analysisId
+        ? db.prepare(`SELECT ${EXPLAIN_JOB_COLS} FROM explain_jobs WHERE user_id = ? AND analysis_id = ? ORDER BY id DESC LIMIT ?`).all(userId, analysisId, n)
+        : db.prepare(`SELECT ${EXPLAIN_JOB_COLS} FROM explain_jobs WHERE user_id = ? ORDER BY id DESC LIMIT ?`).all(userId, n);
+}
+function countActiveExplainJobs(userId = null) {
+    return userId == null
+        ? db.prepare("SELECT COUNT(*) AS n FROM explain_jobs WHERE status IN ('queued', 'running')").get().n
+        : db.prepare("SELECT COUNT(*) AS n FROM explain_jobs WHERE user_id = ? AND status IN ('queued', 'running')").get(userId).n;
+}
+const EXPLAIN_JOB_FIELDS = { status: 'status', progress: 'progress', step: 'step', errorCode: 'error_code', fileName: 'file_name', bytes: 'bytes', seconds: 'seconds', slides: 'slides', startedAt: 'started_at', finishedAt: 'finished_at' };
+function updateExplainJob(id, patch) {
+    const sets = []; const values = [];
+    Object.entries(patch || {}).forEach(([k, v]) => { if (EXPLAIN_JOB_FIELDS[k]) { sets.push(`${EXPLAIN_JOB_FIELDS[k]} = ?`); values.push(v); } });
+    if (!sets.length) return;
+    db.prepare(`UPDATE explain_jobs SET ${sets.join(', ')} WHERE id = ?`).run(...values, id);
+}
+function deleteExplainJob(id) { db.prepare('DELETE FROM explain_jobs WHERE id = ?').run(id); }
+// Los pedidos más viejos que `days` días (el archivo y la fila se borran) y los que se quedaron «en curso» cuando el servidor se reinició (ya no hay quién los termine).
+function listExpiredExplainJobs(days) {
+    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 19).replace('T', ' ');
+    return db.prepare(`SELECT ${EXPLAIN_JOB_COLS} FROM explain_jobs WHERE created_at < ?`).all(cutoff);
+}
+function interruptExplainJobs() {
+    return db.prepare("SELECT " + EXPLAIN_JOB_COLS + " FROM explain_jobs WHERE status IN ('queued', 'running')").all().map((job) => {
+        db.prepare("UPDATE explain_jobs SET status = 'error', error_code = 'EXPLAIN_VIDEO_INTERRUPTED', step = '', finished_at = datetime('now') WHERE id = ?").run(job.id);
+        return job;
+    });
+}
+function allExplainJobIds() { return db.prepare('SELECT id FROM explain_jobs').all().map((r) => r.id); }
+// Aviso de la campana (kind 'explain-ready', scope 'data'): una fila para quien lo pidió. payload = { jobId, analysisId, name, mode, event: 'done' | 'error', errorCode, seconds, bytes }. Sin quien lo hizo (lo armó el sistema).
+function publishExplainNotice({ userId, payload }) {
+    if (!Number.isInteger(userId)) return [];
+    db.prepare("INSERT INTO saas_tree_notices (user_id, kind, scope, payload, actor_user_id, actor_label) VALUES (?, 'explain-ready', 'data', ?, NULL, '')").run(userId, JSON.stringify(payload || {}));
+    return [userId];
+}
 // ---- «Accesos nuevos»: lo que la persona ya conoce de cada departamento/área (ver la tabla user_access_seen y public/Dashboard.js checkAccessNews) --------------------------------------------------
 const ACCESS_SEEN_MAX_KEYS = 5000;
 const ACCESS_SEEN_MAX_KEY_LENGTH = 200;
@@ -26667,6 +26743,7 @@ module.exports = {
     getUserTourPending,
     markUserTourDone,
     VOICE_DIR, getUserVoice, setUserVoice, getVoiceAudio, saveVoiceAudio, voiceCharsToday,
+    EXPLAIN_DIR, createExplainJob, getExplainJob, listExplainJobsForUser, countActiveExplainJobs, updateExplainJob, deleteExplainJob, listExpiredExplainJobs, interruptExplainJobs, allExplainJobIds, publishExplainNotice,
     getUserAccessSeen,
     setUserAccessSeen,
     setUserUiScale,
