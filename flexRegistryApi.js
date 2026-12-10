@@ -11,6 +11,7 @@ const analysisSources = require('./analysisSources');
 const totalsCalc = require('./public/TotalsCalc.js');
 const manualReg = require('./manualRegistries');
 const flexLinks = require('./flexLinks'); // «Traer columnas de otros registros» (Daniel, 2026-12-10, Registros pieza 2)
+const RegColors = require('./public/RegColors.js'); // Color de celda, renglón y columna (Daniel, 2026-12-10, Registros pieza 3)
 const FlexTypes = require('./public/FlexTypes.js'); // «Tipo de dato» de cada columna: cómo se lee (Daniel, 2026-12-03)
 
 const PAGE = 2000;
@@ -23,6 +24,7 @@ const MESSAGES = {
     KEY_REQUIRED: 'Escribe la llave del renglón (todas las columnas llave).', ROW_EXISTS: 'Ya existe un renglón con esa llave.', ROW_DE_BAJA: 'Ese renglón existe pero está dado de baja.', ROW_NOT_DE_BAJA: 'Ese renglón no está dado de baja.',
     KEY_LOCKED: 'La llave de un renglón no se cambia: agrega uno nuevo y da de baja el anterior.', BAD_NUMBER: 'Ese valor no es un número.', VALUE_CLEAR: 'Una columna de número no se puede dejar vacía.', CELL_TOO_LONG: 'Un dato es demasiado largo (máximo 500 letras).',
     BAD_BODY: 'Los datos del renglón no son válidos.', MANUAL_NOT_LAST: 'No se puede: ese renglón tiene un cambio más reciente. Anula primero el último.', MANUAL_ERROR: 'No se pudo guardar. No se cambió nada.', LOAD_MANUAL: 'Una captura a mano no se vuelve a considerar ni se eliminan sus datos: se anula o se captura de nuevo.',
+    REG_COLOR_FORBIDDEN: 'No tienes permiso para dar color para todos: puedes dar color solo para ti.', COLOR_BAD: 'El color o lo que quieres colorear no es válido.', COLOR_LIMIT: 'Ya hay demasiados colores puestos en este registro: quita algunos.', COLOR_CUSTOM_LIMIT: 'Ya tienes demasiados colores propios: quita alguno.',
     REG_LINK_FORBIDDEN: 'No tienes permiso para traer columnas de otros registros.', REG_LINK_READONLY: 'Una columna traída de otro registro es de solo lectura: se cambia en su registro de origen.', LINK_ORIGIN: 'Ese registro no existe o no tienes permiso para verlo.',
     LINK_BAD: 'La unión o las columnas elegidas no son válidas.', LINK_NO_COLS: 'Marca al menos una columna para traer.', LINK_LIMIT: 'Ya hay demasiadas columnas traídas en este registro.', LINK_NOT_FOUND: 'Ese vínculo ya no existe. Actualiza la pantalla.',
     LINK_ALREADY: 'Esas columnas ya están traídas con esa unión.', LINK_NOT_LAST: 'No se puede: hay un cambio de columnas más reciente. Anula primero el último.', LINK_ERROR: 'No se pudo leer el registro de origen. No se cambió nada.',
@@ -181,7 +183,7 @@ module.exports = function createFlexApi(deps) {
             columns: ctx.columns.map((c, i) => ({ key: c.key, sid: c.sid, ...(c.kind === 'carga' || c.kind === 'link' ? {} : { id: flex.listIdOf(c) }), label: c.label, name: c.name, group: c.group, kind: c.kind, cls: c.cls, color: c.color, num: num[i], ...(c.link ? { link: c.link } : {}), ...(ctx.types[i] ? { type: ctx.types[i] } : {}), ...(screenFmts[i] ? { fmt: screenFmts[i] } : {}) })), classes: ctx.classes,
             // sid: la llave ESTABLE de cada columna (key es la posición: cambia si llegan columnas nuevas); el acomodo original se guarda con ella
             layout: db.getRegistryLayout(ctx.clientId, ctx.isTestAccount, registry.key),
-            manual: manualInfo(ctx), links: ctx.linkInfo, rows, rowKeys, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
+            manual: manualInfo(ctx), links: ctx.linkInfo, colors: colorsOf(req, registry), rows, rowKeys, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
         });
     }
     function valuesRoute(req, res, registry) {
@@ -258,7 +260,9 @@ module.exports = function createFlexApi(deps) {
             // se junta por tandas de 2,000 y se manda: así 140 mil renglones no se arman todos juntos en la respuesta
             const batches = [];
             let current = [];
-            scan(ctx, (get) => { current.push(exportRow(get)); if (current.length >= PAGE) { batches.push(current); current = []; } return true; });
+            // con colores puestos (los de todos y los de quien descarga), cada renglón de la hoja lleva el suyo (rid) para pintar el relleno; el CSV no lleva color
+            const paint = format === 'xlsx' ? paintOf(req, registry) : null;
+            scan(ctx, (get, meta) => { const r = exportRow(get); if (paint) r.rid = meta ? meta.rid : ''; current.push(r); if (current.length >= PAGE) { batches.push(current); current = []; } return true; });
             if (current.length) batches.push(current);
             if (format === 'csv') {
                 const csv = (v) => { const text = String(v ?? ''); return text.includes(csvOpt.sep) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
@@ -277,7 +281,7 @@ module.exports = function createFlexApi(deps) {
                 const lastLoad = ctx.loads.length ? ctx.loads[ctx.loads.length - 1] : null;
                 if (chosenPreset && chosenPreset.brand && deps.brandReady) await deps.brandReady(ctx.clientId); // el logo ya convertido (SVG, WebP, GIF…)
                 await flexExcel.writeWorkbook({
-                    stream: res, batches, columns: columnsOut, format: downloadPresets.flexFormatFor(chosenPreset, saved && saved.format), decOverride, totals,
+                    stream: res, batches, columns: columnsOut, format: downloadPresets.flexFormatFor(chosenPreset, saved && saved.format), decOverride, totals, paint: paint ? { res: paint, sids: columnsOut.map((c) => c.sid) } : null,
                     meta: { brand: chosenPreset && chosenPreset.brand && deps.exportBrandFor ? deps.exportBrandFor(ctx.clientId, { kind: ctx.lang === 'en' ? 'Record set' : 'Registro', docTitle: chosenPreset.title || registry.name || registry.key }) : null, lang: ctx.lang, tz: ctx.tz, registryName: registry.name || registry.key, by: changedByLabel(req), lastLoad: lastLoad ? { fileName: lastLoad.fileName, loadedBy: lastLoad.loadedBy, createdAt: lastLoad.createdAt } : null, searchText: String(req.query.text || '').trim().slice(0, 100), hasColumnFilters: !!req.query.cf, totalColumns: ctx.columns.length },
                 });
             }
@@ -745,7 +749,8 @@ module.exports = function createFlexApi(deps) {
         if (m[1] === 'a' && !loads.has(Number(m[2]))) return fail(res, 404, 'ROW_NOT_FOUND');
         // el nombre de cada columna: como la ve la pantalla (cargas vigentes); las que ya no se ven, como las nombró su carga
         const labelOf = new Map();
-        const addLabels = (list) => flex.buildColumns(list, { tz, lang }).columns.forEach((c) => { if (c.srcKey && !labelOf.has(c.srcKey)) labelOf.set(c.srcKey, c.label || c.name); });
+        const sidLabel = new Map();
+        const addLabels = (list) => flex.buildColumns(list, { tz, lang }).columns.forEach((c) => { if (c.srcKey && !labelOf.has(c.srcKey)) labelOf.set(c.srcKey, c.label || c.name); if (c.sid && !sidLabel.has(c.sid)) sidLabel.set(c.sid, c.label || c.name); });
         addLabels(db.flexVigenteLoads(clientId, isTestAccount, registry.key));
         addLabels(db.flexConfigLoads(clientId, isTestAccount, registry.key));
         const nameOf = (key) => labelOf.get(key) || labelOf.get(`c:${key}`) || String(key).replace(/^[a-z]:/, '');
@@ -764,6 +769,8 @@ module.exports = function createFlexApi(deps) {
         // lo que se capturó a mano (alta, edición, baja, reactivación): una línea por captura con lo que cambió (antes → después)
         loads.forEach((load) => { if (load.manual && load.annulledBy !== 'sistema') events.push({ kind: 'manual', at: load.createdAt, by: load.loadedBy, file: file(load), action: load.manual.action, items: (load.manual.changes || []).slice(0, ROW_HISTORY_ITEMS), n: load.manual.changesTotal || (load.manual.changes || []).length, note: load.manual.note || '' }); });
         db.registryLoadStateChanges(clientId, REG_LOADS_TABLE, [...loads.keys()]).forEach((c) => events.push({ kind: 'state', at: c.changed_at, by: c.changed_by, file: file(loads.get(c.record_id)), from: c.old_value, to: c.new_value }));
+        // los colores que «todos» le pusieron al renglón o a una de sus celdas (los personales no dejan rastro)
+        db.listRegistryRowColorEvents(clientId, REG_TABLE, String(req.query.row || '')).forEach((c) => events.push({ kind: 'color', target: c.fieldKey === 'main.regColorCelda' ? 'cell' : 'row', col: c.fieldKey === 'main.regColorCelda' ? (sidLabel.get(c.col) || String(c.label || '').split(' · ')[1] || c.col) : '', at: c.at, by: c.by, from: c.oldValue, to: c.newValue }));
         // del más nuevo al más viejo; a la misma hora, «lo creó» queda debajo de lo que esa carga le puso
         const rank = (e) => (e.kind === 'row' || e.kind === 'asis' ? 0 : 1);
         events.sort((a, b) => (a.at < b.at ? 1 : (a.at > b.at ? -1 : rank(b) - rank(a))));
@@ -1163,5 +1170,92 @@ module.exports = function createFlexApi(deps) {
         return linksChange(req, res, registry, cols);
     }
     const linksRemoveRoute = (req, res, registry) => linksChange(req, res, registry, null);
-    return { linksListRoute, linksOriginRoute, linksPreviewRoute, linksAddRoute, linksSetRoute, linksRemoveRoute, manualRowRoute, manualAddRoute, manualEditRoute, manualBajaRoute, manualAnnulRoute, rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
+    // ---- Color de celda, renglón y columna (Daniel, 2026-12-10, Registros pieza 3: «Diseño › Color») ----
+    // Solo apariencia: no toca valores, filtros, búsqueda ni totales. «Solo para mí» (scope 'me') es de quien ve el registro (cada persona, lo suyo); «Para todos» (scope 'all') pide la hoja «Dar color para todos» (colRegColorTodosAuth) y deja
+    // su rastro en el Registro de cambios (quién, cuándo, antes → después). Los colores de otra persona nunca se mandan. Una celda se nombra por su renglón (rid) y la llave estable de su columna (sid).
+    function colorsOf(req, registry) {
+        const { clientId, isTestAccount } = req.user;
+        const me = req.user.sub;
+        return { ...db.listRegistryColors(clientId, isTestAccount, registry.key, me), legend: db.listRegistryColorLegend(clientId, isTestAccount, registry.key, me), max: RegColors.LIMITS.perScope, maxCustom: RegColors.LIMITS.customColors };
+    }
+    // los colores que se pintan en el Excel: lo de todos y lo de quien descarga (null = no hay ninguno)
+    function paintOf(req, registry) {
+        const { clientId, isTestAccount } = req.user;
+        const made = RegColors.resolver(db.listRegistryColors(clientId, isTestAccount, registry.key, req.user.sub));
+        return made.any ? made : null;
+    }
+    const colorKindLabel = { cell: 'main.regColorCelda', row: 'main.regColorRenglon', col: 'main.regColorColumna' };
+    function colorsSetRoute(req, res, registry) {
+        const b = req.body && typeof req.body === 'object' ? req.body : {};
+        const scope = RegColors.SCOPES.includes(b.scope) ? b.scope : null;
+        const target = RegColors.TARGETS.includes(b.target) ? b.target : null;
+        if (!scope || !target) return fail(res, 400, 'COLOR_BAD');
+        if (scope === 'all' && !regAbilities(req).canColorAll) return fail(res, 403, 'REG_COLOR_FORBIDDEN');
+        let color = null; // sin color (o null) = quitar
+        if (b.color !== null && b.color !== undefined && b.color !== '') { color = RegColors.clean(b.color); if (!color) return fail(res, 400, 'COLOR_BAD'); }
+        const rowRef = target === 'col' ? '' : RegColors.cleanRow(b.row);
+        const colRef = target === 'row' ? '' : RegColors.cleanCol(b.col);
+        if (target !== 'col' && !rowRef) return fail(res, 400, 'BAD_ROW');
+        if (target !== 'row' && !colRef) return fail(res, 400, 'BAD_COLUMN');
+        const { clientId, isTestAccount } = req.user;
+        const lang = langOf(req);
+        // los nombres que se leen en el Registro de cambios; al poner un color el renglón y la columna tienen que existir (al quitarlo no: así se puede limpiar lo que ya no está)
+        let rowLabel = '';
+        if (rowRef) {
+            const m = /^(r|a):(\d+)(?::(\d+))?$/.exec(rowRef);
+            if (m[1] === 'r') {
+                const keyText = db.flexRowKeyText(clientId, isTestAccount, registry.key, Number(m[2]));
+                if (keyText === null && color) return fail(res, 404, 'ROW_NOT_FOUND');
+                rowLabel = keyText || rowRef;
+            } else {
+                const load = db.registryLoadsById(clientId, isTestAccount, registry.key, [Number(m[2])]).get(Number(m[2]));
+                if (!load && color) return fail(res, 404, 'ROW_NOT_FOUND');
+                rowLabel = (load && load.fileName) || rowRef;
+            }
+        }
+        let colLabel = colRef;
+        if (colRef) {
+            const ctx = context(req, registry, { lang }, { links: colRef.startsWith('l_') });
+            const column = ctx.error ? null : ctx.columns.find((c) => c.sid === colRef);
+            if (!column && color) return fail(res, 400, 'BAD_COLUMN');
+            if (column) colLabel = column.label || column.name || colRef;
+        }
+        const owner = scope === 'all' ? 0 : Number(req.user.sub) || 0;
+        const had = db.getRegistryColor(clientId, isTestAccount, registry.key, owner, target, rowRef, colRef);
+        if (color && had === null && db.countRegistryColors(clientId, isTestAccount, registry.key, owner) >= RegColors.LIMITS.perScope) return fail(res, 409, 'COLOR_LIMIT');
+        db.setRegistryColor({ clientId, forTestAccount: isTestAccount, registryKey: registry.key, owner, target, rowRef, colRef, color, by: changedByLabel(req) });
+        const changed = (had || null) !== (color || null);
+        if (scope === 'all' && changed) {
+            const reg = registry.name || registry.key;
+            logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: [reg, target === 'row' ? '' : colLabel, target === 'col' ? '' : rowLabel].filter(Boolean).join(' · '), action: 'update', fieldKey: colorKindLabel[target], oldValue: had || '', newValue: color || '', changedBy: changedByLabel(req), rowKey: rowRef, colKey: colRef });
+            notifyButtonAction(req, REG_TABLE, 'colorAll', [colLabel && target !== 'row' ? colLabel : '', target === 'col' ? '' : rowLabel].filter(Boolean).join(' · ') || reg);
+        }
+        res.set('Cache-Control', 'no-store');
+        res.json({ ok: true, changed, color });
+    }
+    // Lo que significa cada color (opcional) y la paleta propia: «Solo para mí» (me) o «Para todos» (all, con la hoja). remove quita el color de la paleta propia (y su significado).
+    function colorsLegendRoute(req, res, registry) {
+        const b = req.body && typeof req.body === 'object' ? req.body : {};
+        const scope = RegColors.SCOPES.includes(b.scope) ? b.scope : null;
+        const color = RegColors.clean(b.color);
+        if (!scope || !color) return fail(res, 400, 'COLOR_BAD');
+        if (scope === 'all' && !regAbilities(req).canColorAll) return fail(res, 403, 'REG_COLOR_FORBIDDEN');
+        const { clientId, isTestAccount } = req.user;
+        const owner = scope === 'all' ? 0 : Number(req.user.sub) || 0;
+        const meaning = RegColors.cleanMeaning(b.meaning);
+        const before = db.getRegistryColorMeaning(clientId, isTestAccount, registry.key, owner, color);
+        // una fila sin significado solo vale como color de la paleta propia (y solo si no es de los 8 de siempre); en lo demás, sin significado = sin fila
+        const keep = scope === 'me' ? (meaning !== '' || !RegColors.isBase(color)) : meaning !== '';
+        const remove = b.remove === true || !keep;
+        if (!remove && before === null && scope === 'me' && !RegColors.isBase(color) && db.countRegistryCustomColors(clientId, isTestAccount, registry.key, owner, RegColors.BASE.map((x) => x.hex)) >= RegColors.LIMITS.customColors) return fail(res, 409, 'COLOR_CUSTOM_LIMIT');
+        db.setRegistryColorMeaning({ clientId, forTestAccount: isTestAccount, registryKey: registry.key, owner, color, meaning, remove, by: changedByLabel(req) });
+        const after = remove ? '' : meaning;
+        if (scope === 'all' && (before || '') !== after) {
+            logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${color}`, action: 'update', fieldKey: 'main.regColorSignificado', oldValue: before || '', newValue: after, changedBy: changedByLabel(req) });
+            notifyButtonAction(req, REG_TABLE, 'colorAll', color);
+        }
+        res.set('Cache-Control', 'no-store');
+        res.json({ ok: true, legend: db.listRegistryColorLegend(clientId, isTestAccount, registry.key, req.user.sub) });
+    }
+    return { colorsSetRoute, colorsLegendRoute, linksListRoute, linksOriginRoute, linksPreviewRoute, linksAddRoute, linksSetRoute, linksRemoveRoute, manualRowRoute, manualAddRoute, manualEditRoute, manualBajaRoute, manualAnnulRoute, rowHistoryRoute, dataRoute, valuesRoute, totalsRoute, exportRoute, inspectRoute, importRoute, formatRoute, columnFormatRoute, typeCheckRoute, classFormatRoute, classLookRoute, columnsRoute, stripDatesRoute, roleRoute, roleClashesRoute, loadActionRoute };
 };

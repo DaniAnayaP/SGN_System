@@ -8217,7 +8217,7 @@ app.post('/api/business/pos-sales/import', requireAuth, posSalesRaw, async (req,
 const manualRegistries = require('./manualRegistries');
 const REG_TABLE = 'registros';
 const REG_LOADS_TABLE = 'registros-cargas';
-const REG_COLS = { plantilla: 'colRegCargarPlantillaAuth', excel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', totals: 'colRegTotalesAuth', obsolete: 'colRegObsoletosAuth', viewObsolete: 'colRegVerObsoletosAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth', linkCols: 'colRegTraerColumnasAuth' };
+const REG_COLS = { plantilla: 'colRegCargarPlantillaAuth', excel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', totals: 'colRegTotalesAuth', obsolete: 'colRegObsoletosAuth', viewObsolete: 'colRegVerObsoletosAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth', linkCols: 'colRegTraerColumnasAuth', colorAll: 'colRegColorTodosAuth' };
 const regRaw = express.raw({ type: () => true, limit: '60mb' });
 const regLoading = new Set(); // una carga a la vez por registro y por cliente
 const REG_MESSAGES = {
@@ -8234,7 +8234,9 @@ function regAbilities(req) {
         // los renglones a mano (Daniel, 2026-12-10, «Sí a todo»): «Agregar renglón» da de alta; «Editar renglón» edita y da de baja
         canAddRow: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.addRow), canEditRow: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.editRow),
         // traer columnas de otros registros (Daniel, 2026-12-10, Registros pieza 2): una hoja propia del árbol
-        canLinkCols: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.linkCols) };
+        canLinkCols: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.linkCols),
+        // dar color PARA TODOS (Daniel, 2026-12-10, Registros pieza 3): una hoja propia del árbol; «Solo para mí» no la pide
+        canColorAll: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.colorAll) };
 }
 // Los registros de un cliente: los dos de siempre (nombre por idioma) y los que agregó él (nombre y lo que mide, tal como los escribió). Los desactivados siguen existiendo (sus datos se conservan).
 const regFoldName = (text) => String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -8694,6 +8696,15 @@ app.get('/api/business/manual-registries/:key/links/preview', requireAuth, regLi
 app.post('/api/business/manual-registries/:key/links', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksAddRoute(req, res, registry), { write: true }));
 app.patch('/api/business/manual-registries/:key/links/:id', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksSetRoute(req, res, registry), { write: true }));
 app.delete('/api/business/manual-registries/:key/links/:id', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksRemoveRoute(req, res, registry), { write: true }));
+// Color de celda, renglón y columna (Daniel, 2026-12-10, Registros pieza 3): solo los registros de tabla libre; la lógica vive en flexRegistryApi.js y public/RegColors.js. Los colores viajan con /data; aquí solo se escriben.
+const regColorRoute = (handler) => (req, res) => {
+    const registry = regRegistry(req, res);
+    if (!registry) return;
+    if (registry.kind !== 'tabla') return res.status(409).json({ code: 'REG_COLOR_KIND', message: 'Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para dar color a sus celdas.' });
+    return handler(req, res, registry);
+};
+app.put('/api/business/manual-registries/:key/colors', requireAuth, regColorRoute((req, res, registry) => flexApi.colorsSetRoute(req, res, registry)));
+app.put('/api/business/manual-registries/:key/colors/legend', requireAuth, regColorRoute((req, res, registry) => flexApi.colorsLegendRoute(req, res, registry)));
 app.get('/api/business/manual-registries/:key/loads', requireAuth, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;

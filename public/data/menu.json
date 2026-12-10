@@ -3385,6 +3385,7 @@
                 { "id": "colRegAgregarRenglonAuth", "labelKey": "main.colRegAgregarRenglonAuth", "permissionOnly": true },
                 { "id": "colRegEditarRenglonAuth", "labelKey": "main.colRegEditarRenglonAuth", "permissionOnly": true },
                 { "id": "colRegTraerColumnasAuth", "labelKey": "main.colRegTraerColumnasAuth", "permissionOnly": true },
+                { "id": "colRegColorTodosAuth", "labelKey": "main.colRegColorTodosAuth", "permissionOnly": true },
                 { "id": "colExplainScreenAuth", "labelKey": "main.colExplainScreenAuth", "permissionOnly": true },
                 { "id": "colExplainSectionAuth", "labelKey": "main.colExplainSectionAuth", "permissionOnly": true }
               ]

@@ -57,6 +57,7 @@
         if (dialogEl) return;
         dialogEl = document.createElement('div');
         dialogEl.className = 'modal-overlay';
+        dialogEl.style.zIndex = '1600'; // encima de los paneles y menús flotantes de las tablas (el color de celdas y la cruz de Registros los abren)
         dialogEl.hidden = true;
         dialogEl.innerHTML = `
             <div class="modal-panel perm-tree-color-dialog" role="dialog" aria-modal="true" aria-labelledby="perm-tree-color-dialog-title">

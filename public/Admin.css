@@ -13672,3 +13672,51 @@ body.dark-mode .cli-btn-danger{ color: #ff8f80; }
 .exs-list b{ display: block; font-size: 0.88rem; }
 .exs-list small{ display: block; font-size: 0.76rem; color: var(--color-text-secondary); }
 .exs-list .exd-chip{ flex: none; }
+/* ---- «Color de celdas» (Daniel, 2026-12-10, Registros pieza 3: Diseño › Color) ----
+   Solo apariencia: la celda pintada lleva su relleno y la letra que se lee sobre él en las variables --reg-paint y --reg-ink (las pone CmRegistrosColor.js). !important: gana al sombreado de columna y al de franjas;
+   la cruz de la celda de enfoque se dibuja encima (con background-image) y su contorno sigue marcando la celda. */
+.data-table td.reg-painted{ background-color: var(--reg-paint) !important; color: var(--reg-ink) !important; }
+.data-table td.reg-painted a, .data-table td.reg-painted .reg-link-cell{ color: inherit; }
+tr.reg-row-editing > td.reg-painted{ background-color: color-mix(in srgb, var(--reg-paint) 72%, var(--color-accent, #d05bcd)) !important; } /* el renglón que se está editando se nota aunque esté pintado */
+.data-table td.reg-color-pick, .data-table th.reg-color-pick{ outline: 2.5px dashed var(--color-primary, #8f3a95); outline-offset: -2.5px; }
+.reg-color-panel{ position: fixed; z-index: 1210; width: 20rem; max-width: calc(100vw - 1rem); max-height: calc(100vh - 1rem); overflow-y: auto; display: flex; flex-direction: column; border: 1px solid var(--color-border); border-radius: 0.8rem; background: var(--color-surface); color: var(--color-text-primary); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22); }
+.reg-color-head{ display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0.7rem 0.4rem; cursor: move; font-size: 0.88rem; }
+.reg-color-close{ border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 1.3rem; line-height: 1; padding: 0.1rem 0.25rem; border-radius: 0.4rem; }
+.reg-color-close:hover{ background: color-mix(in srgb, var(--color-border) 60%, transparent); }
+.reg-color-body{ display: flex; flex-direction: column; gap: 0.4rem; padding: 0 0.7rem 0.7rem; }
+.reg-color-tools{ display: inline-flex; align-items: center; gap: 0.1rem; }
+.reg-color-opts{ display: flex; flex-direction: column; gap: 0.4rem; }
+.reg-color-panel.is-min .reg-color-opts{ display: none; }
+.reg-color-hint, .reg-color-note{ margin: 0; font-size: 0.72rem; color: var(--color-text-secondary, #6b7280); }
+.reg-color-target{ margin: 0; padding: 0.35rem 0.5rem; border-radius: 0.5rem; font-size: 0.8rem; font-weight: 600; background: color-mix(in srgb, var(--color-primary, #8f3a95) 10%, transparent); overflow-wrap: anywhere; }
+.reg-color-target.is-empty{ font-weight: 400; color: var(--color-text-secondary, #6b7280); background: color-mix(in srgb, var(--color-border) 40%, transparent); }
+.reg-color-label{ font-size: 0.76rem; font-weight: 700; margin-top: 0.15rem; }
+.reg-color-seg{ display: flex; border: 1px solid var(--color-border); border-radius: 0.55rem; overflow: hidden; }
+.reg-color-seg-btn{ flex: 1 1 0; display: inline-flex; align-items: center; justify-content: center; gap: 0.25rem; min-height: 2rem; padding: 0.25rem 0.4rem; border: 0; border-right: 1px solid var(--color-border); background: transparent; color: inherit; font: inherit; font-size: 0.8rem; cursor: pointer; }
+.reg-color-seg-btn:last-child{ border-right: 0; }
+.reg-color-seg-btn[aria-checked="true"]{ background: var(--color-primary, #8f3a95); color: var(--color-on-primary, #fff); font-weight: 700; }
+.reg-color-seg-btn.is-locked{ opacity: 0.55; cursor: not-allowed; }
+.reg-color-seg-btn.is-locked[aria-checked="true"]{ background: transparent; color: inherit; font-weight: 400; }
+.reg-color-lockmsg{ margin: 0; font-size: 0.72rem; color: var(--color-text-secondary, #6b7280); border-left: 3px solid #b57a05; padding-left: 0.45rem; }
+.reg-color-grid{ display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.4rem; }
+.reg-color-swatch{ aspect-ratio: 1; min-height: 2rem; border-radius: 0.45rem; border: 1px solid var(--color-border); cursor: pointer; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--color-text-primary); background-color: transparent; }
+.reg-color-swatch:disabled{ opacity: 0.45; cursor: not-allowed; }
+.reg-color-swatch.is-sel{ outline: 2.5px solid var(--color-primary, #8f3a95); outline-offset: 1px; }
+.reg-color-swatch.is-static{ width: 1.4rem; min-height: 1.4rem; aspect-ratio: auto; height: 1.4rem; cursor: default; flex: none; }
+.reg-color-other{ border-style: dashed; }
+.reg-color-actions{ display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.2rem; }
+.reg-color-actions .btn{ flex: 1 1 auto; min-height: 2.2rem; font-size: 0.8rem; }
+.data-table-focus-other{ display: inline-flex; align-items: center; justify-content: center; border-style: dashed; background: transparent; color: var(--color-text-primary); }
+table.reg-color-legend{ width: 100%; border-collapse: collapse; margin: 0.4rem 0; font-size: 0.84rem; }
+table.reg-color-legend th{ text-align: left; font-size: 0.74rem; padding: 0.2rem 0.3rem; color: var(--color-text-secondary, #6b7280); }
+table.reg-color-legend td{ padding: 0.2rem 0.3rem; vertical-align: middle; }
+table.reg-color-legend td input[type="text"]{ width: 100%; min-width: 7rem; }
+.reg-color-legend-color{ display: flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+@media (max-width: 640px){
+    .reg-color-panel{ left: 0.5rem !important; right: 0.5rem !important; top: auto !important; bottom: 0.5rem !important; width: auto; max-height: 52vh; }
+    .reg-color-head{ cursor: default; }
+    .reg-color-seg-btn, .reg-color-actions .btn{ min-height: 2.75rem; }
+    .reg-color-grid{ grid-template-columns: repeat(auto-fill, 2.75rem); justify-content: space-between; }
+    .reg-color-swatch{ width: 2.75rem; height: 2.75rem; min-height: 2.75rem; aspect-ratio: auto; }
+    table.reg-color-legend td input[type="text"]{ font-size: 16px; min-height: 2.5rem; } /* 16 px: el iPhone no acerca la pantalla al escribir */
+}

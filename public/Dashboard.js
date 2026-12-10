@@ -8243,6 +8243,7 @@ function renderColumnGroupBand(tableId) {
     ensureBandsButton(tableId);
     applyBandsVisibility(tableId);
     ensureFocusCellButton(tableId);
+    ensureCellColorButton(tableId);
 }
 // La franja del tipo de columna: UNA celda por columna (no se juntan las vecinas del mismo tipo), con la palabra de su tipo (clave de idioma en data-type-band del encabezado); las que no traen tipo quedan vacías.
 // Las columnas fijas llevan su celda fija también, igual que el encabezado de abajo.
@@ -8423,7 +8424,7 @@ const focusKey = (tableId) => `dataTableFocusCell:${layoutKeyOf(tableId)}`;
 function readFocusSettings(tableId) {
     try {
         const v = JSON.parse(localStorage.getItem(focusKey(tableId)) || 'null');
-        return { on: !!(v && v.on), auto: !!(v && v.auto), color: v && FOCUS_COLORS.includes(v.color) ? v.color : FOCUS_COLORS[0] };
+        return { on: !!(v && v.on), auto: !!(v && v.auto), color: v && (FOCUS_COLORS.includes(v.color) || /^#[0-9a-f]{6}$/.test(String(v.color))) ? v.color : FOCUS_COLORS[0] }; // los 20 de la lista o uno elegido con «Otro color»
     } catch { return { on: false, auto: false, color: FOCUS_COLORS[0] }; }
 }
 function saveFocusSettings(tableId, f) {
@@ -8541,7 +8542,7 @@ function openFocusMenu(tableId, anchor) {
     el.appendChild(colorTitle);
     const grid = document.createElement('div');
     grid.className = 'data-table-focus-colors';
-    FOCUS_COLORS.forEach((hex) => {
+    (FOCUS_COLORS.includes(f.color) ? FOCUS_COLORS : [...FOCUS_COLORS, f.color]).forEach((hex) => {
         const sw = document.createElement('button');
         sw.type = 'button';
         sw.className = 'data-table-focus-swatch';
@@ -8556,6 +8557,19 @@ function openFocusMenu(tableId, anchor) {
         });
         grid.appendChild(sw);
     });
+    // «Otro color» (Registros pieza 3: color propio de la cruz): la ventana completa de colores de los árboles; se guarda por persona y tabla, como el resto de la cruz
+    if (window.ColorDialog) {
+        const other = document.createElement('button');
+        other.type = 'button';
+        other.className = 'data-table-focus-swatch data-table-focus-other';
+        other.setAttribute('aria-label', t('main.focusOtherTitle'));
+        other.title = t('main.focusOtherTitle');
+        other.innerHTML = '<i class="bx bx-plus" aria-hidden="true"></i>';
+        other.addEventListener('click', () => {
+            window.ColorDialog.open({ title: t('main.focusOtherTitle'), currentHex: f.color, onAccept: (hex) => { const clean = String(hex || '').toLowerCase(); if (/^#[0-9a-f]{6}$/.test(clean)) { f.color = clean; apply(); closeFocusMenu(); } } });
+        });
+        grid.appendChild(other);
+    }
     el.appendChild(grid);
     el.appendChild(toggleRow('main.focusAuto', 'main.focusAutoHint', f.auto, (on) => { f.auto = on; if (!on) f.hover = null; apply(); }));
     const pick = document.createElement('p');
@@ -8572,7 +8586,7 @@ function openFocusMenu(tableId, anchor) {
     document.addEventListener('keydown', onKey, true);
     focusMenu = { el, tableId, onDoc, onKey };
 }
-// Solo las tablas que lo piden (data-focus-cell="1"); el icono va en Generales, junto a los demás.
+// Solo las tablas que lo piden (data-focus-cell="1"); el icono va en Diseño (Daniel, 2026-12-10, Registros pieza 3: es cómo se ve la tabla), junto al del color.
 function ensureFocusCellButton(tableId) {
     const state = dataTableColumnState.get(tableId);
     if (!state || state.external || state.wrapper.dataset.focusCell !== '1') return;
@@ -8600,6 +8614,37 @@ function ensureFocusCellButton(tableId) {
     btn.classList.toggle('active', state.focus.on);
     btn.setAttribute('aria-pressed', state.focus.on ? 'true' : 'false');
     paintFocusCell(tableId);
+}
+
+// ---- «Color de celdas» (Daniel, 2026-12-10, Registros pieza 3): un icono en Diseño que abre el panel de color de la pantalla ----
+// El panel, lo que se guarda y quién puede dar color a todos son de cada pantalla (Registros Información); aquí solo se pone el icono en su lugar de la barra. La pantalla se registra con
+// registerCellColor(tabla, { open(botón) }) y el icono sale solo si la persona tiene algún otro icono de Diseño (va atado a ese grupo: sin Diseño no hay color, ni «Solo yo»).
+const cellColorApis = new Map();
+function registerCellColor(tableId, api) {
+    if (api) cellColorApis.set(tableId, api); else cellColorApis.delete(tableId);
+    ensureCellColorButton(tableId);
+}
+function ensureCellColorButton(tableId) {
+    const state = dataTableColumnState.get(tableId);
+    if (!state || state.external) return;
+    const zoom = state.wrapper.previousElementSibling;
+    if (!zoom?.classList?.contains('data-table-zoom')) return;
+    const api = cellColorApis.get(tableId);
+    const hasDesign = Array.from(zoom.children).some((node) => { const action = toolbarActionOf(node); const meta = TOOLBAR_ICONS[action]; return meta && meta[0] === 'design' && action !== 'cell-color' && action !== 'focus-cell'; });
+    let btn = zoom.querySelector(':scope > [data-col-action="cell-color"]');
+    if (!api || !hasDesign) { if (btn) { btn.remove(); groupDataTableToolbar(zoom); } return; }
+    if (btn) return;
+    btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'data-table-zoom-btn';
+    btn.dataset.colAction = 'cell-color';
+    btn.dataset.helpKey = 'cellColor';
+    btn.setAttribute('aria-label', t('main.cellColorBtn'));
+    btn.title = t('main.cellColorBtn');
+    btn.innerHTML = '<i class="bx bx-palette" aria-hidden="true"></i>';
+    btn.addEventListener('click', (event) => { event.stopPropagation(); const current = cellColorApis.get(tableId); if (current && current.open) current.open(btn); });
+    zoom.appendChild(btn);
+    groupDataTableToolbar(zoom);
 }
 
 function wireModalDismiss(overlay, onClose) {
@@ -12856,9 +12901,9 @@ function buildLegendIconRow(iconHtml, name, desc) {
 // así que un icono nuevo se da de alta aquí y aparece en los dos lados (todo lo que no es texto lleva su explicación en la Simbología). El orden de las claves es el orden dentro del grupo.
 const TOOLBAR_GROUPS = ['design', 'search', 'general'];
 const TOOLBAR_ICONS = {
-    'zoom-out': ['design', 'zoomOut'], 'zoom-in': ['design', 'zoomIn'], 'width-min': ['design', 'widthMinBtn'], 'width-fit': ['design', 'widthFitBtn'], look: ['design', 'lookBtn'], columns: ['design', 'columnsEditor'], 'saved-layout': ['design', 'savedLayout'], bands: ['design', 'bandsToggle'], 'collapse-all': ['design', 'collapseGroups'],
+    'zoom-out': ['design', 'zoomOut'], 'zoom-in': ['design', 'zoomIn'], 'width-min': ['design', 'widthMinBtn'], 'width-fit': ['design', 'widthFitBtn'], look: ['design', 'lookBtn'], columns: ['design', 'columnsEditor'], 'saved-layout': ['design', 'savedLayout'], bands: ['design', 'bandsToggle'], 'collapse-all': ['design', 'collapseGroups'], 'focus-cell': ['design', 'focusCell'], 'cell-color': ['design', 'cellColor'],
     filter: ['search', 'filterToggle'], 'filter-clear': ['search', 'filterClear'], 'saved-search': ['search', 'savedSearch'],
-    history: ['general', 'changeHistory'], legend: ['general', 'columnLegend'], 'field-rules': ['general', 'fieldRules'], download: ['general', 'download'], 'download-preset': ['general', 'downloadPreset'], 'focus-cell': ['general', 'focusCell'],
+    history: ['general', 'changeHistory'], legend: ['general', 'columnLegend'], 'field-rules': ['general', 'fieldRules'], download: ['general', 'download'], 'download-preset': ['general', 'downloadPreset'],
 };
 const TOOLBAR_WORD_CLASS = 'data-table-zoom-word';
 const TOOLBAR_BACK_CLASS = 'data-table-zoom-back';
@@ -21270,6 +21315,7 @@ window.Dashboard = {
     initDashboard,
     renderTableRowsInChunks,
     registerPartialTable,
+    registerCellColor,
     registerServerFilteredTable,
     refreshColumnFilterIndicators,
     registerOriginalLayout,

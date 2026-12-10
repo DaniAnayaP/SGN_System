@@ -1462,6 +1462,38 @@ db.exec(`
     );
 `);
 
+// COLOR de celda, renglón y columna de Registros Información (Daniel, 2026-12-10, Registros pieza 3): solo apariencia. Una fila = UN color puesto en una celda (target 'cell': renglón + columna), en un renglón completo ('row') o en una columna completa
+// ('col'). owner_user_id 0 = «Para todos» (lo ve toda la compañía; lo pone quien tiene la hoja «Dar color para todos»); mayor que 0 = «Solo para mí» (solo esa persona). row_ref es el renglón como lo nombra el registro («r:12», «a:3:7») y col_ref la llave
+// ESTABLE de la columna (sid), no su posición. Los de «todos» dejan su rastro en data_table_changes (quién, cuándo, antes → después); los personales no.
+// manual_registry_color_legend: lo que significa cada color (opcional); en las filas personales (owner > 0) un color sin significado que no es de los 8 de siempre es un color de la paleta de esa persona («＋ Otro color»).
+db.exec(`
+    CREATE TABLE IF NOT EXISTS manual_registry_colors (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test_data  INTEGER NOT NULL DEFAULT 0,
+        registry_key  TEXT NOT NULL,
+        owner_user_id INTEGER NOT NULL DEFAULT 0,
+        target        TEXT NOT NULL,
+        row_ref       TEXT NOT NULL DEFAULT '',
+        col_ref       TEXT NOT NULL DEFAULT '',
+        color         TEXT NOT NULL,
+        updated_by    TEXT NOT NULL DEFAULT '',
+        updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE (client_id, is_test_data, registry_key, owner_user_id, target, row_ref, col_ref)
+    );
+    CREATE TABLE IF NOT EXISTS manual_registry_color_legend (
+        client_id     INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test_data  INTEGER NOT NULL DEFAULT 0,
+        registry_key  TEXT NOT NULL,
+        owner_user_id INTEGER NOT NULL DEFAULT 0,
+        color         TEXT NOT NULL,
+        meaning       TEXT NOT NULL DEFAULT '',
+        updated_by    TEXT NOT NULL DEFAULT '',
+        updated_at    TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (client_id, is_test_data, registry_key, owner_user_id, color)
+    );
+`);
+
 // Registros OBSOLETOS (Daniel, 2026-11-26): un registro (de los de siempre o de los que agregó el cliente) que ya no se usa pasa al apartado «Obsoletos» del menú: sus datos y sus cargas se conservan, ya no recibe cargas y se puede sacar de ahí.
 db.exec(`
     CREATE TABLE IF NOT EXISTS manual_registry_obsolete (
@@ -4745,7 +4777,7 @@ const BUTTON_NOTIFY_COLUMNS = {
     'mtto-preventivo': { create: 'colMpCreateAuth', delete: 'colMpDeleteAuth' },
     'mtto-correctivo': { create: 'colMcCreateAuth' },
     'ventas': { import: 'colVenImportAuth' },
-    'registros': { import: 'colRegCargarPlantillaAuth', importExcel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth', linkCols: 'colRegTraerColumnasAuth' },
+    'registros': { import: 'colRegCargarPlantillaAuth', importExcel: 'colRegCargarExcelAuth', annul: 'colRegAnularAuth', create: 'colRegCrearAuth', addRow: 'colRegAgregarRenglonAuth', editRow: 'colRegEditarRenglonAuth', linkCols: 'colRegTraerColumnasAuth', colorAll: 'colRegColorTodosAuth' },
     'analisis': { create: 'colAnCrearAuth', extract: 'colAnExtraerAuth', annul: 'colAnAnularAuth', comment: 'colAnComentarAuth' },
 };
 // Notificar actualizado de un ÍCONO que guarda algo (Búsqueda guardada, Acomodo guardado): hoja <pantalla>/<ícono>/notificar.
@@ -5596,6 +5628,14 @@ function seedRegistrosLinkButton() {
     const leaves = ['solo-ver', 'ver-y-operar'].map((level) => `${path.submenuPrefix}/class-botones/colRegTraerColumnasAuth/${level}`);
     seedLeavesForScreenHolders(REG_LINK_BUTTON_SEED_KEY, path, leaves, 'the Traer columnas de otros registros button', { contractOnly: true });
 }
+// La hoja «Dar color para todos» (colRegColorTodosAuth) es nueva (Daniel, 2026-12-10, Registros pieza 3): lo que se colorea «Para todos» lo ve toda la compañía, así que, como las de renglón y las de columnas traídas, solo se agrega a lo contratado
+// (Solo ver + Ver y operar) de quien ya tiene Registros Información; quien la use en su puesto o usuario lo decide el administrador desde el árbol. Apagada por omisión para todos los demás. «Solo para mí» no pide hoja: es apariencia propia.
+const REG_COLOR_BUTTON_SEED_KEY = 'seed-registros-color-todos-v1';
+function seedRegistrosColorButton() {
+    const path = TABLE_GRANT_PATHS.registros;
+    const leaves = ['solo-ver', 'ver-y-operar'].map((level) => `${path.submenuPrefix}/class-botones/colRegColorTodosAuth/${level}`);
+    seedLeavesForScreenHolders(REG_COLOR_BUTTON_SEED_KEY, path, leaves, 'the Dar color para todos button', { contractOnly: true });
+}
 // La franja de «última carga» de las pantallas de Cargas Manuales: cuándo se cargó lo último, quién y de qué archivo, y hasta qué día llegan los datos (la venta más reciente cargada).
 function getPosSalesLastLoad(clientId, forTestAccount = false) {
     const lane = forTestAccount ? 1 : 0;
@@ -6013,6 +6053,81 @@ function setRegistryFormat(clientId, forTestAccount, registryKey, format, update
 function clearRegistryFormat(clientId, forTestAccount, registryKey) {
     return db.prepare('DELETE FROM manual_registry_formats WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').run(clientId, forTestAccount ? 1 : 0, registryKey).changes > 0;
 }
+// ---- Color de celda, renglón y columna de Registros Información (Daniel, 2026-12-10, Registros pieza 3) ----
+// Lo que ve una persona: lo de todos (owner 0) y lo suyo. Devuelve { mine: { cells: [[rid, sid, #hex]], rows: [[rid, #hex]], cols: [[sid, #hex]] }, all: { igual } } (ver public/RegColors.js).
+function listRegistryColors(clientId, forTestAccount, registryKey, userId) {
+    const out = { mine: { cells: [], rows: [], cols: [] }, all: { cells: [], rows: [], cols: [] } };
+    const me = Number(userId) || 0;
+    db.prepare('SELECT owner_user_id AS owner, target, row_ref AS rowRef, col_ref AS colRef, color FROM manual_registry_colors WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id IN (0, ?) ORDER BY id')
+        .all(clientId, forTestAccount ? 1 : 0, registryKey, me).forEach((r) => {
+            const set = r.owner === 0 ? out.all : (r.owner === me ? out.mine : null);
+            if (!set) return;
+            if (r.target === 'cell') set.cells.push([r.rowRef, r.colRef, r.color]);
+            else if (r.target === 'row') set.rows.push([r.rowRef, r.color]);
+            else if (r.target === 'col') set.cols.push([r.colRef, r.color]);
+        });
+    return out;
+}
+function getRegistryColor(clientId, forTestAccount, registryKey, owner, target, rowRef, colRef) {
+    const row = db.prepare('SELECT color FROM manual_registry_colors WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id = ? AND target = ? AND row_ref = ? AND col_ref = ?')
+        .get(clientId, forTestAccount ? 1 : 0, registryKey, Number(owner) || 0, target, rowRef || '', colRef || '');
+    return row ? row.color : null;
+}
+function countRegistryColors(clientId, forTestAccount, registryKey, owner) {
+    return db.prepare('SELECT COUNT(*) AS n FROM manual_registry_colors WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id = ?').get(clientId, forTestAccount ? 1 : 0, registryKey, Number(owner) || 0).n;
+}
+// Pone (color = '#rrggbb') o quita (color = null) UN color; devuelve el que había antes (o null).
+function setRegistryColor({ clientId, forTestAccount, registryKey, owner, target, rowRef, colRef, color, by }) {
+    const before = getRegistryColor(clientId, forTestAccount, registryKey, owner, target, rowRef, colRef);
+    const lane = forTestAccount ? 1 : 0;
+    if (color === null || color === undefined) {
+        db.prepare('DELETE FROM manual_registry_colors WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id = ? AND target = ? AND row_ref = ? AND col_ref = ?').run(clientId, lane, registryKey, Number(owner) || 0, target, rowRef || '', colRef || '');
+    } else {
+        db.prepare("INSERT INTO manual_registry_colors (client_id, is_test_data, registry_key, owner_user_id, target, row_ref, col_ref, color, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT (client_id, is_test_data, registry_key, owner_user_id, target, row_ref, col_ref) DO UPDATE SET color = excluded.color, updated_by = excluded.updated_by, updated_at = excluded.updated_at")
+            .run(clientId, lane, registryKey, Number(owner) || 0, target, rowRef || '', colRef || '', color, String(by || '').slice(0, 160));
+    }
+    return before;
+}
+// Lo que significa cada color: { mine: [[#hex, significado]], all: [[#hex, significado]] } (en mine, un significado vacío es un color de la paleta de la persona).
+function listRegistryColorLegend(clientId, forTestAccount, registryKey, userId) {
+    const out = { mine: [], all: [] };
+    const me = Number(userId) || 0;
+    db.prepare('SELECT owner_user_id AS owner, color, meaning FROM manual_registry_color_legend WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id IN (0, ?) ORDER BY rowid').all(clientId, forTestAccount ? 1 : 0, registryKey, me).forEach((r) => {
+        if (r.owner === 0) out.all.push([r.color, r.meaning]); else if (r.owner === me) out.mine.push([r.color, r.meaning]);
+    });
+    return out;
+}
+function getRegistryColorMeaning(clientId, forTestAccount, registryKey, owner, color) {
+    const row = db.prepare('SELECT meaning FROM manual_registry_color_legend WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id = ? AND color = ?').get(clientId, forTestAccount ? 1 : 0, registryKey, Number(owner) || 0, color);
+    return row ? row.meaning : null;
+}
+function countRegistryCustomColors(clientId, forTestAccount, registryKey, owner, baseHexes) {
+    const rows = db.prepare('SELECT color FROM manual_registry_color_legend WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id = ?').all(clientId, forTestAccount ? 1 : 0, registryKey, Number(owner) || 0);
+    return rows.filter((r) => !baseHexes.includes(r.color)).length;
+}
+// Guarda el significado de un color (o lo quita con remove). Devuelve el que había (null = no había fila).
+function setRegistryColorMeaning({ clientId, forTestAccount, registryKey, owner, color, meaning, remove, by }) {
+    const before = getRegistryColorMeaning(clientId, forTestAccount, registryKey, owner, color);
+    const lane = forTestAccount ? 1 : 0;
+    if (remove) {
+        db.prepare('DELETE FROM manual_registry_color_legend WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND owner_user_id = ? AND color = ?').run(clientId, lane, registryKey, Number(owner) || 0, color);
+    } else {
+        db.prepare("INSERT INTO manual_registry_color_legend (client_id, is_test_data, registry_key, owner_user_id, color, meaning, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now')) ON CONFLICT (client_id, is_test_data, registry_key, owner_user_id, color) DO UPDATE SET meaning = excluded.meaning, updated_by = excluded.updated_by, updated_at = excluded.updated_at")
+            .run(clientId, lane, registryKey, Number(owner) || 0, color, meaning || '', String(by || '').slice(0, 160));
+    }
+    return before;
+}
+// Los colores que «todos» le pusieron a UN renglón (el reloj de su Registro de cambios), del más nuevo al más viejo.
+function listRegistryRowColorEvents(clientId, tableKey, rowRef) {
+    return db.prepare("SELECT changed_at AS at, changed_by AS by, field_key AS fieldKey, old_value AS oldValue, new_value AS newValue, col_key AS col, record_label AS label FROM data_table_changes WHERE client_id = ? AND table_key = ? AND row_key = ? AND field_key IN ('main.regColorCelda', 'main.regColorRenglon') ORDER BY changed_at DESC, id DESC LIMIT 200")
+        .all(clientId, tableKey, String(rowRef || ''));
+}
+// El renglón de una tabla libre (por su número): su llave en texto, o null si no existe en ese registro.
+function flexRowKeyText(clientId, forTestAccount, registryKey, rowId) {
+    const row = db.prepare('SELECT key_text AS keyText FROM manual_flex_rows WHERE id = ? AND client_id = ? AND is_test_data = ? AND registry_key = ?').get(rowId, clientId, forTestAccount ? 1 : 0, registryKey);
+    return row ? row.keyText : null;
+}
+
 // ---- Formato de las columnas de CUALQUIER tabla (Herramientas en todas las tablas, pieza 2: el ⋮ del encabezado) ----
 // Un formato por (compañía, cuenta de pruebas o real, tabla, columna, alcance): scope 'all' = «Para todos» (lo ven todos los de la compañía; lo guarda la administración del cliente) y scope 'user' = «Solo para mí» (solo esa persona).
 // El formato de una persona manda sobre el de todos en su pantalla. El formato ya viene revisado (flexExcel.cleanColumnFormat); aquí solo se guarda. Un formato vacío borra el renglón.
@@ -26185,6 +26300,7 @@ try { splitAnalysisAreasOnce(); } catch (err) { console.error('[db] Análisis: n
 try { seedRegistrosCreateButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Crear registro (se reintentará al arrancar):', err.message); }
 try { seedRegistrosRowButtons(); } catch (err) { console.error('[db] Registros: no se pudieron sembrar los botones Agregar y Editar renglón (se reintentará al arrancar):', err.message); }
 try { seedRegistrosLinkButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Traer columnas de otros registros (se reintentará al arrancar):', err.message); }
+try { seedRegistrosColorButton(); } catch (err) { console.error('[db] Registros: no se pudo sembrar el botón Dar color para todos (se reintentará al arrancar):', err.message); }
 try { backfillPosSalePublic(); } catch (err) { console.error('[db] Ventas: no se pudo rellenar el código de los tickets (se reintentará al arrancar):', err.message); }
 try { seedSitesFromCostCentersOnce(); } catch (err) { console.error('[db] Sitios propios: no se pudo crear desde los centros (se reintentará al arrancar):', err.message); }
 try { seedTiMinimumOnce(); } catch (err) { console.error('[db] TI por defecto: no se pudo abrir el mínimo (se reintentará al arrancar):', err.message); }
@@ -26626,7 +26742,7 @@ module.exports = {
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
-    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
+    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
     posSaleLocalTime,

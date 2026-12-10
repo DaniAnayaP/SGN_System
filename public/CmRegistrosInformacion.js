@@ -50,6 +50,17 @@ const tableOf = (tableId) => wrapperOf(tableId)?.querySelector('table.data-table
     try {
         const role = await Dashboard.initDashboard({ activePage: document.body.dataset.activePage });
         if (!role) return;
+        if (window.RegistryColorUi) window.RegistryColorUi.attach({
+            t: (key, params) => Dashboard.t(key, params),
+            wrapper: () => wrapperOf(DATA_TABLE),
+            tbody: () => { const table = tableOf(DATA_TABLE); return table ? table.tBodies[0] : null; },
+            usable: () => !!(st.data && isFlex(st.data)),
+            canAll: () => !!(st.data && st.data.canColorAll),
+            rowLabel: (tr) => { const b = tr.querySelector('[data-reg-hist]'); return b ? rowLabelAt(Number(b.dataset.regHist)) : ''; },
+            send: (method, path, body) => sendManual(method, path, body),
+            openModal,
+            toast: (text, kind) => Dashboard.showToast(text, kind),
+        });
         await loadRegistries();
         // «＋ Agregar nuevo registro» (?nuevo=1): solo la ventana de alta, sin pedir ni dibujar otro registro detrás; al cancelar se abre el registro que se estaba viendo
         if (new URLSearchParams(location.search).get('nuevo') === '1' && st.canCreateRegistry) {
@@ -628,6 +639,7 @@ function drawData() {
     const tbody = table.tBodies[0];
     tbody.innerHTML = '';
     st.drawn = 0;
+    if (window.RegistryColorUi) window.RegistryColorUi.setData(body); // los colores del registro (pieza 3): antes de dibujar, para que cada renglón nazca pintado
     drawRows(FIRST_ROWS);
     ensureEmpty(DATA_TABLE, (flex ? body.columns.length : DIM_COLUMNS.length + body.periods.length) + 1);
     // el acomodo de columnas es POR REGISTRO (antes todos los registros compartían el mismo) y trae su acomodo ORIGINAL: va antes de iniciar las columnas, que es cuando se aplica
@@ -636,6 +648,7 @@ function drawData() {
         if (Dashboard.registerOriginalLayout) Dashboard.registerOriginalLayout(DATA_TABLE, { get: () => mapLayout(st.layout, layoutKeyMaps().toScreen), canEdit: () => !!st.canCreateRegistry, save: saveOriginalLayout });
     }
     if (first && Dashboard.initDataTableColumns) Dashboard.initDataTableColumns(wrapper, 0);
+    if (window.RegistryColorUi && Dashboard.registerCellColor) Dashboard.registerCellColor(DATA_TABLE, { open: (btn) => window.RegistryColorUi.toggle(btn) }); // «Color de celdas», en Diseño (pieza 3)
     // el tipo de columna (Llave, Dato, Columna nueva) va ARRIBA y la clasificación que puso la persona (nombre y color) debajo, pegada al encabezado (Daniel, 2026-11-28; antes era al revés): es el orden natural de las dos bandas del motor de tablas
     if (first && Dashboard.registerServerFilteredTable) Dashboard.registerServerFilteredTable(DATA_TABLE, { onChange: (spec) => { st.cf = spec; refreshData(); }, getValues: fetchColumnValues, counts: () => ({ shown: st.data ? st.data.total : null }) }); // counts: lo que dice la franja «Filtros activos» (cuántos renglones dejan los filtros)
     if (first && Dashboard.registerPartialTable) Dashboard.registerPartialTable(DATA_TABLE, { isComplete: () => !st.data || st.drawn >= st.data.rows.length, loadAll: drawAllRows });
@@ -685,7 +698,7 @@ function rowsHtml(body, from, to) {
         // tabla libre: cada renglón es una lista de celdas en el orden de las columnas (texto, número o nada)
         for (let i = from; i < to; i += 1) {
             const row = body.rows[i];
-            let tr = '<tr>';
+            let tr = body.rowKeys && body.rowKeys[i] ? `<tr data-rid="${esc(body.rowKeys[i])}">` : '<tr>'; // el rid es el nombre del renglón: el color de celdas y renglones lo usa (CmRegistrosColor.js)
             body.columns.forEach((c, k) => { const base = `${c.num ? 'col-num' : ''}${c.kind === 'link' ? ' reg-link-cell' : ''}`.trim(); tr += window.FlexFormat ? window.FlexFormat.cellHtml(c, row[k], esc, base, lang()) : td(c.key, row[k], base); }); // con el formato que la persona le puso a la columna
             html.push(`${tr}${rowHistoryCellHtml(i, true)}</tr>`);
         }
@@ -707,6 +720,7 @@ function drawRows(count) {
     const to = Math.min(body.rows.length, st.drawn + count);
     if (to <= st.drawn) return 0;
     table.tBodies[0].insertAdjacentHTML('beforeend', rowsHtml(body, st.drawn, to));
+    if (window.RegistryColorUi) window.RegistryColorUi.paintNew(); // el color de celdas, renglones y columnas (pieza 3)
     const added = to - st.drawn;
     st.drawn = to;
     updateNote();
@@ -1087,6 +1101,7 @@ function rowEventText(ev) {
         const noteText = ev.note ? ` · ${t('main.regManualNoteLabel')}: ${ev.note}` : '';
         return t(`main.regRhManual_${['alta', 'edit', 'baja', 'reactivar'].includes(ev.action) ? ev.action : 'edit'}`, { n: num(ev.n), list: listText, note: noteText });
     }
+    if (ev.kind === 'color') { const shown = (h) => { const base = h && window.RegColors ? window.RegColors.BASE.find((b) => b.hex === h) : null; return h ? (base ? `${t(`main.regColorName_${base.id}`)} (${h})` : h) : t('main.regColorNone'); }; return t(ev.target === 'cell' ? 'main.regRhColor_cell' : 'main.regRhColor_row', { col: ev.col || '', from: shown(ev.from), to: shown(ev.to) }); } // el color que «todos» le pusieron (pieza 3)
     if (ev.kind === 'row') return t('main.regRhRow', { file });
     if (ev.kind === 'asis') return t('main.regRhAsis', { file });
     if (ev.kind === 'values') return t('main.regRhValues', { file, n: num(ev.n), list: list() });
