@@ -929,6 +929,11 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS idx_explain_docs_analysis ON explain_docs(client_id, analysis_id, id);
     CREATE INDEX IF NOT EXISTS idx_explain_docs_job ON explain_docs(job_id);
 `);
+// «Explicar» · pieza 3 (Daniel, 2026-12-10, MAQUETA 2): lo mismo para las PANTALLAS de Registros y Catálogos. Un documento de pantalla lleva su clave de pantalla (screen_key, p. ej. 'registros') y analysis_id = 0; los de análisis siguen con screen_key ''
+// (no se tocan). La versión cuenta dentro de (clave de pantalla, análisis, modo, formato, idioma). En explain_jobs la clave solo identifica de qué pantalla es el video.
+ensureColumn('explain_docs', 'screen_key', "TEXT NOT NULL DEFAULT ''");
+ensureColumn('explain_jobs', 'screen_key', "TEXT NOT NULL DEFAULT ''");
+db.exec('CREATE INDEX IF NOT EXISTS idx_explain_docs_screen ON explain_docs(client_id, screen_key, id)');
 const EXPLAIN_DOCS_DIR = path.join(EXPLAIN_DIR, 'docs');
 // Valores por defecto de TODA la compañía para lo que cada persona configura en «Configuración de botones» del engrane (Botón Salir, Departamento, Área, Centros de Costo y Tamaño del Sistema). Lo que la persona ya eligió
 // sigue mandando; lo de la compañía solo vale para quien todavía no eligió (ver getEffectiveUserDefaults / getEffectiveUiScale). Vacío = la compañía no fija ese valor (department/area '', cost_centers 'all', ui_scale 0, logout_mode '').
@@ -17154,6 +17159,10 @@ function computeClientAdditionalPermissionsCost(clientId) {
 // PermissionCostTree.js's client-side isGranted() exactly, ported
 // server-side so PUT .../permission-grants can reject a submitted tuple
 // that's already covered by the plan without trusting the client.
+// ¿Esta cuenta ve esa pantalla (la de TABLE_GRANT_PATHS[tableKey])? Vale su hoja propia o cualquier hoja que cuelgue de ella (columnas, botones, iconos). Lo usa «Explicar esta pantalla» para saber quién puede ver los documentos de una pantalla.
+function userSeesScreen(grants, tableKey) {
+    return grantPathsOf(tableKey).some((p) => isTupleGranted(grants, p.sectionId, p.itemId, p.submenuPrefix) || grants.some((g) => g.sectionId === p.sectionId && g.itemId === p.itemId && String(g.submenuId || '').startsWith(`${p.submenuPrefix}/`)));
+}
 function isTupleGranted(grants, sectionId, itemId, submenuId) {
     const set = new Set(grants.map((g) => planTupleKey(g.sectionId, g.itemId, g.submenuId)));
     if (set.has(planTupleKey(sectionId, itemId, submenuId))) return true;
@@ -17973,10 +17982,10 @@ function voiceCharsToday(clientId) {
     return row.n;
 }
 // ---- «Explicar» en video: los pedidos (explain_jobs) y el aviso de la campana ----
-const EXPLAIN_JOB_COLS = 'id, client_id AS clientId, user_id AS userId, analysis_id AS analysisId, analysis_name AS analysisName, mode, lang, voice, status, progress, step, error_code AS errorCode, file_name AS fileName, bytes, seconds, slides, created_at AS createdAt, started_at AS startedAt, finished_at AS finishedAt';
-function createExplainJob({ clientId, userId, analysisId, analysisName, mode, lang, voice, slides }) {
-    const info = db.prepare('INSERT INTO explain_jobs (client_id, user_id, analysis_id, analysis_name, mode, lang, voice, slides) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(clientId == null ? null : clientId, userId, analysisId, String(analysisName || '').slice(0, 200), mode === 'operate' ? 'operate' : 'funciona', lang === 'en' ? 'en' : 'es', String(voice || ''), Number(slides) || 0);
+const EXPLAIN_JOB_COLS = 'id, client_id AS clientId, user_id AS userId, analysis_id AS analysisId, analysis_name AS analysisName, screen_key AS screenKey, mode, lang, voice, status, progress, step, error_code AS errorCode, file_name AS fileName, bytes, seconds, slides, created_at AS createdAt, started_at AS startedAt, finished_at AS finishedAt';
+function createExplainJob({ clientId, userId, analysisId, analysisName, screenKey = '', mode, lang, voice, slides }) {
+    const info = db.prepare('INSERT INTO explain_jobs (client_id, user_id, analysis_id, analysis_name, screen_key, mode, lang, voice, slides) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(clientId == null ? null : clientId, userId, analysisId, String(analysisName || '').slice(0, 200), String(screenKey || '').slice(0, 60), mode === 'operate' ? 'operate' : 'funciona', lang === 'en' ? 'en' : 'es', String(voice || ''), Number(slides) || 0);
     return getExplainJob(info.lastInsertRowid);
 }
 function getExplainJob(id) {
@@ -18008,7 +18017,7 @@ function listExpiredExplainJobs(days) {
     // pieza 2.4: el video de la versión MÁS NUEVA de cada serie compartida con la compañía no vence (es el documento vigente de Material de apoyo); los demás sí
     return db.prepare(`SELECT ${EXPLAIN_JOB_COLS} FROM explain_jobs WHERE created_at < ? AND NOT EXISTS (
         SELECT 1 FROM explain_docs d WHERE d.job_id = explain_jobs.id AND d.visibility = 'company' AND d.version = (
-            SELECT MAX(d2.version) FROM explain_docs d2 WHERE d2.client_id = d.client_id AND d2.analysis_id = d.analysis_id AND d2.mode = d.mode AND d2.format = d.format AND d2.lang = d.lang AND d2.visibility = 'company'))`).all(cutoff);
+            SELECT MAX(d2.version) FROM explain_docs d2 WHERE d2.client_id = d.client_id AND d2.analysis_id = d.analysis_id AND d2.screen_key = d.screen_key AND d2.mode = d.mode AND d2.format = d.format AND d2.lang = d.lang AND d2.visibility = 'company'))`).all(cutoff);
 }
 function interruptExplainJobs() {
     return db.prepare("SELECT " + EXPLAIN_JOB_COLS + " FROM explain_jobs WHERE status IN ('queued', 'running')").all().map((job) => {
@@ -18018,16 +18027,17 @@ function interruptExplainJobs() {
 }
 function allExplainJobIds() { return db.prepare('SELECT id FROM explain_jobs').all().map((r) => r.id); }
 // ---- «Explicar» · documentos con versión (pieza 2.4): ver el comentario de la tabla explain_docs ----
-const EXPLAIN_DOC_COLS = 'id, client_id AS clientId, analysis_id AS analysisId, analysis_name AS analysisName, mode, format, lang, version, extraction_id AS extractionId, signature, fingerprint, options, visibility, job_id AS jobId, file_name AS fileName, bytes, slides, created_by AS createdBy, created_by_label AS createdByLabel, created_at AS createdAt';
+const EXPLAIN_DOC_COLS = 'id, client_id AS clientId, analysis_id AS analysisId, analysis_name AS analysisName, screen_key AS screenKey, mode, format, lang, version, extraction_id AS extractionId, signature, fingerprint, options, visibility, job_id AS jobId, file_name AS fileName, bytes, slides, created_by AS createdBy, created_by_label AS createdByLabel, created_at AS createdAt';
 // Crea el documento con la versión que sigue en su serie (análisis, modo, formato e idioma de toda la compañía): contar y guardar van juntos para que dos pedidos seguidos no repitan número.
-const createExplainDoc = db.transaction(({ clientId, analysisId, analysisName, mode, format, lang, extractionId, signature, fingerprint, options, visibility, jobId, fileName, bytes, slides, createdBy, createdByLabel }) => {
+const createExplainDoc = db.transaction(({ clientId, analysisId, analysisName, screenKey = '', mode, format, lang, extractionId, signature, fingerprint, options, visibility, jobId, fileName, bytes, slides, createdBy, createdByLabel }) => {
     const m = mode === 'operate' ? 'operate' : 'funciona';
     const f = format === 'video' ? 'video' : 'pptx';
     const l = lang === 'en' ? 'en' : 'es';
-    const version = db.prepare('SELECT COALESCE(MAX(version), 0) + 1 AS v FROM explain_docs WHERE client_id = ? AND analysis_id = ? AND mode = ? AND format = ? AND lang = ?').get(clientId, analysisId, m, f, l).v;
-    const info = db.prepare(`INSERT INTO explain_docs (client_id, analysis_id, analysis_name, mode, format, lang, version, extraction_id, signature, fingerprint, options, visibility, job_id, file_name, bytes, slides, created_by, created_by_label)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-        .run(clientId, analysisId, String(analysisName || '').slice(0, 200), m, f, l, version, Number(extractionId) || 0, String(signature || ''), String(fingerprint || ''), String(options || '{}'), visibility === 'company' ? 'company' : 'me', jobId == null ? null : jobId,
+    const sk = String(screenKey || '').slice(0, 60);
+    const version = db.prepare('SELECT COALESCE(MAX(version), 0) + 1 AS v FROM explain_docs WHERE client_id = ? AND analysis_id = ? AND screen_key = ? AND mode = ? AND format = ? AND lang = ?').get(clientId, analysisId, sk, m, f, l).v;
+    const info = db.prepare(`INSERT INTO explain_docs (client_id, analysis_id, analysis_name, screen_key, mode, format, lang, version, extraction_id, signature, fingerprint, options, visibility, job_id, file_name, bytes, slides, created_by, created_by_label)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(clientId, analysisId, String(analysisName || '').slice(0, 200), sk, m, f, l, version, Number(extractionId) || 0, String(signature || ''), String(fingerprint || ''), String(options || '{}'), visibility === 'company' ? 'company' : 'me', jobId == null ? null : jobId,
             String(fileName || '').slice(0, 300), Number(bytes) || 0, Number(slides) || 0, createdBy, String(createdByLabel || '').slice(0, 120));
     return getExplainDoc(info.lastInsertRowid);
 });
@@ -18038,6 +18048,11 @@ function getExplainDoc(id) {
 function listExplainDocsForAnalysis(clientId, analysisId, userId, limit = 80) {
     const n = Math.max(1, Math.min(200, Number(limit) || 80));
     return db.prepare(`SELECT ${EXPLAIN_DOC_COLS} FROM explain_docs WHERE client_id = ? AND analysis_id = ? AND (created_by = ? OR visibility = 'company') ORDER BY id DESC LIMIT ?`).all(clientId, analysisId, userId, n);
+}
+// Los documentos de una PANTALLA (pieza 3) que ESTA persona puede ver: los suyos y los compartidos con la compañía; los más nuevos primero.
+function listExplainDocsForScreen(clientId, screenKey, userId, limit = 80) {
+    const n = Math.max(1, Math.min(200, Number(limit) || 80));
+    return db.prepare(`SELECT ${EXPLAIN_DOC_COLS} FROM explain_docs WHERE client_id = ? AND screen_key = ? AND (created_by = ? OR visibility = 'company') ORDER BY id DESC LIMIT ?`).all(clientId, String(screenKey || ''), userId, n);
 }
 function explainDocByJob(jobId) {
     return db.prepare(`SELECT ${EXPLAIN_DOC_COLS} FROM explain_docs WHERE job_id = ? ORDER BY id DESC LIMIT 1`).get(jobId) || null;
@@ -18054,19 +18069,19 @@ function allExplainDocIds() { return db.prepare('SELECT id FROM explain_docs').a
 // Los videos que se armaron ANTES de las versiones (pieza 2.3) no tienen documento: al arrancar se les crea uno «Solo yo», sin huella (no se sabe con qué definición se armaron, así que nunca salen «Desactualizada»)
 // para que no desaparezcan de la lista. Corre cada arranque pero solo toca los videos sin documento; un video que se borra se borra con su documento, así que no vuelve.
 const backfillExplainDocs = db.transaction(() => {
-    const jobs = db.prepare(`SELECT j.id, j.client_id AS clientId, j.user_id AS userId, j.analysis_id AS analysisId, j.analysis_name AS analysisName, j.mode, j.lang, j.voice, j.file_name AS fileName, j.bytes, j.slides, j.created_at AS createdAt,
+    const jobs = db.prepare(`SELECT j.id, j.client_id AS clientId, j.user_id AS userId, j.analysis_id AS analysisId, j.analysis_name AS analysisName, j.screen_key AS screenKey, j.mode, j.lang, j.voice, j.file_name AS fileName, j.bytes, j.slides, j.created_at AS createdAt,
             COALESCE((SELECT name FROM users WHERE id = j.user_id), '') AS userName
         FROM explain_jobs j WHERE j.client_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM explain_docs d WHERE d.job_id = j.id) ORDER BY j.id`).all();
     jobs.forEach((j) => {
-        const doc = createExplainDoc({ clientId: j.clientId, analysisId: j.analysisId, analysisName: j.analysisName, mode: j.mode, format: 'video', lang: j.lang, extractionId: 0, signature: '', fingerprint: '', options: JSON.stringify({ voice: j.voice || '' }), visibility: 'me', jobId: j.id, fileName: j.fileName, bytes: j.bytes, slides: j.slides, createdBy: j.userId, createdByLabel: j.userName });
+        const doc = createExplainDoc({ clientId: j.clientId, analysisId: j.analysisId, analysisName: j.analysisName, screenKey: j.screenKey, mode: j.mode, format: 'video', lang: j.lang, extractionId: 0, signature: '', fingerprint: '', options: JSON.stringify({ voice: j.voice || '' }), visibility: 'me', jobId: j.id, fileName: j.fileName, bytes: j.bytes, slides: j.slides, createdBy: j.userId, createdByLabel: j.userName });
         if (doc && j.createdAt) db.prepare('UPDATE explain_docs SET created_at = ? WHERE id = ?').run(j.createdAt, doc.id);
     });
     return jobs.length;
 });
 backfillExplainDocs();
 // Las presentaciones de una serie, la versión más nueva primero (para soltar los archivos de las más viejas).
-function listExplainPptxSeries(clientId, analysisId, mode, lang) {
-    return db.prepare("SELECT id, version FROM explain_docs WHERE client_id = ? AND analysis_id = ? AND mode = ? AND format = 'pptx' AND lang = ? ORDER BY version DESC").all(clientId, analysisId, mode, lang);
+function listExplainPptxSeries(clientId, analysisId, mode, lang, screenKey = '') {
+    return db.prepare("SELECT id, version FROM explain_docs WHERE client_id = ? AND analysis_id = ? AND screen_key = ? AND mode = ? AND format = 'pptx' AND lang = ? ORDER BY version DESC").all(clientId, analysisId, String(screenKey || ''), mode, lang);
 }
 // Aviso de la campana (kind 'explain-ready', scope 'data'): una fila para quien lo pidió. payload = { jobId, analysisId, name, mode, event: 'done' | 'error', errorCode, seconds, bytes }. Sin quien lo hizo (lo armó el sistema).
 function publishExplainNotice({ userId, payload }) {
@@ -26834,7 +26849,7 @@ module.exports = {
     markUserTourDone,
     VOICE_DIR, getUserVoice, setUserVoice, getVoiceAudio, saveVoiceAudio, voiceCharsToday,
     EXPLAIN_DIR, createExplainJob, getExplainJob, listExplainJobsForUser, countActiveExplainJobs, updateExplainJob, deleteExplainJob, listExpiredExplainJobs, interruptExplainJobs, allExplainJobIds, publishExplainNotice,
-    EXPLAIN_DOCS_DIR, createExplainDoc, getExplainDoc, listExplainDocsForAnalysis, explainDocByJob, updateExplainDoc, deleteExplainDoc, allExplainDocIds, listExplainPptxSeries,
+    EXPLAIN_DOCS_DIR, createExplainDoc, getExplainDoc, listExplainDocsForAnalysis, listExplainDocsForScreen, userSeesScreen, explainDocByJob, updateExplainDoc, deleteExplainDoc, allExplainDocIds, listExplainPptxSeries,
     getUserAccessSeen,
     setUserAccessSeen,
     setUserUiScale,

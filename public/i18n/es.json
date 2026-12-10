@@ -6139,6 +6139,28 @@
     "anExplainErr_NO_TARGETS": "No encontré botones con explicación en esta pantalla.",
     "anExplainErr_CAPTURE_FAILED": "No se pudieron tomar las fotos. Intenta de nuevo.",
     "anExplainErr_AN_NOT_FOUND": "Ese análisis ya no existe.",
+    "colExplainScreenAuth": "Explicar esta pantalla",
+    "exScrBtn": "Explicar",
+    "exScrBtnTip": "Explicar esta pantalla",
+    "exScrMenuOperate": "Cómo se opera",
+    "exScrMenuOperateHint": "Presentación o video con una foto de cada botón",
+    "exScrMenuDocs": "Documentos de esta pantalla",
+    "exScrMenuDocsHint": "Lo que ya se armó, con su versión",
+    "exScrTitle": "Explicar la pantalla «{name}»",
+    "exScrIntro": "Arma una presentación de PowerPoint o un video con voz que explica CÓMO SE OPERA esta pantalla: una foto por cada botón o zona, con lo que dice el Modo ayuda. Lo que armes queda como documento de esta pantalla, con su número de versión.",
+    "exScrDepthLabel": "Profundidad",
+    "exScrDepth_intermedia": "Intermedia: cómo se opera, botón por botón",
+    "exScrWhoMeHint": "Queda en la lista «Documentos» de esta pantalla y solo tú lo ves.",
+    "exScrWhoCompanyHint": "La gente de tu empresa que tiene esta pantalla lo ve y lo baja en su lista «Documentos». Pide la tabla difuminada.",
+    "exScrShareNotice": "Antes de pasarlo a «Mi empresa»: lo verá y podrá bajarlo la gente de tu empresa que tiene esta pantalla. Revisa que no lleve datos que no deban verse.",
+    "exScrShareItemAll": "Toda la gente de tu empresa que tiene esta pantalla lo verá y podrá bajarlo desde «Explicar» › «Documentos de esta pantalla».",
+    "exScrCompanyNeedsBlur": "Para compartirlo con tu empresa deja marcado «Difuminar los datos de la tabla»: las fotos de esta pantalla muestran datos reales.",
+    "exScrDocsHint": "Lo que se armó de esta pantalla (tuyo y lo que tu empresa compartió). Cada vez que armas algo queda con su número de versión. Los videos se borran solos a los {days} días; el más nuevo compartido con la empresa se queda.",
+    "exScrDocsEmpty": "Todavía no hay documentos de esta pantalla.",
+    "expDocWhy_changed_screen": "Cambió lo que dice el Modo ayuda de «{name}»",
+    "expDocWhy_removed_screen": "Ya no existe la explicación de «{name}» en el Modo ayuda",
+    "anExplainErr_EXPLAIN_SCREEN_NOT_FOUND": "Esa pantalla todavía no tiene «Explicar».",
+    "anExplainErr_EXPLAIN_SCREEN_SHARE_REAL_DATA": "Las fotos de esta pantalla muestran datos reales. Para compartirlo con tu empresa, arma el documento con la tabla difuminada.",
     "expDocsTitle": "Documentos",
     "expDocsHintDialog": "Lo que se armó de este análisis (tuyo y lo que tu empresa compartió). Cada vez que armas algo queda con su número de versión. Los videos se borran solos a los {days} días; el más nuevo compartido con la empresa se queda.",
     "expDocsHintFicha": "Las presentaciones y videos de este análisis que tu empresa compartió (y los que tú armaste). «Desactualizada» quiere decir que el análisis cambió después de armarlos. Los videos se borran solos a los {days} días, salvo el más nuevo compartido con la empresa.",
@@ -19511,6 +19533,30 @@
     "analisis_explainBlur": {
       "what": "Difumina los datos de la tabla en las fotos: nombres, códigos y cifras reales no se leen. Los botones y los títulos de las columnas se ven claros. Quita la marca solo si la presentación se queda dentro de la empresa.",
       "example": "con la marca puesta, la tabla sale como una mancha con sus encabezados claros; sin ella, salen los renglones tal como los ves."
+    },
+    "explainScreenBtn": {
+      "what": "Abre el menú de «Explicar» de esta pantalla: arma una presentación o un video con voz de cómo se opera (una foto por cada botón, con lo que dice el Modo ayuda) o abre los documentos que ya se armaron. Solo lo ve quien tiene la hoja «Explicar esta pantalla» en el árbol.",
+      "example": "la persona nueva de tu equipo recibe el video de esta pantalla y la aprende sin que nadie se lo explique."
+    },
+    "explainScreenMenuOperate": {
+      "what": "Abre la ventana para armar «Cómo se opera»: eliges presentación o video, si se difumina la tabla y quién lo ve. El navegador te pide permiso para compartir esta pestaña y toma una foto de cada botón o zona.",
+      "example": "eliges «Video», dejas la tabla difuminada y en unos minutos te avisa la campana."
+    },
+    "explainScreenMenuDocs": {
+      "what": "Abre la lista de documentos de esta pantalla: los tuyos y los que tu empresa compartió, cada uno con su versión. Dice si siguen vigentes o quedaron «Desactualizada».",
+      "example": "ves «v2 · Vigente» y descargas la presentación."
+    },
+    "explainScreenWhat": {
+      "what": "Resumen de lo que va a armar: cómo se opera ESTA pantalla, con una foto por cada botón o zona y lo que dice el Modo ayuda. La profundidad es «Intermedia»: pasos y botones, no cada cuenta de cada columna.",
+      "example": "la presentación de Registros trae una lámina por «Cargar con plantilla», otra por «Descargar», etc."
+    },
+    "explainScreenWho": {
+      "what": "Elige quién ve lo que armes: «Solo yo» o «Mi empresa» (la gente de tu empresa que tiene esta pantalla lo ve y lo baja). Para compartirlo con la empresa la tabla debe ir difuminada, porque las fotos de esta pantalla muestran datos reales.",
+      "example": "armas el video para el equipo, dejas la tabla difuminada y lo pasas a «Mi empresa»."
+    },
+    "explainScreenGo": {
+      "what": "Toma las fotos de esta pantalla (el navegador te pide compartir «Esta pestaña») y arma la presentación o el video. Mientras toma las fotos, la ventana se esconde y verás un marco con su número sobre cada botón.",
+      "example": "das clic, eliges «Esta pestaña» y en segundos tienes la presentación."
     },
     "analisis_explainDocs": {
       "what": "La lista de presentaciones y videos que se armaron de este análisis, cada uno con su número de versión. «Vigente» quiere decir que el análisis sigue igual que cuando se armó; «Desactualizada» que después cambió una columna, una fórmula o un criterio (y te dice cuál). Las versiones anteriores se conservan.",

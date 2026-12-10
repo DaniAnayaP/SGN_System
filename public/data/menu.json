@@ -3370,7 +3370,8 @@
                 { "id": "colRegCrearAuth", "labelKey": "main.colRegCrearAuth", "permissionOnly": true },
                 { "id": "colRegTotalesAuth", "labelKey": "main.colRegTotalesAuth", "permissionOnly": true },
                 { "id": "colRegObsoletosAuth", "labelKey": "main.colRegObsoletosAuth", "permissionOnly": true },
-                { "id": "colRegVerObsoletosAuth", "labelKey": "main.colRegVerObsoletosAuth", "permissionOnly": true }
+                { "id": "colRegVerObsoletosAuth", "labelKey": "main.colRegVerObsoletosAuth", "permissionOnly": true },
+                { "id": "colExplainScreenAuth", "labelKey": "main.colExplainScreenAuth", "permissionOnly": true }
               ]
             }
           ],
@@ -4777,7 +4778,8 @@
               "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
               "submenu": [
                 { "id": "colCatDeleteAuth", "labelKey": "main.colCatDeleteAuth", "permissionOnly": true },
-                { "id": "colCatCreateAuth", "labelKey": "main.colCatCreateAuth", "permissionOnly": true }
+                { "id": "colCatCreateAuth", "labelKey": "main.colCatCreateAuth", "permissionOnly": true },
+                { "id": "colExplainScreenAuth", "labelKey": "main.colExplainScreenAuth", "permissionOnly": true }
               ]
             }
           ],

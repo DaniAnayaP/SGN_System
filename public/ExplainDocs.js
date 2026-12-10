@@ -5,6 +5,7 @@
 //   · la ventana «Explicar» del análisis (AnExplicar.js, context 'dialog'): ahí también salen los videos que se están armando, con su avance;
 //   · Material de apoyo › Por Pantalla › el análisis › Documentos (MaterialApoyo-PorPantalla.js, context 'ficha'): lo que la gente de la empresa ve y baja cuando se compartió con «Mi empresa».
 // Todo lo decide el servidor (GET /api/business/explain-docs?analysisId=): cada persona ve lo suyo y lo compartido, y solo los botones que le tocan. «Cómo se opera» usa fotos de la pantalla: su «Volver a armar» abre el análisis.
+// Pieza 3 (2026-12-10): la misma lista para una PANTALLA de Registros o Catálogos (opts.screenKey en lugar de opts.analysisId; GET …/explain-docs?screenKey=): la usa ExplainScreen.js; sus documentos son siempre «Cómo se opera».
 // ---------------------------------------------------------------------------
 (function () {
 const API = '/api/business/explain-docs';
@@ -23,10 +24,11 @@ function errText(code) {
 function reasonText(r) {
     if (r.type === 'order') return t('main.expDocWhy_order');
     if (r.kind === 'base') return t('main.expDocWhy_base');
+    if (r.kind === 'screen') return t(`main.expDocWhy_${r.type}_screen`, { name: r.name });
     return t(`main.expDocWhy_${r.type}_${r.kind}`, { name: r.name });
 }
 
-// box = el contenedor donde se dibuja. opts: { analysisId, analysisHref (a dónde abre «Armar / Volver a armar» lo que necesita la pantalla), context: 'dialog' | 'ficha',
+// box = el contenedor donde se dibuja. opts: { analysisId | screenKey, analysisHref (a dónde abre «Armar / Volver a armar» lo que necesita la pantalla), context: 'dialog' | 'ficha',
 //   onRebuildScreen(doc) (solo 'dialog': pasar la ventana a «Cómo se opera»), onChange(docs) }. Devuelve { reload, stop, docs }.
 function mount(box, opts) {
     const st = { docs: [], canExplain: false, area: '', retention: 14, loaded: false, failed: false, busy: new Set() };
@@ -87,11 +89,11 @@ function mount(box, opts) {
     function paint() {
         if (!box.isConnected) { stop(); return; }
         const title = t('main.expDocsTitle');
-        const hint = t(opts.context === 'dialog' ? 'main.expDocsHintDialog' : 'main.expDocsHintFicha', { days: st.retention });
+        const hint = t(opts.screenKey ? 'main.exScrDocsHint' : (opts.context === 'dialog' ? 'main.expDocsHintDialog' : 'main.expDocsHintFicha'), { days: st.retention });
         let body;
         if (!st.loaded) body = `<p class="pp-loading" role="status"><i class="bx bx-loader-alt bx-spin" aria-hidden="true"></i> ${esc(t('main.expDocsLoading'))}</p>`;
         else if (st.failed) body = `<p class="admin-error" role="alert">${esc(t('main.expDocsFailed'))}</p>`;
-        else if (!st.docs.length) body = `<p class="admin-hint exd-empty">${esc(t('main.expDocsEmpty'))}</p>`;
+        else if (!st.docs.length) body = `<p class="admin-hint exd-empty">${esc(t(opts.screenKey ? 'main.exScrDocsEmpty' : 'main.expDocsEmpty'))}</p>`;
         else body = `<div class="exd-scroll"><table class="exd-table" aria-label="${esc(title)}">
             <thead><tr><th scope="col">${esc(t('main.expDocColDoc'))}</th><th scope="col">${esc(t('main.expDocColVersion'))}</th><th scope="col">${esc(t('main.expDocColState'))}</th><th scope="col">${esc(t('main.expDocColBy'))}</th><th scope="col">${esc(t('main.expDocColActions'))}</th></tr></thead>
             <tbody>${st.docs.map(rowHtml).join('')}</tbody></table></div>`;
@@ -101,7 +103,8 @@ function mount(box, opts) {
     }
     async function load() {
         try {
-            const res = await fetch(`${API}?analysisId=${encodeURIComponent(opts.analysisId)}`, { credentials: 'include' });
+            const query = opts.screenKey ? `screenKey=${encodeURIComponent(opts.screenKey)}` : `analysisId=${encodeURIComponent(opts.analysisId)}`;
+            const res = await fetch(`${API}?${query}`, { credentials: 'include' });
             if (!box.isConnected) { stop(); return; }
             if (!res.ok) throw new Error('docs');
             const body = await res.json();
@@ -133,7 +136,7 @@ function mount(box, opts) {
     async function share(d) {
         const toCompany = d.visibility !== 'company';
         if (toCompany) {
-            const items = [t('main.expDocShareItemAll')];
+            const items = [t(d.screenKey ? 'main.exScrShareItemAll' : 'main.expDocShareItemAll')];
             if (d.mode === 'operate') { if (!d.safe.blur) items.push(t('main.expDocShareItemPhotos')); } else { if (!d.safe.alias) items.push(t('main.expDocShareItemNames')); if (!d.safe.money) items.push(t('main.expDocShareItemMoney')); }
             if (!(await Dashboard.confirm(t('main.expDocShareAsk'), { items, accept: t('main.expDocShareAccept') }))) return;
         }

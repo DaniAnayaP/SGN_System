@@ -413,6 +413,7 @@ function firedRule(def, cell, lab, condText, fmt, T) {
 
 // «Cómo se opera» (Daniel, 2026-12-10, pieza 2.2): una lámina por cada botón o zona de la pantalla del análisis, con su foto (la de la pantalla real, con esa parte señalada) y lo que dice el Modo ayuda.
 // photos = [{ key, name, what, example, buf (JPEG), w, h }] ya validadas por el servidor; los textos salen del Modo ayuda del idioma de la persona (nada se inventa).
+// subject: 'screen' = «Explicar esta pantalla» (pieza 3: Registros y Catálogos; analysis = { id: 0, name: nombre de la pantalla }); por omisión es la pantalla de un análisis.
 function buildOperateModel(input) {
     const lang = input.lang === 'en' ? 'en' : 'es';
     const T = { ...S[lang], howItWorks: S[lang].howToOperate, footer: S[lang].footerOp };
@@ -421,7 +422,7 @@ function buildOperateModel(input) {
         key: p.key, name: cleanText(p.name, 80), what: cleanText(p.what, 520), example: cleanText(p.example, 360), buf: p.buf, w: p.w, h: p.h,
     }));
     return {
-        kind: 'operate', lang, T, title: cleanText(analysis.name, 120) || 'Análisis', client: cleanText(input.clientName, 80), when: '', date: (input.now instanceof Date ? input.now : new Date()).toISOString().slice(0, 10),
+        kind: 'operate', subject: input.subject === 'screen' ? 'screen' : 'analysis', lang, T, title: cleanText(analysis.name, 120) || (input.subject === 'screen' ? (lang === 'en' ? 'Screen' : 'Pantalla') : 'Análisis'), client: cleanText(input.clientName, 80), when: '', date: (input.now instanceof Date ? input.now : new Date()).toISOString().slice(0, 10),
         steps, t: (key, params) => fill(T[key] === undefined ? key : T[key], params),
     };
 }

@@ -6140,6 +6140,28 @@
     "anExplainErr_NO_TARGETS": "I found no buttons with an explanation on this screen.",
     "anExplainErr_CAPTURE_FAILED": "The photos could not be taken. Try again.",
     "anExplainErr_AN_NOT_FOUND": "That analysis no longer exists.",
+    "colExplainScreenAuth": "Explain this screen",
+    "exScrBtn": "Explain",
+    "exScrBtnTip": "Explain this screen",
+    "exScrMenuOperate": "How to operate it",
+    "exScrMenuOperateHint": "Presentation or video with a photo of each button",
+    "exScrMenuDocs": "Documents of this screen",
+    "exScrMenuDocsHint": "What was already built, with its version",
+    "exScrTitle": "Explain the screen \"{name}\"",
+    "exScrIntro": "Build a PowerPoint presentation or a video with voice that explains HOW TO OPERATE this screen: one photo for each button or area, with what Help mode says. What you build is kept as a document of this screen, with its version number.",
+    "exScrDepthLabel": "Depth",
+    "exScrDepth_intermedia": "Intermediate: how to operate it, button by button",
+    "exScrWhoMeHint": "It stays in the \"Documents\" list of this screen and only you see it.",
+    "exScrWhoCompanyHint": "The people in your company who have this screen see it and download it in their \"Documents\" list. It requires the blurred table.",
+    "exScrShareNotice": "Before moving it to \"My company\": the people in your company who have this screen will see it and be able to download it. Check that it carries no data that should not be seen.",
+    "exScrShareItemAll": "Everyone in your company who has this screen will see it and be able to download it from \"Explain\" › \"Documents of this screen\".",
+    "exScrCompanyNeedsBlur": "To share it with your company keep \"Blur the table data\" ticked: the photos of this screen show real data.",
+    "exScrDocsHint": "What was built for this screen (yours and what your company shared). Everything you build is kept with its version number. Videos are deleted on their own after {days} days; the newest one shared with the company stays.",
+    "exScrDocsEmpty": "There are no documents for this screen yet.",
+    "expDocWhy_changed_screen": "What Help mode says about \"{name}\" changed",
+    "expDocWhy_removed_screen": "The Help mode explanation of \"{name}\" no longer exists",
+    "anExplainErr_EXPLAIN_SCREEN_NOT_FOUND": "That screen does not have \"Explain\" yet.",
+    "anExplainErr_EXPLAIN_SCREEN_SHARE_REAL_DATA": "The photos of this screen show real data. To share it with your company, build the document with the table blurred.",
     "expDocsTitle": "Documents",
     "expDocsHintDialog": "What was built from this analysis (yours and what your company shared). Every time you build something it keeps its version number. Videos are deleted automatically after {days} days; the newest one shared with the company stays.",
     "expDocsHintFicha": "The presentations and videos of this analysis that your company shared (and the ones you built). \"Out of date\" means the analysis changed after they were built. Videos are deleted automatically after {days} days, except the newest one shared with the company.",
@@ -19511,6 +19533,30 @@
     "analisis_explainBlur": {
       "what": "Blurs the table data in the photos: real names, codes and figures cannot be read. Buttons and column titles stay clear. Untick it only if the presentation stays inside the company.",
       "example": "with it ticked, the table looks like a blur with clear headers; without it, the rows show just as you see them."
+    },
+    "explainScreenBtn": {
+      "what": "Opens the \"Explain\" menu of this screen: build a presentation or a video with voice about how to operate it (one photo for each button, with what Help mode says) or open the documents already built. Only people with the \"Explain this screen\" sheet in the tree see it.",
+      "example": "the new person on your team gets this screen's video and learns it without anyone explaining it."
+    },
+    "explainScreenMenuOperate": {
+      "what": "Opens the window to build \"How to operate it\": you choose presentation or video, whether the table is blurred and who sees it. The browser asks permission to share this tab and takes a photo of each button or area.",
+      "example": "you choose \"Video\", leave the table blurred and in a few minutes the bell tells you it is ready."
+    },
+    "explainScreenMenuDocs": {
+      "what": "Opens the list of documents of this screen: yours and the ones your company shared, each with its version. It says whether they are still current or became \"Out of date\".",
+      "example": "you see \"v2 · Current\" and download the presentation."
+    },
+    "explainScreenWhat": {
+      "what": "Summary of what it will build: how to operate THIS screen, with one photo for each button or area and what Help mode says. The depth is \"Intermediate\": steps and buttons, not every calculation of every column.",
+      "example": "the Records presentation has one slide for \"Upload with template\", another for \"Download\", and so on."
+    },
+    "explainScreenWho": {
+      "what": "Choose who sees what you build: \"Only me\" or \"My company\" (the people in your company who have this screen see it and download it). To share it with the company the table must be blurred, because the photos of this screen show real data.",
+      "example": "you build the video for the team, leave the table blurred and move it to \"My company\"."
+    },
+    "explainScreenGo": {
+      "what": "Takes the photos of this screen (the browser asks you to share \"This tab\") and builds the presentation or the video. While it takes the photos the window hides and you will see a frame with its number on each button.",
+      "example": "you click, choose \"This tab\" and in seconds you have the presentation."
     },
     "analisis_explainDocs": {
       "what": "The list of presentations and videos built from this analysis, each with its version number. \"Current\" means the analysis is still the same as when it was built; \"Out of date\" means a column, formula or criterion changed afterwards (and it tells you which one). Earlier versions are kept.",

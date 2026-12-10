@@ -49,9 +49,12 @@ function shotRect() {
     };
 }
 
-// Los botones y zonas con explicación que se ven ahora en la zona principal, sin repetir clave, en el orden de la pantalla
-function collectTargets(max) {
+// Los botones y zonas con explicación que se ven ahora en la zona principal, sin repetir clave, en el orden de la pantalla.
+// keep(key) (opcional, pieza 3): devuelve false para dejar una clave fuera (por ejemplo las 13 columnas de Control Interno que traen todas las tablas: con una basta).
+function collectTargets(max, keep) {
     const root = contentEl();
+    // el «+ Nuevo …» de los catálogos se etiqueta para el Modo ayuda en otro momento (Dashboard.js, applyHelpContentKeys): si todavía no lo está, aquí se etiqueta igual para que salga en las fotos
+    root.querySelectorAll('.data-table-new-record-btn:not([data-help-key])').forEach((el) => el.setAttribute('data-help-key', 'createNewRecord'));
     const seen = new Set();
     const list = [];
     const area = window.innerWidth * window.innerHeight;
@@ -67,6 +70,7 @@ function collectTargets(max) {
         if (r.width < 18 || r.height < 14 || r.width * r.height > area * 0.45) return; // muy chico o un contenedor enorme
         const name = nameOf(el, key);
         if (!name) return;
+        if (keep && !keep(key)) return; // al final: solo cuenta lo que de verdad se iba a fotografiar (el <col> de una columna no cuenta, su encabezado sí)
         seen.add(key);
         list.push({ el, key, name });
     });
@@ -143,12 +147,12 @@ function grab(video) {
     return canvas.toDataURL('image/jpeg', 0.8);
 }
 
-// capture({ blur, max, onProgress(n, total, name) }) → [{ key, name, img }]; lanza un Error con code: CAPTURE_UNSUPPORTED | CAPTURE_DENIED | CAPTURE_WRONG | NO_TARGETS | CAPTURE_FAILED
-async function capture({ blur = true, max = MAX_PHOTOS, onProgress, progressText } = {}) {
+// capture({ blur, max, keep, onProgress(n, total, name) }) → [{ key, name, img }]; lanza un Error con code: CAPTURE_UNSUPPORTED | CAPTURE_DENIED | CAPTURE_WRONG | NO_TARGETS | CAPTURE_FAILED
+async function capture({ blur = true, max = MAX_PHOTOS, onProgress, progressText, keep } = {}) {
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') throw fail('CAPTURE_UNSUPPORTED');
     // «Esta pestaña» (preferCurrentTab) solo la ofrecen los navegadores Chromium (Chrome, Edge…): en los demás la persona podría elegir otra ventana y las fotos saldrían de otra cosa
     if (!navigator.userAgentData) throw fail('CAPTURE_UNSUPPORTED');
-    const targets = collectTargets(Math.min(max, MAX_PHOTOS));
+    const targets = collectTargets(Math.min(max, MAX_PHOTOS), keep);
     if (!targets.length) throw fail('NO_TARGETS');
     let stream;
     try {

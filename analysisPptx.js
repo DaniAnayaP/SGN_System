@@ -363,12 +363,12 @@ function insideScene(model) {
 // ---- todo el guion de láminas ---------------------------------------------------------------------------------------------------------------------------------
 // ---- «Cómo se opera» (pieza 2.2): portada, qué vas a ver, una lámina por cada botón o zona con su foto y lo que dice el Modo ayuda, y cómo seguir ---------------------------------
 const NOP = {
-    es: { cover: 'Esta presentación explica cómo se opera el análisis {name}: qué hace cada botón y cada zona de la pantalla, con su foto.', agenda: 'Estas son las {n} partes de la pantalla que vas a ver: {list}.' },
-    en: { cover: 'This presentation explains how to operate the analysis {name}: what each button and each area of the screen does, with its photo.', agenda: 'These are the {n} parts of the screen you will see: {list}.' },
+    es: { cover: 'Esta presentación explica cómo se opera el análisis {name}: qué hace cada botón y cada zona de la pantalla, con su foto.', coverScreen: 'Esta presentación explica cómo se opera la pantalla {name}: qué hace cada botón y cada zona de ella, con su foto.', agenda: 'Estas son las {n} partes de la pantalla que vas a ver: {list}.' },
+    en: { cover: 'This presentation explains how to operate the analysis {name}: what each button and each area of the screen does, with its photo.', coverScreen: 'This presentation explains how to operate the screen {name}: what each button and each area of it does, with its photo.', agenda: 'These are the {n} parts of the screen you will see: {list}.' },
 };
 function operateCover(model) {
     return {
-        id: 'portada', notes: fill(NOP[model.lang].cover, { name: model.title }),
+        id: 'portada', notes: fill(NOP[model.lang][model.subject === 'screen' ? 'coverScreen' : 'cover'], { name: model.title }),
         make: () => {
             const p = [];
             p.push(rect(0, 0, W, H, { fill: C.plum }));

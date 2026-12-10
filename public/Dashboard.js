@@ -19509,6 +19509,7 @@ async function initDashboard(options = {}) {
             watchSupportRecording(); // la barra «Grabando» mientras la ventana de la grabadora graba
             refreshButtonModesCache(); // lo programado en Todos mis botones (Descargar, Crear) al día
             setTimeout(maybeStartScreenTour, 200); // el recorrido por dentro de las pantallas, si hay uno pendiente para esta
+            setTimeout(maybeMountExplainScreen, 450); // el botón «Explicar» de la barra de arriba (Registros y Catálogos), solo a quien tiene la hoja
             setTimeout(startAccessNews, 2500); // los accesos nuevos: se mira al abrir la pantalla y cada 90 s
         } else if (document.getElementById('sgn-shell-alert')?.getAttribute('role') === 'status') {
             clearShellAlert();
@@ -20920,6 +20921,23 @@ async function maybeStartScreenTour() {
     }
 }
 
+// ---- «Explicar esta pantalla» (Daniel, 2026-12-10, pieza 3 de «Explicar», MAQUETA 2): el botón «Explicar» a la izquierda de la barra de arriba de las pantallas de Registros y Catálogos que lo tienen (ExplainScreen.js). Solo si el servidor dice que esta
+// persona tiene la hoja «Explicar esta pantalla» (colExplainScreenAuth, apagada por omisión) se descargan los módulos y se dibuja el botón; sin la hoja no cuesta más que esa pregunta. Mantener la lista igual que SCREENS de explainScreens.js (su campo page).
+const EXPLAIN_SCREEN_PAGES = new Set(['cat-cargas-manuales-registros', 'cat-catalogos-centro-dist-marcas']);
+async function maybeMountExplainScreen() {
+    const page = document.body && document.body.dataset ? document.body.dataset.activePage : '';
+    if (!EXPLAIN_SCREEN_PAGES.has(page) || window.self !== window.top) return; // la pantalla que Material de apoyo abre escondida no lleva el botón
+    try {
+        const res = await fetch(`/api/business/explain-screens?page=${encodeURIComponent(page)}`, { credentials: 'include' });
+        if (!res.ok) return;
+        const info = await res.json();
+        if (!info || !info.screen || !info.canExplain) return;
+        await loadScriptOnce('AnExplicarFotos.js');
+        await loadScriptOnce('ExplainDocs.js');
+        await loadScriptOnce('ExplainScreen.js');
+        if (window.ExplainScreen) window.ExplainScreen.mount(info.screen);
+    } catch (err) { /* sin botón: no se pudo preguntar o cargar */ }
+}
 // ---- «Accesos nuevos» (Daniel, 2026-12-01 y 12-02: «cada vez que se le agrega un acceso, le debe hacer ese recorrido… si ya está dentro y se le activan accesos, le sale como prioridad, sin reiniciar sesión») ----------------------------
 // Qué pantallas ya conoce la persona en cada departamento/área lo guarda el servidor (user_access_seen); lo que su árbol tiene HOY y no está ahí es un acceso nuevo. Al abrir una pantalla y cada 90 s (con la pestaña a la vista) se vuelve a
 // leer su árbol en el servidor, sin recargar la pantalla; si hay algo nuevo sale AL MOMENTO una tarjeta con «Recorrer lo nuevo» (el recorrido por dentro de esas pantallas) y «Más tarde» (10 min). Se da por conocido al terminar u omitir

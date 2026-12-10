@@ -10298,7 +10298,7 @@ async function anExplainBuildModel(req, res, analysis, body) {
         try { photos = await anExplainPhotos(body.photos, lang); } catch (err) { anFail(res, 'EXPLAIN_BAD_PHOTO', 400); return null; }
         if (!photos.length) { anFail(res, 'EXPLAIN_NO_PHOTOS', 400); return null; }
         const client = getClientById(req.user.clientId);
-        const model = analysisExplain.buildOperateModel({ lang, analysis: { id: analysis.id, name: analysis.name }, clientName: client ? client.company_name : '', photos });
+        const model = analysisExplain.buildOperateModel({ lang, analysis: { id: analysis.id, name: analysis.name }, subject: analysis.screenKey ? 'screen' : 'analysis', clientName: client ? client.company_name : '', photos });
         return { model, lang, mode: 'operate', baseName: safeName(lang === 'en' ? 'How to operate it' : 'Cómo se opera'), extractionId: eid, options: { blur: body.blur !== false } }; // las fotos NO se guardan: «Volver a armar» las toma de nuevo en la pantalla
     }
     const src = anSource(req, res, analysis, eid, { text: rowText, reuse: true });
@@ -10324,6 +10324,7 @@ async function anExplainBuildModel(req, res, analysis, body) {
 // «Quién lo ve»: «Solo yo» (por omisión) o «Mi empresa» (toda la compañía lo ve y lo baja en Material de apoyo › Por Pantalla › el análisis › Documentos; pide confirmar, y en un análisis Centralizado solo con nombres de ejemplo o la tabla difuminada,
 // porque cada persona ve solo sus sitios). Armar, compartir y volver a armar piden la hoja «Explicar el análisis»; cada cosa que se hace queda en el registro de cambios (tabla 'explain-docs', un renglón por documento).
 const explainDocs = require('./explainDocs');
+const explainScreens = require('./explainScreens'); // «Explicar esta pantalla» (pieza 3): las pantallas de Registros y Catálogos que lo tienen y la huella de sus documentos
 const AN_DOC_TABLE = 'explain-docs';
 const AN_DOC_PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
 const anDocFile = (id) => path.join(voiceDb.EXPLAIN_DOCS_DIR, `${id}.pptx`);
@@ -10337,29 +10338,33 @@ function anDocFingerprint(req, analysis) {
     const checked = manualAnalyses.normalizeDesign(analysis.design, anRegistryKeys(req));
     return explainDocs.fingerprint(checked.design || analysis.design || {});
 }
+// la huella de un documento de PANTALLA (pieza 3): los textos del Modo ayuda de lo que sale en sus fotos (explainScreens.js); el de un análisis, la definición del análisis
+const anDocFingerprintOf = (req, analysis, built) => (analysis.screenKey ? explainScreens.fingerprint(built.model.steps) : anDocFingerprint(req, analysis));
 // «Quién lo ve» de lo que se va a armar: 'me' o 'company'; null si ya contestó con el motivo
 function anDocVisibility(res, analysis, body, built) {
     if (body.visibility !== 'company') return 'me';
     if (body.confirmShare !== true) { anFail(res, 'EXPLAIN_DOC_SHARE_CONFIRM', 400); return null; }
     const safe = built.mode === 'operate' ? built.options.blur === true : built.options.alias === true;
+    // las fotos de una PANTALLA muestran datos reales de la compañía: para compartirlas con toda la empresa la tabla va difuminada (pieza 3)
+    if (analysis.screenKey && !safe) { anFail(res, 'EXPLAIN_SCREEN_SHARE_REAL_DATA', 400); return null; }
     if (analysis.area === 'centralizado' && !safe) { anFail(res, 'EXPLAIN_DOC_SHARE_REAL_DATA', 400); return null; }
     return 'company';
 }
 // De una serie de presentaciones (análisis, modo, idioma) se conservan los archivos de las 10 versiones más nuevas; el renglón y su número se quedan siempre.
-function anDocPrune(clientId, analysisId, mode, lang) {
-    voiceDb.listExplainPptxSeries(clientId, analysisId, mode, lang).slice(explainDocs.MAX_PPTX_VERSIONS).forEach((d) => { try { fs.rmSync(anDocFile(d.id), { force: true }); } catch (err) { /* sin archivo */ } });
+function anDocPrune(clientId, analysisId, mode, lang, screenKey = '') {
+    voiceDb.listExplainPptxSeries(clientId, analysisId, mode, lang, screenKey).slice(explainDocs.MAX_PPTX_VERSIONS).forEach((d) => { try { fs.rmSync(anDocFile(d.id), { force: true }); } catch (err) { /* sin archivo */ } });
 }
 // Guarda lo armado como documento. Si guardar falla NO se pierde lo armado: se avisa en el servidor y sigue sin documento (null).
 function anDocSave(req, analysis, built, { format, visibility, fileName, slides, buffer, jobId, voice }) {
     try {
-        const fp = anDocFingerprint(req, analysis);
+        const fp = anDocFingerprintOf(req, analysis, built);
         const doc = voiceDb.createExplainDoc({
-            clientId: req.user.clientId, analysisId: analysis.id, analysisName: analysis.name, mode: built.mode, format, lang: built.lang, extractionId: built.extractionId, signature: fp.sig, fingerprint: JSON.stringify(fp),
+            clientId: req.user.clientId, analysisId: analysis.id, analysisName: analysis.name, screenKey: analysis.screenKey || '', mode: built.mode, format, lang: built.lang, extractionId: built.extractionId, signature: fp.sig, fingerprint: JSON.stringify(fp),
             options: JSON.stringify(voice !== undefined ? { ...built.options, voice } : built.options), visibility, jobId: jobId == null ? null : jobId, fileName, bytes: buffer ? buffer.length : 0, slides, createdBy: req.user.sub, createdByLabel: changedByLabel(req),
         });
         if (buffer) {
             try { fs.mkdirSync(voiceDb.EXPLAIN_DOCS_DIR, { recursive: true }); fs.writeFileSync(anDocFile(doc.id), buffer); } catch (err) { voiceDb.deleteExplainDoc(doc.id); throw err; }
-            anDocPrune(req.user.clientId, analysis.id, built.mode, built.lang);
+            anDocPrune(req.user.clientId, analysis.id, built.mode, built.lang, analysis.screenKey || '');
         }
         anDocLog(req, doc, 'create', '', '', '');
         if (visibility === 'company') anDocLog(req, doc, 'update', 'main.expDocVisibility', 'Solo yo', 'Mi empresa');
@@ -10420,10 +10425,11 @@ Object.assign(AN_MESSAGES, {
     EXPLAIN_VIDEO_VOICE_INVALID: 'Esa voz no existe o no está disponible.', EXPLAIN_VIDEO_NOT_FOUND: 'Ese video ya no existe.', EXPLAIN_VIDEO_NOT_READY: 'Ese video todavía no está listo.',
     EXPLAIN_DOC_NOT_FOUND: 'Ese documento ya no existe.', EXPLAIN_DOC_NOT_READY: 'Ese documento todavía no está listo.', EXPLAIN_DOC_GONE: 'El archivo de ese documento ya no está. Vuelve a armarlo.',
     EXPLAIN_DOC_SHARE_CONFIRM: 'Confirma que lo verá toda tu empresa antes de compartirlo.', EXPLAIN_DOC_SHARE_REAL_DATA: 'Este análisis es Centralizado: cada persona ve solo sus sitios. Para compartirlo con la empresa, arma el documento con nombres de ejemplo (o con la tabla difuminada).',
-    EXPLAIN_DOC_VISIBILITY: 'Elige quién lo ve: solo tú o toda tu empresa.', EXPLAIN_DOC_NEEDS_SCREEN: 'Este documento usa fotos de la pantalla: ábrelo desde el análisis y vuelve a tomarlas.',
+    EXPLAIN_DOC_VISIBILITY: 'Elige quién lo ve: solo tú o toda tu empresa.', EXPLAIN_DOC_NEEDS_SCREEN: 'Este documento usa fotos de la pantalla: ábrelo desde la pantalla (o el análisis) y vuelve a tomarlas.',
+    EXPLAIN_SCREEN_NOT_FOUND: 'Esa pantalla todavía no tiene «Explicar».', EXPLAIN_SCREEN_SHARE_REAL_DATA: 'Las fotos de esta pantalla muestran datos reales. Para compartirlo con tu empresa, arma el documento con la tabla difuminada.',
 });
 const anVideoJobOut = (job) => ({
-    id: job.id, analysisId: job.analysisId, analysisName: job.analysisName, mode: job.mode, lang: job.lang, voice: job.voice, status: job.status, progress: job.progress, step: job.step, errorCode: job.errorCode,
+    id: job.id, analysisId: job.analysisId, analysisName: job.analysisName, screenKey: job.screenKey || '', mode: job.mode, lang: job.lang, voice: job.voice, status: job.status, progress: job.progress, step: job.step, errorCode: job.errorCode,
     fileName: job.fileName, bytes: job.bytes, seconds: job.seconds, slides: job.slides, createdAt: sqlUtcIso(job.createdAt), finishedAt: job.finishedAt ? sqlUtcIso(job.finishedAt) : null,
 });
 // ¿hay video y voces en este servidor? (la ventana de «Explicar» solo ofrece lo que sirve)
@@ -10452,7 +10458,7 @@ async function anExplainMakeVideo(req, res, analysis, body) {
         const visibility = anDocVisibility(res, analysis, body, built);
         if (!visibility) return null;
         const scenes = analysisPptx.buildScenes(built.model);
-        const job = voiceDb.createExplainJob({ clientId: req.user.clientId, userId: req.user.sub, analysisId: analysis.id, analysisName: analysis.name, mode: built.mode, lang, voice: voiceId, slides: scenes.length });
+        const job = voiceDb.createExplainJob({ clientId: req.user.clientId, userId: req.user.sub, analysisId: analysis.id, analysisName: analysis.name, screenKey: analysis.screenKey || '', mode: built.mode, lang, voice: voiceId, slides: scenes.length });
         voiceDb.updateExplainJob(job.id, { fileName: `${built.baseName}.mp4` });
         if (!explainVideo.enqueue({ jobId: job.id, userId: req.user.sub, clientId: req.user.clientId, scenes, lang, voiceId })) {
             voiceDb.deleteExplainJob(job.id);
@@ -10533,10 +10539,10 @@ function anDocOut(req, doc, ctx) {
     const state = anDocState(doc);
     const mine = doc.createdBy === req.user.sub;
     const canManage = mine || (!!req.user.isClientAdmin && doc.visibility === 'company');
-    const cmp = explainDocs.compare(anDocJson(doc.fingerprint, null), ctx.fingerprint);
+    const cmp = doc.screenKey ? explainScreens.compare(anDocJson(doc.fingerprint, null), anHelpDict(doc.lang)) : explainDocs.compare(anDocJson(doc.fingerprint, null), ctx.fingerprint);
     const options = anDocJson(doc.options, {});
     return {
-        id: doc.id, analysisId: doc.analysisId, analysisName: ctx.analysisName, mode: doc.mode, format: doc.format, lang: doc.lang, version: doc.version, extractionId: doc.extractionId, visibility: doc.visibility,
+        id: doc.id, analysisId: doc.analysisId, screenKey: doc.screenKey || '', analysisName: ctx.analysisName || doc.analysisName, mode: doc.mode, format: doc.format, lang: doc.lang, version: doc.version, extractionId: doc.extractionId, visibility: doc.visibility,
         status: state.status, progress: state.progress || 0, queued: !!state.queued, errorCode: state.errorCode || '', fileName: doc.fileName, bytes: state.bytes || doc.bytes, seconds: state.seconds || 0, slides: doc.slides,
         createdBy: doc.createdByLabel, mine, createdAt: sqlUtcIso(doc.createdAt), latest: ctx.latest.has(doc.id), stale: cmp.stale, known: cmp.known, reasons: cmp.reasons, reasonsMore: cmp.more, voice: options.voice || '', safe: { money: options.hideMoney === true, alias: options.alias === true, blur: options.blur === true },
         canRebuild: ctx.canExplain && (mine || doc.visibility === 'company'), rebuildKind: doc.mode === 'funciona' ? 'server' : 'screen', canShare: ctx.canExplain && canManage, canDelete: canManage,
@@ -10547,12 +10553,18 @@ function anDocFor(req, res, { needAnalysis = true } = {}) {
     if (!anClient(req, res)) return null;
     const doc = voiceDb.getExplainDoc(Number(req.params.id) || 0);
     if (!doc || doc.clientId !== req.user.clientId || !(doc.createdBy === req.user.sub || doc.visibility === 'company')) { anFail(res, 'EXPLAIN_DOC_NOT_FOUND', 404); return null; }
+    if (doc.screenKey) { // de una PANTALLA (pieza 3): la ve quien tiene esa pantalla en su árbol
+        const screen = explainScreens.get(doc.screenKey);
+        if (!screen || (needAnalysis && !esAbilities(req, screen).canSee)) { anFail(res, 'EXPLAIN_DOC_NOT_FOUND', 404); return null; }
+        return { doc, analysis: null, screen };
+    }
     const analysis = getAnalysis(doc.analysisId, req.user.clientId, req.user.isTestAccount);
     if (needAnalysis && (!analysis || !anCanView(req, analysis))) { anFail(res, 'EXPLAIN_DOC_NOT_FOUND', 404); return null; }
     return { doc, analysis };
 }
 app.get('/api/business/explain-docs', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
+    if (req.query.screenKey) return esListDocs(req, res);
     const analysis = anLoadById(req, res, Number(req.query.analysisId) || 0);
     if (!analysis) return;
     const docs = voiceDb.listExplainDocsForAnalysis(req.user.clientId, analysis.id, req.user.sub);
@@ -10583,8 +10595,8 @@ app.get('/api/business/explain-docs/:id/file', requireAuth, (req, res) => {
 app.patch('/api/business/explain-docs/:id', requireAuth, (req, res) => {
     const found = anDocFor(req, res);
     if (!found) return;
-    const { doc, analysis } = found;
-    if (!anAbilities(req).canExplain) return anForbidden(res);
+    const { doc, analysis, screen } = found;
+    if (!(screen ? esAbilities(req, screen).canExplain : anAbilities(req).canExplain)) return anForbidden(res);
     if (!(doc.createdBy === req.user.sub || (req.user.isClientAdmin && doc.visibility === 'company'))) return anForbidden(res);
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const visibility = body.visibility === 'company' ? 'company' : (body.visibility === 'me' ? 'me' : '');
@@ -10594,7 +10606,8 @@ app.patch('/api/business/explain-docs/:id', requireAuth, (req, res) => {
         if (body.confirmShare !== true) return anFail(res, 'EXPLAIN_DOC_SHARE_CONFIRM', 400);
         const options = anDocJson(doc.options, {});
         const safe = doc.mode === 'operate' ? options.blur === true : options.alias === true;
-        if (analysis.area === 'centralizado' && !safe) return anFail(res, 'EXPLAIN_DOC_SHARE_REAL_DATA', 400);
+        if (screen && !safe) return anFail(res, 'EXPLAIN_SCREEN_SHARE_REAL_DATA', 400);
+        if (analysis && analysis.area === 'centralizado' && !safe) return anFail(res, 'EXPLAIN_DOC_SHARE_REAL_DATA', 400);
     }
     voiceDb.updateExplainDoc(doc.id, { visibility });
     anDocLog(req, doc, 'update', 'main.expDocVisibility', doc.visibility === 'company' ? 'Mi empresa' : 'Solo yo', visibility === 'company' ? 'Mi empresa' : 'Solo yo');
@@ -10622,8 +10635,8 @@ const anRebuildLimiter = rateLimit({ windowMs: 30 * 60 * 1000, max: 12, standard
 app.post('/api/business/explain-docs/:id/rebuild', requireAuth, anRebuildLimiter, async (req, res) => {
     const found = anDocFor(req, res);
     if (!found) return;
-    const { doc } = found;
-    if (!anAbilities(req).canExplain) return anForbidden(res);
+    const { doc, screen } = found;
+    if (!(screen ? esAbilities(req, screen).canExplain : anAbilities(req).canExplain)) return anForbidden(res);
     if (doc.mode !== 'funciona') return anFail(res, 'EXPLAIN_DOC_NEEDS_SCREEN', 409);
     const analysis = anLoadById(req, res, doc.analysisId);
     if (!analysis) return;
@@ -10653,6 +10666,63 @@ function explainDocChangeFilter(req) {
         return ok;
     };
 }
+// ---- «Explicar esta pantalla» (pieza 3, Daniel 2026-12-10, MAQUETA 2): el mismo motor de «Cómo se opera» (fotos de la pantalla + Modo ayuda → presentación o video con voz, documentos con versión) para las pantallas de Registros y de Catálogos
+// de explainScreens.js. La hoja del Árbol es «Explicar esta pantalla» (colExplainScreenAuth, clasificación Botones de CADA pantalla, apagada por omisión); armar, compartir y borrar piden esa hoja, y ver los documentos compartidos pide tener la pantalla.
+// Un documento de pantalla se guarda con su clave (screen_key) y analysis_id = 0; todo lo demás (versiones, «Desactualizada», videos, registro de cambios) es lo mismo que en un análisis. Compartirlo con «Mi empresa» exige la tabla difuminada.
+function esName(screen, lang) { return dictLabel(lang === 'en' ? EN_LABELS : ES_LABELS, screen.nameKey) || screen.key; }
+function esAbilities(req, screen) {
+    const admin = !!req.user.isClientAdmin;
+    const grants = admin ? null : getUserEffectiveGrants(req.user.sub);
+    const canExplain = admin || canCreateColumn(grants, screen.tableKey, explainScreens.COLUMN);
+    return { canExplain, canSee: admin || canExplain || voiceDb.userSeesScreen(grants, screen.tableKey) };
+}
+// La pantalla de la ruta, con el nombre que lleva el documento (en su idioma); null si ya contestó con el motivo
+function esScreenOf(req, res, lang) {
+    if (!anClient(req, res)) return null;
+    const screen = explainScreens.get(String(req.params.screen || ''));
+    if (!screen) { anFail(res, 'EXPLAIN_SCREEN_NOT_FOUND', 404); return null; }
+    if (!esAbilities(req, screen).canExplain) { anForbidden(res); return null; }
+    return { screen, analysis: { id: 0, name: esName(screen, lang), area: '', screenKey: screen.key } };
+}
+// ¿Esta página lleva el botón «Explicar»? (la pantalla lo pregunta una vez al abrirse; sin la hoja, no hay botón)
+app.get('/api/business/explain-screens', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const screen = req.user.clientId ? explainScreens.byPage(String(req.query.page || '')) : null;
+    if (!screen) return res.json({ screen: null, canExplain: false });
+    res.json({ screen: { key: screen.key, depth: screen.depth, family: screen.family, name: { es: esName(screen, 'es'), en: esName(screen, 'en') } }, canExplain: esAbilities(req, screen).canExplain });
+});
+function esListDocs(req, res) {
+    if (!anClient(req, res)) return;
+    const screen = explainScreens.get(String(req.query.screenKey || ''));
+    if (!screen) return anFail(res, 'EXPLAIN_SCREEN_NOT_FOUND', 404);
+    const ability = esAbilities(req, screen);
+    if (!ability.canSee) return anForbidden(res);
+    const docs = voiceDb.listExplainDocsForScreen(req.user.clientId, screen.key, req.user.sub);
+    const latest = new Set();
+    const seen = new Set();
+    docs.forEach((d) => { const k = `${d.mode}|${d.format}|${d.lang}`; if (!seen.has(k)) { seen.add(k); latest.add(d.id); } });
+    const ctx = { analysisName: '', latest, canExplain: ability.canExplain };
+    res.json({ docs: docs.map((d) => anDocOut(req, d, ctx)), canExplain: ability.canExplain, area: '', screen: true, retentionDays: explainVideo.RETENTION_DAYS, maxPptxVersions: explainDocs.MAX_PPTX_VERSIONS });
+}
+app.post('/api/business/explain-screens/:screen/explain', requireAuth, anExplainLimiter, async (req, res) => {
+    const body = { ...(req.body && typeof req.body === 'object' ? req.body : {}), kind: 'operate' };
+    const found = esScreenOf(req, res, body.lang === 'en' ? 'en' : 'es');
+    if (!found) return;
+    const made = await anExplainMakePptx(req, res, found.analysis, body);
+    if (!made) return;
+    const headers = { 'Content-Type': AN_DOC_PPTX_MIME, 'Content-Disposition': buildContentDisposition(`${made.built.baseName}.pptx`), 'Cache-Control': 'no-store', 'X-Explain-Slides': String(made.slides) };
+    if (made.doc) { headers['X-Explain-Doc'] = String(made.doc.id); headers['X-Explain-Doc-Version'] = String(made.doc.version); }
+    res.set(headers);
+    res.send(made.buffer);
+});
+app.post('/api/business/explain-screens/:screen/explain-video', requireAuth, anVideoLimiter, async (req, res) => {
+    const body = { ...(req.body && typeof req.body === 'object' ? req.body : {}), kind: 'operate' };
+    const found = esScreenOf(req, res, body.lang === 'en' ? 'en' : 'es');
+    if (!found) return;
+    const made = await anExplainMakeVideo(req, res, found.analysis, body);
+    if (!made) return;
+    res.status(202).json({ job: anVideoJobOut(made.job), doc: made.doc ? { id: made.doc.id, version: made.doc.version } : null });
+});
 // los archivos de presentaciones que ya no tienen documento (por ejemplo tras un Reinicio del Sistema) se borran al arrancar y cada 6 horas
 function anDocSweepFiles() {
     try {
