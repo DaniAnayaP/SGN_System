@@ -9094,6 +9094,7 @@
     "userPhotoErr_FILE": "The photo must be PNG, WebP or JPEG.",
     "userPhotoErr_SIZE": "The photo is too large.",
     "userPhotoErr": "The photo could not be saved. Try again.",
+    "userPhotoHint": "JPG, PNG or WebP.",
     "twF_repeat": "Repeats every",
     "twRepNone": "Does not repeat",
     "twRepUnit_day": "Day",

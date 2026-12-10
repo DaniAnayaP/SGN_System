@@ -3624,24 +3624,48 @@ function renderUserPhotoBlock() {
         img.src = userPhotoUrl(cachedUserProfile.id, ver);
         avatar.appendChild(img);
     } else avatar.textContent = userCardInitials(name);
+    // Diseño B (2026-12-10): la foto es grande y también es botón (insignia de cámara); «Cambiar/Subir foto» es el botón principal y «Quitar foto» queda aparte, sin relleno
+    const pickLabel = t(ver ? 'main.userPhotoChange' : 'main.userPhotoUpload');
+    const camSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.4"/></svg>';
+    const trashSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7"/></svg>';
+    const avatarBtn = document.createElement('button');
+    avatarBtn.type = 'button';
+    avatarBtn.className = 'user-photo-avatar-btn';
+    avatarBtn.dataset.photo = 'pick';
+    avatarBtn.dataset.helpKey = 'dash_userPhotoPick';
+    avatarBtn.setAttribute('aria-label', pickLabel);
+    const cam = document.createElement('span');
+    cam.className = 'user-photo-cam';
+    cam.setAttribute('aria-hidden', 'true');
+    cam.innerHTML = camSvg;
+    avatarBtn.append(avatar, cam);
     const actions = document.createElement('div');
     actions.className = 'user-photo-actions';
     const pick = document.createElement('button');
     pick.type = 'button';
-    pick.className = 'btn btn-secondary user-photo-btn';
+    pick.className = 'btn btn-secondary user-photo-btn is-primary';
     pick.dataset.photo = 'pick';
     pick.dataset.helpKey = 'dash_userPhotoPick';
-    pick.textContent = t(ver ? 'main.userPhotoChange' : 'main.userPhotoUpload');
+    pick.innerHTML = camSvg;
+    const pickText = document.createElement('span');
+    pickText.textContent = pickLabel;
+    pick.appendChild(pickText);
     actions.appendChild(pick);
     if (ver) {
         const remove = document.createElement('button');
         remove.type = 'button';
-        remove.className = 'btn btn-secondary user-photo-btn';
+        remove.className = 'btn btn-secondary user-photo-btn is-remove';
         remove.dataset.photo = 'remove';
         remove.dataset.helpKey = 'dash_userPhotoRemove';
-        remove.textContent = t('main.userPhotoRemove');
+        remove.innerHTML = trashSvg;
+        const removeText = document.createElement('span');
+        removeText.textContent = t('main.userPhotoRemove');
+        remove.appendChild(removeText);
         actions.appendChild(remove);
     }
+    const hint = document.createElement('p');
+    hint.className = 'user-photo-hint';
+    hint.textContent = t('main.userPhotoHint');
     const input = document.createElement('input');
     input.type = 'file';
     input.id = 'user-photo-file';
@@ -3654,8 +3678,8 @@ function renderUserPhotoBlock() {
     error.hidden = true;
     const row = document.createElement('div');
     row.className = 'user-photo-row';
-    row.append(avatar, actions, input);
-    block.replaceChildren(title, row, error);
+    row.append(avatarBtn, actions, input);
+    block.replaceChildren(title, row, hint, error);
 }
 
 // Same synthetic-duplicate-click guard as topBarActionsToggle/settingsBtn
