@@ -1196,6 +1196,53 @@ function requireClientAdmin(req, res, next) {
     next();
 }
 
+// ---- Guardia de LECTURA por hoja del árbol (revisión de seguridad 2026-12-10, hallazgos «Lecturas sin la hoja», bloque 1: Registros Información y Análisis) ----
+// Hasta hoy casi todas las rutas de esas dos pantallas solo pedían estar dentro de la sesión y ser del cliente: cualquier persona del cliente (aunque su árbol no le diera la pantalla) podía leer y bajar sus datos.
+// requireScreenRead(['registros']) pide que la persona tenga la pantalla (TABLE_GRANT_PATHS de db.js: su hoja o cualquier hoja que cuelgue de ella, igual que el candado del menú). Si no la tiene: 403 SCREEN_NOT_GRANTED.
+// Pasan siempre la administración del cliente (acceso por ser administrador, como en regAbilities/anAbilities) y las cuentas sin cliente (esas rutas ya les contestan que no hay cliente).
+// Si una ruta la usan varias pantallas se listan todas y basta una. opts.soft(req, res): en vez del 403 contesta eso (el menú lateral contesta «vacío» a quien no tiene la pantalla, no un error).
+// READ_GUARDS (variable de entorno): 'enforce' (por omisión) bloquea; 'log' solo deja una línea en el registro del servidor y deja pasar (para medir antes de bloquear); 'off' la apaga (retroceso sin volver a desplegar).
+const READ_GUARDS_MODE = ['enforce', 'log', 'off'].includes(String(process.env.READ_GUARDS || '').trim().toLowerCase()) ? String(process.env.READ_GUARDS).trim().toLowerCase() : 'enforce';
+const readGuardLogged = new Map();
+// ¿Esta persona tiene alguna de esas pantallas? Se calcula una vez por petición (los permisos se leen de la base una sola vez).
+function userSeesAnyScreen(req, tableKeys) {
+    if (!req.screenSeen) req.screenSeen = new Map();
+    const memo = req.screenSeen;
+    if (!memo.has('grants')) memo.set('grants', getUserEffectiveGrants(req.user.sub));
+    return tableKeys.some((key) => {
+        if (!memo.has(key)) memo.set(key, voiceDb.userSeesScreen(memo.get('grants'), key));
+        return memo.get(key);
+    });
+}
+function requireScreenRead(screenKeys, opts = {}) {
+    const keys = [].concat(screenKeys);
+    return function screenReadGuard(req, res, next) {
+        if (READ_GUARDS_MODE === 'off') return next();
+        if (!req.user || !req.user.clientId || req.user.isClientAdmin) return next();
+        if (userSeesAnyScreen(req, keys)) return next();
+        if (READ_GUARDS_MODE === 'log') {
+            const mark = `${req.user.sub}|${req.method}|${req.originalUrl.split('?')[0]}`;
+            if (!readGuardLogged.has(mark) || Date.now() - readGuardLogged.get(mark) > 60000) {
+                if (readGuardLogged.size > 500) readGuardLogged.clear();
+                readGuardLogged.set(mark, Date.now());
+                console.warn(`[lecturas] sin la pantalla (solo aviso, READ_GUARDS=log): usuario ${req.user.sub} ${req.method} ${req.originalUrl.split('?')[0]} pide ${keys.join('/')}`);
+            }
+            return next();
+        }
+        if (typeof opts.soft === 'function') return opts.soft(req, res);
+        return res.status(403).json({ code: 'SCREEN_NOT_GRANTED', message: 'Esta pantalla no está en tu árbol de accesos.' });
+    };
+}
+
+// El Registro de cambios (icono de historial, rutas genéricas de abajo) de Registros Información y de Análisis también es una lectura de esas pantallas: sin la pantalla no se lee. Las demás tablas siguen como estaban (siguiente bloque).
+const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['registros'], analisis: ['analisis'], 'analisis-extracciones': ['analisis'], 'analisis-archivo': ['analisis'] };
+function tableChangesReadable(req, tableKey) {
+    const screens = READ_GUARD_TABLES[tableKey];
+    if (!screens || READ_GUARDS_MODE !== 'enforce') return true;
+    if (!req.user || !req.user.clientId || req.user.isClientAdmin) return true;
+    return userSeesAnyScreen(req, screens);
+}
+
 // Toda operación va ligada a un centro de costos: sin al menos uno COMPLETO (ver hasCompleteCostCenter en db.js) no se guarda nada en las pantallas de operación. Las cuentas sin cliente
 // (GEIPSA) pasan: esas rutas ya les contestan que no hay cliente.
 function requireCostCenter(req, res, next) {
@@ -8438,6 +8485,9 @@ const REG_MESSAGES = {
     IMPORT_FILE: 'No se pudo leer el archivo: sube un .xlsx.', IMPORT_HEADERS: 'Faltan columnas: la fila de títulos debe traer Unidad, Código y los meses (o la existencia).', IMPORT_EMPTY: 'El archivo no trae renglones.',
     IMPORT_TOO_BIG: `El archivo trae demasiados renglones (máximo ${manualRegistries.MAX_DATA_ROWS}).`, IMPORT_DAY: 'Elige el día de estas existencias.', IMPORT_DAY_FUTURE: 'El día de las existencias no puede ser futuro.',
 };
+// La pantalla de Registros Información en el árbol (la misma en Cargas Manuales y en Análisis › Registros): sin ella no se lee ni se baja nada de los registros. El menú lateral contesta «vacío» (no un error).
+const regScreen = requireScreenRead(['registros']);
+const regScreenSoft = requireScreenRead(['registros'], { soft: (req, res) => res.set('Cache-Control', 'no-store').json({ registries: [], canCreateRegistry: false }) });
 function regAbilities(req) {
     const admin = !!req.user.isClientAdmin;
     const grants = admin ? null : getUserEffectiveGrants(req.user.sub);
@@ -8479,7 +8529,7 @@ const DownloadLines = require('./public/DownloadLines.js');
 const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang), analysisVisible: (req, analysis) => anCanView(req, analysis, anSharesIndex(req)),
     // los registros que esta persona puede VER (los mismos que le salen en el menú): de ahí puede traer columnas; uno desactivado lo ve solo quien puede crear registros y uno obsoleto, quien puede verlos
     visibleRegistries: (req) => { const ab = regAbilities(req); return regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => (r.status === 'active' || ab.canCreateRegistry) && (!r.obsolete || ab.canViewObsolete)); } });
-app.get('/api/business/manual-registries', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries', requireAuth, regScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     res.set('Cache-Control', 'no-store');
@@ -8491,7 +8541,7 @@ app.get('/api/business/manual-registries', requireAuth, (req, res) => {
     });
 });
 // Para el menú lateral: los registros (los de siempre y los agregados por el cliente), cada uno una pantalla anidada dentro de «Registros Información».
-app.get('/api/business/manual-registries/menu', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries/menu', requireAuth, regScreenSoft, (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!req.user.clientId) return res.json({ registries: [], canCreateRegistry: false });
     const abilities = regAbilities(req);
@@ -8505,7 +8555,7 @@ function regNameTaken(req, name, exceptKey = '') {
     if (REG_BUILTIN_NAMES.includes(wanted)) return true;
     return regClientRegistries(req.user.clientId, req.user.isTestAccount).some((r) => r.custom && r.key !== exceptKey && regFoldName(r.name) === wanted);
 }
-app.post('/api/business/manual-registries', requireAuth, (req, res) => {
+app.post('/api/business/manual-registries', requireAuth, regScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
     const { clientId, isTestAccount } = req.user;
@@ -8526,7 +8576,7 @@ app.post('/api/business/manual-registries', requireAuth, (req, res) => {
     res.status(201).json({ registry: regClientRegistries(clientId, isTestAccount).find((r) => r.key === key) });
 });
 // Renombrar o desactivar/activar un registro agregado por el cliente (los dos de siempre no se tocan). Nada se borra.
-app.patch('/api/business/manual-registries/:key', requireAuth, (req, res) => {
+app.patch('/api/business/manual-registries/:key', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     const body = req.body || {};
@@ -8587,7 +8637,7 @@ function regMigrationNow(clientId, isTestAccount, key) {
 }
 // El acomodo ORIGINAL de las columnas de un registro (Daniel, 2026-11-28): con el que se abre para quien no se haya acomodado nada. Lo cambia quien puede cambiar el registro (el mismo permiso de «Agregar nuevo registro»);
 // { layout: null } lo quita. Vale para los de siempre y para los agregados; el registro lo trae en su /data.
-app.put('/api/business/manual-registries/:key/layout', requireAuth, (req, res) => {
+app.put('/api/business/manual-registries/:key/layout', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
@@ -8602,7 +8652,7 @@ app.put('/api/business/manual-registries/:key/layout', requireAuth, (req, res) =
     res.set('Cache-Control', 'no-store');
     res.json({ layout: layout || null });
 });
-app.get('/api/business/manual-registries/:key/migration', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries/:key/migration', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     const { clientId, isTestAccount } = req.user;
@@ -8610,7 +8660,7 @@ app.get('/api/business/manual-registries/:key/migration', requireAuth, (req, res
     const migration = regMigrationNow(clientId, isTestAccount, registry.key);
     res.json({ eligible: ['month', 'day'].includes(registry.kind) && !registry.obsolete && registryPeriods(clientId, isTestAccount, registry.key).length > 0, migration: regMigrationView(migration, migration && migration.status === 'copiando' ? registryMigrate.progressOf(clientId, isTestAccount ? 1 : 0, registry.key) : null) });
 });
-app.post('/api/business/manual-registries/:key/migrate', requireAuth, (req, res) => {
+app.post('/api/business/manual-registries/:key/migrate', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
@@ -8641,7 +8691,7 @@ app.post('/api/business/manual-registries/:key/migrate', requireAuth, (req, res)
     registryMigrate.start({ clientId, lane, oldKey: registry.key, oldName: base.name, newKey, kind: registry.kind, valueName: base.value, lang: req.query.lang === 'en' ? 'en' : 'es', byLabel: by, byUserId: req.user.sub, migrationId, listRegistries: () => regClientRegistries(clientId, isTestAccount), onDone: () => { regLoading.delete(lockKey); regLoading.delete(newLock); } });
     res.status(202).json({ migration: regMigrationView(getRegistryMigration(clientId, isTestAccount, registry.key)) });
 });
-app.post('/api/business/manual-registries/:key/migrate/confirm', requireAuth, (req, res) => {
+app.post('/api/business/manual-registries/:key/migrate/confirm', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     const abilities = regAbilities(req);
@@ -8659,7 +8709,7 @@ app.post('/api/business/manual-registries/:key/migrate/confirm', requireAuth, (r
     logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regObsoleto', oldValue: 'en uso', newValue: 'obsoleto (pasado a tabla única)', changedBy: by });
     res.json({ migration: regMigrationView(getRegistryMigration(clientId, isTestAccount, registry.key)), newKey: migration.newKey });
 });
-app.post('/api/business/manual-registries/:key/migrate/discard', requireAuth, async (req, res) => {
+app.post('/api/business/manual-registries/:key/migrate/discard', requireAuth, regScreen, async (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
@@ -8671,7 +8721,7 @@ app.post('/api/business/manual-registries/:key/migrate/discard', requireAuth, as
     updateRegistryMigration(migration.id, { status: 'descartado' });
     res.json({ migration: null });
 });
-app.get('/api/business/manual-registries/:key/data', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries/:key/data', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind === 'tabla') return flexApi.dataRoute(req, res, registry);
@@ -8689,7 +8739,7 @@ app.get('/api/business/manual-registries/:key/data', requireAuth, (req, res) => 
     });
 });
 // Los valores distintos de una columna de la tabla de datos (los de TODO el registro) para la lista de su filtro; con demasiados valores solo se avisa (complete: false) y el filtro ofrece escribir.
-app.get('/api/business/manual-registries/:key/values', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries/:key/values', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind === 'tabla') return flexApi.valuesRoute(req, res, registry);
@@ -8717,7 +8767,7 @@ app.get('/api/business/manual-registries/:key/values', requireAuth, (req, res) =
 // Del botón «Totales» (colRegTotalesAuth) de la clase Botones del árbol.
 const totalsCalc = require('./public/TotalsCalc.js');
 const REG_DIM_FIELDS = [['colRegUnidad', 'unidad'], ['colRegUnidadNombre', 'unidadNombre'], ['colRegCodigo', 'codigo'], ['colRegDescripcion', 'descripcion'], ['colRegCategoria', 'categoria'], ['colRegUdm', 'udm']];
-app.get('/api/business/manual-registries/:key/totals', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries/:key/totals', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (!regAbilities(req).canTotals) return res.status(403).json({ code: 'REG_FORBIDDEN', message: 'No tienes permiso para ver los totales.' });
@@ -8749,7 +8799,7 @@ app.get('/api/business/manual-registries/:key/totals', requireAuth, (req, res) =
 });
 // La descarga COMPLETA de los datos de un registro (Excel o CSV): todos los renglones, no solo los que muestra la tabla (los primeros 2,000), con las columnas de referencia y un periodo por columna. Se arma por tandas y se va mandando
 // (así un registro de más de cien mil renglones no se carga entero en memoria). text = el mismo texto del filtro de arriba; no lleva los filtros de columna ni las columnas ocultas de la pantalla. Quien ve la tabla puede bajarla.
-app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, res) => {
+app.get('/api/business/manual-registries/:key/export', requireAuth, regScreen, async (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind === 'tabla') return flexApi.exportRoute(req, res, registry);
@@ -8864,7 +8914,7 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, async (req, 
     }
 });
 // «Registro de cambios» de UN renglón de la tabla de datos (Daniel, 2026-12-10): lo que le pasó, armado con lo que hicieron las cargas (ver db.flexRowFacts). Los registros de tabla libre lo arman en flexRegistryApi; los Mensual y Diaria aquí.
-app.get('/api/business/manual-registries/:key/row-history', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries/:key/row-history', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind === 'tabla') return flexApi.rowHistoryRoute(req, res, registry);
@@ -8892,11 +8942,11 @@ const regManualRow = (handler) => (req, res) => {
     if (registry.kind !== 'tabla') return res.status(409).json({ code: 'REG_MANUAL_KIND', message: 'Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para agregar y editar renglones a mano.' });
     return handler(req, res, registry);
 };
-app.post('/api/business/manual-registries/:key/rows', requireAuth, regManualRow((req, res, registry) => flexApi.manualAddRoute(req, res, registry)));
-app.get('/api/business/manual-registries/:key/rows/:rid', requireAuth, regManualRow((req, res, registry) => flexApi.manualRowRoute(req, res, registry)));
-app.patch('/api/business/manual-registries/:key/rows/:rid', requireAuth, regManualRow((req, res, registry) => flexApi.manualEditRoute(req, res, registry)));
-app.post('/api/business/manual-registries/:key/rows/:rid/baja', requireAuth, regManualRow((req, res, registry) => flexApi.manualBajaRoute(req, res, registry, 'baja')));
-app.post('/api/business/manual-registries/:key/rows/:rid/reactivate', requireAuth, regManualRow((req, res, registry) => flexApi.manualBajaRoute(req, res, registry, 'reactivar')));
+app.post('/api/business/manual-registries/:key/rows', requireAuth, regScreen, regManualRow((req, res, registry) => flexApi.manualAddRoute(req, res, registry)));
+app.get('/api/business/manual-registries/:key/rows/:rid', requireAuth, regScreen, regManualRow((req, res, registry) => flexApi.manualRowRoute(req, res, registry)));
+app.patch('/api/business/manual-registries/:key/rows/:rid', requireAuth, regScreen, regManualRow((req, res, registry) => flexApi.manualEditRoute(req, res, registry)));
+app.post('/api/business/manual-registries/:key/rows/:rid/baja', requireAuth, regScreen, regManualRow((req, res, registry) => flexApi.manualBajaRoute(req, res, registry, 'baja')));
+app.post('/api/business/manual-registries/:key/rows/:rid/reactivate', requireAuth, regScreen, regManualRow((req, res, registry) => flexApi.manualBajaRoute(req, res, registry, 'reactivar')));
 // Traer columnas de otros registros (Daniel, 2026-12-10, Registros pieza 2): solo los registros de tabla libre; la lógica vive en flexRegistryApi.js y flexLinks.js. Leer es de quien ve el registro; cambiar, de la hoja «Traer columnas de otros registros» (colRegTraerColumnasAuth).
 const regLinkRoute = (handler, { write = false } = {}) => (req, res) => {
     const registry = regRegistry(req, res, { needActive: write });
@@ -8904,12 +8954,12 @@ const regLinkRoute = (handler, { write = false } = {}) => (req, res) => {
     if (registry.kind !== 'tabla') return res.status(409).json({ code: 'REG_LINK_KIND', message: 'Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para traer columnas de otros registros.' });
     return handler(req, res, registry);
 };
-app.get('/api/business/manual-registries/:key/links', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksListRoute(req, res, registry)));
-app.get('/api/business/manual-registries/:key/links/origin', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksOriginRoute(req, res, registry)));
-app.get('/api/business/manual-registries/:key/links/preview', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksPreviewRoute(req, res, registry)));
-app.post('/api/business/manual-registries/:key/links', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksAddRoute(req, res, registry), { write: true }));
-app.patch('/api/business/manual-registries/:key/links/:id', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksSetRoute(req, res, registry), { write: true }));
-app.delete('/api/business/manual-registries/:key/links/:id', requireAuth, regLinkRoute((req, res, registry) => flexApi.linksRemoveRoute(req, res, registry), { write: true }));
+app.get('/api/business/manual-registries/:key/links', requireAuth, regScreen, regLinkRoute((req, res, registry) => flexApi.linksListRoute(req, res, registry)));
+app.get('/api/business/manual-registries/:key/links/origin', requireAuth, regScreen, regLinkRoute((req, res, registry) => flexApi.linksOriginRoute(req, res, registry)));
+app.get('/api/business/manual-registries/:key/links/preview', requireAuth, regScreen, regLinkRoute((req, res, registry) => flexApi.linksPreviewRoute(req, res, registry)));
+app.post('/api/business/manual-registries/:key/links', requireAuth, regScreen, regLinkRoute((req, res, registry) => flexApi.linksAddRoute(req, res, registry), { write: true }));
+app.patch('/api/business/manual-registries/:key/links/:id', requireAuth, regScreen, regLinkRoute((req, res, registry) => flexApi.linksSetRoute(req, res, registry), { write: true }));
+app.delete('/api/business/manual-registries/:key/links/:id', requireAuth, regScreen, regLinkRoute((req, res, registry) => flexApi.linksRemoveRoute(req, res, registry), { write: true }));
 // Color de celda, renglón y columna (Daniel, 2026-12-10, Registros pieza 3): solo los registros de tabla libre; la lógica vive en flexRegistryApi.js y public/RegColors.js. Los colores viajan con /data; aquí solo se escriben.
 const regColorRoute = (handler) => (req, res) => {
     const registry = regRegistry(req, res);
@@ -8917,23 +8967,23 @@ const regColorRoute = (handler) => (req, res) => {
     if (registry.kind !== 'tabla') return res.status(409).json({ code: 'REG_COLOR_KIND', message: 'Este registro es de los de siempre (Mensual o Diaria): pásalo a tabla única para dar color a sus celdas.' });
     return handler(req, res, registry);
 };
-app.put('/api/business/manual-registries/:key/colors', requireAuth, regColorRoute((req, res, registry) => flexApi.colorsSetRoute(req, res, registry)));
-app.put('/api/business/manual-registries/:key/colors/legend', requireAuth, regColorRoute((req, res, registry) => flexApi.colorsLegendRoute(req, res, registry)));
+app.put('/api/business/manual-registries/:key/colors', requireAuth, regScreen, regColorRoute((req, res, registry) => flexApi.colorsSetRoute(req, res, registry)));
+app.put('/api/business/manual-registries/:key/colors/legend', requireAuth, regScreen, regColorRoute((req, res, registry) => flexApi.colorsLegendRoute(req, res, registry)));
 // Color AUTOMÁTICO por regla (Daniel, 2026-12-10): alta, cambio, quita y orden de las reglas, y cuántos renglones cumple cada una. «Todos» pide la hoja «Dar color para todos» (la guardia está en flexRegistryApi.js).
-app.post('/api/business/manual-registries/:key/colors/rules', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRuleAddRoute(req, res, registry)));
-app.put('/api/business/manual-registries/:key/colors/rules/:id', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRuleEditRoute(req, res, registry)));
-app.delete('/api/business/manual-registries/:key/colors/rules/:id', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRuleDeleteRoute(req, res, registry)));
-app.put('/api/business/manual-registries/:key/colors/rules-order', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRulesOrderRoute(req, res, registry)));
-app.post('/api/business/manual-registries/:key/colors/rules-count', requireAuth, regColorRoute((req, res, registry) => flexApi.colorRulesCountRoute(req, res, registry)));
+app.post('/api/business/manual-registries/:key/colors/rules', requireAuth, regScreen, regColorRoute((req, res, registry) => flexApi.colorRuleAddRoute(req, res, registry)));
+app.put('/api/business/manual-registries/:key/colors/rules/:id', requireAuth, regScreen, regColorRoute((req, res, registry) => flexApi.colorRuleEditRoute(req, res, registry)));
+app.delete('/api/business/manual-registries/:key/colors/rules/:id', requireAuth, regScreen, regColorRoute((req, res, registry) => flexApi.colorRuleDeleteRoute(req, res, registry)));
+app.put('/api/business/manual-registries/:key/colors/rules-order', requireAuth, regScreen, regColorRoute((req, res, registry) => flexApi.colorRulesOrderRoute(req, res, registry)));
+app.post('/api/business/manual-registries/:key/colors/rules-count', requireAuth, regScreen, regColorRoute((req, res, registry) => flexApi.colorRulesCountRoute(req, res, registry)));
 // «Filtrar por color» (Daniel, 2026-12-10): qué colores ve quien pregunta y en cuántos renglones; el filtro en sí viaja en cf (data, values, totals y export). Leer es de quien ve el registro.
-app.get('/api/business/manual-registries/:key/colors/used', requireAuth, regColorRoute((req, res, registry) => flexApi.colorsUsedRoute(req, res, registry)));
-app.get('/api/business/manual-registries/:key/loads', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries/:key/colors/used', requireAuth, regScreen, regColorRoute((req, res, registry) => flexApi.colorsUsedRoute(req, res, registry)));
+app.get('/api/business/manual-registries/:key/loads', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     res.set('Cache-Control', 'no-store');
     res.json({ loads: listRegistryLoads(req.user.clientId, req.user.isTestAccount, registry.key), ...regAbilities(req) });
 });
-app.get('/api/business/manual-registries/:key/template', requireAuth, async (req, res) => {
+app.get('/api/business/manual-registries/:key/template', requireAuth, regScreen, async (req, res) => {
     const registry = regRegistry(req, res, { needActive: true });
     if (!registry) return;
     if (registry.kind === 'tabla') return res.status(400).json({ code: 'REG_NO_TEMPLATE', message: 'Un registro de tabla libre no tiene plantilla: se carga tu propio Excel.' });
@@ -8953,7 +9003,7 @@ app.get('/api/business/manual-registries/:key/template', requireAuth, async (req
 });
 // El formato de la descarga de Excel de un registro de tabla libre (Daniel, 2026-11-26): se ve, se guarda (quien puede modificar registros) y se vuelve al formato de siempre.
 ['get', 'put', 'delete'].forEach((method) => {
-    app[method]('/api/business/manual-registries/:key/format', requireAuth, (req, res) => {
+    app[method]('/api/business/manual-registries/:key/format', requireAuth, regScreen, (req, res) => {
         const registry = regRegistry(req, res);
         if (!registry) return;
         if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El formato de la descarga es de los registros de tabla libre.' });
@@ -8967,11 +9017,11 @@ app.put('/api/business/download-presets/active', requireAuth, dlApi.activeRoute)
 app.put('/api/business/download-presets/:id', requireAuth, dlApi.updateRoute);
 app.delete('/api/business/download-presets/:id', requireAuth, dlApi.deleteRoute);
 ['get', 'put', 'delete'].forEach((method) => {
-    app[method]('/api/business/manual-registries/:key/download-preset', requireAuth, dlApi.registryRoute);
+    app[method]('/api/business/manual-registries/:key/download-preset', requireAuth, regScreen, dlApi.registryRoute);
 });
 // El formato de UNA columna de un registro de tabla libre (el menú ⋮ del encabezado): se guarda con el formato del registro y vale para el Excel también.
 ['put', 'delete'].forEach((method) => {
-    app[method]('/api/business/manual-registries/:key/format/column', requireAuth, (req, res) => {
+    app[method]('/api/business/manual-registries/:key/format/column', requireAuth, regScreen, (req, res) => {
         const registry = regRegistry(req, res);
         if (!registry) return;
         if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El formato de la columna es de los registros de tabla libre.' });
@@ -8979,7 +9029,7 @@ app.delete('/api/business/download-presets/:id', requireAuth, dlApi.deleteRoute)
     });
 });
 // «Tipo de dato» de una columna (el ⋮ del encabezado): cuántas celdas no se pueden leer con el tipo que se pide (no cambia nada).
-app.get('/api/business/manual-registries/:key/columns/type-check', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries/:key/columns/type-check', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El tipo de dato es de los registros de tabla libre.' });
@@ -8988,7 +9038,7 @@ app.get('/api/business/manual-registries/:key/columns/type-check', requireAuth, 
 // «Aviso al cambiar el tipo de dato» (Daniel, 2026-12-03, «Sí a las recomendaciones»): qué análisis ACTIVOS usan una columna del registro y cómo (llave, liga, condición, valor, descripción; ver analysisUsage.js).
 // Solo las columnas de llave o dato (celdas): el tipo no cambia las de valor. Los nombres de los análisis los ve quien tiene la pantalla del Análisis en su árbol (o el administrador del cliente); los demás reciben solo cuántos son.
 // col = la clave estable de la columna (sid), la misma que usa el Análisis. No cambia nada.
-app.get('/api/business/manual-registries/:key/columns/usage', requireAuth, (req, res) => {
+app.get('/api/business/manual-registries/:key/columns/usage', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El tipo de dato es de los registros de tabla libre.' });
@@ -9027,7 +9077,7 @@ function regColumnUsage(req, registry, col, lang) {
 }
 // El contorno de UNA clasificación de un registro de tabla libre (el ⋮ de su franja): se guarda con el formato del registro y baja al Excel.
 ['put', 'delete'].forEach((method) => {
-    app[method]('/api/business/manual-registries/:key/format/class', requireAuth, (req, res) => {
+    app[method]('/api/business/manual-registries/:key/format/class', requireAuth, regScreen, (req, res) => {
         const registry = regRegistry(req, res);
         if (!registry) return;
         if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El contorno de la clasificación es de los registros de tabla libre.' });
@@ -9035,7 +9085,7 @@ function regColumnUsage(req, registry, col, lang) {
     });
 });
 // El COLOR y la LETRA de una clasificación de un registro de tabla libre (el ⋮ de su franja; Daniel, 2026-12-09): ver flexRegistryApi.classLookRoute.
-app.put('/api/business/manual-registries/:key/format/class-look', requireAuth, (req, res) => {
+app.put('/api/business/manual-registries/:key/format/class-look', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El color de la clasificación es de los registros de tabla libre.' });
@@ -9043,7 +9093,7 @@ app.put('/api/business/manual-registries/:key/format/class-look', requireAuth, (
 });
 // «Columnas del registro» (Daniel, 2026-11-26): la lista de columnas que ya existen en un registro de tabla libre y el cambio de su nombre (solo valores con día y hora) y su clasificación, para todas las cargas.
 ['get', 'put'].forEach((method) => {
-    app[method]('/api/business/manual-registries/:key/columns', requireAuth, (req, res) => {
+    app[method]('/api/business/manual-registries/:key/columns', requireAuth, regScreen, (req, res) => {
         const registry = regRegistry(req, res);
         if (!registry) return;
         if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'Las columnas del registro son de los registros de tabla libre.' });
@@ -9051,27 +9101,27 @@ app.put('/api/business/manual-registries/:key/format/class-look', requireAuth, (
     });
 });
 // «Quitar la fecha de los nombres» (Daniel, 2026-11-28): quita la fecha escrita en el nombre de todas las columnas de valor que la traen. Sin apply solo revisa (ver flexRegistryApi.stripDatesRoute).
-app.post('/api/business/manual-registries/:key/columns/strip-dates', requireAuth, (req, res) => {
+app.post('/api/business/manual-registries/:key/columns/strip-dates', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'Las columnas del registro son de los registros de tabla libre.' });
     return flexApi.stripDatesRoute(req, res, registry);
 });
 // «Llave o dato» (Daniel, 2026-11-28): cambiar el papel de una columna que ya existe (llave ↔ dato). Sin apply solo revisa; con apply reescribe la llave de todos los renglones si nada se junta (ver flexRegistryApi.roleRoute).
-app.post('/api/business/manual-registries/:key/columns/role', requireAuth, (req, res) => {
+app.post('/api/business/manual-registries/:key/columns/role', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'Las columnas del registro son de los registros de tabla libre.' });
     return flexApi.roleRoute(req, res, registry);
 });
-app.post('/api/business/manual-registries/:key/columns/role/clashes', requireAuth, (req, res) => {
+app.post('/api/business/manual-registries/:key/columns/role/clashes', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'Las columnas del registro son de los registros de tabla libre.' });
     return flexApi.roleClashesRoute(req, res, registry);
 });
 // El archivo a la vista antes de cargar: sus hojas, el renglón de títulos, las columnas y su emparejamiento propuesto, y unos renglones de ejemplo (no escribe nada).
-app.post('/api/business/manual-registries/:key/inspect', requireAuth, regRaw, async (req, res) => {
+app.post('/api/business/manual-registries/:key/inspect', requireAuth, regScreen, regRaw, async (req, res) => {
     const registry = regRegistry(req, res, { needActive: true });
     if (!registry) return;
     if (registry.kind === 'tabla') return flexApi.inspectRoute(req, res, registry);
@@ -9105,7 +9155,7 @@ function regParseMapping(text, registry) {
     }
     return mapping;
 }
-app.post('/api/business/manual-registries/:key/import', requireAuth, regRaw, async (req, res) => {
+app.post('/api/business/manual-registries/:key/import', requireAuth, regScreen, regRaw, async (req, res) => {
     const registry = regRegistry(req, res, { needActive: true });
     if (!registry) return;
     if (registry.kind === 'tabla') return flexApi.importRoute(req, res, registry);
@@ -9169,7 +9219,7 @@ app.post('/api/business/manual-registries/:key/import', requireAuth, regRaw, asy
     }
 });
 // Anular una carga equivocada: deja de contar (no se borra; queda en el historial) y se puede volver a cargar bien.
-app.post('/api/business/manual-registries/:key/loads/:id/annul', requireAuth, (req, res) => {
+app.post('/api/business/manual-registries/:key/loads/:id/annul', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     const { clientId, isTestAccount } = req.user;
@@ -9189,7 +9239,7 @@ app.post('/api/business/manual-registries/:key/loads/:id/annul', requireAuth, (r
 
 // «Sí considerar» una carga de tabla libre que se dejó de considerar, y «Eliminar los datos» de una carga que no se considera (el registro y la línea del historial se quedan).
 [['reconsider', 'reconsider'], ['delete-data', 'delete-data']].forEach(([path, action]) => {
-    app.post(`/api/business/manual-registries/:key/loads/:id/${path}`, requireAuth, async (req, res) => {
+    app.post(`/api/business/manual-registries/:key/loads/:id/${path}`, requireAuth, regScreen, async (req, res) => {
         const registry = regRegistry(req, res);
         if (!registry) return;
         if (registry.kind !== 'tabla') return res.status(400).json({ code: 'LOAD_NOT_FREE', message: 'Esto es de los registros de tabla libre.' });
@@ -9203,6 +9253,9 @@ app.post('/api/business/manual-registries/:key/loads/:id/annul', requireAuth, (r
 // y «Anular extracción» (colAnAnularAuth). Cada análisis nuevo sale en el menú como una pantalla más, debajo de «Análisis Registros Manuales»; ve todos quien tenga esa pantalla.
 const manualAnalyses = require('./manualAnalyses');
 const AN_TABLE = 'analisis';
+// La lista de Análisis del árbol (la misma para Específicos y Centralizados: grantFrom en el menú): sin ella ningún análisis existe para la persona. El menú lateral contesta «vacío» (no un error).
+const anScreen = requireScreenRead(['analisis']);
+const anScreenSoft = requireScreenRead(['analisis'], { soft: (req, res) => res.set('Cache-Control', 'no-store').json({ analyses: [], canCreate: false }) });
 // Las dos áreas de Análisis (Daniel, 2026-12-07): Centralizado = cada persona ve lo de sus sitios y centros de costos; Específico = se comparte con quien elija el creador. Aquí solo se GUARDA (pieza 2); el recorte y la lista de personas llegan en las piezas 3 y 4.
 const AN_AREAS = ['centralizado', 'especifico'];
 const AN_EXT_TABLE = 'analisis-extracciones';
@@ -9412,17 +9465,22 @@ function anRelTable(req, ref, { reuse = false, stack = [] } = {}) {
     if (stack.length >= analysisLinks.MAX_CHAIN) fail('AN_REL_DEPTH');
     const analysis = getAnalysis(p.id, clientId, isTestAccount);
     if (!analysis) fail('AN_REL_MISSING');
-    const cacheKey = `${clientId}|${isTestAccount ? 1 : 0}|${p.id}|${p.eid}`;
+    // revisión de seguridad 2026-12-10: un Centralizado traído «De otro análisis» se recorta por el Sitio y el Centro de costos de quien pide, igual que cuando se abre directo (antes el análisis de origen se armaba entero y quien tenía recorte veía todos los sitios por esta vía).
+    // Con recorte el resultado es de ESA persona: su llave de recuerdo lleva su número (sin recorte, o en un Específico, sigue siendo uno solo para todos, como siempre).
+    const clipped = analysis.area === 'centralizado' && anPlaceScope(req).limited;
+    const cacheKey = `${clientId}|${isTestAccount ? 1 : 0}|${p.id}|${p.eid}${clipped ? `|u${req.user.sub}` : ''}`;
     if (reuse) { const hit = anRelTables.get(cacheKey); if (hit && Date.now() - hit.at < AN_REL_TTL) return hit.table; }
     let presented;
     if (p.eid) {
         const ex = getExtraction(p.eid, p.id);
         if (!ex || ex.status !== 'vigente') fail('AN_REL_MISSING');
-        presented = anPresent(analysis, ex.columns, listExtractionRows(ex.id, { limit: 2147483647 }).rows, { extractionId: ex.id });
+        const exRows = listExtractionRows(ex.id, { limit: 2147483647 }).rows;
+        presented = anPresent(analysis, ex.columns, clipped ? anClip(req, analysis, ex.columns, exRows).rows : exRows, { extractionId: ex.id });
     } else {
         const live = anLiveBuilt(req, analysis, { reuse, stack: [...stack, p.id] });
         if (live.error) fail(['AN_REL_CYCLE', 'AN_REL_DEPTH', 'AN_REL_MISSING'].includes(live.error) ? live.error : 'AN_REL_BROKEN');
-        presented = anPresent({ ...analysis, design: live.design }, live.built.columns, live.built.rows, {});
+        const liveRows = clipped ? anClip(req, { ...analysis, design: live.design }, live.built.columns, live.built.rows).rows : live.built.rows;
+        presented = anPresent({ ...analysis, design: live.design }, live.built.columns, liveRows, {});
     }
     const keep = presented.columns.map((c, i) => (c.origin || c.siteSystem ? -1 : i)).filter((i) => i >= 0);
     const table = { name: analysis.name, columns: keep.map((i) => anRelColumnOf(presented.columns[i])), rows: keep.length === presented.columns.length ? presented.rows : presented.rows.map((r) => keep.map((i) => r[i])) };
@@ -9777,16 +9835,20 @@ app.post('/api/business/cost-center-relations/aliases/bulk', requireAuth, (req, 
 // Cambiar la lista (y el modo) solo lo hace quien creó el análisis o un administrador del cliente; cada cambio queda en el registro de cambios del análisis.
 const AN_SHARE_MAX_USERS = 200;
 const AN_SHARE_MAX_POSITIONS = 100;
+// ¿Tiene la lista de Análisis en su árbol? Vale su hoja o cualquier hoja que cuelgue de ella (igual que el candado del menú; TABLE_GRANT_PATHS.analisis de db.js).
 function anTreeOk(req) {
-    if (req.anTree === undefined) req.anTree = !!req.user.isClientAdmin || isTupleGranted(getUserEffectiveGrants(req.user.sub), 'analysis', 'an-especificos', 'cat-analisis-manuales/cat-analisis-manuales-lista');
+    if (req.anTree === undefined) req.anTree = !!req.user.isClientAdmin || userSeesAnyScreen(req, ['analisis']);
     return req.anTree;
 }
 function anSharesIndex(req) { if (!req.anSharesIdx) req.anSharesIdx = analysisSharesIndex(req.user.clientId, req.user.isTestAccount); return req.anSharesIdx; }
 function anMyPositions(req) { if (!req.anPositions) req.anPositions = userJobPositionIds(req.user.sub); return req.anPositions; }
 // ¿Esta persona puede ver este análisis? (index = anSharesIndex, para las listas; sin él se lee la lista de ese análisis)
 function anCanView(req, analysis, index) {
-    if (!analysis || analysis.area !== 'especifico' || analysis.shareMode !== 'personas') return true;
+    if (!analysis) return true;
     if (req.user.isClientAdmin) return true;
+    // revisión de seguridad 2026-12-10: sin la lista de Análisis en el árbol NINGÚN análisis existe para la persona (antes un Centralizado o un Específico «del área» se abría sin revisar el árbol; los privados ya lo pedían)
+    if (READ_GUARDS_MODE === 'enforce' && !anTreeOk(req)) return false;
+    if (analysis.area !== 'especifico' || analysis.shareMode !== 'personas') return true;
     if (!anTreeOk(req)) return false;
     if (analysis.createdByUserId && Number(analysis.createdByUserId) === Number(req.user.sub)) return true;
     const shares = index ? index.get(analysis.id) : getAnalysisShares(analysis.id);
@@ -9811,7 +9873,7 @@ function anLoadById(req, res, id) {
 }
 const anRegistriesInfo = (req) => regClientRegistries(req.user.clientId, req.user.isTestAccount).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, valueNameKey: r.valueNameKey, name: r.name, valueName: r.valueName, custom: r.custom, status: r.status, periods: registryPeriods(req.user.clientId, req.user.isTestAccount, r.key) }));
 // Para el menú lateral: los análisis activos (cualquier persona del cliente; el menú ya decide quién ve la pantalla).
-app.get('/api/business/manual-analyses/menu', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/menu', requireAuth, anScreenSoft, (req, res) => {
     res.set('Cache-Control', 'no-store');
     if (!req.user.clientId) return res.json({ analyses: [], canCreate: false });
     res.json({ analyses: anVisibleList(req, listAnalyses(req.user.clientId, req.user.isTestAccount, { onlyActive: true })).map((a) => ({ id: a.id, name: a.name, area: a.area === 'centralizado' ? 'centralizado' : 'especifico' })), canCreate: anAbilities(req).canCreate });
@@ -9820,7 +9882,7 @@ app.get('/api/business/manual-analyses/menu', requireAuth, (req, res) => {
 // el nombre del archivo como lo ve la persona (en español): los de siempre por su nameKey, los agregados por el nombre que les puso el cliente
 const anRegName = (reg) => (reg ? (reg.name || esLabel(reg.nameKey) || reg.key) : '');
 function anRegistryOf(req, key) { return regClientRegistries(req.user.clientId, req.user.isTestAccount).find((r) => r.key === String(key || '')); }
-app.get('/api/business/manual-analyses/sources', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/sources', requireAuth, anScreen, (req, res) => {
     if (!anClient(req, res)) return;
     res.set('Cache-Control', 'no-store');
     const { clientId, isTestAccount } = req.user;
@@ -9829,7 +9891,7 @@ app.get('/api/business/manual-analyses/sources', requireAuth, (req, res) => {
 });
 // «De otro análisis» (Daniel, 2026-12-04): los análisis de donde se puede traer una columna al análisis :id — sus columnas de hoy, sus versiones vigentes (con sus columnas si cambiaron) y, si no se puede elegir, por qué:
 // 'self' (es este mismo), 'cycle' (ya usa, directo o por medio de otro, a este: daría vuelta) o 'depth' (la cadena pasaría de 3 análisis). Los desactivados solo salen si este análisis ya los usa.
-app.get('/api/business/manual-analyses/:id/relatable', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/relatable', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const { clientId, isTestAccount } = req.user;
@@ -9848,7 +9910,7 @@ app.get('/api/business/manual-analyses/:id/relatable', requireAuth, (req, res) =
     res.set('Cache-Control', 'no-store');
     res.json({ analyses });
 });
-app.get('/api/business/manual-analyses/source-values', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/source-values', requireAuth, anScreen, (req, res) => {
     if (!anClient(req, res)) return;
     const lang = req.query.lang === 'en' ? 'en' : 'es';
     // «De otro análisis»: los valores de una columna de la tabla de ese análisis (o de una versión suya)
@@ -9872,7 +9934,7 @@ app.get('/api/business/manual-analyses/source-values', requireAuth, (req, res) =
     res.json(out);
 });
 // Cuántos renglones salen del archivo base con las llaves elegidas (sin duplicados y con duplicados) y los primeros renglones.
-app.post('/api/business/manual-analyses/base-preview', requireAuth, (req, res) => {
+app.post('/api/business/manual-analyses/base-preview', requireAuth, anScreen, (req, res) => {
     if (!anClient(req, res)) return;
     const body = req.body || {};
     // Llave propia: la lista que la persona acaba de cargar (todavía no se guarda); la vista previa dice cuántos renglones se repiten y marca cuáles
@@ -9904,12 +9966,12 @@ app.post('/api/business/manual-analyses/base-preview', requireAuth, (req, res) =
     res.json({ ...counts, ...(multi ? { multi } : {}), columns: (built.columns || []).map((c) => ({ key: c.key, label: c.label, isKey: c.isKey, ...(c.origin ? { origin: true } : {}) })), sample: (built.rows || []).slice(0, 6), truncated: !!built.truncated });
 });
 
-app.get('/api/business/manual-analyses', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses', requireAuth, anScreen, (req, res) => {
     if (!anClient(req, res)) return;
     res.set('Cache-Control', 'no-store');
     res.json({ analyses: anVisibleList(req, listAnalyses(req.user.clientId, req.user.isTestAccount)), registries: anRegistriesInfo(req), ...anAbilities(req) });
 });
-app.post('/api/business/manual-analyses', requireAuth, (req, res) => {
+app.post('/api/business/manual-analyses', requireAuth, anScreen, (req, res) => {
     if (!anClient(req, res)) return;
     if (!anAbilities(req).canCreate) return anForbidden(res);
     const { clientId, isTestAccount } = req.user;
@@ -9954,7 +10016,7 @@ app.post('/api/business/manual-analyses', requireAuth, (req, res) => {
     notifyButtonAction(req, AN_TABLE, 'create', name);
     res.status(201).json({ analysis: anOut(getAnalysis(id, clientId, isTestAccount), req) });
 });
-app.get('/api/business/manual-analyses/:id', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     res.set('Cache-Control', 'no-store');
@@ -9964,7 +10026,7 @@ app.get('/api/business/manual-analyses/:id', requireAuth, (req, res) => {
     const loadedAt = ((shown && shown.design && shown.design.registries) || []).map((key) => registryLastLoad(clientId, isTestAccount, key)).filter(Boolean).map((l) => l.createdAt).sort();
     res.json({ analysis: shown, registries: anRegistriesInfo(req), extractions: listExtractions(analysis.id), dataUpdatedAt: loadedAt.length ? loadedAt[loadedAt.length - 1] : null, ...anAbilities(req) });
 });
-app.patch('/api/business/manual-analyses/:id', requireAuth, (req, res) => {
+app.patch('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -10009,7 +10071,7 @@ app.patch('/api/business/manual-analyses/:id', requireAuth, (req, res) => {
     res.json({ analysis: anOut(updated, req) });
 });
 // Extraer: arma el archivo con el diseño de hoy y lo guarda como una versión nueva (copia de los datos de hoy).
-app.post('/api/business/manual-analyses/:id/extract', requireAuth, async (req, res) => {
+app.post('/api/business/manual-analyses/:id/extract', requireAuth, anScreen, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canExtract) return anForbidden(res);
@@ -10300,7 +10362,7 @@ function anWithData(design, columns, rows, idx) {
     if (idx) idx.forEach((i) => { if (has(rows[i])) n += 1; }); else rows.forEach((row) => { if (has(row)) n += 1; });
     return n;
 }
-app.get('/api/business/manual-analyses/:id/extractions/:eid/data', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/extractions/:eid/data', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const q = anQ(req.query);
@@ -10350,7 +10412,9 @@ function anLiveBuilt(req, analysis, { reuse = false, stack = null } = {}) {
     if (checked.error) return { error: checked.error, status: 400 };
     const design = checked.design;
     const { clientId, isTestAccount } = req.user;
-    const cacheKey = `${clientId}|${isTestAccount ? 1 : 0}|${analysis.id}|${JSON.stringify(design)}`;
+    // un análisis que trae columnas «De otro análisis» se arma con lo que la persona puede ver de ellos (un Centralizado se recorta por sus sitios): con recorte, lo armado es de ESA persona y no se comparte (revisión de seguridad 2026-12-10)
+    const viewerTag = analysisLinks.keysOf(design).length && anPlaceScope(req).limited ? `|u${req.user.sub}` : '';
+    const cacheKey = `${clientId}|${isTestAccount ? 1 : 0}|${analysis.id}|${JSON.stringify(design)}${viewerTag}`;
     let signature = null; // null = sin firma de datos (diseño anterior o no se pudo calcular): solo el recuerdo corto de siempre
     if (manualAnalyses.isV2(design)) { try { signature = anSourcesSignature(req, design); } catch (err) { signature = null; } }
     if (reuse) {
@@ -10387,7 +10451,7 @@ function anLiveBuilt(req, analysis, { reuse = false, stack = null } = {}) {
     while (anBuiltCache.size > 3) anBuiltCache.delete(anBuiltCache.keys().next().value);
     return value;
 }
-app.get('/api/business/manual-analyses/:id/live', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/live', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const q = anQ(req.query);
@@ -10400,7 +10464,7 @@ app.get('/api/business/manual-analyses/:id/live', requireAuth, (req, res) => {
     res.json({ extraction: { id: 0, version: 0, live: true, status: 'vigente', createdAt: new Date().toISOString().slice(0, 19).replace('T', ' '), createdBy: '', rowsCount: src.built.rows.length }, columns: shown.columns, rows: shown.rows, total: run.total, ...(run.withData !== undefined ? { withData: run.withData } : {}), truncated: run.total > shown.rows.length || !!src.built.truncated, baseColumns: shown.baseColumns, ...(shown.keys ? { keys: shown.keys } : {}), ...(shown.via ? { via: shown.via } : {}), ...(shown.cm ? { cm: shown.cm } : {}), ...(src.scope ? { scope: src.scope } : {}) });
 });
 // La lista de casillas del filtro de una columna: los valores distintos de TODOS los renglones (con la búsqueda de arriba); con demasiados solo se avisa (complete: false).
-app.get('/api/business/manual-analyses/:id/column-values', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/column-values', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const src = anSource(req, res, analysis, Number(req.query.v) || 0, { text: req.query.text, full: true, reuse: true });
@@ -10422,7 +10486,7 @@ app.get('/api/business/manual-analyses/:id/column-values', requireAuth, (req, re
     res.json({ col: head.columns[at].key, ...analysisQuery.distinct(rows, at, q.lang) });
 });
 // La fila de totales del pie (public/TotalsCalc.js) sobre TODOS los renglones que pasan el filtro y la búsqueda. Del botón «Totales de la tabla» (colAnTotalesAuth).
-app.get('/api/business/manual-analyses/:id/totals', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/totals', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canTotals) return anForbidden(res);
@@ -10447,7 +10511,7 @@ app.get('/api/business/manual-analyses/:id/totals', requireAuth, (req, res) => {
     res.json(out);
 });
 // Guardar las columnas que se traen de archivos (la lista completa, en orden) y, si se mandan, las columnas base y los duplicados. Un análisis anterior pasa a ser del tipo nuevo al guardarse aquí.
-app.put('/api/business/manual-analyses/:id/columns', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/columns', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -10473,7 +10537,7 @@ app.put('/api/business/manual-analyses/:id/columns', requireAuth, (req, res) => 
 });
 // ---- Análisis con llave propia (Daniel, 2026-12-03): la lista de códigos que la persona cargó ----
 // Ver la lista (con búsqueda y por tramos): sirve para «Quitar códigos» y para saber qué hay.
-app.get('/api/business/manual-analyses/:id/list', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/list', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!analysisList.isListDesign(analysis.design)) return anFail(res, 'LIST_NOT_FOUND', 404);
@@ -10486,7 +10550,7 @@ app.get('/api/business/manual-analyses/:id/list', requireAuth, (req, res) => {
 });
 // Cambiar la lista: «add» suma renglones, «replace» la cambia por otra completa, «remove» saca renglones (positions, de 0). rev = el número de cambio que la pantalla vio: si ya cambió, se avisa (LIST_CHANGED) y no se toca nada.
 // Las versiones ya extraídas son copias: no cambian. El análisis de hoy (En vivo) usa la lista nueva.
-app.put('/api/business/manual-analyses/:id/list', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/list', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -10527,7 +10591,7 @@ app.put('/api/business/manual-analyses/:id/list', requireAuth, (req, res) => {
     res.json({ analysis: anOut(updated, req), ...extra });
 });
 // La vista previa de UNA columna nueva (sin guardar): cuántos renglones del análisis tendrían valor y los primeros.
-app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, (req, res) => {
+app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const current = anOut(analysis, req).design;
@@ -10742,7 +10806,7 @@ async function anExplainMakePptx(req, res, analysis, body) {
         anExplaining.delete(lockKey);
     }
 }
-app.post('/api/business/manual-analyses/:id/explain', requireAuth, anExplainLimiter, async (req, res) => {
+app.post('/api/business/manual-analyses/:id/explain', requireAuth, anScreen, anExplainLimiter, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canExplain) return anForbidden(res);
@@ -10825,7 +10889,7 @@ async function anExplainMakeVideo(req, res, analysis, body) {
         anExplaining.delete(lockKey);
     }
 }
-app.post('/api/business/manual-analyses/:id/explain-video', requireAuth, anVideoLimiter, async (req, res) => {
+app.post('/api/business/manual-analyses/:id/explain-video', requireAuth, anScreen, anVideoLimiter, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canExplain) return anForbidden(res);
@@ -11270,7 +11334,7 @@ function anDocSweepFiles() {
 anDocSweepFiles();
 const anDocSweepTimer = setInterval(anDocSweepFiles, 6 * 60 * 60 * 1000);
 if (anDocSweepTimer.unref) anDocSweepTimer.unref();
-app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (req, res) => {
+app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, anScreen, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -11346,7 +11410,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, async (re
 });
 // El formato de UNA columna del análisis (el menú ⋮ del encabezado, como en Registros Información): PUT { key, format } lo guarda, DELETE { key } lo borra. Se guarda con el diseño y vale para todos.
 ['put', 'delete'].forEach((method) => {
-    app[method]('/api/business/manual-analyses/:id/format/column', requireAuth, (req, res) => {
+    app[method]('/api/business/manual-analyses/:id/format/column', requireAuth, anScreen, (req, res) => {
         const analysis = anLoad(req, res);
         if (!analysis) return;
         if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -11398,7 +11462,7 @@ app.get('/api/business/table-formats/:tableKey', requireAuth, (req, res) => {
 // Los bordes de una CLASIFICACIÓN (Daniel, 2026-11-28, «editar los bordes por clasificación»): PUT { name, bd } los pone (bd = { t, b, l, r, i, st, co } o { clear: true }) y DELETE { name } los quita. Valen para todas las columnas de esa
 // clasificación (el borde es del bloque completo) y se bajan al Excel. Se guardan con el diseño y valen para todos y para todas las versiones.
 ['put', 'delete'].forEach((method) => {
-    app[method]('/api/business/manual-analyses/:id/format/class', requireAuth, (req, res) => {
+    app[method]('/api/business/manual-analyses/:id/format/class', requireAuth, anScreen, (req, res) => {
         const analysis = anLoad(req, res);
         if (!analysis) return;
         if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -11431,7 +11495,7 @@ function anDesignClassColor(design, cls) {
 // El COLOR y la LETRA de una clasificación (Daniel, 2026-12-09, «Sí a las recomendaciones»): PUT { name, color?, tc? } desde el ⋮ de su franja.
 //   color = número de la paleta (0 a 5) o #rrggbb: se pone en TODAS las columnas de esa clasificación (la franja y el selector de clasificación leen el color de sus columnas).
 //   tc    = #rrggbb de la letra de la franja, o null para volver a «Automática» (el mismo color de la clasificación). Se guarda con el diseño: vale para todos y para todas las versiones.
-app.put('/api/business/manual-analyses/:id/format/class-look', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/format/class-look', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -11458,9 +11522,19 @@ app.put('/api/business/manual-analyses/:id/format/class-look', requireAuth, (req
     res.set('Cache-Control', 'no-store');
     return res.json({ name, color: wantsColor ? color : undefined, tc: wantsText ? tc : undefined, columns: touched, classText: text });
 });
+// Un renglón de un Centralizado que la persona no ve (por el recorte de Sitio y Centro de costos) tampoco se lee, se comenta ni se elige a mano (revisión de seguridad 2026-12-10): se revisa con los mismos renglones recortados de la pantalla,
+// igual que el registro de cambios del renglón. eid = la versión (0 = En vivo). true = puede seguir; false = ya contestó el error.
+function anRowSeen(req, res, analysis, key, eid = 0) {
+    if (analysis.area !== 'centralizado' || !anPlaceScope(req).limited) return true;
+    const src = anSource(req, res, analysis, eid, { reuse: true, full: true });
+    if (!src) return false;
+    const keyAt = src.columns.map((c, i) => (c.isKey ? i : -1)).filter((i) => i >= 0);
+    if (!src.rows.some((r) => keyAt.map((i) => analysisBuild.norm(r[i])).join('') === key)) { anFail(res, 'ROW_NOT_VISIBLE', 404); return false; }
+    return true;
+}
 // ---- Comentarios (Daniel, 2026-11-27): leer los de un renglón y agregar uno ----
 const anCommentColumn = (analysis, id) => ((analysis.design && analysis.design.added) || []).find((a) => a.id === id && a.kind === 'comment') || null;
-app.get('/api/business/manual-analyses/:id/comments', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/comments', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const col = String(req.query.col || '');
@@ -11471,11 +11545,12 @@ app.get('/api/business/manual-analyses/:id/comments', requireAuth, (req, res) =>
         const extraction = getExtraction(eid, analysis.id);
         if (!extraction || extraction.status === 'en_proceso') return res.status(404).json({ code: 'EXTRACTION_NOT_FOUND', message: 'Esa versión no existe.' });
     }
+    if (key && !anRowSeen(req, res, analysis, key, eid)) return;
     res.set('Cache-Control', 'no-store');
     res.json({ comments: eid ? listExtractionComments(eid, col, key) : listAnalysisComments(analysis.id, col, key) });
 });
 // Agregar un comentario: quien tenga el permiso «Comentar» del árbol; queda con su nombre y su hora (UTC) al final de la lista del renglón; nada se reescribe ni se borra.
-app.post('/api/business/manual-analyses/:id/comments', requireAuth, (req, res) => {
+app.post('/api/business/manual-analyses/:id/comments', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canComment) return anForbidden(res);
@@ -11488,6 +11563,7 @@ app.post('/api/business/manual-analyses/:id/comments', requireAuth, (req, res) =
     const text = String(body.text === undefined || body.text === null ? '' : body.text).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ' ').trim();
     if (!text) return anFail(res, 'COMMENT_EMPTY');
     if (text.length > ANALYSIS_COMMENT_MAX) return anFail(res, 'COMMENT_TOO_LONG');
+    if (!anRowSeen(req, res, analysis, key)) return;
     const by = changedByLabel(req);
     addAnalysisComment({ analysisId: analysis.id, columnId: col, rowKey: key, author: by, userId: req.user.sub, body: text });
     logTableChange({ clientId: req.user.clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anComentario', oldValue: '', newValue: text.slice(0, 200), changedBy: by, rowKey: key, colKey: col });
@@ -11495,7 +11571,7 @@ app.post('/api/business/manual-analyses/:id/comments', requireAuth, (req, res) =
 });
 // ---- Selección (Daniel, 2026-11-28): elegir la opción de un renglón (o quitarla). Quien tenga el permiso «Comentar» del árbol; solo en el En vivo de un análisis activo.
 const anSelectColumn = (analysis, id) => ((analysis.design && analysis.design.added) || []).find((a) => a.id === id && a.kind === 'select') || null;
-app.put('/api/business/manual-analyses/:id/selection', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/selection', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canComment) return anForbidden(res);
@@ -11506,6 +11582,7 @@ app.put('/api/business/manual-analyses/:id/selection', requireAuth, (req, res) =
     const column = anSelectColumn(analysis, col);
     if (!column) return anFail(res, 'SELECT_COLUMN', 404);
     if (!key || key.length > 400) return anFail(res, 'SELECT_KEY');
+    if (!anRowSeen(req, res, analysis, key)) return;
     let option = null;
     if (body.option !== null && body.option !== undefined && body.option !== '') {
         option = (column.options || []).find((o) => o.id === String(body.option));
@@ -11523,7 +11600,7 @@ app.put('/api/business/manual-analyses/:id/selection', requireAuth, (req, res) =
 // (que desde hoy guarda la llave del renglón); una elección anterior al registro sale con lo que se sabe de ella (quién y cuándo). La pantalla pone el texto con las palabras del idioma de la persona: aquí solo van los hechos.
 // Un análisis Centralizado recorta por Sitio: quien no ve ese renglón tampoco ve su historia (se revisa con los mismos renglones recortados de la pantalla).
 const AN_ROW_HISTORY_MAX = 200;
-app.get('/api/business/manual-analyses/:id/row-history', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/row-history', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const key = String(req.query.key || '').slice(0, 400);
@@ -11550,7 +11627,7 @@ app.get('/api/business/manual-analyses/:id/row-history', requireAuth, (req, res)
 });
 // Nombre y clasificación de columnas del Archivo (Daniel, 2026-11-27): lo que solo cambia cómo se VE una columna se guarda al momento, sin esperar al «Actualizar» ni tocar lo demás del diseño.
 // PUT { items: [{ kind: 'f' (columna de archivo) | 'a' (agregada), id, label?, cls?, color? }] }: cls '' quita la clasificación.
-app.put('/api/business/manual-analyses/:id/columns-meta', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/columns-meta', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -11577,7 +11654,7 @@ app.put('/api/business/manual-analyses/:id/columns-meta', requireAuth, (req, res
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anColumnasNombreClasif', oldValue: '', newValue: String(items.length), changedBy: changedByLabel(req) });
     res.json({ analysis: anOut(updated, req) });
 });
-app.put('/api/business/manual-analyses/:id/added', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/added', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -11592,7 +11669,7 @@ app.put('/api/business/manual-analyses/:id/added', requireAuth, (req, res) => {
     res.json({ analysis: anOut(updated, req) });
 });
 // El acomodo ORIGINAL de las columnas (Daniel, 2026-11-27): con el que se abre el análisis para quien no se haya acomodado nada. Lo cambia quien puede cambiar el análisis; { layout: null } lo quita.
-app.put('/api/business/manual-analyses/:id/layout', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/layout', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -11611,7 +11688,7 @@ app.put('/api/business/manual-analyses/:id/layout', requireAuth, (req, res) => {
 });
 // «Filtros del sistema» (Daniel, 2026-12-07, pieza 3 de las áreas Centralizados): cuál de las columnas BASE del análisis es el Sitio (obligatorio) y cuál el Centro de costos (opcional, o '' = este análisis no lo trae).
 // Con ellos el servidor recorta lo que ve cada persona (anClip). Lo cambia quien puede cambiar el análisis («Crear análisis») y queda en el registro de cambios.
-app.put('/api/business/manual-analyses/:id/system-filters', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/system-filters', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canCreate) return anForbidden(res);
@@ -11695,7 +11772,7 @@ function anSsReport(picked, resolver) {
     const unknown = summary.unknown; delete summary.unknown;
     return { files, summary, unknown: unknown.slice(0, AN_SS_LIST_MAX), unknownTotal: unknown.length, truncated: files.some((f) => f.truncated) };
 }
-app.post('/api/business/manual-analyses/:id/site-system/check', requireAuth, (req, res) => {
+app.post('/api/business/manual-analyses/:id/site-system/check', requireAuth, anScreen, (req, res) => {
     const loaded = anSsLoad(req, res);
     if (!loaded) return;
     const { clientId, isTestAccount } = req.user;
@@ -11709,7 +11786,7 @@ app.post('/api/business/manual-analyses/:id/site-system/check', requireAuth, (re
         canRemember: !!(ab.canView && ab.canAdd), canOpenRelations: !!ab.canView,
     });
 });
-app.put('/api/business/manual-analyses/:id/site-system', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/site-system', requireAuth, anScreen, (req, res) => {
     const loaded = anSsLoad(req, res);
     if (!loaded) return;
     const { analysis, current } = loaded;
@@ -11748,7 +11825,7 @@ app.put('/api/business/manual-analyses/:id/site-system', requireAuth, (req, res)
     res.set('Cache-Control', 'no-store');
     res.json({ analysis: anOut(updated, req), remembered, summary: report.summary });
 });
-app.delete('/api/business/manual-analyses/:id/site-system', requireAuth, (req, res) => {
+app.delete('/api/business/manual-analyses/:id/site-system', requireAuth, anScreen, (req, res) => {
     const loaded = anSsLoad(req, res);
     if (!loaded) return;
     const { analysis, current } = loaded;
@@ -11771,7 +11848,7 @@ function anShareGate(req, res) {
     if (!anCanShare(req, analysis)) { anFail(res, 'AN_SHARE_FORBIDDEN', 403); return null; }
     return analysis;
 }
-app.get('/api/business/manual-analyses/:id/share', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/share', requireAuth, anScreen, (req, res) => {
     const analysis = anShareGate(req, res);
     if (!analysis) return;
     const { clientId, isTestAccount } = req.user;
@@ -11787,7 +11864,7 @@ app.get('/api/business/manual-analyses/:id/share', requireAuth, (req, res) => {
         limits: { users: AN_SHARE_MAX_USERS, positions: AN_SHARE_MAX_POSITIONS },
     });
 });
-app.put('/api/business/manual-analyses/:id/share', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/share', requireAuth, anScreen, (req, res) => {
     const analysis = anShareGate(req, res);
     if (!analysis) return;
     const { clientId, isTestAccount } = req.user;
@@ -11944,7 +12021,7 @@ function anAreaText(area, mode, shares, targets, withNames) {
     return `Específico · Solo quien se elija (${parts.join(' · ')})`;
 }
 // GET: lo que necesita la ventana: el destino, el aviso del destino que se propone y, hacia Específico, a quién se puede elegir (los mismos datos de «Compartir») con quienes hoy lo ven ya elegidos.
-app.get('/api/business/manual-analyses/:id/area', requireAuth, (req, res) => {
+app.get('/api/business/manual-analyses/:id/area', requireAuth, anScreen, (req, res) => {
     const analysis = anAreaGate(req, res);
     if (!analysis) return;
     const people = anAreaPeople(req);
@@ -11965,7 +12042,7 @@ app.get('/api/business/manual-analyses/:id/area', requireAuth, (req, res) => {
     res.json(out);
 });
 // Vista previa (no cambia nada, ni el análisis ni el registro de cambios): el aviso del destino que manda la ventana.
-app.post('/api/business/manual-analyses/:id/area-preview', requireAuth, (req, res) => {
+app.post('/api/business/manual-analyses/:id/area-preview', requireAuth, anScreen, (req, res) => {
     const analysis = anAreaGate(req, res);
     if (!analysis) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -11976,7 +12053,7 @@ app.post('/api/business/manual-analyses/:id/area-preview', requireAuth, (req, re
     res.json({ impact: anAreaImpact(req, analysis, d.dest, people) });
 });
 // PUT: cambia el área. Sin confirm: true NO cambia nada y contesta 409 con el aviso; con `seen` ({ less, more }: lo que la persona leyó) y un aviso que ya cambió, también contesta 409 (que confirme lo nuevo).
-app.put('/api/business/manual-analyses/:id/area', requireAuth, (req, res) => {
+app.put('/api/business/manual-analyses/:id/area', requireAuth, anScreen, (req, res) => {
     const analysis = anAreaGate(req, res);
     if (!analysis) return;
     const { clientId, isTestAccount } = req.user;
@@ -12003,7 +12080,7 @@ app.put('/api/business/manual-analyses/:id/area', requireAuth, (req, res) => {
     res.json({ analysis: anOut(getAnalysis(analysis.id, clientId, isTestAccount), req), impact });
 });
 // Vista previa de UNA columna agregada (sin guardar): su fórmula de Excel y lo que daría en los primeros renglones de esa versión.
-app.post('/api/business/manual-analyses/:id/extractions/:eid/added-preview', requireAuth, (req, res) => {
+app.post('/api/business/manual-analyses/:id/extractions/:eid/added-preview', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     let extraction = getExtraction(Number(req.params.eid) || 0, analysis.id);
@@ -12030,7 +12107,7 @@ app.post('/api/business/manual-analyses/:id/extractions/:eid/added-preview', req
     const codeAt = extraction.columns.findIndex((c) => c.key === 'ref_codigo');
     res.json({ formula: defs[before].formula, letter: defs[before].letter, rows: computed.map((row, i) => ({ label: String(codeAt >= 0 ? rows[i][codeAt] : rows[i][0] || ''), value: row[extraction.columns.length + before] })) });
 });
-app.post('/api/business/manual-analyses/:id/extractions/:eid/annul', requireAuth, (req, res) => {
+app.post('/api/business/manual-analyses/:id/extractions/:eid/annul', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     if (!anAbilities(req).canAnnul) return anForbidden(res);
@@ -26028,6 +26105,7 @@ app.post('/api/business/hr-workers/:id/resend-credentials-email', requireAuth, r
 // contracted-modules/branding above.
 app.get('/api/business/table-changes/:tableKey', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    if (!tableChangesReadable(req, req.params.tableKey)) return res.status(403).json({ code: 'SCREEN_NOT_GRANTED', message: 'Esta pantalla no está en tu árbol de accesos.' });
     const recordId = req.query.recordId ? Number(req.query.recordId) : undefined;
     res.json({ changes: getTableChanges(req.user.clientId, req.params.tableKey, recordId).filter(workPlanChangeFilter(req)) });
 });
@@ -26402,7 +26480,7 @@ app.delete('/api/admin/saas-saved-layouts/:id', requireAuth, requireAdmin, (req,
 // only needs adding there to show up here too.
 app.get('/api/business/table-changes', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
-    const changes = getAllTableChanges(req.user.clientId).filter(workPlanChangeFilter(req)).map((c) => ({
+    const changes = getAllTableChanges(req.user.clientId).filter(workPlanChangeFilter(req)).filter((c) => tableChangesReadable(req, c.table_key)).map((c) => ({
         ...c,
         screenLabelKey: screenLabelKeyOf(c.table_key),
     }));
