@@ -164,7 +164,7 @@ function skuDoneCount(record) {
     return SKU_REQUIRED_FIELDS.filter((key) => isSkuFieldFilled(record[key])).length;
 }
 
-// QRCode.toDataURL (loaded via CDN, see OpCentroDistAltaArticulos.html) is
+// QRCode.toDataURL (bundled locally in vendor/qrcode, see OpCentroDistAltaArticulos.html) is
 // async, so the swatch starts blank and fills in a moment later -- never
 // blocks building the rest of the row/table.
 function buildQrCell(record) {

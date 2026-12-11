@@ -960,8 +960,8 @@ app.use(helmet({
         directives: {
             ...helmet.contentSecurityPolicy.getDefaultDirectives(),
             'script-src': CSP_SCRIPT_SRC,
-            'style-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://fonts.googleapis.com'],
-            'font-src': ["'self'", 'https://unpkg.com', 'https://fonts.gstatic.com', 'data:'],
+            'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+            'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
             // la voz de los recorridos (Recorrido.js) reproduce el audio que baja del servidor como un archivo en memoria (blob:)
             'media-src': ["'self'", 'blob:'],
             'connect-src': ["'self'", 'https://*.r2.cloudflarestorage.com', 'https://*.daily.co', 'https://*.dailywebrtc.com', 'https://*.dailywebrtc.net', 'wss://*.daily.co', 'wss://*.dailywebrtc.com', 'wss://*.dailywebrtc.net'],
