@@ -58,6 +58,8 @@
     "operationalInactive": "No puedes acceder al sistema debido a una rescisión de contrato. Contacta a Recursos Humanos si crees que esto es un error.",
     "operationalSuspended": "Tu cuenta está suspendida temporalmente. Contacta a Recursos Humanos si crees que esto es un error.",
     "signingIn": "Iniciando sesión...",
+    "legalPrivacy": "Aviso de privacidad",
+    "legalTerms": "Términos y condiciones",
     "fieldRequired": "Este campo es obligatorio."
   },
   "sidebar": {
@@ -638,6 +640,8 @@
     "classSaasDelCliente": "Del cliente",
     "classSaasSuAcceso": "Su acceso",
     "classSaasSesion": "De la sesión",
+    "classSaasDocumento": "Del documento",
+    "classSaasPublicacion": "De la publicación",
     "classSaasCuandoComo": "Cuándo y cómo",
     "classSaasSolicitud": "De la solicitud",
     "classSaasRespuesta": "Respuesta de SaaS",
@@ -731,6 +735,7 @@
     "implCronograma": "Cronograma",
     "saasImplementations": "Implementaciones",
     "saasChangeRules": "Reglas de cambio",
+    "saasLegalTexts": "Textos legales",
     "implLevel_contracted": "1 · Contratado",
     "implModelo": "Modelo de la compañía",
     "implModeloAbbr1": "Modelo compañía",
@@ -1544,6 +1549,60 @@
     "limitsAuditHideSamples": "Ocultar",
     "limitsAuditEmpty": "No hay clientes para revisar.",
     "chgRulesSubtitle": "Aquí SGN edita lo que dicen la tabla «Qué pasa cuando cambias una pieza» del Modelo y la vista previa de cada cambio. Vale igual para todas las compañías: ellas solo ven el resultado.",
+    "legalSubtitle": "Aquí SGN escribe y publica el Aviso de privacidad y los Términos y condiciones. Valen para todas las compañías. Cada publicación es una versión nueva que ya no se puede cambiar ni borrar.",
+    "legalTabPrivacy": "Aviso de privacidad",
+    "legalTabTerms": "Términos y condiciones",
+    "legalCurrent": "Versión vigente: {version} · publicada el {date} por {by}",
+    "legalPublishedOn": "Versión {version} · publicada el {date} por {by}",
+    "legalNone": "Todavía no hay una versión publicada. Mientras no publiques una, nadie ve este documento: el Login no muestra el enlace y la página pública dice «en preparación».",
+    "legalOpenPublic": "Ver la página pública",
+    "legalTitleLabel": "Título del documento",
+    "legalBodyLabel": "Texto",
+    "legalFormatTitle": "Cómo dar formato al texto",
+    "legalFormat1": "Un renglón que empieza con # es un título; con ## es un subtítulo; con ### uno más pequeño.",
+    "legalFormat2": "Un renglón en blanco empieza un párrafo nuevo.",
+    "legalFormat3": "Los renglones que empiezan con - hacen una lista con viñetas; los que empiezan con 1. 2. hacen una lista numerada.",
+    "legalFormat4": "**texto** pone la letra en negritas. [texto](https://dirección) hace un enlace (solo http, https, mailto o una página de este sitio, como /Terminos.html).",
+    "legalFormat5": "Un renglón con --- dibuja una línea de separación. Todo lo demás se muestra como texto normal: no se puede meter código.",
+    "legalCounter": "{n} de {max} letras",
+    "legalLineTitle": "título",
+    "legalPendingWarn": "Todavía dice «POR CONFIRMAR» o «por construir» (en: {lines}). No se puede publicar hasta completarlo.",
+    "legalLoadCurrent": "Cargar la versión vigente",
+    "legalDiscard": "Descartar mis cambios",
+    "legalPreview": "Vista previa",
+    "legalPublish": "Publicar",
+    "legalPreviewTitle": "Así se verá",
+    "legalPreviewEmpty": "Escribe el texto para ver cómo quedará.",
+    "legalVersionsTitle": "Versiones publicadas",
+    "legalView": "Ver",
+    "legalUseAsBase": "Usar como base",
+    "legalClose": "Cerrar",
+    "legalConfirmTitle": "Publicar: {kind}",
+    "legalConfirmText": "Se publicará como la versión {version}. Desde ese momento la ven todas las personas: el Login y «Seguridad de mi cuenta» llevan el enlace y la página pública muestra este texto. Una versión publicada ya no se puede cambiar ni borrar; si te equivocas, publicas otra.",
+    "legalConfirmYes": "Sí, publicar",
+    "legalConfirmNo": "Cancelar",
+    "legalPublished": "Publicado: {kind}, versión {version}.",
+    "legalReplaceTitle": "¿Reemplazar lo que escribiste?",
+    "legalReplaceText": "Tienes cambios sin publicar en este documento. Si sigues, se pierden.",
+    "legalReplaceYes": "Sí, reemplazar",
+    "legalDiscardTitle": "¿Descartar tus cambios?",
+    "legalDiscardText": "El editor vuelve al texto de la versión vigente (o queda vacío si todavía no hay ninguna).",
+    "legalDiscardYes": "Sí, descartar",
+    "legalLoadedVersion": "Se cargó la versión {version} en el editor. No se publica hasta que presiones «Publicar».",
+    "legalNoAccess": "No tienes acceso a esta acción.",
+    "legalNoPublish": "No tienes el botón «Publicar un texto» en tu árbol de accesos.",
+    "legalSameAsCurrent": "El texto es igual al de la versión vigente.",
+    "legalErr_KIND": "Ese tipo de documento no existe.",
+    "legalErr_BODY_TYPE": "La petición no es válida.",
+    "legalErr_TITLE_EMPTY": "Escribe el título del documento.",
+    "legalErr_TITLE_LONG": "El título es demasiado largo (máximo {n} letras).",
+    "legalErr_CHARS": "El texto trae caracteres que no se pueden guardar.",
+    "legalErr_BODY_EMPTY": "El texto está vacío o es muy corto para publicarse.",
+    "legalErr_BODY_LONG": "El texto es demasiado largo (máximo {n} letras).",
+    "legalErr_CONFIRM": "Falta confirmar la publicación.",
+    "legalErr_PLACEHOLDERS": "El texto todavía dice «POR CONFIRMAR» o «por construir» (en: {lines}). Complétalo antes de publicar.",
+    "legalErr_NO_CHANGE": "El texto es igual al que ya está publicado.",
+    "legalErr_default": "No se pudo completar. Inténtalo de nuevo.",
     "chgRulesTabEdit": "Editar la regla",
     "chgRulesTabPreview": "Así lo ve la compañía",
     "chgRulesTabHistory": "Historial de cambios",
@@ -2072,7 +2131,6 @@
     "saasCliShowLanguage": "Selector de idioma",
     "saasCliShowForgot": "«Olvidé mi contraseña»",
     "saasCliShowRegister": "Registro de usuarios nuevos",
-    "saasCliShowSocial": "Inicio con redes sociales",
     "saasCliBadgeBoth": "Ambos",
     "saasCliBadgeApp": "Celular",
     "saasCliBadgeWeb": "Computadora",
@@ -5714,6 +5772,17 @@
     "acctSessionClosedNote": "Sesión cerrada.",
     "acctSessionCloseFail": "No se pudo cerrar la sesión. Inténtalo de nuevo.",
     "acctEventsTitle": "Últimos movimientos",
+    "colLegalTipo": "Tipo",
+    "colLegalVersion": "Versión",
+    "colLegalTitulo": "Título",
+    "colLegalLargo": "Largo del texto",
+    "colLegalPublicado": "Publicado el",
+    "colLegalPublicadoPor": "Publicado por",
+    "legalFieldVersion": "Versión",
+    "acctPrivTitle": "Privacidad",
+    "acctPrivText": "Tu cuenta la creó el administrador de tu empresa. El sistema guarda los datos de tu cuenta, lo que registras al trabajar y el historial de seguridad de tus sesiones (arriba). Solo usa «cookies» necesarias para mantener tu sesión abierta y proteger tus formularios; no usa cookies de publicidad ni de análisis. Todo el detalle está en estos textos:",
+    "acctPrivLinkPrivacy": "Aviso de privacidad",
+    "acctPrivLinkTerms": "Términos y condiciones",
     "acctEventsNone": "Todavía no hay movimientos.",
     "acctEvLogin": "Inicio de sesión",
     "acctEvReplace": "Una sesión nueva reemplazó a otra",
@@ -16946,10 +17015,6 @@
       "what": "Muestra la opción de registro para usuarios nuevos en el inicio de sesión.",
       "example": "la activas y el formulario ofrece crear una cuenta nueva."
     },
-    "saasAppsCli_showSocial": {
-      "what": "Muestra los botones para entrar con redes sociales.",
-      "example": "la activas y debajo del formulario aparecen los botones de redes."
-    },
     "saasAppsCli_shortName": {
       "what": "El nombre corto que se ve debajo del ícono de la app en el celular, hasta 12 letras. Si lo dejas vacío usa el que se propone según el nombre de la compañía.",
       "example": "«Mi Ejemplo» queda debajo del ícono en la pantalla del celular."
@@ -22827,6 +22892,70 @@
     "crl_screen": {
       "what": "Aquí SGN decide qué dicen la tabla de reglas de cambio del Modelo y la vista previa que sale antes de cada cambio. Es una sola versión para todas las compañías; ellas solo ven el resultado.",
       "example": "Ocultas de la vista previa una línea que solo informa y agregas una nota para recordar algo a quien hace el cambio."
+    },
+    "legal_screen": {
+      "what": "Aquí SGN escribe y publica el Aviso de privacidad y los Términos y condiciones. Valen para todas las compañías. Cada publicación es una versión nueva que ya no se cambia.",
+      "example": "Pegas el texto que aprobó el abogado, lo revisas en la vista previa y lo publicas; desde ese momento el Login ya muestra el enlace."
+    },
+    "legal_tabs": {
+      "what": "Cambia entre el Aviso de privacidad y los Términos y condiciones. El número es cuántas versiones has publicado de cada uno.",
+      "example": "Estás en «Aviso de privacidad» y pasas a «Términos y condiciones» para escribir el otro texto."
+    },
+    "legal_current": {
+      "what": "Qué versión está publicada hoy de este documento, cuándo y quién la publicó. Con el enlace abres la página que ve el público.",
+      "example": "Versión 2, publicada el 12 de diciembre."
+    },
+    "legal_title": {
+      "what": "El título que sale arriba del documento.",
+      "example": "Aviso de privacidad de SGN"
+    },
+    "legal_body": {
+      "what": "El texto del documento. Se escribe con formato sencillo (títulos con #, listas con -, **negritas**); no se puede meter código.",
+      "example": "Un renglón «# Quiénes somos» y debajo el párrafo que lo explica."
+    },
+    "legal_format": {
+      "what": "Una guía corta de cómo escribir títulos, listas, negritas y enlaces.",
+      "example": "Para un enlace a los términos: [Términos](/Terminos.html)."
+    },
+    "legal_count": {
+      "what": "Cuántas letras lleva el texto y el máximo que cabe.",
+      "example": "12,450 de 200,000 letras."
+    },
+    "legal_load": {
+      "what": "Pone en el editor el texto de la versión vigente para editarlo a partir de ahí.",
+      "example": "Quieres corregir una coma: cargas la vigente, la corriges y la publicas como versión nueva."
+    },
+    "legal_discard": {
+      "what": "Tira lo que escribiste y vuelve al texto de la versión vigente.",
+      "example": "Te equivocaste al pegar: descartas y empiezas de nuevo."
+    },
+    "legal_previewBtn": {
+      "what": "Enseña cómo se verá el texto en la página pública, con el mismo convertidor que ella usa. No publica nada.",
+      "example": "Revisas que los títulos y las listas salgan bien antes de publicar."
+    },
+    "legal_publish": {
+      "what": "Publica el texto como una versión NUEVA y pide confirmación. No deja publicar si el texto todavía dice «POR CONFIRMAR» o «por construir». Una versión publicada no se puede cambiar ni borrar.",
+      "example": "El abogado aprobó el texto: lo publicas como versión 1 y el Login muestra el enlace."
+    },
+    "legal_preview": {
+      "what": "Así se verá el texto en la página pública.",
+      "example": "Un título, dos párrafos y una lista."
+    },
+    "legal_table": {
+      "what": "Todas las versiones que se han publicado, de los dos documentos. Ninguna se cambia ni se borra; la vigente es la más nueva de cada documento.",
+      "example": "Aviso de privacidad v2 (vigente) y v1 (anterior)."
+    },
+    "legal_rowView": {
+      "what": "Abre esa versión tal como se publicó.",
+      "example": "Ves cómo decía la versión 1."
+    },
+    "legal_rowBase": {
+      "what": "Pasa el texto de esa versión al editor para partir de ahí. No publica nada hasta que presiones «Publicar».",
+      "example": "Quieres volver a un texto anterior: lo usas como base y lo publicas como versión nueva."
+    },
+    "acctPrivacy": {
+      "what": "Un resumen corto de qué guarda el sistema de ti y los enlaces al Aviso de privacidad y a los Términos y condiciones. Solo sale cuando SGN ya publicó esos textos.",
+      "example": "Tocas «Aviso de privacidad» y se abre el texto completo en otra pestaña."
     },
     "crl_saasOnly": {
       "what": "Esta pantalla es solo del lado de SaaS: las compañías no la ven.",

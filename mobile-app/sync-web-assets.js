@@ -56,6 +56,8 @@ const FILES = [
     'AppLayout.html', 'AppLayout.js', 'LayoutCalc.js', 'LayoutScene3D.js', 'HelpMode.js',
     // Nombre completo al sobreponer el ratón: Login.html y las pantallas App*.html lo cargan (sin él daba 404 silencioso en la App).
     'HoverNames.js',
+    // Pie legal del Login (Aviso de privacidad · Términos): Login.html lo carga; sin él daría 404 en la App. En la App no hace nada (queda oculto) hasta la pieza de la App móvil.
+    'legal-links.js',
     path.join('vendor', 'three', 'three.min.js'),
     // Conecta, etapa 6: la página de llamada de la App (se abre al contestar el timbre), su módulo de llamadas y la sala de Daily; y el puente de avisos por Firebase
     'AppLlamada.html', 'AppLlamada.js', 'AppNativePush.js', 'Calls.js', 'Calls.css',

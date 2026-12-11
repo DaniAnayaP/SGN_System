@@ -131,10 +131,7 @@
             document.addEventListener('sgn-lang', setLabel); // al cambiar el idioma
         }
     }
-    if (!show.social) {
-        container.querySelectorAll('.social-icons a:not(.sgn-app)').forEach(hide);
-        container.querySelectorAll('p[data-i18n="login.orLoginWith"], p[data-i18n="login.orRegisterWith"]').forEach(hide);
-    }
+    // (Privacidad y términos, 2026-12-11: los 5 botones de redes sociales ya no existen en el Login; un «show.social» guardado antes se ignora sin error.)
     container.querySelectorAll('.social-icons').forEach((row) => { if (!row.querySelector('a:not(.cl-off)')) hide(row); });
 
     // Registro de usuarios nuevos: apagado de fábrica. Si el cliente lo enciende, un enlace cambia entre los dos formularios.

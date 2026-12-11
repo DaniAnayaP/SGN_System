@@ -151,13 +151,7 @@
                     <span data-i18n="login.loginButton">Login</span>
                 </button>
 
-                <p data-i18n="login.orLoginWith">or login with social platforms</p>
                 <div class="social-icons">
-                    <a href="#" class="google" aria-label="Login with Google"><i class="bx bxl-google"></i></a>
-                    <a href="#" class="facebook" aria-label="Login with Facebook"><i class="bx bxl-facebook"></i></a>
-                    <a href="#" class="github" aria-label="Login with GitHub"><i class="bx bxl-github"></i></a>
-                    <a href="#" class="linkedin" aria-label="Login with LinkedIn"><i class="bx bxl-linkedin"></i></a>
-                    <a href="#" class="slack" aria-label="Login with Slack"><i class="bx bxl-slack"></i></a>
                     <a href="/downloads/SGN-App.apk" download="SGN-App.apk" class="sgn-app" id="open-app-link" data-i18n-aria="login.openApp" aria-label="Open the SGN app"><img src="icons/icon-512.png" alt="SGN"></a>
                 </div>
             </form>
@@ -195,13 +189,6 @@
                     <span data-i18n="login.registerButton">Register</span>
                 </button>
 
-                <p data-i18n="login.orRegisterWith">or register with social platforms</p>
-                <div class="social-icons">
-                    <a href="#" class="google" aria-label="Register with Google"><i class="bx bxl-google"></i></a>
-                    <a href="#" class="facebook" aria-label="Register with Facebook"><i class="bx bxl-facebook"></i></a>
-                    <a href="#" class="github" aria-label="Register with GitHub"><i class="bx bxl-github"></i></a>
-                    <a href="#" class="linkedin" aria-label="Register with LinkedIn"><i class="bx bxl-linkedin"></i></a>
-                </div>
             </form>
         </div>
 
@@ -221,8 +208,16 @@
         </div>
     </div>
 
+    <!-- Pie legal (Aviso de privacidad y Términos): cada enlace se muestra solo si SGN ya publicó ese texto; no lo apaga ningún inicio de cliente. Ver legal-links.js. -->
+    <nav class="legal-links" id="legal-links" aria-label="Legal" hidden>
+        <a href="/Privacidad.html" id="legal-link-privacy" data-i18n="login.legalPrivacy" hidden>Privacy notice</a>
+        <span class="legal-sep" id="legal-sep" aria-hidden="true" hidden>·</span>
+        <a href="/Terminos.html" id="legal-link-terms" data-i18n="login.legalTerms" hidden>Terms and conditions</a>
+    </nav>
+
     <script src="AppConfig.js"></script>
     <script src="login.js" defer></script>
+    <script src="legal-links.js" defer></script>
     <script src="BarcodeDetectorFallback.js" defer></script>
     <script src="AppClientBrand.js" defer></script>
     <script src="access-screen.js" defer></script>

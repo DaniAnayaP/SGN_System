@@ -58,6 +58,8 @@
     "operationalInactive": "You cannot access the system due to a contract termination. Contact Human Resources if you believe this is an error.",
     "operationalSuspended": "Your account is temporarily suspended. Contact Human Resources if you believe this is an error.",
     "signingIn": "Signing in...",
+    "legalPrivacy": "Privacy notice",
+    "legalTerms": "Terms and conditions",
     "fieldRequired": "This field is required."
   },
   "sidebar": {
@@ -634,6 +636,8 @@
     "classSaasDelCliente": "About the client",
     "classSaasSuAcceso": "Their login",
     "classSaasSesion": "About the session",
+    "classSaasDocumento": "About the document",
+    "classSaasPublicacion": "About the publication",
     "classSaasCuandoComo": "When and how",
     "classSaasSolicitud": "About the request",
     "classSaasRespuesta": "SaaS response",
@@ -731,6 +735,7 @@
     "implCronograma": "Schedule",
     "saasImplementations": "Implementations",
     "saasChangeRules": "Change Rules",
+    "saasLegalTexts": "Legal Texts",
     "implLevel_contracted": "1 · Contracted",
     "implModelo": "Company model",
     "implModeloAbbr1": "Company model",
@@ -1545,6 +1550,60 @@
     "limitsAuditHideSamples": "Hide",
     "limitsAuditEmpty": "There are no clients to check.",
     "chgRulesSubtitle": "Here SGN edits what the Model’s “What happens when you change a piece” table and each change’s preview say. It applies to every company: they only see the result.",
+    "legalSubtitle": "Here SGN writes and publishes the Privacy notice and the Terms and conditions. They apply to every company. Each publication is a new version that can no longer be changed or deleted.",
+    "legalTabPrivacy": "Privacy notice",
+    "legalTabTerms": "Terms and conditions",
+    "legalCurrent": "Current version: {version} · published on {date} by {by}",
+    "legalPublishedOn": "Version {version} · published on {date} by {by}",
+    "legalNone": "There is no published version yet. Until you publish one, nobody sees this document: the Login shows no link and the public page says “being prepared”.",
+    "legalOpenPublic": "Open the public page",
+    "legalTitleLabel": "Document title",
+    "legalBodyLabel": "Text",
+    "legalFormatTitle": "How to format the text",
+    "legalFormat1": "A line that starts with # is a title; ## is a subtitle; ### is a smaller one.",
+    "legalFormat2": "A blank line starts a new paragraph.",
+    "legalFormat3": "Lines that start with - make a bulleted list; lines that start with 1. 2. make a numbered list.",
+    "legalFormat4": "**text** makes the letters bold. [text](https://address) makes a link (only http, https, mailto or a page of this site, such as /Terminos.html).",
+    "legalFormat5": "A line with --- draws a separator line. Everything else is shown as plain text: code cannot be inserted.",
+    "legalCounter": "{n} of {max} characters",
+    "legalLineTitle": "title",
+    "legalPendingWarn": "It still says “POR CONFIRMAR” or “por construir” (at: {lines}). It cannot be published until it is completed.",
+    "legalLoadCurrent": "Load the current version",
+    "legalDiscard": "Discard my changes",
+    "legalPreview": "Preview",
+    "legalPublish": "Publish",
+    "legalPreviewTitle": "How it will look",
+    "legalPreviewEmpty": "Write the text to see how it will look.",
+    "legalVersionsTitle": "Published versions",
+    "legalView": "View",
+    "legalUseAsBase": "Use as base",
+    "legalClose": "Close",
+    "legalConfirmTitle": "Publish: {kind}",
+    "legalConfirmText": "It will be published as version {version}. From that moment everyone sees it: the Login and “Security of my account” carry the link and the public page shows this text. A published version can no longer be changed or deleted; if you make a mistake, you publish another one.",
+    "legalConfirmYes": "Yes, publish",
+    "legalConfirmNo": "Cancel",
+    "legalPublished": "Published: {kind}, version {version}.",
+    "legalReplaceTitle": "Replace what you wrote?",
+    "legalReplaceText": "You have unpublished changes in this document. If you continue, they are lost.",
+    "legalReplaceYes": "Yes, replace",
+    "legalDiscardTitle": "Discard your changes?",
+    "legalDiscardText": "The editor goes back to the text of the current version (or stays empty if there is none yet).",
+    "legalDiscardYes": "Yes, discard",
+    "legalLoadedVersion": "Version {version} was loaded into the editor. It is not published until you press “Publish”.",
+    "legalNoAccess": "You do not have access to this action.",
+    "legalNoPublish": "You do not have the “Publish a text” button in your access tree.",
+    "legalSameAsCurrent": "The text is the same as the current version.",
+    "legalErr_KIND": "That document type does not exist.",
+    "legalErr_BODY_TYPE": "The request is not valid.",
+    "legalErr_TITLE_EMPTY": "Write the document title.",
+    "legalErr_TITLE_LONG": "The title is too long (maximum {n} characters).",
+    "legalErr_CHARS": "The text has characters that cannot be saved.",
+    "legalErr_BODY_EMPTY": "The text is empty or too short to publish.",
+    "legalErr_BODY_LONG": "The text is too long (maximum {n} characters).",
+    "legalErr_CONFIRM": "The publication still needs to be confirmed.",
+    "legalErr_PLACEHOLDERS": "The text still says “POR CONFIRMAR” or “por construir” (at: {lines}). Complete it before publishing.",
+    "legalErr_NO_CHANGE": "The text is the same as the one already published.",
+    "legalErr_default": "It could not be completed. Please try again.",
     "chgRulesTabEdit": "Edit the rule",
     "chgRulesTabPreview": "How the company sees it",
     "chgRulesTabHistory": "Change history",
@@ -2073,7 +2132,6 @@
     "saasCliShowLanguage": "Language selector",
     "saasCliShowForgot": "\"Forgot my password\"",
     "saasCliShowRegister": "New user registration",
-    "saasCliShowSocial": "Social network login",
     "saasCliBadgeBoth": "Both",
     "saasCliBadgeApp": "Phone",
     "saasCliBadgeWeb": "Computer",
@@ -5715,6 +5773,17 @@
     "acctSessionClosedNote": "Session closed.",
     "acctSessionCloseFail": "Could not close the session. Try again.",
     "acctEventsTitle": "Latest activity",
+    "colLegalTipo": "Type",
+    "colLegalVersion": "Version",
+    "colLegalTitulo": "Title",
+    "colLegalLargo": "Text length",
+    "colLegalPublicado": "Published on",
+    "colLegalPublicadoPor": "Published by",
+    "legalFieldVersion": "Version",
+    "acctPrivTitle": "Privacy",
+    "acctPrivText": "Your account was created by your company’s administrator. The system stores your account data, what you record while you work and the security history of your sessions (above). It only uses the cookies needed to keep your session open and protect your forms; it uses no advertising or analytics cookies. The full detail is in these texts:",
+    "acctPrivLinkPrivacy": "Privacy notice",
+    "acctPrivLinkTerms": "Terms and conditions",
     "acctEventsNone": "No activity yet.",
     "acctEvLogin": "Signed in",
     "acctEvReplace": "A new session replaced another",
@@ -16946,10 +17015,6 @@
       "what": "Shows the sign-up option for new users on the sign-in.",
       "example": "you turn it on and the form offers to create a new account."
     },
-    "saasAppsCli_showSocial": {
-      "what": "Shows the buttons to sign in with social networks.",
-      "example": "you turn it on and the social buttons appear below the form."
-    },
     "saasAppsCli_shortName": {
       "what": "The short name shown under the app icon on the phone, up to 12 characters. If you leave it empty it uses the one suggested from the company name.",
       "example": "\"My Example\" appears under the icon on the phone screen."
@@ -22827,6 +22892,70 @@
     "crl_screen": {
       "what": "Here SGN decides what the Model’s change-rules table and the preview shown before each change say. It is one version for every company; they only see the result.",
       "example": "You hide a line that only informs from the preview and add a note to remind whoever makes the change."
+    },
+    "legal_screen": {
+      "what": "Here SGN writes and publishes the Privacy notice and the Terms and conditions. They apply to every company. Each publication is a new version that is never changed.",
+      "example": "You paste the text the lawyer approved, check it in the preview and publish it; from then on the Login shows the link."
+    },
+    "legal_tabs": {
+      "what": "Switches between the Privacy notice and the Terms and conditions. The number is how many versions you have published of each.",
+      "example": "You are on “Privacy notice” and move to “Terms and conditions” to write the other text."
+    },
+    "legal_current": {
+      "what": "Which version of this document is published today, when and by whom. The link opens the page the public sees.",
+      "example": "Version 2, published on December 12."
+    },
+    "legal_title": {
+      "what": "The title shown at the top of the document.",
+      "example": "SGN Privacy notice"
+    },
+    "legal_body": {
+      "what": "The text of the document. It is written with simple formatting (titles with #, lists with -, **bold**); code cannot be inserted.",
+      "example": "A line “# Who we are” and below it the paragraph that explains it."
+    },
+    "legal_format": {
+      "what": "A short guide to writing titles, lists, bold text and links.",
+      "example": "For a link to the terms: [Terms](/Terminos.html)."
+    },
+    "legal_count": {
+      "what": "How many characters the text has and the maximum that fits.",
+      "example": "12,450 of 200,000 characters."
+    },
+    "legal_load": {
+      "what": "Puts the text of the current version in the editor so you edit from there.",
+      "example": "You want to fix a comma: you load the current one, fix it and publish it as a new version."
+    },
+    "legal_discard": {
+      "what": "Throws away what you wrote and goes back to the text of the current version.",
+      "example": "You pasted the wrong thing: you discard and start again."
+    },
+    "legal_previewBtn": {
+      "what": "Shows how the text will look on the public page, with the same converter it uses. It publishes nothing.",
+      "example": "You check that titles and lists look right before publishing."
+    },
+    "legal_publish": {
+      "what": "Publishes the text as a NEW version and asks for confirmation. It will not publish if the text still says “POR CONFIRMAR” or “por construir”. A published version cannot be changed or deleted.",
+      "example": "The lawyer approved the text: you publish it as version 1 and the Login shows the link."
+    },
+    "legal_preview": {
+      "what": "This is how the text will look on the public page.",
+      "example": "A title, two paragraphs and a list."
+    },
+    "legal_table": {
+      "what": "Every version that has been published, of both documents. None is changed or deleted; the current one is the newest of each document.",
+      "example": "Privacy notice v2 (current) and v1 (previous)."
+    },
+    "legal_rowView": {
+      "what": "Opens that version exactly as it was published.",
+      "example": "You see what version 1 said."
+    },
+    "legal_rowBase": {
+      "what": "Moves the text of that version into the editor so you start from there. It publishes nothing until you press “Publish”.",
+      "example": "You want to go back to an earlier text: you use it as a base and publish it as a new version."
+    },
+    "acctPrivacy": {
+      "what": "A short summary of what the system stores about you and the links to the Privacy notice and the Terms and conditions. It only appears once SGN has published those texts.",
+      "example": "You tap “Privacy notice” and the full text opens in another tab."
     },
     "crl_saasOnly": {
       "what": "This screen is SaaS-side only: companies do not see it.",

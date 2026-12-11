@@ -15206,6 +15206,10 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-training', apartadoId: 'tabla',
         columns: ['folio', 'client', 'module', 'topic', 'when', 'duration', 'modality', 'trainer', 'status', 'attendees', 'notes'],
     },
+    'textos-legales': {
+        screenItemId: 'saas-legal-texts', apartadoId: 'tabla',
+        columns: ['kind', 'version', 'title', 'chars', 'publishedAt', 'publishedBy'],
+    },
     'admin-nuestros-respaldos': {
         screenItemId: 'saas-backups', apartadoId: 'tabla',
         columns: ['colBackupFileName', 'colBackupScreen', 'colBackupType', 'colBackupRecordDate'],
@@ -26595,6 +26599,24 @@ db.exec(`
         updated_by TEXT NOT NULL DEFAULT ''
     );
     CREATE INDEX IF NOT EXISTS idx_change_rule_notes_rule ON change_rule_notes (rule_key, position, id);
+`);
+// Textos legales (Aviso de privacidad y Términos y condiciones; Daniel, 2026-12-11, «Sí a las recomendaciones»): los publica SGN desde su pantalla de SaaS y valen para TODAS las compañías. Cada publicación es una
+// VERSIÓN NUEVA que nunca se cambia ni se borra (los disparadores lo impiden): la vigente de cada tipo es la última publicada. El texto se guarda tal cual lo escribió SGN (formato mínimo) y se convierte a HTML
+// seguro al servirlo (legalDocs.js). El historial de cambios de la pantalla va en saas_table_changes (table_key 'textos-legales').
+db.exec(`
+    CREATE TABLE IF NOT EXISTS legal_documents (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind         TEXT NOT NULL CHECK (kind IN ('privacy', 'terms')),
+        lang         TEXT NOT NULL DEFAULT 'es',
+        version      INTEGER NOT NULL,
+        title        TEXT NOT NULL,
+        body         TEXT NOT NULL,
+        published_at TEXT NOT NULL DEFAULT (datetime('now')),
+        published_by TEXT NOT NULL DEFAULT '',
+        UNIQUE (kind, lang, version)
+    );
+    CREATE TRIGGER IF NOT EXISTS legal_documents_no_update BEFORE UPDATE ON legal_documents BEGIN SELECT RAISE(ABORT, 'legal_documents is append-only'); END;
+    CREATE TRIGGER IF NOT EXISTS legal_documents_no_delete BEFORE DELETE ON legal_documents BEGIN SELECT RAISE(ABORT, 'legal_documents is append-only'); END;
 `);
 db.exec('CREATE TABLE IF NOT EXISTS saas_support_rules (id INTEGER PRIMARY KEY CHECK (id = 1), updated_at TEXT, updated_by TEXT NOT NULL DEFAULT \'\')');
 {

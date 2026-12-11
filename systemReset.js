@@ -250,6 +250,7 @@ const TABLES = {
     saas_support_rules: { action: KEEP, group: 'saasTeam' }, // Soporte › Reglas de atención: las reglas de GEIPSA (una sola fila, valen para todos los clientes), son de GEIPSA y no de una empresa (2026-11-22)
     change_rule_overrides: { action: KEEP, group: 'saasTeam' }, // Reglas de cambio (Modelo vivo, decisión 2): los textos propios y las líneas ocultas que SGN dejó en la tabla de reglas; valen para todas las compañías (2026-12-10)
     change_rule_notes: { action: KEEP, group: 'saasTeam' }, // las «Notas de SGN» de cada regla de cambio (el historial va en saas_table_changes, que sí se borra)
+    legal_documents: { action: KEEP, group: 'saasTeam' }, // los textos legales (Aviso de privacidad y Términos) que SGN publicó: valen para todas las compañías y nunca se cambian ni se borran (el historial va en saas_table_changes)
     saas_personal_order: { action: KEEP, group: 'saasTeam' },
     saas_saved_layouts: { action: KEEP, group: 'saasTeam' },
     saas_saved_searches: { action: KEEP, group: 'saasTeam' },

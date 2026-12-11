@@ -236,11 +236,10 @@ function previewStyle(ed, p) {
 }
 function webPreview(ed) {
     const w = ed.work; const p = palette(ed);
-    const social = w.show.social ? '<div class="cli-social"><i></i><i></i><i></i></div>' : '';
     const glass = !!(w.style && w.style.glass);
     return `<div class="cli-browser${w.channels.web ? '' : ' cli-off'}" style="${esc(previewStyle(ed, p))}"><div class="cli-bar"><i></i><i></i><i></i><span class="cli-url">…/c/${esc(ed.config.slug)}</span></div>
         <div class="cli-web${glass ? ' cli-glass' : ''}"${glass ? ` style="background: ${backgroundCss(ed, p)}"` : ''}><div class="cli-brandside${w.background.diagonal ? ' cli-band' : ''}"${glass ? '' : ` style="background: ${backgroundCss(ed, p)}"`}>${markHtml(ed, 'lg')}<div class="cli-cname" data-el="name">${esc(fmtName(ed))}</div>${addsHtml(ed, 'name', p)}${w.texts.greeting ? `<div class="cli-greet" data-el="greet">${esc(fmtGreet(ed))}</div>${addsHtml(ed, 'greet', p)}` : ''}<div class="cli-greet-sub" data-el="sub">${esc(w.texts.welcome)}</div>${addsHtml(ed, 'sub', p)}</div>
-        <div class="cli-formside"><h5 data-el="title">${esc(w.texts.formTitle)}</h5>${addsHtml(ed, 'title', p)}<div class="cli-inp">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-inp">${esc(t('admin.saasCliPrevPassword'))}</div>${w.show.forgot ? `<div class="cli-lnk cli-forgot" data-el="forgot" style="color:${p.primary}">${esc(ed.work.texts.forgotText || t('admin.saasCliPrevForgot'))}</div>${addsHtml(ed, 'forgot', p)}` : ''}<div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${social}${w.show.register ? '<div class="cli-lnk cli-muted">+</div>' : ''}${w.show.language ? `<div class="cli-lnk cli-muted">${esc(t('admin.saasCliPrevLangs'))}</div>` : ''}${w.show.appLink ? '<div class="cli-lnk cli-muted">⬇ App</div>' : ''}</div></div></div>`;
+        <div class="cli-formside"><h5 data-el="title">${esc(w.texts.formTitle)}</h5>${addsHtml(ed, 'title', p)}<div class="cli-inp">${esc(t('admin.saasCliPrevUser'))}</div><div class="cli-inp">${esc(t('admin.saasCliPrevPassword'))}</div>${w.show.forgot ? `<div class="cli-lnk cli-forgot" data-el="forgot" style="color:${p.primary}">${esc(ed.work.texts.forgotText || t('admin.saasCliPrevForgot'))}</div>${addsHtml(ed, 'forgot', p)}` : ''}<div class="cli-btn" style="background:${p.button}">${esc(w.texts.formTitle)}</div>${w.show.register ? '<div class="cli-lnk cli-muted">+</div>' : ''}${w.show.language ? `<div class="cli-lnk cli-muted">${esc(t('admin.saasCliPrevLangs'))}</div>` : ''}${w.show.appLink ? '<div class="cli-lnk cli-muted">⬇ App</div>' : ''}</div></div></div>`;
 }
 function phoneWelcome(ed) {
     const w = ed.work; const p = palette(ed);
@@ -333,7 +332,7 @@ function renderStatus() {
 const TOGGLE_HELP = {
     'channels.web': 'saasAppsCli_useWeb', 'channels.app': 'saasAppsCli_useApp', 'background.diagonal': 'saasAppsCli_bgDiagonal', 'texts.greeting': 'saasAppsCli_greeting',
     'show.welcomeScreen': 'saasAppsCli_showWelcomeScreen', 'show.faceId': 'saasAppsCli_showFaceId', 'show.appLink': 'saasAppsCli_showAppLink', 'show.language': 'saasAppsCli_showLanguage',
-    'show.forgot': 'saasAppsCli_showForgot', 'show.register': 'saasAppsCli_showRegister', 'show.social': 'saasAppsCli_showSocial', 'style.glass': 'saasAppsCli_stGlass',
+    'show.forgot': 'saasAppsCli_showForgot', 'show.register': 'saasAppsCli_showRegister', 'style.glass': 'saasAppsCli_stGlass',
 };
 const COLOR_HELP = { 'brand.primary': 'saasAppsCli_colorPrimary', 'brand.button': 'saasAppsCli_colorButton', 'identity.iconColor': 'saasAppsCli_colorIcon', 'background.color1': 'saasAppsCli_bgColor1', 'background.color2': 'saasAppsCli_bgColor2', 'background.overlayColor': 'saasAppsCli_bgOverlayColor', 'style.cardBorderColor': 'saasAppsCli_stColorCardBorder', 'style.fieldBorderColor': 'saasAppsCli_stColorFieldBorder' };
 function toggleRow(path, label) { return `<label class="cli-row"><span>${esc(label)}</span><input type="checkbox" data-p="${path}" class="cli-tgl"${TOGGLE_HELP[path] ? ` data-help-key="${TOGGLE_HELP[path]}"` : ''}></label>`; }
@@ -483,7 +482,7 @@ function buildEditor() {
         <div class="cli-grp"><h4>${esc(t('admin.saasCliGrpTexts'))}</h4>${toggleRow('texts.greeting', t('admin.saasCliGreeting'))}
             <label class="cli-row"><span>${esc(t('admin.saasCliWelcome'))}</span><input type="text" class="cli-fld" data-p="texts.welcome" maxlength="80" data-help-key="saasAppsCli_welcome"></label>
             <label class="cli-row"><span>${esc(t('admin.saasCliFormTitle'))}</span><input type="text" class="cli-fld" data-p="texts.formTitle" maxlength="40" data-help-key="saasAppsCli_formTitle"></label></div>
-        <div class="cli-grp"><h4>${esc(t('main.maGrpShowBoth'))}</h4>${toggleRow('show.language', t('admin.saasCliShowLanguage'))}${toggleRow('show.forgot', t('admin.saasCliShowForgot'))}${toggleRow('show.register', t('admin.saasCliShowRegister'))}${toggleRow('show.social', t('admin.saasCliShowSocial'))}</div>
+        <div class="cli-grp"><h4>${esc(t('main.maGrpShowBoth'))}</h4>${toggleRow('show.language', t('admin.saasCliShowLanguage'))}${toggleRow('show.forgot', t('admin.saasCliShowForgot'))}${toggleRow('show.register', t('admin.saasCliShowRegister'))}</div>
         <div class="cli-grp" data-help-key="cliKey"><h4>${esc(t('admin.saasCliKey'))}</h4>
             <label class="cli-row"><span>${esc(t('admin.saasCliKey'))}</span><span class="cli-inline"><input type="text" class="cli-fld" id="cli-slug" maxlength="40" spellcheck="false" data-help-key="saasAppsCli_slug"><button type="button" class="btn btn-secondary sc-mini" id="cli-slug-save" data-help-key="saasAppsCli_slugSave">${esc(t('admin.saasCliKeySave'))}</button></span></label>
             <div class="cli-row"><span>${esc(t('admin.saasCliKeyAddress'))}</span><code class="cli-addr" id="cli-address"></code></div>

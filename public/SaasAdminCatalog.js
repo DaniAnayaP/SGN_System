@@ -182,6 +182,17 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Textos legales (Servicio a Cliente; Daniel, 2026-12-11, Pieza 1): SGN escribe y publica el Aviso de privacidad y los Términos y condiciones que valen para TODAS las compañías (Admin-TextosLegales.html,
+                // server.js /api/admin/legal-texts y las páginas públicas Privacidad.html / Terminos.html). Cada publicación es una versión nueva que no se cambia. Ver la pantalla = tener esta hoja; Publicar un texto = a0
+                // (server.js LEGAL_LEAVES): no cambiar el orden. Por defecto solo admin_saas. Las compañías no la ven: solo ven los enlaces del Login y de «Seguridad de mi cuenta».
+                itemId: 'saas-legal-texts', labelKey: 'menu.saasLegalTexts', href: 'Admin-TextosLegales.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Tipo', 'Versión', 'Título', 'Largo del texto', 'Publicado el', 'Publicado por'],
+                        ['Publicar un texto']),
+                ],
+            },
+            {
                 // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
                 // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
                 itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',

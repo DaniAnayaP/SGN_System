@@ -14048,3 +14048,35 @@ body.dark-mode .mx-removed, body.dark-mode .mx-ev-remove{ color: #f0a496; }
     .mx-subject-head{ min-width: 6.5rem; }
     .mx-chip button{ min-width: 2.75rem; min-height: 2.75rem; }
 }
+
+/* Textos legales (SaaS; Privacidad y términos, Pieza 1): el editor del Aviso de privacidad y de los Términos, su vista previa y la lista de versiones. */
+.lg-current{ margin: 0.4rem 0 0.9rem; padding: 0.6rem 0.9rem; border-radius: 0.6rem; font-size: 0.85rem; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-primary); }
+.lg-current-off{ color: var(--color-text-secondary); }
+.lg-current a{ margin-left: 0.5rem; white-space: nowrap; }
+.lg-editor{ display: flex; flex-direction: column; gap: 0.7rem; }
+.lg-field{ display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8rem; font-weight: 600; color: var(--color-text-primary); }
+.lg-input, .lg-textarea{ font: inherit; font-weight: 400; font-size: 0.9rem; width: 100%; padding: 0.55rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); color: var(--color-text-primary); }
+.lg-textarea{ min-height: 16rem; resize: vertical; line-height: 1.5; font-family: ui-monospace, SFMono-Regular, Consolas, 'Liberation Mono', monospace; font-size: 0.85rem; }
+.lg-input:focus, .lg-textarea:focus{ outline: 2px solid var(--color-accent); outline-offset: 1px; }
+.lg-format{ font-size: 0.8rem; color: var(--color-text-secondary); }
+.lg-format summary{ cursor: pointer; font-weight: 600; color: var(--color-text-primary); }
+.lg-format ul{ margin: 0.4rem 0 0 1.2rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.lg-meta{ display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; font-size: 0.78rem; color: var(--color-text-secondary); }
+.lg-warn{ color: #a8402f; font-weight: 600; }
+body.dark-mode .lg-warn{ color: #f0a496; }
+.lg-actions{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.lg-actions .btn:disabled{ opacity: 0.5; cursor: not-allowed; }
+.lg-preview{ margin-top: 1rem; padding: 1rem 1.2rem; border: 1px dashed var(--color-border); border-radius: 0.7rem; background: var(--color-surface); }
+.lg-preview h3{ margin: 0 0 0.6rem; font-size: 0.9rem; }
+.lg-preview-doc{ font-size: 0.9rem; line-height: 1.6; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.lg-preview-doc h2{ font-size: 1.15rem; margin: 1.1em 0 0.4em; }
+.lg-preview-doc h3{ font-size: 1rem; margin: 1em 0 0.3em; }
+.lg-preview-doc h4{ font-size: 0.92rem; margin: 0.9em 0 0.3em; }
+.lg-preview-doc p{ margin: 0.6em 0; }
+.lg-preview-doc ul, .lg-preview-doc ol{ margin: 0.6em 0; padding-left: 1.4rem; }
+.lg-preview-doc .lg-prev-title{ font-size: 1.3rem; margin-top: 0; }
+.lg-sub{ margin: 1.4rem 0 0.4rem; font-size: 0.95rem; }
+@media (max-width: 640px){
+    .lg-actions .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    .lg-textarea{ min-height: 12rem; }
+}

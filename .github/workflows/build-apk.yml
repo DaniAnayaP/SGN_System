@@ -40,6 +40,7 @@ on:
       - 'public/LayoutScene3D.js'
       - 'public/HelpMode.js'
       - 'public/HoverNames.js'
+      - 'public/legal-links.js'
       - 'public/SearchSyntax.js'
       - 'public/AssetSchedule.js'
       - 'public/vendor/three/**'

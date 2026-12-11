@@ -47,6 +47,8 @@
 .sgn-acct-events span{color:#6a5f7c;text-align:right;flex-shrink:0}
 .sgn-acct-ok{margin:0 0 10px;padding:8px 10px;border-radius:9px;background:#ddf2e8;color:#14603f;font-size:13px}
 .sgn-acct-foot{display:flex;justify-content:flex-end;margin-top:16px}
+.sgn-acct-priv-links{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 4px}
+.sgn-acct-priv-links a{color:#8d2f99;font-weight:600;font-size:13.5px}
 @media (max-width:480px){.sgn-acct-events li{flex-direction:column;gap:0}.sgn-acct-events span{text-align:left}.sgn-acct-foot .sgn-sess-btn{flex:1 1 100%}}
 @media (prefers-color-scheme:dark){
 .sgn-acct-sec{border-top-color:#42334f}
@@ -57,6 +59,7 @@
 .sgn-acct-key,.sgn-acct-codes li{background:#2d2338;color:#f0e8f6}
 .sgn-acct-events li{border-bottom-color:#33283f}
 .sgn-acct-ok{background:#173528;color:#6fd3a6}
+.sgn-acct-priv-links a{color:#d060dd}
 }`;
         const style = document.createElement('style');
         style.id = 'sgn-acct-style';
@@ -121,8 +124,8 @@
         dlg.textContent = '';
         header(dlg, 'acctTitle');
         dlg.appendChild(el('p', 'sgn-acct-muted', tr('acctLoading')));
-        let st; let ss;
-        try { [st, ss] = await Promise.all([api('GET', '/api/me/2fa'), api('GET', '/api/me/sessions')]); } catch { st = null; ss = null; }
+        let st; let ss; let legal = null; // «legal» = qué textos legales ya publicó SGN (si no contesta, el bloque «Privacidad» simplemente no sale)
+        try { [st, ss, legal] = await Promise.all([api('GET', '/api/me/2fa'), api('GET', '/api/me/sessions'), api('GET', '/api/public/legal').catch(() => null)]); } catch { st = null; ss = null; }
         if (!dlg.isConnected) return;
         dlg.textContent = '';
         header(dlg, 'acctTitle');
@@ -137,6 +140,8 @@
         dlg.appendChild(twoFactorSection(dlg, st.data));
         dlg.appendChild(sessionsSection(dlg, ss.data));
         dlg.appendChild(eventsSection(ss.data));
+        const priv = privacySection(legal);
+        if (priv) dlg.appendChild(priv);
         const foot = el('div', 'sgn-acct-foot');
         foot.appendChild(ui.button(tr('acctClose'), 'pri', close));
         dlg.appendChild(foot);
@@ -368,6 +373,24 @@
             list.appendChild(li);
         });
         sec.appendChild(list);
+        return sec;
+    }
+    // «Privacidad» (Privacidad y términos, Pieza 1; Daniel, 2026-12-11): un texto corto y verdadero de qué guarda el sistema y los enlaces al Aviso de privacidad y a los Términos y condiciones, SOLO de los textos que SGN ya
+    // publicó (GET /api/public/legal). Si no hay ninguno publicado (o no se pudo preguntar) el bloque no sale y el diálogo se ve igual que siempre.
+    function privacySection(legal) {
+        const status = legal && legal.ok ? legal.data : null;
+        if (!status || (!status.privacy && !status.terms)) return null;
+        const sec = withHelp(el('section', 'sgn-acct-sec'), 'acctPrivacy');
+        sec.appendChild(el('h5', null, tr('acctPrivTitle')));
+        sec.appendChild(el('p', 'sgn-acct-muted', tr('acctPrivText')));
+        const links = el('div', 'sgn-acct-priv-links');
+        [['privacy', '/Privacidad.html', 'acctPrivLinkPrivacy'], ['terms', '/Terminos.html', 'acctPrivLinkTerms']].forEach(([kind, page, key]) => {
+            if (!status[kind]) return;
+            const link = el('a', null, tr(key));
+            link.href = ui.apiUrl(page); link.target = '_blank'; link.rel = 'noopener noreferrer';
+            links.appendChild(link);
+        });
+        sec.appendChild(links);
         return sec;
     }
 

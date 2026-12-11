@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Términos y condiciones · SGN</title>
+    <link rel="icon" href="icons/icon-512.png">
+    <link rel="stylesheet" href="LegalPublic.css">
+</head>
+<body data-kind="terms">
+    <!-- Página pública (sin sesión, sin menú): los Términos y condiciones que SGN publicó en «Textos legales». Todo lo que se ve sale de GET /api/public/legal/terms; sin texto publicado dice «en preparación». Ver LegalPublic.js. -->
+    <header class="lp-top">
+        <a class="lp-brand" href="/" id="lp-home">SGN</a>
+        <div class="lp-tools">
+            <button type="button" class="lp-btn" id="lp-lang" aria-label="English">EN</button>
+            <button type="button" class="lp-btn" id="lp-print" hidden>Imprimir</button>
+        </div>
+    </header>
+
+    <main class="lp-main" id="lp-main">
+        <p class="lp-state" id="lp-state" role="status">Cargando…</p>
+        <article class="lp-doc" id="lp-doc" hidden>
+            <h1 id="lp-title"></h1>
+            <p class="lp-meta" id="lp-meta"></p>
+            <p class="lp-note" id="lp-note" hidden></p>
+            <nav class="lp-toc" id="lp-toc" aria-labelledby="lp-toc-title" hidden>
+                <h2 id="lp-toc-title">Contenido</h2>
+                <ol id="lp-toc-list"></ol>
+            </nav>
+            <div class="lp-body" id="lp-body"></div>
+        </article>
+    </main>
+
+    <footer class="lp-foot">
+        <a href="/Privacidad.html" id="lp-other" hidden>Aviso de privacidad</a>
+        <a href="/" id="lp-back">Volver al inicio de sesión</a>
+    </footer>
+
+    <script src="LegalPublic.js" defer></script>
+</body>
+</html>

@@ -3141,6 +3141,68 @@ app.put('/api/admin/change-rules', requireAuth, requireAdmin, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ ...changeRulesAdmin.editorPayload(impactDb, true), changes: result.changes });
 });
+// Textos legales (Aviso de privacidad y Términos y condiciones; Daniel, 2026-12-11, «Sí a las recomendaciones», Pieza 1). Los escribe y publica SGN desde su pantalla de SaaS y valen para TODAS las compañías; cada publicación
+// es una versión nueva que nunca se cambia (ver legalDocs.js y la tabla legal_documents). Ver la pantalla = tener cualquier acceso de «Textos legales» en el árbol de Equipo SaaS; publicar = «Publicar un texto» (tabla::a0).
+// Por defecto solo admin_saas. Las rutas PÚBLICAS (sin sesión) solo dicen qué hay publicado y entregan el texto ya convertido a HTML seguro: sin texto publicado no hay nada que mostrar (404) y nada cambia para nadie.
+const legalDocs = require('./legalDocs');
+const LEGAL_ITEM = 'saas-legal-texts';
+const LEGAL_LEAVES = { publish: 'tabla::a0' }; // «Publicar un texto» es el botón 0 de la tabla (SaasAdminCatalog.js)
+const legalHasScreen = (req) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === LEGAL_ITEM);
+const legalCanPublish = (req) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), LEGAL_ITEM, LEGAL_LEAVES.publish);
+const LEGAL_KIND_LABELS_ES = { privacy: 'Aviso de privacidad', terms: 'Términos y condiciones' };
+const LEGAL_ERRORS = {
+    KIND: 'Ese tipo de documento no existe.', BODY_TYPE: 'La petición no es válida.', TITLE_EMPTY: 'Escribe el título del documento.', TITLE_LONG: 'El título es demasiado largo.', CHARS: 'El texto trae caracteres que no se pueden guardar.',
+    BODY_EMPTY: 'El texto está vacío o es muy corto para publicarse.', BODY_LONG: 'El texto es demasiado largo.', CONFIRM: 'Falta confirmar la publicación.',
+    PLACEHOLDERS: 'El texto todavía dice «POR CONFIRMAR» o «por construir»: complétalo antes de publicar.', NO_CHANGE: 'El texto es igual al que ya está publicado.',
+};
+const publicLegalLimiter = rateLimit({ windowMs: 60 * 1000, max: 240, standardHeaders: true, legacyHeaders: false, message: { message: 'Too many requests.' } });
+app.get('/api/public/legal', publicLegalLimiter, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json(legalDocs.status(impactDb));
+});
+app.get('/api/public/legal/:kind', publicLegalLimiter, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const doc = legalDocs.KINDS.includes(req.params.kind) ? legalDocs.publicDocument(impactDb, req.params.kind) : null;
+    if (!doc) return res.status(404).json({ code: 'NOT_PUBLISHED', message: 'Este documento está en preparación.' });
+    res.json(doc);
+});
+const legalVersionsOf = () => Object.fromEntries(legalDocs.KINDS.map((kind) => [kind, legalDocs.versions(impactDb, kind)]));
+app.get('/api/admin/legal-texts', requireAuth, requireAdmin, (req, res) => {
+    if (!legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
+    res.set('Cache-Control', 'no-store');
+    res.json({ canPublish: legalCanPublish(req), limits: { maxTitle: legalDocs.MAX_TITLE, maxBody: legalDocs.MAX_BODY }, versions: legalVersionsOf() });
+});
+app.get('/api/admin/legal-texts/:id', requireAuth, requireAdmin, (req, res) => {
+    if (!legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
+    const found = /^\d{1,9}$/.test(req.params.id) ? legalDocs.versionText(impactDb, Number(req.params.id)) : null;
+    if (!found) return res.status(404).json({ message: 'Esa versión no existe.' });
+    res.set('Cache-Control', 'no-store');
+    res.json(found);
+});
+// La vista previa la arma el servidor con el mismo convertidor que usará la página pública: lo que SGN ve aquí es lo que saldrá.
+app.post('/api/admin/legal-texts/preview', requireAuth, requireAdmin, (req, res) => {
+    if (!legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
+    const body = req.body && req.body.body;
+    if (typeof body !== 'string') return res.status(400).json({ code: 'BODY_TYPE', message: LEGAL_ERRORS.BODY_TYPE });
+    if (body.length > legalDocs.MAX_BODY) return res.status(400).json({ code: 'BODY_LONG', detail: String(legalDocs.MAX_BODY), message: LEGAL_ERRORS.BODY_LONG });
+    const rendered = legalDocs.renderBody(body);
+    const pending = legalDocs.placeholderLines(String((req.body && req.body.title) || ''), body);
+    res.set('Cache-Control', 'no-store');
+    res.json({ html: rendered.html, headings: rendered.headings, chars: rendered.chars, pendingLines: pending.slice(0, 5), pendingCount: pending.length });
+});
+app.post('/api/admin/legal-texts/publish', requireAuth, requireAdmin, (req, res) => {
+    if (!legalCanPublish(req)) return res.status(403).json({ message: 'No tienes permiso para publicar los Textos legales.' });
+    const input = req.body || {};
+    if (input.confirm !== true) return res.status(400).json({ code: 'CONFIRM', message: LEGAL_ERRORS.CONFIRM });
+    const result = legalDocs.publish(impactDb, { kind: input.kind, title: input.title, body: input.body, by: changedByLabel(req) });
+    if (result.error) return res.status(result.conflict ? 409 : 400).json({ code: result.code, detail: result.detail, message: LEGAL_ERRORS[result.code] || 'No se pudo publicar.' });
+    const { row, previous } = result;
+    const label = `${LEGAL_KIND_LABELS_ES[row.kind]} · versión ${row.version}`;
+    // un solo renglón por publicación (el historial de un registro nuevo dice «Registro creado»): quién, cuándo y qué versión; el título y el largo están en la tabla de versiones
+    logSaasChange(req, 'textos-legales', row.id, label, 'main.legalFieldVersion', previous == null ? '' : `v${previous}`, `v${row.version}`, 'create');
+    res.set('Cache-Control', 'no-store');
+    res.json({ published: { id: row.id, kind: row.kind, version: row.version, title: row.title }, versions: legalVersionsOf() });
+});
 // Aceptar un pendiente MENOR con una nota («Pendiente aceptado») o deshacerlo (pieza 2, Liberar). Lo hace quien puede finalizar la implementación (administrador de la compañía o quien tenga «Finalizar implementación»); SaaS lo hace desde su pantalla.
 function implModelAcceptApply(req, res, clientId, kind, rule, note, side) {
     const by = changedByLabel(req);
@@ -6119,7 +6181,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio'];
+const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales'];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6128,6 +6190,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (!SAAS_TABLE_CHANGES_KEYS.includes(req.params.tableKey)) return res.status(404).json({ message: 'Unknown table.' });
     // el historial de las Reglas de cambio solo lo lee quien ve esa pantalla (no cualquiera del equipo SaaS)
     if (req.params.tableKey === changeRulesAdmin.TABLE_KEY && !changeRulesCan(req, 'controles::a0')) return res.status(403).json({ message: 'No tienes acceso a las Reglas de cambio.' });
+    // el historial de los Textos legales solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === 'textos-legales' && !legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
     res.json({ changes: getSaasTableChanges(req.params.tableKey, req.query.recordId) });
 });
 

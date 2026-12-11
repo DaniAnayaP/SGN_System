@@ -202,29 +202,43 @@ margin: -15px 0 15px;
     display: flex;
     justify-content: center;
 }
-.social-icons a.google:hover{
-    transform: scale(1.2);
-    background: #db4437 ;
-    color: #fff;
-    border-color: #db4437;
+/* (Privacidad y términos, 2026-12-11: los botones decorativos de Google, Facebook, GitHub, LinkedIn y Slack ya no existen; en esta fila solo queda el botón de la app.) */
+.legal-links{
+    position: fixed;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    z-index: 4;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 6px 10px;
+    max-width: calc(100vw - 24px);
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(0, 0, 0, 0.08);
+    font-size: 12px;
+    line-height: 1.4;
 }
-.social-icons a.facebook:hover{
-    transform: scale(1.2);
-    background: #1877f2;
-    color: #fff;
-    border-color: #1877f2;
+.legal-links[hidden],
+.legal-links a[hidden],
+.legal-links .legal-sep[hidden]{
+    display: none;
 }
-.social-icons a.github:hover{
-    transform: scale(1.2);
-    background: #333;
-    color: #fff;
-    border-color: #333;
+.legal-links a{
+    color: #2c3a9e;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    font-weight: 500;
 }
-.social-icons a.linkedin:hover{
-    transform: scale(1.2);
-    background: #0a66c2;
-    color: #fff;
-    border-color: #0a66c2;
+.legal-links a:hover,
+.legal-links a:focus-visible{
+    color: #1b2570;
+}
+.legal-links .legal-sep{
+    color: #6b6f85;
 }
 
 .social-icons a{
