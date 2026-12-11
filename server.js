@@ -177,6 +177,7 @@ const {
     deleteUnitType,
     listFleetUnits,
     getFleetUnitById,
+    getFleetUnitByEcoId,
     createFleetUnit,
     FLEET_UNIT_PATCHABLE_FIELDS,
     updateFleetUnit,
