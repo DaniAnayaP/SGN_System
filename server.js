@@ -14234,7 +14234,39 @@ function mapFuelRecord(row, pendingByRecord, companyName) {
     };
 }
 
-app.get('/api/business/fuel-records', requireAuth, (req, res) => {
+// ---- Guardias de pantalla de Activos, Calibración, Mantenimiento, Layout, Flota y Combustible, Capacidad, Cotizaciones y Traslados (revisión de seguridad 2026-12-11, bloque S4a) ----
+// Estas rutas solo pedían estar dentro de la sesión del cliente: cualquier persona del cliente, aunque su árbol no le diera la pantalla, podía LEER sus datos (listas, fotos, el archivo del certificado, el Layout) y sus escrituras
+// llegaban hasta el manejador, que las rechaza por columna pero después de buscar el registro (y dejando avisos de «acceso denegado» falsos para el jefe). Cada ruta pide ahora la pantalla que la usa en el front: la misma decisión
+// del candado del menú (su hoja, cualquier hoja que cuelgue de ella o el área completa; las hojas «Visión APP» valen como la Web), y basta CUALQUIERA de las pantallas listadas. Pasan siempre la administración del cliente y las
+// cuentas sin cliente. El guardia solo AGREGA un corte antes del manejador: sus comprobaciones por columna, por dueño del registro y por estado siguen igual. Mismos modos que las demás lecturas (READ_GUARDS=log|off).
+// SIN guardia a propósito (no dependen de la hoja de una pantalla): level-layout/* y level-color-requests/* (los decide el permiso «Personalizar/Autorizar» y el organigrama, dentro del manejador), layout-targets/usuario (ya filtra
+// por «Personalizar»), layout/site-center (lo piden el Layout y los QR's de Operaciones: solo el sitio y el nombre de su centro), asset-authorizations/:id/approve|reject (las decide quien puede autorizar O a quien se le escaló la
+// solicitud: el jefe directo puede no tener ninguna hoja) y evidence-upload* (el permiso es el de la columna de la tabla que viene en la petición).
+const S4A = {
+    registroCombustible: requireScreenRead(['registro-combustible']),
+    cargaCombustible: requireScreenRead(['carga-combustible']),
+    unidades: requireScreenRead(['nuestras-unidades']),
+    unidadesLista: requireScreenRead(['nuestras-unidades', 'carga-combustible']), // la lista de unidades también es el selector de Carga Combustible
+    tiposUnidad: requireScreenRead(['tipos-unidad']),
+    tiposUnidadLista: requireScreenRead(['tipos-unidad', 'nuestras-unidades', 'nuestras-cotizaciones', 'nuestros-traslados']), // y la lista de tipos es el selector de Nuestras Unidades, de Cotizaciones y de Traslados (Web y App)
+    cotizaciones: requireScreenRead(['nuestras-cotizaciones']),
+    cotizacionesActivas: requireScreenRead(['nuestros-traslados', 'nuestras-cotizaciones']), // las cotizaciones activas son el selector de Nuestros Traslados
+    traslados: requireScreenRead(['nuestros-traslados']),
+    layout: requireScreenRead(['layout']),
+    layoutLectura: requireScreenRead(['layout', 'habilitacion-codigos']), // Habilitación de Códigos (TI) lee el Layout de cada centro para armar los lugares
+    modeloFotos: requireScreenRead(['activos-modelos']), // los modelos comparten pantalla con los Tipos (Catálogos > Activos Fijos)
+    modeloFotoVer: requireScreenRead(['layout', 'activos-modelos']), // la foto del modelo se ve en el catálogo y en el Layout (croquis y 3D, Web y App)
+    altaActivos: requireScreenRead(['alta-activos', 'gestion-activos']), // Gestión > Activos muestra la tabla de Alta Activos
+    actividadesActivos: requireScreenRead(['actividades-activos']),
+    calibraciones: requireScreenRead(['calibraciones']),
+    mttoPreventivo: requireScreenRead(['mtto-preventivo']),
+    mttoCorrectivo: requireScreenRead(['mtto-correctivo']),
+    capacidad: requireScreenRead(['capacidad-almacenamiento']),
+};
+// Las fotos de mantenimiento son de una pantalla u otra según el tipo de la ruta: «run» = Mtto. Preventivo, «fault» = Mtto. Correctivo. Un tipo raro pasa y el manejador contesta 400.
+S4A.mttoFotos = (req, res, next) => (req.params.kind === 'run' ? S4A.mttoPreventivo : req.params.kind === 'fault' ? S4A.mttoCorrectivo : (rq, rs, go) => go())(req, res, next);
+
+app.get('/api/business/fuel-records', requireAuth, S4A.registroCombustible, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, 'registro-combustible');
     const client = getClientById(req.user.clientId);
@@ -14276,7 +14308,7 @@ app.post('/api/business/fuel-records', requireAuth, (req, res) => {
     res.status(201).json({ record: mapFuelRecord(record, null, client?.company_name) });
 });
 
-app.patch('/api/business/fuel-records/:id', requireAuth, (req, res) => {
+app.patch('/api/business/fuel-records/:id', requireAuth, S4A.registroCombustible, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getFuelRecordById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Fuel record not found.' });
@@ -14299,7 +14331,7 @@ app.patch('/api/business/fuel-records/:id', requireAuth, (req, res) => {
     res.json({ record: mapFuelRecord(record, null, client?.company_name), pendingFields, rejectedFields });
 });
 
-app.delete('/api/business/fuel-records/:id', requireAuth, (req, res) => {
+app.delete('/api/business/fuel-records/:id', requireAuth, S4A.registroCombustible, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getFuelRecordById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Fuel record not found.' });
@@ -14355,7 +14387,7 @@ function mapFuelLoadingRecord(row, pendingByRecord, companyName) {
     };
 }
 
-app.get('/api/business/fuel-loading-records', requireAuth, (req, res) => {
+app.get('/api/business/fuel-loading-records', requireAuth, S4A.cargaCombustible, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, 'carga-combustible');
     const client = getClientById(req.user.clientId);
@@ -14380,7 +14412,7 @@ app.post('/api/business/fuel-loading-records', requireAuth, (req, res) => {
     res.status(201).json({ record: mapFuelLoadingRecord(record, null, client?.company_name) });
 });
 
-app.patch('/api/business/fuel-loading-records/:id', requireAuth, (req, res) => {
+app.patch('/api/business/fuel-loading-records/:id', requireAuth, S4A.cargaCombustible, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getFuelLoadingRecordById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Fuel loading record not found.' });
@@ -14397,7 +14429,7 @@ app.patch('/api/business/fuel-loading-records/:id', requireAuth, (req, res) => {
     res.json({ record: mapFuelLoadingRecord(record, null, client?.company_name), pendingFields, rejectedFields, conflictFields });
 });
 
-app.delete('/api/business/fuel-loading-records/:id', requireAuth, (req, res) => {
+app.delete('/api/business/fuel-loading-records/:id', requireAuth, S4A.cargaCombustible, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getFuelLoadingRecordById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Fuel loading record not found.' });
@@ -14446,7 +14478,7 @@ function mapUnitTypeRecord(row, pendingByRecord, companyName) {
     };
 }
 
-app.get('/api/business/unit-types', requireAuth, (req, res) => {
+app.get('/api/business/unit-types', requireAuth, S4A.tiposUnidadLista, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, 'tipos-unidad');
     const client = getClientById(req.user.clientId);
@@ -14468,7 +14500,7 @@ app.post('/api/business/unit-types', requireAuth, (req, res) => {
     res.status(201).json({ unitType: mapUnitTypeRecord(unitType, null, client?.company_name) });
 });
 
-app.patch('/api/business/unit-types/:id', requireAuth, (req, res) => {
+app.patch('/api/business/unit-types/:id', requireAuth, S4A.tiposUnidad, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getUnitTypeById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Unit type not found.' });
@@ -14479,7 +14511,7 @@ app.patch('/api/business/unit-types/:id', requireAuth, (req, res) => {
     res.json({ unitType: mapUnitTypeRecord(unitType, null, client?.company_name), pendingFields, rejectedFields, conflictFields });
 });
 
-app.delete('/api/business/unit-types/:id', requireAuth, (req, res) => {
+app.delete('/api/business/unit-types/:id', requireAuth, S4A.tiposUnidad, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getUnitTypeById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Unit type not found.' });
@@ -14535,7 +14567,7 @@ function mapFleetUnitRecord(row, pendingByRecord, companyName) {
     };
 }
 
-app.get('/api/business/fleet-units', requireAuth, (req, res) => {
+app.get('/api/business/fleet-units', requireAuth, S4A.unidadesLista, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, 'nuestras-unidades');
     const client = getClientById(req.user.clientId);
@@ -14557,7 +14589,7 @@ app.post('/api/business/fleet-units', requireAuth, (req, res) => {
     res.status(201).json({ fleetUnit: mapFleetUnitRecord(fleetUnit, null, client?.company_name) });
 });
 
-app.patch('/api/business/fleet-units/:id', requireAuth, (req, res) => {
+app.patch('/api/business/fleet-units/:id', requireAuth, S4A.unidades, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getFleetUnitById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Fleet unit not found.' });
@@ -14574,7 +14606,7 @@ app.patch('/api/business/fleet-units/:id', requireAuth, (req, res) => {
     res.json({ fleetUnit: mapFleetUnitRecord(fleetUnit, null, client?.company_name), pendingFields, rejectedFields, conflictFields });
 });
 
-app.delete('/api/business/fleet-units/:id', requireAuth, (req, res) => {
+app.delete('/api/business/fleet-units/:id', requireAuth, S4A.unidades, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getFleetUnitById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Fleet unit not found.' });
@@ -15496,7 +15528,7 @@ function layoutRowForRequest(req, res) {
     if (!row) { res.status(404).json({ message: 'Todavía no hay un Layout guardado.' }); return null; }
     return row;
 }
-app.get('/api/business/layout', requireAuth, (req, res) => {
+app.get('/api/business/layout', requireAuth, S4A.layoutLectura, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const center = layoutCenter(req);
     if (center.error) return res.status(center.error.status).json(center.error.body);
@@ -15647,7 +15679,7 @@ app.post('/api/business/layout/locator-code', requireAuth, requireCostCenter, (r
     res.status(existing ? 200 : 201).json({ locator: locatorCodeInfo(rel) });
 });
 
-app.get('/api/business/layout/plan-image', requireAuth, (req, res) => {
+app.get('/api/business/layout/plan-image', requireAuth, S4A.layout, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const center = layoutCenter(req);
     if (center.error) return res.status(center.error.status).json(center.error.body);
@@ -15680,7 +15712,7 @@ function locatorsWithCodeRemoved(clientId, isTestAccount, centerId, prevLayout, 
     return out;
 }
 
-app.put('/api/business/layout', requireAuth, requireCostCenter, (req, res) => {
+app.put('/api/business/layout', requireAuth, S4A.layout, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const body = req.body || {};
     const checked = LayoutCalc.sanitizeLayout(body.layout);
@@ -18130,7 +18162,7 @@ app.delete('/api/business/safety-checks/:id', requireAuth, (req, res) => {
     res.json({ ok: true });
 });
 // Solo las últimas revisiones de cada elemento de Seguridad: la pantalla del Layout las vuelve a pedir de vez en cuando para no quedarse con datos viejos mientras está abierta (las revisiones llegan por el QR, sin sesión).
-app.get('/api/business/layout/safety-last', requireAuth, (req, res) => {
+app.get('/api/business/layout/safety-last', requireAuth, S4A.layout, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const row = layoutRowForRequest(req, res);
     if (!row) return;
@@ -21330,7 +21362,7 @@ function logAssetModelPhoto(req, model, text, meta = {}) {
 function logAssetModelLookChange(req, model, from, to) {
     logTableChange({ clientId: req.user.clientId, tableKey: 'activos-modelos', recordId: model.id, recordLabel: `#${model.id}`, action: 'update', fieldKey: 'main.colActModApariencia', oldValue: ASSET_LOOK_LABELS[from || ''] || from || '', newValue: ASSET_LOOK_LABELS[to || ''] || to || '', changedBy: changedByLabel(req) });
 }
-app.put('/api/business/asset-models/:id/photos/:face', requireAuth, assetModelPhotoRaw, (req, res) => {
+app.put('/api/business/asset-models/:id/photos/:face', requireAuth, S4A.modeloFotos, assetModelPhotoRaw, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const face = String(req.params.face || '');
     if (!ASSET_MODEL_FACES.includes(face)) return res.status(400).json({ message: 'Esa cara no existe: frente, atrás, izquierda, derecha, arriba o abajo.', code: 'FACE' });
@@ -21357,7 +21389,7 @@ app.put('/api/business/asset-models/:id/photos/:face', requireAuth, assetModelPh
     }
     res.json({ category: assetModelResponse(req, model), photo: { face, ver: meta.ver, w: meta.width, h: meta.height, alpha: !!meta.hasAlpha }, autoLook });
 });
-app.delete('/api/business/asset-models/:id/photos/:face', requireAuth, (req, res) => {
+app.delete('/api/business/asset-models/:id/photos/:face', requireAuth, S4A.modeloFotos, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const face = String(req.params.face || '');
     if (!ASSET_MODEL_FACES.includes(face)) return res.status(400).json({ message: 'Esa cara no existe.', code: 'FACE' });
@@ -21376,7 +21408,7 @@ app.delete('/api/business/asset-models/:id/photos/:face', requireAuth, (req, res
     res.json({ category: assetModelResponse(req, model), resetLook });
 });
 // La foto misma (para el 3D, el croquis y la ventana de fotos). ?v= es la versión: cambia al reemplazarla, así la copia guardada por el navegador nunca queda vieja.
-app.get('/api/business/asset-models/:id/photos/:face', requireAuth, (req, res) => {
+app.get('/api/business/asset-models/:id/photos/:face', requireAuth, S4A.modeloFotoVer, (req, res) => {
     if (!req.user.clientId) return res.status(404).end();
     const face = String(req.params.face || '');
     if (!ASSET_MODEL_FACES.includes(face)) return res.status(404).end();
@@ -23825,12 +23857,12 @@ function assetAlertColumns(clientId, isTest, assets) {
 }
 
 // Las columnas de criterios de las tablas de activos (se piden antes de que la tabla arme sus columnas).
-app.get('/api/business/asset-criteria-columns', requireAuth, (req, res) => {
+app.get('/api/business/asset-criteria-columns', requireAuth, S4A.altaActivos, (req, res) => {
     if (!req.user.clientId) return res.json({ criteria: [] });
     res.set('Cache-Control', 'no-store');
     res.json({ criteria: assetCriteriaColumns(fixedAssetContext(req)) });
 });
-app.get('/api/business/asset-alerts', requireAuth, (req, res) => {
+app.get('/api/business/asset-alerts', requireAuth, S4A.altaActivos, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const assetId = intOf(req.query.assetId);
@@ -23842,7 +23874,7 @@ app.get('/api/business/asset-alerts', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ assetId, assetCode: fixedAssetCodeOf(asset), active: all.filter((e) => !e.endedAt), history: all.filter((e) => e.endedAt), canAck: !!req.user.isClientAdmin || canCreateColumn(getUserEffectiveGrants(req.user.sub), FIXED_ASSET_TABLE_KEY, 'colActAlertas') });
 });
-app.post('/api/business/asset-alerts/:id/ack', requireAuth, (req, res) => {
+app.post('/api/business/asset-alerts/:id/ack', requireAuth, S4A.altaActivos, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const ep = getAssetAlertEpisode(intOf(req.params.id), clientId, isTestAccount);
@@ -23851,7 +23883,7 @@ app.post('/api/business/asset-alerts/:id/ack', requireAuth, (req, res) => {
     ackAssetAlertEpisode(ep.id, changedByLabel(req), req.user.sub);
     res.json({ alert: assetAlertDto(getAssetAlertEpisode(ep.id, clientId, isTestAccount), getFixedAssetById(ep.asset_id, clientId, isTestAccount)) });
 });
-app.get('/api/business/asset-activity', requireAuth, (req, res) => {
+app.get('/api/business/asset-activity', requireAuth, S4A.altaActivos, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const asset = getFixedAssetById(intOf(req.query.assetId), clientId, isTestAccount);
@@ -23917,7 +23949,7 @@ function activityReadSchedule(asset, readCrit, env) {
     const rule = lim && lim.schedule;
     return rule && (rule.mode === 'hours' || rule.mode === 'open') ? rule : null;
 }
-app.get('/api/business/asset-activities', requireAuth, (req, res) => {
+app.get('/api/business/asset-activities', requireAuth, S4A.actividadesActivos, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId } = req.user;
     const sinceSql = isoToSqlUtc(req.query.since);
@@ -23952,7 +23984,7 @@ app.get('/api/business/asset-activities', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ since: new Date(Date.parse(req.query.since)).toISOString(), until: new Date(Date.parse(req.query.until)).toISOString(), items, assets, hasOlder: hasTemperatureActivityBefore(clientId, sinceSql), truncated: rows.length >= ACTIVIDADES_MAX_ROWS });
 });
-app.get('/api/business/asset-activities/:id', requireAuth, (req, res) => {
+app.get('/api/business/asset-activities/:id', requireAuth, S4A.actividadesActivos, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId } = req.user;
     const id = intOf(req.params.id);
@@ -24266,7 +24298,7 @@ function layoutFixedAssetsFor(req, layoutRow, centerId) {
         };
     });
 }
-app.get('/api/business/fixed-assets', requireAuth, (req, res) => {
+app.get('/api/business/fixed-assets', requireAuth, S4A.altaActivos, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -24353,7 +24385,7 @@ app.post('/api/business/fixed-assets', requireAuth, requireCostCenter, (req, res
     const client = getClientById(clientId);
     res.status(201).json({ asset: mapFixedAsset(reconciled.row, ctx, client?.company_name, null), awaitingAuth: reconciled.awaiting });
 });
-app.patch('/api/business/fixed-assets/:id', requireAuth, requireCostCenter, (req, res) => {
+app.patch('/api/business/fixed-assets/:id', requireAuth, S4A.altaActivos, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getFixedAssetById(intOf(req.params.id), clientId, isTestAccount);
@@ -24446,7 +24478,7 @@ app.patch('/api/business/fixed-assets/:id', requireAuth, requireCostCenter, (req
     res.json({ asset: mapFixedAsset(row, ctx, client?.company_name, null), pendingFields, rejectedFields, conflictFields, movedToGestion, awaitingAuth });
 });
 // Desactivar (o volver a activar): los activos nunca se eliminan. Pide la hoja «Autorización para Desactivar».
-app.post('/api/business/fixed-assets/:id/status', requireAuth, requireCostCenter, (req, res) => {
+app.post('/api/business/fixed-assets/:id/status', requireAuth, S4A.altaActivos, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getFixedAssetById(intOf(req.params.id), clientId, isTestAccount);
@@ -24702,7 +24734,7 @@ const calibrationSanitizers = { result: (v) => CALIBRATION_RESULT_LABELS[v] || S
 const calibrationDuplicate = (clientId, isTest, assetId, certificate, exceptId) => listAssetCalibrations(clientId, isTest)
     .some((r) => r.asset_id === assetId && r.id !== exceptId && String(r.certificate_number).toLowerCase() === String(certificate).toLowerCase());
 
-app.get('/api/business/calibrations', requireAuth, (req, res) => {
+app.get('/api/business/calibrations', requireAuth, S4A.calibraciones, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -24765,7 +24797,7 @@ app.post('/api/business/calibrations', requireAuth, requireCostCenter, (req, res
     const fresh = calibrationContext(req);
     res.status(201).json({ calibration: mapCalibration(row, fresh, calibrationToday(req), counts, null, getClientById(clientId)?.company_name) });
 });
-app.patch('/api/business/calibrations/:id', requireAuth, requireCostCenter, (req, res) => {
+app.patch('/api/business/calibrations/:id', requireAuth, S4A.calibraciones, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getAssetCalibrationById(intOf(req.params.id), clientId, isTestAccount);
@@ -24790,7 +24822,7 @@ app.patch('/api/business/calibrations/:id', requireAuth, requireCostCenter, (req
     res.json({ calibration: mapCalibration(row, ctx, calibrationToday(req), counts, null, getClientById(clientId)?.company_name), pendingFields, rejectedFields, conflictFields });
 });
 // El archivo del certificado (foto o PDF). La primera vez lo sube quien registra (botón de crear); cambiar uno ya subido pide «Modificar» en la columna Certificado.
-app.put('/api/business/calibrations/:id/file', requireAuth, calibrationFileRaw, (req, res) => {
+app.put('/api/business/calibrations/:id/file', requireAuth, S4A.calibraciones, calibrationFileRaw, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getAssetCalibrationById(intOf(req.params.id), clientId, isTestAccount);
@@ -24809,7 +24841,7 @@ app.put('/api/business/calibrations/:id/file', requireAuth, calibrationFileRaw, 
     logTableChange({ clientId, tableKey: CALIBRATION_TABLE_KEY, recordId: existing.id, recordLabel: `${asset ? fixedAssetCodeOf(asset) : existing.asset_id} · ${existing.certificate_number}`, action: 'update', fieldKey: 'main.colCalArchivo', oldValue: existing.has_file ? '[archivo]' : '', newValue: '[archivo]', changedBy: changedByLabel(req) });
     res.json({ file: { name, mime, size: data.length } });
 });
-app.get('/api/business/calibrations/:id/file', requireAuth, (req, res) => {
+app.get('/api/business/calibrations/:id/file', requireAuth, S4A.calibraciones, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const file = getAssetCalibrationFile(intOf(req.params.id), req.user.clientId, req.user.isTestAccount);
     if (!file) return res.status(404).json({ message: 'Este certificado no tiene archivo.' });
@@ -24961,7 +24993,7 @@ const maintProgramSanitizers = { responsibleUserId: (v) => (Number(v) ? '' : 'Pr
 const maintFaultSanitizers = { priority: (v) => MAINT_PRIORITY_LABELS[v] || String(v), outOfService: (v) => (Number(v) ? 'Sí' : 'No') };
 
 // ---- Preventivo
-app.get('/api/business/maintenance/programs', requireAuth, (req, res) => {
+app.get('/api/business/maintenance/programs', requireAuth, S4A.mttoPreventivo, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -25011,7 +25043,7 @@ app.post('/api/business/maintenance/programs', requireAuth, requireCostCenter, (
     const fresh = maintenanceContext(req);
     res.status(201).json({ program: mapProgram(row, fresh, calibrationToday(req), latestMaintenanceRunMap(clientId), maintenanceRunCountMap(clientId), null, getClientById(clientId)?.company_name) });
 });
-app.patch('/api/business/maintenance/programs/:id', requireAuth, requireCostCenter, (req, res) => {
+app.patch('/api/business/maintenance/programs/:id', requireAuth, S4A.mttoPreventivo, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getMaintenanceProgramById(intOf(req.params.id), clientId, isTestAccount);
@@ -25035,7 +25067,7 @@ app.patch('/api/business/maintenance/programs/:id', requireAuth, requireCostCent
     res.json({ program: mapProgram(row, ctx, calibrationToday(req), latestMaintenanceRunMap(clientId), maintenanceRunCountMap(clientId), null, getClientById(clientId)?.company_name), pendingFields, rejectedFields, conflictFields });
 });
 // Desactivar (o volver a activar) un programa: nunca se eliminan. Pide la hoja «Desactivar».
-app.post('/api/business/maintenance/programs/:id/status', requireAuth, requireCostCenter, (req, res) => {
+app.post('/api/business/maintenance/programs/:id/status', requireAuth, S4A.mttoPreventivo, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getMaintenanceProgramById(intOf(req.params.id), clientId, isTestAccount);
@@ -25050,7 +25082,7 @@ app.post('/api/business/maintenance/programs/:id/status', requireAuth, requireCo
     const ctx = maintenanceContext(req);
     res.json({ program: mapProgram(getMaintenanceProgramById(existing.id, clientId, isTestAccount), ctx, calibrationToday(req), latestMaintenanceRunMap(clientId), maintenanceRunCountMap(clientId), null, getClientById(clientId)?.company_name) });
 });
-app.get('/api/business/maintenance/programs/:id/runs', requireAuth, (req, res) => {
+app.get('/api/business/maintenance/programs/:id/runs', requireAuth, S4A.mttoPreventivo, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const program = getMaintenanceProgramById(intOf(req.params.id), clientId, isTestAccount);
@@ -25059,7 +25091,7 @@ app.get('/api/business/maintenance/programs/:id/runs', requireAuth, (req, res) =
     res.set('Cache-Control', 'no-store');
     res.json({ runs: listMaintenanceRunsOfProgram(program.id, clientId).map((r) => ({ id: r.id, doneOn: r.done_on, doneBy: r.done_by_label, nextOn: r.next_on, cost: r.cost, notes: r.notes, photos: photos.get(r.id) || [], createdBy: r.created_by })) });
 });
-app.post('/api/business/maintenance/programs/:id/runs', requireAuth, requireCostCenter, (req, res) => {
+app.post('/api/business/maintenance/programs/:id/runs', requireAuth, S4A.mttoPreventivo, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const program = getMaintenanceProgramById(intOf(req.params.id), clientId, isTestAccount);
@@ -25085,7 +25117,7 @@ app.post('/api/business/maintenance/programs/:id/runs', requireAuth, requireCost
 });
 
 // ---- Correctivo
-app.get('/api/business/maintenance/faults', requireAuth, (req, res) => {
+app.get('/api/business/maintenance/faults', requireAuth, S4A.mttoCorrectivo, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -25125,7 +25157,7 @@ app.post('/api/business/maintenance/faults', requireAuth, requireCostCenter, (re
     const fresh = maintenanceContext(req);
     res.status(201).json({ fault: mapFault(row, fresh, calibrationToday(req), maintenancePhotoMap(clientId, 'fault'), null, getClientById(clientId)?.company_name) });
 });
-app.patch('/api/business/maintenance/faults/:id', requireAuth, requireCostCenter, (req, res) => {
+app.patch('/api/business/maintenance/faults/:id', requireAuth, S4A.mttoCorrectivo, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getMaintenanceFaultById(intOf(req.params.id), clientId, isTestAccount);
@@ -25146,7 +25178,7 @@ app.patch('/api/business/maintenance/faults/:id', requireAuth, requireCostCenter
     res.json({ fault: mapFault(row, ctx, calibrationToday(req), maintenancePhotoMap(clientId, 'fault'), null, getClientById(clientId)?.company_name), pendingFields, rejectedFields, conflictFields });
 });
 // Atender: la falla pasa de Abierta a En reparación y se anota quién la atiende (una persona o un proveedor). Pide la hoja «Atender».
-app.post('/api/business/maintenance/faults/:id/attend', requireAuth, requireCostCenter, (req, res) => {
+app.post('/api/business/maintenance/faults/:id/attend', requireAuth, S4A.mttoCorrectivo, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getMaintenanceFaultById(intOf(req.params.id), clientId, isTestAccount);
@@ -25162,7 +25194,7 @@ app.post('/api/business/maintenance/faults/:id/attend', requireAuth, requireCost
     res.json({ fault: mapFault(row, ctx, calibrationToday(req), maintenancePhotoMap(clientId, 'fault'), null, getClientById(clientId)?.company_name) });
 });
 // Cerrar: causa, lo que se hizo, quién la reparó y la fecha de cierre son obligatorios; el costo es opcional. Pide la hoja «Cerrar falla».
-app.post('/api/business/maintenance/faults/:id/close', requireAuth, requireCostCenter, (req, res) => {
+app.post('/api/business/maintenance/faults/:id/close', requireAuth, S4A.mttoCorrectivo, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getMaintenanceFaultById(intOf(req.params.id), clientId, isTestAccount);
@@ -25346,7 +25378,7 @@ function maintPhotoTarget(req, res) {
     if (!fault) { res.status(404).json({ message: 'Fault not found.' }); return null; }
     return { kind, refId, n, can: maintCan(req, MC_TABLE_KEY, 'colMcCreateAuth') || maintCan(req, MC_TABLE_KEY, 'colMcAtender') || maintCan(req, MC_TABLE_KEY, 'colMcCerrar') };
 }
-app.put('/api/business/maintenance/photos/:kind/:id/:n', requireAuth, maintPhotoRaw, (req, res) => {
+app.put('/api/business/maintenance/photos/:kind/:id/:n', requireAuth, S4A.mttoFotos, maintPhotoRaw, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const target = maintPhotoTarget(req, res);
     if (!target) return;
@@ -25359,7 +25391,7 @@ app.put('/api/business/maintenance/photos/:kind/:id/:n', requireAuth, maintPhoto
     setMaintenancePhoto({ clientId: req.user.clientId, kind: target.kind, refId: target.refId, n: target.n, mime, data });
     res.json({ photo: { n: target.n, mime, size: data.length } });
 });
-app.get('/api/business/maintenance/photos/:kind/:id/:n', requireAuth, (req, res) => {
+app.get('/api/business/maintenance/photos/:kind/:id/:n', requireAuth, S4A.mttoFotos, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const target = maintPhotoTarget(req, res);
     if (!target) return;
@@ -25368,7 +25400,7 @@ app.get('/api/business/maintenance/photos/:kind/:id/:n', requireAuth, (req, res)
     res.set({ 'Content-Type': photo.mime, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'private, max-age=3600' });
     res.send(photo.data);
 });
-app.delete('/api/business/maintenance/photos/:kind/:id/:n', requireAuth, (req, res) => {
+app.delete('/api/business/maintenance/photos/:kind/:id/:n', requireAuth, S4A.mttoFotos, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const target = maintPhotoTarget(req, res);
     if (!target) return;
@@ -25467,7 +25499,7 @@ app.post('/api/business/asset-authorizations/:id/reject', requireAuth, (req, res
     res.json({ ok: true });
 });
 // Quien pidió una autorización (o quien puede autorizar) la retira mientras está pendiente: el activo se queda como estaba (uso: en Alta Activos, sin solicitud; edición: en Gestión).
-app.post('/api/business/fixed-assets/:id/cancel-authorization', requireAuth, requireCostCenter, (req, res) => {
+app.post('/api/business/fixed-assets/:id/cancel-authorization', requireAuth, S4A.altaActivos, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const asset = getFixedAssetById(intOf(req.params.id), clientId, isTestAccount);
@@ -25481,7 +25513,7 @@ app.post('/api/business/fixed-assets/:id/cancel-authorization', requireAuth, req
     res.json({ asset: mapFixedAsset(asset, fixedAssetContext(req), getClientById(clientId)?.company_name, null) });
 });
 // Volver a pedir la autorización de uso (después de un rechazo o de retirarla).
-app.post('/api/business/fixed-assets/:id/request-use-auth', requireAuth, requireCostCenter, (req, res) => {
+app.post('/api/business/fixed-assets/:id/request-use-auth', requireAuth, S4A.altaActivos, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const asset = getFixedAssetById(intOf(req.params.id), clientId, isTestAccount);
@@ -25660,7 +25692,7 @@ function storageCapRows(ctx, { costCenterId, key, max = STORAGE_CAP_MAX_ROWS } =
     }
     return { centers, rows, truncated };
 }
-app.get('/api/business/storage-capacity', requireAuth, (req, res) => {
+app.get('/api/business/storage-capacity', requireAuth, S4A.capacidad, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     // costCenterId: solo los lugares de ese centro (la App pide el que se eligió arriba, no todos)
     const only = Number(req.query.costCenterId);
@@ -25669,7 +25701,7 @@ app.get('/api/business/storage-capacity', requireAuth, (req, res) => {
     res.json({ ...built, max: STORAGE_CAP_MAX_ROWS, ...storageCapRights(req) });
 });
 // Los códigos que se pueden asignar, con lo que hace falta para calcular su capacidad: la App los guarda en el celular para elegir y calcular sin señal.
-app.get('/api/business/storage-capacity/codes', requireAuth, (req, res) => {
+app.get('/api/business/storage-capacity/codes', requireAuth, S4A.capacidad, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const ids = searchSkuItems(clientId, '', isTestAccount, 5000).map((r) => r.id);
@@ -25709,7 +25741,7 @@ function assignStorageCapacity(req, res, centerId, key) {
     const after = storageCapRows(ctx, { costCenterId: centerId, key });
     res.json({ row: after.rows[0], pendingFields, rejectedFields, conflictFields });
 }
-app.patch('/api/business/storage-capacity', requireAuth, (req, res) => {
+app.patch('/api/business/storage-capacity', requireAuth, S4A.capacidad, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const center = layoutCenter(req);
     if (center.error) return res.status(center.error.status).json(center.error.body);
@@ -25717,7 +25749,7 @@ app.patch('/api/business/storage-capacity', requireAuth, (req, res) => {
     return assignStorageCapacity(req, res, center.id, String((req.body && req.body.locationKey) || ''));
 });
 // La misma operación con el lugar en la dirección (la App: su cola sin señal manda de nuevo solo lo cambiado, sin el centro ni el lugar en el cuerpo).
-app.patch('/api/business/storage-capacity/:cc/:key', requireAuth, (req, res) => {
+app.patch('/api/business/storage-capacity/:cc/:key', requireAuth, S4A.capacidad, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const cc = Number(req.params.cc);
     const center = Number.isInteger(cc) && cc > 0 ? getCostCenterById(cc, req.user.clientId, req.user.isTestAccount) : null;
@@ -25969,7 +26001,7 @@ function mapFreightQuoteRecord(row, pendingByRecord, companyName) {
     };
 }
 
-app.get('/api/business/freight-quotes', requireAuth, (req, res) => {
+app.get('/api/business/freight-quotes', requireAuth, S4A.cotizaciones, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, 'nuestras-cotizaciones');
     const client = getClientById(req.user.clientId);
@@ -25979,7 +26011,7 @@ app.get('/api/business/freight-quotes', requireAuth, (req, res) => {
 // Nuestros Traslados' own "Cotización" select -- only Activa rates, each
 // shown as "Folio — Ruta ($Costo Total)" (see listActiveFreightQuoteOptions
 // in db.js).
-app.get('/api/business/freight-quotes-active', requireAuth, (req, res) => {
+app.get('/api/business/freight-quotes-active', requireAuth, S4A.cotizacionesActivas, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.json({ options: listActiveFreightQuoteOptions(req.user.clientId, req.user.isTestAccount) });
 });
@@ -25999,7 +26031,7 @@ app.post('/api/business/freight-quotes', requireAuth, (req, res) => {
     res.status(201).json({ freightQuote: mapFreightQuoteRecord(freightQuote, null, client?.company_name) });
 });
 
-app.patch('/api/business/freight-quotes/:id', requireAuth, (req, res) => {
+app.patch('/api/business/freight-quotes/:id', requireAuth, S4A.cotizaciones, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getFreightQuoteById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Freight quote not found.' });
@@ -26010,7 +26042,7 @@ app.patch('/api/business/freight-quotes/:id', requireAuth, (req, res) => {
     res.json({ freightQuote: mapFreightQuoteRecord(freightQuote, null, client?.company_name), pendingFields, rejectedFields, conflictFields });
 });
 
-app.delete('/api/business/freight-quotes/:id', requireAuth, (req, res) => {
+app.delete('/api/business/freight-quotes/:id', requireAuth, S4A.cotizaciones, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getFreightQuoteById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Freight quote not found.' });
@@ -26075,7 +26107,7 @@ function mapTransferRecord(row, pendingByRecord, companyName) {
     };
 }
 
-app.get('/api/business/transfers', requireAuth, (req, res) => {
+app.get('/api/business/transfers', requireAuth, S4A.traslados, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, 'nuestros-traslados');
     const client = getClientById(req.user.clientId);
@@ -26097,7 +26129,7 @@ app.post('/api/business/transfers', requireAuth, (req, res) => {
     res.status(201).json({ transfer: mapTransferRecord(transfer, null, client?.company_name) });
 });
 
-app.patch('/api/business/transfers/:id', requireAuth, (req, res) => {
+app.patch('/api/business/transfers/:id', requireAuth, S4A.traslados, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getTransferById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Transfer not found.' });
@@ -26108,7 +26140,7 @@ app.patch('/api/business/transfers/:id', requireAuth, (req, res) => {
     res.json({ transfer: mapTransferRecord(transfer, null, client?.company_name), pendingFields, rejectedFields, conflictFields });
 });
 
-app.delete('/api/business/transfers/:id', requireAuth, (req, res) => {
+app.delete('/api/business/transfers/:id', requireAuth, S4A.traslados, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getTransferById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Transfer not found.' });
