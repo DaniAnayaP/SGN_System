@@ -47,16 +47,122 @@ function resolveApiUrl(url) {
     return window.apiUrl ? window.apiUrl(url) : url;
 }
 
+// ---------------------------------------------------------------------------
+// DUEÑO de cada entrada (revisión de seguridad 2026-12-10). Antes la cola no sabía de QUIÉN era cada captura: en un celular compartido, al entrar otra persona
+// se reenviaba la cola de la anterior con la SESIÓN de la nueva (capturas de A mandadas como B) y se mostraba en sus contadores. Ahora:
+//   · cada entrada guarda ownerUserId y ownerClientId (la sesión que la creó; sale de /api/me y se recuerda en este celular, sgn_offline_owner);
+//   · listOfflineQueue() y el registro de «no se aplicó» solo enseñan lo de la persona que está dentro (y lo heredado sin dueño, hecho antes de este cambio);
+//   · flushOfflineQueue() pregunta a /api/me quién tiene la sesión AHORA y solo manda las entradas de esa persona; las de otros se quedan intactas hasta que
+//     su dueño vuelva a entrar con la misma cuenta (también después de «tu sesión se cerró»: la cola no se borra);
+//   · lo heredado sin dueño se lo queda la primera persona que entre tras actualizar (así no se pierde ninguna captura);
+//   · lo de OTROS dueños con más de 30 días se limpia (para no acumular fotos de gente ajena en un celular compartido).
+// El servidor ya valida todo con la sesión; esto solo evita que la sesión equivocada reenvíe lo ajeno.
+// ---------------------------------------------------------------------------
+const OWNER_KEY = 'sgn_offline_owner';
+const FOREIGN_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function ownerFromUser(user) {
+    if (!user || user.sub === undefined || user.sub === null || user.sub === '') return null;
+    return { userId: String(user.sub), clientId: user.clientId === undefined || user.clientId === null ? '' : String(user.clientId) };
+}
+function readOwner() {
+    try {
+        const o = JSON.parse(localStorage.getItem(OWNER_KEY) || 'null');
+        return o && o.userId ? { userId: String(o.userId), clientId: String(o.clientId || '') } : null;
+    } catch { return null; }
+}
+function writeOwner(owner) { try { localStorage.setItem(OWNER_KEY, JSON.stringify(owner)); } catch { /* sin almacenamiento */ } }
+// Al cerrar sesión con el botón: este celular ya no «recuerda» quién era. La cola de esa persona NO se borra (se perdería su trabajo): solo queda aislada por dueño.
+function forgetOwner() { try { localStorage.removeItem(OWNER_KEY); } catch { /* sin almacenamiento */ } }
+const hasOwner = (entry) => !!(entry && entry.ownerUserId);
+const isOwnedBy = (entry, owner) => !!owner && hasOwner(entry) && String(entry.ownerUserId) === owner.userId && String(entry.ownerClientId || '') === owner.clientId;
+// lo que la persona actual puede ver y mandar: lo suyo y lo heredado sin dueño
+const isVisibleTo = (entry, owner) => !hasOwner(entry) || isOwnedBy(entry, owner);
+
+// Quién tiene la sesión AHORA (la respuesta del servidor, no lo recordado). Rechaza solo si la red no llegó; null = no hay sesión válida (sin sesión, sesión reemplazada...).
+async function fetchSessionOwner() {
+    const res = await fetch(resolveApiUrl('/api/me'), { credentials: 'include' });
+    if (!res.ok) return null;
+    const body = await res.json().catch(() => null);
+    return ownerFromUser(body && body.user);
+}
+
+function readRejectedRaw() {
+    try { const list = JSON.parse(localStorage.getItem(REJECTED_KEY) || '[]'); return Array.isArray(list) ? list : []; } catch { return []; }
+}
+function writeRejectedRaw(list) {
+    try { localStorage.setItem(REJECTED_KEY, JSON.stringify(list)); } catch { /* sin almacenamiento */ }
+}
+
+// Lo heredado sin dueño pasa a ser de quien tiene la sesión (la cola y el registro de «no se aplicó»), y lo de otros dueños con más de 30 días se limpia.
+async function claimAndPurge(owner) {
+    const db = await openOfflineDb();
+    await new Promise((resolve, reject) => {
+        const tx = db.transaction(OFFLINE_STORE_NAME, 'readwrite');
+        const store = tx.objectStore(OFFLINE_STORE_NAME);
+        const cursorReq = store.openCursor();
+        cursorReq.onsuccess = () => {
+            const cursor = cursorReq.result;
+            if (!cursor) return;
+            const entry = cursor.value;
+            if (!hasOwner(entry)) {
+                cursor.update({ ...entry, ownerUserId: owner.userId, ownerClientId: owner.clientId });
+            } else if (!isOwnedBy(entry, owner)) {
+                const queuedAt = Date.parse(entry.queuedAt);
+                if (Number.isFinite(queuedAt) && Date.now() - queuedAt > FOREIGN_MAX_AGE_MS) cursor.delete();
+            }
+            cursor.continue();
+        };
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+    });
+    const rejected = readRejectedRaw();
+    const next = rejected
+        .map((e) => (hasOwner(e) ? e : { ...e, ownerUserId: owner.userId, ownerClientId: owner.clientId }))
+        .filter((e) => isOwnedBy(e, owner) || !(Date.now() - Date.parse(e.at) > FOREIGN_MAX_AGE_MS));
+    if (next.length !== rejected.length || rejected.some((e) => !hasOwner(e))) writeRejectedRaw(next);
+}
+
+// Aprende (o confirma) quién es la persona de este celular. Sin sesión o sin red se conserva lo recordado: tras «tu sesión se cerró» la misma cuenta sigue siendo la dueña.
+let ownerRefreshAt = 0;
+let ownerRefreshing = null;
+function refreshOwner(force) {
+    if (ownerRefreshing) return ownerRefreshing;
+    if (!force && Date.now() - ownerRefreshAt < 60000) return Promise.resolve(readOwner());
+    ownerRefreshing = (async () => {
+        try {
+            const owner = await fetchSessionOwner();
+            if (!owner) return readOwner();
+            const previous = readOwner();
+            writeOwner(owner);
+            ownerRefreshAt = Date.now();
+            await claimAndPurge(owner);
+            // la persona de este celular es otra (o recién se supo): lo suyo que ya estaba esperando en la cola se manda sin aguardar al reloj de 30 s
+            if (!previous || previous.userId !== owner.userId || previous.clientId !== owner.clientId) setTimeout(flushOfflineQueue, 0);
+            return owner;
+        } catch { return readOwner(); } finally { ownerRefreshing = null; }
+    })();
+    return ownerRefreshing;
+}
+// Al encolar: el dueño recordado, confirmado si hay red (como mucho unos segundos de espera; sin red responde al instante con lo recordado).
+function ownerAtQueueTime() {
+    return Promise.race([refreshOwner(false), new Promise((resolve) => setTimeout(() => resolve(null), 3000))]).then(() => readOwner());
+}
+
 // `evidence`, when present, marks this entry as a two-phase evidence upload
 // (compress -> presigned URL -> PUT to R2 -> PATCH the key) instead of a
 // plain single fetch -- see queueOfflineEvidence and flushOfflineQueue below.
-function queueOfflineRequest({ url, method, body, description, recordKey, baseline, evidence, rejectable, reportFailed }) {
+async function queueOfflineRequest({ url, method, body, description, recordKey, baseline, evidence, rejectable, reportFailed }) {
+    const owner = await ownerAtQueueTime();
     return openOfflineDb().then((db) => new Promise((resolve, reject) => {
         const store = db.transaction(OFFLINE_STORE_NAME, 'readwrite').objectStore(OFFLINE_STORE_NAME);
         const entry = {
             url: url ? resolveApiUrl(url) : null, method: method || null, body: body || null,
             description, recordKey: recordKey || null, baseline: baseline || null,
             evidence: evidence || null, queuedAt: new Date().toISOString(),
+            // de quién es (ver «DUEÑO» arriba); null solo si este celular aún no sabía quién era: la primera persona que sincronice se la queda
+            ownerUserId: owner ? owner.userId : null, ownerClientId: owner ? owner.clientId : null,
             // rejectable: si al reconectar el servidor lo rechaza de verdad (4xx) se quita de la cola y se anota en el registro de "no se aplicó" en vez de trabar todo lo que sigue.
             // reportFailed: una carga por lotes; si el servidor acepta unas filas y rechaza otras, las rechazadas se anotan igual.
             rejectable: !!rejectable, reportFailed: !!reportFailed,
@@ -126,12 +232,20 @@ function queueOfflineEvidence({ tableKey, recordId, fieldKey, blob, contentType,
     });
 }
 
-function listOfflineQueue() {
+// TODA la cola de este celular (de todos los dueños): solo para el envío y la limpieza de este archivo; las pantallas usan listOfflineQueue.
+function listAllOfflineQueue() {
     return openOfflineDb().then((db) => new Promise((resolve, reject) => {
         const req = db.transaction(OFFLINE_STORE_NAME, 'readonly').objectStore(OFFLINE_STORE_NAME).getAll();
         req.onsuccess = () => resolve(req.result);
         req.onerror = () => reject(req.error);
     }));
+}
+// Lo pendiente de la persona que está dentro (y lo heredado sin dueño). Lo de otras cuentas de este celular no se cuenta ni se muestra.
+function listOfflineQueue() {
+    return listAllOfflineQueue().then((items) => {
+        const owner = readOwner();
+        return items.filter((i) => isVisibleTo(i, owner));
+    });
 }
 
 function removeOfflineRequest(id) {
@@ -194,14 +308,22 @@ function confirmOfflineOverride(conflict) {
 // Registro de lo que se guardó sin señal y el servidor NO aplicó al reconectar (solo en este celular, hasta 50): cada pantalla lo muestra y la persona lo descarta cuando ya lo vio.
 const REJECTED_KEY = 'sgn_offline_rejected';
 function listRejected() {
-    try { return JSON.parse(localStorage.getItem(REJECTED_KEY) || '[]'); } catch { return []; }
+    const owner = readOwner();
+    return readRejectedRaw().filter((e) => isVisibleTo(e, owner)).map(({ ownerUserId, ownerClientId, ...rest }) => rest);
 }
 function addRejected(entry) {
-    try { localStorage.setItem(REJECTED_KEY, JSON.stringify([...listRejected(), { ...entry, at: new Date().toISOString() }].slice(-50))); } catch { /* sin almacenamiento */ }
+    const owner = readOwner();
+    const mine = (e) => isVisibleTo(e, owner);
+    const raw = readRejectedRaw();
+    const added = { ...entry, at: new Date().toISOString(), ownerUserId: owner ? owner.userId : null, ownerClientId: owner ? owner.clientId : null };
+    // hasta 50 de esta persona; lo de otras cuentas no se toca
+    writeRejectedRaw([...raw.filter((e) => !mine(e)), ...[...raw.filter(mine), added].slice(-50)]);
     document.dispatchEvent(new CustomEvent('sgn:offline-rejected'));
 }
 function clearRejected() {
-    try { localStorage.removeItem(REJECTED_KEY); } catch { /* sin almacenamiento */ }
+    const owner = readOwner();
+    // solo se descarta lo de la persona que está dentro: el registro de otra cuenta del mismo celular se queda
+    writeRejectedRaw(readRejectedRaw().filter((e) => !isVisibleTo(e, owner)));
     document.dispatchEvent(new CustomEvent('sgn:offline-rejected'));
 }
 
@@ -210,7 +332,19 @@ async function flushOfflineQueue() {
     if (!navigator.onLine || flushInFlight) return;
     flushInFlight = true;
     try {
-        const items = await listOfflineQueue();
+        // nada que mandar de la persona recordada → ni se pregunta quién es (no hay llamada de red con la cola vacía o ajena)
+        const allItems = await listAllOfflineQueue();
+        let remembered = readOwner();
+        if (!remembered && allItems.length) remembered = await refreshOwner(false); // aún no se sabe quién es (recién entró): se confirma antes de decidir
+        if (!allItems.some((i) => isVisibleTo(i, remembered))) return;
+        // quién tiene la sesión AHORA: sin sesión (o sin red) no se manda ni se borra nada; lo heredado sin dueño pasa a ser de esta persona
+        let owner;
+        try { owner = await fetchSessionOwner(); } catch { return; }
+        if (!owner) return;
+        writeOwner(owner);
+        ownerRefreshAt = Date.now();
+        await claimAndPurge(owner);
+        const items = (await listAllOfflineQueue()).filter((i) => isOwnedBy(i, owner)); // lo de otras cuentas se queda intacto
         for (const item of items) {
             try {
                 if (item.evidence) {
@@ -293,9 +427,10 @@ async function flushOfflineQueue() {
     }
 }
 
-window.addEventListener('online', flushOfflineQueue);
+window.addEventListener('online', () => { refreshOwner(true); flushOfflineQueue(); });
 document.addEventListener('DOMContentLoaded', flushOfflineQueue);
 setInterval(flushOfflineQueue, 30000);
+refreshOwner(true); // quién es la persona de este celular, ahora que se cargó la pantalla (y lo heredado sin dueño pasa a ser suyo)
 
 // Mete una petición directo a la cola (sin probar la red antes): las evidencias que siguen a un reporte se mandan así, en el mismo orden, para que no lleguen antes que el reporte ni se pierdan si se cierra la pantalla.
 async function queueRequest(args) {
@@ -308,6 +443,8 @@ window.SgnOfflineSync = {
     offlineAwareFetch,
     queueRequest,
     listOfflineQueue,
+    refreshOwner,
+    forgetOwner,
     countOfflineQueueForRecord,
     flushOfflineQueue,
     compressImageToBlob,

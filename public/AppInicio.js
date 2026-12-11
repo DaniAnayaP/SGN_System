@@ -511,6 +511,7 @@ document.getElementById('home-menu-logout').addEventListener('click', async () =
         // leave that flag around to let the lock screen wave someone back
         // in the next time the app opens with no signal.
         localStorage.removeItem('sgnHadSession');
+        if (window.SgnOfflineSync && window.SgnOfflineSync.forgetOwner) window.SgnOfflineSync.forgetOwner(); // su cola NO se borra: queda aislada por dueño
         window.location.replace('Login.html');
     }
 });
