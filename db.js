@@ -17517,8 +17517,9 @@ function computeClientAdditionalPermissionsCost(clientId) {
 // server-side so PUT .../permission-grants can reject a submitted tuple
 // that's already covered by the plan without trusting the client.
 // ¿Esta cuenta ve esa pantalla (la de TABLE_GRANT_PATHS[tableKey])? Vale su hoja propia o cualquier hoja que cuelgue de ella (columnas, botones, iconos). Lo usa «Explicar esta pantalla» para saber quién puede ver los documentos de una pantalla.
-function userSeesScreen(grants, tableKey) {
-    return grantPathsOf(tableKey).some((p) => isTupleGranted(grants, p.sectionId, p.itemId, p.submenuPrefix) || grants.some((g) => g.sectionId === p.sectionId && g.itemId === p.itemId && String(g.submenuId || '').startsWith(`${p.submenuPrefix}/`)));
+// pathOverride (opcional): un nodo del árbol {sectionId, itemId, submenuPrefix} que NO está en TABLE_GRANT_PATHS (pantallas sin tabla propia); la decisión es la misma.
+function userSeesScreen(grants, tableKey, pathOverride) {
+    return grantPathsOf(tableKey, pathOverride).some((p) => isTupleGranted(grants, p.sectionId, p.itemId, p.submenuPrefix) || grants.some((g) => g.sectionId === p.sectionId && g.itemId === p.itemId && String(g.submenuId || '').startsWith(`${p.submenuPrefix}/`)));
 }
 function isTupleGranted(grants, sectionId, itemId, submenuId) {
     const set = new Set(grants.map((g) => planTupleKey(g.sectionId, g.itemId, g.submenuId)));

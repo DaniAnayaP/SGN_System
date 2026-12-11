@@ -1271,14 +1271,77 @@ function requireScreenRead(screenKeys, opts = {}) {
     };
 }
 
-// El Registro de cambios (icono de historial, rutas genéricas de abajo) de Registros Información y de Análisis también es una lectura de esas pantallas: sin la pantalla no se lee. Las demás tablas siguen como estaban (siguiente bloque).
-const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['registros'], analisis: ['analisis'], 'analisis-extracciones': ['analisis'], 'analisis-archivo': ['analisis'] };
+// ---- Bloque 3 de «Lecturas sin la hoja» (Ventas, Implementación y afines, Base de Datos, registros de cambios de las demás tablas) ----
+// Una pantalla que NO tiene entrada en TABLE_GRANT_PATHS (db.js) se nombra por su nodo del árbol {sectionId, itemId, submenuPrefix}; la decisión es la misma de userSeesScreen (su hoja, cualquier hoja que cuelgue de ella o un permiso
+// del área/departamento completo; las hojas #app valen como la Web). requireScreenOrNodeRead(['ventas'], [nodo…]): basta CUALQUIERA de las pantallas o nodos listados; mismos modos READ_GUARDS que requireScreenRead.
+const treeNode = (sectionId, itemId, submenuPrefix) => ({ sectionId, itemId, submenuPrefix });
+const IT_IMPL = (key) => treeNode('information-technology', 'it-area-implementation', `cat-operaciones/cat-operaciones-ti-impl-${key}`);
+const IT_CC = (path) => treeNode('information-technology', 'it-area-company-config', `cat-operaciones/${path}`);
+const READ_NODES = {
+    implAll: ['cronograma', 'model', 'contracted', 'design', 'structure', 'orgchart', 'layout', 'codes', 'access', 'training', 'api', 'startup'].map(IT_IMPL),
+    implContracted: IT_IMPL('contracted'), implModel: IT_IMPL('model'), implTraining: IT_IMPL('training'),
+    configBotones: IT_CC('cat-operaciones-ti-cc-config-botones'), miApp: IT_CC('cat-operaciones-ti-cc-mi-app'), appTiendas: IT_CC('cat-operaciones-ti-cc-app-tiendas'),
+    // Sitios, Centros de costo, Roles y Usuarios salen en DOS lugares del árbol (Configuración › Administración del negocio y TI › Configuración Compañía): vale la hoja de cualquiera de los dos
+    tiSitios: IT_CC('cat-operaciones-ti-cc-servicio-contratado/cat-operaciones-ti-cc-sitios-contratados'),
+    tiCentros: IT_CC('cat-operaciones-ti-cc-servicio-contratado/cat-operaciones-ti-cc-centros-costo'),
+    tiRoles: IT_CC('cat-operaciones-ti-cc-gestion-accesos/cat-operaciones-ti-cc-roles'),
+    tiUsuarios: IT_CC('cat-operaciones-ti-cc-gestion-accesos/cat-operaciones-ti-cc-usuarios'),
+    bdGlobal: treeNode('main', 'btn-configuracion', 'btn-base-datos/bd-global'),
+    bdSolicitudes: treeNode('main', 'btn-configuracion', 'btn-base-datos/bd-solicitudes'),
+    fuelTrace: treeNode('supply-chain', 'sc-area-transport-1', 'cat-admin/cat-admin-fuel-traceability'),
+    // Gestión de Códigos y Edición de código muestran la MISMA tabla que Alta de Artículos (su historial es el de nuestros-articulos)
+    gesCodigos: treeNode('information-technology', 'it-area-operations', 'cat-gestion/cat-gestion-centro-dist-codigos'),
+    edicionCodigo: treeNode('information-technology', 'it-area-operations', 'cat-operaciones/cat-operaciones-centro-dist-edicion-codigo'),
+};
+function userSeesAnyNode(req, nodes) {
+    if (!nodes || !nodes.length) return false;
+    if (!req.screenSeen) req.screenSeen = new Map();
+    const memo = req.screenSeen;
+    if (!memo.has('grants')) memo.set('grants', grantsWithAppTwins(getUserEffectiveGrants(req.user.sub)));
+    return nodes.some((node) => voiceDb.userSeesScreen(memo.get('grants'), null, node));
+}
+function requireScreenOrNodeRead(screenKeys, nodes, opts = {}) {
+    const list = [].concat(nodes || []);
+    // los nodos entran al guardia de siempre solo como nombre (para el aviso del modo log): no existen en TABLE_GRANT_PATHS, así que ahí nunca cuentan
+    const base = requireScreenRead([].concat(screenKeys || []).concat(list.map((node) => `nodo:${node.submenuPrefix.split('/').pop()}`)), opts);
+    return function screenOrNodeReadGuard(req, res, next) {
+        if (READ_GUARDS_MODE === 'enforce' && req.user && req.user.clientId && !req.user.isClientAdmin && userSeesAnyNode(req, list)) return next();
+        return base(req, res, next);
+    };
+}
+
+// El Registro de cambios (icono de historial, rutas genéricas de abajo) de una tabla también es una lectura de la pantalla que lo abre: sin esa pantalla no se lee. READ_GUARD_TABLES: tableKey → pantallas (claves de TABLE_GRANT_PATHS)
+// y READ_GUARD_TABLE_NODES: tableKey → nodos del árbol que no están ahí; basta CUALQUIERA. Se quedan ABIERTAS (sin pantalla única y clara) solo: solicitudes-codigo (también la abre «Pedir alta de código», que sale en CADA área),
+// reglas-orden-llenado y reportes-programados (nodo genérico en cada área + botón de Configuración), explain-docs (su propio «quién lo ve»), work_plans y equipo-registro (su propio filtro por persona), estatus-rh,
+// puestos-trabajo, pedir-alta-codigo, mis-notificaciones, mis-solicitudes-soporte y localizadores (sin nodo propio), y las *-saas (solo administración SaaS).
+const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['registros'], analisis: ['analisis'], 'analisis-extracciones': ['analisis'], 'analisis-archivo': ['analisis'], 'business-roles': ['roles'] };
+[
+    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
+    'mi-recurso-humano', 'transacciones-inteligentes', 'roles', 'layout', 'mapa-calor', 'relacion-codigo', 'udm-distribucion', 'relacion-envio', 'alta-activos', 'calibraciones', 'lecturas', 'actividades-activos', 'mtto-preventivo',
+    'mtto-correctivo', 'limpieza', 'pedido-manual', 'capacidad-almacenamiento', 'temperaturas', 'seguridad', 'usuarios', 'respaldos', 'nuestros-cambios', 'nuestros-articulos', 'categorias-inventario', 'categorias-compra',
+    'categorias-almacenamiento', 'categorias-rotacion', 'categorias-manejo', 'categorias-riesgo', 'categorias-vidautil', 'categorias-tipocodigo', 'unidad-medida', 'marcas', 'lugares-envio', 'presentaciones-distribucion',
+    'clasificaciones', 'almacenes', 'sub-almacenes', 'activos-fijos', 'activos-modelos', 'activos-clasificacion', 'activos-criterios', 'activos-avisos', 'transito-equipos', 'incidentes-criterios', 'soporte-categorias',
+    'soporte-evidencias', 'soporte-causas', 'casos-soporte', 'habilitacion-codigos', 'expansiones', 'sesiones-capacitacion', 'implementacion', 'implementacion-historial', 'soportes-cerrados', 'kpi-soporte', 'ayuda-soporte',
+    'mapa-soporte', 'incidentes', 'gestion-activos', 'compra-pedido-manual', 'surtido-pedido-manual', 'nuestras-cotizaciones', 'nuestros-traslados', 'tipos-cliente',
+].forEach((key) => { READ_GUARD_TABLES[key] = [key]; });
+READ_GUARD_TABLES['alta-activos'] = ['alta-activos', 'gestion-activos']; // Gestión de Activos muestra la tabla de Alta de Activos
+const READ_GUARD_TABLE_NODES = {
+    'registro-combustible': [READ_NODES.bdGlobal, READ_NODES.fuelTrace], // también la abren Base de Datos Global y Trazabilidad de combustible
+    'sitios-contratados': [READ_NODES.tiSitios], 'centros-costo': [READ_NODES.tiCentros], roles: [READ_NODES.tiRoles], 'business-roles': [READ_NODES.tiRoles], usuarios: [READ_NODES.tiUsuarios],
+    implementacion: READ_NODES.implAll,
+    'nuestros-articulos': [READ_NODES.gesCodigos, READ_NODES.edicionCodigo],
+    'config-botones': [READ_NODES.configBotones], 'mi-app': [READ_NODES.miApp], 'mi-app-tiendas': [READ_NODES.appTiendas],
+};
 function tableChangesReadable(req, tableKey) {
     const screens = READ_GUARD_TABLES[tableKey];
-    if (!screens || READ_GUARDS_MODE !== 'enforce') return true;
+    const nodes = READ_GUARD_TABLE_NODES[tableKey];
+    if ((!screens && !nodes) || READ_GUARDS_MODE !== 'enforce') return true;
     if (!req.user || !req.user.clientId || req.user.isClientAdmin) return true;
-    return userSeesAnyScreen(req, screens);
+    return !!((screens && userSeesAnyScreen(req, screens)) || (nodes && userSeesAnyNode(req, nodes)));
 }
+// La lista global de «Nuestros Cambios» (tiene su propia hoja) sigue ocultando solo los renglones de Registros y de Análisis, como ya estaba subido: quien tiene esa hoja ve el historial de las demás tablas por diseño.
+const READ_GUARD_LIST_TABLES = new Set(['registros', 'registros-cargas', 'analisis', 'analisis-extracciones', 'analisis-archivo']);
+const tableChangesListReadable = (req, tableKey) => !READ_GUARD_LIST_TABLES.has(tableKey) || tableChangesReadable(req, tableKey);
 
 // Toda operación va ligada a un centro de costos: sin al menos uno COMPLETO (ver hasCompleteCostCenter en db.js) no se guarda nada en las pantallas de operación. Las cuentas sin cliente
 // (GEIPSA) pasan: esas rutas ya les contestan que no hay cliente.
@@ -1874,7 +1937,7 @@ function btnDefOptions(req) {
         costCenters: listCostCenters(req.user.clientId, req.user.isTestAccount).filter((cc) => cc.status === 'active').map((cc) => ({ id: cc.id, code: cc.code, name: cc.name, siteCode: cc.site_code || '' })),
     };
 }
-app.get('/api/business/button-defaults', requireAuth, (req, res) => {
+app.get('/api/business/button-defaults', requireAuth, requireScreenOrNodeRead([], [READ_NODES.configBotones]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
     res.json({ defaults: getClientButtonDefaults(req.user.clientId), canEdit: !!req.user.isClientAdmin, options: btnDefOptions(req) });
@@ -1983,13 +2046,13 @@ function expMap(req, r) {
         ...getSystemColumnsForRecord({ companyName: client ? client.company_name : '', area: 'Configuración Compañía', modulo: 'Tecnologías de la Información', pantalla: 'Expansiones', centroCostos: '', createdAt: r.createdAt }),
     };
 }
-app.get('/api/business/expansions', requireAuth, (req, res) => {
+app.get('/api/business/expansions', requireAuth, requireScreenRead(['expansiones']), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
     res.json({ summary: getClientContractSummary(req.user.clientId, req.user.isTestAccount), requests: listExpansionRequests(req.user.clientId, req.user.isTestAccount).map((r) => expMap(req, r)), canRequest: expCanRequest(req) });
 });
 // El estimado de lo que se está armando (el formulario lo pide mientras se llena; no guarda nada).
-app.post('/api/business/expansions/estimate', requireAuth, (req, res) => {
+app.post('/api/business/expansions/estimate', requireAuth, requireScreenRead(['expansiones']), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const cleaned = expCleanItems(req, (req.body || {}).items);
     if (cleaned.error) return res.status(400).json({ message: cleaned.error, code: cleaned.code });
@@ -2176,7 +2239,7 @@ function trainMap(session) {
         ...getSystemColumnsForRecord({ companyName: client ? client.company_name : '', area: 'Configuración Compañía', modulo: 'Tecnologías de la Información', pantalla: 'Sesiones de capacitación', centroCostos: '', createdAt: session.createdAt }),
     };
 }
-app.get('/api/business/training-sessions', requireAuth, (req, res) => {
+app.get('/api/business/training-sessions', requireAuth, requireScreenRead(['sesiones-capacitacion']), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
     res.json({ sessions: listTrainingSessions(req.user.clientId).map(trainMap) });
@@ -2576,7 +2639,7 @@ function implClientPayload(req) {
     if (!impl) out.plannedLevels = IMPLEMENTATION_LEVELS.map((l, i) => ({ position: i + 1, key: l.key, optional: !!l.optional }));
     return out;
 }
-app.get('/api/business/implementation', requireAuth, (req, res) => {
+app.get('/api/business/implementation', requireAuth, requireScreenOrNodeRead([], READ_NODES.implAll), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
     res.json(implClientPayload(req));
@@ -2599,14 +2662,14 @@ app.post('/api/business/implementation/levels/:key/notes', requireAuth, (req, re
 app.patch('/api/business/implementation/notes/:id', requireAuth, (req, res) => implClientNote(req, res, 'update', { id: Number(req.params.id), body: (req.body || {}).body }));
 app.delete('/api/business/implementation/notes/:id', requireAuth, (req, res) => implClientNote(req, res, 'remove', { id: Number(req.params.id) }));
 // Nivel 1 «Contratado»: lo contratado de la compañía contra lo que ya usa, y los permisos para dibujar su árbol de accesos contratado (solo lectura). Cualquier usuario de la compañía con la pantalla lo consulta.
-app.get('/api/business/implementation/contracted', requireAuth, (req, res) => {
+app.get('/api/business/implementation/contracted', requireAuth, requireScreenOrNodeRead([], [READ_NODES.implContracted]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
     res.json(getImplementationContracted(req.user.clientId));
 });
 // Modelo de la compañía (pieza 1, solo lectura): las fichas de la compañía (sitios, centros de costos, puestos, personas, activos), de qué depende cada una y las piezas sueltas que detecta el sistema, con su gravedad. Sirve igual para una compañía
 // que ya opera, una que se implementa o una ya liberada; no cambia nada. Cualquier usuario de la compañía con la pantalla lo consulta.
-app.get('/api/business/implementation/model', requireAuth, (req, res) => {
+app.get('/api/business/implementation/model', requireAuth, requireScreenOrNodeRead([], [READ_NODES.implModel]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
     res.json({ ...getImplementationModel(req.user.clientId), canAccept: implFinishCan(req), changeRules: changeImpact.rulesTable() });
@@ -2690,7 +2753,7 @@ app.post('/api/admin/implementations/:clientId/model/withdraw', requireAuth, req
 });
 // Historial de la implementación (pieza 3b del Cronograma, solo consulta): lo que pasó en la implementación de la compañía, del más nuevo al más viejo, con las 13 columnas de Control Interno que lleva toda tabla (la fecha y la hora son
 // las del evento, en la zona de la compañía). Cualquier usuario de la compañía con la pantalla lo consulta.
-app.get('/api/business/implementation/history', requireAuth, (req, res) => {
+app.get('/api/business/implementation/history', requireAuth, requireScreenRead(['implementacion-historial']), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const client = getClientById(req.user.clientId);
     res.set('Cache-Control', 'no-store');
@@ -2702,7 +2765,7 @@ app.get('/api/business/implementation/history', requireAuth, (req, res) => {
     });
 });
 // Nivel 8 «Capacitación»: un cumplimiento por cada módulo habilitado, con cuántas personas lo usan, sus sesiones y cuántas ya se capacitaron. El implementador marca cada módulo como cumplido (necesita al menos una sesión realizada con asistentes).
-app.get('/api/business/implementation/training', requireAuth, (req, res) => {
+app.get('/api/business/implementation/training', requireAuth, requireScreenOrNodeRead([], [READ_NODES.implTraining]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const impl = getImplementation(req.user.clientId);
     const level = impl && impl.levels.find((l) => l.key === 'training');
@@ -3864,7 +3927,7 @@ app.put('/api/admin/client-logins/:clientId/store', requireAuth, requireAdmin, (
     res.json(saasClDetail(req, company.id));
 });
 // El cliente ve el estado de su app propia y, si ya está lista, sus enlaces; y la pide (solo si la tiene contratada: su acceso a esta pantalla viene del contrato).
-app.get('/api/business/mi-app/store', requireAuth, (req, res) => {
+app.get('/api/business/mi-app/store', requireAuth, requireScreenOrNodeRead([], [READ_NODES.appTiendas]), (req, res) => {
     if (!miAppGate(req, res, false)) return;
     const store = getClientStoreApp(req.user.clientId);
     if (!store) return res.status(404).json({ message: 'SGN todavía no te ha creado un inicio personalizado.', code: 'NO_CONFIG' });
@@ -3907,7 +3970,7 @@ function miAppGate(req, res, needEdit) {
     if (needEdit && !req.user.isClientAdmin) { res.status(403).json({ message: 'Solo el administrador del cliente puede hacer esto.', code: 'FORBIDDEN' }); return false; }
     return true;
 }
-app.get('/api/business/mi-app', requireAuth, (req, res) => {
+app.get('/api/business/mi-app', requireAuth, requireScreenOrNodeRead([], [READ_NODES.miApp]), (req, res) => {
     if (!miAppGate(req, res, false)) return;
     const detail = miAppDetail(req);
     if (!detail) return res.status(404).json({ message: 'SGN todavía no te ha creado un inicio personalizado.', code: 'NO_CONFIG' });
@@ -3947,7 +4010,7 @@ app.post('/api/business/mi-app/restore', requireAuth, (req, res) => {
     clLog(req, req.user.clientId, 'update', 'main.cliHistRestore', result.before.clientChangedAt ? 'Con cambios del cliente' : 'Sin cambios sobre lo inicial', 'Lo inicial que dejó SGN', { fromClient: true });
     res.json(miAppDetail(req));
 });
-app.get('/api/business/mi-app/link', requireAuth, (req, res) => {
+app.get('/api/business/mi-app/link', requireAuth, requireScreenOrNodeRead([], [READ_NODES.miApp]), (req, res) => {
     if (!miAppGate(req, res, false)) return;
     const config = getClientLogin(req.user.clientId);
     if (!config) return res.status(404).json({ message: 'SGN todavía no te ha creado un inicio personalizado.', code: 'NO_CONFIG' });
@@ -6426,7 +6489,7 @@ app.put('/api/business/level-layout/:level/:id', requireAuth, (req, res) => {
 app.post('/api/business/level-color-requests/:id/approve', requireAuth, (req, res) => decideLevelRequest(req, res, true));
 app.post('/api/business/level-color-requests/:id/reject', requireAuth, (req, res) => decideLevelRequest(req, res, false));
 // Los Estatus del Árbol Maestro (solo lectura, cualquier persona de una empresa): es lo que la réplica del árbol necesita para marcar qué está bloqueado arriba.
-app.get('/api/business/master-permission-status', requireAuth, (req, res) => {
+app.get('/api/business/master-permission-status', requireAuth, requireScreenOrNodeRead(['roles', 'usuarios'], [READ_NODES.tiRoles, READ_NODES.tiUsuarios]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.json({ statuses: getMasterPermissionStatuses() });
 });
@@ -8444,7 +8507,7 @@ function posSalesImportGate(req, res) {
     }
     return true;
 }
-app.get('/api/business/pos-sales', requireAuth, (req, res) => {
+app.get('/api/business/pos-sales', requireAuth, requireScreenRead(['ventas']), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const client = getClientById(req.user.clientId);
     const { rows, total } = listPosSales(req.user.clientId, req.user.isTestAccount);
@@ -25319,6 +25382,11 @@ app.get('/api/business/catalog-requests/:id', requireAuth, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const request = getCatalogValueRequestById(req.params.id, req.user.clientId);
     if (!request) return res.status(404).json({ message: 'Request not found.' });
+    // el detalle (con quién la tuvo y sus avisos) lo ve quien la pidió, quien la tiene, quien puede autorizar esa categoría, la administración o quien tiene la hoja de Solicitudes de la Base de Datos (ninguna pantalla lo pedía a otras personas)
+    if (READ_GUARDS_MODE === 'enforce' && !req.user.isClientAdmin && Number(request.requested_by_user_id) !== Number(req.user.sub) && Number(request.current_holder_user_id) !== Number(req.user.sub)
+        && !catalogValueRequestCanAuthorize(req, request.category_type) && !userSeesAnyNode(req, [READ_NODES.bdSolicitudes])) {
+        return res.status(403).json({ code: 'SCREEN_NOT_GRANTED', message: 'Esta solicitud no es tuya.' });
+    }
     res.json({
         request: { ...mapCatalogValueRequestRecord(request), canAuthorize: catalogValueRequestCanAuthorize(req, request.category_type) },
         hops: listCatalogValueRequestHops(request.id),
@@ -25420,7 +25488,7 @@ app.post('/api/business/catalog-requests/:id/reject', requireAuth, (req, res) =>
 // "everything, unscoped by recipient" role Nuestros Cambios plays for field
 // edits. Gate is menu.json's own permissionOnly leaf (bd-solicitudes), same
 // convention Nuestros Cambios itself already uses -- not a grant check here.
-app.get('/api/business/catalog-requests-log', requireAuth, (req, res) => {
+app.get('/api/business/catalog-requests-log', requireAuth, requireScreenOrNodeRead([], [READ_NODES.bdSolicitudes]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.json({
         requests: listAllCatalogValueRequests(req.user.clientId, req.user.isTestAccount).map((r) => ({
@@ -25629,7 +25697,8 @@ app.delete('/api/business/transfers/:id', requireAuth, (req, res) => {
 // the Registro Combustible pilot above) rather than inventing a separate
 // mapping shape; the day another pantalla gets Control Interno, its own
 // map*Record output gets concatenated into `records` here the same way.
-app.get('/api/business/base-datos-global', requireAuth, (req, res) => {
+// También la lee la pantalla de Trazabilidad de combustible (TrazTransVolCombustible.js usa los mismos datos): vale la hoja de cualquiera de las dos.
+app.get('/api/business/base-datos-global', requireAuth, requireScreenOrNodeRead([], [READ_NODES.bdGlobal, READ_NODES.fuelTrace]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const client = getClientById(req.user.clientId);
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, 'registro-combustible');
@@ -25648,7 +25717,7 @@ app.get('/api/business/base-datos-global', requireAuth, (req, res) => {
 // list route -- the sidebar's own grant-based filtering is what actually
 // decides who navigates here at all); the real gate lives on the download
 // route below, since THAT'S the sensitive action.
-app.get('/api/business/base-datos-respaldos', requireAuth, (req, res) => {
+app.get('/api/business/base-datos-respaldos', requireAuth, requireScreenRead(['respaldos']), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.json({ files: listClientEvidenceFiles(req.user.clientId) });
 });
@@ -26531,9 +26600,9 @@ app.delete('/api/admin/saas-saved-layouts/:id', requireAuth, requireAdmin, (req,
 // here). WEB_SCREEN_CATALOG resolves table_key -> a real pantalla name for
 // display, same catalog Apps mirroring already uses, so a future table
 // only needs adding there to show up here too.
-app.get('/api/business/table-changes', requireAuth, (req, res) => {
+app.get('/api/business/table-changes', requireAuth, requireScreenRead(['nuestros-cambios']), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
-    const changes = getAllTableChanges(req.user.clientId).filter(workPlanChangeFilter(req)).filter((c) => tableChangesReadable(req, c.table_key)).map((c) => ({
+    const changes = getAllTableChanges(req.user.clientId).filter(workPlanChangeFilter(req)).filter((c) => tableChangesListReadable(req, c.table_key)).map((c) => ({
         ...c,
         screenLabelKey: screenLabelKeyOf(c.table_key),
     }));
