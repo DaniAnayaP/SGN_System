@@ -1204,11 +1204,25 @@ function requireClientAdmin(req, res, next) {
 // READ_GUARDS (variable de entorno): 'enforce' (por omisión) bloquea; 'log' solo deja una línea en el registro del servidor y deja pasar (para medir antes de bloquear); 'off' la apaga (retroceso sin volver a desplegar).
 const READ_GUARDS_MODE = ['enforce', 'log', 'off'].includes(String(process.env.READ_GUARDS || '').trim().toLowerCase()) ? String(process.env.READ_GUARDS).trim().toLowerCase() : 'enforce';
 const readGuardLogged = new Map();
+// Los permisos de «Visión APP» llevan el sufijo #app en su último tramo (la App del equipo solo muestra una pantalla con esa hoja). Para este guardia valen como la misma pantalla: sin esto, una persona que solo trabaja
+// con la App (su única hoja de Limpieza, Registros… es la de App) recibiría 403 en una pantalla que su App sí le muestra. Se agrega el gemelo sin sufijo; nunca se quita nada.
+function grantsWithAppTwins(grants) {
+    const twins = [];
+    grants.forEach((g) => {
+        const sub = String(g.submenuId || '');
+        const item = String(g.itemId || '');
+        const sec = String(g.sectionId || '');
+        if (sub.endsWith('#app')) twins.push({ ...g, submenuId: sub.slice(0, -4) });
+        else if (item.endsWith('#app')) twins.push({ ...g, itemId: item.slice(0, -4) });
+        else if (sec.endsWith('#app')) twins.push({ ...g, sectionId: sec.slice(0, -4) });
+    });
+    return twins.length ? grants.concat(twins) : grants;
+}
 // ¿Esta persona tiene alguna de esas pantallas? Se calcula una vez por petición (los permisos se leen de la base una sola vez).
 function userSeesAnyScreen(req, tableKeys) {
     if (!req.screenSeen) req.screenSeen = new Map();
     const memo = req.screenSeen;
-    if (!memo.has('grants')) memo.set('grants', getUserEffectiveGrants(req.user.sub));
+    if (!memo.has('grants')) memo.set('grants', grantsWithAppTwins(getUserEffectiveGrants(req.user.sub)));
     return tableKeys.some((key) => {
         if (!memo.has(key)) memo.set(key, voiceDb.userSeesScreen(memo.get('grants'), key));
         return memo.get(key);
