@@ -20,7 +20,7 @@ const MESSAGES = {
 const asId = (v) => { const n = Number(v); return Number.isInteger(n) && n > 0 ? n : null; };
 
 module.exports = function createDownloadPresetsApi(deps) {
-    const { regAbilities, regForbidden, regRegistry, changedByLabel, logTableChange, REG_TABLE } = deps;
+    const { regRegistry, regManageGate, regCanManage, changedByLabel, logTableChange, REG_TABLE } = deps;
     const fail = (res, status, code) => res.status(status).json({ code, message: MESSAGES[code] || code });
     const ownerOf = (req) => (req.user && req.user.clientId && req.user.sub ? { clientId: req.user.clientId, isTest: !!req.user.isTestAccount, userId: Number(req.user.sub) } : null);
     const shape = (p) => ({ id: p.id, name: p.name, preset: presets.cleanPreset(p.preset), updatedAt: p.updatedAt });
@@ -129,13 +129,13 @@ module.exports = function createDownloadPresetsApi(deps) {
         const registry = regRegistry(req, res);
         if (!registry) return undefined;
         const { clientId, isTestAccount } = req.user;
-        const canEdit = regAbilities(req).canCreateRegistry;
+        const canEdit = regCanManage(req, registry); // «Agregar nuevo registro» y, en un registro Específico, ser quien lo creó o un administrador
         res.set('Cache-Control', 'no-store');
         if (req.method === 'GET') {
             const saved = db.getRegistryPreset(clientId, isTestAccount, registry.key);
             return res.json({ preset: saved ? presets.cleanPreset(saved.preset) : null, updatedAt: saved ? saved.updatedAt : null, updatedBy: saved ? saved.updatedBy : '', canEdit, factory: presets.FACTORY });
         }
-        if (!canEdit) return regForbidden(res);
+        if (!regManageGate(req, res, registry)) return;
         const before = db.getRegistryPreset(clientId, isTestAccount, registry.key);
         if (req.method === 'DELETE') {
             db.setRegistryPreset(clientId, isTestAccount, registry.key, null);

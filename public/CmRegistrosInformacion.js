@@ -43,6 +43,8 @@ const st = { drawn: 0, cf: null, seq: 0, lastLoadId: null, registries: [], key: 
 // El nombre de un registro: los dos de siempre se traducen; los que agregó el cliente llevan el nombre que él les puso.
 const regName = (reg) => (reg && (reg.name || (reg.nameKey ? t(reg.nameKey) : ''))) || t('menu.cmRegistrosInformacion');
 const currentRegistry = () => st.registries.find((r) => r.key === st.key) || null;
+// ¿Puede ADMINISTRAR el registro que se ve? (su botón del árbol, y en un Específico ajeno —compartido— el servidor dice manageLocked: solo lo administran quien lo creó y los administradores)
+const canManageCurrent = () => { const r = currentRegistry(); return !!st.canCreateRegistry && !(r && r.manageLocked); };
 const wrapperOf = (tableId) => document.querySelector(`[data-table-id="${tableId}"]`);
 const tableOf = (tableId) => wrapperOf(tableId)?.querySelector('table.data-table');
 
@@ -119,17 +121,33 @@ function renderManage() {
     const title = document.createElement('h2'); title.className = 'an-title'; title.textContent = regName(reg); titleBox.appendChild(title);
     if (upd) titleBox.appendChild(upd); // la fecha de la última actualización, bajo el nombre
     bar.appendChild(titleBox);
+    // Centralizado o Específico (Daniel, 2026-12-11, pieza R1): la etiqueta, y en un Específico quién lo ve y de dónde le llegó a quien mira
+    const areaKind = reg.area === 'especifico' ? 'especifico' : 'centralizado';
+    const areaPill = document.createElement('span'); areaPill.className = `reg-pill reg-area-pill reg-area-${areaKind}`; areaPill.dataset.helpKey = 'regAreaPill'; areaPill.textContent = t(`main.regArea_${areaKind}`); bar.appendChild(areaPill);
+    if (areaKind === 'especifico') {
+        const info = document.createElement('span'); info.className = 'reg-area-info'; info.dataset.helpKey = 'regAreaInfo';
+        const seen = window.RegCompartir ? window.RegCompartir.seesText(reg) : '';
+        info.append(`${t('main.regSeesLabel')}: ${seen}`);
+        if (reg.mine) info.append(` · ${t('main.regOrigin_mine')}`);
+        else if (reg.sharedBy || reg.createdBy) {
+            info.append(` · ${reg.sharedBy ? t('main.regOrigin_shared', { name: reg.sharedBy }) : t('main.regCreatedBy', { name: reg.createdBy })}`);
+            if (reg.sharedBy && reg.sharedAt) { const when = document.createElement('span'); info.append(' · '); Dashboard.renderTimeStamp(when, reg.sharedAt); info.appendChild(when); }
+        }
+        bar.appendChild(info);
+    }
     if (reg.status !== 'active') { const off = document.createElement('span'); off.className = 'reg-pill reg-pill-off'; off.textContent = t('main.regStatus_inactive'); bar.appendChild(off); }
     if (reg.obsolete) { const ob = document.createElement('span'); ob.className = 'reg-pill reg-pill-off'; ob.textContent = t('main.regStatus_obsolete'); bar.appendChild(ob); }
     // Los botones de manejo van juntos en UN renglón (Daniel, 2026-11-29): al achicarse la página se abrevian solos («Cambiar nombre» → «Renombrar» → «Renom.») y al final queda solo el icono (el nombre completo sigue en title y aria-label).
     const btns = document.createElement('div'); btns.className = 'reg-manage-btns';
-    const make = (icon, key, onClick, helpKey, shortKey) => {
+    const make = (icon, key, onClick, helpKey, shortKey, locked) => {
         const btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'btn btn-secondary reg-manage-btn';
         if (helpKey) btn.dataset.helpKey = helpKey;
         const full = t(key);
-        btn.title = full; btn.setAttribute('aria-label', full);
-        const ic = document.createElement('i'); ic.className = `bx ${icon}`; ic.setAttribute('aria-hidden', 'true');
+        btn.title = locked ? `${full} · ${t('main.regErr_REG_MANAGE_FORBIDDEN')}` : full; btn.setAttribute('aria-label', full);
+        // un Específico que te compartieron: ves los botones de administrar pero con candado (bloqueado, no oculto); el servidor también los rechaza
+        if (locked) { btn.classList.add('is-locked'); btn.setAttribute('aria-disabled', 'true'); btn.dataset.helpKey = 'regManageLocked'; }
+        const ic = document.createElement('i'); ic.className = `bx ${locked ? 'bx-lock-alt' : icon}`; ic.setAttribute('aria-hidden', 'true');
         const lbl = document.createElement('span'); lbl.className = 'reg-manage-lbl'; lbl.textContent = full;
         const steps = [full]; // la escalera de este botón: el nombre completo → su abreviatura (si tiene) → las abreviaturas automáticas (Desactivar → Desac.) → solo el icono
         if (shortKey) { const short = t(shortKey); if (short && short !== shortKey && short.length < full.length) steps.push(short); }
@@ -139,16 +157,18 @@ function renderManage() {
         }
         lbl.dataset.steps = JSON.stringify(steps);
         btn.append(ic, lbl);
-        btn.addEventListener('click', onClick);
+        btn.addEventListener('click', locked ? () => Dashboard.showToast(t('main.regErr_REG_MANAGE_FORBIDDEN'), 'error') : onClick);
         btns.appendChild(btn);
         return btn;
     };
-    if (!canManage && !st.canObsolete) return; // sin ningún permiso de administrar registros solo se ve el nombre
-    if (canManage && reg.custom) make('bx-edit', 'main.regRename', () => openRenameRegistry(reg), 'regInfo_btnRename', 'main.regRenameShort');
-    if (canManage && reg.custom && reg.kind !== 'tabla' && !reg.lastLoad && !reg.obsolete) make('bx-table', 'main.regToTabla', () => openConvertRegistry(reg), 'regInfo_btnToTabla', 'main.regToTablaShort'); // solo mientras no tenga cargas
-    if (canManage && reg.kind !== 'tabla' && !reg.obsolete && reg.periods && reg.periods.length) make('bx-transfer', 'main.regMigrate', () => openMigrateRegistry(reg), 'regMigrateBtn', 'main.regMigrateShort'); // pasar a tabla única (Daniel, 2026-11-27)
-    if (st.canObsolete) make(reg.obsolete ? 'bx-archive-out' : 'bx-archive-in', reg.obsolete ? 'main.regRestoreObsolete' : 'main.regMakeObsolete', () => toggleObsolete(reg), reg.obsolete ? 'regInfo_btnRestoreObsolete' : 'regInfo_btnMakeObsolete', reg.obsolete ? 'main.regRestoreObsoleteShort' : 'main.regMakeObsoleteShort');
-    if (canManage && reg.custom) make(reg.status === 'active' ? 'bx-hide' : 'bx-show', reg.status === 'active' ? 'main.regDeactivate' : 'main.regActivate', () => toggleRegistry(reg), reg.status === 'active' ? 'regInfo_btnDeactivate' : 'regInfo_btnActivate');
+    if (!canManage && !st.canObsolete && !reg.canShare) return; // sin ningún permiso de administrar registros solo se ve el nombre
+    if (reg.canShare && window.RegCompartir) make('bx-share-alt', 'main.regShare', () => openShareRegistry(reg), 'regShareBtn'); // «Compartir»: solo en un Específico y solo quien lo creó o un administrador
+    const lockMgr = !!reg.manageLocked; // este Específico no es mío ni soy administrador
+    if (canManage && reg.custom) make('bx-edit', 'main.regRename', () => openRenameRegistry(reg), 'regInfo_btnRename', 'main.regRenameShort', lockMgr);
+    if (canManage && reg.custom && reg.kind !== 'tabla' && !reg.lastLoad && !reg.obsolete) make('bx-table', 'main.regToTabla', () => openConvertRegistry(reg), 'regInfo_btnToTabla', 'main.regToTablaShort', lockMgr); // solo mientras no tenga cargas
+    if (canManage && reg.kind !== 'tabla' && !reg.obsolete && reg.periods && reg.periods.length) make('bx-transfer', 'main.regMigrate', () => openMigrateRegistry(reg), 'regMigrateBtn', 'main.regMigrateShort', lockMgr); // pasar a tabla única (Daniel, 2026-11-27)
+    if (st.canObsolete) make(reg.obsolete ? 'bx-archive-out' : 'bx-archive-in', reg.obsolete ? 'main.regRestoreObsolete' : 'main.regMakeObsolete', () => toggleObsolete(reg), reg.obsolete ? 'regInfo_btnRestoreObsolete' : 'regInfo_btnMakeObsolete', reg.obsolete ? 'main.regRestoreObsoleteShort' : 'main.regMakeObsoleteShort', lockMgr);
+    if (canManage && reg.custom) make(reg.status === 'active' ? 'bx-hide' : 'bx-show', reg.status === 'active' ? 'main.regDeactivate' : 'main.regActivate', () => toggleRegistry(reg), reg.status === 'active' ? 'regInfo_btnDeactivate' : 'regInfo_btnActivate', undefined, lockMgr);
     if (btns.children.length) { bar.appendChild(btns); watchManageButtons(bar, btns); }
 }
 // Los botones de manejo caben en UN renglón: si no caben, el más ancho pasa a su abreviatura, luego el siguiente más ancho, y al final quedan solo los iconos (el nombre completo sigue en title y aria-label).
@@ -188,7 +208,7 @@ function openNewFromMenu() {
 }
 function regErrorText(body) {
     const code = body && body.code;
-    return ['REG_NAME_REQUIRED', 'REG_NAME_TAKEN', 'REG_KIND', 'REG_FORBIDDEN', 'REG_STATUS', 'REG_BUILTIN', 'REG_HAS_DATA', 'REG_OBSOLETE', 'REG_MIGRATE_KIND', 'REG_NO_DATA', 'REG_MIGRATION_EXISTS', 'REG_MIGRATION_STATE', 'REG_MIGRATION_UNVERIFIED', 'REG_BUSY'].includes(code) ? t(`main.regErr_${code}`) : t('admin.saveError');
+    return ['REG_NAME_REQUIRED', 'REG_NAME_TAKEN', 'REG_KIND', 'REG_FORBIDDEN', 'REG_STATUS', 'REG_BUILTIN', 'REG_HAS_DATA', 'REG_OBSOLETE', 'REG_MIGRATE_KIND', 'REG_NO_DATA', 'REG_MIGRATION_EXISTS', 'REG_MIGRATION_STATE', 'REG_MIGRATION_UNVERIFIED', 'REG_BUSY', 'REG_MANAGE_FORBIDDEN', 'REG_AREA', 'REG_SHARE_FORBIDDEN', 'REG_NOT_SPECIFIC', 'REG_SHARE_TARGET', 'REG_SHARE_LIMIT'].includes(code) ? t(`main.regErr_${code}`) : t('admin.saveError');
 }
 function openModal(html, helpKey, onReady, afterClose) {
     const overlay = document.createElement('div');
@@ -212,6 +232,10 @@ async function sendRegistry(method, url, body) {
 function openCreateRegistry(afterClose) {
     openModal(`<h3>${esc(t('main.regNewTitle'))}</h3>
         <label for="reg-n-name">${esc(t('main.regNewName'))}</label><input type="text" id="reg-n-name" maxlength="80" autocomplete="off" data-help-key="regInfo_regName">
+        <div class="an-share-modes reg-area-choice" role="radiogroup" aria-label="${esc(t('main.regNewArea'))}" data-help-key="regAreaChoice">
+            <label class="an-share-mode"><input type="radio" name="reg-n-area" value="centralizado"><span><b>${esc(t('main.regArea_centralizado'))}</b><small>${esc(t('main.regAreaHint_centralizado'))}</small></span></label>
+            <label class="an-share-mode"><input type="radio" name="reg-n-area" value="especifico"><span><b>${esc(t('main.regArea_especifico'))}</b><small>${esc(t('main.regAreaHint_especifico'))}</small></span></label>
+        </div>
         <p class="admin-error" id="reg-n-error" role="alert" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regInfo_createGo">${esc(t('main.regNewCreate'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regNewDialog', (overlay) => {
         overlay.querySelector('#reg-n-name').focus();
@@ -221,12 +245,22 @@ function openCreateRegistry(afterClose) {
             const el = overlay.querySelector('#reg-n-error');
             btn.disabled = true; el.hidden = true;
             try {
-                const out = await sendRegistry('POST', API, { name: overlay.querySelector('#reg-n-name').value });
+                const area = (overlay.querySelector('input[name="reg-n-area"]:checked') || {}).value || ''; // sin elegir no se crea: el servidor pide el área (REG_AREA)
+                const out = await sendRegistry('POST', API, { name: overlay.querySelector('#reg-n-name').value, area });
                 sessionStorage.setItem('regCurrent', out.registry.key);
                 location.href = `CmRegistrosInformacion.html?registry=${encodeURIComponent(out.registry.key)}`; // el menú ya la trae como pantalla nueva
             } catch (e) { btn.disabled = false; el.textContent = regErrorText(e.body); el.hidden = false; }
         });
     }, afterClose);
+}
+// «Compartir» un registro Específico (RegCompartir.js): al guardar se vuelve a pedir la lista para que la barra diga a cuántos se comparte.
+function openShareRegistry(reg) {
+    if (!window.RegCompartir) return;
+    window.RegCompartir.open({
+        registry: reg,
+        modal: (html, onReady) => openModal(html, 'regShareDialog', onReady),
+        onSaved: async () => { try { await loadRegistries(); renderManage(); } catch (err) { console.error('Registros: no se pudo refrescar la lista', err); } },
+    });
 }
 function openRenameRegistry(reg) {
     openModal(`<h3>${esc(t('main.regRename'))}</h3><label for="reg-r-name">${esc(t('main.regNewName'))}</label><input type="text" id="reg-r-name" maxlength="80" value="${esc(reg.name)}" autocomplete="off" data-help-key="regInfo_regName">
@@ -567,7 +601,7 @@ function setupFlexFormat(table, body) {
     st.classBorders = body.classBorders && typeof body.classBorders === 'object' ? { ...body.classBorders } : (st.classBorders || {});
     body.columns.forEach((c) => { const th = table.querySelector(`thead th[data-col="${c.key}"]`); if (th) { FF.applyHeader(th, c.fmt); if (c.kind === 'link') th.setAttribute('data-help-key', 'regLinkColumna'); } });
     FF.watchBorders(table, () => flexBordersCfg(body)); // los bordes de cada columna y el contorno de cada clasificación
-    if (!st.canCreateRegistry) return;
+    if (!canManageCurrent()) return;
     setupClassBands(table);
     body.columns.forEach((c) => {
         if (c.kind === 'carga') return;
@@ -650,7 +684,7 @@ function drawData() {
     // el acomodo de columnas es POR REGISTRO (antes todos los registros compartían el mismo) y trae su acomodo ORIGINAL: va antes de iniciar las columnas, que es cuando se aplica
     if (first) {
         wrapper.dataset.layoutScope = String(st.key || '');
-        if (Dashboard.registerOriginalLayout) Dashboard.registerOriginalLayout(DATA_TABLE, { get: () => mapLayout(st.layout, layoutKeyMaps().toScreen), canEdit: () => !!st.canCreateRegistry, save: saveOriginalLayout });
+        if (Dashboard.registerOriginalLayout) Dashboard.registerOriginalLayout(DATA_TABLE, { get: () => mapLayout(st.layout, layoutKeyMaps().toScreen), canEdit: () => canManageCurrent(), save: saveOriginalLayout });
     }
     if (first && Dashboard.initDataTableColumns) Dashboard.initDataTableColumns(wrapper, 0);
     if (window.RegistryColorUi && Dashboard.registerCellColor) Dashboard.registerCellColor(DATA_TABLE, { open: (btn) => window.RegistryColorUi.toggle(btn) }); // «Color de celdas», en Diseño (pieza 3)
@@ -1170,7 +1204,7 @@ async function downloadTemplate() {
 // ---- Captura a mano: agregar, editar y dar de baja renglones (Daniel, 2026-12-10, «Registros: captura manual», pieza 1) ----
 // Todo pasa por el servidor, que guarda cada acción como una «captura manual» en Cargas (quién, cuándo, antes → después) y en el reloj del renglón; «Anular» regresa lo de antes (solo lo último que le pasó al renglón).
 // Aquí: el botón «＋ Nuevo renglón», el lápiz y la baja de cada renglón (la edición es en la misma tabla) y «Anular captura» en Cargas. Sin la hoja del árbol (o sin llave en el registro) los botones salen BLOQUEADOS con el motivo, no escondidos.
-const MANUAL_CODES = ['REG_LINK_FORBIDDEN', 'REG_LINK_READONLY', 'REG_LINK_KIND', 'LINK_ORIGIN', 'LINK_BAD', 'LINK_NO_COLS', 'LINK_LIMIT', 'LINK_NOT_FOUND', 'LINK_ALREADY', 'LINK_NOT_LAST', 'LINK_ERROR', 'REG_ROW_FORBIDDEN', 'REG_MANUAL_NO_KEY', 'REG_MANUAL_KIND', 'KEY_REQUIRED', 'ROW_EXISTS', 'ROW_DE_BAJA', 'ROW_NOT_DE_BAJA', 'ROW_NOT_FOUND', 'KEY_LOCKED', 'BAD_NUMBER', 'VALUE_CLEAR', 'CELL_TOO_LONG', 'BAD_BODY', 'MANUAL_NOT_LAST', 'MANUAL_ERROR', 'LOAD_NOT_ACTIVE', 'LOAD_MANUAL'];
+const MANUAL_CODES = ['REG_LINK_FORBIDDEN', 'REG_LINK_READONLY', 'REG_LINK_KIND', 'REG_LINK_SPECIFIC_CENTRAL', 'REG_LINK_SPECIFIC_CREATOR', 'REG_LINK_SPECIFIC_LIST', 'LINK_ORIGIN', 'LINK_BAD', 'LINK_NO_COLS', 'LINK_LIMIT', 'LINK_NOT_FOUND', 'LINK_ALREADY', 'LINK_NOT_LAST', 'LINK_ERROR', 'REG_ROW_FORBIDDEN', 'REG_MANUAL_NO_KEY', 'REG_MANUAL_KIND', 'KEY_REQUIRED', 'ROW_EXISTS', 'ROW_DE_BAJA', 'ROW_NOT_DE_BAJA', 'ROW_NOT_FOUND', 'KEY_LOCKED', 'BAD_NUMBER', 'VALUE_CLEAR', 'CELL_TOO_LONG', 'BAD_BODY', 'MANUAL_NOT_LAST', 'MANUAL_ERROR', 'LOAD_NOT_ACTIVE', 'LOAD_MANUAL'];
 function manualErrorText(err) {
     const body = (err && err.body) || {};
     if (MANUAL_CODES.includes(body.code)) return t(`main.regManualErr_${body.code}`, { column: body.column || '' });
@@ -1453,6 +1487,7 @@ async function openLinksModal() {
         <h4 class="reg-lk-h">${esc(t('main.regLinkNewTitle'))}</h4>
         <label for="reg-lk-source">${esc(t('main.regLinkSource'))}</label>
         <select id="reg-lk-source" data-help-key="regLinkSource"></select>
+        <p class="admin-hint reg-lk-blocked" id="reg-lk-blocked" role="note" data-help-key="regLinkBlocked" hidden></p>
         <div id="reg-lk-new" hidden>
             <label>${esc(t('main.regLinkJoin'))}</label>
             <div class="reg-lk-join" data-help-key="regLinkJoin">
@@ -1519,8 +1554,17 @@ async function openLinksModal() {
         }
         async function reloadList() { s.data = await sendManual('GET', `/links?${linkQuery()}`); drawNow(); }
         const sel = $('#reg-lk-source');
-        sel.innerHTML = option('', s.data.origins.length ? t('main.regLinkSourcePick') : t('main.regLinkNoOrigins'), true) + s.data.origins.map((o) => option(o.key, o.name)).join('');
-        sel.disabled = !s.data.origins.length;
+        // los registros ESPECÍFICOS que no se pueden traer a este (R1): salen bloqueados y, debajo, por qué (no escondidos)
+        const usable = s.data.origins.filter((o) => !o.blocked);
+        const blockedOnes = s.data.origins.filter((o) => o.blocked);
+        sel.innerHTML = option('', usable.length ? t('main.regLinkSourcePick') : t('main.regLinkNoOrigins'), true) + usable.map((o) => option(o.key, o.name)).join('')
+            + blockedOnes.map((o) => `<option value="" disabled>${esc(t('main.regLinkBlockedOption', { name: o.name }))}</option>`).join('');
+        sel.disabled = !usable.length;
+        const blockedNote = $('#reg-lk-blocked');
+        if (blockedOnes.length) {
+            blockedNote.textContent = [...new Set(blockedOnes.map((o) => o.blocked))].map((code) => t(`main.regLinkBlocked_${code}`)).join(' ');
+            blockedNote.hidden = false;
+        }
         // la vista previa: cuántos renglones de este registro encuentran pareja con esa unión y si la llave se repite en el origen
         let timer = null;
         function preview() {

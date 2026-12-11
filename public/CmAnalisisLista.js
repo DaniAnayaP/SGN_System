@@ -185,7 +185,7 @@ function openNewFromMenu(params) {
 }
 function errorText(body) {
     const code = body && body.code;
-    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'AN_AREA', 'DESIGN_REGISTRIES', 'AN_FORBIDDEN', 'AN_INACTIVE', 'BASE_KEY', 'COL_NOT_FOUND', 'LIST_EMPTY', 'LIST_TOO_MANY_ROWS', 'LIST_TOO_MANY_COLS'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
+    return ['AN_NAME_REQUIRED', 'AN_NAME_TAKEN', 'AN_AREA', 'AN_CENTRAL_SPECIFIC', 'DESIGN_REGISTRIES', 'AN_FORBIDDEN', 'AN_INACTIVE', 'BASE_KEY', 'COL_NOT_FOUND', 'LIST_EMPTY', 'LIST_TOO_MANY_ROWS', 'LIST_TOO_MANY_COLS'].includes(code) ? t(`main.anErr_${code}`) : t('admin.saveError');
 }
 function modal(html, onReady) {
     const overlay = document.createElement('div');

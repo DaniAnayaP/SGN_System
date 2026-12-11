@@ -8722,6 +8722,16 @@
     "regLinkSource": "Source record",
     "regLinkSourcePick": "Choose a record…",
     "regLinkNoOrigins": "There are no other table records you can view.",
+    "regLinkBlockedOption": "{name} · locked (Specific)",
+    "regLinkBlocked_REG_LINK_SPECIFIC_CENTRAL": "Specific records can only be brought into another Specific record created by the same person: this record is Centralized and the whole area sees it.",
+    "regLinkBlocked_REG_LINK_SPECIFIC_CREATOR": "A Specific record can only bring columns from another Specific record created by the same person.",
+    "regLinkBlocked_REG_LINK_SPECIFIC_LIST": "The locked records are shared with fewer people than this one: to bring their columns, share this record with the same people and positions, or fewer.",
+    "regManualErr_REG_LINK_SPECIFIC_CENTRAL": "A Centralized record cannot bring columns from a Specific record: only the people it is shared with can see its data.",
+    "regManualErr_REG_LINK_SPECIFIC_CREATOR": "A Specific record can only bring columns from another Specific record created by the same person.",
+    "regManualErr_REG_LINK_SPECIFIC_LIST": "This record is shared with more people or positions than the source: share it with the same ones or fewer to bring its columns.",
+    "regErr_REG_SHARE_LINKS_DEST": "It cannot be shared with more people or positions than the record it brings columns from ({names}). Remove those columns first, or also share the source record.",
+    "regErr_REG_SHARE_LINKS_ORIGIN": "Other records bring columns from this one ({names}) and are shared with people or positions who would no longer see it. Remove those columns first, or share those records with fewer people.",
+    "anErr_AN_CENTRAL_SPECIFIC": "A Centralized analysis is seen by the whole area: it cannot be built with a Specific record (or bring columns from an analysis that uses one). Make it Specific, or use only Centralized records.",
     "regLinkJoin": "Join by",
     "regLinkJoinLocal": "Column of this record",
     "regLinkJoinRemote": "Source column",
@@ -8927,6 +8937,32 @@
     "regErr_REG_NAME_REQUIRED": "Give the record set a name.",
     "regErr_REG_NAME_TAKEN": "There is already a record set with that name.",
     "regErr_REG_KIND": "Choose monthly or daily.",
+    "regNewArea": "Whose is this record set?",
+    "regArea_centralizado": "Centralized",
+    "regArea_especifico": "Specific",
+    "regAreaHint_centralizado": "The company's: everyone with the permission sees it.",
+    "regAreaHint_especifico": "Yours: nobody else sees it until you share it.",
+    "regErr_REG_AREA": "Choose whether the record set is Centralized or Specific.",
+    "regErr_REG_SHARE_FORBIDDEN": "Only whoever created the record set or the administrators can change who it is shared with.",
+    "regErr_REG_MANAGE_FORBIDDEN": "This record set belongs to whoever created it: only that person and the administrators can rename it, deactivate it, convert it, or move it to a free table or to obsolete.",
+    "regErr_REG_NOT_SPECIFIC": "Only Specific record sets are shared with people and positions.",
+    "regErr_REG_SHARE_TARGET": "A person or position no longer exists. Open the window again.",
+    "regErr_REG_SHARE_LIMIT": "You can choose up to {users} people and {positions} positions. For more people, choose a position.",
+    "regShare": "Share",
+    "regShareTitle": "Share “{name}”",
+    "regShareIntro": "A Specific record set is yours: you, the administrators and the people and positions you choose here can see it (as long as they have the Records screen in their access tree).",
+    "regShareSaved": "Who it is shared with was saved.",
+    "regShareLocked": "No Records screen",
+    "regShareLockedHint": "They will not see it until the administrator gives them the Records screen.",
+    "regShareNote": "Whoever receives the record set sees all of it.",
+    "regSeesLabel": "Who sees it?",
+    "regSees_centralizado": "Everyone with the permission",
+    "regOrigin_mine": "I created it",
+    "regOrigin_shared": "{name} shared it with me",
+    "regCreatedBy": "Created by {name}",
+    "regArea": "Area",
+    "regCompartirAlta": "Access given",
+    "regCompartirBaja": "Access removed",
     "regErr_REG_FORBIDDEN": "You do not have permission to create or change record sets.",
     "regErr_REG_STATUS": "Invalid status.",
     "regErr_REG_BUILTIN": "That record set cannot be changed.",
@@ -22128,8 +22164,52 @@
       "what": "Creates a new record set to keep another kind of hand-loaded data. It has the same reference columns as the others (Unit, Unit Description, Code, Description, Category and UOM) and its own screen in the menu, under Information Records.",
       "example": "Monthly consumption: one column per month, just like Monthly charges by site."
     },
+    "regAreaChoice": {
+      "what": "Choose whose the record set is. Centralized: the company's, everyone with the permission sees it. Specific: yours, nobody else sees it until you share it with the «Share» button on its screen; nothing about sharing is asked when you create it.",
+      "example": "Personal forecasts: you create it as Specific and share it later with whoever you want."
+    },
+    "regAreaPill": {
+      "what": "Tells whether this record set is Centralized (the company's) or Specific (its creator's and whoever it is shared with).",
+      "example": "Specific."
+    },
+    "regAreaInfo": {
+      "what": "In a Specific record set: who sees it and where it came from: whether you created it or who shared it with you and when.",
+      "example": "Who sees it?: 2 people · 1 position · Abigail Mendoza shared it with me · 04/Dec/2026."
+    },
+    "regManageLocked": {
+      "what": "This button is locked: the record set is Specific and was shared with you, so you can see it and work with its data, but only whoever created it and the administrators manage it (name, activate or deactivate, convert, move to a free table or to obsolete).",
+      "example": "“Forecasts” is Ana's: you load and read its data, and if it needs a new name you ask her."
+    },
+    "regLinkBlocked": {
+      "what": "This explains why a Specific record shows as locked: its data can only reach another Specific record created by the same person and shared with the same people or fewer. A Centralized record does not bring columns from a Specific one.",
+      "example": "\"Forecasts\" is Ana's Specific record: her other Specific record \"Ana summary\" (shared with the same people or fewer) can bring it, but a Centralized record cannot."
+    },
+    "regShareBtn": {
+      "what": "Opens the window to choose which people and positions this record set is shared with. Only its creator and the administrators see it, and only on a Specific record set.",
+      "example": "you share «Forecasts» with the Purchasing Manager position and with Ana Torres."
+    },
+    "regShareDialog": {
+      "what": "Choose the people and positions who will be able to see this record set, besides you and the administrators. Whoever is removed stops seeing it from that moment; every grant and every removal is kept in the change log.",
+      "example": "you remove Luis and Luis no longer sees the record set in his menu."
+    },
+    "regShareIntro": {
+      "what": "Remember that a Specific record set is private: only its creator, the administrators and whoever you choose here can see it.",
+      "example": "nobody else sees it until you tick someone."
+    },
+    "regShareSearch": {
+      "what": "Type part of a person's or a position's name to find it in the list. With the position chosen, whoever joins that position later also sees it.",
+      "example": "you type «purch» and the Purchasing Manager position and the Purchasing people appear."
+    },
+    "regShareList": {
+      "what": "Tick the positions and people who will see the whole record set. Someone with the lock does not have the Records screen in their tree yet: the administrator gives it to them and then they will see it.",
+      "example": "you tick Ana Torres; Pedro Salas has a lock because he does not have the Records screen."
+    },
+    "regShareSave": {
+      "what": "Saves who it is shared with. Whoever is removed stops seeing it in their menu from that moment and the change is kept in the change log.",
+      "example": "you remove Luis and Luis no longer sees the record set."
+    },
     "regNewDialog": {
-      "what": "Just the name of the record set. There is nothing else to decide: the kind of data (months, days or free columns) is defined when each file is loaded, column by column, with its role, its name and its classification. One record set can mix everything.",
+      "what": "The name of the record set and whose it is: Centralized (the company's) or Specific (yours, private until you share it). There is nothing else to decide: the kind of data (months, days or free columns) is defined when each file is loaded, column by column, with its role, its name and its classification. One record set can mix everything.",
       "example": "Name: Forecasts."
     },
     "regShowMore": {

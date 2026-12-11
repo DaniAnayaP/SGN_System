@@ -1372,6 +1372,23 @@ db.exec(`
     );
 `);
 
+// Registros CENTRALIZADOS y ESPECÍFICOS (Daniel, 2026-12-11, pieza R1; igual que en Análisis): 'centralizado' = de la compañía, lo ve toda persona con la pantalla de Registros (así quedan TODOS los que ya existían: nadie gana ni pierde; los dos de siempre
+// son siempre centralizados y no viven aquí); 'especifico' = de quien lo creó: nace PRIVADO y solo lo ven su creador, los administradores del cliente y las personas y puestos con quienes lo comparte (manual_registry_shares).
+// En la lista de cambios, cada alta y cada baja de acceso es su propio renglón (para la matriz de accesos de la pieza siguiente); aquí queda la lista de HOY. kind 'user' (users.id) o 'position' (job_positions.id).
+if (!db.prepare('PRAGMA table_info(manual_registry_defs)').all().some((c) => c.name === 'area')) db.exec("ALTER TABLE manual_registry_defs ADD COLUMN area TEXT NOT NULL DEFAULT 'centralizado'");
+db.exec(`
+    CREATE TABLE IF NOT EXISTS manual_registry_shares (
+        client_id    INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test_data INTEGER NOT NULL DEFAULT 0,
+        registry_key TEXT NOT NULL,
+        kind         TEXT NOT NULL,
+        target_id    INTEGER NOT NULL,
+        added_by     TEXT NOT NULL DEFAULT '',
+        added_at     TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (client_id, is_test_data, registry_key, kind, target_id)
+    ) WITHOUT ROWID;
+`);
+
 // Registros de TABLA LIBRE (flexRegistries.js): cada carga lleva su propia elección de columnas. La carga guarda su día y hora (stamp, UTC) y su elección (config_json).
 // «Tal cual»: los renglones de la carga se guardan como UN bloque comprimido (140 mil renglones x 14 columnas diarios no caben como renglones sueltos). Con papeles: un renglón por llave (manual_flex_rows) y un valor por columna nueva
 // (manual_flex_values; col = 'm:<carga>:<n>' para las columnas nuevas por carga o 'n:<nombre>' para las de nombre fijo). Desde 2026-11-26 las cargas nuevas guardan los valores EMPAQUETADOS en manual_flex_packed; manual_flex_values solo se lee.
@@ -6601,6 +6618,12 @@ function flexLinksWrite(op) {
         return { loadId };
     })();
 }
+// Los registros que HOY traen columnas del registro `originKey` (R1, 2026-12-11: «Traer columnas» y los registros Específicos): candidatos por el texto de su carga vigente de columnas; quien llama confirma con flexLinks.currentLinks.
+function registryKeysLinkingFrom(clientId, forTestAccount, originKey) {
+    const like = `%"source":"${String(originKey).replace(/[\\%_]/g, (c) => `\\${c}`)}"%`;
+    return db.prepare("SELECT DISTINCT registry_key FROM manual_registry_loads WHERE client_id = ? AND is_test_data = ? AND status = 'vigente' AND config_json LIKE '%\"links\"%' AND config_json LIKE ? ESCAPE '\\'")
+        .all(clientId, forTestAccount ? 1 : 0, like).map((r) => r.registry_key);
+}
 // ¿Algún cambio MÁS NUEVO (de una carga vigente) tocó este renglón? { id, fileName, source } o null. «Anular» una captura a mano solo se puede si es lo último que le pasó al renglón.
 function flexRowTouchedAfter(clientId, forTestAccount, registryKey, rowId, loadId) {
     const row = db.prepare(`SELECT l.id, l.file_name, l.source FROM manual_registry_loads l WHERE l.client_id = ? AND l.is_test_data = ? AND l.registry_key = ? AND l.status = 'vigente' AND l.id > ? AND (
@@ -6643,7 +6666,7 @@ function* registryDataBatches(clientId, forTestAccount, registryKey, filters = {
 
 // ---- Registros que el cliente agrega (manual_registry_defs) ----
 function mapRegistryDef(row) {
-    return { id: row.id, key: row.key, name: row.name, kind: row.kind, valueName: row.value_name, status: row.status, createdBy: row.created_by, createdAt: row.created_at };
+    return { id: row.id, key: row.key, name: row.name, kind: row.kind, valueName: row.value_name, status: row.status, createdBy: row.created_by, createdByUserId: row.created_by_user_id || null, createdAt: row.created_at, area: row.area === 'especifico' ? 'especifico' : 'centralizado' };
 }
 function listRegistryObsolete(clientId, forTestAccount = false) {
     return new Set(db.prepare('SELECT registry_key FROM manual_registry_obsolete WHERE client_id = ? AND is_test_data = ?').all(clientId, forTestAccount ? 1 : 0).map((r) => r.registry_key));
@@ -6759,15 +6782,61 @@ function updateRegistryMigration(id, patch) {
 function listRegistryDefs(clientId, forTestAccount = false) {
     return db.prepare('SELECT * FROM manual_registry_defs WHERE client_id = ? AND is_test_data = ? ORDER BY id').all(clientId, forTestAccount ? 1 : 0).map(mapRegistryDef);
 }
-function createRegistryDef({ clientId, isTestData = false, key, name, kind, valueName, createdBy, createdByUserId }) {
-    return db.prepare('INSERT INTO manual_registry_defs (client_id, is_test_data, key, name, kind, value_name, created_by, created_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(clientId, isTestData ? 1 : 0, key, name, kind, valueName || '', createdBy || '', createdByUserId || null).lastInsertRowid;
+function createRegistryDef({ clientId, isTestData = false, key, name, kind, valueName, createdBy, createdByUserId, area = 'centralizado' }) {
+    return db.prepare('INSERT INTO manual_registry_defs (client_id, is_test_data, key, name, kind, value_name, created_by, created_by_user_id, area) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(clientId, isTestData ? 1 : 0, key, name, kind, valueName || '', createdBy || '', createdByUserId || null, area === 'especifico' ? 'especifico' : 'centralizado').lastInsertRowid;
+}
+// ---- Registros ESPECÍFICOS › con quién se comparten (pieza R1) ----
+// El índice de TODO el cliente de una vez (para filtrar listas): Map(clave del registro → { users: Set, positions: Set }). Un registro que no está en el mapa no se comparte con nadie.
+function registrySharesIndex(clientId, forTestAccount = false) {
+    const out = new Map();
+    db.prepare('SELECT registry_key, kind, target_id FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ?').all(clientId, forTestAccount ? 1 : 0).forEach((r) => {
+        if (!out.has(r.registry_key)) out.set(r.registry_key, { users: new Set(), positions: new Set() });
+        out.get(r.registry_key)[r.kind === 'position' ? 'positions' : 'users'].add(r.target_id);
+    });
+    return out;
+}
+// La lista de HOY de un registro, con quién la agregó y cuándo (UTC): [{ kind, id, addedBy, addedAt }].
+function listRegistryShares(clientId, forTestAccount, key) {
+    return db.prepare('SELECT kind, target_id AS id, added_by AS addedBy, added_at AS addedAt FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND registry_key = ? ORDER BY added_at, kind, target_id').all(clientId, forTestAccount ? 1 : 0, key);
+}
+// Guarda la lista (personas y puestos) SIN tocar quién y cuándo agregó a los que se quedan; devuelve lo que cambió: { added: [{kind,id}], removed: [{kind,id}] }.
+function setRegistryShares(clientId, forTestAccount, key, userIds, positionIds, addedBy) {
+    const lane = forTestAccount ? 1 : 0;
+    let diff = { added: [], removed: [] };
+    db.transaction(() => {
+        const have = new Set(db.prepare('SELECT kind, target_id FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').all(clientId, lane, key).map((r) => `${r.kind}:${r.target_id}`));
+        const want = new Map();
+        (userIds || []).forEach((id) => want.set(`user:${id}`, { kind: 'user', id }));
+        (positionIds || []).forEach((id) => want.set(`position:${id}`, { kind: 'position', id }));
+        have.forEach((k) => { if (!want.has(k)) { const [kind, id] = k.split(':'); db.prepare('DELETE FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND registry_key = ? AND kind = ? AND target_id = ?').run(clientId, lane, key, kind, Number(id)); diff.removed.push({ kind, id: Number(id) }); } });
+        const ins = db.prepare('INSERT INTO manual_registry_shares (client_id, is_test_data, registry_key, kind, target_id, added_by) VALUES (?, ?, ?, ?, ?, ?)');
+        want.forEach((v, k) => { if (!have.has(k)) { ins.run(clientId, lane, key, v.kind, v.id, addedBy || ''); diff.added.push({ kind: v.kind, id: v.id }); } });
+        db.prepare("UPDATE manual_registry_defs SET updated_at = datetime('now') WHERE client_id = ? AND is_test_data = ? AND key = ?").run(clientId, lane, key);
+    })();
+    return diff;
+}
+// La copia de un registro (pasar a tabla libre) lleva la misma lista, con quién y cuándo agregó a cada uno.
+function copyRegistryShares(clientId, forTestAccount, fromKey, toKey) {
+    db.prepare('INSERT OR IGNORE INTO manual_registry_shares (client_id, is_test_data, registry_key, kind, target_id, added_by, added_at) SELECT client_id, is_test_data, ?, kind, target_id, added_by, added_at FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').run(toKey, clientId, forTestAccount ? 1 : 0, fromKey);
+}
+// Cuántas personas y puestos tiene un registro (para «Quién lo ve»).
+function registryShareCounts(clientId, forTestAccount, key) {
+    const out = { users: 0, positions: 0 };
+    db.prepare('SELECT kind, COUNT(*) AS n FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND registry_key = ? GROUP BY kind').all(clientId, forTestAccount ? 1 : 0, key).forEach((r) => { out[r.kind === 'position' ? 'positions' : 'users'] = r.n; });
+    return out;
+}
+// Quien le compartió este registro a una persona: por su nombre o por alguno de sus puestos (el más antiguo). { by, at } o null.
+function registryShareOf(clientId, forTestAccount, key, userId, positionIds) {
+    const rows = listRegistryShares(clientId, forTestAccount, key).filter((r) => (r.kind === 'user' && r.id === Number(userId)) || (r.kind === 'position' && (positionIds || []).includes(r.id)));
+    return rows.length ? { by: rows[0].addedBy, at: rows[0].addedAt } : null;
 }
 function updateRegistryDef(clientId, forTestAccount, key, patch) {
     const sets = []; const params = [];
     if (patch.name !== undefined) { sets.push('name = ?'); params.push(patch.name); }
     if (patch.status !== undefined) { sets.push('status = ?'); params.push(patch.status); }
     if (patch.kind !== undefined) { sets.push('kind = ?'); params.push(patch.kind); }
+    if (patch.area !== undefined) { sets.push('area = ?'); params.push(patch.area === 'especifico' ? 'especifico' : 'centralizado'); }
     if (sets.length) {
         sets.push("updated_at = datetime('now')");
         db.prepare(`UPDATE manual_registry_defs SET ${sets.join(', ')} WHERE client_id = ? AND is_test_data = ? AND key = ?`).run(...params, clientId, forTestAccount ? 1 : 0, key);
@@ -6893,6 +6962,60 @@ function updateAnalysis(id, clientId, forTestAccount, patch) {
     sets.push("updated_at = datetime('now')");
     db.prepare(`UPDATE manual_analyses SET ${sets.join(', ')} WHERE id = ? AND client_id = ? AND is_test_data = ?`).run(...params, id, clientId, forTestAccount ? 1 : 0);
     return getAnalysis(id, clientId, forTestAccount);
+}
+// ---- Análisis que se arman con ciertos registros (Daniel, 2026-12-11, pieza R1, riesgo 1) ----
+// Un registro ESPECÍFICO que una persona no ve no puede asomar sus datos por medio de un análisis: el servidor pregunta qué análisis lo usan (hoy, en alguna de sus versiones guardadas o por medio de otro análisis) y a esa persona no se le muestran.
+// Se lee el TEXTO guardado de cada diseño (sin convertirlo a objeto: con cientos de análisis, leer el texto cuesta una fracción). Los diseños los escribe JSON.stringify: un registro sale entre comillas en baseRegistry, registries, baseFiles[].registry,
+// columns[].registry y consulted[].registry; una llave `@an:<id>` es otro análisis (no un registro). Las versiones guardan una copia del diseño con que se armaron (no cambia nunca): se lee una sola vez cada una (por su número) y se recuerda.
+const designHitsKeys = (text, keys) => { for (const k of keys) { if (text.includes(`"${k}"`)) return true; } return false; };
+const designLinkIdsOf = (text) => { const ids = new Set(); if (text.includes('"@an:')) text.replace(/"@an:(\d{1,9})/g, (all, id) => { ids.add(Number(id)); return all; }); return ids; };
+const designRegistriesOfText = (text) => {
+    const regs = new Set();
+    const add = (k) => { if (k && !k.startsWith('@an:')) regs.add(k); };
+    text.replace(/"(?:registry|baseRegistry)"\s*:\s*"([^"\\]*)"/g, (all, k) => { add(k); return all; });
+    text.replace(/"registries"\s*:\s*\[([^\]]*)\]/g, (all, inner) => { inner.replace(/"([^"\\]*)"/g, (q, k) => { add(k); return q; }); return all; });
+    return regs;
+};
+const extractionRefsCache = { lastId: 0, byAnalysis: new Map() };
+function extractionRefsIndex() {
+    const top = db.prepare('SELECT COALESCE(MAX(id), 0) AS m FROM manual_analysis_extractions').get().m;
+    if (top < extractionRefsCache.lastId) { extractionRefsCache.lastId = 0; extractionRefsCache.byAnalysis = new Map(); } // los números volvieron a empezar (reinicio del sistema)
+    if (top > extractionRefsCache.lastId) {
+        for (const row of db.prepare('SELECT analysis_id, design_json FROM manual_analysis_extractions WHERE id > ? ORDER BY id').iterate(extractionRefsCache.lastId)) {
+            const text = typeof row.design_json === 'string' ? row.design_json : '';
+            let entry = extractionRefsCache.byAnalysis.get(row.analysis_id);
+            if (!entry) { entry = { regs: new Set(), links: new Set(), seen: new Set() }; extractionRefsCache.byAnalysis.set(row.analysis_id, entry); }
+            const sig = require('crypto').createHash('sha1').update(text).digest('hex'); // las versiones de un análisis casi siempre traen el mismo diseño: el que ya se leyó no se lee otra vez
+            if (entry.seen.has(sig)) continue;
+            entry.seen.add(sig);
+            designRegistriesOfText(text).forEach((k) => entry.regs.add(k));
+            designLinkIdsOf(text).forEach((k) => entry.links.add(k));
+        }
+        extractionRefsCache.lastId = top;
+    }
+    return extractionRefsCache.byAnalysis;
+}
+// Los ids de los análisis del cliente que usan alguno de estos registros (registryKeys): por su diseño de hoy, por el de alguna de sus versiones o porque traen columnas de otro análisis que sí los usa.
+function analysisIdsUsingRegistries(clientId, forTestAccount, registryKeys) {
+    const keys = [...(registryKeys instanceof Set ? registryKeys : new Set(registryKeys || []))];
+    const out = new Set();
+    if (!keys.length) return out;
+    const old = extractionRefsIndex();
+    const usedBy = new Map(); // id → los ids de los análisis que usa (hoy o en alguna versión)
+    for (const row of db.prepare('SELECT id, design_json FROM manual_analyses WHERE client_id = ? AND is_test_data = ?').all(clientId, forTestAccount ? 1 : 0)) {
+        const text = typeof row.design_json === 'string' ? row.design_json : '';
+        const before = old.get(row.id);
+        if (designHitsKeys(text, keys) || (before && keys.some((k) => before.regs.has(k)))) out.add(row.id);
+        const used = designLinkIdsOf(text);
+        if (before) before.links.forEach((k) => used.add(k));
+        if (used.size) usedBy.set(row.id, used);
+    }
+    let grew = true; // por medio de otro análisis: si B usa A y A está en la lista, B también (hasta que ya no entre ninguno más; la cadena es de 3 como máximo)
+    while (grew) {
+        grew = false;
+        usedBy.forEach((used, id) => { if (!out.has(id) && [...used].some((u) => out.has(u))) { out.add(id); grew = true; } });
+    }
+    return out;
 }
 // Todos los diseños de análisis (de todos los clientes): para convertir las claves de columna viejas al arrancar.
 function listAnalysisDesigns() {
@@ -26570,7 +26693,7 @@ module.exports = {
     recordAnexoChange,
     getTableChanges,
     getRowChanges,
-    flexRowFacts, legacyRowFacts, registryLoadsById, registryLoadStateChanges, flexManualFindKey, flexManualRowRead, flexManualWrite, flexLinksWrite, flexRowTouchedAfter, FLEX_MARK_ALTA, FLEX_MARK_BAJA,
+    flexRowFacts, legacyRowFacts, registryLoadsById, registryLoadStateChanges, flexManualFindKey, flexManualRowRead, flexManualWrite, flexLinksWrite, registryKeysLinkingFrom, flexRowTouchedAfter, FLEX_MARK_ALTA, FLEX_MARK_BAJA,
     listAnalysisRowComments,
     listAnalysisRowSelections,
     getAllTableChanges,
@@ -26922,7 +27045,7 @@ module.exports = {
     insertPosSales,
     getPosSaleById,
     getPosSalesLastLoad,
-    listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
+    listRegistryDefs, createRegistryDef, updateRegistryDef, registrySharesIndex, analysisIdsUsingRegistries, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryColorRules, getRegistryColorRule, countRegistryColorRules, addRegistryColorRule, updateRegistryColorRule, deleteRegistryColorRule, reorderRegistryColorRules, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,

@@ -95,7 +95,7 @@ const {
     insertPosSales,
     getPosSaleById,
     getPosSalesLastLoad,
-    listRegistryDefs, createRegistryDef, updateRegistryDef, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
+    analysisIdsUsingRegistries, registryKeysLinkingFrom, flexVigenteLoads, listRegistryDefs, createRegistryDef, updateRegistryDef, registrySharesIndex, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     getRowChanges, legacyRowFacts, registryLoadsById, registryLoadStateChanges, listAnalysisRowComments, listAnalysisRowSelections, AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, MR_SCREEN,
     getPosSaleByToken,
@@ -4056,7 +4056,7 @@ app.get('/api/business/messages/notices', requireAuth, (req, res) => {
 });
 // El historial de un plan lo ve cualquiera con acceso al plan (la dueña, las personas con quien se comparte y la jefa si la dueña lo encendió): los renglones de work_plans de planes a los que no se tiene acceso se quitan de cualquier lista de cambios.
 // (pieza 2.4: lo mismo para los documentos de «Explicar»: el historial de un documento «Solo yo» solo lo ve quien lo armó; ver explainDocChangeFilter)
-const workPlanChangeFilter = (req) => { const access = listAccessibleWorkPlanIds(req.user.clientId, req.user.sub); const docs = explainDocChangeFilter(req); return (change) => (change.table_key !== WORK_PLAN_TABLE || access.has(change.record_id)) && docs(change); };
+const workPlanChangeFilter = (req) => { const access = listAccessibleWorkPlanIds(req.user.clientId, req.user.sub); const docs = explainDocChangeFilter(req); const regs = regChangeFilter(req); const ans = anChangeFilter(req); return (change) => (change.table_key !== WORK_PLAN_TABLE || access.has(change.record_id)) && docs(change) && regs(change) && ans(change); };
 app.get('/api/admin/implementations', requireAuth, requireAdmin, (req, res) => {
     if (!saasImplHasScreen(req)) return res.status(403).json({ message: 'No tienes permiso para ver las implementaciones.' });
     const rows = listImplementationsSummary();
@@ -9108,15 +9108,134 @@ function regAbilities(req) {
 const regFoldName = (text) => String(text || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const REG_BUILTIN_NAMES = ['cargos por sitio mensuales', 'monthly charges by site', 'existencias actuales diarias', 'current daily stock'];
 function regClientRegistries(clientId, isTestAccount) {
-    const builtIns = Object.values(manualRegistries.REGISTRIES).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, valueNameKey: r.valueNameKey, custom: false, status: 'active' }));
-    const custom = listRegistryDefs(clientId, isTestAccount).map((d) => ({ key: d.key, kind: d.kind, name: d.name, valueName: d.valueName, custom: true, status: d.status, createdBy: d.createdBy, createdAt: d.createdAt, defId: d.id }));
+    const builtIns = Object.values(manualRegistries.REGISTRIES).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, valueNameKey: r.valueNameKey, custom: false, status: 'active', area: 'centralizado' }));
+    const custom = listRegistryDefs(clientId, isTestAccount).map((d) => ({ key: d.key, kind: d.kind, name: d.name, valueName: d.valueName, custom: true, status: d.status, createdBy: d.createdBy, createdByUserId: d.createdByUserId, createdAt: d.createdAt, defId: d.id, area: d.area }));
     const obsolete = listRegistryObsolete(clientId, isTestAccount);
     return [...builtIns, ...custom].map((r) => ({ ...r, obsolete: obsolete.has(r.key) }));
+}
+// ---- Registros CENTRALIZADOS y ESPECÍFICOS (Daniel, 2026-12-11, pieza R1; igual que en Análisis) ----
+// Centralizado = de la compañía: lo ve toda persona con la pantalla de Registros (así son TODOS los que ya existían y los dos de siempre; el recorte por Sitio llega en una pieza posterior).
+// Específico = de quien lo creó: nace PRIVADO (al crearlo no se pregunta con quién se comparte) y solo lo ven su creador, los administradores del cliente y las personas y puestos que el creador elija con el botón «Compartir»
+// (manual_registry_shares), siempre que además tengan la pantalla de Registros en su árbol. Un puesto elegido incluye a quien llegue después a ese puesto.
+// Lo que una persona no puede ver NO EXISTE para ella en el servidor: la lista, el menú, «traer columnas», el elegir archivos de un análisis y cualquier ruta del registro contestan «no existe» (404 REGISTRY_NOT_FOUND).
+// Cambiar la lista lo hacen solo quien lo creó y los administradores (403 REG_SHARE_FORBIDDEN); un Centralizado no se comparte (409 REG_NOT_SPECIFIC). Cada alta y cada baja de acceso queda en el registro de cambios, una por persona o puesto.
+const REG_AREAS = ['centralizado', 'especifico'];
+const REG_SHARE_MAX_USERS = 200;
+const REG_SHARE_MAX_POSITIONS = 100;
+function regTreeOk(req) {
+    if (req.regTree === undefined) req.regTree = !!req.user.isClientAdmin || userSeesAnyScreen(req, ['registros']);
+    return req.regTree;
+}
+function regSharesIdx(req) { if (!req.regSharesIndex) req.regSharesIndex = registrySharesIndex(req.user.clientId, req.user.isTestAccount); return req.regSharesIndex; }
+function regMyPositions(req) { if (!req.regPositions) req.regPositions = userJobPositionIds(req.user.sub); return req.regPositions; }
+const regIsMine = (req, registry) => !!registry && !!registry.createdByUserId && Number(registry.createdByUserId) === Number(req.user.sub);
+// ¿Esta persona puede ver este registro? (uno Centralizado y los dos de siempre, quien llegue aquí; un Específico, solo creador, administradores y elegidos)
+function regCanSee(req, registry) {
+    if (!registry || !registry.custom || registry.area !== 'especifico') return true;
+    if (req.user.isClientAdmin) return true;
+    if (!regTreeOk(req)) return false;
+    if (regIsMine(req, registry)) return true;
+    const shares = regSharesIdx(req).get(registry.key);
+    if (!shares) return false;
+    return shares.users.has(Number(req.user.sub)) || regMyPositions(req).some((p) => shares.positions.has(p));
+}
+// ADMINISTRAR un registro (Daniel, 2026-12-11, R1 riesgo 2): cambiarle el nombre, desactivarlo o activarlo, convertirlo, migrarlo, pasarlo a obsoleto, su acomodo original y el formato de su descarga y de sus columnas.
+// Además del botón del árbol que ya se pedía («Agregar nuevo registro»; «Pasar a obsoletos»), un Específico solo lo administran quien lo creó y los administradores del cliente: quien lo recibe compartido lo ve y trabaja sus datos
+// (cargas, renglones, colores, traer columnas…) según su árbol, pero no lo administra. Un Centralizado y los dos de siempre, igual que antes (solo el botón).
+const regOwnsOrAdmin = (req, registry) => !registry || !registry.custom || registry.area !== 'especifico' || !!req.user.isClientAdmin || regIsMine(req, registry);
+const regCanManage = (req, registry) => regAbilities(req).canCreateRegistry && regOwnsOrAdmin(req, registry);
+// true si puede; si no, contesta 403 (sin el botón del árbol: «no tienes permiso»; con el botón pero sin ser el creador: REG_MANAGE_FORBIDDEN, que la pantalla traduce) y devuelve false
+function regManageGate(req, res, registry, { obsolete = false } = {}) {
+    const ab = regAbilities(req);
+    if (!(obsolete ? ab.canObsolete : ab.canCreateRegistry)) { regForbidden(res); return false; }
+    if (!regOwnsOrAdmin(req, registry)) { res.status(403).json({ code: 'REG_MANAGE_FORBIDDEN', message: 'Solo quien creó este registro o los administradores pueden cambiarlo.' }); return false; }
+    return true;
+}
+// Solo un Específico se comparte; lo cambian quien lo creó y los administradores del cliente.
+const regCanShare = (req, registry) => !!registry && registry.custom && registry.area === 'especifico' && (!!req.user.isClientAdmin || regIsMine(req, registry));
+// ---- «Traer columnas» y los registros ESPECÍFICOS (Daniel, 2026-12-11, R1: «Sí, arréglalo primero») ----
+// Los datos de un registro Específico solo pueden salir hacia algo que lo ve la MISMA gente (o menos): un registro Centralizado (y un análisis Centralizado) NUNCA trae columnas de un Específico; un Específico solo las trae de otro
+// Específico DEL MISMO CREADOR cuya lista (personas y puestos) incluya a toda la del destino. De un Centralizado o de los de siempre se puede traer sin límite. Devuelve null si se puede o el código del motivo.
+function regLinkRule(req, dest, origin) {
+    if (!origin || !origin.custom || origin.area !== 'especifico') return null;
+    if (!dest || !dest.custom || dest.area !== 'especifico') return 'REG_LINK_SPECIFIC_CENTRAL';
+    if (!dest.createdByUserId || Number(dest.createdByUserId) !== Number(origin.createdByUserId)) return 'REG_LINK_SPECIFIC_CREATOR';
+    const idx = regSharesIdx(req);
+    const o = idx.get(origin.key);
+    const d = idx.get(dest.key);
+    if (d && ([...d.users].some((id) => !(o && o.users.has(id))) || [...d.positions].some((id) => !(o && o.positions.has(id))))) return 'REG_LINK_SPECIFIC_LIST';
+    return null;
+}
+// Antes de guardar la lista de «Compartir» de un Específico: que no rompa la regla de arriba con lo que ya está traído. { code, names } si la rompe (409), o null.
+//   · este registro trae columnas de otros Específicos: su lista nueva no puede pasar de la de ninguno de esos orígenes;
+//   · otros registros traen columnas de este: su lista no puede pasar de la nueva (quien los ve vería, por ellos, datos de este).
+function regShareLinkConflict(req, registry, userIds, positionIds) {
+    const { clientId, isTestAccount } = req.user;
+    const byKey = new Map(regClientRegistries(clientId, isTestAccount).map((r) => [r.key, r]));
+    const idx = regSharesIdx(req);
+    const nameOf = (r) => r.name || r.key;
+    const wider = new Set();
+    flexLinks.currentLinks(flexVigenteLoads(clientId, isTestAccount, registry.key)).forEach((l) => {
+        const o = byKey.get(l.source);
+        if (!o || !o.custom || o.area !== 'especifico') return;
+        const s = idx.get(o.key);
+        if (userIds.some((id) => !(s && s.users.has(id))) || positionIds.some((id) => !(s && s.positions.has(id)))) wider.add(nameOf(o));
+    });
+    if (wider.size) return { code: 'REG_SHARE_LINKS_DEST', names: [...wider].slice(0, 8), message: `No se puede compartir con más personas o puestos que el registro de donde trae columnas (${[...wider].slice(0, 8).join(', ')}).` };
+    const newU = new Set(userIds);
+    const newP = new Set(positionIds);
+    const narrower = new Set();
+    registryKeysLinkingFrom(clientId, isTestAccount, registry.key).forEach((key) => {
+        const d = byKey.get(key);
+        if (!d || key === registry.key) return;
+        if (!flexLinks.currentLinks(flexVigenteLoads(clientId, isTestAccount, key)).some((l) => l.source === registry.key)) return;
+        const s = idx.get(key);
+        if (!d.custom || d.area !== 'especifico' || (s && ([...s.users].some((id) => !newU.has(id)) || [...s.positions].some((id) => !newP.has(id))))) narrower.add(nameOf(d));
+    });
+    if (narrower.size) return { code: 'REG_SHARE_LINKS_ORIGIN', names: [...narrower].slice(0, 8), message: `Otros registros traen columnas de este (${[...narrower].slice(0, 8).join(', ')}) y se comparten con personas o puestos que dejarían de verlo.` };
+    return null;
+}
+// Los registros del cliente que ESTA persona puede ver (todos si es administrador).
+const regVisibleRegistries = (req) => regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => regCanSee(req, r));
+// Lo que la pantalla necesita saber de cada registro: su área, si es mío, de dónde me llegó («Origen») y a cuántos se comparte.
+function regOut(req, registry) {
+    if (!registry) return registry;
+    const out = { ...registry, canShare: regCanShare(req, registry) };
+    delete out.createdByUserId;
+    // tiene el botón del árbol pero este Específico no es suyo: la pantalla muestra los botones de administrar con candado (bloqueado, no oculto)
+    if (!regOwnsOrAdmin(req, registry)) { const ab = regAbilities(req); if (ab.canCreateRegistry || ab.canObsolete) out.manageLocked = true; }
+    if (registry.custom && registry.area === 'especifico') {
+        const mine = regIsMine(req, registry);
+        out.mine = mine;
+        out.share = registryShareCounts(req.user.clientId, req.user.isTestAccount, registry.key);
+        if (!mine) { const via = registryShareOf(req.user.clientId, req.user.isTestAccount, registry.key, req.user.sub, regMyPositions(req)); if (via) { out.sharedBy = via.by; out.sharedAt = via.at; } }
+    }
+    return out;
+}
+// Los avisos («alguien cargó…») de un registro Específico no se mandan: dirían su nombre y sus renglones a quien no lo ve.
+function regNotify(req, tableKey, action, label) {
+    const key = req.params && req.params.key;
+    if (key && req.user && req.user.clientId) {
+        const reg = regClientRegistries(req.user.clientId, req.user.isTestAccount).find((r) => r.key === String(key));
+        if (reg && reg.custom && reg.area === 'especifico') return;
+    }
+    notifyButtonAction(req, tableKey, action, label);
+}
+// El registro de cambios de Registros (el general y el de «Nuestros cambios») no enseña lo de un Específico a quien no lo ve: sus cambios llevan su nombre (o «nombre · columna · …» las cargas y renglones).
+function regChangeFilter(req) {
+    let names = null;
+    return (change) => {
+        if (change.table_key !== REG_TABLE && change.table_key !== REG_LOADS_TABLE) return true;
+        if (names === null) names = req.user && req.user.clientId ? regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => r.custom && r.area === 'especifico' && !regCanSee(req, r)).map((r) => r.name) : [];
+        if (!names.length) return true;
+        const label = String(change.record_label || '');
+        return !names.some((n) => label === n || label.startsWith(`${n} · `));
+    };
 }
 // needActive: para cargar o bajar la plantilla (un registro desactivado ya no recibe cargas; sus datos se pueden ver).
 function regRegistry(req, res, { needActive = false } = {}) {
     if (!req.user.clientId) { res.status(404).json({ message: 'No client for this account.' }); return null; }
-    const registry = regClientRegistries(req.user.clientId, req.user.isTestAccount).find((r) => r.key === String(req.params.key || ''));
+    const registry = regVisibleRegistries(req).find((r) => r.key === String(req.params.key || ''));
     if (!registry || (registry.obsolete && !regAbilities(req).canViewObsolete)) { res.status(404).json({ code: 'REGISTRY_NOT_FOUND', message: 'Ese registro no existe.' }); return null; }
     if (needActive && registry.status !== 'active') { res.status(409).json({ code: 'REG_INACTIVE', message: 'Ese registro está desactivado.' }); return null; }
     if (needActive && registry.obsolete) { res.status(409).json({ code: 'REG_OBSOLETE', message: 'Ese registro es obsoleto: ya no recibe cargas.' }); return null; }
@@ -9125,14 +9244,14 @@ function regRegistry(req, res, { needActive = false } = {}) {
 function regForbidden(res) { res.status(403).json({ code: 'REG_FORBIDDEN', message: 'No tienes permiso para cargar registros.' }); }
 // Los registros de TABLA LIBRE (kind 'tabla': cada carga lleva su propia elección de columnas) tienen su propia lógica en flexRegistryApi.js; sus rutas son las mismas de abajo.
 // Mi personalización de Descarga (Daniel, 2026-11-28): las personalizaciones de cada persona y la del registro; `resolve` dice cuál se aplica a una descarga (ver downloadPresetsApi.js).
-const dlApi = require('./downloadPresetsApi')({ regAbilities, regForbidden, regRegistry, changedByLabel, logTableChange, REG_TABLE, brandColors: (clientId) => { const c = getClientById(clientId); const seed = c && typeof c.seed_color === 'string' ? c.seed_color.trim() : ''; return brandScale(/^#[0-9a-fA-F]{6}$/.test(seed) ? seed : '#7d3f8f'); } });
+const dlApi = require('./downloadPresetsApi')({ regAbilities, regForbidden, regRegistry, regManageGate: (req, res, registry) => regManageGate(req, res, registry), regCanManage: (req, registry) => regCanManage(req, registry), changedByLabel, logTableChange, REG_TABLE, brandColors: (clientId) => { const c = getClientById(clientId); const seed = c && typeof c.seed_color === 'string' ? c.seed_color.trim() : ''; return brandScale(/^#[0-9a-fA-F]{6}$/.test(seed) ? seed : '#7d3f8f'); } });
 const downloadPresets = require('./downloadPresets');
 const csvSafe = require('./csvSafe');
 const zipSafe = require('./zipSafe');
 const DownloadLines = require('./public/DownloadLines.js');
-const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang), analysisVisible: (req, analysis) => anCanView(req, analysis, anSharesIndex(req)),
+const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, regLinkRule: (req, dest, origin) => regLinkRule(req, dest, origin), regManageGate: (req, res, registry) => regManageGate(req, res, registry), regCanManage: (req, registry) => regCanManage(req, registry), hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction: regNotify, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang), analysisVisible: (req, analysis) => anCanView(req, analysis, anSharesIndex(req)),
     // los registros que esta persona puede VER (los mismos que le salen en el menú): de ahí puede traer columnas; uno desactivado lo ve solo quien puede crear registros y uno obsoleto, quien puede verlos
-    visibleRegistries: (req) => { const ab = regAbilities(req); return regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => (r.status === 'active' || ab.canCreateRegistry) && (!r.obsolete || ab.canViewObsolete)); } });
+    visibleRegistries: (req) => { const ab = regAbilities(req); return regVisibleRegistries(req).filter((r) => (r.status === 'active' || ab.canCreateRegistry) && (!r.obsolete || ab.canViewObsolete)); } });
 app.get('/api/business/manual-registries', requireAuth, regScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
@@ -9140,7 +9259,7 @@ app.get('/api/business/manual-registries', requireAuth, regScreen, (req, res) =>
     const abilities = regAbilities(req);
     res.json({
         // un registro desactivado solo lo ve quien puede crearlos (para volver a activarlo)
-        registries: regClientRegistries(clientId, isTestAccount).filter((r) => (r.status === 'active' || abilities.canCreateRegistry) && (!r.obsolete || abilities.canViewObsolete)).map((r) => ({ ...r, periods: registryPeriods(clientId, isTestAccount, r.key), lastLoad: registryLastLoad(clientId, isTestAccount, r.key) })),
+        registries: regVisibleRegistries(req).filter((r) => (r.status === 'active' || abilities.canCreateRegistry) && (!r.obsolete || abilities.canViewObsolete)).map((r) => ({ ...regOut(req, r), periods: registryPeriods(clientId, isTestAccount, r.key), lastLoad: registryLastLoad(clientId, isTestAccount, r.key) })),
         ...abilities,
     });
 });
@@ -9151,7 +9270,7 @@ app.get('/api/business/manual-registries/menu', requireAuth, regScreenSoft, (req
     const abilities = regAbilities(req);
     const canCreateRegistry = abilities.canCreateRegistry;
     // los de siempre llevan su nombre por idioma (nameKey); los agregados, el nombre que les puso el cliente. Un desactivado solo lo ve quien puede crear (para volver a activarlo).
-    res.json({ registries: regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => (r.status === 'active' || canCreateRegistry) && (!r.obsolete || abilities.canViewObsolete)).map((r) => ({ key: r.key, custom: r.custom, status: r.status, obsolete: !!r.obsolete, ...(r.custom ? { name: r.name } : { nameKey: r.nameKey }) })), canCreateRegistry });
+    res.json({ registries: regVisibleRegistries(req).filter((r) => (r.status === 'active' || canCreateRegistry) && (!r.obsolete || abilities.canViewObsolete)).map((r) => ({ key: r.key, custom: r.custom, status: r.status, obsolete: !!r.obsolete, ...(r.custom ? { name: r.name } : { nameKey: r.nameKey }) })), canCreateRegistry });
 });
 // Agregar un registro nuevo: nombre, periodicidad (mensual o diaria) y lo que mide. Lleva las mismas columnas de referencia que los demás. Del botón «Crear registro» (colRegCrearAuth).
 function regNameTaken(req, name, exceptKey = '') {
@@ -9166,6 +9285,8 @@ app.post('/api/business/manual-registries', requireAuth, regScreen, (req, res) =
     const body = req.body || {};
     const name = manualAnalyses.cleanText(body.name, 80);
     if (!name) return res.status(400).json({ code: 'REG_NAME_REQUIRED', message: 'Ponle un nombre al registro.' });
+    if (!REG_AREAS.includes(body.area)) return res.status(400).json({ code: 'REG_AREA', message: 'Elige si el registro es Centralizado o Específico.' });
+    const area = body.area;
     const kind = body.kind === undefined ? 'tabla' : body.kind; // registro único (2026-11-27): sin tipo al crear, nace como tabla libre
     if (!['month', 'day', 'tabla'].includes(kind)) return res.status(400).json({ code: 'REG_KIND', message: 'Ese tipo de registro no es válido.' });
     if (regNameTaken(req, name)) return res.status(409).json({ code: 'REG_NAME_TAKEN', message: 'Ya hay un registro con ese nombre.' });
@@ -9174,18 +9295,18 @@ app.post('/api/business/manual-registries', requireAuth, regScreen, (req, res) =
     const slug = regFoldName(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'registro';
     let key = `c-${slug}`;
     for (let n = 2; taken.has(key); n += 1) key = `c-${slug}-${n}`;
-    const id = createRegistryDef({ clientId, isTestData: isTestAccount, key, name, kind, valueName, createdBy: changedByLabel(req), createdByUserId: req.user.sub });
+    const id = createRegistryDef({ clientId, isTestData: isTestAccount, key, name, kind, valueName, createdBy: changedByLabel(req), createdByUserId: req.user.sub, area });
     logTableChange({ clientId, tableKey: REG_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.regNombre', newValue: name, changedBy: changedByLabel(req) });
-    notifyButtonAction(req, REG_TABLE, 'create', name);
-    res.status(201).json({ registry: regClientRegistries(clientId, isTestAccount).find((r) => r.key === key) });
+    logTableChange({ clientId, tableKey: REG_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.regArea', newValue: area === 'especifico' ? 'Específico (privado)' : 'Centralizado', changedBy: changedByLabel(req) });
+    if (area !== 'especifico') notifyButtonAction(req, REG_TABLE, 'create', name);
+    res.status(201).json({ registry: regOut(req, regClientRegistries(clientId, isTestAccount).find((r) => r.key === key)) });
 });
 // Renombrar o desactivar/activar un registro agregado por el cliente (los dos de siempre no se tocan). Nada se borra.
 app.patch('/api/business/manual-registries/:key', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
     const body = req.body || {};
-    const abilities = regAbilities(req);
-    if (body.obsolete !== undefined ? !abilities.canObsolete : !abilities.canCreateRegistry) return regForbidden(res); // «Pasar a obsoletos» es de su propio botón; lo demás (nombre, convertir, desactivar), de «Agregar nuevo registro»
+    if (!regManageGate(req, res, registry, { obsolete: body.obsolete !== undefined })) return; // «Pasar a obsoletos» es de su propio botón; lo demás (nombre, convertir, desactivar), de «Agregar nuevo registro»; en un Específico, solo quien lo creó y los administradores
     // Obsoletos: vale para los de siempre y para los agregados; los datos y las cargas se conservan
     if (body.obsolete !== undefined) {
         if (typeof body.obsolete !== 'boolean') return res.status(400).json({ code: 'REG_STATUS', message: 'Estado no válido.' });
@@ -9193,7 +9314,7 @@ app.patch('/api/business/manual-registries/:key', requireAuth, regScreen, (req, 
             setRegistryObsolete(req.user.clientId, req.user.isTestAccount, registry.key, body.obsolete, changedByLabel(req));
             logTableChange({ clientId: req.user.clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regObsoleto', oldValue: registry.obsolete ? 'obsoleto' : 'en uso', newValue: body.obsolete ? 'obsoleto' : 'en uso', changedBy: changedByLabel(req) });
         }
-        return res.json({ registry: regClientRegistries(req.user.clientId, req.user.isTestAccount).find((r) => r.key === registry.key) });
+        return res.json({ registry: regOut(req, regClientRegistries(req.user.clientId, req.user.isTestAccount).find((r) => r.key === registry.key)) });
     }
     if (!registry.custom) return res.status(400).json({ code: 'REG_BUILTIN', message: 'Ese registro no se puede cambiar.' });
     const { clientId, isTestAccount } = req.user;
@@ -9219,7 +9340,63 @@ app.patch('/api/business/manual-registries/:key', requireAuth, regScreen, (req, 
     if (patch.kind) logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regTipo', oldValue: registry.kind, newValue: 'tabla', changedBy: by });
     if (patch.name) logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: patch.name, action: 'update', fieldKey: 'main.regNombre', oldValue: registry.name, newValue: patch.name, changedBy: by });
     if (patch.status) logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: patch.name || registry.name, action: 'update', fieldKey: 'main.regEstado', oldValue: registry.status, newValue: patch.status, changedBy: by });
-    res.json({ registry: regClientRegistries(clientId, isTestAccount).find((r) => r.key === registry.key) });
+    res.json({ registry: regOut(req, regClientRegistries(clientId, isTestAccount).find((r) => r.key === registry.key)) });
+});
+// ---- «Compartir» un registro ESPECÍFICO (Daniel, 2026-12-11, pieza R1) ----
+// GET trae lo que se puede elegir (las personas del cliente con su puesto —y si hoy no tienen la pantalla de Registros— y los puestos con cuántas personas tienen) y lo elegido; PUT guarda la lista (personas y puestos).
+// Solo quien creó el registro y los administradores (403 REG_SHARE_FORBIDDEN); un Centralizado no se comparte (409 REG_NOT_SPECIFIC). El creador y los administradores siempre lo ven: no hace falta elegirlos.
+const regUserHasSheet = (userId) => voiceDb.userSeesScreen(grantsWithAppTwins(getUserEffectiveGrants(userId)), 'registros');
+function regShareGate(req, res) {
+    const registry = regRegistry(req, res);
+    if (!registry) return null;
+    if (!registry.custom || registry.area !== 'especifico') { res.status(409).json({ code: 'REG_NOT_SPECIFIC', message: 'Solo los registros Específicos se comparten con personas y puestos.' }); return null; }
+    if (!regCanShare(req, registry)) { res.status(403).json({ code: 'REG_SHARE_FORBIDDEN', message: 'Solo quien creó el registro o los administradores pueden cambiar con quién se comparte.' }); return null; }
+    return registry;
+}
+app.get('/api/business/manual-registries/:key/share', requireAuth, regScreen, (req, res) => {
+    const registry = regShareGate(req, res);
+    if (!registry) return;
+    const { clientId, isTestAccount } = req.user;
+    const targets = analysisShareTargets(clientId, isTestAccount);
+    const shares = listRegistryShares(clientId, isTestAccount, registry.key);
+    const pickedUsers = shares.filter((r) => r.kind === 'user').map((r) => r.id);
+    const pickedPositions = shares.filter((r) => r.kind === 'position').map((r) => r.id);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        mode: 'personas',
+        users: targets.users.map((u) => ({ ...u, locked: u.active && !u.waiting ? !regUserHasSheet(u.id) : false })),
+        positions: targets.positions.filter((p) => p.active || pickedPositions.includes(p.id)),
+        selected: { users: pickedUsers, positions: pickedPositions },
+        creatorId: registry.createdByUserId || 0,
+        limits: { users: REG_SHARE_MAX_USERS, positions: REG_SHARE_MAX_POSITIONS },
+    });
+});
+app.put('/api/business/manual-registries/:key/share', requireAuth, regScreen, (req, res) => {
+    const registry = regShareGate(req, res);
+    if (!registry) return;
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const ids = (list) => [...new Set((Array.isArray(list) ? list : []).map((v) => Number(v)))].filter((n) => Number.isInteger(n) && n > 0);
+    const creatorId = Number(registry.createdByUserId) || 0;
+    const userIds = ids(body.users).filter((id) => id !== creatorId);
+    const positionIds = ids(body.positions);
+    if (userIds.length > REG_SHARE_MAX_USERS || positionIds.length > REG_SHARE_MAX_POSITIONS) return res.status(400).json({ code: 'REG_SHARE_LIMIT', message: `Máximo ${REG_SHARE_MAX_USERS} personas y ${REG_SHARE_MAX_POSITIONS} puestos.` });
+    const targets = analysisShareTargets(clientId, isTestAccount);
+    const userName = new Map(targets.users.map((u) => [u.id, u.name]));
+    const positionName = new Map(targets.positions.map((p) => [p.id, p.name]));
+    // quien ya estaba elegido y hoy no aparece (p. ej. ahora es administrador) se puede quitar, pero no se puede elegir a alguien que no existe
+    const had = listRegistryShares(clientId, isTestAccount, registry.key);
+    const hadUser = new Set(had.filter((r) => r.kind === 'user').map((r) => r.id));
+    if (userIds.some((id) => !userName.has(id) && !hadUser.has(id)) || positionIds.some((id) => !positionName.has(id) && !had.some((r) => r.kind === 'position' && r.id === id))) return res.status(400).json({ code: 'REG_SHARE_TARGET', message: 'Elige personas y puestos de tu compañía.' });
+    const conflict = regShareLinkConflict(req, registry, userIds, positionIds);
+    if (conflict) return res.status(409).json(conflict);
+    const by = changedByLabel(req);
+    const diff = setRegistryShares(clientId, isTestAccount, registry.key, userIds, positionIds, by);
+    const nameOf = (t) => (t.kind === 'position' ? `Puesto: ${positionName.get(t.id) || `#${t.id}`}` : `Persona: ${userName.get(t.id) || `#${t.id}`}`);
+    diff.added.forEach((t) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regCompartirAlta', oldValue: '', newValue: nameOf(t), changedBy: by }));
+    diff.removed.forEach((t) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regCompartirBaja', oldValue: nameOf(t), newValue: '', changedBy: by }));
+    res.set('Cache-Control', 'no-store');
+    res.json({ registry: regOut(req, regClientRegistries(clientId, isTestAccount).find((r) => r.key === registry.key)) });
 });
 // ---- Pasar un registro Mensual o Diaria al tipo único (la tabla libre; Daniel, 2026-11-27): copiar → comprobar → confirmar. Ver registryMigrate.js. De los botones «Crear registro» (copiar y descartar) y «Pasar a obsoletos» (confirmar).
 const registryMigrate = require('./registryMigrate');
@@ -9244,7 +9421,7 @@ function regMigrationNow(clientId, isTestAccount, key) {
 app.put('/api/business/manual-registries/:key/layout', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
-    if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+    if (!regManageGate(req, res, registry)) return;
     const { clientId, isTestAccount } = req.user;
     const raw = req.body ? req.body.layout : undefined;
     const clearing = raw === null || raw === undefined;
@@ -9267,7 +9444,7 @@ app.get('/api/business/manual-registries/:key/migration', requireAuth, regScreen
 app.post('/api/business/manual-registries/:key/migrate', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
-    if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+    if (!regManageGate(req, res, registry)) return;
     const { clientId, isTestAccount } = req.user;
     const lane = isTestAccount ? 1 : 0;
     if (!['month', 'day'].includes(registry.kind)) return res.status(400).json({ code: 'REG_MIGRATE_KIND', message: 'Ese registro ya es de tabla libre.' });
@@ -9286,7 +9463,10 @@ app.post('/api/business/manual-registries/:key/migrate', requireAuth, regScreen,
     let newKey = `c-${slug}`;
     for (let n = 2; taken.has(newKey); n += 1) newKey = `c-${slug}-${n}`;
     const by = changedByLabel(req);
-    const defId = createRegistryDef({ clientId, isTestData: isTestAccount, key: newKey, name, kind: 'tabla', valueName: '', createdBy: by, createdByUserId: req.user.sub });
+    // la copia de un Específico sigue siendo Específico, de quien lo creó y con la misma lista de personas y puestos (si no, pasaría a ser de toda la compañía)
+    const keepPrivate = registry.custom && registry.area === 'especifico';
+    const defId = createRegistryDef({ clientId, isTestData: isTestAccount, key: newKey, name, kind: 'tabla', valueName: '', createdBy: keepPrivate ? (registry.createdBy || by) : by, createdByUserId: keepPrivate ? (registry.createdByUserId || req.user.sub) : req.user.sub, area: keepPrivate ? 'especifico' : 'centralizado' });
+    if (keepPrivate) copyRegistryShares(clientId, isTestAccount, registry.key, newKey);
     logTableChange({ clientId, tableKey: REG_TABLE, recordId: defId, recordLabel: name, action: 'create', fieldKey: 'main.regNombre', newValue: name, changedBy: by });
     const migrationId = createRegistryMigration({ clientId, isTestData: isTestAccount, oldKey: registry.key, newKey, createdBy: by });
     // mientras se copia nadie carga ni en el anterior ni en el nuevo
@@ -9300,6 +9480,7 @@ app.post('/api/business/manual-registries/:key/migrate/confirm', requireAuth, re
     if (!registry) return;
     const abilities = regAbilities(req);
     if (!abilities.canObsolete || !abilities.canCreateRegistry) return regForbidden(res);
+    if (!regManageGate(req, res, registry)) return;
     const { clientId, isTestAccount } = req.user;
     const migration = regMigrationNow(clientId, isTestAccount, registry.key);
     if (!migration || migration.status !== 'copiado') return res.status(409).json({ code: 'REG_MIGRATION_STATE', message: 'No hay una copia lista para confirmar.' });
@@ -9316,7 +9497,7 @@ app.post('/api/business/manual-registries/:key/migrate/confirm', requireAuth, re
 app.post('/api/business/manual-registries/:key/migrate/discard', requireAuth, regScreen, async (req, res) => {
     const registry = regRegistry(req, res);
     if (!registry) return;
-    if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+    if (!regManageGate(req, res, registry)) return;
     const { clientId, isTestAccount } = req.user;
     const migration = regMigrationNow(clientId, isTestAccount, registry.key);
     if (!migration || !['copiado', 'error'].includes(migration.status)) return res.status(409).json({ code: 'REG_MIGRATION_STATE', message: 'No hay una copia que descartar.' });
@@ -9646,7 +9827,7 @@ app.get('/api/business/manual-registries/:key/columns/usage', requireAuth, regSc
     const registry = regRegistry(req, res);
     if (!registry) return;
     if (registry.kind !== 'tabla') return res.status(400).json({ code: 'FORMAT_NOT_FREE', message: 'El tipo de dato es de los registros de tabla libre.' });
-    if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+    if (!regManageGate(req, res, registry)) return;
     res.set('Cache-Control', 'no-store');
     const { clientId, isTestAccount } = req.user;
     const lang = req.query.lang === 'en' ? 'en' : 'es';
@@ -9883,6 +10064,7 @@ const AN_MESSAGES = {
     LIST_KEY_MISSING: 'Lo que cargaste no trae una columna de relación (llave) del análisis.', LIST_CHANGED: 'La lista cambió mientras la mirabas. Ábrela de nuevo.', LIST_NOT_FOUND: 'Este análisis no tiene una lista propia.', LIST_MODE: 'Esa acción sobre la lista no existe.',
     AN_REL_MISSING: 'El análisis de donde se trae esta columna ya no existe (o esa versión ya no está vigente).', AN_REL_SELF: 'Un análisis no puede traer columnas de sí mismo.', AN_REL_CYCLE: 'Esa columna daría una vuelta: el otro análisis ya usa, directo o por medio de otro, a este.', AN_REL_DEPTH: 'Se pueden encadenar hasta 3 análisis (uno que usa a otro que usa a otro). Con esa columna la cadena pasaría de 3.', AN_REL_BROKEN: 'El análisis de donde se trae esta columna tiene un problema. Ábrelo para ver cuál.',
 };
+AN_MESSAGES.AN_CENTRAL_SPECIFIC = 'Un análisis Centralizado lo ve toda el área: no puede armarse con un registro Específico (ni traer columnas de un análisis que lo use). Hazlo Específico o usa solo registros Centralizados.';
 const anExtracting = new Set();
 Object.assign(AN_MESSAGES, {
     ROW_KEY: 'Falta la llave del renglón.', ROW_NOT_VISIBLE: 'Ese renglón no está entre los que ves.',
@@ -9898,6 +10080,7 @@ const changeImpact = require('./changeImpact');
 const changeRulesAdmin = require('./changeRulesAdmin');
 const analysisList = require('./analysisList');
 const analysisLinks = require('./analysisLinks');
+const flexLinks = require('./flexLinks'); // «Traer columnas de otros registros»: quién trae columnas de quién (R1: los Específicos)
 const flexExcelFormat = require('./flexExcel');
 const analysisExcel = require('./analysisExcel');
 const xlsxStreamBrand = require('./xlsxStreamBrand');
@@ -9918,7 +10101,13 @@ function anCheckDesign(req, design, selfId = 0, depth = 0) {
     if (!manualAnalyses.isV2(design)) return null;
     const { clientId, isTestAccount } = req.user;
     analysisSources.upgradeDesign(clientId, isTestAccount, design); // una pantalla abierta con claves viejas (c0, c1…) se convierte aquí al guardar
-    const regs = regClientRegistries(clientId, isTestAccount);
+    let regs = regClientRegistries(clientId, isTestAccount);
+    // un registro Específico que no puedes ver no se puede elegir para un análisis (los que el análisis ya traía se respetan: otra persona pudo haberlos elegido)
+    if (regs.some((r) => !regCanSee(req, r))) {
+        const stored = selfId ? getAnalysis(selfId, clientId, isTestAccount) : null;
+        const already = new Set(stored ? anRefKeys(stored.design || {}) : []);
+        regs = regs.filter((r) => regCanSee(req, r) || already.has(r.key));
+    }
     // «De otro análisis» (Daniel, 2026-12-04): que cada análisis de origen exista, que no dé vuelta, que la cadena no pase de 3 y que sea válido él mismo
     let relDesigns = null;
     if (analysisLinks.keysOf(design).length) {
@@ -9985,6 +10174,23 @@ function anCheckDesign(req, design, selfId = 0, depth = 0) {
             usedKeys += 1;
         }
         if (c.keysOnly === true && !usedKeys) return { error: 'COL_KEY', field: c.id };
+    }
+    return null;
+}
+// Un análisis CENTRALIZADO (lo ve toda el área) no puede armarse con un registro Específico, ni traer columnas de otro análisis que lo use (R1, 2026-12-11): lo que sale de un Específico solo lo ve quien ve ese registro.
+// Devuelve { error, field } si el diseño no vale para un análisis de esa área, o null. Un análisis Específico no tiene este límite: lo que muestra se recorta a quien ve todos sus registros (anHiddenIds).
+function anAreaSourceCheck(req, area, design) {
+    if (area !== 'centralizado' || !design) return null;
+    const { clientId, isTestAccount } = req.user;
+    const specific = new Set(regClientRegistries(clientId, isTestAccount).filter((r) => r.custom && r.area === 'especifico').map((r) => r.key));
+    if (!specific.size) return null;
+    const used = anRefKeys(design).find((k) => specific.has(k));
+    if (used) { const col = (design.columns || []).find((c) => c.registry === used); return { error: 'AN_CENTRAL_SPECIFIC', field: col ? col.id : 'baseRegistry' }; }
+    const links = analysisLinks.keysOf(design);
+    if (links.length) {
+        const tainted = analysisIdsUsingRegistries(clientId, isTestAccount, specific);
+        const bad = links.find((k) => { const p = analysisLinks.parseKey(k); return p && tainted.has(p.id); });
+        if (bad) { const col = (design.columns || []).find((c) => c.registry === bad); return { error: 'AN_CENTRAL_SPECIFIC', field: col ? col.id : 'columns' }; }
     }
     return null;
 }
@@ -10227,10 +10433,11 @@ app.get('/api/business/site-relations/detected', requireAuth, (req, res) => {
     if (!ab.canScan) return res.json({ available: false, unrelated: [], usage: {}, scanned: 0, total: 0, truncated: false });
     const key = srScanKey(req);
     const hit = srScanCache.get(key);
-    if (hit && Date.now() - hit.at < SR_SCAN_TTL_MS && req.query.refresh !== '1') return res.json(hit.value);
+    const clipped = anHiddenIds(req).size > 0; // a esta persona se le oculta algún análisis (se arma con un registro Específico que no ve): su resultado no se comparte ni se recuerda
+    if (!clipped && hit && Date.now() - hit.at < SR_SCAN_TTL_MS && req.query.refresh !== '1') return res.json(hit.value);
     const { clientId, isTest } = srLane(req);
     const resolver = buildSiteResolver(clientId, isTest);
-    const linked = listAnalyses(clientId, isTest, { onlyActive: true }).filter((a) => a.area === 'centralizado' && a.design && a.design.systemFilters && a.design.systemFilters.site);
+    const linked = listAnalyses(clientId, isTest, { onlyActive: true }).filter((a) => a.area === 'centralizado' && a.design && a.design.systemFilters && a.design.systemFilters.site && anCanView(req, a, anSharesIndex(req)));
     const started = Date.now();
     const unrelated = new Map(); // llave → { code, rows, analyses: Map(id → nombre) }
     const usage = {};            // código del sitio → { id: nombre }
@@ -10261,7 +10468,7 @@ app.get('/api/business/site-relations/detected', requireAuth, (req, res) => {
         unrelatedTotal: unrelated.size,
         usage: Object.fromEntries(Object.entries(usage).map(([code, ids]) => [code, Object.entries(ids).map(([id, name]) => ({ id: Number(id), name }))])),
     };
-    srScanCache.set(key, { at: Date.now(), value });
+    if (!clipped) srScanCache.set(key, { at: Date.now(), value });
     res.json(value);
 });
 // «Relacionarlos»: varios códigos detectados a la vez, cada uno al sitio que se eligió → [{ alias, siteCode }]. Lo que ya no cabe (otra persona lo relacionó antes, etc.) se cuenta en `skipped`.
@@ -10384,10 +10591,11 @@ app.get('/api/business/cost-center-relations/detected', requireAuth, (req, res) 
     if (!ab.canScan) return res.json({ available: false, unrelated: [], usage: {}, scanned: 0, total: 0, truncated: false });
     const key = crScanKey(req);
     const hit = crScanCache.get(key);
-    if (hit && Date.now() - hit.at < CR_SCAN_TTL_MS && req.query.refresh !== '1') return res.json(hit.value);
+    const clipped = anHiddenIds(req).size > 0; // a esta persona se le oculta algún análisis (se arma con un registro Específico que no ve): su resultado no se comparte ni se recuerda
+    if (!clipped && hit && Date.now() - hit.at < CR_SCAN_TTL_MS && req.query.refresh !== '1') return res.json(hit.value);
     const { clientId, isTest } = crLane(req);
     const resolver = buildCostCenterResolver(clientId, isTest);
-    const linked = listAnalyses(clientId, isTest, { onlyActive: true }).filter((a) => a.area === 'centralizado' && a.design && a.design.systemFilters && a.design.systemFilters.costCenter);
+    const linked = listAnalyses(clientId, isTest, { onlyActive: true }).filter((a) => a.area === 'centralizado' && a.design && a.design.systemFilters && a.design.systemFilters.costCenter && anCanView(req, a, anSharesIndex(req)));
     const started = Date.now();
     const unrelated = new Map(); // llave → { code, rows, analyses: Map(id → nombre) }
     const usage = {};            // código del centro → { id: nombre }
@@ -10418,7 +10626,7 @@ app.get('/api/business/cost-center-relations/detected', requireAuth, (req, res) 
         unrelatedTotal: unrelated.size,
         usage: Object.fromEntries(Object.entries(usage).map(([code, ids]) => [code, Object.entries(ids).map(([id, name]) => ({ id: Number(id), name }))])),
     };
-    crScanCache.set(key, { at: Date.now(), value });
+    if (!clipped) crScanCache.set(key, { at: Date.now(), value });
     res.json(value);
 });
 // «Relacionarlos»: varios códigos detectados a la vez, cada uno al centro que se eligió → [{ alias, centerCode }]. Lo que ya no cabe (otra persona lo relacionó antes, etc.) se cuenta en `skipped`.
@@ -10445,6 +10653,37 @@ function anTreeOk(req) {
     if (req.anTree === undefined) req.anTree = !!req.user.isClientAdmin || userSeesAnyScreen(req, ['analisis']);
     return req.anTree;
 }
+// ---- Registros Específicos y los análisis que se arman con ellos (Daniel, 2026-12-11, pieza R1, riesgo 1) ----
+// Un análisis junta datos de registros (y de columnas de otros análisis). Si alguno de esos registros es un Específico que esta persona no ve, lo que el análisis muestra saldría de datos que no puede ver: el análisis no existe para ella
+// (404 AN_NOT_FOUND en cualquier ruta suya; no sale en el menú, la lista, «De otro análisis», los avisos ni el registro de cambios). Cuenta lo que usa hoy, lo que usó alguna de sus versiones guardadas y lo que trae de otro análisis.
+// Se calcula UNA vez por petición (y solo si hay algún Específico que esta persona no ve; si no, no cuesta nada): lo que usa cada análisis se lee de su diseño y de un índice de las versiones que se recuerda entre peticiones (ver analysisIdsUsingRegistries en db.js).
+const AN_NO_IDS = new Set();
+function anHiddenIds(req) {
+    if (req.anHiddenIds) return req.anHiddenIds;
+    const hidden = new Set(regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => r.custom && r.area === 'especifico' && !regCanSee(req, r)).map((r) => r.key));
+    req.anHiddenIds = hidden.size ? analysisIdsUsingRegistries(req.user.clientId, req.user.isTestAccount, hidden) : AN_NO_IDS;
+    return req.anHiddenIds;
+}
+// Los avisos («alguien creó / extrajo / anuló…») de un análisis armado con un registro Específico no se mandan: dirían su nombre a quien no puede ver el registro (igual que los avisos del registro mismo, ver regNotify).
+function anNotify(req, action, label, design) {
+    const specific = new Set(regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => r.custom && r.area === 'especifico').map((r) => r.key));
+    if (specific.size && anRefKeys(design || {}).some((k) => specific.has(k))) return;
+    notifyButtonAction(req, AN_TABLE, action, label);
+}
+// El registro de cambios (el general y «Nuestros cambios») no enseña lo de un análisis que esta persona no ve: sus comentarios, selecciones y llaves de renglón salen de los datos del análisis.
+function anChangeFilter(req) {
+    const seen = new Map();
+    return (change) => {
+        if (change.table_key !== AN_TABLE || !req.user || !req.user.clientId || req.user.isClientAdmin) return true;
+        let ok = seen.get(change.record_id);
+        if (ok === undefined) {
+            const analysis = getAnalysis(Number(change.record_id) || 0, req.user.clientId, req.user.isTestAccount);
+            ok = !!analysis && anCanView(req, analysis, anSharesIndex(req));
+            seen.set(change.record_id, ok);
+        }
+        return ok;
+    };
+}
 function anSharesIndex(req) { if (!req.anSharesIdx) req.anSharesIdx = analysisSharesIndex(req.user.clientId, req.user.isTestAccount); return req.anSharesIdx; }
 function anMyPositions(req) { if (!req.anPositions) req.anPositions = userJobPositionIds(req.user.sub); return req.anPositions; }
 // ¿Esta persona puede ver este análisis? (index = anSharesIndex, para las listas; sin él se lee la lista de ese análisis)
@@ -10453,6 +10692,8 @@ function anCanView(req, analysis, index) {
     if (req.user.isClientAdmin) return true;
     // revisión de seguridad 2026-12-10: sin la lista de Análisis en el árbol NINGÚN análisis existe para la persona (antes un Centralizado o un Específico «del área» se abría sin revisar el árbol; los privados ya lo pedían)
     if (READ_GUARDS_MODE === 'enforce' && !anTreeOk(req)) return false;
+    // R1 riesgo 1: un análisis armado con un registro Específico que esta persona no ve (o con otro análisis que sí lo usa) NO EXISTE para ella: ni su detalle, versiones, totales, Excel, vistas previas ni «De otro análisis»
+    if (analysis.id && anHiddenIds(req).has(analysis.id)) return false;
     if (analysis.area !== 'especifico' || analysis.shareMode !== 'personas') return true;
     if (!anTreeOk(req)) return false;
     if (analysis.createdByUserId && Number(analysis.createdByUserId) === Number(req.user.sub)) return true;
@@ -10476,7 +10717,10 @@ function anLoadById(req, res, id) {
     if (!analysis || !anCanView(req, analysis)) { res.status(404).json({ code: 'AN_NOT_FOUND', message: 'Ese análisis no existe.' }); return null; }
     return analysisSources.upgradeAnalysis(analysis, req.user.clientId, req.user.isTestAccount);
 }
-const anRegistriesInfo = (req) => regClientRegistries(req.user.clientId, req.user.isTestAccount).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, valueNameKey: r.valueNameKey, name: r.name, valueName: r.valueName, custom: r.custom, status: r.status, periods: registryPeriods(req.user.clientId, req.user.isTestAccount, r.key) }));
+// los archivos (registros) que usa un diseño
+const anRefKeys = (design) => [...new Set([design && design.baseRegistry, ...((design && design.registries) || []), ...(((design && design.baseFiles) || []).map((f) => f.registry)), ...(((design && design.columns) || []).map((c) => c.registry))].filter(Boolean))];
+// los registros que se pueden elegir (los Específicos solo a quien los ve) y, para dibujar el análisis que se abre, los que su diseño ya usa
+const anRegistriesInfo = (req, design = null) => regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => regCanSee(req, r) || anRefKeys(design).includes(r.key)).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, valueNameKey: r.valueNameKey, name: r.name, valueName: r.valueName, custom: r.custom, status: r.status, periods: registryPeriods(req.user.clientId, req.user.isTestAccount, r.key) }));
 // Para el menú lateral: los análisis activos (cualquier persona del cliente; el menú ya decide quién ve la pantalla).
 app.get('/api/business/manual-analyses/menu', requireAuth, anScreenSoft, (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -10486,13 +10730,13 @@ app.get('/api/business/manual-analyses/menu', requireAuth, anScreenSoft, (req, r
 // ---- Análisis sin Diseño (Daniel, 2026-11-26): los archivos que se pueden usar, sus columnas, los valores de una columna y la vista previa de la llave ----
 // el nombre del archivo como lo ve la persona (en español): los de siempre por su nameKey, los agregados por el nombre que les puso el cliente
 const anRegName = (reg) => (reg ? (reg.name || esLabel(reg.nameKey) || reg.key) : '');
-function anRegistryOf(req, key) { return regClientRegistries(req.user.clientId, req.user.isTestAccount).find((r) => r.key === String(key || '')); }
+function anRegistryOf(req, key) { return regClientRegistries(req.user.clientId, req.user.isTestAccount).find((r) => r.key === String(key || '') && regCanSee(req, r)); }
 app.get('/api/business/manual-analyses/sources', requireAuth, anScreen, (req, res) => {
     if (!anClient(req, res)) return;
     res.set('Cache-Control', 'no-store');
     const { clientId, isTestAccount } = req.user;
     const lang = req.query.lang === 'en' ? 'en' : 'es';
-    res.json({ registries: regClientRegistries(clientId, isTestAccount).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, name: r.name, custom: r.custom, status: r.status, obsolete: !!r.obsolete, columns: analysisSources.describe(clientId, isTestAccount, r, lang), live: analysisSources.liveOptions(clientId, isTestAccount, r, lang) })), ...anAbilities(req) });
+    res.json({ registries: regClientRegistries(clientId, isTestAccount).filter((r) => regCanSee(req, r)).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, name: r.name, custom: r.custom, area: r.custom ? r.area : 'centralizado', status: r.status, obsolete: !!r.obsolete, columns: analysisSources.describe(clientId, isTestAccount, r, lang), live: analysisSources.liveOptions(clientId, isTestAccount, r, lang) })), ...anAbilities(req) });
 });
 // «De otro análisis» (Daniel, 2026-12-04): los análisis de donde se puede traer una columna al análisis :id — sus columnas de hoy, sus versiones vigentes (con sus columnas si cambiaron) y, si no se puede elegir, por qué:
 // 'self' (es este mismo), 'cycle' (ya usa, directo o por medio de otro, a este: daría vuelta) o 'depth' (la cadena pasaría de 3 análisis). Los desactivados solo salen si este análisis ya los usa.
@@ -10613,12 +10857,14 @@ app.post('/api/business/manual-analyses', requireAuth, anScreen, (req, res) => {
     if (checked.error) return anFail(res, checked.error);
     const bad = anCheckDesign(req, checked.design);
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
+    const noSpecific = anAreaSourceCheck(req, area, checked.design);
+    if (noSpecific) return anFail(res, noSpecific.error, 409, { field: noSpecific.field });
     const id = createAnalysis({ clientId, isTestData: isTestAccount, name, design: checked.design, createdBy: changedByLabel(req), createdByUserId: req.user.sub, area });
     if (listToSave) saveAnalysisList(id, listToSave, 1);
     // copiar un análisis que se comparte con personas elegidas NO lo abre a todos: la copia nace solo para quien la crea (y los administradores); después se comparte con quien quiera
     if (copiedPrivate && area === 'especifico') setAnalysisShare(id, 'personas', [], [], changedByLabel(req));
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.anNombre', newValue: name, changedBy: changedByLabel(req) });
-    notifyButtonAction(req, AN_TABLE, 'create', name);
+    anNotify(req, 'create', name, checked.design);
     res.status(201).json({ analysis: anOut(getAnalysis(id, clientId, isTestAccount), req) });
 });
 app.get('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res) => {
@@ -10629,7 +10875,7 @@ app.get('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res) =
     // «Última actualización» de En vivo (Daniel, 2026-11-27): cuándo llegó la carga más reciente de los archivos que lee el análisis (UTC, como las demás fechas)
     const { clientId, isTestAccount } = req.user;
     const loadedAt = ((shown && shown.design && shown.design.registries) || []).map((key) => registryLastLoad(clientId, isTestAccount, key)).filter(Boolean).map((l) => l.createdAt).sort();
-    res.json({ analysis: shown, registries: anRegistriesInfo(req), extractions: listExtractions(analysis.id), dataUpdatedAt: loadedAt.length ? loadedAt[loadedAt.length - 1] : null, ...anAbilities(req) });
+    res.json({ analysis: shown, registries: anRegistriesInfo(req, shown && shown.design), extractions: listExtractions(analysis.id), dataUpdatedAt: loadedAt.length ? loadedAt[loadedAt.length - 1] : null, ...anAbilities(req) });
 });
 app.patch('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
@@ -10662,6 +10908,8 @@ app.patch('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res)
         if (checked.error) return anFail(res, checked.error);
         const bad = anCheckDesign(req, checked.design, analysis.id);
         if (bad) return anFail(res, bad.error, 400, { field: bad.field });
+        const noSpecific = anAreaSourceCheck(req, analysis.area, checked.design);
+        if (noSpecific) return anFail(res, noSpecific.error, 409, { field: noSpecific.field });
         patch.design = checked.design;
     }
     if (body.status !== undefined) {
@@ -10725,7 +10973,7 @@ app.post('/api/business/manual-analyses/:id/extract', requireAuth, anScreen, asy
         const selectIds = (design.added || []).filter((a) => a.kind === 'select').map((a) => a.id);
         if (selectIds.length) snapshotAnalysisSelections(record.id, analysis.id, selectIds);
         logTableChange({ clientId, tableKey: AN_EXT_TABLE, recordId: record.id, recordLabel: `${analysis.name} v${record.version}`, action: 'create', fieldKey: 'main.anExtraccion', newValue: `v${record.version}`, changedBy: changedByLabel(req) });
-        notifyButtonAction(req, AN_TABLE, 'extract', `${analysis.name} v${record.version}`);
+        anNotify(req, 'extract', `${analysis.name} v${record.version}`, analysis.design);
         res.status(201).json({ extraction: getExtraction(record.id, analysis.id) });
     } catch (err) {
         console.error('Análisis: la extracción falló:', err);
@@ -11135,6 +11383,8 @@ app.put('/api/business/manual-analyses/:id/columns', requireAuth, anScreen, (req
     }
     const bad = anCheckDesign(req, next.design, analysis.id);
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
+    const noSpecific = anAreaSourceCheck(req, analysis.area, next.design);
+    if (noSpecific) return anFail(res, noSpecific.error, 409, { field: noSpecific.field });
     const updated = updateAnalysis(analysis.id, clientId, isTestAccount, { design: next.design });
     const before = ((current && current.columns) || []).length;
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: updated.name, action: 'update', fieldKey: 'main.anColumnasArchivo', oldValue: String(before), newValue: String(next.design.columns.length), changedBy: changedByLabel(req) });
@@ -11205,6 +11455,8 @@ app.post('/api/business/manual-analyses/:id/column-preview', requireAuth, anScre
     if (!next.design.columns.length) return anFail(res, 'COL_VALUE');
     const bad = anCheckDesign(req, next.design, analysis.id);
     if (bad) return anFail(res, bad.error, 400, { field: bad.field });
+    const noSpecific = anAreaSourceCheck(req, analysis.area, next.design);
+    if (noSpecific) return anFail(res, noSpecific.error, 409, { field: noSpecific.field });
     const made = anTablesSafe(req, next.design, { analysisId: analysis.id }, { stack: [analysis.id], reuse: true });
     if (made.error) return anFail(res, made.error, 400, { field: made.field });
     const colStats = [];
@@ -11507,8 +11759,14 @@ app.post('/api/business/manual-analyses/:id/explain-video', requireAuth, anScree
 app.get('/api/business/explain-jobs', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     const analysisId = Number(req.query.analysisId) || null;
-    res.json({ jobs: voiceDb.listExplainJobsForUser(req.user.sub, { analysisId }).map(anVideoJobOut), retentionDays: explainVideo.RETENTION_DAYS });
+    res.json({ jobs: voiceDb.listExplainJobsForUser(req.user.sub, { analysisId }).filter((job) => anVideoJobSeen(req, job)).map(anVideoJobOut), retentionDays: explainVideo.RETENTION_DAYS });
 });
+// un video de un análisis que esta persona ya no ve (p. ej. se le quitó el registro Específico con que se armó) no se lista ni se baja
+function anVideoJobSeen(req, job) {
+    if (!job || !job.analysisId || req.user.isClientAdmin) return true;
+    const analysis = getAnalysis(job.analysisId, req.user.clientId, req.user.isTestAccount);
+    return !analysis || anCanView(req, analysis);
+}
 function anVideoJobOf(req, res) {
     const job = voiceDb.getExplainJob(Number(req.params.id));
     if (!job || job.userId !== req.user.sub) { anFail(res, 'EXPLAIN_VIDEO_NOT_FOUND', 404); return null; }
@@ -11517,6 +11775,7 @@ function anVideoJobOf(req, res) {
 app.get('/api/business/explain-jobs/:id/file', requireAuth, (req, res) => {
     const job = anVideoJobOf(req, res);
     if (!job) return;
+    if (!anVideoJobSeen(req, job)) return anFail(res, 'EXPLAIN_VIDEO_NOT_FOUND', 404);
     if (job.status !== 'done') return anFail(res, 'EXPLAIN_VIDEO_NOT_READY', 409);
     const file = explainVideo.filePath(job.id);
     if (!fs.existsSync(file)) return anFail(res, 'EXPLAIN_VIDEO_NOT_FOUND', 404);
@@ -12654,6 +12913,8 @@ app.post('/api/business/manual-analyses/:id/area-preview', requireAuth, anScreen
     const people = anAreaPeople(req);
     const d = anAreaDest(analysis, body, people.targets);
     if (d.error) return anFail(res, d.error, d.status);
+    const noSpecificAt = anAreaSourceCheck(req, d.dest.area, analysis.design);
+    if (noSpecificAt) return anFail(res, noSpecificAt.error, 409, { field: noSpecificAt.field });
     res.set('Cache-Control', 'no-store');
     res.json({ impact: anAreaImpact(req, analysis, d.dest, people) });
 });
@@ -12667,6 +12928,8 @@ app.put('/api/business/manual-analyses/:id/area', requireAuth, anScreen, (req, r
     const d = anAreaDest(analysis, body, people.targets);
     if (d.error) return anFail(res, d.error, d.status);
     const dest = d.dest;
+    const noSpecificPut = anAreaSourceCheck(req, dest.area, analysis.design);
+    if (noSpecificPut) return anFail(res, noSpecificPut.error, 409, { field: noSpecificPut.field });
     const impact = anAreaImpact(req, analysis, dest, people);
     if (body.confirm !== true) return anFail(res, 'AN_AREA_CONFIRM', 409, { impact });
     const seenByPerson = body.seen && typeof body.seen === 'object' ? body.seen : null;
@@ -12724,7 +12987,7 @@ app.post('/api/business/manual-analyses/:id/extractions/:eid/annul', requireAuth
     const annulled = annulExtraction(extraction.id, analysis.id, changedByLabel(req), note);
     if (!annulled) return res.status(409).json({ code: 'EXTRACTION_NOT_ACTIVE', message: 'Esa versión ya no está vigente.' });
     logTableChange({ clientId, tableKey: AN_EXT_TABLE, recordId: extraction.id, recordLabel: `${analysis.name} v${extraction.version}`, action: 'update', fieldKey: 'main.anExtraccionEstado', oldValue: 'vigente', newValue: note ? `anulada · ${note}` : 'anulada', changedBy: changedByLabel(req) });
-    notifyButtonAction(req, AN_TABLE, 'annul', `${analysis.name} v${extraction.version}`);
+    anNotify(req, 'annul', `${analysis.name} v${extraction.version}`, analysis.design);
     res.json({ extraction: annulled });
 });
 

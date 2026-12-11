@@ -8721,6 +8721,16 @@
     "regLinkSource": "Registro de origen",
     "regLinkSourcePick": "Elige un registro…",
     "regLinkNoOrigins": "No hay otros registros de tabla que puedas ver.",
+    "regLinkBlockedOption": "{name} · bloqueado (Específico)",
+    "regLinkBlocked_REG_LINK_SPECIFIC_CENTRAL": "Los registros Específicos solo se pueden traer a otro Específico que creó la misma persona: este registro es Centralizado y lo ve toda el área.",
+    "regLinkBlocked_REG_LINK_SPECIFIC_CREATOR": "Un registro Específico solo trae columnas de otro Específico que creó la misma persona.",
+    "regLinkBlocked_REG_LINK_SPECIFIC_LIST": "Los registros con candado se comparten con menos gente que este: para traer sus columnas, compártelo con las mismas personas y puestos, o con menos.",
+    "regManualErr_REG_LINK_SPECIFIC_CENTRAL": "Un registro Centralizado no puede traer columnas de un registro Específico: sus datos solo los ve quien lo comparte.",
+    "regManualErr_REG_LINK_SPECIFIC_CREATOR": "Un registro Específico solo trae columnas de otro Específico que creó la misma persona.",
+    "regManualErr_REG_LINK_SPECIFIC_LIST": "Este registro se comparte con más personas o puestos que el de origen: compártelo con las mismas o con menos para traer sus columnas.",
+    "regErr_REG_SHARE_LINKS_DEST": "No se puede compartir con más personas o puestos que el registro de donde trae columnas ({names}). Quita primero esas columnas o comparte también el de origen.",
+    "regErr_REG_SHARE_LINKS_ORIGIN": "Otros registros traen columnas de este ({names}) y se comparten con personas o puestos que dejarían de verlo. Quita primero esas columnas o comparte esos registros con menos gente.",
+    "anErr_AN_CENTRAL_SPECIFIC": "Un análisis Centralizado lo ve toda el área: no puede armarse con un registro Específico (ni traer columnas de un análisis que lo use). Hazlo Específico o usa solo registros Centralizados.",
     "regLinkJoin": "Unir por",
     "regLinkJoinLocal": "Columna de este registro",
     "regLinkJoinRemote": "Columna del origen",
@@ -8927,6 +8937,32 @@
     "regErr_REG_NAME_REQUIRED": "Ponle un nombre al registro.",
     "regErr_REG_NAME_TAKEN": "Ya hay un registro con ese nombre.",
     "regErr_REG_KIND": "Elige si es mensual o diario.",
+    "regNewArea": "¿De quién es este registro?",
+    "regArea_centralizado": "Centralizado",
+    "regArea_especifico": "Específico",
+    "regAreaHint_centralizado": "De la compañía: lo ven todas las personas con el permiso.",
+    "regAreaHint_especifico": "Tuyo: nadie más lo ve hasta que lo compartas.",
+    "regErr_REG_AREA": "Elige si el registro es Centralizado o Específico.",
+    "regErr_REG_SHARE_FORBIDDEN": "Solo quien creó el registro o los administradores pueden cambiar con quién se comparte.",
+    "regErr_REG_MANAGE_FORBIDDEN": "Este registro es de quien lo creó: solo esa persona y los administradores pueden cambiarle el nombre, desactivarlo, convertirlo, pasarlo a tabla libre u obsoleto.",
+    "regErr_REG_NOT_SPECIFIC": "Solo los registros Específicos se comparten con personas y puestos.",
+    "regErr_REG_SHARE_TARGET": "Hay una persona o un puesto que ya no existe. Abre la ventana de nuevo.",
+    "regErr_REG_SHARE_LIMIT": "Se pueden elegir hasta {users} personas y {positions} puestos. Para más gente, elige un puesto.",
+    "regShare": "Compartir",
+    "regShareTitle": "Compartir «{name}»",
+    "regShareIntro": "Un registro Específico es tuyo: lo ves tú, los administradores y las personas y puestos que elijas aquí (siempre que tengan la pantalla de Registros en su árbol de accesos).",
+    "regShareSaved": "Se guardó con quién se comparte.",
+    "regShareLocked": "Sin la pantalla de Registros",
+    "regShareLockedHint": "No lo verá hasta que el administrador le dé la pantalla de Registros.",
+    "regShareNote": "Quien recibe el registro lo ve completo.",
+    "regSeesLabel": "¿Quién lo ve?",
+    "regSees_centralizado": "Toda persona con el permiso",
+    "regOrigin_mine": "Lo creé yo",
+    "regOrigin_shared": "Me lo compartió {name}",
+    "regCreatedBy": "Lo creó {name}",
+    "regArea": "Área",
+    "regCompartirAlta": "Acceso dado",
+    "regCompartirBaja": "Acceso quitado",
     "regErr_REG_FORBIDDEN": "No tienes permiso para crear ni cambiar registros.",
     "regErr_REG_STATUS": "Estado no válido.",
     "regErr_REG_BUILTIN": "Ese registro no se puede cambiar.",
@@ -22128,8 +22164,52 @@
       "what": "Crea un registro nuevo para guardar otro tipo de dato que se carga a mano. Tiene las mismas columnas de referencia que los demás (Unidad, Descripción Unidad, Código, Descripción, Categoría y UDM) y su propia pantalla en el menú, debajo de Registros Información.",
       "example": "Consumos mensuales: se carga una columna por mes, igual que Cargos por sitio mensuales."
     },
+    "regAreaChoice": {
+      "what": "Elige de quién es el registro. Centralizado: de la compañía, lo ven todas las personas con el permiso. Específico: tuyo, nadie más lo ve hasta que lo compartas con el botón «Compartir» de su pantalla; al crearlo no se pregunta con quién.",
+      "example": "Previsiones personales: lo creas como Específico y después lo compartes con quien quieras."
+    },
+    "regAreaPill": {
+      "what": "Dice si este registro es Centralizado (de la compañía) o Específico (de quien lo creó y de quienes lo comparten).",
+      "example": "Específico."
+    },
+    "regAreaInfo": {
+      "what": "En un Específico: quién lo ve y de dónde te llegó: si lo creaste tú o quién te lo compartió y cuándo.",
+      "example": "¿Quién lo ve?: 2 personas · 1 puesto · Me lo compartió Abigail Mendoza · 04/dic/2026."
+    },
+    "regManageLocked": {
+      "what": "Este botón está con candado: el registro es Específico y te lo compartieron, así que lo puedes ver y trabajar sus datos, pero solo quien lo creó y los administradores lo administran (nombre, activar o desactivar, convertir, pasar a tabla libre u obsoleto).",
+      "example": "«Previsiones» es de Ana: tú cargas y consultas sus datos, y si hay que cambiarle el nombre se lo pides a ella."
+    },
+    "regLinkBlocked": {
+      "what": "Aquí se explica por qué un registro Específico sale bloqueado: sus datos solo pueden llegar a otro registro Específico que creó la misma persona y que se comparta con la misma gente o con menos. Un Centralizado no trae columnas de un Específico.",
+      "example": "«Previsiones» es un Específico de Ana: lo puede traer su otro Específico «Resumen de Ana» (compartido con las mismas personas o menos), pero no un registro Centralizado."
+    },
+    "regShareBtn": {
+      "what": "Abre la ventana para elegir con qué personas y puestos se comparte este registro. Solo la ve quien lo creó y los administradores, y solo en un registro Específico.",
+      "example": "compartes «Previsiones» con el puesto Gerente de Compras y con Ana Torres."
+    },
+    "regShareDialog": {
+      "what": "Elige las personas y los puestos que podrán ver este registro, además de ti y de los administradores. Quien se quita deja de verlo desde ese momento; cada alta y cada baja queda en el registro de cambios.",
+      "example": "quitas a Luis y Luis ya no ve el registro en su menú."
+    },
+    "regShareIntro": {
+      "what": "Recuerda que un registro Específico es privado: solo lo ven quien lo creó, los administradores y lo que elijas aquí.",
+      "example": "nadie más lo ve hasta que marques a alguien."
+    },
+    "regShareSearch": {
+      "what": "Escribe parte del nombre de una persona o de un puesto para encontrarlo en la lista. Con el puesto elegido lo ve también quien llegue después a ese puesto.",
+      "example": "escribes «comp» y salen el puesto Gerente de Compras y las personas de Compras."
+    },
+    "regShareList": {
+      "what": "Marca los puestos y las personas que podrán ver el registro completo. Quien tiene el candado todavía no tiene la pantalla de Registros en su árbol: el administrador se la da y entonces lo verá.",
+      "example": "marcas a Ana Torres; Pedro Salas tiene candado porque no tiene la pantalla de Registros."
+    },
+    "regShareSave": {
+      "what": "Guarda con quién se comparte. Quien se quita deja de verlo en su menú desde ese momento y el cambio queda en el registro de cambios.",
+      "example": "quitas a Luis y Luis ya no ve el registro."
+    },
     "regNewDialog": {
-      "what": "Solo el nombre del registro. No hay nada más que decidir: el tipo de datos (meses, días o columnas libres) se define al cargar cada archivo, columna por columna, con su papel, su nombre y su clasificación. Un mismo registro puede mezclar todo.",
+      "what": "El nombre del registro y de quién es: Centralizado (de la compañía) o Específico (tuyo, privado hasta que lo compartas). No hay nada más que decidir: el tipo de datos (meses, días o columnas libres) se define al cargar cada archivo, columna por columna, con su papel, su nombre y su clasificación. Un mismo registro puede mezclar todo.",
       "example": "Nombre: Previsiones."
     },
     "regShowMore": {

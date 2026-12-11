@@ -29,6 +29,9 @@ const MESSAGES = {
     REG_COLOR_FORBIDDEN: 'No tienes permiso para dar color para todos: puedes dar color solo para ti.', COLOR_BAD: 'El color o lo que quieres colorear no es válido.', COLOR_LIMIT: 'Ya hay demasiados colores puestos en este registro: quita algunos.', COLOR_CUSTOM_LIMIT: 'Ya tienes demasiados colores propios: quita alguno.',
     COLOR_RULE_BAD: 'La regla de color no es válida.', COLOR_RULE_COLUMN: 'Esa columna ya no existe.', COLOR_RULE_VALUE: 'El valor de la condición no es válido.', COLOR_RULE_LIMIT: 'Ya hay demasiadas reglas de color en este registro (máximo 20 tuyas y 20 de todos).', COLOR_RULE_NOT_FOUND: 'Esa regla ya no existe. Actualiza la pantalla.',
     REG_LINK_FORBIDDEN: 'No tienes permiso para traer columnas de otros registros.', REG_LINK_READONLY: 'Una columna traída de otro registro es de solo lectura: se cambia en su registro de origen.', LINK_ORIGIN: 'Ese registro no existe o no tienes permiso para verlo.',
+    REG_LINK_SPECIFIC_CENTRAL: 'Un registro Centralizado no puede traer columnas de un registro Específico: sus datos solo los ve quien lo comparte.',
+    REG_LINK_SPECIFIC_CREATOR: 'Un registro Específico solo trae columnas de otro Específico que creó la misma persona.',
+    REG_LINK_SPECIFIC_LIST: 'Este registro se comparte con más personas o puestos que el de origen: compártelo con las mismas o con menos para traer sus columnas.',
     LINK_BAD: 'La unión o las columnas elegidas no son válidas.', LINK_NO_COLS: 'Marca al menos una columna para traer.', LINK_LIMIT: 'Ya hay demasiadas columnas traídas en este registro.', LINK_NOT_FOUND: 'Ese vínculo ya no existe. Actualiza la pantalla.',
     LINK_ALREADY: 'Esas columnas ya están traídas con esa unión.', LINK_NOT_LAST: 'No se puede: hay un cambio de columnas más reciente. Anula primero el último.', LINK_ERROR: 'No se pudo leer el registro de origen. No se cambió nada.',
     FLEX_ROLE_LOCKED: 'El papel de una columna de valor se define al cargar.', FLEX_ROLE_SAME: 'La columna ya tiene ese papel.', FLEX_LAST_KEY: 'Debe quedar al menos una columna llave en cada carga.',
@@ -42,7 +45,7 @@ const stampToDb = (iso) => {
 };
 
 module.exports = function createFlexApi(deps) {
-    const { regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset } = deps;
+    const { regAbilities, regForbidden, regManageGate, regCanManage, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset } = deps;
     const fail = (res, status, code) => res.status(status).json({ code, message: MESSAGES[code] || REG_MESSAGES[code] || REG_MESSAGES.IMPORT_FILE });
 
     // ---- Filtrar por color (Daniel, 2026-12-10, Registros: «Filtrar por color», en Búsqueda) ----
@@ -117,7 +120,7 @@ module.exports = function createFlexApi(deps) {
         let linkAt = null;
         let linkInfo = [];
         if (opts.links) {
-            const originOf = (key) => { const r = (deps.visibleRegistries ? deps.visibleRegistries(req) : []).find((x) => x.key === key && x.key !== registry.key); return r ? { key: r.key, kind: r.kind, name: r.name || r.key } : null; };
+            const originOf = (key) => { const r = (deps.visibleRegistries ? deps.visibleRegistries(req) : []).find((x) => x.key === key && x.key !== registry.key && !linkRuleOf(req, registry, x)); return r ? { key: r.key, kind: r.kind, name: r.name || r.key } : null; };
             const made = flexLinks.resolve({ clientId, isTest: isTestAccount, lang, columns: built.columns.slice(), links: flexLinks.currentLinks(loads), originOf });
             linkInfo = made.info;
             if (made.columns.length) {
@@ -468,7 +471,7 @@ module.exports = function createFlexApi(deps) {
     // GET: lo guardado (o null = el de siempre), lo que se aplica y las columnas de la tabla (para el panel). PUT: guarda (revisado). DELETE: vuelve al formato de siempre.
     function formatRoute(req, res, registry) {
         const { clientId, isTestAccount } = req.user;
-        const canEdit = regAbilities(req).canCreateRegistry;
+        const canEdit = regCanManage(req, registry); // «Agregar nuevo registro» y, en un registro Específico, ser quien lo creó o un administrador
         res.set('Cache-Control', 'no-store');
         if (req.method === 'GET') {
             const saved = db.getRegistryFormat(clientId, isTestAccount, registry.key);
@@ -478,7 +481,7 @@ module.exports = function createFlexApi(deps) {
                 fonts: flexExcel.FONTS, columns: ctx.columns.filter((c) => c.kind !== 'carga').map((c) => ({ key: c.key, label: c.label, name: c.name, group: c.group, kind: c.kind })),
             });
         }
-        if (!canEdit) return regForbidden(res);
+        if (!regManageGate(req, res, registry)) return;
         if (req.method === 'DELETE') {
             const had = db.clearRegistryFormat(clientId, isTestAccount, registry.key);
             if (had) logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoDescarga', oldValue: 'personalizado', newValue: 'de siempre', changedBy: changedByLabel(req) });
@@ -499,7 +502,7 @@ module.exports = function createFlexApi(deps) {
     // (se empareja por el nombre) y el Excel que se descarga sale igual. Lo puede hacer quien puede modificar registros (igual que el formato de la descarga).
     function columnFormatRoute(req, res, registry) {
         const { clientId, isTestAccount } = req.user;
-        if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+        if (!regManageGate(req, res, registry)) return;
         res.set('Cache-Control', 'no-store');
         const body = req.body && typeof req.body === 'object' ? req.body : {};
         const name = String(body.name || '').trim();
@@ -522,7 +525,7 @@ module.exports = function createFlexApi(deps) {
     // «¿Cuántas celdas no se pueden leer con ese tipo?» (Daniel, 2026-12-03): GET ?col=<llave>&type=<tipo> revisa TODA la columna (sin filtro ni búsqueda) con el tipo pedido y dice cuántas celdas con algo escrito no se leen así,
     // con algunos ejemplos. No cambia nada: la pantalla lo muestra en el ⋮ de la columna (el tipo no reescribe lo guardado; lo ilegible se queda como venía, en gris, y no se suma).
     function typeCheckRoute(req, res, registry) {
-        if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+        if (!regManageGate(req, res, registry)) return;
         res.set('Cache-Control', 'no-store');
         const ctx = context(req, registry, { lang: req.query.lang, tz: req.query.tz });
         if (ctx.error) return fail(res, 400, ctx.error);
@@ -546,7 +549,7 @@ module.exports = function createFlexApi(deps) {
     // (el borde es del bloque completo), se guarda con el formato del registro y baja al Excel. Lo puede hacer quien puede modificar registros (igual que el formato de una columna).
     function classFormatRoute(req, res, registry) {
         const { clientId, isTestAccount } = req.user;
-        if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+        if (!regManageGate(req, res, registry)) return;
         res.set('Cache-Control', 'no-store');
         const body = req.body && typeof req.body === 'object' ? req.body : {};
         const name = String(body.name || '').trim();
@@ -566,7 +569,7 @@ module.exports = function createFlexApi(deps) {
     //   tc    = #rrggbb de la letra de la franja, o null para volver a «Automática»; se guarda con el formato del registro (classTx) y baja al Excel. Lo puede hacer quien ve el ⋮ de las franjas (igual que los bordes).
     function classLookRoute(req, res, registry) {
         const { clientId, isTestAccount } = req.user;
-        if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+        if (!regManageGate(req, res, registry)) return;
         res.set('Cache-Control', 'no-store');
         const lang = req.query && req.query.lang === 'en' ? 'en' : 'es';
         const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -1096,13 +1099,15 @@ module.exports = function createFlexApi(deps) {
     const linkForbidden = (res) => fail(res, 403, 'REG_LINK_FORBIDDEN');
     const visibleList = (req) => (deps.visibleRegistries ? deps.visibleRegistries(req) : []);
     const visibleOrigin = (req, key, self) => visibleList(req).find((r) => r.key === key && r.key !== self && r.kind === 'tabla') || null;
+    // R1 (2026-12-11): los datos de un registro Específico solo salen hacia algo que lo ve la misma gente (ver regLinkRule en server.js): el motivo, o null si se puede
+    const linkRuleOf = (req, dest, origin) => (deps.regLinkRule ? deps.regLinkRule(req, dest, origin) : null);
     const langOf = (req) => ((req.query && req.query.lang) === 'en' || (req.body && req.body.lang === 'en') ? 'en' : 'es');
     const LINK_LOG_MAX = 60;
     // GET: los vínculos de hoy (con lo que pasa con cada uno), los registros de donde se puede traer y las columnas de este registro con las que se puede unir
     function linksListRoute(req, res, registry) {
         const ctx = context(req, registry, { lang: langOf(req) }, { links: true });
         if (ctx.error) return fail(res, 400, ctx.error);
-        const origins = visibleList(req).filter((r) => r.kind === 'tabla' && r.key !== registry.key).map((r) => ({ key: r.key, name: r.name || r.key }));
+        const origins = visibleList(req).filter((r) => r.kind === 'tabla' && r.key !== registry.key).map((r) => { const blocked = linkRuleOf(req, registry, r); return { key: r.key, name: r.name || r.key, ...(blocked ? { blocked } : {}) }; });
         res.set('Cache-Control', 'no-store');
         res.json({ links: ctx.linkInfo, origins, local: ctx.columns.filter((c) => c.kind === 'cell').map((c) => ({ sid: c.sid, label: c.label, group: c.group })), canLinkCols: regAbilities(req).canLinkCols, limits: { links: flexLinks.MAX_LINKS, cols: flexLinks.MAX_LINK_COLS } });
     }
@@ -1111,6 +1116,8 @@ module.exports = function createFlexApi(deps) {
         if (!regAbilities(req).canLinkCols) return linkForbidden(res);
         const origin = visibleOrigin(req, String(req.query.source || ''), registry.key);
         if (!origin) return fail(res, 404, 'LINK_ORIGIN');
+        const ruled = linkRuleOf(req, registry, origin);
+        if (ruled) return fail(res, 409, ruled);
         const { clientId, isTestAccount } = req.user;
         let table;
         try { table = flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req)); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
@@ -1130,6 +1137,8 @@ module.exports = function createFlexApi(deps) {
         if (!regAbilities(req).canLinkCols) return linkForbidden(res);
         const origin = visibleOrigin(req, String(req.query.source || ''), registry.key);
         if (!origin) return fail(res, 404, 'LINK_ORIGIN');
+        const ruled = linkRuleOf(req, registry, origin);
+        if (ruled) return fail(res, 409, ruled);
         const { clientId, isTestAccount } = req.user;
         let table;
         try { table = flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req)); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
@@ -1185,6 +1194,8 @@ module.exports = function createFlexApi(deps) {
         const body = req.body && typeof req.body === 'object' ? req.body : {};
         const origin = visibleOrigin(req, String(body.source || ''), registry.key);
         if (!origin) return fail(res, 404, 'LINK_ORIGIN');
+        const ruled = linkRuleOf(req, registry, origin);
+        if (ruled) return fail(res, 409, ruled);
         if (!linkGuard(req, res, registry)) return;
         const { clientId, isTestAccount } = req.user;
         const ctx = context(req, registry, { lang: langOf(req) });

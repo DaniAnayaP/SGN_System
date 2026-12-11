@@ -49,15 +49,18 @@ function open({ analysis, modal, onSaved }) {
 }
 
 // El selector de personas y puestos: el buscador, los elegidos (con su ✕) y las dos listas. Se dibuja dentro de `host` (con pickerHtml) y trabaja sobre `sel` = { users: Set, positions: Set }.
+// texts (opcional) = { locked, lockedHint, note }: las llaves de i18n del texto del candado, su explicación y la nota de abajo; sin ellas, las de los análisis.
 // data = { users, positions, creatorId, limits }; onChange (opcional) avisa cada vez que cambia lo elegido. Devuelve { paint, focus }.
-function pickerHtml(dropped) {
-    return `<input type="search" class="an-share-q" data-an-sh-q placeholder="${esc(t('main.anShareSearch'))}" aria-label="${esc(t('main.anShareSearch'))}" autocomplete="off" data-help-key="analisis_shareSearch">
+function pickerHtml(dropped, help) {
+    const h = Object.assign({ search: 'analisis_shareSearch', list: 'analisis_shareList' }, help || {}); // las llaves del Modo ayuda (Registros trae las suyas)
+    return `<input type="search" class="an-share-q" data-an-sh-q placeholder="${esc(t('main.anShareSearch'))}" aria-label="${esc(t('main.anShareSearch'))}" autocomplete="off" data-help-key="${h.search}">
             <div class="an-share-chosen" data-an-sh-chosen aria-live="polite"></div>
-            <div class="an-share-lists" data-an-sh-lists data-help-key="analisis_shareList"></div>
+            <div class="an-share-lists" data-an-sh-lists data-help-key="${h.list}"></div>
             <p class="admin-hint an-share-note" data-an-sh-note></p>
             ${dropped ? `<p class="admin-hint an-share-note">${esc(t('main.anShareGone'))}</p>` : ''}`;
 }
-function mountPicker(host, data, sel, onChange) {
+function mountPicker(host, data, sel, onChange, texts) {
+    const words = Object.assign({ locked: 'main.anShareLocked', lockedHint: 'main.anShareLockedHint', note: 'main.anShareSeesAll' }, texts || {}); // «Registros» (RegCompartir.js) trae sus propias frases: no habla de análisis ni del área Específicos
     const users = (data.users || []).slice().sort(byName);
     const positions = (data.positions || []).slice().sort(byName);
     const creatorId = Number(data.creatorId) || 0;
@@ -99,14 +102,14 @@ function mountPicker(host, data, sel, onChange) {
             const checked = sel.users.has(u.id);
             if (u.id === creatorId) return row('user', u.id, u.name, u.positionName || '', true, true, pill(t('main.anShareCreator'), 'ok'));
             const locked = !!u.locked && !checked;
-            const badges = `${u.active ? '' : pill(t('main.anShareInactive'))}${u.waiting ? pill(t('main.anShareWaiting')) : ''}${u.locked ? `<span class="an-share-lock" title="${esc(t('main.anShareLockedHint'))}"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t('main.anShareLocked'))}</span>` : ''}`;
+            const badges = `${u.active ? '' : pill(t('main.anShareInactive'))}${u.waiting ? pill(t('main.anShareWaiting')) : ''}${u.locked ? `<span class="an-share-lock" title="${esc(t(words.lockedHint))}"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(t(words.locked))}</span>` : ''}`;
             return row('user', u.id, u.name, u.positionName || '', checked, locked || (!checked && userFull), badges);
         }).join('');
         const none = `<p class="admin-hint an-share-empty">${esc(t('main.anShareNoMatch'))}</p>`;
         listsEl.innerHTML = `<section class="an-share-col" aria-labelledby="an-sh-h-pos"><h4 id="an-sh-h-pos">${esc(t('main.anSharePositions'))}</h4><div class="an-share-scroll">${posHtml || none}${more(Math.min(posRows.length, SHOW_MAX), posRows.length)}</div></section>
             <section class="an-share-col" aria-labelledby="an-sh-h-usr"><h4 id="an-sh-h-usr">${esc(t('main.anSharePeople'))}</h4><div class="an-share-scroll">${userHtml || none}${more(Math.min(userRows.length, SHOW_MAX), userRows.length)}</div></section>`;
         const full = posFull || userFull;
-        noteEl.textContent = full ? t('main.anErr_AN_SHARE_LIMIT', { users: limits.users, positions: limits.positions }) : t('main.anShareSeesAll');
+        noteEl.textContent = full ? t('main.anErr_AN_SHARE_LIMIT', { users: limits.users, positions: limits.positions }) : t(words.note);
     }
     input.addEventListener('input', paint);
     listsEl.addEventListener('change', (event) => {

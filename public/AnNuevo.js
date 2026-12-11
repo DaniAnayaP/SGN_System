@@ -43,7 +43,7 @@ async function open({ analyses, modal, errorText, area }) {
     const kit = window.AnalysisKit;
     const sources = (await kit.loadSources()).registries || [];
     const copyable = (analyses || []).filter((a) => a.status === 'active'); // un análisis desactivado ya no se ofrece para copiar (igual que un registro desactivado para uno nuevo)
-    const regs = sources.filter((r) => r.status === 'active' && !r.obsolete); // un registro desactivado u obsoleto ya no se ofrece para análisis nuevos
+    const regs = sources.filter((r) => r.status === 'active' && !r.obsolete && !(fixedArea === 'centralizado' && r.custom && r.area === 'especifico')); // un análisis Centralizado no se arma con un registro Específico (R1); sin el área fija, el servidor lo rechaza con su aviso // un registro desactivado u obsoleto ya no se ofrece para análisis nuevos
     const tabBtn = (n, cls, label, extra = '') => `<button type="button" class="an-ftab${cls}" role="tab" data-nw-tab="${n}" data-help-key="analisis_newTab${n}"><span class="an-fnm">${esc(label)}</span>${extra}</button>`;
     const dedupeBox = (name, dupHint) => `<div class="an-opts" data-nw-dedupe="${name}">
             <label class="an-opt" data-help-key="anDedupe"><input type="radio" name="nw-dd-${name}" value="sin" checked><span><b>${esc(t('main.an2NoDup'))}</b><small data-nw-nodup></small></span><em>${esc(t('main.an2Default'))}</em></label>
