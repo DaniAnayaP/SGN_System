@@ -1334,6 +1334,10 @@ function requireScreenOrNodeRead(screenKeys, nodes, opts = {}) {
     };
 }
 
+// ---- Guardias de «Operación» (bloque S4c, 2026-12-11): escrituras de Limpieza/Temperaturas/Seguridad/Incidentes/Pedido Manual por id, Lecturas, Mi Recurso Humano, Mapa de soporte, Implementación, Material de apoyo, Reportes y Soporte por niveles ----
+// Viven en guardiasOperacion.js (mismos modos de READ_GUARDS). Las rutas de una sola pantalla de Operaciones reutilizan los guardias op*Screen que ya existían más abajo.
+const GUARD_OPERACION = require('./guardiasOperacion')({ mode: READ_GUARDS_MODE, requireScreenRead, requireScreenOrNodeRead, userSeesAnyScreen, userSeesAnyNode, treeNode, getSupportCase, getSupportPerson, getSupportMaterialById });
+
 // El Registro de cambios (icono de historial, rutas genéricas de abajo) de una tabla también es una lectura de la pantalla que lo abre: sin esa pantalla no se lee. READ_GUARD_TABLES: tableKey → pantallas (claves de TABLE_GRANT_PATHS)
 // y READ_GUARD_TABLE_NODES: tableKey → nodos del árbol que no están ahí; basta CUALQUIERA. Se quedan ABIERTAS (sin pantalla única y clara) solo: solicitudes-codigo (también la abre «Pedir alta de código», que sale en CADA área),
 // reglas-orden-llenado y reportes-programados (nodo genérico en cada área + botón de Configuración), explain-docs (su propio «quién lo ve»), work_plans y equipo-registro (su propio filtro por persona), estatus-rh,
@@ -2997,18 +3001,18 @@ function implClientActivity(req, res, op, params) {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     return implActivityRun(req, res, req.user.clientId, implActivityWho(req), op, params, () => implClientPayload(req));
 }
-app.post('/api/business/implementation/levels/:key/activities', requireAuth, (req, res) => implClientActivity(req, res, 'add', { levelKey: String(req.params.key), fields: implActivityFields(req.body, IMPL_ACTIVITY_KEYS) }));
-app.patch('/api/business/implementation/activities/:id', requireAuth, (req, res) => implClientActivity(req, res, 'update', { id: Number(req.params.id), fields: implActivityFields(req.body, IMPL_ACTIVITY_KEYS) }));
-app.post('/api/business/implementation/activities/:id/status', requireAuth, (req, res) => implClientActivity(req, res, 'status', { id: Number(req.params.id), status: (req.body || {}).status }));
-app.delete('/api/business/implementation/activities/:id', requireAuth, (req, res) => implClientActivity(req, res, 'remove', { id: Number(req.params.id) }));
+app.post('/api/business/implementation/levels/:key/activities', requireAuth, GUARD_OPERACION.implementationScreen, (req, res) => implClientActivity(req, res, 'add', { levelKey: String(req.params.key), fields: implActivityFields(req.body, IMPL_ACTIVITY_KEYS) }));
+app.patch('/api/business/implementation/activities/:id', requireAuth, GUARD_OPERACION.implementationScreen, (req, res) => implClientActivity(req, res, 'update', { id: Number(req.params.id), fields: implActivityFields(req.body, IMPL_ACTIVITY_KEYS) }));
+app.post('/api/business/implementation/activities/:id/status', requireAuth, GUARD_OPERACION.implementationScreen, (req, res) => implClientActivity(req, res, 'status', { id: Number(req.params.id), status: (req.body || {}).status }));
+app.delete('/api/business/implementation/activities/:id', requireAuth, GUARD_OPERACION.implementationScreen, (req, res) => implClientActivity(req, res, 'remove', { id: Number(req.params.id) }));
 // Notas de cada nivel (lado del cliente, pieza 2 del Cronograma): mismas reglas que las actividades (implNoteRun / implNoteRight). Los comentarios del nivel van por los hilos genéricos (tipo 'implementation-level', ver THREAD_TYPES).
 function implClientNote(req, res, op, params) {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     return implNoteRun(req, res, req.user.clientId, implActivityWho(req), op, params, () => implClientPayload(req));
 }
-app.post('/api/business/implementation/levels/:key/notes', requireAuth, (req, res) => implClientNote(req, res, 'add', { levelKey: String(req.params.key), body: (req.body || {}).body }));
-app.patch('/api/business/implementation/notes/:id', requireAuth, (req, res) => implClientNote(req, res, 'update', { id: Number(req.params.id), body: (req.body || {}).body }));
-app.delete('/api/business/implementation/notes/:id', requireAuth, (req, res) => implClientNote(req, res, 'remove', { id: Number(req.params.id) }));
+app.post('/api/business/implementation/levels/:key/notes', requireAuth, GUARD_OPERACION.implementationScreen, (req, res) => implClientNote(req, res, 'add', { levelKey: String(req.params.key), body: (req.body || {}).body }));
+app.patch('/api/business/implementation/notes/:id', requireAuth, GUARD_OPERACION.implementationScreen, (req, res) => implClientNote(req, res, 'update', { id: Number(req.params.id), body: (req.body || {}).body }));
+app.delete('/api/business/implementation/notes/:id', requireAuth, GUARD_OPERACION.implementationScreen, (req, res) => implClientNote(req, res, 'remove', { id: Number(req.params.id) }));
 // Nivel 1 «Contratado»: lo contratado de la compañía contra lo que ya usa, y los permisos para dibujar su árbol de accesos contratado (solo lectura). Cualquier usuario de la compañía con la pantalla lo consulta.
 app.get('/api/business/implementation/contracted', requireAuth, requireScreenOrNodeRead([], [READ_NODES.implContracted]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
@@ -3056,7 +3060,7 @@ function impactFactsFor(req, change, body) {
     }
     return { status: 400, code: 'CHANGE' };
 }
-app.post('/api/business/implementation/impact-preview', requireAuth, (req, res) => {
+app.post('/api/business/implementation/impact-preview', requireAuth, GUARD_OPERACION.impactPreview, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const body = req.body || {};
     const change = String(body.change || '');
@@ -8416,7 +8420,7 @@ app.put('/api/business/job-positions/:id/alt-supervisors', requireAuth, requireC
 // authenticated user at the client can view it (same "everyone sees the
 // company chart" idea as Datos del Negocio), only PUT reports-to above is
 // admin-gated.
-app.get('/api/business/org-chart', requireAuth, (req, res) => {
+app.get('/api/business/org-chart', requireAuth, GUARD_OPERACION.orgChart, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.json({ positions: getOrgChartPositions(req.user.clientId) });
 });
@@ -12891,7 +12895,7 @@ function canManageFieldRules(req, tableKey) {
     if (req.user.isClientAdmin) return true;
     return hasTableIconGrant(getUserEffectiveGrants(req.user.sub), tableKey, 'iconFieldRules');
 }
-app.post('/api/business/field-fill-rules', requireAuth, (req, res) => {
+app.post('/api/business/field-fill-rules', requireAuth, GUARD_OPERACION.fieldRulesWrite, (req, res) => {
     const error = validateFieldFillRuleBody(req.body);
     if (error) return res.status(400).json({ message: error });
     const { tableKey, gateCol, gateLabel, dependentCol, dependentLabel } = req.body;
@@ -12907,7 +12911,7 @@ app.post('/api/business/field-fill-rules', requireAuth, (req, res) => {
     notifyIconUpdate(req, { tableKey, iconId: 'iconFieldRules', action: 'created', name: `${rule.gate_label} → ${rule.dependent_label}`, scope: 'global' });
     res.status(201).json({ rule: mapFieldFillRule(rule, getClientById(req.user.clientId)?.company_name) });
 });
-app.patch('/api/business/field-fill-rules/:id', requireAuth, (req, res) => {
+app.patch('/api/business/field-fill-rules/:id', requireAuth, GUARD_OPERACION.fieldRulesWrite, (req, res) => {
     if (!req.user.clientId) return res.status(403).json({ message: 'Client access required.' });
     const existing = getFieldFillRuleById(req.params.id, req.user.clientId);
     if (!existing) return res.status(404).json({ message: 'Rule not found.' });
@@ -12928,7 +12932,7 @@ app.patch('/api/business/field-fill-rules/:id', requireAuth, (req, res) => {
         throw err;
     }
 });
-app.post('/api/business/field-fill-rules/:id/authorize', requireAuth, (req, res) => {
+app.post('/api/business/field-fill-rules/:id/authorize', requireAuth, GUARD_OPERACION.fieldRulesWrite, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getFieldFillRuleById(req.params.id, req.user.clientId);
     if (!existing) return res.status(404).json({ message: 'Rule not found.' });
@@ -13246,7 +13250,7 @@ app.get('/api/business/intelligent-reports', requireAuth, (req, res) => {
     res.json({ reports });
 });
 
-app.get('/api/business/intelligent-reports/:id', requireAuth, (req, res) => {
+app.get('/api/business/intelligent-reports/:id', requireAuth, GUARD_OPERACION.reportResults, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const report = getIntelligentReportById(req.params.id, req.user.clientId);
     if (!report) return res.status(404).json({ message: 'Report not found.' });
@@ -13258,7 +13262,7 @@ app.get('/api/business/intelligent-reports/:id', requireAuth, (req, res) => {
 // Control Interno columns), run through computeIntelligentReportRows. A
 // future screen's own map*Record output gets concatenated into `records`
 // here the same way it will in base-datos-global once it exists.
-app.get('/api/business/intelligent-reports/:id/results', requireAuth, (req, res) => {
+app.get('/api/business/intelligent-reports/:id/results', requireAuth, GUARD_OPERACION.reportResults, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const report = getIntelligentReportById(req.params.id, req.user.clientId);
     if (!report) return res.status(404).json({ message: 'Report not found.' });
@@ -13974,7 +13978,7 @@ app.post('/api/business/export/pdf', requireAuth, async (req, res) => {
     sendPdfExport(res, { title, fileBase, header, columns, rows, wrap: !!req.body.wrap, widths: Array.isArray(req.body.widths) ? req.body.widths : null, brand: logoBrand || exportBrandFromRequest(req), sections, preset: chosen, colFormats });
 });
 
-app.post('/api/business/intelligent-reports', requireAuth, (req, res) => {
+app.post('/api/business/intelligent-reports', requireAuth, GUARD_OPERACION.intelligentReports, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     if (!req.user.isClientAdmin) {
         const grants = getUserEffectiveGrants(req.user.sub);
@@ -13998,7 +14002,7 @@ app.post('/api/business/intelligent-reports', requireAuth, (req, res) => {
     res.status(201).json({ report: mapIntelligentReport(report, getClientById(req.user.clientId)?.company_name) });
 });
 
-app.patch('/api/business/intelligent-reports/:id', requireAuth, (req, res) => {
+app.patch('/api/business/intelligent-reports/:id', requireAuth, GUARD_OPERACION.intelligentReports, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getIntelligentReportById(req.params.id, req.user.clientId);
     if (!existing) return res.status(404).json({ message: 'Report not found.' });
@@ -14020,7 +14024,7 @@ app.patch('/api/business/intelligent-reports/:id', requireAuth, (req, res) => {
     res.json({ report: mapIntelligentReport(report, getClientById(req.user.clientId)?.company_name) });
 });
 
-app.delete('/api/business/intelligent-reports/:id', requireAuth, (req, res) => {
+app.delete('/api/business/intelligent-reports/:id', requireAuth, GUARD_OPERACION.intelligentReports, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getIntelligentReportById(req.params.id, req.user.clientId);
     if (!existing) return res.status(404).json({ message: 'Report not found.' });
@@ -14039,7 +14043,7 @@ app.delete('/api/business/intelligent-reports/:id', requireAuth, (req, res) => {
     res.status(204).end();
 });
 
-app.post('/api/business/intelligent-reports/:id/authorize', requireAuth, (req, res) => {
+app.post('/api/business/intelligent-reports/:id/authorize', requireAuth, GUARD_OPERACION.intelligentReports, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getIntelligentReportById(req.params.id, req.user.clientId);
     if (!existing) return res.status(404).json({ message: 'Report not found.' });
@@ -14100,14 +14104,14 @@ function mapScheduledReport(row, companyName) {
     };
 }
 
-app.get('/api/business/scheduled-reports', requireAuth, (req, res) => {
+app.get('/api/business/scheduled-reports', requireAuth, GUARD_OPERACION.scheduledReports, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const companyName = getClientById(req.user.clientId)?.company_name;
     const scheduledReports = listScheduledReports(req.user.clientId).map((r) => mapScheduledReport(r, companyName));
     res.json({ scheduledReports });
 });
 
-app.post('/api/business/scheduled-reports', requireAuth, (req, res) => {
+app.post('/api/business/scheduled-reports', requireAuth, GUARD_OPERACION.scheduledReports, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     if (!req.user.isClientAdmin) {
         const grants = getUserEffectiveGrants(req.user.sub);
@@ -14127,7 +14131,7 @@ app.post('/api/business/scheduled-reports', requireAuth, (req, res) => {
     res.status(201).json({ scheduledReport: mapScheduledReport(scheduledReport, getClientById(req.user.clientId)?.company_name) });
 });
 
-app.patch('/api/business/scheduled-reports/:id', requireAuth, (req, res) => {
+app.patch('/api/business/scheduled-reports/:id', requireAuth, GUARD_OPERACION.scheduledReports, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getScheduledReportById(req.params.id, req.user.clientId);
     if (!existing) return res.status(404).json({ message: 'Scheduled report not found.' });
@@ -14147,7 +14151,7 @@ app.patch('/api/business/scheduled-reports/:id', requireAuth, (req, res) => {
     res.json({ scheduledReport: mapScheduledReport(scheduledReport, getClientById(req.user.clientId)?.company_name) });
 });
 
-app.delete('/api/business/scheduled-reports/:id', requireAuth, (req, res) => {
+app.delete('/api/business/scheduled-reports/:id', requireAuth, GUARD_OPERACION.scheduledReports, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getScheduledReportById(req.params.id, req.user.clientId);
     if (!existing) return res.status(404).json({ message: 'Scheduled report not found.' });
@@ -14166,7 +14170,7 @@ app.delete('/api/business/scheduled-reports/:id', requireAuth, (req, res) => {
     res.status(204).end();
 });
 
-app.post('/api/business/scheduled-reports/:id/authorize', requireAuth, (req, res) => {
+app.post('/api/business/scheduled-reports/:id/authorize', requireAuth, GUARD_OPERACION.scheduledReports, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getScheduledReportById(req.params.id, req.user.clientId);
     if (!existing) return res.status(404).json({ message: 'Scheduled report not found.' });
@@ -16465,7 +16469,7 @@ app.get('/api/business/cleanings', requireAuth, opLimpiezaScreen, (req, res) => 
 });
 // Corregir quién hizo una limpieza: pasa por la misma tubería de cambios de toda la plataforma (checkAndLogFieldChanges): el administrador del cliente lo aplica directo; quien tiene Modificar en esa columna lo manda a
 // autorizar; los demás reciben el aviso de que no están habilitados. Queda en el historial de cambios (con el valor de antes) y el registro se marca como corregido.
-app.patch('/api/business/cleanings/:id', requireAuth, (req, res) => {
+app.patch('/api/business/cleanings/:id', requireAuth, opLimpiezaScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getCleaningRecord(id, req.user.clientId) : null;
@@ -16562,7 +16566,7 @@ app.get('/api/business/cleanings/:id/photo/:kind', requireAuth, opLimpiezaScreen
     res.send(photo.data);
 });
 // Eliminar una limpieza pide el permiso Eliminar de su columna en el árbol (el administrador del cliente no depende de hojas); queda el aviso del cambio.
-app.delete('/api/business/cleanings/:id', requireAuth, (req, res) => {
+app.delete('/api/business/cleanings/:id', requireAuth, opLimpiezaScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getCleaningRecord(id, req.user.clientId) : null;
@@ -16936,7 +16940,7 @@ app.get('/api/business/pedido-manual', requireAuth, opPedidoListaScreen, (req, r
     });
 });
 // Corregir quién pidió o la cantidad: pasa por la misma tubería de cambios de toda la plataforma (checkAndLogFieldChanges), igual que Limpieza.
-app.patch('/api/business/pedido-manual/:id', requireAuth, (req, res) => {
+app.patch('/api/business/pedido-manual/:id', requireAuth, opPedidoScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getManualOrderLine(id, req.user.clientId) : null;
@@ -16950,7 +16954,7 @@ app.patch('/api/business/pedido-manual/:id', requireAuth, (req, res) => {
     res.json({ order: manualOrderRowOf(updated, centers, getClientById(req.user.clientId)), pendingFields, rejectedFields });
 });
 // Cambiar el estatus de un renglón (Pendiente / Surtido): es una operación del día, no una corrección; pide Ver y Operar en la columna Estatus y queda en el historial de cambios.
-app.post('/api/business/pedido-manual/:id/status', requireAuth, (req, res) => {
+app.post('/api/business/pedido-manual/:id/status', requireAuth, opPedidoScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getManualOrderLine(id, req.user.clientId) : null;
@@ -17037,7 +17041,7 @@ app.post('/api/business/pedido-manual/deliveries/:deliveryId/void', requireAuth,
     const centers = new Map(listCostCenters(req.user.clientId, req.user.isTestAccount).map((c) => [c.id, c]));
     res.json({ delivery: manualDeliveryOf(out.delivery), order: manualOrderRowOf(out.line, centers, getClientById(req.user.clientId)) });
 });
-app.delete('/api/business/pedido-manual/:id', requireAuth, (req, res) => {
+app.delete('/api/business/pedido-manual/:id', requireAuth, opPedidoScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getManualOrderLine(id, req.user.clientId) : null;
@@ -17280,7 +17284,7 @@ app.get('/api/business/incidentes', requireAuth, opIncidentesScreen, (req, res) 
     });
 });
 // Corregir quién reporta, el detalle del lugar o la situación: pasa por la misma tubería de cambios de toda la plataforma (checkAndLogFieldChanges).
-app.patch('/api/business/incidentes/:id', requireAuth, (req, res) => {
+app.patch('/api/business/incidentes/:id', requireAuth, opIncidentesScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getIncident(id, req.user.clientId) : null;
@@ -17295,7 +17299,7 @@ app.patch('/api/business/incidentes/:id', requireAuth, (req, res) => {
     res.json({ incident: out, pendingFields, rejectedFields });
 });
 // Cambiar el estatus (Abierto / En atención / Cerrado): es una operación del día, no una corrección; pide Ver y Operar en la columna Estatus y queda en el historial de cambios.
-app.post('/api/business/incidentes/:id/status', requireAuth, (req, res) => {
+app.post('/api/business/incidentes/:id/status', requireAuth, opIncidentesScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getIncident(id, req.user.clientId) : null;
@@ -17313,7 +17317,7 @@ app.post('/api/business/incidentes/:id/status', requireAuth, (req, res) => {
     } catch (err) { console.error('incident status log failed', err); }
     res.json({ incident: wrap(updated) });
 });
-app.delete('/api/business/incidentes/:id', requireAuth, (req, res) => {
+app.delete('/api/business/incidentes/:id', requireAuth, opIncidentesScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getIncident(id, req.user.clientId) : null;
@@ -17693,7 +17697,7 @@ app.get('/api/business/temperatures', requireAuth, opTemperaturasScreen, (req, r
 });
 // Corregir una lectura (quién la revisó, la temperatura y la humedad; nunca la hora, la foto ni el lugar): misma tubería de cambios que Limpieza (ver arriba). Al corregir la temperatura o la humedad, el estado
 // (En rango / Fuera de rango) se recalcula con el rango que traía el refrigerador.
-app.patch('/api/business/temperatures/:id', requireAuth, (req, res) => {
+app.patch('/api/business/temperatures/:id', requireAuth, opTemperaturasScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getTemperatureRecord(id, req.user.clientId) : null;
@@ -17803,7 +17807,7 @@ app.get('/api/business/temperatures/:id/photo', requireAuth, opTemperaturaFotoSc
     res.send(photo.data);
 });
 // Eliminar una lectura pide el permiso Eliminar de su columna en el árbol (el administrador del cliente no depende de hojas); queda el aviso del cambio.
-app.delete('/api/business/temperatures/:id', requireAuth, (req, res) => {
+app.delete('/api/business/temperatures/:id', requireAuth, opTemperaturasScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getTemperatureRecord(id, req.user.clientId) : null;
@@ -18135,7 +18139,7 @@ app.post('/api/business/seguridad/checks', requireAuth, opSeguridadScreen, (req,
     res.status(201).json({ record: safetyCheckRowOf(saved, centers, getClientById(req.user.clientId)), offline: !!createdAt });
 });
 // Corregir quién hizo una revisión: misma tubería de cambios que Limpieza y Temperaturas (checkAndLogFieldChanges). El resultado, la hora, la nota, la foto y el lugar no se corrigen: son la prueba de lo que pasó.
-app.patch('/api/business/safety-checks/:id', requireAuth, (req, res) => {
+app.patch('/api/business/safety-checks/:id', requireAuth, opSeguridadScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getSafetyCheck(id, req.user.clientId) : null;
@@ -18157,7 +18161,7 @@ app.get('/api/business/safety-checks/:id/photo', requireAuth, opSeguridadScreen,
     res.send(photo.data);
 });
 // Eliminar una revisión pide el permiso Eliminar de su columna en el árbol (el administrador del cliente no depende de hojas); queda el aviso del cambio. Al borrarla, el estado del elemento vuelve a calcularse con las que quedan.
-app.delete('/api/business/safety-checks/:id', requireAuth, (req, res) => {
+app.delete('/api/business/safety-checks/:id', requireAuth, opSeguridadScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getSafetyCheck(id, req.user.clientId) : null;
@@ -18261,11 +18265,11 @@ function prepareSupportMapPatch(req, existing, patch) {
     }
     return { patch: out, sanitizers };
 }
-app.get('/api/business/support-map', requireAuth, (req, res) => {
+app.get('/api/business/support-map', requireAuth, GUARD_OPERACION.supportMap, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.json(supportMapPayload(getSupportMapRow(req.user.clientId), req));
 });
-app.patch('/api/business/support-map', requireAuth, (req, res) => {
+app.patch('/api/business/support-map', requireAuth, GUARD_OPERACION.supportMap, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getSupportMapRow(req.user.clientId);
     const { baseline, overrideConflicts, ...rawPatch } = req.body || {};
@@ -18495,7 +18499,7 @@ function handleSupportCaseCreate(req, res, openToAll) {
 }
 app.post('/api/business/support-cases', requireAuth, (req, res) => handleSupportCaseCreate(req, res, false));
 // El caso con sus evidencias (la lista de archivos solo para quien tiene la columna Evidencias o abrió el caso).
-app.get('/api/business/support-cases/:id', requireAuth, (req, res) => {
+app.get('/api/business/support-cases/:id', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getSupportCase(id, req.user.clientId, req.user.isTestAccount) : null;
@@ -18518,7 +18522,7 @@ app.get('/api/business/support-cases/:id', requireAuth, (req, res) => {
     });
 });
 // El chat del caso. ?after=<id> trae solo lo posterior (la pantalla lo pide cada rato). Las notas internas solo salen con la columna Notas internas; los archivos de los mensajes, solo con la columna Evidencias o para quien abrió el caso.
-app.get('/api/business/support-cases/:id/messages', requireAuth, (req, res) => {
+app.get('/api/business/support-cases/:id/messages', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getSupportCase(id, req.user.clientId, req.user.isTestAccount) : null;
@@ -18538,7 +18542,7 @@ app.get('/api/business/support-cases/:id/messages', requireAuth, (req, res) => {
     res.json({ messages: shown });
 });
 // Escribir en el chat: un mensaje (lo ve el usuario) o una nota interna (solo el equipo). Puede llevar una evidencia ya subida a este caso (fileId). La primera respuesta del equipo queda marcada una sola vez.
-app.post('/api/business/support-cases/:id/messages', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/messages', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     let rec = Number.isInteger(id) ? getSupportCase(id, req.user.clientId, req.user.isTestAccount) : null;
@@ -18604,7 +18608,7 @@ function supportReviewOf(req, rec) {
     if (!rec.screen_node || !rec.reporter_user_id) return null;
     return reviewSupportAccess({ clientId: req.user.clientId, userId: rec.reporter_user_id, screenId: rec.screen_node, actionId: rec.action_leaf || '' });
 }
-app.get('/api/business/support-cases/:id/contact', requireAuth, (req, res) => {
+app.get('/api/business/support-cases/:id/contact', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportContactGate(req, res);
     if (!rec) return;
     const screen = rec.screen_node ? findSupportScreen(rec.screen_node) : null;
@@ -18618,7 +18622,7 @@ app.get('/api/business/support-cases/:id/contact', requireAuth, (req, res) => {
     });
 });
 // Corregir la pantalla y la acción del caso (lo que escribió quien reportó puede no ser lo que era): la revisión de accesos se vuelve a hacer.
-app.patch('/api/business/support-cases/:id/context', requireAuth, (req, res) => {
+app.patch('/api/business/support-cases/:id/context', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportContactGate(req, res, { operate: true });
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -18633,7 +18637,7 @@ app.patch('/api/business/support-cases/:id/context', requireAuth, (req, res) => 
     res.json({ ok: true });
 });
 // Confirmar la revisión: «los accesos están bien» solo se puede cuando el sistema los encuentra completos; «algo no cuadra» siempre.
-app.post('/api/business/support-cases/:id/access-review', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/access-review', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportContactGate(req, res, { operate: true });
     if (!rec) return;
     const ok = !!(req.body && req.body.ok === true);
@@ -18647,7 +18651,7 @@ app.post('/api/business/support-cases/:id/access-review', requireAuth, (req, res
     res.json({ accessOk: ok, missing });
 });
 // Pedir un acceso que falta: queda en el chat y les llega a los administradores de la empresa y al jefe directo de quien lo necesita.
-app.post('/api/business/support-cases/:id/access-request', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/access-request', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportContactGate(req, res, { operate: true });
     if (!rec) return;
     if (!supportCan(req, 'colSpPedirAcceso')) return res.status(403).json({ message: 'No tienes permiso para pedir accesos.' });
@@ -18778,7 +18782,7 @@ app.post('/api/business/support-access-requests/:id/decline', requireAuth, (req,
     res.json({ status: 'declined' });
 });
 // Lo que entendió la Mesa de ayuda: viaja con el caso. Cada vez que se escribe queda un renglón en el chat (lo anterior no se borra).
-app.post('/api/business/support-cases/:id/understood', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/understood', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportContactGate(req, res, { operate: true });
     if (!rec) return;
     const text = String((req.body && req.body.text) || '').replace(/\r\n/g, '\n').replace(/[ \t]+/g, ' ').replace(/ ?\n ?/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, SUPPORT_UNDERSTOOD_MAX);
@@ -18849,7 +18853,7 @@ function processSupportEscalations() {
     }
     return due.length;
 }
-app.get('/api/business/support-cases/:id/people', requireAuth, (req, res) => {
+app.get('/api/business/support-cases/:id/people', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportPeopleGate(req, res);
     if (!rec) return;
     processSupportEscalations();
@@ -18863,7 +18867,7 @@ app.get('/api/business/support-cases/:id/people', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ canOperate: supportCanOperatePeople(req), org, people, hours: supportWindowHours(req.user.clientId), allowInvite: getSupportMapRow(req.user.clientId).allow_invite_chat === 1, max: SUPPORT_PEOPLE_MAX, meId: req.user.sub });
 });
-app.post('/api/business/support-cases/:id/people', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/people', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportPeopleGate(req, res, { operate: true });
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -18884,7 +18888,7 @@ app.post('/api/business/support-cases/:id/people', requireAuth, (req, res) => {
     res.status(201).json({ sent: sent.map((s) => ({ userId: s.userId, kind: s.row.kind, status: s.row.status, sent: s.sent })) });
 });
 // La persona avisada o invitada responde: «Enterado» (aviso), aceptar o rechazar (invitación). Rechazar pasa el aviso a su jefe de inmediato.
-app.post('/api/business/support-cases/:id/people/respond', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/people/respond', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getSupportCase(id, req.user.clientId, req.user.isTestAccount) : null;
@@ -18956,7 +18960,7 @@ function supportMoveGate(req, res, { write = false } = {}) {
     if ((!write && !supportHasCol(req, 'colSpChat')) || (supportIsReporter(req, rec) && !req.user.isClientAdmin)) { res.status(403).json({ message: 'No tienes permiso para ver los traspasos de este caso.' }); return null; }
     return rec;
 }
-app.get('/api/business/support-cases/:id/moves', requireAuth, (req, res) => {
+app.get('/api/business/support-cases/:id/moves', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportMoveGate(req, res);
     if (!rec) return;
     const map = supportMapPayload(getSupportMapRow(req.user.clientId), req).map;
@@ -18971,7 +18975,7 @@ app.get('/api/business/support-cases/:id/moves', requireAuth, (req, res) => {
         missingEvidence: supportEvidenceStatus(req, rec).filter((e) => !e.done).map((e) => ({ id: e.id, name: e.name, kind: e.kind })),
     });
 });
-app.post('/api/business/support-cases/:id/moves', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/moves', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportMoveGate(req, res, { write: true });
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -19017,7 +19021,7 @@ const supportCanChangeStatus = (req, rec) => !supportIsReporter(req, rec) && sup
 function supportLogCaseChange(req, rec, fieldKey, oldValue, newValue) {
     try { logTableChange({ clientId: req.user.clientId, tableKey: SUPPORT_CASE_TABLE_KEY, recordId: rec.id, recordLabel: `Caso ${supportFolio(rec.record_number)}`, action: 'update', fieldKey, oldValue, newValue, changedBy: changedByLabel(req) }); } catch (err) { console.error('support case log failed', err); }
 }
-app.post('/api/business/support-cases/:id/status', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/status', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getSupportCase(id, req.user.clientId, req.user.isTestAccount) : null;
@@ -19077,7 +19081,7 @@ const supportGeneralOf = (g, cases, { withCases = false } = {}) => ({
     casesCount: g.cases_count === undefined ? (cases ? cases.length : 0) : g.cases_count, openedBy: g.opened_by_name, createdAt: sqlUtcIso(g.created_at), resolvedAt: sqlUtcIso(g.resolved_at), resolvedBy: g.resolved_by || '', resolvedDid: g.resolved_did || '',
     ...(withCases ? { cases: (cases || []).map((c) => ({ id: c.id, folio: supportFolio(c.record_number), reporter: c.reporter_name, status: c.status, level: c.level, priority: c.priority })) } : {}),
 });
-app.get('/api/business/support-cases/:id/classification', requireAuth, (req, res) => {
+app.get('/api/business/support-cases/:id/classification', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClassGate(req, res);
     if (!rec) return;
     const map = supportMapPayload(getSupportMapRow(req.user.clientId), req).map;
@@ -19099,7 +19103,7 @@ app.get('/api/business/support-cases/:id/classification', requireAuth, (req, res
     res.set('Cache-Control', 'no-store');
     res.json(out);
 });
-app.post('/api/business/support-cases/:id/classify', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/classify', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClassGate(req, res);
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -19243,7 +19247,7 @@ function supportClosingGate(req, res) {
     return rec;
 }
 // Lo que necesita la tarjeta «Cierre» del equipo: quién lo resolvió y qué hizo, las causas, las evidencias que llegaron desde que quedó por confirmar y los intentos de contacto.
-app.get('/api/business/support-cases/:id/closing', requireAuth, (req, res) => {
+app.get('/api/business/support-cases/:id/closing', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     if (supportIsReporter(req, rec) && !req.user.isClientAdmin) return res.status(403).json({ message: 'El cierre lo ve el equipo de soporte.' });
@@ -19264,7 +19268,7 @@ app.get('/api/business/support-cases/:id/closing', requireAuth, (req, res) => {
     });
 });
 // Marcar resuelto: de un nivel con el botón «Marcar resuelto», con qué se hizo y evidencia; el caso regresa a la Mesa de ayuda por confirmar con el usuario.
-app.post('/api/business/support-cases/:id/resolve', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/resolve', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -19290,7 +19294,7 @@ app.post('/api/business/support-cases/:id/resolve', requireAuth, (req, res) => {
     res.status(201).json({ status: 'confirm', level: 'n1' });
 });
 // Un intento de contacto con el usuario (canal y nota): con 3 desde que quedó por confirmar se puede cerrar sin respuesta.
-app.post('/api/business/support-cases/:id/attempts', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/attempts', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -19310,7 +19314,7 @@ app.post('/api/business/support-cases/:id/attempts', requireAuth, (req, res) => 
     res.status(201).json({ attempt: { id: a.id, channel: a.channel, note: a.note, by: a.by_name, createdAt: sqlUtcIso(a.created_at) }, count: so.length + 1 });
 });
 // Cerrar el caso con el usuario: conformity 'ok' (Terminado), 'none' (no quedó conforme: se reabre) o 'noresp' (cerrado sin respuesta).
-app.post('/api/business/support-cases/:id/close', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/close', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -19359,7 +19363,7 @@ app.post('/api/business/support-cases/:id/close', requireAuth, (req, res) => {
     res.json({ status });
 });
 // El usuario reabre su caso cerrado (hasta 7 días después): dice qué sigue fallando y el caso vuelve a la Mesa de ayuda.
-app.post('/api/business/support-cases/:id/reopen', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/reopen', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const bad = (message, code) => res.status(400).json({ message, code });
@@ -19373,7 +19377,7 @@ app.post('/api/business/support-cases/:id/reopen', requireAuth, (req, res) => {
     res.json({ status: 'open', level: reopenLevel });
 });
 // Resolver un Soporte general: cada caso ligado que se esté trabajando regresa a la Mesa de ayuda por confirmar con su usuario (ninguno se cierra solo) y se les avisa.
-app.post('/api/business/support-cases/:id/general-resolve', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/general-resolve', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -19467,7 +19471,7 @@ function processSupportRatingReminders() {
         publishSupportNotice({ recipients: [c.reporter_user_id], actorUserId: null, actorLabel: 'Sistema', payload: { variant: 'rate-reminder', caseId: c.id, folio: supportFolio(c.record_number), summary: c.summary } });
     }
 }
-app.get('/api/business/support-cases/:id/ratings', requireAuth, (req, res) => {
+app.get('/api/business/support-cases/:id/ratings', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     try { processSupportRatingReminders(); } catch (err) { console.error('support rating reminders failed', err); }
@@ -19489,7 +19493,7 @@ app.get('/api/business/support-cases/:id/ratings', requireAuth, (req, res) => {
         all: seeAll ? all.filter((r) => r.kind !== 'user').map((r) => ({ ...supportRatingOf(r), targetName: r.target_name || (r.kind === 'deliver' ? (receivers.get(r.ref_id) || '') : '') })) : [],
     });
 });
-app.post('/api/business/support-cases/:id/ratings', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/ratings', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -19694,7 +19698,7 @@ app.get('/api/business/support-queue', requireAuth, (req, res) => {
     res.json({ me, levels, map: q, canTake, canPause, mine, level, urgent });
 });
 // Tomar un caso del nivel donde está.
-app.post('/api/business/support-cases/:id/take', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/take', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const bad = (message, code) => res.status(400).json({ message, code });
@@ -19709,7 +19713,7 @@ app.post('/api/business/support-cases/:id/take', requireAuth, (req, res) => {
     res.status(201).json({ assignee: changedByLabel(req) });
 });
 // Pausar el caso que se está atendiendo (para atender un Urgente o por otra razón); con forCaseId se registra la decisión y con takeUrgent también se toma el Urgente.
-app.post('/api/business/support-cases/:id/pause', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/pause', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -19749,7 +19753,7 @@ app.post('/api/business/support-cases/:id/pause', requireAuth, (req, res) => {
     }
     res.json({ status: 'paused', urgentTaken: taken });
 });
-app.post('/api/business/support-cases/:id/resume', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/resume', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const bad = (message, code) => res.status(400).json({ message, code });
@@ -19769,7 +19773,7 @@ app.post('/api/business/support-cases/:id/resume', requireAuth, (req, res) => {
 });
 // «Terminar primero»: quien atiende un caso (:id) decide terminarlo antes de tomar un Urgente y dice cuánto le falta. Queda registrado; si le falta más de lo que el Urgente puede esperar (se recomendaba pausar) se avisa a Coordinación
 // en ese momento, y si el tiempo se acaba y nadie tomó el Urgente se avisa a Coordinación y al nivel.
-app.post('/api/business/support-cases/:id/defer', requireAuth, (req, res) => {
+app.post('/api/business/support-cases/:id/defer', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     const rec = supportClosingGate(req, res);
     if (!rec) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -20016,7 +20020,7 @@ app.patch('/api/business/support-help-admin/:id', requireAuth, (req, res) => {
     res.json({ article: supportHelpOf(row) });
 });
 // Subir UNA evidencia (el archivo tal cual, sin envolverlo): X-File-Name = su nombre (codificado) y X-Evidence-Id = a cuál de las que pide la categoría corresponde (opcional: sin él es una evidencia extra).
-app.post('/api/business/support-cases/:id/files', requireAuth, express.raw({ type: () => true, limit: '13mb' }), (req, res) => {
+app.post('/api/business/support-cases/:id/files', requireAuth, GUARD_OPERACION.supportCase, express.raw({ type: () => true, limit: '13mb' }), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getSupportCase(id, req.user.clientId, req.user.isTestAccount) : null;
@@ -20049,7 +20053,7 @@ app.post('/api/business/support-cases/:id/files', requireAuth, express.raw({ typ
     try { logTableChange({ clientId: req.user.clientId, tableKey: SUPPORT_CASE_TABLE_KEY, recordId: rec.id, recordLabel: `Caso ${supportFolio(rec.record_number)}`, action: 'update', fieldKey: 'main.colSpEvidencias', oldValue: '', newValue: name, changedBy: changedByLabel(req) }); } catch (err) { console.error('support file log failed', err); }
     res.status(201).json({ file: supportFileOf({ id: fileId, evidence_id: evidenceId, kind: kindInfo.kind, name, mime: kindInfo.mime, size: buf.length, level, uploaded_by: changedByLabel(req), created_at: sqlUtcFromMs(Date.now()) }), fileCount: countSupportCaseFiles(id) });
 });
-app.get('/api/business/support-cases/:id/files/:fileId', requireAuth, (req, res) => {
+app.get('/api/business/support-cases/:id/files/:fileId', requireAuth, GUARD_OPERACION.supportCase, (req, res) => {
     if (!req.user.clientId) return res.status(404).end();
     const id = Number(req.params.id);
     const fileId = Number(req.params.fileId);
@@ -24052,7 +24056,7 @@ function mapReading(row, ctx, companyName) {
         ...getSystemColumnsForRecord({ companyName, area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: LECTURAS_SCREEN_LABEL, centroCostos: cc ? cc.name : '', createdAt: row.created_at }),
     };
 }
-app.get('/api/business/readings', requireAuth, (req, res) => {
+app.get('/api/business/readings', requireAuth, GUARD_OPERACION.readings, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -26335,14 +26339,14 @@ function validMaterialApoyoScope({ department, area, category }) {
     return isSafeMaterialSegment(department) && isSafeMaterialSegment(area) && SUPPORT_MATERIAL_CATEGORIES.includes(category);
 }
 
-app.get('/api/business/material-apoyo', requireAuth, (req, res) => {
+app.get('/api/business/material-apoyo', requireAuth, GUARD_OPERACION.materialList, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     if (!validMaterialApoyoScope(req.query)) return res.status(400).json({ message: 'department, area y category (válida) son requeridos.' });
     const { department, area, category } = req.query;
     res.json({ files: listSupportMaterials(req.user.clientId, department, area, category) });
 });
 
-app.post('/api/business/material-apoyo/upload-url', requireAuth, async (req, res) => {
+app.post('/api/business/material-apoyo/upload-url', requireAuth, GUARD_OPERACION.materialWrite, async (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { department, area, category, contentType } = req.body || {};
     if (!validMaterialApoyoScope({ department, area, category })) return res.status(400).json({ message: 'department, area y category (válida) son requeridos.' });
@@ -26360,7 +26364,7 @@ app.post('/api/business/material-apoyo/upload-url', requireAuth, async (req, res
     }
 });
 
-app.post('/api/business/material-apoyo', requireAuth, (req, res) => {
+app.post('/api/business/material-apoyo', requireAuth, GUARD_OPERACION.materialWrite, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { department, area, departmentLabel, areaLabel, category, key, title, originalFilename, contentType, fileSize } = req.body || {};
     if (!validMaterialApoyoScope({ department, area, category })) return res.status(400).json({ message: 'department, area y category (válida) son requeridos.' });
@@ -26379,7 +26383,7 @@ app.post('/api/business/material-apoyo', requireAuth, (req, res) => {
     res.status(201).json({ material });
 });
 
-app.get('/api/business/material-apoyo/download-url', requireAuth, async (req, res) => {
+app.get('/api/business/material-apoyo/download-url', requireAuth, GUARD_OPERACION.materialById, async (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const material = getSupportMaterialById(Number(req.query.id), req.user.clientId);
     if (!material) return res.status(404).json({ message: 'Material not found.' });
@@ -26393,7 +26397,7 @@ app.get('/api/business/material-apoyo/download-url', requireAuth, async (req, re
     }
 });
 
-app.delete('/api/business/material-apoyo/:id', requireAuth, async (req, res) => {
+app.delete('/api/business/material-apoyo/:id', requireAuth, GUARD_OPERACION.materialById, async (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const material = getSupportMaterialById(Number(req.params.id), req.user.clientId);
     if (!material) return res.status(404).json({ message: 'Material not found.' });
@@ -26485,7 +26489,7 @@ app.get('/api/business/hr-assignment-options', requireAuth, (req, res) => {
     });
 });
 
-app.get('/api/business/hr-workers', requireAuth, (req, res) => {
+app.get('/api/business/hr-workers', requireAuth, GUARD_OPERACION.hrWorkers, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, 'mi-recurso-humano');
     const client = getClientById(req.user.clientId);
@@ -26566,7 +26570,7 @@ app.post('/api/business/hr-workers', requireAuth, async (req, res) => {
     res.status(201).json({ worker: mapHrWorker(worker, null, getClientById(req.user.clientId)?.company_name) });
 });
 
-app.patch('/api/business/hr-workers/:id', requireAuth, (req, res) => {
+app.patch('/api/business/hr-workers/:id', requireAuth, GUARD_OPERACION.hrWorkers, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getHrWorkerById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Worker not found.' });
