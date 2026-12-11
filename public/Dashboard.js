@@ -962,6 +962,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
+    'admin-reglas-cambio-saas': 'saas-change-rules',
     'admin-apps-clientes-saas': 'saas-client-logins',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
@@ -1063,6 +1064,7 @@ const CUSTOMER_SERVICE_SAAS_ORDER_IDS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
+    'admin-reglas-cambio-saas': 'saas-change-rules',
     'admin-apps-clientes-saas': 'saas-client-logins',
 };
 const SAAS_CONFIG_SAAS_ORDER_IDS = {
@@ -1123,7 +1125,7 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'sg-client-config', labelKey: 'menu.saasSgClientConfig',
             abbrKeys: ['menu.saasSgClientConfigAbbr1', 'menu.saasSgClientConfigAbbr2'],
-            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-training'],
+            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-training'],
         },
         {
             id: 'sg-followup', labelKey: 'menu.saasSgFollowup',
@@ -1280,6 +1282,8 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-capacitacion-saas', labelKey: 'menu.saasTraining', href: 'Admin-Capacitacion.html', icon: 'bx-chalkboard', saasItemId: 'saas-training' },
         // Implementaciones: el implementador inicia la implementación de cada compañía, fija fechas por nivel y marca lo terminado.
         { id: 'admin-implementaciones-saas', labelKey: 'menu.saasImplementations', href: 'Admin-Implementaciones.html', icon: 'bx-rocket', saasItemId: 'saas-implementations' },
+        // Reglas de cambio (Modelo vivo, decisión 2): SGN edita el texto de la tabla de reglas y de la vista previa de cada cambio; junto a Implementaciones.
+        { id: 'admin-reglas-cambio-saas', labelKey: 'menu.saasChangeRules', href: 'Admin-ReglasCambio.html', icon: 'bx-git-branch', saasItemId: 'saas-change-rules' },
     ].filter((item) => !item.saasItemId || hasSaasScreenGrant(item.saasItemId));
     // Menú por grupos: las pantallas de Servicio a Cliente salen repartidas en subgrupos (SAAS_SIDEBAR_SUBGROUPS); los permisos siguen siendo por pantalla.
     const customerServiceSubmenuOrdered = groupSaasSidebarSubgroups('customerService', customerServiceSubmenu, CUSTOMER_SERVICE_SAAS_ORDER_IDS, activePage);

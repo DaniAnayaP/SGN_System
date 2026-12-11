@@ -3020,7 +3020,7 @@ app.get('/api/business/implementation/contracted', requireAuth, requireScreenOrN
 app.get('/api/business/implementation/model', requireAuth, requireScreenOrNodeRead([], [READ_NODES.implModel]), (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
-    res.json({ ...getImplementationModel(req.user.clientId), canAccept: implFinishCan(req), changeRules: changeImpact.rulesTable() });
+    res.json({ ...getImplementationModel(req.user.clientId), canAccept: implFinishCan(req), changeRules: changeImpact.rulesTable(changeRulesAdmin.readConfig(impactDb)) });
 });
 // Vista previa de impacto (Modelo vivo, pieza 3): antes de aplicar un cambio que mueve piezas conectadas, qué se ajusta solo, a quién se avisa y qué no deja hacerlo. Solo LEE: el cambio lo sigue haciendo la ruta de siempre,
 // que vuelve a exigir lo mismo. Las reglas están en changeImpact.js (CHANGE_RULES) y solo dicen lo que el sistema ya hace hoy. Cada cambio pide el mismo permiso que la acción: sitio y puesto, el administrador; activo, quien puede desactivarlos.
@@ -3065,7 +3065,29 @@ app.post('/api/business/implementation/impact-preview', requireAuth, (req, res) 
     if (found.status) return res.status(found.status).json({ code: found.code, message: found.code === 'FORBIDDEN' ? 'You cannot do this change.' : 'Invalid request.' });
     if (!found.facts) return res.status(404).json({ code: 'NOT_FOUND', message: 'Not found.' });
     res.set('Cache-Control', 'no-store');
-    res.json({ ...changeImpact.describe(change, found.facts), subject: found.facts.label, noChange: !!found.facts.same });
+    res.json({ ...changeImpact.describe(change, found.facts, changeRulesAdmin.readConfig(impactDb)), subject: found.facts.label, noChange: !!found.facts.same });
+});
+// Reglas de cambio (SaaS, Modelo vivo decisión 2 V1; Daniel, 2026-12-10): SGN edita desde su pantalla el texto de cada línea de la tabla de reglas (es/en), oculta las líneas que solo informan y agrega «Notas de SGN»; una sola versión para todas las compañías.
+// Ver = «Ver las reglas» (saas-change-rules, controles::a0); guardar = «Editar las reglas» (controles::a1). Por defecto solo admin_saas. Las compañías no usan estas rutas: solo ven el resultado en el Modelo y en la vista previa.
+// Un «No deja si…» nunca se oculta y las piezas entre llaves de un texto no se borran: lo valida changeRulesAdmin.js (los textos de error de la pantalla salen de `code`).
+const CHANGE_RULES_ITEM = 'saas-change-rules';
+const changeRulesCan = (req, key) => hasSaasGrant(getSaasUserGrants(req.user.sub), CHANGE_RULES_ITEM, key, req.user.isSaasSuperAdmin);
+const CHANGE_RULES_ERRORS = {
+    RULE: 'Esa regla no existe.', EFFECT: 'Esa línea no existe en la regla.', DUPLICATE: 'Una línea viene repetida.', BODY: 'La petición no es válida.', TEXT_TYPE: 'El texto no es válido.', TEXT_CHARS: 'El texto trae caracteres que no se pueden guardar.',
+    TEXT_TOO_LONG: 'El texto es demasiado largo.', PLACEHOLDER_MISSING: 'Al texto le falta una pieza entre llaves que llena el sistema.', PLACEHOLDER_UNKNOWN: 'El texto trae una pieza entre llaves que no existe en esa línea.', BRACES: 'Hay una llave suelta en el texto.',
+    HIDDEN_TYPE: 'El valor de «ocultar» no es válido.', BLOCK_NOT_HIDEABLE: 'Un «No te deja hasta que…» no se puede ocultar: lo exige el sistema.', NOTE_EMPTY: 'Escribe el texto de la nota en español.', NOTE_ID: 'Esa nota no existe.', TOO_MANY_NOTES: 'Ya no caben más notas en esa regla.',
+};
+app.get('/api/admin/change-rules', requireAuth, requireAdmin, (req, res) => {
+    if (!changeRulesCan(req, 'controles::a0')) return res.status(403).json({ message: 'No tienes acceso a las Reglas de cambio.' });
+    res.set('Cache-Control', 'no-store');
+    res.json(changeRulesAdmin.editorPayload(impactDb, changeRulesCan(req, 'controles::a1')));
+});
+app.put('/api/admin/change-rules', requireAuth, requireAdmin, (req, res) => {
+    if (!changeRulesCan(req, 'controles::a1')) return res.status(403).json({ message: 'No tienes permiso para editar las Reglas de cambio.' });
+    const result = changeRulesAdmin.saveRule(impactDb, req.body, changedByLabel(req));
+    if (result.error) return res.status(400).json({ code: result.error, message: CHANGE_RULES_ERRORS[result.error] || 'No se pudo guardar.', detail: result.detail, field: result.field, lang: result.lang });
+    res.set('Cache-Control', 'no-store');
+    res.json({ ...changeRulesAdmin.editorPayload(impactDb, true), changes: result.changes });
 });
 // Aceptar un pendiente MENOR con una nota («Pendiente aceptado») o deshacerlo (pieza 2, Liberar). Lo hace quien puede finalizar la implementación (administrador de la compañía o quien tenga «Finalizar implementación»); SaaS lo hace desde su pantalla.
 function implModelAcceptApply(req, res, clientId, kind, rule, note, side) {
@@ -6045,13 +6067,15 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion'];
+const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio'];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
 app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (req, res) => {
     if (denySaasScreen(req, res, 'any')) return;
     if (!SAAS_TABLE_CHANGES_KEYS.includes(req.params.tableKey)) return res.status(404).json({ message: 'Unknown table.' });
+    // el historial de las Reglas de cambio solo lo lee quien ve esa pantalla (no cualquiera del equipo SaaS)
+    if (req.params.tableKey === changeRulesAdmin.TABLE_KEY && !changeRulesCan(req, 'controles::a0')) return res.status(403).json({ message: 'No tienes acceso a las Reglas de cambio.' });
     res.json({ changes: getSaasTableChanges(req.params.tableKey, req.query.recordId) });
 });
 
@@ -9803,6 +9827,7 @@ const analysisSources = require('./analysisSources');
 const analysisUsage = require('./analysisUsage');
 const analysisBuild = require('./analysisBuild');
 const changeImpact = require('./changeImpact');
+const changeRulesAdmin = require('./changeRulesAdmin');
 const analysisList = require('./analysisList');
 const analysisLinks = require('./analysisLinks');
 const flexExcelFormat = require('./flexExcel');

@@ -15,7 +15,19 @@ const t = (key, params) => {
 };
 // «A, B, C» y, si hay más, «+N» (no depende del idioma)
 const withMore = (params) => ({ ...params, names: params && params.names != null ? `${params.names}${params.more ? ` +${params.more}` : ''}` : '' });
-const effectText = (effect) => t(`main.chgM_${effect.key}`, withMore(effect.params));
+const fillParams = (text, params) => {
+    let out = String(text);
+    Object.entries(params || {}).forEach(([name, value]) => { out = out.split(`{${name}}`).join(String(value)); });
+    return out;
+};
+const uiLang = () => (document.documentElement.lang === 'es' ? 'es' : 'en');
+// Si SGN escribió su propio texto para esta línea (SaaS › Reglas de cambio) sale ese, en el idioma de la pantalla; sin él, el de i18n de siempre.
+const effectText = (effect) => {
+    const own = effect.text && effect.text[uiLang()];
+    return own ? fillParams(own, withMore(effect.params)) : t(`main.chgM_${effect.key}`, withMore(effect.params));
+};
+// Las notas de SGN son texto libre (sin piezas entre llaves): en inglés sale la nota en inglés y, si no la escribieron, la de español.
+const noteText = (note) => (uiLang() === 'en' && note.text.en) || note.text.es;
 const GROUPS = [
     { id: 'adjusts', icon: 'bx-cog', title: 'main.chgGrpAdjust', help: 'chgPrevAdjust' },
     { id: 'notifies', icon: 'bx-bell', title: 'main.chgGrpNotify', help: 'chgPrevNotify' },
@@ -49,6 +61,12 @@ function groupHtml(group, items) {
     return `<section class="imp-group imp-${group.id}${items.length ? '' : ' imp-empty'}" data-help-key="${group.help}"><h4><i class="bx ${group.icon}" aria-hidden="true"></i>${esc(t(group.title))}</h4>${rows}</section>`;
 }
 
+// El cuarto grupo, «Recuerda»: las notas de SGN de esta regla, con su etiqueta para que nadie las confunda con lo que hace el sistema.
+function notesGroupHtml(notes) {
+    if (!notes.length) return '';
+    return `<section class="imp-group imp-notes" data-help-key="chgPrevNotes"><h4><i class="bx bx-bookmark-alt" aria-hidden="true"></i>${esc(t('main.chgGrpRemember'))} <span class="imp-note-tag">${esc(t('main.chgNoteTag'))}</span></h4><ul>${notes.map((n) => `<li>${esc(noteText(n))}</li>`).join('')}</ul></section>`;
+}
+
 async function fetchPreview(body) {
     const res = await fetch(ENDPOINT, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     if (!res.ok) return null;
@@ -61,14 +79,15 @@ async function confirmChange(opts) {
     try { data = await fetchPreview({ change: opts.change, id: opts.id, statusId: opts.statusId }); } catch { data = null; }
     if (!data || !Array.isArray(data.adjusts)) return null; // sin vista previa: la pantalla usa su aviso de siempre (el servidor igual exige lo mismo)
     if (data.noChange) return true;
-    if (data.canApply && !data.adjusts.length && !data.notifies.length && !(data.blocks || []).length) return true; // nada que enseñar
+    const notes = Array.isArray(data.notes) ? data.notes : [];
+    if (data.canApply && !data.adjusts.length && !data.notifies.length && !(data.blocks || []).length && !notes.length) return true; // nada que enseñar
     return new Promise((resolve) => {
         const modal = ensureModal();
         const apply = modal.querySelector('#impact-modal-apply');
         const cancel = modal.querySelector('#impact-modal-cancel');
         modal.querySelector('#impact-modal-title').textContent = t('main.chgPrevTitle');
         modal.querySelector('#impact-modal-subject').textContent = t('main.chgPrevFor', { rule: t(`main.chgRule_${data.rule}`), subject: data.subject || '' });
-        modal.querySelector('#impact-modal-groups').innerHTML = GROUPS.map((g) => groupHtml(g, data[g.id] || [])).join('');
+        modal.querySelector('#impact-modal-groups').innerHTML = GROUPS.map((g) => groupHtml(g, data[g.id] || [])).join('') + notesGroupHtml(notes);
         const note = modal.querySelector('#impact-modal-note');
         note.textContent = t('main.chgBlockedNote');
         note.hidden = data.canApply;

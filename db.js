@@ -26161,6 +26161,34 @@ const SAAS_SUPPORT_RULES_DEFS = (() => {
     add('maxAttempts', 'max_attempts', 'int', 10, 'cierre', 'Máximo de intentos que se pueden anotar', { min: 1, max: 50 });
     return defs;
 })();
+// Reglas de cambio (Modelo vivo, decisión 2, Daniel 2026-12-10): lo que SGN edita desde su pantalla de SaaS sobre la tabla de reglas de changeImpact.js. Una sola versión para todas las compañías (solo la ven).
+// change_rule_overrides: una fila por línea de efecto SOLO si se cambió algo (texto propio en español/inglés, vacío = el original; hidden = la línea ya no sale; los «No deja si…» nunca se ocultan, lo impone el código).
+// change_rule_notes: las «Notas de SGN» de cada regla (recordatorios en el grupo «Recuerda»). El historial va en saas_table_changes (table_key 'reglas-cambio'). Ver changeRulesAdmin.js.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS change_rule_overrides (
+        rule_key   TEXT NOT NULL,
+        effect_key TEXT NOT NULL,
+        text_es    TEXT NOT NULL DEFAULT '',
+        text_en    TEXT NOT NULL DEFAULT '',
+        hidden     INTEGER NOT NULL DEFAULT 0,
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_by TEXT NOT NULL DEFAULT '',
+        PRIMARY KEY (rule_key, effect_key)
+    );
+    CREATE TABLE IF NOT EXISTS change_rule_notes (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        rule_key   TEXT NOT NULL,
+        text_es    TEXT NOT NULL,
+        text_en    TEXT NOT NULL DEFAULT '',
+        hidden     INTEGER NOT NULL DEFAULT 0,
+        position   INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        created_by TEXT NOT NULL DEFAULT '',
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_by TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS idx_change_rule_notes_rule ON change_rule_notes (rule_key, position, id);
+`);
 db.exec('CREATE TABLE IF NOT EXISTS saas_support_rules (id INTEGER PRIMARY KEY CHECK (id = 1), updated_at TEXT, updated_by TEXT NOT NULL DEFAULT \'\')');
 {
     const have = new Set(db.prepare('PRAGMA table_info(saas_support_rules)').all().map((c) => c.name));

@@ -124,9 +124,15 @@ function changeRules() {
     const cell = (kind, keys) => (keys.length
         ? `<ul>${keys.map((k) => `<li>${esc(t(`main.chgG_${k}`))}</li>`).join('')}</ul>`
         : `<span class="imod-rules-none">${esc(t('main.chgNothingToday'))}</span>`);
-    const rows = rules.map((r) => `<tr><td>${esc(t(`main.chgRule_${r.key}`))}</td><td>${cell('adjusts', r.adjusts)}</td><td>${cell('notifies', r.notifies)}</td><td>${cell('blocks', r.blocks)}</td></tr>`).join('');
+    // Las «Notas de SGN» (SaaS › Reglas de cambio): una quinta columna «Recuerda», solo si SGN dejó alguna; cada nota con su etiqueta. Son texto libre: en inglés sale la nota en inglés y, si no existe, la de español.
+    const noteOf = (n) => (document.documentElement.lang === 'en' && n.text.en) || n.text.es;
+    const hasNotes = rules.some((r) => (r.notes || []).length);
+    const notesCell = (r) => ((r.notes || []).length
+        ? `<ul>${r.notes.map((n) => `<li>${esc(noteOf(n))} <span class="imod-note-tag">${esc(t('main.chgNoteTag'))}</span></li>`).join('')}</ul>`
+        : `<span class="imod-rules-none">—</span>`);
+    const rows = rules.map((r) => `<tr><td>${esc(t(`main.chgRule_${r.key}`))}</td><td>${cell('adjusts', r.adjusts)}</td><td>${cell('notifies', r.notifies)}</td><td>${cell('blocks', r.blocks)}</td>${hasNotes ? `<td>${notesCell(r)}</td>` : ''}</tr>`).join('');
     return `<div class="impl-card" data-help-key="chgRules"><h4>${esc(t('main.chgRulesTitle'))}</h4><p class="impl-sub">${esc(t('main.chgRulesLead'))}</p>
-        <div class="imod-rules-scroll"><table class="imod-rules"><thead><tr><th>${esc(t('main.chgColChange'))}</th><th>${esc(t('main.chgColAdjust'))}</th><th>${esc(t('main.chgColNotify'))}</th><th>${esc(t('main.chgColBlock'))}</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
+        <div class="imod-rules-scroll"><table class="imod-rules"><thead><tr><th>${esc(t('main.chgColChange'))}</th><th>${esc(t('main.chgColAdjust'))}</th><th>${esc(t('main.chgColNotify'))}</th><th>${esc(t('main.chgColBlock'))}</th>${hasNotes ? `<th>${esc(t('main.chgGrpRemember'))}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 // La revisión para liberar (solo mientras la implementación está en curso): los pendientes con sus botones de aceptar están en la lista de abajo.
 function releaseCard() {

@@ -719,6 +719,7 @@
     "saasTraining": "Training sessions",
     "implCronograma": "Schedule",
     "saasImplementations": "Implementations",
+    "saasChangeRules": "Change Rules",
     "implLevel_contracted": "1 · Contracted",
     "implModelo": "Company model",
     "implModeloAbbr1": "Company model",
@@ -1532,6 +1533,70 @@
     "limitsAuditCauseTree": "Likely cause: in the Master Tree, “{node}” is in “{status}”. Change its Status there, or give this user that Status.",
     "limitsAuditHideSamples": "Hide",
     "limitsAuditEmpty": "There are no clients to check.",
+    "chgRulesSubtitle": "Here SGN edits what the Model’s “What happens when you change a piece” table and each change’s preview say. It applies to every company: they only see the result.",
+    "chgRulesTabEdit": "Edit the rule",
+    "chgRulesTabPreview": "How the company sees it",
+    "chgRulesTabHistory": "Change history",
+    "chgRulesSoloSaas": "SaaS only",
+    "chgRulesDiscard": "Discard",
+    "chgRulesSave": "Save changes",
+    "chgRulesSaving": "Saving…",
+    "chgRulesCounts": "Not allowed: {blocks} · Adjust: {adjusts} · Warn: {notifies}",
+    "chgRulesUnsaved": "Unsaved changes",
+    "chgRulesTip": "Each line shows in the preview when it applies. The pieces in braces, like {n}, are filled in by the system with the case data: you can move them around, not delete them. An empty text brings back the original.",
+    "chgRulesSubBlocks": "The text can be changed; the line cannot be hidden",
+    "chgRulesSubInform": "The system does it; you can hide a line",
+    "chgRulesSystemPill": "Required by the system",
+    "chgRulesNotesSub": "Yours, not the system’s: shown with the “SGN note” tag",
+    "chgRulesAlwaysShown": "Always shown",
+    "chgRulesShownPill": "Shown",
+    "chgRulesHiddenPill": "Hidden",
+    "chgRulesHide": "Hide",
+    "chgRulesShowAgain": "Show again",
+    "chgRulesRestore": "Restore text",
+    "chgRulesHiddenNote": "Hidden: it no longer shows in the preview. The system still does it.",
+    "chgRulesLangEs": "Spanish",
+    "chgRulesLangEn": "English",
+    "chgRulesKeep": "Keep:",
+    "chgRulesNoteAdd": "＋ Add note",
+    "chgRulesNoteRemove": "Remove",
+    "chgRulesPreviewLead": "What the person making this change would see, with what you have on screen (even if unsaved). The data are examples and every line shows.",
+    "chgRulesSampleStatus": "Inactive",
+    "chgRulesSampleSubject": "Example",
+    "chgRulesLoading": "Loading…",
+    "chgRulesHistoryEmpty": "There are no changes yet.",
+    "chgRulesHWhen": "Date",
+    "chgRulesHBy": "Who",
+    "chgRulesHRule": "Rule",
+    "chgRulesHWhat": "What changed",
+    "chgRulesHistTextEs": "Text in Spanish",
+    "chgRulesHistTextEn": "Text in English",
+    "chgRulesHistHidden": "Line hidden or shown",
+    "chgRulesHistNoteAdded": "SGN note added",
+    "chgRulesHistNoteRemoved": "SGN note removed",
+    "chgRulesHistNoteEs": "SGN note (Spanish)",
+    "chgRulesHistNoteEn": "SGN note (English)",
+    "chgRulesHistNoteHidden": "SGN note hidden or shown",
+    "chgRulesSaved": "Changes saved ({n}).",
+    "chgRulesNothing": "There is nothing to save.",
+    "chgRulesNoAccess": "You do not have access to Change Rules.",
+    "chgRulesReadOnly": "Read only: you do not have permission to edit.",
+    "chgRulesFix": "Fix the marked texts before saving.",
+    "chgRulesErr_RULE": "That rule does not exist.",
+    "chgRulesErr_EFFECT": "That line does not exist in the rule.",
+    "chgRulesErr_DUPLICATE": "A line is repeated.",
+    "chgRulesErr_BODY": "The request is not valid.",
+    "chgRulesErr_TEXT_TYPE": "The text is not valid.",
+    "chgRulesErr_TEXT_CHARS": "The text has characters that cannot be saved.",
+    "chgRulesErr_TEXT_TOO_LONG": "Each text allows up to {detail} characters.",
+    "chgRulesErr_PLACEHOLDER_MISSING": "The text is missing: {detail}. The system fills those in; you can move them, not delete them.",
+    "chgRulesErr_PLACEHOLDER_UNKNOWN": "The text has a piece this line does not have: {detail}.",
+    "chgRulesErr_BRACES": "There is a stray brace { or } in the text.",
+    "chgRulesErr_HIDDEN_TYPE": "The “hide” value is not valid.",
+    "chgRulesErr_BLOCK_NOT_HIDEABLE": "A “Not allowed until…” line cannot be hidden: the system requires it.",
+    "chgRulesErr_NOTE_EMPTY": "Write the note in Spanish.",
+    "chgRulesErr_NOTE_ID": "That note does not exist.",
+    "chgRulesErr_TOO_MANY_NOTES": "Each rule allows up to {detail} notes.",
     "limitsAuditKind_module": "module not contracted",
     "limitsAuditKind_status": "Status not visible",
     "limitsAuditKind_contract": "outside the contract",
@@ -6975,6 +7040,8 @@
     "chgGrpAdjust": "Adjusts by itself",
     "chgGrpNotify": "Warns you and others",
     "chgGrpBlock": "Not allowed until…",
+    "chgGrpRemember": "Remember",
+    "chgNoteTag": "SGN note",
     "chgNone": "Nothing.",
     "chgGo": "Go and fix it",
     "chgClose": "Got it",
@@ -6997,6 +7064,7 @@
     "chgM_personOperativeBlock": "With the status “{status}” their account stays on, but their Operating Status keeps them from working while it lasts.",
     "chgM_personNeedsActivate": "With the status “{status}” they can work again, but their account is off and does not turn on by itself: use “Activate”.",
     "chgM_personNotice": "Warns those who asked to be told of HR status changes (today: {n}).",
+    "chgM_personOpenWork": "With the status “{status}” this person leaves things open: own work plans ({plans}), unfinished work-plan items ({items}) and unfinished team activities ({activities}). Among them: {names}. It is best to hand them over before the change.",
     "chgM_assetPlaced": "Asset {code} is drawn in the Layout ({where}). Remove it from the Layout first.",
     "chgM_assetKeepsHistory": "It keeps existing with everything it has (history and photos); it is just no longer offered for new uses.",
     "chgM_assetCodeKept": "Its code {code} stays reserved and it can be activated again.",
@@ -7020,6 +7088,7 @@
     "chgG_personOperativeBlock": "If the status is “Suspended”, their Operating Status keeps them from working",
     "chgG_personNeedsActivate": "Going back to “Active” does not turn their account on: it is activated by hand",
     "chgG_personNotice": "Those who asked to be told of HR status changes",
+    "chgG_personOpenWork": "If the status is “Inactive” or “Suspended”, it tells what the person leaves open (unfinished plans, items and activities)",
     "chgG_assetPlaced": "It is drawn in the Layout",
     "chgG_assetKeepsHistory": "It keeps its history and photos; it is just no longer offered for new uses",
     "chgG_assetCodeKept": "Its code stays reserved",
@@ -22486,6 +22555,98 @@
     "chgRules": {
       "what": "The change rules table: for each change that moves connected pieces, what adjusts by itself, who is warned and what it does not allow. It is the same one the preview on each screen uses. SGN defines it; here it is only for reference.",
       "example": "A job position is deleted: not allowed if it has people assigned; its accesses by position are deleted."
+    },
+    "chgPrevNotes": {
+      "what": "SGN’s notes for this change: reminders written by SGN, not something the system does on its own. They show with the “SGN note” tag.",
+      "example": "Before deactivating a center, tell the warehouse manager."
+    },
+    "crl_screen": {
+      "what": "Here SGN decides what the Model’s change-rules table and the preview shown before each change say. It is one version for every company; they only see the result.",
+      "example": "You hide a line that only informs from the preview and add a note to remind whoever makes the change."
+    },
+    "crl_saasOnly": {
+      "what": "This screen is SaaS-side only: companies do not see it.",
+      "example": "A company sees the preview with your changes already applied, but cannot edit them."
+    },
+    "crl_tabEdit": {
+      "what": "Edit the texts, hide lines and add notes of the chosen rule.",
+      "example": "You change the text of “Has people assigned” or hide “Only the change history”."
+    },
+    "crl_tabPreview": {
+      "what": "Shows the “Preview: this is what will happen” window the way the company would see it, with what you have on screen even if unsaved. The data are examples.",
+      "example": "You check how a new note looks before saving it."
+    },
+    "crl_tabHistory": {
+      "what": "Every change that was saved: who, when, of which rule and the before and after.",
+      "example": "You see who hid a line and when."
+    },
+    "crl_list": {
+      "what": "The change rules: each is something done on a screen (deactivating a site, deleting a position…). Below, how many lines of each kind it has. A dot marks the one with unsaved changes.",
+      "example": "A cost center is deactivated: 2 block it, 5 adjust, 1 warns."
+    },
+    "crl_groupBlocks": {
+      "what": "What does NOT let the change happen while it stays that way. The system requires it: you can change what the text says, but the line cannot be hidden.",
+      "example": "A position with people is not deleted even if you change the text."
+    },
+    "crl_groupAdjusts": {
+      "what": "What the system corrects or keeps on its own when the change is applied. You can change the text or stop showing the line; the system keeps doing it.",
+      "example": "You hide “Everything of theirs is kept”: the system keeps it anyway."
+    },
+    "crl_groupNotifies": {
+      "what": "Who is warned or what gets recorded when the change is applied. You can change the text or stop showing the line.",
+      "example": "It goes to the change history; it does not send a bell notice."
+    },
+    "crl_groupNotes": {
+      "what": "Your own reminders for whoever makes the change. They are not something the system does: they show in the “Remember” group with the “SGN note” tag, in the preview and in the Model table.",
+      "example": "Before deactivating a center, tell the warehouse manager."
+    },
+    "crl_fieldEs": {
+      "what": "The Spanish text of this line. Empty = the original comes back. The pieces in braces are filled in by the system: move them, do not delete them.",
+      "example": "You change “Deactivate them first” to “First deactivate their assets”."
+    },
+    "crl_fieldEn": {
+      "what": "The English text of this line, for people using the system in English. Empty = the original comes back.",
+      "example": "Deactivate its assets first."
+    },
+    "crl_keep": {
+      "what": "The pieces in braces the text must keep: the system fills them in with the case data (how many, their names…).",
+      "example": "{n} becomes “2”; {names} becomes “M007 · Table 7, R003 · Fridge 3”."
+    },
+    "crl_hide": {
+      "what": "Hides the line (or note) from the preview and the Model table. The system still does it; it just stops saying so. It can be shown again.",
+      "example": "You hide “It goes to the change history”."
+    },
+    "crl_locked": {
+      "what": "This line is one of those that do not let the change happen: it always shows. The system prevents it, not the text.",
+      "example": "A center with assets that are not deactivated is not deactivated."
+    },
+    "crl_restore": {
+      "what": "Brings this line’s text (in both languages) back to the one the system ships. It applies when you save.",
+      "example": "You tried a wording and prefer the old one."
+    },
+    "crl_noteAdd": {
+      "what": "Adds an SGN note to this rule: a reminder with its Spanish text and, if you want, its English text.",
+      "example": "Before deleting a position, check who reports to it."
+    },
+    "crl_noteRemove": {
+      "what": "Removes this note. It is deleted when you save; the history keeps what it said.",
+      "example": "The reminder is no longer needed."
+    },
+    "crl_save": {
+      "what": "Saves every change you have, in every rule. They apply to all companies right away and go to the history.",
+      "example": "You changed a text and hid a line: both are saved."
+    },
+    "crl_discard": {
+      "what": "Throws away the changes you have not saved and leaves everything as saved.",
+      "example": "You edited the wrong rule and want to start over."
+    },
+    "crl_previewBox": {
+      "what": "This is how this rule’s preview would look to the company, with example data and what you have on screen.",
+      "example": "If you hid a line it no longer shows here; if you added a note it shows under “Remember”."
+    },
+    "crl_historyTable": {
+      "what": "The saved changes, newest first: date, who, the rule and what changed with its before and after.",
+      "example": "Daniel hid a line of “A cost center is deactivated”."
     },
     "anBaseFile": {
       "what": "The file (registry) the analysis rows and keys come from. The other files link to it by the key.",

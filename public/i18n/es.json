@@ -719,6 +719,7 @@
     "saasTraining": "Sesiones de capacitación",
     "implCronograma": "Cronograma",
     "saasImplementations": "Implementaciones",
+    "saasChangeRules": "Reglas de cambio",
     "implLevel_contracted": "1 · Contratado",
     "implModelo": "Modelo de la compañía",
     "implModeloAbbr1": "Modelo compañía",
@@ -1531,6 +1532,70 @@
     "limitsAuditCauseTree": "Causa probable: en el Árbol Maestro, «{node}» está en «{status}». Cambia su Estatus ahí, o dale a este usuario ese Estatus.",
     "limitsAuditHideSamples": "Ocultar",
     "limitsAuditEmpty": "No hay clientes para revisar.",
+    "chgRulesSubtitle": "Aquí SGN edita lo que dicen la tabla «Qué pasa cuando cambias una pieza» del Modelo y la vista previa de cada cambio. Vale igual para todas las compañías: ellas solo ven el resultado.",
+    "chgRulesTabEdit": "Editar la regla",
+    "chgRulesTabPreview": "Así lo ve la compañía",
+    "chgRulesTabHistory": "Historial de cambios",
+    "chgRulesSoloSaas": "Solo SaaS",
+    "chgRulesDiscard": "Descartar",
+    "chgRulesSave": "Guardar cambios",
+    "chgRulesSaving": "Guardando…",
+    "chgRulesCounts": "No dejan: {blocks} · Ajustan: {adjusts} · Avisan: {notifies}",
+    "chgRulesUnsaved": "Cambios sin guardar",
+    "chgRulesTip": "Cada línea sale en la vista previa cuando le toca. Las piezas entre llaves, como {n}, las llena el sistema con los datos del caso: puedes moverlas de lugar, no borrarlas. Si dejas un texto vacío vuelve el de siempre.",
+    "chgRulesSubBlocks": "El texto se puede cambiar; la línea no se puede ocultar",
+    "chgRulesSubInform": "Lo hace el sistema; puedes ocultar una línea",
+    "chgRulesSystemPill": "Lo exige el sistema",
+    "chgRulesNotesSub": "Tuya, no del sistema: sale con la etiqueta «Nota de SGN»",
+    "chgRulesAlwaysShown": "Siempre se muestra",
+    "chgRulesShownPill": "Se muestra",
+    "chgRulesHiddenPill": "Oculta",
+    "chgRulesHide": "Ocultar",
+    "chgRulesShowAgain": "Mostrar de nuevo",
+    "chgRulesRestore": "Restaurar texto",
+    "chgRulesHiddenNote": "Oculta: ya no sale en la vista previa. El sistema lo sigue haciendo.",
+    "chgRulesLangEs": "Español",
+    "chgRulesLangEn": "English",
+    "chgRulesKeep": "Conserva:",
+    "chgRulesNoteAdd": "＋ Agregar nota",
+    "chgRulesNoteRemove": "Quitar",
+    "chgRulesPreviewLead": "Lo que vería quien hace este cambio, con lo que llevas en pantalla (aunque no lo hayas guardado). Los datos son de ejemplo y salen todas las líneas.",
+    "chgRulesSampleStatus": "Inactivo",
+    "chgRulesSampleSubject": "Ejemplo",
+    "chgRulesLoading": "Cargando…",
+    "chgRulesHistoryEmpty": "Todavía no hay cambios.",
+    "chgRulesHWhen": "Fecha",
+    "chgRulesHBy": "Quién",
+    "chgRulesHRule": "Regla",
+    "chgRulesHWhat": "Qué cambió",
+    "chgRulesHistTextEs": "Texto en español",
+    "chgRulesHistTextEn": "Texto en inglés",
+    "chgRulesHistHidden": "Línea oculta o mostrada",
+    "chgRulesHistNoteAdded": "Nota de SGN agregada",
+    "chgRulesHistNoteRemoved": "Nota de SGN quitada",
+    "chgRulesHistNoteEs": "Nota de SGN (español)",
+    "chgRulesHistNoteEn": "Nota de SGN (inglés)",
+    "chgRulesHistNoteHidden": "Nota de SGN oculta o mostrada",
+    "chgRulesSaved": "Cambios guardados ({n}).",
+    "chgRulesNothing": "No hay cambios por guardar.",
+    "chgRulesNoAccess": "No tienes acceso a las Reglas de cambio.",
+    "chgRulesReadOnly": "Solo lectura: no tienes permiso para editar.",
+    "chgRulesFix": "Corrige los textos marcados antes de guardar.",
+    "chgRulesErr_RULE": "Esa regla no existe.",
+    "chgRulesErr_EFFECT": "Esa línea no existe en la regla.",
+    "chgRulesErr_DUPLICATE": "Una línea viene repetida.",
+    "chgRulesErr_BODY": "La petición no es válida.",
+    "chgRulesErr_TEXT_TYPE": "El texto no es válido.",
+    "chgRulesErr_TEXT_CHARS": "El texto trae caracteres que no se pueden guardar.",
+    "chgRulesErr_TEXT_TOO_LONG": "Cada texto admite hasta {detail} letras.",
+    "chgRulesErr_PLACEHOLDER_MISSING": "Al texto le falta: {detail}. Esas piezas las llena el sistema; puedes moverlas, no borrarlas.",
+    "chgRulesErr_PLACEHOLDER_UNKNOWN": "El texto trae una pieza que esa línea no tiene: {detail}.",
+    "chgRulesErr_BRACES": "Hay una llave { o } suelta en el texto.",
+    "chgRulesErr_HIDDEN_TYPE": "El valor de «ocultar» no es válido.",
+    "chgRulesErr_BLOCK_NOT_HIDEABLE": "Un «No te deja hasta que…» no se puede ocultar: lo exige el sistema.",
+    "chgRulesErr_NOTE_EMPTY": "Escribe la nota en español.",
+    "chgRulesErr_NOTE_ID": "Esa nota no existe.",
+    "chgRulesErr_TOO_MANY_NOTES": "Cada regla admite hasta {detail} notas.",
     "limitsAuditKind_module": "módulo no contratado",
     "limitsAuditKind_status": "Estatus no visible",
     "limitsAuditKind_contract": "fuera del contrato",
@@ -6974,6 +7039,8 @@
     "chgGrpAdjust": "Se ajusta solo",
     "chgGrpNotify": "Te avisa y avisa a otros",
     "chgGrpBlock": "No te deja hasta que…",
+    "chgGrpRemember": "Recuerda",
+    "chgNoteTag": "Nota de SGN",
     "chgNone": "Nada.",
     "chgGo": "Ir a resolverlo",
     "chgClose": "Entendido",
@@ -6996,6 +7063,7 @@
     "chgM_personOperativeBlock": "Con el estatus «{status}» su cuenta sigue encendida, pero su Estatus Operativo le impide operar mientras dure.",
     "chgM_personNeedsActivate": "Con el estatus «{status}» vuelve a operar, pero su cuenta está apagada y no se enciende sola: hay que usar «Activar».",
     "chgM_personNotice": "Avisa a quienes pidieron aviso de cambios del Estatus RH (hoy: {n}).",
+    "chgM_personOpenWork": "Con el estatus «{status}» esta persona deja cosas abiertas: planes de trabajo propios ({plans}), renglones de planes sin terminar ({items}) y actividades de equipo sin terminar ({activities}). Entre ellas: {names}. Conviene dejarlas en otras manos antes del cambio.",
     "chgM_assetPlaced": "El activo {code} está dibujado en el Layout ({where}). Quítalo del Layout primero.",
     "chgM_assetKeepsHistory": "Sigue existiendo con todo lo suyo (historial y fotos); solo deja de ofrecerse para usos nuevos.",
     "chgM_assetCodeKept": "Su código {code} sigue reservado y se puede volver a activar.",
@@ -7019,6 +7087,7 @@
     "chgG_personOperativeBlock": "Si el estatus es «Suspendido», su Estatus Operativo le impide operar",
     "chgG_personNeedsActivate": "Volver a «Activo» no enciende su cuenta: se activa a mano",
     "chgG_personNotice": "Quienes pidieron aviso de cambios del Estatus RH",
+    "chgG_personOpenWork": "Si el estatus es «Inactivo» o «Suspendido», avisa lo que la persona deja abierto (planes, renglones y actividades sin terminar)",
     "chgG_assetPlaced": "Está dibujado en el Layout",
     "chgG_assetKeepsHistory": "Conserva su historial y fotos; solo deja de ofrecerse para usos nuevos",
     "chgG_assetCodeKept": "Su código sigue reservado",
@@ -22486,6 +22555,98 @@
     "chgRules": {
       "what": "La tabla de las reglas de cambio: por cada cambio que mueve piezas conectadas, qué se ajusta solo, a quién se avisa y qué no deja hacerlo. Es la misma que usa la vista previa de cada pantalla. La define SGN; aquí solo se consulta.",
       "example": "Un puesto se elimina: no deja si tiene personas asignadas; se borran sus accesos por puesto."
+    },
+    "chgPrevNotes": {
+      "what": "Las notas de SGN para este cambio: recordatorios que escribió SGN, no algo que el sistema haga solo. Salen con la etiqueta «Nota de SGN».",
+      "example": "Antes de desactivar un centro, avisa al responsable del almacén."
+    },
+    "crl_screen": {
+      "what": "Aquí SGN decide qué dicen la tabla de reglas de cambio del Modelo y la vista previa que sale antes de cada cambio. Es una sola versión para todas las compañías; ellas solo ven el resultado.",
+      "example": "Ocultas de la vista previa una línea que solo informa y agregas una nota para recordar algo a quien hace el cambio."
+    },
+    "crl_saasOnly": {
+      "what": "Esta pantalla es solo del lado de SaaS: las compañías no la ven.",
+      "example": "Una compañía ve la vista previa ya con tus cambios, pero no puede editarlos."
+    },
+    "crl_tabEdit": {
+      "what": "Edita los textos, oculta líneas y agrega notas de la regla elegida.",
+      "example": "Cambias el texto de «Tiene personas asignadas» o ocultas «Solo el historial de cambios»."
+    },
+    "crl_tabPreview": {
+      "what": "Enseña la ventana «Vista previa: esto va a pasar» tal como la vería la compañía, con lo que llevas en pantalla aunque no lo hayas guardado. Los datos son de ejemplo.",
+      "example": "Revisas cómo queda una nota nueva antes de guardarla."
+    },
+    "crl_tabHistory": {
+      "what": "Cada cambio que se guardó: quién, cuándo, de qué regla y el antes y el después.",
+      "example": "Ves quién ocultó una línea y cuándo."
+    },
+    "crl_list": {
+      "what": "Las reglas de cambio: cada una es algo que se hace en una pantalla (desactivar un sitio, eliminar un puesto…). Debajo, cuántas líneas de cada tipo tiene. Un punto marca la que tiene cambios sin guardar.",
+      "example": "Un centro de costos se desactiva: 2 no dejan, 5 ajustan, 1 avisa."
+    },
+    "crl_groupBlocks": {
+      "what": "Lo que NO deja hacer el cambio mientras siga así. Lo exige el sistema: puedes cambiar lo que dice el texto, pero la línea no se puede ocultar.",
+      "example": "Un puesto con personas no se elimina aunque cambies el texto."
+    },
+    "crl_groupAdjusts": {
+      "what": "Lo que el sistema corrige o conserva solo al aplicar el cambio. Puedes cambiar el texto o dejar de mostrar la línea; el sistema lo sigue haciendo.",
+      "example": "Ocultas «Se conserva todo lo suyo»: el sistema lo conserva igual."
+    },
+    "crl_groupNotifies": {
+      "what": "A quién se avisa o qué queda registrado al aplicar el cambio. Puedes cambiar el texto o dejar de mostrar la línea.",
+      "example": "Queda en el historial de cambios; no manda aviso a la campana."
+    },
+    "crl_groupNotes": {
+      "what": "Recordatorios tuyos para quien hace el cambio. No son algo que el sistema haga: salen en el grupo «Recuerda» con la etiqueta «Nota de SGN», en la vista previa y en la tabla del Modelo.",
+      "example": "Antes de desactivar un centro, avisa al responsable del almacén."
+    },
+    "crl_fieldEs": {
+      "what": "El texto en español de esta línea. Vacío = vuelve el de siempre. Las piezas entre llaves las llena el sistema: muévelas, no las borres.",
+      "example": "Cambias «Desactívalos primero» por «Primero desactiva sus activos»."
+    },
+    "crl_fieldEn": {
+      "what": "El texto en inglés de esta línea, para quien usa el sistema en inglés. Vacío = vuelve el de siempre.",
+      "example": "Deactivate its assets first."
+    },
+    "crl_keep": {
+      "what": "Las piezas entre llaves que el texto debe conservar: el sistema las llena con los datos del caso (cuántos son, sus nombres…).",
+      "example": "{n} se vuelve «2»; {names} se vuelve «M007 · Mesa 7, R003 · Refrigerador 3»."
+    },
+    "crl_hide": {
+      "what": "Oculta la línea (o la nota) de la vista previa y de la tabla del Modelo. El sistema lo sigue haciendo; solo deja de decirlo. Se puede mostrar de nuevo.",
+      "example": "Ocultas «Queda en el historial de cambios»."
+    },
+    "crl_locked": {
+      "what": "Esta línea es de las que no dejan hacer el cambio: siempre se muestra. Lo impide el sistema, no el texto.",
+      "example": "Un centro con activos sin desactivar no se desactiva."
+    },
+    "crl_restore": {
+      "what": "Regresa el texto de esta línea (en los dos idiomas) al que trae el sistema. Se aplica al guardar.",
+      "example": "Probaste una redacción y prefieres la de antes."
+    },
+    "crl_noteAdd": {
+      "what": "Agrega una nota de SGN a esta regla: un recordatorio con su texto en español y, si quieres, en inglés.",
+      "example": "Antes de eliminar un puesto, revisa quién le reporta."
+    },
+    "crl_noteRemove": {
+      "what": "Quita esta nota. Se borra al guardar; el historial conserva lo que decía.",
+      "example": "Ya no hace falta recordar algo."
+    },
+    "crl_save": {
+      "what": "Guarda todos los cambios que llevas, de todas las reglas. Valen para todas las compañías al momento y quedan en el historial.",
+      "example": "Cambiaste un texto y ocultaste una línea: se guardan las dos cosas."
+    },
+    "crl_discard": {
+      "what": "Tira los cambios que no has guardado y deja todo como está guardado.",
+      "example": "Te equivocaste de regla y quieres empezar de nuevo."
+    },
+    "crl_previewBox": {
+      "what": "Así se vería la vista previa de esta regla para la compañía, con datos de ejemplo y con lo que llevas en pantalla.",
+      "example": "Si ocultaste una línea, aquí ya no sale; si agregaste una nota, sale en «Recuerda»."
+    },
+    "crl_historyTable": {
+      "what": "Los cambios guardados, del más nuevo al más viejo: fecha, quién, la regla y qué cambió con su antes y después.",
+      "example": "Daniel ocultó una línea de «Un centro de costos se desactiva»."
     },
     "anBaseFile": {
       "what": "El archivo (registro) de donde salen los renglones del análisis y sus llaves. Los demás archivos se ligan a él por la llave.",

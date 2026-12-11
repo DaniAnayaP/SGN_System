@@ -174,6 +174,14 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Reglas de cambio (Servicio a Cliente; Modelo vivo, decisión 2): SGN edita el texto de la tabla de reglas del Modelo y de la vista previa de cada cambio, oculta líneas que solo informan y agrega notas (Admin-ReglasCambio.html,
+                // server.js /api/admin/change-rules). Ver = a0, Editar = a1: no cambiar el orden. Por defecto solo admin_saas. Las compañías no la ven: solo ven el resultado.
+                itemId: 'saas-change-rules', labelKey: 'menu.saasChangeRules', href: 'Admin-ReglasCambio.html',
+                apartados: [
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Ver las reglas', 'Editar las reglas'] },
+                ],
+            },
+            {
                 // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
                 // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
                 itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',

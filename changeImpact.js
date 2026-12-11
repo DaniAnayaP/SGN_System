@@ -13,7 +13,7 @@ const CHANGE_RULES = [
     // 3c (Daniel, 2026-12-03, «Sí, hazla con las recomendaciones»): el centro de costos no tenía NINGUNA guardia al desactivarse; ahora no deja con activos o personas que siguen en la compañía (como el sitio con sus centros)
     { key: 'centerDeactivate', ficha: 'costCenter', adjusts: ['centerOperationsStop', 'centerLinksOrphans', 'centerSiteLoose', 'centerKeepsHistory', 'centerNoQuota'], notifies: ['centerHistory'], blocks: ['centerHasAssets', 'centerHasPeople'] },
     { key: 'positionDelete', ficha: 'position', adjusts: ['positionLosesAccess', 'positionLosesLinks'], notifies: ['positionHistory'], blocks: ['positionHasPeople', 'positionHasReports'] },
-    { key: 'personStatus', ficha: 'person', adjusts: ['personLoginOff', 'personOperativeBlock'], notifies: ['personNeedsApproval', 'personNeedsActivate', 'personNotice'], blocks: [] },
+    { key: 'personStatus', ficha: 'person', adjusts: ['personLoginOff', 'personOperativeBlock'], notifies: ['personNeedsApproval', 'personNeedsActivate', 'personOpenWork', 'personNotice'], blocks: [] },
     { key: 'assetDeactivate', ficha: 'asset', adjusts: ['assetKeepsHistory', 'assetCodeKept'], notifies: ['assetNotice'], blocks: ['assetPlaced'] },
 ];
 
@@ -55,6 +55,9 @@ const EFFECTS = {
     // quien no es administrador y cambia un estatus que ya tenía no lo aplica: se manda a aprobación (checkAndLogFieldChanges, nivel «Editar»)
     personNeedsApproval: { when: (f) => f.needsApproval && !f.same, params: () => ({}) },
     personNeedsActivate: { when: (f) => !!f.to && f.to.effect === 'active' && f.hasUser && !f.userActive, params: (f) => ({ status: f.to.name }) },
+    // Decisión 3 del Modelo vivo (Daniel, 2026-12-10): dar de baja o suspender a una persona NO se bloquea; solo se AVISA lo que esa persona deja abierto, con hechos que el sistema ya tiene:
+    // planes de trabajo propios activos, renglones de planes activos que le tocan (responsable o ejecutor) sin terminar y actividades de equipo suyas sin terminar. Con un estatus que la deja operando no sale.
+    personOpenWork: { when: (f) => !f.same && !!f.to && (f.to.effect === 'inactive' || f.to.effect === 'suspended') && !!f.openWork && f.openWork.total > 0, params: (f) => ({ plans: f.openWork.plans, items: f.openWork.items, activities: f.openWork.activities, names: namesOf(f.openWork.names).names, more: Math.max(0, f.openWork.total - Math.min(f.openWork.names.length, NAMES_SHOWN)) }) },
     personNotice: { when: (f) => f.noticeRecipients > 0, params: (f) => ({ n: f.noticeRecipients }) },
     // --- Activo · se desactiva --------------------------------------------------------------------------------------------
     assetPlaced: { when: (f) => !!f.placed, params: (f) => ({ code: f.code, where: f.placed }), href: 'OpCentroDistLayout.html' },
@@ -67,20 +70,42 @@ function ruleOf(key) {
     return CHANGE_RULES.find((r) => r.key === key) || null;
 }
 
-// De los hechos de un caso a los tres grupos de la vista previa: [{ key, params, href? }].
-function describe(ruleKey, facts) {
-    const rule = ruleOf(ruleKey);
-    if (!rule) return null;
-    const pick = (keys) => keys
-        .filter((k) => EFFECTS[k] && EFFECTS[k].when(facts))
-        .map((k) => ({ key: k, params: EFFECTS[k].params(facts), ...(EFFECTS[k].href ? { href: EFFECTS[k].href } : {}) }));
-    const blocks = pick(rule.blocks);
-    return { rule: rule.key, adjusts: pick(rule.adjusts), notifies: pick(rule.notifies), blocks, canApply: blocks.length === 0 };
+// Lo que SGN cambió desde «Reglas de cambio» (Modelo vivo, decisión 2; ver changeRulesAdmin.js): { overrides: { [efecto]: { es, en, hidden } }, notes: { [regla]: [{ id, es, en, hidden }] } }.
+// Sin config todo sale como siempre. Una línea oculta ya no sale, PERO un «No deja si…» nunca se oculta (lo hace cumplir el sistema, no el texto): aquí se ignora `hidden` en los bloqueos aunque la base lo diga.
+const isHidden = (config, key, isBlock) => !isBlock && !!(config && config.overrides && config.overrides[key] && config.overrides[key].hidden);
+// El texto propio de una línea (solo los idiomas que SGN escribió); sin texto propio, la pantalla usa el de i18n de siempre.
+function ownText(config, key) {
+    const o = config && config.overrides && config.overrides[key];
+    if (!o) return null;
+    const text = {};
+    if (o.es) text.es = o.es;
+    if (o.en) text.en = o.en;
+    return Object.keys(text).length ? text : null;
+}
+// Las notas de SGN visibles de una regla: { id, text: { es, en? } }.
+function visibleNotes(config, ruleKey) {
+    return ((config && config.notes && config.notes[ruleKey]) || []).filter((n) => !n.hidden && n.es)
+        .map((n) => ({ id: n.id, text: { es: n.es, ...(n.en ? { en: n.en } : {}) } }));
 }
 
-// La tabla para la pantalla del Modelo (solo lectura): por cada cambio, las claves de sus efectos.
-function rulesTable() {
-    return CHANGE_RULES.map((r) => ({ key: r.key, ficha: r.ficha, adjusts: [...r.adjusts], notifies: [...r.notifies], blocks: [...r.blocks] }));
+// De los hechos de un caso a los grupos de la vista previa: [{ key, params, href?, text? }] y las notas de SGN.
+function describe(ruleKey, facts, config) {
+    const rule = ruleOf(ruleKey);
+    if (!rule) return null;
+    const pick = (keys, isBlock) => keys
+        .filter((k) => EFFECTS[k] && !isHidden(config, k, isBlock) && EFFECTS[k].when(facts))
+        .map((k) => ({ key: k, params: EFFECTS[k].params(facts), ...(EFFECTS[k].href ? { href: EFFECTS[k].href } : {}), ...(ownText(config, k) ? { text: ownText(config, k) } : {}) }));
+    const blocks = pick(rule.blocks, true);
+    return { rule: rule.key, adjusts: pick(rule.adjusts, false), notifies: pick(rule.notifies, false), blocks, notes: visibleNotes(config, rule.key), canApply: blocks.length === 0 };
+}
+
+// La tabla para la pantalla del Modelo (solo lectura): por cada cambio, las claves de sus efectos (sin las líneas que SGN ocultó) y las notas de SGN.
+function rulesTable(config) {
+    return CHANGE_RULES.map((r) => ({
+        key: r.key, ficha: r.ficha,
+        adjusts: r.adjusts.filter((k) => !isHidden(config, k, false)), notifies: r.notifies.filter((k) => !isHidden(config, k, false)), blocks: [...r.blocks],
+        notes: visibleNotes(config, r.key),
+    }));
 }
 
 // --- Recolectar los hechos de cada caso (consultas de solo lectura; `d` es el módulo db.js) -------------------------------
@@ -151,7 +176,28 @@ function personFacts(d, clientId, forTest, id, toStatusId, actorUserId, actorIsA
     return {
         label: worker.full_name, from: effectOf(from), to: effectOf(to), toFound: !!to, same: !!(to && worker.hr_status_id === to.id),
         hasUser: !!user, userActive: !!(user && user.active), noticeRecipients: recipients.length, needsApproval: !actorIsAdmin && !!worker.hr_status_id,
+        openWork: openWorkOf(d, clientId, forTest, worker.user_id),
     };
+}
+
+// Lo que una persona deja ABIERTO hoy (decisión 3 del Modelo vivo): solo hechos que el sistema ya guarda y que se ligan a su cuenta de usuario.
+//  · planes de trabajo propios activos (work_plans.owner_user_id, status 'active');
+//  · renglones de planes de trabajo activos donde es responsable o ejecutora y que no están hechos (solo los renglones hoja: un renglón con sub-renglones lo marca lo que cuelga de él);
+//  · actividades de equipo activas con ella asignada y su parte sin terminar (team_activity_assignees.status distinto de 'done', como lo cuenta teamActivityState).
+// Sin cuenta de usuario no hay nada ligado. Los nombres (planes y actividades) salen para el texto «Por ejemplo: …».
+function openWorkOf(d, clientId, forTest, userId) {
+    const empty = { plans: 0, items: 0, activities: 0, total: 0, names: [] };
+    const uid = Number(userId) || 0;
+    if (!uid) return empty;
+    const plans = d.db.prepare("SELECT title FROM work_plans WHERE client_id = ? AND owner_user_id = ? AND status = 'active' ORDER BY title").all(clientId, uid).map((r) => r.title);
+    const itemWhere = `FROM work_plan_items i JOIN work_plans p ON p.id = i.plan_id
+        WHERE p.client_id = ? AND p.status = 'active' AND i.status <> 'done' AND (i.responsible_user_id = ? OR i.executor_user_id = ?)
+        AND NOT EXISTS (SELECT 1 FROM work_plan_items c WHERE c.parent_id = i.id)`;
+    const items = d.db.prepare(`SELECT COUNT(*) AS n ${itemWhere}`).get(clientId, uid, uid).n;
+    const itemTitles = d.db.prepare(`SELECT i.title AS title ${itemWhere} ORDER BY p.id, i.id LIMIT ${NAMES_SHOWN}`).all(clientId, uid, uid).map((r) => r.title);
+    const activities = d.db.prepare(`SELECT t.title AS title FROM team_activity_assignees a JOIN team_activities t ON t.id = a.activity_id
+        WHERE t.client_id = ? AND t.is_test_data = ? AND t.status = 'active' AND a.user_id = ? AND a.status <> 'done' ORDER BY t.title`).all(clientId, lane(forTest), uid).map((r) => r.title);
+    return { plans: plans.length, items, activities: activities.length, total: plans.length + items + activities.length, names: [...plans, ...itemTitles, ...activities] };
 }
 
 // El activo: lo que depende de server.js (dónde está dibujado en el Layout) lo pone quien llama en `placed`.
@@ -162,4 +208,4 @@ function assetFacts(d, clientId, forTest, id, code, placed, actorUserId) {
     return { label: code, code, status: asset.status, placed: placed || '', noticeRecipients: recipients.length };
 }
 
-module.exports = { CHANGE_RULES, EFFECTS, describe, rulesTable, ruleOf, siteFacts, centerFacts, positionFacts, personFacts, assetFacts, namesOf };
+module.exports = { CHANGE_RULES, EFFECTS, describe, rulesTable, ruleOf, siteFacts, centerFacts, positionFacts, personFacts, assetFacts, namesOf, openWorkOf };
