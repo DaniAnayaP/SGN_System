@@ -665,6 +665,8 @@ const {
     getUserGrantChangeLog,
     listClientEvidenceFiles,
     getEvidenceRawValue,
+    evidenceRecordExists,
+    EVIDENCE_FIELD_SOURCES,
     setEvidenceValue,
     getEvidencePermColKey,
     listSupportMaterials,
@@ -690,6 +692,33 @@ const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR
 const { GROUPS_TO_DELETE, GROUPS_TO_KEEP, MAX_BACKUP_AGE_MS, FILE_PREFIXES } = require('./systemReset');
 const { buildEvidenceStorageKey, buildEvidenceDisplayName, extFromContentType } = require('./evidenceNaming');
 const { buildSupportMaterialStorageKey } = require('./supportMaterialNaming');
+const { isOwnEvidenceKey, isStoredEvidenceKeyOf, isStoredMaterialKeyOf, isSafeMaterialSegment, isOwnSupportMaterialKey } = require('./storageKeys');
+// Llaves de archivos (R2): cada empresa solo puede guardar, pedir o borrar archivos de SU carpeta (evidence/{empresa}/… y material-apoyo/{empresa}/…). Antes el servidor
+// aceptaba la «llave» que mandara el navegador, y la firmaba tal cual: con la llave de otra empresa se podía leer o borrar su archivo. Reglas en storageKeys.js.
+// Las fotos de Alta Artículos también pueden venir de una Solicitud de código (se copian al crear el código).
+const EVIDENCE_EXTRA_TABLES = { 'nuestros-articulos': ['solicitudes-codigo'] };
+// El campo de evidencia (de los que trae el cambio) cuyo valor NO es una llave de esta empresa → su nombre; '' si todo está bien. Vacío, un valor que no cambia y las fotos viejas
+// guardadas dentro del registro (data:) se dejan pasar: no son llaves de R2.
+function badEvidenceField(clientId, tableKey, values, existing) {
+    const source = EVIDENCE_FIELD_SOURCES.find((s) => s.tableKey === tableKey);
+    if (!source || !values) return '';
+    const tables = [tableKey, ...(EVIDENCE_EXTRA_TABLES[tableKey] || [])];
+    for (const { fieldKey, column } of source.fields) {
+        if (!Object.prototype.hasOwnProperty.call(values, fieldKey)) continue;
+        const v = values[fieldKey];
+        if (v === null || v === undefined || v === '') continue;
+        if (existing && String(existing[column] ?? '') === String(v)) continue;
+        if (typeof v !== 'string') return fieldKey;
+        if (v.startsWith('data:')) continue;
+        if (!isOwnEvidenceKey(v, clientId, tables)) return fieldKey;
+    }
+    return '';
+}
+const evidenceKeyInvalid = (res, field) => res.status(400).json({ message: 'Ese archivo no es válido: las fotos se suben desde su botón.', code: 'EVIDENCE_KEY_INVALID', field });
+// Tipos de archivo que puede llevar una evidencia: cualquier imagen (menos SVG, que puede traer código), PDF y el genérico con el que se sube un formato que el navegador no reconoce (si no puede reducir una foto de formato raro, la sube tal cual).
+const evidenceUploadTypeOk = (t) => { const v = String(t || '').toLowerCase(); return v === 'application/pdf' || v === 'application/octet-stream' || (/^image\/[a-z0-9.+-]{1,40}$/.test(v) && v !== 'image/svg+xml'); };
+// Un tipo de archivo (Content-Type) que viene del navegador: texto corto sin caracteres de control.
+const badContentTypeText = (v) => v !== undefined && v !== null && v !== '' && (typeof v !== 'string' || v.length > 100 || /[\u0000-\u001f\u007f]/.test(v));
 
 // Change-history "Usuario" column shows whoever made the change -- for the
 // auto-provisioned client-admin account, req.user.name is still frozen as
@@ -4745,6 +4774,7 @@ app.get('/api/admin/clients/:id/backups/download-url', requireAuth, requireAdmin
     logSaasChange(req, 'admin-nuestros-respaldos', `${tableKey}:${recordId}:${fieldKey}`,
         `${client.company_name} — ${tableKey}/${fieldKey} #${recordId}`, 'admin.historyBackupDownloaded', '', '');
     if (!evidence.migrated) return res.json({ url: evidence.value });
+    if (!isStoredEvidenceKeyOf(evidence.value, client.id)) return res.status(404).json({ message: 'Evidence not found.', code: 'KEY_INVALID' });
     try {
         const companyNickname = client.company_nickname || client.company_name || '';
         const ext = evidence.value.split('.').pop() || 'jpg';
@@ -4786,6 +4816,7 @@ app.get('/api/admin/clients/:id/material-apoyo/download-url', requireAuth, requi
     if (!client) return res.status(404).json({ message: 'Client not found.' });
     const material = getSupportMaterialById(Number(req.query.id), req.params.id);
     if (!material) return res.status(404).json({ message: 'Material not found.' });
+    if (!isStoredMaterialKeyOf(material.storage_key, material.client_id)) return res.status(404).json({ message: 'Material not found.', code: 'KEY_INVALID' });
     try {
         const url = await getDownloadUrl(material.storage_key, material.title || material.original_filename);
         res.json({ url });
@@ -4803,8 +4834,9 @@ app.post('/api/admin/clients/:id/material-apoyo/upload-url', requireAuth, requir
     if (!client) return res.status(404).json({ message: 'Client not found.' });
     const { department, area, category, contentType } = req.body || {};
     if (!validMaterialApoyoScope({ department, area, category })) return res.status(400).json({ message: 'department, area y category (válida) son requeridos.' });
+    if (badContentTypeText(contentType)) return res.status(400).json({ message: 'contentType no es válido.', code: 'CONTENT_TYPE' });
     try {
-        const key = buildSupportMaterialStorageKey({ clientId: req.params.id, department, area, category, contentType });
+        const key = buildSupportMaterialStorageKey({ clientId: client.id, department, area, category, contentType });
         const uploadUrl = await getUploadUrl(key, contentType);
         res.json({ uploadUrl, key });
     } catch (err) {
@@ -4822,6 +4854,8 @@ app.post('/api/admin/clients/:id/material-apoyo', requireAuth, requireAdmin, (re
     const { department, area, departmentLabel, areaLabel, category, key, title, originalFilename, contentType, fileSize } = req.body || {};
     if (!validMaterialApoyoScope({ department, area, category })) return res.status(400).json({ message: 'department, area y category (válida) son requeridos.' });
     if (!key || !originalFilename) return res.status(400).json({ message: 'key y originalFilename son requeridos.' });
+    // la llave es la que dio «upload-url» para ESTA empresa, este departamento, área y categoría (no una de otra carpeta)
+    if (!isOwnSupportMaterialKey(key, client.id, { department, area, category })) return res.status(400).json({ message: 'key no es válida.', code: 'KEY_INVALID' });
     const material = createSupportMaterial({
         clientId: req.params.id, department, area,
         departmentLabel: departmentLabel || department, areaLabel: areaLabel || area,
@@ -4841,7 +4875,12 @@ app.delete('/api/admin/clients/:id/material-apoyo/:materialId', requireAuth, req
     logSaasChange(req, 'admin-material-apoyo', material.id,
         `${getClientById(req.params.id)?.company_name || ''} — ${material.title || material.original_filename}`, '', '', '', 'delete');
     deleteSupportMaterial(material.id, req.params.id);
-    try { await deleteObject(material.storage_key); } catch (err) { console.error('admin material-apoyo R2 delete failed (ignored):', err.message); }
+    // solo se borra del almacenamiento un archivo de la carpeta de ESA empresa; una fila con una llave ajena solo se quita de la lista
+    if (isStoredMaterialKeyOf(material.storage_key, material.client_id)) {
+        try { await deleteObject(material.storage_key); } catch (err) { console.error('admin material-apoyo R2 delete failed (ignored):', err.message); }
+    } else {
+        console.warn('[llaves] material-apoyo #' + material.id + ': llave fuera de la carpeta de la empresa, no se borró del almacenamiento');
+    }
     res.json({ ok: true });
 });
 
@@ -13484,6 +13523,8 @@ app.patch('/api/business/fuel-records/:id', requireAuth, (req, res) => {
     const existing = getFuelRecordById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Fuel record not found.' });
     const patch = req.body || {};
+    const badPhoto = badEvidenceField(req.user.clientId, 'registro-combustible', patch, existing);
+    if (badPhoto) return evidenceKeyInvalid(res, badPhoto);
     // The lock/diff check runs on the raw patch (never sanitized — see
     // checkAndLogFieldChanges' own note); only what gets WRITTEN to the
     // change-history log is sanitized, so the raw base64 ticket photo never
@@ -13586,6 +13627,8 @@ app.patch('/api/business/fuel-loading-records/:id', requireAuth, (req, res) => {
     const existing = getFuelLoadingRecordById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Fuel loading record not found.' });
     const { baseline, overrideConflicts, ...patch } = req.body || {};
+    const badPhoto = badEvidenceField(req.user.clientId, 'carga-combustible', patch, existing);
+    if (badPhoto) return evidenceKeyInvalid(res, badPhoto);
     const { appliedPatch, pendingFields, rejectedFields, conflictFields } = checkAndLogFieldChanges(req, existing, patch, FUEL_LOADING_PATCHABLE_FIELDS, 'carga-combustible', existing.eco_unit || existing.db_id, {
         tripBeforeEvidence: (v) => (v ? '[imagen]' : ''),
         tripAfterEvidence: (v) => (v ? '[imagen]' : ''),
@@ -14341,6 +14384,8 @@ app.patch('/api/business/sku-items/:id', requireAuth, requireCostCenter, (req, r
     }
     const stackingError = validateSkuStackingPatch(rawPatch);
     if (stackingError) return res.status(400).json({ message: stackingError });
+    const badPhoto = badEvidenceField(req.user.clientId, 'nuestros-articulos', rawPatch, existing);
+    if (badPhoto) return evidenceKeyInvalid(res, badPhoto);
     // La Descripción Única nunca se repite: se rechaza antes de guardar nada (el código del mensaje lo traduce la pantalla).
     if (Object.prototype.hasOwnProperty.call(rawPatch, 'uniqueDescription')) {
         const owner = skuUniqueDescriptionOwner(req.user.clientId, req.user.isTestAccount, rawPatch.uniqueDescription, existing.id);
@@ -14449,7 +14494,7 @@ app.get('/api/public/ficha/:token', (req, res) => {
         ['front', skuItem.evidence_front], ['back', skuItem.evidence_back],
         ['left', skuItem.evidence_left], ['right', skuItem.evidence_right],
         ['top', skuItem.evidence_top], ['bottom', skuItem.evidence_bottom],
-    ].filter(([, key]) => key && locks.photos);
+    ].filter(([, key]) => key && locks.photos && isStoredEvidenceKeyOf(key, skuItem.client_id));
     Promise.all(photoFields.map(([label, key]) => getDownloadUrl(key, `${label}.jpg`).then((url) => ({ label, url }))))
         .then((photos) => {
             res.json({
@@ -20124,7 +20169,7 @@ app.get('/api/public/layout/:token/classification', publicSearchLimiter, async (
         const limit = Math.max(1, Math.min(Number(req.query.limit) || CLASSIFICATION_PAGE_LIMIT, 60));
         const page = found.slice(offset, offset + limit);
         const photoOf = async (code) => {
-            if (!locks.photos || !code.evidence_front || !isR2Configured()) return '';
+            if (!locks.photos || !code.evidence_front || !isR2Configured() || !isStoredEvidenceKeyOf(code.evidence_front, row.clientId)) return '';
             try { return await getDownloadUrl(code.evidence_front); } catch (err) { console.error('Clasificación pública: foto', err.message); return ''; }
         };
         const items = await Promise.all(page.map(async (c) => ({
@@ -22087,6 +22132,7 @@ app.get('/api/business/sku-requests/:id/photo/:field', requireAuth, async (req, 
     const value = SKU_REQ_PHOTOS.includes(field) ? r.data[field] : '';
     if (!value) return res.status(404).json({ message: 'Esa foto no existe.' });
     if (String(value).startsWith('data:')) return res.json({ url: value });
+    if (!isStoredEvidenceKeyOf(String(value), req.user.clientId)) return res.status(404).json({ message: 'Esa foto no existe.', code: 'KEY_INVALID' });
     try { res.json({ url: await getDownloadUrl(value) }); } catch (err) { res.status(503).json({ message: 'El almacenamiento de archivos no está configurado todavía.' }); }
 });
 // Mandarla a TI para revisión: los 24 datos deben estar llenos o marcados «lo llena TI».
@@ -23502,6 +23548,8 @@ app.post('/api/business/fixed-assets', requireAuth, requireCostCenter, (req, res
     Object.assign(input, assetValuesFromModel(model));
     const norm = normalizeFixedAssetValues(input, ctx, null);
     if (norm.error) return res.status(norm.error.status).json({ message: norm.error.message, code: norm.error.code });
+    const badPhoto = badEvidenceField(clientId, FIXED_ASSET_TABLE_KEY, norm.values, null);
+    if (badPhoto) return evidenceKeyInvalid(res, badPhoto);
     norm.values.modelId = model.id;
     if (!norm.values.purchaseName) return res.status(400).json({ message: 'Escribe el nombre de compra del activo.', code: 'NAME' });
     if (!('shape' in norm.values)) norm.values.shape = 'rectangular';
@@ -23567,6 +23615,8 @@ app.patch('/api/business/fixed-assets/:id', requireAuth, requireCostCenter, (req
     }
     const norm = normalizeFixedAssetValues(raw, ctx, existing);
     if (norm.error) return res.status(norm.error.status).json({ message: norm.error.message, code: norm.error.code });
+    const badPhoto = badEvidenceField(clientId, FIXED_ASSET_TABLE_KEY, norm.values, existing);
+    if (badPhoto) return evidenceKeyInvalid(res, badPhoto);
     if ('purchaseName' in norm.values && !norm.values.purchaseName) return res.status(400).json({ message: 'El nombre de compra no puede quedar vacío.', code: 'NAME' });
     // un activo dibujado en el Layout no deja de aparecer en él mientras lo esté (primero se quita del Layout)
     if (norm.values.showInLayout === 0 && existing.show_in_layout) {
@@ -25352,6 +25402,7 @@ app.get('/api/business/evidence-download-url', requireAuth, async (req, res) => 
     const evidence = getEvidenceRawValue(req.user.clientId, tableKey, Number(recordId), fieldKey);
     if (!evidence) return res.status(404).json({ message: 'Evidence not found.' });
     if (!evidence.migrated) return res.json({ url: evidence.value });
+    if (!isStoredEvidenceKeyOf(evidence.value, req.user.clientId)) return res.status(404).json({ message: 'Evidence not found.', code: 'KEY_INVALID' });
     try {
         const client = getClientById(req.user.clientId);
         const companyNickname = client?.company_nickname || client?.company_name || '';
@@ -25384,9 +25435,13 @@ app.post('/api/business/evidence-upload-url', requireAuth, async (req, res) => {
             return res.status(403).json({ message: 'No tienes permiso para subir esta evidencia.' });
         }
     }
+    // el registro es un número entero que SÍ existe en esta empresa (antes iba tal cual dentro de la llave: con «..» se salía de la carpeta de la empresa), y el archivo, de un tipo conocido
+    if (!/^\d{1,15}$/.test(String(recordId)) || Number(recordId) < 1) return res.status(400).json({ message: 'Ese registro no es válido.', code: 'RECORD' });
+    if (!evidenceUploadTypeOk(contentType)) return res.status(400).json({ message: 'Ese tipo de archivo no es válido.', code: 'CONTENT_TYPE' });
+    if (!evidenceRecordExists(req.user.clientId, tableKey, Number(recordId))) return res.status(404).json({ message: 'Ese registro no existe.', code: 'RECORD' });
     try {
         const ext = extFromContentType(contentType);
-        const key = buildEvidenceStorageKey({ clientId: req.user.clientId, tableKey, recordId, fieldKey, ext });
+        const key = buildEvidenceStorageKey({ clientId: req.user.clientId, tableKey, recordId: Number(recordId), fieldKey, ext });
         const uploadUrl = await getUploadUrl(key, contentType);
         res.json({ uploadUrl, key });
     } catch (err) {
@@ -25458,7 +25513,8 @@ function canOperateMaterialApoyo(req, department, area, category) {
     return level === 'ver-y-operar' || level === 'editar';
 }
 function validMaterialApoyoScope({ department, area, category }) {
-    return !!department && !!area && SUPPORT_MATERIAL_CATEGORIES.includes(category);
+    // departamento y área son parte de la llave del archivo: solo ids del menú (letras, números, punto, guion), nunca diagonales ni «..»
+    return isSafeMaterialSegment(department) && isSafeMaterialSegment(area) && SUPPORT_MATERIAL_CATEGORIES.includes(category);
 }
 
 app.get('/api/business/material-apoyo', requireAuth, (req, res) => {
@@ -25475,6 +25531,7 @@ app.post('/api/business/material-apoyo/upload-url', requireAuth, async (req, res
     if (!canOperateMaterialApoyo(req, department, area, category)) {
         return res.status(403).json({ message: 'No tienes permiso para subir material de apoyo aquí.' });
     }
+    if (badContentTypeText(contentType)) return res.status(400).json({ message: 'contentType no es válido.', code: 'CONTENT_TYPE' });
     try {
         const key = buildSupportMaterialStorageKey({ clientId: req.user.clientId, department, area, category, contentType });
         const uploadUrl = await getUploadUrl(key, contentType);
@@ -25493,6 +25550,8 @@ app.post('/api/business/material-apoyo', requireAuth, (req, res) => {
     if (!canOperateMaterialApoyo(req, department, area, category)) {
         return res.status(403).json({ message: 'No tienes permiso para subir material de apoyo aquí.' });
     }
+    // la llave es la que dio «upload-url» para ESTA empresa, este departamento, área y categoría (no una de otra carpeta)
+    if (!isOwnSupportMaterialKey(key, req.user.clientId, { department, area, category })) return res.status(400).json({ message: 'key no es válida.', code: 'KEY_INVALID' });
     const material = createSupportMaterial({
         clientId: req.user.clientId, department, area,
         departmentLabel: departmentLabel || department, areaLabel: areaLabel || area,
@@ -25506,6 +25565,7 @@ app.get('/api/business/material-apoyo/download-url', requireAuth, async (req, re
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const material = getSupportMaterialById(Number(req.query.id), req.user.clientId);
     if (!material) return res.status(404).json({ message: 'Material not found.' });
+    if (!isStoredMaterialKeyOf(material.storage_key, req.user.clientId)) return res.status(404).json({ message: 'Material not found.', code: 'KEY_INVALID' });
     try {
         const url = await getDownloadUrl(material.storage_key, material.title || material.original_filename);
         res.json({ url });
@@ -25523,7 +25583,12 @@ app.delete('/api/business/material-apoyo/:id', requireAuth, async (req, res) => 
         return res.status(403).json({ message: 'No tienes permiso para eliminar material de apoyo aquí.' });
     }
     deleteSupportMaterial(material.id, req.user.clientId);
-    try { await deleteObject(material.storage_key); } catch (err) { console.error('material-apoyo R2 delete failed (ignored):', err.message); }
+    // solo se borra del almacenamiento un archivo de la carpeta de ESA empresa; una fila con una llave ajena solo se quita de la lista
+    if (isStoredMaterialKeyOf(material.storage_key, req.user.clientId)) {
+        try { await deleteObject(material.storage_key); } catch (err) { console.error('material-apoyo R2 delete failed (ignored):', err.message); }
+    } else {
+        console.warn('[llaves] material-apoyo #' + material.id + ': llave fuera de la carpeta de la empresa, no se borró del almacenamiento');
+    }
     res.json({ ok: true });
 });
 

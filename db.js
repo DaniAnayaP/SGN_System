@@ -7953,6 +7953,14 @@ function getEvidenceRawValue(clientId, tableKey, recordId, fieldKey) {
     return { value: row.value, migrated: !row.value.startsWith('data:'), recordNumber: row.record_number, recordDate: row.record_date };
 }
 
+// ¿Existe ese registro y es de esta empresa? (cualquiera de las pantallas con evidencia; cuenta también los registros de prueba de la misma empresa.) Lo usa
+// la ruta que da la URL de subida: ya no se pide un permiso de subida para un registro que no es de la empresa.
+function evidenceRecordExists(clientId, tableKey, recordId) {
+    const source = EVIDENCE_FIELD_SOURCES.find((s) => s.tableKey === tableKey);
+    if (!source || !Number.isInteger(recordId) || recordId < 1) return false;
+    return !!db.prepare(`SELECT 1 FROM ${source.table} WHERE id = ? AND client_id = ?`).get(recordId, clientId);
+}
+
 // Overwrites one evidence column with its new R2 storage key — used by both
 // the upload-url route (once the browser confirms the PUT succeeded) and the
 // one-time migration script.
@@ -26506,6 +26514,7 @@ module.exports = {
     canCreateColumn,
     listClientEvidenceFiles,
     getEvidenceRawValue,
+    evidenceRecordExists,
     setEvidenceValue,
     getEvidencePermColKey,
     EVIDENCE_FIELD_SOURCES,

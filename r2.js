@@ -15,7 +15,16 @@
 const { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, ListObjectsV2Command, DeleteObjectsCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 
+const { hasUnsafeKeyShape, safeAttachmentDisposition } = require('./storageKeys');
+
 const SIGNED_URL_TTL_SECONDS = 300;
+
+// Última barrera: ninguna operación sobre UN archivo acepta una llave con «..», «\», dobles diagonales, diagonal inicial o caracteres de control (las formas
+// de salirse de la carpeta de la empresa). Las llaves legítimas nunca las llevan; quien arma la llave (server.js) además la compara con la carpeta de su empresa.
+function assertSafeObjectKey(key) {
+    if (hasUnsafeKeyShape(key)) throw Object.assign(new Error('Unsafe storage key.'), { code: 'UNSAFE_KEY' });
+    return key;
+}
 
 let client = null;
 function getClient() {
@@ -54,6 +63,7 @@ function bucketName() {
 // Browser PUTs the file body directly to the URL this returns — the file
 // bytes never pass through this Node server at all.
 async function getUploadUrl(key, contentType) {
+    assertSafeObjectKey(key);
     const command = new PutObjectCommand({ Bucket: bucketName(), Key: key, ContentType: contentType });
     return getSignedUrl(getClient(), command, { expiresIn: SIGNED_URL_TTL_SECONDS });
 }
@@ -62,10 +72,12 @@ async function getUploadUrl(key, contentType) {
 // filename to the human display name (see evidenceNaming.js) even though
 // the object's own key in the bucket is the plain, stable technical one.
 async function getDownloadUrl(key, downloadFilename) {
+    assertSafeObjectKey(key);
     const command = new GetObjectCommand({
         Bucket: bucketName(),
         Key: key,
-        ...(downloadFilename ? { ResponseContentDisposition: `attachment; filename="${downloadFilename}"` } : {}),
+        // el nombre pasa por safeAttachmentDisposition: sin comillas ni saltos de línea (no se puede colar otro parámetro en el encabezado)
+        ...(downloadFilename ? { ResponseContentDisposition: safeAttachmentDisposition(downloadFilename) } : {}),
     });
     return getSignedUrl(getClient(), command, { expiresIn: SIGNED_URL_TTL_SECONDS });
 }
@@ -74,6 +86,7 @@ async function getDownloadUrl(key, downloadFilename) {
 // everything going forward uploads directly from the browser via
 // getUploadUrl above, never through this function.
 async function putObject(key, body, contentType) {
+    assertSafeObjectKey(key);
     const command = new PutObjectCommand({ Bucket: bucketName(), Key: key, Body: body, ContentType: contentType });
     await getClient().send(command);
 }
@@ -82,6 +95,7 @@ async function putObject(key, body, contentType) {
 // caller deletes the DB row regardless of whether the R2 object was still
 // there to remove).
 async function deleteObject(key) {
+    assertSafeObjectKey(key);
     const command = new DeleteObjectCommand({ Bucket: bucketName(), Key: key });
     await getClient().send(command);
 }
@@ -117,4 +131,4 @@ async function deleteKeys(keys) {
     return requested;
 }
 
-module.exports = { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured, listKeys, deleteKeys };
+module.exports = { assertSafeObjectKey, getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured, listKeys, deleteKeys };
