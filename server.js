@@ -14802,7 +14802,13 @@ function mapSkuItemRecord(row, pendingByRecord, companyName) {
     };
 }
 
-app.get('/api/business/sku-items', requireAuth, (req, res) => {
+// Guardias de pantalla de los códigos y sus catálogos (guardiasCodigos.js, bloque S4b de «Lecturas y escrituras sin la hoja»): cada ruta de abajo que lo lleva exige la hoja de SU pantalla (Web o gemela #app).
+const GUARD_CODIGOS = require('./guardiasCodigos.js')({
+    READ_GUARDS_MODE, requireScreenOrNodeRead, userSeesAnyScreen, userSeesAnyNode, treeNode, READ_NODES,
+    grantsWithAppTwins, getUserEffectiveGrants, hrAssignmentOptions, isTupleGranted, ARTICLE_CATEGORY_TYPES,
+});
+
+app.get('/api/business/sku-items', requireAuth, GUARD_CODIGOS.altaRead, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, 'nuestros-articulos');
     const client = getClientById(req.user.clientId);
@@ -14857,7 +14863,7 @@ function maybeIssueSkuPublicToken(skuItem, clientId, forTestAccount) {
 }
 
 // Los UPC que ya existen (con su SKU) para que la ventana de carga por plantilla marque los repetidos antes de cargar.
-app.get('/api/business/sku-items/upcs', requireAuth, (req, res) => {
+app.get('/api/business/sku-items/upcs', requireAuth, GUARD_CODIGOS.altaRead, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
     res.json({ upcs: listSkuItemUpcs(req.user.clientId, req.user.isTestAccount).map((r) => [r.upc, padSku(r.record_number, r.sku_code)]) });
@@ -14877,7 +14883,7 @@ function skuUniqueDescriptionOwner(clientId, isTest, text, exceptId = 0) {
     const hit = listSkuUniqueDescriptions(clientId, isTest).find((r) => r.id !== exceptId && SkuTemplate.descKey(r.unique_description) === key);
     return hit ? padSku(hit.record_number, hit.sku_code) : null;
 }
-app.get('/api/business/sku-items/description-taken', requireAuth, (req, res) => {
+app.get('/api/business/sku-items/description-taken', requireAuth, GUARD_CODIGOS.altaRead, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     res.set('Cache-Control', 'no-store');
     res.json({ sku: skuUniqueDescriptionOwner(req.user.clientId, req.user.isTestAccount, String(req.query.text || ''), Number(req.query.except) || 0) });
@@ -14903,7 +14909,7 @@ function skuTemplateClassifications(clientId, isTest) {
     return { all: all.filter((r) => r.status === 'active').map((r) => r.name), byCategory, names: new Map(all.map((r) => [r.id, r.name])) };
 }
 // Lo que necesita la ventana para revisar cada fila sin preguntar al servidor: los códigos que ya existen (con sus datos actuales) y las clasificaciones.
-app.get('/api/business/sku-items/template-context', requireAuth, (req, res) => {
+app.get('/api/business/sku-items/template-context', requireAuth, GUARD_CODIGOS.altaRead, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const cls = skuTemplateClassifications(clientId, isTestAccount);
@@ -15161,7 +15167,7 @@ function validateSkuStackingPatch(patch) {
     return '';
 }
 
-app.patch('/api/business/sku-items/:id', requireAuth, requireCostCenter, (req, res) => {
+app.patch('/api/business/sku-items/:id', requireAuth, GUARD_CODIGOS.altaWrite, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getSkuItemById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Sku item not found.' });
@@ -21621,7 +21627,7 @@ function mapArticleCategoryRecord(row, pendingByRecord, companyName, ctx = null)
     };
 }
 
-app.get('/api/business/article-categories/:categoryType', requireAuth, (req, res) => {
+app.get('/api/business/article-categories/:categoryType', requireAuth, GUARD_CODIGOS.categoryRead, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const config = articleCategoryTypeConfig(req.params.categoryType);
     if (!config) return res.status(404).json({ message: 'Unknown category type.' });
@@ -21633,7 +21639,7 @@ app.get('/api/business/article-categories/:categoryType', requireAuth, (req, res
     });
 });
 
-app.post('/api/business/article-categories/:categoryType', requireAuth, requireCostCenterForWarehouses, (req, res) => {
+app.post('/api/business/article-categories/:categoryType', requireAuth, GUARD_CODIGOS.categoryWrite, requireCostCenterForWarehouses, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const config = articleCategoryTypeConfig(req.params.categoryType);
     if (!config) return res.status(404).json({ message: 'Unknown category type.' });
@@ -21661,7 +21667,7 @@ app.post('/api/business/article-categories/:categoryType', requireAuth, requireC
     res.status(201).json({ category: mapArticleCategoryRecord(category, null, client?.company_name, categoryContext(req, req.params.categoryType)) });
 });
 
-app.patch('/api/business/article-categories/:categoryType/:id', requireAuth, requireCostCenterForWarehouses, (req, res) => {
+app.patch('/api/business/article-categories/:categoryType/:id', requireAuth, GUARD_CODIGOS.categoryWrite, requireCostCenterForWarehouses, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const config = articleCategoryTypeConfig(req.params.categoryType);
     if (!config) return res.status(404).json({ message: 'Unknown category type.' });
@@ -21691,7 +21697,7 @@ app.patch('/api/business/article-categories/:categoryType/:id', requireAuth, req
     res.json({ category: mapArticleCategoryRecord(category, null, client?.company_name, categoryContext(req, req.params.categoryType)), pendingFields, rejectedFields, conflictFields });
 });
 
-app.delete('/api/business/article-categories/:categoryType/:id', requireAuth, requireCostCenterForWarehouses, (req, res) => {
+app.delete('/api/business/article-categories/:categoryType/:id', requireAuth, GUARD_CODIGOS.categoryWrite, requireCostCenterForWarehouses, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const config = articleCategoryTypeConfig(req.params.categoryType);
     if (!config) return res.status(404).json({ message: 'Unknown category type.' });
@@ -21789,7 +21795,7 @@ app.delete('/api/business/article-categories/:categoryType/:id', requireAuth, re
 // ACTIVE names in one request instead of 7 separate ones -- see
 // listActiveArticleCategoryNames (db.js) for why Inactivo values are
 // excluded here without affecting an artículo that already has one.
-app.get('/api/business/article-categories-active', requireAuth, (req, res) => {
+app.get('/api/business/article-categories-active', requireAuth, GUARD_CODIGOS.categoriesActive, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const options = {};
     Object.keys(ARTICLE_CATEGORY_TYPES).forEach((categoryType) => {
@@ -22076,7 +22082,7 @@ function codeRelationPatchOutcome(grants, existing, key) {
     return level === 'editar' ? 'pending' : 'reject';
 }
 
-app.get('/api/business/code-relations', requireAuth, (req, res) => {
+app.get('/api/business/code-relations', requireAuth, GUARD_CODIGOS.relacionCodigo, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const pendingByRecord = getPendingColumnsByRecord(req.user.clientId, CODE_RELATION_TABLE_KEY);
     const client = getClientById(req.user.clientId);
@@ -22127,7 +22133,7 @@ app.get('/api/business/locators', requireAuth, (req, res) => {
     res.json({ centers, locators, truncated, max: LOCATOR_ROWS_MAX });
 });
 
-app.get('/api/business/code-relations/options', requireAuth, (req, res) => {
+app.get('/api/business/code-relations/options', requireAuth, GUARD_CODIGOS.relacionCodigo, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const ctx = codeRelationContext(req);
@@ -22158,7 +22164,7 @@ app.get('/api/business/code-relations/options', requireAuth, (req, res) => {
 });
 
 // Buscador del campo Código: por SKU (con o sin ceros), UPC o descripción.
-app.get('/api/business/code-relations/skus', requireAuth, (req, res) => {
+app.get('/api/business/code-relations/skus', requireAuth, GUARD_CODIGOS.codigosBuscador, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const term = String(req.query.q || '').slice(0, 80);
     // all=1 (la App): hasta 5000 códigos, ligeros, para buscar y escanear sin señal.
@@ -22323,7 +22329,7 @@ app.post('/api/business/code-relations/import', requireAuth, requireCostCenter, 
     res.json({ created, updated, failed });
 });
 
-app.patch('/api/business/code-relations/:id', requireAuth, requireCostCenter, (req, res) => {
+app.patch('/api/business/code-relations/:id', requireAuth, GUARD_CODIGOS.relacionCodigo, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getCodeRelationById(req.params.id, clientId, isTestAccount);
@@ -22353,7 +22359,7 @@ app.patch('/api/business/code-relations/:id', requireAuth, requireCostCenter, (r
     res.json({ relation: mapCodeRelation(row, null, client?.company_name, ctx), pendingFields, rejectedFields, conflictFields });
 });
 
-app.delete('/api/business/code-relations/:id', requireAuth, requireCostCenter, (req, res) => {
+app.delete('/api/business/code-relations/:id', requireAuth, GUARD_CODIGOS.relacionCodigo, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const existing = getCodeRelationById(req.params.id, req.user.clientId, req.user.isTestAccount);
     if (!existing) return res.status(404).json({ message: 'Relation not found.' });
@@ -22617,7 +22623,7 @@ function habLogChange(req, skuRow, options, added, removed) {
     removed.forEach((r) => logTableChange({ clientId: req.user.clientId, tableKey: HAB_TABLE_KEY, recordId: skuRow.id, recordLabel: sku, action: 'update', fieldKey: 'main.colHabHabilitado', oldValue: habLabel(r, options), newValue: '', changedBy }));
     added.forEach((r) => logTableChange({ clientId: req.user.clientId, tableKey: HAB_TABLE_KEY, recordId: skuRow.id, recordLabel: sku, action: 'update', fieldKey: 'main.colHabHabilitado', oldValue: '', newValue: habLabel(r, options), changedBy }));
 }
-app.get('/api/business/sku-enablements', requireAuth, (req, res) => {
+app.get('/api/business/sku-enablements', requireAuth, GUARD_CODIGOS.habilitacion, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -23008,7 +23014,7 @@ app.post('/api/business/sku-requests/:id/create-code', requireAuth, requireCostC
     res.json({ request: mapSkuRequestFor(req, updated, listSkuRequestEvents([r.id]).get(r.id) || [], true), sku });
 });
 
-app.get('/api/business/sku-distribution', requireAuth, (req, res) => {
+app.get('/api/business/sku-distribution', requireAuth, GUARD_CODIGOS.distribucionRead, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -23159,7 +23165,7 @@ app.post('/api/business/sku-distribution', requireAuth, requireCostCenter, (req,
     res.status(201).json({ row: mapped });
 });
 
-app.patch('/api/business/sku-distribution/:id', requireAuth, requireCostCenter, (req, res) => {
+app.patch('/api/business/sku-distribution/:id', requireAuth, GUARD_CODIGOS.distribucionWrite, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getSkuDistributionById(req.params.id, clientId, isTestAccount);
@@ -23186,7 +23192,7 @@ app.patch('/api/business/sku-distribution/:id', requireAuth, requireCostCenter, 
     res.json({ row: mapped, pendingFields, rejectedFields, conflictFields });
 });
 
-app.delete('/api/business/sku-distribution/:id', requireAuth, requireCostCenter, (req, res) => {
+app.delete('/api/business/sku-distribution/:id', requireAuth, GUARD_CODIGOS.distribucionWrite, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getSkuDistributionById(req.params.id, clientId, isTestAccount);
@@ -23245,7 +23251,7 @@ function tryCreateShipRelation(req, ctx, { skuItemId, placeId, costCenterId }) {
     return { row };
 }
 const intOf = (v) => { const n = Number(v); return Number.isInteger(n) ? n : 0; };
-app.get('/api/business/code-ship-relations', requireAuth, (req, res) => {
+app.get('/api/business/code-ship-relations', requireAuth, GUARD_CODIGOS.relacionEnvio, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -23299,7 +23305,7 @@ app.post('/api/business/code-ship-relations/import', requireAuth, requireCostCen
     if (created.length) notifyButtonAction(req, SHIP_REL_TABLE_KEY, 'create', `Plantilla: ${created.length}`);
     res.json({ created, failed });
 });
-app.delete('/api/business/code-ship-relations/:id', requireAuth, (req, res) => {
+app.delete('/api/business/code-ship-relations/:id', requireAuth, GUARD_CODIGOS.relacionEnvio, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const existing = getCodeShipRelationById(intOf(req.params.id), clientId, isTestAccount);
@@ -25758,7 +25764,7 @@ app.patch('/api/business/storage-capacity/:cc/:key', requireAuth, S4A.capacidad,
 });
 
 // Verificador Código (SKU): la ficha de un artículo (sin fotos ni Control Interno) y DÓNDE ESTÁ, que sale de Relación Código (un renglón por cada lugar). Con sesión.
-app.get('/api/business/verificador/:id', requireAuth, requireCostCenter, (req, res) => {
+app.get('/api/business/verificador/:id', requireAuth, GUARD_CODIGOS.verificador, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const item = getSkuItemById(req.params.id, clientId, isTestAccount);
@@ -25814,7 +25820,7 @@ const CATALOG_REQUEST_SOURCE_APPLIERS = {
     'nuestros-traslados': (recordId, clientId, fieldKey, value, forTestAccount) => updateTransfer(recordId, clientId, { [fieldKey]: value }, forTestAccount),
 };
 
-app.post('/api/business/catalog-requests', requireAuth, (req, res) => {
+app.post('/api/business/catalog-requests', requireAuth, GUARD_CODIGOS.catalogRequestCreate, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { categoryType, requestedName, note, sourceTableKey, sourceRecordId, sourceFieldKey } = req.body || {};
     const config = articleCategoryTypeConfig(categoryType);
