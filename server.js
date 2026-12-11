@@ -965,7 +965,7 @@ function issueCsrfCookie(res) {
 // bootstrap routes by path, the same way login/register were already exempt
 // in spirit (no session to forge yet) -- never gate the routes whose entire
 // job is to establish or tear down that session in the first place.
-const CSRF_EXEMPT_PATHS = new Set(['/api/auth/login', '/api/auth/register', '/api/auth/logout', '/api/auth/change-password', '/api/auth/2fa']);
+const CSRF_EXEMPT_PATHS = new Set(['/api/auth/login', '/api/auth/register', '/api/auth/logout', '/api/auth/change-password', '/api/auth/2fa', '/api/auth/2fa/setup', '/api/auth/2fa/enable']);
 function requireCsrf(req, res, next) {
     if (CSRF_SAFE_METHODS.has(req.method)) return next();
     if (CSRF_EXEMPT_PATHS.has(req.path)) return next();
@@ -1474,6 +1474,16 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         if (isTwoFactorLocked(user.id)) return twoFactorLocked429(res);
         return res.json({ twoFactorRequired: true, challenge: signTwoFactorChallenge(user, 'pw'), expiresIn: TWOFA_CHALLENGE_SECONDS });
     }
+    // OBLIGATORIA para las cuentas administradoras (Daniel, 2026-12-10): una cuenta administradora que todavía no la activó NO recibe sesión con solo la contraseña; se le contesta con un desafío de ACTIVACIÓN
+    // (15 minutos, sin cookie) y la pantalla de acceso le hace activarla ahí mismo (QR + primer código + códigos de recuperación, POST /api/auth/2fa/setup y /enable) antes de entrar. Un cliente viejo que no manda
+    // twoFactor: true no sabría enseñar la activación: se le dice con claridad y jamás se le deja pasar sin ella. Se apaga con TWOFA_ADMIN_ENFORCE=off (ver el bloque de 2FA más abajo).
+    if (twoFactorRequiredForRow(user)) {
+        if (!(req.body && req.body.twoFactor === true)) {
+            return res.status(403).json({ code: 'TWOFA_SETUP_UNSUPPORTED_CLIENT', message: 'Las cuentas administradoras deben activar la doble verificación y esta versión de la pantalla de acceso no puede hacerlo. Entra desde el navegador para activarla.' });
+        }
+        if (isTwoFactorLocked(user.id)) return twoFactorLocked429(res);
+        return res.json({ twoFactorSetupRequired: true, challenge: signTwoFactorChallenge(user, 'setup', TWOFA_SETUP_SECONDS), expiresIn: TWOFA_SETUP_SECONDS });
+    }
     return completeLogin(req, res, user);
 });
 
@@ -1675,14 +1685,16 @@ app.get('/api/auth/session-status', (req, res, next) => authenticateRequest(req,
 const TWOFA_CHALLENGE_SECONDS = 5 * 60;
 const TWOFA_MAX_FAILS_PER_CHALLENGE = 5;
 const twoFactorChallengeKey = () => crypto.createHmac('sha256', JWT_SECRET).update('sgn-2fa-challenge-v1').digest();
-// stage 'pw' = contraseña correcta, falta el código; 'ok' = el código ya se verificó y solo falta confirmar «continuar aquí» (sesión única).
-function signTwoFactorChallenge(user, stage) {
-    return jwt.sign({ typ: '2fa', st: stage, sub: user.id, u: user.username, jti: crypto.randomBytes(12).toString('hex') }, twoFactorChallengeKey(), { expiresIn: TWOFA_CHALLENGE_SECONDS });
+// stage 'pw' = contraseña correcta, falta el código; 'ok' = el código ya se verificó y solo falta confirmar «continuar aquí» (sesión única); 'setup' = contraseña correcta de una cuenta administradora que aún
+// NO tiene la doble verificación: solo sirve para activarla (POST /api/auth/2fa/setup y /enable), NUNCA para abrir sesión. Cada ruta pide SUS etapas: un desafío 'setup' no entra por /api/auth/2fa.
+const TWOFA_SETUP_SECONDS = 15 * 60; // activar lleva más que escribir un código: escanear el QR, confirmar y guardar los códigos de recuperación
+function signTwoFactorChallenge(user, stage, seconds = TWOFA_CHALLENGE_SECONDS) {
+    return jwt.sign({ typ: '2fa', st: stage, sub: user.id, u: user.username, jti: crypto.randomBytes(12).toString('hex') }, twoFactorChallengeKey(), { expiresIn: seconds });
 }
-function readTwoFactorChallenge(token) {
+function readTwoFactorChallenge(token, stages = ['pw', 'ok']) {
     try {
         const payload = jwt.verify(token, twoFactorChallengeKey());
-        return payload && payload.typ === '2fa' && (payload.st === 'pw' || payload.st === 'ok') && payload.jti ? payload : null;
+        return payload && payload.typ === '2fa' && stages.includes(payload.st) && payload.jti ? payload : null;
     } catch { return null; }
 }
 // Fallos de CÓDIGO por cuenta. Aparte del contador de contraseñas (loginFailuresByUsername): un inicio con la contraseña correcta lo borra, y quien ya tuviera la contraseña podría seguir probando códigos sin llegar al bloqueo.
@@ -1720,8 +1732,19 @@ const twoFactorLimiter = rateLimit({
     legacyHeaders: false,
     message: { code: 'TWOFA_LIMIT', message: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' },
 });
-// Las cuentas administradoras (administración del cliente y equipo SaaS) son a las que se les OFRECE con insistencia; cualquiera puede activarla.
+// Las cuentas administradoras (administración del cliente y equipo SaaS) tienen la doble verificación OBLIGATORIA (Daniel, 2026-12-10); cualquier otra cuenta puede activarla si quiere.
+// «Administradora» = rol admin, administración del cliente o superadministrador de SaaS (las cuentas de prueba también: una cuenta de prueba con poder de administrar es una puerta como cualquiera).
 const isAdminAccountForTwoFactor = (u) => !!(u && (u.isClientAdmin || u.role === 'admin' || u.isSaasSuperAdmin));
+// El mismo criterio sobre la fila de la base (users: role, is_client_admin, is_saas_super_admin).
+const isAdminRowForTwoFactor = (row) => !!(row && (row.role === 'admin' || row.is_client_admin || row.is_saas_super_admin));
+// TWOFA_ADMIN_ENFORCE: «on» = obligatoria, «off» = voluntaria (salvavidas por si alguien se queda fuera: se pone en las variables de Railway y se reinicia). Sin la variable: obligatoria en PRODUCCIÓN
+// y voluntaria en desarrollo y pruebas (los scripts de prueba entran con cuentas administradoras sin teléfono).
+const TWOFA_ENFORCE_ENV = String(process.env.TWOFA_ADMIN_ENFORCE || '').trim().toLowerCase();
+const TWOFA_ADMIN_ENFORCED = TWOFA_ENFORCE_ENV === 'on' ? true : TWOFA_ENFORCE_ENV === 'off' ? false : IS_PROD;
+// ¿A esta cuenta (fila de la base) se le exige activarla y todavía no la tiene?
+const twoFactorRequiredForRow = (row) => TWOFA_ADMIN_ENFORCED && isAdminRowForTwoFactor(row) && !userTotp.isEnabled(row.id);
+// ¿Esta cuenta (de la sesión) NO puede desactivarla porque es obligatoria?
+const twoFactorMandatoryFor = (u) => TWOFA_ADMIN_ENFORCED && isAdminAccountForTwoFactor(u);
 const twoFactorEvent = (req, userId, event) => {
     const kind = sessionKindOf(req);
     const info = sessionClientInfo(req, kind);
@@ -1758,14 +1781,68 @@ app.post('/api/auth/2fa', twoFactorLimiter, (req, res) => {
         twoFactorFailsByUser.delete(user.id);
         if (useRecovery) twoFactorEvent(req, user.id, '2fa_recovery_used');
         extra = { challenge: signTwoFactorChallenge(user, 'ok'), twoFactorVerified: true };
+    } else {
+        // Desafío ya verificado ('ok': el del segundo paso o el que sale de activar la doble verificación en el acceso): si hay otra sesión abierta, el 409 devuelve el MISMO desafío (mismo vencimiento) para poder
+        // confirmar «continuar aquí» sin pedir otro código.
+        extra = { challenge: body.challenge, twoFactorVerified: true };
     }
     completeLogin(req, res, user, extra);
     if (res.statusCode === 200) state.used = true; // entró: el desafío (también el ya verificado) no se puede repetir
 });
 
+// --- Activar la doble verificación EN el inicio de sesión (obligatoria para administradoras) ---------------------------------------------------------
+// Con un desafío 'setup' (lo da /api/auth/login a una cuenta administradora que aún no la tiene, con la contraseña ya comprobada). No hay sesión todavía: el desafío es la prueba de quién es.
+//   POST /api/auth/2fa/setup   → { challenge } prepara el secreto y devuelve QR + clave a mano
+//   POST /api/auth/2fa/enable  → { challenge, code } confirma el primer código, activa, devuelve los 8 códigos de recuperación (UNA vez) y un desafío 'ok' para entrar (POST /api/auth/2fa { challenge })
+// Nunca abren sesión por sí solas.
+function readTwoFactorSetupContext(req, res) {
+    const body = req.body || {};
+    if (!isShortString(body.challenge, 1000) || !validTwoFactorFields(body)) { res.status(400).json({ code: 'FIELDS', message: 'Faltan datos.' }); return null; }
+    const expired = () => { res.status(401).json({ code: 'TWOFA_CHALLENGE', message: 'La verificación venció. Vuelve a iniciar sesión.' }); return null; };
+    const payload = readTwoFactorChallenge(body.challenge, ['setup']);
+    if (!payload) return expired();
+    const state = twoFactorStateOf(payload);
+    if (state.used || state.fails >= TWOFA_MAX_FAILS_PER_CHALLENGE) return expired();
+    if (isUsernameLocked(payload.u) || isTwoFactorLocked(payload.sub)) { twoFactorLocked429(res); return null; }
+    const user = findUserByUsername(payload.u);
+    const status = user ? getUserOperationalStatus(user.id) : '';
+    // En estos 15 minutos la cuenta pudo cambiar (desactivada, suspendida, ya activó la 2FA por otro lado, o se apagó la obligatoriedad): se vuelve a comprobar todo.
+    if (!user || user.id !== payload.sub || !user.active || status === 'inactive' || status === 'suspended' || !twoFactorRequiredForRow(user)) return expired();
+    return { body, payload, state, user };
+}
+app.post('/api/auth/2fa/setup', twoFactorLimiter, async (req, res) => {
+    const ctx = readTwoFactorSetupContext(req, res);
+    if (!ctx) return;
+    const secret = userTotp.prepare(ctx.user.id);
+    if (!secret) return res.status(401).json({ code: 'TWOFA_CHALLENGE', message: 'La verificación venció. Vuelve a iniciar sesión.' });
+    const uri = otpauthUri({ secret, account: ctx.user.username });
+    const qr = await require('qrcode').toDataURL(uri, { width: 240, margin: 1 });
+    res.set('Cache-Control', 'no-store');
+    res.json({ secret, otpauth: uri, qr });
+});
+app.post('/api/auth/2fa/enable', twoFactorLimiter, (req, res) => {
+    const ctx = readTwoFactorSetupContext(req, res);
+    if (!ctx) return;
+    const { body, state, user } = ctx;
+    if (!hasText(body.code)) return res.status(400).json({ code: 'FIELDS', message: 'Escribe el código de tu aplicación.' });
+    if (!userTotp.getPendingSecret(user.id)) return res.status(409).json({ code: 'TWOFA_NOT_PREPARED', message: 'Primero escanea el código QR.' });
+    const codes = userTotp.enable(user.id, body.code);
+    if (!codes) {
+        state.fails += 1;
+        recordTwoFactorFailure(user.id);
+        twoFactorEvent(req, user.id, '2fa_failed');
+        return res.status(400).json({ code: 'TWOFA_BAD_CODE', message: 'Ese código no es válido.', attemptsLeft: Math.max(0, TWOFA_MAX_FAILS_PER_CHALLENGE - state.fails) });
+    }
+    state.used = true; // el desafío de activación ya cumplió: no sirve otra vez
+    twoFactorFailsByUser.delete(user.id);
+    twoFactorEvent(req, user.id, '2fa_enabled');
+    res.set('Cache-Control', 'no-store');
+    res.json({ enabled: true, recoveryCodes: codes, challenge: signTwoFactorChallenge(user, 'ok', TWOFA_SETUP_SECONDS), expiresIn: TWOFA_SETUP_SECONDS });
+});
+
 app.get('/api/me/2fa', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
-    res.json({ ...userTotp.status(req.user.sub), offered: isAdminAccountForTwoFactor(req.user) });
+    res.json({ ...userTotp.status(req.user.sub), offered: isAdminAccountForTwoFactor(req.user), required: twoFactorMandatoryFor(req.user) });
 });
 app.post('/api/me/2fa/setup', requireAuth, twoFactorLimiter, async (req, res) => {
     const secret = userTotp.prepare(req.user.sub);
@@ -1787,6 +1864,8 @@ app.post('/api/me/2fa/enable', requireAuth, twoFactorLimiter, (req, res) => {
     res.json({ enabled: true, recoveryCodes: codes });
 });
 app.post('/api/me/2fa/disable', requireAuth, twoFactorLimiter, async (req, res) => {
+    // Obligatoria para las cuentas administradoras: no se puede apagar (para quedarse sin ella tendría que apagarse TWOFA_ADMIN_ENFORCE en Railway). Se contesta antes de mirar contraseña o código.
+    if (twoFactorMandatoryFor(req.user)) return res.status(403).json({ code: 'TWOFA_REQUIRED', message: 'La doble verificación es obligatoria para las cuentas administradoras.' });
     const body = req.body || {};
     if (!isShortString(body.password, AUTH_PASSWORD_MAX) || !hasText(body.password) || !validTwoFactorFields(body) || (!hasText(body.code) && !hasText(body.recoveryCode))) {
         return res.status(400).json({ code: 'FIELDS', message: 'Escribe tu contraseña y un código.' });
@@ -1813,6 +1892,56 @@ app.post('/api/me/2fa/disable', requireAuth, twoFactorLimiter, async (req, res) 
     twoFactorEvent(req, req.user.sub, '2fa_disabled');
     res.json({ enabled: false });
 });
+// Códigos de recuperación NUEVOS (los 8 anteriores dejan de valer). Una cuenta administradora ya no puede desactivar y volver a activar para recibir más, así que esta es su forma de renovarlos. Pide lo mismo que
+// desactivar: la contraseña y un código (de la aplicación o de recuperación). Los códigos nuevos se ven UNA vez.
+app.post('/api/me/2fa/recovery-codes', requireAuth, twoFactorLimiter, async (req, res) => {
+    const body = req.body || {};
+    if (!isShortString(body.password, AUTH_PASSWORD_MAX) || !hasText(body.password) || !validTwoFactorFields(body) || (!hasText(body.code) && !hasText(body.recoveryCode))) {
+        return res.status(400).json({ code: 'FIELDS', message: 'Escribe tu contraseña y un código.' });
+    }
+    if (!userTotp.isEnabled(req.user.sub)) return res.status(409).json({ code: 'TWOFA_NOT_ENABLED', message: 'La doble verificación no está activada.' });
+    if (isUsernameLocked(req.user.username) || isTwoFactorLocked(req.user.sub)) return twoFactorLocked429(res);
+    const row = findUserByUsername(req.user.username);
+    const dummyHash = '00000000000000000000000000000000:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000';
+    const passwordMatches = await verifyPassword(body.password, row?.password_hash || dummyHash);
+    if (!row || row.id !== req.user.sub || !passwordMatches) {
+        recordLoginFailure(req.user.username);
+        return res.status(401).json({ code: 'BAD_CREDENTIALS', message: 'La contraseña no es correcta.' });
+    }
+    const useRecovery = !hasText(body.code) && hasText(body.recoveryCode);
+    const ok = useRecovery ? userTotp.useRecoveryCode(req.user.sub, body.recoveryCode) : userTotp.verifyCode(req.user.sub, body.code);
+    if (!ok) {
+        recordTwoFactorFailure(req.user.sub);
+        twoFactorEvent(req, req.user.sub, '2fa_failed');
+        return res.status(401).json({ code: 'TWOFA_BAD_CODE', message: 'Ese código no es válido.' });
+    }
+    twoFactorFailsByUser.delete(req.user.sub);
+    const codes = userTotp.regenerateRecovery(req.user.sub);
+    if (!codes) return res.status(409).json({ code: 'TWOFA_NOT_ENABLED', message: 'La doble verificación no está activada.' });
+    twoFactorEvent(req, req.user.sub, '2fa_codes_renewed');
+    res.set('Cache-Control', 'no-store');
+    res.json({ recoveryCodes: codes });
+});
+
+// Al arrancar: cómo quedó la obligatoriedad y el SALVAVIDAS TWOFA_RESET_USERS (ver abajo). Solo lo puede usar quien tiene acceso a las variables de Railway.
+(function twoFactorBootNotes() {
+    console.log(`[2FA] Obligatoria para cuentas administradoras: ${TWOFA_ADMIN_ENFORCED ? 'SÍ' : 'no'} (${TWOFA_ENFORCE_ENV === 'on' || TWOFA_ENFORCE_ENV === 'off' ? `TWOFA_ADMIN_ENFORCE=${TWOFA_ENFORCE_ENV}` : IS_PROD ? 'producción' : 'no es producción'}).`);
+    // TWOFA_RESET_USERS=usuario1,usuario2: quita la doble verificación de esas cuentas al arrancar (se perdió el teléfono y los códigos de recuperación). Al entrar tendrán que activarla de nuevo. La variable se
+    // quita después: mientras siga puesta, cada reinicio vuelve a quitarla.
+    const names = String(process.env.TWOFA_RESET_USERS || '').split(',').map((name) => name.trim()).filter(Boolean);
+    for (const name of names.slice(0, 20)) {
+        try {
+            const row = findUserByUsername(name);
+            if (!row) { console.warn(`[2FA] TWOFA_RESET_USERS: no existe la cuenta «${name}».`); continue; }
+            if (!userTotp.isEnabled(row.id)) { console.warn(`[2FA] TWOFA_RESET_USERS: «${name}» no tenía la doble verificación activada; no se cambia nada. Quita la variable cuando ya no la necesites.`); continue; }
+            userTotp.disable(row.id);
+            userSessions.recordEvent({ userId: row.id, kind: '', event: '2fa_reset', now: Math.floor(Date.now() / 1000) });
+            console.warn(`[SEGURIDAD] [2FA] Se quitó la doble verificación de «${name}» (TWOFA_RESET_USERS). Tendrá que activarla de nuevo al iniciar sesión. QUITA la variable TWOFA_RESET_USERS de Railway: mientras siga puesta, cada reinicio vuelve a quitarla.`);
+        } catch (err) {
+            console.error(`[2FA] TWOFA_RESET_USERS: no se pudo restablecer «${name}»:`, err && err.message);
+        }
+    }
+})();
 
 // --- «Mis sesiones» (Daniel, 2026-12-10) ---------------------------------------------------------------------------------------------------------------
 // Las sesiones abiertas de la PROPIA cuenta (una en la Web y una en la App como mucho, ver userSessionsDb.js) y los últimos 10 movimientos de seguridad. Solo la cuenta de quien pregunta (el id sale de su sesión).

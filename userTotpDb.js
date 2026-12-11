@@ -190,6 +190,23 @@ function createUserTotp(db) {
         return db.prepare('UPDATE user_totp_recovery SET used_at = ? WHERE id = ? AND used_at = 0').run(now, hit).changes > 0;
     }
 
+    // Códigos de recuperación NUEVOS para una cuenta con la 2FA activa: los anteriores dejan de valer. Devuelve los 8 códigos en claro (se enseñan UNA vez) o null si la 2FA no está activa.
+    function regenerateRecovery(userId) {
+        const row = getRow(userId);
+        if (!row || row.enabled_at <= 0) return null;
+        const codes = [];
+        db.transaction(() => {
+            db.prepare('DELETE FROM user_totp_recovery WHERE user_id = ?').run(userId);
+            for (let i = 0; i < RECOVERY_COUNT; i += 1) {
+                const plain = generateRecoveryCode();
+                const salt = crypto.randomBytes(8).toString('hex');
+                db.prepare('INSERT INTO user_totp_recovery (user_id, salt, code_hash) VALUES (?, ?, ?)').run(userId, salt, hashRecoveryCode(plain, salt));
+                codes.push(plain);
+            }
+        })();
+        return codes;
+    }
+
     function disable(userId) {
         db.transaction(() => {
             db.prepare('DELETE FROM user_totp WHERE user_id = ?').run(userId);
@@ -207,7 +224,7 @@ function createUserTotp(db) {
         console.error('[user-totp] No se pudo limpiar al arrancar:', err && err.message);
     }
 
-    return { isEnabled, status, prepare, enable, verifyCode, useRecoveryCode, disable, getPendingSecret, recoveryRemaining };
+    return { isEnabled, status, prepare, enable, verifyCode, useRecoveryCode, regenerateRecovery, disable, getPendingSecret, recoveryRemaining };
 }
 
 module.exports = createUserTotp;

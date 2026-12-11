@@ -309,6 +309,8 @@ function waitForCapacitor(timeoutMs = 800, intervalMs = 50) {
                     showPwError(t('login.operationalSuspended', 'Your account is temporarily suspended.'));
                 } else if (body.code === 'TWOFA_UNSUPPORTED_CLIENT') {
                     showPwError(t('main.twofaUnsupported', 'This account has two-step verification and this version of the app cannot ask for the code. Update the app or sign in from a browser.'));
+                } else if (body.code === 'TWOFA_SETUP_UNSUPPORTED_CLIENT') {
+                    showPwError(t('main.twofaSetupUnsupported', 'Administrator accounts must turn on two-step verification and this version of the sign-in screen cannot do it. Sign in from a browser to turn it on.'));
                 } else if (res.status === 401) {
                     showPwError(t('login.invalidCredentials', 'Incorrect username or password.'));
                 } else if (res.status === 409) {

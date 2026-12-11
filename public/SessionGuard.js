@@ -334,6 +334,59 @@
         });
     }
 
+    // --- Doble verificación OBLIGATORIA para administradoras (2026-12-10): activarla en el propio inicio de sesión ----------------------------------------------
+    // El servidor contesta 200 { twoFactorSetupRequired, challenge } (contraseña correcta, cuenta administradora sin la doble verificación, todavía sin sesión). Aquí se carga AccountSecurity.js (que dibuja la
+    // activación: QR, primer código y códigos de recuperación) y, cuando termina, se entra con el desafío ya verificado que devuelve el servidor (con el aviso de «otra sesión abierta» de siempre).
+    function loadAccountSecurity() {
+        if (window.SgnAccountSecurity && window.SgnAccountSecurity.enrollAtLogin) return Promise.resolve(true);
+        return new Promise((resolve) => {
+            const script = document.createElement('script');
+            script.src = `${SCRIPT_BASE}AccountSecurity.js`;
+            script.onload = () => resolve(!!(window.SgnAccountSecurity && window.SgnAccountSecurity.enrollAtLogin));
+            script.onerror = () => resolve(false);
+            document.head.appendChild(script);
+        });
+    }
+    function notice(messageKey) {
+        return new Promise((resolve) => {
+            let shade;
+            const finish = () => { shade.remove(); resolve(); };
+            shade = showDialog((dlg) => {
+                dlg.appendChild(el('div', 'sgn-sess-ic', '!'));
+                dlg.appendChild(el('h4', null, tr('twofaSetupTitle')));
+                const err = el('p', 'sgn-sess-err', tr(messageKey)); err.setAttribute('role', 'alert');
+                dlg.appendChild(err);
+                const btns = el('div', 'sgn-sess-btns');
+                btns.appendChild(button(tr('twofaClose'), 'pri', finish));
+                dlg.appendChild(btns);
+            }, { onEscape: finish });
+        });
+    }
+    // Entra con un desafío ya verificado ('ok'). Devuelve la Response de /api/auth/2fa (la misma forma que /api/auth/login) o null si la persona no continuó.
+    async function finishVerified(url2fa, challenge, credentials) {
+        const post = (body) => window.fetch(url2fa, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ sessionPrompt: true, ...body }),
+        });
+        let res;
+        try { res = await post({ challenge }); } catch { return null; }
+        if (res.ok) return res;
+        const body = await res.clone().json().catch(() => null) || {};
+        if (res.status === 409 && body.code === 'SESSION_EXISTS' && body.challenge) {
+            const choice = await confirmReplace({ other: body.other, credentials });
+            if (choice !== 'continue') return null;
+            try { return await post({ challenge: body.challenge, replaceSession: true }); } catch { return null; }
+        }
+        return res;
+    }
+    async function twoFactorSetupStep(url2fa, challenge, credentials) {
+        dict = await loadDict();
+        if (!(await loadAccountSecurity())) { await notice('twofaSetupLoadFailed'); return null; }
+        const verified = await window.SgnAccountSecurity.enrollAtLogin({ challenge });
+        if (!verified) return null;
+        return finishVerified(url2fa, verified, credentials);
+    }
+
     // El inicio de sesión con el aviso incluido. url = la de /auth/login ya resuelta (apiUrl / API_BASE); devuelve la Response final o null si la persona no continuó.
     async function login(url, payload) {
         const send = (replaceSession) => window.fetch(url, {
@@ -345,6 +398,7 @@
         if (res.status === 200) {
             const data = await res.clone().json().catch(() => null);
             if (data && data.twoFactorRequired && data.challenge) return twoFactorStep(url.replace(/\/login(?=[?#]|$)/, '/2fa'), data.challenge, { username: payload.username, password: payload.password });
+            if (data && data.twoFactorSetupRequired && data.challenge) return twoFactorSetupStep(url.replace(/\/login(?=[?#]|$)/, '/2fa'), data.challenge, { username: payload.username, password: payload.password });
             return res;
         }
         if (res.status !== 409) return res;

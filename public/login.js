@@ -223,6 +223,8 @@ loginForm?.addEventListener('submit', async (event) => {
                 showError(t('login.operationalSuspended'));
             } else if (body.code === 'TWOFA_UNSUPPORTED_CLIENT') {
                 showError(t('main.twofaUnsupported')); // la cuenta tiene doble verificación y esta pantalla no pudo cargar SessionGuard.js (que es quien pide el código)
+            } else if (body.code === 'TWOFA_SETUP_UNSUPPORTED_CLIENT') {
+                showError(t('main.twofaSetupUnsupported')); // cuenta administradora sin doble verificación (obligatoria) y esta pantalla no sabe activarla
             } else if (res.status === 401) {
                 showError(t('login.invalidCredentials'));
             } else if (res.status === 409) {

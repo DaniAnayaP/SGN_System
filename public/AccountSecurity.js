@@ -153,27 +153,44 @@
         } else {
             sec.appendChild(el('p', 'sgn-acct-muted', tr(status.offered ? 'acct2faRecommended' : 'acct2faOffText')));
         }
+        // Obligatoria para las cuentas administradoras: no se puede desactivar (el servidor tampoco lo permite); sí se pueden renovar los códigos de recuperación.
+        if (status.required) sec.appendChild(el('p', 'sgn-acct-muted', tr('acct2faRequiredText')));
         const btns = el('div', 'sgn-sess-btns');
-        const toggle = status.enabled
-            ? ui.button(tr('acct2faDisable'), '', () => renderDisable(dlg))
-            : ui.button(tr('acct2faEnable'), 'pri', () => renderEnroll(dlg));
-        withHelp(toggle, 'acct2faToggle');
-        btns.appendChild(toggle);
+        if (status.enabled) {
+            if (!status.required) btns.appendChild(withHelp(ui.button(tr('acct2faDisable'), '', () => renderDisable(dlg)), 'acct2faToggle'));
+            btns.appendChild(withHelp(ui.button(tr('acct2faRenew'), '', () => renderRenew(dlg)), 'acct2faRenew'));
+        } else {
+            btns.appendChild(withHelp(ui.button(tr('acct2faEnable'), 'pri', () => renderEnroll(dlg)), 'acct2faToggle'));
+        }
         sec.appendChild(btns);
         return sec;
     }
 
     // --- Activar: QR + primer código ------------------------------------------------------------------------------------
-    async function renderEnroll(dlg) {
+    // flow = qué hacer en cada paso. El de la sesión (por omisión) usa /api/me/2fa/* y vuelve a «Seguridad de mi cuenta»; el del inicio de sesión (obligatoria para administradoras, ver enrollAtLogin) usa
+    // /api/auth/2fa/* con el desafío de activación y, al terminar, entrega el desafío para entrar.
+    const sessionFlow = (dlg) => ({
+        titleKey: 'acctEnrollTitle',
+        introKey: '',
+        cancelKey: 'sessionCancel',
+        setup: () => api('POST', '/api/me/2fa/setup', {}),
+        enable: (code) => api('POST', '/api/me/2fa/enable', { code }),
+        back: () => renderMain(dlg),
+        done: () => renderMain(dlg, tr('acct2faEnabledNote')),
+        alreadyOn: () => renderMain(dlg),
+        expired: () => renderMain(dlg),
+    });
+    async function renderEnroll(dlg, flow = sessionFlow(dlg)) {
         dlg.textContent = '';
-        header(dlg, 'acctEnrollTitle', '🔐');
+        header(dlg, flow.titleKey, '🔐');
         dlg.appendChild(el('p', 'sgn-acct-muted', tr('acctLoading')));
         let setup;
-        try { setup = await api('POST', '/api/me/2fa/setup', {}); } catch { setup = null; }
+        try { setup = await flow.setup(); } catch { setup = null; }
         if (!dlg.isConnected) return;
-        if (!setup || !setup.ok) { renderMain(dlg); return; }
+        if (!setup || !setup.ok) { if (setup && setup.status === 401) flow.expired(); else flow.back(); return; }
         dlg.textContent = '';
-        header(dlg, 'acctEnrollTitle', '🔐');
+        header(dlg, flow.titleKey, '🔐');
+        if (flow.introKey) dlg.appendChild(el('p', null, tr(flow.introKey)));
         dlg.appendChild(el('p', null, tr('acctEnrollStep1')));
         const qr = el('img', 'sgn-acct-qr');
         qr.src = setup.data.qr; qr.alt = tr('acctEnrollQrAlt'); qr.width = 200; qr.height = 200;
@@ -189,21 +206,22 @@
             if (!code) { setError(err, tr('twofaEmpty')); input.focus(); return; }
             confirm.disabled = true; confirm.textContent = tr('twofaVerifying'); setError(err, '');
             let out;
-            try { out = await api('POST', '/api/me/2fa/enable', { code }); } catch { out = null; }
-            if (out && out.ok && Array.isArray(out.data.recoveryCodes)) { renderRecovery(dlg, out.data.recoveryCodes); return; }
+            try { out = await flow.enable(code); } catch { out = null; }
+            if (out && out.ok && Array.isArray(out.data.recoveryCodes)) { renderRecovery(dlg, out.data.recoveryCodes, flow, out.data); return; }
             confirm.disabled = false; confirm.textContent = tr('acctEnrollConfirm');
-            if (out && out.status === 409) { renderMain(dlg); return; }
+            if (out && out.status === 409) { flow.alreadyOn(); return; }
+            if (out && (out.status === 401 || (out.status === 400 && out.data.code === 'TWOFA_BAD_CODE' && out.data.attemptsLeft === 0))) { flow.expired(); return; } // el desafío venció o se gastaron sus intentos
             setError(err, !out ? tr('twofaNetwork') : out.status === 429 ? tr('twofaLocked') : out.status === 400 && out.data.code === 'TWOFA_BAD_CODE' ? tr('acctEnrollBad') : tr('twofaFailed'));
             input.select();
         });
-        btns.append(confirm, ui.button(tr('sessionCancel'), '', () => renderMain(dlg)));
+        btns.append(confirm, ui.button(tr(flow.cancelKey), '', () => flow.back()));
         dlg.appendChild(btns);
         submitOnEnter([input], confirm);
         input.focus();
     }
 
     // --- Los 8 códigos de recuperación (se ven una sola vez) -------------------------------------------------------------
-    function renderRecovery(dlg, codes) {
+    function renderRecovery(dlg, codes, flow = sessionFlow(dlg), data = null) {
         lockClose = true;
         dlg.textContent = '';
         header(dlg, 'acctRecoveryTitle', '🔑');
@@ -223,7 +241,7 @@
         check.append(box, el('span', null, tr('acctRecoverySaved')));
         dlg.appendChild(check);
         const foot = el('div', 'sgn-acct-foot');
-        const done = ui.button(tr('acctRecoveryDone'), 'pri', () => renderMain(dlg, tr('acct2faEnabledNote')));
+        const done = ui.button(tr('acctRecoveryDone'), 'pri', () => { lockClose = false; flow.done(data); });
         done.disabled = true;
         box.addEventListener('change', () => { done.disabled = !box.checked; });
         foot.appendChild(done);
@@ -257,6 +275,41 @@
         dlg.appendChild(btns);
         const toggle = el('button', 'sgn-sess-link', tr(useRecovery ? 'twofaUseApp' : 'twofaUseRecovery')); toggle.type = 'button';
         toggle.addEventListener('click', () => renderDisable(dlg, !useRecovery));
+        dlg.appendChild(toggle);
+        submitOnEnter([password, code], confirm);
+        password.focus();
+    }
+
+    // --- Códigos de recuperación NUEVOS: contraseña + código (los 8 anteriores dejan de valer) ------------------------------------
+    // Para cuentas con la doble verificación obligatoria es la única forma de renovarlos (no pueden desactivarla y volver a activarla).
+    function renderRenew(dlg, useRecovery = false) {
+        dlg.textContent = '';
+        header(dlg, 'acct2faRenewTitle', '🔑');
+        dlg.appendChild(el('p', 'sgn-acct-muted', tr(useRecovery ? 'acct2faRenewBodyRecovery' : 'acct2faRenewBody')));
+        const password = field(dlg, 'acctPasswordLabel', { type: 'password', autocomplete: 'current-password', max: 200 });
+        const code = useRecovery
+            ? field(dlg, 'twofaRecoveryLabel', { autocomplete: 'off', max: 14, placeholder: 'XXXXX-XXXXX' })
+            : field(dlg, 'twofaCodeLabel', { autocomplete: 'one-time-code', max: 7, inputMode: 'numeric', placeholder: '123456' });
+        const err = errorLine(dlg, '');
+        const btns = el('div', 'sgn-sess-btns');
+        const confirm = ui.button(tr('acct2faRenewConfirm'), 'pri', async () => {
+            if (!password.value || !code.value.trim()) { setError(err, tr('acctDisableEmpty')); return; }
+            confirm.disabled = true; confirm.textContent = tr('twofaVerifying'); setError(err, '');
+            let out;
+            try { out = await api('POST', '/api/me/2fa/recovery-codes', { password: password.value, ...(useRecovery ? { recoveryCode: code.value.trim() } : { code: code.value.trim() }) }); } catch { out = null; }
+            if (out && out.ok && Array.isArray(out.data.recoveryCodes)) {
+                renderRecovery(dlg, out.data.recoveryCodes, { done: () => renderMain(dlg, tr('acct2faRenewedNote')) });
+                return;
+            }
+            confirm.disabled = false; confirm.textContent = tr('acct2faRenewConfirm');
+            const reason = out && out.data && out.data.code;
+            setError(err, !out ? tr('twofaNetwork') : out.status === 429 ? tr('twofaLocked') : reason === 'BAD_CREDENTIALS' ? tr('acctDisableBadPassword') : reason === 'TWOFA_BAD_CODE' ? tr('twofaBad') : out.status === 409 ? tr('acctDisableNotOn') : tr('twofaFailed'));
+            if (out && out.status === 409) renderMain(dlg);
+        });
+        btns.append(confirm, ui.button(tr('acctBack'), '', () => renderMain(dlg)));
+        dlg.appendChild(btns);
+        const toggle = el('button', 'sgn-sess-link', tr(useRecovery ? 'twofaUseApp' : 'twofaUseRecovery')); toggle.type = 'button';
+        toggle.addEventListener('click', () => renderRenew(dlg, !useRecovery));
         dlg.appendChild(toggle);
         submitOnEnter([password, code], confirm);
         password.focus();
@@ -298,6 +351,7 @@
     const EVENT_KEYS = {
         login: 'acctEvLogin', replace: 'acctEvReplace', logout: 'acctEvLogout', expired_seen: 'acctEvExpired', password_revoke: 'acctEvPasswordRevoke',
         '2fa_enabled': 'acctEv2faEnabled', '2fa_disabled': 'acctEv2faDisabled', '2fa_failed': 'acctEv2faFailed', '2fa_recovery_used': 'acctEv2faRecoveryUsed', session_closed: 'acctEvSessionClosed',
+        '2fa_codes_renewed': 'acctEv2faCodesRenewed', '2fa_reset': 'acctEv2faReset',
     };
     function eventsSection(data) {
         const sec = withHelp(el('section', 'sgn-acct-sec'), 'acctEvents');
@@ -333,5 +387,45 @@
         return true;
     }
 
-    window.SgnAccountSecurity = { open };
+    // --- Activar EN el inicio de sesión (la doble verificación es obligatoria para las cuentas administradoras) ------------------------
+    // La llama SessionGuard.js cuando /api/auth/login contesta twoFactorSetupRequired con un desafío de activación (la contraseña ya se comprobó, todavía no hay sesión). Dibuja la misma activación de
+    // «Seguridad de mi cuenta» (QR, primer código y los 8 códigos de recuperación) con /api/auth/2fa/setup y /enable. Devuelve el desafío ya verificado para entrar (POST /api/auth/2fa { challenge }) o null
+    // si la persona canceló o la activación venció.
+    function renderLoginExpired(dlg, finish) {
+        lockClose = false;
+        dlg.textContent = '';
+        header(dlg, 'twofaSetupTitle', '🔐');
+        errorLine(dlg, tr('twofaExpired'));
+        const foot = el('div', 'sgn-acct-foot');
+        foot.appendChild(ui.button(tr('twofaClose'), 'pri', () => finish(null)));
+        dlg.appendChild(foot);
+    }
+    async function enrollAtLogin({ challenge }) {
+        const guard = window.SgnSession;
+        if (!guard || !guard.ui || !challenge) return null;
+        ui = guard.ui;
+        await ui.ready();
+        ensureStyle();
+        return new Promise((resolve) => {
+            let loginShade = null;
+            const finish = (value) => { lockClose = false; if (loginShade) { loginShade.remove(); loginShade = null; } resolve(value); };
+            loginShade = ui.showDialog((dlg) => {
+                dlg.classList.add('sgn-acct-dlg');
+                dlg.setAttribute('role', 'dialog');
+                renderEnroll(dlg, {
+                    titleKey: 'twofaSetupTitle',
+                    introKey: 'twofaSetupIntro',
+                    cancelKey: 'twofaSetupCancel',
+                    setup: () => api('POST', '/api/auth/2fa/setup', { challenge }),
+                    enable: (code) => api('POST', '/api/auth/2fa/enable', { challenge, code }),
+                    back: () => finish(null),
+                    done: (data) => finish(data && data.challenge ? data.challenge : null),
+                    alreadyOn: () => renderLoginExpired(dlg, finish),
+                    expired: () => renderLoginExpired(dlg, finish),
+                });
+            }, { onEscape: () => { if (!lockClose) finish(null); } });
+        });
+    }
+
+    window.SgnAccountSecurity = { open, enrollAtLogin };
 })();
