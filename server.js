@@ -40,6 +40,7 @@ const { sendMail } = require('./mailer');
 const {
     findUserByUsername,
     usernameOrEmailExists,
+    isReservedUsername,
     createUser,
     MODULE_CATALOG,
     listClients,
@@ -709,7 +710,11 @@ function changedByLabel(req) {
 const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
+// Red de seguridad contra errores (revisión de seguridad 2026-12-10): un manejador async que falla ya no tumba el proceso entero. Ver errorSafety.js.
+const { installAsyncSafety, installProcessGuards, errorMiddleware } = require('./errorSafety');
+installProcessGuards();
 const app = express();
+installAsyncSafety(app);
 
 // Railway (like Heroku/most PaaS) puts the app behind a reverse proxy, which
 // sets X-Forwarded-For on every request. Without this, Express doesn't trust
@@ -1020,15 +1025,22 @@ const loginLimiter = rateLimit({
 // deploy/restart, which is fine for a throttle, not meant as a permanent ban.
 const loginFailuresByUsername = new Map(); // lowercased username -> { count, resetAt }
 const LOGIN_USERNAME_MAX_ATTEMPTS = 10;
+// Topes de largo y de tipo de lo que llega al inicio de sesión y al registro (revisión de seguridad 2026-12-10): un usuario que no era texto o de varios MB tumbaba el servidor o llenaba su memoria.
+const AUTH_USERNAME_MAX = 100;
+const AUTH_PASSWORD_MAX = 200;
+const AUTH_EMAIL_MAX = 254;
+const isShortString = (value, max) => typeof value === 'string' && value.length <= max;
+// La llave del contador de fallos: el nombre sin espacios sobrantes, en minúsculas y acotado (nunca el texto completo que mandó quien llama).
+const loginKey = (username) => String(username).trim().toLowerCase().slice(0, AUTH_USERNAME_MAX);
 const LOGIN_USERNAME_WINDOW_MS = 15 * 60 * 1000;
 function isUsernameLocked(username) {
-    const entry = loginFailuresByUsername.get(username.toLowerCase());
+    const entry = loginFailuresByUsername.get(loginKey(username));
     if (!entry) return false;
-    if (Date.now() > entry.resetAt) { loginFailuresByUsername.delete(username.toLowerCase()); return false; }
+    if (Date.now() > entry.resetAt) { loginFailuresByUsername.delete(loginKey(username)); return false; }
     return entry.count >= LOGIN_USERNAME_MAX_ATTEMPTS;
 }
 function recordLoginFailure(username) {
-    const key = username.toLowerCase();
+    const key = loginKey(username);
     const entry = loginFailuresByUsername.get(key);
     if (!entry || Date.now() > entry.resetAt) {
         loginFailuresByUsername.set(key, { count: 1, resetAt: Date.now() + LOGIN_USERNAME_WINDOW_MS });
@@ -1037,8 +1049,13 @@ function recordLoginFailure(username) {
     }
 }
 function clearLoginFailures(username) {
-    loginFailuresByUsername.delete(username.toLowerCase());
+    loginFailuresByUsername.delete(loginKey(username));
 }
+// Barrido de lo vencido: antes una entrada solo se borraba si ese mismo usuario volvía a intentar, así que los nombres inventados se quedaban en memoria para siempre.
+setInterval(() => {
+    const now = Date.now();
+    for (const [key, entry] of loginFailuresByUsername) if (now > entry.resetAt) loginFailuresByUsername.delete(key);
+}, 5 * 60 * 1000).unref();
 
 // Same finding #05: /api/auth/register had no rate limit at all -- scrypt is
 // deliberately CPU-heavy, so unlimited account creation is a mild CPU-DoS
@@ -1193,7 +1210,7 @@ function denySuperAdminTarget(req, res, targetId) {
 // --- POST /api/auth/login ----------------------------------------------------
 app.post('/api/auth/login', loginLimiter, async (req, res) => {
     const { username, password } = req.body || {};
-    if (!username || !password) {
+    if (!username || !password || !isShortString(username, AUTH_USERNAME_MAX) || !isShortString(password, AUTH_PASSWORD_MAX)) {
         return res.status(400).json({ message: 'Username and password are required.' });
     }
     if (isUsernameLocked(username)) {
@@ -1281,11 +1298,17 @@ app.get('/api/auth/csrf-token', requireAuth, (req, res) => {
 
 // --- POST /api/auth/register --------------------------------------------------
 app.post('/api/auth/register', registerLimiter, async (req, res) => {
+    // Registro público CERRADO por omisión (revisión de seguridad 2026-12-10): las cuentas las crea el administrador (de SaaS o de cada cliente). Con el registro abierto bastaba
+    // registrar «admin» para volverse superadministrador. Para reabrirlo hay que poner la variable de entorno ALLOW_PUBLIC_REGISTER=true.
+    if (process.env.ALLOW_PUBLIC_REGISTER !== 'true') {
+        return res.status(403).json({ code: 'REGISTER_CLOSED', message: 'El registro público está cerrado. Pide tu cuenta a tu administrador.' });
+    }
     const { username, email, password } = req.body || {};
-    if (!username || !email || !password || password.length < 8) {
+    if (!username || !email || !password || !isShortString(username, AUTH_USERNAME_MAX) || !isShortString(email, AUTH_EMAIL_MAX) || !isShortString(password, AUTH_PASSWORD_MAX) || !username.trim() || !email.trim() || password.length < 8) {
         return res.status(400).json({ message: 'All fields are required; password must be at least 8 characters.' });
     }
-    if (usernameOrEmailExists(username, email)) {
+    // «admin» y «admin_saas» no se pueden registrar (misma respuesta que un nombre ocupado: no se revela nada)
+    if (isReservedUsername(username) || usernameOrEmailExists(username, email)) {
         return res.status(409).json({ message: 'Username or email already taken.' });
     }
 
@@ -7008,6 +7031,9 @@ app.post('/api/admin/saas-users', requireAuth, requireAdmin, async (req, res) =>
     if (!username || !email || !name || !password || password.length < 8) {
         return res.status(400).json({ message: 'username, email, name and a password of at least 8 characters are required.' });
     }
+    if (isReservedUsername(username)) {
+        return res.status(400).json({ code: 'USERNAME_RESERVED', message: 'Ese nombre de usuario está reservado.' });
+    }
     if (usernameOrEmailExists(username, email)) {
         return res.status(409).json({ message: 'Username or email already taken.' });
     }
@@ -7048,6 +7074,11 @@ app.patch('/api/admin/saas-users/:id', requireAuth, requireAdmin, (req, res) => 
     if (username !== undefined) {
         if (typeof username !== 'string' || !username.trim()) return res.status(400).json({ message: 'username must be a non-empty string.' });
         const trimmed = username.trim();
+        // «admin» y «admin_saas» no se pueden poner como nombre nuevo (una cuenta que YA se llama así puede seguir editándose sin cambiarlo)
+        const currentSaas = getSaasUserById(targetId);
+        if (isReservedUsername(trimmed) && !(currentSaas && currentSaas.username === trimmed)) {
+            return res.status(400).json({ code: 'USERNAME_RESERVED', message: 'Ese nombre de usuario está reservado.' });
+        }
         if (isSaasUsernameTaken(trimmed, targetId)) return res.status(409).json({ message: 'Username already taken.' });
         const updated = setSaasUserUsername(targetId, trimmed, changedByLabel(req));
         if (!updated) return res.status(404).json({ message: 'SaaS account not found.' });
@@ -12484,6 +12515,11 @@ function validateExportPayload(req, res) {
     }
     if (rows.length > EXPORT_MAX_ROWS || columns.length > EXPORT_MAX_COLUMNS) {
         res.status(400).json({ message: 'Too many rows or columns to export.' });
+        return null;
+    }
+    // cada columna es un objeto y cada renglón un arreglo (con una columna vacía o un renglón suelto el PDF se caía a media descarga)
+    if (columns.some((c) => !c || typeof c !== 'object' || Array.isArray(c)) || rows.some((r) => !Array.isArray(r))) {
+        res.status(400).json({ message: 'columns and rows are not valid.' });
         return null;
     }
     return { columns, rows };
@@ -26991,6 +27027,9 @@ app.get('/api/business/notifications/autorizar/history', requireAuth, (req, res)
     res.set('Cache-Control', 'no-store');
     res.json({ items });
 });
+
+// El manejador de errores final: respuesta genérica sin pila ni detalle (ver errorSafety.js). Va DESPUÉS de todas las rutas.
+app.use(errorMiddleware);
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`SGN app listening on port ${PORT}`));

@@ -711,11 +711,8 @@ const userColumns = db.prepare('PRAGMA table_info(users)').all();
 if (!userColumns.some((c) => c.name === 'role')) {
     db.exec("ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'user'");
 }
-// The demo admin/admin account (seeded below) may have been created before
-// the ALTER TABLE above existed, in which case it got backfilled with the
-// DEFAULT 'user' like every other pre-existing row — leaving the one account
-// meant to be GEIPSA's own admin stuck without admin access. Fix it up once.
-db.prepare("UPDATE users SET role = 'admin' WHERE username = 'admin' AND role != 'admin'").run();
+// (Quitado 2026-12-10, revisión de seguridad.) Aquí se le ponía role='admin' al usuario «admin» en CADA arranque, para arreglar la cuenta demo de hace meses. Con el registro
+// público abierto bastaba registrar «admin» para volverse administrador en el siguiente despliegue. Esa cuenta ya no existe con ese nombre (hoy es admin_saas).
 if (!userColumns.some((c) => c.name === 'client_id')) {
     db.exec('ALTER TABLE users ADD COLUMN client_id INTEGER REFERENCES clients(id)');
 }
@@ -3394,9 +3391,15 @@ if (userCount === 0) {
 // is_saas_super_admin was added (both local and production already have
 // this account, since-renamed to admin_saas -- see the SaaS test username
 // block below for the same "rename already happened, just backfill a flag"
-// pattern). Matches on EITHER name in case some environment hasn't been
-// renamed yet.
-db.prepare("UPDATE users SET is_saas_super_admin = 1 WHERE username IN ('admin', 'admin_saas') AND is_saas_super_admin = 0").run();
+// pattern). Revisión de seguridad 2026-12-10: esto se repetía en CADA arranque y también ascendía a quien se llamara «admin» (con el registro público abierto,
+// cualquiera). Ahora corre UNA sola vez en la vida de la base (schema_migrations_data) y solo para admin_saas: quitarle el permiso a mano ya no se deshace solo.
+const SAAS_SUPER_BACKFILL_KEY = 'saas-super-admin-backfill-admin_saas-2026-12-10';
+if (!db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(SAAS_SUPER_BACKFILL_KEY)) {
+    db.transaction(() => {
+        db.prepare("UPDATE users SET is_saas_super_admin = 1 WHERE username = 'admin_saas' AND is_saas_super_admin = 0").run();
+        db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(SAAS_SUPER_BACKFILL_KEY);
+    })();
+}
 
 // --- One-time seed: the SaaS/GEIPSA-side "Usuario de Pruebas" ----------------
 // The client side already has one training account per client (see
@@ -3646,10 +3649,16 @@ function generateClientAbbreviation(companyName) {
     return (letters || 'CLIENTE').slice(0, 10);
 }
 
+// Los nombres de las cuentas fundadoras del SaaS (revisión de seguridad 2026-12-10): nadie puede registrarse ni ponerle a una cuenta «admin» o «admin_saas», con cualquier mayúscula y espacios.
+const RESERVED_USERNAMES = new Set(['admin', 'admin_saas']);
+function isReservedUsername(username) {
+    return typeof username === 'string' && RESERVED_USERNAMES.has(username.trim().toLowerCase());
+}
+
 function generateUniqueUsername(baseUsername) {
     let candidate = baseUsername;
     let suffix = 2;
-    while (findUserByUsername(candidate)) {
+    while (findUserByUsername(candidate) || isReservedUsername(candidate)) {
         candidate = `${baseUsername}${suffix}`;
         suffix += 1;
     }
@@ -26434,6 +26443,7 @@ module.exports = {
     MODULE_CATALOG,
     findUserByUsername,
     usernameOrEmailExists,
+    isReservedUsername,
     createUser,
     promoteToAdmin,
     listClients,

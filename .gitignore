@@ -6,3 +6,4 @@ storage/
 *.sqlite-journal
 *.sqlite-wal
 *.sqlite-shm
+.artifact-tmp/

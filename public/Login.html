@@ -160,7 +160,7 @@
             </form>
         </div>
 
-        <div class="form-box register">
+        <div class="form-box register" hidden style="display:none">
             <form id="register-form" novalidate>
                 <h1 data-i18n="login.registerHeading">Registration</h1>
 
@@ -205,8 +205,9 @@
         <div class="toggle-box">
             <div class="toggle-panel toggle-left">
                 <h1 data-i18n="login.helloWelcome">Hello, welcome!</h1>
-                <p data-i18n="login.noAccount">Don't have an account?</p>
-                <button type="button" class="btn register-btn" data-i18n="login.registerButton">Register</button>
+                <!-- El registro público está cerrado (revisión de seguridad 2026-12-10): las cuentas las crea el administrador. Para reabrirlo: ALLOW_PUBLIC_REGISTER=true en el servidor y quitar el «hidden» de este botón y del formulario de registro. -->
+                <p data-i18n="login.noAccount" hidden style="display:none">Don't have an account?</p>
+                <button type="button" class="btn register-btn" data-i18n="login.registerButton" hidden style="display:none">Register</button>
             </div>
 
             <div class="toggle-panel toggle-right">

@@ -133,7 +133,9 @@
     container.querySelectorAll('.social-icons').forEach((row) => { if (!row.querySelector('a:not(.cl-off)')) hide(row); });
 
     // Registro de usuarios nuevos: apagado de fábrica. Si el cliente lo enciende, un enlace cambia entre los dos formularios.
-    if (show.register && loginBox && registerBox) {
+    // (Revisión de seguridad 2026-12-10: el registro público está CERRADO en el servidor, así que aunque la empresa lo encienda no se muestra el enlace. Para reabrirlo: ALLOW_PUBLIC_REGISTER=true y cambiar esta variable.)
+    const publicRegisterOpen = false;
+    if (show.register && publicRegisterOpen && loginBox && registerBox) {
         const swap = (formBox, question, action, registering) => {
             const line = document.createElement('p');
             line.className = 'cl-swap';

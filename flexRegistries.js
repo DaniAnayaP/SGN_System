@@ -81,7 +81,11 @@ function suggestRole(text, rawValue, sampleValues) {
 }
 
 // El archivo a la vista antes de cargar: sus hojas, el renglón de títulos, las columnas (con su papel sugerido) y unos renglones de ejemplo. No escribe nada.
-async function inspect(buffer, { sheet } = {}) {
+// Una hoja dañada dentro del Excel rechazaba la promesa y nadie la atendía (tumbaba el servidor, revisión de seguridad 2026-12-10): ahora es un archivo no válido más.
+async function inspect(buffer, options = {}) {
+    try { return await inspectUnsafe(buffer, options); } catch { return { error: 'IMPORT_FILE' }; }
+}
+async function inspectUnsafe(buffer, { sheet } = {}) {
     const book = await manual.openWorkbook(buffer);
     if (book.error) return { error: book.error };
     const tops = new Map();

@@ -120,7 +120,12 @@ const BUILTIN_DATE_FORMATS = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28
 const isDateFormatCode = (code) => /[ymdhs]/i.test(String(code || '').replace(/"[^"]*"/g, '').replace(/\[[^\]]*\]/g, '').replace(/\\./g, '').replace(/General/gi, ''));
 const serialToDate = (serial) => new Date(Math.round((serial - 25569) * 86400000));
 
+// Un Excel dañado (una parte del zip que no se puede leer) rechazaba la promesa y, sin nadie que la atendiera, tumbaba el servidor entero (revisión de seguridad 2026-12-10):
+// ahora es un archivo no válido más.
 async function openWorkbook(buffer) {
+    try { return await openWorkbookUnsafe(buffer); } catch { return { error: 'IMPORT_FILE' }; }
+}
+async function openWorkbookUnsafe(buffer) {
     if (!Buffer.isBuffer(buffer) || !buffer.length) return { error: 'IMPORT_FILE' };
     let zip;
     try { zip = await JSZip.loadAsync(buffer); } catch { return { error: 'IMPORT_FILE' }; }
