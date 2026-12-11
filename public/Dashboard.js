@@ -3526,6 +3526,7 @@ function renderUserProfile() {
     setField('user-info-id-number', cachedUserProfile.id_number, 'main.notSet');
     renderUserPhotoBlock();
     renderUserGreetBlock();
+    renderUserSecurityBlock();
     applyWelcomeGreeting();
 }
 
@@ -3617,6 +3618,43 @@ function renderUserGreetBlock() {
     fields.append(nickLabel, nick, sexLabel, sex);
     block.replaceChildren(title, fields, preview, save, status);
     updateUserGreetPreview();
+}
+
+// El bloque «Seguridad de mi cuenta» del menú de usuario (Daniel, 2026-12-10): abre el diálogo de AccountSecurity.js (verificación en dos pasos voluntaria y «Mis sesiones»). El script se carga solo al tocar el botón.
+function openAccountSecurity() {
+    const failed = () => showToast(t('main.acctLoadError'), 'error');
+    const run = () => { Promise.resolve(window.SgnAccountSecurity && window.SgnAccountSecurity.open()).then((ok) => { if (ok === false) failed(); }).catch(failed); };
+    if (window.SgnAccountSecurity) { run(); return; }
+    const script = document.createElement('script');
+    script.src = 'AccountSecurity.js';
+    script.onload = run;
+    script.onerror = failed;
+    document.head.appendChild(script);
+}
+function renderUserSecurityBlock() {
+    const dropdown = document.getElementById('user-info-dropdown');
+    if (!dropdown || !cachedUserProfile || !currentUser) return;
+    let block = document.getElementById('user-security-block');
+    if (!block) {
+        block = document.createElement('div');
+        block.id = 'user-security-block';
+        block.className = 'user-info-group user-security-block';
+        block.setAttribute('data-help-key', 'userSecurity');
+        const greet = document.getElementById('user-greet-block');
+        if (greet && greet.parentNode === dropdown) dropdown.insertBefore(block, greet.nextSibling); else dropdown.insertBefore(block, dropdown.firstChild);
+        block.addEventListener('click', (event) => { if (event.target.closest('.user-security-open')) openAccountSecurity(); });
+    }
+    const title = document.createElement('h4');
+    title.textContent = t('main.acctTitle');
+    const hint = document.createElement('p');
+    hint.className = 'user-security-hint';
+    hint.textContent = t('main.acctBlockHint');
+    const open = document.createElement('button');
+    open.type = 'button';
+    open.className = 'btn btn-secondary user-security-open';
+    open.textContent = t('main.acctOpenBtn');
+    open.setAttribute('data-help-key', 'dash_userSecurityOpen');
+    block.replaceChildren(title, hint, open);
 }
 
 async function loadUserProfile() {

@@ -1314,6 +1314,22 @@ body.help-mode-active *{
     text-align: right;
     font-weight: 600;
 }
+/* «Seguridad de mi cuenta» (2026-12-10): abre el diálogo de AccountSecurity.js desde Datos de usuario. */
+.home-subscreen-action{
+    display: block;
+    width: 100%;
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--home-border);
+    border-radius: 0.8rem;
+    background: var(--home-surface);
+    color: var(--home-text-primary);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-align: center;
+    cursor: pointer;
+}
 
 /* Chatbot — same UI-shell scope as Dashboard.js's desktop panel (greeting +
    one canned reply, no real AI backend yet), just a full mobile screen

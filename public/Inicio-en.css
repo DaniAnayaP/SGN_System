@@ -5043,6 +5043,28 @@
         color: var(--color-text-secondary);
     }
     .user-greet-block .user-greet-status.is-error{ color: #c0392b; }
+    /* Bloque «Seguridad de mi cuenta» del menú de usuario (2026-12-10): un texto corto y el botón que abre el diálogo de AccountSecurity.js. */
+    .user-security-block .user-security-hint{
+        margin: 0;
+        font-size: 0.72rem;
+        color: var(--color-text-secondary);
+    }
+    .user-security-block .user-security-open{
+        display: inline-block;
+        width: auto;
+        height: auto;
+        margin-top: 0.5rem;
+        padding: 0.3rem 0.9rem;
+        border: 1px solid var(--color-accent);
+        border-radius: 1rem;
+        background-color: var(--color-accent);
+        color: var(--color-accent-text);
+        font-family: inherit;
+        font-size: 0.74rem;
+        font-weight: 600;
+        line-height: 1.4;
+        cursor: pointer;
+    }
     .user-photo-error{
         margin: 0.4rem 0 0;
         font-size: 0.72rem;

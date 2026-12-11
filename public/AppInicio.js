@@ -1272,6 +1272,18 @@ document.getElementById('home-menu-user-info').addEventListener('click', async (
     }
 });
 
+// «Seguridad de mi cuenta» (2026-12-10): verificación en dos pasos voluntaria y «Mis sesiones»; el módulo se carga solo al tocar el botón (en el APK viene en www por sync-web-assets.js).
+document.getElementById('home-user-security-btn').addEventListener('click', () => {
+    const failed = () => showToast(t('main.acctLoadError'));
+    const run = () => { Promise.resolve(window.SgnAccountSecurity && window.SgnAccountSecurity.open()).then((ok) => { if (ok === false) failed(); }).catch(failed); };
+    if (window.SgnAccountSecurity) { run(); return; }
+    const script = document.createElement('script');
+    script.src = 'AccountSecurity.js';
+    script.onload = run;
+    script.onerror = failed;
+    document.head.appendChild(script);
+});
+
 const businessProfileScreen = document.getElementById('home-business-profile-screen');
 document.getElementById('home-business-profile-back').addEventListener('click', () => { businessProfileScreen.hidden = true; });
 document.getElementById('home-menu-business-profile').addEventListener('click', async () => {

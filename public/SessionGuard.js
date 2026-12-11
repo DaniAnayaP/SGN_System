@@ -63,6 +63,7 @@
 .sgn-sess-field span{display:block;font-size:12.5px;font-weight:600;margin-bottom:3px;color:#2a2236}
 .sgn-sess-field input{width:100%;border:1px solid #d9c7df;border-radius:10px;padding:9px 12px;font:inherit;font-size:14px;background:#fff;color:#2a2236}
 .sgn-sess-err{margin:0 0 10px;padding:8px 10px;border-radius:9px;background:#fbe1db;color:#b3321f;font-size:13px}
+.sgn-sess-field input[inputmode=numeric],.sgn-sess-field input[autocomplete=one-time-code]{letter-spacing:.14em;font-variant-numeric:tabular-nums}
 @media (max-width:480px){.sgn-sess-dlg{padding:18px 16px 14px}.sgn-sess-btn{flex:1 1 100%;text-align:center}}
 @media (prefers-color-scheme:dark){
 .sgn-sess-shade{background:rgba(8,5,12,.7)}
@@ -256,13 +257,96 @@
         });
     }
 
+    // --- Doble verificación (2026-12-10): el segundo paso del inicio de sesión ------------------------------------------------
+    // El servidor contesta 200 { twoFactorRequired, challenge } (sin sesión todavía) cuando la cuenta activó la doble verificación. Aquí se pide el código de la aplicación (o un código de recuperación),
+    // se manda a /api/auth/2fa y, si además hay otra sesión abierta, sigue el aviso de siempre (el servidor devuelve un desafío ya verificado para confirmarlo sin pedir otro código).
+    // Devuelve la Response final de /api/auth/2fa (la misma forma que /api/auth/login) o null si la persona canceló.
+    async function twoFactorStep(url2fa, challenge, credentials) {
+        dict = await loadDict();
+        const post = (body) => window.fetch(url2fa, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
+            body: JSON.stringify({ sessionPrompt: true, ...body }),
+        });
+        return new Promise((resolve) => {
+            let shade;
+            let useRecovery = false;
+            let busy = false;
+            const finish = (value) => { shade.remove(); resolve(value); };
+            const fatal = (dlg, messageKey) => {
+                dlg.textContent = '';
+                dlg.appendChild(el('div', 'sgn-sess-ic', '!'));
+                dlg.appendChild(el('h4', null, tr('twofaTitle')));
+                const err = el('p', 'sgn-sess-err', tr(messageKey)); err.setAttribute('role', 'alert');
+                dlg.appendChild(err);
+                const btns = el('div', 'sgn-sess-btns');
+                btns.appendChild(button(tr('twofaClose'), 'pri', () => finish(null)));
+                dlg.appendChild(btns);
+                const b = dlg.querySelector('.sgn-sess-btn'); if (b) b.focus();
+            };
+            const build = (dlg, errorText) => {
+                dlg.textContent = '';
+                dlg.appendChild(el('div', 'sgn-sess-ic info', '🔐'));
+                dlg.appendChild(el('h4', null, tr('twofaTitle')));
+                dlg.appendChild(el('p', null, tr(useRecovery ? 'twofaBodyRecovery' : 'twofaBody')));
+                const label = el('label', 'sgn-sess-field');
+                label.appendChild(el('span', null, tr(useRecovery ? 'twofaRecoveryLabel' : 'twofaCodeLabel')));
+                const input = el('input');
+                input.type = 'text'; input.autocomplete = 'one-time-code'; input.autocapitalize = 'off'; input.spellcheck = false;
+                input.maxLength = useRecovery ? 14 : 7;
+                input.inputMode = useRecovery ? 'text' : 'numeric';
+                input.placeholder = useRecovery ? 'XXXXX-XXXXX' : '123456';
+                label.appendChild(input);
+                dlg.appendChild(label);
+                const err = el('p', 'sgn-sess-err', errorText || ''); err.hidden = !errorText; err.setAttribute('role', 'alert');
+                dlg.appendChild(err);
+                const btns = el('div', 'sgn-sess-btns');
+                const submit = button(tr('twofaVerify'), 'pri', async () => {
+                    const value = input.value.trim();
+                    if (!value) { err.textContent = tr('twofaEmpty'); err.hidden = false; input.focus(); return; }
+                    if (busy) return;
+                    busy = true; submit.disabled = true; submit.textContent = tr('twofaVerifying'); err.hidden = true;
+                    let res;
+                    try { res = await post({ challenge, ...(useRecovery ? { recoveryCode: value } : { code: value }) }); } catch { busy = false; build(dlg, tr('twofaNetwork')); return; }
+                    busy = false;
+                    if (res.ok) { finish(res); return; }
+                    const body = await res.clone().json().catch(() => null) || {};
+                    if (res.status === 409 && body.code === 'SESSION_EXISTS' && body.challenge) {
+                        const choice = await confirmReplace({ other: body.other, credentials });
+                        if (choice === 'continue') { try { resolve(await post({ challenge: body.challenge, replaceSession: true })); } catch { resolve(null); } } else resolve(null);
+                        return;
+                    }
+                    if (res.status === 401 && body.code === 'TWOFA_BAD_CODE') {
+                        if (body.attemptsLeft === 0) { fatal(dlg, 'twofaTooMany'); return; }
+                        build(dlg, body.attemptsLeft > 0 ? tr('twofaBadLeft', { n: body.attemptsLeft }) : tr('twofaBad'));
+                        return;
+                    }
+                    fatal(dlg, res.status === 429 || body.code === 'TWOFA_LOCKED' ? 'twofaLocked' : body.code === 'TWOFA_CHALLENGE' ? 'twofaExpired' : 'twofaFailed');
+                });
+                btns.append(submit, button(tr('sessionCancel'), '', () => finish(null)));
+                dlg.appendChild(btns);
+                const toggle = el('button', 'sgn-sess-link', tr(useRecovery ? 'twofaUseApp' : 'twofaUseRecovery')); toggle.type = 'button';
+                toggle.addEventListener('click', () => { useRecovery = !useRecovery; build(dlg); });
+                dlg.appendChild(toggle);
+                input.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); submit.click(); } });
+                input.focus();
+            };
+            shade = showDialog((dlg) => build(dlg), { onEscape: () => finish(null) });
+        });
+    }
+
     // El inicio de sesión con el aviso incluido. url = la de /auth/login ya resuelta (apiUrl / API_BASE); devuelve la Response final o null si la persona no continuó.
     async function login(url, payload) {
         const send = (replaceSession) => window.fetch(url, {
             method: 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'include',
-            body: JSON.stringify({ ...payload, sessionPrompt: true, ...(replaceSession ? { replaceSession: true } : {}) }), // sessionPrompt: esta pantalla sabe enseñar el aviso (los clientes viejos no lo mandan y el servidor los deja entrar reemplazando)
+            // sessionPrompt: esta pantalla sabe enseñar el aviso (los clientes viejos no lo mandan y el servidor los deja entrar reemplazando). twoFactor: sabe pedir el código de la doble verificación (sin él, el servidor no deja entrar a una cuenta que la tenga activa).
+            body: JSON.stringify({ ...payload, sessionPrompt: true, twoFactor: true, ...(replaceSession ? { replaceSession: true } : {}) }),
         });
         const res = await send(false);
+        if (res.status === 200) {
+            const data = await res.clone().json().catch(() => null);
+            if (data && data.twoFactorRequired && data.challenge) return twoFactorStep(url.replace(/\/login(?=[?#]|$)/, '/2fa'), data.challenge, { username: payload.username, password: payload.password });
+            return res;
+        }
         if (res.status !== 409) return res;
         const body = await res.clone().json().catch(() => null);
         if (!body || body.code !== 'SESSION_EXISTS') return res;
@@ -342,5 +426,7 @@
         return res;
     };
 
-    window.SgnSession = { login, confirmReplace, showClosed };
+    // ui: las piezas de pantalla y los textos que reutiliza AccountSecurity.js («Seguridad de mi cuenta»); ready() carga el diccionario del idioma de la pantalla.
+    const ui = { el, button, showDialog, whoCard, deviceText, whenText, agoText, apiUrl, getLang, locale, tr: (key, params) => tr(key, params), ready: async () => { dict = await loadDict(); } };
+    window.SgnSession = { login, confirmReplace, showClosed, ui };
 })();

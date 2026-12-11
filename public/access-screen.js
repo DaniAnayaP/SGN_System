@@ -307,6 +307,8 @@ function waitForCapacitor(timeoutMs = 800, intervalMs = 50) {
                     showPwError(t('login.operationalInactive', 'You cannot access the system due to a contract termination.'));
                 } else if (body.operationalStatus === 'suspended') {
                     showPwError(t('login.operationalSuspended', 'Your account is temporarily suspended.'));
+                } else if (body.code === 'TWOFA_UNSUPPORTED_CLIENT') {
+                    showPwError(t('main.twofaUnsupported', 'This account has two-step verification and this version of the app cannot ask for the code. Update the app or sign in from a browser.'));
                 } else if (res.status === 401) {
                     showPwError(t('login.invalidCredentials', 'Incorrect username or password.'));
                 } else if (res.status === 409) {

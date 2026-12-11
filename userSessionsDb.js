@@ -13,7 +13,8 @@
 const crypto = require('crypto');
 
 const SESSION_KINDS = ['web', 'app'];
-const EVENT_NAMES = ['login', 'replace', 'logout', 'expired_seen', 'password_revoke'];
+// 2fa_* = doble verificación (activada, desactivada, código malo, código de recuperación gastado); session_closed = la propia persona cerró esa sesión desde «Mis sesiones».
+const EVENT_NAMES = ['login', 'replace', 'logout', 'expired_seen', 'password_revoke', '2fa_enabled', '2fa_disabled', '2fa_failed', '2fa_recovery_used', 'session_closed'];
 // Retención del historial: renglones de más de 180 días se borran al arrancar el servidor (y, como mucho una vez al día, mientras corre), y cada cuenta
 // conserva a lo sumo los 500 más recientes: la tabla no crece sin límite.
 const EVENTS_RETENTION_DAYS = 180;

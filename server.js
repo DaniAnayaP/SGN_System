@@ -690,8 +690,9 @@ const {
     WORK_PLAN_TABLE, WORK_PLAN_LIMITS, isMainScreenStatusVisible, listWorkPlanPeople, listAccessibleWorkPlanIds, listWorkPlans, listMyWorkPlanActivities, listTeamWorkPlanActivities, listWorkPlanTemplates, createWorkPlanTemplate, renameWorkPlanTemplate, deleteWorkPlanTemplate, createWorkPlan, getWorkPlanDetail, getWorkPlanReportData, importWorkPlanItems, listTeamActivities, teamRunRecurrences, isTeamScreenGranted, getTeamActivity, teamTimeline, teamLog, teamLinkableItems, teamPlanItemInfo, setTeamWorkday, setTeamNow, setUserPhoto, getUserPhoto, getUserPhotoVer, deleteUserPhoto, TEAM_PHOTO_MAX_BYTES, createTeamActivity, teamActivityAct, updateWorkPlan, deleteWorkPlan, addWorkPlanItem, updateWorkPlanItem, moveWorkPlanItem, removeWorkPlanItem, addWorkPlanMember, updateWorkPlanMember, removeWorkPlanMember, leaveWorkPlan, getTableColumnFormats, setTableColumnFormat, MESSAGE_LIMITS, messagesAccessChecker, messagesNodesChecker, listMessagePeople, listMessagePeopleBlocked, openChat, resolveChatThread, listChats, createChatGroup, getChatGroup, listChatGroups, renameChatGroup, addChatGroupMembers, removeChatGroupMember, resolveGroupThread, listChatMentions, messagesSummary, listMessageNotices, ANNOUNCEMENT_LIMITS, announcementAudienceOptions, announcementAudienceCount, createAnnouncement, listAnnouncements, openAnnouncement, ackAnnouncement, listPublishedAnnouncements, getAnnouncementReport, remindAnnouncement, cancelAnnouncement, announcementCounts, listChannels, getChannel, channelOptions, channelPreview, createChannel, renameChannel, archiveChannel, resolveChannelThread, threadPushAudience, pushAccountOf, listAnnouncementPushItems, THREAD_LIMITS, THREAD_REACTIONS, THREAD_FILE_LIMITS, THREAD_EDIT_WINDOW_MS, listThreadComments, editThreadComment, deleteThreadComment, threadCommentHistory, addThreadComment, addThreadAttachment, getThreadAttachment, deleteThreadAttachment, setThreadReaction, markThreadRead, resolveWorkPlanThread, touchWorkPlan,
 } = require('./db');
 // Sesión única por cuenta (2026-12-10): las tablas y funciones viven en userSessionsDb.js (instancia creada en db.js); aquí solo las funciones puras del User-Agent y la dirección de red.
-const { userSessions, setUserPasswordHash } = require('./db');
+const { userSessions, userTotp, setUserPasswordHash } = require('./db');
 const { describeUserAgent, partialIp, hashIp } = require('./userSessionsDb');
+const { otpauthUri } = require('./userTotpDb'); // doble verificación (TOTP): el módulo y sus tablas viven en userTotpDb.js (instancia creada en db.js)
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
 const { GROUPS_TO_DELETE, GROUPS_TO_KEEP, MAX_BACKUP_AGE_MS, FILE_PREFIXES } = require('./systemReset');
 const { buildEvidenceStorageKey, buildEvidenceDisplayName, extFromContentType } = require('./evidenceNaming');
@@ -964,7 +965,7 @@ function issueCsrfCookie(res) {
 // bootstrap routes by path, the same way login/register were already exempt
 // in spirit (no session to forge yet) -- never gate the routes whose entire
 // job is to establish or tear down that session in the first place.
-const CSRF_EXEMPT_PATHS = new Set(['/api/auth/login', '/api/auth/register', '/api/auth/logout', '/api/auth/change-password']);
+const CSRF_EXEMPT_PATHS = new Set(['/api/auth/login', '/api/auth/register', '/api/auth/logout', '/api/auth/change-password', '/api/auth/2fa']);
 function requireCsrf(req, res, next) {
     if (CSRF_SAFE_METHODS.has(req.method)) return next();
     if (CSRF_EXEMPT_PATHS.has(req.path)) return next();
@@ -1462,6 +1463,23 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         return res.status(403).json({ message: 'This account is temporarily suspended.', operationalStatus });
     }
 
+    // --- Doble verificación (Daniel, 2026-12-10) -------------------------------------------------------------------------------------------------
+    // Si la cuenta activó la 2FA, la contraseña correcta NO abre la sesión: se contesta con un «desafío» firmado de 5 minutos (sin cookie) y el segundo paso (POST /api/auth/2fa) pide el código de la aplicación.
+    // Solo se llega aquí con la contraseña ya comprobada (no revela nada a quien no la tiene). Un cliente viejo que no manda twoFactor: true (un APK instalado antes de esta pieza) no sabría enseñar el segundo paso:
+    // se le dice con claridad, jamás se le deja pasar sin el código.
+    if (userTotp.isEnabled(user.id)) {
+        if (!(req.body && req.body.twoFactor === true)) {
+            return res.status(403).json({ code: 'TWOFA_UNSUPPORTED_CLIENT', message: 'Esta cuenta tiene la doble verificación activada y esta versión de la pantalla de acceso no la soporta. Actualiza la app o entra desde el navegador.' });
+        }
+        if (isTwoFactorLocked(user.id)) return twoFactorLocked429(res);
+        return res.json({ twoFactorRequired: true, challenge: signTwoFactorChallenge(user, 'pw'), expiresIn: TWOFA_CHALLENGE_SECONDS });
+    }
+    return completeLogin(req, res, user);
+});
+
+// La parte final del inicio de sesión (sesión única, token, cookies y respuesta), compartida por el inicio de sesión normal y por el segundo paso de la doble verificación. extraOnSessionExists: datos que se suman
+// al 409 SESSION_EXISTS (el segundo paso manda un desafío ya verificado para poder confirmar «continuar aquí» sin volver a pedir el código).
+function completeLogin(req, res, user, extraOnSessionExists = null) {
     // --- Sesión única por cuenta (Daniel, 2026-12-10) -----------------------------------------------------------------------------------------
     // Hasta aquí ya se comprobaron usuario, contraseña y que la cuenta puede entrar: el aviso «ya tienes otra sesión abierta» solo sale DESPUÉS, así que nunca ayuda a adivinar una contraseña ni a saber si una cuenta
     // existe. Si hay otra sesión viva del mismo tipo (Web o App) y la persona no confirmó (replaceSession: true, repitiendo usuario y contraseña), se responde 409 SIN cookie ni sesión nueva. Las cuentas de prueba
@@ -1483,6 +1501,7 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
                     code: 'SESSION_EXISTS',
                     message: 'Tu cuenta ya tiene una sesión abierta en otro lugar.',
                     other: userSessions.publicInfo(other),
+                    ...(extraOnSessionExists || {}),
                 });
             }
             replacedLive = !!other;
@@ -1542,7 +1561,7 @@ app.post('/api/auth/login', loginLimiter, async (req, res) => {
         user: { id: user.id, username: user.username, name: user.name, email: user.email },
         csrfToken,
     });
-});
+}
 
 // Lets an already-logged-in session (sgn_session cookie still valid) obtain
 // a CSRF token without logging in again -- covers sessions that were issued
@@ -1641,6 +1660,183 @@ app.post('/api/auth/change-password', loginLimiter, async (req, res) => {
 app.get('/api/auth/session-status', (req, res, next) => authenticateRequest(req, res, next, { passive: true }), (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ ok: true });
+});
+
+// --- Doble verificación (2FA) con código de aplicación (TOTP) — Daniel, 2026-12-10 ------------------------------------------------------------------
+// VOLUNTARIA: cada persona la activa desde «Seguridad de mi cuenta» (perfil, Web y App); se OFRECE sobre todo a las cuentas administradoras. Activa, el inicio de sesión pide además el código de 6 dígitos
+// (o uno de los 8 códigos de recuperación, de un solo uso). Todo vive en userTotpDb.js; aquí van el desafío del segundo paso y las rutas.
+//   POST /api/auth/login      → con 2FA activa y sin cookie: { twoFactorRequired: true, challenge } (más arriba)
+//   POST /api/auth/2fa        → { challenge, code | recoveryCode, sessionPrompt?, replaceSession? } completa el inicio de sesión (con la lógica de sesión única de siempre)
+//   GET  /api/me/2fa          → estado (activa sí/no, códigos de recuperación que quedan); nunca el secreto
+//   POST /api/me/2fa/setup    → prepara el secreto y devuelve QR + clave manual (la única vez que el secreto sale por la API)
+//   POST /api/me/2fa/enable   → { code } confirma el primer código y devuelve los 8 códigos de recuperación (se ven UNA vez)
+//   POST /api/me/2fa/disable  → { password, code | recoveryCode }
+// El desafío es un token firmado con una llave DERIVADA (distinta de la de las sesiones: no se puede usar como cookie de sesión), de 5 minutos, de un solo uso y con 5 intentos.
+const TWOFA_CHALLENGE_SECONDS = 5 * 60;
+const TWOFA_MAX_FAILS_PER_CHALLENGE = 5;
+const twoFactorChallengeKey = () => crypto.createHmac('sha256', JWT_SECRET).update('sgn-2fa-challenge-v1').digest();
+// stage 'pw' = contraseña correcta, falta el código; 'ok' = el código ya se verificó y solo falta confirmar «continuar aquí» (sesión única).
+function signTwoFactorChallenge(user, stage) {
+    return jwt.sign({ typ: '2fa', st: stage, sub: user.id, u: user.username, jti: crypto.randomBytes(12).toString('hex') }, twoFactorChallengeKey(), { expiresIn: TWOFA_CHALLENGE_SECONDS });
+}
+function readTwoFactorChallenge(token) {
+    try {
+        const payload = jwt.verify(token, twoFactorChallengeKey());
+        return payload && payload.typ === '2fa' && (payload.st === 'pw' || payload.st === 'ok') && payload.jti ? payload : null;
+    } catch { return null; }
+}
+// Fallos de CÓDIGO por cuenta. Aparte del contador de contraseñas (loginFailuresByUsername): un inicio con la contraseña correcta lo borra, y quien ya tuviera la contraseña podría seguir probando códigos sin llegar al bloqueo.
+// Este solo lo borra un código bueno. 10 fallos en 15 minutos bloquean los códigos de esa cuenta (también los de desactivar) hasta que pase la ventana.
+const twoFactorFailsByUser = new Map(); // userId -> { count, resetAt }
+const TWOFA_MAX_FAILS_PER_ACCOUNT = 10;
+const TWOFA_FAIL_WINDOW_MS = 15 * 60 * 1000;
+function isTwoFactorLocked(userId) {
+    const entry = twoFactorFailsByUser.get(userId);
+    if (!entry) return false;
+    if (Date.now() > entry.resetAt) { twoFactorFailsByUser.delete(userId); return false; }
+    return entry.count >= TWOFA_MAX_FAILS_PER_ACCOUNT;
+}
+function recordTwoFactorFailure(userId) {
+    const entry = twoFactorFailsByUser.get(userId);
+    if (!entry || Date.now() > entry.resetAt) twoFactorFailsByUser.set(userId, { count: 1, resetAt: Date.now() + TWOFA_FAIL_WINDOW_MS });
+    else entry.count += 1;
+}
+const twoFactorLocked429 = (res) => res.status(429).json({ code: 'TWOFA_LOCKED', message: 'Demasiados códigos incorrectos. Espera unos minutos e inténtalo de nuevo.' });
+const twoFactorState = new Map(); // jti -> { fails, used, exp }: en memoria (un reinicio olvida los intentos, pero el código en sí no se puede reusar: user_totp.last_step está en la base)
+function twoFactorStateOf(payload) {
+    let state = twoFactorState.get(payload.jti);
+    if (!state) { state = { fails: 0, used: false, exp: payload.exp }; twoFactorState.set(payload.jti, state); }
+    return state;
+}
+setInterval(() => {
+    const now = Math.floor(Date.now() / 1000);
+    for (const [key, state] of twoFactorState) if (state.exp < now) twoFactorState.delete(key);
+}, 60 * 1000).unref();
+// Aparte de loginLimiter: un inicio de sesión con 2FA son dos peticiones y no debe gastar el cupo del primero.
+const twoFactorLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { code: 'TWOFA_LIMIT', message: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.' },
+});
+// Las cuentas administradoras (administración del cliente y equipo SaaS) son a las que se les OFRECE con insistencia; cualquiera puede activarla.
+const isAdminAccountForTwoFactor = (u) => !!(u && (u.isClientAdmin || u.role === 'admin' || u.isSaasSuperAdmin));
+const twoFactorEvent = (req, userId, event) => {
+    const kind = sessionKindOf(req);
+    const info = sessionClientInfo(req, kind);
+    userSessions.recordEvent({ userId, kind, event, browser: info.browser, os: info.os, ipPartial: info.ipPartial, ipHash: info.ipHash });
+};
+const validTwoFactorFields = (body) => !!body && (body.code == null || isShortString(body.code, 20)) && (body.recoveryCode == null || isShortString(body.recoveryCode, 40));
+const hasText = (value) => typeof value === 'string' && value.trim().length > 0;
+
+app.post('/api/auth/2fa', twoFactorLimiter, (req, res) => {
+    const body = req.body || {};
+    if (!isShortString(body.challenge, 1000) || !validTwoFactorFields(body)) return res.status(400).json({ code: 'FIELDS', message: 'Faltan datos.' });
+    const expired = () => res.status(401).json({ code: 'TWOFA_CHALLENGE', message: 'La verificación venció. Vuelve a iniciar sesión.' });
+    const payload = readTwoFactorChallenge(body.challenge);
+    if (!payload) return expired();
+    const state = twoFactorStateOf(payload);
+    if (state.used || state.fails >= TWOFA_MAX_FAILS_PER_CHALLENGE) return expired();
+    if (isUsernameLocked(payload.u) || isTwoFactorLocked(payload.sub)) return twoFactorLocked429(res);
+    const user = findUserByUsername(payload.u);
+    const status = user ? getUserOperationalStatus(user.id) : '';
+    // La cuenta puede haber cambiado en estos 5 minutos (desactivada, suspendida, 2FA quitada): se vuelve a comprobar todo.
+    if (!user || user.id !== payload.sub || !user.active || status === 'inactive' || status === 'suspended' || !userTotp.isEnabled(user.id)) return expired();
+    let extra = null;
+    if (payload.st === 'pw') {
+        const useRecovery = !hasText(body.code) && hasText(body.recoveryCode);
+        if (!hasText(body.code) && !useRecovery) return res.status(400).json({ code: 'FIELDS', message: 'Escribe el código de tu aplicación.' });
+        const ok = useRecovery ? userTotp.useRecoveryCode(user.id, body.recoveryCode) : userTotp.verifyCode(user.id, body.code);
+        if (!ok) {
+            state.fails += 1;
+            recordTwoFactorFailure(user.id);
+            twoFactorEvent(req, user.id, '2fa_failed');
+            return res.status(401).json({ code: 'TWOFA_BAD_CODE', message: 'Ese código no es válido.', attemptsLeft: Math.max(0, TWOFA_MAX_FAILS_PER_CHALLENGE - state.fails) });
+        }
+        state.used = true; // el desafío con contraseña ya gastó su código: no sirve otra vez
+        twoFactorFailsByUser.delete(user.id);
+        if (useRecovery) twoFactorEvent(req, user.id, '2fa_recovery_used');
+        extra = { challenge: signTwoFactorChallenge(user, 'ok'), twoFactorVerified: true };
+    }
+    completeLogin(req, res, user, extra);
+    if (res.statusCode === 200) state.used = true; // entró: el desafío (también el ya verificado) no se puede repetir
+});
+
+app.get('/api/me/2fa', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ ...userTotp.status(req.user.sub), offered: isAdminAccountForTwoFactor(req.user) });
+});
+app.post('/api/me/2fa/setup', requireAuth, twoFactorLimiter, async (req, res) => {
+    const secret = userTotp.prepare(req.user.sub);
+    if (!secret) return res.status(409).json({ code: 'TWOFA_ALREADY', message: 'La doble verificación ya está activada.' });
+    const uri = otpauthUri({ secret, account: req.user.username });
+    const qr = await require('qrcode').toDataURL(uri, { width: 240, margin: 1 });
+    res.set('Cache-Control', 'no-store');
+    res.json({ secret, otpauth: uri, qr });
+});
+app.post('/api/me/2fa/enable', requireAuth, twoFactorLimiter, (req, res) => {
+    const body = req.body || {};
+    if (!isShortString(body.code, 20) || !hasText(body.code)) return res.status(400).json({ code: 'FIELDS', message: 'Escribe el código de tu aplicación.' });
+    if (userTotp.isEnabled(req.user.sub)) return res.status(409).json({ code: 'TWOFA_ALREADY', message: 'La doble verificación ya está activada.' });
+    if (!userTotp.getPendingSecret(req.user.sub)) return res.status(409).json({ code: 'TWOFA_NOT_PREPARED', message: 'Primero escanea el código QR.' });
+    const codes = userTotp.enable(req.user.sub, body.code);
+    if (!codes) return res.status(400).json({ code: 'TWOFA_BAD_CODE', message: 'Ese código no es válido.' });
+    twoFactorEvent(req, req.user.sub, '2fa_enabled');
+    res.set('Cache-Control', 'no-store');
+    res.json({ enabled: true, recoveryCodes: codes });
+});
+app.post('/api/me/2fa/disable', requireAuth, twoFactorLimiter, async (req, res) => {
+    const body = req.body || {};
+    if (!isShortString(body.password, AUTH_PASSWORD_MAX) || !hasText(body.password) || !validTwoFactorFields(body) || (!hasText(body.code) && !hasText(body.recoveryCode))) {
+        return res.status(400).json({ code: 'FIELDS', message: 'Escribe tu contraseña y un código.' });
+    }
+    if (!userTotp.isEnabled(req.user.sub)) return res.status(409).json({ code: 'TWOFA_NOT_ENABLED', message: 'La doble verificación no está activada.' });
+    if (isUsernameLocked(req.user.username) || isTwoFactorLocked(req.user.sub)) return twoFactorLocked429(res);
+    const row = findUserByUsername(req.user.username);
+    const dummyHash = '00000000000000000000000000000000:00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000';
+    const passwordMatches = await verifyPassword(body.password, row?.password_hash || dummyHash);
+    if (!row || row.id !== req.user.sub || !passwordMatches) {
+        recordLoginFailure(req.user.username);
+        return res.status(401).json({ code: 'BAD_CREDENTIALS', message: 'La contraseña no es correcta.' });
+    }
+    const useRecovery = !hasText(body.code) && hasText(body.recoveryCode);
+    const ok = useRecovery ? userTotp.useRecoveryCode(req.user.sub, body.recoveryCode) : userTotp.verifyCode(req.user.sub, body.code);
+    if (!ok) {
+        recordTwoFactorFailure(req.user.sub);
+        twoFactorEvent(req, req.user.sub, '2fa_failed');
+        return res.status(401).json({ code: 'TWOFA_BAD_CODE', message: 'Ese código no es válido.' });
+    }
+    twoFactorFailsByUser.delete(req.user.sub);
+    clearLoginFailures(req.user.username);
+    userTotp.disable(req.user.sub);
+    twoFactorEvent(req, req.user.sub, '2fa_disabled');
+    res.json({ enabled: false });
+});
+
+// --- «Mis sesiones» (Daniel, 2026-12-10) ---------------------------------------------------------------------------------------------------------------
+// Las sesiones abiertas de la PROPIA cuenta (una en la Web y una en la App como mucho, ver userSessionsDb.js) y los últimos 10 movimientos de seguridad. Solo la cuenta de quien pregunta (el id sale de su sesión).
+// Nunca devuelve el identificador de la sesión, la dirección de red completa ni su hash.
+app.get('/api/me/sessions', requireAuth, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const sessions = [];
+    for (const kind of userSessions.SESSION_KINDS) {
+        const row = userSessions.getLiveSession(req.user.sub, kind);
+        if (row) sessions.push({ ...userSessions.publicInfo(row), current: !!req.user.sid && row.sid === req.user.sid });
+    }
+    const events = userSessions.listUserSessionEvents(req.user.sub, 10).map((e) => ({ event: e.event, kind: e.kind, device: e.deviceLabel, ipPartial: e.ipPartial, at: new Date(e.at * 1000).toISOString() }));
+    res.json({ sessions, events, singleSession: !req.user.isTestAccount });
+});
+app.delete('/api/me/sessions/:kind', requireAuth, (req, res) => {
+    const kind = req.params.kind;
+    if (!userSessions.SESSION_KINDS.includes(kind)) return res.status(404).json({ code: 'SESSION_NOT_FOUND', message: 'Esa sesión no existe.' });
+    const row = userSessions.getLiveSession(req.user.sub, kind);
+    if (!row) return res.status(404).json({ code: 'SESSION_NOT_FOUND', message: 'Esa sesión ya no está abierta.' });
+    userSessions.endSession(req.user.sub, kind, row.sid);
+    userSessions.recordEvent({ userId: req.user.sub, kind, event: 'session_closed', sid: row.sid, browser: row.browser, os: row.os, ipPartial: row.ip_partial, ipHash: sessionClientInfo(req, sessionKindOf(req)).ipHash });
+    const current = !!req.user.sid && row.sid === req.user.sid;
+    if (current) { res.clearCookie('sgn_session'); res.clearCookie(CSRF_COOKIE); }
+    res.json({ ok: true, current });
 });
 
 // --- Example protected route --------------------------------------------------
