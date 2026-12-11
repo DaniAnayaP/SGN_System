@@ -1569,6 +1569,22 @@ db.exec(`
     );
 `);
 
+// La COLUMNA DE SITIO de un registro Centralizado (Daniel, 2026-12-11, pieza R2): cuál de sus columnas dice de qué sitio es cada renglón (y, si se quiere, cuál dice de qué centro de costos). Con ella, cada persona con «Asignación a laborar»
+// ve solo los renglones de sus sitios (y centros), igual que en un análisis Centralizado. Sin renglón aquí NO hay recorte (nada cambia): es la regla de oro de la pieza. Uno por cliente y registro (los de siempre y los agregados).
+// site_col / cc_col: la llave estable de la columna (en un registro de tabla libre, su `sid`; en uno Mensual o Diaria, el nombre de la columna de referencia: unidad, codigo…); '' = esa no está designada.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS registry_site_clip (
+        client_id    INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test_data INTEGER NOT NULL DEFAULT 0,
+        registry_key TEXT NOT NULL,
+        site_col     TEXT NOT NULL DEFAULT '',
+        cc_col       TEXT NOT NULL DEFAULT '',
+        updated_by   TEXT NOT NULL DEFAULT '',
+        updated_at   TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (client_id, is_test_data, registry_key)
+    );
+`);
+
 // MI PERSONALIZACIÓN DE DESCARGA (Daniel, 2026-11-28): cada persona guarda con nombre cómo quiere que salgan sus descargas (Excel, CSV, PDF: título, encabezado, números, líneas…; ver downloadPresets.js). Son SOLO de quien las crea y valen
 // para todas las tablas. Una de ellas (is_active) es la que sale elegida al descargar; kind = 'factory' es la fila que se crea cuando la persona elige «Como siempre» (la de fábrica) a propósito: no se renombra ni se borra y su contenido se ignora.
 // manual_registry_presets: la personalización DEL REGISTRO (la que se aplica a quien no eligió la suya); la cambia quien puede cambiar el registro.
@@ -6724,6 +6740,25 @@ function setRegistryLayout(clientId, forTestAccount, key, layout, byLabel) {
     const lane = forTestAccount ? 1 : 0;
     if (layout) db.prepare("INSERT OR REPLACE INTO manual_registry_layouts (client_id, is_test_data, registry_key, layout_json, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, datetime('now'))").run(clientId, lane, key, JSON.stringify(layout), byLabel || '');
     else db.prepare('DELETE FROM manual_registry_layouts WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').run(clientId, lane, key);
+}
+// La columna de Sitio (y de Centro de costos) de un registro: { site, cc } o null si no tiene ninguna designada (y entonces no hay recorte).
+function getRegistrySiteClip(clientId, forTestAccount, key) {
+    const row = db.prepare('SELECT site_col AS site, cc_col AS cc, updated_by AS updatedBy, updated_at AS updatedAt FROM registry_site_clip WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').get(clientId, forTestAccount ? 1 : 0, key);
+    return row && (row.site || row.cc) ? row : null;
+}
+// Las de todos los registros del cliente en una sola lectura: Map(registro → { site, cc }).
+function listRegistrySiteClips(clientId, forTestAccount) {
+    const out = new Map();
+    db.prepare('SELECT registry_key AS key, site_col AS site, cc_col AS cc FROM registry_site_clip WHERE client_id = ? AND is_test_data = ?').all(clientId, forTestAccount ? 1 : 0).forEach((r) => { if (r.site || r.cc) out.set(r.key, { site: r.site, cc: r.cc }); });
+    return out;
+}
+// Guarda la elección (site y cc en '' = quitarla). Devuelve lo que había antes (o null).
+function setRegistrySiteClip(clientId, forTestAccount, key, { site = '', cc = '' } = {}, byLabel = '') {
+    const lane = forTestAccount ? 1 : 0;
+    const before = getRegistrySiteClip(clientId, forTestAccount, key);
+    if (site || cc) db.prepare("INSERT OR REPLACE INTO registry_site_clip (client_id, is_test_data, registry_key, site_col, cc_col, updated_by, updated_at) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))").run(clientId, lane, key, String(site || ''), String(cc || ''), byLabel || '');
+    else db.prepare('DELETE FROM registry_site_clip WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').run(clientId, lane, key);
+    return before;
 }
 // ---- Mi personalización de Descarga (ver downloadPresets.js) ----
 const FACTORY_KEY = '#factory'; // un name_key que ninguna persona puede escribir (los nombres quedan solo con letras, números y espacios)
@@ -27466,9 +27501,9 @@ module.exports = {
     insertPosSales,
     getPosSaleById,
     getPosSalesLastLoad,
-    listRegistryDefs, createRegistryDef, updateRegistryDef, setRegistryArea, registryMigrationOpenFor, backfillRegistryChangeKeys, registrySharesIndex, analysisIdsUsingRegistries, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
+    listRegistryDefs, createRegistryDef, updateRegistryDef, setRegistryArea, registryMigrationOpenFor, backfillRegistryChangeKeys, registrySharesIndex, analysisIdsUsingRegistries, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistrySiteClip, listRegistrySiteClips, setRegistrySiteClip, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, analysisAreaOpenSince, closeAnalysesToPrivate, analysisLinkMap, sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, logShareEvents, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince, backfillShareAccessEvents, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
-    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryColorRules, getRegistryColorRule, countRegistryColorRules, addRegistryColorRule, updateRegistryColorRule, deleteRegistryColorRule, reorderRegistryColorRules, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
+    createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryColorRules, getRegistryColorRule, countRegistryColorRules, addRegistryColorRule, updateRegistryColorRule, deleteRegistryColorRule, reorderRegistryColorRules, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, registryRowsCached, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
     posSaleLocalTime,

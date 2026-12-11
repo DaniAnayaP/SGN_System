@@ -56,6 +56,7 @@ const TABLES = {
     manual_registry_defs: { action: WIPE, group: 'captures' },
     manual_registry_obsolete: { action: WIPE, group: 'captures' },
     manual_registry_layouts: { action: WIPE, group: 'captures' },
+    registry_site_clip: { action: WIPE, group: 'captures' }, // la columna de Sitio (y de Centro de costos) de cada registro Centralizado (R2, 2026-12-11)
     manual_registry_formats: { action: WIPE, group: 'captures' },
     manual_registry_colors: { action: WIPE, group: 'captures' }, // el color de celda, renglón y columna de Registros Información (Registros pieza 3, 2026-12-10)
     manual_registry_color_legend: { action: WIPE, group: 'captures' }, // lo que significa cada color y la paleta propia de cada persona

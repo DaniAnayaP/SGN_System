@@ -9055,6 +9055,54 @@
     "regErr_REG_AREA_BLOCKED": "Antes de cambiar el área hay que arreglar lo que depende de este registro.",
     "regErr_REG_AREA_CONFIRM": "Confirma que entiendes a quiénes les cambia lo que ven.",
     "regErr_REG_AREA_STALE": "Cambió quién ve este registro mientras lo revisabas. Revisa el aviso nuevo y confirma otra vez.",
+    "anScopeRegClipped": "Ves solo los renglones de tus sitios, según la columna de Sitio del registro de donde sale este análisis (quedan fuera {n}).",
+    "anScopeRegBlocked": "No ves renglones: la columna de Sitio del registro no está entre las columnas base de este análisis (o ya no existe). Pide a la administración que la agregue.",
+    "anScopeRegAlso": "También recortado por la columna de Sitio del registro.",
+    "regNewSiteHint": "Un registro Centralizado se recorta por sitios con su columna de Sitio: la eliges con el botón «Columna de Sitio» después de la primera carga. Sin ella lo ven todos los que tienen el permiso.",
+    "regSiteBtn": "Columna de Sitio",
+    "regSiteBtnShort": "Sitio",
+    "regSiteTitle": "Columna de Sitio de «{name}»",
+    "regSiteIntro": "Elige la columna que dice a qué sitio pertenece cada renglón. Quien tiene sitios asignados verá solo los renglones de sus sitios. La administración y quien tiene «Todos los sitios» no pierden nada; un renglón sin sitio solo lo ven la administración y quien creó el registro.",
+    "regSiteColLabel": "Columna de Sitio",
+    "regSiteColNone": "Ninguna: sin recorte por sitios",
+    "regSiteCcLabel": "Columna de Centro de costos (opcional)",
+    "regSiteCcNone": "Ninguna",
+    "regSiteLoading": "Revisando el registro…",
+    "regSitePrevRows": "El registro trae {n} renglones.",
+    "regSitePrevSite": "En «{col}»: {n} sitios distintos, {k} que el sistema reconoce.",
+    "regSitePrevBlank1": "1 renglón sin sitio: solo lo verán la administración y quien creó el registro.",
+    "regSitePrevBlankN": "{n} renglones sin sitio: solo los verán la administración y quien creó el registro.",
+    "regSitePrevUnknown": "Sitios que el sistema no reconoce: {list}. Quien tiene «Todos los sitios» los ve; quien tiene sitios elegidos, no.",
+    "regSitePrevCc": "En «{col}»: {n} centros distintos, {k} que el sistema reconoce; {b} renglones sin centro.",
+    "regSitePrevCcUnknown": "Centros que el sistema no reconoce: {list}.",
+    "regSiteWarnOpen": "Sin columna de Sitio, toda persona con la pantalla de Registros verá todos los renglones.",
+    "regSiteWarnChange": "A algunas personas les cambia lo que ven de este registro. El cambio queda en el registro de cambios.",
+    "regSiteConfirm": "Entiendo a quiénes les cambia lo que ven y quiero guardar.",
+    "regSiteSave": "Guardar",
+    "regSiteSaved": "La columna de Sitio quedó guardada.",
+    "regSiteRemoved": "Se quitó el recorte por sitios: lo ven todos con el permiso.",
+    "regSiteMissing": "Estos registros Centralizados todavía no tienen columna de Sitio y los ven todos con el permiso ({n}): {names}.",
+    "regSiteMissingNone": "Todos los registros Centralizados tienen columna de Sitio.",
+    "regSiteLoadError": "No se pudo leer la columna de Sitio. Intenta de nuevo.",
+    "regSitePill_none": "Sin recorte por sitios: lo ven todos con el permiso",
+    "regSitePill_all": "Recorte por sitio: {col}",
+    "regSitePill_clipped": "Ves solo los renglones de tus sitios · {col}",
+    "regSitePill_blocked": "La columna de Sitio ya no existe: no ves renglones hasta que la administración elija otra",
+    "regSitePill_broken": "La columna de Sitio ya no existe: quien tiene recorte no ve renglones hasta que elijas otra",
+    "regSiteUnsited1": "1 renglón sin sitio, solo lo ven la administración y quien creó el registro",
+    "regSiteUnsitedN": "{n} renglones sin sitio, solo los ven la administración y quien creó el registro",
+    "regAreaSiteTitle": "Columna de Sitio",
+    "regAreaSiteHint": "Un registro Centralizado necesita una columna de Sitio: así cada persona ve solo los renglones de sus sitios. Elige cuál. Si ninguna sirve, déjalo como Específico (sin columna de Sitio no puede ser Centralizado).",
+    "regAreaSiteNone": "Elige una columna…",
+    "regAreaSiteKeeps": "Se queda con la columna de Sitio «{col}».",
+    "regErr_REG_SITE_FORBIDDEN": "Solo la administración del cliente y quien creó el registro pueden elegir su columna de Sitio.",
+    "regErr_REG_SITE_COLUMN": "Esa columna no existe en este registro o no es de texto.",
+    "regErr_REG_SITE_SAME": "Esa ya es la columna de Sitio del registro.",
+    "regErr_REG_SITE_CONFIRM": "Confirma que entiendes a quiénes les cambia lo que ven.",
+    "regErr_REG_NOT_CENTRAL": "Solo un registro Centralizado se recorta por sitios: uno Específico lo ve quien tú elijas.",
+    "regErr_REG_SITE_COLUMN_REQUIRED": "Un registro Centralizado necesita una columna de Sitio: elige cuál, o déjalo como Específico (sin columna de Sitio no puede ser Centralizado).",
+    "regManualErr_REG_SITE_OUT": "Ese sitio no está en tu asignación: solo puedes agregar y cambiar renglones de tus sitios.",
+    "regManualErr_REG_SITE_BROKEN": "La columna de Sitio de este registro ya no existe: pide a la administración que elija otra.",
     "regShareTitle": "Compartir «{name}»",
     "regShareIntro": "Un registro Específico es tuyo: lo ves tú, los administradores y las personas y puestos que elijas aquí (siempre que tengan la pantalla de Registros en su árbol de accesos).",
     "regShareSaved": "Se guardó con quién se comparte.",
@@ -9197,6 +9245,8 @@
     "regArea": "Área",
     "regCompartirAlta": "Acceso dado",
     "regCompartirBaja": "Acceso quitado",
+    "regColumnaSitio": "Columna de Sitio",
+    "regColumnaCentro": "Columna de Centro de costos",
     "regErr_REG_FORBIDDEN": "No tienes permiso para crear ni cambiar registros.",
     "regErr_REG_STATUS": "Estado no válido.",
     "regErr_REG_BUILTIN": "Ese registro no se puede cambiar.",
@@ -22545,6 +22595,46 @@
     "regAreaGo": {
       "what": "Guarda el cambio de área. El cambio queda en el registro de cambios y en la matriz de accesos; si es hacia Centralizado, la lista de «Compartir» se borra.",
       "example": "Pasar a Específico."
+    },
+    "regSiteBtn": {
+      "what": "Elige la columna de este registro que dice a qué sitio pertenece cada renglón (y, si quieres, la del centro de costos). Quien tiene sitios asignados verá solo los renglones de sus sitios; la administración y quien tiene «Todos los sitios» no pierden nada. Lo pueden cambiar la administración y quien creó el registro; los demás lo ven con candado.",
+      "example": "Eliges la columna «Sitio»: una persona con el sitio GAE ya no ve los renglones de GAG."
+    },
+    "regSiteDialog": {
+      "what": "Aquí eliges la columna de Sitio y, si quieres, la de Centro de costos. Antes de guardar te dice cuántos renglones trae el registro, cuántos no tienen sitio y qué sitios el sistema no reconoce. Cambiarla o quitarla queda en el registro de cambios.",
+      "example": "Sitio: «Sitio»; Centro de costos: «Centro»."
+    },
+    "regSiteCol": {
+      "what": "La columna del registro que dice el sitio de cada renglón. Se compara con los códigos de sitio y con las abreviaturas de la Relación de Sitios, igual que en un análisis Centralizado.",
+      "example": "GAE, GAG, GCDCH."
+    },
+    "regSiteCc": {
+      "what": "Opcional: la columna con el centro de costos de cada renglón. Quien tiene sus centros asignados ve solo los de sus centros. Sin elegirla, el recorte es solo por sitio.",
+      "example": "CCGAE1."
+    },
+    "regSitePreview": {
+      "what": "Lo que pasaría con la columna que elegiste, sin cambiar nada: cuántos renglones trae el registro, cuántos no tienen sitio (solo los ven la administración y quien creó el registro) y qué valores el sistema no reconoce.",
+      "example": "2 renglones sin sitio; «XXXX» no se reconoce."
+    },
+    "regSiteConfirm": {
+      "what": "Marca que leíste a quiénes les cambia lo que ven. Sin marcarla no se puede guardar, y el servidor tampoco guarda sin ella.",
+      "example": "Lees el aviso y marcas la casilla."
+    },
+    "regSiteSave": {
+      "what": "Guarda la columna de Sitio. El cambio queda en el registro de cambios (antes → después). Quitarla abre el registro a todos los que tienen la pantalla de Registros.",
+      "example": "Guardar."
+    },
+    "regSitePill": {
+      "what": "Dice si este registro Centralizado se recorta por sitios y por cuál columna. Si no, lo ven todos los que tienen el permiso (los registros de antes quedan así hasta que elijas su columna de Sitio).",
+      "example": "Recorte por sitio: Sitio."
+    },
+    "regSiteUnsited": {
+      "what": "Renglones del registro cuya columna de Sitio está vacía: no se sabe de qué sitio son, así que solo los ven la administración y quien creó el registro. Llénalos para que los vea el sitio que corresponde.",
+      "example": "3 renglones sin sitio."
+    },
+    "regAreaSite": {
+      "what": "Para pasar un registro a Centralizado hace falta decir cuál columna es el Sitio de cada renglón: así cada persona ve solo lo de sus sitios. Sin columna de Sitio el registro se queda como Específico.",
+      "example": "Eliges «Sitio»."
     },
     "regNewDialog": {
       "what": "El nombre del registro y de quién es: Centralizado (de la compañía) o Específico (tuyo, privado hasta que lo compartas). No hay nada más que decidir: el tipo de datos (meses, días o columnas libres) se define al cargar cada archivo, columna por columna, con su papel, su nombre y su clasificación. Un mismo registro puede mezclar todo.",

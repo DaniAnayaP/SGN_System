@@ -9,7 +9,8 @@
 // ---------------------------------------------------------------------------
 (function () {
 const API = '/api/business/manual-registries';
-const ERRORS = ['REG_AREA_FORBIDDEN', 'REG_AREA_SAME', 'REG_AREA_CONFIRM', 'REG_AREA_STALE', 'REG_AREA', 'REG_BUILTIN', 'REG_FORBIDDEN'];
+const ERRORS = ['REG_AREA_FORBIDDEN', 'REG_AREA_SAME', 'REG_AREA_CONFIRM', 'REG_AREA_STALE', 'REG_AREA', 'REG_BUILTIN', 'REG_FORBIDDEN', 'REG_SITE_COLUMN_REQUIRED'];
+const lang = () => (localStorage.getItem('lang') === 'en' ? 'en' : 'es');
 const BLOCKS = ['REG_AREA_USED_BY_REGISTRIES', 'REG_AREA_USED_BY_ANALYSES', 'REG_AREA_LINKS_SPECIFIC', 'REG_AREA_NAME_TAKEN', 'REG_AREA_MIGRATING'];
 const t = (key, params) => Dashboard.t(key, params);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,7 +25,7 @@ function open({ registry, modal, onSaved }) {
         (async () => {
             let data;
             try {
-                const res = await fetch(`${API}/${encodeURIComponent(registry.key)}/area`, { credentials: 'include', cache: 'no-store' });
+                const res = await fetch(`${API}/${encodeURIComponent(registry.key)}/area?lang=${lang()}`, { credentials: 'include', cache: 'no-store' });
                 if (!res.ok) throw new Error('load failed');
                 data = await res.json();
             } catch (err) {
@@ -81,12 +82,22 @@ function build(root, close, registry, data, onSaved) {
     const blockedBody = () => `<section class="an-area-impact" data-help-key="regAreaBlocked" aria-label="${esc(t('main.regAreaBlockedTitle'))}"><h4 class="an-area-h">${esc(t('main.regAreaBlockedTitle'))}</h4><p class="admin-hint">${esc(t('main.regAreaBlockedHint'))}</p><div role="alert">${blockersHtml(blockers)}</div></section>`;
     const impactBody = () => `<section class="an-area-impact" data-help-key="regAreaImpact" aria-label="${esc(t('main.regAreaImpact'))}"><h4 class="an-area-h">${esc(t('main.regAreaImpact'))}</h4><div data-reg-ar-impact aria-live="polite" aria-atomic="true">${impactHtml(impact)}</div></section>
         <label class="an-area-confirm" data-help-key="regAreaConfirm"><input type="checkbox" data-reg-ar-ok><span>${esc(t('main.regAreaConfirm'))}</span></label>`;
+    // R2 (2026-12-11): un registro que pasa a Centralizado con columnas necesita su columna de Sitio (si no conserva una): sin ella no puede ser Centralizado
+    let siteChoice = '';
+    const siteNeeded = () => to === 'centralizado' && !!data.site && data.site.required === true;
+    const siteBody = () => {
+        if (to !== 'centralizado' || !data.site) return '';
+        if (!data.site.required) return data.site.keeps ? `<p class="admin-hint" data-help-key="regAreaSite"><i class="bx bx-map-pin" aria-hidden="true"></i> ${esc(t('main.regAreaSiteKeeps', { col: data.site.keeps }))}</p>` : '';
+        const opts = (data.site.options || []).map((o) => `<option value="${esc(o.key)}"${o.key === siteChoice ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+        return `<section class="an-area-impact" data-help-key="regAreaSite" aria-label="${esc(t('main.regAreaSiteTitle'))}"><h4 class="an-area-h">${esc(t('main.regAreaSiteTitle'))}</h4><p class="admin-hint">${esc(t('main.regAreaSiteHint'))}</p><select class="admin-input" data-reg-ar-site aria-label="${esc(t('main.regAreaSiteTitle'))}"><option value="">${esc(t('main.regAreaSiteNone'))}</option>${opts}</select></section>`;
+    };
     const goBtn = () => (blockers.length ? '' : `<button type="button" class="btn" data-reg-ar-go disabled data-help-key="regAreaGo">${esc(t(`main.regAreaGo_${to}`))}</button>`);
     const paint = () => {
         root.innerHTML = `<h3>${esc(t('main.regAreaTitle', { name: registry.name }))}</h3>
             <p class="admin-hint">${esc(t('main.regAreaIntro'))}</p>
             <div class="an-area-flow" role="group" aria-label="${esc(t('main.regAreaBtn'))}">${cardOf('centralizado')}<i class="bx ${from === 'centralizado' ? 'bx-right-arrow-alt' : 'bx-left-arrow-alt'} an-area-arrow" aria-hidden="true"></i>${cardOf('especifico')}</div>
             <p class="an-area-banner" role="note"><i class="bx bx-info-circle" aria-hidden="true"></i><span>${esc(t(toSpecific ? 'main.regAreaToSpecificWarn' : 'main.regAreaToCentralWarn'))}</span></p>
+            ${blockers.length ? '' : siteBody()}
             ${blockers.length ? blockedBody() : impactBody()}
             <p class="admin-error" data-reg-ar-error role="alert" hidden></p>
             <div class="admin-form-actions">${goBtn()}<button type="button" class="btn btn-secondary" data-reg-ar-close>${esc(t('main.regCancel'))}</button></div>`;
@@ -96,13 +107,16 @@ function build(root, close, registry, data, onSaved) {
         const go = $('[data-reg-ar-go]');
         const errEl = $('[data-reg-ar-error]');
         const showError = (text) => { errEl.textContent = text; errEl.hidden = !text; };
-        if (okBox && go) okBox.addEventListener('change', () => { go.disabled = !okBox.checked; });
+        const siteSel = $('[data-reg-ar-site]');
+        const refreshGo = () => { if (go) go.disabled = !(okBox && okBox.checked) || (siteNeeded() && !siteChoice); };
+        if (siteSel) siteSel.addEventListener('change', () => { siteChoice = siteSel.value; refreshGo(); });
+        if (okBox && go) okBox.addEventListener('change', refreshGo);
         if (go) {
             go.addEventListener('click', async () => {
                 if (go.disabled) return;
                 go.disabled = true; showError('');
                 try {
-                    const res = await fetch(`${API}/${encodeURIComponent(registry.key)}/area`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ area: to, confirm: true, seen: { less: impact.less.n, more: impact.more.n } }) });
+                    const res = await fetch(`${API}/${encodeURIComponent(registry.key)}/area`, { method: 'PUT', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ area: to, confirm: true, lang: lang(), ...(siteNeeded() ? { siteColumn: siteChoice } : {}), seen: { less: impact.less.n, more: impact.more.n } }) });
                     const out = await res.json().catch(() => ({}));
                     if (!res.ok) throw Object.assign(new Error('failed'), { body: out });
                     close();
@@ -113,7 +127,7 @@ function build(root, close, registry, data, onSaved) {
                     if (out.code === 'REG_AREA_BLOCKED' && Array.isArray(out.blockers)) { blockers = out.blockers; paint(); return; } // algo cambió mientras se revisaba: se muestra lo que impide
                     if (out.impact) { impact = out.impact; paint(); const e2 = root.querySelector('[data-reg-ar-error]'); e2.textContent = t(`main.regErr_${out.code}`); e2.hidden = false; return; } // el aviso cambió: hay que confirmar el nuevo
                     showError(ERRORS.includes(out.code) ? t(`main.regErr_${out.code}`) : t('admin.saveError'));
-                    go.disabled = !(okBox && okBox.checked);
+                    refreshGo();
                 }
             });
         }

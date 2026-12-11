@@ -12643,6 +12643,16 @@ td[data-via="n"]::after{ color: #8a5c04; background: color-mix(in srgb, #b57a05 
 .reg-area-centralizado{ background: color-mix(in srgb, var(--color-text-secondary) 14%, var(--color-surface)); }
 .reg-area-especifico{ background: color-mix(in srgb, var(--color-accent) 18%, var(--color-surface)); }
 .reg-area-info{ font-size: 0.78rem; color: var(--color-text-secondary); }
+/* Registros Centralizados › recorte por Sitio (2026-12-11, pieza R2): la ventana de RegColumnaSitio.js y los avisos de la barra */
+.reg-site-pill{ padding: 0.1rem 0.7rem; color: var(--color-text-primary); background: color-mix(in srgb, var(--color-accent) 10%, var(--color-surface)); }
+.reg-site-pill.is-none{ background: color-mix(in srgb, var(--color-text-secondary) 12%, var(--color-surface)); }
+.reg-site-pill.is-warn{ background: color-mix(in srgb, #b57a05 22%, var(--color-surface)); }
+.reg-site-unsited{ font-size: 0.78rem; color: var(--color-text-secondary); }
+.an-area-picks{ display: grid; gap: 0.6rem; margin: 0.6rem 0; }
+.an-area-pick{ display: grid; gap: 0.25rem; font-size: 0.86rem; font-weight: 600; }
+.an-area-pick select{ width: 100%; }
+.an-area-confirm[hidden], .an-area-banner[hidden]{ display: none; }
+.an-share-regsite{ font-size: 0.82rem; color: var(--color-text-secondary); margin: 0.3rem 0; }
 .reg-area-choice{ margin: 0.7rem 0; }
 .an-share{ color: var(--color-text-primary); }
 .an-share h3, .an-share h4, .an-share b{ color: inherit; }

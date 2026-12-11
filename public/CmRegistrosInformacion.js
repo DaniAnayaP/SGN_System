@@ -137,6 +137,15 @@ function renderManage() {
         }
         bar.appendChild(info);
     }
+    // Recorte por Sitio (pieza R2): en un Centralizado, si una columna de Sitio decide qué renglones ve cada quien. Sin columna designada lo ven todos con el permiso (lo dice la etiqueta, para que nadie lo dé por recortado).
+    if (areaKind === 'centralizado' && st.data && st.dataKey === reg.key && st.data.siteClip !== undefined) {
+        const sc = st.data.siteClip;
+        const mode = !sc ? 'none' : (sc.mode === 'blocked' ? 'blocked' : (sc.broken ? 'broken' : sc.mode));
+        const col = sc ? [sc.site, sc.cc].filter(Boolean).join(' · ') : '';
+        const pill = document.createElement('span'); pill.className = `reg-pill reg-site-pill${mode === 'none' ? ' is-none' : (mode === 'blocked' || mode === 'broken' ? ' is-warn' : '')}`; pill.dataset.helpKey = 'regSitePill';
+        pill.textContent = t(`main.regSitePill_${mode}`, { col }); bar.appendChild(pill);
+        if (sc && sc.unsited) { const un = document.createElement('span'); un.className = 'reg-site-unsited'; un.dataset.helpKey = 'regSiteUnsited'; un.textContent = t(sc.unsited === 1 ? 'main.regSiteUnsited1' : 'main.regSiteUnsitedN', { n: num(sc.unsited) }); bar.appendChild(un); }
+    }
     if (reg.status !== 'active') { const off = document.createElement('span'); off.className = 'reg-pill reg-pill-off'; off.textContent = t('main.regStatus_inactive'); bar.appendChild(off); }
     if (reg.obsolete) { const ob = document.createElement('span'); ob.className = 'reg-pill reg-pill-off'; ob.textContent = t('main.regStatus_obsolete'); bar.appendChild(ob); }
     // Los botones de manejo van juntos en UN renglón (Daniel, 2026-11-29): al achicarse la página se abrevian solos («Cambiar nombre» → «Renombrar» → «Renom.») y al final queda solo el icono (el nombre completo sigue en title y aria-label).
@@ -169,6 +178,7 @@ function renderManage() {
     const lockMgr = !!reg.manageLocked; // este Específico no es mío ni soy administrador
     if (canManage && reg.custom) make('bx-edit', 'main.regRename', () => openRenameRegistry(reg), 'regInfo_btnRename', 'main.regRenameShort', lockMgr);
     if (reg.custom && window.RegCambiarArea && (reg.canChangeArea || reg.areaLocked)) make('bx-shuffle', 'main.regAreaBtn', () => openChangeAreaRegistry(reg), 'regAreaBtn', 'main.regAreaBtnShort', !reg.canChangeArea); // «Cambiar de área» (pieza d1): solo quien lo creó y los administradores; con candado para quien tiene el botón del árbol pero no lo creó
+    if (areaKind === 'centralizado' && window.RegColumnaSitio && (reg.canSiteColumn || reg.siteColumnLocked)) make('bx-map-pin', 'main.regSiteBtn', () => openSiteColumnRegistry(reg), 'regSiteBtn', 'main.regSiteBtnShort', !reg.canSiteColumn); // «Columna de Sitio» (pieza R2): la administración y quien creó el registro; con candado para quien tiene el botón del árbol pero no es ninguno de los dos
     if (canManage && reg.custom && reg.kind !== 'tabla' && !reg.lastLoad && !reg.obsolete) make('bx-table', 'main.regToTabla', () => openConvertRegistry(reg), 'regInfo_btnToTabla', 'main.regToTablaShort', lockMgr); // solo mientras no tenga cargas
     if (canManage && reg.kind !== 'tabla' && !reg.obsolete && reg.periods && reg.periods.length) make('bx-transfer', 'main.regMigrate', () => openMigrateRegistry(reg), 'regMigrateBtn', 'main.regMigrateShort', lockMgr); // pasar a tabla única (Daniel, 2026-11-27)
     if (st.canObsolete) make(reg.obsolete ? 'bx-archive-out' : 'bx-archive-in', reg.obsolete ? 'main.regRestoreObsolete' : 'main.regMakeObsolete', () => toggleObsolete(reg), reg.obsolete ? 'regInfo_btnRestoreObsolete' : 'regInfo_btnMakeObsolete', reg.obsolete ? 'main.regRestoreObsoleteShort' : 'main.regMakeObsoleteShort', lockMgr);
@@ -240,6 +250,7 @@ function openCreateRegistry(afterClose) {
             <label class="an-share-mode"><input type="radio" name="reg-n-area" value="centralizado"><span><b>${esc(t('main.regArea_centralizado'))}</b><small>${esc(t('main.regAreaHint_centralizado'))}</small></span></label>
             <label class="an-share-mode"><input type="radio" name="reg-n-area" value="especifico"><span><b>${esc(t('main.regArea_especifico'))}</b><small>${esc(t('main.regAreaHint_especifico'))}</small></span></label>
         </div>
+        <p class="admin-hint" data-help-key="regAreaSite"><i class="bx bx-map-pin" aria-hidden="true"></i> ${esc(t('main.regNewSiteHint'))}</p>
         <p class="admin-error" id="reg-n-error" role="alert" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" data-reg-go data-help-key="regInfo_createGo">${esc(t('main.regNewCreate'))}</button><button type="button" class="btn btn-secondary" data-reg-close>${esc(t('main.regCancel'))}</button></div>`, 'regNewDialog', (overlay) => {
         overlay.querySelector('#reg-n-name').focus();
@@ -273,6 +284,15 @@ function openChangeAreaRegistry(reg) {
         registry: reg,
         modal: (html, onReady) => openModal(html, 'regAreaDialog', onReady),
         onSaved: (saved) => { sessionStorage.setItem('regCurrent', (saved && saved.key) || reg.key); location.href = `CmRegistrosInformacion.html?registry=${encodeURIComponent((saved && saved.key) || reg.key)}`; },
+    });
+}
+// «Columna de Sitio» (RegColumnaSitio.js): al guardar se refresca la lista de registros y se vuelven a pedir los renglones (cambia lo que ve cada quien)
+function openSiteColumnRegistry(reg) {
+    if (!window.RegColumnaSitio) return;
+    window.RegColumnaSitio.open({
+        registry: reg,
+        modal: (html, onReady) => openModal(html, 'regSiteDialog', onReady),
+        onSaved: async () => { try { await loadRegistries(); if (Dashboard.resetServerFilterValues) Dashboard.resetServerFilterValues(DATA_TABLE); await refreshData(); renderManage(); } catch (err) { console.error('Registros: no se pudo refrescar tras elegir la columna de Sitio', err); } },
     });
 }
 function openRenameRegistry(reg) {
@@ -1028,7 +1048,7 @@ async function refreshData() {
         if (!res.ok) throw new Error('load failed');
         const body = await res.json();
         if (seq !== st.seq) return; // llegó una búsqueda más nueva
-        st.data = body;
+        st.data = body; st.dataKey = st.key; // de qué registro es lo que llegó (la barra dice su recorte por sitio)
         const lastId = body.lastLoad ? body.lastLoad.id : null;
         if (lastId !== st.lastLoadId) { st.lastLoadId = lastId; if (Dashboard.resetServerFilterValues) Dashboard.resetServerFilterValues(DATA_TABLE); } // llegaron datos nuevos: las listas de valores ya no valen
         const reg = currentRegistry();
@@ -1217,7 +1237,7 @@ async function downloadTemplate() {
 // ---- Captura a mano: agregar, editar y dar de baja renglones (Daniel, 2026-12-10, «Registros: captura manual», pieza 1) ----
 // Todo pasa por el servidor, que guarda cada acción como una «captura manual» en Cargas (quién, cuándo, antes → después) y en el reloj del renglón; «Anular» regresa lo de antes (solo lo último que le pasó al renglón).
 // Aquí: el botón «＋ Nuevo renglón», el lápiz y la baja de cada renglón (la edición es en la misma tabla) y «Anular captura» en Cargas. Sin la hoja del árbol (o sin llave en el registro) los botones salen BLOQUEADOS con el motivo, no escondidos.
-const MANUAL_CODES = ['REG_LINK_FORBIDDEN', 'REG_LINK_READONLY', 'REG_LINK_KIND', 'REG_LINK_SPECIFIC_CENTRAL', 'REG_LINK_SPECIFIC_CREATOR', 'REG_LINK_SPECIFIC_LIST', 'LINK_ORIGIN', 'LINK_BAD', 'LINK_NO_COLS', 'LINK_LIMIT', 'LINK_NOT_FOUND', 'LINK_ALREADY', 'LINK_NOT_LAST', 'LINK_ERROR', 'REG_ROW_FORBIDDEN', 'REG_MANUAL_NO_KEY', 'REG_MANUAL_KIND', 'KEY_REQUIRED', 'ROW_EXISTS', 'ROW_DE_BAJA', 'ROW_NOT_DE_BAJA', 'ROW_NOT_FOUND', 'KEY_LOCKED', 'BAD_NUMBER', 'VALUE_CLEAR', 'CELL_TOO_LONG', 'BAD_BODY', 'MANUAL_NOT_LAST', 'MANUAL_ERROR', 'LOAD_NOT_ACTIVE', 'LOAD_MANUAL'];
+const MANUAL_CODES = ['REG_LINK_FORBIDDEN', 'REG_LINK_READONLY', 'REG_LINK_KIND', 'REG_LINK_SPECIFIC_CENTRAL', 'REG_LINK_SPECIFIC_CREATOR', 'REG_LINK_SPECIFIC_LIST', 'LINK_ORIGIN', 'LINK_BAD', 'LINK_NO_COLS', 'LINK_LIMIT', 'LINK_NOT_FOUND', 'LINK_ALREADY', 'LINK_NOT_LAST', 'LINK_ERROR', 'REG_ROW_FORBIDDEN', 'REG_MANUAL_NO_KEY', 'REG_MANUAL_KIND', 'KEY_REQUIRED', 'ROW_EXISTS', 'ROW_DE_BAJA', 'ROW_NOT_DE_BAJA', 'ROW_NOT_FOUND', 'KEY_LOCKED', 'BAD_NUMBER', 'VALUE_CLEAR', 'CELL_TOO_LONG', 'BAD_BODY', 'MANUAL_NOT_LAST', 'MANUAL_ERROR', 'LOAD_NOT_ACTIVE', 'LOAD_MANUAL', 'REG_SITE_OUT', 'REG_SITE_BROKEN'];
 function manualErrorText(err) {
     const body = (err && err.body) || {};
     if (MANUAL_CODES.includes(body.code)) return t(`main.regManualErr_${body.code}`, { column: body.column || '' });

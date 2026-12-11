@@ -9055,6 +9055,54 @@
     "regErr_REG_AREA_BLOCKED": "Before changing the area, fix what depends on this record set.",
     "regErr_REG_AREA_CONFIRM": "Confirm that you understand who will see something different.",
     "regErr_REG_AREA_STALE": "Who sees this record set changed while you were reviewing. Check the new notice and confirm again.",
+    "anScopeRegClipped": "You see only the rows of your sites, according to the site column of the record set this analysis reads (left out: {n}).",
+    "anScopeRegBlocked": "You see no rows: the record set’s site column is not among this analysis’ base columns (or no longer exists). Ask an administrator to add it.",
+    "anScopeRegAlso": "Also clipped by the record set’s site column.",
+    "regNewSiteHint": "A Centralized record set is clipped by sites using its site column: you pick it with the “Site column” button after the first load. Without it, everyone with the permission sees it.",
+    "regSiteBtn": "Site column",
+    "regSiteBtnShort": "Site",
+    "regSiteTitle": "Site column of “{name}”",
+    "regSiteIntro": "Pick the column that says which site each row belongs to. People with assigned sites will see only the rows of their sites. Administrators and people with “All sites” lose nothing; a row with no site is seen only by administrators and by whoever created the record set.",
+    "regSiteColLabel": "Site column",
+    "regSiteColNone": "None: no site clipping",
+    "regSiteCcLabel": "Cost center column (optional)",
+    "regSiteCcNone": "None",
+    "regSiteLoading": "Checking the record set…",
+    "regSitePrevRows": "The record set has {n} rows.",
+    "regSitePrevSite": "In “{col}”: {n} different sites, {k} recognized by the system.",
+    "regSitePrevBlank1": "1 row has no site: only administrators and whoever created the record set will see it.",
+    "regSitePrevBlankN": "{n} rows have no site: only administrators and whoever created the record set will see them.",
+    "regSitePrevUnknown": "Sites the system does not recognize: {list}. People with “All sites” see them; people with chosen sites do not.",
+    "regSitePrevCc": "In “{col}”: {n} different centers, {k} recognized by the system; {b} rows with no center.",
+    "regSitePrevCcUnknown": "Centers the system does not recognize: {list}.",
+    "regSiteWarnOpen": "Without a site column, everyone with the Records screen will see every row.",
+    "regSiteWarnChange": "What some people see of this record set changes. The change is saved in the change log.",
+    "regSiteConfirm": "I understand who sees something different and I want to save.",
+    "regSiteSave": "Save",
+    "regSiteSaved": "The site column was saved.",
+    "regSiteRemoved": "Site clipping was removed: everyone with the permission sees it.",
+    "regSiteMissing": "These Centralized record sets still have no site column and everyone with the permission sees them ({n}): {names}.",
+    "regSiteMissingNone": "Every Centralized record set has a site column.",
+    "regSiteLoadError": "Could not read the site column. Try again.",
+    "regSitePill_none": "No site clipping: everyone with the permission sees it",
+    "regSitePill_all": "Site clipping: {col}",
+    "regSitePill_clipped": "You see only the rows of your sites · {col}",
+    "regSitePill_blocked": "The site column no longer exists: you see no rows until an administrator picks another",
+    "regSitePill_broken": "The site column no longer exists: people with clipping see no rows until you pick another",
+    "regSiteUnsited1": "1 row has no site, seen only by administrators and whoever created the record set",
+    "regSiteUnsitedN": "{n} rows have no site, seen only by administrators and whoever created the record set",
+    "regAreaSiteTitle": "Site column",
+    "regAreaSiteHint": "A Centralized record set needs a site column: that way each person sees only the rows of their sites. Pick which one. If none fits, leave it Specific (without a site column it cannot be Centralized).",
+    "regAreaSiteNone": "Pick a column…",
+    "regAreaSiteKeeps": "It keeps the site column “{col}”.",
+    "regErr_REG_SITE_FORBIDDEN": "Only the client’s administrators and whoever created the record set can pick its site column.",
+    "regErr_REG_SITE_COLUMN": "That column does not exist in this record set or is not a text column.",
+    "regErr_REG_SITE_SAME": "That is already the record set’s site column.",
+    "regErr_REG_SITE_CONFIRM": "Confirm that you understand who will see something different.",
+    "regErr_REG_NOT_CENTRAL": "Only a Centralized record set is clipped by sites: a Specific one is seen by whoever you choose.",
+    "regErr_REG_SITE_COLUMN_REQUIRED": "A Centralized record set needs a site column: pick one, or leave it Specific (without a site column it cannot be Centralized).",
+    "regManualErr_REG_SITE_OUT": "That site is not in your assignment: you can only add and change rows of your sites.",
+    "regManualErr_REG_SITE_BROKEN": "This record set’s site column no longer exists: ask an administrator to pick another.",
     "regShareTitle": "Share “{name}”",
     "regShareIntro": "A Specific record set is yours: you, the administrators and the people and positions you choose here can see it (as long as they have the Records screen in their access tree).",
     "regShareSaved": "Who it is shared with was saved.",
@@ -9197,6 +9245,8 @@
     "regArea": "Area",
     "regCompartirAlta": "Access given",
     "regCompartirBaja": "Access removed",
+    "regColumnaSitio": "Site column",
+    "regColumnaCentro": "Cost center column",
     "regErr_REG_FORBIDDEN": "You do not have permission to create or change record sets.",
     "regErr_REG_STATUS": "Invalid status.",
     "regErr_REG_BUILTIN": "That record set cannot be changed.",
@@ -22545,6 +22595,46 @@
     "regAreaGo": {
       "what": "Saves the area change. The change is written in the change log and in the access matrix; towards Centralized, the «Share» list is deleted.",
       "example": "Make Specific."
+    },
+    "regSiteBtn": {
+      "what": "Pick the column of this record set that says which site each row belongs to (and, if you want, the cost center column). People with assigned sites will see only the rows of their sites; administrators and people with “All sites” lose nothing. Administrators and whoever created the record set can change it; others see it locked.",
+      "example": "You pick the “Site” column: a person with site GAE no longer sees GAG rows."
+    },
+    "regSiteDialog": {
+      "what": "Here you pick the site column and, if you want, the cost center column. Before saving it tells you how many rows the record set has, how many have no site and which sites the system does not recognize. Changing or removing it is saved in the change log.",
+      "example": "Site: “Site”; Cost center: “Center”."
+    },
+    "regSiteCol": {
+      "what": "The column of the record set that gives each row’s site. It is compared with the site codes and the abbreviations in the Site Relation, just like in a Centralized analysis.",
+      "example": "GAE, GAG, GCDCH."
+    },
+    "regSiteCc": {
+      "what": "Optional: the column with each row’s cost center. People with assigned centers see only the rows of their centers. Without it, clipping is by site only.",
+      "example": "CCGAE1."
+    },
+    "regSitePreview": {
+      "what": "What would happen with the column you picked, without changing anything: how many rows the record set has, how many have no site (only administrators and whoever created it see them) and which values the system does not recognize.",
+      "example": "2 rows with no site; “XXXX” is not recognized."
+    },
+    "regSiteConfirm": {
+      "what": "Check that you read who will see something different. Without it you cannot save, and the server does not save either.",
+      "example": "You read the notice and check the box."
+    },
+    "regSiteSave": {
+      "what": "Saves the site column. The change is saved in the change log (before → after). Removing it opens the record set to everyone with the Records screen.",
+      "example": "Save."
+    },
+    "regSitePill": {
+      "what": "Says whether this Centralized record set is clipped by sites and by which column. If not, everyone with the permission sees it (older record sets stay that way until you pick their site column).",
+      "example": "Site clipping: Site."
+    },
+    "regSiteUnsited": {
+      "what": "Rows whose site column is empty: nobody knows which site they belong to, so only administrators and whoever created the record set see them. Fill them in so the right site sees them.",
+      "example": "3 rows with no site."
+    },
+    "regAreaSite": {
+      "what": "To make a record set Centralized you must say which column is each row’s Site: that way each person sees only their sites. Without a site column the record set stays Specific.",
+      "example": "You pick “Site”."
     },
     "regNewDialog": {
       "what": "The name of the record set and whose it is: Centralized (the company's) or Specific (yours, private until you share it). There is nothing else to decide: the kind of data (months, days or free columns) is defined when each file is loaded, column by column, with its role, its name and its classification. One record set can mix everything.",

@@ -95,7 +95,7 @@ const {
     insertPosSales,
     getPosSaleById,
     getPosSalesLastLoad,
-    analysisIdsUsingRegistries, registryKeysLinkingFrom, flexVigenteLoads, listRegistryDefs, createRegistryDef, updateRegistryDef, setRegistryArea, registryMigrationOpenFor, registrySharesIndex, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
+    analysisIdsUsingRegistries, registryKeysLinkingFrom, flexVigenteLoads, listRegistryDefs, createRegistryDef, updateRegistryDef, setRegistryArea, registryMigrationOpenFor, registrySharesIndex, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistrySiteClip, listRegistrySiteClips, setRegistrySiteClip, registryRowsCached, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     getRowChanges, legacyRowFacts, registryLoadsById, registryLoadStateChanges, listAnalysisRowComments, listAnalysisRowSelections, AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, MR_SCREEN,
     getPosSaleByToken,
@@ -9267,11 +9267,96 @@ function regShareLinkConflict(req, registry, userIds, positionIds) {
 }
 // Los registros del cliente que ESTA persona puede ver (todos si es administrador).
 const regVisibleRegistries = (req) => regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => regCanSee(req, r));
+// ---- Recorte por SITIO de los registros Centralizados (Daniel, 2026-12-11, pieza R2) ----
+// Un registro Centralizado puede tener una «Columna de Sitio» (y, si se quiere, una de Centro de costos): la que dice de qué sitio es cada renglón. Con ella cada persona con «Asignación a laborar» ve SOLO los renglones de sus sitios (y centros),
+// con la MISMA regla de los análisis Centralizados (anPlaceVisibility: el código del sistema, o una abreviatura de la Relación de Sitios). REGLA DE ORO: sin columna designada NO cambia nada (lo ven todos los que tienen la pantalla, como siempre);
+// ninguna migración ni conversión de datos. La administración del cliente y quien no tiene asignación no tienen recorte.
+//   · un renglón SIN sitio (celda vacía) lo ven solo la administración y quien creó el registro (con aviso en la barra); a ninguna otra persona con recorte.
+//   · si la columna designada ya no existe (por ejemplo se anuló la carga que la traía), quien tiene recorte no ve ningún renglón (nunca se abre a todos por un descuido) y la administración lo ve con el aviso.
+//   · lo recortado nunca sale del servidor: renglones, conteos, totales, búsqueda, filtros y sus listas de valores, orden, Excel/CSV, «Traer columnas» y el registro de cada renglón pasan por el mismo recorte.
+const REG_SITE_DIM_FIELD = { unidad: 'unidad', unidadNombre: 'unidad_nombre', codigo: 'codigo', descripcion: 'descripcion', categoria: 'categoria', udm: 'udm' };
+// La columna designada: { site, cc } o null (sin recorte). Solo cuenta en un Centralizado (un Específico se ve por su lista, no por sitios; si algún día vuelve a ser Centralizado, la designación sigue ahí).
+function regSiteConfig(req, registry) {
+    if (!registry || !req.user.clientId || (registry.custom && registry.area === 'especifico')) return null;
+    if (!req.regSiteClips) req.regSiteClips = listRegistrySiteClips(req.user.clientId, req.user.isTestAccount);
+    const cfg = req.regSiteClips.get(registry.key);
+    return cfg && (cfg.site || cfg.cc) ? cfg : null;
+}
+// El recorte de ESTA persona sobre ESTE registro: null si no hay (sin columna designada, administrador del cliente o sin asignación); si lo hay, { cfg, place, mine, keep(sitio, centro) }.
+function regSiteEval(req, registry) {
+    const cfg = regSiteConfig(req, registry);
+    if (!cfg || req.user.isClientAdmin) return null;
+    if (!req.regSiteEvals) req.regSiteEvals = new Map();
+    if (req.regSiteEvals.has(registry.key)) return req.regSiteEvals.get(registry.key);
+    const place = anPlaceScope(req);
+    let ev = null;
+    if (place.limited) {
+        const vis = anPlaceVisibility(req, place);
+        const mine = regIsMine(req, registry); // quien creó el registro ve también los renglones sin sitio
+        const blank = (v) => v === null || v === undefined || String(v).trim() === '';
+        ev = {
+            cfg, place, mine,
+            keep: (siteRaw, ccRaw) => {
+                if (cfg.site) { if (blank(siteRaw)) { if (!mine) return false; } else if (!place.allSites && !vis.siteVisible(siteRaw)) return false; }
+                if (cfg.cc) { if (blank(ccRaw)) { if (!place.allCenters && !mine) return false; } else if (!place.allCenters && !vis.centerVisible(ccRaw)) return false; }
+                return true;
+            },
+        };
+    }
+    req.regSiteEvals.set(registry.key, ev);
+    return ev;
+}
+// Lo que flexRegistryApi.js necesita: la columna designada y el recorte de quien mira (ev = null: ve todo).
+function regSiteClipFor(req, registry) {
+    const cfg = regSiteConfig(req, registry);
+    return cfg ? { cfg, ev: regSiteEval(req, registry), admin: !!req.user.isClientAdmin, mine: regIsMine(req, registry) } : null;
+}
+// La tabla de un registro (analysisSources.loadTable: columnas con su llave estable y renglones en ese orden) recortada para quien mira. La de los demás registros que la leen («Traer columnas», lista de valores de un filtro de análisis).
+function regClipTable(req, registry, table) {
+    const ev = registry ? regSiteEval(req, registry) : null;
+    if (!ev || !table) return table;
+    const at = (col) => (col ? table.columns.findIndex((c) => c.key === col) : -1);
+    const siteAt = at(ev.cfg.site); const ccAt = at(ev.cfg.cc);
+    if ((ev.cfg.site && siteAt < 0) || (ev.cfg.cc && ccAt < 0)) return { ...table, rows: [] }; // la columna ya no existe: no se abre a todos
+    return { ...table, rows: table.rows.filter((row) => ev.keep(siteAt >= 0 ? row[siteAt] : null, ccAt >= 0 ? row[ccAt] : null)) };
+}
+// Un registro Mensual o Diaria (columnas fijas): el recorte se pone como un filtro más sobre cada renglón; sirve igual para la lista, las casillas de cada columna, los totales y la descarga. cf = el filtro por columna de la pantalla (o null).
+function regLegacyClip(req, registry, cf) {
+    const ev = regSiteEval(req, registry);
+    if (!ev) return cf;
+    const f = (dim) => REG_SITE_DIM_FIELD[dim];
+    const siteField = ev.cfg.site ? f(ev.cfg.site) : null; const ccField = ev.cfg.cc ? f(ev.cfg.cc) : null;
+    if ((ev.cfg.site && !siteField) || (ev.cfg.cc && !ccField)) return { periods: cf ? cf.periods : [], matches: () => false };
+    return { periods: cf ? cf.periods : [], matches: (row, periodValues) => ev.keep(siteField ? row[siteField] : null, ccField ? row[ccField] : null) && (!cf || cf.matches(row, periodValues)) };
+}
+// Cuántos renglones de un registro Mensual o Diaria no traen sitio (para el aviso que ven la administración y quien lo creó).
+function regLegacyUnsited(req, registry) {
+    const cfg = regSiteConfig(req, registry);
+    if (!cfg || !cfg.site || !REG_SITE_DIM_FIELD[cfg.site]) return 0;
+    const field = REG_SITE_DIM_FIELD[cfg.site];
+    return registryRowsCached(req.user.clientId, req.user.isTestAccount, registry.key).rows.reduce((n, r) => n + (String(r[field] === null || r[field] === undefined ? '' : r[field]).trim() === '' ? 1 : 0), 0);
+}
+// Qué se manda a la pantalla del recorte de un registro (null = sin columna designada): modo 'all' (ve todo: administración, o sin asignación), 'clipped' (ve los de sus sitios) o 'blocked' (la columna ya no existe); unsited solo para quien los ve.
+function regSiteInfo(req, registry, { labels = {}, broken = false, unsited = 0 } = {}) {
+    const cfg = regSiteConfig(req, registry);
+    if (!cfg) return null;
+    const ev = regSiteEval(req, registry);
+    const seesBlank = !ev || ev.mine;
+    return { site: cfg.site ? (labels.site || '') : '', cc: cfg.cc ? (labels.cc || '') : '', mode: broken ? (ev ? 'blocked' : 'all') : (ev ? 'clipped' : 'all'), broken: !!broken, ...(seesBlank && unsited ? { unsited } : {}) };
+}
+// ¿Puede esta persona cambiar la columna de Sitio? Solo la administración del cliente y quien creó ese registro (un registro de los de siempre, solo la administración), y con el botón «Crear registro» del árbol.
+const regCanSiteColumn = (req, registry) => regAbilities(req).canCreateRegistry && (!!req.user.isClientAdmin || (!!registry && registry.custom && regIsMine(req, registry)));
 // Lo que la pantalla necesita saber de cada registro: su área, si es mío, de dónde me llegó («Origen») y a cuántos se comparte.
 function regOut(req, registry) {
     if (!registry) return registry;
     const out = { ...registry, canShare: regCanShare(req, registry) };
     delete out.createdByUserId;
+    // un Centralizado: si ya tiene columna de Sitio (la pantalla lo dice en la barra) y quién la puede cambiar; con el botón del árbol pero sin ser administración ni quien lo creó se ve con candado (bloqueado, no oculto)
+    if (!(registry.custom && registry.area === 'especifico')) {
+        out.siteClip = !!regSiteConfig(req, registry);
+        out.canSiteColumn = regCanSiteColumn(req, registry);
+        if (!out.canSiteColumn && regAbilities(req).canCreateRegistry) out.siteColumnLocked = true;
+    }
     // tiene el botón del árbol pero este Específico no es suyo: la pantalla muestra los botones de administrar con candado (bloqueado, no oculto)
     if (!regOwnsOrAdmin(req, registry)) { const ab = regAbilities(req); if (ab.canCreateRegistry || ab.canObsolete) out.manageLocked = true; }
     // «Cambiar de área» (pieza d1): solo quien lo creó y los administradores; con el botón del árbol pero sin ser quien lo creó se ve con candado (bloqueado, no oculto)
@@ -9301,10 +9386,14 @@ function regChangeFilter(req) {
     return (change) => {
         if (change.table_key !== REG_TABLE && change.table_key !== REG_LOADS_TABLE) return true;
         if (!req.user || !req.user.clientId || req.user.isClientAdmin) return true;
-        if (visible === null) visible = new Set(regVisibleRegistries(req).map((r) => r.key));
-        return !!change.registry_key && visible.has(change.registry_key);
+        if (visible === null) visible = new Map(regVisibleRegistries(req).map((r) => [r.key, r]));
+        if (!change.registry_key || !visible.has(change.registry_key)) return false;
+        // R2: en un Centralizado con columna de Sitio, quien tiene recorte no ve lo que dice de UN renglón (su llave, lo que valía una celda, quién lo capturó a mano): no se sabe de qué sitio fue. Las cargas, anulaciones y demás sí las ve.
+        if (REG_ROW_CHANGE_FIELD.test(String(change.field_key || '')) && regSiteEval(req, visible.get(change.registry_key))) return false;
+        return true;
     };
 }
+const REG_ROW_CHANGE_FIELD = /^main\.(regCeldaActualizada|regManual_|regColorCelda|regColorRenglon)/;
 // needActive: para cargar o bajar la plantilla (un registro desactivado ya no recibe cargas; sus datos se pueden ver).
 function regRegistry(req, res, { needActive = false } = {}) {
     if (!req.user.clientId) { res.status(404).json({ message: 'No client for this account.' }); return null; }
@@ -9323,6 +9412,8 @@ const csvSafe = require('./csvSafe');
 const zipSafe = require('./zipSafe');
 const DownloadLines = require('./public/DownloadLines.js');
 const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, regLinkRule: (req, dest, origin) => regLinkRule(req, dest, origin), regManageGate: (req, res, registry) => regManageGate(req, res, registry), regCanManage: (req, registry) => regCanManage(req, registry), hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction: regNotify, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang), analysisVisible: (req, analysis) => anCanView(req, analysis, anSharesIndex(req)),
+    // R2: el recorte por Sitio de los registros Centralizados (la columna designada y lo que ve quien mira) y la tabla de un registro de origen recortada para quien trae sus columnas
+    siteClip: (req, registry) => regSiteClipFor(req, registry), clipTable: (req, registry, table) => regClipTable(req, registry, table), siteInfo: (req, registry, extra) => regSiteInfo(req, registry, extra),
     // los registros que esta persona puede VER (los mismos que le salen en el menú): de ahí puede traer columnas; uno desactivado lo ve solo quien puede crear registros y uno obsoleto, quien puede verlos
     visibleRegistries: (req) => { const ab = regAbilities(req); return regVisibleRegistries(req).filter((r) => (r.status === 'active' || ab.canCreateRegistry) && (!r.obsolete || ab.canViewObsolete)); } });
 app.get('/api/business/manual-registries', requireAuth, regScreen, (req, res) => {
@@ -9589,12 +9680,23 @@ function regAreaBlockers(req, registry, to) {
 }
 const regAreaText = (area) => (area === 'especifico' ? 'Específico (privado)' : 'Centralizado');
 // GET: lo que necesita la ventana: el destino, lo que lo impide (si algo) y el aviso de a quién le cambia lo que ve.
+// R2: un registro que pasa a Centralizado necesita su columna de Sitio (si ya trae columnas y no tiene una designada que siga valiendo): sin ella no puede ser Centralizado, que se quede Específico.
+// { required, options (las columnas que pueden ser de Sitio), keeps (la designada que se conserva, si todavía vale) }
+function regSiteNeeds(req, registry, lang = 'es') {
+    const { clientId, isTestAccount } = req.user;
+    const options = regSiteOptions(req, registry, lang);
+    const saved = getRegistrySiteClip(clientId, isTestAccount, registry.key);
+    const valid = (id) => !id || options.some((o) => o.key === id);
+    const keeps = saved && saved.site && valid(saved.site) && valid(saved.cc) ? options.find((o) => o.key === saved.site) : null;
+    return { required: options.length > 0 && !keeps, options, keeps: keeps ? keeps.label : '' };
+}
 app.get('/api/business/manual-registries/:key/area', requireAuth, regScreen, (req, res) => {
     const registry = regAreaGate(req, res);
     if (!registry) return;
     const to = registry.area === 'especifico' ? 'centralizado' : 'especifico';
+    const site = to === 'centralizado' ? regSiteNeeds(req, registry, req.query.lang === 'en' ? 'en' : 'es') : null;
     res.set('Cache-Control', 'no-store');
-    res.json({ area: registry.area, to, creatorId: registry.createdByUserId || 0, blockers: regAreaBlockers(req, registry, to), impact: regAreaImpact(req, registry, to, regAreaPeople(req)) });
+    res.json({ area: registry.area, to, creatorId: registry.createdByUserId || 0, blockers: regAreaBlockers(req, registry, to), impact: regAreaImpact(req, registry, to, regAreaPeople(req)), ...(site ? { site: { required: site.required, options: site.options, keeps: site.keeps } } : {}) });
 });
 app.put('/api/business/manual-registries/:key/area', requireAuth, regScreen, (req, res) => {
     const registry = regAreaGate(req, res);
@@ -9605,6 +9707,16 @@ app.put('/api/business/manual-registries/:key/area', requireAuth, regScreen, (re
     if (body.area === registry.area) return res.status(409).json({ code: 'REG_AREA_SAME', message: REG_MESSAGES.REG_AREA_SAME });
     const blockers = regAreaBlockers(req, registry, body.area);
     if (blockers.length) return res.status(409).json({ code: 'REG_AREA_BLOCKED', message: REG_MESSAGES.REG_AREA_BLOCKED, blockers });
+    // R2: hacia Centralizado hace falta la columna de Sitio (si el registro ya trae columnas y no conserva una)
+    let siteChoice = '';
+    if (body.area === 'centralizado') {
+        const need = regSiteNeeds(req, registry, body.lang === 'en' ? 'en' : 'es');
+        if (need.required) {
+            const pick = String(body.siteColumn || '');
+            if (!need.options.some((o) => o.key === pick)) return res.status(409).json({ code: 'REG_SITE_COLUMN_REQUIRED', message: REG_MESSAGES.REG_SITE_COLUMN_REQUIRED, options: need.options });
+            siteChoice = pick;
+        }
+    }
     const people = regAreaPeople(req);
     const impact = regAreaImpact(req, registry, body.area, people);
     if (body.confirm !== true) return res.status(409).json({ code: 'REG_AREA_CONFIRM', message: REG_MESSAGES.REG_AREA_CONFIRM, impact });
@@ -9612,6 +9724,13 @@ app.put('/api/business/manual-registries/:key/area', requireAuth, regScreen, (re
     if (seen && (Number(seen.less) !== impact.less.n || Number(seen.more) !== impact.more.n)) return res.status(409).json({ code: 'REG_AREA_STALE', message: REG_MESSAGES.REG_AREA_STALE, impact });
     const by = changedByLabel(req);
     const done = setRegistryArea(clientId, isTestAccount, registry.key, body.area, by);
+    if (done.changed && siteChoice) {
+        const optionsNow = regSiteOptions(req, registry, 'es');
+        const before = getRegistrySiteClip(clientId, isTestAccount, registry.key);
+        setRegistrySiteClip(clientId, isTestAccount, registry.key, { site: siteChoice, cc: before && before.cc && optionsNow.some((o) => o.key === before.cc) ? before.cc : '' }, by);
+        logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regColumnaSitio', oldValue: '—', newValue: (optionsNow.find((o) => o.key === siteChoice) || {}).label || siteChoice, changedBy: by });
+        req.regSiteClips = null; req.regSiteEvals = null;
+    }
     if (done.changed) {
         const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
         const effect = body.area === 'especifico'
@@ -9624,6 +9743,104 @@ app.put('/api/business/manual-registries/:key/area', requireAuth, regScreen, (re
     }
     res.set('Cache-Control', 'no-store');
     res.json({ registry: regOut(req, regClientRegistries(clientId, isTestAccount).find((r) => r.key === registry.key)), impact });
+});
+// ---- La COLUMNA DE SITIO de un registro Centralizado (Daniel, 2026-12-11, pieza R2): ver «Recorte por SITIO» arriba. Solo la administración del cliente y quien creó el registro la eligen (con el botón «Crear registro» del árbol); quien tiene el botón pero no es
+// ninguno de los dos la ve con candado. Cambiarla o quitarla queda en el registro de cambios (antes → después). Quitarla abre el registro a todos los que tienen la pantalla (como antes de la pieza): por eso pide confirmar.
+Object.assign(REG_MESSAGES, {
+    REG_NOT_CENTRAL: 'Solo un registro Centralizado se recorta por sitios: uno Específico lo ve quien tú elijas.',
+    REG_SITE_FORBIDDEN: 'Solo la administración del cliente y quien creó el registro pueden elegir su columna de Sitio.',
+    REG_SITE_COLUMN: 'Esa columna no existe en este registro o no es de texto.',
+    REG_SITE_SAME: 'Esa ya es la columna de Sitio del registro.',
+    REG_SITE_CONFIRM: 'Confirma que entiendes a quiénes les cambia lo que ven.',
+    REG_SITE_COLUMN_REQUIRED: 'Un registro Centralizado necesita una columna de Sitio: elige cuál, o déjalo como Específico (sin columna de Sitio no puede ser Centralizado).',
+});
+// Las columnas de un registro que pueden ser de Sitio o de Centro de costos: las de texto (en un Mensual o Diaria, las de referencia).
+function regSiteOptions(req, registry, lang = 'es') {
+    const { clientId, isTestAccount } = req.user;
+    try { return analysisSources.describe(clientId, isTestAccount, registry, lang).filter((c) => c.kind === 'text' || c.kind === 'dim').map((c) => ({ key: c.key, label: c.label, ...(c.group ? { group: c.group } : {}) })); } catch (err) { return []; }
+}
+function regSiteGate(req, res) {
+    const registry = regRegistry(req, res);
+    if (!registry) return null;
+    if (registry.custom && registry.area === 'especifico') { res.status(409).json({ code: 'REG_NOT_CENTRAL', message: REG_MESSAGES.REG_NOT_CENTRAL }); return null; }
+    return registry;
+}
+// Los Centralizados del cliente (activos y vigentes) que todavía no tienen columna de Sitio: lo ven todos los que tienen la pantalla.
+function regSiteMissing(req) {
+    const { clientId, isTestAccount } = req.user;
+    const clips = listRegistrySiteClips(clientId, isTestAccount);
+    const central = regClientRegistries(clientId, isTestAccount).filter((r) => !(r.custom && r.area === 'especifico') && r.status === 'active' && !r.obsolete);
+    const without = central.filter((r) => !(clips.get(r.key) && (clips.get(r.key).site || clips.get(r.key).cc)));
+    return { total: central.length, withColumn: central.length - without.length, without: without.map((r) => ({ key: r.key, name: r.name || '', nameKey: r.nameKey || '' })) };
+}
+// GET: la columna de hoy y, para quien la puede cambiar, las columnas entre las que elegir y cuáles otros Centralizados siguen sin columna de Sitio (solo lectura).
+app.get('/api/business/manual-registries/:key/site-column', requireAuth, regScreen, (req, res) => {
+    const registry = regSiteGate(req, res);
+    if (!registry) return;
+    const lang = req.query.lang === 'en' ? 'en' : 'es';
+    const cfg = regSiteConfig(req, registry);
+    const can = regCanSiteColumn(req, registry);
+    res.set('Cache-Control', 'no-store');
+    if (!can) return res.json({ canEdit: false, locked: regAbilities(req).canCreateRegistry, configured: !!cfg });
+    const options = regSiteOptions(req, registry, lang);
+    res.json({ canEdit: true, configured: !!cfg, site: cfg ? cfg.site : '', cc: cfg ? cfg.cc : '', options, missing: regSiteMissing(req) });
+});
+// GET ?site=&cc=: lo que pasaría con esa elección, antes de guardarla (solo lectura): cuántos renglones trae el registro, cuántos no traen sitio, cuántos sitios distintos y cuáles el sistema no reconoce (ni como código ni como abreviatura de la Relación de Sitios).
+app.get('/api/business/manual-registries/:key/site-column/preview', requireAuth, regScreen, (req, res) => {
+    const registry = regSiteGate(req, res);
+    if (!registry) return;
+    if (!regCanSiteColumn(req, registry)) return res.status(403).json({ code: 'REG_SITE_FORBIDDEN', message: REG_MESSAGES.REG_SITE_FORBIDDEN });
+    const { clientId, isTestAccount } = req.user;
+    let table;
+    try { table = analysisSources.loadTable(clientId, isTestAccount, registry, req.query.lang === 'en' ? 'en' : 'es'); } catch (err) { console.error('Registros: la vista previa de la columna de Sitio falló:', err && err.message); return res.status(500).json({ code: 'SITE_PREVIEW_ERROR', message: 'No se pudo leer el registro.' }); }
+    const out = { rows: table.rows.length };
+    const measure = (id, known) => {
+        const at = id ? table.columns.findIndex((c) => c.key === id) : -1;
+        if (at < 0) return null;
+        const counts = new Map();
+        let blank = 0;
+        for (const row of table.rows) { const v = row[at]; const text = v === null || v === undefined ? '' : String(v).trim(); if (!text) blank += 1; else counts.set(text, (counts.get(text) || 0) + 1); }
+        const unknown = [...counts.entries()].filter(([text]) => !known(text)).sort((a, b) => b[1] - a[1]);
+        return { blank, distinct: counts.size, recognized: counts.size - unknown.length, unknown: unknown.slice(0, 12).map(([value, n]) => ({ value, rows: n })), unknownRows: unknown.reduce((n, [, c]) => n + c, 0) };
+    };
+    const siteResolver = anSiteResolver(req, {});
+    const centerResolver = anCostCenterResolver(req, {});
+    out.site = measure(String(req.query.site || ''), (text) => !!siteResolver.siteOf(text));
+    out.cc = measure(String(req.query.cc || ''), (text) => !!centerResolver.centerOf(text));
+    res.set('Cache-Control', 'no-store');
+    res.json(out);
+});
+// PUT { site, cc, confirm: true }: guarda la columna de Sitio (y la de Centro de costos, que no es obligatoria). site: '' = quitar el recorte (cc va con un sitio).
+app.put('/api/business/manual-registries/:key/site-column', requireAuth, regScreen, (req, res) => {
+    const registry = regSiteGate(req, res);
+    if (!registry) return;
+    if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+    if (!regCanSiteColumn(req, registry)) return res.status(403).json({ code: 'REG_SITE_FORBIDDEN', message: REG_MESSAGES.REG_SITE_FORBIDDEN });
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const site = typeof body.site === 'string' ? body.site : '';
+    const cc = typeof body.cc === 'string' ? body.cc : '';
+    const options = regSiteOptions(req, registry, 'es');
+    const label = (id) => (options.find((o) => o.key === id) || {}).label || id;
+    if ((site && !options.some((o) => o.key === site)) || (cc && !options.some((o) => o.key === cc)) || (cc && !site) || (site && site === cc)) return res.status(400).json({ code: 'REG_SITE_COLUMN', message: REG_MESSAGES.REG_SITE_COLUMN });
+    const now = getRegistrySiteClip(clientId, isTestAccount, registry.key) || { site: '', cc: '' };
+    if (now.site === site && now.cc === cc) return res.status(409).json({ code: 'REG_SITE_SAME', message: REG_MESSAGES.REG_SITE_SAME });
+    if (body.confirm !== true) return res.status(409).json({ code: 'REG_SITE_CONFIRM', message: REG_MESSAGES.REG_SITE_CONFIRM });
+    const by = changedByLabel(req);
+    setRegistrySiteClip(clientId, isTestAccount, registry.key, { site, cc }, by);
+    const log = (fieldKey, oldId, newId, none) => { if (oldId !== newId) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey, oldValue: oldId ? label(oldId) : none, newValue: newId ? label(newId) : none, changedBy: by }); };
+    log('main.regColumnaSitio', now.site, site, 'sin recorte por sitios');
+    log('main.regColumnaCentro', now.cc, cc, 'sin recorte por centros');
+    req.regSiteClips = null; req.regSiteEvals = null;
+    res.set('Cache-Control', 'no-store');
+    res.json({ registry: regOut(req, regClientRegistries(clientId, isTestAccount).find((r) => r.key === registry.key)), site, cc });
+});
+// GET: cuántos Centralizados siguen sin columna de Sitio y cuáles (solo lectura, para quien puede crear registros). Un registro sin columna de Sitio lo ven todos los que tienen la pantalla.
+app.get('/api/business/manual-registries-site-summary', requireAuth, regScreen, (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    if (!regAbilities(req).canCreateRegistry) return regForbidden(res);
+    res.set('Cache-Control', 'no-store');
+    res.json(regSiteMissing(req));
 });
 // ---- Pasar un registro Mensual o Diaria al tipo único (la tabla libre; Daniel, 2026-11-27): copiar → comprobar → confirmar. Ver registryMigrate.js. De los botones «Crear registro» (copiar y descartar) y «Pasar a obsoletos» (confirmar).
 const registryMigrate = require('./registryMigrate');
@@ -9691,6 +9908,13 @@ app.post('/api/business/manual-registries/:key/migrate', requireAuth, regScreen,
     const keepPrivate = registry.custom && registry.area === 'especifico';
     const defId = createRegistryDef({ clientId, isTestData: isTestAccount, key: newKey, name, kind: 'tabla', valueName: '', createdBy: keepPrivate ? (registry.createdBy || by) : by, createdByUserId: keepPrivate ? (registry.createdByUserId || req.user.sub) : req.user.sub, area: keepPrivate ? 'especifico' : 'centralizado' });
     if (keepPrivate) copyRegistryShares(clientId, isTestAccount, registry.key, newKey);
+    // R2: la copia hereda el recorte por Sitio (si no, pasaría a verla toda la compañía): la columna de referencia de siempre pasa a ser la columna de la tabla nueva que se llama igual (su llave estable sale de su nombre)
+    const oldClip = getRegistrySiteClip(clientId, isTestAccount, registry.key);
+    if (oldClip) {
+        const flexMod = require('./flexRegistries');
+        const sidOf = (dim) => { const ref = dim ? registryMigrate.DIMS.find((d) => d.field === REG_SITE_DIM_FIELD[dim]) : null; return ref ? flexMod.stableColumnId(`c:${flexMod.foldName(ref.name)}`) : ''; };
+        setRegistrySiteClip(clientId, isTestAccount, newKey, { site: sidOf(oldClip.site), cc: sidOf(oldClip.cc) }, by);
+    }
     logTableChange({ registryKey: newKey, clientId, tableKey: REG_TABLE, recordId: defId, recordLabel: name, action: 'create', fieldKey: 'main.regNombre', newValue: name, changedBy: by });
     const migrationId = createRegistryMigration({ clientId, isTestData: isTestAccount, oldKey: registry.key, newKey, createdBy: by });
     // mientras se copia nadie carga ni en el anterior ni en el nuevo
@@ -9740,13 +9964,24 @@ app.get('/api/business/manual-registries/:key/data', requireAuth, regScreen, (re
     // cf = los filtros por columna de la pantalla (ver manualRegistries.parseColumnFilter): se aplican a TODOS los renglones, no solo a los 2,000 que se dibujan
     const parsedCf = manualRegistries.parseColumnFilter(q.cf, lang);
     if (parsedCf.error) return res.status(400).json({ code: parsedCf.error, message: 'El filtro no es válido.' });
-    const { rows, total } = listRegistryData(clientId, isTestAccount, registry.key, { unidad: q.unidad, codigo: q.codigo, descripcion: q.descripcion, categoria: q.categoria, text: q.text }, 2000, parsedCf.filter);
+    const legacyCf = regLegacyClip(req, registry, parsedCf.filter); // R2: el recorte por Sitio es un filtro más sobre cada renglón
+    const { rows, total } = listRegistryData(clientId, isTestAccount, registry.key, { unidad: q.unidad, codigo: q.codigo, descripcion: q.descripcion, categoria: q.categoria, text: q.text }, 2000, legacyCf);
     res.set('Cache-Control', 'no-store');
     res.json({
         registry: { key: registry.key, kind: registry.kind, nameKey: registry.nameKey, name: registry.name, valueName: registry.valueName, custom: registry.custom, status: registry.status }, periods: registryPeriods(clientId, isTestAccount, registry.key), lastLoad: registryLastLoad(clientId, isTestAccount, registry.key),
-        rows, total, truncated: total > rows.length, layout: getRegistryLayout(clientId, isTestAccount, registry.key), manual: { ok: false, reason: 'legacy' }, ...regAbilities(req),
+        rows, total, truncated: total > rows.length, layout: getRegistryLayout(clientId, isTestAccount, registry.key), manual: { ok: false, reason: 'legacy' }, siteClip: regLegacySiteInfo(req, registry, lang), ...regAbilities(req),
     });
 });
+// Lo que la barra de un registro Mensual o Diaria dice del recorte por Sitio (null = sin columna designada).
+function regLegacySiteInfo(req, registry, lang) {
+    const cfg = regSiteConfig(req, registry);
+    if (!cfg) return null;
+    const heads = manualRegistries.exportDimHeaders(lang);
+    const label = (dim) => { const i = manualRegistries.DIMS.indexOf(dim); return i >= 0 ? heads[i] : ''; };
+    const broken = (cfg.site && !REG_SITE_DIM_FIELD[cfg.site]) || (cfg.cc && !REG_SITE_DIM_FIELD[cfg.cc]);
+    const ev = regSiteEval(req, registry);
+    return regSiteInfo(req, registry, { labels: { site: label(cfg.site), cc: label(cfg.cc) }, broken: !!broken, unsited: !ev || ev.mine ? regLegacyUnsited(req, registry) : 0 });
+}
 // Los valores distintos de una columna de la tabla de datos (los de TODO el registro) para la lista de su filtro; con demasiados valores solo se avisa (complete: false) y el filtro ofrece escribir.
 app.get('/api/business/manual-registries/:key/values', requireAuth, regScreen, (req, res) => {
     const registry = regRegistry(req, res);
@@ -9759,14 +9994,15 @@ app.get('/api/business/manual-registries/:key/values', requireAuth, regScreen, (
     // Filtros encadenados (Daniel, 2026-12-04): cf = los filtros de LAS DEMÁS columnas; la lista ofrece solo los valores que quedan en los renglones que los pasan
     const parsedCf = manualRegistries.parseColumnFilter(req.query.cf, lang);
     if (parsedCf.error) return res.status(400).json({ code: parsedCf.error, message: 'El filtro no es válido.' });
+    const legacyCf = regLegacyClip(req, registry, parsedCf.filter); // R2: el recorte por Sitio es un filtro más sobre cada renglón
     const typed = String(req.query.q || '').slice(0, 200);
     if (typed) { // lo escrito en el buscador del filtro: se busca entre TODOS los valores de la columna, sin el tope de la lista completa
-        const all = registryColumnValues(clientId, isTestAccount, registry.key, info, Number.MAX_SAFE_INTEGER, parsedCf.filter).raw;
+        const all = registryColumnValues(clientId, isTestAccount, registry.key, info, Number.MAX_SAFE_INTEGER, legacyCf).raw;
         const names = new Set(all.map((v) => (info.period ? manualRegistries.shownPeriod(v, lang) : manualRegistries.shownDim(v))));
         res.set('Cache-Control', 'no-store');
         return res.json({ col: info.key, ...require('./flexRegistries').searchValues(names, String(req.query.mode || ''), typed, lang), query: true });
     }
-    const { raw, complete } = registryColumnValues(clientId, isTestAccount, registry.key, info, 5000, parsedCf.filter);
+    const { raw, complete } = registryColumnValues(clientId, isTestAccount, registry.key, info, 5000, legacyCf);
     const shown = [...new Set(raw.map((v) => (info.period ? manualRegistries.shownPeriod(v, lang) : manualRegistries.shownDim(v))))];
     shown.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
     res.set('Cache-Control', 'no-store');
@@ -9785,6 +10021,7 @@ app.get('/api/business/manual-registries/:key/totals', requireAuth, regScreen, (
     const lang = req.query.lang === 'en' ? 'en' : 'es';
     const parsedCf = manualRegistries.parseColumnFilter(req.query.cf, lang);
     if (parsedCf.error) return res.status(400).json({ code: parsedCf.error, message: 'El filtro no es válido.' });
+    const legacyCf = regLegacyClip(req, registry, parsedCf.filter); // R2: el recorte por Sitio es un filtro más sobre cada renglón
     const parsedCalcs = totalsCalc.parseCalcs(req.query.calcs);
     if (parsedCalcs.error) return res.status(400).json({ code: parsedCalcs.error, message: 'Los cálculos de la fila de totales no son válidos.' });
     res.set('Cache-Control', 'no-store');
@@ -9796,7 +10033,7 @@ app.get('/api/business/manual-registries/:key/totals', requireAuth, regScreen, (
     const dims = REG_DIM_FIELDS.length;
     try {
         const out = totalsCalc.compute(parsedCalcs.specs, (key) => at.get(key), (onRow) => {
-            for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, parsedCf.filter)) {
+            for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, legacyCf)) {
                 batch.forEach((row) => onRow((i) => (i < dims ? row[REG_DIM_FIELDS[i][1]] : row.values[periods[i - dims]])));
             }
         });
@@ -9821,6 +10058,7 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, regScreen, a
     const filters = { text: String(req.query.text || '').slice(0, 200) };
     const parsedCf = manualRegistries.parseColumnFilter(req.query.cf, lang);
     if (parsedCf.error) return res.status(400).json({ code: parsedCf.error, message: 'El filtro no es válido.' });
+    const legacyCf = regLegacyClip(req, registry, parsedCf.filter); // R2: el recorte por Sitio es un filtro más sobre cada renglón
     // La fila de totales (Daniel, 2026-11-30): los cálculos de la franja Σ de la pantalla (calcs, con las mismas llaves de la ruta /totals) bajan como último renglón del Excel; con el permiso «Totales» del árbol (el CSV es de datos y no la lleva)
     let parsedTotals = null;
     if (format === 'xlsx' && req.query.calcs && regAbilities(req).canTotals) {
@@ -9851,7 +10089,7 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, regScreen, a
             const send = (chunk) => (res.write(chunk) ? Promise.resolve() : new Promise((resolve) => res.once('drain', resolve)));
             const join = (list) => list.map((v) => { const t = csvSafe.cellText(v); return t.includes(csvOpt.sep) || /["\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(csvOpt.sep);
             await send((csvOpt.bom ? '\ufeff' : '') + (csvOpt.title ? csv(csvOpt.titleText || registry.name || registry.key) + '\r\n' : '') + join(headers) + '\r\n'); // con BOM: Excel adivina mal los acentos sin él
-            for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, parsedCf.filter)) {
+            for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, legacyCf)) {
                 if (res.destroyed) return;
                 await send(batch.map((row) => join(cells(row))).join('\r\n') + '\r\n');
                 await yieldToOthers();
@@ -9887,13 +10125,13 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, regScreen, a
             let lineGrid = null;
             if (picked && picked.lines && picked.lines.length) {
                 let total = 0;
-                for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, parsedCf.filter)) { total += batch.length; await yieldToOthers(); }
+                for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, legacyCf)) { total += batch.length; await yieldToOthers(); }
                 lineGrid = DownloadLines.createGrid(picked.lines, { rows: total, cols: headers.length, colIndex: (name) => headers.findIndex((h) => DownloadLines.fold(h) === DownloadLines.fold(name)) });
                 headers.forEach((h, i) => { const bd = DownloadLines.excelBorder(lineGrid.cell(0, i)); if (bd) headRow.getCell(i + 1).border = bd; });
             }
             headRow.commit();
             let lineRow = 0;
-            for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, parsedCf.filter)) {
+            for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, legacyCf)) {
                 if (res.destroyed) return;
                 batch.forEach((row) => {
                     const added = sheet.addRow(cells(row));
@@ -9909,7 +10147,7 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, regScreen, a
                 const dims = REG_DIM_FIELDS.length;
                 const at = new Map(calcKeys.map((k, i) => [k, i]));
                 const got = totalsCalc.compute(parsedTotals.specs, (key) => at.get(key), (onRow) => {
-                    for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, parsedCf.filter)) batch.forEach((row) => onRow((i) => (i < dims ? row[REG_DIM_FIELDS[i][1]] : row.values[periods[i - dims]])));
+                    for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, legacyCf)) batch.forEach((row) => onRow((i) => (i < dims ? row[REG_DIM_FIELDS[i][1]] : row.values[periods[i - dims]])));
                 });
                 const list = calcKeys.map((k) => { const spec = parsedTotals.specs.get(k); return spec && k in got.values ? { fn: spec.fn, v: got.values[k] } : null; });
                 if (list.some(Boolean)) flexExcelFormat.addTotalsRow(sheet, { totals: list, label: lang === 'en' ? 'Totals' : 'Totales', headStyle: () => ({ ink: picked ? picked.ink : '#000000', fill: picked && picked.fill ? picked.fill : null }), formatAt: () => ({}) });
@@ -9932,6 +10170,9 @@ app.get('/api/business/manual-registries/:key/row-history', requireAuth, regScre
     if (!m) return res.status(400).json({ code: 'BAD_ROW', message: 'El renglón no es válido.' });
     const facts = legacyRowFacts(clientId, isTestAccount, registry.key, Number(m[1]));
     if (!facts) return res.status(404).json({ code: 'ROW_NOT_FOUND', message: 'Ese renglón no existe.' });
+    // R2: el registro de un renglón que el recorte por Sitio no deja ver a esta persona «no existe» para ella
+    const siteClip = regLegacyClip(req, registry, null);
+    if (siteClip) { const seen = registryRowsCached(clientId, isTestAccount, registry.key).rows.find((r) => r.id === Number(m[1])); if (!seen || !siteClip.matches(seen, {})) return res.status(404).json({ code: 'ROW_NOT_FOUND', message: 'Ese renglón no existe.' }); }
     const loads = registryLoadsById(clientId, isTestAccount, registry.key, [facts.rowLoadId, ...facts.values.keys()]);
     const file = (load) => (load && load.fileName) || (load ? `#${load.id}` : '—');
     const events = [];
@@ -10502,7 +10743,7 @@ function anRelTable(req, ref, { reuse = false, stack = [] } = {}) {
     if (!analysis) fail('AN_REL_MISSING');
     // revisión de seguridad 2026-12-10: un Centralizado traído «De otro análisis» se recorta por el Sitio y el Centro de costos de quien pide, igual que cuando se abre directo (antes el análisis de origen se armaba entero y quien tenía recorte veía todos los sitios por esta vía).
     // Con recorte el resultado es de ESA persona: su llave de recuerdo lleva su número (sin recorte, o en un Específico, sigue siendo uno solo para todos, como siempre).
-    const clipped = analysis.area === 'centralizado' && anPlaceScope(req).limited;
+    const clipped = anNeedsClip(req, analysis);
     const cacheKey = `${clientId}|${isTestAccount ? 1 : 0}|${p.id}|${p.eid}${clipped ? `|u${req.user.sub}` : ''}`;
     if (reuse) { const hit = anRelTables.get(cacheKey); if (hit && Date.now() - hit.at < AN_REL_TTL) return hit.table; }
     let presented;
@@ -11284,7 +11525,7 @@ app.get('/api/business/manual-analyses/source-values', requireAuth, anScreen, (r
     }
     const registry = anRegistryOf(req, req.query.registry);
     if (!registry) return res.status(404).json({ code: 'REGISTRY_NOT_FOUND', message: 'Ese archivo no existe.' });
-    const table = analysisSources.loadTable(req.user.clientId, req.user.isTestAccount, registry, lang);
+    const table = regClipTable(req, registry, analysisSources.loadTable(req.user.clientId, req.user.isTestAccount, registry, lang)); // R2: las listas de valores de un filtro solo traen lo que el recorte por Sitio deja ver
     const out = analysisSources.distinctValues(table, String(req.query.col || ''), { limit: Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000), query: String(req.query.q || '') });
     if (!out) return anFail(res, 'COL_NOT_FOUND', 404);
     res.set('Cache-Control', 'no-store');
@@ -11618,54 +11859,99 @@ function anCostCenterResolver(req, place) {
 }
 // La columna «Sitio Sistema» (Daniel, 2026-12-08, pieza B) se arma con la Relación de Sitios del cliente de quien pide; sin esa columna no se toca la base (la relación solo se lee cuando el diseño la usa).
 function anSiteOpts(req, design) { return design && design.siteSystem ? { siteResolver: anSiteResolver(req, {}) } : {}; }
-// null si el análisis no es Centralizado (no hay recorte); si lo es: { place, linked, siteAt, ccAt, ccLinked, keep }
+// Lo que una persona con recorte (su «Asignación a laborar») ve de un código de sitio o de centro de costos tal cual viene en un renglón. Es LA regla de los análisis Centralizados y también la de los registros Centralizados con columna
+// de Sitio (pieza R2): se escribe una sola vez aquí para que nunca difieran. Cada código distinto se decide una vez (los códigos son pocos y los renglones muchos).
+function anPlaceVisibility(req, place) {
+    const sites = new Set(place.sites || []); const centers = new Set(place.centerCodes || []);
+    const siteMemo = new Map(); const centerMemo = new Map();
+    const siteVisible = (raw) => {
+        let seen = siteMemo.get(raw);
+        if (seen === undefined) {
+            seen = sites.has(anFoldPlace(raw)); // 1.º el código del sistema, igual que siempre
+            if (!seen && !place.allSites) { const site = anSiteResolver(req, place).siteOf(raw); seen = !!site && sites.has(site); } // 2.º la abreviatura de la relación
+            siteMemo.set(raw, seen);
+        }
+        return seen;
+    };
+    const centerVisible = (raw) => {
+        let seen = centerMemo.get(raw);
+        if (seen === undefined) {
+            seen = centers.has(anFoldPlace(raw)); // 1.º el código del sistema, igual que siempre
+            if (!seen) { const center = anCostCenterResolver(req, place).centerOf(raw); seen = !!center && centers.has(center); } // 2.º la abreviatura de la Relación de Centros de costos
+            centerMemo.set(raw, seen);
+        }
+        return seen;
+    };
+    return { siteVisible, centerVisible };
+}
+// null si no hay recorte que aplicar; si lo hay: { place, linked, siteAt, ccAt, ccLinked, keep, regOnly }
+//   · un análisis Centralizado se recorta por su Sitio (y Centro de costos) ligados en «Filtros del sistema»;
+//   · además (pieza R2) CUALQUIER análisis cuyo archivo base es un registro Centralizado con columna de Sitio designada se recorta también por ESA columna (anRegClip): sin registro designado nada de esto cambia.
 // placeOverride (pieza 5, solo el aviso de «Cambiar de área»): el recorte de OTRA persona; sin él es el de quien hace la petición.
 function anClipper(req, analysis, columns, placeOverride) {
-    if (!analysis || analysis.area !== 'centralizado') return null;
-    const sf = (analysis.design && analysis.design.systemFilters) || null;
+    const central = !!analysis && analysis.area === 'centralizado';
+    const reg = placeOverride ? null : anRegClip(req, analysis, columns);
+    if (!central && !reg) return null;
+    const sf = (central && analysis.design && analysis.design.systemFilters) || null;
     const place = placeOverride || anPlaceScope(req);
     const siteAt = sf ? columns.findIndex((c) => c.key === sf.site) : -1;
     const ccLinked = !!(sf && sf.costCenter);
     const ccAt = ccLinked ? columns.findIndex((c) => c.key === sf.costCenter) : -1;
-    const linked = siteAt >= 0 && (!ccLinked || ccAt >= 0);
+    const linked = central ? siteAt >= 0 && (!ccLinked || ccAt >= 0) : true;
     let keep = () => true;
     let siteVisible = () => true;
-    if (place.limited) {
+    if (central && place.limited) {
         if (!linked) keep = () => false;
         else {
-            const sites = new Set(place.sites); const centers = new Set(place.centerCodes);
-            const memo = new Map(); // los códigos distintos son pocos y los renglones muchos: cada uno se decide una vez
-            siteVisible = (raw) => {
-                let seen = memo.get(raw);
-                if (seen === undefined) {
-                    seen = sites.has(anFoldPlace(raw)); // 1.º el código del sistema, igual que siempre
-                    if (!seen && !place.allSites) { const site = anSiteResolver(req, place).siteOf(raw); seen = !!site && sites.has(site); } // 2.º la abreviatura de la relación
-                    memo.set(raw, seen);
-                }
-                return seen;
-            };
-            const centerMemo = new Map(); // igual: cada código de centro distinto se decide una vez
-            const centerVisible = (raw) => {
-                let seen = centerMemo.get(raw);
-                if (seen === undefined) {
-                    seen = centers.has(anFoldPlace(raw)); // 1.º el código del sistema, igual que siempre
-                    if (!seen) { const center = anCostCenterResolver(req, place).centerOf(raw); seen = !!center && centers.has(center); } // 2.º la abreviatura de la Relación de Centros de costos
-                    centerMemo.set(raw, seen);
-                }
-                return seen;
-            };
+            const vis = anPlaceVisibility(req, place);
+            siteVisible = vis.siteVisible;
+            const centerVisible = vis.centerVisible;
             keep = (row) => (place.allSites || siteVisible(row[siteAt])) && (!ccLinked || place.allCenters || centerVisible(row[ccAt]));
         }
     }
-    return { place, linked, siteAt, ccLinked, keep, siteVisible };
+    if (reg) { const base = keep; keep = (row) => base(row) && reg.keep(row); }
+    return { place, linked, siteAt, ccLinked, keep, siteVisible, regOnly: !central, reg };
 }
+// ---- R2: los análisis que leen un registro Centralizado con columna de Sitio ----
+// El análisis toma sus renglones del archivo base (las llaves). Si ese registro tiene columna de Sitio designada, quien tiene recorte ve del análisis solo los renglones de sus sitios, aunque el análisis no sea Centralizado
+// (un Específico armado sobre ese registro no deja ver lo que el registro no deja ver). Lo armado se comparte y no se toca: el recorte se hace al leerlo, igual que el de «Filtros del sistema».
+//   · la columna de Sitio del registro tiene que ser una de las columnas base del análisis; si no lo es, o el análisis junta varios archivos de llaves, o es de los anteriores a «Sin Diseño», quien tiene recorte no ve renglones (nunca se abre a todos).
+//   · lo que traen las columnas «De un archivo» de otro registro con columna de Sitio no se recorta aparte: lo que ve la persona lo decide el archivo base.
+// Sin registro con columna de Sitio designada nada de esto cambia.
+function anRegKeys(design) {
+    if (!design) return [];
+    if (design.baseRegistry) return [design.baseRegistry, ...(design.baseFiles || []).map((f) => f.registry)];
+    return Array.isArray(design.registries) ? design.registries : [];
+}
+function anRegDesignated(req, analysis) {
+    if (!analysis || !analysis.design || req.user.isClientAdmin || !req.user.clientId) return [];
+    if (!req.regSiteRegs) req.regSiteRegs = regClientRegistries(req.user.clientId, req.user.isTestAccount);
+    return anRegKeys(analysis.design).map((k) => req.regSiteRegs.find((r) => r.key === k)).filter((r) => r && regSiteConfig(req, r));
+}
+function anRegClip(req, analysis, columns) {
+    const designated = anRegDesignated(req, analysis);
+    if (!designated.length || !anPlaceScope(req).limited) return null;
+    const d = analysis.design;
+    const blocked = { blocked: true, keep: () => false };
+    if (!d.baseRegistry || d.legacy === true || (d.baseFiles || []).length || designated.length !== 1 || designated[0].key !== d.baseRegistry) return blocked;
+    const ev = regSiteEval(req, designated[0]);
+    if (!ev) return null;
+    const siteAt = ev.cfg.site ? columns.findIndex((c) => c.key === `ref_${ev.cfg.site}`) : -1;
+    const ccAt = ev.cfg.cc ? columns.findIndex((c) => c.key === `ref_${ev.cfg.cc}`) : -1;
+    if ((ev.cfg.site && siteAt < 0) || (ev.cfg.cc && ccAt < 0)) return blocked;
+    return { blocked: false, keep: (row) => ev.keep(siteAt >= 0 ? row[siteAt] : null, ccAt >= 0 ? row[ccAt] : null) };
+}
+// ¿A esta persona hay que recortarle este análisis? (un Centralizado con recorte, o uno que lee un registro con columna de Sitio)
+const anNeedsClip = (req, analysis) => anPlaceScope(req).limited && (analysis.area === 'centralizado' || anRegDesignated(req, analysis).length > 0);
 // Los renglones que la persona puede ver y lo que dice la franja de arriba: { rows, scope } (scope = null si el análisis no es Centralizado).
 // scope: linked (ya tiene ligado el Sitio), limited (hay recorte para esta persona), all («Todos mis sitios» o sin recorte), cc (también liga el Centro de costos), sites (los sitios del análisis que sí ve, hasta 40), sitesTotal (los sitios distintos que trae),
 // locked (los que trae y no tiene asignados, hasta 40) y hidden (cuántos renglones se quedaron fuera).
 function anClip(req, analysis, columns, rows) {
     const c = anClipper(req, analysis, columns);
     if (!c) return { rows, scope: null };
-    const scope = { central: true, linked: c.linked, limited: c.place.limited, all: !c.place.limited || c.place.allSites, cc: c.ccLinked, sites: [], sitesTotal: 0, locked: [], hidden: 0 };
+    // un análisis que NO es Centralizado pero lee un registro con columna de Sitio (pieza R2): solo ese recorte; la franja de arriba solo dice que los renglones son los de sus sitios (o que no se puede recortar)
+    if (c.regOnly) { const out = rows.filter((row) => c.keep(row)); return { rows: out, scope: { central: false, regSite: c.reg.blocked ? 'blocked' : 'clipped', hidden: rows.length - out.length } }; }
+    const scope = { central: true, linked: c.linked, limited: c.place.limited, all: !c.place.limited || c.place.allSites, cc: c.ccLinked, sites: [], sitesTotal: 0, locked: [], hidden: 0, ...(c.reg ? { regSite: c.reg.blocked ? 'blocked' : 'clipped' } : {}) };
     if (!c.linked) { if (c.place.limited) scope.hidden = rows.length; return { rows: c.place.limited ? [] : rows, scope }; }
     const seen = new Map(); // código en mayúsculas → cómo viene escrito en el análisis
     const out = [];
@@ -12895,7 +13181,7 @@ app.put('/api/business/manual-analyses/:id/format/class-look', requireAuth, anSc
 // Un renglón de un Centralizado que la persona no ve (por el recorte de Sitio y Centro de costos) tampoco se lee, se comenta ni se elige a mano (revisión de seguridad 2026-12-10): se revisa con los mismos renglones recortados de la pantalla,
 // igual que el registro de cambios del renglón. eid = la versión (0 = En vivo). true = puede seguir; false = ya contestó el error.
 function anRowSeen(req, res, analysis, key, eid = 0) {
-    if (analysis.area !== 'centralizado' || !anPlaceScope(req).limited) return true;
+    if (!anNeedsClip(req, analysis)) return true;
     const src = anSource(req, res, analysis, eid, { reuse: true, full: true });
     if (!src) return false;
     const keyAt = src.columns.map((c, i) => (c.isKey ? i : -1)).filter((i) => i >= 0);
@@ -12975,7 +13261,7 @@ app.get('/api/business/manual-analyses/:id/row-history', requireAuth, anScreen, 
     if (!analysis) return;
     const key = String(req.query.key || '').slice(0, 400);
     if (!key) return anFail(res, 'ROW_KEY');
-    if (analysis.area === 'centralizado' && anPlaceScope(req).limited) {
+    if (anNeedsClip(req, analysis)) {
         const src = anSource(req, res, analysis, 0, { reuse: true });
         if (!src) return;
         const keyAt = src.columns.map((c, i) => (c.isKey ? i : -1)).filter((i) => i >= 0);
@@ -13108,7 +13394,7 @@ function anSsTable(req, loaded, key) {
     const { clientId, isTestAccount } = req.user;
     if (key === analysisList.LIST_KEY) { const table = anListTableOf(loaded.analysis.id, loaded.current.list && loaded.current.list.rev); return table ? { ...table, name: loaded.analysis.name } : null; }
     const reg = regClientRegistries(clientId, isTestAccount).find((r) => r.key === key);
-    return reg ? { ...analysisSources.loadTable(clientId, isTestAccount, reg), name: anRegName(reg) } : null;
+    return reg ? { ...regClipTable(req, reg, analysisSources.loadTable(clientId, isTestAccount, reg)), name: anRegName(reg) } : null;
 }
 // Lo que se pide: { archivo: columna } → [{ registry, col }] revisado (solo archivos de las llaves y columnas que existen) o { error }.
 function anSsPicked(req, loaded, raw) {

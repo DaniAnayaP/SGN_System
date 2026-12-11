@@ -22,6 +22,7 @@ const DISTINCT_LIMIT = 5000; // más valores distintos que esto: el filtro no of
 const MESSAGES = {
     FLEX_CONFIG: 'La elección de columnas no es válida.', FLEX_DUP_NAME: 'Dos columnas se llaman igual: cambia el nombre de una.', FLEX_NO_KEY: 'Elige al menos una columna como llave (va hacia abajo).',
     IMPORT_TOO_MANY_COLUMNS: 'El archivo trae demasiadas columnas.', IMPORT_STAMP: 'El día y la hora no son válidos.', BAD_FILTER: 'El filtro no es válido.', BAD_COLUMN: 'Esa columna no existe.', BAD_ROW: 'El renglón no es válido.', ROW_NOT_FOUND: 'Ese renglón no existe.', BAD_CALCS: 'Los cálculos de la fila de totales no son válidos.', FLEX_NO_NAME: 'La columna necesita un nombre.', FLEX_NAME_LOCKED: 'El nombre de una llave o de un dato no se puede cambiar.',
+    REG_SITE_OUT: 'Ese sitio no está en tu asignación: solo puedes agregar y cambiar renglones de tus sitios.', REG_SITE_BROKEN: 'La columna de Sitio de este registro ya no existe: pide a la administración que elija otra.',
     REG_ROW_FORBIDDEN: 'No tienes permiso para agregar o editar renglones.', REG_MANUAL_NO_KEY: 'Este registro no tiene columnas llave: cárgalo con «Elegir el papel de cada columna» y marca la llave para poder agregar y editar renglones a mano.',
     KEY_REQUIRED: 'Escribe la llave del renglón (todas las columnas llave).', ROW_EXISTS: 'Ya existe un renglón con esa llave.', ROW_DE_BAJA: 'Ese renglón existe pero está dado de baja.', ROW_NOT_DE_BAJA: 'Ese renglón no está dado de baja.',
     KEY_LOCKED: 'La llave de un renglón no se cambia: agrega uno nuevo y da de baja el anterior.', BAD_NUMBER: 'Ese valor no es un número.', VALUE_CLEAR: 'Una columna de número no se puede dejar vacía.', CELL_TOO_LONG: 'Un dato es demasiado largo (máximo 500 letras).',
@@ -103,6 +104,82 @@ module.exports = function createFlexApi(deps) {
         const scope = colorScope(pack, columns, f.idx);
         return { test: (rid, get) => { const s = scope.colorsAt(rid, get); if (f.none && !s.size) return true; for (const h of s) if (f.want.has(h)) return true; return false; } };
     }
+    // ---- Recorte por SITIO (Daniel, 2026-12-11, pieza R2) ----
+    // server.js decide QUIÉN tiene recorte (deps.siteClip: la columna designada del registro y lo que ve quien mira; sin columna designada contesta null y NADA de lo de abajo cambia). Aquí solo se ubican las columnas por su llave estable
+    // y todo renglón pasa por el mismo `keep` antes de filtrarse, buscarse, contarse, sumarse, bajarse a Excel o traerse a otro registro.
+    // la tabla de un registro de ORIGEN (para «Traer columnas») sin los renglones que quien mira no puede ver de ese origen
+    const clipTable = (req, origin, table) => (deps.clipTable && origin ? deps.clipTable(req, origin, table) : table);
+    function clipOf(req, registry, columns) {
+        const sc = deps.siteClip ? deps.siteClip(req, registry) : null;
+        if (!sc) return null;
+        const at = (sid) => (sid ? columns.findIndex((c) => c.sid === sid && c.kind === 'cell') : -1);
+        const siteAt = at(sc.cfg.site);
+        const ccAt = at(sc.cfg.cc);
+        const broken = (!!sc.cfg.site && siteAt < 0) || (!!sc.cfg.cc && ccAt < 0); // la columna designada ya no existe
+        return { cfg: sc.cfg, ev: sc.ev, siteAt, ccAt, broken, mine: sc.mine, admin: sc.admin };
+    }
+    // ¿Este renglón lo ve quien mira? valueAt(posición de columna) = lo que trae. Sin recorte (ev null) o sin columna designada, siempre.
+    const rowSeen = (clip, valueAt) => !clip || !clip.ev || (!clip.broken && clip.ev.keep(clip.siteAt >= 0 ? valueAt(clip.siteAt) : null, clip.ccAt >= 0 ? valueAt(clip.ccAt) : null));
+    // Lo que dice la barra: la columna, el modo (all / clipped / blocked) y, para quien ve los renglones sin sitio (administración y quien creó el registro), cuántos son. Los cuenta una pasada por el registro que se recuerda mientras no cambie.
+    const unsitedMemo = new Map();
+    function siteInfo(req, registry, ctx) {
+        const clip = ctx.clip;
+        if (!clip || !deps.siteInfo) return null;
+        const label = (i) => (i >= 0 ? (ctx.columns[i].label || ctx.columns[i].name) : '');
+        let unsited = 0;
+        const seesBlank = !clip.ev || clip.ev.mine;
+        if (seesBlank && clip.cfg.site && !clip.broken) {
+            const memoKey = `${req.user.clientId}:${req.user.isTestAccount ? 1 : 0}:${registry.key}:${clip.cfg.site}`;
+            const sig = db.registrySignature(req.user.clientId, req.user.isTestAccount ? 1 : 0, registry.key);
+            const hit = unsitedMemo.get(memoKey);
+            if (hit && hit.sig === sig) unsited = hit.n;
+            else {
+                const all = { ...ctx, clip: null, filter: null, textTest: null, colorFilter: null, linkAt: null };
+                let n = 0;
+                scan(all, (get) => { const v = get(clip.siteAt); if (v === null || v === undefined || String(v).trim() === '') n += 1; return true; });
+                unsited = n;
+                unsitedMemo.set(memoKey, { sig, n });
+                while (unsitedMemo.size > 50) unsitedMemo.delete(unsitedMemo.keys().next().value);
+            }
+        }
+        return deps.siteInfo(req, registry, { labels: { site: label(clip.siteAt), cc: label(clip.ccAt) }, broken: clip.broken, unsited });
+    }
+    // ¿Quien mira puede ver ESTE renglón? Para leerlo, editarlo, darlo de baja o ver su registro de cambios. rid = «r:<número>» (con llave) o «a:<carga>:<posición>» (de una carga «tal cual»). Sin recorte, siempre.
+    function ridSeen(req, registry, rid) {
+        const sc = deps.siteClip ? deps.siteClip(req, registry) : null;
+        if (!sc || !sc.ev) return true;
+        const { clientId, isTestAccount } = req.user;
+        const loads = db.flexVigenteLoads(clientId, isTestAccount, registry.key);
+        const built = flex.buildColumns(loads, { tz: 0, lang: 'es' });
+        const clip = clipOf(req, registry, built.columns);
+        if (!clip || clip.broken) return false;
+        const m = /^(r|a):(\d+)(?::(\d+))?$/.exec(String(rid || ''));
+        if (!m) return false;
+        if (m[1] === 'r') {
+            const roles = loads.filter((l) => l.config.mode === 'roles').map((l) => l.id);
+            const cur = db.flexManualRowRead(clientId, isTestAccount, registry.key, Number(m[2]), roles);
+            if (!cur) return false;
+            return rowSeen(clip, (i) => { const v = cur.cells[built.columns[i].srcKey.slice(2)]; return v === undefined || v === '' ? null : v; });
+        }
+        const load = loads.find((l) => l.id === Number(m[2]) && l.config.mode === 'asis');
+        const block = load ? db.flexBlock(load.id) : null;
+        const row = block ? block.rows[Number(m[3])] : null;
+        if (!row) return false;
+        const byName = new Map();
+        built.columns.forEach((c, i) => { if (c.kind === 'cell') byName.set(c.srcKey.slice(2), i); });
+        const cells = new Array(built.columns.length).fill(null);
+        block.columns.forEach((name, k) => { const ci = byName.get(flex.foldName(name)); if (ci !== undefined) cells[ci] = row[k] === undefined ? null : row[k]; });
+        return rowSeen(clip, (i) => cells[i]);
+    }
+    // Antes de escribir a mano un renglón: que el sitio (y centro) con que va a quedar sea de los de quien escribe (si no, desaparecería de su pantalla). cellText(columna) = lo que va a valer cada celda. true = puede seguir; si no, ya contestó el error.
+    function siteWriteGate(req, res, registry, ctx, cellText) {
+        const clip = clipOf(req, registry, ctx.columns);
+        if (!clip || !clip.ev) return true;
+        if (clip.broken) { fail(res, 409, 'REG_SITE_BROKEN'); return false; }
+        if (rowSeen(clip, (i) => cellText(ctx.columns[i]))) return true;
+        fail(res, 409, 'REG_SITE_OUT');
+        return false;
+    }
     // ---- lo que se ve: las columnas y los renglones de lo vigente ------------------------------------------------------------------------------------------------
     // Devuelve el contexto de una consulta: columnas, cargas, filtro. tz = minutos que la hora de quien mira va detrás de UTC (Date.getTimezoneOffset()).
     function context(req, registry, query, opts = {}) {
@@ -116,12 +193,13 @@ module.exports = function createFlexApi(deps) {
         const types = flexExcel.typesOf(built.columns, savedFmt && savedFmt.format);
         built.columns.forEach((c, i) => { c.type = types[i]; }); // el Excel también lo lee de aquí
         const readers = built.columns.map((c, i) => (c.kind === 'cell' && types[i] ? FlexTypes.reader(types[i]) : null));
+        const clip = clipOf(req, registry, built.columns); // R2: antes de agregar las columnas traídas, para que las posiciones sean las de las columnas propias
         // las columnas traídas de otros registros (Daniel, 2026-12-10, Registros pieza 2) van al final y SOLO donde se piden (opts.links: ver, filtrar, sumar y descargar la tabla); se leen del origen con el valor de unión de cada renglón (ver flexLinks.js)
         let linkAt = null;
         let linkInfo = [];
         if (opts.links) {
-            const originOf = (key) => { const r = (deps.visibleRegistries ? deps.visibleRegistries(req) : []).find((x) => x.key === key && x.key !== registry.key && !linkRuleOf(req, registry, x)); return r ? { key: r.key, kind: r.kind, name: r.name || r.key } : null; };
-            const made = flexLinks.resolve({ clientId, isTest: isTestAccount, lang, columns: built.columns.slice(), links: flexLinks.currentLinks(loads), originOf });
+            const originOf = (key) => { const r = (deps.visibleRegistries ? deps.visibleRegistries(req) : []).find((x) => x.key === key && x.key !== registry.key && !linkRuleOf(req, registry, x)); return r ? { key: r.key, kind: r.kind, name: r.name || r.key, custom: r.custom, area: r.area } : null; };
+            const made = flexLinks.resolve({ clientId, isTest: isTestAccount, lang, columns: built.columns.slice(), links: flexLinks.currentLinks(loads), originOf, filterTable: (origin, table) => clipTable(req, origin, table) });
             linkInfo = made.info;
             if (made.columns.length) {
                 linkAt = new Map();
@@ -145,7 +223,7 @@ module.exports = function createFlexApi(deps) {
         if (cargaCond) scopeAsis = asisLoads.filter((l) => cargaCond.set.has(built.labels.get(l.id)));
         const text = String(query.text || '').trim().slice(0, 200);
         const textTest = text && SearchSyntax.ready('contains', text) ? SearchSyntax.compile('contains', text) : null;
-        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, colorFilter: colored.filter ? colorTest(pack, built.columns, colored.filter) : null, colorPack: pack, ruleUsed: pack ? pack.compiled.used : null, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null, linkAt, linkInfo };
+        return { clientId, isTestAccount, lang, tz, loads, rolesLoads, asisLoads, scopeAsis, clip, columns: built.columns, classes: built.classes, labels: built.labels, filter: parsed.filter, colorFilter: colored.filter ? colorTest(pack, built.columns, colored.filter) : null, colorPack: pack, ruleUsed: pack ? pack.compiled.used : null, textTest, cargaIdx, registry, savedFmt, types, readers: readers.some(Boolean) ? readers : null, linkAt, linkInfo };
     }
     // Recorre los renglones que cumplen el filtro: los que tienen llave (en el orden en que se agregaron) y luego los de las cargas «tal cual» elegidas. onMatch(get, meta) con get(columna) → texto, número o null;
     // meta.rid dice de qué renglón es: «r:<número>» el que tiene llave, «a:<carga>:<posición>» el de una carga «tal cual» (el registro de cambios de cada renglón lo usa).
@@ -154,6 +232,9 @@ module.exports = function createFlexApi(deps) {
         const { columns, filter } = ctx;
         const colByName = new Map();
         columns.forEach((c, i) => { if (c.kind === 'cell') colByName.set(c.srcKey.slice(2), i); });
+        // R2: el recorte por Sitio de quien mira (null = ve todo o el registro no tiene columna de Sitio designada)
+        const clip = ctx.clip && ctx.clip.ev ? ctx.clip : null;
+        const clipOk = clip ? (get) => rowSeen(clip, get) : null;
         // con tipos de dato guardados, cada celda se lee con el tipo de su columna ANTES de filtrar, buscar, sumar o bajar a Excel (lo que no se puede leer se queda como venía)
         const typed = (raw) => { const rd = ctx.readers; return rd ? (i) => { const v = raw(i); return rd[i] ? rd[i](v) : v; } : raw; };
         // las columnas traídas de otros registros se leen del origen con el valor de unión de este renglón (ya con su tipo de dato)
@@ -183,6 +264,7 @@ module.exports = function createFlexApi(deps) {
                         return null;
                     };
                     const get = linked(typed(rawGet));
+                    if (clipOk && !clipOk(get)) continue; // R2: lo que el recorte por Sitio no deja ver nunca entra al filtro, a la búsqueda, a la cuenta ni a la descarga
                     if (filter && !filter.matches(get)) continue;
                     if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
                     if (ctx.colorFilter && !ctx.colorFilter.test(`r:${r.id}`, get)) continue; // el color (con las reglas) se lee de los valores ya leídos del renglón
@@ -203,6 +285,7 @@ module.exports = function createFlexApi(deps) {
                 map.forEach((ci, k) => { if (ci !== undefined) cells[ci] = row[k] === undefined ? null : row[k]; });
                 if (ctx.cargaIdx >= 0) cells[ctx.cargaIdx] = label;
                 const get = linked(typed((i) => cells[i]));
+                if (clipOk && !clipOk(get)) continue;
                 if (filter && !filter.matches(get)) continue;
                 if (ctx.textTest && !columns.some((c, i) => c.kind !== 'value' && ctx.textTest(flex.shownOf(get(i))))) continue;
                 if (ctx.colorFilter && !ctx.colorFilter.test(`a:${load.id}:${at}`, get)) continue;
@@ -223,8 +306,8 @@ module.exports = function createFlexApi(deps) {
         const rowKeys = []; // de qué renglón es cada fila (para su registro de cambios)
         // cuántos renglones se mandan para dibujar: máximo 2,000, y menos si la tabla es ancha (2,000 renglones x 35 columnas son 70 mil celdas y el navegador se traba al moverla); el resto se alcanza buscando, filtrando o descargando
         const pageRows = Math.max(200, Math.min(PAGE, Math.floor(CELL_BUDGET / Math.max(1, ctx.columns.length))));
-        if (!ctx.filter && !ctx.textTest && !ctx.colorFilter) {
-            // sin filtro: el total sale de contar y los primeros renglones de leer solo la primera página (no se recorren los 140 mil)
+        if (!ctx.filter && !ctx.textTest && !ctx.colorFilter && !(ctx.clip && ctx.clip.ev)) {
+            // sin filtro (y sin recorte por Sitio): el total sale de contar y los primeros renglones de leer solo la primera página (no se recorren los 140 mil)
             const loadIds = ctx.rolesLoads.map((l) => l.id);
             const keyed = loadIds.length ? db.flexCountRows(ctx.clientId, ctx.isTestAccount, registry.key, loadIds) : 0;
             total = keyed + db.flexBlockCount(ctx.scopeAsis.map((l) => l.id));
@@ -250,7 +333,7 @@ module.exports = function createFlexApi(deps) {
             columns: ctx.columns.map((c, i) => ({ key: c.key, sid: c.sid, ...(c.kind === 'carga' || c.kind === 'link' ? {} : { id: flex.listIdOf(c) }), label: c.label, name: c.name, group: c.group, kind: c.kind, cls: c.cls, color: c.color, num: num[i], ...(c.link ? { link: c.link } : {}), ...(ctx.types[i] ? { type: ctx.types[i] } : {}), ...(screenFmts[i] ? { fmt: screenFmts[i] } : {}) })), classes: ctx.classes,
             // sid: la llave ESTABLE de cada columna (key es la posición: cambia si llegan columnas nuevas); el acomodo original se guarda con ella
             layout: db.getRegistryLayout(ctx.clientId, ctx.isTestAccount, registry.key),
-            manual: manualInfo(ctx), links: ctx.linkInfo, colors: colorsOf(req, registry), rows, rowKeys, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, ...regAbilities(req),
+            manual: manualInfo(ctx), links: ctx.linkInfo, colors: colorsOf(req, registry), rows, rowKeys, total, truncated: total > rows.length, scope: { asis: ctx.scopeAsis.map((l) => ctx.labels.get(l.id)), hasAsis: ctx.asisLoads.length > 0 }, siteClip: siteInfo(req, registry, ctx), ...regAbilities(req),
         });
     }
     function valuesRoute(req, res, registry) {
@@ -617,7 +700,17 @@ module.exports = function createFlexApi(deps) {
         const lang = req.query && req.query.lang === 'en' ? 'en' : 'es';
         res.set('Cache-Control', 'no-store');
         const listing = () => { const loads = db.flexVigenteLoads(clientId, isTestAccount, registry.key); return { loads, ...flex.registryColumns(loads, { tz: 0, lang }) }; };
-        const view = (l) => { const roles = l.loads.filter((x) => x.config.mode === 'roles').map((x) => x.id); return { columns: l.columns, classes: l.classes, colors: flex.CLASS_COLORS, loads: l.loads.filter((x) => !x.config.manual).length, rows: roles.length ? db.flexCountRows(clientId, isTestAccount, registry.key, roles) : 0, canEdit: abilities.canExcel }; };
+        // R2: con recorte por Sitio, quien lo tiene ve cuántos renglones SON SUYOS (no el total del registro)
+        const rowsOf = (roles) => {
+            if (!roles.length) return 0;
+            const sc = deps.siteClip ? deps.siteClip(req, registry) : null;
+            if (!sc || !sc.ev) return db.flexCountRows(clientId, isTestAccount, registry.key, roles);
+            const ctx = context(req, registry, { lang }, {});
+            let n = 0;
+            scan({ ...ctx, scopeAsis: [] }, () => { n += 1; return true; });
+            return n;
+        };
+        const view = (l) => { const roles = l.loads.filter((x) => x.config.mode === 'roles').map((x) => x.id); return { columns: l.columns, classes: l.classes, colors: flex.CLASS_COLORS, loads: l.loads.filter((x) => !x.config.manual).length, rows: rowsOf(roles), canEdit: abilities.canExcel }; };
         if (req.method === 'GET') return res.json(view(listing()));
         if (!abilities.canExcel) return regForbidden(res);
         const lockKey = `${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`;
@@ -803,6 +896,7 @@ module.exports = function createFlexApi(deps) {
         const { clientId, isTestAccount } = req.user;
         const m = /^(r|a):(\d+)(?::(\d+))?$/.exec(String(req.query.row || ''));
         if (!m) return fail(res, 400, 'BAD_ROW');
+        if (!ridSeen(req, registry, String(req.query.row))) return fail(res, 404, 'ROW_NOT_FOUND'); // R2: un renglón que el recorte por Sitio no deja ver «no existe» para quien mira
         const lang = req.query.lang === 'en' ? 'en' : 'es';
         const tz = Number.isFinite(Number(req.query.tz)) ? Number(req.query.tz) : 0;
         const events = [];
@@ -938,7 +1032,7 @@ module.exports = function createFlexApi(deps) {
         const ctx = manualContext(req, registry, req.query.lang === 'en' ? 'en' : 'es');
         if (ctx.error) return fail(res, 409, ctx.error);
         const cur = db.flexManualRowRead(ctx.clientId, ctx.isTestAccount, registry.key, Number(m[1]), ctx.loadIds);
-        if (!cur || cur.state === 'dead') return fail(res, 404, 'ROW_NOT_FOUND');
+        if (!cur || cur.state === 'dead' || !ridSeen(req, registry, `r:${cur.id}`)) return fail(res, 404, 'ROW_NOT_FOUND');
         if (cur.state === 'baja') return res.status(409).json({ code: 'ROW_DE_BAJA', message: MESSAGES.ROW_DE_BAJA, rid: `r:${cur.id}` });
         const cells = {};
         const values = {};
@@ -960,6 +1054,7 @@ module.exports = function createFlexApi(deps) {
             if (!v) return res.status(400).json({ code: 'KEY_REQUIRED', message: MESSAGES.KEY_REQUIRED, column: labelOfCol(c) });
             keyValues.set(c, v);
         }
+        if (!siteWriteGate(req, res, registry, ctx, (c) => parsed.cells.get(c) || '')) return; // R2: el renglón nuevo queda en un sitio de quien lo captura
         const numbers = [];
         for (const c of ctx.valueCols) {
             const text = parsed.cells.get(c);
@@ -974,8 +1069,9 @@ module.exports = function createFlexApi(deps) {
         let reviveId = 0;
         if (hit) {
             const cur = db.flexManualRowRead(ctx.clientId, ctx.isTestAccount, registry.key, hit.id, ctx.loadIds);
-            if (cur && cur.state === 'ok') return res.status(409).json({ code: 'ROW_EXISTS', message: MESSAGES.ROW_EXISTS, rid: `r:${hit.id}` });
-            if (cur && cur.state === 'baja') return res.status(409).json({ code: 'ROW_DE_BAJA', message: MESSAGES.ROW_DE_BAJA, rid: `r:${hit.id}` });
+            const hitRid = ridSeen(req, registry, `r:${hit.id}`) ? { rid: `r:${hit.id}` } : {}; // R2: de un renglón de otro sitio no se dice cuál es
+            if (cur && cur.state === 'ok') return res.status(409).json({ code: 'ROW_EXISTS', message: MESSAGES.ROW_EXISTS, ...hitRid });
+            if (cur && cur.state === 'baja') return res.status(409).json({ code: 'ROW_DE_BAJA', message: MESSAGES.ROW_DE_BAJA, ...hitRid });
             reviveId = hit.id; // existía pero ninguna carga vigente lo sostiene (su carga se anuló): se revive con lo que se escribió ahora
         }
         const keyLabel = keyLabelOf(ctx, (c) => keyValues.get(c));
@@ -1014,9 +1110,10 @@ module.exports = function createFlexApi(deps) {
         const parsed = manualCells(ctx, (req.body || {}).cells);
         if (parsed.error) return res.status(400).json({ code: parsed.error, message: MESSAGES[parsed.error], column: parsed.column });
         const cur = db.flexManualRowRead(ctx.clientId, ctx.isTestAccount, registry.key, Number(m[1]), ctx.loadIds);
-        if (!cur || cur.state === 'dead') return fail(res, 404, 'ROW_NOT_FOUND');
+        if (!cur || cur.state === 'dead' || !ridSeen(req, registry, `r:${cur.id}`)) return fail(res, 404, 'ROW_NOT_FOUND');
         if (cur.state === 'baja') return res.status(409).json({ code: 'ROW_DE_BAJA', message: MESSAGES.ROW_DE_BAJA, rid: `r:${cur.id}` });
         const nowOf = (c) => { const v = cur.cells[c.srcKey.slice(2)]; return v === undefined || v === null ? '' : String(v); };
+        if (!siteWriteGate(req, res, registry, ctx, (c) => (parsed.cells.has(c) ? parsed.cells.get(c) : nowOf(c)))) return; // R2: no se puede mandar un renglón a un sitio que quien lo edita no ve
         const fills = [];
         const values = [];
         const changes = [];
@@ -1056,7 +1153,7 @@ module.exports = function createFlexApi(deps) {
         const ctx = manualGuard(req, res, registry);
         if (!ctx) return;
         const cur = db.flexManualRowRead(ctx.clientId, ctx.isTestAccount, registry.key, Number(m[1]), ctx.loadIds);
-        if (!cur || cur.state === 'dead') return fail(res, 404, 'ROW_NOT_FOUND');
+        if (!cur || cur.state === 'dead' || !ridSeen(req, registry, `r:${cur.id}`)) return fail(res, 404, 'ROW_NOT_FOUND');
         if (action === 'baja' && cur.state === 'baja') return res.status(409).json({ code: 'ROW_DE_BAJA', message: MESSAGES.ROW_DE_BAJA, rid: `r:${cur.id}` });
         if (action === 'reactivar' && cur.state !== 'baja') return fail(res, 409, 'ROW_NOT_DE_BAJA');
         const keyLabel = keyLabelOf(ctx, (c) => { const v = cur.cells[c.srcKey.slice(2)]; return v === undefined || v === null ? '' : String(v); });
@@ -1083,6 +1180,7 @@ module.exports = function createFlexApi(deps) {
         if (regLoading.has(`${clientId}:${isTestAccount ? 1 : 0}:${registry.key}`)) return res.status(409).json({ code: 'REG_BUSY', message: 'Ya hay una carga de este registro en curso. Espera a que termine.' });
         // un «Cambio de columnas» solo se anula si es el último (los vínculos de hoy son los de la carga vigente más reciente: anular uno viejo no cambiaría nada)
         if (manual.action === 'cols') { const newer = db.flexVigenteLoads(clientId, isTestAccount, registry.key).find((l) => l.id > load.id && flexLinks.isLinkLoad(l)); if (newer) return res.status(409).json({ code: 'LINK_NOT_LAST', message: MESSAGES.LINK_NOT_LAST, loadId: newer.id }); }
+        if (manual.rowId && !ridSeen(req, registry, `r:${manual.rowId}`)) return fail(res, 404, 'ROW_NOT_FOUND'); // R2: la captura de un renglón de otro sitio no se anula desde aquí
         const later = manual.rowId ? db.flexRowTouchedAfter(clientId, isTestAccount, registry.key, manual.rowId, load.id) : null;
         if (later) return res.status(409).json({ code: 'MANUAL_NOT_LAST', message: MESSAGES.MANUAL_NOT_LAST, by: later.fileName || `#${later.id}`, loadId: later.id });
         const note = String((req.body && req.body.note) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
@@ -1120,7 +1218,7 @@ module.exports = function createFlexApi(deps) {
         if (ruled) return fail(res, 409, ruled);
         const { clientId, isTestAccount } = req.user;
         let table;
-        try { table = flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req)); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
+        try { table = clipTable(req, origin, flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req))); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
         const ctx = context(req, registry, { lang: langOf(req) });
         const locals = ctx.columns.filter((c) => c.kind === 'cell').sort((a, b) => (b.group === 'key') - (a.group === 'key'));
         let suggest = null;
@@ -1141,7 +1239,7 @@ module.exports = function createFlexApi(deps) {
         if (ruled) return fail(res, 409, ruled);
         const { clientId, isTestAccount } = req.user;
         let table;
-        try { table = flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req)); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
+        try { table = clipTable(req, origin, flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req))); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
         const ctx = context(req, registry, { lang: langOf(req) });
         const localIdx = ctx.columns.findIndex((c) => c.sid === String(req.query.local || '') && c.kind === 'cell');
         const remoteIdx = table.columns.findIndex((c) => c.key === String(req.query.remote || '') && c.kind === 'text');
@@ -1201,7 +1299,7 @@ module.exports = function createFlexApi(deps) {
         const ctx = context(req, registry, { lang: langOf(req) });
         const localCol = ctx.columns.find((c) => c.sid === String(body.local || '') && c.kind === 'cell');
         let table;
-        try { table = flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req)); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
+        try { table = clipTable(req, origin, flexLinks.originTable(clientId, isTestAccount, origin.key, langOf(req))); } catch (err) { console.error('Registros: no se pudo leer el origen:', err && err.message); return fail(res, 500, 'LINK_ERROR'); }
         const remoteCol = table.columns.find((c) => c.key === String(body.remote || '') && c.kind === 'text');
         if (!localCol || !remoteCol) return fail(res, 400, 'LINK_BAD');
         const wanted = [];
@@ -1272,7 +1370,7 @@ module.exports = function createFlexApi(deps) {
         const counts = new Map();
         let none = 0;
         let total = 0;
-        if (!scope.painted) {
+        if (!scope.painted && !(ctx.clip && ctx.clip.ev)) { // con recorte por Sitio (R2) hay que contar solo los renglones de quien mira: se recorren
             const loadIds = ctx.rolesLoads.map((l) => l.id);
             total = (loadIds.length ? db.flexCountRows(ctx.clientId, ctx.isTestAccount, registry.key, loadIds) : 0) + db.flexBlockCount(ctx.scopeAsis.map((l) => l.id));
             scope.base.forEach((h) => counts.set(h, total));

@@ -82,7 +82,7 @@ const originTable = (clientId, isTest, originKey, lang) => analysisSources.loadT
 
 // Arma las columnas traídas del registro. columns = las columnas del propio registro (sin las traídas); originOf(key) = el registro de origen { key, name } si la persona puede verlo, o null.
 // Devuelve { columns: [{ column, joinIdx, lookup, colIdx }], info: [...] }. `column` ya trae kind 'link', group 'link', su llave estable (sid) y la franja con el nombre del origen (cls/color); la clave de pantalla (key) la pone quien las agrega.
-function resolve({ clientId, isTest, lang, columns, links, originOf }) {
+function resolve({ clientId, isTest, lang, columns, links, originOf, filterTable }) {
     const out = [];
     const info = [];
     const labels = new Map();
@@ -98,6 +98,7 @@ function resolve({ clientId, isTest, lang, columns, links, originOf }) {
         const localIdx = columns.findIndex((c) => c.sid === link.local && c.kind === 'cell');
         let table = null;
         try { table = originTable(clientId, isTest, origin.key, lang); } catch (err) { item.state = 'error'; console.error('Registros: no se pudo leer el origen de las columnas traídas:', err && err.message); }
+        if (table && filterTable) table = filterTable(origin, table) || table; // R2: del origen solo cuentan los renglones que quien mira puede ver (recorte por Sitio)
         if (!table) { item.cols = link.cols.map((c) => ({ sid: c.sid, label: c.label })); if (item.state === 'ok') item.state = 'error'; return; }
         const remoteIdx = table.columns.findIndex((c) => c.key === link.remote && c.kind === 'text');
         if (localIdx < 0) item.state = 'no-local';
