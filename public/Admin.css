@@ -13941,3 +13941,28 @@ table.reg-color-legend td input[type="text"]{ width: 100%; min-width: 7rem; }
     .crl-text{ font-size: 16px; } /* 16 px: el iPhone no acerca la pantalla al escribir */
     .crl-mini{ min-height: 2.5rem; }
 }
+
+/* ---- Punto Venta › Gestión › Transacciones (solo consulta): totales y barras de lo que muestra la tabla ---- */
+.trx-summary{ display: flex; flex-direction: column; gap: 0.7rem; margin: 0 0 0.9rem; color: var(--color-text-primary); }
+.trx-tiles{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.6rem; }
+.trx-tile{ display: flex; flex-direction: column; gap: 0.1rem; padding: 0.55rem 0.9rem; border: 1px solid var(--color-border); border-radius: 0.8rem; background: var(--color-surface); min-width: 0; }
+.trx-tile > span{ font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 600; color: var(--color-text-secondary); }
+.trx-tile b{ font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.trx-tile small{ font-size: 0.72rem; color: var(--color-text-secondary); }
+.trx-charts{ display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 0.7rem; }
+.trx-chart{ border: 1px solid var(--color-border); border-radius: 0.8rem; padding: 0.6rem 0.9rem 0.7rem; background: var(--color-surface); min-width: 0; }
+.trx-chart h3{ margin: 0 0 0.4rem; font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; font-weight: 600; color: var(--color-text-secondary); }
+.trx-bars{ display: flex; flex-direction: column; max-height: 14rem; overflow-y: auto; }
+.trx-row{ display: grid; grid-template-columns: minmax(3.2rem, 7rem) minmax(0, 1fr) minmax(5.2rem, auto); gap: 0.6rem; align-items: center; font-size: 0.78rem; padding: 0.18rem 0; }
+.trx-row-name{ font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trx-row-name small{ font-weight: 400; color: var(--color-text-secondary); }
+.trx-row-track{ height: 0.75rem; border-radius: 999px; background: color-mix(in srgb, var(--color-accent) 12%, transparent); overflow: hidden; }
+.trx-row-fill{ display: block; height: 100%; border-radius: 999px; background: var(--color-accent); }
+.trx-row-val{ text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.trx-none{ margin: 0.3rem 0; font-size: 0.78rem; color: var(--color-text-secondary); }
+.trx-foot{ margin: 0.5rem 0 0; }
+th.trx-later{ font-style: italic; color: var(--color-text-secondary); }
+td.trx-later{ color: var(--color-text-secondary); background: color-mix(in srgb, var(--color-text-secondary) 6%, transparent); border-left: 1px dashed var(--color-border); }
+@media (max-width: 640px){
+    .trx-row{ grid-template-columns: minmax(2.6rem, 5rem) minmax(0, 1fr) minmax(4.6rem, auto); gap: 0.4rem; }
+}

@@ -4148,6 +4148,7 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ayuda-soporte': { area: 'Operaciones TI', modulo: 'Tecnologías de la Información', pantalla: 'Errores y ayuda' },
     'sitios-contratados': { area: '', modulo: 'Administración del Negocio', pantalla: 'Sitios Contratados' },
     'ventas': { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Ventas Manuales' },
+    'transacciones': { area: 'Punto Venta', modulo: 'Cadena de Suministro', pantalla: 'Transacciones' },
     'registros': { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Registros Información' },
     'registros-cargas': { area: 'C. Distribución', modulo: 'Cadena de Suministro', pantalla: 'Registros Información' },
     'analisis': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' },
@@ -4513,6 +4514,7 @@ function getLastChangedBy(clientId, tableKey, recordId, fieldKey) {
 const TABLE_GRANT_PATHS = {
     'sitios-contratados': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-contracted-sites' },
     'ventas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-ventas' },
+    'transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'registros': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' },
     'registros-cargas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' },
     'analisis': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },

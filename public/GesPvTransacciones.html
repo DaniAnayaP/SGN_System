@@ -364,7 +364,95 @@
             </div>
         </div>
 
-        <div class="page-content"></div>
+        <div class="page-content">
+            <section class="trx-summary" id="trx-summary" data-help-key="trxSummary" aria-live="polite">
+                <div class="trx-tiles">
+                    <div class="trx-tile">
+                        <span data-i18n="main.trxSumTickets">Receipts</span>
+                        <b id="trx-count">0</b>
+                        <small data-i18n="main.trxSumFiltered">in what is filtered</small>
+                    </div>
+                    <div class="trx-tile">
+                        <span data-i18n="main.trxSumTotal">Total sold</span>
+                        <b id="trx-total">$0.00</b>
+                        <small id="trx-total-sub"></small>
+                    </div>
+                    <div class="trx-tile">
+                        <span data-i18n="main.trxSumAvg">Average receipt</span>
+                        <b id="trx-avg">$0.00</b>
+                        <small data-i18n="main.trxSumAvgSub">total ÷ receipts</small>
+                    </div>
+                </div>
+                <div class="trx-charts" data-help-key="trxCharts">
+                    <div class="trx-chart">
+                        <h3 data-i18n="main.trxBySite">By site</h3>
+                        <div class="trx-bars" id="trx-by-site"></div>
+                    </div>
+                    <div class="trx-chart">
+                        <h3 data-i18n="main.trxByDay">By day</h3>
+                        <div class="trx-bars" id="trx-by-day"></div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="filter-bar" id="filter-bar">
+                <div class="filter-bar-panel">
+                    <h3 class="filter-bar-title" data-i18n="main.filterToggle">Filter</h3>
+                    <div class="filter-bar-fields">
+                        <div class="filter-field">
+                            <label for="filter-search-text" data-i18n="main.filterVenSearchHint">Receipt no., cost center, served by, table or register, payment...</label>
+                            <input type="search" id="filter-search-text" data-i18n-placeholder="main.filterVenSearchHint" placeholder="Receipt no., cost center, served by, table or register, payment...">
+                        </div>
+                    </div>
+                    <div class="filter-bar-actions">
+                        <button type="button" class="btn filter-bar-search-btn" data-i18n="main.filterSearchBtn">Search</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="data-table-wrapper" data-table-id="transacciones" data-header-tools="row" data-no-history="1" data-help-key="trxTable">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th data-i18n="main.colSysEmpresa" data-col="colSysEmpresa" data-group="menu.classControlInterno" class="col-system">Company</th>
+                            <th data-i18n="main.colSysArea" data-col="colSysArea" data-group="menu.classControlInterno" class="col-system">Area</th>
+                            <th data-i18n="main.colSysModulo" data-col="colSysModulo" data-group="menu.classControlInterno" class="col-system">Module</th>
+                            <th data-i18n="main.colSysPantalla" data-col="colSysPantalla" data-group="menu.classControlInterno" class="col-system">Screen</th>
+                            <th data-i18n="main.colSysCentroCostos" data-col="colSysCentroCostos" data-group="menu.classControlInterno" class="col-system">Cost Center</th>
+                            <th data-i18n="main.colSysFecha" data-col="colSysFecha" data-group="menu.classControlInterno" class="col-system">Date (dd/mmm/yyyy)</th>
+                            <th data-i18n="main.colSysDiaNum" data-col="colSysDiaNum" data-group="menu.classControlInterno" class="col-system">Day (dd)</th>
+                            <th data-i18n="main.colSysDiaTexto" data-col="colSysDiaTexto" data-group="menu.classControlInterno" class="col-system">Day (ddd)</th>
+                            <th data-i18n="main.colSysMesNum" data-col="colSysMesNum" data-group="menu.classControlInterno" class="col-system">Month (mm)</th>
+                            <th data-i18n="main.colSysMesTexto" data-col="colSysMesTexto" data-group="menu.classControlInterno" class="col-system">Month (mmm)</th>
+                            <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group="menu.classControlInterno" class="col-system">Year (yyyy)</th>
+                            <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
+                            <th data-i18n="main.colSysHora" data-col="colSysHora" data-group="menu.classControlInterno" class="col-system">Time (hh:mm:ss)</th>
+                            <th data-i18n="main.colTrxFolio" data-col="colTrxFolio" data-group="menu.gesPvTransacciones">Receipt no.</th>
+                            <th data-i18n="main.colTrxFechaHora" data-col="colTrxFechaHora" data-group="menu.gesPvTransacciones">Date and time</th>
+                            <th data-i18n="main.colTrxSitio" data-col="colTrxSitio" data-group="menu.gesPvTransacciones">Site</th>
+                            <th data-i18n="main.colTrxCentro" data-col="colTrxCentro" data-group="menu.gesPvTransacciones">Cost center</th>
+                            <th data-i18n="main.colTrxAtendio" data-col="colTrxAtendio" data-group="menu.gesPvTransacciones">Served by</th>
+                            <th data-i18n="main.colTrxMesaCaja" data-col="colTrxMesaCaja" data-group="menu.gesPvTransacciones">Table or register</th>
+                            <th data-i18n="main.colTrxArticulos" data-col="colTrxArticulos" data-group="menu.gesPvTransacciones">Items</th>
+                            <th data-i18n="main.colTrxSubtotal" data-col="colTrxSubtotal" data-group="menu.gesPvTransacciones">Subtotal</th>
+                            <th data-i18n="main.colTrxIva" data-col="colTrxIva" data-group="menu.gesPvTransacciones">VAT</th>
+                            <th data-i18n="main.colTrxTotal" data-col="colTrxTotal" data-group="menu.gesPvTransacciones">Total</th>
+                            <th data-i18n="main.colTrxPago" data-col="colTrxPago" data-group="menu.gesPvTransacciones">Payment</th>
+                            <th data-i18n="main.colTrxFacturado" data-col="colTrxFacturado" data-group="menu.gesPvTransacciones" class="trx-later" data-help-key="trxLater">Invoiced</th>
+                            <th data-i18n="main.colTrxCalificacion" data-col="colTrxCalificacion" data-group="menu.gesPvTransacciones" class="trx-later" data-help-key="trxLater">Rating</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="data-table-empty-cell" colspan="26">
+                                <div class="data-table-empty-inner" data-i18n="main.emptyStateText">No data yet.</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="admin-hint trx-foot" id="trx-foot"></p>
+        </div>
     </main>
 
     <div class="modal-overlay" id="business-summary-modal" hidden>

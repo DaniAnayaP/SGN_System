@@ -743,7 +743,7 @@ function changedByLabel(req) {
 }
 
 // Las pantallas que no están en la lista de las APPs (WEB_SCREEN_CATALOG) también necesitan su nombre en los avisos y en el historial de cambios.
-const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr' };
+const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
 // Red de seguridad contra errores (revisión de seguridad 2026-12-10): un manejador async que falla ya no tumba el proceso entero. Ver errorSafety.js.
@@ -8952,6 +8952,24 @@ app.get('/api/business/pos-sales', requireAuth, requireScreenRead(['ventas']), (
     const { rows, total } = listPosSales(req.user.clientId, req.user.isTestAccount);
     res.set('Cache-Control', 'no-store');
     res.json({ sales: rows.map((r) => mapPosSale(r)), total, truncated: total > rows.length, lastLoad: getPosSalesLastLoad(req.user.clientId, req.user.isTestAccount), canImport: !!req.user.isClientAdmin || canCreateColumn(getUserEffectiveGrants(req.user.sub), 'ventas', POS_SALES_IMPORT_COL), canTicket: !!req.user.isClientAdmin || canCreateColumn(getUserEffectiveGrants(req.user.sub), 'ventas', POS_TICKET_COL) });
+});
+// ---- Punto Venta › Gestión › Transacciones (Daniel, 2026-12-11, «Sí a las propuestas»): la vista de solo consulta de los tickets que ya se cargaron en Ventas Manuales (los mismos datos; aquí nada se captura ni se edita) ----
+// Ruta propia y no la de Ventas Manuales: la lee quien tenga la hoja de Transacciones y Ventas Manuales sigue pidiendo la suya (ninguna abre a la otra). Trae solo lo que la pantalla muestra (sin quién cargó ni lo recibido) y las 13 columnas de
+// Control Interno de cada ticket (su fecha y hora son las de la venta, en la zona de la compañía). Mismo tope que Ventas Manuales (los 3000 más recientes): si hay más lo dice, y la pantalla avisa que sus totales suman solo esos.
+const POS_TRANSACTIONS_SCREEN = { area: 'Punto Venta', modulo: 'Cadena de Suministro', pantalla: 'Transacciones' };
+app.get('/api/business/pos-transactions', requireAuth, requireScreenRead(['transacciones']), (req, res) => {
+    if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
+    const client = getClientById(req.user.clientId);
+    const { rows, total } = listPosSales(req.user.clientId, req.user.isTestAccount);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+        transactions: rows.map((r) => ({
+            id: r.id, folio: r.folio, soldAt: r.sold_at, siteCode: r.site_code, siteName: r.site_name || '', centerCode: r.center_code || '', centerName: r.center_name || '',
+            servedBy: r.served_by, place: r.place, payment: r.payment_method, items: r.items, subtotal: r.subtotal, tax: r.tax, total: r.total,
+            ...getSystemColumnsForRecord({ companyName: client ? client.company_name : '', ...POS_TRANSACTIONS_SCREEN, centroCostos: r.center_code || '', createdAt: r.sold_at }),
+        })),
+        total, truncated: total > rows.length,
+    });
 });
 app.get('/api/business/pos-sales/template', requireAuth, async (req, res) => {
     if (!posSalesImportGate(req, res)) return;
