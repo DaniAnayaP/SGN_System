@@ -2883,3 +2883,41 @@ button.pm-app-pill-btn i{ font-size: 0.9rem; }
 .rg-app-topt.is-on i{ border-color: var(--home-accent-strong-2); background: radial-gradient(circle, var(--home-accent-strong-2) 0 42%, transparent 48%); }
 .rg-app-tcond{ display: flex; flex-direction: column; gap: 0.4rem; margin: 0 0.4rem 0.3rem 1.7rem; padding: 0.6rem; border: 1px solid var(--home-border); border-radius: 0.8rem; background: var(--home-bg); }
 .rg-app-tcond[hidden]{ display: none; }
+
+/* --- Verificador Código (SKU) (AppVerificador.js) --------------------------------------------------------------------------------------------- */
+.vfa{ display: flex; flex-direction: column; gap: 0.6rem; }
+.vfa-centers{ margin: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 0.35rem; font-size: 0.74rem; color: var(--home-text-secondary); }
+.vfa-centers b{ color: var(--home-text-primary); font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.vfa-dot{ width: 0.55rem; height: 0.55rem; border-radius: 50%; background: #2ea05a; flex: none; }
+.vfa-dot.is-off{ background: #e0a02c; }
+.vfa-banner{ margin: 0; display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.76rem; line-height: 1.35; color: var(--home-text-primary); background: rgba(245, 166, 35, 0.16); border: 1px solid rgba(245, 166, 35, 0.55); border-radius: 0.7rem; padding: 0.55rem 0.7rem; }
+.vfa-banner[hidden]{ display: none; }
+.vfa-banner i{ font-size: 1.05rem; color: #e0a02c; flex: none; }
+.vfa-search{ margin: 0; }
+.vfa-none{ padding: 0.7rem 0.8rem; }
+.vfa-empty{ padding: 2rem 1rem; }
+.vfa-empty i{ font-size: 2.6rem; color: var(--home-accent); }
+.vfa-muted{ margin: 0; font-size: 0.78rem; color: var(--home-text-muted); }
+.vfa-msg{ text-align: center; padding: 1.2rem 0.5rem; }
+.vfa-card{ background: var(--home-surface); border: 1px solid var(--home-border); border-radius: 0.9rem; padding: 0.8rem 0.9rem; display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.1rem; }
+.vfa-card.is-saved{ border-style: dashed; }
+.vfa-card h3{ margin: 0; font-size: 0.92rem; font-weight: 700; color: var(--home-text-primary); overflow-wrap: anywhere; }
+.vfa-card h3 small{ font-size: 0.7rem; font-weight: 600; color: var(--home-text-muted); }
+.vfa-grid{ display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 0.7rem; }
+.vfa-cats{ border-top: 1px solid var(--home-divider); padding-top: 0.6rem; }
+.vfa-field{ display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.vfa-field span{ font-size: 0.62rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--home-text-muted); }
+.vfa-field b{ font-size: 0.82rem; font-weight: 600; color: var(--home-text-primary); overflow-wrap: anywhere; }
+.vfa-loc{ border: 1px solid var(--home-border); border-radius: 0.8rem; padding: 0.6rem 0.7rem; display: flex; flex-direction: column; gap: 0.5rem; background: var(--home-bg); }
+.vfa-steps{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
+.vfa-steps li{ display: grid; grid-template-columns: 5.6rem 1fr; gap: 0.5rem; align-items: baseline; font-size: 0.8rem; }
+.vfa-steps li span{ font-size: 0.64rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--home-text-muted); }
+.vfa-steps li b{ font-weight: 600; color: var(--home-text-primary); overflow-wrap: anywhere; }
+.vfa-steps li.vfa-step-off b{ color: var(--home-text-muted); font-weight: 400; }
+.vfa-locator{ font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em; color: var(--home-accent); overflow-wrap: anywhere; }
+.vfa-pills{ display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.vfa-pill{ font-size: 0.64rem; font-weight: 700; color: var(--home-text-primary); border: 1px solid var(--home-border); background: var(--home-surface-2); border-radius: 1rem; padding: 0.15rem 0.55rem; display: inline-flex; align-items: center; gap: 0.3rem; }
+.vfa-pill-ok{ border-color: rgba(46, 160, 90, 0.6); background: rgba(46, 160, 90, 0.16); }
+.vfa-pill-warn{ border-color: rgba(245, 166, 35, 0.6); background: rgba(245, 166, 35, 0.16); }
+.vfa-pill-n{ border-style: dashed; color: var(--home-text-secondary); }
+.scan-topbar-gap{ width: 2.2rem; }

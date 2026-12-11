@@ -25777,7 +25777,7 @@ app.get('/api/business/verificador/:id', requireAuth, GUARD_CODIGOS.verificador,
     const client = getClientById(clientId);
     const full = mapSkuItemRecord(item, null, client?.company_name);
     const article = {};
-    ['id', 'sku', 'upc', 'uniqueDescription', 'knownDescription', 'customDescription', 'mainUom', 'articleType', 'height', 'length', 'width', 'articleWeight', 'packageWeight',
+    ['id', 'sku', 'upc', 'clientCode', 'uniqueDescription', 'knownDescription', 'customDescription', 'mainUom', 'articleType', 'height', 'length', 'width', 'articleWeight', 'packageWeight',
         'categoryInventario', 'categoryCompra', 'categoryAlmacenamiento', 'categoryRotacion', 'categoryManejo', 'categoryRiesgo', 'categoryVidautil', 'categoryTipoCodigo'].forEach((key) => { article[key] = full[key]; });
     const ctx = codeRelationContext(req);
     const locations = listCodeRelations(clientId, isTestAccount).filter((r) => r.sku_item_id === item.id).map((r) => mapCodeRelation(r, null, client?.company_name, ctx));

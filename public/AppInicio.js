@@ -153,6 +153,7 @@ const WEB_SCREEN_PAGES = {
     'roles': { href: 'AppRoles.html', icon: 'bx-shield' },
     'nuestros-articulos': { href: 'AppNuestrosArticulos.html', icon: 'bx-package' },
     'relacion-codigo': { href: 'AppRelacionCodigo.html', icon: 'bx-map-pin' },
+    'verificador-sku': { href: 'AppVerificador.html', icon: 'bx-scan' },
     'pedir-alta-codigo': { href: 'AppPedirAltaCodigo.html', icon: 'bx-barcode' },
     'categorias-inventario': { href: 'AppCategoriasInventario.html', icon: 'bx-package' },
     'categorias-compra': { href: 'AppCategoriasCompra.html', icon: 'bx-cart-alt' },
@@ -189,6 +190,7 @@ const PANTALLA_ID_TO_WEB_SCREEN_KEY = {
     'cat-operaciones-transporte-vol-nuestras-unidades': 'nuestras-unidades',
     'cat-operaciones-centro-dist-alta-articulos': 'nuestros-articulos',
     'cat-operaciones-centro-dist-relacion-codigo': 'relacion-codigo',
+    'cat-operaciones-centro-dist-verificador-sku': 'verificador-sku',
     'cat-operaciones-pedir-alta-codigo': 'pedir-alta-codigo', // existe en cada área: se abre desde el área elegida arriba (no es acceso rápido)
     'cat-catalogos-centro-dist-categorias-inventario': 'categorias-inventario',
     'cat-catalogos-centro-dist-categorias-compra': 'categorias-compra',
@@ -512,6 +514,8 @@ document.getElementById('home-menu-logout').addEventListener('click', async () =
         // in the next time the app opens with no signal.
         localStorage.removeItem('sgnHadSession');
         if (window.SgnOfflineSync && window.SgnOfflineSync.forgetOwner) window.SgnOfflineSync.forgetOwner(); // su cola NO se borra: queda aislada por dueño
+        // lo que el Verificador (AppVerificador.js) guardó de esta persona en el celular (los últimos artículos consultados y su lista de códigos) se va con su sesión
+        Object.keys(localStorage).filter((k) => k.startsWith('sgn_app_vf_')).forEach((k) => localStorage.removeItem(k));
         window.location.replace('Login.html');
     }
 });

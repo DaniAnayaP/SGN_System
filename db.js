@@ -4543,6 +4543,7 @@ const TABLE_GRANT_PATHS = {
     // Admin > Mapa de calor (sus iconos: Temperatura | Humedad y Reproducir)
     'mapa-calor': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-admin/cat-admin-mapa-calor' },
     'relacion-codigo': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-relacion-codigo' },
+    'verificador-sku': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-verificador-sku' },
     'udm-distribucion': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-udm-distribucion' },
     'relacion-envio': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-relacion-envio' },
     'alta-activos': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-operaciones/cat-operaciones-centro-dist-alta-activos' },
@@ -13452,6 +13453,7 @@ const WEB_SCREEN_CATALOG = [
     { key: 'pedir-alta-codigo', labelKey: 'menu.opPedirAltaCodigo' },
     { key: 'layout', labelKey: 'menu.opCentroDistLayout' },
     { key: 'relacion-codigo', labelKey: 'menu.opCentroDistRelacionCodigo' },
+    { key: 'verificador-sku', labelKey: 'menu.opCentroDistVerificadorSku' },
     { key: 'categorias-inventario', labelKey: 'menu.catCentroDistCategoriasInventario' },
     { key: 'categorias-compra', labelKey: 'menu.catCentroDistCategoriasCompra' },
     { key: 'categorias-almacenamiento', labelKey: 'menu.catCentroDistCategoriasAlmacenamiento' },
