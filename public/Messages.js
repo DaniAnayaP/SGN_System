@@ -1111,7 +1111,7 @@ function downloadAnnList() {
     const out = state.annOpen;
     if (!out || !out.rows) return;
     const a = out.announcement;
-    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const q = (v) => `"${(window.Dashboard && window.Dashboard.csvSafeText ? window.Dashboard.csvSafeText(v) : String(v == null ? '' : v)).replace(/"/g, '""')}"`; // fórmulas en CSV: la comilla simple la pone Dashboard.csvSafeText
     const head = [t('main.annColName'), t('main.annColRead'), a.requireAck ? t('main.annColAck') : '', t('main.annColReminded')].filter(Boolean);
     const lines = [head.map(q).join(',')];
     out.rows.forEach((r) => lines.push([r.name, fullWhen(r.readAt), a.requireAck ? fullWhen(r.ackAt) : null, fullWhen(r.remindedAt)].filter((v) => v !== null).map(q).join(',')));

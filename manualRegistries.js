@@ -7,6 +7,7 @@
 // como estaba y se avisa). Se prueba sola (test-registros-lib.js) y la usa server.js.
 // ---------------------------------------------------------------------------
 const JSZip = require('jszip');
+const zipSafe = require('./zipSafe');
 const { SaxesParser } = require('saxes');
 const ExcelJS = require('exceljs');
 const SearchSyntax = require('./public/SearchSyntax.js');
@@ -122,8 +123,14 @@ const serialToDate = (serial) => new Date(Math.round((serial - 25569) * 86400000
 
 // Un Excel dañado (una parte del zip que no se puede leer) rechazaba la promesa y, sin nadie que la atendiera, tumbaba el servidor entero (revisión de seguridad 2026-12-10):
 // ahora es un archivo no válido más.
+// Antes de abrirlo se revisa el zip (zip bomb, revisión de seguridad 2026-12-10): partes, tamaño descomprimido y razón de compresión. Los Registros aceptan hasta 400,000 renglones (hasta 60 MB comprimidos),
+// por eso su tope descomprimido es más alto que el de las cargas pequeñas (5 MB).
+const REGISTRY_ZIP_LIMITS = { maxTotal: 1024 * 1024 * 1024, maxSheet: 900 * 1024 * 1024 };
 async function openWorkbook(buffer) {
-    try { return await openWorkbookUnsafe(buffer); } catch { return { error: 'IMPORT_FILE' }; }
+    try {
+        if (await zipSafe.checkZip(buffer, REGISTRY_ZIP_LIMITS)) return { error: 'IMPORT_FILE' };
+        return await openWorkbookUnsafe(buffer);
+    } catch { return { error: 'IMPORT_FILE' }; }
 }
 async function openWorkbookUnsafe(buffer) {
     if (!Buffer.isBuffer(buffer) || !buffer.length) return { error: 'IMPORT_FILE' };

@@ -8,6 +8,7 @@
 // demás espera a que termine; solo las alertas de activos son obligatorias (no se apagan) y, junto con lo marcado Urgente, suenan aunque sea horario silencioso; nunca se repite un aviso.
 // ---------------------------------------------------------------------------
 const crypto = require('crypto');
+const net = require('net');
 const webpush = require('web-push');
 const { db } = require('./db');
 const presence = require('./presence');
@@ -38,6 +39,32 @@ const lang = (value) => (LANGS.includes(value) ? value : 'es');
 const nowStamp = () => new Date().toISOString().replace('T', ' ').replace('Z', '');
 const clip = (value, max) => { const chars = Array.from(String(value == null ? '' : value).replace(/\s+/g, ' ').trim()); return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : chars.join(''); };
 const pick = (value, l) => (value && typeof value === 'object' ? (value[l] != null ? value[l] : value.es) : value);
+
+// ---- a QUÉ servidores se puede mandar un aviso (revisión de seguridad 2026-12-10: SSRF ciego) ----------------------------------------------------------------
+// El navegador manda la URL (endpoint) de su servicio de avisos y este servidor la llama: sin revisarla, una cuenta podía apuntarla a un servidor interno o a cualquier sitio y usar
+// «Probar aviso» como sonda. Solo se aceptan los servicios de avisos reales de los navegadores (https, puerto 443, sin usuario ni clave, sin IP ni nombres internos).
+// Con SGN_PUSH_SINK (pruebas: nada sale de la máquina) se saltan solo los nombres de la lista; las demás reglas siguen.
+const PUSH_HOSTS = new Set(['fcm.googleapis.com', 'android.googleapis.com', 'updates.push.services.mozilla.com', 'push.services.mozilla.com', 'web.push.apple.com']);
+const PUSH_HOST_SUFFIXES = ['.push.services.mozilla.com', '.push.apple.com', '.notify.windows.com'];
+function isAllowedPushEndpoint(endpoint) {
+    if (typeof endpoint !== 'string' || endpoint.length > 700) return false;
+    let u;
+    try { u = new URL(endpoint); } catch { return false; }
+    if (u.protocol !== 'https:' || u.username || u.password) return false;
+    if (u.port && u.port !== '443') return false;
+    const host = u.hostname.toLowerCase().replace(/\.$/, '');
+    if (!host || host.includes(':') || host.startsWith('[') || net.isIP(host) || host === 'localhost' || !/^[a-z0-9.-]+$/.test(host) || !host.includes('.')) return false;
+    if (process.env.SGN_PUSH_SINK) return true;
+    return PUSH_HOSTS.has(host) || PUSH_HOST_SUFFIXES.some((suffix) => host.endsWith(suffix) && host.length > suffix.length);
+}
+const pushSkippedAt = new Map();
+function noteSkippedEndpoint(id) {
+    const last = pushSkippedAt.get(id) || 0;
+    if (Date.now() - last < 3600000) return;
+    if (pushSkippedAt.size > 500) pushSkippedAt.clear();
+    pushSkippedAt.set(id, Date.now());
+    console.warn('[avisos celular] aparato ' + id + ': su servicio de avisos no está en la lista permitida, no se le manda nada');
+}
 
 // ---- el envío (se puede cambiar para las pruebas) ----------------------------------------------------------------------------------------------------
 let sender = (subscription, payload, options) => webpush.sendNotification(subscription, payload, options);
@@ -119,6 +146,7 @@ function platformOf(ua) {
 function saveSubscription(user, subscription, meta) {
     const s = subscription && typeof subscription === 'object' ? subscription : {};
     const keys = s.keys && typeof s.keys === 'object' ? s.keys : {};
+    if (typeof s.endpoint === 'string' && /^https:\/\/[^\s]{8,}$/.test(s.endpoint) && s.endpoint.length <= 700 && !isAllowedPushEndpoint(s.endpoint)) return { error: 'PUSH_ENDPOINT_INVALID' };
     if (typeof s.endpoint !== 'string' || !/^https:\/\/[^\s]{8,}$/.test(s.endpoint) || s.endpoint.length > 700 || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string' || keys.p256dh.length > 200 || keys.auth.length > 100) return { error: 'PUSH_SUBSCRIPTION_INVALID' };
     const m = meta && typeof meta === 'object' ? meta : {};
     const first = db.prepare('SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id = ?').get(user.userId).n === 0;
@@ -209,6 +237,7 @@ async function deliverWeb(userId, l, message) {
     const payload = JSON.stringify({ title: clip(pick(message.title, l), LIMITS.title), body: clip(pick(message.body, l), LIMITS.body), url: message.url || '/', tag: message.tag || '', urgent: !!message.urgent, category: message.category || '' });
     let ok = 0;
     await Promise.all(subs.map(async (s) => {
+        if (!isAllowedPushEndpoint(s.endpoint)) { noteSkippedEndpoint(s.id); return; } // guardada antes de esta regla (o a mano en la base): no se manda y tampoco se borra
         try {
             await sender({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: message.urgent ? 86400 : 6 * 3600, urgency: message.urgent ? 'high' : 'normal' });
             db.prepare('UPDATE push_subscriptions SET last_ok_at = ?, failures = 0, last_error = \'\' WHERE id = ?').run(nowStamp(), s.id);
@@ -318,4 +347,4 @@ function pruneSent() {
     db.prepare('DELETE FROM push_native_devices WHERE user_id NOT IN (SELECT id FROM users)').run();
 }
 
-module.exports = { CATEGORIES, LIMITS, init, publicKey, setSender, getPrefs, savePrefs, setBaseline, inQuiet, saveSubscription, saveNativeDevice, removeNativeByToken, listDevices, removeDevice, hasDevices, usersWithDevices, notify, callEnded, makeCallToken, verifyCallToken, sendTest, flushPending, markSent, pruneSent, clip };
+module.exports = { isAllowedPushEndpoint, CATEGORIES, LIMITS, init, publicKey, setSender, getPrefs, savePrefs, setBaseline, inQuiet, saveSubscription, saveNativeDevice, removeNativeByToken, listDevices, removeDevice, hasDevices, usersWithDevices, notify, callEnded, makeCallToken, verifyCallToken, sendTest, flushPending, markSent, pruneSent, clip };

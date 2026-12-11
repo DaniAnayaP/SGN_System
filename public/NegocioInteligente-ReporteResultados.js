@@ -17,7 +17,8 @@ function reportIdFromUrl() {
 let currentReportTitle = 'Reporte';
 
 function csvEscape(value) {
-    const str = String(value ?? '');
+    // fórmulas en CSV (revisión de seguridad 2026-12-10): la comilla simple la pone Dashboard.csvSafeText
+    const str = (window.Dashboard && window.Dashboard.csvSafeText ? window.Dashboard.csvSafeText(value) : String(value ?? ''));
     return /[",\r\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
 }
 

@@ -496,7 +496,8 @@ function renderListModal() {
 // ---- descargar: la lista de un pedido y la lista de pedidos, en varios formatos ----------------------------------------------------------------
 const FORMATS = [['xlsx', 'bx-spreadsheet', 'main.pmFormatoXlsx'], ['pdf', 'bxs-file-pdf', 'main.pmFormatoPdf'], ['csv', 'bx-table', 'main.pmFormatoCsv'], ['txt', 'bx-file-blank', 'main.pmFormatoTxt'], ['json', 'bx-code-curly', 'main.pmFormatoJson']];
 const today = () => new Date().toISOString().slice(0, 10);
-const csvCell = (v) => { const s = String(v === null || v === undefined ? '' : v); return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const csvCell = (v) => { const s = (window.Dashboard && window.Dashboard.csvSafeText ? window.Dashboard.csvSafeText(v) : String(v === null || v === undefined ? '' : v)); // fórmulas en CSV (revisión de seguridad 2026-12-10)
+    return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const orderHeader = (o, lines = o.lines) => [[t('main.colPmFolio'), o.folio], [t('main.colPmSolicitante'), o.name], [t('main.colPmLugar'), o.placeName || '—'], [t('main.colPmFechaHora'), whenText(o.requestedAt)], [t('main.colPmOrigen'), originText(o.source)], [t('main.colPmEstatus'), statusText(orderStatus(o))], [t('main.colPmArticulos'), lines.length === o.lines.length ? lines.length : `${lines.length} / ${o.lines.length}`]];
 const lineColumns = () => [t('main.pmListaNum'), t('main.colPmCodigo'), t('main.colPmDescripcion'), t('main.colPmUdm'), t('main.colPmCategoria'), t('main.colPmPresentacion'), t('main.colPmCantidad'), t('main.colPmEquivale'), t('main.colPmFechaRequerida'), t('main.colPmEstatus')];
 const lineValues = (l, i) => [i + 1, l.code, l.description, l.uom, l.categories, packText(l) || '—', quantityText(l.quantity), equivText(l), needByText(l.needBy), statusText(l.status)];

@@ -2930,6 +2930,7 @@ function wpParseImportDate(raw) {
 // Lee el archivo: { levelCols, rows } o { error } (código). Las columnas se encuentran por el título (en español o en inglés): las de nivel son todas las que están antes de «Responsable».
 async function readWorkPlanImportFile(buffer, levelCount) {
     if (!Buffer.isBuffer(buffer) || !buffer.length) return { error: 'IMPORT_FILE' };
+    if (await zipSafe.checkZip(buffer)) return { error: 'IMPORT_FILE' }; // zip bomb (revisión de seguridad 2026-12-10)
     const workbook = new ExcelJS.Workbook();
     try { await workbook.xlsx.load(buffer); } catch (err) { return { error: 'IMPORT_FILE' }; }
     const sheet = workbook.worksheets[0];
@@ -8625,6 +8626,8 @@ function regForbidden(res) { res.status(403).json({ code: 'REG_FORBIDDEN', messa
 // Mi personalización de Descarga (Daniel, 2026-11-28): las personalizaciones de cada persona y la del registro; `resolve` dice cuál se aplica a una descarga (ver downloadPresetsApi.js).
 const dlApi = require('./downloadPresetsApi')({ regAbilities, regForbidden, regRegistry, changedByLabel, logTableChange, REG_TABLE, brandColors: (clientId) => { const c = getClientById(clientId); const seed = c && typeof c.seed_color === 'string' ? c.seed_color.trim() : ''; return brandScale(/^#[0-9a-fA-F]{6}$/.test(seed) ? seed : '#7d3f8f'); } });
 const downloadPresets = require('./downloadPresets');
+const csvSafe = require('./csvSafe');
+const zipSafe = require('./zipSafe');
 const DownloadLines = require('./public/DownloadLines.js');
 const flexApi = require('./flexRegistryApi')({ regAbilities, regForbidden, hasCompleteCostCenter, changedByLabel, logTableChange, notifyButtonAction, buildContentDisposition, REG_TABLE, REG_LOADS_TABLE, regLoading, REG_MESSAGES, resolveDownloadPreset: dlApi.resolve, exportBrandFor, brandReady: warmBrandLogo, columnUsage: (req, registry, col, lang) => regColumnUsage(req, registry, col, lang), analysisVisible: (req, analysis) => anCanView(req, analysis, anSharesIndex(req)),
     // los registros que esta persona puede VER (los mismos que le salen en el menú): de ahí puede traer columnas; uno desactivado lo ve solo quien puede crear registros y uno obsoleto, quien puede verlos
@@ -8938,9 +8941,9 @@ app.get('/api/business/manual-registries/:key/export', requireAuth, regScreen, a
     const yieldToOthers = () => new Promise((resolve) => setImmediate(resolve));
     try {
         if (format === 'csv') {
-            const csv = (v) => { const text = String(v ?? ''); return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
+            const csv = (v) => { const text = csvSafe.cellText(v); return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
             const send = (chunk) => (res.write(chunk) ? Promise.resolve() : new Promise((resolve) => res.once('drain', resolve)));
-            const join = (list) => list.map((v) => { const t = String(v ?? ''); return t.includes(csvOpt.sep) || /["\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(csvOpt.sep);
+            const join = (list) => list.map((v) => { const t = csvSafe.cellText(v); return t.includes(csvOpt.sep) || /["\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }).join(csvOpt.sep);
             await send((csvOpt.bom ? '\ufeff' : '') + (csvOpt.title ? csv(csvOpt.titleText || registry.name || registry.key) + '\r\n' : '') + join(headers) + '\r\n'); // con BOM: Excel adivina mal los acentos sin él
             for (const batch of registryDataBatches(clientId, isTestAccount, registry.key, filters, 2000, parsedCf.filter)) {
                 if (res.destroyed) return;
@@ -27118,7 +27121,7 @@ app.post('/api/me/push/subscribe', requireAuth, (req, res) => {
     if (!pushGate(req, res)) return;
     const body = req.body || {};
     const result = push.saveSubscription({ userId: req.user.sub, clientId: req.user.clientId }, body.subscription, { label: body.label, lang: body.lang, tz: body.tz, userAgent: req.get('user-agent') });
-    if (result.error) return res.status(400).json({ message: 'La suscripción no es válida.', code: result.error });
+    if (result.error) return res.status(400).json({ message: result.error === 'PUSH_ENDPOINT_INVALID' ? 'El servicio de avisos de ese aparato no es válido.' : 'La suscripción no es válida.', code: result.error });
     if (result.first || !push.getPrefs(req.user.sub).baselinedAt) { try { baselinePushFor(req.user.sub); } catch (err) { console.error('[avisos celular] baseline:', err.message); } }
     res.set('Cache-Control', 'no-store');
     res.status(201).json({ id: result.id });

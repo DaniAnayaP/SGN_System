@@ -5,6 +5,7 @@ const ExcelJS = require('exceljs');
 const flex = require('./flexRegistries');
 const flexExcel = require('./flexExcel');
 const downloadPresets = require('./downloadPresets');
+const csvSafe = require('./csvSafe');
 const SearchSyntax = require('./public/SearchSyntax.js');
 const db = require('./db');
 const analysisSources = require('./analysisSources');
@@ -329,7 +330,7 @@ module.exports = function createFlexApi(deps) {
             scan(ctx, (get, meta) => { const r = exportRow(get); if (paint) { const info = paint.forRow(meta ? meta.rid : '', get); r.hex = csvCols.map((c) => (c.sid ? info.at(c.sid) : null)); } current.push(r); if (current.length >= PAGE) { batches.push(current); current = []; } return true; });
             if (current.length) batches.push(current);
             if (format === 'csv') {
-                const csv = (v) => { const text = String(v ?? ''); return text.includes(csvOpt.sep) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
+                const csv = (v) => { const text = csvSafe.cellText(v); return text.includes(csvOpt.sep) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
                 const send = (chunk) => (res.write(chunk) ? Promise.resolve() : new Promise((resolve) => res.once('drain', resolve)));
                 await send(`${csvOpt.bom ? '\ufeff' : ''}${csvOpt.title ? `${csv(csvOpt.titleText || registry.name || registry.key)}\r\n` : ''}${headers.map(csv).join(csvOpt.sep)}\r\n`);
                 while (batches.length) {

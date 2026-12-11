@@ -8449,6 +8449,12 @@ function getTableSnapshotSample(tableId, limit = 6) {
 // pone sus opciones con otra llamada, antes o después, sin que el icono se arme dos veces. Baja siempre SOLO lo que se ve: los renglones que pasan los filtros y las columnas que no están ocultas (Daniel, 2026-11-30, «solo lo filtrado»).
 const downloadOptionsByTable = new Map();
 // El sello de un archivo que se baja: día y hora LOCALES de quien lo baja, 2026-12-09_14-35-07 (Daniel, 2026-12-09: para saber cuál fue cuál). Dos puntos no caben en un nombre de archivo: van guiones.
+// Celdas de CSV con fórmulas (revisión de seguridad 2026-12-10): un texto que empieza con = + - @ (o tabulador / retorno de carro) se baja con una comilla simple delante para que Excel no lo abra
+// como fórmula; los números (y los textos que son un número, como -5 o 1,234.50) salen igual. Es la misma cuenta de csvSafe.js (servidor): si se cambia aquí, se cambia allá.
+function csvSafeText(value) {
+    const text = String(value ?? '');
+    return /^[=+\-@\t\r]/.test(text) && !/^[+-]?\.?\d[\d.,' ]*(?:[eE][+-]?\d+)?%?$/.test(text) && typeof value !== 'number' ? `'${text}` : text;
+}
 function fileStamp(date = new Date()) {
     const p = (n) => String(n).padStart(2, '0');
     return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}_${p(date.getHours())}-${p(date.getMinutes())}-${p(date.getSeconds())}`;
@@ -8464,7 +8470,7 @@ function attachTableDownloadButton(tableId, options = {}) {
     if (!zoom?.classList?.contains('data-table-zoom')) return;
     if (zoom.querySelector('[data-download-btn]')) { if (!auto) document.dispatchEvent(new Event('download-presets:changed')); return; } // ya está armado (solo): la pantalla puso sus opciones y la etiqueta «Descarga con: X» se vuelve a leer con ellas
     if (!resolveIconGrant(tableId, 'iconDownload')) return;
-    const csvEscape = (value) => { const text = String(value ?? ''); return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
+    const csvEscape = (value) => { const text = csvSafeText(value); return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
     const saveBlob = (blob, filename) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
@@ -8472,7 +8478,7 @@ function attachTableDownloadButton(tableId, options = {}) {
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 4000);
     };
-    const csvCell = (value, sep) => { const text = String(value ?? ''); return text.includes(sep) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
+    const csvCell = (value, sep) => { const text = csvSafeText(value); return text.includes(sep) || /["\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text; };
     // dl (opcional): lo que decidió el cuadro de descarga { format, preset, param }: param dice cuál personalización aplica el servidor ({ preset: id | 'factory' }, { p: <JSON> } o {})
     const run = async (format, dl = null) => {
         const dlParam = dl && dl.param ? dl.param : {};
@@ -21941,6 +21947,7 @@ window.Dashboard = {
     collapseColumn,
     getTableSnapshotSample,
     attachTableDownloadButton,
+    csvSafeText,
     fileStamp,
     getVisibleColumnKeys,
     showToast,

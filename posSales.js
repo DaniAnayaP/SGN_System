@@ -8,6 +8,7 @@
 // Al construirlo se afinó una cosa: el folio no se repite DENTRO DE UN SITIO (dos cajas de sitios distintos pueden tener el mismo número), así que un ticket es sitio + folio.
 // ---------------------------------------------------------------------------
 const ExcelJS = require('exceljs');
+const zipSafe = require('./zipSafe');
 
 const MAX_ROWS = 5000;
 const MAX_LINES_PER_TICKET = 200;
@@ -93,6 +94,7 @@ function cellRaw(cell) {
 // El .xlsx tal cual → { rows: [{ line, values: [...] }] } o { error }. Se lee SOLO la primera hoja (la plantilla trae la suya primero; el ejemplo y las listas van en otras hojas para que no se carguen sin querer).
 async function readWorkbookRows(buffer) {
     if (!Buffer.isBuffer(buffer) || !buffer.length) return { error: 'IMPORT_FILE' };
+    if (await zipSafe.checkZip(buffer)) return { error: 'IMPORT_FILE' }; // zip bomb (revisión de seguridad 2026-12-10)
     const workbook = new ExcelJS.Workbook();
     try { await workbook.xlsx.load(buffer); } catch { return { error: 'IMPORT_FILE' }; }
     const sheet = workbook.worksheets[0];
