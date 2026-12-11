@@ -14007,3 +14007,44 @@ td.trx-later{ color: var(--color-text-secondary); background: color-mix(in srgb,
     .data-table-wrapper[data-table-id="compartidos"] td[data-col="actions"] .admin-icon-btn{ min-width: 2.75rem; min-height: 2.75rem; }
     .sh-filter-select{ font-size: 16px; min-height: 2.75rem; } /* 16 px: el iPhone no acerca la pantalla al tocar */
 }
+/* Análisis › Matriz de accesos (Daniel, 2026-12-11, pieza c): quién tiene o tuvo acceso a cada registro y análisis Específico. La matriz tiene columnas que cambian (una por persona o puesto), por eso es una cuadrícula propia con el encabezado y la primera columna fijos; el historial de abajo sí es la tabla estándar */
+.mx-intro, .mx-note{ margin: 0.25rem 0 0.75rem; color: var(--color-text-secondary); font-size: 0.9rem; }
+.mx-chip-row{ margin: 0 0 0.6rem; }
+.mx-chip{ display: inline-flex; align-items: center; gap: 0.4rem; border: 1px solid var(--color-border); border-radius: 1rem; padding: 0.1rem 0.4rem 0.1rem 0.75rem; font-size: 0.85rem; background: var(--color-surface, #fff); }
+.mx-chip button{ border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; line-height: 1; padding: 0.25rem 0.4rem; border-radius: 50%; min-width: 1.75rem; min-height: 1.75rem; }
+.mx-chip button:hover{ background: var(--color-bg); }
+.mx-wrap{ overflow: auto; max-height: 70vh; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface, #fff); }
+.mx-wrap:focus-visible{ outline: 2px solid var(--color-accent, #3F435D); outline-offset: 1px; }
+.mx-grid{ border-collapse: separate; border-spacing: 0; width: max-content; min-width: 100%; font-size: 0.875rem; }
+.mx-grid th, .mx-grid td{ padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--color-border); border-right: 1px solid color-mix(in srgb, var(--color-border) 45%, transparent); text-align: left; vertical-align: middle; white-space: nowrap; background: var(--color-surface, #fff); }
+.mx-grid thead th{ position: sticky; top: 0; z-index: 2; font-weight: 600; background: var(--color-bg); }
+.mx-grid .mx-col-name{ position: sticky; left: 0; z-index: 1; min-width: 11rem; max-width: 18rem; white-space: normal; font-weight: 600; box-shadow: 1px 0 0 var(--color-border); }
+.mx-grid thead .mx-col-name{ z-index: 3; }
+.mx-subject-head{ min-width: 8.5rem; }
+.mx-subject-name{ display: block; }
+.mx-subject-kind{ display: block; font-size: 0.72rem; font-weight: 500; color: var(--color-text-secondary); }
+.mx-col-admin, .mx-admin-cell{ color: var(--color-text-secondary); }
+.mx-item-link{ color: inherit; text-decoration: none; }
+.mx-item-link:hover{ text-decoration: underline; }
+.mx-pill{ margin-left: 0.4rem; }
+.mx-cell{ display: inline-flex; align-items: center; gap: 0.3rem; }
+.mx-has{ color: #2f7d4f; font-weight: 600; }
+.mx-removed{ color: #a8402f; font-weight: 600; }
+.mx-never{ color: var(--color-text-secondary); }
+.mx-area-cell{ font-style: italic; color: var(--color-text-secondary); white-space: normal; }
+.mx-legend{ list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 0.6rem 0 1.25rem; padding: 0; font-size: 0.82rem; color: var(--color-text-secondary); }
+.mx-section-title{ margin: 1.25rem 0 0.4rem; font-size: 1.05rem; }
+.mx-empty{ margin: 1rem 0; color: var(--color-text-secondary); }
+.mx-ev-give{ color: #2f7d4f; font-weight: 600; }
+.mx-ev-remove{ color: #a8402f; font-weight: 600; }
+.mx-open-link{ white-space: nowrap; }
+body.dark-mode .mx-has, body.dark-mode .mx-ev-give{ color: #7fd1a0; }
+body.dark-mode .mx-removed, body.dark-mode .mx-ev-remove{ color: #f0a496; }
+@media (max-width: 640px){
+    .mx-wrap{ max-height: 62vh; }
+    .mx-grid{ font-size: 0.8rem; }
+    .mx-grid th, .mx-grid td{ padding: 0.45rem 0.55rem; }
+    .mx-grid .mx-col-name{ min-width: 6rem; max-width: 7.5rem; }
+    .mx-subject-head{ min-width: 6.5rem; }
+    .mx-chip button{ min-width: 2.75rem; min-height: 2.75rem; }
+}

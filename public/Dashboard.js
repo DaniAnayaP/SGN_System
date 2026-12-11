@@ -19405,6 +19405,11 @@ const SHARED_GRANT_ANY = [REGISTROS_GRANT, ANALYSIS_LIST_GRANT];
 function sharedAllScreen() {
     return { id: 'cat-compartidos-todos', labelKey: 'menu.cmCompartidos', abbrKeys: ['menu.cmCompartidosAbbr1', 'menu.cmCompartidosAbbr2'], icon: 'bx-table', href: 'CmCompartidos.html', grantFromAny: SHARED_GRANT_ANY, dynamicShared: true };
 }
+// «Matriz de accesos» (Daniel, 2026-12-11, pieza c): quién tiene acceso a mis registros y análisis Específicos. Sin hoja propia en el árbol: sale con cualquiera de los dos permisos de origen (la lista de Análisis o Registros), igual que «Todos los compartidos»;
+// vive en Análisis › Específicos y › Registros, y se abre también desde «Matriz de accesos» de la lista de análisis y de la barra de cada registro.
+function matrixAccessScreen() {
+    return { id: 'cat-matriz-accesos', labelKey: 'menu.cmMatrizAccesos', abbrKeys: ['menu.cmMatrizAccesosAbbr1', 'menu.cmMatrizAccesosAbbr2'], icon: 'bx-grid-alt', href: 'CmMatrizAccesos.html', grantFromAny: SHARED_GRANT_ANY };
+}
 // «de Patricia Aguilar · por puesto»: el texto de debajo del nombre en la barra (se arma al dibujar, así sigue el idioma)
 function sharedItemSubtext(item) {
     const parts = [];
@@ -19478,7 +19483,7 @@ async function loadManualAnalysesMenu() {
         }
         // Análisis › Registros (Daniel, 2026-12-08): las MISMAS pantallas de «Registros Información» que en Cargas Manuales y con el MISMO permiso (grantFrom); sin copias ni hojas nuevas en el árbol. Se arman aquí porque
         // cada registro es dato del cliente; la pantalla de lista sola queda para Panel (como en Cargas Manuales) y el menú muestra «＋ Agregar nuevo registro» y cada registro dentro de la sección «Registros».
-        if (reg && overrides[ANALYSIS_REGISTROS_KEY]) overrides[ANALYSIS_REGISTROS_KEY]['cat-cargas-manuales'] = [registrosAreaListScreen(true), ...registryItems('an-registros-reg', { grantFrom: REGISTROS_GRANT }, true)];
+        if (reg && overrides[ANALYSIS_REGISTROS_KEY]) overrides[ANALYSIS_REGISTROS_KEY]['cat-cargas-manuales'] = [registrosAreaListScreen(true), ...registryItems('an-registros-reg', { grantFrom: REGISTROS_GRANT }, true), matrixAccessScreen()];
         // Análisis › Específicos (Daniel, 2026-12-07): sin apartados ni grupos en la barra lateral; «＋ Nuevo análisis», cada análisis y «Todos los análisis» salen sueltos bajo el área. «Registros Información» ya no está en Análisis (se queda en Cargas Manuales).
         if (an) {
             const key = 'analysis/an-especificos';
@@ -19493,6 +19498,7 @@ async function loadManualAnalysesMenu() {
                     (an.analyses || []).filter((x) => x.area !== 'centralizado').forEach((x) => items.push({ id: `cat-analisis-manuales-an-${x.id}`, label: x.name, icon: 'bx-line-chart', href: `CmAnalisis.html?id=${x.id}`, grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true }));
                     // «Todos los análisis»: la tabla de la lista (filtros, descarga, historial, cambiar nombre y desactivar). La pantalla de lista con su nombre queda para los permisos y Panel.
                     items.push({ id: 'cat-analisis-manuales-todos', labelKey: 'main.anAll', abbrKeys: ['main.anAllAbbr1'], icon: 'bx-table', href: 'CmAnalisisLista.html?area=especifico', grantAs: 'cat-analisis-manuales-lista', dynamicAnalysis: true }); // ?area=: la lista de esta área trae SOLO sus análisis (CmAnalisisLista.js)
+                    items.push({ ...matrixAccessScreen(), dynamicAnalysis: true }); // «Matriz de accesos»: quién tiene acceso a mis Específicos (pieza c)
                     base.splice(at + 1, 0, ...items);
                     base[at] = { ...base[at], sidebarHidden: true };
                     overrides[key]['cat-analisis-manuales'] = base;
@@ -20711,6 +20717,8 @@ const SCREEN_GRANT_PATHS = {
     'cat-analisis-manuales-lista': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     // «Todos los compartidos» (Daniel, 2026-12-11): sin hoja propia; se abre con el permiso de la lista de Análisis o con el de Registros (SCREEN_GRANT_ALT_PATHS) y vive en Análisis › Compartidos (SCREEN_EXTRA_HOMES)
     'cat-compartidos-todos': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    // «Matriz de accesos» (Daniel, 2026-12-11, pieza c): igual que «Todos los compartidos», sin hoja propia (la lista de Análisis o la de Registros, SCREEN_GRANT_ALT_PATHS)
+    'cat-matriz-accesos': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'cat-relaciones-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     'cat-relaciones-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
     'cat-clientes-agenda-citas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-agenda/cat-clientes-agenda-citas' },
@@ -20760,11 +20768,14 @@ function columnSubmenuBase(path, colKey) {
 // Una pantalla que sale en DOS áreas con permiso propio en cada una vale el permiso de cualquiera de los dos nodos (espejo de TABLE_GRANT_ALT_PATHS de db.js; mantener igual). Hoy no hay ninguna: «Registros Información» salió de Análisis
 // (Daniel, 2026-12-07) y solo vive en Centro de Distribución › Cargas Manuales.
 // Pantallas que, además del área de su permiso (SCREEN_GRANT_PATHS), se ven en otra área con ESE MISMO permiso (grantFrom del menú): ahí se quedan abiertas al cambiar el selector. Es solo de la vista: el permiso sigue siendo uno.
-const SCREEN_EXTRA_HOMES = { 'cat-cargas-manuales-registros': [{ sectionId: 'analysis', itemId: 'an-registros' }, { sectionId: 'analysis', itemId: 'an-compartidos' }], 'cat-analisis-manuales-lista': [{ sectionId: 'analysis', itemId: 'an-centralizados' }, { sectionId: 'analysis', itemId: 'an-compartidos' }], 'cat-compartidos-todos': [{ sectionId: 'analysis', itemId: 'an-compartidos' }] }; // Análisis: la lista y cada análisis se abren desde Específicos y desde Centralizados
+const SCREEN_EXTRA_HOMES = { 'cat-cargas-manuales-registros': [{ sectionId: 'analysis', itemId: 'an-registros' }, { sectionId: 'analysis', itemId: 'an-compartidos' }], 'cat-analisis-manuales-lista': [{ sectionId: 'analysis', itemId: 'an-centralizados' }, { sectionId: 'analysis', itemId: 'an-compartidos' }], 'cat-compartidos-todos': [{ sectionId: 'analysis', itemId: 'an-compartidos' }],
+    // la matriz se abre desde Específicos (su área), desde la barra de cada registro (Análisis › Registros y Cargas Manuales) y desde Compartidos
+    'cat-matriz-accesos': [{ sectionId: 'analysis', itemId: 'an-registros' }, { sectionId: 'analysis', itemId: 'an-compartidos' }, { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center' }] }; // Análisis: la lista y cada análisis se abren desde Específicos y desde Centralizados
 const TABLE_GRANT_ALT_PATHS = {};
 const SCREEN_GRANT_ALT_PATHS = {
     // «Todos los compartidos»: vale también la hoja de Registros Información (quien solo tiene registros compartidos)
     'cat-compartidos-todos': [{ sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' }],
+    'cat-matriz-accesos': [{ sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' }],
 };
 const grantPathsOf = (tableKey) => [TABLE_GRANT_PATHS[tableKey], ...(TABLE_GRANT_ALT_PATHS[tableKey] || [])].filter(Boolean);
 

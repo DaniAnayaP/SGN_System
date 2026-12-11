@@ -471,6 +471,9 @@
     "cmCompartidos": "All shared with me",
     "cmCompartidosAbbr1": "All shared",
     "cmCompartidosAbbr2": "Shared",
+    "cmMatrizAccesos": "Access matrix",
+    "cmMatrizAccesosAbbr1": "Access matrix",
+    "cmMatrizAccesosAbbr2": "Matrix",
     "catRelaciones": "Relations",
     "catRelacionesAbbr": "Rel.",
     "catRelacionesAbbr1": "Rel.",
@@ -6435,6 +6438,8 @@
     "colAnNombre": "Analysis",
     "colAnArea": "Area",
     "colAnQuienVe": "Who sees it",
+    "colAnOrigen": "Origin",
+    "colAnCreador": "Created by",
     "colAnRegistros": "Records",
     "colAnColumnas": "Queried columns",
     "colAnUltimaVersion": "Latest version",
@@ -8990,6 +8995,54 @@
     "shSubBy": "from {name}",
     "shSubPosition": "via position",
     "shSomeone": "Someone",
+    "mxOpenLink": "Access matrix",
+    "mxOpenBtn": "Access matrix",
+    "mxOpenShort": "Matrix",
+    "filterMxSearchHint": "Person, position or name…",
+    "mxIntro": "Each row is a Specific record or analysis that you created (administration sees all of them). The columns are the people and positions it was shared with.",
+    "mxMatrixAria": "Access matrix",
+    "mxEmpty": "You do not have any Specific records or analyses that you created or manage yet.",
+    "mxLoadError": "The access matrix could not be loaded.",
+    "mxNoSubjects": "No people or positions yet",
+    "mxAdmin": "Administration",
+    "mxAlways": "always",
+    "mxPosition": "Position",
+    "mxPerson": "Person",
+    "mxMe": "Me",
+    "mxCreated": "created {date}",
+    "mxSince": "since {date}",
+    "mxRemoved": "removed {date}",
+    "mxBy": "by {name}",
+    "mxInactive": "Inactive",
+    "mxAreaRow": "Everyone with the area",
+    "mxAreaRowSince": "Everyone with the area · since {date}",
+    "mxLegendHas": "Has access",
+    "mxLegendRemoved": "Access was removed",
+    "mxLegendNever": "Never had it",
+    "mxLegendPosition": "Shared with a position: whoever holds it sees it, even people who arrive later.",
+    "mxHistoryTitle": "History of access",
+    "mxHistoryEmpty": "There are no access grants or removals yet.",
+    "mxTracking": "No record before {date}: earlier entries were rebuilt from the change log and from the lists of that day, and may be incomplete.",
+    "mxTruncated": "Showing the {n} most recent of {total} entries.",
+    "mxOnly": "Only: {name}",
+    "mxOnlyClear": "Remove this filter and show all",
+    "mxUnknownSubject": "(person or position that no longer exists)",
+    "mxUnknownItem": "(not available)",
+    "mxPositionTag": "Position: {name}",
+    "mxEventGive": "Access was given",
+    "mxEventRemove": "Access was removed",
+    "mxEventAreaGive": "Opened to everyone with the area",
+    "mxEventAreaRemove": "Closed to everyone with the area",
+    "mxSubjectArea": "Everyone with the area",
+    "mxSource_log": "Rebuilt from the change log",
+    "mxSource_backfill": "Taken from that day's list (the date is when it was added)",
+    "colMxFecha": "Date and time",
+    "colMxQue": "What happened",
+    "colMxEspecifico": "Specific",
+    "colMxPersona": "Person or position",
+    "colMxLoHizo": "Done by",
+    "colMxTipo": "Type",
+    "colMxCreador": "Created by",
     "noticeShared_registry": "A record was shared with you",
     "noticeShared_analysis": "An analysis was shared with you",
     "noticeShared_user_registry": "{by} shared the record “{name}” with you.",
@@ -8997,6 +9050,10 @@
     "noticeShared_position_registry": "{by} shared the record “{name}” with your position “{position}”.",
     "noticeShared_position_analysis": "{by} shared the analysis “{name}” with your position “{position}”.",
     "regOrigin_mine": "I created it",
+    "anOrigin_mine": "I created it",
+    "anOrigin_shared": "{name} shared it with me on {date}",
+    "anOrigin_area": "From the area",
+    "anOrigin_admin": "Administration",
     "regOrigin_shared": "{name} shared it with me",
     "regCreatedBy": "Created by {name}",
     "regArea": "Area",
@@ -21360,6 +21417,42 @@
     "areaAnCompartidos": {
       "what": "Here are the Specific records and analyses that OTHER people shared with you, in your name or in your position’s. In the sidebar they sit in two sections, “Records” and “Analyses” (with how many), and each one says who shared it; a dot marks the ones you have not opened yet. “All shared with me” puts them in one table.",
       "example": "Patricia shares “Concentrated Forecasts” with your position: it shows up here with a “new” dot and you get a notice in the bell."
+    },
+    "mxFilterSearch": {
+      "what": "Searches by the name of a person, a position, or the record or analysis. If the text matches a person or a position, the matrix keeps only those columns and the rows that have them.",
+      "example": "you type “Purchasing Manager” to see only which Specifics that position can open."
+    },
+    "mxFilterType": {
+      "what": "Keeps only records or only analyses. “All” shows both together.",
+      "example": "you pick “Analysis” to check who has access to your Specific analyses."
+    },
+    "mxIntro": {
+      "what": "Who has, or used to have, access to what you created. It lets you check at a glance who each Specific record and analysis was shared with; the client's administration sees everyone's.",
+      "example": "you see that “Forecasts” is open to Ana Torres since Dec 4 and to the Purchasing Manager position."
+    },
+    "mxMatrix": {
+      "what": "One row per Specific record or analysis and one column for each person or position it was shared with. “Since” is when access was given; “removed” is when it was taken away; “—” means they never had it. The Administration column always sees it. An analysis open to everyone with the area has no person columns.",
+      "example": "Ana Torres' cell reads “since 12/04/2026”: she has seen it since that day."
+    },
+    "mxLegend": {
+      "what": "What each mark in the matrix means. If it is shared with a position, whoever holds that position sees it, including people who arrive later.",
+      "example": "a new hire joins the Purchasing Manager position and immediately sees what that position has been given."
+    },
+    "mxHistory": {
+      "what": "Every time access is given or removed a row is kept: when, what happened, which record or analysis, to whom and who did it. The most recent ones are on top. Entries before the matrix existed were rebuilt from the change log and may be incomplete.",
+      "example": "on Dec 10 Patricia Aguilar removed Ana Torres' access."
+    },
+    "mxOnlyClear": {
+      "what": "Removes the single record or analysis filter and shows all of yours again.",
+      "example": "you arrived from “Forecasts” and want to see the rest too."
+    },
+    "mxOpenLink": {
+      "what": "Opens the access matrix of this analysis: who has it and since when. Only whoever created it and the administration see it; anyone who received it shared only sees how many people and positions have it.",
+      "example": "from the analysis list you open the matrix of “Shrinkage reconciliation”."
+    },
+    "mxOpenBtn": {
+      "what": "Opens the access matrix of this record: who has it, since when, and who lost access. Only on a Specific record and only for whoever created it or the administration.",
+      "example": "you check who “Forecasts” is shared with before removing someone."
     },
     "sharedTable": {
       "what": "Everything other people have shared with you, one row per record or analysis: who shared it, since when, whether it reached you by name or through your position, and whether you already opened it. Tap the name to open it; if your access is removed, it disappears from the list.",

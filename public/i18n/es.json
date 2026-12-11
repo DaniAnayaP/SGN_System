@@ -471,6 +471,9 @@
     "cmCompartidos": "Todos los compartidos",
     "cmCompartidosAbbr1": "Todos comp.",
     "cmCompartidosAbbr2": "Compartidos",
+    "cmMatrizAccesos": "Matriz de accesos",
+    "cmMatrizAccesosAbbr1": "Matriz acc.",
+    "cmMatrizAccesosAbbr2": "Matriz",
     "catRelaciones": "Relaciones",
     "catRelacionesAbbr": "Relac.",
     "catRelacionesAbbr1": "Relac.",
@@ -6434,6 +6437,8 @@
     "colAnNombre": "Análisis",
     "colAnArea": "Área",
     "colAnQuienVe": "Quién lo ve",
+    "colAnOrigen": "Origen",
+    "colAnCreador": "Quién lo creó",
     "colAnRegistros": "Registros",
     "colAnColumnas": "Columnas consultadas",
     "colAnUltimaVersion": "Última versión",
@@ -8990,6 +8995,54 @@
     "shSubBy": "de {name}",
     "shSubPosition": "por puesto",
     "shSomeone": "Alguien",
+    "mxOpenLink": "Matriz de accesos",
+    "mxOpenBtn": "Matriz de accesos",
+    "mxOpenShort": "Matriz",
+    "filterMxSearchHint": "Persona, puesto o nombre…",
+    "mxIntro": "Cada renglón es un registro o análisis Específico que tú creaste (la administración ve todos). Las columnas son las personas y los puestos con quienes se compartió.",
+    "mxMatrixAria": "Matriz de accesos",
+    "mxEmpty": "Todavía no tienes registros ni análisis Específicos que hayas creado o administres.",
+    "mxLoadError": "No se pudo leer la matriz de accesos.",
+    "mxNoSubjects": "Sin personas ni puestos todavía",
+    "mxAdmin": "Administración",
+    "mxAlways": "siempre",
+    "mxPosition": "Puesto",
+    "mxPerson": "Persona",
+    "mxMe": "Yo",
+    "mxCreated": "creó {date}",
+    "mxSince": "desde {date}",
+    "mxRemoved": "quitado {date}",
+    "mxBy": "por {name}",
+    "mxInactive": "Inactivo",
+    "mxAreaRow": "Toda persona con el área",
+    "mxAreaRowSince": "Toda persona con el área · desde {date}",
+    "mxLegendHas": "Tiene acceso",
+    "mxLegendRemoved": "Se le quitó el acceso",
+    "mxLegendNever": "Nunca lo ha tenido",
+    "mxLegendPosition": "Compartido con un puesto: lo ve quien ocupe el puesto, incluso quien llegue después.",
+    "mxHistoryTitle": "Historial de accesos",
+    "mxHistoryEmpty": "Todavía no hay altas ni bajas de acceso.",
+    "mxTracking": "Sin constancia anterior al {date}: lo anterior se reconstruyó del registro de cambios y de las listas de ese día, y puede estar incompleto.",
+    "mxTruncated": "Se muestran los {n} movimientos más recientes de {total}.",
+    "mxOnly": "Solo: {name}",
+    "mxOnlyClear": "Quitar este filtro y ver todos",
+    "mxUnknownSubject": "(persona o puesto que ya no existe)",
+    "mxUnknownItem": "(no disponible)",
+    "mxPositionTag": "Puesto: {name}",
+    "mxEventGive": "Se dio acceso",
+    "mxEventRemove": "Se quitó el acceso",
+    "mxEventAreaGive": "Se abrió a quien tenga el área",
+    "mxEventAreaRemove": "Se cerró a quien tenga el área",
+    "mxSubjectArea": "Toda persona con el área",
+    "mxSource_log": "Reconstruido del registro de cambios",
+    "mxSource_backfill": "Tomado de la lista de ese día (la fecha es la de cuando se agregó)",
+    "colMxFecha": "Fecha y hora",
+    "colMxQue": "Qué pasó",
+    "colMxEspecifico": "Específico",
+    "colMxPersona": "Persona o puesto",
+    "colMxLoHizo": "Lo hizo",
+    "colMxTipo": "Tipo",
+    "colMxCreador": "Quién lo creó",
     "noticeShared_registry": "Te compartieron un registro",
     "noticeShared_analysis": "Te compartieron un análisis",
     "noticeShared_user_registry": "{by} te compartió el registro «{name}».",
@@ -8997,6 +9050,10 @@
     "noticeShared_position_registry": "{by} compartió el registro «{name}» con tu puesto «{position}».",
     "noticeShared_position_analysis": "{by} compartió el análisis «{name}» con tu puesto «{position}».",
     "regOrigin_mine": "Lo creé yo",
+    "anOrigin_mine": "Lo creé yo",
+    "anOrigin_shared": "Me lo compartió {name} el {date}",
+    "anOrigin_area": "Del área",
+    "anOrigin_admin": "Administración",
     "regOrigin_shared": "Me lo compartió {name}",
     "regCreatedBy": "Lo creó {name}",
     "regArea": "Área",
@@ -21360,6 +21417,42 @@
     "areaAnCompartidos": {
       "what": "Aquí salen los registros y análisis Específicos que OTRAS personas te compartieron, a tu nombre o al de tu puesto. En la barra lateral están en dos secciones, «Registros» y «Análisis» (con cuántos son), y cada uno dice quién lo compartió; un punto marca los que todavía no abres. «Todos los compartidos» los junta en una tabla.",
       "example": "Patricia comparte «Previsiones Concentrado» con tu puesto: sale aquí con un punto de «nuevo» y te llega un aviso en la campana."
+    },
+    "mxFilterSearch": {
+      "what": "Busca por nombre de persona, puesto o del registro o análisis. Si el texto coincide con una persona o un puesto, la matriz deja solo esas columnas y los renglones que las tienen.",
+      "example": "escribes «Gerente de Compras» para ver solo a qué Específicos tiene acceso ese puesto."
+    },
+    "mxFilterType": {
+      "what": "Deja solo los registros o solo los análisis. «Todos» muestra los dos juntos.",
+      "example": "eliges «Análisis» para revisar quién tiene acceso a tus análisis Específicos."
+    },
+    "mxIntro": {
+      "what": "Quién tiene, o tuvo, acceso a lo que creaste. Sirve para revisar de un vistazo con quién compartiste cada registro y análisis Específico; la administración del cliente ve los de todos.",
+      "example": "ves que «Previsiones» lo tienen Ana Torres desde el 04/dic y el puesto Gerente de Compras."
+    },
+    "mxMatrix": {
+      "what": "Un renglón por registro o análisis Específico y una columna por cada persona o puesto con quien se compartió. «Desde» es cuándo se le dio el acceso; «quitado» es cuándo se le quitó; «—» es que nunca lo tuvo. La columna Administración siempre lo ve. Un análisis abierto a quien tenga el área no lleva columnas de personas.",
+      "example": "en la celda de Ana Torres dice «desde 04/12/2026»: desde ese día lo ve."
+    },
+    "mxLegend": {
+      "what": "Qué significa cada marca de la matriz. Si se comparte con un puesto, lo ve quien ocupe ese puesto, también quien llegue después.",
+      "example": "una persona nueva entra al puesto Gerente de Compras y ve de inmediato lo que ese puesto tiene compartido."
+    },
+    "mxHistory": {
+      "what": "Cada vez que se dio o se quitó un acceso queda un renglón: cuándo, qué pasó, a qué registro o análisis, a quién y quién lo hizo. Los más recientes van arriba. Lo anterior a la matriz se reconstruyó del registro de cambios y puede estar incompleto.",
+      "example": "el 10/dic Patricia Aguilar le quitó el acceso a Ana Torres."
+    },
+    "mxOnlyClear": {
+      "what": "Quita el filtro de un solo registro o análisis y vuelve a mostrar todos los tuyos.",
+      "example": "llegaste desde «Previsiones» y quieres ver también el resto."
+    },
+    "mxOpenLink": {
+      "what": "Abre la matriz de accesos de este análisis: quién lo tiene y desde cuándo. Solo la ve quien lo creó y la administración; quien lo recibió compartido solo ve cuántas personas y puestos lo tienen.",
+      "example": "desde la lista de análisis abres la matriz de «Conciliación de mermas»."
+    },
+    "mxOpenBtn": {
+      "what": "Abre la matriz de accesos de este registro: quién lo tiene, desde cuándo y a quién se le quitó. Solo en un registro Específico y solo para quien lo creó o la administración.",
+      "example": "revisas con quién compartiste «Previsiones» antes de quitar a alguien."
     },
     "sharedTable": {
       "what": "Todo lo que otras personas te han compartido, un renglón por registro o análisis: quién lo compartió, desde cuándo, si te llegó a tu nombre o por tu puesto y si ya lo abriste. Tócale al nombre para abrirlo; si te quitan el acceso, desaparece de la lista.",

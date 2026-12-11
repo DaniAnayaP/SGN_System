@@ -710,6 +710,8 @@
           "submenu": [
             { "id": "colAnNombre", "labelKey": "main.colAnNombre", "permissionOnly": true },
             { "id": "colAnArea", "labelKey": "main.colAnArea", "permissionOnly": true },
+            { "id": "colAnOrigen", "labelKey": "main.colAnOrigen", "permissionOnly": true },
+            { "id": "colAnCreador", "labelKey": "main.colAnCreador", "permissionOnly": true },
             { "id": "colAnQuienVe", "labelKey": "main.colAnQuienVe", "permissionOnly": true },
             { "id": "colAnRegistros", "labelKey": "main.colAnRegistros", "permissionOnly": true },
             { "id": "colAnColumnas", "labelKey": "main.colAnColumnas", "permissionOnly": true },

@@ -1667,6 +1667,23 @@ db.exec(`
         seen_at TEXT NOT NULL DEFAULT (datetime('now')),
         PRIMARY KEY (user_id, kind, ref)
     ) WITHOUT ROWID;
+    -- «Matriz de accesos» (Daniel, 2026-12-11, pieza c): el HISTORIAL de quién tuvo acceso a cada registro o análisis Específico y desde/hasta cuándo. Solo se AGREGA (nunca se corrige ni se borra): cada alta y cada baja de «Compartir» deja su renglón
+    -- (quién, cuándo —UTC— y de dónde se supo: 'live' = al hacerse, 'log' = reconstruido del registro de cambios, 'backfill' = de la lista de hoy). item_kind 'registry' (item_ref = llave del registro) o 'analysis' (item_ref = id);
+    -- subject_kind 'user' (users.id) o 'position' (job_positions.id); 'area' (subject_id 0) = el análisis se abrió o se cerró a «quien tenga el área en su árbol». La lista de HOY sigue siendo la de manual_registry_shares / manual_analysis_shares.
+    CREATE TABLE IF NOT EXISTS share_access_events (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_id    INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        is_test_data INTEGER NOT NULL DEFAULT 0,
+        item_kind    TEXT NOT NULL,
+        item_ref     TEXT NOT NULL,
+        subject_kind TEXT NOT NULL,
+        subject_id   INTEGER NOT NULL DEFAULT 0,
+        action       TEXT NOT NULL,
+        by_label     TEXT NOT NULL DEFAULT '',
+        at           TEXT NOT NULL DEFAULT (datetime('now')),
+        source       TEXT NOT NULL DEFAULT 'live'
+    );
+    CREATE INDEX IF NOT EXISTS idx_share_access_events_item ON share_access_events(client_id, is_test_data, item_kind, item_ref);
 `);
 // Análisis con LLAVE PROPIA (Daniel, 2026-12-03): la lista de códigos que la persona cargó al crear el análisis (pegada desde Excel o subida de un .xlsx/.csv). Es el «archivo base» de ese análisis: sus columnas y sus renglones.
 // rev sube cada vez que la lista cambia (agregar, reemplazar o quitar códigos): así lo armado de antes no se confunde con lo de hoy. Las versiones ya extraídas son copias y no cambian.
@@ -6827,12 +6844,162 @@ function setRegistryShares(clientId, forTestAccount, key, userIds, positionIds, 
         const ins = db.prepare('INSERT INTO manual_registry_shares (client_id, is_test_data, registry_key, kind, target_id, added_by) VALUES (?, ?, ?, ?, ?, ?)');
         want.forEach((v, k) => { if (!have.has(k)) { ins.run(clientId, lane, key, v.kind, v.id, addedBy || ''); diff.added.push({ kind: v.kind, id: v.id }); } });
         db.prepare("UPDATE manual_registry_defs SET updated_at = datetime('now') WHERE client_id = ? AND is_test_data = ? AND key = ?").run(clientId, lane, key);
+        // Matriz de accesos: cada baja y cada alta queda en el historial (primero las bajas, como en el registro de cambios)
+        logShareEvents(clientId, lane, 'registry', key, [...diff.removed.map((x) => ({ ...x, action: 'remove' })), ...diff.added.map((x) => ({ ...x, action: 'give' }))], addedBy);
     })();
     return diff;
 }
-// La copia de un registro (pasar a tabla libre) lleva la misma lista, con quién y cuándo agregó a cada uno.
+// La copia de un registro (pasar a tabla libre) lleva la misma lista, con quién y cuándo agregó a cada uno, y su historial de accesos.
 function copyRegistryShares(clientId, forTestAccount, fromKey, toKey) {
-    db.prepare('INSERT OR IGNORE INTO manual_registry_shares (client_id, is_test_data, registry_key, kind, target_id, added_by, added_at) SELECT client_id, is_test_data, ?, kind, target_id, added_by, added_at FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').run(toKey, clientId, forTestAccount ? 1 : 0, fromKey);
+    db.transaction(() => {
+        db.prepare('INSERT OR IGNORE INTO manual_registry_shares (client_id, is_test_data, registry_key, kind, target_id, added_by, added_at) SELECT client_id, is_test_data, ?, kind, target_id, added_by, added_at FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').run(toKey, clientId, forTestAccount ? 1 : 0, fromKey);
+        db.prepare("INSERT INTO share_access_events (client_id, is_test_data, item_kind, item_ref, subject_kind, subject_id, action, by_label, at, source) SELECT client_id, is_test_data, item_kind, ?, subject_kind, subject_id, action, by_label, at, source FROM share_access_events WHERE client_id = ? AND is_test_data = ? AND item_kind = 'registry' AND item_ref = ? ORDER BY id").run(toKey, clientId, forTestAccount ? 1 : 0, fromKey);
+    })();
+}
+// ---- Matriz de accesos (Daniel, 2026-12-11, pieza c): el historial de altas y bajas de «Compartir» ----
+// list = [{ kind: 'user' | 'position' | 'area', id, action: 'give' | 'remove', at? (UTC; sin él, ahora) }]. Se llama desde los puntos únicos donde se guardan las listas (setRegistryShares, syncAnalysisShareRows, setAnalysisShare, setAnalysisArea), dentro de su transacción.
+function logShareEvents(clientId, lane, itemKind, itemRef, list, by, source = 'live') {
+    if (!list || !list.length) return;
+    const ins = db.prepare("INSERT INTO share_access_events (client_id, is_test_data, item_kind, item_ref, subject_kind, subject_id, action, by_label, at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), ?)");
+    list.forEach((e) => ins.run(clientId, lane ? 1 : 0, itemKind, String(itemRef), e.kind, Number(e.id) || 0, e.action, String(by || '').slice(0, 200), e.at || null, source));
+}
+// Todos los renglones del historial de un cliente (de una clase: 'registry' | 'analysis'), del más antiguo al más nuevo: [{ id, ref, kind, subjectId, action, by, at, source }].
+function listShareEvents(clientId, forTestAccount, itemKind) {
+    return db.prepare('SELECT id, item_ref AS ref, subject_kind AS kind, subject_id AS subjectId, action, by_label AS by, at, source FROM share_access_events WHERE client_id = ? AND is_test_data = ? AND item_kind = ? ORDER BY id').all(clientId, forTestAccount ? 1 : 0, itemKind);
+}
+// La lista de HOY de todos los registros de un cliente, con quién y cuándo: Map(llave del registro → [{ kind, id, addedBy, addedAt }]).
+function registryShareRowsIndex(clientId, forTestAccount) {
+    const out = new Map();
+    db.prepare('SELECT registry_key, kind, target_id AS id, added_by AS addedBy, added_at AS addedAt FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? ORDER BY added_at, kind, target_id').all(clientId, forTestAccount ? 1 : 0).forEach((r) => {
+        if (!out.has(r.registry_key)) out.set(r.registry_key, []);
+        out.get(r.registry_key).push({ kind: r.kind, id: r.id, addedBy: r.addedBy, addedAt: r.addedAt });
+    });
+    return out;
+}
+// Lo mismo para los análisis de un cliente: Map(id del análisis → [{ kind, id, addedBy, addedAt }]).
+function analysisShareRowsIndex(clientId, forTestAccount) {
+    const out = new Map();
+    db.prepare('SELECT s.analysis_id, s.kind, s.target_id AS id, s.added_by AS addedBy, s.added_at AS addedAt FROM manual_analysis_shares s JOIN manual_analyses a ON a.id = s.analysis_id WHERE a.client_id = ? AND a.is_test_data = ? ORDER BY s.added_at, s.kind, s.target_id').all(clientId, forTestAccount ? 1 : 0).forEach((r) => {
+        if (!out.has(r.analysis_id)) out.set(r.analysis_id, []);
+        out.get(r.analysis_id).push({ kind: r.kind, id: r.id, addedBy: r.addedBy, addedAt: r.addedAt });
+    });
+    return out;
+}
+// Los análisis ESPECÍFICOS de un cliente, ligeros (sin su diseño, que pesa): [{ id, name, area, shareMode, createdByUserId, createdBy, createdAt, status }].
+function listSpecificAnalysesLite(clientId, forTestAccount) {
+    return db.prepare("SELECT id, name, area, share_mode, created_by_user_id, created_by, created_at, status FROM manual_analyses WHERE client_id = ? AND is_test_data = ? AND area = 'especifico' ORDER BY id").all(clientId, forTestAccount ? 1 : 0)
+        .map((r) => ({ id: r.id, name: r.name, area: 'especifico', shareMode: r.share_mode === 'personas' ? 'personas' : 'area', createdByUserId: r.created_by_user_id || 0, createdBy: r.created_by || '', createdAt: r.created_at, status: r.status }));
+}
+// Los nombres de unas personas del cliente: Map(id → nombre) (el nombre; si no tiene, su usuario).
+function userNamesByIds(clientId, ids) {
+    const list = [...new Set((ids || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    const out = new Map();
+    for (let i = 0; i < list.length; i += 500) {
+        const part = list.slice(i, i + 500);
+        db.prepare(`SELECT id, name, username FROM users WHERE client_id = ? AND id IN (${part.map(() => '?').join(',')})`).all(clientId, ...part).forEach((r) => out.set(r.id, r.name || r.username || ''));
+    }
+    return out;
+}
+const SHARE_EVENTS_SEED_KEY = 'share-access-events-v1';
+// Desde cuándo hay historial «de verdad»: el día en que corrió la reconstrucción de la matriz (lo anterior se reconstruyó del registro de cambios o de la lista de hoy). null si todavía no corrió.
+function shareEventsTrackingSince() {
+    const row = db.prepare('SELECT applied_at FROM schema_migrations_data WHERE key = ?').get(SHARE_EVENTS_SEED_KEY);
+    return row ? row.applied_at : null;
+}
+// El texto que el registro de cambios guarda de «con quién se comparte» un análisis (ver el PUT /manual-analyses/:id/share de server.js): «Quien tenga el área en su árbol», «Solo quien lo creó y los administradores»
+// o «Personas: A, B · Puestos: X, Y» (un nombre que ya no se conocía sale como «#id»). → { mode: 'area' } | { mode: 'personas', users: [nombre…], positions: [nombre…] } | null (no se entiende).
+function parseShareText(text) {
+    const raw = String(text || '').trim();
+    if (!raw || raw === 'Quien tenga el área en su árbol') return raw ? { mode: 'area' } : null;
+    if (raw === 'Solo quien lo creó y los administradores') return { mode: 'personas', users: [], positions: [] };
+    const out = { mode: 'personas', users: [], positions: [] };
+    for (const part of raw.split(' · ')) {
+        const m = /^(Personas|Puestos): (.+)$/.exec(part);
+        if (!m) return null;
+        (m[1] === 'Personas' ? out.users : out.positions).push(...m[2].split(', ').map((s) => s.trim()).filter(Boolean));
+    }
+    return out;
+}
+// Reconstruye del registro de cambios las altas y bajas de «Compartir» de ANTES de que existiera el historial (una sola vez; ver backfillShareAccessEvents). Solo cuenta lo que se puede identificar sin dudas: un nombre que no
+// coincide con UNA sola persona o puesto del cliente (o «#id») se deja fuera. Devuelve cuántos renglones agregó.
+function reconstructShareEventsFromLog() {
+    const changes = db.prepare(`SELECT table_key, record_id, field_key, old_value, new_value, changed_by, changed_at FROM data_table_changes
+        WHERE (table_key = 'registros' AND field_key IN ('main.regCompartirAlta', 'main.regCompartirBaja')) OR (table_key = 'analisis' AND field_key = 'main.anCompartir') ORDER BY changed_at, id`).all();
+    if (!changes.length) return 0;
+    const itemOf = new Map(); // «registros:id» / «analisis:id» → { clientId, lane, ref }
+    const defs = db.prepare('SELECT id, client_id, is_test_data, key FROM manual_registry_defs');
+    defs.all().forEach((d) => itemOf.set(`registros:${d.id}`, { clientId: d.client_id, lane: d.is_test_data ? 1 : 0, kind: 'registry', ref: d.key }));
+    db.prepare('SELECT id, client_id, is_test_data FROM manual_analyses').all().forEach((a) => itemOf.set(`analisis:${a.id}`, { clientId: a.client_id, lane: a.is_test_data ? 1 : 0, kind: 'analysis', ref: String(a.id) }));
+    const names = new Map(); // «cliente:carril» → { users: Map(nombre → [ids]), positions: Map(nombre → [ids]) }
+    const namesOf = (clientId, lane) => {
+        const k = `${clientId}:${lane}`;
+        if (!names.has(k)) {
+            const users = new Map(); const positions = new Map();
+            const add = (map, name, id) => { const key = String(name || '').trim(); if (!key) return; if (!map.has(key)) map.set(key, []); map.get(key).push(id); };
+            db.prepare('SELECT id, name, username FROM users WHERE client_id = ? AND is_test_account = ?').all(clientId, lane).forEach((u) => { add(users, u.name, u.id); if (!u.name) add(users, u.username, u.id); });
+            db.prepare('SELECT id, name FROM job_positions WHERE client_id = ? AND is_test_data = ?').all(clientId, lane).forEach((p) => add(positions, p.name, p.id));
+            names.set(k, { users, positions });
+        }
+        return names.get(k);
+    };
+    const resolve = (item, subjectKind, label) => {
+        const text = String(label || '').trim();
+        const hash = /^#(\d+)$/.exec(text);
+        if (hash) return Number(hash[1]);
+        const found = namesOf(item.clientId, item.lane)[subjectKind === 'position' ? 'positions' : 'users'].get(text);
+        return found && found.length === 1 ? found[0] : 0; // 0 = no se pudo identificar con seguridad
+    };
+    const events = [];
+    const push = (item, e, by, at) => events.push({ item, e: { ...e }, by, at });
+    for (const c of changes) {
+        const item = itemOf.get(`${c.table_key}:${c.record_id}`);
+        if (!item) continue;
+        if (c.table_key === 'registros') {
+            const label = c.field_key === 'main.regCompartirAlta' ? c.new_value : c.old_value;
+            const m = /^(Persona|Puesto): (.+)$/.exec(String(label || ''));
+            if (!m) continue;
+            const kind = m[1] === 'Puesto' ? 'position' : 'user';
+            const id = resolve(item, kind, m[2]);
+            if (id) push(item, { kind, id, action: c.field_key === 'main.regCompartirAlta' ? 'give' : 'remove' }, c.changed_by, c.changed_at);
+            continue;
+        }
+        const before = parseShareText(c.old_value);
+        const after = parseShareText(c.new_value);
+        if (!before || !after) continue;
+        if (before.mode !== after.mode) { push(item, { kind: 'area', id: 0, action: after.mode === 'area' ? 'give' : 'remove' }, c.changed_by, c.changed_at); }
+        if (after.mode !== 'personas') continue; // pasar a «quien tenga el área» vacía la lista sin que nadie pierda el acceso: no son bajas
+        const ids = (info, kind) => new Set((kind === 'user' ? info.users : info.positions).map((n) => resolve(item, kind, n)).filter(Boolean));
+        for (const kind of ['user', 'position']) {
+            const was = before.mode === 'personas' ? ids(before, kind) : new Set();
+            const now = ids(after, kind);
+            was.forEach((id) => { if (!now.has(id)) push(item, { kind, id, action: 'remove' }, c.changed_by, c.changed_at); });
+            now.forEach((id) => { if (!was.has(id)) push(item, { kind, id, action: 'give' }, c.changed_by, c.changed_at); });
+        }
+    }
+    const ins = db.prepare("INSERT INTO share_access_events (client_id, is_test_data, item_kind, item_ref, subject_kind, subject_id, action, by_label, at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'log')");
+    events.forEach(({ item, e, by, at }) => ins.run(item.clientId, item.lane, item.kind, item.ref, e.kind, e.id, e.action, String(by || '').slice(0, 200), at));
+    return events.length;
+}
+// Pone al día el historial de la matriz con lo que ya existía (corre al arrancar; no cambia nada que ya esté bien):
+// 1) UNA sola vez, reconstruye del registro de cambios las altas y bajas anteriores a la matriz; 2) siempre (es idempotente), a cada persona o puesto que hoy está en una lista y no tiene NINGÚN renglón en el historial le pone su alta con la fecha y quien la hizo
+// que guarda la lista. Lo que no se puede recuperar no se inventa: la pantalla dice desde cuándo hay historial («sin constancia anterior al…»).
+function backfillShareAccessEvents() {
+    try {
+        db.transaction(() => {
+            let fromLog = 0;
+            const first = !db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(SHARE_EVENTS_SEED_KEY);
+            if (first) { fromLog = reconstructShareEventsFromLog(); db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(SHARE_EVENTS_SEED_KEY); }
+            const fromRegistries = db.prepare(`INSERT INTO share_access_events (client_id, is_test_data, item_kind, item_ref, subject_kind, subject_id, action, by_label, at, source)
+                SELECT s.client_id, s.is_test_data, 'registry', s.registry_key, s.kind, s.target_id, 'give', s.added_by, s.added_at, 'backfill' FROM manual_registry_shares s
+                WHERE NOT EXISTS (SELECT 1 FROM share_access_events e WHERE e.client_id = s.client_id AND e.is_test_data = s.is_test_data AND e.item_kind = 'registry' AND e.item_ref = s.registry_key AND e.subject_kind = s.kind AND e.subject_id = s.target_id)`).run().changes;
+            const fromAnalyses = db.prepare(`INSERT INTO share_access_events (client_id, is_test_data, item_kind, item_ref, subject_kind, subject_id, action, by_label, at, source)
+                SELECT a.client_id, a.is_test_data, 'analysis', CAST(s.analysis_id AS TEXT), s.kind, s.target_id, 'give', s.added_by, s.added_at, 'backfill' FROM manual_analysis_shares s JOIN manual_analyses a ON a.id = s.analysis_id
+                WHERE NOT EXISTS (SELECT 1 FROM share_access_events e WHERE e.client_id = a.client_id AND e.is_test_data = a.is_test_data AND e.item_kind = 'analysis' AND e.item_ref = CAST(s.analysis_id AS TEXT) AND e.subject_kind = s.kind AND e.subject_id = s.target_id)`).run().changes;
+            if (first || fromRegistries || fromAnalyses) console.log(`[db] Matriz de accesos: historial al día (del registro de cambios: ${fromLog}; de las listas de hoy: ${fromRegistries + fromAnalyses}).`);
+        })();
+    } catch (err) {
+        console.error('[db] Matriz de accesos: no se pudo poner al día el historial:', err.message);
+    }
 }
 // Cuántas personas y puestos tiene un registro (para «Quién lo ve»).
 function registryShareCounts(clientId, forTestAccount, key) {
@@ -6884,7 +7051,8 @@ function analysisSharesIndex(clientId, forTestAccount = false) {
 // Cambia con quién se comparte un análisis (todo junto: el modo y la lista; lo de antes se reemplaza). userIds / positionIds ya vienen revisados.
 // «Compartidos» (Daniel, 2026-12-11): la lista se acomoda SIN tocar quién y cuándo agregó a los que se quedan (antes se borraba y se volvía a escribir: «Desde» y el punto de «nuevo» se reiniciaban con cada cambio de la lista);
 // devuelve lo que cambió: { added: [{kind,id}], removed: [{kind,id}] }. Va dentro de una transacción de quien la llama.
-function syncAnalysisShareRows(analysisId, userIds, positionIds, addedBy) {
+// opts.silent: no deja renglones en el historial de la matriz (pasar a «quien tenga el área» o a Centralizado vacía la lista sin que nadie pierda el acceso de verdad; el registro de cambios sí lo anota).
+function syncAnalysisShareRows(analysisId, userIds, positionIds, addedBy, opts = {}) {
     const diff = { added: [], removed: [] };
     const have = new Set(db.prepare('SELECT kind, target_id FROM manual_analysis_shares WHERE analysis_id = ?').all(analysisId).map((r) => `${r.kind}:${r.target_id}`));
     const want = new Map();
@@ -6894,13 +7062,23 @@ function syncAnalysisShareRows(analysisId, userIds, positionIds, addedBy) {
     have.forEach((k) => { if (!want.has(k)) { const [kind, id] = k.split(':'); del.run(analysisId, kind, Number(id)); diff.removed.push({ kind, id: Number(id) }); } });
     const ins = db.prepare('INSERT INTO manual_analysis_shares (analysis_id, kind, target_id, added_by) VALUES (?, ?, ?, ?)');
     want.forEach((v, k) => { if (!have.has(k)) { ins.run(analysisId, v.kind, v.id, addedBy || ''); diff.added.push({ kind: v.kind, id: v.id }); } });
+    if (!opts.silent && (diff.added.length || diff.removed.length)) {
+        const a = db.prepare('SELECT client_id, is_test_data FROM manual_analyses WHERE id = ?').get(analysisId);
+        if (a) logShareEvents(a.client_id, a.is_test_data, 'analysis', analysisId, [...diff.removed.map((x) => ({ ...x, action: 'remove' })), ...diff.added.map((x) => ({ ...x, action: 'give' }))], addedBy);
+    }
     return diff;
 }
 function setAnalysisShare(analysisId, mode, userIds, positionIds, addedBy) {
     let diff = { added: [], removed: [] };
     db.transaction(() => {
-        diff = syncAnalysisShareRows(analysisId, mode === 'personas' ? userIds : [], mode === 'personas' ? positionIds : [], addedBy);
-        db.prepare("UPDATE manual_analyses SET share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(mode === 'personas' ? 'personas' : 'area', analysisId);
+        const before = db.prepare('SELECT client_id, is_test_data, area, share_mode FROM manual_analyses WHERE id = ?').get(analysisId);
+        const toPersonas = mode === 'personas';
+        // abrir o cerrar el análisis a «quien tenga el área» es un renglón propio del historial (subject_kind 'area'); al CERRARLO va antes de las altas de la lista, al abrirlo después
+        const areaEvent = before && before.area === 'especifico' && (before.share_mode === 'personas') !== toPersonas ? [{ kind: 'area', id: 0, action: toPersonas ? 'remove' : 'give' }] : [];
+        if (toPersonas) logShareEvents(before && before.client_id, before && before.is_test_data, 'analysis', analysisId, before ? areaEvent : [], addedBy);
+        diff = syncAnalysisShareRows(analysisId, toPersonas ? userIds : [], toPersonas ? positionIds : [], addedBy, { silent: !toPersonas });
+        if (!toPersonas) logShareEvents(before && before.client_id, before && before.is_test_data, 'analysis', analysisId, before ? areaEvent : [], addedBy);
+        db.prepare("UPDATE manual_analyses SET share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(toPersonas ? 'personas' : 'area', analysisId);
     })();
     return diff;
 }
@@ -6910,7 +7088,11 @@ function setAnalysisArea(analysisId, area, mode, userIds, positionIds, addedBy) 
     db.transaction(() => {
         const toSpecific = area !== 'centralizado';
         const keep = toSpecific && mode === 'personas';
-        syncAnalysisShareRows(analysisId, keep ? userIds : [], keep ? positionIds : [], addedBy); // a quien ya estaba en la lista se le conserva quién y cuándo lo agregó
+        const before = db.prepare('SELECT client_id, is_test_data, area, share_mode FROM manual_analyses WHERE id = ?').get(analysisId);
+        // el historial de la matriz solo habla de Específicos: hacia Centralizado no se anotan bajas (el registro de cambios sí); hacia un Específico «de área» se anota que se abrió a quien tenga el área
+        syncAnalysisShareRows(analysisId, keep ? userIds : [], keep ? positionIds : [], addedBy, { silent: !keep }); // a quien ya estaba en la lista se le conserva quién y cuándo lo agregó
+        if (before && toSpecific && !keep && (before.area !== 'especifico' || before.share_mode === 'personas')) logShareEvents(before.client_id, before.is_test_data, 'analysis', analysisId, [{ kind: 'area', id: 0, action: 'give' }], addedBy);
+        if (before && keep && before.area === 'especifico' && before.share_mode !== 'personas') logShareEvents(before.client_id, before.is_test_data, 'analysis', analysisId, [{ kind: 'area', id: 0, action: 'remove' }], addedBy);
         db.prepare("UPDATE manual_analyses SET area = ?, share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(toSpecific ? 'especifico' : 'centralizado', keep ? 'personas' : 'area', analysisId);
     })();
 }
@@ -12482,6 +12664,8 @@ function seedMaterialApoyoTourLeaf() {
     console.log(`[db] Seeded Material de apoyo › Recorrido del sistema for pre-existing access (one-time migration): ${JSON.stringify(counts)}.`);
 }
 seedMaterialApoyoTourLeaf();
+// Matriz de accesos (2026-12-11): pone al día el historial de altas y bajas de «Compartir» con lo que ya existía (idempotente)
+backfillShareAccessEvents();
 
 // --- One-time data migration (2026-12-02): Material de apoyo > «Por Pantalla» para quien ya tiene Material de apoyo ------------------------------------------------------------------------------
 // Daniel, 2026-12-02 («arranca con Por Pantalla»): explica cada pantalla con el mismo «qué es» y «ejemplo» del Modo ayuda, solo de lo que esa persona tiene activo. Igual que la del Recorrido: la hoja se da donde ya hay cualquier pantalla o
@@ -27142,7 +27326,7 @@ module.exports = {
     getPosSaleById,
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, registrySharesIndex, analysisIdsUsingRegistries, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
-    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
+    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, logShareEvents, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince, backfillShareAccessEvents, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryColorRules, getRegistryColorRule, countRegistryColorRules, addRegistryColorRule, updateRegistryColorRule, deleteRegistryColorRule, reorderRegistryColorRules, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,

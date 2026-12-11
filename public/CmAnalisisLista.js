@@ -6,7 +6,7 @@
 (function () {
 const API = '/api/business/manual-analyses';
 const TABLE = 'analisis';
-const COLUMNS = ['colAnNombre', 'colAnArea', 'colAnQuienVe', 'colAnRegistros', 'colAnColumnas', 'colAnUltimaVersion', 'colAnVersiones', 'colAnEstado'];
+const COLUMNS = ['colAnNombre', 'colAnArea', 'colAnOrigen', 'colAnCreador', 'colAnQuienVe', 'colAnRegistros', 'colAnColumnas', 'colAnUltimaVersion', 'colAnVersiones', 'colAnEstado'];
 const t = (key, params) => Dashboard.t(key, params);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const regName = (r) => r.name || t(r.nameKey);
@@ -107,6 +107,27 @@ function seesText(a) {
     const sf = a.design && a.design.systemFilters;
     return t(!sf ? 'main.anSees_centralUnlinked' : (sf.costCenter ? 'main.anSees_centralSiteCc' : 'main.anSees_centralSite'));
 }
+// «Origen» y «Quién lo creó» (Daniel, 2026-12-11, pieza c): de dónde le llegó el análisis a quien lo ve. Lo creó ella/él, se lo compartió alguien (con la fecha en que se lo compartieron), es del área (Centralizado, o Específico abierto a quien tenga el área)
+// o lo ve por ser administración. El servidor manda isMine / sharedBy / sharedAt (solo en esta lista).
+function originText(a) {
+    if (a.isMine) return t('main.anOrigin_mine');
+    if (a.sharedBy) return t('main.anOrigin_shared', { name: a.sharedBy, date: Dashboard.formatLocalDate(a.sharedAt, 'dmy') || '—' });
+    if (a.area === 'centralizado' || a.shareMode !== 'personas') return t('main.anOrigin_area');
+    return t('main.anOrigin_admin');
+}
+// «¿Quién lo ve?» (pieza c): a quien creó el análisis o lo administra se le suma el enlace «Matriz de accesos» (quién lo tiene y desde cuándo); a quien lo recibió compartido solo le sale el resumen «N personas · N puestos», sin nombres ni enlace
+function seesCell(a) {
+    const td = cell('colAnQuienVe', seesText(a));
+    if (a.canMatrix) {
+        const link = document.createElement('a');
+        link.href = `CmMatrizAccesos.html?kind=analysis&ref=${encodeURIComponent(a.id)}`;
+        link.className = 'an-link mx-open-link';
+        link.dataset.helpKey = 'mxOpenLink';
+        link.textContent = t('main.mxOpenLink');
+        td.append(document.createTextNode(' · '), link);
+    }
+    return td;
+}
 function draw() {
     const tbl = table();
     if (!tbl.dataset.colInit) {
@@ -151,7 +172,9 @@ function draw() {
         tr.append(
             name,
             cell('colAnArea', t(`main.anArea_${a.area === 'centralizado' ? 'centralizado' : 'especifico'}`)),
-            cell('colAnQuienVe', seesText(a)),
+            cell('colAnOrigen', originText(a)),
+            cell('colAnCreador', a.createdBy),
+            seesCell(a),
             cell('colAnRegistros', regsOf(a).join(' · ')),
             cell('colAnColumnas', ((a.design.legacy === false || !(a.design.consulted || []).length) && a.design.columns ? a.design.columns : (a.design.consulted || [])).length, 'col-num'), lastCell, cell('colAnVersiones', a.extractionsCount, 'col-num'), status, actions,
         );

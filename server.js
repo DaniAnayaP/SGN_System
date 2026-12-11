@@ -694,7 +694,7 @@ const {
 // Sesión única por cuenta (2026-12-10): las tablas y funciones viven en userSessionsDb.js (instancia creada en db.js); aquí solo las funciones puras del User-Agent y la dirección de red.
 const { userSessions, userTotp, setUserPasswordHash } = require('./db');
 // «Compartidos» (2026-12-11): lo que otras personas me compartieron (listas de «Compartir» de registros y análisis Específicos), el punto de «nuevo» y los avisos de la campana.
-const { sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices } = require('./db');
+const { sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince } = require('./db');
 const { describeUserAgent, partialIp, hashIp } = require('./userSessionsDb');
 const { otpauthUri } = require('./userTotpDb'); // doble verificación (TOTP): el módulo y sus tablas viven en userTotpDb.js (instancia creada en db.js)
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
@@ -10710,9 +10710,19 @@ function anCanShare(req, analysis) {
     return !!analysis && analysis.area === 'especifico' && (!!req.user.isClientAdmin || (!!analysis.createdByUserId && Number(analysis.createdByUserId) === Number(req.user.sub)));
 }
 // Los análisis que esta persona puede ver, cada uno con `canShare` (para el botón «Compartir»).
-function anVisibleList(req, analyses) {
+// opts.origin (solo la lista «Todos los análisis»): además trae de dónde le llegó a esta persona cada análisis (isMine / sharedBy / sharedAt: la primera vez que se lo compartieron, a su nombre o al de un puesto suyo) y si puede abrir su matriz de accesos (canMatrix:
+// solo quien lo creó o la administración, y solo un Específico). Quien recibió un análisis solo ve cuántas personas y puestos lo tienen, nunca sus nombres.
+function anVisibleList(req, analyses, opts = {}) {
     const index = anSharesIndex(req);
-    return analyses.filter((a) => anCanView(req, a, index)).map((a) => ({ ...a, canShare: anCanShare(req, a), canChangeArea: anCanChangeArea(req, a) && anTreeOk(req) }));
+    const origin = opts.origin ? new Map() : null;
+    if (origin && req.user.clientId) sharedWithMeRows(req.user.clientId, req.user.isTestAccount, req.user.sub, anMyPositions(req)).analyses.forEach((r) => { if (!origin.has(String(r.ref))) origin.set(String(r.ref), r); }); // las filas vienen de la más antigua a la más nueva
+    return analyses.filter((a) => anCanView(req, a, index)).map((a) => {
+        const base = { ...a, canShare: anCanShare(req, a), canChangeArea: anCanChangeArea(req, a) && anTreeOk(req) };
+        if (!origin) return base;
+        const isMine = !!a.createdByUserId && Number(a.createdByUserId) === Number(req.user.sub);
+        const via = a.area === 'especifico' && a.shareMode === 'personas' && !isMine ? origin.get(String(a.id)) : null;
+        return { ...base, isMine, sharedBy: via ? (via.addedBy || a.createdBy || '') : '', sharedAt: via ? via.addedAt : '', canMatrix: base.canShare && a.area === 'especifico' };
+    });
 }
 function anLoad(req, res) { return anLoadById(req, res, Number(req.params.id) || 0); }
 function anLoadById(req, res, id) {
@@ -10833,6 +10843,65 @@ app.post('/api/business/shared/seen', requireAuth, sharedSeenScreen, (req, res) 
     if (there) markSharedSeen(req.user.sub, kind, ref);
     res.json({ ok: true, marked: there });
 });
+// ---- «Matriz de accesos» (Daniel, 2026-12-11, pieza c) ----
+// Quién tiene (o tuvo) acceso a cada registro y análisis ESPECÍFICO que esta persona creó o administra (la administración del cliente: todos). Un renglón por elemento; las columnas son las personas y los puestos con quienes se compartió.
+// Cada celda sale de la lista de HOY (quién lo tiene y desde cuándo) y del historial de altas y bajas (share_access_events: a quién se le quitó y cuándo). Quien RECIBIÓ un elemento no ve aquí los nombres de los demás: solo quien lo creó o la
+// administración (los mismos nombres que ya ve en «Compartir»); los Centralizados no se comparten y no entran. El historial va completo, del más reciente al más antiguo (hasta MX_EVENTS_MAX renglones).
+const MX_EVENTS_MAX = 3000;
+const MX_EMPTY = { items: [], subjects: [], events: [], eventsTotal: 0, trackingSince: null, me: 0 };
+const matrixScreen = requireScreenRead(['registros', 'analisis'], { soft: (req, res) => res.set('Cache-Control', 'no-store').json(MX_EMPTY) });
+// De la lista de hoy y de los renglones del historial de UN elemento (del más antiguo al más nuevo) saca la celda de cada persona o puesto: 'has' (la tiene hoy; desde su última alta) o 'removed' (se le quitó; cuándo y quién).
+// Quien hoy no está en la lista y su último renglón es un alta (la lista se vació al cambiar el área del análisis) no tiene celda: «nunca / ya no».
+function matrixCells(rows, events) {
+    const last = new Map();
+    events.forEach((e) => { if (e.kind !== 'area') last.set(`${e.kind}:${e.subjectId}`, e); });
+    const cells = {};
+    rows.forEach((r) => {
+        const key = `${r.kind}:${r.id}`;
+        const e = last.get(key);
+        cells[key] = e && e.action === 'give' ? { s: 'has', at: e.at, by: e.by } : { s: 'has', at: r.addedAt, by: r.addedBy };
+    });
+    last.forEach((e, key) => { if (!cells[key] && e.action === 'remove') cells[key] = { s: 'removed', at: e.at, by: e.by }; });
+    return cells;
+}
+app.get('/api/business/access-matrix', requireAuth, matrixScreen, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const { clientId, isTestAccount, sub } = req.user;
+    if (!clientId) return res.json(MX_EMPTY);
+    const items = [];
+    if (regTreeOk(req)) {
+        const rowsIdx = registryShareRowsIndex(clientId, isTestAccount);
+        regClientRegistries(clientId, isTestAccount).filter((r) => r.custom && r.area === 'especifico' && !r.obsolete && regCanShare(req, r) && regCanSee(req, r))
+            .forEach((r) => items.push({ kind: 'registry', ref: r.key, name: r.name, status: r.status, creatorId: r.createdByUserId || 0, createdBy: r.createdBy || '', createdAt: r.createdAt || '', mode: 'personas', rows: rowsIdx.get(r.key) || [] }));
+    }
+    if (anTreeOk(req)) {
+        const rowsIdx = analysisShareRowsIndex(clientId, isTestAccount);
+        const shareIdx = anSharesIndex(req);
+        listSpecificAnalysesLite(clientId, isTestAccount).filter((a) => anCanShare(req, a) && anCanView(req, a, shareIdx))
+            .forEach((a) => items.push({ kind: 'analysis', ref: String(a.id), name: a.name, status: a.status, creatorId: a.createdByUserId || 0, createdBy: a.createdBy || '', createdAt: a.createdAt || '', mode: a.shareMode, rows: rowsIdx.get(a.id) || [] }));
+    }
+    const trackingSince = shareEventsTrackingSince();
+    if (!items.length) return res.json({ ...MX_EMPTY, trackingSince, me: sub });
+    const byItem = new Map();
+    ['registry', 'analysis'].forEach((kind) => listShareEvents(clientId, isTestAccount, kind).forEach((e) => { const k = `${kind}:${e.ref}`; if (!byItem.has(k)) byItem.set(k, []); byItem.get(k).push(e); }));
+    const keys = new Set();
+    const allEvents = [];
+    const out = items.map((it) => {
+        const events = byItem.get(`${it.kind}:${it.ref}`) || [];
+        const cells = matrixCells(it.rows, events);
+        Object.keys(cells).forEach((k) => keys.add(k));
+        events.forEach((e) => { if (e.kind !== 'area') keys.add(`${e.kind}:${e.subjectId}`); allEvents.push({ id: e.id, at: e.at, action: e.action, kind: it.kind, ref: it.ref, subject: e.kind === 'area' ? 'area' : `${e.kind}:${e.subjectId}`, by: e.by, source: e.source }); });
+        const areaEvent = [...events].reverse().find((e) => e.kind === 'area');
+        const { rows, ...rest } = it;
+        return { ...rest, cells, ...(it.mode === 'area' && areaEvent && areaEvent.action === 'give' ? { areaSince: areaEvent.at } : {}) };
+    });
+    const split = (kind) => [...keys].filter((k) => k.startsWith(`${kind}:`)).map((k) => Number(k.slice(kind.length + 1)));
+    const userNames = userNamesByIds(clientId, split('user'));
+    const positionNames = jobPositionNames(split('position'));
+    const subjects = [...keys].map((key) => { const [kind, id] = key.split(':'); return { key, kind, id: Number(id), name: (kind === 'position' ? positionNames : userNames).get(Number(id)) || '' }; });
+    allEvents.sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.id - a.id);
+    res.json({ items: out, subjects, events: allEvents.slice(0, MX_EVENTS_MAX), eventsTotal: allEvents.length, trackingSince, me: sub });
+});
 // Para el menú lateral: los análisis activos (cualquier persona del cliente; el menú ya decide quién ve la pantalla).
 app.get('/api/business/manual-analyses/menu', requireAuth, anScreenSoft, (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -10930,7 +10999,7 @@ app.post('/api/business/manual-analyses/base-preview', requireAuth, anScreen, (r
 app.get('/api/business/manual-analyses', requireAuth, anScreen, (req, res) => {
     if (!anClient(req, res)) return;
     res.set('Cache-Control', 'no-store');
-    res.json({ analyses: anVisibleList(req, listAnalyses(req.user.clientId, req.user.isTestAccount)), registries: anRegistriesInfo(req), ...anAbilities(req) });
+    res.json({ analyses: anVisibleList(req, listAnalyses(req.user.clientId, req.user.isTestAccount), { origin: true }), registries: anRegistriesInfo(req), ...anAbilities(req) });
 });
 app.post('/api/business/manual-analyses', requireAuth, anScreen, (req, res) => {
     if (!anClient(req, res)) return;

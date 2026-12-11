@@ -68,6 +68,9 @@ const TABLES = {
     manual_analysis_rows: { action: WIPE, group: 'captures' },
     manual_analysis_lists: { action: WIPE, group: 'captures' }, // Análisis con llave propia: la lista de códigos que cargó la persona
     manual_analysis_shares: { action: WIPE, group: 'captures' }, // con quién se comparte cada análisis Específico (cuelga de manual_analyses: se va con él; sin clasificar desde 2026-12-07)
+    manual_registry_shares: { action: WIPE, group: 'captures' }, // con quién se comparte cada registro Específico (R1, 2026-12-11; estaba sin clasificar y el Reinicio se negaba a correr)
+    shared_seen: { action: WIPE, group: 'captures' }, // «Compartidos»: qué abrió ya cada persona de lo que le compartieron (cuelga de users; 2026-12-11, estaba sin clasificar)
+    share_access_events: { action: WIPE, group: 'captures' }, // Matriz de accesos: el historial de altas y bajas de «Compartir» de cada registro y análisis Específico (cuelga de clients; 2026-12-11)
     analysis_comments: { action: WIPE, group: 'captures' },
     analysis_comment_versions: { action: WIPE, group: 'captures' },
     analysis_selections: { action: WIPE, group: 'captures' }, // Análisis › columna «Selección»: la opción elegida de cada renglón

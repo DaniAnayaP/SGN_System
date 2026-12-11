@@ -165,6 +165,7 @@ function renderManage() {
     };
     if (!canManage && !st.canObsolete && !reg.canShare) return; // sin ningún permiso de administrar registros solo se ve el nombre
     if (reg.canShare && window.RegCompartir) make('bx-share-alt', 'main.regShare', () => openShareRegistry(reg), 'regShareBtn'); // «Compartir»: solo en un Específico y solo quien lo creó o un administrador
+    if (reg.canShare) make('bx-grid-alt', 'main.mxOpenBtn', () => { location.href = `CmMatrizAccesos.html?kind=registry&ref=${encodeURIComponent(reg.key)}`; }, 'mxOpenBtn', 'main.mxOpenShort'); // «Matriz de accesos» (pieza c): quién lo tiene y desde cuándo; mismo criterio que «Compartir» (quien lo creó o la administración)
     const lockMgr = !!reg.manageLocked; // este Específico no es mío ni soy administrador
     if (canManage && reg.custom) make('bx-edit', 'main.regRename', () => openRenameRegistry(reg), 'regInfo_btnRename', 'main.regRenameShort', lockMgr);
     if (canManage && reg.custom && reg.kind !== 'tabla' && !reg.lastLoad && !reg.obsolete) make('bx-table', 'main.regToTabla', () => openConvertRegistry(reg), 'regInfo_btnToTabla', 'main.regToTablaShort', lockMgr); // solo mientras no tenga cargas
