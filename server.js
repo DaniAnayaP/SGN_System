@@ -775,6 +775,51 @@ const SLOW_LOG_PER_MINUTE = 30;
 let slowWindowAt = 0;
 let slowWindowLines = 0;
 let slowWindowHidden = 0;
+// Detalle del tiempo (2026-12-11): las rutas calientes miden por tramos lo que escriben en la base (la señal de presencia, el latido de la sesión) y lo que calculan, para que una línea «[lento]» diga DÓNDE se fue el tiempo
+// y no solo cuánto fue. Solo registra: no cambia nada de lo que hace el sistema. Un tramo que pasa de SGN_WRITE_SLOW_MS (50 ms por omisión) deja su propia línea «[escritura]» (máximo 20 por minuto).
+const WRITE_SLOW_MS = process.env.SGN_WRITE_SLOW_MS !== undefined && Number.isFinite(Number(process.env.SGN_WRITE_SLOW_MS)) ? Math.max(0, Number(process.env.SGN_WRITE_SLOW_MS)) : 50;
+let writeWindowAt = 0;
+let writeWindowLines = 0;
+function timedPhase(req, label, fn) {
+    const t0 = performance.now();
+    try { return fn(); } finally {
+        const ms = performance.now() - t0;
+        if (req) (req.sgnPhases || (req.sgnPhases = [])).push(`${label} ${Math.round(ms * 10) / 10} ms`);
+        if (ms >= WRITE_SLOW_MS) {
+            const now = Date.now();
+            if (now - writeWindowAt >= 60000) { writeWindowAt = now; writeWindowLines = 0; }
+            if (writeWindowLines < 20) { writeWindowLines++; console.log(`[escritura] ${label} ${Math.round(ms)} ms`); }
+        }
+    }
+}
+// Cuánto tarda el disco de la base en confirmar un guardado (el «fsync» que SQLite pide en cada escritura): una prueba chica (hasta 5 guardados de 4 KB, 1 s como tope) al arrancar y cada 30 minutos, en la misma carpeta que la base.
+// Deja «[disco] ... mediana X ms, máx Y ms». Se apaga con SGN_DISK_PROBE=off. El archivo de prueba se borra al terminar.
+function diskFsyncProbe() {
+    const file = path.join(path.dirname(process.env.DB_PATH || path.join(__dirname, 'storage', 'sgn.sqlite')), `.sgn-fsync-probe-${process.pid}.tmp`); // la misma carpeta que usa db.js para la base
+    const times = [];
+    let fd = null;
+    try {
+        fd = fs.openSync(file, 'w');
+        const buf = Buffer.alloc(4096, 97);
+        const started = performance.now();
+        for (let i = 0; i < 5 && performance.now() - started < 1000; i += 1) {
+            const t0 = performance.now();
+            fs.writeSync(fd, buf);
+            fs.fsyncSync(fd);
+            times.push(performance.now() - t0);
+        }
+    } catch (err) { /* sin permiso o sin disco: no hay medición */ } finally {
+        try { if (fd !== null) fs.closeSync(fd); } catch (err) { /* ya cerrado */ }
+        try { fs.unlinkSync(file); } catch (err) { /* no existía */ }
+    }
+    if (!times.length) return;
+    const sorted = times.slice().sort((a, b) => a - b);
+    console.log(`[disco] ${times.length} guardados de prueba con confirmación al disco: mediana ${Math.round(sorted[Math.floor(sorted.length / 2)] * 10) / 10} ms, máx ${Math.round(sorted[sorted.length - 1] * 10) / 10} ms`);
+}
+if (String(process.env.SGN_DISK_PROBE || '').toLowerCase() !== 'off') {
+    setTimeout(diskFsyncProbe, 10000).unref();
+    setInterval(diskFsyncProbe, 30 * 60 * 1000).unref();
+}
 function slowRouteLabel(req) {
     if (req.route && typeof req.route.path === 'string') return `${req.baseUrl || ''}${req.route.path}`.slice(0, 120);
     // sin ruta (archivos estáticos, 404): las primeras partes de la dirección, sin consulta, y lo que parece una llave (largo o mezcla de letras y números) tapado como «:x»
@@ -793,7 +838,7 @@ app.use((req, res, next) => {
         }
         if (slowWindowLines >= SLOW_LOG_PER_MINUTE) { slowWindowHidden++; return; }
         slowWindowLines++;
-        console.log(`[lento] ${req.method} ${slowRouteLabel(req)} ${res.statusCode} ${Math.round(ms)} ms`);
+        console.log(`[lento] ${req.method} ${slowRouteLabel(req)} ${res.statusCode} ${Math.round(ms)} ms${req.sgnPhases && req.sgnPhases.length ? ` (${req.sgnPhases.join(', ')})` : ''}`);
     });
     next();
 });
@@ -1205,7 +1250,7 @@ function authenticateRequest(req, res, next, { passive = false } = {}) {
             if (!check.ok) {
                 return res.status(401).json({ message: check.code === 'SESSION_REPLACED' ? SESSION_REPLACED_MESSAGE : SESSION_REVOKED_MESSAGE, code: check.code, ...(check.by ? { by: check.by } : {}) });
             }
-            if (!passive) userSessions.touchSession(payload.sub, kind, payload.sid);
+            if (!passive) timedPhase(req, 'sesion', () => userSessions.touchSession(payload.sub, kind, payload.sid));
         } else if (session.revokedAt && payload.iat && payload.iat <= session.revokedAt) {
             return res.status(401).json({ message: SESSION_REVOKED_MESSAGE, code: 'SESSION_REVOKED' });
         }
@@ -4000,9 +4045,9 @@ app.post('/api/business/messages/chats', requireAuth, (req, res) => {
 });
 app.get('/api/business/messages/summary', requireAuth, (req, res) => {
     if (!messagesGate(req, res)) return;
-    try { require('./presence').touch(req.user.sub, req.user.clientId); } catch (err) { /* la señal de presencia no debe tumbar el resumen */ }
+    try { timedPhase(req, 'presencia', () => require('./presence').touch(req.user.sub, req.user.clientId)); } catch (err) { /* la señal de presencia no debe tumbar el resumen */ }
     res.set('Cache-Control', 'no-store');
-    res.json(messagesSummary(req.user.clientId, req.user.sub));
+    res.json(timedPhase(req, 'resumen', () => messagesSummary(req.user.clientId, req.user.sub)));
 });
 app.get('/api/business/messages/notices', requireAuth, (req, res) => {
     if (!messagesGate(req, res)) return;
