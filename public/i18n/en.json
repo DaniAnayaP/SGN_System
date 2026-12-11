@@ -2185,7 +2185,7 @@
     "saasScopePickSome": "Mark at least one, or choose «All».",
     "saasScopeSaved": "Done: what this account handles was saved.",
     "saasSpScopeNone": "Your sectors and departments have not been chosen yet: you receive no new cases in «Unassigned». Ask for it in SaaS Team.",
-    "saasSpOutOfScope": "This case belongs to a sector or department you do not handle: you can view it, but not take it. Coordination can assign it to you.",
+    "saasSpOutOfScope": "This case belongs to a sector or department you do not handle: you can view it, but not take it or work on it (reply, resolve or send it back). Coordination can assign it to you.",
     "saasSpAssignPick": "Assign to…",
     "saasSpAssigned": "Case assigned to {name}.",
     "saasSpNoTiNote": "This company has no IT contracted: it has no levels of its own. You are its Help Desk: you confirm with the user and close the case.",

@@ -2184,7 +2184,7 @@
     "saasScopePickSome": "Marca al menos uno, o elige «Todos».",
     "saasScopeSaved": "Listo: ya se guardó lo que atiende esta cuenta.",
     "saasSpScopeNone": "Todavía no se elige qué giros y departamentos atiendes: no recibes casos nuevos en «Sin asignar». Pídelo en Equipo SaaS.",
-    "saasSpOutOfScope": "Este caso es de un giro o departamento que no atiendes: lo puedes ver, pero no tomar. Coordinación te lo puede asignar.",
+    "saasSpOutOfScope": "Este caso es de un giro o departamento que no atiendes: lo puedes ver, pero no tomarlo ni atenderlo (escribir, resolver o devolverlo). Coordinación te lo puede asignar.",
     "saasSpAssignPick": "Asignar a…",
     "saasSpAssigned": "Caso asignado a {name}.",
     "saasSpNoTiNote": "Esta empresa no tiene TI contratado: no tiene niveles propios. Tú eres su Mesa de ayuda: confirmas con el usuario y cierras el caso.",

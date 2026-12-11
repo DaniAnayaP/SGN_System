@@ -125,7 +125,7 @@ function renderHeader() {
         ${c.n4 ? `<div><dt>${esc(t('admin.saasSpDueFirst'))}</dt><dd>${esc(dueLine(c.n4.firstDueAt, c.n4.firstResponseAt))}</dd></div><div><dt>${esc(t('admin.saasSpDueResolve'))}</dt><dd>${esc(c.n4.resolveDueAt ? fmtTime(c.n4.resolveDueAt) : '—')}</dd></div>` : ''}
         <div><dt>${esc(t('main.spFWhen'))}</dt><dd>${esc(t(`main.spWhen_${c.whenAffects}`))}</dd></div><div class="sp-wide"><dt>${esc(t('main.spFImpact'))}</dt><dd>${impacts}</dd></div>
         ${c.errorText ? `<div class="sp-wide"><dt>${esc(t('main.spFError'))}</dt><dd class="sp-pre">${esc(c.errorText)}</dd></div>` : ''}
-        ${!d.inScope && c.atN4 && !c.assigneeId ? `<div class="sp-wide"><dd class="sp-muted">${esc(t('admin.saasSpOutOfScope'))}</dd></div>` : ''}
+        ${!d.inScope && c.atN4 && !c.mine ? `<div class="sp-wide"><dd class="sp-muted">${esc(t('admin.saasSpOutOfScope'))}</dd></div>` : ''}
         ${d.can.noTi ? `<div class="sp-wide"><dd class="sp-muted">${esc(t('admin.saasSpNoTiNote'))}</dd></div>` : ''}
         ${c.understood ? `<div class="sp-wide"><dt>${esc(t('main.supStep3'))}</dt><dd class="sp-pre">${esc(c.understood)}</dd></div>` : ''}</dl>`;
 }

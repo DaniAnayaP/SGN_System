@@ -20106,6 +20106,10 @@ function saasScopeMatches(scope, rec) {
     return (scope.sectors.length === 0 || !rec.sector_id || scope.sectors.includes(rec.sector_id)) && (scope.departments.length === 0 || !dept || scope.departments.includes(dept));
 }
 const saasSupportInScope = (req, rec) => !!req.user.isSaasSuperAdmin || saasScopeMatches(getSaasSupportScope(req.user.sub), rec);
+// Atender un caso (escribirle al usuario, notas, evidencias, estatus, marcarlo resuelto, devolverlo, calificar, cerrarlo) pide lo mismo que tomarlo: que sea del giro y departamento que la cuenta atiende. Coordinación (el administrador
+// principal) atiende todo, y quien ya tiene el caso a su nombre lo sigue atendiendo aunque después le cambien lo que atiende (no se deja un caso a medias). Ver el caso no lo pide: la bandeja lo muestra a todos con la marca «inScope».
+const saasSupportCanWork = (req, rec) => saasSupportInScope(req, rec) || (!!rec.assignee_user_id && rec.assignee_user_id === req.user.sub);
+const saasSupportDenyScope = (res) => res.status(403).json({ message: 'Este caso es de un giro o departamento que no atiendes. Pídele a Coordinación que te lo asigne.', code: 'SCOPE' });
 // A quién se le avisa de un caso del Nivel 4: las cuentas que pueden tomar casos y atienden ese giro y departamento (y, con coordination, el administrador principal).
 function saasSupportRecipients(rec, { coordination = false, exclude = null } = {}) {
     const scopes = listSaasSupportScopes();
@@ -20158,13 +20162,14 @@ function saasSupportCanOf(req, rec) {
     // una empresa sin TI contratado no tiene niveles por debajo: no hay a quién devolverle el caso
     const noTi = supportClientNoTi(rec.client_id);
     const downTo = noTi ? [] : SupportRules.downLevels('n4', { n2Enabled: row.n2_enabled === 1, n3Enabled: row.n3_enabled === 1 });
-    const pending = saasSupportPendingReceive(req, rec);
+    const work = saasSupportCanWork(req, rec);
+    const pending = work ? saasSupportPendingReceive(req, rec) : null;
     return {
         take: working && saasSupportCan(req, 'take') && !rec.assignee_user_id && saasSupportInScope(req, rec),
-        write: live && saasSupportCan(req, 'write'), notes: live && saasSupportCan(req, 'notes'), upload: live && saasSupportCan(req, 'upload'),
-        status: working && saasSupportCan(req, 'status'), resolve: working && saasSupportCan(req, 'resolve'), down: live && rec.status !== 'paused' && saasSupportCan(req, 'down') && downTo.length > 0, downTo,
+        write: live && work && saasSupportCan(req, 'write'), notes: live && work && saasSupportCan(req, 'notes'), upload: live && work && saasSupportCan(req, 'upload'),
+        status: working && work && saasSupportCan(req, 'status'), resolve: working && work && saasSupportCan(req, 'resolve'), down: live && work && rec.status !== 'paused' && saasSupportCan(req, 'down') && downTo.length > 0, downTo,
         rate: !!pending, pending,
-        noTi, close: noTi && live && rec.status === 'confirm' && saasSupportCan(req, 'close'),
+        noTi, close: noTi && live && work && rec.status === 'confirm' && saasSupportCan(req, 'close'),
     };
 }
 // Quien reportó, lo que la empresa le muestra al proveedor: nombre, puesto, departamento y jefe directo (sin horarios ni contacto). null = la empresa no lo comparte.
@@ -20365,6 +20370,7 @@ app.post('/api/admin/support-cases/:id/messages', requireAuth, requireAdmin, (re
     const bad = (message, code, status = 400) => res.status(status).json({ message, code });
     const note = body.note === true;
     if (!saasSupportCan(req, note ? 'notes' : 'write')) return bad(note ? 'No tienes permiso para escribir notas internas.' : 'No tienes permiso para escribir en este chat.', 'FORBIDDEN', 403);
+    if (!saasSupportCanWork(req, rec)) return saasSupportDenyScope(res);
     if (SUPPORT_CLOSED_STATUSES.includes(rec.status)) return bad('Este caso ya está cerrado.', 'CLOSED');
     if (rec.level !== 'n4') return bad('Este caso ya no está en el Nivel 4.', 'LEVEL');
     const text = supportCleanText(body.body, SUPPORT_MESSAGE_MAX);
@@ -20414,6 +20420,7 @@ app.post('/api/admin/support-cases/:id/status', requireAuth, requireAdmin, (req,
     if (!rec) return;
     const bad = (message, code) => res.status(400).json({ message, code });
     if (!saasSupportCan(req, 'status')) return res.status(403).json({ message: 'No tienes permiso para cambiar el estatus.' });
+    if (!saasSupportCanWork(req, rec)) return saasSupportDenyScope(res);
     if (rec.level !== 'n4') return bad('Este caso ya no está en el Nivel 4.', 'LEVEL');
     if (saasSupportRateFirst(req, res, rec)) return;
     if (rec.status === 'paused') return bad('Este caso está en pausa.', 'PAUSED');
@@ -20436,6 +20443,7 @@ app.post('/api/admin/support-cases/:id/resolve', requireAuth, requireAdmin, (req
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const bad = (message, code) => res.status(400).json({ message, code });
     if (!saasSupportCan(req, 'resolve')) return res.status(403).json({ message: 'No tienes permiso para marcar casos como resueltos.' });
+    if (!saasSupportCanWork(req, rec)) return saasSupportDenyScope(res);
     if (rec.level !== 'n4') return bad('Este caso ya no está en el Nivel 4.', 'LEVEL');
     if (saasSupportRateFirst(req, res, rec)) return;
     if (rec.status === 'paused') return bad('Este caso está en pausa.', 'PAUSED');
@@ -20463,6 +20471,7 @@ app.post('/api/admin/support-cases/:id/moves', requireAuth, requireAdmin, (req, 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const bad = (message, code) => res.status(400).json({ message, code });
     if (!saasSupportCan(req, 'down')) return res.status(403).json({ message: 'No tienes permiso para devolver casos.' });
+    if (!saasSupportCanWork(req, rec)) return saasSupportDenyScope(res);
     if (SUPPORT_CLOSED_STATUSES.includes(rec.status)) return bad('Este caso ya está cerrado.', 'CLOSED');
     if (rec.level !== 'n4') return bad('Este caso ya no está en el Nivel 4.', 'LEVEL');
     if (rec.status === 'paused') return bad('Este caso está en pausa.', 'PAUSED');
@@ -20490,6 +20499,7 @@ app.post('/api/admin/support-cases/:id/ratings', requireAuth, requireAdmin, (req
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const bad = (message, code) => res.status(400).json({ message, code });
     if (!saasSupportCan(req, 'rate')) return res.status(403).json({ message: 'No tienes permiso para calificar traspasos.', code: 'FORBIDDEN' });
+    if (!saasSupportCanWork(req, rec)) return saasSupportDenyScope(res);
     if (rec.level !== 'n4') return bad('Lo califica quien atiende el caso en el Nivel 4.', 'LEVEL');
     const incoming = supportIncomingMove(rec);
     if (!incoming || incoming.to_level !== 'n4' || incoming.id !== Number(body.moveId)) return bad('Ese traspaso no es el que llegó a tu nivel.', 'MOVE');
@@ -20509,6 +20519,7 @@ app.post('/api/admin/support-cases/:id/files', requireAuth, requireAdmin, expres
     const rec = saasSupportGate(req, res);
     if (!rec) return;
     if (!saasSupportCan(req, 'upload')) return res.status(403).json({ message: 'No tienes permiso para subir evidencias.' });
+    if (!saasSupportCanWork(req, rec)) return saasSupportDenyScope(res);
     if (SUPPORT_CLOSED_STATUSES.includes(rec.status)) return res.status(400).json({ message: 'Este caso ya está cerrado.', code: 'CLOSED' });
     if (rec.level !== 'n4') return res.status(400).json({ message: 'Este caso ya no está en el Nivel 4.', code: 'LEVEL' });
     const buf = req.body;
@@ -20564,6 +20575,7 @@ app.post('/api/admin/support-cases/:id/attempts', requireAuth, requireAdmin, (re
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const bad = (message, code) => res.status(400).json({ message, code });
     if (!saasSupportCanClose(req, rec)) return res.status(403).json({ message: 'Solo el Nivel 4 de una empresa sin TI registra los intentos de contacto de un caso por confirmar.', code: 'FORBIDDEN' });
+    if (!saasSupportCanWork(req, rec)) return saasSupportDenyScope(res);
     const channel = String(body.channel || '');
     if (!SUPPORT_ATTEMPT_CHANNELS.includes(channel)) return bad('Elige cómo lo contactaste.', 'CHANNEL');
     const note = supportCleanText(body.note, 500);
@@ -20582,6 +20594,7 @@ app.post('/api/admin/support-cases/:id/close', requireAuth, requireAdmin, (req, 
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const bad = (message, code) => res.status(400).json({ message, code });
     if (!saasSupportCan(req, 'close') || !supportClientNoTi(rec.client_id)) return res.status(403).json({ message: 'Solo el Nivel 4 con el botón «Cerrar casos de clientes sin TI» cierra el caso de una empresa sin TI.', code: 'FORBIDDEN' });
+    if (!saasSupportCanWork(req, rec)) return saasSupportDenyScope(res);
     if (rec.level !== 'n4' || rec.status !== 'confirm') return bad(SUPPORT_CLOSED_STATUSES.includes(rec.status) ? 'Este caso ya está cerrado.' : 'Primero hay que marcarlo resuelto: el cierre es con el caso por confirmar con el usuario.', SUPPORT_CLOSED_STATUSES.includes(rec.status) ? 'CLOSED' : 'STATE');
     const conformity = String(body.conformity || '');
     if (!['ok', 'none', 'noresp'].includes(conformity)) return bad('Elige si el usuario quedó conforme.', 'CONFORMITY');
