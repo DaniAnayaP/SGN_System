@@ -687,6 +687,18 @@ function setSessionsValidAfter(seconds) {
     sessionsValidAfterCache = seconds;
 }
 
+// Llave de firma de las sesiones guardada en la base (revisión de seguridad 2026-12-10, «JWT_SECRET falla abierto»). Solo la usa server.js en PRODUCCIÓN cuando la variable de entorno
+// JWT_SECRET falta, es la de ejemplo o mide menos de 32 caracteres: así el sistema no se cae, pero tampoco firma con una llave pública. Se crea UNA vez (64 bytes aleatorios), se
+// conserva entre reinicios (system_state se conserva en el Reinicio del Sistema), y ninguna ruta la devuelve ni se escribe en el registro.
+const SERVER_SECRET_KEY = 'server_session_secret_v1';
+function getOrCreateServerSecret() {
+    const row = db.prepare('SELECT value FROM system_state WHERE key = ?').get(SERVER_SECRET_KEY);
+    if (row && typeof row.value === 'string' && row.value.length >= 64) return row.value;
+    const value = crypto.randomBytes(64).toString('hex');
+    db.prepare('INSERT INTO system_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(SERVER_SECRET_KEY, value);
+    return value;
+}
+
 // A big, date-derived unique identifier shown as "No. Único de Big Date" on
 // records like clients (and, going forward, other record types that want
 // the same convention — traslados, etc.). Timestamp down to the millisecond
@@ -3371,7 +3383,13 @@ db.exec(`
 // survives server restarts. Delete the row (see README) once you're done
 // testing, or before this touches anything real.
 const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
-if (userCount === 0) {
+// Revisión de seguridad 2026-12-10: en PRODUCCIÓN nunca se crea una cuenta con contraseña conocida. Una base vacía solo recibe la primera cuenta si existe INITIAL_ADMIN_PASSWORD
+// (12+ caracteres); sin ella no se siembra nada. Una base con usuarios no se toca. En desarrollo y pruebas sigue sembrándose admin/admin como siempre.
+const SEED_IN_PRODUCTION = process.env.NODE_ENV === 'production';
+const SEED_INITIAL_PASSWORD = String(process.env.INITIAL_ADMIN_PASSWORD || '');
+if (userCount === 0 && SEED_IN_PRODUCTION && SEED_INITIAL_PASSWORD.length < 12) {
+    console.warn('[db] La base está vacía en producción: no se crea el usuario admin/admin. Define INITIAL_ADMIN_PASSWORD (12 caracteres o más) para crear la primera cuenta.');
+} else if (userCount === 0) {
     db.prepare(`
         INSERT INTO users (username, email, password_hash, name, role, is_saas_super_admin)
         VALUES (@username, @email, @passwordHash, @name, @role, 1)
@@ -3381,11 +3399,11 @@ if (userCount === 0) {
         // hashPasswordSync, not hashPassword: this runs at module-load time
         // (CommonJS has no top-level await), before the server starts
         // accepting requests — see the comment on hashPasswordSync itself.
-        passwordHash: hashPasswordSync('admin'),
+        passwordHash: hashPasswordSync(SEED_IN_PRODUCTION ? SEED_INITIAL_PASSWORD : 'admin'),
         name: 'Admin',
         role: 'admin',
     });
-    console.log('[db] Seeded demo user admin/admin (first run only).');
+    console.log(SEED_IN_PRODUCTION ? '[db] Seeded the first admin account (production, password from INITIAL_ADMIN_PASSWORD).' : '[db] Seeded demo user admin/admin (first run only).');
 }
 // One-time backfill for the row that already existed before
 // is_saas_super_admin was added (both local and production already have
@@ -3669,7 +3687,7 @@ function generateRandomPassword() {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
     let pwd = '';
     for (let i = 0; i < 12; i++) {
-        pwd += chars[Math.floor(Math.random() * chars.length)];
+        pwd += chars[crypto.randomInt(chars.length)]; // crypto, no Math.random: la contraseña temporal no debe ser predecible
     }
     return pwd;
 }
@@ -26463,6 +26481,7 @@ module.exports = {
     db,
     systemReset,
     getSessionsValidAfter,
+    getOrCreateServerSecret,
     setSessionsValidAfter,
     MODULE_CATALOG,
     findUserByUsername,

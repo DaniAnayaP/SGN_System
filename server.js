@@ -517,6 +517,7 @@ const {
     scanLimitViolations,
     systemReset,
     getSessionsValidAfter,
+    getOrCreateServerSecret,
     setSessionsValidAfter,
     getSessionBlockReason,
     getSessionState,
@@ -816,8 +817,20 @@ setInterval(() => {
 // con 1,200 filas) viajaban completos en cada pantalla. Solo comprime lo que vale la pena (texto, JSON, JS, CSS, SVG); imágenes, PDFs y Excel ya vienen comprimidos y pasan igual.
 app.use(compression());
 
-const JWT_SECRET = process.env.JWT_SECRET || 'CHANGE_ME_IN_PRODUCTION';
 const IS_PROD = process.env.NODE_ENV === 'production';
+// Llave de firma de las sesiones. En PRODUCCIÓN solo vale la variable JWT_SECRET si es propia (no la de ejemplo) y mide 32+ caracteres; si falta o no cumple, el sistema NO se cae: firma con una
+// llave aleatoria guardada una vez en la base (db.getOrCreateServerSecret) y avisa con una línea. Efecto: al pasar de la llave pública a esa, las sesiones abiertas dejan de valer una sola vez.
+// En desarrollo y pruebas se conserva el valor de ejemplo para que los scripts sigan funcionando.
+const JWT_SECRET_EXAMPLE = 'CHANGE_ME_IN_PRODUCTION';
+function resolveJwtSecret() {
+    const fromEnv = String(process.env.JWT_SECRET || '');
+    if (!IS_PROD) return fromEnv || JWT_SECRET_EXAMPLE;
+    if (fromEnv && fromEnv !== JWT_SECRET_EXAMPLE && fromEnv.length >= 32) return fromEnv;
+    const why = !fromEnv ? 'falta' : (fromEnv === JWT_SECRET_EXAMPLE ? 'es el valor de ejemplo' : 'mide menos de 32 caracteres');
+    console.warn(`[SEGURIDAD] JWT_SECRET ${why}: las sesiones se firman con una llave aleatoria guardada en la base. Define JWT_SECRET (32 caracteres o más) en las variables de Railway.`);
+    return getOrCreateServerSecret();
+}
+const JWT_SECRET = resolveJwtSecret();
 // Sesión deslizante: el token y la cookie duran 8 h SIN usar el sistema; cada petición con sesión válida que llega cuando el token ya tiene más de 10 min lo renueva (otras 8 h),
 // pero nunca pasa de 24 h desde que se inició sesión (la marca ses del token guarda ese primer momento). Así quien trabaja todo el día no se queda a medias, y una pantalla olvidada
 // abierta no deja la sesión viva más de un día. Lo que no pasa por requireAuth (páginas estáticas, la hoja de inicio de sesión) no renueva nada.
@@ -829,10 +842,6 @@ if (userSessions.ttlSeconds !== SESSION_TTL_SECONDS || userSessions.maxSeconds !
     console.error('[user-sessions] Los topes de userSessionsDb.js no coinciden con SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js: la sesión única juzgará mal cuál sesión sigue abierta.');
 }
 const PUBLIC_DIR = path.join(__dirname, 'public');
-
-if (IS_PROD && JWT_SECRET === 'CHANGE_ME_IN_PRODUCTION') {
-    console.warn('[WARNING] JWT_SECRET is not set. Set it as an environment variable before real use.');
-}
 
 // The native Android app (mobile-app/) bundles its own copy of the App*
 // HTML/JS/CSS locally inside the .apk instead of loading it from this
@@ -896,6 +905,9 @@ app.use(helmet({
 // and base64 adds ~33% overhead on top of the ~5MB contract cap — 10mb
 // leaves real headroom. validateClientBody still enforces the actual caps;
 // this just raises the hard ceiling above them.
+// Revisión de seguridad 2026-12-10: login, registro y cambio de contraseña no necesitan más de unos cuantos bytes; sin esto aceptaban cuerpos de hasta 10 MB ANTES de pasar por los
+// limitadores. Este parser va primero y solo en /api/auth (un cuerpo mayor se corta con 413); el global de abajo ya no vuelve a leer lo que este leyó.
+app.use('/api/auth', express.json({ limit: '20kb' }));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
@@ -956,11 +968,18 @@ const CSRF_EXEMPT_PATHS = new Set(['/api/auth/login', '/api/auth/register', '/ap
 function requireCsrf(req, res, next) {
     if (CSRF_SAFE_METHODS.has(req.method)) return next();
     if (CSRF_EXEMPT_PATHS.has(req.path)) return next();
-    if (req.path.startsWith('/api/public/')) return next(); // vista pública (QR): sin sesión no hay nada que falsificar
     if (!req.cookies?.sgn_session) return next();
     const cookieToken = req.cookies?.[CSRF_COOKIE];
     const headerToken = req.headers[CSRF_HEADER];
-    if (!cookieToken || !headerToken || cookieToken !== headerToken) {
+    const csrfOk = !!cookieToken && !!headerToken && cookieToken === headerToken;
+    if (req.path.startsWith('/api/public/')) {
+        // Vista pública (QR): sin sesión no hay nada que falsificar, así que NO se pide el token y la petición nunca se rechaza. Pero si el navegador trae la cookie de sesión y no el token CSRF
+        // (por ejemplo, una página ajena que hace que el navegador de una persona con sesión envíe un formulario), la sesión se IGNORA: la petición se atiende como anónima y no queda a nombre de
+        // esa persona (ver optionalSessionUser). Con el token válido, la sesión se conserva como siempre.
+        if (!csrfOk) req.ignoreSessionCookie = true;
+        return next();
+    }
+    if (!csrfOk) {
         return res.status(403).json({ message: 'Missing or invalid CSRF token.', code: 'CSRF' });
     }
     next();
@@ -1046,9 +1065,13 @@ app.use('/mobile', express.static(path.join(__dirname, 'mobile-app', 'www'), { m
 // --- Rate limiting on auth routes -------------------------------------------
 const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 10,                  // 10 attempts per IP per window
+    max: 10,                  // 10 FAILED attempts per IP per window
     standardHeaders: true,
     legacyHeaders: false,
+    // Revisión de seguridad 2026-12-10: antes contaba también los inicios de sesión CORRECTOS (diez personas detrás de la misma red — una oficina, una planta — agotaban el cupo sin fallar una vez).
+    // Ahora solo cuentan los intentos fallidos. El aviso «ya tienes otra sesión abierta» (409) llega DESPUÉS de comprobar usuario y contraseña, así que tampoco cuenta como fallo.
+    skipSuccessfulRequests: true,
+    requestWasSuccessful: (req, res) => res.statusCode < 400 || res.statusCode === 409,
     message: { message: 'Too many login attempts. Try again later.' },
 });
 
@@ -16026,7 +16049,8 @@ const publicManualSearchLimiter = rateLimit({ windowMs: 60 * 1000, max: 240, sta
 const manualFolio = (orderId) => `PM-${String(orderId).padStart(4, '0')}`;
 // La sesión, si la hay (las rutas públicas no la piden): la misma revisión de requireAuth, pero sin contestar error.
 function optionalSessionUser(req) {
-    const token = req.cookies?.sgn_session || (req.headers.authorization || '').replace('Bearer ', '');
+    // req.ignoreSessionCookie lo pone requireCsrf: la cookie de sesión llegó a una ruta pública sin el token CSRF, así que no se usa (un encabezado Authorization sí, no se puede mandar entre sitios).
+    const token = (req.ignoreSessionCookie ? '' : req.cookies?.sgn_session) || (req.headers.authorization || '').replace('Bearer ', '');
     if (!token) return null;
     try {
         const payload = jwt.verify(token, JWT_SECRET);

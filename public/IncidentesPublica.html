@@ -336,7 +336,7 @@ async function submit() {
     const batches = makeBatches(photos);
     const first = batches.shift();
     try {
-        const res = await fetch(`${API}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: form.name.replace(/\s+/g, ' ').trim(), zoneId: form.zoneId, placeDetail: form.placeDetail.trim(), criterionId: form.criterionId, description: form.description.trim(), photos: payloadOf(first) }) });
+        const res = await fetch(`${API}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': (() => { try { return localStorage.getItem('sgn_csrf_token') || ''; } catch (e) { return ''; } })() }, body: JSON.stringify({ name: form.name.replace(/\s+/g, ' ').trim(), zoneId: form.zoneId, placeDetail: form.placeDetail.trim(), criterionId: form.criterionId, description: form.description.trim(), photos: payloadOf(first) }) });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
             busy = false; drawSend();

@@ -1314,7 +1314,7 @@ async function sendOrder() {
     btn.textContent = TEXT.sending;
     const items = flatLines();
     try {
-        const res = await fetch(`${API}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, ...((info.places || []).length ? { placeId } : {}), items: items.map((c) => ({ id: c.id, quantity: c.quantity, needBy: c.needBy, packId: c.packId || 0 })) }) });
+        const res = await fetch(`${API}/send`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': (() => { try { return localStorage.getItem('sgn_csrf_token') || ''; } catch (e) { return ''; } })() }, body: JSON.stringify({ name, ...((info.places || []).length ? { placeId } : {}), items: items.map((c) => ({ id: c.id, quantity: c.quantity, needBy: c.needBy, packId: c.packId || 0 })) }) });
         const body = await res.json().catch(() => ({}));
         if (!res.ok) {
             btn.disabled = false; btn.textContent = idleLabel;
