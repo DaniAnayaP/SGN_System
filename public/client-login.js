@@ -1,14 +1,19 @@
 // ---------------------------------------------------------------------------
 // Inicio de sesión PERSONALIZADO de un cliente (…/c/<clave>, Apps Nuestros Clientes).
 //
-// server.js (GET /c/:slug) sirve Login.html con <body class="cl-mode"> y deja en window.SGN_CLIENT_LOGIN lo
+// server.js (GET /c/:slug) sirve Login.html con <body class="cl-mode"> y deja en #cl-config (datos JSON) lo
 // PUBLICADO del cliente: nombre, logo, textos y qué se muestra (los colores y el fondo van ya en el CSS de la
 // página). Este archivo solo arma el panel de marca (logo, nombre, saludo y frase) y esconde lo que el cliente
 // no quiere mostrar. El inicio de sesión en sí es el de siempre (login.js, /api/auth/login): no cambia ni se
 // duplica. Solo lo carga el servidor en esa dirección; no va en la app del celular.
 // ---------------------------------------------------------------------------
 (function () {
-    const cfg = window.SGN_CLIENT_LOGIN;
+    // Lo publicado del cliente viene en un bloque de datos (<script type="application/json" id="cl-config">): la política de
+    // contenido ya no deja ejecutar el script en línea que antes lo asignaba a window.SGN_CLIENT_LOGIN.
+    let cfg = window.SGN_CLIENT_LOGIN;
+    if (!cfg) {
+        try { cfg = JSON.parse((document.getElementById('cl-config') || {}).textContent || 'null'); } catch (e) { cfg = null; }
+    }
     const page = document.body;
     const container = document.querySelector('.container');
     if (!cfg || !container || !page.classList.contains('cl-mode')) return;

@@ -874,8 +874,30 @@ app.use((req, res, next) => {
 });
 
 // helmet's default CSP is strict and will block the boxicons CDN + inline
-// scripts this frontend currently uses. Loosen just enough for that;
-// tighten further once you stop relying on inline <script> blocks.
+// scripts this frontend currently uses. Loosen just enough for that.
+// Revisión de seguridad 2026-12-11: los scripts en línea ya NO se permiten todos ('unsafe-inline'): solo los que
+// están escritos en los .html del proyecto (por su huella sha256, ver cspInlineScripts.js) y el de la página
+// /c/<clave>. Un <script> colado en una página o en una plantilla del servidor ya no corre. Los manejadores
+// on*="…" ya estaban cerrados por 'script-src-attr none' (valor por omisión de helmet).
+// CSP_STRICT_SCRIPTS=off devuelve el 'unsafe-inline' de antes (llave de retroceso, sin tocar código).
+const cspInlineScripts = require('./cspInlineScripts');
+const CSP_STRICT_SCRIPTS = String(process.env.CSP_STRICT_SCRIPTS || 'on').trim().toLowerCase() !== 'off';
+// Script que la página /c/<clave> (Inicio de sesión del cliente) lleva en su <head>: siempre el mismo texto.
+const CL_LANG_SNIPPET = "try{if(!localStorage.getItem('lang')&&/^es/i.test(navigator.language||''))localStorage.setItem('lang','es');}catch(e){}";
+const CSP_HASH_DIRS = [PUBLIC_DIR, path.join(__dirname, 'mobile-app', 'www')];
+let cspHashCache = null;
+let cspHashAt = 0;
+// Las huellas se calculan al arrancar (cada despliegue reinicia el servidor); fuera de producción se recalculan cada
+// 2 s para que editar un .html no obligue a reiniciar.
+function cspInlineHashes() {
+    const now = Date.now();
+    if (!cspHashCache || (!IS_PROD && now - cspHashAt > 2000)) {
+        cspHashCache = cspInlineScripts.collectHashSources(CSP_HASH_DIRS, [CL_LANG_SNIPPET]).join(' ');
+        cspHashAt = now;
+    }
+    return cspHashCache;
+}
+const CSP_SCRIPT_SRC = CSP_STRICT_SCRIPTS ? ["'self'", () => cspInlineHashes()] : ["'self'", "'unsafe-inline'"];
 // crossOriginResourcePolicy defaults to 'same-origin', which would also
 // block the native app's cross-origin fetches above at the response stage
 // even with the CORS headers in place.
@@ -888,7 +910,7 @@ app.use(helmet({
     contentSecurityPolicy: {
         directives: {
             ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-            'script-src': ["'self'", "'unsafe-inline'"],
+            'script-src': CSP_SCRIPT_SRC,
             'style-src': ["'self'", "'unsafe-inline'", 'https://unpkg.com', 'https://fonts.googleapis.com'],
             'font-src': ["'self'", 'https://unpkg.com', 'https://fonts.gstatic.com', 'data:'],
             // la voz de los recorridos (Recorrido.js) reproduce el audio que baja del servidor como un archivo en memoria (blob:)
@@ -4591,7 +4613,7 @@ function clPageHtml(view) {
     // Quien entra por primera vez con el aparato en español ve la página en español (después manda el idioma que elija).
     const iconV = view.iconVersion ? `?v=${view.iconVersion}` : '';
     const install = `<meta name="apple-mobile-web-app-title" content="${clEscHtml(view.shortName || view.name)}"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">`;
-    const head = `${install}<style id="cl-vars">${vars}</style><link rel="stylesheet" href="/ClientLogin.css"><script>try{if(!localStorage.getItem('lang')&&/^es/i.test(navigator.language||''))localStorage.setItem('lang','es');}catch(e){}window.SGN_CLIENT_LOGIN=${json};</script>`;
+    const head = `${install}<style id="cl-vars">${vars}</style><link rel="stylesheet" href="/ClientLogin.css"><script>${CL_LANG_SNIPPET}</script><script type="application/json" id="cl-config">${json}</script>`;
     return clPageTemplate
         // (con función, no con texto: el nombre de la compañía puede traer «$&» u otros símbolos que replace() leería como instrucciones)
         .replace(/<title[^>]*>[^<]*<\/title>/, () => `<title>${clEscHtml(view.name)}</title>`)
