@@ -156,7 +156,7 @@ async function patchPlanField(plan, patch) {
         });
         if (!res.ok) {
             const body = await res.json().catch(() => ({}));
-            Dashboard.showToast(body.message || Dashboard.t('admin.saveError'), 'error');
+            Dashboard.showToast(planErrorText(body), 'error');
             await loadPlans();
             return;
         }
@@ -167,6 +167,17 @@ async function patchPlanField(plan, patch) {
         Dashboard.showToast(Dashboard.t('admin.saveError'), 'error');
         await loadPlans();
     }
+}
+
+// Cobro, Pieza 1 (niveles): los errores de los tres precios del nivel llegan con un `code`; el texto sale en el idioma de la pantalla (no el del servidor).
+const PLAN_ERROR_KEYS = {
+    PLAN_MONTHLY_FEE_INVALID: 'admin.planMonthlyFeeInvalid',
+    PLAN_USERS_LIMIT_INVALID: 'admin.planUsersLimitInvalid',
+    PLAN_EXTRA_USER_PRICE_INVALID: 'admin.planExtraUserPriceInvalid',
+};
+function planErrorText(body) {
+    const key = body && PLAN_ERROR_KEYS[body.code];
+    return key ? Dashboard.t(key) : ((body && body.message) || Dashboard.t('admin.saveError'));
 }
 
 // A plan still in Revisión has no status cell to edit directly — just a
@@ -224,6 +235,49 @@ function buildCostCentersLimitCell(plan) {
         disabled: isHardLocked(plan),
         disabledText: String(plan.costCentersLimit || 0),
         onCommit: (val) => patchPlanField(plan, { costCentersLimit: Math.max(0, parseInt(val, 10) || 0) }),
+    });
+    return td;
+}
+
+// Cobro, Pieza 1 (niveles sobre los Planes): el plan es el nivel (su nombre es el nombre del nivel) y suma tres precios que SGN escribe a mano. Son PRECIOS, así que se editan siempre, también con el plan
+// bloqueado (igual que la moneda y el costo por centro de costos); solo los apaga no tener el permiso «Editar». Vacío = sin definir (se guarda 0); el servidor vuelve a validar todo.
+const PLAN_LEVEL_COLUMNS = [
+    { col: 'monthlyFee', money: true, max: 1000000000, helpKey: 'saasPlanes_monthlyFee', errorKey: 'admin.planMonthlyFeeInvalid' },
+    { col: 'usersLimit', money: false, max: 1000000, helpKey: 'saasPlanes_usersLimit', errorKey: 'admin.planUsersLimitInvalid' },
+    { col: 'extraUserPrice', money: true, max: 1000000000, helpKey: 'saasPlanes_extraUserPrice', errorKey: 'admin.planExtraUserPriceInvalid' },
+];
+// El número que escribió la persona, o null si no vale (texto, negativo, decimales donde va un entero, o más del tope). Vacío = 0 (sin definir).
+function parsePlanLevelValue(column, raw) {
+    const text = String(raw ?? '').trim();
+    if (text === '') return 0;
+    const value = Number(text);
+    if (!Number.isFinite(value) || value < 0 || value > column.max) return null;
+    if (!column.money && !Number.isInteger(value)) return null;
+    return column.money ? Math.round(value * 100) / 100 : value;
+}
+function buildPlanLevelCell(plan, column, canEdit) {
+    const td = document.createElement('td');
+    td.dataset.col = column.col;
+    td.setAttribute('data-help-key', column.helpKey);
+    const current = Number(plan[column.col]) || 0;
+    const show = (value) => (column.money ? Dashboard.formatCurrency(value, plan.currency) : String(value));
+    Dashboard.attachInlineEdit(td, {
+        value: current ? String(current) : '',
+        inputType: 'number',
+        step: column.money ? '0.01' : '1',
+        formatDisplay: (value) => show(Number(value) || 0),
+        disabled: !canEdit,
+        disabledText: current ? show(current) : '—',
+        onCommit: (val) => {
+            const parsed = parsePlanLevelValue(column, val);
+            if (parsed === null) {
+                Dashboard.showToast(Dashboard.t(column.errorKey), 'error');
+                renderPlans();
+                return;
+            }
+            if (parsed === current) return;
+            patchPlanField(plan, { [column.col]: parsed });
+        },
     });
     return td;
 }
@@ -405,6 +459,7 @@ function renderPlans() {
         tr.append(
             tdName, tdDescription, tdBusinessSector, tdCreatedAt, tdCreatedBy,
             buildCostCentersLimitCell(plan), tdAccessPermCost, tdCostCenterTotal,
+            ...PLAN_LEVEL_COLUMNS.map((column) => buildPlanLevelCell(plan, column, canEditPlans)),
             buildEndDateCell(plan), buildStatusCell(plan), buildLockedCell(plan),
             ...buildSystemColumnCells(plan), tdActions,
         );

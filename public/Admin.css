@@ -10343,6 +10343,15 @@ td.hab-click{ cursor: pointer; }
 .sit-limits{ display: inline-flex; flex-wrap: wrap; gap: 0.5rem; margin-right: 0.8rem; vertical-align: middle; }
 .sit-limit{ padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent); white-space: nowrap; }
 .sit-limit-over{ background-color: color-mix(in srgb, #b3261e 14%, transparent); color: #b3261e; }
+/* Cobro, Pieza 1: el nivel contratado (Servicio Contratado › Mis Accesos), solo lectura: cuatro datos en tarjetas que bajan de renglón solas en el celular. */
+.service-level-card{ margin: 0 0 1rem; padding: 0.85rem 1rem; border: 1px solid var(--color-border); border-radius: 12px; background-color: var(--color-surface); }
+.service-level-card[hidden]{ display: none; }
+.service-level-title{ margin: 0 0 0.6rem; font-size: 0.95rem; font-weight: 700; color: var(--color-text-primary); }
+.service-level-list{ display: grid; grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); gap: 0.6rem 1rem; margin: 0; }
+.service-level-item{ display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.service-level-item dt{ font-size: 0.75rem; color: var(--color-text-secondary); }
+.service-level-item dd{ margin: 0; font-size: 1rem; font-weight: 700; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.service-level-item dd.service-level-over{ color: #b3261e; }
 /* «+ Nuevo sitio» y los chips de lo contratado comparten la barra de herramientas: el botón no parte su texto en dos renglones y, si todo no cabe (celular), la barra baja a otro renglón en lugar de salirse por la izquierda. */
 .sit-toolbar{ flex-wrap: wrap; row-gap: 0.4rem; }
 .sit-toolbar .data-table-new-record-btn{ flex: 0 0 auto; white-space: nowrap; }

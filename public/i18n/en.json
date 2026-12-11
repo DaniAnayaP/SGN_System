@@ -1133,6 +1133,12 @@
     "costPerCostCenterColumn": "Cost Per Cost Center",
     "costCenterTotalColumn": "Cost Center Total",
     "planCurrency": "Currency",
+    "planMonthlyFee": "Monthly fee",
+    "planUsersLimit": "Users included",
+    "planExtraUserPrice": "Extra user price",
+    "planMonthlyFeeInvalid": "The monthly fee must be a number from 0 to 1,000,000,000.",
+    "planUsersLimitInvalid": "Users included must be a whole number from 0 to 1,000,000.",
+    "planExtraUserPriceInvalid": "The extra user price must be a number from 0 to 1,000,000,000.",
     "sectorCostAdjustTitle": "Cost",
     "costCompareBtn": "Compare cost",
     "costCompareTitle": "Plan costs: today and by included accesses",
@@ -2230,6 +2236,12 @@
     "accesosLegendAdditional": "Contracted extra",
     "accesosLegendNotContracted": "Not contracted",
     "myAccessAdminSubtitle": "What your company has contracted. What exists in your industry and you haven't contracted yet appears locked.",
+    "serviceLevelTitle": "Your contracted level",
+    "serviceLevelName": "Level",
+    "serviceLevelFee": "Monthly fee",
+    "serviceLevelIncluded": "Users included",
+    "serviceLevelUsed": "Users in use",
+    "serviceLevelOver": "More users are in use than your level includes.",
     "accesosGrantTitle": "Grant Access",
     "accesosProfilesTitle": "Edit Profiles",
     "resetRoleBtn": "Reset Role",
@@ -17209,6 +17221,18 @@
       "what": "How much each cost center of this plan costs, in the plan's currency. It is used to work out the total cost for cost centers.",
       "example": "each center costs 1,000 and the plan allows 6: the total for centers is 6,000."
     },
+    "saasPlanes_monthlyFee": {
+      "what": "What a client with this plan pays each month (this plan is its «level»), in the plan's currency. You type the amount; empty means it is not defined yet. It can always be changed, even after the plan is activated, and every change is kept in the history.",
+      "example": "you tap the cell, type 500 and press Enter: the level costs 500 per month."
+    },
+    "saasPlanes_usersLimit": {
+      "what": "How many users (people with an account) this plan includes in its monthly fee. 0 or empty means no limit. It can always be changed, even after the plan is activated.",
+      "example": "you type 10: the level includes up to 10 users."
+    },
+    "saasPlanes_extraUserPrice": {
+      "what": "What each user beyond the ones included in the plan costs, in the plan's currency. Empty means it is not defined yet. Only the price is saved here; nothing is charged for now.",
+      "example": "the plan includes 10 users and you type 30 here: user number 11 would cost 30."
+    },
     "saasPlanes_equalizeApp": {
       "what": "Copies what Web has to App across the plan's whole tree, so App matches Web on every row. Changes are kept only once you tap Save.",
       "example": "you gave permissions only on Web on many screens: with one tap they match on App."
@@ -21921,6 +21945,26 @@
     "relAccCadena": {
       "what": "The minimum of an access can have its own minimum, and so on: enabling the first one brings in the whole chain. Each access is configured once; those that depend on it inherit its minimum.",
       "example": "Code Registration needs Unique Description, which needs the Save button."
+    },
+    "serviceLevelCard": {
+      "what": "A summary of your contracted level: what your level is called, how much the monthly fee is, how many users it includes and how many you are using. Only your company's administration sees it and it is read-only: nothing is charged or changed here. To change your level or terms, contact GEIPSA.",
+      "example": "your level includes 10 users and you have 8 in use: you have 2 left."
+    },
+    "serviceLevelName": {
+      "what": "The name of the level (the plan) your company has contracted. If it shows «—», your company has no plan assigned yet.",
+      "example": "«Basic Plan»."
+    },
+    "serviceLevelFee": {
+      "what": "What your company pays each month for its level, in the plan's currency. If it shows «—», GEIPSA has not defined the fee yet.",
+      "example": "«$500.00 MXN»."
+    },
+    "serviceLevelIncluded": {
+      "what": "How many users (people with an account) your level includes in the monthly fee. If it shows «—», the level has not defined that number yet or has no limit.",
+      "example": "«10»: you can have up to 10 active users without paying extra."
+    },
+    "serviceLevelUsed": {
+      "what": "How many active people your company has today (administration included); test accounts and deactivated ones are not counted. If it goes over the included users, the number turns red.",
+      "example": "«8»: eight people have an active account."
     },
     "sitLimits": {
       "what": "What you already use of what you hired: sites (physical places) and cost centers. A site can have several centers; adding another center to a site you already have does not use up a site. To create a site use «+ New site»; for a new center in a site you already have, go to Our Cost Centers; to hire more, contact GEIPSA.",

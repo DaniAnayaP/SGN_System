@@ -72,6 +72,8 @@ window.SAAS_ADMIN_CATALOG = [
                     tablaApartado('tabla', [
                         'Nombre del plan', 'Descripción', 'Giro de negocio', 'Fecha de creación', 'Creado por',
                         'Límite centros de costo', 'Costo accesos/permisos', 'Total por centro de costo', 'Fecha fin', 'Status', 'Bloqueado',
+                        // Cobro, Pieza 1 (niveles): al final, porque las hojas guardadas dependen de la posición (c11, c12, c13).
+                        'Cuota mensual', 'Usuarios incluidos', 'Precio usuario de más',
                     ], [
                         '+ Nuevo Plan',
                     ], [

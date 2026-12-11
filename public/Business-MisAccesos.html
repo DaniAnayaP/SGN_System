@@ -366,6 +366,28 @@
 
         <section class="admin-panel">
             <p class="admin-subtitle" data-i18n="business.myAccessSubtitle">What you can actually see today, granted by your profile(s) plus anything extra.</p>
+            <!-- Cobro, Pieza 1: el nivel contratado (solo lectura, solo para la administración del cliente). Lo llena Business-MisAccesos.js con GET /api/business/me/service-level. -->
+            <section class="service-level-card" id="service-level-card" aria-labelledby="service-level-title" data-help-key="serviceLevelCard" hidden>
+                <h3 class="service-level-title" id="service-level-title" data-i18n="business.serviceLevelTitle">Your contracted level</h3>
+                <dl class="service-level-list">
+                    <div class="service-level-item" data-help-key="serviceLevelName">
+                        <dt data-i18n="business.serviceLevelName">Level</dt>
+                        <dd id="service-level-name">—</dd>
+                    </div>
+                    <div class="service-level-item" data-help-key="serviceLevelFee">
+                        <dt data-i18n="business.serviceLevelFee">Monthly fee</dt>
+                        <dd id="service-level-fee">—</dd>
+                    </div>
+                    <div class="service-level-item" data-help-key="serviceLevelIncluded">
+                        <dt data-i18n="business.serviceLevelIncluded">Users included</dt>
+                        <dd id="service-level-included">—</dd>
+                    </div>
+                    <div class="service-level-item" data-help-key="serviceLevelUsed">
+                        <dt data-i18n="business.serviceLevelUsed">Users in use</dt>
+                        <dd id="service-level-used">—</dd>
+                    </div>
+                </dl>
+            </section>
             <p class="admin-hint perm-tree-legend">
                 <span class="perm-tree-status perm-tree-status-enabled"><i class="bx bx-check" aria-hidden="true"></i></span>
                 <span data-i18n="business.accesosLegendProfile">Granted by profile</span>

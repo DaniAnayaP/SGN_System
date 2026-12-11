@@ -435,6 +435,7 @@ const {
     listPlans,
     getPlanById,
     getPlanByName,
+    countClientActiveUsers,
     createPlan,
     updatePlan,
     lockPlan,
@@ -5576,6 +5577,35 @@ function sanitizePlanModules(modules) {
     return Array.isArray(modules) ? modules.filter((key) => validKeys.has(key)) : [];
 }
 
+// Cobro, Pieza 1 «niveles sobre los Planes»: el nivel es el plan (su nombre es el nombre del nivel) y suma tres precios que SGN escribe a mano; no hay valores de fábrica.
+//   monthlyFee      cuota mensual del nivel (dinero, en la moneda del plan; 0 = sin definir)
+//   usersLimit      usuarios que incluye el nivel (entero; 0 = sin tope)
+//   extraUserPrice  precio de cada usuario de más (dinero; 0 = sin definir)
+// Reglas: solo se aceptan números de verdad (nada de texto ni null), finitos, no negativos y con tope; el dinero se redondea a centavos. Si algo no cumple, el servidor contesta 400 con un `code`
+// que la pantalla traduce, y no guarda nada.
+const PLAN_LEVEL_PRICE_FIELDS = [
+    { key: 'monthlyFee', fieldKey: 'admin.planMonthlyFee', code: 'PLAN_MONTHLY_FEE_INVALID', money: true, message: 'La cuota mensual debe ser un número de 0 a 1,000,000,000.' },
+    { key: 'usersLimit', fieldKey: 'admin.planUsersLimit', code: 'PLAN_USERS_LIMIT_INVALID', money: false, message: 'Los usuarios incluidos deben ser un número entero de 0 a 1,000,000.' },
+    { key: 'extraUserPrice', fieldKey: 'admin.planExtraUserPrice', code: 'PLAN_EXTRA_USER_PRICE_INVALID', money: true, message: 'El precio del usuario de más debe ser un número de 0 a 1,000,000,000.' },
+];
+const PLAN_LEVEL_PRICE_KEYS = PLAN_LEVEL_PRICE_FIELDS.map((f) => f.key);
+const PLAN_MONEY_MAX = 1000000000;
+const PLAN_USERS_LIMIT_MAX = 1000000;
+function readPlanLevelPrices(body) {
+    const values = {};
+    const source = body && typeof body === 'object' ? body : {};
+    for (const field of PLAN_LEVEL_PRICE_FIELDS) {
+        if (!Object.prototype.hasOwnProperty.call(source, field.key)) continue;
+        const raw = source[field.key];
+        const valid = field.money
+            ? typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 && raw <= PLAN_MONEY_MAX
+            : typeof raw === 'number' && Number.isInteger(raw) && raw >= 0 && raw <= PLAN_USERS_LIMIT_MAX;
+        if (!valid) return { values: {}, error: { message: field.message, code: field.code, field: field.key } };
+        values[field.key] = field.money ? Math.round(raw * 100) / 100 : raw;
+    }
+    return { values, error: null };
+}
+
 // Once a plan's access tree is saved, it's meant to be final ("al generar
 // un plan es para siempre" — a plan's DEFINITION shouldn't shift under
 // clients already assigned to it). While the project is still being built,
@@ -5606,14 +5636,21 @@ app.post('/api/admin/plans', requireAuth, requireAdmin, (req, res) => {
     }
     const error = validatePlanBody(req.body);
     if (error) return res.status(400).json({ message: error });
+    const planPrices = readPlanLevelPrices(req.body);
+    if (planPrices.error) return res.status(400).json(planPrices.error);
     const { name, description, modules, costCentersLimit, sitesLimit, businessSectorId } = req.body;
     try {
         const plan = createPlan({
             name: name.trim(), description,
             modules: sanitizePlanModules(modules), costCentersLimit: costCentersLimit || 0, sitesLimit: sitesLimit || 0,
             createdBy: `${req.user.username} - ${req.user.name}`, businessSectorId: businessSectorId || null,
+            monthlyFee: planPrices.values.monthlyFee, usersLimit: planPrices.values.usersLimit, extraUserPrice: planPrices.values.extraUserPrice,
         });
         logPlanChange({ planId: plan.id, action: 'create', changedBy: changedByLabel(req) });
+        // Si el plan nace con precios de nivel, cada uno queda en el historial (de «—» al valor).
+        PLAN_LEVEL_PRICE_FIELDS.forEach(({ key, fieldKey }) => {
+            if (planPrices.values[key]) logPlanChange({ planId: plan.id, action: 'update', fieldKey, oldValue: '', newValue: String(planPrices.values[key]), changedBy: changedByLabel(req) });
+        });
         res.status(201).json({ plan });
     } catch (err) {
         if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -5627,6 +5664,9 @@ app.patch('/api/admin/plans/:id', requireAuth, requireAdmin, (req, res) => {
     const existing = getPlanById(req.params.id);
     if (!existing) return res.status(404).json({ message: 'Plan not found.' });
     const { status, endDate, currency, costPerCostCenter, createdAt, createdBy } = req.body || {};
+    // Cobro, Pieza 1 (niveles): cuota mensual, usuarios incluidos y precio del usuario de más. Son precios: se pueden cambiar siempre, también con el plan bloqueado.
+    const planPrices = readPlanLevelPrices(req.body);
+    if (planPrices.error) return res.status(400).json(planPrices.error);
     // The FIRST Revisión -> Activo transition only ever happens through the
     // gated POST .../activate below (requires the 'activate' SaaS grant) —
     // this plain PATCH can never do that one. Once a plan has been through
@@ -5649,8 +5689,8 @@ app.patch('/api/admin/plans/:id', requireAuth, requireAdmin, (req, res) => {
     const grants = getSaasUserGrants(req.user.sub);
     const bodyKeys = Object.keys(req.body || {});
     const changesStatus = status !== undefined && status !== existing.status;
-    const changesPricing = bodyKeys.some((k) => k === 'currency' || k === 'costPerCostCenter');
-    const changesPlanFields = bodyKeys.some((k) => k !== 'status' && k !== 'currency' && k !== 'costPerCostCenter');
+    const changesPricing = bodyKeys.some((k) => k === 'currency' || k === 'costPerCostCenter' || PLAN_LEVEL_PRICE_KEYS.includes(k));
+    const changesPlanFields = bodyKeys.some((k) => k !== 'status' && k !== 'currency' && k !== 'costPerCostCenter' && !PLAN_LEVEL_PRICE_KEYS.includes(k));
     if (changesPlanFields && !hasSaasGrant(grants, 'saas-plans', 'tabla::ta2', req.user.isSaasSuperAdmin)) {
         return res.status(403).json({ message: 'No tienes permiso para editar planes.' });
     }
@@ -5691,6 +5731,9 @@ app.patch('/api/admin/plans/:id', requireAuth, requireAdmin, (req, res) => {
             endDate,
             currency,
             costPerCostCenter,
+            monthlyFee: planPrices.values.monthlyFee,
+            usersLimit: planPrices.values.usersLimit,
+            extraUserPrice: planPrices.values.extraUserPrice,
             createdAt,
             createdBy: createdBy != null ? createdBy.trim() : undefined,
             businessSectorId,
@@ -5706,6 +5749,13 @@ app.patch('/api/admin/plans/:id', requireAuth, requireAdmin, (req, res) => {
         if (costPerCostCenter !== undefined && costPerCostCenter !== existing.costPerCostCenter) {
             logPlanChange({ planId: plan.id, action: 'update', fieldKey: 'admin.costPerCostCenter', oldValue: String(existing.costPerCostCenter), newValue: String(costPerCostCenter), changedBy: changedByLabel(req) });
         }
+        // Un renglón de historial por cada precio del nivel que de verdad cambió (campo, antes y después).
+        PLAN_LEVEL_PRICE_FIELDS.forEach(({ key, fieldKey }) => {
+            const next = planPrices.values[key];
+            if (next !== undefined && next !== existing[key]) {
+                logPlanChange({ planId: plan.id, action: 'update', fieldKey, oldValue: String(existing[key] ?? 0), newValue: String(next), changedBy: changedByLabel(req) });
+            }
+        });
         res.json({ plan: { ...plan, accessPermissionsCost: computeAccessCostTotal(plan.id) } });
     } catch (err) {
         if (err.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -8043,6 +8093,18 @@ app.get('/api/business/me/grants', requireAuth, (req, res) => {
         grants: getUserGrants(req.user.sub),
         jobPositionGrants: getUserJobPositionGrants(req.user.sub),
         contractGrants: getClientContractGrants(req.user.clientId),
+    });
+});
+
+// Cobro, Pieza 1: el nivel contratado por la empresa, SOLO LECTURA y solo para su administración (Servicio Contratado › Mis Accesos). El nivel es el plan del cliente (por su nombre); la cuota mensual
+// y los usuarios incluidos los fija SGN en Nuestros Planes (0 = sin definir / sin tope). «Usuarios en uso» = personas activas del cliente. No cobra ni genera nada (eso es la Pieza 2). Sin plan: plan null.
+app.get('/api/business/me/service-level', requireAuth, requireClientAdmin, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const client = getClientById(req.user.clientId);
+    const plan = client && client.plan ? getPlanByName(client.plan) : null;
+    res.json({
+        plan: plan ? { name: plan.name, currency: plan.currency || 'MXN', monthlyFee: plan.monthlyFee || 0, usersLimit: plan.usersLimit || 0 } : null,
+        usersInUse: countClientActiveUsers(req.user.clientId),
     });
 });
 

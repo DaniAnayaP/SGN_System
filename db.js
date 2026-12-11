@@ -1805,6 +1805,18 @@ if (!planColumns.some((c) => c.name === 'cost_per_cost_center')) {
 if (!planColumns.some((c) => c.name === 'sites_limit')) {
     db.exec('ALTER TABLE plans ADD COLUMN sites_limit INTEGER NOT NULL DEFAULT 0');
 }
+// Cobro, Pieza 1 «niveles sobre los Planes»: el plan es el nivel (su nombre es el nombre del nivel) y suma tres precios que SGN fija a mano, sin valores inventados:
+// la cuota mensual del nivel, los usuarios que incluye (0 = sin tope) y el precio de cada usuario de más (0 = sin definir). Como los demás precios de este plan,
+// se pueden cambiar siempre, aunque el plan ya esté bloqueado (ver updatePlan y PATCH /api/admin/plans/:id).
+if (!planColumns.some((c) => c.name === 'monthly_fee')) {
+    db.exec('ALTER TABLE plans ADD COLUMN monthly_fee REAL NOT NULL DEFAULT 0');
+}
+if (!planColumns.some((c) => c.name === 'users_limit')) {
+    db.exec('ALTER TABLE plans ADD COLUMN users_limit INTEGER NOT NULL DEFAULT 0');
+}
+if (!planColumns.some((c) => c.name === 'extra_user_price')) {
+    db.exec('ALTER TABLE plans ADD COLUMN extra_user_price REAL NOT NULL DEFAULT 0');
+}
 if (!clientColumns.some((c) => c.name === 'sites_limit')) {
     db.exec('ALTER TABLE clients ADD COLUMN sites_limit INTEGER NOT NULL DEFAULT 0');
 }
@@ -13272,7 +13284,7 @@ function deserializePlan(row) {
     if (!row) return row;
     const {
         modules, cost_centers_limit, sites_limit, created_by, end_date, locked, cost_per_cost_center, app_id, business_sector_id,
-        cost_adjust_type, cost_adjust_value_web, cost_adjust_value_app, ...rest
+        cost_adjust_type, cost_adjust_value_web, cost_adjust_value_app, monthly_fee, users_limit, extra_user_price, ...rest
     } = row;
     let parsedModules = [];
     try { parsedModules = JSON.parse(modules) || []; } catch { parsedModules = []; }
@@ -13285,6 +13297,9 @@ function deserializePlan(row) {
         endDate: end_date || '',
         locked: !!locked,
         costPerCostCenter: cost_per_cost_center || 0,
+        monthlyFee: monthly_fee || 0,
+        usersLimit: users_limit || 0,
+        extraUserPrice: extra_user_price || 0,
         businessSectorId: business_sector_id || null,
         costAdjustType: cost_adjust_type || 'percent',
         costAdjustValueWeb: cost_adjust_value_web || 0,
@@ -13308,6 +13323,11 @@ function getPlanByName(name) {
     return deserializePlan(db.prepare('SELECT * FROM plans WHERE name = ?').get(name));
 }
 
+// Cobro, Pieza 1: «usuarios en uso» de un cliente = sus personas activas de verdad (las cuentas de práctica/prueba no cuentan), incluida la administración del cliente.
+function countClientActiveUsers(clientId) {
+    return db.prepare('SELECT COUNT(*) AS n FROM users WHERE client_id = ? AND active != 0 AND COALESCE(is_test_account, 0) = 0').get(clientId).n;
+}
+
 // New plans start in 'revision' — they only reach 'active' through the
 // dedicated activatePlan() below (gated server-side by the 'activate'
 // SaaS grant), never directly via a plain field edit.
@@ -13315,17 +13335,18 @@ function getPlanByName(name) {
 // that sector's current sector_grants (see the migration comment above) --
 // after this, the two evolve independently: editing the Sector's own
 // defaults later never reaches back into a Plan that already copied them.
-function createPlan({ name, description, modules, costCentersLimit, sitesLimit, createdBy, businessSectorId }) {
+function createPlan({ name, description, modules, costCentersLimit, sitesLimit, createdBy, businessSectorId, monthlyFee, usersLimit, extraUserPrice }) {
     const create = db.transaction(() => {
         const result = db
             .prepare(`
-                INSERT INTO plans (name, description, modules, cost_centers_limit, sites_limit, created_by, status, business_sector_id)
-                VALUES (@name, @description, @modules, @costCentersLimit, @sitesLimit, @createdBy, 'revision', @businessSectorId)
+                INSERT INTO plans (name, description, modules, cost_centers_limit, sites_limit, created_by, status, business_sector_id, monthly_fee, users_limit, extra_user_price)
+                VALUES (@name, @description, @modules, @costCentersLimit, @sitesLimit, @createdBy, 'revision', @businessSectorId, @monthlyFee, @usersLimit, @extraUserPrice)
             `)
             .run({
                 name, description: description || '',
                 modules: JSON.stringify([...new Set([...(modules || []), TI_MINIMUM_MODULE])]), costCentersLimit: costCentersLimit || 0, sitesLimit: sitesLimit || 0,
                 createdBy: createdBy || '', businessSectorId: businessSectorId || null,
+                monthlyFee: monthlyFee || 0, usersLimit: usersLimit || 0, extraUserPrice: extraUserPrice || 0,
             });
         // todo plan nace con TI y su mínimo (además de lo que copia de su giro)
         setPlanGrants(result.lastInsertRowid, businessSectorId ? getSectorGrants(businessSectorId) : []);
@@ -13344,13 +13365,14 @@ function createPlan({ name, description, modules, costCentersLimit, sitesLimit, 
 // concern from the frozen access-tree definition (see Costo Accesos-Permisos).
 function updatePlan(id, {
     name, description, modules, costCentersLimit, sitesLimit, status, endDate, currency, costPerCostCenter,
-    createdAt, createdBy, businessSectorId,
+    createdAt, createdBy, businessSectorId, monthlyFee, usersLimit, extraUserPrice,
 }) {
     const existing = getPlanById(id);
     db.prepare(`
         UPDATE plans SET name = @name, description = @description, modules = @modules,
             cost_centers_limit = @costCentersLimit, sites_limit = @sitesLimit, status = @status, end_date = @endDate,
             currency = @currency, cost_per_cost_center = @costPerCostCenter,
+            monthly_fee = @monthlyFee, users_limit = @usersLimit, extra_user_price = @extraUserPrice,
             created_at = @createdAt, created_by = @createdBy, business_sector_id = @businessSectorId
         WHERE id = @id
     `).run({
@@ -13361,9 +13383,14 @@ function updatePlan(id, {
         costCentersLimit: costCentersLimit ?? existing.costCentersLimit ?? 0,
         sitesLimit: sitesLimit ?? existing.sitesLimit ?? 0,
         status: status ?? existing.status ?? 'active',
-        endDate: endDate ?? existing.end_date ?? null,
+        // undefined = «no vino en el guardado»: se conserva la fecha fin que ya tenía (antes `existing.end_date` no existe en el plan ya armado y cualquier guardado sin fecha, como cambiar un precio, la borraba);
+        // null o vacío = «quitar la fecha fin».
+        endDate: endDate === undefined ? (existing.endDate || null) : (endDate || null),
         currency: currency ?? existing.currency ?? 'MXN',
         costPerCostCenter: costPerCostCenter ?? existing.costPerCostCenter ?? 0,
+        monthlyFee: monthlyFee ?? existing.monthlyFee ?? 0,
+        usersLimit: usersLimit ?? existing.usersLimit ?? 0,
+        extraUserPrice: extraUserPrice ?? existing.extraUserPrice ?? 0,
         createdAt: createdAt ?? existing.created_at,
         createdBy: (createdBy ?? existing.createdBy) || '',
         businessSectorId: businessSectorId ?? existing.businessSectorId ?? null,
@@ -14743,7 +14770,9 @@ const SAAS_TABLE_COLUMN_LEAVES = {
     'mis-planes': {
         screenItemId: 'saas-plans', apartadoId: 'tabla',
         columns: ['name', 'description', 'businessSector', 'createdAt', 'createdBy', 'costCentersLimit', 'accessPermCost', 'costCenterTotal',
-            'endDate', 'status', 'locked'],
+            'endDate', 'status', 'locked',
+            // Cobro, Pieza 1 (niveles): van al FINAL porque la posición es el id de la hoja (c11, c12, c13) y no debe moverse lo ya guardado.
+            'monthlyFee', 'usersLimit', 'extraUserPrice'],
     },
     'nuestras-apps': { screenItemId: 'saas-apps', apartadoId: 'catalogo', columns: ['name', 'sector', 'screens', 'status', 'createdAt', 'createdBy'] },
     'business-sectors': {
@@ -26983,6 +27012,7 @@ module.exports = {
     listPlans,
     getPlanById,
     getPlanByName,
+    countClientActiveUsers,
     createPlan,
     updatePlan,
     lockPlan,

@@ -29,6 +29,35 @@ function useAdminTexts() {
     });
 }
 
+// Cobro, Pieza 1: el nivel contratado, solo lectura y solo para la administración del cliente (el servidor también lo exige). Lo que no está definido se ve «—»;
+// si no hay plan o falla la lectura, la tarjeta simplemente no sale (no estorba al árbol de abajo).
+async function loadServiceLevel() {
+    const card = document.getElementById('service-level-card');
+    if (!card) return;
+    const dash = '—';
+    try {
+        const res = await fetch('/api/business/me/service-level', { credentials: 'include' });
+        if (!res.ok) { card.hidden = true; return; }
+        const data = await res.json();
+        const plan = data && data.plan ? data.plan : null;
+        const used = Number(data && data.usersInUse);
+        const included = plan ? Number(plan.usersLimit) : 0;
+        const fee = plan ? Number(plan.monthlyFee) : 0;
+        document.getElementById('service-level-name').textContent = plan && plan.name ? plan.name : dash;
+        document.getElementById('service-level-fee').textContent = plan && fee > 0 ? Dashboard.formatCurrency(fee, plan.currency) : dash;
+        document.getElementById('service-level-included').textContent = plan && included > 0 ? String(included) : dash;
+        const usedEl = document.getElementById('service-level-used');
+        usedEl.textContent = Number.isFinite(used) ? String(used) : dash;
+        // Solo se marca (no se cobra ni se bloquea nada aquí) cuando ya hay más usuarios en uso que los incluidos.
+        const over = plan && included > 0 && Number.isFinite(used) && used > included;
+        usedEl.classList.toggle('service-level-over', !!over);
+        usedEl.title = over ? Dashboard.t('business.serviceLevelOver') : '';
+        card.hidden = false;
+    } catch {
+        card.hidden = true;
+    }
+}
+
 async function loadMyAccess() {
     errorBanner.hidden = true;
     container.innerHTML = '';
@@ -41,7 +70,7 @@ async function loadMyAccess() {
         // El administrador del cliente ve todo su contrato (verde = en el plan, amarillo = adicional) y, bloqueado, lo que existe en su
         // giro y no contrató. Un usuario ve lo contratado por su empresa: lo de su perfil y sus extras normal, lo demás bloqueado.
         const isAdmin = !!data.isClientAdmin;
-        if (isAdmin) useAdminTexts();
+        if (isAdmin) { useAdminTexts(); loadServiceLevel(); }
         const tree = window.PermissionCostTree.create(container, {
             order, classOverrides, mode: 'clientTricolor', interactive: false,
             historyEndpoint: isAdmin ? '/api/business/me/contract-change-log' : '/api/business/me/grant-change-log',
