@@ -9031,6 +9031,30 @@
     "regErr_REG_SHARE_TARGET": "Hay una persona o un puesto que ya no existe. Abre la ventana de nuevo.",
     "regErr_REG_SHARE_LIMIT": "Se pueden elegir hasta {users} personas y {positions} puestos. Para más gente, elige un puesto.",
     "regShare": "Compartir",
+    "regAreaBtn": "Cambiar de área",
+    "regAreaBtnShort": "Área",
+    "regAreaTitle": "Cambiar de área «{name}»",
+    "regAreaIntro": "Antes de guardar se calcula a cuántas personas les cambia lo que ven. Los administradores ven todo en las dos áreas y no se cuentan.",
+    "regAreaToSpecificWarn": "Quedará PRIVADO: solo lo verán quien lo creó y los administradores. Después puedes elegir con quién compartirlo con el botón «Compartir». Antes se revisa lo que depende de este registro.",
+    "regAreaToCentralWarn": "Lo verá toda persona con la pantalla de Registros. La lista de «Compartir» se borra; cada baja queda escrita en el registro de cambios y en la matriz de accesos.",
+    "regAreaImpact": "A quién le afecta",
+    "regAreaListGone": "Se borra la lista de «Compartir»: {u} personas y {p} puestos.",
+    "regAreaBlockedTitle": "Todavía no se puede cambiar",
+    "regAreaBlockedHint": "Arregla esto primero y vuelve a intentarlo:",
+    "regAreaBlock_REG_AREA_USED_BY_REGISTRIES": "Estos registros traen columnas de este y los ve más gente de la que vería este registro. Quítales esas columnas o pásalos primero a Específico (tuyos y sin compartir):",
+    "regAreaBlock_REG_AREA_USED_BY_ANALYSES": "Estos análisis se arman con este registro y los ve más gente de la que vería este registro. Pásalos primero a Específico (tuyos y sin compartir) o cámbiales el registro:",
+    "regAreaBlock_REG_AREA_LINKS_SPECIFIC": "Este registro trae columnas de registros Específicos y un Centralizado no puede traerlas. Quítale esas columnas primero:",
+    "regAreaBlock_REG_AREA_NAME_TAKEN": "Ya hay un registro Centralizado con este nombre. Cámbiale el nombre a uno de los dos primero:",
+    "regAreaBlock_REG_AREA_MIGRATING": "Tiene una copia a tabla libre sin terminar. Confírmala o descártala primero.",
+    "regAreaConfirm": "Entiendo a quiénes afecta y quiero cambiar el área.",
+    "regAreaGo_especifico": "Pasar a Específico",
+    "regAreaGo_centralizado": "Pasar a Centralizado",
+    "regAreaChanged": "El registro ahora es {area}.",
+    "regErr_REG_AREA_FORBIDDEN": "Solo quien creó este registro o los administradores pueden cambiarle el área.",
+    "regErr_REG_AREA_SAME": "El registro ya está en esa área.",
+    "regErr_REG_AREA_BLOCKED": "Antes de cambiar el área hay que arreglar lo que depende de este registro.",
+    "regErr_REG_AREA_CONFIRM": "Confirma que entiendes a quiénes les cambia lo que ven.",
+    "regErr_REG_AREA_STALE": "Cambió quién ve este registro mientras lo revisabas. Revisa el aviso nuevo y confirma otra vez.",
     "regShareTitle": "Compartir «{name}»",
     "regShareIntro": "Un registro Específico es tuyo: lo ves tú, los administradores y las personas y puestos que elijas aquí (siempre que tengan la pantalla de Registros en su árbol de accesos).",
     "regShareSaved": "Se guardó con quién se comparte.",
@@ -22497,6 +22521,30 @@
     "regShareSave": {
       "what": "Guarda con quién se comparte. Quien se quita deja de verlo en su menú desde ese momento y el cambio queda en el registro de cambios.",
       "example": "quitas a Luis y Luis ya no ve el registro."
+    },
+    "regAreaBtn": {
+      "what": "Pasa este registro de Centralizado (de la compañía) a Específico (privado) o al revés. Solo la ve quien creó el registro y los administradores; antes de guardar te dice a cuántas personas les cambia lo que ven y revisa lo que depende del registro.",
+      "example": "«Previsiones» era Centralizado y lo pasas a Específico: solo tú y los administradores lo ven; después lo compartes con quien quieras."
+    },
+    "regAreaDialog": {
+      "what": "Aquí eliges si el registro es Centralizado (lo ve toda persona con la pantalla de Registros) o Específico (privado: quien lo creó, los administradores y lo que se comparta). Te muestra a cuántas personas les cambia lo que ven y no guarda hasta que confirmes.",
+      "example": "Pasas «Previsiones» a Específico: 12 personas dejan de verlo."
+    },
+    "regAreaImpact": {
+      "what": "El aviso de a cuántas personas les cambia lo que ven con este cambio, con unos nombres. Los administradores ven todo en las dos áreas y no se cuentan.",
+      "example": "12 personas verían menos: Ana Torres, Luis Pérez…"
+    },
+    "regAreaBlocked": {
+      "what": "Explica por qué todavía no se puede cambiar el área: algo depende de este registro y quedaría visible para más gente de la que ve el registro (o al revés). Se muestran los nombres de lo que hay que arreglar primero.",
+      "example": "El análisis «Resumen mensual» usa este registro y lo ve toda el área: primero hay que pasarlo a Específico."
+    },
+    "regAreaConfirm": {
+      "what": "Marca que leíste a quién le afecta el cambio. Sin marcarla no se puede guardar, y el servidor tampoco guarda sin ella.",
+      "example": "Lees «12 personas verían menos» y marcas la casilla."
+    },
+    "regAreaGo": {
+      "what": "Guarda el cambio de área. El cambio queda en el registro de cambios y en la matriz de accesos; si es hacia Centralizado, la lista de «Compartir» se borra.",
+      "example": "Pasar a Específico."
     },
     "regNewDialog": {
       "what": "El nombre del registro y de quién es: Centralizado (de la compañía) o Específico (tuyo, privado hasta que lo compartas). No hay nada más que decidir: el tipo de datos (meses, días o columnas libres) se define al cargar cada archivo, columna por columna, con su papel, su nombre y su clasificación. Un mismo registro puede mezclar todo.",

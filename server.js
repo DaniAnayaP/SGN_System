@@ -95,7 +95,7 @@ const {
     insertPosSales,
     getPosSaleById,
     getPosSalesLastLoad,
-    analysisIdsUsingRegistries, registryKeysLinkingFrom, flexVigenteLoads, listRegistryDefs, createRegistryDef, updateRegistryDef, registrySharesIndex, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
+    analysisIdsUsingRegistries, registryKeysLinkingFrom, flexVigenteLoads, listRegistryDefs, createRegistryDef, updateRegistryDef, setRegistryArea, registryMigrationOpenFor, registrySharesIndex, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     getRowChanges, legacyRowFacts, registryLoadsById, registryLoadStateChanges, listAnalysisRowComments, listAnalysisRowSelections, AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, MR_SCREEN,
     getPosSaleByToken,
@@ -9157,6 +9157,10 @@ const REG_MESSAGES = {
 const regScreen = requireScreenRead(['registros']);
 const regScreenSoft = requireScreenRead(['registros'], { soft: (req, res) => res.set('Cache-Control', 'no-store').json({ registries: [], canCreateRegistry: false }) });
 function regAbilities(req) {
+    if (!req.regAbilitiesMemo) req.regAbilitiesMemo = regAbilitiesCompute(req);
+    return req.regAbilitiesMemo;
+}
+function regAbilitiesCompute(req) {
     const admin = !!req.user.isClientAdmin;
     const grants = admin ? null : getUserEffectiveGrants(req.user.sub);
     return { canTemplate: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.plantilla), canExcel: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.excel), canAnnul: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.annul), canCreateRegistry: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.create), canTotals: admin || canCreateColumn(grants, REG_TABLE, REG_COLS.totals),
@@ -9270,6 +9274,8 @@ function regOut(req, registry) {
     delete out.createdByUserId;
     // tiene el botón del árbol pero este Específico no es suyo: la pantalla muestra los botones de administrar con candado (bloqueado, no oculto)
     if (!regOwnsOrAdmin(req, registry)) { const ab = regAbilities(req); if (ab.canCreateRegistry || ab.canObsolete) out.manageLocked = true; }
+    // «Cambiar de área» (pieza d1): solo quien lo creó y los administradores; con el botón del árbol pero sin ser quien lo creó se ve con candado (bloqueado, no oculto)
+    if (registry.custom) { out.canChangeArea = regCanChangeArea(req, registry); if (!out.canChangeArea && regAbilities(req).canCreateRegistry) out.areaLocked = true; }
     if (registry.custom && registry.area === 'especifico') {
         const mine = regIsMine(req, registry);
         out.mine = mine;
@@ -9287,15 +9293,16 @@ function regNotify(req, tableKey, action, label) {
     }
     notifyButtonAction(req, tableKey, action, label);
 }
-// El registro de cambios de Registros (el general y el de «Nuestros cambios») no enseña lo de un Específico a quien no lo ve: sus cambios llevan su nombre (o «nombre · columna · …» las cargas y renglones).
+// El registro de cambios de Registros (el general y el de «Nuestros cambios») no enseña lo de un registro a quien no lo ve. Cada cambio lleva la CLAVE de su registro (data_table_changes.registry_key; pieza d3, 2026-12-11), que no cambia al
+// renombrarlo: antes se filtraba por el NOMBRE y un Específico renombrado dejaba sus renglones viejos a la vista de quien no lo ve. Solo pasa lo de un registro que esta persona ve; un renglón sin clave (un renglón viejo que no se pudo
+// ligar a UN registro, ver backfillRegistryChangeKeys) o de un registro que no existe en su carril lo ve solo la administración del cliente (que ve todo).
 function regChangeFilter(req) {
-    let names = null;
+    let visible = null;
     return (change) => {
         if (change.table_key !== REG_TABLE && change.table_key !== REG_LOADS_TABLE) return true;
-        if (names === null) names = req.user && req.user.clientId ? regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => r.custom && r.area === 'especifico' && !regCanSee(req, r)).map((r) => r.name) : [];
-        if (!names.length) return true;
-        const label = String(change.record_label || '');
-        return !names.some((n) => label === n || label.startsWith(`${n} · `));
+        if (!req.user || !req.user.clientId || req.user.isClientAdmin) return true;
+        if (visible === null) visible = new Set(regVisibleRegistries(req).map((r) => r.key));
+        return !!change.registry_key && visible.has(change.registry_key);
     };
 }
 // needActive: para cargar o bajar la plantilla (un registro desactivado ya no recibe cargas; sus datos se pueden ver).
@@ -9339,10 +9346,22 @@ app.get('/api/business/manual-registries/menu', requireAuth, regScreenSoft, (req
     res.json({ registries: regVisibleRegistries(req).filter((r) => (r.status === 'active' || canCreateRegistry) && (!r.obsolete || abilities.canViewObsolete)).map((r) => ({ key: r.key, custom: r.custom, status: r.status, obsolete: !!r.obsolete, ...(r.custom ? { name: r.name } : { nameKey: r.nameKey }) })), canCreateRegistry });
 });
 // Agregar un registro nuevo: nombre, periodicidad (mensual o diaria) y lo que mide. Lleva las mismas columnas de referencia que los demás. Del botón «Crear registro» (colRegCrearAuth).
+// El nombre no se puede repetir ENTRE LOS REGISTROS QUE ESA PERSONA VE (y los suyos); un registro Específico privado de otra persona no cuenta (Daniel, 2026-12-11, pieza d2): si avisara «ya existe», cualquiera podría adivinar los
+// nombres de los registros privados de los demás. Los dos de siempre y todo Centralizado sí cuentan (los ve toda persona con la pantalla). La administración ve todos, así que para ella cuenta todo.
 function regNameTaken(req, name, exceptKey = '') {
     const wanted = regFoldName(name);
     if (REG_BUILTIN_NAMES.includes(wanted)) return true;
-    return regClientRegistries(req.user.clientId, req.user.isTestAccount).some((r) => r.custom && r.key !== exceptKey && regFoldName(r.name) === wanted);
+    return regVisibleRegistries(req).some((r) => r.custom && r.key !== exceptKey && regFoldName(r.name) === wanted);
+}
+// La clave interna de un registro nuevo: «c-» + el nombre sin acentos + 6 letras al azar. Se revisan TODAS las claves del cliente (también las de registros privados que esta persona no ve) para que no choque. Las letras al azar se ponen SIEMPRE:
+// si solo se agregaran cuando ya existe otra clave igual, la clave misma (que se ve en la dirección y en la respuesta) avisaría que existe un registro privado de otra persona con ese nombre (pieza d2).
+function regNewKey(clientId, isTestAccount, name) {
+    const taken = new Set(regClientRegistries(clientId, isTestAccount).map((r) => r.key));
+    const slug = regFoldName(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'registro';
+    for (;;) {
+        const key = `c-${slug}-${crypto.randomBytes(3).toString('hex')}`;
+        if (!taken.has(key)) return key;
+    }
 }
 app.post('/api/business/manual-registries', requireAuth, regScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
@@ -9357,13 +9376,10 @@ app.post('/api/business/manual-registries', requireAuth, regScreen, (req, res) =
     if (!['month', 'day', 'tabla'].includes(kind)) return res.status(400).json({ code: 'REG_KIND', message: 'Ese tipo de registro no es válido.' });
     if (regNameTaken(req, name)) return res.status(409).json({ code: 'REG_NAME_TAKEN', message: 'Ya hay un registro con ese nombre.' });
     const valueName = manualAnalyses.cleanText(body.valueName, 40) || 'Valor';
-    const taken = new Set(regClientRegistries(clientId, isTestAccount).map((r) => r.key));
-    const slug = regFoldName(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'registro';
-    let key = `c-${slug}`;
-    for (let n = 2; taken.has(key); n += 1) key = `c-${slug}-${n}`;
+    const key = regNewKey(clientId, isTestAccount, name);
     const id = createRegistryDef({ clientId, isTestData: isTestAccount, key, name, kind, valueName, createdBy: changedByLabel(req), createdByUserId: req.user.sub, area });
-    logTableChange({ clientId, tableKey: REG_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.regNombre', newValue: name, changedBy: changedByLabel(req) });
-    logTableChange({ clientId, tableKey: REG_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.regArea', newValue: area === 'especifico' ? 'Específico (privado)' : 'Centralizado', changedBy: changedByLabel(req) });
+    logTableChange({ registryKey: key, clientId, tableKey: REG_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.regNombre', newValue: name, changedBy: changedByLabel(req) });
+    logTableChange({ registryKey: key, clientId, tableKey: REG_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.regArea', newValue: area === 'especifico' ? 'Específico (privado)' : 'Centralizado', changedBy: changedByLabel(req) });
     if (area !== 'especifico') notifyButtonAction(req, REG_TABLE, 'create', name);
     res.status(201).json({ registry: regOut(req, regClientRegistries(clientId, isTestAccount).find((r) => r.key === key)) });
 });
@@ -9378,7 +9394,7 @@ app.patch('/api/business/manual-registries/:key', requireAuth, regScreen, (req, 
         if (typeof body.obsolete !== 'boolean') return res.status(400).json({ code: 'REG_STATUS', message: 'Estado no válido.' });
         if (body.obsolete !== !!registry.obsolete) {
             setRegistryObsolete(req.user.clientId, req.user.isTestAccount, registry.key, body.obsolete, changedByLabel(req));
-            logTableChange({ clientId: req.user.clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regObsoleto', oldValue: registry.obsolete ? 'obsoleto' : 'en uso', newValue: body.obsolete ? 'obsoleto' : 'en uso', changedBy: changedByLabel(req) });
+            logTableChange({ registryKey: registry.key, clientId: req.user.clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regObsoleto', oldValue: registry.obsolete ? 'obsoleto' : 'en uso', newValue: body.obsolete ? 'obsoleto' : 'en uso', changedBy: changedByLabel(req) });
         }
         return res.json({ registry: regOut(req, regClientRegistries(req.user.clientId, req.user.isTestAccount).find((r) => r.key === registry.key)) });
     }
@@ -9403,9 +9419,9 @@ app.patch('/api/business/manual-registries/:key', requireAuth, regScreen, (req, 
     }
     updateRegistryDef(clientId, isTestAccount, registry.key, patch);
     const by = changedByLabel(req);
-    if (patch.kind) logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regTipo', oldValue: registry.kind, newValue: 'tabla', changedBy: by });
-    if (patch.name) logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: patch.name, action: 'update', fieldKey: 'main.regNombre', oldValue: registry.name, newValue: patch.name, changedBy: by });
-    if (patch.status) logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: patch.name || registry.name, action: 'update', fieldKey: 'main.regEstado', oldValue: registry.status, newValue: patch.status, changedBy: by });
+    if (patch.kind) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regTipo', oldValue: registry.kind, newValue: 'tabla', changedBy: by });
+    if (patch.name) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: patch.name, action: 'update', fieldKey: 'main.regNombre', oldValue: registry.name, newValue: patch.name, changedBy: by });
+    if (patch.status) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: patch.name || registry.name, action: 'update', fieldKey: 'main.regEstado', oldValue: registry.status, newValue: patch.status, changedBy: by });
     res.json({ registry: regOut(req, regClientRegistries(clientId, isTestAccount).find((r) => r.key === registry.key)) });
 });
 // ---- «Compartir» un registro ESPECÍFICO (Daniel, 2026-12-11, pieza R1) ----
@@ -9461,10 +9477,153 @@ app.put('/api/business/manual-registries/:key/share', requireAuth, regScreen, (r
     // «Compartidos»: a quien gana el acceso con este cambio le llega el aviso de la campana («X te compartió el registro Y»)
     publishShareNotices(req, { itemKind: 'registry', ref: registry.key, name: registry.name, before: { users: hadUser, positions: new Set(had.filter((r) => r.kind === 'position').map((r) => r.id)) }, after: { users: new Set(userIds), positions: new Set(positionIds) }, creatorId });
     const nameOf = (t) => (t.kind === 'position' ? `Puesto: ${positionName.get(t.id) || `#${t.id}`}` : `Persona: ${userName.get(t.id) || `#${t.id}`}`);
-    diff.added.forEach((t) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regCompartirAlta', oldValue: '', newValue: nameOf(t), changedBy: by }));
-    diff.removed.forEach((t) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regCompartirBaja', oldValue: nameOf(t), newValue: '', changedBy: by }));
+    diff.added.forEach((t) => logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regCompartirAlta', oldValue: '', newValue: nameOf(t), changedBy: by }));
+    diff.removed.forEach((t) => logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regCompartirBaja', oldValue: nameOf(t), newValue: '', changedBy: by }));
     res.set('Cache-Control', 'no-store');
     res.json({ registry: regOut(req, regClientRegistries(clientId, isTestAccount).find((r) => r.key === registry.key)) });
+});
+// ---- Registros › «Cambiar de área» (Daniel, 2026-12-11, pieza d1) ----
+// Un registro agregado por el cliente pasa de Centralizado a Específico (privado) o al revés. Solo quien lo creó y los administradores del cliente, y con el botón «Agregar nuevo registro» del árbol (403 REG_FORBIDDEN sin él;
+// 403 REG_AREA_FORBIDDEN sin ser quien lo creó); los dos registros de siempre no cambian de área (400 REG_BUILTIN). Antes de cambiar, el servidor revisa lo que depende del registro y, si algo se rompería, NO cambia nada y contesta
+// 409 REG_AREA_BLOCKED con los nombres de lo que hay que arreglar primero (la regla de «Traer columnas»: lo que sale de un Específico solo llega a algo que ve la misma gente o menos):
+//   · hacia ESPECÍFICO: otros registros o análisis que usan sus datos y que verían gente que ya no lo ve (un Centralizado, o un Específico de otra persona o compartido). Solo se sigue si lo que lo usa es un Específico de la MISMA persona y sin nadie elegido;
+//   · hacia CENTRALIZADO: si el registro trae columnas de un registro Específico (un Centralizado no puede), o si ya hay otro Centralizado con ese nombre (nada de dos con el mismo nombre para toda la compañía);
+//   · en los dos: mientras tenga una copia a tabla libre sin terminar (la copia ya heredó el área).
+// Hacia Específico queda PRIVADO (solo quien lo creó y la administración; la lista de «Compartir» arranca vacía); hacia Centralizado se BORRA la lista de personas y puestos. Cada paso queda en el registro de cambios del registro y en el historial de
+// la matriz de accesos. Igual que en Análisis, sin la confirmación (confirm: true) no cambia nada y contesta 409 REG_AREA_CONFIRM con el aviso de a cuántas personas les cambia lo que ven.
+const REG_AREA_NAMES_MAX = 10;
+const REG_AREA_BLOCK_NAMES_MAX = 8;
+Object.assign(REG_MESSAGES, {
+    REG_AREA_FORBIDDEN: 'Solo quien creó este registro o los administradores pueden cambiarle el área.',
+    REG_AREA_SAME: 'El registro ya está en esa área.',
+    REG_AREA_BLOCKED: 'Antes de cambiar el área hay que arreglar lo que depende de este registro.',
+    REG_AREA_CONFIRM: 'Confirma que entiendes a quiénes les cambia lo que ven.',
+    REG_AREA_STALE: 'Cambió quién ve este registro mientras lo revisabas. Revisa el aviso nuevo y confirma otra vez.',
+});
+const regCanChangeArea = (req, registry) => !!registry && registry.custom && regAbilities(req).canCreateRegistry && (!!req.user.isClientAdmin || regIsMine(req, registry));
+function regAreaGate(req, res) {
+    const registry = regRegistry(req, res);
+    if (!registry) return null;
+    if (!regAbilities(req).canCreateRegistry) { regForbidden(res); return null; }
+    if (!registry.custom) { res.status(400).json({ code: 'REG_BUILTIN', message: 'Ese registro no se puede cambiar.' }); return null; }
+    if (!regCanChangeArea(req, registry)) { res.status(403).json({ code: 'REG_AREA_FORBIDDEN', message: REG_MESSAGES.REG_AREA_FORBIDDEN }); return null; }
+    return registry;
+}
+// Las personas del cliente (sin administradores) que cuentan: activas, ya con acceso y con la pantalla de Registros en su árbol (las demás no ven nada ni antes ni después).
+function regAreaPeople(req) {
+    const { clientId, isTestAccount } = req.user;
+    const targets = analysisShareTargets(clientId, isTestAccount);
+    const seen = new Set(); const counted = [];
+    for (const u of targets.users) {
+        if (seen.has(u.id)) continue;
+        seen.add(u.id);
+        if (!u.active || u.waiting) continue;
+        if (regUserHasSheet(u.id)) counted.push(u);
+    }
+    return { targets, counted };
+}
+// A cuántas personas les cambia lo que ven (con unos nombres): hacia Específico solo queda quien lo creó (y la administración, que no se cuenta); hacia Centralizado lo ve toda persona con la pantalla y la lista de «Compartir» se borra.
+function regAreaImpact(req, registry, to, people) {
+    const creator = Number(registry.createdByUserId) || 0;
+    const me = Number(req.user.sub);
+    const shares = regSharesIdx(req).get(registry.key) || { users: new Set(), positions: new Set() };
+    const positionMemo = new Map();
+    const positionsOf = (id) => { if (!positionMemo.has(id)) positionMemo.set(id, userJobPositionIds(id)); return positionMemo.get(id); };
+    const seesBefore = (id) => registry.area !== 'especifico' || id === creator || shares.users.has(id) || (shares.positions.size > 0 && positionsOf(id).some((p) => shares.positions.has(p)));
+    const seesAfter = (id) => to !== 'especifico' || id === creator;
+    const lessList = []; const moreList = []; let same = 0;
+    for (const u of people.counted) {
+        const b = seesBefore(u.id); const a = seesAfter(u.id);
+        if (b && !a) lessList.push(u); else if (!b && a) moreList.push(u); else same += 1;
+    }
+    const pack = (list) => { const names = list.map((u) => u.name).sort((x, y) => String(x).localeCompare(String(y), 'es', { sensitivity: 'base' })); return { n: list.length, names: names.slice(0, REG_AREA_NAMES_MAX), rest: Math.max(0, names.length - REG_AREA_NAMES_MAX) }; };
+    let you = 'same';
+    if (!req.user.isClientAdmin && me !== creator) { const b = seesBefore(me); const a = seesAfter(me); you = b && !a ? 'less' : (!b && a ? 'more' : 'same'); }
+    return { from: registry.area, to, less: pack(lessList), more: pack(moreList), same, people: people.counted.length, you,
+        list: registry.area === 'especifico' && to === 'centralizado' ? { users: shares.users.size, positions: shares.positions.size } : { users: 0, positions: 0 } };
+}
+// Lo que impide el cambio: [{ code, names, n }] (hasta REG_AREA_BLOCK_NAMES_MAX nombres cada uno); vacío si se puede.
+function regAreaBlockers(req, registry, to) {
+    const { clientId, isTestAccount } = req.user;
+    const all = regClientRegistries(clientId, isTestAccount);
+    const byKey = new Map(all.map((r) => [r.key, r]));
+    const nameOf = (r) => r.name || r.key;
+    const out = [];
+    const add = (code, set) => { if (set.size) out.push({ code, n: set.size, names: [...set].sort((a, b) => String(a).localeCompare(String(b), 'es', { sensitivity: 'base' })).slice(0, REG_AREA_BLOCK_NAMES_MAX) }); };
+    if (registryMigrationOpenFor(clientId, isTestAccount, registry.key)) out.push({ code: 'REG_AREA_MIGRATING', n: 1, names: [] });
+    const creator = Number(registry.createdByUserId) || 0;
+    if (to === 'especifico') {
+        const idx = regSharesIdx(req);
+        const regs = new Set();
+        registryKeysLinkingFrom(clientId, isTestAccount, registry.key).forEach((key) => {
+            const d = byKey.get(key);
+            if (!d || key === registry.key) return;
+            if (!flexLinks.currentLinks(flexVigenteLoads(clientId, isTestAccount, key)).some((l) => l.source === registry.key)) return;
+            const list = idx.get(key);
+            const alone = !list || (!list.users.size && !list.positions.size);
+            if (!(d.custom && d.area === 'especifico' && creator && Number(d.createdByUserId) === creator && alone)) regs.add(nameOf(d));
+        });
+        add('REG_AREA_USED_BY_REGISTRIES', regs);
+        const ids = analysisIdsUsingRegistries(clientId, isTestAccount, new Set([registry.key]));
+        if (ids.size) {
+            const sh = anSharesIndex(req);
+            const names = new Set();
+            getAnalysesLite(clientId, isTestAccount, [...ids]).forEach((a) => {
+                const list = sh.get(a.id);
+                const alone = !list || (!list.users.size && !list.positions.size);
+                if (!(a.area === 'especifico' && a.shareMode === 'personas' && creator && Number(a.createdByUserId) === creator && alone)) names.add(a.name);
+            });
+            add('REG_AREA_USED_BY_ANALYSES', names);
+        }
+    } else {
+        const fromSpecific = new Set();
+        flexLinks.currentLinks(flexVigenteLoads(clientId, isTestAccount, registry.key)).forEach((l) => { const o = byKey.get(l.source); if (o && o.custom && o.area === 'especifico') fromSpecific.add(nameOf(o)); });
+        add('REG_AREA_LINKS_SPECIFIC', fromSpecific);
+        const wanted = regFoldName(registry.name);
+        const same = new Set();
+        all.forEach((r) => { if (r.custom && r.key !== registry.key && r.area !== 'especifico' && regFoldName(r.name) === wanted) same.add(nameOf(r)); });
+        if (REG_BUILTIN_NAMES.includes(wanted)) same.add(registry.name);
+        add('REG_AREA_NAME_TAKEN', same);
+    }
+    return out;
+}
+const regAreaText = (area) => (area === 'especifico' ? 'Específico (privado)' : 'Centralizado');
+// GET: lo que necesita la ventana: el destino, lo que lo impide (si algo) y el aviso de a quién le cambia lo que ve.
+app.get('/api/business/manual-registries/:key/area', requireAuth, regScreen, (req, res) => {
+    const registry = regAreaGate(req, res);
+    if (!registry) return;
+    const to = registry.area === 'especifico' ? 'centralizado' : 'especifico';
+    res.set('Cache-Control', 'no-store');
+    res.json({ area: registry.area, to, creatorId: registry.createdByUserId || 0, blockers: regAreaBlockers(req, registry, to), impact: regAreaImpact(req, registry, to, regAreaPeople(req)) });
+});
+app.put('/api/business/manual-registries/:key/area', requireAuth, regScreen, (req, res) => {
+    const registry = regAreaGate(req, res);
+    if (!registry) return;
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    if (!REG_AREAS.includes(body.area)) return res.status(400).json({ code: 'REG_AREA', message: 'Elige si el registro es Centralizado o Específico.' });
+    if (body.area === registry.area) return res.status(409).json({ code: 'REG_AREA_SAME', message: REG_MESSAGES.REG_AREA_SAME });
+    const blockers = regAreaBlockers(req, registry, body.area);
+    if (blockers.length) return res.status(409).json({ code: 'REG_AREA_BLOCKED', message: REG_MESSAGES.REG_AREA_BLOCKED, blockers });
+    const people = regAreaPeople(req);
+    const impact = regAreaImpact(req, registry, body.area, people);
+    if (body.confirm !== true) return res.status(409).json({ code: 'REG_AREA_CONFIRM', message: REG_MESSAGES.REG_AREA_CONFIRM, impact });
+    const seen = body.seen && typeof body.seen === 'object' ? body.seen : null;
+    if (seen && (Number(seen.less) !== impact.less.n || Number(seen.more) !== impact.more.n)) return res.status(409).json({ code: 'REG_AREA_STALE', message: REG_MESSAGES.REG_AREA_STALE, impact });
+    const by = changedByLabel(req);
+    const done = setRegistryArea(clientId, isTestAccount, registry.key, body.area, by);
+    if (done.changed) {
+        const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+        const effect = body.area === 'especifico'
+            ? ` — dejan de verlo ${plural(impact.less.n, 'persona', 'personas')}; solo lo ven quien lo creó y los administradores`
+            : ` — lo ve toda persona con la pantalla de Registros (${plural(impact.more.n, 'persona más', 'personas más')}); se borró la lista de Compartir`;
+        logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regArea', oldValue: regAreaText(registry.area), newValue: regAreaText(body.area) + effect, changedBy: by });
+        const userName = new Map(people.targets.users.map((u) => [u.id, u.name]));
+        const positionName = new Map(people.targets.positions.map((p) => [p.id, p.name]));
+        done.removed.forEach((t) => logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regCompartirBaja', oldValue: t.kind === 'position' ? `Puesto: ${positionName.get(t.id) || `#${t.id}`}` : `Persona: ${userName.get(t.id) || `#${t.id}`}`, newValue: '', changedBy: by }));
+    }
+    res.set('Cache-Control', 'no-store');
+    res.json({ registry: regOut(req, regClientRegistries(clientId, isTestAccount).find((r) => r.key === registry.key)), impact });
 });
 // ---- Pasar un registro Mensual o Diaria al tipo único (la tabla libre; Daniel, 2026-11-27): copiar → comprobar → confirmar. Ver registryMigrate.js. De los botones «Crear registro» (copiar y descartar) y «Pasar a obsoletos» (confirmar).
 const registryMigrate = require('./registryMigrate');
@@ -9497,7 +9656,7 @@ app.put('/api/business/manual-registries/:key/layout', requireAuth, regScreen, (
     if (!clearing && !layout) return res.status(400).json({ code: 'BAD_LAYOUT', message: 'El acomodo no es válido.' });
     const had = !!getRegistryLayout(clientId, isTestAccount, registry.key);
     setRegistryLayout(clientId, isTestAccount, registry.key, layout || null, changedByLabel(req));
-    logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.anAcomodoOriginal', oldValue: had ? 'definido' : '', newValue: layout ? 'definido' : '', changedBy: changedByLabel(req) });
+    logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.anAcomodoOriginal', oldValue: had ? 'definido' : '', newValue: layout ? 'definido' : '', changedBy: changedByLabel(req) });
     res.set('Cache-Control', 'no-store');
     res.json({ layout: layout || null });
 });
@@ -9526,16 +9685,13 @@ app.post('/api/business/manual-registries/:key/migrate', requireAuth, regScreen,
     const body = req.body || {};
     const name = manualAnalyses.cleanText(body.name, 80) || `${base.name} (tabla)`.slice(0, 80);
     if (regNameTaken(req, name)) return res.status(409).json({ code: 'REG_NAME_TAKEN', message: 'Ya hay un registro con ese nombre.' });
-    const taken = new Set(regClientRegistries(clientId, isTestAccount).map((r) => r.key));
-    const slug = regFoldName(name).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'registro';
-    let newKey = `c-${slug}`;
-    for (let n = 2; taken.has(newKey); n += 1) newKey = `c-${slug}-${n}`;
+    const newKey = regNewKey(clientId, isTestAccount, name);
     const by = changedByLabel(req);
     // la copia de un Específico sigue siendo Específico, de quien lo creó y con la misma lista de personas y puestos (si no, pasaría a ser de toda la compañía)
     const keepPrivate = registry.custom && registry.area === 'especifico';
     const defId = createRegistryDef({ clientId, isTestData: isTestAccount, key: newKey, name, kind: 'tabla', valueName: '', createdBy: keepPrivate ? (registry.createdBy || by) : by, createdByUserId: keepPrivate ? (registry.createdByUserId || req.user.sub) : req.user.sub, area: keepPrivate ? 'especifico' : 'centralizado' });
     if (keepPrivate) copyRegistryShares(clientId, isTestAccount, registry.key, newKey);
-    logTableChange({ clientId, tableKey: REG_TABLE, recordId: defId, recordLabel: name, action: 'create', fieldKey: 'main.regNombre', newValue: name, changedBy: by });
+    logTableChange({ registryKey: newKey, clientId, tableKey: REG_TABLE, recordId: defId, recordLabel: name, action: 'create', fieldKey: 'main.regNombre', newValue: name, changedBy: by });
     const migrationId = createRegistryMigration({ clientId, isTestData: isTestAccount, oldKey: registry.key, newKey, createdBy: by });
     // mientras se copia nadie carga ni en el anterior ni en el nuevo
     const newLock = `${clientId}:${lane}:${newKey}`;
@@ -9558,8 +9714,8 @@ app.post('/api/business/manual-registries/:key/migrate/confirm', requireAuth, re
     // los análisis que la comprobación dejó listos pasan a leer la tabla nueva (los demás se quedan leyendo el anterior)
     const analyses = registryMigrate.applyAnalyses(clientId, isTestAccount ? 1 : 0, migration.report && migration.report.analyses);
     updateRegistryMigration(migration.id, { status: 'confirmado', report: { ...migration.report, applied: analyses, analyses: (migration.report.analyses || []).map(({ before, design, ...rest }) => rest) } });
-    if (analyses.moved) logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regMigrateAnalysesTitle', oldValue: '', newValue: `${analyses.moved} análisis pasaron a la tabla nueva`, changedBy: by });
-    logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regObsoleto', oldValue: 'en uso', newValue: 'obsoleto (pasado a tabla única)', changedBy: by });
+    if (analyses.moved) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regMigrateAnalysesTitle', oldValue: '', newValue: `${analyses.moved} análisis pasaron a la tabla nueva`, changedBy: by });
+    logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: registry.defId || 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regObsoleto', oldValue: 'en uso', newValue: 'obsoleto (pasado a tabla única)', changedBy: by });
     res.json({ migration: regMigrationView(getRegistryMigration(clientId, isTestAccount, registry.key)), newKey: migration.newKey });
 });
 app.post('/api/business/manual-registries/:key/migrate/discard', requireAuth, regScreen, async (req, res) => {
@@ -10060,7 +10216,7 @@ app.post('/api/business/manual-registries/:key/import', requireAuth, regScreen, 
             return res.json({ mode: 'commit', loadId: null, sheet, headerRow, summary: result.summary, issues: result.issues });
         }
         finishRegistryLoad(loadId, result.summary);
-        logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: loadId, recordLabel: fileName || registry.key, action: 'create', fieldKey: 'main.regCargaArchivo', newValue: fileName, changedBy: changedByLabel(req) });
+        logTableChange({ registryKey: registry.key, clientId, tableKey: REG_LOADS_TABLE, recordId: loadId, recordLabel: fileName || registry.key, action: 'create', fieldKey: 'main.regCargaArchivo', newValue: fileName, changedBy: changedByLabel(req) });
         notifyButtonAction(req, REG_TABLE, source === 'excel' ? 'importExcel' : 'import', `${result.summary.valuesAdded} valores`);
         return res.json({ mode: 'commit', loadId, sheet, headerRow, summary: result.summary, issues: result.issues });
     } catch (err) {
@@ -10085,7 +10241,7 @@ app.post('/api/business/manual-registries/:key/loads/:id/annul', requireAuth, re
     const note = String((req.body && req.body.note) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
     const annulled = annulRegistryLoad(load.id, clientId, isTestAccount, changedByLabel(req), note);
     if (!annulled) return res.status(409).json({ code: 'LOAD_NOT_ACTIVE', message: 'Esa carga ya no está vigente.' });
-    logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: load.id, recordLabel: load.fileName || registry.key, action: 'update', fieldKey: 'main.regCargaEstado', oldValue: 'vigente', newValue: note ? `anulada · ${note}` : 'anulada', changedBy: changedByLabel(req) });
+    logTableChange({ registryKey: registry.key, clientId, tableKey: REG_LOADS_TABLE, recordId: load.id, recordLabel: load.fileName || registry.key, action: 'update', fieldKey: 'main.regCargaEstado', oldValue: 'vigente', newValue: note ? `anulada · ${note}` : 'anulada', changedBy: changedByLabel(req) });
     notifyButtonAction(req, REG_TABLE, 'annul', load.fileName || registry.key);
     res.json({ load: annulled });
 });

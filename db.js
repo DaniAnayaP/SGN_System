@@ -3151,6 +3151,12 @@ if (!dataTableChangesColumns.some((c) => c.name === 'col_key')) {
     db.exec("ALTER TABLE data_table_changes ADD COLUMN col_key TEXT NOT NULL DEFAULT ''");
 }
 db.exec("CREATE INDEX IF NOT EXISTS idx_data_table_changes_row ON data_table_changes(client_id, table_key, record_id, row_key) WHERE row_key <> ''");
+// Registros Información (Daniel, 2026-12-11, pieza d3): cada cambio de un registro lleva la CLAVE del registro (registry_key), que no cambia al renombrarlo. El registro de cambios filtraba por el NOMBRE y un Específico renombrado
+// dejaba sus renglones viejos a la vista de quien no lo ve. Vacío en todo lo que no es de Registros; en lo de Registros anterior a esta columna lo completa backfillRegistryChangeKeys() al arrancar (lo que no se pueda ligar queda vacío = solo administración).
+if (!dataTableChangesColumns.some((c) => c.name === 'registry_key')) {
+    db.exec("ALTER TABLE data_table_changes ADD COLUMN registry_key TEXT NOT NULL DEFAULT ''");
+}
+db.exec("CREATE INDEX IF NOT EXISTS idx_data_table_changes_regkey ON data_table_changes(client_id, table_key, registry_key) WHERE registry_key <> ''");
 
 // Tipo Combustible on Carga Combustible — added after fuel_loading_records
 // already shipped once, same diesel/magna/premium values as fuel_records'
@@ -4261,13 +4267,14 @@ function getAllTableChanges(clientId) {
     }));
 }
 
-function logTableChange({ clientId, tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy, requestedBy, authorizedBy, rowKey, colKey }) {
+function logTableChange({ clientId, tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy, requestedBy, authorizedBy, rowKey, colKey, registryKey }) {
     db.prepare(`
-        INSERT INTO data_table_changes (client_id, table_key, record_id, record_label, action, field_key, old_value, new_value, changed_by, requested_by, authorized_by, row_key, col_key)
-        VALUES (@clientId, @tableKey, @recordId, @recordLabel, @action, @fieldKey, @oldValue, @newValue, @changedBy, @requestedBy, @authorizedBy, @rowKey, @colKey)
+        INSERT INTO data_table_changes (client_id, table_key, record_id, record_label, action, field_key, old_value, new_value, changed_by, requested_by, authorized_by, row_key, col_key, registry_key)
+        VALUES (@clientId, @tableKey, @recordId, @recordLabel, @action, @fieldKey, @oldValue, @newValue, @changedBy, @requestedBy, @authorizedBy, @rowKey, @colKey, @registryKey)
     `).run({
         rowKey: rowKey == null ? '' : String(rowKey).slice(0, 400),
         colKey: colKey == null ? '' : String(colKey).slice(0, 120),
+        registryKey: registryKey == null ? '' : String(registryKey).slice(0, 120),
         clientId, tableKey, recordId, recordLabel: recordLabel || '', action,
         fieldKey: fieldKey || '',
         oldValue: oldValue == null ? '' : String(oldValue),
@@ -7024,6 +7031,80 @@ function updateRegistryDef(clientId, forTestAccount, key, patch) {
     }
     const row = db.prepare('SELECT * FROM manual_registry_defs WHERE client_id = ? AND is_test_data = ? AND key = ?').get(clientId, forTestAccount ? 1 : 0, key);
     return row ? mapRegistryDef(row) : null;
+}
+
+// ---- Registros › «Cambiar de área» (Daniel, 2026-12-11, pieza d1) ----
+// Cambia el ÁREA de un registro agregado por el cliente, todo junto en UNA transacción. Hacia Específico: queda privado (quien lo creó y la administración; la lista de «Compartir» de un Centralizado siempre está vacía, y si por algún motivo
+// trajera renglones se borran antes: nunca pueden pasar a ser accesos). Hacia Centralizado: se BORRA la lista de personas y puestos. En el historial de la matriz de accesos queda: hacia Específico «Se cerró a quien tenga el área»; hacia Centralizado
+// una baja por cada persona y puesto de la lista y «Se abrió a quien tenga el área». Devuelve { changed, removed: [{ kind, id }] } (lo que se borró de la lista) para escribirlo en el registro de cambios.
+function setRegistryArea(clientId, forTestAccount, key, area, by) {
+    const lane = forTestAccount ? 1 : 0;
+    const toSpecific = area === 'especifico';
+    const out = { changed: false, removed: [] };
+    db.transaction(() => {
+        const row = db.prepare('SELECT area FROM manual_registry_defs WHERE client_id = ? AND is_test_data = ? AND key = ?').get(clientId, lane, key);
+        if (!row || (row.area === 'especifico') === toSpecific) return;
+        out.removed = db.prepare('SELECT kind, target_id AS id FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').all(clientId, lane, key);
+        if (out.removed.length) db.prepare('DELETE FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND registry_key = ?').run(clientId, lane, key);
+        if (toSpecific) logShareEvents(clientId, lane, 'registry', key, [{ kind: 'area', id: 0, action: 'remove' }], by);
+        else logShareEvents(clientId, lane, 'registry', key, [...out.removed.map((x) => ({ kind: x.kind, id: x.id, action: 'remove' })), { kind: 'area', id: 0, action: 'give' }], by);
+        db.prepare("UPDATE manual_registry_defs SET area = ?, updated_at = datetime('now') WHERE client_id = ? AND is_test_data = ? AND key = ?").run(toSpecific ? 'especifico' : 'centralizado', clientId, lane, key);
+        out.changed = true;
+    })();
+    return out;
+}
+// ¿Este registro está metido en una copia a tabla libre que sigue viva (copiando, copiada sin confirmar o con error sin descartar), como el de origen o como la copia? Mientras tanto no se cambia de área (la copia ya heredó la del original).
+function registryMigrationOpenFor(clientId, forTestAccount, key) {
+    return !!db.prepare("SELECT 1 FROM manual_registry_migrations WHERE client_id = ? AND is_test_data = ? AND (old_key = ? OR new_key = ?) AND status IN ('copiando', 'copiado', 'error') LIMIT 1").get(clientId, forTestAccount ? 1 : 0, key, key);
+}
+
+// ---- Registros › la clave del registro en el registro de cambios (pieza d3) ----
+// Completa registry_key de los renglones de Registros anteriores a esa columna, SIN adivinar: solo lo que se liga a UN registro.
+//   · «registros-cargas» (cada carga): el id del renglón ES el id de la carga, y la carga ya sabe de qué registro es (exacto);
+//   · «registros»: el texto del renglón es el NOMBRE del registro, o «nombre · columna · …». Un nombre vale si lo tuvo UN solo registro del cliente alguna vez: el de hoy y los que aparecen en los renglones «Nombre» del propio
+//     registro de cambios (así un registro renombrado sigue ligado a su nombre viejo). Dos registros con el mismo nombre, o un nombre que no se reconoce: queda vacío (lo ve solo la administración).
+// Idempotente: solo toca renglones con la clave vacía (los nuevos ya llevan la suya). Devuelve cuántos ligó.
+function backfillRegistryChangeKeys() {
+    try {
+        const todo = db.prepare("SELECT id, client_id, table_key, record_id, record_label FROM data_table_changes WHERE table_key IN ('registros', 'registros-cargas') AND registry_key = ''").all();
+        if (!todo.length) return 0;
+        const BUILTIN_KEYS = ['cargos-sitio-mensuales', 'existencias-diarias'];
+        const loadKey = db.prepare('SELECT registry_key FROM manual_registry_loads WHERE id = ? AND client_id = ?');
+        const byClient = new Map();
+        const namesOf = (clientId) => {
+            if (byClient.has(clientId)) return byClient.get(clientId);
+            const names = new Map(); // nombre → Set(claves)
+            const add = (name, key) => { const n = String(name || ''); if (!n || !key) return; if (!names.has(n)) names.set(n, new Set()); names.get(n).add(key); };
+            const keyOfDef = new Map();
+            db.prepare('SELECT id, key, name FROM manual_registry_defs WHERE client_id = ?').all(clientId).forEach((d) => { keyOfDef.set(d.id, d.key); add(d.name, d.key); });
+            BUILTIN_KEYS.forEach((k) => add(k, k));
+            db.prepare("SELECT record_id, old_value, new_value FROM data_table_changes WHERE client_id = ? AND table_key = 'registros' AND field_key = 'main.regNombre'").all(clientId).forEach((c) => { const key = keyOfDef.get(c.record_id); if (key) { add(c.old_value, key); add(c.new_value, key); } });
+            byClient.set(clientId, names);
+            return names;
+        };
+        const keyFromLabel = (clientId, label) => {
+            const names = namesOf(clientId);
+            const text = String(label || '');
+            const found = new Set();
+            const parts = text.split(' · ');
+            for (let i = 1; i <= parts.length; i += 1) { const set = names.get(parts.slice(0, i).join(' · ')); if (set) set.forEach((k) => found.add(k)); }
+            return found.size === 1 ? [...found][0] : '';
+        };
+        const set = db.prepare("UPDATE data_table_changes SET registry_key = ? WHERE id = ? AND registry_key = ''");
+        let linked = 0;
+        db.transaction(() => {
+            for (const c of todo) {
+                let key = '';
+                if (c.table_key === 'registros-cargas') { const l = loadKey.get(c.record_id, c.client_id); key = l ? l.registry_key : keyFromLabel(c.client_id, c.record_label); } else key = keyFromLabel(c.client_id, c.record_label);
+                if (key) { set.run(key, c.id); linked += 1; }
+            }
+        })();
+        if (linked) console.log(`[db] Registros: ${linked} renglones del registro de cambios ya llevan la clave de su registro (${todo.length - linked} sin poder ligarse: los ve solo la administración).`);
+        return linked;
+    } catch (err) {
+        console.error('[db] Registros: no se pudieron ligar los renglones viejos del registro de cambios:', err.message);
+        return 0;
+    }
 }
 
 // ---- Cargas Manuales › Análisis Registros Manuales (la lógica de juntar registros vive en manualAnalyses.js) ----
@@ -12702,6 +12783,8 @@ function seedMaterialApoyoTourLeaf() {
 seedMaterialApoyoTourLeaf();
 // Matriz de accesos (2026-12-11): pone al día el historial de altas y bajas de «Compartir» con lo que ya existía (idempotente)
 backfillShareAccessEvents();
+// Registros (2026-12-11, pieza d3): liga a su registro, por la CLAVE, los renglones viejos del registro de cambios (idempotente)
+backfillRegistryChangeKeys();
 
 // --- One-time data migration (2026-12-02): Material de apoyo > «Por Pantalla» para quien ya tiene Material de apoyo ------------------------------------------------------------------------------
 // Daniel, 2026-12-02 («arranca con Por Pantalla»): explica cada pantalla con el mismo «qué es» y «ejemplo» del Modo ayuda, solo de lo que esa persona tiene activo. Igual que la del Recorrido: la hoja se da donde ya hay cualquier pantalla o
@@ -27383,7 +27466,7 @@ module.exports = {
     insertPosSales,
     getPosSaleById,
     getPosSalesLastLoad,
-    listRegistryDefs, createRegistryDef, updateRegistryDef, registrySharesIndex, analysisIdsUsingRegistries, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
+    listRegistryDefs, createRegistryDef, updateRegistryDef, setRegistryArea, registryMigrationOpenFor, backfillRegistryChangeKeys, registrySharesIndex, analysisIdsUsingRegistries, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
     AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, analysisAreaOpenSince, closeAnalysesToPrivate, analysisLinkMap, sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, logShareEvents, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince, backfillShareAccessEvents, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryColorRules, getRegistryColorRule, countRegistryColorRules, addRegistryColorRule, updateRegistryColorRule, deleteRegistryColorRule, reorderRegistryColorRules, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,

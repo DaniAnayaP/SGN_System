@@ -9031,6 +9031,30 @@
     "regErr_REG_SHARE_TARGET": "A person or position no longer exists. Open the window again.",
     "regErr_REG_SHARE_LIMIT": "You can choose up to {users} people and {positions} positions. For more people, choose a position.",
     "regShare": "Share",
+    "regAreaBtn": "Change area",
+    "regAreaBtnShort": "Area",
+    "regAreaTitle": "Change area of «{name}»",
+    "regAreaIntro": "Before saving, we work out how many people will see something different. Administrators see everything in both areas and are not counted.",
+    "regAreaToSpecificWarn": "It becomes PRIVATE: only whoever created it and the administrators will see it. Afterwards you can choose who to share it with using the «Share» button. What depends on this record set is checked first.",
+    "regAreaToCentralWarn": "Everyone with the Information Records screen will see it. The «Share» list is deleted; each removal is written in the change log and in the access matrix.",
+    "regAreaImpact": "Who it affects",
+    "regAreaListGone": "The «Share» list is deleted: {u} people and {p} positions.",
+    "regAreaBlockedTitle": "It cannot be changed yet",
+    "regAreaBlockedHint": "Fix this first and try again:",
+    "regAreaBlock_REG_AREA_USED_BY_REGISTRIES": "These record sets bring in columns from this one and more people see them than would see this record set. Remove those columns or first make them Specific (yours and not shared):",
+    "regAreaBlock_REG_AREA_USED_BY_ANALYSES": "These analyses are built with this record set and more people see them than would see this record set. First make them Specific (yours and not shared) or change their record set:",
+    "regAreaBlock_REG_AREA_LINKS_SPECIFIC": "This record set brings in columns from Specific record sets and a Centralized one cannot. Remove those columns first:",
+    "regAreaBlock_REG_AREA_NAME_TAKEN": "There is already a Centralized record set with this name. Rename one of the two first:",
+    "regAreaBlock_REG_AREA_MIGRATING": "It has a copy to a free table that is not finished. Confirm it or discard it first.",
+    "regAreaConfirm": "I understand who this affects and I want to change the area.",
+    "regAreaGo_especifico": "Make Specific",
+    "regAreaGo_centralizado": "Make Centralized",
+    "regAreaChanged": "The record set is now {area}.",
+    "regErr_REG_AREA_FORBIDDEN": "Only whoever created this record set or the administrators can change its area.",
+    "regErr_REG_AREA_SAME": "The record set is already in that area.",
+    "regErr_REG_AREA_BLOCKED": "Before changing the area, fix what depends on this record set.",
+    "regErr_REG_AREA_CONFIRM": "Confirm that you understand who will see something different.",
+    "regErr_REG_AREA_STALE": "Who sees this record set changed while you were reviewing. Check the new notice and confirm again.",
     "regShareTitle": "Share “{name}”",
     "regShareIntro": "A Specific record set is yours: you, the administrators and the people and positions you choose here can see it (as long as they have the Records screen in their access tree).",
     "regShareSaved": "Who it is shared with was saved.",
@@ -22497,6 +22521,30 @@
     "regShareSave": {
       "what": "Saves who it is shared with. Whoever is removed stops seeing it in their menu from that moment and the change is kept in the change log.",
       "example": "you remove Luis and Luis no longer sees the record set."
+    },
+    "regAreaBtn": {
+      "what": "Moves this record set from Centralized (the company's) to Specific (private) or back. Only its creator and the administrators see it; before saving it tells you how many people will see something different and checks what depends on the record set.",
+      "example": "«Forecasts» was Centralized and you make it Specific: only you and the administrators see it; afterwards you share it with whoever you want."
+    },
+    "regAreaDialog": {
+      "what": "Here you choose whether the record set is Centralized (everyone with the Information Records screen sees it) or Specific (private: its creator, the administrators and whatever is shared). It shows how many people will see something different and does not save until you confirm.",
+      "example": "You make «Forecasts» Specific: 12 people stop seeing it."
+    },
+    "regAreaImpact": {
+      "what": "The notice of how many people see something different with this change, with a few names. Administrators see everything in both areas and are not counted.",
+      "example": "12 people would see less: Ana Torres, Luis Pérez…"
+    },
+    "regAreaBlocked": {
+      "what": "Explains why the area cannot be changed yet: something depends on this record set and would become visible to more people than see the record set (or the other way round). It lists the names of what must be fixed first.",
+      "example": "The analysis «Monthly summary» uses this record set and the whole area sees it: first make it Specific."
+    },
+    "regAreaConfirm": {
+      "what": "Tick it to say you read who the change affects. It cannot be saved without it, and the server does not save without it either.",
+      "example": "You read «12 people would see less» and tick the box."
+    },
+    "regAreaGo": {
+      "what": "Saves the area change. The change is written in the change log and in the access matrix; towards Centralized, the «Share» list is deleted.",
+      "example": "Make Specific."
     },
     "regNewDialog": {
       "what": "The name of the record set and whose it is: Centralized (the company's) or Specific (yours, private until you share it). There is nothing else to decide: the kind of data (months, days or free columns) is defined when each file is loaded, column by column, with its role, its name and its classification. One record set can mix everything.",

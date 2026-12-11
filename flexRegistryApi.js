@@ -395,11 +395,11 @@ module.exports = function createFlexApi(deps) {
         const logged = new Map();
         (result.changes || []).slice(0, CELL_LOG_MAX).forEach((c) => {
             logged.set(c.column, (logged.get(c.column) || 0) + 1);
-            logTableChange({ clientId, tableKey: REG_TABLE, recordId: loadId, recordLabel: `${reg} · ${c.column} · ${keyOf(c)}`, action: 'update', fieldKey: 'main.regCeldaActualizada', oldValue: c.before, newValue: c.after, changedBy: who });
+            logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: loadId, recordLabel: `${reg} · ${c.column} · ${keyOf(c)}`, action: 'update', fieldKey: 'main.regCeldaActualizada', oldValue: c.before, newValue: c.after, changedBy: who });
         });
         (result.summary.byColumn || []).forEach((col) => {
             const rest = (col.updated || 0) - (logged.get(col.name) || 0);
-            if (rest > 0) logTableChange({ clientId, tableKey: REG_TABLE, recordId: loadId, recordLabel: `${reg} · ${col.name} · ${fileName || ''}`.trim(), action: 'update', fieldKey: 'main.regCeldasActualizadas', oldValue: '', newValue: String(rest), changedBy: who });
+            if (rest > 0) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: loadId, recordLabel: `${reg} · ${col.name} · ${fileName || ''}`.trim(), action: 'update', fieldKey: 'main.regCeldasActualizadas', oldValue: '', newValue: String(rest), changedBy: who });
         });
     }
     async function importRoute(req, res, registry) {
@@ -447,7 +447,7 @@ module.exports = function createFlexApi(deps) {
             }
             // en el historial, «Agregados» cuenta también los datos que la carga completó en renglones que ya existían (si no, una carga que solo completa saldría con 0)
             db.finishRegistryLoad(loadId, { ...result.summary, valuesAdded: (result.summary.valuesAdded || 0) + (result.summary.filledCells || 0) + (result.summary.valuesUpdated || 0) + (result.summary.cellsUpdated || 0), periods: [], newPeriods: [] });
-            logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: loadId, recordLabel: fileName || registry.key, action: 'create', fieldKey: 'main.regCargaArchivo', newValue: fileName, changedBy: changedByLabel(req) });
+            logTableChange({ registryKey: registry.key, clientId, tableKey: REG_LOADS_TABLE, recordId: loadId, recordLabel: fileName || registry.key, action: 'create', fieldKey: 'main.regCargaArchivo', newValue: fileName, changedBy: changedByLabel(req) });
             logCellUpdates(req, registry, loadId, fileName, result);
             notifyButtonAction(req, REG_TABLE, 'importExcel', `${result.summary.added} renglones y valores`);
             return res.json({ mode: 'commit', loadId, sheet, headerRow, summary: result.summary, issues: result.issues, changes: result.changes || [] });
@@ -484,7 +484,7 @@ module.exports = function createFlexApi(deps) {
         if (!regManageGate(req, res, registry)) return;
         if (req.method === 'DELETE') {
             const had = db.clearRegistryFormat(clientId, isTestAccount, registry.key);
-            if (had) logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoDescarga', oldValue: 'personalizado', newValue: 'de siempre', changedBy: changedByLabel(req) });
+            if (had) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoDescarga', oldValue: 'personalizado', newValue: 'de siempre', changedBy: changedByLabel(req) });
             return res.json({ format: null, effective: flexExcel.mergeFormat(null) });
         }
         const body = req.body && typeof req.body === 'object' ? req.body : {};
@@ -495,7 +495,7 @@ module.exports = function createFlexApi(deps) {
         if (body.format.classTx === undefined && before && before.format && before.format.classTx) body.format.classTx = before.format.classTx; // ni la letra de las franjas
         const clean = flexExcel.cleanFormat(body.format);
         db.setRegistryFormat(clientId, isTestAccount, registry.key, clean, changedByLabel(req));
-        logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoDescarga', oldValue: before ? 'personalizado' : 'de siempre', newValue: 'personalizado', changedBy: changedByLabel(req) });
+        logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoDescarga', oldValue: before ? 'personalizado' : 'de siempre', newValue: 'personalizado', changedBy: changedByLabel(req) });
         return res.json({ format: clean, effective: flexExcel.mergeFormat(clean) });
     }
     // El formato de UNA columna (el menú ⋮ del encabezado, Daniel, 2026-11-26): PUT { name, format } lo guarda, DELETE { name } lo borra. Se guarda con el formato del registro, así que vale para todas las cargas de esa columna
@@ -517,9 +517,9 @@ module.exports = function createFlexApi(deps) {
         const typeBefore = (before && before.format && before.format.columns && before.format.columns[key] && before.format.columns[key].type) || '';
         const out = flexExcel.setColumnFormat(before && before.format, name, req.method === 'DELETE' ? {} : body.format);
         db.setRegistryFormat(clientId, isTestAccount, registry.key, out.format, changedByLabel(req));
-        logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoColumna', oldValue: name, newValue: out.fmt ? 'con formato' : 'sin formato', changedBy: changedByLabel(req) });
+        logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regFormatoColumna', oldValue: name, newValue: out.fmt ? 'con formato' : 'sin formato', changedBy: changedByLabel(req) });
         const typeAfter = (out.fmt && out.fmt.type) || '';
-        if (typeBefore !== typeAfter) logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regTipoDato', oldValue: `${name}: ${typeBefore || 'automático'}`, newValue: typeAfter || 'automático', changedBy: changedByLabel(req) });
+        if (typeBefore !== typeAfter) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regTipoDato', oldValue: `${name}: ${typeBefore || 'automático'}`, newValue: typeAfter || 'automático', changedBy: changedByLabel(req) });
         return res.json({ name, key, fmt: out.fmt });
     }
     // «¿Cuántas celdas no se pueden leer con ese tipo?» (Daniel, 2026-12-03): GET ?col=<llave>&type=<tipo> revisa TODA la columna (sin filtro ni búsqueda) con el tipo pedido y dice cuántas celdas con algo escrito no se leen así,
@@ -561,7 +561,7 @@ module.exports = function createFlexApi(deps) {
         const had = !!(before && before.format && before.format.classBd && before.format.classBd[key]);
         const out = flexExcel.setClassBorders(before && before.format, name, req.method === 'DELETE' ? null : body.bd);
         db.setRegistryFormat(clientId, isTestAccount, registry.key, out.format, changedByLabel(req));
-        logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regBordesClasificacion', oldValue: had ? name : '', newValue: out.bd ? name : '', changedBy: changedByLabel(req) });
+        logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regBordesClasificacion', oldValue: had ? name : '', newValue: out.bd ? name : '', changedBy: changedByLabel(req) });
         return res.json({ name, key, bd: out.bd, classBorders: out.format.classBd });
     }
     // El COLOR y la LETRA de una clasificación (el ⋮ de su franja, Daniel, 2026-12-09, «hazlo también en Registros Información»): PUT { name, color?, tc? }.
@@ -595,7 +595,7 @@ module.exports = function createFlexApi(deps) {
             if (plan.error) return res.status(plan.error === 'BAD_COLUMN' ? 404 : 400).json({ code: plan.error, message: MESSAGES[plan.error] || REG_MESSAGES[plan.error] || REG_MESSAGES.IMPORT_FILE, detail: plan.detail });
             if (plan.updates.length) {
                 applyColumnPlan(req, registry, plan);
-                logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${label} · ${name}`, action: 'update', fieldKey: 'main.anColorClasificacion', oldValue: String(members[0].color), newValue: String(color), changedBy: who });
+                logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${label} · ${name}`, action: 'update', fieldKey: 'main.anColorClasificacion', oldValue: String(members[0].color), newValue: String(color), changedBy: who });
             }
         }
         let classText;
@@ -605,7 +605,7 @@ module.exports = function createFlexApi(deps) {
             const out = flexExcel.setClassText(saved && saved.format, name, tc);
             db.setRegistryFormat(clientId, isTestAccount, registry.key, out.format, who);
             classText = out.format.classTx;
-            logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${label} · ${name}`, action: 'update', fieldKey: 'main.anLetraClasificacion', oldValue: had || 'automática', newValue: tc || 'automática', changedBy: who });
+            logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${label} · ${name}`, action: 'update', fieldKey: 'main.anLetraClasificacion', oldValue: had || 'automática', newValue: tc || 'automática', changedBy: who });
         }
         return res.json({ name, key, color: wantsColor ? color : undefined, tc: wantsText ? tc : undefined, classText });
     }
@@ -641,10 +641,10 @@ module.exports = function createFlexApi(deps) {
         const who = changedByLabel(req);
         plan.entries.forEach((e) => {
             if (e.name !== undefined) {
-                logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regColumnaNombre', oldValue: e.now.name, newValue: e.name, changedBy: who });
+                logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regColumnaNombre', oldValue: e.now.name, newValue: e.name, changedBy: who });
                 analysisSources.renameLive(clientId, isTestAccount, registry.key, e.id, `v:${flex.foldName(e.name)}`); // los análisis que pedían «la más reciente» de esta columna siguen pidiéndola con el nombre nuevo
             }
-            if (e.cls !== undefined) logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${e.name !== undefined ? e.name : e.now.name}`, action: 'update', fieldKey: 'main.regColumnaClasificacion', oldValue: e.now.cls || '—', newValue: e.cls || '—', changedBy: who });
+            if (e.cls !== undefined) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${e.name !== undefined ? e.name : e.now.name}`, action: 'update', fieldKey: 'main.regColumnaClasificacion', oldValue: e.now.cls || '—', newValue: e.cls || '—', changedBy: who });
         });
     }
     // ---- «Quitar la fecha de los nombres» (Daniel, 2026-11-28, «Sí a las recomendadas»): POST { apply? } quita la fecha escrita en el nombre de TODAS las columnas de valor que la traen («Exist 25-Nov 06:00» → «Exist») para que sus cargas se
@@ -729,7 +729,7 @@ module.exports = function createFlexApi(deps) {
             if (check.empty && body.acceptEmpty !== true) return res.status(409).json({ code: 'FLEX_ROLE_EMPTY', message: MESSAGES.FLEX_ROLE_EMPTY, column, ...review() });
             const done = db.flexRoleRows(clientId, isTestAccount, registry.key, plan, { apply: true });
             if (!done.applied) return res.status(409).json({ code: 'FLEX_KEY_CLASH', message: MESSAGES.FLEX_KEY_CLASH, column, ...review(), clash: Math.max(done.clash, 1) });
-            logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${plan.name}`, action: 'update', fieldKey: 'main.regColumnaPapel', oldValue: plan.from === 'key' ? 'llave' : 'dato', newValue: plan.to === 'key' ? 'llave' : 'dato', changedBy: changedByLabel(req) });
+            logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${plan.name}`, action: 'update', fieldKey: 'main.regColumnaPapel', oldValue: plan.from === 'key' ? 'llave' : 'dato', newValue: plan.to === 'key' ? 'llave' : 'dato', changedBy: changedByLabel(req) });
             const after = flex.registryColumns(db.flexVigenteLoads(clientId, isTestAccount, registry.key), { tz: 0, lang });
             return res.json({ ok: true, column, ...summary, columns: after.columns, classes: after.classes });
         } finally { regLoading.delete(lockKey); }
@@ -778,14 +778,14 @@ module.exports = function createFlexApi(deps) {
         if (action === 'reconsider') {
             const done = db.reconsiderRegistryLoad(load.id, clientId, isTestAccount);
             if (!done) return res.status(409).json({ code: 'LOAD_NOT_ACTIVE', message: 'Esa carga no se puede volver a considerar.' });
-            logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: load.id, recordLabel: label, action: 'update', fieldKey: 'main.regCargaEstado', oldValue: 'no considerada', newValue: 'vigente', changedBy: changedByLabel(req) });
+            logTableChange({ registryKey: registry.key, clientId, tableKey: REG_LOADS_TABLE, recordId: load.id, recordLabel: label, action: 'update', fieldKey: 'main.regCargaEstado', oldValue: 'no considerada', newValue: 'vigente', changedBy: changedByLabel(req) });
             notifyButtonAction(req, REG_TABLE, 'annul', label);
             return res.json({ load: done });
         }
         regLoading.add(lockKey);
         try {
             const deleted = await db.deleteFlexLoadData(load.id);
-            logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: load.id, recordLabel: label, action: 'update', fieldKey: 'main.regCargaEstado', oldValue: 'no considerada', newValue: `datos eliminados (${deleted.rows} renglones, ${deleted.values} valores)`, changedBy: changedByLabel(req) });
+            logTableChange({ registryKey: registry.key, clientId, tableKey: REG_LOADS_TABLE, recordId: load.id, recordLabel: label, action: 'update', fieldKey: 'main.regCargaEstado', oldValue: 'no considerada', newValue: `datos eliminados (${deleted.rows} renglones, ${deleted.values} valores)`, changedBy: changedByLabel(req) });
             notifyButtonAction(req, REG_TABLE, 'annul', label);
             return res.json({ load: db.getRegistryLoad(load.id, clientId, isTestAccount), deleted });
         } catch (err) {
@@ -927,8 +927,8 @@ module.exports = function createFlexApi(deps) {
         const { clientId } = req.user;
         const who = changedByLabel(req);
         const reg = registry.name || registry.key;
-        logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: result.loadId, recordLabel: keyLabel || registry.key, action: manual.action === 'alta' ? 'create' : 'update', fieldKey: `main.regManual_${manual.action}`, newValue: keyLabel, changedBy: who });
-        if (manual.action === 'edit') (manual.changes || []).slice(0, CELL_LOG_MAX).forEach((c) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: result.loadId, recordLabel: `${reg} · ${c.col} · ${keyLabel}`, action: 'update', fieldKey: 'main.regCeldaActualizada', oldValue: c.before, newValue: c.after, changedBy: who }));
+        logTableChange({ registryKey: registry.key, clientId, tableKey: REG_LOADS_TABLE, recordId: result.loadId, recordLabel: keyLabel || registry.key, action: manual.action === 'alta' ? 'create' : 'update', fieldKey: `main.regManual_${manual.action}`, newValue: keyLabel, changedBy: who });
+        if (manual.action === 'edit') (manual.changes || []).slice(0, CELL_LOG_MAX).forEach((c) => logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: result.loadId, recordLabel: `${reg} · ${c.col} · ${keyLabel}`, action: 'update', fieldKey: 'main.regCeldaActualizada', oldValue: c.before, newValue: c.after, changedBy: who }));
     }
     // GET: lo que vale hoy un renglón (para editarlo): los datos y los números tal como están guardados, sin el formato de la pantalla.
     function manualRowRoute(req, res, registry) {
@@ -1088,7 +1088,7 @@ module.exports = function createFlexApi(deps) {
         const note = String((req.body && req.body.note) || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
         const annulled = db.annulRegistryLoad(load.id, clientId, isTestAccount, changedByLabel(req), note);
         if (!annulled) return res.status(409).json({ code: 'LOAD_NOT_ACTIVE', message: 'Esa carga ya no está vigente.' });
-        logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: load.id, recordLabel: load.fileName || registry.key, action: 'update', fieldKey: 'main.regCargaEstado', oldValue: 'vigente', newValue: note ? `anulada · ${note}` : 'anulada', changedBy: changedByLabel(req) });
+        logTableChange({ registryKey: registry.key, clientId, tableKey: REG_LOADS_TABLE, recordId: load.id, recordLabel: load.fileName || registry.key, action: 'update', fieldKey: 'main.regCargaEstado', oldValue: 'vigente', newValue: note ? `anulada · ${note}` : 'anulada', changedBy: changedByLabel(req) });
         notifyButtonAction(req, REG_TABLE, 'annul', load.fileName || registry.key);
         res.set('Cache-Control', 'no-store');
         return res.json({ load: annulled });
@@ -1177,9 +1177,9 @@ module.exports = function createFlexApi(deps) {
         try {
             const result = db.flexLinksWrite({ clientId, isTestData: isTestAccount, registryKey: registry.key, loadedBy: who, loadedByUserId: req.user.sub, stamp: manualNow(), fileName: change.sourceName, label: change.sourceName, link: { source: change.source, sourceName: change.sourceName, local: change.localName, remote: change.remoteName, added: change.added, removed: change.removed }, links: next });
             const summary = [change.added.length ? `＋ ${change.added.join(', ')}` : '', change.removed.length ? `－ ${change.removed.join(', ')}` : ''].filter(Boolean).join(' · ');
-            logTableChange({ clientId, tableKey: REG_LOADS_TABLE, recordId: result.loadId, recordLabel: change.sourceName, action: 'update', fieldKey: 'main.regManual_cols', newValue: summary.slice(0, 300), changedBy: who });
-            change.added.slice(0, LINK_LOG_MAX).forEach((label) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: result.loadId, recordLabel: `${reg} · ${change.sourceName}`, action: 'update', fieldKey: 'main.regColumnaTraida', oldValue: '', newValue: label, changedBy: who }));
-            change.removed.slice(0, LINK_LOG_MAX).forEach((label) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: result.loadId, recordLabel: `${reg} · ${change.sourceName}`, action: 'update', fieldKey: 'main.regColumnaTraida', oldValue: label, newValue: '', changedBy: who }));
+            logTableChange({ registryKey: registry.key, clientId, tableKey: REG_LOADS_TABLE, recordId: result.loadId, recordLabel: change.sourceName, action: 'update', fieldKey: 'main.regManual_cols', newValue: summary.slice(0, 300), changedBy: who });
+            change.added.slice(0, LINK_LOG_MAX).forEach((label) => logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: result.loadId, recordLabel: `${reg} · ${change.sourceName}`, action: 'update', fieldKey: 'main.regColumnaTraida', oldValue: '', newValue: label, changedBy: who }));
+            change.removed.slice(0, LINK_LOG_MAX).forEach((label) => logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: result.loadId, recordLabel: `${reg} · ${change.sourceName}`, action: 'update', fieldKey: 'main.regColumnaTraida', oldValue: label, newValue: '', changedBy: who }));
             notifyButtonAction(req, REG_TABLE, 'linkCols', change.sourceName);
             res.set('Cache-Control', 'no-store');
             return res.json({ ok: true, loadId: result.loadId, links: next.length, cols: next.reduce((n, l) => n + l.cols.length, 0) });
@@ -1332,7 +1332,7 @@ module.exports = function createFlexApi(deps) {
         const changed = (had || null) !== (color || null);
         if (scope === 'all' && changed) {
             const reg = registry.name || registry.key;
-            logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: [reg, target === 'row' ? '' : colLabel, target === 'col' ? '' : rowLabel].filter(Boolean).join(' · '), action: 'update', fieldKey: colorKindLabel[target], oldValue: had || '', newValue: color || '', changedBy: changedByLabel(req), rowKey: rowRef, colKey: colRef });
+            logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: [reg, target === 'row' ? '' : colLabel, target === 'col' ? '' : rowLabel].filter(Boolean).join(' · '), action: 'update', fieldKey: colorKindLabel[target], oldValue: had || '', newValue: color || '', changedBy: changedByLabel(req), rowKey: rowRef, colKey: colRef });
             notifyButtonAction(req, REG_TABLE, 'colorAll', [colLabel && target !== 'row' ? colLabel : '', target === 'col' ? '' : rowLabel].filter(Boolean).join(' · ') || reg);
         }
         res.set('Cache-Control', 'no-store');
@@ -1356,7 +1356,7 @@ module.exports = function createFlexApi(deps) {
         db.setRegistryColorMeaning({ clientId, forTestAccount: isTestAccount, registryKey: registry.key, owner, color, meaning, remove, by: changedByLabel(req) });
         const after = remove ? '' : meaning;
         if (scope === 'all' && (before || '') !== after) {
-            logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${color}`, action: 'update', fieldKey: 'main.regColorSignificado', oldValue: before || '', newValue: after, changedBy: changedByLabel(req) });
+            logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${registry.name || registry.key} · ${color}`, action: 'update', fieldKey: 'main.regColorSignificado', oldValue: before || '', newValue: after, changedBy: changedByLabel(req) });
             notifyButtonAction(req, REG_TABLE, 'colorAll', color);
         }
         res.set('Cache-Control', 'no-store');
@@ -1376,7 +1376,7 @@ module.exports = function createFlexApi(deps) {
         if (was === now) return;
         const rule = after || before;
         const reg = registry.name || registry.key;
-        logTableChange({ clientId: req.user.clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${reg} · ${labelOf(rule.col)}`, action: 'update', fieldKey: 'main.regColorRegla', oldValue: was, newValue: now, changedBy: changedByLabel(req), colKey: rule.col });
+        logTableChange({ registryKey: registry.key, clientId: req.user.clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: `${reg} · ${labelOf(rule.col)}`, action: 'update', fieldKey: 'main.regColorRegla', oldValue: was, newValue: now, changedBy: changedByLabel(req), colKey: rule.col });
         notifyButtonAction(req, REG_TABLE, 'colorAll', reg);
     }
     // la regla del :id si quien llama la puede tocar; si no, ya respondió y devuelve null
@@ -1448,7 +1448,7 @@ module.exports = function createFlexApi(deps) {
                 const list = (rules) => rules.map((r, i) => `${i + 1}) ${RegRules.describe(r, labelOf, lang)}`).join(' | ').slice(0, 900);
                 const byId = new Map(current.map((r) => [r.id, r]));
                 const reg = registry.name || registry.key;
-                logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: reg, action: 'update', fieldKey: 'main.regColorReglaOrden', oldValue: list(current), newValue: list(ids.map((id) => byId.get(id))), changedBy: changedByLabel(req) });
+                logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: reg, action: 'update', fieldKey: 'main.regColorReglaOrden', oldValue: list(current), newValue: list(ids.map((id) => byId.get(id))), changedBy: changedByLabel(req) });
                 notifyButtonAction(req, REG_TABLE, 'colorAll', reg);
             }
         }

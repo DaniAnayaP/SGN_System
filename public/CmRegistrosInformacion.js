@@ -168,6 +168,7 @@ function renderManage() {
     if (reg.canShare) make('bx-grid-alt', 'main.mxOpenBtn', () => { location.href = `CmMatrizAccesos.html?kind=registry&ref=${encodeURIComponent(reg.key)}`; }, 'mxOpenBtn', 'main.mxOpenShort'); // «Matriz de accesos» (pieza c): quién lo tiene y desde cuándo; mismo criterio que «Compartir» (quien lo creó o la administración)
     const lockMgr = !!reg.manageLocked; // este Específico no es mío ni soy administrador
     if (canManage && reg.custom) make('bx-edit', 'main.regRename', () => openRenameRegistry(reg), 'regInfo_btnRename', 'main.regRenameShort', lockMgr);
+    if (reg.custom && window.RegCambiarArea && (reg.canChangeArea || reg.areaLocked)) make('bx-shuffle', 'main.regAreaBtn', () => openChangeAreaRegistry(reg), 'regAreaBtn', 'main.regAreaBtnShort', !reg.canChangeArea); // «Cambiar de área» (pieza d1): solo quien lo creó y los administradores; con candado para quien tiene el botón del árbol pero no lo creó
     if (canManage && reg.custom && reg.kind !== 'tabla' && !reg.lastLoad && !reg.obsolete) make('bx-table', 'main.regToTabla', () => openConvertRegistry(reg), 'regInfo_btnToTabla', 'main.regToTablaShort', lockMgr); // solo mientras no tenga cargas
     if (canManage && reg.kind !== 'tabla' && !reg.obsolete && reg.periods && reg.periods.length) make('bx-transfer', 'main.regMigrate', () => openMigrateRegistry(reg), 'regMigrateBtn', 'main.regMigrateShort', lockMgr); // pasar a tabla única (Daniel, 2026-11-27)
     if (st.canObsolete) make(reg.obsolete ? 'bx-archive-out' : 'bx-archive-in', reg.obsolete ? 'main.regRestoreObsolete' : 'main.regMakeObsolete', () => toggleObsolete(reg), reg.obsolete ? 'regInfo_btnRestoreObsolete' : 'regInfo_btnMakeObsolete', reg.obsolete ? 'main.regRestoreObsoleteShort' : 'main.regMakeObsoleteShort', lockMgr);
@@ -263,6 +264,15 @@ function openShareRegistry(reg) {
         registry: reg,
         modal: (html, onReady) => openModal(html, 'regShareDialog', onReady),
         onSaved: async () => { try { await loadRegistries(); renderManage(); } catch (err) { console.error('Registros: no se pudo refrescar la lista', err); } },
+    });
+}
+// «Cambiar de área» (RegCambiarArea.js): al guardar la pantalla se abre otra vez en este registro (cambian la etiqueta, la barra y quién lo ve)
+function openChangeAreaRegistry(reg) {
+    if (!window.RegCambiarArea) return;
+    window.RegCambiarArea.open({
+        registry: reg,
+        modal: (html, onReady) => openModal(html, 'regAreaDialog', onReady),
+        onSaved: (saved) => { sessionStorage.setItem('regCurrent', (saved && saved.key) || reg.key); location.href = `CmRegistrosInformacion.html?registry=${encodeURIComponent((saved && saved.key) || reg.key)}`; },
     });
 }
 function openRenameRegistry(reg) {

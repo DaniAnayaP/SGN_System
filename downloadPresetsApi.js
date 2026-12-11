@@ -139,14 +139,14 @@ module.exports = function createDownloadPresetsApi(deps) {
         const before = db.getRegistryPreset(clientId, isTestAccount, registry.key);
         if (req.method === 'DELETE') {
             db.setRegistryPreset(clientId, isTestAccount, registry.key, null);
-            if (before) logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regPersonalizacionDescarga', oldValue: 'personalizada', newValue: 'de siempre', changedBy: changedByLabel(req) });
+            if (before) logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regPersonalizacionDescarga', oldValue: 'personalizada', newValue: 'de siempre', changedBy: changedByLabel(req) });
             return res.json({ preset: null });
         }
         const body = req.body && typeof req.body === 'object' ? req.body : {};
         if (!body.preset || typeof body.preset !== 'object') return fail(res, 400, 'PRESET_INVALID');
         const clean = presets.cleanPreset(body.preset);
         db.setRegistryPreset(clientId, isTestAccount, registry.key, clean, changedByLabel(req));
-        logTableChange({ clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regPersonalizacionDescarga', oldValue: before ? 'personalizada' : 'de siempre', newValue: 'personalizada', changedBy: changedByLabel(req) });
+        logTableChange({ registryKey: registry.key, clientId, tableKey: REG_TABLE, recordId: 0, recordLabel: registry.name || registry.key, action: 'update', fieldKey: 'main.regPersonalizacionDescarga', oldValue: before ? 'personalizada' : 'de siempre', newValue: 'personalizada', changedBy: changedByLabel(req) });
         return res.json({ preset: clean });
     }
 
