@@ -94,8 +94,30 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         CREATE INDEX IF NOT EXISTS idx_ec_appt_customer ON ec_appointments(customer_id);
     `);
 
+    // Sucursal y moneda de la cita (Daniel, 2026-12-11). Se guardan como foto del momento, igual que el nombre y el precio del servicio: si luego la sucursal cambia de nombre o el plan cambia de moneda, la cita no cambia.
+    // Las citas anteriores quedan sin sucursal y en pesos (así se mostraban hasta hoy).
+    const apptCols = db.prepare('PRAGMA table_info(ec_appointments)').all().map((c) => c.name);
+    if (!apptCols.includes('site_id')) db.exec('ALTER TABLE ec_appointments ADD COLUMN site_id INTEGER');
+    if (!apptCols.includes('site_name')) db.exec("ALTER TABLE ec_appointments ADD COLUMN site_name TEXT NOT NULL DEFAULT ''");
+    if (!apptCols.includes('currency')) db.exec("ALTER TABLE ec_appointments ADD COLUMN currency TEXT NOT NULL DEFAULT 'MXN'");
+
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const zoneOf = (clientId) => { const c = getClientById(clientId); return ec.safeZone((c && c.time_zone) || ec.DEFAULT_TIME_ZONE); };
+
+    // ---- moneda y sucursales ----
+    // La moneda es la del plan que tiene contratado el negocio (clients.plan guarda el NOMBRE del plan, como en el resto del sistema). Sin plan o con una moneda rara: pesos.
+    function currencyOf(clientId) {
+        const c = getClientById(clientId);
+        if (!c || !c.plan) return ec.DEFAULT_CURRENCY;
+        const row = db.prepare('SELECT currency FROM plans WHERE name = ?').get(c.plan);
+        return ec.safeCurrency(row && row.currency);
+    }
+    // Las sucursales son los sitios ACTIVOS del negocio (client_sites; los de la cuenta de capacitación no cuentan). Se nombran por su sucursal y, si no tiene nombre, por su código.
+    function listBranches(clientId) {
+        return db.prepare("SELECT id, code, sucursal FROM client_sites WHERE client_id = ? AND is_test_data = 0 AND status = 'active'").all(clientId)
+            .map((r) => ({ id: r.id, name: String(r.sucursal || '').trim() || r.code }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'es') || a.id - b.id);
+    }
 
     // ---- ajustes del negocio ----
     function mapSettings(r) {
@@ -214,6 +236,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         return {
             id: r.id, clientId: r.client_id, customerId: r.customer_id, serviceId: r.service_id, staffId: r.staff_id, status: r.status, startsAt: r.starts_at, endsAt: r.ends_at,
             date: s.date, time: s.time, endTime: e.time, serviceName: r.service_name, price: r.service_price, durationMin: r.duration_min, staffName: r.staff_name,
+            siteId: r.site_id || null, siteName: r.site_name || '', currency: ec.safeCurrency(r.currency),
             customerName: r.customer_name, customerPhone: r.customer_phone, cancelledBy: r.cancelled_by, createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
         };
     }
@@ -241,8 +264,14 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         return { slots, service, staff, tz, settings };
     }
     // Pedir una cita. Todo en una transacción (la base atiende de uno en uno): se vuelve a revisar que la hora siga libre.
-    const book = db.transaction((clientId, customer, { serviceId, staffId, date, time, nowMs = Date.now() }) => {
+    // Sucursal: con 2 o más sucursales activas hay que escoger una; con una sola (o ninguna) no se pregunta y la cita queda sin sucursal. Una sucursal que no sea de este negocio, que esté inactiva o que no exista se rechaza igual: SITE.
+    // El horario y el equipo son del negocio entero (no de cada sucursal): quien atiende no puede estar en dos lugares a la vez, así que la hora que ocupa queda ocupada en todas.
+    const book = db.transaction((clientId, customer, { serviceId, staffId, siteId, date, time, nowMs = Date.now() }) => {
         if (!ec.validTime(time)) return { error: 'SLOT_TAKEN' };
+        const branches = listBranches(clientId);
+        let branch = null;
+        if (siteId) { branch = branches.find((b) => b.id === Number(siteId)) || null; if (!branch) return { error: 'SITE' }; }
+        else if (branches.length >= 2) return { error: 'SITE' };
         const active = db.prepare(`SELECT COUNT(*) AS n FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status IN ('pending','confirmed') AND starts_at > ?`).get(clientId, customer.id, ec.isoFromMs(nowMs)).n;
         if (active >= ec.MAX_ACTIVE_APPOINTMENTS) return { error: 'LIMIT' };
         const found = slotsFor(clientId, { serviceId, staffId, date, nowMs });
@@ -253,8 +282,8 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         const clash = db.prepare(`SELECT 1 FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND status IN ('pending','confirmed') AND starts_at < ? AND ends_at > ?`).get(clientId, customer.id, endsAt, startsAt);
         if (clash) return { error: 'CUSTOMER_BUSY' };
         const member = found.staff.find((s) => s.id === slot.staffId);
-        const id = db.prepare(`INSERT INTO ec_appointments (client_id, customer_id, service_id, staff_id, starts_at, ends_at, status, service_name, service_price, duration_min, staff_name, customer_name, customer_phone)
-            VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?)`).run(clientId, customer.id, found.service.id, member.id, startsAt, endsAt, found.service.name, found.service.price, found.service.durationMin, member.name, customer.name, customer.phone).lastInsertRowid;
+        const id = db.prepare(`INSERT INTO ec_appointments (client_id, customer_id, service_id, staff_id, starts_at, ends_at, status, service_name, service_price, duration_min, staff_name, customer_name, customer_phone, site_id, site_name, currency)
+            VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(clientId, customer.id, found.service.id, member.id, startsAt, endsAt, found.service.name, found.service.price, found.service.durationMin, member.name, customer.name, customer.phone, branch ? branch.id : null, branch ? branch.name : '', currencyOf(clientId)).lastInsertRowid;
         return { appointment: getAppointment(clientId, id) };
     });
     // Las citas de un cliente final: próximas (por confirmar o confirmadas que aún no pasan) y las anteriores (últimas 20)
@@ -299,7 +328,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
 
     purgeExpiredSessions();
     return {
-        getSettings, getSettingsByToken, ensureSettings, saveSchedule, saveGiro, regenerateToken, zoneOf,
+        getSettings, getSettingsByToken, ensureSettings, saveSchedule, saveGiro, regenerateToken, zoneOf, currencyOf, listBranches,
         listServices, getService, createService, updateService, deleteService, listStaff, getStaff, createStaff, updateStaff, deleteStaff,
         getCustomer, findCustomerByPhone, createCustomer, registerFailedLogin, resetFailedLogin, isLocked, updateCustomerPin, createSession, getSessionCustomer, deleteSession, purgeExpiredSessions,
         getAppointment, slotsFor, book, listCustomerAppointments, listAppointments, setAppointmentStatus, deleteCustomer, counts,

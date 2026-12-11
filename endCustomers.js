@@ -68,6 +68,10 @@ const fromMinutes = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:$
 
 // Zona horaria del negocio (IANA). Una zona que el servidor no conoce cae a México centro, la de siempre.
 const DEFAULT_TIME_ZONE = 'America/Mexico_City';
+// La moneda de lo que se cobra en el negocio es la de su plan (Planes solo permite estas dos; sin plan o con otra cosa, pesos como siempre).
+const CURRENCIES = ['MXN', 'USD'];
+const DEFAULT_CURRENCY = 'MXN';
+const safeCurrency = (value) => (CURRENCIES.includes(value) ? value : DEFAULT_CURRENCY);
 function safeZone(tz) {
     try { new Intl.DateTimeFormat('en-US', { timeZone: tz }); return tz; } catch { return DEFAULT_TIME_ZONE; }
 }
@@ -166,6 +170,6 @@ module.exports = {
     NAME_MAX, SERVICE_NAME_MAX, MAX_SERVICES, MAX_STAFF, APPT_STATUSES, ACTIVE_STATUSES,
     newToken, isToken, newSessionToken, hashSessionToken,
     cleanPhone, validPhone, validPin, cleanName, showPhone, cleanLabel, cleanDuration, cleanPrice,
-    isValidDate, validTime, weekdayOfDate, addDays, toMinutes, fromMinutes, DEFAULT_TIME_ZONE, safeZone, localToUtcMs, utcMsToLocal, isoFromMs, msFromIso,
+    isValidDate, validTime, weekdayOfDate, addDays, toMinutes, fromMinutes, DEFAULT_TIME_ZONE, safeZone, CURRENCIES, DEFAULT_CURRENCY, safeCurrency, localToUtcMs, utcMsToLocal, isoFromMs, msFromIso,
     defaultSchedule, normalizeSchedule, parseSchedule, bookableDates, freeSlots,
 };

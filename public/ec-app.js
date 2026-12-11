@@ -21,19 +21,19 @@ const D = {
         btnRegister: 'Crear mi cuenta', btnLogin: 'Entrar', sessionEnded: 'Tu sesión terminó. Entra otra vez.',
         hello: 'Hola, {name}', nextAppt: 'Tu próxima cita', noNext: 'No tienes citas próximas.', servicesTitle: 'Servicios', hoursTitle: 'Horario', closed: 'Cerrado', minutes: '{n} min',
         installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar', installGeneric: 'En el menú de tu navegador elige «Instalar app» o «Agregar a pantalla de inicio».',
-        apptsTitle: 'Mis citas', upcoming: 'Próximas', past: 'Anteriores', noUpcoming: 'No tienes citas próximas.', noPast: 'Aún no tienes citas anteriores.', withStaff: 'con {staff}', cancelBtn: 'Cancelar cita',
+        apptsTitle: 'Mis citas', upcoming: 'Próximas', past: 'Anteriores', noUpcoming: 'No tienes citas próximas.', noPast: 'Aún no tienes citas anteriores.', withStaff: 'con {staff}', atSite: 'en {site}', cancelBtn: 'Cancelar cita',
         cancelAsk: '¿Cancelar tu cita del {when}?', cancelYes: 'Sí, cancelar', cancelNo: 'No, conservarla', cancelledToast: 'Tu cita se canceló.',
         st_pending: 'Por confirmar', st_confirmed: 'Confirmada', st_cancelled: 'Cancelada', st_done: 'Realizada',
-        pickService: 'Elige el servicio', pickStaff: 'Elige a tu {staffL}', pickWhen: 'Elige día y hora', review: 'Revisa y confirma', today: 'Hoy',
+        pickSite: 'Elige la sucursal', pickService: 'Elige el servicio', pickStaff: 'Elige a tu {staffL}', pickWhen: 'Elige día y hora', review: 'Revisa y confirma', today: 'Hoy',
         noHours: 'No hay horas libres ese día. Prueba con otro.', pickDayFirst: 'Elige un día para ver las horas libres.', loadingHours: 'Buscando horas libres…',
-        sService: 'Servicio', sStaff: 'Atiende', sDay: 'Día', sHour: 'Hora', sPrice: 'Precio', confirmBook: 'Confirmar y agendar', booked: 'Tu cita quedó agendada. El negocio la confirmará.',
+        sSite: 'Sucursal', sService: 'Servicio', sStaff: 'Atiende', sDay: 'Día', sHour: 'Hora', sPrice: 'Precio', confirmBook: 'Confirmar y agendar', booked: 'Tu cita quedó agendada. El negocio la confirmará.',
         noServices: 'Este negocio aún no tiene servicios disponibles. Intenta más tarde.', noStaff: 'Este negocio aún no tiene quién atienda. Intenta más tarde.', noDays: 'No hay días disponibles por ahora.',
         accountTitle: 'Mi cuenta', aName: 'Nombre', aPhone: 'Celular', lang: 'Idioma', theme: 'Apariencia', themeAuto: 'Automático', themeLight: 'Claro', themeDark: 'Oscuro', logout: 'Cerrar sesión', loggedOut: 'Saliste de tu cuenta.',
         deleteAcct: 'Borrar mi cuenta y mis datos', deleteAsk: 'Se cancelarán tus citas próximas y se borrarán tu nombre y tu celular de este negocio. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta y tus datos se borraron.',
         e_NAME: 'Escribe tu nombre.', e_PHONE: 'Escribe tu celular completo, solo números (de 8 a 15 dígitos).', e_PIN: 'El PIN debe ser de 4 a 6 números.', e_PHONE_TAKEN: 'Ese celular ya tiene cuenta. Entra con tu PIN.',
         e_BAD_CREDENTIALS: 'Celular o PIN incorrectos.', e_BAD_LEFT: 'Celular o PIN incorrectos. Te quedan {n} intentos.', e_LOCKED: 'Demasiados intentos. Vuelve a intentar en {n} min.', e_UNAUTHENTICATED: 'Tu sesión terminó. Entra otra vez.',
         e_SLOT_TAKEN: 'Esa hora ya se ocupó. Elige otra.', e_LIMIT: 'Ya tienes el máximo de citas pendientes. Cancela una o espera a que pase.', e_CUSTOMER_BUSY: 'Ya tienes una cita a esa hora.',
-        e_SERVICE: 'Ese servicio ya no está disponible.', e_STAFF: 'Esa persona ya no está disponible.', e_DATE: 'Ese día no está disponible.', e_NO_STAFF: 'No hay quién atienda ese día. Elige otro.',
+        e_SITE: 'Esa sucursal ya no está disponible. Elige otra.', e_SERVICE: 'Ese servicio ya no está disponible.', e_STAFF: 'Esa persona ya no está disponible.', e_DATE: 'Ese día no está disponible.', e_NO_STAFF: 'No hay quién atienda ese día. Elige otro.',
         e_NOT_FOUND: 'Eso ya no existe.', e_NOT_CANCELLABLE: 'Esta cita ya no se puede cancelar.', e_RATE_LIMIT: 'Muchas solicitudes. Espera un momento e intenta de nuevo.', e_ERROR: 'Algo salió mal. Intenta de nuevo.',
         days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     },
@@ -45,19 +45,19 @@ const D = {
         btnRegister: 'Create my account', btnLogin: 'Log in', sessionEnded: 'Your session ended. Please log in again.',
         hello: 'Hi, {name}', nextAppt: 'Your next appointment', noNext: 'You have no upcoming appointments.', servicesTitle: 'Services', hoursTitle: 'Opening hours', closed: 'Closed', minutes: '{n} min',
         installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install', installGeneric: 'In your browser menu choose “Install app” or “Add to Home Screen”.',
-        apptsTitle: 'My bookings', upcoming: 'Upcoming', past: 'Past', noUpcoming: 'You have no upcoming appointments.', noPast: 'You have no past appointments yet.', withStaff: 'with {staff}', cancelBtn: 'Cancel appointment',
+        apptsTitle: 'My bookings', upcoming: 'Upcoming', past: 'Past', noUpcoming: 'You have no upcoming appointments.', noPast: 'You have no past appointments yet.', withStaff: 'with {staff}', atSite: 'at {site}', cancelBtn: 'Cancel appointment',
         cancelAsk: 'Cancel your appointment on {when}?', cancelYes: 'Yes, cancel', cancelNo: 'No, keep it', cancelledToast: 'Your appointment was cancelled.',
         st_pending: 'To confirm', st_confirmed: 'Confirmed', st_cancelled: 'Cancelled', st_done: 'Done',
-        pickService: 'Choose the service', pickStaff: 'Pick your {staffL}', pickWhen: 'Choose day and time', review: 'Review and confirm', today: 'Today',
+        pickSite: 'Choose the branch', pickService: 'Choose the service', pickStaff: 'Pick your {staffL}', pickWhen: 'Choose day and time', review: 'Review and confirm', today: 'Today',
         noHours: 'No free times that day. Try another one.', pickDayFirst: 'Pick a day to see the free times.', loadingHours: 'Looking for free times…',
-        sService: 'Service', sStaff: 'With', sDay: 'Day', sHour: 'Time', sPrice: 'Price', confirmBook: 'Confirm and book', booked: 'Your appointment is booked. The business will confirm it.',
+        sSite: 'Branch', sService: 'Service', sStaff: 'With', sDay: 'Day', sHour: 'Time', sPrice: 'Price', confirmBook: 'Confirm and book', booked: 'Your appointment is booked. The business will confirm it.',
         noServices: 'This business has no services available yet. Please try later.', noStaff: 'This business has nobody to attend yet. Please try later.', noDays: 'There are no days available right now.',
         accountTitle: 'My account', aName: 'Name', aPhone: 'Mobile number', lang: 'Language', theme: 'Appearance', themeAuto: 'Automatic', themeLight: 'Light', themeDark: 'Dark', logout: 'Log out', loggedOut: 'You logged out.',
         deleteAcct: 'Delete my account and data', deleteAsk: 'Your upcoming appointments will be cancelled and your name and mobile number will be erased from this business. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account and data were deleted.',
         e_NAME: 'Enter your name.', e_PHONE: 'Enter your full mobile number, digits only (8 to 15 digits).', e_PIN: 'The PIN must be 4 to 6 digits.', e_PHONE_TAKEN: 'That number already has an account. Log in with your PIN.',
         e_BAD_CREDENTIALS: 'Wrong mobile number or PIN.', e_BAD_LEFT: 'Wrong mobile number or PIN. {n} attempts left.', e_LOCKED: 'Too many attempts. Try again in {n} min.', e_UNAUTHENTICATED: 'Your session ended. Please log in again.',
         e_SLOT_TAKEN: 'That time was just taken. Pick another.', e_LIMIT: 'You already have the maximum of pending appointments. Cancel one or wait for it to pass.', e_CUSTOMER_BUSY: 'You already have an appointment at that time.',
-        e_SERVICE: 'That service is no longer available.', e_STAFF: 'That person is no longer available.', e_DATE: 'That day is not available.', e_NO_STAFF: 'Nobody is available that day. Pick another.',
+        e_SITE: 'That branch is no longer available. Pick another.', e_SERVICE: 'That service is no longer available.', e_STAFF: 'That person is no longer available.', e_DATE: 'That day is not available.', e_NO_STAFF: 'Nobody is available that day. Pick another.',
         e_NOT_FOUND: 'That no longer exists.', e_NOT_CANCELLABLE: 'This appointment can no longer be cancelled.', e_RATE_LIMIT: 'Too many requests. Wait a moment and try again.', e_ERROR: 'Something went wrong. Please try again.',
         days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     },
@@ -95,7 +95,11 @@ const fmtTime = (time) => {
     if (lang !== 'en') return `${m[1]}:${m[2]}`;
     const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
 };
-const fmtPrice = (price) => `$${Number(price || 0).toLocaleString(locale(), { minimumFractionDigits: Number(price) % 1 ? 2 : 0, maximumFractionDigits: 2 })}`;
+// La moneda es la del plan del negocio (viene en info); cada cita trae la suya, la del momento en que se agendó.
+const fmtPrice = (price, currency) => {
+    const code = currency || (S.info && S.info.currency) || 'MXN';
+    try { return new Intl.NumberFormat(locale(), { style: 'currency', currency: code, minimumFractionDigits: Number(price) % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(Number(price || 0)); } catch { return `$${Number(price || 0)}`; }
+};
 const whenText = (a) => `${fmtDate(a.date)} · ${fmtTime(a.time)}`;
 
 // ---------- estado ----------
@@ -162,7 +166,8 @@ const header = () => `<header class="ec-top">${CFG.logoUrl ? `<img class="ec-log
 const statusChip = (s) => `<span class="ec-status ${esc(s)}">${esc(T(`st_${s}`))}</span>`;
 function apptCard(a, withCancel) {
     return `<article class="ec-appt"><div class="ec-appt-top"><div><div class="ec-appt-when">${esc(fmtDate(a.date))}</div><div class="ec-appt-when">${esc(fmtTime(a.time))}</div></div>${statusChip(a.status)}</div>
-        <div class="ec-appt-what">${esc(a.serviceName)} · ${esc(fmtPrice(a.price))}${a.staffName ? ` · ${esc(T('withStaff', { staff: a.staffName }))}` : ''}</div>
+        <div class="ec-appt-what">${esc(a.serviceName)} · ${esc(fmtPrice(a.price, a.currency))}${a.staffName ? ` · ${esc(T('withStaff', { staff: a.staffName }))}` : ''}</div>
+        ${a.siteName ? `<div class="ec-appt-what">${esc(T('atSite', { site: a.siteName }))}</div>` : ''}
         ${withCancel && a.cancellable ? `<div class="ec-appt-actions"><button type="button" class="ec-btn ghost small" data-act="cancel-ask" data-id="${a.id}">${esc(T('cancelBtn'))}</button></div>` : ''}</article>`;
 }
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
@@ -221,17 +226,22 @@ function accountView() {
 // ---- agendar ----
 const bookingServices = () => S.info.services;
 const bookingStaff = () => S.info.staff;
+// Con 2 o más sucursales activas el negocio manda su lista (info.branches) y se escoge la sucursal primero; si no, no se pregunta nada.
+const needSite = () => !!(S.info && S.info.branches && S.info.branches.length >= 2);
+const firstStep = () => (needSite() ? 0 : 1);
 function bookStart() {
-    S.booking = { step: 1, service: null, staff: 0, staffName: '', date: '', time: '', slots: null, loadingSlots: false, error: '' };
+    S.booking = { step: firstStep(), site: 0, siteName: '', service: null, staff: 0, staffName: '', date: '', time: '', slots: null, loadingSlots: false, error: '' };
     S.tab = 'appts';
     render();
 }
-const stepIndicator = (n) => `<div class="ec-steps" aria-hidden="true">${[1, 2, 3, 4].map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
+const stepIndicator = (n) => `<div class="ec-steps" aria-hidden="true">${(needSite() ? [0, 1, 2, 3, 4] : [1, 2, 3, 4]).map((i) => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`;
 function bookingView() {
+    if (S.booking.step === 0 && !needSite()) S.booking.step = 1;
     const b = S.booking; const v = vocab(); const staffL = String(v.staff || '').toLowerCase();
     let body = '';
     if (!S.info.services.length) body = `<p class="ec-empty">${esc(T('noServices'))}</p>`;
     else if (!S.info.staff.length) body = `<p class="ec-empty">${esc(T('noStaff'))}</p>`;
+    else if (b.step === 0) body = `<h2>${esc(T('pickSite'))}</h2><div class="ec-opts">${S.info.branches.map((s) => `<button type="button" class="ec-opt" data-act="pick-site" data-id="${s.id}" aria-pressed="${b.site === s.id}"><span>${esc(s.name)}</span></button>`).join('')}</div>`;
     else if (b.step === 1) body = `<h2>${esc(T('pickService'))}</h2><div class="ec-opts">${S.info.services.map((s) => `<button type="button" class="ec-opt" data-act="pick-service" data-id="${s.id}" aria-pressed="${b.service && b.service.id === s.id}"><span>${esc(s.name)}<small>${esc(T('minutes', { n: s.durationMin }))}</small></span><b>${esc(fmtPrice(s.price))}</b></button>`).join('')}</div>`;
     else if (b.step === 2) body = `<h2>${esc(T('pickStaff', { staffL }))}</h2><div class="ec-opts"><button type="button" class="ec-opt" data-act="pick-staff" data-id="0" aria-pressed="${b.staff === 0}"><span>${esc(v.anyStaff || '')}</span></button>${S.info.staff.map((m) => `<button type="button" class="ec-opt" data-act="pick-staff" data-id="${m.id}" aria-pressed="${b.staff === m.id}"><span>${esc(m.name)}</span></button>`).join('')}</div>`;
     else if (b.step === 3) {
@@ -239,12 +249,12 @@ function bookingView() {
         body = `<h2>${esc(T('pickWhen'))}</h2>${dates.length ? `<div class="ec-chips" role="group">${dates.map((d) => { const o = dateObj(d); return `<button type="button" class="ec-chip" data-act="pick-date" data-date="${d}" aria-pressed="${b.date === d}"><small>${esc(d === S.info.today ? T('today') : o.toLocaleDateString(locale(), { weekday: 'short', timeZone: 'UTC' }))}</small><b>${o.getUTCDate()}</b><small>${esc(o.toLocaleDateString(locale(), { month: 'short', timeZone: 'UTC' }))}</small></button>`; }).join('')}</div>` : `<p class="ec-empty">${esc(T('noDays'))}</p>`}
             ${!b.date ? `<p class="ec-muted">${esc(T('pickDayFirst'))}</p>` : b.loadingSlots ? `<p class="ec-muted">${esc(T('loadingHours'))}</p>` : (b.slots && b.slots.length) ? `<div class="ec-hours">${b.slots.map((s) => `<button type="button" class="ec-chip" data-act="pick-time" data-time="${s}" aria-pressed="${b.time === s}">${esc(fmtTime(s))}</button>`).join('')}</div>` : `<p class="ec-empty">${esc(T('noHours'))}</p>`}`;
     } else body = `<h2>${esc(T('review'))}</h2><div class="ec-card"><div class="ec-sum">
-        <div><span>${esc(T('sService'))}</span><b>${esc(b.service.name)}</b></div><div><span>${esc(T('sStaff'))}</span><b>${esc(b.staff ? b.staffName : (v.anyStaff || ''))}</b></div>
+        ${b.site ? `<div><span>${esc(T('sSite'))}</span><b>${esc(b.siteName)}</b></div>` : ''}<div><span>${esc(T('sService'))}</span><b>${esc(b.service.name)}</b></div><div><span>${esc(T('sStaff'))}</span><b>${esc(b.staff ? b.staffName : (v.anyStaff || ''))}</b></div>
         <div><span>${esc(T('sDay'))}</span><b>${esc(fmtDate(b.date))}</b></div><div><span>${esc(T('sHour'))}</span><b>${esc(fmtTime(b.time))}</b></div><div><span>${esc(T('sPrice'))}</span><b>${esc(fmtPrice(b.service.price))}</b></div></div></div>`;
-    const canNext = (b.step === 1 && b.service) || b.step === 2 || (b.step === 3 && b.date && b.time);
+    const canNext = (b.step === 0 && b.site) || (b.step === 1 && b.service) || b.step === 2 || (b.step === 3 && b.date && b.time);
     const usable = S.info.services.length && S.info.staff.length;
     return `<main class="ec-main"><div class="ec-card-title"><h1>${esc(v.book || '')}</h1><button type="button" class="ec-btn ghost small" data-act="book-cancel">${esc(T('close'))}</button></div>${stepIndicator(b.step)}${b.error ? `<p class="ec-err" role="alert">${esc(b.error)}</p>` : ''}${body}
-        ${usable ? `<div class="ec-actions">${b.step > 1 ? `<button type="button" class="ec-btn ghost" data-act="book-back">${esc(T('back'))}</button>` : ''}${b.step < 4 ? `<button type="button" class="ec-btn" data-act="book-next" ${canNext ? '' : 'disabled'}>${esc(T('next'))}</button>` : `<button type="button" class="ec-btn" data-act="book-confirm" id="ec-book-go">${esc(T('confirmBook'))}</button>`}</div>` : ''}</main>`;
+        ${usable ? `<div class="ec-actions">${b.step > firstStep() ? `<button type="button" class="ec-btn ghost" data-act="book-back">${esc(T('back'))}</button>` : ''}${b.step < 4 ? `<button type="button" class="ec-btn" data-act="book-next" ${canNext ? '' : 'disabled'}>${esc(T('next'))}</button>` : `<button type="button" class="ec-btn" data-act="book-confirm" id="ec-book-go">${esc(T('confirmBook'))}</button>`}</div>` : ''}</main>`;
 }
 function modalView() {
     const m = S.modal;
@@ -299,13 +309,15 @@ async function loadSlots() {
 async function bookConfirm() {
     const b = S.booking; const go = document.getElementById('ec-book-go'); if (go) go.disabled = true;
     try {
-        await api('POST', '/appointments', { serviceId: b.service.id, staffId: b.staff, date: b.date, time: b.time });
+        await api('POST', '/appointments', { serviceId: b.service.id, staffId: b.staff, date: b.date, time: b.time, ...(b.site ? { siteId: b.site } : {}) });
         S.booking = null; S.tab = 'appts';
         toast(T('booked'));
         await loadMe(true); render();
     } catch (e) {
         if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded'));
         b.error = errText(e);
+        // la sucursal ya no está (la quitaron mientras se agendaba): se vuelve a leer la lista y, si aún hay de dónde escoger, se escoge otra
+        if (e.code === 'SITE') { await loadInfo(); b.site = 0; b.siteName = ''; b.step = firstStep() === 0 ? 0 : 3; render(); return; }
         if (e.code === 'SLOT_TAKEN' || e.code === 'CUSTOMER_BUSY') { b.step = 3; await loadSlots(); return; }
         if (e.code === 'LIMIT') { S.booking = null; S.tab = 'appts'; toast(errText(e)); render(); return; }
         render();
@@ -337,11 +349,12 @@ root.addEventListener('click', async (event) => {
         case 'tab': S.tab = el.dataset.tab; S.booking = null; render(); if (S.tab !== 'account') loadMe(true); break;
         case 'book-start': bookStart(); break;
         case 'book-cancel': S.booking = null; render(); break;
+        case 'pick-site': { const br = (S.info.branches || []).find((x) => x.id === Number(el.dataset.id)); b.site = br ? br.id : 0; b.siteName = br ? br.name : ''; b.step = 1; b.error = ''; render(); break; }
         case 'pick-service': b.service = S.info.services.find((s) => s.id === Number(el.dataset.id)) || null; b.date = ''; b.time = ''; b.slots = null; render(); break;
         case 'pick-staff': { b.staff = Number(el.dataset.id); const m = S.info.staff.find((x) => x.id === b.staff); b.staffName = m ? m.name : ''; b.date = ''; b.time = ''; b.slots = null; b.step = 3; b.error = ''; render(); break; }
         case 'pick-date': b.date = el.dataset.date; b.error = ''; await loadSlots(); break;
         case 'pick-time': b.time = el.dataset.time; render(); break;
-        case 'book-next': if (b.step === 1 && b.service) { b.step = S.info.staff.length === 1 ? 3 : 2; if (b.step === 3) { b.staff = S.info.staff[0].id; b.staffName = S.info.staff[0].name; } } else if (b.step === 2) b.step = 3; else if (b.step === 3 && b.date && b.time) b.step = 4; b.error = ''; render(); break;
+        case 'book-next': if (b.step === 0 && b.site) b.step = 1; else if (b.step === 1 && b.service) { b.step = S.info.staff.length === 1 ? 3 : 2; if (b.step === 3) { b.staff = S.info.staff[0].id; b.staffName = S.info.staff[0].name; } } else if (b.step === 2) b.step = 3; else if (b.step === 3 && b.date && b.time) b.step = 4; b.error = ''; render(); break;
         case 'book-back': b.step = b.step === 3 && S.info.staff.length === 1 ? 1 : b.step - 1; b.error = ''; render(); break;
         case 'book-confirm': await bookConfirm(); break;
         case 'cancel-ask': { const a = ((S.me && S.me.upcoming) || []).find((x) => String(x.id) === el.dataset.id); S.modal = { type: 'cancel', id: el.dataset.id, when: a ? whenText(a) : '' }; render(); break; }

@@ -92,8 +92,8 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     const mapStaff = (req, s) => ({ id: s.id, name: s.name, active: s.active, createdBy: s.createdBy, ...ci(req, 'servicios', s.createdAt) });
     const rawCreated = (a) => a.createdAt;
     const mapAppt = (req, a) => ({
-        id: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, price: a.price, durationMin: a.durationMin, staffName: a.staffName,
-        customerName: a.customerName, customerPhone: a.customerPhone ? ec.showPhone(a.customerPhone) : '', startsAt: a.startsAt, cancelledBy: a.cancelledBy, updatedBy: a.updatedBy,
+        id: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, price: a.price, currency: a.currency, durationMin: a.durationMin, staffName: a.staffName,
+        siteId: a.siteId, siteName: a.siteName, customerName: a.customerName, customerPhone: a.customerPhone ? ec.showPhone(a.customerPhone) : '', startsAt: a.startsAt, cancelledBy: a.cancelledBy, updatedBy: a.updatedBy,
         ...ci(req, 'citas', rawCreated(a)),
     });
 
@@ -105,7 +105,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         const settings = store.ensureSettings(clientId);
         res.set('Cache-Control', 'no-store');
         res.json({
-            abilities: ab, clientId, giro: settings.giro, vocab: ec.giroOf(settings.giro).vocab, timeZone: store.zoneOf(clientId), schedule: settings.schedule, slotMinutes: ec.SLOT_MINUTES,
+            abilities: ab, clientId, giro: settings.giro, vocab: ec.giroOf(settings.giro).vocab, timeZone: store.zoneOf(clientId), currency: store.currencyOf(clientId), schedule: settings.schedule, slotMinutes: ec.SLOT_MINUTES,
             services: store.listServices(clientId).map((s) => mapService(req, s)), staff: store.listStaff(clientId).map((s) => mapStaff(req, s)),
             limits: { services: ec.MAX_SERVICES, staff: ec.MAX_STAFF, name: ec.SERVICE_NAME_MAX },
         });
@@ -232,7 +232,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         if (!ab) return;
         res.set('Cache-Control', 'no-store');
         const list = store.listAppointments(req.user.clientId, { from: String(req.query.from || ''), to: String(req.query.to || '') });
-        res.json({ abilities: ab, timeZone: store.zoneOf(req.user.clientId), appointments: list.map((a) => mapAppt(req, a)) });
+        res.json({ abilities: ab, timeZone: store.zoneOf(req.user.clientId), currency: store.currencyOf(req.user.clientId), branches: store.listBranches(req.user.clientId), appointments: list.map((a) => mapAppt(req, a)) });
     });
     const TRANSITIONS = {
         confirmed: { from: ['pending'], need: 'canConfirm' },
@@ -382,7 +382,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         next();
     };
     const publicAppt = (a, nowMs) => ({
-        id: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, price: a.price, durationMin: a.durationMin, staffName: a.staffName,
+        id: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, price: a.price, currency: a.currency, durationMin: a.durationMin, staffName: a.staffName, siteName: a.siteName,
         cancellable: ec.ACTIVE_STATUSES.includes(a.status) && ec.msFromIso(a.startsAt) > nowMs,
     });
     const meBody = (req) => {
@@ -395,8 +395,9 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         const { view, clientId } = req.ec;
         const giro = ec.giroOf(view.settings.giro);
         const tz = store.zoneOf(clientId); const nowMs = Date.now();
+        const branches = store.listBranches(clientId);
         res.json({
-            business: { name: view.name, shortName: view.shortName }, giro: giro.id, vocab: giro.vocab, timeZone: tz, schedule: view.settings.schedule, slotMinutes: ec.SLOT_MINUTES, bookingDays: ec.BOOKING_DAYS_AHEAD,
+            business: { name: view.name, shortName: view.shortName }, giro: giro.id, vocab: giro.vocab, timeZone: tz, currency: store.currencyOf(clientId), branches: branches.length >= 2 ? branches : [], schedule: view.settings.schedule, slotMinutes: ec.SLOT_MINUTES, bookingDays: ec.BOOKING_DAYS_AHEAD,
             today: ec.utcMsToLocal(tz, nowMs).date, dates: ec.bookableDates(tz, view.settings.schedule, nowMs),
             services: store.listServices(clientId, { onlyActive: true }).map((s) => ({ id: s.id, name: s.name, durationMin: s.durationMin, price: s.price })),
             staff: store.listStaff(clientId, { onlyActive: true }).map((s) => ({ id: s.id, name: s.name })),
@@ -442,7 +443,11 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     });
     app.post('/api/public/ec/:token/appointments', pageLimiter, withBusiness, withCustomer, (req, res) => {
         const b = req.body || {};
-        const out = store.book(req.ec.clientId, req.ec.customer, { serviceId: Number(b.serviceId), staffId: Number(b.staffId) || 0, date: String(b.date || ''), time: String(b.time || '') });
+        // sucursal: sin ella (vacía o 0) = no escogió; lo que no sea un entero positivo (número o su texto de dígitos) se manda como -1 y el almacén lo rechaza igual que a una sucursal que no existe
+        const rawSite = b.siteId;
+        const askedSite = rawSite !== undefined && rawSite !== null && rawSite !== '' && rawSite !== 0 && rawSite !== '0';
+        const siteId = askedSite ? ((typeof rawSite === 'number' || typeof rawSite === 'string') && /^[1-9]\d{0,9}$/.test(String(rawSite)) ? Number(rawSite) : -1) : 0;
+        const out = store.book(req.ec.clientId, req.ec.customer, { serviceId: Number(b.serviceId), staffId: Number(b.staffId) || 0, siteId, date: String(b.date || ''), time: String(b.time || '') });
         if (out.error) return res.status(out.error === 'SLOT_TAKEN' || out.error === 'LIMIT' || out.error === 'CUSTOMER_BUSY' ? 409 : 400).json({ code: out.error });
         res.status(201).json({ appointment: publicAppt(out.appointment, Date.now()) });
     });

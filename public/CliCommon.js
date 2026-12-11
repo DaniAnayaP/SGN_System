@@ -117,7 +117,12 @@ function dayText(date) {
     if (!m) return '';
     return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))).toLocaleDateString(lang(), { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' });
 }
-const priceText = (price) => (price === null || price === undefined || price === '' ? '' : `$${Number(price).toLocaleString(lang(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
+// El precio en la moneda del plan del negocio (MXN o USD). Cada cita guarda la moneda del momento en que se agendó: un cambio de plan no le cambia el signo a lo que ya se agendó.
+const priceText = (price, currency) => {
+    if (price === null || price === undefined || price === '') return '';
+    const n = Number(price);
+    try { return new Intl.NumberFormat(lang(), { style: 'currency', currency: currency || 'MXN', minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n); } catch { return `$${n.toFixed(2)}`; }
+};
 
 return { SYSTEM_KEYS, t, esc, lang, api, errorText, cell, systemCells, iconBtn, chip, buildHead, drawTable, mountNewButton, modal, anyModalOpen, dayText, priceText };
 })();

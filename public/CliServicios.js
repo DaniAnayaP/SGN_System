@@ -10,7 +10,7 @@ const { t, esc } = C;
 const API = '/api/business/ec';
 const SV = { table: 'ec-servicios', group: 'menu.cliServicios', columns: ['colEcSvNombre', 'colEcSvDuracion', 'colEcSvPrecio', 'colEcSvEstatus'] };
 const EQ = { table: 'ec-equipo', group: 'menu.cliServicios', columns: ['colEcEqNombre', 'colEcEqEstatus'] };
-const st = { ab: {}, services: [], staff: [], schedule: [], tz: '', giro: '', clientId: 0, text: '', limits: { name: 60 } };
+const st = { ab: {}, services: [], staff: [], schedule: [], tz: '', giro: '', currency: 'MXN', clientId: 0, text: '', limits: { name: 60 } };
 const $ = (id) => document.getElementById(id);
 
 (async function init() {
@@ -32,7 +32,7 @@ async function load() {
     try {
         const body = await C.api('GET', `${API}/overview`);
         st.ab = body.abilities || {}; st.services = body.services || []; st.staff = body.staff || []; st.schedule = body.schedule || [];
-        st.tz = body.timeZone || ''; st.giro = body.giro || ''; st.clientId = body.clientId; st.limits = body.limits || st.limits;
+        st.tz = body.timeZone || ''; st.giro = body.giro || ''; st.currency = body.currency || 'MXN'; st.clientId = body.clientId; st.limits = body.limits || st.limits;
         drawTables(); drawSchedule(); mountButtons();
     } catch (err) {
         console.error('Servicios y equipo: failed to load', err);
@@ -49,7 +49,7 @@ function drawTables() {
         if (canEditSv) actions.push(C.iconBtn('bx-edit', t('main.cliEdit'), 'cliEdit', () => openService(s)));
         if (st.ab.canDeleteService) actions.push(C.iconBtn('bx-trash', t('main.cliDelete'), 'cliDelete', () => removeService(s)));
         actions.push(C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(SV.table, s.id)));
-        return { record: s, actions, cells: [C.cell('colEcSvNombre', s.name), C.cell('colEcSvDuracion', s.durationMin), C.cell('colEcSvPrecio', C.priceText(s.price)), activeChip('colEcSvEstatus', s.active)] };
+        return { record: s, actions, cells: [C.cell('colEcSvNombre', s.name), C.cell('colEcSvDuracion', s.durationMin), C.cell('colEcSvPrecio', C.priceText(s.price, st.currency)), activeChip('colEcSvEstatus', s.active)] };
     });
     C.drawTable({ tableKey: SV.table, group: SV.group, columns: SV.columns, rows: svRows, emptyText: t('main.cliSvEmpty'), filteredText: t('main.emptyStateText'), hasAny: st.services.length > 0, downloadTitle: `${t('menu.catClientesNegocio')}_${t('main.cliSvTitle')}` });
 
@@ -77,7 +77,7 @@ function openService(service) {
         <input type="text" id="cli-sv-name" maxlength="${st.limits.name}" autocomplete="off" value="${esc(service ? service.name : '')}"${can('canEditServiceName') ? '' : ' disabled'}>
         <label for="cli-sv-dur">${esc(t('main.cliSvDuration'))}</label>
         <input type="number" id="cli-sv-dur" min="5" max="480" step="5" value="${service ? service.durationMin : 30}"${can('canEditServiceDuration') ? '' : ' disabled'}>
-        <label for="cli-sv-price">${esc(t('main.cliSvPrice'))}</label>
+        <label for="cli-sv-price">${esc(t('main.cliSvPrice'))} (${esc(st.currency)})</label>
         <input type="number" id="cli-sv-price" min="0" step="0.01" value="${service ? service.price : ''}"${can('canEditServicePrice') ? '' : ' disabled'}>
         ${isNew ? '' : `<label class="cli-check"><input type="checkbox" id="cli-sv-active"${service.active ? ' checked' : ''}${st.ab.canEditServiceStatus ? '' : ' disabled'}> ${esc(t('main.cliSvActive'))}</label>`}
         <p class="admin-error" id="cli-sv-error" role="alert" hidden></p>

@@ -7091,6 +7091,7 @@
             { "id": "colEcCitaCelular", "labelKey": "main.colEcCitaCelular", "permissionOnly": true },
             { "id": "colEcCitaServicio", "labelKey": "main.colEcCitaServicio", "permissionOnly": true },
             { "id": "colEcCitaAtiende", "labelKey": "main.colEcCitaAtiende", "permissionOnly": true },
+            { "id": "colEcCitaSucursal", "labelKey": "main.colEcCitaSucursal", "permissionOnly": true },
             { "id": "colEcCitaDia", "labelKey": "main.colEcCitaDia", "permissionOnly": true },
             { "id": "colEcCitaHora", "labelKey": "main.colEcCitaHora", "permissionOnly": true },
             { "id": "colEcCitaPrecio", "labelKey": "main.colEcCitaPrecio", "permissionOnly": true },
