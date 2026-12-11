@@ -15082,6 +15082,10 @@
       "what": "Escribe o escanea el SKU, el UPC o la descripción del artículo. Salen los que coinciden; si usas lector de código de barras y sale uno solo, se abre solo.",
       "example": "escaneas el código de barras de una caja de guantes: se abre su ficha y dónde está."
     },
+    "verificador_escanear": {
+      "what": "Abre la cámara de tu celular o de tu computadora para leer el código de barras del artículo. Al leerlo, busca el código solo y, si sale uno solo, abre su ficha. Si prefieres, sigue valiendo escribir o usar un lector de código de barras.",
+      "example": "apuntas la cámara al código de barras de una caja: se abre su ficha y dónde está."
+    },
     "verificador_resultado": {
       "what": "Un artículo que coincide con tu búsqueda. Al tocarlo se abre su ficha con sus datos y los lugares donde está.",
       "example": "buscas «guante» y tocas «Guante de nitrilo azul»: ves sus medidas, categorías y ubicaciones."

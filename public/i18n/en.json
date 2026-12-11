@@ -15082,6 +15082,10 @@
       "what": "Type or scan the item's SKU, UPC or description. The ones that match are listed; if you use a barcode scanner and only one comes up, it opens by itself.",
       "example": "you scan the barcode of a box of gloves: its sheet and where it is open."
     },
+    "verificador_escanear": {
+      "what": "Opens the camera of your phone or computer to read the item's barcode. Once read, it searches the code by itself and, if only one item comes up, opens its sheet. Typing or using a barcode scanner still works.",
+      "example": "you point the camera at the barcode of a box: its sheet and where it is open."
+    },
     "verificador_resultado": {
       "what": "An item that matches your search. When you tap it, its sheet opens with its data and the places where it is.",
       "example": "you search \"glove\" and tap \"Blue nitrile glove\": you see its measures, categories and locations."

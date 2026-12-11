@@ -31,7 +31,7 @@
         const page = document.querySelector('.page-content');
         page.innerHTML = `<div class="vf" data-help-key="verificadorSkuEmpty">
             <div class="vf-search">
-                <i class="bx bx-scan" aria-hidden="true"></i>
+                <button type="button" class="vf-scan-btn" id="vf-scan" data-help-key="verificador_escanear" aria-label="${esc(t('home.articuloScanTitle'))}" title="${esc(t('home.articuloScanTitle'))}"><i class="bx bx-scan" aria-hidden="true"></i></button>
                 <input type="search" id="vf-q" data-help-key="verificador_buscar" autocomplete="off" autofocus placeholder="${esc(t('main.vfPlaceholder'))}" aria-label="${esc(t('main.vfPlaceholder'))}">
             </div>
             <div class="vf-results" id="vf-results" hidden></div>
@@ -52,6 +52,90 @@
             if (btn) openArticle(Number(btn.dataset.id));
         });
         $('vf-detail').innerHTML = `<div class="empty-state"><i class="bx bx-scan" aria-hidden="true"></i><p>${esc(t('main.verificadorSkuEmptyState'))}</p></div>`;
+        $('vf-scan').addEventListener('click', openBarcodeScanner);
+    }
+
+    // --- Escáner con la cámara (el ícono de escanear junto al buscador) ---------------------------------------------------------------------------
+    // Mismo lector que la App (AppVerificador.js): si el navegador no trae BarcodeDetector (Safari del iPhone) lo pone BarcodeDetectorFallback.js. El lector de código de barras físico sigue escribiendo en el campo igual que antes.
+    function cameraScanSupported() {
+        return 'BarcodeDetector' in window && !!navigator.mediaDevices?.getUserMedia;
+    }
+    // Un UPC-A de 12 números y su EAN-13 con un cero adelante son el mismo código: si el código leído no sale tal cual, se prueba sin los ceros del principio.
+    async function applyScannedCode(value) {
+        const input = $('vf-q');
+        input.value = value;
+        let found = await search();
+        const stripped = value.replace(/^0+/, '');
+        if (found && !found.length && stripped && stripped !== value) {
+            input.value = stripped;
+            found = await search();
+            if (found && !found.length) { input.value = value; await search(); }
+        }
+        if (found && found.length === 1) openArticle(found[0].id);
+    }
+    async function openBarcodeScanner() {
+        if (!cameraScanSupported()) { Dashboard.showToast(t('home.articuloScanCameraError'), 'error'); return; }
+        const overlay = document.createElement('div');
+        overlay.className = 'vf-scan-overlay';
+        overlay.setAttribute('role', 'dialog');
+        overlay.setAttribute('aria-modal', 'true');
+        overlay.setAttribute('aria-label', t('home.articuloScanTitle'));
+        overlay.innerHTML = `
+            <div class="vf-scan-topbar">
+                <button type="button" class="vf-scan-close" aria-label="${esc(t('admin.cancel'))}"><i class="bx bx-x" aria-hidden="true"></i></button>
+                <span class="vf-scan-title">${esc(t('home.articuloScanTitle'))}</span>
+                <span class="vf-scan-gap"></span>
+            </div>
+            <div class="vf-scan-camera">
+                <video autoplay playsinline muted></video>
+                <div class="vf-scan-frame"><span class="vf-scan-corner tl"></span><span class="vf-scan-corner tr"></span><span class="vf-scan-corner bl"></span><span class="vf-scan-corner br"></span></div>
+                <p class="vf-scan-hint">${esc(t('home.articuloScanHint'))}</p>
+            </div>
+            <div class="vf-scan-bottombar"><button type="button" class="vf-scan-manual">${esc(t('home.articuloScanManual'))}</button></div>`;
+        document.body.appendChild(overlay);
+        const video = overlay.querySelector('video');
+        let stream = null;
+        let rafId = null;
+        let stopped = false;
+        function stopAndClose() {
+            stopped = true;
+            document.removeEventListener('keydown', onKey);
+            if (rafId) cancelAnimationFrame(rafId);
+            if (stream) stream.getTracks().forEach((track) => track.stop());
+            overlay.remove();
+            $('vf-q')?.focus();
+        }
+        function onKey(event) { if (event.key === 'Escape') stopAndClose(); }
+        document.addEventListener('keydown', onKey);
+        overlay.querySelector('.vf-scan-close').addEventListener('click', stopAndClose);
+        overlay.querySelector('.vf-scan-manual').addEventListener('click', stopAndClose);
+        overlay.querySelector('.vf-scan-close').focus();
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+            if (stopped) { stream.getTracks().forEach((track) => track.stop()); return; }
+            video.srcObject = stream;
+            await video.play();
+        } catch (err) {
+            console.error('Barcode scanner: camera access failed', err);
+            Dashboard.showToast(t('home.articuloScanCameraError'), 'error');
+            stopAndClose();
+            return;
+        }
+        const detector = new window.BarcodeDetector({ formats: ['upc_a', 'upc_e', 'ean_13', 'ean_8', 'code_128', 'code_39'] });
+        async function tick() {
+            if (stopped) return;
+            try {
+                const codes = await detector.detect(video);
+                if (codes.length) {
+                    const value = String(codes[0].rawValue || '').trim();
+                    if (value) { stopAndClose(); await applyScannedCode(value); return; }
+                }
+            } catch (err) {
+                console.error('Barcode scanner: detect failed', err);
+            }
+            rafId = requestAnimationFrame(tick);
+        }
+        rafId = requestAnimationFrame(tick);
     }
 
     async function search() {
