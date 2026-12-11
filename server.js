@@ -15864,7 +15864,22 @@ function prepareRecordEdit(body, existing, allowed) {
 }
 // Para comparar con lo nuevo, los números del registro van como texto: así un 0 °C de verdad cuenta como dato que ya estaba (y se corrige por la vía de autorización) y no como un campo vacío.
 const recordForDiff = (rec) => ({ ...rec, temperature: rec.temperature === null || rec.temperature === undefined ? rec.temperature : String(rec.temperature), humidity: rec.humidity === null || rec.humidity === undefined ? rec.humidity : String(rec.humidity) });
-app.get('/api/business/cleanings', requireAuth, (req, res) => {
+// ---- Guardia de hoja del árbol (revisión de seguridad 2026-12-10, «lecturas sin la hoja», bloque 2: las pantallas de captura de Operaciones y la App) ----
+// Cada ruta con sesión de Limpieza, Temperaturas, Seguridad, Incidentes y Pedido Manual (lecturas y capturas de la App) pide la hoja de la pantalla que la usa, con la MISMA decisión que el candado del menú (requireScreenRead:
+// la hoja de la pantalla, la de su App —Visión APP— o cualquier hoja que cuelgue de ella; la administración del cliente pasa; READ_GUARDS=enforce|log|off). Las rutas que usan varias pantallas aceptan cualquiera de ellas.
+// Ni el nombre de quien captura (body.name / requesterName) ni nada más cambia: la App lo trae escrito con el de la cuenta y se puede cambiar a propósito; la cuenta que de verdad capturó queda en el registro (reporter_user_id).
+const opLimpiezaScreen = requireScreenRead(['limpieza']);
+const opTemperaturasScreen = requireScreenRead(['temperaturas']);
+// la foto de una lectura de temperatura también la abre Gestión › Actividades de activos
+const opTemperaturaFotoScreen = requireScreenRead(['temperaturas', 'actividades-activos']);
+const opSeguridadScreen = requireScreenRead(['seguridad']);
+const opIncidentesScreen = requireScreenRead(['incidentes']);
+// la lista de renglones de Pedido Manual la leen también Compra Pedido Manual y Surtido Pedido Manual (Operaciones › QR's)
+const opPedidoListaScreen = requireScreenRead(['pedido-manual', 'compra-pedido-manual', 'surtido-pedido-manual']);
+const opPedidoScreen = requireScreenRead(['pedido-manual']);
+const opSurtidoScreen = requireScreenRead(['surtido-pedido-manual']);
+const opMapaCalorScreen = requireScreenRead(['mapa-calor']);
+app.get('/api/business/cleanings', requireAuth, opLimpiezaScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -15914,7 +15929,7 @@ const cleaningLocatorOf = (layout, space) => {
     const zone = (layout.zones || []).find((z) => z.id === space.zoneId) || null;
     return { footprint, zone, locator: zone && footprint ? [zone.code, footprint.code, space.code].join('.') : '' };
 };
-app.get('/api/business/limpieza/options', requireAuth, (req, res) => {
+app.get('/api/business/limpieza/options', requireAuth, opLimpiezaScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const centerIds = new Set(listCostCenters(clientId, !!isTestAccount).map((c) => c.id));
@@ -15932,7 +15947,7 @@ app.get('/api/business/limpieza/options', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ spacesByCenter, lastByCenter, at: new Date().toISOString() });
 });
-app.post('/api/business/limpieza/start', requireAuth, (req, res) => {
+app.post('/api/business/limpieza/start', requireAuth, opLimpiezaScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const center = layoutCenter(req);
     if (center.error) return res.status(center.error.status).json(center.error.body);
@@ -15961,7 +15976,7 @@ app.post('/api/business/limpieza/start', requireAuth, (req, res) => {
     });
     res.status(201).json({ record: cleaningRowOf(getCleaningRecord(started.id, req.user.clientId), centers, client), offline: !!startedAt });
 });
-app.post('/api/business/limpieza/finish', requireAuth, (req, res) => {
+app.post('/api/business/limpieza/finish', requireAuth, opLimpiezaScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     const clientRef = typeof body.clientRef === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(body.clientRef) ? body.clientRef : null;
@@ -15976,7 +15991,7 @@ app.post('/api/business/limpieza/finish', requireAuth, (req, res) => {
     const centers = new Map(listCostCenters(req.user.clientId, !!req.user.isTestAccount).map((c) => [c.id, c]));
     res.json({ record: cleaningRowOf(done.record, centers, getClientById(req.user.clientId)), ...(done.duplicate ? { duplicate: true } : { offline: !!finishedAt }) });
 });
-app.get('/api/business/cleanings/:id/photo/:kind', requireAuth, (req, res) => {
+app.get('/api/business/cleanings/:id/photo/:kind', requireAuth, opLimpiezaScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).end();
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || !['before', 'after'].includes(req.params.kind) || !getCleaningRecord(id, req.user.clientId)) return res.status(404).end();
@@ -16337,7 +16352,7 @@ function prepareManualEdit(body, allowed) {
     if (!Object.keys(patch).length) return { error: 'No hay nada que corregir.', code: 'EMPTY' };
     return { patch };
 }
-app.get('/api/business/pedido-manual', requireAuth, (req, res) => {
+app.get('/api/business/pedido-manual', requireAuth, opPedidoListaScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -16410,7 +16425,7 @@ const manualExpiryValid = (v) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || Number.isNaN(Date.parse(`${v}T00:00:00Z`)) || new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) !== v) return false;
     return Number(v.slice(0, 4)) >= 2000 && Number(v.slice(0, 4)) <= 2100;
 };
-app.get('/api/business/pedido-manual/:id/deliveries', requireAuth, (req, res) => {
+app.get('/api/business/pedido-manual/:id/deliveries', requireAuth, opSurtidoScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getManualOrderLine(id, req.user.clientId) : null;
@@ -16419,7 +16434,7 @@ app.get('/api/business/pedido-manual/:id/deliveries', requireAuth, (req, res) =>
     res.set('Cache-Control', 'no-store');
     res.json({ order: manualOrderRowOf(rec, centers, getClientById(req.user.clientId)), deliveries: listManualLineDeliveries(id, req.user.clientId).map(manualDeliveryOf), canSurtir: surCan(req, 'colSurSurtir'), canAnular: surCanAnular(req) });
 });
-app.post('/api/business/pedido-manual/:id/deliveries', requireAuth, (req, res) => {
+app.post('/api/business/pedido-manual/:id/deliveries', requireAuth, opSurtidoScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const id = Number(req.params.id);
     const rec = Number.isInteger(id) ? getManualOrderLine(id, req.user.clientId) : null;
@@ -16444,7 +16459,7 @@ app.post('/api/business/pedido-manual/:id/deliveries', requireAuth, (req, res) =
     const centers = new Map(listCostCenters(req.user.clientId, req.user.isTestAccount).map((c) => [c.id, c]));
     res.status(201).json({ delivery: manualDeliveryOf(out.delivery), order: manualOrderRowOf(out.line, centers, getClientById(req.user.clientId)) });
 });
-app.post('/api/business/pedido-manual/deliveries/:deliveryId/void', requireAuth, (req, res) => {
+app.post('/api/business/pedido-manual/deliveries/:deliveryId/void', requireAuth, opSurtidoScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const deliveryId = Number(req.params.deliveryId);
     const found = Number.isInteger(deliveryId) ? getManualDelivery(deliveryId, req.user.clientId) : null;
@@ -16472,7 +16487,7 @@ app.delete('/api/business/pedido-manual/:id', requireAuth, (req, res) => {
 });
 // La App: el catálogo de artículos (para buscar aun sin señal, el celular lo guarda) y crear un pedido con sesión. El nombre sale de la cuenta (source 'app'); si el pedido se mandó sin señal y llega después, la App manda la
 // hora del celular al enviarlo (clientAt: solo vale si es de más de 2 minutos antes y hasta 7 días antes de ahora) y esa queda como hora del pedido; la del servidor se guarda aparte como hora recibida.
-app.get('/api/business/pedido-manual/items', requireAuth, (req, res) => {
+app.get('/api/business/pedido-manual/items', requireAuth, opPedidoScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const centersOf = new Map();
     // cada código solo se ofrece en los centros donde TI lo habilitó (Habilitación de Códigos)
@@ -16489,7 +16504,7 @@ app.get('/api/business/pedido-manual/items', requireAuth, (req, res) => {
     // today / maxDays: «para cuándo» (desde mañana, hasta 14 días) se cuenta con el día de la empresa; la App lo guarda para ofrecer las fechas también sin señal
     res.json({ items, places, today: clientLocalDay(req.user.clientId), maxDays: MANUAL_ORDER_MAX_DAYS, at: new Date().toISOString() });
 });
-app.post('/api/business/pedido-manual/orders', requireAuth, (req, res) => {
+app.post('/api/business/pedido-manual/orders', requireAuth, opPedidoScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const center = layoutCenter(req);
     if (center.error) return res.status(center.error.status).json(center.error.body);
@@ -16685,7 +16700,7 @@ function prepareIncidentEdit(body, allowed) {
     if (!Object.keys(patch).length) return { error: 'No hay nada que corregir.', code: 'EMPTY' };
     return { patch };
 }
-app.get('/api/business/incidentes', requireAuth, (req, res) => {
+app.get('/api/business/incidentes', requireAuth, opIncidentesScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -16747,7 +16762,7 @@ app.delete('/api/business/incidentes/:id', requireAuth, (req, res) => {
     res.json({ ok: true });
 });
 // Una evidencia de un reporte (la foto completa, o con ?thumb=1 su miniatura): solo con sesión y con la columna Evidencias en el árbol.
-app.get('/api/business/incidentes/:id/photo/:photoId', requireAuth, (req, res) => {
+app.get('/api/business/incidentes/:id/photo/:photoId', requireAuth, opIncidentesScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).end();
     if (!incidentCanSeePhotos(req)) return res.status(403).end();
     const id = Number(req.params.id);
@@ -16791,7 +16806,7 @@ app.put('/api/business/incidentes/qr-locks', requireAuth, (req, res) => {
 // La App (con sesión): las OPCIONES para armar un reporte (los criterios y las zonas del Layout de cada centro de costos: el celular las guarda para trabajar sin señal) y crear el reporte. El reporte nace con la primera tanda de
 // evidencias y lleva la clave que le pone el celular (clientRef): si el celular lo reenvía (se cortó la señal justo al responder) el servidor contesta el que ya existe; las demás evidencias llegan después a esa clave.
 // Si el reporte se mandó sin señal, el celular manda la hora a la que lo hizo (clientAt: solo vale si es de más de 2 minutos antes y hasta 7 días antes de ahora) y la del servidor queda aparte como hora recibida.
-app.get('/api/business/incidentes/options', requireAuth, (req, res) => {
+app.get('/api/business/incidentes/options', requireAuth, opIncidentesScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const centerIds = new Set(listCostCenters(clientId, !!isTestAccount).map((c) => c.id));
@@ -16800,7 +16815,7 @@ app.get('/api/business/incidentes/options', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ criteria: incidentCriteriaFor(clientId, !!isTestAccount), zonesByCenter, batch: INCIDENT_BATCH_MAX, maxChars: INCIDENT_DESC_MAX, at: new Date().toISOString() });
 });
-app.post('/api/business/incidentes/reports', requireAuth, (req, res) => {
+app.post('/api/business/incidentes/reports', requireAuth, opIncidentesScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const center = layoutCenter(req);
     if (center.error) return res.status(center.error.status).json(center.error.body);
@@ -16834,7 +16849,7 @@ app.post('/api/business/incidentes/reports', requireAuth, (req, res) => {
     res.status(201).json({ id: out.id, folio: incidentFolio(out.id), createdAt: sqlUtcIso(out.created_at), photos: out.photo_count, offline: !!createdAt });
 });
 // Las evidencias que no cupieron en la primera petición, a la clave del reporte de esta cuenta.
-app.post('/api/business/incidentes/reports/:clientRef/photos', requireAuth, (req, res) => {
+app.post('/api/business/incidentes/reports/:clientRef/photos', requireAuth, opIncidentesScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const ref = String(req.params.clientRef || '');
     if (!/^[A-Za-z0-9_-]{8,64}$/.test(ref)) return res.status(404).json({ message: 'Ese reporte no existe.', code: 'NOREPORT' });
@@ -17092,7 +17107,7 @@ function temperatureRowOf(r, centers, client) {
         system: getSystemColumnsForRecord({ companyName: client ? client.company_name : '', area: CODE_RELATION_AREA_LABEL, modulo: CODE_RELATION_MODULE_LABEL, pantalla: TEMPERATURE_SCREEN_LABEL, centroCostos: cc ? cc.name : '', createdAt: r.checked_at }),
     };
 }
-app.get('/api/business/temperatures', requireAuth, (req, res) => {
+app.get('/api/business/temperatures', requireAuth, opTemperaturasScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -17132,7 +17147,7 @@ app.patch('/api/business/temperatures/:id', requireAuth, (req, res) => {
 // sin señal) y registrar la lectura (nombre, temperatura y/o humedad según el equipo, foto). La lectura lleva la clave que le pone el celular (clientRef): si el celular la reenvía el servidor contesta la que ya existe. Si se hizo
 // sin señal el celular manda la hora (clientAt: solo vale si es de más de 30 segundos antes y hasta 7 días antes de ahora) y la del servidor queda aparte como hora recibida. Cada equipo se identifica con su tipo y su id: kind
 // 'fridge' (refrigerador) o 'sensor'.
-app.get('/api/business/temperaturas/options', requireAuth, (req, res) => {
+app.get('/api/business/temperaturas/options', requireAuth, opTemperaturasScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const centerIds = new Set(listCostCenters(clientId, !!isTestAccount).map((c) => c.id));
@@ -17162,7 +17177,7 @@ app.get('/api/business/temperaturas/options', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ pointsByCenter, lastByCenter, at: new Date().toISOString() });
 });
-app.post('/api/business/temperaturas/readings', requireAuth, (req, res) => {
+app.post('/api/business/temperaturas/readings', requireAuth, opTemperaturasScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const center = layoutCenter(req);
     if (center.error) return res.status(center.error.status).json(center.error.body);
@@ -17216,7 +17231,7 @@ app.post('/api/business/temperaturas/readings', requireAuth, (req, res) => {
     }
     res.status(201).json({ record: temperatureRowOf(saved, centers, client), offline: !!checkedAt });
 });
-app.get('/api/business/temperatures/:id/photo', requireAuth, (req, res) => {
+app.get('/api/business/temperatures/:id/photo', requireAuth, opTemperaturaFotoScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).end();
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || !getTemperatureRecord(id, req.user.clientId)) return res.status(404).end();
@@ -17468,7 +17483,7 @@ function safetyCheckRowOf(r, centers, client) {
         system: getSystemColumnsForRecord({ companyName: client ? client.company_name : '', area: CODE_RELATION_AREA_LABEL, modulo: CODE_RELATION_MODULE_LABEL, pantalla: SAFETY_SCREEN_LABEL, centroCostos: cc ? cc.name : '', createdAt: r.checked_at }),
     };
 }
-app.get('/api/business/safety-checks', requireAuth, (req, res) => {
+app.get('/api/business/safety-checks', requireAuth, opSeguridadScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const client = getClientById(clientId);
@@ -17506,7 +17521,7 @@ function safetyElementsOf(row) {
         return { id: e.id, code: e.code, type: e.type, ...(e.type === 'hydrant' ? { model: LayoutCalc.hydrantModelOf(e) } : {}), name: e.name || '', zoneId: e.zoneId || '', zoneName: zone ? zone.name : '', locator: [zone && zone.code, e.code].filter(Boolean).join('.') };
     });
 }
-app.get('/api/business/seguridad/options', requireAuth, (req, res) => {
+app.get('/api/business/seguridad/options', requireAuth, opSeguridadScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const { clientId, isTestAccount } = req.user;
     const centerIds = new Set(listCostCenters(clientId, !!isTestAccount).map((c) => c.id));
@@ -17521,7 +17536,7 @@ app.get('/api/business/seguridad/options', requireAuth, (req, res) => {
     res.set('Cache-Control', 'no-store');
     res.json({ elementsByCenter, lastByCenter, noteMax: SAFETY_NOTE_MAX, at: new Date().toISOString() });
 });
-app.post('/api/business/seguridad/checks', requireAuth, (req, res) => {
+app.post('/api/business/seguridad/checks', requireAuth, opSeguridadScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const center = layoutCenter(req);
     if (center.error) return res.status(center.error.status).json(center.error.body);
@@ -17570,7 +17585,7 @@ app.patch('/api/business/safety-checks/:id', requireAuth, (req, res) => {
     const centers = new Map(listCostCenters(req.user.clientId, req.user.isTestAccount).map((c) => [c.id, c]));
     res.json({ check: safetyCheckRowOf(updated, centers, getClientById(req.user.clientId)), pendingFields, rejectedFields });
 });
-app.get('/api/business/safety-checks/:id/photo', requireAuth, (req, res) => {
+app.get('/api/business/safety-checks/:id/photo', requireAuth, opSeguridadScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).end();
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || !getSafetyCheck(id, req.user.clientId)) return res.status(404).end();
@@ -20160,7 +20175,7 @@ app.patch('/api/admin/support-rules', requireAuth, requireAdmin, (req, res) => {
 // y los sensores con su zona) y las lecturas de sensores de un rango de tiempo (hasta 48 h; las horas van en UTC); la hora local, el promedio por zona y los colores los saca la pantalla.
 const CLIMATE_MAP_MAX_MS = 48 * 3600 * 1000;
 const CLIMATE_MAP_ROW_LIMIT = 5000;
-app.get('/api/business/climate-map', requireAuth, (req, res) => {
+app.get('/api/business/climate-map', requireAuth, opMapaCalorScreen, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     const row = layoutRowForRequest(req, res);
     if (!row) return;
