@@ -389,6 +389,11 @@
             </div>
 
             <p class="mx-intro" data-i18n="main.mxIntro" data-help-key="mxIntro">Each row is a Specific record or analysis that you created (administration sees all of them). The columns are the people and positions it was shared with.</p>
+            <div class="mx-priv-notice" id="mx-priv-notice" data-help-key="privNotice" role="note" hidden>
+                <i class="bx bx-lock-open-alt" aria-hidden="true"></i>
+                <span class="mx-priv-text"><b id="mx-priv-text"></b><small data-i18n="main.mxPrivNoticeHint">New analyses are now created private; these are older ones and have not been touched.</small></span>
+                <button type="button" class="btn btn-secondary" id="mx-priv-btn" data-i18n="main.mxPrivReview" data-help-key="privNotice">Review and make private</button>
+            </div>
             <div class="mx-chip-row" id="mx-only-row" hidden></div>
             <div class="mx-wrap" id="mx-wrap" data-help-key="mxMatrix" tabindex="0" role="region" data-i18n-aria="main.mxMatrixAria" aria-label="Access matrix">
                 <table class="mx-grid" id="mx-grid">
@@ -480,6 +485,7 @@
 
     <script src="SearchSyntax.js"></script>
     <script src="Dashboard.js"></script>
+    <script src="AnPasarPrivados.js"></script>
     <script src="CmMatrizAccesos.js"></script>
 </body>
 </html>

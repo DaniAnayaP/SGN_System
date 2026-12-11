@@ -7096,6 +7096,30 @@ function setAnalysisArea(analysisId, area, mode, userIds, positionIds, addedBy) 
         db.prepare("UPDATE manual_analyses SET area = ?, share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(toSpecific ? 'especifico' : 'centralizado', keep ? 'personas' : 'area', analysisId);
     })();
 }
+// ---- Privados por omisión (Daniel, 2026-12-11, pieza b): el paso CONTROLADO de los Específicos que ya existían abiertos a «quien tenga el área» ----
+// Nada se cambia al arrancar: la administración ve la lista (vista previa) y decide. Cuándo se abrió cada uno a quien tenga el área = su último renglón «area / give» del historial de accesos (sin él, desde que se creó): Map(id del análisis → UTC).
+function analysisAreaOpenSince(clientId, forTestAccount) {
+    const out = new Map();
+    db.prepare("SELECT item_ref, MAX(at) AS at FROM share_access_events WHERE client_id = ? AND is_test_data = ? AND item_kind = 'analysis' AND subject_kind = 'area' AND action = 'give' GROUP BY item_ref")
+        .all(clientId, forTestAccount ? 1 : 0).forEach((r) => out.set(Number(r.item_ref), r.at));
+    return out;
+}
+// Pasa a PRIVADOS (share_mode 'personas', lista vacía) los Específicos de esa lista que hoy siguen abiertos a quien tenga el área; todo o nada en una transacción. Por el mismo camino de «Compartir» (setAnalysisShare) deja el renglón
+// «Se cerró a quien tenga el área» en el historial de la matriz. Lo que ya no esté abierto (otro lo cerró, lo pasaron a Centralizado, es de otro cliente) se omite: repetir la acción no cambia nada. Devuelve los que de verdad pasó: [{ id, name }].
+function closeAnalysesToPrivate(clientId, forTestAccount, ids, by) {
+    const closed = [];
+    const list = [...new Set((ids || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    db.transaction(() => {
+        const pick = db.prepare("SELECT id, name FROM manual_analyses WHERE id = ? AND client_id = ? AND is_test_data = ? AND area = 'especifico' AND share_mode <> 'personas'");
+        list.forEach((id) => {
+            const row = pick.get(id, clientId, forTestAccount ? 1 : 0);
+            if (!row) return;
+            setAnalysisShare(row.id, 'personas', [], [], by);
+            closed.push({ id: row.id, name: row.name });
+        });
+    })();
+    return closed;
+}
 // Los puestos de una persona (hoy cada persona de Mi Recurso Humano trae uno, pero se lee como lista).
 function userJobPositionIds(userId) {
     return db.prepare('SELECT DISTINCT job_position_id AS id FROM hr_workers WHERE user_id = ? AND job_position_id IS NOT NULL').all(userId).map((r) => r.id);
@@ -7214,8 +7238,11 @@ function analysisNameTaken(clientId, forTestAccount, name, exceptId = 0) {
     return db.prepare('SELECT name FROM manual_analyses WHERE client_id = ? AND is_test_data = ? AND id <> ?').all(clientId, forTestAccount ? 1 : 0, exceptId).some((r) => foldAnalysisName(r.name) === wanted);
 }
 function createAnalysis({ clientId, isTestData = false, name, design, createdBy, createdByUserId, area = 'especifico' }) {
-    return db.prepare('INSERT INTO manual_analyses (client_id, is_test_data, name, area, design_json, created_by, created_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?)')
-        .run(clientId, isTestData ? 1 : 0, name, area === 'centralizado' ? 'centralizado' : 'especifico', JSON.stringify(design || {}), createdBy || '', createdByUserId || null).lastInsertRowid;
+    // Privados por omisión (Daniel, 2026-12-11, pieza b): un Específico NUEVO nace 'personas' con la lista vacía (solo quien lo creó y la administración); abrirlo a más gente es una decisión de «Compartir». Un Centralizado no se comparte y queda en 'area'.
+    // La columna conserva su valor de siempre ('area') para los que YA existían: ninguno se toca al arrancar (ver «Pasar a privados» en la Matriz de accesos).
+    const toCentral = area === 'centralizado';
+    return db.prepare('INSERT INTO manual_analyses (client_id, is_test_data, name, area, share_mode, design_json, created_by, created_by_user_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(clientId, isTestData ? 1 : 0, name, toCentral ? 'centralizado' : 'especifico', toCentral ? 'area' : 'personas', JSON.stringify(design || {}), createdBy || '', createdByUserId || null).lastInsertRowid;
 }
 function getAnalysis(id, clientId, forTestAccount = false) {
     const row = db.prepare('SELECT * FROM manual_analyses WHERE id = ? AND client_id = ? AND is_test_data = ?').get(id, clientId, forTestAccount ? 1 : 0);
@@ -7272,6 +7299,15 @@ function extractionRefsIndex() {
         extractionRefsCache.lastId = top;
     }
     return extractionRefsCache.byAnalysis;
+}
+// Qué análisis traen columnas «De otro análisis» (por su diseño de hoy): Map(id del que las trae → Set(ids de los análisis de origen)). Lo usa el aviso de «Pasar a privados» (administración): cerrar un análisis que alimenta a otros abiertos.
+function analysisLinkMap(clientId, forTestAccount) {
+    const out = new Map();
+    for (const row of db.prepare('SELECT id, design_json FROM manual_analyses WHERE client_id = ? AND is_test_data = ?').all(clientId, forTestAccount ? 1 : 0)) {
+        const used = designLinkIdsOf(typeof row.design_json === 'string' ? row.design_json : '');
+        if (used.size) out.set(row.id, used);
+    }
+    return out;
 }
 // Los ids de los análisis del cliente que usan alguno de estos registros (registryKeys): por su diseño de hoy, por el de alguna de sus versiones o porque traen columnas de otro análisis que sí los usa.
 function analysisIdsUsingRegistries(clientId, forTestAccount, registryKeys) {
@@ -27348,7 +27384,7 @@ module.exports = {
     getPosSaleById,
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, registrySharesIndex, analysisIdsUsingRegistries, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
-    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, logShareEvents, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince, backfillShareAccessEvents, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
+    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, analysisAreaOpenSince, closeAnalysesToPrivate, analysisLinkMap, sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, logShareEvents, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince, backfillShareAccessEvents, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryColorRules, getRegistryColorRule, countRegistryColorRules, addRegistryColorRule, updateRegistryColorRule, deleteRegistryColorRule, reorderRegistryColorRules, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,

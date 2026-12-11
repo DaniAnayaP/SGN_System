@@ -14038,6 +14038,39 @@ td.trx-later{ color: var(--color-text-secondary); background: color-mix(in srgb,
 .mx-ev-give{ color: #2f7d4f; font-weight: 600; }
 .mx-ev-remove{ color: #a8402f; font-weight: 600; }
 .mx-open-link{ white-space: nowrap; }
+/* Privados por omisión (Daniel, 2026-12-11, pieza b): el aviso de la Matriz de accesos (solo administración) y la ventana «Pasar a privados» con la lista de los Específicos que siguen abiertos a quien tenga el área */
+.mx-priv-notice{ display: flex; align-items: center; gap: 0.7rem; flex-wrap: wrap; margin: 0 0 0.8rem; padding: 0.55rem 0.85rem; border: 1px solid color-mix(in srgb, #b57a05 45%, var(--color-border)); border-radius: 0.7rem; background: color-mix(in srgb, #b57a05 12%, var(--color-surface)); color: var(--color-text-primary); }
+.mx-priv-notice[hidden]{ display: none; }
+.mx-priv-notice > i{ font-size: 1.3rem; flex: none; }
+.mx-priv-text{ display: flex; flex-direction: column; flex: 1 1 14rem; min-width: 0; font-size: 0.88rem; }
+.mx-priv-text small{ color: var(--color-text-secondary); font-size: 0.78rem; }
+.exp-panel.an-priv-panel{ width: min(60rem, 96vw); max-width: none; color: var(--color-text-primary); }
+.an-priv{ color: var(--color-text-primary); }
+.an-priv h3, .an-priv h4, .an-priv b{ color: inherit; }
+.an-priv-tools{ display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.4rem 0 0.6rem; }
+.an-priv-tools .an-share-q{ flex: 1 1 14rem; min-width: 0; }
+.an-priv-wrap{ overflow: auto; max-height: 40vh; border: 1px solid var(--color-border); border-radius: 0.6rem; background: var(--color-surface); }
+.an-priv-wrap:focus-visible{ outline: 2px solid var(--color-accent, #3F435D); outline-offset: 1px; }
+.an-priv-table{ border-collapse: separate; border-spacing: 0; width: 100%; font-size: 0.84rem; }
+.an-priv-table th, .an-priv-table td{ padding: 0.45rem 0.65rem; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; }
+.an-priv-table thead th{ position: sticky; top: 0; z-index: 0; font-weight: 600; background: var(--color-bg); white-space: nowrap; }
+.an-priv-table .an-priv-pick{ width: 2.2rem; text-align: center; }
+.an-priv-table input[type="checkbox"]{ width: 1.1rem; height: 1.1rem; accent-color: var(--color-accent); }
+.an-priv-name{ font-weight: 600; min-width: 9rem; }
+.an-priv-seen{ min-width: 11rem; }
+.an-priv-seen b{ display: block; }
+.an-priv-seen small{ display: block; color: var(--color-text-secondary); font-size: 0.76rem; overflow-wrap: anywhere; }
+.an-priv-none, .an-priv-empty{ color: var(--color-text-secondary); }
+.an-priv-count{ margin: 0.4rem 0 0.2rem; }
+.an-priv .an-area-note{ border-left-color: var(--color-accent); }
+@media (max-width: 640px){
+    .an-priv-wrap{ max-height: 34vh; }
+    .an-priv-table{ font-size: 0.8rem; }
+    .an-priv-table th, .an-priv-table td{ padding: 0.4rem 0.45rem; }
+    .an-priv-table input[type="checkbox"]{ width: 1.4rem; height: 1.4rem; }
+    .an-priv-tools .btn, .mx-priv-notice .btn{ min-height: 2.75rem; flex: 1 1 100%; }
+    .an-priv-tools .an-share-q{ font-size: 16px; min-height: 2.75rem; } /* 16 px: el iPhone no acerca la pantalla al tocar */
+}
 body.dark-mode .mx-has, body.dark-mode .mx-ev-give{ color: #7fd1a0; }
 body.dark-mode .mx-removed, body.dark-mode .mx-ev-remove{ color: #f0a496; }
 @media (max-width: 640px){

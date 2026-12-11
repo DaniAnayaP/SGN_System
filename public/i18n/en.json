@@ -6539,10 +6539,10 @@
     "anEmpty_centralizado": "There are no Centralized analyses in this area yet.",
     "anEmpty_especifico": "There are no Specific analyses in this area yet.",
     "anAreaCentralHint": "Each person will see only what belongs to their sites and cost centers.",
-    "anAreaSpecificHint": "You choose who it is shared with; they will see all of it.",
+    "anAreaSpecificHint": "It is created private: only you and the administration see it. With «Share» you choose who else.",
     "anAreaFixed_centralizado": "It will be created as a Centralized analysis: each person sees only what belongs to their sites and cost centers. After creating it you say which column is the Site, in «System filters».",
-    "anAreaFixed_especifico": "It will be created as a Specific analysis: you choose who it is shared with, using «Share».",
-    "anAreaNote": "Centralized: each person sees only the rows of their sites (and cost centers); after creating it you say which column is the Site, in «System filters». Specific: by default anyone who has the area in their access tree sees all of it; with «Share» you pick only the people and positions who will see it.",
+    "anAreaFixed_especifico": "It will be created as a private Specific analysis: only you and the administration see it. With «Share» you choose who else.",
+    "anAreaNote": "Centralized: each person sees only the rows of their sites (and cost centers); after creating it you say which column is the Site, in «System filters». Specific: created private (only whoever creates it and the administration see it); with «Share» you pick the people and positions who will see it, or open it to anyone with the area.",
     "anSees_especifico": "Anyone with the area in their tree",
     "anSees_centralSite": "By Site",
     "anSees_centralSiteCc": "By Site and Cost center",
@@ -6556,7 +6556,7 @@
     "anShareOpen": "Share: choose who sees this analysis",
     "anShareTitle": "Share «{name}»",
     "anShareModeArea": "Anyone with the area in their tree",
-    "anShareModeAreaHint": "As until now: anyone who has the «Specific» area in their access tree sees it.",
+    "anShareModeAreaHint": "Anyone who has the «Specific» area in their access tree sees it, including whoever arrives later. New analyses are no longer created like this.",
     "anShareModePeople": "Only who I choose",
     "anShareModePeopleHint": "Only the people and positions you choose see it, plus whoever created it and the administrators.",
     "anShareSearch": "Search person or position…",
@@ -6577,7 +6577,7 @@
     "anShareSave": "Save",
     "anShareLoadError": "The list of people and positions could not be loaded.",
     "anShareMore": "{n} more: type in the search box to find them.",
-    "anShareWiden": "When you save, everyone who has the Specific area in their tree will see it and the list of chosen people and positions is cleared.",
+    "anShareWiden": "When you save, everyone who has the Specific area in their tree will see it, including whoever arrives later. If you had chosen people or positions, that list is cleared.",
     "anShareGone": "Anyone who can no longer be chosen was removed from the list (for example an administrator, who sees everything).",
     "anShareSaved": "Who it is shared with was saved.",
     "anErr_AN_SHARE_FORBIDDEN": "Only whoever created the analysis or the administrators can change who it is shared with.",
@@ -6848,7 +6848,7 @@
     "anAreaWho": "Who is it shared with?",
     "anAreaToSpecificWarn": "A Specific analysis is no longer limited by Site or Cost center: whoever sees it sees every row. The System filters are kept in case you go back to Centralized.",
     "anAreaToCentralWarn": "A Centralized analysis is not shared with people and positions: the list is deleted (it stays written in the change history) and each person will see only what belongs to their sites and cost centers.",
-    "anAreaSuggested": "The {n} people who see it today are already chosen. Remove anyone who should not see every row.",
+    "anAreaSuggested": "Nobody is chosen: only you and the administration will see it. Today {n} people with the area see it.",
     "anAreaTooMany": "{n} people see it today, more than the {max} you can choose: choose positions or the option «Anyone with the area in their tree».",
     "anAreaImpact": "Who it affects",
     "anAreaCalculating": "Working out who it affects…",
@@ -9093,6 +9093,51 @@
     "mxHistoryEmpty": "There are no access grants or removals yet.",
     "mxTracking": "No record before {date}: earlier entries were rebuilt from the change log and from the lists of that day, and may be incomplete.",
     "mxTruncated": "Showing the {n} most recent of {total} entries.",
+    "mxPrivNotice1": "1 Specific analysis is open to anyone with the area.",
+    "mxPrivNoticeN": "{n} Specific analyses are open to anyone with the area.",
+    "mxPrivNoticeHint": "New analyses are now created private; these are older ones and have not been touched.",
+    "mxPrivReview": "Review and make private",
+    "privTitle": "Analyses open to anyone with the area",
+    "privIntro": "Today anyone who has the «Specific» area in their access tree sees these Specific analyses. Nothing changes by itself: choose the ones you want to make private and from then on only whoever created them and the administration will see them. Afterwards, whoever created them can open them to anyone with «Share».",
+    "privSearch": "Search by name or by who created it…",
+    "privSelectAll": "Choose all in the list",
+    "privSelectNone": "Clear the choice",
+    "privListAria": "Analyses open to anyone with the area",
+    "privColName": "Analysis",
+    "privColCreator": "Created by",
+    "privColSince": "Open since",
+    "privColSeen": "People who see it today",
+    "privPick": "Choose “{name}”",
+    "privPickAllRows": "Choose or clear all that are shown",
+    "privSinceCreated": "{date} (since it was created)",
+    "privNobody": "Nobody else",
+    "privPeople1": "1 person",
+    "privPeopleN": "{n} people",
+    "privMore": "and {n} more",
+    "privSelCount": "{n} of {total} chosen",
+    "privNoMatch": "No analysis matches the search.",
+    "privSeenNote": "“People who see it today” counts those who have the area in their tree, not counting whoever created it or the administration, who always see it.",
+    "privImpactTitle": "Who it affects",
+    "privImpactNone": "Choose at least one analysis to see who it affects.",
+    "privImpactCalc": "Calculating…",
+    "privImpactPrivate1": "1 analysis will become private: only whoever created it and the administration will see it.",
+    "privImpactPrivateN": "{n} analyses will become private: only whoever created them and the administration will see them.",
+    "privImpactLose1": "1 person will stop seeing what you chose.",
+    "privImpactLoseN": "{n} people will stop seeing what you chose.",
+    "privImpactNobody": "Nobody else sees them today: what each person sees does not change.",
+    "privImpactFeeds1": "1 of the ones you chose feeds other analyses that are not becoming private ({names}): whoever sees those will keep seeing its columns there. Make those private too if you do not want that.",
+    "privImpactFeedsN": "{n} of the ones you chose feed other analyses that are not becoming private ({names}): whoever sees those will keep seeing their columns there. Make those private too if you do not want that.",
+    "privConfirm": "I understand who it will disappear for",
+    "privGo": "Make private",
+    "privDone1": "The analysis is now private.",
+    "privDoneN": "{n} analyses are now private.",
+    "privNothing": "There was nothing left to make private.",
+    "privLoadError": "Could not read the list of open analyses.",
+    "privEmpty": "There are no Specific analyses open to anyone with the area anymore.",
+    "anErr_AN_PRIVATE_FORBIDDEN": "Only the client administration can see this list and make analyses private.",
+    "anErr_AN_PRIVATE_CONFIRM": "Confirm that you understand who it will disappear for.",
+    "anErr_AN_PRIVATE_STALE": "Who sees these analyses changed while you were reviewing. Check the new notice and confirm again.",
+    "anAreaPickToday": "Choose the {n} people who see it today",
     "mxOnly": "Only: {name}",
     "mxOnlyClear": "Remove this filter and show all",
     "mxUnknownSubject": "(person or position that no longer exists)",
@@ -20452,7 +20497,7 @@
       "example": "a person with 2 assigned sites will see only those 2 even if the analysis brings all of them."
     },
     "analisis_newAreaSpecific": {
-      "what": "Specific: the analysis is yours and you share it with whoever you choose, with no tie to the system filters; whoever receives it sees all of it. It is the option that has always existed. With the «Share» button you choose the people and positions; until you do, anyone who has the area in their access tree sees it.",
+      "what": "Specific: the analysis is yours and you share it with whoever you choose, with no tie to the system filters; whoever receives it sees all of it. It is created private: only you and the administration see it. With the «Share» button you choose the people and positions, or open it to anyone with the area.",
       "example": "a waste analysis that only you and two colleagues review."
     },
     "anSysFilters": {
@@ -20464,7 +20509,7 @@
       "example": "you share «Supplier shrinkage» with the Purchasing Manager position and with Ana Torres."
     },
     "analisis_shareMode": {
-      "what": "Anyone with the area: everyone who has «Specific» in their access tree sees it (how analyses work today). Only who I choose: only the people and positions you tick see it, plus whoever created it and the administrators.",
+      "what": "Only who I choose: only the people and positions you tick see it, plus whoever created it and the administrators (how new analyses are created). Anyone with the area: everyone who has «Specific» in their access tree sees it (how the older ones were left).",
       "example": "a cost analysis that only Purchasing should see: you pick «Only who I choose» and tick the Purchasing Manager position."
     },
     "analisis_shareSearch": {
@@ -20720,8 +20765,12 @@
       "example": "you move «Forecasts» from Centralized to Specific and the window warns: «4 people would see more»."
     },
     "analisis_areaWho": {
-      "what": "When moving to Specific you choose who it is shared with: «Only who I choose» (the people who see it today are already chosen) or «Anyone with the area in their tree». A Specific analysis is not limited by Site: whoever sees it sees every row.",
+      "what": "When moving to Specific you choose who it is shared with: «Only who I choose» (it starts with nobody chosen: only you and the administration will see it; with the button you can choose the people who see it today) or «Anyone with the area in their tree». A Specific analysis is not limited by Site: whoever sees it sees every row.",
       "example": "Ana only saw the rows of GAE and GAG; in Specific she will see all of them. If you do not want that, remove her from the list."
+    },
+    "analisis_areaPickToday": {
+      "what": "Chooses at once the people who see this analysis today (those who have the area in their tree), in case you want to keep them. Afterwards you can remove anyone who should not see it. If you do not touch it, the analysis stays private: only whoever created it and the administration.",
+      "example": "8 people see it today and you want to keep 6: you tap the button and remove the other 2."
     },
     "analisis_areaImpact": {
       "what": "The notice of who the change affects: how many people would see less, how many would see more and how many do not change, with a few names. It is worked out on the server every time you change the list. Administrators are not counted because they see everything in both areas.",
@@ -21506,6 +21555,34 @@
     "mxHistory": {
       "what": "Every time access is given or removed a row is kept: when, what happened, which record or analysis, to whom and who did it. The most recent ones are on top. Entries before the matrix existed were rebuilt from the change log and may be incomplete.",
       "example": "on Dec 10 Patricia Aguilar removed Ana Torres' access."
+    },
+    "privNotice": {
+      "what": "Notice for the administration only: how many older Specific analyses are still open to anyone who has the area in their tree. New analyses are now created private; these are not touched by themselves.",
+      "example": "it says “12 Specific analyses are open…”: you tap “Review and make private” to see which ones they are and who sees them."
+    },
+    "privSearch": {
+      "what": "Filters the list by the analysis name or by who created it. It changes nothing, only which rows are shown.",
+      "example": "you type “waste” to see only the analyses with that name."
+    },
+    "privSelectAll": {
+      "what": "Chooses all the analyses in the list at once (the ones shown with today’s search). Afterwards you can clear them one by one. Nothing changes until you confirm.",
+      "example": "you want to make all of them private: you tap “Choose all”, read the notice and confirm."
+    },
+    "privList": {
+      "what": "One row per Specific analysis open to anyone with the area: who created it, since when it has been open and how many people see it today (with their names), not counting whoever created it or the administration.",
+      "example": "“Forecasts” was created by Ana, has been open since Dec 4 and 3 more people see it."
+    },
+    "privImpact": {
+      "what": "The notice of who it affects: how many analyses would become private and how many people would stop seeing them, with a few names. The server calculates it every time you change the choice.",
+      "example": "“2 analyses will become private” · “3 people will stop seeing what you chose: Luis Ortega, Marta Ruiz and Pedro Salas”."
+    },
+    "privConfirm": {
+      "what": "The box that confirms you read who it will disappear for. Without ticking it the button stays off and the server changes nothing either.",
+      "example": "you read that 3 people will stop seeing it, tick the box and “Make private” turns on."
+    },
+    "privGo": {
+      "what": "Makes what you chose private: only whoever created it and the administration will see it. “Closed to anyone with the area” is recorded in the matrix and in each analysis’ change log. Whoever created it can open it again with “Share”.",
+      "example": "you choose 12 analyses and confirm: from then on only their creators and the administration see them."
     },
     "mxOnlyClear": {
       "what": "Removes the single record or analysis filter and shows all of yours again.",

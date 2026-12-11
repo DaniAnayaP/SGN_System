@@ -94,9 +94,35 @@ function el(tag, className, text) {
 function drawAll() {
     if (!st.data) return;
     drawOnlyChip();
+    drawPrivNotice();
     drawMatrix();
     drawHistory();
 }
+
+// «Privados por omisión» (Daniel, 2026-12-11, pieza b): solo la administración del cliente ve el aviso de cuántos análisis Específicos de antes siguen abiertos a toda persona con el área; el botón abre la lista (AnPasarPrivados.js)
+// donde se revisa quién los ve y se pasan a privados los que se elijan. Nada se cambia solo.
+function drawPrivNotice() {
+    const box = $('mx-priv-notice');
+    const n = st.data && st.data.canClosePrivate ? Number(st.data.openCount) || 0 : 0;
+    box.hidden = !n;
+    if (n) $('mx-priv-text').textContent = t(n === 1 ? 'main.mxPrivNotice1' : 'main.mxPrivNoticeN', { n });
+}
+// la misma ventana de las demás pantallas de Análisis (fondo oscuro, Esc y clic fuera la cierran)
+function modal(html, onReady) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay exp-overlay';
+    overlay.innerHTML = `<div class="modal-panel exp-panel" role="dialog" aria-modal="true">${html}</div>`;
+    document.body.appendChild(overlay);
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (event) => { if (event.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) close(); });
+    overlay.querySelectorAll('[data-an-close]').forEach((b) => b.addEventListener('click', close));
+    onReady(overlay, close);
+}
+$('mx-priv-btn')?.addEventListener('click', () => {
+    if (window.AnPasarPrivados) window.AnPasarPrivados.open({ modal, onDone: () => { load(); } });
+});
 
 // «Solo: Conciliación de mermas ✕»: se llegó con ?kind=&ref=; la equis vuelve a mostrar todos
 function drawOnlyChip() {

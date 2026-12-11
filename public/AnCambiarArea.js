@@ -64,7 +64,7 @@ function build(root, close, analysis, data, onSaved) {
     const toSpecific = to === 'especifico';
     const limits = data.limits || { users: 200, positions: 100 };
     const suggestion = data.suggestion || { users: [], count: 0, tooMany: false };
-    const sel = { users: new Set(toSpecific ? suggestion.users : []), positions: new Set() };
+    const sel = { users: new Set(), positions: new Set() }; // privados por omisión (pieza b): nadie elegido, solo quien lo creó y la administración; quienes hoy lo ven se pueden elegir con un botón (suggestion.users)
     let mode = 'personas';
     let impact = data.impact;
     let ticket = 0; // cada pregunta al servidor lleva su número: solo vale la última
@@ -74,7 +74,8 @@ function build(root, close, analysis, data, onSaved) {
     const card = (area, cls, tag) => `<div class="an-area-card ${cls}"${cls === 'is-current' ? ' aria-current="true"' : ''}><span class="an-area-tag">${esc(tag)}</span><b>${esc(t(`main.anArea_${area}`))}</b><small>${esc(t(area === 'centralizado' ? 'main.anAreaCentralHint' : 'main.anAreaSpecificHint'))}</small></div>`;
     const cardOf = (area) => card(area, area === from ? 'is-current' : 'is-next', area === from ? t('main.anAreaCurrent') : t('main.anAreaNext'));
     const modeOpt = (value, label, hint) => `<label class="an-share-mode"><input type="radio" name="an-ar-mode" value="${value}"${mode === value ? ' checked' : ''}><span><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></span></label>`;
-    const pickerNote = suggestion.tooMany ? t('main.anAreaTooMany', { n: suggestion.count, max: limits.users }) : (sel.users.size ? t('main.anAreaSuggested', { n: sel.users.size }) : '');
+    const pickerNote = suggestion.tooMany ? t('main.anAreaTooMany', { n: suggestion.count, max: limits.users }) : (suggestion.count ? t('main.anAreaSuggested', { n: suggestion.count }) : '');
+    const canPickToday = toSpecific && !suggestion.tooMany && (suggestion.users || []).length > 0;
     root.innerHTML = `<h3>${esc(t('main.anAreaTitle', { name: analysis.name }))}</h3>
         <p class="admin-hint">${esc(t('main.anAreaIntro'))}</p>
         <div class="an-area-flow" role="group" aria-label="${esc(t('main.anArea'))}">${cardOf('centralizado')}<i class="bx ${from === 'centralizado' ? 'bx-right-arrow-alt' : 'bx-left-arrow-alt'} an-area-arrow" aria-hidden="true"></i>${cardOf('especifico')}</div>
@@ -85,7 +86,8 @@ function build(root, close, analysis, data, onSaved) {
             ${modeOpt('area', 'main.anShareModeArea', 'main.anShareModeAreaHint')}
         </div>
         <div class="an-share-body" data-an-ar-body>${window.AnCompartir.pickerHtml(false)}</div>
-        <p class="admin-hint an-area-sugg" data-an-ar-sugg>${esc(pickerNote)}</p>` : ''}
+        <p class="admin-hint an-area-sugg" data-an-ar-sugg>${esc(pickerNote)}</p>
+        ${canPickToday ? `<button type="button" class="btn btn-secondary an-area-pick" data-an-ar-pick data-help-key="analisis_areaPickToday">${esc(t('main.anAreaPickToday', { n: suggestion.users.length }))}</button>` : ''}` : ''}
         <section class="an-area-impact" data-help-key="analisis_areaImpact" aria-label="${esc(t('main.anAreaImpact'))}"><h4 class="an-area-h">${esc(t('main.anAreaImpact'))}</h4><div data-an-ar-impact aria-live="polite" aria-atomic="true">${impactHtml(impact)}</div></section>
         <label class="an-area-confirm" data-help-key="analisis_areaConfirm"><input type="checkbox" data-an-ar-ok><span>${esc(t('main.anAreaConfirm'))}</span></label>
         <p class="admin-error" data-an-ar-error role="alert" hidden></p>
@@ -132,11 +134,14 @@ function build(root, close, analysis, data, onSaved) {
     if (toSpecific) {
         picker = window.AnCompartir.mountPicker(bodyEl, { users: data.users || [], positions: data.positions || [], creatorId: data.creatorId, limits }, sel, () => { if (!suggestion.tooMany) suggEl.textContent = ''; recalc(); });
         picker.paint();
+        const pickBtn = $('[data-an-ar-pick]');
+        if (pickBtn) pickBtn.addEventListener('click', () => { (suggestion.users || []).forEach((id) => sel.users.add(id)); picker.paint(); suggEl.textContent = ''; pickBtn.hidden = true; recalc(); });
         root.querySelectorAll('input[name="an-ar-mode"]').forEach((r) => r.addEventListener('change', () => {
             if (!r.checked) return;
             mode = r.value;
             bodyEl.hidden = mode !== 'personas';
             suggEl.hidden = mode !== 'personas';
+            if (pickBtn) pickBtn.hidden = mode !== 'personas' || (suggestion.users || []).every((id) => sel.users.has(id));
             if (mode === 'personas') picker.paint();
             recalc();
             if (mode === 'personas') picker.focus();

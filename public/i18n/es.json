@@ -6538,10 +6538,10 @@
     "anEmpty_centralizado": "Todavía no hay análisis Centralizados en esta área.",
     "anEmpty_especifico": "Todavía no hay análisis Específicos en esta área.",
     "anAreaCentralHint": "Cada persona verá solo lo de sus sitios y centros de costos.",
-    "anAreaSpecificHint": "Tú eliges con quién se comparte; lo verá completo.",
+    "anAreaSpecificHint": "Nace privado: solo tú y la administración lo ven. Con «Compartir» eliges con quién más.",
     "anAreaFixed_centralizado": "Se creará como análisis Centralizado: cada persona ve solo lo de sus sitios y centros de costos. Después indicas cuál columna es el Sitio, en «Filtros del sistema».",
-    "anAreaFixed_especifico": "Se creará como análisis Específico: tú eliges con quién se comparte, con «Compartir».",
-    "anAreaNote": "Centralizado: cada persona ve solo los renglones de sus sitios (y centros de costos); después de crearlo dices cuál columna es el Sitio, en «Filtros del sistema». Específico: por omisión lo ve completo quien tenga el área en su árbol de accesos; con «Compartir» eliges solo a las personas y puestos que lo verán.",
+    "anAreaFixed_especifico": "Se creará como análisis Específico y privado: solo tú y la administración lo ven. Con «Compartir» eliges con quién más.",
+    "anAreaNote": "Centralizado: cada persona ve solo los renglones de sus sitios (y centros de costos); después de crearlo dices cuál columna es el Sitio, en «Filtros del sistema». Específico: nace privado (solo quien lo crea y la administración lo ven); con «Compartir» eliges las personas y puestos que lo verán, o lo abres a toda persona con el área.",
     "anSees_especifico": "Quien tenga el área en su árbol",
     "anSees_centralSite": "Por Sitio",
     "anSees_centralSiteCc": "Por Sitio y Centro de costos",
@@ -6555,7 +6555,7 @@
     "anShareOpen": "Compartir: elegir quién ve este análisis",
     "anShareTitle": "Compartir «{name}»",
     "anShareModeArea": "Quien tenga el área en su árbol",
-    "anShareModeAreaHint": "Como hasta hoy: lo ve quien tenga el área «Específicos» en su árbol de accesos.",
+    "anShareModeAreaHint": "Lo ve toda persona que tenga el área «Específicos» en su árbol de accesos, también quien llegue después. Los análisis nuevos ya no nacen así.",
     "anShareModePeople": "Solo quien yo elija",
     "anShareModePeopleHint": "Lo ven solo las personas y los puestos que elijas, además de quien lo creó y los administradores.",
     "anShareSearch": "Buscar persona o puesto…",
@@ -6576,7 +6576,7 @@
     "anShareSave": "Guardar",
     "anShareLoadError": "No se pudo cargar la lista de personas y puestos.",
     "anShareMore": "Hay {n} más: escribe en el buscador para encontrarlos.",
-    "anShareWiden": "Al guardar, lo verá todo el que tenga el área Específicos en su árbol y se borra la lista de personas y puestos elegidos.",
+    "anShareWiden": "Al guardar, lo verá toda persona que tenga el área Específicos en su árbol, también quien llegue después. Si habías elegido personas o puestos, esa lista se borra.",
     "anShareGone": "Se quitó de la lista a quien ya no se puede elegir (por ejemplo, un administrador, que ve todo).",
     "anShareSaved": "Se guardó con quién se comparte.",
     "anErr_AN_SHARE_FORBIDDEN": "Solo quien creó el análisis o los administradores pueden cambiar con quién se comparte.",
@@ -6847,7 +6847,7 @@
     "anAreaWho": "¿Con quién se comparte?",
     "anAreaToSpecificWarn": "Un Específico ya no se recorta por Sitio ni por Centro de costos: quien lo vea, verá todos los renglones. Los Filtros del sistema se guardan por si vuelves a Centralizado.",
     "anAreaToCentralWarn": "Un Centralizado no se comparte con personas y puestos: la lista se borra (queda escrita en el registro de cambios) y cada persona verá solo lo de sus sitios y centros de costos.",
-    "anAreaSuggested": "Ya vienen elegidas las {n} personas que hoy lo ven. Quita a quien no deba ver todos los renglones.",
+    "anAreaSuggested": "Nadie está elegido: solo tú y la administración lo verán. Hoy lo ven {n} personas con el área.",
     "anAreaTooMany": "Hoy lo ven {n} personas, más de las {max} que se pueden elegir: elige puestos o la opción «Quien tenga el área en su árbol».",
     "anAreaImpact": "A quiénes afecta",
     "anAreaCalculating": "Calculando a quiénes afecta…",
@@ -9093,6 +9093,51 @@
     "mxHistoryEmpty": "Todavía no hay altas ni bajas de acceso.",
     "mxTracking": "Sin constancia anterior al {date}: lo anterior se reconstruyó del registro de cambios y de las listas de ese día, y puede estar incompleto.",
     "mxTruncated": "Se muestran los {n} movimientos más recientes de {total}.",
+    "mxPrivNotice1": "1 análisis Específico está abierto a toda persona con el área.",
+    "mxPrivNoticeN": "{n} análisis Específicos están abiertos a toda persona con el área.",
+    "mxPrivNoticeHint": "Los análisis nuevos ya nacen privados; estos son de antes y no se han tocado.",
+    "mxPrivReview": "Revisar y pasar a privados",
+    "privTitle": "Análisis abiertos a toda persona con el área",
+    "privIntro": "Estos análisis Específicos los ve hoy toda persona que tenga el área «Específicos» en su árbol de accesos. Nada se cambia solo: elige los que quieras pasar a privados y desde ese momento los verán solo quien los creó y la administración. Después, quien los creó puede abrirlos a quien quiera con «Compartir».",
+    "privSearch": "Buscar por nombre o por quien lo creó…",
+    "privSelectAll": "Elegir todos los de la lista",
+    "privSelectNone": "Quitar la elección",
+    "privListAria": "Análisis abiertos a toda persona con el área",
+    "privColName": "Análisis",
+    "privColCreator": "Quién lo creó",
+    "privColSince": "Abierto desde",
+    "privColSeen": "Personas que lo ven hoy",
+    "privPick": "Elegir «{name}»",
+    "privPickAllRows": "Elegir o quitar todos los que se ven",
+    "privSinceCreated": "{date} (desde que se creó)",
+    "privNobody": "Nadie más",
+    "privPeople1": "1 persona",
+    "privPeopleN": "{n} personas",
+    "privMore": "y {n} más",
+    "privSelCount": "{n} de {total} elegidos",
+    "privNoMatch": "Ningún análisis coincide con la búsqueda.",
+    "privSeenNote": "«Personas que lo ven hoy» cuenta a quienes tienen el área en su árbol, sin contar a quien lo creó ni a la administración, que siempre lo ven.",
+    "privImpactTitle": "A quién le afecta",
+    "privImpactNone": "Elige al menos un análisis para ver a quién le afecta.",
+    "privImpactCalc": "Calculando…",
+    "privImpactPrivate1": "1 análisis pasará a privado: solo lo verán quien lo creó y la administración.",
+    "privImpactPrivateN": "{n} análisis pasarán a privados: solo los verán quien los creó y la administración.",
+    "privImpactLose1": "1 persona dejará de ver lo que elegiste.",
+    "privImpactLoseN": "{n} personas dejarán de ver lo que elegiste.",
+    "privImpactNobody": "Hoy nadie más los ve: no cambia lo que ve ninguna persona.",
+    "privImpactFeeds1": "1 de los que elegiste alimenta a otros análisis que no pasan a privados ({names}): quien vea esos seguirá viendo ahí sus columnas. Pasa también esos si no quieres eso.",
+    "privImpactFeedsN": "{n} de los que elegiste alimentan a otros análisis que no pasan a privados ({names}): quien vea esos seguirá viendo ahí sus columnas. Pasa también esos si no quieres eso.",
+    "privConfirm": "Entiendo a quiénes les dejará de aparecer",
+    "privGo": "Pasar a privados",
+    "privDone1": "El análisis pasó a privado.",
+    "privDoneN": "{n} análisis pasaron a privados.",
+    "privNothing": "Ya no había nada que pasar a privado.",
+    "privLoadError": "No se pudo leer la lista de análisis abiertos.",
+    "privEmpty": "Ya no hay análisis Específicos abiertos a toda persona con el área.",
+    "anErr_AN_PRIVATE_FORBIDDEN": "Solo la administración del cliente puede ver esta lista y pasar análisis a privados.",
+    "anErr_AN_PRIVATE_CONFIRM": "Confirma que entiendes a quiénes les dejará de aparecer.",
+    "anErr_AN_PRIVATE_STALE": "Cambió quién ve estos análisis mientras lo revisabas. Revisa el aviso nuevo y confirma otra vez.",
+    "anAreaPickToday": "Elegir a las {n} personas que hoy lo ven",
     "mxOnly": "Solo: {name}",
     "mxOnlyClear": "Quitar este filtro y ver todos",
     "mxUnknownSubject": "(persona o puesto que ya no existe)",
@@ -20452,7 +20497,7 @@
       "example": "una persona con 2 sitios asignados verá solo esos 2 aunque el análisis traiga todos."
     },
     "analisis_newAreaSpecific": {
-      "what": "Específico: el análisis es tuyo y lo compartes con quien elijas, sin relación con los filtros del sistema; quien lo recibe lo ve completo. Es la opción de siempre. Con el botón «Compartir» eliges las personas y los puestos; mientras no lo hagas, lo ve quien tenga el área en su árbol de accesos.",
+      "what": "Específico: el análisis es tuyo y lo compartes con quien elijas, sin relación con los filtros del sistema; quien lo recibe lo ve completo. Nace privado: solo tú y la administración lo ven. Con el botón «Compartir» eliges las personas y los puestos, o lo abres a toda persona con el área.",
       "example": "un análisis de mermas que solo revisan tú y dos compañeros."
     },
     "anSysFilters": {
@@ -20464,7 +20509,7 @@
       "example": "compartes «Mermas por proveedor» con el puesto Gerente de Compras y con Ana Torres."
     },
     "analisis_shareMode": {
-      "what": "Quien tenga el área: lo ve todo el que tenga «Específicos» en su árbol de accesos (así funcionan hoy los análisis). Solo quien yo elija: lo ven únicamente las personas y puestos que marques, además de quien lo creó y los administradores.",
+      "what": "Solo quien yo elija: lo ven únicamente las personas y puestos que marques, además de quien lo creó y los administradores (así nacen los análisis nuevos). Quien tenga el área: lo ve todo el que tenga «Específicos» en su árbol de accesos (así quedaron los de antes).",
       "example": "un análisis de costos que solo debe ver Compras: eliges «Solo quien yo elija» y marcas el puesto Gerente de Compras."
     },
     "analisis_shareSearch": {
@@ -20720,8 +20765,12 @@
       "example": "pasas «Previsiones» de Centralizado a Específico y la ventana avisa: «4 personas verían más»."
     },
     "analisis_areaWho": {
-      "what": "Al pasar a Específico eliges con quién se comparte: «Solo quien yo elija» (ya vienen elegidas las personas que hoy lo ven) o «Quien tenga el área en su árbol». Un Específico no se recorta por Sitio: quien lo vea, verá todos los renglones.",
+      "what": "Al pasar a Específico eliges con quién se comparte: «Solo quien yo elija» (viene sin nadie elegido: solo tú y la administración lo verán; con el botón puedes elegir a quienes hoy lo ven) o «Quien tenga el área en su árbol». Un Específico no se recorta por Sitio: quien lo vea, verá todos los renglones.",
       "example": "Ana solo veía los renglones de GAE y GAG; en Específico verá todos. Si no quieres eso, quítala de la lista."
+    },
+    "analisis_areaPickToday": {
+      "what": "Elige de una vez a las personas que hoy ven este análisis (las que tienen el área en su árbol), por si quieres conservarlas. Después puedes quitar a quien no deba verlo. Sin tocarlo, el análisis queda privado: solo quien lo creó y la administración.",
+      "example": "hoy lo ven 8 personas y quieres conservar a 6: tocas el botón y quitas a las otras 2."
     },
     "analisis_areaImpact": {
       "what": "El aviso de a quiénes afecta el cambio: cuántas personas verían menos, cuántas verían más y cuántas no cambian, con unos nombres. Se calcula en el servidor cada vez que cambias la lista. Los administradores no se cuentan porque ven todo en las dos áreas.",
@@ -21506,6 +21555,34 @@
     "mxHistory": {
       "what": "Cada vez que se dio o se quitó un acceso queda un renglón: cuándo, qué pasó, a qué registro o análisis, a quién y quién lo hizo. Los más recientes van arriba. Lo anterior a la matriz se reconstruyó del registro de cambios y puede estar incompleto.",
       "example": "el 10/dic Patricia Aguilar le quitó el acceso a Ana Torres."
+    },
+    "privNotice": {
+      "what": "Aviso solo para la administración: cuántos análisis Específicos de antes siguen abiertos a toda persona que tenga el área en su árbol. Los análisis nuevos ya nacen privados; estos no se tocan solos.",
+      "example": "dice «12 análisis Específicos están abiertos…»: tocas «Revisar y pasar a privados» para ver cuáles son y quién los ve."
+    },
+    "privSearch": {
+      "what": "Filtra la lista por el nombre del análisis o por quien lo creó. No cambia nada, solo qué renglones se ven.",
+      "example": "escribes «mermas» para ver solo los análisis con ese nombre."
+    },
+    "privSelectAll": {
+      "what": "Elige de una vez todos los análisis de la lista (los que se ven con la búsqueda de hoy). Después puedes quitar uno por uno. Nada se cambia hasta que confirmas.",
+      "example": "quieres pasar todos a privados: tocas «Elegir todos», revisas el aviso y confirmas."
+    },
+    "privList": {
+      "what": "Un renglón por análisis Específico abierto a toda persona con el área: quién lo creó, desde cuándo está abierto y cuántas personas lo ven hoy (con sus nombres), sin contar a quien lo creó ni a la administración.",
+      "example": "«Previsiones» lo creó Ana, está abierto desde el 04/dic y lo ven 3 personas más."
+    },
+    "privImpact": {
+      "what": "El aviso de a quién le afecta: cuántos análisis pasarían a privados y cuántas personas dejarían de verlos, con unos nombres. Lo calcula el servidor cada vez que cambias la elección.",
+      "example": "«2 análisis pasarán a privados» · «3 personas dejarán de ver lo que elegiste: Luis Ortega, Marta Ruiz y Pedro Salas»."
+    },
+    "privConfirm": {
+      "what": "La casilla que confirma que leíste a quién le dejará de aparecer. Sin marcarla el botón no se activa y el servidor tampoco cambia nada.",
+      "example": "lees que 3 personas dejarán de verlo, marcas la casilla y se activa «Pasar a privados»."
+    },
+    "privGo": {
+      "what": "Pasa a privados lo que elegiste: solo lo verán quien lo creó y la administración. Queda anotado «Se cerró a quien tenga el área» en la matriz y en el registro de cambios de cada análisis. Quien lo creó puede volver a abrirlo con «Compartir».",
+      "example": "eliges 12 análisis y confirmas: desde ese momento solo los ven quienes los crearon y la administración."
     },
     "mxOnlyClear": {
       "what": "Quita el filtro de un solo registro o análisis y vuelve a mostrar todos los tuyos.",

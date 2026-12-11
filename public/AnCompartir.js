@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // Análisis ESPECÍFICOS › «Compartir» (Daniel, 2026-12-07, pieza 4 de las áreas): la ventana donde quien creó el análisis (o un administrador) elige con quién se comparte.
-//   · «Quien tenga el área en su árbol»: como hasta hoy (así quedan todos los que ya existían: nadie gana ni pierde).
-//   · «Solo quien yo elija»: lo ven únicamente las personas y los puestos elegidos, además de quien lo creó y los administradores (siempre que tengan el área en su árbol).
+//   · «Solo quien yo elija»: lo ven únicamente las personas y los puestos elegidos, además de quien lo creó y los administradores (siempre que tengan el área en su árbol). Así NACEN los análisis nuevos (privados, lista vacía; pieza b, 2026-12-11).
+//   · «Quien tenga el área en su árbol»: se elige a propósito (abre el análisis a toda persona con el área); así siguen los que ya existían abiertos, hasta que la administración los pase a privados desde la Matriz de accesos.
 // El servidor es quien manda: lo que una persona no puede ver no existe para ella (404). Esta ventana solo lee y guarda la lista (GET/PUT /api/business/manual-analyses/:id/share).
 // Se usa desde la lista «Todos los análisis» (CmAnalisisLista.js) y desde la cabecera de cada análisis (CmAnalisis.js, por medio de window.AnalysisPage).
 // El selector de personas y puestos (buscador, elegidos y las dos listas) también lo usa la ventana «Cambiar de área» (AnCambiarArea.js, pieza 5): por eso vive aparte, en mountPicker.
@@ -154,8 +154,8 @@ function build(root, close, analysis, data, onSaved) {
     const modeOpt = (value, label, hint) => `<label class="an-share-mode"><input type="radio" name="an-sh-mode" value="${value}"${mode === value ? ' checked' : ''}><span><b>${esc(t(label))}</b><small>${esc(t(hint))}</small></span></label>`;
     root.innerHTML = `<h3>${esc(t('main.anShareTitle', { name: analysis.name }))}</h3>
         <div class="an-share-modes" role="radiogroup" aria-label="${esc(t('main.anCompartir'))}" data-help-key="analisis_shareMode">
-            ${modeOpt('area', 'main.anShareModeArea', 'main.anShareModeAreaHint')}
             ${modeOpt('personas', 'main.anShareModePeople', 'main.anShareModePeopleHint')}
+            ${modeOpt('area', 'main.anShareModeArea', 'main.anShareModeAreaHint')}
         </div>
         <p class="an-share-widen" data-an-sh-widen role="status" hidden>${esc(t('main.anShareWiden'))}</p>
         <div class="an-share-body" data-an-sh-body hidden>${pickerHtml(dropped)}</div>
@@ -171,7 +171,7 @@ function build(root, close, analysis, data, onSaved) {
 
     function sync() {
         bodyEl.hidden = mode !== 'personas';
-        widenEl.hidden = !(initial === 'personas' && mode === 'area' && (sel.users.size || sel.positions.size));
+        widenEl.hidden = !(initial === 'personas' && mode === 'area'); // abrirlo a toda persona con el área se avisa siempre (un análisis nuevo nace privado, con la lista vacía)
         if (mode === 'personas') picker.paint();
     }
     root.querySelectorAll('input[name="an-sh-mode"]').forEach((r) => r.addEventListener('change', () => { if (r.checked) { mode = r.value; sync(); if (mode === 'personas') picker.focus(); } }));

@@ -694,7 +694,7 @@ const {
 // Sesión única por cuenta (2026-12-10): las tablas y funciones viven en userSessionsDb.js (instancia creada en db.js); aquí solo las funciones puras del User-Agent y la dirección de red.
 const { userSessions, userTotp, setUserPasswordHash } = require('./db');
 // «Compartidos» (2026-12-11): lo que otras personas me compartieron (listas de «Compartir» de registros y análisis Específicos), el punto de «nuevo» y los avisos de la campana.
-const { sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince } = require('./db');
+const { sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince, analysisAreaOpenSince, closeAnalysesToPrivate, analysisLinkMap } = require('./db');
 const { describeUserAgent, partialIp, hashIp } = require('./userSessionsDb');
 const { otpauthUri } = require('./userTotpDb'); // doble verificación (TOTP): el módulo y sus tablas viven en userTotpDb.js (instancia creada en db.js)
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
@@ -10728,7 +10728,7 @@ function anTreeOk(req) {
 const AN_NO_IDS = new Set();
 function anHiddenIds(req) {
     if (req.anHiddenIds) return req.anHiddenIds;
-    const hidden = new Set(regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => r.custom && r.area === 'especifico' && !regCanSee(req, r)).map((r) => r.key));
+    const hidden = new Set((req.regsList || regClientRegistries(req.user.clientId, req.user.isTestAccount)).filter((r) => r.custom && r.area === 'especifico' && !regCanSee(req, r)).map((r) => r.key)); // req.regsList: la lista de registros ya leída (la vista previa de «Pasar a privados» mide a cada persona con su propio req)
     req.anHiddenIds = hidden.size ? analysisIdsUsingRegistries(req.user.clientId, req.user.isTestAccount, hidden) : AN_NO_IDS;
     return req.anHiddenIds;
 }
@@ -10912,7 +10912,7 @@ app.post('/api/business/shared/seen', requireAuth, sharedSeenScreen, (req, res) 
 // Cada celda sale de la lista de HOY (quién lo tiene y desde cuándo) y del historial de altas y bajas (share_access_events: a quién se le quitó y cuándo). Quien RECIBIÓ un elemento no ve aquí los nombres de los demás: solo quien lo creó o la
 // administración (los mismos nombres que ya ve en «Compartir»); los Centralizados no se comparten y no entran. El historial va completo, del más reciente al más antiguo (hasta MX_EVENTS_MAX renglones).
 const MX_EVENTS_MAX = 3000;
-const MX_EMPTY = { items: [], subjects: [], events: [], eventsTotal: 0, trackingSince: null, me: 0 };
+const MX_EMPTY = { items: [], subjects: [], events: [], eventsTotal: 0, trackingSince: null, me: 0, canClosePrivate: false, openCount: 0 };
 const matrixScreen = requireScreenRead(['registros', 'analisis'], { soft: (req, res) => res.set('Cache-Control', 'no-store').json(MX_EMPTY) });
 // De la lista de hoy y de los renglones del historial de UN elemento (del más antiguo al más nuevo) saca la celda de cada persona o puesto: 'has' (la tiene hoy; desde su última alta) o 'removed' (se le quitó; cuándo y quién).
 // Quien hoy no está en la lista y su último renglón es un alta (la lista se vació al cambiar el área del análisis) no tiene celda: «nunca / ya no».
@@ -10945,7 +10945,10 @@ app.get('/api/business/access-matrix', requireAuth, matrixScreen, (req, res) => 
             .forEach((a) => items.push({ kind: 'analysis', ref: String(a.id), name: a.name, status: a.status, creatorId: a.createdByUserId || 0, createdBy: a.createdBy || '', createdAt: a.createdAt || '', mode: a.shareMode, rows: rowsIdx.get(a.id) || [] }));
     }
     const trackingSince = shareEventsTrackingSince();
-    if (!items.length) return res.json({ ...MX_EMPTY, trackingSince, me: sub });
+    // privados por omisión (pieza b): solo la administración del cliente ve el aviso de cuántos análisis Específicos siguen abiertos a «quien tenga el área» (la lista y el paso a privados están en las rutas …/open-to-area)
+    const canClosePrivate = !!req.user.isClientAdmin;
+    const openCount = canClosePrivate ? items.filter((i) => i.kind === 'analysis' && i.mode !== 'personas').length : 0;
+    if (!items.length) return res.json({ ...MX_EMPTY, trackingSince, me: sub, canClosePrivate });
     const byItem = new Map();
     ['registry', 'analysis'].forEach((kind) => listShareEvents(clientId, isTestAccount, kind).forEach((e) => { const k = `${kind}:${e.ref}`; if (!byItem.has(k)) byItem.set(k, []); byItem.get(k).push(e); }));
     const keys = new Set();
@@ -10964,7 +10967,111 @@ app.get('/api/business/access-matrix', requireAuth, matrixScreen, (req, res) => 
     const positionNames = jobPositionNames(split('position'));
     const subjects = [...keys].map((key) => { const [kind, id] = key.split(':'); return { key, kind, id: Number(id), name: (kind === 'position' ? positionNames : userNames).get(Number(id)) || '' }; });
     allEvents.sort((a, b) => String(b.at).localeCompare(String(a.at)) || b.id - a.id);
-    res.json({ items: out, subjects, events: allEvents.slice(0, MX_EVENTS_MAX), eventsTotal: allEvents.length, trackingSince, me: sub });
+    res.json({ items: out, subjects, events: allEvents.slice(0, MX_EVENTS_MAX), eventsTotal: allEvents.length, trackingSince, me: sub, canClosePrivate, openCount });
+});
+// ---- Privados por omisión (Daniel, 2026-12-11, pieza b) ----
+// Un Específico NUEVO nace privado (solo quien lo creó y la administración; createAnalysis). Los que YA existían abiertos a «quien tenga el área» NO se tocan al arrancar: la administración del cliente ve primero esta lista (solo lectura: nombre, quién lo creó,
+// desde cuándo está abierto y cuántas personas lo ven hoy aparte de quien lo creó y la administración, con sus nombres) y, si quiere, pasa a privados uno, varios o todos. El servidor dice cuántos análisis y a cuántas personas dejarán de aparecer
+// y NO cambia nada sin la confirmación. Solo la administración del cliente (403 AN_PRIVATE_FORBIDDEN). Cada paso deja el renglón «Se cerró a quien tenga el área» en el historial de la matriz y un renglón en el registro de cambios del análisis; repetirlo no cambia nada.
+Object.assign(AN_MESSAGES, {
+    AN_PRIVATE_FORBIDDEN: 'Solo la administración del cliente puede ver esta lista y pasar análisis a privados.',
+    AN_PRIVATE_CONFIRM: 'Confirma que entiendes a quiénes les dejará de aparecer.',
+    AN_PRIVATE_STALE: 'Cambió quién ve estos análisis mientras lo revisabas. Revisa el aviso nuevo y confirma otra vez.',
+});
+const AN_OPEN_NAMES_MAX = 40;
+const AN_OPEN_IMPACT_NAMES = 10;
+const AN_OPEN_BATCH_MAX = 2000;
+const anNameSort = (a, b) => String(a).localeCompare(String(b), 'es', { sensitivity: 'base' });
+function anOpenGate(req, res) {
+    if (!anClient(req, res)) return false;
+    if (!req.user.isClientAdmin) { anFail(res, 'AN_PRIVATE_FORBIDDEN', 403); return false; }
+    return true;
+}
+// Los Específicos abiertos a «quien tenga el área» y, de cada uno, las personas que lo ven hoy aparte de quien lo creó y la administración. Cada persona se mide con las MISMAS reglas de siempre (anCanView: su árbol, los registros Específicos que no ve…).
+function anOpenToArea(req) {
+    const { clientId, isTestAccount } = req.user;
+    const rows = listSpecificAnalysesLite(clientId, isTestAccount).filter((a) => a.shareMode !== 'personas');
+    const out = { clientId, isTestAccount, rows, seers: new Map(rows.map((a) => [a.id, []])), since: rows.length ? analysisAreaOpenSince(clientId, isTestAccount) : new Map(), links: rows.length ? analysisLinkMap(clientId, isTestAccount) : new Map() };
+    if (!rows.length) return out;
+    const shareIdx = anSharesIndex(req);
+    const regIdx = regSharesIdx(req);
+    const regs = regClientRegistries(clientId, isTestAccount);
+    anAreaPeople(req).counted.forEach((u) => {
+        const as = { user: { sub: u.id, clientId, isTestAccount, isClientAdmin: false }, anSharesIdx: shareIdx, regSharesIndex: regIdx, regsList: regs };
+        rows.forEach((a) => { if (Number(a.createdByUserId) !== Number(u.id) && anCanView(as, a, shareIdx)) out.seers.get(a.id).push(u); });
+    });
+    return out;
+}
+// Qué pasa si se pasan a privados estos análisis: cuántos y cuántas personas (distintas) dejarán de verlos, con unos nombres.
+function anOpenImpact(open, ids) {
+    const chosen = new Set(ids);
+    const lose = new Map();
+    let analyses = 0;
+    open.rows.forEach((a) => { if (!chosen.has(a.id)) return; analyses += 1; open.seers.get(a.id).forEach((u) => lose.set(u.id, u.name)); });
+    const names = [...lose.values()].sort(anNameSort);
+    // «alimenta a otros»: de un elegido trae columnas otro análisis que NO pasa a privado y que más gente ve (Centralizado, abierto al área o con personas elegidas): quien ve ese otro análisis seguiría viendo ahí columnas de este.
+    // Se avisa (la administración decide si pasa también esos); el análisis de origen sí queda privado.
+    const feeds = new Set(); const dependents = new Map();
+    if (chosen.size && open.links.size) {
+        const cand = [];
+        open.links.forEach((origins, depId) => { if (!chosen.has(depId) && [...origins].some((o) => chosen.has(o))) cand.push(depId); });
+        if (cand.length) {
+            const shares = analysisSharesIndex(open.clientId, open.isTestAccount);
+            getAnalysesLite(open.clientId, open.isTestAccount, cand).forEach((d) => {
+                const picked = shares.get(d.id);
+                const wider = d.area === 'centralizado' || d.shareMode !== 'personas' || !!(picked && (picked.users.size || picked.positions.size));
+                if (!wider) return;
+                dependents.set(d.id, d.name);
+                open.links.get(d.id).forEach((o) => { if (chosen.has(o)) feeds.add(o); });
+            });
+        }
+    }
+    const depNames = [...dependents.values()].sort(anNameSort);
+    return { analyses, people: lose.size, names: names.slice(0, AN_OPEN_IMPACT_NAMES), rest: Math.max(0, names.length - AN_OPEN_IMPACT_NAMES), feeds: { n: feeds.size, dependents: depNames.slice(0, 5), more: Math.max(0, depNames.length - 5) } };
+}
+// Los que de verdad se pueden pasar: «todos» (all: true) o los de la lista de ids que SIGUEN abiertos (lo ya cerrado, de otro cliente o Centralizado se omite).
+function anOpenPick(open, body) {
+    const openIds = open.rows.map((a) => a.id);
+    if (body && body.all === true) return openIds.slice(0, AN_OPEN_BATCH_MAX);
+    const asked = Array.isArray(body && body.ids) ? body.ids.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
+    const still = new Set(openIds);
+    return [...new Set(asked)].filter((id) => still.has(id)).slice(0, AN_OPEN_BATCH_MAX);
+}
+app.get('/api/business/manual-analyses/open-to-area', requireAuth, anScreen, (req, res) => {
+    if (!anOpenGate(req, res)) return;
+    res.set('Cache-Control', 'no-store');
+    const open = anOpenToArea(req);
+    const items = open.rows.map((a) => {
+        const seers = open.seers.get(a.id).slice().sort((x, y) => anNameSort(x.name, y.name));
+        const since = open.since.get(a.id);
+        return { id: a.id, name: a.name, status: a.status, createdBy: a.createdBy || '', creatorId: a.createdByUserId || 0, createdAt: a.createdAt || '', since: since || a.createdAt || '', sinceKnown: !!since, people: seers.length, names: seers.slice(0, AN_OPEN_NAMES_MAX).map((u) => u.name), rest: Math.max(0, seers.length - AN_OPEN_NAMES_MAX) };
+    }).sort((a, b) => anNameSort(a.name, b.name));
+    res.json({ items, total: items.length, impact: anOpenImpact(open, open.rows.map((a) => a.id)), batchMax: AN_OPEN_BATCH_MAX });
+});
+// Sin cambiar nada: el aviso de lo que se pasaría a privados con esta selección (ids: [...] o all: true).
+app.post('/api/business/manual-analyses/open-to-area/preview', requireAuth, anScreen, (req, res) => {
+    if (!anOpenGate(req, res)) return;
+    res.set('Cache-Control', 'no-store');
+    const open = anOpenToArea(req);
+    res.json({ impact: anOpenImpact(open, anOpenPick(open, req.body && typeof req.body === 'object' ? req.body : {})) });
+});
+// Pasa a privados (modo «personas», lista vacía). Sin confirm: true NO cambia nada y contesta 409 con el aviso; con `seen` ({ analyses, people }: lo que se leyó) y un aviso que ya cambió, también 409.
+app.post('/api/business/manual-analyses/open-to-area/close', requireAuth, anScreen, (req, res) => {
+    if (!anOpenGate(req, res)) return;
+    const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    res.set('Cache-Control', 'no-store');
+    const open = anOpenToArea(req);
+    const pick = anOpenPick(open, body);
+    const impact = anOpenImpact(open, pick);
+    if (!pick.length) return res.json({ closed: 0, impact });
+    if (body.confirm !== true) return anFail(res, 'AN_PRIVATE_CONFIRM', 409, { impact });
+    const seen = body.seen && typeof body.seen === 'object' ? body.seen : null;
+    if (seen && (Number(seen.analyses) !== impact.analyses || Number(seen.people) !== impact.people)) return anFail(res, 'AN_PRIVATE_STALE', 409, { impact });
+    const by = changedByLabel(req);
+    const closed = closeAnalysesToPrivate(clientId, isTestAccount, pick, by);
+    closed.forEach((c) => logTableChange({ clientId, tableKey: AN_TABLE, recordId: c.id, recordLabel: c.name, action: 'update', fieldKey: 'main.anCompartir', oldValue: 'Quien tenga el área en su árbol', newValue: 'Solo quien lo creó y los administradores', changedBy: by }));
+    res.json({ closed: closed.length, impact });
 });
 // Para el menú lateral: los análisis activos (cualquier persona del cliente; el menú ya decide quién ve la pantalla).
 app.get('/api/business/manual-analyses/menu', requireAuth, anScreenSoft, (req, res) => {
@@ -11078,13 +11185,11 @@ app.post('/api/business/manual-analyses', requireAuth, anScreen, (req, res) => {
     // el área: la que manda la pantalla (la pregunta «¿Cómo se comparte?»); sin ella (llamadas de antes) queda Específico, como hasta hoy, o la del análisis que se copia
     if (body.area !== undefined && !AN_AREAS.includes(body.area)) return anFail(res, 'AN_AREA');
     let area = body.area !== undefined ? body.area : 'especifico';
-    let copiedPrivate = false;
     if (body.copyFrom) {
         const from = getAnalysis(Number(body.copyFrom) || 0, clientId, isTestAccount);
         if (!from || !anCanView(req, from)) return res.status(404).json({ code: 'AN_NOT_FOUND', message: 'Ese análisis no existe.' });
         if (from.status !== 'active') return anFail(res, 'AN_INACTIVE', 409); // un análisis desactivado no se copia (la ventana de alta ya no lo ofrece)
         if (body.area === undefined) area = from.area;
-        copiedPrivate = from.area === 'especifico' && from.shareMode === 'personas';
         source = from.design;
         if (analysisList.isListDesign(from.design)) {
             const fromList = getAnalysisList(from.id);
@@ -11106,8 +11211,7 @@ app.post('/api/business/manual-analyses', requireAuth, anScreen, (req, res) => {
     if (noSpecific) return anFail(res, noSpecific.error, 409, { field: noSpecific.field });
     const id = createAnalysis({ clientId, isTestData: isTestAccount, name, design: checked.design, createdBy: changedByLabel(req), createdByUserId: req.user.sub, area });
     if (listToSave) saveAnalysisList(id, listToSave, 1);
-    // copiar un análisis que se comparte con personas elegidas NO lo abre a todos: la copia nace solo para quien la crea (y los administradores); después se comparte con quien quiera
-    if (copiedPrivate && area === 'especifico') setAnalysisShare(id, 'personas', [], [], changedByLabel(req));
+    // privados por omisión (pieza b): todo Específico NUEVO —también una copia de uno abierto a «quien tenga el área» o de uno compartido con personas— nace solo para quien lo crea y la administración (createAnalysis); después se comparte con «Compartir»
     logTableChange({ clientId, tableKey: AN_TABLE, recordId: id, recordLabel: name, action: 'create', fieldKey: 'main.anNombre', newValue: name, changedBy: changedByLabel(req) });
     anNotify(req, 'create', name, checked.design);
     res.status(201).json({ analysis: anOut(getAnalysis(id, clientId, isTestAccount), req) });
@@ -13147,7 +13251,8 @@ app.get('/api/business/manual-analyses/:id/area', requireAuth, anScreen, (req, r
         // quienes hoy lo ven (todos los que tienen el área; cada uno ve lo de sus sitios): la ventana los propone ya elegidos
         const today = people.counted.map((u) => u.id).filter((id) => id !== Number(analysis.createdByUserId));
         out.suggestion = { users: today.length <= AN_SHARE_MAX_USERS ? today : [], count: today.length, tooMany: today.length > AN_SHARE_MAX_USERS };
-        dest = { area: 'especifico', mode: 'personas', users: out.suggestion.users, positions: [] };
+        // privados por omisión (pieza b): al pasar a Específico el destino que se propone es PRIVADO (nadie elegido: solo quien lo creó y la administración); quienes hoy lo ven vienen en `suggestion` por si se quieren elegir con un clic
+        dest = { area: 'especifico', mode: 'personas', users: [], positions: [] };
     }
     out.impact = anAreaImpact(req, analysis, dest, people);
     res.set('Cache-Control', 'no-store');
