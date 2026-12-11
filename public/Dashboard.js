@@ -1187,10 +1187,13 @@ const ANALYSIS_AREA_SECTIONS = {
     'an-registros': { id: 'an-sec-registros', category: 'cat-cargas-manuales', labelKey: 'menu.anSecRegistros', icon: 'bx-data' },
     'an-centralizados': { id: 'an-sec-centralizados', category: 'cat-analisis-fijos', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
     'an-especificos': { id: 'an-sec-especificos', category: 'cat-analisis-manuales', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' },
+    // Compartidos (Daniel, 2026-12-11): dos secciones, «Registros» y «Análisis», con lo que otras personas me compartieron (ver sharedAreaItems)
+    'an-compartidos': { id: 'an-sec-compartidos-reg', category: 'cat-cargas-manuales', labelKey: 'menu.anSecRegistros', icon: 'bx-data' },
 };
 // Secciones de más de un área, debajo de la primera (Daniel, 2026-12-08, «Relaciones»): Análisis › Centralizados lleva, además de «Análisis», la sección «Relaciones» con una pantalla por relación («Sitios» y «Centro Costos»).
 const ANALYSIS_EXTRA_SECTIONS = {
     'an-centralizados': [{ id: 'an-sec-relaciones', category: 'cat-relaciones', labelKey: 'menu.anSecRelaciones', icon: 'bx-link' }],
+    'an-compartidos': [{ id: 'an-sec-compartidos-an', category: 'cat-analisis-manuales', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' }],
 };
 // Las secciones vienen ABIERTAS de fábrica: en el almacén de subgrupos (que solo guardaba los abiertos) su id significa «la dejó cerrada».
 const SIDEBAR_DEFAULT_OPEN_IDS = new Set([...Object.values(ANALYSIS_AREA_SECTIONS), ...Object.values(ANALYSIS_EXTRA_SECTIONS).flat()].map((def) => def.id));
@@ -1501,7 +1504,9 @@ const AREAS_BY_DEPARTMENT = {
     analysis: [
         { key: 'an-registros', labelKey: 'menu.area.anRegistros', icon: 'bx-data', helpKey: 'areaAnRegistros', grantFrom: REGISTROS_GRANT },
         { key: 'an-centralizados', labelKey: 'menu.area.anCentralizados', icon: 'bx-git-merge', helpKey: 'areaAnCentralizados', grantFrom: ANALYSIS_LIST_GRANT },
-        { key: 'an-especificos', labelKey: 'menu.area.anEspecificos', icon: 'bx-share-alt', helpKey: 'areaAnEspecificos' }
+        { key: 'an-especificos', labelKey: 'menu.area.anEspecificos', icon: 'bx-share-alt', helpKey: 'areaAnEspecificos' },
+        // Compartidos (Daniel, 2026-12-11): los registros y análisis Específicos de OTRAS personas que me compartieron; sin hojas propias en el árbol: sale con cualquiera de los dos permisos de origen (grantFromAny)
+        { key: 'an-compartidos', labelKey: 'menu.area.anCompartidos', icon: 'bx-group', helpKey: 'areaAnCompartidos', grantFromAny: [REGISTROS_GRANT, ANALYSIS_LIST_GRANT] }
     ],
     // Mis clientes (Daniel, 2026-12-10): por ahora una sola área genérica; el giro (barbería…) solo cambia las palabras de la app del cliente final, no el menú.
     'my-customers': [
@@ -1648,6 +1653,8 @@ function groupSidebarScreens(pantallas, categoryId) {
 // Una pantalla del menú que se muestra también en otra área comparte el permiso de la original (grantFrom: { dept, area, path }): se ve si se tiene ese permiso. Las demás se miden en el área elegida (grantAs = la ruta de otra pantalla de la misma área).
 function sidebarScreenAllowed(cat, pantalla) {
     if (pantalla.grantFrom) return hasScreenGrant(pantalla.grantFrom.dept, pantalla.grantFrom.area, pantalla.grantFrom.path);
+    // «cualquiera de dos» (Análisis › Compartidos: «Todos los compartidos» se ve con el permiso de Registros o con el de la lista de Análisis)
+    if (pantalla.grantFromAny) return pantalla.grantFromAny.some((g) => hasScreenGrant(g.dept, g.area, g.path));
     return hasScreenGrant(selectedDepartment, selectedArea, `${cat.id}/${pantalla.grantAs || pantalla.id}`);
 }
 // Compañía «en implementación» (Modelo vivo, pieza 2b; Daniel, 2026-12-03): hasta que se libere, Operaciones y Gestión se ven en el menú CON CANDADO (no ocultas) y no abren. Quedan abiertas las pantallas con las que se arma la compañía
@@ -1731,6 +1738,7 @@ let areaOpenedWith = null;
 let areaOnlyPages = new Set();
 // Un análisis (CmAnalisis.html) se abre desde Centralizados Y desde Específicos, pero es de UNA sola: la pantalla avisa cuál con setScreenArea (itemId del área: 'an-centralizados' | 'an-especificos') y, al cambiar de área arriba, se sale a Panel como las demás (Daniel, 2026-12-08).
 let screenOwnArea = null;
+let screenAlsoShared = false; // un análisis que me compartieron también «vive» en Análisis › Compartidos (opts.shared de setScreenArea)
 function computeAreaOnlyPages(rawMenu) {
     const collect = (node, into) => {
         if (Array.isArray(node)) { node.forEach((n) => collect(n, into)); return; }
@@ -1758,8 +1766,8 @@ function leaveScreenIfOutOfArea() {
         if (grant.sectionId === 'main') return;
         // la pantalla puede vivir también en otra área con el mismo permiso (SCREEN_EXTRA_HOMES: Registros Información en Análisis › Registros)
         const allHomes = [grant, ...((typeof SCREEN_EXTRA_HOMES !== 'undefined' && SCREEN_EXTRA_HOMES[page]) || [])];
-        const ownHome = screenOwnArea ? allHomes.find((home) => home.itemId === screenOwnArea) : null;
-        const homes = ownHome ? [ownHome] : allHomes; // un análisis solo va en el área que es suya, no en las dos
+        const ownHomes = screenOwnArea ? allHomes.filter((home) => home.itemId === screenOwnArea || (screenAlsoShared && home.itemId === 'an-compartidos')) : [];
+        const homes = ownHomes.length ? ownHomes : allHomes; // un análisis solo va en el área que es suya (y en Compartidos si me lo compartieron), no en las otras
         if (homes.some((home) => home.sectionId === selectedDepartment && home.itemId === selectedArea)) return;
         location.href = 'Panel.html';
         return;
@@ -1935,9 +1943,13 @@ function buildSubmenu(items) {
         // of just rendering blank.
         const fullLabel = item.label || t(item.labelKey, item.labelParams || {});
         span.textContent = fullLabel;
+        // Análisis › Compartidos: debajo del nombre, «de <quién lo compartió> · por puesto»; a la derecha, un punto mientras no se ha abierto («nuevo»)
+        // (la línea de abajo va FUERA del span del nombre: así la abreviación automática de nombres largos solo mide y recorta el nombre)
+        const subText = sharedItemSubtext(item);
+        if (subText) a.classList.add('sub-menu-link-has-sub');
         // Same Modo ayuda fix as buildMenuItem's own aria-label above -- a
         // sub-menu row had no name of its own either.
-        a.setAttribute('aria-label', fullLabel);
+        a.setAttribute('aria-label', [fullLabel, subText, item.isNew ? t('main.shNewDot') : ''].filter(Boolean).join(', '));
         a.setAttribute('data-help-key', 'sidebarNavigation');
         // abbrKeys (see buildSidebarData's admin-business-sectors entry for
         // the first real user) — a ladder of progressively shorter labels,
@@ -1961,6 +1973,20 @@ function buildSubmenu(items) {
                 a.href = '#';
                 a.addEventListener('click', (event) => { event.preventDefault(); showToast(t('main.implLockedToast'), 'info'); });
             }
+        }
+        if (item.isNew) {
+            const dot = document.createElement('i');
+            dot.className = 'sub-menu-new-dot';
+            dot.title = t('main.shNewDot');
+            dot.setAttribute('aria-hidden', 'true');
+            a.appendChild(dot);
+        }
+        if (subText) {
+            const small = document.createElement('small');
+            small.className = 'sub-menu-sub';
+            small.textContent = subText;
+            small.title = subText;
+            a.appendChild(small);
         }
         li.appendChild(a);
         // A sub-menu item can itself hold its own nested submenu (e.g.
@@ -16254,6 +16280,31 @@ function renderExplainNoticeRow(item) {
     return row;
 }
 
+// «Te compartieron…» (kind 'shared-item', ver publishSharedItemNotices en db.js; Compartidos, Daniel 2026-12-11): alguien compartió un registro o un análisis Específico conmigo (a mi nombre o al de mi puesto). Dice quién, qué y por dónde me llegó,
+// y «Abrir» lleva directo al elemento. El servidor ya quitó este aviso si hoy no me lo comparten (ver dropStaleSharedNotices en server.js), así que el enlace siempre abre algo que puedo ver.
+function renderSharedNoticeRow(item) {
+    const analysis = item.itemKind === 'analysis';
+    const row = document.createElement('div');
+    row.className = item.seen_at ? 'notifications-item' : 'notifications-item notifications-item-unseen';
+    const tag = document.createElement('div');
+    tag.className = 'notifications-item-meta';
+    tag.style.fontWeight = '700';
+    tag.textContent = t(analysis ? 'main.noticeShared_analysis' : 'main.noticeShared_registry');
+    const meta = document.createElement('div');
+    meta.className = 'notifications-item-meta';
+    meta.textContent = `${item.name || ''} · ${formatNotificationDate(item.createdAt)}`;
+    meta.title = timeStampTitle(item.createdAt);
+    const desc = document.createElement('div');
+    desc.className = 'notifications-item-desc';
+    desc.textContent = t(`main.noticeShared_${item.via === 'position' ? 'position' : 'user'}_${analysis ? 'analysis' : 'registry'}`, { by: item.actorLabel || t('main.shSomeone'), name: item.name || '', position: item.positionName || '' });
+    const link = document.createElement('a');
+    link.href = analysis ? `CmAnalisis.html?id=${encodeURIComponent(item.ref)}` : `CmRegistrosInformacion.html?registry=${encodeURIComponent(item.ref)}`;
+    link.className = 'notifications-item-meta';
+    link.textContent = t('main.shOpen');
+    row.append(tag, meta, desc, link);
+    return row;
+}
+
 // Expansiones (kind 'expansion', ver publishExpansionNotice en db.js): a SaaS le avisa que entró una solicitud nueva y al cliente qué pasó con la suya (en negociación, costo final, aprobada, aplicada al contrato o rechazada).
 // Abre la pantalla que le toca a quien lo recibe: la bandeja de SaaS (toSaas) o «Expansiones» del cliente.
 function renderExpansionNoticeRow(item) {
@@ -16681,6 +16732,7 @@ function renderTreeNoticeRow(item) {
     if (item.kind === 'data-change') return renderDataChangeNoticeRow(item);
     if (item.kind === 'sku-request') return renderSkuRequestNoticeRow(item);
     if (item.kind === 'explain-ready') return renderExplainNoticeRow(item);
+    if (item.kind === 'shared-item') return renderSharedNoticeRow(item);
     if (item.kind === 'expansion') return renderExpansionNoticeRow(item);
     if (item.kind === 'training') return renderTrainingNoticeRow(item);
     if (item.kind === 'implementation') return renderImplementationNoticeRow(item);
@@ -17439,7 +17491,7 @@ function renderActiveNotificationTab() {
     } else {
         items.forEach((item) => {
             let row;
-            if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity' || item.kind === 'explain-ready') {
+            if (item.kind === 'color-updated' || item.kind === 'order-updated' || item.kind === 'notice-sent' || item.kind === 'access-denied' || item.kind === 'data-change' || item.kind === 'access-change' || item.kind === 'calibration' || item.kind === 'maintenance' || item.kind === 'asset-alert' || item.kind === 'asset-activity' || item.kind === 'support' || item.kind === 'sku-request' || item.kind === 'expansion' || item.kind === 'training' || item.kind === 'implementation' || item.kind === 'team-activity' || item.kind === 'explain-ready' || item.kind === 'shared-item') {
                 row = renderTreeNoticeRow(item);
                 // en Avisos, cada aviso llega contraído y se marca con «Ya lo revisé» (ver buildNoticeCard)
                 if (item.reviewable && activeNotificationTab === 'avisos') row = buildNoticeCard(row, item, { onReview: (it) => reviewNoticesFromBell([it.id]) });
@@ -18522,15 +18574,17 @@ function isEstatusVisible(sectionId, itemId, submenuId) {
 function availableAreasForDepartment(deptKey) {
     const areas = orderByIds((deptKey && AREAS_BY_DEPARTMENT[deptKey]) || [], cascadedOrder && (cascadedOrder.areaOrders || {})[deptKey], (a) => a.key);
     // Un área que muestra pantallas de otra (grantFrom: Análisis › Registros) no lleva permisos propios: sale con cualquier asignación del departamento Y el permiso de la pantalla de origen (Estatus incluido).
-    const visible = areas.filter((a) => isEstatusVisible(deptKey, a.key, null) && (!a.grantFrom || hasScreenGrant(a.grantFrom.dept, a.grantFrom.area, a.grantFrom.path)));
+    // (grantFromAny: Análisis › Compartidos sale con CUALQUIERA de sus dos permisos de origen)
+    const sources = (a) => a.grantFromAny || (a.grantFrom ? [a.grantFrom] : []);
+    const visible = areas.filter((a) => isEstatusVisible(deptKey, a.key, null) && (!sources(a).length || sources(a).some((g) => hasScreenGrant(g.dept, g.area, g.path))));
     if (isUnrestrictedClientAdmin()) {
         // El administrador del cliente solo ve las áreas donde se le asignó algo (o todo el departamento).
         const contract = adminContractGrants();
         if (!contract) return visible;
-        return visible.filter((a) => contract.some((g) => g.sectionId === deptKey && (!g.itemId || g.itemId === a.key || !!a.grantFrom)));
+        return visible.filter((a) => contract.some((g) => g.sectionId === deptKey && (!g.itemId || g.itemId === a.key || sources(a).length > 0)));
     }
     const grants = cachedBusinessProfile?.effectiveGrants || [];
-    return visible.filter((a) => grants.some((g) => g.sectionId === deptKey && (g.itemId === a.key || !!a.grantFrom)));
+    return visible.filter((a) => grants.some((g) => g.sectionId === deptKey && (g.itemId === a.key || sources(a).length > 0)));
 }
 
 // "Pantalla habilitada" — whether this specific {sectionId, itemId,
@@ -19343,13 +19397,60 @@ function seedAnalysisCentralMenu(data) {
     const overrides = data && data.areaOverrides;
     if (overrides && overrides[ANALYSIS_CENTRAL_KEY] && !(overrides[ANALYSIS_CENTRAL_KEY]['cat-analisis-fijos'] || []).length) overrides[ANALYSIS_CENTRAL_KEY]['cat-analisis-fijos'] = centralAnalysisItems(null);
 }
-const manualMenuBodies = { an: null, reg: null };
+// Análisis › Compartidos (Daniel, 2026-12-11): los registros y análisis ESPECÍFICOS de otras personas que me compartieron (a mi nombre o al de mi puesto). Sin hojas propias en el árbol: cada renglón se ve con el permiso de su origen (grantFrom: el de Registros
+// o el de la lista de Análisis) y «Todos los compartidos» con cualquiera de los dos (grantFromAny). Los renglones los arma el servidor (GET /api/business/shared) ya recortados por las reglas de siempre; cada uno lleva debajo «de <quién lo compartió> · por puesto» y,
+// mientras no se abre, un punto de «nuevo». Dos secciones de la barra: «Registros» (cat-cargas-manuales) y «Análisis» (cat-analisis-manuales); «Todos los compartidos» queda suelto debajo.
+const ANALYSIS_SHARED_KEY = 'analysis/an-compartidos';
+const SHARED_GRANT_ANY = [REGISTROS_GRANT, ANALYSIS_LIST_GRANT];
+function sharedAllScreen() {
+    return { id: 'cat-compartidos-todos', labelKey: 'menu.cmCompartidos', abbrKeys: ['menu.cmCompartidosAbbr1', 'menu.cmCompartidosAbbr2'], icon: 'bx-table', href: 'CmCompartidos.html', grantFromAny: SHARED_GRANT_ANY, dynamicShared: true };
+}
+// «de Patricia Aguilar · por puesto»: el texto de debajo del nombre en la barra (se arma al dibujar, así sigue el idioma)
+function sharedItemSubtext(item) {
+    const parts = [];
+    if (item.sharedBy) parts.push(t('main.shSubBy', { name: item.sharedBy }));
+    if (item.sharedViaPosition) parts.push(t('main.shSubPosition'));
+    return parts.join(' · ');
+}
+function sharedAreaItems(shared) {
+    const list = (shared && Array.isArray(shared.items)) ? shared.items : [];
+    const make = (x, icon, href, grantFrom) => ({ id: `an-compartidos-${x.kind}-${x.ref}`, label: x.name, sharedBy: x.by || '', sharedViaPosition: x.via === 'position', isNew: !!x.isNew, icon, href, grantFrom, dynamicShared: true });
+    return {
+        'cat-cargas-manuales': list.filter((x) => x.kind === 'registry').map((x) => make(x, 'bx-data', `CmRegistrosInformacion.html?registry=${encodeURIComponent(x.ref)}`, REGISTROS_GRANT)),
+        'cat-analisis-manuales': list.filter((x) => x.kind === 'analysis').map((x) => make(x, 'bx-line-chart', `CmAnalisis.html?id=${encodeURIComponent(x.ref)}`, ANALYSIS_LIST_GRANT)),
+        'cat-compartidos': [sharedAllScreen()],
+    };
+}
+// Sin la lectura del servidor (todavía no llega) el área solo trae «Todos los compartidos»; así no sale vacía ni parpadea
+function seedSharedAreaMenu(data) {
+    const overrides = data && data.areaOverrides;
+    if (!overrides || !overrides[ANALYSIS_SHARED_KEY]) return;
+    Object.assign(overrides[ANALYSIS_SHARED_KEY], sharedAreaItems(null));
+}
+// Los compartidos que ya conoce esta página (para el punto de «nuevo» y los avisos de la campana)
+function getSharedItems() { return (manualMenuBodies.shared && manualMenuBodies.shared.items) || []; }
+// Abrió un elemento que le compartieron: se quita su punto de «nuevo» (el servidor solo lo marca si de verdad se lo compartieron) y la barra se vuelve a dibujar. true si lo marcó.
+async function markSharedSeen(kind, ref) {
+    const found = getSharedItems().find((i) => i.kind === kind && String(i.ref) === String(ref));
+    if (!found || !found.isNew) return false;
+    try {
+        const res = await fetch('/api/business/shared/seen', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ kind, ref: String(ref) }) });
+        if (!res.ok) return false;
+    } catch { return false; }
+    found.isNew = false;
+    if (manualMenuBodies.shared) manualMenuBodies.shared.newCount = Math.max(0, (Number(manualMenuBodies.shared.newCount) || 0) - 1);
+    const overrides = menuData && menuData.areaOverrides;
+    if (overrides && overrides[ANALYSIS_SHARED_KEY]) { Object.assign(overrides[ANALYSIS_SHARED_KEY], sharedAreaItems(manualMenuBodies.shared)); renderFilteredMenu(); }
+    return true;
+}
+const manualMenuBodies = { an: null, reg: null, shared: null };
 async function loadManualAnalysesMenu() {
     try {
         const getJson = async (url) => { try { const res = await fetch(url, { credentials: 'include' }); return res.ok ? await res.json() : null; } catch { return null; } };
-        const [anBody, regBody] = await Promise.all([getJson('/api/business/manual-analyses/menu'), getJson('/api/business/manual-registries/menu')]);
+        const [anBody, regBody, sharedBody] = await Promise.all([getJson('/api/business/manual-analyses/menu'), getJson('/api/business/manual-registries/menu'), getJson('/api/business/shared')]);
         if (anBody) manualMenuBodies.an = anBody;
         if (regBody) manualMenuBodies.reg = regBody;
+        if (sharedBody) manualMenuBodies.shared = sharedBody;
         const { an, reg } = manualMenuBodies;
         const overrides = menuData && menuData.areaOverrides;
         if (!overrides) return;
@@ -19400,6 +19501,8 @@ async function loadManualAnalysesMenu() {
         }
         // Análisis › Centralizados (Daniel, 2026-12-08): «＋ Agregar nuevo análisis» (nace Centralizado, sin preguntar), cada análisis centralizado y «Todos los análisis», con el permiso de la lista de Específicos (grantFrom).
         if (an && overrides[ANALYSIS_CENTRAL_KEY]) overrides[ANALYSIS_CENTRAL_KEY]['cat-analisis-fijos'] = centralAnalysisItems(an);
+        // Análisis › Compartidos (Daniel, 2026-12-11): lo que otras personas me compartieron (el servidor ya trae solo lo que esta persona puede ver)
+        if (manualMenuBodies.shared && overrides[ANALYSIS_SHARED_KEY]) Object.assign(overrides[ANALYSIS_SHARED_KEY], sharedAreaItems(manualMenuBodies.shared));
         renderFilteredMenu();
     } catch (err) {
         console.error('Análisis Registros Manuales: no se pudieron cargar en el menú', err);
@@ -20334,6 +20437,7 @@ async function initDashboardInner({ activePage } = {}) {
     if (role !== 'admin') labelMiAppNode(menuData, readMiAppNameCache());
     seedRegistrosAreaMenu(menuData); // Análisis › Registros ya tiene su pantalla desde el primer dibujo (sin parpadeo mientras llega la lista de registros)
     seedAnalysisCentralMenu(menuData); // y Análisis › Centralizados su «Todos los análisis»
+    seedSharedAreaMenu(menuData); // y Análisis › Compartidos su «Todos los compartidos»
     // loadBusinessProfile() above already rendered the "Datos de Usuario del
     // Negocio" summary once, but at that point menuData was still null —
     // any department-level grant's resolveGrantLabel() call degraded to
@@ -20605,6 +20709,8 @@ const SCREEN_GRANT_PATHS = {
     'cat-cargas-manuales-ventas': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-ventas' },
     'cat-cargas-manuales-registros': { sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' },
     'cat-analisis-manuales-lista': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
+    // «Todos los compartidos» (Daniel, 2026-12-11): sin hoja propia; se abre con el permiso de la lista de Análisis o con el de Registros (SCREEN_GRANT_ALT_PATHS) y vive en Análisis › Compartidos (SCREEN_EXTRA_HOMES)
+    'cat-compartidos-todos': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'cat-relaciones-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     'cat-relaciones-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
     'cat-clientes-agenda-citas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-agenda/cat-clientes-agenda-citas' },
@@ -20654,9 +20760,12 @@ function columnSubmenuBase(path, colKey) {
 // Una pantalla que sale en DOS áreas con permiso propio en cada una vale el permiso de cualquiera de los dos nodos (espejo de TABLE_GRANT_ALT_PATHS de db.js; mantener igual). Hoy no hay ninguna: «Registros Información» salió de Análisis
 // (Daniel, 2026-12-07) y solo vive en Centro de Distribución › Cargas Manuales.
 // Pantallas que, además del área de su permiso (SCREEN_GRANT_PATHS), se ven en otra área con ESE MISMO permiso (grantFrom del menú): ahí se quedan abiertas al cambiar el selector. Es solo de la vista: el permiso sigue siendo uno.
-const SCREEN_EXTRA_HOMES = { 'cat-cargas-manuales-registros': [{ sectionId: 'analysis', itemId: 'an-registros' }], 'cat-analisis-manuales-lista': [{ sectionId: 'analysis', itemId: 'an-centralizados' }] }; // Análisis: la lista y cada análisis se abren desde Específicos y desde Centralizados
+const SCREEN_EXTRA_HOMES = { 'cat-cargas-manuales-registros': [{ sectionId: 'analysis', itemId: 'an-registros' }, { sectionId: 'analysis', itemId: 'an-compartidos' }], 'cat-analisis-manuales-lista': [{ sectionId: 'analysis', itemId: 'an-centralizados' }, { sectionId: 'analysis', itemId: 'an-compartidos' }], 'cat-compartidos-todos': [{ sectionId: 'analysis', itemId: 'an-compartidos' }] }; // Análisis: la lista y cada análisis se abren desde Específicos y desde Centralizados
 const TABLE_GRANT_ALT_PATHS = {};
-const SCREEN_GRANT_ALT_PATHS = {};
+const SCREEN_GRANT_ALT_PATHS = {
+    // «Todos los compartidos»: vale también la hoja de Registros Información (quien solo tiene registros compartidos)
+    'cat-compartidos-todos': [{ sectionId: 'supply-chain', itemId: 'sc-area-distribution-center', submenuPrefix: 'cat-cargas-manuales/cat-cargas-manuales-registros' }],
+};
 const grantPathsOf = (tableKey) => [TABLE_GRANT_PATHS[tableKey], ...(TABLE_GRANT_ALT_PATHS[tableKey] || [])].filter(Boolean);
 
 // No grant at all on a column behaves as 'solo-ver' — mirrors
@@ -21814,7 +21923,9 @@ function refreshPageChrome() {
 }
 window.Dashboard = {
     activeAnalysisArea,
-    setScreenArea: (itemId) => { screenOwnArea = itemId || null; },
+    setScreenArea: (itemId, opts) => { screenOwnArea = itemId || null; screenAlsoShared = !!(opts && opts.shared); },
+    getSharedItems,
+    markSharedSeen,
     refreshPageChrome,
     refreshAnalysesMenu: loadManualAnalysesMenu, // vuelve a leer los análisis del menú (cambiar de área mueve un análisis de Centralizados a Específicos y al revés)
     // Menú por grupos de la barra SaaS: la misma lista de subgrupos que dibuja la barra la usa Árbol Maestro SaaS para ordenarlos

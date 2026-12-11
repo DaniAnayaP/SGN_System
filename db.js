@@ -1654,6 +1654,20 @@ db.exec(`
         PRIMARY KEY (analysis_id, kind, target_id)
     ) WITHOUT ROWID;
 `);
+// «Compartidos» (Daniel, 2026-12-11): lo que otras personas le compartieron a cada quien (un registro o un análisis ESPECÍFICO, a su nombre o al de su puesto). La lista sale de las dos tablas de «Compartir» (quién lo agregó y cuándo);
+// aquí solo se recuerda qué ya abrió cada persona (el punto de «nuevo»): una fila por persona y elemento (kind 'registry' con la llave del registro, o 'analysis' con el id), con cuándo lo abrió (UTC). Los índices hacen barata la pregunta
+// «¿qué me compartieron?» (por persona o por puesto) aunque el cliente tenga cientos de elementos.
+db.exec(`
+    CREATE INDEX IF NOT EXISTS idx_manual_registry_shares_target ON manual_registry_shares(client_id, is_test_data, kind, target_id);
+    CREATE INDEX IF NOT EXISTS idx_manual_analysis_shares_target ON manual_analysis_shares(kind, target_id);
+    CREATE TABLE IF NOT EXISTS shared_seen (
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        kind    TEXT NOT NULL,
+        ref     TEXT NOT NULL,
+        seen_at TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (user_id, kind, ref)
+    ) WITHOUT ROWID;
+`);
 // Análisis con LLAVE PROPIA (Daniel, 2026-12-03): la lista de códigos que la persona cargó al crear el análisis (pegada desde Excel o subida de un .xlsx/.csv). Es el «archivo base» de ese análisis: sus columnas y sus renglones.
 // rev sube cada vez que la lista cambia (agregar, reemplazar o quitar códigos): así lo armado de antes no se confunde con lo de hoy. Las versiones ya extraídas son copias y no cambian.
 db.exec(`
@@ -6868,29 +6882,36 @@ function analysisSharesIndex(clientId, forTestAccount = false) {
     return map;
 }
 // Cambia con quién se comparte un análisis (todo junto: el modo y la lista; lo de antes se reemplaza). userIds / positionIds ya vienen revisados.
+// «Compartidos» (Daniel, 2026-12-11): la lista se acomoda SIN tocar quién y cuándo agregó a los que se quedan (antes se borraba y se volvía a escribir: «Desde» y el punto de «nuevo» se reiniciaban con cada cambio de la lista);
+// devuelve lo que cambió: { added: [{kind,id}], removed: [{kind,id}] }. Va dentro de una transacción de quien la llama.
+function syncAnalysisShareRows(analysisId, userIds, positionIds, addedBy) {
+    const diff = { added: [], removed: [] };
+    const have = new Set(db.prepare('SELECT kind, target_id FROM manual_analysis_shares WHERE analysis_id = ?').all(analysisId).map((r) => `${r.kind}:${r.target_id}`));
+    const want = new Map();
+    (userIds || []).forEach((id) => want.set(`user:${id}`, { kind: 'user', id }));
+    (positionIds || []).forEach((id) => want.set(`position:${id}`, { kind: 'position', id }));
+    const del = db.prepare('DELETE FROM manual_analysis_shares WHERE analysis_id = ? AND kind = ? AND target_id = ?');
+    have.forEach((k) => { if (!want.has(k)) { const [kind, id] = k.split(':'); del.run(analysisId, kind, Number(id)); diff.removed.push({ kind, id: Number(id) }); } });
+    const ins = db.prepare('INSERT INTO manual_analysis_shares (analysis_id, kind, target_id, added_by) VALUES (?, ?, ?, ?)');
+    want.forEach((v, k) => { if (!have.has(k)) { ins.run(analysisId, v.kind, v.id, addedBy || ''); diff.added.push({ kind: v.kind, id: v.id }); } });
+    return diff;
+}
 function setAnalysisShare(analysisId, mode, userIds, positionIds, addedBy) {
+    let diff = { added: [], removed: [] };
     db.transaction(() => {
-        db.prepare('DELETE FROM manual_analysis_shares WHERE analysis_id = ?').run(analysisId);
-        const ins = db.prepare('INSERT INTO manual_analysis_shares (analysis_id, kind, target_id, added_by) VALUES (?, ?, ?, ?)');
-        if (mode === 'personas') {
-            (userIds || []).forEach((id) => ins.run(analysisId, 'user', id, addedBy || ''));
-            (positionIds || []).forEach((id) => ins.run(analysisId, 'position', id, addedBy || ''));
-        }
+        diff = syncAnalysisShareRows(analysisId, mode === 'personas' ? userIds : [], mode === 'personas' ? positionIds : [], addedBy);
         db.prepare("UPDATE manual_analyses SET share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(mode === 'personas' ? 'personas' : 'area', analysisId);
     })();
+    return diff;
 }
 // Cambia el ÁREA de un análisis (pieza 5 de las áreas; todo junto, en una sola transacción). Hacia Específico guarda el modo y la lista que se le pasan (ya revisados);
 // hacia Centralizado BORRA la lista de personas y puestos y deja el modo en 'area' (un Centralizado no se comparte: lo recorta el Sitio). El diseño (Filtros del sistema) no se toca.
 function setAnalysisArea(analysisId, area, mode, userIds, positionIds, addedBy) {
     db.transaction(() => {
-        db.prepare('DELETE FROM manual_analysis_shares WHERE analysis_id = ?').run(analysisId);
         const toSpecific = area !== 'centralizado';
-        if (toSpecific && mode === 'personas') {
-            const ins = db.prepare('INSERT INTO manual_analysis_shares (analysis_id, kind, target_id, added_by) VALUES (?, ?, ?, ?)');
-            (userIds || []).forEach((id) => ins.run(analysisId, 'user', id, addedBy || ''));
-            (positionIds || []).forEach((id) => ins.run(analysisId, 'position', id, addedBy || ''));
-        }
-        db.prepare("UPDATE manual_analyses SET area = ?, share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(toSpecific ? 'especifico' : 'centralizado', toSpecific && mode === 'personas' ? 'personas' : 'area', analysisId);
+        const keep = toSpecific && mode === 'personas';
+        syncAnalysisShareRows(analysisId, keep ? userIds : [], keep ? positionIds : [], addedBy); // a quien ya estaba en la lista se le conserva quién y cuándo lo agregó
+        db.prepare("UPDATE manual_analyses SET area = ?, share_mode = ?, updated_at = datetime('now') WHERE id = ?").run(toSpecific ? 'especifico' : 'centralizado', keep ? 'personas' : 'area', analysisId);
     })();
 }
 // Los puestos de una persona (hoy cada persona de Mi Recurso Humano trae uno, pero se lee como lista).
@@ -6921,6 +6942,81 @@ function analysisShareCounts(analysisId) {
     const out = { users: 0, positions: 0 };
     db.prepare('SELECT kind, COUNT(*) AS n FROM manual_analysis_shares WHERE analysis_id = ? GROUP BY kind').all(analysisId).forEach((r) => { out[r.kind === 'position' ? 'positions' : 'users'] = r.n; });
     return out;
+}
+// ---- «Compartidos» (Daniel, 2026-12-11): lo que otras personas me compartieron ----
+// Las filas en bruto de las dos listas de «Compartir» que me tocan (a mi nombre o al de alguno de mis puestos), cada una con quién la agregó y cuándo (UTC), la más antigua primero:
+// { registries: [{ ref (llave del registro), kind, targetId, addedBy, addedAt }], analyses: [{ ref (id del análisis), … }] }. Del análisis solo cuentan los Específicos activos que se comparten con personas.
+// Quién puede VERLOS de verdad lo decide el servidor con las mismas reglas de siempre (regCanSee / anCanView); aquí solo está lo que dicen las listas.
+function sharedWithMeRows(clientId, forTestAccount, userId, positionIds) {
+    const lane = forTestAccount ? 1 : 0;
+    const positions = [...new Set((positionIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    const marks = positions.length ? positions.map(() => '?').join(',') : 'NULL';
+    const cond = (a) => `((${a}kind = 'user' AND ${a}target_id = ?) OR (${a}kind = 'position' AND ${a}target_id IN (${marks})))`;
+    const registries = db.prepare(`SELECT registry_key AS ref, kind, target_id AS targetId, added_by AS addedBy, added_at AS addedAt FROM manual_registry_shares WHERE client_id = ? AND is_test_data = ? AND ${cond('')} ORDER BY added_at, registry_key`)
+        .all(clientId, lane, Number(userId), ...positions);
+    const analyses = db.prepare(`SELECT s.analysis_id AS ref, s.kind, s.target_id AS targetId, s.added_by AS addedBy, s.added_at AS addedAt FROM manual_analysis_shares s JOIN manual_analyses a ON a.id = s.analysis_id
+        WHERE a.client_id = ? AND a.is_test_data = ? AND a.area = 'especifico' AND a.share_mode = 'personas' AND a.status = 'active' AND ${cond('s.')} ORDER BY s.added_at, s.analysis_id`)
+        .all(clientId, lane, Number(userId), ...positions);
+    return { registries, analyses };
+}
+// Los análisis de una lista de ids, solo con lo que hace falta para decidir quién los ve (sin su diseño, que pesa): { id, name, area, shareMode, createdByUserId, createdBy, status }.
+function getAnalysesLite(clientId, forTestAccount, ids) {
+    const list = [...new Set((ids || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    const out = [];
+    for (let i = 0; i < list.length; i += 500) {
+        const part = list.slice(i, i + 500);
+        db.prepare(`SELECT id, name, area, share_mode, created_by_user_id, created_by, status FROM manual_analyses WHERE client_id = ? AND is_test_data = ? AND id IN (${part.map(() => '?').join(',')})`)
+            .all(clientId, forTestAccount ? 1 : 0, ...part)
+            .forEach((r) => out.push({ id: r.id, name: r.name, area: r.area === 'centralizado' ? 'centralizado' : 'especifico', shareMode: r.share_mode === 'personas' ? 'personas' : 'area', createdByUserId: r.created_by_user_id || 0, createdBy: r.created_by || '', status: r.status }));
+    }
+    return out;
+}
+// La lista de HOY de un análisis con quién la agregó y cuándo: [{ kind, id, addedBy, addedAt }] (como listRegistryShares).
+function listAnalysisShareRows(analysisId) {
+    return db.prepare('SELECT kind, target_id AS id, added_by AS addedBy, added_at AS addedAt FROM manual_analysis_shares WHERE analysis_id = ? ORDER BY added_at, kind, target_id').all(analysisId);
+}
+// Los nombres de unos puestos: Map(id → nombre).
+function jobPositionNames(ids) {
+    const list = [...new Set((ids || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    const out = new Map();
+    for (let i = 0; i < list.length; i += 500) {
+        const part = list.slice(i, i + 500);
+        db.prepare(`SELECT id, name FROM job_positions WHERE id IN (${part.map(() => '?').join(',')})`).all(...part).forEach((r) => out.set(r.id, r.name));
+    }
+    return out;
+}
+// A quién le llega una lista de «Compartir» (para los avisos): las personas ACTIVAS del cliente, las que están en la lista por su nombre (direct) y las que entran por algún puesto (byPosition: Map(persona → [puestos])).
+function shareAudience(clientId, userIds, positionIds) {
+    const direct = new Set();
+    const byPosition = new Map();
+    const users = [...new Set((userIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    for (let i = 0; i < users.length; i += 500) {
+        const part = users.slice(i, i + 500);
+        db.prepare(`SELECT id FROM users WHERE client_id = ? AND active != 0 AND id IN (${part.map(() => '?').join(',')})`).all(clientId, ...part).forEach((r) => direct.add(r.id));
+    }
+    const positions = [...new Set((positionIds || []).map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+    for (let i = 0; i < positions.length; i += 500) {
+        const part = positions.slice(i, i + 500);
+        db.prepare(`SELECT DISTINCT hw.user_id AS userId, hw.job_position_id AS positionId FROM hr_workers hw JOIN users u ON u.id = hw.user_id WHERE hw.client_id = ? AND u.client_id = ? AND u.active != 0 AND hw.job_position_id IN (${part.map(() => '?').join(',')})`)
+            .all(clientId, clientId, ...part).forEach((r) => { if (!byPosition.has(r.userId)) byPosition.set(r.userId, []); byPosition.get(r.userId).push(r.positionId); });
+    }
+    return { direct, byPosition };
+}
+// Lo que ya abrió esta persona: Map('registry:<llave>' | 'analysis:<id>' → cuándo, UTC) y marcar uno como abierto (a la hora de ahora).
+function sharedSeenMap(userId) {
+    return new Map(db.prepare('SELECT kind, ref, seen_at AS seenAt FROM shared_seen WHERE user_id = ?').all(userId).map((r) => [`${r.kind}:${r.ref}`, r.seenAt]));
+}
+function markSharedSeen(userId, kind, ref) {
+    db.prepare("INSERT INTO shared_seen (user_id, kind, ref) VALUES (?, ?, ?) ON CONFLICT(user_id, kind, ref) DO UPDATE SET seen_at = datetime('now')").run(userId, kind === 'analysis' ? 'analysis' : 'registry', String(ref).slice(0, 200));
+}
+// Aviso de la campana «te compartieron…» (kind 'shared-item', scope 'data'): una fila por persona que ganó el acceso. recipients = [{ userId, via: 'user' | 'position', positionName }]; payload = { itemKind, ref, name, via, positionName }.
+// Quién lo compartió va en actor_user_id / actor_label. Devuelve a quién le llegó.
+function publishSharedItemNotices({ recipients, itemKind, ref, name, actorUserId, actorLabel }) {
+    const list = (recipients || []).filter((r) => r && Number.isInteger(r.userId));
+    if (!list.length) return [];
+    const insert = db.prepare("INSERT INTO saas_tree_notices (user_id, kind, scope, payload, actor_user_id, actor_label) VALUES (?, 'shared-item', 'data', ?, ?, ?)");
+    db.transaction(() => list.forEach((r) => insert.run(r.userId, JSON.stringify({ itemKind: itemKind === 'analysis' ? 'analysis' : 'registry', ref: String(ref), name: String(name || '').slice(0, 160), via: r.via === 'position' ? 'position' : 'user', positionName: String(r.positionName || '').slice(0, 160) }), actorUserId == null ? null : actorUserId, actorLabel || '')))();
+    return list.map((r) => r.userId);
 }
 const parseJsonObject = (text) => { try { const v = JSON.parse(text || '{}'); return v && typeof v === 'object' ? v : {}; } catch { return {}; } };
 function mapExtraction(row) {
@@ -27046,7 +27142,7 @@ module.exports = {
     getPosSaleById,
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, registrySharesIndex, analysisIdsUsingRegistries, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
-    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
+    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryColorRules, getRegistryColorRule, countRegistryColorRules, addRegistryColorRule, updateRegistryColorRule, deleteRegistryColorRule, reorderRegistryColorRules, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,

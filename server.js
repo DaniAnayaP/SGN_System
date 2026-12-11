@@ -693,6 +693,8 @@ const {
 } = require('./db');
 // Sesión única por cuenta (2026-12-10): las tablas y funciones viven en userSessionsDb.js (instancia creada en db.js); aquí solo las funciones puras del User-Agent y la dirección de red.
 const { userSessions, userTotp, setUserPasswordHash } = require('./db');
+// «Compartidos» (2026-12-11): lo que otras personas me compartieron (listas de «Compartir» de registros y análisis Específicos), el punto de «nuevo» y los avisos de la campana.
+const { sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices } = require('./db');
 const { describeUserAgent, partialIp, hashIp } = require('./userSessionsDb');
 const { otpauthUri } = require('./userTotpDb'); // doble verificación (TOTP): el módulo y sus tablas viven en userTotpDb.js (instancia creada en db.js)
 const { getUploadUrl, getDownloadUrl, putObject, deleteObject, isConfigured: isR2Configured, listKeys: listR2Keys, deleteKeys: deleteR2Keys } = require('./r2');
@@ -9392,6 +9394,8 @@ app.put('/api/business/manual-registries/:key/share', requireAuth, regScreen, (r
     if (conflict) return res.status(409).json(conflict);
     const by = changedByLabel(req);
     const diff = setRegistryShares(clientId, isTestAccount, registry.key, userIds, positionIds, by);
+    // «Compartidos»: a quien gana el acceso con este cambio le llega el aviso de la campana («X te compartió el registro Y»)
+    publishShareNotices(req, { itemKind: 'registry', ref: registry.key, name: registry.name, before: { users: hadUser, positions: new Set(had.filter((r) => r.kind === 'position').map((r) => r.id)) }, after: { users: new Set(userIds), positions: new Set(positionIds) }, creatorId });
     const nameOf = (t) => (t.kind === 'position' ? `Puesto: ${positionName.get(t.id) || `#${t.id}`}` : `Persona: ${userName.get(t.id) || `#${t.id}`}`);
     diff.added.forEach((t) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regCompartirAlta', oldValue: '', newValue: nameOf(t), changedBy: by }));
     diff.removed.forEach((t) => logTableChange({ clientId, tableKey: REG_TABLE, recordId: registry.defId, recordLabel: registry.name, action: 'update', fieldKey: 'main.regCompartirBaja', oldValue: nameOf(t), newValue: '', changedBy: by }));
@@ -10721,6 +10725,114 @@ function anLoadById(req, res, id) {
 const anRefKeys = (design) => [...new Set([design && design.baseRegistry, ...((design && design.registries) || []), ...(((design && design.baseFiles) || []).map((f) => f.registry)), ...(((design && design.columns) || []).map((c) => c.registry))].filter(Boolean))];
 // los registros que se pueden elegir (los Específicos solo a quien los ve) y, para dibujar el análisis que se abre, los que su diseño ya usa
 const anRegistriesInfo = (req, design = null) => regClientRegistries(req.user.clientId, req.user.isTestAccount).filter((r) => regCanSee(req, r) || anRefKeys(design).includes(r.key)).map((r) => ({ key: r.key, kind: r.kind, nameKey: r.nameKey, valueNameKey: r.valueNameKey, name: r.name, valueName: r.valueName, custom: r.custom, status: r.status, periods: registryPeriods(req.user.clientId, req.user.isTestAccount, r.key) }));
+// ---- «Compartidos» (Daniel, 2026-12-11) ----
+// La cuarta área de Análisis: los registros y análisis ESPECÍFICOS de OTRAS personas que me compartieron, a mi nombre o al de alguno de mis puestos (las listas de «Compartir»; un puesto incluye a quien llegue después).
+// NO trae lo que yo creé (eso sigue en Específicos), ni los Centralizados, ni los análisis que se comparten con «quien tenga el área» (no invitan a nadie). Un administrador solo ve lo que se compartió explícitamente con él.
+// Quién lo ve NO se decide otra vez aquí: cada elemento pasa por las MISMAS reglas de siempre (regCanSee / anCanView: el árbol, la lista, los análisis armados con un registro que no veo…). El servidor entrega ya el recorte.
+// «Nuevo» = todavía no lo abrió desde que se lo compartieron (tabla shared_seen); si le quitan el acceso y se lo devuelven, vuelve a ser nuevo. Los avisos de la campana («X te compartió…») salen del «Compartir» de cada elemento (shareGainers).
+const SHARED_MESSAGES = { SHARED_BAD_REQUEST: 'Dime qué elemento abriste.' };
+// Quién me compartió este análisis y cuándo (el aviso más antiguo que me toca, a mi nombre o a mi puesto); null si no me lo compartió nadie (lo creé yo, o se comparte con «quien tenga el área»).
+function anSharedVia(req, analysis) {
+    if (!analysis || !req.user.clientId || analysis.area !== 'especifico' || analysis.shareMode !== 'personas') return null;
+    if (analysis.createdByUserId && Number(analysis.createdByUserId) === Number(req.user.sub)) return null;
+    const mine = new Set(anMyPositions(req));
+    const hit = listAnalysisShareRows(analysis.id).find((r) => (r.kind === 'user' && Number(r.id) === Number(req.user.sub)) || (r.kind === 'position' && mine.has(r.id)));
+    return hit ? { by: hit.addedBy || analysis.createdBy || '', at: hit.addedAt } : null;
+}
+// Todo lo que me compartieron y puedo ver, el más reciente primero: [{ kind: 'registry' | 'analysis', ref (llave del registro o id del análisis), name, by, at (UTC), via: 'user' | 'position' | 'both', positions: [nombres], isNew }]
+function sharedWithMe(req) {
+    const { clientId, isTestAccount, sub } = req.user;
+    if (!clientId) return [];
+    const rows = sharedWithMeRows(clientId, isTestAccount, sub, anMyPositions(req));
+    if (!rows.registries.length && !rows.analyses.length) return [];
+    const group = (list) => {
+        const out = new Map();
+        list.forEach((r) => { const key = String(r.ref); if (!out.has(key)) out.set(key, []); out.get(key).push(r); });
+        return out;
+    };
+    const seen = sharedSeenMap(sub);
+    const positionNames = jobPositionNames(rows.registries.concat(rows.analyses).filter((r) => r.kind === 'position').map((r) => r.targetId));
+    const make = (kind, ref, name, createdBy, list) => {
+        const first = list[0]; // las filas vienen de la más antigua a la más nueva
+        const direct = list.some((r) => r.kind === 'user');
+        const positions = [...new Set(list.filter((r) => r.kind === 'position').map((r) => positionNames.get(r.targetId) || ''))].filter(Boolean);
+        const openedAt = seen.get(`${kind}:${ref}`);
+        return { kind, ref, name, by: first.addedBy || createdBy || '', at: first.addedAt, via: direct ? (positions.length ? 'both' : 'user') : 'position', positions, isNew: !openedAt || String(openedAt) < String(first.addedAt) };
+    };
+    const items = [];
+    const byKey = new Map(regClientRegistries(clientId, isTestAccount).map((r) => [r.key, r]));
+    group(rows.registries).forEach((list, key) => {
+        const r = byKey.get(key);
+        if (!r || !r.custom || r.area !== 'especifico' || r.status !== 'active' || r.obsolete || regIsMine(req, r) || !regCanSee(req, r)) return;
+        items.push(make('registry', key, r.name, r.createdBy, list));
+    });
+    const analysisGroups = group(rows.analyses);
+    const shareIdx = anSharesIndex(req);
+    getAnalysesLite(clientId, isTestAccount, [...analysisGroups.keys()]).forEach((a) => {
+        if (a.status !== 'active' || a.area !== 'especifico' || a.shareMode !== 'personas') return;
+        if (a.createdByUserId && Number(a.createdByUserId) === Number(sub)) return;
+        if (!anCanView(req, a, shareIdx)) return;
+        items.push(make('analysis', String(a.id), a.name, a.createdBy, analysisGroups.get(String(a.id))));
+    });
+    return items.sort((x, y) => String(y.at).localeCompare(String(x.at)) || String(x.name).localeCompare(String(y.name)));
+}
+// A quién le llegó el elemento con ESTE cambio de «Compartir» (para el aviso de la campana): las personas activas que antes no lo veían por ninguna vía (ni a su nombre ni por un puesto) y ahora sí, sin quien lo compartió ni quien lo creó.
+// before / after = { users: Set, positions: Set }. Cada una trae por dónde le llegó (a su nombre, o por un puesto y cuál).
+function shareGainers(clientId, before, after, skipIds) {
+    const was = shareAudience(clientId, [...before.users], [...before.positions]);
+    const now = shareAudience(clientId, [...after.users], [...after.positions]);
+    const names = jobPositionNames([...after.positions]);
+    const skip = new Set([...skipIds].map(Number));
+    const out = [];
+    new Set([...now.direct, ...now.byPosition.keys()]).forEach((userId) => {
+        if (skip.has(Number(userId)) || was.direct.has(userId) || was.byPosition.has(userId)) return;
+        if (now.direct.has(userId)) out.push({ userId, via: 'user', positionName: '' });
+        else out.push({ userId, via: 'position', positionName: (now.byPosition.get(userId) || []).map((p) => names.get(p)).filter(Boolean)[0] || '' });
+    });
+    return out;
+}
+// Los avisos «te compartieron…» solo se muestran mientras la persona sigue teniendo ese elemento compartido (si le quitan el acceso, o ya no existe, el aviso desaparece de la campana y del celular; así tampoco queda su nombre a la vista).
+function dropStaleSharedNotices(req, notices) {
+    if (!notices.some((n) => n.kind === 'shared-item')) return notices;
+    let live = null;
+    try { live = new Set(sharedWithMe(req).map((i) => `${i.kind}:${i.ref}`)); } catch (err) { console.error('[compartidos] avisos:', err.message); }
+    // si a la persona se lo quitaron y se lo devolvieron hay dos avisos del mismo elemento: se muestra solo el más reciente (vienen del más nuevo al más viejo)
+    const shown = new Set();
+    return notices.filter((n) => {
+        if (n.kind !== 'shared-item') return true;
+        const key = `${n.itemKind}:${n.ref}`;
+        if (!live || !live.has(key) || shown.has(key)) return false;
+        shown.add(key);
+        return true;
+    });
+}
+// Avisa a quien ganó el acceso con este cambio de «Compartir»; un fallo al avisar nunca deshace lo que se guardó.
+function publishShareNotices(req, { itemKind, ref, name, before, after, creatorId }) {
+    try {
+        const recipients = shareGainers(req.user.clientId, before, after, [req.user.sub, creatorId || 0]);
+        publishSharedItemNotices({ recipients, itemKind, ref, name, actorUserId: req.user.sub, actorLabel: changedByLabel(req) });
+    } catch (err) { console.error('[compartidos] no se pudieron avisar:', err.message); }
+}
+const sharedScreen = requireScreenRead(['registros', 'analisis'], { soft: (req, res) => res.set('Cache-Control', 'no-store').json({ items: [], newCount: 0 }) });
+const sharedSeenScreen = requireScreenRead(['registros', 'analisis'], { soft: (req, res) => res.set('Cache-Control', 'no-store').json({ ok: true, marked: false }) });
+app.get('/api/business/shared', requireAuth, sharedScreen, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    if (!req.user.clientId) return res.json({ items: [], newCount: 0 });
+    const items = sharedWithMe(req);
+    res.json({ items, newCount: items.filter((i) => i.isNew).length });
+});
+// Marca un elemento como ABIERTO por esta persona (quita su punto de «nuevo»). Solo cuenta si hoy está en su lista de compartidos (no sirve para averiguar si algo existe).
+app.post('/api/business/shared/seen', requireAuth, sharedSeenScreen, (req, res) => {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const kind = body.kind === 'analysis' || body.kind === 'registry' ? body.kind : '';
+    const ref = body.ref == null ? '' : String(body.ref);
+    if (!kind || !ref || ref.length > 200) return res.status(400).json({ code: 'SHARED_BAD_REQUEST', message: SHARED_MESSAGES.SHARED_BAD_REQUEST });
+    res.set('Cache-Control', 'no-store');
+    if (!req.user.clientId) return res.json({ ok: true, marked: false });
+    const there = sharedWithMe(req).some((i) => i.kind === kind && i.ref === ref);
+    if (there) markSharedSeen(req.user.sub, kind, ref);
+    res.json({ ok: true, marked: there });
+});
 // Para el menú lateral: los análisis activos (cualquier persona del cliente; el menú ya decide quién ve la pantalla).
 app.get('/api/business/manual-analyses/menu', requireAuth, anScreenSoft, (req, res) => {
     res.set('Cache-Control', 'no-store');
@@ -10875,7 +10987,8 @@ app.get('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res) =
     // «Última actualización» de En vivo (Daniel, 2026-11-27): cuándo llegó la carga más reciente de los archivos que lee el análisis (UTC, como las demás fechas)
     const { clientId, isTestAccount } = req.user;
     const loadedAt = ((shown && shown.design && shown.design.registries) || []).map((key) => registryLastLoad(clientId, isTestAccount, key)).filter(Boolean).map((l) => l.createdAt).sort();
-    res.json({ analysis: shown, registries: anRegistriesInfo(req, shown && shown.design), extractions: listExtractions(analysis.id), dataUpdatedAt: loadedAt.length ? loadedAt[loadedAt.length - 1] : null, ...anAbilities(req) });
+    const via = anSharedVia(req, analysis); // «Compartido por …»: si este análisis me lo compartió otra persona (a mi nombre o a mi puesto)
+    res.json({ analysis: via ? { ...shown, sharedBy: via.by, sharedAt: via.at } : shown, registries: anRegistriesInfo(req, shown && shown.design), extractions: listExtractions(analysis.id), dataUpdatedAt: loadedAt.length ? loadedAt[loadedAt.length - 1] : null, ...anAbilities(req) });
 });
 app.patch('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res) => {
     const analysis = anLoad(req, res);
@@ -12754,6 +12867,8 @@ app.put('/api/business/manual-analyses/:id/share', requireAuth, anScreen, (req, 
     const oldText = describe(analysis.shareMode, [...before.users], [...before.positions]);
     const newText = describe(body.mode, userIds, positionIds);
     setAnalysisShare(analysis.id, body.mode, userIds, positionIds, changedByLabel(req));
+    // «Compartidos»: a quien gana el acceso con este cambio le llega el aviso de la campana («X te compartió el análisis Y»)
+    publishShareNotices(req, { itemKind: 'analysis', ref: analysis.id, name: analysis.name, before, after: { users: new Set(userIds), positions: new Set(positionIds) }, creatorId: analysis.createdByUserId });
     if (oldText !== newText) logTableChange({ clientId, tableKey: AN_TABLE, recordId: analysis.id, recordLabel: analysis.name, action: 'update', fieldKey: 'main.anCompartir', oldValue: oldText, newValue: newText, changedBy: changedByLabel(req) });
     res.set('Cache-Control', 'no-store');
     res.json({ analysis: anOut(getAnalysis(analysis.id, clientId, isTestAccount), req) });
@@ -27654,7 +27769,7 @@ function buildClientNotifications(req) {
     const assetMinePending = listAssetAuthorizationsRequestedBy(req.user.clientId, req.user.sub, ['pending'], req.user.isTestAccount).map(asAssetAuth);
     const assetMineResolved = listAssetAuthorizationsRequestedBy(req.user.clientId, req.user.sub, ['approved', 'rejected'], req.user.isTestAccount).map(asAssetAuth);
     processSupportEscalations();
-    const treeNotices = listTreeNoticesForUser(req.user.sub).map((n) => ({ ...n, seen_at: n.seenAt })).map((n) => (n.kind === 'support' && n.participantId ? { ...n, pStatus: (getSupportPersonById(n.participantId) || {}).status || '' } : n));
+    const treeNotices = dropStaleSharedNotices(req, listTreeNoticesForUser(req.user.sub)).map((n) => ({ ...n, seen_at: n.seenAt })).map((n) => (n.kind === 'support' && n.participantId ? { ...n, pStatus: (getSupportPersonById(n.participantId) || {}).status || '' } : n));
     // lo que ya me contestaron (sale en Avisos): el envío al celular lo usa para avisar la respuesta una sola vez
     const resolvedMine = [...listPendingChangesRequestedBy(req.user.clientId, req.user.sub, ['approved', 'rejected']), ...catalogMineResolved, ...assetMineResolved, ...layoutRequests.avisos.map(asLayoutNotification)];
     return {
@@ -27698,6 +27813,7 @@ function describeTreeNotice(n) {
     if (n.kind === 'data-change') return { category: 'notices', title: pushBi('Un dato que sigues cambió', 'Data you follow changed'), body: pushBi(pushShort(n.actorLabel || '', 80), pushShort(n.actorLabel || '', 80)) };
     if (n.kind === 'color-updated' || n.kind === 'order-updated') return { category: 'notices', title: pushBi('Se actualizó el árbol de permisos', 'The permission tree was updated'), body: pushBi('', '') };
     if (n.kind === 'support') return { category: 'notices', title: pushBi('Novedad en soporte', 'Support update'), body: pushBi('', '') };
+    if (n.kind === 'shared-item') return { category: 'notices', title: pushBi(n.itemKind === 'analysis' ? 'Te compartieron un análisis' : 'Te compartieron un registro', n.itemKind === 'analysis' ? 'An analysis was shared with you' : 'A registry was shared with you'), body: pushBi(pushShort(`${n.name || ''}${n.actorLabel ? ` · ${pushFirst(n.actorLabel)}` : ''}`, 80), pushShort(`${n.name || ''}${n.actorLabel ? ` · ${pushFirst(n.actorLabel)}` : ''}`, 80)) };
     if (n.kind === 'explain-ready') return n.event === 'done' ? { category: 'notices', title: pushBi('Tu video está listo', 'Your video is ready'), body: pushBi(pushShort(n.name || '', 80), pushShort(n.name || '', 80)) } : { category: 'notices', title: pushBi('Tu video no se pudo armar', 'Your video could not be built'), body: pushBi(pushShort(n.name || '', 80), pushShort(n.name || '', 80)) };
     return { category: 'notices', title: pushBi('Tienes un aviso nuevo', 'You have a new notice'), body: pushBi('', '') };
 }
@@ -27729,7 +27845,7 @@ function collectPushItems(acct) {
         add({ key: pushId('ad', a), category: 'notices', title: pushBi('Alerta de acceso', 'Access alert'), body: pushBi(pushShort(a.acting_user_label, 70), pushShort(a.acting_user_label, 70)), url: '/Inicio-en.html#bell=alertas', tag: 'sgn-access' });
     });
     // avisos del sistema y alertas de activos
-    listTreeNoticesForUser(acct.sub).forEach((n) => {
+    dropStaleSharedNotices(req, listTreeNoticesForUser(acct.sub)).forEach((n) => {
         if (n.kind === 'notice-sent') return; // la confirmación para quien lo mandó
         const d = describeTreeNotice(n);
         add({ key: `tn:${n.id}`, category: d.category, title: d.title, body: d.body, urgent: !!d.urgent, url: `/Inicio-en.html#bell=${isAlertNotice(n) ? 'alertas' : 'avisos'}`, tag: d.urgent ? `sgn-alert-${n.id}` : 'sgn-notices' });
@@ -28186,7 +28302,7 @@ app.post('/api/business/notifications/avisos/review', requireAuth, (req, res) =>
 // Mis Avisos: todo el histórico de avisos de la persona (pendientes y revisados) de los últimos 12 meses; lo filtra la pantalla.
 app.get('/api/business/notifications/avisos/history', requireAuth, (req, res) => {
     if (!req.user.clientId && req.user.role !== 'admin') return res.status(404).json({ message: 'No client for this account.' });
-    const notices = listTreeNoticesForUser(req.user.sub, { days: 365, limit: 1000 }).filter((n) => n.reviewable).map((n) => ({ ...n, seen_at: n.seenAt }));
+    const notices = dropStaleSharedNotices(req, listTreeNoticesForUser(req.user.sub, { days: 365, limit: 1000 })).filter((n) => n.reviewable).map((n) => ({ ...n, seen_at: n.seenAt }));
     res.set('Cache-Control', 'no-store');
     res.json({ notices });
 });

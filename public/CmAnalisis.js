@@ -87,7 +87,7 @@ const listKeysText = () => { const d = (st.analysis && st.analysis.design) || {}
         if (!st.id) { location.replace('CmAnalisisLista.html'); return; }
         await load();
         if (!st.analysis) return;
-        if (Dashboard.setScreenArea) Dashboard.setScreenArea(st.analysis.area === 'centralizado' ? 'an-centralizados' : 'an-especificos'); // al cambiar de área arriba, un análisis de la otra área se cierra (a Panel) como las demás pantallas
+        if (Dashboard.setScreenArea) Dashboard.setScreenArea(st.analysis.area === 'centralizado' ? 'an-centralizados' : 'an-especificos', { shared: !!st.analysis.sharedBy }); // al cambiar de área arriba, un análisis de la otra área se cierra (a Panel) como las demás pantallas
         document.querySelectorAll('[data-an-tab]').forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.anTab)));
         const bar = document.getElementById('filter-bar');
         bar?.addEventListener('data-table:filter-apply', () => { st.text = (document.getElementById('filter-search-text')?.value || '').trim(); loadFile(); });
@@ -100,6 +100,8 @@ const listKeysText = () => { const d = (st.analysis && st.analysis.design) || {}
         const wanted = Number(params.get('v')) || 0;
         st.extraction = st.extractions.find((e) => e.id === wanted) || liveExtraction();
         renderHead();
+        // Compartidos (Daniel, 2026-12-11): si este análisis me lo compartió otra persona, abrirlo quita su punto de «nuevo» (y el servidor solo lo marca si de verdad me lo comparten)
+        if (st.analysis.sharedBy && Dashboard.markSharedSeen) Dashboard.markSharedSeen('analysis', st.id);
         showTab(['file', 'versions'].includes(st.tab) ? st.tab : 'file');
     } catch (err) {
         console.error('Análisis: failed to initialize', err);
@@ -137,12 +139,16 @@ function renderHead() {
     // Cuando se comparte solo con personas y puestos elegidos, la cabecera lo dice (para quien lo ve y para quien lo comparte).
     const shareBtn = st.analysis.canShare && window.AnCompartir ? `<button type="button" class="admin-icon-btn an-share-btn" data-an-share aria-label="${esc(t('main.anShareOpen'))}" title="${esc(t('main.anShareOpen'))}" data-help-key="anShareBtn"><i class="bx bx-share-alt" aria-hidden="true"></i></button>` : '';
     const sharePill = st.analysis.area === 'especifico' && st.analysis.shareMode === 'personas' && window.AnCompartir ? `<span class="reg-pill an-keypill an-share-pill" title="${esc(t('main.anCompartir'))}" data-help-key="anShareBtn"><i class="bx bx-lock-alt" aria-hidden="true"></i> ${esc(window.AnCompartir.seesText(st.analysis))}</span>` : '';
+    // «Compartido por …» (Compartidos, Daniel 2026-12-11): este análisis me lo compartió otra persona (a mi nombre o al de mi puesto); se abre con las mismas reglas de siempre
+    const sharedPill = st.analysis.sharedBy ? `<span class="reg-pill an-keypill an-shared-pill" data-help-key="anSharedBy"><i class="bx bx-group" aria-hidden="true"></i> ${esc(t('main.regOrigin_shared', { name: st.analysis.sharedBy }))}<span data-an-shared-at></span></span>` : '';
     // «Cambiar de área» (pieza 5): solo para quien creó el análisis o un administrador; abre AnCambiarArea.js (avisa a cuántas personas les cambia lo que ven antes de guardar).
     const areaBtn = st.analysis.canChangeArea && window.AnCambiarArea && window.AnCompartir ? `<button type="button" class="admin-icon-btn an-area-btn" data-an-area aria-label="${esc(t('main.anAreaOpen'))}" title="${esc(t('main.anAreaOpen'))}" data-help-key="anAreaBtn"><i class="bx bx-transfer" aria-hidden="true"></i></button>` : '';
     // «Explicar» (Daniel, 2026-12-10, pieza 2.1): arma la presentación de «Cómo funciona» del análisis; solo con la hoja «Explicar el análisis» del árbol (apagada por omisión); abre AnExplicar.js.
     const explainBtn = st.canExplain && window.AnExplicar ? `<button type="button" class="admin-icon-btn an-explain-btn" data-an-explain aria-label="${esc(t('main.anExplainOpen'))}" title="${esc(t('main.anExplainOpen'))}" data-help-key="anExplainBtn"><i class="bx bx-slideshow" aria-hidden="true"></i></button>` : '';
     head.innerHTML = `<h2 class="an-title">${esc(st.analysis.name)}</h2><span class="reg-pill reg-pill-${st.analysis.status === 'active' ? 'ok' : 'off'}">${esc(t(`main.anStatus_${st.analysis.status}`))}</span>${renameBtn}${keyPill}${multiPill}
-        <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate && !isListAn() ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}${sysBtn}${shareBtn}${areaBtn}${explainBtn}${sharePill}<span class="an-list-count" id="an-list-count" data-help-key="anLlCount"></span><span class="an-file-info" id="an-file-info"></span>`;
+        <select id="an-view" class="an-viewsel" aria-label="${esc(t('main.an2View'))}" title="${esc(t('main.an2View'))}" data-help-key="anView">${viewOpts}</select>${st.canCreate && !isListAn() ? `<button type="button" class="admin-icon-btn" data-an-editbase aria-label="${esc(t('main.an2EditBase'))}" title="${esc(t('main.an2EditBase'))}" data-help-key="anBaseCols"><i class="bx bx-cog" aria-hidden="true"></i></button>` : ''}${sysBtn}${shareBtn}${areaBtn}${explainBtn}${sharePill}${sharedPill}<span class="an-list-count" id="an-list-count" data-help-key="anLlCount"></span><span class="an-file-info" id="an-file-info"></span>`;
+    const sharedAt = head.querySelector('[data-an-shared-at]');
+    if (sharedAt && st.analysis.sharedAt) { sharedAt.append(' · '); const when = document.createElement('span'); sharedAt.appendChild(when); Dashboard.renderTimeStamp(when, st.analysis.sharedAt); }
     const sel = head.querySelector('#an-view');
     if (sel) sel.addEventListener('change', () => { location.href = `CmAnalisis.html?id=${st.id}&v=${sel.value}&tab=file`; });
     const rename = head.querySelector('[data-an-rename]');

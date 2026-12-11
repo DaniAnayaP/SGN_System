@@ -611,6 +611,10 @@
       "submenu": []
     },
     {
+      "id": "cat-compartidos", "labelKey": "menu.catCompartidos", "abbrKey": "menu.catCompartidosAbbr", "abbrKeys": ["menu.catCompartidosAbbr1", "menu.catCompartidosAbbr2"], "icon": "bx-group", "hideWhenEmpty": true,
+      "submenu": []
+    },
+    {
       "id": "cat-clientes-agenda", "labelKey": "menu.catClientesAgenda", "abbrKey": "menu.catClientesAgendaAbbr", "icon": "bx-calendar", "hideWhenEmpty": true,
       "submenu": []
     },
@@ -747,6 +751,15 @@
           ]
         }
       ]
+    },
+    "analysis/an-compartidos": {
+      "cat-catalogos": [],
+      "cat-operaciones": [],
+      "cat-gestion": [],
+      "cat-admin": [],
+      "cat-cargas-manuales": [],
+      "cat-analisis-manuales": [],
+      "cat-compartidos": []
     },
     "supply-chain/sc-area-point-of-sale": {
       "cat-operaciones": [
@@ -7422,7 +7435,8 @@
     "analysis": [
       { "id": "an-registros", "labelKey": "menu.area.anRegistros" },
       { "id": "an-centralizados", "labelKey": "menu.area.anCentralizados" },
-      { "id": "an-especificos", "labelKey": "menu.area.anEspecificos" }
+      { "id": "an-especificos", "labelKey": "menu.area.anEspecificos" },
+      { "id": "an-compartidos", "labelKey": "menu.area.anCompartidos" }
     ],
     "my-customers": [
       { "id": "mc-atencion", "labelKey": "menu.area.mcAtencion" }

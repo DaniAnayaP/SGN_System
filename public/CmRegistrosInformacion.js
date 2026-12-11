@@ -80,6 +80,8 @@ const tableOf = (tableId) => wrapperOf(tableId)?.querySelector('table.data-table
         const wanted = new URLSearchParams(location.search).get('registry') || sessionStorage.getItem('regCurrent');
         st.key = (st.registries.find((r) => r.key === wanted) || st.registries[0] || {}).key || null;
         if (st.key) { try { sessionStorage.setItem('regCurrent', st.key); } catch { /* sin almacenamiento */ } }
+        // Compartidos (Daniel, 2026-12-11): si este registro me lo compartió otra persona, abrirlo quita su punto de «nuevo» (el servidor solo lo marca si de verdad me lo comparten)
+        if (st.key && Dashboard.markSharedSeen) Dashboard.markSharedSeen('registry', st.key);
         renderManage();
         await refreshData();
         wireStatic();

@@ -5243,3 +5243,35 @@
 .sub-menu .sub-menu-locked:not(.sub-menu-item-dropdown) > .sub-menu-link{
     cursor: not-allowed;
 }
+/* Análisis › Compartidos (Daniel, 2026-12-11): cada renglón de la barra dice debajo del nombre «de <quién lo compartió> · por puesto» y lleva un punto a la derecha mientras no se ha abierto («nuevo») */
+.sub-menu .sub-menu-link.sub-menu-link-has-sub{
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 0.4rem;
+}
+.sub-menu .sub-menu-link-has-sub .sub-menu-sub{
+    flex: 0 0 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding-left: 1.4rem; /* alineado con el nombre: ancho del ícono + el espacio entre ambos */
+    overflow: hidden;
+    display: -webkit-box; /* si «de <persona> · por puesto» no cabe en una línea, baja a una segunda (nunca se corta a la mitad); el texto completo sale al sobreponer (title) */
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow-wrap: anywhere;
+    font-size: 0.64rem;
+    font-weight: 500;
+    line-height: 1.2;
+    opacity: 0.75;
+}
+.sub-menu .sub-menu-link i.sub-menu-new-dot{
+    flex: none;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-left: auto;
+    margin-right: 0.15rem;
+    border-radius: 50%;
+    background: var(--color-accent, #3F435D);
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent, #3F435D) 22%, transparent);
+    font-size: 0;
+}
