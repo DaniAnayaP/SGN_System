@@ -46,6 +46,8 @@ on:
       - 'public/Calls.js'
       - 'public/Calls.css'
       - 'public/vendor/daily-js/**'
+      - 'public/BarcodeDetectorFallback.js'
+      - 'public/vendor/zxing/**'
       - 'public/PushSettings.js'
       - 'public/PushSettings.css'
       - 'public/manifest.json'
@@ -53,6 +55,7 @@ on:
       - 'public/data/menu.json'
       - 'public/i18n/**'
       - 'public/icons/icon-512.png'
+      - 'public/icons/apple-touch-icon.png'
       - '.github/workflows/build-apk.yml'
 
 permissions:

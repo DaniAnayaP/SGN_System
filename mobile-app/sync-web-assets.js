@@ -61,7 +61,9 @@ const FILES = [
     'AppLlamada.html', 'AppLlamada.js', 'AppNativePush.js', 'Calls.js', 'Calls.css',
     path.join('vendor', 'daily-js', 'daily.js'), path.join('vendor', 'daily-js', 'LICENSE'),
     'manifest.json', 'sw.js', 'PushSettings.js', 'PushSettings.css',
-    path.join('icons', 'icon-512.png'),
+    // Lector de códigos de reserva (para el aparato cuyo navegador no trae BarcodeDetector): lo cargan Login.html y las pantallas con cámara; la librería solo se baja si hace falta.
+    'BarcodeDetectorFallback.js', path.join('vendor', 'zxing', 'zxing-library.min.js'), path.join('vendor', 'zxing', 'LICENSE'),
+    path.join('icons', 'icon-512.png'), path.join('icons', 'apple-touch-icon.png'),
     path.join('data', 'menu.json'),
     path.join('i18n', 'en.json'),
     path.join('i18n', 'es.json'),
