@@ -13403,6 +13403,9 @@ body.dark-mode .grant-rep-chip{ color: #f0a0a0; }
 .perm-tree-pf-mk-lock{ background-color: color-mix(in srgb, var(--color-text-secondary) 10%, transparent); color: var(--color-text-secondary); opacity: 0.65; }
 .perm-tree-pf-mk:disabled{ cursor: not-allowed; }
 .perm-tree-pf-mk:disabled:not(.perm-tree-pf-mk-lock){ opacity: 0.6; }
+/* Giro (grantMode): un candado se puede tocar para ver por que esta bloqueado; no se agranda ni se ve como boton activo */
+.perm-tree-pf-mk-lock[aria-disabled="true"]{ cursor: not-allowed; }
+.perm-tree-pf-mk-lock[aria-disabled="true"]:hover{ transform: none; }
 .perm-tree-pf-pend-added{ box-shadow: 0 0 0 2px var(--color-surface, #fff), 0 0 0 3.5px #2c8f4a; }
 .perm-tree-pf-pend-removed{ box-shadow: 0 0 0 2px var(--color-surface, #fff), 0 0 0 3.5px #d05a5a; }
 .perm-tree-pf-pend-mixed{ box-shadow: 0 0 0 2px var(--color-surface, #fff), 0 0 0 3.5px #c9860b; }

@@ -580,6 +580,7 @@ async function openSectorTreeModal(sector) {
             order,
             accessRules,
             grantMode: 'giro',
+            platformStyle: 'markers', // «En Web» / «En App» como círculos, igual que el Árbol Maestro (lo que se guarda no cambia)
             masterGate: statusData.statuses || [],
             masterCosts: costsData.costs || [],
             costCurrency: costsData.currency || 'MXN',
@@ -612,6 +613,7 @@ sectorTreeSaveBtn.addEventListener('click', async () => {
         if (!res.ok) throw new Error('save failed');
         const saved = await res.json().catch(() => ({}));
         Dashboard.showToast(Dashboard.t('main.changeSaved'), 'success');
+        if (sectorTree && typeof sectorTree.markGrantsSaved === 'function') sectorTree.markGrantsSaved(); // apaga los anillos de «sin guardar»
         // El mínimo indispensable de lo que se habilitó entró solo (Relación de Accesos): se avisa y el árbol se vuelve a leer para verlo marcado.
         if (Dashboard.showMinimumAutoEnabledNotice(saved) && selectedSector) await openSectorTreeModal(selectedSector);
         // The color-dot summary counts what THIS tree just changed -- refresh

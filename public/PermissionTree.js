@@ -466,6 +466,9 @@
         // walking back up to Departamento every time.
         let masterGateMap = new Map();
         let giroGateBlockMap = new Map();
+        // grantMode 'giro' con platformStyle 'markers': lo que ya estaba guardado al abrir, para pintar el anillo de «cambio sin guardar» en los círculos.
+        // Solo se lee para dibujar; nunca cambia lo que se guarda.
+        let grantBaseline = new Set();
         // ── Relación de Accesos (pieza 5b, parte visual; solo grantMode 'giro') ───────────────────────────────────────────────────
         // accessRules = las reglas que manda GET /api/admin/access-relations/rules (ver AccessRules.js). Al marcar un acceso que tiene relaciones, su MÍNIMO INDISPENSABLE se marca solo (y la cadena), queda
         // bloqueado mientras ese acceso esté habilitado (renglón teal con candado) y lo que el acceso TOCA sale como recomendado (renglón violeta, sin marcar). El servidor repite la misma regla al guardar.
@@ -2308,6 +2311,11 @@
         // platformStyle 'markers' (Daniel, 2026-12-07): «En Web» y «En App» como círculos, igual que Otorgar Accesos; solo en el Árbol Maestro (statusMode).
         // Tocar el círculo de un nivel prende o apaga ese nivel y todo lo anidado; los demás árboles siguen con sus cuadritos mientras no se les pase esta opción.
         const markerStyle = platformStyle === 'markers' && !!statusMode && !grantMode;
+        // El Giro de Negocio («Accesos Globales») y su modal de orden (grantMode 'giro') también pueden pedir los círculos: el semáforo de cada fila se dibuja
+        // como ✓ / ⊕ / − / candado (Web) y celular lleno / punteado / − / candado (App). Las reglas de qué se otorga NO cambian: ver buildGateMarker.
+        const gateMarkerStyle = platformStyle === 'markers' && !!grantMode;
+        // Cualquiera de los dos estilos de círculos: sin el resumen de plataformas de antes de la etiqueta y con las dos columnas «En Web» / «En App».
+        const circleStyle = markerStyle || gateMarkerStyle;
         // statusNested (Daniel, 2026-12-07): el Estatus también anidado, como Web/App; solo el Árbol Maestro Web lo pide (los demás árboles siguen con su select suelto
         // y su botón «Aplicar a anidados»). Ver el bloque «Estatus anidado» junto a getBaselineState.
         const nestedStatusStyle = statusNested === true && !!statusMode && !grantMode;
@@ -2430,7 +2438,7 @@
             // (Departamento/Área, the ones with a toggle) get one. Sits
             // right before the label (not its own column) -- the same
             // spot a row's own checkbox would sit in an ordinary tree.
-            if (rollup && !markerStyle) {
+            if (rollup && !circleStyle) {
                 const rollupEl = document.createElement('span');
                 rollupEl.className = 'perm-tree-mstatus-rollup';
                 rollupEl.append(buildRollupIcon('web', rollup.web), buildRollupIcon('app', rollup.app));
@@ -2715,7 +2723,15 @@
                 // other cell on this row (rollup icon, Estatus badge, $
                 // Web/$ App, Navegar) is the exact same statusRow markup
                 // Árbol Maestro itself renders, untouched.
-                if (grantMode) {
+                if (gateMarkerStyle) {
+                    platformsCell.classList.add('perm-tree-pf-cell');
+                    ['web', 'app'].forEach((platform) => {
+                        const col = document.createElement('div');
+                        col.className = `perm-tree-pf-col perm-tree-pf-col-${platform}`;
+                        col.appendChild(buildGateMarker(platform, key));
+                        platformsCell.appendChild(col);
+                    });
+                } else if (grantMode) {
                     platformsCell.appendChild(buildGateIcon('web', key, computeGateNodeState(key, 'web')));
                     platformsCell.appendChild(buildGateIcon('app', key, computeGateNodeState(key, 'app')));
                 } else if (markerStyle) {
@@ -5475,7 +5491,7 @@
             const platforms = document.createElement('span');
             platforms.className = 'perm-tree-mstatus-header-col perm-tree-mstatus-header-platforms';
             platforms.textContent = t('admin.masterTreeColPlatforms');
-            if (markerStyle) {
+            if (circleStyle) {
                 // Dos columnas, «En Web» y «En App», con su propia ayuda (el mismo ancho fijo que la celda de cada fila: ver .perm-tree-pf-cell)
                 platforms.textContent = '';
                 platforms.classList.add('perm-tree-pf-head');
@@ -5950,35 +5966,125 @@
                     showGiroToast(describeMasterBlock(responsible ? responsible[blockedKind] : key));
                     return;
                 }
-                const turnOn = state !== 'granted';
-                const lockedKeys = []; // hojas que no se pudieron quitar: son mínimo indispensable de un acceso que sigue habilitado
-                leaves.forEach((leafKey) => {
-                    const block = giroGateBlockMap.get(leafKey) || { webBlocked: true, appBlocked: true };
-                    if (platform === 'web') {
-                        if (block.webBlocked) return;
-                        if (turnOn) grantSet.add(leafKey);
-                        else if (accessRequired.has(leafKey) || accessRequired.has(leafKey + APP_SUFFIX)) lockedKeys.push(leafKey);
-                        else { grantSet.delete(leafKey); grantSet.delete(leafKey + APP_SUFFIX); }
-                    } else {
-                        if (block.appBlocked || !grantSet.has(leafKey)) return;
-                        if (turnOn) grantSet.add(leafKey + APP_SUFFIX);
-                        else if (accessRequired.has(leafKey + APP_SUFFIX)) lockedKeys.push(leafKey + APP_SUFFIX);
-                        else grantSet.delete(leafKey + APP_SUFFIX);
-                    }
-                });
-                // Relación de Accesos: lo que se acaba de marcar trae su mínimo; lo bloqueado se avisa
-                const live = recomputeAccessRules(true);
-                // Lo que no se pudo quitar porque lo necesitaba el acceso que se acaba de quitar (su propio mínimo) ya no lo necesita nadie: se quita en este mismo clic (y así la cadena de lo que ese mínimo necesitaba)
-                let skipped = lockedKeys;
-                for (let pass = 0; pass < 4 && skipped.length; pass += 1) {
-                    const still = skipped.filter((k) => accessRequired.has(k) || accessRequired.has(k + APP_SUFFIX));
-                    if (still.length === skipped.length) break;
-                    skipped.filter((k) => !still.includes(k)).forEach((k) => { grantSet.delete(k); if (!k.endsWith(APP_SUFFIX)) grantSet.delete(k + APP_SUFFIX); });
-                    skipped = still;
-                    recomputeAccessRules(true);
+                applyGateToggle(platform, leaves, state !== 'granted');
+            });
+            return btn;
+        }
+        // Prende (turnOn) o apaga esa plataforma en todas las hojas dadas, saltando las que Árbol Maestro bloquea; apagar Web apaga también su App. Lo comparten el
+        // semáforo de siempre (buildGateIcon) y los círculos (buildGateMarker): escriben exactamente lo mismo en grantSet.
+        function applyGateToggle(platform, leaves, turnOn) {
+            const lockedKeys = []; // hojas que no se pudieron quitar: son mínimo indispensable de un acceso que sigue habilitado
+            leaves.forEach((leafKey) => {
+                const block = giroGateBlockMap.get(leafKey) || { webBlocked: true, appBlocked: true };
+                if (platform === 'web') {
+                    if (block.webBlocked) return;
+                    if (turnOn) grantSet.add(leafKey);
+                    else if (accessRequired.has(leafKey) || accessRequired.has(leafKey + APP_SUFFIX)) lockedKeys.push(leafKey);
+                    else { grantSet.delete(leafKey); grantSet.delete(leafKey + APP_SUFFIX); }
+                } else {
+                    if (block.appBlocked || !grantSet.has(leafKey)) return;
+                    if (turnOn) grantSet.add(leafKey + APP_SUFFIX);
+                    else if (accessRequired.has(leafKey + APP_SUFFIX)) lockedKeys.push(leafKey + APP_SUFFIX);
+                    else grantSet.delete(leafKey + APP_SUFFIX);
                 }
-                renderStatusTree();
-                announceAccessRules(live, skipped);
+            });
+            // Relación de Accesos: lo que se acaba de marcar trae su mínimo; lo bloqueado se avisa
+            const live = recomputeAccessRules(true);
+            // Lo que no se pudo quitar porque lo necesitaba el acceso que se acaba de quitar (su propio mínimo) ya no lo necesita nadie: se quita en este mismo clic (y así la cadena de lo que ese mínimo necesitaba)
+            let skipped = lockedKeys;
+            for (let pass = 0; pass < 4 && skipped.length; pass += 1) {
+                const still = skipped.filter((k) => accessRequired.has(k) || accessRequired.has(k + APP_SUFFIX));
+                if (still.length === skipped.length) break;
+                skipped.filter((k) => !still.includes(k)).forEach((k) => { grantSet.delete(k); if (!k.endsWith(APP_SUFFIX)) grantSet.delete(k + APP_SUFFIX); });
+                skipped = still;
+                recomputeAccessRules(true);
+            }
+            renderStatusTree();
+            announceAccessRules(live, skipped);
+        }
+
+        // ── Los círculos «En Web» / «En App» del Giro (platformStyle 'markers' con grantMode) ──────────────────────────────────────────────────
+        // Mismo dibujo que los del Árbol Maestro (MARKER_ICONS, .perm-tree-pf-mk): ✓ / celular = prendido, ⊕ / celular punteado = apagado, «−» = a medias,
+        // candado = bloqueado. Tocar uno prende o apaga ESA fila y TODO lo anidado debajo; en «−» el toque prende todo y el siguiente lo apaga.
+        // El estado se cuenta sobre las hojas que sí se pueden tocar (las que Árbol Maestro no bloquea; en App, además, las que ya tienen Web): así un nivel
+        // con una hoja bloqueada, o con hojas sin Web, no se queda en «−» para siempre y el siguiente toque sí lo apaga. Lo que se escribe en grantSet es
+        // exactamente lo de siempre (applyGateToggle): Web = la llave, App = la llave + #app; el guardado no cambia.
+        // { s: 'on'|'off'|'mix'|'lock', why: 'blocked'|'needsWeb'|null, by, group, leaves, targets }
+        function gateMarkerInfo(key, platform) {
+            const group = hasStatusChildren(key);
+            const leaves = group ? collectLeafStatusKeys(key) : [key];
+            const blockKind = platform === 'web' ? 'webBlocked' : 'appBlocked';
+            const unblocked = leaves.filter((k) => !(giroGateBlockMap.get(k) || { webBlocked: true, appBlocked: true })[blockKind]);
+            if (!unblocked.length) {
+                const by = leaves.map((k) => giroGateBlockMap.get(k)).map((b) => b && b[platform === 'web' ? 'webBlockedBy' : 'appBlockedBy']).find(Boolean) || key;
+                return { s: 'lock', why: 'blocked', by, group, leaves, targets: [] };
+            }
+            const targets = platform === 'web' ? unblocked : unblocked.filter((k) => grantSet.has(k));
+            if (!targets.length) return { s: 'lock', why: 'needsWeb', by: null, group, leaves, targets };
+            const on = targets.filter((k) => grantSet.has(platform === 'web' ? k : k + APP_SUFFIX)).length;
+            return { s: on === targets.length ? 'on' : (on === 0 ? 'off' : 'mix'), why: null, by: null, group, leaves, targets };
+        }
+        // Lo cambiado sin guardar en esta fila y todo lo de abajo contra lo que había al abrir: cuántas hojas se prenden y cuántas se apagan.
+        function gateMarkerPending(key, platform) {
+            const leaves = hasStatusChildren(key) ? collectLeafStatusKeys(key) : [key];
+            let adds = 0;
+            let dels = 0;
+            leaves.forEach((k) => {
+                const id = platform === 'web' ? k : k + APP_SUFFIX;
+                const now = grantSet.has(id);
+                const was = grantBaseline.has(id);
+                if (now && !was) adds += 1;
+                else if (!now && was) dels += 1;
+            });
+            return { adds, dels };
+        }
+        function buildGateMarker(platform, key) {
+            const info = gateMarkerInfo(key, platform);
+            const platformName = t(platform === 'web' ? 'admin.masterTreePlatformWeb' : 'admin.masterTreePlatformApp');
+            const params = { platform: platformName };
+            let title;
+            if (info.s === 'lock') {
+                if (info.why === 'blocked') title = describeMasterBlock(info.by);
+                else title = t(info.group ? 'admin.masterTreePfLockNoWebGroup' : 'admin.giroGateNeedsWebFirst');
+            } else if (info.s === 'mix') {
+                title = t('admin.masterTreePfMix', params);
+            } else {
+                title = t(`admin.masterTreePf${info.s === 'on' ? 'On' : 'Off'}${info.group ? 'Group' : 'Leaf'}`, params);
+            }
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `perm-tree-pf-mk perm-tree-pf-mk-${info.s}`;
+            if (info.s !== 'lock') {
+                const { adds, dels } = gateMarkerPending(key, platform);
+                if (adds && dels) { btn.classList.add('perm-tree-pf-pend-mixed'); title += t('admin.masterTreePfPendMix'); }
+                else if (adds) { btn.classList.add('perm-tree-pf-pend-added'); title += t('admin.masterTreePfPendAdd'); }
+                else if (dels) { btn.classList.add('perm-tree-pf-pend-removed'); title += t('admin.masterTreePfPendDel'); }
+            }
+            let icon;
+            if (info.s === 'lock') icon = MARKER_ICONS.lock;
+            else if (info.s === 'mix') icon = MARKER_ICONS.minus;
+            else if (platform === 'web') icon = info.s === 'on' ? MARKER_ICONS.check : MARKER_ICONS.plus;
+            else icon = MARKER_ICONS.phone;
+            btn.innerHTML = icon;
+            btn.title = title;
+            btn.setAttribute('aria-label', title);
+            btn.setAttribute('role', 'checkbox');
+            btn.setAttribute('aria-checked', info.s === 'on' ? 'true' : (info.s === 'mix' ? 'mixed' : 'false'));
+            btn.setAttribute('data-help-key', platform === 'web' ? 'masterTreeWebMarker' : 'masterTreeAppMarker');
+            btn.setAttribute('data-pf-platform', platform);
+            btn.setAttribute('data-pf-key', key);
+            // Solo lectura (y el modal de orden, que nunca otorga): el círculo se ve pero no se toca. Un candado SÍ se puede tocar: avisa por qué (como el semáforo).
+            if (readOnly || grantOrderMode) {
+                btn.disabled = true;
+                return btn;
+            }
+            if (info.s === 'lock') btn.setAttribute('aria-disabled', 'true');
+            btn.addEventListener('click', () => {
+                if (info.s === 'lock') {
+                    showGiroToast(title);
+                    return;
+                }
+                applyGateToggle(platform, info.leaves, info.s !== 'on'); // apagado o a medias: prende todo; prendido: apaga todo
             });
             return btn;
         }
@@ -6889,6 +6995,7 @@
                     // Relación de Accesos: al abrir, lo mínimo de lo que el Giro ya tiene habilitado queda marcado (sin avisar: es lo que el servidor también haría al guardar)
                     giroGateBlockMap = buildGiroGateBlockMap();
                     recomputeAccessRules(true);
+                    grantBaseline = new Set(grantSet);
                     render();
                     if (document.fonts && document.fonts.ready) {
                         document.fonts.ready.then(() => { if (grantMode) render(); });
@@ -7193,6 +7300,12 @@
             setBaseline(rows) {
                 applyBaseline(rows);
                 if (statusMode) renderStatusTree();
+            },
+            // grantMode 'giro' con círculos: lo mismo que setBaseline pero para lo otorgado (grantSet). Quien guarda lo llama justo después de un guardado
+            // correcto, para que los anillos de «cambio sin guardar» se apaguen. No cambia lo que se guarda; sin círculos no se nota.
+            markGrantsSaved() {
+                grantBaseline = new Set(grantSet);
+                if (grantMode && gateMarkerStyle) renderStatusTree();
             },
             // ── Columnas de Giros (pieza G) ─────────────────────────────────────────────────────────────────────────────────────────────────────
             // Lo cambiado en las columnas de giros desde lo último cargado o guardado: [{ id, name, added: [llaves], removed: [llaves] }]. [] si no hay columnas.
