@@ -1,0 +1,92 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · Pieza 1 (Daniel, 2026-12-11: «Sí a las recomendaciones» de la maqueta «Mi cartera de servicios»).
+// Aquí vive la lógica PURA (sin base de datos ni servidor) de la CUENTA ÚNICA DE PERSONA: lo que puede personalizar, cómo se valida y cómo se lee el código de un negocio.
+// La persona NO es un cliente de ningún negocio ni una cuenta de trabajo: es otra cosa. Se liga a cada negocio por un «vínculo» (endPersonsDb.js) y el negocio solo ve lo que ya veía de un
+// cliente final (nombre real y celular). El apodo, la foto y toda la personalización se quedan en su cuenta y NUNCA salen hacia un negocio.
+// ---------------------------------------------------------------------------
+const ec = require('./endCustomers');
+
+// Los 6 colores permitidos para el acento (el servidor solo guarda el identificador; los tonos están en la página)
+const ACCENTS = ['teal', 'blue', 'violet', 'rose', 'amber', 'green'];
+const DEFAULT_ACCENT = 'teal';
+const THEMES = ['auto', 'light', 'dark'];
+const SIZES = ['normal', 'large'];
+const GREETINGS = ['f', 'm', 'n'];            // «Bienvenida» · «Bienvenido» · «Hola»
+const NAME_MAX = ec.NAME_MAX;                 // nombre real: 60, igual que el del cliente final
+const NICK_MAX = 30;
+const APP_NAME_MAX = 12;
+const DEFAULT_APP_NAME = 'Mi cartera';
+const PHOTO_MAX_BYTES = 5 * 1024 * 1024;      // la foto que llega (el servidor la reduce y la guarda en JPEG)
+const PHOTO_SIDE = 512;
+const MAX_LINKS = 30;                         // negocios que una persona puede tener ligados
+const MAX_SESSIONS = 10;                      // aparatos con sesión abierta a la vez (se cierran los más viejos)
+const SESSION_DAYS = ec.SESSION_DAYS;
+const PIN_MAX_FAILS = ec.PIN_MAX_FAILS;
+const PIN_LOCK_MINUTES = ec.PIN_LOCK_MINUTES;
+const DIRECTORY_MAX = 100;
+
+// Texto de una sola línea, sin caracteres de control ni espacios de más
+const oneLine = (raw) => String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+const chars = (text) => Array.from(text).length;
+const clip = (text, max) => Array.from(text).slice(0, max).join('');
+
+// ---- lo que la persona puede cambiar de su cuenta ----
+// body: lo que mandó la pantalla; ownLinkIds: los vínculos que SON de esa persona (un número ajeno se ignora, nunca se guarda).
+// → { fields } con solo lo que venía, ya limpio, o { code } con el primer error. Todo se revisa aquí (la pantalla solo ayuda).
+function readProfile(body, ownLinkIds) {
+    const b = body && typeof body === 'object' ? body : {};
+    const out = {};
+    const own = new Set(ownLinkIds || []);
+    if (b.name !== undefined) {
+        if (typeof b.name !== 'string') return { code: 'NAME' };
+        const name = oneLine(b.name);
+        if (!name || chars(name) > NAME_MAX) return { code: 'NAME' };
+        out.name = name;
+    }
+    if (b.nickname !== undefined) {
+        if (typeof b.nickname !== 'string') return { code: 'NICKNAME' };
+        const nick = oneLine(b.nickname);
+        if (chars(nick) > NICK_MAX) return { code: 'NICKNAME' };
+        out.nickname = nick;
+    }
+    if (b.greeting !== undefined) { if (!GREETINGS.includes(b.greeting)) return { code: 'GREETING' }; out.greeting = b.greeting; }
+    if (b.appName !== undefined) {
+        if (typeof b.appName !== 'string') return { code: 'APP_NAME' };
+        const app = oneLine(b.appName);
+        if (chars(app) > APP_NAME_MAX) return { code: 'APP_NAME' };
+        out.appName = app || DEFAULT_APP_NAME;
+    }
+    if (b.accent !== undefined) { if (!ACCENTS.includes(b.accent)) return { code: 'ACCENT' }; out.accent = b.accent; }
+    if (b.theme !== undefined) { if (!THEMES.includes(b.theme)) return { code: 'THEME' }; out.theme = b.theme; }
+    if (b.size !== undefined) { if (!SIZES.includes(b.size)) return { code: 'SIZE' }; out.size = b.size; }
+    if (b.showNext !== undefined) { if (typeof b.showNext !== 'boolean') return { code: 'SHOW_NEXT' }; out.showNext = b.showNext; }
+    if (b.photoVisibleToBusiness !== undefined) { if (typeof b.photoVisibleToBusiness !== 'boolean') return { code: 'PHOTO_VISIBLE' }; out.photoVisibleToBusiness = b.photoVisibleToBusiness; }
+    if (b.onboarded !== undefined) { if (typeof b.onboarded !== 'boolean') return { code: 'ONBOARDED' }; out.onboarded = b.onboarded; }
+    for (const key of ['order', 'hidden']) {
+        if (b[key] === undefined) continue;
+        if (!Array.isArray(b[key]) || b[key].length > MAX_LINKS * 2 || b[key].some((n) => !Number.isInteger(n) || n <= 0)) return { code: key === 'order' ? 'ORDER' : 'HIDDEN' };
+        out[key] = Array.from(new Set(b[key])).filter((n) => own.has(n)); // sin repetidos y solo vínculos propios
+    }
+    return { fields: out };
+}
+
+// El código de un negocio: su clave (22 letras/números/guiones) o la dirección que lleva el QR (…/n/<clave>). Nunca se abre la dirección: solo se lee la clave. → clave o ''
+const URL_TOKEN_RE = /\/n\/([A-Za-z0-9_-]{22})(?![A-Za-z0-9_-])/;
+function parseBusinessCode(raw) {
+    if (typeof raw !== 'string' || raw.length > 400) return '';
+    const text = raw.trim();
+    if (ec.isToken(text)) return text;
+    const m = URL_TOKEN_RE.exec(text);
+    return m ? m[1] : '';
+}
+
+const GIRO_LABELS = { barber: { es: 'Barbería', en: 'Barbershop' } };
+
+// La foto que llega es una imagen (JPG, PNG o WebP) de hasta PHOTO_MAX_BYTES; se revisa el tipo y los primeros bytes. → { mime, data } o null
+const parsePhoto = (raw) => (typeof raw === 'string' && raw.length <= Math.ceil(PHOTO_MAX_BYTES * 4 / 3) + 64 ? ec.parseImage(raw, PHOTO_MAX_BYTES) : null);
+
+module.exports = {
+    ACCENTS, DEFAULT_ACCENT, THEMES, SIZES, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
+    GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto,
+};

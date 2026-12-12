@@ -1,0 +1,557 @@
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · pieza 1 (Daniel, 2026-12-11): la app NEUTRAL de la persona, en /mi. Instalable; sin la marca de ningún negocio.
+// Una cuenta única (celular + PIN de 4 a 6 números) con «Mis servicios» (los negocios que la persona liga con el código o la dirección de su QR, o desde la lista de los que aceptaron aparecer)
+// y «Personalizar mi app» (foto, nombre real, apodo, saludo, nombre de la app, color, tema, tamaño y orden). Todo se guarda en la cuenta y se valida en el servidor.
+// El aparato guarda un token (localStorage) y lo manda como «Authorization: Bearer»; sin cookies. Los textos de esta página están aquí mismo (es/en) porque no carga los diccionarios del sistema.
+// Rutas en endPersonsRoutes.js (/api/public/mi/…). Los negocios solo ven tu nombre real y tu celular: el apodo, la foto y lo que personalizas nunca salen de tu cuenta.
+// ---------------------------------------------------------------------------
+(function () {
+'use strict';
+const BASE = '/api/public/mi';
+const root = document.getElementById('mi-root');
+const ACCENTS = { teal: '#1F6F78', blue: '#2A62C9', violet: '#6F46C2', rose: '#C23B65', amber: '#A85F00', green: '#23744A' };
+
+// ---------- textos ----------
+const D = {
+    es: {
+        appDefault: 'Mi cartera', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', skip: 'Saltar por ahora', done: 'Listo', cancel: 'Cancelar', close: 'Cerrar', yes: 'Sí', no: 'No',
+        offline: 'No hay conexión. Revisa tu internet e intenta de nuevo.', sessionEnded: 'Tu sesión terminó. Entra otra vez.', loggedOut: 'Saliste de tu cuenta.', saved: 'Guardado.',
+        authSub: 'Todos tus servicios en una sola app.', tabRegister: 'Crear cuenta', tabLogin: 'Entrar', fName: 'Tu nombre', fNameHint: 'Tu nombre real: así te ven los negocios que agregues.', fPhone: 'Tu celular', fPhoneHint: 'Con lada, solo números.',
+        fPin: 'Tu PIN', fPinHint: 'De 4 a 6 números. Con tu celular y tu PIN entras a tu cuenta; no lo compartas. Por ahora no se puede recuperar si lo olvidas: guárdalo bien.', btnRegister: 'Crear mi cuenta', btnLogin: 'Entrar',
+        navHome: 'Inicio', navServices: 'Servicios', navMe: 'Yo',
+        greetF: 'Bienvenida, {name}', greetM: 'Bienvenido, {name}', greetN: 'Hola, {name}',
+        nextTitle: 'Lo que sigue', noNext: 'No tienes citas próximas.', myServices: 'Mis servicios', manage: 'Administrar', emptyServices: 'Aún no tienes servicios en tu cartera.', addFirst: 'Agregar mi primer servicio', allHidden: 'Ocultaste todos tus servicios de Inicio.',
+        open: 'Abrir', unavailable: 'No disponible por ahora', st_pending: 'Por confirmar', st_confirmed: 'Confirmada',
+        servicesTitle: 'Servicios', addTitle: 'Agregar un servicio', addHint: 'Escribe el código del negocio o pega la dirección de su QR.', fCode: 'Código o dirección del negocio', fBizPin: 'PIN que ya usabas en ese negocio', fBizPinHint: 'Solo si ya eras su cliente. Si es la primera vez, déjalo vacío.',
+        btnAdd: 'Agregar', moreTitle: 'Más servicios para agregar', moreEmpty: 'Por ahora no hay más negocios que aparezcan aquí. Pídele a tu negocio su QR o su dirección.', searchBiz: 'Buscar un negocio',
+        hide: 'Ocultar', show: 'Mostrar', remove: 'Quitar', hiddenTag: 'Oculto en Inicio', added: 'Listo: «{name}» ya está en tu cartera.', alreadyAdded: 'Ese negocio ya estaba en tu cartera.',
+        removeAsk: '¿Quitar «{name}» de tu cartera? Solo se quita de aquí: el negocio conserva tu cuenta y tus citas.', removeYes: 'Sí, quitar', removed: 'Servicio quitado de tu cartera.',
+        meTitle: 'Yo', customize: 'Personalizar mi app', whatSeesTitle: 'Qué ve cada negocio de mí', whatSeesBody: 'Cada negocio que agregas ve SOLO tu nombre real y tu celular, igual que si te registraras en su app. Tu apodo, tu foto y todo lo que personalizas se quedan en tu cuenta.',
+        shownName: 'Nombre real', shownPhone: 'Celular', photoToBiz: 'Dejar que los negocios vean mi foto', photoToBizHint: 'Viene apagado. Hoy ningún negocio ve tu foto; si lo prendes, guardas tu permiso para cuando exista esa opción.',
+        lang: 'Idioma', logout: 'Cerrar sesión', deleteAcct: 'Borrar mi cuenta', deleteAsk: 'Se borrarán tu cuenta, tu foto, tus preferencias y tus servicios ligados. Los negocios conservan a sus clientes y sus citas. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta se borró.',
+        noRecover: 'Si olvidas tu PIN no se puede recuperar todavía: ningún negocio ni nadie del equipo puede restablecerlo. Guárdalo en un lugar seguro.',
+        installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar',
+        photoTitle: 'Tu foto', pickPhoto: 'Elegir foto', takePhoto: 'Tomar foto', removePhoto: 'Quitar foto', cropTitle: 'Ajusta tu foto', cropHint: 'Arrastra para centrarte. Se recorta cuadrada.', cropZoom: 'Acercar', cropUse: 'Usar esta foto', photoSaved: 'Foto guardada.', photoRemoved: 'Foto quitada.',
+        realName: 'Tu nombre real', realNameHint: 'Los negocios ven este nombre.', nickname: 'Tu apodo', nicknameHint: 'Solo tú lo ves: así te saluda la app. Hasta 30 letras.', greeting: 'Cómo te saludamos', greetOptF: 'Bienvenida', greetOptM: 'Bienvenido', greetOptN: 'Hola',
+        appName: 'Nombre de tu app', appNameHint: 'Hasta 12 letras. Es el nombre que ves dentro de la app; el ícono que instales en tu pantalla puede conservar el nombre «Mi cartera».', accent: 'Color', theme: 'Apariencia', themeAuto: 'Automática', themeLight: 'Clara', themeDark: 'Oscura',
+        textSize: 'Tamaño del texto', sizeNormal: 'Normal', sizeLarge: 'Grande', showNext: 'Mostrar «Lo que sigue» en Inicio', orderTitle: 'Orden de tus servicios en Inicio', moveUp: 'Subir', moveDown: 'Bajar', visibleHome: 'Verlo en Inicio',
+        accent_teal: 'Verde azulado', accent_blue: 'Azul', accent_violet: 'Violeta', accent_rose: 'Rosa', accent_amber: 'Ámbar', accent_green: 'Verde', liveHint: 'Los cambios se ven al instante y se guardan en tu cuenta.',
+        wizTitle1: 'Ponle cara a tu app', wizSub1: 'Agrega tu foto (es opcional).', wizTitle2: 'Cuéntanos de ti', wizSub2: 'Así te vas a ver y así te saludamos.', wizTitle3: 'Hazla tuya', wizSub3: 'Elige el nombre y el color de tu app.', wizOrderLater: 'Cuando agregues servicios podrás ordenarlos desde «Personalizar mi app».', wizFinish: 'Terminar',
+        giro_barber: 'Barbería', directoryNote: 'Estos negocios aceptaron aparecer aquí.',
+        e_NAME: 'Escribe tu nombre (hasta 60 letras).', e_PHONE: 'Escribe tu celular completo, solo números (de 8 a 15 dígitos).', e_PIN: 'El PIN debe ser de 4 a 6 números.', e_PHONE_TAKEN: 'Ese celular ya tiene cuenta. Entra con tu PIN.',
+        e_BAD_CREDENTIALS: 'Celular o PIN incorrectos.', e_BAD_LEFT: 'Celular o PIN incorrectos. Te quedan {n} intentos.', e_LOCKED: 'Demasiados intentos. Vuelve a intentar en {n} min.', e_UNAUTHENTICATED: 'Tu sesión terminó. Entra otra vez.',
+        e_LINK_FAILED: 'No pudimos agregar ese negocio. Revisa el código o la dirección y, si ya eras cliente de ese negocio, escribe el PIN que usabas allí. Después de varios intentos fallidos se bloquea unos minutos.', e_TOO_MANY: 'Ya llegaste al máximo de servicios.',
+        e_PHOTO: 'La foto no sirve: usa una imagen JPG, PNG o WebP de hasta 5 MB.', e_NICKNAME: 'El apodo puede tener hasta 30 letras.', e_APP_NAME: 'El nombre de la app puede tener hasta 12 letras.', e_NOT_FOUND: 'Eso ya no existe.', e_NOT_AVAILABLE: 'Este negocio no está disponible por ahora.',
+        e_RATE_LIMIT: 'Muchas solicitudes. Espera un momento e intenta de nuevo.', e_ERROR: 'Algo salió mal. Intenta de nuevo.', days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
+    },
+    en: {
+        appDefault: 'My wallet', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', skip: 'Skip for now', done: 'Done', cancel: 'Cancel', close: 'Close', yes: 'Yes', no: 'No',
+        offline: 'No connection. Check your internet and try again.', sessionEnded: 'Your session ended. Please log in again.', loggedOut: 'You logged out.', saved: 'Saved.',
+        authSub: 'All your services in a single app.', tabRegister: 'Sign up', tabLogin: 'Log in', fName: 'Your name', fNameHint: 'Your real name: this is how the businesses you add will see you.', fPhone: 'Your mobile number', fPhoneHint: 'Include area code, digits only.',
+        fPin: 'Your PIN', fPinHint: '4 to 6 digits. You log in with your mobile number and PIN; do not share it. For now it cannot be recovered if you forget it: keep it safe.', btnRegister: 'Create my account', btnLogin: 'Log in',
+        navHome: 'Home', navServices: 'Services', navMe: 'Me',
+        greetF: 'Welcome, {name}', greetM: 'Welcome, {name}', greetN: 'Hi, {name}',
+        nextTitle: 'Coming up', noNext: 'You have no upcoming appointments.', myServices: 'My services', manage: 'Manage', emptyServices: 'You have no services in your wallet yet.', addFirst: 'Add my first service', allHidden: 'You hid all your services from Home.',
+        open: 'Open', unavailable: 'Not available right now', st_pending: 'To confirm', st_confirmed: 'Confirmed',
+        servicesTitle: 'Services', addTitle: 'Add a service', addHint: 'Type the business code or paste the address of its QR.', fCode: 'Business code or address', fBizPin: 'PIN you already used at that business', fBizPinHint: 'Only if you were already its customer. If it is your first time, leave it empty.',
+        btnAdd: 'Add', moreTitle: 'More services to add', moreEmpty: 'There are no more businesses listed here for now. Ask your business for its QR or address.', searchBiz: 'Search for a business',
+        hide: 'Hide', show: 'Show', remove: 'Remove', hiddenTag: 'Hidden on Home', added: 'Done: “{name}” is now in your wallet.', alreadyAdded: 'That business was already in your wallet.',
+        removeAsk: 'Remove “{name}” from your wallet? It is only removed from here: the business keeps your account and your appointments.', removeYes: 'Yes, remove', removed: 'Service removed from your wallet.',
+        meTitle: 'Me', customize: 'Customize my app', whatSeesTitle: 'What each business sees about me', whatSeesBody: 'Each business you add sees ONLY your real name and your mobile number, just as if you signed up in its app. Your nickname, your photo and everything you customize stay in your account.',
+        shownName: 'Real name', shownPhone: 'Mobile number', photoToBiz: 'Let businesses see my photo', photoToBizHint: 'It starts off. Today no business sees your photo; if you turn it on, you save your permission for when that option exists.',
+        lang: 'Language', logout: 'Log out', deleteAcct: 'Delete my account', deleteAsk: 'Your account, your photo, your preferences and your linked services will be deleted. Businesses keep their customers and appointments. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account was deleted.',
+        noRecover: 'If you forget your PIN it cannot be recovered yet: no business and nobody on the team can reset it. Keep it in a safe place.',
+        installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install',
+        photoTitle: 'Your photo', pickPhoto: 'Choose photo', takePhoto: 'Take photo', removePhoto: 'Remove photo', cropTitle: 'Adjust your photo', cropHint: 'Drag to center yourself. It is cropped square.', cropZoom: 'Zoom', cropUse: 'Use this photo', photoSaved: 'Photo saved.', photoRemoved: 'Photo removed.',
+        realName: 'Your real name', realNameHint: 'Businesses see this name.', nickname: 'Your nickname', nicknameHint: 'Only you see it: it is how the app greets you. Up to 30 letters.', greeting: 'How we greet you', greetOptF: 'Welcome (she)', greetOptM: 'Welcome (he)', greetOptN: 'Hi',
+        appName: 'Your app name', appNameHint: 'Up to 12 letters. It is the name you see inside the app; the icon you install on your screen may keep the name “My wallet”.', accent: 'Color', theme: 'Appearance', themeAuto: 'Automatic', themeLight: 'Light', themeDark: 'Dark',
+        textSize: 'Text size', sizeNormal: 'Normal', sizeLarge: 'Large', showNext: 'Show “Coming up” on Home', orderTitle: 'Order of your services on Home', moveUp: 'Move up', moveDown: 'Move down', visibleHome: 'Show on Home',
+        accent_teal: 'Teal', accent_blue: 'Blue', accent_violet: 'Violet', accent_rose: 'Rose', accent_amber: 'Amber', accent_green: 'Green', liveHint: 'Changes show up right away and are saved to your account.',
+        wizTitle1: 'Give your app a face', wizSub1: 'Add your photo (optional).', wizTitle2: 'Tell us about you', wizSub2: 'This is how you will look and how we greet you.', wizTitle3: 'Make it yours', wizSub3: 'Choose your app name and color.', wizOrderLater: 'When you add services you can sort them from “Customize my app”.', wizFinish: 'Finish',
+        giro_barber: 'Barbershop', directoryNote: 'These businesses agreed to appear here.',
+        e_NAME: 'Enter your name (up to 60 letters).', e_PHONE: 'Enter your full mobile number, digits only (8 to 15 digits).', e_PIN: 'The PIN must be 4 to 6 digits.', e_PHONE_TAKEN: 'That number already has an account. Log in with your PIN.',
+        e_BAD_CREDENTIALS: 'Wrong mobile number or PIN.', e_BAD_LEFT: 'Wrong mobile number or PIN. {n} attempts left.', e_LOCKED: 'Too many attempts. Try again in {n} min.', e_UNAUTHENTICATED: 'Your session ended. Please log in again.',
+        e_LINK_FAILED: 'We could not add that business. Check the code or address and, if you were already a customer of that business, enter the PIN you used there. After several failed attempts it is locked for a few minutes.', e_TOO_MANY: 'You reached the maximum number of services.',
+        e_PHOTO: 'The photo is not valid: use a JPG, PNG or WebP image of up to 5 MB.', e_NICKNAME: 'The nickname can have up to 30 letters.', e_APP_NAME: 'The app name can have up to 12 letters.', e_NOT_FOUND: 'That no longer exists.', e_NOT_AVAILABLE: 'This business is not available right now.',
+        e_RATE_LIMIT: 'Too many requests. Wait a moment and try again.', e_ERROR: 'Something went wrong. Please try again.', days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+    },
+};
+const store = {
+    get(k, fallback) { try { const v = localStorage.getItem(`mi.${k}`); return v === null ? fallback : v; } catch { return fallback; } },
+    set(k, v) { try { localStorage.setItem(`mi.${k}`, v); } catch { /* sin almacenamiento: la app sigue sirviendo, solo no recuerda */ } },
+    del(k) { try { localStorage.removeItem(`mi.${k}`); } catch { /* igual */ } },
+};
+let lang = store.get('lang', '') || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
+if (!D[lang]) lang = 'es';
+const T = (key, params) => String((D[lang][key] ?? D.es[key] ?? key)).replace(/\{(\w+)\}/g, (_, n) => (params && params[n] !== undefined ? params[n] : `{${n}}`));
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const locale = () => (lang === 'en' ? 'en-US' : 'es-MX');
+const dateObj = (date) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date || ''); return m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null; };
+const fmtDate = (date) => { const d = dateObj(date); return d ? d.toLocaleDateString(locale(), { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''; };
+const fmtTime = (time) => {
+    const m = /^(\d{2}):(\d{2})$/.exec(time || '');
+    if (!m) return '';
+    if (lang !== 'en') return `${m[1]}:${m[2]}`;
+    const h = Number(m[1]); return `${h % 12 || 12}:${m[2]} ${h < 12 ? 'AM' : 'PM'}`;
+};
+
+// ---------- estado ----------
+const S = {
+    token: store.get('session', ''), me: null, next: null, directory: null, dirQ: '', photo: '', photoVer: '', tab: 'home', view: '', wiz: { step: 1 }, authMode: 'register',
+    modal: null, crop: null, loading: true, offline: false, notice: '', add: { code: '', pin: '', error: '', busy: false }, installEvent: null,
+};
+const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+const person = () => (S.me && S.me.person) || null;
+
+// ---------- red ----------
+async function api(method, path, body) {
+    const headers = {};
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (S.token) headers.Authorization = `Bearer ${S.token}`;
+    let res;
+    try { res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign({ status: res.status }, data, { code: data.code || (res.status === 429 ? 'RATE_LIMIT' : 'ERROR') });
+    return data;
+}
+function errText(err) {
+    const code = (err && err.code) || 'ERROR';
+    if (code === 'OFFLINE') return T('offline');
+    if (code === 'LOCKED') { const mins = err.until ? Math.max(1, Math.ceil((Date.parse(err.until) - Date.now()) / 60000)) : 15; return T('e_LOCKED', { n: mins }); }
+    if (code === 'BAD_CREDENTIALS' && typeof err.attemptsLeft === 'number') return T('e_BAD_LEFT', { n: err.attemptsLeft });
+    const key = `e_${code}`;
+    return (D[lang][key] || D.es[key]) ? T(key) : T('e_ERROR');
+}
+function toast(text) {
+    const el = document.createElement('div');
+    el.className = 'mi-toast'; el.setAttribute('role', 'status'); el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3600);
+}
+function endSession(message) {
+    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 };
+    store.del('session');
+    S.notice = message || '';
+    render();
+}
+// un error que dice que la sesión ya no vale cierra la sesión de este aparato; cualquier otro se avisa
+function fail(err, quiet) {
+    if (err && err.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return true; }
+    if (!quiet) toast(errText(err));
+    return false;
+}
+
+// ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------
+function applyLook() {
+    const p = person();
+    const dark = p ? (p.theme === 'dark' || (p.theme === 'auto' && darkQuery && darkQuery.matches)) : !!(darkQuery && darkQuery.matches);
+    const el = document.documentElement;
+    const accent = ACCENTS[p ? p.accent : 'teal'] || ACCENTS.teal;
+    el.dataset.theme = dark ? 'dark' : 'light';
+    el.dataset.size = p && p.size === 'large' ? 'large' : 'normal';
+    el.lang = lang;
+    el.style.setProperty('--mi-primary', accent);
+    const name = p ? p.appName : T('appDefault');
+    document.title = name;
+    const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', accent);
+    const at = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (at) at.setAttribute('content', name);
+}
+if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyLook);
+
+// ---------- piezas ----------
+const ICONS = {
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/></svg>',
+    services: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="7" height="7" rx="1.8"/><rect x="13.5" y="4" width="7" height="7" rx="1.8"/><rect x="3.5" y="14" width="7" height="7" rx="1.8"/><rect x="13.5" y="14" width="7" height="7" rx="1.8"/></svg>',
+    me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>',
+};
+const firstWord = (text) => String(text || '').trim().split(/\s+/)[0] || '';
+const initialOf = () => (Array.from(person() ? (person().nickname || person().name) : '?')[0] || '?').toUpperCase();
+const greetingText = () => { const p = person(); return T(`greet${p.greeting === 'f' ? 'F' : p.greeting === 'm' ? 'M' : 'N'}`, { name: p.nickname || firstWord(p.name) }); };
+const avatar = (big) => `<span class="mi-avatar${big ? ' big' : ''}" aria-hidden="true">${S.photo ? `<img src="${esc(S.photo)}" alt="">` : `<span>${esc(initialOf())}</span>`}</span>`;
+const topBar = () => `<header class="mi-top">${person() ? avatar(false) : ''}<div class="mi-brand"><strong data-bind="appName">${esc(person() ? person().appName : T('appDefault'))}</strong></div></header>`;
+const langSwitch = (center) => `<div class="mi-seg" role="group"${center ? ' style="justify-self:center"' : ''}><button type="button" data-act="lang" data-lang="es" aria-pressed="${lang === 'es'}">Español</button><button type="button" data-act="lang" data-lang="en" aria-pressed="${lang === 'en'}">English</button></div>`;
+const seg = (act, current, options) => `<div class="mi-seg" role="group">${options.map(([value, label]) => `<button type="button" data-act="${act}" data-value="${value}" aria-pressed="${current === value}">${esc(label)}</button>`).join('')}</div>`;
+// los servicios en el orden que la persona eligió (los que no están en su orden van al final)
+function orderedLinks() {
+  const links = (S.me && S.me.links) || []; const order = person().order || [];
+  const rank = (l) => { const i = order.indexOf(l.id); return i < 0 ? 1e6 + l.id : i; };
+  return links.slice().sort((a, b) => rank(a) - rank(b));
+}
+const visibleLinks = () => orderedLinks().filter((l) => !person().hidden.includes(l.id));
+const svcLogo = (l) => `<span class="mi-svc-logo" style="--svc:${esc(l.primary || '#5d6673')};--svc-ink:${esc(l.ink || '#fff')}" aria-hidden="true">${l.logoUrl ? `<img src="${esc(l.logoUrl)}" alt="">` : esc((Array.from(l.name || '?')[0] || '?').toUpperCase())}</span>`;
+function svcTile(l, manage) {
+    const hidden = person().hidden.includes(l.id);
+    const open = l.available ? `<button type="button" class="mi-btn small" data-act="open" data-id="${l.id}">${esc(T('open'))}</button>` : `<span class="mi-muted">${esc(T('unavailable'))}</span>`;
+    const extra = manage ? `<button type="button" class="mi-btn small ghost" data-act="hide-toggle" data-id="${l.id}">${esc(T(hidden ? 'show' : 'hide'))}</button><button type="button" class="mi-btn small danger" data-act="remove-ask" data-id="${l.id}">${esc(T('remove'))}</button>` : '';
+    return `<article class="mi-svc${hidden ? ' off' : ''}${manage ? ' manage' : ''}">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong><small>${esc((l.giroLabel && l.giroLabel[lang]) || '')}${hidden ? ` · ${esc(T('hiddenTag'))}` : ''}</small></div><div class="mi-svc-actions">${open}${extra}</div></article>`;
+}
+const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function installCard() {
+    if (isStandalone()) return '';
+    if (S.installEvent) return `<section class="mi-card"><p style="margin:0"><strong>${esc(T('installTitle'))}.</strong> ${esc(T('installAndroid'))}</p><button type="button" class="mi-btn small" data-act="install">${esc(T('installBtn'))}</button></section>`;
+    if (isIos()) return `<section class="mi-card"><h3>${esc(T('installTitle'))}</h3><p class="mi-muted" style="margin:0">${esc(T('installIos'))}</p></section>`;
+    return '';
+}
+
+// ---------- pantallas ----------
+function authView() {
+    const reg = S.authMode === 'register';
+    return `<main class="mi-main"><div class="mi-hero"><img src="/mi/icon-192.png" alt=""><h1>${esc(T('appDefault'))}</h1><p class="mi-muted" style="margin:0">${esc(T('authSub'))}</p></div>
+        ${S.notice ? `<p class="mi-note" role="status">${esc(S.notice)}</p>` : ''}
+        <div class="mi-seg" role="group" style="justify-self:center"><button type="button" data-act="auth-mode" data-mode="register" aria-pressed="${reg}">${esc(T('tabRegister'))}</button><button type="button" data-act="auth-mode" data-mode="login" aria-pressed="${!reg}">${esc(T('tabLogin'))}</button></div>
+        <form class="mi-card mi-auth" id="mi-auth-form" novalidate>
+            ${reg ? `<div class="mi-field"><label for="mi-name">${esc(T('fName'))}</label><input id="mi-name" name="name" type="text" autocomplete="name" maxlength="60" required><span class="mi-muted">${esc(T('fNameHint'))}</span></div>` : ''}
+            <div class="mi-field"><label for="mi-phone">${esc(T('fPhone'))}</label><input id="mi-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required><span class="mi-muted">${esc(T('fPhoneHint'))}</span></div>
+            <div class="mi-field"><label for="mi-pin">${esc(T('fPin'))}</label><input id="mi-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="${reg ? 'new-password' : 'current-password'}" maxlength="6" required>${reg ? `<span class="mi-muted">${esc(T('fPinHint'))}</span>` : ''}</div>
+            <p class="mi-err" id="mi-auth-err" role="alert" hidden></p>
+            <button type="submit" class="mi-btn block" id="mi-auth-go">${esc(T(reg ? 'btnRegister' : 'btnLogin'))}</button>
+        </form>${langSwitch(true)}</main>`;
+}
+function nextCard() {
+    const items = S.next;
+    const body = items === null ? `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`
+        : items.length ? `<div class="mi-list">${items.map((a) => `<button type="button" class="mi-appt" data-act="open" data-id="${a.linkId}"><b>${esc(fmtDate(a.date))} · ${esc(fmtTime(a.time))}</b><span>${esc(a.serviceName)} · ${esc(a.businessName)}${a.siteName ? ` · ${esc(a.siteName)}` : ''}</span><span class="mi-status ${esc(a.status)}">${esc(T(`st_${a.status}`))}</span></button>`).join('')}</div>`
+            : `<p class="mi-muted" style="margin:0">${esc(T('noNext'))}</p>`;
+    return `<section class="mi-card"><h2>${esc(T('nextTitle'))}</h2>${body}</section>`;
+}
+function homeView() {
+    const p = person(); const all = S.me.links; const links = visibleLinks();
+    const services = !all.length ? `<p class="mi-empty">${esc(T('emptyServices'))}</p><button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('addFirst'))}</button>`
+        : !links.length ? `<p class="mi-empty">${esc(T('allHidden'))}</p>` : `<div class="mi-list">${links.map((l) => svcTile(l, false)).join('')}</div>`;
+    return `<main class="mi-main"><section class="mi-hello">${avatar(true)}<h1 data-bind="greeting">${esc(greetingText())}</h1></section>
+        ${p.showNext ? nextCard() : ''}
+        <section class="mi-card"><div class="mi-card-title"><h2>${esc(T('myServices'))}</h2>${all.length ? `<button type="button" class="mi-btn small ghost" data-act="tab" data-tab="services">${esc(T('manage'))}</button>` : ''}</div>${services}</section></main>`;
+}
+function dirListHtml() {
+    const q = S.dirQ.trim().toLowerCase();
+    const list = (S.directory || []).filter((b) => !q || b.name.toLowerCase().includes(q));
+    if (S.directory === null) return `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`;
+    if (!list.length) return `<p class="mi-empty">${esc(T('moreEmpty'))}</p>`;
+    return `<div class="mi-list">${list.map((b) => `<article class="mi-svc"><span class="mi-svc-logo" aria-hidden="true">${esc((Array.from(b.name)[0] || '?').toUpperCase())}</span><div class="mi-svc-body"><strong>${esc(b.name)}</strong><small>${esc((b.giroLabel && b.giroLabel[lang]) || '')}</small></div><div class="mi-svc-actions"><button type="button" class="mi-btn small" data-act="dir-add" data-code="${esc(b.code)}">${esc(T('btnAdd'))}</button></div></article>`).join('')}</div>`;
+}
+function servicesView() {
+    const links = orderedLinks();
+    return `<main class="mi-main"><h1>${esc(T('servicesTitle'))}</h1>
+        ${links.length ? `<section class="mi-card"><h2>${esc(T('myServices'))}</h2><div class="mi-list">${links.map((l) => svcTile(l, true)).join('')}</div></section>` : ''}
+        <form class="mi-card" id="mi-add-form" novalidate><h2>${esc(T('addTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('addHint'))}</p>
+            <div class="mi-field"><label for="mi-add-code">${esc(T('fCode'))}</label><input id="mi-add-code" type="text" data-field="addCode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" value="${esc(S.add.code)}"></div>
+            <div class="mi-field"><label for="mi-add-pin">${esc(T('fBizPin'))}</label><input id="mi-add-pin" type="password" inputmode="numeric" pattern="[0-9]*" data-field="addPin" autocomplete="off" maxlength="6" value="${esc(S.add.pin)}"><span class="mi-muted">${esc(T('fBizPinHint'))}</span></div>
+            ${S.add.error ? `<p class="mi-err" role="alert">${esc(S.add.error)}</p>` : ''}
+            <button type="submit" class="mi-btn block" id="mi-add-go" ${S.add.busy ? 'disabled' : ''}>${esc(T('btnAdd'))}</button></form>
+        <section class="mi-card"><h2>${esc(T('moreTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('directoryNote'))}</p>
+            <div class="mi-field"><input id="mi-dir-q" type="search" data-field="dirQ" placeholder="${esc(T('searchBiz'))}" aria-label="${esc(T('searchBiz'))}" maxlength="40" value="${esc(S.dirQ)}"></div><div id="mi-dir-list">${dirListHtml()}</div></section></main>`;
+}
+function meView() {
+    const p = person();
+    return `<main class="mi-main"><h1>${esc(T('meTitle'))}</h1>
+        <section class="mi-card"><div class="mi-hello">${avatar(true)}<div><h2>${esc(p.name)}</h2><span class="mi-muted">${esc(p.phone)}</span></div></div><button type="button" class="mi-btn block" data-act="personalize">${esc(T('customize'))}</button></section>
+        <section class="mi-card"><h2>${esc(T('whatSeesTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('whatSeesBody'))}</p>
+            <div class="mi-sum"><div><span>${esc(T('shownName'))}</span><b>${esc(p.name)}</b></div><div><span>${esc(T('shownPhone'))}</span><b>${esc(p.phone)}</b></div></div>
+            <label class="mi-switch"><span><strong>${esc(T('photoToBiz'))}</strong><br><span class="mi-muted">${esc(T('photoToBizHint'))}</span></span><input type="checkbox" data-field="photoVisibleToBusiness" ${p.photoVisibleToBusiness ? 'checked' : ''} ${p.hasPhoto ? '' : 'disabled'}></label></section>
+        <section class="mi-card"><div class="mi-card-title"><h3>${esc(T('lang'))}</h3>${langSwitch(false)}</div></section>
+        ${installCard()}
+        <p class="mi-note">${esc(T('noRecover'))}</p>
+        <button type="button" class="mi-btn ghost block" data-act="logout">${esc(T('logout'))}</button>
+        <button type="button" class="mi-btn danger block" data-act="delete-ask">${esc(T('deleteAcct'))}</button></main>`;
+}
+// ---- Personalizar mi app: todo se ve al instante y se guarda en la cuenta ----
+function personalizeView() {
+    const p = person(); const lim = S.me.limits; const links = orderedLinks();
+    return `<main class="mi-main"><div class="mi-card-title"><h1>${esc(T('customize'))}</h1><button type="button" class="mi-btn ghost small" data-act="personalize-back">${esc(T('back'))}</button></div><p class="mi-muted" style="margin:0">${esc(T('liveHint'))}</p>
+        <section class="mi-card"><h2>${esc(T('photoTitle'))}</h2>${photoBlock()}</section>
+        <section class="mi-card">
+            <div class="mi-field"><label for="mi-f-name">${esc(T('realName'))}</label><input id="mi-f-name" type="text" data-field="name" maxlength="${lim.name}" autocomplete="name" value="${esc(p.name)}"><span class="mi-muted">${esc(T('realNameHint'))}</span></div>
+            <div class="mi-field"><label for="mi-f-nick">${esc(T('nickname'))}</label><input id="mi-f-nick" type="text" data-field="nickname" maxlength="${lim.nickname}" autocomplete="off" value="${esc(p.nickname)}"><span class="mi-muted">${esc(T('nicknameHint'))}</span></div>
+            <div class="mi-field"><span class="mi-label">${esc(T('greeting'))}</span>${seg('pick-greeting', p.greeting, [['f', T('greetOptF')], ['m', T('greetOptM')], ['n', T('greetOptN')]])}</div></section>
+        <section class="mi-card">
+            <div class="mi-field"><label for="mi-f-app">${esc(T('appName'))}</label><input id="mi-f-app" type="text" data-field="appName" maxlength="${lim.appName}" autocomplete="off" value="${esc(p.appName)}"><span class="mi-muted">${esc(T('appNameHint'))}</span></div>
+            <div class="mi-field"><span class="mi-label">${esc(T('accent'))}</span>${accentRow(p.accent)}</div>
+            <div class="mi-field"><span class="mi-label">${esc(T('theme'))}</span>${seg('pick-theme', p.theme, [['auto', T('themeAuto')], ['light', T('themeLight')], ['dark', T('themeDark')]])}</div>
+            <div class="mi-field"><span class="mi-label">${esc(T('textSize'))}</span>${seg('pick-size', p.size, [['normal', T('sizeNormal')], ['large', T('sizeLarge')]])}</div></section>
+        <section class="mi-card"><label class="mi-switch"><strong>${esc(T('showNext'))}</strong><input type="checkbox" data-field="showNext" ${p.showNext ? 'checked' : ''}></label>
+            ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section></main>`;
+}
+const accentRow = (current) => `<div class="mi-colors" role="group">${Object.keys(ACCENTS).map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('')}</div>`;
+const photoBlock = () => `<div class="mi-photo-center">${avatar(true)}<div class="mi-photo-row"><button type="button" class="mi-btn small" data-act="photo-pick">${esc(T('pickPhoto'))}</button><button type="button" class="mi-btn small ghost" data-act="photo-take">${esc(T('takePhoto'))}</button>${person().hasPhoto ? `<button type="button" class="mi-btn small danger" data-act="photo-remove">${esc(T('removePhoto'))}</button>` : ''}</div></div>`;
+// ---- asistente de 3 pasos (se puede saltar en cualquier momento) ----
+function wizardView() {
+    const p = person(); const step = S.wiz.step; const lim = S.me.limits;
+    const dots = `<div class="mi-steps" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>`;
+    let body = '';
+    if (step === 1) body = `<h1>${esc(T('wizTitle1'))}</h1><p class="mi-muted" style="margin:0">${esc(T('wizSub1'))}</p><section class="mi-card">${photoBlock()}</section>`;
+    else if (step === 2) body = `<h1>${esc(T('wizTitle2'))}</h1><p class="mi-muted" style="margin:0">${esc(T('wizSub2'))}</p><section class="mi-card">
+        <div class="mi-field"><label for="mi-f-name">${esc(T('realName'))}</label><input id="mi-f-name" type="text" data-field="name" maxlength="${lim.name}" autocomplete="name" value="${esc(p.name)}"><span class="mi-muted">${esc(T('realNameHint'))}</span></div>
+        <div class="mi-field"><label for="mi-f-nick">${esc(T('nickname'))}</label><input id="mi-f-nick" type="text" data-field="nickname" maxlength="${lim.nickname}" autocomplete="off" value="${esc(p.nickname)}"><span class="mi-muted">${esc(T('nicknameHint'))}</span></div>
+        <div class="mi-field"><span class="mi-label">${esc(T('greeting'))}</span>${seg('pick-greeting', p.greeting, [['f', T('greetOptF')], ['m', T('greetOptM')], ['n', T('greetOptN')]])}</div></section>`;
+    else body = `<h1>${esc(T('wizTitle3'))}</h1><p class="mi-muted" style="margin:0">${esc(T('wizSub3'))}</p><section class="mi-card">
+        <div class="mi-field"><label for="mi-f-app">${esc(T('appName'))}</label><input id="mi-f-app" type="text" data-field="appName" maxlength="${lim.appName}" autocomplete="off" value="${esc(p.appName)}"><span class="mi-muted">${esc(T('appNameHint'))}</span></div>
+        <div class="mi-field"><span class="mi-label">${esc(T('accent'))}</span>${accentRow(p.accent)}</div>
+        <div class="mi-field"><span class="mi-label">${esc(T('theme'))}</span>${seg('pick-theme', p.theme, [['auto', T('themeAuto')], ['light', T('themeLight')], ['dark', T('themeDark')]])}</div>
+        ${S.me.links.length >= 2 ? `<h3>${esc(T('orderTitle'))}</h3>` : `<p class="mi-muted" style="margin:0">${esc(T('wizOrderLater'))}</p>`}</section>`;
+    return `<main class="mi-main">${dots}${body}<div class="mi-actions">${step > 1 ? `<button type="button" class="mi-btn ghost" data-act="wiz-back">${esc(T('back'))}</button>` : ''}<button type="button" class="mi-btn" data-act="${step < 3 ? 'wiz-next' : 'wiz-done'}">${esc(T(step < 3 ? 'next' : 'wizFinish'))}</button></div>
+        <button type="button" class="mi-btn ghost block" data-act="wiz-skip">${esc(T('skip'))}</button></main>`;
+}
+function modalView() {
+    const m = S.modal;
+    if (!m) return '';
+    if (m.type === 'remove') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('removeAsk', { name: m.name }))}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="remove-do" data-id="${m.id}">${esc(T('removeYes'))}</button></div></div></div>`;
+    if (m.type === 'delete') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-del-form" role="dialog" aria-modal="true"><h2>${esc(T('deleteAcct'))}</h2><p class="mi-muted" style="margin:0">${esc(T('deleteAsk'))}</p><div class="mi-field"><label for="mi-del-pin">${esc(T('fPin'))}</label><input id="mi-del-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="mi-err" id="mi-del-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="mi-btn danger">${esc(T('deleteBtn'))}</button></div></form></div>`;
+    if (m.type === 'crop') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('cropTitle'))}</h2><div class="mi-crop-box"><canvas class="mi-crop" id="mi-crop" width="260" height="260" aria-label="${esc(T('cropTitle'))}"></canvas><p class="mi-muted" style="margin:0">${esc(T('cropHint'))}</p><label class="mi-muted" for="mi-zoom">${esc(T('cropZoom'))}</label><input id="mi-zoom" type="range" min="1" max="3" step="0.01" value="${S.crop ? S.crop.z : 1}"></div><p class="mi-err" id="mi-crop-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="crop-cancel">${esc(T('cancel'))}</button><button type="button" class="mi-btn" id="mi-crop-go" data-act="crop-use">${esc(T('cropUse'))}</button></div></div></div>`;
+    return '';
+}
+const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && !S.view ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${tab('me', T('navMe'))}</div></nav>`; };
+
+function render() {
+    applyLook();
+    const active = document.activeElement && document.activeElement.id;
+    if (S.token && !S.me) {
+        root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.offline ? `<main class="mi-main"><p class="mi-empty">${esc(T('offline'))}</p><button type="button" class="mi-btn block" data-act="reload">${esc(T('retry'))}</button></main>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</div>`;
+        return;
+    }
+    if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${authView()}</div>`; S.notice = ''; return; }
+    if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${wizardView()}</div>${modalView()}`; }
+    else {
+        const main = S.view === 'personalize' ? personalizeView() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        root.innerHTML = `<div class="mi-shell">${topBar()}${main}</div>${navView()}${modalView()}`;
+    }
+    if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
+    else if (S.modal && S.modal.type === 'crop') drawCrop();
+    else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
+}
+
+// ---------- datos ----------
+async function ensurePhoto() {
+    const p = person();
+    if (!p || !p.hasPhoto) { S.photo = ''; S.photoVer = ''; return; }
+    if (S.photoVer === p.photoVersion && S.photo) return;
+    try { const out = await api('GET', '/photo'); S.photo = out.image; S.photoVer = p.photoVersion; } catch { /* sin foto por ahora: se ve la inicial */ }
+}
+async function loadNext() {
+    if (!person() || !person().showNext) return;
+    try { S.next = (await api('GET', '/next')).next; } catch (e) { if (!fail(e, true)) S.next = S.next || []; }
+}
+async function loadDirectory() {
+    try { S.directory = (await api('GET', '/directory')).businesses; } catch (e) { if (!fail(e, true)) S.directory = S.directory || []; }
+}
+async function loadMe(quiet) {
+    try {
+        S.me = await api('GET', '/me'); S.offline = false;
+        await ensurePhoto();
+        if (!S.me.person.onboarded && S.view !== 'wizard' && !S.modal) { S.view = 'wizard'; S.wiz = { step: 1 }; }
+    } catch (e) {
+        if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; }
+        if (!S.me) { S.offline = true; render(); return; }
+        if (!quiet) toast(errText(e));
+        return;
+    }
+    render();
+    if (S.me) { loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); }
+}
+// Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
+let saving = Promise.resolve();
+function saveProfile(patch) {
+    const p = person(); if (!p) return Promise.resolve(false);
+    Object.assign(p, patch); render();
+    saving = saving.then(async () => {
+        try { S.me = await api('PUT', '/me', patch); await ensurePhoto(); render(); return true; } catch (e) {
+            if (!fail(e)) { try { S.me = await api('GET', '/me'); } catch { /* se queda lo que se ve */ } render(); }
+            return false;
+        }
+    });
+    return saving;
+}
+
+// ---------- foto: se recorta cuadrada en el aparato (512 px) y el servidor la revisa otra vez ----------
+const fileInput = (capture) => { const el = document.createElement('input'); el.type = 'file'; el.accept = 'image/*'; if (capture) el.setAttribute('capture', 'user'); el.hidden = true; el.addEventListener('change', () => { const f = el.files && el.files[0]; el.value = ''; if (f) startCrop(f); }); document.body.appendChild(el); return el; };
+let pickInput = null; let takeInput = null;
+function startCrop(file) {
+    if (!/^image\//.test(file.type || '')) { toast(T('e_PHOTO')); return; }
+    const fr = new FileReader();
+    fr.onload = () => { const img = new Image(); img.onload = () => initCrop(img); img.onerror = () => toast(T('e_PHOTO')); img.src = fr.result; }; // data: (la página no deja blob:)
+    fr.onerror = () => toast(T('e_PHOTO'));
+    fr.readAsDataURL(file);
+}
+function initCrop(img) {
+    const V = 260; const min = Math.max(V / img.naturalWidth, V / img.naturalHeight);
+    S.crop = { img, V, min, z: 1, ox: (V - img.naturalWidth * min) / 2, oy: (V - img.naturalHeight * min) / 2 };
+    S.modal = { type: 'crop' }; render();
+}
+function clampCrop(c) { const s = c.min * c.z; c.ox = Math.min(0, Math.max(c.V - c.img.naturalWidth * s, c.ox)); c.oy = Math.min(0, Math.max(c.V - c.img.naturalHeight * s, c.oy)); }
+function drawCrop() {
+    const cv = document.getElementById('mi-crop'); const c = S.crop;
+    if (!cv || !c) return;
+    clampCrop(c);
+    const ctx = cv.getContext('2d'); const s = c.min * c.z;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.V, c.V);
+    ctx.drawImage(c.img, c.ox, c.oy, c.img.naturalWidth * s, c.img.naturalHeight * s);
+}
+function cropDataUrl() {
+    const c = S.crop; const out = document.createElement('canvas'); out.width = 512; out.height = 512;
+    const ctx = out.getContext('2d'); const s = c.min * c.z;
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 512, 512);
+    ctx.drawImage(c.img, -c.ox / s, -c.oy / s, c.V / s, c.V / s, 0, 0, 512, 512);
+    return out.toDataURL('image/jpeg', 0.88);
+}
+let drag = null;
+root.addEventListener('pointerdown', (event) => { if (event.target.id !== 'mi-crop' || !S.crop) return; drag = { x: event.clientX, y: event.clientY, ox: S.crop.ox, oy: S.crop.oy }; event.target.setPointerCapture(event.pointerId); });
+root.addEventListener('pointermove', (event) => { if (!drag || !S.crop) return; S.crop.ox = drag.ox + (event.clientX - drag.x); S.crop.oy = drag.oy + (event.clientY - drag.y); drawCrop(); });
+const endDrag = () => { drag = null; };
+root.addEventListener('pointerup', endDrag); root.addEventListener('pointercancel', endDrag);
+async function cropUse() {
+    const go = document.getElementById('mi-crop-go'); const err = document.getElementById('mi-crop-err');
+    if (go) go.disabled = true;
+    const image = cropDataUrl();
+    try {
+        S.me = await api('PUT', '/photo', { image });
+        S.photo = image; S.photoVer = S.me.person.photoVersion; S.modal = null; S.crop = null; render(); toast(T('photoSaved'));
+    } catch (e) { if (go) go.disabled = false; if (!fail(e, true) && err) { err.textContent = errText(e); err.hidden = false; } }
+}
+async function photoRemove() {
+    try { S.me = await api('DELETE', '/photo'); S.photo = ''; S.photoVer = ''; render(); toast(T('photoRemoved')); } catch (e) { fail(e); }
+}
+
+// ---------- acciones ----------
+async function submitAuth(form) {
+    const reg = S.authMode === 'register';
+    const err = document.getElementById('mi-auth-err'); const go = document.getElementById('mi-auth-go');
+    const body = { phone: form.phone.value, pin: form.pin.value };
+    if (reg) body.name = form.name.value;
+    err.hidden = true; go.disabled = true;
+    try {
+        const out = await api('POST', reg ? '/register' : '/login', body);
+        S.token = out.token; store.set('session', out.token);
+        S.me = { person: out.person, links: out.links, limits: out.limits };
+        S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
+        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
+    } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
+}
+async function addLink(code, pin) {
+    S.add = { code, pin, error: '', busy: true }; render();
+    try {
+        const out = await api('POST', '/links', { code, pin });
+        S.me = { person: out.person, links: out.links, limits: out.limits };
+        S.add = { code: '', pin: '', error: '', busy: false };
+        toast(out.already ? T('alreadyAdded') : T('added', { name: out.link.name }));
+        S.next = null; render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
+        loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); });
+    } catch (e) {
+        if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded'));
+        S.add = { code, pin, error: errText(e), busy: false }; render();
+        const field = document.getElementById('mi-add-pin'); if (field) { field.focus(); field.scrollIntoView({ block: 'center' }); }
+    }
+}
+async function openService(id) {
+    try {
+        const out = await api('POST', `/links/${encodeURIComponent(id)}/open`);
+        const m = /^\/n\/([A-Za-z0-9_-]{22})$/.exec(out.url || '');
+        if (!m) throw { code: 'ERROR' };
+        // la app del negocio guarda su sesión con esta misma forma: al abrirla ya está adentro
+        try { localStorage.setItem(`ec.${m[1]}.session`, JSON.stringify({ token: out.session.token, name: out.session.name, phone: out.session.phone })); } catch { /* sin almacenamiento: tendrá que entrar con su PIN */ }
+        window.location.href = out.url;
+    } catch (e) { fail(e); }
+}
+async function removeLink(id) {
+    S.modal = null;
+    try { S.me = await api('DELETE', `/links/${encodeURIComponent(id)}`); S.next = null; toast(T('removed')); loadDirectory(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view) render(); }); } catch (e) { fail(e); render(); }
+}
+async function deleteAccount() {
+    const err = document.getElementById('mi-del-err'); err.hidden = true;
+    try { await api('DELETE', '/me', { pin: document.getElementById('mi-del-pin').value }); S.modal = null; endSession(T('deleted')); } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); err.textContent = errText(e); err.hidden = false; }
+}
+async function logout() {
+    try { await api('POST', '/logout'); } catch { /* sin conexión: igual se sale de este aparato */ }
+    endSession(T('loggedOut'));
+}
+function moveLink(id, delta) {
+    const ids = orderedLinks().map((l) => l.id); const i = ids.indexOf(Number(id)); const j = i + delta;
+    if (i < 0 || j < 0 || j >= ids.length) return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    saveProfile({ order: ids });
+}
+function toggleHidden(id, hide) {
+    const set = new Set(person().hidden); if (hide) set.add(Number(id)); else set.delete(Number(id));
+    saveProfile({ hidden: Array.from(set) });
+}
+// el asistente guarda lo de cada paso al avanzar; «Saltar» y «Terminar» lo dan por visto
+async function wizardLeave() { S.view = ''; S.tab = 'home'; await saveProfile({ onboarded: true }); }
+
+root.addEventListener('click', async (event) => {
+    const el = event.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.dataset.act; const v = el.dataset.value;
+    switch (act) {
+        case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
+        case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
+        case 'tab': S.tab = el.dataset.tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render(); if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); }); break;
+        case 'personalize': S.view = 'personalize'; render(); window.scrollTo(0, 0); break;
+        case 'personalize-back': S.view = ''; S.tab = 'me'; render(); break;
+        case 'pick-greeting': saveProfile({ greeting: v }); break;
+        case 'pick-accent': saveProfile({ accent: v }); break;
+        case 'pick-theme': saveProfile({ theme: v }); break;
+        case 'pick-size': saveProfile({ size: v }); break;
+        case 'photo-pick': (pickInput = pickInput || fileInput(false)).click(); break;
+        case 'photo-take': (takeInput = takeInput || fileInput(true)).click(); break;
+        case 'photo-remove': await photoRemove(); break;
+        case 'crop-use': await cropUse(); break;
+        case 'crop-cancel': S.modal = null; S.crop = null; render(); break;
+        case 'wiz-next': { if (S.wiz.step === 2) { const name = document.getElementById('mi-f-name'); if (name && !name.value.trim()) { toast(T('e_NAME')); return; } } S.wiz.step = Math.min(3, S.wiz.step + 1); render(); break; }
+        case 'wiz-back': S.wiz.step = Math.max(1, S.wiz.step - 1); render(); break;
+        case 'wiz-skip': case 'wiz-done': await wizardLeave(); break;
+        case 'open': await openService(el.dataset.id); break;
+        case 'dir-add': await addLink(el.dataset.code, ''); break;
+        case 'hide-toggle': toggleHidden(el.dataset.id, !person().hidden.includes(Number(el.dataset.id))); break;
+        case 'move-up': moveLink(el.dataset.id, -1); break;
+        case 'move-down': moveLink(el.dataset.id, 1); break;
+        case 'remove-ask': { const l = S.me.links.find((x) => String(x.id) === el.dataset.id); S.modal = { type: 'remove', id: el.dataset.id, name: l ? l.name : '' }; render(); break; }
+        case 'remove-do': await removeLink(el.dataset.id); break;
+        case 'delete-ask': S.modal = { type: 'delete' }; render(); break;
+        case 'modal-close': S.modal = null; render(); break;
+        case 'logout': await logout(); break;
+        case 'reload': S.offline = false; render(); await loadMe(false); break;
+        case 'install': if (S.installEvent) { S.installEvent.prompt(); try { await S.installEvent.userChoice; } catch { /* la persona decide */ } S.installEvent = null; render(); } break;
+        default: break;
+    }
+});
+root.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (event.target.id === 'mi-auth-form') submitAuth(event.target);
+    else if (event.target.id === 'mi-del-form') deleteAccount();
+    else if (event.target.id === 'mi-add-form') addLink(document.getElementById('mi-add-code').value, document.getElementById('mi-add-pin').value);
+});
+// Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
+root.addEventListener('input', (event) => {
+    const t = event.target; const field = t.dataset ? t.dataset.field : '';
+    if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
+    else if (t.id === 'mi-phone') t.value = t.value.replace(/[^\d+\s()-]/g, '');
+    if (t.id === 'mi-zoom' && S.crop) { const c = S.crop; const s0 = c.min * c.z; const cx = (c.V / 2 - c.ox) / s0; const cy = (c.V / 2 - c.oy) / s0; c.z = Number(t.value); const s1 = c.min * c.z; c.ox = c.V / 2 - cx * s1; c.oy = c.V / 2 - cy * s1; drawCrop(); return; }
+    if (field === 'addCode') S.add.code = t.value;
+    else if (field === 'addPin') S.add.pin = t.value;
+    else if (field === 'dirQ') { S.dirQ = t.value; const box = document.getElementById('mi-dir-list'); if (box) box.innerHTML = dirListHtml(); }
+    else if (['appName', 'nickname', 'name'].includes(field) && person()) {
+        const p = person(); p[field] = field === 'appName' ? (t.value || T('appDefault')) : t.value;
+        document.querySelectorAll('[data-bind="appName"]').forEach((n) => { n.textContent = p.appName; });
+        document.title = p.appName;
+    }
+});
+// Al terminar de escribir (o marcar) se guarda en la cuenta; el servidor decide si vale
+root.addEventListener('change', (event) => {
+    const t = event.target; const field = t.dataset ? t.dataset.field : '';
+    if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }
+    if (!field) return;
+    if (t.type === 'checkbox') saveProfile({ [field]: t.checked });
+    else if (field === 'name') { if (!t.value.trim()) { toast(T('e_NAME')); loadMe(true); return; } saveProfile({ name: t.value }); }
+    else if (field === 'nickname' || field === 'appName') saveProfile({ [field]: t.value });
+});
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && S.modal && S.modal.type !== 'crop') { S.modal = null; render(); } });
+window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); S.installEvent = event; if (S.token && S.me && S.tab === 'me' && !S.modal && !S.view) render(); });
+// Al volver a la app se lee de nuevo (una cita confirmada o cancelada aparece sin hacer nada)
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.me && !S.modal && !S.view && S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); });
+
+async function boot() {
+    S.loading = false;
+    if (S.token) await loadMe(true); else render();
+}
+render();
+boot();
+})();

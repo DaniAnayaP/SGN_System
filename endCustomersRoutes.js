@@ -43,6 +43,7 @@ const MESSAGES = {
     EC_SERVICE: 'Ese servicio ya no existe.',
     EC_USER: 'Esa cuenta no es de este negocio o está inactiva.',
     EC_USER_TAKEN: 'Esa cuenta ya está ligada a otra persona del equipo.',
+    EC_LISTED: 'Elige si el negocio aparece o no en Mi cartera.',
 };
 // Lo que se contesta a la App del equipo en el idioma de su pantalla (la cola sin internet manda «lang» con cada acción): el resto de los mensajes se queda en español, como siempre.
 const MESSAGES_EN = {
@@ -58,6 +59,7 @@ const MESSAGES_EN = {
     EC_SERVICE: 'That service no longer exists.',
     EC_USER: 'That account does not belong to this business or is inactive.',
     EC_USER_TAKEN: 'That account is already linked to another team member.',
+    EC_LISTED: 'Choose whether the business appears in My wallet or not.',
     EC_BAD_TRANSITION: 'That appointment can no longer move to that state.',
     EC_NOTHING: 'There is nothing to change.',
     EC_NAME: 'Enter the name.',
@@ -101,7 +103,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
             canCreateService: btn('ec-servicios', 'colEcSvCreateAuth'), canDeleteService: btn('ec-servicios', 'colEcSvDeleteAuth'),
             canCreateStaff: btn('ec-equipo', 'colEcEqCreateAuth'), canDeleteStaff: btn('ec-equipo', 'colEcEqDeleteAuth'),
             canSaveSchedule: btn('ec-horario', 'colEcHorarioAuth'),
-            canCopyQr: btn('ec-qr', 'colEcQrCopyAuth'), canDownloadQr: btn('ec-qr', 'colEcQrDownloadAuth'), canChangeQr: btn('ec-qr', 'colEcQrChangeAuth'),
+            canCopyQr: btn('ec-qr', 'colEcQrCopyAuth'), canDownloadQr: btn('ec-qr', 'colEcQrDownloadAuth'), canChangeQr: btn('ec-qr', 'colEcQrChangeAuth'), canToggleListed: btn('ec-qr', 'colEcQrListedAuth'),
             canEditServiceName: edit('ec-servicios', 'colEcSvNombre'), canEditServiceDuration: edit('ec-servicios', 'colEcSvDuracion'), canEditServicePrice: edit('ec-servicios', 'colEcSvPrecio'), canEditServiceStatus: edit('ec-servicios', 'colEcSvEstatus'),
             canEditStaffName: edit('ec-equipo', 'colEcEqNombre'), canEditStaffStatus: edit('ec-equipo', 'colEcEqEstatus'), canEditStaffUser: edit('ec-equipo', 'colEcEqUsuario'),
         };
@@ -260,7 +262,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     function qrPayload(req, settings) {
         const url = hostUrl(req, settings.token);
         return {
-            clientId: req.user.clientId, url, qrRows: layoutQrRows(url), tokenChangedAt: settings.tokenChangedAt, tokenChangedBy: settings.tokenChangedBy, businessName: clientName(req.user.clientId), counts: store.counts(req.user.clientId),
+            clientId: req.user.clientId, url, qrRows: layoutQrRows(url), tokenChangedAt: settings.tokenChangedAt, tokenChangedBy: settings.tokenChangedBy, listed: !!settings.listed, businessName: clientName(req.user.clientId), counts: store.counts(req.user.clientId),
         };
     }
     app.get('/api/business/ec/qr', requireAuth, (req, res) => {
@@ -278,6 +280,19 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         const settings = store.regenerateToken(req.user.clientId, changedByLabel(req));
         logChange(req, 'ec-qr', req.user.clientId, clientName(req.user.clientId), 'update', 'main.colEcQrChangeAuth', '', '');
         res.json({ ...qrPayload(req, settings), abilities: ab });
+    });
+
+    // «Aparecer en Mi cartera» (Mi cartera de servicios, pieza 1): apagado por omisión. Encendido, el negocio sale (solo su nombre y su giro) en «Más servicios para agregar» de las personas con cuenta de Mi cartera. Queda en el historial de Código QR.
+    app.put('/api/business/ec/qr/listed', requireAuth, (req, res) => {
+        const ab = gate(req, res, 'canViewQr');
+        if (!ab) return;
+        if (!ab.canToggleListed) return ecFail(res, 'EC_FORBIDDEN', 403, {}, langOf(req));
+        const wanted = (req.body || {}).listed;
+        if (typeof wanted !== 'boolean') return ecFail(res, 'EC_LISTED', 400, {}, langOf(req));
+        const before = store.ensureSettings(req.user.clientId);
+        const after = before.listed === wanted ? before : store.setListed(req.user.clientId, wanted, changedByLabel(req));
+        if (before.listed !== after.listed) logChange(req, 'ec-qr', req.user.clientId, clientName(req.user.clientId), 'update', 'main.colEcQrListedAuth', before.listed ? 'Aparece' : 'No aparece', after.listed ? 'Aparece' : 'No aparece');
+        res.json({ ...qrPayload(req, after), abilities: ab });
     });
 
     // ---- Agenda de citas ----
@@ -767,4 +782,6 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
 
     const timer = setInterval(() => { try { store.purgeExpiredSessions(); } catch { /* se reintenta en una hora */ } }, 3600 * 1000);
     if (timer.unref) timer.unref();
+    // Lo que usa «Mi cartera» (endPersonsRoutes.js) para saber si un negocio está disponible y cómo se ve: el mismo criterio que la página /n/<clave>
+    return { viewOf, viewOfClient: (clientId) => { const settings = store.getSettings(clientId); return settings ? viewOf(settings.token) : null; }, contracted };
 };

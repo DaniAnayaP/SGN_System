@@ -100,6 +100,10 @@ const TABLES = {
     ec_appointments: { action: WIPE, group: 'captures' },
     ec_appointment_photos: { action: WIPE, group: 'captures' }, // las fotos de antes y después de cada cita (Atender la cita, 2026-12-11)
     ec_actions: { action: WIPE, group: 'captures' }, // las claves de las acciones de la App del equipo (para no repetir un reintento)
+    // Mi cartera de servicios (2026-12-11, pieza 1): la cuenta única de persona (con su foto y su personalización), sus aparatos con sesión y sus vínculos con los negocios. Se van junto con los clientes finales a los que están ligados
+    ec_persons: { action: WIPE, group: 'captures' },
+    ec_person_sessions: { action: WIPE, group: 'captures' },
+    ec_person_links: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     training_session_attendees: { action: WIPE, group: 'captures' },
     implementations: { action: WIPE, group: 'captures' }, // TI › Implementación Inicial (la lleva el implementador de SaaS)

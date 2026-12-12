@@ -13808,6 +13808,11 @@ body.dark-mode .cli-chip-pending{ color: #ffc169; } body.dark-mode .cli-chip-con
 .cli-qr-actions{ display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .cli-qr-meta{ margin-top: 0.9rem; font-size: 0.8rem; color: var(--color-text-secondary); display: grid; gap: 0.2rem; max-width: 50rem; }
 #cli-qr-lastchange{ display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.35rem; }
+.cli-qr-listed{ margin-top: 1.1rem; padding-top: 0.9rem; border-top: 1px solid var(--color-border); max-width: 50rem; display: grid; gap: 0.35rem; }
+.cli-qr-listed p{ margin: 0; }
+.cli-qr-listed-row{ display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+.cli-qr-listed-row input{ width: 1.1rem; height: 1.1rem; }
+.cli-qr-listed-row input:disabled{ cursor: not-allowed; }
 .cli-qr-danger{ margin-top: 1.1rem; padding-top: 0.9rem; border-top: 1px solid var(--color-border); max-width: 50rem; }
 .cli-btn-danger{ color: #c0392b; border-color: rgba(220, 70, 60, 0.5); }
 body.dark-mode .cli-btn-danger{ color: #ff8f80; }

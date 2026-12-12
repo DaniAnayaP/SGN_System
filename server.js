@@ -980,6 +980,9 @@ app.use(helmet({
 // Revisión de seguridad 2026-12-10: login, registro y cambio de contraseña no necesitan más de unos cuantos bytes; sin esto aceptaban cuerpos de hasta 10 MB ANTES de pasar por los
 // limitadores. Este parser va primero y solo en /api/auth (un cuerpo mayor se corta con 413); el global de abajo ya no vuelve a leer lo que este leyó.
 app.use('/api/auth', express.json({ limit: '20kb' }));
+// Mi cartera (cuenta de persona, pública): lo mismo, salvo la foto, que sí puede pesar hasta ~6.7 MB en base64 (la revisa y la reduce la propia ruta).
+const miSmallJson = express.json({ limit: '20kb' });
+app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' ? next() : miSmallJson(req, res, next)));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
@@ -4818,10 +4821,14 @@ app.get('/api/admin/client-logins/:clientId/link', requireAuth, requireAdmin, (r
 });
 
 // --- Mis clientes · la app del cliente final (Daniel, 2026-12-10): la página instalable por QR (/n/<token>), su API pública y las pantallas del negocio (/api/business/ec). Todo vive en endCustomersRoutes.js / endCustomersDb.js.
-require('./endCustomersRoutes')(app, {
+const endCustomersApi = require('./endCustomersRoutes')(app, {
     requireAuth, rateLimit, endCustomers: require('./db').endCustomers, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getColumnGrantLevel, getClientModuleKeys, getClientById, getClientBranding,
     getClientLogin, getClientLoginIconPng, logTableChange, getSystemColumnsForRecord, changedByLabel, layoutQrRows, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
     hasColumnGrant, getUserById, listBusinessUsers,
+});
+// --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
+require('./endPersonsRoutes')(app, {
+    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 
 // --- SaaS admin: clients + per-client module entitlements ("Contrataciones") -

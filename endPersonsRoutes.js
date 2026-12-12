@@ -1,0 +1,256 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · Pieza 1 (Daniel, 2026-12-11): la CUENTA ÚNICA DE PERSONA, «Mis servicios» y «Personalizar mi app». server.js solo llama a registerEndPersonsRoutes(app, deps) (una línea).
+//
+//   Página pública y neutral: /mi (instalable; manifiesto e ícono de SGN, SIN la marca de ningún negocio), /mi/manifest.webmanifest y /mi/icon-192.png|512.png.
+//   API pública (sin sesión del sistema): /api/public/mi/*. La persona no es usuario del sistema ni cliente de un negocio: celular + PIN con hash, un token por aparato en localStorage
+//   (Authorization: Bearer, sin cookies, por eso va bajo /api/public/ y no pide el token CSRF), bloqueo temporal por intentos y límites por IP, igual que la app del cliente final.
+//   Sin recuperación de PIN todavía: ninguna cuenta de negocio o de trabajo puede restablecerlo (la pantalla lo dice).
+//
+//   Qué ve cada negocio de la persona: SOLO el nombre real y el celular de su propio cliente final. El apodo, la foto y la personalización nunca salen de aquí: ninguna ruta de
+//   /api/business/ec ni de la App del equipo lee las tablas de la persona.
+// ---------------------------------------------------------------------------
+const crypto = require('crypto');
+const ec = require('./endCustomers');
+const ep = require('./endPersons');
+
+const MESSAGES = {
+    NAME: 'Escribe tu nombre (hasta 60 letras).', PHONE: 'Escribe tu celular completo, solo números (de 8 a 15 dígitos).', PIN: 'El PIN debe ser de 4 a 6 números.',
+};
+
+module.exports = function registerEndPersonsRoutes(app, deps) {
+    const { rateLimit, endPersons: store, endCustomers, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+
+    const pageLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
+    const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
+    const photoLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
+    const SECURITY = { 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' };
+    const secure = (req, res, next) => { res.set(SECURITY); next(); };
+
+    // ---------- páginas ----------
+    const assetVersion = (file) => { try { return Math.floor(fs.statSync(path.join(PUBLIC_DIR, file)).mtimeMs).toString(36); } catch { return '0'; } };
+    const pageHtml = () => `<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
+<title>${ep.DEFAULT_APP_NAME}</title><meta name="theme-color" content="#1F6F78">
+<link rel="manifest" href="/mi/manifest.webmanifest"><link rel="icon" href="/mi/icon-192.png"><link rel="apple-touch-icon" href="/mi/icon-192.png">
+<meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"></head>
+<body><div id="mi-root" aria-live="polite"></div><noscript><p style="padding:2rem;font-family:system-ui,sans-serif">Necesitas activar JavaScript / Please enable JavaScript.</p></noscript>
+<script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
+    app.get('/mi', pageLimiter, (req, res) => res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml()));
+    app.get('/mi/manifest.webmanifest', pageLimiter, (req, res) => {
+        res.set({ ...SECURITY, 'Cache-Control': 'no-cache', 'Content-Type': 'application/manifest+json; charset=utf-8' });
+        res.send(JSON.stringify({
+            id: '/mi/', name: ep.DEFAULT_APP_NAME, short_name: ep.DEFAULT_APP_NAME, description: 'Todos tus servicios en una sola app', start_url: '/mi/', scope: '/mi/', display: 'standalone',
+            background_color: '#ffffff', theme_color: '#1F6F78', lang: 'es',
+            icons: [{ src: '/mi/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: '/mi/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' }],
+        }));
+    });
+    // El ícono neutral de SGN, a su tamaño (el archivo del sistema es de 1024); se arma una vez
+    const iconCache = new Map();
+    app.get('/mi/icon-:size(192|512).png', pageLimiter, async (req, res) => {
+        const size = Number(req.params.size);
+        res.set({ ...SECURITY, 'Cache-Control': 'public, max-age=3600', 'X-Content-Type-Options': 'nosniff' });
+        const file = path.join(PUBLIC_DIR, 'icons', 'icon-512.png');
+        try {
+            if (!iconCache.has(size)) iconCache.set(size, await require('sharp')(file).resize(size, size).png().toBuffer());
+            res.type('image/png').send(iconCache.get(size));
+        } catch { res.sendFile(file); }
+    });
+
+    // ---------- API ----------
+    const bearer = (req) => { const m = /^Bearer\s+([A-Za-z0-9_-]{20,100})$/.exec(String(req.headers.authorization || '')); return m ? m[1] : ''; };
+    const withPerson = (req, res, next) => {
+        const token = bearer(req);
+        const person = token ? store.getSessionPerson(token) : null;
+        if (!person) return res.status(401).json({ code: 'UNAUTHENTICATED' });
+        req.mi = { person, sessionToken: token };
+        next();
+    };
+    const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+    // El PIN con el que se compara cuando el celular no existe: tardar lo mismo no delata qué celulares tienen cuenta
+    let dummyHash = null;
+    const getDummyHash = async () => { if (!dummyHash) dummyHash = await hashPassword(crypto.randomBytes(8).toString('hex')); return dummyHash; };
+
+    const giroLabels = (giro) => ep.GIRO_LABELS[giro] || ep.GIRO_LABELS[ec.DEFAULT_GIRO];
+    // Un servicio de «Mis servicios», como lo ve la persona: el nombre y la marca PÚBLICOS del negocio (los mismos de su página /n/<clave>); si el negocio ya no está disponible, solo su nombre y «no disponible»
+    function linkBody(link) {
+        const view = ecApi.viewOfClient(link.clientId);
+        const client = getClientById(link.clientId);
+        const giro = view ? view.settings.giro : ec.DEFAULT_GIRO;
+        return {
+            id: link.id, name: view ? view.name : (client ? client.company_name : ''), shortName: view ? view.shortName : '', giro, giroLabel: giroLabels(giro), available: !!view,
+            primary: view ? view.primary : '', ink: view ? view.ink : '', logoUrl: view && view.hasLogo ? `/n/${view.settings.token}/logo?v=${view.version}` : '', createdAt: link.createdAt,
+        };
+    }
+    // Lo que la persona recibe de SU cuenta: nada de hash de PIN, intentos ni bytes de la foto
+    function meBody(person) {
+        const links = store.listLinks(person.id);
+        return {
+            person: {
+                name: person.name, phone: ec.showPhone(person.phone), nickname: person.nickname, greeting: person.greeting, appName: person.appName, accent: person.accent, theme: person.theme, size: person.size, showNext: person.showNext,
+                order: person.order, hidden: person.hidden, hasPhoto: person.hasPhoto, photoVersion: person.photoUpdatedAt, photoVisibleToBusiness: person.photoVisibleToBusiness, onboarded: person.onboarded, createdAt: person.createdAt,
+            },
+            links: links.map(linkBody),
+            limits: { name: ep.NAME_MAX, nickname: ep.NICK_MAX, appName: ep.APP_NAME_MAX, links: ep.MAX_LINKS, photoBytes: ep.PHOTO_MAX_BYTES, photoSide: ep.PHOTO_SIDE },
+        };
+    }
+    const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });
+
+    app.post('/api/public/mi/register', authLimiter, secure, async (req, res) => {
+        const body = req.body || {};
+        const name = typeof body.name === 'string' ? ep.oneLine(body.name) : '';
+        const phone = ec.cleanPhone(asText(body.phone)); const pin = asText(body.pin);
+        if (!name || ep.chars(name) > ep.NAME_MAX) return res.status(400).json({ code: 'NAME', message: MESSAGES.NAME });
+        if (!ec.validPhone(phone)) return res.status(400).json({ code: 'PHONE', message: MESSAGES.PHONE });
+        if (!ec.validPin(pin)) return res.status(400).json({ code: 'PIN', message: MESSAGES.PIN });
+        if (store.findByPhone(phone)) return res.status(409).json({ code: 'PHONE_TAKEN' });
+        const made = store.createPerson({ name, phone, pinHash: await hashPassword(pin) });
+        if (made.error) return res.status(409).json({ code: 'PHONE_TAKEN' });
+        res.status(201).json(newSession(made.person));
+    });
+    app.post('/api/public/mi/login', authLimiter, secure, async (req, res) => {
+        const body = req.body || {};
+        const phone = ec.cleanPhone(asText(body.phone)); const pin = asText(body.pin);
+        if (!ec.validPhone(phone) || !ec.validPin(pin)) return res.status(401).json({ code: 'BAD_CREDENTIALS' });
+        const person = store.findByPhone(phone);
+        if (!person) { await verifyPassword(pin, await getDummyHash()); return res.status(401).json({ code: 'BAD_CREDENTIALS' }); }
+        if (store.isLocked(person)) return res.status(429).json({ code: 'LOCKED', until: person.lockedUntil });
+        if (!(await verifyPassword(pin, person.pinHash))) {
+            const after = store.registerFailedLogin(person);
+            if (store.isLocked(after)) return res.status(429).json({ code: 'LOCKED', until: after.lockedUntil });
+            return res.status(401).json({ code: 'BAD_CREDENTIALS', attemptsLeft: Math.max(0, ep.PIN_MAX_FAILS - after.failedAttempts) });
+        }
+        store.resetFailedLogin(person);
+        res.json(newSession(person));
+    });
+    app.post('/api/public/mi/logout', pageLimiter, secure, (req, res) => { const token = bearer(req); if (token) store.deleteSession(token); res.json({ ok: true }); });
+    app.get('/api/public/mi/me', pageLimiter, secure, withPerson, (req, res) => res.json(meBody(req.mi.person)));
+
+    // ---- personalizar: solo lo que viene, ya validado en el servidor ----
+    app.put('/api/public/mi/me', pageLimiter, secure, withPerson, (req, res) => {
+        const person = req.mi.person;
+        const read = ep.readProfile(req.body, store.listLinks(person.id).map((l) => l.id));
+        if (read.code) return res.status(400).json({ code: read.code });
+        if (!Object.keys(read.fields).length) return res.status(400).json({ code: 'NOTHING' });
+        res.json(meBody(store.updateProfile(person.id, read.fields)));
+    });
+
+    // ---- foto: solo de la persona; el servidor la revisa (imagen de verdad, hasta 5 MB), la recorta cuadrada de 512 px y la guarda en JPEG sin los datos ocultos de la cámara ----
+    app.put('/api/public/mi/photo', photoLimiter, secure, withPerson, async (req, res) => {
+        const parsed = ep.parsePhoto((req.body || {}).image);
+        if (!parsed) return res.status(400).json({ code: 'PHOTO' });
+        let data;
+        try {
+            data = await require('sharp')(parsed.data, { limitInputPixels: 50e6, failOn: 'error' }).rotate().resize(ep.PHOTO_SIDE, ep.PHOTO_SIDE, { fit: 'cover', position: 'centre' }).flatten({ background: '#ffffff' }).jpeg({ quality: 86 }).toBuffer();
+        } catch { return res.status(400).json({ code: 'PHOTO' }); }
+        res.json(meBody(store.savePhoto(req.mi.person.id, { mime: 'image/jpeg', data })));
+    });
+    app.delete('/api/public/mi/photo', pageLimiter, secure, withPerson, (req, res) => res.json(meBody(store.removePhoto(req.mi.person.id))));
+    app.get('/api/public/mi/photo', pageLimiter, secure, withPerson, (req, res) => {
+        const photo = store.getPhoto(req.mi.person.id);
+        if (!photo) return res.status(404).json({ code: 'NO_PHOTO' });
+        res.json({ image: `data:${photo.mime};base64,${Buffer.from(photo.data).toString('base64')}` });
+    });
+
+    // ---- directorio: SOLO los negocios que prendieron «Aparecer en Mi cartera» (nombre y giro) y que están disponibles; los que ya tiene ligados no salen ----
+    app.get('/api/public/mi/directory', pageLimiter, secure, withPerson, (req, res) => {
+        const q = ep.oneLine(String(req.query.q || '')).toLowerCase().slice(0, 40);
+        const linked = new Set(store.listLinks(req.mi.person.id).map((l) => l.clientId));
+        const out = [];
+        for (const s of endCustomers.listListed()) {
+            if (linked.has(s.clientId)) continue;
+            const view = ecApi.viewOf(s.token);
+            if (!view || (q && !view.name.toLowerCase().includes(q))) continue;
+            out.push({ code: s.token, name: view.name, giro: s.giro, giroLabel: giroLabels(s.giro) });
+        }
+        out.sort((a, b) => a.name.localeCompare(b.name, 'es'));
+        res.json({ businesses: out.slice(0, ep.DIRECTORY_MAX) });
+    });
+
+    // ---- vincular un negocio (por su código o la dirección de su QR) ----
+    // Si el negocio NO tiene ese celular, se crea su cliente final (con tu nombre real y el mismo PIN de tu cuenta). Si YA lo tiene, se exige el PIN que tenías EN ESE negocio: nunca se unen solos.
+    // Todo lo que falla contesta lo mismo (LINK_FAILED): no se dice si el código no sirve, si el negocio no está disponible, si el celular ya existe ahí o si el PIN estaba mal.
+    app.post('/api/public/mi/links', authLimiter, secure, withPerson, async (req, res) => {
+        const person = req.mi.person; const body = req.body || {};
+        const fail = () => res.status(400).json({ code: 'LINK_FAILED' });
+        const token = ep.parseBusinessCode(body.code);
+        const view = token ? ecApi.viewOf(token) : null;
+        if (!view) return fail();
+        const clientId = view.clientId;
+        const already = store.findLinkByClient(person.id, clientId);
+        if (already) return res.json({ link: linkBody(already), already: true, ...meBody(person) }); // vincular dos veces no duplica nada
+        if (store.listLinks(person.id).length >= ep.MAX_LINKS) return res.status(409).json({ code: 'TOO_MANY' });
+        const pin = asText(body.pin);
+        const customer = endCustomers.findCustomerByPhone(clientId, person.phone);
+        let customerId;
+        if (customer) {
+            if (endCustomers.isLocked(customer)) { await verifyPassword(pin || '0000', await getDummyHash()); return fail(); }
+            if (!ec.validPin(pin)) { await verifyPassword('0000', await getDummyHash()); return fail(); }
+            if (!(await verifyPassword(pin, customer.pinHash))) { endCustomers.registerFailedLogin(customer); return fail(); } // el PIN incorrecto cuenta para el bloqueo de ese negocio
+            endCustomers.resetFailedLogin(customer);
+            customerId = customer.id;
+        } else {
+            const made = endCustomers.createCustomer(clientId, { name: person.name, phone: person.phone, pinHash: person.pinHash });
+            if (made.error) return fail();
+            customerId = made.customer.id;
+        }
+        const added = store.addLink(person.id, clientId, customerId);
+        if (added.error === 'TOO_MANY') return res.status(409).json({ code: 'TOO_MANY' });
+        if (added.error) return fail();
+        res.status(201).json({ link: linkBody(added.link), already: false, ...meBody(person) });
+    });
+    // Quitar un servicio: solo se desliga de tu cartera. El cliente del negocio, sus citas y sus datos se quedan donde están.
+    app.delete('/api/public/mi/links/:id', pageLimiter, secure, withPerson, (req, res) => {
+        const out = store.removeLink(req.mi.person.id, req.params.id);
+        if (out.error) return res.status(404).json({ code: 'NOT_FOUND' });
+        res.json({ ok: true, ...meBody(store.getPerson(req.mi.person.id)) });
+    });
+    // Abrir un servicio: se acuña la sesión del cliente ligado y se abre su app (/n/<clave>) ya con sesión. La app del negocio sigue funcionando sola con su QR.
+    app.post('/api/public/mi/links/:id/open', pageLimiter, secure, withPerson, (req, res) => {
+        const link = store.getLink(req.mi.person.id, req.params.id);
+        if (!link) return res.status(404).json({ code: 'NOT_FOUND' });
+        const view = ecApi.viewOfClient(link.clientId);
+        const customer = view ? endCustomers.getCustomer(link.clientId, link.customerId) : null;
+        if (!view || !customer) return res.status(404).json({ code: 'NOT_AVAILABLE' });
+        res.json({ url: `/n/${view.settings.token}`, session: { token: store.mintBusinessSession(link.clientId, customer.id), name: customer.name, phone: ec.showPhone(customer.phone) } });
+    });
+
+    // ---- «Lo que sigue»: las próximas citas de TODOS los negocios ligados (lo mismo que cada negocio le enseña a su cliente: día, hora, servicio y estado) ----
+    app.get('/api/public/mi/next', pageLimiter, secure, withPerson, (req, res) => {
+        const nowMs = Date.now(); const out = [];
+        for (const link of store.listLinks(req.mi.person.id)) {
+            const view = ecApi.viewOfClient(link.clientId);
+            if (!view) continue;
+            endCustomers.listCustomerAppointments(link.clientId, link.customerId, nowMs).upcoming.forEach((a) => out.push({
+                linkId: link.id, businessName: view.name, appointmentId: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, siteName: a.siteName, startsAt: a.startsAt,
+            }));
+        }
+        out.sort((a, b) => (a.startsAt < b.startsAt ? -1 : a.startsAt > b.startsAt ? 1 : 0));
+        res.json({ next: out.slice(0, 10).map(({ startsAt, ...rest }) => rest) });
+    });
+
+    // ---- borrar mi cuenta: la persona, su foto, sus preferencias, sus sesiones y sus vínculos. Los clientes de cada negocio se quedan como estaban. Pide el PIN. ----
+    app.delete('/api/public/mi/me', authLimiter, secure, withPerson, async (req, res) => {
+        const pin = asText((req.body || {}).pin);
+        if (!ec.validPin(pin)) return res.status(400).json({ code: 'PIN' });
+        const person = req.mi.person;
+        if (store.isLocked(person)) return res.status(429).json({ code: 'LOCKED', until: person.lockedUntil });
+        if (!(await verifyPassword(pin, person.pinHash))) {
+            const after = store.registerFailedLogin(person);
+            if (store.isLocked(after)) return res.status(429).json({ code: 'LOCKED', until: after.lockedUntil });
+            return res.status(401).json({ code: 'BAD_CREDENTIALS' });
+        }
+        store.deletePerson(person.id);
+        res.json({ ok: true });
+    });
+
+    // Un error en estas rutas nunca enseña detalles
+    app.use('/api/public/mi', (err, req, res, next) => { // eslint-disable-line no-unused-vars
+        if (res.headersSent) return;
+        res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
+    });
+
+    const timer = setInterval(() => { try { store.purgeExpiredSessions(); } catch { /* se reintenta en una hora */ } }, 3600 * 1000);
+    if (timer.unref) timer.unref();
+};

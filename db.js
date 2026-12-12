@@ -27122,6 +27122,8 @@ seedSoporteEvidenceKindsOnce();
 
 // Mis clientes · la app del cliente final (Daniel, 2026-12-10): sus tablas ec_* y el acceso a ellas viven en endCustomersDb.js. Se arma aquí, al final, cuando `clients` y getClientById ya existen.
 const endCustomers = require('./endCustomersDb')(db, { getClientById });
+// Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la CUENTA ÚNICA DE PERSONA (ec_persons, sus sesiones y sus vínculos con los negocios) vive en endPersonsDb.js; usa los clientes finales de arriba.
+const endPersons = require('./endPersonsDb')(db, { endCustomers });
 
 // Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
 // SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
@@ -27130,7 +27132,7 @@ const userSessions = require('./userSessionsDb')(db);
 const userTotp = require('./userTotpDb')(db);
 
 module.exports = {
-    endCustomers,
+    endCustomers, endPersons,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

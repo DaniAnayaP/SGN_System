@@ -1,0 +1,173 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · Pieza 1: las tablas de la CUENTA ÚNICA DE PERSONA y el acceso a ellas. db.js lo carga con UNA línea y exporta `endPersons` (ver el final de db.js).
+//   ec_persons          la persona: celular (único) + PIN con hash, su nombre real y todo lo que personaliza (apodo, saludo, nombre de la app, color, tema, tamaño, orden), su foto (solo ella)
+//   ec_person_sessions  un token por aparato (solo la huella); 90 días. Son DISTINTAS de las sesiones de un negocio (ec_sessions) y de las cuentas de trabajo del sistema
+//   ec_person_links     «Mis servicios»: qué negocio tiene ligado y con cuál de SUS clientes finales (ec_customers). Quitar un servicio solo borra este vínculo, nunca al cliente del negocio
+// Reglas: el negocio ve SIEMPRE el nombre real y el celular de su cliente (nada más); el apodo, la foto y la personalización viven aquí y ninguna ruta de negocio los lee.
+// Las fechas se guardan en UTC (con «Z»). Reglas puras y validación: endPersons.js.
+// ---------------------------------------------------------------------------
+const ep = require('./endPersons');
+const ec = require('./endCustomers');
+
+module.exports = function createEndPersonsDb(db, { endCustomers }) {
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS ec_persons (
+            id                        INTEGER PRIMARY KEY AUTOINCREMENT,
+            phone                     TEXT NOT NULL UNIQUE,
+            pin_hash                  TEXT NOT NULL,
+            failed_attempts           INTEGER NOT NULL DEFAULT 0,
+            locked_until              TEXT,
+            name                      TEXT NOT NULL,
+            nickname                  TEXT NOT NULL DEFAULT '',
+            greeting                  TEXT NOT NULL DEFAULT 'n',
+            app_name                  TEXT NOT NULL DEFAULT 'Mi cartera',
+            accent                    TEXT NOT NULL DEFAULT 'teal',
+            theme                     TEXT NOT NULL DEFAULT 'auto',
+            text_size                 TEXT NOT NULL DEFAULT 'normal',
+            show_next                 INTEGER NOT NULL DEFAULT 1,
+            order_json                TEXT NOT NULL DEFAULT '[]',
+            hidden_json               TEXT NOT NULL DEFAULT '[]',
+            photo                     BLOB,
+            photo_mime                TEXT NOT NULL DEFAULT '',
+            photo_updated_at          TEXT,
+            photo_visible_to_business INTEGER NOT NULL DEFAULT 0,
+            onboarded                 INTEGER NOT NULL DEFAULT 0,
+            created_at                TEXT NOT NULL,
+            last_login_at             TEXT,
+            updated_at                TEXT
+        );
+        CREATE TABLE IF NOT EXISTS ec_person_sessions (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id    INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            token_hash   TEXT NOT NULL UNIQUE,
+            created_at   TEXT NOT NULL,
+            expires_at   TEXT NOT NULL,
+            last_used_at TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_person_sessions_person ON ec_person_sessions(person_id);
+        CREATE TABLE IF NOT EXISTS ec_person_links (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            client_id   INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            customer_id INTEGER NOT NULL REFERENCES ec_customers(id) ON DELETE CASCADE,
+            created_at  TEXT NOT NULL,
+            UNIQUE(person_id, client_id),
+            UNIQUE(client_id, customer_id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_person_links_person ON ec_person_links(person_id);
+    `);
+
+    const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    // Todo SELECT de la persona pide estas columnas y NUNCA los bytes de la foto (solo getPhoto los lee)
+    const COLS = 'id, phone, pin_hash, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, onboarded, created_at, last_login_at, updated_at';
+    const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
+    const mapPerson = (r) => (r ? {
+        id: r.id, phone: r.phone, pinHash: r.pin_hash, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
+        appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.ACCENTS.includes(r.accent) ? r.accent : ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.SIZES.includes(r.text_size) ? r.text_size : 'normal',
+        showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business,
+        onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at,
+    } : null);
+    const getPerson = (id) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE id = ?`).get(Number(id) || 0));
+    const findByPhone = (phone) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE phone = ?`).get(String(phone || '')));
+    function createPerson({ name, phone, pinHash }) {
+        if (findByPhone(phone)) return { error: 'PHONE_TAKEN' };
+        const now = nowIso();
+        const id = db.prepare('INSERT INTO ec_persons (phone, pin_hash, name, app_name, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?)').run(phone, pinHash, name, ep.DEFAULT_APP_NAME, now, now).lastInsertRowid;
+        return { person: getPerson(id) };
+    }
+
+    // ---- entrada con celular y PIN: igual que el cliente final (5 intentos fallidos = 15 minutos de bloqueo) ----
+    function registerFailedLogin(person) {
+        const fails = person.failedAttempts + 1;
+        const lock = fails >= ep.PIN_MAX_FAILS ? new Date(Date.now() + ep.PIN_LOCK_MINUTES * 60000).toISOString() : null;
+        db.prepare('UPDATE ec_persons SET failed_attempts = ?, locked_until = ? WHERE id = ?').run(lock ? 0 : fails, lock, person.id);
+        return getPerson(person.id);
+    }
+    const resetFailedLogin = (person) => db.prepare('UPDATE ec_persons SET failed_attempts = 0, locked_until = NULL, last_login_at = ? WHERE id = ?').run(nowIso(), person.id);
+    const isLocked = (person) => !!(person.lockedUntil && Date.parse(person.lockedUntil) > Date.now());
+
+    // ---- sesiones (un token por aparato; solo la huella en la base) ----
+    function createSession(personId) {
+        const token = ec.newSessionToken();
+        const now = nowIso();
+        const expires = new Date(Date.now() + ep.SESSION_DAYS * 86400000).toISOString();
+        db.prepare('INSERT INTO ec_person_sessions (person_id, token_hash, created_at, expires_at, last_used_at) VALUES (?, ?, ?, ?, ?)').run(personId, ec.hashSessionToken(token), now, expires, now);
+        // se conservan los aparatos más recientes: el resto se cierra
+        db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ? AND id NOT IN (SELECT id FROM ec_person_sessions WHERE person_id = ? ORDER BY id DESC LIMIT ?)').run(personId, personId, ep.MAX_SESSIONS);
+        return token;
+    }
+    function getSessionPerson(token) {
+        if (!token || String(token).length > 100) return null;
+        const row = db.prepare('SELECT person_id, expires_at FROM ec_person_sessions WHERE token_hash = ?').get(ec.hashSessionToken(token));
+        if (!row || Date.parse(row.expires_at) <= Date.now()) return null;
+        return getPerson(row.person_id);
+    }
+    const deleteSession = (token) => db.prepare('DELETE FROM ec_person_sessions WHERE token_hash = ?').run(ec.hashSessionToken(token));
+    const purgeExpiredSessions = () => db.prepare('DELETE FROM ec_person_sessions WHERE expires_at < ?').run(new Date().toISOString()).changes;
+
+    // ---- lo que la persona cambia de su cuenta (las columnas salen de ESTA tabla, nunca de la petición) ----
+    const COLUMN_OF = { name: 'name', nickname: 'nickname', greeting: 'greeting', appName: 'app_name', accent: 'accent', theme: 'theme', size: 'text_size', showNext: 'show_next', photoVisibleToBusiness: 'photo_visible_to_business', onboarded: 'onboarded', order: 'order_json', hidden: 'hidden_json' };
+    const updateProfile = db.transaction((personId, fields) => {
+        const keys = Object.keys(fields).filter((k) => COLUMN_OF[k]);
+        if (!keys.length) return getPerson(personId);
+        const values = keys.map((k) => (typeof fields[k] === 'boolean' ? (fields[k] ? 1 : 0) : (Array.isArray(fields[k]) ? JSON.stringify(fields[k]) : fields[k])));
+        db.prepare(`UPDATE ec_persons SET ${keys.map((k) => `${COLUMN_OF[k]} = ?`).join(', ')}, updated_at = ? WHERE id = ?`).run(...values, nowIso(), personId);
+        // el negocio ve SIEMPRE el nombre real: si lo cambia, cada cliente ligado lo recibe (solo el nombre)
+        if (fields.name !== undefined) db.prepare('UPDATE ec_customers SET name = ? WHERE id IN (SELECT customer_id FROM ec_person_links WHERE person_id = ?)').run(fields.name, personId);
+        return getPerson(personId);
+    });
+
+    // ---- foto (solo de la persona: ninguna ruta de negocio o de trabajo la lee) ----
+    function savePhoto(personId, { mime, data }) {
+        db.prepare('UPDATE ec_persons SET photo = ?, photo_mime = ?, photo_updated_at = ?, updated_at = ? WHERE id = ?').run(data, mime, nowIso(), nowIso(), personId);
+        return getPerson(personId);
+    }
+    function removePhoto(personId) {
+        db.prepare("UPDATE ec_persons SET photo = NULL, photo_mime = '', photo_updated_at = NULL, photo_visible_to_business = 0, updated_at = ? WHERE id = ?").run(nowIso(), personId);
+        return getPerson(personId);
+    }
+    const getPhoto = (personId) => { const r = db.prepare("SELECT photo AS data, photo_mime AS mime FROM ec_persons WHERE id = ? AND photo_mime <> ''").get(Number(personId) || 0); return r && r.data ? r : null; };
+
+    // ---- vínculos: «Mis servicios» ----
+    const mapLink = (r) => (r ? { id: r.id, personId: r.person_id, clientId: r.client_id, customerId: r.customer_id, createdAt: r.created_at } : null);
+    const listLinks = (personId) => db.prepare('SELECT * FROM ec_person_links WHERE person_id = ? ORDER BY id').all(personId).map(mapLink);
+    const getLink = (personId, linkId) => mapLink(db.prepare('SELECT * FROM ec_person_links WHERE person_id = ? AND id = ?').get(personId, Number(linkId) || 0));
+    const findLinkByClient = (personId, clientId) => mapLink(db.prepare('SELECT * FROM ec_person_links WHERE person_id = ? AND client_id = ?').get(personId, clientId));
+    function addLink(personId, clientId, customerId) {
+        const existing = findLinkByClient(personId, clientId);
+        if (existing) return { link: existing, already: true };
+        if (db.prepare('SELECT COUNT(*) AS n FROM ec_person_links WHERE person_id = ?').get(personId).n >= ep.MAX_LINKS) return { error: 'TOO_MANY' };
+        try {
+            const id = db.prepare('INSERT INTO ec_person_links (person_id, client_id, customer_id, created_at) VALUES (?, ?, ?, ?)').run(personId, clientId, customerId, nowIso()).lastInsertRowid;
+            return { link: getLink(personId, id) };
+        } catch { return { error: 'TAKEN' }; } // ese cliente del negocio ya está ligado a OTRA cuenta
+    }
+    // Quitar el servicio: solo el vínculo (y su lugar en el orden); el cliente del negocio, sus citas y sus datos no se tocan
+    const removeLink = db.transaction((personId, linkId) => {
+        const link = getLink(personId, linkId);
+        if (!link) return { error: 'NOT_FOUND' };
+        db.prepare('DELETE FROM ec_person_links WHERE id = ?').run(link.id);
+        const p = getPerson(personId);
+        db.prepare('UPDATE ec_persons SET order_json = ?, hidden_json = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(p.order.filter((n) => n !== link.id)), JSON.stringify(p.hidden.filter((n) => n !== link.id)), nowIso(), personId);
+        return { link };
+    });
+    // Borrar la cuenta: la persona, su foto, sus preferencias, sus sesiones y sus vínculos. Los clientes de cada negocio se quedan como estaban.
+    const deletePerson = db.transaction((personId) => {
+        db.prepare('DELETE FROM ec_person_links WHERE person_id = ?').run(personId);
+        db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ?').run(personId);
+        return db.prepare('DELETE FROM ec_persons WHERE id = ?').run(personId).changes;
+    });
+    // La sesión que se acuña para abrir un negocio: de las que ya hay de ese cliente se conservan las más recientes
+    function mintBusinessSession(clientId, customerId) {
+        const token = endCustomers.createSession(clientId, customerId);
+        db.prepare('DELETE FROM ec_sessions WHERE customer_id = ? AND id NOT IN (SELECT id FROM ec_sessions WHERE customer_id = ? ORDER BY id DESC LIMIT 20)').run(customerId, customerId);
+        return token;
+    }
+
+    purgeExpiredSessions();
+    return {
+        getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, deleteSession, purgeExpiredSessions, updateProfile,
+        savePhoto, removePhoto, getPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, mintBusinessSession,
+    };
+};

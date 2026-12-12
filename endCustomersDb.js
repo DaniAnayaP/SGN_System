@@ -116,6 +116,8 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
     attendCols.forEach(([name, type]) => { if (!apptCols2.includes(name)) db.exec(`ALTER TABLE ec_appointments ADD COLUMN ${name} ${type}`); });
     // Quién del sistema es cada persona del equipo (para que cada trabajador vea SOLO sus citas si no tiene «ver la agenda de todos»)
     if (!db.prepare('PRAGMA table_info(ec_staff)').all().some((c) => c.name === 'user_id')) db.exec('ALTER TABLE ec_staff ADD COLUMN user_id INTEGER');
+    // «Aparecer en Mi cartera» (Mi cartera de servicios, pieza 1): apagado por omisión; el negocio lo prende a propósito desde «Código QR»
+    if (!db.prepare('PRAGMA table_info(ec_settings)').all().some((c) => c.name === 'listed')) db.exec('ALTER TABLE ec_settings ADD COLUMN listed INTEGER NOT NULL DEFAULT 0');
     db.exec(`
         CREATE TABLE IF NOT EXISTS ec_appointment_photos (
             id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -167,7 +169,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
     // ---- ajustes del negocio ----
     function mapSettings(r) {
         if (!r) return null;
-        return { clientId: r.client_id, token: r.token, giro: ec.EC_GIROS[r.giro] ? r.giro : ec.DEFAULT_GIRO, schedule: ec.parseSchedule(r.schedule), createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by, tokenChangedAt: r.token_changed_at, tokenChangedBy: r.token_changed_by };
+        return { clientId: r.client_id, token: r.token, giro: ec.EC_GIROS[r.giro] ? r.giro : ec.DEFAULT_GIRO, schedule: ec.parseSchedule(r.schedule), createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by, tokenChangedAt: r.token_changed_at, tokenChangedBy: r.token_changed_by, listed: !!r.listed };
     }
     const getSettings = (clientId) => mapSettings(db.prepare('SELECT * FROM ec_settings WHERE client_id = ?').get(clientId));
     const getSettingsByToken = (token) => (ec.isToken(token) ? mapSettings(db.prepare('SELECT * FROM ec_settings WHERE token = ?').get(String(token))) : null);
@@ -186,6 +188,12 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         db.prepare("UPDATE ec_settings SET giro = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ?").run(giro, by || '', clientId);
         return getSettings(clientId);
     }
+    // «Aparecer en Mi cartera»: si el negocio aparece en la lista de «Más servicios para agregar» de las personas con cuenta (solo su nombre y su giro)
+    function setListed(clientId, listed, by) {
+        db.prepare("UPDATE ec_settings SET listed = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ?").run(listed ? 1 : 0, by || '', clientId);
+        return getSettings(clientId);
+    }
+    const listListed = () => db.prepare('SELECT * FROM ec_settings WHERE listed = 1 ORDER BY client_id').all().map(mapSettings);
     // «Cambiar el QR»: el token anterior deja de servir. Solo a propósito (el QR impreso no debe cambiar solo).
     function regenerateToken(clientId, by) {
         db.prepare("UPDATE ec_settings SET token = ?, token_changed_at = datetime('now'), token_changed_by = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ?").run(ec.newToken(), by || '', by || '', clientId);
@@ -507,7 +515,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
 
     purgeExpiredSessions(); purgeOldActions();
     return {
-        getSettings, getSettingsByToken, ensureSettings, saveSchedule, saveGiro, regenerateToken, zoneOf, currencyOf, listBranches,
+        getSettings, getSettingsByToken, ensureSettings, saveSchedule, saveGiro, regenerateToken, setListed, listListed, zoneOf, currencyOf, listBranches,
         listServices, getService, createService, updateService, deleteService, listStaff, getStaff, createStaff, updateStaff, deleteStaff,
         getCustomer, findCustomerByPhone, createCustomer, registerFailedLogin, resetFailedLogin, isLocked, updateCustomerPin, createSession, getSessionCustomer, deleteSession, purgeExpiredSessions,
         getAppointment, slotsFor, book, listCustomerAppointments, listAppointments, setAppointmentStatus, deleteCustomer, counts,

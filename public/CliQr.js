@@ -18,6 +18,7 @@ const $ = (id) => document.getElementById(id);
         $('cli-qr-copy').addEventListener('click', copyLink);
         $('cli-qr-download').addEventListener('click', () => downloadQr(st.data.qrRows));
         $('cli-qr-change').addEventListener('click', changeQr);
+        $('cli-qr-listed').addEventListener('change', toggleListed);
         $('cli-qr-history').addEventListener('click', () => Dashboard.openChangeHistory('ec-qr', st.data && st.data.clientId));
         await load();
     } catch (err) {
@@ -74,6 +75,10 @@ function draw() {
     $('cli-qr-download').hidden = !ab.canDownloadQr;
     const open = $('cli-qr-open'); open.href = d.url; open.hidden = false;
     $('cli-qr-danger').hidden = !ab.canChangeQr;
+    // «Aparecer en Mi cartera»: sin el acceso del árbol se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual
+    const listed = $('cli-qr-listed');
+    listed.checked = !!d.listed; listed.disabled = !ab.canToggleListed;
+    $('cli-qr-listed-locked').hidden = !!ab.canToggleListed;
     $('cli-qr-counts').textContent = t('main.cliQrCounts', { customers: d.counts.customers, appointments: d.counts.appointments });
     const last = $('cli-qr-lastchange');
     last.textContent = '';
@@ -85,6 +90,19 @@ function draw() {
         last.append(parts[0], when, parts[1] || '');
     } else {
         last.textContent = t('main.cliQrOriginal');
+    }
+}
+// Prende o apaga «Aparecer en Mi cartera» (apagado por omisión). El cambio queda en el historial de esta pantalla.
+async function toggleListed(event) {
+    const box = event.target; const wanted = box.checked;
+    box.disabled = true;
+    try {
+        st.data = await C.api('PUT', `${API}/listed`, { listed: wanted });
+        draw();
+        Dashboard.showToast(t(st.data.listed ? 'main.cliQrListedOn' : 'main.cliQrListedOff'), 'success');
+    } catch (err) {
+        box.checked = !wanted; box.disabled = false;
+        Dashboard.showToast(C.errorText(err), 'error');
     }
 }
 async function changeQr() {
