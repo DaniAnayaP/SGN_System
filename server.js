@@ -983,7 +983,7 @@ app.use('/api/auth', express.json({ limit: '20kb' }));
 // Mi cartera (cuenta de persona, pública): lo mismo, salvo la foto, que sí puede pesar hasta ~6.7 MB en base64 (la revisa y la reduce la propia ruta).
 const miSmallJson = express.json({ limit: '20kb' });
 // La foto de perfil y la foto de un ticket de Finanzas llevan una imagen: esas dos rutas usan el parser grande y revisan el tamaño ellas mismas.
-app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) ? next() : miSmallJson(req, res, next)));
+app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) || /^\/inv\/expenses\/\d{1,12}\/(invoice|pdf)$/.test(req.path) ? next() : miSmallJson(req, res, next)));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
@@ -4844,7 +4844,7 @@ const endCustomersApi = require('./endCustomersRoutes')(app, {
 });
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 require('./endPersonsRoutes')(app, {
-    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 // Pulido de Mi cartera (Daniel, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (pantalla SaaS «Soporte de Mi cartera»); ver endPersonsSupportRoutes.js. Ver la pantalla = cualquier hoja de saas-wallet-support; restablecer = tabla::a0.
 const walletSupport = require('./endPersonsSupportRoutes')(app, {
@@ -4859,6 +4859,8 @@ require('./endAdvanceBusinessRoutes')(app, {
     requireAuth, rateLimit, endAdvance: require('./db').endAdvance, endOpportunities: require('./db').endOpportunities, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
     logTableChange, getSystemColumnsForRecord, changedByLabel,
 });
+// --- Facturas para personas (Daniel, 2026-12-12), pieza 1: la pantalla «Facturas para personas» del equipo de SGN (Servicio a Cliente): abrir o cerrar el servicio, los topes y un agregado anónimo por mes. Todo vive en endInvoicesAdmin.js.
+const invoicesAdmin = require('./endInvoicesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endInvoices: require('./db').endInvoices });
 
 // --- SaaS admin: clients + per-client module entitlements ("Contrataciones") -
 // Every route below requires an authenticated admin (requireAuth first so
@@ -6218,7 +6220,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena'];
+const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'facturas-personas'];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6235,6 +6237,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if ((req.params.tableKey === 'ofertas-inversion' || req.params.tableKey === 'intereses-inversion') && !(req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === 'saas-invest-offers'))) return res.status(403).json({ message: 'No tienes acceso a las Ofertas de inversión.' });
     // el historial del Adelanto de quincena (quién abrió o cerró el servicio y cambió el tope, el costo o el mínimo) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === 'adelanto-quincena' && !(req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === 'saas-advance'))) return res.status(403).json({ message: 'No tienes acceso al Adelanto de quincena.' });
+    // el historial de Facturas para personas (quién abrió o cerró el servicio y cambió los topes) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === invoicesAdmin.TABLE_KEY && !invoicesAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Facturas para personas.' });
     res.json({ changes: getSaasTableChanges(req.params.tableKey, req.query.recordId) });
 });
 

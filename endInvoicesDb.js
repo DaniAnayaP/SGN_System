@@ -1,0 +1,402 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · FACTURAS para personas, PIEZA 1: las tablas y el acceso a ellas. db.js lo carga con UNA línea y exporta `endInvoices`.
+//   ec_inv_state      una fila por persona que ya usó el servicio: su zona horaria (para saber qué día es «hoy» y cuándo vence una factura)
+//   ec_inv_entities   las razones sociales de la persona (varios RFC): RFC, nombre, código postal, régimen, uso de la factura, correo opcional. Una razón con gastos se ARCHIVA, no se borra
+//   ec_inv_expenses   los gastos (tickets) que quiere facturar: comercio, folio, importe en centavos, categoría, forma de pago, fecha de compra, fecha límite, estado y la razón social a la que se factura.
+//                     `uid` lo genera el aparato: repetirlo no duplica (captura sin internet). Un comercio + un folio (normalizados) no se repiten por persona; un UUID de factura tampoco
+//   ec_inv_files      el XML y el PDF de la factura de un gasto (solo se guardan si el XML pasó la revisión)
+//   ec_inv_events     la bitácora de cada gasto (creado, pedida, facturada, con problema…), sin importes ni datos fiscales
+// Los datos son de la PERSONA: ninguna ruta de un negocio, de administración o de SaaS lee estas tablas (solo un agregado anónimo de conteos para el equipo de SGN). Toda lectura y escritura filtra por el id de la persona.
+// El interruptor GLOBAL «Facturas para personas» y los topes (razones por persona, gastos por mes) viven en system_state (apagado por omisión). Reglas puras y validación: endInvoices.js.
+// ---------------------------------------------------------------------------
+const iv = require('./endInvoices');
+
+const SWITCH_KEY = 'mi_inv_enabled';
+const MAX_ENTITIES_KEY = 'mi_inv_max_entities';
+const MAX_MONTH_KEY = 'mi_inv_max_month';
+
+module.exports = function createEndInvoicesDb(db, { endPersons }) {
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS ec_inv_state (
+            person_id  INTEGER PRIMARY KEY REFERENCES ec_persons(id) ON DELETE CASCADE,
+            tz         TEXT NOT NULL DEFAULT 'America/Mexico_City',
+            created_at TEXT NOT NULL,
+            updated_at TEXT
+        );
+        CREATE TABLE IF NOT EXISTS ec_inv_entities (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            rfc         TEXT NOT NULL,
+            kind        TEXT NOT NULL CHECK (kind IN ('person', 'company')),
+            name        TEXT NOT NULL,
+            zip         TEXT NOT NULL,
+            regime      TEXT NOT NULL,
+            cfdi_use    TEXT NOT NULL DEFAULT 'G03',
+            alias       TEXT NOT NULL DEFAULT '',
+            email       TEXT NOT NULL DEFAULT '',
+            archived_at TEXT,
+            created_at  TEXT NOT NULL,
+            updated_at  TEXT,
+            UNIQUE (person_id, rfc)
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_inv_entities_person ON ec_inv_entities(person_id);
+        CREATE TABLE IF NOT EXISTS ec_inv_expenses (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id    INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            uid          TEXT NOT NULL,
+            entity_id    INTEGER NOT NULL REFERENCES ec_inv_entities(id),
+            merchant     TEXT NOT NULL,
+            merchant_key TEXT NOT NULL,
+            folio        TEXT NOT NULL DEFAULT '',
+            folio_key    TEXT NOT NULL DEFAULT '',
+            amount_cents INTEGER NOT NULL CHECK (amount_cents > 0),
+            category     TEXT NOT NULL,
+            pay_method   TEXT NOT NULL,
+            purchased_on TEXT NOT NULL,
+            deadline_on  TEXT NOT NULL,
+            status       TEXT NOT NULL DEFAULT 'to_request' CHECK (status IN ('to_request', 'requested', 'invoiced', 'problem', 'no_invoice')),
+            problem      TEXT NOT NULL DEFAULT '',
+            note         TEXT NOT NULL DEFAULT '',
+            uuid         TEXT NOT NULL DEFAULT '',
+            cfdi_json    TEXT NOT NULL DEFAULT '',
+            requested_at TEXT,
+            invoiced_at  TEXT,
+            created_at   TEXT NOT NULL,
+            updated_at   TEXT,
+            UNIQUE (person_id, uid)
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_inv_expenses_person_date ON ec_inv_expenses(person_id, purchased_on, id);
+        CREATE INDEX IF NOT EXISTS idx_ec_inv_expenses_entity ON ec_inv_expenses(entity_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_inv_expenses_dup ON ec_inv_expenses(person_id, merchant_key, folio_key) WHERE folio_key <> '';
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_ec_inv_expenses_uuid ON ec_inv_expenses(person_id, uuid) WHERE uuid <> '';
+        CREATE TABLE IF NOT EXISTS ec_inv_files (
+            expense_id INTEGER NOT NULL REFERENCES ec_inv_expenses(id) ON DELETE CASCADE,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            kind       TEXT NOT NULL CHECK (kind IN ('xml', 'pdf')),
+            data       BLOB NOT NULL,
+            size       INTEGER NOT NULL,
+            created_at TEXT NOT NULL,
+            PRIMARY KEY (expense_id, kind)
+        );
+        CREATE TABLE IF NOT EXISTS ec_inv_events (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            expense_id INTEGER NOT NULL REFERENCES ec_inv_expenses(id) ON DELETE CASCADE,
+            at         TEXT NOT NULL,
+            kind       TEXT NOT NULL,
+            detail     TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_inv_events_expense ON ec_inv_events(expense_id, id);
+    `);
+
+    const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+    const pid = (personId) => Number(personId) || 0;
+
+    // ---- el interruptor global y los topes (sin fila = de fábrica) ----
+    const readSetting = (key) => { const r = db.prepare('SELECT value FROM system_state WHERE key = ?').get(key); return r ? r.value : null; };
+    const writeSetting = (key, value) => db.prepare('INSERT INTO system_state (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, String(value));
+    const isEnabled = () => readSetting(SWITCH_KEY) === '1';
+    function setEnabled(on) { writeSetting(SWITCH_KEY, on ? '1' : '0'); return isEnabled(); }
+    const clampInt = (raw, min, max, fallback) => { const n = Number(raw); return Number.isInteger(n) && n >= min && n <= max ? n : fallback; };
+    const getLimits = () => ({
+        maxEntities: clampInt(readSetting(MAX_ENTITIES_KEY), 1, iv.MAX_ENTITIES_CEIL, iv.MAX_ENTITIES_DEFAULT),
+        maxPerMonth: clampInt(readSetting(MAX_MONTH_KEY), 1, iv.MAX_MONTH_CEIL, iv.MAX_MONTH_DEFAULT),
+    });
+    function setLimits({ maxEntities, maxPerMonth }) {
+        const cur = getLimits();
+        if (maxEntities !== undefined) writeSetting(MAX_ENTITIES_KEY, clampInt(maxEntities, 1, iv.MAX_ENTITIES_CEIL, cur.maxEntities));
+        if (maxPerMonth !== undefined) writeSetting(MAX_MONTH_KEY, clampInt(maxPerMonth, 1, iv.MAX_MONTH_CEIL, cur.maxPerMonth));
+        return getLimits();
+    }
+
+    // ---- zona horaria de la persona ----
+    const getTz = (personId) => { const r = db.prepare('SELECT tz FROM ec_inv_state WHERE person_id = ?').get(pid(personId)); return r ? r.tz : 'America/Mexico_City'; };
+    function setTz(personId, tz) {
+        const now = nowIso();
+        db.prepare('INSERT INTO ec_inv_state (person_id, tz, created_at, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(person_id) DO UPDATE SET tz = excluded.tz, updated_at = excluded.updated_at').run(pid(personId), tz, now, now);
+        return tz;
+    }
+    const todayOf = (personId, nowMs = Date.now()) => iv.todayIn(getTz(personId), nowMs);
+
+    // ---- razones sociales ----
+    const mapEntity = (r) => (r ? {
+        expenseCount: r.expense_count || 0, id: r.id, rfc: r.rfc, kind: r.kind, name: r.name, zip: r.zip, regime: r.regime, cfdiUse: r.cfdi_use, alias: r.alias, email: r.email, archived: !!r.archived_at, archivedAt: r.archived_at || '', createdAt: r.created_at, updatedAt: r.updated_at || '',
+    } : null);
+    const SELECT_ENTITY = 'SELECT *, (SELECT COUNT(*) FROM ec_inv_expenses x WHERE x.entity_id = ec_inv_entities.id) AS expense_count FROM ec_inv_entities';
+    const getEntity = (personId, id) => mapEntity(db.prepare(`${SELECT_ENTITY} WHERE person_id = ? AND id = ?`).get(pid(personId), Number(id) || 0));
+    const listEntities = (personId, { archived = false } = {}) => db.prepare(`${SELECT_ENTITY} WHERE person_id = ?${archived ? '' : ' AND archived_at IS NULL'} ORDER BY archived_at IS NOT NULL, id`).all(pid(personId)).map(mapEntity);
+    const countActiveEntities = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_inv_entities WHERE person_id = ? AND archived_at IS NULL').get(pid(personId)).n;
+    const entityExpenseCount = (personId, id) => db.prepare('SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ? AND entity_id = ?').get(pid(personId), Number(id) || 0).n;
+    function createEntity(personId, f) {
+        if (db.prepare('SELECT 1 FROM ec_inv_entities WHERE person_id = ? AND rfc = ?').get(pid(personId), f.rfc)) return { error: 'RFC_TAKEN' };
+        if (countActiveEntities(personId) >= getLimits().maxEntities) return { error: 'TOO_MANY_ENTITIES' };
+        const id = db.prepare('INSERT INTO ec_inv_entities (person_id, rfc, kind, name, zip, regime, cfdi_use, alias, email, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(pid(personId), f.rfc, f.kind, f.name, f.zip, f.regime, f.cfdiUse, f.alias || '', f.email || '', nowIso()).lastInsertRowid;
+        return { entity: getEntity(personId, id) };
+    }
+    function updateEntity(personId, id, f) {
+        const cur = getEntity(personId, id);
+        if (!cur) return { error: 'NOT_FOUND' };
+        const next = { name: f.name !== undefined ? f.name : cur.name, zip: f.zip !== undefined ? f.zip : cur.zip, regime: f.regime !== undefined ? f.regime : cur.regime, cfdiUse: f.cfdiUse !== undefined ? f.cfdiUse : cur.cfdiUse, alias: f.alias !== undefined ? f.alias : cur.alias, email: f.email !== undefined ? f.email : cur.email };
+        db.prepare('UPDATE ec_inv_entities SET name = ?, zip = ?, regime = ?, cfdi_use = ?, alias = ?, email = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(next.name, next.zip, next.regime, next.cfdiUse, next.alias, next.email, nowIso(), pid(personId), cur.id);
+        return { entity: getEntity(personId, cur.id), before: cur };
+    }
+    function setEntityArchived(personId, id, archived) {
+        const cur = getEntity(personId, id);
+        if (!cur) return { error: 'NOT_FOUND' };
+        if (!archived && cur.archived && countActiveEntities(personId) >= getLimits().maxEntities) return { error: 'TOO_MANY_ENTITIES' };
+        db.prepare('UPDATE ec_inv_entities SET archived_at = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(archived ? (cur.archivedAt || nowIso()) : null, nowIso(), pid(personId), cur.id);
+        return { entity: getEntity(personId, cur.id) };
+    }
+    // Una razón social sin gastos se borra; con gastos NO (se archiva): sus facturas siguen necesitando sus datos
+    function deleteEntity(personId, id) {
+        const cur = getEntity(personId, id);
+        if (!cur) return { error: 'NOT_FOUND' };
+        if (entityExpenseCount(personId, cur.id)) return { error: 'HAS_EXPENSES' };
+        db.prepare('DELETE FROM ec_inv_entities WHERE person_id = ? AND id = ?').run(pid(personId), cur.id);
+        return { ok: true, before: cur };
+    }
+
+    // ---- gastos ----
+    const mapExpense = (r) => (r ? {
+        id: r.id, uid: r.uid, entityId: r.entity_id, merchant: r.merchant, folio: r.folio, amountCents: r.amount_cents, category: r.category, payMethod: r.pay_method, purchasedOn: r.purchased_on, deadlineOn: r.deadline_on,
+        status: r.status, problems: r.problem ? r.problem.split(',') : [], note: r.note, uuid: r.uuid, cfdi: r.cfdi_json ? safeJson(r.cfdi_json) : null, requestedAt: r.requested_at || '', invoicedAt: r.invoiced_at || '',
+        hasXml: !!r.has_xml, hasPdf: !!r.has_pdf, createdAt: r.created_at, updatedAt: r.updated_at || '',
+    } : null);
+    function safeJson(text) { try { return JSON.parse(text); } catch { return null; } }
+    const SELECT_EXPENSE = `SELECT e.*, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'xml') AS has_xml, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'pdf') AS has_pdf FROM ec_inv_expenses e`;
+    const getExpense = (personId, id) => mapExpense(db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND e.id = ?`).get(pid(personId), Number(id) || 0));
+    const findByUid = (personId, uid) => mapExpense(db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND e.uid = ?`).get(pid(personId), String(uid)));
+    const findDuplicate = (personId, merchant, folio, exceptId = 0) => {
+        const fk = iv.folioKey(folio);
+        if (!fk) return null;
+        return mapExpense(db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND e.merchant_key = ? AND e.folio_key = ? AND e.id <> ?`).get(pid(personId), iv.merchantKey(merchant), fk, exceptId));
+    };
+    const countExpenses = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ?').get(pid(personId)).n;
+    const countCreatedThisMonth = (personId, nowMs = Date.now()) => db.prepare('SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ? AND substr(created_at, 1, 7) = ?').get(pid(personId), new Date(nowMs).toISOString().slice(0, 7)).n;
+    function addEvent(personId, expenseId, kind, detail = '') {
+        db.prepare('INSERT INTO ec_inv_events (person_id, expense_id, at, kind, detail) VALUES (?, ?, ?, ?, ?)').run(pid(personId), expenseId, nowIso(), kind, String(detail).slice(0, 120));
+    }
+    const listEvents = (personId, expenseId) => db.prepare('SELECT at, kind, detail FROM ec_inv_events WHERE person_id = ? AND expense_id = ? ORDER BY id').all(pid(personId), Number(expenseId) || 0).map((r) => ({ at: r.at, kind: r.kind, detail: r.detail }));
+
+    function createExpense(personId, f, nowMs = Date.now()) {
+        return db.transaction(() => {
+            const existing = findByUid(personId, f.uid);
+            if (existing) return { expense: existing, already: true }; // el mismo id de captura: no se duplica
+            const entity = getEntity(personId, f.entityId);
+            if (!entity) return { error: 'ENTITY' };
+            if (entity.archived) return { error: 'ENTITY_ARCHIVED' };
+            if (countExpenses(personId) >= iv.MAX_EXPENSES_TOTAL) return { error: 'TOO_MANY_TOTAL' };
+            if (countCreatedThisMonth(personId, nowMs) >= getLimits().maxPerMonth) return { error: 'TOO_MANY_MONTH' };
+            const dup = findDuplicate(personId, f.merchant, f.folio);
+            if (dup) return { error: 'DUPLICATE', existing: dup };
+            const deadline = f.deadlineOn || iv.endOfMonth(f.purchasedOn);
+            if (!iv.deadlineOk(deadline, f.purchasedOn)) return { error: 'DEADLINE' };
+            const id = db.prepare(`INSERT INTO ec_inv_expenses (person_id, uid, entity_id, merchant, merchant_key, folio, folio_key, amount_cents, category, pay_method, purchased_on, deadline_on, note, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(pid(personId), f.uid, entity.id, f.merchant, iv.merchantKey(f.merchant), f.folio || '', iv.folioKey(f.folio), f.amountCents, f.category, f.payMethod, f.purchasedOn, deadline, f.note || '', nowIso()).lastInsertRowid;
+            addEvent(personId, id, 'created');
+            return { expense: getExpense(personId, id) };
+        })();
+    }
+    // Qué se puede cambiar: con la factura ya archivada solo la nota, la categoría, la forma de pago y la fecha límite; la razón social queda FIJA desde «Pedida»
+    function updateExpense(personId, id, f) {
+        return db.transaction(() => {
+            const cur = getExpense(personId, id);
+            if (!cur) return { error: 'NOT_FOUND' };
+            const next = {
+                entityId: f.entityId !== undefined ? f.entityId : cur.entityId, merchant: f.merchant !== undefined ? f.merchant : cur.merchant, folio: f.folio !== undefined ? f.folio : cur.folio,
+                amountCents: f.amountCents !== undefined ? f.amountCents : cur.amountCents, category: f.category !== undefined ? f.category : cur.category, payMethod: f.payMethod !== undefined ? f.payMethod : cur.payMethod,
+                purchasedOn: f.purchasedOn !== undefined ? f.purchasedOn : cur.purchasedOn, note: f.note !== undefined ? f.note : cur.note,
+            };
+            const changed = Object.keys(next).filter((k) => next[k] !== cur[k]);
+            if (cur.status === 'invoiced' && changed.some((k) => !['category', 'payMethod', 'note'].includes(k))) return { error: 'LOCKED_INVOICED' };
+            if (changed.includes('entityId')) {
+                if (cur.status === 'requested' || cur.status === 'invoiced') return { error: 'ENTITY_LOCKED' };
+                const entity = getEntity(personId, next.entityId);
+                if (!entity) return { error: 'ENTITY' };
+                if (entity.archived) return { error: 'ENTITY_ARCHIVED' };
+            }
+            if (changed.includes('merchant') || changed.includes('folio')) {
+                const dup = findDuplicate(personId, next.merchant, next.folio, cur.id);
+                if (dup) return { error: 'DUPLICATE', existing: dup };
+            }
+            let deadline = cur.deadlineOn;
+            if (f.deadlineOn) deadline = f.deadlineOn;
+            else if (changed.includes('purchasedOn') && cur.deadlineOn === iv.endOfMonth(cur.purchasedOn)) deadline = iv.endOfMonth(next.purchasedOn);
+            if (!iv.deadlineOk(deadline, next.purchasedOn)) return { error: 'DEADLINE' };
+            if (deadline !== cur.deadlineOn) changed.push('deadlineOn');
+            db.prepare(`UPDATE ec_inv_expenses SET entity_id = ?, merchant = ?, merchant_key = ?, folio = ?, folio_key = ?, amount_cents = ?, category = ?, pay_method = ?, purchased_on = ?, deadline_on = ?, note = ?, updated_at = ?
+                WHERE person_id = ? AND id = ?`).run(next.entityId, next.merchant, iv.merchantKey(next.merchant), next.folio || '', iv.folioKey(next.folio), next.amountCents, next.category, next.payMethod, next.purchasedOn, deadline, next.note || '', nowIso(), pid(personId), cur.id);
+            if (changed.length) addEvent(personId, cur.id, 'edited', changed.join(','));
+            return { expense: getExpense(personId, cur.id), changed };
+        })();
+    }
+    function deleteExpense(personId, id) {
+        return db.transaction(() => {
+            const cur = getExpense(personId, id);
+            if (!cur) return { error: 'NOT_FOUND' };
+            db.prepare('DELETE FROM ec_inv_files WHERE expense_id = ? AND person_id = ?').run(cur.id, pid(personId));
+            db.prepare('DELETE FROM ec_inv_events WHERE expense_id = ? AND person_id = ?').run(cur.id, pid(personId));
+            db.prepare('DELETE FROM ec_inv_expenses WHERE id = ? AND person_id = ?').run(cur.id, pid(personId));
+            return { ok: true };
+        })();
+    }
+    // Los cambios de estado que hace la persona a mano (la factura «Facturada» solo sale de subir un XML que pase la revisión)
+    function act(personId, id, action) {
+        return db.transaction(() => {
+            const cur = getExpense(personId, id);
+            if (!cur) return { error: 'NOT_FOUND' };
+            const now = nowIso();
+            const set = (status, extra = '') => db.prepare(`UPDATE ec_inv_expenses SET status = ?, ${extra} updated_at = ? WHERE person_id = ? AND id = ?`).run(status, now, pid(personId), cur.id);
+            if (action === 'request' && ['to_request', 'problem'].includes(cur.status)) { db.prepare("UPDATE ec_inv_expenses SET status = 'requested', problem = '', requested_at = ?, updated_at = ? WHERE person_id = ? AND id = ?").run(now, now, pid(personId), cur.id); addEvent(personId, cur.id, 'requested'); }
+            else if (action === 'unrequest' && cur.status === 'requested') { db.prepare("UPDATE ec_inv_expenses SET status = 'to_request', requested_at = NULL, updated_at = ? WHERE person_id = ? AND id = ?").run(now, pid(personId), cur.id); addEvent(personId, cur.id, 'unrequested'); }
+            else if (action === 'no_invoice' && ['to_request', 'requested', 'problem'].includes(cur.status)) { db.prepare("UPDATE ec_inv_expenses SET status = 'no_invoice', problem = '', updated_at = ? WHERE person_id = ? AND id = ?").run(now, pid(personId), cur.id); addEvent(personId, cur.id, 'no_invoice'); }
+            else if (action === 'reopen' && cur.status === 'no_invoice') { set('to_request'); addEvent(personId, cur.id, 'reopened'); }
+            else return { error: 'STATE' };
+            return { expense: getExpense(personId, cur.id), before: cur };
+        })();
+    }
+
+    // ---- la factura de un gasto ----
+    const storageUsed = (personId) => db.prepare('SELECT COALESCE(SUM(size), 0) AS n FROM ec_inv_files WHERE person_id = ?').get(pid(personId)).n;
+    const putFile = (personId, expenseId, kind, data) => db.prepare('INSERT INTO ec_inv_files (expense_id, person_id, kind, data, size, created_at) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(expense_id, kind) DO UPDATE SET data = excluded.data, size = excluded.size, created_at = excluded.created_at')
+        .run(expenseId, pid(personId), kind, data, data.length, nowIso());
+    const getFile = (personId, expenseId, kind) => { const r = db.prepare('SELECT data, size FROM ec_inv_files WHERE person_id = ? AND expense_id = ? AND kind = ?').get(pid(personId), Number(expenseId) || 0, kind); return r && r.data ? { data: Buffer.from(r.data), size: r.size } : null; };
+    // problems = las razones por las que el XML NO coincide (ya revisadas en la ruta). Con razones: el gasto pasa a «Con problema» y NO se guarda ningún archivo. Sin razones: se archiva el XML (y el PDF si vino) y queda «Facturada».
+    function attachInvoice(personId, id, { xml, pdf, cfdi, problems }) {
+        return db.transaction(() => {
+            const cur = getExpense(personId, id);
+            if (!cur) return { error: 'NOT_FOUND' };
+            if (cur.status === 'invoiced') return { error: 'ALREADY_INVOICED' };
+            const list = [...problems];
+            if (cfdi && cfdi.uuid && db.prepare('SELECT 1 FROM ec_inv_expenses WHERE person_id = ? AND uuid = ? AND id <> ?').get(pid(personId), cfdi.uuid, cur.id)) list.push('UUID_USED');
+            const now = nowIso();
+            if (list.length) {
+                db.prepare("UPDATE ec_inv_expenses SET status = 'problem', problem = ?, updated_at = ? WHERE person_id = ? AND id = ?").run(list.join(','), now, pid(personId), cur.id);
+                addEvent(personId, cur.id, 'problem', list.join(','));
+                return { expense: getExpense(personId, cur.id), ok: false, problems: list };
+            }
+            if (storageUsed(personId) + xml.length + (pdf ? pdf.length : 0) > iv.STORAGE_MAX_BYTES) return { error: 'STORAGE_FULL' };
+            putFile(personId, cur.id, 'xml', xml);
+            if (pdf) putFile(personId, cur.id, 'pdf', pdf);
+            const summary = JSON.stringify({ issuerRfc: cfdi.issuerRfc, issuerName: cfdi.issuerName, date: cfdi.date, totalCents: cfdi.totalCents, uuid: cfdi.uuid, use: cfdi.use, payForm: cfdi.payForm });
+            db.prepare("UPDATE ec_inv_expenses SET status = 'invoiced', problem = '', uuid = ?, cfdi_json = ?, invoiced_at = ?, updated_at = ? WHERE person_id = ? AND id = ?").run(cfdi.uuid, summary, now, now, pid(personId), cur.id);
+            addEvent(personId, cur.id, 'invoiced');
+            return { expense: getExpense(personId, cur.id), ok: true, problems: [] };
+        })();
+    }
+    // El PDF se agrega (o se cambia) solo a un gasto ya facturado
+    function setPdf(personId, id, pdf) {
+        return db.transaction(() => {
+            const cur = getExpense(personId, id);
+            if (!cur) return { error: 'NOT_FOUND' };
+            if (cur.status !== 'invoiced') return { error: 'NOT_INVOICED' };
+            const old = getFile(personId, cur.id, 'pdf');
+            if (storageUsed(personId) - (old ? old.size : 0) + pdf.length > iv.STORAGE_MAX_BYTES) return { error: 'STORAGE_FULL' };
+            putFile(personId, cur.id, 'pdf', pdf);
+            addEvent(personId, cur.id, 'pdf_added');
+            return { expense: getExpense(personId, cur.id) };
+        })();
+    }
+    function removePdf(personId, id) {
+        return db.transaction(() => {
+            const cur = getExpense(personId, id);
+            if (!cur) return { error: 'NOT_FOUND' };
+            if (!cur.hasPdf) return { error: 'NO_FILE' };
+            db.prepare("DELETE FROM ec_inv_files WHERE expense_id = ? AND person_id = ? AND kind = 'pdf'").run(cur.id, pid(personId));
+            addEvent(personId, cur.id, 'pdf_removed');
+            return { expense: getExpense(personId, cur.id) };
+        })();
+    }
+    // Quitar la factura archivada (XML y PDF): el gasto vuelve a «Pedida» si ya se había pedido, o a «Falta pedirla»
+    function removeInvoice(personId, id) {
+        return db.transaction(() => {
+            const cur = getExpense(personId, id);
+            if (!cur) return { error: 'NOT_FOUND' };
+            if (cur.status !== 'invoiced') return { error: 'NOT_INVOICED' };
+            db.prepare('DELETE FROM ec_inv_files WHERE expense_id = ? AND person_id = ?').run(cur.id, pid(personId));
+            db.prepare("UPDATE ec_inv_expenses SET status = ?, uuid = '', cfdi_json = '', problem = '', invoiced_at = NULL, updated_at = ? WHERE person_id = ? AND id = ?").run(cur.requestedAt ? 'requested' : 'to_request', nowIso(), pid(personId), cur.id);
+            addEvent(personId, cur.id, 'invoice_removed');
+            return { expense: getExpense(personId, cur.id) };
+        })();
+    }
+
+    // ---- lista y resumen ----
+    const OPEN = "e.status IN ('to_request', 'requested')";
+    function listExpenses(personId, { filter = 'all', month = '', entityId = 0, limit = 50, offset = 0, today }) {
+        const lim = Math.min(iv.PAGE_SIZE_MAX, Math.max(1, Number(limit) || 50)); const off = Math.max(0, Math.min(1000000, Number(offset) || 0));
+        const where = ['e.person_id = ?']; const args = [pid(personId)];
+        if (filter === 'open') { where.push(`${OPEN} AND e.deadline_on >= ?`); args.push(today); }
+        else if (filter === 'overdue') { where.push(`${OPEN} AND e.deadline_on < ?`); args.push(today); }
+        else if (['invoiced', 'problem', 'no_invoice'].includes(filter)) { where.push('e.status = ?'); args.push(filter); }
+        if (/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) { where.push('substr(e.purchased_on, 1, 7) = ?'); args.push(month); }
+        if (Number(entityId) > 0) { where.push('e.entity_id = ?'); args.push(Number(entityId)); }
+        const sql = where.join(' AND ');
+        const total = db.prepare(`SELECT COUNT(*) AS n FROM ec_inv_expenses e WHERE ${sql}`).get(...args).n;
+        const order = filter === 'open' || filter === 'overdue' ? 'e.deadline_on, e.id' : 'e.purchased_on DESC, e.id DESC';
+        const rows = db.prepare(`${SELECT_EXPENSE} WHERE ${sql} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, lim, off).map(mapExpense);
+        return { expenses: rows, total, limit: lim, offset: off };
+    }
+    function summary(personId, today) {
+        const rows = db.prepare(`SELECT status, CASE WHEN status IN ('to_request', 'requested') AND deadline_on < ? THEN 1 ELSE 0 END AS late, COUNT(*) AS n, SUM(amount_cents) AS cents FROM ec_inv_expenses WHERE person_id = ? GROUP BY status, late`).all(today, pid(personId));
+        const counts = { to_request: 0, requested: 0, invoiced: 0, problem: 0, no_invoice: 0, overdue: 0 }; let pendingCents = 0; let invoicedCents = 0;
+        for (const r of rows) {
+            const key = r.late ? 'overdue' : r.status;
+            counts[key] += r.n;
+            if (['to_request', 'requested'].includes(r.status)) pendingCents += r.cents; // lo que sigue por facturar (incluye lo vencido)
+            if (r.status === 'invoiced') invoicedCents += r.cents;
+        }
+        const soon = db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? AND ${OPEN} AND e.deadline_on >= ? AND e.deadline_on <= ? ORDER BY e.deadline_on, e.id LIMIT 5`).all(pid(personId), today, require('./endCustomers').addDays(today, 7)).map(mapExpense);
+        return { counts, pendingCents, invoicedCents, soon, total: Object.values(counts).reduce((a, b) => a + b, 0) };
+    }
+    const dataCounts = (personId) => {
+        const one = (sql) => db.prepare(sql).get(pid(personId)).n;
+        const entities = one('SELECT COUNT(*) AS n FROM ec_inv_entities WHERE person_id = ?');
+        const expenses = one('SELECT COUNT(*) AS n FROM ec_inv_expenses WHERE person_id = ?');
+        const files = one('SELECT COUNT(*) AS n FROM ec_inv_files WHERE person_id = ?');
+        return { entities, expenses, files, total: entities + expenses };
+    };
+
+    // ---- para descargar ----
+    const allExpenses = (personId) => db.prepare(`${SELECT_EXPENSE} WHERE e.person_id = ? ORDER BY e.purchased_on DESC, e.id DESC`).all(pid(personId)).map(mapExpense);
+    const allFiles = (personId) => db.prepare('SELECT expense_id, kind, data FROM ec_inv_files WHERE person_id = ? ORDER BY expense_id, kind').all(pid(personId)).map((r) => ({ expenseId: r.expense_id, kind: r.kind, data: Buffer.from(r.data) }));
+
+    // ---- el agregado ANÓNIMO para el equipo de SGN: solo conteos por mes; jamás nombres, RFC, comercios ni importes ----
+    function aggregate(todayUtc = new Date().toISOString().slice(0, 10)) {
+        const total = {
+            people: db.prepare('SELECT COUNT(DISTINCT person_id) AS n FROM ec_inv_entities').get().n,
+            entities: db.prepare('SELECT COUNT(*) AS n FROM ec_inv_entities').get().n,
+            expenses: db.prepare('SELECT COUNT(*) AS n FROM ec_inv_expenses').get().n,
+            files: db.prepare('SELECT COUNT(*) AS n FROM ec_inv_files').get().n,
+            bytes: db.prepare('SELECT COALESCE(SUM(size), 0) AS n FROM ec_inv_files').get().n,
+        };
+        const months = new Map();
+        const row = (m) => { if (!months.has(m)) months.set(m, { month: m, people: 0, entities: 0, expenses: 0, invoiced: 0, problem: 0, noInvoice: 0, open: 0, overdue: 0, files: 0, bytes: 0 }); return months.get(m); };
+        db.prepare(`SELECT substr(created_at, 1, 7) AS m, COUNT(DISTINCT person_id) AS people, COUNT(*) AS expenses, SUM(status = 'invoiced') AS invoiced, SUM(status = 'problem') AS problem, SUM(status = 'no_invoice') AS no_invoice,
+            SUM(status IN ('to_request', 'requested')) AS open, SUM(status IN ('to_request', 'requested') AND deadline_on < ?) AS overdue FROM ec_inv_expenses GROUP BY m`).all(todayUtc).forEach((r) => {
+            Object.assign(row(r.m), { people: r.people, expenses: r.expenses, invoiced: r.invoiced || 0, problem: r.problem || 0, noInvoice: r.no_invoice || 0, open: r.open || 0, overdue: r.overdue || 0 });
+        });
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_inv_entities GROUP BY m').all().forEach((r) => { row(r.m).entities = r.n; });
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM ec_inv_files GROUP BY m').all().forEach((r) => { Object.assign(row(r.m), { files: r.n, bytes: r.bytes }); });
+        const list = Array.from(months.values()).sort((a, b) => (a.month < b.month ? 1 : -1)).slice(0, 12);
+        return { total, months: list };
+    }
+
+    // ---- borrar TODO lo de Facturas de una persona (archivos, bitácora, gastos, razones sociales y su estado) ----
+    const deleteAll = db.transaction((personId) => {
+        db.prepare('DELETE FROM ec_inv_files WHERE person_id = ?').run(pid(personId));
+        db.prepare('DELETE FROM ec_inv_events WHERE person_id = ?').run(pid(personId));
+        db.prepare('DELETE FROM ec_inv_expenses WHERE person_id = ?').run(pid(personId));
+        db.prepare('DELETE FROM ec_inv_entities WHERE person_id = ?').run(pid(personId));
+        db.prepare('DELETE FROM ec_inv_state WHERE person_id = ?').run(pid(personId));
+        return true;
+    });
+    // «Borrar mi cuenta» (pieza 1 de Mi cartera) también borra Facturas: se engancha a la transacción de endPersons
+    if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAll);
+
+    return {
+        isEnabled, setEnabled, getLimits, setLimits, getTz, setTz, todayOf, getEntity, listEntities, countActiveEntities, createEntity, updateEntity, setEntityArchived, deleteEntity, getExpense, findByUid, createExpense, updateExpense, deleteExpense, act,
+        listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
+    };
+};

@@ -20,7 +20,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
 
     const pageLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
@@ -35,9 +35,9 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 <title>${ep.DEFAULT_APP_NAME}</title><meta name="theme-color" content="#1F6F78">
 <link rel="manifest" href="/mi/manifest.webmanifest"><link rel="icon" href="/mi/icon-192.png"><link rel="apple-touch-icon" href="/mi/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"></head>
+<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"><link rel="stylesheet" href="/mi-inv.css?v=${assetVersion('mi-inv.css')}"></head>
 <body><div id="mi-root" aria-live="polite"></div><noscript><p style="padding:2rem;font-family:system-ui,sans-serif">Necesitas activar JavaScript / Please enable JavaScript.</p></noscript>
-<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-adv.js?v=${assetVersion('mi-adv.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
+<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-adv.js?v=${assetVersion('mi-adv.js')}"></script><script src="/mi-inv.js?v=${assetVersion('mi-inv.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
     app.get('/mi', pageLimiter, (req, res) => res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml()));
     app.get('/mi/manifest.webmanifest', pageLimiter, (req, res) => {
         res.set({ ...SECURITY, 'Cache-Control': 'no-cache', 'Content-Type': 'application/manifest+json; charset=utf-8' });
@@ -101,6 +101,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             // Oportunidades (pieza 1, Invertir): la pestaña solo sale si el interruptor global está abierto
             // (pieza 2, Adelanto de quincena) dentro de Oportunidades: la sección solo sale con los DOS interruptores abiertos y si la empresa la dio de alta como trabajadora
             opportunities: opportunities ? { ...opportunities.meSummary(), advance: advance ? advance.meSummary(person) : { visible: false } } : { visible: false, advance: { visible: false } },
+            // Facturas (pieza 1): el servicio solo sale si el interruptor global está abierto; con datos guardados «Yo» enseña «Mis datos de Facturas» (descargar y borrar) aunque esté cerrado
+            invoices: invoices ? invoices.meSummary(person) : { visible: false, hasData: false, dataCount: 0 },
             limits: { name: ep.NAME_MAX, nickname: ep.NICK_MAX, appName: ep.APP_NAME_MAX, links: ep.MAX_LINKS, photoBytes: ep.PHOTO_MAX_BYTES, photoSide: ep.PHOTO_SIDE },
         };
     }
@@ -111,6 +113,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, withPerson, secure, pageLimiter, logSaasTableChange }) : null;
     // Oportunidades · Adelanto de quincena (pieza 2): sus rutas /api/public/mi/adv/* viven en endAdvanceRoutes.js y usan la misma sesión de persona. Necesita los dos interruptores (Invertir y el suyo)
     const advance = endAdvance && endOpportunities ? require('./endAdvanceRoutes')(app, { rateLimit, endAdvance, endOpportunities, endPersons: store, ecApi, getClientById, withPerson, secure, pageLimiter, verifyPassword, logTableChange }) : null;
+    // Facturas para personas (pieza 1): sus rutas /api/public/mi/inv/* viven en endInvoicesRoutes.js y usan la misma sesión de persona
+    const invoices = endInvoices ? require('./endInvoicesRoutes')(app, { rateLimit, endPersons: store, endInvoices, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
 
     app.post('/api/public/mi/register', authLimiter, secure, async (req, res) => {
         const body = req.body || {};

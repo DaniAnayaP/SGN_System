@@ -1,0 +1,35 @@
+/* «Mi cartera de servicios» · Facturas para personas (pieza 1). Usa las variables --mi-* de mi-app.css (claro y oscuro) y reutiliza las clases fin-* de Finanzas (filas, barra de botones, avisos). Solo lo propio de Facturas va aquí. */
+.inv-tile .mi-svc-body small { overflow-wrap: anywhere; }
+.inv-title { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.inv-title h1 { margin: 0; overflow-wrap: anywhere; min-width: 0; }
+.inv-big { margin: 0; font-size: 1.25rem; font-weight: 800; overflow-wrap: anywhere; }
+.inv-stat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.inv-stat > div { display: grid; gap: .1rem; padding: .6rem .7rem; border-radius: 12px; background: var(--mi-soft); }
+.inv-stat span { color: var(--mi-muted); font-size: .8rem; font-weight: 700; overflow-wrap: anywhere; }
+.inv-stat b { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.inv-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.inv-chips button { min-height: 2.5rem; padding: .3rem .85rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-card); color: var(--mi-text); font-weight: 700; font-size: .85rem; }
+.inv-chips button[aria-pressed="true"] { background: var(--mi-primary); border-color: var(--mi-primary); color: var(--mi-ink); }
+.inv-chips button:focus-visible, .inv-rowbtn:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.inv-rowbtn { display: block; width: 100%; padding: .15rem 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+.inv-right { display: grid; justify-items: end; gap: .3rem; flex: 0 0 auto; }
+.inv-pill { display: inline-block; max-width: 100%; padding: .15rem .6rem; border-radius: 999px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.inv-pill.to_request { border-color: var(--mi-warn); color: var(--mi-warn); background: transparent; }
+.inv-pill.requested { border-color: var(--mi-blue); color: var(--mi-blue); background: transparent; }
+.inv-pill.invoiced { border-color: var(--mi-ok); color: var(--mi-ok); background: transparent; }
+.inv-pill.problem, .inv-pill.overdue { border-color: var(--mi-bad); color: var(--mi-bad); background: transparent; }
+.inv-pill.no_invoice, .inv-pill.muted { color: var(--mi-muted); }
+.inv-kv { display: grid; gap: .55rem; }
+.inv-kv > div { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
+.inv-kv span { color: var(--mi-muted); font-size: .88rem; flex: 0 0 auto; max-width: 45%; overflow-wrap: anywhere; }
+.inv-kv b { text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.inv-probs { margin: 0; padding-left: 1.2rem; display: grid; gap: .35rem; }
+.inv-events { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.inv-events li { display: grid; gap: .05rem; padding-left: .7rem; border-left: 3px solid var(--mi-line); }
+.inv-events li span { color: var(--mi-muted); font-size: .8rem; }
+.inv-file { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; padding: .5rem .6rem; border: 1px dashed var(--mi-line); border-radius: 12px; }
+.inv-file-body { display: grid; gap: .1rem; min-width: 0; flex: 1 1 10rem; }
+.inv-file-body b, .inv-file-body span { overflow-wrap: anywhere; }
+.inv-file-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+@media (max-width: 22rem) { .inv-stat b { font-size: 1.2rem; } .inv-kv > div { flex-direction: column; gap: .1rem; } .inv-kv span { max-width: none; } .inv-kv b { text-align: left; } .inv-chips button { padding: .3rem .65rem; } }
+@media (prefers-reduced-motion: reduce) { .inv-chips button, .inv-rowbtn { transition: none; } }

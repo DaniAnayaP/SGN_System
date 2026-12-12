@@ -117,6 +117,12 @@ const TABLES = {
     // El interruptor global «Oportunidades para clientes» vive en system_state (KEEP): un reinicio no lo prende ni lo apaga.
     ec_opp_profiles: { action: WIPE, group: 'captures' },
     ec_opp_interests: { action: WIPE, group: 'captures' },
+    // Facturas para personas (2026-12-12, pieza 1): las razones sociales, los gastos, los archivos (XML/PDF) y la bitácora son datos de la PERSONA y se van con su cuenta. El interruptor global y los topes viven en system_state (KEEP).
+    ec_inv_state: { action: WIPE, group: 'captures' },
+    ec_inv_entities: { action: WIPE, group: 'captures' },
+    ec_inv_expenses: { action: WIPE, group: 'captures' },
+    ec_inv_files: { action: WIPE, group: 'captures' },
+    ec_inv_events: { action: WIPE, group: 'captures' },
     ec_opp_offers: { action: KEEP, group: 'saasTeam' }, // las ofertas de inversión que SGN publica: valen para todos y no son de ninguna compañía (sin intereses, vuelven a cupo 0)
     // Oportunidades · Adelanto de quincena (2026-12-12, pieza 2): los trabajadores dados de alta, las quincenas confirmadas, los adelantos y la autorización por escrito de cada descuento son datos de cada compañía y de su gente: se van con ellos.
     // Los ajustes globales (interruptor, tope, costo y mínimo) viven en system_state (KEEP): un reinicio no los cambia.

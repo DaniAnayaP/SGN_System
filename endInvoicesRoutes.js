@@ -1,0 +1,237 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · FACTURAS para personas, PIEZA 1: las rutas de la persona (/api/public/mi/inv/*). endPersonsRoutes.js las registra con UNA llamada y le pasa su sesión de persona (Bearer, sin cookies).
+//
+//   Reglas que se cumplen aquí, en el servidor:
+//   · Los datos son de la PERSONA: toda ruta exige su sesión y filtra por SU id (endInvoicesDb.js). Ninguna ruta de un negocio, de administración o de SaaS lee estas tablas.
+//   · Interruptor GLOBAL apagado (por omisión) => TODAS estas rutas contestan 403 INV_OFF y /me dice invoices.visible = false (la app ni muestra el servicio). Las ÚNICAS que siguen sirviendo con el interruptor apagado son
+//     las de SU dato: descargar («Descargar mis facturas y gastos», CSV y ZIP) y borrar («Borrar mis datos de Facturas»).
+//   · SGN no emite facturas, no las valida ante el SAT y no da asesoría fiscal: «Facturada» solo sale de subir un XML que COINCIDA con lo capturado (RFC, código postal, régimen, total, tipo, moneda y timbre). Si no coincide, el gasto
+//     pasa a «Con problema» con las razones exactas y NO se archiva nada.
+//   · El XML se lee con el lector estricto de endInvoices.js (sin DTD, sin entidades, sin red, con topes). Los archivos se descargan siempre como adjunto, con nosniff y sin caché.
+//   · Los errores salen como códigos; la página los escribe en su idioma.
+// ---------------------------------------------------------------------------
+const iv = require('./endInvoices');
+
+module.exports = function registerEndInvoicesRoutes(app, deps) {
+    const { rateLimit, endPersons: persons, endInvoices: inv, withPerson, secure, pageLimiter, authLimiter, verifyPassword } = deps;
+    const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
+    const writeLimiter = limiter(60 * 1000, 90);                    // cada captura, edición o borrado (la cola sin internet manda de a una)
+    const uploadLimiter = limiter(10 * 60 * 1000, 30);              // subir una factura (XML y PDF)
+    const exportLimiter = limiter(60 * 60 * 1000, 10);              // descargas
+    const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
+    const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
+    const personId = (req) => req.mi.person.id;
+    const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
+    const todayFor = (req) => inv.todayOf(personId(req));
+    const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED']);
+    const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400, out.existing ? { existing: { id: out.existing.id, merchant: out.existing.merchant, folio: out.existing.folio, purchasedOn: out.existing.purchasedOn } } : {});
+
+    // Puerta de cada ruta: interruptor global apagado => 403 INV_OFF
+    const gate = (req, res, next) => (inv.isEnabled() ? next() : bad(res, 'INV_OFF', 403));
+    const read = [pageLimiter, secure, withPerson];
+    const mid = [...read, gate];
+    const midWrite = [...read, writeLimiter, gate];
+
+    // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y si hay datos guardados (con datos, «Yo» enseña «Mis datos de Facturas» aunque el servicio esté apagado)
+    const meSummary = (person) => { const n = inv.dataCounts(person.id); return { visible: inv.isEnabled(), hasData: n.total > 0, dataCount: n.total }; };
+
+    const entityBody = (e) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, createdAt: e.createdAt });
+    const expenseBody = (e, today) => ({
+        id: e.id, uid: e.uid, entityId: e.entityId, merchant: e.merchant, folio: e.folio, amountCents: e.amountCents, category: e.category, payMethod: e.payMethod, purchasedOn: e.purchasedOn, deadlineOn: e.deadlineOn,
+        status: e.status, state: iv.effectiveStatus(e.status, e.deadlineOn, today), daysLeft: e.status === 'to_request' || e.status === 'requested' ? iv.daysLeft(e.deadlineOn, today) : null,
+        problems: e.problems, note: e.note, uuid: e.uuid, issuerName: e.cfdi ? e.cfdi.issuerName : '', hasXml: e.hasXml, hasPdf: e.hasPdf, requestedAt: e.requestedAt, invoicedAt: e.invoicedAt, createdAt: e.createdAt,
+    });
+    const limitsBody = (personIdValue) => {
+        const lim = inv.getLimits();
+        return {
+            maxEntities: lim.maxEntities, maxPerMonth: lim.maxPerMonth, entities: inv.countActiveEntities(personIdValue), storageUsed: inv.storageUsed(personIdValue), storageMax: iv.STORAGE_MAX_BYTES, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES,
+            name: iv.NAME_MAX, alias: iv.ALIAS_MAX, email: iv.EMAIL_MAX, merchant: iv.MERCHANT_MAX, folio: iv.FOLIO_MAX, note: iv.NOTE_MAX, expensesTotal: iv.MAX_EXPENSES_TOTAL,
+        };
+    };
+
+    // ---- estado, catálogos y zona horaria ----
+    app.get('/api/public/mi/inv/status', ...mid, (req, res) => {
+        const id = personId(req);
+        res.json({
+            enabled: true, tz: inv.getTz(id), today: todayFor(req), limits: limitsBody(id),
+            catalogs: { regimesPerson: iv.REGIMES_PERSON, regimesCompany: iv.REGIMES_COMPANY, uses: iv.USES, defaultUse: iv.DEFAULT_USE, categories: iv.CATEGORIES, payMethods: iv.PAY_METHODS },
+        });
+    });
+    // El aparato dice en qué zona está la persona (para saber qué día es «hoy»): el servidor revisa que sea una zona real
+    app.put('/api/public/mi/inv/settings', ...midWrite, (req, res) => {
+        const tz = iv.readTz((req.body || {}).tz);
+        if (!tz) return bad(res, 'TZ');
+        inv.setTz(personId(req), tz);
+        res.json({ tz, today: todayFor(req) });
+    });
+
+    // ---- razones sociales ----
+    app.get('/api/public/mi/inv/entities', ...mid, (req, res) => res.json({ entities: inv.listEntities(personId(req), { archived: true }).map(entityBody), maxEntities: inv.getLimits().maxEntities, active: inv.countActiveEntities(personId(req)) }));
+    app.post('/api/public/mi/inv/entities', ...midWrite, (req, res) => {
+        const parsed = iv.readEntity(req.body);
+        if (parsed.code) return bad(res, parsed.code);
+        const made = inv.createEntity(personId(req), parsed.fields);
+        if (made.error) return fail(res, made);
+        res.status(201).json({ entity: entityBody(made.entity) });
+    });
+    app.put('/api/public/mi/inv/entities/:id', ...midWrite, (req, res) => {
+        const existing = inv.getEntity(personId(req), idOf(req.params.id));
+        if (!existing) return bad(res, 'NOT_FOUND', 404);
+        const parsed = iv.readEntity(req.body, { partial: true, existing });
+        if (parsed.code) return bad(res, parsed.code);
+        if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING');
+        const out = inv.updateEntity(personId(req), existing.id, parsed.fields);
+        if (out.error) return fail(res, out);
+        res.json({ entity: entityBody(out.entity) });
+    });
+    app.post('/api/public/mi/inv/entities/:id/archive', ...midWrite, (req, res) => {
+        const archived = (req.body || {}).archived;
+        if (typeof archived !== 'boolean') return bad(res, 'ARCHIVED');
+        const out = inv.setEntityArchived(personId(req), idOf(req.params.id), archived);
+        if (out.error) return fail(res, out);
+        res.json({ entity: entityBody(out.entity) });
+    });
+    app.delete('/api/public/mi/inv/entities/:id', ...midWrite, (req, res) => {
+        const out = inv.deleteEntity(personId(req), idOf(req.params.id));
+        if (out.error) return fail(res, out);
+        res.json({ ok: true });
+    });
+
+    // ---- gastos ----
+    app.get('/api/public/mi/inv/summary', ...mid, (req, res) => {
+        const today = todayFor(req); const s = inv.summary(personId(req), today);
+        res.json({ today, counts: s.counts, pendingCents: s.pendingCents, invoicedCents: s.invoicedCents, total: s.total, soon: s.soon.map((e) => expenseBody(e, today)) });
+    });
+    app.get('/api/public/mi/inv/expenses', ...mid, (req, res) => {
+        const today = todayFor(req);
+        const filter = iv.FILTERS.includes(req.query.filter) ? req.query.filter : 'all';
+        const out = inv.listExpenses(personId(req), { filter, month: asText(req.query.month), entityId: idOf(req.query.entity), limit: req.query.limit, offset: req.query.offset, today });
+        res.json({ filter, expenses: out.expenses.map((e) => expenseBody(e, today)), total: out.total, limit: out.limit, offset: out.offset });
+    });
+    app.get('/api/public/mi/inv/expenses/:id', ...mid, (req, res) => {
+        const e = inv.getExpense(personId(req), idOf(req.params.id));
+        if (!e) return bad(res, 'NOT_FOUND', 404);
+        res.json({ expense: expenseBody(e, todayFor(req)), events: inv.listEvents(personId(req), e.id) });
+    });
+    app.post('/api/public/mi/inv/expenses', ...midWrite, (req, res) => {
+        const parsed = iv.readExpense(req.body, { today: todayFor(req) });
+        if (parsed.code) return bad(res, parsed.code);
+        const made = inv.createExpense(personId(req), parsed.fields);
+        if (made.error) return fail(res, made);
+        res.status(made.already ? 200 : 201).json({ expense: expenseBody(made.expense, todayFor(req)), already: !!made.already });
+    });
+    app.put('/api/public/mi/inv/expenses/:id', ...midWrite, (req, res) => {
+        const parsed = iv.readExpense(req.body, { partial: true, today: todayFor(req) });
+        if (parsed.code) return bad(res, parsed.code);
+        if (!Object.keys(parsed.fields).length) return bad(res, 'NOTHING');
+        const out = inv.updateExpense(personId(req), idOf(req.params.id), parsed.fields);
+        if (out.error) return fail(res, out);
+        res.json({ expense: expenseBody(out.expense, todayFor(req)) });
+    });
+    // Borrar un gasto se permite siempre que el servicio esté abierto (es SU dato)
+    app.delete('/api/public/mi/inv/expenses/:id', ...midWrite, (req, res) => {
+        const out = inv.deleteExpense(personId(req), idOf(req.params.id));
+        if (out.error) return fail(res, out);
+        res.json({ ok: true });
+    });
+    // Los cambios de estado a mano: «Ya la pedí», «Deshacer», «No hay factura», «Reabrir». «Facturada» solo sale de subir el XML.
+    app.post('/api/public/mi/inv/expenses/:id/status', ...midWrite, (req, res) => {
+        const action = (req.body || {}).action;
+        if (typeof action !== 'string' || !iv.ACTIONS.includes(action)) return bad(res, 'ACTION');
+        const out = inv.act(personId(req), idOf(req.params.id), action);
+        if (out.error) return fail(res, out);
+        res.json({ expense: expenseBody(out.expense, todayFor(req)) });
+    });
+
+    // ---- la factura: subir el XML (y el PDF si hay), revisarlo contra lo capturado, descargarlo o quitarlo ----
+    app.put('/api/public/mi/inv/expenses/:id/invoice', ...read, uploadLimiter, gate, (req, res) => {
+        const id = personId(req); const body = req.body || {};
+        const cur = inv.getExpense(id, idOf(req.params.id));
+        if (!cur) return bad(res, 'NOT_FOUND', 404);
+        if (cur.status === 'invoiced') return bad(res, 'ALREADY_INVOICED', 409);
+        if (typeof body.xml === 'string' && body.xml.length > iv.XML_MAX_BYTES) return bad(res, 'XML_TOO_BIG');
+        const xml = iv.xmlFromText(body.xml);
+        if (!xml) return bad(res, 'XML_BAD');
+        let pdf = null;
+        if (body.pdf !== undefined && body.pdf !== null && body.pdf !== '') {
+            const readPdf = iv.readPdf(body.pdf);
+            if (readPdf.code) return bad(res, readPdf.code);
+            pdf = readPdf.buf;
+        }
+        const parsed = iv.readCfdi(xml);
+        if (parsed.code) return bad(res, parsed.code);
+        const entity = inv.getEntity(id, cur.entityId);
+        const problems = entity ? iv.checkCfdi(parsed.cfdi, entity, cur) : ['RECEIVER_RFC'];
+        const out = inv.attachInvoice(id, cur.id, { xml, pdf, cfdi: parsed.cfdi, problems });
+        if (out.error) return fail(res, out);
+        const today = todayFor(req);
+        if (!out.ok) return res.status(422).json({ code: 'INVOICE_PROBLEM', problems: out.problems, expense: expenseBody(out.expense, today) });
+        res.json({ expense: expenseBody(out.expense, today) });
+    });
+    app.put('/api/public/mi/inv/expenses/:id/pdf', ...read, uploadLimiter, gate, (req, res) => {
+        const readPdf = iv.readPdf((req.body || {}).pdf);
+        if (readPdf.code) return bad(res, readPdf.code);
+        const out = inv.setPdf(personId(req), idOf(req.params.id), readPdf.buf);
+        if (out.error) return fail(res, out);
+        res.json({ expense: expenseBody(out.expense, todayFor(req)) });
+    });
+    app.delete('/api/public/mi/inv/expenses/:id/pdf', ...midWrite, (req, res) => {
+        const out = inv.removePdf(personId(req), idOf(req.params.id));
+        if (out.error) return fail(res, out);
+        res.json({ expense: expenseBody(out.expense, todayFor(req)) });
+    });
+    app.delete('/api/public/mi/inv/expenses/:id/invoice', ...midWrite, (req, res) => {
+        const out = inv.removeInvoice(personId(req), idOf(req.params.id));
+        if (out.error) return fail(res, out);
+        res.json({ expense: expenseBody(out.expense, todayFor(req)) });
+    });
+    // Un archivo guardado: SIEMPRE como adjunto, sin que el navegador lo interprete ni lo guarde en caché
+    app.get('/api/public/mi/inv/expenses/:id/files/:kind', ...mid, (req, res) => {
+        const kind = req.params.kind === 'xml' ? 'xml' : req.params.kind === 'pdf' ? 'pdf' : '';
+        if (!kind) return bad(res, 'NOT_FOUND', 404);
+        const e = inv.getExpense(personId(req), idOf(req.params.id));
+        const file = e ? inv.getFile(personId(req), e.id, kind) : null;
+        if (!file) return bad(res, 'NO_FILE', 404);
+        res.set({
+            'Content-Type': kind === 'xml' ? 'application/xml; charset=utf-8' : 'application/pdf', 'Content-Disposition': `attachment; filename="factura-${e.id}.${kind}"`,
+            'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'none'; sandbox",
+        });
+        res.send(file.data);
+    });
+
+    // ---- descargar mis facturas y gastos (CSV para Excel y ZIP con los archivos) ----
+    // SIN la puerta del servicio: es SU dato, así que se puede descargar SIEMPRE que haya sesión, aunque el interruptor global esté apagado.
+    const entitiesMap = (id) => Object.fromEntries(inv.listEntities(id, { archived: true }).map((e) => [e.id, e]));
+    const langOf = (req) => (String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es');
+    app.get('/api/public/mi/inv/export', ...read, exportLimiter, (req, res) => {
+        const id = personId(req); const lang = langOf(req);
+        res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-expenses-and-invoices' : 'mis-gastos-y-facturas'}.csv"`, 'X-Content-Type-Options': 'nosniff' });
+        res.send(iv.buildCsv(inv.allExpenses(id), entitiesMap(id), lang, todayFor(req)));
+    });
+    app.get('/api/public/mi/inv/export.zip', ...read, exportLimiter, (req, res) => {
+        const id = personId(req); const lang = langOf(req); const expenses = inv.allExpenses(id);
+        const files = [{ name: lang === 'en' ? 'my-expenses-and-invoices.csv' : 'mis-gastos-y-facturas.csv', data: Buffer.from(iv.buildCsv(expenses, entitiesMap(id), lang, todayFor(req)), 'utf8') }];
+        const byId = Object.fromEntries(expenses.map((e) => [e.id, e]));
+        for (const f of inv.allFiles(id)) { const e = byId[f.expenseId]; if (e) files.push({ name: `${lang === 'en' ? 'invoices' : 'facturas'}/${e.purchasedOn}_${e.id}.${f.kind}`, data: f.data }); }
+        res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-invoices' : 'mis-facturas'}.zip"`, 'X-Content-Type-Options': 'nosniff' });
+        res.send(iv.buildZip(files));
+    });
+
+    // ---- borrar TODOS mis datos de Facturas (razones sociales, gastos, archivos y bitácora). Pide el PIN. Se permite SIEMPRE con sesión: con el interruptor global apagado también. ----
+    app.delete('/api/public/mi/inv/data', pageLimiter, authLimiter, secure, withPerson, async (req, res) => {
+        const pin = asText((req.body || {}).pin);
+        if (!/^\d{4,6}$/.test(pin)) return bad(res, 'PIN');
+        const person = req.mi.person;
+        if (persons.isLocked(person)) return bad(res, 'LOCKED', 429, { until: person.lockedUntil });
+        if (!(await verifyPassword(pin, person.pinHash))) {
+            const after = persons.registerFailedLogin(person);
+            if (persons.isLocked(after)) return bad(res, 'LOCKED', 429, { until: after.lockedUntil });
+            return bad(res, 'BAD_CREDENTIALS', 401);
+        }
+        inv.deleteAll(person.id);
+        res.json({ ok: true });
+    });
+
+    return { meSummary };
+};

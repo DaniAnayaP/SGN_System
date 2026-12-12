@@ -225,6 +225,17 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Facturas para personas (Mi cartera de servicios, 2026-12-12): SGN abre o cierra el servicio para todas las personas (apagado por omisión) y fija los topes (razones sociales por persona y gastos por mes).
+                // La pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve nombres, RFC, comercios, importes ni archivos de las personas. Admin-Facturas.html + server.js/endInvoicesAdmin.js. El ORDEN de columnas y botones no debe cambiar
+                // una vez guardado: el servidor lee los botones por su posición (LEAVES de endInvoicesAdmin.js: tabla::a0 abrir o cerrar el servicio, a1 cambiar los topes). Lo nuevo va al final.
+                itemId: 'saas-invoices', labelKey: 'menu.saasInvoices', href: 'Admin-Facturas.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Personas', 'Razones sociales', 'Gastos', 'Por pedir', 'Vencidos', 'Facturados', 'Con problema', 'Sin factura', 'Archivos', 'Tamaño (MB)'],
+                        ['Abrir o cerrar Facturas para personas', 'Cambiar los topes de Facturas']),
+                ],
+            },
+            {
                 // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
                 // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
                 itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',
