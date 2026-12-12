@@ -1286,7 +1286,8 @@
             { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
             { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
             { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true }
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         { "id": "cat-catalogos-transporte-vol-tipos-aditamentos", "labelKey": "menu.catTransVolTiposAditamentos", "abbrKeys": ["menu.catTransVolTiposAditamentosAbbr1", "menu.catTransVolTiposAditamentosAbbr2"], "icon": "bx-window", "href": "#" },
@@ -1333,7 +1334,8 @@
             { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
             { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
             { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true }
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         }
       ],
@@ -1917,7 +1919,8 @@
             { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
             { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
             { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true }
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         {
@@ -2135,7 +2138,8 @@
             { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
             { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
             { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true }
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         {
@@ -2183,7 +2187,8 @@
             { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
             { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
             { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true }
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         {
@@ -2232,7 +2237,8 @@
             { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
             { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
             { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true }
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         {
@@ -2279,7 +2285,8 @@
             { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
             { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
             { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true }
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         {
@@ -2330,7 +2337,8 @@
             { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
             { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
             { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true }
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         {
@@ -2378,7 +2386,8 @@
             { "id": "iconFilterAdvanced", "labelKey": "main.filterAdvancedBtn", "permissionOnly": true },
             { "id": "iconSavedSearch", "labelKey": "main.savedSearchBtn", "permissionOnly": true },
             { "id": "iconSavedLayout", "labelKey": "main.savedLayoutBtn", "permissionOnly": true },
-            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true }
+            { "id": "iconFieldRules", "labelKey": "main.fieldRulesBtn", "permissionOnly": true },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         }
       ],
@@ -4152,7 +4161,8 @@
               "id": "iconFieldRules",
               "labelKey": "main.fieldRulesBtn",
               "permissionOnly": true
-            }
+            },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         {
@@ -4335,7 +4345,8 @@
               "id": "iconFieldRules",
               "labelKey": "main.fieldRulesBtn",
               "permissionOnly": true
-            }
+            },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         {
@@ -4512,7 +4523,8 @@
               "id": "iconFieldRules",
               "labelKey": "main.fieldRulesBtn",
               "permissionOnly": true
-            }
+            },
+            { "id": "iconTableFormat", "labelKey": "main.tblFmtLeaf", "permissionOnly": true }
           ]
         },
         {

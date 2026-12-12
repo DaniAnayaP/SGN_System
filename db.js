@@ -13666,6 +13666,27 @@ function seedTableFormatCatalogLeafGrants() {
     })();
     console.log(`[db] Seeded the column-format leaf on ${TABLE_FORMAT_CATALOGS_TABLES.length} catalog screens for pre-existing contracts (one-time migration): ${JSON.stringify(counts)}.`);
 }
+// Tandas siguientes de la fila de herramientas (Daniel, 2026-12-12: «Sí, hazlo y súbelo» a llevarla a las otras tablas): cada tanda trae su llave y su lista de tablas con ruta en TABLE_GRANT_PATHS y la hoja <pantalla>/iconTableFormat en su iconsSubmenu;
+// se siembra UNA vez por tanda, solo en lo contratado de quien ya tiene la pantalla (igual que la Tanda 1). Una tanda nueva agrega UN renglón al final de la lista; las llaves ya sembradas no se repiten. Las tablas sin ruta en el árbol no necesitan siembra
+// (la fila la ve quien ve la tabla y «Para todos» es de la administración del cliente).
+const TABLE_FORMAT_TANDAS = [
+    { key: 'seed-table-format-leaf-tanda2-v1', tables: ['activos-avisos', 'activos-clasificacion', 'activos-criterios', 'activos-fijos', 'incidentes-criterios', 'lugares-envio', 'transito-equipos', 'soporte-categorias', 'soporte-causas', 'soporte-evidencias', 'tipos-cliente', 'tipos-unidad'] },
+];
+function seedTableFormatTandaLeafGrants() {
+    TABLE_FORMAT_TANDAS.forEach(({ key, tables }) => {
+        if (db.prepare('SELECT 1 FROM schema_migrations_data WHERE key = ?').get(key)) return;
+        const counts = {};
+        db.transaction(() => {
+            tables.forEach((tableKey) => {
+                const path = TABLE_GRANT_PATHS[tableKey];
+                if (!path) return;
+                giveLeavesToScreenHolders(path, [`${path.submenuPrefix}/iconTableFormat`], counts, { contractOnly: true });
+            });
+            db.prepare('INSERT INTO schema_migrations_data (key) VALUES (?)').run(key);
+        })();
+        console.log(`[db] Seeded the column-format leaf on ${tables.length} more table screens for pre-existing contracts (${key}): ${JSON.stringify(counts)}.`);
+    });
+}
 // Icono Descargar en los 13 catálogos de la Tanda 1 (Daniel, 2026-12-08: «Hoja “Descargar” en 14 pantallas»; Usuarios quedó fuera, ver abajo): estos catálogos tienen ruta en TABLE_GRANT_PATHS (db.js y Dashboard.js) pero no traían la hoja
 // <pantalla>/iconDownload en su iconsSubmenu, así que solo la administración del cliente veía el icono (el resto no tenía dónde recibirlo). La hoja nace en menu.json y se siembra, UNA vez y con UNA llave, en lo contratado de quien ya tiene
 // cada pantalla (planes, adicionales del cliente y giros); a puestos y usuarios no se les da nada: quien deba descargar lo decide el administrador desde el árbol. Una tanda siguiente usa otra llave y otra lista.
@@ -27028,6 +27049,7 @@ seedLayoutNewIconGrants();
 seedCodigosScreensGrants();
 try { seedTableFormatLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
 try { seedTableFormatCatalogLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja en los catálogos (se reintentará al arrancar):', err.message); }
+try { seedTableFormatTandaLeafGrants(); } catch (err) { console.error('[db] Formato de columnas: no se pudo sembrar la hoja en las tandas siguientes (se reintentará al arrancar):', err.message); }
 try { seedTableDownloadLeafGrants(); } catch (err) { console.error('[db] Descargar: no se pudo sembrar la hoja en los 13 catálogos (se reintentará al arrancar):', err.message); }
 try { seedRelacionSitiosGrants(); } catch (err) { console.error('[db] Relaciones › Sitios: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
 try { seedRelacionCentrosGrants(); } catch (err) { console.error('[db] Relaciones › Centro Costos: no se pudo sembrar la hoja del árbol (se reintentará al arrancar):', err.message); }
