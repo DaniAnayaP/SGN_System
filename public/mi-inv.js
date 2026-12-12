@@ -18,7 +18,14 @@ const REGIMES_COMPANY = ['601', '603', '610', '620', '622', '623', '624', '626',
 const USES = ['G01', 'G03', 'I01', 'I02', 'I03', 'I04', 'I05', 'I06', 'I07', 'I08', 'D01', 'D02', 'D03', 'D04', 'D05', 'D06', 'D07', 'D08', 'D09', 'D10', 'S01'];
 const NOTE_MAX = 120; const MERCHANT_MAX = 80; const FOLIO_MAX = 40; const NAME_MAX = 150; const ALIAS_MAX = 30; const EMAIL_MAX = 100;
 const XML_MAX = 1024 * 1024; const PDF_MAX = 3 * 1024 * 1024; const MAX_CENTS = 9999999999; const PAGE = 50;
-const VALIDATION = ['UID', 'ENTITY', 'MERCHANT', 'FOLIO', 'AMOUNT', 'CATEGORY', 'PAY', 'DATE', 'DEADLINE', 'NOTE', 'CARD_NUMBER', 'DUPLICATE', 'ENTITY_ARCHIVED', 'TOO_MANY_MONTH', 'TOO_MANY_TOTAL'];
+const VALIDATION = ['UID', 'ENTITY', 'MERCHANT', 'FOLIO', 'AMOUNT', 'CATEGORY', 'PAY', 'DATE', 'DEADLINE', 'NOTE', 'CARD_NUMBER', 'DUPLICATE', 'ENTITY_ARCHIVED', 'TOO_MANY_MONTH', 'TOO_MANY_TOTAL', 'VIATIC', 'CARD_LAST4'];
+// pieza 2
+const SORTS = ['recent', 'due'];
+const ALERT_KINDS = ['overdue', 'due0', 'due1', 'due3', 'problem', 'to_request', 'duplicate'];
+const RULE_KINDS = ['viatic', 'card', 'category'];
+const WINDOW_MODES = ['month', 'days', 'none'];
+const CARD_PAY = ['debit', 'credit'];
+const OPEN_STATES = ['to_request', 'requested', 'problem'];
 
 const TXT = {
     es: {
@@ -128,6 +135,73 @@ const TXT = {
         i_e_XML_LIMIT: 'The XML is too complex and was not accepted.', i_e_XML_NOT_CFDI: 'That XML is not an invoice (CFDI).', i_e_PDF_BAD: 'The file is not a valid PDF.', i_e_PDF_TOO_BIG: 'The PDF is larger than 3 MB.', i_e_INV_OFF: 'Invoices is not available right now.', i_e_INVOICE_PROBLEM: 'The invoice does not match your expense.',
     },
 };
+// ---- PIEZA 2 (reglas de razón social, plazos y avisos DENTRO de la app): textos nuevos, aparte de los de la pieza 1 ----
+Object.assign(TXT.es, {
+    i_rules_btn: 'Mis reglas y plazos', i_alerts_btn: 'Avisos', i_sort_label: 'Ordenar los gastos', i_sort_recent: 'Más recientes', i_sort_due: 'Por vencer', i_no_limit: 'Sin fecha límite',
+    i_tile_alerts: '{n} avisos sin ver', i_tile_alerts_one: '1 aviso sin ver', i_al_card: 'Tienes {n} avisos sin ver.', i_al_card_one: 'Tienes 1 aviso sin ver.', i_al_card_none: 'No tienes avisos sin ver.', i_al_card_open: 'Ver los avisos',
+    i_exp_viatic: 'Es un viático (gasto de trabajo)', i_exp_card: 'Últimos 4 dígitos de la tarjeta (opcional)', i_exp_card_hint: 'Solo los últimos 4. Nunca escribas el número completo: la app no lo guarda.',
+    i_pick_by: 'Se eligió «{entity}» por {rule}. Puedes cambiarla.', i_pick_none: 'Ninguna regla aplica a este gasto: elige la razón social.',
+    i_via_viatic: 'la regla de viáticos', i_via_card: 'la regla de tu tarjeta', i_via_category: 'la regla de la categoría «{cat}»', i_via_default: 'tu razón social predeterminada',
+    i_dv_viatic: 'La regla de viáticos', i_dv_card: 'La regla de la tarjeta', i_dv_category: 'La regla de la categoría', i_dv_default: 'Tu razón social predeterminada',
+    i_d_viatic: 'Viático', i_d_card: 'Tarjeta', i_d_rule: 'Razón social elegida por', i_yes: 'Sí', i_card_mask: '•••• {n}',
+    i_prev_default: 'Si la dejas vacía: {when}.', i_prev_win: 'Si la dejas vacía: {when}. Plazo de «{what}»: {rule}.', i_prev_none_when: 'sin fecha límite',
+    i_wr_month: 'solo en el mes de la compra', i_wr_days: '{n} días después de la compra', i_wr_none: 'sin límite',
+    i_rules_title: 'Mis reglas y plazos', i_rules_back: 'Facturas', i_rules_intro: 'Las reglas eligen solas la razón social cuando capturas un gasto, y siempre puedes cambiarla a mano. De la tarjeta SGN guarda solo el apodo y los últimos 4 dígitos: nunca el número completo.',
+    i_prio_title: 'Orden de las reglas', i_prio_hint: 'Manda la primera que aplique, de arriba hacia abajo:', i_prio_1: 'Viático', i_prio_2: 'Tarjeta', i_prio_3: 'Categoría', i_prio_4: 'Razón social predeterminada',
+    i_def_label: 'Razón social predeterminada (si ninguna regla aplica)', i_def_none: 'Ninguna', i_def_saved: 'Predeterminada guardada.',
+    i_rules_list: 'Reglas de razón social ({n} de {max})', i_rules_empty: 'Aún no tienes reglas.', i_rule_prio: 'Prioridad {n}',
+    i_rule_viatic: 'Viáticos → {entity}', i_rule_card: 'Tarjeta {card}{alias} → {entity}', i_rule_category: 'Categoría {cat} → {entity}', i_rule_off_tag: 'Apagada',
+    i_rule_turn_on: 'Encender', i_rule_turn_off: 'Apagar', i_rule_del: 'Borrar', i_rule_deleted: 'Regla borrada.', i_rule_saved: 'Regla guardada.', i_rule_changed: 'Regla cambiada.',
+    i_rule_new: 'Agregar una regla', i_rule_kind: 'Tipo de regla', i_rk_viatic: 'Viáticos', i_rk_card: 'Una tarjeta', i_rk_category: 'Una categoría', i_rule_card4: 'Últimos 4 dígitos de la tarjeta', i_rule_alias: 'Apodo de la tarjeta (opcional)', i_rule_entity: 'Usar la razón social', i_rule_add: 'Guardar la regla', i_rule_noent: 'Primero registra una razón social activa.',
+    i_win_title: 'Plazos para pedir la factura ({n} de {max})', i_win_intro: 'Por comercio o por categoría. Si el comercio y su categoría tienen plazo, gana el del comercio. Sin plazo, la fecha límite es el último día del mes de la compra.', i_win_empty: 'Aún no tienes plazos.',
+    i_win_row_merchant: 'Comercio «{what}»: {rule}', i_win_row_category: 'Categoría {what}: {rule}', i_win_new: 'Agregar un plazo', i_win_scope: 'Aplica a', i_ws_merchant: 'Un comercio', i_ws_category: 'Una categoría', i_win_merchant: 'Nombre del comercio', i_win_mode: 'Plazo',
+    i_wm_month: 'Solo en el mes de la compra', i_wm_days: 'Cierto número de días', i_wm_none: 'Sin límite', i_win_days: 'Días después de la compra (1 a 400)', i_win_add: 'Guardar el plazo', i_win_saved: 'Plazo guardado.', i_win_deleted: 'Plazo borrado.',
+    i_log_title: 'Historial de cambios', i_log_empty: 'Todavía no hay cambios.', i_lg_rule_added: 'Regla agregada', i_lg_rule_on: 'Regla encendida', i_lg_rule_off: 'Regla apagada', i_lg_rule_changed: 'Regla cambiada', i_lg_rule_removed: 'Regla borrada', i_lg_rule_auto_removed: 'Regla quitada al archivar su razón social',
+    i_lg_default_set: 'Razón social predeterminada elegida', i_lg_default_cleared: 'Se quitó la razón social predeterminada', i_lg_alerts_changed: 'Cambiaron los avisos que quieres', i_lg_quiet_changed: 'Cambiaron las horas tranquilas', i_lg_window_added: 'Plazo agregado', i_lg_window_changed: 'Plazo cambiado', i_lg_window_removed: 'Plazo borrado',
+    i_al_title: 'Avisos de Facturas', i_al_back: 'Facturas', i_al_intro: 'Estos avisos viven solo dentro de la app: no se mandan por correo ni al celular.', i_al_empty: 'No hay avisos por ahora.', i_al_seen: 'Marcar como visto', i_al_seen_all: 'Marcar todos como vistos', i_al_open: 'Ver el gasto', i_al_new: 'Nuevo',
+    i_al_quiet: 'Estás en tus horas tranquilas: en la pantalla de inicio no se muestra el número de avisos, pero aquí ves todo.',
+    i_ak_overdue: 'Ya venció el plazo para pedir esta factura', i_ak_due0: 'Vence hoy', i_ak_due1: 'Vence mañana', i_ak_due3: 'Vence en {n} días', i_ak_problem: 'La factura no coincidió: hay que corregirla', i_ak_to_request: 'Todavía falta pedir su factura', i_ak_duplicate: 'Posible gasto repetido',
+    i_pf_title: 'Qué avisos quiero', i_pk_overdue: 'Vencidas', i_pk_due0: 'Vence hoy', i_pk_due1: 'Vence mañana', i_pk_due3: 'Vence en 2 o 3 días', i_pk_problem: 'Con problema', i_pk_to_request: 'Falta pedirla', i_pk_duplicate: 'Posible duplicado',
+    i_q_title: 'Horas tranquilas', i_q_hint: 'En ese horario no se muestra el número de avisos en tu pantalla de inicio.', i_q_on: 'Usar horas tranquilas', i_q_from: 'Desde las', i_q_to: 'Hasta las', i_pf_saved: 'Preferencias guardadas.',
+    i_arch_ask_rules: 'Si archivas esta razón social se quitan sus {n} reglas. ¿Archivar?', i_arch_ask_default: 'Esta razón social es tu predeterminada: dejará de serlo. ¿Archivar?', i_arch_ask_both: 'Si archivas esta razón social se quitan sus {n} reglas y deja de ser tu predeterminada. ¿Archivar?', i_arch_do: 'Archivar',
+    i_ent_archived_rules: 'Razón social archivada. Se quitaron {n} reglas.', i_ent_rules_n: '{n} reglas', i_ent_rules_one: '1 regla', i_ent_default_tag: 'Predeterminada',
+    i_e_RULE_EXISTS: 'Ya tienes una regla o un plazo igual: edítalo o bórralo primero.', i_e_TOO_MANY_RULES: 'Llegaste al máximo de reglas (o de plazos).', i_e_RULE_KIND: 'Elige el tipo de regla.', i_e_CARD_LAST4: 'Escribe solo los últimos 4 dígitos de la tarjeta.', i_e_RULE_LOCKED: 'Eso no se puede cambiar: borra la regla y crea otra.',
+    i_e_WINDOW_SCOPE: 'Elige a qué aplica el plazo.', i_e_WINDOW_MODE: 'Elige el tipo de plazo.', i_e_WINDOW_DAYS: 'Escribe los días (un número entero de 1 a 400).', i_e_VIATIC: 'Revisa la casilla de viático.', i_e_ENABLED: 'No se pudo encender o apagar la regla.',
+    i_tg_on: 'Encendido', i_tg_off: 'Apagado', i_e_QUIET: 'Revisa las horas tranquilas: de 0 a 23 y distintas.', i_e_MUTED: 'No se pudo guardar esa preferencia.', i_e_card_long: 'Quita los números largos: aquí solo van los últimos 4 dígitos.',
+});
+Object.assign(TXT.en, {
+    i_rules_btn: 'My rules and deadlines', i_alerts_btn: 'Alerts', i_sort_label: 'Sort the expenses', i_sort_recent: 'Most recent', i_sort_due: 'Due soonest', i_no_limit: 'No deadline',
+    i_tile_alerts: '{n} unseen alerts', i_tile_alerts_one: '1 unseen alert', i_al_card: 'You have {n} unseen alerts.', i_al_card_one: 'You have 1 unseen alert.', i_al_card_none: 'You have no unseen alerts.', i_al_card_open: 'See the alerts',
+    i_exp_viatic: 'It is a work expense (per diem)', i_exp_card: 'Last 4 digits of the card (optional)', i_exp_card_hint: 'Only the last 4. Never type the full number: the app does not keep it.',
+    i_pick_by: '“{entity}” was chosen by {rule}. You can change it.', i_pick_none: 'No rule applies to this expense: choose the tax profile.',
+    i_via_viatic: 'the work-expense rule', i_via_card: 'the rule of your card', i_via_category: 'the rule of the category “{cat}”', i_via_default: 'your default tax profile',
+    i_dv_viatic: 'The work-expense rule', i_dv_card: 'The card rule', i_dv_category: 'The category rule', i_dv_default: 'Your default tax profile',
+    i_d_viatic: 'Work expense', i_d_card: 'Card', i_d_rule: 'Tax profile chosen by', i_yes: 'Yes', i_card_mask: '•••• {n}',
+    i_prev_default: 'If you leave it empty: {when}.', i_prev_win: 'If you leave it empty: {when}. Deadline of “{what}”: {rule}.', i_prev_none_when: 'no deadline',
+    i_wr_month: 'only within the purchase month', i_wr_days: '{n} days after the purchase', i_wr_none: 'no limit',
+    i_rules_title: 'My rules and deadlines', i_rules_back: 'Invoices', i_rules_intro: 'Rules choose the tax profile for you when you enter an expense, and you can always change it by hand. Of the card, SGN keeps only the nickname and the last 4 digits: never the full number.',
+    i_prio_title: 'Order of the rules', i_prio_hint: 'The first one that applies decides, from top to bottom:', i_prio_1: 'Work expense', i_prio_2: 'Card', i_prio_3: 'Category', i_prio_4: 'Default tax profile',
+    i_def_label: 'Default tax profile (when no rule applies)', i_def_none: 'None', i_def_saved: 'Default saved.',
+    i_rules_list: 'Tax profile rules ({n} of {max})', i_rules_empty: 'You have no rules yet.', i_rule_prio: 'Priority {n}',
+    i_rule_viatic: 'Work expenses → {entity}', i_rule_card: 'Card {card}{alias} → {entity}', i_rule_category: 'Category {cat} → {entity}', i_rule_off_tag: 'Off',
+    i_rule_turn_on: 'Turn on', i_rule_turn_off: 'Turn off', i_rule_del: 'Delete', i_rule_deleted: 'Rule deleted.', i_rule_saved: 'Rule saved.', i_rule_changed: 'Rule changed.',
+    i_rule_new: 'Add a rule', i_rule_kind: 'Type of rule', i_rk_viatic: 'Work expenses', i_rk_card: 'A card', i_rk_category: 'A category', i_rule_card4: 'Last 4 digits of the card', i_rule_alias: 'Card nickname (optional)', i_rule_entity: 'Use the tax profile', i_rule_add: 'Save the rule', i_rule_noent: 'First register an active tax profile.',
+    i_win_title: 'Deadlines to request the invoice ({n} of {max})', i_win_intro: 'By merchant or by category. If the merchant and its category both have a deadline, the merchant one wins. Without a deadline, the limit is the last day of the purchase month.', i_win_empty: 'You have no deadlines yet.',
+    i_win_row_merchant: 'Merchant “{what}”: {rule}', i_win_row_category: 'Category {what}: {rule}', i_win_new: 'Add a deadline', i_win_scope: 'Applies to', i_ws_merchant: 'A merchant', i_ws_category: 'A category', i_win_merchant: 'Merchant name', i_win_mode: 'Deadline',
+    i_wm_month: 'Only within the purchase month', i_wm_days: 'A number of days', i_wm_none: 'No limit', i_win_days: 'Days after the purchase (1 to 400)', i_win_add: 'Save the deadline', i_win_saved: 'Deadline saved.', i_win_deleted: 'Deadline deleted.',
+    i_log_title: 'Change history', i_log_empty: 'There are no changes yet.', i_lg_rule_added: 'Rule added', i_lg_rule_on: 'Rule turned on', i_lg_rule_off: 'Rule turned off', i_lg_rule_changed: 'Rule changed', i_lg_rule_removed: 'Rule deleted', i_lg_rule_auto_removed: 'Rule removed when its tax profile was archived',
+    i_lg_default_set: 'Default tax profile chosen', i_lg_default_cleared: 'Default tax profile removed', i_lg_alerts_changed: 'The alerts you want changed', i_lg_quiet_changed: 'Quiet hours changed', i_lg_window_added: 'Deadline added', i_lg_window_changed: 'Deadline changed', i_lg_window_removed: 'Deadline deleted',
+    i_al_title: 'Invoices alerts', i_al_back: 'Invoices', i_al_intro: 'These alerts live only inside the app: they are not sent by email or to your phone.', i_al_empty: 'There are no alerts right now.', i_al_seen: 'Mark as seen', i_al_seen_all: 'Mark all as seen', i_al_open: 'See the expense', i_al_new: 'New',
+    i_al_quiet: 'You are in your quiet hours: the home screen hides the number of alerts, but you can see everything here.',
+    i_ak_overdue: 'The time to request this invoice has passed', i_ak_due0: 'Due today', i_ak_due1: 'Due tomorrow', i_ak_due3: 'Due in {n} days', i_ak_problem: 'The invoice did not match: it needs a fix', i_ak_to_request: 'Its invoice still has to be requested', i_ak_duplicate: 'Possible repeated expense',
+    i_pf_title: 'Which alerts I want', i_pk_overdue: 'Overdue', i_pk_due0: 'Due today', i_pk_due1: 'Due tomorrow', i_pk_due3: 'Due in 2 or 3 days', i_pk_problem: 'With a problem', i_pk_to_request: 'Still to request', i_pk_duplicate: 'Possible duplicate',
+    i_q_title: 'Quiet hours', i_q_hint: 'During that time the number of alerts is not shown on your home screen.', i_q_on: 'Use quiet hours', i_q_from: 'From', i_q_to: 'Until', i_pf_saved: 'Preferences saved.',
+    i_arch_ask_rules: 'If you archive this tax profile its {n} rules are removed. Archive it?', i_arch_ask_default: 'This tax profile is your default: it will stop being it. Archive it?', i_arch_ask_both: 'If you archive this tax profile its {n} rules are removed and it stops being your default. Archive it?', i_arch_do: 'Archive',
+    i_ent_archived_rules: 'Tax profile archived. {n} rules were removed.', i_ent_rules_n: '{n} rules', i_ent_rules_one: '1 rule', i_ent_default_tag: 'Default',
+    i_e_RULE_EXISTS: 'You already have an equal rule or deadline: edit or delete it first.', i_e_TOO_MANY_RULES: 'You reached the maximum of rules (or of deadlines).', i_e_RULE_KIND: 'Choose the type of rule.', i_e_CARD_LAST4: 'Type only the last 4 digits of the card.', i_e_RULE_LOCKED: 'That cannot be changed: delete the rule and create another.',
+    i_e_WINDOW_SCOPE: 'Choose what the deadline applies to.', i_e_WINDOW_MODE: 'Choose the type of deadline.', i_e_WINDOW_DAYS: 'Enter the days (a whole number from 1 to 400).', i_e_VIATIC: 'Check the work-expense box.', i_e_ENABLED: 'The rule could not be turned on or off.',
+    i_tg_on: 'On', i_tg_off: 'Off', i_e_QUIET: 'Check the quiet hours: from 0 to 23 and different.', i_e_MUTED: 'That preference could not be saved.', i_e_card_long: 'Remove the long numbers: only the last 4 digits go here.',
+});
 // Nombres del catálogo del SAT (régimen fiscal y uso de la factura). [POR CONFIRMAR con contador] la lista de regímenes que aplica a cada tipo de RFC.
 const CATALOG = {
     es: {
@@ -186,6 +260,7 @@ window.MiInv = function MiInv(H) {
     const I = {
         status: null, loading: false, error: '', page: 'main', filter: 'all', summary: null, list: null, entities: null, entForm: null, entFrom: 'ents', form: null, detail: null, up: null,
         queue: { items: [], failed: [] }, syncing: false, syncBlocked: '', seq: 0, lastEntity: 0,
+        sort: 'recent', rules: null, rf: null, wf: null, alerts: null, alertList: null, prefs: null, rulesError: '', alertsError: '', defaultEntityId: null, pickSeq: 0, prevSeq: 0,
     };
     const person = () => H.person();
     const phoneKey = () => String((person() && person().phone) || '').replace(/\D/g, '');
@@ -204,7 +279,7 @@ window.MiInv = function MiInv(H) {
     }
 
     // Repintar tras leer datos en segundo plano: no mientras la persona escribe en un formulario (se perdería el cursor); lo escrito ya está en el estado, así que al cerrar el formulario todo se ve al día
-    const repaint = () => { if (S.view === 'inv' && !S.modal && I.page !== 'add' && I.page !== 'ent') H.render(); };
+    const repaint = () => { if (S.view === 'inv' && !S.modal && I.page !== 'add' && I.page !== 'ent' && I.page !== 'rules') H.render(); };
 
     // ---- formato ----
     const money = (cents) => { try { return new Intl.NumberFormat(H.locale(), { style: 'currency', currency: 'MXN' }).format(cents / 100); } catch { return `$${centsText(Math.abs(cents))}`; } };
@@ -217,6 +292,7 @@ window.MiInv = function MiInv(H) {
     const entLabel = (e) => e.alias || e.name;
     const activeEntities = () => (I.entities || []).filter((e) => !e.archived);
     const daysText = (e) => {
+        if (e.noLimit && OPEN_STATES.includes(e.state)) return T('i_no_limit'); // pieza 2: plazo «sin límite»: nunca vence
         if (e.daysLeft == null) return '';
         const n = e.daysLeft;
         if (n < 0) return T(n === -1 ? 'i_days_over_one' : 'i_days_over', { n: -n });
@@ -228,7 +304,8 @@ window.MiInv = function MiInv(H) {
     // ---- la cola de capturas sin internet (en este aparato; sin archivos) ----
     // lo guardado en el aparato se vuelve a revisar al leerlo: lo que no tenga la forma de un gasto se descarta (así un dato dañado no rompe la pantalla)
     const okItem = (it) => !!it && typeof it === 'object' && typeof it.uid === 'string' && /^[A-Za-z0-9_-]{16,64}$/.test(it.uid) && Number.isInteger(it.entityId) && it.entityId > 0 && typeof it.merchant === 'string' && typeof it.folio === 'string' && typeof it.amount === 'string'
-        && CATEGORIES.includes(it.category) && PAY.includes(it.payMethod) && typeof it.purchasedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.purchasedOn) && typeof it.deadlineOn === 'string' && typeof it.note === 'string';
+        && CATEGORIES.includes(it.category) && PAY.includes(it.payMethod) && typeof it.purchasedOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(it.purchasedOn) && typeof it.deadlineOn === 'string' && typeof it.note === 'string'
+        && (it.viatic === undefined || typeof it.viatic === 'boolean') && (it.cardLast4 === undefined || (typeof it.cardLast4 === 'string' && /^(\d{4})?$/.test(it.cardLast4)));
     function loadQueue() {
         try {
             const q = JSON.parse(H.store.get(qKey(), '') || '{}');
@@ -248,9 +325,10 @@ window.MiInv = function MiInv(H) {
         try { const out = await H.api('PUT', '/inv/settings', { tz }); st.tz = tz; st.today = out.today; } catch (e) { if (e.code === 'UNAUTHENTICATED' || e.code === 'INV_OFF' || e.code === 'MUST_CHANGE_PIN') throw e; }
     }
     async function loadAll(seq) {
-        const [summary, ents, list] = await Promise.all([H.api('GET', '/inv/summary'), H.api('GET', '/inv/entities'), H.api('GET', `/inv/expenses?filter=${I.filter}&limit=${PAGE}&offset=0`)]);
+        const [summary, ents, list, al] = await Promise.all([H.api('GET', '/inv/summary'), H.api('GET', '/inv/entities'), H.api('GET', `/inv/expenses?filter=${I.filter}&sort=${I.sort}&limit=${PAGE}&offset=0`), H.api('GET', '/inv/alerts?limit=1').catch(() => null)]);
         if (seq !== undefined && seq !== I.seq) return;
-        I.summary = summary; I.entities = ents.entities; I.list = list;
+        I.summary = summary; I.entities = ents.entities; I.list = list; I.defaultEntityId = ents.defaultEntityId || null;
+        if (al) I.alerts = { unseen: al.unseen, total: al.total, quiet: al.quiet };
         I.status.limits = { ...(I.status.limits || {}), maxEntities: ents.maxEntities, entities: ents.active };
         cacheNow();
     }
@@ -293,7 +371,7 @@ window.MiInv = function MiInv(H) {
             while (I.queue.items.length) {
                 const it = I.queue.items[0];
                 try {
-                    await H.api('POST', '/inv/expenses', { uid: it.uid, entityId: it.entityId, merchant: it.merchant, folio: it.folio, amount: it.amount, category: it.category, payMethod: it.payMethod, purchasedOn: it.purchasedOn, ...(it.deadlineOn ? { deadlineOn: it.deadlineOn } : {}), note: it.note });
+                    await H.api('POST', '/inv/expenses', { uid: it.uid, entityId: it.entityId, merchant: it.merchant, folio: it.folio, amount: it.amount, category: it.category, payMethod: it.payMethod, purchasedOn: it.purchasedOn, ...(it.deadlineOn ? { deadlineOn: it.deadlineOn } : {}), note: it.note, ...(it.viatic ? { viatic: true } : {}), ...(it.cardLast4 ? { cardLast4: it.cardLast4 } : {}) });
                     I.queue.items.shift(); sent += 1; saveQueue();
                 } catch (e) {
                     if (e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN') { bad(e, true); break; }
@@ -309,7 +387,7 @@ window.MiInv = function MiInv(H) {
         else repaint();
     }
     function afterMe() { if (visible()) { loadQueue(); if (I.queue.items.length) sync(); } }
-    function reset() { I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; }
+    function reset() { I.status = null; I.summary = null; I.list = null; I.entities = null; I.form = null; I.entForm = null; I.detail = null; I.up = null; I.page = 'main'; I.filter = 'all'; I.queue = { items: [], failed: [] }; I.error = ''; I.seq += 1; I.sort = 'recent'; I.rules = null; I.rf = null; I.wf = null; I.alerts = null; I.alertList = null; I.prefs = null; I.rulesError = ''; I.alertsError = ''; I.defaultEntityId = null; }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`invq.${k}`); H.store.del(`inv.cache.${k}`); } }
     // Cuántos gastos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Facturas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
     function pendingCount() { loadQueue(); return I.queue.items.length; }
@@ -325,7 +403,10 @@ window.MiInv = function MiInv(H) {
     // ---- piezas de pantalla ----
     const logo = `<span class="mi-svc-logo fin-logo" style="--svc:#6B4FA0;--svc-ink:#ffffff" aria-hidden="true">${RECEIPT}</span>`;
     function tile() {
-        return `<article class="mi-svc inv-tile">${logo}<div class="mi-svc-body"><strong>${esc(T('i_title'))}</strong><small>${esc(T('i_tile_sub'))}</small></div><div class="mi-svc-actions"><button type="button" class="mi-btn small" data-act="inv-open">${esc(T('open'))}</button></div></article>`;
+        // pieza 2: solo el NÚMERO de avisos sin ver (nunca montos ni comercios); el servidor lo pone en 0 en las horas tranquilas
+        const n = Math.max(0, Number(S.me && S.me.invoices && S.me.invoices.alerts) || 0);
+        const badge = n ? ` <span class="inv-badge" role="img" aria-label="${esc(T(n === 1 ? 'i_tile_alerts_one' : 'i_tile_alerts', { n }))}">${n > 99 ? '99+' : n}</span>` : '';
+        return `<article class="mi-svc inv-tile">${logo}<div class="mi-svc-body"><strong>${esc(T('i_title'))}${badge}</strong><small>${esc(T('i_tile_sub'))}</small></div><div class="mi-svc-actions"><button type="button" class="mi-btn small" data-act="inv-open">${esc(T('open'))}</button></div></article>`;
     }
     const head = (backAct, backLabel) => `<div class="mi-card-title"><button type="button" class="mi-btn ghost small" data-act="${backAct}">‹ ${esc(backLabel)}</button></div>`;
     const kv = (label, value) => (value ? `<div><span>${esc(label)}</span><b>${esc(value)}</b></div>` : '');
@@ -370,24 +451,31 @@ window.MiInv = function MiInv(H) {
         const noEnt = !(I.entities || []).length; const allArchived = !noEnt && !activeEntities().length;
         const entCard = noEnt || allArchived ? `<section class="mi-card"><h2>${esc(T('i_noent_title'))}</h2><p style="margin:0">${esc(T(noEnt ? 'i_noent_body' : 'i_noent_archived'))}</p><button type="button" class="mi-btn block" data-act="${noEnt ? 'inv-ent-new-first' : 'inv-ents'}">${esc(T(noEnt ? 'i_add_entity' : 'i_ents_btn'))}</button></section>` : '';
         const chips = `<div class="inv-chips" role="group" aria-label="${esc(T('i_filter_label'))}">${FILTERS.map((f) => `<button type="button" data-act="inv-filter" data-value="${f}" aria-pressed="${I.filter === f}">${esc(T(`i_f_${f}`))}</button>`).join('')}</div>`;
+        const sorts = `<div class="inv-chips inv-sort" role="group" aria-label="${esc(T('i_sort_label'))}">${SORTS.map((s) => `<button type="button" data-act="inv-sort" data-value="${s}" aria-pressed="${I.sort === s}">${esc(T(`i_sort_${s}`))}</button>`).join('')}</div>`;
         const queued = I.queue.items.map(queuedRow).join('');
         const list = I.list
             ? (I.list.expenses.length || queued ? I.list.expenses.map(expenseRow).join('') + (I.list.expenses.length < I.list.total ? `<button type="button" class="mi-btn small ghost" data-act="inv-more">${esc(T('i_more'))}</button>` : '') : `<p class="mi-muted" style="margin:0">${esc(T(I.filter === 'all' ? 'i_empty' : 'i_empty_filter'))}</p>`)
             : `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`;
-        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${noEnt ? '' : summaryCard()}
-            ${noEnt ? '' : `<section class="mi-card"><h2>${esc(T('i_list_title'))}</h2>${chips}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p>` : ''}${queued}${list}</section>`}
-            ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button>`}${addBtn}${dataSection()}</main>`;
+        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_scope'))}</p>${off}${pendingBox()}${entCard}${noEnt ? '' : alertsCard()}${noEnt ? '' : summaryCard()}
+            ${noEnt ? '' : `<section class="mi-card"><h2>${esc(T('i_list_title'))}</h2>${chips}${sorts}${I.error ? `<p class="mi-err" role="alert">${esc(I.error)}</p>` : ''}${queued}${list}</section>`}
+            ${noEnt ? '' : `<button type="button" class="mi-btn ghost block" data-act="inv-ents">${esc(T('i_ents_btn'))}</button><button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button>`}${addBtn}${dataSection()}</main>`;
+    }
+    // pieza 2: la tarjeta de avisos de la pantalla principal (solo un resumen; el detalle está en «Avisos»)
+    function alertsCard() {
+        const a = I.alerts; if (!a || !a.total) return '';
+        const text = a.unseen ? T(a.unseen === 1 ? 'i_al_card_one' : 'i_al_card', { n: a.unseen }) : T('i_al_card_none');
+        return `<section class="mi-card inv-alerts-card"><h2>${esc(T('i_alerts_btn'))}${a.unseen ? ` <span class="inv-badge" aria-hidden="true">${a.unseen > 99 ? '99+' : a.unseen}</span>` : ''}</h2><p class="mi-muted" style="margin:0" role="status">${esc(text)}</p><button type="button" class="mi-btn small ${a.unseen ? '' : 'ghost'}" data-act="inv-alerts">${esc(T('i_al_card_open'))}</button></section>`;
     }
 
     // ---- razones sociales ----
     function entitiesView() {
         const list = I.entities || []; const lim = (I.status && I.status.limits) || {}; const full = lim.maxEntities && activeEntities().length >= lim.maxEntities;
-        const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)} · ${esc(T(e.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person'))}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}<span>${esc(e.expenseCount === 1 ? T('i_ent_count_one') : T('i_ent_count', { n: e.expenseCount }))}</span></div>
-            <span class="inv-right"><span class="inv-pill muted" title="${esc(T('i_ent_nocert_hint'))}">${esc(T('i_ent_nocert'))}</span>${e.archived ? `<span class="inv-pill no_invoice">${esc(T('i_ent_archived'))}</span>` : ''}</span></div>
+        const rows = list.map((e) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(entLabel(e))}</b><span>${esc(e.rfc)} · ${esc(T(e.kind === 'company' ? 'i_ent_kind_company' : 'i_ent_kind_person'))}</span>${e.alias ? `<span>${esc(e.name)}</span>` : ''}<span>${esc(e.expenseCount === 1 ? T('i_ent_count_one') : T('i_ent_count', { n: e.expenseCount }))}${e.ruleCount ? ` · ${esc(e.ruleCount === 1 ? T('i_ent_rules_one') : T('i_ent_rules_n', { n: e.ruleCount }))}` : ''}</span></div>
+            <span class="inv-right"><span class="inv-pill muted" title="${esc(T('i_ent_nocert_hint'))}">${esc(T('i_ent_nocert'))}</span>${e.archived ? `<span class="inv-pill no_invoice">${esc(T('i_ent_archived'))}</span>` : ''}${!e.archived && e.id === I.defaultEntityId ? `<span class="inv-pill muted">${esc(T('i_ent_default_tag'))}</span>` : ''}</span></div>
             <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-ent-edit" data-id="${esc(e.id)}">${esc(T('i_ent_edit'))}</button><button type="button" class="mi-btn small ghost" data-act="inv-ent-archive" data-id="${esc(e.id)}" data-value="${e.archived ? '0' : '1'}">${esc(T(e.archived ? 'i_ent_unarchive' : 'i_ent_archive'))}</button>${e.expenseCount === 0 ? `<button type="button" class="mi-btn small danger" data-act="inv-ent-del-ask" data-id="${esc(e.id)}">${esc(T('i_ent_delete'))}</button>` : ''}</div></article>`).join('');
         return `<main class="mi-main">${head('inv-ents-back', T('i_title'))}<h1>${esc(T('i_ents_title'))}</h1>
             <section class="mi-card">${lim.maxEntities ? `<p class="mi-muted" style="margin:0">${esc(T(full ? 'i_ent_limit_full' : 'i_ent_limit', { n: activeEntities().length, max: lim.maxEntities }))}</p>` : ''}${rows || `<p class="mi-muted" style="margin:0">${esc(T('i_noent_body'))}</p>`}</section>
-            ${full ? '' : `<button type="button" class="mi-btn block" data-act="inv-ent-new">${esc(T('i_ent_new'))}</button>`}</main>`;
+            ${full ? '' : `<button type="button" class="mi-btn block" data-act="inv-ent-new">${esc(T('i_ent_new'))}</button>`}<button type="button" class="mi-btn ghost block" data-act="inv-rules">${esc(T('i_rules_btn'))}</button></main>`;
     }
     const blankEntity = () => ({ id: null, rfc: '', name: '', zip: '', regime: '', cfdiUse: 'G03', alias: '', email: '', error: '', busy: false });
     function entityFormView() {
@@ -427,7 +515,20 @@ window.MiInv = function MiInv(H) {
         } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = err(e); H.render(); }
     }
     async function archiveEntity(id, archived) {
-        try { await H.api('POST', `/inv/entities/${encodeURIComponent(id)}/archive`, { archived }); H.toast(T(archived ? 'i_ent_archived_ok' : 'i_ent_unarchived_ok')); await reloadData(true); } catch (e) { bad(e); }
+        S.modal = null;
+        try {
+            const out = await H.api('POST', `/inv/entities/${encodeURIComponent(id)}/archive`, { archived });
+            H.toast(archived && out && out.rulesRemoved ? T('i_ent_archived_rules', { n: out.rulesRemoved }) : T(archived ? 'i_ent_archived_ok' : 'i_ent_unarchived_ok'));
+            if (I.rules) I.rules = null; // sus reglas ya no existen: la pantalla de reglas se vuelve a leer al abrirla
+            await reloadData(true); H.render();
+        } catch (e) { if (!bad(e)) H.render(); }
+    }
+    // archivar una razón social con reglas (o la predeterminada) avisa ANTES lo que se quita
+    function askArchive(id) {
+        const e = entById(Number(id)); if (!e) return;
+        const n = e.ruleCount || 0; const isDef = e.id === I.defaultEntityId;
+        if (!n && !isDef) { archiveEntity(e.id, true); return; }
+        S.modal = { type: 'inv-entarch', id: e.id, n, isDef }; H.render();
     }
     async function deleteEntity(id) {
         S.modal = null;
@@ -437,32 +538,73 @@ window.MiInv = function MiInv(H) {
 
     // ---- registrar / editar un gasto ----
     const defaultEntity = () => { const act = activeEntities(); return act.find((e) => e.id === I.lastEntity) ? I.lastEntity : (act[0] ? act[0].id : 0); };
-    const blankForm = () => ({ id: null, uid: newUid(), entityId: defaultEntity(), merchant: '', folio: '', amount: '', category: 'food', payMethod: 'cash', purchasedOn: localDate(), deadlineOn: '', note: '', error: '', busy: false, dup: null, orig: null, status: 'to_request' });
+    const blankForm = () => ({ id: null, uid: newUid(), entityId: defaultEntity(), merchant: '', folio: '', amount: '', category: 'food', payMethod: 'cash', purchasedOn: localDate(), deadlineOn: '', note: '', error: '', busy: false, dup: null, orig: null, status: 'to_request', viatic: false, cardLast4: '', pick: null, entityTouched: false, preview: null });
+    // pieza 2: la razón social que le toca a este gasto según las reglas (el servidor decide; sin internet la persona la elige a mano)
+    const viaText = (via, f) => (via === 'category' ? T('i_via_category', { cat: catName(f.category) }) : T(`i_via_${via}`));
+    async function pickEntity() {
+        const f = I.form; if (!f || f.id || f.entityTouched || offline()) return;
+        const seq = ++I.pickSeq;
+        try {
+            const out = await H.api('POST', '/inv/rules/pick', { viatic: !!f.viatic, cardLast4: f.cardLast4, payMethod: f.payMethod, category: f.category });
+            if (seq !== I.pickSeq || I.form !== f || f.entityTouched) return;
+            const hit = out.pick && activeEntities().find((e) => e.id === out.pick.entityId);
+            f.pick = hit ? { entityId: hit.id, via: out.pick.via } : null;
+            if (hit) f.entityId = hit.id;
+        } catch (e) { if (e && (e.code === 'INV_OFF' || e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN')) bad(e, true); return; }
+        if (I.page === 'add' && I.form === f) H.render();
+    }
+    // la fecha límite que saldría si la persona deja el campo vacío (la calcula el servidor con sus plazos y su zona horaria)
+    async function previewDeadline() {
+        const f = I.form; if (!f || f.status === 'invoiced' || offline() || !validDate(f.purchasedOn)) { if (f) f.preview = null; return; }
+        const seq = ++I.prevSeq;
+        try {
+            const out = await H.api('POST', '/inv/windows/preview', { merchant: f.merchant.trim(), category: f.category, purchasedOn: f.purchasedOn });
+            if (seq !== I.prevSeq || I.form !== f) return;
+            f.preview = out;
+        } catch (e) { if (e && (e.code === 'INV_OFF' || e.code === 'UNAUTHENTICATED' || e.code === 'MUST_CHANGE_PIN')) bad(e, true); return; }
+        if (I.page === 'add' && I.form === f) H.render();
+    }
+    const windowRule = (mode, days) => T(`i_wr_${mode}`, { n: days });
+    function previewText(f) {
+        const p = f.preview; if (!p || f.deadlineOn) return '';
+        const when = p.noLimit ? T('i_prev_none_when') : dayLabel(p.deadlineOn);
+        if (p.via === 'default') return T('i_prev_default', { when });
+        const what = p.via === 'merchant' ? f.merchant.trim() : catName(f.category);
+        return T('i_prev_win', { when, what, rule: windowRule(p.mode, p.days) });
+    }
     function expenseFormView() {
         const f = I.form; const invoiced = f.status === 'invoiced'; const entLocked = f.status === 'requested' || invoiced;
         const ents = I.entities && I.entities.length ? (f.id ? I.entities : activeEntities()) : [];
         const dup = f.dup ? `<div class="fin-warn" role="alert"><b>${esc(T('i_dup_title'))}</b> ${esc(T('i_dup_text', { merchant: f.dup.merchant || f.merchant, date: dayLabel(f.dup.purchasedOn) }))}<div class="mi-actions"><button type="button" class="mi-btn small" data-act="inv-detail" data-id="${esc(f.dup.id)}">${esc(T('i_dup_open'))}</button></div></div>` : '';
         const dis = invoiced ? 'disabled' : '';
+        const pe = f.pick && !f.id && !f.entityTouched ? entById(f.entityId) : null;
+        const pickNote = pe && f.pick.entityId === f.entityId ? `<span class="inv-pick" role="status">${esc(T('i_pick_by', { entity: entLabel(pe), rule: viaText(f.pick.via, f) }))}</span>` : '';
+        const cardOn = CARD_PAY.includes(f.payMethod);
+        const prev = previewText(f);
         return `<main class="mi-main">${head('inv-add-back', T(f.id ? 'i_d_back' : 'i_title'))}<h1>${esc(T(f.id ? 'i_exp_edit' : 'i_exp_new'))}</h1>
             <form class="mi-card" id="mi-inv-exp-form" novalidate>
                 ${invoiced ? `<p class="mi-note">${esc(T('i_locked_hint'))}</p>` : ''}
-                <div class="mi-field"><label for="mi-inv-f-entity">${esc(T('i_exp_entity'))}</label><select id="mi-inv-f-entity" data-iff="entityId" ${entLocked ? 'disabled' : ''}>${ents.map((e) => `<option value="${esc(e.id)}" ${e.id === f.entityId ? 'selected' : ''}>${esc(entLabel(e) + (e.rfc ? ` · ${e.rfc}` : ''))}</option>`).join('')}</select>${f.status === 'requested' ? `<span class="mi-muted">${esc(T('i_entity_locked_hint'))}</span>` : ''}</div>
+                <div class="mi-field"><label for="mi-inv-f-entity">${esc(T('i_exp_entity'))}</label><select id="mi-inv-f-entity" data-iff="entityId" ${entLocked ? 'disabled' : ''}>${ents.map((e) => `<option value="${esc(e.id)}" ${e.id === f.entityId ? 'selected' : ''}>${esc(entLabel(e) + (e.rfc ? ` · ${e.rfc}` : ''))}</option>`).join('')}</select>${f.status === 'requested' ? `<span class="mi-muted">${esc(T('i_entity_locked_hint'))}</span>` : ''}${pickNote}</div>
                 <div class="mi-field"><label for="mi-inv-f-merchant">${esc(T('i_exp_merchant'))}</label><input id="mi-inv-f-merchant" type="text" data-iff="merchant" maxlength="${MERCHANT_MAX}" autocomplete="off" value="${esc(f.merchant)}" ${dis}></div>
                 <div class="mi-field"><label for="mi-inv-f-folio">${esc(T('i_exp_folio'))}</label><input id="mi-inv-f-folio" type="text" data-iff="folio" maxlength="${FOLIO_MAX}" autocomplete="off" autocapitalize="characters" value="${esc(f.folio)}" ${dis}><span class="mi-muted">${esc(T('i_exp_folio_hint'))}</span></div>
                 <div class="mi-field"><label for="mi-inv-f-amount">${esc(T('i_exp_amount'))}</label><input id="mi-inv-f-amount" class="fin-big" type="text" inputmode="decimal" data-iff="amount" placeholder="$0" autocomplete="off" maxlength="20" value="${esc(f.amount)}" ${dis}></div>
                 <div class="mi-field"><label for="mi-inv-f-cat">${esc(T('i_exp_cat'))}</label><select id="mi-inv-f-cat" data-iff="category" ${dis}>${CATEGORIES.map((c) => `<option value="${c}" ${c === f.category ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select></div>
                 <div class="mi-field"><label for="mi-inv-f-pay">${esc(T('i_exp_pay'))}</label><select id="mi-inv-f-pay" data-iff="payMethod" ${dis}>${PAY.map((c) => `<option value="${c}" ${c === f.payMethod ? 'selected' : ''}>${esc(payName(c))}</option>`).join('')}</select></div>
+                ${cardOn ? `<div class="mi-field"><label for="mi-inv-f-card">${esc(T('i_exp_card'))}</label><input id="mi-inv-f-card" type="text" inputmode="numeric" data-iff="cardLast4" autocomplete="off" spellcheck="false" placeholder="1234" value="${esc(f.cardLast4)}" ${dis}><span class="mi-muted">${esc(T('i_exp_card_hint'))}</span></div>` : ''}
+                <div class="mi-field inv-check"><label for="mi-inv-f-viatic"><input id="mi-inv-f-viatic" type="checkbox" data-iff="viatic" ${f.viatic ? 'checked' : ''} ${dis}> ${esc(T('i_exp_viatic'))}</label></div>
                 <div class="mi-field"><label for="mi-inv-f-date">${esc(T('i_exp_date'))}</label><input id="mi-inv-f-date" type="date" data-iff="purchasedOn" max="${dayShift(1)}" value="${esc(f.purchasedOn)}" ${dis}></div>
-                <div class="mi-field"><label for="mi-inv-f-deadline">${esc(T('i_exp_deadline'))}</label><input id="mi-inv-f-deadline" type="date" data-iff="deadlineOn" value="${esc(f.deadlineOn)}" ${dis}><span class="mi-muted">${esc(T('i_exp_deadline_hint'))}</span></div>
+                <div class="mi-field"><label for="mi-inv-f-deadline">${esc(T('i_exp_deadline'))}</label><input id="mi-inv-f-deadline" type="date" data-iff="deadlineOn" value="${esc(f.deadlineOn)}" ${dis}><span class="mi-muted">${esc(T('i_exp_deadline_hint'))}</span>${prev ? `<span class="inv-pick" role="status">${esc(prev)}</span>` : ''}</div>
                 <div class="mi-field"><label for="mi-inv-f-note">${esc(T('i_exp_note'))}</label><input id="mi-inv-f-note" type="text" data-iff="note" maxlength="${NOTE_MAX}" autocomplete="off" value="${esc(f.note)}"><span class="mi-muted">${esc(T('i_exp_note_hint'))}</span></div>
                 ${dup}${f.error ? `<p class="mi-err" role="alert">${esc(f.error)}</p>` : ''}
                 <button type="submit" class="mi-btn block" ${f.busy ? 'disabled' : ''}>${esc(T(f.busy ? 'i_saving' : 'i_save'))}</button></form></main>`;
     }
     function startForm(e) {
         const f = blankForm();
-        if (e) Object.assign(f, { id: e.id, uid: e.uid, entityId: e.entityId, merchant: e.merchant, folio: e.folio, amount: centsText(e.amountCents), category: e.category, payMethod: e.payMethod, purchasedOn: e.purchasedOn, deadlineOn: e.deadlineOn || '', note: e.note, status: e.status });
-        if (e) f.orig = { entityId: f.entityId, merchant: f.merchant, folio: f.folio, amount: f.amount, category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn, note: f.note };
+        if (e) Object.assign(f, { id: e.id, uid: e.uid, entityId: e.entityId, merchant: e.merchant, folio: e.folio, amount: centsText(e.amountCents), category: e.category, payMethod: e.payMethod, purchasedOn: e.purchasedOn, deadlineOn: e.deadlineOn || '', note: e.note, status: e.status, viatic: !!e.viatic, cardLast4: e.cardLast4 || '' });
+        if (e) f.orig = { entityId: f.entityId, merchant: f.merchant, folio: f.folio, amount: f.amount, category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn, note: f.note, viatic: f.viatic, cardLast4: f.cardLast4 };
         I.form = f; I.page = 'add'; H.render(); window.scrollTo(0, 0);
+        if (!e) pickEntity();
+        previewDeadline();
     }
     function validateForm(f) {
         if (!f.entityId) return 'i_e_ENTITY';
@@ -470,6 +612,7 @@ window.MiInv = function MiInv(H) {
         if (parseAmount(f.amount) === null) return 'i_e_AMOUNT';
         if (!validDate(f.purchasedOn) || f.purchasedOn > dayShift(1)) return 'i_e_DATE';
         if (f.deadlineOn && (!validDate(f.deadlineOn) || f.deadlineOn < f.purchasedOn)) return 'i_e_DEADLINE';
+        if (CARD_PAY.includes(f.payMethod) && f.cardLast4 && !/^\d{4}$/.test(f.cardLast4)) return 'i_e_CARD_LAST4';
         if (Array.from(f.note).length > NOTE_MAX || looksLikeCard(f.note)) return looksLikeCard(f.note) ? 'i_e_CARD_NUMBER' : 'i_e_NOTE';
         return '';
     }
@@ -480,10 +623,11 @@ window.MiInv = function MiInv(H) {
         f.error = ''; f.dup = null;
         if (f.id) {
             if (offline()) { f.error = T('i_offline'); H.render(); return; }
-            const mine = { entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: f.amount ? normAmount(f.amount) : '', category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn, note: f.note };
+            const mine = { entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: f.amount ? normAmount(f.amount) : '', category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn, note: f.note, viatic: !!f.viatic, cardLast4: CARD_PAY.includes(f.payMethod) ? f.cardLast4 : '' };
             const body = {};
             if (f.status === 'invoiced') { if (mine.note !== f.orig.note) body.note = mine.note; } else {
                 Object.keys(mine).forEach((k) => { const before = k === 'amount' ? normAmount(f.orig.amount) : String(f.orig[k] == null ? '' : f.orig[k]); if (String(mine[k]) !== before) body[k] = mine[k]; });
+                if ('cardLast4' in body && !CARD_PAY.includes(f.payMethod)) delete body.cardLast4; // en efectivo/transferencia los 4 dígitos no aplican: el servidor los borra al cambiar la forma de pago
                 if ('deadlineOn' in body && !body.deadlineOn) delete body.deadlineOn; // vaciar la fecha límite no cambia nada: el servidor la vuelve a calcular al cambiar la fecha de compra
             }
             if (!Object.keys(body).length) { I.form = null; I.page = 'detail'; H.render(); return; }
@@ -497,7 +641,7 @@ window.MiInv = function MiInv(H) {
         if (offline()) { enqueue(f); return; }
         f.busy = true; H.render();
         try {
-            const out = await H.api('POST', '/inv/expenses', { uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, ...(f.deadlineOn ? { deadlineOn: f.deadlineOn } : {}), note: f.note });
+            const out = await H.api('POST', '/inv/expenses', { uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, ...(f.deadlineOn ? { deadlineOn: f.deadlineOn } : {}), note: f.note, ...(f.viatic ? { viatic: true } : {}), ...(CARD_PAY.includes(f.payMethod) && f.cardLast4 ? { cardLast4: f.cardLast4 } : {}) });
             I.lastEntity = f.entityId; void out;
             I.form = null; I.page = 'main'; H.toast(T('i_saved')); H.render(); window.scrollTo(0, 0); reloadData(true);
         } catch (e) {
@@ -509,16 +653,22 @@ window.MiInv = function MiInv(H) {
         }
     }
     function enqueue(f) {
-        if (!I.queue.items.some((it) => it.uid === f.uid)) I.queue.items.push({ uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn || '', note: f.note, ts: Date.now() });
+        if (!I.queue.items.some((it) => it.uid === f.uid)) I.queue.items.push({ uid: f.uid, entityId: f.entityId, merchant: f.merchant.trim(), folio: f.folio.trim(), amount: normAmount(f.amount), category: f.category, payMethod: f.payMethod, purchasedOn: f.purchasedOn, deadlineOn: f.deadlineOn || '', note: f.note, viatic: !!f.viatic, cardLast4: CARD_PAY.includes(f.payMethod) ? f.cardLast4 : '', ts: Date.now() });
         saveQueue(); I.lastEntity = f.entityId; I.form = null; I.page = 'main'; H.toast(T('i_saved_offline')); H.render(); window.scrollTo(0, 0);
     }
     async function moreExpenses() {
-        try { const out = await H.api('GET', `/inv/expenses?filter=${I.filter}&limit=${PAGE}&offset=${I.list.expenses.length}`); I.list = { ...out, expenses: I.list.expenses.concat(out.expenses) }; H.render(); } catch (e) { bad(e); }
+        try { const out = await H.api('GET', `/inv/expenses?filter=${I.filter}&sort=${I.sort}&limit=${PAGE}&offset=${I.list.expenses.length}`); I.list = { ...out, expenses: I.list.expenses.concat(out.expenses) }; H.render(); } catch (e) { bad(e); }
     }
     async function setFilter(value) {
         if (!FILTERS.includes(value)) return;
         I.filter = value; I.list = null; H.render();
-        try { I.list = await H.api('GET', `/inv/expenses?filter=${value}&limit=${PAGE}&offset=0`); } catch (e) { if (!bad(e, true)) I.error = err(e); }
+        try { I.list = await H.api('GET', `/inv/expenses?filter=${value}&sort=${I.sort}&limit=${PAGE}&offset=0`); } catch (e) { if (!bad(e, true)) I.error = err(e); }
+        H.render();
+    }
+    async function setSort(value) {
+        if (!SORTS.includes(value) || value === I.sort) return;
+        I.sort = value; I.list = null; H.render();
+        try { I.list = await H.api('GET', `/inv/expenses?filter=${I.filter}&sort=${value}&limit=${PAGE}&offset=0`); } catch (e) { if (!bad(e, true)) I.error = err(e); }
         H.render();
     }
 
@@ -563,8 +713,8 @@ window.MiInv = function MiInv(H) {
             ${btn('inv-file', 'i_a_dl_xml', 'ghost', 'data-value="xml"')}${e.hasPdf ? `${btn('inv-file', 'i_a_dl_pdf', 'ghost', 'data-value="pdf"')}${btn('inv-pdf-rm', 'i_a_rm_pdf', 'ghost')}` : btn('inv-pdf-add', 'i_a_add_pdf', 'ghost')}${btn('inv-rm-ask', 'i_a_rm_invoice', 'danger')}</section>` : '';
         const events = d.events.length ? `<section class="mi-card"><h3>${esc(T('i_d_events'))}</h3><ul class="inv-events">${d.events.map((ev) => { const k = `i_ev_${ev.kind}`; return `<li><span>${esc(stamp(ev.at))}</span><b>${esc(T(k) !== k ? T(k) : ev.kind)}</b></li>`; }).join('')}</ul></section>` : '';
         return `<main class="mi-main">${back}<div class="inv-title"><h1>${esc(e.merchant)}</h1>${pill(e.state)}</div>
-            <section class="mi-card"><div class="inv-kv">${kv(T('i_d_total'), money(e.amountCents))}${kv(T('i_d_date'), dayLabel(e.purchasedOn))}${kv(T('i_d_entity'), ent ? `${entLabel(ent)} · ${ent.rfc}` : '')}${kv(T('i_d_folio'), e.folio)}${kv(T('i_d_cat'), catName(e.category))}${kv(T('i_d_pay'), payName(e.payMethod))}${kv(T('i_d_note'), e.note)}
-                ${st === 'to_request' || st === 'requested' || st === 'problem' ? kv(T('i_d_deadline'), `${dayLabel(e.deadlineOn)}${daysText(e) ? ` · ${daysText(e)}` : ''}`) : ''}${kv(T('i_d_requested'), e.requestedAt ? stamp(e.requestedAt) : '')}${kv(T('i_d_invoiced'), e.invoicedAt ? stamp(e.invoicedAt) : '')}${kv(T('i_d_issuer'), e.issuerName)}${kv(T('i_d_uuid'), e.uuid)}</div></section>
+            <section class="mi-card"><div class="inv-kv">${kv(T('i_d_total'), money(e.amountCents))}${kv(T('i_d_date'), dayLabel(e.purchasedOn))}${kv(T('i_d_entity'), ent ? `${entLabel(ent)} · ${ent.rfc}` : '')}${kv(T('i_d_folio'), e.folio)}${kv(T('i_d_cat'), catName(e.category))}${kv(T('i_d_pay'), payName(e.payMethod))}${e.cardLast4 ? kv(T('i_d_card'), T('i_card_mask', { n: e.cardLast4 })) : ''}${e.viatic ? kv(T('i_d_viatic'), T('i_yes')) : ''}${['viatic', 'card', 'category', 'default'].includes(e.ruleVia) ? kv(T('i_d_rule'), T(`i_dv_${e.ruleVia}`)) : ''}${kv(T('i_d_note'), e.note)}
+                ${OPEN_STATES.includes(st) ? kv(T('i_d_deadline'), e.noLimit ? T('i_no_limit') : `${dayLabel(e.deadlineOn)}${daysText(e) ? ` · ${daysText(e)}` : ''}`) : ''}${kv(T('i_d_requested'), e.requestedAt ? stamp(e.requestedAt) : '')}${kv(T('i_d_invoiced'), e.invoicedAt ? stamp(e.invoicedAt) : '')}${kv(T('i_d_issuer'), e.issuerName)}${kv(T('i_d_uuid'), e.uuid)}</div></section>
             ${problems}${act.length ? `<section class="mi-card">${act.join('')}</section>` : ''}${uploadCard()}${files}${events}
             <section class="mi-card"><button type="button" class="mi-btn ghost block" data-act="inv-edit" data-id="${esc(e.id)}">${esc(T('i_a_edit'))}</button><button type="button" class="mi-btn danger block" data-act="inv-del-ask" data-id="${esc(e.id)}">${esc(T('i_a_delete'))}</button></section></main>`;
     }
@@ -641,6 +791,134 @@ window.MiInv = function MiInv(H) {
         } catch (e) { if (bad(e, true)) return; errEl.textContent = err(e); errEl.hidden = false; }
     }
 
+    // ---- PIEZA 2 · «Mis reglas y plazos» (reglas de razón social, plazos por comercio o categoría, historial) ----
+    const RULE_PRIO = { viatic: 1, card: 2, category: 3 };
+    const blankRuleForm = (kind) => ({ kind: kind || 'viatic', entityId: defaultEntity(), cardLast4: '', cardAlias: '', category: 'fuel', error: '', busy: false });
+    const blankWindowForm = () => ({ scope: 'category', merchant: '', category: 'fuel', mode: 'days', days: '5', error: '', busy: false });
+    async function loadRules() {
+        try { I.rules = await H.api('GET', '/inv/rules'); I.defaultEntityId = I.rules.prefs.defaultEntityId; I.rulesError = ''; } catch (e) { if (bad(e, true)) return; I.rulesError = err(e); }
+        if (S.view === 'inv' && !S.modal && I.page === 'rules') H.render();
+    }
+    async function openRules() {
+        if (offline()) { H.toast(T('i_offline')); return; }
+        I.page = 'rules'; I.rf = blankRuleForm(); I.wf = blankWindowForm(); I.rulesError = ''; H.render(); window.scrollTo(0, 0);
+        await loadRules();
+    }
+    const winRuleText = (w) => windowRule(w.mode, w.days);
+    function ruleLabel(r) {
+        const ent = entById(r.entityId); const entity = ent ? entLabel(ent) : '—';
+        if (r.kind === 'viatic') return T('i_rule_viatic', { entity });
+        if (r.kind === 'card') return T('i_rule_card', { card: T('i_card_mask', { n: r.cardLast4 }), alias: r.cardAlias ? ` (${r.cardAlias})` : '', entity });
+        return T('i_rule_category', { cat: catName(r.category), entity });
+    }
+    function rulesView() {
+        const back = head('inv-rules-back', T('i_rules_back')); const top = `${back}<h1>${esc(T('i_rules_title'))}</h1>`;
+        const R = I.rules;
+        if (!R) return `<main class="mi-main">${top}${I.rulesError ? `<p class="mi-err" role="alert">${esc(I.rulesError)}</p><button type="button" class="mi-btn block" data-act="inv-rules">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
+        const act = activeEntities(); const rf = I.rf || blankRuleForm(); const wf = I.wf || blankWindowForm();
+        const entOpts = (current) => act.map((e) => `<option value="${esc(e.id)}" ${e.id === current ? 'selected' : ''}>${esc(entLabel(e))}</option>`).join('');
+        const sorted = R.rules.slice().sort((a, b) => (RULE_PRIO[a.kind] - RULE_PRIO[b.kind]) || (a.id - b.id));
+        const prio = `<section class="mi-card"><h2>${esc(T('i_prio_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_prio_hint'))}</p><ol class="inv-prio">${[1, 2, 3, 4].map((n) => `<li>${esc(T(`i_prio_${n}`))}</li>`).join('')}</ol>
+            <div class="mi-field"><label for="mi-inv-f-default">${esc(T('i_def_label'))}</label><select id="mi-inv-f-default" data-iff="pf.default"><option value="">${esc(T('i_def_none'))}</option>${act.map((e) => `<option value="${esc(e.id)}" ${e.id === R.prefs.defaultEntityId ? 'selected' : ''}>${esc(entLabel(e))}</option>`).join('')}</select></div></section>`;
+        const rows = sorted.map((r) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(ruleLabel(r))}</b><span>${esc(T('i_rule_prio', { n: RULE_PRIO[r.kind] }))}${r.enabled ? '' : ` · ${esc(T('i_rule_off_tag'))}`}</span></div></div>
+            <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-rule-toggle" data-id="${esc(r.id)}" data-value="${r.enabled ? '0' : '1'}">${esc(T(r.enabled ? 'i_rule_turn_off' : 'i_rule_turn_on'))}</button><button type="button" class="mi-btn small danger" data-act="inv-rule-del" data-id="${esc(r.id)}">${esc(T('i_rule_del'))}</button></div></article>`).join('');
+        const ruleFull = R.rules.length >= R.max;
+        const ruleForm = ruleFull ? '' : !act.length ? `<p class="mi-muted" style="margin:0">${esc(T('i_rule_noent'))}</p>` : `<form id="mi-inv-rule-form" novalidate><h3>${esc(T('i_rule_new'))}</h3>
+            <div class="mi-field"><label for="mi-inv-rf-kind">${esc(T('i_rule_kind'))}</label><select id="mi-inv-rf-kind" data-iff="rf.kind">${RULE_KINDS.map((k) => `<option value="${k}" ${k === rf.kind ? 'selected' : ''}>${esc(T(`i_rk_${k}`))}</option>`).join('')}</select></div>
+            ${rf.kind === 'card' ? `<div class="mi-field"><label for="mi-inv-rf-card">${esc(T('i_rule_card4'))}</label><input id="mi-inv-rf-card" type="text" inputmode="numeric" data-iff="rf.cardLast4" autocomplete="off" spellcheck="false" placeholder="1234" value="${esc(rf.cardLast4)}"><span class="mi-muted">${esc(T('i_exp_card_hint'))}</span></div>
+                <div class="mi-field"><label for="mi-inv-rf-alias">${esc(T('i_rule_alias'))}</label><input id="mi-inv-rf-alias" type="text" data-iff="rf.cardAlias" maxlength="${ALIAS_MAX}" autocomplete="off" value="${esc(rf.cardAlias)}"></div>` : ''}
+            ${rf.kind === 'category' ? `<div class="mi-field"><label for="mi-inv-rf-cat">${esc(T('i_exp_cat'))}</label><select id="mi-inv-rf-cat" data-iff="rf.category">${CATEGORIES.map((c) => `<option value="${c}" ${c === rf.category ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select></div>` : ''}
+            <div class="mi-field"><label for="mi-inv-rf-ent">${esc(T('i_rule_entity'))}</label><select id="mi-inv-rf-ent" data-iff="rf.entityId">${entOpts(rf.entityId)}</select></div>
+            ${rf.error ? `<p class="mi-err" role="alert">${esc(rf.error)}</p>` : ''}<button type="submit" class="mi-btn block" ${rf.busy ? 'disabled' : ''}>${esc(T(rf.busy ? 'i_saving' : 'i_rule_add'))}</button></form>`;
+        const winRows = R.windows.map((w) => `<article class="fin-mov"><div class="fin-row"><div class="fin-row-body"><b>${esc(w.scope === 'merchant' ? T('i_win_row_merchant', { what: w.merchant, rule: winRuleText(w) }) : T('i_win_row_category', { what: catName(w.category), rule: winRuleText(w) }))}</b></div></div>
+            <div class="fin-mov-actions"><button type="button" class="mi-btn small danger" data-act="inv-win-del" data-id="${esc(w.id)}">${esc(T('i_rule_del'))}</button></div></article>`).join('');
+        const winFull = R.windows.length >= R.max;
+        const winForm = winFull ? '' : `<form id="mi-inv-win-form" novalidate><h3>${esc(T('i_win_new'))}</h3>
+            <div class="mi-field"><label for="mi-inv-wf-scope">${esc(T('i_win_scope'))}</label><select id="mi-inv-wf-scope" data-iff="wf.scope"><option value="category" ${wf.scope === 'category' ? 'selected' : ''}>${esc(T('i_ws_category'))}</option><option value="merchant" ${wf.scope === 'merchant' ? 'selected' : ''}>${esc(T('i_ws_merchant'))}</option></select></div>
+            ${wf.scope === 'merchant' ? `<div class="mi-field"><label for="mi-inv-wf-merchant">${esc(T('i_win_merchant'))}</label><input id="mi-inv-wf-merchant" type="text" data-iff="wf.merchant" maxlength="${MERCHANT_MAX}" autocomplete="off" value="${esc(wf.merchant)}"></div>`
+        : `<div class="mi-field"><label for="mi-inv-wf-cat">${esc(T('i_exp_cat'))}</label><select id="mi-inv-wf-cat" data-iff="wf.category">${CATEGORIES.map((c) => `<option value="${c}" ${c === wf.category ? 'selected' : ''}>${esc(catName(c))}</option>`).join('')}</select></div>`}
+            <div class="mi-field"><label for="mi-inv-wf-mode">${esc(T('i_win_mode'))}</label><select id="mi-inv-wf-mode" data-iff="wf.mode">${WINDOW_MODES.map((m) => `<option value="${m}" ${m === wf.mode ? 'selected' : ''}>${esc(T(`i_wm_${m}`))}</option>`).join('')}</select></div>
+            ${wf.mode === 'days' ? `<div class="mi-field"><label for="mi-inv-wf-days">${esc(T('i_win_days'))}</label><input id="mi-inv-wf-days" type="text" inputmode="numeric" data-iff="wf.days" maxlength="3" autocomplete="off" value="${esc(wf.days)}"></div>` : ''}
+            ${wf.error ? `<p class="mi-err" role="alert">${esc(wf.error)}</p>` : ''}<button type="submit" class="mi-btn block" ${wf.busy ? 'disabled' : ''}>${esc(T(wf.busy ? 'i_saving' : 'i_win_add'))}</button></form>`;
+        const log = R.log.length ? `<ul class="inv-events">${R.log.map((l) => { const k = `i_lg_${l.kind}`; return `<li><span>${esc(stamp(l.at))}</span><b>${esc(T(k) !== k ? T(k) : l.kind)}</b></li>`; }).join('')}</ul>` : `<p class="mi-muted" style="margin:0">${esc(T('i_log_empty'))}</p>`;
+        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_rules_intro'))}</p>${prio}
+            <section class="mi-card"><h2>${esc(T('i_rules_list', { n: R.rules.length, max: R.max }))}</h2>${rows || `<p class="mi-muted" style="margin:0">${esc(T('i_rules_empty'))}</p>`}${ruleForm}</section>
+            <section class="mi-card"><h2>${esc(T('i_win_title', { n: R.windows.length, max: R.max }))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_win_intro'))}</p>${winRows || `<p class="mi-muted" style="margin:0">${esc(T('i_win_empty'))}</p>`}${winForm}</section>
+            <section class="mi-card"><h3>${esc(T('i_log_title'))}</h3>${log}</section></main>`;
+    }
+    async function submitRule() {
+        const f = I.rf; if (!f || f.busy) return;
+        if (!f.entityId) { f.error = T('i_e_ENTITY'); H.render(); return; }
+        if (f.kind === 'card' && !/^\d{4}$/.test(f.cardLast4)) { f.error = T('i_e_CARD_LAST4'); H.render(); return; }
+        if (f.kind === 'card' && f.cardAlias && (Array.from(f.cardAlias).length > ALIAS_MAX || looksLikeCard(f.cardAlias))) { f.error = T('i_e_ALIAS'); H.render(); return; }
+        f.error = ''; f.busy = true; H.render();
+        const body = { kind: f.kind, entityId: f.entityId, ...(f.kind === 'card' ? { cardLast4: f.cardLast4, cardAlias: f.cardAlias.trim() } : {}), ...(f.kind === 'category' ? { category: f.category } : {}) };
+        try { await H.api('POST', '/inv/rules', body); I.rf = blankRuleForm(f.kind); H.toast(T('i_rule_saved')); await loadRules(); reloadData(true); } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = err(e); H.render(); }
+    }
+    async function submitWindow() {
+        const f = I.wf; if (!f || f.busy) return;
+        if (f.scope === 'merchant' && (!f.merchant.trim() || looksLikeCard(f.merchant))) { f.error = T('i_e_MERCHANT'); H.render(); return; }
+        const days = Number(f.days);
+        if (f.mode === 'days' && !(/^\d{1,3}$/.test(f.days) && days >= 1 && days <= 400)) { f.error = T('i_e_WINDOW_DAYS'); H.render(); return; }
+        f.error = ''; f.busy = true; H.render();
+        const body = { scope: f.scope, ...(f.scope === 'merchant' ? { merchant: f.merchant.trim() } : { category: f.category }), mode: f.mode, ...(f.mode === 'days' ? { days } : {}) };
+        try { await H.api('POST', '/inv/windows', body); I.wf = blankWindowForm(); H.toast(T('i_win_saved')); await loadRules(); } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = err(e); H.render(); }
+    }
+    async function toggleRule(id, enabled) { try { await H.api('PUT', `/inv/rules/${encodeURIComponent(id)}`, { enabled }); H.toast(T('i_rule_changed')); await loadRules(); } catch (e) { if (!bad(e)) loadRules(); } }
+    async function deleteRule(id) { try { await H.api('DELETE', `/inv/rules/${encodeURIComponent(id)}`); H.toast(T('i_rule_deleted')); await loadRules(); reloadData(true); } catch (e) { if (!bad(e)) loadRules(); } }
+    async function deleteWindow(id) { try { await H.api('DELETE', `/inv/windows/${encodeURIComponent(id)}`); H.toast(T('i_win_deleted')); await loadRules(); } catch (e) { if (!bad(e)) loadRules(); } }
+    async function savePrefs(body, fromAlerts) {
+        try {
+            const out = await H.api('PUT', '/inv/prefs', body); I.defaultEntityId = out.prefs.defaultEntityId; if (I.rules) I.rules.prefs = out.prefs; if (I.prefs) I.prefs = out.prefs;
+            H.toast(T(fromAlerts ? 'i_pf_saved' : 'i_def_saved'));
+            if (fromAlerts) await loadAlerts(); else H.render();
+        } catch (e) { if (!bad(e)) { if (fromAlerts) await loadAlerts(); else await loadRules(); } }
+    }
+
+    // ---- PIEZA 2 · «Avisos» (lista, «visto», qué avisos quiero y horas tranquilas) ----
+    async function loadAlerts() {
+        try {
+            const [al, pf] = await Promise.all([H.api('GET', '/inv/alerts'), H.api('GET', '/inv/prefs')]);
+            I.alertList = al; I.prefs = pf.prefs; I.alerts = { unseen: al.unseen, total: al.total, quiet: al.quiet }; I.alertsError = '';
+        } catch (e) { if (bad(e, true)) return; I.alertsError = err(e); }
+        if (S.view === 'inv' && !S.modal && I.page === 'alerts') H.render();
+    }
+    async function openAlerts() {
+        if (offline()) { H.toast(T('i_offline')); return; }
+        I.page = 'alerts'; I.alertList = null; I.alertsError = ''; H.render(); window.scrollTo(0, 0);
+        await loadAlerts();
+    }
+    const alertText = (a) => (a.kind === 'due3' ? T('i_ak_due3', { n: a.daysLeft == null ? 3 : Math.max(2, a.daysLeft) }) : T(`i_ak_${a.kind}`));
+    function alertsView() {
+        const back = head('inv-alerts-back', T('i_al_back')); const top = `${back}<h1>${esc(T('i_al_title'))}</h1>`;
+        const L = I.alertList; const P = I.prefs;
+        if (!L || !P) return `<main class="mi-main">${top}${I.alertsError ? `<p class="mi-err" role="alert">${esc(I.alertsError)}</p><button type="button" class="mi-btn block" data-act="inv-alerts">${esc(T('retry'))}</button>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</main>`;
+        const rows = L.alerts.map((a) => `<article class="fin-mov inv-alert ${a.seen ? 'seen' : ''}"><div class="fin-row"><div class="fin-row-body"><b>${esc(a.merchant)}</b><span>${esc(alertText(a))}</span></div><span class="inv-right"><span class="fin-amt">${esc(money(a.amountCents))}</span>${a.seen ? '' : `<span class="inv-pill problem">${esc(T('i_al_new'))}</span>`}</span></div>
+            <div class="fin-mov-actions"><button type="button" class="mi-btn small ghost" data-act="inv-detail" data-id="${esc(a.expenseId)}">${esc(T('i_al_open'))}</button>${a.seen ? '' : `<button type="button" class="mi-btn small" data-act="inv-al-seen" data-id="${esc(a.id)}">${esc(T('i_al_seen'))}</button>`}</div></article>`).join('');
+        const hours = (current) => Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${h === current ? 'selected' : ''}>${esc(`${pad2(h)}:00`)}</option>`).join('');
+        const kinds = ALERT_KINDS.map((k) => { const on = !P.muted.includes(k); return `<button type="button" class="inv-toggle" data-act="inv-al-kind" data-value="${k}" aria-pressed="${on}"><span>${esc(T(`i_pk_${k}`))}</span><b>${esc(T(on ? 'i_tg_on' : 'i_tg_off'))}</b></button>`; }).join('');
+        return `<main class="mi-main">${top}<p class="mi-muted" style="margin:0">${esc(T('i_al_intro'))}</p>${L.quiet ? `<p class="mi-note" role="status">${esc(T('i_al_quiet'))}</p>` : ''}
+            <section class="mi-card">${L.unseen ? `<button type="button" class="mi-btn small ghost" data-act="inv-al-seen-all">${esc(T('i_al_seen_all'))}</button>` : ''}${rows || `<p class="mi-muted" style="margin:0">${esc(T('i_al_empty'))}</p>`}</section>
+            <section class="mi-card"><h2>${esc(T('i_pf_title'))}</h2><div class="inv-toggles">${kinds}</div></section>
+            <section class="mi-card"><h2>${esc(T('i_q_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_q_hint'))}</p>
+                <div class="mi-field inv-check"><label for="mi-inv-q-on"><input id="mi-inv-q-on" type="checkbox" data-iff="pf.quietOn" ${P.quietOn ? 'checked' : ''}> ${esc(T('i_q_on'))}</label></div>
+                ${P.quietOn ? `<div class="mi-field"><label for="mi-inv-q-from">${esc(T('i_q_from'))}</label><select id="mi-inv-q-from" data-iff="pf.quietFrom">${hours(P.quietFrom)}</select></div><div class="mi-field"><label for="mi-inv-q-to">${esc(T('i_q_to'))}</label><select id="mi-inv-q-to" data-iff="pf.quietTo">${hours(P.quietTo)}</select></div>` : ''}</section></main>`;
+    }
+    async function markSeen(id) { try { await H.api('POST', `/inv/alerts/${encodeURIComponent(id)}/seen`, {}); await loadAlerts(); } catch (e) { if (!bad(e)) loadAlerts(); } }
+    async function markAllSeen() { try { await H.api('POST', '/inv/alerts/seen', {}); await loadAlerts(); } catch (e) { if (!bad(e)) loadAlerts(); } }
+    function toggleKind(kind) {
+        if (!I.prefs || !ALERT_KINDS.includes(kind)) return;
+        const muted = I.prefs.muted.includes(kind) ? I.prefs.muted.filter((k) => k !== kind) : I.prefs.muted.concat(kind);
+        return savePrefs({ muted }, true);
+    }
+    function quietChanged() {
+        const P = I.prefs; if (!P) return;
+        const on = document.getElementById('mi-inv-q-on'); const from = document.getElementById('mi-inv-q-from'); const to = document.getElementById('mi-inv-q-to');
+        const body = { quietOn: !!(on && on.checked) };
+        if (body.quietOn) { body.quietFrom = from ? Number(from.value) : P.quietFrom; body.quietTo = to ? Number(to.value) : P.quietTo; }
+        return savePrefs(body, true);
+    }
+
     // ---- ventanas ----
     function modal(m) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
@@ -648,6 +926,7 @@ window.MiInv = function MiInv(H) {
         if (m.type === 'inv-del') return ask(T('i_del_ask'), 'inv-del-do', T('i_a_delete'), m.id);
         if (m.type === 'inv-entdel') return ask(T('i_ent_delete_ask'), 'inv-ent-del-do', T('i_ent_delete'), m.id);
         if (m.type === 'inv-rm') return ask(T('i_rm_ask'), 'inv-rm-do', T('i_a_rm_invoice'), m.id);
+        if (m.type === 'inv-entarch') return ask(T(m.n && m.isDef ? 'i_arch_ask_both' : m.n ? 'i_arch_ask_rules' : 'i_arch_ask_default', { n: m.n }), 'inv-ent-arch-do', T('i_arch_do'), m.id);
         if (m.type === 'inv-queue') return ask(T('i_pending_ask'), 'inv-queue-discard-do', T('i_pending_discard'), '');
         if (m.type === 'inv-logout') return shell(`<h2>${esc(T('i_logout_title', { n: m.n }))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_logout_body'))}</p><div class="row"><button type="button" class="mi-btn" data-act="modal-close">${esc(T('i_logout_cancel'))}</button><button type="button" class="mi-btn danger" data-act="inv-logout-do">${esc(T('i_logout_yes'))}</button></div>`);
         if (m.type === 'inv-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-inv-data-form" role="dialog" aria-modal="true"><h2>${esc(T('i_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('i_del_data_ask'))}</p><div class="mi-field"><label for="mi-inv-data-pin">${esc(T('fPin'))}</label><input id="mi-inv-data-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="mi-err" id="mi-inv-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="mi-btn danger">${esc(T('i_del_data_btn'))}</button></div></form></div>`;
@@ -659,6 +938,8 @@ window.MiInv = function MiInv(H) {
         if (I.page === 'add' && I.form) return expenseFormView();
         if (I.page === 'ent' && I.entForm) return entityFormView();
         if (I.page === 'ents') return entitiesView();
+        if (I.page === 'rules') return rulesView();
+        if (I.page === 'alerts') return alertsView();
         return mainView();
     }
 
@@ -667,7 +948,19 @@ window.MiInv = function MiInv(H) {
         const v = el.dataset.value; const id = el.dataset.id;
         switch (act) {
             case 'inv-open': open(); break;
-            case 'inv-home': S.view = ''; S.tab = 'home'; I.page = 'main'; H.render(); window.scrollTo(0, 0); break;
+            case 'inv-home': S.view = ''; S.tab = 'home'; I.page = 'main'; H.render(); window.scrollTo(0, 0); H.reloadMe(); break; // reloadMe: el número de avisos del mosaico se pone al día
+            case 'inv-sort': await setSort(v); break;
+            case 'inv-rules': await openRules(); break;
+            case 'inv-rules-back': I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); break;
+            case 'inv-rule-toggle': await toggleRule(id, v === '1'); break;
+            case 'inv-rule-del': await deleteRule(id); break;
+            case 'inv-win-del': await deleteWindow(id); break;
+            case 'inv-alerts': await openAlerts(); break;
+            case 'inv-alerts-back': I.page = 'main'; H.render(); window.scrollTo(0, 0); reloadData(true); H.reloadMe(); break;
+            case 'inv-al-seen': await markSeen(id); break;
+            case 'inv-al-seen-all': await markAllSeen(); break;
+            case 'inv-al-kind': await toggleKind(v); break;
+            case 'inv-ent-arch-do': await archiveEntity(Number(id), true); break;
             case 'inv-retry': I.error = ''; I.status = null; H.render(); refresh(); break;
             case 'inv-filter': await setFilter(v); break;
             case 'inv-more': await moreExpenses(); break;
@@ -678,7 +971,7 @@ window.MiInv = function MiInv(H) {
             case 'inv-ent-new': case 'inv-ent-new-first': I.entForm = blankEntity(); I.entFrom = act === 'inv-ent-new-first' ? 'main' : 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); break;
             case 'inv-ent-edit': { const e = entById(Number(id)); if (e) { I.entForm = { ...blankEntity(), id: e.id, rfc: e.rfc, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse || 'G03', alias: e.alias || '', email: e.email || '' }; I.entFrom = 'ents'; I.page = 'ent'; H.render(); window.scrollTo(0, 0); } break; }
             case 'inv-ent-cancel': I.entForm = null; I.page = I.entFrom === 'main' ? 'main' : 'ents'; H.render(); break;
-            case 'inv-ent-archive': await archiveEntity(Number(id), v === '1'); break;
+            case 'inv-ent-archive': if (v === '1') askArchive(id); else await archiveEntity(Number(id), false); break;
             case 'inv-ent-del-ask': S.modal = { type: 'inv-entdel', id }; H.render(); break;
             case 'inv-ent-del-do': await deleteEntity(id); break;
             case 'inv-detail': await openDetail(id); break;
@@ -709,6 +1002,8 @@ window.MiInv = function MiInv(H) {
     function submit(form) {
         if (form.id === 'mi-inv-exp-form') saveForm();
         else if (form.id === 'mi-inv-ent-form') saveEntity();
+        else if (form.id === 'mi-inv-rule-form') submitRule();
+        else if (form.id === 'mi-inv-win-form') submitWindow();
         else if (form.id === 'mi-inv-data-form') submitData();
     }
     // al escribir solo se actualiza lo que se guarda (sin repintar la pantalla, así no se pierde el cursor)
@@ -717,6 +1012,18 @@ window.MiInv = function MiInv(H) {
         const ff = el.dataset && el.dataset.iff; // OJO: no se llama data-ff porque mi-fin.js atiende (y se traga) todo input con ese atributo
         if (!ff) return false;
         const e = I.entForm; const f = I.form;
+        if (I.page === 'rules') { // pieza 2: lo escrito se guarda en el estado sin repintar (así no se pierde el cursor); las preferencias se guardan al soltar (changed)
+            const rf = I.rf; const wf = I.wf; const key = ff.slice(3);
+            if (ff.startsWith('rf.') && rf) {
+                if (ff === 'rf.cardLast4') { const digits = el.value.replace(/\D+/g, ''); if (digits.length > 4) { el.value = ''; rf.cardLast4 = ''; H.toast(T(digits.length >= 13 ? 'i_e_CARD_NUMBER' : 'i_e_card_long')); } else { el.value = digits; rf.cardLast4 = digits; } }
+                else if (ff === 'rf.entityId') rf.entityId = Number(el.value);
+                else if (key in rf) rf[key] = el.value;
+            } else if (ff.startsWith('wf.') && wf) {
+                if (ff === 'wf.days') { el.value = el.value.replace(/\D+/g, '').slice(0, 3); wf.days = el.value; } else if (key in wf) wf[key] = el.value;
+            }
+            return true;
+        }
+        if (I.page === 'alerts') return true;
         if (e && I.page === 'ent') {
             if (ff === 'rfc') { el.value = el.value.toUpperCase().replace(/[^A-ZÑ&0-9]/g, '').slice(0, 13); e.rfc = el.value; }
             else if (ff === 'zip') { el.value = el.value.replace(/\D+/g, '').slice(0, 5); e.zip = el.value; }
@@ -725,7 +1032,9 @@ window.MiInv = function MiInv(H) {
         }
         if (f && I.page === 'add') {
             if (ff === 'amount') { el.value = el.value.replace(/[^\d.,$\s]/g, '').slice(0, 20); f.amount = el.value; }
-            else if (ff === 'entityId') f.entityId = Number(el.value);
+            else if (ff === 'entityId') { f.entityId = Number(el.value); f.entityTouched = true; f.pick = null; } // la persona cambió la razón social a mano: las reglas ya no la mueven
+            else if (ff === 'viatic') f.viatic = !!el.checked;
+            else if (ff === 'cardLast4') { const digits = el.value.replace(/\D+/g, ''); if (digits.length > 4) { el.value = ''; f.cardLast4 = ''; H.toast(T(digits.length >= 13 ? 'i_e_CARD_NUMBER' : 'i_e_card_long')); } else { el.value = digits; f.cardLast4 = digits; } } // la app jamás guarda un número de tarjeta: solo 4 dígitos
             else if (ff in f) f[ff] = el.value;
             if (ff === 'purchasedOn' || ff === 'merchant' || ff === 'folio') f.dup = null;
         }
@@ -735,6 +1044,19 @@ window.MiInv = function MiInv(H) {
     function changed(event) {
         const el = event.target;
         field(el);
+        const ff0 = el.dataset && el.dataset.iff;
+        if (ff0 && I.page === 'rules') { // pieza 2: lo que cambia la forma de la pantalla se repinta; la predeterminada se guarda sola
+            if (ff0 === 'rf.kind' || ff0 === 'wf.scope' || ff0 === 'wf.mode') H.render();
+            else if (ff0 === 'pf.default') savePrefs({ defaultEntityId: el.value ? Number(el.value) : null }, false);
+            return true;
+        }
+        if (ff0 && I.page === 'alerts') { if (ff0.startsWith('pf.quiet')) quietChanged(); return true; }
+        if (ff0 && I.page === 'add' && I.form) { // pieza 2: al cambiar lo que usan las reglas o los plazos se vuelve a preguntar al servidor
+            if (ff0 === 'payMethod') { if (!CARD_PAY.includes(I.form.payMethod)) I.form.cardLast4 = ''; H.render(); }
+            if (ff0 === 'category' || ff0 === 'payMethod' || ff0 === 'viatic' || ff0 === 'cardLast4') pickEntity();
+            if (ff0 === 'merchant' || ff0 === 'category' || ff0 === 'purchasedOn') previewDeadline();
+            if (ff0 === 'deadlineOn') H.render();
+        }
         if (el.dataset && el.dataset.iff === 'rfc' && I.entForm && I.page === 'ent') {
             const regimes = rfcKind(I.entForm.rfc) === 'company' ? REGIMES_COMPANY : REGIMES_PERSON;
             if (I.entForm.regime && !regimes.includes(I.entForm.regime)) I.entForm.regime = '';

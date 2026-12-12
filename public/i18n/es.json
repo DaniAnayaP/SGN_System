@@ -776,6 +776,8 @@
     "saasAdvanceAbbr2": "Adelanto"
   },
   "admin": {
+    "invF_rules": "Tope de reglas de razón social y, por aparte, de plazos por persona (1 a {max})",
+    "invLimitsNowRules": "{rules} reglas y {rules} plazos por persona",
     "clientsTitle": "Clientes Nuevos",
     "clientsSubtitle": "Administra las empresas que usan esta instancia de SGN.",
     "addClientSubtitle": "Registra una nueva empresa como cliente de SGN.",
@@ -2732,6 +2734,7 @@
     "saasSupportDepartments": "Departamentos que atiende"
   },
   "main": {
+    "invFieldMaxRules": "Tope de reglas y plazos por persona",
     "welcome": "Bienvenido",
     "messages": "Conecta",
     "notifications": "Notificaciones",

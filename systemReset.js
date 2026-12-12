@@ -123,6 +123,12 @@ const TABLES = {
     ec_inv_expenses: { action: WIPE, group: 'captures' },
     ec_inv_files: { action: WIPE, group: 'captures' },
     ec_inv_events: { action: WIPE, group: 'captures' },
+    // Facturas, pieza 2 (reglas, plazos y avisos): son datos de la PERSONA (reglas de razón social, plazos, avisos con su «visto», preferencias e historial de cambios) y se van con su cuenta.
+    ec_inv_rules: { action: WIPE, group: 'captures' },
+    ec_inv_windows: { action: WIPE, group: 'captures' },
+    ec_inv_alerts: { action: WIPE, group: 'captures' },
+    ec_inv_prefs: { action: WIPE, group: 'captures' },
+    ec_inv_log: { action: WIPE, group: 'captures' },
     ec_opp_offers: { action: KEEP, group: 'saasTeam' }, // las ofertas de inversión que SGN publica: valen para todos y no son de ninguna compañía (sin intereses, vuelven a cupo 0)
     // Oportunidades · Adelanto de quincena (2026-12-12, pieza 2): los trabajadores dados de alta, las quincenas confirmadas, los adelantos y la autorización por escrito de cada descuento son datos de cada compañía y de su gente: se van con ellos.
     // Los ajustes globales (interruptor, tope, costo y mínimo) viven en system_state (KEEP): un reinicio no los cambia.

@@ -109,7 +109,7 @@ async function toggleSwitch() {
 // ---- los topes -----------------------------------------------------------------------------------------------------------------------------------------
 function renderLimits() {
     const lim = state.limits;
-    $('iv-limits-state').textContent = t('admin.invLimitsNow', { entities: lim.maxEntities == null ? '—' : lim.maxEntities, month: lim.maxPerMonth == null ? '—' : lim.maxPerMonth });
+    $('iv-limits-state').textContent = `${t('admin.invLimitsNow', { entities: lim.maxEntities == null ? '—' : lim.maxEntities, month: lim.maxPerMonth == null ? '—' : lim.maxPerMonth })} · ${t('admin.invLimitsNowRules', { rules: lim.maxRules == null ? '—' : lim.maxRules })}`;
     const btn = $('iv-limits-btn');
     btn.disabled = !state.can.limits;
     btn.title = state.can.limits ? '' : noLeafTitle();
@@ -122,19 +122,21 @@ function limitsForm() {
         <input type="text" id="iv-f-entities" inputmode="numeric" autocomplete="off" maxlength="4" value="${esc(lim.maxEntities)}">
         <label for="iv-f-month">${esc(t('admin.invF_month', { max: lim.maxPerMonthCeil }))}</label>
         <input type="text" id="iv-f-month" inputmode="numeric" autocomplete="off" maxlength="5" value="${esc(lim.maxPerMonth)}">
+        <label for="iv-f-rules">${esc(t('admin.invF_rules', { max: lim.maxRulesCeil }))}</label>
+        <input type="text" id="iv-f-rules" inputmode="numeric" autocomplete="off" maxlength="4" value="${esc(lim.maxRules)}">
         <div id="iv-f-error" class="admin-error" role="alert" hidden></div>
         <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="iv-f-cancel">${esc(t('admin.invCancel'))}</button><button type="button" class="btn" id="iv-f-save">${esc(t('admin.invSave'))}</button></div>`);
     modal.$('#iv-f-cancel').addEventListener('click', modal.close);
     modal.$('#iv-f-entities').focus();
     modal.$('#iv-f-save').addEventListener('click', async () => {
         const errorEl = modal.$('#iv-f-error');
-        const entities = modal.$('#iv-f-entities').value.trim(); const month = modal.$('#iv-f-month').value.trim();
+        const entities = modal.$('#iv-f-entities').value.trim(); const month = modal.$('#iv-f-month').value.trim(); const rules = modal.$('#iv-f-rules').value.trim();
         const inRange = (text, max) => /^\d{1,5}$/.test(text) && Number(text) >= 1 && Number(text) <= max;
-        if (!inRange(entities, lim.maxEntitiesCeil) || !inRange(month, lim.maxPerMonthCeil)) { errorEl.textContent = t('admin.invErr_LIMITS'); errorEl.hidden = false; return; }
+        if (!inRange(entities, lim.maxEntitiesCeil) || !inRange(month, lim.maxPerMonthCeil) || !inRange(rules, lim.maxRulesCeil)) { errorEl.textContent = t('admin.invErr_LIMITS'); errorEl.hidden = false; return; }
         modal.$('#iv-f-save').disabled = true;
         errorEl.hidden = true;
         try {
-            const out = await call('PUT', `${API}/limits`, { maxEntities: Number(entities), maxPerMonth: Number(month) });
+            const out = await call('PUT', `${API}/limits`, { maxEntities: Number(entities), maxPerMonth: Number(month), maxRules: Number(rules) });
             modal.close();
             state.limits = { ...state.limits, ...(out.limits || {}) };
             renderLimits();

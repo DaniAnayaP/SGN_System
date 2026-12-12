@@ -25,6 +25,11 @@ const NAME_MAX = 150; const ALIAS_MAX = 30; const EMAIL_MAX = 100; const MERCHAN
 const YEARS_BACK = 2;                               // un gasto no puede ser de hace más de 2 años
 const DEADLINE_MAX_DAYS = 400;                      // la fecha límite no pasa de 400 días después de la compra
 const PAGE_SIZE_MAX = 100;
+// ---- PIEZA 2 (reglas, plazos y avisos dentro de la app) ----
+const MAX_RULES_DEFAULT = 30; const MAX_RULES_CEIL = 100;   // tope por persona, de reglas de razón social Y de plazos (cada lista por separado); lo cambia el equipo de SGN
+const CARD_ALIAS_MAX = 30;
+const REMIND_AFTER_DAYS = 2;                        // «falta pedirla»: el aviso sale cuando el ticket lleva 2 días o más sin pedirse
+const NO_LIMIT_DATE = '9999-12-31';                 // «sin límite»: la fecha límite se guarda así (nunca vence, no sale en «por vencer» ni en los avisos de plazo)
 const XML_MAX_DEPTH = 64; const XML_MAX_ELEMENTS = 20000; const XML_MAX_ATTRS = 100;
 
 // ---- catálogos (llaves fijas; los nombres los pone la pantalla en español e inglés) ----
@@ -38,7 +43,18 @@ const CATEGORIES = ['food', 'transport', 'fuel', 'health', 'education', 'home', 
 const PAY_METHODS = ['cash', 'debit', 'credit', 'transfer', 'other'];
 const STATUSES = ['to_request', 'requested', 'invoiced', 'problem', 'no_invoice'];
 const FILTERS = ['all', 'open', 'overdue', 'invoiced', 'problem', 'no_invoice'];
+const SORTS = ['recent', 'due'];                    // «más recientes» o «por vencer» (lo abierto primero, el que vence antes arriba)
 const ACTIONS = ['request', 'unrequest', 'no_invoice', 'reopen'];
+// Reglas para elegir la razón social (PRIORIDAD FIJA y visible: la primera que aplique decide; si ninguna aplica, la predeterminada): 1 viático · 2 tarjeta · 3 categoría · 4 predeterminada
+const RULE_KINDS = ['viatic', 'card', 'category'];
+const RULE_VIA = ['viatic', 'card', 'category', 'default'];
+// Plazos: por comercio (gana) o por categoría; «solo en el mes» (fin del mes de la compra), «N días» después de la compra o «sin límite»
+const WINDOW_SCOPES = ['merchant', 'category'];
+const WINDOW_MODES = ['month', 'days', 'none'];
+// Avisos dentro de la app, del más urgente al menos (un gasto abierto tiene UNO de plazo a la vez: vencida, vence hoy, vence mañana, vence en 2-3 días o «falta pedirla»)
+const ALERT_KINDS = ['overdue', 'due0', 'due1', 'due3', 'problem', 'to_request', 'duplicate'];
+const ALERT_RANK = Object.fromEntries(ALERT_KINDS.map((k, i) => [k, i]));
+const CARD_PAY = ['debit', 'credit'];               // solo estas formas de pago llevan los últimos 4 dígitos de la tarjeta
 const GENERIC_RFCS = new Set(['XAXX010101000', 'XEXX010101000']);
 const NS_CFDI4 = 'http://www.sat.gob.mx/cfd/4';
 const NS_CFDI3 = 'http://www.sat.gob.mx/cfd/3';
@@ -147,6 +163,9 @@ function readExpense(input, { partial = false, today } = {}) {
     if (need('amount')) { const cents = ef.parseAmount(b.amount); if (cents === null) return { code: 'AMOUNT' }; out.amountCents = cents; }
     if (need('category')) { if (typeof b.category !== 'string' || !CATEGORIES.includes(b.category)) return { code: 'CATEGORY' }; out.category = b.category; }
     if (need('payMethod')) { if (typeof b.payMethod !== 'string' || !PAY_METHODS.includes(b.payMethod)) return { code: 'PAY' }; out.payMethod = b.payMethod; }
+    // pieza 2: «es viático» (gasto de trabajo) y los ÚLTIMOS 4 dígitos de la tarjeta (solo eso; jamás el número completo). Solo sirven para que las reglas elijan la razón social.
+    if (b.viatic !== undefined) { if (typeof b.viatic !== 'boolean') return { code: 'VIATIC' }; out.viatic = b.viatic; } else if (!partial) out.viatic = false;
+    if (b.cardLast4 !== undefined && b.cardLast4 !== null) { const card = readCardLast4(b.cardLast4); if (card.code) return { code: card.code }; out.cardLast4 = card.value; } else if (!partial) out.cardLast4 = '';
     if (need('purchasedOn')) { if (typeof b.purchasedOn !== 'string' || !purchaseInRange(b.purchasedOn, today)) return { code: 'DATE' }; out.purchasedOn = b.purchasedOn; }
     if (b.deadlineOn !== undefined && b.deadlineOn !== null && b.deadlineOn !== '') {
         if (typeof b.deadlineOn !== 'string' || !ec.isValidDate(b.deadlineOn)) return { code: 'DEADLINE' };
@@ -163,6 +182,120 @@ function readExpense(input, { partial = false, today } = {}) {
 }
 // La fecha límite sola se revisa contra la compra (que puede venir o quedarse la de antes)
 const deadlineOk = (deadline, purchasedOn) => ec.isValidDate(deadline) && deadline >= purchasedOn && deadline <= ec.addDays(purchasedOn, DEADLINE_MAX_DAYS);
+
+// ---------------------------------------------------------------------------
+// PIEZA 2 · reglas, plazos y avisos (todo puro: sin base de datos). El servidor vuelve a revisar todo; la pantalla solo ayuda.
+// ---------------------------------------------------------------------------
+const isNoLimit = (deadline) => deadline === NO_LIMIT_DATE;
+// Los últimos 4 dígitos de una tarjeta: EXACTAMENTE 4 números. Si parece un número de tarjeta completo (13 o más dígitos) es CARD_NUMBER; cualquier otra cosa, CARD_LAST4. Vacío = sin tarjeta.
+function readCardLast4(raw) {
+    if (raw === null || raw === undefined || raw === '') return { value: '' };
+    if (typeof raw !== 'string' && typeof raw !== 'number') return { code: 'CARD_LAST4' };
+    const text = String(raw).trim();
+    if (!text) return { value: '' };
+    if (ef.looksLikeCardNumber(text)) return { code: 'CARD_NUMBER' };
+    return /^\d{4}$/.test(text) ? { value: text } : { code: 'CARD_LAST4' };
+}
+const cardOf = (payMethod, last4) => (CARD_PAY.includes(payMethod) ? (last4 || '') : '');
+// Una regla de razón social. create: kind + su llave (tarjeta o categoría) + razón social; partial (editar): solo razón social, apodo de la tarjeta y encendida/apagada (la llave NO cambia: se borra y se crea otra). → { fields } o { code }
+function readRule(input, { partial = false, existing = null } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    if (!partial) {
+        if (typeof b.kind !== 'string' || !RULE_KINDS.includes(b.kind)) return { code: 'RULE_KIND' };
+        out.kind = b.kind;
+        if (b.kind === 'card') { const card = readCardLast4(b.cardLast4); if (card.code) return { code: card.code }; if (!card.value) return { code: 'CARD_LAST4' }; out.cardLast4 = card.value; } else out.cardLast4 = '';
+        if (b.kind === 'category') { if (typeof b.category !== 'string' || !CATEGORIES.includes(b.category)) return { code: 'CATEGORY' }; out.category = b.category; } else out.category = '';
+    } else if (existing) {
+        if (b.kind !== undefined && b.kind !== existing.kind) return { code: 'RULE_LOCKED' };
+        if (b.cardLast4 !== undefined && String(b.cardLast4) !== existing.cardLast4) return { code: 'RULE_LOCKED' };
+        if (b.category !== undefined && b.category !== existing.category) return { code: 'RULE_LOCKED' };
+    }
+    if (!partial || b.entityId !== undefined) { const id = Number(b.entityId); if (!Number.isInteger(id) || id < 1 || id > 1e12) return { code: 'ENTITY' }; out.entityId = id; }
+    if (b.cardAlias !== undefined) { const alias = typeof b.cardAlias === 'string' ? oneLine(b.cardAlias) : null; if (alias === null || chars(alias) > CARD_ALIAS_MAX || ef.looksLikeCardNumber(alias)) return { code: 'ALIAS' }; out.cardAlias = alias; } else if (!partial) out.cardAlias = '';
+    if (b.enabled !== undefined) { if (typeof b.enabled !== 'boolean') return { code: 'ENABLED' }; out.enabled = b.enabled; }
+    return { fields: out };
+}
+// Un plazo: por comercio o por categoría + «solo en el mes» / «N días» / «sin límite». Editar solo cambia el modo y los días (la llave se borra y se crea otra).
+function readWindow(input, { partial = false, existing = null } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    if (!partial) {
+        if (typeof b.scope !== 'string' || !WINDOW_SCOPES.includes(b.scope)) return { code: 'WINDOW_SCOPE' };
+        out.scope = b.scope;
+        if (b.scope === 'merchant') {
+            if (typeof b.merchant !== 'string') return { code: 'MERCHANT' };
+            const merchant = oneLine(b.merchant);
+            if (!merchant || chars(merchant) > MERCHANT_MAX || ef.looksLikeCardNumber(merchant) || !merchantKey(merchant)) return { code: 'MERCHANT' };
+            out.merchant = merchant; out.category = '';
+        } else { if (typeof b.category !== 'string' || !CATEGORIES.includes(b.category)) return { code: 'CATEGORY' }; out.category = b.category; out.merchant = ''; }
+    } else if (existing) {
+        if (b.scope !== undefined && b.scope !== existing.scope) return { code: 'RULE_LOCKED' };
+        if (b.merchant !== undefined && merchantKey(b.merchant) !== merchantKey(existing.merchant)) return { code: 'RULE_LOCKED' };
+        if (b.category !== undefined && b.category !== existing.category) return { code: 'RULE_LOCKED' };
+    }
+    if (!partial || b.mode !== undefined) {
+        if (typeof b.mode !== 'string' || !WINDOW_MODES.includes(b.mode)) return { code: 'WINDOW_MODE' };
+        out.mode = b.mode;
+        if (b.mode === 'days') { const n = b.days; if (typeof n !== 'number' || !Number.isInteger(n) || n < 1 || n > DEADLINE_MAX_DAYS) return { code: 'WINDOW_DAYS' }; out.days = n; } else out.days = 0;
+    } else if (b.days !== undefined) return { code: 'WINDOW_MODE' };
+    return { fields: out };
+}
+// La fecha límite que sale de un plazo (sin plazo: el fin del mes de la compra, como en la pieza 1)
+function windowDeadline(purchasedOn, win) {
+    if (!win || win.mode === 'month') return endOfMonth(purchasedOn);
+    if (win.mode === 'none') return NO_LIMIT_DATE;
+    return ec.addDays(purchasedOn, Math.min(DEADLINE_MAX_DAYS, Math.max(1, win.days)));
+}
+// De los plazos de la persona, el que le toca a un gasto: el del COMERCIO gana al de la CATEGORÍA. → { window, via } (via: 'merchant' | 'category' | 'default')
+function pickWindow(windows, { merchant, category }) {
+    const key = merchantKey(merchant);
+    const byMerchant = key ? windows.find((w) => w.scope === 'merchant' && merchantKey(w.merchant) === key) : null;
+    if (byMerchant) return { window: byMerchant, via: 'merchant' };
+    const byCategory = windows.find((w) => w.scope === 'category' && w.category === category);
+    return byCategory ? { window: byCategory, via: 'category' } : { window: null, via: 'default' };
+}
+// De las reglas ENCENDIDAS de la persona, la que le toca a un gasto. Prioridad fija: viático > tarjeta > categoría > razón social predeterminada. → { entityId, via, rule } o null
+function pickRule(rules, defaultEntityId, { viatic, cardLast4, category }) {
+    const on = rules.filter((r) => r.enabled);
+    if (viatic) { const r = on.find((x) => x.kind === 'viatic'); if (r) return { entityId: r.entityId, via: 'viatic', rule: r }; }
+    if (cardLast4) { const r = on.find((x) => x.kind === 'card' && x.cardLast4 === cardLast4); if (r) return { entityId: r.entityId, via: 'card', rule: r }; }
+    if (category) { const r = on.find((x) => x.kind === 'category' && x.category === category); if (r) return { entityId: r.entityId, via: 'category', rule: r }; }
+    return defaultEntityId ? { entityId: defaultEntityId, via: 'default', rule: null } : null;
+}
+// El aviso que toca a un gasto (uno solo por gasto, salvo «posible duplicado», que se calcula aparte). null = ninguno.
+function alertKind(status, deadline, purchasedOn, today) {
+    if (status === 'problem') return 'problem';
+    if (status !== 'to_request' && status !== 'requested') return null;
+    if (deadline && !isNoLimit(deadline)) {
+        const d = daysBetween(today, deadline);
+        if (d < 0) return 'overdue';
+        if (d === 0) return 'due0';
+        if (d === 1) return 'due1';
+        if (d <= 3) return 'due3';
+    }
+    if (status === 'to_request' && daysBetween(purchasedOn, today) >= REMIND_AFTER_DAYS) return 'to_request';
+    return null;
+}
+// Preferencias de los avisos: cuáles apagar, las horas tranquilas (hora local de la persona) y la razón social predeterminada. → { fields } o { code }
+function readPrefs(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    if (b.muted !== undefined) {
+        if (!Array.isArray(b.muted) || b.muted.length > ALERT_KINDS.length || b.muted.some((k) => typeof k !== 'string' || !ALERT_KINDS.includes(k))) return { code: 'MUTED' };
+        out.muted = Array.from(new Set(b.muted));
+    }
+    if (b.quietOn !== undefined) { if (typeof b.quietOn !== 'boolean') return { code: 'QUIET' }; out.quietOn = b.quietOn; }
+    for (const key of ['quietFrom', 'quietTo']) if (b[key] !== undefined) { const n = b[key]; if (typeof n !== 'number' || !Number.isInteger(n) || n < 0 || n > 23) return { code: 'QUIET' }; out[key] = n; }
+    if (out.quietFrom !== undefined && out.quietTo !== undefined && out.quietFrom === out.quietTo) return { code: 'QUIET' };
+    if (b.defaultEntityId !== undefined) {
+        if (b.defaultEntityId === null) out.defaultEntityId = null;
+        else { const id = Number(b.defaultEntityId); if (!Number.isInteger(id) || id < 1 || id > 1e12) return { code: 'ENTITY' }; out.defaultEntityId = id; }
+    }
+    return { fields: out };
+}
+// ¿Esta hora local (0-23) cae dentro de las horas tranquilas? (de «desde» hasta «hasta», puede cruzar la medianoche)
+const inQuietHours = (prefs, hour) => !!prefs.quietOn && (prefs.quietFrom < prefs.quietTo ? hour >= prefs.quietFrom && hour < prefs.quietTo : hour >= prefs.quietFrom || hour < prefs.quietTo);
 
 // ---------------------------------------------------------------------------
 // LECTOR SEGURO DE XML. No es un lector general: solo sirve para leer una factura. Rechaza todo lo que pueda dar problemas (DTD, entidades, procesamiento raro), no abre archivos ni la red, y corta por tamaño, profundidad y número de elementos.
@@ -345,7 +478,7 @@ function buildCsv(expenses, entitiesById, lang, today) {
     for (const e of expenses) {
         const ent = entitiesById[e.entityId] || { name: '', rfc: '' };
         const st = effectiveStatus(e.status, e.deadlineOn, today);
-        lines.push([e.purchasedOn, e.merchant, e.folio, ent.name, ent.rfc, ef.centsText(e.amountCents), w[e.category] || e.category, w[e.payMethod] || w.other || e.payMethod, w[st] || st, e.deadlineOn, (e.requestedAt || '').slice(0, 10), (e.invoicedAt || '').slice(0, 10), e.uuid, e.note].map(ef.csvCell).join(','));
+        lines.push([e.purchasedOn, e.merchant, e.folio, ent.name, ent.rfc, ef.centsText(e.amountCents), w[e.category] || e.category, w[e.payMethod] || w.other || e.payMethod, w[st] || st, isNoLimit(e.deadlineOn) ? '' : e.deadlineOn, (e.requestedAt || '').slice(0, 10), (e.invoicedAt || '').slice(0, 10), e.uuid, e.note].map(ef.csvCell).join(','));
     }
     return `\uFEFF${lines.join('\r\n')}\r\n`;
 }
@@ -388,6 +521,8 @@ function buildZip(files, nowMs = Date.now()) {
 module.exports = {
     MAX_ENTITIES_DEFAULT, MAX_ENTITIES_CEIL, MAX_MONTH_DEFAULT, MAX_MONTH_CEIL, MAX_EXPENSES_TOTAL, STORAGE_MAX_BYTES, XML_MAX_BYTES, PDF_MAX_BYTES, PDF_B64_MAX, NAME_MAX, ALIAS_MAX, EMAIL_MAX, MERCHANT_MAX, FOLIO_MAX, NOTE_MAX, YEARS_BACK,
     DEADLINE_MAX_DAYS, PAGE_SIZE_MAX, REGIMES, REGIMES_PERSON, REGIMES_COMPANY, USES, DEFAULT_USE, CATEGORIES, PAY_METHODS, STATUSES, FILTERS, ACTIONS, NS_CFDI4,
+    MAX_RULES_DEFAULT, MAX_RULES_CEIL, CARD_ALIAS_MAX, REMIND_AFTER_DAYS, NO_LIMIT_DATE, SORTS, RULE_KINDS, RULE_VIA, WINDOW_SCOPES, WINDOW_MODES, ALERT_KINDS, ALERT_RANK, CARD_PAY,
+    isNoLimit, readCardLast4, cardOf, readRule, readWindow, windowDeadline, pickWindow, pickRule, alertKind, readPrefs, inQuietHours,
     oneLine, chars, endOfMonth, daysBetween, todayIn, readTz, purchaseInRange, effectiveStatus, daysLeft, merchantKey, folioKey, parseRfc, regimesFor, readEntity, readExpense, deadlineOk,
     parseXml, readCfdi, checkCfdi, checkPdf, xmlFromText, readPdf, buildCsv, buildZip, crc32, zipName,
 };

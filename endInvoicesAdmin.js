@@ -27,7 +27,7 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
     const noLeaf = (res) => res.status(403).json({ code: 'FORBIDDEN', message: MESSAGES.FORBIDDEN });
     const fail = (res, code, status = 400) => res.status(status).json({ code, message: MESSAGES[code] || 'No se pudo completar.' });
     const noStore = (res) => res.set('Cache-Control', 'no-store');
-    const limitsBody = () => ({ ...inv.getLimits(), maxEntitiesCeil: iv.MAX_ENTITIES_CEIL, maxPerMonthCeil: iv.MAX_MONTH_CEIL, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES, storageMax: iv.STORAGE_MAX_BYTES });
+    const limitsBody = () => ({ ...inv.getLimits(), maxEntitiesCeil: iv.MAX_ENTITIES_CEIL, maxPerMonthCeil: iv.MAX_MONTH_CEIL, maxRulesCeil: iv.MAX_RULES_CEIL, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES, storageMax: iv.STORAGE_MAX_BYTES });
     const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months }; };
 
     app.get('/api/admin/invoices', requireAuth, requireAdmin, (req, res) => {
@@ -56,11 +56,13 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
         const isInt = (v, max) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
         if (body.maxEntities !== undefined) { if (!isInt(body.maxEntities, iv.MAX_ENTITIES_CEIL)) return fail(res, 'LIMITS'); next.maxEntities = body.maxEntities; }
         if (body.maxPerMonth !== undefined) { if (!isInt(body.maxPerMonth, iv.MAX_MONTH_CEIL)) return fail(res, 'LIMITS'); next.maxPerMonth = body.maxPerMonth; }
+        if (body.maxRules !== undefined) { if (!isInt(body.maxRules, iv.MAX_RULES_CEIL)) return fail(res, 'LIMITS'); next.maxRules = body.maxRules; } // pieza 2: reglas de razón social y, por aparte, plazos por persona (se agrega al FINAL: el orden de lo ya guardado no cambia)
         if (!Object.keys(next).length) return fail(res, 'NOTHING');
         const before = inv.getLimits();
         const after = inv.setLimits(next);
         if (before.maxEntities !== after.maxEntities) logSaasChange(req, TABLE_KEY, 'mi-inv-limits', 'Facturas para personas', 'main.invFieldMaxEntities', String(before.maxEntities), String(after.maxEntities), 'update');
         if (before.maxPerMonth !== after.maxPerMonth) logSaasChange(req, TABLE_KEY, 'mi-inv-limits', 'Facturas para personas', 'main.invFieldMaxMonth', String(before.maxPerMonth), String(after.maxPerMonth), 'update');
+        if (before.maxRules !== after.maxRules) logSaasChange(req, TABLE_KEY, 'mi-inv-limits', 'Facturas para personas', 'main.invFieldMaxRules', String(before.maxRules), String(after.maxRules), 'update');
         noStore(res);
         res.json({ limits: limitsBody() });
     });

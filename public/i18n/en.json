@@ -776,6 +776,8 @@
     "saasAdvanceAbbr2": "Advance"
   },
   "admin": {
+    "invF_rules": "Limit of tax-profile rules and, separately, of deadline rules per person (1 to {max})",
+    "invLimitsNowRules": "{rules} rules and {rules} deadline rules per person",
     "clientsTitle": "New Clients",
     "clientsSubtitle": "Manage the companies using this SGN instance.",
     "addClientSubtitle": "Register a new company as an SGN client.",
@@ -2733,6 +2735,7 @@
     "saasSupportDepartments": "Departments they handle"
   },
   "main": {
+    "invFieldMaxRules": "Limit of rules and deadline rules per person",
     "welcome": "Welcome",
     "messages": "Connect",
     "notifications": "Notifications",

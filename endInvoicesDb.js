@@ -15,6 +15,7 @@ const iv = require('./endInvoices');
 const SWITCH_KEY = 'mi_inv_enabled';
 const MAX_ENTITIES_KEY = 'mi_inv_max_entities';
 const MAX_MONTH_KEY = 'mi_inv_max_month';
+const MAX_RULES_KEY = 'mi_inv_max_rules';
 
 module.exports = function createEndInvoicesDb(db, { endPersons }) {
     db.exec(`
@@ -89,6 +90,11 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
         );
         CREATE INDEX IF NOT EXISTS idx_ec_inv_events_expense ON ec_inv_events(expense_id, id);
     `);
+    // PIEZA 2: tres datos más por gasto (solo sirven para que las reglas elijan la razón social): si es viático, los ÚLTIMOS 4 dígitos de la tarjeta (jamás el número) y qué regla eligió la razón social. Bases ya creadas: se agregan sin tocar lo que había.
+    const addColumn = (table, column, ddl) => { if (!db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl}`); };
+    addColumn('ec_inv_expenses', 'viatic', 'INTEGER NOT NULL DEFAULT 0');
+    addColumn('ec_inv_expenses', 'card_last4', "TEXT NOT NULL DEFAULT ''");
+    addColumn('ec_inv_expenses', 'rule_via', "TEXT NOT NULL DEFAULT ''");
 
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const pid = (personId) => Number(personId) || 0;
@@ -102,11 +108,13 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
     const getLimits = () => ({
         maxEntities: clampInt(readSetting(MAX_ENTITIES_KEY), 1, iv.MAX_ENTITIES_CEIL, iv.MAX_ENTITIES_DEFAULT),
         maxPerMonth: clampInt(readSetting(MAX_MONTH_KEY), 1, iv.MAX_MONTH_CEIL, iv.MAX_MONTH_DEFAULT),
+        maxRules: clampInt(readSetting(MAX_RULES_KEY), 1, iv.MAX_RULES_CEIL, iv.MAX_RULES_DEFAULT), // pieza 2: reglas de razón social y, por aparte, plazos, por persona
     });
-    function setLimits({ maxEntities, maxPerMonth }) {
+    function setLimits({ maxEntities, maxPerMonth, maxRules }) {
         const cur = getLimits();
         if (maxEntities !== undefined) writeSetting(MAX_ENTITIES_KEY, clampInt(maxEntities, 1, iv.MAX_ENTITIES_CEIL, cur.maxEntities));
         if (maxPerMonth !== undefined) writeSetting(MAX_MONTH_KEY, clampInt(maxPerMonth, 1, iv.MAX_MONTH_CEIL, cur.maxPerMonth));
+        if (maxRules !== undefined) writeSetting(MAX_RULES_KEY, clampInt(maxRules, 1, iv.MAX_RULES_CEIL, cur.maxRules));
         return getLimits();
     }
 
@@ -120,6 +128,8 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
     const todayOf = (personId, nowMs = Date.now()) => iv.todayIn(getTz(personId), nowMs);
 
     // ---- razones sociales ----
+    // (las reglas y los plazos de la pieza 2 viven en endInvoicesRulesDb.js; `extras` se arma más abajo, antes de devolver, y estas funciones solo lo usan al ejecutarse)
+    let extras = null;
     const mapEntity = (r) => (r ? {
         expenseCount: r.expense_count || 0, id: r.id, rfc: r.rfc, kind: r.kind, name: r.name, zip: r.zip, regime: r.regime, cfdiUse: r.cfdi_use, alias: r.alias, email: r.email, archived: !!r.archived_at, archivedAt: r.archived_at || '', createdAt: r.created_at, updatedAt: r.updated_at || '',
     } : null);
@@ -147,13 +157,16 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
         if (!cur) return { error: 'NOT_FOUND' };
         if (!archived && cur.archived && countActiveEntities(personId) >= getLimits().maxEntities) return { error: 'TOO_MANY_ENTITIES' };
         db.prepare('UPDATE ec_inv_entities SET archived_at = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(archived ? (cur.archivedAt || nowIso()) : null, nowIso(), pid(personId), cur.id);
-        return { entity: getEntity(personId, cur.id) };
+        // pieza 2: una razón social archivada no deja reglas colgadas (se quitan y se avisa cuántas) ni queda como la predeterminada
+        const dropped = archived ? extras.dropForEntity(personId, cur.id) : { rules: 0, wasDefault: false };
+        return { entity: getEntity(personId, cur.id), rulesRemoved: dropped.rules, wasDefault: dropped.wasDefault };
     }
     // Una razón social sin gastos se borra; con gastos NO (se archiva): sus facturas siguen necesitando sus datos
     function deleteEntity(personId, id) {
         const cur = getEntity(personId, id);
         if (!cur) return { error: 'NOT_FOUND' };
         if (entityExpenseCount(personId, cur.id)) return { error: 'HAS_EXPENSES' };
+        extras.dropForEntity(personId, cur.id);
         db.prepare('DELETE FROM ec_inv_entities WHERE person_id = ? AND id = ?').run(pid(personId), cur.id);
         return { ok: true, before: cur };
     }
@@ -162,7 +175,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
     const mapExpense = (r) => (r ? {
         id: r.id, uid: r.uid, entityId: r.entity_id, merchant: r.merchant, folio: r.folio, amountCents: r.amount_cents, category: r.category, payMethod: r.pay_method, purchasedOn: r.purchased_on, deadlineOn: r.deadline_on,
         status: r.status, problems: r.problem ? r.problem.split(',') : [], note: r.note, uuid: r.uuid, cfdi: r.cfdi_json ? safeJson(r.cfdi_json) : null, requestedAt: r.requested_at || '', invoicedAt: r.invoiced_at || '',
-        hasXml: !!r.has_xml, hasPdf: !!r.has_pdf, createdAt: r.created_at, updatedAt: r.updated_at || '',
+        hasXml: !!r.has_xml, hasPdf: !!r.has_pdf, createdAt: r.created_at, updatedAt: r.updated_at || '', viatic: !!r.viatic, cardLast4: r.card_last4 || '', ruleVia: r.rule_via || '',
     } : null);
     function safeJson(text) { try { return JSON.parse(text); } catch { return null; } }
     const SELECT_EXPENSE = `SELECT e.*, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'xml') AS has_xml, (SELECT COUNT(*) FROM ec_inv_files f WHERE f.expense_id = e.id AND f.kind = 'pdf') AS has_pdf FROM ec_inv_expenses e`;
@@ -191,11 +204,16 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
             if (countCreatedThisMonth(personId, nowMs) >= getLimits().maxPerMonth) return { error: 'TOO_MANY_MONTH' };
             const dup = findDuplicate(personId, f.merchant, f.folio);
             if (dup) return { error: 'DUPLICATE', existing: dup };
-            const deadline = f.deadlineOn || iv.endOfMonth(f.purchasedOn);
-            if (!iv.deadlineOk(deadline, f.purchasedOn)) return { error: 'DEADLINE' };
-            const id = db.prepare(`INSERT INTO ec_inv_expenses (person_id, uid, entity_id, merchant, merchant_key, folio, folio_key, amount_cents, category, pay_method, purchased_on, deadline_on, note, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(pid(personId), f.uid, entity.id, f.merchant, iv.merchantKey(f.merchant), f.folio || '', iv.folioKey(f.folio), f.amountCents, f.category, f.payMethod, f.purchasedOn, deadline, f.note || '', nowIso()).lastInsertRowid;
-            addEvent(personId, id, 'created');
+            // fecha límite: la que la persona puso; si no, la de su plazo (comercio o categoría); si no hay plazo, el fin del mes de la compra (pieza 1). «Sin límite» es una fecha especial que nunca vence.
+            const deadline = f.deadlineOn || iv.windowDeadline(f.purchasedOn, extras.pickWindowFor(personId, f.merchant, f.category).window);
+            if (f.deadlineOn && !iv.deadlineOk(deadline, f.purchasedOn)) return { error: 'DEADLINE' };
+            // pieza 2: qué regla (viático, tarjeta, categoría o predeterminada) habría elegido esta razón social; solo se anota si la persona dejó la que la regla eligió
+            const card = iv.cardOf(f.payMethod, f.cardLast4);
+            const pick = extras.pickEntityFor(personId, { viatic: !!f.viatic, cardLast4: card, category: f.category });
+            const via = pick && pick.entityId === entity.id ? pick.via : '';
+            const id = db.prepare(`INSERT INTO ec_inv_expenses (person_id, uid, entity_id, merchant, merchant_key, folio, folio_key, amount_cents, category, pay_method, purchased_on, deadline_on, note, viatic, card_last4, rule_via, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(pid(personId), f.uid, entity.id, f.merchant, iv.merchantKey(f.merchant), f.folio || '', iv.folioKey(f.folio), f.amountCents, f.category, f.payMethod, f.purchasedOn, deadline, f.note || '', f.viatic ? 1 : 0, card, via, nowIso()).lastInsertRowid;
+            addEvent(personId, id, 'created', via);
             return { expense: getExpense(personId, id) };
         })();
     }
@@ -208,9 +226,11 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
                 entityId: f.entityId !== undefined ? f.entityId : cur.entityId, merchant: f.merchant !== undefined ? f.merchant : cur.merchant, folio: f.folio !== undefined ? f.folio : cur.folio,
                 amountCents: f.amountCents !== undefined ? f.amountCents : cur.amountCents, category: f.category !== undefined ? f.category : cur.category, payMethod: f.payMethod !== undefined ? f.payMethod : cur.payMethod,
                 purchasedOn: f.purchasedOn !== undefined ? f.purchasedOn : cur.purchasedOn, note: f.note !== undefined ? f.note : cur.note,
+                viatic: f.viatic !== undefined ? !!f.viatic : cur.viatic,
             };
+            next.cardLast4 = iv.cardOf(next.payMethod, f.cardLast4 !== undefined ? f.cardLast4 : cur.cardLast4); // los 4 dígitos solo van con tarjeta de débito o de crédito
             const changed = Object.keys(next).filter((k) => next[k] !== cur[k]);
-            if (cur.status === 'invoiced' && changed.some((k) => !['category', 'payMethod', 'note'].includes(k))) return { error: 'LOCKED_INVOICED' };
+            if (cur.status === 'invoiced' && changed.some((k) => !['category', 'payMethod', 'note', 'viatic', 'cardLast4'].includes(k))) return { error: 'LOCKED_INVOICED' };
             if (changed.includes('entityId')) {
                 if (cur.status === 'requested' || cur.status === 'invoiced') return { error: 'ENTITY_LOCKED' };
                 const entity = getEntity(personId, next.entityId);
@@ -221,13 +241,17 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
                 const dup = findDuplicate(personId, next.merchant, next.folio, cur.id);
                 if (dup) return { error: 'DUPLICATE', existing: dup };
             }
+            // la fecha límite: la que la persona puso; si no, y la que tenía era la de SU PLAZO (comercio, categoría o fin de mes), se vuelve a calcular cuando cambia la compra, el comercio o la categoría
             let deadline = cur.deadlineOn;
             if (f.deadlineOn) deadline = f.deadlineOn;
-            else if (changed.includes('purchasedOn') && cur.deadlineOn === iv.endOfMonth(cur.purchasedOn)) deadline = iv.endOfMonth(next.purchasedOn);
-            if (!iv.deadlineOk(deadline, next.purchasedOn)) return { error: 'DEADLINE' };
+            else if (['purchasedOn', 'merchant', 'category'].some((k) => changed.includes(k)) && cur.deadlineOn === iv.windowDeadline(cur.purchasedOn, extras.pickWindowFor(personId, cur.merchant, cur.category).window)) {
+                deadline = iv.windowDeadline(next.purchasedOn, extras.pickWindowFor(personId, next.merchant, next.category).window);
+            }
+            if (f.deadlineOn ? !iv.deadlineOk(deadline, next.purchasedOn) : (!iv.isNoLimit(deadline) && !iv.deadlineOk(deadline, next.purchasedOn))) return { error: 'DEADLINE' };
             if (deadline !== cur.deadlineOn) changed.push('deadlineOn');
-            db.prepare(`UPDATE ec_inv_expenses SET entity_id = ?, merchant = ?, merchant_key = ?, folio = ?, folio_key = ?, amount_cents = ?, category = ?, pay_method = ?, purchased_on = ?, deadline_on = ?, note = ?, updated_at = ?
-                WHERE person_id = ? AND id = ?`).run(next.entityId, next.merchant, iv.merchantKey(next.merchant), next.folio || '', iv.folioKey(next.folio), next.amountCents, next.category, next.payMethod, next.purchasedOn, deadline, next.note || '', nowIso(), pid(personId), cur.id);
+            const ruleVia = changed.includes('entityId') ? '' : cur.ruleVia; // si la persona cambió la razón social, ya no la eligió una regla
+            db.prepare(`UPDATE ec_inv_expenses SET entity_id = ?, merchant = ?, merchant_key = ?, folio = ?, folio_key = ?, amount_cents = ?, category = ?, pay_method = ?, purchased_on = ?, deadline_on = ?, note = ?, viatic = ?, card_last4 = ?, rule_via = ?, updated_at = ?
+                WHERE person_id = ? AND id = ?`).run(next.entityId, next.merchant, iv.merchantKey(next.merchant), next.folio || '', iv.folioKey(next.folio), next.amountCents, next.category, next.payMethod, next.purchasedOn, deadline, next.note || '', next.viatic ? 1 : 0, next.cardLast4, ruleVia, nowIso(), pid(personId), cur.id);
             if (changed.length) addEvent(personId, cur.id, 'edited', changed.join(','));
             return { expense: getExpense(personId, cur.id), changed };
         })();
@@ -238,6 +262,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
             if (!cur) return { error: 'NOT_FOUND' };
             db.prepare('DELETE FROM ec_inv_files WHERE expense_id = ? AND person_id = ?').run(cur.id, pid(personId));
             db.prepare('DELETE FROM ec_inv_events WHERE expense_id = ? AND person_id = ?').run(cur.id, pid(personId));
+            db.prepare('DELETE FROM ec_inv_alerts WHERE expense_id = ? AND person_id = ?').run(cur.id, pid(personId));
             db.prepare('DELETE FROM ec_inv_expenses WHERE id = ? AND person_id = ?').run(cur.id, pid(personId));
             return { ok: true };
         })();
@@ -324,7 +349,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
 
     // ---- lista y resumen ----
     const OPEN = "e.status IN ('to_request', 'requested')";
-    function listExpenses(personId, { filter = 'all', month = '', entityId = 0, limit = 50, offset = 0, today }) {
+    function listExpenses(personId, { filter = 'all', month = '', entityId = 0, limit = 50, offset = 0, today, sort = 'recent' }) {
         const lim = Math.min(iv.PAGE_SIZE_MAX, Math.max(1, Number(limit) || 50)); const off = Math.max(0, Math.min(1000000, Number(offset) || 0));
         const where = ['e.person_id = ?']; const args = [pid(personId)];
         if (filter === 'open') { where.push(`${OPEN} AND e.deadline_on >= ?`); args.push(today); }
@@ -334,7 +359,9 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
         if (Number(entityId) > 0) { where.push('e.entity_id = ?'); args.push(Number(entityId)); }
         const sql = where.join(' AND ');
         const total = db.prepare(`SELECT COUNT(*) AS n FROM ec_inv_expenses e WHERE ${sql}`).get(...args).n;
-        const order = filter === 'open' || filter === 'overdue' ? 'e.deadline_on, e.id' : 'e.purchased_on DESC, e.id DESC';
+        // «por vencer» (pieza 2): lo que sigue por pedir va primero, el que vence antes arriba (los «sin límite» al final de lo abierto); lo demás, del más reciente al más viejo
+        const order = filter === 'open' || filter === 'overdue' ? 'e.deadline_on, e.id'
+            : sort === 'due' ? "CASE WHEN e.status IN ('to_request', 'requested') THEN 0 ELSE 1 END, CASE WHEN e.status IN ('to_request', 'requested') THEN e.deadline_on ELSE '' END, e.purchased_on DESC, e.id DESC" : 'e.purchased_on DESC, e.id DESC';
         const rows = db.prepare(`${SELECT_EXPENSE} WHERE ${sql} ORDER BY ${order} LIMIT ? OFFSET ?`).all(...args, lim, off).map(mapExpense);
         return { expenses: rows, total, limit: lim, offset: off };
     }
@@ -385,6 +412,7 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
 
     // ---- borrar TODO lo de Facturas de una persona (archivos, bitácora, gastos, razones sociales y su estado) ----
     const deleteAll = db.transaction((personId) => {
+        extras.deleteAllExtras(personId); // pieza 2: avisos, reglas, plazos, preferencias e historial (las reglas apuntan a las razones sociales, así que van antes)
         db.prepare('DELETE FROM ec_inv_files WHERE person_id = ?').run(pid(personId));
         db.prepare('DELETE FROM ec_inv_events WHERE person_id = ?').run(pid(personId));
         db.prepare('DELETE FROM ec_inv_expenses WHERE person_id = ?').run(pid(personId));
@@ -395,8 +423,12 @@ module.exports = function createEndInvoicesDb(db, { endPersons }) {
     // «Borrar mi cuenta» (pieza 1 de Mi cartera) también borra Facturas: se engancha a la transacción de endPersons
     if (endPersons && typeof endPersons.onDeletePerson === 'function') endPersons.onDeletePerson(deleteAll);
 
+    // PIEZA 2 (reglas, plazos y avisos): sus tablas y consultas viven en endInvoicesRulesDb.js
+    extras = require('./endInvoicesRulesDb')(db, { getEntity, getTz, getLimits, todayOf, nowIso, pid });
+
     return {
         isEnabled, setEnabled, getLimits, setLimits, getTz, setTz, todayOf, getEntity, listEntities, countActiveEntities, createEntity, updateEntity, setEntityArchived, deleteEntity, getExpense, findByUid, createExpense, updateExpense, deleteExpense, act,
         listEvents, attachInvoice, setPdf, removePdf, removeInvoice, getFile, storageUsed, listExpenses, summary, dataCounts, allExpenses, allFiles, aggregate, deleteAll,
+        ...extras,
     };
 };

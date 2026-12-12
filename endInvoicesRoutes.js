@@ -24,7 +24,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     const personId = (req) => req.mi.person.id;
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
     const todayFor = (req) => inv.todayOf(personId(req));
-    const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED']);
+    const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED', 'RULE_EXISTS', 'TOO_MANY_RULES']);
     const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400, out.existing ? { existing: { id: out.existing.id, merchant: out.existing.merchant, folio: out.existing.folio, purchasedOn: out.existing.purchasedOn } } : {});
 
     // Puerta de cada ruta: interruptor global apagado => 403 INV_OFF
@@ -34,18 +34,23 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     const midWrite = [...read, writeLimiter, gate];
 
     // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y si hay datos guardados (con datos, «Yo» enseña «Mis datos de Facturas» aunque el servicio esté apagado)
-    const meSummary = (person) => { const n = inv.dataCounts(person.id); return { visible: inv.isEnabled(), hasData: n.total > 0, dataCount: n.total }; };
+    // pieza 2: además, cuántos avisos sin ver tiene (el número de la ficha; 0 en horas tranquilas). Solo se calcula con el servicio abierto y con datos guardados.
+    const meSummary = (person) => { const n = inv.dataCounts(person.id); const on = inv.isEnabled(); return { visible: on, hasData: n.total > 0, dataCount: n.total, alerts: on && n.total > 0 ? inv.alertBadge(person.id) : 0 }; };
 
-    const entityBody = (e) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, createdAt: e.createdAt });
-    const expenseBody = (e, today) => ({
-        id: e.id, uid: e.uid, entityId: e.entityId, merchant: e.merchant, folio: e.folio, amountCents: e.amountCents, category: e.category, payMethod: e.payMethod, purchasedOn: e.purchasedOn, deadlineOn: e.deadlineOn,
-        status: e.status, state: iv.effectiveStatus(e.status, e.deadlineOn, today), daysLeft: e.status === 'to_request' || e.status === 'requested' ? iv.daysLeft(e.deadlineOn, today) : null,
-        problems: e.problems, note: e.note, uuid: e.uuid, issuerName: e.cfdi ? e.cfdi.issuerName : '', hasXml: e.hasXml, hasPdf: e.hasPdf, requestedAt: e.requestedAt, invoicedAt: e.invoicedAt, createdAt: e.createdAt,
-    });
+    const entityBody = (e, ruleCounts) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, ruleCount: (ruleCounts && ruleCounts[e.id]) || 0, createdAt: e.createdAt });
+    const expenseBody = (e, today) => {
+        const noLimit = iv.isNoLimit(e.deadlineOn); const open = e.status === 'to_request' || e.status === 'requested';
+        return {
+            id: e.id, uid: e.uid, entityId: e.entityId, merchant: e.merchant, folio: e.folio, amountCents: e.amountCents, category: e.category, payMethod: e.payMethod, purchasedOn: e.purchasedOn, deadlineOn: noLimit ? '' : e.deadlineOn, noLimit,
+            status: e.status, state: iv.effectiveStatus(e.status, e.deadlineOn, today), daysLeft: open && !noLimit ? iv.daysLeft(e.deadlineOn, today) : null,
+            problems: e.problems, note: e.note, uuid: e.uuid, issuerName: e.cfdi ? e.cfdi.issuerName : '', hasXml: e.hasXml, hasPdf: e.hasPdf, requestedAt: e.requestedAt, invoicedAt: e.invoicedAt, createdAt: e.createdAt,
+            viatic: e.viatic, cardLast4: e.cardLast4, ruleVia: e.ruleVia,
+        };
+    };
     const limitsBody = (personIdValue) => {
         const lim = inv.getLimits();
         return {
-            maxEntities: lim.maxEntities, maxPerMonth: lim.maxPerMonth, entities: inv.countActiveEntities(personIdValue), storageUsed: inv.storageUsed(personIdValue), storageMax: iv.STORAGE_MAX_BYTES, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES,
+            maxEntities: lim.maxEntities, maxPerMonth: lim.maxPerMonth, maxRules: lim.maxRules, cardAlias: iv.CARD_ALIAS_MAX, entities: inv.countActiveEntities(personIdValue), storageUsed: inv.storageUsed(personIdValue), storageMax: iv.STORAGE_MAX_BYTES, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES,
             name: iv.NAME_MAX, alias: iv.ALIAS_MAX, email: iv.EMAIL_MAX, merchant: iv.MERCHANT_MAX, folio: iv.FOLIO_MAX, note: iv.NOTE_MAX, expensesTotal: iv.MAX_EXPENSES_TOTAL,
         };
     };
@@ -67,7 +72,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     });
 
     // ---- razones sociales ----
-    app.get('/api/public/mi/inv/entities', ...mid, (req, res) => res.json({ entities: inv.listEntities(personId(req), { archived: true }).map(entityBody), maxEntities: inv.getLimits().maxEntities, active: inv.countActiveEntities(personId(req)) }));
+    app.get('/api/public/mi/inv/entities', ...mid, (req, res) => { const counts = inv.ruleCountByEntity(personId(req)); res.json({ entities: inv.listEntities(personId(req), { archived: true }).map((e) => entityBody(e, counts)), maxEntities: inv.getLimits().maxEntities, active: inv.countActiveEntities(personId(req)), defaultEntityId: inv.activeDefault(personId(req)) }); });
     app.post('/api/public/mi/inv/entities', ...midWrite, (req, res) => {
         const parsed = iv.readEntity(req.body);
         if (parsed.code) return bad(res, parsed.code);
@@ -90,7 +95,7 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         if (typeof archived !== 'boolean') return bad(res, 'ARCHIVED');
         const out = inv.setEntityArchived(personId(req), idOf(req.params.id), archived);
         if (out.error) return fail(res, out);
-        res.json({ entity: entityBody(out.entity) });
+        res.json({ entity: entityBody(out.entity), rulesRemoved: out.rulesRemoved || 0, wasDefault: !!out.wasDefault }); // pieza 2: al archivar se quitan sus reglas (y la predeterminada); aquí se dice cuántas
     });
     app.delete('/api/public/mi/inv/entities/:id', ...midWrite, (req, res) => {
         const out = inv.deleteEntity(personId(req), idOf(req.params.id));
@@ -106,8 +111,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     app.get('/api/public/mi/inv/expenses', ...mid, (req, res) => {
         const today = todayFor(req);
         const filter = iv.FILTERS.includes(req.query.filter) ? req.query.filter : 'all';
-        const out = inv.listExpenses(personId(req), { filter, month: asText(req.query.month), entityId: idOf(req.query.entity), limit: req.query.limit, offset: req.query.offset, today });
-        res.json({ filter, expenses: out.expenses.map((e) => expenseBody(e, today)), total: out.total, limit: out.limit, offset: out.offset });
+        const sort = iv.SORTS.includes(req.query.sort) ? req.query.sort : 'recent'; // «por vencer» (sort=due) o «más recientes»
+        const out = inv.listExpenses(personId(req), { filter, month: asText(req.query.month), entityId: idOf(req.query.entity), limit: req.query.limit, offset: req.query.offset, today, sort });
+        res.json({ filter, sort, expenses: out.expenses.map((e) => expenseBody(e, today)), total: out.total, limit: out.limit, offset: out.offset });
     });
     app.get('/api/public/mi/inv/expenses/:id', ...mid, (req, res) => {
         const e = inv.getExpense(personId(req), idOf(req.params.id));
@@ -115,7 +121,16 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         res.json({ expense: expenseBody(e, todayFor(req)), events: inv.listEvents(personId(req), e.id) });
     });
     app.post('/api/public/mi/inv/expenses', ...midWrite, (req, res) => {
-        const parsed = iv.readExpense(req.body, { today: todayFor(req) });
+        let body = req.body;
+        // pieza 2: sin razón social en el cuerpo, la eligen las reglas (viático > tarjeta > categoría > predeterminada); si ninguna aplica, el mismo error de siempre (ENTITY: elige una razón social)
+        if (body && typeof body === 'object' && (body.entityId === undefined || body.entityId === null)) {
+            const card = iv.readCardLast4(body.cardLast4);
+            if (card.code) return bad(res, card.code);
+            const pick = inv.pickEntityFor(personId(req), { viatic: body.viatic === true, cardLast4: iv.cardOf(body.payMethod, card.value), category: typeof body.category === 'string' ? body.category : '' });
+            if (!pick) return bad(res, 'ENTITY');
+            body = { ...body, entityId: pick.entityId };
+        }
+        const parsed = iv.readExpense(body, { today: todayFor(req) });
         if (parsed.code) return bad(res, parsed.code);
         const made = inv.createExpense(personId(req), parsed.fields);
         if (made.error) return fail(res, made);
@@ -232,6 +247,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
         inv.deleteAll(person.id);
         res.json({ ok: true });
     });
+
+    // ---- pieza 2: reglas, plazos, avisos y preferencias (endInvoicesRulesRoutes.js) ----
+    require('./endInvoicesRulesRoutes')(app, { iv, inv, mid, midWrite, bad, fail, idOf, personId, todayFor });
 
     return { meSummary };
 };
