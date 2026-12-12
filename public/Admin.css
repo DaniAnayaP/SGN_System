@@ -14155,3 +14155,127 @@ body.dark-mode .lg-warn{ color: #f0a496; }
     .lg-actions .btn{ flex: 1 1 100%; min-height: 2.75rem; }
     .lg-textarea{ min-height: 12rem; }
 }
+/* Árbol de casillas (Puesto de Trabajo y AppRoles) › «En Web» y «En App» como círculos (platformStyle 'markers', Daniel 2026-12-12): el mismo estilo de
+   selección de Otorgar Accesos y del Árbol Maestro. Es solo DIBUJO: la casilla Web y la casilla App de cada fila siguen siendo las mismas casillas, con los mismos
+   manejadores (qué se marca, qué se bloquea y qué se guarda no cambia). ✓ / celular = prendido, ⊕ / celular punteado = apagado, «−» = a medias, candado = bloqueado.
+   Cada fila queda: [flecha] nombre … [círculo Web] [círculo App]; las dos columnas miden 4.6rem, igual que el encabezado .perm-tree-circ-header. */
+.perm-tree-circles{
+    --pt-ic-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+    --pt-ic-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6v12M6 12h12'/%3E%3C/svg%3E");
+    --pt-ic-minus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12h12'/%3E%3C/svg%3E");
+    --pt-ic-phone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='7' y='2.5' width='10' height='19' rx='2.2'/%3E%3Cpath d='M11 18.5h2'/%3E%3C/svg%3E");
+    --pt-ic-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='5' y='11' width='14' height='9' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E");
+    --pt-col: 4.6rem;
+}
+/* El nombre se lleva lo que sobra; las casillas pasan al final en su propio orden (el texto y sus marcas siguen juntos) */
+.perm-tree-circles .perm-tree-row > .perm-tree-check{ display: contents; }
+.perm-tree-circles .perm-tree-row > *{ order: 1; }
+.perm-tree-circles .perm-tree-row > .perm-tree-toggle,
+.perm-tree-circles .perm-tree-row > .perm-tree-toggle-spacer{ order: 0; }
+.perm-tree-circles .perm-tree-row > .perm-tree-check > :not(input){ order: 1; min-width: 0; }
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]{ order: 5; margin-left: auto; margin-right: calc((var(--pt-col) - 1.45rem) / 2); }
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle{ order: 6; width: var(--pt-col); justify-content: center; padding: 0; gap: 0; }
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle i{ display: none; }
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle:has(input:disabled){ opacity: 1; }
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle-hole{ order: 6; width: var(--pt-col); flex-shrink: 0; }
+/* Con círculos, los botones de copiar Web → App de cada fila ya no hacen falta (el círculo del nivel prende todo lo de abajo); siguen los de «Igualar» de toda la ventana */
+.perm-tree-circles .perm-tree-row > .perm-tree-app-equalize-btn{ display: none; }
+/* El círculo: la misma casilla, sin su dibujo del navegador */
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"],
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]{
+    -webkit-appearance: none;
+    appearance: none;
+    box-sizing: border-box;
+    position: relative;
+    flex-shrink: 0;
+    width: 1.45rem;
+    height: 1.45rem;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px dashed color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+    background-color: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: transform .12s ease, box-shadow .12s ease;
+}
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]{ margin: 0; }
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]::after,
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]::after{
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 0.82rem;
+    height: 0.82rem;
+    background-color: currentColor;
+    -webkit-mask: var(--pt-ic-plus) center / contain no-repeat;
+    mask: var(--pt-ic-plus) center / contain no-repeat;
+}
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]::after{
+    -webkit-mask-image: var(--pt-ic-phone);
+    mask-image: var(--pt-ic-phone);
+}
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]:hover:not(:disabled),
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]:hover:not(:disabled){ transform: scale(1.12); }
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]:focus-visible,
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]:focus-visible{ outline: 2px solid var(--color-accent); outline-offset: 2px; }
+/* prendido */
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]:checked,
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]:checked{
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+    background-color: color-mix(in srgb, var(--color-accent) 28%, transparent);
+    color: var(--color-accent);
+}
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]:checked::after{
+    -webkit-mask-image: var(--pt-ic-check);
+    mask-image: var(--pt-ic-check);
+}
+/* a medias: un toque prende todo y el siguiente lo apaga (lo que ya hacía la casilla) */
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]:indeterminate,
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]:indeterminate{
+    border-style: solid;
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--color-text-secondary) 20%, transparent);
+    color: var(--color-text-secondary);
+}
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]:indeterminate::after,
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]:indeterminate::after{
+    -webkit-mask-image: var(--pt-ic-minus);
+    mask-image: var(--pt-ic-minus);
+}
+/* bloqueado: apagado y sin poder tocarse (fuera del contrato, Estatus que no ves, App sin Web) */
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]:disabled:not(:checked):not(:indeterminate),
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]:disabled:not(:checked):not(:indeterminate){
+    border-style: solid;
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--color-text-secondary) 10%, transparent);
+    color: var(--color-text-secondary);
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]:disabled:not(:checked):not(:indeterminate)::after,
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]:disabled:not(:checked):not(:indeterminate)::after{
+    -webkit-mask-image: var(--pt-ic-lock);
+    mask-image: var(--pt-ic-lock);
+}
+/* prendido pero que no se puede quitar (el mínimo de un acceso que se opera) */
+.perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]:disabled:checked,
+.perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]:disabled:checked{ opacity: 0.6; cursor: not-allowed; }
+/* el texto de una fila con candado se atenúa como siempre (la fila ya lo hace); la etiqueta ya no tiene caja propia */
+.perm-tree-circles .perm-tree-row > .perm-tree-check > span{ cursor: pointer; }
+/* Encabezado «En Web» / «En App»: el mismo ancho que las columnas de cada fila */
+.perm-tree-circ-header{ justify-content: flex-end; gap: 0; }
+.perm-tree-circ-header .perm-tree-circ-head-col{ width: var(--pt-col, 4.6rem); justify-content: center; text-align: center; }
+@media (max-width: 560px){
+    .perm-tree-circles{ --pt-col: 3.4rem; }
+    .perm-tree-circ-header .perm-tree-circ-head-col{ width: 3.4rem; }
+}
+@media (pointer: coarse){
+    .perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"]::before,
+    .perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]::before{ content: ''; position: absolute; inset: -0.55rem -0.8rem; }
+}
+@media (prefers-reduced-motion: reduce){
+    .perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"],
+    .perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]{ transition: none; }
+}

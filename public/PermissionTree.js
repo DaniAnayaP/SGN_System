@@ -640,6 +640,12 @@
         // cluttering a client who never contracted one.
         let appColumnEnabled = false;
         const treeRoot = container;
+        // platformStyle 'markers' en el árbol de casillas de siempre (Puesto de Trabajo y AppRoles, o sea ni statusMode ni grantMode): la casilla Web y la
+        // casilla App de cada fila se DIBUJAN como círculos (✓ / ⊕ / − / candado; celular lleno / punteado / − / candado), en dos columnas «En Web» / «En App».
+        // Es solo dibujo (CSS, clase perm-tree-circles): siguen siendo las mismas casillas con los mismos manejadores, así que qué se marca, qué se bloquea
+        // (límites, Relación de Accesos, App necesita Web) y qué se guarda no cambia. Sin la opción, todo se ve como siempre.
+        const checkCircleStyle = platformStyle === 'markers' && !statusMode && !grantMode && !readOnly;
+        if (checkCircleStyle) treeRoot.classList.add('perm-tree-circles');
         // Estatus ladder (see applyStatusAbbreviations) only cares about
         // the tree's own width, which a plain re-render never re-checks --
         // window resize is the one thing that can change it without also
@@ -826,9 +832,10 @@
             const label = document.createElement('label');
             label.className = 'perm-tree-app-toggle';
             label.title = t('main.appVisionColumn');
-            label.setAttribute('data-help-key', 'masterTreeAppVision');
+            label.setAttribute('data-help-key', checkCircleStyle ? 'masterTreeAppMarker' : 'masterTreeAppVision');
             const input = document.createElement('input');
             input.type = 'checkbox';
+            if (checkCircleStyle) input.setAttribute('aria-label', t('main.appVisionColumn'));
             input.checked = appToggle.checked;
             input.indeterminate = appToggle.indeterminate;
             input.disabled = appToggle.disabled;
@@ -916,11 +923,24 @@
             label.className = 'perm-tree-check';
             const input = document.createElement('input');
             input.type = 'checkbox';
+            if (checkCircleStyle) {
+                // con círculos la casilla ya no tiene texto al lado: su nombre y su ayuda van en la propia casilla
+                input.title = t('admin.masterTreePlatformWeb');
+                input.setAttribute('aria-label', `${labelText} — ${t('admin.masterTreePlatformWeb')}`);
+                input.setAttribute('data-help-key', 'masterTreeWebMarker');
+            }
             const span = document.createElement('span');
             span.textContent = labelText;
             label.append(input, span);
             row.appendChild(label);
             appendAppToggle(row, appToggle);
+            // Con la columna «En App» a la vista, una fila sin casilla App (la Tabla, los Íconos) deja su hueco para que el círculo Web no se corra a la derecha
+            if (checkCircleStyle && appColumnEnabled && !appToggle) {
+                const hole = document.createElement('span');
+                hole.className = 'perm-tree-app-toggle-hole';
+                hole.setAttribute('aria-hidden', 'true');
+                row.appendChild(hole);
+            }
 
             return { row, input };
         }
@@ -1606,6 +1626,20 @@
         function buildAppColumnHeader() {
             const header = document.createElement('div');
             header.className = 'perm-tree-app-header';
+            if (checkCircleStyle) {
+                // Dos columnas con el mismo ancho que los círculos de cada fila (ver .perm-tree-circles en Admin.css); sin App contratada, solo «En Web»
+                header.classList.add('perm-tree-circ-header');
+                [['web', 'admin.masterTreeColWeb', 'masterTreeWebMarker'], ['app', 'admin.masterTreeColApp', 'masterTreeAppMarker']].forEach(([platform, labelKey, helpKey]) => {
+                    if (platform === 'app' && !appColumnEnabled) return;
+                    const col = document.createElement('span');
+                    col.className = `perm-tree-app-header-label perm-tree-circ-head-col perm-tree-circ-head-${platform}`;
+                    col.textContent = t(labelKey);
+                    col.title = t(labelKey);
+                    col.setAttribute('data-help-key', helpKey);
+                    header.appendChild(col);
+                });
+                return header;
+            }
             header.innerHTML = `<span class="perm-tree-app-header-label"><i class="bx bx-mobile-alt" aria-hidden="true"></i>${t('main.appVisionColumn')}</span>`;
             return header;
         }
@@ -6443,7 +6477,7 @@
             // Relación de Accesos (personas): lo que se acaba de operar trae su mínimo, y se recalculan el candado y lo recomendado antes de dibujar
             recomputePersonRules();
             treeRoot.innerHTML = '';
-            if (appColumnEnabled) treeRoot.appendChild(buildAppColumnHeader());
+            if (appColumnEnabled || checkCircleStyle) treeRoot.appendChild(buildAppColumnHeader());
             sectionsData.forEach((section) => {
                 // A department section (anything but 'main') is gated as a
                 // whole by its own MODULE_CATALOG key — 'main' itself is
