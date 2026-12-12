@@ -219,6 +219,16 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     }
     const deleteGoal = (personId, id) => (db.prepare('DELETE FROM ec_fin_goals WHERE person_id = ? AND id = ? AND space_id IS NULL').run(personId, Number(id) || 0).changes ? { ok: true } : { error: 'NOT_FOUND' });
 
+    // ---- «Mis datos de Finanzas» (Pulido de Mi cartera): cuánto guardó la persona, con el interruptor abierto o cerrado. Con conteo 0 la página no enseña nada. ----
+    function dataCounts(personId) {
+        const id = Number(personId) || 0;
+        const one = (sql) => db.prepare(sql).get(id).n;
+        const movements = one('SELECT COUNT(*) AS n FROM ec_fin_movements WHERE person_id = ?');
+        const budgets = one('SELECT COUNT(*) AS n FROM ec_fin_budgets WHERE person_id = ?');
+        const goals = one('SELECT COUNT(*) AS n FROM ec_fin_goals WHERE person_id = ?');
+        return { movements, budgets, goals, total: movements + budgets + goals };
+    }
+
     // ---- borrar todo lo de Finanzas de una persona (movimientos, tickets, topes, metas y su estado) ----
     const deleteAll = db.transaction((personId) => {
         db.prepare('DELETE FROM ec_fin_receipts WHERE person_id = ?').run(personId);
@@ -233,6 +243,6 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
 
     return {
         isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
-        saveReceipt, removeReceipt, getReceipt, summary, listBudgets, setBudget, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll,
+        saveReceipt, removeReceipt, getReceipt, summary, listBudgets, setBudget, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };
 };

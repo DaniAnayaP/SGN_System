@@ -38,7 +38,9 @@ function looksLikeCardNumber(text) {
     return /\d{13,}/.test(s.replace(/(?<=\d)[ -](?=\d)/g, ''));
 }
 
-// Un monto como lo escribe la persona («1,250.50», «180», «$ 99.9») → centavos enteros, o null. Máximo dos decimales; ni cero ni negativos.
+// Un monto como lo escribe la persona («1,250.50», «180», «$ 99.9», «12,50») → centavos enteros, o null. Máximo dos decimales; ni cero ni negativos.
+// COMA DECIMAL (Pulido de Mi cartera): «12,50» vale 12.50 cuando hay UNA sola coma, seguida de 1 o 2 dígitos al final, y no hay punto. «1,250» sigue siendo mil doscientos cincuenta (la coma de millares va con 3 dígitos);
+// «1.250,50», «1,2,3» o «1,250,5» se rechazan (mezclan las dos formas). La pantalla ya lo normaliza a punto antes de mandarlo; aquí se vuelve a revisar.
 function parseAmount(raw) {
     if (typeof raw === 'number') {
         if (!Number.isFinite(raw)) return null;
@@ -47,7 +49,9 @@ function parseAmount(raw) {
         return cents;
     }
     if (typeof raw !== 'string') return null;
-    const text = raw.replace(/[\s$]/g, '').replace(/,(?=\d{3}(\D|$))/g, '');
+    let text = raw.replace(/[\s$]/g, '');
+    if (/^\d{1,10},\d{1,2}$/.test(text)) text = text.replace(',', '.');
+    else text = text.replace(/,(?=\d{3}(\D|$))/g, '');
     const m = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(text);
     if (!m) return null;
     const cents = Number(m[1]) * 100 + Number(((m[2] || '') + '00').slice(0, 2));

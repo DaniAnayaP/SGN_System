@@ -194,6 +194,16 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Soporte de Mi cartera (Servicio a Cliente; Pulido de Mi cartera, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (nunca un negocio): busca a la persona por su celular, verifica su identidad y entrega un PIN temporal
+                // de un solo uso que vence en 24 horas (Admin-SoporteMiCartera.html, server.js/endPersonsSupportRoutes.js). Ver la pantalla = cualquier hoja de esta pantalla; buscar y restablecer = a0 (ITEM saas-wallet-support): no cambiar el orden. Por omisión solo admin_saas.
+                itemId: 'saas-wallet-support', labelKey: 'menu.saasWalletSupport', href: 'Admin-SoporteMiCartera.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Estado', 'Soporte', 'Generado el', 'Vence el', 'Usado el'],
+                        ['Restablecer el PIN de una persona']),
+                ],
+            },
+            {
                 // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
                 // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
                 itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',

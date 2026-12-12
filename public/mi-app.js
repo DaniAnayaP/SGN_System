@@ -17,7 +17,9 @@ const D = {
         appDefault: 'Mi cartera', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', skip: 'Saltar por ahora', done: 'Listo', cancel: 'Cancelar', close: 'Cerrar', yes: 'Sí', no: 'No',
         offline: 'No hay conexión. Revisa tu internet e intenta de nuevo.', sessionEnded: 'Tu sesión terminó. Entra otra vez.', loggedOut: 'Saliste de tu cuenta.', saved: 'Guardado.',
         authSub: 'Todos tus servicios en una sola app.', tabRegister: 'Crear cuenta', tabLogin: 'Entrar', fName: 'Tu nombre', fNameHint: 'Tu nombre real: así te ven los negocios que agregues.', fPhone: 'Tu celular', fPhoneHint: 'Con lada, solo números.',
-        fPin: 'Tu PIN', fPinHint: 'De 4 a 6 números. Con tu celular y tu PIN entras a tu cuenta; no lo compartas. Por ahora no se puede recuperar si lo olvidas: guárdalo bien.', btnRegister: 'Crear mi cuenta', btnLogin: 'Entrar',
+        fPin: 'Tu PIN', fPinHint: 'De 4 a 6 números. Con tu celular y tu PIN entras a tu cuenta; no lo compartas. Si lo olvidas, solo el equipo de soporte de SGN puede restablecerlo: guárdalo bien.', btnRegister: 'Crear mi cuenta', btnLogin: 'Entrar',
+        forgotPin: '¿Olvidaste tu PIN? Solo el equipo de soporte de SGN puede restablecerlo; ningún negocio puede. Te darán un PIN temporal de un solo uso que vence en 24 horas: entras con él y la app te pide elegir uno nuevo.',
+        pinChangeTitle: 'Elige tu PIN nuevo', pinChangeSub: 'Entraste con un PIN temporal. Antes de seguir, elige un PIN nuevo, de 4 a 6 números, que solo tú conozcas.', pinNew: 'PIN nuevo', pinRepeat: 'Repite tu PIN nuevo', pinSave: 'Guardar mi PIN nuevo', pinSaved: 'Listo: tu PIN nuevo quedó guardado.',
         navHome: 'Inicio', navServices: 'Servicios', navMe: 'Yo',
         greetF: 'Bienvenida, {name}', greetM: 'Bienvenido, {name}', greetN: 'Hola, {name}',
         nextTitle: 'Lo que sigue', noNext: 'No tienes citas próximas.', myServices: 'Mis servicios', manage: 'Administrar', emptyServices: 'Aún no tienes servicios en tu cartera.', addFirst: 'Agregar mi primer servicio', allHidden: 'Ocultaste todos tus servicios de Inicio.',
@@ -29,7 +31,7 @@ const D = {
         meTitle: 'Yo', customize: 'Personalizar mi app', whatSeesTitle: 'Qué ve cada negocio de mí', whatSeesBody: 'Cada negocio que agregas ve SOLO tu nombre real y tu celular, igual que si te registraras en su app. Tu apodo, tu foto y todo lo que personalizas se quedan en tu cuenta.',
         shownName: 'Nombre real', shownPhone: 'Celular', photoToBiz: 'Dejar que los negocios vean mi foto', photoToBizHint: 'Viene apagado. Hoy ningún negocio ve tu foto; si lo prendes, guardas tu permiso para cuando exista esa opción.',
         lang: 'Idioma', logout: 'Cerrar sesión', deleteAcct: 'Borrar mi cuenta', deleteAsk: 'Se borrarán tu cuenta, tu foto, tus preferencias, tus servicios ligados y, si usas Finanzas personales, todos sus datos (movimientos, fotos de tickets, presupuesto y metas). Los negocios conservan a sus clientes y sus citas. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta se borró.',
-        noRecover: 'Si olvidas tu PIN no se puede recuperar todavía: ningún negocio ni nadie del equipo puede restablecerlo. Guárdalo en un lugar seguro.',
+        noRecover: 'Si olvidas tu PIN, solo el equipo de soporte de SGN puede restablecerlo, después de verificar que eres tú; ningún negocio puede. Guárdalo en un lugar seguro.',
         installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar',
         photoTitle: 'Tu foto', pickPhoto: 'Elegir foto', takePhoto: 'Tomar foto', removePhoto: 'Quitar foto', cropTitle: 'Ajusta tu foto', cropHint: 'Arrastra para centrarte. Se recorta cuadrada.', cropZoom: 'Acercar', cropUse: 'Usar esta foto', photoSaved: 'Foto guardada.', photoRemoved: 'Foto quitada.',
         realName: 'Tu nombre real', realNameHint: 'Los negocios ven este nombre.', nickname: 'Tu apodo', nicknameHint: 'Solo tú lo ves: así te saluda la app. Hasta 30 letras.', greeting: 'Cómo te saludamos', greetOptF: 'Bienvenida', greetOptM: 'Bienvenido', greetOptN: 'Hola',
@@ -39,6 +41,7 @@ const D = {
         wizTitle1: 'Ponle cara a tu app', wizSub1: 'Agrega tu foto (es opcional).', wizTitle2: 'Cuéntanos de ti', wizSub2: 'Así te vas a ver y así te saludamos.', wizTitle3: 'Hazla tuya', wizSub3: 'Elige el nombre y el color de tu app.', wizOrderLater: 'Cuando agregues servicios podrás ordenarlos desde «Personalizar mi app».', wizFinish: 'Terminar',
         giro_barber: 'Barbería', directoryNote: 'Estos negocios aceptaron aparecer aquí.',
         e_NAME: 'Escribe tu nombre (hasta 60 letras).', e_PHONE: 'Escribe tu celular completo, solo números (de 8 a 15 dígitos).', e_PIN: 'El PIN debe ser de 4 a 6 números.', e_PHONE_TAKEN: 'Ese celular ya tiene cuenta. Entra con tu PIN.',
+        e_PIN_MISMATCH: 'Los dos PIN no coinciden.', e_MUST_CHANGE_PIN: 'Elige tu PIN nuevo para seguir.', e_NOT_REQUIRED: 'Tu PIN ya está al día.',
         e_BAD_CREDENTIALS: 'Celular o PIN incorrectos.', e_BAD_LEFT: 'Celular o PIN incorrectos. Te quedan {n} intentos.', e_LOCKED: 'Demasiados intentos. Vuelve a intentar en {n} min.', e_UNAUTHENTICATED: 'Tu sesión terminó. Entra otra vez.',
         e_LINK_FAILED: 'No pudimos agregar ese negocio. Revisa el código o la dirección y, si ya eras cliente de ese negocio, escribe el PIN que usabas allí. Después de varios intentos fallidos se bloquea unos minutos.', e_TOO_MANY: 'Ya llegaste al máximo de servicios.',
         e_PHOTO: 'La foto no sirve: usa una imagen JPG, PNG o WebP de hasta 5 MB.', e_NICKNAME: 'El apodo puede tener hasta 30 letras.', e_APP_NAME: 'El nombre de la app puede tener hasta 12 letras.', e_NOT_FOUND: 'Eso ya no existe.', e_NOT_AVAILABLE: 'Este negocio no está disponible por ahora.',
@@ -48,7 +51,9 @@ const D = {
         appDefault: 'My wallet', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', skip: 'Skip for now', done: 'Done', cancel: 'Cancel', close: 'Close', yes: 'Yes', no: 'No',
         offline: 'No connection. Check your internet and try again.', sessionEnded: 'Your session ended. Please log in again.', loggedOut: 'You logged out.', saved: 'Saved.',
         authSub: 'All your services in a single app.', tabRegister: 'Sign up', tabLogin: 'Log in', fName: 'Your name', fNameHint: 'Your real name: this is how the businesses you add will see you.', fPhone: 'Your mobile number', fPhoneHint: 'Include area code, digits only.',
-        fPin: 'Your PIN', fPinHint: '4 to 6 digits. You log in with your mobile number and PIN; do not share it. For now it cannot be recovered if you forget it: keep it safe.', btnRegister: 'Create my account', btnLogin: 'Log in',
+        fPin: 'Your PIN', fPinHint: '4 to 6 digits. You log in with your mobile number and PIN; do not share it. If you forget it, only the SGN support team can reset it: keep it safe.', btnRegister: 'Create my account', btnLogin: 'Log in',
+        forgotPin: 'Forgot your PIN? Only the SGN support team can reset it; no business can. They will give you a one-time temporary PIN that expires in 24 hours: you log in with it and the app asks you to choose a new one.',
+        pinChangeTitle: 'Choose your new PIN', pinChangeSub: 'You logged in with a temporary PIN. Before you continue, choose a new PIN, 4 to 6 digits, that only you know.', pinNew: 'New PIN', pinRepeat: 'Repeat your new PIN', pinSave: 'Save my new PIN', pinSaved: 'Done: your new PIN is saved.',
         navHome: 'Home', navServices: 'Services', navMe: 'Me',
         greetF: 'Welcome, {name}', greetM: 'Welcome, {name}', greetN: 'Hi, {name}',
         nextTitle: 'Coming up', noNext: 'You have no upcoming appointments.', myServices: 'My services', manage: 'Manage', emptyServices: 'You have no services in your wallet yet.', addFirst: 'Add my first service', allHidden: 'You hid all your services from Home.',
@@ -60,7 +65,7 @@ const D = {
         meTitle: 'Me', customize: 'Customize my app', whatSeesTitle: 'What each business sees about me', whatSeesBody: 'Each business you add sees ONLY your real name and your mobile number, just as if you signed up in its app. Your nickname, your photo and everything you customize stay in your account.',
         shownName: 'Real name', shownPhone: 'Mobile number', photoToBiz: 'Let businesses see my photo', photoToBizHint: 'It starts off. Today no business sees your photo; if you turn it on, you save your permission for when that option exists.',
         lang: 'Language', logout: 'Log out', deleteAcct: 'Delete my account', deleteAsk: 'Your account, your photo, your preferences, your linked services and, if you use Personal finances, all of its data (entries, receipt photos, budget and goals) will be deleted. Businesses keep their customers and appointments. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account was deleted.',
-        noRecover: 'If you forget your PIN it cannot be recovered yet: no business and nobody on the team can reset it. Keep it in a safe place.',
+        noRecover: 'If you forget your PIN, only the SGN support team can reset it, after checking that it is you; no business can. Keep it in a safe place.',
         installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install',
         photoTitle: 'Your photo', pickPhoto: 'Choose photo', takePhoto: 'Take photo', removePhoto: 'Remove photo', cropTitle: 'Adjust your photo', cropHint: 'Drag to center yourself. It is cropped square.', cropZoom: 'Zoom', cropUse: 'Use this photo', photoSaved: 'Photo saved.', photoRemoved: 'Photo removed.',
         realName: 'Your real name', realNameHint: 'Businesses see this name.', nickname: 'Your nickname', nicknameHint: 'Only you see it: it is how the app greets you. Up to 30 letters.', greeting: 'How we greet you', greetOptF: 'Welcome (she)', greetOptM: 'Welcome (he)', greetOptN: 'Hi',
@@ -70,6 +75,7 @@ const D = {
         wizTitle1: 'Give your app a face', wizSub1: 'Add your photo (optional).', wizTitle2: 'Tell us about you', wizSub2: 'This is how you will look and how we greet you.', wizTitle3: 'Make it yours', wizSub3: 'Choose your app name and color.', wizOrderLater: 'When you add services you can sort them from “Customize my app”.', wizFinish: 'Finish',
         giro_barber: 'Barbershop', directoryNote: 'These businesses agreed to appear here.',
         e_NAME: 'Enter your name (up to 60 letters).', e_PHONE: 'Enter your full mobile number, digits only (8 to 15 digits).', e_PIN: 'The PIN must be 4 to 6 digits.', e_PHONE_TAKEN: 'That number already has an account. Log in with your PIN.',
+        e_PIN_MISMATCH: 'The two PINs do not match.', e_MUST_CHANGE_PIN: 'Choose your new PIN to continue.', e_NOT_REQUIRED: 'Your PIN is already up to date.',
         e_BAD_CREDENTIALS: 'Wrong mobile number or PIN.', e_BAD_LEFT: 'Wrong mobile number or PIN. {n} attempts left.', e_LOCKED: 'Too many attempts. Try again in {n} min.', e_UNAUTHENTICATED: 'Your session ended. Please log in again.',
         e_LINK_FAILED: 'We could not add that business. Check the code or address and, if you were already a customer of that business, enter the PIN you used there. After several failed attempts it is locked for a few minutes.', e_TOO_MANY: 'You reached the maximum number of services.',
         e_PHOTO: 'The photo is not valid: use a JPG, PNG or WebP image of up to 5 MB.', e_NICKNAME: 'The nickname can have up to 30 letters.', e_APP_NAME: 'The app name can have up to 12 letters.', e_NOT_FOUND: 'That no longer exists.', e_NOT_AVAILABLE: 'This business is not available right now.',
@@ -134,8 +140,10 @@ async function rawGet(path) {
     if (S.token) headers.Authorization = `Bearer ${S.token}`;
     try { return await fetch(`${BASE}${path}`, { headers, cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
 }
-function endSession(message) {
-    if (fin) fin.reset(); // lo que Finanzas tenía en pantalla se olvida; los movimientos guardados sin internet siguen en este aparato hasta enviarse
+// opts.purge = la persona CERRÓ su sesión a propósito: lo de Finanzas guardado en este aparato (movimientos sin enviar y el estado en caché) se borra con ella. Si la sesión terminó sola (venció o soporte restableció el PIN)
+// no se borra: son capturas de la persona que se mandan al volver a entrar con su celular.
+function endSession(message, opts) {
+    if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 };
     store.del('session');
     S.notice = message || '';
@@ -144,11 +152,11 @@ function endSession(message) {
 // un error que dice que la sesión ya no vale cierra la sesión de este aparato; cualquier otro se avisa
 function fail(err, quiet) {
     if (err && err.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return true; }
-    if (!quiet) toast(errText(err));
+    if (err && err.code === 'MUST_CHANGE_PIN') { if (!(S.me && S.me.mustChange)) loadMe(true); return true; } // entró con un PIN temporal: la página solo enseña «Elige tu PIN nuevo»    if (!quiet) toast(errText(err));
     return false;
 }
 const fin = typeof window.MiFin === 'function'
-    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------
@@ -216,7 +224,19 @@ function authView() {
             <div class="mi-field"><label for="mi-pin">${esc(T('fPin'))}</label><input id="mi-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="${reg ? 'new-password' : 'current-password'}" maxlength="6" required>${reg ? `<span class="mi-muted">${esc(T('fPinHint'))}</span>` : ''}</div>
             <p class="mi-err" id="mi-auth-err" role="alert" hidden></p>
             <button type="submit" class="mi-btn block" id="mi-auth-go">${esc(T(reg ? 'btnRegister' : 'btnLogin'))}</button>
+            ${reg ? '' : `<p class="mi-muted" style="margin:0">${esc(T('forgotPin'))}</p>`}
         </form>${langSwitch(true)}</main>`;
+}
+// Entró con un PIN temporal que le dio soporte: no puede usar nada hasta elegir su PIN nuevo (el servidor también lo exige: 403 MUST_CHANGE_PIN en todo lo demás)
+function pinChangeView() {
+    return `<main class="mi-main"><h1>${esc(T('pinChangeTitle'))}</h1><p class="mi-muted" style="margin:0">${esc(T('pinChangeSub'))}</p>
+        <form class="mi-card mi-auth" id="mi-pin-form" novalidate>
+            <div class="mi-field"><label for="mi-newpin">${esc(T('pinNew'))}</label><input id="mi-newpin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="6" required><span class="mi-muted">${esc(T('fPinHint'))}</span></div>
+            <div class="mi-field"><label for="mi-newpin2">${esc(T('pinRepeat'))}</label><input id="mi-newpin2" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="6" required></div>
+            <p class="mi-err" id="mi-pin-err" role="alert" hidden></p>
+            <button type="submit" class="mi-btn block" id="mi-pin-go">${esc(T('pinSave'))}</button>
+        </form>
+        <button type="button" class="mi-btn ghost block" data-act="logout">${esc(T('logout'))}</button>${langSwitch(true)}</main>`;
 }
 function nextCard() {
     const items = S.next;
@@ -260,6 +280,7 @@ function meView() {
         <section class="mi-card"><h2>${esc(T('whatSeesTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('whatSeesBody'))}</p>
             <div class="mi-sum"><div><span>${esc(T('shownName'))}</span><b>${esc(p.name)}</b></div><div><span>${esc(T('shownPhone'))}</span><b>${esc(p.phone)}</b></div></div>
             <label class="mi-switch"><span><strong>${esc(T('photoToBiz'))}</strong><br><span class="mi-muted">${esc(T('photoToBizHint'))}</span></span><input type="checkbox" data-field="photoVisibleToBusiness" ${p.photoVisibleToBusiness ? 'checked' : ''} ${p.hasPhoto ? '' : 'disabled'}></label></section>
+        ${fin ? fin.dataCard() : ''}
         <section class="mi-card"><div class="mi-card-title"><h3>${esc(T('lang'))}</h3>${langSwitch(false)}</div></section>
         ${installCard()}
         <p class="mi-note">${esc(T('noRecover'))}</p>
@@ -322,6 +343,7 @@ function render() {
         return;
     }
     if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${authView()}</div>`; S.notice = ''; return; }
+    if (S.me.mustChange) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${pinChangeView()}</div>${modalView()}`; const el = (active && /^mi-/.test(active) && document.getElementById(active)) || document.getElementById('mi-newpin'); if (el && !S.modal) el.focus(); return; }
     if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${wizardView()}</div>${modalView()}`; }
     else {
         if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
@@ -350,6 +372,7 @@ async function loadDirectory() {
 async function loadMe(quiet) {
     try {
         S.me = await api('GET', '/me'); S.offline = false;
+        if (S.me.mustChange) { render(); return; } // PIN temporal: nada más hasta elegir el nuevo (ni foto, ni citas, ni Finanzas)
         await ensurePhoto();
         if (!S.me.person.onboarded && S.view !== 'wizard' && !S.modal) { S.view = 'wizard'; S.wiz = { step: 1 }; }
     } catch (e) {
@@ -434,10 +457,26 @@ async function submitAuth(form) {
     try {
         const out = await api('POST', reg ? '/register' : '/login', body);
         S.token = out.token; store.set('session', out.token);
-        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance };
+        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, mustChange: !!out.mustChange };
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
+        if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
         await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
+}
+// El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
+async function savePin() {
+    const err = document.getElementById('mi-pin-err'); const go = document.getElementById('mi-pin-go');
+    const a = document.getElementById('mi-newpin').value; const b = document.getElementById('mi-newpin2').value;
+    err.hidden = true;
+    if (!/^\d{4,6}$/.test(a)) { err.textContent = T('e_PIN'); err.hidden = false; return; }
+    if (a !== b) { err.textContent = T('e_PIN_MISMATCH'); err.hidden = false; return; }
+    go.disabled = true;
+    try {
+        S.me = await api('POST', '/pin', { newPin: a });
+        S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
+        await ensurePhoto(); render(); toast(T('pinSaved'));
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe();
+    } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {
     S.add = { code, pin, error: '', busy: true }; render();
@@ -461,6 +500,8 @@ async function openService(id) {
         if (!m) throw { code: 'ERROR' };
         // la app del negocio guarda su sesión con esta misma forma: al abrirla ya está adentro
         try { localStorage.setItem(`ec.${m[1]}.session`, JSON.stringify({ token: out.session.token, name: out.session.name, phone: out.session.phone })); } catch { /* sin almacenamiento: tendrá que entrar con su PIN */ }
+        // la marca de «vengo de Mi cartera» (solo de esta pestaña): la app del negocio enseña su botón «Mi cartera» para volver. Entrando por el QR no existe.
+        try { window.sessionStorage.setItem('ec.fromMi', '1'); } catch { /* sin almacenamiento de sesión: simplemente no sale el botón */ }
         window.location.href = out.url;
     } catch (e) { fail(e); }
 }
@@ -472,9 +513,13 @@ async function deleteAccount() {
     const err = document.getElementById('mi-del-err'); err.hidden = true;
     try { await api('DELETE', '/me', { pin: document.getElementById('mi-del-pin').value }); S.modal = null; if (fin) fin.purgeLocal(); endSession(T('deleted')); } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); err.textContent = errText(e); err.hidden = false; }
 }
-async function logout() {
+// Cerrar sesión: si hay movimientos de Finanzas sin enviar se avisa ANTES (se perderían) y se puede cancelar; al salir, lo de Finanzas guardado en este aparato se borra
+async function logout(confirmed) {
+    const pending = fin ? fin.pendingCount() : 0;
+    if (pending && !confirmed) { S.modal = { type: 'fin-logout', n: pending }; render(); return; }
+    S.modal = null;
     try { await api('POST', '/logout'); } catch { /* sin conexión: igual se sale de este aparato */ }
-    endSession(T('loggedOut'));
+    endSession(T('loggedOut'), { purge: true });
 }
 function moveLink(id, delta) {
     const ids = orderedLinks().map((l) => l.id); const i = ids.indexOf(Number(id)); const j = i + delta;
@@ -521,7 +566,7 @@ root.addEventListener('click', async (event) => {
         case 'remove-do': await removeLink(el.dataset.id); break;
         case 'delete-ask': S.modal = { type: 'delete' }; render(); break;
         case 'modal-close': S.modal = null; render(); break;
-        case 'logout': await logout(); break;
+        case 'logout': await logout(false); break;
         case 'reload': S.offline = false; render(); await loadMe(false); break;
         case 'install': if (S.installEvent) { S.installEvent.prompt(); try { await S.installEvent.userChoice; } catch { /* la persona decide */ } S.installEvent = null; render(); } break;
         default: break;
@@ -531,6 +576,7 @@ root.addEventListener('submit', (event) => {
     event.preventDefault();
     if (event.target.id === 'mi-auth-form') submitAuth(event.target);
     else if (event.target.id === 'mi-del-form') deleteAccount();
+    else if (event.target.id === 'mi-pin-form') savePin();
     else if (event.target.id === 'mi-add-form') addLink(document.getElementById('mi-add-code').value, document.getElementById('mi-add-pin').value);
     else if (fin && /^mi-fin-/.test(event.target.id)) fin.submit(event.target);
 });
@@ -538,7 +584,7 @@ root.addEventListener('submit', (event) => {
 root.addEventListener('input', (event) => {
     if (fin && fin.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
-    if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
+    if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
     else if (t.id === 'mi-phone') t.value = t.value.replace(/[^\d+\s()-]/g, '');
     if (t.id === 'mi-zoom' && S.crop) { const c = S.crop; const s0 = c.min * c.z; const cx = (c.V / 2 - c.ox) / s0; const cy = (c.V / 2 - c.oy) / s0; c.z = Number(t.value); const s1 = c.min * c.z; c.ox = c.V / 2 - cx * s1; c.oy = c.V / 2 - cy * s1; drawCrop(); return; }
     if (field === 'addCode') S.add.code = t.value;
@@ -567,6 +613,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 
 async function boot() {
     S.loading = false;
+    try { window.sessionStorage.removeItem('ec.fromMi'); } catch { /* sin almacenamiento de sesión: nada que quitar */ } // ya volvió a Mi cartera: la marca de «vengo de aquí» se quita
     if (S.token) await loadMe(true); else render();
 }
 render();

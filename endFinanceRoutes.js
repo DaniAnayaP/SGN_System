@@ -42,8 +42,9 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         return { enabled, state, providers, active, paused, visible: active || paused };
     }
     const daysLeft = (state) => (state && state.pausedSince ? Math.max(0, Math.ceil((Date.parse(state.pausedSince) + ef.PAUSE_KEEP_DAYS * 86400000 - Date.now()) / 86400000)) : null);
-    // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y en qué modo
-    const meSummary = (person) => { const i = info(person); return { visible: i.visible, active: i.active, paused: i.paused }; };
+    // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y en qué modo. hasData/dataCount (Pulido de Mi cartera): lo que la persona guardó; con datos, «Yo» enseña «Mis datos de Finanzas»
+    // (descargar y borrar) aunque el interruptor esté apagado y el servicio no se muestre. Con conteo 0 no sale nada.
+    const meSummary = (person) => { const i = info(person); const n = fin.dataCounts(person.id).total; return { visible: i.visible, active: i.active, paused: i.paused, hasData: n > 0, dataCount: n }; };
 
     // Puerta de cada ruta: apagado => 403 FIN_OFF; sin negocio ni datos => 403 FIN_UNAVAILABLE; sin aviso aceptado => FIN_CONSENT; pausado y escribiendo => FIN_PAUSED
     const gate = ({ consent = true, write = false } = {}) => (req, res, next) => {
@@ -183,14 +184,15 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     });
 
     // ---- descargar mis movimientos (CSV para Excel; las celdas que empiezan con = + - @ van protegidas contra fórmulas) ----
-    app.get('/api/public/mi/fin/export', ...read, exportLimiter, gate(), (req, res) => {
+    // SIN la puerta del servicio (Pulido de Mi cartera): es SU dato, así que se puede descargar SIEMPRE que haya sesión, aunque el interruptor global esté apagado, el servicio en pausa o no haya aceptado el aviso (capturar y ver siguen cerrados).
+    app.get('/api/public/mi/fin/export', ...read, exportLimiter, (req, res) => {
         const lang = String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es';
         res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-movements' : 'mis-movimientos'}.csv"`, 'X-Content-Type-Options': 'nosniff' });
         res.send(ef.buildCsv(fin.allMovements(personId(req)), lang));
     });
 
-    // ---- borrar TODOS mis datos de Finanzas (movimientos, tickets, presupuesto, metas y el aviso aceptado). Pide el PIN. Se permite aun con el servicio en pausa. ----
-    app.delete('/api/public/mi/fin/data', pageLimiter, authLimiter, secure, withPerson, gate({ consent: false }), async (req, res) => {
+    // ---- borrar TODOS mis datos de Finanzas (movimientos, tickets, presupuesto, metas y el aviso aceptado). Pide el PIN. Se permite SIEMPRE con sesión: con el servicio en pausa, con el interruptor global apagado y sin negocio que lo ofrezca (Pulido de Mi cartera). ----
+    app.delete('/api/public/mi/fin/data', pageLimiter, authLimiter, secure, withPerson, async (req, res) => {
         const pin = asText((req.body || {}).pin);
         if (!/^\d{4,6}$/.test(pin)) return bad(res, 'PIN');
         const person = req.mi.person;

@@ -20,6 +20,8 @@ const TXT = {
         f_tab_res: 'Resumen', f_tab_mov: 'Movimientos', f_tab_pre: 'Presupuesto', f_tab_met: 'Metas', f_prev: 'Mes anterior', f_next_m: 'Mes siguiente',
         f_paused_title: 'Servicio pausado.', f_paused_body: 'Tus datos siguen contigo {n} días más. Puedes ver y descargar, no capturar.', f_offline: 'Sin conexión. Lo que captures se guarda en este aparato y se envía solo al volver la señal.',
         f_pending: 'Pendiente de enviar ({n})', f_pending_hint: 'Están guardados en este aparato y se mandan solos al volver la conexión.', f_pending_tag: 'Pendiente de enviar', f_pending_discard: 'Descartar pendientes', f_pending_ask: '¿Descartar los movimientos que no se han enviado? No se podrán recuperar.',
+        f_mydata_title: 'Mis datos de Finanzas', f_mydata_body: 'Guardaste {n} registros de Finanzas personales (movimientos, presupuesto y metas). Son tuyos aunque el servicio no esté disponible: puedes descargarlos o borrarlos cuando quieras.',
+        f_logout_title: 'Hay {n} movimientos sin enviar', f_logout_body: 'Si cierras sesión se pierden: al salir, lo de Finanzas guardado en este aparato se borra. Puedes cancelar, esperar a tener internet para que se envíen y salir después.', f_logout_cancel: 'Cancelar, seguir aquí', f_logout_yes: 'Cerrar sesión y perderlos',
         f_failed_title: 'No se pudieron guardar ({n})', f_failed_hint: 'El servidor no los aceptó. Revisa los datos y vuelve a capturarlos.', f_failed_discard: 'Quitar', f_sync_done: 'Movimientos guardados que ya se enviaron: {n}.', f_sync_blocked: 'Los pendientes no se pueden enviar ahora: {why}',
         f_consent_title: 'Antes de empezar', f_consent_p1: 'Finanzas personales es un espacio solo tuyo: el negocio que te ofrece este servicio no ve lo que captures.', f_consent_p2: 'La app no se conecta a tu banco ni guarda números de tarjeta ni de cuenta: solo anotas montos y el tipo de cuenta (efectivo, débito o crédito).',
         f_consent_legal: '[POR CONFIRMAR con abogado] Aquí irá el aviso de privacidad de Finanzas personales.', f_consent_link: 'Ver el aviso de privacidad de SGN', f_consent_check: 'Leí y acepto', f_consent_btn: 'Aceptar y empezar',
@@ -53,6 +55,8 @@ const TXT = {
         f_tab_res: 'Summary', f_tab_mov: 'Entries', f_tab_pre: 'Budget', f_tab_met: 'Goals', f_prev: 'Previous month', f_next_m: 'Next month',
         f_paused_title: 'Service paused.', f_paused_body: 'Your data stays with you for {n} more days. You can view and download, not capture.', f_offline: 'No connection. What you capture is saved on this device and sent by itself when the signal returns.',
         f_pending: 'Waiting to send ({n})', f_pending_hint: 'They are saved on this device and sent by themselves when the connection returns.', f_pending_tag: 'Waiting to send', f_pending_discard: 'Discard pending entries', f_pending_ask: 'Discard the entries that have not been sent? They cannot be recovered.',
+        f_mydata_title: 'My Finance data', f_mydata_body: 'You saved {n} Personal finances records (entries, budget and goals). They are yours even if the service is not available: you can download or delete them whenever you want.',
+        f_logout_title: '{n} entries have not been sent', f_logout_body: 'If you log out they are lost: when you log out, the Finance data kept on this device is deleted. You can cancel, wait until you have internet so they are sent, and log out afterwards.', f_logout_cancel: 'Cancel, stay here', f_logout_yes: 'Log out and lose them',
         f_failed_title: 'Could not be saved ({n})', f_failed_hint: 'The server did not accept them. Check the data and capture them again.', f_failed_discard: 'Remove', f_sync_done: 'Saved entries that were sent: {n}.', f_sync_blocked: 'Pending entries cannot be sent right now: {why}',
         f_consent_title: 'Before you start', f_consent_p1: 'Personal finances is a space just for you: the business that offers you this service does not see what you capture.', f_consent_p2: 'The app does not connect to your bank or keep card or account numbers: you only note amounts and the type of account (cash, debit or credit).',
         f_consent_legal: '[POR CONFIRMAR con abogado] The Personal finances privacy notice will go here.', f_consent_link: 'See the SGN privacy notice', f_consent_check: 'I have read and accept', f_consent_btn: 'Accept and start',
@@ -85,14 +89,19 @@ const TXT = {
 const COIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="24" height="24"><circle cx="12" cy="12" r="8.5"/><path d="M14.6 9.2c-.5-.8-1.5-1.2-2.6-1.2-1.5 0-2.6.8-2.6 1.9 0 2.7 5.3 1.3 5.3 4 0 1.1-1.2 2-2.7 2-1.2 0-2.3-.5-2.8-1.4M12 6.6V8m0 8v1.4"/></svg>';
 
 // ---- reglas de captura que el servidor vuelve a revisar (aquí solo ayudan a avisar antes) ----
+// COMA DECIMAL (Pulido de Mi cartera): «12,50» vale 12.50 (UNA coma, 1 o 2 dígitos al final y sin punto). «1,250» sigue siendo mil doscientos cincuenta; «1.250,50» y «1,2,3» se rechazan. Igual que endFinance.js parseAmount.
 function parseAmount(raw) {
-    const text = String(raw == null ? '' : raw).replace(/[\s$]/g, '').replace(/,(?=\d{3}(\D|$))/g, '');
+    let text = String(raw == null ? '' : raw).replace(/[\s$]/g, '');
+    if (/^\d{1,10},\d{1,2}$/.test(text)) text = text.replace(',', '.');
+    else text = text.replace(/,(?=\d{3}(\D|$))/g, '');
     const m = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(text);
     if (!m) return null;
     const cents = Number(m[1]) * 100 + Number(((m[2] || '') + '00').slice(0, 2));
     return cents > 0 && cents <= MAX_CENTS ? cents : null;
 }
 const centsText = (cents) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+// Lo que se manda al servidor: el monto ya con punto decimal («12,50» → «12.50»); si no se entiende se manda tal cual y el servidor lo rechaza
+const normAmount = (raw) => { const cents = parseAmount(raw); return cents === null ? String(raw == null ? '' : raw).replace(/[\s$]/g, '') : centsText(cents); };
 const looksLikeCard = (text) => /\d{13,}/.test(String(text || '').replace(/(\d)[ -](?=\d)/g, '$1')); // 13 o más dígitos, aunque vengan en grupos
 const pad2 = (n) => String(n).padStart(2, '0');
 const localDate = (d) => { const x = d || new Date(); return `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`; };
@@ -220,6 +229,14 @@ window.MiFin = function MiFin(H) {
     function afterMe() { if (visible()) { loadQueue(); if (F.queue.items.length) sync(); } }
     function reset() { F.status = null; F.summary = null; F.mov = null; F.budgets = null; F.goals = null; F.form = null; F.page = 'main'; F.queue = { items: [], failed: [] }; F.error = ''; F.seq += 1; }
     function purgeLocal(key) { const k = key || phoneKey(); if (k) { H.store.del(`finq.${k}`); H.store.del(`fin.status.${k}`); } }
+    // Cuántos movimientos guardados sin internet siguen sin enviarse (se lee del aparato: sirve aunque Finanzas no se haya abierto en esta sesión). Cerrar sesión los borra, así que antes se avisa.
+    function pendingCount() { loadQueue(); return F.queue.items.length; }
+    // «Mis datos de Finanzas» en «Yo» (Pulido de Mi cartera): solo si la persona tiene datos guardados (conteo > 0), aunque el servicio no esté disponible. Descargar y borrar siempre funcionan mientras haya sesión.
+    function dataCard() {
+        const fin = S.me && S.me.finance;
+        if (!fin || !fin.hasData) return '';
+        return `<section class="mi-card" id="mi-fin-mydata"><h2>${esc(T('f_mydata_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('f_mydata_body', { n: fin.dataCount }))}</p><button type="button" class="mi-btn ghost block" data-act="fin-download">${esc(T('f_download'))}</button><button type="button" class="mi-btn danger block" data-act="fin-data-ask">${esc(T('f_del_data'))}</button></section>`;
+    }
 
     // ---- piezas de pantalla ----
     const logo = `<span class="mi-svc-logo fin-logo" style="--svc:#23744A;--svc-ink:#ffffff" aria-hidden="true">${COIN}</span>`;
@@ -334,6 +351,7 @@ window.MiFin = function MiFin(H) {
         const shell = (inner) => `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true">${inner}</div></div>`;
         if (m.type === 'fin-del') return shell(`<h2>${esc(T('f_del_ask'))}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="fin-del-do" data-id="${esc(m.id)}">${esc(T('f_del_yes'))}</button></div>`);
         if (m.type === 'fin-goaldel') return shell(`<h2>${esc(T('f_goal_del_ask'))}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="fin-goal-del-do" data-id="${esc(m.id)}">${esc(T('f_del_yes'))}</button></div>`);
+        if (m.type === 'fin-logout') return shell(`<h2>${esc(T('f_logout_title', { n: m.n }))}</h2><p class="mi-muted" style="margin:0">${esc(T('f_logout_body'))}</p><div class="row"><button type="button" class="mi-btn" data-act="modal-close">${esc(T('f_logout_cancel'))}</button><button type="button" class="mi-btn danger" data-act="fin-logout-do">${esc(T('f_logout_yes'))}</button></div>`);
         if (m.type === 'fin-queue') return shell(`<h2>${esc(T('f_pending_ask'))}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="fin-queue-discard-do">${esc(T('f_pending_discard'))}</button></div>`);
         if (m.type === 'fin-ticket') return shell(`<h2>${esc(T('f_ticket_title'))}</h2><div class="fin-ticket">${m.image ? `<img src="${esc(m.image)}" alt="${esc(T('f_ticket_title'))}">` : `<div class="mi-loading"><div class="mi-spin" role="status"></div></div>`}</div>${m.error ? `<p class="mi-err" role="alert">${esc(m.error)}</p>` : ''}<div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('close'))}</button>${paused() ? '' : `<button type="button" class="mi-btn danger" data-act="fin-ticket-del" data-id="${esc(m.id)}">${esc(T('f_ticket_remove'))}</button>`}</div>`);
         if (m.type === 'fin-data') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-fin-data-form" role="dialog" aria-modal="true"><h2>${esc(T('f_del_data'))}</h2><p class="mi-muted" style="margin:0">${esc(T('f_del_data_ask'))}</p><div class="mi-field"><label for="mi-fin-data-pin">${esc(T('fPin'))}</label><input id="mi-fin-data-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="mi-err" id="mi-fin-data-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="mi-btn danger">${esc(T('f_del_data_btn'))}</button></div></form></div>`;
@@ -354,7 +372,7 @@ window.MiFin = function MiFin(H) {
         return '';
     }
     const sameDay = (a, f) => a.kind === f.kind && a.category === f.category && a.date === f.date && parseAmount(a.amount) === parseAmount(f.amount);
-    const payloadOf = (f, force) => ({ uid: f.uid, kind: f.kind, amount: f.amount.replace(/[\s$]/g, ''), category: f.category, account: f.account, note: f.note, date: f.date, ...(force ? { force: true } : {}) });
+    const payloadOf = (f, force) => ({ uid: f.uid, kind: f.kind, amount: normAmount(f.amount), category: f.category, account: f.account, note: f.note, date: f.date, ...(force ? { force: true } : {}) });
     // pone el ticket (foto) de un movimiento ya guardado; si falla se avisa pero el movimiento queda
     async function uploadReceipt(id, f) {
         try {
@@ -371,7 +389,7 @@ window.MiFin = function MiFin(H) {
             if (offline()) { f.error = T('f_edit_offline'); H.render(); return; }
             f.busy = true; H.render();
             try {
-                await H.api('PUT', `/fin/movements/${encodeURIComponent(f.id)}`, { kind: f.kind, amount: f.amount.replace(/[\s$]/g, ''), category: f.category, account: f.account, note: f.note, date: f.date });
+                await H.api('PUT', `/fin/movements/${encodeURIComponent(f.id)}`, { kind: f.kind, amount: normAmount(f.amount), category: f.category, account: f.account, note: f.note, date: f.date });
                 await uploadReceipt(f.id, f);
                 F.form = null; F.page = 'main'; H.toast(T('f_edited')); H.render(); reloadData(true);
             } catch (e) { if (bad(e, true)) return; f.busy = false; f.error = H.errText(e); H.render(); }
@@ -397,7 +415,7 @@ window.MiFin = function MiFin(H) {
         }
     }
     function enqueue(f) {
-        if (!F.queue.items.some((it) => it.uid === f.uid)) F.queue.items.push({ uid: f.uid, kind: f.kind, amount: f.amount.replace(/[\s$]/g, ''), category: f.category, account: f.account, note: f.note, date: f.date, ts: Date.now() });
+        if (!F.queue.items.some((it) => it.uid === f.uid)) F.queue.items.push({ uid: f.uid, kind: f.kind, amount: normAmount(f.amount), category: f.category, account: f.account, note: f.note, date: f.date, ts: Date.now() });
         saveQueue(); F.form = null; F.page = 'main'; F.sub = 'mov'; H.toast(T('f_saved_offline')); H.render();
     }
     function quincena(which) {
@@ -463,26 +481,28 @@ window.MiFin = function MiFin(H) {
     async function submitBudget() {
         const cat = F.budgetEdit; const val = F.budgetVal.trim();
         if (val && parseAmount(val) === null) { F.budgetErr = T('e_AMOUNT'); H.render(); return; }
-        try { const out = await H.api('PUT', '/fin/budgets', { category: cat, amount: val ? val.replace(/[\s$]/g, '') : null }); F.budgets = out.budgets; F.budgetEdit = ''; F.budgetErr = ''; H.toast(T(val ? 'f_bud_saved' : 'f_bud_removed')); H.render(); reloadData(true); } catch (e) { if (bad(e, true)) return; F.budgetErr = H.errText(e); H.render(); }
+        try { const out = await H.api('PUT', '/fin/budgets', { category: cat, amount: val ? normAmount(val) : null }); F.budgets = out.budgets; F.budgetEdit = ''; F.budgetErr = ''; H.toast(T(val ? 'f_bud_saved' : 'f_bud_removed')); H.render(); reloadData(true); } catch (e) { if (bad(e, true)) return; F.budgetErr = H.errText(e); H.render(); }
     }
     async function submitGoal() {
         const g = F.goalNew;
         if (!g.name.trim() || Array.from(g.name).length > GOAL_NAME_MAX) { g.error = T('e_GOAL_NAME'); H.render(); return; }
         if (looksLikeCard(g.name)) { g.error = T('e_CARD_NUMBER'); H.render(); return; }
         if (parseAmount(g.target) === null || (g.saved.trim() && parseAmount(g.saved) === null)) { g.error = T('e_AMOUNT'); H.render(); return; }
-        try { await H.api('POST', '/fin/goals', { name: g.name, target: g.target.replace(/[\s$]/g, ''), ...(g.saved.trim() ? { saved: g.saved.replace(/[\s$]/g, '') } : {}) }); F.goalNew = null; H.toast(T('f_goal_created')); await reloadData(true); } catch (e) { if (bad(e, true)) return; g.error = H.errText(e); H.render(); }
+        try { await H.api('POST', '/fin/goals', { name: g.name, target: normAmount(g.target), ...(g.saved.trim() ? { saved: normAmount(g.saved) } : {}) }); F.goalNew = null; H.toast(T('f_goal_created')); await reloadData(true); } catch (e) { if (bad(e, true)) return; g.error = H.errText(e); H.render(); }
     }
     async function submitGoalAdd() {
         const a = F.goalAdd;
         if (parseAmount(a.amount) === null) { a.error = T('e_AMOUNT'); H.render(); return; }
-        try { await H.api('PUT', `/fin/goals/${encodeURIComponent(a.id)}`, { add: a.amount.replace(/[\s$]/g, '') }); F.goalAdd = null; H.toast(T('f_goal_added')); await reloadData(true); } catch (e) { if (bad(e, true)) return; a.error = H.errText(e); H.render(); }
+        try { await H.api('PUT', `/fin/goals/${encodeURIComponent(a.id)}`, { add: normAmount(a.amount) }); F.goalAdd = null; H.toast(T('f_goal_added')); await reloadData(true); } catch (e) { if (bad(e, true)) return; a.error = H.errText(e); H.render(); }
     }
     async function submitData() {
         const err = document.getElementById('mi-fin-data-err'); err.hidden = true;
         try {
             await H.api('DELETE', '/fin/data', { pin: document.getElementById('mi-fin-data-pin').value });
+            const inFin = S.view === 'fin'; // se borró desde Finanzas o desde «Yo» (Mis datos de Finanzas)
             S.modal = null; purgeLocal(); F.queue = { items: [], failed: [] }; F.status = null; F.summary = null; F.mov = null; F.budgets = null; F.goals = null; F.form = null; F.page = 'main';
-            H.toast(T('f_del_data_done')); open();
+            H.toast(T('f_del_data_done'));
+            if (inFin) open(); else { H.render(); H.reloadMe(); } // desde «Yo» no se abre el servicio: solo se vuelve a leer la cuenta para que «Mis datos de Finanzas» desaparezca
         } catch (e) { if (bad(e, true)) return; err.textContent = H.errText(e); err.hidden = false; }
     }
     function changeMonth(delta) {
@@ -527,6 +547,7 @@ window.MiFin = function MiFin(H) {
             case 'fin-goal-del-do': S.modal = null; try { await H.api('DELETE', `/fin/goals/${encodeURIComponent(id)}`); H.toast(T('f_goal_deleted')); } catch (e) { if (bad(e)) return; } H.render(); reloadData(true); break;
             case 'fin-download': await download(); break;
             case 'fin-data-ask': S.modal = { type: 'fin-data' }; H.render(); break;
+            case 'fin-logout-do': await H.doLogout(); break;
             case 'fin-queue-discard': S.modal = { type: 'fin-queue' }; H.render(); break;
             case 'fin-queue-discard-do': F.queue.items = []; saveQueue(); S.modal = null; H.render(); break;
             case 'fin-failed-discard': F.queue.failed.splice(Number(id), 1); saveQueue(); H.render(); break;
@@ -563,6 +584,6 @@ window.MiFin = function MiFin(H) {
     }
     window.addEventListener('online', () => { if (S.token && visible()) { loadQueue(); sync(); if (S.view === 'fin') H.render(); } });
     window.addEventListener('offline', () => { if (S.view === 'fin') H.render(); });
-    return { visible, tile, view, modal, click, submit, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open };
+    return { visible, tile, view, modal, click, submit, input: (event) => field(event.target), change: (event) => field(event.target), afterMe, reset, purgeLocal, open, pendingCount, dataCard };
 };
 })();

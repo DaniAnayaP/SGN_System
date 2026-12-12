@@ -14279,3 +14279,22 @@ body.dark-mode .lg-warn{ color: #f0a496; }
     .perm-tree-circles .perm-tree-row > .perm-tree-check > input[type="checkbox"],
     .perm-tree-circles .perm-tree-row > .perm-tree-app-toggle > input[type="checkbox"]{ transition: none; }
 }
+
+/* Soporte de Mi cartera (SaaS; Pulido de Mi cartera): búsqueda por celular, tarjeta de la persona encontrada y la ventana del PIN temporal. */
+.ws-lookup{ display: flex; align-items: flex-end; gap: 0.75rem; flex-wrap: wrap; margin: 0.4rem 0 0.8rem; }
+.ws-phone-field{ flex: 1 1 14rem; max-width: 22rem; }
+.ws-lookup .btn{ min-height: 2.5rem; }
+.ws-person{ margin: 0 0 1rem; }
+.ws-card{ display: grid; gap: 0.6rem; padding: 0.8rem 0.9rem; border-radius: 0.6rem; border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-primary); }
+.ws-card-head{ display: flex; align-items: baseline; gap: 0.75rem; flex-wrap: wrap; }
+.ws-name{ font-size: 1rem; }
+.ws-masked{ font-variant-numeric: tabular-nums; letter-spacing: 0.08em; color: var(--color-text-secondary); }
+.ws-facts{ margin: 0; padding-left: 1.1rem; font-size: 0.85rem; display: grid; gap: 0.15rem; }
+.ws-check{ display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; font-weight: 600; cursor: pointer; }
+.ws-check input{ width: 1.35rem; height: 1.35rem; flex: 0 0 auto; }
+.ws-pin{ margin: 0.75rem 0; padding: 0.9rem 0.9rem 0.9rem calc(0.9rem + 0.35em); text-align: center; font-size: 2.2rem; font-weight: 700; letter-spacing: 0.35em; font-variant-numeric: tabular-nums; border-radius: 0.6rem; border: 2px dashed var(--color-accent); background: var(--color-surface); color: var(--color-text-primary); user-select: all; }
+@media (max-width: 640px){
+    .ws-lookup .btn{ flex: 1 1 100%; min-height: 2.75rem; }
+    .ws-phone-field{ max-width: none; }
+    .ws-pin{ font-size: 1.8rem; letter-spacing: 0.25em; padding-left: calc(0.9rem + 0.25em); }
+}

@@ -5,7 +5,8 @@
 //   Página pública y neutral: /mi (instalable; manifiesto e ícono de SGN, SIN la marca de ningún negocio), /mi/manifest.webmanifest y /mi/icon-192.png|512.png.
 //   API pública (sin sesión del sistema): /api/public/mi/*. La persona no es usuario del sistema ni cliente de un negocio: celular + PIN con hash, un token por aparato en localStorage
 //   (Authorization: Bearer, sin cookies, por eso va bajo /api/public/ y no pide el token CSRF), bloqueo temporal por intentos y límites por IP, igual que la app del cliente final.
-//   Sin recuperación de PIN todavía: ninguna cuenta de negocio o de trabajo puede restablecerlo (la pantalla lo dice).
+//   PIN perdido (Pulido, 2026-12-12): lo restablece SOLO el soporte de SGN (endPersonsSupportRoutes.js, pantalla «Soporte de Mi cartera»); ninguna cuenta de negocio o de trabajo puede. Soporte entrega un PIN TEMPORAL de
+//   6 números (un solo uso, vence en 24 h, solo su hash en la base): /login lo acepta una vez, marca must_change_pin y mientras tanto TODA ruta con sesión contesta 403 MUST_CHANGE_PIN salvo /me y POST /pin (elegir el nuevo).
 //
 //   Qué ve cada negocio de la persona: SOLO el nombre real y el celular de su propio cliente final. El apodo, la foto y la personalización nunca salen de aquí: ninguna ruta de
 //   /api/business/ec ni de la App del equipo lee las tablas de la persona.
@@ -60,13 +61,15 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 
     // ---------- API ----------
     const bearer = (req) => { const m = /^Bearer\s+([A-Za-z0-9_-]{20,100})$/.exec(String(req.headers.authorization || '')); return m ? m[1] : ''; };
-    const withPerson = (req, res, next) => {
+    const authPerson = (req, res, next) => {
         const token = bearer(req);
         const person = token ? store.getSessionPerson(token) : null;
         if (!person) return res.status(401).json({ code: 'UNAUTHENTICATED' });
         req.mi = { person, sessionToken: token };
         next();
     };
+    // Quien entró con un PIN temporal (lo restableció el equipo de soporte) debe elegir uno nuevo ANTES de usar nada: toda ruta responde 403 MUST_CHANGE_PIN menos /me, /pin y /logout (que usan authPerson).
+    const withPerson = (req, res, next) => authPerson(req, res, () => (req.mi.person.mustChangePin ? res.status(403).json({ code: 'MUST_CHANGE_PIN' }) : next()));
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
     // El PIN con el que se compara cuando el celular no existe: tardar lo mismo no delata qué celulares tienen cuenta
     let dummyHash = null;
@@ -87,6 +90,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     function meBody(person) {
         const links = store.listLinks(person.id);
         return {
+            mustChange: !!person.mustChangePin, // (la clave no lleva «pin»: la prueba de fugas la rechazaría) PIN temporal: la página solo enseña «Elige tu PIN nuevo» hasta que lo cambie
             person: {
                 name: person.name, phone: ec.showPhone(person.phone), nickname: person.nickname, greeting: person.greeting, appName: person.appName, accent: person.accent, theme: person.theme, size: person.size, showNext: person.showNext,
                 order: person.order, hidden: person.hidden, hasPhoto: person.hasPhoto, photoVersion: person.photoUpdatedAt, photoVisibleToBusiness: person.photoVisibleToBusiness, onboarded: person.onboarded, createdAt: person.createdAt,
@@ -118,18 +122,32 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         const phone = ec.cleanPhone(asText(body.phone)); const pin = asText(body.pin);
         if (!ec.validPhone(phone) || !ec.validPin(pin)) return res.status(401).json({ code: 'BAD_CREDENTIALS' });
         const person = store.findByPhone(phone);
-        if (!person) { await verifyPassword(pin, await getDummyHash()); return res.status(401).json({ code: 'BAD_CREDENTIALS' }); }
+        // Un celular sin cuenta, un PIN equivocado, un PIN temporal usado, vencido o cerrado: la MISMA respuesta y el mismo trabajo (dos comparaciones), así no se sabe qué celulares tienen cuenta ni cuáles tienen un restablecimiento
+        if (!person) { await verifyPassword(pin, await getDummyHash()); await verifyPassword(pin, await getDummyHash()); return res.status(401).json({ code: 'BAD_CREDENTIALS' }); }
         if (store.isLocked(person)) return res.status(429).json({ code: 'LOCKED', until: person.lockedUntil });
         if (!(await verifyPassword(pin, person.pinHash))) {
+            // ¿es el PIN TEMPORAL que le dio soporte? Vale UNA vez y mientras no venza; entra obligada a elegir un PIN nuevo
+            const live = store.getLiveTempHash(person.id);
+            const tempMatches = await verifyPassword(pin, live ? live.hash : await getDummyHash());
+            if (live && tempMatches && store.consumeTempPin(person.id, live.id)) return res.json(newSession(store.getPerson(person.id)));
             const after = store.registerFailedLogin(person);
             if (store.isLocked(after)) return res.status(429).json({ code: 'LOCKED', until: after.lockedUntil });
             return res.status(401).json({ code: 'BAD_CREDENTIALS', attemptsLeft: Math.max(0, ep.PIN_MAX_FAILS - after.failedAttempts) });
         }
         store.resetFailedLogin(person);
+        store.closePendingResets(person.id, 'old_pin'); // encontró su PIN de siempre: el temporal que estuviera vigente ya no hace falta
         res.json(newSession(person));
     });
     app.post('/api/public/mi/logout', pageLimiter, secure, (req, res) => { const token = bearer(req); if (token) store.deleteSession(token); res.json({ ok: true }); });
-    app.get('/api/public/mi/me', pageLimiter, secure, withPerson, (req, res) => res.json(meBody(req.mi.person)));
+    app.get('/api/public/mi/me', pageLimiter, secure, authPerson, (req, res) => res.json(meBody(req.mi.person)));
+    // Elegir el PIN nuevo tras entrar con el PIN temporal. Solo vale para quien está obligado (409 si no); no pide el viejo porque no lo tiene. Se cierran sus OTROS aparatos y el temporal vigente.
+    app.post('/api/public/mi/pin', authLimiter, secure, authPerson, async (req, res) => {
+        if (!req.mi.person.mustChangePin) return res.status(409).json({ code: 'NOT_REQUIRED' });
+        const pin = asText((req.body || {}).newPin);
+        if (!ec.validPin(pin)) return res.status(400).json({ code: 'PIN', message: MESSAGES.PIN });
+        const updated = store.setNewPin(req.mi.person.id, await hashPassword(pin), req.mi.sessionToken);
+        res.json(meBody(updated));
+    });
 
     // ---- personalizar: solo lo que viene, ya validado en el servidor ----
     app.put('/api/public/mi/me', pageLimiter, secure, withPerson, (req, res) => {
@@ -217,7 +235,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         const view = ecApi.viewOfClient(link.clientId);
         const customer = view ? endCustomers.getCustomer(link.clientId, link.customerId) : null;
         if (!view || !customer) return res.status(404).json({ code: 'NOT_AVAILABLE' });
-        res.json({ url: `/n/${view.settings.token}`, session: { token: store.mintBusinessSession(link.clientId, customer.id), name: customer.name, phone: ec.showPhone(customer.phone) } });
+        res.json({ url: `/n/${view.settings.token}`, session: { token: store.mintBusinessSession(req.mi.person.id, link.clientId, customer.id), name: customer.name, phone: ec.showPhone(customer.phone) } });
     });
 
     // ---- «Lo que sigue»: las próximas citas de TODOS los negocios ligados (lo mismo que cada negocio le enseña a su cliente: día, hora, servicio y estado) ----
@@ -255,6 +273,6 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
     });
 
-    const timer = setInterval(() => { try { store.purgeExpiredSessions(); } catch { /* se reintenta en una hora */ } }, 3600 * 1000);
+    const timer = setInterval(() => { try { store.purgeExpiredSessions(); store.purgeExpiredResets(); } catch { /* se reintenta en una hora */ } }, 3600 * 1000);
     if (timer.unref) timer.unref();
 };

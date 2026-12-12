@@ -23,6 +23,9 @@ button { cursor: pointer; }
 .ec-logo { width: 2.5rem; height: 2.5rem; border-radius: 10px; background: #fff; object-fit: contain; flex: 0 0 auto; padding: 2px; }
 .ec-logo-ph { display: grid; place-items: center; font-weight: 800; font-size: 1.2rem; color: var(--ec-primary); }
 .ec-brand { flex: 1 1 auto; min-width: 0; }
+/* «Mi cartera»: el botón de volver, solo si la persona llegó desde /mi (ec-app.js fromWallet) */
+.ec-wallet-back { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; padding: 0 .8rem; border-radius: 999px; background: rgba(255, 255, 255, .2); color: var(--ec-ink); font-weight: 700; font-size: .85rem; text-decoration: none; border: 1px solid rgba(255, 255, 255, .45); }
+.ec-wallet-back:focus-visible { outline: 3px solid var(--ec-ink); outline-offset: 2px; }
 .ec-brand strong { display: block; font-size: 1.05rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ec-brand span { display: block; font-size: .78rem; opacity: .85; }
 .ec-main { flex: 1 1 auto; padding: 1rem; display: grid; gap: .9rem; align-content: start; }

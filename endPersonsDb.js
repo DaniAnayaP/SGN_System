@@ -56,14 +56,40 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
             UNIQUE(client_id, customer_id)
         );
         CREATE INDEX IF NOT EXISTS idx_ec_person_links_person ON ec_person_links(person_id);
+        -- PIN perdido (Pulido de Mi cartera): cada restablecimiento que hace el equipo de soporte de SGN. Solo queda el HASH del PIN temporal (y se borra al usarse, cerrarse o vencer); el PIN nunca se guarda.
+        CREATE TABLE IF NOT EXISTS ec_person_pin_resets (
+            id           INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id    INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            temp_hash    TEXT NOT NULL DEFAULT '',
+            agent_id     TEXT NOT NULL DEFAULT '',
+            agent_label  TEXT NOT NULL DEFAULT '',
+            created_at   TEXT NOT NULL,
+            expires_at   TEXT NOT NULL,
+            used_at      TEXT,
+            closed_at    TEXT,
+            closed_why   TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_person_pin_resets_person ON ec_person_pin_resets(person_id, id);
+        -- Las sesiones de NEGOCIO que acuñó la página /mi al abrir un servicio (solo la huella): así, al quitar el servicio o restablecer el PIN, se cierran esas y solo esas
+        CREATE TABLE IF NOT EXISTS ec_person_biz_sessions (
+            id          INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id   INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            client_id   INTEGER NOT NULL,
+            customer_id INTEGER NOT NULL,
+            token_hash  TEXT NOT NULL UNIQUE,
+            created_at  TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_person_biz_sessions_person ON ec_person_biz_sessions(person_id, client_id);
     `);
+    // La persona que entró con un PIN temporal debe elegir uno nuevo antes de usar nada (columna agregada sin tocar lo ya guardado)
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'must_change_pin')) db.exec('ALTER TABLE ec_persons ADD COLUMN must_change_pin INTEGER NOT NULL DEFAULT 0');
 
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     // Todo SELECT de la persona pide estas columnas y NUNCA los bytes de la foto (solo getPhoto los lee)
-    const COLS = 'id, phone, pin_hash, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, onboarded, created_at, last_login_at, updated_at';
+    const COLS = 'id, phone, pin_hash, must_change_pin, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, onboarded, created_at, last_login_at, updated_at';
     const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
     const mapPerson = (r) => (r ? {
-        id: r.id, phone: r.phone, pinHash: r.pin_hash, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
+        id: r.id, phone: r.phone, pinHash: r.pin_hash, mustChangePin: !!r.must_change_pin, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
         appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.ACCENTS.includes(r.accent) ? r.accent : ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.SIZES.includes(r.text_size) ? r.text_size : 'normal',
         showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business,
         onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at,
@@ -143,11 +169,23 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
             return { link: getLink(personId, id) };
         } catch { return { error: 'TAKEN' }; } // ese cliente del negocio ya está ligado a OTRA cuenta
     }
-    // Quitar el servicio: solo el vínculo (y su lugar en el orden); el cliente del negocio, sus citas y sus datos no se tocan
+    // Cierra las sesiones de NEGOCIO que acuñó /mi para esta persona (todas, o solo las de un negocio). Las que el cliente abrió por su cuenta en la app del negocio (QR + PIN) no se tocan: no las acuñó /mi.
+    function revokeBusinessSessions(personId, clientId) {
+        const rows = clientId
+            ? db.prepare('SELECT token_hash FROM ec_person_biz_sessions WHERE person_id = ? AND client_id = ?').all(personId, clientId)
+            : db.prepare('SELECT token_hash FROM ec_person_biz_sessions WHERE person_id = ?').all(personId);
+        const del = db.prepare('DELETE FROM ec_sessions WHERE token_hash = ?');
+        rows.forEach((r) => del.run(r.token_hash));
+        if (clientId) db.prepare('DELETE FROM ec_person_biz_sessions WHERE person_id = ? AND client_id = ?').run(personId, clientId);
+        else db.prepare('DELETE FROM ec_person_biz_sessions WHERE person_id = ?').run(personId);
+        return rows.length;
+    }
+    // Quitar el servicio: solo el vínculo (y su lugar en el orden); el cliente del negocio, sus citas y sus datos no se tocan. Las sesiones que /mi le abrió hacia ese negocio se cierran (antes valían 90 días).
     const removeLink = db.transaction((personId, linkId) => {
         const link = getLink(personId, linkId);
         if (!link) return { error: 'NOT_FOUND' };
         db.prepare('DELETE FROM ec_person_links WHERE id = ?').run(link.id);
+        revokeBusinessSessions(personId, link.clientId);
         const p = getPerson(personId);
         db.prepare('UPDATE ec_persons SET order_json = ?, hidden_json = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(p.order.filter((n) => n !== link.id)), JSON.stringify(p.hidden.filter((n) => n !== link.id)), nowIso(), personId);
         return { link };
@@ -158,20 +196,69 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     const onDeletePerson = (fn) => { deleteHooks.push(fn); };
     const deletePerson = db.transaction((personId) => {
         deleteHooks.forEach((fn) => fn(personId));
+        revokeBusinessSessions(personId);
         db.prepare('DELETE FROM ec_person_links WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ?').run(personId);
         return db.prepare('DELETE FROM ec_persons WHERE id = ?').run(personId).changes;
     });
     // La sesión que se acuña para abrir un negocio: de las que ya hay de ese cliente se conservan las más recientes
-    function mintBusinessSession(clientId, customerId) {
+    function mintBusinessSession(personId, clientId, customerId) {
         const token = endCustomers.createSession(clientId, customerId);
+        db.prepare('INSERT INTO ec_person_biz_sessions (person_id, client_id, customer_id, token_hash, created_at) VALUES (?, ?, ?, ?, ?)').run(personId, clientId, customerId, ec.hashSessionToken(token), nowIso());
         db.prepare('DELETE FROM ec_sessions WHERE customer_id = ? AND id NOT IN (SELECT id FROM ec_sessions WHERE customer_id = ? ORDER BY id DESC LIMIT 20)').run(customerId, customerId);
+        // las huellas de sesiones que ya no existen (vencieron o se podaron) no se guardan de más
+        db.prepare('DELETE FROM ec_person_biz_sessions WHERE person_id = ? AND token_hash NOT IN (SELECT token_hash FROM ec_sessions)').run(personId);
         return token;
     }
 
+    // ---- PIN perdido: lo restablece SOLO el equipo de soporte de SGN (ver endPersons.js y endPersonsSupportRoutes.js) ----
+    const mapReset = (r) => (r ? { id: r.id, personId: r.person_id, agentId: r.agent_id, agentLabel: r.agent_label, createdAt: r.created_at, expiresAt: r.expires_at, usedAt: r.used_at || '', closedAt: r.closed_at || '', closedWhy: r.closed_why || '' } : null);
+    const deleteAllSessions = (personId, exceptToken) => (exceptToken
+        ? db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ? AND token_hash <> ?').run(personId, ec.hashSessionToken(exceptToken)).changes
+        : db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ?').run(personId).changes);
+    // Cierra (sin usarse) los restablecimientos VIGENTES de la persona y borra el hash de su PIN temporal (los que ya vencieron se quedan como «vencidos»: así el historial no dice que se cerraron por otra razón)
+    const closePendingResets = (personId, why) => db.prepare("UPDATE ec_person_pin_resets SET closed_at = ?, closed_why = ?, temp_hash = '' WHERE person_id = ? AND used_at IS NULL AND closed_at IS NULL AND expires_at > ?").run(nowIso(), why, personId, nowIso()).changes;
+    // Soporte restablece: el PIN temporal (solo su hash) queda vigente 24 h; el vigente anterior se cierra; se cierran TODAS las sesiones de la persona (las suyas y las que /mi abrió hacia negocios) y se limpia su bloqueo
+    const createPinReset = db.transaction((personId, { tempHash, agentId, agentLabel }) => {
+        closePendingResets(personId, 'replaced');
+        const now = nowIso();
+        const expires = new Date(Date.now() + ep.TEMP_PIN_HOURS * 3600000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+        const id = db.prepare('INSERT INTO ec_person_pin_resets (person_id, temp_hash, agent_id, agent_label, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)').run(personId, tempHash, String(agentId || ''), String(agentLabel || ''), now, expires).lastInsertRowid;
+        deleteAllSessions(personId);
+        revokeBusinessSessions(personId);
+        db.prepare('UPDATE ec_persons SET failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?').run(now, personId);
+        return mapReset(db.prepare('SELECT * FROM ec_person_pin_resets WHERE id = ?').get(id));
+    });
+    // El hash del PIN temporal vigente (null si no hay uno vigente: nunca hubo, ya se usó, se cerró o venció)
+    function getLiveTempHash(personId) {
+        const row = db.prepare("SELECT id, temp_hash FROM ec_person_pin_resets WHERE person_id = ? AND used_at IS NULL AND closed_at IS NULL AND temp_hash <> '' AND expires_at > ? ORDER BY id DESC LIMIT 1").get(personId, nowIso());
+        return row ? { id: row.id, hash: row.temp_hash } : null;
+    }
+    // Usar el PIN temporal: UNA sola vez (el UPDATE solo pega si sigue vigente) y la persona queda obligada a elegir un PIN nuevo
+    const consumeTempPin = db.transaction((personId, resetId) => {
+        const used = db.prepare("UPDATE ec_person_pin_resets SET used_at = ?, temp_hash = '' WHERE id = ? AND person_id = ? AND used_at IS NULL AND closed_at IS NULL AND expires_at > ?").run(nowIso(), resetId, personId, nowIso()).changes;
+        if (used !== 1) return false;
+        db.prepare('UPDATE ec_persons SET must_change_pin = 1, failed_attempts = 0, locked_until = NULL, last_login_at = ? WHERE id = ?').run(nowIso(), personId);
+        return true;
+    });
+    // La persona eligió su PIN nuevo: se guarda, deja de estar obligada y se cierran sus OTROS aparatos (el actual se queda)
+    const setNewPin = db.transaction((personId, pinHash, keepToken) => {
+        db.prepare('UPDATE ec_persons SET pin_hash = ?, must_change_pin = 0, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?').run(pinHash, nowIso(), personId);
+        closePendingResets(personId, 'new_pin');
+        deleteAllSessions(personId, keepToken);
+        return getPerson(personId);
+    });
+    const countRecentResets = (personId, sinceMs) => db.prepare('SELECT COUNT(*) AS n FROM ec_person_pin_resets WHERE person_id = ? AND created_at >= ?').get(personId, new Date(Date.now() - sinceMs).toISOString()).n;
+    const listPinResets = (limit = 200) => db.prepare('SELECT * FROM ec_person_pin_resets ORDER BY id DESC LIMIT ?').all(Math.max(1, Math.min(500, Number(limit) || 200))).map(mapReset);
+    const getPendingReset = (personId) => { const r = mapReset(db.prepare('SELECT * FROM ec_person_pin_resets WHERE person_id = ? ORDER BY id DESC LIMIT 1').get(personId)); return r && ep.resetState(r) === 'pending' ? r : null; };
+    // Los que vencieron sin usarse pierden su hash (cada hora y al arrancar)
+    const purgeExpiredResets = () => db.prepare("UPDATE ec_person_pin_resets SET temp_hash = '' WHERE temp_hash <> '' AND (expires_at <= ? OR used_at IS NOT NULL OR closed_at IS NOT NULL)").run(nowIso()).changes;
+
     purgeExpiredSessions();
+    purgeExpiredResets();
     return {
         getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, deleteSession, purgeExpiredSessions, updateProfile,
-        savePhoto, removePhoto, getPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession,
+        savePhoto, removePhoto, getPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
+        deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,
     };
 };

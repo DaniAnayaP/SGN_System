@@ -5,6 +5,7 @@
 // La persona NO es un cliente de ningún negocio ni una cuenta de trabajo: es otra cosa. Se liga a cada negocio por un «vínculo» (endPersonsDb.js) y el negocio solo ve lo que ya veía de un
 // cliente final (nombre real y celular). El apodo, la foto y toda la personalización se quedan en su cuenta y NUNCA salen hacia un negocio.
 // ---------------------------------------------------------------------------
+const crypto = require('crypto');
 const ec = require('./endCustomers');
 
 // Los 6 colores permitidos para el acento (el servidor solo guarda el identificador; los tonos están en la página)
@@ -83,10 +84,27 @@ function parseBusinessCode(raw) {
 
 const GIRO_LABELS = { barber: { es: 'Barbería', en: 'Barbershop' } };
 
+// ---- PIN perdido (Pulido de Mi cartera; Daniel, 2026-12-12, «Sí a las recomendaciones») ----
+// SOLO el equipo de soporte de SGN lo restablece (nunca el administrador de un negocio: la cuenta es de la persona y guarda sus finanzas). Soporte genera un PIN TEMPORAL de 6 números, de un solo uso, que vence a las 24 horas;
+// la persona entra con él y la página la obliga a elegir un PIN nuevo antes de usar nada. El PIN temporal se muestra UNA vez al agente y en la base solo queda su hash: nunca se registra ni se manda a ninguna bitácora.
+const TEMP_PIN_HOURS = 24;
+const RESETS_PER_PERSON_PER_DAY = 3;          // contra quien quiera dejar a alguien sin entrar a base de restablecimientos
+const generateTempPin = () => String(crypto.randomInt(0, 1000000)).padStart(6, '0');
+// El celular que se enseña al agente: solo los últimos 4 números («••••1234»); el agente lo escribe completo para buscar, así que ya lo conoce
+const maskPhone = (digits) => { const d = String(digits || '').replace(/\D+/g, ''); return d.length > 4 ? `••••${d.slice(-4)}` : '••••'; };
+// ¿En qué estado está un restablecimiento? used = ya se usó · closed = se cerró sin usarse (lo reemplazó otro o la persona entró con su PIN de siempre) · expired = pasaron las horas · pending = vigente
+function resetState(row, nowMs = Date.now()) {
+    if (!row) return '';
+    if (row.usedAt) return 'used';
+    if (row.closedAt) return 'closed';
+    return Date.parse(row.expiresAt) <= nowMs ? 'expired' : 'pending';
+}
+
 // La foto que llega es una imagen (JPG, PNG o WebP) de hasta PHOTO_MAX_BYTES; se revisa el tipo y los primeros bytes. → { mime, data } o null
 const parsePhoto = (raw) => (typeof raw === 'string' && raw.length <= Math.ceil(PHOTO_MAX_BYTES * 4 / 3) + 64 ? ec.parseImage(raw, PHOTO_MAX_BYTES) : null);
 
 module.exports = {
     ACCENTS, DEFAULT_ACCENT, THEMES, SIZES, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
     GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto,
+    TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
 };

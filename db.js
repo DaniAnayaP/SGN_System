@@ -15399,6 +15399,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-legal-texts', apartadoId: 'tabla',
         columns: ['kind', 'version', 'title', 'chars', 'publishedAt', 'publishedBy'],
     },
+    // Soporte de Mi cartera (Pulido de Mi cartera, 2026-12-12): los restablecimientos de PIN que hace el equipo de soporte de SGN
+    'soporte-mi-cartera': {
+        screenItemId: 'saas-wallet-support', apartadoId: 'tabla',
+        columns: ['person', 'state', 'agent', 'createdAt', 'expiresAt', 'usedAt'],
+    },
     'admin-nuestros-respaldos': {
         screenItemId: 'saas-backups', apartadoId: 'tabla',
         columns: ['colBackupFileName', 'colBackupScreen', 'colBackupType', 'colBackupRecordDate'],

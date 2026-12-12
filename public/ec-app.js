@@ -14,7 +14,7 @@ const root = document.getElementById('ec-root');
 // ---------- textos ----------
 const D = {
     es: {
-        navHome: 'Inicio', navAppts: 'Citas', navAccount: 'Cuenta', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', yes: 'Sí', no: 'No', close: 'Cerrar',
+        walletBack: 'Mi cartera', walletBackLabel: 'Volver a Mi cartera', navHome: 'Inicio', navAppts: 'Citas', navAccount: 'Cuenta', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', yes: 'Sí', no: 'No', close: 'Cerrar',
         brokenLink: 'Este enlace ya no funciona. Pídele al negocio su QR actual.', offline: 'No hay conexión. Revisa tu internet e intenta de nuevo.',
         authSub: 'Agenda tu cita en un momento.', tabRegister: 'Crear cuenta', tabLogin: 'Entrar',
         fName: 'Tu nombre', fPhone: 'Tu celular', fPhoneHint: 'Con lada, solo números.', fPin: 'Tu PIN', fPinHint: 'De 4 a 6 números. Con tu celular y tu PIN entras a tu cuenta; no lo compartas.',
@@ -40,7 +40,7 @@ const D = {
         days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     },
     en: {
-        navHome: 'Home', navAppts: 'Bookings', navAccount: 'Account', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', yes: 'Yes', no: 'No', close: 'Close',
+        walletBack: 'My wallet', walletBackLabel: 'Back to My wallet', navHome: 'Home', navAppts: 'Bookings', navAccount: 'Account', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', yes: 'Yes', no: 'No', close: 'Close',
         brokenLink: 'This link no longer works. Ask the business for its current QR.', offline: 'No connection. Check your internet and try again.',
         authSub: 'Book your appointment in a moment.', tabRegister: 'Sign up', tabLogin: 'Log in',
         fName: 'Your name', fPhone: 'Your mobile number', fPhoneHint: 'Include area code, digits only.', fPin: 'Your PIN', fPinHint: '4 to 6 digits. You log in with your mobile number and PIN; do not share it.',
@@ -166,7 +166,9 @@ const ICONS = {
     appts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
     account: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>',
 };
-const header = () => `<header class="ec-top">${CFG.logoUrl ? `<img class="ec-logo" src="${esc(CFG.logoUrl)}" alt="">` : `<span class="ec-logo ec-logo-ph" aria-hidden="true">${esc(Array.from(CFG.shortName || CFG.name || '?')[0] || '?').toUpperCase()}</span>`}<div class="ec-brand"><strong>${esc(CFG.name)}</strong></div></header>`;
+// «Mi cartera» (Pulido, 2026-12-12): si la persona llegó desde la página /mi (la marca la pone «Abrir» en la sesión de esta pestaña y /mi la quita al cargar), la barra trae el botón de volver. Entrando por el QR del negocio no sale.
+const fromWallet = () => { try { return window.sessionStorage.getItem('ec.fromMi') === '1'; } catch { return false; } };
+const header = () => `<header class="ec-top">${CFG.logoUrl ? `<img class="ec-logo" src="${esc(CFG.logoUrl)}" alt="">` : `<span class="ec-logo ec-logo-ph" aria-hidden="true">${esc(Array.from(CFG.shortName || CFG.name || '?')[0] || '?').toUpperCase()}</span>`}<div class="ec-brand"><strong>${esc(CFG.name)}</strong></div>${fromWallet() ? `<a class="ec-wallet-back" href="/mi" aria-label="${esc(T('walletBackLabel'))}"><span aria-hidden="true">‹</span> ${esc(T('walletBack'))}</a>` : ''}</header>`;
 const statusChip = (s) => `<span class="ec-status ${esc(s)}">${esc(T(`st_${s}`))}</span>`;
 // Lo que el negocio compartió de una visita ya realizada: lo cobrado, su nota y SOLO las fotos que el trabajador te mostró (las demás ni existen para ti)
 function visitBlock(a) {
