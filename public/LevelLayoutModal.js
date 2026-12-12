@@ -203,6 +203,7 @@
                 tree = window.PermissionTree.create(dom.container, {
                     grantMode: 'giro',
                     grantOrderMode: true,
+                    platformStyle: 'markers', // «En Web» / «En App» como círculos de solo lectura (aquí solo se reordena; no se otorga nada)
                     masterGate: statusData.statuses || [],
                     masterCosts: costsData.costs || [],
                     costCurrency: costsData.currency || 'MXN',
