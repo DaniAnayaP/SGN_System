@@ -297,7 +297,7 @@ async function openJobPositionTree(jp) {
         const classOverrides = await fetch(apiUrl(`/api/business/permission-classifications?level=perfil&entityId=${jp.id}`), { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.overrides) || null).catch(() => null);
         // Relación de Accesos para personas: el candado del mínimo y el «Recomendado» en vivo (si no cargan, el árbol funciona igual y el servidor aplica lo mismo al guardar)
         const personAccessRules = await fetch(apiUrl('/api/business/access-rules'), { credentials: 'include' }).then((r) => (r.ok ? r.json() : null)).then((d) => (d && d.rules) || null).catch(() => null);
-        tree = window.PermissionTree.create(treeContainer, { allowedSectionIds, costCenters, showAppTab: true, order, classOverrides, grantLimits, personAccessRules });
+        tree = window.PermissionTree.create(treeContainer, { allowedSectionIds, costCenters, showAppTab: true, platformStyle: 'markers', order, classOverrides, grantLimits, personAccessRules });
         await tree.init(data.grants || []);
 
         const equalizeBtn = document.createElement('button');
