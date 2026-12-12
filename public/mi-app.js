@@ -145,6 +145,7 @@ async function rawGet(path) {
 function endSession(message, opts) {
     if (opp) opp.reset();
     if (adv) adv.reset();
+    if (ln) ln.reset();
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 };
@@ -164,11 +165,20 @@ const fin = typeof window.MiFin === 'function'
 // Oportunidades · Invertir (pieza 1): mi-opp.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin la pestaña.
 // Oportunidades · Adelanto de quincena (pieza 2): vive dentro de la pestaña Oportunidades; mi-adv.js tampoco hace nada por su cuenta. opp lo consulta por sectionTabs (la tira «Invertir | Adelanto»), que solo sale si la persona tiene el servicio.
 const adv = typeof window.MiAdv === 'function'
-    ? window.MiAdv({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiAdv({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => sectionTabs(current) })
     : null;
 const opp = typeof window.MiOpp === 'function'
-    ? window.MiOpp({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => (adv && adv.visible() ? adv.tabs(current) : '') })
+    ? window.MiOpp({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => sectionTabs(current) })
     : null;
+// Oportunidades · Préstamos con un prestamista aliado (pieza 3): una tercera sección dentro de la pestaña Oportunidades; mi-ln.js tampoco hace nada por su cuenta.
+const ln = typeof window.MiLoan === 'function'
+    ? window.MiLoan({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => sectionTabs(current) })
+    : null;
+// La tira de secciones de Oportunidades («Invertir | Adelanto | Préstamos»): solo salen las que la persona tiene; sin ninguna, mi-opp.js pinta la de siempre (solo «Invertir»)
+function sectionTabs(current) {
+    if (ln && ln.visible()) return ln.tabs(current, !!(adv && adv.visible()));
+    return adv && adv.visible() ? adv.tabs(current) : '';
+}
 
 // Facturas para personas (pieza 1): mi-inv.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio.
 const inv = typeof window.MiInv === 'function'
@@ -350,6 +360,7 @@ function modalView() {
     if (fin && /^fin-/.test(m.type)) return fin.modal(m);
     if (opp && /^opp-/.test(m.type)) return opp.modal(m);
     if (adv && /^adv-/.test(m.type)) return adv.modal(m);
+    if (ln && /^ln-/.test(m.type)) return ln.modal(m);
     if (inv && /^inv-/.test(m.type)) return inv.modal(m);
     return '';
 }
@@ -369,7 +380,7 @@ function render() {
         if (S.tab === 'opp' && !(opp && opp.visible())) S.tab = 'home'; // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'inv' ? inv.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (adv && adv.active() ? adv.view() : opp.view()) : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        const main = S.view === 'inv' ? inv.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${topBar()}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
@@ -564,12 +575,13 @@ root.addEventListener('click', async (event) => {
     const act = el.dataset.act; const v = el.dataset.value;
     if (fin && /^fin-/.test(act)) { await fin.click(act, el); return; }
     if (opp && /^opp-/.test(act)) { await opp.click(act, el); return; }
-    if (adv && /^adv-/.test(act)) { await adv.click(act, el); return; }
+    if (adv && /^adv-/.test(act)) { if (ln && act === 'adv-section') ln.reset(); await adv.click(act, el); return; }
+    if (ln && /^ln-/.test(act)) { if (act === 'ln-section' && adv) adv.reset(); await ln.click(act, el); return; }
     if (inv && /^inv-/.test(act)) { await inv.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
-        case 'tab': if (adv && el.dataset.tab === 'opp') adv.reset(); S.tab = el.dataset.tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render(); if (S.tab === 'opp' && opp) opp.enter(); if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); }); break;
+        case 'tab': if (adv && el.dataset.tab === 'opp') adv.reset(); if (ln && el.dataset.tab === 'opp') ln.reset(); S.tab = el.dataset.tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render(); if (S.tab === 'opp' && opp) opp.enter(); if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); }); break;
         case 'personalize': S.view = 'personalize'; render(); window.scrollTo(0, 0); break;
         case 'personalize-back': S.view = ''; S.tab = 'me'; render(); break;
         case 'pick-greeting': saveProfile({ greeting: v }); break;
@@ -608,6 +620,7 @@ root.addEventListener('submit', (event) => {
     else if (fin && /^mi-fin-/.test(event.target.id)) fin.submit(event.target);
     else if (opp && /^mi-opp-/.test(event.target.id)) opp.submit(event.target);
     else if (adv && /^mi-adv-/.test(event.target.id)) adv.submit(event.target);
+    else if (ln && /^mi-ln-/.test(event.target.id)) ln.submit(event.target);
     else if (inv && /^mi-inv-/.test(event.target.id)) inv.submit(event.target);
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
@@ -615,6 +628,7 @@ root.addEventListener('input', (event) => {
     if (fin && fin.input(event)) return;
     if (opp && opp.input(event)) return;
     if (adv && adv.input(event)) return;
+    if (ln && ln.input(event)) return;
     if (inv && inv.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
@@ -634,6 +648,7 @@ root.addEventListener('change', (event) => {
     if (fin && fin.change(event)) return;
     if (opp && opp.change(event)) return;
     if (adv && adv.change(event)) return;
+    if (ln && ln.change(event)) return;
     if (inv && inv.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }

@@ -1,0 +1,34 @@
+/* Mi cartera de servicios · Oportunidades, pieza 3 (Préstamos con un prestamista aliado): estilos de la sección «Préstamos» de /mi. Usa las mismas variables de mi-app.css (claro y oscuro). Sin letras ni imágenes de otros sitios. */
+.mi-ln .mi-card h2, .mi-ln .mi-sum span, .mi-ln .mi-sum b { overflow-wrap: anywhere; }
+.mi-ln .mi-sum span { min-width: 0; }
+.mi-ln-form { display: grid; gap: .8rem; }
+.mi-ln-form .mi-field input[type="text"], .mi-ln-form .mi-field input[type="password"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }
+.mi-ln-form .mi-field input.mi-opp-big { font-size: 1.35rem; font-weight: 700; }
+.mi-ln-form .mi-field input:focus-visible, .mi-ln-form .mi-field select:focus-visible, .mi-ln-form .mi-opp-chk input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-ln-h2 { margin: .4rem 0 0; font-size: 1rem; }
+.mi-ln-h { margin: .3rem 0 0; font-size: .92rem; }
+.mi-ln-chip { font-size: .72rem; font-weight: 800; padding: .2rem .55rem; border-radius: 999px; border: 1px solid var(--mi-line); color: var(--mi-muted); background: var(--mi-soft); white-space: nowrap; }
+.mi-ln-chip.requested, .mi-ln-chip.review { color: var(--mi-warn); border-color: currentColor; background: transparent; }
+.mi-ln-chip.approved, .mi-ln-chip.deposited, .mi-ln-chip.current { color: var(--mi-blue); border-color: currentColor; background: transparent; }
+.mi-ln-chip.paid { color: var(--mi-ok); border-color: currentColor; background: transparent; }
+.mi-ln-chip.late, .mi-ln-chip.rejected { color: var(--mi-bad); border-color: currentColor; background: transparent; }
+.mi-ln-req .mi-card-title { flex-wrap: wrap; }
+/* Los cinco niveles: se alumbran los que ya alcanzaste */
+.mi-ln-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+.mi-ln-step { display: grid; gap: .1rem; justify-items: center; padding: .4rem .2rem; border-radius: 10px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-muted); text-align: center; min-width: 0; }
+.mi-ln-step small { font-size: .66rem; }
+.mi-ln-step b { font-size: .8rem; overflow-wrap: anywhere; }
+.mi-ln-step.on { color: var(--mi-text); border-color: var(--mi-blue); background: transparent; }
+.mi-ln-step.now { border-width: 2px; border-color: var(--mi-primary); box-shadow: var(--mi-shadow); }
+/* Lo que se le manda al prestamista, a la vista antes de aceptar */
+.mi-ln-share { display: grid; gap: .5rem; padding: .8rem; border: 1px dashed var(--mi-blue); border-radius: 12px; }
+.mi-ln-share h3 { margin: 0; font-size: .95rem; overflow-wrap: anywhere; }
+.mi-ln-shared { border: 1px solid var(--mi-line); border-radius: 10px; padding: .5rem .7rem; display: grid; gap: .5rem; }
+.mi-ln-shared summary { cursor: pointer; font-weight: 700; font-size: .9rem; min-height: 2rem; display: flex; align-items: center; overflow-wrap: anywhere; }
+.mi-ln-shared summary:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-ln-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+.mi-ln-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .2rem .8rem; font-size: .9rem; }
+.mi-ln-list li span { min-width: 0; overflow-wrap: anywhere; flex: 1 1 9rem; }
+.mi-ln-list li em { font-style: normal; color: var(--mi-muted); font-size: .8rem; }
+.mi-ln-list li.done { color: var(--mi-muted); }
+@media (max-width: 340px) { .mi-ln-chip { white-space: normal; } .mi-ln-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

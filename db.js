@@ -15422,6 +15422,23 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-invoices', apartadoId: 'tabla',
         columns: ['month', 'people', 'entities', 'expenses', 'open', 'overdue', 'invoiced', 'problem', 'noInvoice', 'files', 'size'],
     },
+    // Préstamos con aliados (Oportunidades, pieza 3, 2026-12-12): las cuatro tablas de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
+    'prestamos-aliados': {
+        screenItemId: 'saas-loans', apartadoId: 'aliados',
+        columns: ['name', 'cost', 'terms', 'max', 'live', 'status'],
+    },
+    'prestamos-solicitudes': {
+        screenItemId: 'saas-loans', apartadoId: 'solicitudes',
+        columns: ['ally', 'person', 'phone', 'level', 'amount', 'terms', 'cuota', 'total', 'income', 'status', 'requestedAt', 'dataUntil'],
+    },
+    'prestamos-prestamos': {
+        screenItemId: 'saas-loans', apartadoId: 'prestamos',
+        columns: ['ally', 'person', 'phone', 'amount', 'total', 'paid', 'remaining', 'nextDue', 'late', 'status', 'depositOn'],
+    },
+    'prestamos-pagos': {
+        screenItemId: 'saas-loans', apartadoId: 'pagos',
+        columns: ['loan', 'ally', 'person', 'amount', 'paidOn', 'registeredAt', 'registeredBy'],
+    },
     'admin-nuestros-respaldos': {
         screenItemId: 'saas-backups', apartadoId: 'tabla',
         columns: ['colBackupFileName', 'colBackupScreen', 'colBackupType', 'colBackupRecordDate'],
@@ -27181,6 +27198,8 @@ const endOpportunities = require('./endOpportunitiesDb')(db, { endPersons });
 const endAdvance = require('./endAdvanceDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12), FACTURAS para personas, pieza 1 (razones sociales, gastos y subir la factura a mano): sus tablas ec_inv_* y el interruptor global en system_state viven en endInvoicesDb.js.
 const endInvoices = require('./endInvoicesDb')(db, { endPersons });
+// Mi cartera de servicios (Daniel, 2026-12-12), OPORTUNIDADES pieza 3: PRÉSTAMOS CON UN PRESTAMISTA ALIADO: sus tablas ec_loan_* y los ajustes en system_state viven en endLoanDb.js; lee los ingresos de Finanzas y las quincenas confirmadas por los ayudantes `finance` y `advance`.
+const endLoan = require('./endLoanDb')(db, { endPersons, finance: endFinance, advance: endAdvance });
 
 // Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
 // SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
@@ -27189,7 +27208,7 @@ const userSessions = require('./userSessionsDb')(db);
 const userTotp = require('./userTotpDb')(db);
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

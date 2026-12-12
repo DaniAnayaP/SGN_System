@@ -236,6 +236,20 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Préstamos con aliados (Servicio a Cliente; Oportunidades de Mi cartera, pieza 3, Daniel, 2026-12-12): SGN abre o cierra el servicio (apagado por omisión; solo funciona con «Oportunidades para clientes» abierto), fija los 5 niveles,
+                // la cuota máxima y los meses mínimos de ejemplo, da de alta a los prestamistas ALIADOS y ANOTA lo que el aliado le dice (revisar, aprobar o rechazar, depósito, pagos y atrasos). SGN no presta ni mueve dinero. Admin-PrestamosAliados.html +
+                // server.js/endLoanAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endLoanAdmin.js: controles::a0 abrir o cerrar, a1 niveles/cuota/meses; aliados::a0 crear, a1 editar,
+                // a2 activar o pausar; solicitudes::a0 revisar, a1 aprobar, a2 rechazar; prestamos::a0 depósito, a1 pago, a2 atraso). Lo nuevo va al final.
+                itemId: 'saas-loans', labelKey: 'menu.saasLoans', href: 'Admin-PrestamosAliados.html',
+                apartados: [
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Abrir o cerrar Préstamos con aliados', 'Cambiar niveles, cuota máxima y meses mínimos'] },
+                    { id: 'aliados', label: 'Tabla: Aliados', columnas: ['Aliado', 'Costo por quincena', 'Plazos (quincenas)', 'Monto más alto', 'En curso', 'Estado'], controlInterno: true, acciones: ['Crear un aliado', 'Editar un aliado', 'Activar o pausar un aliado'] },
+                    { id: 'solicitudes', label: 'Tabla: Solicitudes', columnas: ['Aliado', 'Persona', 'Celular', 'Nivel', 'Monto', 'Plazo (quincenas)', 'Cuota', 'Total a pagar', 'Ingreso mensual (resumen)', 'Estado', 'Pedida el', 'Resumen vigente hasta'], controlInterno: true, acciones: ['Pasar a revisión', 'Aprobar', 'Rechazar'] },
+                    { id: 'prestamos', label: 'Tabla: Préstamos', columnas: ['Aliado', 'Persona', 'Celular', 'Monto', 'Total a pagar', 'Pagado', 'Falta', 'Próxima cuota', 'Atrasos', 'Estado', 'Depositado el'], controlInterno: true, acciones: ['Anotar el depósito', 'Anotar un pago', 'Marcar un atraso'] },
+                    { id: 'pagos', label: 'Tabla: Pagos (solo lectura)', columnas: ['Préstamo', 'Aliado', 'Persona', 'Pago', 'Fecha del pago', 'Anotado el', 'Anotado por'], controlInterno: true, acciones: [] },
+                ],
+            },
+            {
                 // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
                 // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
                 itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',

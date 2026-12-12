@@ -172,7 +172,7 @@ window.MiAdv = function MiAdv(H) {
             if (d.history && d.history.length) cards.push(`<h2 class="mi-adv-h">${esc(T('a_history'))}</h2>${d.history.map((r) => requestCard(r, false)).join('')}`);
             body = `${A.error ? `<p class="mi-err" role="alert">${esc(A.error)}</p><button type="button" class="mi-btn block" data-act="adv-reload">${esc(T('o_retry'))}</button>` : ''}${cards.join('')}`;
         }
-        return `<main class="mi-main mi-opp mi-adv"><h1>${esc(T('o_title'))}</h1>${tabs('adv')}<p class="mi-note">${esc(T('a_info'))}</p>${body}<p class="mi-opp-legal">${esc(T('a_legal'))}</p></main>`;
+        return `<main class="mi-main mi-opp mi-adv"><h1>${esc(T('o_title'))}</h1>${H.sectionTabs ? H.sectionTabs('adv') : tabs('adv')}<p class="mi-note">${esc(T('a_info'))}</p>${body}<p class="mi-opp-legal">${esc(T('a_legal'))}</p></main>`;
     }
     function modal(m) {
         if (m.type === 'adv-cancel') {

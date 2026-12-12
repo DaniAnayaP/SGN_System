@@ -136,6 +136,13 @@ const TABLES = {
     ec_adv_confirmations: { action: WIPE, group: 'captures' },
     ec_adv_requests: { action: WIPE, group: 'captures' },
     ec_adv_acceptances: { action: WIPE, group: 'captures' },
+    // Oportunidades · Préstamos con un prestamista aliado (2026-12-12, pieza 3): las solicitudes, los préstamos, los pagos, el historial y la marca del nivel son datos de la PERSONA y se van con su cuenta. Los aliados son del catálogo de SGN: se quedan.
+    // Los ajustes globales (interruptor, 5 niveles, cuota máxima y meses mínimos) viven en system_state (KEEP): un reinicio no los cambia.
+    ec_loan_people: { action: WIPE, group: 'captures' },
+    ec_loan_requests: { action: WIPE, group: 'captures' },
+    ec_loan_payments: { action: WIPE, group: 'captures' },
+    ec_loan_events: { action: WIPE, group: 'captures' },
+    ec_loan_allies: { action: KEEP, group: 'saasTeam' }, // los prestamistas aliados que SGN da de alta: valen para todos y no son de ninguna compañía
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     training_session_attendees: { action: WIPE, group: 'captures' },
     implementations: { action: WIPE, group: 'captures' }, // TI › Implementación Inicial (la lleva el implementador de SaaS)
