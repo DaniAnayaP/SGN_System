@@ -1133,6 +1133,8 @@ async function openPermisosContratadosModal(client) {
         const tree = window.PermissionCostTree.create(permisosContratadosContainer, {
             order, classOverrides, mode: 'clientTricolor', interactive: false, currency: plan?.currency || 'MXN',
             historyEndpoint: '/api/admin/client-permission-change-log', historyParams: { clientId: client.id },
+            // Mismo diseño de tabla que Implementación › Contratado: Acceso · En Web · En App · Quién lo da (Plan / Adicional / No contratado). Solo dibujo.
+            tableLayout: true, tableSource: 'contract',
         });
         await tree.init(planGrants || [], costs, grants || []);
         permisosContratadosModal.hidden = false;
@@ -1382,6 +1384,8 @@ async function openAdminAccessModal(client) {
         const tree = window.PermissionCostTree.create(adminAccessTreeContainer, {
             order, classOverrides, mode: 'clientTricolor', interactive: false, visibleGrants: giroGrants, mainIncluded: true,
             historyEndpoint: '/api/admin/client-permission-change-log', historyParams: { clientId: client.id },
+            // Igual que el Mis Accesos del administrador: tabla Acceso · En Web · En App · Quién lo da. Solo dibujo.
+            tableLayout: true, tableSource: 'contract',
         });
         await tree.init(planGrants || [], [], grants || []);
         adminAccessModal.hidden = false;
