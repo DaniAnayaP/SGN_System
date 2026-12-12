@@ -28,7 +28,7 @@ const D = {
         removeAsk: '¿Quitar «{name}» de tu cartera? Solo se quita de aquí: el negocio conserva tu cuenta y tus citas.', removeYes: 'Sí, quitar', removed: 'Servicio quitado de tu cartera.',
         meTitle: 'Yo', customize: 'Personalizar mi app', whatSeesTitle: 'Qué ve cada negocio de mí', whatSeesBody: 'Cada negocio que agregas ve SOLO tu nombre real y tu celular, igual que si te registraras en su app. Tu apodo, tu foto y todo lo que personalizas se quedan en tu cuenta.',
         shownName: 'Nombre real', shownPhone: 'Celular', photoToBiz: 'Dejar que los negocios vean mi foto', photoToBizHint: 'Viene apagado. Hoy ningún negocio ve tu foto; si lo prendes, guardas tu permiso para cuando exista esa opción.',
-        lang: 'Idioma', logout: 'Cerrar sesión', deleteAcct: 'Borrar mi cuenta', deleteAsk: 'Se borrarán tu cuenta, tu foto, tus preferencias y tus servicios ligados. Los negocios conservan a sus clientes y sus citas. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta se borró.',
+        lang: 'Idioma', logout: 'Cerrar sesión', deleteAcct: 'Borrar mi cuenta', deleteAsk: 'Se borrarán tu cuenta, tu foto, tus preferencias, tus servicios ligados y, si usas Finanzas personales, todos sus datos (movimientos, fotos de tickets, presupuesto y metas). Los negocios conservan a sus clientes y sus citas. Esto no se puede deshacer. Escribe tu PIN para confirmar.', deleteBtn: 'Borrar todo', deleted: 'Tu cuenta se borró.',
         noRecover: 'Si olvidas tu PIN no se puede recuperar todavía: ningún negocio ni nadie del equipo puede restablecerlo. Guárdalo en un lugar seguro.',
         installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar',
         photoTitle: 'Tu foto', pickPhoto: 'Elegir foto', takePhoto: 'Tomar foto', removePhoto: 'Quitar foto', cropTitle: 'Ajusta tu foto', cropHint: 'Arrastra para centrarte. Se recorta cuadrada.', cropZoom: 'Acercar', cropUse: 'Usar esta foto', photoSaved: 'Foto guardada.', photoRemoved: 'Foto quitada.',
@@ -59,7 +59,7 @@ const D = {
         removeAsk: 'Remove “{name}” from your wallet? It is only removed from here: the business keeps your account and your appointments.', removeYes: 'Yes, remove', removed: 'Service removed from your wallet.',
         meTitle: 'Me', customize: 'Customize my app', whatSeesTitle: 'What each business sees about me', whatSeesBody: 'Each business you add sees ONLY your real name and your mobile number, just as if you signed up in its app. Your nickname, your photo and everything you customize stay in your account.',
         shownName: 'Real name', shownPhone: 'Mobile number', photoToBiz: 'Let businesses see my photo', photoToBizHint: 'It starts off. Today no business sees your photo; if you turn it on, you save your permission for when that option exists.',
-        lang: 'Language', logout: 'Log out', deleteAcct: 'Delete my account', deleteAsk: 'Your account, your photo, your preferences and your linked services will be deleted. Businesses keep their customers and appointments. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account was deleted.',
+        lang: 'Language', logout: 'Log out', deleteAcct: 'Delete my account', deleteAsk: 'Your account, your photo, your preferences, your linked services and, if you use Personal finances, all of its data (entries, receipt photos, budget and goals) will be deleted. Businesses keep their customers and appointments. This cannot be undone. Enter your PIN to confirm.', deleteBtn: 'Delete everything', deleted: 'Your account was deleted.',
         noRecover: 'If you forget your PIN it cannot be recovered yet: no business and nobody on the team can reset it. Keep it in a safe place.',
         installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install',
         photoTitle: 'Your photo', pickPhoto: 'Choose photo', takePhoto: 'Take photo', removePhoto: 'Remove photo', cropTitle: 'Adjust your photo', cropHint: 'Drag to center yourself. It is cropped square.', cropZoom: 'Zoom', cropUse: 'Use this photo', photoSaved: 'Photo saved.', photoRemoved: 'Photo removed.',
@@ -128,7 +128,14 @@ function toast(text) {
     document.body.appendChild(el);
     setTimeout(() => el.remove(), 3600);
 }
+// Lo que Finanzas personales (mi-fin.js) necesita de esta página. mi-fin.js no hace nada por su cuenta: aquí se arma y, si el archivo no cargó, la app sigue sin el servicio.
+async function rawGet(path) {
+    const headers = {};
+    if (S.token) headers.Authorization = `Bearer ${S.token}`;
+    try { return await fetch(`${BASE}${path}`, { headers, cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
+}
 function endSession(message) {
+    if (fin) fin.reset(); // lo que Finanzas tenía en pantalla se olvida; los movimientos guardados sin internet siguen en este aparato hasta enviarse
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 };
     store.del('session');
     S.notice = message || '';
@@ -140,6 +147,9 @@ function fail(err, quiet) {
     if (!quiet) toast(errText(err));
     return false;
 }
+const fin = typeof window.MiFin === 'function'
+    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
 
 // ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------
 function applyLook() {
@@ -217,8 +227,9 @@ function nextCard() {
 }
 function homeView() {
     const p = person(); const all = S.me.links; const links = visibleLinks();
-    const services = !all.length ? `<p class="mi-empty">${esc(T('emptyServices'))}</p><button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('addFirst'))}</button>`
-        : !links.length ? `<p class="mi-empty">${esc(T('allHidden'))}</p>` : `<div class="mi-list">${links.map((l) => svcTile(l, false)).join('')}</div>`;
+    const finTile = fin && fin.visible() ? fin.tile() : ''; // Finanzas personales solo sale si el servidor lo permite (interruptor abierto + un negocio que lo ofrece)
+    const services = !all.length && !finTile ? `<p class="mi-empty">${esc(T('emptyServices'))}</p><button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('addFirst'))}</button>`
+        : !links.length && !finTile ? `<p class="mi-empty">${esc(T('allHidden'))}</p>` : `<div class="mi-list">${finTile}${links.map((l) => svcTile(l, false)).join('')}</div>`;
     return `<main class="mi-main"><section class="mi-hello">${avatar(true)}<h1 data-bind="greeting">${esc(greetingText())}</h1></section>
         ${p.showNext ? nextCard() : ''}
         <section class="mi-card"><div class="mi-card-title"><h2>${esc(T('myServices'))}</h2>${all.length ? `<button type="button" class="mi-btn small ghost" data-act="tab" data-tab="services">${esc(T('manage'))}</button>` : ''}</div>${services}</section></main>`;
@@ -231,9 +242,9 @@ function dirListHtml() {
     return `<div class="mi-list">${list.map((b) => `<article class="mi-svc"><span class="mi-svc-logo" aria-hidden="true">${esc((Array.from(b.name)[0] || '?').toUpperCase())}</span><div class="mi-svc-body"><strong>${esc(b.name)}</strong><small>${esc((b.giroLabel && b.giroLabel[lang]) || '')}</small></div><div class="mi-svc-actions"><button type="button" class="mi-btn small" data-act="dir-add" data-code="${esc(b.code)}">${esc(T('btnAdd'))}</button></div></article>`).join('')}</div>`;
 }
 function servicesView() {
-    const links = orderedLinks();
+    const links = orderedLinks(); const finTile = fin && fin.visible() ? fin.tile() : '';
     return `<main class="mi-main"><h1>${esc(T('servicesTitle'))}</h1>
-        ${links.length ? `<section class="mi-card"><h2>${esc(T('myServices'))}</h2><div class="mi-list">${links.map((l) => svcTile(l, true)).join('')}</div></section>` : ''}
+        ${links.length || finTile ? `<section class="mi-card"><h2>${esc(T('myServices'))}</h2><div class="mi-list">${finTile}${links.map((l) => svcTile(l, true)).join('')}</div></section>` : ''}
         <form class="mi-card" id="mi-add-form" novalidate><h2>${esc(T('addTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('addHint'))}</p>
             <div class="mi-field"><label for="mi-add-code">${esc(T('fCode'))}</label><input id="mi-add-code" type="text" data-field="addCode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" value="${esc(S.add.code)}"></div>
             <div class="mi-field"><label for="mi-add-pin">${esc(T('fBizPin'))}</label><input id="mi-add-pin" type="password" inputmode="numeric" pattern="[0-9]*" data-field="addPin" autocomplete="off" maxlength="6" value="${esc(S.add.pin)}"><span class="mi-muted">${esc(T('fBizPinHint'))}</span></div>
@@ -298,9 +309,10 @@ function modalView() {
     if (m.type === 'remove') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('removeAsk', { name: m.name }))}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="remove-do" data-id="${m.id}">${esc(T('removeYes'))}</button></div></div></div>`;
     if (m.type === 'delete') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-del-form" role="dialog" aria-modal="true"><h2>${esc(T('deleteAcct'))}</h2><p class="mi-muted" style="margin:0">${esc(T('deleteAsk'))}</p><div class="mi-field"><label for="mi-del-pin">${esc(T('fPin'))}</label><input id="mi-del-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="mi-err" id="mi-del-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="mi-btn danger">${esc(T('deleteBtn'))}</button></div></form></div>`;
     if (m.type === 'crop') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('cropTitle'))}</h2><div class="mi-crop-box"><canvas class="mi-crop" id="mi-crop" width="260" height="260" aria-label="${esc(T('cropTitle'))}"></canvas><p class="mi-muted" style="margin:0">${esc(T('cropHint'))}</p><label class="mi-muted" for="mi-zoom">${esc(T('cropZoom'))}</label><input id="mi-zoom" type="range" min="1" max="3" step="0.01" value="${S.crop ? S.crop.z : 1}"></div><p class="mi-err" id="mi-crop-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="crop-cancel">${esc(T('cancel'))}</button><button type="button" class="mi-btn" id="mi-crop-go" data-act="crop-use">${esc(T('cropUse'))}</button></div></div></div>`;
+    if (fin && /^fin-/.test(m.type)) return fin.modal(m);
     return '';
 }
-const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && !S.view ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${tab('me', T('navMe'))}</div></nav>`; };
+const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && (!S.view || S.view === 'fin') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${tab('me', T('navMe'))}</div></nav>`; };
 
 function render() {
     applyLook();
@@ -312,7 +324,8 @@ function render() {
     if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${authView()}</div>`; S.notice = ''; return; }
     if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${wizardView()}</div>${modalView()}`; }
     else {
-        const main = S.view === 'personalize' ? personalizeView() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
+        const main = S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${topBar()}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
@@ -346,7 +359,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); }
+    if (S.me) { loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -421,16 +434,16 @@ async function submitAuth(form) {
     try {
         const out = await api('POST', reg ? '/register' : '/login', body);
         S.token = out.token; store.set('session', out.token);
-        S.me = { person: out.person, links: out.links, limits: out.limits };
+        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance };
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
-        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
+        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {
     S.add = { code, pin, error: '', busy: true }; render();
     try {
         const out = await api('POST', '/links', { code, pin });
-        S.me = { person: out.person, links: out.links, limits: out.limits };
+        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance }; // «finance» cambia si el negocio que se agrega ofrece Finanzas
         S.add = { code: '', pin: '', error: '', busy: false };
         toast(out.already ? T('alreadyAdded') : T('added', { name: out.link.name }));
         S.next = null; render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
@@ -457,7 +470,7 @@ async function removeLink(id) {
 }
 async function deleteAccount() {
     const err = document.getElementById('mi-del-err'); err.hidden = true;
-    try { await api('DELETE', '/me', { pin: document.getElementById('mi-del-pin').value }); S.modal = null; endSession(T('deleted')); } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); err.textContent = errText(e); err.hidden = false; }
+    try { await api('DELETE', '/me', { pin: document.getElementById('mi-del-pin').value }); S.modal = null; if (fin) fin.purgeLocal(); endSession(T('deleted')); } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); err.textContent = errText(e); err.hidden = false; }
 }
 async function logout() {
     try { await api('POST', '/logout'); } catch { /* sin conexión: igual se sale de este aparato */ }
@@ -480,6 +493,7 @@ root.addEventListener('click', async (event) => {
     const el = event.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act; const v = el.dataset.value;
+    if (fin && /^fin-/.test(act)) { await fin.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
@@ -518,9 +532,11 @@ root.addEventListener('submit', (event) => {
     if (event.target.id === 'mi-auth-form') submitAuth(event.target);
     else if (event.target.id === 'mi-del-form') deleteAccount();
     else if (event.target.id === 'mi-add-form') addLink(document.getElementById('mi-add-code').value, document.getElementById('mi-add-pin').value);
+    else if (fin && /^mi-fin-/.test(event.target.id)) fin.submit(event.target);
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
+    if (fin && fin.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
     else if (t.id === 'mi-phone') t.value = t.value.replace(/[^\d+\s()-]/g, '');
@@ -536,6 +552,7 @@ root.addEventListener('input', (event) => {
 });
 // Al terminar de escribir (o marcar) se guarda en la cuenta; el servidor decide si vale
 root.addEventListener('change', (event) => {
+    if (fin && fin.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }
     if (!field) return;

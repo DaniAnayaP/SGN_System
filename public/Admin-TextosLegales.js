@@ -28,7 +28,7 @@ const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX')
 const whenText = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }); };
 const kindLabel = (kind) => t(kind === 'privacy' ? 'admin.legalTabPrivacy' : 'admin.legalTabTerms');
 const blank = () => ({ title: '', body: '', baseTitle: '', baseBody: '', ready: false });
-const state = { kind: 'privacy', versions: { privacy: [], terms: [] }, can: false, limits: { maxTitle: 160, maxBody: 200000 }, drafts: { privacy: blank(), terms: blank() }, loaded: false };
+const state = { kind: 'privacy', versions: { privacy: [], terms: [] }, can: false, limits: { maxTitle: 160, maxBody: 200000 }, drafts: { privacy: blank(), terms: blank() }, loaded: false, fin: { enabled: false, canToggle: false } };
 
 const latest = (kind) => state.versions[kind][0] || null; // las versiones llegan de la más nueva a la más vieja
 const draft = () => state.drafts[state.kind];
@@ -96,6 +96,7 @@ async function load() {
     try {
         const out = await call('GET', API);
         state.versions = out.versions; state.can = !!out.canPublish; state.limits = out.limits || state.limits; state.loaded = true;
+        state.fin = { enabled: !!(out.miFinance && out.miFinance.enabled), canToggle: !!(out.miFinance && out.miFinance.canToggle) };
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -162,7 +163,32 @@ function fillEditor() {
     $('lg-preview-doc').innerHTML = '';
     refreshMeta();
 }
+// «Finanzas personales para clientes» (Mi cartera de servicios, pieza 2): el interruptor global, apagado por omisión. Sin la hoja del árbol se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual.
+function renderFin() {
+    const on = state.fin.enabled;
+    const badge = $('lg-fin-state');
+    badge.textContent = t(on ? 'admin.miFinOpen' : 'admin.miFinClosed');
+    badge.classList.toggle('on', on);
+    const btn = $('lg-fin-toggle');
+    btn.textContent = t(on ? 'admin.miFinCloseBtn' : 'admin.miFinOpenBtn');
+    btn.disabled = !state.fin.canToggle;
+    $('lg-fin-locked').hidden = state.fin.canToggle;
+}
+async function toggleFin() {
+    const opening = !state.fin.enabled;
+    const text = opening ? t('admin.miFinConfirmOpenText') : t('admin.miFinConfirmCloseText');
+    if (!(await confirmBox(t(opening ? 'admin.miFinConfirmOpenTitle' : 'admin.miFinConfirmCloseTitle'), text, t(opening ? 'admin.miFinOpenBtn' : 'admin.miFinCloseBtn')))) return;
+    try {
+        const out = await call('PUT', '/api/admin/mi-finance', { enabled: opening });
+        state.fin = { enabled: !!out.enabled, canToggle: !!out.canToggle };
+        showError('');
+        renderFin();
+        Dashboard.showToast(t(state.fin.enabled ? 'admin.miFinOpened' : 'admin.miFinClosedToast'), 'success');
+    } catch (err) { showError(explain(err)); }
+}
+
 function renderAll() {
+    renderFin();
     renderTabs();
     renderCurrent();
     renderRows();
@@ -373,6 +399,7 @@ function wire() {
     $('lg-load').addEventListener('click', loadCurrent);
     $('lg-discard').addEventListener('click', discard);
     $('lg-publish').addEventListener('click', publish);
+    $('lg-fin-toggle').addEventListener('click', toggleFin);
     document.addEventListener('click', (event) => {
         const btn = event.target.closest('[data-lg-act]');
         if (!btn) return;
@@ -393,7 +420,7 @@ function wire() {
         if (role !== 'admin') { window.location.replace('Inicio-en.html'); return; }
         wire();
         const ok = await load();
-        if (!ok) { $('lg-editor').hidden = true; renderRows(); return; }
+        if (!ok) { $('lg-editor').hidden = true; renderRows(); renderFin(); return; }
         await prefill(state.kind);
         renderAll();
         fillEditor();

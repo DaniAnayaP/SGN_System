@@ -7458,7 +7458,8 @@
                 { "id": "colEcQrCopyAuth", "labelKey": "main.colEcQrCopyAuth", "permissionOnly": true },
                 { "id": "colEcQrDownloadAuth", "labelKey": "main.colEcQrDownloadAuth", "permissionOnly": true },
                 { "id": "colEcQrChangeAuth", "labelKey": "main.colEcQrChangeAuth", "permissionOnly": true },
-                { "id": "colEcQrListedAuth", "labelKey": "main.colEcQrListedAuth", "permissionOnly": true }
+                { "id": "colEcQrListedAuth", "labelKey": "main.colEcQrListedAuth", "permissionOnly": true },
+                { "id": "colEcQrFinanceAuth", "labelKey": "main.colEcQrFinanceAuth", "permissionOnly": true }
               ]
             }
           ]

@@ -44,6 +44,7 @@ const MESSAGES = {
     EC_USER: 'Esa cuenta no es de este negocio o está inactiva.',
     EC_USER_TAKEN: 'Esa cuenta ya está ligada a otra persona del equipo.',
     EC_LISTED: 'Elige si el negocio aparece o no en Mi cartera.',
+    EC_FINANCE: 'Elige si el negocio ofrece o no Finanzas personales.',
 };
 // Lo que se contesta a la App del equipo en el idioma de su pantalla (la cola sin internet manda «lang» con cada acción): el resto de los mensajes se queda en español, como siempre.
 const MESSAGES_EN = {
@@ -60,6 +61,7 @@ const MESSAGES_EN = {
     EC_USER: 'That account does not belong to this business or is inactive.',
     EC_USER_TAKEN: 'That account is already linked to another team member.',
     EC_LISTED: 'Choose whether the business appears in My wallet or not.',
+    EC_FINANCE: 'Choose whether the business offers Personal finances or not.',
     EC_BAD_TRANSITION: 'That appointment can no longer move to that state.',
     EC_NOTHING: 'There is nothing to change.',
     EC_NAME: 'Enter the name.',
@@ -103,7 +105,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
             canCreateService: btn('ec-servicios', 'colEcSvCreateAuth'), canDeleteService: btn('ec-servicios', 'colEcSvDeleteAuth'),
             canCreateStaff: btn('ec-equipo', 'colEcEqCreateAuth'), canDeleteStaff: btn('ec-equipo', 'colEcEqDeleteAuth'),
             canSaveSchedule: btn('ec-horario', 'colEcHorarioAuth'),
-            canCopyQr: btn('ec-qr', 'colEcQrCopyAuth'), canDownloadQr: btn('ec-qr', 'colEcQrDownloadAuth'), canChangeQr: btn('ec-qr', 'colEcQrChangeAuth'), canToggleListed: btn('ec-qr', 'colEcQrListedAuth'),
+            canCopyQr: btn('ec-qr', 'colEcQrCopyAuth'), canDownloadQr: btn('ec-qr', 'colEcQrDownloadAuth'), canChangeQr: btn('ec-qr', 'colEcQrChangeAuth'), canToggleListed: btn('ec-qr', 'colEcQrListedAuth'), canToggleFinance: btn('ec-qr', 'colEcQrFinanceAuth'),
             canEditServiceName: edit('ec-servicios', 'colEcSvNombre'), canEditServiceDuration: edit('ec-servicios', 'colEcSvDuracion'), canEditServicePrice: edit('ec-servicios', 'colEcSvPrecio'), canEditServiceStatus: edit('ec-servicios', 'colEcSvEstatus'),
             canEditStaffName: edit('ec-equipo', 'colEcEqNombre'), canEditStaffStatus: edit('ec-equipo', 'colEcEqEstatus'), canEditStaffUser: edit('ec-equipo', 'colEcEqUsuario'),
         };
@@ -262,7 +264,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     function qrPayload(req, settings) {
         const url = hostUrl(req, settings.token);
         return {
-            clientId: req.user.clientId, url, qrRows: layoutQrRows(url), tokenChangedAt: settings.tokenChangedAt, tokenChangedBy: settings.tokenChangedBy, listed: !!settings.listed, businessName: clientName(req.user.clientId), counts: store.counts(req.user.clientId),
+            clientId: req.user.clientId, url, qrRows: layoutQrRows(url), tokenChangedAt: settings.tokenChangedAt, tokenChangedBy: settings.tokenChangedBy, listed: !!settings.listed, finance: !!settings.finance, businessName: clientName(req.user.clientId), counts: store.counts(req.user.clientId),
         };
     }
     app.get('/api/business/ec/qr', requireAuth, (req, res) => {
@@ -292,6 +294,19 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         const before = store.ensureSettings(req.user.clientId);
         const after = before.listed === wanted ? before : store.setListed(req.user.clientId, wanted, changedByLabel(req));
         if (before.listed !== after.listed) logChange(req, 'ec-qr', req.user.clientId, clientName(req.user.clientId), 'update', 'main.colEcQrListedAuth', before.listed ? 'Aparece' : 'No aparece', after.listed ? 'Aparece' : 'No aparece');
+        res.json({ ...qrPayload(req, after), abilities: ab });
+    });
+    // «Ofrecer Finanzas personales» (Mi cartera de servicios, pieza 2): apagado por omisión. Encendido, las personas ligadas a este negocio pueden usar Finanzas «Solo yo» en Mi cartera (cuando SGN abra el servicio).
+    // El negocio NO ve ningún dato de sus finanzas: solo prende o apaga que se las ofrece. Queda en el historial de Código QR.
+    app.put('/api/business/ec/qr/finance', requireAuth, (req, res) => {
+        const ab = gate(req, res, 'canViewQr');
+        if (!ab) return;
+        if (!ab.canToggleFinance) return ecFail(res, 'EC_FORBIDDEN', 403, {}, langOf(req));
+        const wanted = (req.body || {}).finance;
+        if (typeof wanted !== 'boolean') return ecFail(res, 'EC_FINANCE', 400, {}, langOf(req));
+        const before = store.ensureSettings(req.user.clientId);
+        const after = before.finance === wanted ? before : store.setFinance(req.user.clientId, wanted, changedByLabel(req));
+        if (before.finance !== after.finance) logChange(req, 'ec-qr', req.user.clientId, clientName(req.user.clientId), 'update', 'main.colEcQrFinanceAuth', before.finance ? 'Ofrece' : 'No ofrece', after.finance ? 'Ofrece' : 'No ofrece');
         res.json({ ...qrPayload(req, after), abilities: ab });
     });
 

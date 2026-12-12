@@ -119,3 +119,48 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-modal .row .mi-btn, .mi-actions .mi-btn { flex: 1; }
 @media (min-width: 40rem) { .mi-modal-bg { place-items: center; padding: 1rem; } .mi-modal { border-radius: 18px; } .mi-main { padding: 1.4rem 1rem; } }
 @media (prefers-reduced-motion: reduce) { .mi-spin { animation-duration: 3s; } }
+
+/* Finanzas personales «Solo yo» (pieza 2, mi-fin.js). Todo con las variables de arriba: se ve bien en claro y oscuro, y nada se sale de 320 px. */
+.mi-field select, .mi-field input[type="date"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }
+.mi-field select:focus-visible, .mi-field input[type="date"]:focus-visible, .mi-field input:focus-visible, .mi-seg button:focus-visible, .mi-icon-btn:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-field input.fin-big { font-size: 1.7rem; font-weight: 800; min-height: 3.6rem; }
+.mi-svc-logo.fin-logo svg { width: 1.7rem; height: 1.7rem; }
+.fin-tile .mi-svc-body small { overflow-wrap: anywhere; }
+.fin-link { color: var(--mi-primary); font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
+:root[data-theme="dark"] .fin-link { color: var(--mi-text); text-decoration: underline; }
+.fin-pill { font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-muted); max-width: 60%; text-align: right; overflow-wrap: anywhere; }
+.fin-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); }
+.fin-tabs button { flex: 1 1 0; min-width: 0; min-height: 2.6rem; padding: .3rem .1rem; border: 0; border-radius: 9px; background: transparent; color: var(--mi-muted); font-weight: 700; font-size: clamp(.66rem, 3.3vw, .8rem); overflow-wrap: normal; word-break: normal; line-height: 1.15; }
+:root[data-size="large"] .fin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+:root[data-size="large"] .fin-tabs button { font-size: .85rem; }
+.fin-tabs button[aria-pressed="true"] { background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
+.fin-tabs button:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.fin-month { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.fin-month strong { display: block; text-align: center; overflow-wrap: anywhere; }
+.fin-month strong::first-letter { text-transform: uppercase; }
+.fin-row { display: flex; align-items: flex-start; justify-content: space-between; gap: .8rem; }
+.fin-row-body { min-width: 0; display: grid; gap: .1rem; }
+.fin-row-body b { overflow-wrap: anywhere; }
+.fin-row-body span { color: var(--mi-muted); font-size: .85rem; overflow-wrap: anywhere; }
+.fin-amt { flex: 0 0 auto; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fin-amt.in { color: var(--mi-ok); }
+.fin-amt.bad { color: var(--mi-bad); }
+.fin-cat { display: grid; gap: .35rem; padding: .35rem 0; border-top: 1px solid var(--mi-line); }
+.fin-cat:first-of-type { border-top: 0; }
+.fin-bar { height: .55rem; border-radius: 999px; background: var(--mi-soft); overflow: hidden; }
+.fin-bar i { display: block; height: 100%; border-radius: 999px; background: var(--mi-primary); }
+.fin-bar i.over { background: var(--mi-bad); }
+.fin-over-text { color: var(--mi-bad); font-weight: 800; font-size: .85rem; }
+.fin-mov { display: grid; gap: .45rem; padding: .55rem 0; border-top: 1px solid var(--mi-line); }
+.fin-mov:first-of-type { border-top: 0; }
+.fin-mov.pend { opacity: .85; border-left: 3px solid var(--mi-warn); padding-left: .6rem; }
+.fin-mov-actions { display: flex; gap: .4rem; flex-wrap: wrap; }
+.fin-inline { display: grid; gap: .6rem; padding: .6rem; border-radius: 12px; background: var(--mi-soft); }
+.fin-banner, .fin-warn { padding: .7rem .85rem; border-radius: 12px; font-size: .9rem; border: 1px solid var(--mi-warn); background: rgba(180, 95, 6, .1); display: grid; gap: .5rem; }
+:root[data-theme="dark"] .fin-banner, :root[data-theme="dark"] .fin-warn { background: rgba(255, 193, 105, .12); }
+.fin-pending, .fin-failed { border-color: var(--mi-warn); }
+.fin-thumb { max-width: 100%; max-height: 12rem; border-radius: 12px; border: 1px solid var(--mi-line); object-fit: contain; background: #fff; justify-self: start; }
+.fin-ticket { display: grid; place-items: center; min-height: 6rem; }
+.fin-ticket img { max-width: 100%; max-height: 60dvh; border-radius: 10px; background: #fff; }
+.fin-add { position: sticky; bottom: calc(4.9rem + env(safe-area-inset-bottom)); z-index: 4; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
+@media (max-width: 22rem) { .fin-row { gap: .5rem; } .fin-pill { max-width: 55%; } .fin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-tabs button { font-size: .85rem; } }

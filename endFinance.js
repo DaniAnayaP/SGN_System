@@ -1,0 +1,163 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · Pieza 2 (Daniel, 2026-12-11: «Sí a las recomendaciones»): FINANZAS PERSONALES «Solo yo».
+// Aquí vive la lógica PURA (sin base de datos ni servidor): las listas permitidas, la lectura y validación de un movimiento, de un tope y de una meta, la regla «nunca números de tarjeta» y el CSV
+// seguro para Excel. Todo lo que llega de la pantalla se vuelve a revisar aquí: la pantalla solo ayuda.
+// Los datos son de la PERSONA (ec_persons), nunca de un negocio. Los montos se guardan en centavos enteros; las fechas son las que la persona elige (AAAA-MM-DD, sin zona).
+// ---------------------------------------------------------------------------
+const ec = require('./endCustomers');
+
+// Las categorías son llaves fijas (los nombres los pone la pantalla, en español e inglés). «Otros» es la categoría libre de cada tipo.
+const EXPENSE_CATEGORIES = ['food', 'eating_out', 'transport', 'home', 'health', 'fun', 'clothes', 'education', 'other_exp'];
+const INCOME_CATEGORIES = ['salary', 'extra', 'other_inc'];
+const ACCOUNTS = ['cash', 'debit', 'credit'];     // SOLO el nombre del tipo de cuenta: jamás un número de tarjeta o de cuenta
+const KINDS = ['expense', 'income'];
+const NOTE_MAX = 120;
+const GOAL_NAME_MAX = 40;
+const MAX_MOVEMENTS = 20000;                       // por persona
+const MAX_RECEIPTS = 300;                          // tickets con foto por persona
+const MAX_GOALS = 20;
+const AMOUNT_MAX_CENTS = 9999999999;               // $99,999,999.99
+const RECEIPT_MAX_BYTES = 5 * 1024 * 1024;         // la foto que llega (el servidor la reduce)
+const RECEIPT_SIDE = 1600;
+const PAUSE_KEEP_DAYS = 90;                        // con el servicio pausado, sus datos se conservan este tiempo (ver, descargar; no capturar)
+const PAGE_SIZE_MAX = 200;
+const YEARS_BACK = 5;
+const CONSENT_VERSION = 'borrador-0';              // el texto legal real lo publica Daniel después de revisarlo con su abogado: aquí solo se guarda QUE aceptó y cuándo
+const UID_RE = /^[A-Za-z0-9_-]{16,64}$/;           // el id que genera el aparato para cada captura (no se repite)
+const MONTH_RE = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+const oneLine = (raw) => String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
+const chars = (text) => Array.from(text).length;
+const categoriesOf = (kind) => (kind === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES);
+
+// ¿Parece un número de tarjeta o de cuenta? 13 o más dígitos seguidos (tarjetas 13-19, CLABE 18), aunque vengan con espacios o guiones entre grupos. Se rechaza el texto entero, sin importar si cuadra el dígito de control.
+function looksLikeCardNumber(text) {
+    const s = String(text == null ? '' : text);
+    // los grupos de una tarjeta se separan con espacio o guion; quita esos separadores entre dígitos y revisa si queda una corrida de 13 o más (un teléfono de 10 no cuenta)
+    return /\d{13,}/.test(s.replace(/(?<=\d)[ -](?=\d)/g, ''));
+}
+
+// Un monto como lo escribe la persona («1,250.50», «180», «$ 99.9») → centavos enteros, o null. Máximo dos decimales; ni cero ni negativos.
+function parseAmount(raw) {
+    if (typeof raw === 'number') {
+        if (!Number.isFinite(raw)) return null;
+        const cents = Math.round(raw * 100);
+        if (Math.abs(raw * 100 - cents) > 1e-6 || cents <= 0 || cents > AMOUNT_MAX_CENTS) return null;
+        return cents;
+    }
+    if (typeof raw !== 'string') return null;
+    const text = raw.replace(/[\s$]/g, '').replace(/,(?=\d{3}(\D|$))/g, '');
+    const m = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(text);
+    if (!m) return null;
+    const cents = Number(m[1]) * 100 + Number(((m[2] || '') + '00').slice(0, 2));
+    return cents > 0 && cents <= AMOUNT_MAX_CENTS ? cents : null;
+}
+
+const todayUtc = (nowMs = Date.now()) => new Date(nowMs).toISOString().slice(0, 10);
+// La fecha de un movimiento: válida, no más de un día después de hoy (el aparato puede ir un día adelante del servidor) y no más de 5 años atrás
+function dateInRange(date, nowMs = Date.now()) {
+    if (!ec.isValidDate(date)) return false;
+    const today = todayUtc(nowMs);
+    const max = ec.addDays(today, 1);
+    const min = ec.addDays(today, -365 * YEARS_BACK);
+    return date >= min && date <= max;
+}
+
+// Lo que se guarda de un movimiento. input = lo que mandó la pantalla; partial = en una edición solo se revisa lo que venía. → { fields } o { code }
+function readMovement(input, { partial = false, nowMs = Date.now() } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    const need = (key) => !partial || b[key] !== undefined;
+    if (!partial) {
+        if (typeof b.uid !== 'string' || !UID_RE.test(b.uid)) return { code: 'UID' };
+        out.uid = b.uid;
+    }
+    if (need('kind')) { if (!KINDS.includes(b.kind)) return { code: 'KIND' }; out.kind = b.kind; }
+    if (need('amount')) { const cents = parseAmount(b.amount); if (cents === null) return { code: 'AMOUNT' }; out.amountCents = cents; }
+    if (need('category')) {
+        const kind = out.kind || b.kind;
+        if (typeof b.category !== 'string' || (kind && !categoriesOf(kind).includes(b.category))) return { code: 'CATEGORY' };
+        if (!kind && !EXPENSE_CATEGORIES.includes(b.category) && !INCOME_CATEGORIES.includes(b.category)) return { code: 'CATEGORY' };
+        out.category = b.category;
+    }
+    if (need('account')) { if (!ACCOUNTS.includes(b.account)) return { code: 'ACCOUNT' }; out.account = b.account; }
+    if (need('date')) { if (typeof b.date !== 'string' || !dateInRange(b.date, nowMs)) return { code: 'DATE' }; out.date = b.date; }
+    if (b.note !== undefined) {
+        if (typeof b.note !== 'string') return { code: 'NOTE' };
+        const note = oneLine(b.note);
+        if (chars(note) > NOTE_MAX) return { code: 'NOTE' };
+        if (looksLikeCardNumber(b.note)) return { code: 'CARD_NUMBER' };
+        out.note = note;
+    } else if (!partial) out.note = '';
+    return { fields: out };
+}
+
+// El tope de un mes para una categoría de GASTO. amount vacío o cero = quitar el tope. → { category, cents|null } o { code }
+function readBudget(input) {
+    const b = input && typeof input === 'object' ? input : {};
+    if (typeof b.category !== 'string' || !EXPENSE_CATEGORIES.includes(b.category)) return { code: 'CATEGORY' };
+    if (b.amount === null || b.amount === '' || b.amount === 0 || b.amount === '0') return { category: b.category, cents: null };
+    const cents = parseAmount(b.amount);
+    if (cents === null) return { code: 'AMOUNT' };
+    return { category: b.category, cents };
+}
+
+// Una meta: nombre, monto objetivo y lo que ya lleva ahorrado. En una edición también puede venir «add» (un abono). → { fields } o { code }
+function readGoal(input, { partial = false } = {}) {
+    const b = input && typeof input === 'object' ? input : {};
+    const out = {};
+    if (!partial || b.name !== undefined) {
+        if (typeof b.name !== 'string') return { code: 'GOAL_NAME' };
+        const name = oneLine(b.name);
+        if (!name || chars(name) > GOAL_NAME_MAX) return { code: 'GOAL_NAME' };
+        if (looksLikeCardNumber(b.name)) return { code: 'CARD_NUMBER' };
+        out.name = name;
+    }
+    if (!partial || b.target !== undefined) { const cents = parseAmount(b.target); if (cents === null) return { code: 'AMOUNT' }; out.targetCents = cents; }
+    if (b.saved !== undefined) {
+        if (b.saved === 0 || b.saved === '0' || b.saved === '') out.savedCents = 0;
+        else { const cents = parseAmount(b.saved); if (cents === null) return { code: 'AMOUNT' }; out.savedCents = cents; }
+    }
+    if (b.add !== undefined) { const cents = parseAmount(b.add); if (cents === null) return { code: 'AMOUNT' }; out.addCents = cents; }
+    return { fields: out };
+}
+
+const readMonth = (raw, nowMs = Date.now()) => (typeof raw === 'string' && MONTH_RE.test(raw) ? raw : todayUtc(nowMs).slice(0, 7));
+
+// La foto del ticket que llega (JPG, PNG o WebP de hasta 5 MB); el servidor la reduce y la guarda en JPEG. → { mime, data } o null
+const parseReceipt = (raw) => (typeof raw === 'string' && raw.length <= Math.ceil(RECEIPT_MAX_BYTES * 4 / 3) + 64 ? ec.parseImage(raw, RECEIPT_MAX_BYTES) : null);
+
+// ---- CSV para Excel: una celda de texto que empiece con = + - @ (o tabulador / retorno) se vuelve texto con una comilla delante, así nunca se ejecuta como fórmula ----
+function csvCell(value) {
+    let s = String(value == null ? '' : value).replace(/\r\n?|\n/g, ' ');
+    if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+    return `"${s.replace(/"/g, '""')}"`;
+}
+const centsText = (cents) => `${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, '0')}`;
+const CSV_HEADERS = {
+    es: ['Fecha', 'Tipo', 'Monto', 'Categoría', 'Cuenta', 'Nota', 'Con ticket'],
+    en: ['Date', 'Type', 'Amount', 'Category', 'Account', 'Note', 'With receipt'],
+};
+const CSV_WORDS = {
+    es: { expense: 'Gasto', income: 'Ingreso', yes: 'Sí', no: 'No', cash: 'Efectivo', debit: 'Débito', credit: 'Crédito',
+        food: 'Comida', eating_out: 'Comida fuera', transport: 'Transporte', home: 'Casa y servicios', health: 'Salud', fun: 'Diversión', clothes: 'Ropa y cuidado', education: 'Educación', other_exp: 'Otros gastos',
+        salary: 'Sueldo o quincena', extra: 'Ingreso extra', other_inc: 'Otros ingresos' },
+    en: { expense: 'Expense', income: 'Income', yes: 'Yes', no: 'No', cash: 'Cash', debit: 'Debit', credit: 'Credit',
+        food: 'Food', eating_out: 'Eating out', transport: 'Transport', home: 'Home and bills', health: 'Health', fun: 'Fun', clothes: 'Clothes and care', education: 'Education', other_exp: 'Other expenses',
+        salary: 'Salary or paycheck', extra: 'Extra income', other_inc: 'Other income' },
+};
+function buildCsv(rows, lang) {
+    const L = lang === 'en' ? 'en' : 'es';
+    const w = CSV_WORDS[L];
+    const lines = [CSV_HEADERS[L].map(csvCell).join(',')];
+    for (const r of rows) {
+        lines.push([r.date, w[r.kind], centsText(r.amountCents), w[r.category] || r.category, w[r.account] || r.account, r.note, r.hasReceipt ? w.yes : w.no].map(csvCell).join(','));
+    }
+    return `﻿${lines.join('\r\n')}\r\n`;
+}
+
+module.exports = {
+    EXPENSE_CATEGORIES, INCOME_CATEGORIES, ACCOUNTS, KINDS, NOTE_MAX, GOAL_NAME_MAX, MAX_MOVEMENTS, MAX_RECEIPTS, MAX_GOALS, AMOUNT_MAX_CENTS, RECEIPT_MAX_BYTES, RECEIPT_SIDE, PAUSE_KEEP_DAYS, PAGE_SIZE_MAX, CONSENT_VERSION,
+    UID_RE, oneLine, chars, categoriesOf, looksLikeCardNumber, parseAmount, todayUtc, dateInRange, readMovement, readBudget, readGoal, readMonth, parseReceipt, csvCell, centsText, buildCsv,
+};

@@ -19,6 +19,7 @@ const $ = (id) => document.getElementById(id);
         $('cli-qr-download').addEventListener('click', () => downloadQr(st.data.qrRows));
         $('cli-qr-change').addEventListener('click', changeQr);
         $('cli-qr-listed').addEventListener('change', toggleListed);
+        $('cli-qr-finance').addEventListener('change', toggleFinance);
         $('cli-qr-history').addEventListener('click', () => Dashboard.openChangeHistory('ec-qr', st.data && st.data.clientId));
         await load();
     } catch (err) {
@@ -79,6 +80,10 @@ function draw() {
     const listed = $('cli-qr-listed');
     listed.checked = !!d.listed; listed.disabled = !ab.canToggleListed;
     $('cli-qr-listed-locked').hidden = !!ab.canToggleListed;
+    // «Ofrecer Finanzas personales»: igual, bloqueado y no oculto
+    const finance = $('cli-qr-finance');
+    finance.checked = !!d.finance; finance.disabled = !ab.canToggleFinance;
+    $('cli-qr-finance-locked').hidden = !!ab.canToggleFinance;
     $('cli-qr-counts').textContent = t('main.cliQrCounts', { customers: d.counts.customers, appointments: d.counts.appointments });
     const last = $('cli-qr-lastchange');
     last.textContent = '';
@@ -100,6 +105,19 @@ async function toggleListed(event) {
         st.data = await C.api('PUT', `${API}/listed`, { listed: wanted });
         draw();
         Dashboard.showToast(t(st.data.listed ? 'main.cliQrListedOn' : 'main.cliQrListedOff'), 'success');
+    } catch (err) {
+        box.checked = !wanted; box.disabled = false;
+        Dashboard.showToast(C.errorText(err), 'error');
+    }
+}
+// Prende o apaga «Ofrecer Finanzas personales» (apagado por omisión). El negocio no ve ningún dato de las finanzas de nadie; el cambio queda en el historial de esta pantalla.
+async function toggleFinance(event) {
+    const box = event.target; const wanted = box.checked;
+    box.disabled = true;
+    try {
+        st.data = await C.api('PUT', `${API}/finance`, { finance: wanted });
+        draw();
+        Dashboard.showToast(t(st.data.finance ? 'main.cliQrFinanceOn' : 'main.cliQrFinanceOff'), 'success');
     } catch (err) {
         box.checked = !wanted; box.disabled = false;
         Dashboard.showToast(C.errorText(err), 'error');

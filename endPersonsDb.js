@@ -153,7 +153,11 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         return { link };
     });
     // Borrar la cuenta: la persona, su foto, sus preferencias, sus sesiones y sus vínculos. Los clientes de cada negocio se quedan como estaban.
+    // Lo que otras piezas guardan de la persona (hoy Finanzas, pieza 2) se engancha aquí para borrarse en la MISMA transacción
+    const deleteHooks = [];
+    const onDeletePerson = (fn) => { deleteHooks.push(fn); };
     const deletePerson = db.transaction((personId) => {
+        deleteHooks.forEach((fn) => fn(personId));
         db.prepare('DELETE FROM ec_person_links WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ?').run(personId);
         return db.prepare('DELETE FROM ec_persons WHERE id = ?').run(personId).changes;
@@ -168,6 +172,6 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     purgeExpiredSessions();
     return {
         getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, deleteSession, purgeExpiredSessions, updateProfile,
-        savePhoto, removePhoto, getPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, mintBusinessSession,
+        savePhoto, removePhoto, getPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession,
     };
 };

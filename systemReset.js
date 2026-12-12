@@ -104,6 +104,13 @@ const TABLES = {
     ec_persons: { action: WIPE, group: 'captures' },
     ec_person_sessions: { action: WIPE, group: 'captures' },
     ec_person_links: { action: WIPE, group: 'captures' },
+    // Mi cartera de servicios (2026-12-11, pieza 2): Finanzas personales «Solo yo». Son datos de la PERSONA (movimientos, fotos de tickets, topes y metas); se van junto con la cuenta de persona.
+    // El interruptor global «Finanzas personales para clientes» vive en system_state (KEEP): un reinicio no lo prende ni lo apaga.
+    ec_fin_state: { action: WIPE, group: 'captures' },
+    ec_fin_movements: { action: WIPE, group: 'captures' },
+    ec_fin_receipts: { action: WIPE, group: 'captures' },
+    ec_fin_budgets: { action: WIPE, group: 'captures' },
+    ec_fin_goals: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     training_session_attendees: { action: WIPE, group: 'captures' },
     implementations: { action: WIPE, group: 'captures' }, // TI › Implementación Inicial (la lleva el implementador de SaaS)

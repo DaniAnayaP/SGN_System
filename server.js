@@ -982,7 +982,8 @@ app.use(helmet({
 app.use('/api/auth', express.json({ limit: '20kb' }));
 // Mi cartera (cuenta de persona, pública): lo mismo, salvo la foto, que sí puede pesar hasta ~6.7 MB en base64 (la revisa y la reduce la propia ruta).
 const miSmallJson = express.json({ limit: '20kb' });
-app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' ? next() : miSmallJson(req, res, next)));
+// La foto de perfil y la foto de un ticket de Finanzas llevan una imagen: esas dos rutas usan el parser grande y revisan el tamaño ellas mismas.
+app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) ? next() : miSmallJson(req, res, next)));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
@@ -3149,9 +3150,10 @@ app.put('/api/admin/change-rules', requireAuth, requireAdmin, (req, res) => {
 // Por defecto solo admin_saas. Las rutas PÚBLICAS (sin sesión) solo dicen qué hay publicado y entregan el texto ya convertido a HTML seguro: sin texto publicado no hay nada que mostrar (404) y nada cambia para nadie.
 const legalDocs = require('./legalDocs');
 const LEGAL_ITEM = 'saas-legal-texts';
-const LEGAL_LEAVES = { publish: 'tabla::a0' }; // «Publicar un texto» es el botón 0 de la tabla (SaasAdminCatalog.js)
+const LEGAL_LEAVES = { publish: 'tabla::a0', miFinance: 'tabla::a1' }; // «Publicar un texto» es el botón 0 de la tabla y «Abrir o cerrar Finanzas personales para clientes» el 1 (SaasAdminCatalog.js): no cambiar el orden
 const legalHasScreen = (req) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === LEGAL_ITEM);
 const legalCanPublish = (req) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), LEGAL_ITEM, LEGAL_LEAVES.publish);
+const legalCanToggleFinance = (req) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), LEGAL_ITEM, LEGAL_LEAVES.miFinance);
 const LEGAL_KIND_LABELS_ES = { privacy: 'Aviso de privacidad', terms: 'Términos y condiciones' };
 const LEGAL_ERRORS = {
     KIND: 'Ese tipo de documento no existe.', BODY_TYPE: 'La petición no es válida.', TITLE_EMPTY: 'Escribe el título del documento.', TITLE_LONG: 'El título es demasiado largo.', CHARS: 'El texto trae caracteres que no se pueden guardar.',
@@ -3173,7 +3175,21 @@ const legalVersionsOf = () => Object.fromEntries(legalDocs.KINDS.map((kind) => [
 app.get('/api/admin/legal-texts', requireAuth, requireAdmin, (req, res) => {
     if (!legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
     res.set('Cache-Control', 'no-store');
-    res.json({ canPublish: legalCanPublish(req), limits: { maxTitle: legalDocs.MAX_TITLE, maxBody: legalDocs.MAX_BODY }, versions: legalVersionsOf() });
+    res.json({ canPublish: legalCanPublish(req), limits: { maxTitle: legalDocs.MAX_TITLE, maxBody: legalDocs.MAX_BODY }, versions: legalVersionsOf(), miFinance: { enabled: require('./db').endFinance.isEnabled(), canToggle: legalCanToggleFinance(req) } });
+});
+// Interruptor GLOBAL «Finanzas personales para clientes» (Mi cartera de servicios, pieza 2; Daniel, 2026-12-11): APAGADO por omisión. Mientras esté apagado las rutas de Finanzas de /mi responden 403 y la app no muestra el servicio.
+// Se prende cuando el aviso de privacidad esté revisado con el abogado y publicado en esta misma pantalla. Lo mueve quien tenga «Abrir o cerrar Finanzas personales» (tabla::a1); queda en el historial de Textos legales.
+app.put('/api/admin/mi-finance', requireAuth, requireAdmin, (req, res) => {
+    if (!legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
+    if (!legalCanToggleFinance(req)) return res.status(403).json({ code: 'FORBIDDEN', message: 'No tienes permiso para abrir o cerrar Finanzas personales.' });
+    const wanted = (req.body || {}).enabled;
+    if (typeof wanted !== 'boolean') return res.status(400).json({ code: 'ENABLED', message: 'Elige si Finanzas personales queda abierto o cerrado.' });
+    const finance = require('./db').endFinance;
+    const before = finance.isEnabled();
+    const after = before === wanted ? before : finance.setEnabled(wanted);
+    if (before !== after) logSaasChange(req, 'textos-legales', 'mi-finance', 'Finanzas personales para clientes', 'main.legalFieldFinance', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');
+    res.set('Cache-Control', 'no-store');
+    res.json({ enabled: after, canToggle: true });
 });
 app.get('/api/admin/legal-texts/:id', requireAuth, requireAdmin, (req, res) => {
     if (!legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
@@ -4828,7 +4844,7 @@ const endCustomersApi = require('./endCustomersRoutes')(app, {
 });
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 require('./endPersonsRoutes')(app, {
-    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 
 // --- SaaS admin: clients + per-client module entitlements ("Contrataciones") -

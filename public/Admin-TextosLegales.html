@@ -366,6 +366,15 @@
 
         <section class="admin-panel lg-panel" data-help-key="legal_screen">
             <p class="admin-subtitle" data-i18n="admin.legalSubtitle">Here SGN writes and publishes the Privacy notice and the Terms and conditions. They apply to every company. Each publication is a new version that can no longer be changed.</p>
+            <div class="lg-fin" id="lg-fin" data-help-key="legal_mifin">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.miFinTitle">Personal finances for customers</strong>
+                    <span class="lg-fin-state" id="lg-fin-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.miFinText">Lets the people with a My wallet account keep their own money: income, expenses, budget and goals. The data belongs to each person: no business, no advisor and no SGN team member sees it. It starts closed. Open it only when the privacy notice has been reviewed and published here.</p>
+                    <p class="admin-hint" id="lg-fin-locked" data-i18n="admin.miFinLocked" hidden>You do not have the “Open or close Personal finances” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="lg-fin-toggle" data-help-key="legal_mifin_btn" disabled></button>
+            </div>
             <div class="ss-tabs" role="tablist" data-help-key="legal_tabs">
                 <button type="button" class="ss-tab on" role="tab" aria-selected="true" data-lg-tab="privacy"><span data-i18n="admin.legalTabPrivacy">Privacy notice</span> <b class="ss-count" id="lg-count-privacy">0</b></button>
                 <button type="button" class="ss-tab" role="tab" aria-selected="false" data-lg-tab="terms"><span data-i18n="admin.legalTabTerms">Terms and conditions</span> <b class="ss-count" id="lg-count-terms">0</b></button>
