@@ -2921,3 +2921,35 @@ button.pm-app-pill-btn i{ font-size: 0.9rem; }
 .vfa-pill-warn{ border-color: rgba(245, 166, 35, 0.6); background: rgba(245, 166, 35, 0.16); }
 .vfa-pill-n{ border-style: dashed; color: var(--home-text-secondary); }
 .scan-topbar-gap{ width: 2.2rem; }
+/* Agenda (App del equipo) — Atender la cita (2026-12-11): lista del día, estatus, fotos y candados. Ver AppAgendaCitas.js */
+.ag-banner{ border: 1px solid var(--home-border); background: var(--home-surface-2); border-radius: 0.8rem; padding: 0.6rem 0.8rem; margin-bottom: 0.7rem; font-size: 0.74rem; color: var(--home-text-secondary); line-height: 1.35; }
+.ag-banner b{ color: var(--home-text-primary); }
+.ag-daynav{ display: flex; align-items: stretch; gap: 0.5rem; margin-bottom: 0.6rem; }
+.ag-daybtn{ width: 2.8rem; flex: none; border: 1px solid var(--home-border); background: var(--home-surface); color: var(--home-text-primary); border-radius: 0.8rem; font-size: 1.4rem; display: flex; align-items: center; justify-content: center; cursor: pointer; font-family: inherit; }
+.ag-daybtn:active{ transform: scale(0.96); }
+.ag-daylabel{ flex: 1; min-width: 0; border: 1px solid var(--home-border); background: var(--home-surface); color: var(--home-text-primary); border-radius: 0.8rem; padding: 0.45rem 0.6rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1rem; cursor: pointer; font-family: inherit; }
+.ag-daylabel b{ font-size: 0.86rem; }
+.ag-daylabel small{ font-size: 0.66rem; color: var(--home-text-muted); }
+.ag-st-pending{ color: #b45f06; background: rgba(240, 160, 40, 0.16); border-color: rgba(240, 160, 40, 0.45); }
+.ag-st-confirmed{ color: #2a6db3; background: rgba(60, 130, 210, 0.16); border-color: rgba(60, 130, 210, 0.45); }
+.ag-st-done{ color: #1d7a46; background: rgba(40, 170, 100, 0.16); border-color: rgba(40, 170, 100, 0.45); }
+.ag-st-cancelled{ color: #a32a1e; background: rgba(217, 68, 58, 0.12); border-color: rgba(217, 68, 58, 0.4); }
+.ag-st-arrived{ color: #0f6f62; background: rgba(30, 160, 140, 0.15); border-color: rgba(30, 160, 140, 0.45); }
+.ag-st-onway{ color: #8a5d00; background: rgba(240, 160, 40, 0.12); border-color: rgba(240, 160, 40, 0.4); }
+.dark-mode .ag-st-pending, .futuristic-mode .ag-st-pending, .institutional-mode .ag-st-pending{ color: #ffc169; }
+.dark-mode .ag-st-confirmed, .futuristic-mode .ag-st-confirmed, .institutional-mode .ag-st-confirmed{ color: #8dbcf2; }
+.dark-mode .ag-st-done, .futuristic-mode .ag-st-done, .institutional-mode .ag-st-done{ color: #6fe0a3; }
+.dark-mode .ag-st-cancelled, .futuristic-mode .ag-st-cancelled, .institutional-mode .ag-st-cancelled{ color: #ff9d94; }
+.dark-mode .ag-st-arrived, .futuristic-mode .ag-st-arrived, .institutional-mode .ag-st-arrived{ color: #7fdccd; }
+.dark-mode .ag-st-onway, .futuristic-mode .ag-st-onway, .institutional-mode .ag-st-onway{ color: #f2c46a; }
+.ag-locked{ opacity: 0.75; border-style: dashed; }
+.ag-label{ display: block; font-size: 0.72rem; font-weight: 700; color: var(--home-text-secondary); margin: 0.1rem 0 0.15rem; }
+.ag-note{ min-height: 4.5rem; }
+.ag-check{ display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; font-weight: 700; color: var(--home-text-primary); }
+.ag-check input{ width: 1.15rem; height: 1.15rem; flex: none; }
+.ag-photos{ display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ag-photos figure{ position: relative; margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+.ag-photos img{ width: 4.4rem; height: 4.4rem; object-fit: cover; border-radius: 0.6rem; border: 1px solid var(--home-border); background: var(--home-surface-2); display: block; }
+.ag-photos figcaption{ font-size: 0.62rem; color: var(--home-text-muted); max-width: 4.6rem; text-align: center; }
+.ag-photo-queued img{ opacity: 0.7; border-style: dashed; }
+.ag-photo-x{ position: absolute; top: -0.35rem; right: -0.35rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 1px solid var(--home-border); background: var(--home-surface); color: var(--home-text-primary); display: flex; align-items: center; justify-content: center; font-size: 1rem; cursor: pointer; padding: 0; }

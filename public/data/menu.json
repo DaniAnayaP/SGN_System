@@ -7307,12 +7307,20 @@
             { "id": "colEcCitaHora", "labelKey": "main.colEcCitaHora", "permissionOnly": true },
             { "id": "colEcCitaPrecio", "labelKey": "main.colEcCitaPrecio", "permissionOnly": true },
             { "id": "colEcCitaEstatus", "labelKey": "main.colEcCitaEstatus", "permissionOnly": true },
+            { "id": "colEcCitaLlegada", "labelKey": "main.colEcCitaLlegada", "permissionOnly": true },
+            { "id": "colEcCitaAtendio", "labelKey": "main.colEcCitaAtendio", "permissionOnly": true },
+            { "id": "colEcCitaNota", "labelKey": "main.colEcCitaNota", "permissionOnly": true },
+            { "id": "colEcCitaCobro", "labelKey": "main.colEcCitaCobro", "permissionOnly": true },
+            { "id": "colEcCitaFotos", "labelKey": "main.colEcCitaFotos", "permissionOnly": true },
+            { "id": "colEcCitaVerTodos", "labelKey": "main.colEcCitaVerTodos", "permissionOnly": true },
             {
               "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
               "submenu": [
                 { "id": "colEcCitaConfirmAuth", "labelKey": "main.colEcCitaConfirmAuth", "permissionOnly": true },
                 { "id": "colEcCitaCancelAuth", "labelKey": "main.colEcCitaCancelAuth", "permissionOnly": true },
-                { "id": "colEcCitaDoneAuth", "labelKey": "main.colEcCitaDoneAuth", "permissionOnly": true }
+                { "id": "colEcCitaDoneAuth", "labelKey": "main.colEcCitaDoneAuth", "permissionOnly": true },
+                { "id": "colEcCitaPhotoAuth", "labelKey": "main.colEcCitaPhotoAuth", "permissionOnly": true },
+                { "id": "colEcCitaChargeAuth", "labelKey": "main.colEcCitaChargeAuth", "permissionOnly": true }
               ]
             }
           ],
@@ -7361,6 +7369,7 @@
             { "id": "colEcSvEstatus", "labelKey": "main.colEcSvEstatus", "permissionOnly": true },
             { "id": "colEcEqNombre", "labelKey": "main.colEcEqNombre", "permissionOnly": true },
             { "id": "colEcEqEstatus", "labelKey": "main.colEcEqEstatus", "permissionOnly": true },
+            { "id": "colEcEqUsuario", "labelKey": "main.colEcEqUsuario", "permissionOnly": true },
             {
               "id": "class-botones", "labelKey": "menu.classBotones", "isClassification": true,
               "submenu": [

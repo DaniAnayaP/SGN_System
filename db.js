@@ -13987,6 +13987,7 @@ function deletePlan(id) {
 // "which Web screen" picker always shows the same name (in whichever
 // language is active) as the screen itself does everywhere else.
 const WEB_SCREEN_CATALOG = [
+    { key: 'ec-citas', labelKey: 'menu.cliAgendaCitas' }, // Mis clientes › Agenda de citas: la «Agenda» de la App del equipo (Atender la cita)
     { key: 'pedido-manual', labelKey: 'menu.opCentroDistPedidoManual' },
     { key: 'incidentes', labelKey: 'menu.opCentroDistIncidentes' },
     { key: 'seguridad', labelKey: 'menu.opCentroDistSeguridad' },
@@ -26916,6 +26917,27 @@ function seedMaintenanceGrants() {
     ];
     seedLeavesForScreenHolders(MTTO_BUTTONS_SEED_KEY, alta, leaves, 'the Mantenimiento de activos buttons', { contractOnly: true });
 }
+// Atender la cita (Daniel, 2026-12-11): la Agenda de la App del equipo trae accesos nuevos en el árbol de «Agenda de citas» y uno en «Servicios y equipo».
+//   · «Tomar fotos del servicio» y «Registrar cobros» (botones; ESCRIBEN datos), las columnas nuevas (Llegada, Atendió, Nota, Cobro, Fotos) y «Cuenta del sistema» de quien atiende: se agregan, UNA vez, solo a lo contratado
+//     (planes, adicionales del cliente y giros) de quien ya tiene la pantalla. A puestos y usuarios NO se les da nada solo: el administrador del cliente los reparte desde el árbol.
+//   · «Celular» y «Ver la agenda de todos»: hasta hoy quien tenía la pantalla veía TODAS las citas con el celular completo; ahora el servidor recorta la agenda por persona y tapa el celular si no se tiene el acceso. Para que NADA cambie para quien ya lo veía,
+//     esas dos hojas se dan UNA vez a todos los que ya tienen la pantalla (puestos, usuarios y lo contratado): no es un poder nuevo, es lo que ya podían. Lo que se asigne después, sí lo reparte el administrador.
+const EC_AGENDA_CONTRACT_SEED_KEY = 'seed-ec-agenda-atender-contrato-v1';
+const EC_AGENDA_PHONE_SEED_KEY = 'seed-ec-agenda-lo-que-ya-veian-v1';
+const EC_TEAM_USER_SEED_KEY = 'seed-ec-equipo-usuario-v1';
+function seedEcAgendaGrants() {
+    const citas = TABLE_GRANT_PATHS['ec-citas'];
+    const equipo = TABLE_GRANT_PATHS['ec-equipo'];
+    if (!citas || !equipo) return;
+    const btn = (col, levels) => levels.map((level) => `${citas.submenuPrefix}/class-botones/${col}/${level}`);
+    const leaves = [
+        ...btn('colEcCitaPhotoAuth', ['solo-ver', 'ver-y-operar']), ...btn('colEcCitaChargeAuth', ['solo-ver', 'ver-y-operar']),
+        ...['colEcCitaLlegada', 'colEcCitaAtendio', 'colEcCitaNota', 'colEcCitaCobro', 'colEcCitaFotos'].map((col) => `${citas.submenuPrefix}/${col}/solo-ver`),
+    ];
+    seedLeavesForScreenHolders(EC_AGENDA_CONTRACT_SEED_KEY, citas, leaves, 'the Agenda de citas attend-the-appointment leaves', { contractOnly: true });
+    seedLeavesForScreenHolders(EC_AGENDA_PHONE_SEED_KEY, citas, ['colEcCitaCelular', 'colEcCitaVerTodos'].map((col) => `${citas.submenuPrefix}/${col}/solo-ver`), 'the Agenda de citas phone column and see-everyone view');
+    seedLeavesForScreenHolders(EC_TEAM_USER_SEED_KEY, equipo, ['solo-ver', 'editar'].map((level) => `${equipo.submenuPrefix}/colEcEqUsuario/${level}`), 'the Servicios y equipo system-account column', { contractOnly: true });
+}
 // Cronograma con actividades (2026-11-19, pieza 1): el botón nuevo «Agregar actividades, notas y comentarios» (Cronograma > Botones) ESCRIBE datos: se agrega, UNA vez, solo a lo contratado (planes, adicionales del cliente y giros) de quien ya
 // tiene el Cronograma, con «Solo ver» y «Ver y operar» (sin «Solo ver» el árbol del cliente marca ese tramo en gris «−»). A puestos y usuarios no se les da solo: el administrador del cliente (que no depende de hojas) lo reparte desde el árbol.
 const IMPLEMENTATION_ACTIVITY_BUTTON_SEED_KEY = 'seed-impl-agregar-actividades-boton-v1';
@@ -27026,6 +27048,7 @@ seedAssetModelLeaves();
 seedAssetAuthorizeLeaf();
 seedCalibrationGrants();
 seedMaintenanceGrants();
+seedEcAgendaGrants();
 seedImplementationActivityButton();
 seedMttoDeleteSoloVer();
 seedLecturasGrants();

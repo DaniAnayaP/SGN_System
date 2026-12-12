@@ -54,7 +54,15 @@ h1 { font-size: 1.35rem; } h2 { font-size: 1.05rem; } h3 { font-size: .95rem; }
 .ec-appt-top { display: flex; justify-content: space-between; align-items: flex-start; gap: .6rem; }
 .ec-appt-when { font-weight: 800; font-size: 1.05rem; }
 .ec-appt-what { color: var(--ec-muted); font-size: .9rem; }
-.ec-appt-actions { display: flex; gap: .5rem; margin-top: .4rem; }
+.ec-appt-actions { display: flex; gap: .5rem; margin-top: .4rem; flex-wrap: wrap; }
+.ec-arrived { background: rgba(40, 170, 90, .14); color: var(--ec-ok); font-weight: 700; }
+.ec-visit { display: grid; gap: .5rem; margin-top: .55rem; padding-top: .6rem; border-top: 1px dashed var(--ec-line); }
+.ec-photos { display: flex; gap: .5rem; flex-wrap: wrap; }
+.ec-photo { display: grid; gap: .15rem; justify-items: center; padding: 0; border: 0; background: none; color: var(--ec-muted); font: inherit; cursor: zoom-in; }
+.ec-photo img { width: 5.5rem; height: 5.5rem; object-fit: cover; border-radius: 10px; border: 1px solid var(--ec-line); background: var(--ec-soft); display: block; }
+.ec-photo small { font-size: .72rem; }
+.ec-modal-photo { max-width: min(92vw, 30rem); }
+.ec-modal-photo img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 10px; }
 .ec-status { display: inline-block; font-size: .72rem; font-weight: 800; padding: .25rem .6rem; border-radius: 999px; border: 1px solid var(--ec-line); white-space: nowrap; }
 .ec-status.pending { color: var(--ec-warn); border-color: currentColor; background: rgba(240, 160, 40, .12); }
 .ec-status.confirmed { color: var(--ec-blue); border-color: currentColor; background: rgba(60, 130, 220, .12); }

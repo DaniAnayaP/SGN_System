@@ -9,8 +9,8 @@ const C = window.CliCommon;
 const { t, esc } = C;
 const API = '/api/business/ec';
 const SV = { table: 'ec-servicios', group: 'menu.cliServicios', columns: ['colEcSvNombre', 'colEcSvDuracion', 'colEcSvPrecio', 'colEcSvEstatus'] };
-const EQ = { table: 'ec-equipo', group: 'menu.cliServicios', columns: ['colEcEqNombre', 'colEcEqEstatus'] };
-const st = { ab: {}, services: [], staff: [], schedule: [], tz: '', giro: '', currency: 'MXN', clientId: 0, text: '', limits: { name: 60 } };
+const EQ = { table: 'ec-equipo', group: 'menu.cliServicios', columns: ['colEcEqNombre', 'colEcEqEstatus', 'colEcEqUsuario'] };
+const st = { ab: {}, services: [], staff: [], users: [], schedule: [], tz: '', giro: '', currency: 'MXN', clientId: 0, text: '', limits: { name: 60 } };
 const $ = (id) => document.getElementById(id);
 
 (async function init() {
@@ -31,7 +31,7 @@ const $ = (id) => document.getElementById(id);
 async function load() {
     try {
         const body = await C.api('GET', `${API}/overview`);
-        st.ab = body.abilities || {}; st.services = body.services || []; st.staff = body.staff || []; st.schedule = body.schedule || [];
+        st.ab = body.abilities || {}; st.services = body.services || []; st.staff = body.staff || []; st.users = body.users || []; st.schedule = body.schedule || [];
         st.tz = body.timeZone || ''; st.giro = body.giro || ''; st.currency = body.currency || 'MXN'; st.clientId = body.clientId; st.limits = body.limits || st.limits;
         drawTables(); drawSchedule(); mountButtons();
     } catch (err) {
@@ -53,13 +53,13 @@ function drawTables() {
     });
     C.drawTable({ tableKey: SV.table, group: SV.group, columns: SV.columns, rows: svRows, emptyText: t('main.cliSvEmpty'), filteredText: t('main.emptyStateText'), hasAny: st.services.length > 0, downloadTitle: `${t('menu.catClientesNegocio')}_${t('main.cliSvTitle')}` });
 
-    const canEditEq = st.ab.canEditStaffName || st.ab.canEditStaffStatus;
+    const canEditEq = st.ab.canEditStaffName || st.ab.canEditStaffStatus || st.ab.canEditStaffUser;
     const eqRows = st.staff.filter((m) => matches(st.text, m.name)).map((m) => {
         const actions = [];
         if (canEditEq) actions.push(C.iconBtn('bx-edit', t('main.cliEdit'), 'cliEdit', () => openStaff(m)));
         if (st.ab.canDeleteStaff) actions.push(C.iconBtn('bx-trash', t('main.cliDelete'), 'cliDelete', () => removeStaff(m)));
         actions.push(C.iconBtn('bx-history', t('main.changeHistoryTitleRecord'), 'changeHistory', () => Dashboard.openChangeHistory(EQ.table, m.id)));
-        return { record: m, actions, cells: [C.cell('colEcEqNombre', m.name), activeChip('colEcEqEstatus', m.active)] };
+        return { record: m, actions, cells: [C.cell('colEcEqNombre', m.name), activeChip('colEcEqEstatus', m.active), C.cell('colEcEqUsuario', m.userName)] };
     });
     C.drawTable({ tableKey: EQ.table, group: EQ.group, columns: EQ.columns, rows: eqRows, emptyText: t('main.cliEqEmpty'), filteredText: t('main.emptyStateText'), hasAny: st.staff.length > 0, downloadTitle: `${t('menu.catClientesNegocio')}_${t('main.cliEqTitle')}` });
 }
@@ -106,6 +106,12 @@ async function removeService(s) {
 }
 
 // ---- equipo ----
+// Las cuentas del sistema que se pueden ligar a esta persona (la App del equipo le enseña solo SUS citas); la que ya tiene ligada sale aunque ya no esté activa
+function userOptions(member) {
+    const list = st.users.slice();
+    if (member.userId && !list.some((u) => u.id === member.userId)) list.push({ id: member.userId, name: member.userName || `#${member.userId}` });
+    return list.map((u) => `<option value="${u.id}"${member.userId === u.id ? ' selected' : ''}>${esc(u.name)}</option>`).join('');
+}
 function openStaff(member) {
     const isNew = !member;
     const canName = isNew || st.ab.canEditStaffName;
@@ -113,6 +119,9 @@ function openStaff(member) {
         <label for="cli-eq-name">${esc(t('main.cliEqName'))}</label>
         <input type="text" id="cli-eq-name" maxlength="${st.limits.name}" autocomplete="off" value="${esc(member ? member.name : '')}"${canName ? '' : ' disabled'}>
         ${isNew ? '' : `<label class="cli-check"><input type="checkbox" id="cli-eq-active"${member.active ? ' checked' : ''}${st.ab.canEditStaffStatus ? '' : ' disabled'}> ${esc(t('main.cliEqActive'))}</label>`}
+        ${isNew ? '' : `<label for="cli-eq-user">${esc(t('main.cliEqUser'))}</label>
+        <select id="cli-eq-user"${st.ab.canEditStaffUser ? '' : ' disabled'}><option value="">${esc(t('main.cliEqUserNone'))}</option>${userOptions(member)}</select>
+        <p class="admin-hint">${esc(t('main.cliEqUserHint'))}</p>`}
         <p class="admin-error" id="cli-eq-error" role="alert" hidden></p>
         <div class="admin-form-actions"><button type="button" class="btn" data-cli-go>${esc(t('main.cliSave'))}</button><button type="button" class="btn btn-secondary" data-cli-close>${esc(t('main.cliCancelDialog'))}</button></div>`, (overlay, close) => {
         const err = overlay.querySelector('#cli-eq-error'); const go = overlay.querySelector('[data-cli-go]');
@@ -120,6 +129,7 @@ function openStaff(member) {
             const body = {};
             if (canName) body.name = overlay.querySelector('#cli-eq-name').value;
             if (!isNew && st.ab.canEditStaffStatus) body.active = overlay.querySelector('#cli-eq-active').checked;
+            if (!isNew && st.ab.canEditStaffUser) { const u = overlay.querySelector('#cli-eq-user').value; body.userId = u ? Number(u) : null; }
             go.disabled = true;
             try {
                 if (isNew) await C.api('POST', `${API}/staff`, body); else await C.api('PUT', `${API}/staff/${member.id}`, body);

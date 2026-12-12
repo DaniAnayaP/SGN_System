@@ -13791,6 +13791,14 @@ body.dark-mode .cli-chip-pending{ color: #ffc169; } body.dark-mode .cli-chip-con
 .cli-panel label{ display: block; margin: 0.7rem 0 0.2rem; font-weight: 600; font-size: 0.86rem; }
 .cli-panel input[type="text"], .cli-panel input[type="number"]{ width: 100%; min-height: 2.3rem; padding: 0.4rem 0.55rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; }
 .cli-panel .cli-check{ display: flex; align-items: center; gap: 0.5rem; margin-top: 0.8rem; font-weight: 600; }
+.cli-panel select, .cli-panel .cli-textarea{ width: 100%; min-height: 2.3rem; padding: 0.4rem 0.55rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; box-sizing: border-box; }
+.cli-panel .cli-textarea{ resize: vertical; }
+/* fotos del servicio (Atender la cita) */
+.cli-photos{ display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.6rem; margin-top: 0.6rem; max-height: 60vh; overflow: auto; }
+.cli-photos figure{ margin: 0; display: grid; gap: 0.2rem; }
+.cli-photos img{ width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 0.4rem; border: 1px solid var(--color-border); background: var(--color-bg); cursor: zoom-in; }
+.cli-photos img.is-big{ grid-column: 1 / -1; aspect-ratio: auto; max-height: 55vh; object-fit: contain; cursor: default; }
+.cli-photos figcaption{ font-size: 0.74rem; color: var(--color-text-secondary); }
 /* código QR */
 .cli-qr-card{ display: grid; grid-template-columns: minmax(10rem, 15rem) 1fr; gap: 1.4rem; align-items: start; max-width: 50rem; padding: 1.2rem; border: 1px solid var(--color-border); border-radius: 0.8rem; background: var(--color-surface); }
 .cli-qr-box svg{ display: block; width: 100%; height: auto; border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--color-border); }

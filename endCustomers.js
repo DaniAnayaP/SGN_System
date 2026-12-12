@@ -50,6 +50,8 @@ const validPin = (pin) => /^\d{4,6}$/.test(String(pin == null ? '' : pin));
 const cleanName = (raw) => String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
 // Cómo se enseña un celular al negocio: 55 1234 5678 (si son 10 dígitos) o tal cual.
 const showPhone = (digits) => (/^\d{10}$/.test(digits) ? `${digits.slice(0, 2)} ${digits.slice(2, 6)} ${digits.slice(6)}` : digits);
+// Sin el acceso «ver el celular de los clientes» el celular sale tapado DESDE EL SERVIDOR (no solo escondido en la pantalla): 55 •••• 4821. Con menos de 8 dígitos todo se tapa.
+const maskPhone = (digits) => { const d = String(digits || ''); if (!d) return ''; return d.length >= 8 ? `${d.slice(0, 2)} •••• ${d.slice(-4)}` : '••••'; };
 
 // ---- fechas y horas ----
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -165,11 +167,45 @@ const cleanLabel = (raw, max) => String(raw == null ? '' : raw).replace(/\s+/g, 
 const cleanDuration = (raw) => { const n = Number(raw); return Number.isInteger(n) && n >= 5 && n <= 480 ? n : null; };
 const cleanPrice = (raw) => { const n = Number(raw); return Number.isFinite(n) && n >= 0 && n <= 999999.99 ? Math.round(n * 100) / 100 : null; };
 
+// ---- Atender la cita (Daniel, 2026-12-11: «Sí a las recomendaciones» de la maqueta «Mi cartera de servicios») ----
+// La parte operativa la hace el trabajador desde la App del equipo: confirma o rechaza, marca que el cliente LLEGÓ, toma fotos de antes y después, anota el servicio y lo cobra.
+// SGN solo ANOTA el cobro (monto y forma): no procesa pagos ni guarda números de tarjeta.
+const CHARGE_METHODS = ['cash', 'terminal', 'transfer'];       // efectivo · terminal (tarjeta) del negocio · transferencia
+const PHOTO_KINDS = ['before', 'after'];
+const PHOTO_MAX_BYTES = 450 * 1024;                            // una foto ya reducida en el celular; el tope se revisa en el SERVIDOR
+const THUMB_MAX_BYTES = 40 * 1024;
+const MAX_PHOTOS_PER_APPT = 12;
+const NOTE_MAX = 500;
+const ACTION_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;                  // la clave que el celular le pone a cada acción (reintentar con la misma no duplica nada)
+const ACTION_BACK_MS = 30 * 86400000;                          // la hora real de una acción hecha sin internet puede ser de hasta 30 días atrás…
+const ACTION_AHEAD_MS = 5 * 60000;                             // …y no del futuro (más de 5 min = reloj mal puesto)
+const ON_MY_WAY_BEFORE_MS = 3 * 3600000;                       // «Voy en camino» solo se puede avisar de 3 horas antes de la cita…
+const ON_MY_WAY_AFTER_MS = 2 * 3600000;                        // …a 2 horas después de que termina
+const cleanNote = (raw) => String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, NOTE_MAX);
+const cleanActionId = (raw) => (typeof raw === 'string' && ACTION_ID_RE.test(raw) ? raw : '');
+const isChargeMethod = (value) => CHARGE_METHODS.includes(value);
+// La hora real que dio el celular (ISO) → ISO limpio; si falta, no es una fecha o es imposible (futuro / muy vieja), vale la del servidor.
+function actionTime(raw, nowMs) {
+    const ms = typeof raw === 'string' && raw.length <= 40 ? Date.parse(raw) : NaN;
+    if (!Number.isFinite(ms) || ms > nowMs + ACTION_AHEAD_MS || ms < nowMs - ACTION_BACK_MS) return isoFromMs(nowMs);
+    return isoFromMs(ms);
+}
+// Una foto llega como «data URL» (jpeg, png o webp) ya reducida: se revisa el tipo, que los primeros bytes sean de una imagen de verdad y el tope de tamaño. → { mime, data } o null
+function parseImage(raw, maxBytes) {
+    const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof raw === 'string' ? raw : '');
+    if (!m) return null;
+    const data = Buffer.from(m[2], 'base64');
+    if (!data.length || data.length > maxBytes) return null;
+    const ok = (m[1] === 'image/jpeg' && data[0] === 0xff && data[1] === 0xd8) || (m[1] === 'image/png' && data[0] === 0x89 && data[1] === 0x50) || (m[1] === 'image/webp' && data.subarray(0, 4).toString() === 'RIFF');
+    return ok ? { mime: m[1], data } : null;
+}
+
 module.exports = {
+    CHARGE_METHODS, PHOTO_KINDS, PHOTO_MAX_BYTES, THUMB_MAX_BYTES, MAX_PHOTOS_PER_APPT, NOTE_MAX, ON_MY_WAY_BEFORE_MS, ON_MY_WAY_AFTER_MS, cleanNote, cleanActionId, isChargeMethod, actionTime, parseImage,
     EC_GIROS, DEFAULT_GIRO, giroOf, DEPARTMENT_KEY, SLOT_MINUTES, BOOKING_DAYS_AHEAD, MIN_LEAD_MINUTES, MAX_ACTIVE_APPOINTMENTS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES,
     NAME_MAX, SERVICE_NAME_MAX, MAX_SERVICES, MAX_STAFF, APPT_STATUSES, ACTIVE_STATUSES,
     newToken, isToken, newSessionToken, hashSessionToken,
-    cleanPhone, validPhone, validPin, cleanName, showPhone, cleanLabel, cleanDuration, cleanPrice,
+    cleanPhone, validPhone, validPin, cleanName, showPhone, maskPhone, cleanLabel, cleanDuration, cleanPrice,
     isValidDate, validTime, weekdayOfDate, addDays, toMinutes, fromMinutes, DEFAULT_TIME_ZONE, safeZone, CURRENCIES, DEFAULT_CURRENCY, safeCurrency, localToUtcMs, utcMsToLocal, isoFromMs, msFromIso,
     defaultSchedule, normalizeSchedule, parseSchedule, bookableDates, freeSlots,
 };

@@ -33,8 +33,37 @@ const MESSAGES = {
     EC_BAD_TRANSITION: 'Esa cita ya no puede pasar a ese estado.',
     EC_NOTHING: 'No hay nada que cambiar.',
     EC_CONFIRM: 'Falta la confirmación.',
+    EC_CHANGED: 'La cita ya había cambiado (la cancelaron, otra persona la tomó o ya avanzó). Lo que capturaste quedó anotado en el historial, sin efecto.',
+    EC_ACTION_ID: 'Falta la clave de la acción o ya se usó para otra cosa.',
+    EC_PHOTO: 'La foto no es válida: tiene que ser una imagen (JPG, PNG o WebP) de hasta 450 KB.',
+    EC_PHOTO_KIND: 'Elige si la foto es de antes o de después.',
+    EC_TOO_MANY_PHOTOS: 'La cita ya tiene el máximo de fotos.',
+    EC_METHOD: 'Elige la forma de cobro: efectivo, terminal del negocio o transferencia.',
+    EC_AMOUNT: 'El monto cobrado no es válido.',
+    EC_SERVICE: 'Ese servicio ya no existe.',
+    EC_USER: 'Esa cuenta no es de este negocio o está inactiva.',
+    EC_USER_TAKEN: 'Esa cuenta ya está ligada a otra persona del equipo.',
 };
-const ecFail = (res, code, status = 400, extra = {}) => res.status(status).json({ code, message: MESSAGES[code] || code, ...extra });
+// Lo que se contesta a la App del equipo en el idioma de su pantalla (la cola sin internet manda «lang» con cada acción): el resto de los mensajes se queda en español, como siempre.
+const MESSAGES_EN = {
+    EC_FORBIDDEN: 'You do not have permission for this in My customers.',
+    EC_NOT_FOUND: 'That no longer exists.',
+    EC_CHANGED: 'The appointment had already changed (it was cancelled, someone else took it or it already moved on). What you captured was saved in the history, with no effect.',
+    EC_ACTION_ID: 'The action key is missing or was already used for something else.',
+    EC_PHOTO: 'The photo is not valid: it must be an image (JPG, PNG or WebP) of up to 450 KB.',
+    EC_PHOTO_KIND: 'Choose whether the photo is before or after.',
+    EC_TOO_MANY_PHOTOS: 'The appointment already has the maximum number of photos.',
+    EC_METHOD: 'Choose the payment method: cash, the business terminal or transfer.',
+    EC_AMOUNT: 'The amount charged is not valid.',
+    EC_SERVICE: 'That service no longer exists.',
+    EC_USER: 'That account does not belong to this business or is inactive.',
+    EC_USER_TAKEN: 'That account is already linked to another team member.',
+    EC_BAD_TRANSITION: 'That appointment can no longer move to that state.',
+    EC_NOTHING: 'There is nothing to change.',
+    EC_NAME: 'Enter the name.',
+};
+const langOf = (req) => (/^en/i.test(String((req && req.body && req.body.lang) || (req && req.query && req.query.lang) || '')) ? 'en' : 'es');
+const ecFail = (res, code, status = 400, extra = {}, lang = 'es') => res.status(status).json({ code, message: (lang === 'en' && MESSAGES_EN[code]) || MESSAGES[code] || code, ...extra });
 
 const STATUS_ES = { pending: 'Por confirmar', confirmed: 'Confirmada', cancelled: 'Cancelada', done: 'Realizada' };
 const WEEKDAYS_ES = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
@@ -44,6 +73,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     const {
         requireAuth, rateLimit, endCustomers: store, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getColumnGrantLevel, getClientModuleKeys, getClientById, getClientBranding,
         getClientLogin, getClientLoginIconPng, logTableChange, getSystemColumnsForRecord, changedByLabel, layoutQrRows, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+        hasColumnGrant, getUserById, listBusinessUsers,
     } = deps;
 
     // =====================================================================================================================================================
@@ -60,23 +90,27 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         const view = (leaf) => admin || isTupleGranted(grants, DEPT, AREA, leaf);
         const btn = (table, col) => admin || canCreateColumn(grants, table, col);
         const edit = (table, col) => admin || getColumnGrantLevel(grants, table, col) === 'editar';
+        // «Ver» de una columna del árbol: la cuenta tiene que tener ALGUNA hoja de esa columna (sin nada, no; la administración del cliente siempre)
+        const seen = (table, col) => admin || hasColumnGrant(grants, table, col);
         return {
             contracted: true,
             canViewCitas: view(LEAF.citas), canViewServicios: view(LEAF.servicios), canViewQr: view(LEAF.qr),
             canConfirm: btn('ec-citas', 'colEcCitaConfirmAuth'), canCancel: btn('ec-citas', 'colEcCitaCancelAuth'), canDone: btn('ec-citas', 'colEcCitaDoneAuth'),
+            // Los 5 accesos de la App del equipo (Atender la cita): confirmar o rechazar (canConfirm), tomar fotos, registrar cobros, ver la agenda de todos y ver el celular de los clientes. Se revisan EN EL SERVIDOR en cada acción.
+            canPhoto: btn('ec-citas', 'colEcCitaPhotoAuth'), canCharge: btn('ec-citas', 'colEcCitaChargeAuth'), canSeeAll: seen('ec-citas', 'colEcCitaVerTodos'), canSeePhone: seen('ec-citas', 'colEcCitaCelular'),
             canCreateService: btn('ec-servicios', 'colEcSvCreateAuth'), canDeleteService: btn('ec-servicios', 'colEcSvDeleteAuth'),
             canCreateStaff: btn('ec-equipo', 'colEcEqCreateAuth'), canDeleteStaff: btn('ec-equipo', 'colEcEqDeleteAuth'),
             canSaveSchedule: btn('ec-horario', 'colEcHorarioAuth'),
             canCopyQr: btn('ec-qr', 'colEcQrCopyAuth'), canDownloadQr: btn('ec-qr', 'colEcQrDownloadAuth'), canChangeQr: btn('ec-qr', 'colEcQrChangeAuth'),
             canEditServiceName: edit('ec-servicios', 'colEcSvNombre'), canEditServiceDuration: edit('ec-servicios', 'colEcSvDuracion'), canEditServicePrice: edit('ec-servicios', 'colEcSvPrecio'), canEditServiceStatus: edit('ec-servicios', 'colEcSvEstatus'),
-            canEditStaffName: edit('ec-equipo', 'colEcEqNombre'), canEditStaffStatus: edit('ec-equipo', 'colEcEqEstatus'),
+            canEditStaffName: edit('ec-equipo', 'colEcEqNombre'), canEditStaffStatus: edit('ec-equipo', 'colEcEqEstatus'), canEditStaffUser: edit('ec-equipo', 'colEcEqUsuario'),
         };
     }
     // null si ya se contestó el error
     function gate(req, res, need) {
         if (!req.user.clientId) { res.status(404).json({ message: 'No client for this account.' }); return null; }
         const ab = abilities(req);
-        if (!ab.contracted || (need && !ab[need])) { ecFail(res, 'EC_FORBIDDEN', 403); return null; }
+        if (!ab.contracted || (need && !ab[need])) { ecFail(res, 'EC_FORBIDDEN', 403, {}, langOf(req)); return null; }
         return ab;
     }
     const clientName = (clientId) => { const c = getClientById(clientId); return c ? c.company_name : ''; };
@@ -89,11 +123,17 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     const yesNo = (v) => (v ? 'Activo' : 'Inactivo');
 
     const mapService = (req, s) => ({ id: s.id, name: s.name, durationMin: s.durationMin, price: s.price, active: s.active, createdBy: s.createdBy, ...ci(req, 'servicios', s.createdAt) });
-    const mapStaff = (req, s) => ({ id: s.id, name: s.name, active: s.active, createdBy: s.createdBy, ...ci(req, 'servicios', s.createdAt) });
+    const userName = (clientId, userId) => { if (!userId) return ''; const u = getUserById(userId, clientId); return u ? (u.name || u.username || '') : ''; };
+    const mapStaff = (req, s) => ({ id: s.id, name: s.name, active: s.active, userId: s.userId || null, userName: userName(req.user.clientId, s.userId), createdBy: s.createdBy, ...ci(req, 'servicios', s.createdAt) });
     const rawCreated = (a) => a.createdAt;
-    const mapAppt = (req, a) => ({
-        id: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, price: a.price, currency: a.currency, durationMin: a.durationMin, staffName: a.staffName,
-        siteId: a.siteId, siteName: a.siteName, customerName: a.customerName, customerPhone: a.customerPhone ? ec.showPhone(a.customerPhone) : '', startsAt: a.startsAt, cancelledBy: a.cancelledBy, updatedBy: a.updatedBy,
+    // El celular sale tapado desde aquí (el servidor) si la cuenta no tiene el acceso «ver el celular de los clientes»: la pantalla nunca lo recibe.
+    const mapAppt = (req, a, ab) => ({
+        id: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, price: a.price, currency: a.currency, durationMin: a.durationMin, staffName: a.staffName, staffId: a.staffId,
+        siteId: a.siteId, siteName: a.siteName, customerName: a.customerName, customerPhone: a.customerPhone ? (ab && ab.canSeePhone ? ec.showPhone(a.customerPhone) : ec.maskPhone(a.customerPhone)) : '', phoneHidden: !!(a.customerPhone && !(ab && ab.canSeePhone)),
+        startsAt: a.startsAt, cancelledBy: a.cancelledBy, updatedBy: a.updatedBy,
+        arrivedAt: a.arrivedAt, arrivedTime: a.arrivedTime, arrivedDate: a.arrivedDate, arrivedBy: a.arrivedBy, onMyWayAt: a.onMyWayAt, onMyWayTime: a.onMyWayTime,
+        serviceNote: a.serviceNote, finalServiceId: a.finalServiceId, finalServiceName: a.finalServiceName, chargeAmount: a.chargeAmount, chargeMethod: a.chargeMethod,
+        finishedAt: a.finishedAt, finishedTime: a.finishedTime, finishedBy: a.finishedBy, photoCount: a.photoCount, photosShared: a.photosShared,
         ...ci(req, 'citas', rawCreated(a)),
     });
 
@@ -107,6 +147,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         res.json({
             abilities: ab, clientId, giro: settings.giro, vocab: ec.giroOf(settings.giro).vocab, timeZone: store.zoneOf(clientId), currency: store.currencyOf(clientId), schedule: settings.schedule, slotMinutes: ec.SLOT_MINUTES,
             services: store.listServices(clientId).map((s) => mapService(req, s)), staff: store.listStaff(clientId).map((s) => mapStaff(req, s)),
+            users: ab.canEditStaffUser ? listBusinessUsers(clientId).filter((u) => u.active).map((u) => ({ id: u.id, name: u.name || u.username })) : [],
             limits: { services: ec.MAX_SERVICES, staff: ec.MAX_STAFF, name: ec.SERVICE_NAME_MAX },
         });
     });
@@ -172,11 +213,24 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         const patch = {};
         if (body.name !== undefined) { const name = ec.cleanLabel(body.name, ec.SERVICE_NAME_MAX); if (!name) return ecFail(res, 'EC_NAME'); patch.name = name; if (!ab.canEditStaffName) return ecFail(res, 'EC_FORBIDDEN', 403); }
         if (body.active !== undefined) { patch.active = !!body.active; if (!ab.canEditStaffStatus) return ecFail(res, 'EC_FORBIDDEN', 403); }
+        // La cuenta del sistema de esta persona del equipo (para que vea solo sus citas en la App): vacía = sin ligar; una cuenta solo puede estar ligada a una persona
+        if (body.userId !== undefined) {
+            if (!ab.canEditStaffUser) return ecFail(res, 'EC_FORBIDDEN', 403);
+            const uid = body.userId === null || body.userId === '' ? 0 : Number(body.userId);
+            if (!Number.isInteger(uid) || uid < 0) return ecFail(res, 'EC_USER');
+            if (uid) {
+                const account = getUserById(uid, req.user.clientId);
+                if (!account || !account.active) return ecFail(res, 'EC_USER');
+                if (store.listStaff(req.user.clientId).some((m) => m.userId === uid && String(m.id) !== String(req.params.id))) return ecFail(res, 'EC_USER_TAKEN', 409);
+            }
+            patch.userId = uid || null;
+        }
         if (!Object.keys(patch).length) return ecFail(res, 'EC_NOTHING');
         const out = store.updateStaff(req.user.clientId, req.params.id, patch, changedByLabel(req));
         if (out.error) return ecFail(res, `EC_${out.error}`, 404);
         if (patch.name !== undefined && out.before.name !== out.member.name) logChange(req, 'ec-equipo', out.member.id, out.member.name, 'update', 'main.colEcEqNombre', out.before.name, out.member.name);
         if (patch.active !== undefined && out.before.active !== out.member.active) logChange(req, 'ec-equipo', out.member.id, out.member.name, 'update', 'main.colEcEqEstatus', yesNo(out.before.active), yesNo(out.member.active));
+        if (patch.userId !== undefined && out.before.userId !== out.member.userId) logChange(req, 'ec-equipo', out.member.id, out.member.name, 'update', 'main.colEcEqUsuario', userName(req.user.clientId, out.before.userId), userName(req.user.clientId, out.member.userId));
         res.json({ member: mapStaff(req, out.member) });
     });
     app.delete('/api/business/ec/staff/:id', requireAuth, (req, res) => {
@@ -227,12 +281,49 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
     });
 
     // ---- Agenda de citas ----
+    // Alcance de la agenda de esta cuenta: con «ver la agenda de todos» (o la administración del cliente) ve todas las citas; si no, solo las de la persona del equipo ligada a su cuenta (Servicios y equipo); sin ligar, ninguna.
+    function scopeOf(req, ab) {
+        if (ab.canSeeAll) return { all: true, staffId: null, linked: true };
+        const member = store.findStaffByUser(req.user.clientId, req.user.sub);
+        return { all: false, staffId: member ? member.id : 0, linked: !!member };
+    }
+    const inScope = (scope, a) => scope.all || (scope.staffId > 0 && a.staffId === scope.staffId);
+    const serviceChoices = (clientId) => store.listServices(clientId, { onlyActive: true }).map((s) => ({ id: s.id, name: s.name, price: s.price, durationMin: s.durationMin }));
     app.get('/api/business/ec/appointments', requireAuth, (req, res) => {
         const ab = gate(req, res, 'canViewCitas');
         if (!ab) return;
         res.set('Cache-Control', 'no-store');
-        const list = store.listAppointments(req.user.clientId, { from: String(req.query.from || ''), to: String(req.query.to || '') });
-        res.json({ abilities: ab, timeZone: store.zoneOf(req.user.clientId), currency: store.currencyOf(req.user.clientId), branches: store.listBranches(req.user.clientId), appointments: list.map((a) => mapAppt(req, a)) });
+        const clientId = req.user.clientId;
+        const scope = scopeOf(req, ab);
+        const list = store.listAppointments(clientId, { from: String(req.query.from || ''), to: String(req.query.to || ''), ...(scope.all ? {} : { staffId: scope.staffId }) });
+        const tz = store.zoneOf(clientId);
+        res.json({
+            abilities: ab, scope: scope.all ? 'all' : 'mine', linked: scope.linked, today: ec.utcMsToLocal(tz, Date.now()).date, timeZone: tz, currency: store.currencyOf(clientId), branches: store.listBranches(clientId),
+            services: serviceChoices(clientId), appointments: list.map((a) => mapAppt(req, a, ab)),
+        });
+    });
+    // El detalle de una cita para la App del equipo: la cita y sus fotos (solo quien tiene «tomar fotos» ve cuáles son; los demás solo saben cuántas hay).
+    app.get('/api/business/ec/appointments/:id', requireAuth, (req, res) => {
+        const ab = gate(req, res, 'canViewCitas');
+        if (!ab) return;
+        const clientId = req.user.clientId;
+        const a = store.getAppointment(clientId, req.params.id);
+        if (!a || !inScope(scopeOf(req, ab), a)) return ecFail(res, 'EC_NOT_FOUND', 404, {}, langOf(req));
+        res.set('Cache-Control', 'no-store');
+        res.json({ abilities: ab, appointment: mapAppt(req, a, ab), photos: ab.canPhoto ? store.listPhotos(clientId, a.id) : [], photosLocked: !ab.canPhoto, currency: a.currency, services: serviceChoices(clientId) });
+    });
+    // Una foto del servicio (o su miniatura con ?thumb=1): solo con sesión, con el acceso «tomar fotos» y de una cita que esta cuenta puede ver. El cliente final nunca entra por aquí.
+    app.get('/api/business/ec/appointments/:id/photos/:photoId', requireAuth, (req, res) => {
+        const ab = gate(req, res, 'canViewCitas');
+        if (!ab) return;
+        if (!ab.canPhoto) return res.status(403).end();
+        const clientId = req.user.clientId;
+        const a = store.getAppointment(clientId, req.params.id);
+        if (!a || !inScope(scopeOf(req, ab), a)) return res.status(404).end();
+        const photo = store.getPhoto(clientId, a.id, req.params.photoId, { thumb: req.query.thumb === '1' });
+        if (!photo) return res.status(404).end();
+        res.set({ 'Content-Type': photo.mime, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+        res.send(photo.data);
     });
     const TRANSITIONS = {
         confirmed: { from: ['pending'], need: 'canConfirm' },
@@ -247,12 +338,172 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         if (!rule) return ecFail(res, 'EC_BAD_TRANSITION');
         if (!ab[rule.need]) return ecFail(res, 'EC_FORBIDDEN', 403);
         const cur = store.getAppointment(req.user.clientId, req.params.id);
-        if (!cur) return ecFail(res, 'EC_NOT_FOUND', 404);
+        if (!cur || !inScope(scopeOf(req, ab), cur)) return ecFail(res, 'EC_NOT_FOUND', 404);
         if (!rule.from.includes(cur.status)) return ecFail(res, 'EC_BAD_TRANSITION', 409);
         if (status === 'done' && ec.msFromIso(cur.startsAt) > Date.now()) return ecFail(res, 'EC_BAD_TRANSITION', 409);
         const out = store.setAppointmentStatus(req.user.clientId, cur.id, status, changedByLabel(req), 'business');
         logChange(req, 'ec-citas', out.appointment.id, `${out.appointment.customerName || '—'} · ${out.appointment.date} ${out.appointment.time}`, 'update', 'main.colEcCitaEstatus', STATUS_ES[out.before.status], STATUS_ES[out.appointment.status]);
-        res.json({ appointment: mapAppt(req, out.appointment) });
+        res.json({ appointment: mapAppt(req, out.appointment, ab) });
+    });
+
+    // ---- Atender la cita (App del equipo; Daniel, 2026-12-11) ----
+    // Cada acción lleva: «actionId» (la clave que el celular le puso: reintentar con la misma NO duplica nada), «at» (la hora real en que la persona la hizo, por si estaba sin internet) y «lang» (es/en, para los mensajes).
+    // Si la cita ya cambió (la canceló el cliente, otra persona la tomó, ya avanzó) se contesta 409 y lo que se capturó NO se pierde: queda en el historial como «sin efecto: la cita ya había cambiado».
+    // Quién puede qué se revisa AQUÍ, en cada acción: confirmar o rechazar (canConfirm), fotos (canPhoto), cobrar (canCharge), y recorte de la agenda por persona (scopeOf). El cliente final no usa estas rutas (no tiene sesión del sistema).
+    const METHOD_ES = { cash: 'Efectivo', terminal: 'Terminal del negocio', transfer: 'Transferencia' };
+    const KIND_ES = { before: 'antes', after: 'después' };
+    const money = (amount, currency) => `${Number(amount || 0).toFixed(2)} ${currency || ''}`.trim();
+    const apptLabel = (a) => `${a.customerName || '—'} · ${a.date} ${a.time}`;
+    const offlineMark = (iso, nowMs) => (Math.abs(Date.parse(iso) - nowMs) > 120000 ? ' (hecho sin conexión)' : '');
+    // Una acción que ya no vale porque la cita cambió: se anota en el historial con lo capturado y se contesta 409
+    function changed(c, what, captured, current) {
+        const now = current || store.getAppointment(c.clientId, c.appt.id) || c.appt;
+        try { logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaSinEfecto', '', `${what}${captured ? ` · ${captured}` : ''} · la cita estaba: ${STATUS_ES[now.status] || now.status}`); } catch { /* el historial no debe frenar la respuesta */ }
+        return { error: 'EC_CHANGED', status: 409, extra: { status: now.status } };
+    }
+    const ATTEND = {
+        confirm: { need: 'canConfirm', run: (c) => {
+            const out = store.transition(c.clientId, c.appt.id, ['pending'], 'confirmed', c.by, '');
+            if (out.error === 'CHANGED') return changed(c, 'Confirmar cita', '', out.appointment);
+            logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaEstatus', STATUS_ES[out.before.status], STATUS_ES.confirmed);
+            return { appointment: out.appointment, result: {} };
+        } },
+        reject: { need: 'canConfirm', run: (c) => {
+            const out = store.transition(c.clientId, c.appt.id, ['pending'], 'cancelled', c.by, 'business');
+            if (out.error === 'CHANGED') return changed(c, 'Rechazar cita', '', out.appointment);
+            logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaEstatus', STATUS_ES[out.before.status], `${STATUS_ES.cancelled} (rechazada)`);
+            return { appointment: out.appointment, result: {} };
+        } },
+        arrive: { need: null, run: (c) => {
+            const at = ec.actionTime(c.body.at, c.nowMs);
+            const out = store.markArrived(c.clientId, c.appt.id, { at, by: c.by, userId: c.userId });
+            if (out.error === 'CHANGED') {
+                const cur = out.appointment;
+                if (cur.status === 'confirmed' && cur.arrivedAt && cur.arrivedByUserId === c.userId) return { appointment: cur, result: {} }; // la misma persona ya la había marcado: no hay nada que cambiar
+                return changed(c, 'Marcar llegada', ec.isValidDate(at.slice(0, 10)) ? `hora ${ec.utcMsToLocal(store.zoneOf(c.clientId), Date.parse(at)).time}` : '', cur);
+            }
+            logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaLlegada', '', `${out.appointment.arrivedTime}${offlineMark(at, c.nowMs)}`);
+            return { appointment: out.appointment, result: {} };
+        } },
+        photo: { need: 'canPhoto', run: (c) => {
+            const kind = String(c.body.kind || '');
+            if (!ec.PHOTO_KINDS.includes(kind)) return { error: 'EC_PHOTO_KIND', status: 400, noRecord: true };
+            const image = ec.parseImage(c.body.photo, ec.PHOTO_MAX_BYTES);
+            if (!image) return { error: 'EC_PHOTO', status: 400, noRecord: true };
+            const thumb = c.body.thumb ? ec.parseImage(c.body.thumb, ec.THUMB_MAX_BYTES) : null; // una miniatura que no sirve se ignora (no se rechaza la foto)
+            const at = ec.actionTime(c.body.at, c.nowMs);
+            const out = store.addPhoto(c.clientId, c.appt.id, { kind, image, thumb, at, by: c.by });
+            if (out.error === 'CHANGED') return changed(c, `Subir foto de ${KIND_ES[kind]}`, '', out.appointment);
+            if (out.error === 'TOO_MANY') { try { logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaSinEfecto', '', `Subir foto de ${KIND_ES[kind]} · la cita ya tiene el máximo de fotos`); } catch { /* igual */ } return { error: 'EC_TOO_MANY_PHOTOS', status: 409 }; }
+            logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaFotos', '', `Foto de ${KIND_ES[kind]} (solo del negocio)${offlineMark(at, c.nowMs)}`);
+            return { appointment: out.appointment, result: { photoId: out.photo.id }, extra: { photo: out.photo } };
+        } },
+        'photo-remove': { need: 'canPhoto', run: (c) => {
+            const out = store.removePhoto(c.clientId, c.appt.id, c.photoId);
+            if (out.error) return { error: 'EC_NOT_FOUND', status: 404 };
+            logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaFotos', `Foto de ${KIND_ES[out.photo.kind]}`, 'Quitada');
+            return { appointment: out.appointment, result: {} };
+        } },
+        share: { need: 'canPhoto', run: (c) => {
+            const show = c.body.show === true || c.body.show === 'true';
+            const ids = Array.isArray(c.body.photoIds) ? c.body.photoIds.slice(0, ec.MAX_PHOTOS_PER_APPT).map(Number).filter((n) => Number.isInteger(n) && n > 0) : null;
+            const out = store.setPhotosShared(c.clientId, c.appt.id, ids, show);
+            if (out.error) return { error: 'EC_NOT_FOUND', status: 404 };
+            if (out.changed) logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaFotos', show ? 'Solo del negocio' : 'Mostradas al cliente', `${show ? 'Mostradas al cliente' : 'Solo del negocio'}: ${out.changed}`);
+            return { appointment: out.appointment, result: { changed: out.changed } };
+        } },
+        finish: { need: 'canCharge', run: (c) => {
+            const note = ec.cleanNote(c.body.note);
+            const method = String(c.body.method || '');
+            if (!ec.isChargeMethod(method)) return { error: 'EC_METHOD', status: 400, noRecord: true };
+            let service = null;
+            if (c.body.serviceId !== undefined && c.body.serviceId !== null && c.body.serviceId !== '') { service = store.getService(c.clientId, c.body.serviceId); if (!service) return { error: 'EC_SERVICE', status: 400, noRecord: true }; }
+            const finalName = service ? service.name : c.appt.serviceName;
+            const finalPrice = service ? service.price : c.appt.price;
+            let amount = finalPrice;
+            if (c.body.amount !== undefined && c.body.amount !== null && c.body.amount !== '') { amount = ec.cleanPrice(c.body.amount); if (amount === null) return { error: 'EC_AMOUNT', status: 400, noRecord: true }; }
+            const at = ec.actionTime(c.body.at, c.nowMs);
+            const captured = `${finalName} · ${money(amount, c.appt.currency)} · ${METHOD_ES[method]}${note ? ` · nota: ${note}` : ''}`;
+            const out = store.finishAppointment(c.clientId, c.appt.id, { at, by: c.by, note, serviceId: service ? service.id : c.appt.serviceId, serviceName: finalName, finalPrice, amount, method });
+            if (out.error === 'CHANGED') return changed(c, 'Terminar y cobrar', captured, out.appointment);
+            const shared = c.body.sharePhotos === true ? store.setPhotosShared(c.clientId, c.appt.id, null, true).changed : 0;
+            const done = store.getAppointment(c.clientId, c.appt.id);
+            logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaEstatus', STATUS_ES[out.before.status], `${STATUS_ES.done}${offlineMark(at, c.nowMs)}`);
+            logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaCobro', '', `${money(amount, c.appt.currency)} · ${METHOD_ES[method]}`);
+            if (note) logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaNota', '', note);
+            if (finalName !== c.appt.serviceName) logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaServicioFinal', c.appt.serviceName, finalName);
+            if (shared) logChange(c.req, 'ec-citas', c.appt.id, apptLabel(c.appt), 'update', 'main.colEcCitaFotos', 'Solo del negocio', `Mostradas al cliente: ${shared}`);
+            // La visita (lealtad / historial del cliente) es esta misma cita ya realizada: lleva la nota y cuántas fotos se le muestran
+            return { appointment: done, result: {}, extra: { visit: { appointmentId: done.id, note: done.serviceNote, photos: done.photoCount, photosShared: done.photosShared } } };
+        } },
+    };
+    function attendRoute(action) {
+        return (req, res) => {
+            const lang = langOf(req);
+            const fail = (code, status, extra) => ecFail(res, code, status, extra || {}, lang);
+            const ab = gate(req, res, 'canViewCitas');
+            if (!ab) return;
+            const spec = ATTEND[action];
+            if (spec.need && !ab[spec.need]) return fail('EC_FORBIDDEN', 403);
+            const clientId = req.user.clientId; const userId = req.user.sub;
+            const body = req.body && typeof req.body === 'object' ? req.body : {};
+            const actionId = ec.cleanActionId(body.actionId);
+            if (!actionId) return fail('EC_ACTION_ID', 400);
+            const appt = store.getAppointment(clientId, req.params.id);
+            if (!appt || !inScope(scopeOf(req, ab), appt)) return fail('EC_NOT_FOUND', 404);
+            // reintento con la misma clave: la misma respuesta de la primera vez, sin hacer nada otra vez
+            const prior = store.getAction(clientId, actionId);
+            if (prior) {
+                if (prior.action !== action || prior.appointment_id !== appt.id || prior.user_id !== userId) return fail('EC_ACTION_ID', 409);
+                let saved = {}; try { saved = prior.result ? JSON.parse(prior.result) : {}; } catch { saved = {}; }
+                if (prior.status >= 400) return fail(saved.code || 'EC_CHANGED', prior.status, { replayed: true });
+                return res.json({ ...saved, appointment: mapAppt(req, appt, ab), replayed: true });
+            }
+            const nowMs = Date.now();
+            const out = spec.run({ req, ab, appt, body, clientId, userId, nowMs, by: changedByLabel(req), photoId: req.params.photoId });
+            if (out.error) {
+                if (!out.noRecord) store.recordAction(clientId, actionId, appt.id, action, userId, out.status, { code: out.error });
+                return fail(out.error, out.status, out.extra);
+            }
+            store.recordAction(clientId, actionId, appt.id, action, userId, 200, out.result);
+            res.json({ ...(out.extra || {}), ...(out.result || {}), appointment: mapAppt(req, out.appointment, ab) });
+        };
+    }
+    app.post('/api/business/ec/appointments/:id/confirm', requireAuth, attendRoute('confirm'));
+    app.post('/api/business/ec/appointments/:id/reject', requireAuth, attendRoute('reject'));
+    app.post('/api/business/ec/appointments/:id/arrive', requireAuth, attendRoute('arrive'));
+    app.post('/api/business/ec/appointments/:id/photos', requireAuth, attendRoute('photo'));
+    app.post('/api/business/ec/appointments/:id/photos/:photoId/remove', requireAuth, attendRoute('photo-remove'));
+    app.post('/api/business/ec/appointments/:id/photos/share', requireAuth, attendRoute('share'));
+    app.post('/api/business/ec/appointments/:id/finish', requireAuth, attendRoute('finish'));
+    // Corregir lo anotado de una cita ya realizada (nota, servicio, forma y monto del cobro): quien registra cobros y la administración del cliente; queda en el historial.
+    app.patch('/api/business/ec/appointments/:id/record', requireAuth, (req, res) => {
+        const lang = langOf(req);
+        const ab = gate(req, res, 'canViewCitas');
+        if (!ab) return;
+        if (!ab.canCharge) return ecFail(res, 'EC_FORBIDDEN', 403, {}, lang);
+        const clientId = req.user.clientId;
+        const cur = store.getAppointment(clientId, req.params.id);
+        if (!cur || !inScope(scopeOf(req, ab), cur)) return ecFail(res, 'EC_NOT_FOUND', 404, {}, lang);
+        if (cur.status !== 'done') return ecFail(res, 'EC_BAD_TRANSITION', 409, {}, lang);
+        const b = req.body && typeof req.body === 'object' ? req.body : {};
+        const patch = {};
+        if (b.note !== undefined) patch.note = ec.cleanNote(b.note);
+        if (b.method !== undefined) { if (!ec.isChargeMethod(String(b.method))) return ecFail(res, 'EC_METHOD', 400, {}, lang); patch.method = String(b.method); }
+        if (b.amount !== undefined) { const n = ec.cleanPrice(b.amount); if (n === null) return ecFail(res, 'EC_AMOUNT', 400, {}, lang); patch.amount = n; }
+        if (b.serviceId !== undefined && b.serviceId !== null && b.serviceId !== '') {
+            const svc = store.getService(clientId, b.serviceId);
+            if (!svc) return ecFail(res, 'EC_SERVICE', 400, {}, lang);
+            patch.serviceId = svc.id; patch.serviceName = svc.name; patch.finalPrice = svc.price;
+        }
+        if (!Object.keys(patch).length) return ecFail(res, 'EC_NOTHING', 400, {}, lang);
+        const out = store.correctRecord(clientId, cur.id, patch, changedByLabel(req));
+        if (out.error) return ecFail(res, 'EC_BAD_TRANSITION', 409, {}, lang);
+        const a = out.before; const z = out.appointment;
+        if (a.serviceNote !== z.serviceNote) logChange(req, 'ec-citas', z.id, apptLabel(z), 'update', 'main.colEcCitaNota', a.serviceNote, z.serviceNote);
+        if (a.chargeAmount !== z.chargeAmount || a.chargeMethod !== z.chargeMethod) logChange(req, 'ec-citas', z.id, apptLabel(z), 'update', 'main.colEcCitaCobro', `${money(a.chargeAmount, a.currency)} · ${METHOD_ES[a.chargeMethod] || '—'}`, `${money(z.chargeAmount, z.currency)} · ${METHOD_ES[z.chargeMethod] || '—'}`);
+        if (a.finalServiceName !== z.finalServiceName) logChange(req, 'ec-citas', z.id, apptLabel(z), 'update', 'main.colEcCitaServicioFinal', a.finalServiceName, z.finalServiceName);
+        res.json({ appointment: mapAppt(req, z, ab) });
     });
 
     // =====================================================================================================================================================
@@ -381,14 +632,23 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         req.ec.customer = customer; req.ec.sessionToken = token;
         next();
     };
-    const publicAppt = (a, nowMs) => ({
+    // «Voy en camino»: se puede avisar de una cita confirmada que todavía no tiene llegada, de 3 horas antes a 2 horas después de que termina
+    const canAnnounce = (a, nowMs) => a.status === 'confirmed' && !a.arrivedAt && !a.onMyWayAt && nowMs >= ec.msFromIso(a.startsAt) - ec.ON_MY_WAY_BEFORE_MS && nowMs <= ec.msFromIso(a.endsAt) + ec.ON_MY_WAY_AFTER_MS;
+    // Lo que el cliente ve de su cita: si ya lo recibieron (la hora la marcó el trabajador), su aviso, y —de una cita ya realizada— la nota, lo cobrado y SOLO las fotos que el trabajador le mostró. Nunca quién atendió ni lo interno.
+    const publicAppt = (a, nowMs, photos) => ({
         id: a.id, status: a.status, date: a.date, time: a.time, endTime: a.endTime, serviceName: a.serviceName, price: a.price, currency: a.currency, durationMin: a.durationMin, staffName: a.staffName, siteName: a.siteName,
-        cancellable: ec.ACTIVE_STATUSES.includes(a.status) && ec.msFromIso(a.startsAt) > nowMs,
+        cancellable: ec.ACTIVE_STATUSES.includes(a.status) && ec.msFromIso(a.startsAt) > nowMs && !a.arrivedAt,
+        arrived: !!a.arrivedAt && a.status === 'confirmed', arrivedTime: a.status === 'confirmed' ? a.arrivedTime : '', onMyWay: !!a.onMyWayAt && a.status === 'confirmed' && !a.arrivedAt, canOnMyWay: canAnnounce(a, nowMs),
+        ...(a.status === 'done' ? { visit: { serviceName: a.finalServiceName || a.serviceName, note: a.serviceNote, amount: a.chargeAmount, photos: photos || [] } } : {}),
     });
     const meBody = (req) => {
         const nowMs = Date.now();
         const { upcoming, past } = store.listCustomerAppointments(req.ec.clientId, req.ec.customer.id, nowMs);
-        return { customer: { name: req.ec.customer.name, phone: ec.showPhone(req.ec.customer.phone) }, upcoming: upcoming.map((a) => publicAppt(a, nowMs)), past: past.map((a) => publicAppt(a, nowMs)) };
+        const shared = (a) => (a.status === 'done' && a.photosShared > 0 ? store.listPhotos(req.ec.clientId, a.id, { onlyShared: true }).map((p) => ({ id: p.id, kind: p.kind })) : []);
+        return {
+            customer: { name: req.ec.customer.name, phone: ec.showPhone(req.ec.customer.phone), visits: past.filter((a) => a.status === 'done').length },
+            upcoming: upcoming.map((a) => publicAppt(a, nowMs)), past: past.map((a) => publicAppt(a, nowMs, shared(a))),
+        };
     };
 
     app.get('/api/public/ec/:token/info', pageLimiter, withBusiness, (req, res) => {
@@ -455,11 +715,32 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         const a = store.getAppointment(req.ec.clientId, req.params.id);
         // una cita ajena se contesta como una que no existe
         if (!a || a.customerId !== req.ec.customer.id) return res.status(404).json({ code: 'NOT_FOUND' });
-        if (!ec.ACTIVE_STATUSES.includes(a.status) || ec.msFromIso(a.startsAt) <= Date.now()) return res.status(409).json({ code: 'NOT_CANCELLABLE' });
+        if (!ec.ACTIVE_STATUSES.includes(a.status) || ec.msFromIso(a.startsAt) <= Date.now() || a.arrivedAt) return res.status(409).json({ code: 'NOT_CANCELLABLE' });
         const out = store.setAppointmentStatus(req.ec.clientId, a.id, 'cancelled', req.ec.customer.name, 'customer');
         // el cambio también queda en el historial del negocio (quién la canceló: la persona misma)
         try { logTableChange({ clientId: req.ec.clientId, tableKey: 'ec-citas', recordId: a.id, recordLabel: `${a.customerName || '—'} · ${a.date} ${a.time}`, action: 'update', fieldKey: 'main.colEcCitaEstatus', oldValue: STATUS_ES[a.status], newValue: STATUS_ES.cancelled, changedBy: `${req.ec.customer.name} (app del cliente)` }); } catch { /* el historial no debe frenar la cancelación */ }
         res.json({ appointment: publicAppt(out.appointment, Date.now()) });
+    });
+    // «Voy en camino»: el cliente avisa que sale hacia el negocio. Se guarda la hora del SERVIDOR (el reloj del cliente no cuenta) y es independiente de la llegada, que marca el trabajador.
+    app.post('/api/public/ec/:token/appointments/:id/on-my-way', pageLimiter, withBusiness, withCustomer, (req, res) => {
+        const a = store.getAppointment(req.ec.clientId, req.params.id);
+        if (!a || a.customerId !== req.ec.customer.id) return res.status(404).json({ code: 'NOT_FOUND' });
+        const nowMs = Date.now();
+        if (a.status === 'confirmed' && a.onMyWayAt && !a.arrivedAt) return res.json({ appointment: publicAppt(a, nowMs) }); // ya había avisado: no se repite
+        if (!canAnnounce(a, nowMs)) return res.status(409).json({ code: 'NOT_ON_MY_WAY' });
+        const out = store.markOnMyWay(req.ec.clientId, a.id, req.ec.customer.id, ec.isoFromMs(nowMs));
+        if (out.error) return res.status(409).json({ code: 'NOT_ON_MY_WAY' });
+        try { logTableChange({ clientId: req.ec.clientId, tableKey: 'ec-citas', recordId: a.id, recordLabel: `${a.customerName || '—'} · ${a.date} ${a.time}`, action: 'update', fieldKey: 'main.colEcCitaEnCamino', oldValue: '', newValue: out.appointment.onMyWayTime, changedBy: `${req.ec.customer.name} (app del cliente)` }); } catch { /* el historial no debe frenar el aviso */ }
+        res.json({ appointment: publicAppt(out.appointment, nowMs) });
+    });
+    // Una foto del servicio de ESTA persona, solo si el trabajador se la mostró (si no, es como si no existiera). Se baja con su sesión (Authorization), no por una dirección suelta.
+    app.get('/api/public/ec/:token/appointments/:id/photos/:photoId', pageLimiter, withBusiness, withCustomer, (req, res) => {
+        const a = store.getAppointment(req.ec.clientId, req.params.id);
+        if (!a || a.customerId !== req.ec.customer.id) return res.status(404).end();
+        const photo = store.getPhoto(req.ec.clientId, a.id, req.params.photoId, { thumb: req.query.thumb === '1', onlyShared: true });
+        if (!photo) return res.status(404).end();
+        res.set({ 'Content-Type': photo.mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+        res.send(photo.data);
     });
     app.delete('/api/public/ec/:token/me', authLimiter, withBusiness, withCustomer, async (req, res) => {
         const pin = String((req.body || {}).pin == null ? '' : (req.body || {}).pin);

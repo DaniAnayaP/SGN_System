@@ -4821,6 +4821,7 @@ app.get('/api/admin/client-logins/:clientId/link', requireAuth, requireAdmin, (r
 require('./endCustomersRoutes')(app, {
     requireAuth, rateLimit, endCustomers: require('./db').endCustomers, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getColumnGrantLevel, getClientModuleKeys, getClientById, getClientBranding,
     getClientLogin, getClientLoginIconPng, logTableChange, getSystemColumnsForRecord, changedByLabel, layoutQrRows, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    hasColumnGrant, getUserById, listBusinessUsers,
 });
 
 // --- SaaS admin: clients + per-client module entitlements ("Contrataciones") -

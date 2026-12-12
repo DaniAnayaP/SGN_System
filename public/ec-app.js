@@ -24,6 +24,8 @@ const D = {
         apptsTitle: 'Mis citas', upcoming: 'Próximas', past: 'Anteriores', noUpcoming: 'No tienes citas próximas.', noPast: 'Aún no tienes citas anteriores.', withStaff: 'con {staff}', atSite: 'en {site}', cancelBtn: 'Cancelar cita',
         cancelAsk: '¿Cancelar tu cita del {when}?', cancelYes: 'Sí, cancelar', cancelNo: 'No, conservarla', cancelledToast: 'Tu cita se canceló.',
         st_pending: 'Por confirmar', st_confirmed: 'Confirmada', st_cancelled: 'Cancelada', st_done: 'Realizada',
+        arrivedNote: 'Ya te recibieron · llegada a las {time}', onWayBtn: 'Voy en camino', onWayNote: 'Avisaste que ya vas en camino.', onWayDone: 'Listo: avisamos al negocio que vas en camino.',
+        visitService: 'Servicio', visitAmount: 'Cobrado', visitNote: 'Nota del negocio', visitPhotos: 'Fotos que el negocio te compartió', photoKind_before: 'Antes', photoKind_after: 'Después', photoOpen: 'Ver la foto',
         pickSite: 'Elige la sucursal', pickService: 'Elige el servicio', pickStaff: 'Elige a tu {staffL}', pickWhen: 'Elige día y hora', review: 'Revisa y confirma', today: 'Hoy',
         noHours: 'No hay horas libres ese día. Prueba con otro.', pickDayFirst: 'Elige un día para ver las horas libres.', loadingHours: 'Buscando horas libres…',
         sSite: 'Sucursal', sService: 'Servicio', sStaff: 'Atiende', sDay: 'Día', sHour: 'Hora', sPrice: 'Precio', confirmBook: 'Confirmar y agendar', booked: 'Tu cita quedó agendada. El negocio la confirmará.',
@@ -34,7 +36,7 @@ const D = {
         e_BAD_CREDENTIALS: 'Celular o PIN incorrectos.', e_BAD_LEFT: 'Celular o PIN incorrectos. Te quedan {n} intentos.', e_LOCKED: 'Demasiados intentos. Vuelve a intentar en {n} min.', e_UNAUTHENTICATED: 'Tu sesión terminó. Entra otra vez.',
         e_SLOT_TAKEN: 'Esa hora ya se ocupó. Elige otra.', e_LIMIT: 'Ya tienes el máximo de citas pendientes. Cancela una o espera a que pase.', e_CUSTOMER_BUSY: 'Ya tienes una cita a esa hora.',
         e_SITE: 'Esa sucursal ya no está disponible. Elige otra.', e_SERVICE: 'Ese servicio ya no está disponible.', e_STAFF: 'Esa persona ya no está disponible.', e_DATE: 'Ese día no está disponible.', e_NO_STAFF: 'No hay quién atienda ese día. Elige otro.',
-        e_NOT_FOUND: 'Eso ya no existe.', e_NOT_CANCELLABLE: 'Esta cita ya no se puede cancelar.', e_RATE_LIMIT: 'Muchas solicitudes. Espera un momento e intenta de nuevo.', e_ERROR: 'Algo salió mal. Intenta de nuevo.',
+        e_NOT_FOUND: 'Eso ya no existe.', e_NOT_CANCELLABLE: 'Esta cita ya no se puede cancelar.', e_NOT_ON_MY_WAY: 'Ya no se puede avisar «voy en camino» de esta cita.', e_RATE_LIMIT: 'Muchas solicitudes. Espera un momento e intenta de nuevo.', e_ERROR: 'Algo salió mal. Intenta de nuevo.',
         days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     },
     en: {
@@ -48,6 +50,8 @@ const D = {
         apptsTitle: 'My bookings', upcoming: 'Upcoming', past: 'Past', noUpcoming: 'You have no upcoming appointments.', noPast: 'You have no past appointments yet.', withStaff: 'with {staff}', atSite: 'at {site}', cancelBtn: 'Cancel appointment',
         cancelAsk: 'Cancel your appointment on {when}?', cancelYes: 'Yes, cancel', cancelNo: 'No, keep it', cancelledToast: 'Your appointment was cancelled.',
         st_pending: 'To confirm', st_confirmed: 'Confirmed', st_cancelled: 'Cancelled', st_done: 'Done',
+        arrivedNote: 'You were received · arrival at {time}', onWayBtn: 'I\'m on my way', onWayNote: 'You said you are on your way.', onWayDone: 'Done: we told the business you are on your way.',
+        visitService: 'Service', visitAmount: 'Charged', visitNote: 'Note from the business', visitPhotos: 'Photos the business shared with you', photoKind_before: 'Before', photoKind_after: 'After', photoOpen: 'See the photo',
         pickSite: 'Choose the branch', pickService: 'Choose the service', pickStaff: 'Pick your {staffL}', pickWhen: 'Choose day and time', review: 'Review and confirm', today: 'Today',
         noHours: 'No free times that day. Try another one.', pickDayFirst: 'Pick a day to see the free times.', loadingHours: 'Looking for free times…',
         sSite: 'Branch', sService: 'Service', sStaff: 'With', sDay: 'Day', sHour: 'Time', sPrice: 'Price', confirmBook: 'Confirm and book', booked: 'Your appointment is booked. The business will confirm it.',
@@ -58,7 +62,7 @@ const D = {
         e_BAD_CREDENTIALS: 'Wrong mobile number or PIN.', e_BAD_LEFT: 'Wrong mobile number or PIN. {n} attempts left.', e_LOCKED: 'Too many attempts. Try again in {n} min.', e_UNAUTHENTICATED: 'Your session ended. Please log in again.',
         e_SLOT_TAKEN: 'That time was just taken. Pick another.', e_LIMIT: 'You already have the maximum of pending appointments. Cancel one or wait for it to pass.', e_CUSTOMER_BUSY: 'You already have an appointment at that time.',
         e_SITE: 'That branch is no longer available. Pick another.', e_SERVICE: 'That service is no longer available.', e_STAFF: 'That person is no longer available.', e_DATE: 'That day is not available.', e_NO_STAFF: 'Nobody is available that day. Pick another.',
-        e_NOT_FOUND: 'That no longer exists.', e_NOT_CANCELLABLE: 'This appointment can no longer be cancelled.', e_RATE_LIMIT: 'Too many requests. Wait a moment and try again.', e_ERROR: 'Something went wrong. Please try again.',
+        e_NOT_FOUND: 'That no longer exists.', e_NOT_CANCELLABLE: 'This appointment can no longer be cancelled.', e_NOT_ON_MY_WAY: 'You can no longer say “on my way” for this appointment.', e_RATE_LIMIT: 'Too many requests. Wait a moment and try again.', e_ERROR: 'Something went wrong. Please try again.',
         days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     },
 };
@@ -164,11 +168,22 @@ const ICONS = {
 };
 const header = () => `<header class="ec-top">${CFG.logoUrl ? `<img class="ec-logo" src="${esc(CFG.logoUrl)}" alt="">` : `<span class="ec-logo ec-logo-ph" aria-hidden="true">${esc(Array.from(CFG.shortName || CFG.name || '?')[0] || '?').toUpperCase()}</span>`}<div class="ec-brand"><strong>${esc(CFG.name)}</strong></div></header>`;
 const statusChip = (s) => `<span class="ec-status ${esc(s)}">${esc(T(`st_${s}`))}</span>`;
+// Lo que el negocio compartió de una visita ya realizada: lo cobrado, su nota y SOLO las fotos que el trabajador te mostró (las demás ni existen para ti)
+function visitBlock(a) {
+    const v = a.visit;
+    const rows = [[T('visitService'), v.serviceName], v.amount !== null && v.amount !== undefined ? [T('visitAmount'), fmtPrice(v.amount, a.currency)] : null].filter(Boolean);
+    return `<div class="ec-visit"><div class="ec-sum">${rows.map(([k, val]) => `<div><span>${esc(k)}</span><b>${esc(val)}</b></div>`).join('')}</div>
+        ${v.note ? `<p class="ec-note">${esc(T('visitNote'))}: ${esc(v.note)}</p>` : ''}
+        ${v.photos && v.photos.length ? `<div class="ec-photos" role="group" aria-label="${esc(T('visitPhotos'))}">${v.photos.map((p) => `<button type="button" class="ec-photo" data-act="photo-open" data-appt="${a.id}" data-photo="${p.id}" aria-label="${esc(T('photoOpen'))}: ${esc(T(`photoKind_${p.kind}`))}"><img data-photo="${a.id}/${p.id}" alt="" width="96" height="96"><small>${esc(T(`photoKind_${p.kind}`))}</small></button>`).join('')}</div>` : ''}</div>`;
+}
 function apptCard(a, withCancel) {
+    const canCancel = withCancel && a.cancellable;
     return `<article class="ec-appt"><div class="ec-appt-top"><div><div class="ec-appt-when">${esc(fmtDate(a.date))}</div><div class="ec-appt-when">${esc(fmtTime(a.time))}</div></div>${statusChip(a.status)}</div>
         <div class="ec-appt-what">${esc(a.serviceName)} · ${esc(fmtPrice(a.price, a.currency))}${a.staffName ? ` · ${esc(T('withStaff', { staff: a.staffName }))}` : ''}</div>
         ${a.siteName ? `<div class="ec-appt-what">${esc(T('atSite', { site: a.siteName }))}</div>` : ''}
-        ${withCancel && a.cancellable ? `<div class="ec-appt-actions"><button type="button" class="ec-btn ghost small" data-act="cancel-ask" data-id="${a.id}">${esc(T('cancelBtn'))}</button></div>` : ''}</article>`;
+        ${a.arrived ? `<p class="ec-note ec-arrived" role="status">${esc(T('arrivedNote', { time: fmtTime(a.arrivedTime) }))}</p>` : (a.onMyWay ? `<p class="ec-note" role="status">${esc(T('onWayNote'))}</p>` : '')}
+        ${canCancel || a.canOnMyWay ? `<div class="ec-appt-actions">${a.canOnMyWay ? `<button type="button" class="ec-btn small" data-act="on-my-way" data-id="${a.id}">${esc(T('onWayBtn'))}</button>` : ''}${canCancel ? `<button type="button" class="ec-btn ghost small" data-act="cancel-ask" data-id="${a.id}">${esc(T('cancelBtn'))}</button>` : ''}</div>` : ''}
+        ${a.visit ? visitBlock(a) : ''}</article>`;
 }
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -261,6 +276,7 @@ function modalView() {
     if (!m) return '';
     if (m.type === 'cancel') return `<div class="ec-modal-bg" role="presentation"><div class="ec-modal" role="dialog" aria-modal="true"><h2>${esc(T('cancelAsk', { when: m.when }))}</h2><div class="row"><button type="button" class="ec-btn ghost" data-act="modal-close">${esc(T('cancelNo'))}</button><button type="button" class="ec-btn danger" data-act="cancel-do" data-id="${m.id}">${esc(T('cancelYes'))}</button></div></div></div>`;
     if (m.type === 'delete') return `<div class="ec-modal-bg" role="presentation"><form class="ec-modal" id="ec-del-form" role="dialog" aria-modal="true"><h2>${esc(T('deleteAcct'))}</h2><p class="ec-muted" style="margin:0">${esc(T('deleteAsk'))}</p><div class="ec-field"><label for="ec-del-pin">${esc(T('fPin'))}</label><input id="ec-del-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="ec-err" id="ec-del-err" role="alert" hidden></p><div class="row"><button type="button" class="ec-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="ec-btn danger">${esc(T('deleteBtn'))}</button></div></form></div>`;
+    if (m.type === 'photo') return `<div class="ec-modal-bg" role="presentation"><div class="ec-modal ec-modal-photo" role="dialog" aria-modal="true"><img src="${esc(m.src)}" alt="${esc(T(`photoKind_${m.kind}`))}"><div class="row"><button type="button" class="ec-btn ghost" data-act="modal-close">${esc(T('close'))}</button></div></div></div>`;
     return '';
 }
 function navView() {
@@ -279,6 +295,26 @@ function render() {
     root.innerHTML = `<div class="ec-shell">${header()}${main}</div>${navView()}${modalView()}`;
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('ec-del-pin'); if (el) el.focus(); }
     else if (active && document.getElementById(active) && /^ec-/.test(active)) document.getElementById(active).focus();
+    hydratePhotos();
+}
+// Las fotos compartidas se bajan con la sesión del cliente (Authorization) y se muestran como data: (la página no deja otro origen); se recuerdan para no bajarlas en cada repintado
+const photoCache = new Map();
+const blobToDataUrl = (blob) => new Promise((resolve, reject) => { const fr = new FileReader(); fr.onload = () => resolve(fr.result); fr.onerror = () => reject(fr.error); fr.readAsDataURL(blob); });
+async function fetchPhoto(path, thumb) {
+    const key = `${path}${thumb ? '?t' : ''}`;
+    if (photoCache.has(key)) return photoCache.get(key);
+    const res = await fetch(`${BASE}/appointments/${path}${thumb ? '?thumb=1' : ''}`, { headers: { Authorization: `Bearer ${S.session.token}` }, cache: 'no-store' });
+    if (!res.ok) throw new Error('photo');
+    const url = await blobToDataUrl(await res.blob());
+    photoCache.set(key, url);
+    return url;
+}
+function hydratePhotos() {
+    if (!S.session) return;
+    document.querySelectorAll('img[data-photo]').forEach((img) => {
+        const [id, photo] = img.dataset.photo.split('/');
+        fetchPhoto(`${encodeURIComponent(id)}/photos/${encodeURIComponent(photo)}`, true).then((src) => { img.src = src; }).catch(() => { img.alt = '—'; });
+    });
 }
 
 // ---------- acciones ----------
@@ -328,6 +364,13 @@ async function cancelDo(id) {
     try { await api('POST', `/appointments/${encodeURIComponent(id)}/cancel`); toast(T('cancelledToast')); } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); toast(errText(e)); }
     await loadMe(true); render();
 }
+async function onMyWay(id) {
+    try { await api('POST', `/appointments/${encodeURIComponent(id)}/on-my-way`); toast(T('onWayDone')); } catch (e) { if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded')); toast(errText(e)); }
+    await loadMe(true); render();
+}
+async function openPhoto(id, photo, kind) {
+    try { const src = await fetchPhoto(`${encodeURIComponent(id)}/photos/${encodeURIComponent(photo)}`, false); S.modal = { type: 'photo', src, kind }; render(); } catch (e) { toast(errText(e)); }
+}
 async function deleteDo(form) {
     const err = document.getElementById('ec-del-err');
     err.hidden = true;
@@ -359,6 +402,8 @@ root.addEventListener('click', async (event) => {
         case 'book-confirm': await bookConfirm(); break;
         case 'cancel-ask': { const a = ((S.me && S.me.upcoming) || []).find((x) => String(x.id) === el.dataset.id); S.modal = { type: 'cancel', id: el.dataset.id, when: a ? whenText(a) : '' }; render(); break; }
         case 'cancel-do': await cancelDo(el.dataset.id); break;
+        case 'on-my-way': await onMyWay(el.dataset.id); break;
+        case 'photo-open': { const appt = ((S.me && S.me.past) || []).find((x) => String(x.id) === el.dataset.appt); const p = appt && appt.visit ? appt.visit.photos.find((x) => String(x.id) === el.dataset.photo) : null; await openPhoto(el.dataset.appt, el.dataset.photo, p ? p.kind : 'before'); break; }
         case 'delete-ask': S.modal = { type: 'delete' }; render(); break;
         case 'modal-close': S.modal = null; render(); break;
         case 'logout': await logout(); break;

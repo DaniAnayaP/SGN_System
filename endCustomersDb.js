@@ -101,6 +101,51 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
     if (!apptCols.includes('site_name')) db.exec("ALTER TABLE ec_appointments ADD COLUMN site_name TEXT NOT NULL DEFAULT ''");
     if (!apptCols.includes('currency')) db.exec("ALTER TABLE ec_appointments ADD COLUMN currency TEXT NOT NULL DEFAULT 'MXN'");
 
+    // Atender la cita (Daniel, 2026-12-11): lo que el trabajador marca desde la App del equipo. Las citas anteriores quedan con todo vacío (nada cambia para ellas).
+    //   arrived_*       la llegada la MARCA el trabajador (no el cliente): hora real (puede venir de un celular sin internet) y quién
+    //   on_my_way_at    el aviso «voy en camino» del cliente; se guardan las dos horas
+    //   service_note / final_*   la nota del servicio y el servicio que de verdad se hizo (puede ser otro que el agendado)
+    //   charge_*        el cobro ANOTADO (monto y forma: efectivo / terminal del negocio / transferencia); SGN no procesa pagos ni guarda tarjetas
+    //   finished_*      cuándo y quién terminó
+    const attendCols = [
+        ['arrived_at', 'TEXT'], ['arrived_by', "TEXT NOT NULL DEFAULT ''"], ['arrived_by_user_id', 'INTEGER'], ['on_my_way_at', 'TEXT'], ['service_note', "TEXT NOT NULL DEFAULT ''"],
+        ['final_service_id', 'INTEGER'], ['final_service_name', "TEXT NOT NULL DEFAULT ''"], ['final_price', 'REAL'], ['charge_amount', 'REAL'], ['charge_method', "TEXT NOT NULL DEFAULT ''"],
+        ['finished_at', 'TEXT'], ['finished_by', "TEXT NOT NULL DEFAULT ''"],
+    ];
+    const apptCols2 = db.prepare('PRAGMA table_info(ec_appointments)').all().map((c) => c.name);
+    attendCols.forEach(([name, type]) => { if (!apptCols2.includes(name)) db.exec(`ALTER TABLE ec_appointments ADD COLUMN ${name} ${type}`); });
+    // Quién del sistema es cada persona del equipo (para que cada trabajador vea SOLO sus citas si no tiene «ver la agenda de todos»)
+    if (!db.prepare('PRAGMA table_info(ec_staff)').all().some((c) => c.name === 'user_id')) db.exec('ALTER TABLE ec_staff ADD COLUMN user_id INTEGER');
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS ec_appointment_photos (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_id      INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            appointment_id INTEGER NOT NULL REFERENCES ec_appointments(id) ON DELETE CASCADE,
+            kind           TEXT NOT NULL,
+            mime           TEXT NOT NULL,
+            data           BLOB NOT NULL,
+            thumb_mime     TEXT,
+            thumb          BLOB,
+            show_to_client INTEGER NOT NULL DEFAULT 0,
+            taken_at       TEXT NOT NULL,
+            taken_by       TEXT NOT NULL DEFAULT '',
+            created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_photos_appt ON ec_appointment_photos(client_id, appointment_id);
+        CREATE TABLE IF NOT EXISTS ec_actions (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            client_id      INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+            action_id      TEXT NOT NULL,
+            appointment_id INTEGER,
+            action         TEXT NOT NULL,
+            user_id        INTEGER,
+            status         INTEGER NOT NULL,
+            result         TEXT NOT NULL DEFAULT '',
+            created_at     TEXT NOT NULL DEFAULT (datetime('now')),
+            UNIQUE(client_id, action_id)
+        );
+    `);
+
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     const zoneOf = (clientId) => { const c = getClientById(clientId); return ec.safeZone((c && c.time_zone) || ec.DEFAULT_TIME_ZONE); };
 
@@ -149,7 +194,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
 
     // ---- servicios y equipo ----
     const mapService = (r) => (r ? { id: r.id, clientId: r.client_id, name: r.name, durationMin: r.duration_min, price: r.price, active: !!r.active, createdAt: r.created_at, createdBy: r.created_by, updatedAt: r.updated_at, updatedBy: r.updated_by } : null);
-    const mapStaff = (r) => (r ? { id: r.id, clientId: r.client_id, name: r.name, active: !!r.active, createdAt: r.created_at, createdBy: r.created_by, updatedAt: r.updated_at, updatedBy: r.updated_by } : null);
+    const mapStaff = (r) => (r ? { id: r.id, clientId: r.client_id, name: r.name, userId: r.user_id || null, active: !!r.active, createdAt: r.created_at, createdBy: r.created_by, updatedAt: r.updated_at, updatedBy: r.updated_by } : null);
     const listServices = (clientId, { onlyActive = false } = {}) => db.prepare(`SELECT * FROM ec_services WHERE client_id = ? ${onlyActive ? 'AND active = 1' : ''} ORDER BY active DESC, name COLLATE NOCASE, id`).all(clientId).map(mapService);
     const getService = (clientId, id) => mapService(db.prepare('SELECT * FROM ec_services WHERE client_id = ? AND id = ?').get(clientId, Number(id) || 0));
     function createService(clientId, { name, durationMin, price }, by) {
@@ -181,8 +226,8 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
     function updateStaff(clientId, id, patch, by) {
         const cur = getStaff(clientId, id);
         if (!cur) return { error: 'NOT_FOUND' };
-        const next = { name: patch.name === undefined ? cur.name : patch.name, active: patch.active === undefined ? cur.active : !!patch.active };
-        db.prepare("UPDATE ec_staff SET name = ?, active = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ? AND id = ?").run(next.name, next.active ? 1 : 0, by || '', clientId, cur.id);
+        const next = { name: patch.name === undefined ? cur.name : patch.name, active: patch.active === undefined ? cur.active : !!patch.active, userId: patch.userId === undefined ? cur.userId : (patch.userId || null) };
+        db.prepare("UPDATE ec_staff SET name = ?, active = ?, user_id = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ? AND id = ?").run(next.name, next.active ? 1 : 0, next.userId, by || '', clientId, cur.id);
         return { before: cur, member: getStaff(clientId, cur.id) };
     }
     function deleteStaff(clientId, id) {
@@ -229,18 +274,39 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
     const purgeExpiredSessions = () => db.prepare('DELETE FROM ec_sessions WHERE expires_at < ?').run(new Date().toISOString()).changes;
 
     // ---- citas ----
-    function mapAppointment(r, tz) {
+    // Fotos de cada cita (cuántas y cuántas se le muestran al cliente): una consulta agrupada, sin traer los bytes
+    function photoCountsFor(clientId, ids) {
+        const out = new Map();
+        const rows = ids && ids.length === 1
+            ? db.prepare('SELECT appointment_id AS id, COUNT(*) AS n, COALESCE(SUM(show_to_client), 0) AS shared FROM ec_appointment_photos WHERE client_id = ? AND appointment_id = ? GROUP BY appointment_id').all(clientId, ids[0])
+            : db.prepare('SELECT appointment_id AS id, COUNT(*) AS n, COALESCE(SUM(show_to_client), 0) AS shared FROM ec_appointment_photos WHERE client_id = ? GROUP BY appointment_id').all(clientId);
+        rows.forEach((r) => out.set(r.id, { n: r.n, shared: r.shared }));
+        return out;
+    }
+    function mapAppointment(r, tz, photoCounts) {
         if (!r) return null;
         const startMs = ec.msFromIso(r.starts_at); const endMs = ec.msFromIso(r.ends_at);
         const s = ec.utcMsToLocal(tz, startMs); const e = ec.utcMsToLocal(tz, endMs);
+        const at = (iso) => { const ms = iso ? ec.msFromIso(iso) : NaN; return Number.isFinite(ms) ? ec.utcMsToLocal(tz, ms) : null; };
+        const arr = at(r.arrived_at); const way = at(r.on_my_way_at); const fin = at(r.finished_at);
+        const pc = photoCounts && photoCounts.get(r.id);
         return {
+            arrivedAt: r.arrived_at || null, arrivedDate: arr ? arr.date : '', arrivedTime: arr ? arr.time : '', arrivedBy: r.arrived_by || '', arrivedByUserId: r.arrived_by_user_id || null,
+            onMyWayAt: r.on_my_way_at || null, onMyWayTime: way ? way.time : '',
+            serviceNote: r.service_note || '', finalServiceId: r.final_service_id || null, finalServiceName: r.final_service_name || '', finalPrice: r.final_price === null || r.final_price === undefined ? null : r.final_price,
+            chargeAmount: r.charge_amount === null || r.charge_amount === undefined ? null : r.charge_amount, chargeMethod: r.charge_method || '',
+            finishedAt: r.finished_at || null, finishedDate: fin ? fin.date : '', finishedTime: fin ? fin.time : '', finishedBy: r.finished_by || '',
+            photoCount: pc ? pc.n : 0, photosShared: pc ? pc.shared : 0,
             id: r.id, clientId: r.client_id, customerId: r.customer_id, serviceId: r.service_id, staffId: r.staff_id, status: r.status, startsAt: r.starts_at, endsAt: r.ends_at,
             date: s.date, time: s.time, endTime: e.time, serviceName: r.service_name, price: r.service_price, durationMin: r.duration_min, staffName: r.staff_name,
             siteId: r.site_id || null, siteName: r.site_name || '', currency: ec.safeCurrency(r.currency),
             customerName: r.customer_name, customerPhone: r.customer_phone, cancelledBy: r.cancelled_by, createdAt: r.created_at, updatedAt: r.updated_at, updatedBy: r.updated_by,
         };
     }
-    const getAppointment = (clientId, id) => mapAppointment(db.prepare('SELECT * FROM ec_appointments WHERE client_id = ? AND id = ?').get(clientId, Number(id) || 0), zoneOf(clientId));
+    const getAppointment = (clientId, id) => {
+        const row = db.prepare('SELECT * FROM ec_appointments WHERE client_id = ? AND id = ?').get(clientId, Number(id) || 0);
+        return row ? mapAppointment(row, zoneOf(clientId), photoCountsFor(clientId, [row.id])) : null;
+    };
     // Lo que ocupa la agenda en una ventana UTC (para calcular horas libres)
     function busyBetween(clientId, fromIso, toIso) {
         return db.prepare(`SELECT staff_id, starts_at, ends_at FROM ec_appointments WHERE client_id = ? AND status IN ('pending','confirmed') AND starts_at < ? AND ends_at > ?`).all(clientId, toIso, fromIso)
@@ -289,20 +355,25 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
     // Las citas de un cliente final: próximas (por confirmar o confirmadas que aún no pasan) y las anteriores (últimas 20)
     function listCustomerAppointments(clientId, customerId, nowMs = Date.now()) {
         const tz = zoneOf(clientId);
-        const rows = db.prepare('SELECT * FROM ec_appointments WHERE client_id = ? AND customer_id = ? ORDER BY starts_at DESC LIMIT 200').all(clientId, customerId).map((r) => mapAppointment(r, tz));
+        const counts = photoCountsFor(clientId, null);
+        const rows = db.prepare('SELECT * FROM ec_appointments WHERE client_id = ? AND customer_id = ? ORDER BY starts_at DESC LIMIT 200').all(clientId, customerId).map((r) => mapAppointment(r, tz, counts));
         const nowIso = ec.isoFromMs(nowMs);
         const upcoming = rows.filter((a) => ec.ACTIVE_STATUSES.includes(a.status) && a.endsAt > nowIso).sort((a, b) => (a.startsAt < b.startsAt ? -1 : 1));
         const past = rows.filter((a) => !upcoming.includes(a)).slice(0, 20);
         return { upcoming, past };
     }
     // Las citas del negocio entre dos fechas locales (inclusive), de la más próxima a la más lejana
-    function listAppointments(clientId, { from, to } = {}) {
+    // staffId: solo las citas de esa persona del equipo (quien no tiene «ver la agenda de todos» ve solo las suyas); 0 = ninguna cita (una cuenta sin persona del equipo ligada)
+    function listAppointments(clientId, { from, to, staffId } = {}) {
         const tz = zoneOf(clientId);
         const today = ec.utcMsToLocal(tz, Date.now()).date;
         const f = ec.isValidDate(from) ? from : ec.addDays(today, -14);
         const t = ec.isValidDate(to) ? to : ec.addDays(today, 60);
         const fromIso = ec.isoFromMs(ec.localToUtcMs(tz, f, '00:00')); const toIso = ec.isoFromMs(ec.localToUtcMs(tz, ec.addDays(t, 1), '00:00'));
-        return db.prepare('SELECT * FROM ec_appointments WHERE client_id = ? AND starts_at >= ? AND starts_at < ? ORDER BY starts_at, id LIMIT 3000').all(clientId, fromIso, toIso).map((r) => mapAppointment(r, tz));
+        const counts = photoCountsFor(clientId, null);
+        const scoped = staffId !== undefined && staffId !== null;
+        return db.prepare(`SELECT * FROM ec_appointments WHERE client_id = ? AND starts_at >= ? AND starts_at < ? ${scoped ? 'AND staff_id = ?' : ''} ORDER BY starts_at, id LIMIT 3000`)
+            .all(...[clientId, fromIso, toIso, ...(scoped ? [Number(staffId) || 0] : [])]).map((r) => mapAppointment(r, tz, counts));
     }
     // Cambiar el estado (negocio o cliente). Las reglas de cuál cambio vale las pone quien llama; aquí solo se escribe.
     function setAppointmentStatus(clientId, id, status, by, cancelledBy = '') {
@@ -316,21 +387,130 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         const nowIso2 = ec.isoFromMs(Date.now());
         db.prepare("UPDATE ec_appointments SET status = 'cancelled', cancelled_by = 'customer', updated_at = datetime('now'), updated_by = '' WHERE client_id = ? AND customer_id = ? AND status IN ('pending','confirmed') AND starts_at > ?").run(clientId, customerId, nowIso2);
         db.prepare("UPDATE ec_appointments SET customer_name = '', customer_phone = '' WHERE client_id = ? AND customer_id = ?").run(clientId, customerId);
+        // las fotos del servicio (pueden mostrar su cara) y la nota se borran con la cuenta; lo cobrado queda como registro del negocio
+        db.prepare('DELETE FROM ec_appointment_photos WHERE client_id = ? AND appointment_id IN (SELECT id FROM ec_appointments WHERE client_id = ? AND customer_id = ?)').run(clientId, clientId, customerId);
+        db.prepare("UPDATE ec_appointments SET service_note = '' WHERE client_id = ? AND customer_id = ?").run(clientId, customerId);
         // el historial de cambios también guardó el nombre en el renglón de la cita («Luis · 2026-12-12 13:30») y en quien canceló desde su app: se borra igual (borrar la cuenta = borrar sus datos)
-        const scrub = db.prepare("UPDATE data_table_changes SET record_label = '(cuenta borrada)', changed_by = CASE WHEN changed_by LIKE '% (app del cliente)' THEN '(cuenta borrada) (app del cliente)' ELSE changed_by END WHERE client_id = ? AND table_key = 'ec-citas' AND record_id = ?");
+        const scrub = db.prepare("UPDATE data_table_changes SET record_label = '(cuenta borrada)', changed_by = CASE WHEN changed_by LIKE '% (app del cliente)' THEN '(cuenta borrada) (app del cliente)' ELSE changed_by END, old_value = CASE WHEN field_key IN ('main.colEcCitaNota', 'main.colEcCitaSinEfecto') THEN '' ELSE old_value END, new_value = CASE WHEN field_key IN ('main.colEcCitaNota', 'main.colEcCitaSinEfecto') THEN '' ELSE new_value END WHERE client_id = ? AND table_key = 'ec-citas' AND record_id = ?");
         db.prepare('SELECT id FROM ec_appointments WHERE client_id = ? AND customer_id = ?').all(clientId, customerId).forEach((row) => scrub.run(clientId, row.id));
         db.prepare('DELETE FROM ec_customers WHERE client_id = ? AND id = ?').run(clientId, customerId);
     });
+    // ---- Atender la cita: cada paso es UN UPDATE condicionado al estado que debe tener la cita (si ya cambió no escribe nada y devuelve CHANGED: así dos celulares no se pisan) ----
+    function transition(clientId, id, fromStatuses, toStatus, by, cancelledBy = '') {
+        const cur = getAppointment(clientId, id);
+        if (!cur) return { error: 'NOT_FOUND' };
+        const marks = fromStatuses.map(() => '?').join(',');
+        const info = db.prepare(`UPDATE ec_appointments SET status = ?, cancelled_by = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ? AND id = ? AND status IN (${marks})`)
+            .run(toStatus, toStatus === 'cancelled' ? cancelledBy : '', by || '', clientId, cur.id, ...fromStatuses);
+        if (!info.changes) return { error: 'CHANGED', before: cur, appointment: getAppointment(clientId, cur.id) };
+        return { before: cur, appointment: getAppointment(clientId, cur.id) };
+    }
+    // «Llegó»: la marca el trabajador (quién y a qué hora real). Solo una cita confirmada que todavía no tenga llegada.
+    function markArrived(clientId, id, { at, by, userId }) {
+        const cur = getAppointment(clientId, id);
+        if (!cur) return { error: 'NOT_FOUND' };
+        const info = db.prepare("UPDATE ec_appointments SET arrived_at = ?, arrived_by = ?, arrived_by_user_id = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ? AND id = ? AND status = 'confirmed' AND arrived_at IS NULL")
+            .run(at, by || '', userId || null, by || '', clientId, cur.id);
+        if (!info.changes) return { error: 'CHANGED', before: cur, appointment: cur };
+        return { before: cur, appointment: getAppointment(clientId, cur.id) };
+    }
+    // «Voy en camino» del cliente: solo una vez, de una cita confirmada que aún no tiene llegada.
+    function markOnMyWay(clientId, id, customerId, at) {
+        const cur = getAppointment(clientId, id);
+        if (!cur || cur.customerId !== customerId) return { error: 'NOT_FOUND' };
+        const info = db.prepare("UPDATE ec_appointments SET on_my_way_at = ?, updated_at = datetime('now') WHERE client_id = ? AND id = ? AND customer_id = ? AND status = 'confirmed' AND arrived_at IS NULL AND on_my_way_at IS NULL")
+            .run(at, clientId, cur.id, customerId);
+        if (!info.changes) return { error: 'CHANGED', before: cur, appointment: cur };
+        return { before: cur, appointment: getAppointment(clientId, cur.id) };
+    }
+    // «Terminar y cobrar»: la cita pasa a «Realizada» con la nota, el servicio que de verdad se hizo y el cobro ANOTADO. Solo si el cliente ya llegó.
+    function finishAppointment(clientId, id, { at, by, note, serviceId, serviceName, finalPrice, amount, method }) {
+        const cur = getAppointment(clientId, id);
+        if (!cur) return { error: 'NOT_FOUND' };
+        const info = db.prepare(`UPDATE ec_appointments SET status = 'done', service_note = ?, final_service_id = ?, final_service_name = ?, final_price = ?, charge_amount = ?, charge_method = ?, finished_at = ?, finished_by = ?, updated_at = datetime('now'), updated_by = ?
+            WHERE client_id = ? AND id = ? AND status = 'confirmed' AND arrived_at IS NOT NULL`).run(note || '', serviceId || null, serviceName || '', finalPrice === undefined ? null : finalPrice, amount, method, at, by || '', by || '', clientId, cur.id);
+        if (!info.changes) return { error: 'CHANGED', before: cur, appointment: cur };
+        return { before: cur, appointment: getAppointment(clientId, cur.id) };
+    }
+    // El administrador (o quien registra cobros) corrige lo anotado de una cita ya realizada
+    function correctRecord(clientId, id, patch, by) {
+        const cur = getAppointment(clientId, id);
+        if (!cur) return { error: 'NOT_FOUND' };
+        if (cur.status !== 'done') return { error: 'CHANGED', before: cur, appointment: cur };
+        const next = {
+            note: patch.note === undefined ? cur.serviceNote : patch.note,
+            serviceId: patch.serviceId === undefined ? cur.finalServiceId : patch.serviceId, serviceName: patch.serviceName === undefined ? cur.finalServiceName : patch.serviceName, finalPrice: patch.finalPrice === undefined ? cur.finalPrice : patch.finalPrice,
+            amount: patch.amount === undefined ? cur.chargeAmount : patch.amount, method: patch.method === undefined ? cur.chargeMethod : patch.method,
+        };
+        db.prepare("UPDATE ec_appointments SET service_note = ?, final_service_id = ?, final_service_name = ?, final_price = ?, charge_amount = ?, charge_method = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ? AND id = ?")
+            .run(next.note, next.serviceId || null, next.serviceName || '', next.finalPrice === undefined ? null : next.finalPrice, next.amount, next.method, by || '', clientId, cur.id);
+        return { before: cur, appointment: getAppointment(clientId, cur.id) };
+    }
+
+    // ---- fotos del servicio (solo imágenes; por omisión SOLO del negocio: show_to_client = 0 hasta que el trabajador las muestre) ----
+    const mapPhoto = (r) => ({ id: r.id, appointmentId: r.appointment_id, kind: r.kind, showToClient: !!r.show_to_client, takenAt: r.taken_at, takenBy: r.taken_by, hasThumb: !!r.thumb });
+    const listPhotos = (clientId, appointmentId, { onlyShared = false } = {}) => db.prepare(`SELECT id, appointment_id, kind, show_to_client, taken_at, taken_by, thumb IS NOT NULL AS thumb FROM ec_appointment_photos WHERE client_id = ? AND appointment_id = ? ${onlyShared ? 'AND show_to_client = 1' : ''} ORDER BY id`)
+        .all(clientId, Number(appointmentId) || 0).map(mapPhoto);
+    // La cita tiene que estar con el cliente ya recibido (o ya realizada: una foto que llega tarde desde un celular sin señal igual se guarda). → { photo } | { error: NOT_FOUND | CHANGED | TOO_MANY }
+    function addPhoto(clientId, appointmentId, { kind, image, thumb, at, by }) {
+        const cur = getAppointment(clientId, appointmentId);
+        if (!cur) return { error: 'NOT_FOUND' };
+        const open = (cur.status === 'confirmed' && cur.arrivedAt) || cur.status === 'done';
+        if (!open) return { error: 'CHANGED', appointment: cur };
+        if (db.prepare('SELECT COUNT(*) AS n FROM ec_appointment_photos WHERE client_id = ? AND appointment_id = ?').get(clientId, cur.id).n >= ec.MAX_PHOTOS_PER_APPT) return { error: 'TOO_MANY', appointment: cur };
+        const id = db.prepare('INSERT INTO ec_appointment_photos (client_id, appointment_id, kind, mime, data, thumb_mime, thumb, taken_at, taken_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(clientId, cur.id, kind, image.mime, image.data, thumb ? thumb.mime : null, thumb ? thumb.data : null, at, by || '').lastInsertRowid;
+        return { photo: listPhotos(clientId, cur.id).find((p) => p.id === Number(id)), appointment: getAppointment(clientId, cur.id) };
+    }
+    function removePhoto(clientId, appointmentId, photoId) {
+        const cur = getAppointment(clientId, appointmentId);
+        if (!cur) return { error: 'NOT_FOUND' };
+        const row = db.prepare('SELECT id, appointment_id, kind, show_to_client, taken_at, taken_by, thumb IS NOT NULL AS thumb FROM ec_appointment_photos WHERE client_id = ? AND appointment_id = ? AND id = ?').get(clientId, cur.id, Number(photoId) || 0);
+        if (!row) return { error: 'NOT_FOUND' };
+        db.prepare('DELETE FROM ec_appointment_photos WHERE id = ?').run(row.id);
+        return { photo: mapPhoto(row), appointment: getAppointment(clientId, cur.id) };
+    }
+    // Mostrar (o dejar de mostrar) fotos al cliente: photoIds vacío/null = todas las de la cita. → { changed } con cuántas cambiaron de estado
+    function setPhotosShared(clientId, appointmentId, photoIds, show) {
+        const cur = getAppointment(clientId, appointmentId);
+        if (!cur) return { error: 'NOT_FOUND' };
+        const value = show ? 1 : 0;
+        let changed = 0;
+        if (Array.isArray(photoIds) && photoIds.length) {
+            const upd = db.prepare('UPDATE ec_appointment_photos SET show_to_client = ? WHERE client_id = ? AND appointment_id = ? AND id = ? AND show_to_client <> ?');
+            photoIds.forEach((pid) => { changed += upd.run(value, clientId, cur.id, Number(pid) || 0, value).changes; });
+        } else changed = db.prepare('UPDATE ec_appointment_photos SET show_to_client = ? WHERE client_id = ? AND appointment_id = ? AND show_to_client <> ?').run(value, clientId, cur.id, value).changes;
+        return { changed, appointment: getAppointment(clientId, cur.id) };
+    }
+    // Los bytes de una foto (o su miniatura). onlyShared: la que ve el cliente solo si el trabajador se la mostró.
+    function getPhoto(clientId, appointmentId, photoId, { thumb = false, onlyShared = false } = {}) {
+        const where = `client_id = ? AND appointment_id = ? AND id = ? ${onlyShared ? 'AND show_to_client = 1' : ''}`;
+        const args = [clientId, Number(appointmentId) || 0, Number(photoId) || 0];
+        if (thumb) { const th = db.prepare(`SELECT thumb_mime AS mime, thumb AS data FROM ec_appointment_photos WHERE ${where} AND thumb IS NOT NULL`).get(...args); if (th) return th; }
+        return db.prepare(`SELECT mime, data FROM ec_appointment_photos WHERE ${where}`).get(...args) || null;
+    }
+
+    // ---- acciones repetidas: el celular le pone una clave a cada acción; reintentarla con la misma NO duplica nada ----
+    const getAction = (clientId, actionId) => db.prepare('SELECT * FROM ec_actions WHERE client_id = ? AND action_id = ?').get(clientId, actionId) || null;
+    function recordAction(clientId, actionId, appointmentId, action, userId, status, result) {
+        db.prepare('INSERT OR IGNORE INTO ec_actions (client_id, action_id, appointment_id, action, user_id, status, result) VALUES (?, ?, ?, ?, ?, ?, ?)')
+            .run(clientId, actionId, appointmentId || null, action, userId || null, status, result ? JSON.stringify(result) : '');
+    }
+    const purgeOldActions = () => db.prepare("DELETE FROM ec_actions WHERE created_at < datetime('now', '-90 days')").run().changes;
+    // Quién del equipo es esta cuenta del sistema (para recortar la agenda a sus citas)
+    const findStaffByUser = (clientId, userId) => mapStaff(db.prepare('SELECT * FROM ec_staff WHERE client_id = ? AND user_id = ? ORDER BY active DESC, id LIMIT 1').get(clientId, Number(userId) || 0));
+
     const counts = (clientId) => ({
         customers: db.prepare('SELECT COUNT(*) AS n FROM ec_customers WHERE client_id = ?').get(clientId).n,
         appointments: db.prepare('SELECT COUNT(*) AS n FROM ec_appointments WHERE client_id = ?').get(clientId).n,
     });
 
-    purgeExpiredSessions();
+    purgeExpiredSessions(); purgeOldActions();
     return {
         getSettings, getSettingsByToken, ensureSettings, saveSchedule, saveGiro, regenerateToken, zoneOf, currencyOf, listBranches,
         listServices, getService, createService, updateService, deleteService, listStaff, getStaff, createStaff, updateStaff, deleteStaff,
         getCustomer, findCustomerByPhone, createCustomer, registerFailedLogin, resetFailedLogin, isLocked, updateCustomerPin, createSession, getSessionCustomer, deleteSession, purgeExpiredSessions,
         getAppointment, slotsFor, book, listCustomerAppointments, listAppointments, setAppointmentStatus, deleteCustomer, counts,
+        transition, markArrived, markOnMyWay, finishAppointment, correctRecord, listPhotos, addPhoto, removePhoto, setPhotosShared, getPhoto, getAction, recordAction, findStaffByUser,
     };
 };
