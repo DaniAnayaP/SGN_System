@@ -15404,6 +15404,14 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-wallet-support', apartadoId: 'tabla',
         columns: ['person', 'state', 'agent', 'createdAt', 'expiresAt', 'usedAt'],
     },
+    'ofertas-inversion': {
+        screenItemId: 'saas-invest-offers', apartadoId: 'tabla',
+        columns: ['name', 'issuer', 'min', 'term', 'returnPct', 'risk', 'mode', 'used', 'status'],
+    },
+    'intereses-inversion': {
+        screenItemId: 'saas-invest-offers', apartadoId: 'intereses',
+        columns: ['offer', 'person', 'phone', 'profile', 'amount', 'status', 'sentAt', 'handledBy'],
+    },
     'admin-nuestros-respaldos': {
         screenItemId: 'saas-backups', apartadoId: 'tabla',
         columns: ['colBackupFileName', 'colBackupScreen', 'colBackupType', 'colBackupRecordDate'],
@@ -27157,6 +27165,8 @@ const endCustomers = require('./endCustomersDb')(db, { getClientById });
 const endPersons = require('./endPersonsDb')(db, { endCustomers });
 // Mi cartera de servicios (Daniel, 2026-12-11), pieza 2: FINANZAS PERSONALES «Solo yo» (sus tablas y el interruptor global en system_state) vive en endFinanceDb.js; los datos son de la persona de arriba.
 const endFinance = require('./endFinanceDb')(db, { endPersons });
+// Mi cartera de servicios (Daniel, 2026-12-12), OPORTUNIDADES pieza 1: INVERTIR (solo información + «Me interesa»): sus tablas ec_opp_* y el interruptor global en system_state viven en endOpportunitiesDb.js.
+const endOpportunities = require('./endOpportunitiesDb')(db, { endPersons });
 
 // Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
 // SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
@@ -27165,7 +27175,7 @@ const userSessions = require('./userSessionsDb')(db);
 const userTotp = require('./userTotpDb')(db);
 
 module.exports = {
-    endCustomers, endPersons, endFinance,
+    endCustomers, endPersons, endFinance, endOpportunities,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

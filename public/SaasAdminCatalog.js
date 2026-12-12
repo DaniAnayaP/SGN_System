@@ -204,6 +204,18 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Ofertas de inversión (Servicio a Cliente; Oportunidades de Mi cartera, pieza 1 «Invertir», Daniel, 2026-12-12): SGN o GEIPSA crean y publican las ofertas que las personas ven en su app, abren o cierran «Oportunidades para clientes»
+                // y atienden los «Me interesa» (invitar a conversar, «Sin cupo», registrar la inversión: solo ANOTA, SGN no mueve dinero). Admin-OfertasInversion.html + server.js/endOpportunitiesAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez
+                // guardado: el servidor lee los botones por su posición (LEAVES de endOpportunitiesAdmin.js: tabla::a0 crear, a1 editar, a2 publicar o cerrar, a3 abrir o cerrar Oportunidades; intereses::a0 invitar, a1 sin cupo, a2 registrar inversión). Lo nuevo va al final.
+                itemId: 'saas-invest-offers', labelKey: 'menu.saasInvestOffers', href: 'Admin-OfertasInversion.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Oferta', 'Emisor', 'Mínimo', 'Plazo', 'Rendimiento objetivo', 'Riesgo', 'Modalidad', 'Cupo usado', 'Estado'],
+                        ['Crear una oferta', 'Editar una oferta', 'Publicar o cerrar una oferta', 'Abrir o cerrar Oportunidades para clientes']),
+                    { id: 'intereses', label: 'Tabla: Intereses recibidos', columnas: ['Oferta', 'Persona', 'Celular', 'Perfil', 'Monto', 'Estado', 'Enviado el', 'Atendido por'], controlInterno: true, acciones: ['Invitar a conversar', 'Marcar «Sin cupo»', 'Registrar inversión'] },
+                ],
+            },
+            {
                 // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
                 // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
                 itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',

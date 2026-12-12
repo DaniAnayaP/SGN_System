@@ -20,7 +20,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
 
     const pageLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
@@ -35,9 +35,9 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 <title>${ep.DEFAULT_APP_NAME}</title><meta name="theme-color" content="#1F6F78">
 <link rel="manifest" href="/mi/manifest.webmanifest"><link rel="icon" href="/mi/icon-192.png"><link rel="apple-touch-icon" href="/mi/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"></head>
+<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"></head>
 <body><div id="mi-root" aria-live="polite"></div><noscript><p style="padding:2rem;font-family:system-ui,sans-serif">Necesitas activar JavaScript / Please enable JavaScript.</p></noscript>
-<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
+<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
     app.get('/mi', pageLimiter, (req, res) => res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml()));
     app.get('/mi/manifest.webmanifest', pageLimiter, (req, res) => {
         res.set({ ...SECURITY, 'Cache-Control': 'no-cache', 'Content-Type': 'application/manifest+json; charset=utf-8' });
@@ -98,12 +98,16 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             links: links.map(linkBody),
             // Finanzas personales (pieza 2): la página solo muestra el servicio si esto dice visible (interruptor global prendido + un negocio que lo ofrece, o datos guardados en pausa)
             finance: finance ? finance.meSummary(person) : { visible: false, active: false, paused: false },
+            // Oportunidades (pieza 1, Invertir): la pestaña solo sale si el interruptor global está abierto
+            opportunities: opportunities ? opportunities.meSummary() : { visible: false },
             limits: { name: ep.NAME_MAX, nickname: ep.NICK_MAX, appName: ep.APP_NAME_MAX, links: ep.MAX_LINKS, photoBytes: ep.PHOTO_MAX_BYTES, photoSide: ep.PHOTO_SIDE },
         };
     }
     const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });
     // Finanzas personales «Solo yo» (pieza 2): sus rutas /api/public/mi/fin/* viven en endFinanceRoutes.js y usan la misma sesión de persona
     const finance = endFinance ? require('./endFinanceRoutes')(app, { rateLimit, endPersons: store, endCustomers, endFinance, ecApi, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
+    // Oportunidades · Invertir (pieza 1): sus rutas /api/public/mi/opp/* viven en endOpportunitiesRoutes.js y usan la misma sesión de persona
+    const opportunities = endOpportunities ? require('./endOpportunitiesRoutes')(app, { rateLimit, endOpportunities, withPerson, secure, pageLimiter, logSaasTableChange }) : null;
 
     app.post('/api/public/mi/register', authLimiter, secure, async (req, res) => {
         const body = req.body || {};

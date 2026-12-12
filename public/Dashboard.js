@@ -962,7 +962,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers',
     'admin-apps-clientes-saas': 'saas-client-logins',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
@@ -1003,7 +1003,7 @@ const SAAS_TABLE_ICON_SCREENS = {
     'business-sectors': { screenItemId: 'saas-business-sectors', apartadoId: 'tabla' },
     'soporte-saas': { screenItemId: 'saas-support', apartadoId: 'tabla' },
     'expansiones-saas': { screenItemId: 'saas-expansions', apartadoId: 'tabla' },
-    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' },
+    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' },
     'implementaciones-saas': { screenItemId: 'saas-implementations', apartadoId: 'tabla' },
     'apps-clientes-saas': { screenItemId: 'saas-client-logins', apartadoId: 'tabla' },
     'admin-nuestros-respaldos': { screenItemId: 'saas-backups', apartadoId: 'tabla' },
@@ -1064,7 +1064,7 @@ const CUSTOMER_SERVICE_SAAS_ORDER_IDS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers',
     'admin-apps-clientes-saas': 'saas-client-logins',
 };
 const SAAS_CONFIG_SAAS_ORDER_IDS = {
@@ -1125,7 +1125,7 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'sg-client-config', labelKey: 'menu.saasSgClientConfig',
             abbrKeys: ['menu.saasSgClientConfigAbbr1', 'menu.saasSgClientConfigAbbr2'],
-            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-legal-texts', 'saas-wallet-support', 'saas-training'],
+            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-legal-texts', 'saas-wallet-support', 'saas-invest-offers', 'saas-training'],
         },
         {
             id: 'sg-followup', labelKey: 'menu.saasSgFollowup',
@@ -1293,6 +1293,7 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-reglas-cambio-saas', labelKey: 'menu.saasChangeRules', href: 'Admin-ReglasCambio.html', icon: 'bx-git-branch', saasItemId: 'saas-change-rules' },
         { id: 'admin-soporte-mi-cartera-saas', labelKey: 'menu.saasWalletSupport', href: 'Admin-SoporteMiCartera.html', icon: 'bx-lock-open-alt', saasItemId: 'saas-wallet-support' }, // Soporte de Mi cartera (Pulido, 2026-12-12): el equipo de soporte restablece el PIN perdido de una persona
         { id: 'admin-textos-legales-saas', labelKey: 'menu.saasLegalTexts', href: 'Admin-TextosLegales.html', icon: 'bx-book-content', saasItemId: 'saas-legal-texts' }, // Textos legales (Pieza 1, 2026-12-11): el Aviso de privacidad y los Términos que SGN publica para todas las compañías
+        { id: 'admin-ofertas-inversion-saas', labelKey: 'menu.saasInvestOffers', href: 'Admin-OfertasInversion.html', icon: 'bx-trending-up', saasItemId: 'saas-invest-offers', abbrKeys: ['menu.saasInvestOffersAbbr1', 'menu.saasInvestOffersAbbr2'] }, // Ofertas de inversión (Oportunidades · Invertir, 2026-12-12): las ofertas que SGN publica en Mi cartera y los intereses de las personas
     ].filter((item) => !item.saasItemId || hasSaasScreenGrant(item.saasItemId));
     // Menú por grupos: las pantallas de Servicio a Cliente salen repartidas en subgrupos (SAAS_SIDEBAR_SUBGROUPS); los permisos siguen siendo por pantalla.
     const customerServiceSubmenuOrdered = groupSaasSidebarSubgroups('customerService', customerServiceSubmenu, CUSTOMER_SERVICE_SAAS_ORDER_IDS, activePage);

@@ -113,6 +113,11 @@ const TABLES = {
     ec_fin_receipts: { action: WIPE, group: 'captures' },
     ec_fin_budgets: { action: WIPE, group: 'captures' },
     ec_fin_goals: { action: WIPE, group: 'captures' },
+    // Oportunidades · Invertir (2026-12-12, pieza 1): el perfil de inversionista y los intereses «Me interesa» son datos de la PERSONA y se van con su cuenta. Las ofertas son del catálogo de SGN (como los textos legales): se quedan.
+    // El interruptor global «Oportunidades para clientes» vive en system_state (KEEP): un reinicio no lo prende ni lo apaga.
+    ec_opp_profiles: { action: WIPE, group: 'captures' },
+    ec_opp_interests: { action: WIPE, group: 'captures' },
+    ec_opp_offers: { action: KEEP, group: 'saasTeam' }, // las ofertas de inversión que SGN publica: valen para todos y no son de ninguna compañía (sin intereses, vuelven a cupo 0)
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     training_session_attendees: { action: WIPE, group: 'captures' },
     implementations: { action: WIPE, group: 'captures' }, // TI › Implementación Inicial (la lleva el implementador de SaaS)
