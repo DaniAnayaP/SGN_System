@@ -1,0 +1,20 @@
+/* Mi cartera de servicios · Oportunidades, pieza 2 (Adelanto de quincena): estilos de la sección dentro de la pestaña «Oportunidades» de /mi. Usa las variables de mi-app.css (claro y oscuro) y las clases de mi-opp.css. Sin letras ni imágenes de otros sitios. */
+/* la tira «Invertir | Adelanto de quincena»: los botones se ven igual que el «Invertir» de siempre (que era un span) */
+button.mi-opp-tab { border: 0; background: transparent; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; }
+button.mi-opp-tab.on { cursor: default; }
+button.mi-opp-tab:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-adv-form { display: grid; gap: .8rem; }
+.mi-adv-form .mi-field input[type="text"], .mi-adv-form .mi-field input[type="password"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }
+.mi-adv-form .mi-field input.mi-opp-big { font-size: 1.35rem; font-weight: 700; }
+.mi-adv-form .mi-field input:focus-visible, .mi-adv-form .mi-opp-chk input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-adv .mi-sum span { min-width: 0; overflow-wrap: anywhere; }
+.mi-adv .mi-sum b { overflow-wrap: anywhere; }
+.mi-adv .mi-card h2 { overflow-wrap: anywhere; }
+.mi-adv-h { margin: .4rem 0 0; font-size: 1rem; }
+.mi-adv-chip { font-size: .72rem; font-weight: 800; padding: .2rem .55rem; border-radius: 999px; border: 1px solid var(--mi-line); color: var(--mi-muted); background: var(--mi-soft); white-space: nowrap; }
+.mi-adv-chip.requested { color: var(--mi-warn); border-color: currentColor; background: transparent; }
+.mi-adv-chip.approved { color: var(--mi-blue); border-color: currentColor; background: transparent; }
+.mi-adv-chip.deducted { color: var(--mi-ok); border-color: currentColor; background: transparent; }
+.mi-adv-chip.rejected { color: var(--mi-bad); border-color: currentColor; background: transparent; }
+.mi-adv-req .mi-card-title { flex-wrap: wrap; }
+@media (max-width: 340px) { .mi-adv-chip { white-space: normal; } }

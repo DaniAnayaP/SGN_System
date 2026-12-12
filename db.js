@@ -4237,6 +4237,9 @@ const TABLE_CHANGES_SYSTEM_META = {
     'ec-equipo': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Servicios y equipo' },
     'ec-horario': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Servicios y equipo' },
     'ec-qr': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Código QR' },
+    // Oportunidades · Adelanto de quincena (Daniel, 2026-12-12): las dos tablas de «Adelantos de quincena» (quincenas confirmadas y adelantos pedidos)
+    'ec-adv-quincenas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Adelantos de quincena' },
+    'ec-adv-pedidos': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Adelantos de quincena' },
     'centros-costo': { area: '', modulo: 'Administración del Negocio', pantalla: 'Servicio Contratado' },
     'registro-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Registro Combustible' },
     'carga-combustible': { area: 'Transporte Volumen', modulo: 'Cadena de Suministro', pantalla: 'Carga Combustible' },
@@ -4608,6 +4611,9 @@ const TABLE_GRANT_PATHS = {
     'ec-equipo': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
     'ec-horario': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
     'ec-qr': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-qr' },
+    // Oportunidades · Adelanto de quincena (Daniel, 2026-12-12): «Adelantos de quincena» con sus dos tablas (hoja propia; NO se reparte sola a nadie). Mantener igual que public/Dashboard.js.
+    'ec-adv-quincenas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
+    'ec-adv-pedidos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
     'registro-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-combustible' },
     'carga-combustible': { sectionId: 'supply-chain', itemId: 'sc-area-transport-1', submenuPrefix: 'cat-operaciones/cat-operaciones-transporte-vol-carga-combustible' },
@@ -27167,6 +27173,8 @@ const endPersons = require('./endPersonsDb')(db, { endCustomers });
 const endFinance = require('./endFinanceDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12), OPORTUNIDADES pieza 1: INVERTIR (solo información + «Me interesa»): sus tablas ec_opp_* y el interruptor global en system_state viven en endOpportunitiesDb.js.
 const endOpportunities = require('./endOpportunitiesDb')(db, { endPersons });
+// Mi cartera de servicios (Daniel, 2026-12-12), OPORTUNIDADES pieza 2: ADELANTO DE QUINCENA (entre el trabajador y su propia empresa): sus tablas ec_adv_* y los ajustes en system_state viven en endAdvanceDb.js.
+const endAdvance = require('./endAdvanceDb')(db, { endPersons });
 
 // Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
 // SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
@@ -27175,7 +27183,7 @@ const userSessions = require('./userSessionsDb')(db);
 const userTotp = require('./userTotpDb')(db);
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

@@ -144,6 +144,7 @@ async function rawGet(path) {
 // no se borra: son capturas de la persona que se mandan al volver a entrar con su celular.
 function endSession(message, opts) {
     if (opp) opp.reset();
+    if (adv) adv.reset();
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 };
     store.del('session');
@@ -160,8 +161,12 @@ const fin = typeof window.MiFin === 'function'
     ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Oportunidades · Invertir (pieza 1): mi-opp.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin la pestaña.
+// Oportunidades · Adelanto de quincena (pieza 2): vive dentro de la pestaña Oportunidades; mi-adv.js tampoco hace nada por su cuenta. opp lo consulta por sectionTabs (la tira «Invertir | Adelanto»), que solo sale si la persona tiene el servicio.
+const adv = typeof window.MiAdv === 'function'
+    ? window.MiAdv({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
 const opp = typeof window.MiOpp === 'function'
-    ? window.MiOpp({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiOpp({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => (adv && adv.visible() ? adv.tabs(current) : '') })
     : null;
 
 // ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------
@@ -338,6 +343,7 @@ function modalView() {
     if (m.type === 'crop') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('cropTitle'))}</h2><div class="mi-crop-box"><canvas class="mi-crop" id="mi-crop" width="260" height="260" aria-label="${esc(T('cropTitle'))}"></canvas><p class="mi-muted" style="margin:0">${esc(T('cropHint'))}</p><label class="mi-muted" for="mi-zoom">${esc(T('cropZoom'))}</label><input id="mi-zoom" type="range" min="1" max="3" step="0.01" value="${S.crop ? S.crop.z : 1}"></div><p class="mi-err" id="mi-crop-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="crop-cancel">${esc(T('cancel'))}</button><button type="button" class="mi-btn" id="mi-crop-go" data-act="crop-use">${esc(T('cropUse'))}</button></div></div></div>`;
     if (fin && /^fin-/.test(m.type)) return fin.modal(m);
     if (opp && /^opp-/.test(m.type)) return opp.modal(m);
+    if (adv && /^adv-/.test(m.type)) return adv.modal(m);
     return '';
 }
 const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && (!S.view || S.view === 'fin') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${opp && opp.visible() ? tab('opp', T('navOpp')) : ''}${tab('me', T('navMe'))}</div></nav>`; };
@@ -355,7 +361,7 @@ function render() {
     else {
         if (S.tab === 'opp' && !(opp && opp.visible())) S.tab = 'home'; // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? opp.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        const main = S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (adv && adv.active() ? adv.view() : opp.view()) : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${topBar()}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
@@ -548,10 +554,11 @@ root.addEventListener('click', async (event) => {
     const act = el.dataset.act; const v = el.dataset.value;
     if (fin && /^fin-/.test(act)) { await fin.click(act, el); return; }
     if (opp && /^opp-/.test(act)) { await opp.click(act, el); return; }
+    if (adv && /^adv-/.test(act)) { await adv.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
-        case 'tab': S.tab = el.dataset.tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render(); if (S.tab === 'opp' && opp) opp.enter(); if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); }); break;
+        case 'tab': if (adv && el.dataset.tab === 'opp') adv.reset(); S.tab = el.dataset.tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render(); if (S.tab === 'opp' && opp) opp.enter(); if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); }); break;
         case 'personalize': S.view = 'personalize'; render(); window.scrollTo(0, 0); break;
         case 'personalize-back': S.view = ''; S.tab = 'me'; render(); break;
         case 'pick-greeting': saveProfile({ greeting: v }); break;
@@ -589,11 +596,13 @@ root.addEventListener('submit', (event) => {
     else if (event.target.id === 'mi-add-form') addLink(document.getElementById('mi-add-code').value, document.getElementById('mi-add-pin').value);
     else if (fin && /^mi-fin-/.test(event.target.id)) fin.submit(event.target);
     else if (opp && /^mi-opp-/.test(event.target.id)) opp.submit(event.target);
+    else if (adv && /^mi-adv-/.test(event.target.id)) adv.submit(event.target);
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
     if (fin && fin.input(event)) return;
     if (opp && opp.input(event)) return;
+    if (adv && adv.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
     else if (t.id === 'mi-phone') t.value = t.value.replace(/[^\d+\s()-]/g, '');
@@ -611,6 +620,7 @@ root.addEventListener('input', (event) => {
 root.addEventListener('change', (event) => {
     if (fin && fin.change(event)) return;
     if (opp && opp.change(event)) return;
+    if (adv && adv.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }
     if (!field) return;

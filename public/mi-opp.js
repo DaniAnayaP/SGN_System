@@ -134,7 +134,9 @@ window.MiOpp = function MiOpp(H) {
         if (O.offers === null) body = `<p class="mi-muted">${esc(T('loading'))}</p>`;
         else if (O.error && !O.offers.length) body = `<p class="mi-err" role="alert">${esc(O.error)}</p><button type="button" class="mi-btn block" data-act="opp-reload">${esc(T('o_retry'))}</button>`;
         else body = O.offers.length ? `<div class="mi-list">${O.offers.map(offerCard).join('')}</div>` : `<p class="mi-empty">${esc(T('o_empty'))}</p>`;
-        return `<main class="mi-main mi-opp"><h1>${esc(T('o_title'))}</h1><div class="mi-opp-tabs" role="group"><span class="mi-opp-tab on" aria-current="true">${esc(T('o_invest'))}</span></div>
+        // pieza 2 (Adelanto de quincena): cuando el servicio está abierto para esta persona, mi-app.js entrega la tira con las dos secciones; si no, la de siempre (solo «Invertir»)
+        const strip = (H.sectionTabs && H.sectionTabs('invest')) || `<div class="mi-opp-tabs" role="group"><span class="mi-opp-tab on" aria-current="true">${esc(T('o_invest'))}</span></div>`;
+        return `<main class="mi-main mi-opp"><h1>${esc(T('o_title'))}</h1>${strip}
             <p class="mi-note">${esc(T('o_info'))}</p>${O.offers === null ? '' : profileCard()}${body}<p class="mi-opp-legal">${esc(T('o_legal'))}</p></main>`;
     }
     const blocked = (o) => !!(O.profile && RISK_RANK[o.risk] > PROFILE_RANK[O.profile.result]);

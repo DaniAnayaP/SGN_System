@@ -1,0 +1,6 @@
+/* Mis clientes › Adelantos de quincena (Oportunidades de Mi cartera, pieza 2): solo lo que Admin.css todavía no trae para esta pantalla. */
+.adv-legal { max-width: 52rem; margin: 0 0 0.4rem; }
+.cli-panel input[type="date"] { width: 100%; min-height: 2.3rem; padding: 0.4rem 0.55rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text); font: inherit; box-sizing: border-box; }
+.cli-panel input[type="date"]:disabled { opacity: 0.7; }
+.admin-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.data-table-new-record-btn:disabled { opacity: 0.5; cursor: not-allowed; }

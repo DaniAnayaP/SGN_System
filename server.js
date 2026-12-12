@@ -745,7 +745,7 @@ function changedByLabel(req) {
 }
 
 // Las pantallas que no están en la lista de las APPs (WEB_SCREEN_CATALOG) también necesitan su nombre en los avisos y en el historial de cambios.
-const EXTRA_SCREEN_LABEL_KEYS = { 'todos-registros': 'menu.cmTodosRegistros', 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr' };
+const EXTRA_SCREEN_LABEL_KEYS = { 'todos-registros': 'menu.cmTodosRegistros', 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr', 'ec-adv-quincenas': 'menu.cliAdelantos', 'ec-adv-pedidos': 'menu.cliAdelantos' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
 // Red de seguridad contra errores (revisión de seguridad 2026-12-10): un manejador async que falla ya no tumba el proceso entero. Ver errorSafety.js.
@@ -1396,7 +1396,7 @@ const GUARD_OPERACION = require('./guardiasOperacion')({ mode: READ_GUARDS_MODE,
 // puestos-trabajo, pedir-alta-codigo, mis-notificaciones, mis-solicitudes-soporte y localizadores (sin nodo propio), y las *-saas (solo administración SaaS).
 const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['registros'], analisis: ['analisis'], 'analisis-extracciones': ['analisis'], 'analisis-archivo': ['analisis'], 'business-roles': ['roles'] };
 [
-    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'todos-registros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
+    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'todos-registros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'ec-adv-quincenas', 'ec-adv-pedidos', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
     'mi-recurso-humano', 'transacciones-inteligentes', 'roles', 'layout', 'mapa-calor', 'relacion-codigo', 'udm-distribucion', 'relacion-envio', 'alta-activos', 'calibraciones', 'lecturas', 'actividades-activos', 'mtto-preventivo',
     'mtto-correctivo', 'limpieza', 'pedido-manual', 'capacidad-almacenamiento', 'temperaturas', 'seguridad', 'usuarios', 'respaldos', 'nuestros-cambios', 'nuestros-articulos', 'categorias-inventario', 'categorias-compra',
     'categorias-almacenamiento', 'categorias-rotacion', 'categorias-manejo', 'categorias-riesgo', 'categorias-vidautil', 'categorias-tipocodigo', 'unidad-medida', 'marcas', 'lugares-envio', 'presentaciones-distribucion',
@@ -4844,7 +4844,7 @@ const endCustomersApi = require('./endCustomersRoutes')(app, {
 });
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 require('./endPersonsRoutes')(app, {
-    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 // Pulido de Mi cartera (Daniel, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (pantalla SaaS «Soporte de Mi cartera»); ver endPersonsSupportRoutes.js. Ver la pantalla = cualquier hoja de saas-wallet-support; restablecer = tabla::a0.
 const walletSupport = require('./endPersonsSupportRoutes')(app, {
@@ -4852,6 +4852,13 @@ const walletSupport = require('./endPersonsSupportRoutes')(app, {
 });
 // --- Oportunidades · Invertir (Daniel, 2026-12-12), pieza 1: la pantalla «Ofertas de inversión» del equipo de SGN (Servicio a Cliente): crear y publicar ofertas, ver los intereses y atenderlos. Todo vive en endOpportunitiesAdmin.js.
 require('./endOpportunitiesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endOpportunities: require('./db').endOpportunities });
+// --- Oportunidades · Adelanto de quincena (Daniel, 2026-12-12), pieza 2: entre el trabajador y SU PROPIA empresa. Lo del equipo de SGN (el interruptor y los ajustes) vive en endAdvanceAdmin.js; la pantalla «Adelantos de quincena»
+// de la empresa (Mis clientes, con su hoja en el árbol) en endAdvanceBusinessRoutes.js; la sección de la persona (/api/public/mi/adv) en endAdvanceRoutes.js, que registra endPersonsRoutes.js.
+require('./endAdvanceAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endAdvance: require('./db').endAdvance, endOpportunities: require('./db').endOpportunities });
+require('./endAdvanceBusinessRoutes')(app, {
+    requireAuth, rateLimit, endAdvance: require('./db').endAdvance, endOpportunities: require('./db').endOpportunities, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
+    logTableChange, getSystemColumnsForRecord, changedByLabel,
+});
 
 // --- SaaS admin: clients + per-client module entitlements ("Contrataciones") -
 // Every route below requires an authenticated admin (requireAuth first so
@@ -6211,7 +6218,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'ofertas-inversion', 'intereses-inversion'];
+const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena'];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6226,6 +6233,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === walletSupport.TABLE_KEY && !walletSupport.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso al Soporte de Mi cartera.' });
     // el historial de las Ofertas de inversión (y de los intereses de las personas) solo lo lee quien ve esa pantalla
     if ((req.params.tableKey === 'ofertas-inversion' || req.params.tableKey === 'intereses-inversion') && !(req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === 'saas-invest-offers'))) return res.status(403).json({ message: 'No tienes acceso a las Ofertas de inversión.' });
+    // el historial del Adelanto de quincena (quién abrió o cerró el servicio y cambió el tope, el costo o el mínimo) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === 'adelanto-quincena' && !(req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === 'saas-advance'))) return res.status(403).json({ message: 'No tienes acceso al Adelanto de quincena.' });
     res.json({ changes: getSaasTableChanges(req.params.tableKey, req.query.recordId) });
 });
 

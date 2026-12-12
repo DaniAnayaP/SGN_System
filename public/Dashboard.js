@@ -962,7 +962,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance',
     'admin-apps-clientes-saas': 'saas-client-logins',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
@@ -1064,7 +1064,7 @@ const CUSTOMER_SERVICE_SAAS_ORDER_IDS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance',
     'admin-apps-clientes-saas': 'saas-client-logins',
 };
 const SAAS_CONFIG_SAAS_ORDER_IDS = {
@@ -1125,7 +1125,7 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'sg-client-config', labelKey: 'menu.saasSgClientConfig',
             abbrKeys: ['menu.saasSgClientConfigAbbr1', 'menu.saasSgClientConfigAbbr2'],
-            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-legal-texts', 'saas-wallet-support', 'saas-invest-offers', 'saas-training'],
+            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-legal-texts', 'saas-wallet-support', 'saas-invest-offers', 'saas-advance', 'saas-training'],
         },
         {
             id: 'sg-followup', labelKey: 'menu.saasSgFollowup',
@@ -1294,6 +1294,7 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-soporte-mi-cartera-saas', labelKey: 'menu.saasWalletSupport', href: 'Admin-SoporteMiCartera.html', icon: 'bx-lock-open-alt', saasItemId: 'saas-wallet-support' }, // Soporte de Mi cartera (Pulido, 2026-12-12): el equipo de soporte restablece el PIN perdido de una persona
         { id: 'admin-textos-legales-saas', labelKey: 'menu.saasLegalTexts', href: 'Admin-TextosLegales.html', icon: 'bx-book-content', saasItemId: 'saas-legal-texts' }, // Textos legales (Pieza 1, 2026-12-11): el Aviso de privacidad y los Términos que SGN publica para todas las compañías
         { id: 'admin-ofertas-inversion-saas', labelKey: 'menu.saasInvestOffers', href: 'Admin-OfertasInversion.html', icon: 'bx-trending-up', saasItemId: 'saas-invest-offers', abbrKeys: ['menu.saasInvestOffersAbbr1', 'menu.saasInvestOffersAbbr2'] }, // Ofertas de inversión (Oportunidades · Invertir, 2026-12-12): las ofertas que SGN publica en Mi cartera y los intereses de las personas
+        { id: 'admin-adelanto-quincena-saas', labelKey: 'menu.saasAdvance', href: 'Admin-AdelantoQuincena.html', icon: 'bx-money', saasItemId: 'saas-advance', abbrKeys: ['menu.saasAdvanceAbbr1', 'menu.saasAdvanceAbbr2'] }, // Adelanto de quincena (Oportunidades, pieza 2, 2026-12-12): el interruptor y los ajustes del servicio
     ].filter((item) => !item.saasItemId || hasSaasScreenGrant(item.saasItemId));
     // Menú por grupos: las pantallas de Servicio a Cliente salen repartidas en subgrupos (SAAS_SIDEBAR_SUBGROUPS); los permisos siguen siendo por pantalla.
     const customerServiceSubmenuOrdered = groupSaasSidebarSubgroups('customerService', customerServiceSubmenu, CUSTOMER_SERVICE_SAAS_ORDER_IDS, activePage);
@@ -20560,6 +20561,9 @@ const TABLE_GRANT_PATHS = {
     'ec-equipo': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
     'ec-horario': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
     'ec-qr': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-qr' },
+    // Oportunidades · Adelanto de quincena (Daniel, 2026-12-12): «Adelantos de quincena» y sus dos tablas; mismos prefijos que db.js
+    'ec-adv-quincenas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
+    'ec-adv-pedidos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
     'equipo-registro': { sectionId: 'main', itemId: 'equipo-trabajo', submenuPrefix: 'et-registro/et-registro-tabla' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -20734,6 +20738,7 @@ const SCREEN_GRANT_PATHS = {
     'cat-clientes-agenda-citas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-agenda/cat-clientes-agenda-citas' },
     'cat-clientes-negocio-servicios': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
     'cat-clientes-negocio-qr': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-qr' },
+    'cat-clientes-negocio-adelantos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },
     'cat-catalogos-ti-soporte-ayuda': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-catalogos/cat-catalogos-ti-soporte-ayuda' },

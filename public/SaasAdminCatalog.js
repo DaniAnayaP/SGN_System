@@ -216,6 +216,15 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Adelanto de quincena (Servicio a Cliente; Oportunidades de Mi cartera, pieza 2, Daniel, 2026-12-12): SGN abre o cierra el servicio (apagado por omisión; solo funciona con «Oportunidades para clientes» abierto) y fija el tope (% de la quincena),
+                // el costo y el mínimo de ejemplo. Admin-AdelantoQuincena.html + server.js/endAdvanceAdmin.js. El ORDEN de los controles no debe cambiar una vez guardado: el servidor los lee por su posición
+                // (LEAVES de endAdvanceAdmin.js: controles::a0 abrir o cerrar el servicio, a1 cambiar el tope, el costo y el mínimo). Lo nuevo va al final.
+                itemId: 'saas-advance', labelKey: 'menu.saasAdvance', href: 'Admin-AdelantoQuincena.html',
+                apartados: [
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Abrir o cerrar el servicio', 'Cambiar el tope, el costo y el mínimo'] },
+                ],
+            },
+            {
                 // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
                 // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
                 itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',
