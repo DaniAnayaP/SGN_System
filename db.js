@@ -13672,6 +13672,7 @@ function seedTableFormatCatalogLeafGrants() {
 const TABLE_FORMAT_TANDAS = [
     { key: 'seed-table-format-leaf-tanda2-v1', tables: ['activos-avisos', 'activos-clasificacion', 'activos-criterios', 'activos-fijos', 'incidentes-criterios', 'lugares-envio', 'transito-equipos', 'soporte-categorias', 'soporte-causas', 'soporte-evidencias', 'tipos-cliente', 'tipos-unidad'] },
     { key: 'seed-table-format-leaf-tanda3-v1', tables: ['calibraciones', 'capacidad-almacenamiento', 'incidentes', 'lecturas', 'limpieza', 'mtto-correctivo', 'mtto-preventivo', 'pedido-manual', 'relacion-codigo', 'relacion-envio', 'seguridad', 'surtido-pedido-manual', 'temperaturas', 'udm-distribucion', 'presentaciones-distribucion'] },
+    { key: 'seed-table-format-leaf-tanda4-v1', tables: ['mi-recurso-humano', 'sesiones-capacitacion', 'expansiones', 'habilitacion-codigos', 'solicitudes-codigo', 'casos-soporte', 'soportes-cerrados', 'implementacion-historial', 'carga-combustible', 'registro-combustible', 'nuestras-cotizaciones', 'nuestras-unidades', 'nuestros-traslados', 'ventas', 'equipo-registro', 'reportes-programados'] },
 ];
 function seedTableFormatTandaLeafGrants() {
     TABLE_FORMAT_TANDAS.forEach(({ key, tables }) => {
