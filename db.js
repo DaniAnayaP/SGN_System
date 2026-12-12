@@ -1629,7 +1629,9 @@ db.exec(`
         created_at         TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at         TEXT NOT NULL DEFAULT (datetime('now'))
     );
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_manual_analyses_name ON manual_analyses(client_id, is_test_data, name COLLATE NOCASE);
+    -- El nombre ya NO es único en la base (Daniel, 2026-12-11): solo se avisa «nombre repetido» contra lo que la persona puede ver (anNameTaken en server.js); un índice único haría que la base rechazara el nombre de un privado ajeno y lo delataría.
+    DROP INDEX IF EXISTS idx_manual_analyses_name;
+    CREATE INDEX IF NOT EXISTS idx_manual_analyses_name_lookup ON manual_analyses(client_id, is_test_data, name COLLATE NOCASE);
     CREATE TABLE IF NOT EXISTS manual_analysis_extractions (
         id                 INTEGER PRIMARY KEY AUTOINCREMENT,
         analysis_id        INTEGER NOT NULL REFERENCES manual_analyses(id) ON DELETE CASCADE,
@@ -4227,6 +4229,8 @@ const TABLE_CHANGES_SYSTEM_META = {
     'explain-docs': { area: 'Cadena de Suministro', modulo: 'Análisis', pantalla: 'Análisis Registros Manuales' }, // los documentos de «Explicar el análisis» (pieza 2.4)
     'relacion-sitios': { area: 'Centralizados', modulo: 'Análisis', pantalla: 'Relaciones › Sitios' },
     'relacion-centros': { area: 'Centralizados', modulo: 'Análisis', pantalla: 'Relaciones › Centro Costos' },
+    // Análisis › Registros › Todos mis registros (Daniel, 2026-12-11): la lista de TODOS los registros y análisis que la persona ve o creó. Sin cambios propios (cada uno guarda su historial); solo da el nombre de la pantalla a las 13 columnas de Control Interno.
+    'todos-registros': { area: 'Registros', modulo: 'Análisis', pantalla: 'Todos mis registros' },
     // Mis clientes › Atención a clientes (Daniel, 2026-12-10): la agenda de citas, los servicios y el equipo, el horario y el código QR de la app del cliente final.
     'ec-citas': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Agenda de citas' },
     'ec-servicios': { area: 'Atención a clientes', modulo: 'Mis clientes', pantalla: 'Servicios y equipo' },
@@ -4596,6 +4600,8 @@ const TABLE_GRANT_PATHS = {
     'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     // Análisis › Centralizados › Relaciones › Centro Costos (Daniel, 2026-12-09): la Relación de Centros de costos del cliente; hoja y columnas propias, igual que Sitios.
     'relacion-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
+    // Análisis › Registros › Todos mis registros (Daniel, 2026-12-11): hoja propia (GET /api/business/all-items). Mantener igual que public/Dashboard.js. NO se reparte sola a nadie: la administración la pone en los planes y la asigna desde el árbol.
+    'todos-registros': { sectionId: 'analysis', itemId: 'an-registros', submenuPrefix: 'cat-todos-registros/cat-todos-registros-lista' },
     // Mis clientes › Atención a clientes (Daniel, 2026-12-10): Agenda de citas (ec-citas), Servicios y equipo (ec-servicios, ec-equipo y el horario ec-horario comparten la hoja) y Código QR (ec-qr, sin tabla: solo sus botones). Mantener igual que Dashboard.js.
     'ec-citas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-agenda/cat-clientes-agenda-citas' },
     'ec-servicios': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
@@ -7349,9 +7355,12 @@ function mapExtraction(row) {
 }
 // El nombre no se repite sin importar mayúsculas ni acentos («Días de inventario» = «DIAS DE INVENTARIO»).
 const foldAnalysisName = (text) => String(text || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-function analysisNameTaken(clientId, forTestAccount, name, exceptId = 0) {
+// Los análisis del carril que ya se llaman así (sin importar mayúsculas ni acentos), en la forma «lite» que pide anCanView. OJO: devuelve TAMBIÉN los privados de otras personas; quien llama decide cuáles puede ver esa persona
+// (server.js: anNameTaken). Nunca contestar «nombre repetido» con uno que la persona no ve: delataría que existe un análisis privado.
+function analysesWithName(clientId, forTestAccount, name, exceptId = 0) {
     const wanted = foldAnalysisName(name);
-    return db.prepare('SELECT name FROM manual_analyses WHERE client_id = ? AND is_test_data = ? AND id <> ?').all(clientId, forTestAccount ? 1 : 0, exceptId).some((r) => foldAnalysisName(r.name) === wanted);
+    const ids = db.prepare('SELECT id, name FROM manual_analyses WHERE client_id = ? AND is_test_data = ? AND id <> ?').all(clientId, forTestAccount ? 1 : 0, Number(exceptId) || 0).filter((r) => foldAnalysisName(r.name) === wanted).map((r) => r.id);
+    return ids.length ? getAnalysesLite(clientId, forTestAccount, ids) : [];
 }
 function createAnalysis({ clientId, isTestData = false, name, design, createdBy, createdByUserId, area = 'especifico' }) {
     // Privados por omisión (Daniel, 2026-12-11, pieza b): un Específico NUEVO nace 'personas' con la lista vacía (solo quien lo creó y la administración); abrirlo a más gente es una decisión de «Compartir». Un Centralizado no se comparte y queda en 'area'.
@@ -27525,7 +27534,7 @@ module.exports = {
     getPosSaleById,
     getPosSalesLastLoad,
     listRegistryDefs, createRegistryDef, updateRegistryDef, setRegistryArea, registryMigrationOpenFor, backfillRegistryChangeKeys, registrySharesIndex, analysisIdsUsingRegistries, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistrySiteClip, listRegistrySiteClips, setRegistrySiteClip, listDownloadPresets, getDownloadPreset, countDownloadPresets, downloadPresetNameTaken, createDownloadPreset, updateDownloadPreset, deleteDownloadPreset, setActiveDownloadPreset, getActiveDownloadPreset, getRegistryPreset, setRegistryPreset, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
-    AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, analysisAreaOpenSince, closeAnalysesToPrivate, analysisLinkMap, sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, logShareEvents, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince, backfillShareAccessEvents, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
+    AN_SCREEN, analysesWithName, foldAnalysisName, createAnalysis, getAnalysis, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, analysisAreaOpenSince, closeAnalysesToPrivate, analysisLinkMap, sharedWithMeRows, getAnalysesLite, listAnalysisShareRows, jobPositionNames, logShareEvents, listShareEvents, registryShareRowsIndex, analysisShareRowsIndex, listSpecificAnalysesLite, userNamesByIds, shareEventsTrackingSince, backfillShareAccessEvents, shareAudience, sharedSeenMap, markSharedSeen, publishSharedItemNotices, userJobPositionIds, analysisShareTargets, analysisShareCounts, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, setAnalysisSelection, analysisSelectionsMap, snapshotAnalysisSelections, extractionSelectionsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, flexStore, setFlexLoadInfo, reconsiderRegistryLoad, deleteFlexLoadData, flexConfigHistory, diskSpace, getRegistryFormat, setRegistryFormat, clearRegistryFormat, listRegistryColors, getRegistryColor, countRegistryColors, setRegistryColor, listRegistryColorLegend, getRegistryColorMeaning, countRegistryCustomColors, setRegistryColorMeaning, listRegistryColorRules, getRegistryColorRule, countRegistryColorRules, addRegistryColorRule, updateRegistryColorRule, deleteRegistryColorRule, reorderRegistryColorRules, listRegistryRowColorEvents, flexRowKeyText, flexLastConfig, discardFlexLoadData, flexVigenteLoads, flexConfigLoads, updateFlexConfigs, flexRoleRows, listAnalysisDesigns, getAnalysisList, saveAnalysisList, setAnalysisDesignRaw, registrySignature, registryRowsCached, flexBlock, flexCountRows, flexListRows, flexValuesFor, flexColumnMap, flexBlockCount, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,

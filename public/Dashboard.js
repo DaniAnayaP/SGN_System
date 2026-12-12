@@ -1194,6 +1194,8 @@ const ANALYSIS_AREA_SECTIONS = {
 const ANALYSIS_EXTRA_SECTIONS = {
     'an-centralizados': [{ id: 'an-sec-relaciones', category: 'cat-relaciones', labelKey: 'menu.anSecRelaciones', icon: 'bx-link' }],
     'an-compartidos': [{ id: 'an-sec-compartidos-an', category: 'cat-analisis-manuales', labelKey: 'menu.anSecAnalisis', icon: 'bx-line-chart' }],
+    // «Todos mis registros» (Daniel, 2026-12-11): debajo de «Registros», su propia sección con la lista de todo lo que veo o creé
+    'an-registros': [{ id: 'an-sec-todos-registros', category: 'cat-todos-registros', labelKey: 'menu.catTodosRegistros', icon: 'bx-folder-open' }],
 };
 // Las secciones vienen ABIERTAS de fábrica: en el almacén de subgrupos (que solo guardaba los abiertos) su id significa «la dejó cerrada».
 const SIDEBAR_DEFAULT_OPEN_IDS = new Set([...Object.values(ANALYSIS_AREA_SECTIONS), ...Object.values(ANALYSIS_EXTRA_SECTIONS).flat()].map((def) => def.id));
@@ -1201,6 +1203,8 @@ const SIDEBAR_DEFAULT_OPEN_IDS = new Set([...Object.values(ANALYSIS_AREA_SECTION
 const REGISTROS_GRANT = { dept: 'supply-chain', area: 'sc-area-distribution-center', path: 'cat-cargas-manuales/cat-cargas-manuales-registros' };
 // Análisis › Centralizados (Daniel, 2026-12-08): «＋ Agregar nuevo análisis», cada análisis centralizado y «Todos los análisis» se ven con el permiso de la lista de Análisis › Específicos (grantFrom): las MISMAS pantallas y el mismo permiso, sin hojas nuevas en el árbol.
 const ANALYSIS_LIST_GRANT = { dept: 'analysis', area: 'an-especificos', path: 'cat-analisis-manuales/cat-analisis-manuales-lista' };
+// «Todos mis registros» (Daniel, 2026-12-11): hoja PROPIA en Análisis › Registros (la lista de todos mis registros y análisis). Como el área sale con el permiso de Registros Información, quien solo tiene esta hoja también ve el área (grantFromAny).
+const TODOS_REGISTROS_GRANT = { dept: 'analysis', area: 'an-registros', path: 'cat-todos-registros/cat-todos-registros-lista' };
 // Qué subgrupos tiene abiertos esta cuenta en este navegador (se recuerda por cuenta; sin almacenamiento, todos cerrados).
 let sidebarOpenSubgroups = null;
 function sidebarSubgroupsStorageKey() {
@@ -1503,7 +1507,7 @@ const AREAS_BY_DEPARTMENT = {
     ],
     // Análisis (Daniel, 2026-12-07 y 2026-12-08): tres áreas. Registros = los datos que se cargan (las mismas pantallas y el mismo permiso que «Registros Información» de Cargas Manuales: grantFrom, sin hojas nuevas en el árbol). Las otras dos, según quién decide qué ve cada persona. Centralizados = los filtros del sistema recortan lo que ves (Sitio, Centro de costos); Específicos = quien lo crea elige con quién se comparte.
     analysis: [
-        { key: 'an-registros', labelKey: 'menu.area.anRegistros', icon: 'bx-data', helpKey: 'areaAnRegistros', grantFrom: REGISTROS_GRANT },
+        { key: 'an-registros', labelKey: 'menu.area.anRegistros', icon: 'bx-data', helpKey: 'areaAnRegistros', grantFromAny: [REGISTROS_GRANT, TODOS_REGISTROS_GRANT] },
         { key: 'an-centralizados', labelKey: 'menu.area.anCentralizados', icon: 'bx-git-merge', helpKey: 'areaAnCentralizados', grantFrom: ANALYSIS_LIST_GRANT },
         { key: 'an-especificos', labelKey: 'menu.area.anEspecificos', icon: 'bx-share-alt', helpKey: 'areaAnEspecificos' },
         // Compartidos (Daniel, 2026-12-11): los registros y análisis Específicos de OTRAS personas que me compartieron; sin hojas propias en el árbol: sale con cualquiera de los dos permisos de origen (grantFromAny)
@@ -20547,6 +20551,7 @@ const TABLE_GRANT_PATHS = {
     'relacion-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     // Análisis › Centralizados › Relaciones › Centro Costos (Daniel, 2026-12-09); mismo prefijo que db.js
     'relacion-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
+    'todos-registros': { sectionId: 'analysis', itemId: 'an-registros', submenuPrefix: 'cat-todos-registros/cat-todos-registros-lista' },
     // Mis clientes › Atención a clientes (Daniel, 2026-12-10); mismos prefijos que db.js. ec-horario y ec-qr no son tablas: son los ajustes y el QR, con sus botones.
     'ec-citas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-agenda/cat-clientes-agenda-citas' },
     'ec-servicios': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
@@ -20722,6 +20727,8 @@ const SCREEN_GRANT_PATHS = {
     'cat-matriz-accesos': { sectionId: 'analysis', itemId: 'an-especificos', submenuPrefix: 'cat-analisis-manuales/cat-analisis-manuales-lista' },
     'cat-relaciones-sitios': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-sitios' },
     'cat-relaciones-centros': { sectionId: 'analysis', itemId: 'an-centralizados', submenuPrefix: 'cat-relaciones/cat-relaciones-centros' },
+    // «Todos mis registros» (Daniel, 2026-12-11): hoja propia en Análisis › Registros
+    'cat-todos-registros-lista': { sectionId: 'analysis', itemId: 'an-registros', submenuPrefix: 'cat-todos-registros/cat-todos-registros-lista' },
     'cat-clientes-agenda-citas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-agenda/cat-clientes-agenda-citas' },
     'cat-clientes-negocio-servicios': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
     'cat-clientes-negocio-qr': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-qr' },

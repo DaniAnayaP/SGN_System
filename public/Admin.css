@@ -14025,6 +14025,14 @@ td.trx-later{ color: var(--color-text-secondary); background: color-mix(in srgb,
     .data-table-wrapper[data-table-id="compartidos"] td[data-col="actions"] .admin-icon-btn{ min-width: 2.75rem; min-height: 2.75rem; }
     .sh-filter-select{ font-size: 16px; min-height: 2.75rem; } /* 16 px: el iPhone no acerca la pantalla al tocar */
 }
+/* Análisis › Todos mis registros: hasta tres iconos en Acciones (abrir, Compartir, Cambiar de área); sin este mínimo la columna se medía con el primer renglón y recortaba los demás */
+.data-table-wrapper[data-table-id="todos-registros"] th[data-col="actions"],
+.data-table-wrapper[data-table-id="todos-registros"] td[data-col="actions"]{ min-width: 9.5rem; overflow: visible; text-overflow: clip; }
+.data-table-wrapper[data-table-id="todos-registros"] td[data-col="colTmNombre"] a.an-link{ color: inherit; }
+@media (max-width: 640px){
+    .data-table-wrapper[data-table-id="todos-registros"] td[data-col="actions"]{ min-width: 11.5rem; }
+    .data-table-wrapper[data-table-id="todos-registros"] td[data-col="actions"] .admin-icon-btn{ min-width: 2.75rem; min-height: 2.75rem; }
+}
 /* Análisis › Matriz de accesos (Daniel, 2026-12-11, pieza c): quién tiene o tuvo acceso a cada registro y análisis Específico. La matriz tiene columnas que cambian (una por persona o puesto), por eso es una cuadrícula propia con el encabezado y la primera columna fijos; el historial de abajo sí es la tabla estándar */
 .mx-intro, .mx-note{ margin: 0.25rem 0 0.75rem; color: var(--color-text-secondary); font-size: 0.9rem; }
 .mx-chip-row{ margin: 0 0 0.6rem; }

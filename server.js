@@ -96,7 +96,7 @@ const {
     getPosSaleById,
     getPosSalesLastLoad,
     analysisIdsUsingRegistries, registryKeysLinkingFrom, flexVigenteLoads, listRegistryDefs, createRegistryDef, updateRegistryDef, setRegistryArea, registryMigrationOpenFor, registrySharesIndex, listRegistryShares, setRegistryShares, registryShareCounts, registryShareOf, copyRegistryShares, listRegistryObsolete, setRegistryObsolete, getRegistryLayout, setRegistryLayout, getRegistrySiteClip, listRegistrySiteClips, setRegistrySiteClip, registryRowsCached, getRegistryMigration, createRegistryMigration, updateRegistryMigration,
-    getRowChanges, legacyRowFacts, registryLoadsById, registryLoadStateChanges, listAnalysisRowComments, listAnalysisRowSelections, AN_SCREEN, analysisNameTaken, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
+    getRowChanges, legacyRowFacts, registryLoadsById, registryLoadStateChanges, listAnalysisRowComments, listAnalysisRowSelections, AN_SCREEN, analysesWithName, foldAnalysisName, createAnalysis, getAnalysis, getAnalysisList, saveAnalysisList, listAnalyses, updateAnalysis, getAnalysisShares, analysisSharesIndex, setAnalysisShare, setAnalysisArea, userJobPositionIds, analysisShareTargets, listExtractions, getExtraction, createExtractionRecord, insertExtractionRows, finishExtraction, failExtraction, annulExtraction, listExtractionRows, registrySources, ANALYSIS_COMMENT_MAX, addAnalysisComment, listAnalysisComments, analysisCommentsMap, snapshotAnalysisComments, extractionCommentsMap, listExtractionComments, analysisSelectionsMap, setAnalysisSelection, snapshotAnalysisSelections, extractionSelectionsMap,
     createRegistryLoad, finishRegistryLoad, failRegistryLoad, discardEmptyRegistryLoad, getRegistryLoad, listRegistryLoads, annulRegistryLoad, registryPeriods, registryLastLoad, registryStore, listRegistryData, registryDataBatches, registryColumnValues, MR_SCREEN,
     getPosSaleByToken,
     listPosSaleLines,
@@ -745,7 +745,7 @@ function changedByLabel(req) {
 }
 
 // Las pantallas que no están en la lista de las APPs (WEB_SCREEN_CATALOG) también necesitan su nombre en los avisos y en el historial de cambios.
-const EXTRA_SCREEN_LABEL_KEYS = { 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr' };
+const EXTRA_SCREEN_LABEL_KEYS = { 'todos-registros': 'menu.cmTodosRegistros', 'equipo-registro': 'menu.teamWork', 'expansiones': 'menu.expansions', 'sesiones-capacitacion': 'menu.trainingSessions', 'implementacion-historial': 'menu.gesTiImplHistorial', 'config-botones': 'menu.ccConfigBotones', 'solicitudes-codigo': 'menu.opTiSolicitudesCodigo', 'pedir-alta-codigo': 'menu.opPedirAltaCodigo', ventas: 'menu.cmVentasManuales', transacciones: 'menu.gesPvTransacciones', registros: 'menu.cmRegistrosInformacion', 'registros-cargas': 'menu.cmRegistrosInformacion', analisis: 'menu.cmAnalisisRegistros', 'analisis-extracciones': 'menu.cmAnalisisRegistros', 'analisis-archivo': 'menu.cmAnalisisRegistros', 'explain-docs': 'menu.cmAnalisisRegistros', 'relacion-sitios': 'menu.cmRelacionSitios', 'relacion-centros': 'menu.cmRelacionCentros', lecturas: 'menu.opCentroDistLecturas', limpieza: 'menu.opCentroDistLimpieza', temperaturas: 'menu.opCentroDistTemperaturas', seguridad: 'menu.opCentroDistSeguridad', 'pedido-manual': 'menu.opCentroDistPedidoManual', 'capacidad-almacenamiento': 'menu.opCentroDistCapacidadAlmacenamiento', incidentes: 'menu.opCentroDistIncidentes', 'udm-distribucion': 'menu.opCentroDistUdmDistribucion', 'relacion-envio': 'menu.opCentroDistRelacionEnvio', 'alta-activos': 'menu.opCentroDistAltaActivos', calibraciones: 'menu.opCentroDistCalibraciones', 'mtto-preventivo': 'menu.opCentroDistMttoPreventivo', 'mtto-correctivo': 'menu.opCentroDistMttoCorrectivo', 'surtido-pedido-manual': 'menu.opCentroDistSurtidoPedidoManual', work_plans: 'menu.workPlans', 'ec-citas': 'menu.cliAgendaCitas', 'ec-servicios': 'menu.cliServicios', 'ec-equipo': 'menu.cliServicios', 'ec-horario': 'menu.cliServicios', 'ec-qr': 'menu.cliQr' };
 const screenLabelKeyOf = (tableKey) => (WEB_SCREEN_CATALOG.find((s) => s.key === tableKey) || {}).labelKey || EXTRA_SCREEN_LABEL_KEYS[tableKey] || tableKey;
 
 // Red de seguridad contra errores (revisión de seguridad 2026-12-10): un manejador async que falla ya no tumba el proceso entero. Ver errorSafety.js.
@@ -1392,7 +1392,7 @@ const GUARD_OPERACION = require('./guardiasOperacion')({ mode: READ_GUARDS_MODE,
 // puestos-trabajo, pedir-alta-codigo, mis-notificaciones, mis-solicitudes-soporte y localizadores (sin nodo propio), y las *-saas (solo administración SaaS).
 const READ_GUARD_TABLES = { registros: ['registros'], 'registros-cargas': ['registros'], analisis: ['analisis'], 'analisis-extracciones': ['analisis'], 'analisis-archivo': ['analisis'], 'business-roles': ['roles'] };
 [
-    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
+    'sitios-contratados', 'ventas', 'relacion-sitios', 'relacion-centros', 'todos-registros', 'ec-citas', 'ec-servicios', 'ec-equipo', 'ec-horario', 'ec-qr', 'centros-costo', 'registro-combustible', 'carga-combustible', 'tipos-unidad', 'nuestras-unidades',
     'mi-recurso-humano', 'transacciones-inteligentes', 'roles', 'layout', 'mapa-calor', 'relacion-codigo', 'udm-distribucion', 'relacion-envio', 'alta-activos', 'calibraciones', 'lecturas', 'actividades-activos', 'mtto-preventivo',
     'mtto-correctivo', 'limpieza', 'pedido-manual', 'capacidad-almacenamiento', 'temperaturas', 'seguridad', 'usuarios', 'respaldos', 'nuestros-cambios', 'nuestros-articulos', 'categorias-inventario', 'categorias-compra',
     'categorias-almacenamiento', 'categorias-rotacion', 'categorias-manejo', 'categorias-riesgo', 'categorias-vidautil', 'categorias-tipocodigo', 'unidad-medida', 'marcas', 'lugares-envio', 'presentaciones-distribucion',
@@ -11186,6 +11186,18 @@ function anVisibleList(req, analyses, opts = {}) {
         return { ...base, isMine, sharedBy: via ? (via.addedBy || a.createdBy || '') : '', sharedAt: via ? via.addedAt : '', canMatrix: base.canShare && a.area === 'especifico' };
     });
 }
+// ¿Ya hay un análisis con ese nombre ENTRE LOS QUE ESTA PERSONA VE? (Daniel, 2026-12-11; igual que regNameTaken en Registros.) Un análisis Específico privado de otra persona NO cuenta: si avisara «nombre repetido», cualquiera podría adivinar
+// los nombres de los análisis privados de los demás (por el mensaje, por el código o por la rapidez). Los Centralizados y todo lo que la persona ve sí cuentan; la administración ve todos, así que para ella cuenta todo. El nombre ya no es único en la
+// base (ver el índice de manual_analyses en db.js), así que crear o renombrar con el nombre de un privado ajeno sale igual que con un nombre libre. El índice de «Compartir» se arma SIEMPRE (haya o no un igual) para que el trabajo no cambie.
+function anNameTaken(req, name, exceptId = 0) {
+    const index = anSharesIndex(req);
+    return analysesWithName(req.user.clientId, req.user.isTestAccount, name, exceptId).some((a) => anCanView(req, a, index));
+}
+// Pasar un análisis a Centralizado con el nombre de OTRO Centralizado: lo verían todas las personas con dos iguales. Un Centralizado lo ve toda persona con la pantalla, así que avisarlo no delata nada (no cuenta ningún privado).
+function anAreaNameClash(req, analysis, dest) {
+    if (dest.area !== 'centralizado') return false;
+    return analysesWithName(req.user.clientId, req.user.isTestAccount, analysis.name, analysis.id).some((a) => a.area === 'centralizado');
+}
 function anLoad(req, res) { return anLoadById(req, res, Number(req.params.id) || 0); }
 function anLoadById(req, res, id) {
     if (!anClient(req, res)) return null;
@@ -11304,6 +11316,41 @@ app.post('/api/business/shared/seen', requireAuth, sharedSeenScreen, (req, res) 
     const there = sharedWithMe(req).some((i) => i.kind === kind && i.ref === ref);
     if (there) markSharedSeen(req.user.sub, kind, ref);
     res.json({ ok: true, marked: there });
+});
+// ---- «Todos mis registros» (Daniel, 2026-12-11) ----
+// Una sola lista, en Análisis › Registros, de TODOS los registros y análisis que esta persona puede ver o creó. NO decide nada nuevo: cada elemento sale de las MISMAS lecturas de siempre (la lista de Registros: regVisibleRegistries + regOut; la de
+// Análisis: anVisibleList con origin), que ya recortan por el árbol, las listas de «Compartir» y los análisis armados con un registro que la persona no ve. Un Específico privado de otra persona NO sale (ni su nombre ni que existe); la administración
+// del cliente ve todos los de su compañía. Quien tiene la hoja de esta pantalla pero no la de Registros o la de Análisis ve solo lo de la otra (o nada): la pantalla no regala lectura. Cada renglón lleva las 13 columnas de Control Interno que arma el
+// servidor en la zona de la compañía. Solo lectura: abrir, Compartir, Cambiar de área y Matriz de accesos usan las rutas (y los permisos) de siempre de cada elemento.
+const TM_EMPTY = { items: [], hasRegistries: false, hasAnalyses: false };
+const todosScreen = requireScreenRead(['todos-registros'], { soft: (req, res) => res.set('Cache-Control', 'no-store').json(TM_EMPTY) });
+const TM_CI_DATE_FIELDS = ['colSysFecha', 'colSysDiaNum', 'colSysDiaTexto', 'colSysMesNum', 'colSysMesTexto', 'colSysAnio', 'colSysSemana', 'colSysHora'];
+app.get('/api/business/all-items', requireAuth, todosScreen, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const { clientId, isTestAccount } = req.user;
+    if (!clientId) return res.json(TM_EMPTY);
+    const client = getClientById(clientId);
+    // los dos registros de siempre no tienen fecha de alta: sus columnas de fecha van vacías (no se inventa «hoy»)
+    const ci = (createdAt) => {
+        const cols = getSystemColumnsForRecord({ companyName: client ? client.company_name : '', area: 'Registros', modulo: 'Análisis', pantalla: 'Todos mis registros', centroCostos: '', createdAt: createdAt || undefined });
+        if (!createdAt) TM_CI_DATE_FIELDS.forEach((k) => { cols[k] = ''; });
+        return cols;
+    };
+    const items = [];
+    const hasRegistries = regTreeOk(req);
+    const hasAnalyses = anTreeOk(req);
+    if (hasRegistries) {
+        const ab = regAbilities(req);
+        regVisibleRegistries(req).filter((r) => (r.status === 'active' || ab.canCreateRegistry) && (!r.obsolete || ab.canViewObsolete))
+            .forEach((r) => items.push({ ...regOut(req, r), ...ci(r.createdAt), itemKind: 'registry' })); // itemKind: «kind» ya es la periodicidad del registro (mensual, diaria, tabla)
+    }
+    if (hasAnalyses) {
+        anVisibleList(req, listAnalyses(clientId, isTestAccount), { origin: true }).forEach((a) => {
+            const sf = a.design && a.design.systemFilters; // del diseño solo se manda si recorta por Sitio (y Centro de costos): lo demás pesa y no se usa aquí
+            items.push({ ...a, design: sf ? { systemFilters: { costCenter: !!sf.costCenter } } : {}, ...ci(a.createdAt), itemKind: 'analysis' });
+        });
+    }
+    res.json({ items, hasRegistries, hasAnalyses });
 });
 // ---- «Matriz de accesos» (Daniel, 2026-12-11, pieza c) ----
 // Quién tiene (o tuvo) acceso a cada registro y análisis ESPECÍFICO que esta persona creó o administra (la administración del cliente: todos). Un renglón por elemento; las columnas son las personas y los puestos con quienes se compartió.
@@ -11577,7 +11624,7 @@ app.post('/api/business/manual-analyses', requireAuth, anScreen, (req, res) => {
     const body = req.body || {};
     const name = manualAnalyses.cleanText(body.name, 80);
     if (!name) return anFail(res, 'AN_NAME_REQUIRED');
-    if (analysisNameTaken(clientId, isTestAccount, name)) return anFail(res, 'AN_NAME_TAKEN', 409);
+    if (anNameTaken(req, name)) return anFail(res, 'AN_NAME_TAKEN', 409);
     let source = body;
     let listToSave = null; // llave propia: la lista que se guarda junto con el análisis (la que se cargó, o una copia de la del análisis que se copia)
     // el área: la que manda la pantalla (la pregunta «¿Cómo se comparte?»); sin ella (llamadas de antes) queda Específico, como hasta hoy, o la del análisis que se copia
@@ -11635,7 +11682,7 @@ app.patch('/api/business/manual-analyses/:id', requireAuth, anScreen, (req, res)
     if (body.name !== undefined) {
         const name = manualAnalyses.cleanText(body.name, 80);
         if (!name) return anFail(res, 'AN_NAME_REQUIRED');
-        if (analysisNameTaken(clientId, isTestAccount, name, analysis.id)) return anFail(res, 'AN_NAME_TAKEN', 409);
+        if (anNameTaken(req, name, analysis.id)) return anFail(res, 'AN_NAME_TAKEN', 409);
         if (name !== analysis.name) patch.name = name;
     }
     if (body.design !== undefined) {
@@ -13711,6 +13758,7 @@ app.post('/api/business/manual-analyses/:id/area-preview', requireAuth, anScreen
     if (d.error) return anFail(res, d.error, d.status);
     const noSpecificAt = anAreaSourceCheck(req, d.dest.area, analysis.design);
     if (noSpecificAt) return anFail(res, noSpecificAt.error, 409, { field: noSpecificAt.field });
+    if (anAreaNameClash(req, analysis, d.dest)) return anFail(res, 'AN_NAME_TAKEN', 409);
     res.set('Cache-Control', 'no-store');
     res.json({ impact: anAreaImpact(req, analysis, d.dest, people) });
 });
@@ -13726,6 +13774,7 @@ app.put('/api/business/manual-analyses/:id/area', requireAuth, anScreen, (req, r
     const dest = d.dest;
     const noSpecificPut = anAreaSourceCheck(req, dest.area, analysis.design);
     if (noSpecificPut) return anFail(res, noSpecificPut.error, 409, { field: noSpecificPut.field });
+    if (anAreaNameClash(req, analysis, dest)) return anFail(res, 'AN_NAME_TAKEN', 409);
     const impact = anAreaImpact(req, analysis, dest, people);
     if (body.confirm !== true) return anFail(res, 'AN_AREA_CONFIRM', 409, { impact });
     const seenByPerson = body.seen && typeof body.seen === 'object' ? body.seen : null;

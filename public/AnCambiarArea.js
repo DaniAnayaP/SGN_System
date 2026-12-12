@@ -7,7 +7,7 @@
 // ---------------------------------------------------------------------------
 (function () {
 const API = '/api/business/manual-analyses';
-const ERRORS = ['AN_CENTRAL_SPECIFIC', 'AN_AREA', 'AN_AREA_FORBIDDEN', 'AN_AREA_SAME', 'AN_AREA_CONFIRM', 'AN_AREA_STALE', 'AN_SHARE_MODE', 'AN_SHARE_TARGET', 'AN_SHARE_LIMIT'];
+const ERRORS = ['AN_NAME_TAKEN', 'AN_CENTRAL_SPECIFIC', 'AN_AREA', 'AN_AREA_FORBIDDEN', 'AN_AREA_SAME', 'AN_AREA_CONFIRM', 'AN_AREA_STALE', 'AN_SHARE_MODE', 'AN_SHARE_TARGET', 'AN_SHARE_LIMIT'];
 const t = (key, params) => Dashboard.t(key, params);
 const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const AREAS = ['centralizado', 'especifico'];

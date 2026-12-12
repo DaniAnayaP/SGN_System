@@ -476,6 +476,13 @@
     "cmMatrizAccesos": "Access matrix",
     "cmMatrizAccesosAbbr1": "Access matrix",
     "cmMatrizAccesosAbbr2": "Matrix",
+    "cmTodosRegistros": "All my records",
+    "cmTodosRegistrosAbbr1": "All my rec.",
+    "cmTodosRegistrosAbbr2": "My records",
+    "catTodosRegistros": "My records",
+    "catTodosRegistrosAbbr": "My rec.",
+    "catTodosRegistrosAbbr1": "My recs.",
+    "catTodosRegistrosAbbr2": "My rec.",
     "catRelaciones": "Relations",
     "catRelacionesAbbr": "Rel.",
     "catRelacionesAbbr1": "Rel.",
@@ -9240,6 +9247,27 @@
     "anOrigin_shared": "{name} shared it with me on {date}",
     "anOrigin_area": "From the area",
     "anOrigin_admin": "Administration",
+    "colTmNombre": "Name",
+    "colTmTipo": "Type",
+    "colTmArea": "Area",
+    "colTmOrigen": "Origin",
+    "colTmCreador": "Created by",
+    "colTmQuienVe": "Who sees it?",
+    "colTmSitio": "Site",
+    "colTmCreado": "Created on",
+    "filterTmSearchHint": "Name, who created it, who sees it…",
+    "tmFilterArea": "Area",
+    "tmFilterOrigin": "Origin",
+    "tmOriginOpt_shared": "Shared with me",
+    "tmCreatorSystem": "System",
+    "tmOpenOne": "Open “{name}”",
+    "tmShareOne": "Share “{name}”",
+    "tmAreaOne": "Change area of “{name}”",
+    "tmMatrixOne": "Access matrix of “{name}”",
+    "tmEmptyText": "There are no records or analyses you can see yet.",
+    "tmLoadError": "The list could not be loaded.",
+    "tmStatus_inactive": "Deactivated",
+    "tmStatus_obsolete": "Obsolete",
     "regOrigin_shared": "{name} shared it with me",
     "regCreatedBy": "Created by {name}",
     "regArea": "Area",
@@ -21770,6 +21798,42 @@
     "mxOpenBtn": {
       "what": "Opens the access matrix of this record: who has it, since when, and who lost access. Only on a Specific record and only for whoever created it or the administration.",
       "example": "you check who “Forecasts” is shared with before removing someone."
+    },
+    "tmTable": {
+      "what": "Every record and analysis you can see or created, in a single list: which area each one belongs to, where it came from, who created it, who sees it, whether it is clipped by site and since when it exists. Tap the name to open it. Only what you can already see is listed: another person’s private items do not appear.",
+      "example": "you filter “Origin: Shared with me” to see only what other people shared with you."
+    },
+    "tmOpen": {
+      "what": "Opens the record or analysis on this row, on its own screen and with its own permissions.",
+      "example": "you tap the arrow icon and the record “Temperature log” opens."
+    },
+    "tmShare": {
+      "what": "Choose which people and positions this Specific is shared with. Only its creator and the client administration can see it otherwise.",
+      "example": "you share your record with the position “Verifier” and whoever holds it sees it from that day."
+    },
+    "tmArea": {
+      "what": "Moves this record or analysis from Centralized to Specific, or back. Before saving it tells you how many people will see something different.",
+      "example": "you move a Specific analysis to Centralized so anyone with the permission sees it, each only for their own sites."
+    },
+    "tmMatrix": {
+      "what": "Opens the Access matrix of this Specific: who has it, since when and who lost access.",
+      "example": "you see that Raúl lost access on December 9."
+    },
+    "tmFilterSearch": {
+      "what": "Searches the name, who created it and who sees it. Type “$” before to find what starts with your text and “@” after for what ends with it; a comma separates another search.",
+      "example": "you type “$Charges” to see what starts with “Charges”."
+    },
+    "tmFilterType": {
+      "what": "Shows only records or only analyses.",
+      "example": "you pick “Analysis” to hide the records."
+    },
+    "tmFilterArea": {
+      "what": "Shows only Centralized items (the company’s, clipped by site) or only Specific ones (their creator’s).",
+      "example": "you pick “Specific” to see only what is private or shared."
+    },
+    "tmFilterOrigin": {
+      "what": "Shows only what you created, what was shared with you, what belongs to the area or what you see as administration.",
+      "example": "you pick “I created it” to see only your own."
     },
     "sharedTable": {
       "what": "Everything other people have shared with you, one row per record or analysis: who shared it, since when, whether it reached you by name or through your position, and whether you already opened it. Tap the name to open it; if your access is removed, it disappears from the list.",

@@ -476,6 +476,13 @@
     "cmMatrizAccesos": "Matriz de accesos",
     "cmMatrizAccesosAbbr1": "Matriz acc.",
     "cmMatrizAccesosAbbr2": "Matriz",
+    "cmTodosRegistros": "Todos mis registros",
+    "cmTodosRegistrosAbbr1": "Todos mis reg.",
+    "cmTodosRegistrosAbbr2": "Mis registros",
+    "catTodosRegistros": "Mis registros",
+    "catTodosRegistrosAbbr": "Mis reg.",
+    "catTodosRegistrosAbbr1": "Mis regist.",
+    "catTodosRegistrosAbbr2": "Mis reg.",
     "catRelaciones": "Relaciones",
     "catRelacionesAbbr": "Relac.",
     "catRelacionesAbbr1": "Relac.",
@@ -9240,6 +9247,27 @@
     "anOrigin_shared": "Me lo compartió {name} el {date}",
     "anOrigin_area": "Del área",
     "anOrigin_admin": "Administración",
+    "colTmNombre": "Nombre",
+    "colTmTipo": "Tipo",
+    "colTmArea": "Área",
+    "colTmOrigen": "Origen",
+    "colTmCreador": "Quién lo creó",
+    "colTmQuienVe": "¿Quién lo ve?",
+    "colTmSitio": "Sitio",
+    "colTmCreado": "Fecha de creación",
+    "filterTmSearchHint": "Nombre, quién lo creó, quién lo ve…",
+    "tmFilterArea": "Área",
+    "tmFilterOrigin": "Origen",
+    "tmOriginOpt_shared": "Me lo compartieron",
+    "tmCreatorSystem": "Sistema",
+    "tmOpenOne": "Abrir «{name}»",
+    "tmShareOne": "Compartir «{name}»",
+    "tmAreaOne": "Cambiar de área «{name}»",
+    "tmMatrixOne": "Matriz de accesos de «{name}»",
+    "tmEmptyText": "Todavía no hay registros ni análisis que puedas ver.",
+    "tmLoadError": "No se pudo cargar la lista.",
+    "tmStatus_inactive": "Desactivado",
+    "tmStatus_obsolete": "Obsoleto",
     "regOrigin_shared": "Me lo compartió {name}",
     "regCreatedBy": "Lo creó {name}",
     "regArea": "Área",
@@ -21770,6 +21798,42 @@
     "mxOpenBtn": {
       "what": "Abre la matriz de accesos de este registro: quién lo tiene, desde cuándo y a quién se le quitó. Solo en un registro Específico y solo para quien lo creó o la administración.",
       "example": "revisas con quién compartiste «Previsiones» antes de quitar a alguien."
+    },
+    "tmTable": {
+      "what": "Todos los registros y análisis que puedes ver o que creaste, en una sola lista: de qué área es cada uno, de dónde te llegó, quién lo creó, quién lo ve, si se recorta por sitio y desde cuándo existe. Tócale al nombre para abrirlo. Solo sale lo que ya puedes ver: lo privado de otra persona no aparece.",
+      "example": "filtras «Origen: Me lo compartieron» para ver solo lo que otras personas te compartieron."
+    },
+    "tmOpen": {
+      "what": "Abre el registro o el análisis de este renglón, en su propia pantalla y con sus propios permisos.",
+      "example": "tocas el icono de la flecha y se abre el registro «Bitácora de temperaturas»."
+    },
+    "tmShare": {
+      "what": "Elige con qué personas y puestos se comparte este Específico. Solo lo ven quien lo creó y la administración del cliente.",
+      "example": "compartes tu registro con el puesto «Verificador» y quien lo ocupe lo ve desde ese día."
+    },
+    "tmArea": {
+      "what": "Pasa este registro o análisis de Centralizado a Específico, o al revés. Antes de guardar avisa a cuántas personas les cambia lo que ven.",
+      "example": "pasas un análisis Específico a Centralizado para que toda persona con el permiso lo vea, cada una solo de sus sitios."
+    },
+    "tmMatrix": {
+      "what": "Abre la Matriz de accesos de este Específico: quién lo tiene, desde cuándo y a quién se le quitó.",
+      "example": "ves que a Raúl se le quitó el acceso el 9 de diciembre."
+    },
+    "tmFilterSearch": {
+      "what": "Busca en el nombre, en quién lo creó y en quién lo ve. Escribe «$» antes para buscar lo que empieza con tu texto y «@» después para lo que termina con él; una coma separa otra búsqueda.",
+      "example": "escribes «$Cargos» para ver lo que empieza con «Cargos»."
+    },
+    "tmFilterType": {
+      "what": "Muestra solo registros o solo análisis.",
+      "example": "eliges «Análisis» para ocultar los registros."
+    },
+    "tmFilterArea": {
+      "what": "Muestra solo los Centralizados (de la compañía, recortados por sitio) o solo los Específicos (de quien los creó).",
+      "example": "eliges «Específico» para ver solo lo privado o compartido."
+    },
+    "tmFilterOrigin": {
+      "what": "Muestra solo lo que creaste, lo que te compartieron, lo que es del área o lo que ves como administración.",
+      "example": "eliges «Lo creé yo» para ver solo lo tuyo."
     },
     "sharedTable": {
       "what": "Todo lo que otras personas te han compartido, un renglón por registro o análisis: quién lo compartió, desde cuándo, si te llegó a tu nombre o por tu puesto y si ya lo abriste. Tócale al nombre para abrirlo; si te quitan el acceso, desaparece de la lista.",
