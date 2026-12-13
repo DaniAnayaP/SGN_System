@@ -245,8 +245,25 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
     const incomeByMonth = (personId, fromMonth) => db.prepare("SELECT substr(occurred_on, 1, 7) AS month, SUM(amount_cents) AS cents FROM ec_fin_movements WHERE person_id = ? AND space_id IS NULL AND kind = 'income' AND substr(occurred_on, 1, 7) >= ? GROUP BY month ORDER BY month")
         .all(Number(personId) || 0, String(fromMonth || '')).map((r) => ({ month: r.month, cents: r.cents }));
 
+    // El agregado ANÓNIMO para el equipo de SGN (pantalla «Finanzas personales»): solo CUENTAS por mes «AAAA-MM» (personas que empezaron, movimientos, tickets con foto y metas del espacio «Solo yo»); jamás quién, qué monto,
+    // qué categoría, qué nota ni qué comercio. Se usa created_at / consent_at (guardados en UTC). Devuelve los últimos 12 meses, del más nuevo al más viejo, y el total de todo el tiempo.
+    function aggregate() {
+        const one = (sql) => db.prepare(sql).get().n;
+        const total = {
+            people: one('SELECT COUNT(*) AS n FROM ec_fin_state WHERE consent_at IS NOT NULL'), movements: one('SELECT COUNT(*) AS n FROM ec_fin_movements WHERE space_id IS NULL'),
+            receipts: one('SELECT COUNT(*) AS n FROM ec_fin_receipts'), goals: one('SELECT COUNT(*) AS n FROM ec_fin_goals WHERE space_id IS NULL'),
+        };
+        const months = new Map();
+        const row = (m) => { if (!months.has(m)) months.set(m, { month: m, people: 0, movements: 0, receipts: 0, goals: 0 }); return months.get(m); };
+        db.prepare('SELECT substr(consent_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_state WHERE consent_at IS NOT NULL GROUP BY m').all().forEach((r) => { row(r.m).people = r.n; });
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_movements WHERE space_id IS NULL GROUP BY m').all().forEach((r) => { row(r.m).movements = r.n; });
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_receipts GROUP BY m').all().forEach((r) => { row(r.m).receipts = r.n; });
+        db.prepare('SELECT substr(created_at, 1, 7) AS m, COUNT(*) AS n FROM ec_fin_goals WHERE space_id IS NULL GROUP BY m').all().forEach((r) => { row(r.m).goals = r.n; });
+        return { total, months: Array.from(months.values()).sort((a, b) => (a.month < b.month ? 1 : -1)).slice(0, 12) };
+    }
+
     return {
-        incomeByMonth, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
+        incomeByMonth, aggregate, isEnabled, setEnabled, getState, acceptConsent, syncPause, pauseExpired, listStates, getMovement, findByUid, findSuspect, createMovement, updateMovement, deleteMovement, listMovements, allMovements, countMovements,
         saveReceipt, removeReceipt, getReceipt, summary, listBudgets, setBudget, listGoals, getGoal, createGoal, updateGoal, deleteGoal, deleteAll, dataCounts,
     };
 };

@@ -281,6 +281,17 @@ window.SAAS_ADMIN_CATALOG = [
                         ['Personalizar y guardar borrador', 'Publicar', 'Quitar personalización', 'Cambiar la clave del cliente', 'Enlace y QR', 'Descargar ícono de la app']),
                 ],
             },
+            {
+                // Finanzas personales (Servicios generales; Daniel, 2026-12-13: «Sí» a su pantalla propia): SGN abre o cierra el servicio para TODAS las personas con cuenta en Mi cartera (apagado por omisión; antes el interruptor vivía dentro de Textos legales) y ve solo
+                // totales ANÓNIMOS por mes (personas que empezaron, movimientos, tickets con foto y metas): jamás quién, qué monto ni qué comercio. Admin-Finanzas.html + server.js/endFinanceAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado:
+                // el servidor lee los botones por su posición (LEAVES de endFinanceAdmin.js: tabla::a0 abrir o cerrar Finanzas personales). Lo nuevo va al final.
+                itemId: 'saas-finance', labelKey: 'menu.saasFinance', href: 'Admin-Finanzas.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Personas que empezaron', 'Movimientos registrados', 'Tickets con foto', 'Metas creadas'],
+                        ['Abrir o cerrar Finanzas personales']),
+                ],
+            },
         ],
     },
     {

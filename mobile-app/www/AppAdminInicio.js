@@ -343,6 +343,7 @@ const CATEGORY_ITEMS = {
         { id: 'clients', icon: 'bx-buildings', breadcrumbKey: 'menu.clientesRegistrados' },
         { id: 'apps', icon: 'bx-grid-alt', breadcrumbKey: 'menu.ourApps' },
         // Pantallas de SGN de «Mi cartera de servicios» (AppAdminServicios.js): el id es el del catalogo de SaaS (saasItemId), asi el orden del Arbol Maestro SaaS tambien las ordena.
+        { id: 'saas-finance', icon: 'bx-pie-chart-alt-2', breadcrumbKey: 'menu.saasFinance' }, // Finanzas personales (2026-12-13): el interruptor global y los totales anónimos (AppAdminServicios.js)
         { id: 'saas-wallet-support', icon: 'bx-support', breadcrumbKey: 'menu.saasWalletSupport' },
         { id: 'saas-invest-offers', icon: 'bx-trending-up', breadcrumbKey: 'menu.saasInvestOffers' },
         { id: 'saas-advance', icon: 'bx-wallet', breadcrumbKey: 'menu.saasAdvance' },

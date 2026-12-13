@@ -15438,6 +15438,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-spaces', apartadoId: 'tabla',
         columns: ['month', 'spaces', 'people', 'expenses', 'payments'],
     },
+    // Finanzas personales (pantalla propia, 2026-12-13): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
+    'finanzas-mi-cartera': {
+        screenItemId: 'saas-finance', apartadoId: 'tabla',
+        columns: ['month', 'people', 'movements', 'receipts', 'goals'],
+    },
     // Préstamos con aliados (Oportunidades, pieza 3, 2026-12-12): las cuatro tablas de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'prestamos-aliados': {
         screenItemId: 'saas-loans', apartadoId: 'aliados',

@@ -30,7 +30,7 @@
             {
                 id: 'sg-general-services', labelKey: 'menu.saasSgGeneral',
                 abbrKeys: ['menu.saasSgGeneralAbbr1', 'menu.saasSgGeneralAbbr2'],
-                screens: ['saas-legal-texts', 'saas-invoices', 'saas-spaces', 'saas-invest-offers', 'saas-loans', 'saas-wallet-support'],
+                screens: ['saas-finance', 'saas-legal-texts', 'saas-invoices', 'saas-spaces', 'saas-invest-offers', 'saas-loans', 'saas-wallet-support'],
             },
         ],
         // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).

@@ -163,28 +163,12 @@ function fillEditor() {
     $('lg-preview-doc').innerHTML = '';
     refreshMeta();
 }
-// «Finanzas personales para clientes» (Mi cartera de servicios, pieza 2): el interruptor global, apagado por omisión. Sin la hoja del árbol se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual.
+// «Finanzas personales para clientes» (Mi cartera de servicios, pieza 2): aquí solo se MUESTRA el estado del interruptor global (apagado por omisión); desde 2026-12-13 se abre y cierra en su pantalla propia (Admin-Finanzas.html), con un enlace.
 function renderFin() {
     const on = state.fin.enabled;
     const badge = $('lg-fin-state');
     badge.textContent = t(on ? 'admin.miFinOpen' : 'admin.miFinClosed');
     badge.classList.toggle('on', on);
-    const btn = $('lg-fin-toggle');
-    btn.textContent = t(on ? 'admin.miFinCloseBtn' : 'admin.miFinOpenBtn');
-    btn.disabled = !state.fin.canToggle;
-    $('lg-fin-locked').hidden = state.fin.canToggle;
-}
-async function toggleFin() {
-    const opening = !state.fin.enabled;
-    const text = opening ? t('admin.miFinConfirmOpenText') : t('admin.miFinConfirmCloseText');
-    if (!(await confirmBox(t(opening ? 'admin.miFinConfirmOpenTitle' : 'admin.miFinConfirmCloseTitle'), text, t(opening ? 'admin.miFinOpenBtn' : 'admin.miFinCloseBtn')))) return;
-    try {
-        const out = await call('PUT', '/api/admin/mi-finance', { enabled: opening });
-        state.fin = { enabled: !!out.enabled, canToggle: !!out.canToggle };
-        showError('');
-        renderFin();
-        Dashboard.showToast(t(state.fin.enabled ? 'admin.miFinOpened' : 'admin.miFinClosedToast'), 'success');
-    } catch (err) { showError(explain(err)); }
 }
 
 function renderAll() {
@@ -399,7 +383,6 @@ function wire() {
     $('lg-load').addEventListener('click', loadCurrent);
     $('lg-discard').addEventListener('click', discard);
     $('lg-publish').addEventListener('click', publish);
-    $('lg-fin-toggle').addEventListener('click', toggleFin);
     document.addEventListener('click', (event) => {
         const btn = event.target.closest('[data-lg-act]');
         if (!btn) return;

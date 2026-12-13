@@ -962,7 +962,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-aprender-saas': 'saas-learn', 'admin-espacios-saas': 'saas-spaces', 'admin-prestamos-aliados-saas': 'saas-loans',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-aprender-saas': 'saas-learn', 'admin-espacios-saas': 'saas-spaces', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance',
     'admin-apps-clientes-saas': 'saas-client-logins',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
@@ -1003,7 +1003,7 @@ const SAAS_TABLE_ICON_SCREENS = {
     'business-sectors': { screenItemId: 'saas-business-sectors', apartadoId: 'tabla' },
     'soporte-saas': { screenItemId: 'saas-support', apartadoId: 'tabla' },
     'expansiones-saas': { screenItemId: 'saas-expansions', apartadoId: 'tabla' },
-    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'aprender-mi-cartera': { screenItemId: 'saas-learn', apartadoId: 'tabla' }, 'espacios-mi-cartera': { screenItemId: 'saas-spaces', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
+    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'aprender-mi-cartera': { screenItemId: 'saas-learn', apartadoId: 'tabla' }, 'espacios-mi-cartera': { screenItemId: 'saas-spaces', apartadoId: 'tabla' }, 'finanzas-mi-cartera': { screenItemId: 'saas-finance', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
     'implementaciones-saas': { screenItemId: 'saas-implementations', apartadoId: 'tabla' },
     'apps-clientes-saas': { screenItemId: 'saas-client-logins', apartadoId: 'tabla' },
     'admin-nuestros-respaldos': { screenItemId: 'saas-backups', apartadoId: 'tabla' },
@@ -1064,7 +1064,7 @@ const CUSTOMER_SERVICE_SAAS_ORDER_IDS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-aprender-saas': 'saas-learn', 'admin-espacios-saas': 'saas-spaces', 'admin-prestamos-aliados-saas': 'saas-loans',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-aprender-saas': 'saas-learn', 'admin-espacios-saas': 'saas-spaces', 'admin-prestamos-aliados-saas': 'saas-loans', 'admin-finanzas-saas': 'saas-finance',
     'admin-apps-clientes-saas': 'saas-client-logins',
 };
 const SAAS_CONFIG_SAAS_ORDER_IDS = {
@@ -1135,7 +1135,7 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'sg-general-services', labelKey: 'menu.saasSgGeneral',
             abbrKeys: ['menu.saasSgGeneralAbbr1', 'menu.saasSgGeneralAbbr2'],
-            screens: ['saas-legal-texts', 'saas-invoices', 'saas-spaces', 'saas-invest-offers', 'saas-loans', 'saas-wallet-support'],
+            screens: ['saas-finance', 'saas-legal-texts', 'saas-invoices', 'saas-spaces', 'saas-invest-offers', 'saas-loans', 'saas-wallet-support'],
         },
     ],
     // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
@@ -1304,6 +1304,7 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-aprender-saas', labelKey: 'menu.saasLearn', href: 'Admin-Aprender.html', icon: 'bx-play-circle', saasItemId: 'saas-learn', abbrKeys: ['menu.saasLearnAbbr1', 'menu.saasLearnAbbr2'] }, // Aprender en Mi cartera (pieza 3, 2026-12-12): el interruptor global y el tope de videos por negocio; solo se ven totales por mes, nunca qué negocio ni qué persona
         { id: 'admin-espacios-saas', labelKey: 'menu.saasSpaces', href: 'Admin-Espacios.html', icon: 'bx-group', saasItemId: 'saas-spaces', abbrKeys: ['menu.saasSpacesAbbr1', 'menu.saasSpacesAbbr2'] }, // Espacios compartidos en Mi cartera (pieza 4, 2026-12-12): el interruptor global y los topes (espacios por persona, personas por espacio); solo totales anónimos por mes
         { id: 'admin-prestamos-aliados-saas', labelKey: 'menu.saasLoans', href: 'Admin-PrestamosAliados.html', icon: 'bx-handshake', saasItemId: 'saas-loans', abbrKeys: ['menu.saasLoansAbbr1', 'menu.saasLoansAbbr2'] }, // Préstamos con aliados (Oportunidades, pieza 3, 2026-12-12): el interruptor, las reglas, los aliados y lo que el aliado le dice a SGN
+        { id: 'admin-finanzas-saas', labelKey: 'menu.saasFinance', href: 'Admin-Finanzas.html', icon: 'bx-pie-chart-alt-2', saasItemId: 'saas-finance', abbrKeys: ['menu.saasFinanceAbbr1', 'menu.saasFinanceAbbr2'] }, // Finanzas personales (2026-12-13): el interruptor global (antes dentro de Textos legales) y los totales anónimos por mes; Servicios generales
     ].filter((item) => !item.saasItemId || hasSaasScreenGrant(item.saasItemId));
     // Menú por grupos: las pantallas de Servicio a Cliente salen repartidas en subgrupos (SAAS_SIDEBAR_SUBGROUPS); los permisos siguen siendo por pantalla.
     const customerServiceSubmenuOrdered = groupSaasSidebarSubgroups('customerService', customerServiceSubmenu, CUSTOMER_SERVICE_SAAS_ORDER_IDS, activePage);

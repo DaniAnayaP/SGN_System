@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// App móvil · Panel Admin · pantallas de SGN (SaaS) de «Mi cartera de servicios» que la Web ya tiene: Adelanto de quincena, Facturas para personas, Aprender en Mi cartera y Espacios compartidos.
+// App móvil · Panel Admin · pantallas de SGN (SaaS) de «Mi cartera de servicios» que la Web ya tiene: Adelanto de quincena, Facturas para personas, Aprender en Mi cartera, Espacios compartidos y Finanzas personales.
 // Archivo PROPIO de la App (no entra en la lista de sync-web-assets.js). UNA sola pantalla genérica que se configura con una descripción por servicio (SERVICES): hacen lo mismo que la de la Web,
 // con las MISMAS rutas (/api/admin/advance|invoices|learn|spaces), los MISMOS permisos (cada acción pide su hoja del árbol de Equipo SaaS; el servidor la vuelve a revisar), los MISMOS campos, topes
 // y mensajes (las claves admin.adv*/inv*/learn*/spaces* son las de la Web). Lo que NO hay aquí a propósito:
@@ -14,6 +14,7 @@
         'saas-invoices': [['people', 'main.colInvPeople'], ['entities', 'main.colInvEntities'], ['expenses', 'main.colInvExpenses'], ['open', 'main.colInvOpen'], ['overdue', 'main.colInvOverdue'],
             ['invoiced', 'main.colInvInvoiced'], ['problem', 'main.colInvProblem'], ['noInvoice', 'main.colInvNoInvoice'], ['files', 'main.colInvFiles'], ['size', 'main.colInvSize']],
         'saas-learn': [['businesses', 'main.colLearnBusinesses'], ['videos', 'main.colLearnVideosCount'], ['people', 'main.colLearnPeople'], ['views', 'main.colLearnViews']],
+        'saas-finance': [['people', 'main.colFinPeople'], ['movements', 'main.colFinMovements'], ['receipts', 'main.colFinReceipts'], ['goals', 'main.colFinGoals']],
     };
     const megabytes = (bytes) => (Number(bytes || 0) / 1048576).toFixed(2);
 
@@ -41,6 +42,10 @@
                 { name: 'maxMembers', labelKey: 'admin.spacesF_members', params: { min: lim.maxMembersFloor, max: lim.maxMembersCeil }, range: [lim.maxMembersFloor, lim.maxMembersCeil] },
             ],
         },
+        // Finanzas personales (Servicios generales, 2026-12-13): SOLO el interruptor global y los totales anónimos por mes (no tiene topes); además dice si el Aviso de privacidad ya está publicado.
+        'saas-finance': {
+            prefix: 'fin', api: '/api/admin/finance', tableKey: 'finanzas-mi-cartera', menuKey: 'menu.saasFinance', icon: 'bx-pie-chart-alt-2', kind: 'switch',
+        },
     };
 
     // Textos que solo existen en la App (no hay clave en la Web): así no se toca el i18n compartido.
@@ -57,7 +62,7 @@
         const p = svc.prefix;
         const tt = (key, params) => t(key, params || {});
         const locale = lang === 'en' ? 'en-US' : 'es-MX';
-        const state = { enabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], loaded: false };
+        const state = { enabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], privacy: null, loaded: false };
         let busy = false;
 
         container.innerHTML = '';
@@ -97,6 +102,7 @@
             if (out.counts) state.counts = out.counts;
             if (out.total) state.total = out.total;
             if (out.months) state.months = out.months;
+            if (out.privacy) state.privacy = out.privacy;
         }
 
         function banner(message, kind) {
@@ -155,6 +161,14 @@
             sw.appendChild(swBtn);
             if (!state.can.toggle) sw.appendChild(lockedNote(tt(`admin.${p}SwitchLocked`)));
             if (svc.kind === 'advance' && !state.investEnabled) sw.appendChild(lockedNote(tt('admin.advInvestOff')));
+            // Finanzas personales: dice si el Aviso de privacidad ya está publicado (solo informa; abrir sigue siendo decisión de quien tiene el botón)
+            if (svc.kind === 'switch' && state.privacy) {
+                const privacy = document.createElement('p');
+                privacy.className = 'admin-svc-note';
+                privacy.textContent = tt(state.privacy.published ? 'admin.finPrivacyOk' : 'admin.finPrivacyNo', { version: state.privacy.version });
+                if (!state.privacy.published) privacy.style.fontWeight = '600';
+                sw.appendChild(privacy);
+            }
             root.appendChild(sw);
 
             // --- los números: el tope/costo/mínimo (adelanto) o los topes (los demás) ---
@@ -182,6 +196,7 @@
         }
 
         function drawSettings() {
+            if (svc.kind === 'switch') return; // sin topes ni números: solo el interruptor y los totales
             const can = !!state.can[svc.canKey];
             let box;
             let inputs;
