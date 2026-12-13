@@ -20,12 +20,17 @@
             {
                 id: 'sg-client-config', labelKey: 'menu.saasSgClientConfig',
                 abbrKeys: ['menu.saasSgClientConfigAbbr1', 'menu.saasSgClientConfigAbbr2'],
-                screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-legal-texts', 'saas-wallet-support', 'saas-invest-offers', 'saas-advance', 'saas-invoices', 'saas-learn', 'saas-spaces', 'saas-training', 'saas-loans'],
+                screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-advance', 'saas-learn', 'saas-training'],
             },
             {
                 id: 'sg-followup', labelKey: 'menu.saasSgFollowup',
                 abbrKeys: ['menu.saasSgFollowupAbbr1', 'menu.saasSgFollowupAbbr2'],
                 screens: ['saas-support', 'saas-expansions'],
+            },
+            {
+                id: 'sg-general-services', labelKey: 'menu.saasSgGeneral',
+                abbrKeys: ['menu.saasSgGeneralAbbr1', 'menu.saasSgGeneralAbbr2'],
+                screens: ['saas-legal-texts', 'saas-invoices', 'saas-spaces', 'saas-invest-offers', 'saas-loans', 'saas-wallet-support'],
             },
         ],
         // Configuración SaaS (Daniel, 2026-12-07): dos subgrupos. Árbol Maestro SaaS va primero en «Accesos y equipo» mientras no haya un orden guardado (con uno guardado manda el orden del Árbol Maestro SaaS, como siempre).
