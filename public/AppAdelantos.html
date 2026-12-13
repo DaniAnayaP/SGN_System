@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title data-i18n="menu.cliAdelantos">Payroll advances</title>
+    <link rel="icon" href="icons/icon-512.png">
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-512.png">
+    <meta name="theme-color" content="#0b0d14">
+    <link rel="stylesheet" href="AppInicio.css">
+    <link rel="stylesheet" href="vendor/boxicons/css/boxicons.min.css">
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+            // Same reload-on-new-service-worker guard as every other App page (see AppCotizaciones.html).
+            let sgnSwRefreshing = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (sgnSwRefreshing) return;
+                sgnSwRefreshing = true;
+                window.location.reload();
+            });
+        }
+    </script>
+</head>
+<body>
+    <!-- Adelantos de quincena (App del negocio): la misma pantalla «Adelantos de quincena» de la Web (Mis clientes › Atención a clientes › Mi negocio), hecha para el celular de quien la atiende: los adelantos que pidieron
+         (aprobar, rechazar con motivo, marcar «Descuento aplicado»), la quincena que la empresa confirma de cada trabajador y la lista de trabajadores. Todo sirve sin internet (queda en la cola de AppOfflineSync.js y se manda solo
+         al volver la señal). Con el servicio cerrado por SGN solo se ve el aviso. Los accesos que faltan se ven con candado. Lo compartido con «Videos y guías» vive en AppBizCommon.js. -->
+    <div class="home-screen">
+        <div class="home-subscreen">
+            <div class="home-subscreen-header home-carga-header">
+                <div class="home-carga-header-top">
+                    <button type="button" class="home-subscreen-back" id="carga-back" data-i18n-aria="admin.back" aria-label="Back">
+                        <i class="bx bx-arrow-back" aria-hidden="true"></i>
+                    </button>
+                    <h2 data-i18n="menu.cliAdelantos" id="carga-title">Payroll advances</h2>
+                </div>
+                <div class="home-carga-progress-track" id="carga-progress-track" hidden>
+                    <div class="home-carga-progress-fill" id="carga-progress-fill"></div>
+                </div>
+                <p class="home-carga-progress-label" id="carga-progress-label" hidden></p>
+            </div>
+            <div class="home-subscreen-body" id="carga-body"></div>
+        </div>
+    </div>
+
+    <div class="home-toast-container" id="home-toast-container"></div>
+
+    <script src="AppConfig.js"></script>
+    <script src="HelpMode.js"></script>
+    <script src="ColorPalette.js"></script>
+    <script src="AppOfflineSync.js"></script>
+    <script src="AppBizCommon.js"></script>
+    <script src="AppAdelantos.js" defer></script>
+    <script src="HoverNames.js" defer></script>
+</body>
+</html>

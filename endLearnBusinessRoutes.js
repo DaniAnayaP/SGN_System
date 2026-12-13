@@ -12,6 +12,7 @@
 // ---------------------------------------------------------------------------
 const ec = require('./endCustomers');
 const el = require('./endLearn');
+const { makeBizActions, wantsEnglish } = require('./endBizActions');
 
 const DEPT = ec.DEPARTMENT_KEY;
 const AREA = 'mc-atencion';
@@ -33,11 +34,32 @@ const MESSAGES = {
     LEARN_TOO_MANY: 'Ya llegaste al máximo de videos.',
     LEARN_NOTHING: 'No hay nada que cambiar.',
     LEARN_RATE: 'Demasiadas acciones seguidas. Espera un momento.',
+    LEARN_ACTION_ID: 'La clave de esta acción no es válida.',
 };
-const fail = (res, code, status = 400, extra = {}) => res.status(status).json({ code, message: MESSAGES[code] || code, ...extra });
+// Los mismos mensajes en inglés: solo salen si quien llama (la App) manda lang=en; la Web no lo manda y todo sigue en español
+const MESSAGES_EN = {
+    EC_FORBIDDEN: 'You do not have permission for this in My customers.',
+    LEARN_OFF: 'The “Learn” service is not open yet.',
+    LEARN_TITLE: 'Write the video title (up to 80 letters).',
+    LEARN_DESC: 'The description can have up to 280 letters.',
+    LEARN_VIDEO_URL: 'Write the full video link: it must start with https:// and be on an Internet site (no IP, no user, no spaces).',
+    LEARN_GUIDE_URL: 'The guide link must start with https:// and be on an Internet site (no IP, no user, no spaces), or be left empty.',
+    LEARN_SORT: 'The order is a whole number from 0 to 9999.',
+    LEARN_HIDDEN: 'Choose whether the video is visible or hidden.',
+    LEARN_SERVICE: 'That service does not belong to your business.',
+    LEARN_NOT_FOUND: 'That video no longer exists.',
+    LEARN_TOO_MANY: 'You reached the maximum number of videos.',
+    LEARN_NOTHING: 'There is nothing to change.',
+    LEARN_RATE: 'Too many actions in a row. Wait a moment.',
+    LEARN_ACTION_ID: 'This action’s key is not valid.',
+};
+// Cómo se llama cada acción en el historial cuando ya no valió («Sin efecto»)
+const ACTION_ES = { 'learn-create': 'Agregar video', 'learn-update': 'Cambiar u ocultar video', 'learn-delete': 'Borrar video' };
+const fail = (res, code, status = 400, extra = {}) => res.status(status).json({ code, message: (wantsEnglish(res.req) && MESSAGES_EN[code]) || MESSAGES[code] || code, ...extra });
 
 module.exports = function registerEndLearnBusinessRoutes(app, deps) {
-    const { requireAuth, rateLimit, endLearn: learn, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById, logTableChange, getSystemColumnsForRecord, changedByLabel } = deps;
+    const { requireAuth, rateLimit, endLearn: learn, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById, logTableChange, getSystemColumnsForRecord, changedByLabel, endCustomers } = deps;
+    const acts = makeBizActions(endCustomers);
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { code: 'LEARN_RATE', message: MESSAGES.LEARN_RATE }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
 
@@ -63,8 +85,16 @@ module.exports = function registerEndLearnBusinessRoutes(app, deps) {
     const clientName = (clientId) => { const c = getClientById(clientId); return c ? c.company_name : ''; };
     // Las 13 columnas de Control Interno que lleva toda tabla (sin centro de costos)
     const ci = (req, createdAt) => getSystemColumnsForRecord({ companyName: clientName(req.user.clientId), ...SCREEN, centroCostos: '', createdAt });
+    // lo que la App hizo sin conexión lleva «(hecho sin conexión)» al final del valor nuevo; la Web no lo trae
     const logChange = (req, recordId, recordLabel, action, fieldKey, oldValue, newValue) => logTableChange({
-        clientId: req.user.clientId, tableKey: TABLE, recordId, recordLabel: recordLabel || '', action, fieldKey: fieldKey || '', oldValue, newValue, changedBy: changedByLabel(req),
+        clientId: req.user.clientId, tableKey: TABLE, recordId, recordLabel: recordLabel || '', action, fieldKey: fieldKey || '', oldValue, newValue: req.bizOfflineNote && typeof newValue === 'string' ? `${newValue}${req.bizOfflineNote}` : newValue, changedBy: changedByLabel(req),
+    });
+    // Reintento seguro de la App (ver endBizActions.js): true = ya se contestó (reintento o clave mala). Sin «actionId» (la Web) no hace nada.
+    const once = (req, res, ab, action, recordId) => acts.begin(req, res, {
+        action, recordId, actionIdCode: 'LEARN_ACTION_ID',
+        fail: (code, status, extra) => fail(res, code, status, extra),
+        replay: () => { noStore(res); res.json({ ...overview(req, ab), replayed: true }); },
+        noEffect: recordId ? (code) => logChange(req, recordId, '', 'update', 'main.cliNoEffect', '', `${ACTION_ES[action] || action} · ${MESSAGES[code] || code}`) : null,
     });
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const FIELD_KEYS = { title: 'main.colLearnTitle', description: 'main.colLearnDesc', videoUrl: 'main.colLearnVideoUrl', guideUrl: 'main.colLearnGuideUrl', serviceName: 'main.colLearnService', sort: 'main.colLearnOrder', hidden: 'main.colLearnState' };
@@ -92,6 +122,7 @@ module.exports = function registerEndLearnBusinessRoutes(app, deps) {
     app.post('/api/business/learn/videos', requireAuth, writeLimiter, (req, res) => {
         const ab = gate(req, res, 'canAdd');
         if (!ab) return;
+        if (once(req, res, ab, 'learn-create', 0)) return;
         const read = el.readVideo(req.body);
         if (read.code) return failFrom(res, read.code);
         const out = learn.createVideo(req.user.clientId, read.fields, changedByLabel(req));
@@ -103,6 +134,7 @@ module.exports = function registerEndLearnBusinessRoutes(app, deps) {
     app.put('/api/business/learn/videos/:id', requireAuth, writeLimiter, (req, res) => {
         const ab = gate(req, res, 'canEdit');
         if (!ab) return;
+        if (once(req, res, ab, 'learn-update', idOf(req.params.id))) return;
         const read = el.readVideo(req.body, { partial: true });
         if (read.code) return failFrom(res, read.code);
         if (!Object.keys(read.fields).length) return fail(res, 'LEARN_NOTHING');
@@ -119,6 +151,7 @@ module.exports = function registerEndLearnBusinessRoutes(app, deps) {
     app.delete('/api/business/learn/videos/:id', requireAuth, writeLimiter, (req, res) => {
         const ab = gate(req, res, 'canDelete');
         if (!ab) return;
+        if (once(req, res, ab, 'learn-delete', idOf(req.params.id))) return;
         const out = learn.deleteVideo(req.user.clientId, idOf(req.params.id));
         if (out.error) return failFrom(res, out.error);
         logChange(req, out.video.id, out.video.title, 'delete', FIELD_KEYS.title, out.video.title, '');

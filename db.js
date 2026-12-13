@@ -14032,6 +14032,8 @@ function deletePlan(id) {
 // language is active) as the screen itself does everywhere else.
 const WEB_SCREEN_CATALOG = [
     { key: 'ec-citas', labelKey: 'menu.cliAgendaCitas' }, // Mis clientes › Agenda de citas: la «Agenda» de la App del equipo (Atender la cita)
+    { key: 'ec-adv-quincenas', labelKey: 'menu.cliAdelantos' }, // Mis clientes › Mi negocio › Adelantos de quincena: su espejo en la App móvil (AppAdelantos.html); la hoja del árbol es la misma de la Web
+    { key: 'ec-learn-videos', labelKey: 'menu.cliLearn' }, // Mis clientes › Mi negocio › Videos y guías: su espejo en la App móvil (AppVideos.html); la hoja del árbol es la misma de la Web
     { key: 'pedido-manual', labelKey: 'menu.opCentroDistPedidoManual' },
     { key: 'incidentes', labelKey: 'menu.opCentroDistIncidentes' },
     { key: 'seguridad', labelKey: 'menu.opCentroDistSeguridad' },

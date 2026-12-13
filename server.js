@@ -4857,7 +4857,7 @@ require('./endOpportunitiesAdmin')(app, { requireAuth, requireAdmin, rateLimit, 
 require('./endAdvanceAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endAdvance: require('./db').endAdvance, endOpportunities: require('./db').endOpportunities });
 require('./endAdvanceBusinessRoutes')(app, {
     requireAuth, rateLimit, endAdvance: require('./db').endAdvance, endOpportunities: require('./db').endOpportunities, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
-    logTableChange, getSystemColumnsForRecord, changedByLabel,
+    logTableChange, getSystemColumnsForRecord, changedByLabel, endCustomers: require('./db').endCustomers, // endCustomers: las claves de reintento de la App (endBizActions.js)
 });
 // --- Facturas para personas (Daniel, 2026-12-12), pieza 1: la pantalla «Facturas para personas» del equipo de SGN (Servicio a Cliente): abrir o cerrar el servicio, los topes y un agregado anónimo por mes. Todo vive en endInvoicesAdmin.js.
 const invoicesAdmin = require('./endInvoicesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endInvoices: require('./db').endInvoices });
@@ -4871,7 +4871,7 @@ const learnAdmin = require('./endLearnAdmin')(app, { requireAuth, requireAdmin, 
 const spacesAdmin = require('./endSpacesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endSpaces: require('./db').endSpaces });
 require('./endLearnBusinessRoutes')(app, {
     requireAuth, rateLimit, endLearn: require('./db').endLearn, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
-    logTableChange, getSystemColumnsForRecord, changedByLabel,
+    logTableChange, getSystemColumnsForRecord, changedByLabel, endCustomers: require('./db').endCustomers, // endCustomers: las claves de reintento de la App (endBizActions.js)
 });
 
 // --- SaaS admin: clients + per-client module entitlements ("Contrataciones") -

@@ -13,6 +13,7 @@
 // ---------------------------------------------------------------------------
 const ec = require('./endCustomers');
 const ea = require('./endAdvance');
+const { makeBizActions, wantsEnglish } = require('./endBizActions');
 
 const DEPT = ec.DEPARTMENT_KEY;
 const AREA = 'mc-atencion';
@@ -38,13 +39,40 @@ const MESSAGES = {
     ADV_ACTIVE: 'Elige si el trabajador queda activo o inactivo.',
     ADV_ACTION: 'Esa acción no existe.',
     ADV_RATE: 'Demasiadas acciones seguidas. Espera un momento.',
+    ADV_ACTION_ID: 'La clave de esta acción no es válida.',
 };
-const fail = (res, code, status = 400, extra = {}) => res.status(status).json({ code, message: MESSAGES[code] || code, ...extra });
+// Los mismos mensajes en inglés: solo salen si quien llama (la App) manda lang=en; la Web no lo manda y todo sigue en español
+const MESSAGES_EN = {
+    EC_FORBIDDEN: 'You do not have permission for this in My customers.',
+    ADV_OFF: 'The “Payroll advance” service is not open yet.',
+    ADV_PERIOD: 'Enter the pay date (day, month and year).',
+    ADV_PERIOD_RANGE: 'The pay date cannot be of a pay period that already passed nor more than 45 days away.',
+    ADV_NET: 'The net pay goes in whole pesos, greater than zero.',
+    ADV_NOT_FOUND: 'That no longer exists.',
+    ADV_NOT_LINKED: 'That person no longer has their account linked to your business.',
+    ADV_EXISTS: 'That person is already on the list of workers.',
+    ADV_TOO_MANY: 'You have reached the maximum.',
+    ADV_WORKER_INACTIVE: 'That worker is deactivated: reactivate them first.',
+    ADV_IN_USE: 'That pay already has an advance: it cannot be changed or removed.',
+    ADV_STATE: 'That advance is no longer in a state that allows that action.',
+    ADV_REASON: 'Write the reason for the rejection (up to 140 letters).',
+    ADV_ACTIVE: 'Choose whether the worker stays active or inactive.',
+    ADV_ACTION: 'That action does not exist.',
+    ADV_RATE: 'Too many actions in a row. Wait a moment.',
+    ADV_ACTION_ID: 'This action’s key is not valid.',
+};
+// Cómo se llama cada acción en el historial cuando ya no valió («Sin efecto»)
+const ACTION_ES = {
+    'adv-approve': 'Aprobar', 'adv-reject': 'Rechazar', 'adv-deduct': 'Marcar descuento aplicado', 'adv-worker-active': 'Activar o desactivar trabajador',
+    'adv-confirm': 'Confirmar la quincena', 'adv-confirm-remove': 'Quitar la quincena', 'adv-worker-add': 'Agregar trabajador',
+};
+const fail = (res, code, status = 400, extra = {}) => res.status(status).json({ code, message: (wantsEnglish(res.req) && MESSAGES_EN[code]) || MESSAGES[code] || code, ...extra });
 
 module.exports = function registerEndAdvanceBusinessRoutes(app, deps) {
     const {
-        requireAuth, rateLimit, endAdvance: adv, endOpportunities: opp, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById, logTableChange, getSystemColumnsForRecord, changedByLabel,
+        requireAuth, rateLimit, endAdvance: adv, endOpportunities: opp, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById, logTableChange, getSystemColumnsForRecord, changedByLabel, endCustomers,
     } = deps;
+    const acts = makeBizActions(endCustomers);
     const writeLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 200, standardHeaders: true, legacyHeaders: false, message: { code: 'ADV_RATE', message: MESSAGES.ADV_RATE }, keyGenerator: (req) => `u${req.user && req.user.sub}` });
     const idOf = (raw) => (/^\d{1,12}$/.test(String(raw)) ? Number(raw) : 0);
     const serviceOpen = () => adv.isEnabled() && opp.isEnabled();
@@ -75,8 +103,16 @@ module.exports = function registerEndAdvanceBusinessRoutes(app, deps) {
     const clientName = (clientId) => { const c = getClientById(clientId); return c ? c.company_name : ''; };
     // Las 13 columnas de Control Interno que lleva toda tabla (sin centro de costos)
     const ci = (req, createdAt) => getSystemColumnsForRecord({ companyName: clientName(req.user.clientId), ...SCREEN, centroCostos: '', createdAt });
+    // lo que la App hizo sin conexión lleva «(hecho sin conexión)» al final del valor nuevo; la Web no lo trae
     const logChange = (req, tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue) => logTableChange({
-        clientId: req.user.clientId, tableKey, recordId, recordLabel: recordLabel || '', action, fieldKey: fieldKey || '', oldValue, newValue, changedBy: changedByLabel(req),
+        clientId: req.user.clientId, tableKey, recordId, recordLabel: recordLabel || '', action, fieldKey: fieldKey || '', oldValue, newValue: req.bizOfflineNote && typeof newValue === 'string' ? `${newValue}${req.bizOfflineNote}` : newValue, changedBy: changedByLabel(req),
+    });
+    // Reintento seguro de la App (ver endBizActions.js): true = ya se contestó (reintento o clave mala). Sin «actionId» (la Web) no hace nada.
+    const once = (req, res, ab, action, tableKey, recordId, label) => acts.begin(req, res, {
+        action, recordId, actionIdCode: 'ADV_ACTION_ID',
+        fail: (code, status, extra) => fail(res, code, status, extra),
+        replay: () => { noStore(res); res.json({ ...overview(req, ab), replayed: true }); },
+        noEffect: recordId ? (code) => logChange(req, tableKey, recordId, label, 'update', 'main.cliNoEffect', '', `${ACTION_ES[action] || action} · ${MESSAGES[code] || code}`) : null,
     });
     const money = (n) => `$${Number(n).toLocaleString('en-US')}`;
     const noStore = (res) => res.set('Cache-Control', 'no-store');
@@ -123,6 +159,7 @@ module.exports = function registerEndAdvanceBusinessRoutes(app, deps) {
     app.post('/api/business/adv/workers', requireAuth, writeLimiter, (req, res) => {
         const ab = gate(req, res, 'canAddWorker');
         if (!ab) return;
+        if (once(req, res, ab, 'adv-worker-add', TABLE_Q, 0, '')) return;
         const customerId = idOf((req.body || {}).customerId);
         if (!customerId) return failFrom(res, 'NOT_FOUND');
         const made = adv.addWorker(req.user.clientId, customerId, changedByLabel(req));
@@ -134,6 +171,7 @@ module.exports = function registerEndAdvanceBusinessRoutes(app, deps) {
     app.put('/api/business/adv/workers/:id', requireAuth, writeLimiter, (req, res) => {
         const ab = gate(req, res, 'canAddWorker');
         if (!ab) return;
+        if (once(req, res, ab, 'adv-worker-active', TABLE_Q, idOf(req.params.id) ? `w${idOf(req.params.id)}` : 0, '')) return;
         const active = (req.body || {}).active;
         if (typeof active !== 'boolean') return fail(res, 'ADV_ACTIVE');
         const out = adv.setWorkerActive(req.user.clientId, idOf(req.params.id), active, changedByLabel(req));
@@ -149,6 +187,7 @@ module.exports = function registerEndAdvanceBusinessRoutes(app, deps) {
         if (!ab) return;
         const body = req.body && typeof req.body === 'object' ? req.body : {};
         const workerId = idOf(body.workerId);
+        if (once(req, res, ab, 'adv-confirm', TABLE_Q, workerId ? `w${workerId}` : 0, '')) return;
         if (!workerId) return failFrom(res, 'NOT_FOUND');
         const read = ea.readConfirmation(body);
         if (read.code) return fail(res, read.code === 'PERIOD' ? 'ADV_PERIOD' : read.code === 'PERIOD_RANGE' ? 'ADV_PERIOD_RANGE' : 'ADV_NET');
@@ -163,6 +202,7 @@ module.exports = function registerEndAdvanceBusinessRoutes(app, deps) {
     app.delete('/api/business/adv/confirmations/:id', requireAuth, writeLimiter, (req, res) => {
         const ab = gate(req, res, 'canConfirm');
         if (!ab) return;
+        if (once(req, res, ab, 'adv-confirm-remove', TABLE_Q, idOf(req.params.id), '')) return;
         const out = adv.removeConfirmation(req.user.clientId, idOf(req.params.id), changedByLabel(req));
         if (out.error) return failFrom(res, out.error);
         logChange(req, TABLE_Q, out.confirmation.id, `${out.worker ? out.worker.name : ''} · ${out.confirmation.payDate}`, 'delete', 'main.colAdvNet', money(out.confirmation.netPesos), '');
@@ -177,6 +217,7 @@ module.exports = function registerEndAdvanceBusinessRoutes(app, deps) {
         if (!ea.BUSINESS_ACTIONS.includes(action)) return fail(res, 'ADV_ACTION');
         const ab = gate(req, res, ACTION_BUTTON[action]);
         if (!ab) return;
+        if (once(req, res, ab, `adv-${action}`, TABLE_R, idOf(req.params.id), `#${idOf(req.params.id)}`)) return;
         let reason = '';
         if (action === 'reject') {
             const r = ea.readShortText((req.body || {}).reason, ea.REASON_MAX, { required: true });
