@@ -236,6 +236,17 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Aprender en Mi cartera (Mi cartera de servicios, pieza 3, 2026-12-12): SGN abre o cierra «Aprender» para todas las personas (apagado por omisión) y fija el tope de videos por negocio. Los videos los publica cada NEGOCIO (solo enlaces);
+                // la pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve qué negocio, qué persona ni qué video. Admin-Aprender.html + server.js/endLearnAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor
+                // lee los botones por su posición (LEAVES de endLearnAdmin.js: tabla::a0 abrir o cerrar Aprender, a1 cambiar el tope). Lo nuevo va al final.
+                itemId: 'saas-learn', labelKey: 'menu.saasLearn', href: 'Admin-Aprender.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Negocios que publicaron', 'Videos publicados', 'Personas que vieron', 'Vistas'],
+                        ['Abrir o cerrar Aprender', 'Cambiar el tope de videos por negocio']),
+                ],
+            },
+            {
                 // Préstamos con aliados (Servicio a Cliente; Oportunidades de Mi cartera, pieza 3, Daniel, 2026-12-12): SGN abre o cierra el servicio (apagado por omisión; solo funciona con «Oportunidades para clientes» abierto), fija los 5 niveles,
                 // la cuota máxima y los meses mínimos de ejemplo, da de alta a los prestamistas ALIADOS y ANOTA lo que el aliado le dice (revisar, aprobar o rechazar, depósito, pagos y atrasos). SGN no presta ni mueve dinero. Admin-PrestamosAliados.html +
                 // server.js/endLoanAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endLoanAdmin.js: controles::a0 abrir o cerrar, a1 niveles/cuota/meses; aliados::a0 crear, a1 editar,

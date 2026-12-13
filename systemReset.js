@@ -143,6 +143,9 @@ const TABLES = {
     ec_loan_payments: { action: WIPE, group: 'captures' },
     ec_loan_events: { action: WIPE, group: 'captures' },
     ec_loan_allies: { action: KEEP, group: 'saasTeam' }, // los prestamistas aliados que SGN da de alta: valen para todos y no son de ninguna compañía
+    // Mi cartera · Aprender (2026-12-12, pieza 3): los videos y guías (solo enlaces) de cada negocio y el «ya lo vi» de cada persona son datos de los clientes y de las personas: se van con ellos. El interruptor global y el tope viven en system_state (KEEP).
+    ec_learn_videos: { action: WIPE, group: 'captures' },
+    ec_learn_seen: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     training_session_attendees: { action: WIPE, group: 'captures' },
     implementations: { action: WIPE, group: 'captures' }, // TI › Implementación Inicial (la lleva el implementador de SaaS)

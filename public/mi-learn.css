@@ -1,0 +1,27 @@
+/* Mi cartera de servicios · Aprender, pieza 3: estilos de la pestaña «Aprender» de /mi. Usa las mismas variables de mi-app.css (claro y oscuro). Sin letras ni imágenes de otros sitios. */
+.mi-learn h1 { overflow-wrap: anywhere; }
+.mi-learn-video { display: grid; gap: .4rem; width: 100%; text-align: left; padding: .9rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); color: var(--mi-text); box-shadow: var(--mi-shadow); }
+.mi-learn-video b { font-size: 1.02rem; line-height: 1.25; overflow-wrap: anywhere; }
+.mi-learn-video.seen { opacity: .82; }
+.mi-learn-video:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-learn-by { font-size: .78rem; font-weight: 700; color: var(--mi-muted); overflow-wrap: anywhere; }
+.mi-learn-desc { font-size: .88rem; color: var(--mi-muted); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mi-learn-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.mi-learn-chip { font-size: .72rem; font-weight: 800; padding: .2rem .55rem; border-radius: 999px; border: 1px solid currentColor; color: var(--mi-muted); background: transparent; }
+.mi-learn-chip.new { color: var(--mi-blue); }
+.mi-learn-chip.ok { color: var(--mi-ok); }
+.mi-learn-progress { margin: 0 0 .5rem; }
+.mi-learn-bar { height: .6rem; border-radius: 999px; background: var(--mi-soft); overflow: hidden; }
+.mi-learn-bar span { display: block; height: 100%; border-radius: 999px; background: var(--mi-primary); }
+.mi-learn-legal { margin: 0; font-size: .78rem; color: var(--mi-muted); overflow-wrap: anywhere; }
+.mi-learn-text { margin: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: .95rem; }
+.mi-learn-seen { margin: 0; font-size: .88rem; color: var(--mi-ok); font-weight: 700; }
+.mi-learn .mi-card a.mi-btn { text-decoration: none; display: flex; align-items: center; justify-content: center; text-align: center; }
+.mi-learn .mi-field select { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }
+.mi-learn .mi-field select:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-learn-home { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+.mi-learn-home p { min-width: 0; overflow-wrap: anywhere; font-size: .92rem; }
+/* La barra de abajo con CINCO pestañas (Inicio, Servicios, Aprender, Oportunidades, Yo): que ninguna etiqueta se salga en pantallas angostas */
+.mi-nav-in.five .mi-tab { min-width: 0; padding-left: .05rem; padding-right: .05rem; font-size: .64rem; }
+.mi-nav-in.five .mi-tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 340px) { .mi-nav-in.five .mi-tab { font-size: .6rem; } }

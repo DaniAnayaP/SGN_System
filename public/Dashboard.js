@@ -962,7 +962,7 @@ const SAAS_SCREEN_GRANT_PATHS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-prestamos-aliados-saas': 'saas-loans',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-aprender-saas': 'saas-learn', 'admin-prestamos-aliados-saas': 'saas-loans',
     'admin-apps-clientes-saas': 'saas-client-logins',
     'admin-limits-audit': 'saas-limits-audit',
     'admin-system-reset': 'saas-system-reset',
@@ -1003,7 +1003,7 @@ const SAAS_TABLE_ICON_SCREENS = {
     'business-sectors': { screenItemId: 'saas-business-sectors', apartadoId: 'tabla' },
     'soporte-saas': { screenItemId: 'saas-support', apartadoId: 'tabla' },
     'expansiones-saas': { screenItemId: 'saas-expansions', apartadoId: 'tabla' },
-    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
+    'capacitacion-saas': { screenItemId: 'saas-training', apartadoId: 'tabla' }, 'textos-legales': { screenItemId: 'saas-legal-texts', apartadoId: 'tabla' }, 'soporte-mi-cartera': { screenItemId: 'saas-wallet-support', apartadoId: 'tabla' }, 'ofertas-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'tabla' }, 'intereses-inversion': { screenItemId: 'saas-invest-offers', apartadoId: 'intereses' }, 'facturas-personas': { screenItemId: 'saas-invoices', apartadoId: 'tabla' }, 'aprender-mi-cartera': { screenItemId: 'saas-learn', apartadoId: 'tabla' }, 'prestamos-aliados': { screenItemId: 'saas-loans', apartadoId: 'aliados' }, 'prestamos-solicitudes': { screenItemId: 'saas-loans', apartadoId: 'solicitudes' }, 'prestamos-prestamos': { screenItemId: 'saas-loans', apartadoId: 'prestamos' }, 'prestamos-pagos': { screenItemId: 'saas-loans', apartadoId: 'pagos' },
     'implementaciones-saas': { screenItemId: 'saas-implementations', apartadoId: 'tabla' },
     'apps-clientes-saas': { screenItemId: 'saas-client-logins', apartadoId: 'tabla' },
     'admin-nuestros-respaldos': { screenItemId: 'saas-backups', apartadoId: 'tabla' },
@@ -1064,7 +1064,7 @@ const CUSTOMER_SERVICE_SAAS_ORDER_IDS = {
     'admin-expansiones-saas': 'saas-expansions',
     'admin-capacitacion-saas': 'saas-training',
     'admin-implementaciones-saas': 'saas-implementations',
-    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-prestamos-aliados-saas': 'saas-loans',
+    'admin-reglas-cambio-saas': 'saas-change-rules', 'admin-textos-legales-saas': 'saas-legal-texts', 'admin-soporte-mi-cartera-saas': 'saas-wallet-support', 'admin-ofertas-inversion-saas': 'saas-invest-offers', 'admin-adelanto-quincena-saas': 'saas-advance', 'admin-facturas-saas': 'saas-invoices', 'admin-aprender-saas': 'saas-learn', 'admin-prestamos-aliados-saas': 'saas-loans',
     'admin-apps-clientes-saas': 'saas-client-logins',
 };
 const SAAS_CONFIG_SAAS_ORDER_IDS = {
@@ -1125,7 +1125,7 @@ const SAAS_SIDEBAR_SUBGROUPS = {
         {
             id: 'sg-client-config', labelKey: 'menu.saasSgClientConfig',
             abbrKeys: ['menu.saasSgClientConfigAbbr1', 'menu.saasSgClientConfigAbbr2'],
-            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-legal-texts', 'saas-wallet-support', 'saas-invest-offers', 'saas-advance', 'saas-invoices', 'saas-training', 'saas-loans'],
+            screens: ['saas-clients', 'saas-client-logins', 'saas-implementations', 'saas-change-rules', 'saas-legal-texts', 'saas-wallet-support', 'saas-invest-offers', 'saas-advance', 'saas-invoices', 'saas-learn', 'saas-training', 'saas-loans'],
         },
         {
             id: 'sg-followup', labelKey: 'menu.saasSgFollowup',
@@ -1296,6 +1296,7 @@ function buildSidebarData(data, role, activePage) {
         { id: 'admin-ofertas-inversion-saas', labelKey: 'menu.saasInvestOffers', href: 'Admin-OfertasInversion.html', icon: 'bx-trending-up', saasItemId: 'saas-invest-offers', abbrKeys: ['menu.saasInvestOffersAbbr1', 'menu.saasInvestOffersAbbr2'] }, // Ofertas de inversión (Oportunidades · Invertir, 2026-12-12): las ofertas que SGN publica en Mi cartera y los intereses de las personas
         { id: 'admin-adelanto-quincena-saas', labelKey: 'menu.saasAdvance', href: 'Admin-AdelantoQuincena.html', icon: 'bx-money', saasItemId: 'saas-advance', abbrKeys: ['menu.saasAdvanceAbbr1', 'menu.saasAdvanceAbbr2'] }, // Adelanto de quincena (Oportunidades, pieza 2, 2026-12-12): el interruptor y los ajustes del servicio
         { id: 'admin-facturas-saas', labelKey: 'menu.saasInvoices', href: 'Admin-Facturas.html', icon: 'bx-receipt', saasItemId: 'saas-invoices', abbrKeys: ['menu.saasInvoicesAbbr1', 'menu.saasInvoicesAbbr2'] }, // Facturas para personas (Mi cartera, 2026-12-12): el interruptor global y los topes del servicio de Facturas; solo se ven totales por mes, nunca datos de las personas
+        { id: 'admin-aprender-saas', labelKey: 'menu.saasLearn', href: 'Admin-Aprender.html', icon: 'bx-play-circle', saasItemId: 'saas-learn', abbrKeys: ['menu.saasLearnAbbr1', 'menu.saasLearnAbbr2'] }, // Aprender en Mi cartera (pieza 3, 2026-12-12): el interruptor global y el tope de videos por negocio; solo se ven totales por mes, nunca qué negocio ni qué persona
         { id: 'admin-prestamos-aliados-saas', labelKey: 'menu.saasLoans', href: 'Admin-PrestamosAliados.html', icon: 'bx-handshake', saasItemId: 'saas-loans', abbrKeys: ['menu.saasLoansAbbr1', 'menu.saasLoansAbbr2'] }, // Préstamos con aliados (Oportunidades, pieza 3, 2026-12-12): el interruptor, las reglas, los aliados y lo que el aliado le dice a SGN
     ].filter((item) => !item.saasItemId || hasSaasScreenGrant(item.saasItemId));
     // Menú por grupos: las pantallas de Servicio a Cliente salen repartidas en subgrupos (SAAS_SIDEBAR_SUBGROUPS); los permisos siguen siendo por pantalla.
@@ -20566,6 +20567,8 @@ const TABLE_GRANT_PATHS = {
     // Oportunidades · Adelanto de quincena (Daniel, 2026-12-12): «Adelantos de quincena» y sus dos tablas; mismos prefijos que db.js
     'ec-adv-quincenas': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
     'ec-adv-pedidos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
+    // Mi cartera · Aprender (Daniel, 2026-12-12, pieza 3): «Videos y guías» (hoja propia); mismo prefijo que db.js
+    'ec-learn-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
     // Equipo de Trabajo › Registro (la tabla estándar de esa vista); mismo prefijo que db.js
     'equipo-registro': { sectionId: 'main', itemId: 'equipo-trabajo', submenuPrefix: 'et-registro/et-registro-tabla' },
     'centros-costo': { sectionId: 'main', itemId: 'btn-configuracion', submenuPrefix: 'btn-admin-negocio/ab-contracted-service/ab-our-cost-centers' },
@@ -20741,6 +20744,7 @@ const SCREEN_GRANT_PATHS = {
     'cat-clientes-negocio-servicios': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-servicios' },
     'cat-clientes-negocio-qr': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-qr' },
     'cat-clientes-negocio-adelantos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-adelantos' },
+    'cat-clientes-negocio-videos': { sectionId: 'my-customers', itemId: 'mc-atencion', submenuPrefix: 'cat-clientes-negocio/cat-clientes-negocio-videos' },
     'cat-gestion-pv-transacciones': { sectionId: 'supply-chain', itemId: 'sc-area-point-of-sale', submenuPrefix: 'cat-gestion/cat-gestion-pv-transacciones' },
     'cat-reportes-ti-kpi-soporte': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-reportes/cat-reportes-ti-kpi-soporte' },
     'cat-catalogos-ti-soporte-ayuda': { sectionId: 'information-technology', itemId: 'it-area-operations', submenuPrefix: 'cat-catalogos/cat-catalogos-ti-soporte-ayuda' },

@@ -1,0 +1,7 @@
+/* Mis clientes › Videos y guías (Aprender de Mi cartera, pieza 3): solo lo que Admin.css todavía no trae para esta pantalla. */
+.learn-legal { max-width: 52rem; margin: 0 0 0.4rem; }
+.cli-panel textarea { width: 100%; min-height: 4.5rem; padding: 0.4rem 0.55rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; resize: vertical; }
+.cli-panel select { width: 100%; min-height: 2.3rem; }
+.admin-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.data-table-new-record-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+[data-table-id="ec-learn-videos"] td[data-col="colLearnVideoUrl"] a, [data-table-id="ec-learn-videos"] td[data-col="colLearnGuideUrl"] a { overflow-wrap: anywhere; }

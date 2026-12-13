@@ -146,6 +146,7 @@ function endSession(message, opts) {
     if (opp) opp.reset();
     if (adv) adv.reset();
     if (ln) ln.reset();
+    if (lrn) lrn.reset(); // lo que Aprender tenía en pantalla se olvida
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 };
@@ -180,6 +181,10 @@ function sectionTabs(current) {
     return adv && adv.visible() ? adv.tabs(current) : '';
 }
 
+// Aprender (pieza 3): su propia pestaña con los videos y guías de los negocios de la persona; mi-learn.js tampoco hace nada por su cuenta. goTab lo usa la tarjeta de Inicio.
+const lrn = typeof window.MiLearn === 'function'
+    ? window.MiLearn({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), goTab: (tab) => { S.tab = tab; S.view = ''; render(); if (lrn) lrn.enter(); window.scrollTo(0, 0); } })
+    : null;
 // Facturas para personas (pieza 1): mi-inv.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio.
 const inv = typeof window.MiInv === 'function'
     ? window.MiInv({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
@@ -209,6 +214,7 @@ const ICONS = {
     me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>',
 };
 if (opp) ICONS.opp = opp.icon;
+if (lrn) ICONS.learn = lrn.icon;
 const firstWord = (text) => String(text || '').trim().split(/\s+/)[0] || '';
 const initialOf = () => (Array.from(person() ? (person().nickname || person().name) : '?')[0] || '?').toUpperCase();
 const greetingText = () => { const p = person(); return T(`greet${p.greeting === 'f' ? 'F' : p.greeting === 'm' ? 'M' : 'N'}`, { name: p.nickname || firstWord(p.name) }); };
@@ -278,7 +284,7 @@ function homeView() {
     const services = !all.length && !finTile ? `<p class="mi-empty">${esc(T('emptyServices'))}</p><button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('addFirst'))}</button>`
         : !links.length && !finTile ? `<p class="mi-empty">${esc(T('allHidden'))}</p>` : `<div class="mi-list">${finTile}${links.map((l) => svcTile(l, false)).join('')}</div>`;
     return `<main class="mi-main"><section class="mi-hello">${avatar(true)}<h1 data-bind="greeting">${esc(greetingText())}</h1></section>
-        ${p.showNext ? nextCard() : ''}
+        ${p.showNext ? nextCard() : ''}${lrn && lrn.visible() ? lrn.homeCard() : ''}
         <section class="mi-card"><div class="mi-card-title"><h2>${esc(T('myServices'))}</h2>${all.length ? `<button type="button" class="mi-btn small ghost" data-act="tab" data-tab="services">${esc(T('manage'))}</button>` : ''}</div>${services}</section></main>`;
 }
 function dirListHtml() {
@@ -364,7 +370,7 @@ function modalView() {
     if (inv && /^inv-/.test(m.type)) return inv.modal(m);
     return '';
 }
-const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && (!S.view || S.view === 'fin' || S.view === 'inv') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${opp && opp.visible() ? tab('opp', T('navOpp')) : ''}${tab('me', T('navMe'))}</div></nav>`; };
+const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && (!S.view || S.view === 'fin' || S.view === 'inv') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; const showLearn = !!(lrn && lrn.visible()); const showOpp = !!(opp && opp.visible()); return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in${showLearn && showOpp ? ' five' : ''}">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${showLearn ? tab('learn', T('navLearn')) : ''}${showOpp ? tab('opp', T('navOpp')) : ''}${tab('me', T('navMe'))}</div></nav>`; };
 
 function render() {
     applyLook();
@@ -378,9 +384,10 @@ function render() {
     if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${wizardView()}</div>${modalView()}`; }
     else {
         if (S.tab === 'opp' && !(opp && opp.visible())) S.tab = 'home'; // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
+        if (S.tab === 'learn' && !(lrn && lrn.visible())) S.tab = 'home'; // Aprender se apagó o la persona ya no tiene un negocio ligado: se vuelve a Inicio sin mostrar nada
         if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'inv' ? inv.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        const main = S.view === 'inv' ? inv.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${topBar()}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
@@ -578,10 +585,11 @@ root.addEventListener('click', async (event) => {
     if (adv && /^adv-/.test(act)) { if (ln && act === 'adv-section') ln.reset(); await adv.click(act, el); return; }
     if (ln && /^ln-/.test(act)) { if (act === 'ln-section' && adv) adv.reset(); await ln.click(act, el); return; }
     if (inv && /^inv-/.test(act)) { await inv.click(act, el); return; }
+    if (lrn && /^learn-/.test(act)) { await lrn.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
-        case 'tab': if (adv && el.dataset.tab === 'opp') adv.reset(); if (ln && el.dataset.tab === 'opp') ln.reset(); S.tab = el.dataset.tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render(); if (S.tab === 'opp' && opp) opp.enter(); if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); }); break;
+        case 'tab': if (adv && el.dataset.tab === 'opp') adv.reset(); if (ln && el.dataset.tab === 'opp') ln.reset(); S.tab = el.dataset.tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render(); if (S.tab === 'opp' && opp) opp.enter(); if (S.tab === 'learn' && lrn) lrn.enter(); if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); }); break;
         case 'personalize': S.view = 'personalize'; render(); window.scrollTo(0, 0); break;
         case 'personalize-back': S.view = ''; S.tab = 'me'; render(); break;
         case 'pick-greeting': saveProfile({ greeting: v }); break;
@@ -650,6 +658,7 @@ root.addEventListener('change', (event) => {
     if (adv && adv.change(event)) return;
     if (ln && ln.change(event)) return;
     if (inv && inv.change(event)) return;
+    if (lrn && lrn.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }
     if (!field) return;
