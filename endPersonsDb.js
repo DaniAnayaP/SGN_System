@@ -90,7 +90,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
     const mapPerson = (r) => (r ? {
         id: r.id, phone: r.phone, pinHash: r.pin_hash, mustChangePin: !!r.must_change_pin, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
-        appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.ACCENTS.includes(r.accent) ? r.accent : ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.SIZES.includes(r.text_size) ? r.text_size : 'normal',
+        appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.normAccent(r.accent) || ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.sizePct(r.text_size) || ep.SIZE_DEFAULT,
         showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business,
         onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at,
     } : null);

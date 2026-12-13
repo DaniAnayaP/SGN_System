@@ -11,10 +11,11 @@
     --mi-ok: #6fd49b; --mi-warn: #ffc169; --mi-bad: #ff8f80; --mi-blue: #8dbcf2;
     --mi-shadow: none; color-scheme: dark;
 }
-:root[data-size="large"] { font-size: 19px; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; min-height: 100%; background: var(--mi-bg); color: var(--mi-text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 16px; line-height: 1.4; }
-html[data-size="large"], html[data-size="large"] body { font-size: 19px; }
+html, body { margin: 0; min-height: 100%; background: var(--mi-bg); color: var(--mi-text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; line-height: 1.4; }
+/* Tamaño del texto a gusto (Daniel 2026-12-13): mi-app.js pone --mi-ts (0.8 a 1.4; Normal = 1) y todo lo que está en rem crece o se achica junto */
+html { font-size: calc(16px * var(--mi-ts, 1)); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { font-size: 1rem; }
 /* En el celular la página NO «rebota» al jalarla en los extremos: así la barra de arriba (con el nombre) se queda pegada y no se baja con el dedo (Daniel, 2026-12-13, iPhone). */
 html, body { overscroll-behavior-y: none; }
 body { min-height: 100vh; min-height: 100dvh; }
@@ -65,7 +66,7 @@ h1 { font-size: 1.35rem; } h2 { font-size: 1.05rem; } h3 { font-size: .95rem; }
 /* servicios */
 .mi-svc { display: flex; align-items: center; gap: .8rem; padding: .75rem .9rem; border: 1px solid var(--mi-line); border-radius: var(--mi-radius); background: var(--mi-card); }
 .mi-svc.off { opacity: .75; }
-.mi-svc-logo { width: 2.8rem; height: 2.8rem; border-radius: 12px; background: var(--svc, var(--mi-primary)); color: var(--svc-ink, #fff); display: grid; place-items: center; font-weight: 800; flex: 0 0 auto; overflow: hidden; }
+.mi-svc-logo { width: 2.8rem; height: 2.8rem; border-radius: 12px; background: var(--svc, var(--mi-primary)); color: var(--svc-ink, var(--mi-ink)); display: grid; place-items: center; font-weight: 800; flex: 0 0 auto; overflow: hidden; }
 .mi-svc-logo img { width: 100%; height: 100%; object-fit: contain; background: #fff; display: block; }
 .mi-svc-body { flex: 1 1 auto; min-width: 0; display: grid; }
 .mi-svc-body strong { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
@@ -104,7 +105,7 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-nav-in { display: flex; width: 100%; max-width: 32rem; }
 .mi-tab { flex: 1; display: grid; justify-items: center; gap: .1rem; padding: .55rem .3rem; border: 0; background: transparent; color: var(--mi-muted); font-size: .72rem; font-weight: 700; min-height: 3.5rem; }
 .mi-tab svg { width: 1.45rem; height: 1.45rem; }
-.mi-tab[aria-current="page"] { color: var(--mi-primary); }
+.mi-tab[aria-current="page"] { color: var(--mi-primary-text, var(--mi-primary)); }
 :root[data-theme="dark"] .mi-tab[aria-current="page"] { color: var(--mi-text); }
 .mi-tab[aria-current="page"] svg { stroke-width: 2.4; }
 
@@ -128,7 +129,7 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-field input.fin-big { font-size: 1.7rem; font-weight: 800; min-height: 3.6rem; }
 .mi-svc-logo.fin-logo svg { width: 1.7rem; height: 1.7rem; }
 .fin-tile .mi-svc-body small { overflow-wrap: anywhere; }
-.fin-link { color: var(--mi-primary); font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
+.fin-link { color: var(--mi-primary-text, var(--mi-primary)); font-weight: 700; font-size: .9rem; overflow-wrap: anywhere; }
 :root[data-theme="dark"] .fin-link { color: var(--mi-text); text-decoration: underline; }
 .fin-pill { font-size: .75rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; background: var(--mi-soft); color: var(--mi-muted); max-width: 60%; text-align: right; overflow-wrap: anywhere; }
 .fin-tabs { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--mi-soft); }

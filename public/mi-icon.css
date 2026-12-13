@@ -1,7 +1,7 @@
 /* Mi cartera de servicios · tarjeta «Ícono en tu pantalla de inicio» (Daniel, 2026-12-12). Solo lo propio de esta tarjeta; colores, botones y campos son los de mi-app.css. */
-.mi-ico-prevrow { display: flex; align-items: flex-start; justify-content: center; gap: 1rem; }
-.mi-ico-fig { margin: 0; display: grid; justify-items: center; gap: .4rem; width: 7.2rem; text-align: center; font-size: .78rem; color: var(--mi-muted); }
-.mi-ico-prev { width: 6rem; height: 6rem; border-radius: 22%; display: block; background: var(--mi-soft); box-shadow: 0 2px 8px rgba(20, 30, 45, .22); object-fit: cover; }
+.mi-ico-prevrow { display: flex; align-items: flex-start; justify-content: center; gap: .4rem; flex-wrap: wrap; }
+.mi-ico-fig { margin: 0; display: grid; justify-items: center; gap: .4rem; width: 7.2rem; max-width: 29vw; text-align: center; font-size: .78rem; color: var(--mi-muted); }
+.mi-ico-prev { width: 6rem; max-width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 22%; display: block; background: var(--mi-soft); box-shadow: 0 2px 8px rgba(20, 30, 45, .22); object-fit: cover; }
 .mi-ico-prev.today { filter: none; }
 .mi-ico-fig figcaption { display: grid; gap: .1rem; width: 100%; }
 .mi-ico-name { color: var(--mi-text); font-weight: 600; font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }

@@ -11,8 +11,20 @@ const ec = require('./endCustomers');
 // Los 6 colores permitidos para el acento (el servidor solo guarda el identificador; los tonos están en la página)
 const ACCENTS = ['teal', 'blue', 'violet', 'rose', 'amber', 'green'];
 const DEFAULT_ACCENT = 'teal';
+// Daniel 2026-12-13: además de los 6 colores de siempre (su identificador), la persona puede guardar CUALQUIER color exacto «#RRGGBB» (como «Más colores» de las tablas)
+const HEX_COLOR = /^#[0-9A-Fa-f]{6}$/;
+const normAccent = (v) => (ACCENTS.includes(v) ? v : (typeof v === 'string' && HEX_COLOR.test(v) ? v.toUpperCase() : null));
 const THEMES = ['auto', 'light', 'dark'];
-const SIZES = ['normal', 'large'];
+const SIZES = ['normal', 'large'];            // lo que había antes (normal = 100 %, grande = 120 %): lo ya guardado sigue valiendo
+// Daniel 2026-12-13: tamaño del texto a gusto, con «A−» / «A+»: de 80 % a 140 % en pasos de 10 (Normal = 100 %)
+const SIZE_MIN = 80; const SIZE_MAX = 140; const SIZE_STEP = 10; const SIZE_DEFAULT = 100;
+// «normal» / «large» (de antes), un número o un texto con el número → el porcentaje (entero), o null si no vale
+const sizePct = (v) => {
+    if (v === 'normal') return SIZE_DEFAULT;
+    if (v === 'large') return 120;
+    const n = typeof v === 'number' ? v : (typeof v === 'string' && /^\d{2,3}$/.test(v) ? Number(v) : NaN);
+    return Number.isInteger(n) && n >= SIZE_MIN && n <= SIZE_MAX && n % SIZE_STEP === 0 ? n : null;
+};
 const GREETINGS = ['f', 'm', 'n'];            // «Bienvenida» · «Bienvenido» · «Hola»
 const NAME_MAX = ec.NAME_MAX;                 // nombre real: 60, igual que el del cliente final
 const NICK_MAX = 30;
@@ -58,9 +70,9 @@ function readProfile(body, ownLinkIds) {
         if (chars(app) > APP_NAME_MAX) return { code: 'APP_NAME' };
         out.appName = app || DEFAULT_APP_NAME;
     }
-    if (b.accent !== undefined) { if (!ACCENTS.includes(b.accent)) return { code: 'ACCENT' }; out.accent = b.accent; }
+    if (b.accent !== undefined) { const accent = normAccent(b.accent); if (!accent) return { code: 'ACCENT' }; out.accent = accent; }
     if (b.theme !== undefined) { if (!THEMES.includes(b.theme)) return { code: 'THEME' }; out.theme = b.theme; }
-    if (b.size !== undefined) { if (!SIZES.includes(b.size)) return { code: 'SIZE' }; out.size = b.size; }
+    if (b.size !== undefined) { const pct = sizePct(b.size); if (pct === null) return { code: 'SIZE' }; out.size = String(pct); } // se guarda el número como texto; lo viejo («normal»/«large») se sigue leyendo
     if (b.showNext !== undefined) { if (typeof b.showNext !== 'boolean') return { code: 'SHOW_NEXT' }; out.showNext = b.showNext; }
     if (b.photoVisibleToBusiness !== undefined) { if (typeof b.photoVisibleToBusiness !== 'boolean') return { code: 'PHOTO_VISIBLE' }; out.photoVisibleToBusiness = b.photoVisibleToBusiness; }
     if (b.onboarded !== undefined) { if (typeof b.onboarded !== 'boolean') return { code: 'ONBOARDED' }; out.onboarded = b.onboarded; }
@@ -104,7 +116,7 @@ function resetState(row, nowMs = Date.now()) {
 const parsePhoto = (raw) => (typeof raw === 'string' && raw.length <= Math.ceil(PHOTO_MAX_BYTES * 4 / 3) + 64 ? ec.parseImage(raw, PHOTO_MAX_BYTES) : null);
 
 module.exports = {
-    ACCENTS, DEFAULT_ACCENT, THEMES, SIZES, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
+    ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
     GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto,
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
 };

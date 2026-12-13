@@ -10,6 +10,17 @@
 const BASE = '/api/public/mi';
 const root = document.getElementById('mi-root');
 const ACCENTS = { teal: '#1F6F78', blue: '#2A62C9', violet: '#6F46C2', rose: '#C23B65', amber: '#A85F00', green: '#23744A' };
+// Color a gusto (Daniel 2026-12-13): la persona puede guardar uno de esos 6 (por nombre) o cualquier color exacto «#RRGGBB». La letra sobre ese color se escoge sola (blanca o negra) para que siempre se lea.
+const hexOf = (accent) => ACCENTS[accent] || (/^#[0-9A-Fa-f]{6}$/.test(accent || '') ? accent.toUpperCase() : ACCENTS.teal);
+const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contrast = (a, b) => { const x = lum(a); const y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const inkOn = (hex) => (contrast(hex, '#FFFFFF') >= contrast(hex, '#111111') ? '#FFFFFF' : '#111111');
+// el color como LETRA sobre el fondo de la tarjeta: si el elegido no se lee (muy claro sobre blanco, muy oscuro sobre negro) se acerca a negro / blanco lo justo
+function readableOn(hex, bg) {
+    const to = lum(bg) > 0.4 ? 0 : 255; let c = hex;
+    for (let i = 0; i < 25 && contrast(c, bg) < 4.5; i++) { c = `#${[1, 3, 5].map((k) => Math.round(parseInt(c.slice(k, k + 2), 16) * 0.9 + to * 0.1).toString(16).padStart(2, '0')).join('').toUpperCase()}`; }
+    return c;
+}
 
 // ---------- textos ----------
 const D = {
@@ -206,17 +217,26 @@ const inv = typeof window.MiInv === 'function'
 const ico = typeof window.MiIcon === 'function'
     ? window.MiIcon({ S, T, esc, api, fail, errText, toast, render, root, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
+// Color a gusto y tamaño del texto: mi-look.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue con los 6 colores y el selector Normal/Grande.
+const look = typeof window.MiLook === 'function'
+    ? window.MiLook({ S, T, esc, person, saveProfile, render, root, store, ACCENTS, hexOf, inkOn, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
 
 // ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------
 function applyLook() {
     const p = person();
     const dark = p ? (p.theme === 'dark' || (p.theme === 'auto' && darkQuery && darkQuery.matches)) : !!(darkQuery && darkQuery.matches);
     const el = document.documentElement;
-    const accent = ACCENTS[p ? p.accent : 'teal'] || ACCENTS.teal;
+    const accent = hexOf(p ? p.accent : 'teal');
+    const pct = p && Number.isInteger(p.size) ? p.size : 100; // tamaño del texto en % (80 a 140; Normal = 100)
     el.dataset.theme = dark ? 'dark' : 'light';
-    el.dataset.size = p && p.size === 'large' ? 'large' : 'normal';
+    el.dataset.size = pct >= 120 ? 'large' : 'normal';
+    el.style.setProperty('--mi-ts', String(pct / 100));
     el.lang = lang;
     el.style.setProperty('--mi-primary', accent);
+    el.style.setProperty('--mi-ink', inkOn(accent));
+    // los 6 colores de siempre se ven como antes; un color a gusto, como letra, se ajusta para leerse sobre la tarjeta
+    if (Object.values(ACCENTS).includes(accent)) el.style.removeProperty('--mi-primary-text'); else el.style.setProperty('--mi-primary-text', readableOn(accent, dark ? '#1C2026' : '#FFFFFF'));
     const name = p ? p.appName : T('appDefault');
     document.title = name;
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', accent);
@@ -351,11 +371,11 @@ function personalizeView() {
             <div class="mi-field"><label for="mi-f-app">${esc(T('appName'))}</label><input id="mi-f-app" type="text" data-field="appName" maxlength="${lim.appName}" autocomplete="off" value="${esc(p.appName)}"><span class="mi-muted">${esc(T('appNameHint'))}</span></div>
             <div class="mi-field"><span class="mi-label">${esc(T('accent'))}</span>${accentRow(p.accent)}</div>
             <div class="mi-field"><span class="mi-label">${esc(T('theme'))}</span>${seg('pick-theme', p.theme, [['auto', T('themeAuto')], ['light', T('themeLight')], ['dark', T('themeDark')]])}</div>
-            <div class="mi-field"><span class="mi-label">${esc(T('textSize'))}</span>${seg('pick-size', p.size, [['normal', T('sizeNormal')], ['large', T('sizeLarge')]])}</div></section>
+            ${look ? look.sizeField(p) : `<div class="mi-field"><span class="mi-label">${esc(T('textSize'))}</span>${seg('pick-size', p.size >= 120 ? 'large' : 'normal', [['normal', T('sizeNormal')], ['large', T('sizeLarge')]])}</div>`}</section>
         <section class="mi-card"><label class="mi-switch"><strong>${esc(T('showNext'))}</strong><input type="checkbox" data-field="showNext" ${p.showNext ? 'checked' : ''}></label>
             ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section>${ico ? ico.card() : ''}</main>`;
 }
-const accentRow = (current) => `<div class="mi-colors" role="group">${Object.keys(ACCENTS).map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('')}</div>`;
+const accentRow = (current) => look ? look.accentRow(current) : `<div class="mi-colors" role="group">${Object.keys(ACCENTS).map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('')}</div>`;
 const photoBlock = () => `<div class="mi-photo-center">${avatar(true)}<div class="mi-photo-row"><button type="button" class="mi-btn small" data-act="photo-pick">${esc(T('pickPhoto'))}</button><button type="button" class="mi-btn small ghost" data-act="photo-take">${esc(T('takePhoto'))}</button>${person().hasPhoto ? `<button type="button" class="mi-btn small danger" data-act="photo-remove">${esc(T('removePhoto'))}</button>` : ''}</div></div>`;
 // ---- asistente de 3 pasos (se puede saltar en cualquier momento) ----
 function wizardView() {
@@ -387,6 +407,7 @@ function modalView() {
     if (adv && /^adv-/.test(m.type)) return adv.modal(m);
     if (ln && /^ln-/.test(m.type)) return ln.modal(m);
     if (inv && /^inv-/.test(m.type)) return inv.modal(m);
+    if (look && /^look-/.test(m.type)) return look.modal(m);
     return '';
 }
 const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; const showLearn = !!(lrn && lrn.visible()); const showOpp = !!(opp && opp.visible()); return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in${showLearn && showOpp ? ' five' : ''}">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${showLearn ? tab('learn', T('navLearn')) : ''}${showOpp ? tab('opp', T('navOpp')) : ''}${tab('me', T('navMe'))}</div></nav>`; };
@@ -610,6 +631,7 @@ root.addEventListener('click', async (event) => {
     if (lrn && /^learn-/.test(act)) { await lrn.click(act, el); return; }
     if (vf && /^vf-/.test(act)) { await vf.click(act, el); return; }
     if (ico && /^ico-/.test(act)) { await ico.click(act, el); return; }
+    if (look && /^look-/.test(act)) { await look.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;

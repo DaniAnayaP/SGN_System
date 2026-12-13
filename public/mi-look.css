@@ -1,0 +1,46 @@
+/* Mi cartera de servicios · color a gusto y tamaño del texto de «Personalizar mi app» (Daniel, 2026-12-13). Solo lo propio de estas piezas; colores, botones y hojas son los de mi-app.css. */
+
+/* círculo de arcoíris que abre la paleta */
+.mi-color-more { background: radial-gradient(circle, var(--mi-card) 0 36%, transparent 38%), conic-gradient(#e53935, #fdd835, #43a047, #00acc1, #1e88e5, #8e24aa, #e53935); display: grid; place-items: center; color: var(--mi-text); font-weight: 800; font-size: 1.3rem; line-height: 1; }
+.mi-color-more span { margin-top: -.08rem; }
+
+/* tamaño del texto: «A−» [100 % · Normal] «A+» */
+.mi-size-row { display: flex; align-items: center; gap: .7rem; }
+.mi-size-btn { flex: 0 0 auto; width: 3.1rem; height: 3.1rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); color: var(--mi-text); font-weight: 800; font-size: 1.05rem; padding: 0; }
+.mi-size-btn:disabled { opacity: .4; cursor: default; }
+.mi-size-btn:focus-visible, .mi-linkbtn:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-size-mid { flex: 1 1 auto; min-width: 0; text-align: center; display: grid; gap: .05rem; }
+.mi-size-mid strong { font-size: 1.15rem; }
+.mi-size-mid span { font-size: .78rem; color: var(--mi-muted); }
+.mi-size-steps { display: flex; justify-content: center; gap: .4rem; margin-top: .2rem; }
+.mi-size-steps i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--mi-line); }
+.mi-size-steps i.on { background: var(--mi-primary); }
+.mi-size-steps i.cur { background: var(--mi-primary); transform: scale(1.5); }
+.mi-size-sample { margin: .5rem 0 0; padding: .6rem .75rem; border-radius: 10px; background: var(--mi-soft); line-height: 1.35; overflow-wrap: anywhere; }
+.mi-linkbtn { background: none; border: 0; padding: .35rem 0; justify-self: start; color: var(--mi-text); font-size: .85rem; text-decoration: underline; }
+.mi-linkbtn:disabled { opacity: .45; text-decoration: none; cursor: default; }
+
+/* hoja de abajo: la paleta de las tablas */
+.mi-look { max-width: 28rem; }
+.mi-look-sec { font-size: .75rem; font-weight: 700; color: var(--mi-muted); text-transform: uppercase; letter-spacing: .04em; }
+.mi-sw-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
+.mi-sw { aspect-ratio: 1 / 1; min-height: 0; padding: 0; border-radius: 6px; border: 1px solid rgba(128, 128, 128, .4); font-weight: 800; font-size: 1rem; line-height: 1; display: grid; place-items: center; }
+.mi-sw:focus-visible, .mi-hex:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-sw[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--mi-card), 0 0 0 4px var(--mi-text); }
+.mi-look .row .mi-btn:disabled { opacity: .45; cursor: default; }
+
+/* «Más colores»: panal (Estándar) y cuadro de color (Personalizado) */
+.mi-honey { position: relative; margin: .2rem auto; flex: 0 0 auto; }
+.mi-hex { position: absolute; width: 32px; height: 38px; padding: 0; border: 0; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); display: grid; place-items: center; }
+.mi-hex.sel::after { content: "✓"; color: var(--tick, #111); font-weight: 800; font-size: 1.1rem; line-height: 1; }
+.mi-sv { position: relative; height: 11rem; border-radius: 10px; touch-action: none; cursor: crosshair; background: linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, var(--hue, #f00)); border: 1px solid var(--mi-line); }
+.mi-sv-thumb { position: absolute; width: 1.3rem; height: 1.3rem; margin: -.65rem 0 0 -.65rem; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 4px rgba(0, 0, 0, .5); pointer-events: none; }
+.mi-hue { -webkit-appearance: none; appearance: none; width: 100%; height: 1.2rem; border-radius: 999px; background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); border: 1px solid var(--mi-line); margin: 0; }
+.mi-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; background: #fff; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55), 0 1px 4px rgba(0, 0, 0, .5); }
+.mi-hue::-moz-range-thumb { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #fff; border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
+.mi-look-fields { display: grid; grid-template-columns: 1.7fr 1fr 1fr 1fr; gap: .4rem; }
+.mi-look-fields label { display: grid; gap: .2rem; min-width: 0; font-size: .75rem; color: var(--mi-muted); }
+.mi-look-fields input { width: 100%; min-width: 0; min-height: 2.4rem; border: 1px solid var(--mi-line); border-radius: 8px; background: var(--mi-bg); color: var(--mi-text); padding: 0 .4rem; font-size: max(16px, 1rem); }
+.mi-look-fields input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 1px; }
+.mi-newcur { display: grid; grid-template-columns: 1fr 1fr; border-radius: 10px; overflow: hidden; border: 1px solid var(--mi-line); }
+.mi-newcur div { min-height: 2.8rem; display: grid; place-items: center; font-size: .8rem; font-weight: 700; }
