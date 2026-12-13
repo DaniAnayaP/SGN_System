@@ -147,6 +147,7 @@ function endSession(message, opts) {
     if (adv) adv.reset();
     if (ln) ln.reset();
     if (lrn) lrn.reset(); // lo que Aprender tenía en pantalla se olvida
+    if (vf) vf.reset(); // y lo de la verificación del celular (códigos y PIN escritos) también
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
@@ -154,6 +155,7 @@ function endSession(message, opts) {
     store.del('session');
     S.notice = message || '';
     render();
+    if (vf) vf.loadStatus().then(() => { if (!S.token) render(); }); // ¿«Olvidé mi PIN» con código está disponible?
 }
 // un error que dice que la sesión ya no vale cierra la sesión de este aparato; cualquier otro se avisa
 function fail(err, quiet) {
@@ -168,6 +170,10 @@ const fin = typeof window.MiFin === 'function'
 const sp = typeof window.MiSpace === 'function'
     ? window.MiSpace({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), openFin: () => fin.open() })
     : null;
+// Verificación del celular: mi-verify.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue exactamente igual (sin tarjeta, sin «Olvidé mi PIN» por código y sin aviso en Préstamos).
+const vf = typeof window.MiVerify === 'function'
+    ? window.MiVerify({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), langSwitch: (center) => langSwitch(center), goMe: () => { S.tab = 'me'; S.view = ''; render(); window.scrollTo(0, 0); } })
+    : null;
 // Oportunidades · Invertir (pieza 1): mi-opp.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin la pestaña.
 // Oportunidades · Adelanto de quincena (pieza 2): vive dentro de la pestaña Oportunidades; mi-adv.js tampoco hace nada por su cuenta. opp lo consulta por sectionTabs (la tira «Invertir | Adelanto»), que solo sale si la persona tiene el servicio.
 const adv = typeof window.MiAdv === 'function'
@@ -178,7 +184,7 @@ const opp = typeof window.MiOpp === 'function'
     : null;
 // Oportunidades · Préstamos con un prestamista aliado (pieza 3): una tercera sección dentro de la pestaña Oportunidades; mi-ln.js tampoco hace nada por su cuenta.
 const ln = typeof window.MiLoan === 'function'
-    ? window.MiLoan({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => sectionTabs(current) })
+    ? window.MiLoan({ S, T, esc, api, fail, errText, toast, render, locale, verifyBanner: (info) => (vf ? vf.banner(info) : ''), lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), sectionTabs: (current) => sectionTabs(current) })
     : null;
 // La tira de secciones de Oportunidades («Invertir | Adelanto | Préstamos»): solo salen las que la persona tiene; sin ninguna, mi-opp.js pinta la de siempre (solo «Invertir»)
 function sectionTabs(current) {
@@ -263,7 +269,7 @@ function authView() {
             <p class="mi-err" id="mi-auth-err" role="alert" hidden></p>
             <button type="submit" class="mi-btn block" id="mi-auth-go">${esc(T(reg ? 'btnRegister' : 'btnLogin'))}</button>
             ${reg ? '' : `<p class="mi-muted" style="margin:0">${esc(T('forgotPin'))}</p>`}
-        </form>${langSwitch(true)}</main>`;
+        </form>${reg || !vf ? '' : vf.forgotLink()}${langSwitch(true)}</main>`;
 }
 // Entró con un PIN temporal que le dio soporte: no puede usar nada hasta elegir su PIN nuevo (el servidor también lo exige: 403 MUST_CHANGE_PIN en todo lo demás)
 function pinChangeView() {
@@ -318,10 +324,10 @@ function meView() {
         <section class="mi-card"><h2>${esc(T('whatSeesTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('whatSeesBody'))}</p>
             <div class="mi-sum"><div><span>${esc(T('shownName'))}</span><b>${esc(p.name)}</b></div><div><span>${esc(T('shownPhone'))}</span><b>${esc(p.phone)}</b></div></div>
             <label class="mi-switch"><span><strong>${esc(T('photoToBiz'))}</strong><br><span class="mi-muted">${esc(T('photoToBizHint'))}</span></span><input type="checkbox" data-field="photoVisibleToBusiness" ${p.photoVisibleToBusiness ? 'checked' : ''} ${p.hasPhoto ? '' : 'disabled'}></label></section>
-        ${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}
+        ${vf ? vf.card() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}
         <section class="mi-card"><div class="mi-card-title"><h3>${esc(T('lang'))}</h3>${langSwitch(false)}</div></section>
         ${installCard()}
-        <p class="mi-note">${esc(T('noRecover'))}</p>
+        <p class="mi-note">${esc((vf && vf.recoverNote()) || T('noRecover'))}</p>
         <button type="button" class="mi-btn ghost block" data-act="logout">${esc(T('logout'))}</button>
         <button type="button" class="mi-btn danger block" data-act="delete-ask">${esc(T('deleteAcct'))}</button></main>`;
 }
@@ -385,7 +391,7 @@ function render() {
         root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.offline ? `<main class="mi-main"><p class="mi-empty">${esc(T('offline'))}</p><button type="button" class="mi-btn block" data-act="reload">${esc(T('retry'))}</button></main>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</div>`;
         return;
     }
-    if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${authView()}</div>`; S.notice = ''; return; }
+    if (!S.token) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.authMode === 'forgot' && vf && vf.forgotAvailable() ? vf.forgotView() : authView()}</div>`; S.notice = ''; if (S.authMode === 'forgot' && !(vf && vf.forgotAvailable())) S.authMode = 'login'; return; }
     if (S.me.mustChange) { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${pinChangeView()}</div>${modalView()}`; const el = (active && /^mi-/.test(active) && document.getElementById(active)) || document.getElementById('mi-newpin'); if (el && !S.modal) el.focus(); return; }
     if (S.view === 'wizard') { root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${wizardView()}</div>${modalView()}`; }
     else {
@@ -594,6 +600,7 @@ root.addEventListener('click', async (event) => {
     if (ln && /^ln-/.test(act)) { if (act === 'ln-section' && adv) adv.reset(); await ln.click(act, el); return; }
     if (inv && /^inv-/.test(act)) { await inv.click(act, el); return; }
     if (lrn && /^learn-/.test(act)) { await lrn.click(act, el); return; }
+    if (vf && /^vf-/.test(act)) { await vf.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
@@ -639,6 +646,7 @@ root.addEventListener('submit', (event) => {
     else if (adv && /^mi-adv-/.test(event.target.id)) adv.submit(event.target);
     else if (ln && /^mi-ln-/.test(event.target.id)) ln.submit(event.target);
     else if (inv && /^mi-inv-/.test(event.target.id)) inv.submit(event.target);
+    else if (vf && /^mi-vf-/.test(event.target.id)) vf.submit(event.target);
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
@@ -648,6 +656,7 @@ root.addEventListener('input', (event) => {
     if (adv && adv.input(event)) return;
     if (ln && ln.input(event)) return;
     if (inv && inv.input(event)) return;
+    if (vf && vf.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
     else if (t.id === 'mi-phone') t.value = t.value.replace(/[^\d+\s()-]/g, '');
@@ -685,7 +694,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 async function boot() {
     S.loading = false;
     try { window.sessionStorage.removeItem('ec.fromMi'); } catch { /* sin almacenamiento de sesión: nada que quitar */ } // ya volvió a Mi cartera: la marca de «vengo de aquí» se quita
-    if (S.token) await loadMe(true); else render();
+    if (S.token) await loadMe(true); else { render(); if (vf) vf.loadStatus().then(() => { if (!S.token) render(); }); }
 }
 render();
 boot();

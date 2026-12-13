@@ -20,7 +20,7 @@ const el = require('./endLoan');
 const HTTP = { NOT_FOUND: 404, STATE: 409, ALREADY_LIVE: 409, ALLY: 409, ALLY_BELOW_MIN: 409, TOO_MANY: 409, ALREADY_ASKED: 409, DATA_GONE: 409, NO_DATA: 409, MONTHS: 409, INCOME_CAP: 409, INCOME_LOW: 409 };
 
 module.exports = function registerEndLoanRoutes(app, deps) {
-    const { rateLimit, endLoan: loan, endOpportunities: opp, endPersons: store, withPerson, secure, pageLimiter, verifyPassword, logSaasTableChange } = deps;
+    const { rateLimit, endLoan: loan, endOpportunities: opp, endPersons: store, withPerson, secure, pageLimiter, verifyPassword, logSaasTableChange, verifyGate, verifyInfo } = deps;
     const limiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `p${req.mi.person.id}` });
     const ipLimiter = (windowMs, max) => rateLimit({ windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const askLimiter = limiter(10 * 60 * 1000, 30);
@@ -76,6 +76,8 @@ module.exports = function registerEndLoanRoutes(app, deps) {
             settings: { levels: ctx.settings.levels, cuotaPct: ctx.settings.cuotaPct, minMonths: ctx.settings.minMonths, stepPesos: el.STEP_PESOS, dataDays: el.DATA_DAYS },
             level: { level: ctx.level, count: el.LEVEL_COUNT, limitPesos: ctx.levelLimit, bonus: ctx.bonus, loansPaid: ctx.loansPaid },
             income: incomeBody(ctx.income), allies: loan.listActiveAllies().map((a) => allyBody(a, ctx)),
+            // Verificación del celular: solo cuenta con su interruptor abierto (apagado = { enabled: false } y la pantalla se ve como siempre)
+            verify: verifyInfo ? verifyInfo(person) : { enabled: false },
             who: { name: person.name, phone: ec.showPhone(person.phone) }, consentVersion: el.CONSENT_VERSION, consentMarker: el.CONSENT_MARKER,
             current: live ? requestBody(live, now, true) : null, history: loan.listRequestsOfPerson(person.id, 12).filter((r) => !live || r.id !== live.id).map((r) => requestBody(r, now)),
         };
@@ -106,6 +108,9 @@ module.exports = function registerEndLoanRoutes(app, deps) {
     app.post('/api/public/mi/loan/request', ...read, askIpLimiter, askLimiter, async (req, res) => {
         const body = req.body && typeof req.body === 'object' ? req.body : {};
         const person = req.mi.person;
+        // Con la verificación del celular abierta, pedir un préstamo exige el celular verificado (sin proveedor queda bloqueado con su propio aviso); apagada, todo sigue como siempre
+        const needVerify = verifyGate ? verifyGate(person) : null;
+        if (needVerify) return bad(res, needVerify.code, needVerify.status);
         const allyId = idOf(body.allyId);
         if (!allyId) return bad(res, 'ALLY');
         if (body.ack !== true) return bad(res, 'ACK', 400);

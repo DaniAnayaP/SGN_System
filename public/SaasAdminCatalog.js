@@ -195,12 +195,12 @@ window.SAAS_ADMIN_CATALOG = [
             },
             {
                 // Soporte de Mi cartera (Servicio a Cliente; Pulido de Mi cartera, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (nunca un negocio): busca a la persona por su celular, verifica su identidad y entrega un PIN temporal
-                // de un solo uso que vence en 24 horas (Admin-SoporteMiCartera.html, server.js/endPersonsSupportRoutes.js). Ver la pantalla = cualquier hoja de esta pantalla; buscar y restablecer = a0 (ITEM saas-wallet-support): no cambiar el orden. Por omisión solo admin_saas.
+                // de un solo uso que vence en 24 horas (Admin-SoporteMiCartera.html, server.js/endPersonsSupportRoutes.js). Ver la pantalla = cualquier hoja de esta pantalla; buscar y restablecer = a0, abrir o cerrar la verificación del celular = a1 (ITEM saas-wallet-support): no cambiar el orden; lo nuevo va al final. Por omisión solo admin_saas.
                 itemId: 'saas-wallet-support', labelKey: 'menu.saasWalletSupport', href: 'Admin-SoporteMiCartera.html',
                 apartados: [
                     tablaApartado('tabla',
                         ['Persona', 'Estado', 'Soporte', 'Generado el', 'Vence el', 'Usado el'],
-                        ['Restablecer el PIN de una persona']),
+                        ['Restablecer el PIN de una persona', 'Abrir o cerrar la verificación del celular']),
                 ],
             },
             {

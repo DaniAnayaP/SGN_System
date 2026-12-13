@@ -12,28 +12,33 @@
 // ---------------------------------------------------------------------------
 const ec = require('./endCustomers');
 const ep = require('./endPersons');
+const { getTransport } = require('./endVerifyTransport');
 
 const ITEM = 'saas-wallet-support';
-const LEAVES = { reset: 'tabla::a0' }; // el botón 0 de la tabla (SaasAdminCatalog.js): no cambiar el orden; lo nuevo va al final
+const LEAVES = { reset: 'tabla::a0', verify: 'tabla::a1' }; // los botones de la tabla por su posición (SaasAdminCatalog.js): no cambiar el orden; lo nuevo va al final. a1 = abrir o cerrar la verificación del celular
 const TABLE_KEY = 'soporte-mi-cartera';
 const MESSAGES = {
     PHONE: 'Escribe el celular completo de la persona, solo números (de 8 a 15 dígitos).', IDENTITY: 'Marca que verificaste la identidad de la persona.', NOT_FOUND: 'No se pudo completar. Revisa los datos.',
     TOO_MANY_RESETS: 'A esta persona ya se le restableció el PIN 3 veces en las últimas 24 horas. Espera o revisa el caso con un administrador.', RATE_LIMIT: 'Demasiados intentos. Espera un momento.',
-    FORBIDDEN: 'No tienes permiso para restablecer el PIN de Mi cartera.', NO_ACCESS: 'No tienes acceso al Soporte de Mi cartera.',
+    FORBIDDEN: 'No tienes permiso para restablecer el PIN de Mi cartera.', VERIFY_FORBIDDEN: 'No tienes permiso para abrir o cerrar la verificación del celular.', VERIFY_ENABLED: 'Elige si la verificación del celular queda abierta o cerrada.', NO_ACCESS: 'No tienes acceso al Soporte de Mi cartera.',
 };
 
 module.exports = function registerEndPersonsSupportRoutes(app, deps) {
-    const { requireAuth, requireAdmin, rateLimit, endPersons: store, hashPassword, hasSaasGrant, getSaasUserGrants, logSaasChange, changedByLabel } = deps;
+    const { requireAuth, requireAdmin, rateLimit, endPersons: store, hashPassword, hasSaasGrant, getSaasUserGrants, logSaasChange, changedByLabel, endVerify: verify } = deps;
     const limiter = (windowMs, max, keyOf) => rateLimit({
         windowMs, max, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT', message: MESSAGES.RATE_LIMIT }, ...(keyOf ? { keyGenerator: keyOf } : {}),
     });
     const lookupLimiter = limiter(10 * 60 * 1000, 30, (req) => `a${req.user.sub}`);
     const resetAgentLimiter = limiter(60 * 60 * 1000, 10, (req) => `a${req.user.sub}`);
     const resetIpLimiter = limiter(60 * 60 * 1000, 30);
+    const switchLimiter = limiter(10 * 60 * 1000, 30, (req) => `a${req.user.sub}`);
     const noStore = (res) => res.set({ 'Cache-Control': 'no-store', Pragma: 'no-cache' });
 
     const hasScreen = (req) => !!req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === ITEM);
     const canReset = (req) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), ITEM, LEAVES.reset);
+    const canVerifySwitch = (req) => !!req.user.isSaasSuperAdmin || hasSaasGrant(getSaasUserGrants(req.user.sub), ITEM, LEAVES.verify);
+    // La verificación del celular como la ve el equipo de SGN: el interruptor, si hay proveedor de mensajes y TOTALES anónimos (nunca quién ni qué celular)
+    const verifyBody = (req) => { const tr = getTransport(); return { enabled: verify.isEnabled(), canToggle: canVerifySwitch(req), provider: { name: tr.name, ready: !!tr.ready, testOnly: !!tr.testOnly }, totals: verify.totals() }; };
     const bad = (res, code, status = 400) => res.status(status).json({ code, message: MESSAGES[code] || '' });
 
     // Lo que se le enseña a soporte de un restablecimiento: NUNCA el PIN ni su hash (ni siquiera el celular completo)
@@ -42,7 +47,20 @@ module.exports = function registerEndPersonsSupportRoutes(app, deps) {
     app.get('/api/admin/wallet-support', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return bad(res, 'NO_ACCESS', 403);
         noStore(res);
-        res.json({ canReset: canReset(req), hours: ep.TEMP_PIN_HOURS, perDay: ep.RESETS_PER_PERSON_PER_DAY, resets: store.listPinResets(200).map(resetRow) });
+        res.json({ canReset: canReset(req), hours: ep.TEMP_PIN_HOURS, perDay: ep.RESETS_PER_PERSON_PER_DAY, resets: store.listPinResets(200).map(resetRow), verify: verifyBody(req) });
+    });
+
+    // El interruptor global «Verificación del celular» (apagado por omisión): queda en el historial de la pantalla. Abrirlo SIN proveedor se permite, pero nadie puede verificar y Préstamos queda bloqueado (la pantalla lo avisa antes).
+    app.put('/api/admin/wallet-support/verify', requireAuth, requireAdmin, switchLimiter, (req, res) => {
+        if (!hasScreen(req)) return bad(res, 'NO_ACCESS', 403);
+        if (!canVerifySwitch(req)) return bad(res, 'VERIFY_FORBIDDEN', 403);
+        noStore(res);
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return bad(res, 'VERIFY_ENABLED');
+        const before = verify.isEnabled();
+        const after = before === wanted ? before : verify.setEnabled(wanted);
+        if (before !== after) logSaasChange(req, TABLE_KEY, 'verify-switch', 'Verificación del celular', 'main.walletSupportFieldVerify', before ? 'Abierta' : 'Cerrada', after ? 'Abierta' : 'Cerrada', 'update');
+        res.json({ verify: verifyBody(req) });
     });
 
     // Buscar a la persona por su celular completo (no hay lista ni búsqueda parcial: soporte ya conoce el número). Si no existe, solo dice que no hay.

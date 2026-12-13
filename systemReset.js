@@ -146,6 +146,10 @@ const TABLES = {
     // Mi cartera · Aprender (2026-12-12, pieza 3): los videos y guías (solo enlaces) de cada negocio y el «ya lo vi» de cada persona son datos de los clientes y de las personas: se van con ellos. El interruptor global y el tope viven en system_state (KEEP).
     ec_learn_videos: { action: WIPE, group: 'captures' },
     ec_learn_seen: { action: WIPE, group: 'captures' },
+    // Mi cartera · Verificación del celular (2026-12-12): qué celular verificó cada persona, los códigos pedidos (solo su HMAC, que se borra al usarse o vencer) y los envíos (solo la huella del celular, para los límites): son datos de las personas
+    ec_verify_phones: { action: WIPE, group: 'captures' },
+    ec_verify_codes: { action: WIPE, group: 'captures' },
+    ec_verify_sends: { action: WIPE, group: 'captures' },
     // Mi cartera · Espacios compartidos (2026-12-12, pieza 4): los espacios, sus personas, invitaciones, gastos, partes de cada gasto, pagos, metas, aportes, historial, avisos y solicitudes de borrado son datos de las PERSONAS: se van con ellas.
     // El interruptor global y los topes (espacios por persona, personas por espacio) viven en system_state (KEEP): un reinicio no los cambia.
     ec_space_spaces: { action: WIPE, group: 'captures' },

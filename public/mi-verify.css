@@ -1,0 +1,10 @@
+/* Mi cartera de servicios · Verificación del celular (2026-12-12): estilos de la tarjeta de «Yo», el aviso de Préstamos y la pantalla «Olvidé mi PIN». Usa las mismas variables de mi-app.css (claro y oscuro). Sin letras ni imágenes de otros sitios. */
+.mi-vf .mi-card-title { align-items: center; }
+.mi-vf h2 { overflow-wrap: anywhere; }
+.mi-vf-chip { font-size: .72rem; font-weight: 800; padding: .2rem .55rem; border-radius: 999px; border: 1px solid var(--mi-line); color: var(--mi-muted); background: var(--mi-soft); white-space: nowrap; }
+.mi-vf-chip.ok { color: var(--mi-ok); border-color: currentColor; background: transparent; }
+.mi-vf-form { display: grid; gap: .8rem; }
+.mi-vf .mi-field input.mi-vf-code { font-size: 1.6rem; font-weight: 800; letter-spacing: .35em; text-align: center; min-height: 3.4rem; }
+.mi-vf .mi-field input[type="text"], .mi-vf .mi-field input[type="tel"], .mi-vf .mi-field input[type="password"] { width: 100%; min-height: 3rem; padding: .6rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font-size: 1rem; }
+.mi-vf .mi-field input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mi-vf .mi-btn { white-space: normal; text-align: center; }

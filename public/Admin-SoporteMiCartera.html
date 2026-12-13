@@ -406,6 +406,28 @@
                     <tbody id="ws-body-rows"></tbody>
                 </table>
             </div>
+            <h3 class="lg-sub" data-i18n="admin.walletVerifyTitle">Mobile number verification</h3>
+            <div class="lg-fin" id="ws-verify" data-help-key="wallet_verify">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.walletVerifyTitle">Mobile number verification</strong>
+                    <span class="lg-fin-state" id="ws-verify-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.walletVerifyText">Opens or closes the My wallet mobile number verification for everyone.</p>
+                    <p class="admin-hint" id="ws-verify-locked" data-i18n="admin.walletVerifyLocked" hidden>You do not have the “Open or close the mobile number verification” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="ws-verify-btn" data-help-key="wallet_verify_btn" disabled></button>
+            </div>
+            <div class="lg-fin" id="ws-verify-provider" data-help-key="wallet_verify_provider">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.walletVerifyProvider">Message provider</strong>
+                    <p class="admin-hint" id="ws-verify-provider-text"></p>
+                </div>
+            </div>
+            <div class="lg-fin" id="ws-verify-totals" data-help-key="wallet_verify_totals">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.walletVerifyTotalsTitle">Totals (numbers only)</strong>
+                    <ul class="ws-facts" id="ws-verify-totals-list"></ul>
+                </div>
+            </div>
         </section>
     </main>
 

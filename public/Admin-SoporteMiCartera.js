@@ -24,7 +24,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
 const whenText = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' }); };
-const state = { canReset: false, hours: 24, perDay: 3, resets: [], found: null, person: null, pending: null, used24: 0, busy: false };
+const state = { canReset: false, hours: 24, perDay: 3, resets: [], found: null, person: null, pending: null, used24: 0, busy: false, verify: null };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 // persistent = no se cierra con Esc ni tocando afuera (la ventana del PIN: se muestra una sola vez, no debe perderse por un toque sin querer)
@@ -74,7 +74,7 @@ const showError = (message) => { const el = $('ws-error'); el.textContent = mess
 async function load() {
     try {
         const out = await call('GET', API);
-        state.canReset = !!out.canReset; state.hours = out.hours || 24; state.perDay = out.perDay || 3; state.resets = out.resets || [];
+        state.canReset = !!out.canReset; state.hours = out.hours || 24; state.perDay = out.perDay || 3; state.resets = out.resets || []; state.verify = out.verify || null;
         showError('');
     } catch (err) { showError(explain(err)); return false; }
     return true;
@@ -158,6 +158,39 @@ async function generate() {
         await load();
         renderRows();
     } catch (err) { showError(explain(err)); } finally { state.busy = false; syncGenerate(); }
+}
+
+// ---- la verificación del celular (al final de la pantalla): el interruptor, el proveedor de mensajes y totales anónimos ------------------------------------------------
+function renderVerify() {
+    const v = state.verify;
+    if (!v) return;
+    const badge = $('ws-verify-state');
+    badge.textContent = t(v.enabled ? 'admin.walletVerifyStateOpen' : 'admin.walletVerifyStateClosed');
+    badge.classList.toggle('on', !!v.enabled);
+    const btn = $('ws-verify-btn');
+    btn.textContent = t(v.enabled ? 'admin.walletVerifyClose' : 'admin.walletVerifyOpen');
+    btn.disabled = !v.canToggle || state.busy;
+    $('ws-verify-locked').hidden = !!v.canToggle;
+    const p = v.provider || {};
+    $('ws-verify-provider-text').textContent = p.ready ? (p.testOnly ? t('admin.walletVerifyProviderTest') : t('admin.walletVerifyProviderReady', { name: p.name })) : t('admin.walletVerifyProviderNone');
+    const tot = v.totals || {};
+    $('ws-verify-totals-list').innerHTML = [['walletVerifyTotalPeople', tot.people], ['walletVerifyTotalVerified', tot.verified], ['walletVerifyTotalDay', tot.sentDay], ['walletVerifyTotalMonth', tot.sentMonth]]
+        .map(([key, n]) => `<li>${esc(t(`admin.${key}`))}: <strong>${esc(String(Number(n) || 0))}</strong></li>`).join('');
+}
+async function toggleVerify() {
+    const v = state.verify;
+    if (!v || !v.canToggle || state.busy) return;
+    const opening = !v.enabled;
+    const text = opening ? t(v.provider && v.provider.ready ? 'admin.walletVerifyConfirmOpenText' : 'admin.walletVerifyConfirmOpenNoProvider') : t('admin.walletVerifyConfirmCloseText');
+    if (!(await confirmBox(t(opening ? 'admin.walletVerifyConfirmOpenTitle' : 'admin.walletVerifyConfirmCloseTitle'), text, t(opening ? 'admin.walletVerifyOpen' : 'admin.walletVerifyClose')))) return;
+    showError('');
+    state.busy = true; renderVerify();
+    try {
+        const out = await call('PUT', `${API}/verify`, { enabled: opening });
+        state.verify = out.verify;
+        Dashboard.showToast(t(state.verify.enabled ? 'admin.walletVerifyOpened' : 'admin.walletVerifyClosed'), 'success');
+        await load();
+    } catch (err) { showError(explain(err)); } finally { state.busy = false; renderVerify(); }
 }
 
 // ---- la tabla de restablecimientos --------------------------------------------------------------------------------------------------------------
@@ -244,12 +277,13 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 
 function wire() {
     $('ws-search').addEventListener('click', search);
+    $('ws-verify-btn').addEventListener('click', toggleVerify);
     $('ws-phone').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); search(); } });
     // el celular se escribe solo con números (se aceptan espacios y guiones al pegar: se quitan)
     $('ws-phone').addEventListener('input', (event) => { event.target.value = event.target.value.replace(/[^\d\s-]/g, ''); });
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
-    document.addEventListener('dashboard:language-changed', () => { renderLookup(); renderPerson(); renderRows(); });
+    document.addEventListener('dashboard:language-changed', () => { renderLookup(); renderPerson(); renderRows(); renderVerify(); });
 }
 
 (async function init() {
@@ -261,6 +295,7 @@ function wire() {
         await load();
         renderLookup();
         renderRows();
+        renderVerify();
     } catch (err) {
         console.error('Soporte de Mi cartera failed to initialize:', err);
     }
