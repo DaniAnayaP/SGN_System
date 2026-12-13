@@ -109,6 +109,16 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 :root[data-theme="dark"] .mi-tab[aria-current="page"] { color: var(--mi-text); }
 .mi-tab[aria-current="page"] svg { stroke-width: 2.4; }
 
+/* Estructura general (Daniel, 2026-12-13): botón «‹ Servicios» de Aprender y Oportunidades, número «nuevos» de un mosaico y la guía de 3 pasos de Inicio */
+.mi-backbar { padding: .7rem 1rem 0; }
+.mi-badge { display: inline-block; padding: 0 .5rem; border-radius: 999px; background: var(--mi-primary); color: var(--mi-ink); font-size: .72rem; font-weight: 800; line-height: 1.35rem; vertical-align: middle; }
+.mi-guide-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.mi-guide-list li { display: flex; align-items: flex-start; gap: .65rem; padding: .55rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; font-weight: 600; font-size: .92rem; }
+.mi-guide-list small { display: block; font-weight: 400; color: var(--mi-muted); font-size: .8rem; }
+.mi-dot { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--mi-line); flex: 0 0 auto; display: inline-grid; place-items: center; font-size: .8rem; font-weight: 800; color: transparent; }
+.mi-dot.on { background: var(--mi-ok); border-color: var(--mi-ok); color: var(--mi-card); }
+.mi-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 .mi-auth { display: grid; gap: .9rem; }
 .mi-hero { text-align: center; padding: 1.4rem 0 .2rem; display: grid; gap: .5rem; justify-items: center; }
 .mi-hero img { width: 4.5rem; height: 4.5rem; border-radius: 18px; border: 1px solid var(--mi-line); }

@@ -32,6 +32,8 @@ const D = {
         forgotPin: '¿Olvidaste tu PIN? Solo el equipo de soporte de SGN puede restablecerlo; ningún negocio puede. Te darán un PIN temporal de un solo uso que vence en 24 horas: entras con él y la app te pide elegir uno nuevo.',
         pinChangeTitle: 'Elige tu PIN nuevo', pinChangeSub: 'Entraste con un PIN temporal. Antes de seguir, elige un PIN nuevo, de 4 a 6 números, que solo tú conozcas.', pinNew: 'PIN nuevo', pinRepeat: 'Repite tu PIN nuevo', pinSave: 'Guardar mi PIN nuevo', pinSaved: 'Listo: tu PIN nuevo quedó guardado.',
         navHome: 'Inicio', navServices: 'Servicios', navMe: 'Yo',
+        myBusinesses: 'Mis negocios', cartTitle: 'Servicios de Mi cartera', cartHint: 'Los que esta app ofrece para ti.', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
+        guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
         greetF: 'Bienvenida, {name}', greetM: 'Bienvenido, {name}', greetN: 'Hola, {name}',
         nextTitle: 'Lo que sigue', noNext: 'No tienes citas próximas.', myServices: 'Mis servicios', manage: 'Administrar', emptyServices: 'Aún no tienes servicios en tu cartera.', addFirst: 'Agregar mi primer servicio', allHidden: 'Ocultaste todos tus servicios de Inicio.',
         open: 'Abrir', unavailable: 'No disponible por ahora', st_pending: 'Por confirmar', st_confirmed: 'Confirmada',
@@ -66,6 +68,8 @@ const D = {
         forgotPin: 'Forgot your PIN? Only the SGN support team can reset it; no business can. They will give you a one-time temporary PIN that expires in 24 hours: you log in with it and the app asks you to choose a new one.',
         pinChangeTitle: 'Choose your new PIN', pinChangeSub: 'You logged in with a temporary PIN. Before you continue, choose a new PIN, 4 to 6 digits, that only you know.', pinNew: 'New PIN', pinRepeat: 'Repeat your new PIN', pinSave: 'Save my new PIN', pinSaved: 'Done: your new PIN is saved.',
         navHome: 'Home', navServices: 'Services', navMe: 'Me',
+        myBusinesses: 'My businesses', cartTitle: 'Wallet services', cartHint: 'The ones this app offers for you.', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
+        guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
         greetF: 'Welcome, {name}', greetM: 'Welcome, {name}', greetN: 'Hi, {name}',
         nextTitle: 'Coming up', noNext: 'You have no upcoming appointments.', myServices: 'My services', manage: 'Manage', emptyServices: 'You have no services in your wallet yet.', addFirst: 'Add my first service', allHidden: 'You hid all your services from Home.',
         open: 'Open', unavailable: 'Not available right now', st_pending: 'To confirm', st_confirmed: 'Confirmed',
@@ -116,6 +120,7 @@ const fmtTime = (time) => {
 const S = {
     token: store.get('session', ''), me: null, next: null, directory: null, dirQ: '', photo: '', photoVer: '', tab: 'home', view: '', wiz: { step: 1 }, authMode: 'register',
     modal: null, crop: null, loading: true, offline: false, notice: '', add: { code: '', pin: '', error: '', busy: false }, installEvent: null,
+    backTo: 'services', // de dónde se abrió Aprender u Oportunidades (su botón «‹» vuelve ahí): 'services' o 'home'
 };
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const person = () => (S.me && S.me.person) || null;
@@ -163,7 +168,7 @@ function endSession(message, opts) {
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
-    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 };
+    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services';
     store.del('session');
     S.notice = message || '';
     render();
@@ -206,7 +211,7 @@ function sectionTabs(current) {
 
 // Aprender (pieza 3): su propia pestaña con los videos y guías de los negocios de la persona; mi-learn.js tampoco hace nada por su cuenta. goTab lo usa la tarjeta de Inicio.
 const lrn = typeof window.MiLearn === 'function'
-    ? window.MiLearn({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), goTab: (tab) => { S.tab = tab; S.view = ''; render(); if (lrn) lrn.enter(); window.scrollTo(0, 0); } })
+    ? window.MiLearn({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), goTab: (tab) => { S.backTo = 'home'; S.tab = tab; S.view = ''; render(); if (lrn) lrn.enter(); window.scrollTo(0, 0); } })
     : null;
 // Facturas para personas (pieza 1): mi-inv.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin el servicio.
 const inv = typeof window.MiInv === 'function'
@@ -251,6 +256,7 @@ const ICONS = {
     services: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="7" height="7" rx="1.8"/><rect x="13.5" y="4" width="7" height="7" rx="1.8"/><rect x="3.5" y="14" width="7" height="7" rx="1.8"/><rect x="13.5" y="14" width="7" height="7" rx="1.8"/></svg>',
     me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.2-4 4.2-6 8-6s6.8 2 8 6"/></svg>',
 };
+ICONS.space = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3 19c.8-3 3-4.5 6-4.5s5.2 1.5 6 4.5"/><circle cx="17" cy="9.5" r="2.3"/><path d="M16.5 14.6c2.3.1 3.8 1.3 4.5 3.9"/></svg>';
 if (opp) ICONS.opp = opp.icon;
 if (lrn) ICONS.learn = lrn.icon;
 const firstWord = (text) => String(text || '').trim().split(/\s+/)[0] || '';
@@ -316,14 +322,35 @@ function nextCard() {
             : `<p class="mi-muted" style="margin:0">${esc(T('noNext'))}</p>`;
     return `<section class="mi-card"><h2>${esc(T('nextTitle'))}</h2>${body}</section>`;
 }
+// Estructura general (Daniel, 2026-12-13): sin ningún servicio todavía, Inicio enseña una guía corta de 3 pasos en lugar de una pantalla vacía
+function guideCard() {
+    return `<section class="mi-card mi-guide"><div class="mi-card-title"><h2>${esc(T('guideTitle'))}</h2><span class="mi-muted">${esc(T('guideCount', { n: 1 }))}</span></div>
+        <ol class="mi-guide-list"><li><span class="mi-dot on" aria-hidden="true">✓</span><span>${esc(T('guideS1'))}<span class="mi-sr"> · ${esc(T('guideDone'))}</span></span></li>
+            <li><span class="mi-dot" aria-hidden="true"></span><span><b>${esc(T('guideS2'))}</b><small>${esc(T('guideS2b'))}</small></span></li>
+            <li><span class="mi-dot" aria-hidden="true"></span><span><b>${esc(T('guideS3'))}</b><small>${esc(T('guideS3b'))}</small></span></li></ol>
+        <button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('addFirst'))}</button>
+        <button type="button" class="mi-btn ghost block" data-act="personalize">${esc(T('customize'))}</button></section>`;
+}
 function homeView() {
     const p = person(); const all = S.me.links; const links = visibleLinks();
     const finTile = (fin && fin.visible() ? fin.tile() : '') + (inv && inv.visible() ? inv.tile() : ''); // Finanzas y Facturas personales solo sale si el servidor lo permite (el interruptor global de SGN abierto; ya no depende de un negocio)
-    const services = !all.length && !finTile ? `<p class="mi-empty">${esc(T('emptyServices'))}</p><button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('addFirst'))}</button>`
-        : !links.length && !finTile ? `<p class="mi-empty">${esc(T('allHidden'))}</p>` : `<div class="mi-list">${finTile}${links.map((l) => svcTile(l, false)).join('')}</div>`;
+    const emptyAll = !all.length && !finTile; // nada que enseñar todavía: la guía de 3 pasos
+    const services = !links.length && !finTile ? `<p class="mi-empty">${esc(T('allHidden'))}</p>` : `<div class="mi-list">${finTile}${links.map((l) => svcTile(l, false)).join('')}</div>`;
     return `<main class="mi-main"><section class="mi-hello">${avatar(true)}<h1 data-bind="greeting">${esc(greetingText())}</h1></section>
-        ${p.showNext ? nextCard() : ''}${lrn && lrn.visible() ? lrn.homeCard() : ''}
-        <section class="mi-card"><div class="mi-card-title"><h2>${esc(T('myServices'))}</h2>${all.length ? `<button type="button" class="mi-btn small ghost" data-act="tab" data-tab="services">${esc(T('manage'))}</button>` : ''}</div>${services}</section></main>`;
+        ${emptyAll ? guideCard() : ''}${p.showNext ? nextCard() : ''}${lrn && lrn.visible() ? lrn.homeCard() : ''}
+        ${emptyAll ? `<p class="mi-note">${esc(T('guideNote'))}</p>` : `<section class="mi-card"><div class="mi-card-title"><h2>${esc(T('myServices'))}</h2>${all.length ? `<button type="button" class="mi-btn small ghost" data-act="tab" data-tab="services">${esc(T('manage'))}</button>` : ''}</div>${services}</section>`}</main>`;
+}
+// «Servicios de Mi cartera» (los que ofrece esta app, no un negocio): Finanzas, Facturas, Espacios, Aprender y Oportunidades. Cada uno sale SOLO si el servidor lo deja ver (interruptor global abierto y lo que ya exigía cada uno).
+// Ninguno agrega pestañas a la barra de abajo: se abren desde aquí.
+const cartTile = (id, color, icon, title, sub, badge, attrs) => `<article class="mi-svc mi-cart-tile" data-svc-tile="${id}"><span class="mi-svc-logo" style="--svc:${color};--svc-ink:#ffffff" aria-hidden="true">${icon}</span><div class="mi-svc-body"><strong>${esc(title)}${badge ? ` <span class="mi-badge">${esc(badge)}</span>` : ''}</strong><small>${esc(sub)}</small></div><div class="mi-svc-actions"><button type="button" class="mi-btn small" ${attrs}>${esc(T('open'))}</button></div></article>`;
+function cartTiles() {
+    let out = '';
+    if (fin && fin.visible()) out += fin.tile();
+    if (inv && inv.visible()) out += inv.tile();
+    if (sp && sp.visible()) out += cartTile('space', '#1F6F78', ICONS.space, T('sp_title'), T('svcSpSub'), '', 'data-act="sp-open"');
+    if (lrn && lrn.visible()) { const n = lrn.newCount(); out += cartTile('learn', '#2A62C9', ICONS.learn, T('navLearn'), T('svcLearnSub'), n ? T(n === 1 ? 'svcNew1' : 'svcNew', { n }) : '', 'data-act="svc-open" data-svc="learn"'); }
+    if (opp && opp.visible()) out += cartTile('opp', '#A85F00', ICONS.opp, T('navOpp'), T('svcOppSub'), '', 'data-act="svc-open" data-svc="opp"');
+    return out;
 }
 function dirListHtml() {
     const q = S.dirQ.trim().toLowerCase();
@@ -333,9 +360,10 @@ function dirListHtml() {
     return `<div class="mi-list">${list.map((b) => `<article class="mi-svc"><span class="mi-svc-logo" aria-hidden="true">${esc((Array.from(b.name)[0] || '?').toUpperCase())}</span><div class="mi-svc-body"><strong>${esc(b.name)}</strong><small>${esc((b.giroLabel && b.giroLabel[lang]) || '')}</small></div><div class="mi-svc-actions"><button type="button" class="mi-btn small" data-act="dir-add" data-code="${esc(b.code)}">${esc(T('btnAdd'))}</button></div></article>`).join('')}</div>`;
 }
 function servicesView() {
-    const links = orderedLinks(); const finTile = (fin && fin.visible() ? fin.tile() : '') + (inv && inv.visible() ? inv.tile() : '');
+    const links = orderedLinks(); const cart = cartTiles();
     return `<main class="mi-main"><h1>${esc(T('servicesTitle'))}</h1>
-        ${links.length || finTile ? `<section class="mi-card"><h2>${esc(T('myServices'))}</h2><div class="mi-list">${finTile}${links.map((l) => svcTile(l, true)).join('')}</div></section>` : ''}
+        ${links.length ? `<section class="mi-card"><h2>${esc(T('myBusinesses'))}</h2><div class="mi-list">${links.map((l) => svcTile(l, true)).join('')}</div></section>` : ''}
+        ${cart ? `<section class="mi-card"><h2>${esc(T('cartTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('cartHint'))}</p><div class="mi-list">${cart}</div></section>` : ''}
         <form class="mi-card" id="mi-add-form" novalidate><h2>${esc(T('addTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('addHint'))}</p>
             <div class="mi-field"><label for="mi-add-code">${esc(T('fCode'))}</label><input id="mi-add-code" type="text" data-field="addCode" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="400" value="${esc(S.add.code)}"></div>
             <div class="mi-field"><label for="mi-add-pin">${esc(T('fBizPin'))}</label><input id="mi-add-pin" type="password" inputmode="numeric" pattern="[0-9]*" data-field="addPin" autocomplete="off" maxlength="6" value="${esc(S.add.pin)}"><span class="mi-muted">${esc(T('fBizPinHint'))}</span></div>
@@ -410,7 +438,10 @@ function modalView() {
     if (look && /^look-/.test(m.type)) return look.modal(m);
     return '';
 }
-const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; const showLearn = !!(lrn && lrn.visible()); const showOpp = !!(opp && opp.visible()); return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in${showLearn && showOpp ? ' five' : ''}">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${showLearn ? tab('learn', T('navLearn')) : ''}${showOpp ? tab('opp', T('navOpp')) : ''}${tab('me', T('navMe'))}</div></nav>`; };
+// La barra de abajo siempre tiene 3 pestañas, tenga la persona 0 o 10 servicios. Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
+const navView = () => { const here = S.tab === 'learn' || S.tab === 'opp' ? 'services' : S.tab; const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${here === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${tab('me', T('navMe'))}</div></nav>`; };
+// El botón «‹ Servicios» (o «‹ Inicio», si se abrió desde la tarjeta de Inicio) de Aprender y Oportunidades, que ya no son pestañas
+const backBar = () => `<div class="mi-backbar"><button type="button" class="mi-btn ghost small" data-act="svc-back">‹ ${esc(T(S.backTo === 'home' ? 'navHome' : 'navServices'))}</button></div>`;
 
 function render() {
     applyLook();
@@ -429,7 +460,7 @@ function render() {
         if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         const main = S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${topBar()}${main}</div>${navView()}${modalView()}`;
+        root.innerHTML = `<div class="mi-shell">${topBar()}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();
@@ -618,6 +649,16 @@ function toggleHidden(id, hide) {
 // el asistente guarda lo de cada paso al avanzar; «Saltar» y «Terminar» lo dan por visto
 async function wizardLeave() { S.view = ''; S.tab = 'home'; await saveProfile({ onboarded: true }); }
 
+// ir a una pestaña (o a Aprender / Oportunidades, que se abren desde «Servicios»): lo mismo que hacía la barra de abajo
+function gotoTab(tab) {
+    if (adv && tab === 'opp') adv.reset();
+    if (ln && tab === 'opp') ln.reset();
+    S.tab = tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render();
+    if (S.tab === 'opp' && opp) opp.enter();
+    if (S.tab === 'learn' && lrn) lrn.enter();
+    if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
+    if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); });
+}
 root.addEventListener('click', async (event) => {
     const el = event.target.closest('[data-act]');
     if (!el) return;
@@ -635,7 +676,9 @@ root.addEventListener('click', async (event) => {
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
-        case 'tab': if (adv && el.dataset.tab === 'opp') adv.reset(); if (ln && el.dataset.tab === 'opp') ln.reset(); S.tab = el.dataset.tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render(); if (S.tab === 'opp' && opp) opp.enter(); if (S.tab === 'learn' && lrn) lrn.enter(); if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (S.tab === 'services') loadDirectory().then(() => { if (S.tab === 'services' && !S.view && !S.modal) render(); }); break;
+        case 'tab': gotoTab(el.dataset.tab); break;
+        case 'svc-open': S.backTo = S.tab === 'home' ? 'home' : 'services'; gotoTab(el.dataset.svc === 'opp' ? 'opp' : 'learn'); window.scrollTo(0, 0); break;
+        case 'svc-back': gotoTab(S.backTo === 'home' ? 'home' : 'services'); window.scrollTo(0, 0); break;
         case 'personalize': S.view = 'personalize'; render(); window.scrollTo(0, 0); break;
         case 'personalize-back': S.view = ''; S.tab = 'me'; render(); break;
         case 'pick-greeting': saveProfile({ greeting: v }); break;
