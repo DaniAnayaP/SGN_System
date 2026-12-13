@@ -24,6 +24,8 @@ const FILES = [
     'AppTiposUnidad.html', 'AppTiposUnidad.js',
     'AppNuestrasUnidades.html', 'AppNuestrasUnidades.js',
     'AppRoles.html', 'AppRoles.js', 'Admin.css',
+    // Pantallas de SGN (SaaS) de la App: los mismos archivos de la Web (antes congelados). Admin-ArbolMaestroSaaS.js y MobileTreeNav.js NO van aqui: tienen partes propias de la App.
+    'SaasAdminCatalog.js', 'PermissionCostTree.js', 'BusinessSectorIcons.js',
     'AppNuestrosArticulos.html', 'AppNuestrosArticulos.js', 'AppNuestrosArticulosPlantilla.js', 'SimpleXlsx.js', 'SkuTemplate.js',
     'AppRelacionCodigo.html', 'AppRelacionCodigo.js',
     'AppVerificador.html', 'AppVerificador.js',

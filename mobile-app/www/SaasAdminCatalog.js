@@ -53,8 +53,12 @@ window.SAAS_ADMIN_CATALOG = [
                     ], [
                         '+ Nuevo Cliente',
                     ], [
+                        // Las 2 últimas son de "Orden y clasificación" del cliente (ta6 Personalizar, ta7 Autorizar). Lo nuevo va al final: las hojas
+                        // guardadas dependen de la posición. ta8 y ta9 son lo mismo para el administrador del cliente.
                         'Acceso Administrador', '+ Permisos Adicionales', 'Editar',
                         'Activar/Desactivar', 'Toggle APP', 'Reiniciar cliente de prueba',
+                        'Personalizar orden y clasificación (cliente)', 'Autorizar orden y clasificación (cliente)',
+                        'Personalizar orden y clasificación (administrador)', 'Autorizar orden y clasificación (administrador)',
                     ]),
                     { id: 'modal-permisos', label: 'Modal: Permisos Contratados / Adicionales', acciones: ['Ver árbol', 'Editar árbol'], nestUnder: { host: 'tabla', column: 'Permisos contratados' } },
                     { id: 'modal-anexos', label: 'Modal: Cambios de Anexos', columnas: ['Módulo', 'Acción', 'Solicitado por', 'Fecha solicitud', 'Fecha cambio', 'Duración contratada'], nestUnder: { host: 'tabla', column: 'Cambios de anexos' } },
@@ -68,10 +72,14 @@ window.SAAS_ADMIN_CATALOG = [
                     tablaApartado('tabla', [
                         'Nombre del plan', 'Descripción', 'Giro de negocio', 'Fecha de creación', 'Creado por',
                         'Límite centros de costo', 'Costo accesos/permisos', 'Total por centro de costo', 'Fecha fin', 'Status', 'Bloqueado',
+                        // Cobro, Pieza 1 (niveles): al final, porque las hojas guardadas dependen de la posición (c11, c12, c13).
+                        'Cuota mensual', 'Usuarios incluidos', 'Precio usuario de más',
                     ], [
                         '+ Nuevo Plan',
                     ], [
-                        'Árbol de acceso', 'Registro de Cambios', 'Editar', 'Activar', 'Eliminar',
+                        // Las 2 últimas son de "Orden y clasificación" del plan (Personalizar propone; quien no tiene Autorizar deja una solicitud). Lo nuevo va al
+                        // final: las hojas guardadas dependen de la posición.
+                        'Árbol de acceso', 'Registro de Cambios', 'Editar', 'Activar', 'Eliminar', 'Personalizar orden y clasificación', 'Autorizar orden y clasificación',
                     ]),
                     { id: 'modal-arbol-plan', label: 'Modal: Árbol de Plan (accesos + costo)', acciones: ['Ver árbol', 'Editar árbol', 'Igualar visibilidad APP', 'Agregar visibilidad APP faltante'], nestUnder: { host: 'tabla', column: 'Árbol de acceso' } },
                 ],
@@ -87,7 +95,25 @@ window.SAAS_ADMIN_CATALOG = [
             {
                 itemId: 'saas-master-permissions-tree', labelKey: 'menu.masterPermissionsTree', href: 'Admin-ArbolMaestro.html',
                 apartados: [
-                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Pestaña Árbol', 'Pestaña Resumen', 'Guardar', 'Cambiar moneda'] },
+                    // Los controles reales del Árbol de Permisos Maestro (el de clientes), uno por acceso. Las 4 primeras ya
+                    // existían (a0..a3) y no se mueven; lo nuevo va al final (el orden no debe cambiar una vez en
+                    // producción). Admin-ArbolMaestro.js y PermissionTree.js los revisan en pantalla y server.js en
+                    // cada ruta (denyMasterPermissionsTreeControl).
+                    { id: 'controles', label: 'Controles del árbol', acciones: [
+                        'Pestaña Árbol', 'Pestaña Resumen', 'Guardar', 'Cambiar moneda',
+                        'Cambiar estatus', 'Cambiar Web y App', 'Cambiar costos', 'Cambiar clasificación',
+                        'Personalizar colores', 'Reordenar', 'Navegar', 'Ver cambios', 'Autorizar colores',
+                    ],
+                    // Solo cambia CÓMO SE DIBUJA esta pantalla en el árbol de accesos de una cuenta (Admin-EquipoSaaS.js, renderPresentedApartado): un nivel por cada clic,
+                    // Botones y Tabla principal > columna > permiso, en vez de los 13 controles sueltos bajo "Controles del árbol". Los ids a0..a12 NO cambian, así que los
+                    // accesos ya guardados siguen valiendo. `botones` y `columnas[].accion` son posiciones de `acciones`; lo que no se nombre aquí cae en Botones.
+                    // Cambiar estatus / Web y App / costos / clasificación son las columnas de la tabla del árbol, y "cambiar" es el permiso Modificar registro de cada una.
+                    presentacion: {
+                        botones: [0, 1, 2, 3, 8, 9, 10, 11, 12],
+                        columnas: [
+                            { label: 'Estatus', accion: 4 }, { label: 'Web y App', accion: 5 }, { label: 'Costos', accion: 6 }, { label: 'Clasificación', accion: 7 },
+                        ],
+                    } },
                 ],
             },
             {
@@ -95,9 +121,164 @@ window.SAAS_ADMIN_CATALOG = [
                 apartados: [
                     tablaApartado('tabla', ['Icono', 'Nombre del giro', 'Tipo de giro', 'Descripción', 'Permisos asignados', 'Status', 'Creado por', 'Fecha de creación'],
                         ['+ Crear Giro'],
-                        ['Accesos Globales', 'Reorden Personalizado', 'Vista Previa', 'Editar', 'Registro de Cambios', 'Activar/Desactivar']),
+                        // 'Reorden Personalizado' (ta1) es ahora "Personalizar orden y clasificación" del giro; quien no tiene "Autorizar orden y clasificación" (ta6,
+                        // lo nuevo va al final) deja una solicitud que autoriza quien sí. No cambiar el orden de esta lista: las hojas guardadas dependen de la posición.
+                        ['Accesos Globales', 'Personalizar orden y clasificación', 'Vista Previa', 'Editar', 'Registro de Cambios', 'Activar/Desactivar', 'Autorizar orden y clasificación']),
                     { id: 'modal-tipo-giro', label: 'Modal: Tipo de Giro', acciones: ['Crear/editar tipo'], nestUnder: { host: 'tabla', classification: 'saas-class-acciones' } },
                     { id: 'modal-permisos-asignados', label: 'Modal: Permisos Asignados (solo lectura)', acciones: ['Ver resumen'], nestUnder: { host: 'tabla', column: 'Permisos asignados' } },
+                ],
+            },
+            {
+                // Soporte (Nivel 4, el proveedor): los casos de los clientes que llegaron hasta GEIPSA (Admin-SoporteCasos.html y el caso por dentro, Admin-SoporteCaso.html). El ORDEN de columnas y botones no debe
+                // cambiar una vez guardado: server.js los lee por su posición (SAAS_SUPPORT_LEAVES). Lo nuevo va al final.
+                itemId: 'saas-support', labelKey: 'menu.saasSupport', href: 'Admin-SoporteCasos.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Folio', 'Cliente', 'Giro', 'Tipo', 'Viene de', 'Motivo de la derivación', 'Prioridad', 'Estatus', 'Lo atiende', 'Evidencias', 'Chat y recorrido'],
+                        ['Tomar casos', 'Escribir en el chat', 'Notas internas', 'Cambiar estatus', 'Marcar resuelto', 'Devolver al nivel anterior', 'Calificar traspasos', 'Subir evidencias', 'Cerrar casos de clientes sin TI']),
+                    // La pestaña «KPI del Nivel 4» de la misma pantalla (GET /api/admin/support-kpi): cada sección se ve con su botón (posiciones kpi::a0 a a4 en SAAS_SUPPORT_KPI_LEAVES de server.js: no cambiar el orden). Lo nuevo va al final.
+                    { id: 'kpi', label: 'KPI del Nivel 4 (pestaña)', acciones: ['Indicadores', 'Casos sin tomar', 'Por cliente', 'Por persona', 'Por qué llegan'] },
+                    // La pestaña «Reglas de atención» (GET/PATCH /api/admin/support-rules): las reglas con que GEIPSA atiende los casos de todas las empresas. Cada grupo se ve con su columna y se cambia con su botón (reglas::c0..c3 y reglas::a0..a3 en
+                    // SAAS_RULES_GROUPS de server.js: no cambiar el orden). Quien cambia un grupo necesita también verlo. Lo nuevo va al final.
+                    { id: 'reglas', label: 'Reglas de atención (pestaña)', columnas: ['Plazos de GEIPSA (Nivel 4)', 'Horario de atención', 'Aviso de Urgente sin tomar', 'Cierre y reapertura'], acciones: ['Cambiar plazos de GEIPSA', 'Cambiar horario de atención', 'Cambiar aviso de Urgente', 'Cambiar cierre y reapertura'] },
+                ],
+            },
+            {
+                // Expansiones (Servicio a Cliente): las solicitudes de ampliar el contrato de TODOS los clientes (Admin-Expansiones.html). El ORDEN de columnas y botones no debe cambiar una vez guardado: server.js los lee por su
+                // posición (SAAS_EXP_LEAVES). Lo nuevo va al final.
+                itemId: 'saas-expansions', labelKey: 'menu.saasExpansions', href: 'Admin-Expansiones.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Folio', 'Cliente', 'Qué se pide', 'Estatus', 'Costo estimado', 'Costo final', 'Nota de SaaS'],
+                        ['Pasar a negociación', 'Fijar costo final', 'Aprobar', 'Marcar aplicada al contrato', 'Rechazar']),
+                ],
+            },
+            {
+                // Sesiones de capacitación (Servicio a Cliente): el implementador registra las sesiones de TODAS las compañías (Admin-Capacitacion.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
+                // server.js lee los botones por su posición (SAAS_TRAIN_LEAVES). Lo nuevo va al final.
+                itemId: 'saas-training', labelKey: 'menu.saasTraining', href: 'Admin-Capacitacion.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Folio', 'Cliente', 'Módulo', 'Tema', 'Fecha y hora', 'Duración', 'Modalidad', 'Capacita', 'Estatus', 'Asistentes', 'Notas'],
+                        ['Programar sesión', 'Editar sesión', 'Registrar asistencia', 'Cancelar sesión']),
+                ],
+            },
+            {
+                // Implementaciones (Servicio a Cliente): el implementador inicia la implementación de cada compañía, fija las fechas de sus niveles y marca lo terminado (Admin-Implementaciones.html). El ORDEN de columnas y botones no
+                // debe cambiar una vez guardado: server.js lee los botones por su posición (SAAS_IMPL_LEAVES). Lo nuevo va al final.
+                itemId: 'saas-implementations', labelKey: 'menu.saasImplementations', href: 'Admin-Implementaciones.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Cliente', 'Estatus', 'Implementador', 'Inicio', 'Fin', 'Nivel actual', 'Avance'],
+                        ['Iniciar implementación', 'Fijar implementador y fechas', 'Marcar nivel y renglones', 'Reabrir nivel', 'Confirmar finalización', 'Rechazar finalización']),
+                ],
+            },
+            {
+                // Reglas de cambio (Servicio a Cliente; Modelo vivo, decisión 2): SGN edita el texto de la tabla de reglas del Modelo y de la vista previa de cada cambio, oculta líneas que solo informan y agrega notas (Admin-ReglasCambio.html,
+                // server.js /api/admin/change-rules). Ver = a0, Editar = a1: no cambiar el orden. Por defecto solo admin_saas. Las compañías no la ven: solo ven el resultado.
+                itemId: 'saas-change-rules', labelKey: 'menu.saasChangeRules', href: 'Admin-ReglasCambio.html',
+                apartados: [
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Ver las reglas', 'Editar las reglas'] },
+                ],
+            },
+            {
+                // Textos legales (Servicio a Cliente; Daniel, 2026-12-11, Pieza 1): SGN escribe y publica el Aviso de privacidad y los Términos y condiciones que valen para TODAS las compañías (Admin-TextosLegales.html,
+                // server.js /api/admin/legal-texts y las páginas públicas Privacidad.html / Terminos.html). Cada publicación es una versión nueva que no se cambia. Ver la pantalla = tener esta hoja; Publicar un texto = a0
+                // (server.js LEGAL_LEAVES): no cambiar el orden. Por defecto solo admin_saas. Las compañías no la ven: solo ven los enlaces del Login y de «Seguridad de mi cuenta».
+                // Mi cartera de servicios, pieza 2: «Abrir o cerrar Finanzas personales» = a1 (el interruptor global de Finanzas personales para clientes, apagado por omisión). Lo nuevo va al final.
+                itemId: 'saas-legal-texts', labelKey: 'menu.saasLegalTexts', href: 'Admin-TextosLegales.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Tipo', 'Versión', 'Título', 'Largo del texto', 'Publicado el', 'Publicado por'],
+                        ['Publicar un texto', 'Abrir o cerrar Finanzas personales']),
+                ],
+            },
+            {
+                // Soporte de Mi cartera (Servicio a Cliente; Pulido de Mi cartera, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (nunca un negocio): busca a la persona por su celular, verifica su identidad y entrega un PIN temporal
+                // de un solo uso que vence en 24 horas (Admin-SoporteMiCartera.html, server.js/endPersonsSupportRoutes.js). Ver la pantalla = cualquier hoja de esta pantalla; buscar y restablecer = a0, abrir o cerrar la verificación del celular = a1 (ITEM saas-wallet-support): no cambiar el orden; lo nuevo va al final. Por omisión solo admin_saas.
+                itemId: 'saas-wallet-support', labelKey: 'menu.saasWalletSupport', href: 'Admin-SoporteMiCartera.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Persona', 'Estado', 'Soporte', 'Generado el', 'Vence el', 'Usado el'],
+                        ['Restablecer el PIN de una persona', 'Abrir o cerrar la verificación del celular']),
+                ],
+            },
+            {
+                // Ofertas de inversión (Servicio a Cliente; Oportunidades de Mi cartera, pieza 1 «Invertir», Daniel, 2026-12-12): SGN o GEIPSA crean y publican las ofertas que las personas ven en su app, abren o cierran «Oportunidades para clientes»
+                // y atienden los «Me interesa» (invitar a conversar, «Sin cupo», registrar la inversión: solo ANOTA, SGN no mueve dinero). Admin-OfertasInversion.html + server.js/endOpportunitiesAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez
+                // guardado: el servidor lee los botones por su posición (LEAVES de endOpportunitiesAdmin.js: tabla::a0 crear, a1 editar, a2 publicar o cerrar, a3 abrir o cerrar Oportunidades; intereses::a0 invitar, a1 sin cupo, a2 registrar inversión). Lo nuevo va al final.
+                itemId: 'saas-invest-offers', labelKey: 'menu.saasInvestOffers', href: 'Admin-OfertasInversion.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Oferta', 'Emisor', 'Mínimo', 'Plazo', 'Rendimiento objetivo', 'Riesgo', 'Modalidad', 'Cupo usado', 'Estado'],
+                        ['Crear una oferta', 'Editar una oferta', 'Publicar o cerrar una oferta', 'Abrir o cerrar Oportunidades para clientes']),
+                    { id: 'intereses', label: 'Tabla: Intereses recibidos', columnas: ['Oferta', 'Persona', 'Celular', 'Perfil', 'Monto', 'Estado', 'Enviado el', 'Atendido por'], controlInterno: true, acciones: ['Invitar a conversar', 'Marcar «Sin cupo»', 'Registrar inversión'] },
+                ],
+            },
+            {
+                // Adelanto de quincena (Servicio a Cliente; Oportunidades de Mi cartera, pieza 2, Daniel, 2026-12-12): SGN abre o cierra el servicio (apagado por omisión; solo funciona con «Oportunidades para clientes» abierto) y fija el tope (% de la quincena),
+                // el costo y el mínimo de ejemplo. Admin-AdelantoQuincena.html + server.js/endAdvanceAdmin.js. El ORDEN de los controles no debe cambiar una vez guardado: el servidor los lee por su posición
+                // (LEAVES de endAdvanceAdmin.js: controles::a0 abrir o cerrar el servicio, a1 cambiar el tope, el costo y el mínimo). Lo nuevo va al final.
+                itemId: 'saas-advance', labelKey: 'menu.saasAdvance', href: 'Admin-AdelantoQuincena.html',
+                apartados: [
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Abrir o cerrar el servicio', 'Cambiar el tope, el costo y el mínimo'] },
+                ],
+            },
+            {
+                // Facturas para personas (Mi cartera de servicios, 2026-12-12): SGN abre o cierra el servicio para todas las personas (apagado por omisión) y fija los topes (razones sociales por persona y gastos por mes).
+                // La pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve nombres, RFC, comercios, importes ni archivos de las personas. Admin-Facturas.html + server.js/endInvoicesAdmin.js. El ORDEN de columnas y botones no debe cambiar
+                // una vez guardado: el servidor lee los botones por su posición (LEAVES de endInvoicesAdmin.js: tabla::a0 abrir o cerrar el servicio, a1 cambiar los topes). Lo nuevo va al final.
+                itemId: 'saas-invoices', labelKey: 'menu.saasInvoices', href: 'Admin-Facturas.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Personas', 'Razones sociales', 'Gastos', 'Por pedir', 'Vencidos', 'Facturados', 'Con problema', 'Sin factura', 'Archivos', 'Tamaño (MB)'],
+                        ['Abrir o cerrar Facturas para personas', 'Cambiar los topes de Facturas']),
+                ],
+            },
+            {
+                // Aprender en Mi cartera (Mi cartera de servicios, pieza 3, 2026-12-12): SGN abre o cierra «Aprender» para todas las personas (apagado por omisión) y fija el tope de videos por negocio. Los videos los publica cada NEGOCIO (solo enlaces);
+                // la pantalla solo muestra totales ANÓNIMOS por mes: SGN nunca ve qué negocio, qué persona ni qué video. Admin-Aprender.html + server.js/endLearnAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor
+                // lee los botones por su posición (LEAVES de endLearnAdmin.js: tabla::a0 abrir o cerrar Aprender, a1 cambiar el tope). Lo nuevo va al final.
+                itemId: 'saas-learn', labelKey: 'menu.saasLearn', href: 'Admin-Aprender.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Negocios que publicaron', 'Videos publicados', 'Personas que vieron', 'Vistas'],
+                        ['Abrir o cerrar Aprender', 'Cambiar el tope de videos por negocio']),
+                ],
+            },
+            {
+                // Espacios compartidos en Mi cartera (Mi cartera de servicios, pieza 4, 2026-12-12): SGN abre o cierra el servicio para todas las personas (apagado por omisión) y fija los topes (espacios por persona y personas por espacio). La pantalla solo muestra
+                // totales ANÓNIMOS por mes: SGN nunca ve nombres, celulares ni montos. Admin-Espacios.html + server.js/endSpacesAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
+                // (LEAVES de endSpacesAdmin.js: tabla::a0 abrir o cerrar Espacios, a1 cambiar los topes). Lo nuevo va al final.
+                itemId: 'saas-spaces', labelKey: 'menu.saasSpaces', href: 'Admin-Espacios.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Espacios creados', 'Personas que entraron', 'Gastos registrados', 'Pagos confirmados'],
+                        ['Abrir o cerrar Espacios compartidos', 'Cambiar los topes de Espacios compartidos']),
+                ],
+            },
+            {
+                // Préstamos con aliados (Servicio a Cliente; Oportunidades de Mi cartera, pieza 3, Daniel, 2026-12-12): SGN abre o cierra el servicio (apagado por omisión; solo funciona con «Oportunidades para clientes» abierto), fija los 5 niveles,
+                // la cuota máxima y los meses mínimos de ejemplo, da de alta a los prestamistas ALIADOS y ANOTA lo que el aliado le dice (revisar, aprobar o rechazar, depósito, pagos y atrasos). SGN no presta ni mueve dinero. Admin-PrestamosAliados.html +
+                // server.js/endLoanAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endLoanAdmin.js: controles::a0 abrir o cerrar, a1 niveles/cuota/meses; aliados::a0 crear, a1 editar,
+                // a2 activar o pausar; solicitudes::a0 revisar, a1 aprobar, a2 rechazar; prestamos::a0 depósito, a1 pago, a2 atraso). Lo nuevo va al final.
+                itemId: 'saas-loans', labelKey: 'menu.saasLoans', href: 'Admin-PrestamosAliados.html',
+                apartados: [
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Abrir o cerrar Préstamos con aliados', 'Cambiar niveles, cuota máxima y meses mínimos'] },
+                    { id: 'aliados', label: 'Tabla: Aliados', columnas: ['Aliado', 'Costo por quincena', 'Plazos (quincenas)', 'Monto más alto', 'En curso', 'Estado'], controlInterno: true, acciones: ['Crear un aliado', 'Editar un aliado', 'Activar o pausar un aliado'] },
+                    { id: 'solicitudes', label: 'Tabla: Solicitudes', columnas: ['Aliado', 'Persona', 'Celular', 'Nivel', 'Monto', 'Plazo (quincenas)', 'Cuota', 'Total a pagar', 'Ingreso mensual (resumen)', 'Estado', 'Pedida el', 'Resumen vigente hasta'], controlInterno: true, acciones: ['Pasar a revisión', 'Aprobar', 'Rechazar'] },
+                    { id: 'prestamos', label: 'Tabla: Préstamos', columnas: ['Aliado', 'Persona', 'Celular', 'Monto', 'Total a pagar', 'Pagado', 'Falta', 'Próxima cuota', 'Atrasos', 'Estado', 'Depositado el'], controlInterno: true, acciones: ['Anotar el depósito', 'Anotar un pago', 'Marcar un atraso'] },
+                    { id: 'pagos', label: 'Tabla: Pagos (solo lectura)', columnas: ['Préstamo', 'Aliado', 'Persona', 'Pago', 'Fecha del pago', 'Anotado el', 'Anotado por'], controlInterno: true, acciones: [] },
+                ],
+            },
+            {
+                // Apps Nuestros Clientes (Servicio a Cliente): el inicio de sesión personalizado de cada cliente, para computadora y celular (Admin-AppsClientes.html). El ORDEN de columnas y botones no debe cambiar una vez guardado:
+                // server.js lee los botones por su posición (SAAS_CL_LEAVES). Lo nuevo va al final.
+                itemId: 'saas-client-logins', labelKey: 'menu.saasClientLogins', href: 'Admin-AppsClientes.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Cliente', 'Inicio en computadora', 'Inicio en celular', 'Clave del cliente', 'Estado'],
+                        ['Personalizar y guardar borrador', 'Publicar', 'Quitar personalización', 'Cambiar la clave del cliente', 'Enlace y QR', 'Descargar ícono de la app']),
                 ],
             },
         ],
@@ -110,6 +291,31 @@ window.SAAS_ADMIN_CATALOG = [
             // see db.js's resolveCostAdjustment). Its own $ icon now lives on
             // Nuestras Giros/Nuestros Planes themselves (saas-business-sectors/
             // saas-plans), not a separate catalog entry.
+            // Primera de Configuración SaaS (Daniel, 2026-12-07: «Árbol Maestro SaaS sigue primera» en «Accesos y equipo»): es el orden de fábrica, el que usa la barra lateral sin orden guardado;
+            // así un Guardar sin reordenar no la baja. Con un orden guardado en el Árbol Maestro SaaS manda ese orden, como siempre.
+            // "Árbol Maestro SaaS" describing itself -- same self-referential
+            // pattern the client tree's own "Árbol de Permisos Maestro" uses
+            // above (saas-master-permissions-tree). Moved here from a
+            // GENERAL_ITEMS leaf, confirmed live, 2026-09-30: "porque en el
+            // árbol del saas no se ve el árbol Maestro del saas?" -- it needs
+            // to sit alongside its REAL sidebar siblings (Costo Accesos-
+            // Permisos, Equipo SaaS, Nuestros Respaldos, Material de Apoyo,
+            // see saasConfigSubmenu in Dashboard.js), not under Accesos
+            // Generales next to Inicio/Panel/Tablero, which is a different
+            // grouping than the real sidebar ever had.
+            {
+                itemId: 'saas-master-tree', labelKey: 'menu.saasMasterTree', href: 'Admin-ArbolMaestroSaaS.html',
+                apartados: [
+                    // Los controles reales del Árbol Maestro SaaS, uno por acceso. El ORDEN no debe cambiar una vez
+                    // guardado en producción (cada posición es el id a0..a7 que usan las cuentas): Guardar
+                    // ya era a0, lo nuevo va al final. Admin-ArbolMaestroSaaS.js los revisa en pantalla
+                    // (canUse) y server.js en cada ruta (requireSaasMasterTreeControl).
+                    { id: 'controles', label: 'Controles del árbol', acciones: [
+                        'Guardar', 'Cambiar estatus', 'Cambiar Web y App', 'Cambiar clasificación',
+                        'Personalizar colores', 'Reordenar', 'Navegar', 'Ver cambios', 'Autorizar colores',
+                    ] },
+                ],
+            },
             {
                 itemId: 'saas-team', labelKey: 'menu.saasTeam', href: 'Admin-EquipoSaaS.html',
                 apartados: [
@@ -118,7 +324,8 @@ window.SAAS_ADMIN_CATALOG = [
                     // backfilling the Status column or the 3 newer row
                     // icons added later this session -- separate, narrower
                     // catalog-accuracy cleanup, not part of this fix).
-                    tablaApartado('tabla', ['Username', 'Nombre', 'Email', 'Fecha de creación'], ['+ Nuevo Admin SaaS'], ['Acceso de esta cuenta']),
+                    // Lo nuevo va al final (las hojas guardadas dependen de la posición): c4 y c5 son las columnas del Soporte (Nivel 4) y a1 el botón que las cambia (server.js: PUT /api/admin/saas-users/:id/support-scope).
+                    tablaApartado('tabla', ['Username', 'Nombre', 'Email', 'Fecha de creación', 'Giros que atiende', 'Departamentos que atiende'], ['+ Nuevo Admin SaaS', 'Elegir giros y departamentos que atiende'], ['Acceso de esta cuenta']),
                     // Modal: Acceso de la cuenta -- un árbol propio (ver
                     // SAAS_PERMISSION_CATALOG en Admin-EquipoSaaS.js), una
                     // pantalla por Apartado en vez de una sola fila con el
@@ -147,13 +354,26 @@ window.SAAS_ADMIN_CATALOG = [
                     tablaApartado('tabla', ['Título', 'Nombre de archivo', 'Subido por', 'Fecha de subida'], ['Filtros en cascada (Cliente/Depto/Área/Categoría)', '+ Subir archivo', 'Descargar', 'Eliminar']),
                 ],
             },
-            // "Árbol Maestro SaaS" describing itself -- mirrors
-            // public/SaasAdminCatalog.js's own entry (moved here from a
-            // GENERAL_ITEMS leaf so it sits with its real sidebar siblings).
             {
-                itemId: 'saas-master-tree', labelKey: 'menu.saasMasterTree', href: 'Admin-ArbolMaestroSaaS.html',
+                // Auditoría de Límites: solo lectura (server.js /api/admin/limits-audit). Por defecto solo admin_saas.
+                itemId: 'saas-limits-audit', labelKey: 'menu.limitsAudit', href: 'Admin-AuditoriaLimites.html',
                 apartados: [
-                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Guardar'] },
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Ver la auditoría'] },
+                ],
+            },
+            {
+                // Relación de Accesos (pieza 5 de Códigos desde TI): por cada acceso, su mínimo indispensable y lo que toca (server.js /api/admin/access-relations). Ver = a0, Guardar = a1; por defecto solo admin_saas.
+                itemId: 'saas-access-relations', labelKey: 'menu.accessRelations', href: 'Admin-RelacionAccesos.html',
+                apartados: [
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Ver la relación', 'Guardar relaciones'] },
+                ],
+            },
+            {
+                // Reinicio del Sistema: borra los registros de uso y deja la configuración (server.js /api/admin/system-reset/*). El servidor
+                // además exige ser admin_saas, así que este acceso solo decide quién VE la pantalla; por defecto solo admin_saas.
+                itemId: 'saas-system-reset', labelKey: 'menu.systemReset', href: 'Admin-ReinicioSistema.html',
+                apartados: [
+                    { id: 'controles', label: 'Controles de la pantalla', acciones: ['Ver el reinicio'] },
                 ],
             },
         ],

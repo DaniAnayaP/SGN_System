@@ -63,6 +63,10 @@ const GENERAL_ITEMS = [
     { itemId: 'saas-home', labelKey: 'menu.home', href: null },
     { itemId: 'saas-panel', labelKey: 'menu.panel', href: null },
     { itemId: 'saas-board', labelKey: 'menu.dashboard', href: 'Inicio-en.html' },
+    // The sidebar's own search box -- added 2026-09-30 so it has a real row
+    // to enable/disable too ("todo debe de habilitarse desde el árbol"),
+    // same as Inicio/Panel/Tablero right above it.
+    { itemId: 'saas-search', labelKey: 'main.search', href: null },
 ];
 
 // "Iconos de Navegación" -- the icons of the top bar every SaaS page shares
@@ -87,6 +91,7 @@ const NAV_ICON_ITEMS = [
     { itemId: 'saas-nav-settings', labelKey: 'main.settings' },
     { itemId: 'saas-nav-user', labelKey: 'main.userInfo' },
     { itemId: 'saas-nav-business', labelKey: 'main.businessProfile' },
+    { itemId: 'saas-nav-help', labelKey: 'main.helpMode' },
 ];
 // "Configuración" (saas-nav-settings) is the one nav icon with real content
 // behind it -- confirmed live, 2026-09-27: "todo el detalle, igual que el
@@ -196,6 +201,13 @@ const ICON_PERSONALIZATION_ITEMS = [
     { id: 'iconLegend', labelKey: 'main.columnLegendBtn' },
     { id: 'iconFilter', labelKey: 'main.filterToggle' },
     { id: 'iconFilterClear', labelKey: 'main.filterClearBtn' },
+    { id: 'iconFilterAdvanced', labelKey: 'main.filterAdvancedBtn' },
+    // Búsqueda Guardada and Acomodo Guardado both have a real SaaS-side
+    // backend now (saas_saved_searches/saas_saved_layouts, see
+    // canPersistSavedSearch/canPersistSavedLayout/isSaasTableKey in
+    // Dashboard.js), so both get their own toggle here.
+    { id: 'iconSavedSearch', labelKey: 'main.savedSearchBtn' },
+    { id: 'iconSavedLayout', labelKey: 'main.savedLayoutBtn' },
 ];
 const CREATE_CLASSIFICATION_VALUE = '__create-classification__';
 const CLASSIFICATION_COLOR_FAMILIES = [
@@ -238,6 +250,8 @@ const SAAS_LEVEL_BADGES = {
     // treats it (buildLevelBadgeCtx('icono'), never
     // buildFixedClassificationCtx).
     icono: { labelKey: 'admin.masterTreeLevelIcono', color: '#B3261E' },
+    // Menú por grupos: un subgrupo de la barra lateral (Preparación de clientes…) entre el grupo y sus pantallas; solo agrupa, no tiene Estatus ni permisos propios.
+    subgrupo: { labelKey: 'admin.saasLevelSubgroup', color: '#0F766E' },
 };
 // The real 13 Control Interno columns every "class-control-interno" block
 // in menu.json already lists (same ids/labelKeys, e.g.
@@ -329,6 +343,27 @@ function buildActionLeaves(apartado) {
 function leafKey(screen, apartado, leaf) {
     return `${apartadoKey(screen, apartado)}::${leaf.suffix}`;
 }
+// Una pantalla cuyo apartado trae `presentacion` (ver SaasAdminCatalog.js) reparte sus acciones como las ve quien la usa: unas son Botones y otras son las
+// columnas de su Tabla principal (p. ej. Árbol de Permisos Maestro: Estatus, Web y App, Costos y Clasificación). Solo cambia dónde se dibuja cada una: la
+// llave de cada hoja (apartado::aN) y su estatus guardado son los de siempre.
+function tablaPresentadaKey(screen) {
+    return `${screen.itemId}::tabla-principal`;
+}
+function splitScreenActionEntries(screen, screenApartados) {
+    const entries = screenApartados.flatMap((apartado) => (
+        apartado.acciones && apartado.acciones.length ? buildActionLeaves(apartado).map((leaf) => ({ apartado, leaf })) : []
+    ));
+    const columns = [];
+    screenApartados.forEach((apartado) => {
+        if (!apartado.presentacion || apartado.nestUnder) return;
+        (apartado.presentacion.columnas || []).forEach((col) => {
+            const entry = entries.find((e) => e.apartado === apartado && e.leaf.suffix === `a${col.accion}`);
+            if (entry) columns.push({ ...entry, columnLabel: col.label });
+        });
+    });
+    const inTable = new Set(columns.map((c) => leafKey(screen, c.apartado, c.leaf)));
+    return { buttons: entries.filter((e) => !inTable.has(leafKey(screen, e.apartado, e.leaf))), columns };
+}
 
 function collectLeafKeysForScreens(screens) {
     const keys = [];
@@ -375,9 +410,18 @@ function apartadoItemCount(screen, apartado) {
 }
 // Only top-level apartados: the nested ones are already summed into their host.
 function screensItemCount(screens) {
-    return screens.reduce((sum, screen) => sum + screen.apartados
-        .filter((apartado) => !apartado.nestUnder)
-        .reduce((s, apartado) => s + apartadoItemCount(screen, apartado), 0), 0);
+    return screens.reduce((sum, screen) => {
+        const own = screen.apartados
+            .filter((apartado) => !apartado.nestUnder)
+            .reduce((s, apartado) => s + apartadoItemCount(screen, apartado), 0);
+        // Una pantalla hecha solo de botones (Árbol Maestro SaaS, Árbol de Permisos Maestro) no tiene
+        // columnas que contar: su total es la cantidad de botones de su fila "Botones", en vez de un 1
+        // que no decía nada ("tiene 1, si trae muchos anidados").
+        const buttons = own === 0
+            ? screen.apartados.reduce((s, apartado) => s + (apartado.acciones || []).length, 0)
+            : 0;
+        return sum + (own || buttons);
+    }, 0);
 }
 // One classification group: its own leaves (plus whatever modals pop up from
 // each of them) and the modals hanging off the classification itself.
@@ -418,6 +462,15 @@ let listEl;
 let saveBtn;
 let errorEl;
 
+// Los controles de esta pantalla son accesos propios del catálogo (saas-master-tree > controles > a0..a7,
+// ver SaasAdminCatalog.js): una cuenta solo usa los que tenga marcados y admin_saas (super admin) puede
+// todos. El servidor lo vuelve a revisar en cada ruta (requireSaasMasterTreeControl en server.js).
+const MASTER_TREE_ITEM_ID = 'saas-master-tree';
+const CONTROL_LEAF = { save: 0, status: 1, platform: 2, classify: 3, colors: 4, reorder: 5, navigate: 6, history: 7, authorize: 8 };
+function canUse(control) {
+    return Dashboard.hasSaasScreenGrant(MASTER_TREE_ITEM_ID, `controles::a${CONTROL_LEAF[control]}`);
+}
+
 let statuses = [];
 // Clasificación + color state -- populated in load(), same shape as
 // PermissionTree.js's own classificationOverrides/classificationColors/
@@ -429,8 +482,9 @@ let classificationTextColors = new Map(); // classificationId -> hex
 const recentColors = [];
 const recentTextColors = [];
 // order: { groups, screensByGroup: {groupId:[itemId]}, apartadosByScreen:
-// {itemId:[apartadoId]}, leavesByApartado: {"screenId::apartadoId":[suffix]} }
-let order = { groups: CATALOG.map((g) => g.groupId), screensByGroup: {}, apartadosByScreen: {}, leavesByApartado: {} };
+// {itemId:[apartadoId]}, leavesByApartado: {"screenId::apartadoId":[suffix]},
+// subgroupsByGroup: {groupId:[subgrupoId]} -- el orden de los subgrupos de la barra lateral (Menú por grupos, Dashboard.saasSidebarSubgroups); opcional: sin él, el de esa lista }
+let order = { groups: CATALOG.map((g) => g.groupId), screensByGroup: {}, apartadosByScreen: {}, leavesByApartado: {}, subgroupsByGroup: {} };
 CATALOG.forEach((g) => { order.screensByGroup[g.groupId] = g.screens.map((s) => s.itemId); });
 let draggedId = null;
 // Only apartado/screen/group collapse state lives here -- "General" is a
@@ -453,6 +507,149 @@ let expandedRows = new Set();
 // exactly, since nothing here was ever mutated.
 let forceExpandAll = false;
 function isExpanded(key) { return forceExpandAll || expandedRows.has(key); }
+
+// Real parent -> [own children] map for EVERY row's own key. Mirrors
+// PermissionTree.js's own statusChildrenMap/buildStatusChildrenMap/
+// collectDescendantStatusKeys exactly -- that one already gets this right
+// for the client tree, walking every real descendant (Botones/Tabla/Iconos
+// Personalización/nested modals included, not just leaf columns/actions).
+// This tree's own "Aplicar Estatus/WEB/APP a lo anidado" buttons used to
+// cascade only through the ad hoc collectLeafKeysForScreens/
+// collectLeafKeysForApartado helpers above, which were only ever built to
+// return real leaf keys for rollup/count-badge purposes -- a structural
+// row's OWN separately-stored Estatus (Botones, Iconos Personalización, a
+// Tabla/Modal apartado's own row) was never in that list, so it silently
+// never moved. Confirmed live, 2026-09-28: "porque doy aplicar anidados, y
+// no se aplican" against a real screenshot (Costo Accesos-Permisos -> En
+// mejoras, its own Botones/Iconos Personalización/Tabla principal/Modal
+// children stayed unchanged).
+let statusChildrenMap = new Map();
+function registerStatusChild(parentKey, childKey) {
+    if (!parentKey || !childKey) return;
+    if (!statusChildrenMap.has(parentKey)) statusChildrenMap.set(parentKey, []);
+    statusChildrenMap.get(parentKey).push(childKey);
+}
+function collectDescendantStatusKeys(rootKey) {
+    const result = [];
+    (function walk(key) {
+        (statusChildrenMap.get(key) || []).forEach((childKey) => {
+            result.push(childKey);
+            walk(childKey);
+        });
+    })(rootKey);
+    return result;
+}
+// A leaf's own Operar/Editar/Autorizar/Eliminar sub-levels, plus its nested
+// modal apartado (if any, via nestUnder.column -- see buildNestedByColumn).
+// Shared by every place a real columna/acción leaf gets registered below.
+function registerLeafStatusDescendants(screen, key, leaf, nestedApartadosForLeaf) {
+    const levels = (leaf.kind === 'action' || leaf.kind === 'table-action') ? LEAF_ACTION_LEVELS : LEAF_COLUMN_LEVELS;
+    levels.forEach((level) => registerStatusChild(key, `${key}/${level.id}`));
+    (nestedApartadosForLeaf || []).forEach((childApartado) => {
+        registerStatusChild(key, apartadoKey(screen, childApartado));
+        walkApartadoForStatusMap(screen, childApartado);
+    });
+}
+// Data-only mirror of renderApartadoNode -- same grouping helpers
+// (buildNestedByColumn/buildNestedByClassification/getEffectiveApartadoGroups),
+// same branches (Iconos Personalización, Control Interno, classification
+// groups, nested modals), just registering edges instead of building DOM,
+// and never gated behind isExpanded/hasOwnBody -- the map has to be right
+// regardless of what the user has actually opened.
+function walkApartadoForStatusMap(screen, apartado) {
+    const aKey = apartadoKey(screen, apartado);
+    if (apartado.controlInterno) {
+        const iconsKey = `${aKey}::icons`;
+        registerStatusChild(aKey, iconsKey);
+        ICON_PERSONALIZATION_ITEMS.forEach((icon) => registerStatusChild(iconsKey, `${aKey}::icon-${icon.id}`));
+    }
+    const nestedByColumn = buildNestedByColumn(screen, apartado);
+    const nestedByClassification = buildNestedByClassification(screen, apartado);
+    const apartadoGroups = getEffectiveApartadoGroups(screen, apartado);
+    nestedByClassification.forEach((_, classificationId) => {
+        if (!apartadoGroups.some((g) => g.classificationId === classificationId)) {
+            apartadoGroups.push({ classificationId, leaves: [] });
+        }
+    });
+    if (apartado.controlInterno) {
+        const fixedCiLeaves = buildLeaves(apartado).filter((l) => l.kind === 'ci');
+        const reassignedCiLeaves = buildLeaves(apartado).filter((l) => l.kind !== 'ci'
+            && classificationOverrides.get(leafKey(screen, apartado, l))?.classificationId === SAAS_CLASS_CONTROL_INTERNO_ID);
+        const ciGroupKey = `${aKey}::class::${SAAS_CLASS_CONTROL_INTERNO_ID}`;
+        registerStatusChild(aKey, ciGroupKey);
+        [...fixedCiLeaves, ...reassignedCiLeaves].forEach((leaf) => {
+            const key = leafKey(screen, apartado, leaf);
+            registerStatusChild(ciGroupKey, key);
+            registerLeafStatusDescendants(screen, key, leaf, nestedByColumn.get(leaf.label));
+        });
+    }
+    apartadoGroups.forEach((clsGroup) => {
+        const groupKey = `${aKey}::class::${clsGroup.classificationId}`;
+        registerStatusChild(aKey, groupKey);
+        const nestedForGroup = nestedByClassification.get(clsGroup.classificationId) || [];
+        clsGroup.leaves.forEach((leaf) => {
+            const key = leafKey(screen, apartado, leaf);
+            registerStatusChild(groupKey, key);
+            registerLeafStatusDescendants(screen, key, leaf, nestedByColumn.get(leaf.label));
+        });
+        nestedForGroup.forEach((childApartado) => {
+            registerStatusChild(groupKey, apartadoKey(screen, childApartado));
+            walkApartadoForStatusMap(screen, childApartado);
+        });
+    });
+}
+// Data-only mirror of renderList's own top-to-bottom structure (General ->
+// Accesos Generales -> Iconos de Navegación, then every Grupo -> Pantalla ->
+// Botones/Apartado) -- rebuilt fresh at the top of every renderList() call.
+function buildStatusChildrenMap() {
+    registerStatusChild('__general__', 'ga:main');
+    GENERAL_ITEMS.forEach((item) => registerStatusChild('ga:main', item.itemId));
+    registerStatusChild('ga:main', NAV_ICONS_KEY);
+    NAV_ICON_ITEMS.forEach((icon) => {
+        registerStatusChild(NAV_ICONS_KEY, icon.itemId);
+        if (icon.itemId === 'saas-nav-settings') {
+            registerStatusChild(icon.itemId, apartadoKey(NAV_ICONS_SCREEN, MODAL_CONFIG_APARTADO));
+            walkApartadoForStatusMap(NAV_ICONS_SCREEN, MODAL_CONFIG_APARTADO);
+        }
+    });
+
+    orderedGroups().forEach((group) => {
+        // General is "a real kill-switch over the whole tree" (see its own
+        // comment in renderList) -- its allLeafKeys used to be hand-assembled
+        // to cover literally every screen for exactly this reason. Wire it
+        // in here too, or "aplicar a lo anidado" on General would only ever
+        // reach Inicio/Panel/Tablero/Iconos de Navegación, never Servicio a
+        // Cliente/Configuración SaaS's own real screens.
+        registerStatusChild('__general__', group.groupId);
+        orderedScreens(group).forEach((screen) => {
+            registerStatusChild(group.groupId, screen.itemId);
+            const screenApartados = orderedApartados(screen);
+            const { buttons: screenActionEntries, columns: screenTableColumns } = splitScreenActionEntries(screen, screenApartados);
+            if (screenActionEntries.length) {
+                const botonesKey = `${screen.itemId}::botones`;
+                registerStatusChild(screen.itemId, botonesKey);
+                screenActionEntries.forEach(({ apartado, leaf }) => {
+                    const key = leafKey(screen, apartado, leaf);
+                    registerStatusChild(botonesKey, key);
+                    registerLeafStatusDescendants(screen, key, leaf, null);
+                });
+            }
+            if (screenTableColumns.length) {
+                const tablaKey = tablaPresentadaKey(screen);
+                registerStatusChild(screen.itemId, tablaKey);
+                screenTableColumns.forEach(({ apartado, leaf }) => {
+                    const key = leafKey(screen, apartado, leaf);
+                    registerStatusChild(tablaKey, key);
+                    registerLeafStatusDescendants(screen, key, leaf, null);
+                });
+            }
+            screenApartados.filter((apartado) => !apartado.nestUnder).forEach((apartado) => {
+                registerStatusChild(screen.itemId, apartadoKey(screen, apartado));
+                walkApartadoForStatusMap(screen, apartado);
+            });
+        });
+    });
+}
 // The old persisted state would otherwise sit in localStorage forever.
 try { localStorage.removeItem('saasMasterTreeCollapsed'); } catch { /* storage blocked -- nothing to clean */ }
 
@@ -485,6 +682,15 @@ function orderedScreens(group) {
     const rest = group.screens.map((s) => s.itemId).filter((id) => !saved.includes(id));
     return [...saved, ...rest].map((id) => group.screens.find((s) => s.itemId === id));
 }
+// Menú por grupos: los subgrupos de la barra lateral de este grupo (Dashboard.saasSidebarSubgroups) en el orden guardado, cada uno con sus pantallas en el orden de `screensByGroup`
+// (el mismo orden de siempre, filtrado por subgrupo). Un subgrupo sin ninguna pantalla en el catálogo no se dibuja. Vacío = el grupo no tiene subgrupos (hoy los dos grupos los tienen).
+function orderedSubgroups(group) {
+    if (!Dashboard.orderSaasSubgroupDefs) return [];
+    const screens = orderedScreens(group);
+    return Dashboard.orderSaasSubgroupDefs(group.groupId, order.subgroupsByGroup[group.groupId])
+        .map((def) => ({ def, screens: screens.filter((s) => def.screens.includes(s.itemId)) }))
+        .filter((sg) => sg.screens.length);
+}
 function orderedApartados(screen) {
     const allIds = screen.apartados.map((a) => a.id);
     const saved = (order.apartadosByScreen[screen.itemId] || []).filter((id) => allIds.includes(id));
@@ -501,7 +707,39 @@ function orderedLeaves(screen, apartado) {
     return [...saved, ...rest].map((s) => bySuffix.get(s));
 }
 
+// El orden de cada lista tal como se dibuja (clave -> {label, ids}), para saber al guardar QUÉ listas se reordenaron y avisarlo en Notificaciones.
+function currentOrderLists() {
+    const lists = new Map();
+    lists.set('groups', { label: Dashboard.t('admin.saasOrderGroups'), ids: orderedGroups().map((g) => g.groupId) });
+    orderedGroups().forEach((group) => {
+        lists.set(`screens:${group.groupId}`, { label: Dashboard.t('admin.saasOrderScreens', { name: Dashboard.t(group.labelKey) }), ids: orderedScreens(group).map((s) => s.itemId) });
+        const subgroups = orderedSubgroups(group);
+        if (subgroups.length) lists.set(`subgroups:${group.groupId}`, { label: Dashboard.t('admin.saasOrderSubgroups', { name: Dashboard.t(group.labelKey) }), ids: subgroups.map((sg) => sg.def.id) });
+        orderedScreens(group).forEach((screen) => {
+            const screenName = Dashboard.t(screen.labelKey);
+            lists.set(`apartados:${screen.itemId}`, { label: Dashboard.t('admin.saasOrderApartados', { name: screenName }), ids: orderedApartados(screen).map((a) => a.id) });
+            orderedApartados(screen).forEach((apartado) => {
+                lists.set(`leaves:${apartadoKey(screen, apartado)}`, {
+                    label: Dashboard.t('admin.saasOrderLeaves', { name: `${screenName} › ${apartado.label}` }),
+                    ids: orderedLeaves(screen, apartado).map((l) => l.suffix),
+                });
+            });
+        });
+    });
+    return lists;
+}
+let savedOrderSnapshot = null; // clave -> ids (JSON) tal como quedó guardado
+function snapshotOrderLists() {
+    savedOrderSnapshot = new Map([...currentOrderLists()].map(([key, { ids }]) => [key, JSON.stringify(ids)]));
+}
+// Los nombres de las listas cuyo orden cambió desde lo último guardado.
+function changedOrderListLabels() {
+    if (!savedOrderSnapshot) return [];
+    return [...currentOrderLists()].filter(([key, { ids }]) => savedOrderSnapshot.has(key) && savedOrderSnapshot.get(key) !== JSON.stringify(ids)).map(([, { label }]) => label);
+}
+
 function makeDraggable(el, { list, id, onReorder }) {
+    if (!canUse('reorder')) return;
     el.classList.add('perm-tree-row-draggable');
     el.draggable = true;
     el.addEventListener('dragstart', (e) => { draggedId = { list, id }; el.classList.add('perm-tree-row-dragging'); e.stopPropagation(); });
@@ -531,6 +769,7 @@ function toggleBtn(key, expanded) {
     btn.type = 'button';
     btn.className = 'perm-tree-toggle';
     btn.setAttribute('aria-expanded', String(expanded));
+    btn.setAttribute('data-help-key', 'saasArbol_toggle');
     btn.innerHTML = '<i class="bx bx-chevron-down" aria-hidden="true"></i>';
     btn.addEventListener('click', () => {
         if (expandedRows.has(key)) expandedRows.delete(key); else expandedRows.add(key);
@@ -544,6 +783,7 @@ function spacer() {
     return s;
 }
 function dragHandle() {
+    if (!canUse('reorder')) return spacer();
     const grip = document.createElement('span');
     grip.className = 'perm-tree-drag-handle';
     grip.setAttribute('aria-hidden', 'true');
@@ -637,10 +877,45 @@ function nestedColorTint(key) {
     const text = classificationTextColors.get(`col-nested:${key}`);
     return (bg || text) ? { bg, text } : null;
 }
+// --- Solicitudes de color de columna -------------------------------------------------
+// Quien puede personalizar colores pero no autorizarlos deja una solicitud (el servidor responde 202): el color no se pinta hasta que lo autorice quien le toca
+// (su jefe directo y, si ese no tiene el acceso, el siguiente, hasta quien lo tenga; ver resolveSaasColorAuthorizer en db.js). A esa persona le llega en
+// Notificaciones (la campana), ya no en un botón de esta pantalla.
+async function notifyColorRequested(res) {
+    const data = await res.json().catch(() => ({}));
+    Dashboard.showToast(Dashboard.t('admin.colorRequestSent', { name: data.assignedTo?.name || '' }), 'info');
+    closeColorPanel();
+}
+// "col-own:saas-clients::tabla::c3" -> 'Nuestros Clientes › Tabla principal › RFC'; viaja con la solicitud para la campana.
+function describeColorId(colorId) {
+    const m = /^col-(own|nested):(.*)$/.exec(colorId || '');
+    if (!m) return colorId || '';
+    const [screenId, apartadoId, suffix] = m[2].split('::');
+    const screen = CATALOG.flatMap((g) => g.screens).find((s) => s.itemId === screenId);
+    const apartado = screen && screen.apartados.find((a) => a.id === apartadoId);
+    const leaf = apartado && [...buildLeaves(apartado), ...buildActionLeaves(apartado)].find((l) => l.suffix === suffix);
+    return [screen && Dashboard.t(screen.labelKey), apartado && apartado.label, leaf && leaf.label].filter(Boolean).join(' › ') || m[2];
+}
+// Vuelve a leer solo los colores (no toca lo que se haya editado y aún no se guardó en el árbol).
+async function reloadClassificationColors() {
+    const res = await fetch('/api/admin/saas-classification-colors', { credentials: 'include' });
+    if (!res.ok) return;
+    const data = await res.json();
+    classificationColors = new Map();
+    classificationTextColors = new Map();
+    (data.colors || []).forEach((c) => {
+        if (c && c.classificationId && c.color) classificationColors.set(c.classificationId, c.color);
+        if (c && c.classificationId && c.textColor) classificationTextColors.set(c.classificationId, c.textColor);
+    });
+    renderList();
+}
+
 async function saveSaasClassificationColor(classificationId, hex, kind = 'dot') {
     const isText = kind === 'text';
     try {
         const body = isText ? { classificationId, textColor: hex } : { classificationId, color: hex };
+        // El nombre de la columna viaja con el pedido (solo se guarda si el color queda como solicitud) para mostrarlo en Notificaciones.
+        if (/^col-(own|nested):/.test(classificationId)) body.label = describeColorId(classificationId);
         const res = await fetch('/api/admin/saas-classification-colors', {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
@@ -648,6 +923,7 @@ async function saveSaasClassificationColor(classificationId, hex, kind = 'dot') 
             body: JSON.stringify(body),
         });
         if (!res.ok) throw new Error('save failed');
+        if (res.status === 202) { await notifyColorRequested(res); return; }
         const targetMap = isText ? classificationTextColors : classificationColors;
         const recentList = isText ? recentTextColors : recentColors;
         targetMap.set(classificationId, hex);
@@ -666,8 +942,10 @@ async function resetSaasClassificationColor(classificationId, kind = 'dot') {
     const isText = kind === 'text';
     try {
         const params = new URLSearchParams({ classificationId, kind: isText ? 'text' : 'dot' });
+        if (/^col-(own|nested):/.test(classificationId)) params.set('label', describeColorId(classificationId));
         const res = await fetch(`/api/admin/saas-classification-colors?${params}`, { method: 'DELETE', credentials: 'include' });
         if (!res.ok) throw new Error('reset failed');
+        if (res.status === 202) { await notifyColorRequested(res); return; }
         (isText ? classificationTextColors : classificationColors).delete(classificationId);
         renderList();
     } catch {
@@ -720,6 +998,8 @@ function appendColorKindRow(panel, colorId, kind, onChange, view) {
             btn.style.backgroundColor = colorBrightness(hex) > 170 ? '#3a3f52' : '#f3f4f8';
         }
         btn.innerHTML = glyphHtml;
+        btn.setAttribute('aria-label', Dashboard.t(labelKey));
+        btn.setAttribute('data-help-key', 'saasArbol_colorKind');
         btn.addEventListener('click', (event) => { event.stopPropagation(); onChange(kindValue); });
         const cap = document.createElement('span');
         cap.className = 'perm-tree-color-kind-cap';
@@ -805,7 +1085,8 @@ function appendColorTargetTabs(panel, target, onChange) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `perm-tree-color-target-tab${target === value ? ' perm-tree-color-target-tab-active' : ''}`;
-        btn.textContent = t(labelKey);
+        btn.textContent = Dashboard.t(labelKey);
+        btn.setAttribute('data-help-key', 'saasArbol_colorTarget');
         btn.addEventListener('click', (event) => { event.stopPropagation(); onChange(value); });
         row.appendChild(btn);
     };
@@ -837,6 +1118,7 @@ function appendColorPalette(panel, colorId, kind, onPick) {
         swatch.className = small ? 'perm-tree-color-swatch perm-tree-color-swatch-sm' : 'perm-tree-color-swatch';
         swatch.style.backgroundColor = hex;
         swatch.setAttribute('aria-label', hex);
+        swatch.setAttribute('data-help-key', 'saasArbol_colorSwatch');
         if (currentHex === hex) {
             swatch.classList.add('perm-tree-color-swatch-selected');
             swatch.innerHTML = '<i class="bx bx-check" aria-hidden="true"></i>';
@@ -869,7 +1151,8 @@ function appendColorPalette(panel, colorId, kind, onPick) {
     const moreBtn = document.createElement('button');
     moreBtn.type = 'button';
     moreBtn.className = 'perm-tree-color-more-btn';
-    moreBtn.textContent = t('admin.masterTreeMoreColors');
+    moreBtn.textContent = Dashboard.t('admin.masterTreeMoreColors');
+    moreBtn.setAttribute('data-help-key', 'saasArbol_colorMore');
     moreBtn.addEventListener('click', (event) => {
         event.stopPropagation();
         closeColorPanel();
@@ -884,8 +1167,8 @@ function appendColorPalette(panel, colorId, kind, onPick) {
     resetBtn.type = 'button';
     resetBtn.className = 'perm-tree-color-reset-btn';
     resetBtn.innerHTML = '<i class="bx bx-reset" aria-hidden="true"></i>';
-    resetBtn.appendChild(document.createTextNode(t('admin.masterTreeColorReset')));
-    resetBtn.title = t('admin.masterTreeColorResetHint');
+    resetBtn.appendChild(document.createTextNode(Dashboard.t('admin.masterTreeColorReset')));
+    resetBtn.title = Dashboard.t('admin.masterTreeColorResetHint');
     resetBtn.setAttribute('aria-label', resetBtn.title);
     resetBtn.setAttribute('data-help-key', 'masterTreeColorReset');
     resetBtn.disabled = !currentHex;
@@ -1034,8 +1317,8 @@ function ensureColorDialog() {
         <div class="modal-panel perm-tree-color-dialog" role="dialog" aria-modal="true" aria-labelledby="perm-tree-color-dialog-title">
             <h3 id="perm-tree-color-dialog-title">${t('admin.masterTreeChooseColor')}</h3>
             <div class="perm-tree-color-tabs">
-                <button type="button" class="perm-tree-color-tab perm-tree-color-tab-active" data-tab="std">${t('admin.masterTreeColorTabStandard')}</button>
-                <button type="button" class="perm-tree-color-tab" data-tab="custom">${t('admin.masterTreeColorTabCustom')}</button>
+                <button type="button" class="perm-tree-color-tab perm-tree-color-tab-active" data-tab="std" data-help-key="saasArbol_colorDlgTab">${Dashboard.t('admin.masterTreeColorTabStandard')}</button>
+                <button type="button" class="perm-tree-color-tab" data-tab="custom" data-help-key="saasArbol_colorDlgTab">${Dashboard.t('admin.masterTreeColorTabCustom')}</button>
             </div>
             <div class="perm-tree-color-tab-panel" data-panel="std">
                 <div class="perm-tree-color-mosaic" data-role="mosaic"></div>
@@ -1044,11 +1327,11 @@ function ensureColorDialog() {
             <div class="perm-tree-color-tab-panel" data-panel="custom" hidden>
                 <div class="perm-tree-color-sv-row">
                     <div class="perm-tree-color-sv-wrap">
-                        <canvas data-role="sv-canvas" width="220" height="150" class="perm-tree-color-sv-canvas"></canvas>
+                        <canvas data-role="sv-canvas" width="220" height="150" class="perm-tree-color-sv-canvas" aria-label="${Dashboard.t('admin.masterTreeColorTabCustom')}" data-help-key="saasArbol_colorSquare"></canvas>
                         <div class="perm-tree-color-sv-marker" data-role="sv-marker"></div>
                     </div>
                     <div class="perm-tree-color-hue-wrap">
-                        <div class="perm-tree-color-hue-strip" data-role="hue-strip"></div>
+                        <div class="perm-tree-color-hue-strip" data-role="hue-strip" aria-label="${Dashboard.t('admin.masterTreeColorTabCustom')}" data-help-key="saasArbol_colorHue"></div>
                         <div class="perm-tree-color-hue-arrow" data-role="hue-arrow"></div>
                     </div>
                 </div>
@@ -1057,14 +1340,14 @@ function ensureColorDialog() {
                     <select disabled><option>RGB</option></select>
                 </div>
                 <div class="perm-tree-color-rgb-grid">
-                    <label>${t('admin.masterTreeColorRed')}</label>
-                    <input type="number" min="0" max="255" data-role="rgb-r" class="perm-tree-color-rgb-input">
-                    <label>${t('admin.masterTreeColorGreen')}</label>
-                    <input type="number" min="0" max="255" data-role="rgb-g" class="perm-tree-color-rgb-input">
-                    <label>${t('admin.masterTreeColorBlue')}</label>
-                    <input type="number" min="0" max="255" data-role="rgb-b" class="perm-tree-color-rgb-input">
-                    <label>${t('admin.masterTreeColorHex')}</label>
-                    <input type="text" data-role="hex-input" class="perm-tree-color-hex-input">
+                    <label>${Dashboard.t('admin.masterTreeColorRed')}</label>
+                    <input type="number" min="0" max="255" data-role="rgb-r" class="perm-tree-color-rgb-input" aria-label="${Dashboard.t('admin.masterTreeColorRed')}" data-help-key="saasArbol_colorRgb">
+                    <label>${Dashboard.t('admin.masterTreeColorGreen')}</label>
+                    <input type="number" min="0" max="255" data-role="rgb-g" class="perm-tree-color-rgb-input" aria-label="${Dashboard.t('admin.masterTreeColorGreen')}" data-help-key="saasArbol_colorRgb">
+                    <label>${Dashboard.t('admin.masterTreeColorBlue')}</label>
+                    <input type="number" min="0" max="255" data-role="rgb-b" class="perm-tree-color-rgb-input" aria-label="${Dashboard.t('admin.masterTreeColorBlue')}" data-help-key="saasArbol_colorRgb">
+                    <label>${Dashboard.t('admin.masterTreeColorHex')}</label>
+                    <input type="text" data-role="hex-input" class="perm-tree-color-hex-input" aria-label="${Dashboard.t('admin.masterTreeColorHex')}" data-help-key="saasArbol_colorHex">
                 </div>
             </div>
             <div class="perm-tree-color-dialog-footer">
@@ -1130,6 +1413,8 @@ function ensureColorDialog() {
             cell.className = 'perm-tree-color-hex-cell';
             cell.style.backgroundColor = hex;
             cell.style.clipPath = hexClip;
+            cell.setAttribute('aria-label', hex);
+            cell.setAttribute('data-help-key', 'saasArbol_colorCell');
             cell.addEventListener('click', () => setPicked(hex));
             row.appendChild(cell);
         }
@@ -1144,6 +1429,8 @@ function ensureColorDialog() {
         cell.className = 'perm-tree-color-hex-cell perm-tree-color-hex-cell-sm';
         cell.style.backgroundColor = hex;
         cell.style.clipPath = hexClip;
+        cell.setAttribute('aria-label', hex);
+        cell.setAttribute('data-help-key', 'saasArbol_colorCell');
         cell.addEventListener('click', () => setPicked(hex));
         grayRow.appendChild(cell);
     }
@@ -1269,77 +1556,25 @@ function formatHistoryChange(entry) {
     }
     return `${entry.oldValue || none} → ${entry.newValue || none}`;
 }
-function ensureHistoryDialog() {
-    if (historyDialogEl) return;
-    historyDialogEl = document.createElement('div');
-    historyDialogEl.className = 'modal-overlay';
-    historyDialogEl.hidden = true;
-    historyDialogEl.innerHTML = `
-        <div class="modal-panel" style="max-width: 40rem;" role="dialog" aria-modal="true" aria-labelledby="perm-tree-history-title">
-            <h3 id="perm-tree-history-title" data-role="title"></h3>
-            <div class="admin-table-wrap">
-                <table class="admin-table">
-                    <thead><tr>
-                        <th>${t('main.changeHistoryDate')}</th>
-                        <th>${t('main.changeHistoryUser')}</th>
-                        <th>${t('main.changeHistoryRecord')}</th>
-                        <th>${t('main.changeHistoryChange')}</th>
-                        <th>${t('main.changeHistoryRequestedBy')}</th>
-                        <th>${t('main.changeHistoryAuthorizedBy')}</th>
-                    </tr></thead>
-                    <tbody data-role="list"></tbody>
-                </table>
-            </div>
-            <div class="admin-form-actions" style="margin-top: 1.25rem;">
-                <button type="button" class="btn btn-secondary" data-role="close">${t('admin.cancel')}</button>
-            </div>
-        </div>
-    `;
-    document.body.appendChild(historyDialogEl);
-    const close = () => { historyDialogEl.hidden = true; };
-    historyDialogEl.querySelector('[data-role="close"]').addEventListener('click', close);
-    historyDialogEl.addEventListener('click', (event) => { if (event.target === historyDialogEl) close(); });
-    document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !historyDialogEl.hidden) close(); });
-}
-async function openHistoryDialog(nodeKey, classificationId, label) {
-    ensureHistoryDialog();
-    historyDialogEl.querySelector('[data-role="title"]').textContent = `${t('main.changeHistory')} — ${label}`;
-    const list = historyDialogEl.querySelector('[data-role="list"]');
-    list.innerHTML = `<tr><td colspan="6">${t('admin.loading')}</td></tr>`;
-    historyDialogEl.hidden = false;
-    try {
+// El historial de un nodo del árbol usa el mismo diálogo de Historial de cambios
+// que todas las pantallas (rejilla + embudo de filtro en cada columna). La columna
+// "Cambio" trae marcado propio (muestras de color), por eso va como HTML.
+function openHistoryDialog(nodeKey, classificationId, label) {
+    return Dashboard.openChangeHistoryWithRows(`${Dashboard.t('main.changeHistory')} — ${label}`, async () => {
         const params = new URLSearchParams({ nodeKey });
         if (classificationId) params.set('classificationId', classificationId);
         const res = await fetch(`/api/admin/saas-master-change-log?${params}`, { credentials: 'include' });
         if (!res.ok) throw new Error('load failed');
         const data = await res.json();
-        const entries = data.entries || [];
-        list.innerHTML = '';
-        if (!entries.length) {
-            list.innerHTML = `<tr><td colspan="6">${t('main.changeHistoryEmpty')}</td></tr>`;
-            return;
-        }
-        entries.forEach((entry) => {
-            const tr = document.createElement('tr');
-            const cells = [
-                entry.changedAt || '',
-                entry.changedBy || '',
-                formatHistoryFieldName(entry.field),
-                formatHistoryChange(entry),
-                entry.changedBy || '',
-                entry.changedBy || '',
-            ];
-            cells.forEach((value, i) => {
-                const td = document.createElement('td');
-                if (i === 3) td.innerHTML = value;
-                else td.textContent = value;
-                tr.appendChild(td);
-            });
-            list.appendChild(tr);
-        });
-    } catch {
-        list.innerHTML = `<tr><td colspan="6">${t('admin.loadError')}</td></tr>`;
-    }
+        return (data.entries || []).map((entry) => [
+            entry.changedAt || '',
+            entry.changedBy || '',
+            formatHistoryFieldName(entry.field),
+            formatHistoryChange(entry),
+            entry.changedBy || '',
+            entry.changedBy || '',
+        ]);
+    }, { htmlColumns: [3] });
 }
 
 function buildLevelBadgeCtx(level) {
@@ -1488,18 +1723,21 @@ function renderClassificationCreateUI(cell, ctx) {
     const input = document.createElement('input');
     input.type = 'text';
     input.className = 'perm-tree-mstatus-class-create-input';
-    input.placeholder = t('admin.masterTreeClassificationCreatePlaceholder');
+    input.placeholder = Dashboard.t('admin.masterTreeClassificationCreatePlaceholder');
+    input.setAttribute('data-help-key', 'saasArbol_classCreateName');
     const confirmBtn = document.createElement('button');
     confirmBtn.type = 'button';
     confirmBtn.className = 'perm-tree-mstatus-class-create-btn';
     confirmBtn.title = t('admin.masterTreeClassificationCreateConfirm');
     confirmBtn.setAttribute('aria-label', confirmBtn.title);
+    confirmBtn.setAttribute('data-help-key', 'saasArbol_classCreateOk');
     confirmBtn.innerHTML = '<i class="bx bx-check" aria-hidden="true"></i>';
     const cancelBtn = document.createElement('button');
     cancelBtn.type = 'button';
     cancelBtn.className = 'perm-tree-mstatus-class-create-btn perm-tree-mstatus-class-create-btn-cancel';
     cancelBtn.title = t('admin.cancel');
     cancelBtn.setAttribute('aria-label', cancelBtn.title);
+    cancelBtn.setAttribute('data-help-key', 'saasArbol_classCreateCancel');
     cancelBtn.innerHTML = '<i class="bx bx-x" aria-hidden="true"></i>';
     wrap.append(input, confirmBtn, cancelBtn);
     cell.appendChild(wrap);
@@ -1587,7 +1825,7 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
         // customization is for classifications that group real COLUMNS
         // (Control Interno, Acciones, Por Definir, custom) and for
         // columns themselves, not for the Botones action-button grouping.
-        if (classificationCtx.classificationId && classificationCtx.classificationId !== SAAS_CLASS_BOTONES_ID) {
+        if (classificationCtx.classificationId && classificationCtx.classificationId !== SAAS_CLASS_BOTONES_ID && canUse('colors')) {
             classBadge.classList.add('perm-tree-mstatus-class-badge-with-actions');
             const labelSpan = document.createElement('span');
             labelSpan.className = 'perm-tree-mstatus-class-badge-label';
@@ -1604,7 +1842,7 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
             colorTriggerBtn.type = 'button';
             colorTriggerBtn.className = 'perm-tree-color-picker-btn';
             colorTriggerBtn.dataset.classColorKey = classificationCtx.classificationId;
-            colorTriggerBtn.setAttribute('aria-label', t('admin.masterTreeColumnColorMenu'));
+            colorTriggerBtn.setAttribute('aria-label', Dashboard.t('admin.masterTreeColumnColorMenu'));
             colorTriggerBtn.setAttribute('data-help-key', 'masterTreeColumnColor');
             colorTriggerBtn.innerHTML = '<i class="bx bx-palette" aria-hidden="true"></i>';
             colorTriggerBtn.style.color = classificationCtx.readOnlyColor;
@@ -1659,6 +1897,7 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
             optionEl.style.color = optionEl.value === CREATE_CLASSIFICATION_VALUE
                 ? 'var(--color-text-secondary)' : classificationColor(optionEl.value);
         });
+        classSelect.disabled = !canUse('classify');
         classSelect.addEventListener('click', (e) => e.stopPropagation());
         classSelect.addEventListener('change', () => {
             if (classSelect.value === CREATE_CLASSIFICATION_VALUE) renderClassificationCreateUI(classificationCell, classificationCtx);
@@ -1666,7 +1905,7 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
         });
         // Trigger first in DOM order so tab order matches the visual one
         // (icon at the pill's start, then the <select>).
-        selectWrap.appendChild(buildLeafColorGroup(key, label));
+        if (canUse('colors')) selectWrap.appendChild(buildLeafColorGroup(key, label));
         selectWrap.appendChild(classSelect);
         classificationCell.appendChild(selectWrap);
     }
@@ -1685,7 +1924,8 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
         select.appendChild(optionEl);
     });
     select.value = state.status;
-    select.title = t(STATUS_OPTIONS.find((opt) => opt.value === state.status).labelKey);
+    select.disabled = !canUse('status');
+    select.title = Dashboard.t(STATUS_OPTIONS.find((opt) => opt.value === state.status).labelKey);
     select.addEventListener('change', () => {
         setState(key, { ...getState(key), status: select.value });
         renderList();
@@ -1696,9 +1936,14 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
     const nestCell = document.createElement('div');
     nestCell.className = 'perm-tree-mstatus-status-nest-cell';
     nestCell.appendChild(nestBtn('Aplicar Estatus a lo anidado', () => {
-        descendantKeys.forEach((k) => setState(k, { ...getState(k), status: select.value }));
+        // collectDescendantStatusKeys, not the leaf-only descendantKeys param
+        // below (that one only gates the button's disabled state) -- this is
+        // the real fix: walk EVERY real descendant row (Botones, Iconos
+        // Personalización, a nested Tabla/Modal's own row included), not
+        // just the deepest columns/actions. See statusChildrenMap above.
+        collectDescendantStatusKeys(key).forEach((k) => setState(k, { ...getState(k), status: select.value }));
         renderList();
-    }, !descendantKeys.length, 'masterTreeApplyNestedStatus'));
+    }, !descendantKeys.length || !canUse('status'), 'masterTreeApplyNestedStatus'));
     controls.appendChild(nestCell);
 
     const platformsCell = document.createElement('div');
@@ -1716,7 +1961,12 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
         device.className = 'perm-tree-mstatus-device';
         const checked = platform === 'web' ? state.webEnabled : state.appEnabled;
         if (checked) device.classList.add('perm-tree-mstatus-device-on');
-        const locked = platform === 'app' && !state.webEnabled;
+        // Inhabilitado blocks both -- confirmed live, 2026-09-29: only
+        // Inhabilitado, not Construcción/Mejoras (a screen already live on
+        // Web that's now "en mejoras" still needs its own Web switch usable
+        // during that work, not force-locked). APP still additionally needs
+        // WEB on regardless of Estatus.
+        const locked = state.status === 'inhabilitado' || (platform === 'app' && !state.webEnabled) || !canUse('platform');
         const box = document.createElement('span');
         box.className = 'perm-tree-mstatus-device-box';
         box.innerHTML = deviceIconSvg(platform, '');
@@ -1740,19 +1990,21 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
         group.appendChild(badge);
         group.appendChild(nestBtn(`Aplicar ${platform.toUpperCase()} a lo anidado`, () => {
             const value = platform === 'web' ? state.webEnabled : state.appEnabled;
-            descendantKeys.forEach((k) => {
+            // Same fix as the Estatus nest button above -- every real
+            // descendant row, not just leaf keys.
+            collectDescendantStatusKeys(key).forEach((k) => {
                 const s = getState(k);
                 setState(k, platform === 'web' ? { ...s, webEnabled: value, appEnabled: value ? s.appEnabled : false } : { ...s, appEnabled: value });
             });
             renderList();
-        }, !descendantKeys.length, 'masterTreeApplyNestedPlatform'));
+        }, !descendantKeys.length || !canUse('platform'), 'masterTreeApplyNestedPlatform'));
         platformsCell.appendChild(group);
     });
     controls.appendChild(platformsCell);
 
     const navCell = document.createElement('div');
     navCell.className = 'perm-tree-mstatus-navigate-cell';
-    if (navigateHref) {
+    if (navigateHref && canUse('navigate')) {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'perm-tree-mstatus-nest-btn';
@@ -1783,9 +2035,59 @@ function buildControls(key, descendantKeys, navigateHref, classificationCtx, lab
         event.stopPropagation();
         openHistoryDialog(key, classificationCtx?.classificationId || null, label);
     });
-    historyCell.appendChild(historyBtn);
+    if (canUse('history')) historyCell.appendChild(historyBtn);
     controls.appendChild(historyCell);
 
+    return controls;
+}
+
+// Los controles de la fila de un SUBGRUPO de la barra lateral (Menú por grupos). Solo agrupa pantallas: no guarda Estatus, Web/App ni permisos (cada pantalla conserva los suyos),
+// así que no lleva selector de Estatus ni de Web/App; sus celdas quedan vacías con su ancho de siempre para que las columnas sigan alineadas con las demás filas. Sí lleva Navegar (a su primera pantalla).
+function buildSubgroupControls(navigateHref) {
+    const makeCell = (className) => {
+        const cell = document.createElement('div');
+        cell.className = className;
+        return cell;
+    };
+    const controls = makeCell('perm-tree-mstatus-controls');
+
+    const classificationCell = makeCell('perm-tree-mstatus-class-cell');
+    const levelCtx = buildLevelBadgeCtx('subgrupo');
+    const classBadge = document.createElement('span');
+    classBadge.className = 'perm-tree-mstatus-class-badge';
+    classBadge.style.color = levelCtx.readOnlyColor;
+    classBadge.style.borderColor = levelCtx.readOnlyColor;
+    classBadge.style.backgroundColor = `color-mix(in srgb, ${levelCtx.readOnlyColor} 14%, var(--color-bg))`;
+    classBadge.textContent = levelCtx.readOnlyLabel;
+    classificationCell.appendChild(classBadge);
+    controls.appendChild(classificationCell);
+
+    const statusCell = makeCell('perm-tree-mstatus-status-cell');
+    const note = document.createElement('span');
+    note.className = 'perm-tree-mstatus-subgroup-note';
+    note.textContent = Dashboard.t('admin.saasSubgroupNote');
+    note.title = Dashboard.t('admin.saasSubgroupNoteTitle');
+    note.setAttribute('data-help-key', 'saasSubgroupRow');
+    statusCell.appendChild(note);
+    controls.appendChild(statusCell);
+
+    controls.appendChild(makeCell('perm-tree-mstatus-status-nest-cell'));
+    controls.appendChild(makeCell('perm-tree-mstatus-platforms-cell'));
+
+    const navCell = makeCell('perm-tree-mstatus-navigate-cell');
+    if (navigateHref && canUse('navigate')) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'perm-tree-mstatus-nest-btn';
+        btn.title = 'Navegar';
+        btn.setAttribute('aria-label', 'Navegar');
+        btn.setAttribute('data-help-key', 'masterTreePreview');
+        btn.innerHTML = '<i class="bx bx-link-external" aria-hidden="true"></i>';
+        btn.addEventListener('click', () => { window.location.href = navigateHref; });
+        navCell.appendChild(btn);
+    }
+    controls.appendChild(navCell);
+    controls.appendChild(makeCell('perm-tree-mstatus-history-cell'));
     return controls;
 }
 
@@ -1815,9 +2117,14 @@ function drawGuides() {
         if (!toggle) return;
         const depth = depthOf(row);
         let last = null;
-        for (let j = i + 1; j < rows.length; j++) {
-            if (depthOf(rows[j]) <= depth) break;
-            last = rows[j];
+        if (row.classList.contains('perm-tree-row-subgroup')) {
+            // Un subgrupo y sus pantallas comparten el nivel (las pantallas solo van más a la derecha): su bloque son las filas marcadas como suyas, no las de nivel más profundo.
+            for (let j = i + 1; j < rows.length && rows[j].dataset.sgOwner === row.dataset.subgroup; j++) last = rows[j];
+        } else {
+            for (let j = i + 1; j < rows.length; j++) {
+                if (depthOf(rows[j]) <= depth) break;
+                last = rows[j];
+            }
         }
         if (!last) return;
         // Anchored to THIS row's own drag handle when it has one, not the
@@ -1857,6 +2164,50 @@ function measureTextWidth(text, font) {
     saasMeasureCtx.font = font;
     return saasMeasureCtx.measureText(text).width;
 }
+// Estatus (regla de todo el sistema, Daniel 2026-11-19: si no cabe se abrevia, no se corta con «…»): la columna de esta pantalla es fija (9.5rem) y «Habilitado para servicio» no cabía («Habilitado para s…»).
+// Se baja por la misma escalera que el Árbol de Permisos Maestro (PermissionTree.js, STATUS_LADDER_KEYS: «Habilitado», «Habil.», «✓») hasta que el más ancho de los estatus elegidos cabe en la caja cerrada
+// (medida con un <select> de prueba: texto + relleno + flecha del navegador). Se reescriben todas las opciones juntas, así la lista abierta dice lo mismo que la caja; el nombre completo queda en title.
+const STATUS_LADDER_KEYS = {
+    habilitado: ['admin.masterTreeStatusHabilitado', 'admin.masterTreeStatusHabilitadoMed', 'admin.masterTreeStatusHabilitadoShort', 'admin.masterTreeStatusHabilitadoIcon'],
+    inhabilitado: ['admin.masterTreeStatusInhabilitado', 'admin.masterTreeStatusInhabilitadoShort', 'admin.masterTreeStatusInhabilitadoIcon'],
+    construccion: ['admin.masterTreeStatusConstruccion', 'admin.masterTreeStatusConstruccionMed', 'admin.masterTreeStatusConstruccionShort', 'admin.masterTreeStatusConstruccionIcon'],
+    mejoras: ['admin.masterTreeStatusMejoras', 'admin.masterTreeStatusMejorasShort', 'admin.masterTreeStatusMejorasIcon'],
+};
+function probeStatusSelectWidth(text) {
+    const probe = document.createElement('select');
+    probe.className = 'perm-tree-mstatus-select';
+    probe.setAttribute('aria-hidden', 'true');
+    probe.tabIndex = -1;
+    probe.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;max-width:none;width:auto;';
+    const optionEl = document.createElement('option');
+    optionEl.textContent = text;
+    probe.appendChild(optionEl);
+    listEl.appendChild(probe);
+    const width = probe.getBoundingClientRect().width;
+    probe.remove();
+    return width;
+}
+function applyStatusFit() {
+    const selects = Array.from(listEl.querySelectorAll('select.perm-tree-mstatus-select'));
+    const cell = listEl.querySelector('.perm-tree-mstatus-status-cell');
+    if (!selects.length || !cell) return;
+    const room = cell.getBoundingClientRect().width;
+    if (!(room > 0)) return;
+    const ladders = STATUS_OPTIONS.map((opt) => STATUS_LADDER_KEYS[opt.value]);
+    const maxSteps = Math.max(...ladders.map((ladder) => ladder.length));
+    for (let step = 0; step < maxSteps; step += 1) {
+        const texts = ladders.map((ladder) => Dashboard.t(ladder[Math.min(step, ladder.length - 1)]));
+        selects.forEach((select) => { Array.from(select.options).forEach((optionEl, i) => { optionEl.textContent = texts[i]; }); });
+        const widths = new Map();
+        let widest = 0;
+        selects.forEach((select) => {
+            const text = select.options[select.selectedIndex].textContent;
+            if (!widths.has(text)) widths.set(text, probeStatusSelectWidth(text));
+            widest = Math.max(widest, widths.get(text));
+        });
+        if (widest <= room + 0.5) break;
+    }
+}
 function alignLabelColumnWidth() {
     const labels = listEl.querySelectorAll('.perm-tree-mstatus-label');
     if (!labels.length) return;
@@ -1893,6 +2244,7 @@ function leafToggleBtn(key, expanded) {
     btn.type = 'button';
     btn.className = 'perm-tree-toggle';
     btn.setAttribute('aria-expanded', String(expanded));
+    btn.setAttribute('data-help-key', 'saasArbol_toggle');
     btn.innerHTML = '<i class="bx bx-chevron-down" aria-hidden="true"></i>';
     btn.addEventListener('click', () => {
         if (expandedLeaves.has(key)) expandedLeaves.delete(key); else expandedLeaves.add(key);
@@ -2218,7 +2570,7 @@ function buildHeader() {
     const labelHeader = document.createElement('span');
     labelHeader.className = 'perm-tree-mstatus-header-label';
     const labelHeaderText = document.createElement('span');
-    labelHeaderText.textContent = 'Pantalla / Apartado / Columna';
+    labelHeaderText.textContent = Dashboard.t('admin.masterTreeColScreenApartadoColumn');
     // Title for the count badge (see countBadge above) -- same treatment
     // as the client tree's own header, right-aligned inside this same box.
     const labelHeaderCount = document.createElement('span');
@@ -2239,19 +2591,19 @@ function buildHeader() {
     // icon choice where the two screens' row buttons already differ.
     const classCol = document.createElement('span');
     classCol.className = 'perm-tree-mstatus-header-col perm-tree-mstatus-header-class';
-    classCol.innerHTML = `<i class="bx bx-purchase-tag-alt" aria-hidden="true"></i> ${t('admin.masterTreeColClassification')}`;
-    classCol.title = t('admin.masterTreeColClassification');
+    classCol.innerHTML = `<i class="bx bx-purchase-tag-alt" aria-hidden="true"></i> ${Dashboard.t('admin.masterTreeColClassification')}`;
+    classCol.title = Dashboard.t('admin.masterTreeColClassification');
     classCol.setAttribute('data-help-key', 'masterTreeClassification');
     controls.appendChild(classCol);
     const statusCol = document.createElement('span');
     statusCol.className = 'perm-tree-mstatus-header-col perm-tree-mstatus-header-status';
-    statusCol.textContent = t('admin.masterTreeColStatus');
+    statusCol.textContent = Dashboard.t('admin.masterTreeColStatus');
     statusCol.setAttribute('data-help-key', 'masterTreeStatus');
     controls.appendChild(statusCol);
     const nestCol = document.createElement('span');
     nestCol.className = 'perm-tree-mstatus-header-col perm-tree-mstatus-header-status-nest';
-    nestCol.innerHTML = `<i class="bx bx-copy" aria-hidden="true"></i> ${t('admin.masterTreeColApplyNested')}`;
-    nestCol.title = t('admin.masterTreeColApplyNested');
+    nestCol.innerHTML = `<i class="bx bx-copy" aria-hidden="true"></i> ${Dashboard.t('admin.masterTreeColApplyNested')}`;
+    nestCol.title = Dashboard.t('admin.masterTreeColApplyNested');
     nestCol.setAttribute('data-help-key', 'masterTreeApplyNestedStatus');
     controls.appendChild(nestCol);
     const platformsCol = document.createElement('span');
@@ -2260,20 +2612,28 @@ function buildHeader() {
     controls.appendChild(platformsCol);
     const navCol = document.createElement('span');
     navCol.className = 'perm-tree-mstatus-header-col perm-tree-mstatus-header-navigate';
-    navCol.innerHTML = `<i class="bx bx-link-external" aria-hidden="true"></i> ${t('admin.masterTreeColNavigate')}`;
-    navCol.title = t('admin.masterTreeColNavigate');
+    navCol.innerHTML = `<i class="bx bx-link-external" aria-hidden="true"></i> ${Dashboard.t('admin.masterTreeColNavigate')}`;
+    navCol.title = Dashboard.t('admin.masterTreeColNavigate');
     navCol.setAttribute('data-help-key', 'masterTreePreview');
     controls.appendChild(navCol);
     const historyCol = document.createElement('span');
     historyCol.className = 'perm-tree-mstatus-header-col perm-tree-mstatus-header-history';
-    historyCol.innerHTML = `<i class="bx bx-history" aria-hidden="true"></i> ${t('admin.masterTreeColHistory')}`;
-    historyCol.title = t('admin.masterTreeColHistory');
+    historyCol.innerHTML = `<i class="bx bx-history" aria-hidden="true"></i> ${Dashboard.t('admin.masterTreeColHistory')}`;
+    historyCol.title = Dashboard.t('admin.masterTreeColHistory');
     historyCol.setAttribute('data-help-key', 'changeHistory');
     controls.appendChild(historyCol);
     header.appendChild(controls);
     return header;
 }
 
+// El chevron de cada renglón no trae texto (es un ícono): se nombra con la etiqueta de su propio renglón, para Modo ayuda y para lectores de pantalla.
+function labelTreeToggles() {
+    listEl.querySelectorAll('.perm-tree-row').forEach((row) => {
+        const toggle = row.querySelector(':scope > .perm-tree-toggle');
+        const label = row.querySelector('.perm-tree-mstatus-label');
+        if (toggle && label && !toggle.hasAttribute('aria-label')) toggle.setAttribute('aria-label', label.textContent.trim());
+    });
+}
 function renderList() {
     // Same guard as drawGuides() above -- the 'dashboard:language-changed'
     // listener below is also wired at script-load time, before render() has
@@ -2281,6 +2641,10 @@ function renderList() {
     if (!listEl) return;
     listEl.innerHTML = '';
     listEl.appendChild(buildHeader());
+    // Rebuilt fresh every pass, independent of what's collapsed -- see
+    // buildStatusChildrenMap above.
+    statusChildrenMap = new Map();
+    buildStatusChildrenMap();
 
     // "General" -- a real row with its own stored Estatus/Web-App and a
     // cascade over literally every leaf (confirmed against the real Árbol de
@@ -2435,20 +2799,28 @@ function renderList() {
         listEl.appendChild(groupRow);
         if (!isExpanded(`g:${group.groupId}`)) return;
 
-        orderedScreens(group).forEach((screen) => {
+        // Las filas de UNA pantalla (y todo lo que cuelga de ella). `dragList` es la lista donde se puede arrastrar: la de su subgrupo (o la del grupo, si no tiene subgrupos), así una pantalla se
+        // reordena solo entre las de su mismo subgrupo. El orden guardado sigue siendo uno solo por grupo (screensByGroup): mover una pantalla solo cambia su lugar frente a otra.
+        const renderScreenRows = (screen, dragList) => {
             const screenLeafKeys = collectLeafKeysForScreens([screen]);
             const screenRow = document.createElement('div');
             screenRow.className = 'perm-tree-row perm-tree-depth-1';
             makeDraggable(screenRow, {
-                list: `screens:${group.groupId}`, id: screen.itemId,
-                onReorder: (fromId, toId) => { order.screensByGroup[group.groupId] = reorderList(order.screensByGroup[group.groupId] || group.screens.map((s) => s.itemId), fromId, toId); },
+                list: dragList, id: screen.itemId,
+                onReorder: (fromId, toId) => { order.screensByGroup[group.groupId] = reorderList(orderedScreens(group).map((s) => s.itemId), fromId, toId); },
             });
             screenRow.appendChild(dragHandle());
             screenRow.appendChild(toggleBtn(`s:${screen.itemId}`, isExpanded(`s:${screen.itemId}`)));
             screenRow.appendChild(rollupEl(computeRollup(screenLeafKeys, 'web'), computeRollup(screenLeafKeys, 'app')));
             screenRow.appendChild(labelEl(t(screen.labelKey)));
             screenRow.appendChild(countBadge(screensItemCount([screen])));
-            screenRow.appendChild(buildControls(screen.itemId, screenLeafKeys, screen.href, buildLevelBadgeCtx('pantalla'), t(screen.labelKey)));
+            // Una pantalla hecha solo de botones (Árbol de Permisos Maestro, Colores por Nivel...) no tiene columnas, así que no tenía "hojas" y los tres botones
+            // de aplicar a lo anidado de su fila quedaban apagados aunque de ella cuelgan la fila Botones y cada uno de sus botones (Daniel, 2026-10-07: «porque no
+            // aparece poder anidados, hacia abajo»). Para decidir si hay algo que aplicar se usan sus botones; lo que se aplica ya recorría todo lo que cuelga.
+            const screenButtonKeys = orderedApartados(screen).flatMap((apartado) => (
+                apartado.acciones && apartado.acciones.length ? buildActionLeaves(apartado).map((leaf) => leafKey(screen, apartado, leaf)) : []
+            ));
+            screenRow.appendChild(buildControls(screen.itemId, screenLeafKeys.length ? screenLeafKeys : screenButtonKeys, screen.href, buildLevelBadgeCtx('pantalla'), Dashboard.t(screen.labelKey)));
             screenRow.dataset.nodeKey = screen.itemId;
             listEl.appendChild(screenRow);
             if (!isExpanded(`s:${screen.itemId}`)) return;
@@ -2471,11 +2843,7 @@ function renderList() {
             // by the SCREEN itself (not any one apartado) -- each leaf's
             // own key still comes from ITS OWN apartado (leafKey), so
             // already-saved Estatus stays valid unchanged.
-            const screenActionEntries = screenApartados.flatMap((apartado) => (
-                apartado.acciones && apartado.acciones.length
-                    ? buildActionLeaves(apartado).map((leaf) => ({ apartado, leaf }))
-                    : []
-            ));
+            const { buttons: screenActionEntries, columns: screenTableColumns } = splitScreenActionEntries(screen, screenApartados);
             if (screenActionEntries.length) {
                 const actionLeafKeys = screenActionEntries.map(({ apartado, leaf }) => leafKey(screen, apartado, leaf));
                 const botonesKey = `${screen.itemId}::botones`;
@@ -2492,18 +2860,84 @@ function renderList() {
                 listEl.appendChild(botonesRow);
                 if (isExpanded(`cls:${botonesKey}`)) {
                     screenActionEntries.forEach(({ apartado, leaf }) => {
-                        renderLeafWithLevels(screen, apartado, leaf, 3, apartadoKey(screen, apartado), null, botonesCtx, leaf.label);
+                        renderLeafWithLevels(screen, apartado, leaf, 3, apartadoKey(screen, apartado), null, botonesCtx, leaf.label, null, null);
+                    });
+                }
+            }
+
+            // "Tabla principal" de una pantalla con `presentacion`: sus columnas (cada una es una hoja de siempre, solo dibujada aquí), hermana de Botones.
+            if (screenTableColumns.length) {
+                const columnLeafKeys = screenTableColumns.map(({ apartado, leaf }) => leafKey(screen, apartado, leaf));
+                const tablaKey = tablaPresentadaKey(screen);
+                const tablaCtx = buildLevelBadgeCtx('tabla');
+                const tablaRow = document.createElement('div');
+                tablaRow.className = 'perm-tree-row perm-tree-depth-2 perm-tree-row-classification';
+                tablaRow.appendChild(spacer());
+                tablaRow.appendChild(toggleBtn(`cls:${tablaKey}`, isExpanded(`cls:${tablaKey}`)));
+                tablaRow.appendChild(rollupEl(computeRollup(columnLeafKeys, 'web'), computeRollup(columnLeafKeys, 'app')));
+                tablaRow.appendChild(labelEl('Tabla principal'));
+                tablaRow.appendChild(countBadge(columnLeafKeys.length));
+                tablaRow.appendChild(buildControls(tablaKey, columnLeafKeys, screen.href, tablaCtx, 'Tabla principal'));
+                tablaRow.dataset.nodeKey = tablaKey;
+                listEl.appendChild(tablaRow);
+                if (isExpanded(`cls:${tablaKey}`)) {
+                    screenTableColumns.forEach(({ apartado, leaf, columnLabel }) => {
+                        renderLeafWithLevels(screen, apartado, { ...leaf, label: columnLabel }, 3, apartadoKey(screen, apartado), null, tablaCtx, columnLabel, null, null);
                     });
                 }
             }
 
             screenApartados.filter((apartado) => !apartado.nestUnder).forEach((apartado) => {
+                // Un apartado que solo existe para repartir sus acciones (`presentacion`) no dibuja su propia fila vacía, salvo que tenga un estatus guardado: esa fila es
+                // la que lo cambia, y sus hojas lo heredan por prefijo de llave.
+                if (apartado.presentacion && !buildLeaves(apartado).length && !statuses.some((s) => s.itemId === apartadoKey(screen, apartado))) return;
                 renderApartadoNode(screen, apartado, 2, { draggable: true });
             });
+        };
+
+        // Menú por grupos: Servicio a Cliente y Configuración SaaS traen sus subgrupos de la barra lateral entre su fila y sus pantallas (un renglón por subgrupo, en el orden en que salen en la barra). Un grupo
+        // sin subgrupos se dibuja como siempre. Una pantalla que ningún subgrupo nombra (una nueva) queda suelta después de ellos, igual que en la barra.
+        const subgroups = orderedSubgroups(group);
+        if (!subgroups.length) {
+            orderedScreens(group).forEach((screen) => renderScreenRows(screen, `screens:${group.groupId}`));
+            return;
+        }
+        const placedScreenIds = new Set();
+        subgroups.forEach(({ def, screens: subgroupScreens }) => {
+            subgroupScreens.forEach((screen) => placedScreenIds.add(screen.itemId));
+            const subgroupKey = `sg:${group.groupId}:${def.id}`;
+            const subgroupLeafKeys = collectLeafKeysForScreens(subgroupScreens);
+            const subgroupRow = document.createElement('div');
+            subgroupRow.className = 'perm-tree-row perm-tree-depth-1 perm-tree-row-subgroup';
+            subgroupRow.dataset.subgroup = def.id;
+            // App móvil: MobileTreeNav.js (el navegador de la App) busca las filas por esta llave; sin ella el subgrupo y sus pantallas no salen.
+            subgroupRow.dataset.nodeKey = subgroupKey;
+            makeDraggable(subgroupRow, {
+                list: `subgroups:${group.groupId}`, id: def.id,
+                onReorder: (fromId, toId) => { order.subgroupsByGroup[group.groupId] = reorderList(orderedSubgroups(group).map((sg) => sg.def.id), fromId, toId); },
+            });
+            subgroupRow.appendChild(dragHandle());
+            subgroupRow.appendChild(toggleBtn(subgroupKey, isExpanded(subgroupKey)));
+            subgroupRow.appendChild(rollupEl(computeRollup(subgroupLeafKeys, 'web'), computeRollup(subgroupLeafKeys, 'app')));
+            subgroupRow.appendChild(labelEl(Dashboard.t(def.labelKey)));
+            subgroupRow.appendChild(countBadge(screensItemCount(subgroupScreens)));
+            subgroupRow.appendChild(buildSubgroupControls(subgroupScreens[0].href));
+            listEl.appendChild(subgroupRow);
+            if (!isExpanded(subgroupKey)) return;
+            // Sus pantallas van un nivel a la derecha del subgrupo (todas sus filas llevan la marca para sangrarlas y para la guía punteada).
+            const firstRow = listEl.children.length;
+            subgroupScreens.forEach((screen) => renderScreenRows(screen, `screens:${group.groupId}:${def.id}`));
+            Array.from(listEl.children).slice(firstRow).forEach((row) => {
+                row.classList.add('perm-tree-in-subgroup');
+                row.dataset.sgOwner = def.id;
+            });
         });
+        orderedScreens(group).filter((screen) => !placedScreenIds.has(screen.itemId)).forEach((screen) => renderScreenRows(screen, `screens:${group.groupId}`));
     });
 
+    labelTreeToggles();
     alignLabelColumnWidth();
+    applyStatusFit();
 
     // setTimeout, not requestAnimationFrame -- rAF gets throttled/suspended
     // on a backgrounded tab, which silently left every guide missing during
@@ -2516,6 +2950,7 @@ function renderList() {
 }
 
 async function load() {
+    saveBtn.hidden = !canUse('save');
     try {
         const [statusRes, orderRes, overridesRes, colorsRes] = await Promise.all([
             fetch('/api/admin/saas-master-status', { credentials: 'include' }),
@@ -2531,7 +2966,7 @@ async function load() {
         statuses = statusData.statuses || [];
         const saved = orderData.order;
         if (saved && typeof saved === 'object' && !Array.isArray(saved) && saved.groups) {
-            order = { groups: saved.groups || order.groups, screensByGroup: saved.screensByGroup || {}, apartadosByScreen: saved.apartadosByScreen || {}, leavesByApartado: saved.leavesByApartado || {} };
+            order = { groups: saved.groups || order.groups, screensByGroup: saved.screensByGroup || {}, apartadosByScreen: saved.apartadosByScreen || {}, leavesByApartado: saved.leavesByApartado || {}, subgroupsByGroup: saved.subgroupsByGroup || {} };
         }
         classificationOverrides = new Map();
         (overridesData.overrides || []).forEach((o) => {
@@ -2543,6 +2978,7 @@ async function load() {
             if (c && c.classificationId && c.color) classificationColors.set(c.classificationId, c.color);
             if (c && c.classificationId && c.textColor) classificationTextColors.set(c.classificationId, c.textColor);
         });
+        snapshotOrderLists();
         renderList();
     } catch {
         errorEl.textContent = t('admin.loadError');
@@ -2551,6 +2987,7 @@ async function load() {
 }
 
 async function onSaveClick() {
+    if (!canUse('save')) return;
     saveBtn.disabled = true;
     errorEl.hidden = true;
     try {
@@ -2561,14 +2998,18 @@ async function onSaveClick() {
                 credentials: 'include',
                 body: JSON.stringify({ statuses }),
             }),
-            fetch('/api/admin/saas-master-order', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                credentials: 'include',
-                body: JSON.stringify({ order }),
-            }),
+            // El orden solo lo manda quien puede reordenar (sin ese acceso el servidor lo rechazaría).
+            canUse('reorder')
+                ? fetch('/api/admin/saas-master-order', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ order, changes: changedOrderListLabels() }),
+                })
+                : Promise.resolve({ ok: true }),
         ]);
         if (!statusRes.ok || !orderRes.ok) throw new Error('save failed');
+        snapshotOrderLists();
         const statusData = await statusRes.json();
         statuses = statusData.statuses || [];
         renderList();

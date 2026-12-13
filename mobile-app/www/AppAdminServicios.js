@@ -1,0 +1,332 @@
+// ---------------------------------------------------------------------------
+// App móvil · Panel Admin · pantallas de SGN (SaaS) de «Mi cartera de servicios» que la Web ya tiene: Adelanto de quincena, Facturas para personas, Aprender en Mi cartera y Espacios compartidos.
+// Archivo PROPIO de la App (no entra en la lista de sync-web-assets.js). UNA sola pantalla genérica que se configura con una descripción por servicio (SERVICES): hacen lo mismo que la de la Web,
+// con las MISMAS rutas (/api/admin/advance|invoices|learn|spaces), los MISMOS permisos (cada acción pide su hoja del árbol de Equipo SaaS; el servidor la vuelve a revisar), los MISMOS campos, topes
+// y mensajes (las claves admin.adv*/inv*/learn*/spaces* son las de la Web). Lo que NO hay aquí a propósito:
+//   · Sin internet NO se puede abrir/cerrar un interruptor ni cambiar un tope: son valores GLOBALES de todos los negocios y una orden vieja guardada en la cola podría pisar un cambio más nuevo de otra
+//     persona de SGN. La pantalla lo dice y no manda nada (decisión pendiente de Daniel). Las rutas no cambian: reintentar el mismo valor es seguro (poner lo mismo dos veces no cambia ni anota nada más).
+//   · La tabla «totales anónimos por mes» se ve como tarjetas por mes (en el celular una rejilla de 13 columnas de Control Interno no cabe); los números son los mismos que manda el servidor.
+// SGN solo ve cuentas y totales: nunca personas ni montos.
+// ---------------------------------------------------------------------------
+(function () {
+    const MONTH_COLS = {
+        'saas-spaces': [['spaces', 'main.colSpacesSpaces'], ['people', 'main.colSpacesPeople'], ['expenses', 'main.colSpacesExpenses'], ['payments', 'main.colSpacesPayments']],
+        'saas-invoices': [['people', 'main.colInvPeople'], ['entities', 'main.colInvEntities'], ['expenses', 'main.colInvExpenses'], ['open', 'main.colInvOpen'], ['overdue', 'main.colInvOverdue'],
+            ['invoiced', 'main.colInvInvoiced'], ['problem', 'main.colInvProblem'], ['noInvoice', 'main.colInvNoInvoice'], ['files', 'main.colInvFiles'], ['size', 'main.colInvSize']],
+        'saas-learn': [['businesses', 'main.colLearnBusinesses'], ['videos', 'main.colLearnVideosCount'], ['people', 'main.colLearnPeople'], ['views', 'main.colLearnViews']],
+    };
+    const megabytes = (bytes) => (Number(bytes || 0) / 1048576).toFixed(2);
+
+    // Una descripción por servicio. `fields`: cada campo del formulario (el de la Web): name = el campo que manda la ruta; label = clave i18n (con {max}/{min}); range = [mínimo, máximo].
+    const SERVICES = {
+        'saas-advance': {
+            prefix: 'adv', api: '/api/admin/advance', tableKey: 'adelanto-quincena', menuKey: 'menu.saasAdvance', icon: 'bx-wallet', settingsPath: 'settings', canKey: 'settings', kind: 'advance',
+        },
+        'saas-invoices': {
+            prefix: 'inv', api: '/api/admin/invoices', tableKey: 'facturas-personas', menuKey: 'menu.saasInvoices', icon: 'bx-receipt', settingsPath: 'limits', canKey: 'limits', kind: 'limits', digits: 5,
+            fields: (lim) => [
+                { name: 'maxEntities', labelKey: 'admin.invF_entities', params: { max: lim.maxEntitiesCeil }, range: [1, lim.maxEntitiesCeil] },
+                { name: 'maxPerMonth', labelKey: 'admin.invF_month', params: { max: lim.maxPerMonthCeil }, range: [1, lim.maxPerMonthCeil] },
+                { name: 'maxRules', labelKey: 'admin.invF_rules', params: { max: lim.maxRulesCeil }, range: [1, lim.maxRulesCeil] },
+            ],
+        },
+        'saas-learn': {
+            prefix: 'learn', api: '/api/admin/learn', tableKey: 'aprender-mi-cartera', menuKey: 'menu.saasLearn', icon: 'bx-play-circle', settingsPath: 'limits', canKey: 'limits', kind: 'limits', digits: 4,
+            fields: (lim) => [{ name: 'maxVideos', labelKey: 'admin.learnF_videos', params: { max: lim.maxVideosCeil }, range: [1, lim.maxVideosCeil] }],
+        },
+        'saas-spaces': {
+            prefix: 'spaces', api: '/api/admin/spaces', tableKey: 'espacios-mi-cartera', menuKey: 'menu.saasSpaces', icon: 'bx-group', settingsPath: 'limits', canKey: 'limits', kind: 'limits', digits: 2,
+            fields: (lim) => [
+                { name: 'maxSpaces', labelKey: 'admin.spacesF_spaces', params: { max: lim.maxSpacesCeil }, range: [1, lim.maxSpacesCeil] },
+                { name: 'maxMembers', labelKey: 'admin.spacesF_members', params: { min: lim.maxMembersFloor, max: lim.maxMembersCeil }, range: [lim.maxMembersFloor, lim.maxMembersCeil] },
+            ],
+        },
+    };
+
+    // Textos que solo existen en la App (no hay clave en la Web): así no se toca el i18n compartido.
+    const EXTRA = {
+        es: { offline: 'Sin conexión. Este cambio vale para todos los negocios: conéctate para hacerlo (no se guarda para después).', loading: 'Cargando…', noAccess: 'No tienes acceso a esta pantalla.', total: 'Total', noMonths: 'Aún no hay datos.', retry: 'Reintentar' },
+        en: { offline: 'No connection. This change applies to every business: connect to make it (it is not saved for later).', loading: 'Loading…', noAccess: 'You do not have access to this screen.', total: 'Total', noMonths: 'No data yet.', retry: 'Retry' },
+    };
+
+    function render(container, serviceId, ctx) {
+        const svc = SERVICES[serviceId];
+        const { t, simpleConfirm, apiUrl, showToast, isStale, historyLoader, openHistory } = ctx;
+        const lang = (localStorage.getItem('lang') || 'es').startsWith('en') ? 'en' : 'es';
+        const x = (key) => EXTRA[lang][key];
+        const p = svc.prefix;
+        const tt = (key, params) => t(key, params || {});
+        const locale = lang === 'en' ? 'en-US' : 'es-MX';
+        const state = { enabled: false, investEnabled: false, can: {}, limits: {}, settings: {}, ranges: null, defaults: {}, counts: {}, total: null, months: [], loaded: false };
+        let busy = false;
+
+        container.innerHTML = '';
+        const root = document.createElement('div');
+        root.className = 'admin-svc';
+        container.appendChild(root);
+
+        async function call(method, path, body) {
+            const res = await fetch(apiUrl(path), { method, credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body || {}) });
+            const out = await res.json().catch(() => ({}));
+            if (!res.ok) { const err = new Error(out.message || 'failed'); err.body = out; err.status = res.status; throw err; }
+            return out;
+        }
+        // Un error del servidor con su explicación en el idioma de la pantalla (las mismas claves de la Web).
+        function explain(err) {
+            const code = err.body && err.body.code;
+            if (err.status === 429 || code === 'RATE_LIMIT') return tt(`admin.${p}Err_RATE_LIMIT`);
+            if (err.status === 403) return tt(`admin.${p}Err_FORBIDDEN`);
+            const key = `admin.${p}Err_${code}`;
+            const text = tt(key);
+            return text === key ? tt(`admin.${p}Err_default`) : text;
+        }
+        const monthText = (month) => {
+            const m = /^(\d{4})-(\d{2})$/.exec(month || '');
+            return m ? new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)).toLocaleDateString(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }) : String(month || '—');
+        };
+        const money = (n) => `$${Number(n).toLocaleString(locale)}`;
+
+        function take(out) {
+            if (out.enabled !== undefined) state.enabled = !!out.enabled;
+            if (out.investEnabled !== undefined) state.investEnabled = !!out.investEnabled;
+            if (out.can) state.can = out.can;
+            if (out.limits) state.limits = { ...state.limits, ...out.limits };
+            if (out.settings) state.settings = out.settings;
+            if (out.ranges) state.ranges = out.ranges;
+            if (out.defaults) state.defaults = out.defaults;
+            if (out.counts) state.counts = out.counts;
+            if (out.total) state.total = out.total;
+            if (out.months) state.months = out.months;
+        }
+
+        function banner(message, kind) {
+            let el = root.querySelector('.admin-svc-msg');
+            if (!el) { el = document.createElement('div'); el.className = 'admin-svc-msg'; el.setAttribute('role', 'alert'); root.insertBefore(el, root.firstChild); }
+            el.textContent = message || '';
+            el.hidden = !message;
+            el.dataset.kind = kind || 'error';
+        }
+        const offlineBlocked = () => { if (navigator.onLine === false) { banner(x('offline')); return true; } return false; };
+
+        function card(titleText, bodyText) {
+            const box = document.createElement('section');
+            box.className = 'admin-svc-card';
+            const h = document.createElement('h3');
+            h.textContent = titleText;
+            box.appendChild(h);
+            if (bodyText) { const para = document.createElement('p'); para.className = 'admin-svc-note'; para.textContent = bodyText; box.appendChild(para); }
+            return box;
+        }
+        function lockedNote(text) {
+            const el = document.createElement('p');
+            el.className = 'admin-svc-locked';
+            el.innerHTML = '<i class="bx bx-lock-alt" aria-hidden="true"></i> ';
+            el.appendChild(document.createTextNode(text));
+            return el;
+        }
+
+        function draw() {
+            const keepMsg = root.querySelector('.admin-svc-msg');
+            const msgText = keepMsg ? keepMsg.textContent : '';
+            const msgKind = keepMsg ? keepMsg.dataset.kind : 'error';
+            root.innerHTML = '';
+            banner(msgText, msgKind);
+
+            const sub = document.createElement('p');
+            sub.className = 'admin-subtitle';
+            sub.textContent = tt(`admin.${p}Subtitle`);
+            root.appendChild(sub);
+            if (!state.loaded) return;
+
+            // --- el interruptor global (apagado por omisión) ---
+            const sw = card(tt(`admin.${p}SwitchTitle`), tt(`admin.${p}SwitchText`));
+            const stateRow = document.createElement('p');
+            const badge = document.createElement('span');
+            badge.className = `admin-svc-badge${state.enabled ? ' on' : ''}`;
+            badge.textContent = tt(`admin.${p}${state.enabled ? 'Open' : 'Closed'}`);
+            stateRow.appendChild(badge);
+            sw.appendChild(stateRow);
+            const swBtn = document.createElement('button');
+            swBtn.type = 'button';
+            swBtn.className = 'btn';
+            swBtn.textContent = tt(`admin.${p}${state.enabled ? 'CloseBtn' : 'OpenBtn'}`);
+            swBtn.disabled = !state.can.toggle || busy;
+            swBtn.addEventListener('click', toggleSwitch);
+            sw.appendChild(swBtn);
+            if (!state.can.toggle) sw.appendChild(lockedNote(tt(`admin.${p}SwitchLocked`)));
+            if (svc.kind === 'advance' && !state.investEnabled) sw.appendChild(lockedNote(tt('admin.advInvestOff')));
+            root.appendChild(sw);
+
+            // --- los números: el tope/costo/mínimo (adelanto) o los topes (los demás) ---
+            drawSettings();
+
+            // --- cuentas / totales por mes ---
+            if (svc.kind === 'advance') {
+                const counts = card(tt(svc.menuKey));
+                const line = document.createElement('p');
+                line.className = 'admin-svc-note';
+                line.textContent = tt('admin.advCounts', { workers: state.counts.workers || 0, live: state.counts.live || 0, done: state.counts.deducted || 0 });
+                counts.appendChild(line);
+                root.appendChild(counts);
+            } else {
+                drawMonths();
+            }
+
+            const hist = document.createElement('button');
+            hist.type = 'button';
+            hist.className = 'btn btn-secondary admin-svc-history';
+            hist.innerHTML = '<i class="bx bx-history" aria-hidden="true"></i> ';
+            hist.appendChild(document.createTextNode(tt(svc.kind === 'advance' ? 'admin.advHistory' : 'main.changeHistoryTitle')));
+            hist.addEventListener('click', () => openHistory(tt(svc.kind === 'advance' ? 'admin.advHistory' : 'main.changeHistoryTitle'), historyLoader(svc.tableKey)));
+            root.appendChild(hist);
+        }
+
+        function drawSettings() {
+            const can = !!state.can[svc.canKey];
+            let box;
+            let inputs;
+            if (svc.kind === 'advance') {
+                const s = state.settings; const r = state.ranges;
+                if (!r) return;
+                box = card(tt('admin.advSettingsTitle'), tt('admin.advSettingsText'));
+                inputs = [
+                    { name: 'capPct', label: tt('admin.advCapLabel'), value: s.capPct, min: r.capPct[0], max: r.capPct[1], step: 1 },
+                    { name: 'costPct', label: tt('admin.advCostLabel'), value: s.costPct, min: r.costPct[0], max: r.costPct[1], step: 'any' },
+                    { name: 'minPesos', label: tt('admin.advMinLabel'), value: s.minPesos, min: r.minPesos[0], max: r.minPesos[1], step: r.stepPesos },
+                ];
+                const d = state.defaults;
+                const defs = document.createElement('p');
+                defs.className = 'admin-svc-note';
+                defs.textContent = tt('admin.advDefaultsLine', { cap: d.capPct, cost: d.costPct, min: money(d.minPesos) });
+                box.appendChild(defs);
+            } else {
+                const lim = state.limits;
+                box = card(tt(`admin.${p}LimitsTitle`), tt(`admin.${p}LimitsText`));
+                const now = document.createElement('p');
+                now.className = 'admin-svc-note admin-svc-now';
+                now.textContent = limitsNowText(lim);
+                box.appendChild(now);
+                inputs = svc.fields(lim).map((f) => ({ name: f.name, label: tt(f.labelKey, f.params), value: lim[f.name], min: f.range[0], max: f.range[1], step: 1 }));
+            }
+            const form = document.createElement('form');
+            form.className = 'admin-svc-form';
+            form.noValidate = true;
+            inputs.forEach((f) => {
+                const label = document.createElement('label');
+                label.className = 'admin-svc-field';
+                const span = document.createElement('span');
+                span.textContent = f.label;
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.inputMode = 'decimal';
+                input.name = f.name;
+                input.value = f.value == null ? '' : f.value;
+                input.min = f.min; input.max = f.max; input.step = f.step;
+                input.disabled = !can || busy;
+                label.append(span, input);
+                form.appendChild(label);
+            });
+            const save = document.createElement('button');
+            save.type = 'submit';
+            save.className = 'btn';
+            save.textContent = tt(`admin.${p}${svc.kind === 'advance' ? 'Save' : 'LimitsBtn'}`);
+            save.disabled = !can || busy;
+            if (!can) save.title = tt(`admin.${p}NoLeaf`);
+            form.appendChild(save);
+            form.addEventListener('submit', (event) => { event.preventDefault(); saveSettings(form, inputs); });
+            box.appendChild(form);
+            if (!can) box.appendChild(lockedNote(tt(svc.kind === 'advance' ? 'admin.advSettingsLocked' : `admin.${p}LimitsLocked`)));
+            root.appendChild(box);
+        }
+        const dash = (v) => (v == null ? '—' : v);
+        function limitsNowText(lim) {
+            if (serviceId === 'saas-spaces') return tt('admin.spacesLimitsNow', { spaces: dash(lim.maxSpaces), members: dash(lim.maxMembers) });
+            if (serviceId === 'saas-learn') return tt('admin.learnLimitsNow', { max: dash(lim.maxVideos) });
+            return `${tt('admin.invLimitsNow', { entities: dash(lim.maxEntities), month: dash(lim.maxPerMonth) })} · ${tt('admin.invLimitsNowRules', { rules: dash(lim.maxRules) })}`;
+        }
+
+        function drawMonths() {
+            const cols = MONTH_COLS[serviceId];
+            const box = card(tt(svc.menuKey), tt(`admin.${p}TableNote`));
+            const rows = [];
+            if (state.total) rows.push({ label: x('total'), r: state.total, total: true });
+            state.months.forEach((m) => rows.push({ label: monthText(m.month), r: m }));
+            if (!state.months.length) { const empty = document.createElement('p'); empty.className = 'admin-svc-note'; empty.textContent = x('noMonths'); box.appendChild(empty); }
+            rows.forEach(({ label, r, total }) => {
+                const item = document.createElement('div');
+                item.className = `admin-svc-month${total ? ' total' : ''}`;
+                const head = document.createElement('strong');
+                head.textContent = label;
+                item.appendChild(head);
+                const list = document.createElement('dl');
+                cols.forEach(([col, key]) => {
+                    const dt = document.createElement('dt'); dt.textContent = tt(key);
+                    const dd = document.createElement('dd');
+                    const v = col === 'size' ? megabytes(r.bytes) : r[col];
+                    dd.textContent = v === null || v === undefined || v === '' ? '—' : String(v);
+                    list.append(dt, dd);
+                });
+                item.appendChild(list);
+                box.appendChild(item);
+            });
+            root.appendChild(box);
+        }
+
+        async function toggleSwitch() {
+            if (busy || offlineBlocked()) return;
+            const opening = !state.enabled;
+            const ok = await simpleConfirm(`${tt(`admin.${p}Confirm${opening ? 'Open' : 'Close'}Title`)}\n${tt(`admin.${p}Confirm${opening ? 'Open' : 'Close'}Text`)}`);
+            if (!ok || isStale()) return;
+            busy = true; draw();
+            try {
+                const out = await call('PUT', `${svc.api}/switch`, { enabled: opening });
+                if (svc.kind === 'advance') take(out); else state.enabled = !!out.enabled;
+                banner('');
+                showToast(tt(`admin.${p}${state.enabled ? 'Opened' : 'ClosedToast'}`));
+            } catch (err) { banner(explain(err)); }
+            busy = false; if (!isStale()) draw();
+        }
+
+        async function saveSettings(form, inputs) {
+            if (busy || !state.can[svc.canKey] || offlineBlocked()) return;
+            const values = {};
+            inputs.forEach((f) => { values[f.name] = form.elements[f.name].value.trim(); });
+            let body;
+            if (svc.kind === 'advance') {
+                body = values; // la Web manda los tres tal como se escriben; el servidor los revisa y explica
+            } else {
+                // el mismo chequeo previo de la Web: enteros dentro del rango
+                const bad = inputs.some((f) => !new RegExp(`^\\d{1,${svc.digits}}$`).test(values[f.name]) || Number(values[f.name]) < f.min || Number(values[f.name]) > f.max);
+                if (bad) { banner(tt(`admin.${p}Err_LIMITS`)); return; }
+                body = {};
+                inputs.forEach((f) => { body[f.name] = Number(values[f.name]); });
+            }
+            busy = true; draw();
+            try {
+                take(await call('PUT', `${svc.api}/${svc.settingsPath}`, body));
+                banner('');
+                showToast(tt(svc.kind === 'advance' ? 'admin.advSettingsSaved' : `admin.${p}LimitsSaved`));
+            } catch (err) { banner(explain(err)); }
+            busy = false; if (!isStale()) draw();
+        }
+
+        (async function init() {
+            const loading = document.createElement('p');
+            loading.className = 'admin-svc-note';
+            loading.textContent = x('loading');
+            root.appendChild(loading);
+            try {
+                take(await call('GET', svc.api));
+                state.loaded = true;
+                if (isStale()) return;
+                draw();
+            } catch (err) {
+                if (isStale()) return;
+                root.innerHTML = '';
+                banner(err.status === 403 ? x('noAccess') : explain(err));
+            }
+        })();
+    }
+
+    window.AppAdminServicios = { SERVICES, EXTRA, render };
+})();

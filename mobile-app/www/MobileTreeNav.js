@@ -46,7 +46,9 @@
         // --- reading the real, already-rendered tree ---------------------
         function allRows() { return [].slice.call(engineRoot.querySelectorAll('.perm-tree-row[data-node-key]')); }
         function rowByKey(key) { return allRows().find((r) => r.dataset.nodeKey === key) || null; }
-        function depthOf(row) { const m = row.className.match(/perm-tree-depth-(\d+)/); return m ? +m[1] : -1; }
+        // Las pantallas de un SUBGRUPO del Árbol Maestro SaaS (Servicio a Cliente / Configuración SaaS) llevan la clase perm-tree-in-subgroup: se dibujan un nivel
+        // a la derecha del subgrupo aunque su clase de profundidad sea la misma, así que aquí cuentan un nivel más (y lo que cuelga de ellas también).
+        function depthOf(row) { const m = row.className.match(/perm-tree-depth-(\d+)/); return m ? +m[1] + (row.classList.contains('perm-tree-in-subgroup') ? 1 : 0) : -1; }
         function labelOf(row) { const l = row.querySelector('.perm-tree-mstatus-label'); return l ? l.textContent.trim() : ''; }
         function toggleBtnOf(row) { return row.querySelector('button.perm-tree-toggle'); }
         // A container row (anything with real children -- Departamento,

@@ -80,3 +80,33 @@ body.futuristic-mode{
     gap: 0.6rem;
     margin-top: 1rem;
 }
+
+/* Pantallas de SGN de «Mi cartera de servicios» (AppAdminServicios.js): tarjetas, interruptor, topes y totales por mes. */
+.admin-svc{ display: flex; flex-direction: column; gap: 0.85rem; padding-bottom: 1.5rem; }
+.admin-svc-card{
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: 0.9rem;
+    padding: 0.9rem 1rem;
+}
+.admin-svc-card h3{ margin: 0 0 0.35rem; font-size: 1rem; }
+.admin-svc-note{ margin: 0.25rem 0 0.6rem; font-size: 0.85rem; color: var(--color-text-secondary); }
+.admin-svc-locked{ margin: 0.5rem 0 0; font-size: 0.82rem; color: var(--color-text-secondary); display: flex; gap: 0.35rem; align-items: center; }
+.admin-svc-msg{ padding: 0.7rem 0.9rem; border-radius: 0.7rem; background: #fdecea; color: #8a1c13; font-size: 0.88rem; }
+.admin-svc-msg[hidden]{ display: none; }
+.admin-svc-badge{ display: inline-block; padding: 0.15rem 0.7rem; border-radius: 999px; background: var(--color-surface-alt); border: 1px solid var(--color-border); font-size: 0.85rem; font-weight: 600; }
+.admin-svc-badge.on{ background: #e3f6ea; color: #15642f; border-color: #86c79b; }
+.admin-svc-form{ display: flex; flex-direction: column; gap: 0.6rem; }
+.admin-svc-field{ display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.85rem; }
+.admin-svc-field input{ min-height: 2.6rem; padding: 0 0.7rem; border: 1px solid var(--color-border); border-radius: 0.6rem; font-size: 1rem; background: var(--color-surface); color: var(--color-text-primary); }
+.admin-svc-field input:disabled{ opacity: 0.6; }
+.admin-svc button.btn{ min-height: 2.75rem; }
+.admin-svc-history{ align-self: flex-start; }
+.admin-svc-month{ border-top: 1px solid var(--color-border); padding: 0.6rem 0; }
+.admin-svc-month.total{ font-weight: 600; }
+.admin-svc-month dl{ display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.8rem; margin: 0.35rem 0 0; font-size: 0.82rem; }
+.admin-svc-month dt{ color: var(--color-text-secondary); }
+.admin-svc-month dd{ margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+/* Una pantalla bloqueada (la cuenta no tiene su hoja): se ve, con candado, pero no abre. */
+.home-tile-locked{ opacity: 0.55; position: relative; }
+.home-tile-lock{ position: absolute; top: 0.45rem; right: 0.45rem; font-size: 1rem; }

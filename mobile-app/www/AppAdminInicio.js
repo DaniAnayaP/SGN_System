@@ -38,6 +38,13 @@ function t(key, params = {}) {
 // hoisted) is byte-for-byte the same formula Dashboard.js's own
 // formatCurrency uses on Web.
 window.Dashboard = { t, confirm: simpleConfirm, formatCurrency: (amount, currency) => formatMoney(amount, currency) };
+// Lo demás que las pantallas de SGN copiadas de la Web le piden a Dashboard.js (accesos, subgrupos, historial, avisos): AppSaasShim.js.
+window.AppSaasShim.install(window.Dashboard, { t, showToast });
+// El mismo formato de dinero de Dashboard.formatCurrency (Nuestros Planes y los adicionales de un cliente lo usan; antes no existia aqui y la lista de planes marcaba error).
+function formatMoney(amount, currency = 'MXN') {
+    const symbol = currency === 'USD' ? 'US$' : '$';
+    return symbol + Number(amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ' + currency;
+}
 
 // Same singleton-overlay idea as Dashboard.js's ensureConfirmModal/
 // confirmDialog, just built from this App's own bottom-sheet vocabulary
@@ -335,6 +342,11 @@ const CATEGORY_ITEMS = {
         { id: 'plans', icon: 'bx-package', breadcrumbKey: 'menu.plansRegistered' },
         { id: 'clients', icon: 'bx-buildings', breadcrumbKey: 'menu.clientesRegistrados' },
         { id: 'apps', icon: 'bx-grid-alt', breadcrumbKey: 'menu.ourApps' },
+        // Pantallas de SGN de «Mi cartera de servicios» (AppAdminServicios.js): el id es el del catalogo de SaaS (saasItemId), asi el orden del Arbol Maestro SaaS tambien las ordena.
+        { id: 'saas-advance', icon: 'bx-wallet', breadcrumbKey: 'menu.saasAdvance' },
+        { id: 'saas-invoices', icon: 'bx-receipt', breadcrumbKey: 'menu.saasInvoices' },
+        { id: 'saas-learn', icon: 'bx-play-circle', breadcrumbKey: 'menu.saasLearn' },
+        { id: 'saas-spaces', icon: 'bx-group', breadcrumbKey: 'menu.saasSpaces' },
     ],
     saasConfig: [
         { id: 'saas-tree', icon: 'bx-shield', breadcrumbKey: 'menu.saasMasterTree' },
@@ -403,6 +415,14 @@ function buildShortcutTile(item) {
     tile.type = 'button';
     tile.className = 'home-tile';
     tile.innerHTML = `<span class="home-tile-icon"><i class="bx ${item.icon}" aria-hidden="true"></i></span><span>${t(item.breadcrumbKey)}</span>`;
+    // Una pantalla de SGN a la que la cuenta no tiene hoja se ve BLOQUEADA, no oculta (regla del arbol); el servidor la rechaza igual.
+    if (window.AppAdminServicios && window.AppAdminServicios.SERVICES[item.id] && !window.AppSaasShim.hasSaasScreenGrant(item.id)) {
+        tile.classList.add('home-tile-locked');
+        tile.setAttribute('aria-disabled', 'true');
+        tile.insertAdjacentHTML('beforeend', '<i class="bx bx-lock-alt home-tile-lock" aria-hidden="true"></i>');
+        tile.addEventListener('click', () => showToast(window.AppAdminServicios.EXTRA[(localStorage.getItem('lang') || 'es').startsWith('en') ? 'en' : 'es'].noAccess));
+        return tile;
+    }
     tile.addEventListener('click', () => renderSection(item.id));
     return tile;
 }
@@ -577,6 +597,17 @@ async function renderCategorySection(catId) {
     if (categoryReorderMode) enableTileReorder(grid, catId, currentOrderRef);
 }
 
+// Una pantalla de SGN de «Mi cartera de servicios» (AppAdminServicios.js, la copia en la App de las de la Web).
+function renderService(id, token) {
+    contentEl.innerHTML = '';
+    window.AppAdminServicios.render(contentEl, id, {
+        t, simpleConfirm, apiUrl, showToast,
+        isStale: () => token !== renderToken,
+        historyLoader: window.Dashboard.saasTableChangesLoader,
+        openHistory: window.Dashboard.openChangeHistoryWithRows,
+    });
+}
+
 function renderSection(id) {
     activeSection = id;
     renderToken += 1;
@@ -593,6 +624,7 @@ function renderSection(id) {
     else if (id === 'saas-team') loadEquipoSaasSection(renderToken);
     else if (id === 'plans') loadPlansSection(renderToken);
     else if (id === 'clients') loadClientsSection(renderToken);
+    else if (window.AppAdminServicios && window.AppAdminServicios.SERVICES[id]) renderService(id, renderToken);
     else if (CATEGORY_ITEMS[id]) renderCategorySection(id);
     else renderComingSoon();
 }
@@ -3117,6 +3149,7 @@ async function renderClientAdicionalesTree(client) {
         if (user?.role !== 'admin') { window.location.replace('AppInicio.html'); return; }
         document.getElementById('home-user-name').textContent = user?.name || '';
         sessionUser = user;
+        await window.AppSaasShim.loadGrants(user);
         renderMenuUserCard();
         applyStyle(getStoredStyle());
         renderSection('home');
