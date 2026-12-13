@@ -149,6 +149,7 @@ function endSession(message, opts) {
     if (lrn) lrn.reset(); // lo que Aprender tenía en pantalla se olvida
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
+    if (sp) sp.reset(); // y lo de Espacios compartidos también
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 };
     store.del('session');
     S.notice = message || '';
@@ -161,7 +162,11 @@ function fail(err, quiet) {
     return false;
 }
 const fin = typeof window.MiFin === 'function'
-    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiFin({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts), spaceEntry: () => (sp ? sp.entry() : '') })
+    : null;
+// Espacios compartidos (pieza 4): vive dentro de Finanzas; mi-space.js tampoco hace nada por su cuenta. Si el archivo no cargó, Finanzas sigue igual y no sale «Mis espacios».
+const sp = typeof window.MiSpace === 'function'
+    ? window.MiSpace({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), openFin: () => fin.open() })
     : null;
 // Oportunidades · Invertir (pieza 1): mi-opp.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin la pestaña.
 // Oportunidades · Adelanto de quincena (pieza 2): vive dentro de la pestaña Oportunidades; mi-adv.js tampoco hace nada por su cuenta. opp lo consulta por sectionTabs (la tira «Invertir | Adelanto»), que solo sale si la persona tiene el servicio.
@@ -313,7 +318,7 @@ function meView() {
         <section class="mi-card"><h2>${esc(T('whatSeesTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('whatSeesBody'))}</p>
             <div class="mi-sum"><div><span>${esc(T('shownName'))}</span><b>${esc(p.name)}</b></div><div><span>${esc(T('shownPhone'))}</span><b>${esc(p.phone)}</b></div></div>
             <label class="mi-switch"><span><strong>${esc(T('photoToBiz'))}</strong><br><span class="mi-muted">${esc(T('photoToBizHint'))}</span></span><input type="checkbox" data-field="photoVisibleToBusiness" ${p.photoVisibleToBusiness ? 'checked' : ''} ${p.hasPhoto ? '' : 'disabled'}></label></section>
-        ${fin ? fin.dataCard() : ''}${inv ? inv.dataCard() : ''}
+        ${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}
         <section class="mi-card"><div class="mi-card-title"><h3>${esc(T('lang'))}</h3>${langSwitch(false)}</div></section>
         ${installCard()}
         <p class="mi-note">${esc(T('noRecover'))}</p>
@@ -363,6 +368,7 @@ function modalView() {
     if (m.type === 'remove') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('removeAsk', { name: m.name }))}</h2><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('cancel'))}</button><button type="button" class="mi-btn danger" data-act="remove-do" data-id="${m.id}">${esc(T('removeYes'))}</button></div></div></div>`;
     if (m.type === 'delete') return `<div class="mi-modal-bg" role="presentation"><form class="mi-modal" id="mi-del-form" role="dialog" aria-modal="true"><h2>${esc(T('deleteAcct'))}</h2><p class="mi-muted" style="margin:0">${esc(T('deleteAsk'))}</p><div class="mi-field"><label for="mi-del-pin">${esc(T('fPin'))}</label><input id="mi-del-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="current-password" required></div><p class="mi-err" id="mi-del-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="modal-close">${esc(T('no'))}</button><button type="submit" class="mi-btn danger">${esc(T('deleteBtn'))}</button></div></form></div>`;
     if (m.type === 'crop') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true"><h2>${esc(T('cropTitle'))}</h2><div class="mi-crop-box"><canvas class="mi-crop" id="mi-crop" width="260" height="260" aria-label="${esc(T('cropTitle'))}"></canvas><p class="mi-muted" style="margin:0">${esc(T('cropHint'))}</p><label class="mi-muted" for="mi-zoom">${esc(T('cropZoom'))}</label><input id="mi-zoom" type="range" min="1" max="3" step="0.01" value="${S.crop ? S.crop.z : 1}"></div><p class="mi-err" id="mi-crop-err" role="alert" hidden></p><div class="row"><button type="button" class="mi-btn ghost" data-act="crop-cancel">${esc(T('cancel'))}</button><button type="button" class="mi-btn" id="mi-crop-go" data-act="crop-use">${esc(T('cropUse'))}</button></div></div></div>`;
+    if (sp && /^sp-/.test(m.type)) return sp.modal(m);
     if (fin && /^fin-/.test(m.type)) return fin.modal(m);
     if (opp && /^opp-/.test(m.type)) return opp.modal(m);
     if (adv && /^adv-/.test(m.type)) return adv.modal(m);
@@ -370,7 +376,7 @@ function modalView() {
     if (inv && /^inv-/.test(m.type)) return inv.modal(m);
     return '';
 }
-const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && (!S.view || S.view === 'fin' || S.view === 'inv') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; const showLearn = !!(lrn && lrn.visible()); const showOpp = !!(opp && opp.visible()); return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in${showLearn && showOpp ? ' five' : ''}">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${showLearn ? tab('learn', T('navLearn')) : ''}${showOpp ? tab('opp', T('navOpp')) : ''}${tab('me', T('navMe'))}</div></nav>`; };
+const navView = () => { const tab = (id, label) => `<button type="button" class="mi-tab" data-act="tab" data-tab="${id}" ${S.tab === id && (!S.view || S.view === 'fin' || S.view === 'inv' || S.view === 'space') ? 'aria-current="page"' : ''}>${ICONS[id]}<span>${esc(label)}</span></button>`; const showLearn = !!(lrn && lrn.visible()); const showOpp = !!(opp && opp.visible()); return `<nav class="mi-nav" aria-label="Menu"><div class="mi-nav-in${showLearn && showOpp ? ' five' : ''}">${tab('home', T('navHome'))}${tab('services', T('navServices'))}${showLearn ? tab('learn', T('navLearn')) : ''}${showOpp ? tab('opp', T('navOpp')) : ''}${tab('me', T('navMe'))}</div></nav>`; };
 
 function render() {
     applyLook();
@@ -385,9 +391,10 @@ function render() {
     else {
         if (S.tab === 'opp' && !(opp && opp.visible())) S.tab = 'home'; // Oportunidades se apagó o se quitó: se vuelve a Inicio sin mostrar nada
         if (S.tab === 'learn' && !(lrn && lrn.visible())) S.tab = 'home'; // Aprender se apagó o la persona ya no tiene un negocio ligado: se vuelve a Inicio sin mostrar nada
+        if (S.view === 'space' && !(sp && sp.visible())) S.view = ''; // Espacios se apagó o ya no hay servicio: se vuelve a Inicio sin mostrar nada
         if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'inv' ? inv.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        const main = S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
         root.innerHTML = `<div class="mi-shell">${topBar()}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
@@ -422,7 +429,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (inv) inv.afterMe(); }
+    if (S.me) { loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -497,10 +504,10 @@ async function submitAuth(form) {
     try {
         const out = await api('POST', reg ? '/register' : '/login', body);
         S.token = out.token; store.set('session', out.token);
-        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, mustChange: !!out.mustChange };
+        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, spaces: out.spaces, mustChange: !!out.mustChange };
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
         if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (inv) inv.afterMe();
+        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
 }
 // El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
@@ -515,14 +522,14 @@ async function savePin() {
         S.me = await api('POST', '/pin', { newPin: a });
         S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
         await ensurePhoto(); render(); toast(T('pinSaved'));
-        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (inv) inv.afterMe();
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe();
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {
     S.add = { code, pin, error: '', busy: true }; render();
     try {
         const out = await api('POST', '/links', { code, pin });
-        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices }; // «finance» cambia si el negocio que se agrega ofrece Finanzas
+        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, spaces: out.spaces }; // «finance» cambia si el negocio que se agrega ofrece Finanzas
         S.add = { code: '', pin: '', error: '', busy: false };
         toast(out.already ? T('alreadyAdded') : T('added', { name: out.link.name }));
         S.next = null; render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
@@ -580,6 +587,7 @@ root.addEventListener('click', async (event) => {
     const el = event.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act; const v = el.dataset.value;
+    if (sp && /^sp-/.test(act)) { await sp.click(act, el); return; }
     if (fin && /^fin-/.test(act)) { await fin.click(act, el); return; }
     if (opp && /^opp-/.test(act)) { await opp.click(act, el); return; }
     if (adv && /^adv-/.test(act)) { if (ln && act === 'adv-section') ln.reset(); await adv.click(act, el); return; }
@@ -625,6 +633,7 @@ root.addEventListener('submit', (event) => {
     else if (event.target.id === 'mi-del-form') deleteAccount();
     else if (event.target.id === 'mi-pin-form') savePin();
     else if (event.target.id === 'mi-add-form') addLink(document.getElementById('mi-add-code').value, document.getElementById('mi-add-pin').value);
+    else if (sp && /^mi-sp-/.test(event.target.id)) sp.submit(event.target);
     else if (fin && /^mi-fin-/.test(event.target.id)) fin.submit(event.target);
     else if (opp && /^mi-opp-/.test(event.target.id)) opp.submit(event.target);
     else if (adv && /^mi-adv-/.test(event.target.id)) adv.submit(event.target);
@@ -633,6 +642,7 @@ root.addEventListener('submit', (event) => {
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
+    if (sp && sp.input(event)) return;
     if (fin && fin.input(event)) return;
     if (opp && opp.input(event)) return;
     if (adv && adv.input(event)) return;
@@ -653,6 +663,7 @@ root.addEventListener('input', (event) => {
 });
 // Al terminar de escribir (o marcar) se guarda en la cuenta; el servidor decide si vale
 root.addEventListener('change', (event) => {
+    if (sp && sp.change(event)) return;
     if (fin && fin.change(event)) return;
     if (opp && opp.change(event)) return;
     if (adv && adv.change(event)) return;

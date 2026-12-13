@@ -322,7 +322,7 @@ window.MiFin = function MiFin(H) {
         const monthBar = F.sub === 'res' || F.sub === 'mov' || F.sub === 'pre' ? `<div class="fin-month"><button type="button" class="mi-icon-btn" data-act="fin-month" data-delta="-1" aria-label="${esc(T('f_prev'))}">‹</button><strong>${esc(monthLabel(F.month))}</strong><button type="button" class="mi-icon-btn" data-act="fin-month" data-delta="1" aria-label="${esc(T('f_next_m'))}" ${F.month >= localDate().slice(0, 7) ? 'disabled' : ''}>›</button></div>` : '';
         const body = F.sub === 'res' ? summaryTab() : F.sub === 'mov' ? movementsTab() : F.sub === 'pre' ? budgetTab() : goalsTab();
         const add = st.paused ? '' : `<button type="button" class="mi-btn block fin-add" data-act="fin-add">${esc(T('f_add_btn'))}</button>`; // en pausa no hay botón: el aviso de arriba ya lo explica
-        return `<main class="mi-main">${head}${banner}${off}${pendingBox()}<div class="fin-tabs" role="group">${tabs}</div>${monthBar}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}${add}
+        return `<main class="mi-main">${head}${banner}${off}${pendingBox()}${H.spaceEntry ? H.spaceEntry() : ''}<div class="fin-tabs" role="group">${tabs}</div>${monthBar}${F.error ? `<p class="mi-err" role="alert">${esc(F.error)}</p>` : ''}${body}${add}
             <section class="mi-card"><h3>${esc(T('f_data_title'))}</h3><p class="mi-muted" style="margin:0">${esc(T('f_data_hint'))}</p><button type="button" class="mi-btn ghost block" data-act="fin-download">${esc(T('f_download'))}</button><button type="button" class="mi-btn danger block" data-act="fin-data-ask">${esc(T('f_del_data'))}</button></section></main>`;
     }
     // ---- registrar / editar un movimiento ----

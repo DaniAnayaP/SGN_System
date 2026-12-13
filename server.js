@@ -4844,7 +4844,7 @@ const endCustomersApi = require('./endCustomersRoutes')(app, {
 });
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 require('./endPersonsRoutes')(app, {
-    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endSpaces: require('./db').endSpaces, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 // Pulido de Mi cartera (Daniel, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (pantalla SaaS «Soporte de Mi cartera»); ver endPersonsSupportRoutes.js. Ver la pantalla = cualquier hoja de saas-wallet-support; restablecer = tabla::a0.
 const walletSupport = require('./endPersonsSupportRoutes')(app, {
@@ -4866,6 +4866,9 @@ const loansAdmin = require('./endLoanAdmin')(app, { requireAuth, requireAdmin, r
 // --- Mi cartera · Aprender (Daniel, 2026-12-12), pieza 3: videos y guías (solo ENLACES) que el negocio publica para sus clientes. La pantalla del equipo de SGN (el interruptor, el tope y totales anónimos por mes) vive en endLearnAdmin.js; la pantalla
 // «Videos y guías» del negocio (Mis clientes, con su hoja en el árbol) en endLearnBusinessRoutes.js; la pestaña de la persona (/api/public/mi/learn) en endLearnRoutes.js, que registra endPersonsRoutes.js.
 const learnAdmin = require('./endLearnAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endLearn: require('./db').endLearn });
+// --- Mi cartera · Espacios compartidos (Daniel, 2026-12-12), pieza 4: gastos y metas compartidos entre varias personas. La pantalla del equipo de SGN (el interruptor, los topes y totales anónimos por mes) vive en endSpacesAdmin.js; la parte de la
+// persona (/api/public/mi/space) en endSpacesRoutes.js, que registra endPersonsRoutes.js.
+const spacesAdmin = require('./endSpacesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endSpaces: require('./db').endSpaces });
 require('./endLearnBusinessRoutes')(app, {
     requireAuth, rateLimit, endLearn: require('./db').endLearn, getUserEffectiveGrants, isTupleGranted, canCreateColumn, getClientModuleKeys, getClientById,
     logTableChange, getSystemColumnsForRecord, changedByLabel,
@@ -6229,7 +6232,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera'];
+const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera'];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6250,6 +6253,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === invoicesAdmin.TABLE_KEY && !invoicesAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Facturas para personas.' });
     // el historial de «Aprender en Mi cartera» (quién abrió o cerró el servicio y cambió el tope) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === learnAdmin.TABLE_KEY && !learnAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Aprender en Mi cartera.' });
+    // el historial de «Espacios compartidos» (quién abrió o cerró el servicio y cambió los topes) solo lo lee quien ve esa pantalla
+    if (req.params.tableKey === spacesAdmin.TABLE_KEY && !spacesAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a Espacios compartidos.' });
     // el historial de los Préstamos con aliados (aliados, solicitudes, préstamos y pagos) solo lo lee quien ve esa pantalla
     if (Object.values(loansAdmin.TABLE_KEYS).includes(req.params.tableKey) && !loansAdmin.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Préstamos con aliados.' });
     res.json({ changes: getSaasTableChanges(req.params.tableKey, req.query.recordId) });

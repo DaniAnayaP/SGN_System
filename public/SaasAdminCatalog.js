@@ -247,6 +247,17 @@ window.SAAS_ADMIN_CATALOG = [
                 ],
             },
             {
+                // Espacios compartidos en Mi cartera (Mi cartera de servicios, pieza 4, 2026-12-12): SGN abre o cierra el servicio para todas las personas (apagado por omisión) y fija los topes (espacios por persona y personas por espacio). La pantalla solo muestra
+                // totales ANÓNIMOS por mes: SGN nunca ve nombres, celulares ni montos. Admin-Espacios.html + server.js/endSpacesAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición
+                // (LEAVES de endSpacesAdmin.js: tabla::a0 abrir o cerrar Espacios, a1 cambiar los topes). Lo nuevo va al final.
+                itemId: 'saas-spaces', labelKey: 'menu.saasSpaces', href: 'Admin-Espacios.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Mes', 'Espacios creados', 'Personas que entraron', 'Gastos registrados', 'Pagos confirmados'],
+                        ['Abrir o cerrar Espacios compartidos', 'Cambiar los topes de Espacios compartidos']),
+                ],
+            },
+            {
                 // Préstamos con aliados (Servicio a Cliente; Oportunidades de Mi cartera, pieza 3, Daniel, 2026-12-12): SGN abre o cierra el servicio (apagado por omisión; solo funciona con «Oportunidades para clientes» abierto), fija los 5 niveles,
                 // la cuota máxima y los meses mínimos de ejemplo, da de alta a los prestamistas ALIADOS y ANOTA lo que el aliado le dice (revisar, aprobar o rechazar, depósito, pagos y atrasos). SGN no presta ni mueve dinero. Admin-PrestamosAliados.html +
                 // server.js/endLoanAdmin.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su posición (LEAVES de endLoanAdmin.js: controles::a0 abrir o cerrar, a1 niveles/cuota/meses; aliados::a0 crear, a1 editar,

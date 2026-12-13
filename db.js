@@ -15431,6 +15431,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-learn', apartadoId: 'tabla',
         columns: ['month', 'businesses', 'videos', 'people', 'views'],
     },
+    // Espacios compartidos en Mi cartera (pieza 4, 2026-12-12): la tabla de totales anónimos por mes de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
+    'espacios-mi-cartera': {
+        screenItemId: 'saas-spaces', apartadoId: 'tabla',
+        columns: ['month', 'spaces', 'people', 'expenses', 'payments'],
+    },
     // Préstamos con aliados (Oportunidades, pieza 3, 2026-12-12): las cuatro tablas de la pantalla del equipo de SGN (el orden de las columnas es el de SaasAdminCatalog.js)
     'prestamos-aliados': {
         screenItemId: 'saas-loans', apartadoId: 'aliados',
@@ -27211,6 +27216,8 @@ const endInvoices = require('./endInvoicesDb')(db, { endPersons });
 const endLoan = require('./endLoanDb')(db, { endPersons, finance: endFinance, advance: endAdvance });
 // Mi cartera de servicios (Daniel, 2026-12-12), APRENDER pieza 3: los videos y guías (solo ENLACES) que cada negocio publica para sus clientes y el «ya lo vi» de cada persona: sus tablas ec_learn_* y los ajustes en system_state viven en endLearnDb.js.
 const endLearn = require('./endLearnDb')(db, { endPersons });
+// Mi cartera de servicios (Daniel, 2026-12-12), ESPACIOS COMPARTIDOS pieza 4: gastos y metas compartidos entre varias personas: sus tablas ec_space_* y los ajustes en system_state viven en endSpacesDb.js.
+const endSpaces = require('./endSpacesDb')(db, { endPersons });
 
 // Sesión única por cuenta (Daniel, 2026-12-10): tablas user_sessions y user_session_events y sus funciones viven en userSessionsDb.js. Los topes de vida de la sesión (8 h sin actividad, 24 h en total) son los mismos de
 // SESSION_TTL_SECONDS / SESSION_MAX_SECONDS de server.js; server.js revisa al arrancar que coincidan.
@@ -27219,7 +27226,7 @@ const userSessions = require('./userSessionsDb')(db);
 const userTotp = require('./userTotpDb')(db);
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,

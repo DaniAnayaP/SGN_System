@@ -146,6 +146,19 @@ const TABLES = {
     // Mi cartera · Aprender (2026-12-12, pieza 3): los videos y guías (solo enlaces) de cada negocio y el «ya lo vi» de cada persona son datos de los clientes y de las personas: se van con ellos. El interruptor global y el tope viven en system_state (KEEP).
     ec_learn_videos: { action: WIPE, group: 'captures' },
     ec_learn_seen: { action: WIPE, group: 'captures' },
+    // Mi cartera · Espacios compartidos (2026-12-12, pieza 4): los espacios, sus personas, invitaciones, gastos, partes de cada gasto, pagos, metas, aportes, historial, avisos y solicitudes de borrado son datos de las PERSONAS: se van con ellas.
+    // El interruptor global y los topes (espacios por persona, personas por espacio) viven en system_state (KEEP): un reinicio no los cambia.
+    ec_space_spaces: { action: WIPE, group: 'captures' },
+    ec_space_members: { action: WIPE, group: 'captures' },
+    ec_space_invites: { action: WIPE, group: 'captures' },
+    ec_space_expenses: { action: WIPE, group: 'captures' },
+    ec_space_parts: { action: WIPE, group: 'captures' },
+    ec_space_payments: { action: WIPE, group: 'captures' },
+    ec_space_goals: { action: WIPE, group: 'captures' },
+    ec_space_contribs: { action: WIPE, group: 'captures' },
+    ec_space_log: { action: WIPE, group: 'captures' },
+    ec_space_notices: { action: WIPE, group: 'captures' },
+    ec_space_erasures: { action: WIPE, group: 'captures' },
     training_sessions: { action: WIPE, group: 'captures' }, // TI › Configuración Compañía › Sesiones de capacitación (las registra el implementador)
     training_session_attendees: { action: WIPE, group: 'captures' },
     implementations: { action: WIPE, group: 'captures' }, // TI › Implementación Inicial (la lleva el implementador de SaaS)
