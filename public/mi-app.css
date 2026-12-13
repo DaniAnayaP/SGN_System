@@ -15,6 +15,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; min-height: 100%; background: var(--mi-bg); color: var(--mi-text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 16px; line-height: 1.4; }
 html[data-size="large"], html[data-size="large"] body { font-size: 19px; }
+/* En el celular la página NO «rebota» al jalarla en los extremos: así la barra de arriba (con el nombre) se queda pegada y no se baja con el dedo (Daniel, 2026-12-13, iPhone). */
+html, body { overscroll-behavior-y: none; }
 body { min-height: 100vh; min-height: 100dvh; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
