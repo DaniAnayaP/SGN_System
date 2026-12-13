@@ -2716,6 +2716,7 @@
     "lnErr_RATE_LIMIT": "Demasiadas acciones seguidas. Espera un momento.",
     "lnErr_FORBIDDEN": "No tienes permiso para hacer esto.",
     "lnErr_default": "No se pudo completar. Revisa los datos e inténtalo de nuevo.",
+    "lnErr_DEPOSIT_DATE_BEFORE": "La fecha del depósito no puede ser anterior a lo ya anotado.",
     "lnErr_ENABLED": "Elige si queda abierto o cerrado.",
     "lnErr_LEVELS": "Los 5 niveles van de menor a mayor, en múltiplos de $50 y hasta $100,000.",
     "lnErr_CUOTA_PCT": "La cuota máxima va de 5 % a 50 %, en números enteros.",

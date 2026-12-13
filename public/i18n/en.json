@@ -2717,6 +2717,7 @@
     "lnErr_RATE_LIMIT": "Too many actions in a row. Wait a moment.",
     "lnErr_FORBIDDEN": "You do not have permission to do this.",
     "lnErr_default": "It could not be completed. Check the data and try again.",
+    "lnErr_DEPOSIT_DATE_BEFORE": "The deposit date cannot be earlier than what is already recorded.",
     "lnErr_ENABLED": "Choose whether it stays open or closed.",
     "lnErr_LEVELS": "The 5 levels go from lowest to highest, in multiples of $50 and up to $100,000.",
     "lnErr_CUOTA_PCT": "The maximum installment goes from 5 % to 50 %, in whole numbers.",
