@@ -90,7 +90,7 @@ module.exports = function createEndFinanceDb(db, { endPersons }) {
             ON CONFLICT(person_id) DO UPDATE SET consent_at = excluded.consent_at, consent_version = excluded.consent_version, updated_at = excluded.updated_at`).run(personId, now, ef.CONSENT_VERSION, cur, now, now);
         return getState(personId);
     }
-    // Pausa: sin negocio que ofrezca Finanzas (o con el servicio quitado) la persona conserva sus datos PAUSE_KEEP_DAYS días; al volver a haber servicio la pausa se limpia.
+    // Pausa (HEREDADA): hasta 2026-12-12 Finanzas la ofrecía un negocio y, si lo quitaba, la persona quedaba en pausa. Ahora es un servicio de SGN para todas: endFinanceRoutes.info() solo LIMPIA la pausa que haya quedado (activo = true) y ya no la crea ni borra nada por ella.
     function syncPause(personId, active) {
         const st = getState(personId);
         if (!st) return null;

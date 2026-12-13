@@ -5,8 +5,9 @@
 //   Reglas que se cumplen aquí, en el servidor:
 //   · Los datos son de la PERSONA: toda ruta exige su sesión y filtra por SU id (endFinanceDb.js). Ninguna ruta de un negocio, de administración o de SaaS lee estas tablas, y el asesor no ve nada.
 //   · Interruptor GLOBAL apagado (por omisión) => TODAS estas rutas contestan 403 FIN_OFF y /me dice finance.visible = false (la app ni muestra el servicio).
-//   · El servicio lo ofrece un NEGOCIO: hace falta tener ligado un negocio disponible que prendió «Ofrecer Finanzas personales». Si lo quita o se pausa, la persona conserva sus datos 90 días: puede ver, descargar y
-//     borrar, no capturar (403 FIN_PAUSED). Pasados los 90 días se borran solos (al usar la app y cada hora).
+//   · Finanzas es un servicio de SGN PARA TODAS las personas (Daniel, 2026-12-12: «Sí, Finanzas para todos»): ya NO depende de ningún negocio. Solo el interruptor global lo abre o lo cierra. El viejo interruptor del negocio
+//     «Ofrecer Finanzas personales» se conserva guardado (con su historial) pero ya no gobierna nada, y la pausa de 90 días por «el negocio lo quitó» ya no existe: nadie pierde datos por eso (borrar es decisión de la persona).
+//     Quien venía con una pausa heredada la pierde al entrar (no se borra nada). Con el interruptor global apagado se puede descargar y borrar lo propio (rutas de abajo, sin puerta).
 //   · Sin aceptar el aviso (FIN_CONSENT) no se captura nada. El TEXTO del aviso lo publica Daniel con su abogado; aquí solo se guarda que la persona lo aceptó y cuándo.
 //   · NUNCA números de tarjeta o de cuenta: la cuenta es solo el tipo (efectivo, débito, crédito) y la nota y el nombre de una meta rechazan cualquier número largo (endFinance.looksLikeCardNumber).
 //   · Los errores salen como códigos; la página los escribe en su idioma.
@@ -22,24 +23,13 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
     const bad = (res, code, status = 400, extra = {}) => res.status(status).json({ code, ...extra });
 
-    // ---- el estado de Finanzas de una persona: interruptor, negocio que lo ofrece, aviso aceptado y pausa ----
+    // ---- el estado de Finanzas de una persona: interruptor global y aviso aceptado (ya no hay negocio que lo ofrezca ni pausa) ----
     function info(person) {
         const enabled = fin.isEnabled();
         let state = fin.getState(person.id);
-        const providers = [];
-        if (enabled) {
-            for (const link of persons.listLinks(person.id)) {
-                const view = ecApi.viewOfClient(link.clientId);
-                if (view && view.settings.finance) providers.push({ clientId: link.clientId, name: view.name });
-            }
-        }
-        const active = enabled && providers.length > 0;
-        if (enabled && state) {
-            if (!active && fin.pauseExpired(state)) { fin.deleteAll(person.id); state = null; } // pasaron los 90 días: se borra solo
-            else state = fin.syncPause(person.id, active);
-        }
-        const paused = enabled && !active && !!state;
-        return { enabled, state, providers, active, paused, visible: active || paused };
+        // Servicio de SGN para todas: activo = interruptor abierto. Una pausa que venía de antes (su negocio lo había quitado) se limpia al entrar; no se borra nada.
+        if (enabled && state) state = fin.syncPause(person.id, true);
+        return { enabled, state, providers: [], active: enabled, paused: false, visible: enabled };
     }
     const daysLeft = (state) => (state && state.pausedSince ? Math.max(0, Math.ceil((Date.parse(state.pausedSince) + ef.PAUSE_KEEP_DAYS * 86400000 - Date.now()) / 86400000)) : null);
     // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y en qué modo. hasData/dataCount (Pulido de Mi cartera): lo que la persona guardó; con datos, «Yo» enseña «Mis datos de Finanzas»
@@ -66,17 +56,16 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
     function statusBody(i) {
         return {
             enabled: i.enabled, active: i.active, paused: i.paused, pausedSince: i.state ? i.state.pausedSince : '', daysLeft: daysLeft(i.state), consent: !!(i.state && i.state.consentAt), consentAt: i.state ? i.state.consentAt : '',
-            currency: (i.state && i.state.currency) || 'MXN', provider: i.providers[0] ? { name: i.providers[0].name } : null,
+            currency: (i.state && i.state.currency) || 'MXN', provider: null, // (sin negocio que lo ofrezca: la página ya no pone «Lo ofrece …»)
             categories: { expense: ef.EXPENSE_CATEGORIES, income: ef.INCOME_CATEGORIES }, accounts: ef.ACCOUNTS,
             limits: { note: ef.NOTE_MAX, goalName: ef.GOAL_NAME_MAX, goals: ef.MAX_GOALS, receipts: ef.MAX_RECEIPTS, movements: ef.MAX_MOVEMENTS, receiptBytes: ef.RECEIPT_MAX_BYTES, keepDays: ef.PAUSE_KEEP_DAYS },
         };
     }
     app.get('/api/public/mi/fin/status', ...mid({ consent: false }), (req, res) => res.json(statusBody(req.fin)));
-    // Aceptar el aviso (el texto lo publica Daniel después de revisarlo con su abogado): se guarda cuándo, qué versión y la moneda del plan del negocio que ofrece el servicio
+    // Aceptar el aviso (el texto lo publica Daniel después de revisarlo con su abogado): se guarda cuándo, qué versión y la moneda (MXN: es un servicio de SGN, sin plan de negocio de por medio)
     app.post('/api/public/mi/fin/consent', ...midWrite({ consent: false }), (req, res) => {
         if (!req.body || req.body.accept !== true) return bad(res, 'CONSENT');
-        const provider = req.fin.providers[0];
-        const state = req.fin.state && req.fin.state.consentAt ? req.fin.state : fin.acceptConsent(personId(req), provider ? endCustomers.currencyOf(provider.clientId) : 'MXN');
+        const state = req.fin.state && req.fin.state.consentAt ? req.fin.state : fin.acceptConsent(personId(req), 'MXN');
         res.json(statusBody({ ...req.fin, state }));
     });
 
@@ -206,16 +195,7 @@ module.exports = function registerEndFinanceRoutes(app, deps) {
         res.json({ ok: true });
     });
 
-    // Cada hora: quien lleva 90 días con el servicio en pausa pierde sus datos (también se revisa al usar la app); si el interruptor está apagado el reloj no corre
-    const sweep = () => {
-        if (!fin.isEnabled()) return;
-        for (const st of fin.listStates()) {
-            const person = persons.getPerson(st.personId);
-            if (person) info(person);
-        }
-    };
-    const timer = setInterval(() => { try { sweep(); } catch { /* se reintenta en una hora */ } }, 3600 * 1000);
-    if (timer.unref) timer.unref();
+    // (Ya no hay barrido cada hora: antes borraba a quien llevaba 90 días con el servicio en pausa; sin pausa por negocio nadie pierde sus datos solo.)
 
     return { meSummary, info };
 };

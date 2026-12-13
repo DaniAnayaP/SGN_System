@@ -80,10 +80,10 @@ function draw() {
     const listed = $('cli-qr-listed');
     listed.checked = !!d.listed; listed.disabled = !ab.canToggleListed;
     $('cli-qr-listed-locked').hidden = !!ab.canToggleListed;
-    // «Ofrecer Finanzas personales»: igual, bloqueado y no oculto
+    // «Finanzas personales» (Daniel, 2026-12-12): ya es un servicio de SGN para todas las personas; esta casilla queda SIEMPRE bloqueada (no oculta), con su valor guardado, y la pantalla lo explica. Ya no gobierna nada.
     const finance = $('cli-qr-finance');
-    finance.checked = !!d.finance; finance.disabled = !ab.canToggleFinance;
-    $('cli-qr-finance-locked').hidden = !!ab.canToggleFinance;
+    finance.checked = !!d.finance; finance.disabled = true;
+    $('cli-qr-finance-locked').hidden = true;
     $('cli-qr-counts').textContent = t('main.cliQrCounts', { customers: d.counts.customers, appointments: d.counts.appointments });
     const last = $('cli-qr-lastchange');
     last.textContent = '';

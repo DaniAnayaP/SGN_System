@@ -291,7 +291,7 @@ function nextCard() {
 }
 function homeView() {
     const p = person(); const all = S.me.links; const links = visibleLinks();
-    const finTile = (fin && fin.visible() ? fin.tile() : '') + (inv && inv.visible() ? inv.tile() : ''); // Finanzas y Facturas personales solo sale si el servidor lo permite (interruptor abierto + un negocio que lo ofrece)
+    const finTile = (fin && fin.visible() ? fin.tile() : '') + (inv && inv.visible() ? inv.tile() : ''); // Finanzas y Facturas personales solo sale si el servidor lo permite (el interruptor global de SGN abierto; ya no depende de un negocio)
     const services = !all.length && !finTile ? `<p class="mi-empty">${esc(T('emptyServices'))}</p><button type="button" class="mi-btn block" data-act="tab" data-tab="services">${esc(T('addFirst'))}</button>`
         : !links.length && !finTile ? `<p class="mi-empty">${esc(T('allHidden'))}</p>` : `<div class="mi-list">${finTile}${links.map((l) => svcTile(l, false)).join('')}</div>`;
     return `<main class="mi-main"><section class="mi-hello">${avatar(true)}<h1 data-bind="greeting">${esc(greetingText())}</h1></section>
