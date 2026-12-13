@@ -2968,3 +2968,35 @@ button.pm-app-pill-btn i{ font-size: 0.9rem; }
 .am-error[hidden]{ display: none; }
 .pm-app-card textarea.pm-app-input{ resize: vertical; }
 .am-pill-off{ color: var(--home-text-muted); background: var(--home-surface-2); border: 1px solid var(--home-border); }
+
+/* ---------------------------------------------------------------------------
+   Historial de cambios de este registro (App 1) — AppRowHistory.js (Daniel, 2026-12-13, diseño A).
+   El botón es el mismo círculo del «Regresar» (.home-subscreen-back), a la derecha del título del formulario; la hoja usa .home-sheet-overlay / .home-sheet.
+   Todo con los colores --home-* para que siga el tema (claro, oscuro, institucional, futurista).
+   --------------------------------------------------------------------------- */
+.home-carga-header-top.has-row-history h2{ flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.app-row-history-btn{ margin-left: auto; }
+.app-row-history-btn:focus-visible{ outline: 3px solid var(--home-on-header, #fff); outline-offset: 2px; }
+.app-row-history-sheet{ display: flex; flex-direction: column; max-height: min(86vh, 40rem); color: var(--home-text-primary); }
+.app-row-history-sheet .home-sheet-subtitle{ margin-bottom: 0.8rem; }
+.app-row-history-body{ flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; border-radius: 0.6rem; }
+.app-row-history-body:focus-visible{ outline: 3px solid var(--home-accent); outline-offset: 2px; }
+.app-row-history-list{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
+.app-row-history-item{ border: 1px solid var(--home-border); border-radius: 0.8rem; padding: 0.6rem 0.75rem; background: var(--home-surface); }
+.app-row-history-when{ display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; font-size: 0.68rem; color: var(--home-text-muted); }
+.app-row-history-who{ font-weight: 600; color: var(--home-text-secondary); min-width: 0; overflow-wrap: anywhere; }
+.app-row-history-time{ display: flex; flex-direction: column; align-items: flex-end; text-align: right; flex-shrink: 0; }
+.app-row-history-utc{ font-size: 0.62rem; color: var(--home-text-muted); }
+.app-row-history-what{ margin: 0.3rem 0 0; font-size: 0.78rem; color: var(--home-text-primary); overflow-wrap: anywhere; }
+.app-row-history-old{ color: var(--home-text-muted); text-decoration: line-through; }
+.app-row-history-arrow{ color: var(--home-accent); }
+.app-row-history-approval{ display: block; margin-top: 0.25rem; font-size: 0.66rem; color: var(--home-text-muted); }
+.app-row-history-loading{ margin: 0; padding: 1rem 0; text-align: center; font-size: 0.8rem; color: var(--home-text-tertiary); }
+.app-row-history-state{ display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 1.2rem 0.5rem; text-align: center; color: var(--home-text-secondary); font-size: 0.82rem; }
+.app-row-history-state i{ font-size: 1.8rem; color: var(--home-accent); }
+.app-row-history-state p{ margin: 0; }
+.app-row-history-retry,
+.app-row-history-close{ min-height: 2.6rem; padding: 0.5rem 1rem; border-radius: 0.8rem; border: 1px solid var(--home-border); background: var(--home-surface-2); color: var(--home-text-secondary); font: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+.app-row-history-close{ margin-top: 0.9rem; width: 100%; flex-shrink: 0; }
+.app-row-history-retry:focus-visible,
+.app-row-history-close:focus-visible{ outline: 3px solid var(--home-accent); outline-offset: 2px; }

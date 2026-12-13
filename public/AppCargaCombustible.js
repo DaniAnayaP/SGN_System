@@ -377,6 +377,8 @@ function render() {
     bodyEl.innerHTML = '';
     if (view === 'list') renderListView();
     else renderFormView();
+    // Historial de cambios de este registro (reloj del encabezado): solo con un registro ya guardado; en la lista y en un borrador sin id no sale (AppRowHistory.js).
+    if (window.AppRowHistory) window.AppRowHistory.sync({ tableKey: 'carga-combustible', recordId: view === 'record' ? (currentRecord() || {}).id : null, t, titleEl });
 }
 
 function renderListView() {

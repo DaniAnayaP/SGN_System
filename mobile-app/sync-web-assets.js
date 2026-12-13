@@ -31,6 +31,8 @@ const FILES = [
     'AppVerificador.html', 'AppVerificador.js',
     'AppPedirAltaCodigo.html', 'AppPedirAltaCodigo.js',
     'AppCategoriaArticulo.js',
+    // Historial de cambios de este registro (reloj del encabezado) en las 7 pantallas de formulario de la App 1.
+    'AppRowHistory.js',
     'AppCategoriasInventario.html',
     'AppCategoriasCompra.html',
     'AppCategoriasAlmacenamiento.html',

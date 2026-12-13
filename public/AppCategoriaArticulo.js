@@ -143,6 +143,8 @@ const CATEGORY_TYPE_LABEL_KEYS = {
 const CATEGORY_TYPE = document.body.dataset.categoryType;
 const SCREEN_LABEL_KEY = CATEGORY_TYPE_LABEL_KEYS[CATEGORY_TYPE];
 const API_BASE = `/api/business/article-categories/${CATEGORY_TYPE}`;
+// La clave con la que el servidor guarda los cambios de cada catálogo (ARTICLE_CATEGORY_TYPES.tableKey en db.js): «categorias-<tipo>», salvo Unidad de Medida.
+const ROW_HISTORY_TABLE_KEY = CATEGORY_TYPE === 'udm' ? 'unidad-medida' : `categorias-${CATEGORY_TYPE}`;
 
 // --- Field catalog -----------------------------------------------------
 const FIELDS = [
@@ -280,6 +282,8 @@ function render() {
     bodyEl.innerHTML = '';
     if (view === 'list') renderListView();
     else renderFormView();
+    // Historial de cambios de este registro (reloj del encabezado): solo con un registro ya guardado; en la lista y en un borrador sin id no sale (AppRowHistory.js).
+    if (window.AppRowHistory) window.AppRowHistory.sync({ tableKey: ROW_HISTORY_TABLE_KEY, recordId: view === 'record' ? (currentRecord() || {}).id : null, t, titleEl });
 }
 
 function renderListView() {
