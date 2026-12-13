@@ -35,7 +35,7 @@ const D = {
         installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar',
         photoTitle: 'Tu foto', pickPhoto: 'Elegir foto', takePhoto: 'Tomar foto', removePhoto: 'Quitar foto', cropTitle: 'Ajusta tu foto', cropHint: 'Arrastra para centrarte. Se recorta cuadrada.', cropZoom: 'Acercar', cropUse: 'Usar esta foto', photoSaved: 'Foto guardada.', photoRemoved: 'Foto quitada.',
         realName: 'Tu nombre real', realNameHint: 'Los negocios ven este nombre.', nickname: 'Tu apodo', nicknameHint: 'Solo tú lo ves: así te saluda la app. Hasta 30 letras.', greeting: 'Cómo te saludamos', greetOptF: 'Bienvenida', greetOptM: 'Bienvenido', greetOptN: 'Hola',
-        appName: 'Nombre de tu app', appNameHint: 'Hasta 12 letras. Es el nombre que ves dentro de la app; el ícono que instales en tu pantalla puede conservar el nombre «Mi cartera».', accent: 'Color', theme: 'Apariencia', themeAuto: 'Automática', themeLight: 'Clara', themeDark: 'Oscura',
+        appName: 'Nombre de tu app', appNameHint: 'Hasta 16 letras. Es el nombre que ves dentro de la app y debajo de su ícono en tu pantalla de inicio (si ya la tenías instalada, bórrala y vuelve a agregarla para que lo tome).', accent: 'Color', theme: 'Apariencia', themeAuto: 'Automática', themeLight: 'Clara', themeDark: 'Oscura',
         textSize: 'Tamaño del texto', sizeNormal: 'Normal', sizeLarge: 'Grande', showNext: 'Mostrar «Lo que sigue» en Inicio', orderTitle: 'Orden de tus servicios en Inicio', moveUp: 'Subir', moveDown: 'Bajar', visibleHome: 'Verlo en Inicio',
         accent_teal: 'Verde azulado', accent_blue: 'Azul', accent_violet: 'Violeta', accent_rose: 'Rosa', accent_amber: 'Ámbar', accent_green: 'Verde', liveHint: 'Los cambios se ven al instante y se guardan en tu cuenta.',
         wizTitle1: 'Ponle cara a tu app', wizSub1: 'Agrega tu foto (es opcional).', wizTitle2: 'Cuéntanos de ti', wizSub2: 'Así te vas a ver y así te saludamos.', wizTitle3: 'Hazla tuya', wizSub3: 'Elige el nombre y el color de tu app.', wizOrderLater: 'Cuando agregues servicios podrás ordenarlos desde «Personalizar mi app».', wizFinish: 'Terminar',
@@ -44,7 +44,7 @@ const D = {
         e_PIN_MISMATCH: 'Los dos PIN no coinciden.', e_MUST_CHANGE_PIN: 'Elige tu PIN nuevo para seguir.', e_NOT_REQUIRED: 'Tu PIN ya está al día.',
         e_BAD_CREDENTIALS: 'Celular o PIN incorrectos.', e_BAD_LEFT: 'Celular o PIN incorrectos. Te quedan {n} intentos.', e_LOCKED: 'Demasiados intentos. Vuelve a intentar en {n} min.', e_UNAUTHENTICATED: 'Tu sesión terminó. Entra otra vez.',
         e_LINK_FAILED: 'No pudimos agregar ese negocio. Revisa el código o la dirección y, si ya eras cliente de ese negocio, escribe el PIN que usabas allí. Después de varios intentos fallidos se bloquea unos minutos.', e_TOO_MANY: 'Ya llegaste al máximo de servicios.',
-        e_PHOTO: 'La foto no sirve: usa una imagen JPG, PNG o WebP de hasta 5 MB.', e_NICKNAME: 'El apodo puede tener hasta 30 letras.', e_APP_NAME: 'El nombre de la app puede tener hasta 12 letras.', e_NOT_FOUND: 'Eso ya no existe.', e_NOT_AVAILABLE: 'Este negocio no está disponible por ahora.',
+        e_PHOTO: 'La foto no sirve: usa una imagen JPG, PNG o WebP de hasta 5 MB.', e_NICKNAME: 'El apodo puede tener hasta 30 letras.', e_APP_NAME: 'El nombre de la app puede tener hasta 16 letras.', e_NOT_FOUND: 'Eso ya no existe.', e_NOT_AVAILABLE: 'Este negocio no está disponible por ahora.',
         e_RATE_LIMIT: 'Muchas solicitudes. Espera un momento e intenta de nuevo.', e_ERROR: 'Algo salió mal. Intenta de nuevo.', days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     },
     en: {
@@ -69,7 +69,7 @@ const D = {
         installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install',
         photoTitle: 'Your photo', pickPhoto: 'Choose photo', takePhoto: 'Take photo', removePhoto: 'Remove photo', cropTitle: 'Adjust your photo', cropHint: 'Drag to center yourself. It is cropped square.', cropZoom: 'Zoom', cropUse: 'Use this photo', photoSaved: 'Photo saved.', photoRemoved: 'Photo removed.',
         realName: 'Your real name', realNameHint: 'Businesses see this name.', nickname: 'Your nickname', nicknameHint: 'Only you see it: it is how the app greets you. Up to 30 letters.', greeting: 'How we greet you', greetOptF: 'Welcome (she)', greetOptM: 'Welcome (he)', greetOptN: 'Hi',
-        appName: 'Your app name', appNameHint: 'Up to 12 letters. It is the name you see inside the app; the icon you install on your screen may keep the name “My wallet”.', accent: 'Color', theme: 'Appearance', themeAuto: 'Automatic', themeLight: 'Light', themeDark: 'Dark',
+        appName: 'Your app name', appNameHint: 'Up to 16 letters. It is the name you see inside the app and under its icon on your home screen (if you already had it installed, delete it and add it again so it takes the new name).', accent: 'Color', theme: 'Appearance', themeAuto: 'Automatic', themeLight: 'Light', themeDark: 'Dark',
         textSize: 'Text size', sizeNormal: 'Normal', sizeLarge: 'Large', showNext: 'Show “Coming up” on Home', orderTitle: 'Order of your services on Home', moveUp: 'Move up', moveDown: 'Move down', visibleHome: 'Show on Home',
         accent_teal: 'Teal', accent_blue: 'Blue', accent_violet: 'Violet', accent_rose: 'Rose', accent_amber: 'Amber', accent_green: 'Green', liveHint: 'Changes show up right away and are saved to your account.',
         wizTitle1: 'Give your app a face', wizSub1: 'Add your photo (optional).', wizTitle2: 'Tell us about you', wizSub2: 'This is how you will look and how we greet you.', wizTitle3: 'Make it yours', wizSub3: 'Choose your app name and color.', wizOrderLater: 'When you add services you can sort them from “Customize my app”.', wizFinish: 'Finish',
@@ -78,7 +78,7 @@ const D = {
         e_PIN_MISMATCH: 'The two PINs do not match.', e_MUST_CHANGE_PIN: 'Choose your new PIN to continue.', e_NOT_REQUIRED: 'Your PIN is already up to date.',
         e_BAD_CREDENTIALS: 'Wrong mobile number or PIN.', e_BAD_LEFT: 'Wrong mobile number or PIN. {n} attempts left.', e_LOCKED: 'Too many attempts. Try again in {n} min.', e_UNAUTHENTICATED: 'Your session ended. Please log in again.',
         e_LINK_FAILED: 'We could not add that business. Check the code or address and, if you were already a customer of that business, enter the PIN you used there. After several failed attempts it is locked for a few minutes.', e_TOO_MANY: 'You reached the maximum number of services.',
-        e_PHOTO: 'The photo is not valid: use a JPG, PNG or WebP image of up to 5 MB.', e_NICKNAME: 'The nickname can have up to 30 letters.', e_APP_NAME: 'The app name can have up to 12 letters.', e_NOT_FOUND: 'That no longer exists.', e_NOT_AVAILABLE: 'This business is not available right now.',
+        e_PHOTO: 'The photo is not valid: use a JPG, PNG or WebP image of up to 5 MB.', e_NICKNAME: 'The nickname can have up to 30 letters.', e_APP_NAME: 'The app name can have up to 16 letters.', e_NOT_FOUND: 'That no longer exists.', e_NOT_AVAILABLE: 'This business is not available right now.',
         e_RATE_LIMIT: 'Too many requests. Wait a moment and try again.', e_ERROR: 'Something went wrong. Please try again.', days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     },
 };
@@ -151,6 +151,7 @@ function endSession(message, opts) {
     if (inv) { if (opts && opts.purge) inv.purgeLocal(); inv.reset(); } // lo que Facturas tenía en pantalla se olvida (y, al cerrar sesión a propósito, lo guardado sin enviar)
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
+    if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 };
     store.del('session');
     S.notice = message || '';
@@ -201,6 +202,11 @@ const inv = typeof window.MiInv === 'function'
     ? window.MiInv({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
+// Ícono y nombre propios de la pantalla de inicio (con la banda «by Geipsa»): mi-icon.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin esa tarjeta.
+const ico = typeof window.MiIcon === 'function'
+    ? window.MiIcon({ S, T, esc, api, fail, errText, toast, render, root, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+
 // ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------
 function applyLook() {
     const p = person();
@@ -215,6 +221,7 @@ function applyLook() {
     document.title = name;
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', accent);
     const at = document.querySelector('meta[name="apple-mobile-web-app-title"]'); if (at) at.setAttribute('content', name);
+    if (ico) ico.applyHead(); // el ícono y el manifiesto de ESTA persona en la cabecera (el celular los lee al «Agregar a pantalla de inicio»)
 }
 if (darkQuery && darkQuery.addEventListener) darkQuery.addEventListener('change', applyLook);
 
@@ -346,7 +353,7 @@ function personalizeView() {
             <div class="mi-field"><span class="mi-label">${esc(T('theme'))}</span>${seg('pick-theme', p.theme, [['auto', T('themeAuto')], ['light', T('themeLight')], ['dark', T('themeDark')]])}</div>
             <div class="mi-field"><span class="mi-label">${esc(T('textSize'))}</span>${seg('pick-size', p.size, [['normal', T('sizeNormal')], ['large', T('sizeLarge')]])}</div></section>
         <section class="mi-card"><label class="mi-switch"><strong>${esc(T('showNext'))}</strong><input type="checkbox" data-field="showNext" ${p.showNext ? 'checked' : ''}></label>
-            ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section></main>`;
+            ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section>${ico ? ico.card() : ''}</main>`;
 }
 const accentRow = (current) => `<div class="mi-colors" role="group">${Object.keys(ACCENTS).map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('')}</div>`;
 const photoBlock = () => `<div class="mi-photo-center">${avatar(true)}<div class="mi-photo-row"><button type="button" class="mi-btn small" data-act="photo-pick">${esc(T('pickPhoto'))}</button><button type="button" class="mi-btn small ghost" data-act="photo-take">${esc(T('takePhoto'))}</button>${person().hasPhoto ? `<button type="button" class="mi-btn small danger" data-act="photo-remove">${esc(T('removePhoto'))}</button>` : ''}</div></div>`;
@@ -406,6 +413,7 @@ function render() {
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
+    if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
 }
 
 // ---------- datos ----------
@@ -601,6 +609,7 @@ root.addEventListener('click', async (event) => {
     if (inv && /^inv-/.test(act)) { await inv.click(act, el); return; }
     if (lrn && /^learn-/.test(act)) { await lrn.click(act, el); return; }
     if (vf && /^vf-/.test(act)) { await vf.click(act, el); return; }
+    if (ico && /^ico-/.test(act)) { await ico.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
@@ -657,6 +666,7 @@ root.addEventListener('input', (event) => {
     if (ln && ln.input(event)) return;
     if (inv && inv.input(event)) return;
     if (vf && vf.input(event)) return;
+    if (ico && ico.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
     else if (t.id === 'mi-phone') t.value = t.value.replace(/[^\d+\s()-]/g, '');

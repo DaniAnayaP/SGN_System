@@ -1,0 +1,18 @@
+/* Mi cartera de servicios · tarjeta «Ícono en tu pantalla de inicio» (Daniel, 2026-12-12). Solo lo propio de esta tarjeta; colores, botones y campos son los de mi-app.css. */
+.mi-ico-prevrow { display: flex; align-items: flex-start; justify-content: center; gap: 1rem; }
+.mi-ico-fig { margin: 0; display: grid; justify-items: center; gap: .4rem; width: 7.2rem; text-align: center; font-size: .78rem; color: var(--mi-muted); }
+.mi-ico-prev { width: 6rem; height: 6rem; border-radius: 22%; display: block; background: var(--mi-soft); box-shadow: 0 2px 8px rgba(20, 30, 45, .22); object-fit: cover; }
+.mi-ico-prev.today { filter: none; }
+.mi-ico-fig figcaption { display: grid; gap: .1rem; width: 100%; }
+.mi-ico-name { color: var(--mi-text); font-weight: 600; font-size: .82rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.mi-ico-arrow { align-self: center; color: var(--mi-muted); font-size: 1.4rem; margin-top: -1.4rem; }
+.mi-ico-lock { margin: 0; font-size: .85rem; color: var(--mi-muted); background: var(--mi-soft); border-radius: 10px; padding: .55rem .7rem; }
+.mi-ico-imgbox { display: grid; justify-items: center; gap: .6rem; }
+.mi-ico-crop { width: 240px; max-width: 100%; height: auto; aspect-ratio: 1 / 1; border-radius: 12px; touch-action: none; cursor: grab; background: var(--mi-soft); border: 3px solid var(--mi-card); box-shadow: 0 0 0 2px var(--mi-line); }
+.mi-ico-imgbox input[type="range"] { width: 240px; max-width: 100%; accent-color: var(--mi-primary); }
+.mi-ico-imgbox > p { text-align: center; }
+.mi-ico .mi-field input[type="text"] { text-transform: uppercase; letter-spacing: .08em; }
+.mi-ico-how { display: grid; gap: .35rem; font-size: .85rem; color: var(--mi-muted); border-top: 1px solid var(--mi-line); padding-top: .7rem; }
+.mi-ico-how strong { color: var(--mi-text); font-size: .88rem; }
+.mi-ico-priv { font-size: .8rem; }
+@media (max-width: 22rem) { .mi-ico-prevrow { gap: .5rem; } .mi-ico-fig { width: 6.2rem; } .mi-ico-prev { width: 5.2rem; height: 5.2rem; } }

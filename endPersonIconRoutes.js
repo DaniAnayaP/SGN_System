@@ -1,0 +1,57 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera de servicios» · el ÍCONO propio de la pantalla de inicio (Daniel, 2026-12-12). endPersonsRoutes.js lo registra con UNA llamada y le pasa su sesión de persona.
+//   Con sesión (Bearer, igual que el resto de /api/public/mi):  PUT /api/public/mi/icon  guarda el ícono (modo + imagen ya recortada en cuadro) · DELETE /api/public/mi/icon  vuelve al neutral de SGN.
+//   SIN sesión (el iPhone pide el ícono al «Agregar a pantalla de inicio» sin enviar nada):
+//     GET /mi/i/<token>/<180|192|512>.png   el ícono armado: la imagen de la persona + la banda «by Geipsa» (la pone el SERVIDOR, no hay campo para quitarla)
+//     GET /mi/m/<token>.webmanifest         el manifiesto con el nombre de SU app y esos íconos
+//   El token es de 32 bytes al azar, no lleva celular ni id, cambia en cada guardado y un token falso (o viejo) contesta SIEMPRE lo mismo (404).
+// ---------------------------------------------------------------------------
+const epi = require('./endPersonIcon');
+
+module.exports = function registerEndPersonIconRoutes(app, deps) {
+    const { rateLimit, endPersonIcon: store, withPerson, secure, PUBLIC_DIR, fs, path } = deps;
+    const composer = epi.createIconComposer({ publicDir: PUBLIC_DIR, fs, path });
+    const SECURITY = { 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' };
+    // Guardar: 30 por cada 15 minutos por persona. Servir (público, por IP): 180 por minuto (un «agregar a pantalla» pide 3 tamaños; varias personas pueden compartir una misma red)
+    const saveLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `pi${req.mi.person.id}` });
+    const serveLimiter = rateLimit({ windowMs: 60 * 1000, max: 180, standardHeaders: true, legacyHeaders: false, message: 'Too many requests' });
+    const notFound = (res) => res.status(404).set(SECURITY).type('text/plain').send('Not found'); // siempre lo mismo: un token falso, viejo o de otra cosa no se distingue
+
+    // Lo que /me le cuenta a la página de SU ícono (null = no lo ha personalizado: sigue el neutral de hoy)
+    const meSummary = (person) => store.get(person.id);
+
+    app.put('/api/public/mi/icon', secure, withPerson, saveLimiter, async (req, res) => {
+        const read = epi.readIcon(req.body);
+        if (read.code) return res.status(400).json({ code: read.code });
+        const f = read.fields;
+        let base = null;
+        if (f.mode !== 'sgn') {
+            base = await epi.buildBase(f.image);
+            if (!base) return res.status(400).json({ code: 'ICON_IMAGE' });
+        }
+        res.json({ icon: store.save(req.mi.person.id, { mode: f.mode, color: f.color, letters: f.letters, base }) });
+    });
+    app.delete('/api/public/mi/icon', secure, withPerson, saveLimiter, (req, res) => { store.remove(req.mi.person.id); res.json({ icon: null }); });
+
+    app.get('/mi/i/:token/:file', serveLimiter, async (req, res) => {
+        const m = /^(180|192|512)\.png$/.exec(String(req.params.file || ''));
+        const icon = m ? store.getByToken(String(req.params.token || '')) : null;
+        if (!icon) return notFound(res);
+        let png = null;
+        try { png = await composer.compose(`${icon.token}:${icon.version}`, icon.base, Number(m[1])); } catch { png = null; }
+        if (!png) return notFound(res);
+        res.set({ ...SECURITY, 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Type': 'image/png' }).send(png);
+    });
+    app.get('/mi/m/:file', serveLimiter, (req, res) => {
+        const m = /^([A-Za-z0-9_-]{43})\.webmanifest$/.exec(String(req.params.file || ''));
+        const icon = m ? store.getByToken(m[1]) : null;
+        if (!icon) return notFound(res);
+        const name = icon.appName || 'Mi cartera';
+        res.set({ ...SECURITY, 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Content-Type': 'application/manifest+json; charset=utf-8' }).send(JSON.stringify({
+            id: '/mi/', name, short_name: name, description: 'Todos tus servicios en una sola app', start_url: '/mi/', scope: '/mi/', display: 'standalone', background_color: '#ffffff', theme_color: '#1F6F78', lang: 'es',
+            icons: [{ src: `/mi/i/${icon.token}/192.png`, sizes: '192x192', type: 'image/png', purpose: 'any' }, { src: `/mi/i/${icon.token}/512.png`, sizes: '512x512', type: 'image/png', purpose: 'any' }],
+        }));
+    });
+    return { meSummary };
+};

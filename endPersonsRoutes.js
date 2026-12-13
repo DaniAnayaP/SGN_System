@@ -20,7 +20,7 @@ const MESSAGES = {
 };
 
 module.exports = function registerEndPersonsRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
+    const { rateLimit, endPersons: store, endCustomers, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, verifySecret, logTableChange, logSaasTableChange, ecApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path } = deps;
 
     const pageLimiter = rateLimit({ windowMs: 60 * 1000, max: 120, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
     const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 40, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' } });
@@ -35,9 +35,9 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 <title>${ep.DEFAULT_APP_NAME}</title><meta name="theme-color" content="#1F6F78">
 <link rel="manifest" href="/mi/manifest.webmanifest"><link rel="icon" href="/mi/icon-192.png"><link rel="apple-touch-icon" href="/mi/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"><link rel="stylesheet" href="/mi-ln.css?v=${assetVersion('mi-ln.css')}"><link rel="stylesheet" href="/mi-inv.css?v=${assetVersion('mi-inv.css')}"><link rel="stylesheet" href="/mi-learn.css?v=${assetVersion('mi-learn.css')}"><link rel="stylesheet" href="/mi-space.css?v=${assetVersion('mi-space.css')}"><link rel="stylesheet" href="/mi-verify.css?v=${assetVersion('mi-verify.css')}"></head>
+<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"><link rel="stylesheet" href="/mi-ln.css?v=${assetVersion('mi-ln.css')}"><link rel="stylesheet" href="/mi-inv.css?v=${assetVersion('mi-inv.css')}"><link rel="stylesheet" href="/mi-learn.css?v=${assetVersion('mi-learn.css')}"><link rel="stylesheet" href="/mi-space.css?v=${assetVersion('mi-space.css')}"><link rel="stylesheet" href="/mi-verify.css?v=${assetVersion('mi-verify.css')}"><link rel="stylesheet" href="/mi-icon.css?v=${assetVersion('mi-icon.css')}"></head>
 <body><div id="mi-root" aria-live="polite"></div><noscript><p style="padding:2rem;font-family:system-ui,sans-serif">Necesitas activar JavaScript / Please enable JavaScript.</p></noscript>
-<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-adv.js?v=${assetVersion('mi-adv.js')}"></script><script src="/mi-ln.js?v=${assetVersion('mi-ln.js')}"></script><script src="/mi-inv.js?v=${assetVersion('mi-inv.js')}"></script><script src="/mi-learn.js?v=${assetVersion('mi-learn.js')}"></script><script src="/mi-space.js?v=${assetVersion('mi-space.js')}"></script><script src="/mi-verify.js?v=${assetVersion('mi-verify.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
+<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-adv.js?v=${assetVersion('mi-adv.js')}"></script><script src="/mi-ln.js?v=${assetVersion('mi-ln.js')}"></script><script src="/mi-inv.js?v=${assetVersion('mi-inv.js')}"></script><script src="/mi-learn.js?v=${assetVersion('mi-learn.js')}"></script><script src="/mi-space.js?v=${assetVersion('mi-space.js')}"></script><script src="/mi-verify.js?v=${assetVersion('mi-verify.js')}"></script><script src="/mi-icon.js?v=${assetVersion('mi-icon.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
     app.get('/mi', pageLimiter, (req, res) => res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml()));
     app.get('/mi/manifest.webmanifest', pageLimiter, (req, res) => {
         res.set({ ...SECURITY, 'Cache-Control': 'no-cache', 'Content-Type': 'application/manifest+json; charset=utf-8' });
@@ -110,6 +110,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             // Espacios compartidos (pieza 4), dentro de Finanzas: solo sale con su interruptor global y el de Finanzas abiertos y el aviso de Finanzas aceptado; notices = avisos sin ver (solo el número)
             spaces: spaceRoutes ? spaceRoutes.meSummary(person) : { visible: false, active: false, paused: false, notices: 0, hasData: false, count: 0 },
             limits: { name: ep.NAME_MAX, nickname: ep.NICK_MAX, appName: ep.APP_NAME_MAX, links: ep.MAX_LINKS, photoBytes: ep.PHOTO_MAX_BYTES, photoSide: ep.PHOTO_SIDE },
+            icon: iconRoutes ? iconRoutes.meSummary(person) : null, // su ícono propio de la pantalla de inicio (null = el neutral de siempre)
         };
     }
     const newSession = (person) => ({ token: store.createSession(person.id), ...meBody(person) });
@@ -129,6 +130,9 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const learnRoutes = endLearn ? require('./endLearnRoutes')(app, { rateLimit, endLearn, endPersons: store, ecApi, withPerson, secure, pageLimiter }) : null;
     // Espacios compartidos (pieza 4): sus rutas /api/public/mi/space/* viven en endSpacesRoutes.js y usan la misma sesión de persona; viven DENTRO de Finanzas, así que reciben su puerta (`finance.info`)
     const spaceRoutes = endSpaces && endFinance && finance ? require('./endSpacesRoutes')(app, { rateLimit, endSpaces, endFinance, endPersons: store, finInfo: finance.info, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
+
+    // El nombre e ÍCONO propios de la pantalla de inicio (Daniel, 2026-12-12): sus rutas (/api/public/mi/icon, /mi/i/<token>/… y /mi/m/<token>.webmanifest) viven en endPersonIconRoutes.js
+    const iconRoutes = endPersonIcon ? require('./endPersonIconRoutes')(app, { rateLimit, endPersonIcon, withPerson, secure, PUBLIC_DIR, fs, path }) : null;
 
     app.post('/api/public/mi/register', authLimiter, secure, async (req, res) => {
         const body = req.body || {};

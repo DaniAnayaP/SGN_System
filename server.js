@@ -983,7 +983,7 @@ app.use('/api/auth', express.json({ limit: '20kb' }));
 // Mi cartera (cuenta de persona, pública): lo mismo, salvo la foto, que sí puede pesar hasta ~6.7 MB en base64 (la revisa y la reduce la propia ruta).
 const miSmallJson = express.json({ limit: '20kb' });
 // La foto de perfil y la foto de un ticket de Finanzas llevan una imagen: esas dos rutas usan el parser grande y revisan el tamaño ellas mismas.
-app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) || /^\/inv\/expenses\/\d{1,12}\/(invoice|pdf)$/.test(req.path) ? next() : miSmallJson(req, res, next)));
+app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' || req.path === '/icon' || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) || /^\/inv\/expenses\/\d{1,12}\/(invoice|pdf)$/.test(req.path) ? next() : miSmallJson(req, res, next)));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
@@ -4844,7 +4844,7 @@ const endCustomersApi = require('./endCustomersRoutes')(app, {
 });
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 require('./endPersonsRoutes')(app, {
-    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endSpaces: require('./db').endSpaces, endVerify: require('./db').endVerify, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endSpaces: require('./db').endSpaces, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 // Pulido de Mi cartera (Daniel, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (pantalla SaaS «Soporte de Mi cartera»); ver endPersonsSupportRoutes.js. Ver la pantalla = cualquier hoja de saas-wallet-support; restablecer = tabla::a0.
 const walletSupport = require('./endPersonsSupportRoutes')(app, {
