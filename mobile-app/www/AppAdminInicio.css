@@ -110,3 +110,60 @@ body.futuristic-mode{
 /* Una pantalla bloqueada (la cuenta no tiene su hoja): se ve, con candado, pero no abre. */
 .home-tile-locked{ opacity: 0.55; position: relative; }
 .home-tile-lock{ position: absolute; top: 0.45rem; right: 0.45rem; font-size: 1rem; }
+
+/* Soporte de Mi cartera, Ofertas de inversion y Prestamos con aliados (AppAdminMiCartera.js): pestanas, busqueda, tarjetas de registro, botones de accion y formularios en ventana. */
+.amc-body{ display: flex; flex-direction: column; gap: 0.85rem; }
+.amc-tabs{ display: flex; gap: 0.4rem; overflow-x: auto; padding-bottom: 0.2rem; -webkit-overflow-scrolling: touch; }
+.amc-tab{
+    flex: 0 0 auto; display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.5rem; padding: 0 0.9rem; border-radius: 999px;
+    border: 1px solid var(--color-border); background: var(--color-surface); color: var(--color-text-primary); font: inherit; font-size: 0.88rem; font-weight: 600; cursor: pointer;
+}
+.amc-tab.on{ background: var(--color-accent); color: var(--color-accent-text); border-color: var(--color-accent); }
+.amc-count{ min-width: 1.35rem; padding: 0.05rem 0.35rem; border-radius: 999px; background: rgba(127, 127, 127, 0.22); font-size: 0.75rem; text-align: center; }
+.amc-search{
+    width: 100%; box-sizing: border-box; min-height: 2.6rem; padding: 0 0.8rem; border: 1px solid var(--color-border); border-radius: 0.6rem;
+    font-size: 1rem; background: var(--color-surface); color: var(--color-text-primary);
+}
+.amc-search:disabled{ opacity: 0.6; }
+.amc-list{ display: flex; flex-direction: column; gap: 0.7rem; }
+.amc-new{ min-height: 2.75rem; }
+.amc-empty{ text-align: center; padding: 0.6rem 0; }
+.amc-sub{ margin: 0.4rem 0 0; font-size: 1rem; }
+.amc-rec[hidden]{ display: none; }
+.amc-rec-head{ display: flex; justify-content: space-between; align-items: flex-start; gap: 0.6rem; margin-bottom: 0.4rem; }
+.amc-rec-title{ font-size: 0.98rem; overflow-wrap: anywhere; }
+.amc-chip{ flex: 0 0 auto; font-size: 0.76rem; text-align: right; }
+.amc-chip.good{ background: #e3f6ea; color: #15642f; border-color: #86c79b; }
+.amc-chip.warn{ background: #fff4d6; color: #7a5200; border-color: #e6c36a; }
+.amc-chip.bad{ background: #fdecea; color: #8a1c13; border-color: #e5a29b; }
+.amc-chip.mute{ background: var(--color-surface-alt); color: var(--color-text-secondary); }
+.amc-dl{ display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 0.2rem 0.8rem; margin: 0.3rem 0 0; font-size: 0.84rem; }
+.amc-dl dt{ color: var(--color-text-secondary); overflow-wrap: anywhere; }
+.amc-dl dd{ margin: 0; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.amc-sys{ margin-top: 0.6rem; border-top: 1px solid var(--color-border); padding-top: 0.5rem; }
+.amc-sys summary{ cursor: pointer; font-size: 0.82rem; font-weight: 600; color: var(--color-text-secondary); padding: 0.35rem 0; }
+.amc-row-actions{ display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.7rem; }
+.amc-mini{ min-height: 2.5rem; padding: 0 0.9rem; font-size: 0.82rem; }
+.amc-mini i{ font-size: 1rem; }
+.amc-locked{ opacity: 0.55; }
+.amc-hist{ margin-left: auto; }
+.amc-facts{ margin: 0.4rem 0 0.7rem; padding-left: 1.1rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.2rem; }
+.amc-person[hidden]{ display: none; }
+/* La ventana de formulario / confirmacion (usa .modal-overlay y .modal-panel de Admin.css) */
+.amc-panel .amc-note{ margin: 0 0 0.8rem; font-size: 0.88rem; color: var(--color-text-secondary); }
+.amc-field{ display: flex; flex-direction: column; gap: 0.25rem; margin-bottom: 0.75rem; font-size: 0.88rem; }
+.amc-field[hidden]{ display: none; }
+.amc-field input[type="text"], .amc-field input[type="date"], .amc-field select, .amc-field textarea{
+    width: 100%; box-sizing: border-box; min-height: 2.6rem; padding: 0.4rem 0.7rem; border: 1px solid var(--color-border); border-radius: 0.6rem;
+    font: inherit; font-size: 1rem; background: var(--color-surface); color: var(--color-text-primary);
+}
+.amc-field textarea{ resize: vertical; }
+.amc-field input:disabled, .amc-field select:disabled{ opacity: 0.6; }
+.amc-check{ flex-direction: row; align-items: center; gap: 0.55rem; }
+.amc-check input{ width: 1.25rem; height: 1.25rem; flex: 0 0 auto; }
+.amc-actions{ display: flex; gap: 0.6rem; margin-top: 0.9rem; }
+.amc-actions .btn{ flex: 1; min-height: 2.75rem; }
+.amc-pin{
+    margin: 0.7rem 0; padding: 0.8rem; border-radius: 0.7rem; background: var(--color-surface-alt); text-align: center;
+    font: 700 2.2rem/1.2 ui-monospace, Consolas, monospace; letter-spacing: 0.35em; user-select: all;
+}

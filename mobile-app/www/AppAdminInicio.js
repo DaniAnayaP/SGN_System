@@ -343,10 +343,14 @@ const CATEGORY_ITEMS = {
         { id: 'clients', icon: 'bx-buildings', breadcrumbKey: 'menu.clientesRegistrados' },
         { id: 'apps', icon: 'bx-grid-alt', breadcrumbKey: 'menu.ourApps' },
         // Pantallas de SGN de «Mi cartera de servicios» (AppAdminServicios.js): el id es el del catalogo de SaaS (saasItemId), asi el orden del Arbol Maestro SaaS tambien las ordena.
+        { id: 'saas-wallet-support', icon: 'bx-support', breadcrumbKey: 'menu.saasWalletSupport' },
+        { id: 'saas-invest-offers', icon: 'bx-trending-up', breadcrumbKey: 'menu.saasInvestOffers' },
         { id: 'saas-advance', icon: 'bx-wallet', breadcrumbKey: 'menu.saasAdvance' },
         { id: 'saas-invoices', icon: 'bx-receipt', breadcrumbKey: 'menu.saasInvoices' },
         { id: 'saas-learn', icon: 'bx-play-circle', breadcrumbKey: 'menu.saasLearn' },
         { id: 'saas-spaces', icon: 'bx-group', breadcrumbKey: 'menu.saasSpaces' },
+        // Las 3 que faltaban (AppAdminMiCartera.js): Soporte de Mi cartera, Ofertas de inversion y Prestamos con aliados.
+        { id: 'saas-loans', icon: 'bx-donate-heart', breadcrumbKey: 'menu.saasLoans' },
     ],
     saasConfig: [
         { id: 'saas-tree', icon: 'bx-shield', breadcrumbKey: 'menu.saasMasterTree' },
@@ -407,6 +411,12 @@ function renderComingSoon() {
     contentEl.appendChild(empty);
 }
 
+// El modulo de la App que dibuja una pantalla de SGN copiada de la Web (AppAdminServicios.js: Adelanto, Facturas, Aprender, Espacios; AppAdminMiCartera.js: Soporte, Ofertas de
+// inversion, Prestamos con aliados), o undefined si el id no es de esas.
+function saasMirrorModule(id) {
+    return [window.AppAdminServicios, window.AppAdminMiCartera].find((mod) => mod && mod.SERVICES[id]);
+}
+
 // Builds one tile that jumps straight to renderSection(item.id) -- shared
 // by Inicio's own loose shortcuts and each category's own screen grid, so
 // both look and behave identically (same tile markup either way).
@@ -416,11 +426,12 @@ function buildShortcutTile(item) {
     tile.className = 'home-tile';
     tile.innerHTML = `<span class="home-tile-icon"><i class="bx ${item.icon}" aria-hidden="true"></i></span><span>${t(item.breadcrumbKey)}</span>`;
     // Una pantalla de SGN a la que la cuenta no tiene hoja se ve BLOQUEADA, no oculta (regla del arbol); el servidor la rechaza igual.
-    if (window.AppAdminServicios && window.AppAdminServicios.SERVICES[item.id] && !window.AppSaasShim.hasSaasScreenGrant(item.id)) {
+    const mirror = saasMirrorModule(item.id);
+    if (mirror && !window.AppSaasShim.hasSaasScreenGrant(item.id)) {
         tile.classList.add('home-tile-locked');
         tile.setAttribute('aria-disabled', 'true');
         tile.insertAdjacentHTML('beforeend', '<i class="bx bx-lock-alt home-tile-lock" aria-hidden="true"></i>');
-        tile.addEventListener('click', () => showToast(window.AppAdminServicios.EXTRA[(localStorage.getItem('lang') || 'es').startsWith('en') ? 'en' : 'es'].noAccess));
+        tile.addEventListener('click', () => showToast(mirror.EXTRA[(localStorage.getItem('lang') || 'es').startsWith('en') ? 'en' : 'es'].noAccess));
         return tile;
     }
     tile.addEventListener('click', () => renderSection(item.id));
@@ -597,10 +608,10 @@ async function renderCategorySection(catId) {
     if (categoryReorderMode) enableTileReorder(grid, catId, currentOrderRef);
 }
 
-// Una pantalla de SGN de «Mi cartera de servicios» (AppAdminServicios.js, la copia en la App de las de la Web).
+// Una pantalla de SGN de «Mi cartera de servicios» (AppAdminServicios.js y AppAdminMiCartera.js, la copia en la App de las de la Web).
 function renderService(id, token) {
     contentEl.innerHTML = '';
-    window.AppAdminServicios.render(contentEl, id, {
+    saasMirrorModule(id).render(contentEl, id, {
         t, simpleConfirm, apiUrl, showToast,
         isStale: () => token !== renderToken,
         historyLoader: window.Dashboard.saasTableChangesLoader,
@@ -624,7 +635,7 @@ function renderSection(id) {
     else if (id === 'saas-team') loadEquipoSaasSection(renderToken);
     else if (id === 'plans') loadPlansSection(renderToken);
     else if (id === 'clients') loadClientsSection(renderToken);
-    else if (window.AppAdminServicios && window.AppAdminServicios.SERVICES[id]) renderService(id, renderToken);
+    else if (saasMirrorModule(id)) renderService(id, renderToken);
     else if (CATEGORY_ITEMS[id]) renderCategorySection(id);
     else renderComingSoon();
 }
