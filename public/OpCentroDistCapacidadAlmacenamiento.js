@@ -73,6 +73,24 @@ function codeCell(r, tr) {
     if (r.assignedBy) td.title = `${r.assignedBy}${r.assignedAt ? ` · ${new Date(r.assignedAt).toLocaleString(locale(), { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}` : ''}`;
     return td;
 }
+// Historial de cambios de ESTE lugar (regla de Daniel: toda fila editable lo trae). El servidor guarda cada cambio de codigo en data_table_changes con esta llave y el id del registro del lugar;
+// un lugar que nunca tuvo codigo no tiene registro todavia (r.id vacio) y no tiene nada que mostrar.
+function actionsCell(r) {
+    const td = document.createElement('td');
+    td.dataset.col = 'actions';
+    td.className = 'admin-table-actions';
+    if (!r.id) return td;
+    const hist = document.createElement('button');
+    hist.type = 'button';
+    hist.className = 'admin-icon-btn';
+    hist.setAttribute('data-help-key', 'changeHistory');
+    hist.setAttribute('aria-label', t('main.changeHistoryTitleRecord'));
+    hist.title = t('main.changeHistoryTitleRecord');
+    hist.innerHTML = '<i class="bx bx-history" aria-hidden="true"></i>';
+    hist.addEventListener('click', () => Dashboard.openChangeHistory(TABLE_KEY, r.id));
+    td.appendChild(hist);
+    return td;
+}
 function buildRow(r) {
     const tr = document.createElement('tr');
     tr.dataset.recordId = String(r.id || '');
@@ -98,6 +116,7 @@ function buildRow(r) {
         calcCell('colCapHuellas', huellasText),
         calcCell('colCapPorPallet', k && k.perPallet !== null ? num(k.perPallet, 0) : null), calcCell('colCapPorHuella', k && k.perHuella !== null ? num(k.perHuella, 0) : null), calcCell('colCapMaxima', k && k.max !== null ? num(k.max, 0) : null),
     );
+    tr.appendChild(actionsCell(r));
     return tr;
 }
 function getTbody() {

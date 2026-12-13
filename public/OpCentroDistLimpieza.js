@@ -108,6 +108,16 @@ function actionsCell(r, tr) {
     const td = document.createElement('td');
     td.dataset.col = 'actions';
     td.className = 'admin-table-actions';
+    // Historial de cambios de ESTE renglon (regla de Daniel: todas las filas editables lo traen; el servidor ya guarda lo que se corrige en data_table_changes con esta llave y el id del registro).
+    const hist = document.createElement('button');
+    hist.type = 'button';
+    hist.className = 'admin-icon-btn';
+    hist.setAttribute('data-help-key', 'changeHistory');
+    hist.setAttribute('aria-label', t('main.changeHistoryTitleRecord'));
+    hist.title = t('main.changeHistoryTitleRecord');
+    hist.innerHTML = '<i class="bx bx-history" aria-hidden="true"></i>';
+    hist.addEventListener('click', () => Dashboard.openChangeHistory(TABLE_KEY, r.id));
+    td.appendChild(hist);
     if (editFields(r).some((f) => f.enabled)) {
         const edit = document.createElement('button');
         edit.type = 'button';
