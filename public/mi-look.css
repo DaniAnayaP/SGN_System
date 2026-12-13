@@ -3,6 +3,12 @@
 /* círculo de arcoíris que abre la paleta */
 .mi-color-more { background: radial-gradient(circle, var(--mi-card) 0 36%, transparent 38%), conic-gradient(#e53935, #fdd835, #43a047, #00acc1, #1e88e5, #8e24aa, #e53935); display: grid; place-items: center; color: var(--mi-text); font-weight: 800; font-size: 1.3rem; line-height: 1; }
 .mi-color-more span { margin-top: -.08rem; }
+/* cuentagotas: círculo blanco con la pipeta, junto al arcoíris (solo donde el navegador lo permite) */
+.mi-color-drop { display: grid; place-items: center; padding: 0; background: var(--mi-card); color: var(--mi-text); }
+.mi-color-drop svg, .mi-drop-btn svg { width: 1.3rem; height: 1.3rem; }
+.mi-hue-row { display: flex; align-items: center; gap: .6rem; }
+.mi-hue-row .mi-hue { flex: 1 1 auto; min-width: 0; width: auto; }
+.mi-hue-row .mi-drop-btn { flex: 0 0 auto; width: 2.6rem; height: 2.6rem; padding: 0; }
 
 /* tamaño del texto: «A−» [100 % · Normal] «A+» */
 .mi-size-row { display: flex; align-items: center; gap: .7rem; }

@@ -28,17 +28,24 @@
             lookMore: 'Más colores', lookYours: 'Tu color {hex}', lookInkWhite: 'Letra de la barra: blanca (se escoge sola).', lookInkBlack: 'Letra de la barra: negra (se escoge sola).',
             lookTitle: 'Color de tu app', lookTheme: 'Colores del tema', lookStd: 'Colores estándar', lookRecent: 'Recientes', lookMoreBtn: 'Más colores…', lookReset: 'Restablecer', lookDone: 'Listo',
             lookDlgTitle: 'Más colores', lookTabStd: 'Estándar', lookTabCus: 'Personalizado', lookHue: 'Tono', lookNew: 'Nuevo', lookCur: 'Actual', lookOk: 'Aceptar', lookCancel: 'Cancelar',
+            lookDrop: 'Cuentagotas: tomar un color de la pantalla',
         },
         en: {
             sizeSmall: 'Small', sizeMinus: 'Smaller text', sizePlus: 'Larger text', sizeReset: 'Back to normal', sizeSample: 'This is how your text reads: pay the electric bill on January 5, $480.00.',
             lookMore: 'More colors', lookYours: 'Your color {hex}', lookInkWhite: 'Bar text: white (chosen automatically).', lookInkBlack: 'Bar text: black (chosen automatically).',
             lookTitle: 'Your app color', lookTheme: 'Theme colors', lookStd: 'Standard colors', lookRecent: 'Recent', lookMoreBtn: 'More colors…', lookReset: 'Reset', lookDone: 'Done',
             lookDlgTitle: 'More colors', lookTabStd: 'Standard', lookTabCus: 'Custom', lookHue: 'Hue', lookNew: 'New', lookCur: 'Current', lookOk: 'OK', lookCancel: 'Cancel',
+            lookDrop: 'Eyedropper: pick a color from the screen',
         },
     };
 
+    // ---- cuentagotas (Daniel, 2026-12-13): el navegador deja tomar un color de CUALQUIER parte de la pantalla con EyeDropper; solo existe en Chrome y Edge de computadora ----
+    // (no en iPhone/Safari ni en Chrome de celular): donde no existe, el botón simplemente no sale (nunca un botón que no hace nada)
+    const canDrop = () => typeof window.EyeDropper === 'function';
+    const DROPPER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>';
+
     // ---- color ----
-    const norm = (hex) => { let c = String(hex || '').trim().replace('#', ''); if (/^[0-9a-f]{3}$/i.test(c)) c = c.split('').map((x) => x + x).join(''); return /^[0-9a-f]{6}$/i.test(c) ? `#${c.toUpperCase()}` : null; };
+    const norm =(hex) => { let c = String(hex || '').trim().replace('#', ''); if (/^[0-9a-f]{3}$/i.test(c)) c = c.split('').map((x) => x + x).join(''); return /^[0-9a-f]{6}$/i.test(c) ? `#${c.toUpperCase()}` : null; };
     const same = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
     const rgb = (hex) => ({ r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16) });
     const toHex = (r, g, b) => `#${[r, g, b].map((n) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
@@ -97,7 +104,8 @@
             const circles = ids.map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('');
             const yours = custom ? `<button type="button" class="mi-color" data-act="look-open" style="background:${esc(hexOf(current))}" aria-pressed="true" aria-label="${esc(T('lookYours', { hex: hexOf(current) }))}"></button>` : '';
             const more = `<button type="button" class="mi-color mi-color-more" data-act="look-open" aria-label="${esc(T('lookMore'))}"><span aria-hidden="true">+</span></button>`;
-            return `<div class="mi-colors" role="group">${circles}${yours}${more}</div><span class="mi-muted">${esc(T(inkOn(hexOf(current)) === '#FFFFFF' ? 'lookInkWhite' : 'lookInkBlack'))}</span>`;
+            const drop = canDrop() ? `<button type="button" class="mi-color mi-color-drop" data-act="look-drop" aria-label="${esc(T('lookDrop'))}" title="${esc(T('lookDrop'))}">${DROPPER}</button>` : '';
+            return `<div class="mi-colors" role="group">${circles}${yours}${more}${drop}</div><span class="mi-muted">${esc(T(inkOn(hexOf(current)) === '#FFFFFF' ? 'lookInkWhite' : 'lookInkBlack'))}</span>`;
         }
         function sizeField(p) {
             const pct = SIZES.includes(p.size) ? p.size : 100; const i = SIZES.indexOf(pct);
@@ -137,7 +145,7 @@
             } else {
                 const c = rgb(st.draft);
                 body = `<div class="mi-sv" id="mi-look-sv" style="--hue:${hsvToHex(st.hsv.h, 1, 1)}"><span class="mi-sv-thumb" id="mi-look-thumb"></span></div>
-                    <input class="mi-hue" id="mi-look-hue" type="range" min="0" max="359" value="${Math.round(st.hsv.h)}" aria-label="${esc(T('lookHue'))}">
+                    <div class="mi-hue-row"><input class="mi-hue" id="mi-look-hue" type="range" min="0" max="359" value="${Math.round(st.hsv.h)}" aria-label="${esc(T('lookHue'))}">${canDrop() ? `<button type="button" class="mi-icon-btn mi-drop-btn" data-act="look-drop" aria-label="${esc(T('lookDrop'))}" title="${esc(T('lookDrop'))}">${DROPPER}</button>` : ''}</div>
                     <div class="mi-look-fields"><label>Hex<input id="mi-look-hexf" value="${st.draft}" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
                     <label>R<input id="mi-look-r" type="number" inputmode="numeric" min="0" max="255" value="${c.r}"></label><label>G<input id="mi-look-g" type="number" inputmode="numeric" min="0" max="255" value="${c.g}"></label><label>B<input id="mi-look-b" type="number" inputmode="numeric" min="0" max="255" value="${c.b}"></label></div>`;
             }
@@ -207,6 +215,14 @@
                 case 'look-dok': { const hex = st && norm(st.draft); st = null; S.modal = null; if (hex) { remember(hex); await choose(hex); } else render(); break; }
                 case 'look-tab': if (st) { st.tab = el.dataset.tab === 'cus' ? 'cus' : 'std'; if (st.tab === 'cus') st.hsv = hexToHsv(st.draft); render(); syncCustom(); } break;
                 case 'look-hex': if (st) { const hex = norm(el.dataset.hex); if (hex) { st.draft = hex; st.hsv = hexToHsv(hex); render(); } } break;
+                case 'look-drop': { // cuentagotas: el color tomado se pone en «Nuevo» si el cuadro de color está abierto; si no, se guarda como tu color
+                    if (!canDrop()) break;
+                    let picked = null;
+                    try { const got = await new window.EyeDropper().open(); picked = norm(got && got.sRGBHex); } catch { /* Esc o cancelado: no pasa nada */ }
+                    if (!picked) break;
+                    if (st) draftFromHex(picked); else { remember(picked); await choose(picked); }
+                    break;
+                }
                 case 'look-size': if (p) { const i = SIZES.indexOf(SIZES.includes(p.size) ? p.size : 100) + Number(el.dataset.delta); if (i >= 0 && i < SIZES.length) setSize(SIZES[i]); } break;
                 case 'look-size-reset': setSize(100); break;
                 default: break;
