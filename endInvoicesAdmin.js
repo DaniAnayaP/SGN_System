@@ -15,6 +15,7 @@ const ITEM = 'saas-invoices';
 const TABLE_KEY = 'facturas-personas';
 const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1' };
 const MESSAGES = {
+    INV_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY). Ponla en el servidor y vuelve a intentar.', INV_KEY_BAD: 'No se puede abrir: la llave de cifrado (INVOICES_ENC_KEY) no sirve o no es la que cerró los datos.',
     ENABLED: 'Elige si «Facturas para personas» queda abierto o cerrado.', LIMITS: 'Los topes deben ser números enteros dentro del rango permitido.', NOTHING: 'No hay nada que cambiar.', FORBIDDEN: 'No tienes permiso para hacer esto.',
 };
 
@@ -28,7 +29,9 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
     const fail = (res, code, status = 400) => res.status(status).json({ code, message: MESSAGES[code] || 'No se pudo completar.' });
     const noStore = (res) => res.set('Cache-Control', 'no-store');
     const limitsBody = () => ({ ...inv.getLimits(), maxEntitiesCeil: iv.MAX_ENTITIES_CEIL, maxPerMonthCeil: iv.MAX_MONTH_CEIL, maxRulesCeil: iv.MAX_RULES_CEIL, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES, storageMax: iv.STORAGE_MAX_BYTES });
-    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months }; };
+    // «crypto» va al FINAL (no cambia el orden de lo que ya estaba): solo estado y conteos, jamás la llave ni su huella
+    const cryptoBody = () => { const c = inv.cryptoStatus(); return { state: c.state, ready: c.ready, hasOld: c.hasOld, pending: c.pending, errors: c.last.errors }; };
+    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody() }; };
 
     app.get('/api/admin/invoices', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return noScreen(res);
@@ -41,6 +44,8 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
         if (!can(req, 'toggle')) return noLeaf(res);
         const wanted = (req.body || {}).enabled;
         if (typeof wanted !== 'boolean') return fail(res, 'ENABLED');
+        // sin llave de cifrado buena no se abre (409): los datos de las personas no se guardan en claro
+        if (wanted && !inv.cryptoReady()) return fail(res, inv.cryptoState() === 'bad' ? 'INV_KEY_BAD' : 'INV_KEY_MISSING', 409);
         const before = inv.isEnabled();
         const after = before === wanted ? before : inv.setEnabled(wanted);
         if (before !== after) logSaasChange(req, TABLE_KEY, 'mi-inv-switch', 'Facturas para personas', 'main.invFieldSwitch', before ? 'Abierto' : 'Cerrado', after ? 'Abierto' : 'Cerrado', 'update');

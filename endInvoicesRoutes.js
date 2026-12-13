@@ -27,15 +27,18 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     const CONFLICTS = new Set(['RFC_TAKEN', 'TOO_MANY_ENTITIES', 'TOO_MANY_TOTAL', 'TOO_MANY_MONTH', 'HAS_EXPENSES', 'DUPLICATE', 'ENTITY_LOCKED', 'LOCKED_INVOICED', 'STATE', 'ALREADY_INVOICED', 'NOT_INVOICED', 'STORAGE_FULL', 'ENTITY_ARCHIVED', 'RULE_EXISTS', 'TOO_MANY_RULES']);
     const fail = (res, out) => bad(res, out.error, out.error === 'NOT_FOUND' ? 404 : CONFLICTS.has(out.error) ? 409 : 400, out.existing ? { existing: { id: out.existing.id, merchant: out.existing.merchant, folio: out.existing.folio, purchasedOn: out.existing.purchasedOn } } : {});
 
-    // Puerta de cada ruta: interruptor global apagado => 403 INV_OFF
-    const gate = (req, res, next) => (inv.isEnabled() ? next() : bad(res, 'INV_OFF', 403));
+    // CIFRADO (fieldCrypto.js): sin la llave INVOICES_ENC_KEY buena nada de Facturas se lee ni se escribe (falla cerrado: 503). Solo «Borrar mis datos» sigue sirviendo, porque borrar no necesita abrir nada.
+    const keyCode = () => (inv.cryptoState() === 'bad' ? 'INV_KEY_BAD' : 'INV_KEY_MISSING');
+    const keyGate = (req, res, next) => (inv.cryptoReady() ? next() : bad(res, keyCode(), 503));
+    // Puerta de cada ruta: interruptor global apagado => 403 INV_OFF; sin llave de cifrado => 503
+    const gate = (req, res, next) => (inv.isEnabled() ? keyGate(req, res, next) : bad(res, 'INV_OFF', 403));
     const read = [pageLimiter, secure, withPerson];
     const mid = [...read, gate];
     const midWrite = [...read, writeLimiter, gate];
 
     // Lo que /me le cuenta a la página: solo si debe mostrar el servicio y si hay datos guardados (con datos, «Yo» enseña «Mis datos de Facturas» aunque el servicio esté apagado)
     // pieza 2: además, cuántos avisos sin ver tiene (el número de la ficha; 0 en horas tranquilas). Solo se calcula con el servicio abierto y con datos guardados.
-    const meSummary = (person) => { const n = inv.dataCounts(person.id); const on = inv.isEnabled(); return { visible: on, hasData: n.total > 0, dataCount: n.total, alerts: on && n.total > 0 ? inv.alertBadge(person.id) : 0 }; };
+    const meSummary = (person) => { const n = inv.dataCounts(person.id); const on = inv.isEnabled() && inv.cryptoReady(); return { visible: on, hasData: n.total > 0, dataCount: n.total, alerts: on && n.total > 0 ? inv.alertBadge(person.id) : 0 }; };
 
     const entityBody = (e, ruleCounts) => ({ id: e.id, rfc: e.rfc, kind: e.kind, name: e.name, zip: e.zip, regime: e.regime, cfdiUse: e.cfdiUse, alias: e.alias, email: e.email, archived: e.archived, expenseCount: e.expenseCount, ruleCount: (ruleCounts && ruleCounts[e.id]) || 0, createdAt: e.createdAt });
     const expenseBody = (e, today) => {
@@ -219,12 +222,12 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // SIN la puerta del servicio: es SU dato, así que se puede descargar SIEMPRE que haya sesión, aunque el interruptor global esté apagado.
     const entitiesMap = (id) => Object.fromEntries(inv.listEntities(id, { archived: true }).map((e) => [e.id, e]));
     const langOf = (req) => (String(req.query.lang || '').toLowerCase().startsWith('en') ? 'en' : 'es');
-    app.get('/api/public/mi/inv/export', ...read, exportLimiter, (req, res) => {
+    app.get('/api/public/mi/inv/export', ...read, keyGate, exportLimiter, (req, res) => {
         const id = personId(req); const lang = langOf(req);
         res.set({ 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${lang === 'en' ? 'my-expenses-and-invoices' : 'mis-gastos-y-facturas'}.csv"`, 'X-Content-Type-Options': 'nosniff' });
         res.send(iv.buildCsv(inv.allExpenses(id), entitiesMap(id), lang, todayFor(req)));
     });
-    app.get('/api/public/mi/inv/export.zip', ...read, exportLimiter, (req, res) => {
+    app.get('/api/public/mi/inv/export.zip', ...read, keyGate, exportLimiter, (req, res) => {
         const id = personId(req); const lang = langOf(req); const expenses = inv.allExpenses(id);
         const files = [{ name: lang === 'en' ? 'my-expenses-and-invoices.csv' : 'mis-gastos-y-facturas.csv', data: Buffer.from(iv.buildCsv(expenses, entitiesMap(id), lang, todayFor(req)), 'utf8') }];
         const byId = Object.fromEntries(expenses.map((e) => [e.id, e]));
@@ -250,6 +253,12 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
 
     // ---- pieza 2: reglas, plazos, avisos y preferencias (endInvoicesRulesRoutes.js) ----
     require('./endInvoicesRulesRoutes')(app, { iv, inv, mid, midWrite, bad, fail, idOf, personId, todayFor });
+
+    // Si al abrir un dato cifrado algo no cuadra (alterado, o cerrado con otra llave), se contesta SOLO un código, jamás el dato ni el detalle del error
+    app.use('/api/public/mi/inv', (err, req, res, next) => {
+        if (!err || err.name !== 'FieldCryptoError') return next(err);
+        return bad(res, ['INV_KEY_MISSING', 'INV_KEY_BAD', 'INV_DECRYPT'].includes(err.code) ? err.code : 'INV_DECRYPT', 503);
+    });
 
     return { meSummary };
 };

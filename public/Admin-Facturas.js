@@ -22,7 +22,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], loaded: false };
+const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -72,7 +72,7 @@ const noLeafTitle = () => t('admin.invNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.loaded = true;
+        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -232,11 +232,26 @@ function applyFilters() {
         tr.hidden = !SearchSyntax.matches('contains', text, haystack);
     });
 }
+// ---- el cifrado (al final de la pantalla): solo dice si la llave está puesta y cuánto falta por cifrar; la llave jamás se ve ni se escribe aquí ----------------------------------
+function renderCrypto() {
+    const c = state.crypto;
+    const badge = $('iv-crypto-state'); const extra = $('iv-crypto-extra');
+    if (!badge || !extra) return;
+    if (!c) { badge.textContent = ''; extra.hidden = true; return; }
+    badge.textContent = t(c.ready ? 'admin.invCryptoReady' : c.state === 'bad' ? 'admin.invCryptoBad' : 'admin.invCryptoMissing');
+    badge.classList.toggle('on', !!c.ready);
+    const lines = [];
+    lines.push(c.pending > 0 ? t('admin.invCryptoPending', { n: c.pending }) : t('admin.invCryptoDone'));
+    if (c.hasOld) lines.push(t('admin.invCryptoOld'));
+    extra.textContent = lines.join(' ');
+    extra.hidden = false;
+}
 function renderAll() {
     renderSwitch();
     renderLimits();
     renderTable();
     applyFilters();
+    renderCrypto();
 }
 Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboard.saasTableChangesLoader(TABLE_KEY));
 

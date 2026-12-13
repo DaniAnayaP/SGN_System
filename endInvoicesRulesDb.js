@@ -13,7 +13,7 @@ const ec = require('./endCustomers');
 
 const LOG_KEEP = 100;
 
-module.exports = function createEndInvoicesRulesDb(db, { getEntity, getTz, getLimits, todayOf, nowIso, pid }) {
+module.exports = function createEndInvoicesRulesDb(db, { getEntity, getTz, getLimits, todayOf, nowIso, pid, seal, unseal, blind }) {
     db.exec(`
         CREATE TABLE IF NOT EXISTS ec_inv_rules (
             id         INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,11 +74,13 @@ module.exports = function createEndInvoicesRulesDb(db, { getEntity, getTz, getLi
     `);
 
     // ---- historial de cambios (la propia persona; el detalle no lleva importes ni RFC: «clase;llave;id de la razón social») ----
+    // (el detalle del historial se guarda CIFRADO: puede llevar la llave del comercio de un plazo)
     function addLog(personId, kind, detail = '') {
-        db.prepare('INSERT INTO ec_inv_log (person_id, at, kind, detail) VALUES (?, ?, ?, ?)').run(pid(personId), nowIso(), kind, String(detail).slice(0, 120));
+        const logId = db.prepare("INSERT INTO ec_inv_log (person_id, at, kind, detail) VALUES (?, ?, ?, '')").run(pid(personId), nowIso(), kind).lastInsertRowid;
+        db.prepare('UPDATE ec_inv_log SET detail = ? WHERE id = ?').run(seal('ec_inv_log', 'detail', logId, String(detail).slice(0, 120)), logId);
         db.prepare('DELETE FROM ec_inv_log WHERE person_id = ? AND id NOT IN (SELECT id FROM ec_inv_log WHERE person_id = ? ORDER BY id DESC LIMIT ?)').run(pid(personId), pid(personId), LOG_KEEP);
     }
-    const listLog = (personId, limit = 30) => db.prepare('SELECT at, kind, detail FROM ec_inv_log WHERE person_id = ? ORDER BY id DESC LIMIT ?').all(pid(personId), Math.min(LOG_KEEP, Math.max(1, Number(limit) || 30))).map((r) => ({ at: r.at, kind: r.kind, detail: r.detail }));
+    const listLog = (personId, limit = 30) => db.prepare('SELECT id, at, kind, detail FROM ec_inv_log WHERE person_id = ? ORDER BY id DESC LIMIT ?').all(pid(personId), Math.min(LOG_KEEP, Math.max(1, Number(limit) || 30))).map((r) => ({ at: r.at, kind: r.kind, detail: unseal('ec_inv_log', 'detail', r.id, r.detail) }));
 
     // ---- preferencias ----
     const mapPrefs = (r) => ({
@@ -114,7 +116,7 @@ module.exports = function createEndInvoicesRulesDb(db, { getEntity, getTz, getLi
     }
 
     // ---- reglas de razón social ----
-    const mapRule = (r) => (r ? { id: r.id, kind: r.kind, cardLast4: r.card_last4, cardAlias: r.card_alias, category: r.category, entityId: r.entity_id, enabled: !!r.enabled, createdAt: r.created_at, updatedAt: r.updated_at || '' } : null);
+    const mapRule = (r) => (r ? { id: r.id, kind: r.kind, cardLast4: r.card_last4, cardAlias: unseal('ec_inv_rules', 'card_alias', r.id, r.card_alias), category: r.category, entityId: r.entity_id, enabled: !!r.enabled, createdAt: r.created_at, updatedAt: r.updated_at || '' } : null);
     const getRule = (personId, id) => mapRule(db.prepare('SELECT * FROM ec_inv_rules WHERE person_id = ? AND id = ?').get(pid(personId), Number(id) || 0));
     const listRules = (personId) => db.prepare("SELECT * FROM ec_inv_rules WHERE person_id = ? ORDER BY CASE kind WHEN 'viatic' THEN 1 WHEN 'card' THEN 2 ELSE 3 END, id").all(pid(personId)).map(mapRule);
     const countRules = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_inv_rules WHERE person_id = ?').get(pid(personId)).n;
@@ -126,8 +128,9 @@ module.exports = function createEndInvoicesRulesDb(db, { getEntity, getTz, getLi
             if (ent.archived) return { error: 'ENTITY_ARCHIVED' };
             if (db.prepare('SELECT 1 FROM ec_inv_rules WHERE person_id = ? AND kind = ? AND card_last4 = ? AND category = ?').get(pid(personId), f.kind, f.cardLast4 || '', f.category || '')) return { error: 'RULE_EXISTS' };
             if (countRules(personId) >= getLimits().maxRules) return { error: 'TOO_MANY_RULES' };
-            const id = db.prepare('INSERT INTO ec_inv_rules (person_id, kind, card_last4, card_alias, category, entity_id, enabled, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-                .run(pid(personId), f.kind, f.cardLast4 || '', f.cardAlias || '', f.category || '', ent.id, f.enabled === false ? 0 : 1, nowIso()).lastInsertRowid;
+            const id = db.prepare("INSERT INTO ec_inv_rules (person_id, kind, card_last4, card_alias, category, entity_id, enabled, created_at) VALUES (?, ?, ?, '', ?, ?, ?, ?)")
+                .run(pid(personId), f.kind, f.cardLast4 || '', f.category || '', ent.id, f.enabled === false ? 0 : 1, nowIso()).lastInsertRowid;
+            db.prepare('UPDATE ec_inv_rules SET card_alias = ? WHERE id = ?').run(seal('ec_inv_rules', 'card_alias', id, f.cardAlias || ''), id);
             const rule = getRule(personId, id);
             addLog(personId, 'rule_added', `${ruleKey(rule)};${ent.id}`);
             return { rule };
@@ -146,7 +149,7 @@ module.exports = function createEndInvoicesRulesDb(db, { getEntity, getTz, getLi
             }
             const next = { entityId, cardAlias: f.cardAlias !== undefined ? f.cardAlias : cur.cardAlias, enabled: f.enabled !== undefined ? f.enabled : cur.enabled };
             if (next.entityId === cur.entityId && next.cardAlias === cur.cardAlias && next.enabled === cur.enabled) return { rule: cur, same: true };
-            db.prepare('UPDATE ec_inv_rules SET entity_id = ?, card_alias = ?, enabled = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(next.entityId, next.cardAlias, next.enabled ? 1 : 0, nowIso(), pid(personId), cur.id);
+            db.prepare('UPDATE ec_inv_rules SET entity_id = ?, card_alias = ?, enabled = ?, updated_at = ? WHERE person_id = ? AND id = ?').run(next.entityId, seal('ec_inv_rules', 'card_alias', cur.id, next.cardAlias), next.enabled ? 1 : 0, nowIso(), pid(personId), cur.id);
             addLog(personId, next.enabled !== cur.enabled && next.entityId === cur.entityId && next.cardAlias === cur.cardAlias ? (next.enabled ? 'rule_on' : 'rule_off') : 'rule_changed', `${ruleKey(cur)};${next.entityId}`);
             return { rule: getRule(personId, cur.id) };
         })();
@@ -176,18 +179,19 @@ module.exports = function createEndInvoicesRulesDb(db, { getEntity, getTz, getLi
     }
 
     // ---- plazos ----
-    const mapWindow = (r) => (r ? { id: r.id, scope: r.scope, merchant: r.merchant, category: r.category, mode: r.mode, days: r.days, createdAt: r.created_at, updatedAt: r.updated_at || '' } : null);
+    const mapWindow = (r) => (r ? { id: r.id, scope: r.scope, merchant: unseal('ec_inv_windows', 'merchant', r.id, r.merchant), category: r.category, mode: r.mode, days: r.days, createdAt: r.created_at, updatedAt: r.updated_at || '' } : null);
     const getWindow = (personId, id) => mapWindow(db.prepare('SELECT * FROM ec_inv_windows WHERE person_id = ? AND id = ?').get(pid(personId), Number(id) || 0));
     const listWindows = (personId) => db.prepare("SELECT * FROM ec_inv_windows WHERE person_id = ? ORDER BY CASE scope WHEN 'merchant' THEN 1 ELSE 2 END, id").all(pid(personId)).map(mapWindow);
     const countWindows = (personId) => db.prepare('SELECT COUNT(*) AS n FROM ec_inv_windows WHERE person_id = ?').get(pid(personId)).n;
     const windowKey = (w) => (w.scope === 'merchant' ? `merchant;${iv.merchantKey(w.merchant)}` : `category;${w.category}`);
     function createWindow(personId, f) {
         return db.transaction(() => {
-            const key = f.scope === 'merchant' ? iv.merchantKey(f.merchant) : '';
+            const key = f.scope === 'merchant' ? blind(personId, 'merchant', iv.merchantKey(f.merchant)) : '';
             if (db.prepare('SELECT 1 FROM ec_inv_windows WHERE person_id = ? AND scope = ? AND merchant_key = ? AND category = ?').get(pid(personId), f.scope, key, f.category || '')) return { error: 'RULE_EXISTS' };
             if (countWindows(personId) >= getLimits().maxRules) return { error: 'TOO_MANY_RULES' };
-            const id = db.prepare('INSERT INTO ec_inv_windows (person_id, scope, merchant_key, merchant, category, mode, days, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-                .run(pid(personId), f.scope, key, f.merchant || '', f.category || '', f.mode, f.days || 0, nowIso()).lastInsertRowid;
+            const id = db.prepare("INSERT INTO ec_inv_windows (person_id, scope, merchant_key, merchant, category, mode, days, created_at) VALUES (?, ?, ?, '', ?, ?, ?, ?)")
+                .run(pid(personId), f.scope, key, f.category || '', f.mode, f.days || 0, nowIso()).lastInsertRowid;
+            db.prepare('UPDATE ec_inv_windows SET merchant = ? WHERE id = ?').run(seal('ec_inv_windows', 'merchant', id, f.merchant || ''), id);
             const win = getWindow(personId, id);
             addLog(personId, 'window_added', `${windowKey(win)};${win.mode}${win.mode === 'days' ? win.days : ''}`);
             return { window: win };
@@ -250,7 +254,7 @@ module.exports = function createEndInvoicesRulesDb(db, { getEntity, getTz, getLi
         const rows = db.prepare(`SELECT a.id, a.kind, a.expense_id, a.created_at, a.seen_at, e.merchant, e.amount_cents, e.deadline_on, e.status FROM ec_inv_alerts a JOIN ec_inv_expenses e ON e.id = a.expense_id
             WHERE a.person_id = ?${mutedSql(prefs.muted)}`).all(pid(personId), ...prefs.muted);
         const list = rows.map((r) => ({
-            id: r.id, kind: r.kind, expenseId: r.expense_id, merchant: r.merchant, amountCents: r.amount_cents, noLimit: iv.isNoLimit(r.deadline_on), deadlineOn: iv.isNoLimit(r.deadline_on) ? '' : r.deadline_on,
+            id: r.id, kind: r.kind, expenseId: r.expense_id, merchant: unseal('ec_inv_expenses', 'merchant', r.expense_id, r.merchant), amountCents: r.amount_cents, noLimit: iv.isNoLimit(r.deadline_on), deadlineOn: iv.isNoLimit(r.deadline_on) ? '' : r.deadline_on,
             daysLeft: r.deadline_on && !iv.isNoLimit(r.deadline_on) && (r.status === 'to_request' || r.status === 'requested') ? iv.daysBetween(today, r.deadline_on) : null, seen: !!r.seen_at, createdAt: r.created_at,
         }));
         list.sort((a, b) => (a.seen - b.seen) || (iv.ALERT_RANK[a.kind] - iv.ALERT_RANK[b.kind]) || ((a.deadlineOn || '9') < (b.deadlineOn || '9') ? -1 : 1) || (a.id - b.id));
