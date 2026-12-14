@@ -10373,6 +10373,58 @@ td.hab-click{ cursor: pointer; }
 .service-level-item dt{ font-size: 0.75rem; color: var(--color-text-secondary); }
 .service-level-item dd{ margin: 0; font-size: 1rem; font-weight: 700; color: var(--color-text-primary); overflow-wrap: anywhere; }
 .service-level-item dd.service-level-over{ color: #b3261e; }
+/* Cobro, Pieza 2: el estado de cuenta mensual (BillingStatement.js), igual en la ventana de SGN (Nuestros Clientes) y en la tarjeta del negocio. En el celular cada línea baja a un bloque con sus etiquetas. */
+.billing-bar{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin: 0 0 0.6rem; }
+.billing-month-label{ display: inline-flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; color: var(--color-text-secondary); }
+.billing-month{ min-height: 2.25rem; max-width: 100%; padding: 0.3rem 0.6rem; border: 1px solid var(--color-border); border-radius: 8px; background-color: var(--color-surface); color: var(--color-text-primary); font: inherit; text-transform: capitalize; }
+.billing-badge{ padding: 0.2rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; }
+.billing-badge-open{ background-color: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent); }
+.billing-badge-closed{ background-color: color-mix(in srgb, var(--color-text-secondary) 16%, transparent); color: var(--color-text-primary); }
+.billing-note{ margin: 0.3rem 0; }
+.billing-note-warn{ padding: 0.5rem 0.7rem; border-left: 3px solid #b26a00; border-radius: 6px; background-color: color-mix(in srgb, #b26a00 12%, transparent); color: var(--color-text-primary); }
+.billing-usage{ display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.6rem 1rem; margin: 0.6rem 0 0.9rem; }
+.billing-usage-item{ display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.billing-usage-label{ font-size: 0.75rem; color: var(--color-text-secondary); }
+.billing-usage-value{ font-size: 1rem; font-weight: 700; color: var(--color-text-primary); overflow-wrap: anywhere; }
+.billing-usage-value.billing-usage-over{ color: #b3261e; }
+body.dark-mode .billing-usage-value.billing-usage-over{ color: #ff8a80; }
+body.dark-mode .billing-note-warn{ border-left-color: #f2b45a; background-color: color-mix(in srgb, #f2b45a 14%, transparent); }
+.billing-table{ width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.billing-table th, .billing-table td{ padding: 0.5rem 0.6rem; border-bottom: 1px solid var(--color-border); text-align: left; vertical-align: top; color: var(--color-text-primary); }
+.billing-table th{ font-size: 0.78rem; font-weight: 600; color: var(--color-text-secondary); }
+.billing-table .billing-col-concept{ width: 44%; min-width: 7rem; overflow-wrap: anywhere; }
+.billing-table .billing-col-num{ text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.billing-undefined-chip{ display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; background-color: color-mix(in srgb, #b26a00 18%, transparent); color: var(--color-text-primary); font-size: 0.78rem; font-weight: 600; }
+.billing-totals{ display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; margin-top: 0.8rem; }
+.billing-total{ display: flex; align-items: baseline; gap: 1rem; font-size: 1rem; color: var(--color-text-primary); }
+.billing-total-amount{ font-size: 1.25rem; }
+.billing-empty{ margin: 0.8rem 0; }
+.exp-panel.billing-panel{ width: min(46rem, 96vw); color: var(--color-text-primary); }
+td.price-undefined{ color: var(--color-text-secondary); font-style: italic; }
+@media (max-width: 600px){
+    .billing-table thead{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .billing-table, .billing-table tbody, .billing-table tr, .billing-table td{ display: block; }
+    .billing-table tr{ padding: 0.5rem 0; border-bottom: 1px solid var(--color-border); }
+    .billing-table td{ display: flex; justify-content: space-between; gap: 1rem; padding: 0.15rem 0; border: 0; text-align: right; white-space: normal; }
+    .billing-table td::before{ content: attr(data-label); color: var(--color-text-secondary); font-size: 0.78rem; text-align: left; }
+    .billing-table td.billing-col-concept{ display: block; font-weight: 600; text-align: left; }
+    .billing-table td.billing-col-concept::before{ content: none; }
+    .billing-totals{ align-items: stretch; }
+    .billing-total{ justify-content: space-between; }
+}
+/* igual cuando la ventana o la tarjeta que lo contiene es angosta, aunque la pantalla sea ancha */
+.billing-root{ container: billing / inline-size; }
+@container billing (max-width: 34rem){
+    .billing-table thead{ position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .billing-table, .billing-table tbody, .billing-table tr, .billing-table td{ display: block; }
+    .billing-table tr{ padding: 0.5rem 0; border-bottom: 1px solid var(--color-border); }
+    .billing-table td{ display: flex; justify-content: space-between; gap: 1rem; padding: 0.15rem 0; border: 0; text-align: right; white-space: normal; }
+    .billing-table td::before{ content: attr(data-label); color: var(--color-text-secondary); font-size: 0.78rem; text-align: left; }
+    .billing-table td.billing-col-concept{ display: block; font-weight: 600; text-align: left; }
+    .billing-table td.billing-col-concept::before{ content: none; }
+    .billing-totals{ align-items: stretch; }
+    .billing-total{ justify-content: space-between; }
+}
 /* «+ Nuevo sitio» y los chips de lo contratado comparten la barra de herramientas: el botón no parte su texto en dos renglones y, si todo no cabe (celular), la barra baja a otro renglón en lugar de salirse por la izquierda. */
 .sit-toolbar{ flex-wrap: wrap; row-gap: 0.4rem; }
 .sit-toolbar .data-table-new-record-btn{ flex: 0 0 auto; white-space: nowrap; }

@@ -58,6 +58,25 @@ async function loadServiceLevel() {
     }
 }
 
+// Cobro, Pieza 2: el estado de cuenta del mes (solo lectura y solo para la administración del cliente; el servidor también lo exige y siempre es el de SU compañía). Si no hay datos o falla la lectura, la tarjeta no sale.
+let lastStatement = null;
+async function loadStatement(month) {
+    const card = document.getElementById('statement-card');
+    if (!card) return;
+    try {
+        const res = await fetch(`/api/business/me/statement${month ? `?month=${encodeURIComponent(month)}` : ''}`, { credentials: 'include' });
+        if (!res.ok) { card.hidden = true; return; }
+        lastStatement = await res.json();
+        window.BillingStatement.render(document.getElementById('statement-body'), lastStatement, { onMonth: loadStatement });
+        card.hidden = false;
+    } catch {
+        card.hidden = true;
+    }
+}
+document.addEventListener('dashboard:language-changed', () => {
+    if (lastStatement) window.BillingStatement.render(document.getElementById('statement-body'), lastStatement, { onMonth: loadStatement });
+});
+
 async function loadMyAccess() {
     errorBanner.hidden = true;
     container.innerHTML = '';
@@ -70,7 +89,7 @@ async function loadMyAccess() {
         // El administrador del cliente ve todo su contrato (verde = en el plan, amarillo = adicional) y, bloqueado, lo que existe en su
         // giro y no contrató. Un usuario ve lo contratado por su empresa: lo de su perfil y sus extras normal, lo demás bloqueado.
         const isAdmin = !!data.isClientAdmin;
-        if (isAdmin) { useAdminTexts(); loadServiceLevel(); }
+        if (isAdmin) { useAdminTexts(); loadServiceLevel(); loadStatement(''); }
         const tree = window.PermissionCostTree.create(container, {
             order, classOverrides, mode: 'clientTricolor', interactive: false,
             historyEndpoint: isAdmin ? '/api/business/me/contract-change-log' : '/api/business/me/grant-change-log',

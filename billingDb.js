@@ -170,7 +170,7 @@ module.exports = function createBillingDb(db, deps) {
         const line = (kind, extra) => {
             const unit = round2(extra.unit);
             const amount = round2(extra.qty * unit);
-            lines.push({ kind, key: extra.key || '', qty: extra.qty, unit, amount, currency: extra.currency, state: unit > 0 ? 'priced' : 'undefined' });
+            lines.push({ kind, key: extra.key || '', labelKey: extra.labelKey || '', qty: extra.qty, unit, amount, currency: extra.currency, state: unit > 0 ? 'priced' : 'undefined' });
         };
         const planCurrency = plan ? (plan.currency || 'MXN') : settings.currency;
 
@@ -184,7 +184,7 @@ module.exports = function createBillingDb(db, deps) {
         getModuleCatalog().forEach((m) => {
             if (!extras.has(m.key) || included.has(m.key)) return;
             const row = prices.get(m.key);
-            line('module', { key: m.key, qty: 1, unit: row ? row.price : 0, currency: settings.currency });
+            line('module', { key: m.key, labelKey: m.labelKey, qty: 1, unit: row ? row.price : 0, currency: settings.currency });
         });
 
         // 3) usuarios y centros de costo de más (máximo del mes). Sin nivel no hay tope ni precio de dónde sacarlos.

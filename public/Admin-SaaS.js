@@ -283,6 +283,39 @@ function loadClientHistory(client) {
 }
 Dashboard.registerSaasTableHistory('nuestros-clientes', 'main.changeHistoryTitle', loadClientHistory(null));
 
+// Cobro, pieza 2: el estado de cuenta de UN negocio (mes en curso por omisión; se puede ver cualquier mes desde el alta). Solo lectura: SGN no guarda tarjetas ni mueve dinero. El dibujo es el mismo que ve el negocio (BillingStatement.js).
+async function openStatementModal(client) {
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay exp-overlay';
+    overlay.innerHTML = '<div class="modal-panel exp-panel billing-panel" role="dialog" aria-modal="true"><h3></h3><div class="billing-body" aria-live="polite"></div><div class="admin-error" role="alert" hidden></div><div class="admin-form-actions"><button type="button" class="btn btn-secondary"></button></div></div>';
+    const panel = overlay.firstElementChild;
+    panel.querySelector('h3').textContent = Dashboard.t('admin.statementClientTitle').split('{client}').join(client.company_name || '');
+    const closeBtn = panel.querySelector('button');
+    closeBtn.textContent = Dashboard.t('admin.statementClose');
+    const body = panel.querySelector('.billing-body');
+    const errorEl = panel.querySelector('.admin-error');
+    document.body.appendChild(overlay);
+    const close = () => { overlay.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = (event) => { if (event.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    overlay.addEventListener('click', (event) => { if (event.target === overlay) close(); });
+    closeBtn.addEventListener('click', close);
+    async function load(month) {
+        try {
+            const res = await fetch(`/api/admin/clients/${client.id}/statement${month ? `?month=${encodeURIComponent(month)}` : ''}`, { credentials: 'include' });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || 'failed');
+            errorEl.hidden = true;
+            window.BillingStatement.render(body, data, { onMonth: load });
+        } catch {
+            errorEl.textContent = Dashboard.t('admin.statementLoadError');
+            errorEl.hidden = false;
+        }
+    }
+    closeBtn.focus();
+    await load('');
+}
+
 function iconButton(iconClass, label, onClick, { disabled = false, title = '', danger = false, helpKey = '' } = {}) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -365,6 +398,8 @@ function renderClients() {
     // "Orden y clasificación" del cliente: solo con la hoja Personalizar (ta6) de Nuestros Clientes; el servidor lo vuelve a exigir.
     const canPersonalizeLayout = Dashboard.hasSaasScreenGrant('saas-clients', 'tabla::ta6');
     const canPersonalizeAdminLayout = Dashboard.hasSaasScreenGrant('saas-clients', 'tabla::ta8');
+    // Cobro, pieza 2: el estado de cuenta mensual del negocio, solo con la hoja «Estado de cuenta» (ta10); el servidor lo vuelve a exigir. Sin la hoja el botón se ve bloqueado, no oculto.
+    const canStatement = Dashboard.hasSaasScreenGrant('saas-clients', 'tabla::ta10');
     clients.forEach((client) => {
         const tr = document.createElement('tr');
         tr.dataset.status = client.status;
@@ -471,6 +506,11 @@ function renderClients() {
                 disabled: !canEditClients,
                 title: canEditClients ? '' : Dashboard.t('admin.clientEditNoPermission'),
                 helpKey: 'edit',
+            }),
+            iconButton('bx-receipt', Dashboard.t('admin.statementBtn'), () => openStatementModal(client), {
+                disabled: !canStatement,
+                title: canStatement ? Dashboard.t('admin.statementBtn') : Dashboard.t('admin.statementNoLeaf'),
+                helpKey: 'clientStatement',
             }),
             iconButton('bx-history', Dashboard.t('main.changeHistoryTitleRecord'), () => Dashboard.openChangeHistoryWithRows(
                 Dashboard.t('main.changeHistoryTitleRecord'), loadClientHistory(client),

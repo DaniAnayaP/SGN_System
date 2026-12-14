@@ -59,6 +59,8 @@ window.SAAS_ADMIN_CATALOG = [
                         'Activar/Desactivar', 'Toggle APP', 'Reiniciar cliente de prueba',
                         'Personalizar orden y clasificación (cliente)', 'Autorizar orden y clasificación (cliente)',
                         'Personalizar orden y clasificación (administrador)', 'Autorizar orden y clasificación (administrador)',
+                        // Cobro, pieza 2 (ta10): ver el estado de cuenta mensual del negocio. Lo nuevo va al final: las hojas guardadas dependen de la posición.
+                        'Estado de cuenta',
                     ]),
                     { id: 'modal-permisos', label: 'Modal: Permisos Contratados / Adicionales', acciones: ['Ver árbol', 'Editar árbol'], nestUnder: { host: 'tabla', column: 'Permisos contratados' } },
                     { id: 'modal-anexos', label: 'Modal: Cambios de Anexos', columnas: ['Módulo', 'Acción', 'Solicitado por', 'Fecha solicitud', 'Fecha cambio', 'Duración contratada'], nestUnder: { host: 'tabla', column: 'Cambios de anexos' } },
@@ -290,6 +292,17 @@ window.SAAS_ADMIN_CATALOG = [
                     tablaApartado('tabla',
                         ['Mes', 'Personas que empezaron', 'Movimientos registrados', 'Tickets con foto', 'Metas creadas'],
                         ['Abrir o cerrar Finanzas personales']),
+                ],
+            },
+            {
+                // Lista de precios (Cobro, pieza 2; Servicio a Cliente › Preparar; Daniel, 2026-12-13): SGN escribe lo que cobra al mes por cada apartado que un negocio contrata además de su nivel, la moneda de la lista y la cuota por cliente final («Parte de SGN»).
+                // Nada viene escrito de fábrica (todo nace «sin definir» = 0). SGN no guarda tarjetas ni mueve dinero. Admin-Precios.html + server.js/billingRoutes.js. El ORDEN de columnas y botones no debe cambiar una vez guardado: el servidor lee los botones por su
+                // posición (LEAVES de billingRoutes.js: tabla::a0 cambiar el precio de un apartado, a1 cambiar la moneda, a2 cambiar la cuota por cliente final). Lo nuevo va al final.
+                itemId: 'saas-prices', labelKey: 'menu.saasPrices', href: 'Admin-Precios.html',
+                apartados: [
+                    tablaApartado('tabla',
+                        ['Tipo', 'Apartado', 'Precio al mes', 'Moneda', 'Último cambio'],
+                        ['Cambiar el precio de un apartado', 'Cambiar la moneda de la lista', 'Cambiar la cuota por cliente final']),
                 ],
             },
         ],
