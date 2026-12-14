@@ -12108,7 +12108,7 @@ td.an-added, th.an-added{ background: color-mix(in srgb, var(--color-accent) 7%,
 .data-table-zoom-btn.data-table-dl-btn[hidden]{ display: none; }
 .data-table-dl-pill{ font: inherit; font-size: 0.7rem; font-weight: 600; white-space: nowrap; max-width: 15rem; overflow: hidden; text-overflow: ellipsis; color: var(--color-accent, #6d3fc0); }
 .data-table-dl-pill[hidden]{ display: none; }
-.dl-dialog, .dl-manage{ display: flex; flex-direction: column; gap: 0.8rem; max-height: min(92vh, 52rem); overflow: auto; }
+.dl-dialog, .dl-manage{ display: flex; flex-direction: column; gap: 0.8rem; max-height: min(92vh, 52rem); overflow: auto; color: var(--color-text-primary); } /* el texto toma el color del tema (en oscuro heredaba negro de la página y casi no se leía) */
 .dl-head{ display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
 .dl-head h3{ margin: 0; flex: 1 1 auto; }
 .dl-x{ border: 0; background: transparent; color: inherit; font-size: 1.4rem; line-height: 1; cursor: pointer; border-radius: 0.4rem; padding: 0 0.4rem; }
