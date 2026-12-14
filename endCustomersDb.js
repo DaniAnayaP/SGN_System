@@ -190,7 +190,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         db.prepare("UPDATE ec_settings SET giro = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ?").run(giro, by || '', clientId);
         return getSettings(clientId);
     }
-    // «Aparecer en Mi cartera»: si el negocio aparece en la lista de «Más servicios para agregar» de las personas con cuenta (solo su nombre y su giro)
+    // «Aparecer en Mi cartera»: si el negocio aparece en la lista de «Negocios que puedes agregar» de las personas con cuenta (solo su nombre y su giro)
     function setListed(clientId, listed, by) {
         db.prepare("UPDATE ec_settings SET listed = ?, updated_at = datetime('now'), updated_by = ? WHERE client_id = ?").run(listed ? 1 : 0, by || '', clientId);
         return getSettings(clientId);

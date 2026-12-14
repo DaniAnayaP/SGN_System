@@ -279,6 +279,14 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     // ---- vínculos: «Mis servicios» ----
     const mapLink = (r) => (r ? { id: r.id, personId: r.person_id, clientId: r.client_id, customerId: r.customer_id, createdAt: r.created_at } : null);
     const listLinks = (personId) => db.prepare('SELECT * FROM ec_person_links WHERE person_id = ? ORDER BY id').all(personId).map(mapLink);
+    // «Mi negocio» (Daniel, 2026-12-14): los negocios de SGN cuyo CELULAR DE CONTACTO (clients.phone, lo que SGN anota al dar de alta el negocio) es el de esta persona.
+    // El celular del negocio se escribe libre («+52 55 1234 5678»): se compara por los ÚLTIMOS 10 números. Menos de 8 números no compara nada.
+    const phoneKey = (v) => String(v == null ? '' : v).replace(/\D+/g, '').slice(-10);
+    const listClientIdsByContactPhone = (phone) => {
+        const key = phoneKey(phone);
+        if (key.length < 8) return [];
+        return db.prepare("SELECT id, phone FROM clients WHERE phone <> '' ORDER BY id").all().filter((r) => phoneKey(r.phone) === key).map((r) => r.id);
+    };
     const getLink = (personId, linkId) => mapLink(db.prepare('SELECT * FROM ec_person_links WHERE person_id = ? AND id = ?').get(personId, Number(linkId) || 0));
     const findLinkByClient = (personId, clientId) => mapLink(db.prepare('SELECT * FROM ec_person_links WHERE person_id = ? AND client_id = ?').get(personId, clientId));
     function addLink(personId, clientId, customerId) {
@@ -445,7 +453,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     return {
         markTourSeen, setPushPrefs, savePushDevice, pushDevices, hasPushDevices, personsWithPush, removePushByToken, removePushById, pruneOrphanPush, notePushResult, dropFailingPush, pushWasSent, markPushSent, prunePushSent,
         getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, getSessionInfo, lockSession, unlockSession, setLockSettings, deleteSession, purgeExpiredSessions, updateProfile,
-        savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
+        savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, listClientIdsByContactPhone, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
         deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, markNoticesSeen, setNoticePrefs, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,
     };
 };

@@ -14,6 +14,8 @@ const root = document.getElementById('ec-root');
 // ---------- textos ----------
 const D = {
     es: {
+        pv_bar: 'Estás viendo {name} como la ve un cliente', pv_exit: 'Salir', pv_readonly: 'Es solo para mirar: aquí no se guarda nada.', pv_noBook: 'Es solo para mirar: no se creó ninguna cita.',
+        pv_sample: 'Ejemplo: así ven tus clientes sus citas.', pv_account: 'Aquí tus clientes ven su nombre y su celular, y pueden cerrar sesión o borrar su cuenta.',
         walletBack: 'Mi cartera', walletBackLabel: 'Volver a Mi cartera', navHome: 'Inicio', navAppts: 'Citas', navAccount: 'Cuenta', loading: 'Cargando…', retry: 'Reintentar', back: 'Atrás', next: 'Siguiente', yes: 'Sí', no: 'No', close: 'Cerrar',
         brokenLink: 'Este enlace ya no funciona. Pídele al negocio su QR actual.', offline: 'No hay conexión. Revisa tu internet e intenta de nuevo.',
         authSub: 'Agenda tu cita en un momento.', tabRegister: 'Crear cuenta', tabLogin: 'Entrar',
@@ -45,6 +47,8 @@ const D = {
         days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     },
     en: {
+        pv_bar: 'You are viewing {name} as a customer sees it', pv_exit: 'Exit', pv_readonly: 'View only: nothing is saved here.', pv_noBook: 'View only: no appointment was created.',
+        pv_sample: 'Example: this is how your customers see their appointments.', pv_account: 'Here your customers see their name and mobile number, and can log out or delete their account.',
         walletBack: 'My wallet', walletBackLabel: 'Back to My wallet', navHome: 'Home', navAppts: 'Bookings', navAccount: 'Account', loading: 'Loading…', retry: 'Retry', back: 'Back', next: 'Next', yes: 'Yes', no: 'No', close: 'Close',
         brokenLink: 'This link no longer works. Ask the business for its current QR.', offline: 'No connection. Check your internet and try again.',
         authSub: 'Book your appointment in a moment.', tabRegister: 'Sign up', tabLogin: 'Log in',
@@ -120,6 +124,10 @@ const fmtShort = (date) => { const d = dateObj(date); return d ? d.toLocaleDateS
 // ---------- estado ----------
 const S = { info: null, broken: false, session: null, me: null, tab: 'home', authMode: 'register', booking: null, modal: null, loading: true, installEvent: null, notice: '' };
 try { const raw = store.get('session', ''); if (raw) S.session = JSON.parse(raw); } catch { S.session = null; }
+// «Ver como cliente» (Daniel, 2026-12-14; Mi cartera › Servicios › Mi negocio): el DUEÑO del negocio mira esta página como la ve un cliente, SOLO PARA MIRAR y con datos de ejemplo. La marca vive en la sesión de ESTA pestaña
+// (la pone Mi cartera tras comprobar en el servidor que el negocio es suyo). No da ningún permiso: solo cambia lo que esta página enseña. Sin sesión de cliente ni de nadie: no se guarda nada y no se manda nada con sesión.
+const PREVIEW = (() => { try { return window.sessionStorage.getItem('ec.preview') === CFG.token; } catch { return false; } })(); // la marca guarda la clave del negocio: vale solo para ESE negocio en esta pestaña
+if (PREVIEW) S.session = { token: '', name: 'Ana Pérez López', phone: '55 1234 5678' };
 
 // ---------- red ----------
 async function api(method, path, body) {
@@ -156,8 +164,15 @@ async function loadInfo() {
     try { S.info = await api('GET', '/info'); S.broken = false; } catch (err) { if (err.status === 404) S.broken = true; return err; }
     return null;
 }
+// La cita de ejemplo del modo «Ver como cliente»: con el primer servicio y el primer día libre del propio negocio; marcada como ejemplo, sin botones
+function previewMe() {
+    const info = S.info || {}; const svc = (info.services && info.services[0]) || null; const staff = (info.staff && info.staff[0]) || null; const date = (info.dates && info.dates[0]) || info.today || '';
+    const sample = svc && date ? [{ id: 0, sample: true, date, time: '10:30', status: 'confirmed', serviceName: svc.name, price: svc.price, currency: info.currency, staffName: staff ? staff.name : '', siteName: '', cancellable: false, canOnMyWay: false, arrived: false, onMyWay: false, visit: null }] : [];
+    return { customer: { name: S.session.name, phone: S.session.phone }, upcoming: sample, past: [], membership: null };
+}
 async function loadMe(quiet) {
     if (!S.session) return;
+    if (PREVIEW) { S.me = previewMe(); return; }
     try {
         const me = await api('GET', '/me');
         const changed = JSON.stringify(me) !== JSON.stringify(S.me);
@@ -180,6 +195,8 @@ const ICONS = {
 // «Mi cartera» (Pulido, 2026-12-12): si la persona llegó desde la página /mi (la marca la pone «Abrir» en la sesión de esta pestaña y /mi la quita al cargar), la barra trae el botón de volver. Entrando por el QR del negocio no sale.
 const fromWallet = () => { try { return window.sessionStorage.getItem('ec.fromMi') === '1'; } catch { return false; } };
 const header = () => `<header class="ec-top">${CFG.logoUrl ? `<img class="ec-logo" src="${esc(CFG.logoUrl)}" alt="">` : `<span class="ec-logo ec-logo-ph" aria-hidden="true">${esc(Array.from(CFG.shortName || CFG.name || '?')[0] || '?').toUpperCase()}</span>`}<div class="ec-brand"><strong>${esc(CFG.name)}</strong></div>${fromWallet() ? `<a class="ec-wallet-back" href="/mi" aria-label="${esc(T('walletBackLabel'))}"><span aria-hidden="true">‹</span> ${esc(T('walletBack'))}</a>` : ''}</header>`;
+const previewBar = () => `<div class="ec-pv" role="status"><span>${esc(T('pv_bar', { name: CFG.name }))}</span><button type="button" class="ec-pv-exit" data-act="pv-exit">${esc(T('pv_exit'))}</button></div>`;
+const chrome = () => (PREVIEW ? `<div class="ec-pv-wrap">${previewBar()}${header()}</div>` : header());
 const statusChip = (s) => `<span class="ec-status ${esc(s)}">${esc(T(`st_${s}`))}</span>`;
 // Lo que el negocio compartió de una visita ya realizada: lo cobrado, su nota y SOLO las fotos que el trabajador te mostró (las demás ni existen para ti)
 function visitBlock(a) {
@@ -194,6 +211,7 @@ function apptCard(a, withCancel) {
     return `<article class="ec-appt"><div class="ec-appt-top"><div><div class="ec-appt-when">${esc(fmtDate(a.date))}</div><div class="ec-appt-when">${esc(fmtTime(a.time))}</div></div>${statusChip(a.status)}</div>
         <div class="ec-appt-what">${esc(a.serviceName)} · ${esc(fmtPrice(a.price, a.currency))}${a.staffName ? ` · ${esc(T('withStaff', { staff: a.staffName }))}` : ''}</div>
         ${a.siteName ? `<div class="ec-appt-what">${esc(T('atSite', { site: a.siteName }))}</div>` : ''}
+        ${a.sample ? `<p class="ec-note">${esc(T('pv_sample'))}</p>` : ''}
         ${a.arrived ? `<p class="ec-note ec-arrived" role="status">${esc(T('arrivedNote', { time: fmtTime(a.arrivedTime) }))}</p>` : (a.onMyWay ? `<p class="ec-note" role="status">${esc(T('onWayNote'))}</p>` : '')}
         ${canCancel || a.canOnMyWay ? `<div class="ec-appt-actions">${a.canOnMyWay ? `<button type="button" class="ec-btn small" data-act="on-my-way" data-id="${a.id}">${esc(T('onWayBtn'))}</button>` : ''}${canCancel ? `<button type="button" class="ec-btn ghost small" data-act="cancel-ask" data-id="${a.id}">${esc(T('cancelBtn'))}</button>` : ''}</div>` : ''}
         ${a.visit ? visitBlock(a) : ''}</article>`;
@@ -201,7 +219,7 @@ function apptCard(a, withCancel) {
 const isStandalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
 const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function installCard() {
-    if (isStandalone()) return '';
+    if (PREVIEW || isStandalone()) return '';
     if (S.installEvent) return `<section class="ec-card ec-install"><p><strong>${esc(T('installTitle'))}.</strong> ${esc(T('installAndroid'))}</p><button type="button" class="ec-btn small" data-act="install">${esc(T('installBtn'))}</button></section>`;
     if (isIos()) return `<section class="ec-card"><h3>${esc(T('installTitle'))}</h3><p class="ec-muted" style="margin:0">${esc(T('installIos'))}</p></section>`;
     return '';
@@ -267,8 +285,8 @@ function accountView() {
         <section class="ec-card"><div class="ec-card-title"><h3>${esc(T('lang'))}</h3>${langSwitch().replace(' style="justify-self:center"', '')}</div>
             <div class="ec-card-title"><h3>${esc(T('theme'))}</h3><div class="ec-seg" role="group">${['auto', 'light', 'dark'].map((m) => `<button type="button" data-act="theme" data-theme="${m}" aria-pressed="${themePref === m}">${esc(T(`theme${m[0].toUpperCase()}${m.slice(1)}`))}</button>`).join('')}</div></div></section>
         ${installCard()}
-        <button type="button" class="ec-btn ghost block" data-act="logout">${esc(T('logout'))}</button>
-        <button type="button" class="ec-btn danger block" data-act="delete-ask">${esc(T('deleteAcct'))}</button></main>`;
+        ${PREVIEW ? `<p class="ec-note">${esc(T('pv_account'))}</p>` : `<button type="button" class="ec-btn ghost block" data-act="logout">${esc(T('logout'))}</button>
+        <button type="button" class="ec-btn danger block" data-act="delete-ask">${esc(T('deleteAcct'))}</button>`}</main>`;
 }
 // ---- agendar ----
 const bookingServices = () => S.info.services;
@@ -325,7 +343,7 @@ function render() {
     if (!S.info) { root.innerHTML = `<div class="ec-shell no-nav">${header()}<main class="ec-main"><p class="ec-empty">${esc(T('offline'))}</p><button type="button" class="ec-btn block" data-act="reload">${esc(T('retry'))}</button></main></div>`; return; }
     if (!S.session) { root.innerHTML = `<div class="ec-shell no-nav">${header()}${authView()}</div>`; S.notice = ''; return; }
     const main = S.booking ? bookingView() : ({ home: homeView, appts: apptsView, account: accountView }[S.tab] || homeView)();
-    root.innerHTML = `<div class="ec-shell">${header()}${main}</div>${navView()}${modalView()}`;
+    root.innerHTML = `<div class="ec-shell">${chrome()}${main}</div>${navView()}${modalView()}`;
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('ec-del-pin'); if (el) el.focus(); }
     else if (active && document.getElementById(active) && /^ec-/.test(active)) document.getElementById(active).focus();
     hydratePhotos();
@@ -369,6 +387,7 @@ async function submitAuth(form) {
 async function loadSlots() {
     const b = S.booking; if (!b || !b.date) return;
     b.loadingSlots = true; b.slots = null; b.time = ''; render();
+    if (PREVIEW) { b.slots = ['09:00', '10:30', '12:00', '16:30']; b.loadingSlots = false; render(); return; } // horas de ejemplo: no se le pregunta nada al servidor
     try {
         const out = await api('GET', `/slots?serviceId=${b.service.id}&staffId=${b.staff}&date=${encodeURIComponent(b.date)}`);
         if (S.booking === b) b.slots = out.slots || [];
@@ -376,6 +395,7 @@ async function loadSlots() {
     b.loadingSlots = false; render();
 }
 async function bookConfirm() {
+    if (PREVIEW) { S.booking = null; S.tab = 'appts'; toast(T('pv_noBook')); render(); return; } // solo para mirar: no se crea ninguna cita
     const b = S.booking; const go = document.getElementById('ec-book-go'); if (go) go.disabled = true;
     try {
         await api('POST', '/appointments', { serviceId: b.service.id, staffId: b.staff, date: b.date, time: b.time, ...(b.site ? { siteId: b.site } : {}) });
@@ -433,7 +453,9 @@ root.addEventListener('click', async (event) => {
     const el = event.target.closest('[data-act]');
     if (!el) return;
     const act = el.dataset.act; const b = S.booking;
+    if (PREVIEW && ['member-request', 'cancel-ask', 'cancel-do', 'on-my-way', 'delete-ask', 'logout', 'photo-open'].includes(act)) { toast(T('pv_readonly')); return; } // solo para mirar: nada de esto se manda al servidor
     switch (act) {
+        case 'pv-exit': try { window.sessionStorage.removeItem('ec.preview'); } catch { /* sin almacenamiento de sesión */ } window.location.href = '/mi/'; break;
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;
         case 'theme': themePref = el.dataset.theme; store.set('theme', themePref); render(); break;

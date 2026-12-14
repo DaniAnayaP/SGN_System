@@ -23,6 +23,12 @@ button { cursor: pointer; }
 .ec-logo { width: 2.5rem; height: 2.5rem; border-radius: 10px; background: #fff; object-fit: contain; flex: 0 0 auto; padding: 2px; }
 .ec-logo-ph { display: grid; place-items: center; font-weight: 800; font-size: 1.2rem; color: var(--ec-primary); }
 .ec-brand { flex: 1 1 auto; min-width: 0; }
+/* «Ver como cliente» (Daniel, 2026-12-14): el dueño mira la página como la ve un cliente; barra ámbar fija arriba con «Salir» (ec-app.js PREVIEW) */
+.ec-pv-wrap { position: sticky; top: 0; z-index: 9; }
+.ec-pv-wrap .ec-top { position: static; padding-top: .8rem; }
+.ec-pv { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: calc(.45rem + env(safe-area-inset-top)) 1rem .45rem; background: #e0a24a; color: #1b1b1b; font-size: .82rem; font-weight: 700; line-height: 1.25; }
+.ec-pv-exit { flex: 0 0 auto; min-height: 36px; padding: 0 1rem; border-radius: 999px; border: 2px solid #1b1b1b; background: transparent; color: #1b1b1b; font: inherit; font-weight: 800; cursor: pointer; }
+.ec-pv-exit:focus-visible { outline: 3px solid #1b1b1b; outline-offset: 2px; }
 /* «Mi cartera»: el botón de volver, solo si la persona llegó desde /mi (ec-app.js fromWallet) */
 .ec-wallet-back { flex: 0 0 auto; display: inline-flex; align-items: center; gap: .25rem; min-height: 44px; padding: 0 .8rem; border-radius: 999px; background: rgba(255, 255, 255, .2); color: var(--ec-ink); font-weight: 700; font-size: .85rem; text-decoration: none; border: 1px solid rgba(255, 255, 255, .45); }
 .ec-wallet-back:focus-visible { outline: 3px solid var(--ec-ink); outline-offset: 2px; }

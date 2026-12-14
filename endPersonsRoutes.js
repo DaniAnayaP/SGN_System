@@ -107,6 +107,20 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             primary: view ? view.primary : '', ink: view ? view.ink : '', logoUrl: view && view.hasLogo ? `/n/${view.settings.token}/logo?v=${view.version}` : '', createdAt: link.createdAt,
         };
     }
+    // «Mi negocio» (Daniel, 2026-12-14): los negocios de SGN de los que esta persona es DUEÑA = el celular de contacto que SGN anotó al dar de alta el negocio es el de su cuenta, el negocio ya contrató el servicio y no está inactivo.
+    // Con la verificación del celular abierta, además hace falta que ese celular ya esté verificado (sin eso nadie puede probar que el celular es suyo). Solo el nombre y la marca PÚBLICOS del negocio; nada de sus clientes ni de sus datos.
+    function ownedBody(person) {
+        const v = verifyRoutes ? verifyRoutes.meSummary(person) : { enabled: false };
+        if (v.enabled && !v.verified) return [];
+        const out = [];
+        for (const clientId of store.listClientIdsByContactPhone(person.phone)) {
+            const view = ecApi.viewOfClient(clientId);
+            if (!view) continue;
+            const giro = view.settings.giro;
+            out.push({ clientId, name: view.name, shortName: view.shortName, giro, giroLabel: giroLabels(giro), primary: view.primary, ink: view.ink, logoUrl: view.hasLogo ? `/n/${view.settings.token}/logo?v=${view.version}` : '' });
+        }
+        return out.slice(0, 5);
+    }
     // Lo que la persona recibe de SU cuenta: nada de hash de PIN, intentos ni bytes de la foto
     function meBody(person) {
         const links = store.listLinks(person.id);
@@ -117,6 +131,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
                 order: person.order, hidden: person.hidden, hasPhoto: person.hasPhoto, photoVersion: person.photoUpdatedAt, photoVisibleToBusiness: person.photoVisibleToBusiness, avatarCfg: person.avatarCfg || null, onboarded: person.onboarded, toursSeen: person.toursSeen, createdAt: person.createdAt,
             },
             links: links.map(linkBody),
+            owned: ownedBody(person), // «Mi negocio» (Servicios, parte 1): puede venir vacío
             // Finanzas personales (pieza 2): la página solo muestra el servicio si esto dice visible (interruptor global prendido + un negocio que lo ofrece, o datos guardados en pausa)
             finance: finance ? finance.meSummary(person) : { visible: false, active: false, paused: false },
             // Oportunidades (pieza 1, Invertir): la pestaña solo sale si el interruptor global está abierto
@@ -404,6 +419,16 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         const customer = view ? endCustomers.getCustomer(link.clientId, link.customerId) : null;
         if (!view || !customer) return res.status(404).json({ code: 'NOT_AVAILABLE' });
         res.json({ url: `/n/${view.settings.token}`, session: { token: store.mintBusinessSession(req.mi.person.id, link.clientId, customer.id), name: customer.name, phone: ec.showPhone(customer.phone) } });
+    });
+
+    // «Ver como cliente» (Servicios, parte 1 «Mi negocio»): el DUEÑO entra a la página de cliente de SU negocio solo para mirarla. Se vuelve a comprobar aquí que el negocio es suyo (no se confía en lo que mande la página).
+    // No acuña ninguna sesión de cliente ni toca nada del negocio: devuelve solo la dirección pública /n/<clave>; la página de cliente se pone en modo «solo mirar» con datos de ejemplo (sesión de esa pestaña) y no manda nada con sesión.
+    app.post('/api/public/mi/owned/:clientId/preview', pageLimiter, secure, withPerson, (req, res) => {
+        const id = Number(req.params.clientId);
+        const mine = Number.isInteger(id) ? ownedBody(req.mi.person).find((b) => b.clientId === id) : null;
+        const view = mine ? ecApi.viewOfClient(id) : null;
+        if (!view) return res.status(404).json({ code: 'NOT_FOUND' });
+        res.json({ url: `/n/${view.settings.token}` });
     });
 
     // ---- «Lo que sigue»: las próximas citas de TODOS los negocios ligados (lo mismo que cada negocio le enseña a su cliente: día, hora, servicio y estado) ----

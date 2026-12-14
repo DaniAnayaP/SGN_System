@@ -284,7 +284,7 @@ module.exports = function registerEndCustomersRoutes(app, deps) {
         res.json({ ...qrPayload(req, settings), abilities: ab });
     });
 
-    // «Aparecer en Mi cartera» (Mi cartera de servicios, pieza 1): apagado por omisión. Encendido, el negocio sale (solo su nombre y su giro) en «Más servicios para agregar» de las personas con cuenta de Mi cartera. Queda en el historial de Código QR.
+    // «Aparecer en Mi cartera» (Mi cartera de servicios, pieza 1): apagado por omisión. Encendido, el negocio sale (solo su nombre y su giro) en «Negocios que puedes agregar» de las personas con cuenta de Mi cartera. Queda en el historial de Código QR.
     app.put('/api/business/ec/qr/listed', requireAuth, (req, res) => {
         const ab = gate(req, res, 'canViewQr');
         if (!ab) return;

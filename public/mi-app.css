@@ -77,6 +77,13 @@ h1 { font-size: 1.35rem; } h2 { font-size: 1.05rem; } h3 { font-size: .95rem; }
 .mi-svc.manage .mi-svc-body { flex: 1 1 8rem; }
 .mi-svc.manage .mi-svc-actions { flex: 1 0 100%; justify-content: flex-start; }.mi-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
 .mi-empty { text-align: center; color: var(--mi-muted); padding: 1.2rem .5rem; font-size: .92rem; }
+/* «Servicios» en tres partes (Daniel, 2026-12-14): «＋ Agregar un negocio» plegado; abierto trae el código + PIN y el buscador dentro de la misma tarjeta */
+.mi-add-hint { text-align: center; font-size: .85rem; }
+.mi-add-open { display: grid; gap: .9rem; border-top: 1px solid var(--mi-line); padding-top: .9rem; }
+.mi-add-open h3 { margin: 0; }
+.mi-add-form, .mi-add-dir { display: grid; gap: .7rem; }
+.mi-add-dir { border-top: 1px solid var(--mi-line); padding-top: .9rem; }
+.mi-cart-tile.off { opacity: .8; }
 .mi-appt { display: grid; gap: .15rem; padding: .7rem .9rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); }
 button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer; }
 .mi-appt b { font-size: 1rem; }
