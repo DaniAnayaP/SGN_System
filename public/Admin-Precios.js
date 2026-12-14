@@ -1,7 +1,8 @@
 // ---------------------------------------------------------------------------
 // «Lista de precios» (Servicio a Cliente › Preparar, lado SaaS; Cobro, pieza 2; Daniel, 2026-12-13): SGN escribe aquí lo que cobra AL MES por cada apartado que un negocio contrata ADEMÁS de lo que ya trae su nivel (plan),
 // la moneda de la lista y la cuota por cliente final («Parte de SGN», decisión A). NADA viene escrito de fábrica: un precio en «Sin definir» vale 0 y el estado de cuenta del negocio lo marca. SGN no guarda tarjetas ni mueve dinero.
-// Datos: GET /api/admin/price-list y PUT /api/admin/price-list/item/:key | /currency | /final-fee (server.js → billingRoutes.js); historial en /api/admin/saas-table-changes/lista-precios.
+// Pieza 3 (Daniel, 2026-12-13): también quién les cobra a los clientes finales («Cobra SGN» = la cuota fija; «Cobra el negocio» = el negocio vende su membresía y SGN se queda un porcentaje) y ese porcentaje (nace «Sin definir»).
+// Datos: GET /api/admin/price-list y PUT /api/admin/price-list/item/:key | /currency | /final-fee | /final-mode | /sgn-percent (server.js → billingRoutes.js); historial en /api/admin/saas-table-changes/lista-precios.
 // Cada botón sin su hoja del árbol se ve BLOQUEADO (no oculto) y el servidor lo rechaza igual. Shell comes from Dashboard.js.
 // ---------------------------------------------------------------------------
 // Envuelto en una función: Dashboard.js ya declara globales como t, y chocarían con los de esta pantalla.
@@ -22,7 +23,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { currency: 'MXN', finalCustomerFee: 0, currencies: [], maxMoney: 1000000000, items: [], can: {}, loaded: false };
+const state = { currency: 'MXN', finalCustomerFee: 0, finalMode: 'sgn', sgnPercent: 0, modes: ['sgn', 'biz'], maxPercent: 100, currencies: [], maxMoney: 1000000000, items: [], can: {}, loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -68,6 +69,7 @@ async function load() {
     try {
         const out = await call('GET', API);
         state.currency = out.currency || 'MXN'; state.finalCustomerFee = out.finalCustomerFee || 0; state.currencies = out.currencies || ['MXN', 'USD'];
+        state.finalMode = out.finalMode || 'sgn'; state.sgnPercent = out.sgnPercent || 0; state.modes = out.modes || ['sgn', 'biz']; state.maxPercent = out.maxPercent || 100;
         state.maxMoney = out.maxMoney || state.maxMoney; state.items = out.items || []; state.can = out.can || {}; state.loaded = true;
         showError('');
     } catch (err) {
@@ -89,6 +91,82 @@ function renderSettings() {
     feeBtn.disabled = !state.can.finalFee;
     feeBtn.title = state.can.finalFee ? '' : noLeafTitle();
     $('pr-fee-locked').hidden = !!state.can.finalFee;
+    $('pr-mode-state').textContent = t(`admin.priceModeNow_${state.finalMode === 'biz' ? 'biz' : 'sgn'}`);
+    const modeBtn = $('pr-mode-btn');
+    modeBtn.disabled = !state.can.finalMode;
+    modeBtn.title = state.can.finalMode ? '' : noLeafTitle();
+    $('pr-mode-locked').hidden = !!state.can.finalMode;
+    $('pr-percent-state').textContent = Number(state.sgnPercent) > 0 ? t('admin.pricePercentNow', { percent: state.sgnPercent }) : t('admin.priceUndefined');
+    const percentBtn = $('pr-percent-btn');
+    percentBtn.disabled = !state.can.sgnPercent;
+    percentBtn.title = state.can.sgnPercent ? '' : noLeafTitle();
+    $('pr-percent-locked').hidden = !!state.can.sgnPercent;
+}
+// «Cobra SGN» o «Cobra el negocio»
+function modeForm() {
+    const options = state.modes.map((mode) => `<option value="${esc(mode)}"${mode === state.finalMode ? ' selected' : ''}>${esc(t(`admin.priceModeOption_${mode}`))}</option>`).join('');
+    const modal = makeModal(`<h3>${esc(t('admin.priceModeFormTitle'))}</h3>
+        <label for="pr-f-mode">${esc(t('admin.priceModeFormLabel'))}</label>
+        <select id="pr-f-mode">${options}</select>
+        <div id="pr-f-error" class="admin-error" role="alert" hidden></div>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="pr-f-cancel">${esc(t('admin.priceCancel'))}</button><button type="button" class="btn" id="pr-f-save">${esc(t('admin.priceSave'))}</button></div>`);
+    modal.$('#pr-f-cancel').addEventListener('click', modal.close);
+    modal.$('#pr-f-mode').focus();
+    modal.$('#pr-f-save').addEventListener('click', async () => {
+        const errorEl = modal.$('#pr-f-error');
+        modal.$('#pr-f-save').disabled = true;
+        errorEl.hidden = true;
+        try {
+            const out = await call('PUT', `${API}/final-mode`, { mode: modal.$('#pr-f-mode').value });
+            modal.close();
+            state.finalMode = out.finalMode;
+            renderAll();
+            Dashboard.showToast(t('admin.priceModeSaved'), 'success');
+        } catch (err) {
+            errorEl.textContent = explain(err);
+            errorEl.hidden = false;
+            modal.$('#pr-f-save').disabled = false;
+        }
+    });
+}
+// El porcentaje de SGN: 0–100 con hasta 2 decimales. «0» o vacío = «Sin definir».
+function parsePercent(text) {
+    const clean = String(text == null ? '' : text).trim().replace(/,/g, '');
+    if (clean === '') return 0;
+    if (!/^\d{1,3}(\.\d{1,2})?$/.test(clean)) return null;
+    const value = Number(clean);
+    return value >= 0 && value <= state.maxPercent ? value : null;
+}
+function percentForm() {
+    const modal = makeModal(`<h3>${esc(t('admin.pricePercentFormTitle'))}</h3>
+        <label for="pr-f-percent">${esc(t('admin.pricePercentFormLabel'))}</label>
+        <input type="text" id="pr-f-percent" inputmode="decimal" autocomplete="off" maxlength="6" value="${Number(state.sgnPercent) > 0 ? esc(state.sgnPercent) : ''}" placeholder="0">
+        <p class="admin-hint">${esc(t('admin.pricePercentHint'))}</p>
+        <div id="pr-f-error" class="admin-error" role="alert" hidden></div>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="pr-f-cancel">${esc(t('admin.priceCancel'))}</button><button type="button" class="btn" id="pr-f-save">${esc(t('admin.priceSave'))}</button></div>`);
+    modal.$('#pr-f-cancel').addEventListener('click', modal.close);
+    modal.$('#pr-f-percent').focus();
+    modal.$('#pr-f-percent').select();
+    const save = async () => {
+        const errorEl = modal.$('#pr-f-error');
+        const value = parsePercent(modal.$('#pr-f-percent').value);
+        if (value === null) { errorEl.textContent = t('admin.priceErr_PERCENT'); errorEl.hidden = false; return; }
+        modal.$('#pr-f-save').disabled = true;
+        errorEl.hidden = true;
+        try {
+            const out = await call('PUT', `${API}/sgn-percent`, { percent: value });
+            modal.close();
+            state.sgnPercent = out.sgnPercent;
+            renderAll();
+            Dashboard.showToast(t('admin.pricePercentSaved'), 'success');
+        } catch (err) {
+            errorEl.textContent = explain(err);
+            errorEl.hidden = false;
+            modal.$('#pr-f-save').disabled = false;
+        }
+    };
+    modal.$('#pr-f-save').addEventListener('click', save);
+    modal.$('#pr-f-percent').addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); save(); } });
 }
 function currencyForm() {
     const options = state.currencies.map((code) => `<option value="${esc(code)}"${code === state.currency ? ' selected' : ''}>${esc(t(`admin.priceCurrencyOption_${code}`))}</option>`).join('');
@@ -265,6 +343,8 @@ Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboa
 function wire() {
     $('pr-currency-btn').addEventListener('click', currencyForm);
     $('pr-fee-btn').addEventListener('click', feeForm);
+    $('pr-mode-btn').addEventListener('click', modeForm);
+    $('pr-percent-btn').addEventListener('click', percentForm);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });

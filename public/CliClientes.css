@@ -1,0 +1,15 @@
+/* Mis clientes › Clientes (Cobro, pieza 3): solo lo que Admin.css todavía no trae para esta pantalla. */
+#ecl-body > .cli-h { color: var(--color-text-primary); }
+.ecl-terms { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin: 0 0 0.8rem; padding: 0.7rem 0.9rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); }
+.ecl-terms-text { flex: 1 1 18rem; min-width: 0; }
+.ecl-terms-text p { margin: 0 0 0.25rem; color: var(--color-text-primary); }
+.ecl-terms-text p.admin-hint { color: var(--color-text-secondary); }
+.ecl-terms-text p:last-child { margin-bottom: 0; }
+.ecl-tiles { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0 0 0.9rem; }
+.ecl-tile { display: flex; flex-direction: column; min-width: 7.5rem; padding: 0.5rem 0.8rem; border: 1px solid var(--color-border); border-radius: 0.5rem; background: var(--color-surface); }
+.ecl-tile b { font-size: 1.35rem; line-height: 1.2; color: var(--color-text-primary); }
+.ecl-tile span { font-size: 0.8rem; color: var(--color-text-secondary); }
+.ecl-note { color: var(--color-text-secondary); }
+.cli-panel input[inputmode="decimal"] { width: 100%; min-height: 2.3rem; padding: 0.4rem 0.55rem; border: 1px solid var(--color-border); border-radius: 0.4rem; background: var(--color-bg); color: var(--color-text-primary); font: inherit; }
+.admin-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (max-width: 640px) { .ecl-tile { flex: 1 1 calc(50% - 0.6rem); min-width: 0; } }

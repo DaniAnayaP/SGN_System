@@ -375,14 +375,32 @@
                 </div>
                 <button type="button" class="btn btn-secondary" id="pr-currency-btn" data-help-key="price_currency_btn" data-i18n="admin.priceCurrencyBtn" disabled>Change currency</button>
             </div>
+            <div class="lg-fin" id="pr-mode" data-help-key="price_mode">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.priceModeTitle">Who charges the final customers</strong>
+                    <span class="lg-fin-state" id="pr-mode-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.priceModeText">There are two ways. “SGN charges”: a fixed fee per month for each final customer (the default). “The business charges”: the business sells its own membership and SGN keeps a percentage of what the business registers as collected. In both, the customer pays at the business counter and the business records it: SGN does not store cards or move money.</p>
+                    <p class="admin-hint" id="pr-mode-locked" data-i18n="admin.priceModeLocked" hidden>You do not have the “Change who charges the final customers” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="pr-mode-btn" data-help-key="price_mode_btn" data-i18n="admin.priceModeBtn" disabled>Change mode</button>
+            </div>
             <div class="lg-fin" id="pr-fee" data-help-key="price_fee">
                 <div class="lg-fin-text">
                     <strong data-i18n="admin.priceFeeTitle">Fee per final customer (SGN's share)</strong>
                     <span class="lg-fin-state" id="pr-fee-state" role="status"></span>
-                    <p class="admin-hint" data-i18n="admin.priceFeeText">What SGN charges the business per month for each final customer it has registered. The business collects from its own customers at its counter; SGN never sees who they are, only how many.</p>
+                    <p class="admin-hint"><span data-i18n="admin.priceFeeText">What SGN charges the business per month for each final customer it has registered. The business collects from its own customers at its counter; SGN never sees who they are, only how many.</span> <span data-i18n="admin.priceFeeModeNote">It only counts in “SGN charges” mode.</span></p>
                     <p class="admin-hint" id="pr-fee-locked" data-i18n="admin.priceFeeLocked" hidden>You do not have the “Change the fee per final customer” button in your access tree.</p>
                 </div>
                 <button type="button" class="btn btn-secondary" id="pr-fee-btn" data-help-key="price_fee_btn" data-i18n="admin.priceFeeBtn" disabled>Change fee</button>
+            </div>
+            <div class="lg-fin" id="pr-percent" data-help-key="price_percent">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.pricePercentTitle">SGN’s percentage</strong>
+                    <span class="lg-fin-state" id="pr-percent-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.pricePercentText">In “The business charges” mode, what SGN keeps of what the business registers as collected from its final customers. It starts “Not defined”: until you write it, that line shows “Not defined” in the account statement and counts as 0.</p>
+                    <p class="admin-hint" id="pr-percent-locked" data-i18n="admin.pricePercentLocked" hidden>You do not have the “Change SGN’s percentage” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="pr-percent-btn" data-help-key="price_percent_btn" data-i18n="admin.pricePercentBtn" disabled>Change percentage</button>
             </div>
             <div id="pr-error" class="admin-error" role="alert" hidden></div>
             <p class="admin-hint" data-i18n="admin.priceTableNote">One row per section. “Not defined” = no price yet (counts as 0).</p>

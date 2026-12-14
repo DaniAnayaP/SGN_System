@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// COBRO, PIEZA 2 (Daniel, 2026-12-13): el ESTADO DE CUENTA mensual de un negocio, dibujado igual para quien lo ve en SGN (Nuestros Clientes › «Estado de cuenta») y para la administración del propio negocio
+// COBRO, PIEZA 2 (y 3: renglón «Comisión de SGN» del modo «Cobra el negocio») (Daniel, 2026-12-13): el ESTADO DE CUENTA mensual de un negocio, dibujado igual para quien lo ve en SGN (Nuestros Clientes › «Estado de cuenta») y para la administración del propio negocio
 // (Administración del Negocio › Servicio Contratado › Nuestros Accesos y Permisos). Los datos y el cálculo son del servidor (billingDb.js); aquí solo se ponen las palabras en el idioma de la persona.
 //   window.BillingStatement.render(contenedor, { statement, months }, { onMonth(mes) })
 // Una línea con cantidad pero sin precio sale «Sin definir» (vale 0 y el total queda marcado como incompleto). SGN no guarda tarjetas ni mueve dinero: no hay ningún botón de pago.
@@ -30,8 +30,13 @@
         if (line.kind === 'module') return t('admin.statementLineModule', { name: line.labelKey ? Dashboard.t(line.labelKey) : line.key });
         if (line.kind === 'users') return t('admin.statementLineUsers', { peak: statement.usage.users.peak, included: statement.usage.users.included });
         if (line.kind === 'centers') return t('admin.statementLineCenters', { peak: statement.usage.centers.peak, included: statement.usage.centers.included });
+        // Pieza 3 («Cobra el negocio»): lo que SGN se queda de lo que el negocio registró como cobrado (una línea por moneda). SGN ve el total y cuántos pagos, nunca quién pagó.
+        if (line.kind === 'commission') {
+            return t('admin.statementLineCommission', { percent: line.state === 'undefined' ? t('admin.statementUndefined') : `${percentText(line.percent)} %`, base: Dashboard.formatCurrency(line.base, line.currency), n: qtyText(line.qty) });
+        }
         return t('admin.statementLineFinals');
     }
+    const percentText = (n) => Number(n || 0).toLocaleString(locale(), { maximumFractionDigits: 2 });
 
     function usageRow(label, usage) {
         const row = el('div', 'billing-usage-item');
@@ -105,6 +110,7 @@
                 qty.dataset.label = t('admin.statementColQty');
                 const unit = el('td', 'billing-col-num');
                 if (undefinedPrice) unit.appendChild(el('span', 'billing-undefined-chip', t('admin.statementUndefined')));
+                else if (line.kind === 'commission') unit.textContent = `${percentText(line.percent)} %`;
                 else unit.textContent = Dashboard.formatCurrency(line.unit, line.currency);
                 unit.dataset.label = t('admin.statementColUnit');
                 const amount = el('td', 'billing-col-num billing-col-amount', undefinedPrice ? '—' : Dashboard.formatCurrency(line.amount, line.currency));
