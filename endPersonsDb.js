@@ -86,15 +86,18 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     // Centro de avisos de «Mi cartera» (Daniel, 2026-12-13): hasta cuándo la persona ya vio sus avisos (un solo sello por persona; vacío = nunca los ha marcado)
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'notices_seen_at')) db.exec('ALTER TABLE ec_persons ADD COLUMN notices_seen_at TEXT');
 
+    // Cuenta › Notificaciones (Daniel, 2026-12-14): qué categorías de avisos quiere ver (JSON; vacío = todas). Columna agregada sin tocar lo ya guardado
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'notice_prefs')) db.exec('ALTER TABLE ec_persons ADD COLUMN notice_prefs TEXT');
+
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     // Todo SELECT de la persona pide estas columnas y NUNCA los bytes de la foto (solo getPhoto los lee)
-    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, onboarded, created_at, last_login_at, updated_at';
+    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, onboarded, created_at, last_login_at, updated_at';
     const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
     const mapPerson = (r) => (r ? {
         id: r.id, phone: r.phone, pinHash: r.pin_hash, mustChangePin: !!r.must_change_pin, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
         appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.normAccent(r.accent) || ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.sizePct(r.text_size) || ep.SIZE_DEFAULT,
         showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business,
-        onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '',
+        onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '', noticePrefs: ep.normNoticePrefs(r.notice_prefs),
     } : null);
     const getPerson = (id) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE id = ?`).get(Number(id) || 0));
     const findByPhone = (phone) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE phone = ?`).get(String(phone || '')));
@@ -257,6 +260,11 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         db.prepare('UPDATE ec_persons SET notices_seen_at = ? WHERE id = ? AND (notices_seen_at IS NULL OR notices_seen_at < ?)').run(stamp, personId, stamp);
         return getPerson(personId);
     };
+    // Las categorías de avisos que la persona quiere ver: se guardan completas (las 4 casillas); no cambia «updated_at» (no es un dato de perfil)
+    const setNoticePrefs = (personId, prefs) => {
+        db.prepare('UPDATE ec_persons SET notice_prefs = ? WHERE id = ?').run(JSON.stringify(ep.normNoticePrefs(prefs)), personId);
+        return getPerson(personId);
+    };
     const countRecentResets = (personId, sinceMs) => db.prepare('SELECT COUNT(*) AS n FROM ec_person_pin_resets WHERE person_id = ? AND created_at >= ?').get(personId, new Date(Date.now() - sinceMs).toISOString()).n;
     const listPinResets = (limit = 200) => db.prepare('SELECT * FROM ec_person_pin_resets ORDER BY id DESC LIMIT ?').all(Math.max(1, Math.min(500, Number(limit) || 200))).map(mapReset);
     const getPendingReset = (personId) => { const r = mapReset(db.prepare('SELECT * FROM ec_person_pin_resets WHERE person_id = ? ORDER BY id DESC LIMIT 1').get(personId)); return r && ep.resetState(r) === 'pending' ? r : null; };
@@ -268,6 +276,6 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     return {
         getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, deleteSession, purgeExpiredSessions, updateProfile,
         savePhoto, removePhoto, getPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
-        deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, markNoticesSeen, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,
+        deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, markNoticesSeen, setNoticePrefs, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,
     };
 };

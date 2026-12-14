@@ -7,7 +7,10 @@
 // NUNCA lleva montos ni datos de dinero. Cada persona solo ve lo suyo (todo se pide con la persona de SU sesión). Lo único que se guarda es UN sello por persona («avisos vistos hasta», columna notices_seen_at de ec_persons).
 //   GET  /api/public/mi/notices        → { notices: [{ key, source, kind, at, read, … }], unread }
 //   POST /api/public/mi/notices/read   → marca todo como leído (cuerpo opcional { upTo: ISO }: hasta lo que la persona alcanzó a ver) y devuelve la bandeja ya al día
+//   GET/PUT /api/public/mi/notices/prefs → qué categorías de avisos quiere ver (Cuenta › Notificaciones); la bandeja y el número de la campana solo cuentan las activas
 // ---------------------------------------------------------------------------
+const ep = require('./endPersons');
+
 const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
@@ -33,12 +36,14 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
     }
 
     // La bandeja de UNA persona: lo más nuevo primero. Un aviso está leído si es de Espacios y ya lo vio, o si es más viejo que el sello «avisos vistos hasta».
+    // Cuenta › Notificaciones: solo salen las categorías que la persona dejó activas (todas, de inicio). Un tipo de aviso que no es de ninguna categoría conocida se queda.
+    const wants = (person, category) => (person.noticePrefs || {})[category] !== false;
     function collect(person) {
         const seenAt = person.noticesSeenAt || '';
         const all = [
-            ...(spaceRoutes ? spaceRoutes.noticesFor(person) : []),
-            ...apptNotices(person),
-            ...(learnRoutes ? learnRoutes.noticesFor(person) : []),
+            ...(spaceRoutes && wants(person, 'space') ? spaceRoutes.noticesFor(person) : []),
+            ...(wants(person, 'appt') ? apptNotices(person) : []),
+            ...(learnRoutes && wants(person, 'learn') ? learnRoutes.noticesFor(person) : []),
         ].map((n) => ({ ...n, read: n.source === 'space' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
         all.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : -1)));
         return all.slice(0, MAX_NOTICES);
@@ -56,11 +61,23 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
         res.json(bodyFor(updated || person));
     });
 
+    // Cuenta › Notificaciones: qué categorías de avisos quiere ver (todas, de inicio). Solo cambia lo que se MUESTRA en la campana y en Actividad; los avisos de cada servicio no se tocan.
+    //   GET /api/public/mi/notices/prefs → { prefs: { space, appt, learn, invoice } }
+    //   PUT /api/public/mi/notices/prefs → cuerpo { prefs: { space: false } } (solo categorías conocidas, true/false); devuelve las 4 ya al día. 400 NOTHING / CATEGORY / VALUE
+    app.get('/api/public/mi/notices/prefs', pageLimiter, secure, withPerson, (req, res) => res.json({ prefs: ep.normNoticePrefs(req.mi.person.noticePrefs) }));
+    app.put('/api/public/mi/notices/prefs', pageLimiter, secure, withPerson, writeLimiter, (req, res) => {
+        const person = req.mi.person;
+        const read = ep.readNoticePrefs(req.body, person.noticePrefs);
+        if (read.code) return res.status(400).json({ code: read.code });
+        const updated = store.setNoticePrefs(person.id, read.prefs);
+        res.json({ prefs: ep.normNoticePrefs((updated || person).noticePrefs) });
+    });
+
     // Un error en estas rutas nunca enseña detalles
     app.use('/api/public/mi/notices', (err, req, res, next) => { // eslint-disable-line no-unused-vars
         if (res.headersSent) return;
         if (!(err && (err.status === 400 || err.status === 413))) console.error('[avisos] error inesperado:', err && err.stack ? err.stack : err);
         res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
     });
-    return { meSummary };
+    return { meSummary, wants };
 };
