@@ -402,6 +402,7 @@ function buildFieldEl(field, record) {
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'home-carga-field-row';
+    row.setAttribute('data-help-hint', t(field.hintKey)); // lo lee HelpMode.js (Modo ayuda): la pista del campo es su explicación
     const subtitle = done ? fieldPreviewText(field, record) : t(field.hintKey);
     let trailing = '<i class="bx bx-chevron-down home-carga-field-trailing"></i>';
     if (done) trailing = '<i class="bx bx-edit home-carga-field-trailing"></i>';

@@ -521,6 +521,7 @@ function buildFieldEl(field, record) {
     const row = document.createElement('button');
     row.type = 'button';
     row.className = 'home-carga-field-row';
+    row.setAttribute('data-help-hint', t(field.hintKey)); // lo lee HelpMode.js (Modo ayuda): la pista del campo es su explicación
     const subtitle = done ? fieldPreviewText(field, record) : (unlocked ? t(field.hintKey) : t('home.cargaLocked'));
     let trailing = '<i class="bx bx-chevron-down home-carga-field-trailing"></i>';
     if (!unlocked) trailing = '<i class="bx bx-lock-alt home-carga-field-trailing"></i>';

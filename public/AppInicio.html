@@ -123,6 +123,10 @@
                     <button type="button" role="menuitem" id="home-menu-bookmarks">
                         <i class="bx bx-bookmarks" aria-hidden="true"></i> <span data-i18n="main.bookmarks">Bookmarks</span>
                     </button>
+                    <!-- «Modo ayuda» (HelpMode.js): antes estaba escondido dentro de Configuración; ahora va a la vista, como el «?» del encabezado de las demás pantallas. -->
+                    <button type="button" role="menuitem" id="home-help-mode-btn" data-help-mode-toggle aria-pressed="false">
+                        <i class="bx bx-help-circle" aria-hidden="true"></i> <span data-i18n="main.helpMode">Help mode</span>
+                    </button>
                     <button type="button" role="menuitem" id="home-menu-settings" aria-haspopup="true" aria-expanded="false">
                         <i class="bx bx-cog" aria-hidden="true"></i> <span data-i18n="main.settings">Settings</span>
                         <i class="bx bx-chevron-down" aria-hidden="true" style="margin-left: auto;"></i>
@@ -133,9 +137,6 @@
                         </button>
                         <button type="button" role="menuitem" id="home-menu-style">
                             <i class="bx bx-palette" aria-hidden="true"></i> <span data-i18n="main.style">Style</span>
-                        </button>
-                        <button type="button" role="menuitem" id="home-help-mode-btn" data-help-mode-toggle aria-pressed="false">
-                            <i class="bx bx-info-circle" aria-hidden="true"></i> <span data-i18n="main.helpMode">Help mode</span>
                         </button>
                         <button type="button" role="menuitem" id="home-menu-admin-business">
                             <i class="bx bx-shopping-bag" aria-hidden="true"></i> <span data-i18n="menu.adminBusiness">Admin Business</span>
