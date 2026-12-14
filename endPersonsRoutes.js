@@ -237,6 +237,15 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         res.json(meBody(store.updateProfile(person.id, read.fields)));
     });
 
+    // ---- Mis fotos guardadas (Daniel, 2026-12-14): lo que la persona usó antes queda guardado (hasta ep.PHOTO_SAVED_MAX, fotos y avatares) para volver a ponerlo. Solo la persona lo ve: ninguna ruta de negocio o de trabajo lo lee. ----
+    const makeThumb = (buf) => require('sharp')(buf).resize(ep.PHOTO_THUMB, ep.PHOTO_THUMB, { fit: 'cover', position: 'centre' }).jpeg({ quality: 80 }).toBuffer();
+    async function adoptCurrentPhoto(personId) {
+        if (!store.photoNeedsAdopt(personId)) return;
+        const cur = store.getPhoto(personId);
+        if (!cur) return;
+        try { store.adoptCurrentPhoto(personId, await makeThumb(cur.data)); } catch { /* sin miniatura no se guarda: la foto actual sigue como está */ }
+    }
+
     // ---- foto: solo de la persona; el servidor la revisa (imagen de verdad, hasta 5 MB), la recorta cuadrada de 512 px y la guarda en JPEG sin los datos ocultos de la cámara ----
     app.put('/api/public/mi/photo', photoLimiter, secure, withPerson, async (req, res) => {
         const parsed = ep.parsePhoto((req.body || {}).image);
@@ -244,11 +253,13 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         // «Crear mi avatar»: el dibujo llega como imagen igual que una foto; avatarCfg (opcional) son las opciones con que se armó. Una foto normal no la lleva y limpia la de un avatar anterior.
         const avatarCfg = ep.readAvatarCfg((req.body || {}).avatarCfg);
         if (avatarCfg === null) return res.status(400).json({ code: 'AVATAR' });
-        let data;
+        let data; let thumb;
         try {
             data = await require('sharp')(parsed.data, { limitInputPixels: 50e6, failOn: 'error' }).rotate().resize(ep.PHOTO_SIDE, ep.PHOTO_SIDE, { fit: 'cover', position: 'centre' }).flatten({ background: '#ffffff' }).jpeg({ quality: 86 }).toBuffer();
+            thumb = await makeThumb(data);
         } catch { return res.status(400).json({ code: 'PHOTO' }); }
-        const saved = store.savePhoto(req.mi.person.id, { mime: 'image/jpeg', data, avatarCfg });
+        await adoptCurrentPhoto(req.mi.person.id); // la que se veía antes (si era de antes de «Mis fotos guardadas») entra a la lista y no se pierde
+        const saved = store.savePhoto(req.mi.person.id, { mime: 'image/jpeg', data, thumb, avatarCfg });
         logAct(req.mi.person.id, 'photo_set');
         res.json(meBody(saved));
     });
@@ -257,6 +268,24 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         const photo = store.getPhoto(req.mi.person.id);
         if (!photo) return res.status(404).json({ code: 'NO_PHOTO' });
         res.json({ image: `data:${photo.mime};base64,${Buffer.from(photo.data).toString('base64')}` });
+    });
+
+    app.get('/api/public/mi/photos', pageLimiter, secure, withPerson, async (req, res) => {
+        await adoptCurrentPhoto(req.mi.person.id);
+        const photos = store.listSavedPhotos(req.mi.person.id).map((r) => ({ id: r.id, image: `data:image/jpeg;base64,${Buffer.from(r.thumb).toString('base64')}`, kind: r.isAvatar ? 'avatar' : 'photo', createdAt: r.createdAt, inUse: r.inUse }));
+        res.json({ photos, max: ep.PHOTO_SAVED_MAX });
+    });
+    app.post('/api/public/mi/photos/:id/use', photoLimiter, secure, withPerson, (req, res) => {
+        const out = store.useSavedPhoto(req.mi.person.id, req.params.id);
+        if (out.error) return res.status(404).json({ code: out.error });
+        logAct(req.mi.person.id, 'photo_set');
+        res.json(meBody(out.person));
+    });
+    app.delete('/api/public/mi/photos/:id', photoLimiter, secure, withPerson, (req, res) => {
+        const out = store.deleteSavedPhoto(req.mi.person.id, req.params.id);
+        if (out.error) return res.status(out.error === 'IN_USE' ? 409 : 404).json({ code: out.error });
+        logAct(req.mi.person.id, 'photo_deleted');
+        res.json({ ok: true });
     });
 
     // ---- directorio: SOLO los negocios que prendieron «Aparecer en Mi cartera» (nombre y giro) y que están disponibles; los que ya tiene ligados no salen ----

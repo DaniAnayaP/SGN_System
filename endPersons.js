@@ -32,6 +32,8 @@ const APP_NAME_MAX = 16;                      // Daniel 2026-12-12: «Dani Todo 
 const DEFAULT_APP_NAME = 'Mi cartera';
 const PHOTO_MAX_BYTES = 5 * 1024 * 1024;      // la foto que llega (el servidor la reduce y la guarda en JPEG)
 const PHOTO_SIDE = 512;
+const PHOTO_SAVED_MAX = 6;                    // «Mis fotos guardadas» (Daniel, 2026-12-14): las fotos y avatares que ya usó la persona; al llenarse, la nueva borra la más vieja que no está en uso
+const PHOTO_THUMB = 128;                      // la miniatura que se enseña en esa lista
 const MAX_LINKS = 30;                         // negocios que una persona puede tener ligados
 const MAX_SESSIONS = 10;                      // aparatos con sesión abierta a la vez (se cierran los más viejos)
 const SESSION_DAYS = ec.SESSION_DAYS;
@@ -164,7 +166,7 @@ const avatarCfgOf = (text) => { if (!text) return null; try { const cfg = JSON.p
 
 module.exports = {
     NOTICE_CATEGORIES, normNoticePrefs, readNoticePrefs,
-    ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
+    ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, PHOTO_SAVED_MAX, PHOTO_THUMB, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
     GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto, AVATAR_OPTIONS, AVATAR_CFG_MAX_BYTES, readAvatarCfg, avatarCfgOf,
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
 };

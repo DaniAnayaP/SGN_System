@@ -18,7 +18,7 @@
 const CATS = ['fin', 'inv', 'adv', 'loan', 'opp', 'space', 'biz', 'learn', 'acct', 'note'];
 // Lo que se anota en ec_person_events y a qué categoría pertenece (cualquier otro tipo se rechaza)
 const EVENT_CAT = {
-    account_created: 'acct', pin_set: 'acct', pin_changed: 'acct', pin_reset_code: 'acct', pin_reset_support: 'acct', sessions_closed: 'acct', photo_set: 'acct', photo_removed: 'acct', icon_set: 'acct', icon_removed: 'acct', phone_verified: 'acct',
+    account_created: 'acct', pin_set: 'acct', pin_changed: 'acct', pin_reset_code: 'acct', pin_reset_support: 'acct', sessions_closed: 'acct', photo_set: 'acct', photo_removed: 'acct', photo_deleted: 'acct', icon_set: 'acct', icon_removed: 'acct', phone_verified: 'acct',
     biz_linked: 'biz', biz_unlinked: 'biz',
 };
 const MAX_EVENTS = 300;

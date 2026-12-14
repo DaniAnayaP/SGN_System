@@ -68,7 +68,7 @@ const TXT = {
         act_d_biz_linked: 'Ya aparece en tu lista de negocios', act_d_biz_unlinked: 'El negocio conserva tus citas y tus datos', act_k_learn_seen: 'Viste «{title}»', act_d_learn_seen: 'Aprender',
         act_k_account_created: 'Creaste tu cuenta', act_k_pin_set: 'Elegiste tu PIN nuevo', act_k_pin_changed: 'Cambiaste tu PIN', act_d_pin_changed: 'Cerramos tus otros aparatos', act_k_pin_reset_code: 'Cambiaste tu PIN con un código', act_k_pin_reset_support: 'Soporte restableció tu PIN',
         act_d_pin_reset_support: 'Si no fuiste tú, cambia tu PIN y cierra tus otras sesiones.', act_k_sessions_closed: 'Cerraste tu sesión en otros aparatos', act_d_sessions_closed: 'Tu sesión aquí sigue abierta', act_d_sessions_n: 'Aparatos cerrados: {n}',
-        act_k_photo_set: 'Cambiaste tu foto', act_k_photo_removed: 'Quitaste tu foto', act_k_icon_set: 'Cambiaste el ícono de tu app', act_k_icon_removed: 'Quitaste el ícono propio de tu app', act_k_phone_verified: 'Verificaste tu celular',
+        act_k_photo_set: 'Cambiaste tu foto', act_k_photo_removed: 'Quitaste tu foto', act_k_photo_deleted: 'Borraste una foto guardada', act_k_icon_set: 'Cambiaste el ícono de tu app', act_k_icon_removed: 'Quitaste el ícono propio de tu app', act_k_phone_verified: 'Verificaste tu celular',
         act_k_note_appt_confirmed: 'Tu cita fue confirmada', act_k_note_appt_cancelled: 'Tu cita fue cancelada', act_k_note_video: 'Video nuevo: «{title}»', act_k_note_space: 'Aviso de Espacios',
         act_k_note_space_joined: 'Alguien entró a uno de tus espacios', act_k_note_space_left: 'Alguien salió de uno de tus espacios', act_k_note_space_removed: 'Te quitaron de un espacio', act_k_note_space_ownership: 'Ahora administras un espacio',
         act_k_note_space_payment_pending: 'Un pago espera tu confirmación', act_k_note_space_payment_confirmed: 'Confirmaron un pago tuyo', act_k_note_space_payment_rejected: 'Rechazaron un pago tuyo',
@@ -118,7 +118,7 @@ const TXT = {
         act_d_biz_linked: 'It now shows in your list of businesses', act_d_biz_unlinked: 'The business keeps your appointments and your data', act_k_learn_seen: 'You watched «{title}»', act_d_learn_seen: 'Learn',
         act_k_account_created: 'You created your account', act_k_pin_set: 'You chose your new PIN', act_k_pin_changed: 'You changed your PIN', act_d_pin_changed: 'We closed your other devices', act_k_pin_reset_code: 'You changed your PIN with a code', act_k_pin_reset_support: 'Support reset your PIN',
         act_d_pin_reset_support: 'If this was not you, change your PIN and close your other sessions.', act_k_sessions_closed: 'You closed your session on other devices', act_d_sessions_closed: 'Your session here is still open', act_d_sessions_n: 'Devices closed: {n}',
-        act_k_photo_set: 'You changed your photo', act_k_photo_removed: 'You removed your photo', act_k_icon_set: 'You changed your app icon', act_k_icon_removed: 'You removed your own app icon', act_k_phone_verified: 'You verified your phone',
+        act_k_photo_set: 'You changed your photo', act_k_photo_removed: 'You removed your photo', act_k_photo_deleted: 'You deleted a saved photo', act_k_icon_set: 'You changed your app icon', act_k_icon_removed: 'You removed your own app icon', act_k_phone_verified: 'You verified your phone',
         act_k_note_appt_confirmed: 'Your appointment was confirmed', act_k_note_appt_cancelled: 'Your appointment was cancelled', act_k_note_video: 'New video: «{title}»', act_k_note_space: 'Spaces notice',
         act_k_note_space_joined: 'Someone joined one of your spaces', act_k_note_space_left: 'Someone left one of your spaces', act_k_note_space_removed: 'You were removed from a space', act_k_note_space_ownership: 'You now manage a space',
         act_k_note_space_payment_pending: 'A payment is waiting for your confirmation', act_k_note_space_payment_confirmed: 'A payment of yours was confirmed', act_k_note_space_payment_rejected: 'A payment of yours was rejected',
@@ -257,7 +257,7 @@ window.MiActivity = function MiActivity(H) {
             case 'biz_unlinked': title = p.name ? T('act_k_biz_unlinked', { name: p.name }) : T('act_k_biz_unlinked_nameless'); bits.push(T('act_d_biz_unlinked')); break;
             case 'learn_seen': title = T('act_k_learn_seen', { title: p.title }); bits.push(T('act_d_learn_seen')); break;
             case 'sessions_closed': title = T('act_k_sessions_closed'); bits.push(p.n > 0 ? T('act_d_sessions_n', { n: p.n }) : T('act_d_sessions_closed')); break;
-            case 'account_created': case 'pin_set': case 'pin_changed': case 'pin_reset_code': case 'pin_reset_support': case 'photo_set': case 'photo_removed': case 'icon_set': case 'icon_removed': case 'phone_verified':
+            case 'account_created': case 'pin_set': case 'pin_changed': case 'pin_reset_code': case 'pin_reset_support': case 'photo_set': case 'photo_removed': case 'photo_deleted': case 'icon_set': case 'icon_removed': case 'phone_verified':
                 title = T(`act_k_${ev.kind}`); if (T(`act_d_${ev.kind}`) !== `act_d_${ev.kind}`) bits.push(T(`act_d_${ev.kind}`)); break;
             case 'note_appt_confirmed': case 'note_appt_cancelled': {
                 title = T(`act_k_${ev.kind}`);

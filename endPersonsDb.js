@@ -87,6 +87,19 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'notices_seen_at')) db.exec('ALTER TABLE ec_persons ADD COLUMN notices_seen_at TEXT');
     // «Crear mi avatar» (Daniel, 2026-12-14): las opciones con las que la persona armó su avatar (texto JSON validado en endPersons.js; vacío = su foto no es un avatar). El dibujo mismo se guarda como su foto.
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'avatar_cfg')) db.exec("ALTER TABLE ec_persons ADD COLUMN avatar_cfg TEXT NOT NULL DEFAULT ''");
+    // «Mis fotos guardadas» (Daniel, 2026-12-14): cada foto o avatar que la persona usó queda aquí (hasta ep.PHOTO_SAVED_MAX) para volver a ponerlo; photo_id = cuál de ellas es la que se ve ahora (NULL = ninguna). Solo la ve la persona.
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS ec_person_photos (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            photo      BLOB NOT NULL,
+            thumb      BLOB NOT NULL,
+            avatar_cfg TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_person_photos_person ON ec_person_photos(person_id, id);
+    `);
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'photo_id')) db.exec('ALTER TABLE ec_persons ADD COLUMN photo_id INTEGER');
 
     // Cuenta › Notificaciones (Daniel, 2026-12-14): qué categorías de avisos quiere ver (JSON; vacío = todas). Columna agregada sin tocar lo ya guardado
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'notice_prefs')) db.exec('ALTER TABLE ec_persons ADD COLUMN notice_prefs TEXT');
@@ -153,14 +166,52 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
 
     // ---- foto (solo de la persona: ninguna ruta de negocio o de trabajo la lee) ----
     // avatarCfg = texto JSON ya validado por ep.readAvatarCfg (la foto es un avatar armado) o '' (foto normal): subir una foto normal siempre limpia las opciones del avatar anterior
-    function savePhoto(personId, { mime, data, avatarCfg }) {
-        db.prepare('UPDATE ec_persons SET photo = ?, photo_mime = ?, photo_updated_at = ?, avatar_cfg = ?, updated_at = ? WHERE id = ?').run(data, mime, nowIso(), avatarCfg || '', nowIso(), personId);
+    // Mis fotos guardadas: la foto nueva se guarda también en ec_person_photos (con su miniatura) y pasa a ser la que se ve; si ya hay ep.PHOTO_SAVED_MAX, se borra la MÁS VIEJA que no sea la nueva.
+    // La que se veía antes sigue guardada (antes se perdía). `thumb` lo hace la ruta (sharp es asíncrono); aquí todo es síncrono y en una transacción.
+    const savePhoto = db.transaction((personId, { mime, data, thumb, avatarCfg }) => {
+        const now = nowIso();
+        const id = db.prepare('INSERT INTO ec_person_photos (person_id, photo, thumb, avatar_cfg, created_at) VALUES (?, ?, ?, ?, ?)').run(personId, data, thumb, avatarCfg || '', now).lastInsertRowid;
+        db.prepare('UPDATE ec_persons SET photo = ?, photo_mime = ?, photo_updated_at = ?, avatar_cfg = ?, photo_id = ?, updated_at = ? WHERE id = ?').run(data, mime, now, avatarCfg || '', id, now, personId);
+        db.prepare('DELETE FROM ec_person_photos WHERE person_id = ? AND id <> ? AND id NOT IN (SELECT id FROM ec_person_photos WHERE person_id = ? ORDER BY id DESC LIMIT ?)').run(personId, id, personId, ep.PHOTO_SAVED_MAX);
         return getPerson(personId);
-    }
+    });
+    // «Quitar foto»: deja de usarla, pero lo guardado queda para volver a ponerlo
     function removePhoto(personId) {
-        db.prepare("UPDATE ec_persons SET photo = NULL, photo_mime = '', photo_updated_at = NULL, photo_visible_to_business = 0, avatar_cfg = '', updated_at = ? WHERE id = ?").run(nowIso(), personId);
+        db.prepare("UPDATE ec_persons SET photo = NULL, photo_mime = '', photo_updated_at = NULL, photo_visible_to_business = 0, avatar_cfg = '', photo_id = NULL, updated_at = ? WHERE id = ?").run(nowIso(), personId);
         return getPerson(personId);
     }
+    // Quien ya tenía foto antes de existir «Mis fotos guardadas»: su foto de hoy entra a la lista (una sola vez)
+    const photoNeedsAdopt = (personId) => { const r = db.prepare("SELECT photo_id, photo_mime FROM ec_persons WHERE id = ?").get(Number(personId) || 0); return !!(r && r.photo_mime && !r.photo_id); };
+    const adoptCurrentPhoto = db.transaction((personId, thumb) => {
+        const r = db.prepare("SELECT photo, photo_mime, photo_id, avatar_cfg, photo_updated_at FROM ec_persons WHERE id = ?").get(personId);
+        if (!r || !r.photo_mime || r.photo_id || !r.photo) return false;
+        const id = db.prepare('INSERT INTO ec_person_photos (person_id, photo, thumb, avatar_cfg, created_at) VALUES (?, ?, ?, ?, ?)').run(personId, r.photo, thumb, r.avatar_cfg || '', r.photo_updated_at || nowIso()).lastInsertRowid;
+        db.prepare('UPDATE ec_persons SET photo_id = ? WHERE id = ?').run(id, personId);
+        return true;
+    });
+    const listSavedPhotos = (personId) => {
+        const cur = db.prepare('SELECT photo_id FROM ec_persons WHERE id = ?').get(Number(personId) || 0);
+        return db.prepare('SELECT id, thumb, avatar_cfg, created_at FROM ec_person_photos WHERE person_id = ? ORDER BY id DESC').all(Number(personId) || 0)
+            .map((r) => ({ id: r.id, thumb: r.thumb, isAvatar: !!ep.avatarCfgOf(r.avatar_cfg), createdAt: r.created_at, inUse: !!cur && cur.photo_id === r.id }));
+    };
+    // «Usar esta foto»: la guardada pasa a ser la que se ve (la que se veía sigue guardada)
+    const useSavedPhoto = db.transaction((personId, photoId) => {
+        const r = db.prepare('SELECT id, photo, avatar_cfg FROM ec_person_photos WHERE id = ? AND person_id = ?').get(Number(photoId) || 0, personId);
+        if (!r) return { error: 'NOT_FOUND' };
+        const now = nowIso();
+        db.prepare("UPDATE ec_persons SET photo = ?, photo_mime = 'image/jpeg', photo_updated_at = ?, avatar_cfg = ?, photo_id = ?, updated_at = ? WHERE id = ?").run(r.photo, now, r.avatar_cfg || '', r.id, now, personId);
+        return { person: getPerson(personId) };
+    });
+    // «Borrar de mis guardadas»: desaparece de verdad. La que se está usando no se borra aquí (primero «Quitar foto» o poner otra).
+    const deleteSavedPhoto = db.transaction((personId, photoId) => {
+        const id = Number(photoId) || 0;
+        const r = db.prepare('SELECT id FROM ec_person_photos WHERE id = ? AND person_id = ?').get(id, personId);
+        if (!r) return { error: 'NOT_FOUND' };
+        const cur = db.prepare('SELECT photo_id FROM ec_persons WHERE id = ?').get(personId);
+        if (cur && cur.photo_id === id) return { error: 'IN_USE' };
+        db.prepare('DELETE FROM ec_person_photos WHERE id = ? AND person_id = ?').run(id, personId);
+        return { ok: true };
+    });
     const getPhoto = (personId) => { const r = db.prepare("SELECT photo AS data, photo_mime AS mime FROM ec_persons WHERE id = ? AND photo_mime <> ''").get(Number(personId) || 0); return r && r.data ? r : null; };
 
     // ---- vínculos: «Mis servicios» ----
@@ -207,6 +258,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         revokeBusinessSessions(personId);
         db.prepare('DELETE FROM ec_person_links WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ?').run(personId);
+        db.prepare('DELETE FROM ec_person_photos WHERE person_id = ?').run(personId);
         return db.prepare('DELETE FROM ec_persons WHERE id = ?').run(personId).changes;
     });
     // La sesión que se acuña para abrir un negocio: de las que ya hay de ese cliente se conservan las más recientes
@@ -278,7 +330,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     purgeExpiredResets();
     return {
         getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, deleteSession, purgeExpiredSessions, updateProfile,
-        savePhoto, removePhoto, getPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
+        savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
         deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, markNoticesSeen, setNoticePrefs, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,
     };
 };

@@ -55,6 +55,7 @@ const D = {
         noRecover: 'Si olvidas tu PIN, solo el equipo de soporte de SGN puede restablecerlo, después de verificar que eres tú; ningún negocio puede. Guárdalo en un lugar seguro.',
         installTitle: 'Instala la app', installIos: 'En tu iPhone: toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».', installAndroid: 'Instálala para abrirla como cualquier app.', installBtn: 'Instalar',
         photoTitle: 'Tu foto', pickPhoto: 'Elegir foto', takePhoto: 'Tomar foto', removePhoto: 'Quitar foto', cropTitle: 'Ajusta tu foto', cropHint: 'Arrastra para centrarte. Se recorta cuadrada.', cropZoom: 'Acercar', cropUse: 'Usar esta foto', photoSaved: 'Foto guardada.', photoRemoved: 'Foto quitada.',
+        phSavedTitle: 'Mis fotos guardadas', phSavedHint: 'Lo que usaste antes se guarda aquí. Toca una para volver a usarla.', phCount: '{n} de {max}', phKindPhoto: 'Foto', phKindAvatar: 'Avatar', phInUse: 'en uso', phFree: 'libre', phPrivacy: 'Solo las ves tú. Ningún negocio las ve.', phFull: 'Ya tienes {max} guardadas. Al guardar una nueva se borra la más vieja que no estés usando.', phNone: 'Todavía no hay fotos guardadas. Cuando elijas una foto o crees un avatar, quedará aquí.', phErr: 'No se pudieron cargar tus fotos guardadas.', phSavedOn: 'Guardada el {date}', phUse: 'Usar esta foto', phDelete: 'Borrar de mis guardadas', phInUseNote: 'Es la que usas ahora. Para borrarla, primero quita tu foto o elige otra.', phDelAsk: '¿Borrar esta foto guardada?', phDelWarn: 'Desaparece de verdad y no se puede deshacer.', phDelYes: 'Sí, borrar', phClose: 'Cerrar', phUsed: 'Foto cambiada.', phDeleted: 'Foto borrada de tus guardadas.', e_IN_USE: 'Es la foto que usas ahora: primero quítala o elige otra.',
         realName: 'Tu nombre real', realNameHint: 'Los negocios ven este nombre.', nickname: 'Tu apodo', nicknameHint: 'Solo tú lo ves: así te saluda la app. Hasta 30 letras.', greeting: 'Cómo te saludamos', greetOptF: 'Bienvenida', greetOptM: 'Bienvenido', greetOptN: 'Hola',
         appName: 'Nombre de tu app', appNameHint: 'Hasta 16 letras. Es el nombre que ves dentro de la app y debajo de su ícono en tu pantalla de inicio (si ya la tenías instalada, bórrala y vuelve a agregarla para que lo tome).', accent: 'Color', theme: 'Apariencia', themeAuto: 'Automática', themeLight: 'Clara', themeDark: 'Oscura',
         textSize: 'Tamaño del texto', sizeNormal: 'Normal', sizeLarge: 'Grande', showNext: 'Mostrar «Lo que sigue» en Inicio', orderTitle: 'Orden de tus servicios en Inicio', moveUp: 'Subir', moveDown: 'Bajar', visibleHome: 'Verlo en Inicio',
@@ -99,6 +100,7 @@ const D = {
         noRecover: 'If you forget your PIN, only the SGN support team can reset it, after checking that it is you; no business can. Keep it in a safe place.',
         installTitle: 'Install the app', installIos: 'On your iPhone: tap Share (the square with the arrow) and then “Add to Home Screen”.', installAndroid: 'Install it to open it like any other app.', installBtn: 'Install',
         photoTitle: 'Your photo', pickPhoto: 'Choose photo', takePhoto: 'Take photo', removePhoto: 'Remove photo', cropTitle: 'Adjust your photo', cropHint: 'Drag to center yourself. It is cropped square.', cropZoom: 'Zoom', cropUse: 'Use this photo', photoSaved: 'Photo saved.', photoRemoved: 'Photo removed.',
+        phSavedTitle: 'My saved photos', phSavedHint: 'What you used before is kept here. Tap one to use it again.', phCount: '{n} of {max}', phKindPhoto: 'Photo', phKindAvatar: 'Avatar', phInUse: 'in use', phFree: 'free', phPrivacy: 'Only you can see them. No business sees them.', phFull: 'You already have {max} saved. Saving a new one deletes the oldest one you are not using.', phNone: 'No saved photos yet. When you choose a photo or create an avatar, it will be kept here.', phErr: 'Your saved photos could not be loaded.', phSavedOn: 'Saved on {date}', phUse: 'Use this photo', phDelete: 'Delete from my saved', phInUseNote: 'This is the one you use now. To delete it, first remove your photo or choose another.', phDelAsk: 'Delete this saved photo?', phDelWarn: 'It disappears for good and cannot be undone.', phDelYes: 'Yes, delete', phClose: 'Close', phUsed: 'Photo changed.', phDeleted: 'Photo deleted from your saved ones.', e_IN_USE: 'This is the photo you use now: remove it or choose another first.',
         realName: 'Your real name', realNameHint: 'Businesses see this name.', nickname: 'Your nickname', nicknameHint: 'Only you see it: it is how the app greets you. Up to 30 letters.', greeting: 'How we greet you', greetOptF: 'Welcome (she)', greetOptM: 'Welcome (he)', greetOptN: 'Hi',
         appName: 'Your app name', appNameHint: 'Up to 16 letters. It is the name you see inside the app and under its icon on your home screen (if you already had it installed, delete it and add it again so it takes the new name).', accent: 'Color', theme: 'Appearance', themeAuto: 'Automatic', themeLight: 'Light', themeDark: 'Dark',
         textSize: 'Text size', sizeNormal: 'Normal', sizeLarge: 'Large', showNext: 'Show “Coming up” on Home', orderTitle: 'Order of your services on Home', moveUp: 'Move up', moveDown: 'Move down', visibleHome: 'Show on Home',
@@ -236,7 +238,7 @@ function endSession(message, opts) {
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
     if (actv) actv.reset(); // y lo de Actividad
     if (av) av.reset(); // y el avatar que se estaba armando
-    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false;
+    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
     store.del('session');
     S.notice = message || '';
@@ -670,6 +672,7 @@ function profileView() {
     const p = person(); const lim = S.me.limits;
     return meScreen(`<p class="mi-muted" style="margin:0">${esc(T('liveHint'))}</p>
         <section class="mi-card"><h2>${esc(T('photoTitle'))}</h2>${photoBlock()}</section>
+        ${savedPhotosCard()}
         <section class="mi-card">
             <div class="mi-field"><label for="mi-f-name">${esc(T('realName'))}</label><input id="mi-f-name" type="text" data-field="name" maxlength="${lim.name}" autocomplete="name" value="${esc(p.name)}"><span class="mi-muted">${esc(T('realNameHint'))}</span></div>
             <div class="mi-field"><label for="mi-f-nick">${esc(T('nickname'))}</label><input id="mi-f-nick" type="text" data-field="nickname" maxlength="${lim.nickname}" autocomplete="off" value="${esc(p.nickname)}"><span class="mi-muted">${esc(T('nicknameHint'))}</span></div>
@@ -751,6 +754,33 @@ async function invite() {
     toast(T('ac_inv_manual', { url }));
 }
 const accentRow = (current) => look ? look.accentRow(current) : `<div class="mi-colors" role="group">${Object.keys(ACCENTS).map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('')}</div>`;
+// Mis fotos guardadas (Daniel, 2026-12-14): lo que la persona usó antes (fotos y avatares, hasta 6) queda aquí, con su fecha, para volver a ponerlo con un toque. La foto en uso lleva palomita; solo la ve la persona.
+const fmtSaved = (iso) => { const t = Date.parse(iso); if (Number.isNaN(t)) return ''; const d = new Date(t); const opts = { day: 'numeric', month: 'short' }; if (d.getFullYear() !== new Date().getFullYear()) opts.year = 'numeric'; return d.toLocaleDateString(locale(), opts); };
+function savedPhotosCard() {
+    const sp = S.photos;
+    const head = (count) => `<h2 class="mi-saved-hd"><span>${esc(T('phSavedTitle'))}</span>${count}</h2>`;
+    if (!sp) return `<section class="mi-card">${head('')}${S.photosErr ? `<p class="mi-muted" style="margin:0">${esc(T('phErr'))}</p><button type="button" class="mi-btn small ghost" data-act="photos-retry">${esc(T('retry'))}</button>` : `<p class="mi-muted" style="margin:0">${esc(T('loading'))}</p>`}</section>`;
+    const list = sp.list; const max = sp.max;
+    const items = list.map((r) => `<button type="button" class="mi-saved-item" data-act="photo-saved" data-id="${esc(String(r.id))}"${r.inUse ? ' aria-current="true"' : ''}><span class="mi-saved-th"><img src="${esc(r.image)}" alt="">${r.inUse ? '<em class="mi-saved-ck" aria-hidden="true">✓</em>' : ''}</span><span class="mi-saved-lbl"><strong>${esc(T(r.kind === 'avatar' ? 'phKindAvatar' : 'phKindPhoto'))}</strong>${r.inUse ? ` · ${esc(T('phInUse'))}` : ''}<br><span class="mi-muted">${esc(fmtSaved(r.createdAt))}</span></span></button>`).join('');
+    const free = Array.from({ length: Math.max(0, max - list.length) }, () => `<span class="mi-saved-item free" aria-hidden="true"><span class="mi-saved-th"></span><span class="mi-saved-lbl mi-muted">${esc(T('phFree'))}</span></span>`).join('');
+    return `<section class="mi-card">${head(`<small class="mi-muted">${esc(T('phCount', { n: list.length, max }))}</small>`)}
+        <p class="mi-muted" style="margin:0">${esc(T('phSavedHint'))}</p>
+        ${list.length ? `<div class="mi-saved-grid">${items}${free}</div>` : `<p class="mi-muted" style="margin:0">${esc(T('phNone'))}</p>`}
+        ${list.length >= max ? `<p class="mi-muted mi-saved-full" style="margin:0">${esc(T('phFull', { max }))}</p>` : ''}
+        <p class="mi-muted" style="margin:0">${esc(T('phPrivacy'))}</p></section>`;
+}
+// La hoja al tocar una guardada: usarla, o borrarla (con una segunda pregunta, porque no se puede deshacer). La que está en uso no se borra desde aquí.
+function savedModal(m) {
+    const r = ((S.photos && S.photos.list) || []).find((x) => String(x.id) === String(m.id));
+    if (!r) return '';
+    const idAttr = `data-id="${esc(String(r.id))}"`;
+    const head = `<div class="mi-saved-sheet"><span class="mi-saved-prev"><img src="${esc(r.image)}" alt=""></span><h2>${esc(T(r.kind === 'avatar' ? 'phKindAvatar' : 'phKindPhoto'))}</h2><p class="mi-muted" style="margin:0">${esc(T('phSavedOn', { date: fmtSaved(r.createdAt) }))}</p></div>`;
+    let actions;
+    if (m.confirm) actions = `<p style="margin:0"><strong>${esc(T('phDelAsk'))}</strong></p><p class="mi-muted" style="margin:0">${esc(T('phDelWarn'))}</p><div class="row"><button type="button" class="mi-btn ghost" data-act="photo-saved-back">${esc(T('no'))}</button><button type="button" class="mi-btn danger" data-act="photo-saved-delete" ${idAttr}>${esc(T('phDelYes'))}</button></div>`;
+    else if (r.inUse) actions = `<p class="mi-muted" style="margin:0">${esc(T('phInUseNote'))}</p><button type="button" class="mi-btn ghost block" data-act="modal-close">${esc(T('phClose'))}</button>`;
+    else actions = `<button type="button" class="mi-btn block" data-act="photo-saved-use" ${idAttr}>${esc(T('phUse'))}</button><button type="button" class="mi-btn danger ghost block" data-act="photo-saved-ask" ${idAttr}>${esc(T('phDelete'))}</button><button type="button" class="mi-btn ghost block" data-act="modal-close">${esc(T('cancel'))}</button>`;
+    return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal mi-saved-modal" role="dialog" aria-modal="true" aria-label="${esc(T('phSavedTitle'))}">${head}${actions}</div></div>`;
+}
 const photoBlock = () => `<div class="mi-photo-center">${avatar(true)}<div class="mi-photo-row"><button type="button" class="mi-btn small" data-act="photo-pick">${esc(T('pickPhoto'))}</button><button type="button" class="mi-btn small ghost" data-act="photo-take">${esc(T('takePhoto'))}</button>${av ? av.button() : ''}${person().hasPhoto ? `<button type="button" class="mi-btn small danger" data-act="photo-remove">${esc(T('removePhoto'))}</button>` : ''}</div></div>`;
 // ---- asistente de 3 pasos (se puede saltar en cualquier momento) ----
 function wizardView() {
@@ -786,6 +816,7 @@ function modalView() {
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
     if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
     if (av && /^av-/.test(m.type)) return av.modal(m);
+    if (m.type === 'ph-saved') return savedModal(m);
     return '';
 }
 // La barra de abajo: Inicio · Servicios · Actividad · Cuenta, tenga la persona 0 o 10 servicios. Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
@@ -825,6 +856,7 @@ function render() {
     else if (S.modal && S.modal.type === 'crop') drawCrop();
     else if (active && document.getElementById(active) && /^mi-/.test(active)) document.getElementById(active).focus();
     if (ico) ico.afterRender(); // la tarjeta del ícono dibuja su vista previa cuando ya está en pantalla
+    if (S.view === 'me-profile' && S.token && S.me && !S.me.mustChange) syncPhotos(); // Mis fotos guardadas: se piden al abrir Editar perfil y cuando cambia la foto
 }
 
 // ---------- datos ----------
@@ -914,6 +946,38 @@ async function cropUse() {
         S.me = await api('PUT', '/photo', { image });
         S.photo = image; S.photoVer = S.me.person.photoVersion; S.modal = null; S.crop = null; render(); toast(T('photoSaved'));
     } catch (e) { if (go) go.disabled = false; if (!fail(e, true) && err) { err.textContent = errText(e); err.hidden = false; } }
+}
+// La lista de guardadas se pide al abrir Editar perfil y otra vez cada vez que cambia la foto de la persona (recortar, avatar, usar una guardada, quitar): se compara con la versión de la foto
+async function loadPhotos() {
+    const p = person();
+    if (!p || S.photosBusy) return;
+    const ver = p.photoVersion || '';
+    S.photosBusy = true;
+    try { const out = await api('GET', '/photos'); S.photos = { list: Array.isArray(out.photos) ? out.photos : [], max: Number(out.max) || 6 }; S.photosErr = false; }
+    catch (e) { if (fail(e, true)) { S.photosBusy = false; return; } S.photosErr = true; }
+    S.photosVer = ver; S.photosBusy = false;
+    if (S.token && S.me && S.view === 'me-profile' && !S.modal && !S.crop && !isTyping()) render();
+}
+function syncPhotos() {
+    const p = person();
+    if (!p || S.photosBusy) return;
+    if (S.photosVer === (p.photoVersion || '') && (S.photos || S.photosErr)) return;
+    loadPhotos();
+}
+async function savedUse(id) {
+    try {
+        S.me = await api('POST', `/photos/${encodeURIComponent(id)}/use`);
+        if (S.photos) S.photos.list.forEach((x) => { x.inUse = String(x.id) === String(id); });
+        S.photoVer = ''; S.photosVer = null; S.modal = null;
+        await ensurePhoto(); render(); toast(T('phUsed'));
+    } catch (e) { if (!fail(e, true)) { S.modal = null; S.photosVer = null; render(); toast(errText(e)); } }
+}
+async function savedDelete(id) {
+    try {
+        await api('DELETE', `/photos/${encodeURIComponent(id)}`);
+        if (S.photos) S.photos.list = S.photos.list.filter((x) => String(x.id) !== String(id));
+        S.modal = null; render(); toast(T('phDeleted'));
+    } catch (e) { if (!fail(e, true)) { S.modal = null; S.photosVer = null; render(); toast(errText(e)); } }
 }
 async function photoRemove() {
     try { S.me = await api('DELETE', '/photo'); S.photo = ''; S.photoVer = ''; render(); toast(T('photoRemoved')); } catch (e) { fail(e); }
@@ -1065,6 +1129,12 @@ root.addEventListener('click', async (event) => {
         case 'photo-pick': (pickInput = pickInput || fileInput(false)).click(); break;
         case 'photo-take': (takeInput = takeInput || fileInput(true)).click(); break;
         case 'photo-remove': await photoRemove(); break;
+        case 'photo-saved': S.modal = { type: 'ph-saved', id: el.dataset.id, confirm: false }; render(); break;
+        case 'photo-saved-ask': if (S.modal && S.modal.type === 'ph-saved') { S.modal.confirm = true; render(); } break;
+        case 'photo-saved-back': if (S.modal && S.modal.type === 'ph-saved') { S.modal.confirm = false; render(); } break;
+        case 'photo-saved-use': await savedUse(el.dataset.id); break;
+        case 'photo-saved-delete': await savedDelete(el.dataset.id); break;
+        case 'photos-retry': S.photosErr = false; S.photosVer = null; syncPhotos(); render(); break;
         case 'crop-use': await cropUse(); break;
         case 'crop-cancel': S.modal = null; S.crop = null; render(); break;
         case 'wiz-next': { if (S.wiz.step === 2) { const name = document.getElementById('mi-f-name'); if (name && !name.value.trim()) { toast(T('e_NAME')); return; } } S.wiz.step = Math.min(3, S.wiz.step + 1); render(); break; }
