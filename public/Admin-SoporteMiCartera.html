@@ -367,6 +367,11 @@
         <section class="admin-panel lg-panel ws-panel" data-help-key="wallet_screen">
             <p class="admin-subtitle" data-i18n="admin.walletSubtitle">When someone loses the PIN of My wallet, only SGN support can help. Find the person by phone, check who they are, and give them a temporary PIN that works once.</p>
             <div id="ws-error" class="admin-error" role="alert" hidden></div>
+            <div class="ss-tabs" role="tablist" data-help-key="wallet_tabs">
+                <button type="button" class="ss-tab on" role="tab" aria-selected="true" data-ws-tab="pin"><span data-i18n="admin.walletTabPin">PIN and verification</span></button>
+                <button type="button" class="ss-tab" role="tab" aria-selected="false" data-ws-tab="tickets"><span data-i18n="admin.walletTabTickets">Requests</span> <b class="ss-count" id="ws-count-tickets">0</b></button>
+            </div>
+            <div id="ws-pane-pin" role="tabpanel">
             <div class="ws-lookup" data-help-key="wallet_lookup">
                 <label class="lg-field ws-phone-field">
                     <span data-i18n="admin.walletPhoneLabel">Phone of the person (numbers only)</span>
@@ -428,6 +433,49 @@
                     <ul class="ws-facts" id="ws-verify-totals-list"></ul>
                 </div>
             </div>
+            </div>
+            <div id="ws-pane-tickets" role="tabpanel" hidden>
+                <p class="admin-hint" data-i18n="admin.walletTicketsNote">What people ask for from their app.</p>
+                <p class="admin-hint" id="ws-tk-locked" data-i18n="admin.walletTicketsLocked" hidden>You can see this screen but not the “Handle people’s requests” button in your access tree.</p>
+                <div class="ws-tk-filter">
+                    <label class="lg-field ws-tk-scope-field">
+                        <span data-i18n="admin.walletTicketsScope">Show</span>
+                        <select class="lg-input" id="ws-tk-scope" data-help-key="wallet_tk_scope">
+                            <option value="open" data-i18n="admin.walletTicketsScopeOpen">Open only</option>
+                            <option value="all" data-i18n="admin.walletTicketsScopeAll">All</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="data-table-wrapper" data-table-id="solicitudes-mi-cartera" data-header-tools="row" data-help-key="wallet_tickets_table">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                            <th data-i18n="main.colSysEmpresa" data-col="colSysEmpresa" data-group-table="menu.classControlInterno" class="col-system">Company</th>
+                            <th data-i18n="main.colSysArea" data-col="colSysArea" data-group-table="menu.classControlInterno" class="col-system">Area</th>
+                            <th data-i18n="main.colSysModulo" data-col="colSysModulo" data-group-table="menu.classControlInterno" class="col-system">Module</th>
+                            <th data-i18n="main.colSysPantalla" data-col="colSysPantalla" data-group-table="menu.classControlInterno" class="col-system">Screen</th>
+                            <th data-i18n="main.colSysCentroCostos" data-col="colSysCentroCostos" data-group-table="menu.classControlInterno" class="col-system">Cost Center</th>
+                            <th data-i18n="main.colSysFecha" data-col="colSysFecha" data-group-table="menu.classControlInterno" class="col-system">Date (dd/mmm/yyyy)</th>
+                            <th data-i18n="main.colSysDiaNum" data-col="colSysDiaNum" data-group-table="menu.classControlInterno" class="col-system">Day (dd)</th>
+                            <th data-i18n="main.colSysDiaTexto" data-col="colSysDiaTexto" data-group-table="menu.classControlInterno" class="col-system">Day (ddd)</th>
+                            <th data-i18n="main.colSysMesNum" data-col="colSysMesNum" data-group-table="menu.classControlInterno" class="col-system">Month (mm)</th>
+                            <th data-i18n="main.colSysMesTexto" data-col="colSysMesTexto" data-group-table="menu.classControlInterno" class="col-system">Month (mmm)</th>
+                            <th data-i18n="main.colSysAnio" data-col="colSysAnio" data-group-table="menu.classControlInterno" class="col-system">Year (yyyy)</th>
+                            <th data-i18n="main.colSysSemana" data-col="colSysSemana" data-group-table="menu.classControlInterno" class="col-system">Week (wk+yyyy)</th>
+                            <th data-i18n="main.colSysHora" data-col="colSysHora" data-group-table="menu.classControlInterno" class="col-system">Time (hh</th>
+                            <th data-group="menu.classSaasPersona" data-fill-type="captured" data-i18n="main.colTkPerson" data-col="person">Person</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="captured" data-i18n="main.colTkImpact" data-col="impact">How much it stops them</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="captured" data-i18n="main.colTkWhere" data-col="where">Where</th>
+                            <th data-group="menu.classSaasSolicitud" data-fill-type="auto" data-i18n="main.colTkState" data-col="state">Status</th>
+                            <th data-group="menu.classSaasFechas" data-fill-type="auto" data-i18n="main.colTkCreated" data-col="createdAt">Received on</th>
+                            <th data-group="menu.classSaasFechas" data-fill-type="auto" data-i18n="main.colTkLastReply" data-col="lastSgnAt">Last answer</th>
+                            <th data-i18n="main.colActions" data-col="actions">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ws-tk-rows"></tbody>
+                </table>
+            </div>
+        </div>
         </section>
     </main>
 

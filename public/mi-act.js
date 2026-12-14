@@ -259,7 +259,7 @@ window.MiActivity = function MiActivity(H) {
             case 'learn_seen': title = T('act_k_learn_seen', { title: p.title }); bits.push(T('act_d_learn_seen')); break;
             case 'lock_settings': title = T('act_k_lock_settings'); bits.push(T('act_d_lock_settings', { idle: p.idle > 0 ? minText(p.idle) : T('act_d_lock_off'), again: minText(p.again) })); break;
             case 'sessions_closed': title = T('act_k_sessions_closed'); bits.push(p.n > 0 ? T('act_d_sessions_n', { n: p.n }) : T('act_d_sessions_closed')); break;
-            case 'push_on': case 'push_off': case 'push_prefs': case 'account_created': case 'pin_set': case 'pin_changed': case 'pin_reset_code': case 'pin_reset_support': case 'photo_set': case 'photo_removed': case 'photo_deleted': case 'icon_set': case 'icon_removed': case 'phone_verified':
+            case 'support_sent': case 'support_reply': case 'support_resolved': case 'support_reopened': case 'push_on': case 'push_off': case 'push_prefs': case 'account_created': case 'pin_set': case 'pin_changed': case 'pin_reset_code': case 'pin_reset_support': case 'photo_set': case 'photo_removed': case 'photo_deleted': case 'icon_set': case 'icon_removed': case 'phone_verified':
                 title = T(`act_k_${ev.kind}`); if (T(`act_d_${ev.kind}`) !== `act_d_${ev.kind}`) bits.push(T(`act_d_${ev.kind}`)); break;
             case 'note_appt_confirmed': case 'note_appt_cancelled': {
                 title = T(`act_k_${ev.kind}`);

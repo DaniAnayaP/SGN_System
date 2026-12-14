@@ -1,0 +1,54 @@
+/* «Mi cartera» · Pedir soporte (mi-sup.js): Cuenta › Ayuda y soporte. Solo colores de la app (--mi-*): se ve bien en claro y en oscuro. */
+.mis-card { gap: .8rem; }
+.mis-ta { width: 100%; min-height: 6.5rem; padding: .7rem .8rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); color: var(--mi-text); font: inherit; font-size: 1rem; line-height: 1.4; resize: vertical; box-sizing: border-box; }
+.mis-ta:focus-visible, .mi-field input:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
+.mis-count { display: flex; justify-content: space-between; gap: .6rem; font-size: .8rem; }
+.mis-opt-tag { font-style: normal; font-weight: 600; font-size: .72rem; color: var(--mi-muted); margin-left: .35rem; }
+.mis-opts { display: grid; gap: 0; }
+.mis-opt { display: flex; align-items: flex-start; gap: .7rem; width: 100%; min-height: 3rem; padding: .6rem .2rem; border: 0; border-top: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mis-opt:first-child { border-top: 0; }
+.mis-opt:focus-visible { outline: 2px solid var(--mi-primary); outline-offset: 2px; border-radius: 8px; }
+.mis-rd { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; margin-top: .1rem; border-radius: 50%; border: 2px solid var(--mi-muted); display: inline-grid; place-items: center; }
+.mis-opt.on .mis-rd { border-color: var(--mi-primary); }
+.mis-opt.on .mis-rd::after { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--mi-primary); }
+.mis-opt > span { display: grid; gap: .1rem; min-width: 0; }
+.mis-opt small { color: var(--mi-muted); font-size: .84rem; line-height: 1.35; }
+.mis-shots, .mis-thumbs { display: flex; flex-wrap: wrap; gap: .6rem; }
+.mis-shot { position: relative; width: 5.2rem; height: 5.2rem; border-radius: 12px; overflow: hidden; border: 1px solid var(--mi-line); background: var(--mi-soft); }
+.mis-shot img, .mis-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.mis-thumb { width: 6.4rem; height: 6.4rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); }
+.mis-thumb.ph { display: inline-block; }
+.mis-x { position: absolute; top: .2rem; right: .2rem; width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 0; background: rgba(0, 0, 0, .62); color: #fff; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.mis-x:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+.mis-priv { margin: 0; font-size: .84rem; line-height: 1.4; }
+.mis-list { display: grid; gap: 0; }
+.mis-row { display: flex; align-items: center; gap: .6rem; width: 100%; min-height: 3.4rem; padding: .55rem .1rem; border: 0; border-top: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mis-row:first-child { border-top: 0; }
+.mis-row:focus-visible { outline: 2px solid var(--mi-primary); outline-offset: 2px; border-radius: 8px; }
+.mis-rt { flex: 1 1 auto; min-width: 0; display: grid; gap: .1rem; }
+.mis-rt b { font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mis-meta { display: flex; align-items: center; gap: .45rem; min-width: 0; }
+.mis-rt small { color: var(--mi-muted); font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mis-chv { flex: 0 0 auto; color: var(--mi-muted); display: inline-grid; }
+.mis-chip { flex: 0 0 auto; display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .74rem; font-weight: 700; border: 1px solid var(--mi-line); color: var(--mi-muted); white-space: nowrap; }
+.mis-chip.s-received { color: var(--mi-blue); border-color: var(--mi-blue); }
+.mis-chip.s-review, .mis-chip.s-working { color: var(--mi-primary); border-color: var(--mi-primary); }
+.mis-chip.s-confirm { color: var(--mi-warn); border-color: var(--mi-warn); }
+.mis-chip.s-closed { color: var(--mi-muted); }
+.mis-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.mis-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; }
+.mis-steps li { display: grid; justify-items: center; gap: .3rem; text-align: center; font-size: .72rem; color: var(--mi-muted); }
+.mis-steps i { width: 100%; height: .35rem; border-radius: 999px; background: var(--mi-line); }
+.mis-steps li.done i { background: var(--mi-primary); opacity: .55; }
+.mis-steps li.now i { background: var(--mi-primary); }
+.mis-steps li.now { color: var(--mi-text); font-weight: 700; }
+.mis-closed { margin: 0; font-weight: 600; }
+.mis-closed small, .mis-msg small, .mis-ev small { color: var(--mi-muted); font-weight: 400; }
+.mis-msg { display: grid; gap: .2rem; padding: .6rem .75rem; border-radius: 12px; border: 1px solid var(--mi-line); background: var(--mi-soft); }
+.mis-msg.me { background: transparent; }
+.mis-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.mis-ev { margin: 0; color: var(--mi-muted); font-size: .85rem; }
+.mis-confirm { border-color: var(--mi-warn); }
+.mis-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+@media (max-width: 340px) { .mis-two { grid-template-columns: minmax(0, 1fr); } .mis-steps li { font-size: .66rem; } }
+@media (prefers-reduced-motion: reduce) { .mis-opt, .mis-row { transition: none; } }

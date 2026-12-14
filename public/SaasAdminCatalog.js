@@ -203,6 +203,10 @@ window.SAAS_ADMIN_CATALOG = [
                     tablaApartado('tabla',
                         ['Persona', 'Estado', 'Soporte', 'Generado el', 'Vence el', 'Usado el'],
                         ['Restablecer el PIN de una persona', 'Abrir o cerrar la verificación del celular']),
+                    // Pedir soporte (2026-12-14): las solicitudes que las personas mandan desde su app; ver sus capturas y contestarlas = solicitudes::a0 (LEAVES.tickets de endPersonsSupportRoutes.js). Lo nuevo va al final.
+                    tablaApartado('solicitudes',
+                        ['Persona', 'Qué tanto frena', 'Dónde', 'Estado', 'Recibida', 'Última respuesta'],
+                        ['Atender las solicitudes de las personas']),
                 ],
             },
             {

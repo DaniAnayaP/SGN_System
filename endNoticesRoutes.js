@@ -4,6 +4,7 @@
 //   · Espacios: sus avisos de siempre (sin montos ni nombres: solo el tipo y la hora).
 //   · Citas: cuando un negocio LIGADO confirmó o canceló una cita de ESTA persona (día, hora y servicio; nunca precios).
 //   · Aprender: videos nuevos (menos de 14 días y sin ver) de sus negocios.
+//   · Soporte: lo que el equipo de SGN contestó a una solicitud suya (sin el texto: solo que respondió, que está por confirmar o que se cerró).
 // NUNCA lleva montos ni datos de dinero. Cada persona solo ve lo suyo (todo se pide con la persona de SU sesión). Lo único que se guarda es UN sello por persona («avisos vistos hasta», columna notices_seen_at de ec_persons).
 //   GET  /api/public/mi/notices        → { notices: [{ key, source, kind, at, read, … }], unread }
 //   POST /api/public/mi/notices/read   → marca todo como leído (cuerpo opcional { upTo: ISO }: hasta lo que la persona alcanzó a ver) y devuelve la bandeja ya al día
@@ -15,7 +16,7 @@ const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
 const MAX_NOTICES = 60;
 
 module.exports = function registerEndNoticesRoutes(app, deps) {
-    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, spaceRoutes, withPerson, secure, pageLimiter } = deps;
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, spaceRoutes, ticketRoutes, withPerson, secure, pageLimiter } = deps;
     const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
 
     const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
@@ -44,6 +45,7 @@ module.exports = function registerEndNoticesRoutes(app, deps) {
             ...(spaceRoutes && wants(person, 'space') ? spaceRoutes.noticesFor(person) : []),
             ...(wants(person, 'appt') ? apptNotices(person) : []),
             ...(learnRoutes && wants(person, 'learn') ? learnRoutes.noticesFor(person) : []),
+            ...(ticketRoutes ? ticketRoutes.noticesFor(person) : []), // lo que soporte de SGN contestó: no se puede apagar (es la respuesta a lo que ella pidió)
         ].map((n) => ({ ...n, read: n.source === 'space' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
         all.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : -1)));
         return all.slice(0, MAX_NOTICES);

@@ -114,6 +114,9 @@ const TABLES = {
     ec_person_photos: { action: WIPE, group: 'captures' },       // Mis fotos guardadas (Daniel, 2026-12-14): las fotos y avatares que la persona usó antes; se van con la cuenta
     ec_person_push: { action: WIPE, group: 'captures' },         // Notificaciones del teléfono (Daniel, 2026-12-14): los aparatos de la persona con avisos activos (la suscripción que da el teléfono); se van con la cuenta
     ec_person_push_sent: { action: WIPE, group: 'captures' },    // lo que ya se le mandó al teléfono (para no repetir avisos); se va con la cuenta
+    ec_person_tickets: { action: WIPE, group: 'captures' },      // Pedir soporte (Daniel, 2026-12-14): lo que la persona le pidió a soporte de SGN (qué pasó, dónde, su estado); se va con la cuenta
+    ec_person_ticket_msgs: { action: WIPE, group: 'captures' },  // lo que se dijeron soporte y la persona en cada solicitud
+    ec_person_ticket_files: { action: WIPE, group: 'captures' }, // las capturas que la persona agregó a una solicitud (JPEG sin datos de cámara)
     ec_person_events: { action: WIPE, group: 'captures' },       // Actividad (Daniel, 2026-12-14): el rastro de los cambios de su cuenta (PIN, sesiones, foto, ícono) y de los negocios que quitó; se va con la cuenta
     ec_person_biz_sessions: { action: WIPE, group: 'captures' }, // las huellas de las sesiones de negocio que acuñó /mi, para cerrarlas al quitar un servicio o restablecer el PIN
     // Mi cartera de servicios (2026-12-11, pieza 2): Finanzas personales «Solo yo». Son datos de la PERSONA (movimientos, fotos de tickets, topes y metas); se van junto con la cuenta de persona.

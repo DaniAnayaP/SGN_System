@@ -177,7 +177,7 @@ const TOUR_IDS = ['start', 'fin', 'inv', 'space'];
 const normTours = (raw) => { const seen = new Set(String(raw || '').split(',')); return TOUR_IDS.filter((id) => seen.has(id)); };
 const PUSH_MODES = ['full', 'one', 'none'];
 const PUSH_MODE_DEFAULT = 'one';
-const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice'];
+const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice', 'support']; // «support»: lo que soporte de SGN contestó a una solicitud (Pedir soporte, 2026-12-14)
 const PUSH_QUIET_DEFAULT = { on: true, from: '22:00', to: '07:00' };
 const PUSH_DEVICES_MAX = 5;                   // aparatos con avisos activos a la vez (se quitan los más viejos)
 const validHm = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);

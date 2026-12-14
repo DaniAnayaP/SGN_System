@@ -48,7 +48,7 @@ const TXT = {
     },
 };
 const MODES = ['full', 'one', 'none'];
-const TYPES = ['appt', 'space', 'learn', 'invoice'];
+const TYPES = ['appt', 'space', 'learn', 'invoice', 'support'];
 const MODE_RECOMMENDED = 'one';
 const SW_URL = '/mi-sw.js'; const SW_SCOPE = '/mi/';
 

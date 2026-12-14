@@ -983,7 +983,7 @@ app.use('/api/auth', express.json({ limit: '20kb' }));
 // Mi cartera (cuenta de persona, pública): lo mismo, salvo la foto, que sí puede pesar hasta ~6.7 MB en base64 (la revisa y la reduce la propia ruta).
 const miSmallJson = express.json({ limit: '20kb' });
 // La foto de perfil y la foto de un ticket de Finanzas llevan una imagen: esas dos rutas usan el parser grande y revisan el tamaño ellas mismas.
-app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' || req.path === '/icon' || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) || /^\/inv\/expenses\/\d{1,12}\/(invoice|pdf)$/.test(req.path) ? next() : miSmallJson(req, res, next)));
+app.use('/api/public/mi', (req, res, next) => (req.path === '/photo' || req.path === '/icon' || /^\/support\/\d{1,12}\/files$/.test(req.path) || /^\/fin\/receipts\/\d{1,12}$/.test(req.path) || /^\/inv\/expenses\/\d{1,12}\/(invoice|pdf)$/.test(req.path) ? next() : miSmallJson(req, res, next)));
 app.use(express.json({ limit: '10mb' }));
 app.use(cookieParser());
 
@@ -4882,11 +4882,11 @@ require('./endMembershipRoutes')(app, {
 });
 // --- Mi cartera de servicios (Daniel, 2026-12-11), pieza 1: la cuenta única de persona, «Mis servicios» y «Personalizar mi app» (página /mi y API pública /api/public/mi). Todo vive en endPersonsRoutes.js / endPersonsDb.js.
 require('./endPersonsRoutes')(app, {
-    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endSpaces: require('./db').endSpaces, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endActivity: require('./db').endActivity, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
+    rateLimit, endPersons: require('./db').endPersons, endCustomers: require('./db').endCustomers, endFinance: require('./db').endFinance, endOpportunities: require('./db').endOpportunities, endAdvance: require('./db').endAdvance, endInvoices: require('./db').endInvoices, endLoan: require('./db').endLoan, endLearn: require('./db').endLearn, endSpaces: require('./db').endSpaces, endVerify: require('./db').endVerify, endPersonIcon: require('./db').endPersonIcon, endPersonTickets: require('./db').endPersonTickets, endActivity: require('./db').endActivity, verifySecret: JWT_SECRET, logTableChange, logSaasTableChange, ecApi: endCustomersApi, getClientById, hashPassword, verifyPassword, PUBLIC_DIR, fs, path,
 });
 // Pulido de Mi cartera (Daniel, 2026-12-12): PIN perdido. Lo restablece SOLO el equipo de soporte de SGN (pantalla SaaS «Soporte de Mi cartera»); ver endPersonsSupportRoutes.js. Ver la pantalla = cualquier hoja de saas-wallet-support; restablecer = tabla::a0.
 const walletSupport = require('./endPersonsSupportRoutes')(app, {
-    requireAuth, requireAdmin, rateLimit, endPersons: require('./db').endPersons, hashPassword, hasSaasGrant, getSaasUserGrants, logSaasChange, changedByLabel, endVerify: require('./db').endVerify, endActivity: require('./db').endActivity,
+    requireAuth, requireAdmin, rateLimit, endPersons: require('./db').endPersons, hashPassword, hasSaasGrant, getSaasUserGrants, logSaasChange, changedByLabel, endVerify: require('./db').endVerify, endActivity: require('./db').endActivity, endPersonTickets: require('./db').endPersonTickets,
 });
 // --- Oportunidades · Invertir (Daniel, 2026-12-12), pieza 1: la pantalla «Ofertas de inversión» del equipo de SGN (Servicio a Cliente): crear y publicar ofertas, ver los intereses y atenderlos. Todo vive en endOpportunitiesAdmin.js.
 require('./endOpportunitiesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endOpportunities: require('./db').endOpportunities });
@@ -6278,7 +6278,7 @@ const SAAS_APP_STATUSES = ['active', 'inactive', 'development'];
 
 // Historial de cambios de las tablas de SaaS sin tabla propia (saas_table_changes):
 // Nuestras Apps, Nuestros Respaldos y Material de Apoyo. Con ?recordId=, solo esa fila.
-const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'finanzas-mi-cartera'];
+const SAAS_TABLE_CHANGES_KEYS = ['nuestras-apps', 'admin-nuestros-respaldos', 'admin-material-apoyo', 'relacion-accesos', 'expansiones-saas', 'capacitacion-saas', 'implementaciones-saas', 'apps-clientes-saas', 'reglas-atencion', 'reglas-cambio', 'textos-legales', 'soporte-mi-cartera', 'solicitudes-mi-cartera', 'ofertas-inversion', 'intereses-inversion', 'adelanto-quincena', 'lista-precios', 'facturas-personas', 'prestamos-aliados', 'prestamos-solicitudes', 'prestamos-prestamos', 'prestamos-pagos', 'aprender-mi-cartera', 'espacios-mi-cartera', 'finanzas-mi-cartera'];
 function logSaasChange(req, tableKey, recordId, recordLabel, fieldKey, oldValue, newValue, action = 'update') {
     logSaasTableChange({ tableKey, recordId, recordLabel, action, fieldKey, oldValue, newValue, changedBy: changedByLabel(req) });
 }
@@ -6291,6 +6291,8 @@ app.get('/api/admin/saas-table-changes/:tableKey', requireAuth, requireAdmin, (r
     if (req.params.tableKey === 'textos-legales' && !legalHasScreen(req)) return res.status(403).json({ message: 'No tienes acceso a los Textos legales.' });
     // el historial del Soporte de Mi cartera (quién restableció el PIN de quién) solo lo lee quien ve esa pantalla
     if (req.params.tableKey === walletSupport.TABLE_KEY && !walletSupport.hasScreen(req)) return res.status(403).json({ message: 'No tienes acceso al Soporte de Mi cartera.' });
+    // el historial de las solicitudes de soporte de las personas solo lo lee quien tiene el botón «Atender las solicitudes de las personas»
+    if (req.params.tableKey === walletSupport.TICKETS_KEY && !walletSupport.canTickets(req)) return res.status(403).json({ message: 'No tienes acceso a las solicitudes de soporte.' });
     // el historial de las Ofertas de inversión (y de los intereses de las personas) solo lo lee quien ve esa pantalla
     if ((req.params.tableKey === 'ofertas-inversion' || req.params.tableKey === 'intereses-inversion') && !(req.user.isSaasSuperAdmin || getSaasUserGrants(req.user.sub).some((g) => g.itemId === 'saas-invest-offers'))) return res.status(403).json({ message: 'No tienes acceso a las Ofertas de inversión.' });
     // el historial del Adelanto de quincena (quién abrió o cerró el servicio y cambió el tope, el costo o el mínimo) solo lo lee quien ve esa pantalla

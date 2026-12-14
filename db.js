@@ -15468,6 +15468,11 @@ const SAAS_TABLE_COLUMN_LEAVES = {
         screenItemId: 'saas-wallet-support', apartadoId: 'tabla',
         columns: ['person', 'state', 'agent', 'createdAt', 'expiresAt', 'usedAt'],
     },
+    // Solicitudes de soporte de las personas de Mi cartera (Pedir soporte, 2026-12-14): la tabla de la pestaña «Solicitudes» de Soporte de Mi cartera (el orden de las columnas es el de SaasAdminCatalog.js)
+    'solicitudes-mi-cartera': {
+        screenItemId: 'saas-wallet-support', apartadoId: 'solicitudes',
+        columns: ['person', 'impact', 'where', 'state', 'createdAt', 'lastSgnAt'],
+    },
     'ofertas-inversion': {
         screenItemId: 'saas-invest-offers', apartadoId: 'tabla',
         columns: ['name', 'issuer', 'min', 'term', 'returnPct', 'risk', 'mode', 'used', 'status'],
@@ -27290,6 +27295,8 @@ const endSpaces = require('./endSpacesDb')(db, { endPersons });
 const endVerify = require('./endVerifyDb')(db, { endPersons });
 // Mi cartera de servicios (Daniel, 2026-12-12): el NOMBRE e ÍCONO propios de la pantalla de inicio de cada persona (con la banda «by Geipsa» que pone el servidor): su tabla ec_person_icon vive en endPersonIconDb.js.
 const endPersonIcon = require('./endPersonIconDb')(db, { endPersons });
+// Mi cartera (Daniel, 2026-12-14): PEDIR SOPORTE, las solicitudes de las personas al equipo de soporte de SGN (tablas ec_person_ticket* en endPersonTicketsDb.js; las reglas puras en endPersonTickets.js).
+const endPersonTickets = require('./endPersonTicketsDb')(db, { endPersons });
 // Cobro (Daniel, 2026-12-10), PIEZA 2: la LISTA DE PRECIOS por apartado y el ESTADO DE CUENTA mensual de cada negocio (sus tablas saas_price_* y billing_usage_peaks) viven en billingDb.js. Nunca guarda tarjetas ni mueve dinero.
 billing = require('./billingDb')(db, {
     getClientById, getPlanByName, getClientAddenda, countClientActiveUsers, countCostCenters, getModuleCatalog: () => MODULE_CATALOG, timeZone: SAAS_TIME_ZONE,
@@ -27307,7 +27314,7 @@ const userSessions = require('./userSessionsDb')(db);
 const userTotp = require('./userTotpDb')(db);
 
 module.exports = {
-    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, billing, endMembership, endActivity,
+    endCustomers, endPersons, endFinance, endOpportunities, endAdvance, endInvoices, endLoan, endLearn, endSpaces, endVerify, endPersonIcon, endPersonTickets, billing, endMembership, endActivity,
     userSessions, userTotp, setUserPasswordHash,
     getTableColumnFormats, setTableColumnFormat,
     SUPPORT_MAP_TABLE_KEY, SUPPORT_MAP_FIELDS, SUPPORT_MAP_FIELD_DEFS, getSupportMapRow, updateSupportMap, listSupportMapUsers, SAAS_SUPPORT_RULES_DEFS, SAAS_SUPPORT_RULES_DEFAULTS, getSaasSupportRules, getSaasSupportRulesMeta, updateSaasSupportRules, markSupportN4Arrival, setSupportN4FirstResponse, markSupportN4Alert, listN4UrgentUntaken,
