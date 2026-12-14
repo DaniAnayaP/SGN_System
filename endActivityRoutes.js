@@ -7,7 +7,7 @@
 //       before  cursor «hora~clave» que devolvió la página anterior (de la más nueva a la más vieja)
 //       limit   1 a 100 (por defecto 30)         attn=1  solo lo «por atender»
 //     → { attn: [...], attnTotal, items: [...], next }   «attn» y «attnTotal» solo vienen en la primera página (sin `before`); «Por atender» no depende del periodo y no se repite en «items»
-//   GET /api/public/mi/activity/summary?cat=&period=&since=  → { attn, total, byCat: { <cat>: { n, attn } } }  (barato: solo cuentas; el número del botón de abajo y los totales del filtro)
+//   GET /api/public/mi/activity/summary?cat=&period=&since=  → { attn, total, byCat: { <cat>: { n, attn } }, has: { <cat>: true|false } }  (barato: solo cuentas; el número del botón de abajo y los totales del filtro; `has` = la categoría tiene historial en TODO el tiempo, sin importar el periodo)
 // Cada tarjeta: { key, kind, cat, at (UTC), amountCents?, status?, attn, target: { service, id? }, params, steps? }. NUNCA lleva frases en un idioma: solo códigos y datos; la página los traduce (regla de mensajes en el idioma de la interfaz).
 // Solo lo de LA persona de la sesión: nada de otras personas ni de los negocios. Los avisos de la campana jamás llevan montos.
 // «POR ATENDER» = (1) avisos de la campana sin leer; (2) gastos con factura que siguen por pedir o pedidos y cuyo plazo se cierra en 7 días o menos, o con problema; (3) préstamos con atraso;
@@ -138,14 +138,20 @@ module.exports = function registerEndActivityRoutes(app, deps) {
         if (q.error) return res.status(400).json({ code: q.error });
         const ctx = ctxFor(person);
         const byCat = store.counts(person.id, { cats: q.cats, since: q.since, ctx });
+        // `has` (Daniel, 2026-12-14: «¿por qué me salen categorías si no las tengo activas?»): qué categorías tienen ALGO de historial, sin importar el periodo que esté puesto.
+        // La hoja de categorías enseña las de un servicio activo y, además, estas (un servicio que ya canceló conserva su historial y debe seguir saliendo).
+        const allBy = q.since ? store.counts(person.id, { cats: q.cats, ctx }) : byCat;
+        const has = {};
+        for (const c of CATS) has[c] = !!allBy[c] && allBy[c].n + allBy[c].attn > 0;
         if (!q.cats || q.cats.includes('note')) {
             const nev = noteEvents(person);
             byCat.note.n = noteRows(nev, { since: q.since }, 'exclude').length;
             byCat.note.attn = noteRows(nev, {}, 'only').length;
+            has.note = noteRows(nev, {}, 'exclude').length + byCat.note.attn > 0;
         }
         const attn = Object.values(byCat).reduce((s, c) => s + c.attn, 0);
         const total = Object.values(byCat).reduce((s, c) => s + c.n, 0) + attn;
-        res.json({ attn, total, byCat });
+        res.json({ attn, total, byCat, has });
     });
 
     // Un error en estas rutas nunca enseña detalles

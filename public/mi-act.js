@@ -1,7 +1,7 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera» · ACTIVIDAD (Daniel, 2026-12-14), dentro de la página /mi: el historial de TODO lo que le pasa a la persona, como la pestaña «Actividad» de Uber. Este archivo NO hace nada al cargarse: solo define window.MiActivity, y mi-app.js
 // lo arma con lo que necesita (su estado, sus textos, el acceso a la API y el pintado), igual que mi-fin.js o mi-learn.js. Las rutas están en endActivityRoutes.js (/api/public/mi/activity*).
-//   · Arriba dos filtros: «Categoría» (hoja con las 10 categorías y cuántas tarjetas tiene cada una; una o varias) y «Opciones» (solo lo por atender, periodo: este mes / 3 meses / todo, y descargar).
+//   · Arriba dos filtros: «Categoría» (hoja con las categorías de los servicios que la persona tiene activos o que ya tienen historial, y cuántas tarjetas tiene cada una; una o varias) y «Opciones» (solo lo por atender, periodo: este mes / 3 meses / todo, y descargar).
 //   · «Por atender» (con su número) arriba y «Anteriores» abajo, agrupadas por día; 30 tarjetas y «Mostrar más». Cada tarjeta: ícono del servicio, categoría · hora, qué pasó, detalle, estado y un botón que lleva al servicio.
 //   · Tocar una tarjeta abre su historia (solicitado → en revisión → resultado) y un botón «Ir a …». Solo la persona ve su actividad: los negocios no.
 //   · El servidor manda CÓDIGOS y datos (kind, status, params); aquí se vuelven frases en el idioma de la pantalla. Las fechas llegan en UTC y se muestran en la hora del aparato. Nada de montos en los avisos.
@@ -393,6 +393,26 @@ window.MiActivity = function MiActivity(H) {
         if (A.sheet === 'cat' && shown()) renderKeep();
     }
     const catCount = (key) => { const c = A.sum && A.sum.byCat && A.sum.byCat[key]; return c ? (A.onlyAttn ? c.attn : c.n + c.attn) : null; };
+    // Qué categorías enseña la hoja (Daniel, 2026-12-14: «¿por qué me salen categorías si no las tengo activas?»): las de un servicio que la persona TIENE activo ahora, y las que ya tienen historial
+    // (un servicio que ya canceló conserva su historial: debe seguir saliendo). «Mi cuenta» siempre. Mientras llega el resumen solo se ven las de servicios activos.
+    const catOn = (key) => {
+        const m = S.me || {}; const o = m.opportunities || {}; const links = Array.isArray(m.links) && m.links.length > 0;
+        switch (key) {
+            case 'fin': return !!(m.finance && m.finance.visible);
+            case 'inv': return !!(m.invoices && m.invoices.visible);
+            case 'adv': return !!(o.advance && o.advance.visible);
+            case 'loan': return !!(o.loan && o.loan.visible);
+            case 'opp': return !!o.visible;
+            case 'space': return !!(m.spaces && m.spaces.visible);
+            case 'learn': return !!(m.learn && m.learn.visible);
+            case 'biz': return links;
+            case 'note': return links || !!(m.spaces && m.spaces.visible) || !!(m.learn && m.learn.visible); // los avisos de la campana vienen de Espacios, citas y Aprender
+            case 'acct': return true;
+            default: return false;
+        }
+    };
+    const catHas = (key) => !!(A.sum && A.sum.has && A.sum.has[key]);
+    const shownCats = () => CATS.filter((key) => catOn(key) || catHas(key) || (A.draft && A.draft.cats.includes(key)));
     const resultsCount = () => {
         if (!A.sum || !A.sum.byCat) return null;
         const keys = A.draft && A.draft.cats.length ? A.draft.cats : CATS;
@@ -494,7 +514,7 @@ window.MiActivity = function MiActivity(H) {
             const all = `<button type="button" class="mi-act-cat${sel.length ? '' : ' sel'}" data-act="act-cat-clear" aria-pressed="${sel.length ? 'false' : 'true'}">${tile('all', true)}<span class="mi-act-catname">${esc(T('act_all'))}</span>${sel.length ? '' : `<i class="mi-act-tick" aria-hidden="true">${ICON.check}</i>`}</button>`;
             const n = resultsCount();
             const label = n === null ? T('act_see0') : (n === 1 ? T('act_see1') : T('act_see', { n }));
-            return shell(T('act_sheet_cat'), `<div class="mi-act-cats">${all}${CATS.map(item).join('')}</div><div class="row"><button type="button" class="mi-btn ghost" data-act="act-cat-clear">${esc(T('act_clear'))}</button><button type="button" class="mi-btn" data-act="act-cat-apply">${esc(label)}</button></div>`);
+            return shell(T('act_sheet_cat'), `<div class="mi-act-cats">${all}${shownCats().map(item).join('')}</div><div class="row"><button type="button" class="mi-btn ghost" data-act="act-cat-clear">${esc(T('act_clear'))}</button><button type="button" class="mi-btn" data-act="act-cat-apply">${esc(label)}</button></div>`);
         }
         const dr = A.draft;
         const period = (key) => `<button type="button" class="mi-act-opt${dr.period === key ? ' sel' : ''}" data-act="act-period" data-value="${key}" aria-pressed="${dr.period === key ? 'true' : 'false'}">${esc(T(`act_p_${key}`))}</button>`;
