@@ -155,9 +155,8 @@ function ensureEmptyState() {
     tbody.appendChild(tr);
 }
 
-// Las filas se dibujan por tandas (ROW_CHUNK) cediéndole el control al navegador entre una y otra: con 1,200 filas dibujarlas todas de un golpe congelaba la pantalla varios segundos (y el navegador
+// Las filas se dibujan por tandas con el ayudante compartido de Dashboard.js (renderTableRowsInChunks): con 1,200 filas dibujarlas todas de un golpe congelaba la pantalla varios segundos (y el navegador
 // avisaba que la página no respondía). Así la tabla se puede ver y usar mientras termina de llenarse, y una recarga que llega a la mitad cancela la anterior (renderToken).
-const ROW_CHUNK = 150;
 let renderToken = 0;
 const nextTurn = () => (window.scheduler && window.scheduler.yield ? window.scheduler.yield() : new Promise((resolve) => setTimeout(resolve, 0)));
 function setLoadingRows(done, total) {
@@ -174,8 +173,97 @@ function setLoadingRows(done, total) {
     el.textContent = t('main.relLoadingRows', { done, total });
 }
 
+// Con miles de relaciones dibujar TODAS las filas congelaba la pantalla (cada fila trae 35 celdas y el diseño cuesta unos 2.5 ms por fila: 5,000 filas tardaban 43 s y 20,000 no terminaban en 10 minutos). Igual que
+// Alta Nuestros Artículos: llegan todas las relaciones, pero solo se dibujan las primeras (REL_FIRST_ROWS) y salen más al bajar por la tabla o con «Mostrar más». La búsqueda de texto trabaja sobre TODAS las
+// relaciones que llegaron (no solo sobre las dibujadas), y lo que lee todas las filas del DOM (ordenar, filtrar por columna, descargar, Seleccionar) pide primero dibujar el resto (Dashboard.registerPartialTable).
+const REL_FIRST_ROWS = 100; // las que se dibujan al entrar
+const REL_NEXT_ROWS = 200; // las que se agregan al bajar o con «Mostrar más»
+let relRecords = []; // todo lo que mandó el servidor (de los centros de costos marcados)
+let relView = []; // lo que cumple la búsqueda de texto (todo, si no hay búsqueda)
+let relDrawn = 0; // cuántas de relView ya están dibujadas
+let relDrawing = null; // la tanda que se está dibujando (promesa)
+let relLoadToken = 0; // una recarga o una búsqueda nueva cancela la tanda anterior
+
+const relSearchText = () => (document.getElementById('filter-search-text')?.value || '').trim().toLowerCase();
+// El mismo texto que muestran las celdas de las columnas donde se busca (una celda vacía muestra «—», y la clasificación su etiqueta traducida).
+function relHaystack(r) {
+    const shown = (v) => (v === null || v === undefined || v === '' ? '—' : String(v));
+    const key = CLASS_KEYS.includes(r.classification) ? r.classification : 'activo';
+    return [shown(r.sku), shown(r.upc), shown(r.description), shown(r.centroCostos), shown(r.warehouseName), shown(r.subWarehouseName), shown(r.zoneName), shown(r.footprintCode), shown(r.spaceCode), shown(r.locator), t(`main.relClass_${key}`)]
+        .map((v) => v.toLowerCase()).join(' ');
+}
+function computeRelView() {
+    const text = relSearchText();
+    relView = text ? relRecords.filter((r) => SearchSyntax.matches('contains', text, relHaystack(r))) : relRecords.slice();
+}
+function drawRelRows(count) {
+    if (relDrawing) return relDrawing;
+    if (relDrawn >= relView.length) { rowsDone = true; return Promise.resolve(true); }
+    const token = relLoadToken;
+    const from = relDrawn;
+    const slice = relView.slice(from, from + count);
+    rowsDone = false;
+    const run = (async () => {
+        const finished = await Dashboard.renderTableRowsInChunks({ tableKey: TABLE_KEY, tbody: getTbody(), records: slice, buildRow, isStale: () => token !== relLoadToken });
+        if (token === relLoadToken) {
+            if (finished) relDrawn = from + slice.length;
+            relDrawing = null;
+            rowsDone = relDrawn >= relView.length;
+            updateRelMoreBar();
+            if (finished && relSelectMode) updateSelectBar();
+        }
+        return finished;
+    })();
+    relDrawing = run;
+    return run;
+}
+// Dibuja todo lo que falta (para ordenar o filtrar por columna, descargar, Seleccionar o con «Mostrar todos»).
+async function drawAllRelRows() {
+    while (relDrawn < relView.length) {
+        const ok = await drawRelRows(relView.length - relDrawn);
+        if (!ok) return false;
+    }
+    return true;
+}
+function resetRelRows() {
+    relLoadToken += 1;
+    relDrawing = null;
+    relDrawn = 0;
+    setLoadingRows(null);
+    getTbody().innerHTML = '';
+    if (!relView.length) { ensureEmptyState(); rowsDone = true; updateRelMoreBar(); return Promise.resolve(true); }
+    return drawRelRows(REL_FIRST_ROWS);
+}
+// «Mostrando X de Y relaciones» con los botones para dibujar más; solo sale cuando falta algo por dibujar.
+function updateRelMoreBar() {
+    const toolbar = relToolbar();
+    if (!toolbar) return;
+    let bar = toolbar.querySelector('.sku-more-bar');
+    if (relDrawn >= relView.length) { if (bar) bar.remove(); return; }
+    if (!bar) {
+        bar = document.createElement('span');
+        bar.className = 'sku-more-bar tpl-muted';
+        bar.innerHTML = '<span class="sku-more-text" aria-live="polite"></span><button type="button" class="btn btn-secondary sku-more-btn" data-rel-more data-help-key="relacionCodigo_mostrarMas"></button><button type="button" class="btn btn-secondary sku-more-btn" data-rel-all data-help-key="relacionCodigo_mostrarTodos"></button>';
+        bar.querySelector('[data-rel-more]').addEventListener('click', () => drawRelRows(REL_NEXT_ROWS));
+        bar.querySelector('[data-rel-all]').addEventListener('click', () => drawAllRelRows());
+        toolbar.prepend(bar);
+    }
+    bar.querySelector('.sku-more-text').textContent = t('main.relMostrando', { shown: relDrawn, total: relView.length });
+    bar.querySelector('[data-rel-more]').textContent = t('main.relMostrarMas');
+    bar.querySelector('[data-rel-all]').textContent = t('main.relMostrarTodos');
+}
+// Al bajar casi hasta el final de lo dibujado, se dibujan más filas.
+function watchRelScroll() {
+    const wrapper = document.querySelector(`[data-table-id="${TABLE_KEY}"]`);
+    if (!wrapper || wrapper.dataset.relScrollBound) return;
+    wrapper.dataset.relScrollBound = '1';
+    wrapper.addEventListener('scroll', () => {
+        if (relDrawing || relDrawn >= relView.length) return;
+        if (wrapper.scrollTop + wrapper.clientHeight >= wrapper.scrollHeight - 800) drawRelRows(REL_NEXT_ROWS);
+    }, { passive: true });
+}
+
 async function refreshTable() {
-    const tbody = getTbody();
     const token = ++renderToken;
     rowsDone = false;
     try {
@@ -185,24 +273,12 @@ async function refreshTable() {
         if (token !== renderToken) return; // llegó otra recarga después de esta
         // Solo las relaciones de los centros de costos marcados arriba (una sin centro se ve siempre, para poder asignárselo).
         const selected = Dashboard.getSelectedCostCenterIds();
-        const relations = body.relations.filter((r) => !selected || !r.costCenterId || selected.includes(r.costCenterId));
-        tbody.innerHTML = '';
-        if (!relations.length) { setLoadingRows(null); ensureEmptyState(); rowsDone = true; return; }
-        for (let from = 0; from < relations.length; from += ROW_CHUNK) {
-            if (token !== renderToken) return;
-            const fragment = document.createDocumentFragment();
-            relations.slice(from, from + ROW_CHUNK).forEach((r) => fragment.appendChild(buildRow(r)));
-            tbody.appendChild(fragment);
-            if (from + ROW_CHUNK < relations.length) {
-                setLoadingRows(Math.min(from + ROW_CHUNK, relations.length), relations.length);
-                await nextTurn();
-            }
-        }
-        if (token !== renderToken) return;
-        setLoadingRows(null);
-        rowsDone = true;
-        applyFilters();
-        if (relSelectMode) { decorateAllRowSelection(); updateSelectBar(); }
+        relRecords = body.relations.filter((r) => !selected || !r.costCenterId || selected.includes(r.costCenterId));
+        computeRelView();
+        watchRelScroll();
+        const finished = await resetRelRows();
+        if (finished && token === renderToken && window.Dashboard.reapplyColumnFilters) Dashboard.reapplyColumnFilters(TABLE_KEY);
+        if (finished && relSelectMode) { decorateAllRowSelection(); updateSelectBar(); }
     } catch (err) {
         if (token === renderToken) { setLoadingRows(null); rowsDone = true; }
         console.error('Relación Código: failed to load records', err);
@@ -211,19 +287,14 @@ async function refreshTable() {
 
 document.addEventListener('sgn:cost-centers-changed', () => refreshTable());
 
+// La búsqueda de texto trabaja sobre todas las relaciones que llegaron y dibuja las primeras de lo que coincide.
 function applyFilters() {
-    const text = (document.getElementById('filter-search-text')?.value || '').trim().toLowerCase();
-    getTbody().querySelectorAll('tr').forEach((tr) => {
-        if (tr.querySelector('td.data-table-empty-cell')) return;
-        if (!text) { tr.hidden = false; return; }
-        const haystack = ['colRelSku', 'colRelUpc', 'colRelDescripcion', 'colRelCentroCostos', 'colRelAlmacen', 'colRelSubAlmacen', 'colRelZona', 'colRelHuella', 'colRelEstante', 'colRelLocalizador', 'colRelClasificacion']
-            .map((col) => tr.querySelector(`[data-col="${col}"]`)?.textContent?.toLowerCase() || '')
-            .join(' ');
-        tr.hidden = !SearchSyntax.matches('contains', text, haystack);
-    });
+    computeRelView();
+    resetRelRows().then((finished) => { if (finished && window.Dashboard.reapplyColumnFilters) Dashboard.reapplyColumnFilters(TABLE_KEY); });
 }
 document.getElementById('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
 document.getElementById('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
+if (window.Dashboard && Dashboard.registerPartialTable) Dashboard.registerPartialTable(TABLE_KEY, { isComplete: () => relDrawn >= relView.length, loadAll: drawAllRelRows });
 
 async function deleteRelation(r, tr) {
     if (!(await Dashboard.confirm(Dashboard.t('main.recordDeleteConfirm')))) return;
@@ -235,6 +306,10 @@ async function deleteRelation(r, tr) {
             return;
         }
         tr.remove();
+        relRecords = relRecords.filter((x) => x.id !== r.id);
+        relView = relView.filter((x) => x.id !== r.id);
+        relDrawn = Math.max(0, relDrawn - 1);
+        updateRelMoreBar();
         ensureEmptyState();
     } catch (err) {
         console.error('Relación Código: failed to delete record', err);
@@ -299,15 +374,23 @@ function updateSelectBar() {
     del.disabled = !selected || relDeleting;
     bar.querySelector('[data-rel-select-none]').disabled = !selected || relDeleting;
 }
-function selectFiltered() {
-    if (!rowsDone) { Dashboard.showToast(t('main.relEsperaCarga'), 'info'); return; }
+// «Lo filtrado» se lee de las filas dibujadas: si faltan por dibujar (la tabla las dibuja por partes) se dibujan todas antes; si una recarga lo interrumpe se avisa que espere.
+async function selectFiltered() {
+    if (!rowsDone && !(await drawAllRelRows())) { Dashboard.showToast(t('main.relEsperaCarga'), 'info'); return; }
     filteredRelIds().forEach((id) => relSelected.add(id));
     decorateAllRowSelection();
     updateSelectBar();
 }
-function enterSelectMode() {
-    if (relSelectMode) return;
-    if (!rowsDone) { Dashboard.showToast(t('main.relEsperaCarga'), 'info'); return; }
+let relEntering = false;
+async function enterSelectMode() {
+    if (relSelectMode || relEntering) return;
+    if (!rowsDone) {
+        relEntering = true;
+        const ok = await drawAllRelRows();
+        relEntering = false;
+        if (!ok) { Dashboard.showToast(t('main.relEsperaCarga'), 'info'); return; }
+        if (relSelectMode) return;
+    }
     relSelectMode = true;
     const toolbar = relToolbar();
     const bar = document.createElement('span');
@@ -423,7 +506,11 @@ async function bulkDeleteSelected() {
             const body = await res.json();
             const gone = new Set(body.deleted || []);
             deleted += gone.size;
-            getTbody().querySelectorAll('tr[data-record-id]').forEach((tr) => { if (gone.has(Number(tr.dataset.recordId))) tr.remove(); });
+            let removedRows = 0;
+            getTbody().querySelectorAll('tr[data-record-id]').forEach((tr) => { if (gone.has(Number(tr.dataset.recordId))) { tr.remove(); removedRows += 1; } });
+            relRecords = relRecords.filter((x) => !gone.has(x.id));
+            relView = relView.filter((x) => !gone.has(x.id));
+            relDrawn = Math.max(0, relDrawn - removedRows);
             gone.forEach((id) => relSelected.delete(id));
             done += chunk.length;
             const text = selectBar()?.querySelector('.sku-select-text');

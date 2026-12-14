@@ -21269,7 +21269,11 @@ function openPlanChangeHistory(plan) {
 // Dibuja las filas de una tabla por tandas, cediéndole el control al navegador entre una y otra: con más de mil filas dibujarlas de un golpe congelaba la pantalla (y el navegador avisaba que la página
 // no respondía). Así la tabla se ve y se usa mientras termina de llenarse, con "Cargando filas… X de N" en su barra. isStale() cancela la carga cuando ya llegó otra más nueva; devuelve false si se
 // canceló y true si terminó. Los nombres llevan "Table" porque Dashboard.js y las pantallas comparten un solo ámbito global (ver sidebarCostCenters).
+// Con muchas filas (más de TABLE_ROW_GROW_FROM) agregar cada tanda al documento costaba cada vez MÁS: el navegador volvía a calcular el diseño de TODA la tabla en cada cuadro (Relación Código con 5,000 filas tardaba
+// 43 s y con 20,000 no terminaba en 10 minutos, casi todo en diseño y no en nuestro código). Ahora la primera tanda se ve de inmediato y las demás se arman fuera del documento y se agregan cuando ya juntan tantas
+// filas como las que están dibujadas (150, 300, 600, 1,200…): el diseño se recalcula pocas veces y el total ya no crece con el cuadrado. Las filas que quedan son las mismas y en el mismo orden.
 const TABLE_ROW_CHUNK = 150;
+const TABLE_ROW_GROW_FROM = 450;
 const tableChunkYield = () => (window.scheduler && window.scheduler.yield ? window.scheduler.yield() : new Promise((resolve) => setTimeout(resolve, 0)));
 async function renderTableRowsInChunks({ tableKey, tbody, records, buildRow, isStale = () => false }) {
     const toolbar = document.querySelector(`[data-table-id="${tableKey}"]`)?.previousElementSibling;
@@ -21286,12 +21290,21 @@ async function renderTableRowsInChunks({ tableKey, tbody, records, buildRow, isS
         }
         el.textContent = t('main.relLoadingRows', { done, total });
     };
+    const grow = records.length > TABLE_ROW_GROW_FROM;
+    let fragment = document.createDocumentFragment();
+    let waiting = 0; // filas armadas que todavía no están en el documento
+    let attached = 0; // filas que esta llamada ya agregó
     for (let from = 0; from < records.length; from += TABLE_ROW_CHUNK) {
         if (isStale()) return false;
-        const fragment = document.createDocumentFragment();
-        records.slice(from, from + TABLE_ROW_CHUNK).forEach((record) => fragment.appendChild(buildRow(record)));
-        tbody.appendChild(fragment);
-        if (from + TABLE_ROW_CHUNK < records.length) {
+        records.slice(from, from + TABLE_ROW_CHUNK).forEach((record) => { fragment.appendChild(buildRow(record)); waiting += 1; });
+        const last = from + TABLE_ROW_CHUNK >= records.length;
+        if (!grow || last || attached === 0 || waiting >= attached) {
+            tbody.appendChild(fragment);
+            attached += waiting;
+            waiting = 0;
+            fragment = document.createDocumentFragment();
+        }
+        if (!last) {
             setProgress(Math.min(from + TABLE_ROW_CHUNK, records.length), records.length);
             await tableChunkYield();
         }

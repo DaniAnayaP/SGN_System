@@ -6560,6 +6560,9 @@
     "acctEv2faCodesRenewed": "Códigos de recuperación renovados",
     "acctEv2faReset": "La verificación en dos pasos se restableció desde el servidor",
     "relLoadingRows": "Cargando filas… {done} de {total}",
+    "relMostrando": "Mostrando {shown} de {total} relaciones",
+    "relMostrarMas": "Mostrar más",
+    "relMostrarTodos": "Mostrar todas",
     "colRelProfundidad": "Posición",
     "relDepthShort": "Prof.",
     "relDepthN": "Profundidad {n}",
@@ -19378,6 +19381,14 @@
     "articulos_mostrarTodos": {
       "what": "Dibuja de una vez todos los renglones que faltan. Con muchos códigos puede tardar unos segundos.",
       "example": "quieres revisar la tabla completa: tocas Mostrar todos y se dibujan todos los códigos."
+    },
+    "relacionCodigo_mostrarMas": {
+      "what": "La tabla dibuja las relaciones por partes para abrir rápido. Este botón dibuja la siguiente parte (200 renglones más); también salen solos al bajar por la tabla.",
+      "example": "dice «Mostrando 100 de 3,500 relaciones»: tocas Mostrar más y ves 200 más."
+    },
+    "relacionCodigo_mostrarTodos": {
+      "what": "Dibuja de una vez todos los renglones que faltan. Con miles de relaciones puede tardar varios segundos. Ordenar, filtrar por columna, descargar y seleccionar también las dibujan todas antes.",
+      "example": "quieres revisar la tabla completa: tocas Mostrar todas y se dibujan todas las relaciones."
     },
     "articulos_verFicha": {
       "what": "Abre en otra pestaña la Ficha pública de este código, la misma que se ve al escanear su QR. Solo sale cuando el código ya está completo.",

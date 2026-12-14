@@ -12037,10 +12037,23 @@ function getTimeZoneFormatter(timeZone) {
 }
 
 // Un Date cuyos getters UTC dan la hora de reloj de esa zona (incluye el horario de verano de la zona, si lo tiene).
+// Formatear la fecha con Intl cuesta ~25 µs y cada fila de una tabla grande lo pedía (20,000 códigos = medio segundo del servidor detenido para todos): el resultado depende solo de la fecha y la zona, así que se
+// recuerda (muchas filas comparten la misma hora, p. ej. una carga por plantilla). Es una función pura: el mismo resultado de siempre; el tope evita que la memoria crezca sin límite.
+const wallClockMemo = new Map();
+const WALL_CLOCK_MEMO_MAX = 20000;
 function wallClockInZone(utcDate, timeZone) {
-    const p = {};
-    getTimeZoneFormatter(timeZone).formatToParts(utcDate).forEach((part) => { if (part.type !== 'literal') p[part.type] = Number(part.value); });
-    return new Date(Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second));
+    const key = `${timeZone}|${utcDate.getTime()}`;
+    let ms = wallClockMemo.get(key);
+    if (ms === undefined) {
+        const p = {};
+        getTimeZoneFormatter(timeZone).formatToParts(utcDate).forEach((part) => { if (part.type !== 'literal') p[part.type] = Number(part.value); });
+        ms = Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second);
+        if (Number.isFinite(ms)) {
+            if (wallClockMemo.size >= WALL_CLOCK_MEMO_MAX) wallClockMemo.clear();
+            wallClockMemo.set(key, ms);
+        }
+    }
+    return new Date(ms);
 }
 
 // Zona por nombre de empresa (los llamadores de getSystemColumnsForRecord ya traen el nombre): un solo mapa que se rearma cada 5 s o al

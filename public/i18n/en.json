@@ -6561,6 +6561,9 @@
     "acctEv2faCodesRenewed": "Recovery codes renewed",
     "acctEv2faReset": "Two-step verification was reset from the server",
     "relLoadingRows": "Loading rows… {done} of {total}",
+    "relMostrando": "Showing {shown} of {total} relations",
+    "relMostrarMas": "Show more",
+    "relMostrarTodos": "Show all",
     "colRelProfundidad": "Position",
     "relDepthShort": "Depth",
     "relDepthN": "Depth {n}",
@@ -19378,6 +19381,14 @@
     "articulos_mostrarTodos": {
       "what": "Draws all the remaining rows at once. With many codes it can take a few seconds.",
       "example": "you want to review the whole table: you tap Show all and every code is drawn."
+    },
+    "relacionCodigo_mostrarMas": {
+      "what": "The table draws the relations in parts so it opens fast. This button draws the next part (200 more rows); they also appear on their own as you scroll down the table.",
+      "example": "it says «Showing 100 of 3,500 relations»: you tap Show more and see 200 more."
+    },
+    "relacionCodigo_mostrarTodos": {
+      "what": "Draws all the remaining rows at once. With thousands of relations it can take several seconds. Sorting, filtering by column, downloading and selecting also draw them all first.",
+      "example": "you want to review the whole table: you tap Show all and every relation is drawn."
     },
     "articulos_verFicha": {
       "what": "Opens in another tab the public Sheet of this code, the same one you see when scanning its QR. It only appears once the code is complete.",
