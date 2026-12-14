@@ -163,7 +163,9 @@ const store = {
     set(k, v) { try { localStorage.setItem(`mi.${k}`, v); } catch { /* sin almacenamiento: la app sigue sirviendo, solo no recuerda */ } },
     del(k) { try { localStorage.removeItem(`mi.${k}`); } catch { /* igual */ } },
 };
-let lang = store.get('lang', '') || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
+// Apertura de la app (Daniel, 2026-12-14): el logo grande de un color al abrir; mi-open.js se carga en el <head> y pinta solo. Aquí solo se le avisa el color y el ícono de la persona, cuándo ya hay qué enseñar y cuándo se cierra la sesión. Sin él, la app abre como siempre.
+const op = window.MiOpen || null;
+let lang =store.get('lang', '') || ((navigator.language || 'es').toLowerCase().startsWith('en') ? 'en' : 'es');
 if (!D[lang]) lang = 'es';
 const T = (key, params) => String((D[lang][key] ?? D.es[key] ?? key)).replace(/\{(\w+)\}/g, (_, n) => (params && params[n] !== undefined ? params[n] : `{${n}}`));
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -250,6 +252,7 @@ function endSession(message, opts) {
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
     store.del('session');
+    if (op) op.forget(); // la apertura ya no recuerda ni el color ni el ícono de esta persona en este teléfono
     S.notice = message || '';
     render();
     if (vf) vf.loadStatus().then(() => { if (!S.token) render(); }); // ¿«Olvidé mi PIN» con código está disponible?
@@ -348,6 +351,7 @@ function applyLook() {
     el.style.setProperty('--mi-ink', inkOn(accent));
     // los 6 colores de siempre se ven como antes; un color a gusto, como letra, se ajusta para leerse sobre la tarjeta
     if (Object.values(ACCENTS).includes(accent)) el.style.removeProperty('--mi-primary-text'); else el.style.setProperty('--mi-primary-text', readableOn(accent, dark ? '#1C2026' : '#FFFFFF'));
+    if (op && p) op.remember(accent, S.me && S.me.icon ? S.me.icon.token : ''); // lo que la apertura pintará la próxima vez, aun antes de cargar la cuenta (solo color y código del ícono)
     const name = p ? p.appName : T('appDefault');
     document.title = name;
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.setAttribute('content', accent);
@@ -1265,7 +1269,9 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && S.
 async function boot() {
     S.loading = false;
     try { window.sessionStorage.removeItem('ec.fromMi'); } catch { /* sin almacenamiento de sesión: nada que quitar */ } // ya volvió a Mi cartera: la marca de «vengo de aquí» se quita
-    if (S.token) await loadMe(true); else { render(); if (vf) vf.loadStatus().then(() => { if (!S.token) render(); }); }
+    try {
+        if (S.token) await loadMe(true); else { render(); if (vf) vf.loadStatus().then(() => { if (!S.token) render(); }); }
+    } finally { if (op) op.ready(); } // la apertura (logo grande) se quita en cuanto la app ya tiene algo que enseñar: la pantalla de entrar, el PIN o su Inicio
 }
 render();
 boot();

@@ -1,0 +1,10 @@
+/* «Mi cartera» · apertura de la app: logo grande sobre un solo color a pantalla completa (mi-open.js). Vive fuera de #root, no toma el foco ni tapa los toques. */
+.mi-open { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483000; display: grid; place-items: center; background: var(--mi-open-bg, #1F6F78); color: var(--mi-open-ink, #fff); opacity: 1; transition: opacity .24s ease; pointer-events: none; }
+.mi-open.out { opacity: 0; }
+.mi-open-mark { width: min(58vw, 220px); height: auto; aspect-ratio: 550 / 520; animation: mi-open-in .38s ease-out both; }
+.mi-open-icon { width: min(48vw, 176px); height: auto; aspect-ratio: 1 / 1; border-radius: 22.5%; object-fit: cover; box-shadow: 0 10px 34px rgba(0, 0, 0, .28); animation: mi-open-in .3s ease-out both; }
+@keyframes mi-open-in { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+    .mi-open { transition: none; }
+    .mi-open-mark, .mi-open-icon { animation: none; }
+}
