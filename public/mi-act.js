@@ -35,7 +35,7 @@ const PAGE = 30; const DOWNLOAD_PAGES = 50; // hasta 5,000 tarjetas por descarga
 
 const TXT = {
     es: {
-        navAct: 'Actividad', act_cat: 'Categoría', act_opts: 'Opciones', act_attn: 'Por atender', act_past: 'Anteriores', act_more: 'Mostrar más', act_loading_more: 'Cargando…', act_retry: 'Reintentar',
+        act_cat: 'Categoría', act_opts: 'Opciones', act_attn: 'Por atender', act_past: 'Anteriores', act_more: 'Mostrar más', act_loading_more: 'Cargando…', act_retry: 'Reintentar',
         act_err: 'No se pudo cargar tu actividad. Revisa tu conexión.', act_err_more: 'No se pudieron cargar más. Inténtalo otra vez.',
         act_empty: 'Todavía no hay actividad. Cuando uses la app, aquí verás lo que haces y lo que te pasa, por fecha.', act_empty_filter: 'No hay actividad con estos filtros.', act_empty_attn: 'Todo al día: no tienes nada por atender.', act_clear_filters: 'Quitar los filtros',
         act_sheet_cat: 'Categoría', act_all: 'Todo', act_clear: 'Limpiar', act_close: 'Cerrar', act_see: 'Ver {n} resultados', act_see1: 'Ver 1 resultado', act_see0: 'Ver resultados',
@@ -85,7 +85,7 @@ const TXT = {
         act_f_ally: 'Aliado', act_f_cuota: 'Cada pago', act_f_terms: 'Pagos', act_f_offer: 'Oferta', act_f_issuer: 'La ofrece', act_f_goal: 'Meta', act_f_saved: 'Ahorrado', act_f_space: 'Espacio', act_f_business: 'Negocio', act_f_service: 'Servicio', act_f_when: 'Cuándo',
     },
     en: {
-        navAct: 'Activity', act_cat: 'Category', act_opts: 'Options', act_attn: 'To do', act_past: 'Earlier', act_more: 'Show more', act_loading_more: 'Loading…', act_retry: 'Try again',
+        act_cat: 'Category', act_opts: 'Options', act_attn: 'To do', act_past: 'Earlier', act_more: 'Show more', act_loading_more: 'Loading…', act_retry: 'Try again',
         act_err: 'Could not load your activity. Check your connection.', act_err_more: 'Could not load more. Try again.',
         act_empty: 'No activity yet. When you use the app, you will see what you do and what happens to you here, by date.', act_empty_filter: 'No activity with these filters.', act_empty_attn: 'All caught up: nothing needs your attention.', act_clear_filters: 'Clear filters',
         act_sheet_cat: 'Category', act_all: 'All', act_clear: 'Clear', act_close: 'Close', act_see: 'See {n} results', act_see1: 'See 1 result', act_see0: 'See results',
@@ -143,7 +143,8 @@ window.MiActivity = function MiActivity(H) {
     let A = fresh();
     const visible = () => !!(S.token && S.me && !S.me.mustChange);
     const shown = () => !!document.querySelector('.mi-act'); // mi vista está en pantalla (así un dato que llega tarde no repinta otra pantalla)
-    const badge = () => (visible() ? A.badge : 0);
+    // El número de «Por atender» de la barra de abajo. Cada vez que la barra se pinta se vuelve a preguntar (como mucho cada 20 segundos), así un cambio en Cuenta › Notificaciones se nota sin recargar
+    const badge = () => { if (!visible()) return 0; refreshBadge(false); return A.badge; };
     const tr = (key, fallback) => { const v = T(key); return v === key ? fallback : v; };
     function reset() { A = fresh(); }
 
@@ -182,8 +183,11 @@ window.MiActivity = function MiActivity(H) {
         for (const [k, v] of Object.entries(data || {})) b.dataset[k] = String(v);
         rootEl.appendChild(b); b.click(); b.remove();
     }
+    // Un aviso (categoría «Avisos») lleva a la campana, que es donde se marcan como leídos; lo demás, al servicio de la tarjeta
+    const svcOf = (ev) => (ev.cat === 'note' ? 'note' : (ev.target && ev.target.service) || '');
     function go(target) {
         if (!target || !canGo(target.service)) return;
+        A.stale = true; A.screen = 'list'; A.sel = null; // al volver de otro servicio la lista se pide de nuevo (lo que hizo allá cambia estados y avisos)
         const id = target.id;
         switch (target.service) {
             case 'fin': press('fin-open'); break;
@@ -438,7 +442,7 @@ window.MiActivity = function MiActivity(H) {
         const dt = when && showDate
             ? `<div class="mi-act-dt" aria-hidden="true"><span>${esc(monthShort(ev.at))}</span><b>${esc(when.getDate())}</b>${when.getFullYear() !== thisYear ? `<small>${esc(when.getFullYear())}</small>` : ''}</div>`
             : '<div class="mi-act-dt blank" aria-hidden="true"></div>';
-        const go2 = d.btn && canGo(ev.target && ev.target.service) ? `<button type="button" class="mi-act-go" data-act="act-go" data-key="${esc(ev.key)}">${esc(d.btn)}</button>` : '';
+        const go2 = d.btn && canGo(svcOf(ev)) ? `<button type="button" class="mi-act-go" data-act="act-go" data-key="${esc(ev.key)}">${esc(d.btn)}</button>` : '';
         return `<div class="mi-act-ev">${dt}<div class="mi-act-card${ev.attn ? ' attn' : ''}"><button type="button" class="mi-act-main" data-act="act-open" data-key="${esc(ev.key)}">${tile(ev.cat)}<span class="mi-act-txt"><small>${esc(catText(ev.cat))} · ${esc(timeText(ev.at))}<span class="mi-sr"> · ${esc(fullDate(ev.at))}</span></small><strong>${esc(d.title)}</strong>${d.detail || d.chip ? `<span class="mi-act-det">${esc(d.detail)}${d.detail && d.chip ? ' · ' : ''}${chipHtml(d.chip)}</span>` : ''}</span></button>${go2}</div></div>`;
     }
     function cards(list) {
@@ -462,6 +466,7 @@ window.MiActivity = function MiActivity(H) {
         return html;
     }
     function listView() {
+        if (A.stale && !A.busy) { A.stale = false; setTimeout(load, 0); }
         if (A.data === null && !A.busy && !A.error) { A.busy = true; setTimeout(load, 0); } // por si la pantalla se pinta antes de que alguien llame a enter()
         const catOn = A.cats.length > 0; const optOn = A.onlyAttn || A.period !== 'all';
         const chips = `<div class="mi-act-chips"><button type="button" class="mi-act-chip${catOn ? ' on' : ''}" data-act="act-cat-open" aria-haspopup="dialog">${esc(T('act_cat'))}${catOn ? ` · ${esc(A.cats.length)}` : ''}<i>${ICON.down}</i></button><button type="button" class="mi-act-chip${optOn ? ' on' : ''}" data-act="act-opts-open" aria-haspopup="dialog">${esc(T('act_opts'))}<i>${ICON.down}</i></button></div>`;
@@ -470,7 +475,7 @@ window.MiActivity = function MiActivity(H) {
     function detailView() {
         const ev = A.sel; const d = describe(ev);
         const tl = timeline(ev); const rows = facts(ev);
-        const goBtn = ev.target && canGo(ev.target.service) ? `<button type="button" class="mi-btn block" data-act="act-go" data-key="${esc(ev.key)}">${esc(T(`act_go_${ev.target.service}`))}</button>` : '';
+        const goBtn = canGo(svcOf(ev)) ? `<button type="button" class="mi-btn block" data-act="act-go" data-key="${esc(ev.key)}">${esc(T(`act_go_${svcOf(ev)}`))}</button>` : '';
         const tlHtml = tl ? `<ol class="mi-act-tl">${tl.map((s) => `<li class="mi-act-step ${esc(s.state)}"><i aria-hidden="true">${s.state === 'done' ? ICON.check : ''}</i><div><b>${esc(s.label)}</b><small>${esc(s.state === 'pending' ? T('act_pending') : (s.at ? `${fullDate(s.at)} · ${timeText(s.at)}` : ''))}</small></div></li>`).join('')}</ol>` : '';
         const factsHtml = rows.length ? `<section class="mi-card mi-act-facts"><h2>${esc(T('act_facts'))}</h2><dl>${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl></section>` : '';
         return `<main class="mi-main mi-act mi-act-detail"><div class="mi-act-back"><button type="button" class="mi-act-backbtn" data-act="act-back" aria-label="${esc(T('act_back'))}">${ICON.back}</button><h1>${esc(T('act_detail'))}</h1></div>
@@ -521,7 +526,7 @@ window.MiActivity = function MiActivity(H) {
             case 'act-reload': A.data = null; A.error = ''; H.render(); load(); break;
             case 'act-open': { const ev = findEv(el.dataset.key); if (ev) { A.scrollY = window.scrollY; A.sel = ev; A.screen = 'detail'; H.render(); window.scrollTo(0, 0); } break; }
             case 'act-back': { A.screen = 'list'; A.sel = null; H.render(); window.scrollTo(0, A.scrollY || 0); break; }
-            case 'act-go': { const ev = findEv(el.dataset.key) || A.sel; if (ev) go(ev.target); break; }
+            case 'act-go': { const ev = findEv(el.dataset.key) || A.sel; if (ev) go(ev.cat === 'note' ? { service: 'note' } : ev.target); break; }
             case 'act-download': { // lo que se descarga es lo que la persona dejó marcado en la hoja (también se aplica a la lista de atrás)
                 if (A.draft && (A.draft.only !== A.onlyAttn || A.draft.period !== A.period)) { A.onlyAttn = A.draft.only; A.period = A.draft.period; A.sum = null; A.data = null; load(); }
                 download(); break;
@@ -532,6 +537,6 @@ window.MiActivity = function MiActivity(H) {
     const submit = () => {};
     const input = () => false;
     const change = () => false;
-    return { visible, view, enter, badge, click, submit, input, change, afterMe, reset, icon: ICON.note, iconTab: svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>') };
+    return { visible, view, enter, badge, click, submit, input, change, afterMe, reset };
 };
 })();

@@ -13,6 +13,7 @@
 // «POR ATENDER» = (1) avisos de la campana sin leer; (2) gastos con factura que siguen por pedir o pedidos y cuyo plazo se cierra en 7 días o menos, o con problema; (3) préstamos con atraso;
 //   (4) ofertas donde la invitaron a conversar. Lo demás (un adelanto en revisión, un préstamo en trámite) es solo información: no hay nada que ella deba hacer.
 // Respeta la misma regla de visibilidad que la campana: Espacios y Aprender solo salen si esos servicios están visibles para la persona.
+// Respeta Cuenta › Notificaciones (ec_persons.notice_prefs): una categoría apagada (Espacios, Citas, Aprender) no sale como aviso ni cuenta; «Facturas» apagada quita el «por atender» de los gastos con factura (siguen en el historial).
 // ---------------------------------------------------------------------------
 const LIMIT_DEFAULT = 30;
 const LIMIT_MAX = 100;
@@ -25,12 +26,14 @@ const safeKind = (v) => (/^[a-z_]{1,30}$/.test(String(v)) ? String(v) : 'unknown
 module.exports = function registerEndActivityRoutes(app, deps) {
     const { endActivity: store, endInvoices, noticesRoutes, spaceRoutes, learnRoutes, ecApi, withPerson, secure, pageLimiter } = deps;
     const CATS = store.CATS;
+    // Cuenta › Notificaciones: categorías de avisos que la persona dejó activas (space, appt, learn, invoice). Los avisos de la campana ya llegan filtrados por collect(); «Facturas» apaga lo «por atender» de los gastos (siguen en el historial)
+    const wants = (person, category) => (noticesRoutes && typeof noticesRoutes.wants === 'function' ? noticesRoutes.wants(person, category) : true);
     const isoSec = (s) => (s ? `${String(s).slice(0, 19)}Z` : '');
 
     // Lo que dicen los servicios que tienen sus propios interruptores y la fecha de «hoy» de la persona (para el plazo de las facturas)
     function ctxFor(person) {
         const today = endInvoices ? endInvoices.todayOf(person.id) : new Date().toISOString().slice(0, 10);
-        return { personId: person.id, today, soon: store.addDays(today, store.SOON_DAYS), spacesVisible: !!(spaceRoutes && spaceRoutes.info(person).visible), learnVisible: !!(learnRoutes && learnRoutes.meSummary(person).visible) };
+        return { personId: person.id, today, soon: store.addDays(today, store.SOON_DAYS), spacesVisible: !!(spaceRoutes && spaceRoutes.info(person).visible), learnVisible: !!(learnRoutes && learnRoutes.meSummary(person).visible), invoiceAttn: wants(person, 'invoice') };
     }
     const one = (v) => (v === undefined ? undefined : Array.isArray(v) ? v.join(',') : (typeof v === 'string' ? v : null));
     const monthStart = (monthsBack) => { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - monthsBack, 1)).toISOString().replace(/\.\d{3}Z$/, 'Z'); };

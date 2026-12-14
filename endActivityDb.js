@@ -79,12 +79,13 @@ module.exports = function createEndActivityDb(db) {
         // Facturas: la tarjeta cambia de hora cuando la persona la toca (updated_at). «Por atender»: sigue por pedir/pedida y el plazo se cierra en ≤7 días (los «sin límite» no cuentan), o tiene un problema.
         { id: 'inv_exp', cat: 'inv', fmt: 'A', from: 'ec_inv_expenses', base: 'person_id = ?', baseArgs: (p) => [p], ts: 'COALESCE(updated_at, created_at)', key: "('inv:' || id)",
             select: 'id, amount_cents, category, status, purchased_on, deadline_on, requested_at, invoiced_at, created_at, updated_at, problem',
-            attn: (ctx) => ({ sql: `(status IN ('to_request', 'requested') AND deadline_on <> '${NO_LIMIT}' AND deadline_on >= ? AND deadline_on <= ?) OR status = 'problem'`, args: [ctx.today, ctx.soon] }),
+            // Cuenta › Notificaciones › «Facturas» apagada (ctx.invoiceAttn === false): la factura sigue en el historial pero ya no «pide atención» ni cuenta en el número
+            attn: (ctx) => (ctx.invoiceAttn === false ? { sql: '0', args: [] } : { sql: `(status IN ('to_request', 'requested') AND deadline_on <> '${NO_LIMIT}' AND deadline_on >= ? AND deadline_on <= ?) OR status = 'problem'`, args: [ctx.today, ctx.soon] }),
             map: (r, ctx) => {
                 const open = r.status === 'to_request' || r.status === 'requested';
                 const noLimit = r.deadline_on === NO_LIMIT || !r.deadline_on;
                 const daysLeft = open && !noLimit ? Math.round(dayNum(r.deadline_on) - dayNum(ctx.today)) : null;
-                const attn = (open && !noLimit && r.deadline_on >= ctx.today && r.deadline_on <= ctx.soon) || r.status === 'problem';
+                const attn = ctx.invoiceAttn !== false && ((open && !noLimit && r.deadline_on >= ctx.today && r.deadline_on <= ctx.soon) || r.status === 'problem');
                 return {
                     kind: 'inv_expense', amountCents: r.amount_cents, status: r.status, attn, target: { service: 'inv' }, refId: r.id,
                     params: { category: r.category, purchasedOn: r.purchased_on, deadline: noLimit ? '' : r.deadline_on, daysLeft, problems: r.problem ? String(r.problem).split(',').slice(0, 5) : [] },
