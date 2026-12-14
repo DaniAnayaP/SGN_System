@@ -6,7 +6,8 @@
 //
 // Lo comparten las 7 pantallas de formulario de la App 1 (Carga de combustible, Categorías de artículo —y sus 8 páginas—, Cotizaciones, Nuestras unidades,
 // Nuestros artículos, Tipos de unidad y Traslados). Cada pantalla solo llama, al final de su render():
-//     window.AppRowHistory.sync({ tableKey, recordId, t, titleEl });
+//     window.AppRowHistory.sync({ tableKey, recordId, t, titleEl, fields: FIELDS });
+// (fields es opcional: con él, un valor de lista guardado como código —«premium»— se muestra con el texto de la pantalla —«Premium»—)
 // con recordId = null en la lista y en un registro nuevo que todavía no se guarda (no hay historial que ver): ahí el botón no sale.
 // Va en public/ y en FILES de mobile-app/sync-web-assets.js (el build del APK lo copia a mobile-app/www); los estilos están al final de AppInicio.css (.app-row-history-*).
 // Las etiquetas de los campos salen del diccionario que ya trae cada pantalla (la clave que guarda el servidor, p. ej. «main.colCotRuta»): nunca se muestra una clave cruda.
@@ -57,6 +58,22 @@
         return typeof value === 'string' && value !== fieldKey ? value : tx(t, 'home.rowHistoryField');
     }
 
+    // un valor de lista que el servidor guardó como código («premium», «active») se muestra con el mismo texto que la pantalla (Premium, Activo); si no se reconoce, queda tal cual
+    function valueText(t, fields, fieldKey, value) {
+        if (!value) return '';
+        const field = Array.isArray(fields) ? fields.find((f) => f && f.labelKey === fieldKey) : null;
+        if (field && Array.isArray(field.optionGroups)) {
+            for (const group of field.optionGroups) {
+                for (const option of (group && group.options) || []) {
+                    if (String(option.value) !== String(value)) continue;
+                    const text = option.labelKey ? t(option.labelKey) : option.label;
+                    if (typeof text === 'string' && text && text !== option.labelKey) return text;
+                }
+            }
+        }
+        return value;
+    }
+
     // ---- hora: se guarda en UTC y se muestra en la zona de quien mira, con la hora base debajo (misma regla que formatLocalStamp / formatUtcStamp de la Web) ----
     function parseUtc(value) {
         const s = String(value ?? '').trim();
@@ -99,7 +116,7 @@
         if (opener && document.contains(opener)) { try { opener.focus(); } catch { /* sin foco */ } }
         opener = null;
     }
-    function buildItem(t, change) {
+    function buildItem(t, fields, change) {
         const li = el('li', 'app-row-history-item');
         const top = el('div', 'app-row-history-when');
         top.appendChild(el('span', 'app-row-history-who', change.changed_by || tx(t, 'home.rowHistoryUnknownUser')));
@@ -124,9 +141,9 @@
             const hasValues = !!(change.old_value || change.new_value);
             what.appendChild(el('span', 'app-row-history-field', hasValues ? `${label}: ` : label));
             if (hasValues) {
-                what.appendChild(el('span', change.old_value ? 'app-row-history-old' : 'app-row-history-none', change.old_value || '—')); // sin valor anterior: guion normal, sin tachar
+                what.appendChild(el('span', change.old_value ? 'app-row-history-old' : 'app-row-history-none', valueText(t, fields, change.field_key, change.old_value) || '—')); // sin valor anterior: guion normal, sin tachar
                 what.appendChild(el('span', 'app-row-history-arrow', ' → '));
-                what.appendChild(change.new_value ? el('b', 'app-row-history-new', change.new_value) : el('span', 'app-row-history-none', '—'));
+                what.appendChild(change.new_value ? el('b', 'app-row-history-new', valueText(t, fields, change.field_key, change.new_value)) : el('span', 'app-row-history-none', '—'));
             }
         }
         li.appendChild(what);
@@ -137,7 +154,7 @@
         if (by.length) li.appendChild(el('small', 'app-row-history-approval', by.join(' · ')));
         return li;
     }
-    function openSheet(tableKey, recordId, t, openerEl) {
+    function openSheet(tableKey, recordId, t, fields, openerEl) {
         closeSheet();
         const token = openToken;
         opener = openerEl || null;
@@ -214,7 +231,7 @@
             if (!changes.length) { showMessage('home.rowHistoryEmpty', false); return; }
             body.textContent = '';
             const list = el('ul', 'app-row-history-list');
-            changes.forEach((change) => list.appendChild(buildItem(t, change)));
+            changes.forEach((change) => list.appendChild(buildItem(t, fields, change)));
             body.appendChild(list);
         }
         load();
@@ -228,7 +245,7 @@
         old.remove();
     }
     function sync(config) {
-        const { tableKey, recordId, t, titleEl } = config || {};
+        const { tableKey, recordId, t, titleEl, fields } = config || {};
         const id = Number(recordId);
         const valid = TABLE_KEY_RE.test(String(tableKey || '')) && Number.isInteger(id) && id > 0;
         if (!valid || !titleEl || !titleEl.parentElement) { removeButton(); closeSheetIfOrphaned(); return; }
@@ -246,7 +263,7 @@
         btn.setAttribute('aria-label', label);
         btn.title = label;
         // el botón siempre abre el historial del registro que está abierto ahora (la pantalla vuelve a llamar sync() en cada render)
-        btn.onclick = () => openSheet(tableKey, id, t, btn);
+        btn.onclick = () => openSheet(tableKey, id, t, fields, btn);
         header.classList.add('has-row-history');
     }
     // si la pantalla vuelve a la lista (o el registro se borra) con la hoja abierta, la hoja ya no tiene de qué hablar

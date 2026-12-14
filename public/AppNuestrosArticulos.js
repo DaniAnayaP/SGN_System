@@ -389,7 +389,7 @@ function render() {
     else if (view === 'template') window.AppSkuTemplate.render({ bodyEl, titleEl, t, showToast, onLoaded: loadRecords });
     else renderFormView();
     // Historial de cambios de este registro (reloj del encabezado): solo con un registro ya guardado; en la lista y en un borrador sin id no sale (AppRowHistory.js).
-    if (window.AppRowHistory) window.AppRowHistory.sync({ tableKey: 'nuestros-articulos', recordId: view === 'record' ? (currentRecord() || {}).id : null, t, titleEl });
+    if (window.AppRowHistory) window.AppRowHistory.sync({ tableKey: 'nuestros-articulos', recordId: view === 'record' ? (currentRecord() || {}).id : null, t, titleEl, fields: FIELDS });
 }
 
 function renderListView() {
