@@ -22,7 +22,7 @@ const t = (key, params) => {
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => (localStorage.getItem('lang') === 'en' ? 'en-US' : 'es-MX');
-const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, loaded: false };
+const state = { enabled: false, can: {}, limits: {}, total: {}, months: [], crypto: null, mail: null, loaded: false };
 
 // ---- ventanas ----------------------------------------------------------------------------------------------------------------------------------------
 function makeModal(html) {
@@ -72,7 +72,7 @@ const noLeafTitle = () => t('admin.invNoLeaf');
 async function load() {
     try {
         const out = await call('GET', API);
-        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.loaded = true;
+        state.enabled = !!out.enabled; state.can = out.can || {}; state.limits = out.limits || {}; state.total = out.total || {}; state.months = out.months || []; state.crypto = out.crypto || null; state.mail = out.mail || null; state.loaded = true;
         showError('');
     } catch (err) {
         showError(explain(err));
@@ -246,18 +246,96 @@ function renderCrypto() {
     extra.textContent = lines.join(' ');
     extra.hidden = false;
 }
+// ---- el correo de Facturas (pieza 3, al FINAL de la pantalla): si el servidor ya tiene proveedor de correo, los dos interruptores (apagados por omisión) y los topes. Solo se ven NOMBRES de variables, jamás sus valores; el buzón de recepción no existe todavía ----
+const MAIL_VAR_HELP = { SMTP_HOST: 'admin.invMailVar_SMTP_HOST', MAIL_FROM: 'admin.invMailVar_MAIL_FROM', SMTP_USER: 'admin.invMailVar_SMTP_USER', SMTP_PASS: 'admin.invMailVar_SMTP_PASS', MAIL_SUPPORT_EMAIL: 'admin.invMailVar_MAIL_SUPPORT_EMAIL', MAIL_TEXTS_REVIEWED: 'admin.invMailVar_MAIL_TEXTS_REVIEWED' };
+function renderMail() {
+    const m = state.mail;
+    const set = (id, text, hide) => { const el = $(id); if (!el) return; el.textContent = text || ''; el.hidden = hide !== undefined ? hide : !text; };
+    if (!m) { set('iv-mail-state', ''); set('iv-mail-why', ''); set('iv-mail-counts', ''); set('iv-mail-inbound', ''); return; }
+    const badge = $('iv-mail-state');
+    badge.textContent = t(m.available ? 'admin.invMailAvailable' : `admin.invMailReason_${m.reason || 'PROVIDER'}`);
+    badge.classList.toggle('on', !!m.available);
+    // lo que falta, explicado variable por variable (solo nombres)
+    if (m.missing && m.missing.length) set('iv-mail-why', `${t('admin.invMailMissing', { vars: m.missing.join(', ') })} ${m.missing.map((v) => (MAIL_VAR_HELP[v] ? `${v}: ${t(MAIL_VAR_HELP[v])}` : v)).join(' ')}`);
+    else set('iv-mail-why', '');
+    const c = m.counts || {};
+    set('iv-mail-counts', t('admin.invMailCounts', { queued: c.queued || 0, sentToday: c.sentToday || 0, failedToday: c.failedToday || 0, sentMonth: c.sentMonth || 0, active: c.active || 0, consents: c.consents || 0 }));
+    set('iv-mail-inbound', t('admin.invMailInbound', { pattern: (m.inbound && m.inbound.pattern) || '' }));
+    for (const which of ['global', 'service']) {
+        const on = which === 'global' ? m.globalOn : m.serviceOn;
+        const label = which === 'global' ? 'Global' : 'Service';
+        const badgeEl = $(`iv-mail-${which}-state`); badgeEl.textContent = t(on ? 'admin.invOpen' : 'admin.invClosed'); badgeEl.classList.toggle('on', !!on);
+        const btn = $(`iv-mail-${which}-btn`);
+        btn.textContent = t(on ? `admin.invMail${label}Close` : `admin.invMail${label}Open`);
+        const allowed = !!(state.can && state.can[`mail${label}`]);
+        // abrir exige que el servidor ya esté listo (proveedor, soporte y textos); cerrar siempre se puede
+        btn.disabled = !allowed || (!on && !m.ready);
+        btn.title = !allowed ? noLeafTitle() : (!on && !m.ready ? t('admin.invMailNotReadyTip') : '');
+        $(`iv-mail-${which}-locked`).hidden = allowed;
+    }
+    const cp = (m.caps || {});
+    $('iv-mail-caps-state').textContent = t('admin.invMailCapsNow', { person: cp.perPerson == null ? '—' : cp.perPerson, all: cp.global == null ? '—' : cp.global });
+    const capsBtn = $('iv-mail-caps-btn');
+    capsBtn.disabled = !(state.can && state.can.mailCaps);
+    capsBtn.title = capsBtn.disabled ? noLeafTitle() : '';
+    $('iv-mail-caps-locked').hidden = !capsBtn.disabled;
+}
+async function toggleMailSwitch(which) {
+    const m = state.mail; if (!m) return;
+    const opening = !(which === 'global' ? m.globalOn : m.serviceOn);
+    const label = which === 'global' ? 'Global' : 'Service';
+    const ok = await confirmBox(t(opening ? `admin.invMail${label}ConfirmOpenTitle` : `admin.invMail${label}ConfirmCloseTitle`), t(opening ? `admin.invMail${label}ConfirmOpenText` : `admin.invMail${label}ConfirmCloseText`), t(opening ? `admin.invMail${label}Open` : `admin.invMail${label}Close`));
+    if (!ok) return;
+    try {
+        const out = await call('PUT', `${API}/mail/${which}`, { enabled: opening });
+        state.mail = out.mail || state.mail;
+        showError('');
+        renderMail();
+        Dashboard.showToast(t(opening ? 'admin.invMailOpened' : 'admin.invMailClosedToast'), 'success');
+    } catch (err) { showError(explain(err)); await load(); renderMail(); }
+}
+function mailCapsForm() {
+    const cp = state.mail.caps || {};
+    const modal = makeModal(`<h3>${esc(t('admin.invMailCapsFormTitle'))}</h3>
+        <label for="iv-mc-person">${esc(t('admin.invMailF_person', { max: cp.perPersonCeil }))}</label>
+        <input type="text" id="iv-mc-person" inputmode="numeric" autocomplete="off" maxlength="3" value="${esc(cp.perPerson)}">
+        <label for="iv-mc-all">${esc(t('admin.invMailF_all', { max: cp.globalCeil }))}</label>
+        <input type="text" id="iv-mc-all" inputmode="numeric" autocomplete="off" maxlength="5" value="${esc(cp.global)}">
+        <div id="iv-mc-error" class="admin-error" role="alert" hidden></div>
+        <div class="admin-form-actions"><button type="button" class="btn btn-secondary" id="iv-mc-cancel">${esc(t('admin.invCancel'))}</button><button type="button" class="btn" id="iv-mc-save">${esc(t('admin.invSave'))}</button></div>`);
+    modal.$('#iv-mc-cancel').addEventListener('click', modal.close);
+    modal.$('#iv-mc-person').focus();
+    modal.$('#iv-mc-save').addEventListener('click', async () => {
+        const errorEl = modal.$('#iv-mc-error');
+        const person = modal.$('#iv-mc-person').value.trim(); const all = modal.$('#iv-mc-all').value.trim();
+        const inRange = (text, max) => /^\d{1,5}$/.test(text) && Number(text) >= 1 && Number(text) <= max;
+        if (!inRange(person, cp.perPersonCeil) || !inRange(all, cp.globalCeil)) { errorEl.textContent = t('admin.invErr_MAIL_CAPS'); errorEl.hidden = false; return; }
+        modal.$('#iv-mc-save').disabled = true; errorEl.hidden = true;
+        try {
+            const out = await call('PUT', `${API}/mail/caps`, { perPerson: Number(person), global: Number(all) });
+            modal.close();
+            state.mail = out.mail || state.mail;
+            renderMail();
+            Dashboard.showToast(t('admin.invMailCapsSaved'), 'success');
+        } catch (err) { errorEl.textContent = explain(err); errorEl.hidden = false; modal.$('#iv-mc-save').disabled = false; }
+    });
+}
 function renderAll() {
     renderSwitch();
     renderLimits();
     renderTable();
     applyFilters();
     renderCrypto();
+    renderMail();
 }
 Dashboard.registerSaasTableHistory(TABLE_KEY, 'main.changeHistoryTitle', Dashboard.saasTableChangesLoader(TABLE_KEY));
 
 function wire() {
     $('iv-switch-btn').addEventListener('click', toggleSwitch);
     $('iv-limits-btn').addEventListener('click', limitsForm);
+    $('iv-mail-global-btn').addEventListener('click', () => toggleMailSwitch('global'));
+    $('iv-mail-service-btn').addEventListener('click', () => toggleMailSwitch('service'));
+    $('iv-mail-caps-btn').addEventListener('click', mailCapsForm);
     $('filter-bar')?.addEventListener('data-table:filter-apply', applyFilters);
     $('filter-bar')?.addEventListener('data-table:filter-clear', applyFilters);
     document.addEventListener('dashboard:language-changed', () => { renderAll(); });

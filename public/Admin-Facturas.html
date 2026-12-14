@@ -428,6 +428,43 @@
                     <p class="admin-hint" id="iv-crypto-extra" hidden></p>
                 </div>
             </div>
+            <div class="lg-fin" id="iv-mail" data-help-key="inv_mail">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invMailTitle">Invoice requests by email</strong>
+                    <span class="lg-fin-state" id="iv-mail-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invMailText">Lets people ask a merchant for their invoice by email, on their behalf and only if they authorize it for that tax profile. It starts closed: nothing is sent until an email provider is set on the server and both switches below are opened.</p>
+                    <p class="admin-hint" id="iv-mail-why" hidden></p>
+                    <p class="admin-hint" id="iv-mail-counts" hidden></p>
+                    <p class="admin-hint" id="iv-mail-inbound" hidden></p>
+                </div>
+            </div>
+            <div class="lg-fin" id="iv-mail-global" data-help-key="inv_mail_global">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invMailGlobalTitle">Email of My wallet</strong>
+                    <span class="lg-fin-state" id="iv-mail-global-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invMailGlobalText">The general switch for any email the app sends for people. Closed (the way it starts), no service sends email.</p>
+                    <p class="admin-hint" id="iv-mail-global-locked" data-i18n="admin.invMailGlobalLocked" hidden>You do not have the “Open or close the email of My wallet” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-mail-global-btn" data-help-key="inv_mail_global_btn" disabled></button>
+            </div>
+            <div class="lg-fin" id="iv-mail-service" data-help-key="inv_mail_service">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invMailServiceTitle">Email of Invoices</strong>
+                    <span class="lg-fin-state" id="iv-mail-service-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invMailServiceText">The switch of the “Ask by email” button inside Invoices. It also starts closed. Both switches must be open for an email to go out.</p>
+                    <p class="admin-hint" id="iv-mail-service-locked" data-i18n="admin.invMailServiceLocked" hidden>You do not have the “Open or close the email of Invoices” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-mail-service-btn" data-help-key="inv_mail_service_btn" disabled></button>
+            </div>
+            <div class="lg-fin" id="iv-mail-caps" data-help-key="inv_mail_caps">
+                <div class="lg-fin-text">
+                    <strong data-i18n="admin.invMailCapsTitle">Email limits</strong>
+                    <span class="lg-fin-state" id="iv-mail-caps-state" role="status"></span>
+                    <p class="admin-hint" data-i18n="admin.invMailCapsText">How many new requests each person can send per day and how many emails the whole system can send per day (requests and reminders). They protect merchants and SGN from abuse.</p>
+                    <p class="admin-hint" id="iv-mail-caps-locked" data-i18n="admin.invMailCapsLocked" hidden>You do not have the “Change the email limits” button in your access tree.</p>
+                </div>
+                <button type="button" class="btn btn-secondary" id="iv-mail-caps-btn" data-help-key="inv_mail_caps_btn" data-i18n="admin.invMailCapsBtn" disabled>Change the email limits</button>
+            </div>
         </section>
     </main>
 
