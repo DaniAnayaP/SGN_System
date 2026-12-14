@@ -10244,6 +10244,12 @@ db.exec(`
 `);
 // QR de fallas (2026-11-17): de dónde viene la falla — 'user' (se capturó en la pantalla), 'qr' (la reportó quien escaneó el QR del activo, sin sesión) o 'app'.
 if (!db.prepare('PRAGMA table_info(maintenance_faults)').all().some((c) => c.name === 'source')) db.exec("ALTER TABLE maintenance_faults ADD COLUMN source TEXT NOT NULL DEFAULT 'user'");
+// App 1 (2026-12-13): client_ref = la clave que el celular le pone a cada falla al armarla (si reenvía la misma —se cortó la señal justo al responder— el servidor reconoce la que ya existe y no la duplica);
+// received_at = cuándo la recibió el servidor cuando la falla se reportó sin señal (created_at queda con la hora en que la persona la reportó). Lo reportado desde la Web o el QR no llevan ninguna de las dos.
+for (const [col, ddl] of [['client_ref', 'TEXT'], ['received_at', 'TEXT']]) {
+    if (!db.prepare('PRAGMA table_info(maintenance_faults)').all().some((c) => c.name === col)) db.exec(`ALTER TABLE maintenance_faults ADD COLUMN ${col} ${ddl}`);
+}
+db.exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_maint_faults_ref ON maintenance_faults(client_id, reported_by_user_id, client_ref) WHERE client_ref IS NOT NULL');
 const MAINTENANCE_PROGRAM_PATCHABLE_FIELDS = {
     task: { column: 'task', fieldKey: 'main.colMpTarea' },
     everyValue: { column: 'every_value', fieldKey: 'main.colMpCada' },
@@ -10333,20 +10339,37 @@ function listMaintenanceFaultsAnyScope(clientId) {
 function getMaintenanceFaultById(id, clientId, forTestAccount = false) {
     return db.prepare('SELECT * FROM maintenance_faults WHERE id = ? AND client_id = ? AND is_test_data = ?').get(id, clientId, forTestAccount ? 1 : 0);
 }
-function createMaintenanceFault({ clientId, isTestData = false, assetId, costCenterId = 0, reportedOn, description, priority = 'medium', outOfService = false, reportedByLabel = '', reportedByUserId = null, source = 'user' }) {
+// clientRef / createdAt / photos solo vienen de la App 1: la clave del celular (para no duplicar un reenvío), la hora a la que la persona reportó la falla sin señal (UTC 'YYYY-MM-DD HH:MM:SS'; queda como hora del reporte y
+// la del servidor como hora recibida) y las fotos [{ mime, data }] (hasta MAINTENANCE_MAX_PHOTOS), que se guardan en la misma operación que la falla: o entra todo o no entra nada.
+function createMaintenanceFault({ clientId, isTestData = false, assetId, costCenterId = 0, reportedOn, description, priority = 'medium', outOfService = false, reportedByLabel = '', reportedByUserId = null, source = 'user', clientRef = null, createdAt = null, photos = [] }) {
     const test = isTestData ? 1 : 0;
     return db.transaction(() => {
         const recordNumber = db.prepare('SELECT COALESCE(MAX(record_number), 0) + 1 AS n FROM maintenance_faults WHERE client_id = ? AND is_test_data = ?').get(clientId, test).n;
         const info = db.prepare(`
-            INSERT INTO maintenance_faults (client_id, is_test_data, db_id, record_number, asset_id, cost_center_id, reported_on, description, priority, out_of_service, reported_by_label, reported_by_user_id, source)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        `).run(clientId, test, generateBigDateId(), recordNumber, assetId, costCenterId || 0, reportedOn, description, MAINTENANCE_PRIORITIES.includes(priority) ? priority : 'medium', outOfService ? 1 : 0, String(reportedByLabel || '').slice(0, 120), reportedByUserId || null, source === 'qr' || source === 'app' ? source : 'user');
-        return getMaintenanceFaultById(info.lastInsertRowid, clientId, isTestData);
+            INSERT INTO maintenance_faults (client_id, is_test_data, db_id, record_number, asset_id, cost_center_id, reported_on, description, priority, out_of_service, reported_by_label, reported_by_user_id, source, client_ref, created_at, received_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now')), CASE WHEN ? IS NULL THEN NULL ELSE datetime('now') END)
+        `).run(clientId, test, generateBigDateId(), recordNumber, assetId, costCenterId || 0, reportedOn, description, MAINTENANCE_PRIORITIES.includes(priority) ? priority : 'medium', outOfService ? 1 : 0, String(reportedByLabel || '').slice(0, 120), reportedByUserId || null, source === 'qr' || source === 'app' ? source : 'user', clientRef || null, createdAt, createdAt);
+        const id = Number(info.lastInsertRowid);
+        (photos || []).slice(0, MAINTENANCE_MAX_PHOTOS).forEach((p, i) => setMaintenancePhoto({ clientId, kind: 'fault', refId: id, n: i + 1, mime: p.mime, data: p.data }));
+        return getMaintenanceFaultById(id, clientId, isTestData);
     })();
+}
+// La falla que esa cuenta ya mandó con esa clave (un reenvío de la App), o undefined. Solo busca en los datos del tipo de cuenta (de prueba o reales) de quien pregunta.
+function findMaintenanceFaultByRef(clientId, userId, clientRef, forTestAccount = false) {
+    if (!clientRef || !userId) return undefined;
+    return db.prepare('SELECT * FROM maintenance_faults WHERE client_id = ? AND is_test_data = ? AND reported_by_user_id = ? AND client_ref = ?').get(clientId, forTestAccount ? 1 : 0, userId, clientRef);
 }
 // Cuántas fallas llegaron por el QR de ese activo en las últimas 24 horas (el tope contra reportes de más).
 function countRecentQrFaultsOfAsset(clientId, assetId) {
     return db.prepare("SELECT COUNT(*) AS n FROM maintenance_faults WHERE client_id = ? AND asset_id = ? AND source = 'qr' AND created_at >= datetime('now', '-1 day')").get(clientId, assetId).n;
+}
+// Cuántas fallas mandó la App en las últimas 24 horas (por hora de RECEPCIÓN: una falla reportada sin señal hace dos días y recibida hoy cuenta hoy): las de esa cuenta (userId) o las de ese activo (assetId); el tope contra reportes de más.
+function countRecentAppFaults(clientId, { userId = null, assetId = null } = {}) {
+    const where = ["client_id = ?", "source = 'app'", "COALESCE(received_at, created_at) >= datetime('now', '-1 day')"];
+    const args = [clientId];
+    if (userId) { where.push('reported_by_user_id = ?'); args.push(userId); }
+    if (assetId) { where.push('asset_id = ?'); args.push(assetId); }
+    return db.prepare(`SELECT COUNT(*) AS n FROM maintenance_faults WHERE ${where.join(' AND ')}`).get(...args).n;
 }
 function updateMaintenanceFault(id, clientId, patch, forTestAccount = false) {
     const sets = [];
@@ -27509,7 +27532,7 @@ module.exports = {
     getAssetCalibrationFile, latestCalibrationMap, latestCalibrationOfAsset, countAssetCalibrationsByAsset, recordCalibrationAlert, clearCalibrationAlerts, publishCalibrationNotice,
     MAINTENANCE_UNITS, MAINTENANCE_PRIORITIES, MAINTENANCE_FAULT_STATUSES, MAINTENANCE_SOON_DAYS, MAINTENANCE_STALE_DAYS, MAINTENANCE_MAX_PHOTOS, MAINTENANCE_PROGRAM_PATCHABLE_FIELDS, MAINTENANCE_FAULT_PATCHABLE_FIELDS,
     listActiveUsersBrief, maintenancePersonLabel, listMaintenancePrograms, getMaintenanceProgramById, createMaintenanceProgram, updateMaintenanceProgram, listMaintenanceRunsOfProgram, createMaintenanceRun, getMaintenanceRunById,
-    latestMaintenanceRunMap, maintenanceRunCountMap, listMaintenanceFaults, listMaintenanceFaultsAnyScope, getMaintenanceFaultById, createMaintenanceFault, countRecentQrFaultsOfAsset, updateMaintenanceFault,
+    latestMaintenanceRunMap, maintenanceRunCountMap, listMaintenanceFaults, listMaintenanceFaultsAnyScope, getMaintenanceFaultById, createMaintenanceFault, findMaintenanceFaultByRef, countRecentQrFaultsOfAsset, countRecentAppFaults, updateMaintenanceFault,
     setMaintenancePhoto, getMaintenancePhoto, deleteMaintenancePhoto, maintenancePhotoMap, recordMaintenanceAlert, publishMaintenanceNotice,
     listFixedAssets,
     getFixedAssetById,

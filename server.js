@@ -280,7 +280,7 @@ const {
     getAssetCalibrationFile, latestCalibrationMap, latestCalibrationOfAsset, countAssetCalibrationsByAsset, recordCalibrationAlert, clearCalibrationAlerts, publishCalibrationNotice, listColumnNotifyRecipientUserIds,
     MAINTENANCE_UNITS, MAINTENANCE_PRIORITIES, MAINTENANCE_FAULT_STATUSES, MAINTENANCE_SOON_DAYS, MAINTENANCE_STALE_DAYS, MAINTENANCE_MAX_PHOTOS, MAINTENANCE_PROGRAM_PATCHABLE_FIELDS, MAINTENANCE_FAULT_PATCHABLE_FIELDS,
     listActiveUsersBrief, maintenancePersonLabel, listMaintenancePrograms, getMaintenanceProgramById, createMaintenanceProgram, updateMaintenanceProgram, listMaintenanceRunsOfProgram, createMaintenanceRun, getMaintenanceRunById,
-    latestMaintenanceRunMap, maintenanceRunCountMap, listMaintenanceFaults, listMaintenanceFaultsAnyScope, getMaintenanceFaultById, createMaintenanceFault, countRecentQrFaultsOfAsset, updateMaintenanceFault,
+    latestMaintenanceRunMap, maintenanceRunCountMap, listMaintenanceFaults, listMaintenanceFaultsAnyScope, getMaintenanceFaultById, createMaintenanceFault, findMaintenanceFaultByRef, countRecentQrFaultsOfAsset, countRecentAppFaults, updateMaintenanceFault,
     setMaintenancePhoto, getMaintenancePhoto, deleteMaintenancePhoto, maintenancePhotoMap, recordMaintenanceAlert, publishMaintenanceNotice,
     countFixedAssetsByClass,
     getFixedAssetAnyScope,
@@ -26426,12 +26426,42 @@ app.get('/api/business/maintenance/faults', requireAuth, S4A.mttoCorrectivo, (re
         canCreate: maintCan(req, MC_TABLE_KEY, 'colMcCreateAuth'), canAttend: maintCan(req, MC_TABLE_KEY, 'colMcAtender'), canClose: maintCan(req, MC_TABLE_KEY, 'colMcCerrar'),
     });
 });
-app.post('/api/business/maintenance/faults', requireAuth, requireCostCenter, (req, res) => {
+// La App 1 (equipo) reporta una falla con la clave que le pone el celular (clientRef: 8 a 64 letras, números, _ o -): si reenvía la misma (se cortó la señal justo al responder, o la cola sin conexión la mandó dos veces) el servidor contesta la que
+// ya existe (200, duplicate: true) y no crea otra. Con clientRef la falla nace con origen «App» (el origen NUNCA se lee del cuerpo: lo decide el servidor), puede traer hasta 3 fotos dentro del mismo envío (data URL, jpg/png/webp de hasta 700 KB: sin
+// señal no se puede subir una foto aparte porque la falla todavía no tiene número) y la hora a la que la persona la reportó sin señal (clientAt: solo vale entre 7 días y 2 minutos antes de ahora; la del servidor queda como hora recibida).
+// Tope contra reportes de más: 40 fallas por cuenta y 20 por activo cada 24 horas. Contesta 422 (no 429) a propósito: la cola sin conexión manda a «No se aplicó» lo que el servidor rechaza con 4xx; un 429 se reintentaría para siempre y trabaría todo lo que va detrás.
+const MC_REF_RE = /^[A-Za-z0-9_-]{8,64}$/;
+const FAULT_APP_MAX_PER_USER_PER_DAY = 40;
+const FAULT_APP_MAX_PER_ASSET_PER_DAY = 20;
+function parseMaintPhotos(raw) {
+    const list = raw === undefined || raw === null ? [] : raw;
+    if (!Array.isArray(list)) return { error: { message: 'Las fotos no son válidas.', code: 'PHOTO' } };
+    if (list.length > MAINTENANCE_MAX_PHOTOS) return { error: { message: `Solo caben ${MAINTENANCE_MAX_PHOTOS} fotos.`, code: 'BATCH' } };
+    const photos = [];
+    for (const item of list) {
+        const text = typeof item === 'string' ? item : (item && item.photo);
+        const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(typeof text === 'string' ? text : '');
+        const data = m ? Buffer.from(m[2], 'base64') : null;
+        if (!data || !data.length || data.length > MAINT_PHOTO_MAX_BYTES || maintPhotoMime(data) !== m[1]) return { error: { message: 'Una de las fotos no es válida o pesa demasiado (máximo 700 KB).', code: 'PHOTO' } };
+        photos.push({ mime: m[1], data });
+    }
+    return { photos };
+}
+app.post('/api/business/maintenance/faults', requireAuth, S4A.mttoCorrectivo, requireCostCenter, (req, res) => {
     if (!req.user.clientId) return res.status(404).json({ message: 'No client for this account.' });
     if (!maintCan(req, MC_TABLE_KEY, 'colMcCreateAuth')) return res.status(403).json({ message: 'No tienes permiso para crear registros aquí.' });
     const { clientId, isTestAccount } = req.user;
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    let clientRef = null;
+    if (body.clientRef !== undefined && body.clientRef !== null && body.clientRef !== '') {
+        if (typeof body.clientRef !== 'string' || !MC_REF_RE.test(body.clientRef)) return res.status(400).json({ message: 'La clave del reporte no es válida.', code: 'REF' });
+        clientRef = body.clientRef;
+    }
+    res.set('Cache-Control', 'no-store');
+    // el mismo reporte reenviado: se contesta la falla que ya existe (con sus fotos), sin crear otra ni volver a avisar
+    const already = findMaintenanceFaultByRef(clientId, req.user.sub, clientRef, isTestAccount);
+    if (already) return res.json({ fault: mapFault(already, maintenanceContext(req), calibrationToday(req), maintenancePhotoMap(clientId, 'fault'), null, getClientById(clientId)?.company_name), duplicate: true });
     const ctx = maintenanceContext(req);
-    const body = req.body || {};
     const asset = ctx.assets.get(intOf(body.assetId));
     if (!asset || asset.status !== 'active') return res.status(400).json({ message: 'Elige el activo que falló.', code: 'ASSET' });
     const description = maintCleanText(body.description, 300);
@@ -26439,7 +26469,17 @@ app.post('/api/business/maintenance/faults', requireAuth, requireCostCenter, (re
     const priority = body.priority || 'medium';
     if (!MAINTENANCE_PRIORITIES.includes(priority)) return res.status(400).json({ message: 'La prioridad es Alta, Media o Baja.', code: 'PRIORITY' });
     const reportedOn = isoDateOk(body.reportedOn) && isoDays(body.reportedOn) <= isoDays(todayIsoUtc()) + 1 ? body.reportedOn : todayIsoUtc();
-    const row = createMaintenanceFault({ clientId, isTestData: isTestAccount, assetId: asset.id, costCenterId: asset.cost_center_id, reportedOn, description, priority, outOfService: body.outOfService === true || body.outOfService === 1 || body.outOfService === '1', reportedByLabel: changedByLabel(req), reportedByUserId: req.user.sub });
+    const parsedPhotos = parseMaintPhotos(body.photos);
+    if (parsedPhotos.error) return res.status(400).json(parsedPhotos.error);
+    let createdAt = null;
+    if (clientRef) {
+        if (countRecentAppFaults(clientId, { userId: req.user.sub }) >= FAULT_APP_MAX_PER_USER_PER_DAY || countRecentAppFaults(clientId, { assetId: asset.id }) >= FAULT_APP_MAX_PER_ASSET_PER_DAY) {
+            return res.status(422).json({ message: 'Ya se reportaron muchas fallas hoy desde la App. Avisa a mantenimiento directamente.', code: 'LIMIT' });
+        }
+        const clientAt = typeof body.clientAt === 'string' ? Date.parse(body.clientAt) : NaN;
+        if (Number.isFinite(clientAt) && clientAt >= Date.now() - 7 * 86400000 && clientAt < Date.now() - 120000) createdAt = new Date(clientAt).toISOString().slice(0, 19).replace('T', ' ');
+    }
+    const row = createMaintenanceFault({ clientId, isTestData: isTestAccount, assetId: asset.id, costCenterId: asset.cost_center_id, reportedOn, description, priority, outOfService: body.outOfService === true || body.outOfService === 1 || body.outOfService === '1', reportedByLabel: changedByLabel(req), reportedByUserId: req.user.sub, source: clientRef ? 'app' : 'user', clientRef, createdAt, photos: parsedPhotos.photos });
     const label = `${maintFolioOf(row)} · ${fixedAssetCodeOf(asset)}`;
     logTableChange({ clientId, tableKey: MC_TABLE_KEY, recordId: row.id, recordLabel: label, action: 'create', changedBy: changedByLabel(req) });
     logMaintFields(req, MC_TABLE_KEY, row, label, [['main.colMcActivo', '', fixedAssetCodeOf(asset)], ['main.colMcFalla', '', description], ['main.colMcPrioridad', '', MAINT_PRIORITY_LABELS[priority]], ['main.colMcEstatus', '', MAINT_FAULT_STATUS_LABELS.open], ['main.colMcFuera', '', row.out_of_service ? 'Sí' : 'No']]);
