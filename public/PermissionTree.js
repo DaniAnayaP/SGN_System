@@ -283,7 +283,7 @@
     // alone by every other caller (undefined here, unchanged behavior).
     // 'main' (Inicio/Tablero/Administración del Negocio -- core navigation,
     // not a Giro/Plan-facing "Departamento") is never reordered by this.
-    function create(container, { allowedSectionIds = null, costCenters = [], readOnly = false, enabledModuleKeys = null, showAppTab = false, statusMode = false, order = null, classOverrides = null, grantMode = null, masterGate = null, masterCosts = null, grantOrderMode = false, departmentOrder = null, areaOrder = null, apartadoOrder = null, pantallaOrder = null, columnOrder = null, costCurrency = 'MXN', controlGrants = null, onColorRequested = null, describeColorId = null, classificationEditor = null, grantLimits = null, accessRules = null, personAccessRules = null, platformStyle = 'checkbox', statusNested = false, giroColumns = null } = {}) {
+    function create(container, { allowedSectionIds = null, costCenters = [], readOnly = false, enabledModuleKeys = null, showAppTab = false, statusMode = false, order = null, classOverrides = null, grantMode = null, masterGate = null, masterCosts = null, grantOrderMode = false, departmentOrder = null, areaOrder = null, apartadoOrder = null, pantallaOrder = null, columnOrder = null, costCurrency = 'MXN', controlGrants = null, onColorRequested = null, describeColorId = null, classificationEditor = null, grantLimits = null, accessRules = null, personAccessRules = null, platformStyle = 'checkbox', statusNested = false, restoreFocusAfterStatusChange = true, giroColumns = null } = {}) {
         // Shown inside every $ Web/$ App input (see buildCostInput below) --
         // purely a label, never affects the number stored/sent; the caller
         // (Admin-ArbolMaestro.js) is the one that actually knows/persists
@@ -3027,8 +3027,23 @@
                 return total;
             };
             sectionsData.forEach((section) => visit(keyOf(section.id, null, null)));
-            statusViewCache = { eff, counts, pending };
+            statusViewCache = { eff, counts, pending, sig: statusStructureSig() };
             return statusViewCache;
+        }
+        // Huella barata de la forma del árbol (cuántos cuelgan de cada nivel, en orden). El resumen de arriba recorre TODOS los nodos (decenas de miles), así que
+        // redibujar solo para abrir o cerrar una flecha no debe volver a calcularlo: renderStatusTree() lo conserva mientras esta huella no cambie (y setNodeState /
+        // applyBaseline / init lo tiran cuando cambia lo guardado). Solo mira cuántos hijos tiene cada nivel (no sus nombres): mover algo de un nivel a otro o
+        // agregar o quitar nodos sí la cambia; reordenar hermanos no importa para los conteos. Sin esto, en el celular cada toque para entrar a un nivel esperaba el
+        // recálculo completo.
+        function statusStructureSig() {
+            let hash = 5381;
+            let total = 0;
+            statusChildrenMap.forEach((children) => {
+                hash = (Math.imul(hash, 33) ^ children.length) | 0;
+                total += children.length;
+            });
+            hash = (Math.imul(hash, 33) ^ sectionsData.length) | 0;
+            return `${statusChildrenMap.size}:${total}:${hash}`;
         }
         // Lo que muestra una fila: el Estatus único de ella y todo lo de abajo, o 'mixto' si hay varios.
         function nestedStatusSummary(key) {
@@ -3112,6 +3127,8 @@
             window.setTimeout(() => { nestedStatusLive.textContent = message; }, 30);
         }
         function focusNestedStatusSelect(key) {
+            // La App móvil (MobileTreeNav) dibuja este árbol fuera de pantalla y maneja su propio foco: ahí no se manda el foco al select escondido.
+            if (!restoreFocusAfterStatusChange) return;
             const row = Array.from(treeRoot.querySelectorAll('[data-node-key]')).find((el) => el.dataset.nodeKey === key);
             const select = row && row.querySelector('select.perm-tree-mstatus-select');
             if (select) select.focus();
@@ -3199,16 +3216,23 @@
                 cancelBtn.focus();
             });
         }
+        // Vuelve a pintar el árbol después de un cambio de Estatus (hecho o cancelado) y avisa en el contenedor con el evento «permtree-status-settled»: la App móvil
+        // (MobileTreeNav) dibuja este árbol fuera de pantalla y, como el cambio puede esperar un aviso de confirmación, solo así sabe cuándo volver a leerlo.
+        // En la Web nadie lo escucha.
+        function settleNestedStatus(key, changed) {
+            renderStatusTree();
+            focusNestedStatusSelect(key);
+            treeRoot.dispatchEvent(new CustomEvent('permtree-status-settled', { detail: { key, changed } }));
+        }
         // El cambio de un select de Estatus en el árbol anidado: una fila sin nada adentro cambia directo; con algo adentro pregunta antes.
         async function requestNestedStatusChange(key, value) {
             const summary = nestedStatusSummary(key);
             // Ya está así (nivel uniforme con ese Estatus): no hay nada que cambiar; se vuelve a pintar para que el select no se quede en otro valor.
-            if (summary.status === value) { renderStatusTree(); focusNestedStatusSelect(key); return; }
+            if (summary.status === value) { settleNestedStatus(key, false); return; }
             const nestedCount = collectDescendantStatusKeys(key).length;
-            if (nestedCount > 0 && !(await confirmNestedStatus(key, value))) { renderStatusTree(); focusNestedStatusSelect(key); return; }
+            if (nestedCount > 0 && !(await confirmNestedStatus(key, value))) { settleNestedStatus(key, false); return; }
             setNestedStatus(key, value);
-            renderStatusTree();
-            focusNestedStatusSelect(key);
+            settleNestedStatus(key, true);
             const name = statusLabelMap.get(key) || '';
             announceNestedStatus(t('admin.masterTreeNestedAnnounce', { name, status: t(`admin.masterTreeStatus${value.charAt(0).toUpperCase()}${value.slice(1)}`), count: String(nestedCount) }));
         }
@@ -3276,6 +3300,7 @@
         // pending-added/pending-removed highlights clear the moment
         // there's nothing left unsaved.
         function applyBaseline(rows) {
+            statusViewCache = null; // lo «sin guardar» del Estatus anidado se calcula contra esto
             baselineMap = new Map();
             (rows || []).forEach((s) => {
                 if (!s) return;
@@ -6148,8 +6173,9 @@
         // down, never mutated, so re-enabling an ancestor's Web instantly
         // un-locks everything under it back to whatever was already there.
         function renderStatusTree() {
-            statusViewCache = null;
             statusChildrenMap = buildStatusChildrenMap();
+            // El resumen del Estatus anidado se conserva si lo guardado y la forma del árbol siguen igual (ver statusStructureSig).
+            if (statusViewCache && statusViewCache.sig !== statusStructureSig()) statusViewCache = null;
             statusParentMap = new Map();
             statusChildrenMap.forEach((children, parentKey) => children.forEach((childKey) => statusParentMap.set(childKey, parentKey)));
             // grantMode 'giro' -- re-derive which keys are blocked (cascaded
@@ -6894,6 +6920,7 @@
                 // uses). Returns before any of the grant-only setup below
                 // (expand(), showAppTab's app-screens fetch) ever runs.
                 if (statusMode) {
+                    statusViewCache = null;
                     statusMap = new Map();
                     statusLabelMap = new Map();
                     (initialGrants || []).forEach((s) => {
@@ -7014,6 +7041,7 @@
                             appEnabled: s.appEnabled === true,
                         });
                     });
+                    statusViewCache = null;
                     statusMap = new Map(masterGateMap);
                     statusLabelMap = new Map();
                     costMap = new Map();
@@ -7333,7 +7361,11 @@
             // statusMode).
             setBaseline(rows) {
                 applyBaseline(rows);
-                if (statusMode) renderStatusTree();
+                if (statusMode) {
+                    renderStatusTree();
+                    // Los puntos «sin guardar» ya se apagaron: la App móvil vuelve a leer lo que muestra (ver settleNestedStatus).
+                    if (nestedStatusStyle) treeRoot.dispatchEvent(new CustomEvent('permtree-status-settled', { detail: { key: null, changed: false } }));
+                }
             },
             // grantMode 'giro' con círculos: lo mismo que setBaseline pero para lo otorgado (grantSet). Quien guarda lo llama justo después de un guardado
             // correcto, para que los anillos de «cambio sin guardar» se apaguen. No cambia lo que se guarda; sin círculos no se nota.
