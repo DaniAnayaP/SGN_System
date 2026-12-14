@@ -203,3 +203,7 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .fin-ticket img { max-width: 100%; max-height: 60dvh; border-radius: 10px; background: #fff; }
 .fin-add { position: sticky; bottom: calc(4.9rem + env(safe-area-inset-bottom)); z-index: 4; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
 @media (max-width: 22rem) { .fin-row { gap: .5rem; } .fin-pill { max-width: 55%; } .fin-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .fin-tabs button { font-size: .85rem; } }
+/* «Hay una versión nueva» (2026-12-13): franja fina bajo la barra de arriba; se ve en claro, oscuro y con texto grande */
+.mi-update { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; padding: .55rem 1rem; background: var(--mi-soft); color: var(--mi-text); border-bottom: 1px solid var(--mi-line); font-size: .88rem; font-weight: 600; }
+.mi-update span { min-width: 0; overflow-wrap: anywhere; }
+.mi-update .mi-btn { flex: none; }

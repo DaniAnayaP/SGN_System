@@ -30,7 +30,7 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 
     // ---------- páginas ----------
     const assetVersion = (file) => { try { return Math.floor(fs.statSync(path.join(PUBLIC_DIR, file)).mtimeMs).toString(36); } catch { return '0'; } };
-    const pageHtml = () => `<!DOCTYPE html>
+    const pageHtmlRaw = () => `<!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><meta name="referrer" content="no-referrer">
 <title>${ep.DEFAULT_APP_NAME}</title><meta name="theme-color" content="#1F6F78">
 <link rel="manifest" href="/mi/manifest.webmanifest"><link rel="icon" href="/mi/icon-192.png"><link rel="apple-touch-icon" href="/mi/icon-192.png">
@@ -38,7 +38,21 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 <link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"><link rel="stylesheet" href="/mi-ln.css?v=${assetVersion('mi-ln.css')}"><link rel="stylesheet" href="/mi-inv.css?v=${assetVersion('mi-inv.css')}"><link rel="stylesheet" href="/mi-learn.css?v=${assetVersion('mi-learn.css')}"><link rel="stylesheet" href="/mi-space.css?v=${assetVersion('mi-space.css')}"><link rel="stylesheet" href="/mi-verify.css?v=${assetVersion('mi-verify.css')}"><link rel="stylesheet" href="/mi-icon.css?v=${assetVersion('mi-icon.css')}"><link rel="stylesheet" href="/mi-look.css?v=${assetVersion('mi-look.css')}"></head>
 <body><div id="mi-root" aria-live="polite"></div><noscript><p style="padding:2rem;font-family:system-ui,sans-serif">Necesitas activar JavaScript / Please enable JavaScript.</p></noscript>
 <script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-adv.js?v=${assetVersion('mi-adv.js')}"></script><script src="/mi-ln.js?v=${assetVersion('mi-ln.js')}"></script><script src="/mi-inv.js?v=${assetVersion('mi-inv.js')}"></script><script src="/mi-learn.js?v=${assetVersion('mi-learn.js')}"></script><script src="/mi-space.js?v=${assetVersion('mi-space.js')}"></script><script src="/mi-verify.js?v=${assetVersion('mi-verify.js')}"></script><script src="/mi-icon.js?v=${assetVersion('mi-icon.js')}"></script><script src="/mi-look.js?v=${assetVersion('mi-look.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
+    // «Hay una versión nueva» (Daniel, 2026-12-13): la versión de la página es una huella del CONTENIDO de todos los archivos que carga (los de la propia página, sin lista aparte que mantener), así que un cambio en cualquier archivo de /mi la cambia
+    // y un despliegue que no toca /mi no (la fecha de los archivos cambia en cada despliegue; el contenido no). Va en un <meta name="mi-version"> de la página y se pregunta en GET /api/public/mi/version; la app compara las dos y, si difieren, se recarga sola en un momento seguro o muestra «Actualizar». No es un dato de nadie (no pide sesión).
+    const versionCache = { key: '', value: '' };
+    const pageVersion = (html) => {
+        const files = [...html.matchAll(/(?:src|href)="\/([a-z0-9-]+\.(?:js|css))\?v=([0-9a-z]+)"/g)];
+        const key = files.map((m) => `${m[1]}@${m[2]}`).join('|'); // el archivo y su fecha: solo se vuelve a leer lo que cambió de fecha
+        if (versionCache.key === key) return versionCache.value;
+        const hash = crypto.createHash('sha1');
+        for (const m of files) { try { hash.update(m[1]); hash.update(fs.readFileSync(path.join(PUBLIC_DIR, m[1]))); } catch { hash.update('0'); } }
+        versionCache.key = key; versionCache.value = hash.digest('hex').slice(0, 12);
+        return versionCache.value;
+    };
+    const pageHtml = () => { const html = pageHtmlRaw(); return html.replace('<meta name="robots"', `<meta name="mi-version" content="${pageVersion(html)}"><meta name="robots"`); };
     app.get('/mi', pageLimiter, (req, res) => res.set({ ...SECURITY, 'Content-Type': 'text/html; charset=utf-8' }).send(pageHtml()));
+    app.get('/api/public/mi/version', pageLimiter, secure, (req, res) => res.json({ version: pageVersion(pageHtmlRaw()) }));
     app.get('/mi/manifest.webmanifest', pageLimiter, (req, res) => {
         res.set({ ...SECURITY, 'Cache-Control': 'no-cache', 'Content-Type': 'application/manifest+json; charset=utf-8' });
         res.send(JSON.stringify({

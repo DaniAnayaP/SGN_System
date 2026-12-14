@@ -34,6 +34,7 @@ const D = {
         navHome: 'Inicio', navServices: 'Servicios', navMe: 'Yo',
         myBusinesses: 'Mis negocios', cartTitle: 'Servicios de Mi cartera', cartHint: 'Los que esta app ofrece para ti.', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
         guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
+        updBanner: 'Hay una versión nueva de Mi cartera.', updNow: 'Actualizar',
         bell: 'Avisos', bellN: 'Avisos, {n} sin leer', noticesTitle: 'Avisos', noticesBack: 'Volver', noticesAll: 'Marcar todo como leído', noticesEmpty: 'Todo al día', noticesEmptySub: 'No tienes avisos nuevos.', noticesNote: 'Los avisos no muestran montos: ábrelos en cada servicio para ver el detalle.', noticeNewTag: 'Nuevo',
         nApptConfirmed: 'Tu cita del {date} a las {time} fue confirmada.', nApptCancelled: 'El negocio canceló tu cita del {date} a las {time}.', nVideo: 'Video nuevo: {title}',
         secTitle: 'Seguridad', secPinBtn: 'Cambiar mi PIN', secPinCur: 'Tu PIN actual', secPinSave: 'Guardar PIN nuevo', secPinHint: 'Al cambiar tu PIN también se cierra tu sesión en tus otros aparatos.', secPinDone: 'Listo: tu PIN cambió y cerramos tu sesión en los otros aparatos.',
@@ -77,6 +78,7 @@ const D = {
         navHome: 'Home', navServices: 'Services', navMe: 'Me',
         myBusinesses: 'My businesses', cartTitle: 'Wallet services', cartHint: 'The ones this app offers for you.', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
         guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
+        updBanner: 'There is a new version of Mi cartera.', updNow: 'Update',
         bell: 'Notices', bellN: 'Notices, {n} unread', noticesTitle: 'Notices', noticesBack: 'Back', noticesAll: 'Mark all as read', noticesEmpty: 'All caught up', noticesEmptySub: 'You have no new notices.', noticesNote: 'Notices never show amounts: open each service to see the details.', noticeNewTag: 'New',
         nApptConfirmed: 'Your appointment on {date} at {time} was confirmed.', nApptCancelled: 'The business cancelled your appointment on {date} at {time}.', nVideo: 'New video: {title}',
         secTitle: 'Security', secPinBtn: 'Change my PIN', secPinCur: 'Your current PIN', secPinSave: 'Save new PIN', secPinHint: 'Changing your PIN also logs you out of your other devices.', secPinDone: 'Done: your PIN changed and we logged you out of your other devices.',
@@ -287,7 +289,30 @@ const avatar = (big) => `<span class="mi-avatar${big ? ' big' : ''}" aria-hidden
 ICONS.bell = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
 const unreadCount = () => (S.me && S.me.notices ? Number(S.me.notices.unread) || 0 : 0);
 const bellHtml = () => { const n = unreadCount(); return `<button type="button" class="mi-bell" data-act="bell" aria-label="${esc(n ? T('bellN', { n }) : T('bell'))}"${S.view === 'notices' ? ' aria-current="page"' : ''}>${ICONS.bell}${n ? `<span class="mi-bell-n" aria-hidden="true">${n > 9 ? '9+' : n}</span>` : ''}</button>`; };
-const topBar = (bell) => `<header class="mi-top">${person() ? avatar(false) : ''}<div class="mi-brand"><strong data-bind="appName">${esc(person() ? person().appName : T('appDefault'))}</strong></div>${bell ? bellHtml() : ''}</header>`;
+// «Hay una versión nueva» (Daniel, 2026-12-13): la página lleva su versión en <meta name="mi-version">; al volver a la app, al volver el internet y cada 5 minutos se pregunta la del servidor (GET /version).
+// Si cambió: al VOLVER a la app tras 30 s o más fuera se recarga sola, pero solo en un momento seguro (sin ventana abierta, sin servicio ni asistente a medias, sin escribir nada); si no es seguro, o si pasó mientras la usas, sale la franja «Actualizar». Nunca se recarga mientras escribes.
+const MY_V = (document.querySelector('meta[name="mi-version"]') || {}).content || '';
+let updateReady = false; let lastVersionCheck = 0; let hiddenAt = 0;
+const updateBar = () => (updateReady ? `<div class="mi-update" role="status"><span>${esc(T('updBanner'))}</span><button type="button" class="mi-btn small" data-act="app-update">${esc(T('updNow'))}</button></div>` : '');
+const topBar = (bell) => `<header class="mi-top">${person() ? avatar(false) : ''}<div class="mi-brand"><strong data-bind="appName">${esc(person() ? person().appName : T('appDefault'))}</strong></div>${bell ? bellHtml() : ''}</header>${updateBar()}`;
+function showUpdateBar() { // se pone sin volver a dibujar la pantalla, para no tirar lo que alguien esté escribiendo
+    if (updateReady) return;
+    updateReady = true;
+    const head = document.querySelector('.mi-top');
+    if (head && !document.querySelector('.mi-update')) head.insertAdjacentHTML('afterend', updateBar());
+}
+const isTyping = () => { const el = document.activeElement; return !!el && (el.isContentEditable || (el.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range|color)$/.test(el.type)) || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT'); };
+const safeToReload = () => !!(S.token && S.me && !S.me.mustChange && !S.modal && !S.crop && !S.view && !S.offline && !S.add.code && !S.add.pin && !S.add.busy && !isTyping());
+async function checkVersion(mayReload) {
+    if (!MY_V) return;
+    const now = Date.now(); if (now - lastVersionCheck < 20000) return; // nunca más de una pregunta cada 20 s
+    lastVersionCheck = now;
+    let version = '';
+    try { const res = await fetch(`${BASE}/version`, { cache: 'no-store' }); if (res.ok) version = String(((await res.json()) || {}).version || ''); } catch { return; } // sin internet: se pregunta otra vez más tarde
+    if (!version || version === MY_V) return;
+    if (mayReload && safeToReload()) { window.location.reload(); return; }
+    showUpdateBar();
+}
 const langSwitch = (center) => `<div class="mi-seg" role="group"${center ? ' style="justify-self:center"' : ''}><button type="button" data-act="lang" data-lang="es" aria-pressed="${lang === 'es'}">Español</button><button type="button" data-act="lang" data-lang="en" aria-pressed="${lang === 'en'}">English</button></div>`;
 const seg = (act, current, options) => `<div class="mi-seg" role="group">${options.map(([value, label]) => `<button type="button" data-act="${act}" data-value="${value}" aria-pressed="${current === value}">${esc(label)}</button>`).join('')}</div>`;
 // los servicios en el orden que la persona eligió (los que no están en su orden van al final)
@@ -857,6 +882,7 @@ root.addEventListener('click', async (event) => {
         case 'remove-do': await removeLink(el.dataset.id); break;
         case 'delete-ask': S.modal = { type: 'delete' }; render(); break;
         case 'modal-close': S.modal = null; render(); break;
+        case 'app-update': window.location.reload(); break;
         case 'logout': await logout(false); break;
         case 'reload': S.offline = false; render(); await loadMe(false); break;
         case 'install': if (S.installEvent) { S.installEvent.prompt(); try { await S.installEvent.userChoice; } catch { /* la persona decide */ } S.installEvent = null; render(); } break;
@@ -919,6 +945,9 @@ root.addEventListener('change', (event) => {
 });
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && S.modal && S.modal.type !== 'crop') { S.modal = null; render(); } });
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); S.installEvent = event; if (S.token && S.me && S.tab === 'me' && !S.modal && !S.view) render(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { hiddenAt = Date.now(); return; } checkVersion(hiddenAt > 0 && Date.now() - hiddenAt >= 30000); });
+window.addEventListener('online', () => { checkVersion(false); });
+setInterval(() => { if (!document.hidden) checkVersion(false); }, 5 * 60 * 1000);
 // Al volver a la app se lee de nuevo (una cita confirmada o cancelada aparece sin hacer nada)
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.me && !S.me.mustChange && S.view !== 'wizard') refreshBell(); if (!document.hidden && S.token && S.me && !S.modal && !S.view && S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); });
 
