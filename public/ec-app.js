@@ -37,6 +37,11 @@ const D = {
         e_SLOT_TAKEN: 'Esa hora ya se ocupó. Elige otra.', e_LIMIT: 'Ya tienes el máximo de citas pendientes. Cancela una o espera a que pase.', e_CUSTOMER_BUSY: 'Ya tienes una cita a esa hora.',
         e_SITE: 'Esa sucursal ya no está disponible. Elige otra.', e_SERVICE: 'Ese servicio ya no está disponible.', e_STAFF: 'Esa persona ya no está disponible.', e_DATE: 'Ese día no está disponible.', e_NO_STAFF: 'No hay quién atienda ese día. Elige otro.',
         e_NOT_FOUND: 'Eso ya no existe.', e_NOT_CANCELLABLE: 'Esta cita ya no se puede cancelar.', e_NOT_ON_MY_WAY: 'Ya no se puede avisar «voy en camino» de esta cita.', e_RATE_LIMIT: 'Muchas solicitudes. Espera un momento e intenta de nuevo.', e_ERROR: 'Algo salió mal. Intenta de nuevo.',
+        // suscripción (Cobro, pieza 3): se paga en el negocio; la app solo avisa y muestra cómo va
+        m_title: 'Tu suscripción', m_price: '{price} al mes', m_trial: 'Prueba gratis hasta el {date}.', m_active: 'Activa hasta el {date}.', m_pending: 'Por confirmar pago. Avisaste que pagarás en el negocio; cuando reciba tu pago, lo confirma.',
+        m_expired: 'Tu suscripción terminó el {date}. Para pedir otra cita, paga en el negocio.', m_none: 'Para pedir citas necesitas una suscripción. Paga en el negocio.',
+        m_payBtn: 'Pagaré en el negocio', m_payNote: 'El pago se hace en el negocio, no aquí: esta app no guarda tarjetas ni cobra.', m_requestedToast: 'Listo: avisamos al negocio que pagarás.', m_blockedHint: 'Para pedir una cita necesitas tu suscripción al corriente.',
+        e_MEMBERSHIP: 'Para pedir una cita necesitas tu suscripción al corriente. Paga en el negocio.', e_MEMBERSHIP_OFF: 'Este negocio todavía no cobra suscripción.', e_ALREADY_ACTIVE: 'Tu suscripción ya está activa.',
         days: ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'],
     },
     en: {
@@ -63,6 +68,11 @@ const D = {
         e_SLOT_TAKEN: 'That time was just taken. Pick another.', e_LIMIT: 'You already have the maximum of pending appointments. Cancel one or wait for it to pass.', e_CUSTOMER_BUSY: 'You already have an appointment at that time.',
         e_SITE: 'That branch is no longer available. Pick another.', e_SERVICE: 'That service is no longer available.', e_STAFF: 'That person is no longer available.', e_DATE: 'That day is not available.', e_NO_STAFF: 'Nobody is available that day. Pick another.',
         e_NOT_FOUND: 'That no longer exists.', e_NOT_CANCELLABLE: 'This appointment can no longer be cancelled.', e_NOT_ON_MY_WAY: 'You can no longer say “on my way” for this appointment.', e_RATE_LIMIT: 'Too many requests. Wait a moment and try again.', e_ERROR: 'Something went wrong. Please try again.',
+        // subscription (Billing, piece 3): it is paid at the business; the app only tells it and shows how it is going
+        m_title: 'Your subscription', m_price: '{price} per month', m_trial: 'Free trial until {date}.', m_active: 'Active until {date}.', m_pending: 'Payment to confirm. You said you will pay at the business; once it receives your payment, it confirms it.',
+        m_expired: 'Your subscription ended on {date}. To book another appointment, pay at the business.', m_none: 'To book appointments you need a subscription. Pay at the business.',
+        m_payBtn: 'I will pay at the business', m_payNote: 'You pay at the business, not here: this app does not store cards or charge anything.', m_requestedToast: 'Done: we told the business you will pay.', m_blockedHint: 'To book an appointment your subscription must be up to date.',
+        e_MEMBERSHIP: 'To book an appointment your subscription must be up to date. Pay at the business.', e_MEMBERSHIP_OFF: 'This business does not charge a subscription yet.', e_ALREADY_ACTIVE: 'Your subscription is already active.',
         days: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
     },
 };
@@ -105,6 +115,7 @@ const fmtPrice = (price, currency) => {
     try { return new Intl.NumberFormat(locale(), { style: 'currency', currency: code, minimumFractionDigits: Number(price) % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(Number(price || 0)); } catch { return `$${Number(price || 0)}`; }
 };
 const whenText = (a) => `${fmtDate(a.date)} · ${fmtTime(a.time)}`;
+const fmtShort = (date) => { const d = dateObj(date); return d ? d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', timeZone: 'UTC' }) : ''; };
 
 // ---------- estado ----------
 const S = { info: null, broken: false, session: null, me: null, tab: 'home', authMode: 'register', booking: null, modal: null, loading: true, installEvent: null, notice: '' };
@@ -212,13 +223,31 @@ function authView() {
 }
 const langSwitch = () => `<div class="ec-seg" role="group" style="justify-self:center"><button type="button" data-act="lang" data-lang="es" aria-pressed="${lang === 'es'}">Español</button><button type="button" data-act="lang" data-lang="en" aria-pressed="${lang === 'en'}">English</button></div>`;
 
+// ---- suscripción (Cobro, pieza 3) ----
+// Sin precio definido el servidor manda state 'off' (applies:false): no se dibuja nada y la app funciona como siempre. Pedir cita solo se bloquea con 'none', 'pending' o 'expired'.
+const memberOf = () => (S.me && S.me.membership && S.me.membership.applies ? S.me.membership : null);
+const memberBlocks = () => { const m = memberOf(); return !!(m && !m.canBook); };
+function memberCard() {
+    const m = memberOf();
+    if (!m) return '';
+    const text = T(`m_${m.state}`, { date: fmtShort(m.until) });
+    const canRequest = m.state !== 'active' && !m.requested;
+    return `<section class="ec-card ec-member" data-state="${esc(m.state)}" aria-labelledby="ec-member-h"><div class="ec-card-title"><h2 id="ec-member-h">${esc(T('m_title'))}</h2><b>${esc(T('m_price', { price: fmtPrice(m.price, m.currency) }))}</b></div>
+        <p class="ec-member-state" role="status">${esc(m.state === 'trial' && m.requested ? `${text} ${T('m_pending')}` : text)}</p>
+        ${canRequest ? `<button type="button" class="ec-btn block" data-act="member-request">${esc(T('m_payBtn'))}</button><p class="ec-muted ec-member-note">${esc(T('m_payNote'))}</p>` : ''}</section>`;
+}
+// el botón de pedir cita: con la suscripción al corriente (o sin precio) se ve como siempre; si no, apagado con su motivo
+const bookButton = () => (memberBlocks()
+    ? `<button type="button" class="ec-btn block" data-act="book-start" disabled aria-describedby="ec-book-hint">${esc(vocab().book || '')}</button><p class="ec-muted ec-member-note" id="ec-book-hint">${esc(T('m_blockedHint'))}</p>`
+    : `<button type="button" class="ec-btn block" data-act="book-start">${esc(vocab().book || '')}</button>`);
 function homeView() {
     const v = vocab(); const info = S.info; const next = (S.me && S.me.upcoming && S.me.upcoming[0]) || null;
     const hours = info.schedule || [];
     const order = [1, 2, 3, 4, 5, 6, 0];
     return `<main class="ec-main"><h1>${esc(T('hello', { name: (S.me && S.me.customer.name) || (S.session && S.session.name) || '' }))}</h1>
+        ${memberCard()}
         <section class="ec-card"><h2>${esc(T('nextAppt'))}</h2>${next ? apptCard(next, true) : `<p class="ec-muted" style="margin:0">${esc(T('noNext'))}</p>`}
-            <button type="button" class="ec-btn block" data-act="book-start">${esc(v.book || '')}</button></section>
+            ${bookButton()}</section>
         ${installCard()}
         ${info.services.length ? `<section class="ec-card"><h2>${esc(T('servicesTitle'))}</h2><div class="ec-sum">${info.services.map((s) => `<div><span>${esc(s.name)} <small>· ${esc(T('minutes', { n: s.durationMin }))}</small></span><b>${esc(fmtPrice(s.price))}</b></div>`).join('')}</div></section>` : ''}
         <section class="ec-card"><h2>${esc(T('hoursTitle'))}</h2><div class="ec-sum">${order.map((d) => `<div><span>${esc(D[lang].days[d].replace(/^./, (c) => c.toUpperCase()))}</span><b>${hours[d] ? `${esc(fmtTime(hours[d].open))} – ${esc(fmtTime(hours[d].close))}` : esc(T('closed'))}</b></div>`).join('')}</div></section></main>`;
@@ -226,7 +255,8 @@ function homeView() {
 function apptsView() {
     const me = S.me || { upcoming: [], past: [] };
     return `<main class="ec-main"><h1>${esc(T('apptsTitle'))}</h1>
-        <button type="button" class="ec-btn block" data-act="book-start">${esc(vocab().book || '')}</button>
+        ${memberBlocks() ? memberCard() : ''}
+        ${bookButton()}
         <section class="ec-list"><h2>${esc(T('upcoming'))}</h2>${me.upcoming.length ? me.upcoming.map((a) => apptCard(a, true)).join('') : `<p class="ec-empty">${esc(T('noUpcoming'))}</p>`}</section>
         <section class="ec-list"><h2>${esc(T('past'))}</h2>${me.past.length ? me.past.map((a) => apptCard(a, false)).join('') : `<p class="ec-empty">${esc(T('noPast'))}</p>`}</section></main>`;
 }
@@ -247,6 +277,7 @@ const bookingStaff = () => S.info.staff;
 const needSite = () => !!(S.info && S.info.branches && S.info.branches.length >= 2);
 const firstStep = () => (needSite() ? 0 : 1);
 function bookStart() {
+    if (memberBlocks()) { S.tab = 'home'; toast(T('e_MEMBERSHIP')); render(); return; }
     S.booking = { step: firstStep(), site: 0, siteName: '', service: null, staff: 0, staffName: '', date: '', time: '', slots: null, loadingSlots: false, error: '' };
     S.tab = 'appts';
     render();
@@ -353,6 +384,8 @@ async function bookConfirm() {
         await loadMe(true); render();
     } catch (e) {
         if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded'));
+        // la suscripción venció mientras agendaba: se regresa al inicio, donde se ve cómo va y cómo avisar el pago
+        if (e.code === 'MEMBERSHIP') { if (S.me && e.membership) S.me.membership = e.membership; S.booking = null; S.tab = 'home'; toast(errText(e)); await loadMe(true); render(); return; }
         b.error = errText(e);
         // la sucursal ya no está (la quitaron mientras se agendaba): se vuelve a leer la lista y, si aún hay de dónde escoger, se escoge otra
         if (e.code === 'SITE') { await loadInfo(); b.site = 0; b.siteName = ''; b.step = firstStep() === 0 ? 0 : 3; render(); return; }
@@ -360,6 +393,19 @@ async function bookConfirm() {
         if (e.code === 'LIMIT') { S.booking = null; S.tab = 'appts'; toast(errText(e)); render(); return; }
         render();
     }
+}
+// «Pagaré en el negocio»: solo AVISA (el pago es a mano en el negocio, que lo confirma); la app no cobra ni guarda tarjetas
+async function memberRequest() {
+    try {
+        const out = await api('POST', '/membership/request');
+        if (S.me && out.membership) S.me.membership = out.membership;
+        toast(T('m_requestedToast'));
+    } catch (e) {
+        if (e.code === 'UNAUTHENTICATED') return endSession(T('sessionEnded'));
+        if (S.me && e.membership) S.me.membership = e.membership;
+        toast(errText(e));
+    }
+    await loadMe(true); render();
 }
 async function cancelDo(id) {
     S.modal = null;
@@ -393,6 +439,7 @@ root.addEventListener('click', async (event) => {
         case 'theme': themePref = el.dataset.theme; store.set('theme', themePref); render(); break;
         case 'tab': S.tab = el.dataset.tab; S.booking = null; render(); if (S.tab !== 'account') loadMe(true); break;
         case 'book-start': bookStart(); break;
+        case 'member-request': await memberRequest(); break;
         case 'book-cancel': S.booking = null; render(); break;
         case 'pick-site': { const br = (S.info.branches || []).find((x) => x.id === Number(el.dataset.id)); b.site = br ? br.id : 0; b.siteName = br ? br.name : ''; b.step = 1; b.error = ''; render(); break; }
         case 'pick-service': b.service = S.info.services.find((s) => s.id === Number(el.dataset.id)) || null; b.date = ''; b.time = ''; b.slots = null; render(); break;

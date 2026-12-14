@@ -122,3 +122,12 @@ h1 { font-size: 1.35rem; } h2 { font-size: 1.05rem; } h3 { font-size: .95rem; }
 .ec-actions { margin-top: .4rem; }
 @media (min-width: 40rem) { .ec-modal-bg { place-items: center; padding: 1rem; } .ec-modal { border-radius: 18px; } .ec-main { padding: 1.4rem 1rem; } }
 @media (prefers-reduced-motion: reduce) { .ec-spin { animation-duration: 3s; } }
+
+/* suscripción (Cobro, pieza 3): una tarjeta arriba; el color del borde dice cómo va (el texto siempre lo dice también) */
+.ec-member { border-left: 4px solid var(--ec-line); }
+.ec-member[data-state="active"] { border-left-color: var(--ec-ok); }
+.ec-member[data-state="trial"] { border-left-color: var(--ec-blue); }
+.ec-member[data-state="pending"] { border-left-color: var(--ec-warn); }
+.ec-member[data-state="expired"], .ec-member[data-state="none"] { border-left-color: var(--ec-bad); }
+.ec-member-state { margin: 0; font-size: .95rem; }
+.ec-member-note { margin: 0; }
