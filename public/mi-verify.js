@@ -61,8 +61,9 @@ window.MiVerify = function MiVerify(H) {
     const { S, T, esc } = H;
     H.addTexts('es', TXT.es); H.addTexts('en', TXT.en);
     const fresh = () => ({ step: 'idle', code: '', busy: false, error: '', note: '', resendAt: 0 });
-    const freshForgot = () => ({ step: 'phone', phone: '', code: '', pin: '', pin2: '', busy: false, error: '', resendAt: 0 });
+    const freshForgot = () => ({ step: 'phone', phone: '', country: '', national: '', code: '', pin: '', pin2: '', busy: false, error: '', resendAt: 0 });
     const V = { ...fresh(), status: null, forgot: freshForgot() };
+    if (H.phone) H.phone.register('forgot', () => V.forgot); // el celular con lada por país (mi-phone.js): lo escrito vive en V.forgot y un repintado no lo borra
     const info = () => (S.me && S.me.verify) || null;
     const visible = () => !!(info() && info().enabled);
     const dateText = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(H.locale(), { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -130,7 +131,7 @@ window.MiVerify = function MiVerify(H) {
         if (F.step === 'phone') {
             return `<main class="mi-main mi-vf"><h1>${esc(T('vf_fg_title'))}</h1><p class="mi-muted" style="margin:0">${esc(T('vf_fg_sub1'))}</p>
                 <form class="mi-card mi-auth" id="mi-vf-fg1" novalidate>
-                    <div class="mi-field"><label for="mi-vf-phone">${esc(T('vf_fg_phone'))}</label><input id="mi-vf-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(F.phone)}" data-vf-field="fgPhone" required></div>
+                    ${H.phone ? H.phone.field({ scope: 'forgot', id: 'mi-vf-phone', label: T('vf_fg_phone') }) : `<div class="mi-field"><label for="mi-vf-phone">${esc(T('vf_fg_phone'))}</label><input id="mi-vf-phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(F.phone)}" data-vf-field="fgPhone" required></div>`}
                     ${err}<button type="submit" class="mi-btn block" ${F.busy ? 'disabled' : ''}>${esc(T('vf_fg_send'))}</button>
                 </form>${back}${H.langSwitch(true)}</main>`;
         }
@@ -185,7 +186,12 @@ window.MiVerify = function MiVerify(H) {
     async function forgotRequest() {
         const F = V.forgot;
         if (F.busy) return;
-        const phone = digits(F.phone, 20);
+        let phone = digits(F.phone, 20);
+        if (F.step === 'phone' && H.phone) { // primer paso: el número con los dígitos de su país (en «Pedir otro código» ya va armado en F.phone)
+            const box = document.getElementById('mi-vf-phone'); const r = H.phone.resolve('forgot', box ? box.value : null);
+            if (!r.ok) { F.error = r.message; H.render(); return; }
+            phone = r.phone;
+        }
         if (phone.length < 8) { F.error = T('e_PHONE'); H.render(); return; }
         F.busy = true; F.error = ''; H.render();
         try {
@@ -221,7 +227,7 @@ window.MiVerify = function MiVerify(H) {
         if (act === 'vf-send' || act === 'vf-resend') await sendCode();
         else if (act === 'vf-forgot') { V.forgot = freshForgot(); S.authMode = 'forgot'; H.render(); focusLater('mi-vf-phone'); }
         else if (act === 'vf-forgot-back') { V.forgot = freshForgot(); S.authMode = 'login'; H.render(); }
-        else if (act === 'vf-fg-other') { const keep = V.forgot.phone; V.forgot = freshForgot(); V.forgot.phone = keep; H.render(); focusLater('mi-vf-phone'); }
+        else if (act === 'vf-fg-other') { const keep = V.forgot; V.forgot = freshForgot(); V.forgot.phone = keep.phone; V.forgot.country = keep.country; V.forgot.national = keep.national; H.render(); focusLater('mi-vf-phone'); }
         else if (act === 'vf-fg-resend') await forgotRequest();
         else if (act === 'vf-go-me') { H.goMe(); }
     }

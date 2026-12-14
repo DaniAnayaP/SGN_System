@@ -189,7 +189,7 @@ function endSession(message, opts) {
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
-    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false;
+    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
     store.del('session');
     S.notice = message || '';
@@ -209,9 +209,13 @@ const fin = typeof window.MiFin === 'function'
 const sp = typeof window.MiSpace === 'function'
     ? window.MiSpace({ S, T, esc, api, rawGet, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), openFin: () => fin.open() })
     : null;
+// Celular con lada por país (Daniel, 2026-12-14): mi-phone.js tampoco hace nada por su cuenta; si el archivo no cargó, el campo del celular es el de siempre (solo números, de 8 a 15).
+const ph = typeof window.MiPhone === 'function'
+    ? window.MiPhone({ T, esc, store, lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
 // Verificación del celular: mi-verify.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue exactamente igual (sin tarjeta, sin «Olvidé mi PIN» por código y sin aviso en Préstamos).
 const vf = typeof window.MiVerify === 'function'
-    ? window.MiVerify({ S, T, esc, api, fail, errText, toast, render, locale, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), langSwitch: (center) => langSwitch(center), goMe: () => { S.tab = 'me'; S.view = ''; render(); window.scrollTo(0, 0); } })
+    ? window.MiVerify({ S, T, esc, api, fail, errText, toast, render, locale, phone: ph, lang: () => lang, reloadMe: () => loadMe(true), addTexts: (code, texts) => Object.assign(D[code], texts), langSwitch: (center) => langSwitch(center), goMe: () => { S.tab = 'me'; S.view = ''; render(); window.scrollTo(0, 0); } })
     : null;
 // Oportunidades · Invertir (pieza 1): mi-opp.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue sin la pestaña.
 // Oportunidades · Adelanto de quincena (pieza 2): vive dentro de la pestaña Oportunidades; mi-adv.js tampoco hace nada por su cuenta. opp lo consulta por sectionTabs (la tira «Invertir | Adelanto»), que solo sale si la persona tiene el servicio.
@@ -339,15 +343,22 @@ function installCard() {
 }
 
 // ---------- pantallas ----------
+// Lo que la persona ya escribió en «Crear cuenta» / «Entrar» (nombre, país, número, PIN): vive en memoria de la página, no en el aparato, y así un repintado
+// (cambiar de idioma, pasar de «Crear cuenta» a «Entrar», una recarga de datos) ya no lo borra. Se vacía al entrar o al salir.
+function authDraft() { if (!S.authDraft) S.authDraft = { name: '', national: '', pin: '', country: '' }; return S.authDraft; }
+if (ph) ph.register('auth', authDraft);
 function authView() {
-    const reg = S.authMode === 'register';
+    const reg = S.authMode === 'register'; const d = authDraft();
+    const phoneField = ph
+        ? ph.field({ scope: 'auth', id: 'mi-phone', name: 'phone', label: T('fPhone') })
+        : `<div class="mi-field"><label for="mi-phone">${esc(T('fPhone'))}</label><input id="mi-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" value="${esc(d.national)}" required><span class="mi-muted">${esc(T('fPhoneHint'))}</span></div>`;
     return `<main class="mi-main"><div class="mi-hero"><img src="/mi/icon-192.png" alt=""><h1>${esc(T('appDefault'))}</h1><p class="mi-muted" style="margin:0">${esc(T('authSub'))}</p></div>
         ${S.notice ? `<p class="mi-note" role="status">${esc(S.notice)}</p>` : ''}
         <div class="mi-seg" role="group" style="justify-self:center"><button type="button" data-act="auth-mode" data-mode="register" aria-pressed="${reg}">${esc(T('tabRegister'))}</button><button type="button" data-act="auth-mode" data-mode="login" aria-pressed="${!reg}">${esc(T('tabLogin'))}</button></div>
         <form class="mi-card mi-auth" id="mi-auth-form" novalidate>
-            ${reg ? `<div class="mi-field"><label for="mi-name">${esc(T('fName'))}</label><input id="mi-name" name="name" type="text" autocomplete="name" maxlength="60" required><span class="mi-muted">${esc(T('fNameHint'))}</span></div>` : ''}
-            <div class="mi-field"><label for="mi-phone">${esc(T('fPhone'))}</label><input id="mi-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" required><span class="mi-muted">${esc(T('fPhoneHint'))}</span></div>
-            <div class="mi-field"><label for="mi-pin">${esc(T('fPin'))}</label><input id="mi-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="${reg ? 'new-password' : 'current-password'}" maxlength="6" required>${reg ? `<span class="mi-muted">${esc(T('fPinHint'))}</span>` : ''}</div>
+            ${reg ? `<div class="mi-field"><label for="mi-name">${esc(T('fName'))}</label><input id="mi-name" name="name" type="text" autocomplete="name" maxlength="60" value="${esc(d.name)}" required><span class="mi-muted">${esc(T('fNameHint'))}</span></div>` : ''}
+            ${phoneField}
+            <div class="mi-field"><label for="mi-pin">${esc(T('fPin'))}</label><input id="mi-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="${reg ? 'new-password' : 'current-password'}" maxlength="6" value="${esc(d.pin)}" required>${reg ? `<span class="mi-muted">${esc(T('fPinHint'))}</span>` : ''}</div>
             <p class="mi-err" id="mi-auth-err" role="alert" hidden></p>
             <button type="submit" class="mi-btn block" id="mi-auth-go">${esc(T(reg ? 'btnRegister' : 'btnLogin'))}</button>
             ${reg ? '' : `<p class="mi-muted" style="margin:0">${esc(T('forgotPin'))}</p>`}
@@ -546,9 +557,9 @@ async function closeOtherSessions(button) {
 function meView() {
     const p = person();
     return `<main class="mi-main"><h1>${esc(T('meTitle'))}</h1>
-        <section class="mi-card"><div class="mi-hello">${avatar(true)}<div><h2>${esc(p.name)}</h2><span class="mi-muted">${esc(p.phone)}</span></div></div><button type="button" class="mi-btn block" data-act="personalize">${esc(T('customize'))}</button></section>
+        <section class="mi-card"><div class="mi-hello">${avatar(true)}<div><h2>${esc(p.name)}</h2><span class="mi-muted">${esc(ph ? ph.show(p.phone) : p.phone)}</span></div></div><button type="button" class="mi-btn block" data-act="personalize">${esc(T('customize'))}</button></section>
         <section class="mi-card"><h2>${esc(T('whatSeesTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('whatSeesBody'))}</p>
-            <div class="mi-sum"><div><span>${esc(T('shownName'))}</span><b>${esc(p.name)}</b></div><div><span>${esc(T('shownPhone'))}</span><b>${esc(p.phone)}</b></div></div>
+            <div class="mi-sum"><div><span>${esc(T('shownName'))}</span><b>${esc(p.name)}</b></div><div><span>${esc(T('shownPhone'))}</span><b>${esc(ph ? ph.show(p.phone) : p.phone)}</b></div></div>
             <label class="mi-switch"><span><strong>${esc(T('photoToBiz'))}</strong><br><span class="mi-muted">${esc(T('photoToBizHint'))}</span></span><input type="checkbox" data-field="photoVisibleToBusiness" ${p.photoVisibleToBusiness ? 'checked' : ''} ${p.hasPhoto ? '' : 'disabled'}></label></section>
         ${vf ? vf.card() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}
         <section class="mi-card"><div class="mi-card-title"><h3>${esc(T('lang'))}</h3>${langSwitch(false)}</div></section>
@@ -735,11 +746,14 @@ async function photoRemove() {
 async function submitAuth(form) {
     const reg = S.authMode === 'register';
     const err = document.getElementById('mi-auth-err'); const go = document.getElementById('mi-auth-go');
-    const body = { phone: form.phone.value, pin: form.pin.value };
+    let phone = form.phone.value;
+    if (ph) { const r = ph.resolve('auth', form.phone.value); if (!r.ok) { err.textContent = r.message; err.hidden = false; return; } phone = r.phone; } // el número solo con los dígitos de su país; el servidor lo vuelve a revisar
+    const body = { phone, pin: form.pin.value };
     if (reg) body.name = form.name.value;
     err.hidden = true; go.disabled = true;
     try {
         const out = await api('POST', reg ? '/register' : '/login', body);
+        S.authDraft = null; // ya entró: lo escrito en el formulario se olvida (el PIN no se queda en la página)
         S.token = out.token; store.set('session', out.token);
         S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, spaces: out.spaces, mustChange: !!out.mustChange };
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
@@ -906,6 +920,7 @@ root.addEventListener('submit', (event) => {
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
+    if (ph && ph.input(event)) return;
     if (sp && sp.input(event)) return;
     if (fin && fin.input(event)) return;
     if (opp && opp.input(event)) return;
@@ -916,7 +931,9 @@ root.addEventListener('input', (event) => {
     if (ico && ico.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2' || t.id === 'mi-pinchg-cur' || t.id === 'mi-pinchg-new' || t.id === 'mi-pinchg-new2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
-    else if (t.id === 'mi-phone') t.value = t.value.replace(/[^\d+\s()-]/g, '');
+    else if (t.id === 'mi-phone') { t.value = t.value.replace(/\D+/g, '').slice(0, 15); authDraft().national = t.value; } // (sin mi-phone.js: solo números, de 8 a 15)
+    if (t.id === 'mi-pin' && t.closest && t.closest('#mi-auth-form')) authDraft().pin = t.value; // lo escrito en «Crear cuenta» / «Entrar» se recuerda en la página: cambiar de idioma no lo borra
+    else if (t.id === 'mi-name' && t.closest && t.closest('#mi-auth-form')) authDraft().name = t.value;
     if (t.id === 'mi-zoom' && S.crop) { const c = S.crop; const s0 = c.min * c.z; const cx = (c.V / 2 - c.ox) / s0; const cy = (c.V / 2 - c.oy) / s0; c.z = Number(t.value); const s1 = c.min * c.z; c.ox = c.V / 2 - cx * s1; c.oy = c.V / 2 - cy * s1; drawCrop(); return; }
     if (field === 'addCode') S.add.code = t.value;
     else if (field === 'addPin') S.add.pin = t.value;
@@ -929,6 +946,7 @@ root.addEventListener('input', (event) => {
 });
 // Al terminar de escribir (o marcar) se guarda en la cuenta; el servidor decide si vale
 root.addEventListener('change', (event) => {
+    if (ph && ph.change(event)) return;
     if (sp && sp.change(event)) return;
     if (fin && fin.change(event)) return;
     if (opp && opp.change(event)) return;
