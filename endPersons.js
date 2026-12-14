@@ -168,6 +168,59 @@ function readNoticePrefs(body, current) {
     return { prefs: next };
 }
 
+// «Notificaciones del teléfono» (Daniel, 2026-12-14: «tres niveles: completa, solo un aviso o nada en la pantalla, para todo y por cada tipo; horario sin avisos; seguridad siempre completa y fija»).
+// mode = cuánto se ve en la pantalla de bloqueo: 'full' (qué pasó y de qué negocio; NUNCA montos ni RFC) · 'one' (solo «Tienes un aviso nuevo», los detalles ya dentro de la app; el de fábrica, por sus datos personales) · 'none' (no sale nada en la
+// pantalla; el aviso espera en la campana). types = el nivel de un tipo que se aparta del general (sin llave = igual que el general). quiet = horario sin avisos: lo que llega en ese rato espera y se manda al terminar (lo de Seguridad siempre sale).
+// Se guarda como JSON en ec_persons.push_prefs (vacío = todo de fábrica). Los tipos son los mismos de la campana.
+const PUSH_MODES = ['full', 'one', 'none'];
+const PUSH_MODE_DEFAULT = 'one';
+const PUSH_TYPES = ['appt', 'space', 'learn', 'invoice'];
+const PUSH_QUIET_DEFAULT = { on: true, from: '22:00', to: '07:00' };
+const PUSH_DEVICES_MAX = 5;                   // aparatos con avisos activos a la vez (se quitan los más viejos)
+const validHm = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const plainObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+function normPushPrefs(raw) {
+    let o = raw;
+    if (typeof o === 'string') { try { o = JSON.parse(o); } catch { o = null; } }
+    o = plainObject(o) || {};
+    const types = {};
+    const given = plainObject(o.types) || {};
+    for (const k of PUSH_TYPES) if (PUSH_MODES.includes(given[k])) types[k] = given[k];
+    const q = plainObject(o.quiet) || {};
+    return {
+        mode: PUSH_MODES.includes(o.mode) ? o.mode : PUSH_MODE_DEFAULT,
+        types,
+        quiet: { on: typeof q.on === 'boolean' ? q.on : PUSH_QUIET_DEFAULT.on, from: validHm(q.from) ? q.from : PUSH_QUIET_DEFAULT.from, to: validHm(q.to) ? q.to : PUSH_QUIET_DEFAULT.to },
+    };
+}
+const pushModeFor = (prefs, type) => (prefs.types && PUSH_MODES.includes(prefs.types[type]) ? prefs.types[type] : prefs.mode);
+// Lo que manda la persona: { mode?, types?: { appt: 'none' | null (= igual que el general) }, quiet?: { on?, from?, to? } } → { prefs } (ya mezclado con lo guardado) o { code }: NOTHING / MODE / TYPE / QUIET / TIME
+function readPushPrefs(body, current) {
+    const b = plainObject(body);
+    if (!b) return { code: 'NOTHING' };
+    const keys = ['mode', 'types', 'quiet'].filter((k) => b[k] !== undefined);
+    if (!keys.length) return { code: 'NOTHING' };
+    const next = normPushPrefs(current);
+    if (b.mode !== undefined) { if (!PUSH_MODES.includes(b.mode)) return { code: 'MODE' }; next.mode = b.mode; }
+    if (b.types !== undefined) {
+        const t = plainObject(b.types);
+        if (!t || !Object.keys(t).length) return { code: 'TYPE' };
+        for (const k of Object.keys(t)) {
+            if (!PUSH_TYPES.includes(k)) return { code: 'TYPE' };
+            if (t[k] === null) delete next.types[k];
+            else if (PUSH_MODES.includes(t[k])) next.types[k] = t[k];
+            else return { code: 'MODE' };
+        }
+    }
+    if (b.quiet !== undefined) {
+        const q = plainObject(b.quiet);
+        if (!q || !Object.keys(q).length) return { code: 'QUIET' };
+        if (q.on !== undefined) { if (typeof q.on !== 'boolean') return { code: 'QUIET' }; next.quiet.on = q.on; }
+        for (const k of ['from', 'to']) if (q[k] !== undefined) { if (!validHm(q[k])) return { code: 'TIME' }; next.quiet[k] = q[k]; }
+    }
+    return { prefs: next };
+}
+
 // «Crear mi avatar» (Daniel, 2026-12-14): el avatar se guarda COMO la foto de la persona; aquí solo se recuerdan las opciones con las que se armó para poder volver a abrir el constructor.
 // Solo se aceptan números de una lista cerrada (cuántas opciones tiene cada rasgo); cualquier otra cosa se rechaza. El dibujo vive en public/mi-avatar.js y usa estos mismos tamaños.
 const AVATAR_OPTIONS = { skin: 5, hair: 6, hairColor: 6, clothes: 6, bg: 6, glasses: 2, beard: 2 };
@@ -196,4 +249,5 @@ module.exports = {
     GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto, AVATAR_OPTIONS, AVATAR_CFG_MAX_BYTES, readAvatarCfg, avatarCfgOf,
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
     IDLE_DEFAULT, IDLE_MIN, IDLE_MAX, ASK_AGAIN_DEFAULT, ASK_AGAIN_MIN, ASK_AGAIN_MAX, IDLE_WARN_SECONDS, readLockSettings,
+    PUSH_MODES, PUSH_MODE_DEFAULT, PUSH_TYPES, PUSH_QUIET_DEFAULT, PUSH_DEVICES_MAX, normPushPrefs, pushModeFor, readPushPrefs,
 };

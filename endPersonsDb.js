@@ -111,15 +111,44 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     if (!db.prepare('PRAGMA table_info(ec_person_sessions)').all().some((c) => c.name === 'pin_at')) db.exec('ALTER TABLE ec_person_sessions ADD COLUMN pin_at TEXT');
     if (!db.prepare('PRAGMA table_info(ec_person_sessions)').all().some((c) => c.name === 'locked_at')) db.exec('ALTER TABLE ec_person_sessions ADD COLUMN locked_at TEXT');
 
+    // «Notificaciones del teléfono» (Daniel, 2026-12-14): cuánto se ve en la pantalla (ver endPersons.js; JSON; vacío = de fábrica), los aparatos que activaron avisos y lo que ya se mandó.
+    // ec_person_push = un aparato (la suscripción de avisos que da el teléfono); token_hash = la huella de la SESIÓN de ese aparato: al cerrar esa sesión el aparato deja de recibir avisos. Solo el teléfono de esa persona los lee.
+    // ec_person_push_sent = qué avisos ya se mandaron a la persona (para no repetirlos); se limpia con el tiempo.
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'push_prefs')) db.exec("ALTER TABLE ec_persons ADD COLUMN push_prefs TEXT NOT NULL DEFAULT ''");
+    db.exec(`
+        CREATE TABLE IF NOT EXISTS ec_person_push (
+            id         INTEGER PRIMARY KEY AUTOINCREMENT,
+            person_id  INTEGER NOT NULL REFERENCES ec_persons(id) ON DELETE CASCADE,
+            token_hash TEXT NOT NULL DEFAULT '',
+            endpoint   TEXT NOT NULL UNIQUE,
+            p256dh     TEXT NOT NULL,
+            auth       TEXT NOT NULL,
+            platform   TEXT NOT NULL DEFAULT '',
+            lang       TEXT NOT NULL DEFAULT 'es',
+            tz         TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            last_ok_at TEXT,
+            failures   INTEGER NOT NULL DEFAULT 0,
+            last_error TEXT NOT NULL DEFAULT ''
+        );
+        CREATE INDEX IF NOT EXISTS idx_ec_person_push_person ON ec_person_push(person_id, id);
+        CREATE TABLE IF NOT EXISTS ec_person_push_sent (
+            person_id INTEGER NOT NULL,
+            key       TEXT NOT NULL,
+            sent_at   TEXT NOT NULL,
+            PRIMARY KEY (person_id, key)
+        );
+    `);
+
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     // Todo SELECT de la persona pide estas columnas y NUNCA los bytes de la foto (solo getPhoto los lee)
-    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, idle_min, ask_again_min, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, avatar_cfg, onboarded, created_at, last_login_at, updated_at';
+    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, push_prefs, idle_min, ask_again_min, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, avatar_cfg, onboarded, created_at, last_login_at, updated_at';
     const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
     const mapPerson = (r) => (r ? {
         id: r.id, phone: r.phone, pinHash: r.pin_hash, mustChangePin: !!r.must_change_pin, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
         appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.normAccent(r.accent) || ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.sizePct(r.text_size) || ep.SIZE_DEFAULT,
         showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business, avatarCfg: r.photo_mime ? ep.avatarCfgOf(r.avatar_cfg) : null,
-        onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '', noticePrefs: ep.normNoticePrefs(r.notice_prefs),
+        onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '', noticePrefs: ep.normNoticePrefs(r.notice_prefs), pushPrefs: ep.normPushPrefs(r.push_prefs),
         idleMin: Number.isInteger(r.idle_min) && r.idle_min >= 0 ? r.idle_min : ep.IDLE_DEFAULT, askAgainMin: Number.isInteger(r.ask_again_min) && r.ask_again_min >= ep.ASK_AGAIN_MIN ? r.ask_again_min : ep.ASK_AGAIN_DEFAULT,
     } : null);
     const getPerson = (id) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE id = ?`).get(Number(id) || 0));
@@ -291,6 +320,8 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         db.prepare('DELETE FROM ec_person_links WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ?').run(personId);
         db.prepare('DELETE FROM ec_person_photos WHERE person_id = ?').run(personId);
+        db.prepare('DELETE FROM ec_person_push WHERE person_id = ?').run(personId);
+        db.prepare('DELETE FROM ec_person_push_sent WHERE person_id = ?').run(personId);
         return db.prepare('DELETE FROM ec_persons WHERE id = ?').run(personId).changes;
     });
     // La sesión que se acuña para abrir un negocio: de las que ya hay de ese cliente se conservan las más recientes
@@ -359,9 +390,52 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     // Los que vencieron sin usarse pierden su hash (cada hora y al arrancar)
     const purgeExpiredResets = () => db.prepare("UPDATE ec_person_pin_resets SET temp_hash = '' WHERE temp_hash <> '' AND (expires_at <= ? OR used_at IS NOT NULL OR closed_at IS NOT NULL)").run(nowIso()).changes;
 
+    // ---- Notificaciones del teléfono: preferencias, aparatos y lo ya mandado ----
+    const setPushPrefs = (personId, prefs) => {
+        db.prepare('UPDATE ec_persons SET push_prefs = ? WHERE id = ?').run(JSON.stringify(ep.normPushPrefs(prefs)), personId);
+        return getPerson(personId);
+    };
+    // Guarda (o refresca) el aparato de ESTA sesión. Un mismo teléfono que entra con otra persona pasa a ella. Devuelve { id, first } (first = esta persona no tenía ningún aparato con avisos) o { error }.
+    const savePushDevice = db.transaction((personId, token, sub, meta) => {
+        const hash = ec.hashSessionToken(token);
+        const first = db.prepare('SELECT COUNT(*) AS n FROM ec_person_push WHERE person_id = ?').get(personId).n === 0;
+        const lang = meta.lang === 'en' ? 'en' : 'es';
+        const existing = db.prepare('SELECT id FROM ec_person_push WHERE endpoint = ?').get(sub.endpoint);
+        // una sesión tiene UN aparato: si esta sesión ya tenía otra suscripción (el teléfono la cambió), la vieja se va
+        db.prepare('DELETE FROM ec_person_push WHERE person_id = ? AND token_hash = ? AND endpoint <> ?').run(personId, hash, sub.endpoint);
+        let id;
+        if (existing) {
+            db.prepare("UPDATE ec_person_push SET person_id = ?, token_hash = ?, p256dh = ?, auth = ?, platform = ?, lang = ?, tz = ?, failures = 0, last_error = '' WHERE id = ?").run(personId, hash, sub.p256dh, sub.auth, meta.platform || '', lang, meta.tz || '', existing.id);
+            id = existing.id;
+        } else {
+            id = Number(db.prepare('INSERT INTO ec_person_push (person_id, token_hash, endpoint, p256dh, auth, platform, lang, tz, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').run(personId, hash, sub.endpoint, sub.p256dh, sub.auth, meta.platform || '', lang, meta.tz || '', nowIso()).lastInsertRowid);
+            db.prepare('DELETE FROM ec_person_push WHERE person_id = ? AND id NOT IN (SELECT id FROM ec_person_push WHERE person_id = ? ORDER BY id DESC LIMIT ?)').run(personId, personId, ep.PUSH_DEVICES_MAX);
+        }
+        return { id, first, created: !existing };
+    });
+    const pushDevices = (personId) => db.prepare('SELECT * FROM ec_person_push WHERE person_id = ? ORDER BY id').all(personId);
+    const hasPushDevices = (personId) => !!db.prepare('SELECT 1 FROM ec_person_push WHERE person_id = ? LIMIT 1').get(personId);
+    const personsWithPush = () => db.prepare('SELECT DISTINCT person_id AS id FROM ec_person_push').all().map((r) => r.id);
+    // El aparato de esta sesión deja de recibir avisos (la persona los apagó aquí, o cerró la sesión)
+    const removePushByToken = (personId, token) => db.prepare('DELETE FROM ec_person_push WHERE person_id = ? AND token_hash = ?').run(personId, ec.hashSessionToken(token)).changes;
+    const removePushById = (id) => db.prepare('DELETE FROM ec_person_push WHERE id = ?').run(id).changes;
+    // Los aparatos cuya sesión ya no existe (cerró sesión, se cerraron los otros aparatos, venció) dejan de recibir avisos
+    const pruneOrphanPush = () => db.prepare('DELETE FROM ec_person_push WHERE token_hash NOT IN (SELECT token_hash FROM ec_person_sessions)').run().changes;
+    const notePushResult = (id, ok, errText, drop) => {
+        if (ok) { db.prepare("UPDATE ec_person_push SET last_ok_at = ?, failures = 0, last_error = '' WHERE id = ?").run(nowIso(), id); return; }
+        if (drop) { db.prepare('DELETE FROM ec_person_push WHERE id = ?').run(id); return; }
+        db.prepare('UPDATE ec_person_push SET failures = failures + 1, last_error = ? WHERE id = ?').run(String(errText || '').slice(0, 120), id);
+    };
+    const dropFailingPush = (max) => db.prepare('DELETE FROM ec_person_push WHERE failures >= ?').run(max).changes;
+    const pushWasSent = (personId, key) => !!db.prepare('SELECT 1 FROM ec_person_push_sent WHERE person_id = ? AND key = ?').get(personId, String(key).slice(0, 200));
+    const markPushSent = db.transaction((personId, keys) => { const ins = db.prepare('INSERT OR IGNORE INTO ec_person_push_sent (person_id, key, sent_at) VALUES (?, ?, ?)'); const at = nowIso(); keys.forEach((k) => ins.run(personId, String(k).slice(0, 200), at)); });
+    const prunePushSent = (days) => db.prepare('DELETE FROM ec_person_push_sent WHERE sent_at < ?').run(new Date(Date.now() - days * 86400000).toISOString().replace(/\.\d{3}Z$/, 'Z')).changes
+        + db.prepare('DELETE FROM ec_person_push_sent WHERE person_id NOT IN (SELECT id FROM ec_persons)').run().changes;
+
     purgeExpiredSessions();
     purgeExpiredResets();
     return {
+        setPushPrefs, savePushDevice, pushDevices, hasPushDevices, personsWithPush, removePushByToken, removePushById, pruneOrphanPush, notePushResult, dropFailingPush, pushWasSent, markPushSent, prunePushSent,
         getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, getSessionInfo, lockSession, unlockSession, setLockSettings, deleteSession, purgeExpiredSessions, updateProfile,
         savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
         deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, markNoticesSeen, setNoticePrefs, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,

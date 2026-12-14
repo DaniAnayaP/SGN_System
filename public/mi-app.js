@@ -128,7 +128,7 @@ Object.assign(D.es, {
     ac_legal: 'Legal', ac_legal_sub: 'Privacidad y términos',
     ac_install_sub: 'Ponla en tu pantalla de inicio para abrirla más rápido.',
     ac_dataNone: 'Todavía no hay nada tuyo guardado en Finanzas, Espacios o Facturas. Cuando lo haya, aquí podrás descargarlo o borrarlo.',
-    ac_nHead: 'Qué avisos quieres ver', ac_nHint: 'Esto solo cambia lo que ves en la campana y en Actividad, dentro de la app. No mandamos avisos a tu teléfono.',
+    ac_nHead: 'Qué avisos quieres ver', ac_nHint: 'Esto cambia lo que ves en la campana y en Actividad, dentro de la app, y también lo que te llega al teléfono.',
     ac_n_space: 'Espacios', ac_n_space_h: 'Invitaciones y cambios en tus espacios', ac_n_appt: 'Citas', ac_n_appt_h: 'Cuando un negocio confirma o cancela una cita',
     ac_n_learn: 'Aprender', ac_n_learn_h: 'Videos y guías nuevos de tus negocios', ac_n_invoice: 'Facturas', ac_n_invoice_h: 'Avisos de tus facturas',
     ac_n_saved: 'Listo, guardado',
@@ -149,7 +149,7 @@ Object.assign(D.en, {
     ac_legal: 'Legal', ac_legal_sub: 'Privacy and terms',
     ac_install_sub: 'Put it on your home screen to open it faster.',
     ac_dataNone: 'Nothing of yours is saved in Finances, Spaces or Invoices yet. When there is, you will be able to download or delete it here.',
-    ac_nHead: 'Which notices you want to see', ac_nHint: 'This only changes what you see in the bell and in Activity, inside the app. We do not send notices to your phone.',
+    ac_nHead: 'Which notices you want to see', ac_nHint: 'This changes what you see in the bell and in Activity, inside the app, and also what reaches your phone.',
     ac_n_space: 'Spaces', ac_n_space_h: 'Invitations and changes in your spaces', ac_n_appt: 'Appointments', ac_n_appt_h: 'When a business confirms or cancels an appointment',
     ac_n_learn: 'Learn', ac_n_learn_h: 'New videos and guides from your businesses', ac_n_invoice: 'Invoices', ac_n_invoice_h: 'Notices about your invoices',
     ac_n_saved: 'Done, saved',
@@ -244,6 +244,7 @@ function endSession(message, opts) {
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
     if (actv) actv.reset(); // y lo de Actividad
     if (lk) lk.reset(); // y el aviso de inactividad y el bloqueo de este aparato
+    if (pu) pu.reset(); // y este teléfono deja de recibir avisos
     if (av) av.reset(); // y el avatar que se estaba armando
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
@@ -317,6 +318,10 @@ const actv = typeof window.MiActivity === 'function'
 // Tiempo de inactividad (Daniel, 2026-12-14): el aviso de inactividad, la pantalla de «Pon tu PIN» y Cuenta › Seguridad › Tiempo de inactividad; mi-lock.js tampoco hace nada por su cuenta (sin él la app sigue como siempre; el servidor igual bloquea).
 const lk = typeof window.MiLock === 'function'
     ? window.MiLock({ S, T, esc, store, api, fail, errText, toast, render, reloadMe: () => loadMe(true), endSession, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+// Notificaciones del teléfono (Daniel, 2026-12-14): el permiso del teléfono, cuánto se ve en la pantalla de bloqueo (completa / solo un aviso / nada), por tipo de aviso y horario sin avisos; mi-push.js tampoco hace nada por su cuenta (sin él Cuenta › Notificaciones queda como siempre).
+const pu = typeof window.MiPush === 'function'
+    ? window.MiPush({ S, T, esc, api, fail, errText, toast, render, isIos: () => isIos(), locale: () => locale(), lang: () => lang, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Crear mi avatar (Daniel, 2026-12-14): tercer botón de la foto; el avatar se guarda COMO la foto. mi-avatar.js tampoco hace nada por su cuenta; si el archivo no cargó, la foto sigue con sus dos botones de siempre.
 const av = typeof window.MiAvatar === 'function'
@@ -721,7 +726,7 @@ function dataView() {
 }
 const helpView = () => meScreen(helpCard());
 const legalView = () => meScreen(legalCard() || `<p class="mi-empty">${esc(T('loading'))}</p>`);
-// Notificaciones: qué avisos quiere ver en la campana y en Actividad (una casilla por categoría; todas activas de inicio). Se guarda en el servidor; solo dentro de la app, nada al teléfono.
+// Notificaciones: arriba lo del teléfono (mi-push.js: permiso, cuánto se ve, por tipo, horario) y debajo qué avisos quiere ver en la campana y en Actividad (una casilla por categoría; todas activas de inicio). Se guarda en el servidor.
 const NOTICE_CATS = ['space', 'appt', 'learn', 'invoice'];
 function notifView() {
     const P = S.prefs;
@@ -729,7 +734,7 @@ function notifView() {
     if (P === null) body = `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
     else if (P === false) body = `<p class="mi-empty">${esc(T('e_ERROR'))}</p><button type="button" class="mi-btn block" data-act="notif-retry">${esc(T('retry'))}</button>`;
     else body = NOTICE_CATS.map((c) => `<label class="mi-switch"><span><strong>${esc(T(`ac_n_${c}`))}</strong><br><span class="mi-muted">${esc(T(`ac_n_${c}_h`))}</span></span><input type="checkbox" data-notif="${c}" ${P[c] === false ? '' : 'checked'}></label>`).join('');
-    return meScreen(`<section class="mi-card"><h2>${esc(T('ac_nHead'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_nHint'))}</p>${body}</section>`);
+    return meScreen(`${pu ? pu.card() : ''}<section class="mi-card"><h2>${esc(T('ac_nHead'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_nHint'))}</p>${body}</section>`);
 }
 async function loadPrefs() {
     try { S.prefs = (await api('GET', '/notices/prefs')).prefs; } catch (e) { if (fail(e, true)) return; S.prefs = S.prefs || false; }
@@ -740,13 +745,13 @@ async function saveNotifPref(cat, on) {
     S.prefs = { ...before, [cat]: on }; // se ve al instante; el servidor decide
     try {
         const out = await api('PUT', '/notices/prefs', { prefs: { [cat]: on } });
-        S.prefs = out.prefs; toast(T('ac_n_saved')); refreshBell(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); // el número de la campana y el de «Actividad» cuentan solo lo que sí quiere ver
+        S.prefs = out.prefs; toast(T('ac_n_saved')); refreshBell(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); // el número de la campana y el de «Actividad» cuentan solo lo que sí quiere ver
     } catch (e) { S.prefs = before; if (!fail(e, true)) { toast(errText(e)); render(); } }
 }
 function openMe(view) {
     S.tab = 'me'; S.view = view; S.secOpen = false; S.modal = null;
     if (view === 'me-look') S.lookName0 = person().appName;
-    if (view === 'me-notif') { S.prefs = S.prefs || null; loadPrefs(); }
+    if (view === 'me-notif') { S.prefs = S.prefs || null; loadPrefs(); if (pu) pu.enter(); }
     if (view === 'me-idle' && lk) lk.enter();
     if (view === 'me-help' || view === 'me-legal') loadLegal();
     render(); window.scrollTo(0, 0);
@@ -901,7 +906,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); }
+    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -1014,7 +1019,7 @@ async function submitAuth(form) {
         S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, spaces: out.spaces, mustChange: !!out.mustChange };
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
         if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe();
+        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
 }
 // El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
@@ -1029,7 +1034,7 @@ async function savePin() {
         S.me = await api('POST', '/pin', { newPin: a });
         S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
         await ensurePhoto(); render(); toast(T('pinSaved'));
-        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe();
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe();
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {
@@ -1118,6 +1123,7 @@ root.addEventListener('click', async (event) => {
     if (look && /^look-/.test(act)) { await look.click(act, el); return; }
     if (actv && /^act-/.test(act)) { await actv.click(act, el); return; }
     if (lk && /^lk-/.test(act)) { await lk.click(act, el); return; }
+    if (pu && /^pu-/.test(act)) { await pu.click(act, el); return; }
     if (av && /^av-/.test(act)) { await av.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
@@ -1229,6 +1235,7 @@ root.addEventListener('change', (event) => {
     if (lrn && lrn.change(event)) return;
     if (actv && actv.change(event)) return;
     if (lk && lk.change(event)) return;
+    if (pu && pu.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.dataset && t.dataset.notif) { saveNotifPref(t.dataset.notif, t.checked); return; } // Cuenta › Notificaciones
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }

@@ -1,0 +1,221 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera» · NOTIFICACIONES DEL TELÉFONO (Daniel, 2026-12-14: «como las de tu pantalla de bloqueo: llegan aunque la app esté cerrada y tú decides cuánto se ve… completa, solo un aviso o nada en la pantalla, para todo y por cada tipo;
+// horario sin avisos; Seguridad siempre completa y fija»). Es el mismo motor de avisos que ya usan las apps del equipo (push.js: Web Push con las llaves del servidor, sin llaves nuevas), pero con SUS PROPIOS aparatos: los teléfonos de las
+// PERSONAS (ec_person_push, endPersonsDb.js) y SUS PROPIAS reglas. Nada de lo del equipo se toca.
+//   · De DÓNDE salen los avisos: de lo MISMO que ve la campana (endNoticesRoutes.js collect: citas confirmadas o canceladas, avisos de Espacios, videos nuevos de Aprender); cada 30 s se revisa a las personas con algún aparato y se manda
+//     lo que todavía no se había mandado (ec_person_push_sent). Al activar el primer aparato lo que ya existía NO se manda (solo lo nuevo). Lo que la persona ya vio en la campana no se manda.
+//   · Cuánto se ve (ep.pushModeFor): «full» = qué pasó y de qué negocio (NUNCA montos ni RFC) · «one» = solo «Tienes un aviso nuevo», los detalles ya dentro de la app (de fábrica) · «none» = nada en la pantalla; el aviso espera en la campana.
+//     Hasta 3 avisos completos por revisión; si llegan más juntos, uno solo que dice cuántos. Los de nivel «uno» de una misma revisión se juntan en un solo aviso.
+//   · Horario sin avisos: lo que llega en ese rato espera (sigue sin mandar) y sale al terminar; solo vale para lo que no es de Seguridad. Un aviso con más de 36 h ya no se manda (queda en la campana).
+//   · Seguridad (siempre sale, sin importar nivel ni horario): se cambió el PIN, entraron a la cuenta desde otro aparato, la cuenta se bloqueó por intentos con un PIN equivocado.
+//   · Cada aparato pertenece a una SESIÓN: al cerrar esa sesión (cerrar sesión, «cerrar en otros aparatos», PIN nuevo, vencer) deja de recibir avisos.
+//   GET    /api/public/mi/push        → { key, devices, current, prefs }   (key = llave pública del servidor para que el teléfono se suscriba; current = este aparato ya tiene avisos)
+//   POST   /api/public/mi/push/subscribe → cuerpo { subscription: { endpoint, keys: { p256dh, auth } }, tz, lang }; guarda o refresca el aparato de ESTA sesión (400 PUSH_SUBSCRIPTION_INVALID / PUSH_ENDPOINT_INVALID)
+//   DELETE /api/public/mi/push        → este aparato deja de recibir avisos
+//   PUT    /api/public/mi/push/prefs  → { mode?, types?, quiet? } (ver ep.readPushPrefs); 400 NOTHING / MODE / TYPE / QUIET / TIME
+//   POST   /api/public/mi/push/test   → manda un aviso de prueba a ESTE aparato con el nivel general (409 NO_DEVICE si no tiene avisos)
+// ---------------------------------------------------------------------------
+const ec = require('./endCustomers');
+const ep = require('./endPersons');
+const push = require('./push');
+
+const POLL_MS = Math.max(500, Number(process.env.SGN_MIPUSH_POLL_MS) || 30000);
+const FRESH_HOURS = 36;
+const FULL_MAX = 3;
+const FAIL_MAX = 8;
+const SENT_DAYS = 45;
+const LOCK_NOTICE_GAP_MS = 15 * 60000; // el bloqueo dura 15 min: a lo más un aviso por bloqueo
+
+const TEXT = {
+    es: {
+        one: 'Tienes un aviso nuevo.', many: (n) => `Tienes ${n} avisos nuevos.`, testFullTitle: 'Aviso de prueba', testFullBody: 'Así se ve un aviso completo: qué pasó y de qué negocio.',
+        apptConfirmed: 'Tu cita fue confirmada', apptCancelled: 'El negocio canceló tu cita', space: 'Espacios', learn: 'Video nuevo',
+        spaceKinds: {
+            joined: 'Alguien entró a uno de tus espacios.', removed: 'Te quitaron de un espacio.', ownership: 'Ahora eres la dueña de un espacio.', left: 'Alguien salió de uno de tus espacios.',
+            payment_pending: 'Un pago espera tu confirmación.', payment_confirmed: 'Confirmaron un pago tuyo.', payment_rejected: 'Rechazaron un pago tuyo.',
+        },
+        security: {
+            pin_changed: ['Se cambió tu PIN', 'Si no fuiste tú, entra a Cuenta › Seguridad.'],
+            new_device: ['Entraron a tu cuenta desde otro aparato', 'Si no fuiste tú, cambia tu PIN en Cuenta › Seguridad.'],
+            locked: ['Tu cuenta se bloqueó unos minutos', 'Hubo varios intentos con un PIN equivocado. Si no fuiste tú, cambia tu PIN.'],
+        },
+    },
+    en: {
+        one: 'You have a new notice.', many: (n) => `You have ${n} new notices.`, testFullTitle: 'Test notification', testFullBody: 'This is how a full notification looks: what happened and which business.',
+        apptConfirmed: 'Your appointment was confirmed', apptCancelled: 'The business cancelled your appointment', space: 'Spaces', learn: 'New video',
+        spaceKinds: {
+            joined: 'Someone joined one of your spaces.', removed: 'You were removed from a space.', ownership: 'You are now the owner of a space.', left: 'Someone left one of your spaces.',
+            payment_pending: 'A payment is waiting for your confirmation.', payment_confirmed: 'A payment of yours was confirmed.', payment_rejected: 'A payment of yours was rejected.',
+        },
+        security: {
+            pin_changed: ['Your PIN was changed', 'If it was not you, open Account › Security.'],
+            new_device: ['Your account was opened on another device', 'If it was not you, change your PIN in Account › Security.'],
+            locked: ['Your account was locked for a few minutes', 'There were several attempts with a wrong PIN. If it was not you, change your PIN.'],
+        },
+    },
+};
+const tx = (lang) => (lang === 'en' ? TEXT.en : TEXT.es);
+const clip = (value, max) => { const chars = Array.from(String(value == null ? '' : value).replace(/\s+/g, ' ').trim()); return chars.length > max ? `${chars.slice(0, max - 1).join('')}…` : chars.join(''); };
+const platformOf = (ua) => { const u = String(ua || ''); return /iPhone|iPad|iPod/i.test(u) ? 'ios' : /Android/i.test(u) ? 'android' : u ? 'desktop' : ''; };
+const validTz = (v) => { if (typeof v !== 'string' || !v || v.length > 64) return false; try { new Intl.DateTimeFormat('en', { timeZone: v }); return true; } catch { return false; } };
+// «16 dic, 2:40 p. m.» (el día y la hora de la cita tal como el negocio los escribió; no se convierten de zona)
+function whenText(lang, date, time) {
+    const hm = /^\d{2}:\d{2}/.test(String(time || '')) ? String(time).slice(0, 5) : '';
+    const t = Date.parse(`${date}T${hm || '00:00'}:00Z`);
+    if (!Number.isFinite(t)) return '';
+    const opts = hm ? { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'UTC' } : { day: 'numeric', month: 'short', timeZone: 'UTC' };
+    return new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'es-MX', opts).format(new Date(t));
+}
+// El aviso COMPLETO de una entrada de la campana: qué pasó y de qué negocio. Nunca montos ni RFC. null = un tipo que esta versión no sabe contar (no se manda)
+function fullMessage(n, lang) {
+    const t = tx(lang);
+    if (n.source === 'appt') {
+        const parts = [n.businessName, n.serviceName, whenText(lang, n.date, n.time)].filter(Boolean);
+        return { title: n.kind === 'cancelled' ? t.apptCancelled : t.apptConfirmed, body: clip(parts.join(' · '), 140) };
+    }
+    if (n.source === 'space') return t.spaceKinds[n.kind] ? { title: t.space, body: t.spaceKinds[n.kind] } : null;
+    if (n.source === 'learn') return { title: t.learn, body: clip([n.businessName, n.title].filter(Boolean).join(': '), 140) };
+    return null;
+}
+
+module.exports = function registerEndPersonsPush(app, deps) {
+    const { rateLimit, endPersons: store, noticesRoutes, withPerson, secure, pageLimiter, logAct } = deps;
+    const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `mp${req.mi.person.id}` });
+    const testLimiter = rateLimit({ windowMs: 60 * 1000, max: 5, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `mpt${req.mi.person.id}` });
+
+    // ---- el envío a los aparatos de UNA persona ----
+    async function sendToDevice(d, make) {
+        if (!push.isAllowedPushEndpoint(d.endpoint)) return false; // solo los servicios de avisos reales de los teléfonos (misma regla que el equipo)
+        const m = make(d.lang === 'en' ? 'en' : 'es');
+        const payload = JSON.stringify({ title: clip(m.title, 60), body: clip(m.body, 140), url: '/mi/', tag: m.tag || '', urgent: !!m.urgent, category: m.category || '' });
+        try {
+            await push.sendRaw({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, { TTL: m.urgent ? 86400 : 6 * 3600, urgency: m.urgent ? 'high' : 'normal' });
+            store.notePushResult(d.id, true);
+            return true;
+        } catch (err) {
+            const code = err && err.statusCode;
+            if (code === 404 || code === 410) store.notePushResult(d.id, false, '', true); // el teléfono ya no existe (desinstaló, quitó el permiso)
+            else { store.notePushResult(d.id, false, `${code || ''} ${err && err.message}`); store.dropFailingPush(FAIL_MAX); }
+            return false;
+        }
+    }
+    const sendAll = async (devices, make) => (await Promise.all(devices.map((d) => sendToDevice(d, make)))).filter(Boolean).length;
+    const fire = (devices, make) => { sendAll(devices, make).catch((err) => console.error('[avisos mi cartera] no se pudo enviar:', err && err.message)); };
+
+    // ---- lo que llega de la campana ----
+    // Al activar el primer aparato: lo que ya existía se da por mandado (solo se avisa de lo nuevo)
+    function baseline(person) { const keys = noticesRoutes.collect(person).map((n) => n.key); if (keys.length) store.markPushSent(person.id, keys); }
+    // Una persona: lo nuevo que todavía no se mandó. Devuelve cuántos avisos se mandaron (o se dejaron esperando el horario sin avisos: 0)
+    function pollPerson(personId) {
+        const person = store.getPerson(personId);
+        if (!person) return 0;
+        const devices = store.pushDevices(personId);
+        if (!devices.length) return 0;
+        const prefs = person.pushPrefs;
+        const cutoff = Date.now() - FRESH_HOURS * 3600000;
+        const toSend = []; const silent = [];
+        for (const n of noticesRoutes.collect(person)) {
+            if (n.read || store.pushWasSent(personId, n.key)) continue; // lo que ya vio en la campana o ya se mandó no se manda
+            const at = Date.parse(n.at);
+            const mode = ep.pushModeFor(prefs, n.source);
+            if (!ep.PUSH_TYPES.includes(n.source) || mode === 'none' || !Number.isFinite(at) || at < cutoff) { silent.push(n.key); continue; } // nada en la pantalla (queda en la campana) o ya es muy viejo
+            toSend.push({ n, mode });
+        }
+        if (silent.length) store.markPushSent(personId, silent);
+        if (!toSend.length) return 0;
+        const tz = devices[devices.length - 1].tz;
+        if (prefs.quiet.on && push.inQuiet({ quiet: prefs.quiet, tz }, Date.now())) return 0; // horario sin avisos: espera (no se marca) y sale al terminar
+        store.markPushSent(personId, toSend.map((x) => x.n.key));
+        const full = toSend.filter((x) => x.mode === 'full');
+        const one = toSend.filter((x) => x.mode === 'one');
+        const sepFull = full.length <= FULL_MAX ? full : []; // más de 3 completos juntos: un solo aviso que dice cuántos
+        const count = one.length + (full.length <= FULL_MAX ? 0 : full.length);
+        sepFull.forEach((x) => {
+            const tag = `mi-${String(x.n.key).replace(/[^a-z0-9:_-]/gi, '').slice(0, 40)}`;
+            fire(devices, (lang) => ({ ...(fullMessage(x.n, lang) || { title: person.appName, body: tx(lang).one }), tag, category: x.n.source }));
+        });
+        if (count) fire(devices, (lang) => ({ title: person.appName, body: count === 1 ? tx(lang).one : tx(lang).many(count), tag: 'mi-notice', category: 'notice' }));
+        return toSend.length;
+    }
+    let lastPrune = 0;
+    function tick() {
+        try {
+            store.pruneOrphanPush();
+            for (const id of store.personsWithPush()) { try { pollPerson(id); } catch (err) { console.error('[avisos mi cartera] persona', id, err && err.message); } }
+            if (Date.now() - lastPrune > 6 * 3600000) { lastPrune = Date.now(); store.prunePushSent(SENT_DAYS); }
+        } catch (err) { console.error('[avisos mi cartera] revisión:', err && err.message); }
+    }
+    setInterval(tick, POLL_MS).unref();
+
+    // ---- Seguridad: siempre sale, a todos los aparatos de la persona, sin importar nivel ni horario ----
+    // pin_changed se manda ANTES de que se limpien los aparatos de las sesiones que el cambio cerró (esos teléfonos también se enteran); los demás solo a aparatos con sesión viva.
+    const lastLockNotice = new Map();
+    function notifySecurity(personId, kind) {
+        try {
+            const texts = TEXT.es.security[kind];
+            if (!texts) return 0;
+            if (kind === 'locked') {
+                const last = lastLockNotice.get(personId) || 0;
+                if (Date.now() - last < LOCK_NOTICE_GAP_MS) return 0;
+                if (lastLockNotice.size > 500) lastLockNotice.clear();
+                lastLockNotice.set(personId, Date.now());
+            }
+            if (kind !== 'pin_changed') store.pruneOrphanPush();
+            const devices = store.pushDevices(personId);
+            if (!devices.length) return 0;
+            fire(devices, (lang) => { const [title, body] = tx(lang).security[kind]; return { title, body, tag: `mi-sec-${kind}`, urgent: true, category: 'security' }; });
+            return devices.length;
+        } catch (err) { console.error('[avisos mi cartera] seguridad:', err && err.message); return 0; }
+    }
+
+    // ---- rutas ----
+    const tokenHashOf = (req) => ec.hashSessionToken(req.mi.sessionToken);
+    const stateBody = (req) => {
+        const person = req.mi.person; const hash = tokenHashOf(req);
+        const devices = store.pushDevices(person.id);
+        return { key: push.publicKey(), devices: devices.length, current: devices.some((d) => d.token_hash === hash), prefs: store.getPerson(person.id).pushPrefs };
+    };
+    app.get('/api/public/mi/push', pageLimiter, secure, withPerson, (req, res) => res.json(stateBody(req)));
+    app.post('/api/public/mi/push/subscribe', pageLimiter, secure, withPerson, writeLimiter, (req, res) => {
+        const person = req.mi.person; const body = req.body && typeof req.body === 'object' ? req.body : {};
+        const s = body.subscription && typeof body.subscription === 'object' ? body.subscription : {};
+        const keys = s.keys && typeof s.keys === 'object' ? s.keys : {};
+        const wellFormed = typeof s.endpoint === 'string' && /^https:\/\/[^\s]{8,}$/.test(s.endpoint) && s.endpoint.length <= 700 && typeof keys.p256dh === 'string' && typeof keys.auth === 'string' && keys.p256dh.length <= 200 && keys.auth.length <= 100 && keys.p256dh && keys.auth;
+        if (!wellFormed) return res.status(400).json({ code: 'PUSH_SUBSCRIPTION_INVALID' });
+        if (!push.isAllowedPushEndpoint(s.endpoint)) return res.status(400).json({ code: 'PUSH_ENDPOINT_INVALID' });
+        const saved = store.savePushDevice(person.id, req.mi.sessionToken, { endpoint: s.endpoint, p256dh: keys.p256dh, auth: keys.auth }, { platform: platformOf(req.get('user-agent')), lang: body.lang, tz: validTz(body.tz) ? body.tz : '' });
+        if (saved.first) baseline(person);
+        if (saved.created) logAct(person.id, 'push_on');
+        res.status(saved.created ? 201 : 200).json(stateBody(req));
+    });
+    app.delete('/api/public/mi/push', pageLimiter, secure, withPerson, writeLimiter, (req, res) => {
+        if (store.removePushByToken(req.mi.person.id, req.mi.sessionToken)) logAct(req.mi.person.id, 'push_off');
+        res.json(stateBody(req));
+    });
+    app.put('/api/public/mi/push/prefs', pageLimiter, secure, withPerson, writeLimiter, (req, res) => {
+        const person = req.mi.person;
+        const read = ep.readPushPrefs(req.body, person.pushPrefs);
+        if (read.code) return res.status(400).json({ code: read.code });
+        store.setPushPrefs(person.id, read.prefs);
+        logAct(person.id, 'push_prefs');
+        res.json(stateBody(req));
+    });
+    app.post('/api/public/mi/push/test', pageLimiter, secure, withPerson, testLimiter, async (req, res) => {
+        const person = req.mi.person; const hash = tokenHashOf(req);
+        const mine = store.pushDevices(person.id).filter((d) => d.token_hash === hash);
+        if (!mine.length) return res.status(409).json({ code: 'NO_DEVICE' });
+        const mode = person.pushPrefs.mode;
+        const sent = await sendAll(mine, (lang) => (mode === 'full'
+            ? { title: tx(lang).testFullTitle, body: tx(lang).testFullBody, tag: 'mi-test' }
+            : { title: person.appName, body: tx(lang).one, tag: 'mi-test' }));
+        res.json({ ok: sent > 0, sent, mode });
+    });
+    // Un error en estas rutas nunca enseña detalles
+    app.use('/api/public/mi/push', (err, req, res, next) => { // eslint-disable-line no-unused-vars
+        if (res.headersSent) return;
+        if (!(err && (err.status === 400 || err.status === 413))) console.error('[avisos mi cartera] error inesperado:', err && err.stack ? err.stack : err);
+        res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
+    });
+    return { notifySecurity, pollPerson, tick };
+};

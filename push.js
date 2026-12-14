@@ -82,6 +82,8 @@ function init() {
     webpush.setVapidDetails(process.env.VAPID_SUBJECT || 'https://sgnsystem-production.up.railway.app', row.public_key, row.private_key);
     ready = true;
 }
+// Un envío suelto (lo usa «Mi cartera», endPersonsPush.js, para los teléfonos de las PERSONAS: otra tabla de aparatos, el mismo motor y las mismas llaves). Lanza lo que lance el envío (statusCode 404/410 = el aparato ya no existe).
+function sendRaw(subscription, payload, options) { init(); return sender(subscription, payload, options); }
 function publicKey() { init(); return db.prepare('SELECT public_key AS key FROM push_vapid WHERE id = 1').get().key; }
 
 // ---- preferencias ------------------------------------------------------------------------------------------------------------------------------------
@@ -347,4 +349,4 @@ function pruneSent() {
     db.prepare('DELETE FROM push_native_devices WHERE user_id NOT IN (SELECT id FROM users)').run();
 }
 
-module.exports = { isAllowedPushEndpoint, CATEGORIES, LIMITS, init, publicKey, setSender, getPrefs, savePrefs, setBaseline, inQuiet, saveSubscription, saveNativeDevice, removeNativeByToken, listDevices, removeDevice, hasDevices, usersWithDevices, notify, callEnded, makeCallToken, verifyCallToken, sendTest, flushPending, markSent, pruneSent, clip };
+module.exports = { sendRaw, isAllowedPushEndpoint, CATEGORIES, LIMITS, init, publicKey, setSender, getPrefs, savePrefs, setBaseline, inQuiet, saveSubscription, saveNativeDevice, removeNativeByToken, listDevices, removeDevice, hasDevices, usersWithDevices, notify, callEnded, makeCallToken, verifyCallToken, sendTest, flushPending, markSent, pruneSent, clip };
