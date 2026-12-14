@@ -14979,6 +14979,40 @@
     "calNoMatch": "No certificate matches your search.",
     "calShowing": "Showing {n} of {total}: type to search the rest.",
     "calEdit": "Edit",
+    "mtcCached": "No signal: showing the last list saved on this phone.",
+    "mtcNoData": "No signal and no faults saved on your phone yet.",
+    "mtcForbidden": "Your account doesn't have the Corrective screen. Ask whoever manages your access.",
+    "mtcFilterAll": "All",
+    "mtcFilterLabel": "Filter by status",
+    "mtcSearchHint": "Asset, folio, what failed, who…",
+    "mtcNoMatch": "No fault matches.",
+    "mtcShowing": "Showing {n} of {total}. Use the search to see the rest.",
+    "mtcAssetSearch": "Search asset…",
+    "mtcNoAssetMatch": "No asset matches.",
+    "mtcWhatHint": "Tell what happened (up to 300 characters).",
+    "mtcOpenTitle": "This asset already has {n} open fault(s)",
+    "mtcOpenHint": "Before reporting, check it isn't the same one.",
+    "mtcOtherFault": "It's a different fault",
+    "mtcYes": "Yes",
+    "mtcNo": "No",
+    "mtcPreparing": "Preparing the photo…",
+    "mtcErrPhoto": "That photo couldn't be used. Try another one.",
+    "mtcPhotosNeedSignal": "Photos need a signal to be viewed: try again when you are connected.",
+    "mtcSavedNewOffline": "No signal: the fault is saved on your phone and will be sent by itself.",
+    "mtcSavedOffline": "No signal: the change is saved on your phone and will be sent by itself.",
+    "mtcQueuedNote": "This fault is on your phone and hasn't been sent yet: when there is a signal it will be sent by itself and get its folio. Until then it can't be attended or closed.",
+    "mtcQueuedChange": "There is a change on your phone that hasn't been sent yet.",
+    "mtcDiscard": "What you already wrote will be lost. Leave without saving?",
+    "mtcClosedNote": "A closed fault is no longer changed.",
+    "mtcErrStatus": "Someone else already changed this fault. The list was updated.",
+    "mtcErrForbidden": "Your account doesn't have permission to do this.",
+    "mtcErrGone": "This fault no longer exists. The list was updated.",
+    "mtcErrLimit": "Many faults were already reported today from the App. Tell maintenance directly.",
+    "mtcErrPriority": "Priority is High, Medium or Low.",
+    "mtcErrFuture": "The closing date cannot be in the future.",
+    "mtcErrOrder": "The closing date cannot be before the date it was reported.",
+    "mtcErrCost": "The cost must be a number from zero up.",
+    "mtcErrPhotoServer": "One of the photos is not valid or is too heavy.",
     "calSaveChanges": "Save changes",
     "calNoFile": "No file yet.",
     "calAddFile": "Choose a photo or PDF",
@@ -22852,6 +22886,74 @@
     "appLimTerminar": {
       "what": "Closes the cleaning: asks for the after photo and saves how long it lasted. Only who started it can finish it.",
       "example": "you finish the rack, take the photo and the duration is saved."
+    },
+    "appMtcBuscar": {
+      "what": "Searches the folio, the asset code, serial number, model and name, what failed, who reported, who attends, the cause and what was done. Use $ for what comes before, @ for what comes after and the comma for several searches.",
+      "example": "You type MC-0007, H001 and see that fault and the ones for H001."
+    },
+    "appMtcFiltro": {
+      "what": "Shows only the faults of one status: Open (nobody is attending them yet), Under repair or Closed. The number is how many there are with what you typed in the search.",
+      "example": "Open · 3: you tap the button and see the 3 faults still unattended."
+    },
+    "appMtcLista": {
+      "what": "Each card is a fault: its folio with the status, the asset with its priority, what failed, when it was reported, whether the asset stopped working and how many photos it has. Tap a card to see its detail. The ones you saved with no signal say \"On your phone\" until they are sent.",
+      "example": "MC-0007 · Open · H001 · High: you tap the card and see everything, and if your account can, you attend or close it."
+    },
+    "appMtcNueva": {
+      "what": "Opens the form to report a fault: you pick the asset, tell what failed, say whether it stopped working and its priority and, if you want, add up to 3 photos. With no signal it is saved on your phone and sent by itself; if it is sent twice it is not duplicated.",
+      "example": "H001, \"Does not cool\", High, stopped working."
+    },
+    "appMtcActivo": {
+      "what": "The asset that failed. Tap to search it by its code, serial number or model; only the ones from the cost centers you have selected show up.",
+      "example": "H001 · S/N 4227 · Refrigerator."
+    },
+    "appMtcOtra": {
+      "what": "This asset already has open faults. Check that yours is not one of them; if it is a different fault, tap this button to continue with the report.",
+      "example": "H001 already has \"Does not cool\" open and yours is \"Broken door\": you tap \"It's a different fault\"."
+    },
+    "appMtcQueFallo": {
+      "what": "What happened, in a few words (up to 300 characters). It is required.",
+      "example": "The compressor is noisy and does not cool."
+    },
+    "appMtcPrioridad": {
+      "what": "How urgent it is. High immediately notifies the direct boss of the person reporting. If you are not sure, leave Medium.",
+      "example": "High: the asset is key to operating."
+    },
+    "appMtcFuera": {
+      "what": "Tell maintenance whether the asset stopped working. With \"Yes\" the days it was out of service are counted until the fault is closed.",
+      "example": "Yes: the cold room does not cool and cannot be used."
+    },
+    "appMtcFotos": {
+      "what": "Up to 3 photos of the fault; they are shrunk on the phone so they send quickly. Viewing the photos of an already sent fault needs a signal.",
+      "example": "A photo of the compressor and another of the equipment label."
+    },
+    "appMtcAtender": {
+      "what": "Moves the fault from Open to Under repair and notes who is attending it: a person on your team or the provider. It only shows if your account has \"Attend fault\". With no signal it stays on your phone and is sent by itself; if someone else attended it first, it tells you.",
+      "example": "Who is attending: Cold Provider Inc."
+    },
+    "appMtcCerrar": {
+      "what": "Closes the fault: it asks for the cause, what was done, who repaired it, the closing date and, if you want, the cost. A closed fault is no longer changed. It only shows if your account has \"Close fault\".",
+      "example": "Cause: broken belt. Done: belt replaced. Cost: 350."
+    },
+    "appMtcQuien": {
+      "what": "A person on your team (suggestions appear as you type) or the name of the provider who attends or repairs it. It is required.",
+      "example": "Cold Provider Inc."
+    },
+    "appMtcCausa": {
+      "what": "Why the asset failed. Required to close (up to 300 characters).",
+      "example": "The compressor belt broke."
+    },
+    "appMtcQueSeHizo": {
+      "what": "What was done to repair it. Required to close (up to 300 characters).",
+      "example": "The belt was replaced and tested for 2 hours."
+    },
+    "appMtcFecha": {
+      "what": "The day it was repaired. It cannot be in the future nor before the day the fault was reported.",
+      "example": "Dec 13, 2026."
+    },
+    "appMtcCosto": {
+      "what": "What the repair cost (optional): a number from zero up.",
+      "example": "350.50"
     },
     "appCalBuscar": {
       "what": "Searches the asset code, serial number, model and name, the certificate, the laboratory, the notes and the dates. Use $ for what comes before, @ for what comes after and a comma for several searches.",

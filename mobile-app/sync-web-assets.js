@@ -52,6 +52,7 @@ const FILES = [
     'AppTemperaturas.html', 'AppTemperaturas.js',
     'AppActividadesActivos.html', 'AppActividadesActivos.js', 'AssetSchedule.js',
     'AppCalibraciones.html', 'AppCalibraciones.js',
+    'AppMttoCorrectivo.html', 'AppMttoCorrectivo.js',
     'AppSoporte.html', 'AppSoporte.js', 'SupportRules.js',
     'AppSoportesCerrados.html', 'AppSoportesCerrados.js',
     'AppCasosSoporte.html', 'AppCasosSoporte.js',

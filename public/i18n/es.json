@@ -14979,6 +14979,40 @@
     "calNoMatch": "Ningún certificado coincide con tu búsqueda.",
     "calShowing": "Se muestran {n} de {total}: escribe para buscar el resto.",
     "calEdit": "Editar",
+    "mtcCached": "Sin señal: se ve la última lista guardada en este celular.",
+    "mtcNoData": "Sin señal y todavía no hay fallas guardadas en tu celular.",
+    "mtcForbidden": "Tu cuenta no tiene la pantalla Correctivo. Pídela a quien administra tus accesos.",
+    "mtcFilterAll": "Todas",
+    "mtcFilterLabel": "Filtrar por estatus",
+    "mtcSearchHint": "Activo, folio, qué falló, quién…",
+    "mtcNoMatch": "Ninguna falla coincide.",
+    "mtcShowing": "Se muestran {n} de {total}. Usa el buscador para ver las demás.",
+    "mtcAssetSearch": "Buscar activo…",
+    "mtcNoAssetMatch": "Ningún activo coincide.",
+    "mtcWhatHint": "Cuenta qué pasó (hasta 300 letras).",
+    "mtcOpenTitle": "Este activo ya tiene {n} falla(s) abierta(s)",
+    "mtcOpenHint": "Antes de reportar, revisa que no sea la misma.",
+    "mtcOtherFault": "Es otra falla distinta",
+    "mtcYes": "Sí",
+    "mtcNo": "No",
+    "mtcPreparing": "Preparando la foto…",
+    "mtcErrPhoto": "No se pudo usar esa foto. Prueba con otra.",
+    "mtcPhotosNeedSignal": "Las fotos se ven con señal: inténtalo cuando tengas conexión.",
+    "mtcSavedNewOffline": "Sin señal: la falla quedó en tu celular y se enviará sola.",
+    "mtcSavedOffline": "Sin señal: el cambio quedó en tu celular y se enviará solo.",
+    "mtcQueuedNote": "Esta falla está en tu celular y todavía no se envía: cuando haya señal se enviará sola y recibirá su folio. Mientras tanto no se puede atender ni cerrar.",
+    "mtcQueuedChange": "Hay un cambio en tu celular que todavía no se envía.",
+    "mtcDiscard": "Se perderá lo que ya escribiste. ¿Salir sin guardar?",
+    "mtcClosedNote": "Una falla cerrada ya no se cambia.",
+    "mtcErrStatus": "Otra persona ya cambió esta falla. Se actualizó la lista.",
+    "mtcErrForbidden": "Tu cuenta no tiene permiso para hacer esto.",
+    "mtcErrGone": "Esta falla ya no existe. Se actualizó la lista.",
+    "mtcErrLimit": "Ya se reportaron muchas fallas hoy desde la App. Avisa a mantenimiento directamente.",
+    "mtcErrPriority": "La prioridad es Alta, Media o Baja.",
+    "mtcErrFuture": "La fecha de cierre no puede ser futura.",
+    "mtcErrOrder": "La fecha de cierre no puede ser antes de la fecha en que se reportó.",
+    "mtcErrCost": "El costo debe ser un número de cero en adelante.",
+    "mtcErrPhotoServer": "Una de las fotos no es válida o pesa demasiado.",
     "calSaveChanges": "Guardar cambios",
     "calNoFile": "Sin archivo todavía.",
     "calAddFile": "Elegir foto o PDF",
@@ -22852,6 +22886,74 @@
     "appLimTerminar": {
       "what": "Cierra la limpieza: pide la foto de después y guarda cuánto duró. Solo la puede terminar quien la empezó.",
       "example": "terminas el anaquel, tomas la foto y queda guardada la duración."
+    },
+    "appMtcBuscar": {
+      "what": "Busca en el folio, el código, número de serie, modelo y nombre del activo, qué falló, quién reportó, quién atiende, la causa y lo que se hizo. Usa $ para lo que va antes, @ para lo que va después y la coma para varias búsquedas.",
+      "example": "Escribes MC-0007, H001 y ves esa falla y las de H001."
+    },
+    "appMtcFiltro": {
+      "what": "Deja ver solo las fallas de un estatus: Abiertas (nadie las atiende todavía), En reparación o Cerradas. El número es cuántas hay con lo que escribiste en el buscador.",
+      "example": "Abierta · 3: tocas el botón y ves las 3 fallas que siguen sin atender."
+    },
+    "appMtcLista": {
+      "what": "Cada tarjeta es una falla: su folio con el estatus, el activo con su prioridad, qué falló, cuándo se reportó, si el activo dejó de operar y cuántas fotos trae. Toca una tarjeta para ver su detalle. Las que guardaste sin señal dicen «En tu celular» hasta que se envían.",
+      "example": "MC-0007 · Abierta · H001 · Alta: tocas la tarjeta y ves todo, y si tu cuenta puede, la atiendes o la cierras."
+    },
+    "appMtcNueva": {
+      "what": "Abre el formulario para reportar una falla: eliges el activo, cuentas qué falló, dices si dejó de operar y su prioridad y, si quieres, agregas hasta 3 fotos. Sin señal se guarda en tu celular y se envía sola; si se envía dos veces no se duplica.",
+      "example": "H001, «No enfría», Alta, dejó de operar."
+    },
+    "appMtcActivo": {
+      "what": "El activo que falló. Toca para buscarlo por su código, número de serie o modelo; solo salen los de los centros de costos que tienes marcados.",
+      "example": "H001 · S/N 4227 · Refrigerador."
+    },
+    "appMtcOtra": {
+      "what": "Este activo ya tiene fallas abiertas. Revisa que la tuya no sea una de ellas; si es una falla distinta, toca este botón para seguir con el reporte.",
+      "example": "H001 ya tiene «No enfría» abierta y la tuya es «Puerta rota»: tocas «Es otra falla distinta»."
+    },
+    "appMtcQueFallo": {
+      "what": "Lo que pasó, en pocas palabras (hasta 300 letras). Es obligatorio.",
+      "example": "El compresor hace ruido y no enfría."
+    },
+    "appMtcPrioridad": {
+      "what": "Qué tan urgente es. Alta avisa de inmediato al jefe directo de quien la reporta. Si no estás seguro deja Media.",
+      "example": "Alta: el activo es clave para operar."
+    },
+    "appMtcFuera": {
+      "what": "Dile a mantenimiento si el activo dejó de operar. Con «Sí» se cuentan los días que estuvo fuera de servicio hasta que se cierre la falla.",
+      "example": "Sí: la cámara de frío no enfría y no se puede usar."
+    },
+    "appMtcFotos": {
+      "what": "Hasta 3 fotos de la falla; se reducen solas en el celular para que se envíen rápido. Ver las fotos de una falla ya enviada necesita señal.",
+      "example": "Una foto del compresor y otra de la etiqueta del equipo."
+    },
+    "appMtcAtender": {
+      "what": "Pasa la falla de Abierta a En reparación y anota quién la atiende: una persona de tu equipo o el proveedor. Solo sale si tu cuenta tiene «Atender falla». Sin señal queda en tu celular y se envía sola; si otra persona la atendió antes, te avisa.",
+      "example": "Quién la atiende: Proveedor Frío SA."
+    },
+    "appMtcCerrar": {
+      "what": "Cierra la falla: pide la causa, qué se hizo, quién la reparó, la fecha de cierre y, si quieres, el costo. Una falla cerrada ya no se cambia. Solo sale si tu cuenta tiene «Cerrar falla».",
+      "example": "Causa: banda rota. Se hizo: se cambió la banda. Costo: 350."
+    },
+    "appMtcQuien": {
+      "what": "Una persona de tu equipo (al escribir salen sugerencias) o el nombre del proveedor que la atiende o repara. Es obligatorio.",
+      "example": "Proveedor Frío SA."
+    },
+    "appMtcCausa": {
+      "what": "Por qué falló el activo. Es obligatorio para cerrar (hasta 300 letras).",
+      "example": "Se rompió la banda del compresor."
+    },
+    "appMtcQueSeHizo": {
+      "what": "Lo que se hizo para repararla. Es obligatorio para cerrar (hasta 300 letras).",
+      "example": "Se cambió la banda y se probó 2 horas."
+    },
+    "appMtcFecha": {
+      "what": "El día en que quedó reparada. No puede ser futuro ni antes del día en que se reportó la falla.",
+      "example": "13 dic 2026."
+    },
+    "appMtcCosto": {
+      "what": "Lo que costó la reparación (opcional): un número de cero en adelante.",
+      "example": "350.50"
     },
     "appCalBuscar": {
       "what": "Busca en el código, número de serie, modelo y nombre del activo, el certificado, el laboratorio, las observaciones y las fechas. Usa $ para lo que va antes, @ para lo que va después y la coma para varias búsquedas.",

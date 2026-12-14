@@ -14108,6 +14108,7 @@ const WEB_SCREEN_CATALOG = [
     { key: 'nuestras-cotizaciones', labelKey: 'menu.opTransVolCotizaciones' },
     { key: 'nuestros-traslados', labelKey: 'menu.opTransVolNuestrosTraslados' },
     { key: 'tipos-cliente', labelKey: 'menu.catTransVolTiposCliente' },
+    { key: 'mtto-correctivo', labelKey: 'menu.opCentroDistMttoCorrectivo' }, // Operaciones › C. Distribución › Correctivo: su espejo en la App 1 (AppMttoCorrectivo.html); las hojas del árbol (Reportar / Atender / Cerrar falla) son las mismas de la Web
 ];
 
 // Pantallas que existen en CADA área (el mismo nodo del menú dentro de muchos departamentos › áreas, p. ej. «Pedir alta de código»): no caben en un solo TABLE_GRANT_PATHS.
