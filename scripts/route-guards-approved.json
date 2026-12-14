@@ -1,0 +1,23 @@
+{
+  "nota": "Rutas /api (fuera de /api/admin, /api/public y /api/auth) que SOLO piden sesión (requireAuth) y no comprueban ningún permiso adentro, revisadas a propósito (2026-12-13). Para agregar una: el motivo por qué debe quedar abierta a toda persona con sesión. Lo demás debe pedir la hoja de su pantalla, ser administración o comprobar el permiso en el manejador. Se revisa con: node scripts/check-route-guards.js",
+  "routes": {
+    "GET /api/me": "los datos de la propia cuenta",
+    "GET /api/business/users/:id/photo": "foto de perfil de los compañeros del mismo cliente (chat, listas, comentarios): la ven todas las personas de la compañía",
+    "GET /api/business/master-permission-classification-colors": "colores de las clasificaciones del árbol: el árbol y el menú de la propia persona los necesitan para pintarse",
+    "GET /api/business/contracted-modules": "módulos contratados: el menú lateral de la propia persona los necesita para pintarse",
+    "GET /api/business/app-screens": "pantallas de la App de la propia persona (el manejador ya contesta vacío a quien no tiene ninguna)",
+    "GET /api/business/branding": "nombre y logo de la compañía en la barra superior de todas las páginas",
+    "GET /api/business/download-presets": "preferencias personales de la ventana «Descargar» (por persona)",
+    "POST /api/business/download-presets": "preferencias personales de la ventana «Descargar» (por persona)",
+    "PUT /api/business/download-presets/active": "preferencias personales de la ventana «Descargar» (por persona)",
+    "PUT /api/business/download-presets/:id": "preferencias personales de la ventana «Descargar» (por persona)",
+    "DELETE /api/business/download-presets/:id": "preferencias personales de la ventana «Descargar» (por persona)",
+    "GET /api/business/geo/countries": "catálogo geográfico compartido entre clientes (decisión de Daniel 2026-12-11: se queda)",
+    "GET /api/business/geo/states": "catálogo geográfico compartido entre clientes (decisión de Daniel 2026-12-11: se queda)",
+    "GET /api/business/geo/municipalities": "catálogo geográfico compartido entre clientes (decisión de Daniel 2026-12-11: se queda)",
+    "GET /api/business/geo/localities": "catálogo geográfico compartido entre clientes (decisión de Daniel 2026-12-11: se queda)",
+    "GET /api/business/geo/streets": "catálogo geográfico compartido entre clientes (decisión de Daniel 2026-12-11: se queda)",
+    "GET /api/business/intelligent-reports": "el menú de reportes del Dashboard lo pide en todas las páginas (decisión de Daniel 2026-12-11: se queda abierta)",
+    "GET /api/business/notifications/solicitudes/history": "bandeja personal: cada elemento sale de lo que la propia persona pidió o le toca atender"
+  }
+}
