@@ -3395,6 +3395,13 @@
     "dlTitle": "Title",
     "dlTitlePh": "For example “Monthly stock”",
     "dlOptions": "Options",
+    "dlXlsxTitle": "Analysis Excel",
+    "dlXlsxFormulas": "Formula columns (ƒ)",
+    "dlXlsxLive": "As Excel formulas (stay live)",
+    "dlXlsxValues": "Values only",
+    "dlXlsxSheets": "Sheets",
+    "dlXlsxReference": "Add the \"Reference\" sheet (what each column is, which record it comes from and each formula)",
+    "dlXlsxHint": "If a column that a formula depends on is not downloaded (hidden or blurred), that formula column downloads as values. Empty cells in the columns that formulas read are left empty, with no dash.",
     "dlDate": "Date",
     "dlGeneral": "General data",
     "dlKpis": "Indicators",
@@ -20965,6 +20972,18 @@
     "tabla_dl_go": {
       "what": "Downloads the file with the format and options you see in this window. If you made changes without saving them, they only apply to this download.",
       "example": "you choose Excel, set your title and tap Download: the file is saved on your device."
+    },
+    "tabla_dl_xf": {
+      "what": "Options for an analysis Excel: how the formula columns (ƒ) download and whether the file has the \"Reference\" sheet. What you pick here is remembered in this browser and does not change your personalization.",
+      "example": "you want to keep moving the numbers in Excel: leave \"As Excel formulas\" and the Reference sheet on."
+    },
+    "tabla_dl_xfFormulas": {
+      "what": "\"As Excel formulas\" downloads each formula column with its real formula: if you change a cell, it recalculates. \"Values only\" downloads fixed numbers, with no formulas. A column whose formula uses something Excel does not have, or that depends on a column you do not download, always downloads as values and the Reference sheet says why.",
+      "example": "you are sending the file to someone else and do not want anything to change: pick Values only."
+    },
+    "tabla_dl_xfRef": {
+      "what": "Adds a second sheet called \"Reference\" to the Excel: one row per column with its letter, its type, the record it comes from, how it downloaded and its formula.",
+      "example": "someone opens the file and wants to know where column F comes from: the Reference sheet says so."
     },
     "tabla_dl_save": {
       "what": "Opens a field to name the options you set and save them as a customization of yours, to use again.",

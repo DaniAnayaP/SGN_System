@@ -3394,6 +3394,13 @@
     "dlTitle": "Título",
     "dlTitlePh": "Por ejemplo «Existencias del mes»",
     "dlOptions": "Opciones",
+    "dlXlsxTitle": "Excel del análisis",
+    "dlXlsxFormulas": "Columnas formuladas (ƒ)",
+    "dlXlsxLive": "Como fórmulas de Excel (siguen vivas)",
+    "dlXlsxValues": "Solo los valores",
+    "dlXlsxSheets": "Hojas",
+    "dlXlsxReference": "Agregar la hoja «Referencia» (qué es cada columna, de qué registro sale y cada fórmula)",
+    "dlXlsxHint": "Si una columna de la que depende una fórmula no se baja (oculta o difuminada), esa columna formulada baja como valores. Las celdas sin dato de las columnas que leen las fórmulas quedan vacías, sin guion.",
     "dlDate": "Fecha",
     "dlGeneral": "Datos generales",
     "dlKpis": "Indicadores",
@@ -20965,6 +20972,18 @@
     "tabla_dl_go": {
       "what": "Baja el archivo con el formato y las opciones que ves en esta ventana. Si hiciste cambios sin guardarlos, valen solo para esta descarga.",
       "example": "eliges Excel, pones tu título y tocas Descargar: el archivo se guarda en tu equipo."
+    },
+    "tabla_dl_xf": {
+      "what": "Opciones del Excel de un análisis: cómo bajan las columnas formuladas (ƒ) y si el archivo lleva la hoja «Referencia». Lo que elijas aquí se recuerda en este navegador y no cambia tu personalización.",
+      "example": "quieres seguir moviendo los números en Excel: dejas «Como fórmulas de Excel» y la hoja Referencia."
+    },
+    "tabla_dl_xfFormulas": {
+      "what": "«Como fórmulas de Excel» baja cada columna formulada con su fórmula real: si cambias una celda, se recalcula. «Solo los valores» baja números fijos, sin fórmulas. Una columna cuya fórmula usa algo que Excel no tiene, o que depende de una columna que no bajas, baja siempre como valores y la hoja Referencia dice por qué.",
+      "example": "vas a mandar el archivo a otra persona y no quieres que cambie nada: eliges Solo los valores."
+    },
+    "tabla_dl_xfRef": {
+      "what": "Agrega al Excel una segunda hoja llamada «Referencia»: una fila por cada columna con su letra, su tipo, el registro de donde sale, cómo bajó y su fórmula.",
+      "example": "alguien abre el archivo y quiere saber de dónde sale la columna F: lo dice la hoja Referencia."
     },
     "tabla_dl_save": {
       "what": "Abre un campo para ponerle nombre a las opciones que dejaste y guardarlas como una personalización tuya, para usarlas otra vez.",

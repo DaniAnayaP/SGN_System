@@ -10,6 +10,7 @@ const flexExcel = require('./flexExcel');
 const DL = require('./public/DownloadLines.js');
 const xlsxBrand = require('./xlsxStreamBrand');
 const { addTotalsRow } = flexExcel;
+const { PLACE, HEAD } = require('./analysisExcelFormulas');
 
 const PALETTE = ['#3f78ad', '#b23fb8', '#2b8456', '#b57a05', '#4f58c2', '#c4473a']; // la misma de AnalysisKit.js
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -69,7 +70,9 @@ const MAX_SHEET_ROWS = 1048575;
 // preset (opcional): lo que dice la personalización de descarga de quien baja el Excel ({ header: { fill, ink, bold, filter }, numbers: { dec, miles, neg }, freezeHeader }, ver downloadPresets.analysisOptionsFor)
 // brand (opcional): el logo y el nombre de la compañía arriba de cada hoja (la marca de server.js: exportBrandFor), cuando la personalización lo pide
 // totals (opcional): una entrada por columna, { fn, v } (el cálculo de la franja Σ de la pantalla y su resultado) o null; con alguno, la última hoja lleva un renglón de totales al final (totalsLabel = su etiqueta)
-async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHEET_ROWS, dec = null, preset = null, brand = null, classBd = null, totals = null, totalsLabel = 'Totales' }) {
+// formulas (opcional, analysisExcelFormulas.plan): las columnas formuladas que bajan como FÓRMULAS VIVAS de Excel (cols[i].template, con el renglón de cada fila) y las columnas que esas fórmulas leen (blank: sus celdas sin dato van vacías,
+// sin guion ni cero, porque un guion rompería la cuenta); el valor de siempre queda como resultado guardado de cada fórmula. refSheet (opcional): ({ headerRow, firstDataRow }) → la hoja «Referencia» al final (analysisExcelFormulas.referenceSheet).
+async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHEET_ROWS, dec = null, preset = null, brand = null, classBd = null, totals = null, totalsLabel = 'Totales', formulas = null, refSheet = null }) {
     const wb = new ExcelJS.stream.xlsx.WorkbookWriter({ stream, useStyles: true, useSharedStrings: false });
     wb.creator = 'SGN';
     const logo = xlsxBrand.prepareLogo(wb, brand);
@@ -111,6 +114,9 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         return numericColumn(c, fmts[i], rows, i) ? 0 : undefined;
     });
     const dashRightAt = columns.map((c, i) => fillAt[i] === DASH && !fmts[i].al && (dateAt[i] || numericColumn(c, fmts[i], rows, i)));
+    // las fórmulas vivas: cada columna formulada lleva su fórmula partida en el lugar del renglón; las columnas que leen quedan sin guion (vacías) para que Excel pueda calcular
+    const liveAt = columns.map((c, i) => (formulas && formulas.cols && formulas.cols[i] && formulas.cols[i].mode === 'live' ? String(formulas.cols[i].template).split(HEAD).join(String(1 + titleRows + bandRows)).split(PLACE) : null));
+    if (formulas && formulas.blank) formulas.blank.forEach((i) => { if (i >= 0 && i < columns.length && !liveAt[i]) { fillAt[i] = undefined; dashRightAt[i] = false; } });
     // «Selección»: la celda de cada renglón lleva el color de la opción elegida (relleno suave y letra del color)
     const selCols = columns.map((c, i) => (c.opts && c.opts.length ? { i, byText: new Map(c.opts.map((o) => [o.t, SELECT_HEX[o.c]])) } : null)).filter(Boolean);
     const look = preset && preset.look ? preset.look : null; // colores de letra y renglones y ancho de columnas de la personalización de la descarga (null = como siempre)
@@ -165,8 +171,13 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
         if (columns.length && (!head0 || head0.filter)) sheet.autoFilter = { from: { row: 1 + titleRows + bandRows, column: 1 }, to: { row: 1 + titleRows + bandRows + (hasTotals ? gridTo - gridFrom : 0), column: columns.length } };
         const from = p * sheetRows;
         const to = Math.min(rows.length, from + sheetRows);
+        const firstDataRow = 2 + titleRows + bandRows; // el primer renglón de datos (debajo del encabezado): de ahí cuentan las fórmulas vivas
         for (let n = from; n < to; n += 1) {
-            const row = sheet.addRow(rows[n].map((v, i) => (dateAt[i] && typeof v === 'string' ? toDate(v) || v : (fillAt[i] !== undefined && isEmptyCell(v) ? fillAt[i] : v))));
+            const row = sheet.addRow(rows[n].map((v, i) => {
+                const shown = dateAt[i] && typeof v === 'string' ? toDate(v) || v : (fillAt[i] !== undefined && isEmptyCell(v) ? fillAt[i] : v);
+                if (!liveAt[i]) return shown;
+                return { formula: liveAt[i].join(String(firstDataRow + n - from)), result: shown === null || shown === undefined ? undefined : shown }; // fórmula viva; lo que se veía queda como su resultado guardado
+            }));
             for (let i = 0; i < columns.length; i += 1) if (dashRightAt[i] && isEmptyCell(rows[n][i])) row.getCell(i + 1).alignment = { ...((sheetColumns[i].style && sheetColumns[i].style.alignment) || {}), horizontal: 'right' }; // el guion queda a la derecha, como los números de su columna
             if (look && look.zebra && (n - from) % 2 === 1) for (let i = 0; i < columns.length; i += 1) row.getCell(i + 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(look.zebra) } }; // renglones alternos (cebra)
             selCols.forEach(({ i, byText }) => { const hex = byText.get(rows[n][i]); if (hex) { const cell = row.getCell(i + 1); cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(soft(hex)) } }; cell.font = { bold: true, color: { argb: argb(hex) } }; } });
@@ -179,6 +190,23 @@ async function writeWorkbook(stream, { columns, rows, title, sheetRows = MAX_SHE
             addTotalsRow(sheet, { totals, label: totalsLabel, headStyle: (i) => ({ ink: fmts[i].hink || (head0 ? head0.ink : HEADER.ink), fill: fmts[i].hfill || (head0 ? head0.fill : HEADER.fill) }), formatAt: (i) => fmts[i], borderAt: grid ? (i) => DL.excelBorder(grid.cell(gridTo - gridFrom + 1, i)) : null });
         }
         sheet.commit();
+    }
+    // la hoja «Referencia» (qué es cada columna, de qué registro sale y cada fórmula), con el mismo encabezado de siempre
+    const ref = typeof refSheet === 'function' ? refSheet({ headerRow: 1 + titleRows + bandRows, firstDataRow: 2 + titleRows + bandRows }) : null;
+    if (ref && Array.isArray(ref.rows) && ref.rows.length) {
+        const taken = new Set(Array.from({ length: parts }, (_, p) => `${name.slice(0, 31 - (p === 0 ? 0 : ` ${p + 1}`.length))}${p === 0 ? '' : ` ${p + 1}`}`.toLowerCase()));
+        let refName = String(ref.name || 'Referencia').slice(0, 31); let k = 1;
+        while (taken.has(refName.toLowerCase())) { k += 1; refName = `${String(ref.name || 'Referencia').slice(0, 28)} ${k}`; }
+        const rs = wb.addWorksheet(refName, { views: [{ state: 'frozen', ySplit: 1 }] });
+        rs.columns = [{ width: 8 }, { width: 30 }, { width: 32 }, { width: 22 }, { width: 28 }, { width: 26 }, { width: 70 }, { width: 80 }];
+        ref.rows.forEach((values, k2) => {
+            const row = rs.addRow(values);
+            if (k2 === 0) values.forEach((_, i) => { row.getCell(i + 1).style = { font: { bold: true, color: { argb: argb(HEADER.ink) } }, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: argb(HEADER.fill) } } }; });
+            else if (k2 === ref.titleRow) row.getCell(1).font = { bold: true }; // el título «Notas»
+            if (k2 > 0) { row.getCell(7).alignment = { wrapText: true, vertical: 'top' }; row.getCell(8).alignment = { wrapText: true, vertical: 'top' }; }
+            row.commit();
+        });
+        rs.commit();
     }
     await wb.commit();
 }
@@ -199,7 +227,7 @@ const cleanClassBd = (raw) => {
 };
 const cleanColumn = (c) => {
     const x = c && typeof c === 'object' ? c : {};
-    return { cls: classKey(x.cls), clsName: x.cls ? String(x.cls).trim().slice(0, 80) : '', ccolor: x.cls ? (classHex(x.color) || classHex(x.ccolor)) : null, ctc: x.cls && typeof x.ctc === 'string' && HEX.test(x.ctc) ? x.ctc.toLowerCase() : null, label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options), group: ['reference', 'consulted', 'added'].includes(x.group) ? x.group : '', text: x.text === true, own: x.kind === 'comment' || x.kind === 'select' || x.own === true || (Array.isArray(x.opts || x.options) && (x.opts || x.options).length > 0) }; // group, text y own (comentarios y selección) dicen qué clase de columna es, para las celdas sin dato
+    return { key: typeof x.key === 'string' ? x.key.slice(0, 80) : '', cls: classKey(x.cls), clsName: x.cls ? String(x.cls).trim().slice(0, 80) : '', ccolor: x.cls ? (classHex(x.color) || classHex(x.ccolor)) : null, ctc: x.cls && typeof x.ctc === 'string' && HEX.test(x.ctc) ? x.ctc.toLowerCase() : null, label: String(x.label == null ? '' : x.label).slice(0, 120), ff: x.ff && typeof x.ff === 'object' ? x.ff : null, fmt: typeof x.fmt === 'string' ? x.fmt.slice(0, 12) : '', style: x.style && typeof x.style === 'object' ? x.style : null, decimals: Number.isInteger(x.decimals) ? x.decimals : null, opts: cleanOpts(x.opts || x.options), group: ['reference', 'consulted', 'added'].includes(x.group) ? x.group : '', text: x.text === true, own: x.kind === 'comment' || x.kind === 'select' || x.own === true || (Array.isArray(x.opts || x.options) && (x.opts || x.options).length > 0) }; // group, text y own (comentarios y selección) dicen qué clase de columna es, para las celdas sin dato
 };
 // Lo que manda la pantalla, revisado: { columns, rows, title } o { error }.
 function cleanPayload(body) {

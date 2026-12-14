@@ -176,6 +176,8 @@
         let format = opts.format || 'xlsx';
         const kindFor = (f) => (opts.kindOf ? opts.kindOf(f) : opts.kind) || 'generic';
         let kind = kindFor(format);
+        // Excel de un Análisis (maqueta «Descargar» de Cargas Manuales): cómo bajan las columnas formuladas (ƒ) —fórmulas vivas de Excel o solo valores— y si lleva la hoja «Referencia». Lo elegido se recuerda en este navegador y no es parte de «mi personalización».
+        const X = opts.extras && typeof opts.extras === 'object' ? { formulas: opts.extras.value && opts.extras.value.formulas === 'values' ? 'values' : 'live', reference: !opts.extras.value || opts.extras.value.reference !== false } : null;
         const initial = chosenOf(state, reg);
         let sel = initial.kind === 'own' ? `own:${initial.id}` : initial.kind === 'factory' ? 'factory' : initial.kind === 'registry' ? 'registry' : 'default';
         let P = clone(initial.preset);
@@ -186,7 +188,7 @@
             <div class="dl-head"><h3 id="dl-title">${esc(T('dlDialogTitle'))}</h3><div class="dl-fmts" role="tablist" aria-label="${esc(T('dlDialogTitle'))}">
                 ${['xlsx', 'csv', 'pdf'].map((f) => `<button type="button" role="tab" data-f="${f}" data-help-key="tabla_dl_fmtTab" aria-selected="false">${esc(T(`dlFmt_${f}`))}</button>`).join('')}</div>
                 <button type="button" class="dl-x" data-act="close" data-help-key="tabla_dl_close" aria-label="${esc(T('dlClose'))}">×</button></div>
-            <div class="dl-body"><div class="dl-left"><div class="dl-mine"><label for="dl-pre">${esc(T('dlMine'))}</label><select id="dl-pre" class="dl-field" data-help-key="tabla_dl_pre"></select><span class="dl-mod" id="dl-mod" data-help-key="tabla_dl_mod" hidden>${esc(T('dlChanged'))}</span></div><div id="dl-secs"></div></div>
+            <div class="dl-body"><div class="dl-left"><div class="dl-mine"><label for="dl-pre">${esc(T('dlMine'))}</label><select id="dl-pre" class="dl-field" data-help-key="tabla_dl_pre"></select><span class="dl-mod" id="dl-mod" data-help-key="tabla_dl_mod" hidden>${esc(T('dlChanged'))}</span></div><div class="dl-xf" id="dl-xf" data-help-key="tabla_dl_xf" hidden></div><div id="dl-secs"></div></div>
             <div class="dl-right"><span class="dl-tag">${esc(T('dlPreview'))}</span><div id="dl-prev" data-help-key="tabla_dl_prev" aria-label="${esc(T('dlPreview'))}"></div></div></div>
             <div class="dl-foot-bar"><button type="button" class="btn dl-go" data-act="go" data-help-key="tabla_dl_go">${esc(T('dlGo'))}</button>
                 <button type="button" class="btn btn-secondary dl-btn" data-act="save" data-help-key="tabla_dl_save">${esc(T('dlSaveAs'))}</button>
@@ -352,7 +354,15 @@
             $('#dl-mod').hidden = !dirty();
         };
         const drawTabs = () => overlay.querySelectorAll('.dl-fmts [data-f]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.f === format)));
-        const redraw = () => { closePal(); drawTabs(); drawSelect(); drawSections(); drawPreview(); };
+        const drawExtras = () => {
+            const box = $('#dl-xf');
+            const on = !!(X && kind === 'analysis' && format === 'xlsx');
+            box.hidden = !on;
+            if (!on) { box.innerHTML = ''; return; }
+            const formulasRow = opts.extras.hasFormulas ? field('xf-f', T('dlXlsxFormulas'), `<span class="dl-seg" role="group">${[['live', 'dlXlsxLive'], ['values', 'dlXlsxValues']].map(([v, k]) => `<button type="button" data-xf="formulas" data-v="${v}" data-help-key="tabla_dl_xfFormulas" aria-pressed="${X.formulas === v}">${esc(T(k))}</button>`).join('')}</span>`) : '';
+            box.innerHTML = `<div class="dl-xf-t">${esc(T('dlXlsxTitle'))}</div>${formulasRow}${field('xf-r', T('dlXlsxSheets'), `<label class="dl-chk" data-help-key="tabla_dl_xfRef"><input type="checkbox" data-xf="reference" ${X.reference ? 'checked' : ''}><span>${esc(T('dlXlsxReference'))}</span></label>`)}${opts.extras.hasFormulas ? `<p class="dl-xf-hint">${esc(T('dlXlsxHint'))}</p>` : ''}`;
+        };
+        const redraw = () => { closePal(); drawTabs(); drawSelect(); drawExtras(); drawSections(); drawPreview(); };
         const loadSel = (value) => {
             sel = value;
             if (value === 'factory') P = full(FACTORY);
@@ -364,6 +374,7 @@
             const el = e.target;
             if (el.matches && el.matches('input[data-pal-color]')) { P[palette.key] = el.value; closePal(); drawSections(); drawPreview(); return; } // «Otro color»: al soltar el color queda
             if (el.id === 'dl-pre') { loadSel(el.value); drawSections(); drawPreview(); say(''); return; }
+            if (el.matches && el.matches('input[type=checkbox][data-xf]') && X) { X[el.dataset.xf] = el.checked; return; }
             if (el.matches && el.matches('input[type=checkbox][data-k]')) { P[el.dataset.k] = el.checked; drawPreview(); }
         });
         overlay.addEventListener('input', (e) => {
@@ -401,13 +412,15 @@
             }
             const tab = e.target.closest('.dl-fmts [data-f]');
             if (tab) { format = tab.dataset.f; kind = kindFor(format); redraw(); return; }
+            const xfPick = e.target.closest('button[data-xf]');
+            if (xfPick && X) { X[xfPick.dataset.xf] = xfPick.dataset.v; drawExtras(); return; }
             const pick = e.target.closest('button[data-k]');
             if (pick) { P[pick.dataset.k] = JSON.parse(pick.dataset.v); overlay.querySelectorAll(`button[data-k="${pick.dataset.k}"]`).forEach((b) => b.setAttribute('aria-pressed', String(b === pick))); drawPreview(); return; }
             const act = e.target.closest('[data-act]');
             if (!act) return;
             const what = act.dataset.act;
             if (what === 'close') { close(); return; }
-            if (what === 'go') { const param = paramOf(); remember(); close(); opts.onDownload({ format, preset: clone(P), param }); return; }
+            if (what === 'go') { const param = paramOf(); remember(); const extra = X && kind === 'analysis' && format === 'xlsx' ? clone(X) : null; if (extra && opts.extras.save) opts.extras.save(extra); close(); opts.onDownload({ format, preset: clone(P), param, ...(extra ? { extra } : {}) }); return; }
             if (what === 'save') { const row = $('#dl-saverow'); row.hidden = !row.hidden; if (!row.hidden) $('#dl-name').focus(); return; }
             if (what === 'saveok') {
                 const name = $('#dl-name').value.trim();

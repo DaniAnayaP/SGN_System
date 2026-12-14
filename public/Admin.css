@@ -12101,6 +12101,12 @@ td.an-added, th.an-added{ background: color-mix(in srgb, var(--color-accent) 7%,
 table.dl-xl.dl-narrow{ width: auto; }
 .dl-checks{ display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; }
 .dl-chk{ display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; cursor: pointer; }
+/* Excel de un Análisis: las columnas formuladas (fórmulas vivas o valores) y la hoja «Referencia» (arriba de las secciones, solo con Excel de un análisis) */
+.dl-xf{ display: flex; flex-direction: column; gap: 0.5rem; padding: 0.45rem 0.75rem 0.65rem; border: 1px solid var(--color-border); border-radius: 0.8rem; background: var(--color-surface); color: var(--color-text-primary); }
+.dl-xf[hidden]{ display: none; }
+.dl-xf-t{ font-size: 0.85rem; font-weight: 700; }
+.dl-xf .dl-row .dl-l{ flex-basis: 8rem; }
+.dl-xf-hint{ margin: 0; font-size: 0.74rem; line-height: 1.35; color: var(--color-text-secondary); }
 .dl-foot-bar{ display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .dl-dialog .dl-foot-bar{ position: sticky; bottom: 0; background: var(--color-surface); padding: 0.55rem 0 0.1rem; border-top: 1px solid var(--color-border); z-index: 2; } /* Descargar siempre a la vista, aunque el cuadro sea largo (celular) */
 .dl-saverow{ display: inline-flex; align-items: center; gap: 0.4rem; }

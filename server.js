@@ -10618,6 +10618,7 @@ const analysisLinks = require('./analysisLinks');
 const flexLinks = require('./flexLinks'); // «Traer columnas de otros registros»: quién trae columnas de quién (R1: los Específicos)
 const flexExcelFormat = require('./flexExcel');
 const analysisExcel = require('./analysisExcel');
+const analysisExcelFormulas = require('./analysisExcelFormulas');
 const xlsxStreamBrand = require('./xlsxStreamBrand');
 // Las claves de columna de las tablas libres ya no son su posición (c0, c1…): se convierten, una vez, los análisis que todavía las traen.
 try { analysisSources.upgradeStoredKeys(); } catch (err) { console.error('[análisis] No se pudieron convertir las claves de columna:', err && err.message); }
@@ -13107,11 +13108,23 @@ function anDocSweepFiles() {
 anDocSweepFiles();
 const anDocSweepTimer = setInterval(anDocSweepFiles, 6 * 60 * 60 * 1000);
 if (anDocSweepTimer.unref) anDocSweepTimer.unref();
+// Las definiciones de TODAS las columnas del análisis (con su letra de Excel y su fórmula), sin renglones: para las fórmulas vivas y la hoja «Referencia» del Excel que baja la pantalla. false si ya se contestó el error.
+function anColumnDefs(req, res, analysis, eid) {
+    if (!eid) {
+        const live = anLiveBuilt(req, analysis, { reuse: true });
+        if (live.error) { anFail(res, live.error, live.status, { field: live.field }); return false; }
+        return anPresent({ ...analysis, design: live.design }, live.built.columns, [], {}).columns;
+    }
+    const extraction = getExtraction(eid, analysis.id);
+    if (!extraction || extraction.status === 'en_proceso') { res.status(404).json({ code: 'EXTRACTION_NOT_FOUND', message: 'Esa versión no existe.' }); return false; }
+    return anPresent(analysis, extraction.columns, [], {}).columns;
+}
 app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, anScreen, async (req, res) => {
     const analysis = anLoad(req, res);
     if (!analysis) return;
     const body = req.body && typeof req.body === 'object' ? req.body : {};
     let payload;
+    let fullDefs = null; // en la descarga completa: TODAS las columnas del análisis (con su letra y su fórmula), para las fórmulas vivas y la hoja «Referencia»
     let calcKeys = null; // la llave con la que viaja el cálculo de cada columna que se baja (en la descarga completa, la de la columna; si no, su posición)
     if (body.full === true) {
         const text = String(body.text || '').trim().toLowerCase().slice(0, 200);
@@ -13128,6 +13141,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, anScreen,
         const idx = (keys.length ? keys.map((k) => at.get(k)) : shown.columns.map((c, i) => i)).filter((i) => i !== undefined);
         if (!idx.length) return res.status(400).json({ message: 'columns are required.' });
         calcKeys = idx.map((i) => shown.columns[i].key); // los cálculos de la franja Σ viajan con la llave de la columna
+        fullDefs = shown.columns;
         payload = { classBd: (analysis.design && analysis.design.classBorders) || {}, columns: idx.map((i) => analysisExcel.cleanColumn({ ...shown.columns[i], color: anDesignClassColor(analysis.design, shown.columns[i].cls) ?? shown.columns[i].color, ctc: ((analysis.design && analysis.design.classText) || {})[manualAnalyses.classFold(shown.columns[i].cls)] || null, label: shown.columns[i].siteSystem ? (q.lang === 'en' ? 'System Site' : 'Sitio Sistema') : (shown.columns[i].label || shown.columns[i].dim || shown.columns[i].key) })), rows: shown.rows.map((r, ri) => idx.map((i) => { const cmAt = shown.cm && shown.cm[shown.columns[i].key]; if (cmAt) return cmAt.all[ri]; return r[i] === undefined ? null : r[i]; })), title: String(body.title || '').slice(0, 100) };
     } else {
         payload = analysisExcel.cleanPayload(body);
@@ -13163,6 +13177,19 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, anScreen,
             if (list.some(Boolean)) totals = list;
         }
     }
+    // Las columnas formuladas (ƒ) como fórmulas VIVAS de Excel o como valores, y la hoja «Referencia» (maqueta «Descargar» de Cargas Manuales, decisión 6): solo cuando la pantalla lo pide (formulas: 'live' | 'values', reference: true).
+    // El texto de cada fórmula lo arma SIEMPRE el servidor con el diseño del análisis; lo que manda la pantalla solo dice qué columnas se bajan (su llave) y en qué orden. Sin lo pedido el Excel sale como siempre.
+    let formulas = null; let refSheet = null;
+    const formulaMode = body.formulas === 'live' ? 'live' : 'values';
+    if (formulaMode === 'live' || body.reference === true) {
+        const defs = fullDefs || anColumnDefs(req, res, analysis, Number(body.v) || 0);
+        if (defs === false) return;
+        if (defs.length) {
+            const lang = body.lang === 'en' ? 'en' : 'es';
+            formulas = analysisExcelFormulas.plan({ columns: payload.columns, defs, mode: formulaMode });
+            if (body.reference === true) { const registryName = anExplainRegistryName(req, lang); refSheet = (info) => analysisExcelFormulas.referenceSheet({ columns: payload.columns, defs, plans: formulas, lang, registryName, ...info }); }
+        }
+    }
     try {
         const title = payload.title || analysis.name;
         res.set('Cache-Control', 'no-store');
@@ -13174,7 +13201,7 @@ app.post('/api/business/manual-analyses/:id/export-xlsx', requireAuth, anScreen,
         // con «Logo de la compañía» en la personalización, el logo y el nombre de la compañía van arriba de cada hoja (en vez del título suelto)
         if (chosen && chosen.brand && req.user && req.user.clientId) await warmBrandLogo(req.user.clientId);
         const logoBrand = chosen && chosen.brand && req.user && req.user.clientId ? exportBrandFor(req.user.clientId, { kind: body.lang === 'en' ? 'Analysis' : 'Análisis', docTitle: chosen.title || title }) : null;
-        await analysisExcel.writeWorkbook(res, { ...payload, title, dec: chosenOpts && chosenOpts.numbers.dec !== null ? chosenOpts.numbers.dec : body.dec, preset: chosenOpts, brand: logoBrand, totals, totalsLabel: body.lang === 'en' ? 'Totals' : 'Totales' });
+        await analysisExcel.writeWorkbook(res, { ...payload, formulas, refSheet, title, dec: chosenOpts && chosenOpts.numbers.dec !== null ? chosenOpts.numbers.dec : body.dec, preset: chosenOpts, brand: logoBrand, totals, totalsLabel: body.lang === 'en' ? 'Totals' : 'Totales' });
         if (!res.writableEnded) res.end();
     } catch (err) {
         console.error('Análisis: la descarga en Excel falló:', err);

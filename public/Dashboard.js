@@ -8645,7 +8645,7 @@ function attachTableDownloadButton(tableId, options = {}) {
         if (!dialog) { run(format); return; } // sin el cuadro, la descarga sale como siempre
         let snapshot = { columns: [], rows: [] };
         try { snapshot = getTableSnapshotSample(tableId, 6); } catch (err) { /* sin vista previa */ }
-        dialog.open({ format, kindOf: kindFor, registryKey: registryKey(), snapshot, title: String((o().getTitle && o().getTitle()) || tableId), onDownload: (dl) => run(dl.format, dl) });
+        dialog.open({ format, kindOf: kindFor, registryKey: registryKey(), snapshot, title: String((o().getTitle && o().getTitle()) || tableId), extras: o().getXlsxExtras ? o().getXlsxExtras() : null, onDownload: (dl) => run(dl.format, dl) }); // extras: las columnas formuladas y la hoja «Referencia» del Excel de un Análisis
     };
     const btn = document.createElement('button');
     btn.type = 'button';
