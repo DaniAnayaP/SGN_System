@@ -4894,6 +4894,8 @@ require('./endAdvanceBusinessRoutes')(app, {
 });
 // --- Facturas para personas (Daniel, 2026-12-12), pieza 1: la pantalla «Facturas para personas» del equipo de SGN (Servicio a Cliente): abrir o cerrar el servicio, los topes y un agregado anónimo por mes. Todo vive en endInvoicesAdmin.js.
 const invoicesAdmin = require('./endInvoicesAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, endInvoices: require('./db').endInvoices });
+// Pieza 3 (pedir la factura por correo, APAGADO por omisión): el reloj que manda la cola de salida y los recordatorios a los 3 y 7 días. Sin proveedor de correo o con un interruptor cerrado no manda nada (endInvoicesMailDb.js).
+require('./db').endInvoices.mailStartScheduler(Number(process.env.SGN_INV_MAIL_TICK_MS) || 60000);
 // --- Oportunidades · Préstamos con un prestamista aliado (Daniel, 2026-12-12), pieza 3: la pantalla «Préstamos con aliados» del equipo de SGN (Servicio a Cliente): el interruptor, los niveles, los aliados y lo que el aliado le dice a SGN (revisar, aprobar, depósito, pagos). Todo vive en endLoanAdmin.js; la sección de la persona (/api/public/mi/loan) en endLoanRoutes.js, que registra endPersonsRoutes.js.
 const loansAdmin = require('./endLoanAdmin')(app, { requireAuth, requireAdmin, rateLimit, getSaasUserGrants, hasSaasGrant, logSaasChange, changedByLabel, endLoan: require('./db').endLoan, endOpportunities: require('./db').endOpportunities });
 // --- Mi cartera · Aprender (Daniel, 2026-12-12), pieza 3: videos y guías (solo ENLACES) que el negocio publica para sus clientes. La pantalla del equipo de SGN (el interruptor, el tope y totales anónimos por mes) vive en endLearnAdmin.js; la pantalla

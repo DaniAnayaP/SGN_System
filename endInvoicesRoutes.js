@@ -254,6 +254,9 @@ module.exports = function registerEndInvoicesRoutes(app, deps) {
     // ---- pieza 2: reglas, plazos, avisos y preferencias (endInvoicesRulesRoutes.js) ----
     require('./endInvoicesRulesRoutes')(app, { iv, inv, mid, midWrite, bad, fail, idOf, personId, todayFor });
 
+    // ---- pieza 3: pedir la factura por correo al comercio (endInvoicesMailRoutes.js; APAGADO por omisión: 503 MAIL_OFF) ----
+    require('./endInvoicesMailRoutes')(app, { inv, mid, midWrite, bad, idOf, personId, limiter });
+
     // Si al abrir un dato cifrado algo no cuadra (alterado, o cerrado con otra llave), se contesta SOLO un código, jamás el dato ni el detalle del error
     app.use('/api/public/mi/inv', (err, req, res, next) => {
         if (!err || err.name !== 'FieldCryptoError') return next(err);

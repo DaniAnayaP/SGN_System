@@ -18,6 +18,7 @@ const PLAN = [
     { table: 'ec_inv_windows', label: 'windows', text: ['merchant'], blind: [{ col: 'merchant_key', from: 'merchant', scope: 'merchant', norm: iv.merchantKey }] },
     { table: 'ec_inv_rules', label: 'rules', text: ['card_alias'], blind: [] },
     { table: 'ec_inv_log', label: 'log', text: ['detail'], blind: [] },
+    { table: 'ec_inv_mail_req', label: 'mail', text: ['to_email', 'reply_email'], blind: [] }, // pieza 3: el correo del comercio y el correo donde la persona recibe la factura
 ];
 const FILES = 'ec_inv_files';
 

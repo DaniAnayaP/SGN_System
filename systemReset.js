@@ -130,6 +130,11 @@ const TABLES = {
     ec_inv_alerts: { action: WIPE, group: 'captures' },
     ec_inv_prefs: { action: WIPE, group: 'captures' },
     ec_inv_log: { action: WIPE, group: 'captures' },
+    // Facturas, pieza 3 (pedir la factura por correo): el consentimiento por razón social, las solicitudes (con los correos CIFRADOS) y la cola/registro de envíos son datos de la PERSONA: un reinicio los borra con todo lo demás de Facturas.
+    // Los interruptores (global y del servicio) y los topes del correo viven en system_state (KEEP): un reinicio no los prende ni los apaga.
+    ec_inv_mail_consent: { action: WIPE, group: 'captures' },
+    ec_inv_mail_req: { action: WIPE, group: 'captures' },
+    ec_inv_mail_out: { action: WIPE, group: 'captures' },
     ec_opp_offers: { action: KEEP, group: 'saasTeam' }, // las ofertas de inversión que SGN publica: valen para todos y no son de ninguna compañía (sin intereses, vuelven a cupo 0)
     // Oportunidades · Adelanto de quincena (2026-12-12, pieza 2): los trabajadores dados de alta, las quincenas confirmadas, los adelantos y la autorización por escrito de cada descuento son datos de cada compañía y de su gente: se van con ellos.
     // Los ajustes globales (interruptor, tope, costo y mínimo) viven en system_state (KEEP): un reinicio no los cambia.

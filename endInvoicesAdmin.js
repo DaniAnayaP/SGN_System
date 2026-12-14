@@ -5,17 +5,21 @@
 //
 //   · Ver la pantalla = tener cualquier hoja de «Facturas para personas» (saas-invoices) en el árbol de Equipo SaaS; el administrador principal siempre. Cada acción pide SU hoja (el servidor la revisa aunque
 //     la pantalla ya la enseñe bloqueada). Ninguna ruta de un negocio ni de administración de compañía llega aquí (requireAdmin = solo el lado SaaS).
-//   · Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 abrir o cerrar «Facturas para personas» · a1 cambiar los topes (razones sociales por persona y gastos por mes).
+//   · Hojas por posición en SaasAdminCatalog.js (NO cambiar el orden): tabla::a0 abrir o cerrar «Facturas para personas» · a1 cambiar los topes (razones sociales por persona y gastos por mes) ·
+//     pieza 3 (correo): a2 abrir o cerrar el correo de Mi cartera (global) · a3 abrir o cerrar el correo de Facturas (del servicio) · a4 cambiar los topes del correo.
 //   · Lo único que el equipo ve de las personas es un AGREGADO ANÓNIMO por mes (cuántas personas, razones sociales, gastos, por estado, y cuántos archivos/MB); jamás nombres, RFC, comercios, importes ni facturas.
 //   · Toda acción queda en el historial de su tabla (facturas-personas).
 // ---------------------------------------------------------------------------
 const iv = require('./endInvoices');
+const inbox = require('./endInvoicesInbox');
+const tpl = require('./endInvoicesMailTemplate');
 
 const ITEM = 'saas-invoices';
 const TABLE_KEY = 'facturas-personas';
-const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1' };
+const LEAVES = { toggle: 'tabla::a0', limits: 'tabla::a1', mailGlobal: 'tabla::a2', mailService: 'tabla::a3', mailCaps: 'tabla::a4' };
 const MESSAGES = {
     INV_KEY_MISSING: 'No se puede abrir: falta la llave de cifrado (INVOICES_ENC_KEY). Ponla en el servidor y vuelve a intentar.', INV_KEY_BAD: 'No se puede abrir: la llave de cifrado (INVOICES_ENC_KEY) no sirve o no es la que cerró los datos.',
+    MAIL_NOT_READY: 'No se puede abrir: todavía falta configurar el correo (proveedor, correo de soporte o revisión de los textos).', MAIL_CAPS: 'Los topes del correo deben ser números enteros dentro del rango permitido.',
     ENABLED: 'Elige si «Facturas para personas» queda abierto o cerrado.', LIMITS: 'Los topes deben ser números enteros dentro del rango permitido.', NOTHING: 'No hay nada que cambiar.', FORBIDDEN: 'No tienes permiso para hacer esto.',
 };
 
@@ -31,7 +35,16 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
     const limitsBody = () => ({ ...inv.getLimits(), maxEntitiesCeil: iv.MAX_ENTITIES_CEIL, maxPerMonthCeil: iv.MAX_MONTH_CEIL, maxRulesCeil: iv.MAX_RULES_CEIL, xmlBytes: iv.XML_MAX_BYTES, pdfBytes: iv.PDF_MAX_BYTES, storageMax: iv.STORAGE_MAX_BYTES });
     // «crypto» va al FINAL (no cambia el orden de lo que ya estaba): solo estado y conteos, jamás la llave ni su huella
     const cryptoBody = () => { const c = inv.cryptoStatus(); return { state: c.state, ready: c.ready, hasOld: c.hasOld, pending: c.pending, errors: c.last.errors }; };
-    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody() }; };
+    // pieza 3 (correo, al FINAL): solo si está listo y por qué no (nombres de variables, jamás sus valores), los interruptores, los topes y CONTEOS anónimos; nunca un correo, un comercio ni una persona
+    const mailBody = () => {
+        const r = inv.mailReadiness(); const av = inv.mailAvailability(); const caps = inv.mailCaps(); const inb = inbox.status(); const lim = inv.MAIL_LIMITS;
+        return {
+            ready: r.ready, provider: r.provider, support: r.support, textsReviewed: r.textsReviewed, missing: r.missing, secure: r.secure, auth: r.auth, globalOn: inv.mailGlobalOn(), serviceOn: inv.mailServiceOn(), available: av.available, reason: av.reason,
+            caps: { ...caps, perPersonCeil: lim.capPersonCeil, globalCeil: lim.capGlobalCeil }, counts: inv.mailAggregate(), consentVersion: tpl.CONSENT_VERSION, reminderDays: tpl.REMINDER_DAYS, maxAttempts: lim.maxAttempts,
+            inbound: { built: inb.built, domainSet: inb.domainSet, pattern: `facturas+<ref>@${inb.domainSet ? String(process.env.MAIL_INBOUND_DOMAIN).trim().toLowerCase() : '[POR CONFIRMAR: dominio]'}` },
+        };
+    };
+    const full = (req) => { const agg = inv.aggregate(); return { enabled: inv.isEnabled(), can: Object.fromEntries(Object.keys(LEAVES).map((k) => [k, can(req, k)])), limits: limitsBody(), total: agg.total, months: agg.months, crypto: cryptoBody(), mail: mailBody() }; };
 
     app.get('/api/admin/invoices', requireAuth, requireAdmin, (req, res) => {
         if (!hasScreen(req)) return noScreen(res);
@@ -70,6 +83,40 @@ module.exports = function registerEndInvoicesAdmin(app, deps) {
         if (before.maxRules !== after.maxRules) logSaasChange(req, TABLE_KEY, 'mi-inv-limits', 'Facturas para personas', 'main.invFieldMaxRules', String(before.maxRules), String(after.maxRules), 'update');
         noStore(res);
         res.json({ limits: limitsBody() });
+    });
+
+    // ---- pieza 3: el correo de Facturas. Los dos interruptores (el global de Mi cartera y el del servicio) están APAGADOS por omisión y no se abren mientras falte el proveedor, el correo de soporte o la revisión de los textos ----
+    const switchRoute = (path, which, field, leafKey) => app.put(`/api/admin/invoices/mail/${path}`, requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, leafKey)) return noLeaf(res);
+        const wanted = (req.body || {}).enabled;
+        if (typeof wanted !== 'boolean') return fail(res, 'ENABLED');
+        const before = which === 'global' ? inv.mailGlobalOn() : inv.mailServiceOn();
+        if (before !== wanted) {
+            const out = inv.mailSetSwitch(which, wanted);
+            if (out.error) return res.status(409).json({ code: out.error, message: MESSAGES[out.error] || 'No se pudo completar.', missing: out.missing });
+            logSaasChange(req, TABLE_KEY, 'mi-inv-mail', 'Facturas para personas', field, before ? 'Abierto' : 'Cerrado', wanted ? 'Abierto' : 'Cerrado', 'update');
+        }
+        noStore(res);
+        res.json({ mail: mailBody() });
+    });
+    switchRoute('global', 'global', 'main.invFieldMailGlobal', 'mailGlobal');
+    switchRoute('service', 'service', 'main.invFieldMailService', 'mailService');
+    // Los topes del correo: solicitudes nuevas por persona y por día, y todo lo que sale por día en total (con techos fijos)
+    app.put('/api/admin/invoices/mail/caps', requireAuth, requireAdmin, writeLimiter, (req, res) => {
+        if (!hasScreen(req)) return noScreen(res);
+        if (!can(req, 'mailCaps')) return noLeaf(res);
+        const body = req.body || {}; const next = {};
+        const isInt = (v, max) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= max;
+        const lim = inv.MAIL_LIMITS;
+        if (body.perPerson !== undefined) { if (!isInt(body.perPerson, lim.capPersonCeil)) return fail(res, 'MAIL_CAPS'); next.perPerson = body.perPerson; }
+        if (body.global !== undefined) { if (!isInt(body.global, lim.capGlobalCeil)) return fail(res, 'MAIL_CAPS'); next.global = body.global; }
+        if (!Object.keys(next).length) return fail(res, 'NOTHING');
+        const before = inv.mailCaps(); const after = inv.mailSetCaps(next);
+        if (before.perPerson !== after.perPerson) logSaasChange(req, TABLE_KEY, 'mi-inv-mail', 'Facturas para personas', 'main.invFieldMailCapPerson', String(before.perPerson), String(after.perPerson), 'update');
+        if (before.global !== after.global) logSaasChange(req, TABLE_KEY, 'mi-inv-mail', 'Facturas para personas', 'main.invFieldMailCapGlobal', String(before.global), String(after.global), 'update');
+        noStore(res);
+        res.json({ mail: mailBody() });
     });
 
     return { hasScreen, TABLE_KEY };
