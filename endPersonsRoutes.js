@@ -181,6 +181,30 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         const updated = store.setNewPin(req.mi.person.id, await hashPassword(pin), req.mi.sessionToken);
         res.json(meBody(updated));
     });
+    // «Yo › Seguridad» (Daniel, 2026-12-13): cambiar el PIN por voluntad propia. Pide el PIN ACTUAL; un actual equivocado cuenta para el mismo bloqueo temporal que /login (mismos intentos y mismo aviso).
+    // Al cambiarlo se cierran los OTROS aparatos (igual que al elegir el PIN nuevo tras un restablecimiento) y las sesiones de negocios que /mi abrió. Responde con la cuenta, como /pin.
+    app.post('/api/public/mi/pin/change', authLimiter, secure, withPerson, async (req, res) => {
+        const person = req.mi.person; const body = req.body || {};
+        const current = asText(body.currentPin); const next = asText(body.newPin);
+        if (!ec.validPin(next)) return res.status(400).json({ code: 'PIN', message: MESSAGES.PIN });
+        if (store.isLocked(person)) return res.status(429).json({ code: 'LOCKED', until: person.lockedUntil });
+        const right = ec.validPin(current) ? await verifyPassword(current, person.pinHash) : (await verifyPassword('0000', await getDummyHash()), false);
+        if (!right) {
+            const after = store.registerFailedLogin(person);
+            if (store.isLocked(after)) return res.status(429).json({ code: 'LOCKED', until: after.lockedUntil });
+            return res.status(401).json({ code: 'BAD_PIN', attemptsLeft: Math.max(0, ep.PIN_MAX_FAILS - after.failedAttempts) });
+        }
+        if (current === next) return res.status(400).json({ code: 'PIN_SAME' });
+        const updated = store.setNewPin(person.id, await hashPassword(next), req.mi.sessionToken);
+        store.revokeBusinessSessions(person.id);
+        res.json(meBody(updated));
+    });
+    // «Yo › Seguridad»: cerrar la sesión en todos los OTROS aparatos de ESTA persona (el actual se queda). También se cierran las sesiones de negocios que /mi abrió: nadie queda dentro con un aparato que ya no es tuyo.
+    app.post('/api/public/mi/sessions/others', authLimiter, secure, withPerson, (req, res) => {
+        const closed = store.deleteAllSessions(req.mi.person.id, req.mi.sessionToken);
+        store.revokeBusinessSessions(req.mi.person.id);
+        res.json({ ok: true, closed });
+    });
 
     // ---- personalizar: solo lo que viene, ya validado en el servidor ----
     app.put('/api/public/mi/me', pageLimiter, secure, withPerson, (req, res) => {

@@ -36,6 +36,11 @@ const D = {
         guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
         bell: 'Avisos', bellN: 'Avisos, {n} sin leer', noticesTitle: 'Avisos', noticesBack: 'Volver', noticesAll: 'Marcar todo como leído', noticesEmpty: 'Todo al día', noticesEmptySub: 'No tienes avisos nuevos.', noticesNote: 'Los avisos no muestran montos: ábrelos en cada servicio para ver el detalle.', noticeNewTag: 'Nuevo',
         nApptConfirmed: 'Tu cita del {date} a las {time} fue confirmada.', nApptCancelled: 'El negocio canceló tu cita del {date} a las {time}.', nVideo: 'Video nuevo: {title}',
+        secTitle: 'Seguridad', secPinBtn: 'Cambiar mi PIN', secPinCur: 'Tu PIN actual', secPinSave: 'Guardar PIN nuevo', secPinHint: 'Al cambiar tu PIN también se cierra tu sesión en tus otros aparatos.', secPinDone: 'Listo: tu PIN cambió y cerramos tu sesión en los otros aparatos.',
+        secOthersBtn: 'Cerrar sesión en otros aparatos', secOthersHint: 'Úsalo si perdiste un celular o entraste en uno que no es tuyo. Tu sesión en este aparato sigue abierta.', secOthersDone: 'Listo: cerramos tu sesión en los otros aparatos.', secOthersNone: 'No había otros aparatos con tu sesión abierta.',
+        e_BAD_PIN: 'Tu PIN actual no es correcto.', e_BAD_PIN_LEFT: 'Tu PIN actual no es correcto. Te quedan {n} intentos.', e_PIN_SAME: 'El PIN nuevo debe ser distinto al actual.',
+        helpTitle: 'Ayuda y soporte', helpTemp: 'Cuando el equipo de soporte restablece tu PIN, te da uno temporal de un solo uso que vence en 24 horas: entras con él y la app te pide elegir uno nuevo.', helpRecover: 'Recuperar mi PIN con un código (cerrará tu sesión)',
+        legalTitle: 'Privacidad y términos', legalPrivacy: 'Aviso de privacidad', legalTerms: 'Términos y condiciones',
         greetF: 'Bienvenida, {name}', greetM: 'Bienvenido, {name}', greetN: 'Hola, {name}',
         nextTitle: 'Lo que sigue', noNext: 'No tienes citas próximas.', myServices: 'Mis servicios', manage: 'Administrar', emptyServices: 'Aún no tienes servicios en tu cartera.', addFirst: 'Agregar mi primer servicio', allHidden: 'Ocultaste todos tus servicios de Inicio.',
         open: 'Abrir', unavailable: 'No disponible por ahora', st_pending: 'Por confirmar', st_confirmed: 'Confirmada',
@@ -74,6 +79,11 @@ const D = {
         guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
         bell: 'Notices', bellN: 'Notices, {n} unread', noticesTitle: 'Notices', noticesBack: 'Back', noticesAll: 'Mark all as read', noticesEmpty: 'All caught up', noticesEmptySub: 'You have no new notices.', noticesNote: 'Notices never show amounts: open each service to see the details.', noticeNewTag: 'New',
         nApptConfirmed: 'Your appointment on {date} at {time} was confirmed.', nApptCancelled: 'The business cancelled your appointment on {date} at {time}.', nVideo: 'New video: {title}',
+        secTitle: 'Security', secPinBtn: 'Change my PIN', secPinCur: 'Your current PIN', secPinSave: 'Save new PIN', secPinHint: 'Changing your PIN also logs you out of your other devices.', secPinDone: 'Done: your PIN changed and we logged you out of your other devices.',
+        secOthersBtn: 'Log out of other devices', secOthersHint: 'Use it if you lost a phone or logged in on one that is not yours. You stay logged in on this device.', secOthersDone: 'Done: we logged you out of your other devices.', secOthersNone: 'There were no other devices logged in.',
+        e_BAD_PIN: 'Your current PIN is not correct.', e_BAD_PIN_LEFT: 'Your current PIN is not correct. {n} attempts left.', e_PIN_SAME: 'The new PIN must be different from the current one.',
+        helpTitle: 'Help and support', helpTemp: 'When the support team resets your PIN, they give you a one-time temporary one that expires in 24 hours: you log in with it and the app asks you to choose a new one.', helpRecover: 'Recover my PIN with a code (this logs you out)',
+        legalTitle: 'Privacy and terms', legalPrivacy: 'Privacy notice', legalTerms: 'Terms and conditions',
         greetF: 'Welcome, {name}', greetM: 'Welcome, {name}', greetN: 'Hi, {name}',
         nextTitle: 'Coming up', noNext: 'You have no upcoming appointments.', myServices: 'My services', manage: 'Manage', emptyServices: 'You have no services in your wallet yet.', addFirst: 'Add my first service', allHidden: 'You hid all your services from Home.',
         open: 'Open', unavailable: 'Not available right now', st_pending: 'To confirm', st_confirmed: 'Confirmed',
@@ -126,6 +136,9 @@ const S = {
     modal: null, crop: null, loading: true, offline: false, notice: '', add: { code: '', pin: '', error: '', busy: false }, installEvent: null,
     backTo: 'services', // de dónde se abrió Aprender u Oportunidades (su botón «‹» vuelve ahí): 'services' o 'home'
     notices: null, // la bandeja de la campana: { list, loading, error } (el número sin leer viene en S.me.notices.unread)
+    secOpen: false, // «Yo › Seguridad»: el formulario de cambiar el PIN está abierto
+    legal: null, // qué textos legales ya publicó SGN: { privacy, terms } (null = todavía no se pregunta; sin ninguno publicado no sale el bloque «Privacidad y términos»)
+    afterLogout: '', // 'forgot' = al cerrar la sesión se abre «Olvidé mi PIN» (el botón de «Ayuda y soporte»)
 };
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const person = () => (S.me && S.me.person) || null;
@@ -146,6 +159,7 @@ function errText(err) {
     if (code === 'OFFLINE') return T('offline');
     if (code === 'LOCKED') { const mins = err.until ? Math.max(1, Math.ceil((Date.parse(err.until) - Date.now()) / 60000)) : 15; return T('e_LOCKED', { n: mins }); }
     if (code === 'BAD_CREDENTIALS' && typeof err.attemptsLeft === 'number') return T('e_BAD_LEFT', { n: err.attemptsLeft });
+    if (code === 'BAD_PIN' && typeof err.attemptsLeft === 'number') return T('e_BAD_PIN_LEFT', { n: err.attemptsLeft });
     const key = `e_${code}`;
     return (D[lang][key] || D.es[key]) ? T(key) : T('e_ERROR');
 }
@@ -173,7 +187,8 @@ function endSession(message, opts) {
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
-    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null;
+    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false;
+    if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
     store.del('session');
     S.notice = message || '';
     render();
@@ -453,6 +468,56 @@ function servicesView() {
         <section class="mi-card"><h2>${esc(T('moreTitle'))}</h2><p class="mi-muted" style="margin:0">${esc(T('directoryNote'))}</p>
             <div class="mi-field"><input id="mi-dir-q" type="search" data-field="dirQ" placeholder="${esc(T('searchBiz'))}" aria-label="${esc(T('searchBiz'))}" maxlength="40" value="${esc(S.dirQ)}"></div><div id="mi-dir-list">${dirListHtml()}</div></section></main>`;
 }
+// «Yo» ampliado (Daniel, 2026-12-13): Seguridad (cambiar el PIN y cerrar sesión en otros aparatos), Ayuda y soporte, y Privacidad y términos (solo si SGN ya publicó esos textos)
+function securityCard() {
+    const field = (id, label, hint) => `<div class="mi-field"><label for="${id}">${esc(label)}</label><input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="${id === 'mi-pinchg-cur' ? 'current-password' : 'new-password'}" maxlength="6" required>${hint ? `<span class="mi-muted">${esc(hint)}</span>` : ''}</div>`;
+    const pinPart = S.secOpen
+        ? `<form class="mi-sec-form" id="mi-pinchg-form" novalidate>${field('mi-pinchg-cur', T('secPinCur'))}${field('mi-pinchg-new', T('pinNew'))}${field('mi-pinchg-new2', T('pinRepeat'))}
+            <p class="mi-err" id="mi-pinchg-err" role="alert" hidden></p>
+            <button type="submit" class="mi-btn block" id="mi-pinchg-go">${esc(T('secPinSave'))}</button><button type="button" class="mi-btn ghost block" data-act="sec-pin-cancel">${esc(T('cancel'))}</button></form>`
+        : `<button type="button" class="mi-btn ghost block" data-act="sec-pin-open">${esc(T('secPinBtn'))}</button>`;
+    return `<section class="mi-card"><h2>${esc(T('secTitle'))}</h2>${pinPart}<p class="mi-muted" style="margin:0">${esc(T('secPinHint'))}</p>
+        <button type="button" class="mi-btn ghost block" data-act="sec-others">${esc(T('secOthersBtn'))}</button><p class="mi-muted" style="margin:0">${esc(T('secOthersHint'))}</p></section>`;
+}
+// Ayuda y soporte: lo de siempre sobre el PIN perdido (solo el soporte de SGN lo restablece; ningún negocio puede). NO trae teléfonos ni correos: no se inventa ningún canal.
+function helpCard() {
+    return `<section class="mi-card"><h2>${esc(T('helpTitle'))}</h2><p class="mi-muted" style="margin:0">${esc((vf && vf.recoverNote()) || T('noRecover'))}</p><p class="mi-muted" style="margin:0">${esc(T('helpTemp'))}</p>
+        ${vf && vf.forgotAvailable() ? `<button type="button" class="mi-btn ghost block" data-act="help-recover">${esc(T('helpRecover'))}</button>` : ''}</section>`;
+}
+// Privacidad y términos: SOLO los textos que SGN ya publicó (GET /api/public/legal, el mismo mecanismo de «Seguridad de mi cuenta»); sin ninguno publicado no sale nada. Aquí nunca se escribe texto legal.
+function legalCard() {
+    const l = S.legal;
+    if (!l || (!l.privacy && !l.terms)) return '';
+    return `<section class="mi-card"><h2>${esc(T('legalTitle'))}</h2><div class="mi-linklist">${l.privacy ? `<a href="/Privacidad.html" target="_blank" rel="noopener">${esc(T('legalPrivacy'))}</a>` : ''}${l.terms ? `<a href="/Terminos.html" target="_blank" rel="noopener">${esc(T('legalTerms'))}</a>` : ''}</div></section>`;
+}
+async function loadLegal() {
+    let next = { privacy: false, terms: false };
+    try { const res = await fetch('/api/public/legal', { cache: 'no-store' }); if (res.ok) { const j = await res.json(); next = { privacy: !!(j && j.privacy), terms: !!(j && j.terms) }; } } catch { /* sin conexión: el bloque simplemente no sale */ }
+    const changed = !S.legal || S.legal.privacy !== next.privacy || S.legal.terms !== next.terms;
+    S.legal = next;
+    if (changed && S.token && S.me && S.tab === 'me' && !S.view && !S.modal && !S.secOpen) render();
+}
+async function changePin() {
+    const err = document.getElementById('mi-pinchg-err'); const go = document.getElementById('mi-pinchg-go');
+    const cur = document.getElementById('mi-pinchg-cur').value; const a = document.getElementById('mi-pinchg-new').value; const b = document.getElementById('mi-pinchg-new2').value;
+    const show = (text) => { err.textContent = text; err.hidden = false; };
+    err.hidden = true;
+    if (!/^\d{4,6}$/.test(cur)) { show(T('e_BAD_PIN')); return; }
+    if (!/^\d{4,6}$/.test(a)) { show(T('e_PIN')); return; }
+    if (a !== b) { show(T('e_PIN_MISMATCH')); return; }
+    if (a === cur) { show(T('e_PIN_SAME')); return; }
+    go.disabled = true;
+    try {
+        S.me = await api('POST', '/pin/change', { currentPin: cur, newPin: a });
+        S.secOpen = false; render(); toast(T('secPinDone'));
+    } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } show(errText(e)); }
+}
+async function closeOtherSessions(button) {
+    button.disabled = true;
+    try { const out = await api('POST', '/sessions/others', {}); toast(T(out.closed ? 'secOthersDone' : 'secOthersNone')); }
+    catch (e) { if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } toast(errText(e)); }
+    button.disabled = false;
+}
 function meView() {
     const p = person();
     return `<main class="mi-main"><h1>${esc(T('meTitle'))}</h1>
@@ -463,7 +528,7 @@ function meView() {
         ${vf ? vf.card() : ''}${fin ? fin.dataCard() : ''}${sp ? sp.dataCard() : ''}${inv ? inv.dataCard() : ''}
         <section class="mi-card"><div class="mi-card-title"><h3>${esc(T('lang'))}</h3>${langSwitch(false)}</div></section>
         ${installCard()}
-        <p class="mi-note">${esc((vf && vf.recoverNote()) || T('noRecover'))}</p>
+        ${securityCard()}${helpCard()}${legalCard()}
         <button type="button" class="mi-btn ghost block" data-act="logout">${esc(T('logout'))}</button>
         <button type="button" class="mi-btn danger block" data-act="delete-ask">${esc(T('deleteAcct'))}</button></main>`;
 }
@@ -576,7 +641,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); }
+    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -734,7 +799,8 @@ async function wizardLeave() { S.view = ''; S.tab = 'home'; await saveProfile({ 
 function gotoTab(tab) {
     if (adv && tab === 'opp') adv.reset();
     if (ln && tab === 'opp') ln.reset();
-    S.tab = tab; S.view = S.view === 'wizard' ? 'wizard' : ''; render();
+    S.tab = tab; S.view = S.view === 'wizard' ? 'wizard' : ''; S.secOpen = false; render();
+    if (S.tab === 'me') loadLegal(); // ¿SGN ya publicó el Aviso de privacidad y los Términos? (el bloque solo sale si sí)
     if (S.tab === 'opp' && opp) opp.enter();
     if (S.tab === 'learn' && lrn) lrn.enter();
     if (S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
@@ -764,6 +830,10 @@ root.addEventListener('click', async (event) => {
         case 'notices-back': S.view = S.noticesFrom || ''; render(); window.scrollTo(0, 0); break;
         case 'notices-retry': S.notices = { list: null, error: '' }; render(); loadNotices(); break;
         case 'notices-read': readAllNotices(); break;
+        case 'sec-pin-open': S.secOpen = true; render(); { const f = document.getElementById('mi-pinchg-cur'); if (f) f.focus(); } break;
+        case 'sec-pin-cancel': S.secOpen = false; render(); break;
+        case 'sec-others': closeOtherSessions(el); break;
+        case 'help-recover': S.afterLogout = 'forgot'; await logout(false); break;
         case 'personalize': S.view = 'personalize'; render(); window.scrollTo(0, 0); break;
         case 'personalize-back': S.view = ''; S.tab = 'me'; render(); break;
         case 'pick-greeting': saveProfile({ greeting: v }); break;
@@ -798,6 +868,7 @@ root.addEventListener('submit', (event) => {
     if (event.target.id === 'mi-auth-form') submitAuth(event.target);
     else if (event.target.id === 'mi-del-form') deleteAccount();
     else if (event.target.id === 'mi-pin-form') savePin();
+    else if (event.target.id === 'mi-pinchg-form') changePin();
     else if (event.target.id === 'mi-add-form') addLink(document.getElementById('mi-add-code').value, document.getElementById('mi-add-pin').value);
     else if (sp && /^mi-sp-/.test(event.target.id)) sp.submit(event.target);
     else if (fin && /^mi-fin-/.test(event.target.id)) fin.submit(event.target);
@@ -818,7 +889,7 @@ root.addEventListener('input', (event) => {
     if (vf && vf.input(event)) return;
     if (ico && ico.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
-    if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
+    if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2' || t.id === 'mi-pinchg-cur' || t.id === 'mi-pinchg-new' || t.id === 'mi-pinchg-new2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
     else if (t.id === 'mi-phone') t.value = t.value.replace(/[^\d+\s()-]/g, '');
     if (t.id === 'mi-zoom' && S.crop) { const c = S.crop; const s0 = c.min * c.z; const cx = (c.V / 2 - c.ox) / s0; const cy = (c.V / 2 - c.oy) / s0; c.z = Number(t.value); const s1 = c.min * c.z; c.ox = c.V / 2 - cx * s1; c.oy = c.V / 2 - cy * s1; drawCrop(); return; }
     if (field === 'addCode') S.add.code = t.value;

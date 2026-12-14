@@ -138,6 +138,11 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-notice.unread p { font-weight: 700; }
 .mi-notice-dot { width: .6rem; height: .6rem; border-radius: 50%; margin-top: .4rem; flex: 0 0 auto; background: transparent; }
 .mi-notice.unread .mi-notice-dot { background: var(--mi-primary); }
+/* «Yo» ampliado (2026-12-13): formulario de cambiar el PIN y enlaces de «Privacidad y términos» */
+.mi-sec-form { display: grid; gap: .7rem; }
+.mi-linklist { display: grid; gap: .5rem; }
+.mi-linklist a { display: block; padding: .75rem .9rem; border: 1px solid var(--mi-line); border-radius: 12px; color: var(--mi-text); font-weight: 700; text-decoration: none; overflow-wrap: anywhere; }
+.mi-linklist a:focus-visible { outline: 3px solid var(--mi-primary); outline-offset: 2px; }
 .mi-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .mi-auth { display: grid; gap: .9rem; }
