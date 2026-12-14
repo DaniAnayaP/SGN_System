@@ -724,7 +724,7 @@ async function saveNotifPref(cat, on) {
     S.prefs = { ...before, [cat]: on }; // se ve al instante; el servidor decide
     try {
         const out = await api('PUT', '/notices/prefs', { prefs: { [cat]: on } });
-        S.prefs = out.prefs; toast(T('ac_n_saved')); refreshBell(); // el número de la campana cuenta solo lo que sí quiere ver
+        S.prefs = out.prefs; toast(T('ac_n_saved')); refreshBell(); if (actv) actv.afterMe(); // el número de la campana y el de «Actividad» cuentan solo lo que sí quiere ver
     } catch (e) { S.prefs = before; if (!fail(e, true)) { toast(errText(e)); render(); } }
 }
 function openMe(view) {
