@@ -1009,6 +1009,8 @@ async function photoRemove() {
 }
 
 // ---------- acciones ----------
+// La copia que la página guarda de /me, a partir de una respuesta que ya trae el cuerpo completo (entrar, crear cuenta, agregar un negocio): se quita solo lo que no es de /me
+function meFrom(out) { const me = Object.assign({}, out); delete me.token; delete me.link; delete me.already; return me; }
 async function submitAuth(form) {
     const reg = S.authMode === 'register';
     const err = document.getElementById('mi-auth-err'); const go = document.getElementById('mi-auth-go');
@@ -1021,7 +1023,7 @@ async function submitAuth(form) {
         const out = await api('POST', reg ? '/register' : '/login', body);
         S.authDraft = null; // ya entró: lo escrito en el formulario se olvida (el PIN no se queda en la página)
         S.token = out.token; store.set('session', out.token);
-        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, spaces: out.spaces, mustChange: !!out.mustChange };
+        S.me = meFrom(out); S.me.mustChange = !!out.mustChange; // TODO lo que dice el servidor (ícono, avisos, Aprender, bloqueo…), no solo unos campos: en la app instalada se entra por aquí
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
         if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
         await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); if (pu) pu.afterMe(); if (hp) hp.afterMe();
@@ -1046,7 +1048,7 @@ async function addLink(code, pin) {
     S.add = { code, pin, error: '', busy: true }; render();
     try {
         const out = await api('POST', '/links', { code, pin });
-        S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, spaces: out.spaces }; // «finance» cambia si el negocio que se agrega ofrece Finanzas
+        S.me = meFrom(out); // «finance» cambia si el negocio que se agrega ofrece Finanzas; lo demás (ícono, avisos, Aprender…) se conserva
         S.add = { code: '', pin: '', error: '', busy: false };
         toast(out.already ? T('alreadyAdded') : T('added', { name: out.link.name }));
         S.next = null; render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); });
