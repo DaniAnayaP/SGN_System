@@ -85,18 +85,20 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'must_change_pin')) db.exec('ALTER TABLE ec_persons ADD COLUMN must_change_pin INTEGER NOT NULL DEFAULT 0');
     // Centro de avisos de «Mi cartera» (Daniel, 2026-12-13): hasta cuándo la persona ya vio sus avisos (un solo sello por persona; vacío = nunca los ha marcado)
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'notices_seen_at')) db.exec('ALTER TABLE ec_persons ADD COLUMN notices_seen_at TEXT');
+    // «Crear mi avatar» (Daniel, 2026-12-14): las opciones con las que la persona armó su avatar (texto JSON validado en endPersons.js; vacío = su foto no es un avatar). El dibujo mismo se guarda como su foto.
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'avatar_cfg')) db.exec("ALTER TABLE ec_persons ADD COLUMN avatar_cfg TEXT NOT NULL DEFAULT ''");
 
     // Cuenta › Notificaciones (Daniel, 2026-12-14): qué categorías de avisos quiere ver (JSON; vacío = todas). Columna agregada sin tocar lo ya guardado
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'notice_prefs')) db.exec('ALTER TABLE ec_persons ADD COLUMN notice_prefs TEXT');
 
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     // Todo SELECT de la persona pide estas columnas y NUNCA los bytes de la foto (solo getPhoto los lee)
-    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, onboarded, created_at, last_login_at, updated_at';
+    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, avatar_cfg, onboarded, created_at, last_login_at, updated_at';
     const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
     const mapPerson = (r) => (r ? {
         id: r.id, phone: r.phone, pinHash: r.pin_hash, mustChangePin: !!r.must_change_pin, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
         appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.normAccent(r.accent) || ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.sizePct(r.text_size) || ep.SIZE_DEFAULT,
-        showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business,
+        showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business, avatarCfg: r.photo_mime ? ep.avatarCfgOf(r.avatar_cfg) : null,
         onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '', noticePrefs: ep.normNoticePrefs(r.notice_prefs),
     } : null);
     const getPerson = (id) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE id = ?`).get(Number(id) || 0));
@@ -150,12 +152,13 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     });
 
     // ---- foto (solo de la persona: ninguna ruta de negocio o de trabajo la lee) ----
-    function savePhoto(personId, { mime, data }) {
-        db.prepare('UPDATE ec_persons SET photo = ?, photo_mime = ?, photo_updated_at = ?, updated_at = ? WHERE id = ?').run(data, mime, nowIso(), nowIso(), personId);
+    // avatarCfg = texto JSON ya validado por ep.readAvatarCfg (la foto es un avatar armado) o '' (foto normal): subir una foto normal siempre limpia las opciones del avatar anterior
+    function savePhoto(personId, { mime, data, avatarCfg }) {
+        db.prepare('UPDATE ec_persons SET photo = ?, photo_mime = ?, photo_updated_at = ?, avatar_cfg = ?, updated_at = ? WHERE id = ?').run(data, mime, nowIso(), avatarCfg || '', nowIso(), personId);
         return getPerson(personId);
     }
     function removePhoto(personId) {
-        db.prepare("UPDATE ec_persons SET photo = NULL, photo_mime = '', photo_updated_at = NULL, photo_visible_to_business = 0, updated_at = ? WHERE id = ?").run(nowIso(), personId);
+        db.prepare("UPDATE ec_persons SET photo = NULL, photo_mime = '', photo_updated_at = NULL, photo_visible_to_business = 0, avatar_cfg = '', updated_at = ? WHERE id = ?").run(nowIso(), personId);
         return getPerson(personId);
     }
     const getPhoto = (personId) => { const r = db.prepare("SELECT photo AS data, photo_mime AS mime FROM ec_persons WHERE id = ? AND photo_mime <> ''").get(Number(personId) || 0); return r && r.data ? r : null; };

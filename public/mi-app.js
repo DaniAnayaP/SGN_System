@@ -235,6 +235,7 @@ function endSession(message, opts) {
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
     if (actv) actv.reset(); // y lo de Actividad
+    if (av) av.reset(); // y el avatar que se estaba armando
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
     store.del('session');
@@ -301,6 +302,10 @@ const look = typeof window.MiLook === 'function'
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
 const actv = typeof window.MiActivity === 'function'
     ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+// Crear mi avatar (Daniel, 2026-12-14): tercer botón de la foto; el avatar se guarda COMO la foto. mi-avatar.js tampoco hace nada por su cuenta; si el archivo no cargó, la foto sigue con sus dos botones de siempre.
+const av = typeof window.MiAvatar === 'function'
+    ? window.MiAvatar({ S, T, esc, api, fail, errText, toast, render, root, person, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------
@@ -745,7 +750,7 @@ async function invite() {
     toast(T('ac_inv_manual', { url }));
 }
 const accentRow = (current) => look ? look.accentRow(current) : `<div class="mi-colors" role="group">${Object.keys(ACCENTS).map((id) => `<button type="button" class="mi-color" data-act="pick-accent" data-value="${id}" style="background:${ACCENTS[id]}" aria-pressed="${current === id}" aria-label="${esc(T(`accent_${id}`))}"></button>`).join('')}</div>`;
-const photoBlock = () => `<div class="mi-photo-center">${avatar(true)}<div class="mi-photo-row"><button type="button" class="mi-btn small" data-act="photo-pick">${esc(T('pickPhoto'))}</button><button type="button" class="mi-btn small ghost" data-act="photo-take">${esc(T('takePhoto'))}</button>${person().hasPhoto ? `<button type="button" class="mi-btn small danger" data-act="photo-remove">${esc(T('removePhoto'))}</button>` : ''}</div></div>`;
+const photoBlock = () => `<div class="mi-photo-center">${avatar(true)}<div class="mi-photo-row"><button type="button" class="mi-btn small" data-act="photo-pick">${esc(T('pickPhoto'))}</button><button type="button" class="mi-btn small ghost" data-act="photo-take">${esc(T('takePhoto'))}</button>${av ? av.button() : ''}${person().hasPhoto ? `<button type="button" class="mi-btn small danger" data-act="photo-remove">${esc(T('removePhoto'))}</button>` : ''}</div></div>`;
 // ---- asistente de 3 pasos (se puede saltar en cualquier momento) ----
 function wizardView() {
     const p = person(); const step = S.wiz.step; const lim = S.me.limits;
@@ -779,6 +784,7 @@ function modalView() {
     if (look && /^look-/.test(m.type)) return look.modal(m);
     if (actv && actv.modal && /^act-/.test(m.type)) return actv.modal(m);
     if (m.type === 'ios-note') return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal" role="dialog" aria-modal="true" aria-labelledby="mi-ios-t"><h2 id="mi-ios-t">${esc(T('ac_ios_title'))}</h2><p class="mi-muted" style="margin:0">${esc(T('ac_ios_why'))}</p><ol class="mi-ios-steps"><li>${esc(T('ac_ios_1'))}</li><li>${esc(T('ac_ios_2'))}</li><li>${esc(T('ac_ios_3'))}</li></ol><button type="button" class="mi-btn block" data-act="modal-close">${esc(T('ac_ios_ok'))}</button></div></div>`;
+    if (av && /^av-/.test(m.type)) return av.modal(m);
     return '';
 }
 // La barra de abajo: Inicio · Servicios · Actividad · Cuenta, tenga la persona 0 o 10 servicios. Aprender y Oportunidades se abren desde «Servicios»: mientras están abiertas, la pestaña marcada es Servicios.
@@ -1031,6 +1037,7 @@ root.addEventListener('click', async (event) => {
     if (ico && /^ico-/.test(act)) { await ico.click(act, el); return; }
     if (look && /^look-/.test(act)) { await look.click(act, el); return; }
     if (actv && /^act-/.test(act)) { await actv.click(act, el); return; }
+    if (av && /^av-/.test(act)) { await av.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
         case 'lang': lang = el.dataset.lang; store.set('lang', lang); render(); break;

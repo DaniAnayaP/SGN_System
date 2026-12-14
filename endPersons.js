@@ -140,9 +140,31 @@ function readNoticePrefs(body, current) {
     return { prefs: next };
 }
 
+// «Crear mi avatar» (Daniel, 2026-12-14): el avatar se guarda COMO la foto de la persona; aquí solo se recuerdan las opciones con las que se armó para poder volver a abrir el constructor.
+// Solo se aceptan números de una lista cerrada (cuántas opciones tiene cada rasgo); cualquier otra cosa se rechaza. El dibujo vive en public/mi-avatar.js y usa estos mismos tamaños.
+const AVATAR_OPTIONS = { skin: 5, hair: 6, hairColor: 6, clothes: 6, bg: 6, glasses: 2, beard: 2 };
+const AVATAR_CFG_MAX_BYTES = 300;
+// → texto JSON normalizado (llaves en orden fijo) o '' (nada) ; null = la configuración que llegó no vale
+function readAvatarCfg(raw) {
+    if (raw === undefined || raw === null || raw === '') return '';
+    if (typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const keys = Object.keys(AVATAR_OPTIONS);
+    if (Object.keys(raw).length !== keys.length) return null;
+    const out = {};
+    for (const key of keys) {
+        const value = raw[key];
+        if (!Number.isInteger(value) || value < 0 || value >= AVATAR_OPTIONS[key]) return null;
+        out[key] = value;
+    }
+    const text = JSON.stringify(out);
+    return text.length <= AVATAR_CFG_MAX_BYTES ? text : null;
+}
+// El texto guardado vuelve a ser un objeto solo si sigue valiendo (si algún día cambian las listas, un avatar viejo simplemente no se reabre)
+const avatarCfgOf = (text) => { if (!text) return null; try { const cfg = JSON.parse(text); return readAvatarCfg(cfg) ? cfg : null; } catch { return null; } };
+
 module.exports = {
     NOTICE_CATEGORIES, normNoticePrefs, readNoticePrefs,
     ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
-    GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto,
+    GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto, AVATAR_OPTIONS, AVATAR_CFG_MAX_BYTES, readAvatarCfg, avatarCfgOf,
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
 };
