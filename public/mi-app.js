@@ -246,7 +246,7 @@ const ico = typeof window.MiIcon === 'function'
     : null;
 // Color a gusto y tamaño del texto: mi-look.js tampoco hace nada por su cuenta; si el archivo no cargó, la app sigue con los 6 colores y el selector Normal/Grande.
 const look = typeof window.MiLook === 'function'
-    ? window.MiLook({ S, T, esc, person, saveProfile, render, root, store, ACCENTS, hexOf, inkOn, addTexts: (code, texts) => Object.assign(D[code], texts) })
+    ? window.MiLook({ S, T, esc, person, saveProfile, render, root, store, ACCENTS, hexOf, inkOn, toast: (text) => toast(text), addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 
 // ---------- apariencia (en vivo: sale de lo que la persona tiene en su cuenta) ----------

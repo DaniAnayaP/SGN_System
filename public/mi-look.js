@@ -29,6 +29,9 @@
             lookTitle: 'Color de tu app', lookTheme: 'Colores del tema', lookStd: 'Colores estándar', lookRecent: 'Recientes', lookMoreBtn: 'Más colores…', lookReset: 'Restablecer', lookDone: 'Listo',
             lookDlgTitle: 'Más colores', lookTabStd: 'Estándar', lookTabCus: 'Personalizado', lookHue: 'Tono', lookNew: 'Nuevo', lookCur: 'Actual', lookOk: 'Aceptar', lookCancel: 'Cancelar',
             lookDrop: 'Cuentagotas: tomar un color de la pantalla',
+            lookPhoto: 'Tomar el color de una foto', lookPhotoTitle: 'Color de una foto', lookPhotoHint: 'Toca la foto donde esté el color que quieres. También puedes arrastrar el dedo.',
+            lookPhotoPrivacy: 'La foto se queda en tu teléfono: no se sube a ningún lado.', lookPhotoImg: 'Tu foto. Toca un punto para escoger su color; con las flechas del teclado también se mueve.',
+            lookPhotoColors: 'Colores de la foto', lookPhotoAnother: 'Otra foto', lookPhotoUse: 'Usar este color', lookPhotoBad: 'No pudimos abrir esa foto. Prueba con otra imagen (JPG, PNG o WebP).',
         },
         en: {
             sizeSmall: 'Small', sizeMinus: 'Smaller text', sizePlus: 'Larger text', sizeReset: 'Back to normal', sizeSample: 'This is how your text reads: pay the electric bill on January 5, $480.00.',
@@ -36,6 +39,9 @@
             lookTitle: 'Your app color', lookTheme: 'Theme colors', lookStd: 'Standard colors', lookRecent: 'Recent', lookMoreBtn: 'More colors…', lookReset: 'Reset', lookDone: 'Done',
             lookDlgTitle: 'More colors', lookTabStd: 'Standard', lookTabCus: 'Custom', lookHue: 'Hue', lookNew: 'New', lookCur: 'Current', lookOk: 'OK', lookCancel: 'Cancel',
             lookDrop: 'Eyedropper: pick a color from the screen',
+            lookPhoto: 'Pick a color from a photo', lookPhotoTitle: 'Color from a photo', lookPhotoHint: 'Tap the photo where the color you want is. You can also drag your finger.',
+            lookPhotoPrivacy: 'The photo stays on your phone: it is not uploaded anywhere.', lookPhotoImg: 'Your photo. Tap a point to pick its color; the keyboard arrow keys move it too.',
+            lookPhotoColors: 'Colors in the photo', lookPhotoAnother: 'Another photo', lookPhotoUse: 'Use this color', lookPhotoBad: 'We could not open that photo. Try another image (JPG, PNG or WebP).',
         },
     };
 
@@ -43,6 +49,12 @@
     // (no en iPhone/Safari ni en Chrome de celular): donde no existe, el botón simplemente no sale (nunca un botón que no hace nada)
     const canDrop = () => typeof window.EyeDropper === 'function';
     const DROPPER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>';
+
+    // ---- foto (Daniel, 2026-12-13): para los celulares sin cuentagotas (iPhone, Chrome del celular): se elige una foto del celular o se toma una, y se toca el color que se quiere ----
+    // Todo pasa en el teléfono (la foto nunca sale de él); la página no deja blob:, así que se lee como data: igual que la foto de perfil.
+    const CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/></svg>';
+    const PHOTO_MAX_SIDE = 800;       // la foto se achica a esto para verla y leerle el color (más que suficiente y no pesa)
+    const PHOTO_MAX_BYTES = 30 * 1024 * 1024;
 
     // ---- color ----
     const norm =(hex) => { let c = String(hex || '').trim().replace('#', ''); if (/^[0-9a-f]{3}$/i.test(c)) c = c.split('').map((x) => x + x).join(''); return /^[0-9a-f]{6}$/i.test(c) ? `#${c.toUpperCase()}` : null; };
@@ -81,13 +93,34 @@
         return cells;
     })();
 
+    // los colores más notorios de una foto (para escoger sin tener que apuntar con el dedo): se cuentan por «cubetas» de color, ganan las que más aparecen y más vivas son, sin repetir parecidos
+    function photoPalette(cv) {
+        const side = 48; const small = document.createElement('canvas'); small.width = side; small.height = side;
+        const ctx = small.getContext('2d', { willReadFrequently: true }); ctx.drawImage(cv, 0, 0, side, side);
+        const data = ctx.getImageData(0, 0, side, side).data; const bins = new Map();
+        for (let i = 0; i < data.length; i += 4) {
+            const key = ((data[i] >> 5) << 6) | ((data[i + 1] >> 5) << 3) | (data[i + 2] >> 5);
+            const o = bins.get(key) || { n: 0, r: 0, g: 0, b: 0 }; o.n += 1; o.r += data[i]; o.g += data[i + 1]; o.b += data[i + 2]; bins.set(key, o);
+        }
+        const list = Array.from(bins.values()).map((o) => {
+            const r = o.r / o.n; const g = o.g / o.n; const b = o.b / o.n; const mx = Math.max(r, g, b); const mn = Math.min(r, g, b);
+            return { r, g, b, score: o.n * (0.35 + (mx ? (mx - mn) / mx : 0)) };
+        }).sort((a, b) => b.score - a.score);
+        const out = [];
+        for (const c of list) { if (out.every((o) => Math.hypot(o.r - c.r, o.g - c.g, o.b - c.b) > 60)) out.push(c); if (out.length >= 8) break; }
+        return out.map((c) => toHex(c.r, c.g, c.b));
+    }
+
     window.MiLook = function MiLook(H) {
-        const { S, T, esc, person, saveProfile, render, root, store, ACCENTS, hexOf, inkOn, addTexts } = H;
+        const { S, T, esc, person, saveProfile, render, root, store, ACCENTS, hexOf, inkOn, addTexts, toast } = H;
         addTexts('es', TEXTS.es); addTexts('en', TEXTS.en);
 
         let st = null;                                   // «Más colores…» abierto: { tab, draft, hsv }
         let sizeTimer = null;
         let dragging = false;
+        let ph = null;                                   // «Color de una foto» abierto: { cv, src, hex, mx, my, palette, back }
+        let pdragging = false;
+        let photoInput = null; let photoBack = null;     // photoBack: de dónde se abrió la foto (la hoja, «Más colores» o la pantalla) para volver ahí
 
         const curHex = () => { const p = person(); return hexOf(p ? p.accent : 'teal'); };
         const presetOf = (hex) => Object.keys(ACCENTS).find((id) => same(ACCENTS[id], hex)) || null;
@@ -105,7 +138,8 @@
             const yours = custom ? `<button type="button" class="mi-color" data-act="look-open" style="background:${esc(hexOf(current))}" aria-pressed="true" aria-label="${esc(T('lookYours', { hex: hexOf(current) }))}"></button>` : '';
             const more = `<button type="button" class="mi-color mi-color-more" data-act="look-open" aria-label="${esc(T('lookMore'))}"><span aria-hidden="true">+</span></button>`;
             const drop = canDrop() ? `<button type="button" class="mi-color mi-color-drop" data-act="look-drop" aria-label="${esc(T('lookDrop'))}" title="${esc(T('lookDrop'))}">${DROPPER}</button>` : '';
-            return `<div class="mi-colors" role="group">${circles}${yours}${more}${drop}</div><span class="mi-muted">${esc(T(inkOn(hexOf(current)) === '#FFFFFF' ? 'lookInkWhite' : 'lookInkBlack'))}</span>`;
+            const photo = `<button type="button" class="mi-color mi-color-drop mi-color-photo" data-act="look-photo" aria-label="${esc(T('lookPhoto'))}" title="${esc(T('lookPhoto'))}">${CAMERA}</button>`;
+            return `<div class="mi-colors" role="group">${circles}${yours}${more}${drop}${photo}</div><span class="mi-muted">${esc(T(inkOn(hexOf(current)) === '#FFFFFF' ? 'lookInkWhite' : 'lookInkBlack'))}</span>`;
         }
         function sizeField(p) {
             const pct = SIZES.includes(p.size) ? p.size : 100; const i = SIZES.indexOf(pct);
@@ -145,7 +179,7 @@
             } else {
                 const c = rgb(st.draft);
                 body = `<div class="mi-sv" id="mi-look-sv" style="--hue:${hsvToHex(st.hsv.h, 1, 1)}"><span class="mi-sv-thumb" id="mi-look-thumb"></span></div>
-                    <div class="mi-hue-row"><input class="mi-hue" id="mi-look-hue" type="range" min="0" max="359" value="${Math.round(st.hsv.h)}" aria-label="${esc(T('lookHue'))}">${canDrop() ? `<button type="button" class="mi-icon-btn mi-drop-btn" data-act="look-drop" aria-label="${esc(T('lookDrop'))}" title="${esc(T('lookDrop'))}">${DROPPER}</button>` : ''}</div>
+                    <div class="mi-hue-row"><input class="mi-hue" id="mi-look-hue" type="range" min="0" max="359" value="${Math.round(st.hsv.h)}" aria-label="${esc(T('lookHue'))}">${canDrop() ? `<button type="button" class="mi-icon-btn mi-drop-btn" data-act="look-drop" aria-label="${esc(T('lookDrop'))}" title="${esc(T('lookDrop'))}">${DROPPER}</button>` : ''}<button type="button" class="mi-icon-btn mi-drop-btn" data-act="look-photo" aria-label="${esc(T('lookPhoto'))}" title="${esc(T('lookPhoto'))}">${CAMERA}</button></div>
                     <div class="mi-look-fields"><label>Hex<input id="mi-look-hexf" value="${st.draft}" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
                     <label>R<input id="mi-look-r" type="number" inputmode="numeric" min="0" max="255" value="${c.r}"></label><label>G<input id="mi-look-g" type="number" inputmode="numeric" min="0" max="255" value="${c.g}"></label><label>B<input id="mi-look-b" type="number" inputmode="numeric" min="0" max="255" value="${c.b}"></label></div>`;
             }
@@ -156,7 +190,108 @@
                 <div class="mi-newcur"><div id="mi-look-new" style="background:${st.draft};color:${inkOn(st.draft)}">${esc(T('lookNew'))}</div><div style="background:${cur};color:${inkOn(cur)}">${esc(T('lookCur'))}</div></div>
                 <div class="row"><button type="button" class="mi-btn ghost" data-act="look-dcancel">${esc(T('lookCancel'))}</button><button type="button" class="mi-btn" data-act="look-dok">${esc(T('lookOk'))}</button></div></div></div>`;
         }
-        function modal(m) { return m.type === 'look-more' && st ? dialog() : sheet(); }
+        function photoModal() {
+            const cur = curHex(); const hasMark = ph.mx != null;
+            const pos = hasMark ? `style="left:${(ph.mx * 100).toFixed(2)}%;top:${(ph.my * 100).toFixed(2)}%"` : '';
+            const sw = ph.palette.map((c) => `<button type="button" class="mi-sw" data-act="look-pcolor" data-hex="${c}" style="background:${c};color:${inkOn(c)}" aria-label="${c}" aria-pressed="${!hasMark && same(c, ph.hex)}">${!hasMark && same(c, ph.hex) ? '✓' : ''}</button>`).join('');
+            return `<div class="mi-modal-bg" role="presentation"><div class="mi-modal mi-look" role="dialog" aria-modal="true" aria-label="${esc(T('lookPhotoTitle'))}"><h2>${esc(T('lookPhotoTitle'))}</h2>
+                <p class="mi-muted">${esc(T('lookPhotoHint'))}</p>
+                <div class="mi-photo" id="mi-look-photo" tabindex="0" role="group" aria-label="${esc(T('lookPhotoImg'))}"><img src="${ph.src}" alt="" draggable="false"><span class="mi-photo-mark" id="mi-look-pmark" ${hasMark ? '' : 'hidden'} ${pos}></span></div>
+                ${ph.palette.length ? `<span class="mi-look-sec">${esc(T('lookPhotoColors'))}</span><div class="mi-sw-grid">${sw}</div>` : ''}
+                <div class="mi-newcur"><div id="mi-look-pnew" style="background:${ph.hex};color:${inkOn(ph.hex)}">${esc(T('lookNew'))}</div><div style="background:${cur};color:${inkOn(cur)}">${esc(T('lookCur'))}</div></div>
+                <p class="mi-muted">${esc(T('lookPhotoPrivacy'))}</p>
+                <div class="row"><button type="button" class="mi-btn ghost" data-act="look-photo">${esc(T('lookPhotoAnother'))}</button><button type="button" class="mi-btn ghost" data-act="look-pcancel">${esc(T('lookCancel'))}</button></div>
+                <button type="button" class="mi-btn block" data-act="look-pok">${esc(T('lookPhotoUse'))}</button></div></div>`;
+        }
+        function modal(m) {
+            if (m.type === 'look-photo' && ph) return photoModal();
+            return m.type === 'look-more' && st ? dialog() : sheet();
+        }
+
+        // ---- «Color de una foto»: se escoge o se toma una foto, se achica en el teléfono y se toca el color que se quiere (nada se sube) ----
+        function openPhoto(back, cv) {
+            const side = Math.min(1, PHOTO_MAX_SIDE / Math.max(cv.width, cv.height));
+            let small = cv;
+            if (side < 1) { small = document.createElement('canvas'); small.width = Math.max(1, Math.round(cv.width * side)); small.height = Math.max(1, Math.round(cv.height * side)); const g = small.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, small.width, small.height); g.drawImage(cv, 0, 0, small.width, small.height); }
+            const palette = photoPalette(small);
+            ph = { cv: small, src: small.toDataURL('image/jpeg', 0.85), hex: palette[0] || curHex(), mx: null, my: null, palette, back };
+            S.modal = { type: 'look-photo' }; render();
+        }
+        function readPhoto(file) {
+            const bad = () => toast(T('lookPhotoBad'));
+            if (!file || !/^image\//.test(file.type || '') || file.size > PHOTO_MAX_BYTES) { bad(); return; }
+            const back = ph ? ph.back : photoBack;
+            const fr = new FileReader();
+            fr.onerror = bad;
+            fr.onload = () => {
+                const img = new Image();
+                img.onerror = bad;
+                img.onload = () => {
+                    try {
+                        const w = img.naturalWidth; const h = img.naturalHeight; if (!w || !h) { bad(); return; }
+                        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+                        const g = cv.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0);
+                        openPhoto(back, cv);
+                    } catch { bad(); }
+                };
+                img.src = fr.result;
+            };
+            fr.readAsDataURL(file);
+        }
+        function askPhoto() { // el selector de archivos lo abre el toque de la persona; en celular ofrece «Tomar foto» o la galería
+            if (!photoInput) {
+                photoInput = document.createElement('input'); photoInput.type = 'file'; photoInput.accept = 'image/*'; photoInput.hidden = true;
+                photoInput.addEventListener('change', () => { const f = photoInput.files && photoInput.files[0]; photoInput.value = ''; if (f) readPhoto(f); });
+                document.body.appendChild(photoInput);
+            }
+            photoBack = ph ? ph.back : (st ? 'more' : (S.modal && S.modal.type === 'look-sheet' ? 'sheet' : null));
+            photoInput.click();
+        }
+        // el color de un punto: promedio de un cuadrito de 5×5 (una sola mota de la foto no manda)
+        function samplePhoto(fx, fy) {
+            const cv = ph.cv; const w = Math.min(5, cv.width); const h = Math.min(5, cv.height);
+            const x0 = Math.max(0, Math.min(cv.width - w, Math.round(fx * (cv.width - 1)) - Math.floor(w / 2)));
+            const y0 = Math.max(0, Math.min(cv.height - h, Math.round(fy * (cv.height - 1)) - Math.floor(h / 2)));
+            const d = cv.getContext('2d', { willReadFrequently: true }).getImageData(x0, y0, w, h).data; let r = 0; let g = 0; let b = 0; const n = w * h;
+            for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; }
+            return toHex(r / n, g / n, b / n);
+        }
+        function paintPhoto() { // se mueve sin volver a dibujar todo (así el dedo no pierde la foto)
+            if (!ph) return;
+            const nc = document.getElementById('mi-look-pnew'); if (nc) { nc.style.background = ph.hex; nc.style.color = inkOn(ph.hex); }
+            const mk = document.getElementById('mi-look-pmark');
+            if (mk) { if (ph.mx == null) mk.hidden = true; else { mk.hidden = false; mk.style.left = `${(ph.mx * 100).toFixed(2)}%`; mk.style.top = `${(ph.my * 100).toFixed(2)}%`; } }
+            document.querySelectorAll('[data-act="look-pcolor"]').forEach((b) => { const on = ph.mx == null && same(b.dataset.hex, ph.hex); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✓' : ''; });
+        }
+        const photoAt = (fx, fy) => { ph.mx = Math.max(0, Math.min(1, fx)); ph.my = Math.max(0, Math.min(1, fy)); ph.hex = samplePhoto(ph.mx, ph.my); paintPhoto(); };
+        function photoMove(event) {
+            const box = document.getElementById('mi-look-photo'); const img = box && box.querySelector('img'); if (!img || !ph) return;
+            const r = img.getBoundingClientRect(); if (!r.width || !r.height) return;
+            photoAt((event.clientX - r.left) / r.width, (event.clientY - r.top) / r.height);
+        }
+        root.addEventListener('pointerdown', (event) => {
+            const box = ph && event.target.closest ? event.target.closest('#mi-look-photo') : null; if (!box) return;
+            pdragging = true; try { box.setPointerCapture(event.pointerId); } catch { /* sin captura: sigue sirviendo mientras el dedo esté dentro */ } photoMove(event);
+        });
+        root.addEventListener('pointermove', (event) => { if (pdragging) photoMove(event); });
+        root.addEventListener('keydown', (event) => { // con teclado: flechas (con Mayús, saltos más grandes)
+            if (!ph || !event.target || event.target.id !== 'mi-look-photo') return;
+            const step = event.shiftKey ? 0.1 : 0.02; const dx = event.key === 'ArrowRight' ? step : (event.key === 'ArrowLeft' ? -step : 0); const dy = event.key === 'ArrowDown' ? step : (event.key === 'ArrowUp' ? -step : 0);
+            if (!dx && !dy) return;
+            event.preventDefault(); photoAt((ph.mx == null ? 0.5 : ph.mx) + dx, (ph.my == null ? 0.5 : ph.my) + dy);
+        });
+        async function closePhoto(use) {
+            const hex = ph && ph.hex; const back = ph && ph.back; ph = null;
+            if (use && hex) {
+                if (back === 'more' && st) { // vuelve a «Más colores» con el color de la foto en «Nuevo»
+                    const keep = st.hsv.h; st.tab = 'cus'; st.draft = hex; st.hsv = hexToHsv(hex); if (st.hsv.s === 0 || st.hsv.v === 0) st.hsv.h = keep;
+                    S.modal = { type: 'look-more' }; render(); syncCustom(); return;
+                }
+                st = null; S.modal = null; remember(hex); await choose(hex); return;
+            }
+            if (back === 'more' && st) S.modal = { type: 'look-more' }; else if (back === 'sheet') S.modal = { type: 'look-sheet' }; else S.modal = null;
+            render();
+        }
 
         // ---- «Personalizado»: se mueve sin volver a dibujar todo (así el dedo no pierde la mancha) ----
         function syncCustom() {
@@ -182,7 +317,7 @@
             dragging = true; try { sv.setPointerCapture(event.pointerId); } catch { /* sin captura: sigue sirviendo mientras el dedo esté dentro */ } svMove(event);
         });
         root.addEventListener('pointermove', (event) => { if (dragging) svMove(event); });
-        const endDrag = () => { dragging = false; };
+        const endDrag = () => { dragging = false; pdragging = false; };
         root.addEventListener('pointerup', endDrag); root.addEventListener('pointercancel', endDrag);
         root.addEventListener('input', (event) => {
             if (!st) return; const t = event.target; const id = t.id || '';
@@ -223,6 +358,10 @@
                     if (st) draftFromHex(picked); else { remember(picked); await choose(picked); }
                     break;
                 }
+                case 'look-photo': askPhoto(); break;
+                case 'look-pcolor': if (ph) { const hex = norm(el.dataset.hex); if (hex) { ph.hex = hex; ph.mx = null; ph.my = null; paintPhoto(); } } break;
+                case 'look-pcancel': await closePhoto(false); break;
+                case 'look-pok': await closePhoto(true); break;
                 case 'look-size': if (p) { const i = SIZES.indexOf(SIZES.includes(p.size) ? p.size : 100) + Number(el.dataset.delta); if (i >= 0 && i < SIZES.length) setSize(SIZES[i]); } break;
                 case 'look-size-reset': setSize(100); break;
                 default: break;
