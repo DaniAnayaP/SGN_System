@@ -55,6 +55,16 @@ module.exports = function registerEndLearnRoutes(app, deps) {
         return { visible: true, newCount: learn.listForPerson(person.id, new Set(biz.keys())).filter((v) => learn.isNew(v, now)).length };
     }
 
+    // Para el centro de avisos de «Mi cartera»: los videos NUEVOS (menos de 14 días y sin ver) de los negocios de la persona. Solo título y negocio; nunca la dirección del video.
+    function noticesFor(person) {
+        if (!learn.isEnabled()) return [];
+        const biz = availableBusinesses(person);
+        if (!biz.size) return [];
+        const now = Date.now();
+        return learn.listForPerson(person.id, new Set(biz.keys())).filter((v) => learn.isNew(v, now)).slice(0, 20)
+            .map((v) => ({ key: `learn:${v.id}`, source: 'learn', kind: 'video', at: isoOf(v.createdAt), businessName: biz.get(v.clientId).name, title: v.title }));
+    }
+
     app.get('/api/public/mi/learn', ...read, (req, res) => res.json(stateBody(req.mi.person)));
     // Marcar o quitar «visto»: solo de un video que la persona puede ver ahora; responde con el estado ya al día
     function mark(on) {
@@ -76,5 +86,5 @@ module.exports = function registerEndLearnRoutes(app, deps) {
         if (!(err && (err.status === 400 || err.status === 413))) console.error('[aprender] error inesperado:', err && err.stack ? err.stack : err); // el detalle queda en el registro del servidor, nunca en la respuesta
         res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
     });
-    return { meSummary, TEXT_LIMITS: { title: el.TITLE_MAX, description: el.DESC_MAX } };
+    return { meSummary, noticesFor, TEXT_LIMITS: { title: el.TITLE_MAX, description: el.DESC_MAX } };
 };

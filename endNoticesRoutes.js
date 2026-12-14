@@ -1,0 +1,66 @@
+'use strict';
+// ---------------------------------------------------------------------------
+// «Mi cartera» · CAMPANA DE AVISOS (Daniel, 2026-12-13): una sola bandeja con lo que cambió en los servicios de la persona. SOLO junta datos que ya existen en cada servicio; no guarda avisos propios:
+//   · Espacios: sus avisos de siempre (sin montos ni nombres: solo el tipo y la hora).
+//   · Citas: cuando un negocio LIGADO confirmó o canceló una cita de ESTA persona (día, hora y servicio; nunca precios).
+//   · Aprender: videos nuevos (menos de 14 días y sin ver) de sus negocios.
+// NUNCA lleva montos ni datos de dinero. Cada persona solo ve lo suyo (todo se pide con la persona de SU sesión). Lo único que se guarda es UN sello por persona («avisos vistos hasta», columna notices_seen_at de ec_persons).
+//   GET  /api/public/mi/notices        → { notices: [{ key, source, kind, at, read, … }], unread }
+//   POST /api/public/mi/notices/read   → marca todo como leído (cuerpo opcional { upTo: ISO }: hasta lo que la persona alcanzó a ver) y devuelve la bandeja ya al día
+// ---------------------------------------------------------------------------
+const WINDOW_DAYS = 14; // los avisos de citas y de videos duran 2 semanas
+const MAX_NOTICES = 60;
+
+module.exports = function registerEndNoticesRoutes(app, deps) {
+    const { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, spaceRoutes, withPerson, secure, pageLimiter } = deps;
+    const writeLimiter = rateLimit({ windowMs: 60 * 1000, max: 30, standardHeaders: true, legacyHeaders: false, message: { code: 'RATE_LIMIT' }, keyGenerator: (req) => `n${req.mi.person.id}` });
+
+    const isoOf = (stamp) => (stamp ? String(stamp).replace(' ', 'T') + 'Z' : '');
+    const sinceIso = () => new Date(Date.now() - WINDOW_DAYS * 86400000).toISOString().replace(/\.\d{3}Z$/, 'Z');
+
+    // Citas: lo que el negocio hizo con las citas de la persona en cada negocio ligado y disponible
+    function apptNotices(person) {
+        const since = sinceIso().replace('T', ' ').replace('Z', ''); // updated_at se guarda como «2026-12-13 10:30:00»
+        const out = [];
+        for (const link of store.listLinks(person.id)) {
+            const view = ecApi.viewOfClient(link.clientId);
+            if (!view) continue;
+            for (const a of endCustomers.listCustomerAppointmentChanges(link.clientId, link.customerId, since)) {
+                out.push({ key: `appt:${a.id}:${a.status}`, source: 'appt', kind: a.status === 'cancelled' ? 'cancelled' : 'confirmed', at: isoOf(a.updatedAt), linkId: link.id, businessName: view.name, serviceName: a.serviceName, date: a.date, time: a.time });
+            }
+        }
+        return out;
+    }
+
+    // La bandeja de UNA persona: lo más nuevo primero. Un aviso está leído si es de Espacios y ya lo vio, o si es más viejo que el sello «avisos vistos hasta».
+    function collect(person) {
+        const seenAt = person.noticesSeenAt || '';
+        const all = [
+            ...(spaceRoutes ? spaceRoutes.noticesFor(person) : []),
+            ...apptNotices(person),
+            ...(learnRoutes ? learnRoutes.noticesFor(person) : []),
+        ].map((n) => ({ ...n, read: n.source === 'space' ? !!n.read || (!!seenAt && n.at <= seenAt) : !!seenAt && n.at <= seenAt }));
+        all.sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : (a.key < b.key ? 1 : -1)));
+        return all.slice(0, MAX_NOTICES);
+    }
+    const bodyFor = (person) => { const notices = collect(person); return { notices, unread: notices.filter((n) => !n.read).length }; };
+    // Lo que /me dice: solo el número de avisos sin leer
+    const meSummary = (person) => ({ unread: bodyFor(person).unread });
+
+    app.get('/api/public/mi/notices', pageLimiter, secure, withPerson, (req, res) => res.json(bodyFor(req.mi.person)));
+    app.post('/api/public/mi/notices/read', pageLimiter, secure, withPerson, writeLimiter, (req, res) => {
+        const person = req.mi.person;
+        const upTo = req.body && typeof req.body.upTo === 'string' ? req.body.upTo.slice(0, 40) : '';
+        if (spaceRoutes) spaceRoutes.markNoticesSeen(person);
+        const updated = store.markNoticesSeen(person.id, upTo);
+        res.json(bodyFor(updated || person));
+    });
+
+    // Un error en estas rutas nunca enseña detalles
+    app.use('/api/public/mi/notices', (err, req, res, next) => { // eslint-disable-line no-unused-vars
+        if (res.headersSent) return;
+        if (!(err && (err.status === 400 || err.status === 413))) console.error('[avisos] error inesperado:', err && err.stack ? err.stack : err);
+        res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
+    });
+    return { meSummary };
+};

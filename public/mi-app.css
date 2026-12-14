@@ -35,7 +35,7 @@ button { cursor: pointer; }
 h1, h2, h3 { margin: 0; line-height: 1.2; }
 h1 { font-size: 1.35rem; } h2 { font-size: 1.05rem; } h3 { font-size: .95rem; }
 .mi-muted { color: var(--mi-muted); font-size: .88rem; }
-.mi-card { background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: var(--mi-radius); padding: 1rem; box-shadow: var(--mi-shadow); display: grid; gap: .7rem; }
+.mi-card { background: var(--mi-card); border: 1px solid var(--mi-line); border-radius: var(--mi-radius); padding: 1rem; box-shadow: var(--mi-shadow); display: grid; grid-template-columns: minmax(0, 1fr); gap: .7rem; }
 .mi-card-title { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
 .mi-hello { display: flex; align-items: center; gap: .9rem; }
 
@@ -75,7 +75,7 @@ h1 { font-size: 1.35rem; } h2 { font-size: 1.05rem; } h3 { font-size: .95rem; }
 /* En «Servicios» hay tres botones: van en una fila propia debajo del nombre para que éste se lea completo */
 .mi-svc.manage { flex-wrap: wrap; }
 .mi-svc.manage .mi-svc-body { flex: 1 1 8rem; }
-.mi-svc.manage .mi-svc-actions { flex: 1 0 100%; justify-content: flex-start; }.mi-list { display: grid; gap: .6rem; }
+.mi-svc.manage .mi-svc-actions { flex: 1 0 100%; justify-content: flex-start; }.mi-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: .6rem; }
 .mi-empty { text-align: center; color: var(--mi-muted); padding: 1.2rem .5rem; font-size: .92rem; }
 .mi-appt { display: grid; gap: .15rem; padding: .7rem .9rem; border: 1px solid var(--mi-line); border-radius: 12px; background: var(--mi-bg); }
 button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer; }
@@ -117,6 +117,27 @@ button.mi-appt { width: 100%; text-align: left; color: inherit; cursor: pointer;
 .mi-guide-list small { display: block; font-weight: 400; color: var(--mi-muted); font-size: .8rem; }
 .mi-dot { width: 1.5rem; height: 1.5rem; border-radius: 50%; border: 2px solid var(--mi-line); flex: 0 0 auto; display: inline-grid; place-items: center; font-size: .8rem; font-weight: 800; color: transparent; }
 .mi-dot.on { background: var(--mi-ok); border-color: var(--mi-ok); color: var(--mi-card); }
+/* La campana de avisos (Daniel, 2026-12-13): a la derecha de la barra de arriba. El número usa los colores invertidos de la barra, así se lee con cualquier color que la persona elija. */
+.mi-bell { position: relative; flex: 0 0 auto; width: 2.6rem; height: 2.6rem; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .18); color: inherit; display: inline-grid; place-items: center; padding: 0; cursor: pointer; }
+.mi-bell svg { width: 1.45rem; height: 1.45rem; }
+.mi-bell[aria-current="page"] { background: rgba(255, 255, 255, .34); }
+.mi-bell:focus-visible { outline: 3px solid var(--mi-ink); outline-offset: 2px; }
+.mi-bell-n { position: absolute; top: -.15rem; right: -.2rem; min-width: 1.2rem; height: 1.2rem; padding: 0 .28rem; border-radius: 999px; background: var(--mi-ink); color: var(--mi-primary); border: 2px solid var(--mi-primary); font-size: .68rem; font-weight: 800; line-height: .95rem; text-align: center; box-sizing: border-box; }
+.mi-ngroup { gap: .4rem; }
+.mi-ngroup > *, .mi-notice > div { min-width: 0; }
+.mi-notice p, .mi-notice small { overflow-wrap: anywhere; }
+.mi-ngroup-head { display: flex; align-items: center; gap: .6rem; }
+.mi-ngroup-head h2 { margin: 0; font-size: 1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-ngroup-ico { width: 2rem; height: 2rem; border-radius: 9px; background: var(--svc, var(--mi-primary)); color: #fff; display: inline-grid; place-items: center; font-weight: 800; flex: 0 0 auto; }
+.mi-ngroup-ico svg { width: 1.2rem; height: 1.2rem; }
+.mi-notice-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.mi-notice { display: flex; gap: .6rem; align-items: flex-start; padding: .55rem .7rem; border: 1px solid var(--mi-line); border-radius: 12px; }
+.mi-notice p { margin: 0; font-size: .92rem; }
+.mi-notice small { display: block; color: var(--mi-muted); font-size: .78rem; margin-top: .15rem; }
+.mi-notice.unread { background: var(--mi-soft); border-color: var(--mi-primary); }
+.mi-notice.unread p { font-weight: 700; }
+.mi-notice-dot { width: .6rem; height: .6rem; border-radius: 50%; margin-top: .4rem; flex: 0 0 auto; background: transparent; }
+.mi-notice.unread .mi-notice-dot { background: var(--mi-primary); }
 .mi-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .mi-auth { display: grid; gap: .9rem; }

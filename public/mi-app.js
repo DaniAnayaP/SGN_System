@@ -34,6 +34,8 @@ const D = {
         navHome: 'Inicio', navServices: 'Servicios', navMe: 'Yo',
         myBusinesses: 'Mis negocios', cartTitle: 'Servicios de Mi cartera', cartHint: 'Los que esta app ofrece para ti.', svcLearnSub: 'Videos y guías de tus negocios', svcOppSub: 'Solo información: el dinero no pasa por esta app', svcSpSub: 'Gastos con otras personas', svcNew: '{n} nuevos', svcNew1: '1 nuevo',
         guideTitle: 'Empieza aquí', guideCount: '{n} de 3', guideDone: 'Hecho', guideS1: 'Crear tu cuenta', guideS2: 'Agregar tu primer servicio', guideS2b: 'Con el código o el QR de un negocio', guideS3: 'Ponerle tu estilo a la app', guideS3b: 'Foto, nombre y color (es opcional)', guideNote: 'Aquí irá lo de cada servicio que agregues: citas, videos nuevos, pendientes.',
+        bell: 'Avisos', bellN: 'Avisos, {n} sin leer', noticesTitle: 'Avisos', noticesBack: 'Volver', noticesAll: 'Marcar todo como leído', noticesEmpty: 'Todo al día', noticesEmptySub: 'No tienes avisos nuevos.', noticesNote: 'Los avisos no muestran montos: ábrelos en cada servicio para ver el detalle.', noticeNewTag: 'Nuevo',
+        nApptConfirmed: 'Tu cita del {date} a las {time} fue confirmada.', nApptCancelled: 'El negocio canceló tu cita del {date} a las {time}.', nVideo: 'Video nuevo: {title}',
         greetF: 'Bienvenida, {name}', greetM: 'Bienvenido, {name}', greetN: 'Hola, {name}',
         nextTitle: 'Lo que sigue', noNext: 'No tienes citas próximas.', myServices: 'Mis servicios', manage: 'Administrar', emptyServices: 'Aún no tienes servicios en tu cartera.', addFirst: 'Agregar mi primer servicio', allHidden: 'Ocultaste todos tus servicios de Inicio.',
         open: 'Abrir', unavailable: 'No disponible por ahora', st_pending: 'Por confirmar', st_confirmed: 'Confirmada',
@@ -70,6 +72,8 @@ const D = {
         navHome: 'Home', navServices: 'Services', navMe: 'Me',
         myBusinesses: 'My businesses', cartTitle: 'Wallet services', cartHint: 'The ones this app offers for you.', svcLearnSub: 'Videos and guides from your businesses', svcOppSub: 'Information only: money does not go through this app', svcSpSub: 'Shared expenses with other people', svcNew: '{n} new', svcNew1: '1 new',
         guideTitle: 'Start here', guideCount: '{n} of 3', guideDone: 'Done', guideS1: 'Create your account', guideS2: 'Add your first service', guideS2b: 'With a business code or QR', guideS3: 'Make the app yours', guideS3b: 'Photo, name and color (optional)', guideNote: 'Everything from the services you add will show up here: appointments, new videos, to-dos.',
+        bell: 'Notices', bellN: 'Notices, {n} unread', noticesTitle: 'Notices', noticesBack: 'Back', noticesAll: 'Mark all as read', noticesEmpty: 'All caught up', noticesEmptySub: 'You have no new notices.', noticesNote: 'Notices never show amounts: open each service to see the details.', noticeNewTag: 'New',
+        nApptConfirmed: 'Your appointment on {date} at {time} was confirmed.', nApptCancelled: 'The business cancelled your appointment on {date} at {time}.', nVideo: 'New video: {title}',
         greetF: 'Welcome, {name}', greetM: 'Welcome, {name}', greetN: 'Hi, {name}',
         nextTitle: 'Coming up', noNext: 'You have no upcoming appointments.', myServices: 'My services', manage: 'Manage', emptyServices: 'You have no services in your wallet yet.', addFirst: 'Add my first service', allHidden: 'You hid all your services from Home.',
         open: 'Open', unavailable: 'Not available right now', st_pending: 'To confirm', st_confirmed: 'Confirmed',
@@ -121,6 +125,7 @@ const S = {
     token: store.get('session', ''), me: null, next: null, directory: null, dirQ: '', photo: '', photoVer: '', tab: 'home', view: '', wiz: { step: 1 }, authMode: 'register',
     modal: null, crop: null, loading: true, offline: false, notice: '', add: { code: '', pin: '', error: '', busy: false }, installEvent: null,
     backTo: 'services', // de dónde se abrió Aprender u Oportunidades (su botón «‹» vuelve ahí): 'services' o 'home'
+    notices: null, // la bandeja de la campana: { list, loading, error } (el número sin leer viene en S.me.notices.unread)
 };
 const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 const person = () => (S.me && S.me.person) || null;
@@ -168,7 +173,7 @@ function endSession(message, opts) {
     if (fin) { if (opts && opts.purge) fin.purgeLocal(); fin.reset(); } // lo que Finanzas tenía en pantalla se olvida
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
-    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services';
+    S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null;
     store.del('session');
     S.notice = message || '';
     render();
@@ -263,7 +268,11 @@ const firstWord = (text) => String(text || '').trim().split(/\s+/)[0] || '';
 const initialOf = () => (Array.from(person() ? (person().nickname || person().name) : '?')[0] || '?').toUpperCase();
 const greetingText = () => { const p = person(); return T(`greet${p.greeting === 'f' ? 'F' : p.greeting === 'm' ? 'M' : 'N'}`, { name: p.nickname || firstWord(p.name) }); };
 const avatar = (big) => `<span class="mi-avatar${big ? ' big' : ''}" aria-hidden="true">${S.photo ? `<img src="${esc(S.photo)}" alt="">` : `<span>${esc(initialOf())}</span>`}</span>`;
-const topBar = () => `<header class="mi-top">${person() ? avatar(false) : ''}<div class="mi-brand"><strong data-bind="appName">${esc(person() ? person().appName : T('appDefault'))}</strong></div></header>`;
+// La campana de avisos (Daniel, 2026-12-13): sale en la barra de arriba de toda pantalla con sesión; el número de avisos sin leer viene en /me y se pone al día al volver a la app
+ICONS.bell = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+const unreadCount = () => (S.me && S.me.notices ? Number(S.me.notices.unread) || 0 : 0);
+const bellHtml = () => { const n = unreadCount(); return `<button type="button" class="mi-bell" data-act="bell" aria-label="${esc(n ? T('bellN', { n }) : T('bell'))}"${S.view === 'notices' ? ' aria-current="page"' : ''}>${ICONS.bell}${n ? `<span class="mi-bell-n" aria-hidden="true">${n > 9 ? '9+' : n}</span>` : ''}</button>`; };
+const topBar = (bell) => `<header class="mi-top">${person() ? avatar(false) : ''}<div class="mi-brand"><strong data-bind="appName">${esc(person() ? person().appName : T('appDefault'))}</strong></div>${bell ? bellHtml() : ''}</header>`;
 const langSwitch = (center) => `<div class="mi-seg" role="group"${center ? ' style="justify-self:center"' : ''}><button type="button" data-act="lang" data-lang="es" aria-pressed="${lang === 'es'}">Español</button><button type="button" data-act="lang" data-lang="en" aria-pressed="${lang === 'en'}">English</button></div>`;
 const seg = (act, current, options) => `<div class="mi-seg" role="group">${options.map(([value, label]) => `<button type="button" data-act="${act}" data-value="${value}" aria-pressed="${current === value}">${esc(label)}</button>`).join('')}</div>`;
 // los servicios en el orden que la persona eligió (los que no están en su orden van al final)
@@ -351,6 +360,78 @@ function cartTiles() {
     if (lrn && lrn.visible()) { const n = lrn.newCount(); out += cartTile('learn', '#2A62C9', ICONS.learn, T('navLearn'), T('svcLearnSub'), n ? T(n === 1 ? 'svcNew1' : 'svcNew', { n }) : '', 'data-act="svc-open" data-svc="learn"'); }
     if (opp && opp.visible()) out += cartTile('opp', '#A85F00', ICONS.opp, T('navOpp'), T('svcOppSub'), '', 'data-act="svc-open" data-svc="opp"');
     return out;
+}
+
+// ---------- Avisos (la campana) ----------
+// Una sola bandeja: avisos de Espacios, cambios de TUS citas (confirmada / cancelada por el negocio) y videos nuevos de Aprender. Nunca lleva montos. El servidor trae todo ya filtrado para ESTA persona.
+const fmtWhen = (iso) => { const t = Date.parse(iso); if (Number.isNaN(t)) return ''; const d = new Date(t); return `${d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' })} ${d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' })}`; };
+const noticeText = (n) => {
+    if (n.source === 'space') return D[lang][`sp_n_${n.kind}`] || D.es[`sp_n_${n.kind}`] ? T(`sp_n_${n.kind}`) : ''; // un tipo de aviso que esta versión no conoce no se enseña
+    if (n.source === 'appt') return T(n.kind === 'cancelled' ? 'nApptCancelled' : 'nApptConfirmed', { date: fmtDate(n.date), time: fmtTime(n.time) });
+    if (n.source === 'learn') return T('nVideo', { title: n.title });
+    return '';
+};
+const NOTICE_LOOK = { space: ['#1F6F78', () => ICONS.space], learn: ['#2A62C9', () => ICONS.learn || ''], appt: ['#6F46C2', null] };
+function noticeGroups(list) {
+    const groups = []; const index = new Map();
+    for (const n of list) {
+        if (!noticeText(n)) continue;
+        const key = n.source === 'appt' ? `appt:${n.linkId}` : n.source;
+        if (!index.has(key)) { const g = { key, source: n.source, label: n.source === 'space' ? T('sp_title') : n.source === 'learn' ? T('navLearn') : n.businessName, items: [] }; index.set(key, g); groups.push(g); }
+        index.get(key).items.push(n);
+    }
+    return groups; // la lista ya viene de lo más nuevo a lo más viejo: los grupos quedan ordenados por su aviso más nuevo
+}
+function noticesView() {
+    const N = S.notices || { list: null, error: '' };
+    const back = `<div class="mi-backbar" style="padding:0 0 .4rem"><button type="button" class="mi-btn ghost small" data-act="notices-back">‹ ${esc(T('noticesBack'))}</button></div>`;
+    const groups = N.list ? noticeGroups(N.list) : [];
+    const unread = unreadCount();
+    let body;
+    if (N.list === null && !N.error) body = `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`;
+    else if (N.list === null) body = `<p class="mi-empty">${esc(N.error)}</p><button type="button" class="mi-btn block" data-act="notices-retry">${esc(T('retry'))}</button>`;
+    else if (!groups.length) body = `<section class="mi-card mi-notice-empty"><h2>${esc(T('noticesEmpty'))}</h2><p class="mi-muted" style="margin:0">${esc(T('noticesEmptySub'))}</p></section>`;
+    else {
+        body = groups.map((g) => {
+            const look = NOTICE_LOOK[g.source] || NOTICE_LOOK.appt;
+            const icon = look[1] ? look[1]() : `<span aria-hidden="true">${esc(Array.from(g.label || '?')[0] || '?').toUpperCase()}</span>`;
+            return `<section class="mi-card mi-ngroup"><div class="mi-ngroup-head"><span class="mi-ngroup-ico" style="--svc:${look[0]}" aria-hidden="true">${icon}</span><h2>${esc(g.label)}</h2></div>
+                <ul class="mi-notice-list">${g.items.map((n) => `<li class="mi-notice${n.read ? '' : ' unread'}"><span class="mi-notice-dot" aria-hidden="true"></span><div><p>${esc(noticeText(n))}${n.read ? '' : `<span class="mi-sr"> · ${esc(T('noticeNewTag'))}</span>`}</p><small>${esc([n.source === 'appt' ? n.serviceName : n.source === 'learn' ? n.businessName : '', fmtWhen(n.at)].filter(Boolean).join(' · '))}</small></div></li>`).join('')}</ul></section>`;
+        }).join('') + `<p class="mi-note">${esc(T('noticesNote'))}</p>`;
+    }
+    return `<main class="mi-main">${back}<div class="mi-card-title" style="gap:.6rem"><h1>${esc(T('noticesTitle'))}</h1>${unread ? `<button type="button" class="mi-btn small" data-act="notices-read">${esc(T('noticesAll'))}</button>` : ''}</div>${body}</main>`;
+}
+async function loadNotices() {
+    try {
+        const out = await api('GET', '/notices');
+        S.notices = { list: Array.isArray(out.notices) ? out.notices : [], error: '' };
+        if (S.me) S.me.notices = { unread: Number(out.unread) || 0 };
+    } catch (e) {
+        if (fail(e, true)) return;
+        S.notices = { list: S.notices && S.notices.list ? S.notices.list : null, error: errText(e) };
+    }
+    if (S.view === 'notices') render();
+}
+async function readAllNotices() {
+    const list = (S.notices && S.notices.list) || [];
+    const upTo = list.reduce((max, n) => (n.at > max ? n.at : max), '');
+    try {
+        const out = await api('POST', '/notices/read', upTo ? { upTo } : {});
+        S.notices = { list: Array.isArray(out.notices) ? out.notices : [], error: '' };
+        if (S.me) S.me.notices = { unread: Number(out.unread) || 0 };
+    } catch (e) { if (!fail(e, true)) toast(errText(e)); return; }
+    render();
+}
+// Al volver a la app el número de la campana se pone al día sin volver a dibujar la pantalla (así no se pierde lo que se esté escribiendo)
+async function refreshBell() {
+    try {
+        const out = await api('GET', '/notices');
+        if (!S.me) return;
+        S.me.notices = { unread: Number(out.unread) || 0 };
+        const bell = root.querySelector('.mi-bell');
+        if (bell) bell.outerHTML = bellHtml();
+        if (S.view === 'notices') { S.notices = { list: Array.isArray(out.notices) ? out.notices : [], error: '' }; if (!S.modal) render(); }
+    } catch { /* sin conexión: el número se queda como estaba */ }
 }
 function dirListHtml() {
     const q = S.dirQ.trim().toLowerCase();
@@ -459,8 +540,8 @@ function render() {
         if (S.view === 'space' && !(sp && sp.visible())) S.view = ''; // Espacios se apagó o ya no hay servicio: se vuelve a Inicio sin mostrar nada
         if (S.view === 'fin' && !(fin && fin.visible())) S.view = ''; // el servicio ya no está disponible (se apagó o se quitó): se vuelve a Inicio sin mostrar nada
             if (S.view === 'inv' && !(inv && inv.visible())) S.view = ''; // Facturas se apagó o se quitó: se vuelve a Inicio sin mostrar nada
-        const main = S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
-        root.innerHTML = `<div class="mi-shell">${topBar()}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${main}</div>${navView()}${modalView()}`;
+        const main = S.view === 'notices' ? noticesView() : S.view === 'inv' ? inv.view() : S.view === 'space' ? sp.view() : S.view === 'fin' ? fin.view() : S.view === 'personalize' ? personalizeView() : S.tab === 'opp' ? (ln && ln.active() ? ln.view() : adv && adv.active() ? adv.view() : opp.view()) : S.tab === 'learn' ? lrn.view() : ({ home: homeView, services: servicesView, me: meView }[S.tab] || homeView)();
+        root.innerHTML = `<div class="mi-shell">${topBar(true)}${!S.view && (S.tab === 'opp' || S.tab === 'learn') ? backBar() : ''}${main}</div>${navView()}${modalView()}`;
     }
     if (S.modal && S.modal.type === 'delete') { const el = document.getElementById('mi-del-pin'); if (el) el.focus(); }
     else if (S.modal && S.modal.type === 'crop') drawCrop();
@@ -679,6 +760,10 @@ root.addEventListener('click', async (event) => {
         case 'tab': gotoTab(el.dataset.tab); break;
         case 'svc-open': S.backTo = S.tab === 'home' ? 'home' : 'services'; gotoTab(el.dataset.svc === 'opp' ? 'opp' : 'learn'); window.scrollTo(0, 0); break;
         case 'svc-back': gotoTab(S.backTo === 'home' ? 'home' : 'services'); window.scrollTo(0, 0); break;
+        case 'bell': if (S.view === 'notices') { S.view = S.noticesFrom || ''; render(); break; } S.noticesFrom = S.view; S.view = 'notices'; S.notices = { list: null, error: '' }; S.modal = null; render(); window.scrollTo(0, 0); loadNotices(); break;
+        case 'notices-back': S.view = S.noticesFrom || ''; render(); window.scrollTo(0, 0); break;
+        case 'notices-retry': S.notices = { list: null, error: '' }; render(); loadNotices(); break;
+        case 'notices-read': readAllNotices(); break;
         case 'personalize': S.view = 'personalize'; render(); window.scrollTo(0, 0); break;
         case 'personalize-back': S.view = ''; S.tab = 'me'; render(); break;
         case 'pick-greeting': saveProfile({ greeting: v }); break;
@@ -764,7 +849,7 @@ root.addEventListener('change', (event) => {
 document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && S.modal && S.modal.type !== 'crop') { S.modal = null; render(); } });
 window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); S.installEvent = event; if (S.token && S.me && S.tab === 'me' && !S.modal && !S.view) render(); });
 // Al volver a la app se lee de nuevo (una cita confirmada o cancelada aparece sin hacer nada)
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.me && !S.modal && !S.view && S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.token && S.me && !S.me.mustChange && S.view !== 'wizard') refreshBell(); if (!document.hidden && S.token && S.me && !S.modal && !S.view && S.tab === 'home') loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); });
 
 async function boot() {
     S.loading = false;

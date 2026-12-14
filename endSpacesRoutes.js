@@ -64,6 +64,11 @@ module.exports = function registerEndSpacesRoutes(app, deps) {
         const ever = spaces.myAll(person.id).length; // los que dejó también cuentan: «Yo» sigue ofreciendo descargar lo suyo después de salir
         return { visible: i.visible, active: i.active, paused: i.paused, notices: i.visible ? spaces.unseenCount(person.id) : 0, hasData: ever > 0 || count > 0 || !!erasure, count };
     };
+    // Para el centro de avisos de «Mi cartera»: los avisos de Espacios de esta persona (solo si el servicio está visible). Salen SIN montos ni nombres: solo el tipo y la hora.
+    const noticesFor = (person) => (info(person).visible
+        ? spaces.listNotices(person.id).map((n) => ({ key: `space:${n.id}`, source: 'space', kind: n.kind, at: n.createdAt, read: n.seen }))
+        : []);
+    const markNoticesSeen = (person) => (info(person).visible ? spaces.markNoticesSeen(person.id) : 0);
     const asBody = (out, res, status = 200) => {
         if (out.error) return bad(res, out.error, null, out.spaces ? { spaces: out.spaces } : (out.existing ? { existing: out.existing } : {}));
         return res.status(status).json(out);
@@ -260,5 +265,5 @@ module.exports = function registerEndSpacesRoutes(app, deps) {
         if (!(err && (err.status === 400 || err.status === 413))) console.error('[espacios] error inesperado:', err && err.stack ? err.stack : err); // el detalle queda en el registro del servidor, nunca en la respuesta
         res.status(err && (err.status === 400 || err.status === 413) ? err.status : 500).json({ code: 'ERROR' });
     });
-    return { meSummary, info };
+    return { meSummary, info, noticesFor, markNoticesSeen };
 };

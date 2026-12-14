@@ -109,6 +109,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             verify: verifyRoutes ? verifyRoutes.meSummary(person) : { enabled: false },
             // Espacios compartidos (pieza 4), dentro de Finanzas: solo sale con su interruptor global y el de Finanzas abiertos y el aviso de Finanzas aceptado; notices = avisos sin ver (solo el número)
             spaces: spaceRoutes ? spaceRoutes.meSummary(person) : { visible: false, active: false, paused: false, notices: 0, hasData: false, count: 0 },
+            // La campana de avisos (2026-12-13): solo el NÚMERO de avisos sin leer; la bandeja se pide aparte (/notices)
+            notices: noticesRoutes ? noticesRoutes.meSummary(person) : { unread: 0 },
             limits: { name: ep.NAME_MAX, nickname: ep.NICK_MAX, appName: ep.APP_NAME_MAX, links: ep.MAX_LINKS, photoBytes: ep.PHOTO_MAX_BYTES, photoSide: ep.PHOTO_SIDE },
             icon: iconRoutes ? iconRoutes.meSummary(person) : null, // su ícono propio de la pantalla de inicio (null = el neutral de siempre)
         };
@@ -130,6 +132,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
     const learnRoutes = endLearn ? require('./endLearnRoutes')(app, { rateLimit, endLearn, endPersons: store, ecApi, withPerson, secure, pageLimiter }) : null;
     // Espacios compartidos (pieza 4): sus rutas /api/public/mi/space/* viven en endSpacesRoutes.js y usan la misma sesión de persona; viven DENTRO de Finanzas, así que reciben su puerta (`finance.info`)
     const spaceRoutes = endSpaces && endFinance && finance ? require('./endSpacesRoutes')(app, { rateLimit, endSpaces, endFinance, endPersons: store, finInfo: finance.info, withPerson, secure, pageLimiter, authLimiter, verifyPassword }) : null;
+    // La campana de avisos (2026-12-13): junta lo que ya existe (avisos de Espacios, cambios de TUS citas, videos nuevos de Aprender); sus rutas /api/public/mi/notices* viven en endNoticesRoutes.js
+    const noticesRoutes = require('./endNoticesRoutes')(app, { rateLimit, endPersons: store, endCustomers, ecApi, learnRoutes, spaceRoutes, withPerson, secure, pageLimiter });
 
     // El nombre e ÍCONO propios de la pantalla de inicio (Daniel, 2026-12-12): sus rutas (/api/public/mi/icon, /mi/i/<token>/… y /mi/m/<token>.webmanifest) viven en endPersonIconRoutes.js
     const iconRoutes = endPersonIcon ? require('./endPersonIconRoutes')(app, { rateLimit, endPersonIcon, withPerson, secure, PUBLIC_DIR, fs, path }) : null;

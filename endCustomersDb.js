@@ -377,6 +377,15 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         const past = rows.filter((a) => !upcoming.includes(a)).slice(0, 20);
         return { upcoming, past };
     }
+    // Avisos de «Mi cartera»: lo que el NEGOCIO hizo con las citas de este cliente desde `sinceIso` (la confirmó o la canceló). Solo estado y hora, nunca montos.
+    //   · confirmada: cuenta cuando la confirmó alguien del negocio (updated_by no vacío) y todavía no llegó ni la persona avisó «voy en camino» (esos cambios también mueven updated_at y no son avisos)
+    //   · cancelada: solo si la canceló el negocio (si la canceló el propio cliente, ya lo sabe)
+    function listCustomerAppointmentChanges(clientId, customerId, sinceIso) {
+        const tz = zoneOf(clientId);
+        return db.prepare(`SELECT * FROM ec_appointments WHERE client_id = ? AND customer_id = ? AND updated_at IS NOT NULL AND updated_at >= ?
+            AND ((status = 'confirmed' AND updated_by <> '' AND arrived_at IS NULL AND on_my_way_at IS NULL) OR (status = 'cancelled' AND cancelled_by = 'business')) ORDER BY updated_at DESC LIMIT 20`)
+            .all(clientId, customerId, String(sinceIso || '')).map((r) => mapAppointment(r, tz, new Map()));
+    }
     // Las citas del negocio entre dos fechas locales (inclusive), de la más próxima a la más lejana
     // staffId: solo las citas de esa persona del equipo (quien no tiene «ver la agenda de todos» ve solo las suyas); 0 = ninguna cita (una cuenta sin persona del equipo ligada)
     function listAppointments(clientId, { from, to, staffId } = {}) {
@@ -525,7 +534,7 @@ module.exports = function createEndCustomersDb(db, { getClientById }) {
         getSettings, getSettingsByToken, ensureSettings, saveSchedule, saveGiro, regenerateToken, setListed, listListed, setFinance, zoneOf, currencyOf, listBranches,
         listServices, getService, createService, updateService, deleteService, listStaff, getStaff, createStaff, updateStaff, deleteStaff,
         getCustomer, findCustomerByPhone, createCustomer, registerFailedLogin, resetFailedLogin, isLocked, updateCustomerPin, createSession, getSessionCustomer, deleteSession, purgeExpiredSessions,
-        getAppointment, slotsFor, book, listCustomerAppointments, listAppointments, setAppointmentStatus, deleteCustomer, counts,
+        getAppointment, slotsFor, book, listCustomerAppointments, listCustomerAppointmentChanges, listAppointments, setAppointmentStatus, deleteCustomer, counts,
         transition, markArrived, markOnMyWay, finishAppointment, correctRecord, listPhotos, addPhoto, removePhoto, setPhotosShared, getPhoto, getAction, recordAction, findStaffByUser,
     };
 };
