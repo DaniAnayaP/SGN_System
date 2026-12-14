@@ -1,0 +1,44 @@
+/* Mi cartera · TIEMPO DE INACTIVIDAD (Daniel, 2026-12-14): estilos del aviso de inactividad, de la pantalla de «Pon tu PIN» y de Cuenta › Seguridad › Tiempo de inactividad. Usa las variables de mi-app.css (claro y oscuro). */
+
+/* el aviso: una notificación dentro de la app, arriba, por encima de todo */
+.mi-lk-notice { position: fixed; z-index: 2000; top: max(.6rem, env(safe-area-inset-top)); left: .6rem; right: .6rem; max-width: 30rem; margin: 0 auto; display: grid; gap: .35rem; padding: .8rem .9rem; border-radius: 18px; background: var(--mi-card); color: var(--mi-text); border: 1px solid var(--mi-line); box-shadow: 0 10px 34px rgba(10, 18, 30, .35); }
+.mi-lk-nh { display: flex; align-items: center; gap: .5rem; color: var(--mi-muted); }
+.mi-lk-nh small { font-size: .78rem; }
+.mi-lk-now { margin-left: auto; }
+.mi-lk-tile { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 7px; background: var(--mi-primary); color: var(--mi-ink); }
+.mi-lk-tile svg { width: 1rem; height: 1rem; }
+.mi-lk-notice > b { font-size: 1.05rem; }
+.mi-lk-notice > span { font-size: .95rem; line-height: 1.4; }
+.mi-lk-notice #mi-lk-cd { font-variant-numeric: tabular-nums; }
+.mi-lk-nb { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .2rem; }
+.mi-lk-nb .mi-btn { min-height: 2.8rem; padding: .5rem .6rem; }
+
+/* la pantalla de «Pon tu PIN para seguir» */
+.mi-lk { gap: .8rem; align-content: start; justify-items: center; text-align: center; padding-top: 3rem; }
+.mi-lk h1 { margin: 0; font-size: 1.5rem; }
+.mi-lk .mi-muted { margin: 0; max-width: 24rem; }
+.mi-lk-ic { display: inline-grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: var(--mi-soft); color: var(--mi-primary); }
+.mi-lk-ic svg { width: 2rem; height: 2rem; }
+.mi-lk-app { margin: 0; font-weight: 700; color: var(--mi-muted); }
+.mi-lk-form { display: grid; gap: .8rem; width: 100%; max-width: 24rem; text-align: left; margin-top: .4rem; }
+.mi-lk-form input[readonly] { color: var(--mi-muted); background: var(--mi-soft); }
+.mi-lk .mi-btn.block { max-width: 24rem; }
+
+/* Cuenta › Seguridad › Tiempo de inactividad: listas de una sola opción */
+.mi-lk-list { display: grid; gap: .1rem; margin-top: .3rem; }
+.mi-lk-opt { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 2.9rem; padding: .35rem .2rem; border: 0; border-top: 1px solid var(--mi-line); background: transparent; color: var(--mi-text); font: inherit; text-align: left; cursor: pointer; }
+.mi-lk-opt:first-child { border-top: 0; }
+.mi-lk-opt:focus-visible { outline: 2px solid var(--mi-primary); outline-offset: 2px; border-radius: 8px; }
+.mi-lk-rd { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; border-radius: 50%; border: 2px solid var(--mi-muted); display: inline-grid; place-items: center; }
+.mi-lk-opt.on .mi-lk-rd { border-color: var(--mi-primary); }
+.mi-lk-opt.on .mi-lk-rd::after { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: var(--mi-primary); }
+.mi-lk-opt.on { font-weight: 700; }
+.mi-lk-opt em { font-style: normal; font-size: .68rem; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: var(--mi-ok); border: 1px solid var(--mi-ok); border-radius: 999px; padding: .02rem .45rem; margin-left: .35rem; white-space: nowrap; }
+.mi-lk-custom { display: grid; gap: .4rem; padding: .3rem 0 .5rem 1.95rem; }
+.mi-lk-row { display: grid; grid-template-columns: minmax(0, 5rem) minmax(0, 1fr) auto; gap: .5rem; align-items: center; }
+.mi-lk-row input { width: 100%; min-height: 2.8rem; padding: .5rem .7rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-card); color: var(--mi-text); font: inherit; font-variant-numeric: tabular-nums; }
+.mi-lk-row select { width: 100%; min-height: 2.8rem; padding: .5rem .6rem; border: 1px solid var(--mi-line); border-radius: 10px; background: var(--mi-card); color: var(--mi-text); font: inherit; }
+.mi-lk-row .mi-btn { min-height: 2.8rem; padding: .4rem .9rem; }
+:root[data-size="large"] .mi-lk-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+:root[data-size="large"] .mi-lk-row .mi-btn { grid-column: 1 / -1; }
+@media (max-width: 340px) { .mi-lk-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .mi-lk-row .mi-btn { grid-column: 1 / -1; } .mi-lk-custom { padding-left: .2rem; } }

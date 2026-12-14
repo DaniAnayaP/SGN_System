@@ -200,12 +200,14 @@ async function api(method, path, body) {
     let res;
     try { res = await fetch(`${BASE}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && data.code === 'SESSION_LOCKED' && lk) { lk.onServerLocked(data); throw { status: 401, code: 'SESSION_LOCKED' }; } // el servidor bloqueó esta sesión: se enseña «Pon tu PIN» y nadie más avisa nada
     if (!res.ok) throw Object.assign({ status: res.status }, data, { code: data.code || (res.status === 429 ? 'RATE_LIMIT' : 'ERROR') });
     return data;
 }
 function errText(err) {
     const code = (err && err.code) || 'ERROR';
     if (code === 'OFFLINE') return T('offline');
+    if (code === 'SESSION_LOCKED') return ''; // ya se enseña «Pon tu PIN»: no hay nada más que decir
     if (code === 'LOCKED') { const mins = err.until ? Math.max(1, Math.ceil((Date.parse(err.until) - Date.now()) / 60000)) : 15; return T('e_LOCKED', { n: mins }); }
     if (code === 'BAD_CREDENTIALS' && typeof err.attemptsLeft === 'number') return T('e_BAD_LEFT', { n: err.attemptsLeft });
     if (code === 'BAD_PIN' && typeof err.attemptsLeft === 'number') return T('e_BAD_PIN_LEFT', { n: err.attemptsLeft });
@@ -213,6 +215,7 @@ function errText(err) {
     return (D[lang][key] || D.es[key]) ? T(key) : T('e_ERROR');
 }
 function toast(text) {
+    if (!text) return;
     const el = document.createElement('div');
     el.className = 'mi-toast'; el.setAttribute('role', 'status'); el.textContent = text;
     document.body.appendChild(el);
@@ -222,7 +225,10 @@ function toast(text) {
 async function rawGet(path) {
     const headers = {};
     if (S.token) headers.Authorization = `Bearer ${S.token}`;
-    try { return await fetch(`${BASE}${path}`, { headers, cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
+    let res;
+    try { res = await fetch(`${BASE}${path}`, { headers, cache: 'no-store' }); } catch { throw { code: 'OFFLINE' }; }
+    if (res.status === 401 && lk) res.clone().json().then((j) => { if (j && j.code === 'SESSION_LOCKED') lk.onServerLocked(j); }).catch(() => {});
+    return res;
 }
 // opts.purge = la persona CERRÓ su sesión a propósito: lo de Finanzas guardado en este aparato (movimientos sin enviar y el estado en caché) se borra con ella. Si la sesión terminó sola (venció o soporte restableció el PIN)
 // no se borra: son capturas de la persona que se mandan al volver a entrar con su celular.
@@ -237,6 +243,7 @@ function endSession(message, opts) {
     if (sp) sp.reset(); // y lo de Espacios compartidos también
     if (ico) ico.reset(); // y la imagen del ícono que se estaba armando
     if (actv) actv.reset(); // y lo de Actividad
+    if (lk) lk.reset(); // y el aviso de inactividad y el bloqueo de este aparato
     if (av) av.reset(); // y el avatar que se estaba armando
     S.token = ''; S.me = null; S.next = null; S.directory = null; S.photo = ''; S.photoVer = ''; S.tab = 'home'; S.view = ''; S.modal = null; S.crop = null; S.wiz = { step: 1 }; S.backTo = 'services'; S.notices = null; S.secOpen = false; S.authDraft = null; S.prefs = null; S.iosNote = false; S.photos = null; S.photosVer = null; S.photosErr = false; S.photosBusy = false;
     if (S.afterLogout) { S.authMode = S.afterLogout; S.afterLogout = ''; } // «Recuperar mi PIN con un código»: se sale y se abre ese camino
@@ -248,6 +255,7 @@ function endSession(message, opts) {
 // un error que dice que la sesión ya no vale cierra la sesión de este aparato; cualquier otro se avisa
 function fail(err, quiet) {
     if (err && err.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return true; }
+    if (err && err.code === 'SESSION_LOCKED') return true; // la sesión se bloqueó: la pantalla de «Pon tu PIN» ya se está enseñando
     if (err && err.code === 'MUST_CHANGE_PIN') { if (!(S.me && S.me.mustChange)) loadMe(true); return true; } // entró con un PIN temporal: la página solo enseña «Elige tu PIN nuevo»
     if (!quiet) toast(errText(err));
     return false;
@@ -305,6 +313,10 @@ const look = typeof window.MiLook === 'function'
 // Actividad (la 3.ª pestaña de la barra de abajo; la constante se llama «actv» porque el manejador de clics ya usa «act» para el data-act): mi-act.js tampoco hace nada por su cuenta; si el archivo no cargó, la pestaña NO sale (nunca una pantalla vacía). Devuelve { visible, view, enter, badge, click, submit, input, change, afterMe, reset }.
 const actv = typeof window.MiActivity === 'function'
     ? window.MiActivity({ S, T, esc, person, store, locale, api, rawGet, fail, errText, toast, render, lang: () => lang, reloadMe: () => loadMe(true), doLogout: () => logout(true), addTexts: (code, texts) => Object.assign(D[code], texts) })
+    : null;
+// Tiempo de inactividad (Daniel, 2026-12-14): el aviso de inactividad, la pantalla de «Pon tu PIN» y Cuenta › Seguridad › Tiempo de inactividad; mi-lock.js tampoco hace nada por su cuenta (sin él la app sigue como siempre; el servidor igual bloquea).
+const lk = typeof window.MiLock === 'function'
+    ? window.MiLock({ S, T, esc, store, api, fail, errText, toast, render, reloadMe: () => loadMe(true), endSession, addTexts: (code, texts) => Object.assign(D[code], texts) })
     : null;
 // Crear mi avatar (Daniel, 2026-12-14): tercer botón de la foto; el avatar se guarda COMO la foto. mi-avatar.js tampoco hace nada por su cuenta; si el archivo no cargó, la foto sigue con sus dos botones de siempre.
 const av = typeof window.MiAvatar === 'function'
@@ -643,6 +655,7 @@ const ACI = {
     out: aSvg('<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5"/><path d="M15 8l4 4-4 4M19 12H9"/>'),
     check: aSvg('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
     chev: aSvg('<path d="M9 6l6 6-6 6"/>'),
+    clock: aSvg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
     bell: aSvg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>'),
     heart: aSvg('<path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/>'),
     scale: aSvg('<path d="M12 4v16M7 20h10M5 8h14"/><path d="M5 8l-2.5 6a3 3 0 0 0 5 0zM19 8l-2.5 6a3 3 0 0 0 5 0z"/>'),
@@ -652,7 +665,7 @@ const openRow = (view, icon, title, sub) => acRow({ act: 'me-open', attrs: `data
 // Cada pantalla interna de Cuenta: su vista (para el título de la barra de arriba y para dibujarla)
 const ME_SCREENS = {
     'me-profile': ['ac_profile', () => profileView()], 'me-look': ['ac_look', () => lookView()], 'me-security': ['ac_sec', () => securityView()], 'me-privacy': ['ac_priv', () => privacyView()],
-    'me-notif': ['ac_notif', () => notifView()], 'me-data': ['ac_data', () => dataView()], 'me-help': ['ac_help', () => helpView()], 'me-legal': ['ac_legal', () => legalView()],
+    'me-idle': ['lk_title', () => (lk ? lk.settingsView() : '')], 'me-notif': ['ac_notif', () => notifView()], 'me-data': ['ac_data', () => dataView()], 'me-help': ['ac_help', () => helpView()], 'me-legal': ['ac_legal', () => legalView()],
 };
 const meBack = () => `<div class="mi-backbar" style="padding:0 0 .1rem"><button type="button" class="mi-btn ghost small" data-act="me-back">‹ ${esc(T('back'))}</button></div>`;
 const meScreen = (body) => `<main class="mi-main">${meBack()}${body}</main>`;
@@ -691,7 +704,7 @@ function lookView() {
             ${links.length ? `<h3>${esc(T('orderTitle'))}</h3><div class="mi-list">${links.map((l, i) => `<div class="mi-svc">${svcLogo(l)}<div class="mi-svc-body"><strong>${esc(l.name)}</strong></div><div class="mi-svc-actions"><button type="button" class="mi-icon-btn" data-act="move-up" data-id="${l.id}" aria-label="${esc(T('moveUp'))}" ${i === 0 ? 'disabled' : ''}>↑</button><button type="button" class="mi-icon-btn" data-act="move-down" data-id="${l.id}" aria-label="${esc(T('moveDown'))}" ${i === links.length - 1 ? 'disabled' : ''}>↓</button><input type="checkbox" data-link-visible="${l.id}" aria-label="${esc(T('visibleHome'))}" ${p.hidden.includes(l.id) ? '' : 'checked'}></div></div>`).join('')}</div>` : ''}</section>${ico ? ico.card() : ''}`);
 }
 // Seguridad: cambiar el PIN, cerrar la sesión en otros aparatos y la verificación del celular
-const securityView = () => meScreen(`${securityCard()}${vf ? vf.card() : ''}`);
+const securityView = () => meScreen(`${lk && S.me.lock ? `<div class="mi-wl">${openRow('me-idle', 'clock', T('lk_title'), lk.summary())}</div>` : ''}${securityCard()}${vf ? vf.card() : ''}`);
 // Privacidad: lo que ven los negocios de mí y si ven mi foto
 function privacyView() {
     const p = person();
@@ -727,13 +740,14 @@ async function saveNotifPref(cat, on) {
     S.prefs = { ...before, [cat]: on }; // se ve al instante; el servidor decide
     try {
         const out = await api('PUT', '/notices/prefs', { prefs: { [cat]: on } });
-        S.prefs = out.prefs; toast(T('ac_n_saved')); refreshBell(); if (actv) actv.afterMe(); // el número de la campana y el de «Actividad» cuentan solo lo que sí quiere ver
+        S.prefs = out.prefs; toast(T('ac_n_saved')); refreshBell(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); // el número de la campana y el de «Actividad» cuentan solo lo que sí quiere ver
     } catch (e) { S.prefs = before; if (!fail(e, true)) { toast(errText(e)); render(); } }
 }
 function openMe(view) {
     S.tab = 'me'; S.view = view; S.secOpen = false; S.modal = null;
     if (view === 'me-look') S.lookName0 = person().appName;
     if (view === 'me-notif') { S.prefs = S.prefs || null; loadPrefs(); }
+    if (view === 'me-idle' && lk) lk.enter();
     if (view === 'me-help' || view === 'me-legal') loadLegal();
     render(); window.scrollTo(0, 0);
 }
@@ -835,6 +849,7 @@ const backBar = () => `<div class="mi-backbar"><button type="button" class="mi-b
 function render() {
     applyLook();
     const active = document.activeElement && document.activeElement.id;
+    if (S.token && lk && lk.paint(root)) return; // sesión BLOQUEADA (inactividad o tiempo de «pedir el PIN»): solo se enseña «Pon tu PIN para seguir»
     if (S.token && !S.me) {
         root.innerHTML = `<div class="mi-shell no-nav">${topBar()}${S.offline ? `<main class="mi-main"><p class="mi-empty">${esc(T('offline'))}</p><button type="button" class="mi-btn block" data-act="reload">${esc(T('retry'))}</button></main>` : `<div class="mi-loading"><div class="mi-spin" role="status" aria-label="${esc(T('loading'))}"></div></div>`}</div>`;
         return;
@@ -886,7 +901,7 @@ async function loadMe(quiet) {
         return;
     }
     render();
-    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); }
+    if (S.me) { loadLegal(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe(); }
 }
 // Guarda un cambio de la cuenta: se ve al instante y el servidor lo valida; si lo rechaza, se vuelve a lo que tiene guardado. Los cambios se mandan en orden.
 let saving = Promise.resolve();
@@ -999,7 +1014,7 @@ async function submitAuth(form) {
         S.me = { person: out.person, links: out.links, limits: out.limits, finance: out.finance, opportunities: out.opportunities, invoices: out.invoices, spaces: out.spaces, mustChange: !!out.mustChange };
         S.tab = 'home'; S.view = out.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.next = null; S.directory = null;
         if (S.me.mustChange) { render(); return; } // entró con el PIN temporal: primero elige el nuevo
-        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe();
+        await ensurePhoto(); render(); loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe();
     } catch (e) { go.disabled = false; err.textContent = errText(e); err.hidden = false; }
 }
 // El PIN nuevo tras entrar con el temporal: se escribe dos veces; el servidor lo vuelve a revisar, cierra los otros aparatos y deja entrar
@@ -1014,7 +1029,7 @@ async function savePin() {
         S.me = await api('POST', '/pin', { newPin: a });
         S.view = S.me.person.onboarded ? '' : 'wizard'; S.wiz = { step: 1 }; S.tab = 'home';
         await ensurePhoto(); render(); toast(T('pinSaved'));
-        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe();
+        loadNext().then(() => { if (S.tab === 'home' && !S.view && !S.modal) render(); }); if (fin) fin.afterMe(); if (sp) sp.afterMe(); if (inv) inv.afterMe(); if (actv) actv.afterMe(); if (lk) lk.afterMe();
     } catch (e) { go.disabled = false; if (e.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return; } err.textContent = errText(e); err.hidden = false; }
 }
 async function addLink(code, pin) {
@@ -1102,6 +1117,7 @@ root.addEventListener('click', async (event) => {
     if (ico && /^ico-/.test(act)) { await ico.click(act, el); return; }
     if (look && /^look-/.test(act)) { await look.click(act, el); return; }
     if (actv && /^act-/.test(act)) { await actv.click(act, el); return; }
+    if (lk && /^lk-/.test(act)) { await lk.click(act, el); return; }
     if (av && /^av-/.test(act)) { await av.click(act, el); return; }
     switch (act) {
         case 'auth-mode': S.authMode = el.dataset.mode; render(); break;
@@ -1171,6 +1187,7 @@ root.addEventListener('submit', (event) => {
     else if (inv && /^mi-inv-/.test(event.target.id)) inv.submit(event.target);
     else if (vf && /^mi-vf-/.test(event.target.id)) vf.submit(event.target);
     else if (actv && /^mi-act-/.test(event.target.id)) actv.submit(event.target);
+    else if (lk && /^mi-lk-/.test(event.target.id)) lk.submit(event.target);
 });
 // Al escribir: los números solo aceptan dígitos y lo que se ve (nombre de la app, saludo) cambia al instante sin repintar la pantalla (así no se pierde el cursor)
 root.addEventListener('input', (event) => {
@@ -1183,6 +1200,7 @@ root.addEventListener('input', (event) => {
     if (inv && inv.input(event)) return;
     if (vf && vf.input(event)) return;
     if (actv && actv.input(event)) return;
+    if (lk && lk.input(event)) return;
     if (ico && ico.input(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.id === 'mi-pin' || t.id === 'mi-del-pin' || t.id === 'mi-add-pin' || t.id === 'mi-newpin' || t.id === 'mi-newpin2' || t.id === 'mi-pinchg-cur' || t.id === 'mi-pinchg-new' || t.id === 'mi-pinchg-new2') t.value = t.value.replace(/\D+/g, '').slice(0, 6);
@@ -1210,6 +1228,7 @@ root.addEventListener('change', (event) => {
     if (inv && inv.change(event)) return;
     if (lrn && lrn.change(event)) return;
     if (actv && actv.change(event)) return;
+    if (lk && lk.change(event)) return;
     const t = event.target; const field = t.dataset ? t.dataset.field : '';
     if (t.dataset && t.dataset.notif) { saveNotifPref(t.dataset.notif, t.checked); return; } // Cuenta › Notificaciones
     if (t.dataset && t.dataset.linkVisible) { toggleHidden(t.dataset.linkVisible, !t.checked); return; }

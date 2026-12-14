@@ -2,7 +2,7 @@
 // ---------------------------------------------------------------------------
 // «Mi cartera de servicios» · Pieza 1: las tablas de la CUENTA ÚNICA DE PERSONA y el acceso a ellas. db.js lo carga con UNA línea y exporta `endPersons` (ver el final de db.js).
 //   ec_persons          la persona: celular (único) + PIN con hash, su nombre real y todo lo que personaliza (apodo, saludo, nombre de la app, color, tema, tamaño, orden), su foto (solo ella)
-//   ec_person_sessions  un token por aparato (solo la huella); 90 días. Son DISTINTAS de las sesiones de un negocio (ec_sessions) y de las cuentas de trabajo del sistema
+//   ec_person_sessions  un token por aparato (solo la huella); la sesión dura 90 días pero el PIN se pide de nuevo según «Tiempo de inactividad» (pin_at, ask_again_min; por defecto 6 horas). Son DISTINTAS de las sesiones de un negocio (ec_sessions) y de las cuentas de trabajo del sistema
 //   ec_person_links     «Mis servicios»: qué negocio tiene ligado y con cuál de SUS clientes finales (ec_customers). Quitar un servicio solo borra este vínculo, nunca al cliente del negocio
 // Reglas: el negocio ve SIEMPRE el nombre real y el celular de su cliente (nada más); el apodo, la foto y la personalización viven aquí y ninguna ruta de negocio los lee.
 // Las fechas se guardan en UTC (con «Z»). Reglas puras y validación: endPersons.js.
@@ -104,15 +104,23 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     // Cuenta › Notificaciones (Daniel, 2026-12-14): qué categorías de avisos quiere ver (JSON; vacío = todas). Columna agregada sin tocar lo ya guardado
     if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'notice_prefs')) db.exec('ALTER TABLE ec_persons ADD COLUMN notice_prefs TEXT');
 
+    // «Tiempo de inactividad» (Daniel, 2026-12-14): lo que cada persona elige (ver endPersons.js). idle_min = a los cuántos minutos sin usar la app se le avisa (0 = no avisar); ask_again_min = cada cuántos minutos se le pide el PIN de nuevo.
+    // Y por sesión: pin_at = la última vez que se escribió el PIN en ese aparato (vacío = cuando se abrió la sesión) y locked_at = el aparato quedó bloqueado (pide solo el PIN para seguir). Columnas agregadas sin tocar lo ya guardado.
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'idle_min')) db.exec(`ALTER TABLE ec_persons ADD COLUMN idle_min INTEGER NOT NULL DEFAULT ${ep.IDLE_DEFAULT}`);
+    if (!db.prepare('PRAGMA table_info(ec_persons)').all().some((c) => c.name === 'ask_again_min')) db.exec(`ALTER TABLE ec_persons ADD COLUMN ask_again_min INTEGER NOT NULL DEFAULT ${ep.ASK_AGAIN_DEFAULT}`);
+    if (!db.prepare('PRAGMA table_info(ec_person_sessions)').all().some((c) => c.name === 'pin_at')) db.exec('ALTER TABLE ec_person_sessions ADD COLUMN pin_at TEXT');
+    if (!db.prepare('PRAGMA table_info(ec_person_sessions)').all().some((c) => c.name === 'locked_at')) db.exec('ALTER TABLE ec_person_sessions ADD COLUMN locked_at TEXT');
+
     const nowIso = () => new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
     // Todo SELECT de la persona pide estas columnas y NUNCA los bytes de la foto (solo getPhoto los lee)
-    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, avatar_cfg, onboarded, created_at, last_login_at, updated_at';
+    const COLS = 'id, phone, pin_hash, must_change_pin, notices_seen_at, notice_prefs, idle_min, ask_again_min, failed_attempts, locked_until, name, nickname, greeting, app_name, accent, theme, text_size, show_next, order_json, hidden_json, photo_mime, photo_updated_at, photo_visible_to_business, avatar_cfg, onboarded, created_at, last_login_at, updated_at';
     const ids = (text) => { try { const list = JSON.parse(text); return Array.isArray(list) ? list.filter((n) => Number.isInteger(n)) : []; } catch { return []; } };
     const mapPerson = (r) => (r ? {
         id: r.id, phone: r.phone, pinHash: r.pin_hash, mustChangePin: !!r.must_change_pin, failedAttempts: r.failed_attempts, lockedUntil: r.locked_until, name: r.name, nickname: r.nickname, greeting: ep.GREETINGS.includes(r.greeting) ? r.greeting : 'n',
         appName: r.app_name || ep.DEFAULT_APP_NAME, accent: ep.normAccent(r.accent) || ep.DEFAULT_ACCENT, theme: ep.THEMES.includes(r.theme) ? r.theme : 'auto', size: ep.sizePct(r.text_size) || ep.SIZE_DEFAULT,
         showNext: !!r.show_next, order: ids(r.order_json), hidden: ids(r.hidden_json), hasPhoto: !!r.photo_mime, photoUpdatedAt: r.photo_updated_at || '', photoVisibleToBusiness: !!r.photo_visible_to_business, avatarCfg: r.photo_mime ? ep.avatarCfgOf(r.avatar_cfg) : null,
         onboarded: !!r.onboarded, createdAt: r.created_at, lastLoginAt: r.last_login_at, updatedAt: r.updated_at, noticesSeenAt: r.notices_seen_at || '', noticePrefs: ep.normNoticePrefs(r.notice_prefs),
+        idleMin: Number.isInteger(r.idle_min) && r.idle_min >= 0 ? r.idle_min : ep.IDLE_DEFAULT, askAgainMin: Number.isInteger(r.ask_again_min) && r.ask_again_min >= ep.ASK_AGAIN_MIN ? r.ask_again_min : ep.ASK_AGAIN_DEFAULT,
     } : null);
     const getPerson = (id) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE id = ?`).get(Number(id) || 0));
     const findByPhone = (phone) => mapPerson(db.prepare(`SELECT ${COLS} FROM ec_persons WHERE phone = ?`).get(String(phone || '')));
@@ -138,7 +146,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         const token = ec.newSessionToken();
         const now = nowIso();
         const expires = new Date(Date.now() + ep.SESSION_DAYS * 86400000).toISOString();
-        db.prepare('INSERT INTO ec_person_sessions (person_id, token_hash, created_at, expires_at, last_used_at) VALUES (?, ?, ?, ?, ?)').run(personId, ec.hashSessionToken(token), now, expires, now);
+        db.prepare('INSERT INTO ec_person_sessions (person_id, token_hash, created_at, expires_at, last_used_at, pin_at) VALUES (?, ?, ?, ?, ?, ?)').run(personId, ec.hashSessionToken(token), now, expires, now, now);
         // se conservan los aparatos más recientes: el resto se cierra
         db.prepare('DELETE FROM ec_person_sessions WHERE person_id = ? AND id NOT IN (SELECT id FROM ec_person_sessions WHERE person_id = ? ORDER BY id DESC LIMIT ?)').run(personId, personId, ep.MAX_SESSIONS);
         return token;
@@ -149,6 +157,30 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         if (!row || Date.parse(row.expires_at) <= Date.now()) return null;
         return getPerson(row.person_id);
     }
+    // La sesión CON su estado de bloqueo (Tiempo de inactividad): { person, locked } o null si no existe o ya venció. locked = '' (abierta) | 'manual' (la persona o la inactividad la bloquearon) | 'ask_again' (pasó el tiempo que
+    // eligió para que le pidamos el PIN de nuevo, contado desde la última vez que lo escribió en ese aparato; las sesiones de antes cuentan desde que se abrieron). Quien entró con un PIN temporal no se bloquea: antes debe elegir su PIN nuevo.
+    function getSessionInfo(token) {
+        if (!token || String(token).length > 100) return null;
+        const row = db.prepare('SELECT person_id, created_at, expires_at, pin_at, locked_at FROM ec_person_sessions WHERE token_hash = ?').get(ec.hashSessionToken(token));
+        if (!row || Date.parse(row.expires_at) <= Date.now()) return null;
+        const person = getPerson(row.person_id);
+        if (!person) return null;
+        let locked = '';
+        if (!person.mustChangePin) {
+            const since = Date.parse(row.pin_at || row.created_at);
+            if (row.locked_at) locked = 'manual';
+            else if (!Number.isFinite(since) || Date.now() - since > person.askAgainMin * 60000) locked = 'ask_again';
+        }
+        return { person, locked };
+    }
+    const lockSession = (token) => db.prepare('UPDATE ec_person_sessions SET locked_at = ? WHERE token_hash = ?').run(nowIso(), ec.hashSessionToken(token)).changes;
+    // La persona escribió su PIN en este aparato: se abre y la cuenta del tiempo para pedírselo de nuevo vuelve a empezar
+    const unlockSession = (token) => db.prepare('UPDATE ec_person_sessions SET locked_at = NULL, pin_at = ? WHERE token_hash = ?').run(nowIso(), ec.hashSessionToken(token)).changes;
+    const setLockSettings = (personId, fields) => {
+        if (fields.idleMin !== undefined) db.prepare('UPDATE ec_persons SET idle_min = ?, updated_at = ? WHERE id = ?').run(fields.idleMin, nowIso(), personId);
+        if (fields.askAgainMin !== undefined) db.prepare('UPDATE ec_persons SET ask_again_min = ?, updated_at = ? WHERE id = ?').run(fields.askAgainMin, nowIso(), personId);
+        return getPerson(personId);
+    };
     const deleteSession = (token) => db.prepare('DELETE FROM ec_person_sessions WHERE token_hash = ?').run(ec.hashSessionToken(token));
     const purgeExpiredSessions = () => db.prepare('DELETE FROM ec_person_sessions WHERE expires_at < ?').run(new Date().toISOString()).changes;
 
@@ -306,6 +338,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
         db.prepare('UPDATE ec_persons SET pin_hash = ?, must_change_pin = 0, failed_attempts = 0, locked_until = NULL, updated_at = ? WHERE id = ?').run(pinHash, nowIso(), personId);
         closePendingResets(personId, 'new_pin');
         deleteAllSessions(personId, keepToken);
+        if (keepToken) unlockSession(keepToken); // escribió su PIN (el actual o el temporal): en este aparato la cuenta de «pedir el PIN de nuevo» vuelve a empezar
         return getPerson(personId);
     });
     // «Marcar todo como leído»: el sello solo avanza (nunca hacia atrás) y nunca pasa de «ahora»
@@ -329,7 +362,7 @@ module.exports = function createEndPersonsDb(db, { endCustomers }) {
     purgeExpiredSessions();
     purgeExpiredResets();
     return {
-        getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, deleteSession, purgeExpiredSessions, updateProfile,
+        getPerson, findByPhone, createPerson, registerFailedLogin, resetFailedLogin, isLocked, createSession, getSessionPerson, getSessionInfo, lockSession, unlockSession, setLockSettings, deleteSession, purgeExpiredSessions, updateProfile,
         savePhoto, removePhoto, getPhoto, photoNeedsAdopt, adoptCurrentPhoto, listSavedPhotos, useSavedPhoto, deleteSavedPhoto, listLinks, getLink, findLinkByClient, addLink, removeLink, deletePerson, onDeletePerson, mintBusinessSession, revokeBusinessSessions,
         deleteAllSessions, closePendingResets, createPinReset, getLiveTempHash, consumeTempPin, setNewPin, markNoticesSeen, setNoticePrefs, countRecentResets, listPinResets, getPendingReset, purgeExpiredResets,
     };

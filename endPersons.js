@@ -41,6 +41,32 @@ const PIN_MAX_FAILS = ec.PIN_MAX_FAILS;
 const PIN_LOCK_MINUTES = ec.PIN_LOCK_MINUTES;
 const DIRECTORY_MAX = 100;
 
+// «Tiempo de inactividad» (Daniel, 2026-12-14: «cada 6 horas, no 90 días… cada 5 minutos de inactividad que avise… y que el usuario decida»): cada persona elige (a) a los cuántos minutos sin usar la app se le avisa
+// (el aviso sale DENTRO de la app; 0 = no avisar) y (b) cada cuántos minutos se le pide el PIN de nuevo aunque use la app todo el tiempo. Las dos se guardan en su cuenta (valen en todos sus aparatos).
+const IDLE_DEFAULT = 5;                       // avisar a los 5 minutos sin usar la app
+const IDLE_MIN = 1; const IDLE_MAX = 1440;    // de 1 minuto a 24 horas (0 = no avisar)
+const ASK_AGAIN_DEFAULT = 360;                // pedir el PIN cada 6 horas (antes la sesión duraba 90 días sin pedirlo)
+const ASK_AGAIN_MIN = 5; const ASK_AGAIN_MAX = 43200; // de 5 minutos a 30 días
+const IDLE_WARN_SECONDS = 60;                 // lo que tarda en cerrarse la sesión desde que sale el aviso
+// Lo que llega del cuerpo de la petición → { idleMin?, askAgainMin? } ya validado, o { error }. Las claves no llevan «pin» (la prueba de fugas de /me las rechazaría).
+function readLockSettings(raw) {
+    const body = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
+    const whole = (v) => (typeof v === 'number' || (typeof v === 'string' && /^\d{1,6}$/.test(v.trim())) ? Number(v) : NaN);
+    const out = {};
+    if (body.idleMin !== undefined) {
+        const n = whole(body.idleMin);
+        if (!Number.isInteger(n) || (n !== 0 && (n < IDLE_MIN || n > IDLE_MAX))) return { error: 'IDLE' };
+        out.idleMin = n;
+    }
+    if (body.askAgainMin !== undefined) {
+        const n = whole(body.askAgainMin);
+        if (!Number.isInteger(n) || n < ASK_AGAIN_MIN || n > ASK_AGAIN_MAX) return { error: 'ASK_AGAIN' };
+        out.askAgainMin = n;
+    }
+    if (out.idleMin === undefined && out.askAgainMin === undefined) return { error: 'EMPTY' };
+    return out;
+}
+
 // Texto de una sola línea, sin caracteres de control ni espacios de más
 const oneLine = (raw) => String(raw == null ? '' : raw).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim();
 const chars = (text) => Array.from(text).length;
@@ -169,4 +195,5 @@ module.exports = {
     ACCENTS, DEFAULT_ACCENT, normAccent, THEMES, SIZES, SIZE_MIN, SIZE_MAX, SIZE_STEP, SIZE_DEFAULT, sizePct, GREETINGS, NAME_MAX, NICK_MAX, APP_NAME_MAX, DEFAULT_APP_NAME, PHOTO_MAX_BYTES, PHOTO_SIDE, PHOTO_SAVED_MAX, PHOTO_THUMB, MAX_LINKS, MAX_SESSIONS, SESSION_DAYS, PIN_MAX_FAILS, PIN_LOCK_MINUTES, DIRECTORY_MAX,
     GIRO_LABELS, oneLine, chars, clip, readProfile, parseBusinessCode, parsePhoto, AVATAR_OPTIONS, AVATAR_CFG_MAX_BYTES, readAvatarCfg, avatarCfgOf,
     TEMP_PIN_HOURS, RESETS_PER_PERSON_PER_DAY, generateTempPin, maskPhone, resetState,
+    IDLE_DEFAULT, IDLE_MIN, IDLE_MAX, ASK_AGAIN_DEFAULT, ASK_AGAIN_MIN, ASK_AGAIN_MAX, IDLE_WARN_SECONDS, readLockSettings,
 };

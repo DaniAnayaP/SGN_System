@@ -37,9 +37,9 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 <title>${ep.DEFAULT_APP_NAME}</title><meta name="theme-color" content="#1F6F78">
 <link rel="manifest" href="/mi/manifest.webmanifest"><link rel="icon" href="/mi/icon-192.png"><link rel="apple-touch-icon" href="/mi/icon-192.png">
 <meta name="apple-mobile-web-app-title" content="${ep.DEFAULT_APP_NAME}"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default">
-<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"><link rel="stylesheet" href="/mi-ln.css?v=${assetVersion('mi-ln.css')}"><link rel="stylesheet" href="/mi-inv.css?v=${assetVersion('mi-inv.css')}"><link rel="stylesheet" href="/mi-learn.css?v=${assetVersion('mi-learn.css')}"><link rel="stylesheet" href="/mi-space.css?v=${assetVersion('mi-space.css')}"><link rel="stylesheet" href="/mi-verify.css?v=${assetVersion('mi-verify.css')}"><link rel="stylesheet" href="/mi-icon.css?v=${assetVersion('mi-icon.css')}"><link rel="stylesheet" href="/mi-look.css?v=${assetVersion('mi-look.css')}"><link rel="stylesheet" href="/mi-avatar.css?v=${assetVersion('mi-avatar.css')}"><link rel="stylesheet" href="/mi-act.css?v=${assetVersion('mi-act.css')}"></head>
+<link rel="stylesheet" href="/mi-app.css?v=${assetVersion('mi-app.css')}"><link rel="stylesheet" href="/mi-opp.css?v=${assetVersion('mi-opp.css')}"><link rel="stylesheet" href="/mi-adv.css?v=${assetVersion('mi-adv.css')}"><link rel="stylesheet" href="/mi-ln.css?v=${assetVersion('mi-ln.css')}"><link rel="stylesheet" href="/mi-inv.css?v=${assetVersion('mi-inv.css')}"><link rel="stylesheet" href="/mi-learn.css?v=${assetVersion('mi-learn.css')}"><link rel="stylesheet" href="/mi-space.css?v=${assetVersion('mi-space.css')}"><link rel="stylesheet" href="/mi-verify.css?v=${assetVersion('mi-verify.css')}"><link rel="stylesheet" href="/mi-icon.css?v=${assetVersion('mi-icon.css')}"><link rel="stylesheet" href="/mi-look.css?v=${assetVersion('mi-look.css')}"><link rel="stylesheet" href="/mi-avatar.css?v=${assetVersion('mi-avatar.css')}"><link rel="stylesheet" href="/mi-act.css?v=${assetVersion('mi-act.css')}"><link rel="stylesheet" href="/mi-lock.css?v=${assetVersion('mi-lock.css')}"></head>
 <body><div id="mi-root" aria-live="polite"></div><noscript><p style="padding:2rem;font-family:system-ui,sans-serif">Necesitas activar JavaScript / Please enable JavaScript.</p></noscript>
-<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-adv.js?v=${assetVersion('mi-adv.js')}"></script><script src="/mi-ln.js?v=${assetVersion('mi-ln.js')}"></script><script src="/mi-inv.js?v=${assetVersion('mi-inv.js')}"></script><script src="/mi-learn.js?v=${assetVersion('mi-learn.js')}"></script><script src="/mi-space.js?v=${assetVersion('mi-space.js')}"></script><script src="/mi-phone.js?v=${assetVersion('mi-phone.js')}"></script><script src="/mi-verify.js?v=${assetVersion('mi-verify.js')}"></script><script src="/mi-icon.js?v=${assetVersion('mi-icon.js')}"></script><script src="/mi-look.js?v=${assetVersion('mi-look.js')}"></script><script src="/mi-avatar.js?v=${assetVersion('mi-avatar.js')}"></script><script src="/mi-act.js?v=${assetVersion('mi-act.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
+<script src="/mi-fin.js?v=${assetVersion('mi-fin.js')}"></script><script src="/mi-opp.js?v=${assetVersion('mi-opp.js')}"></script><script src="/mi-adv.js?v=${assetVersion('mi-adv.js')}"></script><script src="/mi-ln.js?v=${assetVersion('mi-ln.js')}"></script><script src="/mi-inv.js?v=${assetVersion('mi-inv.js')}"></script><script src="/mi-learn.js?v=${assetVersion('mi-learn.js')}"></script><script src="/mi-space.js?v=${assetVersion('mi-space.js')}"></script><script src="/mi-phone.js?v=${assetVersion('mi-phone.js')}"></script><script src="/mi-verify.js?v=${assetVersion('mi-verify.js')}"></script><script src="/mi-icon.js?v=${assetVersion('mi-icon.js')}"></script><script src="/mi-look.js?v=${assetVersion('mi-look.js')}"></script><script src="/mi-avatar.js?v=${assetVersion('mi-avatar.js')}"></script><script src="/mi-act.js?v=${assetVersion('mi-act.js')}"></script><script src="/mi-lock.js?v=${assetVersion('mi-lock.js')}"></script><script src="/mi-app.js?v=${assetVersion('mi-app.js')}"></script></body></html>`;
     // «Hay una versión nueva» (Daniel, 2026-12-13): la versión de la página es una huella del CONTENIDO de todos los archivos que carga (los de la propia página, sin lista aparte que mantener), así que un cambio en cualquier archivo de /mi la cambia
     // y un despliegue que no toca /mi no (la fecha de los archivos cambia en cada despliegue; el contenido no). Va en un <meta name="mi-version"> de la página y se pregunta en GET /api/public/mi/version; la app compara las dos y, si difieren, se recarga sola en un momento seguro o muestra «Actualizar». No es un dato de nadie (no pide sesión).
     const versionCache = { key: '', value: '' };
@@ -77,13 +77,18 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
 
     // ---------- API ----------
     const bearer = (req) => { const m = /^Bearer\s+([A-Za-z0-9_-]{20,100})$/.exec(String(req.headers.authorization || '')); return m ? m[1] : ''; };
-    const authPerson = (req, res, next) => {
+    // Una sesión BLOQUEADA (Tiempo de inactividad: la persona o la inactividad la bloquearon, o pasó el tiempo que eligió para que le pidamos el PIN de nuevo) no abre ningún dato: toda ruta con sesión contesta
+    // 401 SESSION_LOCKED (con el celular tapado, para que la pantalla de «Pon tu PIN» diga de quién es) menos /unlock, /lock y /logout. El aparato conserva su sesión: solo falta escribir el PIN.
+    const authPersonOrLocked = (req, res, next, allowLocked) => {
         const token = bearer(req);
-        const person = token ? store.getSessionPerson(token) : null;
-        if (!person) return res.status(401).json({ code: 'UNAUTHENTICATED' });
-        req.mi = { person, sessionToken: token };
+        const info = token ? store.getSessionInfo(token) : null;
+        if (!info) return res.status(401).json({ code: 'UNAUTHENTICATED' });
+        if (info.locked && !allowLocked) return res.status(401).json({ code: 'SESSION_LOCKED', why: info.locked, phone: ep.maskPhone(info.person.phone) });
+        req.mi = { person: info.person, sessionToken: token };
         next();
     };
+    const authPerson = (req, res, next) => authPersonOrLocked(req, res, next, false);
+    const authPersonLocked = (req, res, next) => authPersonOrLocked(req, res, next, true);
     // Quien entró con un PIN temporal (lo restableció el equipo de soporte) debe elegir uno nuevo ANTES de usar nada: toda ruta responde 403 MUST_CHANGE_PIN menos /me, /pin y /logout (que usan authPerson).
     const withPerson = (req, res, next) => authPerson(req, res, () => (req.mi.person.mustChangePin ? res.status(403).json({ code: 'MUST_CHANGE_PIN' }) : next()));
     const asText = (v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '');
@@ -127,6 +132,8 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
             spaces: spaceRoutes ? spaceRoutes.meSummary(person) : { visible: false, active: false, paused: false, notices: 0, hasData: false, count: 0 },
             // La campana de avisos (2026-12-13): solo el NÚMERO de avisos sin leer; la bandeja se pide aparte (/notices)
             notices: noticesRoutes ? noticesRoutes.meSummary(person) : { unread: 0 },
+            // Tiempo de inactividad: lo que la persona eligió (idleMin: avisar a los N minutos sin usar la app, 0 = no avisar; askAgainMin: pedirle el PIN de nuevo cada N minutos) y los topes que valen
+            lock: { idleMin: person.idleMin, askAgainMin: person.askAgainMin, warnSeconds: ep.IDLE_WARN_SECONDS, idleRange: [ep.IDLE_MIN, ep.IDLE_MAX], askAgainRange: [ep.ASK_AGAIN_MIN, ep.ASK_AGAIN_MAX], idleDefault: ep.IDLE_DEFAULT, askAgainDefault: ep.ASK_AGAIN_DEFAULT },
             limits: { name: ep.NAME_MAX, nickname: ep.NICK_MAX, appName: ep.APP_NAME_MAX, links: ep.MAX_LINKS, photoBytes: ep.PHOTO_MAX_BYTES, photoSide: ep.PHOTO_SIDE },
             icon: iconRoutes ? iconRoutes.meSummary(person) : null, // su ícono propio de la pantalla de inicio (null = el neutral de siempre)
         };
@@ -226,6 +233,35 @@ module.exports = function registerEndPersonsRoutes(app, deps) {
         store.revokeBusinessSessions(req.mi.person.id);
         logAct(req.mi.person.id, 'sessions_closed', { n: Number(closed) || 0 });
         res.json({ ok: true, closed });
+    });
+    // «Cuenta › Seguridad › Tiempo de inactividad» (Daniel, 2026-12-14): la persona elige a los cuántos minutos sin usar la app se le avisa y cada cuánto se le pide el PIN de nuevo. El servidor valida los topes (ver endPersons.js).
+    app.put('/api/public/mi/lock-settings', pageLimiter, secure, withPerson, (req, res) => {
+        const read = ep.readLockSettings(req.body);
+        if (read.error) return res.status(400).json({ code: read.error });
+        const updated = store.setLockSettings(req.mi.person.id, read);
+        logAct(req.mi.person.id, 'lock_settings', { idle: updated.idleMin, again: updated.askAgainMin });
+        res.json(meBody(updated));
+    });
+    // Bloquear ESTE aparato (la inactividad la dispara la página; también se puede a propósito): la sesión se conserva pero ya no abre ningún dato hasta escribir el PIN. Las sesiones de negocios que /mi abrió se cierran.
+    app.post('/api/public/mi/lock', pageLimiter, secure, authPersonLocked, (req, res) => {
+        store.lockSession(req.mi.sessionToken);
+        store.revokeBusinessSessions(req.mi.person.id);
+        res.json({ ok: true });
+    });
+    // Desbloquear con el PIN (solo el PIN: el celular ya lo sabe la sesión). Un PIN equivocado cuenta para el mismo bloqueo temporal que /login y /pin/change (mismos intentos y mismo aviso). Escribirlo bien reinicia la cuenta del tiempo.
+    app.post('/api/public/mi/unlock', authLimiter, secure, authPersonLocked, async (req, res) => {
+        const person = req.mi.person;
+        if (store.isLocked(person)) return res.status(429).json({ code: 'LOCKED', until: person.lockedUntil });
+        const pin = asText((req.body || {}).pin);
+        const right = ec.validPin(pin) ? await verifyPassword(pin, person.pinHash) : (await verifyPassword('0000', await getDummyHash()), false);
+        if (!right) {
+            const after = store.registerFailedLogin(person);
+            if (store.isLocked(after)) return res.status(429).json({ code: 'LOCKED', until: after.lockedUntil });
+            return res.status(401).json({ code: 'BAD_PIN', attemptsLeft: Math.max(0, ep.PIN_MAX_FAILS - after.failedAttempts) });
+        }
+        store.resetFailedLogin(person);
+        store.unlockSession(req.mi.sessionToken);
+        res.json(meBody(store.getPerson(person.id)));
     });
 
     // ---- personalizar: solo lo que viene, ya validado en el servidor ----
