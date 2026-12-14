@@ -124,9 +124,9 @@
             const hasValues = !!(change.old_value || change.new_value);
             what.appendChild(el('span', 'app-row-history-field', hasValues ? `${label}: ` : label));
             if (hasValues) {
-                what.appendChild(el('span', 'app-row-history-old', change.old_value || '—'));
+                what.appendChild(el('span', change.old_value ? 'app-row-history-old' : 'app-row-history-none', change.old_value || '—')); // sin valor anterior: guion normal, sin tachar
                 what.appendChild(el('span', 'app-row-history-arrow', ' → '));
-                what.appendChild(el('b', 'app-row-history-new', change.new_value || '—'));
+                what.appendChild(change.new_value ? el('b', 'app-row-history-new', change.new_value) : el('span', 'app-row-history-none', '—'));
             }
         }
         li.appendChild(what);
