@@ -246,7 +246,8 @@ function endSession(message, opts) {
 // un error que dice que la sesión ya no vale cierra la sesión de este aparato; cualquier otro se avisa
 function fail(err, quiet) {
     if (err && err.code === 'UNAUTHENTICATED') { endSession(T('sessionEnded')); return true; }
-    if (err && err.code === 'MUST_CHANGE_PIN') { if (!(S.me && S.me.mustChange)) loadMe(true); return true; } // entró con un PIN temporal: la página solo enseña «Elige tu PIN nuevo»    if (!quiet) toast(errText(err));
+    if (err && err.code === 'MUST_CHANGE_PIN') { if (!(S.me && S.me.mustChange)) loadMe(true); return true; } // entró con un PIN temporal: la página solo enseña «Elige tu PIN nuevo»
+    if (!quiet) toast(errText(err));
     return false;
 }
 const fin = typeof window.MiFin === 'function'
